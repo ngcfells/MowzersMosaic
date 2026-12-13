@@ -89,15 +89,19 @@ those tools.
 
 ## Inspiration
 
+Mosaic is a puzzle in **Simon Tatham's Portable Puzzle Collection**,
+contributed by **Didi Kohen** with colour design by **Michal Shomer**.
 Fill-a-Pix, also called Mosaic, was invented by **Trevor Truran** and developed
 by **Conceptis Ltd.** Mosaic Plus is an independent implementation inspired by
-their work. It is not affiliated with or endorsed by Trevor Truran, Conceptis
-Ltd. or Puzzler Media.
+their work. It is not affiliated with or endorsed by Simon Tatham, Didi Kohen,
+Michal Shomer, Trevor Truran, Conceptis Ltd. or Puzzler Media.
 
-No code, artwork or text from Fill-a-Pix or another fill-a-pix app is included.
+No code, artwork or text from Mosaic, Fill-a-Pix or another fill-a-pix app is
+included.
 
 Sources:
 
+- <https://www.chiark.greenend.org.uk/~sgtatham/puzzles/doc/mosaic.html>
 - <https://www.conceptispuzzles.com/index.aspx?uri=puzzle/fill-a-pix/history>
 - <https://www.conceptispuzzles.com/index.aspx?uri=puzzle/fill-a-pix/rules>
 - <https://www.puzzler.com/puzzles-a-z/mosaic>

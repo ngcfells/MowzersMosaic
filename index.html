@@ -306,8 +306,8 @@
       </div>
 
       <div class="dialog-body">
-        <section class="settings-section" aria-labelledby="settings-play-title">
-          <h3 id="settings-play-title">Play</h3>
+        <details class="settings-section" open aria-labelledby="settings-play-title">
+          <summary><h3 id="settings-play-title">Play</h3></summary>
 
           <div class="field settings-puzzle-row">
             <span class="field-label" id="settings-puzzle-title">Puzzle</span>
@@ -400,10 +400,10 @@
             </span>
             <input id="high-scores-toggle" type="checkbox" role="switch" />
           </label>
-        </section>
+        </details>
 
-        <section class="settings-section" aria-labelledby="settings-extras-title">
-          <h3 id="settings-extras-title">Extras</h3>
+        <details class="settings-section" open aria-labelledby="settings-extras-title">
+          <summary><h3 id="settings-extras-title">Extras</h3></summary>
           <p class="section-copy">Turn off anything you do not need. The game stays playable.</p>
 
           <label class="switch-row" for="hint-toggle">
@@ -465,10 +465,10 @@
             </span>
             <input id="background-puzzle-toggle" type="checkbox" role="switch" />
           </label>
-        </section>
+        </details>
 
-        <section class="settings-section" aria-labelledby="settings-theme-title">
-          <h3 id="settings-theme-title">Colors and theme</h3>
+        <details class="settings-section" open aria-labelledby="settings-theme-title">
+          <summary><h3 id="settings-theme-title">Colors and theme</h3></summary>
           <p class="section-copy">
             Choose a calm preset or make your own. Every color is checked for contrast.
           </p>
@@ -477,10 +477,10 @@
             <span class="icon-slot" data-icon="palette"></span>
             Customize colors
           </button>
-        </section>
+        </details>
 
-        <section class="settings-section" aria-labelledby="settings-sound-title">
-          <h3 id="settings-sound-title">Sound</h3>
+        <details class="settings-section" open aria-labelledby="settings-sound-title">
+          <summary><h3 id="settings-sound-title">Sound</h3></summary>
 
           <label class="switch-row" for="music-toggle">
             <span class="switch-copy">
@@ -579,10 +579,10 @@
               Test win sound
             </button>
           </div>
-        </section>
+        </details>
 
-        <section class="settings-section" aria-labelledby="settings-access-title">
-          <h3 id="settings-access-title">Accessibility</h3>
+        <details class="settings-section" open aria-labelledby="settings-access-title">
+          <summary><h3 id="settings-access-title">Accessibility</h3></summary>
 
           <div class="field">
             <label for="text-size">Text size</label>
@@ -676,10 +676,10 @@
             All text meets WCAG 2.2 AA contrast. Zoom the board with a pinch on a touch
             screen, or with the zoom buttons.
           </p>
-        </section>
+        </details>
 
-        <section class="settings-section" aria-labelledby="settings-app-title">
-          <h3 id="settings-app-title">Play offline</h3>
+        <details class="settings-section" open aria-labelledby="settings-app-title">
+          <summary><h3 id="settings-app-title">Play offline</h3></summary>
           <p class="section-copy small-copy">
             Your puzzle and settings stay on this device. There is no account and no server.
           </p>
@@ -705,7 +705,7 @@
               Credits
             </button>
           </div>
-        </section>
+        </details>
       </div>
 
       <div class="dialog-actions">
@@ -805,8 +805,9 @@
       </div>
       <div class="dialog-body about-note">
         <p id="about-text">
-          My wife really liked the original game, Fill-a-Pix (also called Mosaic) by Trevor
-          Truran and Conceptis Ltd., but had some things she wanted added. This game is for her.
+          My wife really liked Mosaic, in Simon Tatham's Portable Puzzle Collection. Didi Kohen
+          contributed it, and Michal Shomer designed the colours. It follows Fill-a-Pix by Trevor
+          Truran and Conceptis Ltd. She had some things she wanted added, so this game is for her.
           We both hope you enjoy it as much as she does.
         </p>
         <p class="about-greeting">Happy Holidays!</p>
@@ -1053,7 +1054,8 @@
             the logic rating, the daily mosaic, share links, the gallery, keyboard block
             selection and background puzzle building on or off. The New puzzle animation can be
             cat arms batting the tiles, a wagging dog tail, flying saucers, a mech battle, a holiday
-            sleigh, flying tiles, or none. Holiday music adds Christmas tracks to the music queue.
+            sleigh, flying tiles, or none. Random lets the game pick one. Holiday music adds
+            Christmas tracks to the music queue.
             The tile icon beside the name opens a note about the game and an Exit game button.
             Tile marks are off by default; turn
             them on for a dot on filled squares and an × on clear squares. Clues currently
@@ -1120,12 +1122,25 @@
         <section>
           <h3>Inspiration</h3>
           <p>
-            Fill-a-Pix, also called Mosaic, was invented by Trevor Truran and developed by
-            Conceptis Ltd. Mosaic Plus is an independent implementation inspired by their
-            work. It is not affiliated with or endorsed by Trevor Truran, Conceptis Ltd. or
-            Puzzler Media.
+            Mosaic is a puzzle in
+            <a
+              href="https://www.chiark.greenend.org.uk/~sgtatham/puzzles/doc/mosaic.html"
+              target="_blank"
+              rel="noreferrer"
+            >Simon Tatham's Portable Puzzle Collection</a
+            >, contributed by Didi Kohen with colour design by Michal Shomer. Fill-a-Pix, also
+            called Mosaic, was invented by Trevor Truran and developed by Conceptis Ltd. Mosaic
+            Plus is an independent implementation inspired by their work. It is not affiliated
+            with or endorsed by Simon Tatham, Didi Kohen, Michal Shomer, Trevor Truran,
+            Conceptis Ltd. or Puzzler Media.
           </p>
           <p>
+            <a
+              href="https://www.chiark.greenend.org.uk/~sgtatham/puzzles/doc/mosaic.html"
+              target="_blank"
+              rel="noreferrer"
+            >Mosaic in Simon Tatham's collection</a>
+            ·
             <a
               href="https://www.conceptispuzzles.com/index.aspx?uri=puzzle/fill-a-pix/history"
               target="_blank"

@@ -229,6 +229,9 @@ test('mouse drag gives every square the mark the first square just got', async (
 
 test('New puzzle sends paws from a random side and reveals the next board', async ({ page }) => {
   await openGame(page);
+  await page.locator('#settings-button').click();
+  await page.locator('#shuffle-effect').selectOption('paws');
+  await page.getByRole('button', { name: 'Done' }).click();
   const readSeed = async (): Promise<number> =>
     page.evaluate(() => {
       const raw = localStorage.getItem('mosaic-plus-game-v1');
@@ -293,6 +296,9 @@ test('large boards bat whole rows instead of every cell', async ({ page }) => {
   await expect(page.locator('.cell')).toHaveCount(324, { timeout: 30_000 });
   await expect(page.locator('#generating-overlay')).toBeHidden({ timeout: 30_000 });
 
+  await page.locator('#settings-button').click();
+  await page.locator('#shuffle-effect').selectOption('paws');
+  await page.getByRole('button', { name: 'Done' }).click();
   await page.locator('#new-puzzle-button').click();
   const layer = page.locator('#paw-shuffle-layer');
   await expect(layer).toBeVisible({ timeout: 30_000 });
@@ -309,6 +315,9 @@ test('large boards bat whole rows instead of every cell', async ({ page }) => {
 
 test('a reload during the paw shuffle keeps the prepared puzzle', async ({ page }) => {
   await openGame(page);
+  await page.locator('#settings-button').click();
+  await page.locator('#shuffle-effect').selectOption('paws');
+  await page.getByRole('button', { name: 'Done' }).click();
   const readSeed = async (): Promise<number> =>
     page.evaluate(() => {
       const raw = localStorage.getItem('mosaic-plus-game-v1');
@@ -415,6 +424,9 @@ test('status changes do not move the board at 320px with 200 percent text', asyn
 
 test('a clue shows no mark until its whole 3 × 3 area is identified', async ({ page }) => {
   await openGame(page);
+  await page.locator('#settings-button').click();
+  await page.locator('#clue-feedback').selectOption('marks');
+  await page.getByRole('button', { name: 'Done' }).click();
   const saved = await page.evaluate(() => {
     const raw = localStorage.getItem('mosaic-plus-game-v1');
     return raw ? JSON.parse(raw) : null;

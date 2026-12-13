@@ -1,6 +1,6 @@
 # Mosaic Plus
 
-A calm, accessible fill-a-pix puzzle. Mark every square filled or clear, meet the clues, and reveal the mosaic. It is built from scratch with public fill-a-pix rules. Inspired by Fill-a-Pix (also called Mosaic), invented by Trevor Truran and developed by Conceptis Ltd. Mosaic Plus is independent and is not affiliated with or endorsed by them. It uses no code, art or text from another fill-a-pix game.
+A calm, accessible fill-a-pix puzzle. Mark every square filled or clear, meet the clues, and reveal the mosaic. It is built from scratch with public fill-a-pix rules. Inspired by Mosaic in [Simon Tatham's Portable Puzzle Collection](https://www.chiark.greenend.org.uk/~sgtatham/puzzles/doc/mosaic.html), contributed by Didi Kohen with colour design by Michal Shomer, and by Fill-a-Pix, invented by Trevor Truran and developed by Conceptis Ltd. Mosaic Plus is independent and is not affiliated with or endorsed by them. It uses no code, art or text from another fill-a-pix game.
 
 ## License
 
@@ -150,8 +150,9 @@ Atkinson Hyperlegible is by the Braille Institute of America, used under the SIL
 
 ## Inspiration
 
-Fill-a-Pix, also called Mosaic, was invented by Trevor Truran and developed by Conceptis Ltd. Mosaic Plus is an independent implementation inspired by their work. It is not affiliated with or endorsed by Trevor Truran, Conceptis Ltd. or Puzzler Media.
+Mosaic is a puzzle in [Simon Tatham's Portable Puzzle Collection](https://www.chiark.greenend.org.uk/~sgtatham/puzzles/doc/mosaic.html), contributed by Didi Kohen with colour design by Michal Shomer. Fill-a-Pix, also called Mosaic, was invented by Trevor Truran and developed by Conceptis Ltd. Mosaic Plus is an independent implementation inspired by their work. It is not affiliated with or endorsed by Simon Tatham, Didi Kohen, Michal Shomer, Trevor Truran, Conceptis Ltd. or Puzzler Media.
 
+- [Mosaic in Simon Tatham's Portable Puzzle Collection](https://www.chiark.greenend.org.uk/~sgtatham/puzzles/doc/mosaic.html)
 - [Conceptis Fill-a-Pix history](https://www.conceptispuzzles.com/index.aspx?uri=puzzle/fill-a-pix/history)
 - [Conceptis Fill-a-Pix rules](https://www.conceptispuzzles.com/index.aspx?uri=puzzle/fill-a-pix/rules)
 - [Puzzler Mosaic puzzle guide](https://www.puzzler.com/puzzles-a-z/mosaic)

@@ -1064,11 +1064,58 @@ dialog[open] {
 }
 
 .settings-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
   padding-bottom: 18px;
   border-bottom: 1px solid var(--line);
+}
+
+.settings-section > * + * {
+  margin-top: 12px;
+}
+
+.settings-section > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 2px 0;
+  list-style: none;
+  cursor: pointer;
+}
+
+.settings-section > summary::-webkit-details-marker {
+  display: none;
+}
+
+.settings-section > summary::after {
+  content: '';
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-right: 0.35rem;
+  border-right: 2px solid var(--ink-soft);
+  border-bottom: 2px solid var(--ink-soft);
+  transform: rotate(45deg);
+  transition: transform 0.2s ease;
+}
+
+.settings-section[open] > summary::after {
+  transform: rotate(225deg);
+}
+
+.settings-section > summary:hover h3 {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.settings-section > summary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.reduce-motion .settings-section > summary::after {
+  transition: none;
 }
 
 .settings-section:last-child {

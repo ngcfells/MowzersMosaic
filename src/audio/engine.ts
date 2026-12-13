@@ -318,52 +318,32 @@ export class AudioEngine {
     this.tone(280, now + 0.06, 0.11, 'sine', 0.06);
   }
 
+  /** A bright, short fanfare: a fast run up, a warm chord, and one last ping. */
   playWin(force = false): void {
     const context = this.ensure();
-    if (!context || !this.sfxGain) return;
-    if (!this.sfxOn && !force) return;
+    if (!context) return;
     const now = context.currentTime + 0.02;
-    const bus = this.sfxGain;
-    const melody = [
+    const run = [
       [72, 0],
-      [76, 0.14],
-      [79, 0.28],
-      [84, 0.44],
+      [76, 0.08],
+      [79, 0.16],
+      [84, 0.24],
+      [88, 0.34],
     ] as const;
-    for (const [midi, offset] of melody) {
-      const frequency = midiToFrequency(midi);
-      const oscillator = context.createOscillator();
-      oscillator.type = 'triangle';
-      oscillator.frequency.value = frequency;
-      const gain = context.createGain();
-      gain.gain.setValueAtTime(0.0001, now + offset);
-      gain.gain.exponentialRampToValueAtTime(0.16, now + offset + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.55);
-      oscillator.connect(gain);
-      gain.connect(bus);
-      oscillator.start(now + offset);
-      oscillator.stop(now + offset + 0.6);
+    for (const [midi, offset] of run) {
+      this.tone(midiToFrequency(midi), now + offset, 0.32, 'triangle', 0.14, force);
+      this.tone(midiToFrequency(midi + 12), now + offset, 0.16, 'sine', 0.03, force);
     }
-
-    const chord = [72, 76, 79, 84];
-    for (const midi of chord) {
-      const oscillator = context.createOscillator();
-      oscillator.type = 'sine';
-      oscillator.frequency.value = midiToFrequency(midi);
-      const gain = context.createGain();
-      gain.gain.setValueAtTime(0.0001, now + 0.44);
-      gain.gain.exponentialRampToValueAtTime(0.07, now + 0.47);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.45);
-      oscillator.connect(gain);
-      gain.connect(bus);
-      oscillator.start(now + 0.44);
-      oscillator.stop(now + 1.5);
+    this.tone(midiToFrequency(48), now, 0.9, 'sine', 0.08, force);
+    for (const midi of [72, 76, 79, 84, 88]) {
+      this.tone(midiToFrequency(midi), now + 0.46, 1.05, 'sine', 0.06, force);
     }
+    this.tone(midiToFrequency(96), now + 0.58, 0.7, 'sine', 0.045, force);
   }
 
   /**
-   * A cow's moo, made up on the spot: a low buzzy voice that slides down in pitch while a
-   * filter opens and closes on it ("mmm-OOO-oo"), with a little wobble.
+   * A cow in distress: a rising, wobbling sawtooth with two formants (about 400 and
+   * 900 Hz) and a crack in its voice near the end. MOO_MS fits the saucer's beam.
    */
   playMoo(seconds = 0.9, force = false): void {
     const context = this.ensure();
@@ -371,46 +351,58 @@ export class AudioEngine {
     if (!this.sfxOn && !force) return;
     const now = context.currentTime + 0.01;
     const end = now + seconds;
+    const crack = now + seconds * 0.72;
     const bus = this.sfxGain;
 
-    const filter = context.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.Q.value = 6;
-    filter.frequency.setValueAtTime(320, now);
-    filter.frequency.linearRampToValueAtTime(1050, now + seconds * 0.35);
-    filter.frequency.linearRampToValueAtTime(520, end);
+    const voice = context.createOscillator();
+    voice.type = 'sawtooth';
+    voice.frequency.setValueAtTime(100, now);
+    voice.frequency.linearRampToValueAtTime(170, crack);
+    voice.frequency.setValueAtTime(104, crack + 0.015);
+    voice.frequency.linearRampToValueAtTime(148, crack + 0.07);
+    voice.frequency.exponentialRampToValueAtTime(96, end);
+
+    // The wobble gets faster and wider as the cow panics.
+    const wobble = context.createOscillator();
+    wobble.frequency.setValueAtTime(6, now);
+    wobble.frequency.linearRampToValueAtTime(8, end);
+    const wobbleDepth = context.createGain();
+    wobbleDepth.gain.setValueAtTime(2, now);
+    wobbleDepth.gain.linearRampToValueAtTime(7, end);
+    wobble.connect(wobbleDepth);
+    wobbleDepth.connect(voice.frequency);
+
+    const mix = context.createGain();
+    for (const [frequency, q, level] of [
+      [400, 4, 1],
+      [900, 6, 0.6],
+    ] as const) {
+      const formant = context.createBiquadFilter();
+      formant.type = 'bandpass';
+      formant.frequency.value = frequency;
+      formant.Q.value = q;
+      const formantGain = context.createGain();
+      formantGain.gain.value = level;
+      voice.connect(formant);
+      formant.connect(formantGain);
+      formantGain.connect(mix);
+    }
 
     const gain = context.createGain();
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.32, now + seconds * 0.18);
-    gain.gain.setValueAtTime(0.32, now + seconds * 0.7);
+    gain.gain.exponentialRampToValueAtTime(0.5, now + seconds * 0.14);
+    gain.gain.setValueAtTime(0.5, crack);
+    gain.gain.exponentialRampToValueAtTime(0.16, crack + 0.03);
+    gain.gain.setValueAtTime(0.36, crack + 0.06);
     gain.gain.exponentialRampToValueAtTime(0.0001, end);
-
-    const wobble = context.createOscillator();
-    wobble.frequency.value = 6;
-    const wobbleDepth = context.createGain();
-    wobbleDepth.gain.value = 3;
-    wobble.connect(wobbleDepth);
-
-    for (const [type, multiple, level] of [
-      ['sawtooth', 1, 1],
-      ['square', 2, 0.25],
-    ] as const) {
-      const voice = context.createOscillator();
-      voice.type = type;
-      voice.frequency.setValueAtTime(150 * multiple, now);
-      voice.frequency.linearRampToValueAtTime(165 * multiple, now + seconds * 0.2);
-      voice.frequency.exponentialRampToValueAtTime(108 * multiple, end);
-      wobbleDepth.connect(voice.frequency);
-      const mix = context.createGain();
-      mix.gain.value = level;
-      voice.connect(mix);
-      mix.connect(filter);
-      voice.start(now);
-      voice.stop(end + 0.05);
-    }
-    filter.connect(gain);
+    mix.connect(gain);
     gain.connect(bus);
+
+    // The crack itself: a short, rough burst of noise over the break.
+    this.noiseBurst(crack, 0.08, 'bandpass', 1600, 600, 0.16, 1.4, 0.003);
+
+    voice.start(now);
+    voice.stop(end + 0.05);
     wobble.start(now);
     wobble.stop(end + 0.05);
   }

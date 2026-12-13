@@ -16,7 +16,8 @@ test('music settings show every track, save choices and protect the last track',
   await openMusicSettings(page);
   await expect(page.locator('.music-choice')).toHaveCount(MUSIC_TRACKS.length);
   await expect(page.locator('#music-track option')).toHaveCount(MUSIC_TRACKS.length);
-  await expect(page.locator('#music-track')).toHaveValue('rendezvous');
+  const defaultTrack = await page.locator('#music-track').inputValue();
+  expect(MUSIC_TRACKS.map((track) => track.id)).toContain(defaultTrack);
   await expect(page.locator('#music-toggle')).not.toBeChecked();
   await expect(page.locator('#music-mode')).toHaveValue('shuffle');
   for (const track of MUSIC_TRACKS) {

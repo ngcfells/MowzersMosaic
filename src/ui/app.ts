@@ -3903,8 +3903,8 @@ export class MosaicApp {
     const params = this.paramsForCurrentGame() ?? generationParams(this.settings);
     const ready = this.takePrefetched(params);
     this.winDialog.close();
-    if (ready) this.startFromPuzzle(ready, false);
-    else this.startNewPuzzle(params);
+    if (ready) this.startFromPuzzle(ready, true);
+    else this.startNewPuzzle(params, true, true);
   }
 
   private reducedMotion(): boolean {

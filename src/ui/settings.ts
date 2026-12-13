@@ -7,6 +7,7 @@ import {
   normalizeMusicMode,
   normalizeMusicTrackId,
   normalizeMusicTrackIds,
+  pickRandomTrack,
   type MusicMode,
 } from '../audio/music';
 import {
@@ -160,15 +161,15 @@ function prefersReducedMotion(): boolean {
   );
 }
 
-export function defaultSettings(): Settings {
+export function defaultSettings(random: () => number = Math.random): Settings {
   return {
     tapAction: 'natural',
     tapRules: 2,
     headerCollapsed: false,
     clueSize: 'normal',
     patterns: false,
-    clueFeedback: 'marks',
-    winEffect: 'confetti',
+    clueFeedback: 'fade',
+    winEffect: 'random',
     tileMarks: false,
     mistakeCheck: false,
     hintsEnabled: true,
@@ -178,10 +179,12 @@ export function defaultSettings(): Settings {
     galleryEnabled: true,
     keyboardSelection: true,
     backgroundPuzzle: true,
-    shuffleEffect: 'paws',
+    shuffleEffect: 'random',
     highScores: false,
     music: false,
-    musicTrack: DEFAULT_MUSIC_TRACK_ID,
+    musicTrack:
+      pickRandomTrack(DEFAULT_MUSIC_TRACK_IDS, undefined, random)?.id ??
+      DEFAULT_MUSIC_TRACK_ID,
     musicTracks: [...DEFAULT_MUSIC_TRACK_IDS],
     holidayMusic: true,
     musicMode: DEFAULT_MUSIC_MODE,
@@ -229,30 +232,32 @@ function sanitizeTapAction(value: unknown, fallback: TapAction): TapAction {
 }
 
 export function normalizeClueFeedback(value: unknown): ClueFeedback {
-  return value === 'fade' ? 'fade' : 'marks';
+  return value === 'marks' ? 'marks' : 'fade';
 }
 
+/** An unknown value repairs to Random, the default. */
 export function normalizeWinEffect(value: unknown): WinEffect {
-  return value === 'stars' ||
+  return value === 'confetti' ||
+    value === 'stars' ||
     value === 'fireworks' ||
     value === 'sparkles' ||
     value === 'holiday' ||
-    value === 'random' ||
     value === 'none'
     ? value
-    : 'confetti';
+    : 'random';
 }
 
+/** An unknown value repairs to Random, the default. */
 export function normalizeShuffleEffect(value: unknown): ShuffleEffect {
-  return value === 'dog' ||
+  return value === 'paws' ||
+    value === 'dog' ||
     value === 'ufo' ||
     value === 'mechs' ||
     value === 'sleigh' ||
     value === 'tiles' ||
-    value === 'random' ||
     value === 'none'
     ? value
-    : 'paws';
+    : 'random';
 }
 
 export function sanitizeSettings(input: unknown): Settings {
@@ -274,7 +279,10 @@ export function sanitizeSettings(input: unknown): Settings {
     typeof raw.holidayMusic === 'boolean'
       ? checkedTracks
       : normalizeMusicTrackIds([...checkedTracks, ...HOLIDAY_TRACK_IDS]);
-  const musicTrack = normalizeMusicTrackId(raw.musicTrack, musicTracks);
+  const musicTrack = normalizeMusicTrackId(
+    raw.musicTrack ?? pickRandomTrack(musicTracks)?.id,
+    musicTracks,
+  );
 
   return {
     // Cycle was the old default. Saves from before tap-fills-hold-clears move to it once.

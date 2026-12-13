@@ -4,6 +4,7 @@ import {
   MUSIC_TRACKS,
 } from '../src/audio/music';
 import {
+  defaultSettings,
   difficultyLabel,
   generationParams,
   normalizeTextSize,
@@ -48,10 +49,17 @@ describe('music settings', () => {
   it('defaults to all tracks checked, calm and no autoplay', () => {
     const settings = sanitizeSettings({});
     expect(settings.music).toBe(false);
-    expect(settings.musicTrack).toBe('rendezvous');
+    expect(DEFAULT_MUSIC_TRACK_IDS).toContain(settings.musicTrack);
     expect(settings.musicTracks).toEqual(DEFAULT_MUSIC_TRACK_IDS);
     expect(settings.musicMode).toBe('shuffle');
     expect(settings.musicVolume).toBeCloseTo(0.26);
+  });
+
+  it('picks a random start track from the default list', () => {
+    expect(defaultSettings(() => 0).musicTrack).toBe(DEFAULT_MUSIC_TRACK_IDS[0]);
+    expect(defaultSettings(() => 0.999).musicTrack).toBe(
+      DEFAULT_MUSIC_TRACK_IDS[DEFAULT_MUSIC_TRACK_IDS.length - 1],
+    );
   });
 
   it('keeps a checked current track and clamps the volume', () => {
@@ -100,10 +108,11 @@ describe('music settings', () => {
 });
 
 describe('feedback settings', () => {
-  it('defaults to marks and confetti', () => {
+  it('defaults to faded numbers and a random win effect', () => {
     const settings = sanitizeSettings({});
-    expect(settings.clueFeedback).toBe('marks');
-    expect(settings.winEffect).toBe('confetti');
+    expect(settings.clueFeedback).toBe('fade');
+    expect(settings.winEffect).toBe('random');
+    expect(settings.shuffleEffect).toBe('random');
   });
 
   it('keeps high scores off unless they were turned on', () => {
@@ -166,8 +175,8 @@ describe('feedback settings', () => {
 
   it('repairs unknown feedback choices', () => {
     const settings = sanitizeSettings({ clueFeedback: 'sparkle', winEffect: 'loud' });
-    expect(settings.clueFeedback).toBe('marks');
-    expect(settings.winEffect).toBe('confetti');
+    expect(settings.clueFeedback).toBe('fade');
+    expect(settings.winEffect).toBe('random');
   });
 
   it('keeps optional extras on unless they are turned off', () => {
@@ -179,7 +188,7 @@ describe('feedback settings', () => {
     expect(defaults.galleryEnabled).toBe(true);
     expect(defaults.keyboardSelection).toBe(true);
     expect(defaults.backgroundPuzzle).toBe(true);
-    expect(defaults.shuffleEffect).toBe('paws');
+    expect(defaults.shuffleEffect).toBe('random');
 
     const off = sanitizeSettings({
       hintsEnabled: false,
@@ -199,12 +208,12 @@ describe('feedback settings', () => {
     expect(off.backgroundPuzzle).toBe(false);
   });
 
-  it('accepts the five new puzzle animations and repairs other values', () => {
-    expect(sanitizeSettings({ shuffleEffect: 'dog' }).shuffleEffect).toBe('dog');
-    expect(sanitizeSettings({ shuffleEffect: 'tiles' }).shuffleEffect).toBe('tiles');
-    expect(sanitizeSettings({ shuffleEffect: 'random' }).shuffleEffect).toBe('random');
-    expect(sanitizeSettings({ shuffleEffect: 'none' }).shuffleEffect).toBe('none');
-    expect(sanitizeSettings({ shuffleEffect: 'loud' }).shuffleEffect).toBe('paws');
-    expect(sanitizeSettings({ shuffleEffect: 4 }).shuffleEffect).toBe('paws');
+  it('accepts every new puzzle animation and repairs other values', () => {
+    const effects = ['paws', 'dog', 'ufo', 'mechs', 'sleigh', 'tiles', 'random', 'none'] as const;
+    for (const effect of effects) {
+      expect(sanitizeSettings({ shuffleEffect: effect }).shuffleEffect).toBe(effect);
+    }
+    expect(sanitizeSettings({ shuffleEffect: 'loud' }).shuffleEffect).toBe('random');
+    expect(sanitizeSettings({ shuffleEffect: 4 }).shuffleEffect).toBe('random');
   });
 });

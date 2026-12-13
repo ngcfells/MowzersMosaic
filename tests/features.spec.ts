@@ -31,6 +31,31 @@ async function solveBoard(page: Page): Promise<void> {
   await expect(page.locator('#win-dialog')).toBeVisible({ timeout: 10_000 });
 }
 
+test('settings sections fold away and open again', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await expect(page.locator('#settings-dialog')).toBeVisible();
+  const extras = page.locator('#settings-dialog summary', { hasText: 'Extras' });
+  await expect(page.locator('#hint-toggle')).toBeVisible();
+  await extras.click();
+  await expect(page.locator('#hint-toggle')).toBeHidden();
+  await extras.click();
+  await expect(page.locator('#hint-toggle')).toBeVisible();
+});
+
+test('Play again plays the new puzzle animation', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await page.locator('#shuffle-effect').selectOption('paws');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await solveBoard(page);
+  await page.locator('#play-again-button').click();
+  await expect(page.locator('#paw-shuffle-layer')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#board')).toHaveClass(/is-shuffling/);
+  await expect(page.locator('#paw-shuffle-layer')).toBeHidden({ timeout: 15_000 });
+  await expect(page.locator('.cell')).toHaveCount(49);
+});
+
 test('a hint explains a step, marks it, and stops after three', async ({ page }) => {
   await openGame(page);
   await page.locator('#hint-button').click();
@@ -358,6 +383,9 @@ test('the tile icon opens About, with a note, Exit game and Close', async ({ pag
   await about.click();
   const dialog = page.locator('#about-dialog');
   await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('Simon Tatham');
+  await expect(dialog).toContainText('Didi Kohen');
+  await expect(dialog).toContainText('Michal Shomer');
   await expect(dialog).toContainText('Fill-a-Pix');
   await expect(dialog).toContainText('Happy Holidays!');
   await expect(dialog).toContainText('Chris Fells, 12/2026');
