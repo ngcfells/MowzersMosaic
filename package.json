@@ -13,7 +13,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "a11y": "playwright test",
-    "deploy": "bun run build && node scripts/deploy-pages.mjs",
+    "deploy": "bun run test && bun run build && node scripts/deploy-pages.mjs",
     "icons": "node scripts/make-icons.mjs"
   },
   "devDependencies": {

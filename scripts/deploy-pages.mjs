@@ -12,6 +12,18 @@ if (!existsSync(dist)) {
   throw new Error('dist is missing. Run bun run build first.');
 }
 
+const branch = execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: root })
+  .toString()
+  .trim();
+if (branch !== 'main') throw new Error('Deploy from main.');
+
+const dirty = execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], {
+  cwd: root,
+})
+  .toString()
+  .trim();
+if (dirty) throw new Error('Commit your changes before deploying.');
+
 function git(args, options = {}) {
   return execFileSync('git', args, { cwd: work, stdio: 'inherit', ...options });
 }
