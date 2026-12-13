@@ -100,16 +100,24 @@ test('mistake help points to the first wrong square', async ({ page }) => {
   await expect(page.locator('#check-status')).toContainText('should be clear');
 });
 
-test('daily mosaic opens a dated 10 by 10 board', async ({ page }) => {
+test('daily mosaic opens a dated 10 by 16 board', async ({ page }) => {
   await openGame(page);
   await openPuzzleSize(page);
   await expect(page.locator('#daily-date')).not.toBeEmpty();
   await page.locator('#daily-puzzle-button').click();
   await expect(page.locator('#difficulty-dialog')).toBeHidden();
-  await expect(page.locator('#difficulty-label')).toHaveText('Daily · 10×10', {
+  await expect(page.locator('#difficulty-label')).toHaveText('Daily · 10×16', {
     timeout: 30_000,
   });
-  await expect(page.locator('.cell')).toHaveCount(100);
+  await expect(page.locator('.cell')).toHaveCount(160);
+  // New puzzle leaves daily mode: same size, no daily label.
+  await page.locator('#new-puzzle-button').click();
+  await expect(page.locator('#difficulty-label')).not.toContainText('Daily', { timeout: 30_000 });
+  await expect(page.locator('.cell')).toHaveCount(160);
+  await openPuzzleSize(page);
+  await expect(page.locator('#daily-puzzle-button')).not.toHaveAttribute('aria-current', 'true');
+  await page.locator('#daily-puzzle-button').click();
+  await expect(page.locator('#difficulty-label')).toHaveText('Daily · 10×16', { timeout: 30_000 });
   await page.locator('.cell[data-index="0"]').click();
   await openPuzzleSize(page);
   await page.locator('#daily-puzzle-button').click();

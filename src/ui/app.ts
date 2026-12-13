@@ -1612,6 +1612,9 @@ export class MosaicApp {
         String(card.dataset.difficulty === this.selectedDifficulty),
       );
     }
+    // The daily card is marked only while the board in play is a daily.
+    if (this.game?.puzzle.daily) this.dailyButton.setAttribute('aria-current', 'true');
+    else this.dailyButton.removeAttribute('aria-current');
     const custom = this.selectedDifficulty === 'custom';
     this.customDifficultyField.classList.toggle('is-selected', custom);
     this.customWidthOutput.value = String(this.customDraft.width);
@@ -1730,8 +1733,8 @@ export class MosaicApp {
     const today = new Date();
     const params: GenerationParams = {
       width: 10,
-      height: 10,
-      clueRatio: 0.45,
+      height: 16,
+      clueRatio: 0.4,
       difficulty: 'easy',
       timeBudgetMs: 1600,
       seed: dailySeed(today),
@@ -1825,6 +1828,7 @@ export class MosaicApp {
 
   private startFromPuzzle(puzzle: Puzzle, shuffle: boolean): void {
     this.cancelPrefetch();
+    if (this.lastParams?.daily) this.lastParams = null;
     if (this.activeGeneration) this.cancelGeneration(false);
     if (this.winDialog.open) this.winDialog.close();
     this.pauseSolveClock();

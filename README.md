@@ -62,7 +62,7 @@ A native wrapper is a later step. There is no Android SDK, Gradle or adb on the 
 - The ☰ menu holds Puzzle size, High scores, Share puzzle, Your mosaics, Credits and **Hide top bar**, which folds the top bar away for a bigger board (a small tab brings it back). On phones the puzzle size is also in Settings.
 - **Hint** shows the next step that a clue proves. The first press names the clue, explains the step in plain words and points to the square. **Show me** marks that square. Each board has 3 hints, and one Undo takes the mark back.
 - Turn on **Mistake help** in Settings to add a **Check** button. It points to your first wrong square and says what the square should be. It never marks a square you left unknown.
-- **Daily mosaic** builds a 10 × 10 board from today's date. **Share puzzle** copies a link with the exact board. **Your mosaics** keeps a small picture of each finished board on this device.
+- **Daily mosaic** builds a 10 × 16 board from today's date. **Share puzzle** copies a link with the exact board. **Your mosaics** keeps a small picture of each finished board on this device.
 - A clue stays unmarked while any square in its 3 × 3 block is still unknown. The only exception is a warning when too many squares are filled.
 - Once all squares in the block are filled or clear, a check mark means the clue is exact and a warning means it cannot be met. With **Faded numbers and red warnings**, exact numbers fade and impossible clues get a red border and a red number.
 - When every clue is met, the last unknown squares fill from the solution and the mosaic is complete. The win celebration can be confetti, shooting stars, fireworks, soft sparkles, a holiday sleigh flying through falling snow, a random pick each win, or none.

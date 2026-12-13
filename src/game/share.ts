@@ -219,13 +219,22 @@ export function readSharedPuzzle(search: string): Puzzle | null {
   }
 }
 
-/** A stable seed for the local calendar day, for example 20261213. */
+/** A scrambled seed for the local calendar day: the same for everyone that day. */
 export function dailySeed(date: Date): number {
   const year = date.getFullYear();
   const month = date.getMonth() + 1;
   const day = date.getDate();
   if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) return 0;
-  return year * 10000 + month * 100 + day;
+  const key = `mosaic-plus|${year}-${month}-${day}`;
+  let hash = 0x811c9dc5;
+  // Many rounds, so neighbouring dates give unrelated boards.
+  for (let round = 0; round < 1000; round += 1) {
+    for (let index = 0; index < key.length; index += 1) {
+      hash = Math.imul(hash ^ key.charCodeAt(index), 0x01000193);
+      hash ^= hash >>> 15;
+    }
+  }
+  return hash >>> 0;
 }
 
 const MONTHS = [

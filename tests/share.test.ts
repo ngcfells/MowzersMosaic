@@ -96,10 +96,11 @@ describe('share codes', () => {
 
 describe('daily puzzle seed', () => {
   it('uses the local calendar day', () => {
-    expect(dailySeed(new Date(2026, 11, 13))).toBe(20261213);
-    expect(dailySeed(new Date(2026, 11, 13, 23, 59))).toBe(20261213);
-    expect(dailySeed(new Date(2026, 11, 14))).toBe(20261214);
-    expect(dailySeed(new Date(2026, 0, 1))).toBe(20260101);
+    const seed = dailySeed(new Date(2026, 11, 13));
+    expect(dailySeed(new Date(2026, 11, 13, 23, 59))).toBe(seed);
+    expect(seed).not.toBe(20261213);
+    expect(Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff).toBe(true);
+    expect(Math.abs(dailySeed(new Date(2026, 11, 14)) - seed)).toBeGreaterThan(1000);
   });
 
   it('writes a readable date label', () => {
