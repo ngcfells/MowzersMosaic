@@ -41,6 +41,15 @@ async function solveGentle(page: Page): Promise<void> {
   await expect(page.locator('#win-dialog')).toBeVisible({ timeout: 10_000 });
 }
 
+async function enableHighScores(page: Page): Promise<void> {
+  await page.locator('#settings-button').click();
+  const toggle = page.locator('#high-scores-toggle');
+  await expect(toggle).not.toBeChecked();
+  await toggle.check();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('#scores-button')).toBeVisible();
+}
+
 test('game screen has no WCAG A/AA axe issues', async ({ page }) => {
   await openGame(page);
   await expect(page.locator('.cell')).toHaveCount(49);
@@ -53,6 +62,14 @@ test('settings, theme, difficulty and help have no WCAG A/AA axe issues', async 
   await page.locator('#settings-button').click();
   await expect(page.locator('#settings-dialog')).toBeVisible();
   await expectNoAxeViolations(page, 'settings');
+  const touchScreen = await page.evaluate(() => navigator.maxTouchPoints > 0);
+  if (touchScreen) {
+    await expect(page.locator('#zoom-buttons-row')).toBeVisible();
+  } else {
+    await expect(page.locator('#zoom-buttons-row')).toBeHidden();
+  }
+  await expect(page.locator('#high-scores-toggle')).not.toBeChecked();
+  await page.locator('#high-scores-toggle').check();
 
   await page.locator('#customize-theme-button').click();
   await expect(page.locator('#theme-dialog')).toBeVisible();
@@ -75,6 +92,12 @@ test('settings, theme, difficulty and help have no WCAG A/AA axe issues', async 
   await page.locator('[data-close="help-dialog"]').first().click();
   await expect(page.locator('#help-dialog')).toBeHidden();
 
+  await page.locator('#credits-button').click();
+  await expect(page.locator('#credits-dialog')).toBeVisible();
+  await expectNoAxeViolations(page, 'credits');
+  await page.locator('#credits-dialog [data-close="credits-dialog"]').first().click();
+  await expect(page.locator('#credits-dialog')).toBeHidden();
+
   await page.locator('#scores-button').click();
   await expect(page.locator('#scores-dialog')).toBeVisible();
   await expect(page.locator('#scores-empty')).toBeVisible();
@@ -83,28 +106,248 @@ test('settings, theme, difficulty and help have no WCAG A/AA axe issues', async 
   await expect(page.locator('#scores-dialog')).toBeHidden();
 });
 
-test('a new game starts without clue marks and zoom controls stay fixed', async ({ page }) => {
+test('a new game starts without clue marks and board tools stay fixed', async ({ page }) => {
   await openGame(page);
   await expect(page.locator('#status-text')).toContainText('0 of');
   await expect(page.locator('.cell-badge.met, .cell-badge.warning')).toHaveCount(0);
   await expect(page.locator('.cell.clue-met, .cell.clue-warning')).toHaveCount(0);
 
+  const touchScreen = await page.evaluate(() => navigator.maxTouchPoints > 0);
   const zoom = page.locator('.zoom-controls');
+  if (touchScreen) {
+    await expect(zoom).toBeHidden();
+    await expect(page.locator('#board-zoom-label')).toHaveText('Pinch to zoom');
+    await expect(page.locator('#zoom-settings-hint')).toBeVisible();
+    await expect(page.locator('#board-tip')).toContainText('Pinch with two fingers');
+  } else {
+    await expect(zoom).toBeVisible();
+    await expect(page.locator('#board-zoom-label')).toHaveText('Board zoom');
+    await expect(page.locator('#zoom-settings-hint')).toBeHidden();
+    await expect(page.locator('#board-tip')).toContainText('Use the zoom buttons');
+  }
+
+  const tools = page.locator('.board-tools');
   const board = page.locator('#board-viewport');
-  const zoomBefore = await zoom.boundingBox();
+  const toolsBefore = await tools.boundingBox();
   const boardBefore = await board.boundingBox();
-  expect(zoomBefore).not.toBeNull();
+  expect(toolsBefore).not.toBeNull();
   expect(boardBefore).not.toBeNull();
 
   await page.locator('.cell[data-index="0"]').click();
-  await expect(page.locator('#game-timer')).toBeVisible();
+  await expect(page.locator('#game-timer')).toBeHidden();
   await page.waitForTimeout(100);
-  const zoomAfter = await zoom.boundingBox();
+  const toolsAfter = await tools.boundingBox();
   const boardAfter = await board.boundingBox();
-  expect(zoomAfter).not.toBeNull();
+  expect(toolsAfter).not.toBeNull();
   expect(boardAfter).not.toBeNull();
-  expect(Math.abs(zoomAfter!.y - zoomBefore!.y)).toBeLessThan(1);
+  expect(Math.abs(toolsAfter!.y - toolsBefore!.y)).toBeLessThan(1);
   expect(Math.abs(boardAfter!.y - boardBefore!.y)).toBeLessThan(1);
+});
+
+test('tile marks are off by default and can be turned on', async ({ page }) => {
+  await openGame(page);
+  const first = page.locator('.cell[data-index="0"]');
+  await first.click();
+  await expect(first).toHaveClass(/is-filled/);
+  await expect(first.locator('.cell-state')).toBeHidden();
+  await expect(page.locator('.legend-clear-mark')).toBeHidden();
+
+  await page.locator('#settings-button').click();
+  const toggle = page.locator('#tile-marks-toggle');
+  await expect(toggle).not.toBeChecked();
+  await toggle.check();
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  await expect(page.locator('html')).toHaveClass(/tile-marks/);
+  await expect(first.locator('.cell-state')).toBeVisible();
+  await expect(first.locator('.cell-state')).toHaveText('•');
+  await expect(page.locator('.legend-clear-mark')).toBeVisible();
+
+  const second = page.locator('.cell[data-index="1"]');
+  await second.click();
+  await second.click();
+  await expect(second).toHaveClass(/is-clear/);
+  await expect(second.locator('.cell-state')).toHaveText('×');
+
+  await page.reload();
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('html')).toHaveClass(/tile-marks/);
+  await expect(first.locator('.cell-state')).toBeVisible();
+});
+
+test('mouse drag marks a row and one undo removes the stroke', async ({ page }) => {
+  await openGame(page);
+  const indices = [0, 1, 2, 3, 4];
+  const start = await page.locator('.cell[data-index="0"]').boundingBox();
+  const end = await page.locator('.cell[data-index="4"]').boundingBox();
+  expect(start).not.toBeNull();
+  expect(end).not.toBeNull();
+
+  await page.mouse.move(start!.x + start!.width / 2, start!.y + start!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(end!.x + end!.width / 2, end!.y + end!.height / 2, {
+    steps: 12,
+  });
+  await page.mouse.up();
+
+  for (const index of indices) {
+    await expect(page.locator(`.cell[data-index="${index}"]`)).toHaveClass(/is-filled/);
+  }
+
+  await page.locator('#undo-button').click();
+  for (const index of indices) {
+    await expect(page.locator(`.cell[data-index="${index}"]`)).toHaveClass(/is-unknown/);
+  }
+  await expect(page.locator('#undo-button')).toBeDisabled();
+  await expect(page.locator('#redo-button')).toBeEnabled();
+
+  await page.locator('#redo-button').click();
+  for (const index of indices) {
+    await expect(page.locator(`.cell[data-index="${index}"]`)).toHaveClass(/is-filled/);
+  }
+});
+
+test('mouse drag keeps the first square mark', async ({ page }) => {
+  await openGame(page);
+  const origin = page.locator('.cell[data-index="0"]');
+  await origin.click();
+  await expect(origin).toHaveClass(/is-filled/);
+
+  const start = await origin.boundingBox();
+  const end = await page.locator('.cell[data-index="4"]').boundingBox();
+  expect(start).not.toBeNull();
+  expect(end).not.toBeNull();
+  await page.mouse.move(start!.x + start!.width / 2, start!.y + start!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(end!.x + end!.width / 2, end!.y + end!.height / 2, {
+    steps: 12,
+  });
+  await page.mouse.up();
+
+  for (const index of [0, 1, 2, 3, 4]) {
+    await expect(page.locator(`.cell[data-index="${index}"]`)).toHaveClass(/is-filled/);
+  }
+});
+
+test('New puzzle sends paws from a random side and reveals the next board', async ({ page }) => {
+  await openGame(page);
+  const readSeed = async (): Promise<number> =>
+    page.evaluate(() => {
+      const raw = localStorage.getItem('mosaic-plus-game-v1');
+      return raw ? (JSON.parse(raw).puzzle.seed as number) : 0;
+    });
+  const seedBefore = await readSeed();
+  await page.locator('.cell[data-index="0"]').click();
+
+  await page.locator('#new-puzzle-button').click();
+  await expect(page.locator('#confirm-dialog')).toBeVisible();
+  await page.locator('#confirm-ok').click();
+  const layer = page.locator('#paw-shuffle-layer');
+  await expect(layer).toBeVisible({ timeout: 10_000 });
+  expect(await readSeed()).toBe(seedBefore);
+  await expect(page.locator('#board')).toHaveClass(/is-shuffling/);
+  await expect(page.locator('.cell[data-index="0"]')).toBeFocused();
+  await expect(layer.locator('.paw-shuffle-paw')).toHaveCount(3);
+  await expect(layer.locator('.paw-falling-tile')).toHaveCount(2);
+  const direction = await layer.getAttribute('data-direction');
+  expect(direction).toMatch(/^(left|right|top|bottom)$/);
+
+  await expect(layer).toBeHidden({ timeout: 10_000 });
+  await expect(page.locator('#board')).not.toHaveClass(/is-shuffling/);
+  await expect(layer.locator('.paw-shuffle-paw')).toHaveCount(0);
+  await expect.poll(readSeed).not.toBe(seedBefore);
+  await expect(page.locator('.cell')).toHaveCount(49);
+  await expect(page.locator('#generating-overlay')).toBeHidden();
+});
+
+test('New puzzle skips the paw shuffle when motion is reduced', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openGame(page);
+  const readSeed = async (): Promise<number> =>
+    page.evaluate(() => {
+      const raw = localStorage.getItem('mosaic-plus-game-v1');
+      return raw ? (JSON.parse(raw).puzzle.seed as number) : 0;
+    });
+  const seedBefore = await readSeed();
+
+  await page.locator('#new-puzzle-button').click();
+  await expect(page.locator('#paw-shuffle-layer')).toBeHidden();
+  await expect(page.locator('.paw-shuffle-paw')).toHaveCount(0);
+  await expect.poll(readSeed).not.toBe(seedBefore);
+  await expect(page.locator('.cell')).toHaveCount(49);
+  await expect(page.locator('#generating-overlay')).toBeHidden();
+});
+
+test('large boards bat whole rows instead of every cell', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#difficulty-button').click();
+  await page.locator('#custom-width').evaluate((input) => {
+    const element = input as HTMLInputElement;
+    element.value = '18';
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await page.locator('#custom-height').evaluate((input) => {
+    const element = input as HTMLInputElement;
+    element.value = '18';
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await page.locator('#start-puzzle-button').click();
+  await expect(page.locator('.cell')).toHaveCount(324, { timeout: 30_000 });
+  await expect(page.locator('#generating-overlay')).toBeHidden({ timeout: 30_000 });
+
+  await page.locator('#new-puzzle-button').click();
+  const layer = page.locator('#paw-shuffle-layer');
+  await expect(layer).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#board')).toHaveClass(/is-shuffling-large/);
+  await expect(page.locator('.board-row')).toHaveCount(18);
+  await expect(page.locator('.board-row[style*="--shuffle-delay"]')).toHaveCount(18);
+  await expect(page.locator('.cell[style*="--shuffle-delay"]')).toHaveCount(0);
+  await expect(layer.locator('.paw-shuffle-paw')).toHaveCount(3);
+
+  await expect(layer).toBeHidden({ timeout: 10_000 });
+  await expect(page.locator('#board')).not.toHaveClass(/is-shuffling-large/);
+  await expect(page.locator('.cell')).toHaveCount(324);
+});
+
+test('a reload during the paw shuffle keeps the prepared puzzle', async ({ page }) => {
+  await openGame(page);
+  const readSeed = async (): Promise<number> =>
+    page.evaluate(() => {
+      const raw = localStorage.getItem('mosaic-plus-game-v1');
+      return raw ? (JSON.parse(raw).puzzle.seed as number) : 0;
+    });
+  const seedBefore = await readSeed();
+  await page.locator('.cell[data-index="0"]').click();
+  await page.locator('#new-puzzle-button').click();
+  await expect(page.locator('#confirm-dialog')).toBeVisible();
+  await page.locator('#confirm-ok').click();
+  const layer = page.locator('#paw-shuffle-layer');
+  await expect(layer).toBeVisible({ timeout: 10_000 });
+
+  await page.reload();
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#generating-overlay')).toBeHidden();
+  await expect.poll(readSeed).not.toBe(seedBefore);
+  await expect(layer).toBeHidden();
+  await expect(page.locator('.cell')).toHaveCount(49);
+});
+
+test('random win effect picks a visual effect and shows it in help', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await page.locator('#win-effect').selectOption('random');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('#help-win-effect')).toHaveText('Random');
+
+  await page.evaluate(() => {
+    Math.random = () => 0;
+  });
+  await solveGentle(page);
+  await expect(page.locator('#win-dialog')).toBeVisible();
+  await expect(page.locator('.confetti-piece')).toHaveCount(28);
+  await expect(page.locator('.shooting-star')).toHaveCount(0);
+  await expect(page.locator('#help-win-effect')).toHaveText('Confetti (random)');
+  await expect(page.locator('#live-region')).toContainText('Random effect: Confetti');
 });
 
 test('feedback and win effect settings update help and the win celebration', async ({ page }) => {
@@ -119,6 +362,7 @@ test('feedback and win effect settings update help and the win celebration', asy
   await expect(page.locator('#help-clue-feedback')).toHaveText(
     'Faded numbers and red warnings',
   );
+  await expect(page.locator('#help-clue-step')).toContainText('number fades');
   await expect(page.locator('#help-win-effect')).toHaveText('Shooting stars');
   await expectNoAxeViolations(page, 'help with selected preferences');
   await page.locator('[data-close="help-dialog"]').first().click();
@@ -127,11 +371,114 @@ test('feedback and win effect settings update help and the win celebration', asy
   await expect(page.locator('#win-dialog')).toBeVisible();
   await expect(page.locator('.shooting-star')).toHaveCount(14);
   await expect(page.locator('.confetti-piece')).toHaveCount(0);
-  await expectNoAxeViolations(page, 'win with faded clue numbers');
+
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#win-dialog')).toBeHidden();
+  await expect(page.locator('.cell.clue-met').first()).toBeVisible();
+  await expectNoAxeViolations(page, 'solved game with faded clue numbers');
+});
+
+test('status changes do not move the board at 320px with 200 percent text', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await openGame(page);
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%';
+  });
+
+  const positions = () =>
+    page.evaluate(() => {
+      const top = (selector: string) => {
+        const rect = document.querySelector(selector)?.getBoundingClientRect();
+        return rect ? rect.top + window.scrollY : 0;
+      };
+      return {
+        tools: top('.board-tools'),
+        board: top('#board-viewport'),
+        width: document.documentElement.scrollWidth,
+        viewport: window.innerWidth,
+      };
+    });
+
+  const before = await positions();
+  await page.evaluate(() => {
+    const cells = Array.from(document.querySelectorAll<HTMLElement>('.cell'));
+    const target =
+      cells.find((cell) => /clue 0(?:,|$)/.test(cell.getAttribute('aria-label') ?? '')) ??
+      cells[0];
+    target?.click();
+  });
+  await page.waitForTimeout(100);
+  const after = await positions();
+
+  expect(Math.abs(after.tools - before.tools)).toBeLessThan(1);
+  expect(Math.abs(after.board - before.board)).toBeLessThan(1);
+  expect(after.width).toBeLessThanOrEqual(after.viewport + 1);
+});
+
+test('a clue shows no mark until its whole 3 × 3 area is identified', async ({ page }) => {
+  await openGame(page);
+  const saved = await page.evaluate(() => {
+    const raw = localStorage.getItem('mosaic-plus-game-v1');
+    return raw ? JSON.parse(raw) : null;
+  });
+  const width: number = saved.puzzle.width;
+  const height: number = saved.puzzle.height;
+  const target = await page.locator('.cell').evaluateAll(
+    (cells, size): { index: number; clue: number; neighbors: number[] } | null => {
+      for (const cell of cells) {
+        const match = (cell.getAttribute('aria-label') ?? '').match(/, clue (\d)/);
+        if (!match) continue;
+        const index = Number((cell as HTMLElement).dataset.index);
+        const x = index % size.width;
+        const y = Math.floor(index / size.width);
+        const neighbors: number[] = [];
+        for (let dy = -1; dy <= 1; dy += 1) {
+          for (let dx = -1; dx <= 1; dx += 1) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= size.width || ny >= size.height) continue;
+            neighbors.push(ny * size.width + nx);
+          }
+        }
+        const clue = Number(match[1]);
+        if (clue < neighbors.length) return { index, clue, neighbors };
+      }
+      return null;
+    },
+    { width, height },
+  );
+  if (!target) throw new Error('No clue with an unknown neighbor was found');
+
+  const setState = async (index: number, state: 'filled' | 'clear'): Promise<void> => {
+    const cell = page.locator(`.cell[data-index="${index}"]`);
+    for (let tries = 0; tries < 3; tries += 1) {
+      const label = await cell.getAttribute('aria-label');
+      if (label?.includes(`, ${state}`)) return;
+      await cell.click();
+    }
+    throw new Error(`Could not set cell ${index} to ${state}`);
+  };
+
+  const clueCell = page.locator(`.cell[data-index="${target.index}"]`);
+  for (const index of target.neighbors.slice(0, target.clue)) {
+    await setState(index, 'filled');
+  }
+  await expect(clueCell).not.toHaveClass(/clue-met/);
+  await expect(clueCell).not.toHaveClass(/clue-warning/);
+  await expect(clueCell.locator('.cell-badge')).toHaveText('');
+  await expect(clueCell).toHaveAttribute('aria-label', /waiting for \d+ unknown square/);
+
+  for (const index of target.neighbors.slice(target.clue)) {
+    await setState(index, 'clear');
+  }
+  await expect(clueCell).toHaveClass(/clue-met/);
+  await expect(clueCell.locator('.cell-badge')).toHaveText('✓');
+  await expect(clueCell).toHaveAttribute('aria-label', /, met$/);
 });
 
 test('win dialog shows the full solved mosaic', async ({ page }) => {
   await openGame(page);
+  await enableHighScores(page);
   await solveGentle(page);
   await expect(page.locator('#win-title')).toBeVisible();
   await expect(page.locator('.cell.is-unknown')).toHaveCount(0);
@@ -147,6 +494,7 @@ test('win dialog shows the full solved mosaic', async ({ page }) => {
 
 test('speed score saves a name and stays on the device', async ({ page }) => {
   await openGame(page);
+  await enableHighScores(page);
   await solveGentle(page);
   await expect(page.locator('#win-time')).toContainText(/\d:\d{2}\.\d/);
   await expect(page.locator('#score-form')).toBeVisible();
@@ -183,8 +531,99 @@ test('speed score saves a name and stays on the device', async ({ page }) => {
   await expect(page.locator('#scores-content')).toContainText('Ada');
 });
 
+test('high scores controls start hidden before the app loads', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto('/');
+  await expect(page.locator('#scores-button')).toBeHidden();
+  await expect(page.locator('#game-timer')).toBeHidden();
+  await expect(page.locator('#score-run-button')).toBeHidden();
+  await expect(page.locator('#high-scores-toggle')).not.toBeChecked();
+  await context.close();
+});
+
+test('high scores are off by default and keep saved scores when turned on', async ({ page }) => {
+  await openGame(page);
+  await page.evaluate(() => {
+    localStorage.setItem(
+      'mosaic-plus-scores-v1',
+      JSON.stringify([
+        {
+          id: 'kept-score',
+          name: 'Ada',
+          timeMs: 12_345,
+          createdAt: 1,
+          difficulty: 'gentle',
+          width: 7,
+          height: 7,
+          clueCount: 27,
+        },
+      ]),
+    );
+  });
+  await page.reload();
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#scores-button')).toBeHidden();
+  await expect(page.locator('#game-timer')).toBeHidden();
+
+  await page.locator('.cell[data-index="0"]').click();
+  await expect(page.locator('#game-timer')).toBeHidden();
+  await solveGentle(page);
+  await expect(page.locator('#win-dialog')).toBeVisible();
+  await expect(page.locator('#win-score-panel')).toBeHidden();
+  await expect(page.locator('#score-form')).toBeHidden();
+  await expect(page.locator('#score-run-button')).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#win-dialog')).toBeHidden();
+
+  await page.locator('#settings-button').click();
+  const toggle = page.locator('#high-scores-toggle');
+  await expect(toggle).not.toBeChecked();
+  await expectNoAxeViolations(page, 'settings with high scores off');
+  await toggle.check();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('#scores-button')).toBeVisible();
+  await expect(page.locator('#game-timer')).toBeVisible();
+  await expect(page.locator('#score-run-button')).toBeVisible();
+
+  await page.locator('#score-run-button').click();
+  await expect(page.locator('#win-dialog')).toBeVisible();
+  await expect(page.locator('#win-score-panel')).toBeVisible();
+  await expect(page.locator('#score-form')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#win-dialog')).toBeHidden();
+
+  await page.locator('#scores-button').click();
+  await expect(page.locator('#scores-dialog')).toBeVisible();
+  await expect(page.locator('#scores-content')).toContainText('Ada');
+  await expectNoAxeViolations(page, 'high scores after turning them on');
+  await page.locator('[data-close="scores-dialog"]').first().click();
+
+  await page.locator('#settings-button').click();
+  await page.locator('#high-scores-toggle').uncheck();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('#scores-button')).toBeHidden();
+  await expect(page.locator('#game-timer')).toBeHidden();
+  await expect(page.locator('#score-run-button')).toBeHidden();
+
+  await page.reload();
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#scores-button')).toBeHidden();
+  await page.locator('#settings-button').click();
+  await expect(page.locator('#high-scores-toggle')).not.toBeChecked();
+  await page.locator('#high-scores-toggle').check();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('#scores-button')).toBeVisible();
+
+  await page.locator('#scores-button').click();
+  await expect(page.locator('#scores-dialog')).toBeVisible();
+  await expect(page.locator('#scores-content')).toContainText('Ada');
+  await expectNoAxeViolations(page, 'restored high scores');
+});
+
 test('a finished run can be scored after closing or reloading', async ({ page }) => {
   await openGame(page);
+  await enableHighScores(page);
   await solveGentle(page);
   await expect(page.locator('#score-form')).toBeVisible();
 
@@ -219,6 +658,7 @@ test('a finished run can be scored after closing or reloading', async ({ page })
 
 test('a save from before speed scoring stays untimed', async ({ page }) => {
   await openGame(page);
+  await enableHighScores(page);
   const raw = await page.evaluate(() => localStorage.getItem('mosaic-plus-game-v1'));
   if (!raw) throw new Error('Missing saved game');
   const saved = JSON.parse(raw) as {
@@ -278,6 +718,7 @@ test('a save from before speed scoring stays untimed', async ({ page }) => {
 
 test('keyboard play and save and resume work', async ({ page }) => {
   await openGame(page);
+  await enableHighScores(page);
   await expect(page.locator('#game-timer')).toBeHidden();
   const first = page.locator('.cell[data-index="0"]');
   await first.focus();
@@ -472,6 +913,7 @@ test('theme editor blocks and repairs low contrast', async ({ page }) => {
 test('text reflows at 320px with 200 percent text', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await openGame(page);
+  await enableHighScores(page);
   await page.evaluate(() => {
     document.documentElement.style.fontSize = '200%';
   });
@@ -586,8 +1028,28 @@ test('custom grid starts at 320px with 200 percent text', async ({ page }) => {
 test.describe('touch input', () => {
   test.use({ hasTouch: true });
 
-  test('tap, controls, zoom and one-finger pan work', async ({ page }) => {
+  test('tap, tools, two-way pinch zoom and one-finger pan work', async ({ page }) => {
     await openGame(page);
+    await page.locator('#difficulty-button').tap();
+    await page.locator('#custom-width').evaluate((input) => {
+      const element = input as HTMLInputElement;
+      element.value = '16';
+      element.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.locator('#custom-height').evaluate((input) => {
+      const element = input as HTMLInputElement;
+      element.value = '16';
+      element.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.locator('#start-puzzle-button').tap();
+    await expect(page.locator('.cell')).toHaveCount(256, { timeout: 30_000 });
+    await expect(page.locator('#generating-overlay')).toBeHidden({ timeout: 30_000 });
+
+    const zoomControls = page.locator('.zoom-controls');
+    await expect(zoomControls).toBeHidden();
+    await expect(page.locator('#board-zoom-label')).toHaveText('Pinch to zoom');
+    await expect(page.locator('#zoom-settings-hint')).toBeVisible();
+    await expect(page.locator('#board-tip')).toContainText('Pinch with two fingers');
 
     const undersized = await page.locator('button').evaluateAll((buttons) =>
       buttons
@@ -615,7 +1077,6 @@ test.describe('touch input', () => {
     const first = page.locator('.cell[data-index="0"]');
     await first.tap();
     await expect(first).toHaveAttribute('aria-label', /filled/);
-    await expect(page.locator('#game-timer')).toBeVisible();
 
     await page.locator('.tool-button[data-tool="clear"]').tap();
     await expect(page.locator('.tool-button[data-tool="clear"]')).toHaveAttribute(
@@ -628,12 +1089,78 @@ test.describe('touch input', () => {
 
     await page.locator('#settings-button').tap();
     await expect(page.locator('#settings-dialog')).toBeVisible();
+    await expect(page.locator('#zoom-buttons-row')).toBeVisible();
+    await expect(page.locator('#zoom-buttons-toggle')).not.toBeChecked();
     await page.getByRole('button', { name: 'Done' }).tap();
     await expect(page.locator('#settings-dialog')).toBeHidden();
 
-    const zoomIn = page.locator('#zoom-in');
-    for (let step = 0; step < 10; step += 1) await zoomIn.tap();
-    await expect(zoomIn).toBeDisabled();
+    const statesBeforePinch = await page
+      .locator('.cell')
+      .evaluateAll((cells) => cells.map((cell) => cell.dataset.state).join(''));
+    const cellWidthBefore = await first.evaluate((cell) => cell.getBoundingClientRect().width);
+    const cellSizeBefore = await page
+      .locator('#board')
+      .evaluate((board) =>
+        Number.parseFloat(getComputedStyle(board).getPropertyValue('--cell')),
+      );
+    const viewport = await page.locator('#board-viewport').boundingBox();
+    expect(viewport).not.toBeNull();
+    const focalX = viewport!.x + viewport!.width * 0.38;
+    const focalY = viewport!.y + viewport!.height * 0.46;
+    const boardFractionAt = (x: number, y: number) =>
+      page.evaluate(
+        ({ x: pointX, y: pointY }: { x: number; y: number }) => {
+          const board = document.querySelector('#board');
+          if (!board) return { x: 0, y: 0 };
+          const rect = board.getBoundingClientRect();
+          return {
+            x: (pointX - rect.left) / rect.width,
+            y: (pointY - rect.top) / rect.height,
+          };
+        },
+        { x, y },
+      );
+    const fractionBefore = await boardFractionAt(focalX, focalY);
+
+    const client = await page.context().newCDPSession(page);
+    await client.send('Emulation.setTouchEmulationEnabled', {
+      enabled: true,
+      maxTouchPoints: 5,
+    });
+    const pinchPoints = (gap: number) => [
+      { x: focalX - gap, y: focalY, id: 1, radiusX: 8, radiusY: 8, force: 1 },
+      { x: focalX + gap, y: focalY, id: 2, radiusX: 8, radiusY: 8, force: 1 },
+    ];
+    await client.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: pinchPoints(28),
+    });
+    for (let step = 1; step <= 8; step += 1) {
+      await client.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: pinchPoints(28 + (68 * step) / 8),
+      });
+    }
+
+    await expect
+      .poll(() =>
+        first.evaluate((cell) => cell.getBoundingClientRect().width),
+      )
+      .toBeGreaterThan(cellWidthBefore * 1.5);
+    await page.waitForTimeout(100);
+    const fractionAfterSpread = await boardFractionAt(focalX, focalY);
+    expect(Math.abs(fractionAfterSpread.x - fractionBefore.x)).toBeLessThan(0.03);
+    expect(Math.abs(fractionAfterSpread.y - fractionBefore.y)).toBeLessThan(0.03);
+    const scaleAfterSpread = await page.evaluate(
+      () => window.visualViewport?.scale ?? 1,
+    );
+    expect(scaleAfterSpread).toBeCloseTo(1, 2);
+    const statesAfterSpread = await page
+      .locator('.cell')
+      .evaluateAll((cells) => cells.map((cell) => cell.dataset.state).join(''));
+    expect(statesAfterSpread).toBe(statesBeforePinch);
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect(zoomControls).toBeHidden();
     await expect
       .poll(() =>
         page
@@ -642,36 +1169,22 @@ test.describe('touch input', () => {
       )
       .toBe(true);
 
-    const beforePan = await page
-      .locator('.cell')
-      .evaluateAll((cells) => cells.map((cell) => cell.dataset.state).join(''));
-    const viewport = await page.locator('#board-viewport').boundingBox();
-    expect(viewport).not.toBeNull();
     await page.locator('#board-viewport').evaluate((element) => {
       element.scrollLeft = 0;
     });
-
-    const client = await page.context().newCDPSession(page);
-    await client.send('Emulation.setTouchEmulationEnabled', {
-      enabled: true,
-      maxTouchPoints: 5,
-    });
-    const y = viewport!.y + viewport!.height / 2;
     const startX = viewport!.x + viewport!.width * 0.8;
     const endX = viewport!.x + viewport!.width * 0.2;
     await client.send('Input.dispatchTouchEvent', {
       type: 'touchStart',
-      touchPoints: [{ x: startX, y }],
+      touchPoints: [{ x: startX, y: focalY }],
     });
     for (let step = 1; step <= 6; step += 1) {
       await client.send('Input.dispatchTouchEvent', {
         type: 'touchMove',
-        touchPoints: [{ x: startX + ((endX - startX) * step) / 6, y }],
+        touchPoints: [{ x: startX + ((endX - startX) * step) / 6, y: focalY }],
       });
     }
     await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await client.detach();
-
     await expect
       .poll(() =>
         page
@@ -679,10 +1192,196 @@ test.describe('touch input', () => {
           .evaluate((element) => element.scrollLeft),
       )
       .toBeGreaterThan(0);
-    const afterPan = await page
+    const statesAfterPan = await page
       .locator('.cell')
       .evaluateAll((cells) => cells.map((cell) => cell.dataset.state).join(''));
-    expect(afterPan).toBe(beforePan);
+    expect(statesAfterPan).toBe(statesBeforePinch);
+
+    await page.waitForTimeout(100);
+    await client.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: pinchPoints(96),
+    });
+    for (let step = 1; step <= 8; step += 1) {
+      await client.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: pinchPoints(96 - (68 * step) / 8),
+      });
+    }
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await client.detach();
+
+    await expect
+      .poll(() => first.evaluate((cell) => cell.getBoundingClientRect().width))
+      .toBeLessThan(cellWidthBefore + 1);
+    const cellSizeAfter = await page
+      .locator('#board')
+      .evaluate((board) =>
+        Number.parseFloat(getComputedStyle(board).getPropertyValue('--cell')),
+      );
+    expect(cellSizeAfter).toBe(cellSizeBefore);
+    const scaleAfterReturn = await page.evaluate(
+      () => window.visualViewport?.scale ?? 1,
+    );
+    expect(scaleAfterReturn).toBeCloseTo(1, 2);
+
+    await page.waitForTimeout(500);
+    const fifth = page.locator('.cell[data-index="5"]');
+    await expect(fifth).toHaveAttribute('aria-label', /unknown/);
+    await fifth.tap();
+    await expect(fifth).toHaveAttribute('aria-label', /clear/);
+  });
+
+  test('long press then drag marks several squares without scrolling', async ({ page }) => {
+    await openGame(page);
+    await page.locator('#difficulty-button').tap();
+    await page.locator('#custom-width').evaluate((input) => {
+      const element = input as HTMLInputElement;
+      element.value = '16';
+      element.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.locator('#custom-height').evaluate((input) => {
+      const element = input as HTMLInputElement;
+      element.value = '16';
+      element.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.locator('#start-puzzle-button').tap();
+    await expect(page.locator('.cell')).toHaveCount(256, { timeout: 30_000 });
+    await expect(page.locator('#generating-overlay')).toBeHidden({ timeout: 30_000 });
+    await expect(page.locator('#board-tip')).toContainText('Press and hold');
+
+    const startCell = page.locator('.cell[data-index="8"]');
+    const endCell = page.locator('.cell[data-index="4"]');
+    const start = await startCell.boundingBox();
+    const end = await endCell.boundingBox();
+    expect(start).not.toBeNull();
+    expect(end).not.toBeNull();
+    const startX = start!.x + start!.width / 2;
+    const startY = start!.y + start!.height / 2;
+    const endX = end!.x + end!.width / 2;
+
+    const client = await page.context().newCDPSession(page);
+    await client.send('Emulation.setTouchEmulationEnabled', {
+      enabled: true,
+      maxTouchPoints: 5,
+    });
+    await client.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: startX, y: startY, radiusX: 8, radiusY: 8, force: 1 }],
+    });
+    await page.waitForTimeout(480);
+    await expect(startCell).toHaveClass(/is-multi-origin/);
+    for (let step = 1; step <= 8; step += 1) {
+      await client.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [
+          {
+            x: startX + ((endX - startX) * step) / 8,
+            y: startY,
+            radiusX: 8,
+            radiusY: 8,
+            force: 1,
+          },
+        ],
+      });
+    }
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await client.detach();
+
+    for (const index of [4, 5, 6, 7, 8]) {
+      await expect(page.locator(`.cell[data-index="${index}"]`)).toHaveClass(/is-filled/);
+    }
+    await expect(startCell).not.toHaveClass(/is-multi-origin/);
+    await expect
+      .poll(() =>
+        page.locator('#board-viewport').evaluate((viewport) => viewport.scrollLeft),
+      )
+      .toBe(0);
+    expect(await page.evaluate(() => window.visualViewport?.scale ?? 1)).toBeCloseTo(1, 2);
+
+    await page.locator('#undo-button').tap();
+    for (const index of [4, 5, 6, 7, 8]) {
+      await expect(page.locator(`.cell[data-index="${index}"]`)).toHaveClass(/is-unknown/);
+    }
+  });
+
+  test('a second touch cancels a pending long press', async ({ page }) => {
+    await openGame(page);
+    const origin = page.locator('.cell[data-index="16"]');
+    const start = await origin.boundingBox();
+    const status = await page.locator('#status-text').boundingBox();
+    expect(start).not.toBeNull();
+    expect(status).not.toBeNull();
+    const startX = start!.x + start!.width / 2;
+    const startY = start!.y + start!.height / 2;
+
+    const client = await page.context().newCDPSession(page);
+    await client.send('Emulation.setTouchEmulationEnabled', {
+      enabled: true,
+      maxTouchPoints: 5,
+    });
+    await client.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: startX, y: startY, radiusX: 8, radiusY: 8, force: 1 }],
+    });
+    await page.waitForTimeout(200);
+    await client.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [
+        { x: startX, y: startY, radiusX: 8, radiusY: 8, force: 1 },
+        {
+          x: status!.x + status!.width / 2,
+          y: status!.y + status!.height / 2,
+          radiusX: 8,
+          radiusY: 8,
+          force: 1,
+        },
+      ],
+    });
+    await page.waitForTimeout(450);
+    await expect(origin).toHaveClass(/is-unknown/);
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await client.detach();
+  });
+
+  test('touch screens can show or hide the zoom buttons', async ({ page }) => {
+    await openGame(page);
+    const controls = page.locator('.zoom-controls');
+    await expect(controls).toBeHidden();
+    await expect(page.locator('#board-zoom-label')).toHaveText('Pinch to zoom');
+
+    await page.locator('#settings-button').tap();
+    await expect(page.locator('#zoom-buttons-row')).toBeVisible();
+    const toggle = page.locator('#zoom-buttons-toggle');
+    await expect(toggle).not.toBeChecked();
+    await toggle.check();
+    await page.getByRole('button', { name: 'Done' }).tap();
+    await expect(controls).toBeVisible();
+    await expect(page.locator('#board-zoom-label')).toHaveText('Board zoom');
+    await expect(page.locator('#zoom-settings-hint')).toBeHidden();
+    await expect(page.locator('#board-tip')).toContainText('Pinch or use the zoom buttons');
+
+    const first = page.locator('.cell[data-index="0"]');
+    const widthBefore = await first.evaluate((cell) => cell.getBoundingClientRect().width);
+    await page.locator('#zoom-in').tap();
+    await expect
+      .poll(() => first.evaluate((cell) => cell.getBoundingClientRect().width))
+      .toBeGreaterThan(widthBefore);
+
+    await page.reload();
+    await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('#generating-overlay')).toBeHidden();
+    await expect(controls).toBeVisible();
+    await expect(page.locator('#board-zoom-label')).toHaveText('Board zoom');
+
+    await page.locator('#settings-button').tap();
+    await expect(toggle).toBeChecked();
+    await toggle.uncheck();
+    await page.getByRole('button', { name: 'Done' }).tap();
+    await expect(controls).toBeHidden();
+    await expect(page.locator('#board-zoom-label')).toHaveText('Pinch to zoom');
+    await expect(page.locator('#zoom-settings-hint')).toBeVisible();
+    await expect(page.locator('#board-tip')).toContainText('Pinch with two fingers');
   });
 
   test('dialogs stay inside a notched phone screen', async ({ page }) => {

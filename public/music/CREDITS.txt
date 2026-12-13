@@ -1,0 +1,18 @@
+Mosaic Plus background music
+============================
+
+Tracks: lvl 0 – the tutorial, lvl 1 – the royal palace, lvl 2 – the village,
+lvl 3 – the grassland, lvl 5 – the oasis, and lvl 6 – the beach.
+
+Music by Yanni Ziangos a.k.a. YannZ.
+Source: "Indie Meditations FREE Music Pack" on OpenGameArt,
+https://opengameart.org/content/indie-meditations-free-music-pack
+
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+A local copy of the license is in CC-BY-4.0.txt.
+
+The audio files are unmodified. Only their file names were changed for this app.
+The embedded artist, album and title metadata is intact.
+
+Attribution: Music by Yanni Ziangos a.k.a. YannZ CC BY 4.0.

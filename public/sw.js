@@ -1,4 +1,4 @@
-const CACHE = 'mosaic-plus-v4';
+const CACHE = 'mosaic-plus-v14';
 const SHELL = [
   '/',
   '/index.html',
@@ -12,19 +12,37 @@ const SHELL = [
   '/fonts/atkinson-hyperlegible-700.woff2',
 ];
 
+const DOCS = [
+  '/LICENSE.txt',
+  '/NOTICE.txt',
+  '/THIRD_PARTY_NOTICES.txt',
+  '/music/CC-BY-4.0.txt',
+  '/music/CREDITS.txt',
+];
+
 const MUSIC = [
-  '/music/bensound-jazzyfrenchy.mp3',
-  '/music/bensound-goinghigher.mp3',
-  '/music/bensound-cute.mp3',
-  '/music/bensound-moonlightdrive.mp3',
-  '/music/bensound-dontgoaway.mp3',
-  '/music/bensound-newfrontier.mp3',
+  '/music/yannz-lvl-0-the-tutorial.mp3',
+  '/music/yannz-lvl-1-the-royal-palace.mp3',
+  '/music/yannz-lvl-2-the-village.mp3',
+  '/music/yannz-lvl-3-the-grassland.mp3',
+  '/music/yannz-lvl-5-the-oasis.mp3',
+  '/music/yannz-lvl-6-the-beach.mp3',
 ];
 
 async function precache() {
   const cache = await caches.open(CACHE);
   await cache.addAll(SHELL);
-  // The six licensed tracks are part of the app download, so they work
+  // Keep the license and credit files offline when the host provides them.
+  await Promise.all(
+    DOCS.map(async (path) => {
+      try {
+        await cache.add(path);
+      } catch {
+        // A missing legal file must not block the app.
+      }
+    }),
+  );
+  // The six CC BY tracks are part of the app download, so they work
   // offline before their first play. A missing file must not block the app.
   await Promise.all(
     MUSIC.map(async (path) => {

@@ -48,8 +48,9 @@ export class GameState {
   readonly puzzle: Puzzle;
   readonly neighborhoods: Neighborhoods;
   cells: CellState[];
-  history: Move[] = [];
-  future: Move[] = [];
+  history: Move[][] = [];
+  future: Move[][] = [];
+  private batch: Move[] | null = null;
 
   constructor(puzzle: Puzzle, cells?: number[]) {
     this.puzzle = puzzle;
@@ -92,9 +93,29 @@ export class GameState {
 
     this.cells[index] = next;
     if (record) {
-      this.history.push({ index, from: current, to: next });
-      this.future = [];
+      const move: Move = { index, from: current, to: next };
+      if (this.batch) this.batch.push(move);
+      else {
+        this.history.push([move]);
+        this.future = [];
+      }
     }
+    return true;
+  }
+
+  /** Start one undo step that can hold a whole drag stroke. */
+  beginBatch(): void {
+    if (this.batch) this.endBatch();
+    this.batch = [];
+  }
+
+  /** Close the drag stroke. Returns true when at least one square changed. */
+  endBatch(): boolean {
+    const batch = this.batch;
+    this.batch = null;
+    if (!batch || batch.length === 0) return false;
+    this.history.push(batch);
+    this.future = [];
     return true;
   }
 
@@ -104,20 +125,23 @@ export class GameState {
     return this.setCell(index, next);
   }
 
-  undo(): Move | null {
-    const move = this.history.pop();
-    if (!move) return null;
-    this.cells[move.index] = move.from;
-    this.future.push(move);
-    return move;
+  undo(): Move[] | null {
+    const moves = this.history.pop();
+    if (!moves || moves.length === 0) return null;
+    for (let index = moves.length - 1; index >= 0; index -= 1) {
+      const move = moves[index];
+      if (move) this.cells[move.index] = move.from;
+    }
+    this.future.push(moves);
+    return moves;
   }
 
-  redo(): Move | null {
-    const move = this.future.pop();
-    if (!move) return null;
-    this.cells[move.index] = move.to;
-    this.history.push(move);
-    return move;
+  redo(): Move[] | null {
+    const moves = this.future.pop();
+    if (!moves || moves.length === 0) return null;
+    for (const move of moves) this.cells[move.index] = move.to;
+    this.history.push(moves);
+    return moves;
   }
 
   clueInfo(index: number): ClueInfo {
@@ -143,9 +167,19 @@ export class GameState {
     }
 
     let status: ClueStatus = 'open';
-    if (filled > clue || filled + unknown < clue) status = 'warning';
-    else if (filled === clue) status = 'met';
-    return { clue, filled, unknown, total, status, active: filled > 0 || unknown < total };
+    if (filled > clue) {
+      status = 'warning';
+    } else if (unknown === 0) {
+      status = filled === clue ? 'met' : 'warning';
+    }
+    return {
+      clue,
+      filled,
+      unknown,
+      total,
+      status,
+      active: status === 'met' || status === 'warning',
+    };
   }
 
   clueTotals(): { met: number; total: number; warnings: number } {

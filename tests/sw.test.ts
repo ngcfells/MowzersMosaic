@@ -46,7 +46,8 @@ async function install(serveMusic: (path: string) => Response): Promise<string[]
 }
 
 const audio = () => new Response('sound', { headers: { 'Content-Type': 'audio/mpeg' } });
-const music = (paths: string[]) => paths.filter((path) => path.startsWith('/music/'));
+const music = (paths: string[]) =>
+  paths.filter((path) => path.startsWith('/music/') && path.endsWith('.mp3'));
 
 describe('service worker install', () => {
   test('saves every track that is there', async () => {
@@ -54,7 +55,7 @@ describe('service worker install', () => {
     expect(music(paths)).toHaveLength(6);
   });
 
-  test('finishes without the music files, as in a build from the repository', async () => {
+  test('finishes when the server has no music files', async () => {
     const paths = await install(() => new Response('Not found', { status: 404 }));
     expect(paths).toContain('/index.html');
     expect(music(paths)).toEqual([]);
@@ -62,10 +63,10 @@ describe('service worker install', () => {
 
   test('skips only the track that is missing', async () => {
     const paths = await install((path) =>
-      path.endsWith('cute.mp3') ? new Response('Not found', { status: 404 }) : audio(),
+      path.endsWith('the-beach.mp3') ? new Response('Not found', { status: 404 }) : audio(),
     );
     expect(music(paths)).toHaveLength(5);
-    expect(paths).not.toContain('/music/bensound-cute.mp3');
+    expect(paths).not.toContain('/music/yannz-lvl-6-the-beach.mp3');
   });
 
   test('does not save a web page a server sends in place of a missing track', async () => {

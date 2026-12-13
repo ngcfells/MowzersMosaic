@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#f4efe4" />
     <meta name="application-name" content="Mosaic Plus" />
+    <meta name="author" content="Chris Fells" />
+    <link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -72,6 +74,7 @@
             aria-label="High scores"
             aria-haspopup="dialog"
             aria-controls="scores-dialog"
+            hidden
           >
             <span class="icon-slot" data-icon="trophy"></span>
           </button>
@@ -131,7 +134,16 @@
 
           <div class="board-tools">
             <span id="board-zoom-label" class="board-tools-label">Board zoom</span>
-            <div class="zoom-controls" role="group" aria-labelledby="board-zoom-label">
+            <span id="zoom-settings-hint" class="board-tools-hint" hidden>
+              Zoom buttons in Settings
+            </span>
+            <div
+              id="zoom-controls"
+              class="zoom-controls"
+              role="group"
+              aria-labelledby="board-zoom-label"
+              hidden
+            >
               <button id="zoom-out" class="small-button" type="button" aria-label="Zoom out">−</button>
               <button id="zoom-reset" class="small-button" type="button" aria-label="Reset zoom">Reset</button>
               <button id="zoom-in" class="small-button" type="button" aria-label="Zoom in">+</button>
@@ -187,7 +199,9 @@
               Filled
             </span>
             <span class="legend-item">
-              <span class="legend-swatch legend-clear" aria-hidden="true">×</span>
+              <span class="legend-swatch legend-clear" aria-hidden="true">
+                <span class="legend-clear-mark">×</span>
+              </span>
               Clear
             </span>
             <span class="legend-tip">
@@ -226,14 +240,15 @@
           </button>
         </div>
 
-        <p class="tip">
-          Tap a square to cycle it. Drag one finger on a large board to scroll. Use the
-          arrow keys and Enter for keyboard play.
+        <p id="board-tip" class="tip">
+          Tap a square to cycle it. Press and hold, then drag to mark more squares the same
+          way. Pinch or use the zoom buttons to resize. Drag one finger on a large board to
+          scroll. Use the arrow keys and Enter for keyboard play.
         </p>
       </main>
 
       <footer class="app-footer">
-        <span>Speed scores. No ads. Just the mosaic.</span>
+        <span>© 2026 Chris Fells · Speed scores. No ads. Just the mosaic.</span>
         <button
           id="credits-button"
           class="link-button"
@@ -295,14 +310,35 @@
             <input id="pattern-toggle" type="checkbox" role="switch" />
           </label>
 
+          <label class="switch-row" for="tile-marks-toggle">
+            <span class="switch-copy">
+              <span class="switch-title">Tile marks</span>
+              <span class="switch-help">
+                Show a dot on filled tiles and an × on clear tiles. Off by default.
+              </span>
+            </span>
+            <input id="tile-marks-toggle" type="checkbox" role="switch" />
+          </label>
+
           <div class="field">
             <label for="clue-feedback">Clue feedback</label>
             <select id="clue-feedback">
-              <option value="marks">Check and warning marks</option>
+              <option value="marks">Check marks and exclamation points</option>
               <option value="fade">Faded numbers and red warnings</option>
             </select>
             <p class="field-help">Choose how met and impossible clues look.</p>
           </div>
+
+          <label class="switch-row" for="high-scores-toggle">
+            <span class="switch-copy">
+              <span class="switch-title">High scores</span>
+              <span class="switch-help">
+                Off by default. Show the timer, High scores button and score form.
+                Saved scores stay on this device when this is off.
+              </span>
+            </span>
+            <input id="high-scores-toggle" type="checkbox" role="switch" />
+          </label>
         </section>
 
         <section class="settings-section" aria-labelledby="settings-theme-title">
@@ -326,7 +362,7 @@
                 <span class="icon-slot inline-icon" data-icon="music"></span>
                 Music
               </span>
-              <span class="switch-help">Six gentle tracks from Bensound. Off by default.</span>
+              <span class="switch-help">Six gentle tracks by YannZ. Off by default.</span>
             </span>
             <input id="music-toggle" type="checkbox" role="switch" />
           </label>
@@ -367,7 +403,7 @@
             </div>
 
             <p id="music-now-playing" class="music-now-playing" role="status">Music is off.</p>
-            <p class="field-help">Music by Bensound. Artist and license details are in Credits.</p>
+            <p class="field-help">Music by YannZ, CC BY 4.0. Artist and license details are in Credits.</p>
           </div>
 
           <label class="switch-row" for="sound-toggle">
@@ -409,9 +445,13 @@
               <option value="stars">Shooting stars</option>
               <option value="fireworks">Fireworks</option>
               <option value="sparkles">Soft sparkles</option>
+              <option value="random">Random</option>
               <option value="none">No effect</option>
             </select>
-            <p class="field-help">The effect shows after a win. Reduce motion turns it off.</p>
+            <p class="field-help">
+              The effect shows after a win. Random picks one of the four visual effects.
+              Reduce motion turns it off.
+            </p>
           </div>
 
           <label class="switch-row" for="motion-toggle">
@@ -422,11 +462,23 @@
             <input id="motion-toggle" type="checkbox" role="switch" />
           </label>
 
+          <label id="zoom-buttons-row" class="switch-row" for="zoom-buttons-toggle" hidden>
+            <span class="switch-copy">
+              <span class="switch-title">Zoom buttons</span>
+              <span class="switch-help">
+                Pinch two fingers on the board to zoom. Turn this on to show the +, − and
+                Reset buttons too.
+              </span>
+            </span>
+            <input id="zoom-buttons-toggle" type="checkbox" role="switch" />
+          </label>
+
           <button id="high-contrast-button" class="button secondary wide" type="button">
             Use High Contrast theme
           </button>
           <p class="section-copy small-copy">
-            All text meets WCAG 2.2 AA contrast. Board squares can be zoomed to a larger size.
+            All text meets WCAG 2.2 AA contrast. Zoom the board with a pinch on a touch
+            screen, or with the zoom buttons.
           </p>
         </section>
 
@@ -625,17 +677,18 @@
           <h3>How to play</h3>
           <ol>
             <li>Tap a square to cycle it: unknown, filled, clear.</li>
-            <li>Use the Fill, Clear and Erase buttons when you want to paint quickly.</li>
-            <li>When a clue is met, a small check appears. A warning mark means the clue cannot be met.</li>
+            <li>Use the Fill, Clear and Erase buttons when you want to paint quickly. Drag across several squares to give them all the first square's mark.</li>
+            <li id="help-clue-step">A clue stays unmarked while squares in its 3 × 3 area are unknown. When all of them are filled or clear, a small check appears if the clue is met. An exclamation point means too many filled squares, or a clue that cannot be met.</li>
             <li>When every clue is met, the last squares fill themselves in and the mosaic is complete.</li>
           </ol>
         </section>
         <section>
           <h3>Touch screens</h3>
           <p>
-            Tap a square to change it. Drag one finger on the board to scroll a large
-            puzzle. Use the zoom buttons to make the squares bigger, then drag to move
-            around.
+            Tap a square to change it. Press and hold a square until a ring appears, then
+            drag to mark more squares with the first square's mark. Pinch two fingers on the board to zoom,
+            or use the zoom buttons when they are shown. Drag one finger to scroll a large
+            puzzle. Turn <strong>Zoom buttons</strong> on or off in Settings.
           </p>
         </section>
         <section>
@@ -654,20 +707,23 @@
         <section>
           <h3>Speed scores</h3>
           <p>
-            Your time starts when you mark your first square. It stops when every clue
-            is met. The fastest 10 times for each recent board are saved on this device.
-            After a win, add a name or handle to the list. If you close the result before
-            naming, Enter score brings it back; a reload reopens it. There is no account
+            High scores are off by default. When they are on, your time starts when you
+            mark your first square. It stops when every clue is met. The fastest 10 times
+            for each recent board are saved on this device. After a win, add a name or
+            handle to the list. If you close the result before naming, Enter score brings
+            it back. While High scores are on, a reload reopens it. You can turn High
+            scores off in Settings. Saved scores stay on this device. There is no account
             and no server.
           </p>
         </section>
         <section>
           <h3>Make it comfortable</h3>
           <p>
-            Settings has larger clue numbers, patterns, clue feedback, win effects,
-            reduced motion, music and sound. Clues currently use
-            <strong id="help-clue-feedback">Check and warning marks</strong>. The theme
-            editor checks the contrast of your colors and marks each pair as
+            Settings has larger clue numbers, patterns, tile marks, clue feedback, win
+            effects, reduced motion, music and sound. Tile marks are off by default; turn
+            them on for a dot on filled squares and an × on clear squares. Clues currently
+            use <strong id="help-clue-feedback">Check marks and exclamation points</strong>.
+            The theme editor checks the contrast of your colors and marks each pair as
             <strong>Clear</strong> or <strong>Not clear</strong>.
           </p>
         </section>
@@ -675,7 +731,8 @@
           <h3>Winning</h3>
           <p>
             Your win effect is <strong id="help-win-effect">Confetti</strong>. Choose
-            another effect in Settings. Reduce motion turns it off.
+            another effect in Settings; Random picks one of the visual effects at each
+            win. Reduce motion turns it off.
           </p>
         </section>
         <section>
@@ -726,15 +783,37 @@
 
       <div class="dialog-body credits-body">
         <section>
+          <h3>Inspiration</h3>
+          <p>
+            Fill-a-Pix, also called Mosaic, was invented by Trevor Truran and developed by
+            Conceptis Ltd. Mosaic Plus is an independent implementation inspired by their
+            work. It is not affiliated with or endorsed by Trevor Truran, Conceptis Ltd. or
+            Puzzler Media.
+          </p>
+          <p>
+            <a
+              href="https://www.conceptispuzzles.com/index.aspx?uri=puzzle/fill-a-pix/history"
+              target="_blank"
+              rel="noreferrer"
+            >Conceptis history</a>
+            ·
+            <a
+              href="https://www.conceptispuzzles.com/index.aspx?uri=puzzle/fill-a-pix/rules"
+              target="_blank"
+              rel="noreferrer"
+            >Fill-a-Pix rules</a>
+          </p>
+        </section>
+        <section>
           <h3>Icons</h3>
           <p>
             Icons made by Delapouite, Lorc, Skoll and sbed. Available on
             <a href="https://game-icons.net" target="_blank" rel="noreferrer">game-icons.net</a>
             under the
             <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">
-              Creative Commons BY 3.0
+              Creative Commons Attribution 3.0 (CC BY 3.0)
             </a>
-            license.
+            license. SVG colors and accessibility attributes were changed; the artwork paths are unchanged.
           </p>
           <ul>
             <li>Musical notes and Sound on — Delapouite</li>
@@ -755,18 +834,43 @@
         <section>
           <h3>Music</h3>
           <p>
-            Background music is from
-            <a href="https://www.bensound.com" target="_blank" rel="noreferrer">Bensound</a>,
-            used under the Bensound free license. Track details and license codes:
+            Background music is by Yanni Ziangos (YannZ), used under the
+            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
+              Creative Commons Attribution 4.0 (CC BY 4.0)
+            </a>
+            license. The tracks are from the
+            <a
+              href="https://opengameart.org/content/indie-meditations-free-music-pack"
+              target="_blank"
+              rel="noreferrer"
+            >Indie Meditations Free Music Pack</a>. The audio is unchanged; only the file names were changed.
+            The license text is also
+            <a href="/music/CC-BY-4.0.txt" target="_blank" rel="noreferrer">available offline</a>.
           </p>
           <ul id="music-credit-list" class="music-credit-list"></ul>
         </section>
         <section>
+          <h3>License</h3>
+          <p>
+            Mosaic Plus © 2026 Chris Fells. Original code, text and artwork are licensed
+            under the
+            <a
+              href="https://creativecommons.org/licenses/by-sa/4.0/"
+              target="_blank"
+              rel="noreferrer"
+            >Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0)</a>
+            license. Third-party music, icons and fonts keep their own licenses. Read the
+            <a href="/LICENSE.txt" target="_blank" rel="noreferrer">full license</a>,
+            <a href="/NOTICE.txt" target="_blank" rel="noreferrer">copyright notice</a>
+            and
+            <a href="/THIRD_PARTY_NOTICES.txt" target="_blank" rel="noreferrer">third-party notices</a>.
+          </p>
+        </section>
+        <section>
           <h3>Game</h3>
           <p>
-            Mosaic Plus is an independent version of the public fill-a-pix rules. It uses
-            no code, artwork or text from another fill-a-pix app. Music is licensed from
-            Bensound.
+            Mosaic Plus is an independent implementation of Fill-a-Pix. It uses no code,
+            artwork or text from another fill-a-pix app.
           </p>
         </section>
         <section>
@@ -869,6 +973,7 @@
     </dialog>
 
     <audio id="music-audio" preload="none" hidden aria-hidden="true"></audio>
+    <div id="paw-shuffle-layer" class="paw-shuffle-layer" aria-hidden="true" hidden></div>
 
     <svg class="svg-filters" aria-hidden="true" focusable="false">
       <defs>

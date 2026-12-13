@@ -31,6 +31,28 @@ describe('game state', () => {
     expect(state.cellAt(0)).toBe(CELL_CLEAR);
   });
 
+  it('undoes and redoes a multi-square stroke as one step', () => {
+    const state = new GameState(puzzle);
+    state.beginBatch();
+    expect(state.setCell(0, CELL_FILLED)).toBe(true);
+    expect(state.setCell(1, CELL_FILLED)).toBe(true);
+    expect(state.setCell(2, CELL_FILLED)).toBe(true);
+    expect(state.endBatch()).toBe(true);
+
+    const undone = state.undo();
+    expect(undone).toHaveLength(3);
+    expect(state.cellAt(0)).toBe(CELL_UNKNOWN);
+    expect(state.cellAt(1)).toBe(CELL_UNKNOWN);
+    expect(state.cellAt(2)).toBe(CELL_UNKNOWN);
+    expect(state.undo()).toBeNull();
+
+    const redone = state.redo();
+    expect(redone).toHaveLength(3);
+    expect(state.cellAt(0)).toBe(CELL_FILLED);
+    expect(state.cellAt(1)).toBe(CELL_FILLED);
+    expect(state.cellAt(2)).toBe(CELL_FILLED);
+  });
+
   it('completes the board and fills the unknown squares', () => {
     const state = new GameState(puzzle);
     for (let index = 0; index < state.size; index += 1) {
@@ -40,55 +62,88 @@ describe('game state', () => {
     expect(state.fillUnknown()).toHaveLength(0);
   });
 
-  it('can complete with some unknown squares and then reveal them', () => {
+  it('does not complete while a clue has unknown neighbors', () => {
     const state = new GameState(puzzle);
     for (let index = 0; index < state.size; index += 1) {
       if (puzzle.solution[index] === 1) state.setCell(index, CELL_FILLED);
     }
-    expect(state.isComplete()).toBe(true);
+    expect(state.isComplete()).toBe(false);
+
     const filled = state.fillUnknown();
     expect(filled.length).toBeGreaterThan(0);
     expect(state.cells.every((cell) => cell !== CELL_UNKNOWN)).toBe(true);
+    expect(state.isComplete()).toBe(true);
   });
 
-  it('keeps an untouched zero clue quiet until a neighbor is marked', () => {
-    const zeroPuzzle: Puzzle = {
+  function oneCluePuzzle(clue: number): Puzzle {
+    return {
       width: 3,
       height: 3,
-      clues: [-1, -1, -1, -1, 0, -1, -1, -1, -1],
-      solution: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+      clues: [-1, -1, -1, -1, clue, -1, -1, -1, -1],
+      solution: Array.from({ length: 9 }, (_, index) => (index < clue ? 1 : 0)),
       seed: 1,
       difficulty: 'custom',
       clueRatio: 1 / 9,
       generatedAt: 0,
     };
-    const state = new GameState(zeroPuzzle);
-    const untouched = state.clueInfo(4);
-    expect(untouched.status).toBe('met');
-    expect(untouched.active).toBe(false);
+  }
+
+  it('keeps an exact clue unmarked until all its neighbors are identified', () => {
+    const state = new GameState(oneCluePuzzle(1));
+    state.setCell(0, CELL_FILLED);
+
+    const partial = state.clueInfo(4);
+    expect(partial).toMatchObject({ filled: 1, unknown: 8, status: 'open', active: false });
     expect(state.clueTotals()).toMatchObject({ met: 0, total: 1, warnings: 0 });
 
-    state.setCell(4, CELL_CLEAR);
-    const active = state.clueInfo(4);
-    expect(active.status).toBe('met');
-    expect(active.active).toBe(true);
+    for (let index = 0; index < state.size; index += 1) {
+      if (index !== 0) state.setCell(index, CELL_CLEAR);
+    }
+    const complete = state.clueInfo(4);
+    expect(complete).toMatchObject({ filled: 1, unknown: 0, status: 'met', active: true });
     expect(state.clueTotals()).toMatchObject({ met: 1, total: 1, warnings: 0 });
   });
 
-  it('warns when a clue can no longer be met', () => {
-    const allFilled = generatePuzzle({
-      width: 5,
-      height: 5,
-      clueRatio: 0.6,
-      difficulty: 'custom',
-      seed: 2,
-      timeBudgetMs: 800,
+  it('keeps a zero clue unmarked until all its neighbors are clear', () => {
+    const state = new GameState(oneCluePuzzle(0));
+    expect(state.clueInfo(4)).toMatchObject({ status: 'open', active: false });
+
+    state.setCell(0, CELL_CLEAR);
+    expect(state.clueInfo(4)).toMatchObject({ status: 'open', active: false });
+    expect(state.clueTotals()).toMatchObject({ met: 0, total: 1, warnings: 0 });
+
+    for (let index = 1; index < state.size; index += 1) {
+      state.setCell(index, CELL_CLEAR);
+    }
+    expect(state.clueInfo(4)).toMatchObject({ status: 'met', active: true });
+    expect(state.clueTotals()).toMatchObject({ met: 1, total: 1, warnings: 0 });
+  });
+
+  it('warns about too many filled squares before all neighbors are identified', () => {
+    const state = new GameState(oneCluePuzzle(1));
+    state.setCell(0, CELL_FILLED);
+    state.setCell(1, CELL_FILLED);
+
+    expect(state.clueInfo(4)).toMatchObject({
+      filled: 2,
+      unknown: 7,
+      status: 'warning',
+      active: true,
     });
-    const state = new GameState(allFilled);
-    const clueIndex = allFilled.clues.findIndex((clue) => clue >= 0);
-    expect(clueIndex).toBeGreaterThanOrEqual(0);
-    state.setCell(clueIndex, CELL_CLEAR);
-    const info = state.clueInfo(clueIndex);
-    expect(info.status === 'warning' || info.status === 'open').toBe(true);
+    expect(state.clueTotals()).toMatchObject({ met: 0, total: 1, warnings: 1 });
+  });
+
+  it('warns when a fully identified clue has too few filled squares', () => {
+    const state = new GameState(oneCluePuzzle(2));
+    for (let index = 0; index < state.size; index += 1) {
+      state.setCell(index, CELL_CLEAR);
+    }
+
+    expect(state.clueInfo(4)).toMatchObject({
+      filled: 0,
+      unknown: 0,
+      status: 'warning',
+      active: true,
+    });
   });
 });

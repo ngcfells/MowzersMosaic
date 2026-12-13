@@ -47,9 +47,11 @@ import {
   loadSettings,
   normalizeClueFeedback,
   normalizeWinEffect,
+  pickRandomWinEffect,
   saveSettings,
   type GenerationParams,
   type Settings,
+  type WinEffect,
 } from './settings';
 import {
   THEME_PRESETS,
@@ -109,6 +111,32 @@ interface ActiveGeneration {
   timeout: number;
 }
 
+const TOUCH_LONG_PRESS_MS = 380;
+const BOARD_DRAG_TOLERANCE = 7;
+const BOARD_TAP_SUPPRESS_MS = 450;
+
+const PAW_SHUFFLE_MS = 1300;
+const PAW_SHUFFLE_DIRECTIONS = ['left', 'right', 'top', 'bottom'] as const;
+type PawShuffleDirection = (typeof PAW_SHUFFLE_DIRECTIONS)[number];
+const PAW_SVG = `
+  <svg class="paw-shuffle-svg" viewBox="0 0 100 112" aria-hidden="true" focusable="false">
+    <g class="paw-fur">
+      <ellipse cx="18" cy="39" rx="13" ry="17" transform="rotate(-28 18 39)" />
+      <ellipse cx="39" cy="25" rx="13" ry="18" transform="rotate(-8 39 25)" />
+      <ellipse cx="62" cy="25" rx="13" ry="18" transform="rotate(8 62 25)" />
+      <ellipse cx="82" cy="40" rx="12" ry="16" transform="rotate(28 82 40)" />
+      <path d="M21 69 C21 54 36 50 50 61 C64 50 79 54 79 69 C79 88 67 100 50 100 C33 100 21 88 21 69 Z" />
+    </g>
+    <g class="paw-pads">
+      <ellipse cx="18" cy="39" rx="7" ry="10" transform="rotate(-28 18 39)" />
+      <ellipse cx="39" cy="26" rx="7" ry="10" transform="rotate(-8 39 26)" />
+      <ellipse cx="62" cy="26" rx="7" ry="10" transform="rotate(8 62 26)" />
+      <ellipse cx="81" cy="40" rx="6" ry="8" transform="rotate(28 81 40)" />
+      <path d="M31 70 C31 61 41 59 50 66 C59 59 69 61 69 70 C69 83 61 91 50 91 C39 91 31 83 31 70 Z" />
+    </g>
+  </svg>
+`;
+
 type WorkerReply =
   | { type: 'progress'; progress: GenerateProgress }
   | { type: 'done'; puzzle: Puzzle }
@@ -117,6 +145,38 @@ type WorkerReply =
 interface ColorRole {
   field: Exclude<ColorField, 'numberColor'>;
   label: string;
+}
+
+interface TouchPoint {
+  x: number;
+  y: number;
+}
+
+interface PinchGesture {
+  ids: [number, number];
+  startDistance: number;
+  startZoom: number;
+  anchorX: number;
+  anchorY: number;
+  moved: boolean;
+}
+
+interface PendingBoardPress {
+  pointerId: number;
+  pointerType: string;
+  index: number;
+  startX: number;
+  startY: number;
+  timer: number;
+}
+
+interface MultiSelectGesture {
+  pointerId: number;
+  target: CellState;
+  startIndex: number;
+  lastIndex: number;
+  visited: Set<number>;
+  changed: Set<number>;
 }
 
 const COLOR_ROLES: ColorRole[] = [
@@ -137,6 +197,16 @@ export class MosaicApp {
   private lastParams: GenerationParams | null = null;
   private activeIndex = 0;
   private zoom = 1;
+  private readonly touchScreen = navigator.maxTouchPoints > 0;
+  private readonly touchPoints = new Map<number, TouchPoint>();
+  private pinchGesture: PinchGesture | null = null;
+  private pinchFrame = 0;
+  private pendingBoardPress: PendingBoardPress | null = null;
+  private readonly activeTouchIds = new Set<number>();
+  private multiSelect: MultiSelectGesture | null = null;
+  private multiRenderFrame = 0;
+  private readonly multiDirty = new Set<number>();
+  private suppressBoardTapUntil = 0;
   private locked = false;
   private winShown = false;
   private focusAfterGeneration = true;
@@ -157,6 +227,9 @@ export class MosaicApp {
   private customDraft = { width: 12, height: 12, cluePercent: 36 };
   private resizeTimer = 0;
   private announceTimer = 0;
+  private shuffleTimer = 0;
+  private settleTimer = 0;
+  private pendingShufflePuzzle: Puzzle | null = null;
   private readonly dialogReturnFocus = new WeakMap<HTMLDialogElement, HTMLElement>();
 
   private readonly board = byId<HTMLDivElement>('board');
@@ -168,6 +241,10 @@ export class MosaicApp {
   private readonly undoButton = byId<HTMLButtonElement>('undo-button');
   private readonly redoButton = byId<HTMLButtonElement>('redo-button');
   private readonly newPuzzleButton = byId<HTMLButtonElement>('new-puzzle-button');
+  private readonly zoomControls = byId<HTMLDivElement>('zoom-controls');
+  private readonly zoomLabel = byId<HTMLSpanElement>('board-zoom-label');
+  private readonly zoomHint = byId<HTMLSpanElement>('zoom-settings-hint');
+  private readonly boardTip = byId<HTMLParagraphElement>('board-tip');
   private readonly zoomOutButton = byId<HTMLButtonElement>('zoom-out');
   private readonly zoomResetButton = byId<HTMLButtonElement>('zoom-reset');
   private readonly zoomInButton = byId<HTMLButtonElement>('zoom-in');
@@ -190,6 +267,7 @@ export class MosaicApp {
   private readonly clueSizeSelect = byId<HTMLSelectElement>('clue-size');
   private readonly clueFeedbackSelect = byId<HTMLSelectElement>('clue-feedback');
   private readonly patternToggle = byId<HTMLInputElement>('pattern-toggle');
+  private readonly tileMarksToggle = byId<HTMLInputElement>('tile-marks-toggle');
   private readonly presetStrip = byId<HTMLDivElement>('preset-strip');
   private readonly musicToggle = byId<HTMLInputElement>('music-toggle');
   private readonly musicVolume = byId<HTMLInputElement>('music-volume');
@@ -206,7 +284,10 @@ export class MosaicApp {
   private readonly soundVolume = byId<HTMLInputElement>('sound-volume');
   private readonly soundVolumeOutput = byId<HTMLOutputElement>('sound-volume-output');
   private readonly winEffectSelect = byId<HTMLSelectElement>('win-effect');
+  private readonly highScoresToggle = byId<HTMLInputElement>('high-scores-toggle');
   private readonly motionToggle = byId<HTMLInputElement>('motion-toggle');
+  private readonly zoomButtonsRow = byId<HTMLLabelElement>('zoom-buttons-row');
+  private readonly zoomButtonsToggle = byId<HTMLInputElement>('zoom-buttons-toggle');
   private readonly installButton = byId<HTMLButtonElement>('install-button');
   private readonly installStatus = byId<HTMLParagraphElement>('install-status');
   private readonly installHelp = byId<HTMLParagraphElement>('install-help');
@@ -241,14 +322,17 @@ export class MosaicApp {
   private readonly startPuzzleButton = byId<HTMLButtonElement>('start-puzzle-button');
 
   private readonly helpDialog = byId<HTMLDialogElement>('help-dialog');
+  private readonly scoresButton = byId<HTMLButtonElement>('scores-button');
   private readonly scoresDialog = byId<HTMLDialogElement>('scores-dialog');
   private readonly scoresContent = byId<HTMLDivElement>('scores-content');
   private readonly scoresEmpty = byId<HTMLParagraphElement>('scores-empty');
   private readonly creditsDialog = byId<HTMLDialogElement>('credits-dialog');
   private readonly helpWinEffect = byId<HTMLElement>('help-win-effect');
   private readonly helpClueFeedback = byId<HTMLElement>('help-clue-feedback');
+  private readonly helpClueStep = byId<HTMLElement>('help-clue-step');
   private readonly winDialog = byId<HTMLDialogElement>('win-dialog');
   private readonly winDetail = byId<HTMLParagraphElement>('win-detail');
+  private readonly winScorePanel = byId<HTMLDivElement>('win-score-panel');
   private readonly winTime = byId<HTMLElement>('win-time');
   private readonly winScoreNote = byId<HTMLParagraphElement>('win-score-note');
   private readonly scoreForm = byId<HTMLFormElement>('score-form');
@@ -256,6 +340,7 @@ export class MosaicApp {
   private readonly scoreSaveButton = byId<HTMLButtonElement>('score-save-button');
   private readonly scoreStatus = byId<HTMLParagraphElement>('score-status');
   private readonly celebrationLayer = byId<HTMLDivElement>('celebration-layer');
+  private readonly shuffleLayer = byId<HTMLDivElement>('paw-shuffle-layer');
   private readonly confirmDialog = byId<HTMLDialogElement>('confirm-dialog');
 
   constructor() {
@@ -320,22 +405,24 @@ export class MosaicApp {
         this.finalTimeMs = Math.max(1, saved.elapsedMs);
         if (this.timerTracked && !this.scoreSaved) {
           this.prepareScorePanel(saved.puzzle, this.finalTimeMs);
-          window.setTimeout(() => {
-            if (
-              this.game?.isComplete() &&
-              this.pendingScore &&
-              !this.scoreSaved &&
-              !this.winDialog.open
-            ) {
-              this.dialogReturnFocus.set(this.winDialog, this.scoreRunButton);
-              this.viewport.scrollIntoView({ block: 'start', inline: 'nearest' });
-              this.openDialog(this.winDialog, '#win-title');
-              this.winDialog
-                .querySelector<HTMLElement>('.win-content')
-                ?.scrollTo({ top: 0 });
-              this.updateScoreRunButton();
-            }
-          }, 80);
+          if (this.settings.highScores) {
+            window.setTimeout(() => {
+              if (
+                this.game?.isComplete() &&
+                this.pendingScore &&
+                !this.scoreSaved &&
+                !this.winDialog.open
+              ) {
+                this.dialogReturnFocus.set(this.winDialog, this.scoreRunButton);
+                this.viewport.scrollIntoView({ block: 'start', inline: 'nearest' });
+                this.openDialog(this.winDialog, '#win-title');
+                this.winDialog
+                  .querySelector<HTMLElement>('.win-content')
+                  ?.scrollTo({ top: 0 });
+                this.updateScoreRunButton();
+              }
+            }, 80);
+          }
         }
         this.updateScoreRunButton();
       } else if (this.solveTimerStarted) {
@@ -474,7 +561,7 @@ export class MosaicApp {
 
   private wireEvents(): void {
     byId('settings-button').addEventListener('click', () => this.openSettings());
-    byId('scores-button').addEventListener('click', () => this.openScores());
+    this.scoresButton.addEventListener('click', () => this.openScores());
     this.scoreRunButton.addEventListener('click', () => this.openWinResult());
     byId('help-button').addEventListener('click', () =>
       this.openDialog(this.helpDialog, '#help-title'),
@@ -492,6 +579,25 @@ export class MosaicApp {
     this.zoomInButton.addEventListener('click', () => this.setZoom(0.15));
     this.zoomOutButton.addEventListener('click', () => this.setZoom(-0.15));
     this.zoomResetButton.addEventListener('click', () => this.resetZoom());
+    this.viewport.addEventListener('pointerdown', (event) => this.onZoomPointerDown(event), {
+      passive: false,
+    });
+    this.viewport.addEventListener('pointermove', (event) => this.onZoomPointerMove(event), {
+      passive: false,
+    });
+    this.viewport.addEventListener('pointerup', (event) => this.onZoomPointerUp(event));
+    this.viewport.addEventListener('pointercancel', (event) =>
+      this.onZoomPointerCancel(event),
+    );
+    for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
+      this.viewport.addEventListener(
+        type,
+        (event) => {
+          if (this.touchScreen) event.preventDefault();
+        },
+        { passive: false },
+      );
+    }
 
     for (const button of this.toolButtons) {
       button.addEventListener('click', () => {
@@ -527,17 +633,43 @@ export class MosaicApp {
       this.applyGameClasses();
       saveSettings(this.settings);
     });
+    this.tileMarksToggle.addEventListener('change', () => {
+      this.settings.tileMarks = this.tileMarksToggle.checked;
+      this.applyGameClasses();
+      saveSettings(this.settings);
+      this.announce(this.settings.tileMarks ? 'Tile marks on.' : 'Tile marks off.');
+    });
     this.winEffectSelect.addEventListener('change', () => {
       this.settings.winEffect = normalizeWinEffect(this.winEffectSelect.value);
       this.updateHelpPreferences();
       saveSettings(this.settings);
       this.announce(`${WIN_EFFECT_LABELS[this.settings.winEffect]} selected for a win.`);
     });
+    this.highScoresToggle.addEventListener('change', () => {
+      this.settings.highScores = this.highScoresToggle.checked;
+      saveSettings(this.settings);
+      this.applyHighScoresPreference();
+      this.announce(
+        this.settings.highScores
+          ? 'High scores on.'
+          : 'High scores off. Saved scores stay on this device.',
+      );
+    });
     this.motionToggle.addEventListener('change', () => {
       this.settings.reduceMotion = this.motionToggle.checked;
       applyMotionPreference(this.settings);
       saveSettings(this.settings);
       this.announce(this.settings.reduceMotion ? 'Reduced motion on.' : 'Reduced motion off.');
+    });
+    this.zoomButtonsToggle.addEventListener('change', () => {
+      this.settings.showZoomButtons = this.zoomButtonsToggle.checked;
+      saveSettings(this.settings);
+      this.applyZoomControlsPreference();
+      this.announce(
+        this.settings.showZoomButtons
+          ? 'Zoom buttons shown.'
+          : 'Zoom buttons hidden. Pinch to zoom.',
+      );
     });
 
     this.musicToggle.addEventListener('change', () => {
@@ -613,7 +745,45 @@ export class MosaicApp {
     });
 
     this.board.addEventListener('click', (event) => this.onBoardClick(event));
+    this.board.addEventListener('pointerdown', (event) => this.onBoardPointerDown(event));
+    this.board.addEventListener('pointermove', (event) => this.onBoardPointerMove(event));
+    this.board.addEventListener(
+      'touchmove',
+      (event) => {
+        if (this.multiSelect) event.preventDefault();
+      },
+      { passive: false },
+    );
+    this.board.addEventListener('contextmenu', (event) => {
+      if (this.multiSelect || this.pendingBoardPress) event.preventDefault();
+    });
     this.board.addEventListener('keydown', (event) => this.onBoardKey(event));
+    window.addEventListener('pointerdown', (event) => {
+      if (event.pointerType !== 'touch') return;
+      const anotherTouch = this.activeTouchIds.size > 0;
+      this.activeTouchIds.add(event.pointerId);
+      if (anotherTouch) {
+        this.cancelPendingBoardPress();
+        this.finishMultiSelect();
+      }
+    });
+    window.addEventListener('pointerup', (event) => {
+      if (event.pointerType === 'touch') this.activeTouchIds.delete(event.pointerId);
+      if (this.pendingBoardPress?.pointerId === event.pointerId) {
+        this.cancelPendingBoardPress();
+      }
+      if (this.multiSelect?.pointerId === event.pointerId) {
+        this.paintAtPoint(event.clientX, event.clientY);
+        this.finishMultiSelect();
+      }
+    });
+    window.addEventListener('pointercancel', (event) => {
+      if (event.pointerType === 'touch') this.activeTouchIds.delete(event.pointerId);
+      if (this.pendingBoardPress?.pointerId === event.pointerId) {
+        this.cancelPendingBoardPress();
+      }
+      if (this.multiSelect?.pointerId === event.pointerId) this.finishMultiSelect();
+    });
     this.board.addEventListener('focusin', (event) => this.onBoardFocusIn(event));
     this.board.addEventListener('focus', () => {
       if (document.activeElement === this.board) this.focusCell(this.activeIndex);
@@ -621,9 +791,13 @@ export class MosaicApp {
     document.addEventListener('keydown', (event) => this.onDocumentKey(event));
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') {
+        this.activeTouchIds.clear();
+        this.cancelPendingBoardPress();
+        this.finishMultiSelect();
+        this.resetPinchGesture();
         this.pauseSolveClock();
         this.renderSolveTimer();
-        this.persist();
+        if (!this.persistPendingShuffle()) this.persist();
         return;
       }
       if (this.game && !this.locked && this.solveTimerStarted) {
@@ -632,12 +806,24 @@ export class MosaicApp {
       }
     });
     window.addEventListener('resize', () => {
+      this.cancelPendingBoardPress();
+      this.finishMultiSelect();
+      this.resetPinchGesture();
       window.clearTimeout(this.resizeTimer);
       this.resizeTimer = window.setTimeout(() => this.updateBoardSize(), 120);
     });
+    window.addEventListener('blur', () => {
+      this.activeTouchIds.clear();
+      this.cancelPendingBoardPress();
+      this.finishMultiSelect();
+      this.resetPinchGesture();
+    });
     window.addEventListener('pagehide', () => {
+      this.activeTouchIds.clear();
+      this.cancelPendingBoardPress();
+      this.finishMultiSelect();
       this.pauseSolveClock();
-      this.persist();
+      if (!this.persistPendingShuffle()) this.persist();
     });
     this.scoreForm.addEventListener('submit', (event) => {
       event.preventDefault();
@@ -693,6 +879,7 @@ export class MosaicApp {
     byId('confirm-ok').addEventListener('click', () => {
       const action = this.pendingAction;
       this.pendingAction = null;
+      this.dialogReturnFocus.delete(this.confirmDialog);
       this.confirmDialog.close();
       action?.();
     });
@@ -703,6 +890,7 @@ export class MosaicApp {
     this.clueSizeSelect.value = this.settings.clueSize;
     this.clueFeedbackSelect.value = this.settings.clueFeedback;
     this.patternToggle.checked = this.settings.patterns;
+    this.tileMarksToggle.checked = this.settings.tileMarks;
     this.winEffectSelect.value = this.settings.winEffect;
     this.syncMusicControls();
     this.soundToggle.checked = this.settings.sound;
@@ -713,13 +901,50 @@ export class MosaicApp {
     this.syncToolbar();
     this.syncPresetStrip();
     this.applyGameClasses();
+    this.applyZoomControlsPreference();
     this.updateInstallUI();
+    this.applyHighScoresPreference();
     this.updateHelpPreferences();
+  }
+
+  private applyZoomControlsPreference(): void {
+    const touch = this.touchScreen;
+    const showButtons = !touch || this.settings.showZoomButtons;
+    this.zoomControls.hidden = !showButtons;
+    this.zoomHint.hidden = !touch || showButtons;
+    this.zoomButtonsRow.hidden = !touch;
+    this.zoomButtonsToggle.checked = this.settings.showZoomButtons;
+    this.zoomLabel.textContent = showButtons ? 'Board zoom' : 'Pinch to zoom';
+    if (!touch) {
+      this.boardTip.textContent =
+        "Click or tap a square to cycle it. Drag across squares to give them the first square's mark. Use the zoom buttons to resize. Use the arrow keys and Enter for keyboard play.";
+    } else if (showButtons) {
+      this.boardTip.textContent =
+        'Tap a square. Press and hold, then drag to mark more squares. Pinch or use the zoom buttons to resize. Drag one finger on a large board to scroll. Use the arrow keys and Enter for keyboard play.';
+    } else {
+      this.boardTip.textContent =
+        'Tap a square. Press and hold, then drag to mark more squares. Pinch with two fingers to zoom. Drag one finger on a large board to scroll. Use the arrow keys and Enter for keyboard play.';
+    }
+    this.updateZoomButtons();
+  }
+
+  private applyHighScoresPreference(): void {
+    const enabled = this.settings.highScores;
+    this.highScoresToggle.checked = enabled;
+    this.scoresButton.hidden = !enabled;
+    this.winScorePanel.hidden = !enabled;
+    if (!enabled && this.scoresDialog.open) this.scoresDialog.close();
+    this.renderSolveTimer();
+    this.updateScoreRunButton();
   }
 
   private updateHelpPreferences(): void {
     this.helpWinEffect.textContent = WIN_EFFECT_LABELS[this.settings.winEffect];
     this.helpClueFeedback.textContent = CLUE_FEEDBACK_LABELS[this.settings.clueFeedback];
+    this.helpClueStep.textContent =
+      this.settings.clueFeedback === 'fade'
+        ? 'A clue number stays unfaded while squares in its 3 × 3 area are unknown. When all of them are filled or clear, the number fades if the clue is met. A red border means too many filled squares, or a clue that cannot be met.'
+        : 'A clue stays unmarked while squares in its 3 × 3 area are unknown. When all of them are filled or clear, a small check appears if the clue is met. An exclamation point means too many filled squares, or a clue that cannot be met.';
   }
 
   private buildMusicControls(): void {
@@ -760,10 +985,20 @@ export class MosaicApp {
       const line = document.createElement('span');
       line.className = 'music-credit-line';
       line.textContent = track.creditLine;
-      const code = document.createElement('span');
-      code.className = 'music-credit-code';
-      code.textContent = `License code: ${track.licenseCode}`;
-      item.append(line, code);
+      const links = document.createElement('span');
+      links.className = 'music-credit-links';
+      const source = document.createElement('a');
+      source.href = track.sourceUrl;
+      source.target = '_blank';
+      source.rel = 'noreferrer';
+      source.textContent = 'Source';
+      const license = document.createElement('a');
+      license.href = track.licenseUrl;
+      license.target = '_blank';
+      license.rel = 'noreferrer';
+      license.textContent = track.license;
+      links.append(source, document.createTextNode(' · '), license);
+      item.append(line, links);
       fragment.append(item);
     }
     this.musicCreditsList.replaceChildren(fragment);
@@ -907,6 +1142,7 @@ export class MosaicApp {
   private applyGameClasses(): void {
     document.documentElement.classList.toggle('large-clues', this.settings.clueSize === 'large');
     document.documentElement.classList.toggle('pattern-fills', this.settings.patterns);
+    document.documentElement.classList.toggle('tile-marks', this.settings.tileMarks);
     document.documentElement.classList.toggle('clue-fade', this.settings.clueFeedback === 'fade');
     applyMotionPreference(this.settings);
   }
@@ -1046,9 +1282,9 @@ export class MosaicApp {
   private requestNewPuzzle(): void {
     const params = this.paramsForCurrentGame() ?? generationParams(this.settings);
     if (this.shouldConfirmNew()) {
-      this.showConfirm(() => this.startNewPuzzle(params));
+      this.showConfirm(() => this.startNewPuzzle(params, true, true));
     } else {
-      this.startNewPuzzle(params);
+      this.startNewPuzzle(params, true, true);
     }
   }
 
@@ -1078,8 +1314,16 @@ export class MosaicApp {
     this.openDialog(this.confirmDialog, '#confirm-cancel');
   }
 
-  private startNewPuzzle(params: GenerationParams, focusAfterGeneration = true): void {
+  private startNewPuzzle(
+    params: GenerationParams,
+    focusAfterGeneration = true,
+    shuffle = false,
+  ): void {
     this.focusAfterGeneration = focusAfterGeneration;
+    this.cancelPendingBoardPress();
+    this.finishMultiSelect();
+    this.clearPawShuffle();
+    this.clearBoardSettle();
     if (this.activeGeneration) this.cancelGeneration(false);
     if (this.winDialog.open) this.winDialog.close();
 
@@ -1134,7 +1378,7 @@ export class MosaicApp {
       if (token !== this.generationToken) return;
       const reply = event.data;
       if (reply.type === 'progress') this.updateGenerationProgress(reply.progress);
-      else if (reply.type === 'done') this.finishGeneration(reply.puzzle);
+      else if (reply.type === 'done') this.finishGeneration(reply.puzzle, shuffle);
       else this.handleGenerationFailure(reply.message);
     };
     worker.onerror = (event) => {
@@ -1171,8 +1415,18 @@ export class MosaicApp {
     }
   }
 
-  private finishGeneration(puzzle: Puzzle): void {
+  private finishGeneration(puzzle: Puzzle, shuffle = false): void {
     this.clearGeneration();
+    this.overlay.hidden = true;
+    if (shuffle && this.game && !this.reducedMotion()) {
+      this.playPawShuffle(puzzle);
+      return;
+    }
+    this.commitNewPuzzle(puzzle);
+  }
+
+  private commitNewPuzzle(puzzle: Puzzle, settle = false): void {
+    this.pendingShufflePuzzle = null;
     this.timerTracked = true;
     this.resetSolveTimer();
     this.resetScorePanel();
@@ -1186,6 +1440,7 @@ export class MosaicApp {
     this.newPuzzleButton.disabled = false;
     this.overlayProgress.hidden = false;
     this.renderBoard();
+    if (settle) this.startBoardSettle();
     this.persist();
     this.updateUndoRedo();
     this.updateDifficultyChip();
@@ -1197,6 +1452,270 @@ export class MosaicApp {
     );
     if (this.focusAfterGeneration) {
       requestAnimationFrame(() => this.focusCell(this.activeIndex));
+    }
+  }
+
+  private playPawShuffle(puzzle: Puzzle): void {
+    const token = this.generationToken;
+    this.clearPawShuffle();
+    this.pendingShufflePuzzle = puzzle;
+    this.overlay.hidden = true;
+    this.statusText.textContent = 'The paws are shuffling the tiles…';
+    this.board.setAttribute('aria-busy', 'true');
+    if (this.focusAfterGeneration) {
+      window.setTimeout(() => {
+        if (this.board.classList.contains('is-shuffling')) {
+          this.focusCell(this.activeIndex);
+        }
+      }, 80);
+    }
+
+    const boardRect = this.board.getBoundingClientRect();
+    const direction =
+      PAW_SHUFFLE_DIRECTIONS[Math.floor(Math.random() * PAW_SHUFFLE_DIRECTIONS.length)] ??
+      'left';
+    this.shuffleLayer.dataset.direction = direction;
+    this.buildPawShufflePaws(direction, boardRect);
+    this.addFallingTiles();
+    const large = this.prepareTileBat(direction);
+    this.board.style.setProperty('--shuffle-total', `${PAW_SHUFFLE_MS}ms`);
+    this.board.classList.add('is-shuffling');
+    this.board.classList.toggle('is-shuffling-large', large);
+    this.shuffleLayer.hidden = false;
+
+    this.shuffleTimer = window.setTimeout(() => {
+      if (token !== this.generationToken) return;
+      this.clearPawShuffle();
+      this.commitNewPuzzle(puzzle, true);
+    }, PAW_SHUFFLE_MS);
+  }
+
+  private buildPawShufflePaws(direction: PawShuffleDirection, board: DOMRect): void {
+    const viewWidth = window.innerWidth;
+    const viewHeight = window.innerHeight;
+    const pawSize = Math.round(
+      clamp(Math.min(board.width / 2.8, viewWidth * 0.22, 112), 62, 112),
+    );
+    const horizontal = direction === 'left' || direction === 'right';
+    const angle =
+      direction === 'left' ? 90 : direction === 'right' ? -90 : direction === 'top' ? 180 : 0;
+
+    for (let index = 0; index < 3; index += 1) {
+      const paw = document.createElement('span');
+      paw.className = 'paw-shuffle-paw';
+      paw.style.setProperty('--paw-size', `${pawSize}px`);
+      paw.style.setProperty('--paw-angle', `${angle}deg`);
+      paw.style.setProperty('--paw-delay', `${index * 120}ms`);
+      paw.style.setProperty('--paw-duration', `${760 + index * 25}ms`);
+
+      let startX = 0;
+      let startY = 0;
+      let travelX = 0;
+      let travelY = 0;
+      if (horizontal) {
+        const bandTop = board.top + board.height * ((index + 0.5) / 3) - pawSize / 2;
+        startX = direction === 'left' ? -pawSize : viewWidth + pawSize;
+        startY = clamp(bandTop, 4, Math.max(4, viewHeight - pawSize - 4));
+        travelX =
+          direction === 'left'
+            ? board.right + pawSize * 1.3 - startX
+            : board.left - pawSize * 1.3 - startX;
+        travelY = (index - 1) * 10;
+      } else {
+        const bandLeft = board.left + board.width * ((index + 0.5) / 3) - pawSize / 2;
+        startY = direction === 'top' ? -pawSize : viewHeight + pawSize;
+        startX = clamp(bandLeft, 4, Math.max(4, viewWidth - pawSize - 4));
+        travelY =
+          direction === 'top'
+            ? board.bottom + pawSize * 1.3 - startY
+            : board.top - pawSize * 1.3 - startY;
+        travelX = (index - 1) * 10;
+      }
+
+      paw.style.left = `${startX}px`;
+      paw.style.top = `${startY}px`;
+      paw.style.setProperty('--paw-dx', `${travelX}px`);
+      paw.style.setProperty('--paw-dy', `${travelY}px`);
+
+      const tilt = document.createElement('span');
+      tilt.className = 'paw-shuffle-paw-tilt';
+      const art = document.createElement('span');
+      art.className = 'paw-shuffle-paw-art';
+      art.innerHTML = PAW_SVG;
+      tilt.append(art);
+      paw.append(tilt);
+      this.shuffleLayer.append(paw);
+    }
+  }
+
+  private addFallingTiles(): void {
+    const table = this.viewport.getBoundingClientRect();
+    const visible = Array.from(this.board.querySelectorAll<HTMLElement>('.cell')).filter(
+      (cell) => {
+        const rect = cell.getBoundingClientRect();
+        return (
+          rect.width >= 8 &&
+          rect.bottom > table.top &&
+          rect.top < table.bottom &&
+          rect.right > table.left &&
+          rect.left < table.right
+        );
+      },
+    );
+    if (visible.length === 0) return;
+
+    const zone = document.createElement('div');
+    zone.className = 'paw-fall-zone';
+    zone.style.left = `${table.left}px`;
+    zone.style.top = `${table.top}px`;
+    zone.style.width = `${table.width}px`;
+    zone.style.height = `${table.height}px`;
+    this.shuffleLayer.append(zone);
+
+    const count = Math.min(2, visible.length);
+    for (let index = 0; index < count; index += 1) {
+      const source = visible[Math.floor(Math.random() * visible.length)];
+      if (!source) continue;
+      visible.splice(visible.indexOf(source), 1);
+      const rect = source.getBoundingClientRect();
+      const clone = source.cloneNode(true) as HTMLElement;
+      clone.removeAttribute('id');
+      clone.removeAttribute('tabindex');
+      clone.removeAttribute('role');
+      clone.removeAttribute('aria-rowindex');
+      clone.removeAttribute('aria-colindex');
+      clone.setAttribute('aria-hidden', 'true');
+      clone.classList.add('paw-falling-tile');
+      clone.style.left = `${rect.left - table.left}px`;
+      clone.style.top = `${rect.top - table.top}px`;
+      clone.style.width = `${rect.width}px`;
+      clone.style.height = `${rect.height}px`;
+      clone.style.setProperty('--cell', `${rect.width}px`);
+      const spin = (Math.random() < 0.5 ? -1 : 1) * (7 + Math.random() * 8);
+      clone.style.setProperty('--fall-delay', `${110 + index * 170}ms`);
+      clone.style.setProperty('--fall-duration', `${900 + index * 50}ms`);
+      clone.style.setProperty('--fall-rot', `${spin}deg`);
+      clone.style.setProperty('--fall-rot-end', `${spin * 2.2}deg`);
+      clone.style.setProperty('--fall-x', `${(index === 0 ? -1 : 1) * (14 + Math.random() * 26)}px`);
+      clone.style.setProperty('--fall-distance', `${table.height + rect.height + 40}px`);
+      zone.append(clone);
+    }
+  }
+
+  private prepareTileBat(direction: PawShuffleDirection): boolean {
+    const game = this.game;
+    if (!game) return false;
+    const { width, height } = game.puzzle;
+    const horizontal = direction === 'left' || direction === 'right';
+    const forward = direction === 'left' || direction === 'top' ? 1 : -1;
+    const cells = Array.from(this.board.querySelectorAll<HTMLElement>('.cell'));
+    if (cells.length === 0) return false;
+
+    if (cells.length > 256) {
+      const rows = Array.from(this.board.querySelectorAll<HTMLElement>('.board-row'));
+      for (const [index, row] of rows.entries()) {
+        const hash = ((index * 37 + width * 11) % 17) / 16;
+        const axis = rows.length > 1 ? index / (rows.length - 1) : 0;
+        let delay = 55;
+        if (horizontal) {
+          const nearest = Math.min(
+            Math.abs(axis - 1 / 6),
+            Math.abs(axis - 1 / 2),
+            Math.abs(axis - 5 / 6),
+          );
+          delay += nearest * 650;
+        } else {
+          delay += (direction === 'bottom' ? 1 - axis : axis) * 600;
+        }
+        delay += hash * 45;
+        const push = 4.5 + hash * 4;
+        const side = (hash - 0.5) * 4;
+        row.style.setProperty('--shuffle-delay', `${Math.round(delay)}ms`);
+        row.style.setProperty('--bat-x', `${(horizontal ? forward * push : side).toFixed(1)}px`);
+        row.style.setProperty('--bat-y', `${(horizontal ? side : forward * push).toFixed(1)}px`);
+        row.style.setProperty('--bat-rot', `${((hash - 0.5) * 1.2).toFixed(1)}deg`);
+      }
+      return true;
+    }
+
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const cell = cells[y * width + x];
+        if (!cell) continue;
+        const axis = horizontal
+          ? width > 1 ? x / (width - 1) : 0
+          : height > 1 ? y / (height - 1) : 0;
+        const wave =
+          direction === 'right' || direction === 'bottom' ? 1 - axis : axis;
+        const hash = ((x * 37 + y * 61 + width * 7) % 19) / 18;
+        const delay = 45 + wave * 430 + ((x * 13 + y * 7) % 7) * 6;
+        const push = 9 + hash * 10;
+        const side = (hash - 0.5) * 7;
+        const batX = horizontal ? forward * push : side;
+        const batY = horizontal ? side : forward * push;
+        cell.style.setProperty('--shuffle-delay', `${Math.round(delay)}ms`);
+        cell.style.setProperty('--bat-x', `${batX.toFixed(1)}px`);
+        cell.style.setProperty('--bat-y', `${batY.toFixed(1)}px`);
+        cell.style.setProperty('--bat-rot', `${((hash - 0.5) * 16).toFixed(1)}deg`);
+      }
+    }
+    return false;
+  }
+
+  private startBoardSettle(): void {
+    this.clearBoardSettle();
+    const game = this.game;
+    if (!game || this.reducedMotion()) return;
+    const width = game.puzzle.width;
+    const cells = Array.from(this.board.querySelectorAll<HTMLElement>('.cell'));
+    for (const [index, cell] of cells.entries()) {
+      const x = index % width;
+      const y = Math.floor(index / width);
+      const hash = ((x * 19 + y * 31) % 11) / 10;
+      cell.style.setProperty('--settle-delay', `${Math.min(360, (x + y) * 8)}ms`);
+      cell.style.setProperty('--settle-rot', `${((hash - 0.5) * 3).toFixed(1)}deg`);
+    }
+    this.board.classList.add('is-settling');
+    this.settleTimer = window.setTimeout(() => {
+      this.board.classList.remove('is-settling');
+      for (const cell of cells) {
+        cell.style.removeProperty('--settle-delay');
+        cell.style.removeProperty('--settle-rot');
+      }
+      this.settleTimer = 0;
+    }, 850);
+  }
+
+  private clearBoardSettle(): void {
+    window.clearTimeout(this.settleTimer);
+    this.settleTimer = 0;
+    this.board.classList.remove('is-settling');
+    for (const cell of this.board.querySelectorAll<HTMLElement>('.cell')) {
+      cell.style.removeProperty('--settle-delay');
+      cell.style.removeProperty('--settle-rot');
+    }
+  }
+
+  private clearPawShuffle(): void {
+    window.clearTimeout(this.shuffleTimer);
+    this.shuffleTimer = 0;
+    this.pendingShufflePuzzle = null;
+    this.shuffleLayer.hidden = true;
+    this.shuffleLayer.replaceChildren();
+    this.shuffleLayer.removeAttribute('data-direction');
+    this.board.classList.remove('is-shuffling', 'is-shuffling-large');
+    this.board.style.removeProperty('--shuffle-total');
+    for (const cell of this.board.querySelectorAll<HTMLElement>('.cell')) {
+      cell.style.removeProperty('--shuffle-delay');
+      cell.style.removeProperty('--bat-x');
+      cell.style.removeProperty('--bat-y');
+      cell.style.removeProperty('--bat-rot');
+    }
+    for (const row of this.board.querySelectorAll<HTMLElement>('.board-row')) {
+      row.style.removeProperty('--shuffle-delay');
+      row.style.removeProperty('--bat-x');
+      row.style.removeProperty('--bat-y');
+      row.style.removeProperty('--bat-rot');
     }
   }
 
@@ -1212,6 +1731,7 @@ export class MosaicApp {
   private cancelGeneration(announce = true): void {
     this.generationToken += 1;
     this.clearGeneration();
+    this.clearPawShuffle();
     this.overlay.hidden = true;
     this.board.setAttribute('aria-busy', 'false');
     this.newPuzzleButton.disabled = false;
@@ -1240,6 +1760,7 @@ export class MosaicApp {
   private handleGenerationFailure(message: string): void {
     this.generationToken += 1;
     this.clearGeneration();
+    this.clearPawShuffle();
     this.overlay.hidden = false;
     this.board.setAttribute('aria-busy', 'false');
     this.newPuzzleButton.disabled = false;
@@ -1381,14 +1902,10 @@ export class MosaicApp {
     if (info.clue >= 0) {
       label += `, clue ${info.clue}`;
       if (!info.active) {
-        // A zero clue is true before play starts. Keep it quiet until a
-        // neighboring square is marked.
+        // The clue has no visible mark yet. Say why, without showing one.
+        label += `, waiting for ${info.unknown} ${plural(info.unknown, 'unknown square', 'unknown squares')}`;
       } else if (info.status === 'met') label += ', met';
-      else if (info.status === 'warning') label += ', cannot be met';
-      else {
-        const remaining = Math.max(0, info.clue - info.filled);
-        label += `, needs ${remaining} more`;
-      }
+      else label += ', cannot be met';
     }
     return label;
   }
@@ -1443,6 +1960,10 @@ export class MosaicApp {
   }
 
   private onBoardClick(event: MouseEvent): void {
+    if (performance.now() < this.suppressBoardTapUntil) {
+      event.preventDefault();
+      return;
+    }
     if (this.locked || !this.game) return;
     const target = event.target;
     if (!(target instanceof Element)) return;
@@ -1454,6 +1975,231 @@ export class MosaicApp {
     this.tapCell(index);
     cell.focus({ preventScroll: true });
     this.ensureCellVisible(cell);
+  }
+
+  private onBoardPointerDown(event: PointerEvent): void {
+    if (!this.game || this.locked) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (
+      event.pointerType === 'touch' &&
+      (this.activeTouchIds.size > 0 ||
+        this.pinchGesture !== null ||
+        this.touchPoints.size >= 2)
+    ) {
+      return;
+    }
+
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const cell = target.closest<HTMLElement>('.cell');
+    if (!cell || !this.board.contains(cell)) return;
+    const index = Number(cell.dataset.index);
+    if (!Number.isInteger(index)) return;
+
+    if (this.pendingBoardPress || this.multiSelect) {
+      // A second finger is starting a pinch. Finish the first stroke first.
+      this.cancelPendingBoardPress();
+      this.finishMultiSelect();
+      return;
+    }
+
+    const pending: PendingBoardPress = {
+      pointerId: event.pointerId,
+      pointerType: event.pointerType,
+      index,
+      startX: event.clientX,
+      startY: event.clientY,
+      timer: 0,
+    };
+    this.pendingBoardPress = pending;
+    if (event.pointerType === 'touch') {
+      pending.timer = window.setTimeout(
+        () => this.beginMultiSelect(pending),
+        TOUCH_LONG_PRESS_MS,
+      );
+    }
+  }
+
+  private onBoardPointerMove(event: PointerEvent): void {
+    const pending = this.pendingBoardPress;
+    if (pending?.pointerId === event.pointerId) {
+      const distance = Math.hypot(
+        event.clientX - pending.startX,
+        event.clientY - pending.startY,
+      );
+      if (distance <= BOARD_DRAG_TOLERANCE) return;
+      if (pending.pointerType === 'touch') {
+        // This is a scroll, not a long press. Leave the gesture to the browser.
+        this.cancelPendingBoardPress();
+        return;
+      }
+      this.beginMultiSelect(pending);
+    }
+
+    const gesture = this.multiSelect;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+    event.preventDefault();
+    this.paintAtPoint(event.clientX, event.clientY);
+  }
+
+  private cancelPendingBoardPress(): void {
+    const pending = this.pendingBoardPress;
+    if (!pending) return;
+    if (pending.timer) window.clearTimeout(pending.timer);
+    this.pendingBoardPress = null;
+  }
+
+  private beginMultiSelect(pending: PendingBoardPress): void {
+    if (this.pendingBoardPress !== pending) return;
+    this.cancelPendingBoardPress();
+    const game = this.game;
+    if (!game || this.locked) return;
+
+    const current = game.cellAt(pending.index);
+    const target =
+      this.settings.tapAction === 'cycle'
+        ? current === CELL_UNKNOWN
+          ? CELL_FILLED
+          : current
+        : desiredStateForTap(current, this.settings.tapAction);
+    game.beginBatch();
+    this.multiSelect = {
+      pointerId: pending.pointerId,
+      target,
+      startIndex: pending.index,
+      lastIndex: pending.index,
+      visited: new Set<number>(),
+      changed: new Set<number>(),
+    };
+    this.suppressBoardTapUntil = Number.POSITIVE_INFINITY;
+    this.board.classList.add('is-multi-selecting');
+    this.cellElement(pending.index)?.classList.add('is-multi-origin');
+    try {
+      this.board.setPointerCapture(pending.pointerId);
+    } catch {
+      // A pointer can end before capture in rare cases.
+    }
+    this.setActiveIndex(pending.index);
+    this.cellElement(pending.index)?.focus({ preventScroll: true });
+    this.paintMultiCell(pending.index);
+  }
+
+  private paintAtPoint(clientX: number, clientY: number): void {
+    const cell = document
+      .elementFromPoint(clientX, clientY)
+      ?.closest<HTMLElement>('.cell');
+    if (!cell || !this.board.contains(cell)) return;
+    const index = Number(cell.dataset.index);
+    if (Number.isInteger(index)) this.paintPathTo(index);
+  }
+
+  private paintPathTo(index: number): void {
+    const game = this.game;
+    const gesture = this.multiSelect;
+    if (!game || !gesture) return;
+    const width = game.puzzle.width;
+    let x = gesture.lastIndex % width;
+    let y = Math.floor(gesture.lastIndex / width);
+    const targetX = index % width;
+    const targetY = Math.floor(index / width);
+    const dx = Math.abs(targetX - x);
+    const dy = Math.abs(targetY - y);
+    const stepX = x < targetX ? 1 : -1;
+    const stepY = y < targetY ? 1 : -1;
+    let error = dx - dy;
+
+    while (true) {
+      this.paintMultiCell(y * width + x);
+      if (x === targetX && y === targetY) break;
+      const doubled = error * 2;
+      if (doubled > -dy) {
+        error -= dy;
+        x += stepX;
+      }
+      if (doubled < dx) {
+        error += dx;
+        y += stepY;
+      }
+    }
+  }
+
+  private paintMultiCell(index: number): void {
+    const game = this.game;
+    const gesture = this.multiSelect;
+    if (!game || !gesture) return;
+    gesture.lastIndex = index;
+    this.setActiveIndex(index);
+    if (gesture.visited.has(index)) return;
+    gesture.visited.add(index);
+    if (game.cellAt(index) === gesture.target) return;
+    if (!game.setCell(index, gesture.target)) return;
+    gesture.changed.add(index);
+    this.ensureSolveTimerStarted();
+    this.queueMultiRender(index);
+  }
+
+  private queueMultiRender(index: number): void {
+    const game = this.game;
+    if (!game) return;
+    this.multiDirty.add(index);
+    for (const neighbor of game.neighborhoods[index] ?? []) {
+      this.multiDirty.add(neighbor);
+    }
+    if (this.multiRenderFrame) return;
+    this.multiRenderFrame = requestAnimationFrame(() => {
+      this.multiRenderFrame = 0;
+      this.flushMultiRender();
+    });
+  }
+
+  private flushMultiRender(): void {
+    if (this.multiRenderFrame) {
+      cancelAnimationFrame(this.multiRenderFrame);
+      this.multiRenderFrame = 0;
+    }
+    if (this.multiDirty.size === 0) return;
+    const dirty = Array.from(this.multiDirty);
+    this.multiDirty.clear();
+    for (const index of dirty) this.renderCell(index);
+  }
+
+  private finishMultiSelect(): void {
+    const gesture = this.multiSelect;
+    if (!gesture) return;
+    this.flushMultiRender();
+    this.multiSelect = null;
+    const game = this.game;
+    game?.endBatch();
+    this.board.classList.remove('is-multi-selecting');
+    this.cellElement(gesture.startIndex)?.classList.remove('is-multi-origin');
+    try {
+      if (this.board.hasPointerCapture(gesture.pointerId)) {
+        this.board.releasePointerCapture(gesture.pointerId);
+      }
+    } catch {
+      // The pointer may already be gone.
+    }
+    this.suppressBoardTapUntil = performance.now() + BOARD_TAP_SUPPRESS_MS;
+    this.setActiveIndex(gesture.lastIndex);
+    this.cellElement(gesture.lastIndex)?.focus({ preventScroll: true });
+
+    const changed = gesture.changed.size;
+    if (!game || changed === 0) return;
+    if (gesture.target === CELL_FILLED) this.audio.playFill();
+    else if (gesture.target === CELL_CLEAR) this.audio.playClear();
+    else this.audio.playUndo();
+    this.updateUndoRedo();
+    this.updateStatus();
+    this.persist();
+    this.announce(this.multiSelectLabel(gesture.target, changed));
+    this.checkWin();
+  }
+
+  private multiSelectLabel(target: CellState, count: number): string {
+    const squares = plural(count, 'square', 'squares');
+    if (target === CELL_FILLED) return `Filled ${count} ${squares}.`;
+    if (target === CELL_CLEAR) return `Marked ${count} ${squares} clear.`;
+    return `Erased ${count} ${squares}.`;
   }
 
   private tapCell(index: number): void {
@@ -1481,38 +2227,58 @@ export class MosaicApp {
   }
 
   private renderAffected(index: number): void {
+    this.renderAffectedMany([index]);
+  }
+
+  private renderAffectedMany(indices: Iterable<number>): void {
     const game = this.game;
     if (!game) return;
-    const affected = new Set<number>([index, ...(game.neighborhoods[index] ?? [])]);
+    const affected = new Set<number>();
+    for (const index of indices) {
+      affected.add(index);
+      for (const neighbor of game.neighborhoods[index] ?? []) affected.add(neighbor);
+    }
     for (const item of affected) this.renderCell(item);
   }
 
   private undo(): void {
     if (!this.game || this.locked) return;
-    const move = this.game.undo();
-    if (!move) return;
-    this.setActiveIndex(move.index);
+    const moves = this.game.undo();
+    if (!moves) return;
+    const last = moves[moves.length - 1];
+    if (!last) return;
+    this.setActiveIndex(last.index);
     this.audio.playUndo();
-    this.renderAffected(move.index);
+    this.renderAffectedMany(moves.map((move) => move.index));
     this.updateUndoRedo();
     this.updateStatus();
     this.persist();
-    this.announce(`Undo. ${this.cellLabel(move.index)}`);
+    this.announce(
+      moves.length === 1
+        ? `Undo. ${this.cellLabel(last.index)}`
+        : `Undo. ${moves.length} squares.`,
+    );
   }
 
   private redo(): void {
     if (!this.game || this.locked) return;
-    const move = this.game.redo();
-    if (!move) return;
+    const moves = this.game.redo();
+    if (!moves) return;
+    const last = moves[moves.length - 1];
+    if (!last) return;
     this.ensureSolveTimerStarted();
-    this.setActiveIndex(move.index);
-    if (move.to === CELL_FILLED) this.audio.playFill();
-    else if (move.to === CELL_CLEAR) this.audio.playClear();
-    this.renderAffected(move.index);
+    this.setActiveIndex(last.index);
+    if (last.to === CELL_FILLED) this.audio.playFill();
+    else if (last.to === CELL_CLEAR) this.audio.playClear();
+    this.renderAffectedMany(moves.map((move) => move.index));
     this.updateUndoRedo();
     this.updateStatus();
     this.persist();
-    this.announce(`Redo. ${this.cellLabel(move.index)}`);
+    this.announce(
+      moves.length === 1
+        ? `Redo. ${this.cellLabel(last.index)}`
+        : `Redo. ${moves.length} squares.`,
+    );
     this.checkWin();
   }
 
@@ -1562,11 +2328,17 @@ export class MosaicApp {
     this.updateStatus();
     this.persist();
     this.audio.playWin();
-    this.announce(
-      timed
+    const effect = this.buildCelebration();
+    const result = this.settings.highScores
+      ? timed
         ? `Puzzle complete in ${formatScoreTime(timeMs)}.`
-        : 'Puzzle complete. This saved puzzle has no timed result.',
-    );
+        : 'Puzzle complete. This saved puzzle has no timed result.'
+      : 'Puzzle complete.';
+    const randomResult =
+      this.settings.winEffect === 'random' && !this.reducedMotion()
+        ? ` Random effect: ${WIN_EFFECT_LABELS[effect]}.`
+        : '';
+    this.announce(`${result}${randomResult}`);
 
     const puzzle = game.puzzle;
     this.setWinDetail(puzzle);
@@ -1582,7 +2354,6 @@ export class MosaicApp {
         'This saved puzzle began before speed scoring, so it has no timed result. Start a new puzzle to set a time.';
     }
     this.scoreRunButton.hidden = true;
-    this.buildCelebration();
 
     const delay = this.reducedMotion() || this.settings.winEffect === 'none' ? 0 : 420;
     window.setTimeout(() => {
@@ -1599,7 +2370,7 @@ export class MosaicApp {
 
   private openWinResult(): void {
     const game = this.game;
-    if (!game || !game.isComplete() || !this.pendingScore) return;
+    if (!this.settings.highScores || !game || !game.isComplete() || !this.pendingScore) return;
     this.setWinDetail(game.puzzle);
     this.viewport.scrollIntoView({ block: 'start', inline: 'nearest' });
     this.openDialog(this.winDialog, '#win-title');
@@ -1609,21 +2380,29 @@ export class MosaicApp {
 
   private updateScoreRunButton(): void {
     this.scoreRunButton.hidden =
+      !this.settings.highScores ||
       !this.pendingScore ||
       this.scoreSaved ||
       this.scoreForm.hidden ||
       this.winDialog.open;
   }
 
-  private buildCelebration(): void {
+  private buildCelebration(): WinEffect {
     this.celebrationLayer.replaceChildren();
-    const effect = this.settings.winEffect;
+    const effect =
+      this.settings.winEffect === 'random'
+        ? pickRandomWinEffect()
+        : this.settings.winEffect;
     this.celebrationLayer.dataset.effect = effect;
-    if (this.reducedMotion() || effect === 'none') return;
+    if (this.settings.winEffect === 'random') {
+      this.helpWinEffect.textContent = `${WIN_EFFECT_LABELS[effect]} (random)`;
+    }
+    if (this.reducedMotion() || effect === 'none') return effect;
     if (effect === 'confetti') this.buildConfetti();
     else if (effect === 'stars') this.buildShootingStars();
     else if (effect === 'fireworks') this.buildFireworks();
     else this.buildSparkles();
+    return effect;
   }
 
   private buildConfetti(): void {
@@ -1712,6 +2491,16 @@ export class MosaicApp {
     });
   }
 
+  private persistPendingShuffle(): boolean {
+    const pending = this.pendingShufflePuzzle;
+    if (!pending) return false;
+    saveGame(
+      pending,
+      new Array<CellState>(pending.width * pending.height).fill(CELL_UNKNOWN),
+    );
+    return true;
+  }
+
   private ensureSolveTimerStarted(): void {
     if (this.solveTimerStarted || !this.timerTracked || !this.game || this.locked) return;
     this.solveTimerStarted = true;
@@ -1763,7 +2552,8 @@ export class MosaicApp {
   }
 
   private renderSolveTimer(): void {
-    this.gameTimer.hidden = !this.solveTimerStarted || !this.timerTracked;
+    this.gameTimer.hidden =
+      !this.settings.highScores || !this.solveTimerStarted || !this.timerTracked;
     if (this.gameTimer.hidden) {
       this.gameTimerValue.textContent = '0:00';
       this.gameTimer.setAttribute(
@@ -1782,6 +2572,7 @@ export class MosaicApp {
   }
 
   private openScores(): void {
+    if (!this.settings.highScores) return;
     this.renderScores();
     this.openDialog(this.scoresDialog, '#scores-title');
   }
@@ -1834,6 +2625,7 @@ export class MosaicApp {
   }
 
   private saveWinScore(): void {
+    if (!this.settings.highScores) return;
     const board = this.pendingScore;
     if (!board || this.scoreSaved) return;
     const name = cleanHandle(this.scoreName.value);
@@ -2015,10 +2807,173 @@ export class MosaicApp {
     return target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT';
   }
 
+  private onZoomPointerDown(event: PointerEvent): void {
+    if (!this.touchScreen || event.pointerType !== 'touch' || !this.game) return;
+    if (this.touchPoints.has(event.pointerId)) return;
+    this.touchPoints.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (this.touchPoints.size === 2) {
+      this.cancelPendingBoardPress();
+      this.finishMultiSelect();
+    }
+    if (this.touchPoints.size !== 2 || this.pinchGesture) return;
+
+    const entries = Array.from(this.touchPoints.entries());
+    const first = entries[0];
+    const second = entries[1];
+    if (!first || !second) return;
+    const board = this.board.getBoundingClientRect();
+    const midpointX = (first[1].x + second[1].x) / 2;
+    const midpointY = (first[1].y + second[1].y) / 2;
+    this.pinchGesture = {
+      ids: [first[0], second[0]],
+      startDistance: Math.max(
+        1,
+        Math.hypot(second[1].x - first[1].x, second[1].y - first[1].y),
+      ),
+      startZoom: this.zoom,
+      anchorX:
+        board.width > 0 ? clamp((midpointX - board.left) / board.width, 0, 1) : 0.5,
+      anchorY:
+        board.height > 0 ? clamp((midpointY - board.top) / board.height, 0, 1) : 0.5,
+      moved: false,
+    };
+    this.suppressBoardTapUntil = Number.POSITIVE_INFINITY;
+    for (const id of this.pinchGesture.ids) {
+      try {
+        this.viewport.setPointerCapture(id);
+      } catch {
+        // A pointer can end before capture in rare cases.
+      }
+    }
+    event.preventDefault();
+  }
+
+  private onZoomPointerMove(event: PointerEvent): void {
+    if (!this.touchPoints.has(event.pointerId)) return;
+    this.touchPoints.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const pinch = this.pinchGesture;
+    if (!pinch || !pinch.ids.includes(event.pointerId)) return;
+    const points = this.currentPinchPoints(pinch);
+    if (!points) return;
+    const distance = Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y);
+    if (!pinch.moved) {
+      if (Math.abs(distance - pinch.startDistance) < 4) return;
+      pinch.moved = true;
+      this.suppressBoardTapUntil = Number.POSITIVE_INFINITY;
+    }
+    event.preventDefault();
+    if (this.pinchFrame) return;
+    this.pinchFrame = requestAnimationFrame(() => {
+      this.pinchFrame = 0;
+      this.applyPinchZoom();
+    });
+  }
+
+  private onZoomPointerUp(event: PointerEvent): void {
+    if (!this.touchPoints.has(event.pointerId)) return;
+    if (this.pinchGesture?.ids.includes(event.pointerId)) {
+      this.finishPinchGesture(true);
+    }
+    this.touchPoints.delete(event.pointerId);
+  }
+
+  private onZoomPointerCancel(event: PointerEvent): void {
+    if (!this.touchPoints.has(event.pointerId)) return;
+    const wasPinching = this.pinchGesture?.ids.includes(event.pointerId) ?? false;
+    if (wasPinching) {
+      this.cancelPinchGesture();
+    } else {
+      this.touchPoints.clear();
+    }
+  }
+
+  private currentPinchPoints(pinch: PinchGesture): [TouchPoint, TouchPoint] | null {
+    const first = this.touchPoints.get(pinch.ids[0]);
+    const second = this.touchPoints.get(pinch.ids[1]);
+    return first && second ? [first, second] : null;
+  }
+
+  private applyPinchZoom(): void {
+    const pinch = this.pinchGesture;
+    if (!pinch?.moved) return;
+    const points = this.currentPinchPoints(pinch);
+    if (!points) return;
+    const distance = Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y);
+    const next = Math.round(
+      clamp(pinch.startZoom * (distance / pinch.startDistance), 1, 2.5) * 100,
+    ) / 100;
+    if (Math.abs(next - this.zoom) < 0.005) return;
+    this.setZoomValue(next, {
+      focusX: (points[0].x + points[1].x) / 2,
+      focusY: (points[0].y + points[1].y) / 2,
+      fractionX: pinch.anchorX,
+      fractionY: pinch.anchorY,
+    });
+  }
+
+  private finishPinchGesture(applyFinal: boolean): void {
+    const pinch = this.pinchGesture;
+    if (!pinch) return;
+    if (this.pinchFrame) {
+      cancelAnimationFrame(this.pinchFrame);
+      this.pinchFrame = 0;
+    }
+    if (applyFinal) this.applyPinchZoom();
+    this.pinchGesture = null;
+    this.updateZoomButtons();
+    this.suppressBoardTapUntil = performance.now() + 450;
+    if (pinch.moved) this.announce(`Zoom ${Math.round(this.zoom * 100)} percent.`);
+  }
+
+  private cancelPinchGesture(): void {
+    if (!this.pinchGesture) return;
+    if (this.pinchFrame) {
+      cancelAnimationFrame(this.pinchFrame);
+      this.pinchFrame = 0;
+    }
+    this.pinchGesture = null;
+    this.touchPoints.clear();
+    this.updateZoomButtons();
+    this.suppressBoardTapUntil = performance.now() + 450;
+  }
+
+  private resetPinchGesture(): void {
+    if (this.pinchFrame) {
+      cancelAnimationFrame(this.pinchFrame);
+      this.pinchFrame = 0;
+    }
+    for (const id of this.touchPoints.keys()) {
+      try {
+        if (this.viewport.hasPointerCapture(id)) this.viewport.releasePointerCapture(id);
+      } catch {
+        // The pointer may already be gone.
+      }
+    }
+    this.touchPoints.clear();
+    this.pinchGesture = null;
+    this.suppressBoardTapUntil = 0;
+    this.updateZoomButtons();
+  }
+
+  private setZoomValue(
+    nextZoom: number,
+    anchor?: { focusX: number; focusY: number; fractionX: number; fractionY: number },
+  ): void {
+    if (!this.game) return;
+    this.zoom = Math.round(clamp(nextZoom, 1, 2.5) * 100) / 100;
+    this.updateBoardSize();
+    if (anchor) {
+      const resized = this.board.getBoundingClientRect();
+      const desiredLeft = anchor.focusX - anchor.fractionX * resized.width;
+      const desiredTop = anchor.focusY - anchor.fractionY * resized.height;
+      this.viewport.scrollLeft += resized.left - desiredLeft;
+      this.viewport.scrollTop += resized.top - desiredTop;
+    }
+  }
+
   private setZoom(delta: number): void {
     if (!this.game) return;
-    this.zoom = Math.round(clamp(this.zoom + delta, 1, 2.5) * 100) / 100;
-    this.updateBoardSize();
+    this.setZoomValue(this.zoom + delta);
     this.updateZoomButtons();
     this.announce(`Zoom ${Math.round(this.zoom * 100)} percent.`);
     this.focusCell(this.activeIndex);
@@ -2026,8 +2981,7 @@ export class MosaicApp {
 
   private resetZoom(): void {
     if (!this.game) return;
-    this.zoom = 1;
-    this.updateBoardSize();
+    this.setZoomValue(1);
     this.updateZoomButtons();
     this.announce('Zoom reset.');
     this.focusCell(this.activeIndex);

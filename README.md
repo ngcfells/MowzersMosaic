@@ -1,6 +1,12 @@
 # Mosaic Plus
 
-A calm, accessible fill-a-pix puzzle. Mark every square filled or clear, meet the clues, and reveal the mosaic. It is built from scratch with public fill-a-pix rules. No code, art or text comes from another game. Background music is licensed from Bensound.
+A calm, accessible fill-a-pix puzzle. Mark every square filled or clear, meet the clues, and reveal the mosaic. It is built from scratch with public fill-a-pix rules. Inspired by Fill-a-Pix (also called Mosaic), invented by Trevor Truran and developed by Conceptis Ltd. Mosaic Plus is independent and is not affiliated with or endorsed by them. It uses no code, art or text from another fill-a-pix game.
+
+## License
+
+Original code, text and artwork in Mosaic Plus are © 2026 Chris Fells and licensed under [Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)](https://creativecommons.org/licenses/by-sa/4.0/). The full license is in [LICENSE](LICENSE).
+
+Third-party assets keep their own licenses. The music, icons and font are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Run it
 
@@ -45,14 +51,18 @@ A native wrapper is a later step. There is no Android SDK, Gradle or adb on the 
 - The board has a grid of squares. Every square ends filled or clear.
 - Each clue counts the filled squares in the 3 × 3 block around it. The clue square itself counts.
 - Tap a square to cycle unknown → filled → clear. Use the Fill, Clear and Erase tools for faster play.
-- A check mark means a clue is met. A warning mark means it cannot be met.
-- When every clue is met, the last unknown squares fill from the solution and the mosaic is complete.
+- To mark several squares at once, press and hold on a touch screen, or drag with a mouse. The first square sets the mark, and every square you pass over gets the same mark. An unknown first square starts filled; a filled or clear first square keeps its mark. One Undo removes the whole stroke.
+- A clue stays unmarked while any square in its 3 × 3 block is still unknown. The only exception is a warning when too many squares are filled.
+- Once all squares in the block are filled or clear, a check mark means the clue is exact and a warning means it cannot be met. With **Faded numbers and red warnings**, exact numbers fade and impossible clues get a red border.
+- When every clue is met, the last unknown squares fill from the solution and the mosaic is complete. The win celebration can be confetti, shooting stars, fireworks, soft sparkles, a random pick each win, or none.
+- A dot on filled squares and an × on clear squares are optional. Turn on **Tile marks** in Settings if you want them; they are off by default.
+- **New puzzle** sends kitty paws across the board from a random side. The tiles jump, one or two fall off the table, and the new mosaic settles in. On very large boards whole rows sway so the effect stays smooth. **Reduced Motion** skips the paws and changes the board straight away.
 
 ## Speed scores
 
-Your time starts when you mark your first square and stops when every clue is met. Time pauses while the page is hidden. The fastest 10 times for each recent board are kept on this device. After a win, add a name or handle to join the list. The High scores button in the header shows the saved boards. If you close the win screen before naming, Enter score brings it back. A reload reopens an unsaved result. There are no accounts or servers.
+High scores are off by default. Turn them on in Settings to show the timer and score prompts. Your time starts when you mark your first square and stops when every clue is met. Time pauses while the page is hidden. The fastest 10 times for each recent board are kept on this device. After a win, add a name or handle to join the list. The High scores button in the header shows the saved boards. If you close the win screen before naming, Enter score brings it back. A reload reopens an unsaved result while High scores are on. Turn High scores off in Settings to hide the timer, score prompts and High scores button. Saved scores stay on this device. There are no accounts or servers.
 
-Touch: tap a square to change it. Drag one finger on a large board to scroll. The zoom buttons make squares larger.
+Touch: tap a square to change it. Press and hold a square until a ring appears, then drag to mark more squares with the first square's mark. An unknown first square starts filled; a filled or clear first square keeps its mark. Pinch two fingers on the board to zoom, and drag one finger on a large board to scroll. Zoom buttons are off by default on touch screens. Turn on **Zoom buttons** in Settings to show them too. Devices without a touch screen always show the zoom buttons.
 
 Keyboard: arrow keys move, Home/End jump, Enter or Space changes a square, F fills, C clears, Backspace resets, Ctrl+Z and Ctrl+Shift+Z undo and redo. Escape closes a dialog.
 
@@ -60,8 +70,8 @@ Keyboard: arrow keys move, Home/End jump, Enter or Space changes a square, F fil
 
 The puzzle maker runs in a background worker so the screen does not freeze.
 
-1. It draws a blocky mosaic pattern.
-2. It calculates every clue.
+1. It draws a blocky mosaic pattern. Each block starts with a 50% chance of being filled. A pattern is accepted only when 24% to 76% of its squares are filled, so the final mix varies.
+2. It calculates every clue and tries a few mosaics. Small and medium boards use a softer, more random pattern, so 0 and 9 clues stay uncommon and 1 to 8 get a wide mix. Larger boards use bigger flat shapes so their clue counts stay low.
 3. It removes clues one at a time, keeping exactly one solution.
 4. It restores only the clues needed for a logical solving path.
 5. It checks the final board again.
@@ -75,8 +85,8 @@ Target: WCAG 2.2 AA.
 - Atkinson Hyperlegible, bold tabular clue numbers, and a large clue option.
 - Theme roles for page, unknown, filled, clear, grid, accent and numbers.
 - Contrast ratio checks with **Clear** / **Not clear** labels. A theme with a failing essential pair cannot be saved. Auto-fix adjusts colors; High Contrast is the fallback.
-- Color is never the only state cue: clear squares carry an ×, filled squares carry a dot, and the optional pattern adds texture.
-- Full keyboard play, a screen-reader grid with row and column counts, live cell announcements, focus return from dialogs, reduced motion, 44px controls, zoom and pan.
+- Color is the main state cue. Screen-reader labels always state filled or clear. Optional **Tile marks** add a dot or × for sighted players, and the optional pattern adds texture.
+- Full keyboard play, a screen-reader grid with row and column counts, live cell announcements, focus return from dialogs, reduced motion, 44px controls, stable board tools, pinch zoom on touch screens, optional zoom buttons, zoom and pan. Pointer multi-select announces the number of squares changed. The decorative New puzzle paw shuffle is skipped when motion is reduced.
 - Axe scans cover the game, Settings, the theme editor, Help, High scores and the Win dialog at phone and desktop widths.
 
 A real TalkBack check needs a phone. That was not possible on this machine. It is worth doing after installing the preview.
@@ -85,20 +95,20 @@ A real TalkBack check needs a phone. That was not possible on this machine. It i
 
 The app manifest and service worker make the game installable and offline-capable. The current puzzle, settings and speed scores stay in local storage on the device. There are no accounts, ads, analytics, servers or external requests at runtime.
 
-Sound effects are generated with the Web Audio API. Background music plays from six local Bensound MP3 files in `public/music/`. The service worker downloads all six with the app, so the full music library works offline. Music is off by default and starts only after you turn it on. You can check the tracks that random play may choose, loop the current track, or play a random checked track. Track, volume and playback choices stay on this device.
-
-The service worker downloads all six tracks with the app. The full music library works offline after the first visit.
+Sound effects are generated with the Web Audio API. Background music plays from six local YannZ MP3 files in `public/music/`. The service worker downloads all six with the app, so the full music library works offline. Music is off by default and starts only after you turn it on. You can check the tracks that random play may choose, loop the current track, or play a random checked track. Track, volume and playback choices stay on this device.
 
 ## Music
 
-Background music is from [Bensound](https://www.bensound.com), used under the Bensound free license. The tracks are:
+Background music is by Yanni Ziangos (YannZ), used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The tracks are from the [Indie Meditations Free Music Pack](https://opengameart.org/content/indie-meditations-free-music-pack) on OpenGameArt. The audio is unchanged; only the file names were changed for this app.
 
-- **Jazzy Frenchy** — Benjamin Tissot. Music by: Bensound.com/royalty-free-music. License code: PSBE97PTSUHSLAJX
-- **Going Higher** — Benjamin Tissot. Music: Bensound. License code: VEPTZSPWHQP8QQRP
-- **Cute** — Benjamin Tissot. Music: Bensound. License code: ALPG44USXLUUSHVI
-- **Moonlight Drive** — Yunior Arronte. Music I use: Bensound. License code: NNX8I9S6QSYIERGQ
-- **Don’t Go Away** — Indie Box. Music I Use: Bensound.com/free-music-for-videos. License code: QF6FH5QIWRZ1CXRY
-- **New Frontier** — Lunar Years. Music by: Bensound. License code: SDNOXCJ7GPXEIEFR
+- **lvl 0 – the tutorial** — YannZ
+- **lvl 1 – the royal palace** — YannZ
+- **lvl 2 – the village** — YannZ
+- **lvl 3 – the grassland** — YannZ
+- **lvl 5 – the oasis** — YannZ
+- **lvl 6 – the beach** — YannZ
+
+Attribution: Music by Yanni Ziangos a.k.a. YannZ CC BY 4.0. The license text is in `public/music/CC-BY-4.0.txt`, and the source and attribution are in `public/music/CREDITS.txt`.
 
 ## Credits
 
@@ -109,6 +119,16 @@ Icons are from [game-icons.net](https://game-icons.net), used under [CC BY 3.0](
 - Trophy, Cross mark — Lorc
 - Help — sbed
 
+The SVG colors and accessibility attributes were changed; the artwork paths are unchanged.
+
 Atkinson Hyperlegible is by the Braille Institute of America, used under the SIL Open Font License 1.1. The license is in `public/fonts/OFL.txt`.
 
-Mosaic Plus is an independent version of the public fill-a-pix rules.
+## Inspiration
+
+Fill-a-Pix, also called Mosaic, was invented by Trevor Truran and developed by Conceptis Ltd. Mosaic Plus is an independent implementation inspired by their work. It is not affiliated with or endorsed by Trevor Truran, Conceptis Ltd. or Puzzler Media.
+
+- [Conceptis Fill-a-Pix history](https://www.conceptispuzzles.com/index.aspx?uri=puzzle/fill-a-pix/history)
+- [Conceptis Fill-a-Pix rules](https://www.conceptispuzzles.com/index.aspx?uri=puzzle/fill-a-pix/rules)
+- [Puzzler Mosaic puzzle guide](https://www.puzzler.com/puzzles-a-z/mosaic)
+
+No code, artwork or text from Fill-a-Pix or another fill-a-pix app is included. The name and rules are credited to their creators.

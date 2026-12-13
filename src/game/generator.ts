@@ -62,11 +62,60 @@ function makeSolution(width: number, height: number, random: Random): number[] |
     }
   }
 
+  // A few single tiles break up the largest flat areas on big boards.
+  for (let index = 0; index < solution.length; index += 1) {
+    if (random() < 0.02) solution[index] = solution[index] === 1 ? 0 : 1;
+  }
+
   let filled = 0;
   for (const value of solution) filled += value;
   const filledRatio = filled / (width * height);
   if (filledRatio < 0.24 || filledRatio > 0.76) return null;
   return solution;
+}
+
+/**
+ * Make a softer mosaic for smaller boards. One smoothing pass turns random
+ * cells into small groups. That gives the clue mix more 1 to 8 values, while
+ * 0 and 9 stay at the rare edges.
+ */
+function makeOrganicSolution(
+  width: number,
+  height: number,
+  random: Random,
+): number[] | null {
+  const total = width * height;
+  let grid: number[] = [];
+  for (let index = 0; index < total; index += 1) grid.push(random() < 0.5 ? 1 : 0);
+
+  const smoothed: number[] = grid.slice();
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      let filled = 0;
+      let count = 0;
+      for (let dy = -1; dy <= 1; dy += 1) {
+        for (let dx = -1; dx <= 1; dx += 1) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+          count += 1;
+          if (grid[ny * width + nx] === 1) filled += 1;
+        }
+      }
+      smoothed[y * width + x] = filled * 2 >= count ? 1 : 0;
+    }
+  }
+  grid = smoothed;
+
+  for (let index = 0; index < total; index += 1) {
+    if (random() < 0.03) grid[index] = grid[index] === 1 ? 0 : 1;
+  }
+
+  let filled = 0;
+  for (const value of grid) filled += value;
+  const filledRatio = filled / total;
+  if (filledRatio < 0.24 || filledRatio > 0.76) return null;
+  return grid;
 }
 
 function restoreForLogic(
@@ -118,6 +167,12 @@ function restoreForLogic(
   return low;
 }
 
+/**
+ * Prefer to hide 0 and 9 clues, but keep a small random sample of each. A
+ * board made from flat blocks has many of these extreme clues, and they are
+ * less interesting than the mixed values. Protecting a few keeps them
+ * present without letting them crowd out 1 to 8.
+ */
 function progressPercent(
   clueCount: number,
   targetClues: number,
@@ -133,18 +188,17 @@ function progressPercent(
 }
 
 /**
- * Make a puzzle from scratch. The full clue set is checked first, then clues
+ * Make one complete puzzle. The full clue set is checked first, then clues
  * are removed only when the board keeps exactly one solution. The final board
  * must also be solvable with simple counting, so the player never has to guess.
  */
-export function generatePuzzle(options: GenerateOptions): Puzzle {
+function generateAttempt(options: GenerateOptions): Puzzle {
   const width = clampBoardSize(options.width);
   const height = clampBoardSize(options.height);
   const total = width * height;
   const seed = options.seed ?? randomSeed();
   const random = mulberry32(seed);
   const neighborhoods = buildNeighborhoods(width, height);
-  const targetRatio = clampCluePercent(options.clueRatio * 100) / 100;
   const timeBudget = Math.max(400, options.timeBudgetMs ?? 2500);
   const startedAt = performance.now();
   const deadline = startedAt + timeBudget;
@@ -155,7 +209,10 @@ export function generatePuzzle(options: GenerateOptions): Puzzle {
   let initialClueCount = 0;
 
   for (let attempt = 0; attempt < MAX_SOLUTION_ATTEMPTS; attempt += 1) {
-    const candidate = makeSolution(width, height, random);
+    const candidate =
+      width <= 15 && height <= 15 && total <= 196
+        ? makeOrganicSolution(width, height, random)
+        : makeSolution(width, height, random);
     if (!candidate) continue;
 
     const clues = clueValuesFromSolution(candidate, width, height, neighborhoods);
@@ -180,10 +237,7 @@ export function generatePuzzle(options: GenerateOptions): Puzzle {
 
   const clues = allClues.slice();
   let clueCount = initialClueCount;
-  const targetClues = Math.max(
-    4,
-    Math.round(total * Math.min(0.65, Math.max(0.15, targetRatio))),
-  );
+  const targetClues = targetClueCount(total, options.clueRatio);
   const order = shuffle(
     Array.from({ length: total }, (_, index) => index),
     random,
@@ -289,6 +343,109 @@ export function generatePuzzle(options: GenerateOptions): Puzzle {
     clueRatio: clueCount / total,
     generatedAt: Date.now(),
   };
+}
+
+interface ClueStats {
+  visible: number;
+  zeros: number;
+  nines: number;
+}
+
+function clueStats(clues: number[]): ClueStats {
+  let visible = 0;
+  let zeros = 0;
+  let nines = 0;
+  for (const clue of clues) {
+    if (clue < 0) continue;
+    visible += 1;
+    if (clue === 0) zeros += 1;
+    else if (clue === 9) nines += 1;
+  }
+  return { visible, zeros, nines };
+}
+
+function targetClueCount(total: number, clueRatio: number): number {
+  const targetRatio = clampCluePercent(clueRatio * 100) / 100;
+  return Math.max(
+    4,
+    Math.round(total * Math.min(0.65, Math.max(0.15, targetRatio))),
+  );
+}
+
+function clueMixScore(stats: ClueStats, targetClues: number): number {
+  if (stats.visible === 0) return Number.POSITIVE_INFINITY;
+  const overshoot = Math.max(0, stats.visible - targetClues) / Math.max(1, targetClues);
+  const extremeShare = (stats.zeros + stats.nines) / stats.visible;
+  const missing = (stats.zeros === 0 ? 0.15 : 0) + (stats.nines === 0 ? 0.15 : 0);
+  return overshoot * 2 + extremeShare * 2 + missing;
+}
+
+/**
+ * Try a few complete puzzles and keep the best mix. A board with fewer 0 and
+ * 9 clues is preferred, but a large clue-count overshoot costs more, so the
+ * chosen puzzle stays close to its difficulty.
+ */
+export function generatePuzzle(options: GenerateOptions): Puzzle {
+  const width = clampBoardSize(options.width);
+  const height = clampBoardSize(options.height);
+  const total = width * height;
+  const baseSeed = options.seed ?? randomSeed();
+  const budget = Math.max(400, options.timeBudgetMs ?? 2500);
+  const count = total <= 400 ? 3 : 2;
+  const perAttempt = Math.max(400, Math.floor(budget / count));
+  const targetClues = targetClueCount(total, options.clueRatio);
+  const seedRandom = mulberry32(baseSeed ^ 0x9e3779b9);
+  const startedAt = performance.now();
+  let best: Puzzle | null = null;
+  let bestScore = Number.POSITIVE_INFINITY;
+  let lastError: unknown = null;
+
+  for (let attempt = 0; attempt < count; attempt += 1) {
+    const attemptSeed =
+      attempt === 0
+        ? baseSeed
+        : Math.floor(seedRandom() * 0x100000000) >>> 0;
+    const basePercent = 3 + (attempt / count) * 94;
+    const span = 94 / count;
+    try {
+      const puzzle = generateAttempt({
+        ...options,
+        seed: attemptSeed,
+        timeBudgetMs: perAttempt,
+        onProgress: options.onProgress
+          ? (progress) =>
+              options.onProgress?.({
+                ...progress,
+                percent: Math.round(basePercent + (progress.percent / 100) * span),
+              })
+          : undefined,
+      });
+      const stats = clueStats(puzzle.clues);
+      const score = clueMixScore(stats, targetClues);
+      if (score < bestScore) {
+        best = puzzle;
+        bestScore = score;
+      }
+      if (
+        stats.visible <= targetClues * 1.05 &&
+        (stats.zeros + stats.nines) / Math.max(1, stats.visible) <= 0.28 &&
+        stats.zeros > 0 &&
+        stats.nines > 0
+      ) {
+        break;
+      }
+    } catch (error) {
+      lastError = error;
+    }
+    if (best && performance.now() - startedAt >= budget) break;
+  }
+
+  if (!best) {
+    if (lastError instanceof Error) throw lastError;
+    throw new Error('Could not make a puzzle. Try a smaller board.');
+  }
+  best.seed = baseSeed;
+  return best;
 }
 
 export function generatePuzzleFromSeed(

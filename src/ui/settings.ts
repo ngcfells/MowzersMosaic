@@ -24,10 +24,23 @@ import {
 } from './theme';
 
 export type ClueFeedback = 'marks' | 'fade';
-export type WinEffect = 'confetti' | 'stars' | 'fireworks' | 'sparkles' | 'none';
+export type WinEffect = 'confetti' | 'stars' | 'fireworks' | 'sparkles' | 'random' | 'none';
+
+export const RANDOM_WIN_EFFECTS = ['confetti', 'stars', 'fireworks', 'sparkles'] as const;
+export type RandomWinEffect = (typeof RANDOM_WIN_EFFECTS)[number];
+
+export function pickRandomWinEffect(
+  random: () => number = Math.random,
+): RandomWinEffect {
+  const index = Math.min(
+    RANDOM_WIN_EFFECTS.length - 1,
+    Math.max(0, Math.floor(random() * RANDOM_WIN_EFFECTS.length)),
+  );
+  return RANDOM_WIN_EFFECTS[index] ?? 'confetti';
+}
 
 export const CLUE_FEEDBACK_LABELS: Record<ClueFeedback, string> = {
-  marks: 'Check and warning marks',
+  marks: 'Check marks and exclamation points',
   fade: 'Faded numbers and red warnings',
 };
 
@@ -36,6 +49,7 @@ export const WIN_EFFECT_LABELS: Record<WinEffect, string> = {
   stars: 'Shooting stars',
   fireworks: 'Fireworks',
   sparkles: 'Soft sparkles',
+  random: 'Random',
   none: 'No effect',
 };
 
@@ -45,6 +59,8 @@ export interface Settings {
   patterns: boolean;
   clueFeedback: ClueFeedback;
   winEffect: WinEffect;
+  tileMarks: boolean;
+  highScores: boolean;
   music: boolean;
   musicTrack: string;
   musicTracks: string[];
@@ -53,6 +69,7 @@ export interface Settings {
   sound: boolean;
   soundVolume: number;
   reduceMotion: boolean;
+  showZoomButtons: boolean;
   difficulty: DifficultyId;
   customWidth: number;
   customHeight: number;
@@ -78,6 +95,8 @@ export function defaultSettings(): Settings {
     patterns: false,
     clueFeedback: 'marks',
     winEffect: 'confetti',
+    tileMarks: false,
+    highScores: false,
     music: false,
     musicTrack: DEFAULT_MUSIC_TRACK_ID,
     musicTracks: [...DEFAULT_MUSIC_TRACK_IDS],
@@ -86,6 +105,7 @@ export function defaultSettings(): Settings {
     sound: true,
     soundVolume: 0.48,
     reduceMotion: prefersReducedMotion(),
+    showZoomButtons: false,
     difficulty: 'gentle',
     customWidth: 12,
     customHeight: 12,
@@ -123,7 +143,11 @@ export function normalizeClueFeedback(value: unknown): ClueFeedback {
 }
 
 export function normalizeWinEffect(value: unknown): WinEffect {
-  return value === 'stars' || value === 'fireworks' || value === 'sparkles' || value === 'none'
+  return value === 'stars' ||
+    value === 'fireworks' ||
+    value === 'sparkles' ||
+    value === 'random' ||
+    value === 'none'
     ? value
     : 'confetti';
 }
@@ -150,6 +174,8 @@ export function sanitizeSettings(input: unknown): Settings {
     patterns: raw.patterns === true,
     clueFeedback: normalizeClueFeedback(raw.clueFeedback),
     winEffect: normalizeWinEffect(raw.winEffect),
+    tileMarks: raw.tileMarks === true,
+    highScores: raw.highScores === true,
     music: raw.music === true,
     musicTrack,
     musicTracks,
@@ -159,6 +185,7 @@ export function sanitizeSettings(input: unknown): Settings {
     soundVolume: clampVolume(raw.soundVolume, defaults.soundVolume),
     reduceMotion:
       typeof raw.reduceMotion === 'boolean' ? raw.reduceMotion : defaults.reduceMotion,
+    showZoomButtons: raw.showZoomButtons === true,
     difficulty,
     customWidth: clampBoardSize(
       typeof raw.customWidth === 'number' ? raw.customWidth : legacySize ?? defaults.customWidth,

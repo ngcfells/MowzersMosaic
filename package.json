@@ -4,6 +4,8 @@
   "version": "1.0.0",
   "type": "module",
   "description": "Mosaic Plus — a calm, accessible fill-a-pix puzzle.",
+  "license": "CC-BY-SA-4.0",
+  "author": "Chris Fells",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173",
     "build": "tsc --noEmit && vite build",

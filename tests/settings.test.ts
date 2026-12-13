@@ -3,7 +3,12 @@ import {
   DEFAULT_MUSIC_TRACK_IDS,
   MUSIC_TRACKS,
 } from '../src/audio/music';
-import { difficultyLabel, generationParams, sanitizeSettings } from '../src/ui/settings';
+import {
+  difficultyLabel,
+  generationParams,
+  pickRandomWinEffect,
+  sanitizeSettings,
+} from '../src/ui/settings';
 
 describe('custom board settings', () => {
   it('keeps width and height separate', () => {
@@ -37,10 +42,10 @@ describe('custom board settings', () => {
 });
 
 describe('music settings', () => {
-  it('defaults to all tracks checked, chill and no autoplay', () => {
+  it('defaults to all tracks checked, calm and no autoplay', () => {
     const settings = sanitizeSettings({});
     expect(settings.music).toBe(false);
-    expect(settings.musicTrack).toBe('moonlight-drive');
+    expect(settings.musicTrack).toBe('the-oasis');
     expect(settings.musicTracks).toEqual(DEFAULT_MUSIC_TRACK_IDS);
     expect(settings.musicMode).toBe('shuffle');
     expect(settings.musicVolume).toBeCloseTo(0.26);
@@ -48,25 +53,25 @@ describe('music settings', () => {
 
   it('keeps a checked current track and clamps the volume', () => {
     const settings = sanitizeSettings({
-      musicTrack: 'cute',
-      musicTracks: ['cute', 'new-frontier'],
+      musicTrack: 'the-village',
+      musicTracks: ['the-village', 'the-beach'],
       musicMode: 'loop',
       musicVolume: 4,
     });
-    expect(settings.musicTrack).toBe('cute');
-    expect(settings.musicTracks).toEqual(['cute', 'new-frontier']);
+    expect(settings.musicTrack).toBe('the-village');
+    expect(settings.musicTracks).toEqual(['the-village', 'the-beach']);
     expect(settings.musicMode).toBe('loop');
     expect(settings.musicVolume).toBe(1);
   });
 
   it('moves an unchecked current track to a checked one', () => {
     const settings = sanitizeSettings({
-      musicTrack: 'moonlight-drive',
-      musicTracks: ['cute', 'new-frontier'],
+      musicTrack: 'the-oasis',
+      musicTracks: ['the-village', 'the-beach'],
       musicMode: 'unknown',
     });
-    expect(settings.musicTrack).toBe('cute');
-    expect(settings.musicTracks).toEqual(['cute', 'new-frontier']);
+    expect(settings.musicTrack).toBe('the-village');
+    expect(settings.musicTracks).toEqual(['the-village', 'the-beach']);
     expect(settings.musicMode).toBe('shuffle');
   });
 
@@ -83,10 +88,42 @@ describe('feedback settings', () => {
     expect(settings.winEffect).toBe('confetti');
   });
 
+  it('keeps high scores off unless they were turned on', () => {
+    expect(sanitizeSettings({}).highScores).toBe(false);
+    expect(sanitizeSettings({ highScores: false }).highScores).toBe(false);
+    expect(sanitizeSettings({ highScores: 'on' }).highScores).toBe(false);
+    expect(sanitizeSettings({ highScores: true }).highScores).toBe(true);
+  });
+
   it('keeps valid feedback choices', () => {
-    const settings = sanitizeSettings({ clueFeedback: 'fade', winEffect: 'fireworks' });
+    const settings = sanitizeSettings({
+      clueFeedback: 'fade',
+      winEffect: 'fireworks',
+      tileMarks: true,
+    });
     expect(settings.clueFeedback).toBe('fade');
     expect(settings.winEffect).toBe('fireworks');
+    expect(settings.tileMarks).toBe(true);
+  });
+
+  it('defaults tile marks off and accepts a random win effect', () => {
+    const defaults = sanitizeSettings({});
+    expect(defaults.tileMarks).toBe(false);
+    expect(sanitizeSettings({ winEffect: 'random' }).winEffect).toBe('random');
+  });
+
+  it('keeps zoom buttons optional and off by default', () => {
+    expect(sanitizeSettings({}).showZoomButtons).toBe(false);
+    expect(sanitizeSettings({ showZoomButtons: false }).showZoomButtons).toBe(false);
+    expect(sanitizeSettings({ showZoomButtons: 'on' }).showZoomButtons).toBe(false);
+    expect(sanitizeSettings({ showZoomButtons: true }).showZoomButtons).toBe(true);
+  });
+
+  it('picks only a visual effect for random wins', () => {
+    expect(pickRandomWinEffect(() => 0)).toBe('confetti');
+    expect(pickRandomWinEffect(() => 0.3)).toBe('stars');
+    expect(pickRandomWinEffect(() => 0.55)).toBe('fireworks');
+    expect(pickRandomWinEffect(() => 0.99)).toBe('sparkles');
   });
 
   it('repairs unknown feedback choices', () => {

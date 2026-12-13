@@ -12,6 +12,9 @@ function checkPuzzle(puzzle: ReturnType<typeof generatePuzzle>): void {
   expect(puzzle.clues).toHaveLength(total);
   expect(puzzle.solution).toHaveLength(total);
   expect(puzzle.solution.every((value) => value === 0 || value === 1)).toBe(true);
+  const filledRatio = puzzle.solution.filter((value) => value === 1).length / total;
+  expect(filledRatio).toBeGreaterThanOrEqual(0.24);
+  expect(filledRatio).toBeLessThanOrEqual(0.76);
 
   const expectedClues = clueValuesFromSolution(
     puzzle.solution,
@@ -103,6 +106,53 @@ describe('puzzle generator', () => {
     expect(puzzle.width).toBe(5);
     expect(puzzle.height).toBe(30);
     checkPuzzle(puzzle);
+  });
+
+  it('keeps 0 and 9 clues rarer than the other values', () => {
+    const counts = new Array<number>(10).fill(0);
+    let totalClues = 0;
+    for (let seed = 997; seed <= 11964; seed += 997) {
+      const puzzle = generatePuzzle({
+        width: 10,
+        height: 10,
+        clueRatio: 0.45,
+        difficulty: 'easy',
+        seed,
+        timeBudgetMs: 1200,
+      });
+      checkPuzzle(puzzle);
+      for (const clue of puzzle.clues) {
+        if (clue < 0) continue;
+        counts[clue] = (counts[clue] ?? 0) + 1;
+        totalClues += 1;
+      }
+    }
+
+    expect(counts[0], '0 clues should appear').toBeGreaterThan(0);
+    expect(counts[9], '9 clues should appear').toBeGreaterThan(0);
+    for (let value = 1; value <= 8; value += 1) {
+      expect(counts[0], `0 should be rarer than ${value}`).toBeLessThan(counts[value]!);
+      expect(counts[9], `9 should be rarer than ${value}`).toBeLessThan(counts[value]!);
+    }
+  });
+
+  it('keeps large-board clue counts near their targets', () => {
+    const cases = [
+      { width: 22, height: 22, clueRatio: 0.25, timeBudgetMs: 3000 },
+      { width: 26, height: 26, clueRatio: 0.21, timeBudgetMs: 3800 },
+    ];
+    for (const item of cases) {
+      const puzzle = generatePuzzle({
+        ...item,
+        difficulty: 'custom',
+        seed: 12345,
+      });
+      checkPuzzle(puzzle);
+      const visible = puzzle.clues.filter((clue) => clue >= 0).length;
+      const target = Math.round(puzzle.width * puzzle.height * item.clueRatio);
+      expect(visible).toBeGreaterThanOrEqual(Math.floor(target * 0.9));
+      expect(visible).toBeLessThanOrEqual(Math.ceil(target * 1.15));
+    }
   });
 
   it('makes a tiny 5 by 5 puzzle', () => {

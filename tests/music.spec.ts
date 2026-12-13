@@ -15,7 +15,7 @@ test('music settings show six tracks, save choices and protect the last track', 
   await openMusicSettings(page);
   await expect(page.locator('.music-choice')).toHaveCount(6);
   await expect(page.locator('#music-track option')).toHaveCount(6);
-  await expect(page.locator('#music-track')).toHaveValue('moonlight-drive');
+  await expect(page.locator('#music-track')).toHaveValue('the-oasis');
   await expect(page.locator('#music-toggle')).not.toBeChecked();
   await expect(page.locator('#music-mode')).toHaveValue('shuffle');
   for (const track of MUSIC_TRACKS) {
@@ -23,10 +23,10 @@ test('music settings show six tracks, save choices and protect the last track', 
   }
 
   for (const track of MUSIC_TRACKS) {
-    if (track.id === 'cute' || track.id === 'new-frontier') continue;
+    if (track.id === 'the-beach' || track.id === 'the-tutorial') continue;
     await page.locator(`#music-choice-${track.id}`).uncheck();
   }
-  await page.locator('#music-track').selectOption('cute');
+  await page.locator('#music-track').selectOption('the-beach');
   await page.locator('#music-mode').selectOption('loop');
   await page.locator('#music-volume').evaluate((element) => {
     const input = element as HTMLInputElement;
@@ -34,13 +34,13 @@ test('music settings show six tracks, save choices and protect the last track', 
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
 
-  await page.locator('#music-choice-new-frontier').uncheck();
-  await page.locator('#music-choice-cute').click();
-  await expect(page.locator('#music-choice-cute')).toBeChecked();
+  await page.locator('#music-choice-the-tutorial').uncheck();
+  await page.locator('#music-choice-the-beach').click();
+  await expect(page.locator('#music-choice-the-beach')).toBeChecked();
   await expect(page.locator('#live-region')).toHaveText('Keep at least one track checked.');
   await expect(page.locator('#music-track option')).toHaveCount(1);
-  await page.locator('#music-choice-new-frontier').check();
-  await page.locator('#music-track').selectOption('cute');
+  await page.locator('#music-choice-the-tutorial').check();
+  await page.locator('#music-track').selectOption('the-beach');
 
   await page.getByRole('button', { name: 'Done' }).click();
   await page.reload();
@@ -48,10 +48,10 @@ test('music settings show six tracks, save choices and protect the last track', 
   await page.locator('#settings-button').click();
   await expect(page.locator('#settings-dialog')).toBeVisible();
 
-  await expect(page.locator('#music-choice-cute')).toBeChecked();
-  await expect(page.locator('#music-choice-new-frontier')).toBeChecked();
-  await expect(page.locator('#music-choice-jazzy-frenchy')).not.toBeChecked();
-  await expect(page.locator('#music-track')).toHaveValue('cute');
+  await expect(page.locator('#music-choice-the-beach')).toBeChecked();
+  await expect(page.locator('#music-choice-the-tutorial')).toBeChecked();
+  await expect(page.locator('#music-choice-the-village')).not.toBeChecked();
+  await expect(page.locator('#music-track')).toHaveValue('the-beach');
   await expect(page.locator('#music-mode')).toHaveValue('loop');
   await expect(page.locator('#music-volume')).toHaveValue('55');
   await expect(page.locator('#music-volume-output')).toHaveText('55%');
@@ -61,16 +61,18 @@ test('music settings show six tracks, save choices and protect the last track', 
 test('play random uses only checked tracks and starts real audio', async ({ page }) => {
   await openMusicSettings(page);
   for (const track of MUSIC_TRACKS) {
-    if (track.id === 'cute' || track.id === 'new-frontier') continue;
+    if (track.id === 'the-village' || track.id === 'the-beach') continue;
     await page.locator(`#music-choice-${track.id}`).uncheck();
   }
 
   await page.locator('#music-random-button').click();
   await expect(page.locator('#music-toggle')).toBeChecked();
   const selected = await page.locator('#music-track').inputValue();
-  expect(['cute', 'new-frontier']).toContain(selected);
+  expect(['the-village', 'the-beach']).toContain(selected);
   const expectedFile =
-    selected === 'cute' ? '/music/bensound-cute.mp3' : '/music/bensound-newfrontier.mp3';
+    selected === 'the-village'
+      ? '/music/yannz-lvl-2-the-village.mp3'
+      : '/music/yannz-lvl-6-the-beach.mp3';
   await expect(page.locator('#music-audio')).toHaveAttribute('src', expectedFile);
   await expect(page.locator('#music-now-playing')).toContainText('Now playing');
   await expect
@@ -102,9 +104,11 @@ test('play random uses only checked tracks and starts real audio', async ({ page
   });
   await expect(page.locator('#music-track')).not.toHaveValue(firstTrack);
   const nextTrack = await page.locator('#music-track').inputValue();
-  expect(['cute', 'new-frontier']).toContain(nextTrack);
+  expect(['the-village', 'the-beach']).toContain(nextTrack);
   const nextFile =
-    nextTrack === 'cute' ? '/music/bensound-cute.mp3' : '/music/bensound-newfrontier.mp3';
+    nextTrack === 'the-village'
+      ? '/music/yannz-lvl-2-the-village.mp3'
+      : '/music/yannz-lvl-6-the-beach.mp3';
   await expect(page.locator('#music-audio')).toHaveAttribute('src', nextFile);
 
   await page.locator('#music-toggle').uncheck();
@@ -121,7 +125,7 @@ test('all six tracks are part of the app download and work offline', async ({ pa
   });
 
   const cachedStatuses = await page.evaluate(async (files) => {
-    const cache = await caches.open('mosaic-plus-v4');
+    const cache = await caches.open('mosaic-plus-v14');
     return Promise.all(
       files.map(async (file) => (await cache.match(file))?.status ?? 0),
     );
@@ -146,7 +150,7 @@ test('all six tracks are part of the app download and work offline', async ({ pa
     .toBeGreaterThan(0);
 
   const range = await page.evaluate(async () => {
-    const response = await fetch('/music/bensound-moonlightdrive.mp3', {
+    const response = await fetch('/music/yannz-lvl-5-the-oasis.mp3', {
       headers: { Range: 'bytes=0-99' },
     });
     return {
@@ -172,10 +176,28 @@ test('credits, artists, licenses and local music files are present', async ({ pa
   for (const track of MUSIC_TRACKS) {
     const item = page.locator('#music-credit-list li').filter({ hasText: track.title });
     await expect(item).toContainText(track.artist);
-    await expect(item).toContainText(track.licenseCode);
     await expect(item).toContainText(track.creditLine);
+    await expect(item.locator(`a[href="${track.sourceUrl}"]`)).toBeVisible();
+    await expect(item.locator(`a[href="${track.licenseUrl}"]`)).toBeVisible();
     const response = await request.get(track.file);
     expect(response.status(), track.file).toBe(200);
     expect(response.headers()['content-type'], track.file).toContain('audio');
+  }
+
+  await expect(page.locator('#credits-dialog')).toContainText('Trevor Truran');
+  await expect(page.locator('#credits-dialog')).toContainText('Conceptis Ltd.');
+  await expect(page.locator('#credits-dialog')).toContainText('CC BY-SA 4.0');
+  await expect(page.locator('#credits-dialog')).toContainText('Chris Fells');
+  await expect(
+    page.locator('#credits-dialog a[href="https://creativecommons.org/licenses/by-sa/4.0/"]'),
+  ).toBeVisible();
+  await expect(page.locator('#credits-dialog a[href="/LICENSE.txt"]')).toBeVisible();
+  await expect(page.locator('#credits-dialog a[href="/NOTICE.txt"]')).toBeVisible();
+  await expect(
+    page.locator('#credits-dialog a[href="/THIRD_PARTY_NOTICES.txt"]'),
+  ).toBeVisible();
+  for (const file of ['/LICENSE.txt', '/NOTICE.txt', '/THIRD_PARTY_NOTICES.txt']) {
+    const response = await request.get(file);
+    expect(response.status(), file).toBe(200);
   }
 });

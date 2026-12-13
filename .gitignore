@@ -4,6 +4,3 @@ test-results/
 playwright-report/
 shots/
 *.log
-
-# Bensound tracks: not published until the licence is confirmed to allow it
-public/music/*.mp3
