@@ -24,8 +24,17 @@ const MUSIC = [
 async function precache() {
   const cache = await caches.open(CACHE);
   await cache.addAll(SHELL);
-  // The music files are part of the app download and work offline at once.
-  await cache.addAll(MUSIC);
+  // The six licensed tracks are part of the app download, so they work
+  // offline before their first play. A missing file must not block the app.
+  await Promise.all(
+    MUSIC.map(async (path) => {
+      try {
+        await downloadMusic(musicCacheKey(new URL(path, self.location.origin)), cache);
+      } catch {
+        // The track is fetched on first play instead, if the server has it.
+      }
+    }),
+  );
 
   const response = await fetch('/index.html', { cache: 'reload' });
   if (!response.ok) return;
@@ -91,7 +100,9 @@ async function downloadMusic(key, cache) {
   if (!pending) {
     pending = (async () => {
       const response = await fetch(key, { cache: 'reload' });
-      if (!response.ok || response.status !== 200) {
+      // Some servers answer a missing file with their front page and status 200.
+      const isPage = response.headers.get('Content-Type')?.startsWith('text/html');
+      if (!response.ok || response.status !== 200 || isPage) {
         throw new Error(`Music download failed: ${response.status}`);
       }
       await cache.put(key, response.clone());
