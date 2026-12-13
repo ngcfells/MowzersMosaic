@@ -10,6 +10,8 @@ export default defineConfig({
   reporter: [['list']],
   use: {
     baseURL: 'http://127.0.0.1:4173',
+    // Returning players skip the first-visit welcome; welcome.spec.ts opts out.
+    storageState: 'tests/storage-state.json',
     trace: 'off',
     video: 'off',
     screenshot: 'off',

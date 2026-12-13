@@ -147,6 +147,9 @@
           <button id="menu-puzzle-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="difficulty-dialog">
             Choose puzzle
           </button>
+          <button id="tour-button" class="menu-item" type="button">
+            Take a tour
+          </button>
           <button id="scores-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="scores-dialog" hidden>
             <span class="icon-slot" data-icon="trophy"></span> High scores
           </button>
@@ -922,6 +925,55 @@
     </dialog>
 
     <dialog
+      id="welcome-dialog"
+      class="dialog dialog-small welcome-dialog"
+      aria-labelledby="welcome-title"
+      aria-describedby="welcome-description"
+    >
+      <div class="welcome-head">
+        <span class="brand-mark welcome-mark" aria-hidden="true">
+          <span class="brand-tile tile-a"></span>
+          <span class="brand-tile tile-b"></span>
+          <span class="brand-tile tile-c"></span>
+          <span class="brand-tile tile-d"></span>
+        </span>
+        <button
+          class="icon-button close-button"
+          type="button"
+          data-close="welcome-dialog"
+          aria-label="Close welcome"
+        >
+          <span class="icon-slot" data-icon="close"></span>
+        </button>
+      </div>
+      <div class="dialog-body welcome-body">
+        <div>
+          <p class="welcome-kicker">Welcome</p>
+          <h2 id="welcome-title" class="welcome-title">Mosaic<span class="brand-plus">+</span></h2>
+          <p id="welcome-description" class="welcome-lead">
+            A calm logic mosaic. Fill or clear every square.
+          </p>
+        </div>
+        <p class="welcome-copy">
+          Each number tells you how many filled squares sit in its 3 × 3 block. Start with
+          a fresh board, try the daily puzzle, or take a short tour of the controls.
+        </p>
+        <div class="welcome-actions">
+          <button id="welcome-start" class="button primary" type="button">Start a puzzle</button>
+          <div class="welcome-row">
+            <button id="welcome-daily" class="button secondary" type="button">Daily puzzle</button>
+            <button id="welcome-help" class="button secondary" type="button">How to play</button>
+          </div>
+          <button id="welcome-tour" class="button secondary welcome-tour" type="button">
+            <span>Take the tour</span>
+            <span aria-hidden="true">→</span>
+          </button>
+          <button id="welcome-settings" class="welcome-link" type="button">Settings</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog
       id="help-dialog"
       class="dialog dialog-wide"
       aria-labelledby="help-title"
@@ -1386,6 +1438,33 @@
         <button id="confirm-ok" class="button primary" type="button">Start new</button>
       </div>
     </dialog>
+
+    <div id="tour" class="tour" hidden>
+      <div id="tour-spotlight" class="tour-spotlight" aria-hidden="true" hidden></div>
+      <section
+        id="tour-card"
+        class="tour-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="tour-title"
+        aria-describedby="tour-text"
+        tabindex="-1"
+      >
+        <div class="tour-copy" aria-live="polite">
+          <p id="tour-step" class="tour-step"></p>
+          <h2 id="tour-title" class="tour-title"></h2>
+          <p id="tour-text" class="tour-text"></p>
+        </div>
+        <div class="tour-actions">
+          <button id="tour-skip" class="button ghost small" type="button">Skip</button>
+          <div class="tour-buttons">
+            <button id="tour-back" class="button secondary small" type="button">Back</button>
+            <button id="tour-next" class="button primary small" type="button">Next</button>
+          </div>
+        </div>
+        <span id="tour-arrow" class="tour-arrow" aria-hidden="true" hidden></span>
+      </section>
+    </div>
 
     <audio id="music-audio" preload="none" hidden aria-hidden="true"></audio>
     <div id="paw-shuffle-layer" class="paw-shuffle-layer" aria-hidden="true" hidden></div>

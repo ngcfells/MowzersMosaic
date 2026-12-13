@@ -82,6 +82,7 @@ import type { SoundCue } from '../audio/engine';
 import { formatRatio, normalizeHex } from './contrast';
 import { planDogTail } from './dog-tail';
 import { hydrateIcons, iconSvg, setIcon } from './icons';
+import { hasSeenWelcome, markWelcomeSeen } from './welcome';
 import {
   CLUE_FEEDBACK_LABELS,
   SHUFFLE_EFFECT_LABELS,
@@ -487,6 +488,59 @@ export class MosaicApp {
   private readonly dailyHeaderButton = byId<HTMLButtonElement>('daily-header-button');
   private readonly dailyDate = byId<HTMLSpanElement>('daily-date');
   private readonly startPuzzleButton = byId<HTMLButtonElement>('start-puzzle-button');
+  private firstRunCandidate = false;
+
+  private readonly welcomeDialog = byId<HTMLDialogElement>('welcome-dialog');
+  private readonly welcomeStart = byId<HTMLButtonElement>('welcome-start');
+  private readonly welcomeDaily = byId<HTMLButtonElement>('welcome-daily');
+  private readonly welcomeHelp = byId<HTMLButtonElement>('welcome-help');
+  private readonly welcomeTour = byId<HTMLButtonElement>('welcome-tour');
+  private readonly welcomeSettings = byId<HTMLButtonElement>('welcome-settings');
+  private readonly tourMenuButton = byId<HTMLButtonElement>('tour-button');
+  private readonly tourOverlay = byId<HTMLDivElement>('tour');
+  private readonly tourSpotlight = byId<HTMLDivElement>('tour-spotlight');
+  private readonly tourCard = byId<HTMLElement>('tour-card');
+  private readonly tourStep = byId<HTMLParagraphElement>('tour-step');
+  private readonly tourTitle = byId<HTMLHeadingElement>('tour-title');
+  private readonly tourText = byId<HTMLParagraphElement>('tour-text');
+  private readonly tourArrow = byId<HTMLSpanElement>('tour-arrow');
+  private readonly tourBack = byId<HTMLButtonElement>('tour-back');
+  private readonly tourNext = byId<HTMLButtonElement>('tour-next');
+  private readonly tourSkip = byId<HTMLButtonElement>('tour-skip');
+  private tourSteps: Array<{ selector?: string; title: string; text: string }> = [];
+  private tourIndex = 0;
+  private tourReturnFocus: HTMLElement | null = null;
+  private readonly onTourKey = (event: KeyboardEvent): void => {
+    if (this.tourOverlay.hidden) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      this.endTour();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const focusable = [this.tourSkip, this.tourBack, this.tourNext].filter(
+      (button) => !button.disabled && button.getClientRects().length > 0,
+    );
+    if (focusable.length === 0) return;
+    const current = document.activeElement;
+    const index = focusable.indexOf(current as HTMLButtonElement);
+    const next = event.shiftKey
+      ? focusable[index <= 0 ? focusable.length - 1 : index - 1]
+      : focusable[index < 0 || index === focusable.length - 1 ? 0 : index + 1];
+    event.preventDefault();
+    event.stopPropagation();
+    next?.focus();
+  };
+  private readonly onTourViewportChange = (): void => {
+    if (this.tourOverlay.hidden) return;
+    const step = this.tourSteps[this.tourIndex];
+    const target = step?.selector
+      ? document.querySelector<HTMLElement>(step.selector)
+      : null;
+    if (target) this.positionTour(target);
+    else this.centerTourCard();
+  };
 
   private readonly helpDialog = byId<HTMLDialogElement>('help-dialog');
   private readonly scoresButton = byId<HTMLButtonElement>('scores-button');
@@ -601,6 +655,7 @@ export class MosaicApp {
     this.syncSettingsControls();
     this.musicPlayer.setEnabled(this.settings.music);
     this.loadOrCreate();
+    this.maybeShowWelcome();
     this.updateZoomButtons();
     window.setInterval(() => this.renderSolveTimer(), 500);
   }
@@ -608,6 +663,7 @@ export class MosaicApp {
   private loadOrCreate(): void {
     const shared = readSharedPuzzle(window.location.search);
     if (shared) {
+      this.firstRunCandidate = false;
       window.history.replaceState(null, '', window.location.pathname);
       this.commitNewPuzzle(shared);
       this.announce(
@@ -618,6 +674,7 @@ export class MosaicApp {
 
     const saved = loadGame();
     if (saved) {
+      this.firstRunCandidate = false;
       this.game = new GameState(saved.puzzle, saved.cells);
       this.game.history = saved.play.history;
       this.game.future = saved.play.future;
@@ -675,7 +732,210 @@ export class MosaicApp {
       return;
     }
 
+    this.firstRunCandidate = true;
     this.startNewPuzzle(initialPuzzleParams(), false);
+  }
+
+  private maybeShowWelcome(): void {
+    if (this.firstRunCandidate && !hasSeenWelcome()) {
+      this.openDialog(this.welcomeDialog, '#welcome-start');
+    }
+  }
+
+  private finishWelcome(): void {
+    markWelcomeSeen();
+    if (this.welcomeDialog.open) this.welcomeDialog.close();
+  }
+
+  private focusAfterWelcome(): HTMLElement {
+    const focus = this.settings.headerCollapsed ? this.expandHeaderButton : this.menuButton;
+    focus.focus({ preventScroll: true });
+    return focus;
+  }
+
+  private startTour(returnFocus: HTMLElement = this.menuButton): void {
+    if (!this.tourOverlay.hidden) return;
+    this.finishWelcome();
+    this.appMenu.hidden = true;
+    this.menuButton.setAttribute('aria-expanded', 'false');
+
+    const candidates: Array<{ selector: string; title: string; text: string }> = [
+      {
+        selector: '#expand-header-button',
+        title: 'Show the top bar',
+        text: 'Bring back the top bar when you want the header controls.',
+      },
+      {
+        selector: '#difficulty-button',
+        title: 'Puzzle size',
+        text: 'Open this to choose a board size or a custom puzzle.',
+      },
+      {
+        selector: '#daily-header-button',
+        title: 'Daily mosaic',
+        text: 'Open the same 10 × 16 board that everyone gets each UTC day.',
+      },
+      {
+        selector: '#hint-button',
+        title: 'Hint',
+        text: 'Stuck? This explains the next square. You get three hints on each board.',
+      },
+      {
+        selector: '.history-group',
+        title: 'Undo and bookmark',
+        text: 'Undo a mark, or save a place on the board to come back to.',
+      },
+      {
+        selector: '#new-puzzle-button',
+        title: 'New puzzle',
+        text: 'Start a fresh board at the same size.',
+      },
+      {
+        selector: '#help-button',
+        title: 'How to play',
+        text: 'The full rules, touch and mouse controls, and keyboard shortcuts.',
+      },
+      {
+        selector: '#settings-button',
+        title: 'Settings',
+        text: 'Change text size, colors, sound, motion, and the optional features.',
+      },
+      {
+        selector: '#menu-button',
+        title: 'Menu',
+        text: 'Share a puzzle, see your finished mosaics, read credits, or hide the top bar.',
+      },
+    ];
+    this.tourSteps = [
+      {
+        title: 'A quick tour',
+        text: 'This is your mosaic. Mark every square filled or clear. The next steps point out the main controls.',
+      },
+      ...candidates.filter(({ selector }) => {
+        const element = document.querySelector<HTMLElement>(selector);
+        if (!element) return false;
+        const style = window.getComputedStyle(element);
+        return (
+          !element.hidden &&
+          style.display !== 'none' &&
+          style.visibility !== 'hidden' &&
+          element.getClientRects().length > 0
+        );
+      }),
+    ];
+    this.tourIndex = 0;
+    this.tourReturnFocus = returnFocus;
+    this.appShell()?.setAttribute('inert', '');
+    this.tourOverlay.hidden = false;
+    window.addEventListener('resize', this.onTourViewportChange);
+    window.addEventListener('scroll', this.onTourViewportChange, true);
+    document.addEventListener('keydown', this.onTourKey, true);
+    this.goToTourStep(0);
+  }
+
+  private goToTourStep(index: number): void {
+    if (index < 0 || index >= this.tourSteps.length) return;
+    this.tourIndex = index;
+    const step = this.tourSteps[index];
+    if (!step) return;
+    this.tourStep.textContent = `Step ${index + 1} of ${this.tourSteps.length}`;
+    this.tourTitle.textContent = step.title;
+    this.tourText.textContent = step.text;
+    this.tourBack.disabled = index === 0;
+    this.tourNext.textContent = index === this.tourSteps.length - 1 ? 'Finish' : 'Next';
+    const target = step.selector
+      ? document.querySelector<HTMLElement>(step.selector)
+      : null;
+    if (target) {
+      this.tourOverlay.classList.add('has-target');
+      this.tourSpotlight.hidden = false;
+      this.tourArrow.hidden = false;
+      const rect = target.getBoundingClientRect();
+      if (
+        rect.top < 0 ||
+        rect.bottom > window.innerHeight ||
+        rect.left < 0 ||
+        rect.right > window.innerWidth
+      ) {
+        target.scrollIntoView({ block: 'center', inline: 'center' });
+      }
+      window.requestAnimationFrame(() => this.positionTour(target));
+    } else {
+      this.tourOverlay.classList.remove('has-target');
+      this.tourSpotlight.hidden = true;
+      this.tourArrow.hidden = true;
+      window.requestAnimationFrame(() => this.centerTourCard());
+    }
+    this.tourNext.focus({ preventScroll: true });
+  }
+
+  private positionTour(target: HTMLElement): void {
+    if (this.tourOverlay.hidden) return;
+    const rect = target.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    const padding = 6;
+    this.tourSpotlight.style.left = `${rect.left - padding}px`;
+    this.tourSpotlight.style.top = `${rect.top - padding}px`;
+    this.tourSpotlight.style.width = `${rect.width + padding * 2}px`;
+    this.tourSpotlight.style.height = `${rect.height + padding * 2}px`;
+
+    const width = this.tourCard.offsetWidth;
+    const height = this.tourCard.offsetHeight;
+    const margin = 12;
+    const gap = 16;
+    const below = rect.bottom + gap + height <= window.innerHeight - margin;
+    const above = rect.top - gap - height >= margin;
+    const placeBelow = below || !above;
+    let top = placeBelow ? rect.bottom + gap : rect.top - gap - height;
+    top = Math.min(
+      Math.max(top, margin),
+      Math.max(margin, window.innerHeight - height - margin),
+    );
+    let left = rect.left + rect.width / 2 - width / 2;
+    left = Math.min(
+      Math.max(left, margin),
+      Math.max(margin, window.innerWidth - width - margin),
+    );
+    this.tourCard.style.left = `${left}px`;
+    this.tourCard.style.top = `${top}px`;
+    this.tourArrow.hidden = false;
+    this.tourArrow.classList.toggle('is-up', placeBelow);
+    this.tourArrow.classList.toggle('is-down', !placeBelow);
+    const arrowX = Math.min(
+      Math.max(rect.left + rect.width / 2 - left, 24),
+      width - 24,
+    );
+    this.tourArrow.style.left = `${arrowX}px`;
+  }
+
+  private centerTourCard(): void {
+    const width = this.tourCard.offsetWidth;
+    const height = this.tourCard.offsetHeight;
+    this.tourCard.style.left = `${Math.max(12, (window.innerWidth - width) / 2)}px`;
+    this.tourCard.style.top = `${Math.max(12, (window.innerHeight - height) / 2)}px`;
+  }
+
+  private endTour(): void {
+    if (this.tourOverlay.hidden) return;
+    this.tourOverlay.hidden = true;
+    this.tourOverlay.classList.remove('has-target');
+    this.tourSpotlight.hidden = true;
+    this.tourArrow.hidden = true;
+    this.appShell()?.removeAttribute('inert');
+    window.removeEventListener('resize', this.onTourViewportChange);
+    window.removeEventListener('scroll', this.onTourViewportChange, true);
+    document.removeEventListener('keydown', this.onTourKey, true);
+    const focus = this.tourReturnFocus;
+    this.tourReturnFocus = null;
+    const fallback = this.settings.headerCollapsed
+      ? this.expandHeaderButton
+      : this.menuButton;
+    if (focus && focus.isConnected && focus.getClientRects().length > 0) {
+      focus.focus({ preventScroll: true });
+    } else {
+      fallback.focus({ preventScroll: true });
+    }
+    this.announce('Tour closed.');
   }
 
   private buildPresetStrip(): void {
@@ -844,6 +1104,36 @@ export class MosaicApp {
     this.checkButton.addEventListener('click', () => this.checkMistakes());
     this.dailyButton.addEventListener('click', () => this.startDailyPuzzle());
     this.dailyHeaderButton.addEventListener('click', () => this.startDailyPuzzle());
+    this.welcomeDialog.addEventListener('close', () => markWelcomeSeen());
+    this.welcomeStart.addEventListener('click', () => {
+      this.finishWelcome();
+      this.focusAfterWelcome();
+    });
+    this.welcomeDaily.addEventListener('click', () => {
+      this.finishWelcome();
+      this.startDailyPuzzle();
+    });
+    this.welcomeHelp.addEventListener('click', () => {
+      this.finishWelcome();
+      this.focusAfterWelcome();
+      this.openDialog(this.helpDialog, '#help-title');
+    });
+    this.welcomeSettings.addEventListener('click', () => {
+      this.finishWelcome();
+      this.focusAfterWelcome();
+      this.openSettings();
+    });
+    this.welcomeTour.addEventListener('click', () => {
+      this.finishWelcome();
+      this.startTour();
+    });
+    this.tourMenuButton.addEventListener('click', () => this.startTour(this.menuButton));
+    this.tourSkip.addEventListener('click', () => this.endTour());
+    this.tourBack.addEventListener('click', () => this.goToTourStep(this.tourIndex - 1));
+    this.tourNext.addEventListener('click', () => {
+      if (this.tourIndex >= this.tourSteps.length - 1) this.endTour();
+      else this.goToTourStep(this.tourIndex + 1);
+    });
     this.shareButton.addEventListener('click', () => this.openShare());
     this.copyShareButton.addEventListener('click', () => this.copyShareLink());
     this.galleryButton.addEventListener('click', () => this.openGallery());
@@ -1251,6 +1541,7 @@ export class MosaicApp {
     if (!settings.hintsEnabled) this.hideHint();
     this.dailyButton.hidden = !settings.dailyEnabled;
     this.dailyHeaderButton.hidden = !settings.dailyEnabled;
+    this.welcomeDaily.hidden = !settings.dailyEnabled;
     this.shareButton.hidden = !settings.shareEnabled;
     if (!settings.shareEnabled && this.shareDialog.open) this.shareDialog.close();
     this.galleryButton.hidden = !settings.galleryEnabled;

@@ -250,7 +250,7 @@ test('the current daily card shows a check mark and no selected border', async (
 
 test('header icon faces match the brand tile and the calendar opens the daily board', async ({ page }) => {
   await openGame(page);
-  const mark = await page.locator('.brand-mark').boundingBox();
+  const mark = await page.locator('.brand-button .brand-mark').boundingBox();
   expect(mark).not.toBeNull();
   const faceSizes = await page.locator('.header-actions .icon-button').evaluateAll((buttons) =>
     buttons.map((button) => {
