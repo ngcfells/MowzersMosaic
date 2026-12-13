@@ -6,7 +6,9 @@ import {
 import {
   difficultyLabel,
   generationParams,
+  normalizeTextSize,
   pickRandomShuffleEffect,
+  TEXT_SIZES,
   pickRandomWinEffect,
   sanitizeSettings,
 } from '../src/ui/settings';
@@ -127,9 +129,21 @@ describe('feedback settings', () => {
     expect(pickRandomWinEffect(() => 0.99)).toBe('sparkles');
   });
 
+  it('keeps the text size on the offered steps', () => {
+    expect(TEXT_SIZES).toEqual([85, 100, 115, 130, 150, 175, 200]);
+    expect(sanitizeSettings({}).textSize).toBe(100);
+    expect(sanitizeSettings({ textSize: 150 }).textSize).toBe(150);
+    expect(normalizeTextSize(140)).toBe(130);
+    expect(normalizeTextSize(400)).toBe(200);
+    expect(normalizeTextSize(10)).toBe(85);
+    expect(normalizeTextSize('big')).toBe(100);
+  });
+
   it('picks only a real effect for random new puzzles', () => {
     expect(pickRandomShuffleEffect(() => 0)).toBe('paws');
-    expect(pickRandomShuffleEffect(() => 0.4)).toBe('dog');
+    expect(pickRandomShuffleEffect(() => 0.25)).toBe('dog');
+    expect(pickRandomShuffleEffect(() => 0.45)).toBe('ufo');
+    expect(pickRandomShuffleEffect(() => 0.65)).toBe('mechs');
     expect(pickRandomShuffleEffect(() => 0.99)).toBe('tiles');
   });
 

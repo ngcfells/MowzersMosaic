@@ -1,4 +1,6 @@
 import './styles.css';
+import './layout.css';
+import './effects.css';
 import { MosaicApp } from './ui/app';
 
 const app = new MosaicApp();

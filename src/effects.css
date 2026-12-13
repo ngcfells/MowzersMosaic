@@ -1,0 +1,863 @@
+/*
+ * Animations: the new-puzzle shuffle (kitty arms, dog tail, flying tiles) and the
+ * win celebrations (confetti, stars, fireworks, sparkles).
+ *
+ * Timing is kept in step with SHUFFLE_MS in src/ui/app.ts (2600 ms). The board dims
+ * during the last quarter of it, the next board is swapped in while it is invisible,
+ * and its tiles settle in with a short ripple.
+ *
+ * Reduced motion: the shuffle never starts, the layers are hidden (styles.css) and
+ * every animation below is turned off again at the end of this file.
+ */
+
+/* ---------- Shuffle: the board ---------- */
+
+.board.is-shuffling {
+  animation: board-shuffle-out var(--shuffle-total, 2600ms) linear both;
+}
+
+/* Only the tiles a limb (or the wave) reaches are animated; the rest sit still. */
+.board.is-shuffling:not(.is-shuffling-large) .cell.is-batted {
+  animation: tile-bat 1000ms linear var(--shuffle-delay, 0ms) both;
+}
+
+.board.is-shuffling .cell.is-knocked {
+  /* A knocked-off tile has been replaced by a falling copy of itself. */
+  visibility: hidden;
+}
+
+.board.is-shuffling-large .board-row {
+  animation: row-bat 1000ms linear var(--shuffle-delay, 0ms) both;
+}
+
+.board.is-settling {
+  animation: board-settle-in 640ms ease-out both;
+}
+
+.board.is-settling .cell {
+  animation: tile-settle 680ms cubic-bezier(0.2, 0.8, 0.25, 1) var(--settle-delay, 0ms) both;
+}
+
+/* The old board dims right at the end so the swap to the new board is never seen. */
+@keyframes board-shuffle-out {
+  0%,
+  76% {
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.8, 0.6);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes board-settle-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* A tile gets knocked, springs back past rest once, and settles. */
+@keyframes tile-bat {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+    animation-timing-function: cubic-bezier(0.16, 0.84, 0.3, 1);
+  }
+  20% {
+    transform: translate3d(var(--bat-x, 0px), var(--bat-y, 0px), 0) rotate(var(--bat-rot, 0deg))
+      scale(var(--bat-scale, 1));
+    animation-timing-function: cubic-bezier(0.45, 0, 0.35, 1);
+  }
+  56% {
+    transform: translate3d(calc(var(--bat-x, 0px) * -0.14), calc(var(--bat-y, 0px) * -0.14), 0)
+      rotate(calc(var(--bat-rot, 0deg) * -0.2)) scale(1);
+    animation-timing-function: ease-in-out;
+  }
+  80% {
+    transform: translate3d(calc(var(--bat-x, 0px) * 0.04), calc(var(--bat-y, 0px) * 0.04), 0)
+      rotate(calc(var(--bat-rot, 0deg) * 0.05)) scale(1);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes row-bat {
+  0% {
+    transform: translate3d(0, 0, 0);
+    animation-timing-function: cubic-bezier(0.16, 0.84, 0.3, 1);
+  }
+  22% {
+    transform: translate3d(var(--bat-x, 0px), var(--bat-y, 0px), 0);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.35, 1);
+  }
+  58% {
+    transform: translate3d(calc(var(--bat-x, 0px) * -0.12), calc(var(--bat-y, 0px) * -0.12), 0);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes tile-settle {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) rotate(var(--settle-rot, 0deg)) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+}
+
+/* ---------- Shuffle: limbs that reach in from off screen ---------- */
+
+.paw-shuffle-layer {
+  --fur-halo: color-mix(in srgb, var(--ink) 14%, transparent);
+  --cat-fur: color-mix(in srgb, #f6e3cf 82%, var(--page));
+  --cat-stripe: color-mix(in srgb, #dba97c 78%, var(--page));
+  --cat-line: color-mix(in srgb, #5d4231 74%, var(--ink));
+  --cat-bean: color-mix(in srgb, #e58c9a 82%, var(--accent));
+  --dog-fur: color-mix(in srgb, #c98f58 84%, var(--page));
+  --dog-streak: color-mix(in srgb, #e6bd8a 80%, var(--page));
+  --dog-tip: color-mix(in srgb, #f8ecd9 88%, var(--page));
+  --dog-line: color-mix(in srgb, #5a3a22 74%, var(--ink));
+}
+
+.sweep-actor {
+  position: absolute;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.sweep-limb {
+  position: absolute;
+  left: 0;
+  display: block;
+  transform-origin: 0 50%;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.sweep-limb svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.sweep-limb.is-mirrored svg {
+  transform: scaleY(-1);
+}
+
+.cat-halo *,
+.dog-halo * {
+  fill: none;
+  stroke: var(--fur-halo);
+  stroke-width: 11;
+  stroke-linejoin: round;
+}
+
+.cat-outline * {
+  fill: var(--cat-line);
+  stroke: var(--cat-line);
+  stroke-width: 5;
+  stroke-linejoin: round;
+}
+
+.cat-fur * {
+  fill: var(--cat-fur);
+}
+
+.cat-stripe * {
+  fill: var(--cat-stripe);
+}
+
+.cat-toe-lines * {
+  fill: none;
+  stroke: var(--cat-line);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+
+.cat-beans * {
+  fill: var(--cat-bean);
+}
+
+.dog-outline * {
+  fill: var(--dog-line);
+  stroke: var(--dog-line);
+  stroke-width: 5;
+  stroke-linejoin: round;
+}
+
+.dog-fur * {
+  fill: var(--dog-fur);
+}
+
+.dog-streak * {
+  fill: none;
+  stroke: var(--dog-streak);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.7;
+}
+
+.dog-tip * {
+  fill: var(--dog-tip);
+}
+
+/* ---------- Shuffle: tiles knocked off the table ---------- */
+
+.paw-fall-zone {
+  position: fixed;
+  z-index: 2;
+  overflow: hidden;
+  border-radius: 16px;
+  pointer-events: none;
+}
+
+/* The wrapper flies and falls; the tile inside spins. */
+.paw-falling-tile {
+  position: absolute;
+  z-index: 2;
+  margin: 0;
+  pointer-events: none;
+  animation:
+    tile-knock-flick var(--flick-ms, 560ms) cubic-bezier(0.12, 0.8, 0.28, 1) var(--fall-delay, 0ms)
+      both,
+    tile-knock-drop var(--fall-ms, 1500ms) cubic-bezier(0.5, 0, 0.9, 0.55) var(--fall-delay, 0ms)
+      both;
+}
+
+.paw-falling-tile > .cell {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+  animation: tile-knock-spin var(--fall-ms, 1500ms) cubic-bezier(0.2, 0.7, 0.4, 1)
+    var(--fall-delay, 0ms) both;
+}
+
+@keyframes tile-knock-flick {
+  from {
+    translate: 0 0;
+    scale: 1;
+  }
+  to {
+    translate: var(--knock-x, 0px) var(--knock-y, 0px);
+    scale: 1.08;
+  }
+}
+
+@keyframes tile-knock-drop {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(var(--fall-distance, 600px));
+    opacity: 0;
+  }
+}
+
+@keyframes tile-knock-spin {
+  from {
+    rotate: 0deg;
+  }
+  to {
+    rotate: var(--knock-spin, 200deg);
+  }
+}
+
+/* ---------- Shuffle scenes: saucers, mechs, smoke (src/ui/scenes.ts) ---------- */
+
+.scene-tile,
+.ufo,
+.ufo-beam,
+.ufo-cow,
+.mech,
+.mech-laser,
+.mech-missile,
+.mech-blast,
+.mech-scorch,
+.mech-chip,
+.smoke-sheet,
+.smoke-puff {
+  position: fixed;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.scene-tile {
+  z-index: 3;
+}
+
+.scene-tile > .cell {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.22);
+}
+
+.ufo {
+  z-index: 5;
+}
+
+.ufo-body,
+.ufo-body svg,
+.ufo-cow svg,
+.mech-frame,
+.mech-frame svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ufo-body {
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.3));
+}
+
+.ufo-hull {
+  fill: #a9b4c2;
+  stroke: #4c5868;
+  stroke-width: 2;
+}
+
+.ufo-band {
+  fill: #7d8a9c;
+}
+
+.ufo-dome {
+  fill: rgba(150, 225, 255, 0.85);
+  stroke: #4c5868;
+  stroke-width: 2;
+}
+
+.ufo-shine {
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.ufo-glow {
+  fill: rgba(150, 255, 190, 0.6);
+}
+
+.ufo-light {
+  fill: #ffe27a;
+  animation: ufo-blink 420ms steps(2, jump-none) infinite;
+}
+
+.ufo-light:nth-of-type(even) {
+  animation-delay: 210ms;
+}
+
+@keyframes ufo-blink {
+  from {
+    fill: #ffe27a;
+  }
+  to {
+    fill: #ff7ad1;
+  }
+}
+
+.ufo-beam {
+  z-index: 2;
+  transform-origin: 50% 0;
+  clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
+  background: linear-gradient(
+    to bottom,
+    rgba(170, 255, 200, 0.85),
+    rgba(150, 255, 190, 0.35) 70%,
+    rgba(150, 255, 190, 0.15)
+  );
+  mix-blend-mode: screen;
+}
+
+.ufo-cow {
+  z-index: 4;
+}
+
+.cow-body {
+  fill: #fbf8f2;
+  stroke: #2b2420;
+  stroke-width: 1.6;
+}
+
+.cow-spot,
+.cow-legs,
+.cow-eye {
+  fill: #2b2420;
+}
+
+.cow-snout {
+  fill: #f2a7b5;
+  stroke: #2b2420;
+  stroke-width: 1.2;
+}
+
+.cow-tail,
+.cow-horn {
+  stroke: #2b2420;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.mech {
+  z-index: 5;
+}
+
+.mech-a {
+  --mech-body: #6f8f5a;
+  --mech-part: #4f6941;
+}
+
+.mech-b {
+  --mech-body: #b86a3c;
+  --mech-part: #8a4a26;
+}
+
+.mech-frame {
+  filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.35));
+}
+
+.mech-frame.is-facing-left svg {
+  transform: scaleX(-1);
+}
+
+.mech-body {
+  fill: var(--mech-body);
+  stroke: #1f2420;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+
+.mech-part,
+.mech-leg {
+  fill: var(--mech-part);
+  stroke: #1f2420;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.mech-leg {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+
+.mech-dark {
+  fill: #1f2420;
+}
+
+.mech-glass {
+  fill: #9fe8ff;
+  stroke: #1f2420;
+  stroke-width: 2;
+}
+
+.mech-trim {
+  stroke: rgba(0, 0, 0, 0.3);
+  stroke-width: 2;
+}
+
+.mech-laser {
+  z-index: 6;
+  height: 4px;
+  border-radius: 2px;
+  transform-origin: 0 50%;
+}
+
+.mech-laser.is-red {
+  background: #ffd2c8;
+  box-shadow: 0 0 6px 2px #ff4a32, 0 0 14px 4px rgba(255, 74, 50, 0.6);
+}
+
+.mech-laser.is-blue {
+  background: #d4f3ff;
+  box-shadow: 0 0 6px 2px #36b6ff, 0 0 14px 4px rgba(54, 182, 255, 0.6);
+}
+
+.mech-missile {
+  z-index: 6;
+  border-radius: 3px;
+  background: #e9e4d8;
+  box-shadow: -8px 0 6px 1px rgba(255, 170, 60, 0.85), -16px 0 10px 2px rgba(160, 150, 140, 0.5);
+}
+
+.mech-blast {
+  z-index: 7;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #fff8d0 0%,
+    #ffd24a 25%,
+    #ff7a1f 50%,
+    rgba(200, 50, 20, 0.5) 68%,
+    rgba(200, 50, 20, 0) 72%
+  );
+}
+
+.mech-scorch {
+  z-index: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(20, 14, 10, 0.95) 0%, rgba(40, 30, 22, 0.7) 45%, rgba(40, 30, 22, 0) 70%);
+}
+
+.mech-chip {
+  z-index: 4;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ink) 80%, #5a4a3c);
+}
+
+.smoke-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.smoke-sheet {
+  z-index: 8;
+  border-radius: 28px;
+  background: #8d8a84;
+  filter: blur(10px);
+}
+
+.smoke-puff {
+  z-index: 9;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    #c9c6bf 0%,
+    #aeaba4 45%,
+    rgba(150, 147, 141, 0.55) 75%,
+    rgba(150, 147, 141, 0) 100%
+  );
+}
+
+/* ---------- Win: confetti ---------- */
+
+.confetti-piece {
+  position: absolute;
+  top: -30px;
+  left: var(--x);
+  width: var(--w, 10px);
+  height: var(--h, 16px);
+  opacity: 0;
+  will-change: transform, translate;
+  /* The sway and tumble repeat just often enough to last the whole fall, then stop. */
+  animation:
+    confetti-fall var(--duration) linear var(--delay) both,
+    confetti-sway var(--sway-duration, 2.4s) ease-in-out var(--delay) var(--sway-count, 4) alternate
+      both;
+}
+
+/* The paper itself tumbles inside the falling, swaying frame. */
+.confetti-piece::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius, 2px);
+  background: var(--color, var(--accent));
+  animation: confetti-tumble var(--tumble, 1.4s) linear var(--delay) var(--tumble-count, 6) both;
+}
+
+@keyframes confetti-fall {
+  0% {
+    translate: 0 0;
+    opacity: 0;
+  }
+  5% {
+    opacity: 0.95;
+  }
+  84% {
+    opacity: 0.95;
+  }
+  100% {
+    translate: var(--drift, 0px) var(--fall, 110vh);
+    opacity: 0;
+  }
+}
+
+@keyframes confetti-sway {
+  from {
+    transform: translateX(calc(var(--sway, 14px) * -1));
+  }
+  to {
+    transform: translateX(var(--sway, 14px));
+  }
+}
+
+@keyframes confetti-tumble {
+  from {
+    transform: rotate3d(1, 0.5, 0.2, 0deg) rotate(var(--tilt, 0deg));
+  }
+  to {
+    transform: rotate3d(1, 0.5, 0.2, 360deg) rotate(var(--tilt, 0deg));
+  }
+}
+
+/* ---------- Win: shooting stars ---------- */
+
+.shooting-star {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: var(--len, 120px);
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--accent) 70%, #fff);
+  opacity: 0;
+  transform-origin: left center;
+  will-change: transform, opacity;
+  animation: shooting-star var(--duration) cubic-bezier(0.3, 0.1, 0.7, 1) var(--delay) both;
+}
+
+.shooting-star::after {
+  content: '';
+  position: absolute;
+  right: -4px;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  margin-top: -4.5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 9px 3px var(--accent),
+    0 0 2px 1px #fff;
+}
+
+/* The star flies along its own length, so the tail always trails the head. */
+@keyframes shooting-star {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--angle, 25deg)) translateX(0) scaleX(0.4);
+  }
+  14% {
+    opacity: 1;
+  }
+  72% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--angle, 25deg)) translateX(var(--travel, 60vw)) scaleX(1);
+  }
+}
+
+/* ---------- Win: fireworks ---------- */
+
+.firework-burst {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: 0;
+  height: 0;
+}
+
+/* The rocket: climbs from the bottom of the screen to where the burst will open. */
+.firework-burst::before {
+  content: '';
+  position: absolute;
+  left: -1.5px;
+  top: 0;
+  width: 3px;
+  height: 90px;
+  border-radius: 2px;
+  background: linear-gradient(to bottom, var(--spark), transparent);
+  opacity: 0;
+  animation: firework-rise var(--rise, 800ms) cubic-bezier(0.25, 0.55, 0.35, 1) var(--burst-delay, 0ms)
+    both;
+}
+
+.firework-burst::after {
+  content: '';
+  position: absolute;
+  top: -22px;
+  left: -22px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff, transparent 70%);
+  opacity: 0;
+  animation: firework-flash 0.9s ease-out calc(var(--burst-delay, 0ms) + var(--rise, 800ms)) both;
+}
+
+.firework-spark {
+  position: absolute;
+  top: calc(var(--size) / -2);
+  left: calc(var(--size) / -2);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: var(--spark);
+  box-shadow: 0 0 8px var(--spark);
+  opacity: 0;
+  animation:
+    firework-spark var(--duration) cubic-bezier(0.1, 0.7, 0.25, 1) var(--delay) both,
+    firework-fall var(--duration) cubic-bezier(0.4, 0, 0.9, 0.6) var(--delay) both;
+}
+
+@keyframes firework-rise {
+  0% {
+    translate: 0 var(--rise-from, 60vh);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    translate: 0 0;
+    opacity: 0;
+  }
+}
+
+@keyframes firework-flash {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.2);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.8);
+  }
+}
+
+/* The sparks fly out and slow down; gravity pulls them down at the same time. */
+@keyframes firework-spark {
+  0% {
+    translate: 0 0;
+    scale: 0.3;
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    translate: var(--dx) var(--dy);
+    scale: 0.7;
+    opacity: 0;
+  }
+}
+
+@keyframes firework-fall {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(var(--drop, 50px));
+  }
+}
+
+/* ---------- Win: soft sparkles ---------- */
+
+.soft-sparkle {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  opacity: 0;
+  animation: soft-sparkle var(--duration) ease-in-out var(--delay) 2 both;
+}
+
+.soft-sparkle::before {
+  content: '';
+  position: absolute;
+  inset: -120%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--spark) 55%, transparent),
+    transparent 68%
+  );
+}
+
+.soft-sparkle::after {
+  content: '';
+  position: absolute;
+  inset: -55%;
+  background: var(--spark);
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+}
+
+@keyframes soft-sparkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateY(0) scale(0.3) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-10px) scale(1) rotate(45deg);
+  }
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .board.is-shuffling,
+  .board.is-shuffling .cell,
+  .board.is-shuffling .cell.is-batted,
+  .board.is-shuffling-large .board-row,
+  .board.is-settling,
+  .board.is-settling .cell {
+    animation: none !important;
+  }
+
+  .confetti-piece,
+  .confetti-piece::before,
+  .shooting-star,
+  .firework-burst::before,
+  .firework-burst::after,
+  .firework-spark,
+  .soft-sparkle,
+  .paw-falling-tile,
+  .paw-falling-tile > .cell {
+    animation: none !important;
+  }
+}
+
+.reduce-motion .board.is-shuffling,
+.reduce-motion .board.is-shuffling .cell,
+.reduce-motion .board.is-shuffling .cell.is-batted,
+.reduce-motion .board.is-shuffling-large .board-row,
+.reduce-motion .board.is-settling,
+.reduce-motion .board.is-settling .cell,
+.reduce-motion .confetti-piece,
+.reduce-motion .confetti-piece::before,
+.reduce-motion .shooting-star,
+.reduce-motion .firework-burst::before,
+.reduce-motion .firework-burst::after,
+.reduce-motion .firework-spark,
+.reduce-motion .soft-sparkle,
+.reduce-motion .paw-falling-tile,
+.reduce-motion .paw-falling-tile > .cell {
+  animation: none !important;
+}

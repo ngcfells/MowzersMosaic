@@ -190,6 +190,60 @@ export class AudioEngine {
     }
   }
 
+  /**
+   * A cow's moo, made up on the spot: a low buzzy voice that slides down in pitch while a
+   * filter opens and closes on it ("mmm-OOO-oo"), with a little wobble.
+   */
+  playMoo(seconds = 0.9, force = false): void {
+    const context = this.ensure();
+    if (!context || !this.sfxGain) return;
+    if (!this.sfxOn && !force) return;
+    const now = context.currentTime + 0.01;
+    const end = now + seconds;
+    const bus = this.sfxGain;
+
+    const filter = context.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.Q.value = 6;
+    filter.frequency.setValueAtTime(320, now);
+    filter.frequency.linearRampToValueAtTime(1050, now + seconds * 0.35);
+    filter.frequency.linearRampToValueAtTime(520, end);
+
+    const gain = context.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.32, now + seconds * 0.18);
+    gain.gain.setValueAtTime(0.32, now + seconds * 0.7);
+    gain.gain.exponentialRampToValueAtTime(0.0001, end);
+
+    const wobble = context.createOscillator();
+    wobble.frequency.value = 6;
+    const wobbleDepth = context.createGain();
+    wobbleDepth.gain.value = 3;
+    wobble.connect(wobbleDepth);
+
+    for (const [type, multiple, level] of [
+      ['sawtooth', 1, 1],
+      ['square', 2, 0.25],
+    ] as const) {
+      const voice = context.createOscillator();
+      voice.type = type;
+      voice.frequency.setValueAtTime(150 * multiple, now);
+      voice.frequency.linearRampToValueAtTime(165 * multiple, now + seconds * 0.2);
+      voice.frequency.exponentialRampToValueAtTime(108 * multiple, end);
+      wobbleDepth.connect(voice.frequency);
+      const mix = context.createGain();
+      mix.gain.value = level;
+      voice.connect(mix);
+      mix.connect(filter);
+      voice.start(now);
+      voice.stop(end + 0.05);
+    }
+    filter.connect(gain);
+    gain.connect(bus);
+    wobble.start(now);
+    wobble.stop(end + 0.05);
+  }
+
   playTest(force = true): void {
     this.playFill(force);
   }

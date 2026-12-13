@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { clickMenuItem, expectMenuItem, openPuzzleSize } from './helpers';
 
 async function openGame(page: Page): Promise<void> {
   await page.goto('/');
@@ -101,7 +102,7 @@ test('mistake help points to the first wrong square', async ({ page }) => {
 
 test('daily mosaic opens a dated 10 by 10 board', async ({ page }) => {
   await openGame(page);
-  await page.locator('#difficulty-button').click();
+  await openPuzzleSize(page);
   await expect(page.locator('#daily-date')).not.toBeEmpty();
   await page.locator('#daily-puzzle-button').click();
   await expect(page.locator('#difficulty-dialog')).toBeHidden();
@@ -110,7 +111,7 @@ test('daily mosaic opens a dated 10 by 10 board', async ({ page }) => {
   });
   await expect(page.locator('.cell')).toHaveCount(100);
   await page.locator('.cell[data-index="0"]').click();
-  await page.locator('#difficulty-button').click();
+  await openPuzzleSize(page);
   await page.locator('#daily-puzzle-button').click();
   await expect(page.locator('#confirm-dialog')).toBeVisible();
   await page.locator('#confirm-cancel').click();
@@ -122,7 +123,7 @@ test('share link carries the exact board', async ({ page }) => {
     const raw = localStorage.getItem('mosaic-plus-game-v1');
     return raw ? (JSON.parse(raw).puzzle.clues as number[]).join(',') : '';
   });
-  await page.locator('#share-button').click();
+  await clickMenuItem(page, 'share-button');
   await expect(page.locator('#share-dialog')).toBeVisible();
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -161,9 +162,9 @@ test('all optional extras can be turned off and on in Settings', async ({ page }
   await page.getByRole('button', { name: 'Done' }).click();
 
   await expect(page.locator('#hint-button')).toBeHidden();
-  await expect(page.locator('#share-button')).toBeHidden();
-  await expect(page.locator('#gallery-button')).toBeHidden();
-  await page.locator('#difficulty-button').click();
+  await expectMenuItem(page.locator('#share-button'), false);
+  await expectMenuItem(page.locator('#gallery-button'), false);
+  await openPuzzleSize(page);
   await expect(page.locator('#daily-puzzle-button')).toBeHidden();
   await page.locator('[data-close="difficulty-dialog"]').click();
 
@@ -179,9 +180,9 @@ test('all optional extras can be turned off and on in Settings', async ({ page }
   await page.getByRole('button', { name: 'Done' }).click();
 
   await expect(page.locator('#hint-button')).toBeVisible();
-  await expect(page.locator('#share-button')).toBeVisible();
-  await expect(page.locator('#gallery-button')).toBeVisible();
-  await page.locator('#difficulty-button').click();
+  await expectMenuItem(page.locator('#share-button'), true);
+  await expectMenuItem(page.locator('#gallery-button'), true);
+  await openPuzzleSize(page);
   await expect(page.locator('#daily-puzzle-button')).toBeVisible();
 });
 
@@ -201,7 +202,7 @@ test('dog tail reset animation knocks tiles and can be turned off', async ({ pag
 
   await expect(page.locator('#paw-shuffle-layer')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('.dog-tail')).toHaveCount(1);
-  await expect(page.locator('.paw-shuffle-paw')).toHaveCount(0);
+  await expect(page.locator('.cat-arm')).toHaveCount(0);
   await expect(page.locator('.paw-falling-tile')).toHaveCount(4);
   await expect(page.locator('#board')).toHaveClass(/is-shuffling/);
   await expect(page.locator('.dog-tail')).toHaveCount(0, { timeout: 10_000 });
@@ -226,9 +227,60 @@ test('random new puzzle animation plays a visual effect', async ({ page }) => {
   await page.locator('#new-puzzle-button').click();
   const layer = page.locator('#paw-shuffle-layer');
   await expect(layer).toBeVisible({ timeout: 15_000 });
-  expect(await layer.locator('.paw-falling-tile').count()).toBeGreaterThanOrEqual(2);
+  expect(await layer.locator('.paw-falling-tile, .scene-tile').count()).toBeGreaterThanOrEqual(2);
   await expect(layer).toBeHidden({ timeout: 10_000 });
   await expect(page.locator('.cell')).toHaveCount(49);
+});
+
+test('flying saucers beam tiles up, and with a cow, it goes too', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await page.locator('#shuffle-effect').selectOption('ufo');
+  await page.getByRole('button', { name: 'Done' }).click();
+  // Every random draw low: the cow comes along.
+  await page.evaluate(() => {
+    Math.random = () => 0.05;
+  });
+
+  await page.locator('#new-puzzle-button').click();
+  const layer = page.locator('#paw-shuffle-layer');
+  await expect(layer).toBeVisible({ timeout: 15_000 });
+  await expect(layer.locator('.ufo')).toHaveCount(2);
+  await expect(layer.locator('.ufo-cow')).toHaveCount(1);
+  expect(await layer.locator('.scene-tile').count()).toBeGreaterThanOrEqual(2);
+  await expect(page.locator('#status-text')).toContainText('a cow');
+  await expect(layer).toBeHidden({ timeout: 10_000 });
+  await expect(page.locator('.ufo')).toHaveCount(0);
+  await expect(page.locator('.cell')).toHaveCount(49);
+  await expect(page.locator('.cell.is-knocked')).toHaveCount(0);
+});
+
+test('mech battle wrecks the board and smoke clears to the new one', async ({ page }) => {
+  await openGame(page);
+  const readSeed = () =>
+    page.evaluate(() => {
+      const raw = localStorage.getItem('mosaic-plus-game-v1');
+      return raw ? (JSON.parse(raw).puzzle.seed as number) : 0;
+    });
+  await page.locator('#settings-button').click();
+  await page.locator('#shuffle-effect').selectOption('mechs');
+  await page.getByRole('button', { name: 'Done' }).click();
+  const seedBefore = await readSeed();
+
+  await page.locator('#new-puzzle-button').click();
+  const layer = page.locator('#paw-shuffle-layer');
+  await expect(layer).toBeVisible({ timeout: 15_000 });
+  await expect(layer.locator('.mech')).toHaveCount(2);
+  expect(await layer.locator('.scene-tile').count()).toBeGreaterThanOrEqual(8);
+  await expect(layer.locator('.smoke-puff').first()).toBeAttached();
+
+  // The fight ends under the smoke; the new board is in place while it thins out.
+  await expect(page.locator('.smoke-screen')).toHaveCount(1, { timeout: 10_000 });
+  await expect(layer).toBeHidden();
+  await expect.poll(readSeed).not.toBe(seedBefore);
+  await expect(page.locator('.smoke-screen')).toHaveCount(0, { timeout: 5_000 });
+  await expect(page.locator('.cell')).toHaveCount(49);
+  await expect(page.locator('.cell.is-knocked')).toHaveCount(0);
 });
 
 test('a finished mosaic appears in the gallery at phone width', async ({ page }) => {
@@ -237,7 +289,7 @@ test('a finished mosaic appears in the gallery at phone width', async ({ page })
   await solveBoard(page);
   await page.keyboard.press('Escape');
   await expect(page.locator('#win-dialog')).toBeHidden();
-  await page.locator('#gallery-button').click();
+  await clickMenuItem(page, 'gallery-button');
   await expect(page.locator('#gallery-dialog')).toBeVisible();
   await expect(page.locator('.gallery-item')).toHaveCount(1);
   const results = await new AxeBuilder({ page })

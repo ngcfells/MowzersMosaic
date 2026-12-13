@@ -25,12 +25,12 @@ import {
 
 export type ClueFeedback = 'marks' | 'fade';
 export type WinEffect = 'confetti' | 'stars' | 'fireworks' | 'sparkles' | 'random' | 'none';
-export type ShuffleEffect = 'paws' | 'dog' | 'tiles' | 'random' | 'none';
+export type ShuffleEffect = 'paws' | 'dog' | 'ufo' | 'mechs' | 'tiles' | 'random' | 'none';
 
 export const RANDOM_WIN_EFFECTS = ['confetti', 'stars', 'fireworks', 'sparkles'] as const;
 export type RandomWinEffect = (typeof RANDOM_WIN_EFFECTS)[number];
 
-export const RANDOM_SHUFFLE_EFFECTS = ['paws', 'dog', 'tiles'] as const;
+export const RANDOM_SHUFFLE_EFFECTS = ['paws', 'dog', 'ufo', 'mechs', 'tiles'] as const;
 export type ActiveShuffleEffect = (typeof RANDOM_SHUFFLE_EFFECTS)[number];
 
 function pickRandomItem<T>(items: readonly T[], fallback: T, random: () => number): T {
@@ -65,8 +65,10 @@ export const WIN_EFFECT_LABELS: Record<WinEffect, string> = {
 };
 
 export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect, string> = {
-  paws: 'Kitty paws',
+  paws: 'Cat arms',
   dog: 'Dog tail',
+  ufo: 'Flying saucers',
+  mechs: 'Mech battle',
   tiles: 'Flying tiles only',
   random: 'Random',
   none: 'None',
@@ -74,6 +76,10 @@ export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect, string> = {
 
 export interface Settings {
   tapAction: TapAction;
+  /** 2 = tap fills, hold clears is the default. Older saves are moved over once. */
+  tapRules: 2;
+  /** The top bar is folded away for more board room. */
+  headerCollapsed: boolean;
   clueSize: 'normal' | 'large';
   patterns: boolean;
   clueFeedback: ClueFeedback;
@@ -97,6 +103,8 @@ export interface Settings {
   sound: boolean;
   soundVolume: number;
   reduceMotion: boolean;
+  /** Size of the app's text, in percent of the browser's own size. */
+  textSize: TextSize;
   showZoomButtons: boolean;
   difficulty: DifficultyId;
   customWidth: number;
@@ -108,6 +116,20 @@ export interface Settings {
 
 const SETTINGS_KEY = 'mosaic-plus-settings-v1';
 
+/** The text sizes offered in Settings, in percent. 100 follows the browser. */
+export const TEXT_SIZES = [85, 100, 115, 130, 150, 175, 200] as const;
+export type TextSize = (typeof TEXT_SIZES)[number];
+
+/** A saved size that is not on the list snaps to the nearest one; anything else is 100. */
+export function normalizeTextSize(value: unknown): TextSize {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 100;
+  let best: TextSize = 100;
+  for (const size of TEXT_SIZES) {
+    if (Math.abs(size - value) < Math.abs(best - value)) best = size;
+  }
+  return best;
+}
+
 function prefersReducedMotion(): boolean {
   return (
     typeof window !== 'undefined' &&
@@ -118,7 +140,9 @@ function prefersReducedMotion(): boolean {
 
 export function defaultSettings(): Settings {
   return {
-    tapAction: 'cycle',
+    tapAction: 'natural',
+    tapRules: 2,
+    headerCollapsed: false,
     clueSize: 'normal',
     patterns: false,
     clueFeedback: 'marks',
@@ -142,6 +166,7 @@ export function defaultSettings(): Settings {
     sound: true,
     soundVolume: 0.48,
     reduceMotion: prefersReducedMotion(),
+    textSize: 100,
     showZoomButtons: false,
     difficulty: 'gentle',
     customWidth: 12,
@@ -170,7 +195,11 @@ function clampVolume(value: unknown, fallback: number): number {
 }
 
 function sanitizeTapAction(value: unknown, fallback: TapAction): TapAction {
-  return value === 'cycle' || value === 'fill' || value === 'clear' || value === 'erase'
+  return value === 'natural' ||
+    value === 'cycle' ||
+    value === 'fill' ||
+    value === 'clear' ||
+    value === 'erase'
     ? value
     : fallback;
 }
@@ -190,7 +219,7 @@ export function normalizeWinEffect(value: unknown): WinEffect {
 }
 
 export function normalizeShuffleEffect(value: unknown): ShuffleEffect {
-  return value === 'dog' || value === 'tiles' || value === 'random' || value === 'none'
+  return value === 'dog' || value === 'ufo' || value === 'mechs' || value === 'tiles' || value === 'random' || value === 'none'
     ? value
     : 'paws';
 }
@@ -212,7 +241,13 @@ export function sanitizeSettings(input: unknown): Settings {
   const musicTrack = normalizeMusicTrackId(raw.musicTrack, musicTracks);
 
   return {
-    tapAction: sanitizeTapAction(raw.tapAction, defaults.tapAction),
+    // Cycle was the old default. Saves from before tap-fills-hold-clears move to it once.
+    tapAction:
+      raw.tapRules !== 2 && (raw.tapAction === 'cycle' || raw.tapAction === undefined)
+        ? 'natural'
+        : sanitizeTapAction(raw.tapAction, defaults.tapAction),
+    tapRules: 2,
+    headerCollapsed: raw.headerCollapsed === true,
     clueSize: raw.clueSize === 'large' ? 'large' : 'normal',
     patterns: raw.patterns === true,
     clueFeedback: normalizeClueFeedback(raw.clueFeedback),
@@ -237,6 +272,7 @@ export function sanitizeSettings(input: unknown): Settings {
     soundVolume: clampVolume(raw.soundVolume, defaults.soundVolume),
     reduceMotion:
       typeof raw.reduceMotion === 'boolean' ? raw.reduceMotion : defaults.reduceMotion,
+    textSize: normalizeTextSize(raw.textSize),
     showZoomButtons: raw.showZoomButtons === true,
     difficulty,
     customWidth: clampBoardSize(
@@ -318,6 +354,14 @@ export function difficultyLabel(settings: Settings): string {
 
 export function applyMotionPreference(settings: Settings): void {
   document.documentElement.classList.toggle('reduce-motion', settings.reduceMotion);
+}
+
+/** Scales every rem-sized piece of the app. 100% leaves the browser's own size alone. */
+export function applyTextSize(settings: Settings): void {
+  const root = document.documentElement;
+  if (settings.textSize === 100) root.style.removeProperty('font-size');
+  else root.style.fontSize = `${settings.textSize}%`;
+  root.dataset.textSize = String(settings.textSize);
 }
 
 export function updateTheme(settings: Settings, theme: Theme): Settings {

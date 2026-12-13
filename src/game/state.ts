@@ -3,7 +3,15 @@ import type { Puzzle } from './types';
 
 export type CellState = 0 | 1 | 2;
 export type ClueStatus = 'none' | 'open' | 'met' | 'warning';
-export type TapAction = 'cycle' | 'fill' | 'clear' | 'erase';
+/** natural: a tap fills, a press and hold clears (the classic fill-a-pix touch rule). */
+export type TapAction = 'natural' | 'cycle' | 'fill' | 'clear' | 'erase';
+export type BookmarkPosition = 'none' | 'at' | 'past' | 'before';
+
+export interface Bookmark {
+  cells: CellState[];
+  /** How many undo steps deep the board was when the bookmark was set. */
+  depth: number;
+}
 
 export interface Move {
   index: number;
@@ -38,10 +46,22 @@ export function desiredStateForTap(current: CellState, action: TapAction): CellS
       return CELL_CLEAR;
     case 'erase':
       return CELL_UNKNOWN;
+    // A tap steps unknown -> filled -> clear -> unknown; a hold jumps to clear.
+    case 'natural':
     case 'cycle':
     default:
       return ((current + 1) % 3) as CellState;
   }
+}
+
+/**
+ * What a press and hold does. In the natural mode it marks the square clear
+ * (or un-marks a clear square); the other modes treat a hold like a tap.
+ */
+export function desiredStateForHold(current: CellState, action: TapAction): CellState {
+  // The tap cycle run backwards: unknown -> clear -> filled -> unknown.
+  if (action === 'natural') return ((current + 2) % 3) as CellState;
+  return desiredStateForTap(current, action);
 }
 
 export class GameState {
@@ -50,6 +70,7 @@ export class GameState {
   cells: CellState[];
   history: Move[][] = [];
   future: Move[][] = [];
+  bookmark: Bookmark | null = null;
   private batch: Move[] | null = null;
 
   constructor(puzzle: Puzzle, cells?: number[]) {
@@ -142,6 +163,50 @@ export class GameState {
     for (const move of moves) this.cells[move.index] = move.to;
     this.history.push(moves);
     return moves;
+  }
+
+  /** Save this board as the bookmark, replacing any earlier one. */
+  setBookmark(): void {
+    this.bookmark = { cells: this.cells.slice(), depth: this.history.length };
+  }
+
+  clearBookmark(): void {
+    this.bookmark = null;
+  }
+
+  /**
+   * Where play is against the bookmark: on it, past it (more moves since it was
+   * set, or a different line of play), or before it (undone back behind it).
+   */
+  bookmarkPosition(): BookmarkPosition {
+    const mark = this.bookmark;
+    if (!mark) return 'none';
+    if (mark.cells.every((value, index) => this.cells[index] === value)) return 'at';
+    return this.history.length < mark.depth ? 'before' : 'past';
+  }
+
+  /**
+   * Put the bookmarked board back as one undo step, so Undo returns to where
+   * play was. Returns the squares that changed.
+   */
+  restoreBookmark(): number[] {
+    const mark = this.bookmark;
+    if (!mark) return [];
+    const moves: Move[] = [];
+    for (let index = 0; index < this.cells.length; index += 1) {
+      const from = this.cellAt(index);
+      const to = mark.cells[index] ?? CELL_UNKNOWN;
+      if (from === to) continue;
+      this.cells[index] = to;
+      moves.push({ index, from, to });
+    }
+    if (moves.length === 0) return [];
+    if (this.batch) this.endBatch();
+    this.history.push(moves);
+    this.future = [];
+    // The depth stays as set: the board now matches, so it reads "on the
+    // bookmark", and undoing the restore reads "past" again, as it should.
+    return moves.map((move) => move.index);
   }
 
   clueInfo(index: number): ClueInfo {

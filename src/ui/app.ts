@@ -17,8 +17,10 @@ import {
   CELL_FILLED,
   CELL_UNKNOWN,
   GameState,
+  desiredStateForHold,
   desiredStateForTap,
   stateName,
+  type BookmarkPosition,
   type CellState,
   type TapAction,
 } from '../game/state';
@@ -46,13 +48,27 @@ import {
   type DifficultyId,
   type Puzzle,
 } from '../game/types';
+import { planCatArms } from './cat-arm';
+import {
+  type SceneStage,
+  MOO_MS,
+  cowArrival,
+  fadeSmokeScreen,
+  planMechScene,
+  planUfoScene,
+  playMechScene,
+  playUfoScene,
+} from './scenes';
 import { formatRatio, normalizeHex } from './contrast';
+import { planDogTail } from './dog-tail';
 import { hydrateIcons, iconSvg, setIcon } from './icons';
 import {
   CLUE_FEEDBACK_LABELS,
   SHUFFLE_EFFECT_LABELS,
   WIN_EFFECT_LABELS,
   applyMotionPreference,
+  applyTextSize,
+  normalizeTextSize,
   difficultyLabel,
   generationParams,
   loadSettings,
@@ -67,6 +83,18 @@ import {
   type Settings,
   type WinEffect,
 } from './settings';
+import {
+  SHUFFLE_DIRECTIONS,
+  SweepField,
+  directionVector,
+  mountSweepActor,
+  visibleArea,
+  type Box,
+  type ShuffleDirection,
+  type Size,
+  type SweepActor,
+  type SweepTouch,
+} from './sweep';
 import {
   THEME_PRESETS,
   applyTheme,
@@ -125,18 +153,37 @@ interface ActiveGeneration {
   timeout: number;
 }
 
+/** How long a press must last to count as a hold (clear) rather than a tap (fill). */
 const TOUCH_LONG_PRESS_MS = 380;
+/** A bookmark press this long, or a double-click, replaces the bookmark. */
+const BOOKMARK_HOLD_MS = 550;
+/** How long a click waits to see whether it becomes a double-click. */
+const BOOKMARK_DOUBLE_CLICK_MS = 260;
+
+const TAP_ACTION_NAMES: Record<TapAction, string> = {
+  natural: 'tap fills, hold clears',
+  cycle: 'cycle',
+  fill: 'fill',
+  clear: 'clear',
+  erase: 'erase',
+};
 const BOARD_DRAG_TOLERANCE = 7;
 const BOARD_TAP_SUPPRESS_MS = 450;
 const HINT_LIMIT = 3;
 
-const SHUFFLE_MS = 1300;
-const SHUFFLE_DIRECTIONS = ['left', 'right', 'top', 'bottom'] as const;
-type ShuffleDirection = (typeof SHUFFLE_DIRECTIONS)[number];
+/**
+ * How long the new-puzzle shuffle runs. The limbs' timelines (cat-arm.ts, dog-tail.ts)
+ * and the board's fade in effects.css are fitted to it: change them together.
+ */
+const SHUFFLE_MS = 2600;
+/** How long the new board takes to settle in: the longest tile delay plus its animation. */
+const SETTLE_MS = 1500;
 
 const SHUFFLE_EFFECTS: Record<ActiveShuffleEffect, { status: string; drops: number }> = {
-  paws: { status: 'The paws are shuffling the tiles…', drops: 2 },
+  paws: { status: 'The cat is batting the tiles around…', drops: 2 },
   dog: { status: 'The dog is wagging and knocking tiles away…', drops: 4 },
+  ufo: { status: 'Flying saucers are beaming the tiles up…', drops: 0 },
+  mechs: { status: 'Two mechs are fighting over the board…', drops: 0 },
   tiles: { status: 'The tiles are flying…', drops: 2 },
 };
 
@@ -158,31 +205,6 @@ const FEATURE_TOGGLES: ReadonlyArray<{ id: string; key: FeatureToggleKey; label:
   { id: 'keyboard-select-toggle', key: 'keyboardSelection', label: 'Keyboard block select' },
   { id: 'background-puzzle-toggle', key: 'backgroundPuzzle', label: 'Prepare the next puzzle' },
 ];
-const DOG_TAIL_SVG = `
-  <svg viewBox="0 0 220 240" aria-hidden="true" focusable="false">
-    <path class="dog-tail-fur" d="M48 232 C24 178 36 126 84 102 C126 81 146 48 148 8 C180 20 200 60 192 100 C184 140 150 160 124 188 C108 204 92 220 78 232 Z" />
-    <path class="dog-tail-fur dog-tail-tuft" d="M148 8 C152 30 158 52 164 70 C174 54 180 34 180 14 C170 9 159 6 148 8 Z" />
-    <path class="dog-tail-tip" d="M148 8 C180 20 200 60 192 100 C189 116 182 130 172 142 C176 108 168 50 148 8 Z" />
-  </svg>
-`;
-const PAW_SVG = `
-  <svg class="paw-shuffle-svg" viewBox="0 0 100 112" aria-hidden="true" focusable="false">
-    <g class="paw-fur">
-      <ellipse cx="18" cy="39" rx="13" ry="17" transform="rotate(-28 18 39)" />
-      <ellipse cx="39" cy="25" rx="13" ry="18" transform="rotate(-8 39 25)" />
-      <ellipse cx="62" cy="25" rx="13" ry="18" transform="rotate(8 62 25)" />
-      <ellipse cx="82" cy="40" rx="12" ry="16" transform="rotate(28 82 40)" />
-      <path d="M21 69 C21 54 36 50 50 61 C64 50 79 54 79 69 C79 88 67 100 50 100 C33 100 21 88 21 69 Z" />
-    </g>
-    <g class="paw-pads">
-      <ellipse cx="18" cy="39" rx="7" ry="10" transform="rotate(-28 18 39)" />
-      <ellipse cx="39" cy="26" rx="7" ry="10" transform="rotate(-8 39 26)" />
-      <ellipse cx="62" cy="26" rx="7" ry="10" transform="rotate(8 62 26)" />
-      <ellipse cx="81" cy="40" rx="6" ry="8" transform="rotate(28 81 40)" />
-      <path d="M31 70 C31 61 41 59 50 66 C59 59 69 61 69 70 C69 83 61 91 50 91 C39 91 31 83 31 70 Z" />
-    </g>
-  </svg>
-`;
 
 type WorkerReply =
   | { type: 'progress'; progress: GenerateProgress }
@@ -205,6 +227,8 @@ interface PinchGesture {
   startZoom: number;
   anchorX: number;
   anchorY: number;
+  startMidX: number;
+  startMidY: number;
   moved: boolean;
 }
 
@@ -215,6 +239,15 @@ interface PendingBoardPress {
   startX: number;
   startY: number;
   timer: number;
+}
+
+/** A tap gives a square the tap mark; a hold (or a right-click) gives it the hold mark. */
+type PressKind = 'tap' | 'hold';
+
+/** A mark key held down while the arrow keys move, painting like a drag. */
+interface KeyPaint {
+  key: string;
+  target: CellState;
 }
 
 interface MultiSelectGesture {
@@ -307,15 +340,32 @@ export class MosaicApp {
   private readonly hintCloseButton = byId<HTMLButtonElement>('hint-close-button');
   private readonly checkStatus = byId<HTMLParagraphElement>('check-status');
   private readonly zoomControls = byId<HTMLDivElement>('zoom-controls');
+  private readonly boardTools = byId<HTMLDivElement>('board-tools');
+  private readonly appHeader = byId<HTMLElement>('app-header');
+  private readonly appMenu = byId<HTMLElement>('app-menu');
+  private readonly menuButton = byId<HTMLButtonElement>('menu-button');
+  private readonly menuPuzzleButton = byId<HTMLButtonElement>('menu-puzzle-button');
+  private readonly collapseHeaderButton = byId<HTMLButtonElement>('collapse-header-button');
+  private readonly expandHeaderButton = byId<HTMLButtonElement>('expand-header-button');
+  private readonly bookmarkButton = byId<HTMLButtonElement>('bookmark-button');
+  private readonly bookmarkState = byId<HTMLSpanElement>('bookmark-state');
+  private readonly bookmarkDialog = byId<HTMLDialogElement>('bookmark-dialog');
+  private readonly bookmarkTitle = byId<HTMLHeadingElement>('bookmark-title');
+  private readonly bookmarkText = byId<HTMLParagraphElement>('bookmark-text');
+  private readonly bookmarkConfirm = byId<HTMLButtonElement>('bookmark-confirm');
+  private readonly settingsPuzzleButton = byId<HTMLButtonElement>('settings-puzzle-button');
+  private readonly settingsPuzzleLabel = byId<HTMLSpanElement>('settings-puzzle-label');
+  private keyPaint: KeyPaint | null = null;
+  private bookmarkMode: 'restore' | 'replace' = 'restore';
+  private bookmarkHoldTimer = 0;
+  private bookmarkHoldFired = false;
+  private bookmarkClickTimer = 0;
+  private bookmarkPointerType = '';
   private readonly zoomLabel = byId<HTMLSpanElement>('board-zoom-label');
   private readonly zoomHint = byId<HTMLSpanElement>('zoom-settings-hint');
-  private readonly boardTip = byId<HTMLParagraphElement>('board-tip');
   private readonly zoomOutButton = byId<HTMLButtonElement>('zoom-out');
   private readonly zoomResetButton = byId<HTMLButtonElement>('zoom-reset');
   private readonly zoomInButton = byId<HTMLButtonElement>('zoom-in');
-  private readonly toolButtons = Array.from(
-    document.querySelectorAll<HTMLButtonElement>('[data-tool]'),
-  );
 
   private readonly overlay = byId<HTMLDivElement>('generating-overlay');
   private readonly overlayTitle =
@@ -357,6 +407,7 @@ export class MosaicApp {
   private readonly winEffectSelect = byId<HTMLSelectElement>('win-effect');
   private readonly highScoresToggle = byId<HTMLInputElement>('high-scores-toggle');
   private readonly motionToggle = byId<HTMLInputElement>('motion-toggle');
+  private readonly textSizeSelect = byId<HTMLSelectElement>('text-size');
   private readonly zoomButtonsRow = byId<HTMLLabelElement>('zoom-buttons-row');
   private readonly zoomButtonsToggle = byId<HTMLInputElement>('zoom-buttons-toggle');
   private readonly installButton = byId<HTMLButtonElement>('install-button');
@@ -416,6 +467,8 @@ export class MosaicApp {
   private readonly scoreStatus = byId<HTMLParagraphElement>('score-status');
   private readonly celebrationLayer = byId<HTMLDivElement>('celebration-layer');
   private readonly shuffleLayer = byId<HTMLDivElement>('paw-shuffle-layer');
+  private smokeScreen: HTMLElement | null = null;
+  private mooTimer = 0;
   private readonly confirmDialog = byId<HTMLDialogElement>('confirm-dialog');
   private readonly confirmTitle = byId<HTMLHeadingElement>('confirm-title');
   private readonly confirmMessage = byId<HTMLParagraphElement>('confirm-message');
@@ -440,6 +493,7 @@ export class MosaicApp {
     hydrateIcons();
     applyTheme(this.settings.theme);
     applyMotionPreference(this.settings);
+    applyTextSize(this.settings);
     this.applyGameClasses();
 
     this.musicPlayer = new MusicPlayer(this.musicAudio, (state) =>
@@ -461,6 +515,33 @@ export class MosaicApp {
     this.setupAudioUnlock();
     this.setupInstallPrompt();
     this.setupUpdateCheck();
+    this.setupBookmark();
+    this.setupHeaderAndMenu();
+    // Refit the board when its space changes: the top bar folds, a hint opens,
+    // the phone turns.
+    if ('ResizeObserver' in window) {
+      let lastSize = '';
+      new ResizeObserver(() => {
+        const size = `${this.viewport.clientWidth}x${this.viewport.clientHeight}`;
+        if (size === lastSize) return;
+        lastSize = size;
+        this.updateBoardSize();
+      }).observe(this.viewport);
+    }
+    // The win sheet sits over the bottom of the screen: while it is open the layout
+    // leaves it that much room, and the board refits above it.
+    const makeWinRoom = () => {
+      const open = this.winDialog.open;
+      const root = document.documentElement;
+      root.classList.toggle('win-showing', open);
+      const height = open ? this.winDialog.getBoundingClientRect().height : 0;
+      root.style.setProperty('--win-room', `${Math.ceil(height + (open ? 12 : 0))}px`);
+    };
+    new MutationObserver(makeWinRoom).observe(this.winDialog, {
+      attributes: true,
+      attributeFilter: ['open'],
+    });
+    if ('ResizeObserver' in window) new ResizeObserver(makeWinRoom).observe(this.winDialog);
     this.syncSettingsControls();
     this.musicPlayer.setEnabled(this.settings.music);
     this.loadOrCreate();
@@ -482,6 +563,9 @@ export class MosaicApp {
     const saved = loadGame();
     if (saved) {
       this.game = new GameState(saved.puzzle, saved.cells);
+      this.game.history = saved.play.history;
+      this.game.future = saved.play.future;
+      this.game.bookmark = saved.play.bookmark;
       this.activeIndex = 0;
       this.zoom = 1;
       this.locked = false;
@@ -716,12 +800,6 @@ export class MosaicApp {
       );
     }
 
-    for (const button of this.toolButtons) {
-      button.addEventListener('click', () => {
-        const action = button.dataset.tool as TapAction | undefined;
-        if (action) this.setTapAction(action);
-      });
-    }
 
     this.presetStrip.addEventListener('click', (event) => {
       const target = event.target;
@@ -796,6 +874,13 @@ export class MosaicApp {
           ? 'High scores on.'
           : 'High scores off. Saved scores stay on this device.',
       );
+    });
+    this.textSizeSelect.addEventListener('change', () => {
+      this.settings.textSize = normalizeTextSize(Number(this.textSizeSelect.value));
+      applyTextSize(this.settings);
+      saveSettings(this.settings);
+      this.updateBoardSize();
+      this.announce(`Text size ${this.settings.textSize}%.`);
     });
     this.motionToggle.addEventListener('change', () => {
       this.settings.reduceMotion = this.motionToggle.checked;
@@ -896,8 +981,12 @@ export class MosaicApp {
       },
       { passive: false },
     );
-    this.board.addEventListener('contextmenu', (event) => {
-      if (this.multiSelect || this.pendingBoardPress) event.preventDefault();
+    // Right-click marks squares, and a long touch press clears them, so the
+    // browser's own menu never opens over the board.
+    this.board.addEventListener('contextmenu', (event) => event.preventDefault());
+    this.board.addEventListener('keyup', (event) => this.onBoardKeyUp(event));
+    this.board.addEventListener('focusout', (event) => {
+      if (!this.board.contains(event.relatedTarget as Node | null)) this.finishKeyPaint();
     });
     this.board.addEventListener('keydown', (event) => this.onBoardKey(event));
     window.addEventListener('pointerdown', (event) => {
@@ -911,8 +1000,11 @@ export class MosaicApp {
     });
     window.addEventListener('pointerup', (event) => {
       if (event.pointerType === 'touch') this.activeTouchIds.delete(event.pointerId);
-      if (this.pendingBoardPress?.pointerId === event.pointerId) {
+      const pending = this.pendingBoardPress;
+      if (pending?.pointerId === event.pointerId) {
+        // Let go before the hold and without moving on: a tap.
         this.cancelPendingBoardPress();
+        if (!this.pinchGesture && this.touchPoints.size < 2) this.tapFromPointer(pending.index);
       }
       if (this.multiSelect?.pointerId === event.pointerId) {
         this.paintAtPoint(event.clientX, event.clientY);
@@ -1063,6 +1155,7 @@ export class MosaicApp {
     const settings = this.settings;
     for (const { input, key } of this.featureToggles) input.checked = settings[key];
     this.shuffleEffectSelect.value = settings.shuffleEffect;
+    this.textSizeSelect.value = String(settings.textSize);
 
     this.hintButton.hidden = !settings.hintsEnabled;
     if (!settings.hintsEnabled) this.hideHint();
@@ -1083,23 +1176,16 @@ export class MosaicApp {
     const touch = this.touchScreen;
     const showButtons = !touch || this.settings.showZoomButtons;
     this.zoomControls.hidden = !showButtons;
-    this.zoomHint.hidden = !touch || showButtons;
+    this.zoomHint.hidden = true;
+    // Touch screens pinch and spread to zoom, so the row is not shown unless the
+    // player turns the buttons on in Settings. That room goes to the board.
+    this.boardTools.hidden = !showButtons;
     this.zoomButtonsRow.hidden = !touch;
     this.zoomButtonsToggle.checked = this.settings.showZoomButtons;
-    this.zoomLabel.textContent = showButtons ? 'Board zoom' : 'Pinch to zoom';
-    if (!touch) {
-      this.boardTip.textContent =
-        "Click or tap a square to cycle it. Drag across squares to give them the first square's mark. Use the zoom buttons to resize. Use the arrow keys and Enter for keyboard play.";
-    } else if (showButtons) {
-      this.boardTip.textContent =
-        'Tap a square. Press and hold, then drag to mark more squares. Pinch or use the zoom buttons to resize. Drag one finger on a large board to scroll. Use the arrow keys and Enter for keyboard play.';
-    } else {
-      this.boardTip.textContent =
-        'Tap a square. Press and hold, then drag to mark more squares. Pinch with two fingers to zoom. Drag one finger on a large board to scroll. Use the arrow keys and Enter for keyboard play.';
-    }
+    this.zoomLabel.textContent = 'Board zoom';
     this.updateZoomButtons();
+    this.updateBoardSize();
   }
-
   private applyHighScoresPreference(): void {
     const enabled = this.settings.highScores;
     this.highScoresToggle.checked = enabled;
@@ -1321,16 +1407,14 @@ export class MosaicApp {
 
   private syncToolbar(): void {
     this.tapSelect.value = this.settings.tapAction;
-    for (const button of this.toolButtons) {
-      button.setAttribute('aria-pressed', String(button.dataset.tool === this.settings.tapAction));
-    }
+
   }
 
   private setTapAction(action: TapAction): void {
     this.settings.tapAction = action;
     saveSettings(this.settings);
     this.syncToolbar();
-    this.announce(`${action[0]?.toUpperCase() ?? ''}${action.slice(1)} action selected.`);
+    this.announce(`Tap action: ${TAP_ACTION_NAMES[action]}.`);
   }
 
   private applyPreset(id: string): void {
@@ -1789,14 +1873,37 @@ export class MosaicApp {
       }, 80);
     }
 
-    const boardRect = this.board.getBoundingClientRect();
-    const direction =
-      SHUFFLE_DIRECTIONS[Math.floor(Math.random() * SHUFFLE_DIRECTIONS.length)] ?? 'left';
+    const view: Size = {
+      width: document.documentElement.clientWidth || window.innerWidth,
+      height: document.documentElement.clientHeight || window.innerHeight,
+    };
+    const area = visibleArea(
+      view,
+      this.board.getBoundingClientRect(),
+      this.viewport.getBoundingClientRect(),
+    );
+    if (kind === 'ufo' || kind === 'mechs') {
+      this.playScene(kind, puzzle, token, view);
+      return;
+    }
+    // The dog's tail always rises over the bottom edge; the cat and the tiles pick a side.
+    const direction: ShuffleDirection =
+      kind === 'dog'
+        ? 'bottom'
+        : (SHUFFLE_DIRECTIONS[Math.floor(Math.random() * SHUFFLE_DIRECTIONS.length)] ?? 'left');
     this.shuffleLayer.dataset.direction = direction;
-    if (kind === 'paws') this.buildPaws(direction, boardRect);
-    else if (kind === 'dog') this.buildDogTail(boardRect);
-    this.addFallingTiles(effect.drops);
-    const large = this.prepareTileBat(direction);
+    // The limbs reach in from off screen; the same motion that draws them decides
+    // which tiles they knock, and when.
+    const actors: SweepActor[] =
+      kind === 'paws'
+        ? planCatArms({ direction, area, view })
+        : kind === 'dog'
+          ? [planDogTail({ side: Math.random() < 0.5 ? 'left' : 'right', area, view })]
+          : [];
+    const field = actors.length > 0 ? new SweepField(actors) : null;
+    const knocked = this.addFallingTiles(effect.drops, direction, field);
+    const large = this.prepareTileBat(direction, field, area, knocked);
+    for (const actor of actors) mountSweepActor(this.shuffleLayer, actor);
     this.board.style.setProperty('--shuffle-total', `${SHUFFLE_MS}ms`);
     this.board.classList.add('is-shuffling');
     this.board.classList.toggle('is-shuffling-large', large);
@@ -1809,95 +1916,181 @@ export class MosaicApp {
     }, SHUFFLE_MS);
   }
 
-  private buildDogTail(board: DOMRect): void {
-    const size = Math.round(
-      clamp(Math.min(board.width * 0.8, window.innerHeight * 0.5), 180, 340),
-    );
-    const left = board.left - size * 0.18;
-    const top = board.bottom - size * 0.92;
-
-    const tail = document.createElement('span');
-    tail.className = 'dog-tail';
-    tail.style.left = `${left}px`;
-    tail.style.top = `${top}px`;
-    tail.style.setProperty('--tail-size', `${size}px`);
-    tail.innerHTML = DOG_TAIL_SVG;
-    this.shuffleLayer.append(tail);
-  }
-
-  private buildPaws(direction: ShuffleDirection, board: DOMRect): void {
-    const viewWidth = window.innerWidth;
-    const viewHeight = window.innerHeight;
-    const pawSize = Math.round(
-      clamp(Math.min(board.width / 2.8, viewWidth * 0.22, 112), 62, 112),
-    );
-    const horizontal = direction === 'left' || direction === 'right';
-    const angle =
-      direction === 'left' ? 90 : direction === 'right' ? -90 : direction === 'top' ? 180 : 0;
-
-    for (let index = 0; index < 3; index += 1) {
-      const paw = document.createElement('span');
-      paw.className = 'paw-shuffle-paw';
-      paw.style.setProperty('--paw-size', `${pawSize}px`);
-      paw.style.setProperty('--paw-angle', `${angle}deg`);
-      paw.style.setProperty('--paw-delay', `${index * 120}ms`);
-      paw.style.setProperty('--paw-duration', `${760 + index * 25}ms`);
-
-      let startX = 0;
-      let startY = 0;
-      let travelX = 0;
-      let travelY = 0;
-      if (horizontal) {
-        const bandTop = board.top + board.height * ((index + 0.5) / 3) - pawSize / 2;
-        startX = direction === 'left' ? -pawSize : viewWidth + pawSize;
-        startY = clamp(bandTop, 4, Math.max(4, viewHeight - pawSize - 4));
-        travelX =
-          direction === 'left'
-            ? board.right + pawSize * 1.3 - startX
-            : board.left - pawSize * 1.3 - startX;
-        travelY = (index - 1) * 10;
-      } else {
-        const bandLeft = board.left + board.width * ((index + 0.5) / 3) - pawSize / 2;
-        startY = direction === 'top' ? -pawSize : viewHeight + pawSize;
-        startX = clamp(bandLeft, 4, Math.max(4, viewWidth - pawSize - 4));
-        travelY =
-          direction === 'top'
-            ? board.bottom + pawSize * 1.3 - startY
-            : board.top - pawSize * 1.3 - startY;
-        travelX = (index - 1) * 10;
+  /**
+   * The saucer and mech scenes (scenes.ts): they draw their own actors and tile copies on
+   * the shuffle layer. The mechs end under a smokescreen that thins out over the new board.
+   */
+  private playScene(kind: 'ufo' | 'mechs', puzzle: Puzzle, token: number, view: Size): void {
+    const rect = this.viewport.getBoundingClientRect();
+    const table: Box = {
+      left: Math.max(0, rect.left),
+      top: Math.max(0, rect.top),
+      right: Math.min(view.width, rect.right),
+      bottom: Math.min(view.height, rect.bottom),
+    };
+    // Whole tiles on screen; the tile with the keyboard focus stays put.
+    const cells: HTMLElement[] = [];
+    const tiles: SceneStage['tiles'] = [];
+    for (const cell of this.board.querySelectorAll<HTMLElement>('.cell')) {
+      if (cell.dataset.index === String(this.activeIndex)) continue;
+      const box = cell.getBoundingClientRect();
+      if (
+        box.width < 8 ||
+        box.left < table.left ||
+        box.right > table.right ||
+        box.top < table.top ||
+        box.bottom > table.bottom
+      ) {
+        continue;
       }
-
-      paw.style.left = `${startX}px`;
-      paw.style.top = `${startY}px`;
-      paw.style.setProperty('--paw-dx', `${travelX}px`);
-      paw.style.setProperty('--paw-dy', `${travelY}px`);
-
-      const tilt = document.createElement('span');
-      tilt.className = 'paw-shuffle-paw-tilt';
-      const art = document.createElement('span');
-      art.className = 'paw-shuffle-paw-art';
-      art.innerHTML = PAW_SVG;
-      tilt.append(art);
-      paw.append(tilt);
-      this.shuffleLayer.append(paw);
+      cells.push(cell);
+      tiles.push({ x: box.left + box.width / 2, y: box.top + box.height / 2, size: box.width });
     }
+    const stage: SceneStage = { table, tiles, view, board: this.visibleBoardBox(table) };
+    this.shuffleLayer.dataset.direction = 'left';
+    let duration: number;
+    let taken: Set<HTMLElement>;
+    if (kind === 'ufo') {
+      const plan = planUfoScene(stage);
+      duration = plan.duration;
+      taken = playUfoScene(this.shuffleLayer, plan, stage, cells);
+      const arrival = cowArrival(plan);
+      if (arrival !== null) {
+        this.statusText.textContent = 'Flying saucers are beaming up the tiles… and a cow!';
+        // The moo ends just as the cow vanishes into the saucer.
+        this.mooTimer = window.setTimeout(() => {
+          if (token === this.generationToken) this.audio.playMoo(MOO_MS / 1000);
+        }, Math.max(0, arrival - MOO_MS));
+      }
+    } else {
+      const plan = planMechScene(stage);
+      duration = plan.duration;
+      taken = playMechScene(this.shuffleLayer, plan, stage, cells);
+    }
+    for (const cell of taken) cell.classList.add('is-knocked');
+    this.board.style.setProperty('--shuffle-total', `${duration}ms`);
+    this.board.classList.add('is-shuffling');
+    this.shuffleLayer.hidden = false;
+
+    this.shuffleTimer = window.setTimeout(() => {
+      if (token !== this.generationToken) return;
+      this.clearShuffle();
+      this.commitNewPuzzle(puzzle, true);
+      // The smoke the fight ended with is swapped, in the same frame, for one that thins out
+      // over the new board (which may be a different size from the old one).
+      if (kind === 'mechs') {
+        const before = stage.board ?? table;
+        const after = this.visibleBoardBox(table);
+        this.smokeScreen = fadeSmokeScreen(this.shuffleLayer.parentElement ?? document.body, {
+          left: Math.min(before.left, after.left),
+          top: Math.min(before.top, after.top),
+          right: Math.max(before.right, after.right),
+          bottom: Math.max(before.bottom, after.bottom),
+        });
+      }
+    }, duration);
   }
 
-  private addFallingTiles(count: number): void {
+  /** The board's rectangle, cut down to the part of the table that is on screen. */
+  private visibleBoardBox(table: Box): Box {
+    const rect = this.board.getBoundingClientRect();
+    return {
+      left: Math.max(table.left, rect.left),
+      top: Math.max(table.top, rect.top),
+      right: Math.min(table.right, rect.right),
+      bottom: Math.min(table.bottom, rect.bottom),
+    };
+  }
+
+  /**
+   * Pick the tiles to knock off the table and send a copy of each flying and falling.
+   * With limbs on the stage the tiles are the ones the paw (or tail) hits hardest, and they
+   * leave at the moment of the hit. Returns the tiles that were taken off the board.
+   */
+  private addFallingTiles(
+    count: number,
+    direction: ShuffleDirection,
+    field: SweepField | null,
+  ): Set<HTMLElement> {
+    const knocked = new Set<HTMLElement>();
     const table = this.viewport.getBoundingClientRect();
-    const visible = Array.from(this.board.querySelectorAll<HTMLElement>('.cell')).filter(
-      (cell) => {
-        const rect = cell.getBoundingClientRect();
-        return (
+    // The tile with the keyboard focus stays put, so its focus ring never lands on a hidden tile.
+    const onTable = Array.from(this.board.querySelectorAll<HTMLElement>('.cell'))
+      .filter((cell) => cell.dataset.index !== String(this.activeIndex))
+      .map((cell) => ({ cell, rect: cell.getBoundingClientRect() }))
+      .filter(
+        ({ rect }) =>
           rect.width >= 8 &&
           rect.bottom > table.top &&
           rect.top < table.bottom &&
           rect.right > table.left &&
-          rect.left < table.right
-        );
-      },
+          rect.left < table.right,
+      );
+    if (onTable.length === 0) return knocked;
+    const whole = onTable.filter(
+      ({ rect }) =>
+        rect.left >= table.left &&
+        rect.right <= table.right &&
+        rect.top >= table.top &&
+        rect.bottom <= table.bottom,
     );
-    if (visible.length === 0) return;
+    const pool = whole.length >= count ? whole : onTable;
+    const size = pool[0]?.rect.width ?? 44;
+    const forward = directionVector(direction);
+    const apart = (rect: DOMRect, others: ReadonlyArray<{ rect: DOMRect }>) =>
+      others.every(
+        (other) => Math.hypot(rect.left - other.rect.left, rect.top - other.rect.top) > size * 2.2,
+      );
+
+    interface Knock {
+      cell: HTMLElement;
+      rect: DOMRect;
+      touch: SweepTouch;
+    }
+    const picks: Knock[] = [];
+    if (field) {
+      const hits = pool
+        .flatMap(({ cell, rect }) => {
+          const touch = field.touch(
+            rect.left + rect.width / 2,
+            rect.top + rect.height / 2,
+            rect.width * 0.2,
+          );
+          return touch
+            ? [{ cell, rect, touch, score: touch.strength * 0.5 + touch.tip * 0.5 + Math.random() * 0.12 }]
+            : [];
+        })
+        .sort((a, b) => b.score - a.score);
+      // One tile for each limb first, then the hardest remaining hits.
+      for (let actor = 0; actor < field.count && picks.length < count; actor += 1) {
+        const hit = hits.find((entry) => entry.touch.actor === actor && apart(entry.rect, picks));
+        if (hit) picks.push(hit);
+      }
+      for (const hit of hits) {
+        if (picks.length >= count) break;
+        if (!picks.includes(hit) && apart(hit.rect, picks)) picks.push(hit);
+      }
+    }
+    // No limb (flying tiles), or it missed: knock tiles off at an even pace instead.
+    const spare = pool.filter(({ cell }) => !picks.some((pick) => pick.cell === cell));
+    while (picks.length < count && spare.length > 0) {
+      const [entry] = spare.splice(Math.floor(Math.random() * spare.length), 1);
+      if (!entry) break;
+      const sideways = (Math.random() - 0.5) * 0.7;
+      const length = Math.hypot(1, sideways);
+      picks.push({
+        ...entry,
+        touch: {
+          actor: -1,
+          at: 260 + picks.length * 560,
+          dx: (forward.x - forward.y * sideways) / length,
+          dy: (forward.y + forward.x * sideways) / length,
+          strength: 0.7,
+          tip: 1,
+        },
+      });
+    }
+    if (picks.length === 0) return knocked;
 
     const zone = document.createElement('div');
     zone.className = 'paw-fall-zone';
@@ -1907,107 +2100,173 @@ export class MosaicApp {
     zone.style.height = `${table.height}px`;
     this.shuffleLayer.append(zone);
 
-    const tiles = Math.min(count, visible.length);
-    for (let index = 0; index < tiles; index += 1) {
-      const source = visible[Math.floor(Math.random() * visible.length)];
-      if (!source) continue;
-      visible.splice(visible.indexOf(source), 1);
-      const rect = source.getBoundingClientRect();
-      const clone = source.cloneNode(true) as HTMLElement;
+    for (const { cell, rect, touch } of picks) {
+      const wrap = document.createElement('div');
+      wrap.className = 'paw-falling-tile';
+      wrap.style.left = `${rect.left - table.left}px`;
+      wrap.style.top = `${rect.top - table.top}px`;
+      wrap.style.width = `${rect.width}px`;
+      wrap.style.height = `${rect.height}px`;
+
+      const clone = cell.cloneNode(true) as HTMLElement;
       clone.removeAttribute('id');
       clone.removeAttribute('tabindex');
       clone.removeAttribute('role');
       clone.removeAttribute('aria-rowindex');
       clone.removeAttribute('aria-colindex');
       clone.setAttribute('aria-hidden', 'true');
-      clone.classList.add('paw-falling-tile');
-      clone.style.left = `${rect.left - table.left}px`;
-      clone.style.top = `${rect.top - table.top}px`;
-      clone.style.width = `${rect.width}px`;
-      clone.style.height = `${rect.height}px`;
       clone.style.setProperty('--cell', `${rect.width}px`);
-      const spin = (Math.random() < 0.5 ? -1 : 1) * (7 + Math.random() * 8);
-      clone.style.setProperty('--fall-delay', `${110 + index * 170}ms`);
-      clone.style.setProperty('--fall-duration', `${900 + index * 50}ms`);
-      clone.style.setProperty('--fall-rot', `${spin}deg`);
-      clone.style.setProperty('--fall-rot-end', `${spin * 2.2}deg`);
-      clone.style.setProperty('--fall-x', `${(index === 0 ? -1 : 1) * (14 + Math.random() * 26)}px`);
-      clone.style.setProperty('--fall-distance', `${table.height + rect.height + 40}px`);
-      zone.append(clone);
+      wrap.append(clone);
+
+      // The hit sends the tile one way, then gravity takes it off the bottom of the table.
+      const flick = rect.width * (1.1 + 1.5 * touch.strength);
+      const knockX = touch.dx * flick;
+      const knockY = touch.dy * flick;
+      const fallDistance = Math.max(160, table.bottom - rect.top - knockY + 60);
+      const at = Math.round(touch.at);
+      const fallMs = Math.round(
+        clamp(Math.min(700 + fallDistance, SHUFFLE_MS - at - 60), 520, 1900),
+      );
+      const spin = (touch.dx >= 0 ? 1 : -1) * (150 + Math.random() * 170);
+      wrap.style.setProperty('--fall-delay', `${at}ms`);
+      wrap.style.setProperty('--flick-ms', '520ms');
+      wrap.style.setProperty('--fall-ms', `${fallMs}ms`);
+      wrap.style.setProperty('--knock-x', `${knockX.toFixed(1)}px`);
+      wrap.style.setProperty('--knock-y', `${knockY.toFixed(1)}px`);
+      wrap.style.setProperty('--knock-spin', `${spin.toFixed(0)}deg`);
+      wrap.style.setProperty('--fall-distance', `${fallDistance.toFixed(0)}px`);
+      zone.append(wrap);
+
+      // The copy covers the tile; the tile itself stays out of the way until the board is rebuilt.
+      cell.classList.add('is-knocked');
+      knocked.add(cell);
     }
+    return knocked;
   }
 
-  private prepareTileBat(direction: ShuffleDirection): boolean {
+  /**
+   * Give each tile (or, on a big board, each row) the knock it will get: when, which way, how hard.
+   * With limbs, only the tiles a limb reaches move. Returns true when whole rows are batted.
+   */
+  private prepareTileBat(
+    direction: ShuffleDirection,
+    field: SweepField | null,
+    area: Box,
+    knocked: ReadonlySet<HTMLElement>,
+  ): boolean {
     const game = this.game;
     if (!game) return false;
     const { width, height } = game.puzzle;
+    const forward = directionVector(direction);
     const horizontal = direction === 'left' || direction === 'right';
-    const forward = direction === 'left' || direction === 'top' ? 1 : -1;
     const cells = Array.from(this.board.querySelectorAll<HTMLElement>('.cell'));
     if (cells.length === 0) return false;
 
     if (cells.length > 256) {
       const rows = Array.from(this.board.querySelectorAll<HTMLElement>('.board-row'));
+      const rects = rows.map((row) => row.getBoundingClientRect());
       for (const [index, row] of rows.entries()) {
+        const rect = rects[index];
+        if (!rect) continue;
         const hash = ((index * 37 + width * 11) % 17) / 16;
         const axis = rows.length > 1 ? index / (rows.length - 1) : 0;
-        let delay = 55;
-        if (horizontal) {
-          const nearest = Math.min(
-            Math.abs(axis - 1 / 6),
-            Math.abs(axis - 1 / 2),
-            Math.abs(axis - 5 / 6),
-          );
-          delay += nearest * 650;
-        } else {
-          delay += (direction === 'bottom' ? 1 - axis : axis) * 600;
+        // Without a limb the rows sway one after another; with one, when it reaches them.
+        let delay = 90 + axis * 900 + hash * 60;
+        let dx = forward.x;
+        let dy = forward.y;
+        let push = 3 + hash * 4;
+        if (field) {
+          let touch: SweepTouch | null = null;
+          const y = rect.top + rect.height / 2;
+          if (y >= area.top && y <= area.bottom) {
+            const from = Math.max(rect.left, area.left);
+            const to = Math.min(rect.right, area.right);
+            for (let step = 0; step <= 9; step += 1) {
+              const found = field.touch(from + ((to - from) * step) / 9, y, rect.height * 0.35);
+              if (found && (!touch || found.at < touch.at)) touch = found;
+            }
+          }
+          if (touch) {
+            delay = touch.at;
+            dx = touch.dx;
+            dy = touch.dy;
+            push = 2.5 + touch.strength * 6;
+          } else {
+            push = 0;
+          }
         }
-        delay += hash * 45;
-        const push = 4.5 + hash * 4;
-        const side = (hash - 0.5) * 4;
         row.style.setProperty('--shuffle-delay', `${Math.round(delay)}ms`);
-        row.style.setProperty('--bat-x', `${(horizontal ? forward * push : side).toFixed(1)}px`);
-        row.style.setProperty('--bat-y', `${(horizontal ? side : forward * push).toFixed(1)}px`);
-        row.style.setProperty('--bat-rot', `${((hash - 0.5) * 1.2).toFixed(1)}deg`);
+        row.style.setProperty('--bat-x', `${(dx * push).toFixed(1)}px`);
+        row.style.setProperty('--bat-y', `${(dy * push).toFixed(1)}px`);
       }
       return true;
     }
 
-    for (let y = 0; y < height; y += 1) {
-      for (let x = 0; x < width; x += 1) {
-        const cell = cells[y * width + x];
-        if (!cell) continue;
+    const rects = cells.map((cell) => cell.getBoundingClientRect());
+    for (const [index, cell] of cells.entries()) {
+      const rect = rects[index];
+      if (!rect || knocked.has(cell)) continue;
+      const x = index % width;
+      const y = Math.floor(index / width);
+      const hash = ((x * 37 + y * 61 + width * 7) % 19) / 18;
+      let delay: number;
+      let dx: number;
+      let dy: number;
+      let strength: number;
+      let lift = 1;
+      const touch = field?.touch(
+        rect.left + rect.width / 2,
+        rect.top + rect.height / 2,
+        rect.width * 0.2,
+      );
+      if (field) {
+        // Only tiles a limb actually reaches are knocked; the others sit still.
+        if (!touch) continue;
+        delay = touch.at;
+        dx = touch.dx;
+        dy = touch.dy;
+        strength = touch.strength;
+        lift = 1 + 0.05 * strength;
+      } else {
+        // Flying tiles: a wave runs across the board from one side.
         const axis = horizontal
           ? width > 1 ? x / (width - 1) : 0
           : height > 1 ? y / (height - 1) : 0;
-        const wave =
-          direction === 'right' || direction === 'bottom' ? 1 - axis : axis;
-        const hash = ((x * 37 + y * 61 + width * 7) % 19) / 18;
-        const delay = 45 + wave * 430 + ((x * 13 + y * 7) % 7) * 6;
-        const push = 9 + hash * 10;
-        const side = (hash - 0.5) * 7;
-        const batX = horizontal ? forward * push : side;
-        const batY = horizontal ? side : forward * push;
-        cell.style.setProperty('--shuffle-delay', `${Math.round(delay)}ms`);
-        cell.style.setProperty('--bat-x', `${batX.toFixed(1)}px`);
-        cell.style.setProperty('--bat-y', `${batY.toFixed(1)}px`);
-        cell.style.setProperty('--bat-rot', `${((hash - 0.5) * 16).toFixed(1)}deg`);
+        const wave = direction === 'right' || direction === 'bottom' ? 1 - axis : axis;
+        delay = 100 + wave * 900 + ((x * 13 + y * 7) % 7) * 12;
+        const sideways = (hash - 0.5) * 0.6;
+        const length = Math.hypot(1, sideways);
+        dx = (forward.x - forward.y * sideways) / length;
+        dy = (forward.y + forward.x * sideways) / length;
+        strength = 0.5 + hash * 0.4;
+        lift = 1.08;
       }
+      const push = rect.width * (0.12 + 0.26 * strength);
+      cell.classList.add('is-batted');
+      cell.style.setProperty('--shuffle-delay', `${Math.round(delay)}ms`);
+      cell.style.setProperty('--bat-x', `${(dx * push).toFixed(1)}px`);
+      cell.style.setProperty('--bat-y', `${(dy * push).toFixed(1)}px`);
+      cell.style.setProperty('--bat-rot', `${((hash - 0.5) * 2 * (3 + strength * 7)).toFixed(1)}deg`);
+      cell.style.setProperty('--bat-scale', lift.toFixed(3));
     }
     return false;
   }
 
+  /** The new board fades in and its tiles settle in a ripple from the middle. */
   private startBoardSettle(): void {
     this.clearBoardSettle();
     const game = this.game;
     if (!game || this.reducedMotion()) return;
-    const width = game.puzzle.width;
+    const { width, height } = game.puzzle;
     const cells = Array.from(this.board.querySelectorAll<HTMLElement>('.cell'));
     for (const [index, cell] of cells.entries()) {
       const x = index % width;
       const y = Math.floor(index / width);
       const hash = ((x * 19 + y * 31) % 11) / 10;
-      cell.style.setProperty('--settle-delay', `${Math.min(360, (x + y) * 8)}ms`);
+      const dx = width > 1 ? (x - (width - 1) / 2) / ((width - 1) / 2) : 0;
+      const dy = height > 1 ? (y - (height - 1) / 2) / ((height - 1) / 2) : 0;
+      const distance = Math.min(1, Math.hypot(dx, dy) / Math.SQRT2);
+      cell.style.setProperty('--settle-delay', `${Math.round(distance * 640 + hash * 30)}ms`);
       cell.style.setProperty('--settle-rot', `${((hash - 0.5) * 3).toFixed(1)}deg`);
     }
     this.board.classList.add('is-settling');
@@ -2018,7 +2277,7 @@ export class MosaicApp {
         cell.style.removeProperty('--settle-rot');
       }
       this.settleTimer = 0;
-    }, 850);
+    }, SETTLE_MS);
   }
 
   private clearBoardSettle(): void {
@@ -2033,6 +2292,10 @@ export class MosaicApp {
 
   private clearShuffle(): void {
     window.clearTimeout(this.shuffleTimer);
+    this.smokeScreen?.remove();
+    this.smokeScreen = null;
+    window.clearTimeout(this.mooTimer);
+    this.mooTimer = 0;
     this.shuffleTimer = 0;
     this.pendingShufflePuzzle = null;
     this.shuffleLayer.hidden = true;
@@ -2041,16 +2304,17 @@ export class MosaicApp {
     this.board.classList.remove('is-shuffling', 'is-shuffling-large');
     this.board.style.removeProperty('--shuffle-total');
     for (const cell of this.board.querySelectorAll<HTMLElement>('.cell')) {
+      cell.classList.remove('is-knocked', 'is-batted');
       cell.style.removeProperty('--shuffle-delay');
       cell.style.removeProperty('--bat-x');
       cell.style.removeProperty('--bat-y');
       cell.style.removeProperty('--bat-rot');
+      cell.style.removeProperty('--bat-scale');
     }
     for (const row of this.board.querySelectorAll<HTMLElement>('.board-row')) {
       row.style.removeProperty('--shuffle-delay');
       row.style.removeProperty('--bat-x');
       row.style.removeProperty('--bat-y');
-      row.style.removeProperty('--bat-rot');
     }
   }
 
@@ -2206,6 +2470,8 @@ export class MosaicApp {
     const visibleStatus = info.active ? info.status : 'none';
     cell.classList.toggle('clue-met', visibleStatus === 'met');
     cell.classList.toggle('clue-warning', visibleStatus === 'warning');
+    // Every square around the clue is filled or clear, right or wrong.
+    cell.classList.toggle('clue-complete', info.clue >= 0 && info.unknown === 0);
     cell.classList.toggle('is-mistake', this.mistakeIndex === index);
     cell.classList.toggle('is-selected', this.selection.has(index));
     cell.dataset.state = stateName(state);
@@ -2317,9 +2583,16 @@ export class MosaicApp {
     this.ensureCellVisible(cell);
   }
 
+  /**
+   * Board presses follow the classic fill-a-pix touch rule:
+   * a quick tap gives the tap mark (fill), a press and hold gives the hold mark
+   * (clear), and moving into another square paints it with the mark the first
+   * square just got. A mouse has no comfortable hold, so its left button taps and
+   * its right button holds; either can drag. Two fingers pinch and pan instead.
+   */
   private onBoardPointerDown(event: PointerEvent): void {
     if (!this.game || this.locked) return;
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (event.pointerType === 'mouse' && event.button !== 0 && event.button !== 2) return;
     if (
       event.pointerType === 'touch' &&
       (this.activeTouchIds.size > 0 ||
@@ -2352,28 +2625,31 @@ export class MosaicApp {
       timer: 0,
     };
     this.pendingBoardPress = pending;
-    if (event.pointerType === 'touch') {
-      pending.timer = window.setTimeout(
-        () => this.beginMultiSelect(pending),
-        TOUCH_LONG_PRESS_MS,
-      );
+    if (event.pointerType === 'mouse') {
+      event.preventDefault();
+      // Right button: the hold mark at once. Left button: wait to see tap or drag.
+      if (event.button === 2) this.beginMultiSelect(pending, 'hold');
+      return;
     }
+    pending.timer = window.setTimeout(
+      () => this.beginMultiSelect(pending, 'hold'),
+      TOUCH_LONG_PRESS_MS,
+    );
   }
 
   private onBoardPointerMove(event: PointerEvent): void {
     const pending = this.pendingBoardPress;
     if (pending?.pointerId === event.pointerId) {
+      // Still inside the first square: keep waiting for a tap, a hold or a drag.
+      if (this.cellIndexAtPoint(event.clientX, event.clientY) === pending.index) return;
       const distance = Math.hypot(
         event.clientX - pending.startX,
         event.clientY - pending.startY,
       );
       if (distance <= BOARD_DRAG_TOLERANCE) return;
-      if (pending.pointerType === 'touch') {
-        // This is a scroll, not a long press. Leave the gesture to the browser.
-        this.cancelPendingBoardPress();
-        return;
-      }
-      this.beginMultiSelect(pending);
+      // Moving on before the hold: the first square gets the tap mark, and so
+      // does every square the stroke reaches.
+      this.beginMultiSelect(pending, 'tap');
     }
 
     const gesture = this.multiSelect;
@@ -2389,7 +2665,14 @@ export class MosaicApp {
     this.pendingBoardPress = null;
   }
 
-  private beginMultiSelect(pending: PendingBoardPress): void {
+  private cellIndexAtPoint(clientX: number, clientY: number): number | null {
+    const cell = document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>('.cell');
+    if (!cell || !this.board.contains(cell)) return null;
+    const index = Number(cell.dataset.index);
+    return Number.isInteger(index) ? index : null;
+  }
+
+  private beginMultiSelect(pending: PendingBoardPress, kind: PressKind): void {
     if (this.pendingBoardPress !== pending) return;
     this.cancelPendingBoardPress();
     const game = this.game;
@@ -2397,11 +2680,11 @@ export class MosaicApp {
 
     const current = game.cellAt(pending.index);
     const target =
-      this.settings.tapAction === 'cycle'
-        ? current === CELL_UNKNOWN
-          ? CELL_FILLED
-          : current
+      kind === 'hold'
+        ? desiredStateForHold(current, this.settings.tapAction)
         : desiredStateForTap(current, this.settings.tapAction);
+    // A short buzz tells a touch player the hold registered.
+    if (kind === 'hold' && pending.pointerType !== 'mouse') navigator.vibrate?.(12);
     game.beginBatch();
     this.multiSelect = {
       pointerId: pending.pointerId,
@@ -2542,6 +2825,18 @@ export class MosaicApp {
     return `Erased ${count} ${squares}.`;
   }
 
+  /** A tap that came from a finger, pen or mouse; the click that follows is ignored. */
+  private tapFromPointer(index: number): void {
+    if (!this.game || this.locked) return;
+    this.suppressBoardTapUntil = performance.now() + BOARD_TAP_SUPPRESS_MS;
+    this.clearSelection();
+    this.setActiveIndex(index);
+    this.tapCell(index);
+    const cell = this.cellElement(index);
+    cell?.focus({ preventScroll: true });
+    if (cell) this.ensureCellVisible(cell);
+  }
+
   private tapCell(index: number): void {
     const game = this.game;
     if (!game || this.locked) return;
@@ -2632,6 +2927,187 @@ export class MosaicApp {
     const locked = this.locked || !this.game;
     this.undoButton.disabled = locked || !this.game?.canUndo();
     this.redoButton.disabled = locked || !this.game?.canRedo();
+    this.updateBookmarkButton();
+  }
+
+  /** The star shows where play is against the bookmark, by color and by its label. */
+  private updateBookmarkButton(): void {
+    const game = this.game;
+    const position = game?.bookmarkPosition() ?? 'none';
+    this.bookmarkButton.dataset.position = position;
+    this.bookmarkButton.disabled = this.locked || !game;
+    const touch = this.touchScreen;
+    const replace = touch ? 'Press and hold' : 'Double-click';
+    const text: Record<BookmarkPosition, string> = {
+      none: 'No bookmark yet. Press to bookmark this board.',
+      at: `On your bookmark. ${replace} to move the bookmark here.`,
+      past: `Past your bookmark. Press to go back to it. ${replace} to move it here.`,
+      before: `Before your bookmark. Press to go back to it. ${replace} to move it here.`,
+    };
+    this.bookmarkState.textContent = text[position];
+    this.bookmarkButton.title = text[position];
+  }
+
+  /** press: set it, or offer to go back to it. replace: offer to move it here. */
+  private bookmarkAction(kind: 'press' | 'replace'): void {
+    const game = this.game;
+    if (!game || this.locked) return;
+    if (!game.bookmark) {
+      game.setBookmark();
+      this.updateBookmarkButton();
+      this.persist();
+      this.audio.playFill();
+      this.announce('Bookmark set on this board.');
+      return;
+    }
+    if (kind === 'press' && game.bookmarkPosition() === 'at') {
+      this.announce('You are on your bookmark.');
+      return;
+    }
+    this.bookmarkMode = kind === 'replace' ? 'replace' : 'restore';
+    if (this.bookmarkMode === 'restore') {
+      this.bookmarkTitle.textContent = 'Go back to your bookmark?';
+      this.bookmarkText.textContent =
+        'The board goes back to how it was when you set the bookmark. Undo brings you back here.';
+      this.bookmarkConfirm.textContent = 'Go back';
+    } else {
+      this.bookmarkTitle.textContent = 'Move your bookmark here?';
+      this.bookmarkText.textContent =
+        'The bookmark is saved on this board instead. The old bookmark is replaced.';
+      this.bookmarkConfirm.textContent = 'Move bookmark';
+    }
+    this.openDialog(this.bookmarkDialog, '#bookmark-confirm');
+  }
+
+  private confirmBookmark(): void {
+    const game = this.game;
+    this.bookmarkDialog.close();
+    if (!game || this.locked) return;
+    if (this.bookmarkMode === 'replace') {
+      game.setBookmark();
+      this.updateBookmarkButton();
+      this.persist();
+      this.announce('Bookmark moved to this board.');
+      return;
+    }
+    const changed = game.restoreBookmark();
+    if (changed.length === 0) return;
+    this.clearSelection();
+    this.clearMistakeMark();
+    this.audio.playUndo();
+    this.renderAffectedMany(changed);
+    this.updateUndoRedo();
+    this.updateStatus();
+    this.persist();
+    this.announce(`Back at your bookmark. ${changed.length} ${plural(changed.length, 'square', 'squares')} changed.`);
+    this.checkWin();
+  }
+
+  private setupBookmark(): void {
+    const button = this.bookmarkButton;
+    const clearHold = () => {
+      window.clearTimeout(this.bookmarkHoldTimer);
+      this.bookmarkHoldTimer = 0;
+    };
+    button.addEventListener('pointerdown', (event) => {
+      this.bookmarkPointerType = event.pointerType;
+      this.bookmarkHoldFired = false;
+      clearHold();
+      if (event.pointerType === 'mouse') return;
+      // Touch and pen: a long press moves the bookmark here (or sets the first one).
+      this.bookmarkHoldTimer = window.setTimeout(() => {
+        this.bookmarkHoldTimer = 0;
+        this.bookmarkHoldFired = true;
+        navigator.vibrate?.(12);
+        this.bookmarkAction('replace');
+      }, BOOKMARK_HOLD_MS);
+    });
+    for (const name of ['pointerup', 'pointercancel', 'pointerleave'] as const) {
+      button.addEventListener(name, clearHold);
+    }
+    button.addEventListener('contextmenu', (event) => event.preventDefault());
+    button.addEventListener('click', (event) => {
+      if (this.bookmarkHoldFired) {
+        this.bookmarkHoldFired = false;
+        return;
+      }
+      // Keyboard (no pointer): act at once. Shift+Enter moves the bookmark.
+      if (event.detail === 0) {
+        this.bookmarkAction(event.shiftKey ? 'replace' : 'press');
+        return;
+      }
+      if (this.bookmarkPointerType !== 'mouse') {
+        this.bookmarkAction('press');
+        return;
+      }
+      // Mouse: wait a moment in case this is the first half of a double-click.
+      window.clearTimeout(this.bookmarkClickTimer);
+      if (event.detail > 1) return;
+      this.bookmarkClickTimer = window.setTimeout(() => {
+        this.bookmarkClickTimer = 0;
+        this.bookmarkAction('press');
+      }, BOOKMARK_DOUBLE_CLICK_MS);
+    });
+    button.addEventListener('dblclick', () => {
+      window.clearTimeout(this.bookmarkClickTimer);
+      this.bookmarkClickTimer = 0;
+      this.bookmarkAction('replace');
+    });
+    this.bookmarkConfirm.addEventListener('click', () => this.confirmBookmark());
+  }
+
+  private setupHeaderAndMenu(): void {
+    const closeMenu = (focusButton: boolean) => {
+      if (this.appMenu.hidden) return;
+      this.appMenu.hidden = true;
+      this.menuButton.setAttribute('aria-expanded', 'false');
+      if (focusButton) this.menuButton.focus();
+    };
+    this.menuButton.addEventListener('click', () => {
+      const open = this.appMenu.hidden;
+      this.appMenu.hidden = !open;
+      this.menuButton.setAttribute('aria-expanded', String(open));
+      if (open) this.appMenu.querySelector<HTMLButtonElement>('.menu-item:not([hidden])')?.focus();
+    });
+    // Any choice in the menu closes it.
+    this.appMenu.addEventListener('click', (event) => {
+      if (event.target instanceof Element && event.target.closest('.menu-item')) closeMenu(false);
+    });
+    this.appMenu.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeMenu(true);
+      }
+    });
+    document.addEventListener('pointerdown', (event) => {
+      const target = event.target as Node | null;
+      if (!this.appMenu.contains(target) && !this.menuButton.contains(target)) closeMenu(false);
+    });
+    this.menuPuzzleButton.addEventListener('click', () => this.openDifficulty());
+    this.settingsPuzzleButton.addEventListener('click', () => {
+      this.settingsDialog.close();
+      this.openDifficulty();
+    });
+    this.collapseHeaderButton.addEventListener('click', () => this.setHeaderCollapsed(true));
+    this.expandHeaderButton.addEventListener('click', () => this.setHeaderCollapsed(false));
+    this.applyHeaderCollapsed();
+  }
+
+  private setHeaderCollapsed(collapsed: boolean): void {
+    this.settings.headerCollapsed = collapsed;
+    saveSettings(this.settings);
+    this.applyHeaderCollapsed();
+    (collapsed ? this.expandHeaderButton : this.menuButton).focus();
+    this.announce(collapsed ? 'Top bar hidden.' : 'Top bar shown.');
+  }
+
+  /** Folding the top bar away gives its room to the board. */
+  private applyHeaderCollapsed(): void {
+    const collapsed = this.settings.headerCollapsed;
+    this.appHeader.hidden = collapsed;
+    this.expandHeaderButton.hidden = !collapsed;
+    document.documentElement.classList.toggle('header-collapsed', collapsed);
+    this.updateBoardSize();
   }
 
   private updateStatus(): void {
@@ -2660,6 +3136,7 @@ export class MosaicApp {
     } else {
       this.difficultyChipLabel.textContent = difficultyLabel(this.settings);
     }
+    this.settingsPuzzleLabel.textContent = this.difficultyChipLabel.textContent;
   }
 
   private updateHintButton(): void {
@@ -3123,65 +3600,106 @@ export class MosaicApp {
     return effect;
   }
 
+  /** Paper confetti drifts from above the top edge to below the bottom edge, tumbling as it goes. */
   private buildConfetti(): void {
     const colors = ['var(--accent)', 'var(--filled)', 'var(--board)', 'var(--ink)'];
-    for (let index = 0; index < 28; index += 1) {
+    const pieces = 28;
+    const fall = (this.celebrationLayer.clientHeight || window.innerHeight) + 70;
+    for (let index = 0; index < pieces; index += 1) {
       const piece = document.createElement('span');
       piece.className = 'confetti-piece';
-      piece.style.setProperty('--x', `${Math.random() * 100}%`);
-      piece.style.setProperty('--delay', `${Math.random() * 0.8}s`);
-      piece.style.setProperty('--duration', `${2.4 + Math.random() * 1.8}s`);
-      piece.style.setProperty('--spin', `${Math.random() * 720 - 360}deg`);
-      piece.style.backgroundColor = colors[index % colors.length] ?? 'var(--accent)';
+      const round = Math.random() < 0.25;
+      const width = 8 + Math.random() * 6;
+      // Spread across the width (not in clumps), each falling at its own pace.
+      piece.style.setProperty('--x', `${(((index + Math.random()) / pieces) * 100).toFixed(1)}%`);
+      piece.style.setProperty('--delay', `${(Math.random() * 1.6).toFixed(2)}s`);
+      const duration = clamp(fall / (110 + Math.random() * 90), 4.4, 9);
+      const sway = 2 + Math.random() * 1.6;
+      const tumble = 0.9 + Math.random() * 1.2;
+      piece.style.setProperty('--duration', `${duration.toFixed(2)}s`);
+      piece.style.setProperty('--fall', `${fall}px`);
+      piece.style.setProperty('--drift', `${((Math.random() - 0.5) * 140).toFixed(0)}px`);
+      piece.style.setProperty('--sway', `${(10 + Math.random() * 16).toFixed(0)}px`);
+      piece.style.setProperty('--sway-duration', `${sway.toFixed(2)}s`);
+      piece.style.setProperty('--sway-count', String(Math.ceil(duration / sway) + 1));
+      piece.style.setProperty('--tumble', `${tumble.toFixed(2)}s`);
+      piece.style.setProperty('--tumble-count', String(Math.ceil(duration / tumble) + 1));
+      piece.style.setProperty('--tilt', `${(Math.random() * 360).toFixed(0)}deg`);
+      piece.style.setProperty('--w', `${width.toFixed(1)}px`);
+      piece.style.setProperty('--h', `${(round ? width : width * (1.3 + Math.random() * 0.5)).toFixed(1)}px`);
+      piece.style.setProperty('--radius', round ? '50%' : '2px');
+      piece.style.setProperty('--color', colors[index % colors.length] ?? 'var(--accent)');
       this.celebrationLayer.append(piece);
     }
   }
 
+  /** Shooting stars streak down and to the right, tail trailing behind the bright head. */
   private buildShootingStars(): void {
+    const width = this.celebrationLayer.clientWidth || window.innerWidth;
     for (let index = 0; index < 14; index += 1) {
       const star = document.createElement('span');
       star.className = 'shooting-star';
-      star.style.setProperty('--x', `${Math.random() * 80}%`);
-      star.style.setProperty('--y', `${Math.random() * 55}%`);
-      star.style.setProperty('--delay', `${Math.random() * 1.4}s`);
-      star.style.setProperty('--duration', `${1.4 + Math.random() * 1.1}s`);
+      star.style.setProperty('--x', `${(Math.random() * 70).toFixed(1)}%`);
+      star.style.setProperty('--y', `${(Math.random() * 45).toFixed(1)}%`);
+      star.style.setProperty('--angle', `${(16 + Math.random() * 20).toFixed(1)}deg`);
+      star.style.setProperty('--len', `${(90 + Math.random() * 110).toFixed(0)}px`);
+      star.style.setProperty('--travel', `${(width * (0.35 + Math.random() * 0.3)).toFixed(0)}px`);
+      star.style.setProperty('--delay', `${(Math.random() * 2.8).toFixed(2)}s`);
+      star.style.setProperty('--duration', `${(2.2 + Math.random() * 1.6).toFixed(2)}s`);
       this.celebrationLayer.append(star);
     }
   }
 
+  /** Each rocket climbs, flashes, and opens into a ring of sparks that slow down and fall. */
   private buildFireworks(): void {
     const colors = ['#f4b942', '#e76f51', '#2a9d8f', '#9b5de5', '#f15bb5', '#ffffff'];
+    const width = this.celebrationLayer.clientWidth || window.innerWidth;
+    const height = this.celebrationLayer.clientHeight || window.innerHeight;
+    const radius = clamp(Math.min(width, height) * 0.16, 70, 150);
+    const rise = 0.8;
+    const sparks = 18;
     for (let burstIndex = 0; burstIndex < 4; burstIndex += 1) {
       const burst = document.createElement('span');
       burst.className = 'firework-burst';
-      burst.style.setProperty('--x', `${12 + Math.random() * 76}%`);
-      burst.style.setProperty('--y', `${15 + Math.random() * 45}%`);
+      const x = 12 + Math.random() * 76;
+      const y = 15 + Math.random() * 40;
       const color = colors[burstIndex % colors.length] ?? 'var(--accent)';
-      for (let sparkIndex = 0; sparkIndex < 18; sparkIndex += 1) {
+      const burstDelay = burstIndex * 0.5 + Math.random() * 0.2;
+      burst.style.setProperty('--x', `${x.toFixed(1)}%`);
+      burst.style.setProperty('--y', `${y.toFixed(1)}%`);
+      burst.style.setProperty('--spark', color);
+      burst.style.setProperty('--burst-delay', `${burstDelay.toFixed(2)}s`);
+      burst.style.setProperty('--rise', `${rise}s`);
+      burst.style.setProperty('--rise-from', `${(height * (1 - y / 100) + 40).toFixed(0)}px`);
+      for (let sparkIndex = 0; sparkIndex < sparks; sparkIndex += 1) {
         const spark = document.createElement('span');
         spark.className = 'firework-spark';
-        spark.style.setProperty('--angle', `${sparkIndex * 20}deg`);
-        spark.style.setProperty('--distance', `${44 + Math.random() * 54}px`);
-        spark.style.setProperty('--size', `${4 + Math.random() * 4}px`);
+        const angle = (sparkIndex / sparks) * Math.PI * 2 + (Math.random() - 0.5) * 0.12;
+        const distance = radius * (0.7 + Math.random() * 0.3);
+        spark.style.setProperty('--dx', `${(Math.cos(angle) * distance).toFixed(1)}px`);
+        spark.style.setProperty('--dy', `${(Math.sin(angle) * distance).toFixed(1)}px`);
+        spark.style.setProperty('--drop', `${(40 + Math.random() * 50).toFixed(0)}px`);
+        spark.style.setProperty('--size', `${(4 + Math.random() * 4).toFixed(1)}px`);
         spark.style.setProperty('--spark', color);
-        spark.style.setProperty('--delay', `${burstIndex * 0.22 + Math.random() * 0.25}s`);
-        spark.style.setProperty('--duration', `${0.9 + Math.random() * 0.6}s`);
+        spark.style.setProperty('--delay', `${(burstDelay + rise + Math.random() * 0.05).toFixed(2)}s`);
+        spark.style.setProperty('--duration', `${(1.7 + Math.random() * 0.8).toFixed(2)}s`);
         burst.append(spark);
       }
       this.celebrationLayer.append(burst);
     }
   }
 
+  /** Soft four-point sparkles twinkle in place, drifting up a little as they glow. */
   private buildSparkles(): void {
-    const colors = ['var(--accent)', 'var(--ink)', 'var(--board)'];
+    const colors = ['var(--accent)', 'var(--ink)', 'var(--board)', 'var(--filled)'];
     for (let index = 0; index < 36; index += 1) {
       const sparkle = document.createElement('span');
       sparkle.className = 'soft-sparkle';
-      sparkle.style.setProperty('--x', `${4 + Math.random() * 92}%`);
-      sparkle.style.setProperty('--y', `${5 + Math.random() * 85}%`);
-      sparkle.style.setProperty('--delay', `${Math.random() * 1.2}s`);
-      sparkle.style.setProperty('--duration', `${1.2 + Math.random() * 1.2}s`);
-      sparkle.style.setProperty('--size', `${4 + Math.random() * 7}px`);
+      sparkle.style.setProperty('--x', `${(4 + Math.random() * 92).toFixed(1)}%`);
+      sparkle.style.setProperty('--y', `${(5 + Math.random() * 85).toFixed(1)}%`);
+      sparkle.style.setProperty('--delay', `${(Math.random() * 2.2).toFixed(2)}s`);
+      sparkle.style.setProperty('--duration', `${(1.9 + Math.random() * 1.5).toFixed(2)}s`);
+      sparkle.style.setProperty('--size', `${(8 + Math.random() * 8).toFixed(1)}px`);
       sparkle.style.setProperty('--spark', colors[index % colors.length] ?? 'var(--accent)');
       this.celebrationLayer.append(sparkle);
     }
@@ -3205,10 +3723,14 @@ export class MosaicApp {
 
   private persist(): void {
     if (!this.game) return;
-    saveGame(this.game.puzzle, this.game.cells, this.currentSolveElapsedMs(), {
-      timerTracked: this.timerTracked,
-      scoreSaved: this.scoreSaved,
-    });
+    const game = this.game;
+    saveGame(
+      game.puzzle,
+      game.cells,
+      this.currentSolveElapsedMs(),
+      { timerTracked: this.timerTracked, scoreSaved: this.scoreSaved },
+      { history: game.history, future: game.future, bookmark: game.bookmark },
+    );
   }
 
   private persistPendingShuffle(): boolean {
@@ -3506,6 +4028,9 @@ export class MosaicApp {
       else {
         this.clearSelection();
         this.focusCell(next);
+        // A mark key is still held: paint the new square too, like a drag.
+        const paint = this.keyPaint;
+        if (paint && !this.locked) this.applyCell(next, paint.target);
       }
       return;
     }
@@ -3513,24 +4038,58 @@ export class MosaicApp {
     if (this.locked) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
 
-    if (event.key === 'Enter' || event.key === ' ') {
+    const key = event.key.toLowerCase();
+    if (key === 'b') {
       event.preventDefault();
-      if (event.repeat) return;
-      if (this.selection.size > 0) this.applySelectionAction(this.settings.tapAction);
-      else this.tapCell(index);
+      if (!event.repeat) this.bookmarkAction(event.shiftKey ? 'replace' : 'press');
       return;
     }
 
-    const key = event.key.toLowerCase();
-    if (key === 'f') {
-      event.preventDefault();
-      if (!event.repeat) this.applySelectionAction('fill');
+    // Each mark key: its result for one square, or its action for a selected block.
+    let mark: CellState | null = null;
+    let blockAction: TapAction | null = null;
+    const current = this.game.cellAt(index);
+    if (event.key === 'Enter' || event.key === ' ') {
+      mark = desiredStateForTap(current, this.settings.tapAction);
+      blockAction = this.settings.tapAction === 'natural' ? 'fill' : this.settings.tapAction;
+    } else if (key === 'x') {
+      mark = desiredStateForHold(current, this.settings.tapAction);
+      blockAction = 'clear';
+    } else if (key === 'f') {
+      mark = CELL_FILLED;
+      blockAction = 'fill';
     } else if (key === 'c') {
-      event.preventDefault();
-      if (!event.repeat) this.applySelectionAction('clear');
+      mark = CELL_CLEAR;
+      blockAction = 'clear';
     } else if (event.key === 'Backspace' || event.key === 'Delete') {
-      event.preventDefault();
-      if (!event.repeat) this.applySelectionAction('erase');
+      mark = CELL_UNKNOWN;
+      blockAction = 'erase';
+    }
+    if (mark === null || blockAction === null) return;
+    event.preventDefault();
+    if (event.repeat) return;
+    if (this.selection.size > 0) {
+      this.applySelectionAction(blockAction);
+      return;
+    }
+    // Hold the key and press arrows to paint the same mark, as one undo step.
+    this.finishKeyPaint();
+    this.game.beginBatch();
+    this.keyPaint = { key: event.key.toLowerCase(), target: mark };
+    this.applyCell(index, mark);
+  }
+
+  private onBoardKeyUp(event: KeyboardEvent): void {
+    if (this.keyPaint && event.key.toLowerCase() === this.keyPaint.key) this.finishKeyPaint();
+  }
+
+  /** Close a held-key paint stroke into one undo step. */
+  private finishKeyPaint(): void {
+    if (!this.keyPaint) return;
+    this.keyPaint = null;
+    if (this.game?.endBatch()) {
+      this.updateUndoRedo();
+      this.persist();
     }
   }
 
@@ -3588,6 +4147,8 @@ export class MosaicApp {
         board.width > 0 ? clamp((midpointX - board.left) / board.width, 0, 1) : 0.5,
       anchorY:
         board.height > 0 ? clamp((midpointY - board.top) / board.height, 0, 1) : 0.5,
+      startMidX: midpointX,
+      startMidY: midpointY,
       moved: false,
     };
     this.suppressBoardTapUntil = Number.POSITIVE_INFINITY;
@@ -3610,7 +4171,12 @@ export class MosaicApp {
     if (!points) return;
     const distance = Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y);
     if (!pinch.moved) {
-      if (Math.abs(distance - pinch.startDistance) < 4) return;
+      // Fingers spreading or closing zoom; fingers sliding together pan.
+      const slide = Math.hypot(
+        (points[0].x + points[1].x) / 2 - pinch.startMidX,
+        (points[0].y + points[1].y) / 2 - pinch.startMidY,
+      );
+      if (Math.abs(distance - pinch.startDistance) < 4 && slide < 4) return;
       pinch.moved = true;
       this.suppressBoardTapUntil = Number.POSITIVE_INFINITY;
     }
@@ -3655,7 +4221,7 @@ export class MosaicApp {
     const next = Math.round(
       clamp(pinch.startZoom * (distance / pinch.startDistance), 1, 2.5) * 100,
     ) / 100;
-    if (Math.abs(next - this.zoom) < 0.005) return;
+    // Even at the same zoom, keeping the board point under the fingers pans it.
     this.setZoomValue(next, {
       focusX: (points[0].x + points[1].x) / 2,
       focusY: (points[0].y + points[1].y) / 2,
@@ -3752,8 +4318,10 @@ export class MosaicApp {
     if (!game) return;
     const width = game.puzzle.width;
     const height = game.puzzle.height;
-    const availableWidth = Math.max(260, Math.min(this.viewport.clientWidth || 320, 820) - 20);
-    const availableHeight = Math.max(240, Math.min(window.innerHeight * 0.58, 660) - 20);
+    // The board viewport takes all the height the page leaves (see .board-viewport
+    // in styles.css), so the board grows to fill it on any screen.
+    const availableWidth = Math.max(160, (this.viewport.clientWidth || 320) - 16);
+    const availableHeight = Math.max(160, (this.viewport.clientHeight || 320) - 16);
     const gap = 2;
     const fitted = Math.floor(
       Math.min(
@@ -3761,7 +4329,7 @@ export class MosaicApp {
         (availableHeight - gap * (height - 1)) / height,
       ),
     );
-    const base = clamp(fitted, 24, 58);
+    const base = clamp(fitted, 24, 80);
     const cell = Math.round(base * this.zoom);
     this.board.style.setProperty('--cell', `${cell}px`);
     this.board.style.setProperty('--cell-gap', `${gap}px`);

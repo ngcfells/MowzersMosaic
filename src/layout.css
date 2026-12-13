@@ -1,0 +1,420 @@
+/*
+ * Play-area-first layout. Loaded after styles.css, so these rules win.
+ * The page is exactly one screen tall: a one-line top bar, the board taking
+ * every pixel left, and the toolbar. The board fits itself to that space
+ * (updateBoardSize in app.ts reads the viewport's size).
+ */
+
+body {
+  overflow: hidden;
+}
+
+.app-shell {
+  height: 100dvh;
+  min-height: 0;
+  gap: 8px;
+  padding:
+    max(8px, env(safe-area-inset-top))
+    max(var(--page-gutter), env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom))
+    max(var(--page-gutter), env(safe-area-inset-left));
+}
+
+/* ---- Top bar: brand, clue count, and buttons on one line ---- */
+
+.app-header {
+  position: relative;
+  /* One line normally; with very large text on a narrow screen it wraps instead of
+     pushing the page sideways. The status's zero basis never forces a wrap itself. */
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-height: 44px;
+}
+
+.brand {
+  flex: none;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.brand-mark {
+  width: 36px;
+  height: 36px;
+  padding: 3px;
+  border-radius: 10px;
+}
+
+/* The name and the header icons are chrome: they grow a little with the text size,
+   then stop, so the words that matter get the room. */
+.brand-name {
+  font-size: min(1.3rem, 26px);
+  white-space: nowrap;
+}
+
+.header-actions .icon-button {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 16px;
+}
+
+/* Every square icon button (header, dialog close) keeps its icon inside its 44px box. */
+.header-actions .icon-button svg,
+.icon-button .icon-svg {
+  width: 22px;
+  height: 22px;
+}
+
+.toolbar .tool-button {
+  white-space: nowrap;
+}
+
+.header-status {
+  display: flex;
+  align-items: center;
+  gap: 6px 10px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.header-status .game-timer,
+.header-status #score-run-button {
+  flex: none;
+}
+
+.header-status .status-text {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.header-actions {
+  flex: none;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.menu-glyph {
+  width: 20px;
+  height: 16px;
+}
+
+.app-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  min-width: 220px;
+  padding: 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--page);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font-weight: 700;
+  text-align: left;
+}
+
+.menu-item:hover {
+  background: var(--wash);
+}
+
+#collapse-header-button {
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  color: var(--ink-soft);
+}
+
+/* The tab that brings a folded top bar back. */
+.header-tab {
+  position: fixed;
+  top: max(4px, env(safe-area-inset-top));
+  right: max(8px, env(safe-area-inset-right));
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 0 0 12px 12px;
+  background: var(--page);
+  color: var(--ink);
+  opacity: 0.85;
+}
+
+.header-tab svg {
+  width: 14px;
+  height: 10px;
+}
+
+.header-tab:hover,
+.header-tab:focus-visible {
+  opacity: 1;
+}
+
+/* ---- The board takes all the room that is left ---- */
+
+main {
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 8px;
+}
+
+.game-card {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: clamp(6px, 1.4vw, 16px);
+}
+
+.board-tools {
+  flex: none;
+  margin: 0 0 6px;
+  padding: 0;
+  border-top: 0;
+}
+
+.board-viewport {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  margin-top: 0;
+  /* One finger marks squares; two fingers pinch and pan (handled in app.ts). */
+  touch-action: none;
+  display: flex;
+}
+
+/* Auto margins center the board, and unlike grid centering they keep every
+   edge of a zoomed-in board reachable by scrolling. */
+.board-viewport > .board {
+  margin: auto;
+}
+
+.hint-panel,
+.check-status {
+  flex: none;
+}
+
+.toolbar {
+  position: static;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px;
+}
+
+/* ---- Bookmark star between Undo and Redo ---- */
+
+.bookmark-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+}
+
+.bookmark-star {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.8;
+  transition: fill 160ms ease, stroke 160ms ease;
+}
+
+/* On the bookmark: the board's own neutral color. */
+.bookmark-button[data-position='at'] .bookmark-star {
+  fill: var(--board);
+  stroke: var(--ink);
+}
+
+/* Played past the bookmark. */
+.bookmark-button[data-position='past'] .bookmark-star {
+  fill: #c62828;
+  stroke: #7f0000;
+}
+
+/* Undone back before the bookmark. */
+.bookmark-button[data-position='before'] .bookmark-star {
+  fill: #f2a900;
+  stroke: #7a4f00;
+}
+
+/* ---- Settings: puzzle size ---- */
+
+.settings-puzzle-row .inline-actions {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.settings-puzzle-label {
+  font-weight: 700;
+}
+
+.field-label {
+  font-weight: 700;
+}
+
+/*
+ * "Faded numbers and red warnings": once every square around a clue is filled
+ * or clear (right or wrong), its number fades to a plain-weight blue. The blue
+ * is mixed with the square's own number color, so it stays readable on filled
+ * and clear squares and in every theme, and it is never red, gray or white.
+ * A wrong block keeps its red border, so blue + red border = done but wrong.
+ */
+.clue-fade .cell.clue-complete .cell-clue {
+  font-weight: 400;
+  opacity: 1;
+}
+
+.clue-fade .cell.clue-complete.is-filled .cell-clue {
+  color: color-mix(in oklab, var(--number-filled) 45%, #8fb4ff);
+}
+
+.clue-fade .cell.clue-complete.is-clear .cell-clue {
+  color: color-mix(in oklab, var(--number-clear) 40%, #2f63c8);
+}
+
+/* Help: the legend moved here from under the board. */
+.help-body .legend {
+  margin-top: 10px;
+}
+
+/* ---- Phones and narrow windows ---- */
+
+@media (max-width: 720px) {
+  .brand-tagline,
+  #difficulty-button {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .app-shell {
+    --page-gutter: 6px;
+    gap: 6px;
+  }
+
+  .app-header {
+    gap: 6px;
+  }
+
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+  }
+
+  .brand-name {
+    font-size: min(1.1rem, 22px);
+  }
+
+  .header-status .status-text {
+    font-size: 0.85rem;
+  }
+
+  /* With high scores on, the timer and Enter score need room: the status takes its own
+     row under the brand and buttons instead of being squeezed under them. */
+  .app-header:has(#game-timer:not([hidden]), #score-run-button:not([hidden])) .header-status,
+  html[data-text-size='130'] .header-status,
+  html[data-text-size='150'] .header-status,
+  html[data-text-size='175'] .header-status,
+  html[data-text-size='200'] .header-status {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .header-actions .icon-button {
+    width: 44px;
+    min-width: 44px;
+  }
+
+  .game-card {
+    border-radius: var(--radius-md);
+    box-shadow: none;
+  }
+
+  .board-viewport {
+    padding: 2px;
+    border-width: 1px;
+    border-radius: 12px;
+  }
+
+  /* Icons only: Undo, the star and Redo keep their names for screen readers. */
+  .tool-text {
+    display: none;
+  }
+
+  .toolbar .tool-button {
+    min-width: 44px;
+    padding: 0 8px;
+  }
+
+  .toolbar .button {
+    padding: 0 12px;
+  }
+}
+
+@media (max-width: 380px) {
+  .brand-name {
+    font-size: min(1rem, 20px);
+  }
+
+  .header-actions {
+    gap: 4px;
+  }
+}
+
+/* Button labels in the toolbar stay on one line. */
+.toolbar .button {
+  white-space: nowrap;
+}
+
+/* The controls share one row (styles.css gave them full-width rows on phones); they
+   wrap only when they truly do not fit, as with very large text on a tiny screen. */
+.toolbar > .tool-group,
+.toolbar #new-puzzle-button {
+  flex: 1 1 0;
+  width: auto;
+}
+
+/* Hint and Check may take two lines rather than push the row apart. */
+.toolbar #hint-button,
+.toolbar #check-button {
+  white-space: normal;
+  line-height: 1.1;
+}
+
+/* While the win sheet is open, the layout makes room for it so the finished mosaic
+   is refitted above the sheet rather than hidden under it (--win-room, set in app.ts). */
+.win-showing .app-shell {
+  padding-bottom: calc(var(--win-room, 0px) + 8px);
+}
+
+/* The sheet has its own Play again; the zoom row and toolbar step aside meanwhile. */
+.win-showing .board-tools,
+.win-showing .toolbar {
+  display: none;
+}

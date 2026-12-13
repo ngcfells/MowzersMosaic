@@ -54,8 +54,11 @@ A native wrapper is a later step. There is no Android SDK, Gradle or adb on the 
 
 - The board has a grid of squares. Every square ends filled or clear.
 - Each clue counts the filled squares in the 3 × 3 block around it. The clue square itself counts.
-- Tap a square to cycle unknown → filled → clear. Use the Fill, Clear and Erase tools for faster play.
-- To mark several squares at once, press and hold on a touch screen, or drag with a mouse. The first square sets the mark, and every square you pass over gets the same mark. An unknown first square starts filled; a filled or clear first square keeps its mark. One Undo removes the whole stroke.
+- A quick tap turns an unknown square filled, a filled square clear, and a clear square unknown again. Press and hold goes the other way: unknown to clear, clear to filled, filled to unknown.
+- Tap or hold, then drag into the next squares: each square you pass over gets the mark the first square just got. One Undo removes the whole stroke.
+- On a computer, left-click is a tap and right-click is a hold; drag with either. Settings can switch tapping to always fill, clear or erase instead.
+- The star between Undo and Redo is a bookmark of the board. Press it to save the board as it is. Later, press it to go back to that board (it asks first); press and hold it, or double-click it, to save a new bookmark in its place (it asks first). The star is the board's colour while you are at the bookmark, red once you have played past it, and amber when Undo has taken you to before it. The bookmark and your Undo history are saved with the game.
+- The ☰ menu holds Puzzle size, High scores, Share puzzle, Your mosaics, Credits and **Hide top bar**, which folds the top bar away for a bigger board (a small tab brings it back). On phones the puzzle size is also in Settings.
 - **Hint** shows the next step that a clue proves. The first press names the clue, explains the step in plain words and points to the square. **Show me** marks that square. Each board has 3 hints, and one Undo takes the mark back.
 - Turn on **Mistake help** in Settings to add a **Check** button. It points to your first wrong square and says what the square should be. It never marks a square you left unknown.
 - **Daily mosaic** builds a 10 × 10 board from today's date. **Share puzzle** copies a link with the exact board. **Your mosaics** keeps a small picture of each finished board on this device.
@@ -63,16 +66,17 @@ A native wrapper is a later step. There is no Android SDK, Gradle or adb on the 
 - Once all squares in the block are filled or clear, a check mark means the clue is exact and a warning means it cannot be met. With **Faded numbers and red warnings**, exact numbers fade and impossible clues get a red border.
 - When every clue is met, the last unknown squares fill from the solution and the mosaic is complete. The win celebration can be confetti, shooting stars, fireworks, soft sparkles, a random pick each win, or none.
 - A dot on filled squares and an × on clear squares are optional. Turn on **Tile marks** in Settings if you want them; they are off by default.
-- **New puzzle** can send kitty paws across the board, wag a dog tail, or let the tiles fly on their own. Tiles jump, a few fall off the table, and the new mosaic settles in. On very large boards whole rows sway so the effect stays smooth. Choose the animation in Settings, pick Random to let the game choose, or turn it off. **Reduced Motion** also turns it off. The next board is built in the background while you play, so **New puzzle** and **Play again** start faster.
+- **New puzzle** can reach a cat's arms in from off screen to bat at the board, wag a dog's tail up over the bottom edge, send flying saucers to beam tiles up (about one time in ten they take a cow too, and it moos on the way up), start a battle between two mechs that blast the board apart until a smokescreen clears to the new one, or let the tiles fly on their own. Tiles jump where they are hit, a few fall off the table, and the new mosaic settles in. On very large boards whole rows sway so the effect stays smooth. Choose the animation in Settings, pick Random to let the game choose, or turn it off. **Reduced Motion** also turns it off. The next board is built in the background while you play, so **New puzzle** and **Play again** start faster.
+- **Text size** in Settings scales the words and buttons around the board from 85% to 200% in seven steps; the layout rearranges itself to stay tidy at every size. Standard (100%) follows the device's own text size.
 - Every optional extra can be turned off in Settings: hints, the logic rating, the daily mosaic, share links, the mosaic gallery, keyboard block selection and background puzzle building. The game stays playable with all of them off.
 
 ## Speed scores
 
 High scores are off by default. Turn them on in Settings to show the timer and score prompts. Your time starts when you mark your first square and stops when every clue is met. Time pauses while the page is hidden. The fastest 10 times for each recent board are kept on this device. After a win, add a name or handle to join the list. The High scores button in the header shows the saved boards. If you close the win screen before naming, Enter score brings it back. A reload reopens an unsaved result while High scores are on. Turn High scores off in Settings to hide the timer, score prompts and High scores button. Saved scores stay on this device. There are no accounts or servers.
 
-Touch: tap a square to change it. Press and hold a square until a ring appears, then drag to mark more squares with the first square's mark. An unknown first square starts filled; a filled or clear first square keeps its mark. Pinch two fingers on the board to zoom, and drag one finger on a large board to scroll. Zoom buttons are off by default on touch screens. Turn on **Zoom buttons** in Settings to show them too. Devices without a touch screen always show the zoom buttons.
+Touch: tap or press and hold a square as above, then drag to mark more squares the same way. Pinch two fingers on the board to zoom, and slide two fingers to move a large board. Zoom buttons are off by default on touch screens. Turn on **Zoom buttons** in Settings to show them too. Devices without a touch screen always show the zoom buttons.
 
-Keyboard: arrow keys move, Home/End jump, Shift with an arrow selects a block of squares, Enter or Space changes the block, F fills, C clears, Backspace resets, Ctrl+Z and Ctrl+Shift+Z undo and redo. Escape clears the block, or closes a dialog.
+Keyboard: arrow keys move, Home/End jump. Enter or Space does what a tap does, X what a hold does, F fills, C clears and Backspace resets; hold one of these keys and press arrows to mark a line. Shift with an arrow selects a block of squares for the same keys. B goes back to the bookmark (or sets it), Shift+B sets a new one. Ctrl+Z and Ctrl+Shift+Z undo and redo. Escape clears the block, or closes a dialog.
 
 ## Puzzle making
 
@@ -96,7 +100,7 @@ Target: WCAG 2.2 AA.
 - Theme roles for page, unknown, filled, clear, grid, accent and numbers.
 - Contrast ratio checks with **Clear** / **Not clear** labels. A theme with a failing essential pair cannot be saved. Auto-fix adjusts colors; High Contrast is the fallback.
 - Color is the main state cue. Screen-reader labels always state filled or clear. Optional **Tile marks** add a dot or × for sighted players, and the optional pattern adds texture.
-- Full keyboard play, a screen-reader grid with row and column counts, live cell announcements, focus return from dialogs, reduced motion, 44px controls, stable board tools, pinch zoom on touch screens, optional zoom buttons, zoom and pan. Pointer multi-select announces the number of squares changed. The decorative New puzzle paw shuffle is skipped when motion is reduced.
+- Full keyboard play, a screen-reader grid with row and column counts, live cell announcements, focus return from dialogs, reduced motion, 44px controls, stable board tools, pinch zoom on touch screens, optional zoom buttons, zoom and pan. Pointer multi-select announces the number of squares changed. The decorative New puzzle animations are skipped when motion is reduced.
 - Axe scans cover the game, Settings, the theme editor, Help, High scores, the Win dialog, the share dialog and the mosaic gallery at phone and desktop widths.
 
 A real TalkBack check needs a phone. That was not possible on this machine. It is worth doing after installing the preview.

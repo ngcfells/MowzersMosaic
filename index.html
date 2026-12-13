@@ -38,7 +38,7 @@
     <a class="skip-link" href="#board">Skip to the board</a>
 
     <div class="app-shell">
-      <header class="app-header">
+      <header id="app-header" class="app-header">
         <a class="brand" href="./">
           <span class="brand-mark" aria-hidden="true">
             <span class="brand-tile tile-a"></span>
@@ -53,6 +53,31 @@
           </span>
         </a>
 
+        <div class="header-status">
+          <p id="status-text" class="status-text">Building your first mosaic…</p>
+          <span
+            id="game-timer"
+            class="game-timer"
+            role="timer"
+            aria-live="off"
+            aria-label="Solve time"
+            hidden
+          >
+            <span class="game-timer-label">Time</span>
+            <span id="game-timer-value">0:00</span>
+          </span>
+          <button
+            id="score-run-button"
+            class="button secondary small"
+            type="button"
+            aria-haspopup="dialog"
+            aria-controls="win-dialog"
+            hidden
+          >
+            Enter score
+          </button>
+        </div>
+
         <div class="header-actions">
           <button
             id="difficulty-button"
@@ -66,17 +91,6 @@
             <svg class="chip-chevron" viewBox="0 0 12 8" aria-hidden="true" focusable="false">
               <path d="M1 1.5 6 6.5l5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
             </svg>
-          </button>
-          <button
-            id="scores-button"
-            class="icon-button"
-            type="button"
-            aria-label="High scores"
-            aria-haspopup="dialog"
-            aria-controls="scores-dialog"
-            hidden
-          >
-            <span class="icon-slot" data-icon="trophy"></span>
           </button>
           <button
             id="help-button"
@@ -98,41 +112,58 @@
           >
             <span class="icon-slot" data-icon="settings"></span>
           </button>
+          <button
+            id="menu-button"
+            class="icon-button"
+            type="button"
+            aria-label="Menu"
+            aria-expanded="false"
+            aria-controls="app-menu"
+          >
+            <svg class="menu-glyph" viewBox="0 0 20 16" aria-hidden="true" focusable="false">
+              <path d="M2 2h16M2 8h16M2 14h16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+            </svg>
+          </button>
         </div>
+
+        <nav id="app-menu" class="app-menu" aria-label="Menu" hidden>
+          <button id="menu-puzzle-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="difficulty-dialog">
+            Choose puzzle
+          </button>
+          <button id="scores-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="scores-dialog" hidden>
+            <span class="icon-slot" data-icon="trophy"></span> High scores
+          </button>
+          <button id="share-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="share-dialog">
+            Share puzzle
+          </button>
+          <button id="gallery-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="gallery-dialog">
+            Your mosaics
+          </button>
+          <button id="credits-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="credits-dialog">
+            Credits
+          </button>
+          <button id="collapse-header-button" class="menu-item" type="button">
+            Hide top bar
+          </button>
+        </nav>
       </header>
+
+      <button
+        id="expand-header-button"
+        class="header-tab"
+        type="button"
+        aria-label="Show top bar"
+        aria-controls="app-header"
+        hidden
+      >
+        <svg viewBox="0 0 12 8" aria-hidden="true" focusable="false">
+          <path d="M1 1.5 6 6.5l5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </button>
 
       <main id="main">
         <section class="game-card" aria-label="Mosaic puzzle">
-          <div class="game-head">
-            <div class="status-row">
-              <p id="status-text" class="status-text">
-                Building your first mosaic…
-              </p>
-              <span
-                id="game-timer"
-                class="game-timer"
-                role="timer"
-                aria-live="off"
-                aria-label="Solve time"
-                hidden
-              >
-                <span class="game-timer-label">Time</span>
-                <span id="game-timer-value">0:00</span>
-              </span>
-              <button
-                id="score-run-button"
-                class="button secondary small"
-                type="button"
-                aria-haspopup="dialog"
-                aria-controls="win-dialog"
-                hidden
-              >
-                Enter score
-              </button>
-            </div>
-          </div>
-
-          <div class="board-tools">
+          <div id="board-tools" class="board-tools">
             <span id="board-zoom-label" class="board-tools-label">Board zoom</span>
             <span id="zoom-settings-hint" class="board-tools-hint" hidden>
               Zoom buttons in Settings
@@ -188,26 +219,6 @@
               </div>
             </div>
           </div>
-
-          <div class="legend" aria-label="Legend">
-            <span class="legend-item">
-              <span class="legend-swatch legend-unknown" aria-hidden="true"></span>
-              Unknown
-            </span>
-            <span class="legend-item">
-              <span class="legend-swatch legend-filled" aria-hidden="true"></span>
-              Filled
-            </span>
-            <span class="legend-item">
-              <span class="legend-swatch legend-clear" aria-hidden="true">
-                <span class="legend-clear-mark">×</span>
-              </span>
-              Clear
-            </span>
-            <span class="legend-tip">
-              Each number counts the filled squares around it, including itself.
-            </span>
-          </div>
         </section>
 
         <section id="hint-panel" class="hint-panel" aria-labelledby="hint-title" hidden>
@@ -229,28 +240,29 @@
         <p id="check-status" class="check-status" role="status" hidden></p>
 
         <div class="toolbar" role="group" aria-label="Game controls">
-          <div class="tool-group" role="group" aria-label="Tap action">
-            <button class="tool-button" data-tool="cycle" type="button" aria-pressed="true">
-              Cycle
+          <div class="tool-group history-group" role="group" aria-label="History">
+            <button id="undo-button" class="tool-button" type="button" aria-label="Undo" disabled>
+              <span aria-hidden="true">↶</span><span class="tool-text"> Undo</span>
             </button>
-            <button class="tool-button" data-tool="fill" type="button" aria-pressed="false">
-              Fill
+            <button
+              id="bookmark-button"
+              class="tool-button bookmark-button"
+              type="button"
+              data-position="none"
+              aria-describedby="bookmark-state"
+            >
+              <svg class="bookmark-star" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.3L12 17.1l-5.6 3 1.1-6.3-4.6-4.4 6.3-.9z" stroke-linejoin="round" />
+              </svg>
+              <span class="sr-only">Bookmark</span>
             </button>
-            <button class="tool-button" data-tool="clear" type="button" aria-pressed="false">
-              Clear
-            </button>
-            <button class="tool-button" data-tool="erase" type="button" aria-pressed="false">
-              Erase
+            <span id="bookmark-state" class="sr-only">No bookmark yet. Press to save this board.</span>
+            <button id="redo-button" class="tool-button" type="button" aria-label="Redo" disabled>
+              <span aria-hidden="true">↷</span><span class="tool-text"> Redo</span>
             </button>
           </div>
 
-          <div class="tool-group" role="group" aria-label="History and help">
-            <button id="undo-button" class="tool-button" type="button" disabled>
-              <span aria-hidden="true">↶</span> Undo
-            </button>
-            <button id="redo-button" class="tool-button" type="button" disabled>
-              <span aria-hidden="true">↷</span> Redo
-            </button>
+          <div class="tool-group" role="group" aria-label="Help">
             <button id="hint-button" class="tool-button" type="button" aria-controls="hint-panel">
               Hint
             </button>
@@ -263,44 +275,7 @@
             New puzzle
           </button>
         </div>
-
-        <p id="board-tip" class="tip">
-          Tap a square to cycle it. Press and hold, then drag to mark more squares the same
-          way. Pinch or use the zoom buttons to resize. Drag one finger on a large board to
-          scroll. Use the arrow keys and Enter for keyboard play.
-        </p>
       </main>
-
-      <footer class="app-footer">
-        <span>© 2026 Chris Fells · Speed scores. No ads. Just the mosaic.</span>
-        <button
-          id="share-button"
-          class="link-button"
-          type="button"
-          aria-haspopup="dialog"
-          aria-controls="share-dialog"
-        >
-          Share puzzle
-        </button>
-        <button
-          id="gallery-button"
-          class="link-button"
-          type="button"
-          aria-haspopup="dialog"
-          aria-controls="gallery-dialog"
-        >
-          Your mosaics
-        </button>
-        <button
-          id="credits-button"
-          class="link-button"
-          type="button"
-          aria-haspopup="dialog"
-          aria-controls="credits-dialog"
-        >
-          Credits
-        </button>
-      </footer>
     </div>
 
     <div id="live-region" class="sr-only" aria-live="polite" aria-atomic="true"></div>
@@ -325,15 +300,36 @@
         <section class="settings-section" aria-labelledby="settings-play-title">
           <h3 id="settings-play-title">Play</h3>
 
+          <div class="field settings-puzzle-row">
+            <span class="field-label" id="settings-puzzle-title">Puzzle</span>
+            <div class="inline-actions">
+              <span id="settings-puzzle-label" class="settings-puzzle-label">Gentle · 7×7</span>
+              <button
+                id="settings-puzzle-button"
+                class="button secondary small"
+                type="button"
+                aria-describedby="settings-puzzle-title settings-puzzle-label"
+                aria-haspopup="dialog"
+                aria-controls="difficulty-dialog"
+              >
+                Change puzzle size
+              </button>
+            </div>
+          </div>
+
           <div class="field">
             <label for="tap-action">Tap action</label>
-            <select id="tap-action">
+            <select id="tap-action" aria-describedby="tap-action-help">
+              <option value="natural">Tap fills, press and hold clears</option>
               <option value="cycle">Cycle: unknown, filled, clear</option>
               <option value="fill">Fill squares</option>
               <option value="clear">Clear squares</option>
               <option value="erase">Erase marks</option>
             </select>
-            <p class="field-help">The toolbar buttons change this too.</p>
+            <p id="tap-action-help" class="field-help">
+              Drag from a square to give the next squares the same mark. With a mouse, the
+              left button fills and the right button clears.
+            </p>
           </div>
 
           <div class="field">
@@ -378,7 +374,11 @@
               <option value="marks">Check marks and exclamation points</option>
               <option value="fade">Faded numbers and red warnings</option>
             </select>
-            <p class="field-help">Choose how met and impossible clues look.</p>
+            <p class="field-help">
+              Choose how met and impossible clues look. With faded numbers, a clue turns a
+              soft blue once every square around it is marked; a red border means the marks
+              around it do not add up.
+            </p>
           </div>
 
           <label class="switch-row" for="high-scores-toggle">
@@ -424,7 +424,7 @@
           <label class="switch-row" for="share-toggle">
             <span class="switch-copy">
               <span class="switch-title">Share links</span>
-              <span class="switch-help">Show Share puzzle at the bottom of the page.</span>
+              <span class="switch-help">Show Share puzzle in the menu.</span>
             </span>
             <input id="share-toggle" type="checkbox" role="switch" />
           </label>
@@ -556,6 +556,24 @@
           <h3 id="settings-access-title">Accessibility</h3>
 
           <div class="field">
+            <label for="text-size">Text size</label>
+            <select id="text-size">
+              <option value="85">Small (85%)</option>
+              <option value="100">Standard (100%)</option>
+              <option value="115">Large (115%)</option>
+              <option value="130">Larger (130%)</option>
+              <option value="150">Extra large (150%)</option>
+              <option value="175">Huge (175%)</option>
+              <option value="200">Maximum (200%)</option>
+            </select>
+            <p class="field-help">
+              Sizes the words and buttons around the board. Standard follows your device's text
+              size. The board's numbers grow with the squares; for bigger numbers use Clue numbers
+              below, or zoom.
+            </p>
+          </div>
+
+          <div class="field">
             <label for="win-effect">Win effect</label>
             <select id="win-effect">
               <option value="confetti">Confetti</option>
@@ -574,15 +592,18 @@
           <div class="field">
             <label for="shuffle-effect">New puzzle animation</label>
             <select id="shuffle-effect">
-              <option value="paws">Kitty paws</option>
+              <option value="paws">Cat arms</option>
               <option value="dog">Dog tail</option>
+              <option value="ufo">Flying saucers</option>
+              <option value="mechs">Mech battle</option>
               <option value="tiles">Flying tiles only</option>
               <option value="random">Random</option>
               <option value="none">None</option>
             </select>
             <p class="field-help">
-              The paws, the dog or the tiles move, and a few tiles fall away. Random picks
-              one of the three. Reduce motion turns the animation off.
+              Cat arms bat tiles off the board, a dog tail wags them away, flying saucers beam them
+              up (watch for the cow), or two mechs fight over the board until smoke clears to the
+              new one. Random picks any of them. Reduce motion turns the animation off.
             </p>
           </div>
 
@@ -731,6 +752,24 @@
     </dialog>
 
     <dialog
+      id="bookmark-dialog"
+      class="dialog dialog-small"
+      aria-labelledby="bookmark-title"
+      aria-describedby="bookmark-text"
+    >
+      <div class="dialog-head">
+        <h2 id="bookmark-title">Go back to your bookmark?</h2>
+      </div>
+      <div class="dialog-body">
+        <p id="bookmark-text" class="section-copy"></p>
+      </div>
+      <div class="dialog-actions">
+        <button class="button secondary" type="button" data-close="bookmark-dialog">Cancel</button>
+        <button id="bookmark-confirm" class="button primary" type="button">Go back</button>
+      </div>
+    </dialog>
+
+    <dialog
       id="difficulty-dialog"
       class="dialog"
       aria-labelledby="difficulty-title"
@@ -816,12 +855,28 @@
             how many filled squares are in the 3 × 3 block around it. The number square itself
             counts too.
           </p>
+          <div class="legend" aria-label="Legend">
+            <span class="legend-item">
+              <span class="legend-swatch legend-unknown" aria-hidden="true"></span>
+              Unknown
+            </span>
+            <span class="legend-item">
+              <span class="legend-swatch legend-filled" aria-hidden="true"></span>
+              Filled
+            </span>
+            <span class="legend-item">
+              <span class="legend-swatch legend-clear" aria-hidden="true">
+                <span class="legend-clear-mark">×</span>
+              </span>
+              Clear
+            </span>
+          </div>
         </section>
         <section>
           <h3>How to play</h3>
           <ol>
-            <li>Tap a square to cycle it: unknown, filled, clear.</li>
-            <li>Use the Fill, Clear and Erase buttons when you want to paint quickly. Drag across several squares to give them all the first square's mark.</li>
+            <li>Tap a square to fill it. Tap a filled square to mark it clear, and tap a clear square to make it unknown again. Press and hold goes the other way: unknown to clear, clear to filled, filled to unknown.</li>
+            <li>Tap or hold, then slide straight on into the next squares: they all get the same mark as the first square. One Undo takes back the whole stroke.</li>
             <li id="help-clue-step">A clue stays unmarked while squares in its 3 × 3 area are unknown. When all of them are filled or clear, a small check appears if the clue is met. An exclamation point means too many filled squares, or a clue that cannot be met.</li>
             <li>When every clue is met, the last squares fill themselves in and the mosaic is complete.</li>
             <li>Stuck? Press <strong>Hint</strong>. The first press explains the next step in plain words. Press <strong>Show me</strong> to mark that square. You get 3 hints on each board.</li>
@@ -830,24 +885,45 @@
         <section>
           <h3>Touch screens</h3>
           <p>
-            Tap a square to change it. Press and hold a square until a ring appears, then
-            drag to mark more squares with the first square's mark. Pinch two fingers on the board to zoom,
-            or use the zoom buttons when they are shown. Drag one finger to scroll a large
-            puzzle. Turn <strong>Zoom buttons</strong> on or off in Settings.
+            One finger marks squares: tap to fill (tap again for clear, then unknown), press and hold to clear (hold again for filled, then unknown), and slide on to
+            give the next squares the same mark. Two fingers move the board: spread or pinch
+            to zoom, and slide both fingers to move around a zoomed-in board.
+          </p>
+        </section>
+        <section>
+          <h3>Mouse and trackpad</h3>
+          <p>
+            Click a square to fill it (click again for clear, then unknown), or right-click it to mark it clear (right-click again for filled, then unknown). Hold either button
+            and drag to give the squares you pass the same mark. On a trackpad, a two-finger
+            click is a right-click.
+          </p>
+        </section>
+        <section>
+          <h3>Bookmark</h3>
+          <p>
+            The star between Undo and Redo saves one spot in your game. Press it to bookmark
+            the board. While you play it changes color: plain when you are on the bookmark,
+            red when you have played past it, and amber when you have undone back before it.
+            Press it again to go back to the bookmark; it asks first, and Undo brings you
+            back. To move the bookmark to the board you have now, press and hold the star,
+            or double-click it with a mouse.
           </p>
         </section>
         <section>
           <h3>Keyboard</h3>
           <dl class="shortcut-list">
             <div><dt>Arrow keys</dt><dd>Move around the board</dd></div>
+            <div><dt>Space or Enter</dt><dd>Tap the square: unknown, filled, clear, unknown</dd></div>
+            <div><dt>X</dt><dd>Hold the square: unknown, clear, filled, unknown</dd></div>
+            <div><dt>Hold Space, X, F or C + Arrow keys</dt><dd>Paint the same mark as you move, like a drag</dd></div>
             <div><dt>Shift + Arrow keys</dt><dd>Select a block of squares</dd></div>
-            <div><dt>Enter or Space</dt><dd>Change the selected square or block</dd></div>
-            <div><dt>F</dt><dd>Fill the selected square</dd></div>
-            <div><dt>C</dt><dd>Clear the selected square</dd></div>
-            <div><dt>Backspace</dt><dd>Reset the selected square</dd></div>
+            <div><dt>F / C</dt><dd>Fill or clear the square or block</dd></div>
+            <div><dt>Backspace</dt><dd>Reset the square or block</dd></div>
+            <div><dt>B</dt><dd>Bookmark, or go back to the bookmark</dd></div>
+            <div><dt>Shift + B</dt><dd>Move the bookmark here</dd></div>
             <div><dt>Ctrl + Z</dt><dd>Undo</dd></div>
             <div><dt>Ctrl + Shift + Z</dt><dd>Redo</dd></div>
-            <div><dt>Escape</dt><dd>Close a dialog</dd></div>
+            <div><dt>Escape</dt><dd>Close a dialog or the menu</dd></div>
           </dl>
         </section>
         <section>
@@ -865,7 +941,7 @@
           <h3>Daily mosaic and sharing</h3>
           <p>
             <strong>Daily mosaic</strong> in Choose a puzzle builds a 10 × 10 board from
-            today's date. <strong>Share puzzle</strong> at the bottom of the page copies a
+            today's date. <strong>Share puzzle</strong> in the menu (☰) copies a
             link with the exact board. Opening that link replaces the board on the other
             device.
           </p>
@@ -889,7 +965,7 @@
             help, win effects, reduced motion, music and sound. The Extras section turns hints,
             the logic rating, the daily mosaic, share links, the gallery, keyboard block
             selection and background puzzle building on or off. The New puzzle animation can be
-            kitty paws, a dog tail, flying tiles, or none. Tile marks are off by default; turn
+            cat arms batting the tiles, a wagging dog tail, flying saucers, a mech battle, flying tiles, or none. Tile marks are off by default; turn
             them on for a dot on filled squares and an × on clear squares. Clues currently
             use <strong id="help-clue-feedback">Check marks and exclamation points</strong>.
             The theme editor checks the contrast of your colors and marks each pair as

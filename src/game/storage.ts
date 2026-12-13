@@ -1,4 +1,4 @@
-import type { CellState } from './state';
+import type { Bookmark, CellState, Move } from './state';
 import type { DifficultyId, Puzzle } from './types';
 
 interface SavedGame {
@@ -9,7 +9,20 @@ interface SavedGame {
   elapsedMs?: number;
   timerTracked?: boolean;
   scoreSaved?: boolean;
+  history?: Move[][];
+  future?: Move[][];
+  bookmark?: Bookmark | null;
 }
+
+/** Undo and redo steps and the bookmark, kept with the board so a reload keeps them. */
+export interface SavedPlayHistory {
+  history: Move[][];
+  future: Move[][];
+  bookmark: Bookmark | null;
+}
+
+/** The most undo steps kept in storage; older ones are dropped. */
+export const MAX_SAVED_STEPS = 1000;
 
 export interface SavedRunState {
   timerTracked: boolean;
@@ -77,6 +90,7 @@ export function saveGame(
   cells: CellState[],
   elapsedMs = 0,
   run: SavedRunState = { timerTracked: true, scoreSaved: false },
+  play?: SavedPlayHistory,
 ): void {
   const saved: SavedGame = {
     version: 1,
@@ -86,6 +100,20 @@ export function saveGame(
     elapsedMs: Math.max(0, Math.round(Number.isFinite(elapsedMs) ? elapsedMs : 0)),
     timerTracked: run.timerTracked,
     scoreSaved: run.scoreSaved,
+    ...(play
+      ? {
+          history: play.history.slice(-MAX_SAVED_STEPS),
+          future: play.future.slice(-MAX_SAVED_STEPS),
+          // Dropped old steps move the bookmark's depth down by the same count.
+          bookmark: play.bookmark && {
+            cells: play.bookmark.cells.slice(),
+            depth: Math.max(
+              0,
+              play.bookmark.depth - Math.max(0, play.history.length - MAX_SAVED_STEPS),
+            ),
+          },
+        }
+      : {}),
   };
   try {
     localStorage.setItem(GAME_KEY, JSON.stringify(saved));
@@ -100,6 +128,7 @@ export function loadGame(): {
   elapsedMs: number;
   timerTracked: boolean;
   scoreSaved: boolean;
+  play: SavedPlayHistory;
 } | null {
   try {
     const raw = localStorage.getItem(GAME_KEY);
@@ -127,8 +156,52 @@ export function loadGame(): {
         ? parsed.timerTracked
         : !cells.some((value) => value !== 0);
     const scoreSaved = parsed.scoreSaved === true;
-    return { puzzle: parsed.puzzle, cells, elapsedMs, timerTracked, scoreSaved };
+    const size = cells.length;
+    const play: SavedPlayHistory = {
+      history: readSteps(parsed.history, size),
+      future: readSteps(parsed.future, size),
+      bookmark: readBookmark(parsed.bookmark, size),
+    };
+    return { puzzle: parsed.puzzle, cells, elapsedMs, timerTracked, scoreSaved, play };
   } catch {
     return null;
   }
+}
+
+function isCellState(value: unknown): value is CellState {
+  return value === 0 || value === 1 || value === 2;
+}
+
+/** Saved undo steps, or none at all if any step is damaged. */
+function readSteps(value: unknown, size: number): Move[][] {
+  if (!Array.isArray(value)) return [];
+  const steps: Move[][] = [];
+  for (const step of value.slice(-MAX_SAVED_STEPS)) {
+    if (!Array.isArray(step) || step.length === 0) return [];
+    const moves: Move[] = [];
+    for (const move of step) {
+      const { index, from, to } = (move ?? {}) as Partial<Move>;
+      if (
+        typeof index !== 'number' ||
+        !Number.isInteger(index) ||
+        index < 0 ||
+        index >= size ||
+        !isCellState(from) ||
+        !isCellState(to)
+      ) {
+        return [];
+      }
+      moves.push({ index, from, to });
+    }
+    steps.push(moves);
+  }
+  return steps;
+}
+
+function readBookmark(value: unknown, size: number): Bookmark | null {
+  if (!value || typeof value !== 'object') return null;
+  const { cells, depth } = value as Partial<Bookmark>;
+  if (!Array.isArray(cells) || cells.length !== size || !cells.every(isCellState)) return null;
+  if (typeof depth !== 'number' || !Number.isInteger(depth) || depth < 0) return null;
+  return { cells: cells.slice(), depth };
 }

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { clickMenuItem } from './helpers';
 import { MUSIC_TRACKS } from '../src/audio/music';
 
 async function openMusicSettings(page: Page): Promise<void> {
@@ -190,7 +191,7 @@ test('credits, artists, licenses and local music files are present', async ({ pa
   await openMusicSettings(page);
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.locator('#settings-dialog')).toBeHidden();
-  await page.locator('#credits-button').click();
+  await clickMenuItem(page, 'credits-button');
   await expect(page.locator('#credits-dialog')).toBeVisible();
   await expect(page.locator('#music-credit-list li')).toHaveCount(MUSIC_TRACKS.length);
 

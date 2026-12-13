@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { clickMenuItem, expectMenuItem, openPuzzleSize } from './helpers';
 
 async function openGame(page: Page): Promise<void> {
   await page.goto('/');
@@ -23,6 +24,9 @@ async function solveGentle(page: Page): Promise<void> {
   });
   expect(saved).not.toBeNull();
   const solution: number[] = saved.puzzle.solution;
+  // A real tap just before ignores the next click for a moment (the click that follows
+  // the tap); let that pass so the scripted clicks below all count.
+  await page.waitForTimeout(500);
 
   for (let index = 0; index < solution.length; index += 1) {
     const isOpen = await page
@@ -47,7 +51,7 @@ async function enableHighScores(page: Page): Promise<void> {
   await expect(toggle).not.toBeChecked();
   await toggle.check();
   await page.getByRole('button', { name: 'Done' }).click();
-  await expect(page.locator('#scores-button')).toBeVisible();
+  await expectMenuItem(page.locator('#scores-button'), true);
 }
 
 test('game screen has no WCAG A/AA axe issues', async ({ page }) => {
@@ -81,8 +85,7 @@ test('settings, theme, difficulty and help have no WCAG A/AA axe issues', async 
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.locator('#settings-dialog')).toBeHidden();
 
-  await page.locator('#difficulty-button').click();
-  await expect(page.locator('#difficulty-dialog')).toBeVisible();
+  await openPuzzleSize(page);
   await expectNoAxeViolations(page, 'difficulty');
   await page.locator('[data-close="difficulty-dialog"]').click();
 
@@ -92,13 +95,13 @@ test('settings, theme, difficulty and help have no WCAG A/AA axe issues', async 
   await page.locator('[data-close="help-dialog"]').first().click();
   await expect(page.locator('#help-dialog')).toBeHidden();
 
-  await page.locator('#credits-button').click();
+  await clickMenuItem(page, 'credits-button');
   await expect(page.locator('#credits-dialog')).toBeVisible();
   await expectNoAxeViolations(page, 'credits');
   await page.locator('#credits-dialog [data-close="credits-dialog"]').first().click();
   await expect(page.locator('#credits-dialog')).toBeHidden();
 
-  await page.locator('#scores-button').click();
+  await clickMenuItem(page, 'scores-button');
   await expect(page.locator('#scores-dialog')).toBeVisible();
   await expect(page.locator('#scores-empty')).toBeVisible();
   await expectNoAxeViolations(page, 'high scores');
@@ -115,18 +118,14 @@ test('a new game starts without clue marks and board tools stay fixed', async ({
   const touchScreen = await page.evaluate(() => navigator.maxTouchPoints > 0);
   const zoom = page.locator('.zoom-controls');
   if (touchScreen) {
-    await expect(zoom).toBeHidden();
-    await expect(page.locator('#board-zoom-label')).toHaveText('Pinch to zoom');
-    await expect(page.locator('#zoom-settings-hint')).toBeVisible();
-    await expect(page.locator('#board-tip')).toContainText('Pinch with two fingers');
+    // Touch screens pinch to zoom: the zoom row gives its room to the board.
+    await expect(page.locator('#board-tools')).toBeHidden();
   } else {
     await expect(zoom).toBeVisible();
     await expect(page.locator('#board-zoom-label')).toHaveText('Board zoom');
-    await expect(page.locator('#zoom-settings-hint')).toBeHidden();
-    await expect(page.locator('#board-tip')).toContainText('Use the zoom buttons');
   }
 
-  const tools = page.locator('.board-tools');
+  const tools = page.locator('.toolbar');
   const board = page.locator('#board-viewport');
   const toolsBefore = await tools.boundingBox();
   const boardBefore = await board.boundingBox();
@@ -150,7 +149,6 @@ test('tile marks are off by default and can be turned on', async ({ page }) => {
   await first.click();
   await expect(first).toHaveClass(/is-filled/);
   await expect(first.locator('.cell-state')).toBeHidden();
-  await expect(page.locator('.legend-clear-mark')).toBeHidden();
 
   await page.locator('#settings-button').click();
   const toggle = page.locator('#tile-marks-toggle');
@@ -161,7 +159,6 @@ test('tile marks are off by default and can be turned on', async ({ page }) => {
   await expect(page.locator('html')).toHaveClass(/tile-marks/);
   await expect(first.locator('.cell-state')).toBeVisible();
   await expect(first.locator('.cell-state')).toHaveText('•');
-  await expect(page.locator('.legend-clear-mark')).toBeVisible();
 
   const second = page.locator('.cell[data-index="1"]');
   await second.click();
@@ -207,7 +204,7 @@ test('mouse drag marks a row and one undo removes the stroke', async ({ page }) 
   }
 });
 
-test('mouse drag keeps the first square mark', async ({ page }) => {
+test('mouse drag gives every square the mark the first square just got', async ({ page }) => {
   await openGame(page);
   const origin = page.locator('.cell[data-index="0"]');
   await origin.click();
@@ -224,8 +221,9 @@ test('mouse drag keeps the first square mark', async ({ page }) => {
   });
   await page.mouse.up();
 
+  // Pressing the filled square turns it clear, and the drag carries clear along.
   for (const index of [0, 1, 2, 3, 4]) {
-    await expect(page.locator(`.cell[data-index="${index}"]`)).toHaveClass(/is-filled/);
+    await expect(page.locator(`.cell[data-index="${index}"]`)).toHaveClass(/is-clear/);
   }
 });
 
@@ -247,14 +245,14 @@ test('New puzzle sends paws from a random side and reveals the next board', asyn
   expect(await readSeed()).toBe(seedBefore);
   await expect(page.locator('#board')).toHaveClass(/is-shuffling/);
   await expect(page.locator('.cell[data-index="0"]')).toBeFocused();
-  await expect(layer.locator('.paw-shuffle-paw')).toHaveCount(3);
+  await expect(layer.locator('.cat-arm')).toHaveCount(2);
   await expect(layer.locator('.paw-falling-tile')).toHaveCount(2);
   const direction = await layer.getAttribute('data-direction');
   expect(direction).toMatch(/^(left|right|top|bottom)$/);
 
   await expect(layer).toBeHidden({ timeout: 10_000 });
   await expect(page.locator('#board')).not.toHaveClass(/is-shuffling/);
-  await expect(layer.locator('.paw-shuffle-paw')).toHaveCount(0);
+  await expect(layer.locator('.cat-arm')).toHaveCount(0);
   await expect.poll(readSeed).not.toBe(seedBefore);
   await expect(page.locator('.cell')).toHaveCount(49);
   await expect(page.locator('#generating-overlay')).toBeHidden();
@@ -272,7 +270,7 @@ test('New puzzle skips the paw shuffle when motion is reduced', async ({ page })
 
   await page.locator('#new-puzzle-button').click();
   await expect(page.locator('#paw-shuffle-layer')).toBeHidden();
-  await expect(page.locator('.paw-shuffle-paw')).toHaveCount(0);
+  await expect(page.locator('.cat-arm')).toHaveCount(0);
   await expect.poll(readSeed).not.toBe(seedBefore);
   await expect(page.locator('.cell')).toHaveCount(49);
   await expect(page.locator('#generating-overlay')).toBeHidden();
@@ -280,7 +278,7 @@ test('New puzzle skips the paw shuffle when motion is reduced', async ({ page })
 
 test('large boards bat whole rows instead of every cell', async ({ page }) => {
   await openGame(page);
-  await page.locator('#difficulty-button').click();
+  await openPuzzleSize(page);
   await page.locator('#custom-width').evaluate((input) => {
     const element = input as HTMLInputElement;
     element.value = '18';
@@ -302,7 +300,7 @@ test('large boards bat whole rows instead of every cell', async ({ page }) => {
   await expect(page.locator('.board-row')).toHaveCount(18);
   await expect(page.locator('.board-row[style*="--shuffle-delay"]')).toHaveCount(18);
   await expect(page.locator('.cell[style*="--shuffle-delay"]')).toHaveCount(0);
-  await expect(layer.locator('.paw-shuffle-paw')).toHaveCount(3);
+  await expect(layer.locator('.cat-arm')).toHaveCount(2);
 
   await expect(layer).toBeHidden({ timeout: 10_000 });
   await expect(page.locator('#board')).not.toHaveClass(/is-shuffling-large/);
@@ -392,7 +390,7 @@ test('status changes do not move the board at 320px with 200 percent text', asyn
         return rect ? rect.top + window.scrollY : 0;
       };
       return {
-        tools: top('.board-tools'),
+        tools: top('.toolbar'),
         board: top('#board-viewport'),
         width: document.documentElement.scrollWidth,
         viewport: window.innerWidth,
@@ -516,7 +514,7 @@ test('speed score saves a name and stays on the device', async ({ page }) => {
 
   await page.keyboard.press('Escape');
   await expect(page.locator('#win-dialog')).toBeHidden();
-  await page.locator('#scores-button').click();
+  await clickMenuItem(page, 'scores-button');
   await expect(page.locator('#scores-dialog')).toBeVisible();
   await expect(page.locator('#scores-content')).toContainText('Ada');
   await expect(page.locator('#scores-content')).toContainText('Gentle');
@@ -526,7 +524,7 @@ test('speed score saves a name and stays on the device', async ({ page }) => {
   await page.reload();
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('#score-run-button')).toBeHidden();
-  await page.locator('#scores-button').click();
+  await clickMenuItem(page, 'scores-button');
   await expect(page.locator('#scores-dialog')).toBeVisible();
   await expect(page.locator('#scores-content')).toContainText('Ada');
 });
@@ -535,7 +533,7 @@ test('high scores controls start hidden before the app loads', async ({ browser 
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto('/');
-  await expect(page.locator('#scores-button')).toBeHidden();
+  await expectMenuItem(page.locator('#scores-button'), false);
   await expect(page.locator('#game-timer')).toBeHidden();
   await expect(page.locator('#score-run-button')).toBeHidden();
   await expect(page.locator('#high-scores-toggle')).not.toBeChecked();
@@ -563,7 +561,7 @@ test('high scores are off by default and keep saved scores when turned on', asyn
   });
   await page.reload();
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('#scores-button')).toBeHidden();
+  await expectMenuItem(page.locator('#scores-button'), false);
   await expect(page.locator('#game-timer')).toBeHidden();
 
   await page.locator('.cell[data-index="0"]').click();
@@ -582,7 +580,7 @@ test('high scores are off by default and keep saved scores when turned on', asyn
   await expectNoAxeViolations(page, 'settings with high scores off');
   await toggle.check();
   await page.getByRole('button', { name: 'Done' }).click();
-  await expect(page.locator('#scores-button')).toBeVisible();
+  await expectMenuItem(page.locator('#scores-button'), true);
   await expect(page.locator('#game-timer')).toBeVisible();
   await expect(page.locator('#score-run-button')).toBeVisible();
 
@@ -593,7 +591,7 @@ test('high scores are off by default and keep saved scores when turned on', asyn
   await page.keyboard.press('Escape');
   await expect(page.locator('#win-dialog')).toBeHidden();
 
-  await page.locator('#scores-button').click();
+  await clickMenuItem(page, 'scores-button');
   await expect(page.locator('#scores-dialog')).toBeVisible();
   await expect(page.locator('#scores-content')).toContainText('Ada');
   await expectNoAxeViolations(page, 'high scores after turning them on');
@@ -602,20 +600,20 @@ test('high scores are off by default and keep saved scores when turned on', asyn
   await page.locator('#settings-button').click();
   await page.locator('#high-scores-toggle').uncheck();
   await page.getByRole('button', { name: 'Done' }).click();
-  await expect(page.locator('#scores-button')).toBeHidden();
+  await expectMenuItem(page.locator('#scores-button'), false);
   await expect(page.locator('#game-timer')).toBeHidden();
   await expect(page.locator('#score-run-button')).toBeHidden();
 
   await page.reload();
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('#scores-button')).toBeHidden();
+  await expectMenuItem(page.locator('#scores-button'), false);
   await page.locator('#settings-button').click();
   await expect(page.locator('#high-scores-toggle')).not.toBeChecked();
   await page.locator('#high-scores-toggle').check();
   await page.getByRole('button', { name: 'Done' }).click();
-  await expect(page.locator('#scores-button')).toBeVisible();
+  await expectMenuItem(page.locator('#scores-button'), true);
 
-  await page.locator('#scores-button').click();
+  await clickMenuItem(page, 'scores-button');
   await expect(page.locator('#scores-dialog')).toBeVisible();
   await expect(page.locator('#scores-content')).toContainText('Ada');
   await expectNoAxeViolations(page, 'restored high scores');
@@ -652,7 +650,7 @@ test('a finished run can be scored after closing or reloading', async ({ page })
   await page.reload();
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('#score-run-button')).toBeHidden();
-  await page.locator('#scores-button').click();
+  await clickMenuItem(page, 'scores-button');
   await expect(page.locator('#scores-content')).toContainText('Grace');
 });
 
@@ -712,7 +710,7 @@ test('a save from before speed scoring stays untimed', async ({ page }) => {
   await expect(page.locator('#win-score-note')).toContainText('before speed scoring');
   await page.keyboard.press('Escape');
   await expect(page.locator('#score-run-button')).toBeHidden();
-  await page.locator('#scores-button').click();
+  await clickMenuItem(page, 'scores-button');
   await expect(page.locator('#scores-empty')).toBeVisible();
 });
 
@@ -841,7 +839,7 @@ test('PWA manifest, offline status and iPhone install help', async ({ page }) =>
 
 test('custom width and height make a rectangular board', async ({ page }) => {
   await openGame(page);
-  await page.locator('#difficulty-button').click();
+  await openPuzzleSize(page);
   await expect(page.locator('#difficulty-dialog')).toBeVisible();
   await expect(page.locator('#custom-width')).toHaveValue('12');
   await expect(page.locator('#custom-height')).toHaveValue('12');
@@ -880,7 +878,7 @@ test('custom width and height make a rectangular board', async ({ page }) => {
   await page.reload();
   await expect(page.locator('.cell')).toHaveCount(96, { timeout: 30_000 });
   await expect(page.locator('#difficulty-button')).toContainText('Custom · 12×8');
-  await page.locator('#difficulty-button').click();
+  await openPuzzleSize(page);
   await expect(page.locator('#custom-width')).toHaveValue('12');
   await expect(page.locator('#custom-height')).toHaveValue('8');
   await expect(page.locator('#custom-clues')).toHaveValue('36');
@@ -929,7 +927,7 @@ test('text reflows at 320px with 200 percent text', async ({ page }) => {
   };
   await expectNoPageOverflow('game');
 
-  await page.locator('#scores-button').click();
+  await clickMenuItem(page, 'scores-button');
   await expect(page.locator('#scores-dialog')).toBeVisible();
   await expectNoPageOverflow('high scores');
   await page.locator('[data-close="scores-dialog"]').first().click();
@@ -956,7 +954,7 @@ test('text reflows at 320px with 200 percent text', async ({ page }) => {
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.locator('#settings-dialog')).toBeHidden();
 
-  await page.locator('#difficulty-button').click();
+  await openPuzzleSize(page);
   await expect(page.locator('#difficulty-dialog')).toBeVisible();
   await expectNoPageOverflow('difficulty');
   await page.locator('[data-close="difficulty-dialog"]').click();
@@ -988,7 +986,7 @@ test('custom grid starts at 320px with 200 percent text', async ({ page }) => {
     document.documentElement.style.fontSize = '200%';
   });
 
-  await page.locator('#difficulty-button').click();
+  await openPuzzleSize(page);
   await expect(page.locator('#difficulty-dialog')).toBeVisible();
   const customField = page.locator('#custom-difficulty-field');
   await customField.scrollIntoViewIfNeeded();
@@ -1028,9 +1026,9 @@ test('custom grid starts at 320px with 200 percent text', async ({ page }) => {
 test.describe('touch input', () => {
   test.use({ hasTouch: true });
 
-  test('tap, tools, two-way pinch zoom and one-finger pan work', async ({ page }) => {
+  test('tap, second tap, two-way pinch zoom and two-finger pan work', async ({ page }) => {
     await openGame(page);
-    await page.locator('#difficulty-button').tap();
+    await openPuzzleSize(page);
     await page.locator('#custom-width').evaluate((input) => {
       const element = input as HTMLInputElement;
       element.value = '16';
@@ -1047,9 +1045,7 @@ test.describe('touch input', () => {
 
     const zoomControls = page.locator('.zoom-controls');
     await expect(zoomControls).toBeHidden();
-    await expect(page.locator('#board-zoom-label')).toHaveText('Pinch to zoom');
-    await expect(page.locator('#zoom-settings-hint')).toBeVisible();
-    await expect(page.locator('#board-tip')).toContainText('Pinch with two fingers');
+    await expect(page.locator('#board-tools')).toBeHidden();
 
     const undersized = await page.locator('button').evaluateAll((buttons) =>
       buttons
@@ -1078,12 +1074,11 @@ test.describe('touch input', () => {
     await first.tap();
     await expect(first).toHaveAttribute('aria-label', /filled/);
 
-    await page.locator('.tool-button[data-tool="clear"]').tap();
-    await expect(page.locator('.tool-button[data-tool="clear"]')).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    // A quick tap fills; a second quick tap on the filled square clears it.
     const second = page.locator('.cell[data-index="1"]');
+    await second.tap();
+    await expect(second).toHaveAttribute('aria-label', /filled/);
+    await page.waitForTimeout(400);
     await second.tap();
     await expect(second).toHaveAttribute('aria-label', /clear/);
 
@@ -1172,16 +1167,21 @@ test.describe('touch input', () => {
     await page.locator('#board-viewport').evaluate((element) => {
       element.scrollLeft = 0;
     });
+    // One finger marks squares, so panning takes two fingers sliding together.
     const startX = viewport!.x + viewport!.width * 0.8;
     const endX = viewport!.x + viewport!.width * 0.2;
+    const panPoints = (x: number) => [
+      { x: x - 28, y: focalY, id: 1, radiusX: 8, radiusY: 8, force: 1 },
+      { x: x + 28, y: focalY, id: 2, radiusX: 8, radiusY: 8, force: 1 },
+    ];
     await client.send('Input.dispatchTouchEvent', {
       type: 'touchStart',
-      touchPoints: [{ x: startX, y: focalY }],
+      touchPoints: panPoints(startX),
     });
     for (let step = 1; step <= 6; step += 1) {
       await client.send('Input.dispatchTouchEvent', {
         type: 'touchMove',
-        touchPoints: [{ x: startX + ((endX - startX) * step) / 6, y: focalY }],
+        touchPoints: panPoints(startX + ((endX - startX) * step) / 6),
       });
     }
     await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -1229,12 +1229,12 @@ test.describe('touch input', () => {
     const fifth = page.locator('.cell[data-index="5"]');
     await expect(fifth).toHaveAttribute('aria-label', /unknown/);
     await fifth.tap();
-    await expect(fifth).toHaveAttribute('aria-label', /clear/);
+    await expect(fifth).toHaveAttribute('aria-label', /filled/);
   });
 
   test('long press then drag marks several squares without scrolling', async ({ page }) => {
     await openGame(page);
-    await page.locator('#difficulty-button').tap();
+    await openPuzzleSize(page);
     await page.locator('#custom-width').evaluate((input) => {
       const element = input as HTMLInputElement;
       element.value = '16';
@@ -1248,7 +1248,6 @@ test.describe('touch input', () => {
     await page.locator('#start-puzzle-button').tap();
     await expect(page.locator('.cell')).toHaveCount(256, { timeout: 30_000 });
     await expect(page.locator('#generating-overlay')).toBeHidden({ timeout: 30_000 });
-    await expect(page.locator('#board-tip')).toContainText('Press and hold');
 
     const startCell = page.locator('.cell[data-index="8"]');
     const endCell = page.locator('.cell[data-index="4"]');
@@ -1288,8 +1287,9 @@ test.describe('touch input', () => {
     await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await client.detach();
 
+    // Press and hold turns an unknown square clear, and the drag carries clear along.
     for (const index of [4, 5, 6, 7, 8]) {
-      await expect(page.locator(`.cell[data-index="${index}"]`)).toHaveClass(/is-filled/);
+      await expect(page.locator(`.cell[data-index="${index}"]`)).toHaveClass(/is-clear/);
     }
     await expect(startCell).not.toHaveClass(/is-multi-origin/);
     await expect
@@ -1348,7 +1348,7 @@ test.describe('touch input', () => {
     await openGame(page);
     const controls = page.locator('.zoom-controls');
     await expect(controls).toBeHidden();
-    await expect(page.locator('#board-zoom-label')).toHaveText('Pinch to zoom');
+    await expect(page.locator('#board-tools')).toBeHidden();
 
     await page.locator('#settings-button').tap();
     await expect(page.locator('#zoom-buttons-row')).toBeVisible();
@@ -1358,8 +1358,6 @@ test.describe('touch input', () => {
     await page.getByRole('button', { name: 'Done' }).tap();
     await expect(controls).toBeVisible();
     await expect(page.locator('#board-zoom-label')).toHaveText('Board zoom');
-    await expect(page.locator('#zoom-settings-hint')).toBeHidden();
-    await expect(page.locator('#board-tip')).toContainText('Pinch or use the zoom buttons');
 
     const first = page.locator('.cell[data-index="0"]');
     const widthBefore = await first.evaluate((cell) => cell.getBoundingClientRect().width);
@@ -1379,9 +1377,7 @@ test.describe('touch input', () => {
     await toggle.uncheck();
     await page.getByRole('button', { name: 'Done' }).tap();
     await expect(controls).toBeHidden();
-    await expect(page.locator('#board-zoom-label')).toHaveText('Pinch to zoom');
-    await expect(page.locator('#zoom-settings-hint')).toBeVisible();
-    await expect(page.locator('#board-tip')).toContainText('Pinch with two fingers');
+    await expect(page.locator('#board-tools')).toBeHidden();
   });
 
   test('dialogs stay inside a notched phone screen', async ({ page }) => {
