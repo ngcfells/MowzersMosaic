@@ -1,35 +1,55 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 const root = process.cwd();
 const dist = path.join(root, 'dist');
 const work = path.join(tmpdir(), `mosaic-plus-pages-${process.pid}`);
-const remote = 'https://github.com/ngcfells/MosaicPlus.git';
+
+function run(args, options = {}) {
+  return execFileSync('git', args, { cwd: root, ...options });
+}
 
 if (!existsSync(dist)) {
   throw new Error('dist is missing. Run bun run build first.');
 }
 
-const branch = execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: root })
-  .toString()
-  .trim();
+const branch = run(['rev-parse', '--abbrev-ref', 'HEAD']).toString().trim();
 if (branch !== 'main') throw new Error('Deploy from main.');
 
-const dirty = execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], {
-  cwd: root,
-})
+// HANDOFF.md is a local note and is never part of the site.
+const changes = run(['status', '--porcelain'])
   .toString()
-  .trim();
-if (dirty) throw new Error('Commit your changes before deploying.');
+  .split('\n')
+  .map((line) => line.trim())
+  .filter((line) => line && line !== '?? HANDOFF.md');
+if (changes.length > 0) {
+  throw new Error(`Commit your changes before deploying:\n${changes.join('\n')}`);
+}
+
+run(['fetch', '--quiet', 'origin', 'main']);
+const head = run(['rev-parse', 'HEAD']).toString().trim();
+const remoteHead = run(['rev-parse', 'origin/main']).toString().trim();
+if (head !== remoteHead) throw new Error('Push main before deploying.');
+
+const version = JSON.parse(readFileSync(path.join(dist, 'version.json'), 'utf8')).version;
+const remote = run(['remote', 'get-url', 'origin']).toString().trim();
+
+rmSync(work, { recursive: true, force: true });
+mkdirSync(work, { recursive: true });
 
 function git(args, options = {}) {
   return execFileSync('git', args, { cwd: work, stdio: 'inherit', ...options });
 }
-
-rmSync(work, { recursive: true, force: true });
-mkdirSync(work, { recursive: true });
 
 try {
   for (const entry of readdirSync(dist)) {
@@ -37,10 +57,6 @@ try {
   }
   // GitHub Pages runs Jekyll unless this file is present.
   writeFileSync(path.join(work, '.nojekyll'), '');
-
-  const version = execFileSync('git', ['rev-parse', '--short=7', 'HEAD'], { cwd: root })
-    .toString()
-    .trim();
 
   // One commit per deploy keeps the published branch small.
   git(['init', '-q']);
@@ -51,7 +67,7 @@ try {
   git(['push', '-q', '--force', 'origin', 'gh-pages'], {
     env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
   });
-  console.log(`Published ${version} to gh-pages.`);
+  console.log(`Pushed ${version} to gh-pages. Pages will publish it shortly.`);
 } finally {
   rmSync(work, { recursive: true, force: true });
 }
