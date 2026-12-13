@@ -3929,6 +3929,12 @@ export class MosaicApp {
 
   /** Start a new board of the same size and settings, with the animation. */
   private newGame(): void {
+    const current = this.game?.puzzle;
+    // The daily mosaic has one seed for the day, so New Game replays it.
+    if (current?.daily) {
+      this.startFromPuzzle(current, true);
+      return;
+    }
     const params = this.paramsForCurrentGame() ?? generationParams(this.settings);
     const ready = this.takePrefetched(params);
     if (ready) this.startFromPuzzle(ready, true);

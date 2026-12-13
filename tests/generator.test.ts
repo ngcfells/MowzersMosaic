@@ -39,6 +39,55 @@ function checkPuzzle(puzzle: ReturnType<typeof generatePuzzle>): void {
   );
 }
 
+function largestRegion(grid: number[], width: number, height: number): number {
+  const seen = new Uint8Array(grid.length);
+  let largest = 0;
+  for (let start = 0; start < grid.length; start += 1) {
+    if (seen[start]) continue;
+    const value = grid[start];
+    const stack = [start];
+    seen[start] = 1;
+    let size = 0;
+    while (stack.length > 0) {
+      const index = stack.pop();
+      if (index === undefined) continue;
+      size += 1;
+      const x = index % width;
+      const y = Math.floor(index / width);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+        const next = ny * width + nx;
+        if (!seen[next] && grid[next] === value) {
+          seen[next] = 1;
+          stack.push(next);
+        }
+      }
+    }
+    if (size > largest) largest = size;
+  }
+  return largest;
+}
+
+function transitions(grid: number[], width: number, height: number): number {
+  let different = 0;
+  let pairs = 0;
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (x + 1 < width) {
+        pairs += 1;
+        if (grid[y * width + x] !== grid[y * width + x + 1]) different += 1;
+      }
+      if (y + 1 < height) {
+        pairs += 1;
+        if (grid[y * width + x] !== grid[(y + 1) * width + x]) different += 1;
+      }
+    }
+  }
+  return different / pairs;
+}
+
 describe('puzzle generator', () => {
   it('makes a unique, logical gentle puzzle', () => {
     const puzzle = generatePuzzle({
@@ -174,6 +223,28 @@ describe('puzzle generator', () => {
       expect(puzzle.minFilledRatio).toBe(0.35);
       expect(puzzle.maxFilledRatio).toBe(0.5);
       checkPuzzle(puzzle);
+    }
+  });
+
+  it('keeps a 10 by 16 board speckled with rare 0 and 9 clues', () => {
+    for (const seed of [1, 3, 4]) {
+      const puzzle = generatePuzzle({
+        width: 10,
+        height: 16,
+        clueRatio: 0.4,
+        difficulty: 'custom',
+        seed,
+        timeBudgetMs: 2500,
+        minFilledRatio: 0.35,
+        maxFilledRatio: 0.5,
+      });
+      checkPuzzle(puzzle);
+      const visible = puzzle.clues.filter((clue) => clue >= 0);
+      const extremes = visible.filter((clue) => clue === 0 || clue === 9).length;
+      expect(extremes).toBeGreaterThanOrEqual(1);
+      expect(extremes).toBeLessThanOrEqual(4);
+      expect(largestRegion(puzzle.solution, 10, 16)).toBeLessThanOrEqual(64);
+      expect(transitions(puzzle.solution, 10, 16)).toBeGreaterThan(0.26);
     }
   });
 

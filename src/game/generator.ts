@@ -91,10 +91,48 @@ function makeSolution(
   return solution;
 }
 
+/** The size of the largest 4-connected group of one colour. */
+function largestSameRegion(grid: number[], width: number, height: number): number {
+  const seen = new Uint8Array(grid.length);
+  let largest = 0;
+  for (let start = 0; start < grid.length; start += 1) {
+    if (seen[start]) continue;
+    const value = grid[start];
+    const stack = [start];
+    seen[start] = 1;
+    let size = 0;
+    while (stack.length > 0) {
+      const index = stack.pop();
+      if (index === undefined) continue;
+      size += 1;
+      const x = index % width;
+      const y = Math.floor(index / width);
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ] as const) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+        const next = ny * width + nx;
+        if (!seen[next] && grid[next] === value) {
+          seen[next] = 1;
+          stack.push(next);
+        }
+      }
+    }
+    if (size > largest) largest = size;
+  }
+  return largest;
+}
+
 /**
- * Make a softer mosaic for smaller boards. One smoothing pass turns random
- * cells into small groups. That gives the clue mix more 1 to 8 values, while
- * 0 and 9 stay at the rare edges.
+ * Make a speckled mosaic for smaller boards. Short patches, one or two cells
+ * wide and one or two rows tall, give the clue remover a little structure without making
+ * large blocks. The board check also rejects any single patch over 40% of the
+ * board, so one colour never covers half the screen.
  */
 function makeOrganicSolution(
   width: number,
@@ -104,30 +142,23 @@ function makeOrganicSolution(
   maxFilledRatio = 0.76,
 ): number[] | null {
   const total = width * height;
-  let grid: number[] = [];
-  for (let index = 0; index < total; index += 1) grid.push(random() < 0.5 ? 1 : 0);
-
-  const smoothed: number[] = grid.slice();
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      let filled = 0;
-      let count = 0;
-      for (let dy = -1; dy <= 1; dy += 1) {
-        for (let dx = -1; dx <= 1; dx += 1) {
-          const nx = x + dx;
-          const ny = y + dy;
-          if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
-          count += 1;
-          if (grid[ny * width + nx] === 1) filled += 1;
+  const grid: number[] = [];
+  for (let rowStart = 0; rowStart < height; ) {
+    const rowHeight = random() < 0.5 ? 1 : 2;
+    const rowEnd = Math.min(height, rowStart + rowHeight);
+    // Short patches of mixed height make a patchwork, not a regular grid.
+    let x = 0;
+    while (x < width) {
+      const blockWidth = Math.min(width - x, 1 + Math.floor(random() * 2));
+      const value = random() < 0.5 ? 1 : 0;
+      for (let y = rowStart; y < rowEnd; y += 1) {
+        for (let cell = x; cell < x + blockWidth; cell += 1) {
+          grid[y * width + cell] = value;
         }
       }
-      smoothed[y * width + x] = filled * 2 >= count ? 1 : 0;
+      x += blockWidth;
     }
-  }
-  grid = smoothed;
-
-  for (let index = 0; index < total; index += 1) {
-    if (random() < 0.03) grid[index] = grid[index] === 1 ? 0 : 1;
+    rowStart = rowEnd;
   }
 
   let filled = 0;
@@ -228,17 +259,23 @@ function generateAttempt(options: GenerateOptions): Puzzle {
   const deadline = deterministic ? Number.POSITIVE_INFINITY : startedAt + timeBudget;
   const nodeBudget = (factor: number) => (deterministic ? total * factor : undefined);
   const notify = (progress: GenerateProgress) => options.onProgress?.(progress);
+  const organic = total <= 196 && Math.max(width, height) <= 16;
 
   let allClues: number[] | null = null;
   let finalSolution: number[] | null = null;
   let initialClueCount = 0;
 
   for (let attempt = 0; attempt < MAX_SOLUTION_ATTEMPTS; attempt += 1) {
-    const candidate =
-      width <= 15 && height <= 15 && total <= 196
-        ? makeOrganicSolution(width, height, random, minFilledRatio, maxFilledRatio)
-        : makeSolution(width, height, random, minFilledRatio, maxFilledRatio);
+    const candidate = organic
+      ? makeOrganicSolution(width, height, random, minFilledRatio, maxFilledRatio)
+      : makeSolution(width, height, random, minFilledRatio, maxFilledRatio);
     if (!candidate) continue;
+    if (
+      organic &&
+      largestSameRegion(candidate, width, height) > Math.max(8, Math.floor(total * 0.4))
+    ) {
+      continue;
+    }
 
     const clues = clueValuesFromSolution(candidate, width, height, neighborhoods);
     const unique = countSolutions(clues, width, height, {
@@ -276,6 +313,26 @@ function generateAttempt(options: GenerateOptions): Puzzle {
     Array.from({ length: total }, (_, index) => index),
     random,
   );
+  // On the smaller speckled boards, try to hide 0 and 9 clues first, but keep
+  // one of each so they still appear now and then. Larger sparse boards need
+  // the plain shuffle to reach their low clue targets.
+  const keepExtreme = new Set<number>();
+  if (organic) {
+    const extremeRank = (index: number) => {
+      const clue = allClues?.[index] ?? -1;
+      return clue === 0 || clue === 9 ? 0 : 1;
+    };
+    order.sort((a, b) => extremeRank(a) - extremeRank(b));
+    for (const value of [0, 9]) {
+      const matches: number[] = [];
+      for (let index = 0; index < allClues.length; index += 1) {
+        if (allClues[index] === value) matches.push(index);
+      }
+      if (matches.length > 0) {
+        keepExtreme.add(matches[Math.floor(random() * matches.length)] ?? matches[0]!);
+      }
+    }
+  }
   const removed: number[] = [];
   let attempts = 0;
   let lastProgress = 0;
@@ -293,6 +350,7 @@ function generateAttempt(options: GenerateOptions): Puzzle {
     if (!deterministic && performance.now() >= deadline) break;
 
     attempts += 1;
+    if (keepExtreme.has(index)) continue;
     const oldClue = clues[index];
     if (oldClue === undefined || oldClue < 0) continue;
 

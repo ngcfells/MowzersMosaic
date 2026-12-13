@@ -2544,6 +2544,7 @@ input[type='color']::-moz-color-swatch {
 }
 
 .daily-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -2561,9 +2562,21 @@ input[type='color']::-moz-color-swatch {
   background: var(--wash);
 }
 
-.daily-card[aria-current='true'] {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
+.daily-card[aria-current='true']::after {
+  content: '✓';
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--button-ink);
+  font-size: 1rem;
+  font-weight: 900;
+  line-height: 1;
 }
 
 .daily-card-name {

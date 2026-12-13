@@ -219,22 +219,26 @@ export function readSharedPuzzle(search: string): Puzzle | null {
   }
 }
 
-/** A scrambled seed for the local calendar day: the same for everyone that day. */
+const pad2 = (value: number) => String(value).padStart(2, '0');
+
+/**
+ * A well-mixed seed for the UTC calendar day. UTC keeps the daily board the
+ * same for every player, wherever their device is.
+ */
 export function dailySeed(date: Date): number {
-  const year = date.getFullYear();
-  const month = date.getMonth() + 1;
-  const day = date.getDate();
+  const year = date.getUTCFullYear();
+  const month = date.getUTCMonth() + 1;
+  const day = date.getUTCDate();
   if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) return 0;
-  const key = `mosaic-plus|${year}-${month}-${day}`;
-  let hash = 0x811c9dc5;
-  // Many rounds, so neighbouring dates give unrelated boards.
-  for (let round = 0; round < 1000; round += 1) {
-    for (let index = 0; index < key.length; index += 1) {
-      hash = Math.imul(hash ^ key.charCodeAt(index), 0x01000193);
-      hash ^= hash >>> 15;
-    }
+  const key = `mosaic-plus-daily|${year}-${pad2(month)}-${pad2(day)}`;
+  let hash = 1779033703 ^ key.length;
+  for (let index = 0; index < key.length; index += 1) {
+    hash = Math.imul(hash ^ key.charCodeAt(index), 3432918353);
+    hash = (hash << 13) | (hash >>> 19);
   }
-  return hash >>> 0;
+  hash = Math.imul(hash ^ (hash >>> 16), 2246822507);
+  hash = Math.imul(hash ^ (hash >>> 13), 3266489909);
+  return (hash ^ (hash >>> 16)) >>> 0;
 }
 
 const MONTHS = [
@@ -252,11 +256,11 @@ const MONTHS = [
   'December',
 ];
 
-/** A short label for the day, such as "13 December 2026". */
+/** A short label for the UTC day, such as "13 December 2026". */
 export function dailyLabel(date: Date): string {
-  const year = date.getFullYear();
-  const month = date.getMonth();
-  const day = date.getDate();
+  const year = date.getUTCFullYear();
+  const month = date.getUTCMonth();
+  const day = date.getUTCDate();
   const monthName = MONTHS[month];
   if (!Number.isFinite(year) || monthName === undefined || !Number.isFinite(day)) return '';
   return `${day} ${monthName} ${year}`;

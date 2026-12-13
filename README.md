@@ -62,7 +62,7 @@ A native wrapper is a later step. There is no Android SDK, Gradle or adb on the 
 - The ☰ menu holds Puzzle size, High scores, Share puzzle, Your mosaics, Credits and **Hide top bar**, which folds the top bar away for a bigger board (a small tab brings it back). On phones the puzzle size is also in Settings.
 - **Hint** shows the next step that a clue proves. The first press names the clue, explains the step in plain words and points to the square. **Show me** marks that square. Each board has 3 hints, and one Undo takes the mark back.
 - Turn on **Mistake help** in Settings to add a **Check** button. It points to your first wrong square and says what the square should be. It never marks a square you left unknown.
-- **Daily mosaic** builds a 10 × 16 board from today's date. Open it with the calendar button in the top bar, or from Choose a puzzle. **Share puzzle** copies a link with the exact board. **Your mosaics** keeps a small picture of each finished board on this device.
+- **Daily mosaic** builds a 10 × 16 board from today's date. Open it with the calendar button in the top bar, or from Choose a puzzle. The daily card shows a check mark while it is the board in play. **Share puzzle** copies a link with the exact board. **Your mosaics** keeps a small picture of each finished board on this device.
 - A clue stays unmarked while any square in its 3 × 3 block is still unknown. The only exception is a warning when too many squares are filled.
 - Once all squares in the block are filled or clear, a check mark means the clue is exact and a warning means it cannot be met. With **Faded numbers and red warnings**, exact numbers fade and impossible clues get a red border and a red number.
 - When every clue is met, the last unknown squares fill from the solution and the mosaic is complete. The win celebration can be confetti, shooting stars, fireworks, soft sparkles, a holiday sleigh flying through falling snow, a random pick each win, or none.
@@ -82,17 +82,17 @@ Keyboard: arrow keys move, Home/End jump. Enter or Space does what a tap does, X
 
 ## Puzzle making
 
-The puzzle maker runs in a background worker so the screen does not freeze. Every new board draws a fresh 32-bit seed from the device's secure random source and the clock. If secure randomness is not available, it also mixes in Math.random. The daily mosaic is the exception: its seed comes from the date, so it is the same for everyone that day.
+The puzzle maker runs in a background worker so the screen does not freeze. Every new board draws a fresh 32-bit seed from the device's secure random source and the clock. If secure randomness is not available, it also mixes in Math.random. The daily mosaic is the exception: its seed comes from the UTC date, so it is the same for everyone on that day, in every time zone.
 
-1. It draws a blocky mosaic pattern. Each block starts with a 50% chance of being filled. A pattern is accepted only when 24% to 76% of its squares are filled, so the final mix varies.
-2. It calculates every clue and tries a few mosaics. Small and medium boards use a softer, more random pattern, so 0 and 9 clues stay uncommon and 1 to 8 get a wide mix. Larger boards use bigger flat shapes so their clue counts stay low.
+1. It draws a speckled mosaic from short patches, one or two cells wide and one or two rows tall. Each patch has a 50% chance of being filled. A pattern is accepted only when 24% to 76% of its squares are filled. On smaller boards, a pattern is also rejected when one colour group covers over 40% of the board.
+2. It calculates every clue and tries a few mosaics. Small and medium boards keep 0 and 9 clues rare and keep a small sample of each. Larger boards use flatter shapes so their clue counts stay low.
 3. It removes clues one at a time, keeping exactly one solution.
 4. It restores only the clues needed for a logical solving path.
 5. It checks the final board again.
 
 After a win, the app solves the board with the hint logic and shows a logic rating from 1 to 5. A large board with few clues and a step that needs a short what-if check rates higher than a small board with plain counting.
 
-A new device starts on a random 10 × 16 board with about 40% clues, and its solution is 35% to 50% filled. The board sizes are Gentle 7×7, Easy 10×10, Medium 14×14, Hard 18×18, Expert 22×22 and Master 26×26. A custom board can be 5 to 30 squares wide and 5 to 30 squares high, in any rectangle, with a clue-amount control. Large boards can need a moment; a progress panel with Cancel appears if generation is slow.
+A new device starts on a random 10 × 16 board with an open solution that is 35% to 50% filled. The board sizes are Gentle 7×7, Easy 10×10, Medium 14×14, Hard 18×18, Expert 22×22 and Master 26×26. A custom board can be 5 to 30 squares wide and 5 to 30 squares high, in any rectangle, with a clue-amount control. Large boards can need a moment; a progress panel with Cancel appears if generation is slow.
 
 ## Accessibility
 

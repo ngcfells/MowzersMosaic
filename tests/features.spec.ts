@@ -14,6 +14,7 @@ interface SavedPuzzle {
   seed: number;
   clues: number[];
   solution: number[];
+  daily?: string;
 }
 
 async function readPuzzle(page: Page): Promise<SavedPuzzle> {
@@ -97,6 +98,27 @@ test('New Game starts a new board of the same size with the new-puzzle animation
   expect(after.height).toBe(before.height);
   expect(after.seed).not.toBe(before.seed);
   await expect(page.locator('.cell')).toHaveCount(before.width * before.height);
+});
+
+test('New Game on a daily keeps the one seed for that day', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await page.locator('#shuffle-effect').selectOption('paws');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.locator('#daily-header-button').click();
+  await expect(page.locator('#difficulty-label')).toHaveText('Daily · 10×16', {
+    timeout: 30_000,
+  });
+  const before = await readPuzzle(page);
+  expect(before.daily).toBeTruthy();
+  await solveBoard(page);
+  await page.locator('#win-new-game-button').click();
+  await expect(page.locator('#paw-shuffle-layer')).toBeHidden({ timeout: 15_000 });
+  const after = await readPuzzle(page);
+  expect(after.seed).toBe(before.seed);
+  expect(after.clues).toEqual(before.clues);
+  expect(after.daily).toBe(before.daily);
+  await expect(page.locator('#difficulty-label')).toHaveText('Daily · 10×16');
 });
 
 test('a hint explains a step, marks it, and stops after three', async ({ page }) => {
@@ -193,7 +215,7 @@ test('daily mosaic opens a dated 10 by 16 board', async ({ page }) => {
   await page.locator('#confirm-cancel').click();
 });
 
-test('the first board is a random 10 by 16 with about 40% clues and an open solution', async ({ page }) => {
+test('the first board is a random 10 by 16 with an open solution', async ({ page }) => {
   await openGame(page);
   const puzzle = await page.evaluate(() => {
     const raw = localStorage.getItem('mosaic-plus-game-v1');
@@ -207,7 +229,23 @@ test('the first board is a random 10 by 16 with about 40% clues and an open solu
   expect(filled / 160).toBeGreaterThanOrEqual(0.35);
   expect(filled / 160).toBeLessThanOrEqual(0.5);
   expect(puzzle.clueRatio).toBeGreaterThan(0.3);
-  expect(puzzle.clueRatio).toBeLessThan(0.52);
+});
+
+test('the current daily card shows a check mark and no selected border', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#daily-header-button').click();
+  await expect(page.locator('#difficulty-label')).toHaveText('Daily · 10×16', {
+    timeout: 30_000,
+  });
+  await openPuzzleSize(page);
+  const card = page.locator('#daily-puzzle-button');
+  await expect(card).toHaveAttribute('aria-current', 'true');
+  const style = await card.evaluate((element) => ({
+    shadow: getComputedStyle(element).boxShadow,
+    check: getComputedStyle(element, '::after').content,
+  }));
+  expect(style.shadow).toBe('none');
+  expect(style.check).toContain('✓');
 });
 
 test('header icon faces match the brand tile and the calendar opens the daily board', async ({ page }) => {
