@@ -367,6 +367,25 @@ export interface GenerationParams {
   deterministic?: boolean;
   /** Date label when this is a daily mosaic. */
   daily?: string;
+  /** Keep the solution filled ratio between these values. Default 0.24 to 0.76. */
+  minFilledRatio?: number;
+  maxFilledRatio?: number;
+}
+
+/**
+ * The first board on a new device: a random 10 by 16 mosaic with about 40% clues.
+ * The solution is 35% to 50% filled, so the board stays open and clear.
+ */
+export function initialPuzzleParams(): GenerationParams {
+  return {
+    width: 10,
+    height: 16,
+    clueRatio: 0.4,
+    difficulty: 'custom',
+    timeBudgetMs: 1600,
+    minFilledRatio: 0.35,
+    maxFilledRatio: 0.5,
+  };
 }
 
 export function generationParams(settings: Settings): GenerationParams {

@@ -10,6 +10,8 @@ interface GenerateRequest {
   seed: number;
   timeBudgetMs: number;
   deterministic?: boolean;
+  minFilledRatio?: number;
+  maxFilledRatio?: number;
 }
 
 type WorkerReply =
@@ -37,6 +39,8 @@ scope.onmessage = (event: MessageEvent<GenerateRequest>) => {
       seed: request.seed,
       timeBudgetMs: request.timeBudgetMs,
       deterministic: request.deterministic === true,
+      minFilledRatio: request.minFilledRatio,
+      maxFilledRatio: request.maxFilledRatio,
       onProgress: (progress) => {
         scope.postMessage({ type: 'progress', progress });
       },

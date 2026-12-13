@@ -29,7 +29,14 @@ export interface GenerateOptions {
   timeBudgetMs?: number;
   /** Bound work by node counts instead of a clock, so a seed always repeats. */
   deterministic?: boolean;
+  /** Keep the solution filled ratio between these values. Default 0.24 to 0.76. */
+  minFilledRatio?: number;
+  maxFilledRatio?: number;
   onProgress?: (progress: GenerateProgress) => void;
+}
+
+function clampUnit(value: number): number {
+  return Math.min(1, Math.max(0, value));
 }
 
 const MAX_SOLUTION_ATTEMPTS = 40;
@@ -38,7 +45,13 @@ const MAX_SOLUTION_ATTEMPTS = 40;
  * Build a blocky mosaic from a small random grid. Large flat shapes give the
  * clue remover room to work, and the finished board looks like a mosaic.
  */
-function makeSolution(width: number, height: number, random: Random): number[] | null {
+function makeSolution(
+  width: number,
+  height: number,
+  random: Random,
+  minFilledRatio = 0.24,
+  maxFilledRatio = 0.76,
+): number[] | null {
   const minSide = Math.min(width, height);
   const blocks = Math.min(7, Math.max(3, Math.round(minSide / 3.5)));
   const symmetric = random() < 0.5;
@@ -72,7 +85,7 @@ function makeSolution(width: number, height: number, random: Random): number[] |
   let filled = 0;
   for (const value of solution) filled += value;
   const filledRatio = filled / (width * height);
-  if (filledRatio < 0.24 || filledRatio > 0.76) return null;
+  if (filledRatio < minFilledRatio || filledRatio > maxFilledRatio) return null;
   return solution;
 }
 
@@ -85,6 +98,8 @@ function makeOrganicSolution(
   width: number,
   height: number,
   random: Random,
+  minFilledRatio = 0.24,
+  maxFilledRatio = 0.76,
 ): number[] | null {
   const total = width * height;
   let grid: number[] = [];
@@ -116,7 +131,7 @@ function makeOrganicSolution(
   let filled = 0;
   for (const value of grid) filled += value;
   const filledRatio = filled / total;
-  if (filledRatio < 0.24 || filledRatio > 0.76) return null;
+  if (filledRatio < minFilledRatio || filledRatio > maxFilledRatio) return null;
   return grid;
 }
 
@@ -206,6 +221,8 @@ function generateAttempt(options: GenerateOptions): Puzzle {
   const timeBudget = Math.max(400, options.timeBudgetMs ?? 2500);
   const startedAt = performance.now();
   const deterministic = options.deterministic === true;
+  const minFilledRatio = clampUnit(options.minFilledRatio ?? 0.24);
+  const maxFilledRatio = Math.max(minFilledRatio, clampUnit(options.maxFilledRatio ?? 0.76));
   const deadline = deterministic ? Number.POSITIVE_INFINITY : startedAt + timeBudget;
   const nodeBudget = (factor: number) => (deterministic ? total * factor : undefined);
   const notify = (progress: GenerateProgress) => options.onProgress?.(progress);
@@ -217,8 +234,8 @@ function generateAttempt(options: GenerateOptions): Puzzle {
   for (let attempt = 0; attempt < MAX_SOLUTION_ATTEMPTS; attempt += 1) {
     const candidate =
       width <= 15 && height <= 15 && total <= 196
-        ? makeOrganicSolution(width, height, random)
-        : makeSolution(width, height, random);
+        ? makeOrganicSolution(width, height, random, minFilledRatio, maxFilledRatio)
+        : makeSolution(width, height, random, minFilledRatio, maxFilledRatio);
     if (!candidate) continue;
 
     const clues = clueValuesFromSolution(candidate, width, height, neighborhoods);
@@ -367,6 +384,12 @@ function generateAttempt(options: GenerateOptions): Puzzle {
     seed,
     difficulty: options.difficulty,
     clueRatio: clueCount / total,
+    ...(options.minFilledRatio !== undefined
+      ? { minFilledRatio: options.minFilledRatio }
+      : {}),
+    ...(options.maxFilledRatio !== undefined
+      ? { maxFilledRatio: options.maxFilledRatio }
+      : {}),
     generatedAt: Date.now(),
   };
 }

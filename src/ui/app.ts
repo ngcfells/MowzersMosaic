@@ -84,6 +84,7 @@ import {
   normalizeTextSize,
   difficultyLabel,
   generationParams,
+  initialPuzzleParams,
   loadSettings,
   normalizeClueFeedback,
   normalizeShuffleEffect,
@@ -476,6 +477,7 @@ export class MosaicApp {
   private readonly customCluesOutput = byId<HTMLOutputElement>('custom-clues-output');
   private readonly difficultyNote = byId<HTMLParagraphElement>('difficulty-note');
   private readonly dailyButton = byId<HTMLButtonElement>('daily-puzzle-button');
+  private readonly dailyHeaderButton = byId<HTMLButtonElement>('daily-header-button');
   private readonly dailyDate = byId<HTMLSpanElement>('daily-date');
   private readonly startPuzzleButton = byId<HTMLButtonElement>('start-puzzle-button');
 
@@ -666,7 +668,7 @@ export class MosaicApp {
       return;
     }
 
-    this.startNewPuzzle(generationParams(this.settings), false);
+    this.startNewPuzzle(initialPuzzleParams(), false);
   }
 
   private buildPresetStrip(): void {
@@ -834,6 +836,7 @@ export class MosaicApp {
     this.hintCloseButton.addEventListener('click', () => this.hideHint());
     this.checkButton.addEventListener('click', () => this.checkMistakes());
     this.dailyButton.addEventListener('click', () => this.startDailyPuzzle());
+    this.dailyHeaderButton.addEventListener('click', () => this.startDailyPuzzle());
     this.shareButton.addEventListener('click', () => this.openShare());
     this.copyShareButton.addEventListener('click', () => this.copyShareLink());
     this.galleryButton.addEventListener('click', () => this.openGallery());
@@ -1243,6 +1246,7 @@ export class MosaicApp {
     this.hintButton.hidden = !settings.hintsEnabled;
     if (!settings.hintsEnabled) this.hideHint();
     this.dailyButton.hidden = !settings.dailyEnabled;
+    this.dailyHeaderButton.hidden = !settings.dailyEnabled;
     this.shareButton.hidden = !settings.shareEnabled;
     if (!settings.shareEnabled && this.shareDialog.open) this.shareDialog.close();
     this.galleryButton.hidden = !settings.galleryEnabled;
@@ -1590,7 +1594,8 @@ export class MosaicApp {
   }
 
   private openDifficulty(): void {
-    this.selectedDifficulty = this.game?.puzzle.difficulty ?? this.settings.difficulty;
+    const puzzle = this.game?.puzzle;
+    this.selectedDifficulty = puzzle?.difficulty ?? this.settings.difficulty;
     this.customDraft = {
       width: this.settings.customWidth,
       height: this.settings.customHeight,
@@ -1703,6 +1708,12 @@ export class MosaicApp {
       clueRatio: puzzle.clueRatio,
       difficulty: puzzle.difficulty,
       timeBudgetMs: getPreset(puzzle.difficulty)?.timeBudgetMs ?? 2200,
+      ...(puzzle.minFilledRatio !== undefined
+        ? { minFilledRatio: puzzle.minFilledRatio }
+        : {}),
+      ...(puzzle.maxFilledRatio !== undefined
+        ? { maxFilledRatio: puzzle.maxFilledRatio }
+        : {}),
     };
   }
 
@@ -1764,6 +1775,8 @@ export class MosaicApp {
       params.timeBudgetMs,
       params.seed ?? '',
       params.deterministic ? 1 : 0,
+      params.minFilledRatio ?? '',
+      params.maxFilledRatio ?? '',
     ].join('|');
   }
 
@@ -1815,6 +1828,8 @@ export class MosaicApp {
         seed: randomSeed(),
         timeBudgetMs: params.timeBudgetMs,
         deterministic: false,
+        minFilledRatio: params.minFilledRatio,
+        maxFilledRatio: params.maxFilledRatio,
       });
     }, 1600);
   }
@@ -1934,6 +1949,8 @@ export class MosaicApp {
       seed: params.seed ?? randomSeed(),
       timeBudgetMs: params.timeBudgetMs,
       deterministic: params.deterministic === true,
+      minFilledRatio: params.minFilledRatio,
+      maxFilledRatio: params.maxFilledRatio,
     });
   }
 

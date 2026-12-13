@@ -53,7 +53,7 @@ test('Play again plays the new puzzle animation', async ({ page }) => {
   await expect(page.locator('#paw-shuffle-layer')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('#board')).toHaveClass(/is-shuffling/);
   await expect(page.locator('#paw-shuffle-layer')).toBeHidden({ timeout: 15_000 });
-  await expect(page.locator('.cell')).toHaveCount(49);
+  await expect(page.locator('.cell')).toHaveCount(160);
 });
 
 test('a hint explains a step, marks it, and stops after three', async ({ page }) => {
@@ -94,13 +94,13 @@ test('shift and arrow selects a block and one undo removes it', async ({ page })
   await expect(page.locator('#live-region')).toContainText('4 squares selected');
 
   await page.keyboard.press('f');
-  for (const index of [0, 1, 7, 8]) {
+  for (const index of [0, 1, 10, 11]) {
     await expect(page.locator(`.cell[data-index="${index}"]`)).toHaveClass(/is-filled/);
   }
   await expect(page.locator('.cell.is-selected')).toHaveCount(0);
 
   await page.keyboard.press('Control+z');
-  for (const index of [0, 1, 7, 8]) {
+  for (const index of [0, 1, 10, 11]) {
     await expect(page.locator(`.cell[data-index="${index}"]`)).toHaveClass(/is-unknown/);
   }
 });
@@ -150,6 +150,46 @@ test('daily mosaic opens a dated 10 by 16 board', async ({ page }) => {
   await page.locator('#confirm-cancel').click();
 });
 
+test('the first board is a random 10 by 16 with about 40% clues and an open solution', async ({ page }) => {
+  await openGame(page);
+  const puzzle = await page.evaluate(() => {
+    const raw = localStorage.getItem('mosaic-plus-game-v1');
+    return raw ? JSON.parse(raw).puzzle : null;
+  });
+  expect(puzzle).not.toBeNull();
+  expect(puzzle.width).toBe(10);
+  expect(puzzle.height).toBe(16);
+  expect(puzzle.difficulty).toBe('custom');
+  const filled = (puzzle.solution as number[]).filter((value) => value === 1).length;
+  expect(filled / 160).toBeGreaterThanOrEqual(0.35);
+  expect(filled / 160).toBeLessThanOrEqual(0.5);
+  expect(puzzle.clueRatio).toBeGreaterThan(0.3);
+  expect(puzzle.clueRatio).toBeLessThan(0.52);
+});
+
+test('header icon faces match the brand tile and the calendar opens the daily board', async ({ page }) => {
+  await openGame(page);
+  const mark = await page.locator('.brand-mark').boundingBox();
+  expect(mark).not.toBeNull();
+  const faceSizes = await page.locator('.header-actions .icon-button').evaluateAll((buttons) =>
+    buttons.map((button) => {
+      const box = button.getBoundingClientRect();
+      return { width: box.width - 8, height: box.height - 8 };
+    }),
+  );
+  expect(faceSizes).toHaveLength(4);
+  for (const size of faceSizes) {
+    expect(size.width).toBeCloseTo(mark!.width, 0);
+    expect(size.height).toBeCloseTo(mark!.height, 0);
+  }
+
+  await page.locator('#daily-header-button').click();
+  await expect(page.locator('#difficulty-label')).toHaveText('Daily · 10×16', {
+    timeout: 30_000,
+  });
+  await expect(page.locator('.cell')).toHaveCount(160);
+});
+
 test('share link carries the exact board', async ({ page }) => {
   await openGame(page);
   const before = await page.evaluate(() => {
@@ -195,6 +235,7 @@ test('all optional extras can be turned off and on in Settings', async ({ page }
   await page.getByRole('button', { name: 'Done' }).click();
 
   await expect(page.locator('#hint-button')).toBeHidden();
+  await expect(page.locator('#daily-header-button')).toBeHidden();
   await expectMenuItem(page.locator('#share-button'), false);
   await expectMenuItem(page.locator('#gallery-button'), false);
   await openPuzzleSize(page);
@@ -213,6 +254,7 @@ test('all optional extras can be turned off and on in Settings', async ({ page }
   await page.getByRole('button', { name: 'Done' }).click();
 
   await expect(page.locator('#hint-button')).toBeVisible();
+  await expect(page.locator('#daily-header-button')).toBeVisible();
   await expectMenuItem(page.locator('#share-button'), true);
   await expectMenuItem(page.locator('#gallery-button'), true);
   await openPuzzleSize(page);
@@ -262,7 +304,7 @@ test('random new puzzle animation plays a visual effect', async ({ page }) => {
   await expect(layer).toBeVisible({ timeout: 15_000 });
   expect(await layer.locator('.paw-falling-tile, .scene-tile').count()).toBeGreaterThanOrEqual(2);
   await expect(layer).toBeHidden({ timeout: 10_000 });
-  await expect(page.locator('.cell')).toHaveCount(49);
+  await expect(page.locator('.cell')).toHaveCount(160);
 });
 
 test('flying saucers beam tiles up, and with a cow, it goes too', async ({ page }) => {
@@ -284,7 +326,7 @@ test('flying saucers beam tiles up, and with a cow, it goes too', async ({ page 
   await expect(page.locator('#status-text')).toContainText('a cow');
   await expect(layer).toBeHidden({ timeout: 10_000 });
   await expect(page.locator('.ufo')).toHaveCount(0);
-  await expect(page.locator('.cell')).toHaveCount(49);
+  await expect(page.locator('.cell')).toHaveCount(160);
   await expect(page.locator('.cell.is-knocked')).toHaveCount(0);
 });
 
@@ -312,7 +354,7 @@ test('mech battle wrecks the board and smoke clears to the new one', async ({ pa
   await expect(layer).toBeHidden();
   await expect.poll(readSeed).not.toBe(seedBefore);
   await expect(page.locator('.smoke-screen')).toHaveCount(0, { timeout: 5_000 });
-  await expect(page.locator('.cell')).toHaveCount(49);
+  await expect(page.locator('.cell')).toHaveCount(160);
   await expect(page.locator('.cell.is-knocked')).toHaveCount(0);
 });
 
@@ -459,7 +501,7 @@ test('a holiday sleigh drops presents on the board through the snow', async ({ p
   expect(await layer.locator('.scene-tile').count()).toBeGreaterThanOrEqual(4);
   await expect(page.locator('#status-text')).toContainText('sleigh');
   await expect(layer).toBeHidden({ timeout: 10_000 });
-  await expect(page.locator('.cell')).toHaveCount(49);
+  await expect(page.locator('.cell')).toHaveCount(160);
   await expect(page.locator('.cell.is-knocked')).toHaveCount(0);
 });
 

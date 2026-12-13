@@ -56,7 +56,7 @@ async function enableHighScores(page: Page): Promise<void> {
 
 test('game screen has no WCAG A/AA axe issues', async ({ page }) => {
   await openGame(page);
-  await expect(page.locator('.cell')).toHaveCount(49);
+  await expect(page.locator('.cell')).toHaveCount(160);
   await expectNoAxeViolations(page, 'game');
 });
 
@@ -257,7 +257,7 @@ test('New puzzle sends paws from a random side and reveals the next board', asyn
   await expect(page.locator('#board')).not.toHaveClass(/is-shuffling/);
   await expect(layer.locator('.cat-arm')).toHaveCount(0);
   await expect.poll(readSeed).not.toBe(seedBefore);
-  await expect(page.locator('.cell')).toHaveCount(49);
+  await expect(page.locator('.cell')).toHaveCount(160);
   await expect(page.locator('#generating-overlay')).toBeHidden();
 });
 
@@ -275,7 +275,7 @@ test('New puzzle skips the paw shuffle when motion is reduced', async ({ page })
   await expect(page.locator('#paw-shuffle-layer')).toBeHidden();
   await expect(page.locator('.cat-arm')).toHaveCount(0);
   await expect.poll(readSeed).not.toBe(seedBefore);
-  await expect(page.locator('.cell')).toHaveCount(49);
+  await expect(page.locator('.cell')).toHaveCount(160);
   await expect(page.locator('#generating-overlay')).toBeHidden();
 });
 
@@ -336,7 +336,7 @@ test('a reload during the paw shuffle keeps the prepared puzzle', async ({ page 
   await expect(page.locator('#generating-overlay')).toBeHidden();
   await expect.poll(readSeed).not.toBe(seedBefore);
   await expect(layer).toBeHidden();
-  await expect(page.locator('.cell')).toHaveCount(49);
+  await expect(page.locator('.cell')).toHaveCount(160);
 });
 
 test('random win effect picks a visual effect and shows it in help', async ({ page }) => {
@@ -390,7 +390,10 @@ test('status changes do not move the board at 320px with 200 percent text', asyn
   await openGame(page);
   await page.evaluate(() => {
     document.documentElement.style.fontSize = '200%';
+    document.documentElement.dataset.textSize = '200';
   });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(300);
 
   const positions = () =>
     page.evaluate(() => {
@@ -494,12 +497,18 @@ test('win dialog shows the full solved mosaic', async ({ page }) => {
   await expect(page.locator('.cell.is-unknown')).toHaveCount(0);
   await expect(page.locator('#win-time')).toContainText(/\d:\d{2}\.\d/);
   await expect(page.locator('#score-form')).toBeVisible();
+  await expectNoAxeViolations(page, 'win');
+
+  // A 10 by 16 board is taller than the space above the sheet. The sheet's own control
+  // folds it away, so the whole mosaic can be seen.
+  await page.locator('#win-collapse').click();
+  await expect(page.locator('#win-dialog')).toHaveClass(/is-collapsed/);
+  await expect(page.locator('.win-content')).toBeHidden();
   const board = await page.locator('#board').boundingBox();
   const sheet = await page.locator('#win-dialog').boundingBox();
   expect(board).not.toBeNull();
   expect(sheet).not.toBeNull();
   expect(sheet!.y).toBeGreaterThanOrEqual(board!.y + board!.height - 1);
-  await expectNoAxeViolations(page, 'win');
 });
 
 test('speed score saves a name and stays on the device', async ({ page }) => {
@@ -516,20 +525,13 @@ test('speed score saves a name and stays on the device', async ({ page }) => {
   await page.locator('#score-save-button').click();
   await expect(page.locator('#score-status')).toHaveText('Score saved on this device.');
   await expect(page.locator('#score-name')).toBeDisabled();
-  const boardAfterSave = await page.locator('#board').boundingBox();
-  const sheetAfterSave = await page.locator('#win-dialog').boundingBox();
-  expect(boardAfterSave).not.toBeNull();
-  expect(sheetAfterSave).not.toBeNull();
-  expect(sheetAfterSave!.y).toBeGreaterThanOrEqual(
-    boardAfterSave!.y + boardAfterSave!.height - 1,
-  );
 
   await page.keyboard.press('Escape');
   await expect(page.locator('#win-dialog')).toBeHidden();
   await clickMenuItem(page, 'scores-button');
   await expect(page.locator('#scores-dialog')).toBeVisible();
   await expect(page.locator('#scores-content')).toContainText('Ada');
-  await expect(page.locator('#scores-content')).toContainText('Gentle');
+  await expect(page.locator('#scores-content')).toContainText('Custom');
   await expectNoAxeViolations(page, 'saved high scores');
   await page.locator('[data-close="scores-dialog"]').first().click();
 
@@ -791,7 +793,7 @@ test('offline reload and a new puzzle work after the first visit', async ({
   await expect
     .poll(async () => (await readSeed()) !== firstSeed, { timeout: 20_000 })
     .toBe(true);
-  await expect(page.locator('.cell')).toHaveCount(49);
+  await expect(page.locator('.cell')).toHaveCount(160);
   await context.setOffline(false);
 });
 
@@ -979,11 +981,6 @@ test('text reflows at 320px with 200 percent text', async ({ page }) => {
   await solveGentle(page);
   await expect(page.locator('#win-title')).toBeVisible();
   await expect(page.locator('.cell.is-unknown')).toHaveCount(0);
-  const board = await page.locator('#board').boundingBox();
-  const sheet = await page.locator('#win-dialog').boundingBox();
-  expect(board).not.toBeNull();
-  expect(sheet).not.toBeNull();
-  expect(sheet!.y).toBeGreaterThanOrEqual(board!.y + board!.height - 1);
   await page.locator('#play-again-button').scrollIntoViewIfNeeded();
   await expect(page.locator('#play-again-button')).toBeVisible();
   await page.locator('#play-again-button').scrollIntoViewIfNeeded();

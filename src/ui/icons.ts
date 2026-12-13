@@ -1,3 +1,4 @@
+import calendar from '../assets/icons/calendar.svg?raw';
 import closeMark from '../assets/icons/cross-mark.svg?raw';
 import checkMark from '../assets/icons/check-mark.svg?raw';
 import help from '../assets/icons/help.svg?raw';
@@ -9,6 +10,7 @@ import soundOn from '../assets/icons/sound-on.svg?raw';
 import trophy from '../assets/icons/trophy.svg?raw';
 
 const ICONS: Record<string, string> = {
+  calendar,
   music: musicalNotes,
   sound: soundOn,
   'sound-off': hearingDisabled,

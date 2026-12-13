@@ -155,6 +155,27 @@ describe('puzzle generator', () => {
     }
   });
 
+  it('keeps the solution inside a requested filled range', () => {
+    for (const seed of [3, 11, 29]) {
+      const puzzle = generatePuzzle({
+        width: 10,
+        height: 16,
+        clueRatio: 0.4,
+        difficulty: 'custom',
+        seed,
+        deterministic: true,
+        minFilledRatio: 0.35,
+        maxFilledRatio: 0.5,
+      });
+      const filled = puzzle.solution.filter((value) => value === 1).length / 160;
+      expect(filled).toBeGreaterThanOrEqual(0.35);
+      expect(filled).toBeLessThanOrEqual(0.5);
+      expect(puzzle.minFilledRatio).toBe(0.35);
+      expect(puzzle.maxFilledRatio).toBe(0.5);
+      checkPuzzle(puzzle);
+    }
+  });
+
   it('repeats a deterministic puzzle for the same seed and budget', () => {
     const options = {
       width: 12,

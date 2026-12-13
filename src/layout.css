@@ -52,12 +52,37 @@ body {
 }
 
 .header-actions .icon-button {
+  position: relative;
   width: 44px;
   min-width: 44px;
   height: 44px;
   min-height: 44px;
   padding: 0;
+  border: 0;
+  background: transparent;
   font-size: 16px;
+}
+
+/* A 36px face inside the 44px target, so the header icons match the game tile. */
+.header-actions .icon-button::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 2px solid var(--ink-soft);
+  border-radius: 10px;
+  background: var(--page);
+}
+
+.header-actions .icon-button:hover {
+  background: transparent;
+}
+
+.header-actions .icon-button:hover::before {
+  background: var(--wash);
+}
+
+.header-actions .icon-button > * {
+  position: relative;
 }
 
 /* Every square icon button (header, dialog close) keeps its icon inside its 44px box. */
@@ -98,7 +123,7 @@ body {
 .header-actions {
   flex: none;
   flex-wrap: nowrap;
-  gap: 6px;
+  gap: 0;
 }
 
 .menu-glyph {
@@ -323,8 +348,8 @@ main {
   }
 
   .brand-mark {
-    width: 30px;
-    height: 30px;
+    width: 36px;
+    height: 36px;
   }
 
   .brand-name {
@@ -335,8 +360,16 @@ main {
     font-size: 0.85rem;
   }
 
+  /* Very large text makes a warning take a second line. Reserve that line in the
+     header, so the board below it does not jump when the warning appears. */
+  html[data-text-size='175'] .app-header,
+  html[data-text-size='200'] .app-header {
+    min-height: calc(50px + 2.125em);
+  }
+
   /* With high scores on, the timer and Enter score need room: the status takes its own
      row under the brand and buttons instead of being squeezed under them. */
+  .app-header:has(#daily-header-button:not([hidden])) .header-status,
   .app-header:has(#game-timer:not([hidden]), #score-run-button:not([hidden])) .header-status,
   html[data-text-size='130'] .header-status,
   html[data-text-size='150'] .header-status,
@@ -383,7 +416,7 @@ main {
   }
 
   .header-actions {
-    gap: 4px;
+    gap: 0;
   }
 }
 
