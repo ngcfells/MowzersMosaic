@@ -1,0 +1,123 @@
+export type DifficultyId =
+  | 'gentle'
+  | 'easy'
+  | 'medium'
+  | 'hard'
+  | 'expert'
+  | 'master'
+  | 'custom';
+
+export interface DifficultyPreset {
+  id: Exclude<DifficultyId, 'custom'>;
+  name: string;
+  width: number;
+  height: number;
+  clueRatio: number;
+  timeBudgetMs: number;
+  blurb: string;
+}
+
+export const DIFFICULTY_PRESETS: DifficultyPreset[] = [
+  {
+    id: 'gentle',
+    name: 'Gentle',
+    width: 7,
+    height: 7,
+    clueRatio: 0.55,
+    timeBudgetMs: 1200,
+    blurb: 'A small board with plenty of clues.',
+  },
+  {
+    id: 'easy',
+    name: 'Easy',
+    width: 10,
+    height: 10,
+    clueRatio: 0.45,
+    timeBudgetMs: 1500,
+    blurb: 'A comfortable board for a coffee break.',
+  },
+  {
+    id: 'medium',
+    name: 'Medium',
+    width: 14,
+    height: 14,
+    clueRatio: 0.36,
+    timeBudgetMs: 1900,
+    blurb: 'More squares and fewer helping numbers.',
+  },
+  {
+    id: 'hard',
+    name: 'Hard',
+    width: 18,
+    height: 18,
+    clueRatio: 0.3,
+    timeBudgetMs: 2400,
+    blurb: 'A large board with a lean set of clues.',
+  },
+  {
+    id: 'expert',
+    name: 'Expert',
+    width: 22,
+    height: 22,
+    clueRatio: 0.25,
+    timeBudgetMs: 3000,
+    blurb: 'A wide mosaic for a long, quiet sit.',
+  },
+  {
+    id: 'master',
+    name: 'Master',
+    width: 26,
+    height: 26,
+    clueRatio: 0.21,
+    timeBudgetMs: 3800,
+    blurb: 'The biggest board and the fewest clues.',
+  },
+];
+
+export interface Puzzle {
+  width: number;
+  height: number;
+  /** -1 means no clue. A clue is 0 to 9. */
+  clues: number[];
+  /** 0 means clear, 1 means filled. */
+  solution: number[];
+  seed: number;
+  difficulty: DifficultyId;
+  /** The actual fraction of squares that have clues. */
+  clueRatio: number;
+  generatedAt: number;
+}
+
+export const MIN_BOARD_SIZE = 5;
+export const MAX_BOARD_SIZE = 30;
+
+export function getPreset(id: DifficultyId): DifficultyPreset | undefined {
+  return DIFFICULTY_PRESETS.find((preset) => preset.id === id);
+}
+
+export function clampBoardSize(value: number): number {
+  return Math.min(MAX_BOARD_SIZE, Math.max(MIN_BOARD_SIZE, Math.round(value)));
+}
+
+export function clampCluePercent(value: number): number {
+  return Math.min(65, Math.max(15, Math.round(value)));
+}
+
+export function difficultyName(
+  id: DifficultyId,
+  width: number,
+  height: number,
+): string {
+  const preset = getPreset(id);
+  if (preset && preset.width === width && preset.height === height) {
+    return preset.name;
+  }
+  return 'Custom';
+}
+
+export function difficultyBlurb(id: DifficultyId): string {
+  if (id === 'custom') {
+    return 'Choose the board size and how many clues to keep.';
+  }
+  return getPreset(id)?.blurb ?? 'A fresh mosaic.';
+}

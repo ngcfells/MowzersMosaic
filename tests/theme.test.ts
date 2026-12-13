@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import {
+  THEME_PRESETS,
+  autoFixTheme,
+  checkTheme,
+  numberColors,
+  themeIsAccessible,
+  themeVariables,
+} from '../src/ui/theme';
+import { contrastRatio } from '../src/ui/contrast';
+
+describe('themes', () => {
+  it('makes every preset accessible', () => {
+    for (const preset of THEME_PRESETS) {
+      const checks = checkTheme(preset.theme);
+      const failing = checks.filter((check) => check.essential && !check.pass);
+      expect(failing, preset.name).toEqual([]);
+      expect(themeIsAccessible(preset.theme), preset.name).toBe(true);
+    }
+  });
+
+  it('computes readable automatic numbers for every state', () => {
+    for (const preset of THEME_PRESETS) {
+      const numbers = numberColors(preset.theme);
+      expect(contrastRatio(numbers.filled, preset.theme.filled)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(numbers.clear, preset.theme.clear)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(numbers.unknown, preset.theme.board)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('repairs a low-contrast custom theme', () => {
+    const bad = {
+      ...THEME_PRESETS[0]!.theme,
+      board: '#808080',
+      filled: '#777777',
+      clear: '#888888',
+      grid: '#808080',
+      accent: '#7a7a7a',
+      numberMode: 'custom' as const,
+      numberColor: '#808080',
+    };
+    expect(themeIsAccessible(bad)).toBe(false);
+    const fixed = autoFixTheme(bad);
+    expect(themeIsAccessible(fixed)).toBe(true);
+  });
+
+  it('creates CSS variables for the board and text', () => {
+    const variables = themeVariables(THEME_PRESETS[0]!.theme);
+    expect(variables['--page']).toBe(THEME_PRESETS[0]!.theme.page);
+    expect(variables['--number-filled']).toBe('#ffffff');
+    expect(variables['--focus']).toBe('#000000');
+  });
+});

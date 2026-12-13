@@ -1,0 +1,135 @@
+import { describe, expect, it } from 'vitest';
+import { generatePuzzle } from '../src/game/generator';
+import {
+  buildNeighborhoods,
+  clueValuesFromSolution,
+  countSolutions,
+  isLogicallySolvable,
+} from '../src/game/solver';
+
+function checkPuzzle(puzzle: ReturnType<typeof generatePuzzle>): void {
+  const total = puzzle.width * puzzle.height;
+  expect(puzzle.clues).toHaveLength(total);
+  expect(puzzle.solution).toHaveLength(total);
+  expect(puzzle.solution.every((value) => value === 0 || value === 1)).toBe(true);
+
+  const expectedClues = clueValuesFromSolution(
+    puzzle.solution,
+    puzzle.width,
+    puzzle.height,
+  );
+  for (let index = 0; index < total; index += 1) {
+    const clue = puzzle.clues[index];
+    expect(clue === -1 || clue === expectedClues[index]).toBe(true);
+  }
+
+  const neighborhoods = buildNeighborhoods(puzzle.width, puzzle.height);
+  const result = countSolutions(puzzle.clues, puzzle.width, puzzle.height, {
+    limit: 2,
+    neighborhoods,
+  });
+  expect(result.timedOut).toBe(false);
+  expect(result.count).toBe(1);
+  expect(isLogicallySolvable(puzzle.clues, puzzle.width, puzzle.height, neighborhoods)).toBe(
+    true,
+  );
+}
+
+describe('puzzle generator', () => {
+  it('makes a unique, logical gentle puzzle', () => {
+    const puzzle = generatePuzzle({
+      width: 7,
+      height: 7,
+      clueRatio: 0.55,
+      difficulty: 'gentle',
+      seed: 1234,
+      timeBudgetMs: 1200,
+    });
+    checkPuzzle(puzzle);
+    expect(puzzle.clues.some((clue) => clue >= 0)).toBe(true);
+    expect(puzzle.clueRatio).toBeGreaterThan(0.05);
+    expect(puzzle.clueRatio).toBeLessThanOrEqual(1);
+  });
+
+  it('makes a unique, logical easy puzzle', () => {
+    const puzzle = generatePuzzle({
+      width: 10,
+      height: 10,
+      clueRatio: 0.45,
+      difficulty: 'easy',
+      seed: 98765,
+      timeBudgetMs: 1500,
+    });
+    checkPuzzle(puzzle);
+  });
+
+  it('makes a unique, logical 12 by 8 rectangle', () => {
+    const puzzle = generatePuzzle({
+      width: 12,
+      height: 8,
+      clueRatio: 0.38,
+      difficulty: 'custom',
+      seed: 246810,
+      timeBudgetMs: 1600,
+    });
+    expect(puzzle.width).toBe(12);
+    expect(puzzle.height).toBe(8);
+    checkPuzzle(puzzle);
+  });
+
+  it('makes a wide 30 by 5 puzzle', () => {
+    const puzzle = generatePuzzle({
+      width: 30,
+      height: 5,
+      clueRatio: 0.4,
+      difficulty: 'custom',
+      seed: 112358,
+      timeBudgetMs: 1800,
+    });
+    expect(puzzle.width).toBe(30);
+    expect(puzzle.height).toBe(5);
+    checkPuzzle(puzzle);
+  });
+
+  it('makes a tall 5 by 30 puzzle', () => {
+    const puzzle = generatePuzzle({
+      width: 5,
+      height: 30,
+      clueRatio: 0.4,
+      difficulty: 'custom',
+      seed: 271828,
+      timeBudgetMs: 1800,
+    });
+    expect(puzzle.width).toBe(5);
+    expect(puzzle.height).toBe(30);
+    checkPuzzle(puzzle);
+  });
+
+  it('makes a tiny 5 by 5 puzzle', () => {
+    const puzzle = generatePuzzle({
+      width: 5,
+      height: 5,
+      clueRatio: 0.5,
+      difficulty: 'custom',
+      seed: 77,
+      timeBudgetMs: 800,
+    });
+    expect(puzzle.width).toBe(5);
+    expect(puzzle.height).toBe(5);
+    checkPuzzle(puzzle);
+  });
+
+  it('makes a 30 by 30 master-size puzzle', () => {
+    const puzzle = generatePuzzle({
+      width: 30,
+      height: 30,
+      clueRatio: 0.4,
+      difficulty: 'custom',
+      seed: 987654,
+      timeBudgetMs: 2500,
+    });
+    expect(puzzle.width).toBe(30);
+    expect(puzzle.height).toBe(30);
+    checkPuzzle(puzzle);
+  });
+});

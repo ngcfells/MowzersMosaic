@@ -1,0 +1,134 @@
+import type { CellState } from './state';
+import type { DifficultyId, Puzzle } from './types';
+
+interface SavedGame {
+  version: 1;
+  puzzle: Puzzle;
+  cells: number[];
+  savedAt: number;
+  elapsedMs?: number;
+  timerTracked?: boolean;
+  scoreSaved?: boolean;
+}
+
+export interface SavedRunState {
+  timerTracked: boolean;
+  scoreSaved: boolean;
+}
+
+const GAME_KEY = 'mosaic-plus-game-v1';
+
+function isDifficulty(value: unknown): value is DifficultyId {
+  return (
+    value === 'gentle' ||
+    value === 'easy' ||
+    value === 'medium' ||
+    value === 'hard' ||
+    value === 'expert' ||
+    value === 'master' ||
+    value === 'custom'
+  );
+}
+
+function isPuzzle(value: unknown): value is Puzzle {
+  if (!value || typeof value !== 'object') return false;
+  const puzzle = value as Partial<Puzzle>;
+  if (
+    typeof puzzle.width !== 'number' ||
+    typeof puzzle.height !== 'number' ||
+    !Number.isInteger(puzzle.width) ||
+    !Number.isInteger(puzzle.height) ||
+    puzzle.width < 5 ||
+    puzzle.width > 30 ||
+    puzzle.height < 5 ||
+    puzzle.height > 30
+  ) {
+    return false;
+  }
+
+  const total = puzzle.width * puzzle.height;
+  if (
+    !Array.isArray(puzzle.clues) ||
+    puzzle.clues.length !== total ||
+    !Array.isArray(puzzle.solution) ||
+    puzzle.solution.length !== total ||
+    !isDifficulty(puzzle.difficulty) ||
+    typeof puzzle.seed !== 'number' ||
+    !Number.isFinite(puzzle.seed) ||
+    typeof puzzle.clueRatio !== 'number' ||
+    !Number.isFinite(puzzle.clueRatio) ||
+    typeof puzzle.generatedAt !== 'number'
+  ) {
+    return false;
+  }
+
+  for (const clue of puzzle.clues) {
+    if (!Number.isInteger(clue) || clue < -1 || clue > 9) return false;
+  }
+  for (const value of puzzle.solution) {
+    if (value !== 0 && value !== 1) return false;
+  }
+
+  return true;
+}
+
+export function saveGame(
+  puzzle: Puzzle,
+  cells: CellState[],
+  elapsedMs = 0,
+  run: SavedRunState = { timerTracked: true, scoreSaved: false },
+): void {
+  const saved: SavedGame = {
+    version: 1,
+    puzzle,
+    cells: cells.slice(),
+    savedAt: Date.now(),
+    elapsedMs: Math.max(0, Math.round(Number.isFinite(elapsedMs) ? elapsedMs : 0)),
+    timerTracked: run.timerTracked,
+    scoreSaved: run.scoreSaved,
+  };
+  try {
+    localStorage.setItem(GAME_KEY, JSON.stringify(saved));
+  } catch {
+    // The game remains playable when storage is full or disabled.
+  }
+}
+
+export function loadGame(): {
+  puzzle: Puzzle;
+  cells: CellState[];
+  elapsedMs: number;
+  timerTracked: boolean;
+  scoreSaved: boolean;
+} | null {
+  try {
+    const raw = localStorage.getItem(GAME_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<SavedGame>;
+    if (
+      parsed.version !== 1 ||
+      !isPuzzle(parsed.puzzle) ||
+      !Array.isArray(parsed.cells) ||
+      parsed.cells.length !== parsed.puzzle.width * parsed.puzzle.height
+    ) {
+      return null;
+    }
+    const cells: CellState[] = [];
+    for (const value of parsed.cells) {
+      if (value !== 0 && value !== 1 && value !== 2) return null;
+      cells.push(value);
+    }
+    const elapsedMs =
+      typeof parsed.elapsedMs === 'number' && Number.isFinite(parsed.elapsedMs)
+        ? Math.max(0, Math.round(parsed.elapsedMs))
+        : 0;
+    const timerTracked =
+      typeof parsed.timerTracked === 'boolean'
+        ? parsed.timerTracked
+        : !cells.some((value) => value !== 0);
+    const scoreSaved = parsed.scoreSaved === true;
+    return { puzzle: parsed.puzzle, cells, elapsedMs, timerTracked, scoreSaved };
+  } catch {
+    return null;
+  }
+}

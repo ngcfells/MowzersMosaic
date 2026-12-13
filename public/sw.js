@@ -1,0 +1,226 @@
+const CACHE = 'mosaic-plus-v4';
+const SHELL = [
+  '/',
+  '/index.html',
+  '/manifest.webmanifest',
+  '/icon.svg',
+  '/icon-180.png',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/icons/icon-maskable-512.png',
+  '/fonts/atkinson-hyperlegible-400.woff2',
+  '/fonts/atkinson-hyperlegible-700.woff2',
+];
+
+const MUSIC = [
+  '/music/bensound-jazzyfrenchy.mp3',
+  '/music/bensound-goinghigher.mp3',
+  '/music/bensound-cute.mp3',
+  '/music/bensound-moonlightdrive.mp3',
+  '/music/bensound-dontgoaway.mp3',
+  '/music/bensound-newfrontier.mp3',
+];
+
+async function precache() {
+  const cache = await caches.open(CACHE);
+  await cache.addAll(SHELL);
+  // The music files are part of the app download and work offline at once.
+  await cache.addAll(MUSIC);
+
+  const response = await fetch('/index.html', { cache: 'reload' });
+  if (!response.ok) return;
+  const html = await response.clone().text();
+  await cache.put('/index.html', response);
+
+  const assets = Array.from(
+    html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g),
+    (match) => match[1],
+  ).filter(Boolean);
+
+  await Promise.all(
+    assets.map(async (url) => {
+      try {
+        await cache.add(url);
+      } catch {
+        // One missing asset should not stop the rest of the cache.
+      }
+    }),
+  );
+
+  // Vite hashes the worker filename. It is referenced by the main bundle, not
+  // index.html, so read the bundle and keep that file for offline play.
+  await Promise.all(
+    assets
+      .filter((url) => url.endsWith('.js'))
+      .map(async (url) => {
+        try {
+          const script = await (await fetch(url)).text();
+          const worker = script.match(/generator\.worker-[A-Za-z0-9_-]+\.js/);
+          if (worker) await cache.add(`/assets/${worker[0]}`);
+        } catch {
+          // The worker is only needed when the player starts a new puzzle.
+        }
+      }),
+  );
+}
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(precache().then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))),
+      )
+      .then(() => self.clients.claim()),
+  );
+});
+
+const musicDownloads = new Map();
+
+function musicCacheKey(url) {
+  const parsed = new URL(url);
+  return `${parsed.origin}${parsed.pathname}`;
+}
+
+async function downloadMusic(key, cache) {
+  let pending = musicDownloads.get(key);
+  if (!pending) {
+    pending = (async () => {
+      const response = await fetch(key, { cache: 'reload' });
+      if (!response.ok || response.status !== 200) {
+        throw new Error(`Music download failed: ${response.status}`);
+      }
+      await cache.put(key, response.clone());
+    })().finally(() => musicDownloads.delete(key));
+    musicDownloads.set(key, pending);
+  }
+  return pending;
+}
+
+function parseRange(value, size) {
+  if (!/^bytes=\d*-\d*$/.test(value)) return null;
+  const [rawStart = '', rawEnd = ''] = value.slice(6).split('-');
+  if (!rawStart && !rawEnd) return null;
+
+  let start;
+  let end;
+  if (!rawStart) {
+    const suffix = Number(rawEnd);
+    if (!Number.isInteger(suffix) || suffix <= 0) return null;
+    start = Math.max(0, size - suffix);
+    end = size - 1;
+  } else {
+    start = Number(rawStart);
+    if (!Number.isInteger(start) || start < 0) return null;
+    end = rawEnd ? Number(rawEnd) : size - 1;
+    if (!Number.isInteger(end)) return null;
+    end = Math.min(end, size - 1);
+  }
+
+  if (size <= 0 || start >= size || start > end) return null;
+  return { start, end };
+}
+
+async function rangeResponse(response, request) {
+  const range = request.headers.get('range');
+  if (!range) return response;
+
+  const blob = await response.blob();
+  const parsed = parseRange(range, blob.size);
+  if (!parsed) {
+    return new Response(null, {
+      status: 416,
+      headers: {
+        'Accept-Ranges': 'bytes',
+        'Cache-Control': 'no-store',
+        'Content-Range': `bytes */${blob.size}`,
+      },
+    });
+  }
+
+  const body = blob.slice(parsed.start, parsed.end + 1);
+  return new Response(body, {
+    status: 206,
+    statusText: 'Partial Content',
+    headers: {
+      'Accept-Ranges': 'bytes',
+      'Cache-Control': 'no-store',
+      'Content-Length': String(body.size),
+      'Content-Range': `bytes ${parsed.start}-${parsed.end}/${blob.size}`,
+      'Content-Type': response.headers.get('Content-Type') ?? 'audio/mpeg',
+    },
+  });
+}
+
+async function musicResponse(request) {
+  const key = musicCacheKey(request.url);
+  const cache = await caches.open(CACHE);
+  let cached = await cache.match(key, { ignoreVary: true });
+
+  if (!cached) {
+    try {
+      await downloadMusic(key, cache);
+      cached = await cache.match(key, { ignoreVary: true });
+    } catch {
+      return fetch(request);
+    }
+  }
+
+  return cached ? rangeResponse(cached, request) : fetch(request);
+}
+
+function offlinePage() {
+  return new Response(
+    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Mosaic Plus</title><body style="font-family:system-ui;padding:2rem;background:#f4efe4;color:#171512"><h1>Mosaic Plus is offline</h1><p>Open the app once while online, then this page will be ready without a connection.</p></body></html>',
+    { headers: { 'Content-Type': 'text/html; charset=utf-8' } },
+  );
+}
+
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  if (url.pathname.startsWith('/music/')) {
+    event.respondWith(musicResponse(request));
+    return;
+  }
+
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE).then((cache) => cache.put('/index.html', copy));
+          }
+          return response;
+        })
+        .catch(async () => {
+          const cached =
+            (await caches.match('/index.html', { ignoreVary: true })) ??
+            (await caches.match('/', { ignoreVary: true }));
+          return cached ?? offlinePage();
+        }),
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(request, { ignoreVary: true }).then((cached) => {
+      if (cached) return cached;
+      return fetch(request).then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      });
+    }),
+  );
+});

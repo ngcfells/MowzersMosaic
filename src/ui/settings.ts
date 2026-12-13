@@ -1,0 +1,245 @@
+import type { TapAction } from '../game/state';
+import {
+  DEFAULT_MUSIC_MODE,
+  DEFAULT_MUSIC_TRACK_ID,
+  DEFAULT_MUSIC_TRACK_IDS,
+  normalizeMusicMode,
+  normalizeMusicTrackId,
+  normalizeMusicTrackIds,
+  type MusicMode,
+} from '../audio/music';
+import {
+  DIFFICULTY_PRESETS,
+  clampBoardSize,
+  clampCluePercent,
+  getPreset,
+  type DifficultyId,
+} from '../game/types';
+import {
+  DEFAULT_THEME,
+  normalizeTheme,
+  themeIsAccessible,
+  themePresetId,
+  type Theme,
+} from './theme';
+
+export type ClueFeedback = 'marks' | 'fade';
+export type WinEffect = 'confetti' | 'stars' | 'fireworks' | 'sparkles' | 'none';
+
+export const CLUE_FEEDBACK_LABELS: Record<ClueFeedback, string> = {
+  marks: 'Check and warning marks',
+  fade: 'Faded numbers and red warnings',
+};
+
+export const WIN_EFFECT_LABELS: Record<WinEffect, string> = {
+  confetti: 'Confetti',
+  stars: 'Shooting stars',
+  fireworks: 'Fireworks',
+  sparkles: 'Soft sparkles',
+  none: 'No effect',
+};
+
+export interface Settings {
+  tapAction: TapAction;
+  clueSize: 'normal' | 'large';
+  patterns: boolean;
+  clueFeedback: ClueFeedback;
+  winEffect: WinEffect;
+  music: boolean;
+  musicTrack: string;
+  musicTracks: string[];
+  musicMode: MusicMode;
+  musicVolume: number;
+  sound: boolean;
+  soundVolume: number;
+  reduceMotion: boolean;
+  difficulty: DifficultyId;
+  customWidth: number;
+  customHeight: number;
+  customCluePercent: number;
+  theme: Theme;
+  themePreset: string;
+}
+
+const SETTINGS_KEY = 'mosaic-plus-settings-v1';
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
+export function defaultSettings(): Settings {
+  return {
+    tapAction: 'cycle',
+    clueSize: 'normal',
+    patterns: false,
+    clueFeedback: 'marks',
+    winEffect: 'confetti',
+    music: false,
+    musicTrack: DEFAULT_MUSIC_TRACK_ID,
+    musicTracks: [...DEFAULT_MUSIC_TRACK_IDS],
+    musicMode: DEFAULT_MUSIC_MODE,
+    musicVolume: 0.26,
+    sound: true,
+    soundVolume: 0.48,
+    reduceMotion: prefersReducedMotion(),
+    difficulty: 'gentle',
+    customWidth: 12,
+    customHeight: 12,
+    customCluePercent: 36,
+    theme: { ...DEFAULT_THEME },
+    themePreset: 'paper',
+  };
+}
+
+function isDifficultyId(value: unknown): value is DifficultyId {
+  return (
+    value === 'gentle' ||
+    value === 'easy' ||
+    value === 'medium' ||
+    value === 'hard' ||
+    value === 'expert' ||
+    value === 'master' ||
+    value === 'custom'
+  );
+}
+
+function clampVolume(value: unknown, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.min(1, Math.max(0, value));
+}
+
+function sanitizeTapAction(value: unknown, fallback: TapAction): TapAction {
+  return value === 'cycle' || value === 'fill' || value === 'clear' || value === 'erase'
+    ? value
+    : fallback;
+}
+
+export function normalizeClueFeedback(value: unknown): ClueFeedback {
+  return value === 'fade' ? 'fade' : 'marks';
+}
+
+export function normalizeWinEffect(value: unknown): WinEffect {
+  return value === 'stars' || value === 'fireworks' || value === 'sparkles' || value === 'none'
+    ? value
+    : 'confetti';
+}
+
+export function sanitizeSettings(input: unknown): Settings {
+  const defaults = defaultSettings();
+  if (!input || typeof input !== 'object') return defaults;
+  const raw = input as Partial<Settings>;
+  const legacy = input as { customSize?: unknown };
+  const legacySize =
+    typeof legacy.customSize === 'number' ? clampBoardSize(legacy.customSize) : null;
+
+  const difficulty = isDifficultyId(raw.difficulty) ? raw.difficulty : defaults.difficulty;
+  const proposedTheme = raw.theme
+    ? normalizeTheme(raw.theme as Theme)
+    : { ...defaults.theme };
+  const safeTheme = themeIsAccessible(proposedTheme) ? proposedTheme : { ...DEFAULT_THEME };
+  const musicTracks = normalizeMusicTrackIds(raw.musicTracks);
+  const musicTrack = normalizeMusicTrackId(raw.musicTrack, musicTracks);
+
+  return {
+    tapAction: sanitizeTapAction(raw.tapAction, defaults.tapAction),
+    clueSize: raw.clueSize === 'large' ? 'large' : 'normal',
+    patterns: raw.patterns === true,
+    clueFeedback: normalizeClueFeedback(raw.clueFeedback),
+    winEffect: normalizeWinEffect(raw.winEffect),
+    music: raw.music === true,
+    musicTrack,
+    musicTracks,
+    musicMode: normalizeMusicMode(raw.musicMode),
+    musicVolume: clampVolume(raw.musicVolume, defaults.musicVolume),
+    sound: raw.sound !== false,
+    soundVolume: clampVolume(raw.soundVolume, defaults.soundVolume),
+    reduceMotion:
+      typeof raw.reduceMotion === 'boolean' ? raw.reduceMotion : defaults.reduceMotion,
+    difficulty,
+    customWidth: clampBoardSize(
+      typeof raw.customWidth === 'number' ? raw.customWidth : legacySize ?? defaults.customWidth,
+    ),
+    customHeight: clampBoardSize(
+      typeof raw.customHeight === 'number' ? raw.customHeight : legacySize ?? defaults.customHeight,
+    ),
+    customCluePercent: clampCluePercent(
+      typeof raw.customCluePercent === 'number'
+        ? raw.customCluePercent
+        : defaults.customCluePercent,
+    ),
+    theme: safeTheme,
+    themePreset: themePresetId(safeTheme),
+  };
+}
+
+export function loadSettings(): Settings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (!raw) return defaultSettings();
+    return sanitizeSettings(JSON.parse(raw));
+  } catch {
+    return defaultSettings();
+  }
+}
+
+export function saveSettings(settings: Settings): void {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    // Saving is a convenience. The game still works without it.
+  }
+}
+
+export interface GenerationParams {
+  width: number;
+  height: number;
+  clueRatio: number;
+  difficulty: DifficultyId;
+  timeBudgetMs: number;
+}
+
+export function generationParams(settings: Settings): GenerationParams {
+  if (settings.difficulty === 'custom') {
+    return {
+      width: settings.customWidth,
+      height: settings.customHeight,
+      clueRatio: settings.customCluePercent / 100,
+      difficulty: 'custom',
+      timeBudgetMs: 2200,
+    };
+  }
+
+  const preset = getPreset(settings.difficulty) ?? DIFFICULTY_PRESETS[0]!;
+  return {
+    width: preset.width,
+    height: preset.height,
+    clueRatio: preset.clueRatio,
+    difficulty: preset.id,
+    timeBudgetMs: preset.timeBudgetMs,
+  };
+}
+
+export function difficultyLabel(settings: Settings): string {
+  if (settings.difficulty === 'custom') {
+    return `Custom · ${settings.customWidth}×${settings.customHeight}`;
+  }
+  const preset = getPreset(settings.difficulty) ?? DIFFICULTY_PRESETS[0]!;
+  return `${preset.name} · ${preset.width}×${preset.height}`;
+}
+
+export function applyMotionPreference(settings: Settings): void {
+  document.documentElement.classList.toggle('reduce-motion', settings.reduceMotion);
+}
+
+export function updateTheme(settings: Settings, theme: Theme): Settings {
+  const safe = normalizeTheme(theme);
+  return {
+    ...settings,
+    theme: safe,
+    themePreset: themePresetId(safe),
+  };
+}
