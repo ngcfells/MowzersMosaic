@@ -42,8 +42,9 @@ function clampUnit(value: number): number {
 const MAX_SOLUTION_ATTEMPTS = 40;
 
 /**
- * Build a blocky mosaic from a small random grid. Large flat shapes give the
- * clue remover room to work, and the finished board looks like a mosaic.
+ * Build a blocky mosaic from a random grid. The grid follows the board shape,
+ * so a wide or tall board gets many small blocks, not two or three large ones.
+ * Large flat shapes give the clue remover room to work.
  */
 function makeSolution(
   width: number,
@@ -52,16 +53,16 @@ function makeSolution(
   minFilledRatio = 0.24,
   maxFilledRatio = 0.76,
 ): number[] | null {
-  const minSide = Math.min(width, height);
-  const blocks = Math.min(7, Math.max(3, Math.round(minSide / 3.5)));
-  const symmetric = random() < 0.5;
+  const cols = Math.min(10, Math.max(3, Math.round(width / 3.5)));
+  const rows = Math.min(10, Math.max(3, Math.round(height / 3.5)));
+  const symmetric = random() < 0.2;
   const low: number[] = [];
 
-  for (let y = 0; y < blocks; y += 1) {
-    for (let x = 0; x < blocks; x += 1) {
-      if (symmetric && x >= Math.ceil(blocks / 2)) {
-        const mirrorX = blocks - 1 - x;
-        low.push(low[y * blocks + mirrorX] ?? 0);
+  for (let y = 0; y < rows; y += 1) {
+    for (let x = 0; x < cols; x += 1) {
+      if (symmetric && x >= Math.ceil(cols / 2)) {
+        const mirrorX = cols - 1 - x;
+        low.push(low[y * cols + mirrorX] ?? 0);
       } else {
         low.push(random() < 0.5 ? 1 : 0);
       }
@@ -71,13 +72,14 @@ function makeSolution(
   const solution: number[] = [];
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
-      const blockX = Math.min(blocks - 1, Math.floor((x / width) * blocks));
-      const blockY = Math.min(blocks - 1, Math.floor((y / height) * blocks));
-      solution.push(low[blockY * blocks + blockX] ?? 0);
+      const blockX = Math.min(cols - 1, Math.floor((x / width) * cols));
+      const blockY = Math.min(rows - 1, Math.floor((y / height) * rows));
+      solution.push(low[blockY * cols + blockX] ?? 0);
     }
   }
 
-  // A few single tiles break up the largest flat areas on big boards.
+  // A few single tiles break up the largest flat areas, so two seeds do not
+  // make the same few rectangles.
   for (let index = 0; index < solution.length; index += 1) {
     if (random() < 0.02) solution[index] = solution[index] === 1 ? 0 : 1;
   }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { generatePuzzle } from '../src/game/generator';
+import { randomSeed } from '../src/game/random';
 import {
   buildNeighborhoods,
   clueValuesFromSolution,
@@ -174,6 +175,46 @@ describe('puzzle generator', () => {
       expect(puzzle.maxFilledRatio).toBe(0.5);
       checkPuzzle(puzzle);
     }
+  });
+
+  it('draws many different seeds for new boards', () => {
+    const seeds = new Set<number>();
+    for (let index = 0; index < 500; index += 1) seeds.add(randomSeed());
+    expect(seeds.size).toBeGreaterThan(495);
+    for (const seed of seeds) {
+      expect(Number.isInteger(seed)).toBe(true);
+      expect(seed).toBeGreaterThanOrEqual(0);
+      expect(seed).toBeLessThanOrEqual(0xffffffff);
+    }
+  });
+
+  it('chooses a fresh seed when the caller gives none', () => {
+    const options = {
+      width: 7,
+      height: 7,
+      clueRatio: 0.55,
+      difficulty: 'gentle' as const,
+      timeBudgetMs: 1200,
+    };
+    const first = generatePuzzle(options);
+    const second = generatePuzzle(options);
+    expect(first.seed).not.toBe(second.seed);
+  });
+
+  it('makes different long boards from different seeds', () => {
+    const options = {
+      width: 30,
+      height: 5,
+      clueRatio: 0.4,
+      difficulty: 'custom' as const,
+      timeBudgetMs: 1800,
+    };
+    const first = generatePuzzle({ ...options, seed: 12 });
+    const second = generatePuzzle({ ...options, seed: 34 });
+    const differing = first.solution.filter(
+      (value, index) => value !== second.solution[index],
+    ).length;
+    expect(differing).toBeGreaterThan(20);
   });
 
   it('repeats a deterministic puzzle for the same seed and budget', () => {

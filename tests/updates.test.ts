@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { checkForUpdate, formatBuildDate, versionLabel } from '../src/ui/updates';
+import { checkForUpdate, formatBuildDate, updateNotice, versionLabel } from '../src/ui/updates';
 
 const answer = (body: unknown, status = 200) =>
   (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
@@ -45,6 +45,24 @@ describe('update check', () => {
     );
     const notJson = (async () => new Response('<!doctype html>')) as unknown as typeof fetch;
     expect((await checkForUpdate('a', notJson)).status).toBe('unreachable');
+  });
+
+  it('marks the latest build for green and a download for amber', () => {
+    const current = { version: 'b4d376d', builtAt: '' };
+    expect(updateNotice({ status: 'latest', remote: current }, current)).toEqual({
+      text: 'You have the latest version b4d376d.',
+      state: 'latest',
+    });
+    expect(
+      updateNotice(
+        { status: 'available', remote: { version: 'c0ffee1', builtAt: '' } },
+        current,
+      ),
+    ).toEqual({
+      text: 'Downloading version c0ffee1… The app restarts when it is ready, and your puzzle stays.',
+      state: 'downloading',
+    });
+    expect(updateNotice({ status: 'unreachable' }, current).state).toBe('idle');
   });
 
   it('labels versions with a readable date', () => {

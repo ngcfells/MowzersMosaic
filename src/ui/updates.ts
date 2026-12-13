@@ -12,6 +12,13 @@ export type UpdateCheck =
   | { status: 'available'; remote: VersionInfo }
   | { status: 'unreachable' };
 
+export type UpdateNoticeState = 'idle' | 'latest' | 'downloading';
+
+export interface UpdateNotice {
+  text: string;
+  state: UpdateNoticeState;
+}
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** "13 Dec 2026" from an ISO time, or an empty string if it cannot be read. */
@@ -52,6 +59,26 @@ export async function checkForUpdate(
   } catch {
     return { status: 'unreachable' };
   }
+}
+
+/** The line and colour state to show under Check for updates. */
+export function updateNotice(result: UpdateCheck, current: VersionInfo): UpdateNotice {
+  if (result.status === 'unreachable') {
+    return {
+      text: `Could not reach the update site. Check your connection and try again. You have ${versionLabel(current)}.`,
+      state: 'idle',
+    };
+  }
+  if (result.status === 'latest') {
+    return {
+      text: `You have the latest ${versionLabel(result.remote)}.`,
+      state: 'latest',
+    };
+  }
+  return {
+    text: `Downloading ${versionLabel(result.remote)}… The app restarts when it is ready, and your puzzle stays.`,
+    state: 'downloading',
+  };
 }
 
 /**

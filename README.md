@@ -40,7 +40,7 @@ This is an installable single-page web app (PWA), not a Play Store APK or an App
 
 The Settings screen shows the offline status and the install steps for the current device. The **Install app** button appears when the browser offers its install prompt.
 
-**Check for updates** in Settings asks the live site on GitHub Pages for its `version.json`, past every cache. If the site has a newer build, the service worker downloads it and the app restarts into it; the current puzzle is saved first and comes back. Each build is stamped with its commit (`versionStamp()` in `vite.config.ts`), which also goes into `sw.js` so every deploy installs a new worker.
+**Check for updates** in Settings asks the live site on GitHub Pages for its `version.json`, past every cache. If the site has a newer build, the service worker downloads it and the app restarts into it; the current puzzle is saved first and comes back. The result is bold green when you have the latest build, and bold amber while a new build downloads. Each build is stamped with its commit (`versionStamp()` in `vite.config.ts`), which also goes into `sw.js` so every deploy installs a new worker.
 
 To install on a phone, tablet or another computer, serve the built `dist/` folder over HTTPS. Service workers and PWA installation require HTTPS; localhost is the exception for testing. Any static host works, because the app has no server code, and all paths are relative, so it runs at a site root or in a sub-folder.
 
@@ -82,7 +82,7 @@ Keyboard: arrow keys move, Home/End jump. Enter or Space does what a tap does, X
 
 ## Puzzle making
 
-The puzzle maker runs in a background worker so the screen does not freeze.
+The puzzle maker runs in a background worker so the screen does not freeze. Every new board draws a fresh 32-bit seed from the device's secure random source and the clock. If secure randomness is not available, it also mixes in Math.random. The daily mosaic is the exception: its seed comes from the date, so it is the same for everyone that day.
 
 1. It draws a blocky mosaic pattern. Each block starts with a 50% chance of being filled. A pattern is accepted only when 24% to 76% of its squares are filled, so the final mix varies.
 2. It calculates every clue and tries a few mosaics. Small and medium boards use a softer, more random pattern, so 0 and 9 clues stay uncommon and 1 to 8 get a wide mix. Larger boards use bigger flat shapes so their clue counts stay low.

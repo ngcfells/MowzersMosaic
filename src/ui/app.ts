@@ -45,7 +45,14 @@ import {
   type ScoreEntry,
 } from '../game/scores';
 import { loadGame, saveGame } from '../game/storage';
-import { APP_BUILT_AT, APP_VERSION, checkForUpdate, installUpdate, versionLabel } from './updates';
+import {
+  APP_BUILT_AT,
+  APP_VERSION,
+  checkForUpdate,
+  installUpdate,
+  updateNotice,
+  versionLabel,
+} from './updates';
 import {
   DIFFICULTY_PRESETS,
   clampBoardSize,
@@ -4863,28 +4870,32 @@ export class MosaicApp {
 
   private setupUpdateCheck(): void {
     const current = { version: APP_VERSION, builtAt: APP_BUILT_AT };
-    this.updateCheckStatus.textContent = `You have ${versionLabel(current)}.`;
+    this.showUpdateNotice(`You have ${versionLabel(current)}.`, 'idle');
 
     this.updateCheckButton.addEventListener('click', async () => {
       this.updateCheckButton.disabled = true;
-      this.updateCheckStatus.textContent = 'Checking for updates…';
+      this.showUpdateNotice('Checking for updates…', 'idle');
       const result = await checkForUpdate();
+      const notice = updateNotice(result, current);
+      this.showUpdateNotice(notice.text, notice.state);
 
-      if (result.status === 'unreachable') {
-        this.updateCheckStatus.textContent = `Could not reach the update site. Check your connection and try again. You have ${versionLabel(current)}.`;
-        this.updateCheckButton.disabled = false;
-        return;
-      }
-      if (result.status === 'latest') {
-        this.updateCheckStatus.textContent = `You have the latest ${versionLabel(result.remote)}.`;
+      if (result.status !== 'available') {
         this.updateCheckButton.disabled = false;
         return;
       }
 
       // Save the board first; the reload brings it back.
       this.persist();
-      this.updateCheckStatus.textContent = `Downloading ${versionLabel(result.remote)}… The app restarts when it is ready, and your puzzle stays.`;
       await installUpdate();
     });
+  }
+
+  private showUpdateNotice(
+    text: string,
+    state: 'idle' | 'latest' | 'downloading',
+  ): void {
+    this.updateCheckStatus.textContent = text;
+    if (state === 'idle') delete this.updateCheckStatus.dataset.state;
+    else this.updateCheckStatus.dataset.state = state;
   }
 }

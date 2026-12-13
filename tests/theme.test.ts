@@ -50,4 +50,18 @@ describe('themes', () => {
     expect(variables['--number-filled']).toBe('#ffffff');
     expect(variables['--focus']).toBe('#000000');
   });
+
+  it('keeps both update result colours readable on every theme', () => {
+    for (const preset of THEME_PRESETS) {
+      const variables = themeVariables(preset.theme);
+      expect(
+        contrastRatio(variables['--update-latest']!, preset.theme.page),
+        preset.name,
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrastRatio(variables['--update-download']!, preset.theme.page),
+        preset.name,
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+  });
 });

@@ -17,6 +17,40 @@ test('check for updates says when this is the latest version', async ({ page }) 
   await expect(page.locator('#update-button')).toBeEnabled();
 });
 
+test('the latest message is bold green and a download is bold amber', async ({ page }) => {
+  await openSettings(page);
+  const status = page.locator('#update-status');
+  await page.locator('#update-button').click();
+  await expect(status).toContainText('You have the latest version');
+  await expect(status).toHaveAttribute('data-state', 'latest');
+
+  const readStyle = () =>
+    status.evaluate((element) => {
+      const style = getComputedStyle(element);
+      const color = style.color.match(/\d+/g)?.map(Number) ?? [];
+      return {
+        weight: Number(style.fontWeight),
+        red: color[0] ?? 0,
+        green: color[1] ?? 0,
+        blue: color[2] ?? 0,
+      };
+    });
+
+  const latest = await readStyle();
+  expect(latest.weight).toBeGreaterThanOrEqual(700);
+  expect(latest.green).toBeGreaterThan(latest.red);
+  expect(latest.green).toBeGreaterThan(latest.blue);
+
+  await status.evaluate((element) => {
+    element.dataset.state = 'downloading';
+    element.textContent = 'Downloading version test…';
+  });
+  const downloading = await readStyle();
+  expect(downloading.weight).toBeGreaterThanOrEqual(700);
+  expect(downloading.red).toBeGreaterThan(downloading.green);
+  expect(downloading.green).toBeGreaterThan(downloading.blue);
+});
+
 test.describe('with a newer version on the site', () => {
   // Without a worker the update is a plain reload, which this test can watch.
   test.use({ serviceWorkers: 'block' });

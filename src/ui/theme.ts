@@ -243,6 +243,8 @@ export function themeVariables(input: Theme): Record<string, string> {
     '--ink': ink,
     '--ink-soft': accessibleSoftColor(ink, theme.page, 4.5),
     '--button-ink': bestTextColor(theme.accent),
+    '--update-latest': ensureContrast('#157f3c', [theme.page], 4.5),
+    '--update-download': ensureContrast('#b45309', [theme.page], 4.5),
     '--number-filled': numbers.filled,
     '--number-clear': numbers.clear,
     '--number-unknown': numbers.unknown,

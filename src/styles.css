@@ -1141,6 +1141,17 @@ dialog[open] {
   font-size: 1rem;
 }
 
+/* The update result stands out: green for the latest build, amber while downloading. */
+#update-status[data-state='latest'] {
+  color: var(--update-latest, #157f3c);
+  font-weight: 700;
+}
+
+#update-status[data-state='downloading'] {
+  color: var(--update-download, #b45309);
+  font-weight: 700;
+}
+
 .field {
   display: flex;
   flex-direction: column;
