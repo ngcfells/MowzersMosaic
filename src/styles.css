@@ -566,28 +566,31 @@ main {
   display: none;
 }
 
-.clue-fade .cell.clue-met .cell-clue {
-  opacity: 0.92;
-}
-
+/* A warning keeps bold text, a red wash and a high-contrast inset border. */
 .clue-fade .cell.clue-warning {
   background-image: linear-gradient(rgba(164, 22, 26, 0.16), rgba(164, 22, 26, 0.16));
-  box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 5px #a4161a;
+  box-shadow: inset 0 0 0 3px var(--clue-warning-border-unknown);
+}
+
+.clue-fade .cell.clue-warning.is-filled {
+  box-shadow: inset 0 0 0 3px var(--clue-warning-border-filled);
+}
+
+.clue-fade .cell.clue-warning.is-clear {
+  box-shadow: inset 0 0 0 3px var(--clue-warning-border-clear);
 }
 
 .clue-fade .cell.clue-warning .cell-clue {
   font-weight: 800;
-  /* The number turns red too: a deep red on light squares, lighter reds on dark ones,
-     so it stays easy to read on each. */
-  color: #a4161a;
+  color: var(--clue-warning-unknown);
 }
 
 .clue-fade .cell.clue-warning.is-filled .cell-clue {
-  color: #ff8a80;
+  color: var(--clue-warning-filled);
 }
 
-.clue-fade .cell.clue-warning.is-unknown .cell-clue {
-  color: #ffd2cc;
+.clue-fade .cell.clue-warning.is-clear .cell-clue {
+  color: var(--clue-warning-clear);
 }
 
 .cell-state {

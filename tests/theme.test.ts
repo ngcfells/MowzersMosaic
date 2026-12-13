@@ -3,9 +3,12 @@ import {
   THEME_PRESETS,
   autoFixTheme,
   checkTheme,
+  clueMetColors,
+  clueWarningColors,
   numberColors,
   themeIsAccessible,
   themeVariables,
+  warningBackground,
 } from '../src/ui/theme';
 import { contrastRatio } from '../src/ui/contrast';
 
@@ -25,6 +28,51 @@ describe('themes', () => {
       expect(contrastRatio(numbers.filled, preset.theme.filled)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(numbers.clear, preset.theme.clear)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(numbers.unknown, preset.theme.board)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('checks faded clue text and warning colours on every square state', () => {
+    for (const preset of THEME_PRESETS) {
+      expect(checkTheme(preset.theme), preset.name).toHaveLength(19);
+      const met = clueMetColors(preset.theme);
+      const warning = clueWarningColors(preset.theme);
+      const states = [
+        ['filled', preset.theme.filled, warning.borderFilled],
+        ['clear', preset.theme.clear, warning.borderClear],
+        ['unknown', preset.theme.board, warning.borderUnknown],
+      ] as const;
+      for (const [state, background, border] of states) {
+        expect(
+          contrastRatio(met[state], background),
+          `${preset.name} ${state} faded`,
+        ).toBeGreaterThanOrEqual(4.5);
+        const wash = warningBackground(background);
+        expect(
+          contrastRatio(warning[state], wash),
+          `${preset.name} ${state} warning`,
+        ).toBeGreaterThanOrEqual(4.5);
+        expect(
+          contrastRatio(border, wash),
+          `${preset.name} ${state} warning border`,
+        ).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it('publishes the faded and warning colours as CSS variables', () => {
+    const variables = themeVariables(THEME_PRESETS[0]!.theme);
+    for (const name of [
+      '--clue-met-filled',
+      '--clue-met-clear',
+      '--clue-met-unknown',
+      '--clue-warning-filled',
+      '--clue-warning-clear',
+      '--clue-warning-unknown',
+      '--clue-warning-border-filled',
+      '--clue-warning-border-clear',
+      '--clue-warning-border-unknown',
+    ]) {
+      expect(variables[name], name).toMatch(/^#[0-9a-f]{6}$/i);
     }
   });
 

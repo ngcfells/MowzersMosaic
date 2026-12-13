@@ -305,22 +305,24 @@ main {
 
 /*
  * "Faded numbers and red warnings": once every square around a clue is filled
- * or clear (right or wrong), its number fades to a plain-weight blue. The blue
- * is mixed with the square's own number color, so it stays readable on filled
- * and clear squares and in every theme, and it is never red, gray or white.
- * A wrong block keeps its red border, so blue + red border = done but wrong.
+ * or clear (right or wrong), its number fades to a plain-weight muted colour.
+ * Each colour is mixed with the square's own number colour and checked at
+ * 4.5:1 in the theme editor, so it stays readable on filled and clear squares
+ * in every theme. A wrong block keeps its red number and border, so the two
+ * states stay distinct.
  */
-.clue-fade .cell.clue-complete .cell-clue {
+.clue-fade .cell.clue-met .cell-clue {
   font-weight: 400;
   opacity: 1;
+  color: var(--clue-met-unknown);
 }
 
-.clue-fade .cell.clue-complete.is-filled .cell-clue {
-  color: color-mix(in oklab, var(--number-filled) 45%, #8fb4ff);
+.clue-fade .cell.clue-met.is-filled .cell-clue {
+  color: var(--clue-met-filled);
 }
 
-.clue-fade .cell.clue-complete.is-clear .cell-clue {
-  color: color-mix(in oklab, var(--number-clear) 40%, #2f63c8);
+.clue-fade .cell.clue-met.is-clear .cell-clue {
+  color: var(--clue-met-clear);
 }
 
 /* Help: the legend moved here from under the board. */

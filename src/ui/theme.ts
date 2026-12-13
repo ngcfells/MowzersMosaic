@@ -96,6 +96,93 @@ export const THEME_PRESETS: ThemePreset[] = [
       numberColor: '#ffffff',
     },
   },
+  // Blue is the most common accent in recent surveys of popular websites.
+  // Green and teal are common in calm, health and learning apps. These
+  // palettes take those cues without copying a brand.
+  {
+    id: 'meadow',
+    name: 'Meadow',
+    theme: {
+      page: '#eef6ea',
+      board: '#789078',
+      filled: '#1b432c',
+      clear: '#f7fcf2',
+      grid: '#eef6ea',
+      accent: '#a34f2b',
+      numberMode: 'auto',
+      numberColor: '#ffffff',
+    },
+  },
+  {
+    id: 'pine',
+    name: 'Pine',
+    theme: {
+      page: '#0f1d16',
+      board: '#5b7565',
+      filled: '#d8f3dc',
+      clear: '#07120c',
+      grid: '#0f1d16',
+      accent: '#f0b64e',
+      numberMode: 'auto',
+      numberColor: '#000000',
+    },
+  },
+  {
+    id: 'nord',
+    name: 'Nord',
+    theme: {
+      page: '#eef3f8',
+      board: '#648096',
+      filled: '#16324f',
+      clear: '#f7fbff',
+      grid: '#eef3f8',
+      accent: '#256f8f',
+      numberMode: 'auto',
+      numberColor: '#ffffff',
+    },
+  },
+  {
+    id: 'fjord',
+    name: 'Fjord',
+    theme: {
+      page: '#101c26',
+      board: '#648096',
+      filled: '#d6ecf5',
+      clear: '#08121a',
+      grid: '#101c26',
+      accent: '#7fd3e8',
+      numberMode: 'auto',
+      numberColor: '#000000',
+    },
+  },
+  {
+    id: 'tide',
+    name: 'Tide',
+    theme: {
+      page: '#edf4f0',
+      board: '#6a867e',
+      filled: '#0b3323',
+      clear: '#d9edf4',
+      grid: '#edf4f0',
+      accent: '#b25832',
+      numberMode: 'auto',
+      numberColor: '#ffffff',
+    },
+  },
+  {
+    id: 'reef',
+    name: 'Reef',
+    theme: {
+      page: '#eef5f3',
+      board: '#6b8584',
+      filled: '#0d3550',
+      clear: '#e3f2df',
+      grid: '#eef5f3',
+      accent: '#a4512c',
+      numberMode: 'auto',
+      numberColor: '#ffffff',
+    },
+  },
 ];
 
 export const DEFAULT_THEME: Theme = THEME_PRESETS[0]?.theme ?? {
@@ -116,6 +203,65 @@ export interface NumberColors {
   filled: string;
   clear: string;
   unknown: string;
+}
+
+const WARNING_TINT = '#a4161a';
+const WARNING_TINT_AMOUNT = 0.16;
+
+/** The red wash drawn over a square when its clue turns into a warning. */
+export function warningBackground(background: string): string {
+  return mixHex(background, WARNING_TINT, WARNING_TINT_AMOUNT);
+}
+
+function warningSeed(background: string): string {
+  return relativeLuminance(background) < 0.35 ? '#ff8a80' : '#a4161a';
+}
+
+/** Warning number color, readable on the red-washed square. */
+export function warningInk(background: string): string {
+  return ensureContrast(warningSeed(background), [background], 4.5);
+}
+
+/** Warning cell border, distinct from both the square and its red wash. */
+export function warningBorder(background: string): string {
+  return ensureContrast(warningSeed(background), [background], 3);
+}
+
+/** A muted clue color that still keeps 4.5:1 on its square. */
+export function mutedClueColor(foreground: string, background: string): string {
+  let best = foreground;
+  for (let amount = 0.1; amount <= 0.6; amount += 0.05) {
+    const candidate = mixHex(foreground, background, amount);
+    if (contrastRatio(candidate, background) >= 4.5) best = candidate;
+  }
+  return best;
+}
+
+export function clueMetColors(theme: Theme): NumberColors {
+  const numbers = numberColors(theme);
+  return {
+    filled: mutedClueColor(numbers.filled, theme.filled),
+    clear: mutedClueColor(numbers.clear, theme.clear),
+    unknown: mutedClueColor(numbers.unknown, theme.board),
+  };
+}
+
+export function clueWarningColors(theme: Theme): NumberColors & {
+  borderFilled: string;
+  borderClear: string;
+  borderUnknown: string;
+} {
+  const filled = warningBackground(theme.filled);
+  const clear = warningBackground(theme.clear);
+  const unknown = warningBackground(theme.board);
+  return {
+    filled: warningInk(filled),
+    clear: warningInk(clear),
+    unknown: warningInk(unknown),
+    borderFilled: warningBorder(filled),
+    borderClear: warningBorder(clear),
+    borderUnknown: warningBorder(unknown),
+  };
 }
 
 export interface ThemeCheck {
@@ -165,6 +311,11 @@ export function numberColors(theme: Theme): NumberColors {
 export function checkTheme(input: Theme): ThemeCheck[] {
   const theme = normalizeTheme(input);
   const numbers = numberColors(theme);
+  const met = clueMetColors(theme);
+  const warning = clueWarningColors(theme);
+  const warningFilled = warningBackground(theme.filled);
+  const warningClear = warningBackground(theme.clear);
+  const warningUnknown = warningBackground(theme.board);
   const pageText = bestTextColor(theme.page);
   const buttonText = bestTextColor(theme.accent);
 
@@ -193,6 +344,15 @@ export function checkTheme(input: Theme): ThemeCheck[] {
     make('number-filled', 'Numbers on filled squares', numbers.filled, theme.filled, 4.5),
     make('number-clear', 'Numbers on clear squares', numbers.clear, theme.clear, 4.5),
     make('number-unknown', 'Numbers on unknown squares', numbers.unknown, theme.board, 4.5),
+    make('number-met-filled', 'Faded clue on filled squares', met.filled, theme.filled, 4.5),
+    make('number-met-clear', 'Faded clue on clear squares', met.clear, theme.clear, 4.5),
+    make('number-met-unknown', 'Faded clue on unknown squares', met.unknown, theme.board, 4.5),
+    make('warning-filled', 'Warning numbers on filled squares', warning.filled, warningFilled, 4.5),
+    make('warning-clear', 'Warning numbers on clear squares', warning.clear, warningClear, 4.5),
+    make('warning-unknown', 'Warning numbers on unknown squares', warning.unknown, warningUnknown, 4.5),
+    make('warning-border-filled', 'Warning border on filled squares', warning.borderFilled, warningFilled, 3),
+    make('warning-border-clear', 'Warning border on clear squares', warning.borderClear, warningClear, 3),
+    make('warning-border-unknown', 'Warning border on unknown squares', warning.borderUnknown, warningUnknown, 3),
     make('filled-board', 'Filled squares vs unknown', theme.filled, theme.board, 3),
     make('clear-board', 'Clear squares vs unknown', theme.clear, theme.board, 3),
     make('filled-clear', 'Filled vs clear squares', theme.filled, theme.clear, 3),
@@ -232,6 +392,8 @@ export function themePresetId(theme: Theme): string {
 export function themeVariables(input: Theme): Record<string, string> {
   const theme = normalizeTheme(input);
   const numbers = numberColors(theme);
+  const met = clueMetColors(theme);
+  const warning = clueWarningColors(theme);
   const ink = bestTextColor(theme.page);
   return {
     '--page': theme.page,
@@ -248,6 +410,15 @@ export function themeVariables(input: Theme): Record<string, string> {
     '--number-filled': numbers.filled,
     '--number-clear': numbers.clear,
     '--number-unknown': numbers.unknown,
+    '--clue-met-filled': met.filled,
+    '--clue-met-clear': met.clear,
+    '--clue-met-unknown': met.unknown,
+    '--clue-warning-filled': warning.filled,
+    '--clue-warning-clear': warning.clear,
+    '--clue-warning-unknown': warning.unknown,
+    '--clue-warning-border-filled': warning.borderFilled,
+    '--clue-warning-border-clear': warning.borderClear,
+    '--clue-warning-border-unknown': warning.borderUnknown,
     '--focus': ink,
     '--focus-gap': theme.page,
     '--pattern': numbers.filled,

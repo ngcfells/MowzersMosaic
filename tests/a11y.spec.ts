@@ -77,7 +77,7 @@ test('settings, theme, difficulty and help have no WCAG A/AA axe issues', async 
 
   await page.locator('#customize-theme-button').click();
   await expect(page.locator('#theme-dialog')).toBeVisible();
-  await expect(page.locator('.contrast-item')).toHaveCount(10);
+  await expect(page.locator('.contrast-item')).toHaveCount(19);
   await expectNoAxeViolations(page, 'theme editor');
   await page.locator('[data-close="theme-dialog"]').click();
   await expect(page.locator('#theme-dialog')).toBeHidden();
@@ -382,7 +382,38 @@ test('feedback and win effect settings update help and the win celebration', asy
   await page.keyboard.press('Escape');
   await expect(page.locator('#win-dialog')).toBeHidden();
   await expect(page.locator('.cell.clue-met').first()).toBeVisible();
+  const fadedClear = page.locator('.cell.clue-met.is-clear .cell-clue').first();
+  await expect(fadedClear).toBeVisible();
+  await expect(fadedClear).toHaveCSS('font-weight', '400');
+  const expectedColor = await page.evaluate(() => {
+    const value = getComputedStyle(document.documentElement)
+      .getPropertyValue('--clue-met-clear')
+      .trim();
+    const probe = document.createElement('span');
+    probe.style.color = value;
+    document.body.append(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  });
+  await expect
+    .poll(() => fadedClear.evaluate((element) => getComputedStyle(element).color))
+    .toBe(expectedColor);
   await expectNoAxeViolations(page, 'solved game with faded clue numbers');
+});
+
+test('green and blue theme presets have no WCAG A/AA axe issues', async ({ page }) => {
+  await openGame(page);
+  for (const id of ['meadow', 'pine', 'nord', 'fjord', 'tide', 'reef']) {
+    await page.locator('#settings-button').click();
+    await page.locator(`#preset-strip [data-preset="${id}"]`).click();
+    await expect(page.locator(`#preset-strip [data-preset="${id}"]`)).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await page.getByRole('button', { name: 'Done' }).click();
+    await expectNoAxeViolations(page, `${id} theme`);
+  }
 });
 
 test('status changes do not move the board at 320px with 200 percent text', async ({ page }) => {
