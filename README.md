@@ -44,7 +44,7 @@ The Settings screen shows the offline status and the install steps for the curre
 
 To install on a phone, tablet or another computer, serve the built `dist/` folder over HTTPS. Service workers and PWA installation require HTTPS; localhost is the exception for testing. Any static host works, because the app has no server code, and all paths are relative, so it runs at a site root or in a sub-folder.
 
-The live copy is at <https://ngcfells.github.io/MosaicPlus/>. Each push to `main` runs the tests, builds, and publishes it (`.github/workflows/pages.yml`).
+The live copy is at <https://ngcfells.github.io/MosaicPlus/>. GitHub Pages serves the built site from the `gh-pages` branch. Run `bun run deploy` to build and push that branch from this machine. It uses no GitHub Actions minutes. Run the tests with `bun run test` and `bun run a11y`.
 
 Offline and install features are in the production build. Run `bun run build && bun run preview` to test them; the Vite dev server does not register the service worker.
 
