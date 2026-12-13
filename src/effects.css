@@ -121,7 +121,8 @@
   --cat-fur: color-mix(in srgb, #f6e3cf 82%, var(--page));
   --cat-stripe: color-mix(in srgb, #dba97c 78%, var(--page));
   --cat-line: color-mix(in srgb, #5d4231 74%, var(--ink));
-  --cat-bean: color-mix(in srgb, #e58c9a 82%, var(--accent));
+  --cat-toe: var(--cat-line);
+  --cat-sock: var(--cat-fur);
   --dog-fur: color-mix(in srgb, #c98f58 84%, var(--page));
   --dog-streak: color-mix(in srgb, #e6bd8a 80%, var(--page));
   --dog-tip: color-mix(in srgb, #f8ecd9 88%, var(--page));
@@ -179,16 +180,16 @@
   fill: var(--cat-stripe);
 }
 
+.cat-sock * {
+  fill: var(--cat-sock);
+}
+
 .cat-toe-lines * {
   fill: none;
-  stroke: var(--cat-line);
+  stroke: var(--cat-toe);
   stroke-width: 2.2;
   stroke-linecap: round;
   opacity: 0.8;
-}
-
-.cat-beans * {
-  fill: var(--cat-bean);
 }
 
 .dog-outline * {
@@ -525,6 +526,380 @@
   z-index: 4;
   border-radius: 2px;
   background: color-mix(in srgb, var(--ink) 80%, #5a4a3c);
+}
+
+/* ---------- Saucer extras: aliens, landing legs, tanks, shells and zaps ---------- */
+
+.ufo-body {
+  position: relative;
+  isolation: isolate;
+}
+
+/* Behind the glass dome: it shows through the glass, and peeks over the rim when up. */
+.ufo-alien {
+  position: absolute;
+  left: 40%;
+  top: -15%;
+  z-index: -1;
+}
+
+.ufo-walker,
+.ufo-tank,
+.ufo-shell,
+.ufo-flak,
+.ufo-zap {
+  position: fixed;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.ufo-walker {
+  z-index: 4;
+}
+
+.ufo-alien svg,
+.ufo-walker svg,
+.ufo-tank-frame,
+.ufo-tank-frame svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.alien-skin {
+  fill: #7ed957;
+  stroke: #3f7a25;
+  stroke-width: 1;
+}
+
+.alien-eye {
+  fill: #141414;
+}
+
+.alien-antenna,
+.alien-arm path,
+.alien-arm-still {
+  stroke: #3f7a25;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.alien-mouth {
+  stroke: #2a5a17;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+.alien-suit {
+  fill: #8a7cc8;
+  stroke: #4d4380;
+  stroke-width: 1;
+}
+
+.alien-arm {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+}
+
+.ufo-legs {
+  opacity: 0;
+  fill: none;
+  stroke: #4c5868;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.ufo-tank {
+  z-index: 4;
+}
+
+.ufo-tank-frame {
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.3));
+}
+
+.ufo-tank-frame.is-facing-left svg {
+  transform: scaleX(-1);
+}
+
+.tank-hull,
+.tank-turret {
+  fill: #6b7d4a;
+  stroke: #3b4626;
+  stroke-width: 1.4;
+}
+
+.tank-barrel {
+  stroke: #3b4626;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.tank-tread {
+  fill: #34352f;
+}
+
+.tank-wheel {
+  fill: #8a8c80;
+  stroke: #34352f;
+  stroke-width: 1;
+}
+
+.ufo-shell {
+  z-index: 6;
+  border-radius: 50%;
+  background: #2b2b26;
+  box-shadow: 0 0 0 2px rgba(255, 200, 120, 0.5);
+}
+
+.ufo-flak {
+  z-index: 6;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle closest-side,
+    rgba(255, 220, 140, 0.95),
+    rgba(235, 130, 60, 0.8) 40%,
+    rgba(110, 110, 110, 0.55) 70%,
+    rgba(110, 110, 110, 0)
+  );
+}
+
+.ufo-zap {
+  z-index: 6;
+  height: 4px;
+  transform-origin: 0 50%;
+  border-radius: 2px;
+  background: #b7ffd0;
+  box-shadow:
+    0 0 6px 2px rgba(110, 255, 170, 0.9),
+    0 0 14px 4px rgba(60, 220, 130, 0.5);
+}
+
+/* ---------- Holiday sleigh, presents and snow (src/ui/holiday.ts) ---------- */
+
+.sleigh,
+.present,
+.snowflake,
+.snow-puff,
+.sleigh-sparkle {
+  position: fixed;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.sleigh {
+  z-index: 6;
+}
+
+.sleigh-frame,
+.sleigh-frame svg,
+.present svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.sleigh-frame {
+  filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.28));
+}
+
+.sleigh-frame.is-facing-left svg {
+  transform: scaleX(-1);
+}
+
+.reindeer-legs {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.reindeer-legs path {
+  fill: none;
+  stroke: #5e3b20;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.reindeer-coat {
+  fill: #93603a;
+  stroke: #5e3b20;
+  stroke-width: 1;
+}
+
+.reindeer-tail {
+  fill: #f3e6d4;
+}
+
+.reindeer-nose,
+.reindeer-eye,
+.santa-eye {
+  fill: #2b1d14;
+}
+
+.reindeer-antler {
+  fill: none;
+  stroke: #6b4a2a;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.reindeer-collar {
+  fill: none;
+  stroke: #b3262c;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.reindeer-bell {
+  fill: #f2c14e;
+  stroke: #9a7419;
+  stroke-width: 0.6;
+}
+
+.sleigh-reins {
+  stroke: #6b2a1a;
+  stroke-width: 1.6;
+}
+
+.sleigh-sack {
+  fill: #8a6237;
+  stroke: #5b3d1f;
+  stroke-width: 1.2;
+}
+
+.sleigh-gift {
+  stroke: rgba(0, 0, 0, 0.3);
+  stroke-width: 0.8;
+}
+
+.sleigh-gift.is-green {
+  fill: #2e8b57;
+}
+
+.sleigh-gift.is-gold {
+  fill: #f2c14e;
+}
+
+.santa-coat {
+  fill: #c62828;
+  stroke: #7f1717;
+  stroke-width: 1;
+}
+
+.santa-belt {
+  fill: #2b1d14;
+}
+
+.santa-face {
+  fill: #f4cfa8;
+}
+
+.santa-beard,
+.santa-trim {
+  fill: #fbfbf8;
+  stroke: #d8d8d2;
+  stroke-width: 0.6;
+}
+
+.santa-arm {
+  stroke: #c62828;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.sleigh-body {
+  fill: #b3262c;
+  stroke: #6e1418;
+  stroke-width: 1.4;
+}
+
+.sleigh-trim {
+  stroke: #f2c14e;
+  stroke-width: 2.2;
+}
+
+.sleigh-runner {
+  stroke: #d9a93a;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.present {
+  z-index: 5;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.3));
+}
+
+.present-box {
+  stroke: rgba(0, 0, 0, 0.3);
+  stroke-width: 0.8;
+}
+
+.present-lid {
+  stroke: rgba(0, 0, 0, 0.3);
+  stroke-width: 0.8;
+}
+
+.present.is-red .present-box,
+.present.is-red .present-lid {
+  fill: #d23a3a;
+}
+
+.present.is-green .present-box,
+.present.is-green .present-lid {
+  fill: #2e8b57;
+}
+
+.present.is-blue .present-box,
+.present.is-blue .present-lid {
+  fill: #3b6fd1;
+}
+
+.present.is-gold .present-box,
+.present.is-gold .present-lid {
+  fill: #e9b23d;
+}
+
+.present-ribbon {
+  fill: none;
+  stroke: #fff6d8;
+  stroke-width: 2.4;
+}
+
+.present.is-gold .present-ribbon {
+  stroke: #b3262c;
+}
+
+.present-bow {
+  fill: #fff6d8;
+  stroke: rgba(0, 0, 0, 0.25);
+  stroke-width: 0.6;
+}
+
+.snowflake {
+  z-index: 7;
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side, #ffffff 55%, rgba(255, 255, 255, 0));
+  box-shadow: 0 0 3px rgba(120, 150, 190, 0.55);
+}
+
+.snowflake.is-big {
+  box-shadow: 0 0 5px rgba(120, 150, 190, 0.6);
+}
+
+.snow-puff {
+  z-index: 6;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 4px rgba(120, 150, 190, 0.6);
+}
+
+.sleigh-sparkle {
+  z-index: 5;
+  background: #ffe9a8;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  filter: drop-shadow(0 0 3px rgba(255, 210, 110, 0.9));
 }
 
 .smoke-screen {

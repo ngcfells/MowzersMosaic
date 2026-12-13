@@ -39,19 +39,28 @@
 
     <div class="app-shell">
       <header id="app-header" class="app-header">
-        <a class="brand" href="./">
-          <span class="brand-mark" aria-hidden="true">
-            <span class="brand-tile tile-a"></span>
-            <span class="brand-tile tile-b"></span>
-            <span class="brand-tile tile-c"></span>
-            <span class="brand-tile tile-d"></span>
-          </span>
-          <span class="brand-copy">
+        <div class="brand">
+          <button
+            id="about-button"
+            class="brand-button"
+            type="button"
+            aria-haspopup="dialog"
+            aria-label="About Mosaic Plus"
+            title="About Mosaic Plus"
+          >
+            <span class="brand-mark" aria-hidden="true">
+              <span class="brand-tile tile-a"></span>
+              <span class="brand-tile tile-b"></span>
+              <span class="brand-tile tile-c"></span>
+              <span class="brand-tile tile-d"></span>
+            </span>
+          </button>
+          <a class="brand-copy" href="./">
             <h1 class="brand-name">Mosaic<span class="brand-plus">+</span></h1>
             <span class="brand-tagline">A calm logic mosaic</span>
             <span class="sr-only"> home</span>
-          </span>
-        </a>
+          </a>
+        </div>
 
         <div class="header-status">
           <p id="status-text" class="status-text">Building your first mosaic…</p>
@@ -376,8 +385,8 @@
             </select>
             <p class="field-help">
               Choose how met and impossible clues look. With faded numbers, a clue turns a
-              soft blue once every square around it is marked; a red border means the marks
-              around it do not add up.
+              soft blue once every square around it is marked; a red border and a red number
+              mean the marks around it do not add up.
             </p>
           </div>
 
@@ -479,7 +488,7 @@
                 <span class="icon-slot inline-icon" data-icon="music"></span>
                 Music
               </span>
-              <span class="switch-help">Eight light acoustic and jazz tracks by Shane Ivers. Off by default.</span>
+              <span class="switch-help">Light acoustic and jazz tracks by Shane Ivers, with Christmas tracks too. Off by default.</span>
             </span>
             <input id="music-toggle" type="checkbox" role="switch" />
           </label>
@@ -511,6 +520,26 @@
               <legend>Random play can choose</legend>
               <p class="field-help">Check the tracks you want. Keep at least one checked.</p>
               <div id="music-track-choices" class="music-choice-list"></div>
+            </fieldset>
+
+            <label class="switch-row" for="holiday-music-toggle">
+              <span class="switch-copy">
+                <span class="switch-title">Holiday music</span>
+                <span id="holiday-music-help" class="switch-help">
+                  Adds seven Christmas tracks to the queue. Turn it off to take them out again.
+                </span>
+              </span>
+              <input
+                id="holiday-music-toggle"
+                type="checkbox"
+                role="switch"
+                aria-describedby="holiday-music-help"
+              />
+            </label>
+
+            <fieldset id="holiday-music-choices" class="music-choices">
+              <legend>Holiday tracks in the queue</legend>
+              <div id="holiday-track-choices" class="music-choice-list"></div>
             </fieldset>
 
             <div class="inline-actions">
@@ -580,11 +609,12 @@
               <option value="stars">Shooting stars</option>
               <option value="fireworks">Fireworks</option>
               <option value="sparkles">Soft sparkles</option>
+              <option value="holiday">Holiday sleigh and snow</option>
               <option value="random">Random</option>
               <option value="none">No effect</option>
             </select>
             <p class="field-help">
-              The effect shows after a win. Random picks one of the four visual effects.
+              The effect shows after a win. Random picks one of the five visual effects.
               Reduce motion turns it off.
             </p>
           </div>
@@ -596,14 +626,16 @@
               <option value="dog">Dog tail</option>
               <option value="ufo">Flying saucers</option>
               <option value="mechs">Mech battle</option>
+              <option value="sleigh">Holiday sleigh</option>
               <option value="tiles">Flying tiles only</option>
               <option value="random">Random</option>
               <option value="none">None</option>
             </select>
             <p class="field-help">
               Cat arms bat tiles off the board, a dog tail wags them away, flying saucers beam them
-              up (watch for the cow), or two mechs fight over the board until smoke clears to the
-              new one. Random picks any of them. Reduce motion turns the animation off.
+              up (watch for cows, aliens and tanks), two mechs fight over the board until smoke
+              clears to the new one, or a sleigh drops presents on it through the snow. Random picks
+              any of them. Reduce motion turns the animation off.
             </p>
           </div>
 
@@ -761,6 +793,49 @@
         </div>
       </div>
     </dialog>
+
+    <dialog
+      id="about-dialog"
+      class="dialog dialog-small about-dialog"
+      aria-labelledby="about-title"
+      aria-describedby="about-text"
+    >
+      <div class="dialog-head">
+        <h2 id="about-title">About Mosaic Plus</h2>
+      </div>
+      <div class="dialog-body about-note">
+        <p id="about-text">
+          My wife really liked the original game, Fill-a-Pix (also called Mosaic) by Trevor
+          Truran and Conceptis Ltd., but had some things she wanted added. This game is for her.
+          We both hope you enjoy it as much as she does.
+        </p>
+        <p class="about-greeting">Happy Holidays!</p>
+        <p class="about-signature">Chris Fells, 12/2026</p>
+      </div>
+      <div class="dialog-actions">
+        <button id="about-exit" class="button secondary" type="button">Exit game</button>
+        <button class="button primary" type="button" data-close="about-dialog">Close</button>
+      </div>
+    </dialog>
+
+    <section
+      id="goodbye-screen"
+      class="goodbye-screen"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="goodbye-title"
+      aria-describedby="goodbye-text"
+      hidden
+    >
+      <div class="goodbye-card">
+        <h2 id="goodbye-title" tabindex="-1">Thanks for playing</h2>
+        <p id="goodbye-text">
+          Your puzzle is saved. You can close this tab or app now, and pick up where you left
+          off next time.
+        </p>
+        <button id="goodbye-back" class="button primary" type="button">Back to the game</button>
+      </div>
+    </section>
 
     <dialog
       id="bookmark-dialog"
@@ -977,7 +1052,10 @@
             default) stops the screen dimming or locking while the game is open. The Extras section turns hints,
             the logic rating, the daily mosaic, share links, the gallery, keyboard block
             selection and background puzzle building on or off. The New puzzle animation can be
-            cat arms batting the tiles, a wagging dog tail, flying saucers, a mech battle, flying tiles, or none. Tile marks are off by default; turn
+            cat arms batting the tiles, a wagging dog tail, flying saucers, a mech battle, a holiday
+            sleigh, flying tiles, or none. Holiday music adds Christmas tracks to the music queue.
+            The tile icon beside the name opens a note about the game and an Exit game button.
+            Tile marks are off by default; turn
             them on for a dot on filled squares and an × on clear squares. Clues currently
             use <strong id="help-clue-feedback">Check marks and exclamation points</strong>.
             The theme editor checks the contrast of your colors and marks each pair as

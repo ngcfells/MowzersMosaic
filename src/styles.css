@@ -577,6 +577,17 @@ main {
 
 .clue-fade .cell.clue-warning .cell-clue {
   font-weight: 800;
+  /* The number turns red too: a deep red on light squares, lighter reds on dark ones,
+     so it stays easy to read on each. */
+  color: #a4161a;
+}
+
+.clue-fade .cell.clue-warning.is-filled .cell-clue {
+  color: #ff8a80;
+}
+
+.clue-fade .cell.clue-warning.is-unknown .cell-clue {
+  color: #ffd2cc;
 }
 
 .cell-state {

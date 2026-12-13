@@ -1,5 +1,24 @@
 type AudioContextConstructor = typeof AudioContext;
 
+export type SceneSound =
+  | 'swish'
+  | 'whoosh'
+  | 'pew'
+  | 'zap'
+  | 'boom'
+  | 'pop'
+  | 'beam'
+  | 'hum'
+  | 'thud'
+  | 'stomp'
+  | 'rumble';
+
+/** A sound at a moment of a scene, in ms from its start. */
+export interface SoundCue {
+  at: number;
+  sound: SceneSound;
+}
+
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
@@ -137,6 +156,158 @@ export class AudioEngine {
     const now = context.currentTime + 0.005;
     this.tone(390, now, 0.09, 'sine', 0.1, force);
     this.tone(260, now + 0.018, 0.11, 'triangle', 0.04, force);
+  }
+
+  private noiseBuffer: AudioBuffer | null = null;
+
+  /** A second of white noise, made once, for whooshes and booms. */
+  private noise(context: AudioContext): AudioBuffer {
+    if (this.noiseBuffer) return this.noiseBuffer;
+    const length = context.sampleRate;
+    const buffer = context.createBuffer(1, length, context.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let index = 0; index < length; index += 1) data[index] = Math.random() * 2 - 1;
+    this.noiseBuffer = buffer;
+    return buffer;
+  }
+
+  /** Filtered noise whose filter glides from one frequency to another. */
+  private noiseBurst(
+    when: number,
+    duration: number,
+    type: BiquadFilterType,
+    from: number,
+    to: number,
+    level: number,
+    q = 1,
+    attack = 0.01,
+  ): void {
+    const context = this.context;
+    if (!context || !this.sfxGain || !this.sfxOn) return;
+    const source = context.createBufferSource();
+    source.buffer = this.noise(context);
+    source.loop = true;
+    const filter = context.createBiquadFilter();
+    filter.type = type;
+    filter.Q.value = q;
+    filter.frequency.setValueAtTime(from, when);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(20, to), when + duration);
+    const gain = context.createGain();
+    gain.gain.setValueAtTime(0.0001, when);
+    gain.gain.exponentialRampToValueAtTime(level, when + attack);
+    gain.gain.exponentialRampToValueAtTime(0.0001, when + duration);
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.sfxGain);
+    source.start(when, Math.random() * 0.5);
+    source.stop(when + duration + 0.05);
+  }
+
+  /** A tone that glides in pitch, with an optional wobble. */
+  private glide(
+    when: number,
+    duration: number,
+    type: OscillatorType,
+    from: number,
+    to: number,
+    level: number,
+    wobble = 0,
+  ): void {
+    const context = this.context;
+    if (!context || !this.sfxGain || !this.sfxOn) return;
+    const oscillator = context.createOscillator();
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(from, when);
+    oscillator.frequency.exponentialRampToValueAtTime(Math.max(20, to), when + duration);
+    if (wobble > 0) {
+      const lfo = context.createOscillator();
+      const depth = context.createGain();
+      lfo.frequency.value = wobble;
+      depth.gain.value = from * 0.06;
+      lfo.connect(depth);
+      depth.connect(oscillator.frequency);
+      lfo.start(when);
+      lfo.stop(when + duration + 0.05);
+    }
+    const gain = context.createGain();
+    gain.gain.setValueAtTime(0.0001, when);
+    gain.gain.exponentialRampToValueAtTime(level, when + Math.min(0.03, duration / 4));
+    gain.gain.exponentialRampToValueAtTime(0.0001, when + duration);
+    oscillator.connect(gain);
+    gain.connect(this.sfxGain);
+    oscillator.start(when);
+    oscillator.stop(when + duration + 0.05);
+  }
+
+  /** The sounds of the new-puzzle scenes and the win effects. */
+  playEffect(name: SceneSound): void {
+    const context = this.ensure();
+    if (!context || !this.sfxOn) return;
+    const now = context.currentTime + 0.01;
+    switch (name) {
+      case 'swish': // a paw or a tail sweeping through
+        this.noiseBurst(now, 0.26, 'bandpass', 700, 2600, 0.22, 1.2, 0.05);
+        break;
+      case 'whoosh': // a missile or a shell going by
+        this.noiseBurst(now, 0.5, 'bandpass', 500, 2400, 0.26, 1.4, 0.12);
+        this.glide(now, 0.45, 'sine', 380, 900, 0.04);
+        break;
+      case 'pew': // a laser
+        this.glide(now, 0.17, 'square', 1500, 240, 0.07);
+        this.glide(now + 0.01, 0.14, 'sine', 2200, 400, 0.05);
+        break;
+      case 'zap': // a saucer's ray
+        this.glide(now, 0.24, 'sawtooth', 1100, 160, 0.06, 24);
+        break;
+      case 'boom': // a blast
+        this.noiseBurst(now, 0.7, 'lowpass', 1400, 90, 0.5, 0.8, 0.005);
+        this.glide(now, 0.45, 'sine', 110, 38, 0.3);
+        break;
+      case 'pop': // a small burst: flak, a firework
+        this.noiseBurst(now, 0.3, 'bandpass', 1800, 500, 0.3, 0.9, 0.004);
+        this.glide(now, 0.2, 'sine', 240, 90, 0.12);
+        break;
+      case 'beam': // a tractor beam switching on
+        this.glide(now, 0.55, 'sine', 260, 820, 0.06, 11);
+        break;
+      case 'hum': // a saucer flying by
+        this.glide(now, 1.1, 'triangle', 150, 170, 0.05, 6);
+        this.glide(now, 1.1, 'sine', 300, 336, 0.025, 7);
+        break;
+      case 'thud': // something landing on the board
+        this.glide(now, 0.2, 'sine', 170, 55, 0.22);
+        this.noiseBurst(now, 0.16, 'lowpass', 700, 120, 0.2, 0.7, 0.004);
+        break;
+      case 'stomp': // a heavy footstep
+        this.glide(now, 0.22, 'sine', 90, 38, 0.26);
+        this.noiseBurst(now, 0.14, 'lowpass', 400, 80, 0.16, 0.7, 0.004);
+        break;
+      case 'rumble': // tank treads
+        this.noiseBurst(now, 0.6, 'lowpass', 260, 140, 0.18, 0.7, 0.08);
+        break;
+    }
+  }
+
+  /**
+   * Sleigh bells: quick, uneven shakes of small bells. Each bell is a bright sine with an
+   * inharmonic partial, so it rings rather than beeps.
+   */
+  playSleighBells(seconds = 1.6, force = false): void {
+    const context = this.ensure();
+    if (!context) return;
+    const start = context.currentTime + 0.01;
+    const pitches = [2093, 2349, 2637, 2217];
+    let at = 0;
+    let index = 0;
+    while (at < seconds) {
+      const pitch = pitches[index % pitches.length] ?? 2093;
+      // Shakes come in pairs, as a bell strap swings one way and back.
+      const level = 0.035 + ((index * 7) % 5) * 0.006;
+      this.tone(pitch, start + at, 0.22, 'sine', level, force);
+      this.tone(pitch * 2.76, start + at, 0.09, 'sine', level * 0.45, force);
+      at += index % 2 === 0 ? 0.07 : 0.16;
+      index += 1;
+    }
   }
 
   playUndo(): void {

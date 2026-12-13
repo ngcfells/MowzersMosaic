@@ -1,5 +1,12 @@
 import { AudioEngine } from '../audio/engine';
-import { MUSIC_TRACKS, findMusicTrack, pickRandomTrack } from '../audio/music';
+import {
+  HOLIDAY_TRACK_IDS,
+  MUSIC_TRACKS,
+  findMusicTrack,
+  isHolidayTrack,
+  musicQueue,
+  pickRandomTrack,
+} from '../audio/music';
 import { MusicPlayer, type MusicPlayerState } from '../audio/music-player';
 import type { GenerateProgress } from '../game/generator';
 import { ratePuzzle, type PuzzleRating } from '../game/difficulty';
@@ -52,14 +59,19 @@ import { planCatArms } from './cat-arm';
 import { ScreenWake } from './wake-lock';
 import {
   type SceneStage,
+  type UfoVariant,
   MOO_MS,
   cowArrival,
   fadeSmokeScreen,
+  mechSoundCues,
   planMechScene,
   planUfoScene,
   playMechScene,
   playUfoScene,
+  ufoSoundCues,
 } from './scenes';
+import { planSleighScene, playHolidayWin, playSleighScene, sleighSoundCues } from './holiday';
+import type { SoundCue } from '../audio/engine';
 import { formatRatio, normalizeHex } from './contrast';
 import { planDogTail } from './dog-tail';
 import { hydrateIcons, iconSvg, setIcon } from './icons';
@@ -185,7 +197,15 @@ const SHUFFLE_EFFECTS: Record<ActiveShuffleEffect, { status: string; drops: numb
   dog: { status: 'The dog is wagging and knocking tiles away…', drops: 4 },
   ufo: { status: 'Flying saucers are beaming the tiles up…', drops: 0 },
   mechs: { status: 'Two mechs are fighting over the board…', drops: 0 },
+  sleigh: { status: 'A sleigh is flying over, dropping presents on the board…', drops: 0 },
   tiles: { status: 'The tiles are flying…', drops: 2 },
+};
+
+const UFO_STATUS: Record<UfoVariant, string> = {
+  calm: 'Flying saucers are beaming the tiles up…',
+  tanks: 'Tanks are trying to fight off the flying saucers…',
+  fight: 'Two flying saucers are fighting over the board…',
+  landing: 'A flying saucer is landing on the board…',
 };
 
 type FeatureToggleKey =
@@ -351,6 +371,11 @@ export class MosaicApp {
   private readonly bookmarkButton = byId<HTMLButtonElement>('bookmark-button');
   private readonly bookmarkState = byId<HTMLSpanElement>('bookmark-state');
   private readonly bookmarkDialog = byId<HTMLDialogElement>('bookmark-dialog');
+  private readonly aboutButton = byId<HTMLButtonElement>('about-button');
+  private readonly aboutDialog = byId<HTMLDialogElement>('about-dialog');
+  private readonly aboutExit = byId<HTMLButtonElement>('about-exit');
+  private readonly goodbyeScreen = byId<HTMLElement>('goodbye-screen');
+  private readonly goodbyeBack = byId<HTMLButtonElement>('goodbye-back');
   private readonly bookmarkTitle = byId<HTMLHeadingElement>('bookmark-title');
   private readonly bookmarkText = byId<HTMLParagraphElement>('bookmark-text');
   private readonly bookmarkConfirm = byId<HTMLButtonElement>('bookmark-confirm');
@@ -397,6 +422,9 @@ export class MosaicApp {
   private readonly musicTrackSelect = byId<HTMLSelectElement>('music-track');
   private readonly musicModeSelect = byId<HTMLSelectElement>('music-mode');
   private readonly musicTrackChoices = byId<HTMLDivElement>('music-track-choices');
+  private readonly holidayMusicToggle = byId<HTMLInputElement>('holiday-music-toggle');
+  private readonly holidayMusicChoices = byId<HTMLFieldSetElement>('holiday-music-choices');
+  private readonly holidayTrackChoices = byId<HTMLDivElement>('holiday-track-choices');
   private readonly musicRandomButton = byId<HTMLButtonElement>('music-random-button');
   private readonly musicNowPlaying = byId<HTMLParagraphElement>('music-now-playing');
   private readonly musicAudio = byId<HTMLAudioElement>('music-audio');
@@ -473,6 +501,8 @@ export class MosaicApp {
   private readonly shuffleLayer = byId<HTMLDivElement>('paw-shuffle-layer');
   private smokeScreen: HTMLElement | null = null;
   private mooTimer = 0;
+  /** Timers for a scene's sounds, cleared with the scene. */
+  private soundTimers: number[] = [];
   private readonly confirmDialog = byId<HTMLDialogElement>('confirm-dialog');
   private readonly confirmTitle = byId<HTMLHeadingElement>('confirm-title');
   private readonly confirmMessage = byId<HTMLParagraphElement>('confirm-message');
@@ -740,6 +770,22 @@ export class MosaicApp {
       });
     }
 
+    this.aboutButton.addEventListener('click', () =>
+      this.openDialog(this.aboutDialog, '#about-title'),
+    );
+    this.aboutExit.addEventListener('click', () => this.exitGame());
+    this.goodbyeBack.addEventListener('click', () => this.leaveGoodbye());
+    this.goodbyeScreen.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        this.leaveGoodbye();
+      } else if (event.key === 'Tab') {
+        // The only control on the screen keeps the focus.
+        event.preventDefault();
+        this.goodbyeBack.focus();
+      }
+    });
+
     this.themeDialog.addEventListener('close', () => {
       this.themeDraft = cloneTheme(this.settings.theme);
       this.themePreview.style.filter = '';
@@ -931,7 +977,7 @@ export class MosaicApp {
     });
     this.musicTrackSelect.addEventListener('change', () => {
       const track = findMusicTrack(this.musicTrackSelect.value);
-      if (!track || !this.settings.musicTracks.includes(track.id)) return;
+      if (!track || !this.queuedTracks().includes(track.id)) return;
       this.settings.musicTrack = track.id;
       saveSettings(this.settings);
       this.musicPlayer.setTrack(track.id, false);
@@ -953,6 +999,10 @@ export class MosaicApp {
     this.musicTrackChoices.addEventListener('change', (event) =>
       this.onMusicChoiceChange(event),
     );
+    this.holidayTrackChoices.addEventListener('change', (event) =>
+      this.onMusicChoiceChange(event),
+    );
+    this.holidayMusicToggle.addEventListener('change', () => this.onHolidayMusicChange());
     this.musicRandomButton.addEventListener('click', () => this.playRandomMusic());
     this.soundToggle.addEventListener('change', () => {
       this.settings.sound = this.soundToggle.checked;
@@ -1222,9 +1272,32 @@ export class MosaicApp {
         : 'A clue stays unmarked while squares in its 3 × 3 area are unknown. When all of them are filled or clear, a small check appears if the clue is met. An exclamation point means too many filled squares, or a clue that cannot be met.';
   }
 
+  /** The tracks music may play now: the checked ones, holiday tracks only while those are on. */
+  private queuedTracks(): string[] {
+    return musicQueue(this.settings.musicTracks, this.settings.holidayMusic);
+  }
+
+  private onHolidayMusicChange(): void {
+    const on = this.holidayMusicToggle.checked;
+    this.settings.holidayMusic = on;
+    const checked = this.settings.musicTracks;
+    // Turning it on with every holiday track unchecked would add nothing: check them all.
+    if (on && !checked.some((id) => isHolidayTrack(id))) {
+      this.settings.musicTracks = [...checked, ...HOLIDAY_TRACK_IDS];
+    }
+    saveSettings(this.settings);
+    this.syncMusicControls();
+    if (this.settings.music) this.musicPlayer.unlock();
+    this.announce(
+      on ? 'Holiday music added to the queue.' : 'Holiday music taken out of the queue.',
+    );
+  }
+
   private buildMusicControls(): void {
-    const fragment = document.createDocumentFragment();
+    const everyday = document.createDocumentFragment();
+    const holiday = document.createDocumentFragment();
     for (const track of MUSIC_TRACKS) {
+      const fragment = track.holiday ? holiday : everyday;
       const label = document.createElement('label');
       label.className = 'music-choice';
       const input = document.createElement('input');
@@ -1246,7 +1319,8 @@ export class MosaicApp {
       label.append(input, copy);
       fragment.append(label);
     }
-    this.musicTrackChoices.replaceChildren(fragment);
+    this.musicTrackChoices.replaceChildren(everyday);
+    this.holidayTrackChoices.replaceChildren(holiday);
     this.syncMusicTrackOptions();
   }
 
@@ -1284,24 +1358,23 @@ export class MosaicApp {
     this.musicVolume.value = String(Math.round(this.settings.musicVolume * 100));
     this.musicVolumeOutput.value = `${this.musicVolume.value}%`;
     this.musicModeSelect.value = this.settings.musicMode;
-    for (const input of this.musicTrackChoices.querySelectorAll<HTMLInputElement>(
-      'input[data-music-track]',
-    )) {
+    this.holidayMusicToggle.checked = this.settings.holidayMusic;
+    this.holidayMusicChoices.hidden = !this.settings.holidayMusic;
+    for (const input of this.musicChoiceInputs()) {
       input.checked = this.settings.musicTracks.includes(input.value);
     }
 
     this.syncMusicTrackOptions();
     this.musicPlayer.setVolume(this.settings.musicVolume);
-    this.musicPlayer.setLibrary(this.settings.musicTracks, this.settings.musicTrack);
+    this.musicPlayer.setLibrary(this.queuedTracks(), this.settings.musicTrack);
     this.musicPlayer.setTrack(this.settings.musicTrack, false);
     this.musicPlayer.setMode(this.settings.musicMode);
     this.renderMusicStatus();
   }
 
   private syncMusicTrackOptions(): void {
-    const checked = MUSIC_TRACKS.filter((track) =>
-      this.settings.musicTracks.includes(track.id),
-    );
+    const queue = this.queuedTracks();
+    const checked = MUSIC_TRACKS.filter((track) => queue.includes(track.id));
     const options = checked.map((track) => {
       const option = document.createElement('option');
       option.value = track.id;
@@ -1321,24 +1394,23 @@ export class MosaicApp {
   private onMusicChoiceChange(event: Event): void {
     const target = event.target;
     if (!(target instanceof HTMLInputElement) || !target.dataset.musicTrack) return;
-    const choices = Array.from(
-      this.musicTrackChoices.querySelectorAll<HTMLInputElement>('input[data-music-track]'),
-    );
+    const choices = this.musicChoiceInputs();
     const ids = MUSIC_TRACKS.filter((track) =>
       choices.some((input) => input.checked && input.value === track.id),
     ).map((track) => track.id);
     const track = findMusicTrack(target.dataset.musicTrack);
 
-    if (ids.length === 0) {
+    if (!ids.some((id) => this.settings.holidayMusic || !isHolidayTrack(id))) {
       target.checked = true;
       this.announce('Keep at least one track checked.');
       return;
     }
 
     this.settings.musicTracks = ids;
-    if (!ids.includes(this.settings.musicTrack)) this.settings.musicTrack = ids[0]!;
+    const queue = this.queuedTracks();
+    if (!queue.includes(this.settings.musicTrack)) this.settings.musicTrack = queue[0]!;
     saveSettings(this.settings);
-    this.musicPlayer.setLibrary(ids, this.settings.musicTrack);
+    this.musicPlayer.setLibrary(queue, this.settings.musicTrack);
     this.musicPlayer.setTrack(this.settings.musicTrack, true);
     this.musicPlayer.unlock();
     this.syncMusicTrackOptions();
@@ -1351,7 +1423,7 @@ export class MosaicApp {
   }
 
   private playRandomMusic(): void {
-    const track = pickRandomTrack(this.settings.musicTracks, this.settings.musicTrack);
+    const track = pickRandomTrack(this.queuedTracks(), this.settings.musicTrack);
     if (!track) {
       this.announce('Keep at least one track checked.');
       return;
@@ -1361,7 +1433,7 @@ export class MosaicApp {
     this.settings.musicTrack = track.id;
     saveSettings(this.settings);
     this.musicToggle.checked = true;
-    this.musicPlayer.setLibrary(this.settings.musicTracks, this.settings.musicTrack);
+    this.musicPlayer.setLibrary(this.queuedTracks(), this.settings.musicTrack);
     this.musicPlayer.setTrack(track.id, false);
     this.musicPlayer.setEnabled(true);
     this.musicPlayer.unlock();
@@ -1374,7 +1446,7 @@ export class MosaicApp {
     if (
       state.trackId &&
       state.trackId !== this.settings.musicTrack &&
-      this.settings.musicTracks.includes(state.trackId)
+      this.queuedTracks().includes(state.trackId)
     ) {
       this.settings.musicTrack = state.trackId;
       saveSettings(this.settings);
@@ -1384,6 +1456,12 @@ export class MosaicApp {
     );
     if (hasOption) this.musicTrackSelect.value = state.trackId;
     this.renderMusicStatus(state);
+  }
+
+  private musicChoiceInputs(): HTMLInputElement[] {
+    return [this.musicTrackChoices, this.holidayTrackChoices].flatMap((list) =>
+      Array.from(list.querySelectorAll<HTMLInputElement>('input[data-music-track]')),
+    );
   }
 
   private renderMusicStatus(state: MusicPlayerState = this.musicPlayer.getState()): void {
@@ -1462,6 +1540,37 @@ export class MosaicApp {
     if (target !== dialog && !target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
     if (target === dialog) dialog.setAttribute('tabindex', '-1');
     target.focus({ preventScroll: true });
+  }
+
+  /**
+   * Saves the game, stops the music and lets the screen sleep, then closes the window.
+   * Browsers only let a page close a window it opened itself (an installed app's window
+   * is usually one), so when it stays open a goodbye screen says the game is saved.
+   */
+  private exitGame(): void {
+    if (!this.persistPendingShuffle()) this.persist();
+    this.aboutDialog.close();
+    this.musicPlayer.setEnabled(false);
+    this.screenWake.setEnabled(false);
+    window.close();
+    window.setTimeout(() => {
+      if (window.closed) return;
+      this.appShell()?.setAttribute('inert', '');
+      this.goodbyeScreen.hidden = false;
+      document.getElementById('goodbye-title')?.focus({ preventScroll: true });
+    }, 250);
+  }
+
+  private leaveGoodbye(): void {
+    this.goodbyeScreen.hidden = true;
+    this.appShell()?.removeAttribute('inert');
+    this.musicPlayer.setEnabled(this.settings.music);
+    this.screenWake.setEnabled(this.settings.keepScreenOn);
+    this.aboutButton.focus({ preventScroll: true });
+  }
+
+  private appShell(): HTMLElement | null {
+    return document.querySelector<HTMLElement>('.app-shell');
   }
 
   private openDifficulty(): void {
@@ -1899,7 +2008,7 @@ export class MosaicApp {
       this.board.getBoundingClientRect(),
       this.viewport.getBoundingClientRect(),
     );
-    if (kind === 'ufo' || kind === 'mechs') {
+    if (kind === 'ufo' || kind === 'mechs' || kind === 'sleigh') {
       this.playScene(kind, puzzle, token, view);
       return;
     }
@@ -1925,6 +2034,15 @@ export class MosaicApp {
     this.board.classList.add('is-shuffling');
     this.board.classList.toggle('is-shuffling-large', large);
     this.shuffleLayer.hidden = false;
+    // A swish for each swipe of the paws or wag of the tail; the tiles whoosh off alone.
+    this.playCues(
+      kind === 'paws'
+        ? [150, 700, 1250].map((at) => ({ at, sound: 'swish' as const }))
+        : kind === 'dog'
+          ? [250, 850, 1450].map((at) => ({ at, sound: 'swish' as const }))
+          : [{ at: 100, sound: 'whoosh' as const }],
+      token,
+    );
 
     this.shuffleTimer = window.setTimeout(() => {
       if (token !== this.generationToken) return;
@@ -1937,7 +2055,12 @@ export class MosaicApp {
    * The saucer and mech scenes (scenes.ts): they draw their own actors and tile copies on
    * the shuffle layer. The mechs end under a smokescreen that thins out over the new board.
    */
-  private playScene(kind: 'ufo' | 'mechs', puzzle: Puzzle, token: number, view: Size): void {
+  private playScene(
+    kind: 'ufo' | 'mechs' | 'sleigh',
+    puzzle: Puzzle,
+    token: number,
+    view: Size,
+  ): void {
     const rect = this.viewport.getBoundingClientRect();
     const table: Box = {
       left: Math.max(0, rect.left),
@@ -1971,18 +2094,27 @@ export class MosaicApp {
       const plan = planUfoScene(stage);
       duration = plan.duration;
       taken = playUfoScene(this.shuffleLayer, plan, stage, cells);
+      this.playCues(ufoSoundCues(plan), token);
+      this.statusText.textContent = UFO_STATUS[plan.variant];
       const arrival = cowArrival(plan);
       if (arrival !== null) {
-        this.statusText.textContent = 'Flying saucers are beaming up the tiles… and a cow!';
+        this.statusText.textContent = `${UFO_STATUS[plan.variant].replace(/…$/, '')}… and a cow!`;
         // The moo ends just as the cow vanishes into the saucer.
         this.mooTimer = window.setTimeout(() => {
           if (token === this.generationToken) this.audio.playMoo(MOO_MS / 1000);
         }, Math.max(0, arrival - MOO_MS));
       }
+    } else if (kind === 'sleigh') {
+      const plan = planSleighScene(stage);
+      duration = plan.duration;
+      taken = playSleighScene(this.shuffleLayer, plan, stage, cells);
+      this.audio.playSleighBells(1.5);
+      this.playCues(sleighSoundCues(plan), token);
     } else {
       const plan = planMechScene(stage);
       duration = plan.duration;
       taken = playMechScene(this.shuffleLayer, plan, stage, cells);
+      this.playCues(mechSoundCues(plan), token);
     }
     for (const cell of taken) cell.classList.add('is-knocked');
     this.board.style.setProperty('--shuffle-total', `${duration}ms`);
@@ -2006,6 +2138,17 @@ export class MosaicApp {
         });
       }
     }, duration);
+  }
+
+  /** Plays a scene's sounds on time, unless a newer puzzle has taken over by then. */
+  private playCues(cues: readonly SoundCue[], token: number): void {
+    for (const cue of cues) {
+      this.soundTimers.push(
+        window.setTimeout(() => {
+          if (token === this.generationToken) this.audio.playEffect(cue.sound);
+        }, Math.max(0, cue.at)),
+      );
+    }
   }
 
   /** The board's rectangle, cut down to the part of the table that is on screen. */
@@ -2313,6 +2456,8 @@ export class MosaicApp {
     this.smokeScreen = null;
     window.clearTimeout(this.mooTimer);
     this.mooTimer = 0;
+    for (const timer of this.soundTimers) window.clearTimeout(timer);
+    this.soundTimers = [];
     this.shuffleTimer = 0;
     this.pendingShufflePuzzle = null;
     this.shuffleLayer.hidden = true;
@@ -3613,7 +3758,13 @@ export class MosaicApp {
     if (effect === 'confetti') this.buildConfetti();
     else if (effect === 'stars') this.buildShootingStars();
     else if (effect === 'fireworks') this.buildFireworks();
-    else this.buildSparkles();
+    else if (effect === 'holiday') {
+      playHolidayWin(this.celebrationLayer, {
+        width: this.celebrationLayer.clientWidth || window.innerWidth,
+        height: this.celebrationLayer.clientHeight || window.innerHeight,
+      });
+      this.audio.playSleighBells(2.2);
+    } else this.buildSparkles();
     return effect;
   }
 
@@ -3682,6 +3833,10 @@ export class MosaicApp {
       const y = 15 + Math.random() * 40;
       const color = colors[burstIndex % colors.length] ?? 'var(--accent)';
       const burstDelay = burstIndex * 0.5 + Math.random() * 0.2;
+      // Each rocket pops as it bursts open.
+      window.setTimeout(() => {
+        if (this.winDialog.open) this.audio.playEffect('pop');
+      }, (burstDelay + rise) * 1000);
       burst.style.setProperty('--x', `${x.toFixed(1)}%`);
       burst.style.setProperty('--y', `${y.toFixed(1)}%`);
       burst.style.setProperty('--spark', color);

@@ -11,17 +11,26 @@ export interface MusicTrack {
   sourceUrl: string;
   license: string;
   licenseUrl: string;
+  /** A Christmas track: in the queue only while Holiday music is on. */
+  holiday: boolean;
 }
 
 const LICENSE_URL = 'https://creativecommons.org/licenses/by/4.0/';
 
 /** One Shane Ivers track from silvermansound.com, used unchanged under CC BY 4.0. */
-function shaneIvers(id: string, title: string, genre: string, duration: string): MusicTrack {
+function shaneIvers(
+  id: string,
+  title: string,
+  genre: string,
+  duration: string,
+  holiday = false,
+): MusicTrack {
   return {
     id,
     title,
     genre,
     duration,
+    holiday,
     file: `music/shane-ivers-${id}.mp3`,
     artist: 'Shane Ivers',
     creditLine: `Music: ${title} by Shane Ivers - https://www.silvermansound.com`,
@@ -40,14 +49,38 @@ export const MUSIC_TRACKS: MusicTrack[] = [
   shaneIvers('rendezvous', 'Rendezvous', 'Café jazz', '2:09'),
   shaneIvers('la-pompe-du-trompe', 'La Pompe du Trompe', 'Gypsy jazz', '2:18'),
   shaneIvers('streetlight-serenade', 'Streetlight Serenade', 'Smooth jazz', '2:54'),
+  shaneIvers('merry-christmas', 'Merry Christmas', 'Holiday', '3:09', true),
+  shaneIvers('christmas-spirit', 'Christmas Spirit', 'Holiday', '2:13', true),
+  shaneIvers('magic-of-the-season', 'Magic Of The Season', 'Holiday', '2:46', true),
+  shaneIvers('frosty-forest', 'Frosty Forest', 'Winter', '2:51', true),
+  shaneIvers('festv-frlix', 'FeSTV FRLiX', 'Holiday', '2:09', true),
+  shaneIvers('march-of-the-elves', 'March of The Elves', 'Holiday', '1:41', true),
+  shaneIvers('ding-dong', 'Ding Dong', 'Bells', '1:56', true),
 ];
 
 export const DEFAULT_MUSIC_TRACK_ID = 'rendezvous';
 export const DEFAULT_MUSIC_MODE: MusicMode = 'shuffle';
 export const DEFAULT_MUSIC_TRACK_IDS = MUSIC_TRACKS.map((track) => track.id);
+export const HOLIDAY_TRACK_IDS = MUSIC_TRACKS.filter((track) => track.holiday).map((t) => t.id);
+export const EVERYDAY_TRACK_IDS = MUSIC_TRACKS.filter((track) => !track.holiday).map((t) => t.id);
 
 export function findMusicTrack(id: string | null | undefined): MusicTrack | undefined {
   return MUSIC_TRACKS.find((track) => track.id === id);
+}
+
+export function isHolidayTrack(id: string): boolean {
+  return HOLIDAY_TRACK_IDS.includes(id);
+}
+
+/**
+ * The tracks music may play: the checked ones, less the holiday tracks while Holiday music is
+ * off. Never empty: with nothing left it falls back to every everyday track.
+ */
+export function musicQueue(checkedIds: string[], holidayMusic: boolean): string[] {
+  const queue = normalizeMusicTrackIds(checkedIds).filter(
+    (id) => holidayMusic || !isHolidayTrack(id),
+  );
+  return queue.length > 0 ? queue : [...EVERYDAY_TRACK_IDS];
 }
 
 export function normalizeMusicTrackIds(value: unknown): string[] {

@@ -38,6 +38,42 @@ export const CAT_ARM_STAGGER_MS = 360;
 /** The shuffle waits this long before the first arm moves. */
 export const CAT_ARM_LEAD_MS = 100;
 
+/**
+ * A cat's coat. Both arms of a run belong to the same cat. The paws are seen from the top,
+ * so there are no pink beans: those are on the side facing the board.
+ */
+export interface CatCoat {
+  id: string;
+  /** tabby: stripes; solid: one colour; socks: paws another colour; patches: blotches. */
+  pattern: 'tabby' | 'solid' | 'socks' | 'patches';
+  fur: string;
+  line: string;
+  /** Lines between the toes, drawn over the paw. */
+  toeLine: string;
+  stripe?: string;
+  sock?: string;
+  patches?: [string, string];
+}
+
+export const CAT_COATS: readonly CatCoat[] = [
+  { id: 'ginger', pattern: 'tabby', fur: '#e8964a', stripe: '#c0661f', line: '#6b3a16', toeLine: '#8a4b1c' },
+  { id: 'cream', pattern: 'tabby', fur: '#f6e3cf', stripe: '#dba97c', line: '#5d4231', toeLine: '#7a5a44' },
+  { id: 'grey-tabby', pattern: 'tabby', fur: '#b1b0ab', stripe: '#6c6b66', line: '#383735', toeLine: '#4f4e4a' },
+  { id: 'tuxedo', pattern: 'socks', fur: '#262524', sock: '#f8f6f1', line: '#0e0e0d', toeLine: '#8f8a82' },
+  { id: 'white', pattern: 'solid', fur: '#fbfaf6', line: '#857d72', toeLine: '#a39b8f' },
+  { id: 'black', pattern: 'solid', fur: '#282726', line: '#0c0c0b', toeLine: '#77736d' },
+  { id: 'calico', pattern: 'patches', fur: '#fbf7ef', patches: ['#de8a3d', '#2f2b28'], line: '#5d4231', toeLine: '#8f7a68' },
+  { id: 'tortoiseshell', pattern: 'patches', fur: '#3a2a22', patches: ['#c8702c', '#7c4b29'], line: '#1b130f', toeLine: '#9a7a62' },
+  { id: 'siamese', pattern: 'socks', fur: '#efe3cf', sock: '#5b4334', line: '#45322a', toeLine: '#c7b199' },
+];
+
+export function pickCatCoat(roll: number): CatCoat {
+  const index = Math.min(CAT_COATS.length - 1, Math.max(0, Math.floor(roll * CAT_COATS.length)));
+  return CAT_COATS[index] ?? CAT_COATS[0]!;
+}
+
+let clipCount = 0;
+
 interface ArmShape {
   /** Height of the paw box in pixels; the art is drawn 100 units tall. */
   thickness: number;
@@ -59,7 +95,7 @@ function polygon(points: ReadonlyArray<readonly [number, number]>): string {
  * Every shape is drawn three times (halo, outline, fur) so the outline follows
  * the outside of the whole arm and not the seams between its parts.
  */
-export function catArmSvg(shape: ArmShape): string {
+export function catArmSvg(shape: ArmShape, coat: CatCoat = CAT_COATS[1]!): string {
   const ld = shape.length / shape.unit;
   const tipX = ld - 5;
   const x = (dx: number) => tipX + dx;
@@ -90,7 +126,7 @@ export function catArmSvg(shape: ArmShape): string {
 
   // Tabby stripes: slanted bands that stay inside the arm's edges.
   let stripes = '';
-  for (let dx = -150; dx > -ld - 40; dx -= 58) {
+  for (let dx = -150; coat.pattern === 'tabby' && dx > -ld - 40; dx -= 58) {
     const a = dx;
     const b = dx - 13;
     const slant = 10;
@@ -101,29 +137,61 @@ export function catArmSvg(shape: ArmShape): string {
       [x(a - slant), 50 + half(a - slant)],
     ]);
   }
-  // Lines between the toes, and the toe tips' pink beans.
+  // Lines between the toes (the paw is seen from the top: no beans).
   const lines = [-20.3, 0, 20.3]
     .map((y, index) => {
       const nx = index === 1 ? -6.5 : -12;
       return `<path d="M${num(x(nx))} ${num(50 + y)} q -7 1 -13 -1"/>`;
     })
     .join('');
-  const beans = toeY
-    .map((y, index) => {
-      const bx = (toeX[index] ?? -13.5) + 7.5;
-      return `<ellipse cx="${num(x(bx))}" cy="${num(50 + y)}" rx="3.8" ry="5.2"/>`;
-    })
-    .join('');
 
+  // White socks (a tuxedo) or dark points (a Siamese): the paw and the wrist.
+  const sock =
+    coat.pattern === 'socks'
+      ? polygon([
+          [x(-150), 50 - half(-150)],
+          [x(-60), 50 - half(-60)],
+          [x(-60), 50 + half(-60)],
+          [x(-150 - 12), 50 + half(-150 - 12)],
+        ]) +
+        mitt +
+        toes
+      : '';
+
+  // Calico and tortoiseshell blotches, kept inside the arm by a clip of its outline.
+  let patches = '';
+  let clip = '';
+  if (coat.pattern === 'patches') {
+    clipCount += 1;
+    const id = `cat-clip-${clipCount}`;
+    clip = `<defs><clipPath id="${id}">${body}</clipPath></defs>`;
+    let blotches = '';
+    let index = 0;
+    for (let dx = -30; dx > -ld - 40; dx -= 70) {
+      const color = coat.patches?.[index % 2] ?? coat.fur;
+      const y = 50 + (index % 3 === 0 ? -22 : index % 3 === 1 ? 18 : -4);
+      const rx = 34 + ((index * 13) % 18);
+      const ry = 20 + ((index * 7) % 12);
+      blotches += `<ellipse cx="${num(x(dx))}" cy="${num(y)}" rx="${rx}" ry="${ry}" fill="${color}"/>`;
+      index += 1;
+    }
+    patches = `<g clip-path="url(#${id})">${blotches}</g>`;
+  }
+
+  const colours =
+    `--cat-fur:${coat.fur};--cat-line:${coat.line};--cat-toe:${coat.toeLine};` +
+    `--cat-stripe:${coat.stripe ?? coat.fur};--cat-sock:${coat.sock ?? coat.fur}`;
   return (
     `<svg class="cat-arm-svg" viewBox="0 0 ${num(ld)} 100" preserveAspectRatio="none" ` +
-    `aria-hidden="true" focusable="false">` +
+    `aria-hidden="true" focusable="false" data-coat="${coat.id}" style="${colours}">` +
+    clip +
     `<g class="cat-halo">${body}</g>` +
     `<g class="cat-outline">${body}</g>` +
     `<g class="cat-fur">${body}</g>` +
     `<g class="cat-stripe">${stripes}</g>` +
+    patches +
+    `<g class="cat-sock">${sock}</g>` +
     `<g class="cat-toe-lines">${lines}</g>` +
-    `<g class="cat-beans">${beans}</g>` +
     `</svg>`
   );
 }
@@ -176,6 +244,8 @@ export interface CatArmPlanOptions {
   area: Box;
   view: Size;
   random?: () => number;
+  /** A coat to use; by default one is picked at random. */
+  coat?: CatCoat;
 }
 
 /** Plan the cat's arms: where they enter, how far they reach, how wide they swipe. */
@@ -192,8 +262,10 @@ export function planCatArms(options: CatArmPlanOptions): SweepActor[] {
   const reachFractions = armCount === 2 ? [0.6, 0.7] : [0.66];
   const heading = directionHeading(direction);
   const first = random() < 0.5 ? 1 : -1;
+  // One cat, one coat: drawn after the arms are planned, so their motion is unchanged.
+  const cat: { coat: CatCoat } = { coat: CAT_COATS[1]! };
 
-  return lanes.map((lane, index) => {
+  const actors = lanes.map((lane, index) => {
     const lateral = extents.lateralMin + lane * lateralSpan;
     const reach =
       extents.forwardMin +
@@ -226,7 +298,9 @@ export function planCatArms(options: CatArmPlanOptions): SweepActor[] {
       refSpeed: Math.max(300, ((amplitudePx * 2) / 0.44) * (Math.PI / 2) * 0.9),
       halfWidth: (distance: number) => (distance >= length - pawLength ? pawHalf : shaftHalf),
       pose: (local: number) => catArmPose(local, motion),
-      svg: () => catArmSvg(shape),
+      svg: () => catArmSvg(shape, cat.coat),
     } satisfies SweepActor;
   });
+  cat.coat = options.coat ?? pickCatCoat(random());
+  return actors;
 }

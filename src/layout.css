@@ -418,3 +418,83 @@ main {
 .win-showing .toolbar {
   display: none;
 }
+
+/* ---- The icon beside the name opens About; the name is the home link ---- */
+.brand {
+  display: flex;
+  align-items: center;
+}
+
+.brand-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  margin: 0 -4px 0 -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.brand-button:hover .brand-mark {
+  border-color: var(--accent);
+}
+
+.brand-copy {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.about-note p {
+  margin: 0 0 0.8em;
+  line-height: 1.5;
+}
+
+.about-greeting {
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+
+.about-signature {
+  color: var(--ink-soft);
+  font-style: italic;
+}
+
+/* Shown when Exit game cannot close the window itself. */
+.goodbye-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--page);
+  color: var(--ink);
+}
+
+.goodbye-screen[hidden] {
+  display: none;
+}
+
+.goodbye-card {
+  max-width: 28rem;
+  text-align: center;
+}
+
+.goodbye-card h2 {
+  margin: 0 0 0.6em;
+  font-size: 1.6rem;
+}
+
+.goodbye-card h2:focus {
+  outline: none;
+}
+
+.goodbye-card p {
+  margin: 0 0 1.4em;
+  line-height: 1.5;
+}

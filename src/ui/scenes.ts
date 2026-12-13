@@ -2,7 +2,9 @@
  * Two new-puzzle scenes drawn on the shuffle layer with the Web Animations API:
  *
  * - Flying saucers: two saucers sweep in from opposite sides, hover back and forth over
- *   the board and beam tiles up. Now and then (about one time in ten) a cow goes up too.
+ *   the board and beam tiles up. About one time in four a cow goes up too. Aliens peek out
+ *   of the domes, and some runs add a twist: tanks roll in and shoot at the saucers, the
+ *   saucers fight each other, or one lands on the board and its alien steps out to wave.
  * - Mechs: two walkers stomp in from the sides and trade laser and missile fire, blasting
  *   tiles off the board, until a smokescreen covers it. The smoke thins out over the new
  *   board once it is in place (fadeSmokeScreen).
@@ -11,6 +13,7 @@
  * can be tested; the play functions only turn a plan into elements and animations.
  * Reduced motion never gets here: the app skips the shuffle altogether.
  */
+import type { SoundCue } from '../audio/engine';
 import type { Box, Size } from './sweep';
 
 export interface SceneTile {
@@ -37,7 +40,25 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 /* ---------------------------------------------------------------- saucers */
 
 export const UFO_MS = 3700;
-export const COW_CHANCE = 0.1;
+export const COW_CHANCE = 0.25;
+/** Each saucer that does not land has this chance of an alien peeking out of its dome. */
+export const ALIEN_CHANCE = 0.4;
+const UFO_LAND_DWELL = 1500;
+const SHELL_FLIGHT = 380;
+const ZAP_FLIGHT = 90;
+
+export type UfoVariant = 'calm' | 'tanks' | 'fight' | 'landing';
+
+/** One run in four is out of the ordinary; which twist it gets is an even pick. */
+export const UFO_TWIST_CHANCE = 0.25;
+
+/** calm below 0.75; the last quarter is split evenly between tanks, a fight and a landing. */
+export function ufoVariant(roll: number): UfoVariant {
+  const calmUpTo = 1 - UFO_TWIST_CHANCE;
+  if (roll < calmUpTo) return 'calm';
+  const twist = Math.floor(((roll - calmUpTo) / UFO_TWIST_CHANCE) * 3);
+  return twist <= 0 ? 'tanks' : twist === 1 ? 'fight' : 'landing';
+}
 const UFO_ENTER = 400;
 const UFO_MOVE = 300;
 const UFO_DWELL = 640;
@@ -58,6 +79,32 @@ export interface UfoStop {
   end: number;
   lifts: UfoLift[];
   cow: boolean;
+  /** The height the saucer sets down at, when it lands at this stop. */
+  land: number | null;
+  /** Tiles under a landing saucer, pushed off the board as it touches down. */
+  crushed: number[];
+}
+
+export interface TankPlan {
+  side: 'left' | 'right';
+  width: number;
+  /** Centre of the tank's treads, where it ends up. */
+  x: number;
+  ground: number;
+  muzzle: { x: number; y: number };
+}
+
+export interface UfoShot {
+  kind: 'shell' | 'zap';
+  at: number;
+  hitAt: number;
+  from: { x: number; y: number };
+  to: { x: number; y: number };
+  /** A tile a stray zap knocks off the board, or -1. */
+  tile: number;
+  /** What it hits: a saucer or a tank by index, or nothing (a near miss). */
+  hitsUfo: number;
+  hitsTank: number;
 }
 
 export interface UfoPlan {
@@ -77,6 +124,11 @@ export interface UfoScenePlan {
   duration: number;
   ufos: UfoPlan[];
   cow: boolean;
+  variant: UfoVariant;
+  /** Which saucers have an alien peeking out of the dome. */
+  aliens: boolean[];
+  tanks: TankPlan[];
+  shots: UfoShot[];
 }
 
 export function planUfoScene(stage: SceneStage, random: Random = Math.random): UfoScenePlan {
@@ -86,6 +138,7 @@ export function planUfoScene(stage: SceneStage, random: Random = Math.random): U
   const size = clampTo(width * 0.26, 70, 150);
   const cow = random() < COW_CHANCE;
   const firstSide: 'left' | 'right' = random() < 0.5 ? 'left' : 'right';
+  const variant = ufoVariant(random());
   const taken = new Set<number>();
 
   const lanes = [
@@ -111,9 +164,28 @@ export function planUfoScene(stage: SceneStage, random: Random = Math.random): U
       const fraction = lane.side === 'left' ? along : 1 - along;
       const x = table.left + width * fraction;
       const withCow = cow && laneIndex === 0 && stopIndex === lane.stops.length - 1;
-      const dwell = withCow ? UFO_COW_DWELL : UFO_DWELL;
+      const landing =
+        variant === 'landing' && laneIndex === 1 && stopIndex === lane.stops.length - 1;
+      const dwell = withCow ? UFO_COW_DWELL : landing ? UFO_LAND_DWELL : UFO_DWELL;
       const start = clock;
       const end = clock + dwell;
+      if (landing) {
+        // It sets down on the board and pushes the tiles under it away; no beam.
+        const land = Math.max(y + size * 0.4, Math.min(beamTo, table.bottom - size * 0.3));
+        const crushed = tiles
+          .map((tile, index) => ({ tile, index }))
+          .filter(
+            ({ tile, index }) =>
+              !taken.has(index) &&
+              Math.abs(tile.x - x) <= size * 0.45 &&
+              Math.abs(tile.y - land) <= size * 0.3,
+          )
+          .map(({ index }) => index);
+        for (const index of crushed) taken.add(index);
+        stops.push({ x, start, end, lifts: [], cow: false, land, crushed });
+        clock = end;
+        continue;
+      }
       const under = tiles
         .map((tile, index) => ({ tile, index }))
         .filter(
@@ -131,7 +203,7 @@ export function planUfoScene(stage: SceneStage, random: Random = Math.random): U
         taken.add(pick.index);
         lifts.push({ tile: pick.index, at: start + 40 + lifts.length * UFO_LIFT_GAP });
       }
-      stops.push({ x, start, end, lifts, cow: withCow });
+      stops.push({ x, start, end, lifts, cow: withCow, land: null, crushed: [] });
       clock = end;
     }
     return {
@@ -146,8 +218,154 @@ export function planUfoScene(stage: SceneStage, random: Random = Math.random): U
     };
   });
 
+  const aliens = ufos.map((_, index) =>
+    variant === 'landing' && index === 1 ? true : random() < ALIEN_CHANCE,
+  );
+  const tanks = variant === 'tanks' ? [tankAt('left', table), tankAt('right', table)] : [];
+  const shots =
+    variant === 'tanks'
+      ? planTankFire(ufos, tanks, random)
+      : variant === 'fight'
+        ? planSaucerFight(ufos, tiles, taken, random)
+        : [];
   const last = Math.max(...ufos.map((ufo) => ufo.exitAt));
-  return { duration: Math.max(UFO_MS, last + 200), ufos, cow };
+  return { duration: Math.max(UFO_MS, last + 200), ufos, cow, variant, aliens, tanks, shots };
+}
+
+/** Where a saucer hovers at a stop (or sits, when it has landed). */
+function stopPoint(ufo: UfoPlan, stop: UfoStop): { x: number; y: number } {
+  return { x: stop.x, y: stop.land ?? ufo.y };
+}
+
+function tankAt(side: 'left' | 'right', table: Box): TankPlan {
+  const width = clampTo((table.right - table.left) * 0.16, 52, 96);
+  const face = side === 'left' ? 1 : -1;
+  const x = side === 'left' ? table.left + width * 0.7 : table.right - width * 0.7;
+  const ground = table.bottom - width * 0.12;
+  // The barrel points up and in, toward the middle of the sky.
+  return {
+    side,
+    width,
+    x,
+    ground,
+    muzzle: { x: x + face * width * 0.5, y: ground - width * 0.62 },
+  };
+}
+
+/** Tanks shell the saucers while they hover; most shells burst near them, two hit. */
+function planTankFire(ufos: UfoPlan[], tanks: TankPlan[], random: Random): UfoShot[] {
+  const shots: UfoShot[] = [];
+  const stops = ufos.flatMap((ufo, index) => ufo.stops.map((stop) => ({ ufo, index, stop })));
+  for (const [order, { ufo, index, stop }] of stops.entries()) {
+    const tankIndex = order % tanks.length;
+    const tank = tanks[tankIndex];
+    if (!tank) continue;
+    // Not before the tanks have rolled in: an early stop gets its shell near its end.
+    const hitAt = Math.round(
+      Math.max(lerp(stop.start, stop.end, 0.35 + random() * 0.4), 650 + SHELL_FLIGHT),
+    );
+    const at = hitAt - SHELL_FLIGHT;
+    if (hitAt > stop.end - 20) continue;
+    const point = stopPoint(ufo, stop);
+    const hits = order % 3 === 2;
+    const miss = hits ? 0 : (random() < 0.5 ? -1 : 1) * ufo.size * (0.45 + random() * 0.3);
+    shots.push({
+      kind: 'shell',
+      at,
+      hitAt,
+      from: tank.muzzle,
+      to: { x: point.x + miss, y: point.y - (hits ? 0 : ufo.size * 0.2 * random()) },
+      tile: -1,
+      hitsUfo: hits ? index : -1,
+      hitsTank: -1,
+    });
+  }
+  // The saucers fire back once each, from a late stop, at the tank under them.
+  for (const [index, ufo] of ufos.entries()) {
+    const stop = ufo.stops[ufo.stops.length - 1];
+    const tankIndex = index % tanks.length;
+    const tank = tanks[tankIndex];
+    if (!stop || !tank || stop.land !== null) continue;
+    const hitAt = Math.round(lerp(stop.start, stop.end, 0.75));
+    shots.push({
+      kind: 'zap',
+      at: hitAt - ZAP_FLIGHT,
+      hitAt,
+      from: { x: stop.x, y: ufo.y + ufo.size * 0.18 },
+      to: { x: tank.x, y: tank.ground - tank.width * 0.25 },
+      tile: -1,
+      hitsUfo: -1,
+      hitsTank: tankIndex,
+    });
+  }
+  return shots.sort((a, b) => a.at - b.at);
+}
+
+/**
+ * The saucers zap each other while both hover. Most zaps miss and blast a tile on the
+ * board under the line of fire; a couple land.
+ */
+function planSaucerFight(
+  ufos: UfoPlan[],
+  tiles: SceneTile[],
+  taken: Set<number>,
+  random: Random,
+): UfoShot[] {
+  const [one, two] = ufos;
+  if (!one || !two) return [];
+  const shots: UfoShot[] = [];
+  for (const a of one.stops) {
+    for (const b of two.stops) {
+      const from = Math.max(a.start, b.start) + 60;
+      const to = Math.min(a.end, b.end) - 40;
+      if (to - from < 120) continue;
+      for (let count = 0; count < 2; count += 1) {
+        const hitAt = Math.round(lerp(from, to, count === 0 ? 0.25 : 0.8));
+        const shooter = (shots.length % 2) as 0 | 1;
+        const [own, other] = shooter === 0 ? [a, b] : [b, a];
+        const ownUfo = shooter === 0 ? one : two;
+        const otherUfo = shooter === 0 ? two : one;
+        const start = stopPoint(ownUfo, own);
+        const end = stopPoint(otherUfo, other);
+        const hits = shots.length % 3 === 2;
+        let target = end;
+        let tile = -1;
+        if (!hits) {
+          // A stray shot: it goes low and blasts a tile near the line between them.
+          const along = 0.3 + random() * 0.4;
+          const aimX = lerp(start.x, end.x, along);
+          const aimY = lerp(start.y, end.y, along) + ownUfo.size * (0.6 + random() * 0.8);
+          let best = -1;
+          let bestDistance = Infinity;
+          for (const [index, spot] of tiles.entries()) {
+            if (taken.has(index)) continue;
+            const distance = Math.hypot(spot.x - aimX, spot.y - aimY);
+            if (distance < bestDistance) {
+              best = index;
+              bestDistance = distance;
+            }
+          }
+          const spot = tiles[best];
+          if (spot) {
+            tile = best;
+            taken.add(best);
+            target = { x: spot.x, y: spot.y };
+          }
+        }
+        shots.push({
+          kind: 'zap',
+          at: hitAt - ZAP_FLIGHT,
+          hitAt,
+          from: { x: start.x, y: start.y + ownUfo.size * 0.1 },
+          to: target,
+          tile,
+          hitsUfo: hits ? (shooter === 0 ? 1 : 0) : -1,
+          hitsTank: -1,
+        });
+      }
+    }
+  }
+  return shots;
 }
 
 /** When the cow disappears into its saucer (ms from the start), or null with no cow. */
@@ -166,6 +384,8 @@ export const MOO_MS = 900;
 
 const UFO_SVG =
   '<svg viewBox="0 0 120 56" aria-hidden="true" focusable="false">' +
+  '<g class="ufo-legs"><path d="M36 36 L24 54 M84 36 L96 54 M60 40 L60 56"/>' +
+  '<path d="M19 54 L29 54 M91 54 L101 54 M55 56 L65 56"/></g>' +
   '<ellipse class="ufo-glow" cx="60" cy="44" rx="34" ry="8"/>' +
   '<path class="ufo-dome" d="M36 26 C38 8 82 8 84 26 Z"/>' +
   '<path class="ufo-shine" d="M46 20 C48 13 58 11 63 12" fill="none"/>' +
@@ -176,6 +396,31 @@ const UFO_SVG =
   '<circle class="ufo-light" cx="60" cy="38.5" r="3.4"/>' +
   '<circle class="ufo-light" cx="79" cy="37" r="3.4"/>' +
   '<circle class="ufo-light" cx="98" cy="33" r="3.4"/>' +
+  '</svg>';
+
+/** A little green alien: big head, big eyes, two antennae and a waving arm. */
+const ALIEN_SVG =
+  '<svg viewBox="0 0 40 56" aria-hidden="true" focusable="false">' +
+  '<path class="alien-antenna" d="M15 8 L10 -1 M25 8 L30 -1" fill="none"/>' +
+  '<circle class="alien-skin" cx="10" cy="-1" r="2.6"/><circle class="alien-skin" cx="30" cy="-1" r="2.6"/>' +
+  '<rect class="alien-suit" x="12" y="30" width="16" height="22" rx="6"/>' +
+  '<g class="alien-arm"><path d="M27 36 L35 27" fill="none"/><circle class="alien-skin" cx="35.5" cy="26" r="2.6"/></g>' +
+  '<path class="alien-arm-still" d="M13 36 L7 45" fill="none"/>' +
+  '<ellipse class="alien-skin" cx="20" cy="18" rx="13" ry="14"/>' +
+  '<ellipse class="alien-eye" cx="14.5" cy="19" rx="4" ry="6" transform="rotate(-18 14.5 19)"/>' +
+  '<ellipse class="alien-eye" cx="25.5" cy="19" rx="4" ry="6" transform="rotate(18 25.5 19)"/>' +
+  '<path class="alien-mouth" d="M17 27 C19 28.5 21 28.5 23 27" fill="none"/>' +
+  '</svg>';
+
+/** A small boxy tank, facing right, its barrel raised at the sky. */
+const TANK_SVG =
+  '<svg viewBox="0 0 80 50" aria-hidden="true" focusable="false">' +
+  '<path class="tank-barrel" d="M44 22 L76 3" fill="none"/>' +
+  '<path class="tank-hull" d="M8 30 L16 22 L64 22 L72 30 Z"/>' +
+  '<path class="tank-turret" d="M28 22 C28 12 52 12 52 22 Z"/>' +
+  '<rect class="tank-tread" x="2" y="30" width="76" height="16" rx="8"/>' +
+  '<g class="tank-wheel"><circle cx="12" cy="38" r="5"/><circle cx="27" cy="38" r="5"/>' +
+  '<circle cx="42" cy="38" r="5"/><circle cx="57" cy="38" r="5"/><circle cx="68" cy="38" r="5"/></g>' +
   '</svg>';
 
 const COW_SVG =
@@ -195,7 +440,7 @@ const COW_SVG =
   '<circle class="cow-eye" cx="58.5" cy="10" r="1.4"/>' +
   '</svg>';
 
-function fixedBox(className: string, x: number, y: number, width: number, height: number): HTMLElement {
+export function fixedBox(className: string, x: number, y: number, width: number, height: number): HTMLElement {
   const element = document.createElement('div');
   element.className = className;
   element.style.left = `${(x - width / 2).toFixed(1)}px`;
@@ -206,7 +451,7 @@ function fixedBox(className: string, x: number, y: number, width: number, height
 }
 
 /** A copy of a tile that can fly about while the real one is hidden. */
-function tileCopy(cell: HTMLElement, tile: SceneTile): HTMLElement {
+export function tileCopy(cell: HTMLElement, tile: SceneTile): HTMLElement {
   const wrap = fixedBox('scene-tile', tile.x, tile.y, tile.size, tile.size);
   const clone = cell.cloneNode(true) as HTMLElement;
   for (const name of ['id', 'tabindex', 'role', 'aria-rowindex', 'aria-colindex']) {
@@ -219,11 +464,11 @@ function tileCopy(cell: HTMLElement, tile: SceneTile): HTMLElement {
 }
 
 /** Keeps an element out of sight until its moment comes. */
-function appearAt(element: Element, time: number): void {
+export function appearAt(element: Element, time: number): void {
   animate(element, [{ visibility: 'hidden' }, { visibility: 'visible' }], time, 1);
 }
 
-function animate(
+export function animate(
   element: Element,
   frames: Keyframe[],
   delay: number,
@@ -261,6 +506,11 @@ function ufoFrames(ufo: UfoPlan, view: Size): Keyframe[] {
     const lean = stop.x > previousX ? 9 : -9;
     frames.push(pose(lerp(previousX, stop.x, 0.5), ufo.y + 4, lean, at((previousEnd + stop.start) / 2)));
     frames.push(pose(stop.x, ufo.y, 0, at(stop.start)));
+    if (stop.land !== null) {
+      // Down onto the board, a wait while the alien looks about, and back up.
+      frames.push(pose(stop.x, stop.land, 0, at(stop.start + 420)));
+      frames.push(pose(stop.x, stop.land, 0, at(stop.end - 420)));
+    }
     frames.push(pose(stop.x, ufo.y, 0, at(stop.end)));
     previousX = stop.x;
     previousEnd = stop.end;
@@ -269,6 +519,62 @@ function ufoFrames(ufo: UfoPlan, view: Size): Keyframe[] {
   frames.push(pose(lerp(previousX, toX, 0.4), ufo.y - ufo.size * 0.15, lean, at(previousEnd + 150)));
   frames.push(pose(toX, ufo.y - ufo.size * 0.4, lean, 1));
   return frames;
+}
+
+/** Knocks a copy of a tile off the board, away from where the blow came from. */
+function knockTile(
+  layer: HTMLElement,
+  cell: HTMLElement,
+  tile: SceneTile,
+  fromX: number,
+  at: number,
+  bottom: number,
+  seed: number,
+): void {
+  const copy = tileCopy(cell, tile);
+  layer.append(copy);
+  const away = Math.sign(tile.x - fromX) || (seed % 2 === 0 ? 1 : -1);
+  const dx = away * tile.size * (0.8 + ((seed * 31) % 10) / 6);
+  const fall = Math.max(tile.size * 2, bottom - tile.y + tile.size);
+  const spin = away * (160 + ((seed * 53) % 200));
+  animate(
+    copy,
+    [
+      { transform: 'translate(0, 0) rotate(0deg) scale(1)', opacity: 1 },
+      {
+        offset: 0.3,
+        transform: `translate(${(dx * 0.55).toFixed(1)}px, ${(-tile.size * 1.1).toFixed(1)}px) rotate(${(spin * 0.35).toFixed(0)}deg) scale(1.05)`,
+        opacity: 1,
+      },
+      { transform: `translate(${dx.toFixed(1)}px, ${fall.toFixed(1)}px) rotate(${spin}deg) scale(0.6)`, opacity: 0 },
+    ],
+    at,
+    880,
+    'cubic-bezier(0.3, 0, 0.7, 1)',
+  );
+}
+
+function alienElement(className: string, width: number): HTMLElement {
+  const alien = document.createElement('div');
+  alien.className = className;
+  alien.style.width = `${width.toFixed(1)}px`;
+  alien.style.height = `${(width * 1.4).toFixed(1)}px`;
+  alien.innerHTML = ALIEN_SVG;
+  return alien;
+}
+
+/** The arm waves hello. */
+function wave(alien: HTMLElement, delay: number, duration: number): void {
+  const arm = alien.querySelector('.alien-arm');
+  if (!arm) return;
+  animate(
+    arm,
+    [{ rotate: '0deg' }, { rotate: '-28deg' }, { rotate: '0deg' }],
+    delay,
+    260,
+    'ease-in-out',
+    Math.max(1, Math.floor(duration / 260)),
+  );
 }
 
 /** Plays the saucer scene. Returns the cells it took, which the caller hides. */
@@ -282,6 +588,8 @@ export function playUfoScene(
   for (const ufo of plan.ufos) {
     const height = ufo.size * 0.47;
     for (const stop of ufo.stops) {
+      // A landed saucer has no beam: it sits on the board.
+      if (stop.land !== null) continue;
       // The beam: a cone of light from the saucer's belly down to the table.
       const top = ufo.y + height * 0.35;
       const beamHeight = Math.max(20, ufo.beamTo - top + 16);
@@ -378,9 +686,90 @@ export function playUfoScene(
     const body = document.createElement('div');
     body.className = 'ufo-body';
     body.innerHTML = UFO_SVG;
+    const ufoIndex = plan.ufos.indexOf(ufo);
+    if (plan.aliens[ufoIndex]) {
+      // An alien in the dome rises to peek out over the rim at each stop, then ducks.
+      const alienWidth = ufo.size * 0.2;
+      const alien = alienElement('ufo-alien', alienWidth);
+      body.prepend(alien);
+      const down = alienWidth * 0.55;
+      const span = ufo.exitAt - ufo.enterAt;
+      const frames: Keyframe[] = [{ offset: 0, transform: `translateY(${down.toFixed(1)}px)` }];
+      for (const stop of ufo.stops) {
+        const up = (time: number) => clampTo((time - ufo.enterAt) / span, 0, 1);
+        frames.push({ offset: up(stop.start + 40), transform: `translateY(${down.toFixed(1)}px)` });
+        frames.push({ offset: up(stop.start + 200), transform: 'translateY(0px)' });
+        frames.push({ offset: up(stop.end - 160), transform: 'translateY(0px)' });
+        frames.push({ offset: up(stop.end), transform: `translateY(${down.toFixed(1)}px)` });
+      }
+      frames.push({ offset: 1, transform: `translateY(${down.toFixed(1)}px)` });
+      animate(alien, frames, ufo.enterAt, span);
+      wave(alien, ufo.enterAt, span);
+    }
     saucer.append(body);
     layer.append(saucer);
+
+    for (const stop of ufo.stops) {
+      if (stop.land === null) continue;
+      // Legs out for the landing, and back in for take-off.
+      const legs = body.querySelector('.ufo-legs');
+      if (legs) {
+        animate(
+          legs,
+          [{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }],
+          stop.start + 150,
+          stop.end - stop.start - 300,
+        );
+      }
+      // The tiles it sets down on are pushed off the board.
+      for (const index of stop.crushed) {
+        const tile = stage.tiles[index];
+        const cell = cells[index];
+        if (!tile || !cell) continue;
+        taken.add(cell);
+        knockTile(layer, cell, tile, stop.x, stop.start + 380, stage.table.bottom, index);
+      }
+      // Its pilot climbs out, steps aside to wave at you, and hurries back in.
+      const walkerWidth = clampTo(ufo.size * 0.3, 24, 46);
+      const walker = alienElement('ufo-walker', walkerWidth);
+      const groundY = stop.land + height * 0.45 - walkerWidth * 0.7;
+      walker.style.left = `${(stop.x - walkerWidth / 2).toFixed(1)}px`;
+      walker.style.top = `${(groundY - walkerWidth * 0.7).toFixed(1)}px`;
+      layer.append(walker);
+      const step = ufo.size * 0.62 * (stop.x > (stage.table.left + stage.table.right) / 2 ? -1 : 1);
+      const out = stop.start + 500;
+      const back = stop.end - 520;
+      animate(
+        walker,
+        [
+          { opacity: 0, transform: 'translate(0, 0) scale(0.5)' },
+          { opacity: 1, transform: `translate(${(step * 0.4).toFixed(1)}px, ${(-walkerWidth * 0.5).toFixed(1)}px) scale(1)`, offset: 0.12 },
+          { opacity: 1, transform: `translate(${step.toFixed(1)}px, 0) scale(1)`, offset: 0.25 },
+          { opacity: 1, transform: `translate(${step.toFixed(1)}px, 0) scale(1)`, offset: 0.78 },
+          { opacity: 1, transform: `translate(${(step * 0.4).toFixed(1)}px, ${(-walkerWidth * 0.5).toFixed(1)}px) scale(1)`, offset: 0.9 },
+          { opacity: 0, transform: 'translate(0, 0) scale(0.5)' },
+        ],
+        out,
+        back - out,
+        'ease-in-out',
+      );
+      wave(walker, out + 300, back - out - 500);
+    }
     animate(saucer, ufoFrames(ufo, stage.view), ufo.enterAt, ufo.exitAt - ufo.enterAt);
+    for (const shot of plan.shots) {
+      if (shot.hitsUfo !== ufoIndex) continue;
+      animate(
+        body,
+        [
+          { filter: 'brightness(1)', rotate: '0deg' },
+          { filter: 'brightness(2.2)', rotate: '-8deg', offset: 0.2 },
+          { filter: 'brightness(1)', rotate: '6deg', offset: 0.6 },
+          { filter: 'brightness(1)', rotate: '0deg' },
+        ],
+        shot.hitAt,
+        420,
+      );
+    }
     animate(
       body,
       [{ transform: 'translateY(-2px)' }, { transform: 'translateY(3px)' }],
@@ -390,7 +779,152 @@ export function playUfoScene(
       Math.ceil(ufo.exitAt / 320) + 1,
     );
   }
+  playUfoBattle(layer, plan, stage, cells, taken);
   return taken;
+}
+
+/** The tanks, and the shells and zaps of the tank and fight variants. */
+function playUfoBattle(
+  layer: HTMLElement,
+  plan: UfoScenePlan,
+  stage: SceneStage,
+  cells: readonly HTMLElement[],
+  taken: Set<HTMLElement>,
+): void {
+  const tankBodies: HTMLElement[] = [];
+  for (const tank of plan.tanks) {
+    const height = tank.width * (50 / 80);
+    const element = document.createElement('div');
+    element.className = 'ufo-tank';
+    element.style.width = `${tank.width.toFixed(1)}px`;
+    element.style.height = `${height.toFixed(1)}px`;
+    const frame = document.createElement('div');
+    frame.className = 'ufo-tank-frame';
+    if (tank.side === 'right') frame.classList.add('is-facing-left');
+    frame.innerHTML = TANK_SVG;
+    element.append(frame);
+    layer.append(element);
+    tankBodies.push(frame);
+    const left = tank.x - tank.width / 2;
+    const top = tank.ground - height;
+    const start = tank.side === 'left' ? -tank.width * 1.2 : stage.view.width + tank.width * 0.2;
+    animate(
+      element,
+      [
+        { transform: `translate(${start.toFixed(1)}px, ${top.toFixed(1)}px)` },
+        { transform: `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px)` },
+      ],
+      0,
+      620,
+      'cubic-bezier(0.25, 0.1, 0.35, 1)',
+    );
+    animate(
+      frame,
+      [{ translate: '0 0' }, { translate: '0 -1.5px', offset: 0.5 }, { translate: '0 0' }],
+      0,
+      120,
+      'linear',
+      5,
+    );
+  }
+
+  for (const shot of plan.shots) {
+    const flight = shot.hitAt - shot.at;
+    if (shot.kind === 'shell') {
+      const tankIndex = plan.tanks.findIndex(
+        (tank) => tank.muzzle.x === shot.from.x && tank.muzzle.y === shot.from.y,
+      );
+      const recoil = tankBodies[tankIndex];
+      if (recoil) {
+        const back = plan.tanks[tankIndex]?.side === 'left' ? -4 : 4;
+        animate(recoil, [{ transform: 'translateX(0)' }, { transform: `translateX(${back}px)`, offset: 0.25 }, { transform: 'translateX(0)' }], shot.at, 260, 'ease-out');
+      }
+      const shell = fixedBox('ufo-shell', 0, 0, 7, 7);
+      shell.style.left = '0px';
+      shell.style.top = '0px';
+      layer.append(shell);
+      animate(
+        shell,
+        [
+          { opacity: 1, transform: `translate(${(shot.from.x - 3.5).toFixed(1)}px, ${(shot.from.y - 3.5).toFixed(1)}px)` },
+          { opacity: 1, transform: `translate(${(shot.to.x - 3.5).toFixed(1)}px, ${(shot.to.y - 3.5).toFixed(1)}px)` },
+        ],
+        shot.at,
+        flight,
+        'cubic-bezier(0.2, 0.6, 0.5, 1)',
+      );
+      animate(shell, [{ opacity: 0 }, { opacity: 1 }], 0, 1);
+      animate(shell, [{ visibility: 'visible' }, { visibility: 'hidden' }], shot.hitAt, 1);
+      const puff = fixedBox('ufo-flak', shot.to.x, shot.to.y, 38, 38);
+      layer.append(puff);
+      animate(
+        puff,
+        [
+          { opacity: 0, transform: 'scale(0.2)' },
+          { opacity: 1, transform: 'scale(0.9)', offset: 0.25 },
+          { opacity: 0, transform: 'scale(1.5)' },
+        ],
+        shot.hitAt,
+        520,
+        'ease-out',
+      );
+      continue;
+    }
+
+    const length = Math.hypot(shot.to.x - shot.from.x, shot.to.y - shot.from.y);
+    const angle = (Math.atan2(shot.to.y - shot.from.y, shot.to.x - shot.from.x) * 180) / Math.PI;
+    const ray = document.createElement('div');
+    ray.className = 'ufo-zap';
+    ray.style.left = `${shot.from.x.toFixed(1)}px`;
+    ray.style.top = `${(shot.from.y - 2).toFixed(1)}px`;
+    ray.style.width = `${length.toFixed(1)}px`;
+    layer.append(ray);
+    animate(
+      ray,
+      [
+        { opacity: 0, transform: `rotate(${angle.toFixed(1)}deg) scaleX(0)` },
+        { opacity: 1, transform: `rotate(${angle.toFixed(1)}deg) scaleX(1)`, offset: 0.35 },
+        { opacity: 0.8, transform: `rotate(${angle.toFixed(1)}deg) scaleX(1)`, offset: 0.7 },
+        { opacity: 0, transform: `rotate(${angle.toFixed(1)}deg) scaleX(1)` },
+      ],
+      shot.at,
+      flight + 160,
+    );
+    const size = clampTo((stage.tiles[0]?.size ?? 40) * 2, 44, 110);
+    const blast = fixedBox('mech-blast', shot.to.x, shot.to.y, size, size);
+    layer.append(blast);
+    animate(
+      blast,
+      [
+        { opacity: 0, transform: 'scale(0.15)' },
+        { opacity: 1, transform: 'scale(0.8)', offset: 0.25 },
+        { opacity: 0, transform: 'scale(1.4)' },
+      ],
+      shot.hitAt,
+      440,
+      'ease-out',
+    );
+    const struck = tankBodies[shot.hitsTank];
+    if (struck) {
+      animate(
+        struck,
+        [
+          { filter: 'brightness(1)', transform: 'rotate(0deg)' },
+          { filter: 'brightness(2.4)', transform: 'rotate(-6deg)', offset: 0.2 },
+          { filter: 'brightness(0.7)', transform: 'rotate(0deg)', offset: 0.6 },
+          { filter: 'brightness(0.75)', transform: 'rotate(0deg)' },
+        ],
+        shot.hitAt,
+        600,
+      );
+    }
+    const tile = stage.tiles[shot.tile];
+    const cell = cells[shot.tile];
+    if (tile && cell) {
+      taken.add(cell);
+      knockTile(layer, cell, tile, shot.from.x, shot.hitAt, stage.table.bottom, shot.tile);
+    }
+  }
 }
 
 /* ------------------------------------------------------------------ mechs */
@@ -825,4 +1359,50 @@ export function fadeSmokeScreen(host: HTMLElement, table: Box): HTMLElement {
   });
   window.setTimeout(() => screen.remove(), SMOKE_FADE_MS + 100);
   return screen;
+}
+
+/* ------------------------------------------------------------------ sounds */
+
+/** The saucer scene's sounds, from its plan. */
+export function ufoSoundCues(plan: UfoScenePlan): SoundCue[] {
+  const cues: SoundCue[] = [];
+  for (const ufo of plan.ufos) {
+    cues.push({ at: ufo.enterAt, sound: 'hum' });
+    for (const stop of ufo.stops) {
+      if (stop.land !== null) {
+        cues.push({ at: stop.start + 400, sound: 'thud' });
+        cues.push({ at: stop.end - 420, sound: 'hum' });
+      } else if (stop.lifts.length > 0 || stop.cow) {
+        cues.push({ at: stop.start, sound: 'beam' });
+      }
+    }
+  }
+  if (plan.tanks.length > 0) cues.push({ at: 0, sound: 'rumble' });
+  for (const shot of plan.shots) {
+    if (shot.kind === 'shell') {
+      cues.push({ at: shot.at, sound: 'pop' });
+      cues.push({ at: shot.at + 40, sound: 'whoosh' });
+      cues.push({ at: shot.hitAt, sound: shot.hitsUfo >= 0 ? 'boom' : 'pop' });
+    } else {
+      cues.push({ at: shot.at, sound: 'zap' });
+      if (shot.tile >= 0 || shot.hitsTank >= 0 || shot.hitsUfo >= 0) {
+        cues.push({ at: shot.hitAt, sound: 'boom' });
+      }
+    }
+  }
+  return cues.sort((a, b) => a.at - b.at);
+}
+
+/** The mech fight's sounds: footsteps, pew-pew lasers, whooshing missiles, blasts. */
+export function mechSoundCues(plan: MechScenePlan): SoundCue[] {
+  const cues: SoundCue[] = [];
+  for (let step = 0; step < 4; step += 1) {
+    cues.push({ at: Math.round((MECH_WALK_MS / 4) * step + 60), sound: 'stomp' });
+  }
+  for (const shot of plan.shots) {
+    cues.push({ at: shot.at, sound: shot.kind === 'laser' ? 'pew' : 'whoosh' });
+    cues.push({ at: shot.hitAt, sound: 'boom' });
+  }
+  cues.push({ at: SMOKE_FROM, sound: 'whoosh' });
+  return cues.sort((a, b) => a.at - b.at);
 }

@@ -8,6 +8,9 @@ import {
   UFO_LIFT_MS,
   planMechScene,
   planUfoScene,
+  ufoVariant,
+  mechSoundCues,
+  ufoSoundCues,
   type SceneStage,
 } from '../src/ui/scenes';
 
@@ -68,7 +71,7 @@ describe('flying saucer scene', () => {
     expect(new Set(steps).size).toBe(2);
   });
 
-  it('brings a cow along about one time in ten', () => {
+  it('brings a cow along about one time in four', () => {
     expect(planUfoScene(stage(), () => 0.05).cow).toBe(true);
     expect(planUfoScene(stage(), () => 0.5).cow).toBe(false);
     const withCow = planUfoScene(stage(), () => 0.05);
@@ -88,8 +91,104 @@ describe('flying saucer scene', () => {
     for (let run = 0; run < 2000; run += 1) {
       if (planUfoScene(stage(), random).cow) cows += 1;
     }
-    expect(cows).toBeGreaterThan(120);
-    expect(cows).toBeLessThan(290);
+    expect(cows).toBeGreaterThan(420);
+    expect(cows).toBeLessThan(580);
+  });
+
+  it('picks calm, tanks, a saucer fight or a landing', () => {
+    expect(ufoVariant(0.1)).toBe('calm');
+    expect(ufoVariant(0.74)).toBe('calm');
+    expect(ufoVariant(0.78)).toBe('tanks');
+    expect(ufoVariant(0.86)).toBe('fight');
+    expect(ufoVariant(0.95)).toBe('landing');
+    expect(ufoVariant(0.999999)).toBe('landing');
+    // One run in four is out of the ordinary, the three twists about evenly.
+    const counts: Record<string, number> = { calm: 0, tanks: 0, fight: 0, landing: 0 };
+    const random = seeded(11);
+    for (let run = 0; run < 3000; run += 1) counts[planUfoScene(stage(), random).variant]! += 1;
+    expect(3000 - counts.calm!).toBeGreaterThan(640);
+    expect(3000 - counts.calm!).toBeLessThan(860);
+    for (const twist of ['tanks', 'fight', 'landing']) {
+      expect(counts[twist]).toBeGreaterThan(180);
+      expect(counts[twist]).toBeLessThan(330);
+    }
+  });
+
+  it('lands one saucer, its alien aboard, on tiles it pushes off the board', () => {
+    // Draws: cow no, side, landing, then the rest.
+    const draws = [0.9, 0.3, 0.95];
+    let index = 0;
+    const plan = planUfoScene(stage(), () => draws[index++] ?? 0.6);
+    expect(plan.variant).toBe('landing');
+    const landed = plan.ufos[1]!.stops.filter((stop) => stop.land !== null);
+    expect(landed).toHaveLength(1);
+    const stop = landed[0]!;
+    expect(stop.lifts).toHaveLength(0);
+    expect(stop.crushed.length).toBeGreaterThan(0);
+    expect(stop.land!).toBeGreaterThan(plan.ufos[1]!.y);
+    expect(plan.aliens[1]).toBe(true);
+    expect(plan.ufos[0]!.stops.every((each) => each.land === null)).toBe(true);
+  });
+
+  it('has the tanks shell the saucers while they hover, and the saucers fire back', () => {
+    for (let seed = 1; seed < 30; seed += 1) {
+      const random = seeded(seed);
+      const plan = planUfoScene(stage(), random);
+      if (plan.variant !== 'tanks') continue;
+      expect(plan.tanks).toHaveLength(2);
+      const shells = plan.shots.filter((shot) => shot.kind === 'shell');
+      expect(shells.length).toBeGreaterThan(3);
+      expect(shells.some((shot) => shot.hitsUfo >= 0)).toBe(true);
+      expect(plan.shots.some((shot) => shot.hitsTank >= 0)).toBe(true);
+      for (const shot of plan.shots) {
+        expect(shot.hitAt).toBeGreaterThan(shot.at);
+        expect(shot.hitAt).toBeLessThanOrEqual(plan.duration);
+        // Shells leave once the tanks have rolled in.
+        if (shot.kind === 'shell') expect(shot.at).toBeGreaterThanOrEqual(650);
+      }
+    }
+  });
+
+  it('has the saucers zap each other, stray shots knocking tiles once each', () => {
+    let fights = 0;
+    for (let seed = 1; seed < 60; seed += 1) {
+      const plan = planUfoScene(stage(), seeded(seed));
+      if (plan.variant !== 'fight') continue;
+      fights += 1;
+      expect(plan.shots.length).toBeGreaterThanOrEqual(2);
+      const strays = plan.shots.filter((shot) => shot.tile >= 0).map((shot) => shot.tile);
+      const lifted = plan.ufos.flatMap((ufo) => ufo.stops.flatMap((stop) => stop.lifts.map((lift) => lift.tile)));
+      expect(new Set([...strays, ...lifted]).size).toBe(strays.length + lifted.length);
+      expect(plan.shots.some((shot) => shot.hitsUfo >= 0)).toBe(true);
+    }
+    expect(fights).toBeGreaterThan(0);
+  });
+});
+
+describe('scene sounds', () => {
+  it('times the saucer sounds to the plan: hums, beams, shots and blasts', () => {
+    for (let seed = 1; seed < 40; seed += 1) {
+      const plan = planUfoScene(stage(), seeded(seed));
+      const cues = ufoSoundCues(plan);
+      expect(cues.filter((cue) => cue.sound === 'hum').length).toBeGreaterThanOrEqual(2);
+      expect(cues.some((cue) => cue.sound === 'beam')).toBe(true);
+      for (const [index, cue] of cues.entries()) {
+        expect(cue.at).toBeGreaterThanOrEqual(0);
+        expect(cue.at).toBeLessThanOrEqual(plan.duration);
+        if (index > 0) expect(cue.at).toBeGreaterThanOrEqual(cues[index - 1]!.at);
+      }
+      const zaps = plan.shots.filter((shot) => shot.kind === 'zap').length;
+      expect(cues.filter((cue) => cue.sound === 'zap')).toHaveLength(zaps);
+    }
+  });
+
+  it('has the mechs stomp in, pew their lasers, whoosh their missiles and blast', () => {
+    const plan = planMechScene(stage(), seeded(4));
+    const cues = mechSoundCues(plan);
+    expect(cues.filter((cue) => cue.sound === 'stomp')).toHaveLength(4);
+    const lasers = plan.shots.filter((shot) => shot.kind === 'laser').length;
+    expect(cues.filter((cue) => cue.sound === 'pew')).toHaveLength(lasers);
+    expect(cues.filter((cue) => cue.sound === 'boom')).toHaveLength(plan.shots.length);
   });
 });
 

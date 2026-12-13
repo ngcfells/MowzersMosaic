@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_MUSIC_TRACK_IDS,
   MUSIC_TRACKS,
+  EVERYDAY_TRACK_IDS,
+  HOLIDAY_TRACK_IDS,
+  musicQueue,
   normalizeMusicMode,
   normalizeMusicTrackId,
   normalizeMusicTrackIds,
@@ -19,12 +22,21 @@ const EXPECTED = [
   ['rendezvous', 'Rendezvous', 'Café jazz'],
   ['la-pompe-du-trompe', 'La Pompe du Trompe', 'Gypsy jazz'],
   ['streetlight-serenade', 'Streetlight Serenade', 'Smooth jazz'],
+  ['merry-christmas', 'Merry Christmas', 'Holiday'],
+  ['christmas-spirit', 'Christmas Spirit', 'Holiday'],
+  ['magic-of-the-season', 'Magic Of The Season', 'Holiday'],
+  ['frosty-forest', 'Frosty Forest', 'Winter'],
+  ['festv-frlix', 'FeSTV FRLiX', 'Holiday'],
+  ['march-of-the-elves', 'March of The Elves', 'Holiday'],
+  ['ding-dong', 'Ding Dong', 'Bells'],
 ];
 
 describe('music catalog', () => {
-  it('has eight distinct tracks with their CC BY credits', () => {
-    expect(MUSIC_TRACKS).toHaveLength(8);
-    expect(new Set(MUSIC_TRACKS.map((track) => track.id)).size).toBe(8);
+  it('has fifteen distinct tracks with their CC BY credits', () => {
+    expect(MUSIC_TRACKS).toHaveLength(15);
+    expect(new Set(MUSIC_TRACKS.map((track) => track.id)).size).toBe(15);
+    expect(EVERYDAY_TRACK_IDS).toHaveLength(8);
+    expect(HOLIDAY_TRACK_IDS).toEqual(EXPECTED.slice(8).map(([id]) => id));
     expect(
       MUSIC_TRACKS.map((track) => ({
         id: track.id,
@@ -52,6 +64,14 @@ describe('music catalog', () => {
     );
   });
 
+
+  it('queues holiday tracks only while holiday music is on', () => {
+    const checked = ['le-croissant', 'merry-christmas', 'ding-dong'];
+    expect(musicQueue(checked, true)).toEqual(checked);
+    expect(musicQueue(checked, false)).toEqual(['le-croissant']);
+    // Only holiday tracks checked and holiday music off: every everyday track instead.
+    expect(musicQueue(['merry-christmas'], false)).toEqual(EVERYDAY_TRACK_IDS);
+  });
 
   it('normalizes checked tracks and keeps one valid choice', () => {
     expect(normalizeMusicTrackIds(['le-croissant', 'not-a-track', 'le-croissant'])).toEqual([

@@ -344,3 +344,119 @@ test('the screen is kept on while playing and can be allowed to turn off', async
   await page.locator('#settings-button').click();
   await expect(toggle).not.toBeChecked();
 });
+test('the tile icon opens About, with a note, Exit game and Close', async ({ page }) => {
+  await openGame(page);
+  const about = page.locator('#about-button');
+  await about.click();
+  const dialog = page.locator('#about-dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('Fill-a-Pix');
+  await expect(dialog).toContainText('Happy Holidays!');
+  await expect(dialog).toContainText('Chris Fells, 12/2026');
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
+
+  // Close returns to the icon.
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(about).toBeFocused();
+
+  // Exit game: the browser keeps the tab open, so the goodbye screen says the game is saved.
+  await page.evaluate(() => {
+    window.close = () => {};
+  });
+  await about.click();
+  await dialog.getByRole('button', { name: 'Exit game' }).click();
+  const goodbye = page.locator('#goodbye-screen');
+  await expect(goodbye).toBeVisible();
+  await expect(goodbye).toContainText('saved');
+  await expect(page.locator('.app-shell')).toHaveAttribute('inert', '');
+  await goodbye.getByRole('button', { name: 'Back to the game' }).click();
+  await expect(goodbye).toBeHidden();
+  await expect(page.locator('.app-shell')).not.toHaveAttribute('inert', '');
+  await expect(about).toBeFocused();
+});
+
+test('holiday music has its own switch that adds its tracks to the queue', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  const toggle = page.locator('#holiday-music-toggle');
+  const tracks = page.locator('#music-track option');
+  await expect(toggle).toBeChecked();
+  await expect(page.locator('#holiday-music-choices')).toBeVisible();
+  await expect(page.locator('#holiday-track-choices input')).toHaveCount(7);
+  await expect(tracks).toHaveCount(15);
+  await expect(page.locator('#music-track')).toContainText('Merry Christmas');
+
+  await toggle.click();
+  await expect(toggle).not.toBeChecked();
+  await expect(page.locator('#holiday-music-choices')).toBeHidden();
+  await expect(tracks).toHaveCount(8);
+  await expect(page.locator('#music-track')).not.toContainText('Merry Christmas');
+  const saved = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('mosaic-plus-settings-v1') ?? '{}').holidayMusic,
+  );
+  expect(saved).toBe(false);
+
+  await toggle.click();
+  await expect(tracks).toHaveCount(15);
+  // Credits list every track, the holiday ones too.
+  await page.getByRole('button', { name: 'Done' }).click();
+  await clickMenuItem(page, 'credits-button');
+  await expect(page.locator('#credits-dialog')).toContainText('March of The Elves');
+});
+
+test('a holiday sleigh drops presents on the board through the snow', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await page.locator('#shuffle-effect').selectOption('sleigh');
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  await page.locator('#new-puzzle-button').click();
+  const layer = page.locator('#paw-shuffle-layer');
+  await expect(layer).toBeVisible({ timeout: 15_000 });
+  await expect(layer.locator('.sleigh')).toHaveCount(2);
+  expect(await layer.locator('.present').count()).toBeGreaterThanOrEqual(4);
+  expect(await layer.locator('.snowflake').count()).toBeGreaterThanOrEqual(20);
+  expect(await layer.locator('.scene-tile').count()).toBeGreaterThanOrEqual(4);
+  await expect(page.locator('#status-text')).toContainText('sleigh');
+  await expect(layer).toBeHidden({ timeout: 10_000 });
+  await expect(page.locator('.cell')).toHaveCount(49);
+  await expect(page.locator('.cell.is-knocked')).toHaveCount(0);
+});
+
+test('saucers can bring tanks, and a landing saucer lets its alien out', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await page.locator('#shuffle-effect').selectOption('ufo');
+  await page.getByRole('button', { name: 'Done' }).click();
+  const layer = page.locator('#paw-shuffle-layer');
+
+  for (const [roll, check] of [
+    [0.78, 'tanks'],
+    [0.95, 'landing'],
+  ] as const) {
+    // The planner draws: cow, side, twist; then the aliens.
+    await page.evaluate((value) => {
+      const real = Math.random;
+      const queue = [0.9, 0.3, value, 0.1, 0.1];
+      Math.random = () => (queue.length ? (queue.shift() as number) : real());
+    }, roll);
+    await page.locator('#new-puzzle-button').click();
+    await expect(layer).toBeVisible({ timeout: 15_000 });
+    if (check === 'tanks') {
+      await expect(layer.locator('.ufo-tank')).toHaveCount(2);
+      expect(await layer.locator('.ufo-shell').count()).toBeGreaterThanOrEqual(3);
+      await expect(page.locator('#status-text')).toContainText('Tanks');
+    } else {
+      await expect(layer.locator('.ufo-walker')).toHaveCount(1);
+      await expect(page.locator('#status-text')).toContainText('landing');
+      // The landing saucer always has an alien aboard; the others may or may not.
+      await expect(layer.locator('.ufo-alien').first()).toBeAttached();
+    }
+    await expect(layer).toBeHidden({ timeout: 10_000 });
+    await expect(page.locator('.cell.is-knocked')).toHaveCount(0);
+  }
+});

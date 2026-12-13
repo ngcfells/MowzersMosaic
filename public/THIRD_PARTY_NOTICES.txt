@@ -7,7 +7,7 @@ CC BY-SA 4.0 license for Mosaic Plus. Each keeps the license stated here.
 
 ## Music
 
-Eight tracks by **Shane Ivers** from Silverman Sound Studios (<https://www.silvermansound.com>):
+Fifteen tracks (eight everyday, seven for the holidays) by **Shane Ivers** from Silverman Sound Studios (<https://www.silvermansound.com>):
 
 - Author: Shane Ivers
 - License: [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)
@@ -24,6 +24,13 @@ Tracks included:
 6. Rendezvous © 2016 Shane Ivers — <https://www.silvermansound.com/free-music/rendezvous>
 7. La Pompe du Trompe © 2016 Shane Ivers — <https://www.silvermansound.com/free-music/la-pompe-du-trompe>
 8. Streetlight Serenade © 2023 Shane Ivers — <https://www.silvermansound.com/free-music/streetlight-serenade>
+9. Merry Christmas © 2016 Shane Ivers — <https://www.silvermansound.com/free-music/merry-christmas>
+10. Christmas Spirit © 2016 Shane Ivers — <https://www.silvermansound.com/free-music/christmas-spirit>
+11. Magic Of The Season © 2020 Shane Ivers — <https://www.silvermansound.com/free-music/magic-of-the-season>
+12. Frosty Forest © 2018 Shane Ivers — <https://www.silvermansound.com/free-music/frosty-forest>
+13. FeSTV FRLiX © 2021 Shane Ivers — <https://www.silvermansound.com/free-music/festv-frlix>
+14. March of The Elves © 2025 Shane Ivers — <https://www.silvermansound.com/free-music/march-of-the-elves>
+15. Ding Dong © 2026 Shane Ivers — <https://www.silvermansound.com/free-music/ding-dong>
 
 Attribution, in the form the composer asks for:
 
@@ -35,6 +42,13 @@ Music: Le Croissant by Shane Ivers - https://www.silvermansound.com
 Music: Rendezvous by Shane Ivers - https://www.silvermansound.com
 Music: La Pompe du Trompe by Shane Ivers - https://www.silvermansound.com
 Music: Streetlight Serenade by Shane Ivers - https://www.silvermansound.com
+Music: Merry Christmas by Shane Ivers - https://www.silvermansound.com
+Music: Christmas Spirit by Shane Ivers - https://www.silvermansound.com
+Music: Magic Of The Season by Shane Ivers - https://www.silvermansound.com
+Music: Frosty Forest by Shane Ivers - https://www.silvermansound.com
+Music: FeSTV FRLiX by Shane Ivers - https://www.silvermansound.com
+Music: March of The Elves by Shane Ivers - https://www.silvermansound.com
+Music: Ding Dong by Shane Ivers - https://www.silvermansound.com
 
 Changes: the audio files are unmodified. Only their file names were changed
 for this app. The embedded artist, album and title metadata is intact.

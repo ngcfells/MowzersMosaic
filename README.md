@@ -58,15 +58,16 @@ A native wrapper is a later step. There is no Android SDK, Gradle or adb on the 
 - Tap or hold, then drag into the next squares: each square you pass over gets the mark the first square just got. One Undo removes the whole stroke.
 - On a computer, left-click is a tap and right-click is a hold; drag with either. Settings can switch tapping to always fill, clear or erase instead.
 - The star between Undo and Redo is a bookmark of the board. Press it to save the board as it is. Later, press it to go back to that board (it asks first); press and hold it, or double-click it, to save a new bookmark in its place (it asks first). The star is the board's colour while you are at the bookmark, red once you have played past it, and amber when Undo has taken you to before it. The bookmark and your Undo history are saved with the game.
+- The tile icon beside the name opens **About Mosaic Plus**: a note on why the game was made, an **Exit game** button (it saves the game and closes the window, or says it is safe to close the tab when the browser keeps it open) and **Close**.
 - The ☰ menu holds Puzzle size, High scores, Share puzzle, Your mosaics, Credits and **Hide top bar**, which folds the top bar away for a bigger board (a small tab brings it back). On phones the puzzle size is also in Settings.
 - **Hint** shows the next step that a clue proves. The first press names the clue, explains the step in plain words and points to the square. **Show me** marks that square. Each board has 3 hints, and one Undo takes the mark back.
 - Turn on **Mistake help** in Settings to add a **Check** button. It points to your first wrong square and says what the square should be. It never marks a square you left unknown.
 - **Daily mosaic** builds a 10 × 10 board from today's date. **Share puzzle** copies a link with the exact board. **Your mosaics** keeps a small picture of each finished board on this device.
 - A clue stays unmarked while any square in its 3 × 3 block is still unknown. The only exception is a warning when too many squares are filled.
-- Once all squares in the block are filled or clear, a check mark means the clue is exact and a warning means it cannot be met. With **Faded numbers and red warnings**, exact numbers fade and impossible clues get a red border.
-- When every clue is met, the last unknown squares fill from the solution and the mosaic is complete. The win celebration can be confetti, shooting stars, fireworks, soft sparkles, a random pick each win, or none.
+- Once all squares in the block are filled or clear, a check mark means the clue is exact and a warning means it cannot be met. With **Faded numbers and red warnings**, exact numbers fade and impossible clues get a red border and a red number.
+- When every clue is met, the last unknown squares fill from the solution and the mosaic is complete. The win celebration can be confetti, shooting stars, fireworks, soft sparkles, a holiday sleigh flying through falling snow, a random pick each win, or none.
 - A dot on filled squares and an × on clear squares are optional. Turn on **Tile marks** in Settings if you want them; they are off by default.
-- **New puzzle** can reach a cat's arms in from off screen to bat at the board, wag a dog's tail up over the bottom edge, send flying saucers to beam tiles up (about one time in ten they take a cow too, and it moos on the way up), start a battle between two mechs that blast the board apart until a smokescreen clears to the new one, or let the tiles fly on their own. Tiles jump where they are hit, a few fall off the table, and the new mosaic settles in. On very large boards whole rows sway so the effect stays smooth. Choose the animation in Settings, pick Random to let the game choose, or turn it off. **Reduced Motion** also turns it off. The next board is built in the background while you play, so **New puzzle** and **Play again** start faster.
+- **New puzzle** can reach a cat's arms in from off screen to bat at the board (a ginger, tuxedo, calico, white, black, tortoiseshell, Siamese or tabby cat), wag a dog's tail up over the bottom edge, send flying saucers to beam tiles up, start a battle between two mechs that blast the board apart until a smokescreen clears to the new one, fly Santa's sleigh over to drop presents on the board through falling snow, or let the tiles fly on their own. The saucers bring a cow about one time in four (it moos on the way up), and aliens peek out of the domes. One saucer run in four has a twist, picked at random: tanks roll in and shell the saucers, the saucers fight each other, or one lands on the board and its alien steps out to wave. The animations have sound effects too: swishes, pew-pew lasers, whooshing missiles, booms, saucer hums and sleigh bells, all under the **Sound effects** switch. Tiles jump where they are hit, a few fall off the table, and the new mosaic settles in. On very large boards whole rows sway so the effect stays smooth. Choose the animation in Settings, pick Random to let the game choose, or turn it off. **Reduced Motion** also turns it off. The next board is built in the background while you play, so **New puzzle** and **Play again** start faster.
 - **Text size** in Settings scales the words and buttons around the board from 85% to 200% in seven steps; the layout rearranges itself to stay tidy at every size. Standard (100%) follows the device's own text size.
 - **Keep screen on** (on by default) holds the screen awake while the game is open, so a phone does not dim or lock while you think. It lets go when you switch away and comes back when you return. Browsers without the Screen Wake Lock API leave it to the device's own settings.
 - Every optional extra can be turned off in Settings: hints, the logic rating, the daily mosaic, share links, the mosaic gallery, keyboard block selection and background puzzle building. The game stays playable with all of them off.
@@ -110,7 +111,7 @@ A real TalkBack check needs a phone. That was not possible on this machine. It i
 
 The app manifest and service worker make the game installable and offline-capable. The current puzzle, settings and speed scores stay in local storage on the device. There are no accounts, ads, analytics, servers or external requests at runtime.
 
-Sound effects are generated with the Web Audio API. Background music plays from eight local MP3 files by Shane Ivers in `public/music/`. The service worker saves each track the first time it plays, so the first install stays small on a phone connection. After that, the track works offline. Music is off by default and starts only after you turn it on. You can check the tracks that random play may choose, loop the current track, or play a random checked track. Track, volume and playback choices stay on this device.
+Sound effects are generated with the Web Audio API. Background music plays from fifteen local MP3 files by Shane Ivers in `public/music/`: eight everyday tracks and seven Christmas tracks. **Holiday music** (on by default) adds the Christmas tracks to the queue; turn it off to take them out, and check or uncheck each one. The service worker saves each track the first time it plays, so the first install stays small on a phone connection. After that, the track works offline. Music is off by default and starts only after you turn it on. You can check the tracks that random play may choose, loop the current track, or play a random checked track. Track, volume and playback choices stay on this device.
 
 ## Music
 
@@ -124,6 +125,13 @@ Background music is by Shane Ivers (<https://www.silvermansound.com>), used unde
 - **Rendezvous** — Shane Ivers
 - **La Pompe du Trompe** — Shane Ivers
 - **Streetlight Serenade** — Shane Ivers
+- **Merry Christmas** — Shane Ivers (holiday)
+- **Christmas Spirit** — Shane Ivers (holiday)
+- **Magic Of The Season** — Shane Ivers (holiday)
+- **Frosty Forest** — Shane Ivers (holiday)
+- **FeSTV FRLiX** — Shane Ivers (holiday)
+- **March of The Elves** — Shane Ivers (holiday)
+- **Ding Dong** — Shane Ivers (holiday)
 
 Attribution: Music by Shane Ivers - <https://www.silvermansound.com> (CC BY 4.0). The license text is in `public/music/CC-BY-4.0.txt`, and the sources and per-track credits are in `public/music/CREDITS.txt`.
 

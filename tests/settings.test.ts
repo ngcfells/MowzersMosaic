@@ -58,6 +58,7 @@ describe('music settings', () => {
     const settings = sanitizeSettings({
       musicTrack: 'le-croissant',
       musicTracks: ['le-croissant', 'streetlight-serenade'],
+      holidayMusic: true,
       musicMode: 'loop',
       musicVolume: 4,
     });
@@ -71,6 +72,7 @@ describe('music settings', () => {
     const settings = sanitizeSettings({
       musicTrack: 'rendezvous',
       musicTracks: ['le-croissant', 'streetlight-serenade'],
+      holidayMusic: false,
       musicMode: 'unknown',
     });
     expect(settings.musicTrack).toBe('le-croissant');
@@ -81,6 +83,19 @@ describe('music settings', () => {
   it('repairs empty or unknown track lists from older saves', () => {
     const settings = sanitizeSettings({ musicTracks: ['gone', 3] });
     expect(settings.musicTracks).toEqual(MUSIC_TRACKS.map((track) => track.id));
+  });
+
+  it('turns holiday music on and checks its tracks once for saves from before it', () => {
+    const old = sanitizeSettings({ musicTracks: ['le-croissant'] });
+    expect(old.holidayMusic).toBe(true);
+    expect(old.musicTracks).toEqual([
+      'le-croissant',
+      ...MUSIC_TRACKS.filter((track) => track.holiday).map((track) => track.id),
+    ]);
+    const chosen = sanitizeSettings({ musicTracks: ['le-croissant'], holidayMusic: false });
+    expect(chosen.holidayMusic).toBe(false);
+    expect(chosen.musicTracks).toEqual(['le-croissant']);
+    expect(sanitizeSettings({}).holidayMusic).toBe(true);
   });
 });
 
@@ -126,7 +141,8 @@ describe('feedback settings', () => {
     expect(pickRandomWinEffect(() => 0)).toBe('confetti');
     expect(pickRandomWinEffect(() => 0.3)).toBe('stars');
     expect(pickRandomWinEffect(() => 0.55)).toBe('fireworks');
-    expect(pickRandomWinEffect(() => 0.99)).toBe('sparkles');
+    expect(pickRandomWinEffect(() => 0.65)).toBe('sparkles');
+    expect(pickRandomWinEffect(() => 0.99)).toBe('holiday');
   });
 
   it('keeps the text size on the offered steps', () => {
@@ -144,6 +160,7 @@ describe('feedback settings', () => {
     expect(pickRandomShuffleEffect(() => 0.25)).toBe('dog');
     expect(pickRandomShuffleEffect(() => 0.45)).toBe('ufo');
     expect(pickRandomShuffleEffect(() => 0.65)).toBe('mechs');
+    expect(pickRandomShuffleEffect(() => 0.75)).toBe('sleigh');
     expect(pickRandomShuffleEffect(() => 0.99)).toBe('tiles');
   });
 

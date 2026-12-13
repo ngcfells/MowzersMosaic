@@ -3,6 +3,7 @@ import {
   DEFAULT_MUSIC_MODE,
   DEFAULT_MUSIC_TRACK_ID,
   DEFAULT_MUSIC_TRACK_IDS,
+  HOLIDAY_TRACK_IDS,
   normalizeMusicMode,
   normalizeMusicTrackId,
   normalizeMusicTrackIds,
@@ -24,13 +25,28 @@ import {
 } from './theme';
 
 export type ClueFeedback = 'marks' | 'fade';
-export type WinEffect = 'confetti' | 'stars' | 'fireworks' | 'sparkles' | 'random' | 'none';
-export type ShuffleEffect = 'paws' | 'dog' | 'ufo' | 'mechs' | 'tiles' | 'random' | 'none';
+export type WinEffect =
+  | 'confetti'
+  | 'stars'
+  | 'fireworks'
+  | 'sparkles'
+  | 'holiday'
+  | 'random'
+  | 'none';
+export type ShuffleEffect =
+  | 'paws'
+  | 'dog'
+  | 'ufo'
+  | 'mechs'
+  | 'sleigh'
+  | 'tiles'
+  | 'random'
+  | 'none';
 
-export const RANDOM_WIN_EFFECTS = ['confetti', 'stars', 'fireworks', 'sparkles'] as const;
+export const RANDOM_WIN_EFFECTS = ['confetti', 'stars', 'fireworks', 'sparkles', 'holiday'] as const;
 export type RandomWinEffect = (typeof RANDOM_WIN_EFFECTS)[number];
 
-export const RANDOM_SHUFFLE_EFFECTS = ['paws', 'dog', 'ufo', 'mechs', 'tiles'] as const;
+export const RANDOM_SHUFFLE_EFFECTS = ['paws', 'dog', 'ufo', 'mechs', 'sleigh', 'tiles'] as const;
 export type ActiveShuffleEffect = (typeof RANDOM_SHUFFLE_EFFECTS)[number];
 
 function pickRandomItem<T>(items: readonly T[], fallback: T, random: () => number): T {
@@ -60,6 +76,7 @@ export const WIN_EFFECT_LABELS: Record<WinEffect, string> = {
   stars: 'Shooting stars',
   fireworks: 'Fireworks',
   sparkles: 'Soft sparkles',
+  holiday: 'Holiday sleigh and snow',
   random: 'Random',
   none: 'No effect',
 };
@@ -69,6 +86,7 @@ export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect, string> = {
   dog: 'Dog tail',
   ufo: 'Flying saucers',
   mechs: 'Mech battle',
+  sleigh: 'Holiday sleigh',
   tiles: 'Flying tiles only',
   random: 'Random',
   none: 'None',
@@ -98,6 +116,8 @@ export interface Settings {
   music: boolean;
   musicTrack: string;
   musicTracks: string[];
+  /** Adds the checked Christmas tracks to the music queue. */
+  holidayMusic: boolean;
   musicMode: MusicMode;
   musicVolume: number;
   sound: boolean;
@@ -163,6 +183,7 @@ export function defaultSettings(): Settings {
     music: false,
     musicTrack: DEFAULT_MUSIC_TRACK_ID,
     musicTracks: [...DEFAULT_MUSIC_TRACK_IDS],
+    holidayMusic: true,
     musicMode: DEFAULT_MUSIC_MODE,
     musicVolume: 0.26,
     sound: true,
@@ -215,6 +236,7 @@ export function normalizeWinEffect(value: unknown): WinEffect {
   return value === 'stars' ||
     value === 'fireworks' ||
     value === 'sparkles' ||
+    value === 'holiday' ||
     value === 'random' ||
     value === 'none'
     ? value
@@ -222,7 +244,13 @@ export function normalizeWinEffect(value: unknown): WinEffect {
 }
 
 export function normalizeShuffleEffect(value: unknown): ShuffleEffect {
-  return value === 'dog' || value === 'ufo' || value === 'mechs' || value === 'tiles' || value === 'random' || value === 'none'
+  return value === 'dog' ||
+    value === 'ufo' ||
+    value === 'mechs' ||
+    value === 'sleigh' ||
+    value === 'tiles' ||
+    value === 'random' ||
+    value === 'none'
     ? value
     : 'paws';
 }
@@ -240,7 +268,12 @@ export function sanitizeSettings(input: unknown): Settings {
     ? normalizeTheme(raw.theme as Theme)
     : { ...defaults.theme };
   const safeTheme = themeIsAccessible(proposedTheme) ? proposedTheme : { ...DEFAULT_THEME };
-  const musicTracks = normalizeMusicTrackIds(raw.musicTracks);
+  // Saves from before the holiday tracks never saw them: check them once, on arrival.
+  const checkedTracks = normalizeMusicTrackIds(raw.musicTracks);
+  const musicTracks =
+    typeof raw.holidayMusic === 'boolean'
+      ? checkedTracks
+      : normalizeMusicTrackIds([...checkedTracks, ...HOLIDAY_TRACK_IDS]);
   const musicTrack = normalizeMusicTrackId(raw.musicTrack, musicTracks);
 
   return {
@@ -269,6 +302,7 @@ export function sanitizeSettings(input: unknown): Settings {
     music: raw.music === true,
     musicTrack,
     musicTracks,
+    holidayMusic: raw.holidayMusic !== false,
     musicMode: normalizeMusicMode(raw.musicMode),
     musicVolume: clampVolume(raw.musicVolume, defaults.musicVolume),
     sound: raw.sound !== false,
