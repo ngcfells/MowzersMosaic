@@ -31,7 +31,7 @@ describe('music catalog', () => {
       {
         title: 'lvl 0 – the tutorial',
         genre: 'Minimal',
-        file: '/music/yannz-lvl-0-the-tutorial.mp3',
+        file: 'music/yannz-lvl-0-the-tutorial.mp3',
         artist: 'YannZ',
         source: PACK_URL,
         license: 'CC BY 4.0',
@@ -41,7 +41,7 @@ describe('music catalog', () => {
       {
         title: 'lvl 1 – the royal palace',
         genre: 'Bright',
-        file: '/music/yannz-lvl-1-the-royal-palace.mp3',
+        file: 'music/yannz-lvl-1-the-royal-palace.mp3',
         artist: 'YannZ',
         source: PACK_URL,
         license: 'CC BY 4.0',
@@ -51,7 +51,7 @@ describe('music catalog', () => {
       {
         title: 'lvl 2 – the village',
         genre: 'Cozy',
-        file: '/music/yannz-lvl-2-the-village.mp3',
+        file: 'music/yannz-lvl-2-the-village.mp3',
         artist: 'YannZ',
         source: PACK_URL,
         license: 'CC BY 4.0',
@@ -61,7 +61,7 @@ describe('music catalog', () => {
       {
         title: 'lvl 3 – the grassland',
         genre: 'Open',
-        file: '/music/yannz-lvl-3-the-grassland.mp3',
+        file: 'music/yannz-lvl-3-the-grassland.mp3',
         artist: 'YannZ',
         source: PACK_URL,
         license: 'CC BY 4.0',
@@ -71,7 +71,7 @@ describe('music catalog', () => {
       {
         title: 'lvl 5 – the oasis',
         genre: 'Calm',
-        file: '/music/yannz-lvl-5-the-oasis.mp3',
+        file: 'music/yannz-lvl-5-the-oasis.mp3',
         artist: 'YannZ',
         source: PACK_URL,
         license: 'CC BY 4.0',
@@ -81,7 +81,7 @@ describe('music catalog', () => {
       {
         title: 'lvl 6 – the beach',
         genre: 'Sunny',
-        file: '/music/yannz-lvl-6-the-beach.mp3',
+        file: 'music/yannz-lvl-6-the-beach.mp3',
         artist: 'YannZ',
         source: PACK_URL,
         license: 'CC BY 4.0',

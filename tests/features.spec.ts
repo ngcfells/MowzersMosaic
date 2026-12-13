@@ -1,0 +1,247 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+async function openGame(page: Page): Promise<void> {
+  await page.goto('/');
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#generating-overlay')).toBeHidden();
+}
+
+async function solveBoard(page: Page): Promise<void> {
+  const saved = await page.evaluate(() => {
+    const raw = localStorage.getItem('mosaic-plus-game-v1');
+    return raw ? JSON.parse(raw) : null;
+  });
+  expect(saved).not.toBeNull();
+  const solution: number[] = saved.puzzle.solution;
+  for (let index = 0; index < solution.length; index += 1) {
+    const open = await page
+      .locator('#win-dialog')
+      .evaluate((dialog) => (dialog as HTMLDialogElement).open);
+    if (open) break;
+    const cell = page.locator(`.cell[data-index="${index}"]`);
+    const target = solution[index] === 1 ? 'filled' : 'clear';
+    for (let tries = 0; tries < 3; tries += 1) {
+      const label = await cell.getAttribute('aria-label');
+      if (label?.includes(`, ${target}`)) break;
+      await cell.evaluate((element) => (element as HTMLElement).click());
+    }
+  }
+  await expect(page.locator('#win-dialog')).toBeVisible({ timeout: 10_000 });
+}
+
+test('a hint explains a step, marks it, and stops after three', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#hint-button').click();
+  await expect(page.locator('#hint-panel')).toBeVisible();
+  await expect(page.locator('#hint-title')).not.toHaveText('Hint');
+  await expect(page.locator('.cell.hint-target')).toHaveCount(1);
+  await expect(page.locator('.cell.hint-clue')).toHaveCount(1);
+  const target = page.locator('.cell.hint-target');
+  const index = await target.getAttribute('data-index');
+  expect(index).not.toBeNull();
+  await expect(target).toHaveClass(/is-unknown/);
+
+  await page.locator('#hint-show-button').click();
+  await expect(page.locator(`.cell[data-index="${index}"]`)).not.toHaveClass(/is-unknown/);
+  await expect(page.locator('#hint-button')).toHaveText('Hint (2)');
+  await page.locator('#undo-button').click();
+  await expect(page.locator(`.cell[data-index="${index}"]`)).toHaveClass(/is-unknown/);
+
+  for (const count of ['1', '0']) {
+    await page.locator('#hint-button').click();
+    await page.locator('#hint-show-button').click();
+    await expect(page.locator('#hint-button')).toHaveText(`Hint (${count})`);
+  }
+
+  await page.locator('#hint-button').click();
+  await expect(page.locator('#hint-text')).toContainText('used all 3 hints');
+  await expect(page.locator('#hint-show-button')).toBeHidden();
+});
+
+test('shift and arrow selects a block and one undo removes it', async ({ page }) => {
+  await openGame(page);
+  await page.locator('.cell[data-index="0"]').focus();
+  await page.keyboard.press('Shift+ArrowRight');
+  await page.keyboard.press('Shift+ArrowDown');
+  await expect(page.locator('.cell.is-selected')).toHaveCount(4);
+  await expect(page.locator('#live-region')).toContainText('4 squares selected');
+
+  await page.keyboard.press('f');
+  for (const index of [0, 1, 7, 8]) {
+    await expect(page.locator(`.cell[data-index="${index}"]`)).toHaveClass(/is-filled/);
+  }
+  await expect(page.locator('.cell.is-selected')).toHaveCount(0);
+
+  await page.keyboard.press('Control+z');
+  for (const index of [0, 1, 7, 8]) {
+    await expect(page.locator(`.cell[data-index="${index}"]`)).toHaveClass(/is-unknown/);
+  }
+});
+
+test('mistake help points to the first wrong square', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await page.locator('#mistake-check-toggle').check();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('#check-button')).toBeVisible();
+
+  const wrongIndex = await page.evaluate(() => {
+    const raw = localStorage.getItem('mosaic-plus-game-v1');
+    const saved = raw ? JSON.parse(raw) : null;
+    return (saved?.puzzle.solution as number[]).findIndex((value) => value === 0);
+  });
+  expect(wrongIndex).toBeGreaterThanOrEqual(0);
+  await page.locator(`.cell[data-index="${wrongIndex}"]`).focus();
+  await page.keyboard.press('f');
+  await page.locator('#check-button').click();
+  await expect(page.locator('.cell.is-mistake')).toHaveCount(1);
+  await expect(page.locator('#check-status')).toContainText('should be clear');
+});
+
+test('daily mosaic opens a dated 10 by 10 board', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#difficulty-button').click();
+  await expect(page.locator('#daily-date')).not.toBeEmpty();
+  await page.locator('#daily-puzzle-button').click();
+  await expect(page.locator('#difficulty-dialog')).toBeHidden();
+  await expect(page.locator('#difficulty-label')).toHaveText('Daily · 10×10', {
+    timeout: 30_000,
+  });
+  await expect(page.locator('.cell')).toHaveCount(100);
+  await page.locator('.cell[data-index="0"]').click();
+  await page.locator('#difficulty-button').click();
+  await page.locator('#daily-puzzle-button').click();
+  await expect(page.locator('#confirm-dialog')).toBeVisible();
+  await page.locator('#confirm-cancel').click();
+});
+
+test('share link carries the exact board', async ({ page }) => {
+  await openGame(page);
+  const before = await page.evaluate(() => {
+    const raw = localStorage.getItem('mosaic-plus-game-v1');
+    return raw ? (JSON.parse(raw).puzzle.clues as number[]).join(',') : '';
+  });
+  await page.locator('#share-button').click();
+  await expect(page.locator('#share-dialog')).toBeVisible();
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
+  const link = await page.locator('#share-link').inputValue();
+  expect(link).toContain('?p=');
+  await page.locator('[data-close="share-dialog"]').last().click();
+  await expect(page.locator('#share-dialog')).toBeHidden();
+
+  await page.goto(link);
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  const after = await page.evaluate(() => {
+    const raw = localStorage.getItem('mosaic-plus-game-v1');
+    return raw ? (JSON.parse(raw).puzzle.clues as number[]).join(',') : '';
+  });
+  expect(after).toBe(before);
+});
+
+test('all optional extras can be turned off and on in Settings', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  const toggles = [
+    'hint-toggle',
+    'rating-toggle',
+    'daily-toggle',
+    'share-toggle',
+    'gallery-toggle',
+    'keyboard-select-toggle',
+    'background-puzzle-toggle',
+  ];
+  for (const id of toggles) {
+    await expect(page.locator(`#${id}`)).toBeChecked();
+    await page.locator(`#${id}`).uncheck();
+  }
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  await expect(page.locator('#hint-button')).toBeHidden();
+  await expect(page.locator('#share-button')).toBeHidden();
+  await expect(page.locator('#gallery-button')).toBeHidden();
+  await page.locator('#difficulty-button').click();
+  await expect(page.locator('#daily-puzzle-button')).toBeHidden();
+  await page.locator('[data-close="difficulty-dialog"]').click();
+
+  await page.locator('.cell[data-index="0"]').focus();
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect(page.locator('.cell.is-selected')).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  await page.locator('#settings-button').click();
+  for (const id of toggles) await expect(page.locator(`#${id}`)).not.toBeChecked();
+  for (const id of toggles) await page.locator(`#${id}`).check();
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  await expect(page.locator('#hint-button')).toBeVisible();
+  await expect(page.locator('#share-button')).toBeVisible();
+  await expect(page.locator('#gallery-button')).toBeVisible();
+  await page.locator('#difficulty-button').click();
+  await expect(page.locator('#daily-puzzle-button')).toBeVisible();
+});
+
+test('dog tail reset animation knocks tiles and can be turned off', async ({ page }) => {
+  await openGame(page);
+  const readSeed = () =>
+    page.evaluate(() => {
+      const raw = localStorage.getItem('mosaic-plus-game-v1');
+      return raw ? (JSON.parse(raw).puzzle.seed as number) : 0;
+    });
+
+  await page.locator('#settings-button').click();
+  await page.locator('#shuffle-effect').selectOption('dog');
+  await page.getByRole('button', { name: 'Done' }).click();
+  const seedBefore = await readSeed();
+  await page.locator('#new-puzzle-button').click();
+
+  await expect(page.locator('#paw-shuffle-layer')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.dog-tail')).toHaveCount(1);
+  await expect(page.locator('.paw-shuffle-paw')).toHaveCount(0);
+  await expect(page.locator('.paw-falling-tile')).toHaveCount(4);
+  await expect(page.locator('#board')).toHaveClass(/is-shuffling/);
+  await expect(page.locator('.dog-tail')).toHaveCount(0, { timeout: 10_000 });
+  await expect.poll(readSeed).not.toBe(seedBefore);
+
+  await page.locator('#settings-button').click();
+  await page.locator('#shuffle-effect').selectOption('none');
+  await page.getByRole('button', { name: 'Done' }).click();
+  const seedBeforeNone = await readSeed();
+  await page.locator('#new-puzzle-button').click();
+  await expect(page.locator('#paw-shuffle-layer')).toBeHidden();
+  await expect(page.locator('#generating-overlay')).toBeHidden({ timeout: 20_000 });
+  await expect.poll(readSeed).not.toBe(seedBeforeNone);
+});
+
+test('random new puzzle animation plays a visual effect', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await page.locator('#shuffle-effect').selectOption('random');
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  await page.locator('#new-puzzle-button').click();
+  const layer = page.locator('#paw-shuffle-layer');
+  await expect(layer).toBeVisible({ timeout: 15_000 });
+  expect(await layer.locator('.paw-falling-tile').count()).toBeGreaterThanOrEqual(2);
+  await expect(layer).toBeHidden({ timeout: 10_000 });
+  await expect(page.locator('.cell')).toHaveCount(49);
+});
+
+test('a finished mosaic appears in the gallery at phone width', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await openGame(page);
+  await solveBoard(page);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#win-dialog')).toBeHidden();
+  await page.locator('#gallery-button').click();
+  await expect(page.locator('#gallery-dialog')).toBeVisible();
+  await expect(page.locator('.gallery-item')).toHaveCount(1);
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
+});

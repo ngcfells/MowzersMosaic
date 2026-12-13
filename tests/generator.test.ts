@@ -155,6 +155,22 @@ describe('puzzle generator', () => {
     }
   });
 
+  it('repeats a deterministic puzzle for the same seed and budget', () => {
+    const options = {
+      width: 12,
+      height: 12,
+      clueRatio: 0.38,
+      difficulty: 'custom' as const,
+      seed: 4242,
+      deterministic: true,
+    };
+    const first = generatePuzzle({ ...options, timeBudgetMs: 400 });
+    const second = generatePuzzle({ ...options, timeBudgetMs: 4000 });
+    expect(first.clues).toEqual(second.clues);
+    expect(first.solution).toEqual(second.solution);
+    checkPuzzle(first);
+  });
+
   it('makes a tiny 5 by 5 puzzle', () => {
     const puzzle = generatePuzzle({
       width: 5,

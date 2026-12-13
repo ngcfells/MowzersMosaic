@@ -27,6 +27,8 @@ export interface GenerateOptions {
   difficulty: DifficultyId;
   seed?: number;
   timeBudgetMs?: number;
+  /** Bound work by node counts instead of a clock, so a seed always repeats. */
+  deterministic?: boolean;
   onProgress?: (progress: GenerateProgress) => void;
 }
 
@@ -125,8 +127,10 @@ function restoreForLogic(
   width: number,
   height: number,
   neighborhoods: ReturnType<typeof buildNeighborhoods>,
+  deterministic = false,
 ): number {
-  if (isLogicallySolvable(clues, width, height, neighborhoods, performance.now() + 1600)) {
+  const firstDeadline = deterministic ? Number.POSITIVE_INFINITY : performance.now() + 1600;
+  if (isLogicallySolvable(clues, width, height, neighborhoods, firstDeadline)) {
     return 0;
   }
   if (removed.length === 0) return 0;
@@ -144,7 +148,7 @@ function restoreForLogic(
       width,
       height,
       neighborhoods,
-      performance.now() + 1200,
+      deterministic ? Number.POSITIVE_INFINITY : performance.now() + 1200,
     );
   };
 
@@ -201,7 +205,9 @@ function generateAttempt(options: GenerateOptions): Puzzle {
   const neighborhoods = buildNeighborhoods(width, height);
   const timeBudget = Math.max(400, options.timeBudgetMs ?? 2500);
   const startedAt = performance.now();
-  const deadline = startedAt + timeBudget;
+  const deterministic = options.deterministic === true;
+  const deadline = deterministic ? Number.POSITIVE_INFINITY : startedAt + timeBudget;
+  const nodeBudget = (factor: number) => (deterministic ? total * factor : undefined);
   const notify = (progress: GenerateProgress) => options.onProgress?.(progress);
 
   let allClues: number[] | null = null;
@@ -219,10 +225,19 @@ function generateAttempt(options: GenerateOptions): Puzzle {
     const unique = countSolutions(clues, width, height, {
       limit: 2,
       neighborhoods,
-      deadline: performance.now() + 2200,
+      deadline: deterministic ? Number.POSITIVE_INFINITY : performance.now() + 2200,
+      maxNodes: nodeBudget(200),
     });
     if (unique.timedOut || unique.count !== 1) continue;
-    if (!isLogicallySolvable(clues, width, height, neighborhoods, performance.now() + 800)) {
+    if (
+      !isLogicallySolvable(
+        clues,
+        width,
+        height,
+        neighborhoods,
+        deterministic ? Number.POSITIVE_INFINITY : performance.now() + 800,
+      )
+    ) {
       continue;
     }
     allClues = clues;
@@ -256,7 +271,7 @@ function generateAttempt(options: GenerateOptions): Puzzle {
 
   for (const index of order) {
     if (clueCount <= targetClues) break;
-    if (performance.now() >= deadline) break;
+    if (!deterministic && performance.now() >= deadline) break;
 
     attempts += 1;
     const oldClue = clues[index];
@@ -267,6 +282,7 @@ function generateAttempt(options: GenerateOptions): Puzzle {
       limit: 2,
       neighborhoods,
       deadline,
+      maxNodes: nodeBudget(120),
     });
 
     if (!result.timedOut && result.count === 1) {
@@ -297,12 +313,21 @@ function generateAttempt(options: GenerateOptions): Puzzle {
     percent: progressPercent(clueCount, targetClues, total, 'checking'),
   });
 
-  clueCount += restoreForLogic(clues, allClues, removed, width, height, neighborhoods);
+  clueCount += restoreForLogic(
+    clues,
+    allClues,
+    removed,
+    width,
+    height,
+    neighborhoods,
+    deterministic,
+  );
 
   let finalCheck = countSolutions(clues, width, height, {
     limit: 2,
     neighborhoods,
-    deadline: performance.now() + 2200,
+    deadline: deterministic ? Number.POSITIVE_INFINITY : performance.now() + 2200,
+    maxNodes: nodeBudget(200),
   });
 
   if (finalCheck.timedOut || finalCheck.count !== 1) {
@@ -314,7 +339,8 @@ function generateAttempt(options: GenerateOptions): Puzzle {
     finalCheck = countSolutions(clues, width, height, {
       limit: 2,
       neighborhoods,
-      deadline: performance.now() + 2200,
+      deadline: deterministic ? Number.POSITIVE_INFINITY : performance.now() + 2200,
+      maxNodes: nodeBudget(200),
     });
     if (finalCheck.timedOut || finalCheck.count !== 1) {
       throw new Error('Could not confirm a single solution. Try a smaller board.');
@@ -393,6 +419,7 @@ export function generatePuzzle(options: GenerateOptions): Puzzle {
   const budget = Math.max(400, options.timeBudgetMs ?? 2500);
   const count = total <= 400 ? 3 : 2;
   const perAttempt = Math.max(400, Math.floor(budget / count));
+  const deterministic = options.deterministic === true;
   const targetClues = targetClueCount(total, options.clueRatio);
   const seedRandom = mulberry32(baseSeed ^ 0x9e3779b9);
   const startedAt = performance.now();
@@ -437,7 +464,7 @@ export function generatePuzzle(options: GenerateOptions): Puzzle {
     } catch (error) {
       lastError = error;
     }
-    if (best && performance.now() - startedAt >= budget) break;
+    if (best && !deterministic && performance.now() - startedAt >= budget) break;
   }
 
   if (!best) {

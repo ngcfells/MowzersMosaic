@@ -10,11 +10,21 @@ export interface SolveOptions {
   limit?: number;
   deadline?: number;
   neighborhoods?: Neighborhoods;
+  /** Stop the search after this many branch nodes. Zero time checks in this case. */
+  maxNodes?: number;
 }
 
 export interface CountResult {
   count: number;
   timedOut: boolean;
+}
+
+export interface ForcedStep {
+  /** The clue that proves the step, or -1 for a trial deduction. */
+  clueIndex: number;
+  cell: number;
+  value: typeof CLEAR | typeof FILLED;
+  kind: 'met' | 'saturated' | 'trial';
 }
 
 interface SolveContext {
@@ -222,9 +232,11 @@ function search(
   queue: number[],
   limit: number,
   deadline: number,
+  maxNodes: number,
   nodes: { value: number },
 ): number {
   nodes.value += 1;
+  if (nodes.value > maxNodes) return -1;
   if ((nodes.value & TIMEOUT_CHECK_MASK) === 0 && performance.now() > deadline) {
     return -1;
   }
@@ -271,6 +283,7 @@ function search(
       affected,
       limit,
       deadline,
+      maxNodes,
       nodes,
     );
     if (found < 0) return -1;
@@ -291,6 +304,7 @@ export function countSolutions(
 ): CountResult {
   const limit = options.limit ?? 2;
   const deadline = options.deadline ?? Number.POSITIVE_INFINITY;
+  const maxNodes = options.maxNodes ?? Number.POSITIVE_INFINITY;
   const neighborhoods = options.neighborhoods ?? buildNeighborhoods(width, height);
   const context = buildContext(clues, width, height, neighborhoods);
   const { filled, unknown } = initialCounts(context);
@@ -304,6 +318,7 @@ export function countSolutions(
     queue,
     limit,
     deadline,
+    maxNodes,
     { value: 0 },
   );
   if (found < 0) return { count: 0, timedOut: true };
@@ -397,6 +412,113 @@ export function isLogicallySolvable(
   }
 
   return false;
+}
+
+function countsFromDomains(context: SolveContext, domains: Domains): {
+  filled: Int16Array;
+  unknown: Int16Array;
+} {
+  const filled = new Int16Array(context.clues.length);
+  const unknown = new Int16Array(context.clues.length);
+  for (const clueIndex of context.activeClues) {
+    for (const cell of context.neighborhoods[clueIndex] ?? []) {
+      if (domains[cell] === FILLED) filled[clueIndex] = (filled[clueIndex] ?? 0) + 1;
+      else if (domains[cell] === UNKNOWN) unknown[clueIndex] = (unknown[clueIndex] ?? 0) + 1;
+    }
+  }
+  return { filled, unknown };
+}
+
+function firstUnknownCell(
+  context: SolveContext,
+  domains: Domains,
+  clueIndex: number,
+): number {
+  for (const cell of context.neighborhoods[clueIndex] ?? []) {
+    if (domains[cell] === UNKNOWN) return cell;
+  }
+  return -1;
+}
+
+function assumingContradicts(
+  context: SolveContext,
+  domains: Domains,
+  cell: number,
+  value: typeof CLEAR | typeof FILLED,
+  deadline: number,
+): boolean {
+  const testDomains = domains.slice() as Domains;
+  const { filled, unknown } = countsFromDomains(context, testDomains);
+  const affected = assignCell(context, testDomains, filled, unknown, cell, value);
+  if (!affected) return true;
+  return propagateFast(context, testDomains, filled, unknown, affected, deadline) === 'contradiction';
+}
+
+/**
+ * Find one square that the clues already prove, with a plain reason for the
+ * proof. Direct counting comes first. If no clue is fully counted yet, a short
+ * failed-literal check tries one value at a time: if an assumption breaks a
+ * clue, the other value is forced. The search is bounded, so it stays fast.
+ */
+export function findForcedStep(
+  clues: number[],
+  width: number,
+  height: number,
+  domains: Int8Array,
+  neighborhoods = buildNeighborhoods(width, height),
+): ForcedStep | null {
+  const context = buildContext(clues, width, height, neighborhoods);
+
+  for (const clueIndex of context.activeClues) {
+    const clue = clues[clueIndex];
+    if (clue === undefined || clue < 0) continue;
+    let filled = 0;
+    let unknown = 0;
+    for (const cell of context.neighborhoods[clueIndex] ?? []) {
+      const value = domains[cell];
+      if (value === FILLED) filled += 1;
+      else if (value === UNKNOWN) unknown += 1;
+    }
+    if (unknown === 0 || filled > clue) continue;
+    if (filled === clue) {
+      const cell = firstUnknownCell(context, domains, clueIndex);
+      if (cell >= 0) return { clueIndex, cell, value: CLEAR, kind: 'met' };
+    } else if (filled + unknown === clue) {
+      const cell = firstUnknownCell(context, domains, clueIndex);
+      if (cell >= 0) return { clueIndex, cell, value: FILLED, kind: 'saturated' };
+    }
+  }
+
+  const candidates: { cell: number; order: number }[] = [];
+  for (let cell = 0; cell < domains.length; cell += 1) {
+    if (domains[cell] !== UNKNOWN) continue;
+    let order = Number.POSITIVE_INFINITY;
+    for (const clueIndex of context.cellClues[cell] ?? []) {
+      const unknown = context.neighborhoods[clueIndex]?.reduce(
+        (count, neighbour) => count + (domains[neighbour] === UNKNOWN ? 1 : 0),
+        0,
+      );
+      if (unknown !== undefined && unknown > 0) order = Math.min(order, unknown);
+    }
+    if (order !== Number.POSITIVE_INFINITY) candidates.push({ cell, order });
+  }
+  candidates.sort((left, right) => left.order - right.order || left.cell - right.cell);
+
+  const deadline = performance.now() + 60;
+  const limit = Math.min(80, candidates.length);
+  for (let index = 0; index < limit; index += 1) {
+    if (performance.now() > deadline) return null;
+    const candidate = candidates[index];
+    if (!candidate) continue;
+    if (assumingContradicts(context, domains, candidate.cell, FILLED, deadline)) {
+      return { clueIndex: -1, cell: candidate.cell, value: CLEAR, kind: 'trial' };
+    }
+    if (assumingContradicts(context, domains, candidate.cell, CLEAR, deadline)) {
+      return { clueIndex: -1, cell: candidate.cell, value: FILLED, kind: 'trial' };
+    }
+  }
+
+  return null;
 }
 
 /** A readable text form used by tests and debugging. */

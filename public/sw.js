@@ -1,33 +1,33 @@
-const CACHE = 'mosaic-plus-v14';
+const CACHE = 'mosaic-plus-v16';
+
+// Every path is relative to the folder this worker is served from, so the app
+// works at a site root or under a sub-folder (such as GitHub Pages' /MosaicPlus/).
+const ROOT = new URL('./', self.location.href);
+const at = (path) => new URL(path, ROOT).href;
+const INDEX = at('index.html');
+const MUSIC_PATH = new URL('music/', ROOT).pathname;
+
 const SHELL = [
-  '/',
-  '/index.html',
-  '/manifest.webmanifest',
-  '/icon.svg',
-  '/icon-180.png',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/icon-maskable-512.png',
-  '/fonts/atkinson-hyperlegible-400.woff2',
-  '/fonts/atkinson-hyperlegible-700.woff2',
-];
+  './',
+  'index.html',
+  'manifest.webmanifest',
+  'icon.svg',
+  'icon-180.png',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/icon-maskable-512.png',
+  'fonts/atkinson-hyperlegible-400.woff2',
+  'fonts/atkinson-hyperlegible-700.woff2',
+].map(at);
 
 const DOCS = [
-  '/LICENSE.txt',
-  '/NOTICE.txt',
-  '/THIRD_PARTY_NOTICES.txt',
-  '/music/CC-BY-4.0.txt',
-  '/music/CREDITS.txt',
-];
+  'LICENSE.txt',
+  'NOTICE.txt',
+  'THIRD_PARTY_NOTICES.txt',
+  'music/CC-BY-4.0.txt',
+  'music/CREDITS.txt',
+].map(at);
 
-const MUSIC = [
-  '/music/yannz-lvl-0-the-tutorial.mp3',
-  '/music/yannz-lvl-1-the-royal-palace.mp3',
-  '/music/yannz-lvl-2-the-village.mp3',
-  '/music/yannz-lvl-3-the-grassland.mp3',
-  '/music/yannz-lvl-5-the-oasis.mp3',
-  '/music/yannz-lvl-6-the-beach.mp3',
-];
 
 async function precache() {
   const cache = await caches.open(CACHE);
@@ -42,27 +42,21 @@ async function precache() {
       }
     }),
   );
-  // The six CC BY tracks are part of the app download, so they work
-  // offline before their first play. A missing file must not block the app.
-  await Promise.all(
-    MUSIC.map(async (path) => {
-      try {
-        await downloadMusic(musicCacheKey(new URL(path, self.location.origin)), cache);
-      } catch {
-        // The track is fetched on first play instead, if the server has it.
-      }
-    }),
-  );
+  // Music is not part of the first download. Each track is saved when the
+  // player first plays it, so the install stays small on a phone connection.
 
-  const response = await fetch('/index.html', { cache: 'reload' });
+  const response = await fetch(INDEX, { cache: 'reload' });
   if (!response.ok) return;
   const html = await response.clone().text();
-  await cache.put('/index.html', response);
+  await cache.put(INDEX, response);
 
+  // Vite writes asset links as "./assets/..." (relative build) or "/assets/...".
   const assets = Array.from(
-    html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g),
+    html.matchAll(/(?:src|href)="((?:\.\/|\/)?assets\/[^"]+)"/g),
     (match) => match[1],
-  ).filter(Boolean);
+  )
+    .filter(Boolean)
+    .map((path) => (path.startsWith('/') ? new URL(path, self.location.origin).href : at(path)));
 
   await Promise.all(
     assets.map(async (url) => {
@@ -83,7 +77,7 @@ async function precache() {
         try {
           const script = await (await fetch(url)).text();
           const worker = script.match(/generator\.worker-[A-Za-z0-9_-]+\.js/);
-          if (worker) await cache.add(`/assets/${worker[0]}`);
+          if (worker) await cache.add(new URL(worker[0], url).href);
         } catch {
           // The worker is only needed when the player starts a new puzzle.
         }
@@ -215,7 +209,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  if (url.pathname.startsWith('/music/')) {
+  if (url.pathname.startsWith(MUSIC_PATH)) {
     event.respondWith(musicResponse(request));
     return;
   }
@@ -226,14 +220,14 @@ self.addEventListener('fetch', (event) => {
         .then((response) => {
           if (response.ok) {
             const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put('/index.html', copy));
+            caches.open(CACHE).then((cache) => cache.put(INDEX, copy));
           }
           return response;
         })
         .catch(async () => {
           const cached =
-            (await caches.match('/index.html', { ignoreVary: true })) ??
-            (await caches.match('/', { ignoreVary: true }));
+            (await caches.match(INDEX, { ignoreVary: true })) ??
+            (await caches.match(at('./'), { ignoreVary: true }));
           return cached ?? offlinePage();
         }),
     );

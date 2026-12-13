@@ -40,7 +40,9 @@ This is an installable single-page web app (PWA), not a Play Store APK or an App
 
 The Settings screen shows the offline status and the install steps for the current device. The **Install app** button appears when the browser offers its install prompt.
 
-To install on a phone, tablet or another computer, serve the built `dist/` folder over HTTPS. Service workers and PWA installation require HTTPS; localhost is the exception for testing. Any static host works, because the app has no server code.
+To install on a phone, tablet or another computer, serve the built `dist/` folder over HTTPS. Service workers and PWA installation require HTTPS; localhost is the exception for testing. Any static host works, because the app has no server code, and all paths are relative, so it runs at a site root or in a sub-folder.
+
+The live copy is at <https://ngcfells.github.io/MosaicPlus/>. Each push to `main` runs the tests, builds, and publishes it (`.github/workflows/pages.yml`).
 
 Offline and install features are in the production build. Run `bun run build && bun run preview` to test them; the Vite dev server does not register the service worker.
 
@@ -52,11 +54,15 @@ A native wrapper is a later step. There is no Android SDK, Gradle or adb on the 
 - Each clue counts the filled squares in the 3 × 3 block around it. The clue square itself counts.
 - Tap a square to cycle unknown → filled → clear. Use the Fill, Clear and Erase tools for faster play.
 - To mark several squares at once, press and hold on a touch screen, or drag with a mouse. The first square sets the mark, and every square you pass over gets the same mark. An unknown first square starts filled; a filled or clear first square keeps its mark. One Undo removes the whole stroke.
+- **Hint** shows the next step that a clue proves. The first press names the clue, explains the step in plain words and points to the square. **Show me** marks that square. Each board has 3 hints, and one Undo takes the mark back.
+- Turn on **Mistake help** in Settings to add a **Check** button. It points to your first wrong square and says what the square should be. It never marks a square you left unknown.
+- **Daily mosaic** builds a 10 × 10 board from today's date. **Share puzzle** copies a link with the exact board. **Your mosaics** keeps a small picture of each finished board on this device.
 - A clue stays unmarked while any square in its 3 × 3 block is still unknown. The only exception is a warning when too many squares are filled.
 - Once all squares in the block are filled or clear, a check mark means the clue is exact and a warning means it cannot be met. With **Faded numbers and red warnings**, exact numbers fade and impossible clues get a red border.
 - When every clue is met, the last unknown squares fill from the solution and the mosaic is complete. The win celebration can be confetti, shooting stars, fireworks, soft sparkles, a random pick each win, or none.
 - A dot on filled squares and an × on clear squares are optional. Turn on **Tile marks** in Settings if you want them; they are off by default.
-- **New puzzle** sends kitty paws across the board from a random side. The tiles jump, one or two fall off the table, and the new mosaic settles in. On very large boards whole rows sway so the effect stays smooth. **Reduced Motion** skips the paws and changes the board straight away.
+- **New puzzle** can send kitty paws across the board, wag a dog tail, or let the tiles fly on their own. Tiles jump, a few fall off the table, and the new mosaic settles in. On very large boards whole rows sway so the effect stays smooth. Choose the animation in Settings, pick Random to let the game choose, or turn it off. **Reduced Motion** also turns it off. The next board is built in the background while you play, so **New puzzle** and **Play again** start faster.
+- Every optional extra can be turned off in Settings: hints, the logic rating, the daily mosaic, share links, the mosaic gallery, keyboard block selection and background puzzle building. The game stays playable with all of them off.
 
 ## Speed scores
 
@@ -64,7 +70,7 @@ High scores are off by default. Turn them on in Settings to show the timer and s
 
 Touch: tap a square to change it. Press and hold a square until a ring appears, then drag to mark more squares with the first square's mark. An unknown first square starts filled; a filled or clear first square keeps its mark. Pinch two fingers on the board to zoom, and drag one finger on a large board to scroll. Zoom buttons are off by default on touch screens. Turn on **Zoom buttons** in Settings to show them too. Devices without a touch screen always show the zoom buttons.
 
-Keyboard: arrow keys move, Home/End jump, Enter or Space changes a square, F fills, C clears, Backspace resets, Ctrl+Z and Ctrl+Shift+Z undo and redo. Escape closes a dialog.
+Keyboard: arrow keys move, Home/End jump, Shift with an arrow selects a block of squares, Enter or Space changes the block, F fills, C clears, Backspace resets, Ctrl+Z and Ctrl+Shift+Z undo and redo. Escape clears the block, or closes a dialog.
 
 ## Puzzle making
 
@@ -75,6 +81,8 @@ The puzzle maker runs in a background worker so the screen does not freeze.
 3. It removes clues one at a time, keeping exactly one solution.
 4. It restores only the clues needed for a logical solving path.
 5. It checks the final board again.
+
+After a win, the app solves the board with the hint logic and shows a logic rating from 1 to 5. A large board with few clues and a step that needs a short what-if check rates higher than a small board with plain counting.
 
 The board sizes are Gentle 7×7, Easy 10×10, Medium 14×14, Hard 18×18, Expert 22×22 and Master 26×26. A custom board can be 5 to 30 squares wide and 5 to 30 squares high, in any rectangle, with a clue-amount control. Large boards can need a moment; a progress panel with Cancel appears if generation is slow.
 
@@ -87,7 +95,7 @@ Target: WCAG 2.2 AA.
 - Contrast ratio checks with **Clear** / **Not clear** labels. A theme with a failing essential pair cannot be saved. Auto-fix adjusts colors; High Contrast is the fallback.
 - Color is the main state cue. Screen-reader labels always state filled or clear. Optional **Tile marks** add a dot or × for sighted players, and the optional pattern adds texture.
 - Full keyboard play, a screen-reader grid with row and column counts, live cell announcements, focus return from dialogs, reduced motion, 44px controls, stable board tools, pinch zoom on touch screens, optional zoom buttons, zoom and pan. Pointer multi-select announces the number of squares changed. The decorative New puzzle paw shuffle is skipped when motion is reduced.
-- Axe scans cover the game, Settings, the theme editor, Help, High scores and the Win dialog at phone and desktop widths.
+- Axe scans cover the game, Settings, the theme editor, Help, High scores, the Win dialog, the share dialog and the mosaic gallery at phone and desktop widths.
 
 A real TalkBack check needs a phone. That was not possible on this machine. It is worth doing after installing the preview.
 
@@ -95,7 +103,7 @@ A real TalkBack check needs a phone. That was not possible on this machine. It i
 
 The app manifest and service worker make the game installable and offline-capable. The current puzzle, settings and speed scores stay in local storage on the device. There are no accounts, ads, analytics, servers or external requests at runtime.
 
-Sound effects are generated with the Web Audio API. Background music plays from six local YannZ MP3 files in `public/music/`. The service worker downloads all six with the app, so the full music library works offline. Music is off by default and starts only after you turn it on. You can check the tracks that random play may choose, loop the current track, or play a random checked track. Track, volume and playback choices stay on this device.
+Sound effects are generated with the Web Audio API. Background music plays from six local YannZ MP3 files in `public/music/`. The service worker saves each track the first time it plays, so the first install stays small on a phone connection. After that, the track works offline. Music is off by default and starts only after you turn it on. You can check the tracks that random play may choose, loop the current track, or play a random checked track. Track, volume and playback choices stay on this device.
 
 ## Music
 

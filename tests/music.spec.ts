@@ -71,8 +71,8 @@ test('play random uses only checked tracks and starts real audio', async ({ page
   expect(['the-village', 'the-beach']).toContain(selected);
   const expectedFile =
     selected === 'the-village'
-      ? '/music/yannz-lvl-2-the-village.mp3'
-      : '/music/yannz-lvl-6-the-beach.mp3';
+      ? 'music/yannz-lvl-2-the-village.mp3'
+      : 'music/yannz-lvl-6-the-beach.mp3';
   await expect(page.locator('#music-audio')).toHaveAttribute('src', expectedFile);
   await expect(page.locator('#music-now-playing')).toContainText('Now playing');
   await expect
@@ -107,15 +107,15 @@ test('play random uses only checked tracks and starts real audio', async ({ page
   expect(['the-village', 'the-beach']).toContain(nextTrack);
   const nextFile =
     nextTrack === 'the-village'
-      ? '/music/yannz-lvl-2-the-village.mp3'
-      : '/music/yannz-lvl-6-the-beach.mp3';
+      ? 'music/yannz-lvl-2-the-village.mp3'
+      : 'music/yannz-lvl-6-the-beach.mp3';
   await expect(page.locator('#music-audio')).toHaveAttribute('src', nextFile);
 
   await page.locator('#music-toggle').uncheck();
   await expect(page.locator('#music-now-playing')).toHaveText('Music is off.');
 });
 
-test('all six tracks are part of the app download and work offline', async ({ page, context }) => {
+test('a track is saved when it plays and works offline', async ({ page, context }) => {
   await openMusicSettings(page);
   await page.evaluate(async () => {
     if ('serviceWorker' in navigator) await navigator.serviceWorker.ready;
@@ -124,19 +124,12 @@ test('all six tracks are part of the app download and work offline', async ({ pa
     timeout: 10_000,
   });
 
-  const cachedStatuses = await page.evaluate(async (files) => {
-    const cache = await caches.open('mosaic-plus-v14');
-    return Promise.all(
-      files.map(async (file) => (await cache.match(file))?.status ?? 0),
-    );
+  const before = await page.evaluate(async (files) => {
+    const cache = await caches.open('mosaic-plus-v16');
+    return Promise.all(files.map(async (file) => (await cache.match(file))?.status ?? 0));
   }, MUSIC_TRACKS.map((track) => track.file));
-  expect(cachedStatuses).toEqual([200, 200, 200, 200, 200, 200]);
+  expect(before).toEqual([0, 0, 0, 0, 0, 0]);
 
-  await context.setOffline(true);
-  await page.reload();
-  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
-  await page.locator('#settings-button').click();
-  await expect(page.locator('#settings-dialog')).toBeVisible();
   await page.locator('#music-toggle').check();
   await expect(page.locator('#music-now-playing')).toContainText('Now playing');
   await expect
@@ -149,16 +142,44 @@ test('all six tracks are part of the app download and work offline', async ({ pa
     )
     .toBeGreaterThan(0);
 
-  const range = await page.evaluate(async () => {
-    const response = await fetch('/music/yannz-lvl-5-the-oasis.mp3', {
-      headers: { Range: 'bytes=0-99' },
-    });
+  const track = await page.locator('#music-track').inputValue();
+  const file = MUSIC_TRACKS.find((candidate) => candidate.id === track)?.file ?? '';
+  expect(file).not.toBe('');
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async (path) => {
+          const cache = await caches.open('mosaic-plus-v16');
+          return (await cache.match(path))?.status ?? 0;
+        }, file),
+      { timeout: 10_000 },
+    )
+    .toBe(200);
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  await page.locator('#settings-button').click();
+  await expect(page.locator('#settings-dialog')).toBeVisible();
+  await expect(page.locator('#music-now-playing')).toContainText('Now playing');
+  await expect
+    .poll(
+      () =>
+        page
+          .locator('#music-audio')
+          .evaluate((element) => (element as HTMLAudioElement).currentTime),
+      { timeout: 15_000 },
+    )
+    .toBeGreaterThan(0);
+
+  const range = await page.evaluate(async (path) => {
+    const response = await fetch(path, { headers: { Range: 'bytes=0-99' } });
     return {
       status: response.status,
       contentRange: response.headers.get('Content-Range'),
       bytes: (await response.arrayBuffer()).byteLength,
     };
-  });
+  }, file);
   expect(range.status).toBe(206);
   expect(range.contentRange).toMatch(/^bytes 0-99\//);
   expect(range.bytes).toBe(100);
@@ -191,10 +212,10 @@ test('credits, artists, licenses and local music files are present', async ({ pa
   await expect(
     page.locator('#credits-dialog a[href="https://creativecommons.org/licenses/by-sa/4.0/"]'),
   ).toBeVisible();
-  await expect(page.locator('#credits-dialog a[href="/LICENSE.txt"]')).toBeVisible();
-  await expect(page.locator('#credits-dialog a[href="/NOTICE.txt"]')).toBeVisible();
+  await expect(page.locator('#credits-dialog a[href="./LICENSE.txt"]')).toBeVisible();
+  await expect(page.locator('#credits-dialog a[href="./NOTICE.txt"]')).toBeVisible();
   await expect(
-    page.locator('#credits-dialog a[href="/THIRD_PARTY_NOTICES.txt"]'),
+    page.locator('#credits-dialog a[href="./THIRD_PARTY_NOTICES.txt"]'),
   ).toBeVisible();
   for (const file of ['/LICENSE.txt', '/NOTICE.txt', '/THIRD_PARTY_NOTICES.txt']) {
     const response = await request.get(file);

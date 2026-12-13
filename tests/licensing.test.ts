@@ -29,16 +29,18 @@ describe('project licensing', () => {
 
     const serviceWorker = await text('public/sw.js');
     for (const file of [
-      '/LICENSE.txt',
-      '/NOTICE.txt',
-      '/THIRD_PARTY_NOTICES.txt',
-      '/music/CC-BY-4.0.txt',
-      '/music/CREDITS.txt',
+      'LICENSE.txt',
+      'NOTICE.txt',
+      'THIRD_PARTY_NOTICES.txt',
+      'music/CC-BY-4.0.txt',
+      'music/CREDITS.txt',
     ]) {
       expect(serviceWorker, file).toContain(file);
     }
+    // Music is saved when it plays, so the worker needs the folder rule and
+    // not a hard-coded list of tracks.
+    expect(serviceWorker).toContain('url.pathname.startsWith(MUSIC_PATH)');
     for (const track of MUSIC_TRACKS) {
-      expect(serviceWorker, track.file).toContain(track.file);
       expect(publicNotices, track.title).toContain(track.title);
     }
   });

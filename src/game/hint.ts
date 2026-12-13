@@ -1,0 +1,130 @@
+import {
+  CELL_CLEAR,
+  CELL_FILLED,
+  CELL_UNKNOWN,
+  type GameState,
+} from './state';
+import {
+  CLEAR,
+  FILLED,
+  UNKNOWN,
+  findForcedStep,
+} from './solver';
+
+export interface HintText {
+  /** Short heading that names the clue or the forced square. */
+  title: string;
+  /** One or two plain sentences that explain the step. */
+  text: string;
+  /** Clue that proves the step, or -1 for a trial deduction. */
+  clueIndex: number;
+  /** Square the step proves. */
+  cell: number;
+  /** Proved value: 0 clear, 1 filled. */
+  value: 0 | 1;
+  /** Number of squares this step fixes. */
+  proved: number;
+  kind: 'met' | 'saturated' | 'trial' | 'none';
+}
+
+function article(value: number): string {
+  return value === 8 ? 'an' : 'a';
+}
+
+function place(index: number, width: number): { row: number; column: number } {
+  return {
+    row: Math.floor(index / width) + 1,
+    column: (index % width) + 1,
+  };
+}
+
+function domainsFromGame(game: GameState): Int8Array {
+  const domains = new Int8Array(game.size).fill(UNKNOWN);
+  for (let index = 0; index < game.size; index += 1) {
+    const cell = game.cellAt(index);
+    if (cell === CELL_FILLED) domains[index] = FILLED;
+    else if (cell === CELL_CLEAR) domains[index] = CLEAR;
+  }
+  return domains;
+}
+
+/**
+ * Find the next step a player can take. A direct count is preferred. When no
+ * clue proves a square on its own, the solver tries one short assumption.
+ */
+export function findNextHint(game: GameState): HintText | null {
+  if (!game.cells.some((cell) => cell === CELL_UNKNOWN)) return null;
+
+  const step = findForcedStep(
+    game.puzzle.clues,
+    game.puzzle.width,
+    game.puzzle.height,
+    domainsFromGame(game),
+    game.neighborhoods,
+  );
+  if (!step) return null;
+
+  const width = game.puzzle.width;
+  const value: 0 | 1 = step.value === FILLED ? 1 : 0;
+  const proved = step.clueIndex >= 0 ? game.clueInfo(step.clueIndex).unknown : 1;
+
+  if (step.kind === 'trial' || step.clueIndex < 0) {
+    const target = place(step.cell, width);
+    const opposite = value === 1 ? 'clear' : 'filled';
+    const forced = value === 1 ? 'filled' : 'clear';
+    return {
+      title: `Row ${target.row}, column ${target.column} must be ${forced}`,
+      text: `No clue forces a square on its own. If the square at row ${target.row}, column ${target.column} were ${opposite}, a nearby clue could not be met. So it must be ${forced}.`,
+      clueIndex: -1,
+      cell: step.cell,
+      value,
+      proved: 1,
+      kind: 'trial',
+    };
+  }
+
+  const clue = game.puzzle.clues[step.clueIndex] ?? 0;
+  const here = place(step.clueIndex, width);
+  const title = `Row ${here.row}, column ${here.column} has ${article(clue)} ${clue}`;
+
+  if (step.kind === 'saturated') {
+    const info = game.clueInfo(step.clueIndex);
+    const filledText =
+      info.filled === 0
+        ? 'None are filled yet'
+        : `${info.filled} ${info.filled === 1 ? 'is filled' : 'are filled'}`;
+    return {
+      title,
+      text: `Row ${here.row}, column ${here.column} has ${article(clue)} ${clue}. That block can hold only ${clue} filled squares. ${filledText} and ${info.unknown} ${info.unknown === 1 ? 'is' : 'are'} unknown, so every unknown square in the block must be filled.`,
+      clueIndex: step.clueIndex,
+      cell: step.cell,
+      value,
+      proved: Math.max(1, proved),
+      kind: 'saturated',
+    };
+  }
+
+  if (clue === 0) {
+    const count = Math.max(1, proved);
+    return {
+      title,
+      text: `A 0 means no square around it is filled. So the ${count === 1 ? 'square' : `${count} squares`} still unknown around row ${here.row}, column ${here.column} must be clear.`,
+      clueIndex: step.clueIndex,
+      cell: step.cell,
+      value,
+      proved: count,
+      kind: 'met',
+    };
+  }
+
+  const count = Math.max(1, proved);
+  return {
+    title,
+    text: `Row ${here.row}, column ${here.column} has ${article(clue)} ${clue}. It already has ${clue} filled ${clue === 1 ? 'square' : 'squares'} around it, so the other unknown squares must be clear.`,
+    clueIndex: step.clueIndex,
+    cell: step.cell,
+    value,
+    proved: count,
+    kind: 'met',
+  };
+}

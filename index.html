@@ -16,19 +16,19 @@
       content="Mosaic Plus is a calm, accessible fill-a-pix puzzle. Mark every square filled or clear, meet the clues, and reveal the mosaic."
     />
     <title>Mosaic Plus — a calm logic mosaic</title>
-    <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon-180.png" />
     <link
       rel="preload"
-      href="/fonts/atkinson-hyperlegible-400.woff2"
+      href="./fonts/atkinson-hyperlegible-400.woff2"
       as="font"
       type="font/woff2"
       crossorigin
     />
     <link
       rel="preload"
-      href="/fonts/atkinson-hyperlegible-700.woff2"
+      href="./fonts/atkinson-hyperlegible-700.woff2"
       as="font"
       type="font/woff2"
       crossorigin
@@ -39,7 +39,7 @@
 
     <div class="app-shell">
       <header class="app-header">
-        <a class="brand" href="/">
+        <a class="brand" href="./">
           <span class="brand-mark" aria-hidden="true">
             <span class="brand-tile tile-a"></span>
             <span class="brand-tile tile-b"></span>
@@ -210,6 +210,24 @@
           </div>
         </section>
 
+        <section id="hint-panel" class="hint-panel" aria-labelledby="hint-title" hidden>
+          <div class="hint-copy">
+            <h2 id="hint-title" class="hint-title">Hint</h2>
+            <p id="hint-text" class="hint-text"></p>
+            <p id="hint-left" class="field-help"></p>
+          </div>
+          <div class="hint-actions">
+            <button id="hint-show-button" class="button primary small" type="button">
+              Show me
+            </button>
+            <button id="hint-close-button" class="button secondary small" type="button">
+              Close
+            </button>
+          </div>
+        </section>
+
+        <p id="check-status" class="check-status" role="status" hidden></p>
+
         <div class="toolbar" role="group" aria-label="Game controls">
           <div class="tool-group" role="group" aria-label="Tap action">
             <button class="tool-button" data-tool="cycle" type="button" aria-pressed="true">
@@ -226,12 +244,18 @@
             </button>
           </div>
 
-          <div class="tool-group" role="group" aria-label="History">
+          <div class="tool-group" role="group" aria-label="History and help">
             <button id="undo-button" class="tool-button" type="button" disabled>
               <span aria-hidden="true">↶</span> Undo
             </button>
             <button id="redo-button" class="tool-button" type="button" disabled>
               <span aria-hidden="true">↷</span> Redo
+            </button>
+            <button id="hint-button" class="tool-button" type="button" aria-controls="hint-panel">
+              Hint
+            </button>
+            <button id="check-button" class="tool-button" type="button" hidden>
+              Check
             </button>
           </div>
 
@@ -249,6 +273,24 @@
 
       <footer class="app-footer">
         <span>© 2026 Chris Fells · Speed scores. No ads. Just the mosaic.</span>
+        <button
+          id="share-button"
+          class="link-button"
+          type="button"
+          aria-haspopup="dialog"
+          aria-controls="share-dialog"
+        >
+          Share puzzle
+        </button>
+        <button
+          id="gallery-button"
+          class="link-button"
+          type="button"
+          aria-haspopup="dialog"
+          aria-controls="gallery-dialog"
+        >
+          Your mosaics
+        </button>
         <button
           id="credits-button"
           class="link-button"
@@ -320,6 +362,16 @@
             <input id="tile-marks-toggle" type="checkbox" role="switch" />
           </label>
 
+          <label class="switch-row" for="mistake-check-toggle">
+            <span class="switch-copy">
+              <span class="switch-title">Mistake help</span>
+              <span class="switch-help">
+                Off by default. Adds a Check button that points to your first wrong square.
+              </span>
+            </span>
+            <input id="mistake-check-toggle" type="checkbox" role="switch" />
+          </label>
+
           <div class="field">
             <label for="clue-feedback">Clue feedback</label>
             <select id="clue-feedback">
@@ -338,6 +390,71 @@
               </span>
             </span>
             <input id="high-scores-toggle" type="checkbox" role="switch" />
+          </label>
+        </section>
+
+        <section class="settings-section" aria-labelledby="settings-extras-title">
+          <h3 id="settings-extras-title">Extras</h3>
+          <p class="section-copy">Turn off anything you do not need. The game stays playable.</p>
+
+          <label class="switch-row" for="hint-toggle">
+            <span class="switch-copy">
+              <span class="switch-title">Hints</span>
+              <span class="switch-help">Show the Hint button. Each board has 3 hints.</span>
+            </span>
+            <input id="hint-toggle" type="checkbox" role="switch" />
+          </label>
+
+          <label class="switch-row" for="rating-toggle">
+            <span class="switch-copy">
+              <span class="switch-title">Logic rating</span>
+              <span class="switch-help">Show a 1 to 5 rating in the win summary.</span>
+            </span>
+            <input id="rating-toggle" type="checkbox" role="switch" />
+          </label>
+
+          <label class="switch-row" for="daily-toggle">
+            <span class="switch-copy">
+              <span class="switch-title">Daily mosaic</span>
+              <span class="switch-help">Show today's board in Choose a puzzle.</span>
+            </span>
+            <input id="daily-toggle" type="checkbox" role="switch" />
+          </label>
+
+          <label class="switch-row" for="share-toggle">
+            <span class="switch-copy">
+              <span class="switch-title">Share links</span>
+              <span class="switch-help">Show Share puzzle at the bottom of the page.</span>
+            </span>
+            <input id="share-toggle" type="checkbox" role="switch" />
+          </label>
+
+          <label class="switch-row" for="gallery-toggle">
+            <span class="switch-copy">
+              <span class="switch-title">Save finished mosaics</span>
+              <span class="switch-help">Keep a small picture of each win in Your mosaics.</span>
+            </span>
+            <input id="gallery-toggle" type="checkbox" role="switch" />
+          </label>
+
+          <label class="switch-row" for="keyboard-select-toggle">
+            <span class="switch-copy">
+              <span class="switch-title">Keyboard block select</span>
+              <span class="switch-help">
+                Let Shift and the arrow keys select a block of squares.
+              </span>
+            </span>
+            <input id="keyboard-select-toggle" type="checkbox" role="switch" />
+          </label>
+
+          <label class="switch-row" for="background-puzzle-toggle">
+            <span class="switch-copy">
+              <span class="switch-title">Prepare the next puzzle</span>
+              <span class="switch-help">
+                Build the next board in the background while you play.
+              </span>
+            </span>
+            <input id="background-puzzle-toggle" type="checkbox" role="switch" />
           </label>
         </section>
 
@@ -451,6 +568,21 @@
             <p class="field-help">
               The effect shows after a win. Random picks one of the four visual effects.
               Reduce motion turns it off.
+            </p>
+          </div>
+
+          <div class="field">
+            <label for="shuffle-effect">New puzzle animation</label>
+            <select id="shuffle-effect">
+              <option value="paws">Kitty paws</option>
+              <option value="dog">Dog tail</option>
+              <option value="tiles">Flying tiles only</option>
+              <option value="random">Random</option>
+              <option value="none">None</option>
+            </select>
+            <p class="field-help">
+              The paws, the dog or the tiles move, and a few tiles fall away. Random picks
+              one of the three. Reduce motion turns the animation off.
             </p>
           </div>
 
@@ -613,6 +745,14 @@
       </div>
 
       <div class="dialog-body">
+        <button id="daily-puzzle-button" class="daily-card" type="button">
+          <span class="daily-card-name">Daily mosaic</span>
+          <span id="daily-date" class="daily-card-date"></span>
+          <span class="daily-card-help">
+            A 10 × 10 board built from today's date. It starts as soon as you choose it. Come back tomorrow for a new one.
+          </span>
+        </button>
+
         <div id="difficulty-preset-list" class="difficulty-grid" role="group" aria-label="Difficulty presets"></div>
 
         <fieldset id="custom-difficulty-field" class="custom-difficulty">
@@ -680,6 +820,7 @@
             <li>Use the Fill, Clear and Erase buttons when you want to paint quickly. Drag across several squares to give them all the first square's mark.</li>
             <li id="help-clue-step">A clue stays unmarked while squares in its 3 × 3 area are unknown. When all of them are filled or clear, a small check appears if the clue is met. An exclamation point means too many filled squares, or a clue that cannot be met.</li>
             <li>When every clue is met, the last squares fill themselves in and the mosaic is complete.</li>
+            <li>Stuck? Press <strong>Hint</strong>. The first press explains the next step in plain words. Press <strong>Show me</strong> to mark that square. You get 3 hints on each board.</li>
           </ol>
         </section>
         <section>
@@ -695,7 +836,8 @@
           <h3>Keyboard</h3>
           <dl class="shortcut-list">
             <div><dt>Arrow keys</dt><dd>Move around the board</dd></div>
-            <div><dt>Enter or Space</dt><dd>Change the selected square</dd></div>
+            <div><dt>Shift + Arrow keys</dt><dd>Select a block of squares</dd></div>
+            <div><dt>Enter or Space</dt><dd>Change the selected square or block</dd></div>
             <div><dt>F</dt><dd>Fill the selected square</dd></div>
             <div><dt>C</dt><dd>Clear the selected square</dd></div>
             <div><dt>Backspace</dt><dd>Reset the selected square</dd></div>
@@ -703,6 +845,26 @@
             <div><dt>Ctrl + Shift + Z</dt><dd>Redo</dd></div>
             <div><dt>Escape</dt><dd>Close a dialog</dd></div>
           </dl>
+        </section>
+        <section>
+          <h3>Hints and mistakes</h3>
+          <p>
+            <strong>Hint</strong> finds a square that the clues prove. The first press
+            explains the step and points to the clue. <strong>Show me</strong> marks the
+            square, and one Undo takes it back. Each board has 3 hints. When
+            <strong>Mistake help</strong> is on in Settings, the <strong>Check</strong>
+            button points to your first wrong square. It never marks a square you have
+            not touched.
+          </p>
+        </section>
+        <section>
+          <h3>Daily mosaic and sharing</h3>
+          <p>
+            <strong>Daily mosaic</strong> in Choose a puzzle builds a 10 × 10 board from
+            today's date. <strong>Share puzzle</strong> at the bottom of the page copies a
+            link with the exact board. Opening that link replaces the board on the other
+            device.
+          </p>
         </section>
         <section>
           <h3>Speed scores</h3>
@@ -719,8 +881,11 @@
         <section>
           <h3>Make it comfortable</h3>
           <p>
-            Settings has larger clue numbers, patterns, tile marks, clue feedback, win
-            effects, reduced motion, music and sound. Tile marks are off by default; turn
+            Settings has larger clue numbers, patterns, tile marks, clue feedback, mistake
+            help, win effects, reduced motion, music and sound. The Extras section turns hints,
+            the logic rating, the daily mosaic, share links, the gallery, keyboard block
+            selection and background puzzle building on or off. The New puzzle animation can be
+            kitty paws, a dog tail, flying tiles, or none. Tile marks are off by default; turn
             them on for a dot on filled squares and an × on clear squares. Clues currently
             use <strong id="help-clue-feedback">Check marks and exclamation points</strong>.
             The theme editor checks the contrast of your colors and marks each pair as
@@ -845,7 +1010,7 @@
               rel="noreferrer"
             >Indie Meditations Free Music Pack</a>. The audio is unchanged; only the file names were changed.
             The license text is also
-            <a href="/music/CC-BY-4.0.txt" target="_blank" rel="noreferrer">available offline</a>.
+            <a href="./music/CC-BY-4.0.txt" target="_blank" rel="noreferrer">available offline</a>.
           </p>
           <ul id="music-credit-list" class="music-credit-list"></ul>
         </section>
@@ -860,10 +1025,10 @@
               rel="noreferrer"
             >Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0)</a>
             license. Third-party music, icons and fonts keep their own licenses. Read the
-            <a href="/LICENSE.txt" target="_blank" rel="noreferrer">full license</a>,
-            <a href="/NOTICE.txt" target="_blank" rel="noreferrer">copyright notice</a>
+            <a href="./LICENSE.txt" target="_blank" rel="noreferrer">full license</a>,
+            <a href="./NOTICE.txt" target="_blank" rel="noreferrer">copyright notice</a>
             and
-            <a href="/THIRD_PARTY_NOTICES.txt" target="_blank" rel="noreferrer">third-party notices</a>.
+            <a href="./THIRD_PARTY_NOTICES.txt" target="_blank" rel="noreferrer">third-party notices</a>.
           </p>
         </section>
         <section>
@@ -961,10 +1126,70 @@
       </div>
     </dialog>
 
+    <dialog
+      id="share-dialog"
+      class="dialog dialog-small"
+      aria-labelledby="share-title"
+      aria-describedby="share-description"
+    >
+      <div class="dialog-head">
+        <div>
+          <h2 id="share-title">Share this puzzle</h2>
+          <p id="share-description" class="dialog-subtitle">
+            The link carries this exact board. Opening it replaces the board on that device.
+          </p>
+        </div>
+        <button class="icon-button close-button" type="button" data-close="share-dialog" aria-label="Close share dialog">
+          <span class="icon-slot" data-icon="close"></span>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <div class="field">
+          <label for="share-link">Puzzle link</label>
+          <input id="share-link" class="text-input" type="text" readonly />
+        </div>
+        <p id="share-status" class="field-help" role="status"></p>
+      </div>
+      <div class="dialog-actions">
+        <button id="copy-share-button" class="button primary" type="button">Copy link</button>
+        <button class="button secondary" type="button" data-close="share-dialog">Close</button>
+      </div>
+    </dialog>
+
+    <dialog
+      id="gallery-dialog"
+      class="dialog dialog-wide"
+      aria-labelledby="gallery-title"
+      aria-describedby="gallery-description"
+    >
+      <div class="dialog-head">
+        <div>
+          <h2 id="gallery-title">Your mosaics</h2>
+          <p id="gallery-description" class="dialog-subtitle">
+            Finished boards saved on this device. The newest comes first.
+          </p>
+        </div>
+        <button class="icon-button close-button" type="button" data-close="gallery-dialog" aria-label="Close your mosaics">
+          <span class="icon-slot" data-icon="close"></span>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <div id="gallery-list" class="gallery-grid"></div>
+        <p id="gallery-empty" class="field-help">
+          No finished mosaics yet. Complete a puzzle and it will appear here.
+        </p>
+      </div>
+      <div class="dialog-actions">
+        <button id="gallery-clear" class="button secondary" type="button">Clear gallery</button>
+        <button class="button primary" type="button" data-close="gallery-dialog">Close</button>
+      </div>
+    </dialog>
+
     <dialog id="confirm-dialog" class="dialog dialog-small" aria-labelledby="confirm-title" aria-describedby="confirm-message">
       <div class="dialog-body confirm-body">
         <h2 id="confirm-title">Start a new puzzle?</h2>
         <p id="confirm-message">Your current progress will be lost.</p>
+        <p id="confirm-note" class="field-help" hidden></p>
       </div>
       <div class="dialog-actions">
         <button id="confirm-cancel" class="button secondary" type="button">Keep playing</button>

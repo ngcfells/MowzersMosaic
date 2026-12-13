@@ -86,6 +86,8 @@ export interface Puzzle {
   /** The actual fraction of squares that have clues. */
   clueRatio: number;
   generatedAt: number;
+  /** Date label when this board came from the daily mosaic. */
+  daily?: string;
 }
 
 export const MIN_BOARD_SIZE = 5;

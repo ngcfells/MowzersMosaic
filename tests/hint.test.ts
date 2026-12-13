@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest';
+import {
+  CELL_CLEAR,
+  CELL_FILLED,
+  CELL_UNKNOWN,
+  GameState,
+} from '../src/game/state';
+import { findNextHint } from '../src/game/hint';
+import type { Puzzle } from '../src/game/types';
+
+function puzzle(
+  width: number,
+  height: number,
+  clues: number[],
+  solution: number[],
+): Puzzle {
+  return {
+    width,
+    height,
+    clues,
+    solution,
+    seed: 1,
+    difficulty: 'custom',
+    clueRatio: clues.filter((clue) => clue >= 0).length / (width * height),
+    generatedAt: 0,
+  };
+}
+
+function emptyClues(size: number): number[] {
+  return new Array<number>(size).fill(-1);
+}
+
+describe('next-step hint', () => {
+  it('explains a clue that already has its count', () => {
+    const clues = emptyClues(9);
+    clues[4] = 2;
+    const state = new GameState(puzzle(3, 3, clues, emptyClues(9)));
+    state.setCell(0, CELL_FILLED);
+    state.setCell(1, CELL_FILLED);
+
+    const hint = findNextHint(state);
+
+    expect(hint).not.toBeNull();
+    expect(hint!.kind).toBe('met');
+    expect(hint!.clueIndex).toBe(4);
+    expect(hint!.value).toBe(0);
+    expect(hint!.proved).toBe(7);
+    expect(hint!.title).toContain('Row 2, column 2');
+    expect(hint!.title).toContain('has a 2');
+    expect(hint!.text).toContain('already has 2 filled squares');
+    expect(hint!.text).toContain('must be clear');
+  });
+
+  it('fills the rest of a block that can hold no more clear squares', () => {
+    const clues = emptyClues(9);
+    clues[4] = 6;
+    const state = new GameState(puzzle(3, 3, clues, emptyClues(9)));
+    state.setCell(0, CELL_CLEAR);
+    state.setCell(1, CELL_CLEAR);
+    state.setCell(2, CELL_CLEAR);
+
+    const hint = findNextHint(state);
+
+    expect(hint).not.toBeNull();
+    expect(hint!.kind).toBe('saturated');
+    expect(hint!.value).toBe(1);
+    expect(hint!.proved).toBe(6);
+    expect(hint!.text).toContain('That block can hold only 6 filled squares');
+    expect(hint!.text).toContain('None are filled yet');
+    expect(hint!.text).toContain('must be filled');
+  });
+
+  it('explains a 0 clue in plain words', () => {
+    const clues = emptyClues(9);
+    clues[4] = 0;
+    const state = new GameState(puzzle(3, 3, clues, emptyClues(9)));
+
+    const hint = findNextHint(state);
+
+    expect(hint).not.toBeNull();
+    expect(hint!.kind).toBe('met');
+    expect(hint!.value).toBe(0);
+    expect(hint!.proved).toBe(9);
+    expect(hint!.text).toContain('A 0 means no square around it is filled');
+    expect(hint!.text).toContain('must be clear');
+  });
+
+  it('names the row and column of the forced square', () => {
+    const clues = emptyClues(25);
+    clues[12] = 1;
+    const state = new GameState(puzzle(5, 5, clues, emptyClues(25)));
+    state.setCell(11, CELL_FILLED);
+
+    const hint = findNextHint(state);
+
+    expect(hint).not.toBeNull();
+    expect(hint!.clueIndex).toBe(12);
+    expect(hint!.title).toContain('Row 3, column 3');
+    expect(hint!.cell).toBe(6);
+    expect(hint!.text).toContain('Row 3, column 3');
+    expect(hint!.text).not.toMatch(/domain|propagate|literal/i);
+  });
+
+  it('returns null when the board is complete', () => {
+    const clues = emptyClues(9);
+    clues[4] = 4;
+    const state = new GameState(puzzle(3, 3, clues, emptyClues(9)));
+    for (let index = 0; index < state.size; index += 1) {
+      state.setCell(index, CELL_CLEAR);
+    }
+
+    expect(findNextHint(state)).toBeNull();
+  });
+
+  it('returns null when no clue exists', () => {
+    const state = new GameState(puzzle(5, 5, emptyClues(25), emptyClues(25)));
+
+    expect(state.cellAt(0)).toBe(CELL_UNKNOWN);
+    expect(findNextHint(state)).toBeNull();
+  });
+});

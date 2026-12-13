@@ -2,6 +2,15 @@ import { AudioEngine } from '../audio/engine';
 import { MUSIC_TRACKS, findMusicTrack, pickRandomTrack } from '../audio/music';
 import { MusicPlayer, type MusicPlayerState } from '../audio/music-player';
 import type { GenerateProgress } from '../game/generator';
+import { ratePuzzle, type PuzzleRating } from '../game/difficulty';
+import {
+  addGalleryEntry,
+  clearGallery,
+  loadGallery,
+  saveGallery,
+} from '../game/gallery';
+import { findNextHint, type HintText } from '../game/hint';
+import { dailyLabel, dailySeed, readSharedPuzzle, shareUrl } from '../game/share';
 import { randomSeed } from '../game/random';
 import {
   CELL_CLEAR,
@@ -40,15 +49,19 @@ import { formatRatio, normalizeHex } from './contrast';
 import { hydrateIcons, iconSvg, setIcon } from './icons';
 import {
   CLUE_FEEDBACK_LABELS,
+  SHUFFLE_EFFECT_LABELS,
   WIN_EFFECT_LABELS,
   applyMotionPreference,
   difficultyLabel,
   generationParams,
   loadSettings,
   normalizeClueFeedback,
+  normalizeShuffleEffect,
   normalizeWinEffect,
+  pickRandomShuffleEffect,
   pickRandomWinEffect,
   saveSettings,
+  type ActiveShuffleEffect,
   type GenerationParams,
   type Settings,
   type WinEffect,
@@ -114,10 +127,43 @@ interface ActiveGeneration {
 const TOUCH_LONG_PRESS_MS = 380;
 const BOARD_DRAG_TOLERANCE = 7;
 const BOARD_TAP_SUPPRESS_MS = 450;
+const HINT_LIMIT = 3;
 
-const PAW_SHUFFLE_MS = 1300;
-const PAW_SHUFFLE_DIRECTIONS = ['left', 'right', 'top', 'bottom'] as const;
-type PawShuffleDirection = (typeof PAW_SHUFFLE_DIRECTIONS)[number];
+const SHUFFLE_MS = 1300;
+const SHUFFLE_DIRECTIONS = ['left', 'right', 'top', 'bottom'] as const;
+type ShuffleDirection = (typeof SHUFFLE_DIRECTIONS)[number];
+
+const SHUFFLE_EFFECTS: Record<ActiveShuffleEffect, { status: string; drops: number }> = {
+  paws: { status: 'The paws are shuffling the tiles…', drops: 2 },
+  dog: { status: 'The dog is wagging and knocking tiles away…', drops: 4 },
+  tiles: { status: 'The tiles are flying…', drops: 2 },
+};
+
+type FeatureToggleKey =
+  | 'hintsEnabled'
+  | 'ratingEnabled'
+  | 'dailyEnabled'
+  | 'shareEnabled'
+  | 'galleryEnabled'
+  | 'keyboardSelection'
+  | 'backgroundPuzzle';
+
+const FEATURE_TOGGLES: ReadonlyArray<{ id: string; key: FeatureToggleKey; label: string }> = [
+  { id: 'hint-toggle', key: 'hintsEnabled', label: 'Hints' },
+  { id: 'rating-toggle', key: 'ratingEnabled', label: 'Logic rating' },
+  { id: 'daily-toggle', key: 'dailyEnabled', label: 'Daily mosaic' },
+  { id: 'share-toggle', key: 'shareEnabled', label: 'Share links' },
+  { id: 'gallery-toggle', key: 'galleryEnabled', label: 'Save finished mosaics' },
+  { id: 'keyboard-select-toggle', key: 'keyboardSelection', label: 'Keyboard block select' },
+  { id: 'background-puzzle-toggle', key: 'backgroundPuzzle', label: 'Prepare the next puzzle' },
+];
+const DOG_TAIL_SVG = `
+  <svg viewBox="0 0 220 240" aria-hidden="true" focusable="false">
+    <path class="dog-tail-fur" d="M48 232 C24 178 36 126 84 102 C126 81 146 48 148 8 C180 20 200 60 192 100 C184 140 150 160 124 188 C108 204 92 220 78 232 Z" />
+    <path class="dog-tail-fur dog-tail-tuft" d="M148 8 C152 30 158 52 164 70 C174 54 180 34 180 14 C170 9 159 6 148 8 Z" />
+    <path class="dog-tail-tip" d="M148 8 C180 20 200 60 192 100 C189 116 182 130 172 142 C176 108 168 50 148 8 Z" />
+  </svg>
+`;
 const PAW_SVG = `
   <svg class="paw-shuffle-svg" viewBox="0 0 100 112" aria-hidden="true" focusable="false">
     <g class="paw-fur">
@@ -230,6 +276,15 @@ export class MosaicApp {
   private shuffleTimer = 0;
   private settleTimer = 0;
   private pendingShufflePuzzle: Puzzle | null = null;
+  private hintsUsed = 0;
+  private currentHint: HintText | null = null;
+  private selectionAnchor: number | null = null;
+  private readonly selection = new Set<number>();
+  private mistakeIndex = -1;
+  private prefetched: { key: string; puzzle: Puzzle } | null = null;
+  private prefetchWorker: Worker | null = null;
+  private prefetchTimer = 0;
+  private readonly ratingCache = new WeakMap<Puzzle, PuzzleRating>();
   private readonly dialogReturnFocus = new WeakMap<HTMLDialogElement, HTMLElement>();
 
   private readonly board = byId<HTMLDivElement>('board');
@@ -241,6 +296,15 @@ export class MosaicApp {
   private readonly undoButton = byId<HTMLButtonElement>('undo-button');
   private readonly redoButton = byId<HTMLButtonElement>('redo-button');
   private readonly newPuzzleButton = byId<HTMLButtonElement>('new-puzzle-button');
+  private readonly hintButton = byId<HTMLButtonElement>('hint-button');
+  private readonly checkButton = byId<HTMLButtonElement>('check-button');
+  private readonly hintPanel = byId<HTMLElement>('hint-panel');
+  private readonly hintTitle = byId<HTMLHeadingElement>('hint-title');
+  private readonly hintText = byId<HTMLParagraphElement>('hint-text');
+  private readonly hintLeft = byId<HTMLParagraphElement>('hint-left');
+  private readonly hintShowButton = byId<HTMLButtonElement>('hint-show-button');
+  private readonly hintCloseButton = byId<HTMLButtonElement>('hint-close-button');
+  private readonly checkStatus = byId<HTMLParagraphElement>('check-status');
   private readonly zoomControls = byId<HTMLDivElement>('zoom-controls');
   private readonly zoomLabel = byId<HTMLSpanElement>('board-zoom-label');
   private readonly zoomHint = byId<HTMLSpanElement>('zoom-settings-hint');
@@ -268,6 +332,12 @@ export class MosaicApp {
   private readonly clueFeedbackSelect = byId<HTMLSelectElement>('clue-feedback');
   private readonly patternToggle = byId<HTMLInputElement>('pattern-toggle');
   private readonly tileMarksToggle = byId<HTMLInputElement>('tile-marks-toggle');
+  private readonly mistakeCheckToggle = byId<HTMLInputElement>('mistake-check-toggle');
+  private readonly featureToggles = FEATURE_TOGGLES.map((toggle) => ({
+    ...toggle,
+    input: byId<HTMLInputElement>(toggle.id),
+  }));
+  private readonly shuffleEffectSelect = byId<HTMLSelectElement>('shuffle-effect');
   private readonly presetStrip = byId<HTMLDivElement>('preset-strip');
   private readonly musicToggle = byId<HTMLInputElement>('music-toggle');
   private readonly musicVolume = byId<HTMLInputElement>('music-volume');
@@ -319,6 +389,8 @@ export class MosaicApp {
   private readonly customCluesInput = byId<HTMLInputElement>('custom-clues');
   private readonly customCluesOutput = byId<HTMLOutputElement>('custom-clues-output');
   private readonly difficultyNote = byId<HTMLParagraphElement>('difficulty-note');
+  private readonly dailyButton = byId<HTMLButtonElement>('daily-puzzle-button');
+  private readonly dailyDate = byId<HTMLSpanElement>('daily-date');
   private readonly startPuzzleButton = byId<HTMLButtonElement>('start-puzzle-button');
 
   private readonly helpDialog = byId<HTMLDialogElement>('help-dialog');
@@ -342,6 +414,20 @@ export class MosaicApp {
   private readonly celebrationLayer = byId<HTMLDivElement>('celebration-layer');
   private readonly shuffleLayer = byId<HTMLDivElement>('paw-shuffle-layer');
   private readonly confirmDialog = byId<HTMLDialogElement>('confirm-dialog');
+  private readonly confirmTitle = byId<HTMLHeadingElement>('confirm-title');
+  private readonly confirmMessage = byId<HTMLParagraphElement>('confirm-message');
+  private readonly confirmNote = byId<HTMLParagraphElement>('confirm-note');
+  private readonly confirmOk = byId<HTMLButtonElement>('confirm-ok');
+  private readonly shareButton = byId<HTMLButtonElement>('share-button');
+  private readonly shareDialog = byId<HTMLDialogElement>('share-dialog');
+  private readonly shareLink = byId<HTMLInputElement>('share-link');
+  private readonly shareStatus = byId<HTMLParagraphElement>('share-status');
+  private readonly copyShareButton = byId<HTMLButtonElement>('copy-share-button');
+  private readonly galleryButton = byId<HTMLButtonElement>('gallery-button');
+  private readonly galleryDialog = byId<HTMLDialogElement>('gallery-dialog');
+  private readonly galleryList = byId<HTMLDivElement>('gallery-list');
+  private readonly galleryEmpty = byId<HTMLParagraphElement>('gallery-empty');
+  private readonly galleryClearButton = byId<HTMLButtonElement>('gallery-clear');
 
   constructor() {
     this.settings = loadSettings();
@@ -379,6 +465,16 @@ export class MosaicApp {
   }
 
   private loadOrCreate(): void {
+    const shared = readSharedPuzzle(window.location.search);
+    if (shared) {
+      window.history.replaceState(null, '', window.location.pathname);
+      this.commitNewPuzzle(shared);
+      this.announce(
+        `Shared ${shared.width} by ${shared.height} puzzle opened. Your saved board was replaced.`,
+      );
+      return;
+    }
+
     const saved = loadGame();
     if (saved) {
       this.game = new GameState(saved.puzzle, saved.cells);
@@ -394,6 +490,7 @@ export class MosaicApp {
       this.solveClockStartedAt = null;
       this.renderBoard();
       this.updateUndoRedo();
+      this.updateHintButton();
       this.updateDifficultyChip();
       this.updateZoomButtons();
       this.updateStatus();
@@ -402,7 +499,9 @@ export class MosaicApp {
         this.winShown = true;
         this.statusText.textContent = 'Puzzle complete. Every clue is met.';
         this.updateUndoRedo();
+        this.updateHintButton();
         this.finalTimeMs = Math.max(1, saved.elapsedMs);
+        this.saveMosaic(saved.puzzle, Math.max(1, Math.round(saved.elapsedMs)));
         if (this.timerTracked && !this.scoreSaved) {
           this.prepareScorePanel(saved.puzzle, this.finalTimeMs);
           if (this.settings.highScores) {
@@ -527,9 +626,14 @@ export class MosaicApp {
       dialog.addEventListener('close', () => {
         if (dialog === this.winDialog) this.updateScoreRunButton();
         const previous = this.dialogReturnFocus.get(dialog);
-        if (previous && previous.isConnected && !previous.hidden) {
+        const active = document.activeElement;
+        // The close event can arrive after the player has moved on. Only return
+        // focus when it is still on the dialog or the page itself.
+        const focusIsFree =
+          active === null || active === document.body || dialog.contains(active);
+        if (previous && previous.isConnected && !previous.hidden && focusIsFree) {
           previous.focus({ preventScroll: previous !== this.scoreRunButton });
-        } else if (dialog === this.winDialog) {
+        } else if (dialog === this.winDialog && focusIsFree) {
           this.focusCell(this.activeIndex);
         }
       });
@@ -574,6 +678,15 @@ export class MosaicApp {
 
     this.difficultyChip.addEventListener('click', () => this.openDifficulty());
     this.newPuzzleButton.addEventListener('click', () => this.requestNewPuzzle());
+    this.hintButton.addEventListener('click', () => this.showHint());
+    this.hintShowButton.addEventListener('click', () => this.useHint());
+    this.hintCloseButton.addEventListener('click', () => this.hideHint());
+    this.checkButton.addEventListener('click', () => this.checkMistakes());
+    this.dailyButton.addEventListener('click', () => this.startDailyPuzzle());
+    this.shareButton.addEventListener('click', () => this.openShare());
+    this.copyShareButton.addEventListener('click', () => this.copyShareLink());
+    this.galleryButton.addEventListener('click', () => this.openGallery());
+    this.galleryClearButton.addEventListener('click', () => this.confirmClearGallery());
     this.undoButton.addEventListener('click', () => this.undo());
     this.redoButton.addEventListener('click', () => this.redo());
     this.zoomInButton.addEventListener('click', () => this.setZoom(0.15));
@@ -639,12 +752,37 @@ export class MosaicApp {
       saveSettings(this.settings);
       this.announce(this.settings.tileMarks ? 'Tile marks on.' : 'Tile marks off.');
     });
+    this.mistakeCheckToggle.addEventListener('change', () => {
+      this.settings.mistakeCheck = this.mistakeCheckToggle.checked;
+      saveSettings(this.settings);
+      this.applyMistakePreference();
+      this.announce(
+        this.settings.mistakeCheck
+          ? 'Mistake help on. The Check button is in the toolbar.'
+          : 'Mistake help off.',
+      );
+    });
     this.winEffectSelect.addEventListener('change', () => {
       this.settings.winEffect = normalizeWinEffect(this.winEffectSelect.value);
       this.updateHelpPreferences();
       saveSettings(this.settings);
       this.announce(`${WIN_EFFECT_LABELS[this.settings.winEffect]} selected for a win.`);
     });
+    this.shuffleEffectSelect.addEventListener('change', () => {
+      this.settings.shuffleEffect = normalizeShuffleEffect(this.shuffleEffectSelect.value);
+      saveSettings(this.settings);
+      this.announce(
+        `${SHUFFLE_EFFECT_LABELS[this.settings.shuffleEffect]} selected for a new puzzle.`,
+      );
+    });
+    for (const { input, key, label } of this.featureToggles) {
+      input.addEventListener('change', () => {
+        this.settings[key] = input.checked;
+        saveSettings(this.settings);
+        this.applyFeaturePreferences();
+        this.announce(`${label} ${input.checked ? 'on' : 'off'}.`);
+      });
+    }
     this.highScoresToggle.addEventListener('change', () => {
       this.settings.highScores = this.highScoresToggle.checked;
       saveSettings(this.settings);
@@ -891,6 +1029,7 @@ export class MosaicApp {
     this.clueFeedbackSelect.value = this.settings.clueFeedback;
     this.patternToggle.checked = this.settings.patterns;
     this.tileMarksToggle.checked = this.settings.tileMarks;
+    this.mistakeCheckToggle.checked = this.settings.mistakeCheck;
     this.winEffectSelect.value = this.settings.winEffect;
     this.syncMusicControls();
     this.soundToggle.checked = this.settings.sound;
@@ -904,7 +1043,36 @@ export class MosaicApp {
     this.applyZoomControlsPreference();
     this.updateInstallUI();
     this.applyHighScoresPreference();
+    this.applyMistakePreference();
+    this.applyFeaturePreferences();
     this.updateHelpPreferences();
+    this.updateDailyButton();
+  }
+
+  private applyMistakePreference(): void {
+    this.checkButton.hidden = !this.settings.mistakeCheck;
+    this.mistakeCheckToggle.checked = this.settings.mistakeCheck;
+    if (!this.settings.mistakeCheck) this.clearMistakeMark();
+  }
+
+  private applyFeaturePreferences(): void {
+    const settings = this.settings;
+    for (const { input, key } of this.featureToggles) input.checked = settings[key];
+    this.shuffleEffectSelect.value = settings.shuffleEffect;
+
+    this.hintButton.hidden = !settings.hintsEnabled;
+    if (!settings.hintsEnabled) this.hideHint();
+    this.dailyButton.hidden = !settings.dailyEnabled;
+    this.shareButton.hidden = !settings.shareEnabled;
+    if (!settings.shareEnabled && this.shareDialog.open) this.shareDialog.close();
+    this.galleryButton.hidden = !settings.galleryEnabled;
+    if (!settings.galleryEnabled && this.galleryDialog.open) this.galleryDialog.close();
+    if (!settings.keyboardSelection) this.clearSelection();
+    if (!settings.backgroundPuzzle) this.cancelPrefetch();
+  }
+
+  private updateDailyButton(): void {
+    this.dailyDate.textContent = dailyLabel(new Date());
   }
 
   private applyZoomControlsPreference(): void {
@@ -1281,10 +1449,15 @@ export class MosaicApp {
 
   private requestNewPuzzle(): void {
     const params = this.paramsForCurrentGame() ?? generationParams(this.settings);
+    const ready = this.takePrefetched(params);
+    const begin = () => {
+      if (ready) this.startFromPuzzle(ready, true);
+      else this.startNewPuzzle(params, true, true);
+    };
     if (this.shouldConfirmNew()) {
-      this.showConfirm(() => this.startNewPuzzle(params, true, true));
+      this.showConfirm(begin);
     } else {
-      this.startNewPuzzle(params, true, true);
+      begin();
     }
   }
 
@@ -1309,9 +1482,133 @@ export class MosaicApp {
     );
   }
 
-  private showConfirm(action: () => void): void {
+  private showConfirm(
+    action: () => void,
+    title = 'Start a new puzzle?',
+    message = 'Your current progress will be lost.',
+    okLabel = 'Start new',
+  ): void {
     this.pendingAction = action;
+    this.confirmTitle.textContent = title;
+    this.confirmMessage.textContent = message;
+    this.confirmNote.hidden = true;
+    this.confirmOk.textContent = okLabel;
     this.openDialog(this.confirmDialog, '#confirm-cancel');
+  }
+
+  private startDailyPuzzle(): void {
+    const today = new Date();
+    const params: GenerationParams = {
+      width: 10,
+      height: 10,
+      clueRatio: 0.45,
+      difficulty: 'easy',
+      timeBudgetMs: 1600,
+      seed: dailySeed(today),
+      deterministic: true,
+      daily: dailyLabel(today),
+    };
+    const begin = () => this.startNewPuzzle(params);
+    this.difficultyDialog.close();
+    if (this.shouldConfirmNew()) {
+      this.showConfirm(
+        begin,
+        'Open the daily mosaic?',
+        'Your current progress will be lost.',
+        'Open daily',
+      );
+    } else {
+      begin();
+    }
+  }
+
+  private paramsKey(params: GenerationParams): string {
+    return [
+      params.width,
+      params.height,
+      params.clueRatio,
+      params.difficulty,
+      params.timeBudgetMs,
+      params.seed ?? '',
+      params.deterministic ? 1 : 0,
+    ].join('|');
+  }
+
+  private cancelPrefetch(): void {
+    window.clearTimeout(this.prefetchTimer);
+    this.prefetchTimer = 0;
+    if (this.prefetchWorker) {
+      this.prefetchWorker.terminate();
+      this.prefetchWorker = null;
+    }
+    this.prefetched = null;
+  }
+
+  private schedulePrefetch(): void {
+    this.cancelPrefetch();
+    if (!this.settings.backgroundPuzzle) return;
+    const params = this.lastParams;
+    if (!params || params.daily || !this.game) return;
+    const key = this.paramsKey(params);
+    this.prefetchTimer = window.setTimeout(() => {
+      this.prefetchTimer = 0;
+      if (!this.game || this.locked) return;
+      let worker: Worker;
+      try {
+        worker = new Worker(new URL('../game/generator.worker.ts', import.meta.url), {
+          type: 'module',
+        });
+      } catch {
+        return;
+      }
+      this.prefetchWorker = worker;
+      worker.onmessage = (event: MessageEvent<WorkerReply>) => {
+        if (this.prefetchWorker !== worker) return;
+        const reply = event.data;
+        if (reply.type === 'done') this.prefetched = { key, puzzle: reply.puzzle };
+        worker.terminate();
+        this.prefetchWorker = null;
+      };
+      worker.onerror = () => {
+        worker.terminate();
+        if (this.prefetchWorker === worker) this.prefetchWorker = null;
+      };
+      worker.postMessage({
+        type: 'generate',
+        width: params.width,
+        height: params.height,
+        clueRatio: params.clueRatio,
+        difficulty: params.difficulty,
+        seed: randomSeed(),
+        timeBudgetMs: params.timeBudgetMs,
+        deterministic: false,
+      });
+    }, 1600);
+  }
+
+  private takePrefetched(params: GenerationParams): Puzzle | null {
+    const ready = this.prefetched;
+    if (!ready || ready.key !== this.paramsKey(params)) return null;
+    this.cancelPrefetch();
+    return ready.puzzle;
+  }
+
+  private startFromPuzzle(puzzle: Puzzle, shuffle: boolean): void {
+    this.cancelPrefetch();
+    if (this.activeGeneration) this.cancelGeneration(false);
+    if (this.winDialog.open) this.winDialog.close();
+    this.pauseSolveClock();
+    this.scoreRunButton.hidden = true;
+    this.locked = true;
+    this.winShown = false;
+    this.newPuzzleButton.disabled = true;
+    this.undoButton.disabled = true;
+    this.redoButton.disabled = true;
+    this.board.setAttribute('aria-busy', 'true');
+    this.clearHint();
+    this.clearSelection();
+    this.clearMistakeMark();
+    this.showPuzzle(puzzle, shuffle);
   }
 
   private startNewPuzzle(
@@ -1322,8 +1619,12 @@ export class MosaicApp {
     this.focusAfterGeneration = focusAfterGeneration;
     this.cancelPendingBoardPress();
     this.finishMultiSelect();
-    this.clearPawShuffle();
+    this.clearShuffle();
     this.clearBoardSettle();
+    this.cancelPrefetch();
+    this.clearHint();
+    this.clearSelection();
+    this.clearMistakeMark();
     if (this.activeGeneration) this.cancelGeneration(false);
     if (this.winDialog.open) this.winDialog.close();
 
@@ -1338,6 +1639,8 @@ export class MosaicApp {
     this.newPuzzleButton.disabled = true;
     this.undoButton.disabled = true;
     this.redoButton.disabled = true;
+    this.hintButton.disabled = true;
+    this.checkButton.disabled = true;
 
     this.overlayTitle.textContent = 'Building your mosaic…';
     this.overlayDetail.textContent = 'Drawing a fresh mosaic…';
@@ -1394,8 +1697,9 @@ export class MosaicApp {
       height: params.height,
       clueRatio: params.clueRatio,
       difficulty: params.difficulty,
-      seed: randomSeed(),
+      seed: params.seed ?? randomSeed(),
       timeBudgetMs: params.timeBudgetMs,
+      deterministic: params.deterministic === true,
     });
   }
 
@@ -1418,16 +1722,17 @@ export class MosaicApp {
   private finishGeneration(puzzle: Puzzle, shuffle = false): void {
     this.clearGeneration();
     this.overlay.hidden = true;
-    if (shuffle && this.game && !this.reducedMotion()) {
-      this.playPawShuffle(puzzle);
-      return;
-    }
-    this.commitNewPuzzle(puzzle);
+    this.showPuzzle(puzzle, shuffle);
   }
 
   private commitNewPuzzle(puzzle: Puzzle, settle = false): void {
+    if (this.lastParams?.daily) puzzle.daily = this.lastParams.daily;
     this.pendingShufflePuzzle = null;
     this.timerTracked = true;
+    this.hintsUsed = 0;
+    this.clearHint();
+    this.clearSelection();
+    this.clearMistakeMark();
     this.resetSolveTimer();
     this.resetScorePanel();
     this.game = new GameState(puzzle);
@@ -1446,6 +1751,9 @@ export class MosaicApp {
     this.updateDifficultyChip();
     this.updateStatus();
     this.updateZoomButtons();
+    this.updateHintButton();
+    this.checkButton.disabled = false;
+    this.schedulePrefetch();
     const clueCount = puzzle.clues.filter((clue) => clue >= 0).length;
     this.announce(
       `New ${puzzle.width} by ${puzzle.height} puzzle with ${clueCount} ${plural(clueCount, 'clue', 'clues')}.`,
@@ -1455,12 +1763,19 @@ export class MosaicApp {
     }
   }
 
-  private playPawShuffle(puzzle: Puzzle): void {
+  private showPuzzle(puzzle: Puzzle, shuffle: boolean): void {
+    const choice = this.settings.shuffleEffect;
+    const kind = choice === 'random' ? pickRandomShuffleEffect() : choice;
+    if (!shuffle || !this.game || this.reducedMotion() || kind === 'none') {
+      this.commitNewPuzzle(puzzle);
+      return;
+    }
+    const effect = SHUFFLE_EFFECTS[kind];
     const token = this.generationToken;
-    this.clearPawShuffle();
+    this.clearShuffle();
     this.pendingShufflePuzzle = puzzle;
     this.overlay.hidden = true;
-    this.statusText.textContent = 'The paws are shuffling the tiles…';
+    this.statusText.textContent = effect.status;
     this.board.setAttribute('aria-busy', 'true');
     if (this.focusAfterGeneration) {
       window.setTimeout(() => {
@@ -1472,25 +1787,41 @@ export class MosaicApp {
 
     const boardRect = this.board.getBoundingClientRect();
     const direction =
-      PAW_SHUFFLE_DIRECTIONS[Math.floor(Math.random() * PAW_SHUFFLE_DIRECTIONS.length)] ??
-      'left';
+      SHUFFLE_DIRECTIONS[Math.floor(Math.random() * SHUFFLE_DIRECTIONS.length)] ?? 'left';
     this.shuffleLayer.dataset.direction = direction;
-    this.buildPawShufflePaws(direction, boardRect);
-    this.addFallingTiles();
+    if (kind === 'paws') this.buildPaws(direction, boardRect);
+    else if (kind === 'dog') this.buildDogTail(boardRect);
+    this.addFallingTiles(effect.drops);
     const large = this.prepareTileBat(direction);
-    this.board.style.setProperty('--shuffle-total', `${PAW_SHUFFLE_MS}ms`);
+    this.board.style.setProperty('--shuffle-total', `${SHUFFLE_MS}ms`);
     this.board.classList.add('is-shuffling');
     this.board.classList.toggle('is-shuffling-large', large);
     this.shuffleLayer.hidden = false;
 
     this.shuffleTimer = window.setTimeout(() => {
       if (token !== this.generationToken) return;
-      this.clearPawShuffle();
+      this.clearShuffle();
       this.commitNewPuzzle(puzzle, true);
-    }, PAW_SHUFFLE_MS);
+    }, SHUFFLE_MS);
   }
 
-  private buildPawShufflePaws(direction: PawShuffleDirection, board: DOMRect): void {
+  private buildDogTail(board: DOMRect): void {
+    const size = Math.round(
+      clamp(Math.min(board.width * 0.8, window.innerHeight * 0.5), 180, 340),
+    );
+    const left = board.left - size * 0.18;
+    const top = board.bottom - size * 0.92;
+
+    const tail = document.createElement('span');
+    tail.className = 'dog-tail';
+    tail.style.left = `${left}px`;
+    tail.style.top = `${top}px`;
+    tail.style.setProperty('--tail-size', `${size}px`);
+    tail.innerHTML = DOG_TAIL_SVG;
+    this.shuffleLayer.append(tail);
+  }
+
+  private buildPaws(direction: ShuffleDirection, board: DOMRect): void {
     const viewWidth = window.innerWidth;
     const viewHeight = window.innerHeight;
     const pawSize = Math.round(
@@ -1548,7 +1879,7 @@ export class MosaicApp {
     }
   }
 
-  private addFallingTiles(): void {
+  private addFallingTiles(count: number): void {
     const table = this.viewport.getBoundingClientRect();
     const visible = Array.from(this.board.querySelectorAll<HTMLElement>('.cell')).filter(
       (cell) => {
@@ -1572,8 +1903,8 @@ export class MosaicApp {
     zone.style.height = `${table.height}px`;
     this.shuffleLayer.append(zone);
 
-    const count = Math.min(2, visible.length);
-    for (let index = 0; index < count; index += 1) {
+    const tiles = Math.min(count, visible.length);
+    for (let index = 0; index < tiles; index += 1) {
       const source = visible[Math.floor(Math.random() * visible.length)];
       if (!source) continue;
       visible.splice(visible.indexOf(source), 1);
@@ -1602,7 +1933,7 @@ export class MosaicApp {
     }
   }
 
-  private prepareTileBat(direction: PawShuffleDirection): boolean {
+  private prepareTileBat(direction: ShuffleDirection): boolean {
     const game = this.game;
     if (!game) return false;
     const { width, height } = game.puzzle;
@@ -1696,7 +2027,7 @@ export class MosaicApp {
     }
   }
 
-  private clearPawShuffle(): void {
+  private clearShuffle(): void {
     window.clearTimeout(this.shuffleTimer);
     this.shuffleTimer = 0;
     this.pendingShufflePuzzle = null;
@@ -1731,7 +2062,7 @@ export class MosaicApp {
   private cancelGeneration(announce = true): void {
     this.generationToken += 1;
     this.clearGeneration();
-    this.clearPawShuffle();
+    this.clearShuffle();
     this.overlay.hidden = true;
     this.board.setAttribute('aria-busy', 'false');
     this.newPuzzleButton.disabled = false;
@@ -1742,6 +2073,7 @@ export class MosaicApp {
       if (this.solveTimerStarted && !this.game.isComplete()) this.startSolveClock();
       this.updateStatus();
       this.updateUndoRedo();
+      this.updateHintButton();
       this.updateScoreRunButton();
     } else {
       this.showPlaceholder('Choose a difficulty to begin.');
@@ -1760,7 +2092,7 @@ export class MosaicApp {
   private handleGenerationFailure(message: string): void {
     this.generationToken += 1;
     this.clearGeneration();
-    this.clearPawShuffle();
+    this.clearShuffle();
     this.overlay.hidden = false;
     this.board.setAttribute('aria-busy', 'false');
     this.newPuzzleButton.disabled = false;
@@ -1779,6 +2111,7 @@ export class MosaicApp {
       this.startSolveClock();
     }
     this.updateUndoRedo();
+    this.updateHintButton();
     this.updateScoreRunButton();
     this.announce(`Puzzle generation failed. ${message}`);
     requestAnimationFrame(() => this.retryGenerationButton.focus({ preventScroll: true }));
@@ -1869,6 +2202,8 @@ export class MosaicApp {
     const visibleStatus = info.active ? info.status : 'none';
     cell.classList.toggle('clue-met', visibleStatus === 'met');
     cell.classList.toggle('clue-warning', visibleStatus === 'warning');
+    cell.classList.toggle('is-mistake', this.mistakeIndex === index);
+    cell.classList.toggle('is-selected', this.selection.has(index));
     cell.dataset.state = stateName(state);
 
     const clueElement = cell.querySelector<HTMLSpanElement>('.cell-clue');
@@ -1971,6 +2306,7 @@ export class MosaicApp {
     if (!cell || !this.board.contains(cell)) return;
     const index = Number(cell.dataset.index);
     if (!Number.isInteger(index)) return;
+    this.clearSelection();
     this.setActiveIndex(index);
     this.tapCell(index);
     cell.focus({ preventScroll: true });
@@ -2213,6 +2549,8 @@ export class MosaicApp {
     const game = this.game;
     if (!game || this.locked) return;
     if (!game.setCell(index, next)) return;
+    this.clearMistakeMark();
+    this.clearSelection();
     this.ensureSolveTimerStarted();
     this.setActiveIndex(index);
     if (next === CELL_FILLED) this.audio.playFill();
@@ -2247,6 +2585,8 @@ export class MosaicApp {
     if (!moves) return;
     const last = moves[moves.length - 1];
     if (!last) return;
+    this.clearSelection();
+    this.clearMistakeMark();
     this.setActiveIndex(last.index);
     this.audio.playUndo();
     this.renderAffectedMany(moves.map((move) => move.index));
@@ -2266,6 +2606,8 @@ export class MosaicApp {
     if (!moves) return;
     const last = moves[moves.length - 1];
     if (!last) return;
+    this.clearSelection();
+    this.clearMistakeMark();
     this.ensureSolveTimerStarted();
     this.setActiveIndex(last.index);
     if (last.to === CELL_FILLED) this.audio.playFill();
@@ -2307,11 +2649,232 @@ export class MosaicApp {
   private updateDifficultyChip(): void {
     const puzzle = this.game?.puzzle;
     if (puzzle) {
-      const name = difficultyName(puzzle.difficulty, puzzle.width, puzzle.height);
+      const name = puzzle.daily
+        ? 'Daily'
+        : difficultyName(puzzle.difficulty, puzzle.width, puzzle.height);
       this.difficultyChipLabel.textContent = `${name} · ${puzzle.width}×${puzzle.height}`;
     } else {
       this.difficultyChipLabel.textContent = difficultyLabel(this.settings);
     }
+  }
+
+  private updateHintButton(): void {
+    const left = Math.max(0, HINT_LIMIT - this.hintsUsed);
+    this.hintButton.textContent = `Hint (${left})`;
+    this.hintButton.setAttribute(
+      'aria-label',
+      left === 0
+        ? 'Hint. No hints left on this board.'
+        : `Hint. ${left} ${plural(left, 'hint', 'hints')} left.`,
+    );
+    this.hintButton.disabled = !this.game || this.locked;
+    this.checkButton.disabled = !this.game || this.locked;
+  }
+
+  private showHint(): void {
+    const game = this.game;
+    this.hintPanel.hidden = false;
+    this.hintShowButton.hidden = true;
+    this.hintLeft.textContent = '';
+    this.currentHint = null;
+    this.clearHintHighlights();
+    if (!game || this.locked) return;
+
+    if (game.isComplete()) {
+      this.hintTitle.textContent = 'Puzzle complete';
+      this.hintText.textContent = 'Every clue is met. Start a new puzzle when you are ready.';
+      this.focusHintPanel();
+      return;
+    }
+
+    const left = HINT_LIMIT - this.hintsUsed;
+    if (left <= 0) {
+      this.hintTitle.textContent = 'Hint';
+      this.hintText.textContent = `You have used all ${HINT_LIMIT} hints on this board. Undo a mark or use Check if mistake help is on.`;
+      this.focusHintPanel();
+      return;
+    }
+
+    const hint = findNextHint(game);
+    if (!hint) {
+      this.hintTitle.textContent = 'No simple step';
+      this.hintText.textContent =
+        'No clue proves a square right now. Check your marks, or erase a square that looks wrong.';
+      this.focusHintPanel();
+      return;
+    }
+
+    this.currentHint = hint;
+    this.hintTitle.textContent = hint.title;
+    this.hintText.textContent = hint.text;
+    this.hintShowButton.hidden = false;
+    this.hintShowButton.disabled = false;
+    this.hintLeft.textContent =
+      left === 1 ? 'This is your last hint on this board.' : `${left} hints left on this board.`;
+    if (hint.clueIndex >= 0) this.cellElement(hint.clueIndex)?.classList.add('hint-clue');
+    this.cellElement(hint.cell)?.classList.add('hint-target');
+    this.focusHintPanel();
+  }
+
+  private useHint(): void {
+    const hint = this.currentHint;
+    if (!hint) return;
+    this.hintsUsed += 1;
+    this.hideHint();
+    this.applyCell(hint.cell, hint.value === 1 ? CELL_FILLED : CELL_CLEAR);
+    this.updateHintButton();
+    const left = Math.max(0, HINT_LIMIT - this.hintsUsed);
+    this.announce(
+      left > 0
+        ? `Hint used. ${left} ${plural(left, 'hint', 'hints')} left on this board.`
+        : 'Hint used. No hints left on this board.',
+    );
+    requestAnimationFrame(() => this.focusCell(hint.cell));
+  }
+
+  private hideHint(): void {
+    this.hintPanel.hidden = true;
+    this.currentHint = null;
+    this.hintShowButton.hidden = true;
+    this.hintLeft.textContent = '';
+    this.clearHintHighlights();
+  }
+
+  private clearHint(): void {
+    this.hideHint();
+  }
+
+  private clearHintHighlights(): void {
+    for (const cell of this.board.querySelectorAll<HTMLElement>('.hint-clue, .hint-target')) {
+      cell.classList.remove('hint-clue', 'hint-target');
+    }
+  }
+
+  private focusHintPanel(): void {
+    this.hintTitle.setAttribute('tabindex', '-1');
+    this.hintTitle.focus({ preventScroll: true });
+    this.hintPanel.scrollIntoView({ block: 'center' });
+  }
+
+  private checkMistakes(): void {
+    const game = this.game;
+    if (!game || this.locked) return;
+    this.clearMistakeMark();
+    const total = game.clueTotals();
+    let first = -1;
+    for (let index = 0; index < game.size; index += 1) {
+      const cell = game.cellAt(index);
+      if (cell === CELL_UNKNOWN) continue;
+      const wanted = game.puzzle.solution[index] === 1 ? CELL_FILLED : CELL_CLEAR;
+      if (cell !== wanted) {
+        first = index;
+        break;
+      }
+    }
+
+    if (first < 0) {
+      const message =
+        total.warnings > 0
+          ? 'No wrong marks found. A clue still needs attention, so check the numbers with a warning.'
+          : 'No wrong marks in the squares you have marked.';
+      this.checkStatus.hidden = false;
+      this.checkStatus.textContent = message;
+      this.announce(message);
+      return;
+    }
+
+    this.mistakeIndex = first;
+    this.renderCell(first);
+    const width = game.puzzle.width;
+    const row = Math.floor(first / width) + 1;
+    const column = (first % width) + 1;
+    const actual = game.cellAt(first);
+    const wanted = game.puzzle.solution[first] === 1 ? 'filled' : 'clear';
+    const message = `Row ${row}, column ${column} is wrong. It is ${stateName(actual)}, but it should be ${wanted}.`;
+    this.checkStatus.hidden = false;
+    this.checkStatus.textContent = message;
+    this.announce(message);
+    this.focusCell(first);
+  }
+
+  private clearMistakeMark(): void {
+    if (this.mistakeIndex >= 0) {
+      this.cellElement(this.mistakeIndex)?.classList.remove('is-mistake');
+    }
+    this.mistakeIndex = -1;
+    this.checkStatus.hidden = true;
+    this.checkStatus.textContent = '';
+  }
+
+  private extendSelection(index: number): void {
+    const game = this.game;
+    if (!game) return;
+    if (this.selectionAnchor === null) this.selectionAnchor = this.activeIndex;
+    const width = game.puzzle.width;
+    const ax = this.selectionAnchor % width;
+    const ay = Math.floor(this.selectionAnchor / width);
+    const bx = index % width;
+    const by = Math.floor(index / width);
+    this.selection.clear();
+    for (let y = Math.min(ay, by); y <= Math.max(ay, by); y += 1) {
+      for (let x = Math.min(ax, bx); x <= Math.max(ax, bx); x += 1) {
+        this.selection.add(y * width + x);
+      }
+    }
+    for (const cell of this.board.querySelectorAll<HTMLElement>('.cell')) {
+      const cellIndex = Number(cell.dataset.index);
+      cell.classList.toggle('is-selected', this.selection.has(cellIndex));
+    }
+    this.setActiveIndex(index);
+    const target = this.cellElement(index);
+    target?.focus({ preventScroll: true });
+    if (target) this.ensureCellVisible(target);
+    const count = this.selection.size;
+    this.announce(`${count} ${plural(count, 'square', 'squares')} selected.`);
+  }
+
+  private clearSelection(): void {
+    if (this.selection.size === 0 && this.selectionAnchor === null) return;
+    this.selection.clear();
+    this.selectionAnchor = null;
+    for (const cell of this.board.querySelectorAll<HTMLElement>('.cell.is-selected')) {
+      cell.classList.remove('is-selected');
+    }
+  }
+
+  private applySelectionAction(action: TapAction): void {
+    const game = this.game;
+    if (!game || this.locked) return;
+    const indices =
+      this.selection.size > 0 ? Array.from(this.selection) : [this.activeIndex];
+    game.beginBatch();
+    let changed = 0;
+    let last = this.activeIndex;
+    let lastState: CellState = CELL_UNKNOWN;
+    for (const index of indices) {
+      const before = game.cellAt(index);
+      const next = desiredStateForTap(before, action);
+      if (next === before) continue;
+      if (game.setCell(index, next)) {
+        changed += 1;
+        last = index;
+        lastState = next;
+      }
+    }
+    if (!game.endBatch() || changed === 0) return;
+    this.ensureSolveTimerStarted();
+    this.setActiveIndex(last);
+    if (lastState === CELL_FILLED) this.audio.playFill();
+    else if (lastState === CELL_CLEAR) this.audio.playClear();
+    else this.audio.playUndo();
+    this.renderAffectedMany(indices);
+    this.clearSelection();
+    this.clearMistakeMark();
+    this.updateUndoRedo();
+    this.updateStatus();
+    this.persist();
+    this.announce(changed === 1 ? this.cellLabel(last) : `Changed ${changed} squares.`);
+    this.checkWin();
   }
 
   private checkWin(): void {
@@ -2342,6 +2905,13 @@ export class MosaicApp {
 
     const puzzle = game.puzzle;
     this.setWinDetail(puzzle);
+    this.updateHintButton();
+    this.hideHint();
+    this.clearSelection();
+    this.saveMosaic(
+      puzzle,
+      timed ? timeMs : Math.max(1, Math.round(this.currentSolveElapsedMs())),
+    );
     if (timed) {
       this.prepareScorePanel(puzzle, timeMs);
     } else {
@@ -2376,6 +2946,150 @@ export class MosaicApp {
     this.openDialog(this.winDialog, '#win-title');
     this.winDialog.querySelector<HTMLElement>('.win-content')?.scrollTo({ top: 0 });
     this.updateScoreRunButton();
+  }
+
+  private makeMosaicThumbnail(puzzle: Puzzle): string {
+    try {
+      const size = 220;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const context = canvas.getContext('2d');
+      if (!context) return '';
+      const theme = this.settings.theme;
+      context.fillStyle = theme.page;
+      context.fillRect(0, 0, size, size);
+      const padding = 10;
+      const cell = Math.min(
+        (size - padding * 2) / puzzle.width,
+        (size - padding * 2) / puzzle.height,
+      );
+      const offsetX = (size - cell * puzzle.width) / 2;
+      const offsetY = (size - cell * puzzle.height) / 2;
+      for (let index = 0; index < puzzle.solution.length; index += 1) {
+        const x = index % puzzle.width;
+        const y = Math.floor(index / puzzle.width);
+        context.fillStyle = puzzle.solution[index] === 1 ? theme.filled : theme.clear;
+        context.fillRect(
+          offsetX + x * cell,
+          offsetY + y * cell,
+          Math.max(1, cell - 0.6),
+          Math.max(1, cell - 0.6),
+        );
+      }
+      const webp = canvas.toDataURL('image/webp', 0.72);
+      const data = webp.startsWith('data:image/webp')
+        ? webp
+        : canvas.toDataURL('image/png');
+      return data.length <= 60_000 ? data : '';
+    } catch {
+      return '';
+    }
+  }
+
+  private saveMosaic(puzzle: Puzzle, timeMs: number): string {
+    if (!this.settings.galleryEnabled) return '';
+    const thumbnail = this.makeMosaicThumbnail(puzzle);
+    if (!thumbnail) return '';
+    const clueCount = puzzle.clues.filter((clue) => clue >= 0).length;
+    const label = puzzle.daily
+      ? `Daily · ${puzzle.daily}`
+      : `${difficultyName(puzzle.difficulty, puzzle.width, puzzle.height)} · ${puzzle.width} × ${puzzle.height}`;
+    const entries = addGalleryEntry(loadGallery(), {
+      id: `${puzzle.seed}-${puzzle.generatedAt}-${puzzle.width}x${puzzle.height}`,
+      label,
+      difficulty: puzzle.difficulty,
+      width: puzzle.width,
+      height: puzzle.height,
+      clueCount,
+      timeMs: Math.max(1, Math.round(timeMs)),
+      thumbnail,
+    });
+    saveGallery(entries);
+    return thumbnail;
+  }
+
+  private openGallery(): void {
+    this.renderGallery();
+    this.openDialog(this.galleryDialog, '#gallery-title');
+  }
+
+  private renderGallery(): void {
+    const entries = loadGallery();
+    const fragment = document.createDocumentFragment();
+    for (const entry of entries) {
+      const figure = document.createElement('figure');
+      figure.className = 'gallery-item';
+      const image = document.createElement('img');
+      image.className = 'gallery-image';
+      image.src = entry.thumbnail;
+      image.alt = `Finished ${entry.width} by ${entry.height} mosaic. ${entry.label}.`;
+      image.loading = 'lazy';
+      const caption = document.createElement('figcaption');
+      caption.className = 'gallery-caption';
+      const label = document.createElement('span');
+      label.className = 'gallery-label';
+      label.textContent = entry.label;
+      const time = document.createElement('span');
+      time.className = 'gallery-time';
+      time.textContent = `${entry.clueCount} ${plural(entry.clueCount, 'clue', 'clues')} · ${formatScoreTime(entry.timeMs)}`;
+      caption.append(label, time);
+      figure.append(image, caption);
+      fragment.append(figure);
+    }
+    this.galleryList.replaceChildren(fragment);
+    this.galleryEmpty.hidden = entries.length > 0;
+    this.galleryClearButton.disabled = entries.length === 0;
+  }
+
+  private confirmClearGallery(): void {
+    if (loadGallery().length === 0) return;
+    this.galleryDialog.close();
+    this.showConfirm(
+      () => {
+        clearGallery();
+        this.renderGallery();
+        this.openGallery();
+        this.announce('Gallery cleared.');
+      },
+      'Clear your mosaics?',
+      'This removes every saved mosaic on this device. Your current board stays.',
+      'Clear gallery',
+    );
+  }
+
+  private openShare(): void {
+    if (!this.game) {
+      this.announce('Choose a puzzle before you share it.');
+      return;
+    }
+    const base = `${window.location.origin}${window.location.pathname}`;
+    this.shareLink.value = shareUrl(this.game.puzzle, base);
+    this.shareStatus.textContent = 'The board is already on this device. The link carries a copy.';
+    this.openDialog(this.shareDialog, '#share-title');
+  }
+
+  private copyShareLink(): void {
+    const value = this.shareLink.value;
+    if (!value) return;
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(value).then(
+        () => {
+          this.shareStatus.textContent = 'Link copied.';
+          this.announce('Puzzle link copied.');
+        },
+        () => this.selectShareLink(),
+      );
+    } else {
+      this.selectShareLink();
+    }
+  }
+
+  private selectShareLink(): void {
+    this.shareLink.focus();
+    this.shareLink.select();
+    this.shareStatus.textContent = 'Press Ctrl + C, or Command + C, to copy the link.';
+    this.announce('The link is selected. Copy it with your keyboard.');
   }
 
   private updateScoreRunButton(): void {
@@ -2471,8 +3185,10 @@ export class MosaicApp {
 
   private playAgain(): void {
     const params = this.paramsForCurrentGame() ?? generationParams(this.settings);
+    const ready = this.takePrefetched(params);
     this.winDialog.close();
-    this.startNewPuzzle(params);
+    if (ready) this.startFromPuzzle(ready, false);
+    else this.startNewPuzzle(params);
   }
 
   private reducedMotion(): boolean {
@@ -2594,7 +3310,27 @@ export class MosaicApp {
 
   private setWinDetail(puzzle: Puzzle): void {
     const clueCount = puzzle.clues.filter((clue) => clue >= 0).length;
-    this.winDetail.textContent = `${difficultyName(puzzle.difficulty, puzzle.width, puzzle.height)} · ${puzzle.width} × ${puzzle.height} · ${clueCount} ${plural(clueCount, 'clue', 'clues')}`;
+    const name = puzzle.daily
+      ? `Daily mosaic · ${puzzle.daily}`
+      : difficultyName(puzzle.difficulty, puzzle.width, puzzle.height);
+    const parts = [
+      name,
+      `${puzzle.width} × ${puzzle.height}`,
+      `${clueCount} ${plural(clueCount, 'clue', 'clues')}`,
+    ];
+    if (this.settings.ratingEnabled) {
+      const rating = this.ratingFor(puzzle);
+      parts.push(`Logic ${rating.level}/5 (${rating.label})`);
+    }
+    this.winDetail.textContent = parts.join(' · ');
+  }
+
+  private ratingFor(puzzle: Puzzle): PuzzleRating {
+    const cached = this.ratingCache.get(puzzle);
+    if (cached) return cached;
+    const rating = ratePuzzle(puzzle);
+    this.ratingCache.set(puzzle, rating);
+    return rating;
   }
 
   private prepareScorePanel(puzzle: Puzzle, timeMs: number): void {
@@ -2753,9 +3489,20 @@ export class MosaicApp {
         break;
     }
 
+    if (event.key === 'Escape' && this.selection.size > 0) {
+      event.preventDefault();
+      this.clearSelection();
+      this.announce('Selection cleared.');
+      return;
+    }
+
     if (next !== null) {
       event.preventDefault();
-      this.focusCell(next);
+      if (event.shiftKey && this.settings.keyboardSelection) this.extendSelection(next);
+      else {
+        this.clearSelection();
+        this.focusCell(next);
+      }
       return;
     }
 
@@ -2764,20 +3511,22 @@ export class MosaicApp {
 
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      if (!event.repeat) this.tapCell(index);
+      if (event.repeat) return;
+      if (this.selection.size > 0) this.applySelectionAction(this.settings.tapAction);
+      else this.tapCell(index);
       return;
     }
 
     const key = event.key.toLowerCase();
     if (key === 'f') {
       event.preventDefault();
-      if (!event.repeat) this.applyCell(index, CELL_FILLED);
+      if (!event.repeat) this.applySelectionAction('fill');
     } else if (key === 'c') {
       event.preventDefault();
-      if (!event.repeat) this.applyCell(index, CELL_CLEAR);
+      if (!event.repeat) this.applySelectionAction('clear');
     } else if (event.key === 'Backspace' || event.key === 'Delete') {
       event.preventDefault();
-      if (!event.repeat) this.applyCell(index, CELL_UNKNOWN);
+      if (!event.repeat) this.applySelectionAction('erase');
     }
   }
 

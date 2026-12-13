@@ -9,6 +9,7 @@ interface GenerateRequest {
   difficulty: DifficultyId;
   seed: number;
   timeBudgetMs: number;
+  deterministic?: boolean;
 }
 
 type WorkerReply =
@@ -35,6 +36,7 @@ scope.onmessage = (event: MessageEvent<GenerateRequest>) => {
       difficulty: request.difficulty,
       seed: request.seed,
       timeBudgetMs: request.timeBudgetMs,
+      deterministic: request.deterministic === true,
       onProgress: (progress) => {
         scope.postMessage({ type: 'progress', progress });
       },

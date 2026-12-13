@@ -25,18 +25,29 @@ import {
 
 export type ClueFeedback = 'marks' | 'fade';
 export type WinEffect = 'confetti' | 'stars' | 'fireworks' | 'sparkles' | 'random' | 'none';
+export type ShuffleEffect = 'paws' | 'dog' | 'tiles' | 'random' | 'none';
 
 export const RANDOM_WIN_EFFECTS = ['confetti', 'stars', 'fireworks', 'sparkles'] as const;
 export type RandomWinEffect = (typeof RANDOM_WIN_EFFECTS)[number];
 
+export const RANDOM_SHUFFLE_EFFECTS = ['paws', 'dog', 'tiles'] as const;
+export type ActiveShuffleEffect = (typeof RANDOM_SHUFFLE_EFFECTS)[number];
+
+function pickRandomItem<T>(items: readonly T[], fallback: T, random: () => number): T {
+  const index = Math.min(items.length - 1, Math.max(0, Math.floor(random() * items.length)));
+  return items[index] ?? fallback;
+}
+
 export function pickRandomWinEffect(
   random: () => number = Math.random,
 ): RandomWinEffect {
-  const index = Math.min(
-    RANDOM_WIN_EFFECTS.length - 1,
-    Math.max(0, Math.floor(random() * RANDOM_WIN_EFFECTS.length)),
-  );
-  return RANDOM_WIN_EFFECTS[index] ?? 'confetti';
+  return pickRandomItem(RANDOM_WIN_EFFECTS, 'confetti', random);
+}
+
+export function pickRandomShuffleEffect(
+  random: () => number = Math.random,
+): ActiveShuffleEffect {
+  return pickRandomItem(RANDOM_SHUFFLE_EFFECTS, 'paws', random);
 }
 
 export const CLUE_FEEDBACK_LABELS: Record<ClueFeedback, string> = {
@@ -53,6 +64,14 @@ export const WIN_EFFECT_LABELS: Record<WinEffect, string> = {
   none: 'No effect',
 };
 
+export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect, string> = {
+  paws: 'Kitty paws',
+  dog: 'Dog tail',
+  tiles: 'Flying tiles only',
+  random: 'Random',
+  none: 'None',
+};
+
 export interface Settings {
   tapAction: TapAction;
   clueSize: 'normal' | 'large';
@@ -60,6 +79,15 @@ export interface Settings {
   clueFeedback: ClueFeedback;
   winEffect: WinEffect;
   tileMarks: boolean;
+  mistakeCheck: boolean;
+  hintsEnabled: boolean;
+  ratingEnabled: boolean;
+  dailyEnabled: boolean;
+  shareEnabled: boolean;
+  galleryEnabled: boolean;
+  keyboardSelection: boolean;
+  backgroundPuzzle: boolean;
+  shuffleEffect: ShuffleEffect;
   highScores: boolean;
   music: boolean;
   musicTrack: string;
@@ -96,6 +124,15 @@ export function defaultSettings(): Settings {
     clueFeedback: 'marks',
     winEffect: 'confetti',
     tileMarks: false,
+    mistakeCheck: false,
+    hintsEnabled: true,
+    ratingEnabled: true,
+    dailyEnabled: true,
+    shareEnabled: true,
+    galleryEnabled: true,
+    keyboardSelection: true,
+    backgroundPuzzle: true,
+    shuffleEffect: 'paws',
     highScores: false,
     music: false,
     musicTrack: DEFAULT_MUSIC_TRACK_ID,
@@ -152,6 +189,12 @@ export function normalizeWinEffect(value: unknown): WinEffect {
     : 'confetti';
 }
 
+export function normalizeShuffleEffect(value: unknown): ShuffleEffect {
+  return value === 'dog' || value === 'tiles' || value === 'random' || value === 'none'
+    ? value
+    : 'paws';
+}
+
 export function sanitizeSettings(input: unknown): Settings {
   const defaults = defaultSettings();
   if (!input || typeof input !== 'object') return defaults;
@@ -175,6 +218,15 @@ export function sanitizeSettings(input: unknown): Settings {
     clueFeedback: normalizeClueFeedback(raw.clueFeedback),
     winEffect: normalizeWinEffect(raw.winEffect),
     tileMarks: raw.tileMarks === true,
+    mistakeCheck: raw.mistakeCheck === true,
+    hintsEnabled: raw.hintsEnabled !== false,
+    ratingEnabled: raw.ratingEnabled !== false,
+    dailyEnabled: raw.dailyEnabled !== false,
+    shareEnabled: raw.shareEnabled !== false,
+    galleryEnabled: raw.galleryEnabled !== false,
+    keyboardSelection: raw.keyboardSelection !== false,
+    backgroundPuzzle: raw.backgroundPuzzle !== false,
+    shuffleEffect: normalizeShuffleEffect(raw.shuffleEffect),
     highScores: raw.highScores === true,
     music: raw.music === true,
     musicTrack,
@@ -227,6 +279,12 @@ export interface GenerationParams {
   clueRatio: number;
   difficulty: DifficultyId;
   timeBudgetMs: number;
+  /** Fixed seed for a daily or shared board. */
+  seed?: number;
+  /** When true, the puzzle does not depend on a time limit. */
+  deterministic?: boolean;
+  /** Date label when this is a daily mosaic. */
+  daily?: string;
 }
 
 export function generationParams(settings: Settings): GenerationParams {

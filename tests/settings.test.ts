@@ -6,6 +6,7 @@ import {
 import {
   difficultyLabel,
   generationParams,
+  pickRandomShuffleEffect,
   pickRandomWinEffect,
   sanitizeSettings,
 } from '../src/ui/settings';
@@ -126,9 +127,53 @@ describe('feedback settings', () => {
     expect(pickRandomWinEffect(() => 0.99)).toBe('sparkles');
   });
 
+  it('picks only a real effect for random new puzzles', () => {
+    expect(pickRandomShuffleEffect(() => 0)).toBe('paws');
+    expect(pickRandomShuffleEffect(() => 0.4)).toBe('dog');
+    expect(pickRandomShuffleEffect(() => 0.99)).toBe('tiles');
+  });
+
   it('repairs unknown feedback choices', () => {
     const settings = sanitizeSettings({ clueFeedback: 'sparkle', winEffect: 'loud' });
     expect(settings.clueFeedback).toBe('marks');
     expect(settings.winEffect).toBe('confetti');
+  });
+
+  it('keeps optional extras on unless they are turned off', () => {
+    const defaults = sanitizeSettings({});
+    expect(defaults.hintsEnabled).toBe(true);
+    expect(defaults.ratingEnabled).toBe(true);
+    expect(defaults.dailyEnabled).toBe(true);
+    expect(defaults.shareEnabled).toBe(true);
+    expect(defaults.galleryEnabled).toBe(true);
+    expect(defaults.keyboardSelection).toBe(true);
+    expect(defaults.backgroundPuzzle).toBe(true);
+    expect(defaults.shuffleEffect).toBe('paws');
+
+    const off = sanitizeSettings({
+      hintsEnabled: false,
+      ratingEnabled: false,
+      dailyEnabled: false,
+      shareEnabled: false,
+      galleryEnabled: false,
+      keyboardSelection: false,
+      backgroundPuzzle: false,
+    });
+    expect(off.hintsEnabled).toBe(false);
+    expect(off.ratingEnabled).toBe(false);
+    expect(off.dailyEnabled).toBe(false);
+    expect(off.shareEnabled).toBe(false);
+    expect(off.galleryEnabled).toBe(false);
+    expect(off.keyboardSelection).toBe(false);
+    expect(off.backgroundPuzzle).toBe(false);
+  });
+
+  it('accepts the five new puzzle animations and repairs other values', () => {
+    expect(sanitizeSettings({ shuffleEffect: 'dog' }).shuffleEffect).toBe('dog');
+    expect(sanitizeSettings({ shuffleEffect: 'tiles' }).shuffleEffect).toBe('tiles');
+    expect(sanitizeSettings({ shuffleEffect: 'random' }).shuffleEffect).toBe('random');
+    expect(sanitizeSettings({ shuffleEffect: 'none' }).shuffleEffect).toBe('none');
+    expect(sanitizeSettings({ shuffleEffect: 'loud' }).shuffleEffect).toBe('paws');
+    expect(sanitizeSettings({ shuffleEffect: 4 }).shuffleEffect).toBe('paws');
   });
 });

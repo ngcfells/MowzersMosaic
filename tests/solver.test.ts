@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CLEAR,
+  FILLED,
+  UNKNOWN,
   allCluesSatisfied,
   buildNeighborhoods,
   clueValuesFromSolution,
   countSolutions,
+  findForcedStep,
   isLogicallySolvable,
 } from '../src/game/solver';
 
@@ -59,6 +63,45 @@ describe('solver', () => {
     expect(allCluesSatisfied(clues, domains, neighborhoods)).toBe(true);
     domains[0] = 0;
     expect(allCluesSatisfied(clues, domains, neighborhoods)).toBe(false);
+  });
+
+  it('finds a square that a met clue proves clear', () => {
+    const size = 3;
+    const clues = new Array<number>(size * size).fill(-1);
+    clues[4] = 0;
+    const domains = new Int8Array(size * size).fill(UNKNOWN);
+    const step = findForcedStep(clues, size, size, domains);
+    expect(step).toEqual({ clueIndex: 4, cell: 0, value: CLEAR, kind: 'met' });
+  });
+
+  it('finds a square that a saturated clue proves filled', () => {
+    const size = 3;
+    const clues = new Array<number>(size * size).fill(-1);
+    clues[4] = 9;
+    const domains = new Int8Array(size * size).fill(UNKNOWN);
+    const step = findForcedStep(clues, size, size, domains);
+    expect(step).toEqual({ clueIndex: 4, cell: 0, value: FILLED, kind: 'saturated' });
+  });
+
+  it('falls back to a failed-literal step when counting stalls', () => {
+    const size = 3;
+    const clues = new Array<number>(size * size).fill(-1);
+    clues[0] = 1;
+    clues[1] = 5;
+    const domains = new Int8Array(size * size).fill(UNKNOWN);
+    const step = findForcedStep(clues, size, size, domains);
+    expect(step).not.toBeNull();
+    expect(step?.kind).toBe('trial');
+    expect(step?.clueIndex).toBe(-1);
+    expect(step?.value === CLEAR || step?.value === FILLED).toBe(true);
+  });
+
+  it('returns no step when nothing is forced', () => {
+    const size = 3;
+    const clues = new Array<number>(size * size).fill(-1);
+    clues[4] = 5;
+    const domains = new Int8Array(size * size).fill(UNKNOWN);
+    expect(findForcedStep(clues, size, size, domains)).toBeNull();
   });
 
   it('does not accept a contradiction as solvable', () => {
