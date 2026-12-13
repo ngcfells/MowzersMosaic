@@ -124,6 +124,8 @@ describe('flying saucer scene', () => {
     expect(landed).toHaveLength(1);
     const stop = landed[0]!;
     expect(stop.lifts).toHaveLength(0);
+    // The landing waits long enough to see the alien climb out and back in.
+    expect(stop.end - stop.start).toBeGreaterThanOrEqual(2400);
     expect(stop.crushed.length).toBeGreaterThan(0);
     expect(stop.land!).toBeGreaterThan(plan.ufos[1]!.y);
     expect(plan.aliens[1]).toBe(true);

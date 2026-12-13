@@ -446,7 +446,7 @@ main {
   padding-bottom: calc(var(--win-room, 0px) + 8px);
 }
 
-/* The sheet has its own Play again; the zoom row and toolbar step aside meanwhile. */
+/* The sheet has its own Play Again; the zoom row and toolbar step aside meanwhile. */
 .win-showing .board-tools,
 .win-showing .toolbar {
   display: none;

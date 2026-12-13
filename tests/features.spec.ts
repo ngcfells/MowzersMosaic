@@ -8,6 +8,23 @@ async function openGame(page: Page): Promise<void> {
   await expect(page.locator('#generating-overlay')).toBeHidden();
 }
 
+interface SavedPuzzle {
+  width: number;
+  height: number;
+  seed: number;
+  clues: number[];
+  solution: number[];
+}
+
+async function readPuzzle(page: Page): Promise<SavedPuzzle> {
+  const puzzle = await page.evaluate(() => {
+    const raw = localStorage.getItem('mosaic-plus-game-v1');
+    return raw ? JSON.parse(raw).puzzle : null;
+  });
+  expect(puzzle).not.toBeNull();
+  return puzzle as SavedPuzzle;
+}
+
 async function solveBoard(page: Page): Promise<void> {
   const saved = await page.evaluate(() => {
     const raw = localStorage.getItem('mosaic-plus-game-v1');
@@ -43,17 +60,43 @@ test('settings sections fold away and open again', async ({ page }) => {
   await expect(page.locator('#hint-toggle')).toBeVisible();
 });
 
-test('Play again plays the new puzzle animation', async ({ page }) => {
+test('Play Again reloads the exact same board with the new-puzzle animation', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
   await page.locator('#shuffle-effect').selectOption('paws');
   await page.getByRole('button', { name: 'Done' }).click();
+  const before = await readPuzzle(page);
   await solveBoard(page);
   await page.locator('#play-again-button').click();
   await expect(page.locator('#paw-shuffle-layer')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('#board')).toHaveClass(/is-shuffling/);
   await expect(page.locator('#paw-shuffle-layer')).toBeHidden({ timeout: 15_000 });
-  await expect(page.locator('.cell')).toHaveCount(160);
+  const after = await readPuzzle(page);
+  expect(after.width).toBe(before.width);
+  expect(after.height).toBe(before.height);
+  expect(after.seed).toBe(before.seed);
+  expect(after.clues).toEqual(before.clues);
+  expect(after.solution).toEqual(before.solution);
+  await expect(page.locator('.cell.is-unknown')).toHaveCount(before.width * before.height);
+  await expect(page.locator('#win-dialog')).toBeHidden();
+});
+
+test('New Game starts a new board of the same size with the new-puzzle animation', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await page.locator('#shuffle-effect').selectOption('paws');
+  await page.getByRole('button', { name: 'Done' }).click();
+  const before = await readPuzzle(page);
+  await solveBoard(page);
+  await page.locator('#win-new-game-button').click();
+  await expect(page.locator('#paw-shuffle-layer')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#board')).toHaveClass(/is-shuffling/);
+  await expect(page.locator('#paw-shuffle-layer')).toBeHidden({ timeout: 15_000 });
+  const after = await readPuzzle(page);
+  expect(after.width).toBe(before.width);
+  expect(after.height).toBe(before.height);
+  expect(after.seed).not.toBe(before.seed);
+  await expect(page.locator('.cell')).toHaveCount(before.width * before.height);
 });
 
 test('a hint explains a step, marks it, and stops after three', async ({ page }) => {
@@ -533,6 +576,11 @@ test('saucers can bring tanks, and a landing saucer lets its alien out', async (
       await expect(page.locator('#status-text')).toContainText('landing');
       // The landing saucer always has an alien aboard; the others may or may not.
       await expect(layer.locator('.ufo-alien').first()).toBeAttached();
+      const walkerMs = await layer.locator('.ufo-walker').evaluate((element) => {
+        const animation = element.getAnimations()[0];
+        return animation?.effect ? Number(animation.effect.getTiming().duration) : 0;
+      });
+      expect(walkerMs).toBeGreaterThanOrEqual(1600);
     }
     await expect(layer).toBeHidden({ timeout: 10_000 });
     await expect(page.locator('.cell.is-knocked')).toHaveCount(0);

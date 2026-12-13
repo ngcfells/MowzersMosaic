@@ -39,11 +39,11 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /* ---------------------------------------------------------------- saucers */
 
-export const UFO_MS = 3700;
+export const UFO_MS = 4400;
 export const COW_CHANCE = 0.25;
 /** Each saucer that does not land has this chance of an alien peeking out of its dome. */
 export const ALIEN_CHANCE = 0.4;
-const UFO_LAND_DWELL = 1500;
+const UFO_LAND_DWELL = 2800;
 const SHELL_FLIGHT = 380;
 const ZAP_FLIGHT = 90;
 
@@ -59,13 +59,13 @@ export function ufoVariant(roll: number): UfoVariant {
   const twist = Math.floor(((roll - calmUpTo) / UFO_TWIST_CHANCE) * 3);
   return twist <= 0 ? 'tanks' : twist === 1 ? 'fight' : 'landing';
 }
-const UFO_ENTER = 400;
-const UFO_MOVE = 300;
-const UFO_DWELL = 640;
-const UFO_COW_DWELL = 1100;
-const UFO_SECOND_LEAD = 180;
-export const UFO_LIFT_MS = 420;
-const UFO_LIFT_GAP = 80;
+const UFO_ENTER = 500;
+const UFO_MOVE = 450;
+const UFO_DWELL = 900;
+const UFO_COW_DWELL = 1400;
+const UFO_SECOND_LEAD = 220;
+export const UFO_LIFT_MS = 520;
+const UFO_LIFT_GAP = 100;
 const UFO_LIFTS_PER_STOP = 3;
 
 export interface UfoLift {
@@ -737,8 +737,8 @@ export function playUfoScene(
       walker.style.top = `${(groundY - walkerWidth * 0.7).toFixed(1)}px`;
       layer.append(walker);
       const step = ufo.size * 0.62 * (stop.x > (stage.table.left + stage.table.right) / 2 ? -1 : 1);
-      const out = stop.start + 500;
-      const back = stop.end - 520;
+      const out = stop.start + 450;
+      const back = stop.end - 450;
       animate(
         walker,
         [

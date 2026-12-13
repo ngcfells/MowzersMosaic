@@ -1192,10 +1192,7 @@ export class MosaicApp {
     this.themeSaveButton.setAttribute('aria-describedby', 'theme-error');
 
     byId('play-again-button').addEventListener('click', () => this.playAgain());
-    byId('win-difficulty-button').addEventListener('click', () => {
-      this.winDialog.close();
-      this.openDifficulty();
-    });
+    byId('win-new-game-button').addEventListener('click', () => this.newGame());
     byId('confirm-cancel').addEventListener('click', () => this.confirmDialog.close());
     byId('confirm-ok').addEventListener('click', () => {
       const action = this.pendingAction;
@@ -3923,10 +3920,17 @@ export class MosaicApp {
     }
   }
 
+  /** Reload the exact same board, with the new-puzzle animation. */
   private playAgain(): void {
+    const puzzle = this.game?.puzzle;
+    if (!puzzle) return;
+    this.startFromPuzzle(puzzle, true);
+  }
+
+  /** Start a new board of the same size and settings, with the animation. */
+  private newGame(): void {
     const params = this.paramsForCurrentGame() ?? generationParams(this.settings);
     const ready = this.takePrefetched(params);
-    this.winDialog.close();
     if (ready) this.startFromPuzzle(ready, true);
     else this.startNewPuzzle(params, true, true);
   }
