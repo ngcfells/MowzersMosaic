@@ -577,6 +577,18 @@ export class MosaicApp {
       attributeFilter: ['open'],
     });
     if ('ResizeObserver' in window) new ResizeObserver(makeWinRoom).observe(this.winDialog);
+    const collapse = byId<HTMLButtonElement>('win-collapse');
+    const setCollapsed = (collapsed: boolean) => {
+      this.winDialog.classList.toggle('is-collapsed', collapsed);
+      collapse.setAttribute('aria-expanded', String(!collapsed));
+      collapse.textContent = collapsed ? '▴ Show report' : '▾ See the mosaic';
+      makeWinRoom();
+    };
+    collapse.addEventListener('click', () => {
+      setCollapsed(!this.winDialog.classList.contains('is-collapsed'));
+      this.viewport.scrollIntoView({ block: 'start', inline: 'nearest' });
+    });
+    this.winDialog.addEventListener('close', () => setCollapsed(false));
     this.syncSettingsControls();
     this.musicPlayer.setEnabled(this.settings.music);
     this.loadOrCreate();
@@ -1045,7 +1057,11 @@ export class MosaicApp {
     // Right-click marks squares, and a long touch press clears them, so the
     // browser's own menu never opens over the board.
     this.board.addEventListener('contextmenu', (event) => event.preventDefault());
-    this.board.addEventListener('keyup', (event) => this.onBoardKeyUp(event));
+    // A held-key stroke must never outlive the key: a missed release would fold later
+    // moves into one Undo step, which can jump all the way back to the bookmark.
+    window.addEventListener('keyup', (event) => this.onBoardKeyUp(event));
+    window.addEventListener('blur', () => this.finishKeyPaint());
+    document.addEventListener('pointerdown', () => this.finishKeyPaint(), true);
     this.board.addEventListener('focusout', (event) => {
       if (!this.board.contains(event.relatedTarget as Node | null)) this.finishKeyPaint();
     });
@@ -3042,6 +3058,7 @@ export class MosaicApp {
 
   private undo(): void {
     if (!this.game || this.locked) return;
+    this.finishKeyPaint();
     const moves = this.game.undo();
     if (!moves) return;
     const last = moves[moves.length - 1];
@@ -3112,6 +3129,7 @@ export class MosaicApp {
 
   /** press: set it, or offer to go back to it. replace: offer to move it here. */
   private bookmarkAction(kind: 'press' | 'replace'): void {
+    this.finishKeyPaint();
     const game = this.game;
     if (!game || this.locked) return;
     if (!game.bookmark) {

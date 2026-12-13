@@ -1883,6 +1883,28 @@ input[type='color']::-moz-color-swatch {
   scrollbar-color: var(--ink-soft) var(--wash);
 }
 
+.win-collapse {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.win-dialog.is-collapsed {
+  width: min(94vw, 240px);
+}
+
+.win-dialog.is-collapsed .win-content {
+  display: none;
+}
+
 .win-content::-webkit-scrollbar {
   width: 12px;
 }
