@@ -9,13 +9,13 @@ async function openMusicSettings(page: Page): Promise<void> {
   await expect(page.locator('#settings-dialog')).toBeVisible();
 }
 
-test('music settings show six tracks, save choices and protect the last track', async ({
+test('music settings show every track, save choices and protect the last track', async ({
   page,
 }) => {
   await openMusicSettings(page);
-  await expect(page.locator('.music-choice')).toHaveCount(6);
-  await expect(page.locator('#music-track option')).toHaveCount(6);
-  await expect(page.locator('#music-track')).toHaveValue('the-oasis');
+  await expect(page.locator('.music-choice')).toHaveCount(MUSIC_TRACKS.length);
+  await expect(page.locator('#music-track option')).toHaveCount(MUSIC_TRACKS.length);
+  await expect(page.locator('#music-track')).toHaveValue('rendezvous');
   await expect(page.locator('#music-toggle')).not.toBeChecked();
   await expect(page.locator('#music-mode')).toHaveValue('shuffle');
   for (const track of MUSIC_TRACKS) {
@@ -23,10 +23,10 @@ test('music settings show six tracks, save choices and protect the last track', 
   }
 
   for (const track of MUSIC_TRACKS) {
-    if (track.id === 'the-beach' || track.id === 'the-tutorial') continue;
+    if (track.id === 'streetlight-serenade' || track.id === 'happy-clappy-ukulele') continue;
     await page.locator(`#music-choice-${track.id}`).uncheck();
   }
-  await page.locator('#music-track').selectOption('the-beach');
+  await page.locator('#music-track').selectOption('streetlight-serenade');
   await page.locator('#music-mode').selectOption('loop');
   await page.locator('#music-volume').evaluate((element) => {
     const input = element as HTMLInputElement;
@@ -34,13 +34,13 @@ test('music settings show six tracks, save choices and protect the last track', 
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
 
-  await page.locator('#music-choice-the-tutorial').uncheck();
-  await page.locator('#music-choice-the-beach').click();
-  await expect(page.locator('#music-choice-the-beach')).toBeChecked();
+  await page.locator('#music-choice-happy-clappy-ukulele').uncheck();
+  await page.locator('#music-choice-streetlight-serenade').click();
+  await expect(page.locator('#music-choice-streetlight-serenade')).toBeChecked();
   await expect(page.locator('#live-region')).toHaveText('Keep at least one track checked.');
   await expect(page.locator('#music-track option')).toHaveCount(1);
-  await page.locator('#music-choice-the-tutorial').check();
-  await page.locator('#music-track').selectOption('the-beach');
+  await page.locator('#music-choice-happy-clappy-ukulele').check();
+  await page.locator('#music-track').selectOption('streetlight-serenade');
 
   await page.getByRole('button', { name: 'Done' }).click();
   await page.reload();
@@ -48,10 +48,10 @@ test('music settings show six tracks, save choices and protect the last track', 
   await page.locator('#settings-button').click();
   await expect(page.locator('#settings-dialog')).toBeVisible();
 
-  await expect(page.locator('#music-choice-the-beach')).toBeChecked();
-  await expect(page.locator('#music-choice-the-tutorial')).toBeChecked();
-  await expect(page.locator('#music-choice-the-village')).not.toBeChecked();
-  await expect(page.locator('#music-track')).toHaveValue('the-beach');
+  await expect(page.locator('#music-choice-streetlight-serenade')).toBeChecked();
+  await expect(page.locator('#music-choice-happy-clappy-ukulele')).toBeChecked();
+  await expect(page.locator('#music-choice-le-croissant')).not.toBeChecked();
+  await expect(page.locator('#music-track')).toHaveValue('streetlight-serenade');
   await expect(page.locator('#music-mode')).toHaveValue('loop');
   await expect(page.locator('#music-volume')).toHaveValue('55');
   await expect(page.locator('#music-volume-output')).toHaveText('55%');
@@ -61,18 +61,18 @@ test('music settings show six tracks, save choices and protect the last track', 
 test('play random uses only checked tracks and starts real audio', async ({ page }) => {
   await openMusicSettings(page);
   for (const track of MUSIC_TRACKS) {
-    if (track.id === 'the-village' || track.id === 'the-beach') continue;
+    if (track.id === 'le-croissant' || track.id === 'streetlight-serenade') continue;
     await page.locator(`#music-choice-${track.id}`).uncheck();
   }
 
   await page.locator('#music-random-button').click();
   await expect(page.locator('#music-toggle')).toBeChecked();
   const selected = await page.locator('#music-track').inputValue();
-  expect(['the-village', 'the-beach']).toContain(selected);
+  expect(['le-croissant', 'streetlight-serenade']).toContain(selected);
   const expectedFile =
-    selected === 'the-village'
-      ? 'music/yannz-lvl-2-the-village.mp3'
-      : 'music/yannz-lvl-6-the-beach.mp3';
+    selected === 'le-croissant'
+      ? 'music/shane-ivers-le-croissant.mp3'
+      : 'music/shane-ivers-streetlight-serenade.mp3';
   await expect(page.locator('#music-audio')).toHaveAttribute('src', expectedFile);
   await expect(page.locator('#music-now-playing')).toContainText('Now playing');
   await expect
@@ -104,11 +104,11 @@ test('play random uses only checked tracks and starts real audio', async ({ page
   });
   await expect(page.locator('#music-track')).not.toHaveValue(firstTrack);
   const nextTrack = await page.locator('#music-track').inputValue();
-  expect(['the-village', 'the-beach']).toContain(nextTrack);
+  expect(['le-croissant', 'streetlight-serenade']).toContain(nextTrack);
   const nextFile =
-    nextTrack === 'the-village'
-      ? 'music/yannz-lvl-2-the-village.mp3'
-      : 'music/yannz-lvl-6-the-beach.mp3';
+    nextTrack === 'le-croissant'
+      ? 'music/shane-ivers-le-croissant.mp3'
+      : 'music/shane-ivers-streetlight-serenade.mp3';
   await expect(page.locator('#music-audio')).toHaveAttribute('src', nextFile);
 
   await page.locator('#music-toggle').uncheck();
@@ -125,10 +125,10 @@ test('a track is saved when it plays and works offline', async ({ page, context 
   });
 
   const before = await page.evaluate(async (files) => {
-    const cache = await caches.open('mosaic-plus-v16');
+    const cache = await caches.open('mosaic-plus-v17');
     return Promise.all(files.map(async (file) => (await cache.match(file))?.status ?? 0));
   }, MUSIC_TRACKS.map((track) => track.file));
-  expect(before).toEqual([0, 0, 0, 0, 0, 0]);
+  expect(before).toEqual(MUSIC_TRACKS.map(() => 0));
 
   await page.locator('#music-toggle').check();
   await expect(page.locator('#music-now-playing')).toContainText('Now playing');
@@ -149,7 +149,7 @@ test('a track is saved when it plays and works offline', async ({ page, context 
     .poll(
       () =>
         page.evaluate(async (path) => {
-          const cache = await caches.open('mosaic-plus-v16');
+          const cache = await caches.open('mosaic-plus-v17');
           return (await cache.match(path))?.status ?? 0;
         }, file),
       { timeout: 10_000 },
@@ -192,7 +192,7 @@ test('credits, artists, licenses and local music files are present', async ({ pa
   await expect(page.locator('#settings-dialog')).toBeHidden();
   await page.locator('#credits-button').click();
   await expect(page.locator('#credits-dialog')).toBeVisible();
-  await expect(page.locator('#music-credit-list li')).toHaveCount(6);
+  await expect(page.locator('#music-credit-list li')).toHaveCount(MUSIC_TRACKS.length);
 
   for (const track of MUSIC_TRACKS) {
     const item = page.locator('#music-credit-list li').filter({ hasText: track.title });

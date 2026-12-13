@@ -1,4 +1,7 @@
-const CACHE = 'mosaic-plus-v16';
+const CACHE = 'mosaic-plus-v17';
+// The build replaces this with the deploy's version, so each deploy installs a
+// new worker that saves the new files. See versionStamp() in vite.config.ts.
+const BUILD = 'dev';
 
 // Every path is relative to the folder this worker is served from, so the app
 // works at a site root or under a sub-folder (such as GitHub Pages' /MosaicPlus/).
@@ -6,6 +9,8 @@ const ROOT = new URL('./', self.location.href);
 const at = (path) => new URL(path, ROOT).href;
 const INDEX = at('index.html');
 const MUSIC_PATH = new URL('music/', ROOT).pathname;
+// The update check must always ask the server, never a saved copy.
+const VERSION_PATH = new URL('version.json', ROOT).pathname;
 
 const SHELL = [
   './',
@@ -208,6 +213,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname === VERSION_PATH) return;
 
   if (url.pathname.startsWith(MUSIC_PATH)) {
     event.respondWith(musicResponse(request));

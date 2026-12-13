@@ -13,85 +13,36 @@ export interface MusicTrack {
   licenseUrl: string;
 }
 
-const PACK_URL = 'https://opengameart.org/content/indie-meditations-free-music-pack';
 const LICENSE_URL = 'https://creativecommons.org/licenses/by/4.0/';
 
+/** One Shane Ivers track from silvermansound.com, used unchanged under CC BY 4.0. */
+function shaneIvers(id: string, title: string, genre: string, duration: string): MusicTrack {
+  return {
+    id,
+    title,
+    genre,
+    duration,
+    file: `music/shane-ivers-${id}.mp3`,
+    artist: 'Shane Ivers',
+    creditLine: `Music: ${title} by Shane Ivers - https://www.silvermansound.com`,
+    sourceUrl: `https://www.silvermansound.com/free-music/${id}`,
+    license: 'CC BY 4.0',
+    licenseUrl: LICENSE_URL,
+  };
+}
+
 export const MUSIC_TRACKS: MusicTrack[] = [
-  {
-    id: 'the-tutorial',
-    title: 'lvl 0 – the tutorial',
-    genre: 'Minimal',
-    duration: '1:28',
-    file: 'music/yannz-lvl-0-the-tutorial.mp3',
-    artist: 'YannZ',
-    creditLine: 'Music by Yanni Ziangos a.k.a. YannZ, CC BY 4.0',
-    sourceUrl: PACK_URL,
-    license: 'CC BY 4.0',
-    licenseUrl: LICENSE_URL,
-  },
-  {
-    id: 'the-royal-palace',
-    title: 'lvl 1 – the royal palace',
-    genre: 'Bright',
-    duration: '1:28',
-    file: 'music/yannz-lvl-1-the-royal-palace.mp3',
-    artist: 'YannZ',
-    creditLine: 'Music by Yanni Ziangos a.k.a. YannZ, CC BY 4.0',
-    sourceUrl: PACK_URL,
-    license: 'CC BY 4.0',
-    licenseUrl: LICENSE_URL,
-  },
-  {
-    id: 'the-village',
-    title: 'lvl 2 – the village',
-    genre: 'Cozy',
-    duration: '1:28',
-    file: 'music/yannz-lvl-2-the-village.mp3',
-    artist: 'YannZ',
-    creditLine: 'Music by Yanni Ziangos a.k.a. YannZ, CC BY 4.0',
-    sourceUrl: PACK_URL,
-    license: 'CC BY 4.0',
-    licenseUrl: LICENSE_URL,
-  },
-  {
-    id: 'the-grassland',
-    title: 'lvl 3 – the grassland',
-    genre: 'Open',
-    duration: '1:28',
-    file: 'music/yannz-lvl-3-the-grassland.mp3',
-    artist: 'YannZ',
-    creditLine: 'Music by Yanni Ziangos a.k.a. YannZ, CC BY 4.0',
-    sourceUrl: PACK_URL,
-    license: 'CC BY 4.0',
-    licenseUrl: LICENSE_URL,
-  },
-  {
-    id: 'the-oasis',
-    title: 'lvl 5 – the oasis',
-    genre: 'Calm',
-    duration: '1:28',
-    file: 'music/yannz-lvl-5-the-oasis.mp3',
-    artist: 'YannZ',
-    creditLine: 'Music by Yanni Ziangos a.k.a. YannZ, CC BY 4.0',
-    sourceUrl: PACK_URL,
-    license: 'CC BY 4.0',
-    licenseUrl: LICENSE_URL,
-  },
-  {
-    id: 'the-beach',
-    title: 'lvl 6 – the beach',
-    genre: 'Sunny',
-    duration: '1:28',
-    file: 'music/yannz-lvl-6-the-beach.mp3',
-    artist: 'YannZ',
-    creditLine: 'Music by Yanni Ziangos a.k.a. YannZ, CC BY 4.0',
-    sourceUrl: PACK_URL,
-    license: 'CC BY 4.0',
-    licenseUrl: LICENSE_URL,
-  },
+  shaneIvers('happy-clappy-ukulele', 'Happy Clappy Ukulele', 'Ukulele', '3:09'),
+  shaneIvers('the-cutest-bunny', 'The Cutest Bunny', 'Sweet', '2:53'),
+  shaneIvers('what-a-wonderful-day', 'What a Wonderful Day', 'Sunny', '3:09'),
+  shaneIvers('outdoors-in-summer', 'Outdoors in Summer', 'Acoustic', '2:39'),
+  shaneIvers('le-croissant', 'Le Croissant', 'Parisian', '2:11'),
+  shaneIvers('rendezvous', 'Rendezvous', 'Café jazz', '2:09'),
+  shaneIvers('la-pompe-du-trompe', 'La Pompe du Trompe', 'Gypsy jazz', '2:18'),
+  shaneIvers('streetlight-serenade', 'Streetlight Serenade', 'Smooth jazz', '2:54'),
 ];
 
-export const DEFAULT_MUSIC_TRACK_ID = 'the-oasis';
+export const DEFAULT_MUSIC_TRACK_ID = 'rendezvous';
 export const DEFAULT_MUSIC_MODE: MusicMode = 'shuffle';
 export const DEFAULT_MUSIC_TRACK_IDS = MUSIC_TRACKS.map((track) => track.id);
 

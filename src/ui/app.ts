@@ -36,6 +36,7 @@ import {
   type ScoreEntry,
 } from '../game/scores';
 import { loadGame, saveGame } from '../game/storage';
+import { APP_BUILT_AT, APP_VERSION, checkForUpdate, installUpdate, versionLabel } from './updates';
 import {
   DIFFICULTY_PRESETS,
   clampBoardSize,
@@ -361,6 +362,8 @@ export class MosaicApp {
   private readonly installButton = byId<HTMLButtonElement>('install-button');
   private readonly installStatus = byId<HTMLParagraphElement>('install-status');
   private readonly installHelp = byId<HTMLParagraphElement>('install-help');
+  private readonly updateCheckButton = byId<HTMLButtonElement>('update-button');
+  private readonly updateCheckStatus = byId<HTMLParagraphElement>('update-status');
   private readonly gameTimer = byId<HTMLSpanElement>('game-timer');
   private readonly gameTimerValue = byId<HTMLSpanElement>('game-timer-value');
   private readonly scoreRunButton = byId<HTMLButtonElement>('score-run-button');
@@ -457,6 +460,7 @@ export class MosaicApp {
     this.wireEvents();
     this.setupAudioUnlock();
     this.setupInstallPrompt();
+    this.setupUpdateCheck();
     this.syncSettingsControls();
     this.musicPlayer.setEnabled(this.settings.music);
     this.loadOrCreate();
@@ -4075,6 +4079,33 @@ export class MosaicApp {
       this.installPrompt = null;
       this.updateInstallUI();
       this.announce('Mosaic Plus is installed.');
+    });
+  }
+
+  private setupUpdateCheck(): void {
+    const current = { version: APP_VERSION, builtAt: APP_BUILT_AT };
+    this.updateCheckStatus.textContent = `You have ${versionLabel(current)}.`;
+
+    this.updateCheckButton.addEventListener('click', async () => {
+      this.updateCheckButton.disabled = true;
+      this.updateCheckStatus.textContent = 'Checking for updates…';
+      const result = await checkForUpdate();
+
+      if (result.status === 'unreachable') {
+        this.updateCheckStatus.textContent = `Could not reach the update site. Check your connection and try again. You have ${versionLabel(current)}.`;
+        this.updateCheckButton.disabled = false;
+        return;
+      }
+      if (result.status === 'latest') {
+        this.updateCheckStatus.textContent = `You have the latest ${versionLabel(result.remote)}.`;
+        this.updateCheckButton.disabled = false;
+        return;
+      }
+
+      // Save the board first; the reload brings it back.
+      this.persist();
+      this.updateCheckStatus.textContent = `Downloading ${versionLabel(result.remote)}… The app restarts when it is ready, and your puzzle stays.`;
+      await installUpdate();
     });
   }
 }

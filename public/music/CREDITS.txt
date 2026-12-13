@@ -1,18 +1,39 @@
 Mosaic Plus background music
 ============================
 
-Tracks: lvl 0 – the tutorial, lvl 1 – the royal palace, lvl 2 – the village,
-lvl 3 – the grassland, lvl 5 – the oasis, and lvl 6 – the beach.
+Eight tracks by Shane Ivers, Silverman Sound Studios
+https://www.silvermansound.com
 
-Music by Yanni Ziangos a.k.a. YannZ.
-Source: "Indie Meditations FREE Music Pack" on OpenGameArt,
-https://opengameart.org/content/indie-meditations-free-music-pack
+- Happy Clappy Ukulele (© 2016 Shane Ivers)
+  https://www.silvermansound.com/free-music/happy-clappy-ukulele
+- The Cutest Bunny (© 2016 Shane Ivers)
+  https://www.silvermansound.com/free-music/the-cutest-bunny
+- What a Wonderful Day (© 2016 Shane Ivers)
+  https://www.silvermansound.com/free-music/what-a-wonderful-day
+- Outdoors in Summer (© 2020 Shane Ivers)
+  https://www.silvermansound.com/free-music/outdoors-in-summer
+- Le Croissant (© 2024 Shane Ivers)
+  https://www.silvermansound.com/free-music/le-croissant
+- Rendezvous (© 2016 Shane Ivers)
+  https://www.silvermansound.com/free-music/rendezvous
+- La Pompe du Trompe (© 2016 Shane Ivers)
+  https://www.silvermansound.com/free-music/la-pompe-du-trompe
+- Streetlight Serenade (© 2023 Shane Ivers)
+  https://www.silvermansound.com/free-music/streetlight-serenade
 
 License: Creative Commons Attribution 4.0 International (CC BY 4.0)
 https://creativecommons.org/licenses/by/4.0/
 A local copy of the license is in CC-BY-4.0.txt.
 
-The audio files are unmodified. Only their file names were changed for this app.
-The embedded artist, album and title metadata is intact.
+The audio files are unmodified. Only their file names were changed for this app
+(a "shane-ivers-" prefix). The embedded metadata is intact.
 
-Attribution: Music by Yanni Ziangos a.k.a. YannZ CC BY 4.0.
+Attribution:
+Music: Happy Clappy Ukulele by Shane Ivers - https://www.silvermansound.com
+Music: The Cutest Bunny by Shane Ivers - https://www.silvermansound.com
+Music: What a Wonderful Day by Shane Ivers - https://www.silvermansound.com
+Music: Outdoors in Summer by Shane Ivers - https://www.silvermansound.com
+Music: Le Croissant by Shane Ivers - https://www.silvermansound.com
+Music: Rendezvous by Shane Ivers - https://www.silvermansound.com
+Music: La Pompe du Trompe by Shane Ivers - https://www.silvermansound.com
+Music: Streetlight Serenade by Shane Ivers - https://www.silvermansound.com

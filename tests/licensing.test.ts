@@ -24,7 +24,7 @@ describe('project licensing', () => {
 
     const publicNotices = await text('public/THIRD_PARTY_NOTICES.txt');
     expect(publicNotices).toContain('Trevor Truran');
-    expect(publicNotices).toContain('YannZ');
+    expect(publicNotices).toContain('Shane Ivers');
     expect(publicNotices).toContain('[LICENSE](/LICENSE.txt)');
 
     const serviceWorker = await text('public/sw.js');
@@ -50,8 +50,8 @@ describe('project licensing', () => {
     for (const name of [
       'Trevor Truran',
       'Conceptis Ltd.',
-      'YannZ',
-      'Yanni Ziangos',
+      'Shane Ivers',
+      'silvermansound.com',
       'CC BY 4.0',
       'Delapouite',
       'Lorc',
@@ -66,7 +66,7 @@ describe('project licensing', () => {
     expect(musicLicense).toContain('Attribution 4.0 International');
 
     const musicCredits = await text('public/music/CREDITS.txt');
-    expect(musicCredits).toContain('Yanni Ziangos');
+    expect(musicCredits).toContain('Shane Ivers');
     expect(musicCredits).toContain('CC BY 4.0');
 
     const html = await text('index.html');
@@ -79,7 +79,7 @@ describe('project licensing', () => {
     expect(readme).toContain('CC BY-SA 4.0');
   });
 
-  it('ships all six licensed music files', async () => {
+  it('ships every licensed music file', async () => {
     for (const track of MUSIC_TRACKS) {
       const file = path.join(root, 'public', track.file.replace(/^\//, ''));
       const info = await stat(file);

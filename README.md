@@ -40,6 +40,8 @@ This is an installable single-page web app (PWA), not a Play Store APK or an App
 
 The Settings screen shows the offline status and the install steps for the current device. The **Install app** button appears when the browser offers its install prompt.
 
+**Check for updates** in Settings asks the live site on GitHub Pages for its `version.json`, past every cache. If the site has a newer build, the service worker downloads it and the app restarts into it; the current puzzle is saved first and comes back. Each build is stamped with its commit (`versionStamp()` in `vite.config.ts`), which also goes into `sw.js` so every deploy installs a new worker.
+
 To install on a phone, tablet or another computer, serve the built `dist/` folder over HTTPS. Service workers and PWA installation require HTTPS; localhost is the exception for testing. Any static host works, because the app has no server code, and all paths are relative, so it runs at a site root or in a sub-folder.
 
 The live copy is at <https://ngcfells.github.io/MosaicPlus/>. Each push to `main` runs the tests, builds, and publishes it (`.github/workflows/pages.yml`).
@@ -103,20 +105,22 @@ A real TalkBack check needs a phone. That was not possible on this machine. It i
 
 The app manifest and service worker make the game installable and offline-capable. The current puzzle, settings and speed scores stay in local storage on the device. There are no accounts, ads, analytics, servers or external requests at runtime.
 
-Sound effects are generated with the Web Audio API. Background music plays from six local YannZ MP3 files in `public/music/`. The service worker saves each track the first time it plays, so the first install stays small on a phone connection. After that, the track works offline. Music is off by default and starts only after you turn it on. You can check the tracks that random play may choose, loop the current track, or play a random checked track. Track, volume and playback choices stay on this device.
+Sound effects are generated with the Web Audio API. Background music plays from eight local MP3 files by Shane Ivers in `public/music/`. The service worker saves each track the first time it plays, so the first install stays small on a phone connection. After that, the track works offline. Music is off by default and starts only after you turn it on. You can check the tracks that random play may choose, loop the current track, or play a random checked track. Track, volume and playback choices stay on this device.
 
 ## Music
 
-Background music is by Yanni Ziangos (YannZ), used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The tracks are from the [Indie Meditations Free Music Pack](https://opengameart.org/content/indie-meditations-free-music-pack) on OpenGameArt. The audio is unchanged; only the file names were changed for this app.
+Background music is by Shane Ivers (<https://www.silvermansound.com>), used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The audio is unchanged; only the file names were changed for this app.
 
-- **lvl 0 – the tutorial** — YannZ
-- **lvl 1 – the royal palace** — YannZ
-- **lvl 2 – the village** — YannZ
-- **lvl 3 – the grassland** — YannZ
-- **lvl 5 – the oasis** — YannZ
-- **lvl 6 – the beach** — YannZ
+- **Happy Clappy Ukulele** — Shane Ivers
+- **The Cutest Bunny** — Shane Ivers
+- **What a Wonderful Day** — Shane Ivers
+- **Outdoors in Summer** — Shane Ivers
+- **Le Croissant** — Shane Ivers
+- **Rendezvous** — Shane Ivers
+- **La Pompe du Trompe** — Shane Ivers
+- **Streetlight Serenade** — Shane Ivers
 
-Attribution: Music by Yanni Ziangos a.k.a. YannZ CC BY 4.0. The license text is in `public/music/CC-BY-4.0.txt`, and the source and attribution are in `public/music/CREDITS.txt`.
+Attribution: Music by Shane Ivers - <https://www.silvermansound.com> (CC BY 4.0). The license text is in `public/music/CC-BY-4.0.txt`, and the sources and per-track credits are in `public/music/CREDITS.txt`.
 
 ## Credits
 

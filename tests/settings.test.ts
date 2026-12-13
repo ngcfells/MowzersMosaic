@@ -46,7 +46,7 @@ describe('music settings', () => {
   it('defaults to all tracks checked, calm and no autoplay', () => {
     const settings = sanitizeSettings({});
     expect(settings.music).toBe(false);
-    expect(settings.musicTrack).toBe('the-oasis');
+    expect(settings.musicTrack).toBe('rendezvous');
     expect(settings.musicTracks).toEqual(DEFAULT_MUSIC_TRACK_IDS);
     expect(settings.musicMode).toBe('shuffle');
     expect(settings.musicVolume).toBeCloseTo(0.26);
@@ -54,25 +54,25 @@ describe('music settings', () => {
 
   it('keeps a checked current track and clamps the volume', () => {
     const settings = sanitizeSettings({
-      musicTrack: 'the-village',
-      musicTracks: ['the-village', 'the-beach'],
+      musicTrack: 'le-croissant',
+      musicTracks: ['le-croissant', 'streetlight-serenade'],
       musicMode: 'loop',
       musicVolume: 4,
     });
-    expect(settings.musicTrack).toBe('the-village');
-    expect(settings.musicTracks).toEqual(['the-village', 'the-beach']);
+    expect(settings.musicTrack).toBe('le-croissant');
+    expect(settings.musicTracks).toEqual(['le-croissant', 'streetlight-serenade']);
     expect(settings.musicMode).toBe('loop');
     expect(settings.musicVolume).toBe(1);
   });
 
   it('moves an unchecked current track to a checked one', () => {
     const settings = sanitizeSettings({
-      musicTrack: 'the-oasis',
-      musicTracks: ['the-village', 'the-beach'],
+      musicTrack: 'rendezvous',
+      musicTracks: ['le-croissant', 'streetlight-serenade'],
       musicMode: 'unknown',
     });
-    expect(settings.musicTrack).toBe('the-village');
-    expect(settings.musicTracks).toEqual(['the-village', 'the-beach']);
+    expect(settings.musicTrack).toBe('le-croissant');
+    expect(settings.musicTracks).toEqual(['le-croissant', 'streetlight-serenade']);
     expect(settings.musicMode).toBe('shuffle');
   });
 
