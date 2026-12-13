@@ -297,3 +297,50 @@ test('a finished mosaic appears in the gallery at phone width', async ({ page })
     .analyze();
   expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
 });
+
+test('the screen is kept on while playing and can be allowed to turn off', async ({ page }) => {
+  // A stand-in wake lock that records what the app asks for.
+  await page.addInitScript(() => {
+    const log: string[] = [];
+    (window as unknown as { wakeLog: string[] }).wakeLog = log;
+    Object.defineProperty(navigator, 'wakeLock', {
+      configurable: true,
+      value: {
+        async request(type: string) {
+          log.push(`request:${type}`);
+          const listeners: Array<() => void> = [];
+          const sentinel = {
+            released: false,
+            async release() {
+              sentinel.released = true;
+              log.push('release');
+              listeners.forEach((listener) => listener());
+            },
+            addEventListener(_type: string, listener: () => void) {
+              listeners.push(listener);
+            },
+          };
+          return sentinel;
+        },
+      },
+    });
+  });
+  await openGame(page);
+  const wakeLog = () => page.evaluate(() => (window as unknown as { wakeLog: string[] }).wakeLog);
+  await expect.poll(wakeLog).toContain('request:screen');
+
+  await page.locator('#settings-button').click();
+  const toggle = page.locator('#screen-on-toggle');
+  await expect(toggle).toBeChecked();
+  await toggle.uncheck();
+  await expect.poll(wakeLog).toContain('release');
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  await page.reload();
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  await page.locator('.cell').first().click();
+  await page.waitForTimeout(200);
+  expect(await wakeLog()).not.toContain('request:screen');
+  await page.locator('#settings-button').click();
+  await expect(toggle).not.toBeChecked();
+});

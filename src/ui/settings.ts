@@ -105,6 +105,8 @@ export interface Settings {
   reduceMotion: boolean;
   /** Size of the app's text, in percent of the browser's own size. */
   textSize: TextSize;
+  /** Hold a screen wake lock while the game is open, so the screen does not time out. */
+  keepScreenOn: boolean;
   showZoomButtons: boolean;
   difficulty: DifficultyId;
   customWidth: number;
@@ -167,6 +169,7 @@ export function defaultSettings(): Settings {
     soundVolume: 0.48,
     reduceMotion: prefersReducedMotion(),
     textSize: 100,
+    keepScreenOn: true,
     showZoomButtons: false,
     difficulty: 'gentle',
     customWidth: 12,
@@ -273,6 +276,7 @@ export function sanitizeSettings(input: unknown): Settings {
     reduceMotion:
       typeof raw.reduceMotion === 'boolean' ? raw.reduceMotion : defaults.reduceMotion,
     textSize: normalizeTextSize(raw.textSize),
+    keepScreenOn: raw.keepScreenOn !== false,
     showZoomButtons: raw.showZoomButtons === true,
     difficulty,
     customWidth: clampBoardSize(

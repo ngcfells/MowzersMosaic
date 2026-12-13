@@ -49,6 +49,7 @@ import {
   type Puzzle,
 } from '../game/types';
 import { planCatArms } from './cat-arm';
+import { ScreenWake } from './wake-lock';
 import {
   type SceneStage,
   MOO_MS,
@@ -408,6 +409,9 @@ export class MosaicApp {
   private readonly highScoresToggle = byId<HTMLInputElement>('high-scores-toggle');
   private readonly motionToggle = byId<HTMLInputElement>('motion-toggle');
   private readonly textSizeSelect = byId<HTMLSelectElement>('text-size');
+  private readonly screenOnToggle = byId<HTMLInputElement>('screen-on-toggle');
+  private readonly screenOnHelp = byId<HTMLSpanElement>('screen-on-help');
+  private readonly screenWake = new ScreenWake();
   private readonly zoomButtonsRow = byId<HTMLLabelElement>('zoom-buttons-row');
   private readonly zoomButtonsToggle = byId<HTMLInputElement>('zoom-buttons-toggle');
   private readonly installButton = byId<HTMLButtonElement>('install-button');
@@ -494,6 +498,7 @@ export class MosaicApp {
     applyTheme(this.settings.theme);
     applyMotionPreference(this.settings);
     applyTextSize(this.settings);
+    this.screenWake.setEnabled(this.settings.keepScreenOn);
     this.applyGameClasses();
 
     this.musicPlayer = new MusicPlayer(this.musicAudio, (state) =>
@@ -875,6 +880,12 @@ export class MosaicApp {
           : 'High scores off. Saved scores stay on this device.',
       );
     });
+    this.screenOnToggle.addEventListener('change', () => {
+      this.settings.keepScreenOn = this.screenOnToggle.checked;
+      this.screenWake.setEnabled(this.settings.keepScreenOn);
+      saveSettings(this.settings);
+      this.announce(this.settings.keepScreenOn ? 'Screen stays on.' : 'Screen may turn off.');
+    });
     this.textSizeSelect.addEventListener('change', () => {
       this.settings.textSize = normalizeTextSize(Number(this.textSizeSelect.value));
       applyTextSize(this.settings);
@@ -1156,6 +1167,12 @@ export class MosaicApp {
     for (const { input, key } of this.featureToggles) input.checked = settings[key];
     this.shuffleEffectSelect.value = settings.shuffleEffect;
     this.textSizeSelect.value = String(settings.textSize);
+    this.screenOnToggle.checked = settings.keepScreenOn;
+    if (!this.screenWake.supported) {
+      this.screenOnToggle.disabled = true;
+      this.screenOnHelp.textContent =
+        'This browser cannot keep the screen on. Your device settings decide when it turns off.';
+    }
 
     this.hintButton.hidden = !settings.hintsEnabled;
     if (!settings.hintsEnabled) this.hideHint();
