@@ -401,6 +401,55 @@
             </p>
           </div>
 
+          <div class="field">
+            <label for="win-effect">Win effect</label>
+            <select id="win-effect">
+              <option value="confetti">Confetti</option>
+              <option value="stars">Shooting stars</option>
+              <option value="fireworks">Fireworks</option>
+              <option value="sparkles">Soft sparkles</option>
+              <option value="holiday">Holiday sleigh and snow</option>
+              <option value="random">Random</option>
+              <option value="none">No effect</option>
+            </select>
+            <p class="field-help">
+              The effect shows after a win. Random picks one of the four everyday effects.
+              Reduce Motion/Animations turns it off.
+            </p>
+          </div>
+
+          <div class="field">
+            <label for="shuffle-effect">New puzzle animation</label>
+            <select id="shuffle-effect">
+              <option value="paws">Cat arms</option>
+              <option value="dog">Dog tail</option>
+              <option value="ufo">Flying saucers</option>
+              <option value="mechs">Mech battle</option>
+              <option value="sleigh">Holiday sleigh</option>
+              <option value="tiles">Flying tiles only</option>
+              <option value="random">Random</option>
+              <option value="none">None</option>
+            </select>
+            <p class="field-help">
+              Cat arms bat tiles off the board, a dog tail wags them away, flying saucers beam them
+              up (watch for cows, aliens and tanks), two mechs fight over the board until smoke
+              clears to the new one, or a sleigh drops presents on it through the snow. Random picks
+              one of the everyday animations; Holiday 2026 Theming uses the sleigh. Reduce
+              Motion/Animations turns the animation off.
+            </p>
+          </div>
+
+          <label class="switch-row" for="screen-on-toggle">
+            <span class="switch-copy">
+              <span class="switch-title">Keep screen on</span>
+              <span id="screen-on-help" class="switch-help">
+                Stops the screen dimming or locking while the game is open, however long you
+                think. Uses a little more battery.
+              </span>
+            </span>
+            <input id="screen-on-toggle" type="checkbox" role="switch" aria-describedby="screen-on-help" />
+          </label>
+
           <label class="switch-row" for="high-scores-toggle">
             <span class="switch-copy">
               <span class="switch-title">High scores</span>
@@ -607,7 +656,7 @@
           </div>
         </details>
 
-        <details class="settings-section" open aria-labelledby="settings-access-title">
+        <details class="settings-section" aria-labelledby="settings-access-title">
           <summary><h3 id="settings-access-title">Accessibility</h3></summary>
 
           <div class="field">
@@ -627,55 +676,6 @@
               below, or zoom.
             </p>
           </div>
-
-          <div class="field">
-            <label for="win-effect">Win effect</label>
-            <select id="win-effect">
-              <option value="confetti">Confetti</option>
-              <option value="stars">Shooting stars</option>
-              <option value="fireworks">Fireworks</option>
-              <option value="sparkles">Soft sparkles</option>
-              <option value="holiday">Holiday sleigh and snow</option>
-              <option value="random">Random</option>
-              <option value="none">No effect</option>
-            </select>
-            <p class="field-help">
-              The effect shows after a win. Random picks one of the four everyday effects.
-              Reduce Motion/Animations turns it off.
-            </p>
-          </div>
-
-          <div class="field">
-            <label for="shuffle-effect">New puzzle animation</label>
-            <select id="shuffle-effect">
-              <option value="paws">Cat arms</option>
-              <option value="dog">Dog tail</option>
-              <option value="ufo">Flying saucers</option>
-              <option value="mechs">Mech battle</option>
-              <option value="sleigh">Holiday sleigh</option>
-              <option value="tiles">Flying tiles only</option>
-              <option value="random">Random</option>
-              <option value="none">None</option>
-            </select>
-            <p class="field-help">
-              Cat arms bat tiles off the board, a dog tail wags them away, flying saucers beam them
-              up (watch for cows, aliens and tanks), two mechs fight over the board until smoke
-              clears to the new one, or a sleigh drops presents on it through the snow. Random picks
-              one of the everyday animations; Holiday 2026 Theming uses the sleigh. Reduce
-              Motion/Animations turns the animation off.
-            </p>
-          </div>
-
-          <label class="switch-row" for="screen-on-toggle">
-            <span class="switch-copy">
-              <span class="switch-title">Keep screen on</span>
-              <span id="screen-on-help" class="switch-help">
-                Stops the screen dimming or locking while the game is open, however long you
-                think. Uses a little more battery.
-              </span>
-            </span>
-            <input id="screen-on-toggle" type="checkbox" role="switch" aria-describedby="screen-on-help" />
-          </label>
 
           <label class="switch-row" for="motion-toggle">
             <span class="switch-copy">

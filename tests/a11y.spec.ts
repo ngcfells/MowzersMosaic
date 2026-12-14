@@ -66,6 +66,8 @@ test('settings, theme, difficulty and help have no WCAG A/AA axe issues', async 
   await page.locator('#settings-button').click();
   await expect(page.locator('#settings-dialog')).toBeVisible();
   await expectNoAxeViolations(page, 'settings');
+  await page.locator('#settings-access-title').click();
+  await expectNoAxeViolations(page, 'settings with Accessibility open');
   const touchScreen = await page.evaluate(() => navigator.maxTouchPoints > 0);
   if (touchScreen) {
     await expect(page.locator('#zoom-buttons-row')).toBeVisible();
@@ -1141,6 +1143,7 @@ test.describe('touch input', () => {
 
     await page.locator('#settings-button').tap();
     await expect(page.locator('#settings-dialog')).toBeVisible();
+    await page.locator('#settings-access-title').tap();
     await expect(page.locator('#zoom-buttons-row')).toBeVisible();
     await expect(page.locator('#zoom-buttons-toggle')).not.toBeChecked();
     await page.getByRole('button', { name: 'Done' }).tap();
@@ -1409,6 +1412,7 @@ test.describe('touch input', () => {
     await expect(page.locator('#board-tools')).toBeHidden();
 
     await page.locator('#settings-button').tap();
+    await page.locator('#settings-access-title').tap();
     await expect(page.locator('#zoom-buttons-row')).toBeVisible();
     const toggle = page.locator('#zoom-buttons-toggle');
     await expect(toggle).not.toBeChecked();
@@ -1431,6 +1435,7 @@ test.describe('touch input', () => {
     await expect(page.locator('#board-zoom-label')).toHaveText('Board zoom');
 
     await page.locator('#settings-button').tap();
+    await page.locator('#settings-access-title').tap();
     await expect(toggle).toBeChecked();
     await toggle.uncheck();
     await page.getByRole('button', { name: 'Done' }).tap();

@@ -1284,6 +1284,12 @@ input[type='text'][aria-invalid='true'] {
   background: var(--wash);
 }
 
+.music-picker .field-help,
+.music-picker .switch-help,
+.music-picker .music-choice-detail {
+  color: var(--ink);
+}
+
 .music-select-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -553,6 +553,28 @@ test('the screen is kept on while playing and can be allowed to turn off', async
   await page.locator('#settings-button').click();
   await expect(toggle).not.toBeChecked();
 });
+
+test('Play holds the win, animation and screen settings, and Accessibility starts closed', async ({
+  page,
+}) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  const play = page.locator('details').filter({ has: page.locator('#settings-play-title') });
+  const access = page.locator('details').filter({ has: page.locator('#settings-access-title') });
+
+  await expect(play).toHaveAttribute('open', /.*/);
+  await expect(access).not.toHaveAttribute('open', /.*/);
+  for (const id of ['win-effect', 'shuffle-effect', 'screen-on-toggle']) {
+    await expect(play.locator(`#${id}`)).toBeVisible();
+    await expect(access.locator(`#${id}`)).toHaveCount(0);
+  }
+  await expect(page.locator('#motion-toggle')).toBeHidden();
+
+  await page.locator('#settings-access-title').click();
+  await expect(access).toHaveAttribute('open', /.*/);
+  await expect(page.locator('#motion-toggle')).toBeVisible();
+});
+
 test('the tile icon opens About, with a note, Exit game and Close', async ({ page }) => {
   await openGame(page);
   const about = page.locator('#about-button');
