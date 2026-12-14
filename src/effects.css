@@ -1460,6 +1460,38 @@
   }
 }
 
+/* ---------- Win: tile wave ---------- */
+
+.wave-tile {
+  position: absolute;
+  border-radius: 14%;
+  background: var(--color, var(--accent));
+  opacity: 0;
+  transform-origin: 50% 100%;
+  animation: tile-wave-rise 700ms cubic-bezier(0.3, 0.1, 0.4, 1) var(--delay, 0ms) both;
+  pointer-events: none;
+}
+
+/* Each tile lifts into the crest, holds for a moment, then settles back onto the page. */
+@keyframes tile-wave-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(0) rotate(var(--tilt, 0deg)) scale(0.86);
+  }
+  35% {
+    opacity: 0.9;
+    transform: translateY(calc(var(--lift, 26px) * -1)) rotate(var(--tilt, 0deg)) scale(1.04);
+  }
+  68% {
+    opacity: 0.74;
+    transform: translateY(calc(var(--lift, 26px) * 0.15)) rotate(0deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(0) rotate(0deg) scale(0.96);
+  }
+}
+
 /* ---------- Win: confetti ---------- */
 
 .confetti-piece {
@@ -1870,6 +1902,7 @@
   .tank-fish-wiggle,
   .tank-bubble,
   .robot-stack-block,
+  .wave-tile,
   .paint-drop,
   .paint-pool,
   .paint-lobe,
@@ -1900,6 +1933,7 @@
 .reduce-motion .tank-fish-wiggle,
 .reduce-motion .tank-bubble,
 .reduce-motion .robot-stack-block,
+.reduce-motion .wave-tile,
 .reduce-motion .paint-drop,
 .reduce-motion .paint-pool,
 .reduce-motion .paint-lobe,

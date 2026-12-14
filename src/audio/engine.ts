@@ -17,7 +17,8 @@ export type SceneSound =
   | 'bubble'
   | 'servo'
   | 'clank'
-  | 'splat';
+  | 'splat'
+  | 'wave';
 
 /** A sound at a moment of a scene, in ms from its start. */
 export interface SoundCue {
@@ -313,6 +314,12 @@ export class AudioEngine {
       case 'bubble': // a bubble rising through water
         this.glide(now, 0.14, 'sine', 300, 820, 0.075);
         this.glide(now + 0.015, 0.09, 'triangle', 700, 1180, 0.028);
+        break;
+      case 'wave': // a wave of tiles rolling across the page
+        this.noiseBurst(now, 1.1, 'bandpass', 300, 1500, 0.11, 0.7, 0.45);
+        for (let step = 0; step < 8; step += 1) {
+          this.tone(300 + step * 48, now + 0.12 + step * 0.11, 0.16, 'triangle', 0.03);
+        }
         break;
       case 'stamp': // a rubber stamp pressed down on paper
         this.glide(now, 0.18, 'sine', 210, 58, 0.3);

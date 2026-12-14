@@ -4410,6 +4410,7 @@ export class MosaicApp {
     else if (effect === 'fireworks') this.buildFireworks();
     else if (effect === 'stamp') this.buildStamp();
     else if (effect === 'splat') this.buildPaintSplash();
+    else if (effect === 'wave') this.buildTileWave();
     else if (effect === 'holiday') {
       playHolidayWin(this.celebrationLayer, {
         width: this.celebrationLayer.clientWidth || window.innerWidth,
@@ -4614,6 +4615,39 @@ export class MosaicApp {
       splash.append(droplet);
     }
     this.celebrationLayer.append(splash);
+  }
+
+  /** A wave of small mosaic tiles rolls across the page, each one lifting and settling. */
+  private buildTileWave(): void {
+    const width = this.celebrationLayer.clientWidth || window.innerWidth;
+    const height = this.celebrationLayer.clientHeight || window.innerHeight;
+    const colors = ['var(--accent)', 'var(--filled)', 'var(--board)'];
+    // One band of tiles across the page. A short stagger per tile makes the crest travel.
+    const columns = clamp(Math.round(width / 52), 8, 26);
+    const step = width / columns;
+    const size = step * 0.66;
+    // Above the win sheet, so the whole crest stays in view.
+    const bandTop = height * 0.34;
+    const stagger = 50;
+    for (let row = 0; row < 3; row += 1) {
+      for (let col = 0; col < columns; col += 1) {
+        const tile = document.createElement('span');
+        tile.className = 'wave-tile';
+        tile.style.left = `${(col * step + (row % 2 === 1 ? step / 2 : 0)).toFixed(1)}px`;
+        tile.style.top = `${(bandTop + row * size * 0.9 - size / 2).toFixed(1)}px`;
+        tile.style.width = `${size.toFixed(1)}px`;
+        tile.style.height = `${size.toFixed(1)}px`;
+        tile.style.setProperty('--delay', `${col * stagger + row * stagger * 0.5}ms`);
+        tile.style.setProperty('--tilt', `${(-14 + Math.random() * 28).toFixed(1)}deg`);
+        tile.style.setProperty('--lift', `${(size * (0.9 + row * 0.25)).toFixed(1)}px`);
+        tile.style.setProperty(
+          '--color',
+          colors[(col + row) % colors.length] ?? 'var(--accent)',
+        );
+        this.celebrationLayer.append(tile);
+      }
+    }
+    window.setTimeout(() => this.audio.playEffect('wave'), 140);
   }
 
   /** Soft four-point sparkles twinkle in place, drifting up a little as they glow. */
