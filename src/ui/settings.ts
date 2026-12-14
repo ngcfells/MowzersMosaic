@@ -83,7 +83,7 @@ export function pickRandomShuffleEffect(
 
 export const BOOKMARK_ICON_LABELS: Record<BookmarkIcon, string> = {
   star: 'Star',
-  bookmark: 'Bookmark',
+  bookmark: 'Ribbon',
   flag: 'Flag',
 };
 

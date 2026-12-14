@@ -74,9 +74,11 @@ Icons from [game-icons.net](https://game-icons.net), used under
 fill and stroke colors to `currentColor` for theme support and adds class and
 accessibility attributes. The artwork paths are unchanged.
 
+The bookmark ribbon (`src/assets/icons/bookmark.svg`) is original artwork for
+Mosaic Plus.
+
 | File | Icon | Author |
 | --- | --- | --- |
-| `src/assets/icons/bookmark.svg` | Bookmark | Lorc |
 | `src/assets/icons/check-mark.svg` | Check mark | Delapouite |
 | `src/assets/icons/cross-mark.svg` | Cross mark | Lorc |
 | `src/assets/icons/flag.svg` | Flying flag | Lorc |

@@ -338,9 +338,14 @@ test('the bookmark icon starts as the star and can change to a flag or bookmark'
   await select.selectOption('flag');
   await expect(icon).toHaveAttribute('viewBox', '0 0 512 512');
   await expect(icon.locator('path')).toHaveAttribute('fill', 'currentColor');
+  await expect(
+    page.locator('#bookmark-icon option[value="bookmark"]'),
+    'the ribbon option is named Ribbon',
+  ).toHaveText('Ribbon');
   await select.selectOption('bookmark');
   await expect(select).toHaveValue('bookmark');
-  await expect(icon).toHaveAttribute('viewBox', '0 0 512 512');
+  await expect(icon).toHaveAttribute('viewBox', '0 0 24 24');
+  await expect(icon.locator('path')).toHaveAttribute('fill', 'currentColor');
 });
 
 test('custom puzzle only starts when checked and keeps the last custom values', async ({

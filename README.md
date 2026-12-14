@@ -57,7 +57,7 @@ A native wrapper is a later step. There is no Android SDK, Gradle or adb on the 
 - A quick tap turns an unknown square filled, a filled square clear, and a clear square unknown again. Press and hold goes the other way: unknown to clear, clear to filled, filled to unknown.
 - Tap or hold, then drag into the next squares: each square you pass over gets the mark the first square just got. One Undo removes the whole stroke.
 - On a computer, left-click is a tap and right-click is a hold; drag with either. Settings can switch tapping to always fill, clear or erase instead.
-- The icon between Undo and Redo is a bookmark of the board. Settings can make it a star, bookmark or flag. Press it to save the board as it is. Later, press it to go back to that board (it asks first); press and hold it, or double-click it, to save a new bookmark in its place (it asks first). The icon is the board's colour while you are at the bookmark, red once you have played past it, and amber when Undo has taken you to before it. The bookmark and your Undo history are saved with the game.
+- The icon between Undo and Redo is a bookmark of the board. Settings can make it a star, ribbon or flag. Press it to save the board as it is. Later, press it to go back to that board (it asks first); press and hold it, or double-click it, to save a new bookmark in its place (it asks first). The icon is the board's colour while you are at the bookmark, red once you have played past it, and amber when Undo has taken you to before it. The bookmark and your Undo history are saved with the game.
 - The tile icon beside the name opens **About Mosaic Plus**: a note on why the game was made, an **Exit game** button (it saves the game and closes the window, or says it is safe to close the tab when the browser keeps it open) and **Close**.
 - The music note in the top bar turns music on or off straight away; a line through the note means music is off. It uses the same switch as the **Music** control in Settings.
 - The ☰ menu holds Puzzle size, Take a tour, High scores, Share puzzle, Your mosaics, Credits and **Hide top bar**, which folds the top bar away for a bigger board (a small tab brings it back). On phones the puzzle size is also in Settings.
@@ -147,7 +147,7 @@ Icons are from [game-icons.net](https://game-icons.net), used under [CC BY 3.0](
 
 - Musical notes, Sound on, Palette, Settings knobs, Check mark — Delapouite
 - Hearing disabled — Skoll
-- Trophy, Cross mark, Bookmark and Flag — Lorc
+- Trophy, Cross mark and Flag — Lorc
 - Help — sbed
 
 The SVG colors and accessibility attributes were changed; the artwork paths are unchanged.

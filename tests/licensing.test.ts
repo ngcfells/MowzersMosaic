@@ -26,7 +26,9 @@ describe('project licensing', () => {
     expect(publicNotices).toContain('Trevor Truran');
     expect(publicNotices).toContain('Shane Ivers');
     expect(publicNotices).toContain('[LICENSE](/LICENSE.txt)');
-    expect(publicNotices).toContain('| `src/assets/icons/bookmark.svg` | Bookmark | Lorc |');
+    expect(publicNotices).toContain(
+      'The bookmark ribbon (`src/assets/icons/bookmark.svg`) is original artwork for',
+    );
     expect(publicNotices).toContain('| `src/assets/icons/flag.svg` | Flying flag | Lorc |');
     expect(publicNotices).toContain('spurioustransients');
     expect(publicNotices).toContain('CC0 1.0');
