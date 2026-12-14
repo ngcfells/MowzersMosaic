@@ -180,6 +180,7 @@ describe('feedback settings', () => {
     expect(sanitizeSettings({ shuffleEffect: 'gust' }).shuffleEffect).toBe('gust');
     expect(sanitizeSettings({ shuffleEffect: 'fish' }).shuffleEffect).toBe('fish');
     expect(sanitizeSettings({ shuffleEffect: 'robot' }).shuffleEffect).toBe('robot');
+    expect(sanitizeSettings({ shuffleEffect: 'crab' }).shuffleEffect).toBe('crab');
   });
 
   it('defaults tile marks off and accepts a random win effect', () => {
@@ -218,18 +219,19 @@ describe('feedback settings', () => {
 
   it('picks only an everyday effect for random new puzzles', () => {
     expect(pickRandomShuffleEffect(() => 0)).toBe('paws');
-    expect(pickRandomShuffleEffect(() => 0.19)).toBe('dog');
-    expect(pickRandomShuffleEffect(() => 0.31)).toBe('ufo');
-    expect(pickRandomShuffleEffect(() => 0.44)).toBe('mechs');
-    expect(pickRandomShuffleEffect(() => 0.56)).toBe('tiles');
-    expect(pickRandomShuffleEffect(() => 0.69)).toBe('gust');
-    expect(pickRandomShuffleEffect(() => 0.81)).toBe('fish');
-    expect(pickRandomShuffleEffect(() => 0.99)).toBe('robot');
+    expect(pickRandomShuffleEffect(() => 0.15)).toBe('dog');
+    expect(pickRandomShuffleEffect(() => 0.25)).toBe('ufo');
+    expect(pickRandomShuffleEffect(() => 0.38)).toBe('mechs');
+    expect(pickRandomShuffleEffect(() => 0.47)).toBe('tiles');
+    expect(pickRandomShuffleEffect(() => 0.58)).toBe('gust');
+    expect(pickRandomShuffleEffect(() => 0.69)).toBe('fish');
+    expect(pickRandomShuffleEffect(() => 0.8)).toBe('robot');
+    expect(pickRandomShuffleEffect(() => 0.95)).toBe('crab');
   });
 
   it('adds checkers and chess to random new puzzles only on a large board', () => {
-    expect(pickRandomShuffleEffect(() => 0.56)).toBe('tiles');
-    expect(pickRandomShuffleEffect(() => 0.8, true)).toBe('checkers');
+    expect(pickRandomShuffleEffect(() => 0.47)).toBe('tiles');
+    expect(pickRandomShuffleEffect(() => 0.88, true)).toBe('checkers');
     expect(pickRandomShuffleEffect(() => 0.99, true)).toBe('chess');
   });
 

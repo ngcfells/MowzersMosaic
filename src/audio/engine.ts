@@ -19,7 +19,10 @@ export type SceneSound =
   | 'clank'
   | 'splat'
   | 'wave'
-  | 'shutter';
+  | 'shutter'
+  | 'chomp'
+  | 'scuttle'
+  | 'splash';
 
 /** A sound at a moment of a scene, in ms from its start. */
 export interface SoundCue {
@@ -321,6 +324,23 @@ export class AudioEngine {
         for (let step = 0; step < 8; step += 1) {
           this.tone(300 + step * 48, now + 0.12 + step * 0.11, 0.16, 'triangle', 0.03);
         }
+        break;
+      case 'chomp': // a crab biting a number off a tile
+        this.noiseBurst(now, 0.09, 'bandpass', 2600, 600, 0.18, 1.4, 0.002);
+        this.glide(now, 0.09, 'triangle', 240, 90, 0.1);
+        this.tone(1200, now + 0.01, 0.05, 'square', 0.02);
+        break;
+      case 'scuttle': // small claws tapping over the tiles
+        for (let step = 0; step < 3; step += 1) {
+          this.noiseBurst(now + step * 0.055, 0.028, 'bandpass', 4200, 2800, 0.09, 2.6, 0.002);
+          this.tone(1500 + step * 120, now + step * 0.055, 0.03, 'triangle', 0.022);
+        }
+        break;
+      case 'splash': // a wave breaking over the board
+        this.noiseBurst(now, 0.9, 'lowpass', 2400, 260, 0.34, 0.8, 0.006);
+        this.noiseBurst(now + 0.06, 0.55, 'bandpass', 700, 3000, 0.16, 0.9, 0.04);
+        this.glide(now + 0.04, 0.5, 'sine', 300, 62, 0.16);
+        this.noiseBurst(now + 0.42, 0.7, 'lowpass', 1500, 200, 0.14, 0.8, 0.1);
         break;
       case 'shutter': // a camera shutter clicking as the print slides out
         this.noiseBurst(now, 0.05, 'bandpass', 3800, 2600, 0.2, 2.4, 0.002);

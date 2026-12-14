@@ -385,6 +385,23 @@ test('the fish tank swims fish and bubbles across the board', async ({ page }) =
   await expect(layer).toBeHidden({ timeout: 15_000 });
 });
 
+test('a crab eats the numbers and a wave ends the new-puzzle scene', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await page.locator('#shuffle-effect').selectOption('crab');
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  await page.locator('#new-puzzle-button').click();
+  const layer = page.locator('#paw-shuffle-layer');
+  await expect(layer).toBeVisible({ timeout: 15_000 });
+  await expect(layer.locator('.crab-svg')).toHaveCount(1);
+  await expect(page.locator('#status-text')).toContainText('crab');
+  expect(await layer.locator('.crab-crumb').count()).toBeGreaterThanOrEqual(1);
+  expect(await layer.locator('.crab-discard').count()).toBeGreaterThanOrEqual(1);
+  await expect(layer.locator('.crab-wave')).toHaveCount(1);
+  await expect(layer).toBeHidden({ timeout: 15_000 });
+});
+
 test('the robot arm reaches in, sweeps tiles and stacks a neat pile', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();

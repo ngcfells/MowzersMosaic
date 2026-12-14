@@ -1246,6 +1246,271 @@
   }
 }
 
+/* ---------- Shuffle: crab feast (src/ui/crab.ts) ---------- */
+
+.paw-shuffle-layer {
+  --crab-shell-1: color-mix(in srgb, #e0693f 88%, var(--page));
+  --crab-shell-2: color-mix(in srgb, #b8402a 82%, var(--page));
+  --crab-claw: color-mix(in srgb, #ef8a5c 86%, var(--page));
+  --crab-leg: color-mix(in srgb, #c4522f 84%, var(--page));
+  --sea-1: color-mix(in srgb, #2b7f92 84%, var(--page));
+  --sea-2: color-mix(in srgb, #5fb3bc 76%, var(--page));
+}
+
+.crab {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.crab-hop,
+.crab-wiggle {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The crab rocks a little as it walks. */
+.crab-wiggle {
+  animation: crab-bob 260ms ease-in-out infinite alternate;
+}
+
+.crab-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 6px 6px rgb(0 0 0 / 22%));
+}
+
+.crab-shell {
+  fill: var(--crab-shell-1);
+  stroke: var(--crab-shell-2);
+  stroke-width: 2.5;
+}
+
+.crab-ridge {
+  stroke: color-mix(in srgb, var(--crab-shell-2) 72%, transparent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+
+.crab-spot {
+  fill: var(--crab-shell-2);
+  opacity: 0.5;
+}
+
+.crab-arm {
+  fill: none;
+  stroke: var(--crab-shell-2);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.crab-pincer {
+  fill: var(--crab-claw);
+  stroke: var(--crab-shell-2);
+  stroke-width: 2;
+}
+
+.crab-leg {
+  fill: none;
+  stroke: var(--crab-leg);
+  stroke-width: 5;
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: crab-leg-step 220ms ease-in-out infinite alternate;
+}
+
+.crab-leg:nth-child(2n) {
+  animation-delay: 110ms;
+}
+
+.crab-claw {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: crab-claw-snap 1600ms ease-in-out infinite;
+}
+
+.crab-claw-right {
+  animation-delay: 800ms;
+}
+
+.crab-eye {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: crab-eye-look 2400ms ease-in-out infinite;
+}
+
+.crab-stalk {
+  fill: none;
+  stroke: var(--crab-shell-2);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.crab-ball {
+  fill: var(--page);
+  stroke: var(--crab-shell-2);
+  stroke-width: 2;
+}
+
+.crab-pupil {
+  fill: #14130f;
+}
+
+.crab-mouth {
+  stroke: color-mix(in srgb, #6b1d10 82%, transparent);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+@keyframes crab-bob {
+  from {
+    transform: translateY(-2.5%) rotate(-1.5deg);
+  }
+  to {
+    transform: translateY(2.5%) rotate(1.5deg);
+  }
+}
+
+@keyframes crab-leg-step {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(9deg);
+  }
+}
+
+@keyframes crab-claw-snap {
+  0%,
+  58%,
+  100% {
+    rotate: 0deg;
+  }
+  72% {
+    rotate: -14deg;
+  }
+  84% {
+    rotate: 6deg;
+  }
+}
+
+@keyframes crab-eye-look {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  35% {
+    rotate: -6deg;
+  }
+  68% {
+    rotate: 5deg;
+  }
+}
+
+/* A clue number lifted off its tile, shrinking into the crab's mouth. */
+.crab-crumb {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--ink) 24%, transparent);
+  background: var(--page);
+  box-shadow: 0 2px 7px rgb(0 0 0 / 26%);
+  color: var(--ink);
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+}
+
+/* The tile the crab leaves behind, thrown off the board. */
+.crab-discard {
+  z-index: 2;
+}
+
+/* The wave that ends the scene: water climbs over the board and the crab, with a foam crest. */
+.crab-wave {
+  position: absolute;
+  z-index: 3;
+  overflow: hidden;
+  border-radius: 22px;
+  pointer-events: none;
+}
+
+.crab-water {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    var(--sea-2) 0%,
+    var(--sea-1) 34%,
+    color-mix(in srgb, var(--sea-1) 74%, #0b3944) 100%
+  );
+  will-change: translate;
+}
+
+.crab-crest {
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  top: -2%;
+  height: 9%;
+  border-radius: 48% 52% 22% 26% / 100% 100% 30% 34%;
+  background: linear-gradient(
+    180deg,
+    #fdfdfb 0%,
+    rgba(255, 255, 255, 0.78) 62%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  opacity: 0.92;
+}
+
+@keyframes crab-foam-bob {
+  from {
+    transform: translateY(0) scale(1);
+  }
+  to {
+    transform: translateY(-6px) scale(1.06);
+  }
+}
+
+/* Round lumps of foam that ride the top of the water as it climbs. */
+.crab-foam {
+  position: absolute;
+  top: -9%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 42% 38%,
+    #ffffff 0%,
+    rgba(255, 255, 255, 0.82) 55%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: crab-foam-bob 900ms ease-in-out var(--foam-delay, 0ms) infinite alternate;
+}
+
+.crab-spray {
+  position: absolute;
+  z-index: 4;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    #ffffff,
+    rgba(255, 255, 255, 0.62) 62%,
+    rgba(255, 255, 255, 0.2) 100%
+  );
+  pointer-events: none;
+}
+
 /* ---------- Win: rubber stamp ---------- */
 
 .stamp-mark {
@@ -1997,6 +2262,16 @@
   .robot-stack-block,
   .wave-tile,
   .reveal-print,
+  .crab-leg,
+  .crab-claw,
+  .crab-eye,
+  .crab-wiggle,
+  .crab-crumb,
+  .crab-discard,
+  .crab-water,
+  .crab-crest,
+  .crab-foam,
+  .crab-spray,
   .paint-drop,
   .paint-pool,
   .paint-lobe,
@@ -2029,6 +2304,16 @@
 .reduce-motion .robot-stack-block,
 .reduce-motion .wave-tile,
 .reduce-motion .reveal-print,
+.reduce-motion .crab-leg,
+.reduce-motion .crab-claw,
+.reduce-motion .crab-eye,
+.reduce-motion .crab-wiggle,
+.reduce-motion .crab-crumb,
+.reduce-motion .crab-discard,
+.reduce-motion .crab-water,
+.reduce-motion .crab-crest,
+.reduce-motion .crab-foam,
+.reduce-motion .crab-spray,
 .reduce-motion .paint-drop,
 .reduce-motion .paint-pool,
 .reduce-motion .paint-lobe,

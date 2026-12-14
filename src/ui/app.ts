@@ -105,6 +105,7 @@ import { formatRatio, normalizeHex } from './contrast';
 import { planDogTail } from './dog-tail';
 import { playLeafGust, planLeafGust } from './leaf-gust';
 import { playFishTank, planFishTank } from './fish-tank';
+import { planCrabScene, playCrabScene } from './crab';
 import { planRobotArm, planRobotStack, playRobotStack } from './robot-arm';
 import { hydrateIcons, iconSvg, setIcon } from './icons';
 import { hasSeenWelcome, markWelcomeSeen } from './welcome';
@@ -238,6 +239,7 @@ const SHUFFLE_EFFECTS: Record<
   gust: { status: 'A gust of wind is blowing the leaves and tiles across the board…', drops: 2 },
   fish: { status: 'Fish are swimming across the board and nudging the tiles away…', drops: 2 },
   robot: { status: 'A robot arm is stacking the tiles into a neat pile…', drops: 3 },
+  crab: { status: 'A crab is eating the numbers and tossing the empty tiles away…', drops: 0 },
   ufo: { status: 'Flying saucers are beaming the tiles up…', drops: 0 },
   mechs: { status: 'Two mechs are fighting over the board…', drops: 0 },
   checkers: { status: 'Two sides are playing checkers on the board…', drops: 0 },
@@ -2620,6 +2622,7 @@ export class MosaicApp {
     if (
       kind === 'ufo' ||
       kind === 'mechs' ||
+      kind === 'crab' ||
       kind === 'sleigh' ||
       kind === 'checkers' ||
       kind === 'chess'
@@ -2704,7 +2707,7 @@ export class MosaicApp {
    * the shuffle layer. The mechs end under a smokescreen that thins out over the new board.
    */
   private playScene(
-    kind: 'ufo' | 'mechs' | 'sleigh' | 'checkers' | 'chess',
+    kind: 'ufo' | 'mechs' | 'crab' | 'sleigh' | 'checkers' | 'chess',
     puzzle: Puzzle,
     token: number,
     view: Size,
@@ -2752,6 +2755,11 @@ export class MosaicApp {
           if (token === this.generationToken) this.audio.playMoo(MOO_MS / 1000);
         }, Math.max(0, arrival - MOO_MS));
       }
+    } else if (kind === 'crab') {
+      const plan = planCrabScene(stage);
+      duration = plan.duration;
+      taken = playCrabScene(this.shuffleLayer, plan, stage, cells);
+      this.playCues(plan.sounds, token);
     } else if (kind === 'sleigh') {
       const plan = planSleighScene(stage);
       duration = plan.duration;

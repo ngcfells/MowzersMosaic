@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import { CRAB_ENTER, CRAB_STEP, planCrabScene } from '../src/ui/crab';
+import type { SceneStage } from '../src/ui/scenes';
+
+function makeStage(): SceneStage {
+  const tiles: SceneStage['tiles'] = [];
+  for (let row = 0; row < 6; row += 1) {
+    for (let col = 0; col < 6; col += 1) {
+      tiles.push({ x: 60 + col * 40, y: 200 + row * 40, size: 36 });
+    }
+  }
+  return {
+    table: { left: 20, top: 160, right: 320, bottom: 480 },
+    board: { left: 24, top: 164, right: 316, bottom: 476 },
+    tiles,
+    view: { width: 360, height: 700 },
+  };
+}
+
+describe('crab feast', () => {
+  it('walks across the board from the side it enters on', () => {
+    const stage = makeStage();
+    const plan = planCrabScene(stage, () => 0.2);
+    expect(plan.side).toBe('left');
+    expect(plan.stops.length).toBeGreaterThanOrEqual(6);
+    expect(plan.stops.length).toBeLessThanOrEqual(12);
+    for (const stop of plan.stops) {
+      expect(stop.x).toBeGreaterThanOrEqual(stage.table.left);
+      expect(stop.x).toBeLessThanOrEqual(stage.table.right);
+    }
+    // The crab moves one way across the board, never back over a tile it ate.
+    const visited = new Set(plan.stops.map((stop) => stop.tile));
+    expect(visited.size).toBe(plan.stops.length);
+    const xs = plan.stops.map((stop) => stop.x);
+    expect(xs).toEqual([...xs].sort((a, b) => a - b));
+
+    const back = planCrabScene(stage, () => 0.8);
+    expect(back.side).toBe('right');
+    const backXs = back.stops.map((stop) => stop.x);
+    expect(backXs).toEqual([...backXs].sort((a, b) => b - a));
+  });
+
+  it('bites each number before it moves on and ends under the wave', () => {
+    const plan = planCrabScene(makeStage(), () => 0.2);
+    for (const [index, stop] of plan.stops.entries()) {
+      expect(stop.at).toBe(CRAB_ENTER + index * CRAB_STEP);
+      expect(stop.bite).toBeGreaterThan(stop.at);
+      expect(stop.leave).toBeGreaterThanOrEqual(stop.bite);
+    }
+    const lastBite = plan.stops[plan.stops.length - 1]?.bite ?? 0;
+    expect(plan.waveFrom).toBeGreaterThan(lastBite);
+    expect(plan.duration).toBeGreaterThan(plan.waveFrom + plan.waveMs);
+  });
+
+  it('crunches, scuttles and splashes in time order', () => {
+    const plan = planCrabScene(makeStage(), () => 0.2);
+    expect(plan.sounds.filter((cue) => cue.sound === 'chomp')).toHaveLength(plan.stops.length);
+    expect(plan.sounds.filter((cue) => cue.sound === 'scuttle').length).toBeGreaterThanOrEqual(3);
+    expect(plan.sounds.some((cue) => cue.sound === 'splash')).toBe(true);
+    const times = plan.sounds.map((cue) => cue.at);
+    expect(times).toEqual([...times].sort((a, b) => a - b));
+    const splash = plan.sounds.find((cue) => cue.sound === 'splash');
+    expect(splash?.at).toBeGreaterThan(plan.waveFrom - 1);
+  });
+});
