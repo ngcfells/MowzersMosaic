@@ -22,6 +22,19 @@ import { dailyLabel, dailySeed, readSharedPuzzle, shareUrl } from '../game/share
 import { isDailyComplete, markDailyComplete } from '../game/daily';
 import { randomSeed } from '../game/random';
 import {
+  PUZZLE_PACKS,
+  buildPackPuzzle,
+  findPack,
+  findPicture,
+  type PackPicture,
+} from '../game/packs';
+import {
+  countPackComplete,
+  isPictureComplete,
+  loadPackProgress,
+  markPictureComplete,
+} from '../game/pack-progress';
+import {
   CELL_CLEAR,
   CELL_FILLED,
   CELL_UNKNOWN,
@@ -614,6 +627,14 @@ export class MosaicApp {
   private readonly galleryList = byId<HTMLDivElement>('gallery-list');
   private readonly galleryEmpty = byId<HTMLParagraphElement>('gallery-empty');
   private readonly galleryClearButton = byId<HTMLButtonElement>('gallery-clear');
+  private readonly packsButton = byId<HTMLButtonElement>('packs-button');
+  private readonly packsDialog = byId<HTMLDialogElement>('packs-dialog');
+  private readonly packList = byId<HTMLDivElement>('pack-list');
+  private readonly packTitle = byId<HTMLHeadingElement>('pack-title');
+  private readonly packBlurb = byId<HTMLParagraphElement>('pack-blurb');
+  private readonly packProgress = byId<HTMLElement>('pack-progress');
+  private readonly packPictures = byId<HTMLDivElement>('pack-pictures');
+  private selectedPackId = PUZZLE_PACKS[0]?.id ?? 'nature';
 
   constructor() {
     this.settings = loadSettings();
@@ -1188,6 +1209,19 @@ export class MosaicApp {
     this.shareButton.addEventListener('click', () => this.openShare());
     this.copyShareButton.addEventListener('click', () => this.copyShareLink());
     this.galleryButton.addEventListener('click', () => this.openGallery());
+    this.packsButton.addEventListener('click', () => this.openPacks());
+    this.packList.addEventListener('click', (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const button = target.closest<HTMLButtonElement>('[data-pack]');
+      if (button?.dataset.pack) this.showPack(button.dataset.pack);
+    });
+    this.packPictures.addEventListener('click', (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const button = target.closest<HTMLButtonElement>('[data-picture]');
+      if (button?.dataset.picture) this.startPackPicture(this.selectedPackId, button.dataset.picture);
+    });
     this.galleryClearButton.addEventListener('click', () => this.confirmClearGallery());
     this.undoButton.addEventListener('click', () => this.undo());
     this.redoButton.addEventListener('click', () => this.redo());
@@ -2374,7 +2408,7 @@ export class MosaicApp {
 
   private startFromPuzzle(puzzle: Puzzle, shuffle: boolean): void {
     this.cancelPrefetch();
-    if (this.lastParams?.daily) this.lastParams = null;
+    if (this.lastParams?.daily || puzzle.pack) this.lastParams = null;
     if (this.activeGeneration) this.cancelGeneration(false);
     if (this.winDialog.open) this.winDialog.close();
     this.pauseSolveClock();
@@ -3208,7 +3242,7 @@ export class MosaicApp {
     this.board.setAttribute('aria-colcount', String(width));
     this.board.setAttribute(
       'aria-label',
-      `${difficultyName(game.puzzle.difficulty, width, height)} mosaic, ${width} columns by ${height} rows`,
+      `${this.boardName(game.puzzle)} mosaic, ${width} columns by ${height} rows`,
     );
     this.board.style.setProperty('--cols', String(width));
 
@@ -3932,9 +3966,7 @@ export class MosaicApp {
   private updateDifficultyChip(): void {
     const puzzle = this.game?.puzzle;
     if (puzzle) {
-      const name = puzzle.daily
-        ? 'Daily'
-        : difficultyName(puzzle.difficulty, puzzle.width, puzzle.height);
+      const name = puzzle.daily ? 'Daily' : this.boardName(puzzle);
       this.difficultyChipLabel.textContent = `${name} · ${puzzle.width}×${puzzle.height}`;
     } else {
       this.difficultyChipLabel.textContent = difficultyLabel(this.settings);
@@ -4195,6 +4227,7 @@ export class MosaicApp {
 
     const puzzle = game.puzzle;
     if (puzzle.daily === dailyLabel(new Date())) markDailyComplete();
+    if (puzzle.pack && puzzle.picture) markPictureComplete(puzzle.pack, puzzle.picture);
     this.updateDailyHeaderState();
     this.setWinDetail(puzzle);
     this.updateHintButton();
@@ -4286,7 +4319,7 @@ export class MosaicApp {
     const clueCount = puzzle.clues.filter((clue) => clue >= 0).length;
     const label = puzzle.daily
       ? `Daily · ${puzzle.daily}`
-      : `${difficultyName(puzzle.difficulty, puzzle.width, puzzle.height)} · ${puzzle.width} × ${puzzle.height}`;
+      : `${this.boardName(puzzle)} · ${puzzle.width} × ${puzzle.height}`;
     const entries = addGalleryEntry(loadGallery(), {
       id: `${puzzle.seed}-${puzzle.generatedAt}-${puzzle.width}x${puzzle.height}`,
       label,
@@ -4348,6 +4381,108 @@ export class MosaicApp {
       'This removes every saved mosaic on this device. Your current board stays.',
       'Clear gallery',
     );
+  }
+
+  private openPacks(): void {
+    this.renderPackList();
+    this.showPack(this.selectedPackId);
+    this.openDialog(this.packsDialog, '#pack-list [data-pack]');
+  }
+
+  private renderPackList(): void {
+    const saved = loadPackProgress();
+    this.packList.replaceChildren();
+    for (const pack of PUZZLE_PACKS) {
+      const done = countPackComplete(pack.id, saved);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'pack-choice';
+      button.dataset.pack = pack.id;
+      button.setAttribute('aria-pressed', String(pack.id === this.selectedPackId));
+      const name = document.createElement('span');
+      name.textContent = pack.name;
+      const count = document.createElement('span');
+      count.className = 'pack-choice-count';
+      count.textContent = `${done}/${pack.pictures.length}`;
+      button.append(name, count);
+      this.packList.append(button);
+    }
+  }
+
+  private showPack(id: string): void {
+    const pack = findPack(id) ?? PUZZLE_PACKS[0];
+    if (!pack) return;
+    this.selectedPackId = pack.id;
+    const saved = loadPackProgress();
+    const complete = countPackComplete(pack.id, saved);
+    for (const button of this.packList.querySelectorAll<HTMLButtonElement>('[data-pack]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.pack === pack.id));
+    }
+    this.packTitle.textContent = pack.name;
+    this.packBlurb.textContent = pack.blurb;
+    this.packProgress.textContent = `${complete} of ${pack.pictures.length} finished.`;
+    this.packPictures.replaceChildren();
+    for (const picture of pack.pictures) {
+      const done = isPictureComplete(pack.id, picture.id, saved);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'pack-picture';
+      button.dataset.picture = picture.id;
+      button.setAttribute(
+        'aria-label',
+        `${picture.name}${done ? ', finished' : ''}. Start this picture.`,
+      );
+      const name = document.createElement('span');
+      name.className = 'pack-name';
+      name.textContent = picture.name;
+      const check = document.createElement('span');
+      check.className = 'pack-check';
+      check.textContent = done ? 'Finished' : '';
+      check.setAttribute('aria-hidden', 'true');
+      button.append(this.pictureMark(picture), name, check);
+      this.packPictures.append(button);
+    }
+  }
+
+  /** The picture drawn from its rows of filled and clear squares. */
+  private pictureMark(picture: PackPicture): HTMLSpanElement {
+    const mark = document.createElement('span');
+    mark.className = 'pack-mark';
+    mark.setAttribute('aria-hidden', 'true');
+    picture.rows.forEach((row, y) => {
+      for (let x = 0; x < row.length; x += 1) {
+        if (row[x] !== '#') continue;
+        const tile = document.createElement('span');
+        tile.className = 'pack-mark-tile';
+        tile.style.left = `${x * 10}%`;
+        tile.style.top = `${y * 10}%`;
+        mark.append(tile);
+      }
+    });
+    return mark;
+  }
+
+  private startPackPicture(packId: string, pictureId: string): void {
+    const pack = findPack(packId);
+    const picture = pack ? findPicture(pack, pictureId) : undefined;
+    if (!pack || !picture) return;
+    const puzzle = buildPackPuzzle(pack, picture);
+    this.packsDialog.close();
+    const begin = () => this.startFromPuzzle(puzzle, false);
+    if (this.shouldConfirmNew()) {
+      this.showConfirm(
+        begin,
+        `Open ${picture.name}?`,
+        'Your current progress will be lost.',
+        'Open picture',
+      );
+    } else {
+      begin();
+    }
+  }
+
+  private boardName(puzzle: Puzzle): string {
+    return puzzle.pictureName ?? difficultyName(puzzle.difficulty, puzzle.width, puzzle.height);
   }
 
   private openShare(): void {
@@ -4808,7 +4943,7 @@ export class MosaicApp {
     const clueCount = puzzle.clues.filter((clue) => clue >= 0).length;
     const name = puzzle.daily
       ? `Daily mosaic · ${puzzle.daily}`
-      : difficultyName(puzzle.difficulty, puzzle.width, puzzle.height);
+      : this.boardName(puzzle);
     const parts = [
       name,
       `${puzzle.width} × ${puzzle.height}`,

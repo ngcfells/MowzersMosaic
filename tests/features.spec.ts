@@ -422,6 +422,30 @@ test('the tile wave rolls across the board at a win', async ({ page }) => {
   expect(await page.locator('.wave-tile').count()).toBeGreaterThanOrEqual(40);
 });
 
+test('puzzle packs open a picture board and mark it finished', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#menu-button').click();
+  await page.locator('#packs-button').click();
+  await expect(page.locator('#packs-dialog')).toBeVisible();
+  await expect(page.locator('#pack-list [data-pack]')).toHaveCount(10);
+  await expect(page.locator('#pack-pictures .pack-picture')).toHaveCount(10);
+
+  await page.locator('#pack-list [data-pack="space"]').click();
+  await expect(page.locator('#pack-title')).toHaveText('Space');
+  await page.locator('#pack-pictures [data-picture="rocket"]').click();
+  await expect(page.locator('.cell')).toHaveCount(100, { timeout: 15_000 });
+  await expect(page.locator('#difficulty-label')).toContainText('Rocket');
+
+  await solveBoard(page);
+  await page.keyboard.press('Escape');
+  await page.locator('#menu-button').click();
+  await page.locator('#packs-button').click();
+  await page.locator('#pack-list [data-pack="space"]').click();
+  await expect(page.locator('#pack-pictures [data-picture="rocket"] .pack-check')).toHaveText(
+    'Finished',
+  );
+});
+
 test('custom puzzle only starts when checked and keeps the last custom values', async ({
   page,
 }) => {

@@ -157,6 +157,9 @@
           <button id="menu-puzzle-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="difficulty-dialog">
             Choose puzzle
           </button>
+          <button id="packs-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="packs-dialog">
+            Puzzle packs
+          </button>
           <button id="tour-button" class="menu-item" type="button">
             Take a tour
           </button>
@@ -1509,6 +1512,40 @@
       <div class="dialog-actions">
         <button id="gallery-clear" class="button secondary" type="button">Clear gallery</button>
         <button class="button primary" type="button" data-close="gallery-dialog">Close</button>
+      </div>
+    </dialog>
+
+    <dialog
+      id="packs-dialog"
+      class="dialog dialog-wide"
+      aria-labelledby="packs-title"
+      aria-describedby="packs-description"
+    >
+      <div class="dialog-head">
+        <div>
+          <h2 id="packs-title">Puzzle packs</h2>
+          <p id="packs-description" class="dialog-subtitle">
+            Ten packs of ten pictures. Every square in a picture has a clue.
+          </p>
+        </div>
+        <button class="icon-button close-button" type="button" data-close="packs-dialog" aria-label="Close puzzle packs">
+          <span class="icon-slot" data-icon="close"></span>
+        </button>
+      </div>
+      <div class="dialog-body pack-body">
+        <div id="pack-list" class="pack-list" role="group" aria-label="Puzzle packs"></div>
+        <div class="pack-detail">
+          <div class="pack-detail-head">
+            <h3 id="pack-title" class="pack-title">Nature</h3>
+            <p id="pack-progress" class="field-help"></p>
+          </div>
+          <p id="pack-blurb" class="field-help"></p>
+          <div id="pack-pictures" class="pack-pictures"></div>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <span class="field-help">Finished pictures get a check mark on this device.</span>
+        <button class="button primary" type="button" data-close="packs-dialog">Close</button>
       </div>
     </dialog>
 

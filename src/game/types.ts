@@ -91,6 +91,12 @@ export interface Puzzle {
   generatedAt: number;
   /** Date label when this board came from the daily mosaic. */
   daily?: string;
+  /** Picture pack id, when this board is a pack picture. */
+  pack?: string;
+  /** Picture id inside the pack, when this board is a pack picture. */
+  picture?: string;
+  /** The picture's name, shown in place of a difficulty. */
+  pictureName?: string;
 }
 
 export const MIN_BOARD_SIZE = 5;
