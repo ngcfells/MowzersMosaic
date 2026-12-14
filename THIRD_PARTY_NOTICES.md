@@ -53,6 +53,20 @@ Music: Ding Dong by Shane Ivers - https://www.silvermansound.com
 Changes: the audio files are unmodified. Only their file names were changed
 for this app. The embedded artist, album and title metadata is intact.
 
+## Sound effects
+
+**Cow moo #2** by **spurioustransients**, from Freesound sound 513558:
+
+- Author: spurioustransients
+- Source: <https://freesound.org/people/spurioustransients/sounds/513558/>
+- License: [CC0 1.0 Universal (public domain dedication)](https://creativecommons.org/publicdomain/zero/1.0/)
+- Local license copy: `public/sounds/CC0-1.0.txt`
+- Local credits copy: `public/sounds/CREDITS.txt`
+
+Changes: one moo is trimmed to 1.3 seconds, faded in and out, and converted to
+mono MP3 at 96 kbps. This is the only recorded sound effect; the other effects
+are generated with the Web Audio API.
+
 ## Icons
 
 Icons from [game-icons.net](https://game-icons.net), used under
@@ -65,6 +79,7 @@ accessibility attributes. The artwork paths are unchanged.
 | `src/assets/icons/bookmark.svg` | Bookmark | Lorc |
 | `src/assets/icons/check-mark.svg` | Check mark | Delapouite |
 | `src/assets/icons/cross-mark.svg` | Cross mark | Lorc |
+| `src/assets/icons/flag.svg` | Flying flag | Lorc |
 | `src/assets/icons/hearing-disabled.svg` | Hearing disabled | Skoll |
 | `src/assets/icons/help.svg` | Help | sbed |
 | `src/assets/icons/musical-notes.svg` | Musical notes | Delapouite |

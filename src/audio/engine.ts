@@ -96,7 +96,8 @@ export class AudioEngine {
   }
 
   unlock(): void {
-    this.ensure();
+    const context = this.ensure();
+    if (context) void this.loadMoo(context);
   }
 
   setSfxEnabled(enabled: boolean): void {
@@ -341,11 +342,65 @@ export class AudioEngine {
     this.tone(midiToFrequency(96), now + 0.58, 0.7, 'sine', 0.045, force);
   }
 
+  private mooBuffer: AudioBuffer | null = null;
+  private mooLoading: Promise<boolean> | null = null;
+
+  /** Fetch and decode the real cow moo once, so later saucer scenes play it at once. */
+  private loadMoo(context: AudioContext): Promise<boolean> {
+    if (this.mooBuffer) return Promise.resolve(true);
+    if (this.mooLoading) return this.mooLoading;
+    if (typeof document === 'undefined') return Promise.resolve(false);
+    const url = new URL('sounds/cow-moo.mp3', document.baseURI).href;
+    this.mooLoading = fetch(url)
+      .then((response) => {
+        if (!response.ok) throw new Error(`Cow moo failed: ${response.status}`);
+        return response.arrayBuffer();
+      })
+      .then((data) => context.decodeAudioData(data))
+      .then((buffer) => {
+        this.mooBuffer = buffer;
+        return true;
+      })
+      .catch(() => false)
+      .finally(() => {
+        this.mooLoading = null;
+      });
+    return this.mooLoading;
+  }
+
+  private playMooRecording(force: boolean): void {
+    const context = this.context;
+    if (!context || !this.sfxGain || !this.mooBuffer) return;
+    if (!this.sfxOn && !force) return;
+    const source = context.createBufferSource();
+    const gain = context.createGain();
+    gain.gain.value = 0.8;
+    source.buffer = this.mooBuffer;
+    source.connect(gain);
+    gain.connect(this.sfxGain);
+    source.start(context.currentTime + 0.01);
+  }
+
   /**
-   * A cow in distress: a rising, wobbling sawtooth with two formants (about 400 and
-   * 900 Hz) and a crack in its voice near the end. MOO_MS fits the saucer's beam.
+   * A real cow moo, trimmed to MOO_MS. The synthetic fallback is used only when the
+   * recording cannot be loaded, so a missing file does not silence the saucer scene.
    */
-  playMoo(seconds = 0.9, force = false): void {
+  playMoo(seconds = 1.3, force = false): void {
+    const context = this.ensure();
+    if (!context || !this.sfxGain) return;
+    if (!this.sfxOn && !force) return;
+    if (this.mooBuffer) {
+      this.playMooRecording(force);
+      return;
+    }
+    void this.loadMoo(context).then((loaded) => {
+      if (loaded) this.playMooRecording(force);
+      else this.playSynthMoo(seconds, force);
+    });
+  }
+
+  /** The old synthetic cow, kept as a fallback if the real recording is unavailable. */
+  private playSynthMoo(seconds: number, force: boolean): void {
     const context = this.ensure();
     if (!context || !this.sfxGain) return;
     if (!this.sfxOn && !force) return;

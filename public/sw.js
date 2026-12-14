@@ -1,4 +1,4 @@
-const CACHE = 'mosaic-plus-v17';
+const CACHE = 'mosaic-plus-v18';
 // The build replaces this with the deploy's version, so each deploy installs a
 // new worker that saves the new files. See versionStamp() in vite.config.ts.
 const BUILD = 'dev';
@@ -23,6 +23,7 @@ const SHELL = [
   'icons/icon-maskable-512.png',
   'fonts/atkinson-hyperlegible-400.woff2',
   'fonts/atkinson-hyperlegible-700.woff2',
+  'sounds/cow-moo.mp3',
 ].map(at);
 
 const DOCS = [
@@ -31,6 +32,8 @@ const DOCS = [
   'THIRD_PARTY_NOTICES.txt',
   'music/CC-BY-4.0.txt',
   'music/CREDITS.txt',
+  'sounds/CC0-1.0.txt',
+  'sounds/CREDITS.txt',
 ].map(at);
 
 

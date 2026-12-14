@@ -27,6 +27,9 @@ describe('project licensing', () => {
     expect(publicNotices).toContain('Shane Ivers');
     expect(publicNotices).toContain('[LICENSE](/LICENSE.txt)');
     expect(publicNotices).toContain('| `src/assets/icons/bookmark.svg` | Bookmark | Lorc |');
+    expect(publicNotices).toContain('| `src/assets/icons/flag.svg` | Flying flag | Lorc |');
+    expect(publicNotices).toContain('spurioustransients');
+    expect(publicNotices).toContain('CC0 1.0');
 
     const serviceWorker = await text('public/sw.js');
     for (const file of [
@@ -35,6 +38,8 @@ describe('project licensing', () => {
       'THIRD_PARTY_NOTICES.txt',
       'music/CC-BY-4.0.txt',
       'music/CREDITS.txt',
+      'sounds/CC0-1.0.txt',
+      'sounds/CREDITS.txt',
     ]) {
       expect(serviceWorker, file).toContain(file);
     }
@@ -59,6 +64,8 @@ describe('project licensing', () => {
       'Skoll',
       'sbed',
       'SIL Open Font License 1.1',
+      'spurioustransients',
+      'CC0 1.0',
     ]) {
       expect(notices, name).toContain(name);
     }
@@ -70,6 +77,12 @@ describe('project licensing', () => {
     expect(musicCredits).toContain('Shane Ivers');
     expect(musicCredits).toContain('CC BY 4.0');
 
+    const soundCredits = await text('public/sounds/CREDITS.txt');
+    expect(soundCredits).toContain('spurioustransients');
+    expect(soundCredits).toContain('CC0 1.0');
+    const soundLicense = await text('public/sounds/CC0-1.0.txt');
+    expect(soundLicense).toContain('CC0 1.0 Universal');
+
     const html = await text('index.html');
     expect(html).toContain('Trevor Truran');
     expect(html).toContain('Conceptis Ltd.');
@@ -80,11 +93,13 @@ describe('project licensing', () => {
     expect(readme).toContain('CC BY-SA 4.0');
   });
 
-  it('ships every licensed music file', async () => {
+  it('ships every licensed music file and the recorded cow moo', async () => {
     for (const track of MUSIC_TRACKS) {
       const file = path.join(root, 'public', track.file.replace(/^\//, ''));
       const info = await stat(file);
       expect(info.size, track.file).toBeGreaterThan(100_000);
     }
+    const moo = await stat(path.join(root, 'public/sounds/cow-moo.mp3'));
+    expect(moo.size).toBeGreaterThan(10_000);
   });
 });

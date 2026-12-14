@@ -27,6 +27,7 @@ import {
 } from './theme';
 
 export type ClueFeedback = 'marks' | 'fade';
+export type BookmarkIcon = 'star' | 'bookmark' | 'flag';
 export type WinEffect =
   | 'confetti'
   | 'stars'
@@ -80,6 +81,12 @@ export function pickRandomShuffleEffect(
   return pickRandomItem(pool, 'paws', random);
 }
 
+export const BOOKMARK_ICON_LABELS: Record<BookmarkIcon, string> = {
+  star: 'Star',
+  bookmark: 'Bookmark',
+  flag: 'Flag',
+};
+
 export const CLUE_FEEDBACK_LABELS: Record<ClueFeedback, string> = {
   marks: 'Check marks and exclamation points',
   fade: 'Faded numbers and red warnings',
@@ -114,6 +121,8 @@ export interface Settings {
   tapRules: 2;
   /** The top bar is folded away for more board room. */
   headerCollapsed: boolean;
+  /** The icon between Undo and Redo. */
+  bookmarkIcon: BookmarkIcon;
   clueSize: 'normal' | 'large';
   patterns: boolean;
   clueFeedback: ClueFeedback;
@@ -181,6 +190,7 @@ export function defaultSettings(random: () => number = Math.random): Settings {
     tapAction: 'natural',
     tapRules: 2,
     headerCollapsed: false,
+    bookmarkIcon: 'star',
     clueSize: 'normal',
     patterns: false,
     clueFeedback: 'fade',
@@ -328,6 +338,10 @@ export function sanitizeSettings(input: unknown): Settings {
         : sanitizeTapAction(raw.tapAction, defaults.tapAction),
     tapRules: 2,
     headerCollapsed: raw.headerCollapsed === true,
+    bookmarkIcon:
+      raw.bookmarkIcon === 'bookmark' || raw.bookmarkIcon === 'flag'
+        ? raw.bookmarkIcon
+        : 'star',
     clueSize: raw.clueSize === 'large' ? 'large' : 'normal',
     patterns: raw.patterns === true,
     clueFeedback: normalizeClueFeedback(raw.clueFeedback),

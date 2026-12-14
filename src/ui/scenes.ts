@@ -379,8 +379,8 @@ export function cowArrival(plan: UfoScenePlan): number | null {
   return null;
 }
 
-/** How long the moo lasts: it starts as the cow leaves the ground and ends as it goes in. */
-export const MOO_MS = 900;
+/** How long the real cow moo lasts: it starts as the cow leaves the ground and ends as it goes in. */
+export const MOO_MS = 1300;
 
 const UFO_SVG =
   '<svg viewBox="0 0 120 56" aria-hidden="true" focusable="false">' +

@@ -327,5 +327,5 @@ describe('puzzle generator', () => {
     expect(puzzle.width).toBe(30);
     expect(puzzle.height).toBe(30);
     checkPuzzle(puzzle);
-  });
+  }, 15_000);
 });

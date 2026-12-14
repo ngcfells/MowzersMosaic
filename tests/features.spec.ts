@@ -323,13 +323,24 @@ test('the first board is a random 10 by 16 with an open solution', async ({ page
   expect(puzzle.clueRatio).toBeGreaterThan(0.3);
 });
 
-test('the bookmark button uses the game-icons bookmark', async ({ page }) => {
+test('the bookmark icon starts as the star and can change to a flag or bookmark', async ({
+  page,
+}) => {
   await openGame(page);
   const icon = page.locator('#bookmark-button .bookmark-icon svg');
   await expect(icon).toHaveCount(1);
   await expect(icon).toBeVisible();
+  await expect(icon).toHaveAttribute('viewBox', '0 0 24 24');
+
+  await page.locator('#settings-button').click();
+  const select = page.locator('#bookmark-icon');
+  await expect(select).toHaveValue('star');
+  await select.selectOption('flag');
   await expect(icon).toHaveAttribute('viewBox', '0 0 512 512');
   await expect(icon.locator('path')).toHaveAttribute('fill', 'currentColor');
+  await select.selectOption('bookmark');
+  await expect(select).toHaveValue('bookmark');
+  await expect(icon).toHaveAttribute('viewBox', '0 0 512 512');
 });
 
 test('custom puzzle only starts when checked and keeps the last custom values', async ({

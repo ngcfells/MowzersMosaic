@@ -281,7 +281,7 @@
               data-position="none"
               aria-describedby="bookmark-state"
             >
-              <span class="icon-slot bookmark-icon" data-icon="bookmark" aria-hidden="true"></span>
+              <span class="icon-slot bookmark-icon" data-icon="star" aria-hidden="true"></span>
               <span class="sr-only">Bookmark</span>
             </button>
             <span id="bookmark-state" class="sr-only">No bookmark yet. Press to save this board.</span>
@@ -366,6 +366,19 @@
               <option value="normal">Normal</option>
               <option value="large">Large</option>
             </select>
+          </div>
+
+          <div class="field">
+            <label for="bookmark-icon">Bookmark icon</label>
+            <select id="bookmark-icon" aria-describedby="bookmark-icon-help">
+              <option value="star">Star</option>
+              <option value="bookmark">Bookmark</option>
+              <option value="flag">Flag</option>
+            </select>
+            <p id="bookmark-icon-help" class="field-help">
+              The icon between Undo and Redo. Its color shows where you are: the board color
+              on the bookmark, red past it, and amber before it.
+            </p>
           </div>
 
           <label class="switch-row" for="mistake-check-toggle">
@@ -615,7 +628,7 @@
                 <span class="icon-slot inline-icon" data-icon="sound"></span>
                 Sound effects
               </span>
-              <span class="switch-help">Gentle taps and a win fanfare.</span>
+              <span class="switch-help">Gentle taps, a win fanfare and a real cow moo.</span>
             </span>
             <input id="sound-toggle" type="checkbox" role="switch" />
           </label>
@@ -1094,9 +1107,10 @@
         <section>
           <h3>Bookmark</h3>
           <p>
-            The star between Undo and Redo saves one spot in your game. Press it to bookmark
-            the board. While you play it changes color: plain when you are on the bookmark,
-            red when you have played past it, and amber when you have undone back before it.
+            The icon between Undo and Redo saves one spot in your game. Settings can make it a
+            star, bookmark or flag. Press it to bookmark the board. While you play it changes
+            color: the board color when you are on the bookmark, red when you have played past
+            it, and amber when you have undone back before it.
             Press it again to go back to the bookmark; it asks first, and Undo brings you
             back. To move the bookmark to the board you have now, press and hold the star,
             or double-click it with a mouse.
@@ -1280,10 +1294,22 @@
             <li>Musical notes and Sound on — Delapouite</li>
             <li>Hearing disabled — Skoll</li>
             <li>Palette and Settings knobs — Delapouite</li>
-            <li>Trophy and Cross mark — Lorc</li>
+            <li>Trophy, Cross mark and Flag — Lorc</li>
             <li>Check mark — Delapouite</li>
             <li>Help — sbed</li>
           </ul>
+        </section>
+        <section>
+          <h3>Sound</h3>
+          <p>
+            The cow moo is a real recording by spurioustransients from
+            <a href="https://freesound.org/people/spurioustransients/sounds/513558/" target="_blank" rel="noreferrer">Freesound</a>,
+            used under the
+            <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer">CC0 1.0</a>
+            dedication. It is trimmed to one moo and converted to MP3. Credits are
+            <a href="./sounds/CREDITS.txt" target="_blank" rel="noreferrer">available offline</a>.
+            The other sound effects are generated with the Web Audio API.
+          </p>
         </section>
         <section>
           <h3>Font</h3>
@@ -1317,7 +1343,7 @@
               target="_blank"
               rel="noreferrer"
             >Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0)</a>
-            license. Third-party music, icons and fonts keep their own licenses. Read the
+            license. Third-party music, icons, sound and fonts keep their own licenses. Read the
             <a href="./LICENSE.txt" target="_blank" rel="noreferrer">full license</a>,
             <a href="./NOTICE.txt" target="_blank" rel="noreferrer">copyright notice</a>
             and

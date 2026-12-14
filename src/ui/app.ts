@@ -93,6 +93,7 @@ import { planDogTail } from './dog-tail';
 import { hydrateIcons, iconSvg, setIcon } from './icons';
 import { hasSeenWelcome, markWelcomeSeen } from './welcome';
 import {
+  BOOKMARK_ICON_LABELS,
   CLUE_FEEDBACK_LABELS,
   SHUFFLE_EFFECT_LABELS,
   WIN_EFFECT_LABELS,
@@ -109,6 +110,7 @@ import {
   pickRandomShuffleEffect,
   pickRandomWinEffect,
   saveSettings,
+  type BookmarkIcon,
   type GenerationParams,
   type Settings,
   type ShuffleEffect,
@@ -393,6 +395,7 @@ export class MosaicApp {
   private readonly collapseHeaderButton = byId<HTMLButtonElement>('collapse-header-button');
   private readonly expandHeaderButton = byId<HTMLButtonElement>('expand-header-button');
   private readonly bookmarkButton = byId<HTMLButtonElement>('bookmark-button');
+  private readonly bookmarkIconSelect = byId<HTMLSelectElement>('bookmark-icon');
   private readonly bookmarkState = byId<HTMLSpanElement>('bookmark-state');
   private readonly bookmarkDialog = byId<HTMLDialogElement>('bookmark-dialog');
   private readonly aboutButton = byId<HTMLButtonElement>('about-button');
@@ -617,6 +620,7 @@ export class MosaicApp {
     applyTextSize(this.settings);
     this.screenWake.setEnabled(this.settings.keepScreenOn);
     this.applyGameClasses();
+    this.updateBookmarkIcon();
 
     this.musicPlayer = new MusicPlayer(this.musicAudio, (state) =>
       this.onMusicStateChange(state),
@@ -1220,6 +1224,14 @@ export class MosaicApp {
       this.applyGameClasses();
       saveSettings(this.settings);
     });
+    this.bookmarkIconSelect.addEventListener('change', () => {
+      const choice = this.bookmarkIconSelect.value as BookmarkIcon;
+      this.settings.bookmarkIcon =
+        choice === 'bookmark' || choice === 'flag' ? choice : 'star';
+      this.updateBookmarkIcon();
+      saveSettings(this.settings);
+      this.announce(`${BOOKMARK_ICON_LABELS[this.settings.bookmarkIcon]} bookmark icon selected.`);
+    });
     this.clueFeedbackSelect.addEventListener('change', () => {
       this.settings.clueFeedback = normalizeClueFeedback(this.clueFeedbackSelect.value);
       this.applyGameClasses();
@@ -1560,6 +1572,8 @@ export class MosaicApp {
   private syncSettingsControls(): void {
     this.tapSelect.value = this.settings.tapAction;
     this.clueSizeSelect.value = this.settings.clueSize;
+    this.bookmarkIconSelect.value = this.settings.bookmarkIcon;
+    this.updateBookmarkIcon();
     this.clueFeedbackSelect.value = this.settings.clueFeedback;
     this.patternToggle.checked = this.settings.patterns;
     this.tileMarksToggle.checked = this.settings.tileMarks;
@@ -3671,7 +3685,15 @@ export class MosaicApp {
     this.updateBookmarkButton();
   }
 
-  /** The star shows where play is against the bookmark, by color and by its label. */
+  /** The chosen icon is a star, bookmark or flag; the CSS gives it the state colour. */
+  private updateBookmarkIcon(): void {
+    const slot = this.bookmarkButton.querySelector<HTMLElement>('.bookmark-icon');
+    if (!slot) return;
+    slot.dataset.icon = this.settings.bookmarkIcon;
+    setIcon(slot, this.settings.bookmarkIcon);
+  }
+
+  /** The icon shows where play is against the bookmark, by color and by its label. */
   private updateBookmarkButton(): void {
     const game = this.game;
     const position = game?.bookmarkPosition() ?? 'none';

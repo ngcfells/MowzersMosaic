@@ -265,7 +265,7 @@ main {
   display: inline-flex;
   width: 26px;
   height: 26px;
-  color: var(--ink-soft);
+  color: var(--ink);
   transition: color 160ms ease;
 }
 
@@ -274,9 +274,9 @@ main {
   height: 100%;
 }
 
-/* On the bookmark. */
+/* On the bookmark: the board's own colour. */
 .bookmark-button[data-position='at'] .bookmark-icon {
-  color: var(--ink);
+  color: var(--accent);
 }
 
 /* Played past the bookmark. */

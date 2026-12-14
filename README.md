@@ -57,7 +57,7 @@ A native wrapper is a later step. There is no Android SDK, Gradle or adb on the 
 - A quick tap turns an unknown square filled, a filled square clear, and a clear square unknown again. Press and hold goes the other way: unknown to clear, clear to filled, filled to unknown.
 - Tap or hold, then drag into the next squares: each square you pass over gets the mark the first square just got. One Undo removes the whole stroke.
 - On a computer, left-click is a tap and right-click is a hold; drag with either. Settings can switch tapping to always fill, clear or erase instead.
-- The star between Undo and Redo is a bookmark of the board. Press it to save the board as it is. Later, press it to go back to that board (it asks first); press and hold it, or double-click it, to save a new bookmark in its place (it asks first). The star is the board's colour while you are at the bookmark, red once you have played past it, and amber when Undo has taken you to before it. The bookmark and your Undo history are saved with the game.
+- The icon between Undo and Redo is a bookmark of the board. Settings can make it a star, bookmark or flag. Press it to save the board as it is. Later, press it to go back to that board (it asks first); press and hold it, or double-click it, to save a new bookmark in its place (it asks first). The icon is the board's colour while you are at the bookmark, red once you have played past it, and amber when Undo has taken you to before it. The bookmark and your Undo history are saved with the game.
 - The tile icon beside the name opens **About Mosaic Plus**: a note on why the game was made, an **Exit game** button (it saves the game and closes the window, or says it is safe to close the tab when the browser keeps it open) and **Close**.
 - The music note in the top bar turns music on or off straight away; a line through the note means music is off. It uses the same switch as the **Music** control in Settings.
 - The ☰ menu holds Puzzle size, Take a tour, High scores, Share puzzle, Your mosaics, Credits and **Hide top bar**, which folds the top bar away for a bigger board (a small tab brings it back). On phones the puzzle size is also in Settings.
@@ -113,7 +113,7 @@ A real TalkBack check needs a phone. That was not possible on this machine. It i
 
 The app manifest and service worker make the game installable and offline-capable. The current puzzle, settings and speed scores stay in local storage on the device. There are no accounts, ads, analytics, servers or external requests at runtime.
 
-Sound effects are generated with the Web Audio API. Background music plays from fifteen local MP3 files by Shane Ivers in `public/music/`: eight everyday tracks and seven Christmas tracks. **Holiday 2026 Theming** is one switch in Settings, on for this holiday season: it applies a festive pine, cranberry and cream palette, adds the Christmas tracks to the queue, uses the holiday win effect and uses the sleigh new-puzzle animation. Turn it off to return to your saved theme, everyday music and everyday effects. The service worker saves each track the first time it plays, so the first install stays small on a phone connection. After that, the track works offline. Music is off by default and starts only after you turn it on. You can check the tracks that random play may choose, use **Regular tracks** to turn all eight everyday tracks on or off together, loop the current track, or play a random checked track. Track, volume and playback choices stay on this device.
+Most sound effects are generated with the Web Audio API. The cow moo is a real recording by spurioustransients from Freesound, used under CC0 1.0; it is trimmed to one moo. Background music plays from fifteen local MP3 files by Shane Ivers in `public/music/`: eight everyday tracks and seven Christmas tracks. **Holiday 2026 Theming** is one switch in Settings, on for this holiday season: it applies a festive pine, cranberry and cream palette, adds the Christmas tracks to the queue, uses the holiday win effect and uses the sleigh new-puzzle animation. Turn it off to return to your saved theme, everyday music and everyday effects. The service worker saves each track the first time it plays, so the first install stays small on a phone connection. After that, the track works offline. Music is off by default and starts only after you turn it on. You can check the tracks that random play may choose, use **Regular tracks** to turn all eight everyday tracks on or off together, loop the current track, or play a random checked track. Track, volume and playback choices stay on this device.
 
 ## Music
 
@@ -137,13 +137,17 @@ Background music is by Shane Ivers (<https://www.silvermansound.com>), used unde
 
 Attribution: Music by Shane Ivers - <https://www.silvermansound.com> (CC BY 4.0). The license text is in `public/music/CC-BY-4.0.txt`, and the sources and per-track credits are in `public/music/CREDITS.txt`.
 
+## Sound effects
+
+The cow moo is **Cow moo #2** by **spurioustransients**, from [Freesound](https://freesound.org/people/spurioustransients/sounds/513558/), used under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). One moo is trimmed to 1.3 seconds, faded in and out, and converted to mono MP3. The license text is in `public/sounds/CC0-1.0.txt`, and the source and changes are in `public/sounds/CREDITS.txt`. The other sound effects are generated with the Web Audio API.
+
 ## Credits
 
 Icons are from [game-icons.net](https://game-icons.net), used under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/):
 
 - Musical notes, Sound on, Palette, Settings knobs, Check mark — Delapouite
 - Hearing disabled — Skoll
-- Trophy, Cross mark, Bookmark — Lorc
+- Trophy, Cross mark, Bookmark and Flag — Lorc
 - Help — sbed
 
 The SVG colors and accessibility attributes were changed; the artwork paths are unchanged.

@@ -31,6 +31,15 @@ describe('first board', () => {
   });
 });
 
+describe('bookmark icon', () => {
+  it('starts on the star and keeps a known choice', () => {
+    expect(sanitizeSettings({}).bookmarkIcon).toBe('star');
+    expect(sanitizeSettings({ bookmarkIcon: 'bookmark' }).bookmarkIcon).toBe('bookmark');
+    expect(sanitizeSettings({ bookmarkIcon: 'flag' }).bookmarkIcon).toBe('flag');
+    expect(sanitizeSettings({ bookmarkIcon: 'book' }).bookmarkIcon).toBe('star');
+  });
+});
+
 describe('custom board settings', () => {
   it('keeps width and height separate', () => {
     const settings = sanitizeSettings({
