@@ -90,6 +90,7 @@ import { planSleighScene, playHolidayWin, playSleighScene, sleighSoundCues } fro
 import type { SoundCue } from '../audio/engine';
 import { formatRatio, normalizeHex } from './contrast';
 import { planDogTail } from './dog-tail';
+import { playLeafGust, planLeafGust } from './leaf-gust';
 import { hydrateIcons, iconSvg, setIcon } from './icons';
 import { hasSeenWelcome, markWelcomeSeen } from './welcome';
 import {
@@ -219,6 +220,7 @@ const SHUFFLE_EFFECTS: Record<
 > = {
   paws: { status: 'The cat is batting the tiles around…', drops: 2 },
   dog: { status: 'The dog is wagging and knocking tiles away…', drops: 4 },
+  gust: { status: 'A gust of wind is blowing the leaves and tiles across the board…', drops: 2 },
   ufo: { status: 'Flying saucers are beaming the tiles up…', drops: 0 },
   mechs: { status: 'Two mechs are fighting over the board…', drops: 0 },
   checkers: { status: 'Two sides are playing checkers on the board…', drops: 0 },
@@ -2587,11 +2589,16 @@ export class MosaicApp {
       this.playScene(kind, puzzle, token, view);
       return;
     }
-    // The dog's tail always rises over the bottom edge; the cat and the tiles pick a side.
+    // The dog's tail always rises over the bottom edge and the gust blows across the
+    // board; the cat and the tiles pick a side.
     const direction: ShuffleDirection =
       kind === 'dog'
         ? 'bottom'
-        : (SHUFFLE_DIRECTIONS[Math.floor(Math.random() * SHUFFLE_DIRECTIONS.length)] ?? 'left');
+        : kind === 'gust'
+          ? Math.random() < 0.5
+            ? 'left'
+            : 'right'
+          : (SHUFFLE_DIRECTIONS[Math.floor(Math.random() * SHUFFLE_DIRECTIONS.length)] ?? 'left');
     this.shuffleLayer.dataset.direction = direction;
     // The limbs reach in from off screen; the same motion that draws them decides
     // which tiles they knock, and when.
@@ -2609,15 +2616,22 @@ export class MosaicApp {
     this.board.classList.add('is-shuffling');
     this.board.classList.toggle('is-shuffling-large', large);
     this.shuffleLayer.hidden = false;
-    // A swish for each swipe of the paws or wag of the tail; the tiles whoosh off alone.
-    this.playCues(
-      kind === 'paws'
-        ? [150, 700, 1250].map((at) => ({ at, sound: 'swish' as const }))
-        : kind === 'dog'
-          ? [250, 850, 1450].map((at) => ({ at, sound: 'swish' as const }))
-          : [{ at: 100, sound: 'whoosh' as const }],
-      token,
-    );
+    if (kind === 'gust') {
+      // The gust draws its own weather and brings its own wind sounds.
+      const plan = planLeafGust(direction === 'right' ? 'right' : 'left', area);
+      playLeafGust(this.shuffleLayer, plan);
+      this.playCues(plan.sounds, token);
+    } else {
+      // A swish for each swipe of the paws or wag of the tail; the tiles whoosh off alone.
+      this.playCues(
+        kind === 'paws'
+          ? [150, 700, 1250].map((at) => ({ at, sound: 'swish' as const }))
+          : kind === 'dog'
+            ? [250, 850, 1450].map((at) => ({ at, sound: 'swish' as const }))
+            : [{ at: 100, sound: 'whoosh' as const }],
+        token,
+      );
+    }
 
     this.shuffleTimer = window.setTimeout(() => {
       if (token !== this.generationToken) return;
@@ -4369,6 +4383,7 @@ export class MosaicApp {
     if (effect === 'confetti') this.buildConfetti();
     else if (effect === 'stars') this.buildShootingStars();
     else if (effect === 'fireworks') this.buildFireworks();
+    else if (effect === 'stamp') this.buildStamp();
     else if (effect === 'holiday') {
       playHolidayWin(this.celebrationLayer, {
         width: this.celebrationLayer.clientWidth || window.innerWidth,
@@ -4470,6 +4485,25 @@ export class MosaicApp {
       }
       this.celebrationLayer.append(burst);
     }
+  }
+
+  /** A round rubber stamp lands on the board with a thump, and its ink fades away. */
+  private buildStamp(): void {
+    const stamp = document.createElement('div');
+    stamp.className = 'stamp-mark';
+    stamp.style.setProperty('--stamp-tilt', `${(-16 + Math.random() * 12).toFixed(1)}deg`);
+    stamp.style.left = `${(38 + Math.random() * 24).toFixed(1)}%`;
+    stamp.style.top = `${(32 + Math.random() * 22).toFixed(1)}%`;
+    const word = document.createElement('span');
+    word.className = 'stamp-word';
+    word.textContent = 'Solved';
+    const sub = document.createElement('span');
+    sub.className = 'stamp-sub';
+    sub.textContent = 'Mosaic Plus';
+    stamp.append(word, sub);
+    this.celebrationLayer.append(stamp);
+    // The stamp meets the paper a moment after it starts to drop.
+    window.setTimeout(() => this.audio.playEffect('stamp'), 210);
   }
 
   /** Soft four-point sparkles twinkle in place, drifting up a little as they glow. */

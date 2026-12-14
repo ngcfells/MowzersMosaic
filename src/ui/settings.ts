@@ -33,12 +33,14 @@ export type WinEffect =
   | 'stars'
   | 'fireworks'
   | 'sparkles'
+  | 'stamp'
   | 'holiday'
   | 'random'
   | 'none';
 export type ShuffleEffect =
   | 'paws'
   | 'dog'
+  | 'gust'
   | 'ufo'
   | 'mechs'
   | 'checkers'
@@ -48,10 +50,10 @@ export type ShuffleEffect =
   | 'random'
   | 'none';
 
-export const RANDOM_WIN_EFFECTS = ['confetti', 'stars', 'fireworks', 'sparkles'] as const;
+export const RANDOM_WIN_EFFECTS = ['confetti', 'stars', 'fireworks', 'sparkles', 'stamp'] as const;
 export type RandomWinEffect = (typeof RANDOM_WIN_EFFECTS)[number];
 
-export const RANDOM_SHUFFLE_EFFECTS = ['paws', 'dog', 'ufo', 'mechs', 'tiles'] as const;
+export const RANDOM_SHUFFLE_EFFECTS = ['paws', 'dog', 'ufo', 'mechs', 'tiles', 'gust'] as const;
 /** Board games need room for eight rows and columns, so they are opt-in for random picks. */
 export const RANDOM_BOARD_SHUFFLE_EFFECTS = [
   ...RANDOM_SHUFFLE_EFFECTS,
@@ -97,6 +99,7 @@ export const WIN_EFFECT_LABELS: Record<WinEffect, string> = {
   stars: 'Shooting stars',
   fireworks: 'Fireworks',
   sparkles: 'Soft sparkles',
+  stamp: 'Rubber stamp',
   holiday: 'Holiday sleigh and snow',
   random: 'Random',
   none: 'No effect',
@@ -105,6 +108,7 @@ export const WIN_EFFECT_LABELS: Record<WinEffect, string> = {
 export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect, string> = {
   paws: 'Cat arms',
   dog: 'Dog tail',
+  gust: 'Leaf gust',
   ufo: 'Flying saucers',
   mechs: 'Mech battle',
   checkers: 'Checkers match',
@@ -266,6 +270,7 @@ export function normalizeWinEffect(value: unknown): WinEffect {
     value === 'stars' ||
     value === 'fireworks' ||
     value === 'sparkles' ||
+    value === 'stamp' ||
     value === 'holiday' ||
     value === 'none'
     ? value
@@ -276,6 +281,7 @@ export function normalizeWinEffect(value: unknown): WinEffect {
 export function normalizeShuffleEffect(value: unknown): ShuffleEffect {
   return value === 'paws' ||
     value === 'dog' ||
+    value === 'gust' ||
     value === 'ufo' ||
     value === 'mechs' ||
     value === 'checkers' ||

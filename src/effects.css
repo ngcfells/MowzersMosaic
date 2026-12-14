@@ -929,6 +929,176 @@
   );
 }
 
+/* ---------- Shuffle: leaf gust (src/ui/leaf-gust.ts) ---------- */
+
+.paw-shuffle-layer {
+  --gust-leaf-1: color-mix(in srgb, #c9772f 86%, var(--page));
+  --gust-leaf-2: color-mix(in srgb, #d9a531 86%, var(--page));
+  --gust-leaf-3: color-mix(in srgb, #8f9a52 86%, var(--page));
+  --gust-leaf-4: color-mix(in srgb, #a8552f 86%, var(--page));
+}
+
+/* A long streak of moving air, mirrored when the gust blows right to left. */
+.gust-streak {
+  position: absolute;
+  width: var(--len, 220px);
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--ink) 34%, transparent) 45%,
+    color-mix(in srgb, var(--ink) 8%, transparent)
+  );
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: gust-streak var(--duration, 700ms) ease-out var(--delay, 0ms) both;
+}
+
+@keyframes gust-streak {
+  0% {
+    opacity: 0;
+    transform: translateX(0) rotate(var(--tilt, 0deg)) scaleX(var(--flip, 1));
+  }
+  18% {
+    opacity: 0.5;
+  }
+  70% {
+    opacity: 0.32;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(var(--travel, 300px)) rotate(var(--tilt, 0deg)) scaleX(var(--flip, 1));
+  }
+}
+
+/* A leaf tumbles across the board and drops away. The turn is its own animation so the
+   flight can use the independent translate property. */
+.gust-leaf {
+  position: absolute;
+  width: var(--size, 14px);
+  height: calc(var(--size, 14px) * 0.62);
+  border-radius: 0 100% 0 100%;
+  background: var(--leaf, var(--gust-leaf-1));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #000 12%, transparent);
+  opacity: 0;
+  will-change: translate, transform;
+  animation:
+    gust-leaf-fly var(--duration, 1600ms) cubic-bezier(0.25, 0.15, 0.4, 1) var(--delay, 0ms) both,
+    gust-leaf-turn var(--duration, 1600ms) linear var(--delay, 0ms) both;
+}
+
+.gust-leaf::after {
+  content: '';
+  position: absolute;
+  left: 12%;
+  top: 46%;
+  width: 78%;
+  height: 1.5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, #000 24%, transparent);
+}
+
+@keyframes gust-leaf-fly {
+  0% {
+    translate: 0 0;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    translate: var(--travel, 60px) var(--drop, 80px);
+    opacity: 0;
+  }
+}
+
+@keyframes gust-leaf-turn {
+  from {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(calc(var(--turn, 260deg) * 0.55)) scale(0.92);
+  }
+  to {
+    transform: rotate(var(--turn, 260deg)) scale(1);
+  }
+}
+
+/* ---------- Win: rubber stamp ---------- */
+
+.stamp-mark {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.15em;
+  box-sizing: border-box;
+  width: clamp(180px, 30vmin, 320px);
+  aspect-ratio: 1;
+  padding: 10%;
+  border: max(4px, 0.8vmin) solid currentColor;
+  border-radius: 50%;
+  outline: max(2px, 0.4vmin) solid currentColor;
+  outline-offset: max(6px, 1.1vmin);
+  color: var(--accent);
+  opacity: 0;
+  transform-origin: 50% 50%;
+  animation: stamp-press 1400ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  pointer-events: none;
+}
+
+.stamp-word {
+  font-size: clamp(0.9rem, 4.2vmin, 1.8rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  text-transform: uppercase;
+  text-shadow: 0 0 8px var(--page);
+}
+
+.stamp-sub {
+  font-size: clamp(0.5rem, 1.8vmin, 0.78rem);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  text-transform: uppercase;
+  text-shadow: 0 0 6px var(--page);
+  opacity: 0.9;
+}
+
+/* It drops in from above the page, hits with a squash, settles, then the ink fades. */
+@keyframes stamp-press {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(var(--stamp-tilt, -12deg)) scale(2.1);
+  }
+  8% {
+    opacity: 1;
+  }
+  16% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(var(--stamp-tilt, -12deg)) scale(0.92);
+  }
+  24% {
+    transform: translate(-50%, -50%) rotate(var(--stamp-tilt, -12deg)) scale(1.02);
+  }
+  30% {
+    transform: translate(-50%, -50%) rotate(var(--stamp-tilt, -12deg)) scale(1);
+  }
+  84% {
+    opacity: 0.94;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(var(--stamp-tilt, -12deg)) scale(1.03);
+  }
+}
+
 /* ---------- Win: confetti ---------- */
 
 .confetti-piece {
@@ -1332,6 +1502,9 @@
   .firework-burst::after,
   .firework-spark,
   .soft-sparkle,
+  .stamp-mark,
+  .gust-streak,
+  .gust-leaf,
   .paw-falling-tile,
   .paw-falling-tile > .cell {
     animation: none !important;
@@ -1351,6 +1524,9 @@
 .reduce-motion .firework-burst::after,
 .reduce-motion .firework-spark,
 .reduce-motion .soft-sparkle,
+.reduce-motion .stamp-mark,
+.reduce-motion .gust-streak,
+.reduce-motion .gust-leaf,
 .reduce-motion .paw-falling-tile,
 .reduce-motion .paw-falling-tile > .cell {
   animation: none !important;

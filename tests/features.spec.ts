@@ -348,6 +348,28 @@ test('the bookmark icon starts as the star and can change to a flag or bookmark'
   await expect(icon.locator('path')).toHaveAttribute('fill', 'currentColor');
 });
 
+test('the leaf gust blows leaves across the board and the rubber stamp lands on the win', async ({
+  page,
+}) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await page.locator('#shuffle-effect').selectOption('gust');
+  await page.locator('#win-effect').selectOption('stamp');
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  await page.locator('#new-puzzle-button').click();
+  const layer = page.locator('#paw-shuffle-layer');
+  await expect(layer).toBeVisible({ timeout: 15_000 });
+  expect(await layer.locator('.gust-leaf').count()).toBeGreaterThanOrEqual(8);
+  await expect(layer.locator('.gust-streak')).toHaveCount(3);
+  await expect(page.locator('#status-text')).toContainText('gust of wind');
+  await expect(layer).toBeHidden({ timeout: 10_000 });
+
+  await solveBoard(page);
+  await expect(page.locator('.stamp-mark')).toHaveCount(1);
+  await expect(page.locator('.stamp-mark .stamp-word')).toHaveText('Solved');
+});
+
 test('custom puzzle only starts when checked and keeps the last custom values', async ({
   page,
 }) => {

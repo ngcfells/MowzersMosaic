@@ -1,4 +1,4 @@
-const CACHE = 'mosaic-plus-v18';
+const CACHE = 'mosaic-plus-v19';
 // The build replaces this with the deploy's version, so each deploy installs a
 // new worker that saves the new files. See versionStamp() in vite.config.ts.
 const BUILD = 'dev';
