@@ -416,6 +416,15 @@ test('green and blue theme presets have no WCAG A/AA axe issues', async ({ page 
   }
 });
 
+test('Holiday 2026 Theming has no WCAG A/AA axe issues', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await page.locator('#holiday-theme-toggle').check();
+  await expectNoAxeViolations(page, 'settings with Holiday 2026 Theming');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expectNoAxeViolations(page, 'game with Holiday 2026 Theming');
+});
+
 test('status changes do not move the board at 320px with 200 percent text', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await openGame(page);

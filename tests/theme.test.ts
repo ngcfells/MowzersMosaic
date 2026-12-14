@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  HOLIDAY_2026_THEME,
   THEME_PRESETS,
   autoFixTheme,
   checkTheme,
@@ -29,6 +30,11 @@ describe('themes', () => {
       expect(contrastRatio(numbers.clear, preset.theme.clear)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(numbers.unknown, preset.theme.board)).toBeGreaterThanOrEqual(4.5);
     }
+  });
+
+  it('keeps the Holiday 2026 palette accessible', () => {
+    expect(themeIsAccessible(HOLIDAY_2026_THEME)).toBe(true);
+    expect(checkTheme(HOLIDAY_2026_THEME)).toHaveLength(19);
   });
 
   it('checks faded clue text and warning colours on every square state', () => {

@@ -483,6 +483,24 @@
           <p class="section-copy">
             Choose a calm preset or make your own. Every color is checked for contrast.
           </p>
+          <label class="switch-row" for="holiday-theme-toggle">
+            <span class="switch-copy">
+              <span class="switch-title">Holiday 2026 Theming</span>
+              <span id="holiday-theme-help" class="switch-help">
+                Turns on festive colors, Christmas music, the holiday win effect and the sleigh
+                new-puzzle animation.
+              </span>
+            </span>
+            <input
+              id="holiday-theme-toggle"
+              type="checkbox"
+              role="switch"
+              aria-describedby="holiday-theme-help"
+            />
+          </label>
+          <p id="holiday-theme-note" class="field-help" hidden>
+            Holiday colors are on. Turn off Holiday 2026 Theming to choose a theme.
+          </p>
           <div id="preset-strip" class="preset-strip" role="group" aria-label="Theme presets"></div>
           <button id="customize-theme-button" class="button secondary wide" type="button">
             <span class="icon-slot" data-icon="palette"></span>
@@ -499,7 +517,10 @@
                 <span class="icon-slot inline-icon" data-icon="music"></span>
                 Music
               </span>
-              <span class="switch-help">Light acoustic and jazz tracks by Shane Ivers, with Christmas tracks too. Off by default.</span>
+              <span class="switch-help">
+                Light acoustic and jazz tracks by Shane Ivers. Christmas tracks play while
+                Holiday 2026 Theming is on. Off by default.
+              </span>
             </span>
             <input id="music-toggle" type="checkbox" role="switch" />
           </label>
@@ -531,26 +552,6 @@
               <legend>Random play can choose</legend>
               <p class="field-help">Check the tracks you want. Keep at least one checked.</p>
               <div id="music-track-choices" class="music-choice-list"></div>
-            </fieldset>
-
-            <label class="switch-row" for="holiday-music-toggle">
-              <span class="switch-copy">
-                <span class="switch-title">Holiday music</span>
-                <span id="holiday-music-help" class="switch-help">
-                  Adds seven Christmas tracks to the queue. Turn it off to take them out again.
-                </span>
-              </span>
-              <input
-                id="holiday-music-toggle"
-                type="checkbox"
-                role="switch"
-                aria-describedby="holiday-music-help"
-              />
-            </label>
-
-            <fieldset id="holiday-music-choices" class="music-choices">
-              <legend>Holiday tracks in the queue</legend>
-              <div id="holiday-track-choices" class="music-choice-list"></div>
             </fieldset>
 
             <div class="inline-actions">
@@ -625,8 +626,8 @@
               <option value="none">No effect</option>
             </select>
             <p class="field-help">
-              The effect shows after a win. Random picks one of the five visual effects.
-              Reduce motion turns it off.
+              The effect shows after a win. Random picks one of the four everyday effects.
+              Reduce Motion/Animations turns it off.
             </p>
           </div>
 
@@ -646,7 +647,8 @@
               Cat arms bat tiles off the board, a dog tail wags them away, flying saucers beam them
               up (watch for cows, aliens and tanks), two mechs fight over the board until smoke
               clears to the new one, or a sleigh drops presents on it through the snow. Random picks
-              any of them. Reduce motion turns the animation off.
+              one of the everyday animations; Holiday 2026 Theming uses the sleigh. Reduce
+              Motion/Animations turns the animation off.
             </p>
           </div>
 
@@ -663,8 +665,8 @@
 
           <label class="switch-row" for="motion-toggle">
             <span class="switch-copy">
-              <span class="switch-title">Reduce motion</span>
-              <span class="switch-help">Turns off win effects, fades and decorative movement.</span>
+              <span class="switch-title">Reduce Motion/Animations</span>
+              <span class="switch-help">Turns off win effects, animations, fades and decorative movement.</span>
             </span>
             <input id="motion-toggle" type="checkbox" role="switch" />
           </label>
@@ -1110,18 +1112,18 @@
           <h3>Make it comfortable</h3>
           <p>
             Settings has text size, larger clue numbers, patterns, tile marks, clue feedback,
-            mistake help, win effects, reduced motion, music and sound. Keep screen on (on by
-            default) stops the screen dimming or locking while the game is open. The Extras section turns hints,
-            the logic rating, the daily mosaic, share links, the gallery, keyboard block
-            selection and background puzzle building on or off. The New puzzle animation can be
-            cat arms batting the tiles, a wagging dog tail, flying saucers, a mech battle, a holiday
-            sleigh, flying tiles, or none. Random lets the game pick one. Holiday music adds
-            Christmas tracks to the music queue.
-            The tile icon beside the name opens a note about the game and an Exit game button.
-            Tile marks are off by default; turn
-            them on for a dot on filled squares and an × on clear squares. Clues currently
-            use <strong id="help-clue-feedback">Check marks and exclamation points</strong>.
-            The theme editor checks the contrast of your colors and marks each pair as
+            mistake help, win effects, Reduce Motion/Animations, music and sound. Keep screen
+            on (on by default) stops the screen dimming or locking while the game is open. The
+            Extras section turns hints, the logic rating, the daily mosaic, share links, the
+            gallery, keyboard block selection and background puzzle building on or off. The New
+            puzzle animation can be cat arms batting the tiles, a wagging dog tail, flying
+            saucers, a mech battle, a holiday sleigh, flying tiles, or none. Random lets the game
+            pick one. Holiday 2026 Theming turns on the festive colors, Christmas tracks and
+            holiday effects together. The tile icon beside the name opens a note about the game
+            and an Exit game button. Tile marks are off by default; turn them on for a dot on
+            filled squares and an × on clear squares. Clues currently use
+            <strong id="help-clue-feedback">Check marks and exclamation points</strong>. The theme
+            editor checks the contrast of your colors and marks each pair as
             <strong>Clear</strong> or <strong>Not clear</strong>.
           </p>
         </section>
@@ -1130,7 +1132,7 @@
           <p>
             Your win effect is <strong id="help-win-effect">Confetti</strong>. Choose
             another effect in Settings; Random picks one of the visual effects at each
-            win. Reduce motion turns it off.
+            win. Reduce Motion/Animations turns it off.
           </p>
         </section>
         <section>

@@ -14,6 +14,7 @@ test('music settings show every track, save choices and protect the last track',
   page,
 }) => {
   await openMusicSettings(page);
+  await page.locator('#holiday-theme-toggle').check();
   await expect(page.locator('.music-choice')).toHaveCount(MUSIC_TRACKS.length);
   await expect(page.locator('#music-track option')).toHaveCount(MUSIC_TRACKS.length);
   const defaultTrack = await page.locator('#music-track').inputValue();

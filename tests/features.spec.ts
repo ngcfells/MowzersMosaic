@@ -538,29 +538,44 @@ test('the tile icon opens About, with a note, Exit game and Close', async ({ pag
   await expect(about).toBeFocused();
 });
 
-test('holiday music has its own switch that adds its tracks to the queue', async ({ page }) => {
+test('Holiday 2026 Theming turns on colors, music and holiday effects together', async ({
+  page,
+}) => {
   await openGame(page);
   await page.locator('#settings-button').click();
-  const toggle = page.locator('#holiday-music-toggle');
+  const toggle = page.locator('#holiday-theme-toggle');
   const tracks = page.locator('#music-track option');
+  await expect(toggle).not.toBeChecked();
+  await expect(tracks).toHaveCount(8);
+  await expect(page.locator('#music-track')).not.toContainText('Merry Christmas');
+
+  await toggle.click();
   await expect(toggle).toBeChecked();
-  await expect(page.locator('#holiday-music-choices')).toBeVisible();
-  await expect(page.locator('#holiday-track-choices input')).toHaveCount(7);
   await expect(tracks).toHaveCount(15);
   await expect(page.locator('#music-track')).toContainText('Merry Christmas');
+  await expect(page.locator('#win-effect')).toHaveValue('holiday');
+  await expect(page.locator('#win-effect')).toBeDisabled();
+  await expect(page.locator('#shuffle-effect')).toHaveValue('sleigh');
+  await expect(page.locator('#shuffle-effect')).toBeDisabled();
+  await expect(page.locator('#holiday-theme-note')).toBeVisible();
+  await expect(page.locator('#preset-strip .preset-button').first()).toBeDisabled();
+  const holidayPage = await page.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue('--page').trim(),
+  );
+  expect(holidayPage).toBe('#f7f1e3');
+  const saved = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('mosaic-plus-settings-v1') ?? '{}').holidayTheme,
+  );
+  expect(saved).toBe(true);
 
   await toggle.click();
   await expect(toggle).not.toBeChecked();
-  await expect(page.locator('#holiday-music-choices')).toBeHidden();
   await expect(tracks).toHaveCount(8);
   await expect(page.locator('#music-track')).not.toContainText('Merry Christmas');
-  const saved = await page.evaluate(
-    () => JSON.parse(localStorage.getItem('mosaic-plus-settings-v1') ?? '{}').holidayMusic,
-  );
-  expect(saved).toBe(false);
+  await expect(page.locator('#win-effect')).toBeEnabled();
+  await expect(page.locator('#shuffle-effect')).toBeEnabled();
+  await expect(page.locator('#preset-strip .preset-button').first()).toBeEnabled();
 
-  await toggle.click();
-  await expect(tracks).toHaveCount(15);
   // Credits list every track, the holiday ones too.
   await page.getByRole('button', { name: 'Done' }).click();
   await clickMenuItem(page, 'credits-button');

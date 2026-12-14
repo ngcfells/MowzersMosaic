@@ -199,6 +199,18 @@ export const DEFAULT_THEME: Theme = THEME_PRESETS[0]?.theme ?? {
 export const HIGH_CONTRAST_THEME: Theme =
   THEME_PRESETS.find((preset) => preset.id === 'contrast')?.theme ?? DEFAULT_THEME;
 
+/** Deep pine green, cranberry and cream for the Holiday 2026 master switch. */
+export const HOLIDAY_2026_THEME: Theme = {
+  page: '#f7f1e3',
+  board: '#5f7a57',
+  filled: '#521017',
+  clear: '#fffdf5',
+  grid: '#f7f1e3',
+  accent: '#8a2b1f',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
 export interface NumberColors {
   filled: string;
   clear: string;

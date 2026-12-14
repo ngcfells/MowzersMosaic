@@ -11,7 +11,7 @@ export interface MusicTrack {
   sourceUrl: string;
   license: string;
   licenseUrl: string;
-  /** A Christmas track: in the queue only while Holiday music is on. */
+  /** A Christmas track: in the queue only while Holiday 2026 Theming is on. */
   holiday: boolean;
 }
 
@@ -73,12 +73,12 @@ export function isHolidayTrack(id: string): boolean {
 }
 
 /**
- * The tracks music may play: the checked ones, less the holiday tracks while Holiday music is
- * off. Never empty: with nothing left it falls back to every everyday track.
+ * The tracks music may play: the checked ones, less the holiday tracks while Holiday 2026
+ * Theming is off. Never empty: with nothing left it falls back to every everyday track.
  */
-export function musicQueue(checkedIds: string[], holidayMusic: boolean): string[] {
+export function musicQueue(checkedIds: string[], holidayTheme: boolean): string[] {
   const queue = normalizeMusicTrackIds(checkedIds).filter(
-    (id) => holidayMusic || !isHolidayTrack(id),
+    (id) => holidayTheme || !isHolidayTrack(id),
   );
   return queue.length > 0 ? queue : [...EVERYDAY_TRACK_IDS];
 }

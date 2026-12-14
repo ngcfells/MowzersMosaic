@@ -1423,6 +1423,11 @@ output {
   background: var(--wash);
 }
 
+.preset-strip.is-disabled .preset-button {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .preset-button[aria-pressed='true'] {
   border-color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);

@@ -44,10 +44,10 @@ export type ShuffleEffect =
   | 'random'
   | 'none';
 
-export const RANDOM_WIN_EFFECTS = ['confetti', 'stars', 'fireworks', 'sparkles', 'holiday'] as const;
+export const RANDOM_WIN_EFFECTS = ['confetti', 'stars', 'fireworks', 'sparkles'] as const;
 export type RandomWinEffect = (typeof RANDOM_WIN_EFFECTS)[number];
 
-export const RANDOM_SHUFFLE_EFFECTS = ['paws', 'dog', 'ufo', 'mechs', 'sleigh', 'tiles'] as const;
+export const RANDOM_SHUFFLE_EFFECTS = ['paws', 'dog', 'ufo', 'mechs', 'tiles'] as const;
 export type ActiveShuffleEffect = (typeof RANDOM_SHUFFLE_EFFECTS)[number];
 
 function pickRandomItem<T>(items: readonly T[], fallback: T, random: () => number): T {
@@ -117,8 +117,8 @@ export interface Settings {
   music: boolean;
   musicTrack: string;
   musicTracks: string[];
-  /** Adds the checked Christmas tracks to the music queue. */
-  holidayMusic: boolean;
+  /** Turns on the Holiday 2026 palette, Christmas tracks and holiday effects. */
+  holidayTheme: boolean;
   musicMode: MusicMode;
   musicVolume: number;
   sound: boolean;
@@ -186,7 +186,7 @@ export function defaultSettings(random: () => number = Math.random): Settings {
       pickRandomTrack(DEFAULT_MUSIC_TRACK_IDS, undefined, random)?.id ??
       DEFAULT_MUSIC_TRACK_ID,
     musicTracks: [...DEFAULT_MUSIC_TRACK_IDS],
-    holidayMusic: true,
+    holidayTheme: true,
     musicMode: DEFAULT_MUSIC_MODE,
     musicVolume: 0.26,
     sound: true,
@@ -264,7 +264,7 @@ export function sanitizeSettings(input: unknown): Settings {
   const defaults = defaultSettings();
   if (!input || typeof input !== 'object') return defaults;
   const raw = input as Partial<Settings>;
-  const legacy = input as { customSize?: unknown };
+  const legacy = input as { customSize?: unknown; holidayMusic?: unknown };
   const legacySize =
     typeof legacy.customSize === 'number' ? clampBoardSize(legacy.customSize) : null;
 
@@ -273,12 +273,24 @@ export function sanitizeSettings(input: unknown): Settings {
     ? normalizeTheme(raw.theme as Theme)
     : { ...defaults.theme };
   const safeTheme = themeIsAccessible(proposedTheme) ? proposedTheme : { ...DEFAULT_THEME };
-  // Saves from before the holiday tracks never saw them: check them once, on arrival.
+  const holidayTheme =
+    typeof raw.holidayTheme === 'boolean'
+      ? raw.holidayTheme
+      : typeof legacy.holidayMusic === 'boolean'
+        ? legacy.holidayMusic
+        : defaults.holidayTheme;
+  const winEffect = normalizeWinEffect(raw.winEffect);
+  const shuffleEffect = normalizeShuffleEffect(raw.shuffleEffect);
+  // Holiday-only effects are not separate choices while the master switch is off.
+  const everydayWinEffect = !holidayTheme && winEffect === 'holiday' ? 'random' : winEffect;
+  const everydayShuffleEffect =
+    !holidayTheme && shuffleEffect === 'sleigh' ? 'random' : shuffleEffect;
+  // Holiday tracks are in the main list; the master switch filters them in or out.
   const checkedTracks = normalizeMusicTrackIds(raw.musicTracks);
   const musicTracks =
-    typeof raw.holidayMusic === 'boolean'
-      ? checkedTracks
-      : normalizeMusicTrackIds([...checkedTracks, ...HOLIDAY_TRACK_IDS]);
+    holidayTheme && !checkedTracks.some((id) => HOLIDAY_TRACK_IDS.includes(id))
+      ? normalizeMusicTrackIds([...checkedTracks, ...HOLIDAY_TRACK_IDS])
+      : checkedTracks;
   const musicTrack = normalizeMusicTrackId(
     raw.musicTrack ?? pickRandomTrack(musicTracks)?.id,
     musicTracks,
@@ -295,7 +307,7 @@ export function sanitizeSettings(input: unknown): Settings {
     clueSize: raw.clueSize === 'large' ? 'large' : 'normal',
     patterns: raw.patterns === true,
     clueFeedback: normalizeClueFeedback(raw.clueFeedback),
-    winEffect: normalizeWinEffect(raw.winEffect),
+    winEffect: everydayWinEffect,
     tileMarks: raw.tileMarks === true,
     mistakeCheck: raw.mistakeCheck === true,
     hintsEnabled: raw.hintsEnabled !== false,
@@ -305,12 +317,12 @@ export function sanitizeSettings(input: unknown): Settings {
     galleryEnabled: raw.galleryEnabled !== false,
     keyboardSelection: raw.keyboardSelection !== false,
     backgroundPuzzle: raw.backgroundPuzzle !== false,
-    shuffleEffect: normalizeShuffleEffect(raw.shuffleEffect),
+    shuffleEffect: everydayShuffleEffect,
     highScores: raw.highScores === true,
     music: raw.music === true,
     musicTrack,
     musicTracks,
-    holidayMusic: raw.holidayMusic !== false,
+    holidayTheme,
     musicMode: normalizeMusicMode(raw.musicMode),
     musicVolume: clampVolume(raw.musicVolume, defaults.musicVolume),
     sound: raw.sound !== false,

@@ -7,6 +7,10 @@
         {
           "name": "mosaic-plus-welcome-v1",
           "value": "seen"
+        },
+        {
+          "name": "mosaic-plus-settings-v1",
+          "value": "{\"holidayTheme\":false}"
         }
       ]
     }

@@ -81,7 +81,7 @@ describe('music settings', () => {
     const settings = sanitizeSettings({
       musicTrack: 'le-croissant',
       musicTracks: ['le-croissant', 'streetlight-serenade'],
-      holidayMusic: true,
+      holidayTheme: false,
       musicMode: 'loop',
       musicVolume: 4,
     });
@@ -95,7 +95,7 @@ describe('music settings', () => {
     const settings = sanitizeSettings({
       musicTrack: 'rendezvous',
       musicTracks: ['le-croissant', 'streetlight-serenade'],
-      holidayMusic: false,
+      holidayTheme: false,
       musicMode: 'unknown',
     });
     expect(settings.musicTrack).toBe('le-croissant');
@@ -108,17 +108,18 @@ describe('music settings', () => {
     expect(settings.musicTracks).toEqual(MUSIC_TRACKS.map((track) => track.id));
   });
 
-  it('turns holiday music on and checks its tracks once for saves from before it', () => {
-    const old = sanitizeSettings({ musicTracks: ['le-croissant'] });
-    expect(old.holidayMusic).toBe(true);
+  it('moves an old holiday music choice into the Holiday 2026 switch', () => {
+    const old = sanitizeSettings({ musicTracks: ['le-croissant'], holidayMusic: true });
+    expect(old.holidayTheme).toBe(true);
     expect(old.musicTracks).toEqual([
       'le-croissant',
       ...MUSIC_TRACKS.filter((track) => track.holiday).map((track) => track.id),
     ]);
     const chosen = sanitizeSettings({ musicTracks: ['le-croissant'], holidayMusic: false });
-    expect(chosen.holidayMusic).toBe(false);
+    expect(chosen.holidayTheme).toBe(false);
     expect(chosen.musicTracks).toEqual(['le-croissant']);
-    expect(sanitizeSettings({}).holidayMusic).toBe(true);
+    expect(sanitizeSettings({}).holidayTheme).toBe(true);
+    expect(sanitizeSettings({ holidayTheme: false }).holidayTheme).toBe(false);
   });
 });
 
@@ -161,12 +162,11 @@ describe('feedback settings', () => {
     expect(sanitizeSettings({ showZoomButtons: true }).showZoomButtons).toBe(true);
   });
 
-  it('picks only a visual effect for random wins', () => {
+  it('picks only an everyday effect for random wins', () => {
     expect(pickRandomWinEffect(() => 0)).toBe('confetti');
     expect(pickRandomWinEffect(() => 0.3)).toBe('stars');
-    expect(pickRandomWinEffect(() => 0.55)).toBe('fireworks');
-    expect(pickRandomWinEffect(() => 0.65)).toBe('sparkles');
-    expect(pickRandomWinEffect(() => 0.99)).toBe('holiday');
+    expect(pickRandomWinEffect(() => 0.6)).toBe('fireworks');
+    expect(pickRandomWinEffect(() => 0.99)).toBe('sparkles');
   });
 
   it('keeps the text size on the offered steps', () => {
@@ -179,12 +179,11 @@ describe('feedback settings', () => {
     expect(normalizeTextSize('big')).toBe(100);
   });
 
-  it('picks only a real effect for random new puzzles', () => {
+  it('picks only an everyday effect for random new puzzles', () => {
     expect(pickRandomShuffleEffect(() => 0)).toBe('paws');
     expect(pickRandomShuffleEffect(() => 0.25)).toBe('dog');
     expect(pickRandomShuffleEffect(() => 0.45)).toBe('ufo');
     expect(pickRandomShuffleEffect(() => 0.65)).toBe('mechs');
-    expect(pickRandomShuffleEffect(() => 0.75)).toBe('sleigh');
     expect(pickRandomShuffleEffect(() => 0.99)).toBe('tiles');
   });
 
