@@ -1795,6 +1795,29 @@ input[type='color']::-moz-color-swatch {
   border-top: 1px solid var(--line);
 }
 
+.difficulty-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.difficulty-summary {
+  min-width: 0;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.difficulty-actions .button {
+  justify-self: end;
+}
+
+@media (max-width: 430px) {
+  .difficulty-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .difficulty-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
