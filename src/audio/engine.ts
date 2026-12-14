@@ -14,7 +14,9 @@ export type SceneSound =
   | 'rumble'
   | 'gust'
   | 'stamp'
-  | 'bubble';
+  | 'bubble'
+  | 'servo'
+  | 'clank';
 
 /** A sound at a moment of a scene, in ms from its start. */
 export interface SoundCue {
@@ -292,6 +294,15 @@ export class AudioEngine {
       case 'gust': // a gust of wind, swelling and then falling away
         this.noiseBurst(now, 1.1, 'bandpass', 380, 1500, 0.16, 0.8, 0.4);
         this.noiseBurst(now + 0.16, 0.85, 'bandpass', 1000, 240, 0.1, 0.9, 0.3);
+        break;
+      case 'servo': // a small motor whirring
+        this.glide(now, 0.5, 'sawtooth', 120, 185, 0.04, 24);
+        this.noiseBurst(now, 0.42, 'bandpass', 900, 1700, 0.055, 2.2, 0.12);
+        break;
+      case 'clank': // a steel claw against a tile
+        this.tone(420, now, 0.16, 'triangle', 0.08);
+        this.tone(870, now + 0.006, 0.11, 'square', 0.032);
+        this.noiseBurst(now, 0.13, 'bandpass', 2600, 900, 0.11, 1.4, 0.002);
         break;
       case 'bubble': // a bubble rising through water
         this.glide(now, 0.14, 'sine', 300, 820, 0.075);

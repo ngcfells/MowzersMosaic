@@ -42,6 +42,7 @@ export type ShuffleEffect =
   | 'dog'
   | 'gust'
   | 'fish'
+  | 'robot'
   | 'ufo'
   | 'mechs'
   | 'checkers'
@@ -62,6 +63,7 @@ export const RANDOM_SHUFFLE_EFFECTS = [
   'tiles',
   'gust',
   'fish',
+  'robot',
 ] as const;
 /** Board games need room for eight rows and columns, so they are opt-in for random picks. */
 export const RANDOM_BOARD_SHUFFLE_EFFECTS = [
@@ -119,6 +121,7 @@ export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect, string> = {
   dog: 'Dog tail',
   gust: 'Leaf gust',
   fish: 'Fish tank',
+  robot: 'Robot arm',
   ufo: 'Flying saucers',
   mechs: 'Mech battle',
   checkers: 'Checkers match',
@@ -293,6 +296,7 @@ export function normalizeShuffleEffect(value: unknown): ShuffleEffect {
     value === 'dog' ||
     value === 'gust' ||
     value === 'fish' ||
+    value === 'robot' ||
     value === 'ufo' ||
     value === 'mechs' ||
     value === 'checkers' ||

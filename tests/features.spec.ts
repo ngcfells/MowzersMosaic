@@ -385,6 +385,22 @@ test('the fish tank swims fish and bubbles across the board', async ({ page }) =
   await expect(layer).toBeHidden({ timeout: 15_000 });
 });
 
+test('the robot arm reaches in, sweeps tiles and stacks a neat pile', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await page.locator('#shuffle-effect').selectOption('robot');
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  await page.locator('#new-puzzle-button').click();
+  const layer = page.locator('#paw-shuffle-layer');
+  await expect(layer).toBeVisible({ timeout: 15_000 });
+  await expect(layer.locator('.robot-arm-svg')).toHaveCount(1);
+  expect(await layer.locator('.paw-falling-tile').count()).toBeGreaterThanOrEqual(1);
+  await expect(layer.locator('.robot-stack-block')).toHaveCount(3);
+  await expect(page.locator('#status-text')).toContainText('neat pile');
+  await expect(layer).toBeHidden({ timeout: 15_000 });
+});
+
 test('custom puzzle only starts when checked and keeps the last custom values', async ({
   page,
 }) => {

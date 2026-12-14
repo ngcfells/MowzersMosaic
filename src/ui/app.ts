@@ -92,6 +92,7 @@ import { formatRatio, normalizeHex } from './contrast';
 import { planDogTail } from './dog-tail';
 import { playLeafGust, planLeafGust } from './leaf-gust';
 import { playFishTank, planFishTank } from './fish-tank';
+import { planRobotArm, planRobotStack, playRobotStack } from './robot-arm';
 import { hydrateIcons, iconSvg, setIcon } from './icons';
 import { hasSeenWelcome, markWelcomeSeen } from './welcome';
 import {
@@ -223,6 +224,7 @@ const SHUFFLE_EFFECTS: Record<
   dog: { status: 'The dog is wagging and knocking tiles away…', drops: 4 },
   gust: { status: 'A gust of wind is blowing the leaves and tiles across the board…', drops: 2 },
   fish: { status: 'Fish are swimming across the board and nudging the tiles away…', drops: 2 },
+  robot: { status: 'A robot arm is stacking the tiles into a neat pile…', drops: 3 },
   ufo: { status: 'Flying saucers are beaming the tiles up…', drops: 0 },
   mechs: { status: 'Two mechs are fighting over the board…', drops: 0 },
   checkers: { status: 'Two sides are playing checkers on the board…', drops: 0 },
@@ -2591,9 +2593,9 @@ export class MosaicApp {
       this.playScene(kind, puzzle, token, view);
       return;
     }
-    // The dog's tail always rises over the bottom edge, and the gust and the fish cross
-    // the board; the cat and the tiles pick a side.
-    const across = kind === 'gust' || kind === 'fish';
+    // The dog's tail always rises over the bottom edge; the gust, the fish and the robot
+    // arm cross the board. The cat and the tiles pick any side.
+    const across = kind === 'gust' || kind === 'fish' || kind === 'robot';
     const side: ShuffleDirection = Math.random() < 0.5 ? 'left' : 'right';
     const direction: ShuffleDirection =
       kind === 'dog'
@@ -2609,11 +2611,20 @@ export class MosaicApp {
         ? planCatArms({ direction, area, view })
         : kind === 'dog'
           ? [planDogTail({ side: Math.random() < 0.5 ? 'left' : 'right', area, view })]
-          : [];
+          : kind === 'robot'
+            ? [planRobotArm({ direction, area, view })]
+            : [];
     const field = actors.length > 0 ? new SweepField(actors) : null;
     const knocked = this.addFallingTiles(effect.drops, direction, field);
     const large = this.prepareTileBat(direction, field, area, knocked);
     for (const actor of actors) mountSweepActor(this.shuffleLayer, actor);
+    if (kind === 'robot') {
+      // The arm comes from one side and leaves its pile of tiles at the other.
+      playRobotStack(
+        this.shuffleLayer,
+        planRobotStack(direction === 'right' ? 'right' : 'left', area),
+      );
+    }
     this.board.style.setProperty('--shuffle-total', `${SHUFFLE_MS}ms`);
     this.board.classList.add('is-shuffling');
     this.board.classList.toggle('is-shuffling-large', large);
@@ -2635,7 +2646,14 @@ export class MosaicApp {
           ? [150, 700, 1250].map((at) => ({ at, sound: 'swish' as const }))
           : kind === 'dog'
             ? [250, 850, 1450].map((at) => ({ at, sound: 'swish' as const }))
-            : [{ at: 100, sound: 'whoosh' as const }],
+            : kind === 'robot'
+              ? [
+                  { at: 120, sound: 'servo' as const },
+                  { at: 580, sound: 'clank' as const },
+                  { at: 1200, sound: 'clank' as const },
+                  { at: 1700, sound: 'servo' as const },
+                ]
+              : [{ at: 100, sound: 'whoosh' as const }],
         token,
       );
     }

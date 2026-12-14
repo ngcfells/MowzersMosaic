@@ -42,7 +42,7 @@ export interface SweepPose {
 }
 
 export interface SweepActor {
-  kind: 'cat-arm' | 'dog-tail';
+  kind: 'cat-arm' | 'dog-tail' | 'robot-arm';
   /** Milliseconds after the shuffle starts. */
   start: number;
   duration: number;
