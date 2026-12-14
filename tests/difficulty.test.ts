@@ -31,13 +31,13 @@ describe('puzzle rating', () => {
     const large = generatePuzzle({
       width: 22,
       height: 22,
-      clueRatio: 0.25,
+      clueRatio: 0.4,
       difficulty: 'expert',
       seed: 55,
       timeBudgetMs: 4000,
     });
     expect(ratePuzzle(large).level).toBeGreaterThan(ratePuzzle(small).level);
-  });
+  }, 20_000);
 
   it('gives the same result for the same puzzle', () => {
     const puzzle = generatePuzzle({

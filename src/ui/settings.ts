@@ -196,9 +196,9 @@ export function defaultSettings(random: () => number = Math.random): Settings {
     keepScreenOn: true,
     showZoomButtons: false,
     difficulty: 'gentle',
-    customWidth: 12,
-    customHeight: 12,
-    customCluePercent: 36,
+    customWidth: 10,
+    customHeight: 16,
+    customCluePercent: 40,
     theme: { ...DEFAULT_THEME },
     themePreset: 'paper',
   };
@@ -379,14 +379,14 @@ export interface GenerationParams {
   deterministic?: boolean;
   /** Date label when this is a daily mosaic. */
   daily?: string;
-  /** Keep the solution filled ratio between these values. Default 0.24 to 0.76. */
+  /** Keep the solution filled ratio between these values. Default 0.35 to 0.45. */
   minFilledRatio?: number;
   maxFilledRatio?: number;
 }
 
 /**
  * The first board on a new device: a random 10 by 16 mosaic with about 40% clues.
- * The solution is 35% to 50% filled, so the board stays open and clear.
+ * The solution is 35% to 45% filled, so the board stays open and clear.
  */
 export function initialPuzzleParams(): GenerationParams {
   return {
@@ -396,7 +396,7 @@ export function initialPuzzleParams(): GenerationParams {
     difficulty: 'custom',
     timeBudgetMs: 1600,
     minFilledRatio: 0.35,
-    maxFilledRatio: 0.5,
+    maxFilledRatio: 0.45,
   };
 }
 

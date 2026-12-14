@@ -338,7 +338,7 @@ export class MosaicApp {
   private themeDraft: Theme;
   private themeOrigin: Theme;
   private selectedDifficulty: DifficultyId = 'gentle';
-  private customDraft = { width: 12, height: 12, cluePercent: 36 };
+  private customDraft = { width: 10, height: 16, cluePercent: 40 };
   private resizeTimer = 0;
   private announceTimer = 0;
   private shuffleTimer = 0;
@@ -481,6 +481,8 @@ export class MosaicApp {
   private readonly difficultyDialog = byId<HTMLDialogElement>('difficulty-dialog');
   private readonly difficultyPresetList = byId<HTMLDivElement>('difficulty-preset-list');
   private readonly customDifficultyField = byId<HTMLFieldSetElement>('custom-difficulty-field');
+  private readonly customDifficultyToggle = byId<HTMLInputElement>('custom-difficulty-toggle');
+  private readonly customDifficultyStatus = byId<HTMLParagraphElement>('custom-difficulty-status');
   private readonly customWidthInput = byId<HTMLInputElement>('custom-width');
   private readonly customWidthOutput = byId<HTMLOutputElement>('custom-width-output');
   private readonly customHeightInput = byId<HTMLInputElement>('custom-height');
@@ -1476,21 +1478,24 @@ export class MosaicApp {
       this.selectedDifficulty = difficulty;
       this.syncDifficultySelection();
     });
-    this.customWidthInput.addEventListener('input', () => {
+    this.customDifficultyToggle.addEventListener('change', () => {
+      if (this.customDifficultyToggle.checked) {
+        this.selectedDifficulty = 'custom';
+      } else if (this.selectedDifficulty === 'custom') {
+        this.selectedDifficulty = getPreset(this.settings.difficulty)?.id ?? 'gentle';
+      }
+      this.syncDifficultySelection();
+    });
+    const updateCustom = () => {
       this.customDraft.width = clampBoardSize(Number(this.customWidthInput.value));
-      this.selectedDifficulty = 'custom';
-      this.syncDifficultySelection();
-    });
-    this.customHeightInput.addEventListener('input', () => {
       this.customDraft.height = clampBoardSize(Number(this.customHeightInput.value));
-      this.selectedDifficulty = 'custom';
-      this.syncDifficultySelection();
-    });
-    this.customCluesInput.addEventListener('input', () => {
       this.customDraft.cluePercent = clampCluePercent(Number(this.customCluesInput.value));
-      this.selectedDifficulty = 'custom';
+      this.saveCustomDraft();
       this.syncDifficultySelection();
-    });
+    };
+    this.customWidthInput.addEventListener('input', updateCustom);
+    this.customHeightInput.addEventListener('input', updateCustom);
+    this.customCluesInput.addEventListener('input', updateCustom);
     this.startPuzzleButton.addEventListener('click', () => this.startSelectedPuzzle());
 
     this.themeDialog.addEventListener('input', (event) => this.onThemeInput(event));
@@ -1966,26 +1971,45 @@ export class MosaicApp {
     // The daily card is marked only while the board in play is a daily.
     if (this.game?.puzzle.daily) this.dailyButton.setAttribute('aria-current', 'true');
     else this.dailyButton.removeAttribute('aria-current');
+
     const custom = this.selectedDifficulty === 'custom';
+    this.customDifficultyToggle.checked = custom;
+    for (const input of [
+      this.customWidthInput,
+      this.customHeightInput,
+      this.customCluesInput,
+    ]) {
+      input.disabled = !custom;
+    }
     this.customDifficultyField.classList.toggle('is-selected', custom);
+    this.customDifficultyStatus.classList.toggle('is-active', custom);
     this.customWidthOutput.value = String(this.customDraft.width);
     this.customHeightOutput.value = String(this.customDraft.height);
     this.customCluesOutput.value = `${this.customDraft.cluePercent}%`;
 
+    const preset = DIFFICULTY_PRESETS.find(
+      (candidate) => candidate.id === this.selectedDifficulty,
+    );
     if (custom) {
       const total = this.customDraft.width * this.customDraft.height;
       const clues = Math.round((total * this.customDraft.cluePercent) / 100);
       this.difficultyNote.textContent = `A ${this.customDraft.width} × ${this.customDraft.height} board with about ${clues} clues.`;
-      return;
-    }
-
-    const preset = DIFFICULTY_PRESETS.find(
-      (candidate) => candidate.id === this.selectedDifficulty,
-    );
-    if (preset) {
+      this.customDifficultyStatus.textContent = 'Using the custom puzzle below.';
+    } else if (preset) {
       const clues = Math.round(preset.width * preset.height * preset.clueRatio);
       this.difficultyNote.textContent = `${preset.blurb} About ${clues} clues.`;
+      this.customDifficultyStatus.textContent = `Using ${preset.name}. Custom settings are saved but not used.`;
+    } else {
+      this.customDifficultyStatus.textContent = 'Choose a difficulty preset above.';
     }
+    this.startPuzzleButton.textContent = custom ? 'Start custom puzzle' : 'Start puzzle';
+  }
+
+  private saveCustomDraft(): void {
+    this.settings.customWidth = this.customDraft.width;
+    this.settings.customHeight = this.customDraft.height;
+    this.settings.customCluePercent = this.customDraft.cluePercent;
+    saveSettings(this.settings);
   }
 
   private startSelectedPuzzle(): void {
@@ -2048,12 +2072,14 @@ export class MosaicApp {
   private paramsForCurrentGame(): GenerationParams | null {
     if (!this.game) return null;
     const puzzle = this.game.puzzle;
+    const preset = getPreset(puzzle.difficulty);
+    const clueRatio = preset?.clueRatio ?? puzzle.clueRatio;
     return {
       width: puzzle.width,
       height: puzzle.height,
-      clueRatio: puzzle.clueRatio,
+      clueRatio,
       difficulty: puzzle.difficulty,
-      timeBudgetMs: getPreset(puzzle.difficulty)?.timeBudgetMs ?? 2200,
+      timeBudgetMs: preset?.timeBudgetMs ?? 2200,
       ...(puzzle.minFilledRatio !== undefined
         ? { minFilledRatio: puzzle.minFilledRatio }
         : {}),

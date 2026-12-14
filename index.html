@@ -879,7 +879,7 @@
         <div>
           <h2 id="difficulty-title">Choose a puzzle</h2>
           <p id="difficulty-description" class="dialog-subtitle">
-            More squares and fewer clues make a harder puzzle.
+            More squares make a harder puzzle. The custom puzzle also sets the clue amount.
           </p>
         </div>
         <button class="icon-button close-button" type="button" data-close="difficulty-dialog" aria-label="Close difficulty picker">
@@ -900,20 +900,38 @@
 
         <fieldset id="custom-difficulty-field" class="custom-difficulty">
           <legend>Custom puzzle</legend>
-          <p class="field-help">Choose width and height from 5 to 30 squares.</p>
+          <label class="custom-choice" for="custom-difficulty-toggle">
+            <input
+              id="custom-difficulty-toggle"
+              type="checkbox"
+              aria-describedby="custom-difficulty-help custom-difficulty-status"
+            />
+            <span class="switch-copy">
+              <span class="switch-title">Use custom puzzle</span>
+              <span id="custom-difficulty-help" class="switch-help">
+                Checked uses the width, height and clue amount below. Unchecked uses the
+                selected preset above.
+              </span>
+            </span>
+          </label>
+          <p
+            id="custom-difficulty-status"
+            class="field-help custom-status"
+            role="status"
+          ></p>
           <div class="custom-size-grid">
             <div class="field">
-              <label for="custom-width">Board width: <output id="custom-width-output" for="custom-width">12</output></label>
-              <input id="custom-width" type="range" min="5" max="30" step="1" value="12" />
+              <label for="custom-width">Board width: <output id="custom-width-output" for="custom-width">10</output></label>
+              <input id="custom-width" type="range" min="5" max="30" step="1" value="10" />
             </div>
             <div class="field">
-              <label for="custom-height">Board height: <output id="custom-height-output" for="custom-height">12</output></label>
-              <input id="custom-height" type="range" min="5" max="30" step="1" value="12" />
+              <label for="custom-height">Board height: <output id="custom-height-output" for="custom-height">16</output></label>
+              <input id="custom-height" type="range" min="5" max="30" step="1" value="16" />
             </div>
           </div>
           <div class="field">
-            <label for="custom-clues">Clue amount: <output id="custom-clues-output" for="custom-clues">36%</output></label>
-            <input id="custom-clues" type="range" min="15" max="65" step="1" value="36" />
+            <label for="custom-clues">Clue amount: <output id="custom-clues-output" for="custom-clues">40%</output></label>
+            <input id="custom-clues" type="range" min="15" max="65" step="1" value="40" />
             <p class="field-help">More clues make the puzzle easier.</p>
           </div>
         </fieldset>

@@ -29,7 +29,7 @@ export interface GenerateOptions {
   timeBudgetMs?: number;
   /** Bound work by node counts instead of a clock, so a seed always repeats. */
   deterministic?: boolean;
-  /** Keep the solution filled ratio between these values. Default 0.24 to 0.76. */
+  /** Keep the solution filled ratio between these values. Default 0.35 to 0.45. */
   minFilledRatio?: number;
   maxFilledRatio?: number;
   onProgress?: (progress: GenerateProgress) => void;
@@ -40,56 +40,6 @@ function clampUnit(value: number): number {
 }
 
 const MAX_SOLUTION_ATTEMPTS = 40;
-
-/**
- * Build a blocky mosaic from a random grid. The grid follows the board shape,
- * so a wide or tall board gets many small blocks, not two or three large ones.
- * Large flat shapes give the clue remover room to work.
- */
-function makeSolution(
-  width: number,
-  height: number,
-  random: Random,
-  minFilledRatio = 0.24,
-  maxFilledRatio = 0.76,
-): number[] | null {
-  const cols = Math.min(10, Math.max(3, Math.round(width / 3.5)));
-  const rows = Math.min(10, Math.max(3, Math.round(height / 3.5)));
-  const symmetric = random() < 0.2;
-  const low: number[] = [];
-
-  for (let y = 0; y < rows; y += 1) {
-    for (let x = 0; x < cols; x += 1) {
-      if (symmetric && x >= Math.ceil(cols / 2)) {
-        const mirrorX = cols - 1 - x;
-        low.push(low[y * cols + mirrorX] ?? 0);
-      } else {
-        low.push(random() < 0.5 ? 1 : 0);
-      }
-    }
-  }
-
-  const solution: number[] = [];
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const blockX = Math.min(cols - 1, Math.floor((x / width) * cols));
-      const blockY = Math.min(rows - 1, Math.floor((y / height) * rows));
-      solution.push(low[blockY * cols + blockX] ?? 0);
-    }
-  }
-
-  // A few single tiles break up the largest flat areas, so two seeds do not
-  // make the same few rectangles.
-  for (let index = 0; index < solution.length; index += 1) {
-    if (random() < 0.02) solution[index] = solution[index] === 1 ? 0 : 1;
-  }
-
-  let filled = 0;
-  for (const value of solution) filled += value;
-  const filledRatio = filled / (width * height);
-  if (filledRatio < minFilledRatio || filledRatio > maxFilledRatio) return null;
-  return solution;
-}
 
 /** The size of the largest 4-connected group of one colour. */
 function largestSameRegion(grid: number[], width: number, height: number): number {
@@ -128,37 +78,19 @@ function largestSameRegion(grid: number[], width: number, height: number): numbe
   return largest;
 }
 
-/**
- * Make a speckled mosaic for smaller boards. Short patches, one or two cells
- * wide and one or two rows tall, give the clue remover a little structure without making
- * large blocks. The board check also rejects any single patch over 40% of the
- * board, so one colour never covers half the screen.
- */
-function makeOrganicSolution(
+/** A speckled mosaic: one cell at a time, kept near the target filled ratio. */
+function makeSpeckledSolution(
   width: number,
   height: number,
   random: Random,
-  minFilledRatio = 0.24,
-  maxFilledRatio = 0.76,
+  minFilledRatio = 0.35,
+  maxFilledRatio = 0.45,
 ): number[] | null {
   const total = width * height;
+  const targetFilled = (minFilledRatio + maxFilledRatio) / 2;
   const grid: number[] = [];
-  for (let rowStart = 0; rowStart < height; ) {
-    const rowHeight = random() < 0.5 ? 1 : 2;
-    const rowEnd = Math.min(height, rowStart + rowHeight);
-    // Short patches of mixed height make a patchwork, not a regular grid.
-    let x = 0;
-    while (x < width) {
-      const blockWidth = Math.min(width - x, 1 + Math.floor(random() * 2));
-      const value = random() < 0.5 ? 1 : 0;
-      for (let y = rowStart; y < rowEnd; y += 1) {
-        for (let cell = x; cell < x + blockWidth; cell += 1) {
-          grid[y * width + cell] = value;
-        }
-      }
-      x += blockWidth;
-    }
-    rowStart = rowEnd;
+  for (let index = 0; index < total; index += 1) {
+    grid.push(random() < targetFilled ? 1 : 0);
   }
 
   let filled = 0;
@@ -176,12 +108,12 @@ function restoreForLogic(
   height: number,
   neighborhoods: ReturnType<typeof buildNeighborhoods>,
   deterministic = false,
-): number {
+): number[] {
   const firstDeadline = deterministic ? Number.POSITIVE_INFINITY : performance.now() + 1600;
   if (isLogicallySolvable(clues, width, height, neighborhoods, firstDeadline)) {
-    return 0;
+    return [];
   }
-  if (removed.length === 0) return 0;
+  if (removed.length === 0) return [];
 
   const tryRestore = (count: number): boolean => {
     const test = clues.slice();
@@ -202,21 +134,26 @@ function restoreForLogic(
 
   let low = 1;
   let high = removed.length;
-  if (!tryRestore(high)) return removed.length;
-
-  while (low < high) {
-    const middle = Math.floor((low + high) / 2);
-    if (tryRestore(middle)) high = middle;
-    else low = middle + 1;
+  if (!tryRestore(high)) low = high;
+  else {
+    while (low < high) {
+      const middle = Math.floor((low + high) / 2);
+      if (tryRestore(middle)) high = middle;
+      else low = middle + 1;
+    }
   }
 
+  const restored: number[] = [];
   for (let index = removed.length - low; index < removed.length; index += 1) {
     const removedIndex = removed[index];
     if (removedIndex === undefined) continue;
     const original = allClues[removedIndex];
-    if (original !== undefined) clues[removedIndex] = original;
+    if (original !== undefined) {
+      clues[removedIndex] = original;
+      restored.push(removedIndex);
+    }
   }
-  return low;
+  return restored;
 }
 
 /**
@@ -254,28 +191,35 @@ function generateAttempt(options: GenerateOptions): Puzzle {
   const timeBudget = Math.max(400, options.timeBudgetMs ?? 2500);
   const startedAt = performance.now();
   const deterministic = options.deterministic === true;
-  const minFilledRatio = clampUnit(options.minFilledRatio ?? 0.24);
-  const maxFilledRatio = Math.max(minFilledRatio, clampUnit(options.maxFilledRatio ?? 0.76));
+  const minFilledRatio = clampUnit(options.minFilledRatio ?? 0.35);
+  const maxFilledRatio = Math.max(minFilledRatio, clampUnit(options.maxFilledRatio ?? 0.45));
   const deadline = deterministic ? Number.POSITIVE_INFINITY : startedAt + timeBudget;
   const nodeBudget = (factor: number) => (deterministic ? total * factor : undefined);
   const notify = (progress: GenerateProgress) => options.onProgress?.(progress);
-  const organic = total <= 196 && Math.max(width, height) <= 16;
 
   let allClues: number[] | null = null;
   let finalSolution: number[] | null = null;
   let initialClueCount = 0;
+  let fallbackClues: number[] | null = null;
+  let fallbackSolution: number[] | null = null;
+  const regionCap = Math.max(
+    12,
+    Math.floor(total * 0.25),
+    Math.floor(Math.max(width, height) * 1.5),
+  );
 
   for (let attempt = 0; attempt < MAX_SOLUTION_ATTEMPTS; attempt += 1) {
-    const candidate = organic
-      ? makeOrganicSolution(width, height, random, minFilledRatio, maxFilledRatio)
-      : makeSolution(width, height, random, minFilledRatio, maxFilledRatio);
+    const candidate = makeSpeckledSolution(
+      width,
+      height,
+      random,
+      minFilledRatio,
+      maxFilledRatio,
+    );
     if (!candidate) continue;
-    if (
-      organic &&
-      largestSameRegion(candidate, width, height) > Math.max(8, Math.floor(total * 0.4))
-    ) {
-      continue;
-    }
+    const tooLarge = largestSameRegion(candidate, width, height) > regionCap;
+    // Keep one valid board even when a narrow shape cannot meet the region cap.
+    if (tooLarge && fallbackClues) continue;
 
     const clues = clueValuesFromSolution(candidate, width, height, neighborhoods);
     const unique = countSolutions(clues, width, height, {
@@ -296,12 +240,22 @@ function generateAttempt(options: GenerateOptions): Puzzle {
     ) {
       continue;
     }
+    if (tooLarge) {
+      fallbackClues = clues;
+      fallbackSolution = candidate;
+      continue;
+    }
     allClues = clues;
     finalSolution = candidate;
     initialClueCount = clues.length;
     break;
   }
 
+  if (!allClues || !finalSolution) {
+    allClues = fallbackClues;
+    finalSolution = fallbackSolution;
+    if (allClues) initialClueCount = allClues.length;
+  }
   if (!allClues || !finalSolution) {
     throw new Error('Could not make a puzzle. Try a smaller board.');
   }
@@ -313,24 +267,21 @@ function generateAttempt(options: GenerateOptions): Puzzle {
     Array.from({ length: total }, (_, index) => index),
     random,
   );
-  // On the smaller speckled boards, try to hide 0 and 9 clues first, but keep
-  // one of each so they still appear now and then. Larger sparse boards need
-  // the plain shuffle to reach their low clue targets.
+  // Try to hide 0 and 9 clues first, but keep one of each so they still
+  // appear now and then.
   const keepExtreme = new Set<number>();
-  if (organic) {
-    const extremeRank = (index: number) => {
-      const clue = allClues?.[index] ?? -1;
-      return clue === 0 || clue === 9 ? 0 : 1;
-    };
-    order.sort((a, b) => extremeRank(a) - extremeRank(b));
-    for (const value of [0, 9]) {
-      const matches: number[] = [];
-      for (let index = 0; index < allClues.length; index += 1) {
-        if (allClues[index] === value) matches.push(index);
-      }
-      if (matches.length > 0) {
-        keepExtreme.add(matches[Math.floor(random() * matches.length)] ?? matches[0]!);
-      }
+  const extremeRank = (index: number) => {
+    const clue = allClues?.[index] ?? -1;
+    return clue === 0 || clue === 9 ? 0 : 1;
+  };
+  order.sort((a, b) => extremeRank(a) - extremeRank(b));
+  for (const value of [0, 9]) {
+    const matches: number[] = [];
+    for (let index = 0; index < allClues.length; index += 1) {
+      if (allClues[index] === value) matches.push(index);
+    }
+    if (matches.length > 0) {
+      keepExtreme.add(matches[Math.floor(random() * matches.length)] ?? matches[0]!);
     }
   }
   const removed: number[] = [];
@@ -390,7 +341,7 @@ function generateAttempt(options: GenerateOptions): Puzzle {
     percent: progressPercent(clueCount, targetClues, total, 'checking'),
   });
 
-  clueCount += restoreForLogic(
+  const restored = restoreForLogic(
     clues,
     allClues,
     removed,
@@ -399,6 +350,41 @@ function generateAttempt(options: GenerateOptions): Puzzle {
     neighborhoods,
     deterministic,
   );
+  clueCount += restored.length;
+
+  // Restoring for logic can add more clues than the player should see. Remove
+  // each restored clue again when the board stays unique and logic still solves it.
+  const pruneOrder = shuffle(
+    Array.from({ length: total }, (_, index) => index),
+    random,
+  );
+  for (const index of pruneOrder) {
+    if (clueCount <= targetClues) break;
+    const oldClue = clues[index];
+    if (oldClue === undefined || oldClue < 0 || keepExtreme.has(index)) continue;
+    clues[index] = -1;
+    const unique = countSolutions(clues, width, height, {
+      limit: 2,
+      neighborhoods,
+      deadline: deterministic ? Number.POSITIVE_INFINITY : performance.now() + 400,
+      maxNodes: nodeBudget(120),
+    });
+    if (
+      !unique.timedOut &&
+      unique.count === 1 &&
+      isLogicallySolvable(
+        clues,
+        width,
+        height,
+        neighborhoods,
+        deterministic ? Number.POSITIVE_INFINITY : performance.now() + 400,
+      )
+    ) {
+      clueCount -= 1;
+    } else {
+      clues[index] = oldClue;
+    }
+  }
 
   let finalCheck = countSolutions(clues, width, height, {
     limit: 2,
@@ -407,7 +393,8 @@ function generateAttempt(options: GenerateOptions): Puzzle {
     maxNodes: nodeBudget(200),
   });
 
-  if (finalCheck.timedOut || finalCheck.count !== 1) {
+  const confirmedLogical = isLogicallySolvable(clues, width, height, neighborhoods);
+  if (!confirmedLogical || (!finalCheck.timedOut && finalCheck.count !== 1)) {
     for (let index = 0; index < clues.length; index += 1) {
       const original = allClues[index];
       if (original !== undefined) clues[index] = original;
@@ -422,10 +409,9 @@ function generateAttempt(options: GenerateOptions): Puzzle {
     if (finalCheck.timedOut || finalCheck.count !== 1) {
       throw new Error('Could not confirm a single solution. Try a smaller board.');
     }
-  }
-
-  if (!isLogicallySolvable(clues, width, height, neighborhoods)) {
-    throw new Error('Could not make a puzzle without guessing. Try a smaller board.');
+    if (!isLogicallySolvable(clues, width, height, neighborhoods)) {
+      throw new Error('Could not make a puzzle without guessing. Try a smaller board.');
+    }
   }
 
   notify({

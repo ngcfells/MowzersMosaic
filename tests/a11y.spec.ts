@@ -282,6 +282,7 @@ test('New puzzle skips the paw shuffle when motion is reduced', async ({ page })
 test('large boards bat whole rows instead of every cell', async ({ page }) => {
   await openGame(page);
   await openPuzzleSize(page);
+  await page.locator('#custom-difficulty-toggle').check();
   await page.locator('#custom-width').evaluate((input) => {
     const element = input as HTMLInputElement;
     element.value = '18';
@@ -895,10 +896,12 @@ test('custom width and height make a rectangular board', async ({ page }) => {
   await openGame(page);
   await openPuzzleSize(page);
   await expect(page.locator('#difficulty-dialog')).toBeVisible();
-  await expect(page.locator('#custom-width')).toHaveValue('12');
-  await expect(page.locator('#custom-height')).toHaveValue('12');
-  await expect(page.locator('#custom-clues')).toHaveValue('36');
+  await expect(page.locator('#custom-difficulty-toggle')).toBeChecked();
+  await expect(page.locator('#custom-width')).toHaveValue('10');
+  await expect(page.locator('#custom-height')).toHaveValue('16');
+  await expect(page.locator('#custom-clues')).toHaveValue('40');
 
+  await page.locator('#custom-difficulty-toggle').check();
   await page.locator('#custom-width').evaluate((input) => {
     const element = input as HTMLInputElement;
     element.value = '12';
@@ -933,9 +936,10 @@ test('custom width and height make a rectangular board', async ({ page }) => {
   await expect(page.locator('.cell')).toHaveCount(96, { timeout: 30_000 });
   await expect(page.locator('#difficulty-button')).toContainText('Custom · 12×8');
   await openPuzzleSize(page);
+  await expect(page.locator('#custom-difficulty-toggle')).toBeChecked();
   await expect(page.locator('#custom-width')).toHaveValue('12');
   await expect(page.locator('#custom-height')).toHaveValue('8');
-  await expect(page.locator('#custom-clues')).toHaveValue('36');
+  await expect(page.locator('#custom-clues')).toHaveValue('40');
 });
 
 test('theme editor blocks and repairs low contrast', async ({ page }) => {
@@ -1040,10 +1044,12 @@ test('custom grid starts at 320px with 200 percent text', async ({ page }) => {
   const customField = page.locator('#custom-difficulty-field');
   await customField.scrollIntoViewIfNeeded();
   await expect(customField).toBeVisible();
-  await expect(page.locator('#custom-width')).toHaveValue('12');
-  await expect(page.locator('#custom-height')).toHaveValue('12');
-  await expect(page.locator('#custom-clues')).toHaveValue('36');
+  await expect(page.locator('#custom-difficulty-toggle')).toBeChecked();
+  await expect(page.locator('#custom-width')).toHaveValue('10');
+  await expect(page.locator('#custom-height')).toHaveValue('16');
+  await expect(page.locator('#custom-clues')).toHaveValue('40');
 
+  await page.locator('#custom-difficulty-toggle').check();
   await page.locator('#custom-width').evaluate((input) => {
     const element = input as HTMLInputElement;
     element.value = '12';
@@ -1078,7 +1084,8 @@ test.describe('touch input', () => {
   test('tap, second tap, two-way pinch zoom and two-finger pan work', async ({ page }) => {
     await openGame(page);
     await openPuzzleSize(page);
-    await page.locator('#custom-width').evaluate((input) => {
+    await page.locator('#custom-difficulty-toggle').check();
+  await page.locator('#custom-width').evaluate((input) => {
       const element = input as HTMLInputElement;
       element.value = '16';
       element.dispatchEvent(new Event('input', { bubbles: true }));
@@ -1284,7 +1291,8 @@ test.describe('touch input', () => {
   test('long press then drag marks several squares without scrolling', async ({ page }) => {
     await openGame(page);
     await openPuzzleSize(page);
-    await page.locator('#custom-width').evaluate((input) => {
+    await page.locator('#custom-difficulty-toggle').check();
+  await page.locator('#custom-width').evaluate((input) => {
       const element = input as HTMLInputElement;
       element.value = '16';
       element.dispatchEvent(new Event('input', { bubbles: true }));

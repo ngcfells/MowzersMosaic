@@ -16,7 +16,7 @@ import {
 } from '../src/ui/settings';
 
 describe('first board', () => {
-  it('starts on a random 10 by 16 at 40% clues with a 0.35 to 0.5 solution', () => {
+  it('starts on a random 10 by 16 at 40% clues with a 0.35 to 0.45 solution', () => {
     expect(initialPuzzleParams()).toEqual({
       width: 10,
       height: 16,
@@ -24,7 +24,7 @@ describe('first board', () => {
       difficulty: 'custom',
       timeBudgetMs: 1600,
       minFilledRatio: 0.35,
-      maxFilledRatio: 0.5,
+      maxFilledRatio: 0.45,
     });
   });
 });
@@ -35,7 +35,7 @@ describe('custom board settings', () => {
       difficulty: 'custom',
       customWidth: 12,
       customHeight: 8,
-      customCluePercent: 36,
+      customCluePercent: 40,
     });
     expect(settings.customWidth).toBe(12);
     expect(settings.customHeight).toBe(8);

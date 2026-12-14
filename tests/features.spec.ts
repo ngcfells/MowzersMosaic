@@ -231,6 +231,59 @@ test('the first board is a random 10 by 16 with an open solution', async ({ page
   expect(puzzle.clueRatio).toBeGreaterThan(0.3);
 });
 
+test('custom puzzle only starts when checked and keeps the last custom values', async ({
+  page,
+}) => {
+  await openGame(page);
+  await openPuzzleSize(page);
+  const toggle = page.locator('#custom-difficulty-toggle');
+  const width = page.locator('#custom-width');
+  const height = page.locator('#custom-height');
+
+  await expect(toggle).toBeChecked();
+  await expect(width).toBeEnabled();
+  await toggle.uncheck();
+  await expect(width).toBeDisabled();
+  await expect(page.locator('#custom-difficulty-status')).toContainText('Using Gentle');
+  await expect(page.locator('#start-puzzle-button')).toHaveText('Start puzzle');
+
+  await page.locator('#start-puzzle-button').click();
+  await expect(page.locator('.cell')).toHaveCount(49, { timeout: 30_000 });
+  await expect(page.locator('#difficulty-label')).toContainText('Gentle');
+
+  await openPuzzleSize(page);
+  await expect(toggle).not.toBeChecked();
+  await expect(width).toHaveValue('10');
+  await expect(height).toHaveValue('16');
+  await expect(width).toBeDisabled();
+
+  await toggle.check();
+  await expect(width).toBeEnabled();
+  await page.locator('#custom-width').evaluate((input) => {
+    const element = input as HTMLInputElement;
+    element.value = '12';
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await page.locator('#custom-height').evaluate((input) => {
+    const element = input as HTMLInputElement;
+    element.value = '8';
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await expect(page.locator('#custom-difficulty-status')).toContainText(
+    'Using the custom puzzle',
+  );
+  await page.locator('#start-puzzle-button').click();
+  await expect(page.locator('.cell')).toHaveCount(96, { timeout: 30_000 });
+  await expect(page.locator('#difficulty-label')).toContainText('Custom · 12×8');
+
+  await page.reload();
+  await expect(page.locator('.cell')).toHaveCount(96, { timeout: 30_000 });
+  await openPuzzleSize(page);
+  await expect(toggle).toBeChecked();
+  await expect(width).toHaveValue('12');
+  await expect(height).toHaveValue('8');
+});
+
 test('the current daily card shows a check mark and no selected border', async ({ page }) => {
   await openGame(page);
   await page.locator('#daily-header-button').click();

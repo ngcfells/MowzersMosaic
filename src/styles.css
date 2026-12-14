@@ -1844,6 +1844,42 @@ input[type='color']::-moz-color-swatch {
   font-size: 1rem;
 }
 
+.custom-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  padding: 2px 0;
+  cursor: pointer;
+}
+
+.custom-choice input[type='checkbox'] {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.custom-choice input[type='checkbox']:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.custom-status {
+  font-weight: 700;
+}
+
+.custom-status.is-active {
+  color: var(--ink);
+}
+
+.custom-difficulty input[type='range']:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .custom-size-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
