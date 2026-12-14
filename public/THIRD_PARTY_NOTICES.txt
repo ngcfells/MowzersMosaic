@@ -62,6 +62,7 @@ accessibility attributes. The artwork paths are unchanged.
 
 | File | Icon | Author |
 | --- | --- | --- |
+| `src/assets/icons/bookmark.svg` | Bookmark | Lorc |
 | `src/assets/icons/check-mark.svg` | Check mark | Delapouite |
 | `src/assets/icons/cross-mark.svg` | Cross mark | Lorc |
 | `src/assets/icons/hearing-disabled.svg` | Hearing disabled | Skoll |

@@ -26,6 +26,7 @@ describe('project licensing', () => {
     expect(publicNotices).toContain('Trevor Truran');
     expect(publicNotices).toContain('Shane Ivers');
     expect(publicNotices).toContain('[LICENSE](/LICENSE.txt)');
+    expect(publicNotices).toContain('| `src/assets/icons/bookmark.svg` | Bookmark | Lorc |');
 
     const serviceWorker = await text('public/sw.js');
     for (const file of [

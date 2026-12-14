@@ -252,7 +252,7 @@ main {
   padding: 6px;
 }
 
-/* ---- Bookmark star between Undo and Redo ---- */
+/* ---- Bookmark icon between Undo and Redo ---- */
 
 .bookmark-button {
   display: inline-flex;
@@ -261,31 +261,32 @@ main {
   padding: 0 8px;
 }
 
-.bookmark-star {
+.bookmark-icon {
+  display: inline-flex;
   width: 26px;
   height: 26px;
-  fill: none;
-  stroke: var(--ink-soft);
-  stroke-width: 1.8;
-  transition: fill 160ms ease, stroke 160ms ease;
+  color: var(--ink-soft);
+  transition: color 160ms ease;
 }
 
-/* On the bookmark: the board's own neutral color. */
-.bookmark-button[data-position='at'] .bookmark-star {
-  fill: var(--board);
-  stroke: var(--ink);
+.bookmark-icon .icon-svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* On the bookmark. */
+.bookmark-button[data-position='at'] .bookmark-icon {
+  color: var(--ink);
 }
 
 /* Played past the bookmark. */
-.bookmark-button[data-position='past'] .bookmark-star {
-  fill: #c62828;
-  stroke: #7f0000;
+.bookmark-button[data-position='past'] .bookmark-icon {
+  color: #c62828;
 }
 
 /* Undone back before the bookmark. */
-.bookmark-button[data-position='before'] .bookmark-star {
-  fill: #f2a900;
-  stroke: #7a4f00;
+.bookmark-button[data-position='before'] .bookmark-icon {
+  color: #9a5b00;
 }
 
 /* ---- Settings: puzzle size ---- */

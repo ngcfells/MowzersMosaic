@@ -142,7 +142,7 @@ Icons are from [game-icons.net](https://game-icons.net), used under [CC BY 3.0](
 
 - Musical notes, Sound on, Palette, Settings knobs, Check mark — Delapouite
 - Hearing disabled — Skoll
-- Trophy, Cross mark — Lorc
+- Trophy, Cross mark, Bookmark — Lorc
 - Help — sbed
 
 The SVG colors and accessibility attributes were changed; the artwork paths are unchanged.
