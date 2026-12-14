@@ -91,6 +91,7 @@ import type { SoundCue } from '../audio/engine';
 import { formatRatio, normalizeHex } from './contrast';
 import { planDogTail } from './dog-tail';
 import { playLeafGust, planLeafGust } from './leaf-gust';
+import { playFishTank, planFishTank } from './fish-tank';
 import { hydrateIcons, iconSvg, setIcon } from './icons';
 import { hasSeenWelcome, markWelcomeSeen } from './welcome';
 import {
@@ -221,6 +222,7 @@ const SHUFFLE_EFFECTS: Record<
   paws: { status: 'The cat is batting the tiles around…', drops: 2 },
   dog: { status: 'The dog is wagging and knocking tiles away…', drops: 4 },
   gust: { status: 'A gust of wind is blowing the leaves and tiles across the board…', drops: 2 },
+  fish: { status: 'Fish are swimming across the board and nudging the tiles away…', drops: 2 },
   ufo: { status: 'Flying saucers are beaming the tiles up…', drops: 0 },
   mechs: { status: 'Two mechs are fighting over the board…', drops: 0 },
   checkers: { status: 'Two sides are playing checkers on the board…', drops: 0 },
@@ -2589,15 +2591,15 @@ export class MosaicApp {
       this.playScene(kind, puzzle, token, view);
       return;
     }
-    // The dog's tail always rises over the bottom edge and the gust blows across the
-    // board; the cat and the tiles pick a side.
+    // The dog's tail always rises over the bottom edge, and the gust and the fish cross
+    // the board; the cat and the tiles pick a side.
+    const across = kind === 'gust' || kind === 'fish';
+    const side: ShuffleDirection = Math.random() < 0.5 ? 'left' : 'right';
     const direction: ShuffleDirection =
       kind === 'dog'
         ? 'bottom'
-        : kind === 'gust'
-          ? Math.random() < 0.5
-            ? 'left'
-            : 'right'
+        : across
+          ? side
           : (SHUFFLE_DIRECTIONS[Math.floor(Math.random() * SHUFFLE_DIRECTIONS.length)] ?? 'left');
     this.shuffleLayer.dataset.direction = direction;
     // The limbs reach in from off screen; the same motion that draws them decides
@@ -2620,6 +2622,11 @@ export class MosaicApp {
       // The gust draws its own weather and brings its own wind sounds.
       const plan = planLeafGust(direction === 'right' ? 'right' : 'left', area);
       playLeafGust(this.shuffleLayer, plan);
+      this.playCues(plan.sounds, token);
+    } else if (kind === 'fish') {
+      // The fish tank draws the water and bubbles, and brings bubble sounds.
+      const plan = planFishTank(direction === 'right' ? 'right' : 'left', area);
+      playFishTank(this.shuffleLayer, plan);
       this.playCues(plan.sounds, token);
     } else {
       // A swish for each swipe of the paws or wag of the tail; the tiles whoosh off alone.

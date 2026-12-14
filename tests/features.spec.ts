@@ -370,6 +370,21 @@ test('the leaf gust blows leaves across the board and the rubber stamp lands on 
   await expect(page.locator('.stamp-mark .stamp-word')).toHaveText('Solved');
 });
 
+test('the fish tank swims fish and bubbles across the board', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await page.locator('#shuffle-effect').selectOption('fish');
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  await page.locator('#new-puzzle-button').click();
+  const layer = page.locator('#paw-shuffle-layer');
+  await expect(layer).toBeVisible({ timeout: 15_000 });
+  expect(await layer.locator('.tank-fish').count()).toBeGreaterThanOrEqual(4);
+  expect(await layer.locator('.tank-bubble').count()).toBeGreaterThanOrEqual(8);
+  await expect(page.locator('#status-text')).toContainText('Fish are swimming');
+  await expect(layer).toBeHidden({ timeout: 15_000 });
+});
+
 test('custom puzzle only starts when checked and keeps the last custom values', async ({
   page,
 }) => {

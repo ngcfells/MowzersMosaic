@@ -13,7 +13,8 @@ export type SceneSound =
   | 'stomp'
   | 'rumble'
   | 'gust'
-  | 'stamp';
+  | 'stamp'
+  | 'bubble';
 
 /** A sound at a moment of a scene, in ms from its start. */
 export interface SoundCue {
@@ -291,6 +292,10 @@ export class AudioEngine {
       case 'gust': // a gust of wind, swelling and then falling away
         this.noiseBurst(now, 1.1, 'bandpass', 380, 1500, 0.16, 0.8, 0.4);
         this.noiseBurst(now + 0.16, 0.85, 'bandpass', 1000, 240, 0.1, 0.9, 0.3);
+        break;
+      case 'bubble': // a bubble rising through water
+        this.glide(now, 0.14, 'sine', 300, 820, 0.075);
+        this.glide(now + 0.015, 0.09, 'triangle', 700, 1180, 0.028);
         break;
       case 'stamp': // a rubber stamp pressed down on paper
         this.glide(now, 0.18, 'sine', 210, 58, 0.3);

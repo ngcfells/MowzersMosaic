@@ -175,6 +175,7 @@ describe('feedback settings', () => {
   it('keeps the rubber stamp and the leaf gust', () => {
     expect(sanitizeSettings({ winEffect: 'stamp' }).winEffect).toBe('stamp');
     expect(sanitizeSettings({ shuffleEffect: 'gust' }).shuffleEffect).toBe('gust');
+    expect(sanitizeSettings({ shuffleEffect: 'fish' }).shuffleEffect).toBe('fish');
   });
 
   it('defaults tile marks off and accepts a random win effect', () => {
@@ -211,14 +212,15 @@ describe('feedback settings', () => {
   it('picks only an everyday effect for random new puzzles', () => {
     expect(pickRandomShuffleEffect(() => 0)).toBe('paws');
     expect(pickRandomShuffleEffect(() => 0.25)).toBe('dog');
-    expect(pickRandomShuffleEffect(() => 0.45)).toBe('ufo');
-    expect(pickRandomShuffleEffect(() => 0.65)).toBe('mechs');
-    expect(pickRandomShuffleEffect(() => 0.7)).toBe('tiles');
-    expect(pickRandomShuffleEffect(() => 0.99)).toBe('gust');
+    expect(pickRandomShuffleEffect(() => 0.3)).toBe('ufo');
+    expect(pickRandomShuffleEffect(() => 0.5)).toBe('mechs');
+    expect(pickRandomShuffleEffect(() => 0.65)).toBe('tiles');
+    expect(pickRandomShuffleEffect(() => 0.8)).toBe('gust');
+    expect(pickRandomShuffleEffect(() => 0.99)).toBe('fish');
   });
 
   it('adds checkers and chess to random new puzzles only on a large board', () => {
-    expect(pickRandomShuffleEffect(() => 0.8)).toBe('tiles');
+    expect(pickRandomShuffleEffect(() => 0.65)).toBe('tiles');
     expect(pickRandomShuffleEffect(() => 0.8, true)).toBe('checkers');
     expect(pickRandomShuffleEffect(() => 0.99, true)).toBe('chess');
   });
@@ -263,6 +265,7 @@ describe('feedback settings', () => {
       'paws',
       'dog',
       'gust',
+      'fish',
       'ufo',
       'mechs',
       'checkers',
