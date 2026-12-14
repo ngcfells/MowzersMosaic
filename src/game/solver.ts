@@ -19,12 +19,30 @@ export interface CountResult {
   timedOut: boolean;
 }
 
+export interface TrialReason {
+  /** The clue that fails under the what-if assumption. */
+  clueIndex: number;
+  clue: number;
+  filled: number;
+  unknown: number;
+  assumed: typeof CLEAR | typeof FILLED;
+}
+
 export interface ForcedStep {
   /** The clue that proves the step, or -1 for a trial deduction. */
   clueIndex: number;
   cell: number;
   value: typeof CLEAR | typeof FILLED;
   kind: 'met' | 'saturated' | 'trial';
+  /** The clue that fails when a trial assumption is tested. */
+  reason?: TrialReason;
+}
+
+interface ContradictionDetail {
+  clueIndex: number;
+  clue: number;
+  filled: number;
+  unknown: number;
 }
 
 interface SolveContext {
@@ -139,6 +157,7 @@ function propagateFast(
   unknown: Int16Array,
   queue: number[],
   deadline: number,
+  failure?: ContradictionDetail,
 ): 'ok' | 'contradiction' | 'timeout' {
   let loops = 0;
 
@@ -156,6 +175,12 @@ function propagateFast(
     const filledCount = filled[clueIndex] ?? 0;
     const unknownCount = unknown[clueIndex] ?? 0;
     if (filledCount > clue || filledCount + unknownCount < clue) {
+      if (failure) {
+        failure.clueIndex = clueIndex;
+        failure.clue = clue;
+        failure.filled = filledCount;
+        failure.unknown = unknownCount;
+      }
       return 'contradiction';
     }
     if (unknownCount === 0) continue;
@@ -446,12 +471,28 @@ function assumingContradicts(
   cell: number,
   value: typeof CLEAR | typeof FILLED,
   deadline: number,
-): boolean {
+): TrialReason | null {
   const testDomains = domains.slice() as Domains;
   const { filled, unknown } = countsFromDomains(context, testDomains);
   const affected = assignCell(context, testDomains, filled, unknown, cell, value);
-  if (!affected) return true;
-  return propagateFast(context, testDomains, filled, unknown, affected, deadline) === 'contradiction';
+  if (!affected) return null;
+  const failure: ContradictionDetail = {
+    clueIndex: -1,
+    clue: -1,
+    filled: 0,
+    unknown: 0,
+  };
+  const status = propagateFast(
+    context,
+    testDomains,
+    filled,
+    unknown,
+    affected,
+    deadline,
+    failure,
+  );
+  if (status !== 'contradiction' || failure.clueIndex < 0) return null;
+  return { ...failure, assumed: value };
 }
 
 /**
@@ -510,11 +551,37 @@ export function findForcedStep(
     if (performance.now() > deadline) return null;
     const candidate = candidates[index];
     if (!candidate) continue;
-    if (assumingContradicts(context, domains, candidate.cell, FILLED, deadline)) {
-      return { clueIndex: -1, cell: candidate.cell, value: CLEAR, kind: 'trial' };
+    const filledReason = assumingContradicts(
+      context,
+      domains,
+      candidate.cell,
+      FILLED,
+      deadline,
+    );
+    if (filledReason) {
+      return {
+        clueIndex: -1,
+        cell: candidate.cell,
+        value: CLEAR,
+        kind: 'trial',
+        reason: filledReason,
+      };
     }
-    if (assumingContradicts(context, domains, candidate.cell, CLEAR, deadline)) {
-      return { clueIndex: -1, cell: candidate.cell, value: FILLED, kind: 'trial' };
+    const clearReason = assumingContradicts(
+      context,
+      domains,
+      candidate.cell,
+      CLEAR,
+      deadline,
+    );
+    if (clearReason) {
+      return {
+        clueIndex: -1,
+        cell: candidate.cell,
+        value: FILLED,
+        kind: 'trial',
+        reason: clearReason,
+      };
     }
   }
 

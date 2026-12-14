@@ -101,6 +101,22 @@ describe('next-step hint', () => {
     expect(hint!.text).not.toMatch(/domain|propagate|literal/i);
   });
 
+  it('names the clue that fails a what-if check', () => {
+    const clues = emptyClues(9);
+    clues[0] = 1;
+    clues[1] = 5;
+    const state = new GameState(puzzle(3, 3, clues, emptyClues(9)));
+
+    const hint = findNextHint(state);
+
+    expect(hint).not.toBeNull();
+    expect(hint!.kind).toBe('trial');
+    expect(hint!.clueIndex).toBeGreaterThanOrEqual(0);
+    expect(hint!.text).toMatch(/^What if it were (clear|filled)\? Row \d, column \d would then/);
+    expect(hint!.text).toContain('So row');
+    expect(hint!.text).not.toContain('No clue forces a square on its own');
+  });
+
   it('returns null when the board is complete', () => {
     const clues = emptyClues(9);
     clues[4] = 4;

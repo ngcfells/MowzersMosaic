@@ -16,7 +16,7 @@ export interface HintText {
   title: string;
   /** One or two plain sentences that explain the step. */
   text: string;
-  /** Clue that proves the step, or -1 for a trial deduction. */
+  /** Clue that proves the step, or the clue that fails in a trial. */
   clueIndex: number;
   /** Square the step proves. */
   cell: number;
@@ -72,9 +72,28 @@ export function findNextHint(game: GameState): HintText | null {
     const target = place(step.cell, width);
     const opposite = value === 1 ? 'clear' : 'filled';
     const forced = value === 1 ? 'filled' : 'clear';
+    const title = `Row ${target.row}, column ${target.column} must be ${forced}`;
+    const proof = step.reason;
+    if (proof && proof.clueIndex >= 0) {
+      const proofPlace = place(proof.clueIndex, width);
+      const remaining = proof.filled + proof.unknown;
+      const why =
+        proof.filled > proof.clue
+          ? `Row ${proofPlace.row}, column ${proofPlace.column} would then have ${proof.filled} filled squares around it, but its clue is ${proof.clue}.`
+          : `Row ${proofPlace.row}, column ${proofPlace.column} would then have at most ${remaining} filled ${remaining === 1 ? 'square' : 'squares'} around it, but its clue needs ${proof.clue}.`;
+      return {
+        title,
+        text: `What if it were ${opposite}? ${why} So row ${target.row}, column ${target.column} must be ${forced}.`,
+        clueIndex: proof.clueIndex,
+        cell: step.cell,
+        value,
+        proved: 1,
+        kind: 'trial',
+      };
+    }
     return {
-      title: `Row ${target.row}, column ${target.column} must be ${forced}`,
-      text: `No clue forces a square on its own. If the square at row ${target.row}, column ${target.column} were ${opposite}, a nearby clue could not be met. So it must be ${forced}.`,
+      title,
+      text: `What if it were ${opposite}? A nearby clue can no longer be met. So row ${target.row}, column ${target.column} must be ${forced}.`,
       clueIndex: -1,
       cell: step.cell,
       value,

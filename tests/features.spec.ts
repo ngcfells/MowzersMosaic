@@ -177,6 +177,71 @@ test('a hint explains a step, marks it, and stops after three', async ({ page })
   await expect(page.locator('#hint-show-button')).toBeHidden();
 });
 
+test('a hint scrolls its square above the explanation', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    if (localStorage.getItem('mosaic-plus-welcome-v1') === null) {
+      localStorage.setItem('mosaic-plus-welcome-v1', 'seen');
+    }
+    if (localStorage.getItem('mosaic-plus-game-v1') !== null) return;
+    const width = 10;
+    const height = 16;
+    const total = width * height;
+    const clues = new Array<number>(total).fill(-1);
+    clues[12 * width + 3] = 1;
+    clues[12 * width + 4] = 5;
+    localStorage.setItem(
+      'mosaic-plus-game-v1',
+      JSON.stringify({
+        version: 1,
+        puzzle: {
+          width,
+          height,
+          clues,
+          solution: new Array<number>(total).fill(0),
+          seed: 1,
+          difficulty: 'custom',
+          clueRatio: 2 / total,
+          generatedAt: 0,
+        },
+        cells: new Array<number>(total).fill(0),
+        savedAt: Date.now(),
+        elapsedMs: 0,
+        timerTracked: false,
+        scoreSaved: false,
+      }),
+    );
+  });
+  await page.goto('/');
+  await expect(page.locator('.cell')).toHaveCount(160, { timeout: 30_000 });
+  await expect(page.locator('#generating-overlay')).toBeHidden();
+
+  await page.locator('#hint-button').click();
+  await expect(page.locator('#hint-title')).toHaveText('Row 12, column 3 must be clear');
+  await expect(page.locator('#hint-text')).toContainText(
+    'What if it were filled? Row 13, column 5 would then have at most 3 filled squares',
+  );
+  const target = page.locator('.cell.hint-target');
+  await expect(target).toHaveCount(1);
+  await expect(target).toHaveAttribute('data-index', '112');
+
+  const placed = await target.evaluate((element) => {
+    const cell = element.getBoundingClientRect();
+    const board = document.querySelector('#board-viewport')!.getBoundingClientRect();
+    const hint = document.querySelector('#hint-panel')!.getBoundingClientRect();
+    return {
+      inBoard: cell.top >= board.top && cell.bottom <= board.bottom,
+      aboveHint: cell.bottom <= hint.top,
+      inWindow: cell.top >= 0 && cell.bottom <= window.innerHeight,
+      scrollTop: (document.querySelector('#board-viewport') as HTMLElement).scrollTop,
+    };
+  });
+  expect(placed.inBoard).toBe(true);
+  expect(placed.aboveHint).toBe(true);
+  expect(placed.inWindow).toBe(true);
+  expect(placed.scrollTop).toBeGreaterThan(0);
+});
+
 test('shift and arrow selects a block and one undo removes it', async ({ page }) => {
   await openGame(page);
   await page.locator('.cell[data-index="0"]').focus();

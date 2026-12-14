@@ -3935,8 +3935,12 @@ export class MosaicApp {
     this.hintLeft.textContent =
       left === 1 ? 'This is your last hint on this board.' : `${left} hints left on this board.`;
     if (hint.clueIndex >= 0) this.cellElement(hint.clueIndex)?.classList.add('hint-clue');
-    this.cellElement(hint.cell)?.classList.add('hint-target');
+    const target = this.cellElement(hint.cell);
+    target?.classList.add('hint-target');
     this.focusHintPanel();
+    // The explanation takes the lower part of the screen. Bring the square
+    // into the board viewport above it, not behind it.
+    if (target) this.ensureCellVisible(target);
   }
 
   private useHint(): void {

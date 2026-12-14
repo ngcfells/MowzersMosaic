@@ -94,6 +94,8 @@ describe('solver', () => {
     expect(step?.kind).toBe('trial');
     expect(step?.clueIndex).toBe(-1);
     expect(step?.value === CLEAR || step?.value === FILLED).toBe(true);
+    expect(step?.reason?.clueIndex).toBeGreaterThanOrEqual(0);
+    expect(step?.reason?.assumed).not.toBe(step?.value);
   });
 
   it('returns no step when nothing is forced', () => {
