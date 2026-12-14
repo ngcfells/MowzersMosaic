@@ -36,6 +36,7 @@ export type WinEffect =
   | 'stamp'
   | 'splat'
   | 'wave'
+  | 'reveal'
   | 'holiday'
   | 'random'
   | 'none';
@@ -62,6 +63,7 @@ export const RANDOM_WIN_EFFECTS = [
   'stamp',
   'splat',
   'wave',
+  'reveal',
 ] as const;
 export type RandomWinEffect = (typeof RANDOM_WIN_EFFECTS)[number];
 
@@ -123,6 +125,7 @@ export const WIN_EFFECT_LABELS: Record<WinEffect, string> = {
   stamp: 'Rubber stamp',
   splat: 'Paint splash',
   wave: 'Tile wave',
+  reveal: 'Picture reveal',
   holiday: 'Holiday sleigh and snow',
   random: 'Random',
   none: 'No effect',
@@ -298,6 +301,7 @@ export function normalizeWinEffect(value: unknown): WinEffect {
     value === 'stamp' ||
     value === 'splat' ||
     value === 'wave' ||
+    value === 'reveal' ||
     value === 'holiday' ||
     value === 'none'
     ? value

@@ -18,7 +18,8 @@ export type SceneSound =
   | 'servo'
   | 'clank'
   | 'splat'
-  | 'wave';
+  | 'wave'
+  | 'shutter';
 
 /** A sound at a moment of a scene, in ms from its start. */
 export interface SoundCue {
@@ -320,6 +321,11 @@ export class AudioEngine {
         for (let step = 0; step < 8; step += 1) {
           this.tone(300 + step * 48, now + 0.12 + step * 0.11, 0.16, 'triangle', 0.03);
         }
+        break;
+      case 'shutter': // a camera shutter clicking as the print slides out
+        this.noiseBurst(now, 0.05, 'bandpass', 3800, 2600, 0.2, 2.4, 0.002);
+        this.noiseBurst(now + 0.055, 0.06, 'bandpass', 2600, 1800, 0.16, 2, 0.002);
+        this.glide(now + 0.13, 0.34, 'triangle', 520, 300, 0.03, 9);
         break;
       case 'stamp': // a rubber stamp pressed down on paper
         this.glide(now, 0.18, 'sine', 210, 58, 0.3);

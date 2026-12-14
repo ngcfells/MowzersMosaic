@@ -176,6 +176,7 @@ describe('feedback settings', () => {
     expect(sanitizeSettings({ winEffect: 'stamp' }).winEffect).toBe('stamp');
     expect(sanitizeSettings({ winEffect: 'splat' }).winEffect).toBe('splat');
     expect(sanitizeSettings({ winEffect: 'wave' }).winEffect).toBe('wave');
+    expect(sanitizeSettings({ winEffect: 'reveal' }).winEffect).toBe('reveal');
     expect(sanitizeSettings({ shuffleEffect: 'gust' }).shuffleEffect).toBe('gust');
     expect(sanitizeSettings({ shuffleEffect: 'fish' }).shuffleEffect).toBe('fish');
     expect(sanitizeSettings({ shuffleEffect: 'robot' }).shuffleEffect).toBe('robot');
@@ -197,11 +198,12 @@ describe('feedback settings', () => {
   it('picks only an everyday effect for random wins', () => {
     expect(pickRandomWinEffect(() => 0)).toBe('confetti');
     expect(pickRandomWinEffect(() => 0.2)).toBe('stars');
-    expect(pickRandomWinEffect(() => 0.35)).toBe('fireworks');
-    expect(pickRandomWinEffect(() => 0.5)).toBe('sparkles');
-    expect(pickRandomWinEffect(() => 0.65)).toBe('stamp');
-    expect(pickRandomWinEffect(() => 0.8)).toBe('splat');
-    expect(pickRandomWinEffect(() => 0.99)).toBe('wave');
+    expect(pickRandomWinEffect(() => 0.3)).toBe('fireworks');
+    expect(pickRandomWinEffect(() => 0.45)).toBe('sparkles');
+    expect(pickRandomWinEffect(() => 0.6)).toBe('stamp');
+    expect(pickRandomWinEffect(() => 0.7)).toBe('splat');
+    expect(pickRandomWinEffect(() => 0.85)).toBe('wave');
+    expect(pickRandomWinEffect(() => 0.99)).toBe('reveal');
   });
 
   it('keeps the text size on the offered steps', () => {

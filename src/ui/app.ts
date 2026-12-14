@@ -4546,6 +4546,7 @@ export class MosaicApp {
     else if (effect === 'stamp') this.buildStamp();
     else if (effect === 'splat') this.buildPaintSplash();
     else if (effect === 'wave') this.buildTileWave();
+    else if (effect === 'reveal') this.buildPictureReveal();
     else if (effect === 'holiday') {
       playHolidayWin(this.celebrationLayer, {
         width: this.celebrationLayer.clientWidth || window.innerWidth,
@@ -4783,6 +4784,35 @@ export class MosaicApp {
       }
     }
     window.setTimeout(() => this.audio.playEffect('wave'), 140);
+  }
+
+  /** The finished mosaic develops into a framed print, holds, then lifts away. */
+  private buildPictureReveal(): void {
+    const puzzle = this.game?.puzzle;
+    if (!puzzle) return;
+    const print = document.createElement('figure');
+    print.className = 'reveal-print';
+    const art = document.createElement('div');
+    art.className = 'reveal-art';
+    art.style.gridTemplateColumns = `repeat(${puzzle.width}, 1fr)`;
+    for (const value of puzzle.solution) {
+      const cell = document.createElement('span');
+      cell.className = value === 1 ? 'reveal-cell is-filled' : 'reveal-cell';
+      art.append(cell);
+    }
+    const caption = document.createElement('figcaption');
+    caption.className = 'reveal-caption';
+    const name = document.createElement('span');
+    name.className = 'reveal-name';
+    name.textContent = puzzle.pictureName ?? (puzzle.daily ? 'Daily mosaic' : 'Solved mosaic');
+    const size = document.createElement('span');
+    size.className = 'reveal-size';
+    size.textContent = `${puzzle.width} × ${puzzle.height}`;
+    caption.append(name, size);
+    print.append(art, caption);
+    this.celebrationLayer.append(print);
+    // A shutter click as the print settles into the frame.
+    window.setTimeout(() => this.audio.playEffect('shutter'), 220);
   }
 
   /** Soft four-point sparkles twinkle in place, drifting up a little as they glow. */

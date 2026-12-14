@@ -1492,6 +1492,99 @@
   }
 }
 
+/* ---------- Win: picture reveal ---------- */
+
+.reveal-print {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  display: grid;
+  justify-items: center;
+  gap: 0.6em;
+  box-sizing: border-box;
+  margin: 0;
+  padding: clamp(8px, 1.4vmin, 14px);
+  border-radius: 4px;
+  background: var(--page);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent),
+    0 18px 44px rgb(0 0 0 / 26%);
+  opacity: 0;
+  animation: reveal-develop 2800ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  pointer-events: none;
+}
+
+.reveal-art {
+  display: grid;
+  width: clamp(96px, 20vmin, 150px);
+  gap: 1px;
+  padding: 1px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.reveal-cell {
+  aspect-ratio: 1;
+  background: var(--page);
+}
+
+.reveal-cell.is-filled {
+  background: var(--filled);
+}
+
+.reveal-caption {
+  display: grid;
+  justify-items: center;
+  gap: 0.15em;
+  max-width: 100%;
+}
+
+.reveal-name {
+  font-size: clamp(0.62rem, 2vmin, 0.85rem);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.reveal-size {
+  font-size: clamp(0.6rem, 1.7vmin, 0.75rem);
+  letter-spacing: 0.08em;
+  opacity: 0.85;
+}
+
+/* The print fades up from a bright blank sheet, sharpens, then lifts away. */
+@keyframes reveal-develop {
+  0% {
+    opacity: 0;
+    translate: -50% 18px;
+    scale: 0.94;
+    filter: brightness(2.4) saturate(0);
+  }
+  8% {
+    opacity: 1;
+  }
+  18% {
+    translate: -50% 0;
+    scale: 1;
+    filter: brightness(1.5) saturate(0.35);
+  }
+  32% {
+    filter: none;
+  }
+  82% {
+    opacity: 1;
+    filter: none;
+  }
+  100% {
+    opacity: 0;
+    translate: -50% -12px;
+    scale: 0.97;
+    filter: none;
+  }
+}
+
 /* ---------- Win: confetti ---------- */
 
 .confetti-piece {
@@ -1903,6 +1996,7 @@
   .tank-bubble,
   .robot-stack-block,
   .wave-tile,
+  .reveal-print,
   .paint-drop,
   .paint-pool,
   .paint-lobe,
@@ -1934,6 +2028,7 @@
 .reduce-motion .tank-bubble,
 .reduce-motion .robot-stack-block,
 .reduce-motion .wave-tile,
+.reduce-motion .reveal-print,
 .reduce-motion .paint-drop,
 .reduce-motion .paint-pool,
 .reduce-motion .paint-lobe,

@@ -422,6 +422,20 @@ test('the tile wave rolls across the board at a win', async ({ page }) => {
   expect(await page.locator('.wave-tile').count()).toBeGreaterThanOrEqual(40);
 });
 
+test('the picture reveal develops the finished mosaic into a framed print', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await page.locator('#win-effect').selectOption('reveal');
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  await solveBoard(page);
+  const print = page.locator('.reveal-print');
+  await expect(print).toHaveCount(1);
+  await expect(print.locator('.reveal-name')).toHaveText('Solved mosaic');
+  expect(await print.locator('.reveal-cell').count()).toBeGreaterThanOrEqual(25);
+  expect(await print.locator('.reveal-cell.is-filled').count()).toBeGreaterThan(0);
+});
+
 test('puzzle packs open a picture board and mark it finished', async ({ page }) => {
   await openGame(page);
   await page.locator('#menu-button').click();
