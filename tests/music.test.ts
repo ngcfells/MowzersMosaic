@@ -69,6 +69,8 @@ describe('music catalog', () => {
     const checked = ['le-croissant', 'merry-christmas', 'ding-dong'];
     expect(musicQueue(checked, true)).toEqual(checked);
     expect(musicQueue(checked, false)).toEqual(['le-croissant']);
+    // Regular tracks off: with the theme on, only the holiday tracks play.
+    expect(musicQueue(HOLIDAY_TRACK_IDS, true)).toEqual(HOLIDAY_TRACK_IDS);
     // Only holiday tracks checked and holiday theming off: every everyday track instead.
     expect(musicQueue(['merry-christmas'], false)).toEqual(EVERYDAY_TRACK_IDS);
   });

@@ -1,5 +1,6 @@
 import { AudioEngine } from '../audio/engine';
 import {
+  EVERYDAY_TRACK_IDS,
   HOLIDAY_TRACK_IDS,
   MUSIC_TRACKS,
   findMusicTrack,
@@ -437,6 +438,7 @@ export class MosaicApp {
   private readonly musicVolumeOutput = byId<HTMLOutputElement>('music-volume-output');
   private readonly musicTrackSelect = byId<HTMLSelectElement>('music-track');
   private readonly musicModeSelect = byId<HTMLSelectElement>('music-mode');
+  private readonly musicRegularToggle = byId<HTMLInputElement>('music-regular-toggle');
   private readonly musicTrackChoices = byId<HTMLDivElement>('music-track-choices');
   private readonly musicRandomButton = byId<HTMLButtonElement>('music-random-button');
   private readonly musicNowPlaying = byId<HTMLParagraphElement>('music-now-playing');
@@ -1338,6 +1340,7 @@ export class MosaicApp {
     this.musicTrackChoices.addEventListener('change', (event) =>
       this.onMusicChoiceChange(event),
     );
+    this.musicRegularToggle.addEventListener('change', () => this.onMusicRegularToggle());
     this.musicRandomButton.addEventListener('click', () => this.playRandomMusic());
     this.soundToggle.addEventListener('change', () => {
       this.settings.sound = this.soundToggle.checked;
@@ -1686,6 +1689,7 @@ export class MosaicApp {
     for (const input of this.musicChoiceInputs()) {
       input.checked = this.settings.musicTracks.includes(input.value);
     }
+    this.syncMusicGroupToggle();
 
     this.syncMusicTrackOptions();
     this.musicPlayer.setVolume(this.settings.musicVolume);
@@ -1737,12 +1741,65 @@ export class MosaicApp {
     this.musicPlayer.setTrack(this.settings.musicTrack, true);
     this.musicPlayer.unlock();
     this.syncMusicTrackOptions();
+    this.syncMusicGroupToggle();
     this.renderMusicStatus();
     this.announce(
       target.checked
         ? `${track?.title ?? 'Track'} added to random play.`
         : `${track?.title ?? 'Track'} removed from random play.`,
     );
+  }
+
+  /** One switch for all eight everyday tracks. */
+  private onMusicRegularToggle(): void {
+    const on = this.musicRegularToggle.checked;
+    if (!on && !this.settings.holidayTheme) {
+      this.musicRegularToggle.checked = true;
+      this.syncMusicGroupToggle();
+      this.announce('Turn on Holiday 2026 Theming to play holiday tracks only.');
+      return;
+    }
+    if (!on && !this.settings.musicTracks.some((id) => isHolidayTrack(id))) {
+      this.musicRegularToggle.checked = true;
+      this.syncMusicGroupToggle();
+      this.announce('Choose at least one holiday track before you turn off regular tracks.');
+      return;
+    }
+
+    const chosen = new Set(this.settings.musicTracks);
+    for (const id of EVERYDAY_TRACK_IDS) {
+      if (on) chosen.add(id);
+      else chosen.delete(id);
+    }
+    this.settings.musicTracks = MUSIC_TRACKS.filter((track) => chosen.has(track.id)).map(
+      (track) => track.id,
+    );
+    for (const input of this.musicChoiceInputs()) {
+      input.checked = this.settings.musicTracks.includes(input.value);
+    }
+    this.syncMusicTrackOptions();
+    const queue = this.queuedTracks();
+    saveSettings(this.settings);
+    this.musicPlayer.setLibrary(queue, this.settings.musicTrack);
+    this.musicPlayer.setTrack(this.settings.musicTrack, true);
+    this.musicPlayer.unlock();
+    this.syncMusicGroupToggle();
+    this.renderMusicStatus();
+    this.announce(
+      on
+        ? 'All regular tracks added to random play.'
+        : 'Regular tracks off. Holiday tracks only.',
+    );
+  }
+
+  private syncMusicGroupToggle(): void {
+    const checked = EVERYDAY_TRACK_IDS.filter((id) =>
+      this.settings.musicTracks.includes(id),
+    ).length;
+    this.musicRegularToggle.checked = checked === EVERYDAY_TRACK_IDS.length;
+    this.musicRegularToggle.indeterminate =
+      checked > 0 && checked < EVERYDAY_TRACK_IDS.length;
+    this.musicRegularToggle.disabled = !this.settings.holidayTheme;
   }
 
   private playRandomMusic(): void {
@@ -1850,6 +1907,14 @@ export class MosaicApp {
     } else {
       if (this.settings.winEffect === 'holiday') this.settings.winEffect = 'random';
       if (this.settings.shuffleEffect === 'sleigh') this.settings.shuffleEffect = 'random';
+      // Holiday tracks cannot play now, so restore every regular track if none is checked.
+      if (!this.settings.musicTracks.some((id) => !isHolidayTrack(id))) {
+        const checked = new Set(this.settings.musicTracks);
+        for (const id of EVERYDAY_TRACK_IDS) checked.add(id);
+        this.settings.musicTracks = MUSIC_TRACKS.filter((track) => checked.has(track.id)).map(
+          (track) => track.id,
+        );
+      }
     }
     saveSettings(this.settings);
     this.applyThemePreference();

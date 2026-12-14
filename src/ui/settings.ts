@@ -3,6 +3,7 @@ import {
   DEFAULT_MUSIC_MODE,
   DEFAULT_MUSIC_TRACK_ID,
   DEFAULT_MUSIC_TRACK_IDS,
+  EVERYDAY_TRACK_IDS,
   HOLIDAY_TRACK_IDS,
   normalizeMusicMode,
   normalizeMusicTrackId,
@@ -286,14 +287,21 @@ export function sanitizeSettings(input: unknown): Settings {
   const everydayShuffleEffect =
     !holidayTheme && shuffleEffect === 'sleigh' ? 'random' : shuffleEffect;
   // Holiday tracks are in the main list; the master switch filters them in or out.
-  const checkedTracks = normalizeMusicTrackIds(raw.musicTracks);
-  const musicTracks =
-    holidayTheme && !checkedTracks.some((id) => HOLIDAY_TRACK_IDS.includes(id))
-      ? normalizeMusicTrackIds([...checkedTracks, ...HOLIDAY_TRACK_IDS])
-      : checkedTracks;
+  let checkedTracks = normalizeMusicTrackIds(raw.musicTracks);
+  if (holidayTheme && !checkedTracks.some((id) => HOLIDAY_TRACK_IDS.includes(id))) {
+    checkedTracks = normalizeMusicTrackIds([...checkedTracks, ...HOLIDAY_TRACK_IDS]);
+  }
+  // Holiday theming off needs a regular track, or there is nothing to play.
+  if (!holidayTheme && !checkedTracks.some((id) => !HOLIDAY_TRACK_IDS.includes(id))) {
+    checkedTracks = normalizeMusicTrackIds([...checkedTracks, ...EVERYDAY_TRACK_IDS]);
+  }
+  const musicTracks = checkedTracks;
+  const playableTracks = holidayTheme
+    ? musicTracks
+    : musicTracks.filter((id) => !HOLIDAY_TRACK_IDS.includes(id));
   const musicTrack = normalizeMusicTrackId(
-    raw.musicTrack ?? pickRandomTrack(musicTracks)?.id,
-    musicTracks,
+    raw.musicTrack ?? pickRandomTrack(playableTracks)?.id,
+    playableTracks,
   );
 
   return {

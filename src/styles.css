@@ -1307,6 +1307,31 @@ input[type='text'][aria-invalid='true'] {
   margin: 4px 0 8px;
 }
 
+.music-group-toggle {
+  margin: 2px 0 6px;
+  padding: 6px;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.music-group-toggle:has(input:disabled) {
+  cursor: not-allowed;
+}
+
+.music-group-toggle input[type='checkbox']:indeterminate {
+  border-color: var(--accent);
+  background: var(--accent);
+  opacity: 0.72;
+}
+
+.music-group-toggle input[type='checkbox']:indeterminate::after {
+  transform: translateX(11px);
+}
+
+.music-group-toggle input[type='checkbox']:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .music-choice-list {
   display: grid;
   gap: 2px;

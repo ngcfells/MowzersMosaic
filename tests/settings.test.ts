@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_MUSIC_TRACK_IDS,
+  EVERYDAY_TRACK_IDS,
+  HOLIDAY_TRACK_IDS,
   MUSIC_TRACKS,
 } from '../src/audio/music';
 import {
@@ -106,6 +108,18 @@ describe('music settings', () => {
   it('repairs empty or unknown track lists from older saves', () => {
     const settings = sanitizeSettings({ musicTracks: ['gone', 3] });
     expect(settings.musicTracks).toEqual(MUSIC_TRACKS.map((track) => track.id));
+  });
+
+  it('restores regular tracks when holiday music is off and none is checked', () => {
+    const settings = sanitizeSettings({
+      holidayTheme: false,
+      musicTracks: [...HOLIDAY_TRACK_IDS],
+      musicTrack: HOLIDAY_TRACK_IDS[0],
+    });
+    expect(settings.musicTracks).toEqual(
+      expect.arrayContaining([...HOLIDAY_TRACK_IDS, ...EVERYDAY_TRACK_IDS]),
+    );
+    expect(EVERYDAY_TRACK_IDS).toContain(settings.musicTrack);
   });
 
   it('moves an old holiday music choice into the Holiday 2026 switch', () => {

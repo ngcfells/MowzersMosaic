@@ -551,6 +551,20 @@
             <fieldset class="music-choices">
               <legend>Random play can choose</legend>
               <p class="field-help">Check the tracks you want. Keep at least one checked.</p>
+              <label class="switch-row music-group-toggle" for="music-regular-toggle">
+                <span class="switch-copy">
+                  <span class="switch-title">Regular tracks</span>
+                  <span id="music-regular-help" class="switch-help">
+                    Turn all eight everyday tracks on or off at once. Holiday 2026 Theming must
+                    be on to play holiday tracks only.
+                  </span>
+                </span>
+                <input
+                  id="music-regular-toggle"
+                  type="checkbox"
+                  aria-describedby="music-regular-help"
+                />
+              </label>
               <div id="music-track-choices" class="music-choice-list"></div>
             </fieldset>
 

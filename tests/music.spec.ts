@@ -1,6 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { clickMenuItem } from './helpers';
-import { MUSIC_TRACKS } from '../src/audio/music';
+import {
+  EVERYDAY_TRACK_IDS,
+  HOLIDAY_TRACK_IDS,
+  MUSIC_TRACKS,
+} from '../src/audio/music';
 
 async function openMusicSettings(page: Page): Promise<void> {
   await page.goto('/');
@@ -59,6 +63,43 @@ test('music settings show every track, save choices and protect the last track',
   await expect(page.locator('#music-volume')).toHaveValue('55');
   await expect(page.locator('#music-volume-output')).toHaveText('55%');
   await expect(page.locator('#music-toggle')).not.toBeChecked();
+});
+
+test('regular track switch leaves holiday tracks only and restores them', async ({ page }) => {
+  await openMusicSettings(page);
+  const holiday = page.locator('#holiday-theme-toggle');
+  const regular = page.locator('#music-regular-toggle');
+  const options = page.locator('#music-track option');
+
+  await holiday.check();
+  await expect(regular).toBeChecked();
+  await expect(regular).toBeEnabled();
+  await regular.uncheck();
+  for (const id of EVERYDAY_TRACK_IDS) {
+    await expect(page.locator(`#music-choice-${id}`)).not.toBeChecked();
+  }
+  for (const id of HOLIDAY_TRACK_IDS) {
+    await expect(page.locator(`#music-choice-${id}`)).toBeChecked();
+  }
+  await expect(regular).not.toBeChecked();
+  await expect(options).toHaveCount(HOLIDAY_TRACK_IDS.length);
+  expect(HOLIDAY_TRACK_IDS).toContain(await page.locator('#music-track').inputValue());
+
+  await page.reload();
+  await openMusicSettings(page);
+  await expect(holiday).toBeChecked();
+  await expect(regular).not.toBeChecked();
+  await expect(options).toHaveCount(HOLIDAY_TRACK_IDS.length);
+
+  // Holiday music cannot play with the theme off, so regular tracks come back.
+  await holiday.uncheck();
+  await expect(regular).toBeChecked();
+  await expect(regular).toBeDisabled();
+  await expect(options).toHaveCount(EVERYDAY_TRACK_IDS.length);
+  for (const id of EVERYDAY_TRACK_IDS) {
+    await expect(page.locator(`#music-choice-${id}`)).toBeChecked();
+  }
+  expect(EVERYDAY_TRACK_IDS).toContain(await page.locator('#music-track').inputValue());
 });
 
 test('play random uses only checked tracks and starts real audio', async ({ page }) => {
