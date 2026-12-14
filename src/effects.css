@@ -1194,6 +1194,125 @@
   }
 }
 
+/* ---------- Board games: checkers and chess on the board (src/ui/board-games.ts) ---------- */
+
+.board-game-mat {
+  position: fixed;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  box-sizing: border-box;
+  overflow: hidden;
+  border-radius: 5px;
+  pointer-events: none;
+  outline: max(2px, calc(var(--board-game-cell, 40px) * 0.09)) solid #6d472b;
+  outline-offset: 0;
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.34),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+
+.board-game-mat > span {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+}
+
+.board-game-mat > span.is-light {
+  background: #eddbb8;
+}
+
+.board-game-mat > span.is-dark {
+  background: #9b683f;
+}
+
+.board-game-mat.is-checkers > span.is-light {
+  background: #e6c895;
+}
+
+.board-game-mat.is-checkers > span.is-dark {
+  background: #87512f;
+}
+
+.board-game-mat::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 248, 225, 0.3),
+    inset 0 0 28px rgba(35, 18, 8, 0.3);
+}
+
+.board-game-piece {
+  position: fixed;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+}
+
+.board-game-glyph {
+  display: block;
+  line-height: 1;
+  text-align: center;
+}
+
+.board-game-piece.is-dark .board-game-glyph {
+  color: #1d1813;
+  text-shadow: 0 3px 3px rgba(0, 0, 0, 0.32);
+}
+
+.board-game-piece.is-light .board-game-glyph {
+  color: #fbf4e3;
+  -webkit-text-stroke: 1.2px #2a2119;
+  paint-order: stroke fill;
+  text-shadow: 0 3px 3px rgba(0, 0, 0, 0.3);
+}
+
+.board-game-disc {
+  position: relative;
+  display: block;
+  width: 84%;
+  height: 84%;
+  border-radius: 50%;
+  box-shadow:
+    0 4px 6px rgba(0, 0, 0, 0.38),
+    inset 0 2px 3px rgba(255, 255, 255, 0.4),
+    inset 0 -5px 7px rgba(0, 0, 0, 0.3);
+}
+
+.board-game-disc::after {
+  content: '';
+  position: absolute;
+  inset: 18%;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.18);
+}
+
+.board-game-piece.is-dark .board-game-disc {
+  background: radial-gradient(circle at 35% 28%, #5b5148 0%, #2c2722 42%, #15120f 100%);
+  border: 2px solid #0b0907;
+}
+
+.board-game-piece.is-light .board-game-disc {
+  background: radial-gradient(circle at 35% 28%, #ffc1a1 0%, #df5a45 48%, #a81f24 100%);
+  border: 2px solid #741116;
+}
+
+.board-game-dark {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  background: #050505;
+  pointer-events: none;
+}
+
 /* ---------- Reduced motion ---------- */
 
 @media (prefers-reduced-motion: reduce) {

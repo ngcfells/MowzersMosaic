@@ -244,6 +244,13 @@ a {
   gap: 8px;
 }
 
+/* At large text on a small screen, reserve two status lines so a longer status does not move the board. */
+@media (max-width: 720px) {
+  html:not([data-text-size='85']):not([data-text-size='100']) .header-status {
+    min-height: 2.125rem;
+  }
+}
+
 .difficulty-chip {
   display: inline-flex;
   align-items: center;
@@ -285,6 +292,56 @@ a {
 
 .icon-button:hover {
   background: var(--wash);
+}
+
+.music-button .icon-slot {
+  position: relative;
+}
+
+.music-button[aria-pressed='false'] .icon-slot::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: translate(-50%, -50%) rotate(-45deg);
+  pointer-events: none;
+}
+
+#daily-header-button {
+  position: relative;
+}
+
+#daily-header-button.is-complete {
+  background: color-mix(in srgb, var(--wash) 70%, var(--page));
+  color: var(--ink-soft);
+}
+
+#daily-header-button.is-complete .icon-slot {
+  opacity: 0.55;
+  filter: grayscale(1);
+}
+
+#daily-header-button.is-complete::after {
+  content: '✓';
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--page);
+  border-radius: 50%;
+  background: var(--ink-soft);
+  color: var(--page);
+  font-size: 0.62rem;
+  font-weight: 900;
+  line-height: 1;
+  pointer-events: none;
 }
 
 main {
@@ -622,6 +679,11 @@ main {
   box-shadow:
     0 0 0 3px var(--focus-gap),
     0 0 0 6px var(--focus);
+}
+
+/* A tapped square keeps focus, but the ring stays off until the keyboard is used. */
+.board[data-focus-mode='pointer'] .cell:focus-visible {
+  box-shadow: none;
 }
 
 .board-placeholder {

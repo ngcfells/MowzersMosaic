@@ -475,13 +475,14 @@ export function animate(
   duration: number,
   easing = 'linear',
   iterations = 1,
+  fill: FillMode = 'both',
 ): void {
   if (typeof element.animate !== 'function') return;
   element.animate(frames, {
     delay: Math.max(0, delay),
     duration: Math.max(1, duration),
     easing,
-    fill: 'both',
+    fill,
     iterations,
   });
 }

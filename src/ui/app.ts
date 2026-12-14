@@ -19,6 +19,7 @@ import {
 } from '../game/gallery';
 import { findNextHint, type HintText } from '../game/hint';
 import { dailyLabel, dailySeed, readSharedPuzzle, shareUrl } from '../game/share';
+import { isDailyComplete, markDailyComplete } from '../game/daily';
 import { randomSeed } from '../game/random';
 import {
   CELL_CLEAR,
@@ -78,6 +79,13 @@ import {
   playUfoScene,
   ufoSoundCues,
 } from './scenes';
+import {
+  boardGameFits,
+  planCheckersScene,
+  planChessScene,
+  playCheckersScene,
+  playChessScene,
+} from './board-games';
 import { planSleighScene, playHolidayWin, playSleighScene, sleighSoundCues } from './holiday';
 import type { SoundCue } from '../audio/engine';
 import { formatRatio, normalizeHex } from './contrast';
@@ -211,6 +219,8 @@ const SHUFFLE_EFFECTS: Record<
   dog: { status: 'The dog is wagging and knocking tiles away…', drops: 4 },
   ufo: { status: 'Flying saucers are beaming the tiles up…', drops: 0 },
   mechs: { status: 'Two mechs are fighting over the board…', drops: 0 },
+  checkers: { status: 'Two sides are playing checkers on the board…', drops: 0 },
+  chess: { status: 'Chess pieces are playing out an opening…', drops: 0 },
   sleigh: { status: 'A sleigh is flying over, dropping presents on the board…', drops: 0 },
   tiles: { status: 'The tiles are flying…', drops: 2 },
 };
@@ -494,6 +504,7 @@ export class MosaicApp {
   private readonly difficultyNote = byId<HTMLParagraphElement>('difficulty-note');
   private readonly dailyButton = byId<HTMLButtonElement>('daily-puzzle-button');
   private readonly dailyHeaderButton = byId<HTMLButtonElement>('daily-header-button');
+  private readonly headerMusicButton = byId<HTMLButtonElement>('music-header-button');
   private readonly dailyDate = byId<HTMLSpanElement>('daily-date');
   private readonly startPuzzleButton = byId<HTMLButtonElement>('start-puzzle-button');
   private firstRunCandidate = false;
@@ -560,6 +571,11 @@ export class MosaicApp {
   private readonly helpClueFeedback = byId<HTMLElement>('help-clue-feedback');
   private readonly helpClueStep = byId<HTMLElement>('help-clue-step');
   private readonly winDialog = byId<HTMLDialogElement>('win-dialog');
+  private readonly playAgainButton = byId<HTMLButtonElement>('play-again-button');
+  private readonly winNewGameButton = byId<HTMLButtonElement>('win-new-game-button');
+  private readonly winChooseLayoutButton = byId<HTMLButtonElement>(
+    'win-choose-layout-button',
+  );
   private readonly winDetail = byId<HTMLParagraphElement>('win-detail');
   private readonly winScorePanel = byId<HTMLDivElement>('win-score-panel');
   private readonly winTime = byId<HTMLElement>('win-time');
@@ -710,6 +726,8 @@ export class MosaicApp {
         this.updateUndoRedo();
         this.updateHintButton();
         this.finalTimeMs = Math.max(1, saved.elapsedMs);
+        if (saved.puzzle.daily === dailyLabel(new Date())) markDailyComplete();
+        this.updateDailyHeaderState();
         this.saveMosaic(saved.puzzle, Math.max(1, Math.round(saved.elapsedMs)));
         if (this.timerTracked && !this.scoreSaved) {
           this.prepareScorePanel(saved.puzzle, this.finalTimeMs);
@@ -777,6 +795,11 @@ export class MosaicApp {
         selector: '#difficulty-button',
         title: 'Puzzle size',
         text: 'Open this to choose a board size or a custom puzzle.',
+      },
+      {
+        selector: '#music-header-button',
+        title: 'Music',
+        text: 'Turn music on or off. A line through the note means music is off.',
       },
       {
         selector: '#daily-header-button',
@@ -1119,6 +1142,9 @@ export class MosaicApp {
     this.checkButton.addEventListener('click', () => this.checkMistakes());
     this.dailyButton.addEventListener('click', () => this.startDailyPuzzle());
     this.dailyHeaderButton.addEventListener('click', () => this.startDailyPuzzle());
+    this.headerMusicButton.addEventListener('click', () =>
+      this.setMusicEnabled(!this.settings.music),
+    );
     this.welcomeDialog.addEventListener('close', () => markWelcomeSeen());
     this.welcomeStart.addEventListener('click', () => {
       this.finishWelcome();
@@ -1297,19 +1323,9 @@ export class MosaicApp {
       );
     });
 
-    this.musicToggle.addEventListener('change', () => {
-      this.settings.music = this.musicToggle.checked;
-      saveSettings(this.settings);
-      this.musicPlayer.setEnabled(this.settings.music);
-      if (this.settings.music) {
-        this.musicPlayer.unlock();
-        const track = findMusicTrack(this.settings.musicTrack);
-        this.announce(track ? `Music on. ${track.title}.` : 'Music on.');
-      } else {
-        this.announce('Music off.');
-      }
-      this.renderMusicStatus();
-    });
+    this.musicToggle.addEventListener('change', () =>
+      this.setMusicEnabled(this.musicToggle.checked),
+    );
     this.musicVolume.addEventListener('input', () => {
       this.settings.musicVolume = Number(this.musicVolume.value) / 100;
       this.musicVolumeOutput.value = `${this.musicVolume.value}%`;
@@ -1372,6 +1388,21 @@ export class MosaicApp {
 
     this.board.addEventListener('click', (event) => this.onBoardClick(event));
     this.board.addEventListener('pointerdown', (event) => this.onBoardPointerDown(event));
+    // A tapped square keeps focus for the arrow keys, but it does not need a ring.
+    document.addEventListener(
+      'pointerdown',
+      () => {
+        this.board.dataset.focusMode = 'pointer';
+      },
+      true,
+    );
+    document.addEventListener(
+      'keydown',
+      () => {
+        this.board.dataset.focusMode = 'keyboard';
+      },
+      true,
+    );
     this.board.addEventListener('pointermove', (event) => this.onBoardPointerMove(event));
     this.board.addEventListener(
       'touchmove',
@@ -1510,8 +1541,12 @@ export class MosaicApp {
     this.themeSaveButton.addEventListener('click', () => this.saveTheme());
     this.themeSaveButton.setAttribute('aria-describedby', 'theme-error');
 
-    byId('play-again-button').addEventListener('click', () => this.playAgain());
-    byId('win-new-game-button').addEventListener('click', () => this.newGame());
+    this.playAgainButton.addEventListener('click', () => this.playAgain());
+    this.winNewGameButton.addEventListener('click', () => this.newGame());
+    this.winChooseLayoutButton.addEventListener('click', () => {
+      this.winDialog.close();
+      this.openDifficulty();
+    });
     byId('confirm-cancel').addEventListener('click', () => this.confirmDialog.close());
     byId('confirm-ok').addEventListener('click', () => {
       const action = this.pendingAction;
@@ -1582,6 +1617,20 @@ export class MosaicApp {
 
   private updateDailyButton(): void {
     this.dailyDate.textContent = dailyLabel(new Date());
+    this.updateDailyHeaderState();
+  }
+
+  /** A completed daily gets a check mark and a muted calendar until the next UTC day. */
+  private updateDailyHeaderState(): void {
+    const complete = isDailyComplete();
+    this.dailyHeaderButton.classList.toggle('is-complete', complete);
+    this.dailyHeaderButton.setAttribute(
+      'aria-label',
+      complete ? 'Daily mosaic complete' : 'Daily mosaic',
+    );
+    this.dailyHeaderButton.title = complete
+      ? 'Today\u2019s daily mosaic is complete'
+      : 'Open the daily mosaic';
   }
 
   private applyZoomControlsPreference(): void {
@@ -1683,6 +1732,7 @@ export class MosaicApp {
 
   private syncMusicControls(): void {
     this.musicToggle.checked = this.settings.music;
+    this.syncHeaderMusicButton();
     this.musicVolume.value = String(Math.round(this.settings.musicVolume * 100));
     this.musicVolumeOutput.value = `${this.musicVolume.value}%`;
     this.musicModeSelect.value = this.settings.musicMode;
@@ -1813,6 +1863,7 @@ export class MosaicApp {
     this.settings.musicTrack = track.id;
     saveSettings(this.settings);
     this.musicToggle.checked = true;
+    this.syncHeaderMusicButton();
     this.musicPlayer.setLibrary(this.queuedTracks(), this.settings.musicTrack);
     this.musicPlayer.setTrack(track.id, false);
     this.musicPlayer.setEnabled(true);
@@ -1820,6 +1871,29 @@ export class MosaicApp {
     this.musicTrackSelect.value = track.id;
     this.renderMusicStatus();
     this.announce(`Playing ${track.title}.`);
+  }
+
+  /** One switch for music, from Settings or the music icon in the top bar. */
+  private setMusicEnabled(on: boolean): void {
+    this.settings.music = on;
+    this.musicToggle.checked = on;
+    saveSettings(this.settings);
+    this.musicPlayer.setEnabled(on);
+    if (on) {
+      this.musicPlayer.unlock();
+      const track = findMusicTrack(this.settings.musicTrack);
+      this.announce(track ? `Music on. ${track.title}.` : 'Music on.');
+    } else {
+      this.announce('Music off.');
+    }
+    this.syncHeaderMusicButton();
+    this.renderMusicStatus();
+  }
+
+  private syncHeaderMusicButton(): void {
+    const on = this.settings.music;
+    this.headerMusicButton.setAttribute('aria-pressed', String(on));
+    this.headerMusicButton.title = on ? 'Turn music off' : 'Turn music on';
   }
 
   private onMusicStateChange(state: MusicPlayerState): void {
@@ -2455,7 +2529,12 @@ export class MosaicApp {
     const choice = this.settings.holidayTheme
       ? 'sleigh'
       : this.settings.shuffleEffect;
-    const kind = choice === 'random' ? pickRandomShuffleEffect() : choice;
+    const boardGamesFit = boardGameFits(puzzle.width, puzzle.height);
+    let kind = choice === 'random'
+      ? pickRandomShuffleEffect(Math.random, boardGamesFit)
+      : choice;
+    // A small board keeps its usual animation if a board game was chosen for it.
+    if (!boardGamesFit && (kind === 'checkers' || kind === 'chess')) kind = 'tiles';
     if (!shuffle || !this.game || this.reducedMotion() || kind === 'none') {
       this.commitNewPuzzle(puzzle);
       return;
@@ -2484,7 +2563,13 @@ export class MosaicApp {
       this.board.getBoundingClientRect(),
       this.viewport.getBoundingClientRect(),
     );
-    if (kind === 'ufo' || kind === 'mechs' || kind === 'sleigh') {
+    if (
+      kind === 'ufo' ||
+      kind === 'mechs' ||
+      kind === 'sleigh' ||
+      kind === 'checkers' ||
+      kind === 'chess'
+    ) {
       this.playScene(kind, puzzle, token, view);
       return;
     }
@@ -2532,7 +2617,7 @@ export class MosaicApp {
    * the shuffle layer. The mechs end under a smokescreen that thins out over the new board.
    */
   private playScene(
-    kind: 'ufo' | 'mechs' | 'sleigh',
+    kind: 'ufo' | 'mechs' | 'sleigh' | 'checkers' | 'chess',
     puzzle: Puzzle,
     token: number,
     view: Size,
@@ -2586,6 +2671,23 @@ export class MosaicApp {
       taken = playSleighScene(this.shuffleLayer, plan, stage, cells);
       this.audio.playSleighBells(1.5);
       this.playCues(sleighSoundCues(plan), token);
+    } else if (kind === 'checkers') {
+      const plan = planCheckersScene(stage);
+      duration = plan.duration;
+      taken = new Set<HTMLElement>();
+      playCheckersScene(this.shuffleLayer, plan, view);
+      this.playCues(plan.soundCues, token);
+      this.statusText.textContent = 'Two sides are playing checkers on the board…';
+    } else if (kind === 'chess') {
+      const plan = planChessScene(stage);
+      duration = plan.duration;
+      taken = new Set<HTMLElement>();
+      playChessScene(this.shuffleLayer, plan, view);
+      this.playCues(plan.soundCues, token);
+      this.statusText.textContent =
+        plan.variant === 'queens-gambit'
+          ? "Chess is playing the Queen's Gambit…"
+          : 'Chess is castling before the board refreshes…';
     } else {
       const plan = planMechScene(stage);
       duration = plan.duration;
@@ -4027,6 +4129,8 @@ export class MosaicApp {
     this.announce(`${result}${randomResult}`);
 
     const puzzle = game.puzzle;
+    if (puzzle.daily === dailyLabel(new Date())) markDailyComplete();
+    this.updateDailyHeaderState();
     this.setWinDetail(puzzle);
     this.updateHintButton();
     this.hideHint();
@@ -4367,12 +4471,7 @@ export class MosaicApp {
 
   /** Start a new board of the same size and settings, with the animation. */
   private newGame(): void {
-    const current = this.game?.puzzle;
-    // The daily mosaic has one seed for the day, so New Game replays it.
-    if (current?.daily) {
-      this.startFromPuzzle(current, true);
-      return;
-    }
+    // A daily has one seed for the day. New Game makes a fresh board of the same size.
     const params = this.paramsForCurrentGame() ?? generationParams(this.settings);
     const ready = this.takePrefetched(params);
     if (ready) this.startFromPuzzle(ready, true);
@@ -4501,6 +4600,7 @@ export class MosaicApp {
   }
 
   private setWinDetail(puzzle: Puzzle): void {
+    this.updateWinActions(puzzle);
     const clueCount = puzzle.clues.filter((clue) => clue >= 0).length;
     const name = puzzle.daily
       ? `Daily mosaic · ${puzzle.daily}`
@@ -4515,6 +4615,13 @@ export class MosaicApp {
       parts.push(`Logic ${rating.level}/5 (${rating.label})`);
     }
     this.winDetail.textContent = parts.join(' · ');
+  }
+
+  private updateWinActions(puzzle: Puzzle): void {
+    const daily = Boolean(puzzle.daily);
+    this.playAgainButton.textContent = daily ? 'Play daily again' : 'Play Again';
+    this.winNewGameButton.textContent = daily ? 'New game' : 'New Game';
+    this.winChooseLayoutButton.hidden = !daily;
   }
 
   private ratingFor(puzzle: Puzzle): PuzzleRating {

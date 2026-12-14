@@ -59,6 +59,13 @@ test('settings sections fold away and open again', async ({ page }) => {
   await expect(page.locator('#hint-toggle')).toBeHidden();
   await extras.click();
   await expect(page.locator('#hint-toggle')).toBeVisible();
+
+  await expect(page.locator('#pattern-toggle')).toBeHidden();
+  const accessibility = page.locator('#settings-dialog summary', { hasText: 'Accessibility' });
+  await accessibility.click();
+  await expect(page.locator('#pattern-toggle')).toBeVisible();
+  await expect(page.locator('#tile-marks-toggle')).toBeVisible();
+  await expect(page.locator('#clue-feedback')).toBeVisible();
 });
 
 test('Play Again reloads the exact same board with the new-puzzle animation', async ({ page }) => {
@@ -100,11 +107,15 @@ test('New Game starts a new board of the same size with the new-puzzle animation
   await expect(page.locator('.cell')).toHaveCount(before.width * before.height);
 });
 
-test('New Game on a daily keeps the one seed for that day', async ({ page }) => {
+test('completing the daily marks the calendar and offers three next steps', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
   await page.locator('#shuffle-effect').selectOption('paws');
   await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('#daily-header-button')).toHaveAttribute(
+    'aria-label',
+    'Daily mosaic',
+  );
   await page.locator('#daily-header-button').click();
   await expect(page.locator('#difficulty-label')).toHaveText('Daily · 10×16', {
     timeout: 30_000,
@@ -112,13 +123,29 @@ test('New Game on a daily keeps the one seed for that day', async ({ page }) => 
   const before = await readPuzzle(page);
   expect(before.daily).toBeTruthy();
   await solveBoard(page);
+
+  const calendar = page.locator('#daily-header-button');
+  await expect(calendar).toHaveClass(/is-complete/);
+  await expect(calendar).toHaveAttribute('aria-label', 'Daily mosaic complete');
+  const calendarStyle = await calendar.evaluate((element) => ({
+    check: getComputedStyle(element, '::after').content,
+    iconOpacity: getComputedStyle(element.querySelector('.icon-slot')!).opacity,
+  }));
+  expect(calendarStyle.check).toContain('✓');
+  expect(Number(calendarStyle.iconOpacity)).toBeLessThan(1);
+
+  await expect(page.locator('#play-again-button')).toHaveText('Play daily again');
+  await expect(page.locator('#win-new-game-button')).toHaveText('New game');
+  await expect(page.locator('#win-choose-layout-button')).toBeVisible();
+
   await page.locator('#win-new-game-button').click();
+  await expect(page.locator('#paw-shuffle-layer')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('#paw-shuffle-layer')).toBeHidden({ timeout: 15_000 });
   const after = await readPuzzle(page);
-  expect(after.seed).toBe(before.seed);
-  expect(after.clues).toEqual(before.clues);
-  expect(after.daily).toBe(before.daily);
-  await expect(page.locator('#difficulty-label')).toHaveText('Daily · 10×16');
+  expect(after.seed).not.toBe(before.seed);
+  expect(after.daily).toBeUndefined();
+  await expect(page.locator('#difficulty-label')).not.toContainText('Daily');
+  await expect(calendar).toHaveClass(/is-complete/);
 });
 
 test('a hint explains a step, marks it, and stops after three', async ({ page }) => {
@@ -320,7 +347,7 @@ test('header icon faces match the brand tile and the calendar opens the daily bo
       return { width: box.width - 8, height: box.height - 8 };
     }),
   );
-  expect(faceSizes).toHaveLength(4);
+  expect(faceSizes).toHaveLength(5);
   for (const size of faceSizes) {
     expect(size.width).toBeCloseTo(mark!.width, 0);
     expect(size.height).toBeCloseTo(mark!.height, 0);

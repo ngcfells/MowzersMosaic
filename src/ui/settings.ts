@@ -40,6 +40,8 @@ export type ShuffleEffect =
   | 'dog'
   | 'ufo'
   | 'mechs'
+  | 'checkers'
+  | 'chess'
   | 'sleigh'
   | 'tiles'
   | 'random'
@@ -49,7 +51,13 @@ export const RANDOM_WIN_EFFECTS = ['confetti', 'stars', 'fireworks', 'sparkles']
 export type RandomWinEffect = (typeof RANDOM_WIN_EFFECTS)[number];
 
 export const RANDOM_SHUFFLE_EFFECTS = ['paws', 'dog', 'ufo', 'mechs', 'tiles'] as const;
-export type ActiveShuffleEffect = (typeof RANDOM_SHUFFLE_EFFECTS)[number];
+/** Board games need room for eight rows and columns, so they are opt-in for random picks. */
+export const RANDOM_BOARD_SHUFFLE_EFFECTS = [
+  ...RANDOM_SHUFFLE_EFFECTS,
+  'checkers',
+  'chess',
+] as const;
+export type ActiveShuffleEffect = (typeof RANDOM_BOARD_SHUFFLE_EFFECTS)[number];
 
 function pickRandomItem<T>(items: readonly T[], fallback: T, random: () => number): T {
   const index = Math.min(items.length - 1, Math.max(0, Math.floor(random() * items.length)));
@@ -64,8 +72,12 @@ export function pickRandomWinEffect(
 
 export function pickRandomShuffleEffect(
   random: () => number = Math.random,
+  includeBoardGames = false,
 ): ActiveShuffleEffect {
-  return pickRandomItem(RANDOM_SHUFFLE_EFFECTS, 'paws', random);
+  const pool: readonly ActiveShuffleEffect[] = includeBoardGames
+    ? RANDOM_BOARD_SHUFFLE_EFFECTS
+    : RANDOM_SHUFFLE_EFFECTS;
+  return pickRandomItem(pool, 'paws', random);
 }
 
 export const CLUE_FEEDBACK_LABELS: Record<ClueFeedback, string> = {
@@ -88,6 +100,8 @@ export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect, string> = {
   dog: 'Dog tail',
   ufo: 'Flying saucers',
   mechs: 'Mech battle',
+  checkers: 'Checkers match',
+  chess: 'Chess match',
   sleigh: 'Holiday sleigh',
   tiles: 'Flying tiles only',
   random: 'Random',
@@ -254,6 +268,8 @@ export function normalizeShuffleEffect(value: unknown): ShuffleEffect {
     value === 'dog' ||
     value === 'ufo' ||
     value === 'mechs' ||
+    value === 'checkers' ||
+    value === 'chess' ||
     value === 'sleigh' ||
     value === 'tiles' ||
     value === 'none'

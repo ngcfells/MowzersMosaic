@@ -153,6 +153,7 @@ test('tile marks are off by default and can be turned on', async ({ page }) => {
   await expect(first.locator('.cell-state')).toBeHidden();
 
   await page.locator('#settings-button').click();
+  await page.locator('#settings-access-title').click();
   const toggle = page.locator('#tile-marks-toggle');
   await expect(toggle).not.toBeChecked();
   await toggle.check();
@@ -363,6 +364,7 @@ test('random win effect picks a visual effect and shows it in help', async ({ pa
 test('feedback and win effect settings update help and the win celebration', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
+  await page.locator('#settings-access-title').click();
   await page.locator('#clue-feedback').selectOption('fade');
   await page.locator('#win-effect').selectOption('stars');
   await expect(page.locator('html')).toHaveClass(/clue-fade/);
@@ -471,6 +473,7 @@ test('status changes do not move the board at 320px with 200 percent text', asyn
 test('a clue shows no mark until its whole 3 × 3 area is identified', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
+  await page.locator('#settings-access-title').click();
   await page.locator('#clue-feedback').selectOption('marks');
   await page.getByRole('button', { name: 'Done' }).click();
   const saved = await page.evaluate(() => {

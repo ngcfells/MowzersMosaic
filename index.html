@@ -102,6 +102,16 @@
             </svg>
           </button>
           <button
+            id="music-header-button"
+            class="icon-button music-button"
+            type="button"
+            aria-label="Music"
+            aria-pressed="false"
+            title="Turn music on"
+          >
+            <span class="icon-slot" data-icon="music"></span>
+          </button>
+          <button
             id="daily-header-button"
             class="icon-button"
             type="button"
@@ -358,24 +368,6 @@
             </select>
           </div>
 
-          <label class="switch-row" for="pattern-toggle">
-            <span class="switch-copy">
-              <span class="switch-title">Pattern fills</span>
-              <span class="switch-help">Add a subtle dot pattern to filled squares.</span>
-            </span>
-            <input id="pattern-toggle" type="checkbox" role="switch" />
-          </label>
-
-          <label class="switch-row" for="tile-marks-toggle">
-            <span class="switch-copy">
-              <span class="switch-title">Tile marks</span>
-              <span class="switch-help">
-                Show a dot on filled tiles and an × on clear tiles. Off by default.
-              </span>
-            </span>
-            <input id="tile-marks-toggle" type="checkbox" role="switch" />
-          </label>
-
           <label class="switch-row" for="mistake-check-toggle">
             <span class="switch-copy">
               <span class="switch-title">Mistake help</span>
@@ -385,19 +377,6 @@
             </span>
             <input id="mistake-check-toggle" type="checkbox" role="switch" />
           </label>
-
-          <div class="field">
-            <label for="clue-feedback">Clue feedback</label>
-            <select id="clue-feedback">
-              <option value="marks">Check marks and exclamation points</option>
-              <option value="fade">Faded numbers and red warnings</option>
-            </select>
-            <p class="field-help">
-              Choose how met and impossible clues look. With faded numbers, a clue fades to
-              a muted colour once every square around it is marked; a red border and a red
-              number mean the marks around it do not add up.
-            </p>
-          </div>
 
           <div class="field">
             <label for="win-effect">Win effect</label>
@@ -423,6 +402,8 @@
               <option value="dog">Dog tail</option>
               <option value="ufo">Flying saucers</option>
               <option value="mechs">Mech battle</option>
+              <option value="checkers">Checkers match</option>
+              <option value="chess">Chess match</option>
               <option value="sleigh">Holiday sleigh</option>
               <option value="tiles">Flying tiles only</option>
               <option value="random">Random</option>
@@ -431,8 +412,10 @@
             <p class="field-help">
               Cat arms bat tiles off the board, a dog tail wags them away, flying saucers beam them
               up (watch for cows, aliens and tanks), two mechs fight over the board until smoke
-              clears to the new one, or a sleigh drops presents on it through the snow. Random picks
-              one of the everyday animations; Holiday 2026 Theming uses the sleigh. Reduce
+              clears to the new one, or a sleigh drops presents on it through the snow. Checkers and
+              chess play only on boards 8 × 8 or larger, and chess plays either the Queen's Gambit
+              or a castling opening. Random picks one of the everyday animations, plus checkers or
+              chess when the board is large enough; Holiday 2026 Theming uses the sleigh. Reduce
               Motion/Animations turns the animation off.
             </p>
           </div>
@@ -566,7 +549,8 @@
               </span>
               <span class="switch-help">
                 Light acoustic and jazz tracks by Shane Ivers. Christmas tracks play while
-                Holiday 2026 Theming is on. Off by default.
+                Holiday 2026 Theming is on. Off by default. The music note in the top bar turns
+                music on or off at any time.
               </span>
             </span>
             <input id="music-toggle" type="checkbox" role="switch" />
@@ -672,6 +656,37 @@
               Sizes the words and buttons around the board. Standard follows your device's text
               size. The board's numbers grow with the squares; for bigger numbers use Clue numbers
               below, or zoom.
+            </p>
+          </div>
+
+          <label class="switch-row" for="pattern-toggle">
+            <span class="switch-copy">
+              <span class="switch-title">Pattern fills</span>
+              <span class="switch-help">Add a subtle dot pattern to filled squares.</span>
+            </span>
+            <input id="pattern-toggle" type="checkbox" role="switch" />
+          </label>
+
+          <label class="switch-row" for="tile-marks-toggle">
+            <span class="switch-copy">
+              <span class="switch-title">Tile marks</span>
+              <span class="switch-help">
+                Show a dot on filled tiles and an × on clear tiles. Off by default.
+              </span>
+            </span>
+            <input id="tile-marks-toggle" type="checkbox" role="switch" />
+          </label>
+
+          <div class="field">
+            <label for="clue-feedback">Clue feedback</label>
+            <select id="clue-feedback">
+              <option value="marks">Check marks and exclamation points</option>
+              <option value="fade">Faded numbers and red warnings</option>
+            </select>
+            <p class="field-help">
+              Choose how met and impossible clues look. With faded numbers, a clue fades to
+              a muted colour once every square around it is marked; a red border and a red
+              number mean the marks around it do not add up.
             </p>
           </div>
 
@@ -1119,7 +1134,9 @@
           <h3>Daily mosaic and sharing</h3>
           <p>
             <strong>Daily mosaic</strong> builds a 10 × 16 board from today's date. Open it
-            with the calendar button in the top bar, or from Choose a puzzle.
+            with the calendar button in the top bar, or from Choose a puzzle. After you finish
+            it, the calendar gets a check mark and turns gray for the rest of the UTC day. The
+            win sheet offers Play daily again, New game and Choose layout.
             <strong>Share puzzle</strong> in the menu (☰) copies a
             link with the exact board. Opening that link replaces the board on the other
             device.
@@ -1140,8 +1157,9 @@
         <section>
           <h3>Make it comfortable</h3>
           <p>
-            Settings has text size, larger clue numbers, patterns, tile marks, clue feedback,
-            mistake help, win effects, Reduce Motion/Animations, music and sound. Keep screen
+            Settings has larger clue numbers, mistake help, win effects, music and sound. The
+            Accessibility section has text size, pattern fills, tile marks, clue feedback and
+            Reduce Motion/Animations. Keep screen
             on (on by default) stops the screen dimming or locking while the game is open. The
             Extras section turns hints, the logic rating, the daily mosaic, share links, the
             gallery, keyboard block selection and background puzzle building on or off. The New
@@ -1361,6 +1379,9 @@
         <div class="win-actions">
           <button id="play-again-button" class="button primary" type="button">Play Again</button>
           <button id="win-new-game-button" class="button secondary" type="button">New Game</button>
+          <button id="win-choose-layout-button" class="button secondary" type="button" hidden>
+            Choose Layout
+          </button>
         </div>
       </div>
     </dialog>

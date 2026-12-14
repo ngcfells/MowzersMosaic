@@ -201,6 +201,12 @@ describe('feedback settings', () => {
     expect(pickRandomShuffleEffect(() => 0.99)).toBe('tiles');
   });
 
+  it('adds checkers and chess to random new puzzles only on a large board', () => {
+    expect(pickRandomShuffleEffect(() => 0.8)).toBe('tiles');
+    expect(pickRandomShuffleEffect(() => 0.8, true)).toBe('checkers');
+    expect(pickRandomShuffleEffect(() => 0.99, true)).toBe('chess');
+  });
+
   it('repairs unknown feedback choices', () => {
     const settings = sanitizeSettings({ clueFeedback: 'sparkle', winEffect: 'loud' });
     expect(settings.clueFeedback).toBe('fade');
@@ -237,7 +243,18 @@ describe('feedback settings', () => {
   });
 
   it('accepts every new puzzle animation and repairs other values', () => {
-    const effects = ['paws', 'dog', 'ufo', 'mechs', 'sleigh', 'tiles', 'random', 'none'] as const;
+    const effects = [
+      'paws',
+      'dog',
+      'ufo',
+      'mechs',
+      'checkers',
+      'chess',
+      'sleigh',
+      'tiles',
+      'random',
+      'none',
+    ] as const;
     for (const effect of effects) {
       expect(sanitizeSettings({ shuffleEffect: effect }).shuffleEffect).toBe(effect);
     }

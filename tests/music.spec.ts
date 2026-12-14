@@ -14,6 +14,58 @@ async function openMusicSettings(page: Page): Promise<void> {
   await expect(page.locator('#settings-dialog')).toBeVisible();
 }
 
+test('the header music button turns music on and off and shows a slash when off', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  const button = page.locator('#music-header-button');
+  const icon = button.locator('.icon-slot');
+
+  await expect(button).toHaveAttribute('aria-label', 'Music');
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  await expect(button).toHaveAttribute('title', 'Turn music on');
+  const slash = await icon.evaluate(
+    (element) => getComputedStyle(element, '::after').transform,
+  );
+  expect(slash).not.toBe('none');
+
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await expect(button).toHaveAttribute('title', 'Turn music off');
+  await expect
+    .poll(() => icon.evaluate((element) => getComputedStyle(element, '::after').transform))
+    .toBe('none');
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const raw = localStorage.getItem('mosaic-plus-settings-v1');
+        return raw ? JSON.parse(raw).music : null;
+      }),
+    )
+    .toBe(true);
+  await expect
+    .poll(
+      () =>
+        page
+          .locator('#music-audio')
+          .evaluate((element) => (element as HTMLAudioElement).currentTime),
+      { timeout: 15_000 },
+    )
+    .toBeGreaterThan(0);
+
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  await expect(icon).toHaveCSS('position', 'relative');
+  await expect
+    .poll(() =>
+      page
+        .locator('#music-audio')
+        .evaluate((element) => (element as HTMLAudioElement).paused),
+    )
+    .toBe(true);
+});
+
 test('music settings show every track, save choices and protect the last track', async ({
   page,
 }) => {
