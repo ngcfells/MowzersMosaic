@@ -22,7 +22,8 @@ export type SceneSound =
   | 'shutter'
   | 'chomp'
   | 'scuttle'
-  | 'splash';
+  | 'splash'
+  | 'squeak';
 
 /** A sound at a moment of a scene, in ms from its start. */
 export interface SoundCue {
@@ -341,6 +342,11 @@ export class AudioEngine {
         this.noiseBurst(now + 0.06, 0.55, 'bandpass', 700, 3000, 0.16, 0.9, 0.04);
         this.glide(now + 0.04, 0.5, 'sine', 300, 62, 0.16);
         this.noiseBurst(now + 0.42, 0.7, 'lowpass', 1500, 200, 0.14, 0.8, 0.1);
+        break;
+      case 'squeak': // rubber balloons rubbing and rising
+        this.glide(now, 0.26, 'sine', 780, 1500, 0.05, 22);
+        this.glide(now + 0.04, 0.2, 'triangle', 1200, 700, 0.03, 16);
+        this.noiseBurst(now, 0.18, 'bandpass', 2200, 3400, 0.035, 2, 0.03);
         break;
       case 'shutter': // a camera shutter clicking as the print slides out
         this.noiseBurst(now, 0.05, 'bandpass', 3800, 2600, 0.2, 2.4, 0.002);

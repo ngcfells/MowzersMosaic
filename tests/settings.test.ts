@@ -177,10 +177,24 @@ describe('feedback settings', () => {
     expect(sanitizeSettings({ winEffect: 'splat' }).winEffect).toBe('splat');
     expect(sanitizeSettings({ winEffect: 'wave' }).winEffect).toBe('wave');
     expect(sanitizeSettings({ winEffect: 'reveal' }).winEffect).toBe('reveal');
+    expect(sanitizeSettings({ winEffect: 'balloons' }).winEffect).toBe('balloons');
     expect(sanitizeSettings({ shuffleEffect: 'gust' }).shuffleEffect).toBe('gust');
     expect(sanitizeSettings({ shuffleEffect: 'fish' }).shuffleEffect).toBe('fish');
     expect(sanitizeSettings({ shuffleEffect: 'robot' }).shuffleEffect).toBe('robot');
     expect(sanitizeSettings({ shuffleEffect: 'crab' }).shuffleEffect).toBe('crab');
+  });
+
+  it('pauses and hides the timer by default and keeps the stats page off', () => {
+    const defaults = sanitizeSettings({});
+    expect(defaults.pauseTimer).toBe(true);
+    expect(defaults.hideTimer).toBe(true);
+    expect(defaults.statsEnabled).toBe(false);
+    expect(defaults.clueColors).toBe(false);
+    expect(sanitizeSettings({ pauseTimer: false }).pauseTimer).toBe(false);
+    expect(sanitizeSettings({ hideTimer: false }).hideTimer).toBe(false);
+    expect(sanitizeSettings({ statsEnabled: true }).statsEnabled).toBe(true);
+    expect(sanitizeSettings({ clueColors: true }).clueColors).toBe(true);
+    expect(sanitizeSettings({ statsEnabled: 'on' }).statsEnabled).toBe(false);
   });
 
   it('defaults tile marks off and accepts a random win effect', () => {
@@ -200,11 +214,12 @@ describe('feedback settings', () => {
     expect(pickRandomWinEffect(() => 0)).toBe('confetti');
     expect(pickRandomWinEffect(() => 0.2)).toBe('stars');
     expect(pickRandomWinEffect(() => 0.3)).toBe('fireworks');
-    expect(pickRandomWinEffect(() => 0.45)).toBe('sparkles');
-    expect(pickRandomWinEffect(() => 0.6)).toBe('stamp');
-    expect(pickRandomWinEffect(() => 0.7)).toBe('splat');
-    expect(pickRandomWinEffect(() => 0.85)).toBe('wave');
-    expect(pickRandomWinEffect(() => 0.99)).toBe('reveal');
+    expect(pickRandomWinEffect(() => 0.4)).toBe('sparkles');
+    expect(pickRandomWinEffect(() => 0.5)).toBe('stamp');
+    expect(pickRandomWinEffect(() => 0.6)).toBe('splat');
+    expect(pickRandomWinEffect(() => 0.7)).toBe('wave');
+    expect(pickRandomWinEffect(() => 0.8)).toBe('reveal');
+    expect(pickRandomWinEffect(() => 0.95)).toBe('balloons');
   });
 
   it('keeps the text size on the offered steps', () => {

@@ -453,6 +453,70 @@ test('the picture reveal develops the finished mosaic into a framed print', asyn
   expect(await print.locator('.reveal-cell.is-filled').count()).toBeGreaterThan(0);
 });
 
+test('rising balloons float past the board at a win', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await page.locator('#win-effect').selectOption('balloons');
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  await solveBoard(page);
+  expect(await page.locator('.balloon').count()).toBeGreaterThanOrEqual(10);
+  await expect(page.locator('.balloon .balloon-skin').first()).toHaveCount(1);
+  await expect(page.locator('.balloon .balloon-string').first()).toHaveCount(1);
+});
+
+test('the stats page is hidden until turned on and shows the streak calendar', async ({
+  page,
+}) => {
+  await openGame(page);
+  await page.locator('#menu-button').click();
+  await expect(page.locator('#stats-button')).toBeHidden();
+  await page.locator('#menu-button').click();
+
+  await page.locator('#settings-button').click();
+  await expect(page.locator('#stats-toggle')).not.toBeChecked();
+  await page.locator('#stats-toggle').check();
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  await page.locator('#menu-button').click();
+  await page.locator('#stats-button').click();
+  await expect(page.locator('#stats-dialog')).toBeVisible();
+  await expect(page.locator('#stats-summary .stats-tile')).toHaveCount(4);
+  await expect(page.locator('#stats-calendar .streak-day')).toHaveCount(35);
+  await expect(page.locator('#stats-calendar .streak-day.is-today')).toHaveCount(1);
+});
+
+test('clue colours are off by default and colour the numbers when turned on', async ({
+  page,
+}) => {
+  await openGame(page);
+  await expect(page.locator('html')).not.toHaveClass(/clue-colors/);
+  await page.locator('#settings-button').click();
+  await page.locator('#settings-access-title').click();
+  await expect(page.locator('#clue-colors-toggle')).not.toBeChecked();
+  await page.locator('#clue-colors-toggle').check();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('html')).toHaveClass(/clue-colors/);
+  await expect(page.locator('.cell-clue[data-clue="2"]').first()).toBeVisible();
+});
+
+test('the timer is hidden while playing by default and can be shown', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await page.locator('#high-scores-toggle').check();
+  await expect(page.locator('#pause-timer-toggle')).toBeChecked();
+  await expect(page.locator('#hide-timer-toggle')).toBeChecked();
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  await page.locator('.cell[data-index="0"]').click();
+  await expect(page.locator('#game-timer')).toBeHidden();
+
+  await page.locator('#settings-button').click();
+  await page.locator('#hide-timer-toggle').uncheck();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('#game-timer')).toBeVisible();
+});
+
 test('puzzle packs open a picture board and mark it finished', async ({ page }) => {
   await openGame(page);
   await page.locator('#menu-button').click();

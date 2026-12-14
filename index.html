@@ -166,6 +166,9 @@
           <button id="scores-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="scores-dialog" hidden>
             <span class="icon-slot" data-icon="trophy"></span> High scores
           </button>
+          <button id="stats-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="stats-dialog" hidden>
+            Your stats
+          </button>
           <button id="share-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="share-dialog">
             Share puzzle
           </button>
@@ -405,12 +408,13 @@
               <option value="splat">Paint splash</option>
               <option value="wave">Tile wave</option>
               <option value="reveal">Picture reveal</option>
+              <option value="balloons">Rising balloons</option>
               <option value="holiday">Holiday sleigh and snow</option>
               <option value="random">Random</option>
               <option value="none">No effect</option>
             </select>
             <p class="field-help">
-              The effect shows after a win. Random picks one of the eight everyday effects.
+              The effect shows after a win. Random picks one of the nine everyday effects.
               Reduce Motion/Animations turns it off.
             </p>
           </div>
@@ -465,6 +469,28 @@
             </span>
             <input id="high-scores-toggle" type="checkbox" role="switch" />
           </label>
+
+          <label class="switch-row" for="pause-timer-toggle">
+            <span class="switch-copy">
+              <span class="switch-title">Pause the timer</span>
+              <span class="switch-help">
+                On by default. The solve timer stops while the app is hidden or in the
+                background, so a break does not count.
+              </span>
+            </span>
+            <input id="pause-timer-toggle" type="checkbox" role="switch" />
+          </label>
+
+          <label class="switch-row" for="hide-timer-toggle">
+            <span class="switch-copy">
+              <span class="switch-title">Hide the timer</span>
+              <span class="switch-help">
+                On by default. The time stays out of sight while you solve.
+                The win sheet still shows your final time.
+              </span>
+            </span>
+            <input id="hide-timer-toggle" type="checkbox" role="switch" />
+          </label>
         </details>
 
         <details class="settings-section" open aria-labelledby="settings-extras-title">
@@ -493,6 +519,17 @@
               <span class="switch-help">Show today's board in the top bar and in Choose a puzzle.</span>
             </span>
             <input id="daily-toggle" type="checkbox" role="switch" />
+          </label>
+
+          <label class="switch-row" for="stats-toggle">
+            <span class="switch-copy">
+              <span class="switch-title">Stats page</span>
+              <span class="switch-help">
+                Off by default. Adds Your stats to the menu, with your totals and a daily
+                streak calendar.
+              </span>
+            </span>
+            <input id="stats-toggle" type="checkbox" role="switch" />
           </label>
 
           <label class="switch-row" for="share-toggle">
@@ -713,6 +750,17 @@
               number mean the marks around it do not add up.
             </p>
           </div>
+
+          <label class="switch-row" for="clue-colors-toggle">
+            <span class="switch-copy">
+              <span class="switch-title">Colour the clues</span>
+              <span class="switch-help">
+                Off by default. Give each clue number its own colour, so 3 and 8 are easy
+                to tell apart.
+              </span>
+            </span>
+            <input id="clue-colors-toggle" type="checkbox" role="switch" />
+          </label>
 
           <label class="switch-row" for="motion-toggle">
             <span class="switch-copy">
@@ -1455,6 +1503,46 @@
       </div>
       <div class="dialog-actions">
         <button class="button primary" type="button" data-close="scores-dialog">Close</button>
+      </div>
+    </dialog>
+
+    <dialog
+      id="stats-dialog"
+      class="dialog dialog-wide"
+      aria-labelledby="stats-title"
+      aria-describedby="stats-description"
+    >
+      <div class="dialog-head">
+        <div>
+          <h2 id="stats-title">Your stats</h2>
+          <p id="stats-description" class="dialog-subtitle">
+            Your totals on this device, and the days you finished the daily mosaic.
+          </p>
+        </div>
+        <button
+          class="icon-button close-button"
+          type="button"
+          data-close="stats-dialog"
+          aria-label="Close stats"
+        >
+          <span class="icon-slot" data-icon="close"></span>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <div id="stats-summary" class="stats-summary"></div>
+        <h3 class="stats-heading">Daily streak</h3>
+        <p id="stats-streak-note" class="field-help"></p>
+        <div
+          id="stats-calendar"
+          class="streak-calendar"
+          role="img"
+          aria-label="Daily streak calendar"
+        ></div>
+      </div>
+      <div class="dialog-actions">
+        <button class="button primary" type="button" data-close="stats-dialog">
+          Close
+        </button>
       </div>
     </dialog>
 

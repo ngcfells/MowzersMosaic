@@ -3,8 +3,11 @@ import {
   DAILY_COMPLETE_KEY,
   completedDailyKey,
   dailyCompleteKey,
+  dailyStreak,
   isDailyComplete,
+  loadDailyDays,
   markDailyComplete,
+  recordDailyDay,
 } from '../src/game/daily';
 
 function memoryStorage(): Pick<Storage, 'getItem' | 'setItem'> {
@@ -50,6 +53,35 @@ describe('daily completion', () => {
     expect(completedDailyKey({ getItem: () => 'not-a-date', setItem: () => {} })).toBe(
       'not-a-date',
     );
+  });
+
+  it('keeps a history of the days that were finished', () => {
+    const values = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        values.set(key, value);
+      },
+    };
+    markDailyComplete(new Date(Date.UTC(2026, 11, 12)), storage);
+    recordDailyDay(new Date(Date.UTC(2026, 11, 13)), storage);
+    // A repeated day is not stored twice.
+    recordDailyDay(new Date(Date.UTC(2026, 11, 13)), storage);
+    markDailyComplete(new Date(Date.UTC(2026, 11, 14)), storage);
+    expect(loadDailyDays(storage)).toEqual(['2026-12-12', '2026-12-13', '2026-12-14']);
+  });
+
+  it('counts the current run and the longest run of daily days', () => {
+    const today = new Date(Date.UTC(2026, 11, 14, 9));
+    expect(
+      dailyStreak(['2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14'], today),
+    ).toEqual({ current: 5, best: 5 });
+    expect(
+      dailyStreak(['2026-11-01', '2026-11-02', '2026-11-03', '2026-12-13'], today),
+    ).toEqual({ current: 1, best: 3 });
+    // A missed day breaks the run.
+    expect(dailyStreak(['2026-12-11', '2026-12-12'], today)).toEqual({ current: 0, best: 2 });
+    expect(dailyStreak([], today)).toEqual({ current: 0, best: 0 });
   });
 
   it('stores one key for the current UTC day', () => {

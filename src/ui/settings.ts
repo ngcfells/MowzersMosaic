@@ -37,6 +37,7 @@ export type WinEffect =
   | 'splat'
   | 'wave'
   | 'reveal'
+  | 'balloons'
   | 'holiday'
   | 'random'
   | 'none';
@@ -65,6 +66,7 @@ export const RANDOM_WIN_EFFECTS = [
   'splat',
   'wave',
   'reveal',
+  'balloons',
 ] as const;
 export type RandomWinEffect = (typeof RANDOM_WIN_EFFECTS)[number];
 
@@ -128,6 +130,7 @@ export const WIN_EFFECT_LABELS: Record<WinEffect, string> = {
   splat: 'Paint splash',
   wave: 'Tile wave',
   reveal: 'Picture reveal',
+  balloons: 'Balloons',
   holiday: 'Holiday sleigh and snow',
   random: 'Random',
   none: 'No effect',
@@ -183,6 +186,14 @@ export interface Settings {
   sound: boolean;
   soundVolume: number;
   reduceMotion: boolean;
+  /** The solve timer stops while the app is hidden, so a break does not count. */
+  pauseTimer: boolean;
+  /** The live timer is hidden while you solve, and shows on the win sheet. */
+  hideTimer: boolean;
+  /** The stats page is off by default, so the menu stays short. */
+  statsEnabled: boolean;
+  /** Clue numbers take a colour of their own, to help tell them apart. */
+  clueColors: boolean;
   /** Size of the app's text, in percent of the browser's own size. */
   textSize: TextSize;
   /** Hold a screen wake lock while the game is open, so the screen does not time out. */
@@ -252,6 +263,10 @@ export function defaultSettings(random: () => number = Math.random): Settings {
     sound: true,
     soundVolume: 0.48,
     reduceMotion: prefersReducedMotion(),
+    pauseTimer: true,
+    hideTimer: true,
+    statsEnabled: false,
+    clueColors: false,
     textSize: 100,
     keepScreenOn: true,
     showZoomButtons: false,
@@ -305,6 +320,7 @@ export function normalizeWinEffect(value: unknown): WinEffect {
     value === 'splat' ||
     value === 'wave' ||
     value === 'reveal' ||
+    value === 'balloons' ||
     value === 'holiday' ||
     value === 'none'
     ? value
@@ -410,6 +426,10 @@ export function sanitizeSettings(input: unknown): Settings {
     soundVolume: clampVolume(raw.soundVolume, defaults.soundVolume),
     reduceMotion:
       typeof raw.reduceMotion === 'boolean' ? raw.reduceMotion : defaults.reduceMotion,
+    pauseTimer: raw.pauseTimer !== false,
+    hideTimer: raw.hideTimer !== false,
+    statsEnabled: raw.statsEnabled === true,
+    clueColors: raw.clueColors === true,
     textSize: normalizeTextSize(raw.textSize),
     keepScreenOn: raw.keepScreenOn !== false,
     showZoomButtons: raw.showZoomButtons === true,

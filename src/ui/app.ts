@@ -19,7 +19,13 @@ import {
 } from '../game/gallery';
 import { findNextHint, type HintText } from '../game/hint';
 import { dailyLabel, dailySeed, readSharedPuzzle, shareUrl } from '../game/share';
-import { isDailyComplete, markDailyComplete } from '../game/daily';
+import {
+  dailyCompleteKey,
+  dailyStreak,
+  isDailyComplete,
+  loadDailyDays,
+  markDailyComplete,
+} from '../game/daily';
 import { randomSeed } from '../game/random';
 import {
   PUZZLE_PACKS,
@@ -484,6 +490,15 @@ export class MosaicApp {
   private readonly soundVolumeOutput = byId<HTMLOutputElement>('sound-volume-output');
   private readonly winEffectSelect = byId<HTMLSelectElement>('win-effect');
   private readonly highScoresToggle = byId<HTMLInputElement>('high-scores-toggle');
+  private readonly pauseTimerToggle = byId<HTMLInputElement>('pause-timer-toggle');
+  private readonly hideTimerToggle = byId<HTMLInputElement>('hide-timer-toggle');
+  private readonly clueColorsToggle = byId<HTMLInputElement>('clue-colors-toggle');
+  private readonly statsToggle = byId<HTMLInputElement>('stats-toggle');
+  private readonly statsButton = byId<HTMLButtonElement>('stats-button');
+  private readonly statsDialog = byId<HTMLDialogElement>('stats-dialog');
+  private readonly statsSummary = byId<HTMLDivElement>('stats-summary');
+  private readonly statsCalendar = byId<HTMLDivElement>('stats-calendar');
+  private readonly statsStreakNote = byId<HTMLParagraphElement>('stats-streak-note');
   private readonly motionToggle = byId<HTMLInputElement>('motion-toggle');
   private readonly textSizeSelect = byId<HTMLSelectElement>('text-size');
   private readonly screenOnToggle = byId<HTMLInputElement>('screen-on-toggle');
@@ -715,6 +730,17 @@ export class MosaicApp {
     this.maybeShowWelcome();
     this.updateZoomButtons();
     window.setInterval(() => this.renderSolveTimer(), 500);
+    // With Pause the timer on, time away from the app does not count towards the solve.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        if (this.settings.pauseTimer) this.pauseSolveClock();
+        return;
+      }
+      if (this.settings.pauseTimer && this.solveTimerStarted && this.timerTracked && !this.locked) {
+        this.startSolveClock();
+      }
+      this.renderSolveTimer();
+    });
   }
 
   private loadOrCreate(): void {
@@ -1150,6 +1176,7 @@ export class MosaicApp {
   private wireEvents(): void {
     byId('settings-button').addEventListener('click', () => this.openSettings());
     this.scoresButton.addEventListener('click', () => this.openScores());
+    this.statsButton.addEventListener('click', () => this.openStats());
     this.scoreRunButton.addEventListener('click', () => this.openWinResult());
     byId('help-button').addEventListener('click', () =>
       this.openDialog(this.helpDialog, '#help-title'),
@@ -1365,6 +1392,38 @@ export class MosaicApp {
           ? 'Motion and animations reduced.'
           : 'Motion and animations on.',
       );
+    });
+    this.pauseTimerToggle.addEventListener('change', () => {
+      this.settings.pauseTimer = this.pauseTimerToggle.checked;
+      if (!this.settings.pauseTimer) this.startSolveClock();
+      saveSettings(this.settings);
+      this.announce(
+        this.settings.pauseTimer
+          ? 'The timer pauses while the app is hidden.'
+          : 'The timer keeps running while the app is hidden.',
+      );
+    });
+    this.hideTimerToggle.addEventListener('change', () => {
+      this.settings.hideTimer = this.hideTimerToggle.checked;
+      saveSettings(this.settings);
+      this.renderSolveTimer();
+      this.announce(
+        this.settings.hideTimer
+          ? 'The timer is hidden while you solve.'
+          : 'The timer is shown while you solve.',
+      );
+    });
+    this.clueColorsToggle.addEventListener('change', () => {
+      this.settings.clueColors = this.clueColorsToggle.checked;
+      this.applyGameClasses();
+      saveSettings(this.settings);
+      this.announce(this.settings.clueColors ? 'Clue colours on.' : 'Clue colours off.');
+    });
+    this.statsToggle.addEventListener('change', () => {
+      this.settings.statsEnabled = this.statsToggle.checked;
+      saveSettings(this.settings);
+      this.applyFeaturePreferences();
+      this.announce(this.settings.statsEnabled ? 'Stats page added to the menu.' : 'Stats page off.');
     });
     this.zoomButtonsToggle.addEventListener('change', () => {
       this.settings.showZoomButtons = this.zoomButtonsToggle.checked;
@@ -1652,6 +1711,10 @@ export class MosaicApp {
     this.shuffleEffectSelect.value = settings.shuffleEffect;
     this.textSizeSelect.value = String(settings.textSize);
     this.screenOnToggle.checked = settings.keepScreenOn;
+    this.pauseTimerToggle.checked = settings.pauseTimer;
+    this.hideTimerToggle.checked = settings.hideTimer;
+    this.clueColorsToggle.checked = settings.clueColors;
+    this.statsToggle.checked = settings.statsEnabled;
     if (!this.screenWake.supported) {
       this.screenOnToggle.disabled = true;
       this.screenOnHelp.textContent =
@@ -1665,6 +1728,8 @@ export class MosaicApp {
     this.welcomeDaily.hidden = !settings.dailyEnabled;
     this.shareButton.hidden = !settings.shareEnabled;
     if (!settings.shareEnabled && this.shareDialog.open) this.shareDialog.close();
+    this.statsButton.hidden = !settings.statsEnabled;
+    if (!settings.statsEnabled && this.statsDialog.open) this.statsDialog.close();
     this.galleryButton.hidden = !settings.galleryEnabled;
     if (!settings.galleryEnabled && this.galleryDialog.open) this.galleryDialog.close();
     if (!settings.keyboardSelection) this.clearSelection();
@@ -2007,6 +2072,7 @@ export class MosaicApp {
     document.documentElement.classList.toggle('pattern-fills', this.settings.patterns);
     document.documentElement.classList.toggle('tile-marks', this.settings.tileMarks);
     document.documentElement.classList.toggle('clue-fade', this.settings.clueFeedback === 'fade');
+    document.documentElement.classList.toggle('clue-colors', this.settings.clueColors);
     applyMotionPreference(this.settings);
   }
 
@@ -3270,7 +3336,7 @@ export class MosaicApp {
         cell.setAttribute('aria-rowindex', String(y + 1));
         cell.setAttribute('aria-colindex', String(x + 1));
         cell.innerHTML = `
-          <span class="cell-clue" aria-hidden="true">${clues[index] !== undefined && clues[index]! >= 0 ? clues[index] : ''}</span>
+          <span class="cell-clue" data-clue="${clues[index] !== undefined && clues[index]! >= 0 ? clues[index] : ''}" aria-hidden="true">${clues[index] !== undefined && clues[index]! >= 0 ? clues[index] : ''}</span>
           <span class="cell-badge" aria-hidden="true"></span>
           <span class="cell-state" aria-hidden="true"></span>
         `;
@@ -4555,6 +4621,7 @@ export class MosaicApp {
     else if (effect === 'splat') this.buildPaintSplash();
     else if (effect === 'wave') this.buildTileWave();
     else if (effect === 'reveal') this.buildPictureReveal();
+    else if (effect === 'balloons') this.buildBalloons();
     else if (effect === 'holiday') {
       playHolidayWin(this.celebrationLayer, {
         width: this.celebrationLayer.clientWidth || window.innerWidth,
@@ -4823,6 +4890,41 @@ export class MosaicApp {
     window.setTimeout(() => this.audio.playEffect('shutter'), 220);
   }
 
+  /** A bunch of balloons rises past the board, swaying on their strings. */
+  private buildBalloons(): void {
+    const height = this.celebrationLayer.clientHeight || window.innerHeight;
+    const width = this.celebrationLayer.clientWidth || window.innerWidth;
+    const colors = [
+      'var(--accent)',
+      'color-mix(in srgb, var(--accent) 55%, #f4b942)',
+      'color-mix(in srgb, var(--accent) 45%, #2a9d8f)',
+      'color-mix(in srgb, var(--accent) 50%, #7b6fd0)',
+    ];
+    const count = 12;
+    for (let index = 0; index < count; index += 1) {
+      const size = 32 + Math.random() * 30;
+      const balloon = document.createElement('span');
+      balloon.className = 'balloon';
+      balloon.style.left = `${(((index + 0.15 + Math.random() * 0.7) / count) * width).toFixed(0)}px`;
+      balloon.style.top = `${height.toFixed(0)}px`;
+      balloon.style.setProperty('--size', `${size.toFixed(1)}px`);
+      balloon.style.setProperty('--rise', `${(height + size * 2).toFixed(0)}px`);
+      balloon.style.setProperty('--drift', `${((Math.random() - 0.5) * 90).toFixed(0)}px`);
+      balloon.style.setProperty('--delay', `${(Math.random() * 450).toFixed(0)}ms`);
+      balloon.style.setProperty('--duration', `${(2300 + Math.random() * 1100).toFixed(0)}ms`);
+      balloon.style.setProperty('--sway', `${(1800 + Math.random() * 900).toFixed(0)}ms`);
+      balloon.style.setProperty('--tilt', `${(-5 + Math.random() * 10).toFixed(1)}deg`);
+      balloon.style.setProperty('--string', `${(size * (1.1 + Math.random() * 0.6)).toFixed(0)}px`);
+      balloon.style.setProperty('--balloon', colors[index % colors.length] ?? 'var(--accent)');
+      balloon.innerHTML =
+        '<span class="balloon-sway"><span class="balloon-skin"></span>' +
+        '<span class="balloon-knot"></span><span class="balloon-string"></span></span>';
+      this.celebrationLayer.append(balloon);
+    }
+    // A rubbery squeak as the bunch goes by.
+    window.setTimeout(() => this.audio.playEffect('squeak'), 300);
+  }
+
   /** Soft four-point sparkles twinkle in place, drifting up a little as they glow. */
   private buildSparkles(): void {
     const colors = ['var(--accent)', 'var(--ink)', 'var(--board)', 'var(--filled)'];
@@ -4936,8 +5038,13 @@ export class MosaicApp {
   }
 
   private renderSolveTimer(): void {
+    // Hide the timer while you solve when asked; the win sheet still shows the final time.
+    const finished = this.locked && this.winShown;
     this.gameTimer.hidden =
-      !this.settings.highScores || !this.solveTimerStarted || !this.timerTracked;
+      !this.settings.highScores ||
+      !this.solveTimerStarted ||
+      !this.timerTracked ||
+      (this.settings.hideTimer && !finished);
     if (this.gameTimer.hidden) {
       this.gameTimerValue.textContent = '0:00';
       this.gameTimer.setAttribute(
@@ -4953,6 +5060,84 @@ export class MosaicApp {
       this.gameTimerValue.textContent = value;
     }
     this.gameTimer.setAttribute('aria-label', `Solve time ${value}`);
+  }
+
+  /** Totals for this device, and a calendar of the daily mosaics you have finished. */
+  private openStats(): void {
+    if (!this.settings.statsEnabled) return;
+    this.renderStats();
+    this.openDialog(this.statsDialog, '#stats-title');
+  }
+
+  private renderStats(): void {
+    const gallery = loadGallery();
+    const days = loadDailyDays();
+    const scores = loadScores();
+    const streak = dailyStreak(days);
+    const best = scores.length
+      ? Math.min(...scores.map((entry) => entry.timeMs))
+      : 0;
+    const tiles = [
+      { value: String(gallery.length), label: `finished ${plural(gallery.length, 'mosaic', 'mosaics')}` },
+      { value: String(days.length), label: `daily ${plural(days.length, 'mosaic', 'mosaics')} solved` },
+      { value: String(streak.current), label: 'day streak now' },
+      { value: String(streak.best), label: 'best streak' },
+    ];
+    if (best > 0) tiles.push({ value: formatScoreTime(best, false), label: 'fastest solve' });
+    this.statsSummary.replaceChildren(
+      ...tiles.map((tile) => {
+        const box = document.createElement('div');
+        box.className = 'stats-tile';
+        const value = document.createElement('span');
+        value.className = 'stats-tile-value';
+        value.textContent = tile.value;
+        const label = document.createElement('span');
+        label.className = 'stats-tile-label';
+        label.textContent = tile.label;
+        box.append(value, label);
+        return box;
+      }),
+    );
+
+    // Five weeks of days, Monday first, ending today in UTC like the daily mosaic.
+    const today = new Date();
+    const start = new Date(
+      Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()),
+    );
+    start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7) - 28);
+    const done = new Set(days);
+    const todayKey = dailyCompleteKey(today);
+    const cells: HTMLElement[] = [];
+    for (const name of ['M', 'T', 'W', 'T', 'F', 'S', 'S']) {
+      const head = document.createElement('span');
+      head.className = 'streak-weekday';
+      head.textContent = name;
+      head.setAttribute('aria-hidden', 'true');
+      cells.push(head);
+    }
+    for (let index = 0; index < 35; index += 1) {
+      const day = new Date(start);
+      day.setUTCDate(start.getUTCDate() + index);
+      const key = dailyCompleteKey(day);
+      const cell = document.createElement('span');
+      cell.className = 'streak-day';
+      cell.classList.toggle('is-done', done.has(key));
+      cell.classList.toggle('is-today', key === todayKey);
+      cell.classList.toggle('is-future', key > todayKey);
+      cell.textContent = String(day.getUTCDate());
+      cell.title = `${key}${done.has(key) ? ': daily mosaic done' : ''}`;
+      cell.setAttribute('aria-hidden', 'true');
+      cells.push(cell);
+    }
+    this.statsCalendar.replaceChildren(...cells);
+    this.statsCalendar.setAttribute(
+      'aria-label',
+      `Daily streak calendar for the last five weeks. ${days.length} daily ${plural(days.length, 'mosaic', 'mosaics')} solved. Current streak ${streak.current} ${plural(streak.current, 'day', 'days')}. Best streak ${streak.best}.`,
+    );
+    this.statsStreakNote.textContent =
+      streak.current > 0
+        ? `${streak.current} ${plural(streak.current, 'day', 'days')} in a row. Longest streak: ${streak.best}.`
+        : 'No streak yet. Finish the daily mosaic to start one.';
   }
 
   private openScores(): void {
