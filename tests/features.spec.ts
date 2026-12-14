@@ -401,6 +401,17 @@ test('the robot arm reaches in, sweeps tiles and stacks a neat pile', async ({ p
   await expect(layer).toBeHidden({ timeout: 15_000 });
 });
 
+test('the paint splash lands on the board at a win', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await page.locator('#win-effect').selectOption('splat');
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  await solveBoard(page);
+  await expect(page.locator('.paint-pool')).toHaveCount(3);
+  expect(await page.locator('.paint-droplet').count()).toBeGreaterThanOrEqual(10);
+});
+
 test('custom puzzle only starts when checked and keeps the last custom values', async ({
   page,
 }) => {

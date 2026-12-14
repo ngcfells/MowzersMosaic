@@ -4409,6 +4409,7 @@ export class MosaicApp {
     else if (effect === 'stars') this.buildShootingStars();
     else if (effect === 'fireworks') this.buildFireworks();
     else if (effect === 'stamp') this.buildStamp();
+    else if (effect === 'splat') this.buildPaintSplash();
     else if (effect === 'holiday') {
       playHolidayWin(this.celebrationLayer, {
         width: this.celebrationLayer.clientWidth || window.innerWidth,
@@ -4529,6 +4530,90 @@ export class MosaicApp {
     this.celebrationLayer.append(stamp);
     // The stamp meets the paper a moment after it starts to drop.
     window.setTimeout(() => this.audio.playEffect('stamp'), 210);
+  }
+
+  /** A drop of paint lands on the mosaic and spreads, with two smaller drops and spray. */
+  private buildPaintSplash(): void {
+    const width = this.celebrationLayer.clientWidth || window.innerWidth;
+    const height = this.celebrationLayer.clientHeight || window.innerHeight;
+    // Paint in the board's own colours: the accent, then two softer mixes of it.
+    const colors = [
+      'var(--accent)',
+      'color-mix(in srgb, var(--accent) 62%, var(--filled))',
+      'color-mix(in srgb, var(--accent) 45%, var(--page))',
+    ];
+    const size = clamp(Math.min(width, height) * 0.18, 110, 240);
+    const x = width * (0.34 + Math.random() * 0.32);
+    const y = height * (0.32 + Math.random() * 0.24);
+    this.addPaintSplash(x, y, size, colors[0] ?? 'var(--accent)', 0, 22);
+    this.addPaintSplash(
+      x + size * (0.42 + Math.random() * 0.2),
+      y + size * (0.3 + Math.random() * 0.2),
+      size * 0.44,
+      colors[1] ?? 'var(--filled)',
+      240,
+      10,
+    );
+    this.addPaintSplash(
+      x - size * (0.34 + Math.random() * 0.18),
+      y + size * (0.34 + Math.random() * 0.16),
+      size * 0.3,
+      colors[2] ?? 'var(--board)',
+      430,
+      8,
+    );
+    // A wet splat as each drop meets the page.
+    for (const at of [400, 640, 830]) {
+      window.setTimeout(() => this.audio.playEffect('splat'), at);
+    }
+  }
+
+  /** One paint drop, its spreading pool and its spray, at a point on the page. */
+  private addPaintSplash(
+    x: number,
+    y: number,
+    size: number,
+    color: string,
+    delay: number,
+    drops: number,
+  ): void {
+    const splash = document.createElement('span');
+    splash.className = 'paint-splash';
+    splash.style.left = `${Math.round(x)}px`;
+    splash.style.top = `${Math.round(y)}px`;
+    splash.style.setProperty('--size', `${Math.round(size)}px`);
+    splash.style.setProperty('--color', color);
+    splash.style.setProperty('--delay', `${delay}ms`);
+    splash.innerHTML = '<span class="paint-drop"></span><span class="paint-pool"></span>';
+    // Round lobes around the pool, so the paint has a rough, splashed edge.
+    for (let index = 0; index < 3; index += 1) {
+      const lobe = document.createElement('span');
+      lobe.className = 'paint-lobe';
+      const angle = (index / 3) * Math.PI * 2 + Math.random() * 0.8;
+      const offset = size * (0.34 + Math.random() * 0.14);
+      const lobeSize = size * (0.3 + Math.random() * 0.18);
+      lobe.style.left = `${(Math.cos(angle) * offset).toFixed(1)}px`;
+      lobe.style.top = `${(Math.sin(angle) * offset).toFixed(1)}px`;
+      lobe.style.width = `${lobeSize.toFixed(1)}px`;
+      lobe.style.height = `${lobeSize.toFixed(1)}px`;
+      lobe.style.transform = 'translate(-50%, -50%)';
+      lobe.style.setProperty('--color', color);
+      lobe.style.setProperty('--delay', `${delay}ms`);
+      splash.append(lobe);
+    }
+    for (let index = 0; index < drops; index += 1) {
+      const droplet = document.createElement('span');
+      droplet.className = 'paint-droplet';
+      const angle = (index / Math.max(1, drops)) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
+      const distance = size * (0.5 + Math.random() * 0.45);
+      droplet.style.setProperty('--dx', `${(Math.cos(angle) * distance).toFixed(1)}px`);
+      droplet.style.setProperty('--dy', `${(Math.sin(angle) * distance).toFixed(1)}px`);
+      droplet.style.setProperty('--d', `${(5 + Math.random() * 9).toFixed(1)}px`);
+      droplet.style.setProperty('--color', color);
+      droplet.style.setProperty('--delay', `${delay + 380}ms`);
+      splash.append(droplet);
+    }
+    this.celebrationLayer.append(splash);
   }
 
   /** Soft four-point sparkles twinkle in place, drifting up a little as they glow. */

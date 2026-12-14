@@ -16,7 +16,8 @@ export type SceneSound =
   | 'stamp'
   | 'bubble'
   | 'servo'
-  | 'clank';
+  | 'clank'
+  | 'splat';
 
 /** A sound at a moment of a scene, in ms from its start. */
 export interface SoundCue {
@@ -298,6 +299,11 @@ export class AudioEngine {
       case 'servo': // a small motor whirring
         this.glide(now, 0.5, 'sawtooth', 120, 185, 0.04, 24);
         this.noiseBurst(now, 0.42, 'bandpass', 900, 1700, 0.055, 2.2, 0.12);
+        break;
+      case 'splat': // wet paint hitting paper
+        this.glide(now, 0.2, 'sine', 270, 62, 0.2);
+        this.noiseBurst(now, 0.17, 'lowpass', 1400, 220, 0.24, 0.9, 0.004);
+        this.noiseBurst(now + 0.02, 0.12, 'bandpass', 3200, 1400, 0.075, 1.2, 0.003);
         break;
       case 'clank': // a steel claw against a tile
         this.tone(420, now, 0.16, 'triangle', 0.08);

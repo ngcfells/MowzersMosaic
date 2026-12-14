@@ -34,6 +34,7 @@ export type WinEffect =
   | 'fireworks'
   | 'sparkles'
   | 'stamp'
+  | 'splat'
   | 'holiday'
   | 'random'
   | 'none';
@@ -52,7 +53,14 @@ export type ShuffleEffect =
   | 'random'
   | 'none';
 
-export const RANDOM_WIN_EFFECTS = ['confetti', 'stars', 'fireworks', 'sparkles', 'stamp'] as const;
+export const RANDOM_WIN_EFFECTS = [
+  'confetti',
+  'stars',
+  'fireworks',
+  'sparkles',
+  'stamp',
+  'splat',
+] as const;
 export type RandomWinEffect = (typeof RANDOM_WIN_EFFECTS)[number];
 
 export const RANDOM_SHUFFLE_EFFECTS = [
@@ -111,6 +119,7 @@ export const WIN_EFFECT_LABELS: Record<WinEffect, string> = {
   fireworks: 'Fireworks',
   sparkles: 'Soft sparkles',
   stamp: 'Rubber stamp',
+  splat: 'Paint splash',
   holiday: 'Holiday sleigh and snow',
   random: 'Random',
   none: 'No effect',
@@ -284,6 +293,7 @@ export function normalizeWinEffect(value: unknown): WinEffect {
     value === 'fireworks' ||
     value === 'sparkles' ||
     value === 'stamp' ||
+    value === 'splat' ||
     value === 'holiday' ||
     value === 'none'
     ? value

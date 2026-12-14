@@ -174,6 +174,7 @@ describe('feedback settings', () => {
 
   it('keeps the rubber stamp and the leaf gust', () => {
     expect(sanitizeSettings({ winEffect: 'stamp' }).winEffect).toBe('stamp');
+    expect(sanitizeSettings({ winEffect: 'splat' }).winEffect).toBe('splat');
     expect(sanitizeSettings({ shuffleEffect: 'gust' }).shuffleEffect).toBe('gust');
     expect(sanitizeSettings({ shuffleEffect: 'fish' }).shuffleEffect).toBe('fish');
     expect(sanitizeSettings({ shuffleEffect: 'robot' }).shuffleEffect).toBe('robot');
@@ -195,9 +196,10 @@ describe('feedback settings', () => {
   it('picks only an everyday effect for random wins', () => {
     expect(pickRandomWinEffect(() => 0)).toBe('confetti');
     expect(pickRandomWinEffect(() => 0.3)).toBe('stars');
-    expect(pickRandomWinEffect(() => 0.5)).toBe('fireworks');
-    expect(pickRandomWinEffect(() => 0.7)).toBe('sparkles');
-    expect(pickRandomWinEffect(() => 0.99)).toBe('stamp');
+    expect(pickRandomWinEffect(() => 0.42)).toBe('fireworks');
+    expect(pickRandomWinEffect(() => 0.58)).toBe('sparkles');
+    expect(pickRandomWinEffect(() => 0.75)).toBe('stamp');
+    expect(pickRandomWinEffect(() => 0.99)).toBe('splat');
   });
 
   it('keeps the text size on the offered steps', () => {
