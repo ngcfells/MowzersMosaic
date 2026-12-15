@@ -34,9 +34,12 @@ const THUMBNAIL_PATTERN =
   /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 
 const DIFFICULTIES: DifficultyId[] = [
+  'small',
+  'medium',
+  'large',
+  'extra-large',
   'gentle',
   'easy',
-  'medium',
   'hard',
   'expert',
   'master',

@@ -23,7 +23,7 @@ describe('crab feast', () => {
     const plan = planCrabScene(stage, () => 0.2);
     expect(plan.side).toBe('left');
     expect(plan.stops.length).toBeGreaterThanOrEqual(6);
-    expect(plan.stops.length).toBeLessThanOrEqual(12);
+    expect(plan.stops.length).toBeLessThanOrEqual(9);
     for (const stop of plan.stops) {
       expect(stop.x).toBeGreaterThanOrEqual(stage.table.left);
       expect(stop.x).toBeLessThanOrEqual(stage.table.right);
@@ -47,9 +47,11 @@ describe('crab feast', () => {
       expect(stop.bite).toBeGreaterThan(stop.at);
       expect(stop.leave).toBeGreaterThanOrEqual(stop.bite);
     }
+    expect(plan.stops[1]!.at - plan.stops[0]!.at).toBeGreaterThanOrEqual(700);
     const lastBite = plan.stops[plan.stops.length - 1]?.bite ?? 0;
     expect(plan.waveFrom).toBeGreaterThan(lastBite);
     expect(plan.duration).toBeGreaterThan(plan.waveFrom + plan.waveMs);
+    expect(plan.duration).toBeGreaterThan(7000);
   });
 
   it('crunches, scuttles and splashes in time order', () => {

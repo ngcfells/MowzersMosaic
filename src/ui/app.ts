@@ -9,7 +9,7 @@ import {
   pickRandomTrack,
 } from '../audio/music';
 import { MusicPlayer, type MusicPlayerState } from '../audio/music-player';
-import { ratePuzzle, type PuzzleRating } from '../game/difficulty';
+import { ratePlayerLogic } from '../game/difficulty';
 import {
   addGalleryEntry,
   clearGallery,
@@ -123,7 +123,7 @@ import { planDogTail } from './dog-tail';
 import { playLeafGust, planLeafGust } from './leaf-gust';
 import { playFishTank, planFishTank } from './fish-tank';
 import { planCrabScene, playCrabScene } from './crab';
-import { planRobotArm, planRobotStack, playRobotStack } from './robot-arm';
+import { planRobotScene, playRobotScene } from './robot-arm';
 import { hydrateIcons, iconSvg, setIcon } from './icons';
 import { hasSeenWelcome, markWelcomeSeen } from './welcome';
 import {
@@ -237,6 +237,8 @@ const TAP_ACTION_NAMES: Record<TapAction, string> = {
 };
 const BOARD_DRAG_TOLERANCE = 7;
 const BOARD_TAP_SUPPRESS_MS = 450;
+// A quick fix or undo of a wrong mark cancels it from the Logic score.
+const QUICK_CORRECTION_MS = 3000;
 const HINT_LIMIT = 3;
 
 /**
@@ -255,7 +257,7 @@ const SHUFFLE_EFFECTS: Record<
   dog: { status: 'The dog is wagging and knocking tiles away…', drops: 4 },
   gust: { status: 'A gust of wind is blowing the leaves and tiles across the board…', drops: 2 },
   fish: { status: 'Fish are swimming across the board and nudging the tiles away…', drops: 2 },
-  robot: { status: 'A robot arm is stacking the tiles into a neat pile…', drops: 3 },
+  robot: { status: 'A robot arm is stacking the tiles into a neat pile…', drops: 0 },
   crab: { status: 'A crab is eating the numbers and tossing the empty tiles away…', drops: 0 },
   ufo: { status: 'Flying saucers are beaming the tiles up…', drops: 0 },
   mechs: { status: 'Two mechs are fighting over the board…', drops: 0 },
@@ -283,7 +285,7 @@ type FeatureToggleKey =
 
 const FEATURE_TOGGLES: ReadonlyArray<{ id: string; key: FeatureToggleKey; label: string }> = [
   { id: 'hint-toggle', key: 'hintsEnabled', label: 'Hints' },
-  { id: 'rating-toggle', key: 'ratingEnabled', label: 'Logic rating' },
+  { id: 'rating-toggle', key: 'ratingEnabled', label: 'Logic score' },
   { id: 'daily-toggle', key: 'dailyEnabled', label: 'Daily mosaic' },
   { id: 'share-toggle', key: 'shareEnabled', label: 'Share links' },
   { id: 'gallery-toggle', key: 'galleryEnabled', label: 'Save finished mosaics' },
@@ -344,6 +346,17 @@ interface MultiSelectGesture {
   changed: Set<number>;
 }
 
+interface RecentEdit {
+  index: number;
+  from: CellState;
+  to: CellState;
+  at: number;
+  wrong: boolean;
+  moveCharged: boolean;
+  mistakeCharged: boolean;
+  active: boolean;
+}
+
 const COLOR_ROLES: ColorRole[] = [
   { field: 'page', label: 'Page background' },
   { field: 'board', label: 'Unknown squares' },
@@ -388,7 +401,7 @@ export class MosaicApp {
   private pendingAction: (() => void) | null = null;
   private themeDraft: Theme;
   private themeOrigin: Theme;
-  private selectedDifficulty: DifficultyId = 'gentle';
+  private selectedDifficulty: DifficultyId = 'large';
   private customDraft = { width: 10, height: 16, cluePercent: 40 };
   private resizeTimer = 0;
   private announceTimer = 0;
@@ -396,6 +409,9 @@ export class MosaicApp {
   private settleTimer = 0;
   private pendingShufflePuzzle: Puzzle | null = null;
   private hintsUsed = 0;
+  private runStats = { mistakes: 0, moves: 0, checksUsed: 0 };
+  private statsTracked = true;
+  private recentEdits: RecentEdit[] = [];
   /** Key of the hint already counted, so reopening the same hint is free. */
   private chargedHintKey = '';
   private currentHint: HintText | null = null;
@@ -405,7 +421,6 @@ export class MosaicApp {
   private prefetched: { key: string; puzzle: Puzzle } | null = null;
   private prefetchWorker: Worker | null = null;
   private prefetchTimer = 0;
-  private readonly ratingCache = new WeakMap<Puzzle, PuzzleRating>();
   private readonly dialogReturnFocus = new WeakMap<HTMLDialogElement, HTMLElement>();
 
   private readonly board = byId<HTMLDivElement>('board');
@@ -785,6 +800,14 @@ export class MosaicApp {
       this.finalTimeMs = saved.elapsedMs;
       this.timerTracked = saved.timerTracked;
       this.scoreSaved = saved.scoreSaved;
+      this.hintsUsed = saved.hintsUsed;
+      this.runStats = {
+        mistakes: saved.mistakes,
+        moves: saved.moves,
+        checksUsed: saved.checksUsed,
+      };
+      this.statsTracked = saved.statsTracked;
+      this.recentEdits = [];
       this.solveTimerStarted = this.timerTracked && saved.elapsedMs > 0;
       this.solveClockStartedAt = null;
       this.renderBoard();
@@ -1651,7 +1674,7 @@ export class MosaicApp {
       if (this.customDifficultyToggle.checked) {
         this.selectedDifficulty = 'custom';
       } else if (this.selectedDifficulty === 'custom') {
-        this.selectedDifficulty = getPreset(this.settings.difficulty)?.id ?? 'gentle';
+        this.selectedDifficulty = getPreset(this.settings.difficulty)?.id ?? 'large';
       }
       this.syncDifficultySelection();
     });
@@ -2433,7 +2456,7 @@ export class MosaicApp {
       width: 10,
       height: 16,
       clueRatio: 0.4,
-      difficulty: 'easy',
+      difficulty: 'large',
       timeBudgetMs: 1600,
       seed: dailySeed(today),
       daily: dailyLabel(today),
@@ -2669,6 +2692,9 @@ export class MosaicApp {
     this.pendingShufflePuzzle = null;
     this.timerTracked = true;
     this.hintsUsed = 0;
+    this.runStats = { mistakes: 0, moves: 0, checksUsed: 0 };
+    this.statsTracked = true;
+    this.recentEdits = [];
     this.chargedHintKey = '';
     this.clearHint();
     this.clearSelection();
@@ -2745,6 +2771,7 @@ export class MosaicApp {
       kind === 'ufo' ||
       kind === 'mechs' ||
       kind === 'crab' ||
+      kind === 'robot' ||
       kind === 'sleigh' ||
       kind === 'checkers' ||
       kind === 'chess'
@@ -2752,9 +2779,9 @@ export class MosaicApp {
       this.playScene(kind, puzzle, token, view);
       return;
     }
-    // The dog's tail always rises over the bottom edge; the gust, the fish and the robot
-    // arm cross the board. The cat and the tiles pick any side.
-    const across = kind === 'gust' || kind === 'fish' || kind === 'robot';
+    // The dog's tail always rises over the bottom edge; the gust and the fish cross the
+    // board. The cat and the tiles pick any side.
+    const across = kind === 'gust' || kind === 'fish';
     const side: ShuffleDirection = Math.random() < 0.5 ? 'left' : 'right';
     const direction: ShuffleDirection =
       kind === 'dog'
@@ -2770,20 +2797,11 @@ export class MosaicApp {
         ? planCatArms({ direction, area, view })
         : kind === 'dog'
           ? [planDogTail({ side: Math.random() < 0.5 ? 'left' : 'right', area, view })]
-          : kind === 'robot'
-            ? [planRobotArm({ direction, area, view })]
-            : [];
+          : [];
     const field = actors.length > 0 ? new SweepField(actors) : null;
     const knocked = this.addFallingTiles(effect.drops, direction, field);
     const large = this.prepareTileBat(direction, field, area, knocked);
     for (const actor of actors) mountSweepActor(this.shuffleLayer, actor);
-    if (kind === 'robot') {
-      // The arm comes from one side and leaves its pile of tiles at the other.
-      playRobotStack(
-        this.shuffleLayer,
-        planRobotStack(direction === 'right' ? 'right' : 'left', area),
-      );
-    }
     this.board.style.setProperty('--shuffle-total', `${SHUFFLE_MS}ms`);
     this.board.classList.add('is-shuffling');
     this.board.classList.toggle('is-shuffling-large', large);
@@ -2805,14 +2823,7 @@ export class MosaicApp {
           ? [150, 700, 1250].map((at) => ({ at, sound: 'swish' as const }))
           : kind === 'dog'
             ? [250, 850, 1450].map((at) => ({ at, sound: 'swish' as const }))
-            : kind === 'robot'
-              ? [
-                  { at: 120, sound: 'servo' as const },
-                  { at: 580, sound: 'clank' as const },
-                  { at: 1200, sound: 'clank' as const },
-                  { at: 1700, sound: 'servo' as const },
-                ]
-              : [{ at: 100, sound: 'whoosh' as const }],
+            : [{ at: 100, sound: 'whoosh' as const }],
         token,
       );
     }
@@ -2829,7 +2840,7 @@ export class MosaicApp {
    * the shuffle layer. The mechs end under a smokescreen that thins out over the new board.
    */
   private playScene(
-    kind: 'ufo' | 'mechs' | 'crab' | 'sleigh' | 'checkers' | 'chess',
+    kind: 'ufo' | 'mechs' | 'crab' | 'robot' | 'sleigh' | 'checkers' | 'chess',
     puzzle: Puzzle,
     token: number,
     view: Size,
@@ -2881,6 +2892,12 @@ export class MosaicApp {
       const plan = planCrabScene(stage);
       duration = plan.duration;
       taken = playCrabScene(this.shuffleLayer, plan, stage, cells);
+      this.playCues(plan.sounds, token);
+    } else if (kind === 'robot') {
+      const plan = planRobotScene(stage);
+      duration = plan.duration;
+      taken = playRobotScene(this.shuffleLayer, plan, stage, cells);
+      this.shuffleLayer.dataset.direction = plan.side;
       this.playCues(plan.sounds, token);
     } else if (kind === 'sleigh') {
       const plan = planSleighScene(stage);
@@ -3711,8 +3728,10 @@ export class MosaicApp {
     this.setActiveIndex(index);
     if (gesture.visited.has(index)) return;
     gesture.visited.add(index);
-    if (game.cellAt(index) === gesture.target) return;
+    const before = game.cellAt(index);
+    if (before === gesture.target) return;
     if (!game.setCell(index, gesture.target)) return;
+    this.recordPlayerMove(index, before, gesture.target);
     gesture.changed.add(index);
     this.ensureSolveTimerStarted();
     this.queueMultiRender(index);
@@ -3762,6 +3781,7 @@ export class MosaicApp {
     this.suppressBoardTapUntil = performance.now() + BOARD_TAP_SUPPRESS_MS;
     this.setActiveIndex(gesture.lastIndex);
     this.cellElement(gesture.lastIndex)?.focus({ preventScroll: true });
+    if (gesture.changed.size > 0) this.refreshGestureEdits(gesture);
 
     const changed = gesture.changed.size;
     if (!game || changed === 0) return;
@@ -3801,10 +3821,12 @@ export class MosaicApp {
     this.applyCell(index, next);
   }
 
-  private applyCell(index: number, next: CellState): void {
+  private applyCell(index: number, next: CellState, countAsMove = true): void {
     const game = this.game;
     if (!game || this.locked) return;
+    const before = game.cellAt(index);
     if (!game.setCell(index, next)) return;
+    if (countAsMove) this.recordPlayerMove(index, before, next);
     this.clearMistakeMark();
     this.clearSelection();
     this.ensureSolveTimerStarted();
@@ -3842,6 +3864,7 @@ export class MosaicApp {
     if (!moves) return;
     const last = moves[moves.length - 1];
     if (!last) return;
+    this.refundUndoneMoves(moves);
     this.clearSelection();
     this.clearMistakeMark();
     this.setActiveIndex(last.index);
@@ -4107,21 +4130,17 @@ export class MosaicApp {
   private updateHintButton(): void {
     const game = this.game;
     const left = Math.max(0, HINT_LIMIT - this.hintsUsed);
-    const hint =
-      game && !this.locked && left > 0
-        ? findNextHint(game, { allowTrial: false })
-        : null;
     this.hintButton.textContent = `Hint (${left})`;
     let label = 'Hint.';
     if (game && !this.locked) {
-      if (left === 0) label = 'Hint. No hints left on this board.';
-      else if (!hint)
-        label = 'Hint. No certain step right now. Every remaining option is equal.';
-      else label = `Hint. ${left} ${plural(left, 'hint', 'hints')} left.`;
+      label =
+        left === 0
+          ? 'Hint. No hints left on this board.'
+          : `Hint. ${left} ${plural(left, 'hint', 'hints')} left.`;
     }
     this.hintButton.setAttribute('aria-label', label);
     this.hintButton.title = label;
-    this.hintButton.disabled = !game || this.locked || left === 0 || !hint;
+    this.hintButton.disabled = !game || this.locked || left === 0;
     this.checkButton.disabled = !game || this.locked;
   }
 
@@ -4149,10 +4168,14 @@ export class MosaicApp {
       return;
     }
 
-    const hint = findNextHint(game, { allowTrial: false });
+    if (game.clueTotals().warnings > 0) {
+      this.showCheckMarksHint();
+      return;
+    }
+
+    const hint = findNextHint(game);
     if (!hint) {
-      this.hintPanel.hidden = true;
-      this.updateHintButton();
+      this.showCheckMarksHint();
       return;
     }
 
@@ -4161,6 +4184,7 @@ export class MosaicApp {
     if (this.chargedHintKey !== hintKey) {
       this.hintsUsed += 1;
       this.chargedHintKey = hintKey;
+      this.persist();
     }
     this.updateHintButton();
     const remaining = Math.max(0, HINT_LIMIT - this.hintsUsed);
@@ -4182,12 +4206,24 @@ export class MosaicApp {
     if (target) this.ensureCellVisible(target);
   }
 
+  private showCheckMarksHint(): void {
+    this.hintPanel.hidden = false;
+    this.currentHint = null;
+    this.hintShowButton.hidden = true;
+    this.hintLeft.textContent = '';
+    this.clearHintHighlights();
+    this.hintTitle.textContent = 'Check your marks';
+    this.hintText.textContent =
+      'No clue can prove a square from these marks. Check for a wrong mark, or undo a move.';
+    this.focusHintPanel();
+  }
+
   private useHint(): void {
     const hint = this.currentHint;
     if (!hint) return;
     this.chargedHintKey = '';
     this.hideHint();
-    this.applyCell(hint.cell, hint.value === 1 ? CELL_FILLED : CELL_CLEAR);
+    this.applyCell(hint.cell, hint.value === 1 ? CELL_FILLED : CELL_CLEAR, false);
     this.updateHintButton();
     const left = Math.max(0, HINT_LIMIT - this.hintsUsed);
     this.announce(
@@ -4225,6 +4261,8 @@ export class MosaicApp {
   private checkMistakes(): void {
     const game = this.game;
     if (!game || this.locked) return;
+    this.runStats.checksUsed += 1;
+    this.persist();
     this.clearMistakeMark();
     const total = game.clueTotals();
     let first = -1;
@@ -4322,6 +4360,7 @@ export class MosaicApp {
       const next = desiredStateForTap(before, action);
       if (next === before) continue;
       if (game.setCell(index, next)) {
+        this.recordPlayerMove(index, before, next);
         changed += 1;
         last = index;
         lastState = next;
@@ -5048,9 +5087,127 @@ export class MosaicApp {
       game.puzzle,
       game.cells,
       this.currentSolveElapsedMs(),
-      { timerTracked: this.timerTracked, scoreSaved: this.scoreSaved },
+      {
+        timerTracked: this.timerTracked,
+        scoreSaved: this.scoreSaved,
+        hintsUsed: this.hintsUsed,
+        checksUsed: this.runStats.checksUsed,
+        mistakes: this.runStats.mistakes,
+        moves: this.runStats.moves,
+      },
       { history: game.history, future: game.future, bookmark: game.bookmark },
     );
+  }
+
+  private recordPlayerMove(index: number, from: CellState, next: CellState): void {
+    if (!this.statsTracked || !this.game) return;
+    const now = performance.now();
+    this.pruneRecentEdits(now);
+    const solution = this.game.puzzle.solution[index];
+    const wanted = solution === 1 ? CELL_FILLED : CELL_CLEAR;
+    const wrongBefore = solution !== undefined && from !== CELL_UNKNOWN && from !== wanted;
+    const isWrong = solution !== undefined && next !== CELL_UNKNOWN && next !== wanted;
+
+    // A quick fix of a wrong mark cancels both the mistake and both moves.
+    if (wrongBefore && !isWrong) {
+      const match = this.findRecentWrongEdit(index, from);
+      if (match) {
+        match.active = false;
+        if (match.moveCharged) {
+          this.runStats.moves = Math.max(0, this.runStats.moves - 1);
+          match.moveCharged = false;
+        }
+        if (match.mistakeCharged) {
+          this.runStats.mistakes = Math.max(0, this.runStats.mistakes - 1);
+          match.mistakeCharged = false;
+        }
+        this.pruneRecentEdits(now);
+        return;
+      }
+    }
+
+    this.runStats.moves += 1;
+    let mistakeCharged = false;
+    if (isWrong) {
+      this.runStats.mistakes += 1;
+      mistakeCharged = true;
+    }
+    this.recentEdits.push({
+      index,
+      from,
+      to: next,
+      at: now,
+      wrong: isWrong,
+      moveCharged: true,
+      mistakeCharged,
+      active: true,
+    });
+  }
+
+  private findRecentWrongEdit(index: number, from: CellState): RecentEdit | null {
+    for (let i = this.recentEdits.length - 1; i >= 0; i -= 1) {
+      const edit = this.recentEdits[i];
+      if (
+        edit?.active &&
+        edit.index === index &&
+        edit.wrong &&
+        edit.mistakeCharged &&
+        edit.to === from
+      ) {
+        return edit;
+      }
+    }
+    return null;
+  }
+
+  private refundUndoneMoves(moves: { index: number; from: CellState; to: CellState }[]): void {
+    if (!this.statsTracked) return;
+    const now = performance.now();
+    this.pruneRecentEdits(now);
+    for (const move of moves) {
+      for (let i = this.recentEdits.length - 1; i >= 0; i -= 1) {
+        const edit = this.recentEdits[i];
+        if (
+          !edit?.active ||
+          edit.index !== move.index ||
+          edit.from !== move.from ||
+          edit.to !== move.to
+        ) {
+          continue;
+        }
+        edit.active = false;
+        if (edit.moveCharged) {
+          this.runStats.moves = Math.max(0, this.runStats.moves - 1);
+          edit.moveCharged = false;
+        }
+        if (edit.mistakeCharged) {
+          this.runStats.mistakes = Math.max(0, this.runStats.mistakes - 1);
+          edit.mistakeCharged = false;
+        }
+        break;
+      }
+    }
+    this.pruneRecentEdits(now);
+  }
+
+  /** Give all marks in one slide the full quick-correction time from the lift. */
+  private refreshGestureEdits(gesture: MultiSelectGesture): void {
+    const now = performance.now();
+    this.pruneRecentEdits(now);
+    for (const index of gesture.changed) {
+      for (let i = this.recentEdits.length - 1; i >= 0; i -= 1) {
+        const edit = this.recentEdits[i];
+        if (edit?.active && edit.index === index) {
+          edit.at = now;
+          break;
+        }
+      }
+    }
+  }
+
+  private pruneRecentEdits(now: number): void {
+    const cutoff = now - QUICK_CORRECTION_MS;
+    this.recentEdits = this.recentEdits.filter((edit) => edit.active && edit.at >= cutoff);
   }
 
   private persistPendingShuffle(): boolean {
@@ -5249,8 +5406,16 @@ export class MosaicApp {
       `${clueCount} ${plural(clueCount, 'clue', 'clues')}`,
     ];
     if (this.settings.ratingEnabled) {
-      const rating = this.ratingFor(puzzle);
-      parts.push(`Logic ${rating.level}/5 (${rating.label})`);
+      const logic = ratePlayerLogic(puzzle, {
+        timeMs: this.finalTimeMs,
+        timed: this.timerTracked,
+        mistakes: this.runStats.mistakes,
+        moves: this.runStats.moves,
+        hintsUsed: this.hintsUsed,
+        checksUsed: this.runStats.checksUsed,
+        tracked: this.statsTracked,
+      });
+      parts.push(`Logic ${logic.score}/10`);
     }
     this.winDetail.textContent = parts.join(' · ');
   }
@@ -5260,14 +5425,6 @@ export class MosaicApp {
     this.playAgainButton.textContent = daily ? 'Play daily again' : 'Play Again';
     this.winNewGameButton.textContent = daily ? 'New game' : 'New Game';
     this.winChooseLayoutButton.hidden = !daily;
-  }
-
-  private ratingFor(puzzle: Puzzle): PuzzleRating {
-    const cached = this.ratingCache.get(puzzle);
-    if (cached) return cached;
-    const rating = ratePuzzle(puzzle);
-    this.ratingCache.set(puzzle, rating);
-    return rating;
   }
 
   private prepareScorePanel(puzzle: Puzzle, timeMs: number): void {

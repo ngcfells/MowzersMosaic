@@ -1,11 +1,7 @@
-export type DifficultyId =
-  | 'gentle'
-  | 'easy'
-  | 'medium'
-  | 'hard'
-  | 'expert'
-  | 'master'
-  | 'custom';
+export type PresetDifficultyId = 'small' | 'medium' | 'large' | 'extra-large';
+export type LegacyDifficultyId = 'gentle' | 'easy' | 'hard' | 'expert' | 'master';
+export type DifficultyId = PresetDifficultyId | LegacyDifficultyId | 'custom';
+export const DEFAULT_DIFFICULTY: PresetDifficultyId = 'large';
 
 export interface GenerateProgress {
   phase: 'solution' | 'removing' | 'checking' | 'done';
@@ -16,7 +12,7 @@ export interface GenerateProgress {
 }
 
 export interface DifficultyPreset {
-  id: Exclude<DifficultyId, 'custom'>;
+  id: PresetDifficultyId;
   name: string;
   width: number;
   height: number;
@@ -25,61 +21,59 @@ export interface DifficultyPreset {
   blurb: string;
 }
 
+/** Phone-first portrait sizes. Heights are rounded to whole squares at 10:16. */
 export const DIFFICULTY_PRESETS: DifficultyPreset[] = [
   {
-    id: 'gentle',
-    name: 'Gentle',
-    width: 7,
-    height: 7,
-    clueRatio: 0.4,
-    timeBudgetMs: 1200,
-    blurb: 'A small board with a friendly start.',
-  },
-  {
-    id: 'easy',
-    name: 'Easy',
-    width: 10,
+    id: 'small',
+    name: 'Small',
+    width: 6,
     height: 10,
     clueRatio: 0.4,
-    timeBudgetMs: 1500,
-    blurb: 'A comfortable board for a coffee break.',
+    timeBudgetMs: 1200,
+    blurb: 'A small phone board for a quick solve.',
   },
   {
     id: 'medium',
     name: 'Medium',
-    width: 14,
-    height: 14,
+    width: 8,
+    height: 13,
+    clueRatio: 0.4,
+    timeBudgetMs: 1400,
+    blurb: 'A step up in size, still easy to hold.',
+  },
+  {
+    id: 'large',
+    name: 'Large',
+    width: 10,
+    height: 16,
+    clueRatio: 0.4,
+    timeBudgetMs: 1600,
+    blurb: 'The standard phone shape and the best fit for most screens.',
+  },
+  {
+    id: 'extra-large',
+    name: 'Extra large',
+    width: 12,
+    height: 19,
     clueRatio: 0.4,
     timeBudgetMs: 1900,
-    blurb: 'More squares and a steady challenge.',
+    blurb: 'A bigger phone board for a longer solve.',
   },
-  {
-    id: 'hard',
-    name: 'Hard',
-    width: 18,
-    height: 18,
-    clueRatio: 0.4,
-    timeBudgetMs: 2400,
-    blurb: 'A large board for a longer sit.',
-  },
-  {
-    id: 'expert',
-    name: 'Expert',
-    width: 22,
-    height: 22,
-    clueRatio: 0.4,
-    timeBudgetMs: 3000,
-    blurb: 'A wide mosaic for a long, quiet sit.',
-  },
-  {
-    id: 'master',
-    name: 'Master',
-    width: 26,
-    height: 26,
-    clueRatio: 0.4,
-    timeBudgetMs: 3800,
-    blurb: 'The biggest board and the longest solve.',
-  },
+];
+
+/** Old square presets stay valid so old saved scores and games still read well. */
+const LEGACY_PRESET_SIZES: ReadonlyArray<{
+  id: DifficultyId;
+  name: string;
+  width: number;
+  height: number;
+}> = [
+  { id: 'gentle', name: 'Gentle', width: 7, height: 7 },
+  { id: 'easy', name: 'Easy', width: 10, height: 10 },
+  { id: 'medium', name: 'Medium', width: 14, height: 14 },
+  { id: 'hard', name: 'Hard', width: 18, height: 18 },
+  { id: 'expert', name: 'Expert', width: 22, height: 22 },
+  { id: 'master', name: 'Master', width: 26, height: 26 },
 ];
 
 export interface Puzzle {
@@ -139,7 +133,11 @@ export function difficultyName(
   if (preset && preset.width === width && preset.height === height) {
     return preset.name;
   }
-  return 'Custom';
+  const legacy = LEGACY_PRESET_SIZES.find(
+    (candidate) =>
+      candidate.id === id && candidate.width === width && candidate.height === height,
+  );
+  return legacy?.name ?? 'Custom';
 }
 
 export function difficultyBlurb(id: DifficultyId): string {

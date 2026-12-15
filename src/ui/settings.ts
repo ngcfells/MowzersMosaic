@@ -12,7 +12,7 @@ import {
   type MusicMode,
 } from '../audio/music';
 import {
-  DIFFICULTY_PRESETS,
+  DEFAULT_DIFFICULTY,
   clampBoardSize,
   clampCluePercent,
   getPreset,
@@ -265,7 +265,7 @@ export function defaultSettings(random: () => number = Math.random): Settings {
     textSize: 100,
     keepScreenOn: true,
     showZoomButtons: false,
-    difficulty: 'gentle',
+    difficulty: DEFAULT_DIFFICULTY,
     customWidth: 10,
     customHeight: 16,
     customCluePercent: 40,
@@ -274,16 +274,21 @@ export function defaultSettings(random: () => number = Math.random): Settings {
   };
 }
 
-function isDifficultyId(value: unknown): value is DifficultyId {
-  return (
-    value === 'gentle' ||
-    value === 'easy' ||
+function normalizeDifficulty(value: unknown): DifficultyId {
+  if (
+    value === 'small' ||
     value === 'medium' ||
-    value === 'hard' ||
-    value === 'expert' ||
-    value === 'master' ||
+    value === 'large' ||
+    value === 'extra-large' ||
     value === 'custom'
-  );
+  ) {
+    return value;
+  }
+  // Old square presets move to the nearest phone-ratio size.
+  if (value === 'gentle') return 'small';
+  if (value === 'easy') return 'medium';
+  if (value === 'hard' || value === 'expert' || value === 'master') return 'extra-large';
+  return DEFAULT_DIFFICULTY;
 }
 
 function clampVolume(value: unknown, fallback: number): number {
@@ -349,7 +354,7 @@ export function sanitizeSettings(input: unknown): Settings {
   const legacySize =
     typeof legacy.customSize === 'number' ? clampBoardSize(legacy.customSize) : null;
 
-  const difficulty = isDifficultyId(raw.difficulty) ? raw.difficulty : defaults.difficulty;
+  const difficulty = normalizeDifficulty(raw.difficulty);
   const proposedTheme = raw.theme
     ? normalizeTheme(raw.theme as Theme)
     : { ...defaults.theme };
@@ -484,7 +489,7 @@ export function initialPuzzleParams(): GenerationParams {
     width: 10,
     height: 16,
     clueRatio: 0.4,
-    difficulty: 'custom',
+    difficulty: DEFAULT_DIFFICULTY,
     timeBudgetMs: 1600,
   };
 }
@@ -500,7 +505,7 @@ export function generationParams(settings: Settings): GenerationParams {
     };
   }
 
-  const preset = getPreset(settings.difficulty) ?? DIFFICULTY_PRESETS[0]!;
+  const preset = getPreset(settings.difficulty) ?? getPreset(DEFAULT_DIFFICULTY)!;
   return {
     width: preset.width,
     height: preset.height,
@@ -514,7 +519,7 @@ export function difficultyLabel(settings: Settings): string {
   if (settings.difficulty === 'custom') {
     return `Custom · ${settings.customWidth}×${settings.customHeight}`;
   }
-  const preset = getPreset(settings.difficulty) ?? DIFFICULTY_PRESETS[0]!;
+  const preset = getPreset(settings.difficulty) ?? getPreset(DEFAULT_DIFFICULTY)!;
   return `${preset.name} · ${preset.width}×${preset.height}`;
 }
 

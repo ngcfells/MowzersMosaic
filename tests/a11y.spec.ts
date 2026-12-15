@@ -213,6 +213,86 @@ test('mouse drag marks a row and one undo removes the stroke', async ({ page }) 
   }
 });
 
+test('quick fixes and quick undo do not count as mistakes or extra moves', async ({ page }) => {
+  await openGame(page);
+  const saved = await page.evaluate(() => {
+    const raw = localStorage.getItem('mosaic-plus-game-v1');
+    const data = raw ? JSON.parse(raw) : null;
+    return {
+      solution: data.puzzle.solution as number[],
+      width: data.puzzle.width as number,
+      height: data.puzzle.height as number,
+    };
+  });
+  const readStats = () =>
+    page.evaluate(() => {
+      const raw = localStorage.getItem('mosaic-plus-game-v1');
+      const data = raw ? JSON.parse(raw) : null;
+      return { moves: data.moves as number, mistakes: data.mistakes as number };
+    });
+
+  const clearIndex = saved.solution.findIndex((value) => value === 0);
+  expect(clearIndex).toBeGreaterThanOrEqual(0);
+  const cell = page.locator(`.cell[data-index="${clearIndex}"]`);
+
+  // One tap marks this clear square as filled: a wrong mark. The next tap fixes it.
+  await cell.click();
+  expect(await readStats()).toEqual({ moves: 1, mistakes: 1 });
+  await cell.click();
+  expect(await readStats()).toEqual({ moves: 0, mistakes: 0 });
+
+  // A drag over a row, undone right away, gives back all its marks.
+  const modifiedRow = Math.floor(clearIndex / saved.width);
+  let row = 0;
+  for (let r = 0; r < saved.height; r += 1) {
+    if (r === modifiedRow) continue;
+    const rowCells = saved.solution.slice(r * saved.width, (r + 1) * saved.width);
+    if (rowCells.includes(0)) {
+      row = r;
+      break;
+    }
+  }
+  if (row === modifiedRow) row = modifiedRow === 0 ? 1 : 0;
+  const startIndex = row * saved.width;
+  const endIndex = startIndex + Math.min(4, saved.width - 1);
+  const count = endIndex - startIndex + 1;
+  const wrongCount = saved.solution
+    .slice(startIndex, endIndex + 1)
+    .filter((value) => value === 0).length;
+  const start = await page.locator(`.cell[data-index="${startIndex}"]`).boundingBox();
+  const end = await page.locator(`.cell[data-index="${endIndex}"]`).boundingBox();
+  expect(start).not.toBeNull();
+  expect(end).not.toBeNull();
+  await page.mouse.move(start!.x + start!.width / 2, start!.y + start!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(end!.x + end!.width / 2, end!.y + end!.height / 2, { steps: 6 });
+  await page.mouse.up();
+  expect(await readStats()).toEqual({ moves: count, mistakes: wrongCount });
+  await page.locator('#undo-button').click();
+  expect(await readStats()).toEqual({ moves: 0, mistakes: 0 });
+});
+
+test('a mistake left for more than 3 seconds still counts', async ({ page }) => {
+  await openGame(page);
+  const saved = await page.evaluate(() => {
+    const raw = localStorage.getItem('mosaic-plus-game-v1');
+    const data = raw ? JSON.parse(raw) : null;
+    return { solution: data.puzzle.solution as number[] };
+  });
+  const readStats = () =>
+    page.evaluate(() => {
+      const raw = localStorage.getItem('mosaic-plus-game-v1');
+      const data = raw ? JSON.parse(raw) : null;
+      return { moves: data.moves as number, mistakes: data.mistakes as number };
+    });
+  const clearIndex = saved.solution.findIndex((value) => value === 0);
+  const cell = page.locator(`.cell[data-index="${clearIndex}"]`);
+  await cell.click();
+  await page.waitForTimeout(3500);
+  await cell.click();
+  expect(await readStats()).toEqual({ moves: 2, mistakes: 1 });
+});
+
 test('mouse drag gives every square the mark the first square just got', async ({ page }) => {
   await openGame(page);
   const origin = page.locator('.cell[data-index="0"]');
@@ -554,6 +634,7 @@ test('win dialog shows the full solved mosaic', async ({ page }) => {
   await solveGentle(page);
   await expect(page.locator('#win-title')).toBeVisible();
   await expect(page.locator('.cell.is-unknown')).toHaveCount(0);
+  await expect(page.locator('#win-detail')).toContainText(/Logic \d+\/10/);
   await expect(page.locator('#win-time')).toContainText(/\d:\d{2}\.\d/);
   await expect(page.locator('#score-form')).toBeVisible();
   await expectNoAxeViolations(page, 'win');
@@ -590,7 +671,7 @@ test('speed score saves a name and stays on the device', async ({ page }) => {
   await clickMenuItem(page, 'scores-button');
   await expect(page.locator('#scores-dialog')).toBeVisible();
   await expect(page.locator('#scores-content')).toContainText('Ada');
-  await expect(page.locator('#scores-content')).toContainText('Custom');
+  await expect(page.locator('#scores-content')).toContainText('Large');
   await expectNoAxeViolations(page, 'saved high scores');
   await page.locator('[data-close="scores-dialog"]').first().click();
 

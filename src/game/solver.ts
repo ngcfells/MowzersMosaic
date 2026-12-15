@@ -545,20 +545,31 @@ export function findForcedStep(
   if (best) return best;
   if (!allowTrial) return null;
 
-  const candidates: { cell: number; order: number }[] = [];
+  const candidates: { cell: number; order: number; clue: number }[] = [];
   for (let cell = 0; cell < domains.length; cell += 1) {
     if (domains[cell] !== UNKNOWN) continue;
     let order = Number.POSITIVE_INFINITY;
+    let clue = Number.POSITIVE_INFINITY;
     for (const clueIndex of context.cellClues[cell] ?? []) {
       const unknown = context.neighborhoods[clueIndex]?.reduce(
         (count, neighbour) => count + (domains[neighbour] === UNKNOWN ? 1 : 0),
         0,
       );
-      if (unknown !== undefined && unknown > 0) order = Math.min(order, unknown);
+      if (unknown === undefined || unknown <= 0) continue;
+      const clueValue = clues[clueIndex] ?? 0;
+      if (unknown < order || (unknown === order && clueValue < clue)) {
+        order = unknown;
+        clue = clueValue;
+      }
     }
-    if (order !== Number.POSITIVE_INFINITY) candidates.push({ cell, order });
+    if (order !== Number.POSITIVE_INFINITY) candidates.push({ cell, order, clue });
   }
-  candidates.sort((left, right) => left.order - right.order || left.cell - right.cell);
+  // A person looks first at the block with the fewest unknown squares, then
+  // tries its smaller clue number and the first square in the block.
+  candidates.sort(
+    (left, right) =>
+      left.order - right.order || left.clue - right.clue || left.cell - right.cell,
+  );
 
   const deadline = performance.now() + 60;
   const limit = Math.min(80, candidates.length);
@@ -573,6 +584,16 @@ export function findForcedStep(
       FILLED,
       deadline,
     );
+    const clearReason = assumingContradicts(
+      context,
+      domains,
+      candidate.cell,
+      CLEAR,
+      deadline,
+    );
+    if (performance.now() > deadline) return null;
+    // If both values fail, the current marks cannot be completed at all.
+    if (filledReason && clearReason) return null;
     if (filledReason) {
       return {
         clueIndex: -1,
@@ -582,13 +603,6 @@ export function findForcedStep(
         reason: filledReason,
       };
     }
-    const clearReason = assumingContradicts(
-      context,
-      domains,
-      candidate.cell,
-      CLEAR,
-      deadline,
-    );
     if (clearReason) {
       return {
         clueIndex: -1,

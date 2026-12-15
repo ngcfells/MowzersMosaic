@@ -438,8 +438,8 @@
               <option value="none">None</option>
             </select>
             <p class="field-help">
-              Cat arms bat tiles off the board, a dog tail wags them away, a crab comes onto the board to eat the numbers and toss the empty tiles away before a wave covers it, flying saucers beam them
-              up (watch for cows, aliens and tanks), two mechs fight over the board until smoke
+              Cat arms bat tiles off the board, a dog tail wags them away, a tracked robot arm drives in to pick tiles up and stack them in a neat pile, a crab comes onto the board to eat the numbers and toss the empty tiles away before a wave covers it, flying saucers beam them
+              up (watch for cows, aliens and tanks; some cow runs use one saucer), two mechs fight over the board until smoke
               clears to the new one, or a sleigh drops presents on it through the snow. Checkers and
               chess play only on boards 8 × 8 or larger, and chess plays either the Queen's Gambit
               or a castling opening. Random picks one of the everyday animations, plus checkers or
@@ -519,10 +519,11 @@
 
           <label class="switch-row" for="rating-toggle">
             <span class="switch-copy">
-              <span class="switch-title">Logic rating</span>
+              <span class="switch-title">Logic score</span>
               <span class="switch-help">
-                Show a 1 to 5 rating in the win summary. It rises with board size, fewer
-                clues and steps that need deeper what-if reasoning.
+                Show a 1 to 10 Logic score in the win summary. It starts with the board
+                difficulty, then adjusts for your time, wrong marks, extra marks, hints and
+                checks. Wrong marks that you fix or undo within 3 seconds do not count.
               </span>
             </span>
             <input id="rating-toggle" type="checkbox" role="switch" />
@@ -1148,7 +1149,7 @@
             <li>Tap or hold, then slide straight on into the next squares: they all get the same mark as the first square. One Undo takes back the whole stroke.</li>
             <li id="help-clue-step">A clue stays unmarked while any square in its 3 × 3 area is unknown. When all of them are filled or clear, a small check appears if the clue is met. An exclamation point means a failed clue: too many filled squares, or too few.</li>
             <li>When every clue is met, the last squares fill themselves in and the mosaic is complete.</li>
-            <li>Stuck? Press <strong>Hint</strong>. It explains the simplest next step in plain words. Press <strong>Show me</strong> to mark that square. Each board has 3 hints.</li>
+            <li>Stuck? Press <strong>Hint</strong>. It explains the simplest block step first, then a what-if step if needed. If your marks leave no valid step, it asks you to check your marks. Press <strong>Show me</strong> to mark that square. Each board has 3 hints.</li>
           </ol>
         </section>
         <section>
@@ -1199,9 +1200,10 @@
         <section>
           <h3>Hints and mistakes</h3>
           <p>
-            <strong>Hint</strong> picks the simplest step that the clues prove and explains
-            it in plain words. When no clue can prove a square, the Hint button is grayed out
-            and its label says that the remaining options are equal. <strong>Show me</strong>
+            <strong>Hint</strong> picks the simplest block step that the clues prove and
+            explains it in plain words. When no block alone can prove a square, it shows a
+            short what-if step and names the block that fails. If your marks leave no valid
+            step, it asks you to check your marks and keeps the board. <strong>Show me</strong>
             marks the square, and one Undo takes it back. Each board has 3 hints; a hint
             counts when you press Hint, not when you press Show me. When
             <strong>Mistake help</strong> is on in Settings, the <strong>Check</strong>

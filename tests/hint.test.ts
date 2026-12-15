@@ -102,10 +102,14 @@ describe('next-step hint', () => {
   });
 
   it('names the clue that fails a what-if check', () => {
-    const clues = emptyClues(9);
-    clues[0] = 1;
-    clues[1] = 5;
-    const state = new GameState(puzzle(3, 3, clues, emptyClues(9)));
+    const clues = [
+      3, -1, 1, -1, 1,
+      -1, 3, -1, -1, 1,
+      2, -1, 3, 2, -1,
+      3, -1, -1, -1, -1,
+      -1, -1, -1, 3, 1,
+    ];
+    const state = new GameState(puzzle(5, 5, clues, emptyClues(25)));
 
     const hint = findNextHint(state);
 
@@ -117,6 +121,15 @@ describe('next-step hint', () => {
     expect(hint!.text).not.toContain('No clue forces a square on its own');
   });
 
+  it('returns null when the marks cannot be completed', () => {
+    const clues = emptyClues(25);
+    clues[0] = 1;
+    clues[1] = 5;
+    const state = new GameState(puzzle(5, 5, clues, emptyClues(25)));
+
+    expect(findNextHint(state)).toBeNull();
+  });
+
   it('returns null when the board is complete', () => {
     const clues = emptyClues(9);
     clues[4] = 4;
@@ -126,6 +139,41 @@ describe('next-step hint', () => {
     }
 
     expect(findNextHint(state)).toBeNull();
+  });
+
+  it('uses the simplest direct block before a what-if step', () => {
+    const clues = emptyClues(25);
+    clues[0] = 1;
+    clues[1] = 5;
+    clues[24] = 0;
+    const state = new GameState(puzzle(5, 5, clues, emptyClues(25)));
+
+    const hint = findNextHint(state);
+
+    expect(hint).not.toBeNull();
+    expect(hint!.kind).toBe('met');
+    expect(hint!.clueIndex).toBe(24);
+    expect(hint!.text).toContain('A 0 means no square around it is filled');
+  });
+
+  it('picks the block with the fewest unknown squares for a direct step', () => {
+    const clues = emptyClues(25);
+    clues[12] = 2;
+    clues[0] = 1;
+    const state = new GameState(puzzle(5, 5, clues, emptyClues(25)));
+    state.setCell(11, CELL_FILLED);
+    state.setCell(13, CELL_FILLED);
+    state.setCell(0, CELL_CLEAR);
+    state.setCell(1, CELL_CLEAR);
+    state.setCell(5, CELL_CLEAR);
+
+    const hint = findNextHint(state);
+
+    expect(hint).not.toBeNull();
+    expect(hint!.kind).toBe('saturated');
+    expect(hint!.clueIndex).toBe(0);
+    expect(hint!.cell).toBe(6);
+    expect(hint!.value).toBe(1);
   });
 
   it('returns null when no clue exists', () => {

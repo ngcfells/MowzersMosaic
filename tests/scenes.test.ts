@@ -40,11 +40,18 @@ function seeded(seed: number): () => number {
 }
 
 describe('flying saucer scene', () => {
-  it('flies two saucers in from opposite sides and lifts each tile once, inside its stop', () => {
+  it('flies one or two saucers in from opposite sides and lifts each tile once, inside its stop', () => {
     for (let seed = 1; seed < 40; seed += 1) {
       const plan = planUfoScene(stage(), seeded(seed));
-      expect(plan.ufos).toHaveLength(2);
-      expect(plan.ufos[0]?.side).not.toBe(plan.ufos[1]?.side);
+      expect(plan.ufos.length).toBeGreaterThanOrEqual(1);
+      expect(plan.ufos.length).toBeLessThanOrEqual(2);
+      if (plan.ufos.length === 2) {
+        expect(plan.ufos[0]?.side).not.toBe(plan.ufos[1]?.side);
+      } else {
+        expect(plan.cow).toBe(true);
+        expect(plan.variant).toBe('calm');
+        expect(plan.ufos[0]?.stops.some((stop) => stop.cow)).toBe(true);
+      }
       const lifted = new Set<number>();
       for (const ufo of plan.ufos) {
         expect(ufo.exitAt).toBeLessThanOrEqual(plan.duration);
@@ -85,7 +92,21 @@ describe('flying saucer scene', () => {
       expect(arrival - MOO_MS).toBeGreaterThanOrEqual(stop.start);
       expect(arrival).toBeLessThanOrEqual(stop.end);
     }
+    if (stop) {
+      // The cow rises slowly so it is easy to watch.
+      expect(stop.end - stop.start).toBeGreaterThanOrEqual(4000);
+    }
     expect(cowArrival(planUfoScene(stage(), () => 0.5))).toBeNull();
+    // A calm cow run uses one saucer half the time so the cow stands out.
+    const firstCow = [0.05, 0.2, 0.1, 0.4];
+    let firstIndex = 0;
+    const single = planUfoScene(stage(), () => firstCow[firstIndex++] ?? 0.6);
+    expect(single.ufos).toHaveLength(1);
+    expect(single.ufos[0]?.stops.some((each) => each.cow)).toBe(true);
+    const secondCow = [0.05, 0.2, 0.1, 0.6];
+    let secondIndex = 0;
+    const double = planUfoScene(stage(), () => secondCow[secondIndex++] ?? 0.6);
+    expect(double.ufos).toHaveLength(2);
     let cows = 0;
     const random = seeded(7);
     for (let run = 0; run < 2000; run += 1) {
@@ -172,7 +193,7 @@ describe('scene sounds', () => {
     for (let seed = 1; seed < 40; seed += 1) {
       const plan = planUfoScene(stage(), seeded(seed));
       const cues = ufoSoundCues(plan);
-      expect(cues.filter((cue) => cue.sound === 'hum').length).toBeGreaterThanOrEqual(2);
+      expect(cues.filter((cue) => cue.sound === 'hum').length).toBeGreaterThanOrEqual(plan.ufos.length);
       expect(cues.some((cue) => cue.sound === 'beam')).toBe(true);
       for (const [index, cue] of cues.entries()) {
         expect(cue.at).toBeGreaterThanOrEqual(0);

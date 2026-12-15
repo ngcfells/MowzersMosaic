@@ -1,10 +1,11 @@
 /**
  * Two new-puzzle scenes drawn on the shuffle layer with the Web Animations API:
  *
- * - Flying saucers: two saucers sweep in from opposite sides, hover back and forth over
- *   the board and beam tiles up. About one time in four a cow goes up too. Aliens peek out
- *   of the domes, and some runs add a twist: tanks roll in and shoot at the saucers, the
- *   saucers fight each other, or one lands on the board and its alien steps out to wave.
+ * - Flying saucers: one or two saucers sweep in, hover back and forth over the board and
+ *   beam tiles up. About one time in four a cow goes up too, and some cow runs use one
+ *   saucer only so the cow is easy to watch. Aliens peek out of the domes, and some runs
+ *   add a twist: tanks roll in and shoot at the saucers, the saucers fight each other, or
+ *   one lands on the board and its alien steps out to wave.
  * - Mechs: two walkers stomp in from the sides and trade laser and missile fire, blasting
  *   tiles off the board, until a smokescreen covers it. The smoke thins out over the new
  *   board once it is in place (fadeSmokeScreen).
@@ -62,7 +63,7 @@ export function ufoVariant(roll: number): UfoVariant {
 const UFO_ENTER = 500;
 const UFO_MOVE = 450;
 const UFO_DWELL = 900;
-const UFO_COW_DWELL = 1400;
+const UFO_COW_DWELL = 4200;
 const UFO_SECOND_LEAD = 220;
 export const UFO_LIFT_MS = 520;
 const UFO_LIFT_GAP = 100;
@@ -139,6 +140,7 @@ export function planUfoScene(stage: SceneStage, random: Random = Math.random): U
   const cow = random() < COW_CHANCE;
   const firstSide: 'left' | 'right' = random() < 0.5 ? 'left' : 'right';
   const variant = ufoVariant(random());
+  const single = cow && variant === 'calm' && random() < 0.5;
   const taken = new Set<number>();
 
   const lanes = [
@@ -152,7 +154,8 @@ export function planUfoScene(stage: SceneStage, random: Random = Math.random): U
     },
   ];
 
-  const ufos = lanes.map((lane, laneIndex): UfoPlan => {
+  const activeLanes = single ? lanes.slice(0, 1) : lanes;
+  const ufos = activeLanes.map((lane, laneIndex): UfoPlan => {
     const y = table.top + height * lane.top;
     const beamTo = table.top + height * lane.bottom;
     const beamHalf = size * 0.3;

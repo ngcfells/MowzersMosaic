@@ -18,14 +18,44 @@ import {
 } from '../src/ui/settings';
 
 describe('first board', () => {
-  it('starts on a random 10 by 16 at 40% clues', () => {
+  it('starts on a random 10 by 16 at 40% clues as Large', () => {
     expect(initialPuzzleParams()).toEqual({
       width: 10,
       height: 16,
       clueRatio: 0.4,
-      difficulty: 'custom',
+      difficulty: 'large',
       timeBudgetMs: 1600,
     });
+    expect(sanitizeSettings({}).difficulty).toBe('large');
+  });
+});
+
+describe('phone board sizes', () => {
+  it('uses the 10:16 shape for Small, Medium, Large and Extra large', () => {
+    const expected = {
+      small: { label: 'Small', width: 6, height: 10 },
+      medium: { label: 'Medium', width: 8, height: 13 },
+      large: { label: 'Large', width: 10, height: 16 },
+      'extra-large': { label: 'Extra large', width: 12, height: 19 },
+    } as const;
+    for (const [difficulty, size] of Object.entries(expected)) {
+      const settings = sanitizeSettings({ difficulty });
+      expect(generationParams(settings)).toMatchObject({
+        width: size.width,
+        height: size.height,
+        difficulty,
+      });
+      expect(difficultyLabel(settings)).toBe(`${size.label} · ${size.width}×${size.height}`);
+      expect(Math.abs(size.width / size.height - 10 / 16)).toBeLessThan(0.03);
+    }
+  });
+
+  it('moves old square presets to the nearest phone size', () => {
+    expect(sanitizeSettings({ difficulty: 'gentle' }).difficulty).toBe('small');
+    expect(sanitizeSettings({ difficulty: 'easy' }).difficulty).toBe('medium');
+    expect(sanitizeSettings({ difficulty: 'hard' }).difficulty).toBe('extra-large');
+    expect(sanitizeSettings({ difficulty: 'expert' }).difficulty).toBe('extra-large');
+    expect(sanitizeSettings({ difficulty: 'master' }).difficulty).toBe('extra-large');
   });
 });
 

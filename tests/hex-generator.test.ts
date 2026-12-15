@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { generateHexPuzzle } from '../src/game/hex-generator';
 import { countToFinish } from '../src/game/mosaic-maker';
 import { generateTafBoard, methodForLevel } from '../src/game/premium';
+import { dailySeed } from '../src/game/share';
 import {
   buildNeighborhoods,
   clueValuesFromSolution,
@@ -67,6 +68,32 @@ describe('hexadecimal generator', () => {
     const second = generateHexPuzzle(options);
     expect(first.clues).toEqual(second.clues);
     expect(first.solution).toEqual(second.solution);
+  });
+
+  it('builds the daily board from the UTC date with the hexadecimal method', () => {
+    const options = {
+      width: 10,
+      height: 16,
+      clueRatio: 0.4,
+      difficulty: 'large' as const,
+    };
+    const first = generateHexPuzzle({
+      ...options,
+      seed: dailySeed(new Date('2026-12-15T00:01:00Z')),
+    });
+    const laterSameDay = generateHexPuzzle({
+      ...options,
+      seed: dailySeed(new Date('2026-12-15T23:58:00Z')),
+    });
+    const nextDay = generateHexPuzzle({
+      ...options,
+      seed: dailySeed(new Date('2026-12-16T00:01:00Z')),
+    });
+    checkHexPuzzle(first);
+    expect(laterSameDay.clues).toEqual(first.clues);
+    expect(laterSameDay.solution).toEqual(first.solution);
+    expect(laterSameDay.seed).toBe(first.seed);
+    expect(nextDay.clues).not.toEqual(first.clues);
   });
 
   it('uses the Extreme method only when Extreme is selected, at any board size', () => {

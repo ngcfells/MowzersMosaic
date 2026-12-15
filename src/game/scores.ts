@@ -37,9 +37,12 @@ const SCORES_KEY = 'mosaic-plus-scores-v1';
 const HANDLE_KEY = 'mosaic-plus-handle-v1';
 
 const DIFFICULTIES: DifficultyId[] = [
+  'small',
+  'medium',
+  'large',
+  'extra-large',
   'gentle',
   'easy',
-  'medium',
   'hard',
   'expert',
   'master',

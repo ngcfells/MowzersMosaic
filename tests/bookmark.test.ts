@@ -160,6 +160,35 @@ describe('saved play history', () => {
     expect(saved?.play).toEqual({ history: [], future: [], bookmark: null });
   });
 
+  it('keeps play statistics and marks old saves as untracked', () => {
+    const game = new GameState(puzzle());
+    saveGame(game.puzzle, game.cells, 0, {
+      timerTracked: true,
+      scoreSaved: false,
+      hintsUsed: 2,
+      checksUsed: 1,
+      mistakes: 3,
+      moves: 40,
+    });
+    const saved = loadGame()!;
+    expect(saved.hintsUsed).toBe(2);
+    expect(saved.checksUsed).toBe(1);
+    expect(saved.mistakes).toBe(3);
+    expect(saved.moves).toBe(40);
+    expect(saved.statsTracked).toBe(true);
+
+    const raw = JSON.parse(localStorage.getItem('mosaic-plus-game-v1')!);
+    delete raw.hintsUsed;
+    delete raw.checksUsed;
+    delete raw.mistakes;
+    delete raw.moves;
+    localStorage.setItem('mosaic-plus-game-v1', JSON.stringify(raw));
+    const old = loadGame()!;
+    expect(old.statsTracked).toBe(false);
+    expect(old.hintsUsed).toBe(0);
+    expect(old.moves).toBe(0);
+  });
+
   it('keeps the newest steps and shifts the bookmark with them', () => {
     const game = new GameState(puzzle(30, 30));
     game.setBookmark();

@@ -13,12 +13,12 @@ import type { SoundCue } from '../audio/engine';
 import { animate, fixedBox, tileCopy, type SceneStage } from './scenes';
 import { clamp } from './sweep';
 
-export const CRAB_ENTER = 520;
+export const CRAB_ENTER = 1000;
 /** Time between two stops of the walk. */
-export const CRAB_STEP = 200;
+export const CRAB_STEP = 800;
 /** Time from a stop to the bite. */
-export const CRAB_BITE = 70;
-export const WAVE_MS = 800;
+export const CRAB_BITE = 200;
+export const WAVE_MS = 2200;
 
 export interface CrabStop {
   /** Index into the stage tiles. */
@@ -56,7 +56,7 @@ export function planCrabScene(
     .map((tile, index) => ({ tile, index }))
     .sort((a, b) => a.tile.x - b.tile.x || a.tile.y - b.tile.y);
   if (side === 'right') order.reverse();
-  const count = clamp(Math.round(order.length * 0.2), 6, 12);
+  const count = clamp(Math.round(order.length * 0.18), 6, 9);
   const stops: CrabStop[] = [];
 
   for (let step = 0; step < count && order.length > 0; step += 1) {
@@ -74,22 +74,24 @@ export function planCrabScene(
       y: pick.tile.y,
       at,
       bite: at + CRAB_BITE,
-      leave: at + CRAB_BITE + 40,
+      leave: at + CRAB_BITE + 80,
     });
   }
 
   const lastBite = stops[stops.length - 1]?.bite ?? CRAB_ENTER * 2;
-  const waveFrom = Math.max(2400, lastBite + 320);
-  const duration = waveFrom + WAVE_MS + 320;
+  const waveFrom = Math.max(3600, lastBite + 800);
+  const duration = waveFrom + WAVE_MS + 500;
 
-  const sounds: SoundCue[] = [
-    { at: 60, sound: 'scuttle' },
-    { at: 700, sound: 'scuttle' },
-    { at: 1340, sound: 'scuttle' },
-    { at: 1980, sound: 'scuttle' },
-  ];
+  const sounds: SoundCue[] = [];
+  const walkEnd = stops[stops.length - 1]?.at ?? CRAB_ENTER;
+  for (let step = 0; step < 4; step += 1) {
+    sounds.push({
+      at: Math.round(100 + ((walkEnd - 100) * step) / 3),
+      sound: 'scuttle',
+    });
+  }
   for (const stop of stops) sounds.push({ at: stop.bite, sound: 'chomp' });
-  sounds.push({ at: waveFrom + 60, sound: 'splash' });
+  sounds.push({ at: waveFrom + 80, sound: 'splash' });
   sounds.sort((a, b) => a.at - b.at);
 
   return { duration, side, size, stops, waveFrom, waveMs: WAVE_MS, sounds };
@@ -152,7 +154,7 @@ export function playCrabScene(
   const place = (x: number, y: number, tilt = 0) =>
     `translate(${(x - size / 2).toFixed(1)}px, ${(y - height * 0.62).toFixed(1)}px) rotate(${tilt.toFixed(1)}deg)`;
   const first = stops[0];
-  const end = Math.max(600, (stops[stops.length - 1]?.at ?? 600) + 260);
+  const end = Math.max(900, (stops[stops.length - 1]?.at ?? 900) + 400);
   const frames: Keyframe[] = [];
   const offscreen = plan.side === 'left' ? -size : stage.view.width + size;
   frames.push({ transform: place(offscreen, first?.y ?? stage.table.top + 120), opacity: 0 });
@@ -183,8 +185,8 @@ export function playCrabScene(
           { transform: 'scale(1.12)', offset: 0.35 },
           { transform: 'scale(1)' },
         ],
-        stop.bite - 60,
-        280,
+        stop.bite - 160,
+        520,
         'ease-out',
       );
     }
@@ -207,7 +209,7 @@ export function playCrabScene(
           },
         ],
         stop.bite,
-        300,
+        480,
         'cubic-bezier(0.4, 0, 0.8, 0.4)',
       );
     }
@@ -233,7 +235,7 @@ export function playCrabScene(
         { transform: `translate(${dx.toFixed(1)}px, ${(dy * 0.4).toFixed(1)}px) rotate(${spin}deg)`, opacity: 0 },
       ],
       stop.leave,
-      820,
+      700,
       'cubic-bezier(0.3, 0, 0.7, 1)',
     );
   }
@@ -251,7 +253,7 @@ export function playCrabScene(
   const water = wave.querySelector('.crab-water');
   if (water) {
     // The water waits out of sight below the board, foam and all, until the wave breaks.
-    animate(water, [{ opacity: 0 }, { opacity: 1 }], plan.waveFrom - 60, 60);
+    animate(water, [{ opacity: 0 }, { opacity: 1 }], plan.waveFrom - 80, 80);
     animate(water, [{ translate: '0 100%' }, { translate: '0 0' }], plan.waveFrom, plan.waveMs, 'cubic-bezier(0.3, 0.6, 0.2, 1)');
   }
   // Rounded lumps of foam along the leading edge, so the crest looks like a breaking wave.
@@ -261,7 +263,7 @@ export function playCrabScene(
       foam.className = 'crab-foam';
       foam.style.left = `${((lump / 6) * 100 - 5).toFixed(1)}%`;
       foam.style.width = `${(14 + (lump % 3) * 5).toFixed(0)}%`;
-      foam.style.setProperty('--foam-delay', `${lump * 90}ms`);
+      foam.style.setProperty('--foam-delay', `${lump * 140}ms`);
       water.append(foam);
     }
   }
@@ -270,8 +272,8 @@ export function playCrabScene(
     animate(
       crest,
       [{ transform: 'translateY(0)' }, { transform: 'translateY(-5px)' }, { transform: 'translateY(0)' }],
-      plan.waveFrom + plan.waveMs * 0.6,
-      420,
+      plan.waveFrom + plan.waveMs * 0.55,
+      620,
       'ease-in-out',
       3,
     );
@@ -279,7 +281,7 @@ export function playCrabScene(
 
   // Spots of spray thrown up as the wave breaks.
   for (let drop = 0; drop < 9; drop += 1) {
-    const at = plan.waveFrom + 180 + drop * 45;
+    const at = plan.waveFrom + 240 + drop * 70;
     const x = box.left + (box.right - box.left) * (0.1 + ((drop * 37) % 80) / 100);
     const top = box.top + (box.bottom - box.top) * (0.55 + ((drop * 23) % 30) / 100);
     const dot = fixedBox('crab-spray', x, top, 7 + (drop % 3) * 3, 7 + (drop % 3) * 3);
@@ -292,7 +294,7 @@ export function playCrabScene(
         { transform: `translate(${((drop % 2 === 0 ? 1 : -1) * (14 + drop * 2)).toFixed(0)}px, 18px) scale(0.5)`, opacity: 0 },
       ],
       at,
-      700,
+      1000,
       'ease-out',
     );
   }

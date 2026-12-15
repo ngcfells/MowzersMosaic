@@ -9,6 +9,10 @@ interface SavedGame {
   elapsedMs?: number;
   timerTracked?: boolean;
   scoreSaved?: boolean;
+  hintsUsed?: number;
+  checksUsed?: number;
+  mistakes?: number;
+  moves?: number;
   history?: Move[][];
   future?: Move[][];
   bookmark?: Bookmark | null;
@@ -27,6 +31,16 @@ export const MAX_SAVED_STEPS = 1000;
 export interface SavedRunState {
   timerTracked: boolean;
   scoreSaved: boolean;
+  hintsUsed?: number;
+  checksUsed?: number;
+  mistakes?: number;
+  moves?: number;
+}
+
+function readCount(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.max(0, Math.round(value))
+    : 0;
 }
 
 const GAME_KEY = 'mosaic-plus-game-v1';
@@ -100,6 +114,10 @@ export function saveGame(
     elapsedMs: Math.max(0, Math.round(Number.isFinite(elapsedMs) ? elapsedMs : 0)),
     timerTracked: run.timerTracked,
     scoreSaved: run.scoreSaved,
+    hintsUsed: readCount(run.hintsUsed),
+    checksUsed: readCount(run.checksUsed),
+    mistakes: readCount(run.mistakes),
+    moves: readCount(run.moves),
     ...(play
       ? {
           history: play.history.slice(-MAX_SAVED_STEPS),
@@ -128,6 +146,11 @@ export function loadGame(): {
   elapsedMs: number;
   timerTracked: boolean;
   scoreSaved: boolean;
+  hintsUsed: number;
+  checksUsed: number;
+  mistakes: number;
+  moves: number;
+  statsTracked: boolean;
   play: SavedPlayHistory;
 } | null {
   try {
@@ -156,13 +179,38 @@ export function loadGame(): {
         ? parsed.timerTracked
         : !cells.some((value) => value !== 0);
     const scoreSaved = parsed.scoreSaved === true;
+    const hintsUsed = readCount(parsed.hintsUsed);
+    const checksUsed = readCount(parsed.checksUsed);
+    const mistakes = readCount(parsed.mistakes);
+    const moves = readCount(parsed.moves);
+    const statsTracked =
+      typeof parsed.hintsUsed === 'number' &&
+      Number.isFinite(parsed.hintsUsed) &&
+      typeof parsed.checksUsed === 'number' &&
+      Number.isFinite(parsed.checksUsed) &&
+      typeof parsed.mistakes === 'number' &&
+      Number.isFinite(parsed.mistakes) &&
+      typeof parsed.moves === 'number' &&
+      Number.isFinite(parsed.moves);
     const size = cells.length;
     const play: SavedPlayHistory = {
       history: readSteps(parsed.history, size),
       future: readSteps(parsed.future, size),
       bookmark: readBookmark(parsed.bookmark, size),
     };
-    return { puzzle: parsed.puzzle, cells, elapsedMs, timerTracked, scoreSaved, play };
+    return {
+      puzzle: parsed.puzzle,
+      cells,
+      elapsedMs,
+      timerTracked,
+      scoreSaved,
+      hintsUsed,
+      checksUsed,
+      mistakes,
+      moves,
+      statsTracked,
+      play,
+    };
   } catch {
     return null;
   }

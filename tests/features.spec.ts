@@ -196,6 +196,136 @@ test('a hint explains a step, marks it, and stops after three', async ({ page })
   );
 });
 
+test('a hint asks to check marks when the marks leave no valid step', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('mosaic-plus-welcome-v1') === null) {
+      localStorage.setItem('mosaic-plus-welcome-v1', 'seen');
+    }
+    if (localStorage.getItem('mosaic-plus-game-v1') !== null) return;
+    const clues = [
+      3, -1, 1, -1, 1,
+      -1, 3, -1, -1, 1,
+      2, -1, 3, 2, -1,
+      3, -1, -1, -1, -1,
+      -1, -1, -1, 3, 1,
+    ];
+    const solution = [
+      1, 1, 0, 0, 1,
+      1, 0, 0, 0, 0,
+      0, 0, 0, 0, 0,
+      0, 1, 1, 1, 0,
+      1, 1, 1, 0, 0,
+    ];
+    const cells = new Array<number>(25).fill(0);
+    // A wrong mark in the first block leaves no valid step.
+    cells[0] = 1;
+    cells[1] = 1;
+    cells[5] = 1;
+    cells[6] = 1;
+    localStorage.setItem(
+      'mosaic-plus-game-v1',
+      JSON.stringify({
+        version: 1,
+        puzzle: {
+          width: 5,
+          height: 5,
+          clues,
+          solution,
+          seed: 3,
+          difficulty: 'custom',
+          clueRatio: 11 / 25,
+          generatedAt: 0,
+        },
+        cells,
+        savedAt: Date.now(),
+        elapsedMs: 0,
+        timerTracked: false,
+        scoreSaved: false,
+      }),
+    );
+  });
+  await page.goto('/');
+  await expect(page.locator('.cell')).toHaveCount(25, { timeout: 30_000 });
+  await expect(page.locator('#generating-overlay')).toBeHidden();
+  const before = await readPuzzle(page);
+  const hintButton = page.locator('#hint-button');
+  await expect(hintButton).toBeEnabled();
+  await expect(hintButton).toHaveText('Hint (3)');
+
+  await hintButton.click();
+  await expect(page.locator('#hint-panel')).toBeVisible();
+  await expect(page.locator('#hint-title')).toHaveText('Check your marks');
+  await expect(page.locator('#hint-text')).toContainText('Check for a wrong mark');
+  await expect(page.locator('#hint-show-button')).toBeHidden();
+  await expect(page.locator('.cell.hint-target')).toHaveCount(0);
+  const after = await readPuzzle(page);
+  expect(after.seed).toBe(before.seed);
+  expect(after.clues).toEqual(before.clues);
+  await expect(hintButton).toBeEnabled();
+  await expect(hintButton).toHaveText('Hint (3)');
+});
+
+test('a hint uses a what-if step when no block alone proves a square', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('mosaic-plus-welcome-v1') === null) {
+      localStorage.setItem('mosaic-plus-welcome-v1', 'seen');
+    }
+    if (localStorage.getItem('mosaic-plus-game-v1') !== null) return;
+    const clues = [
+      3, -1, 1, -1, 1,
+      -1, 3, -1, -1, 1,
+      2, -1, 3, 2, -1,
+      3, -1, -1, -1, -1,
+      -1, -1, -1, 3, 1,
+    ];
+    const solution = [
+      1, 1, 0, 0, 1,
+      1, 0, 0, 0, 0,
+      0, 0, 0, 0, 0,
+      0, 1, 1, 1, 0,
+      1, 1, 1, 0, 0,
+    ];
+    localStorage.setItem(
+      'mosaic-plus-game-v1',
+      JSON.stringify({
+        version: 1,
+        puzzle: {
+          width: 5,
+          height: 5,
+          clues,
+          solution,
+          seed: 3,
+          difficulty: 'custom',
+          clueRatio: 11 / 25,
+          generatedAt: 0,
+        },
+        cells: new Array<number>(25).fill(0),
+        savedAt: Date.now(),
+        elapsedMs: 0,
+        timerTracked: false,
+        scoreSaved: false,
+      }),
+    );
+  });
+  await page.goto('/');
+  await expect(page.locator('.cell')).toHaveCount(25, { timeout: 30_000 });
+  const before = await readPuzzle(page);
+  const hintButton = page.locator('#hint-button');
+  await expect(hintButton).toBeEnabled();
+
+  await hintButton.click();
+  await expect(page.locator('#hint-panel')).toBeVisible();
+  await expect(page.locator('#hint-title')).toHaveText(/must be (filled|clear)/);
+  await expect(page.locator('#hint-text')).toContainText('What if it were');
+  await expect(page.locator('.cell.hint-target')).toHaveCount(1);
+  await expect(page.locator('.cell.hint-clue')).toHaveCount(1);
+  await expect(page.locator('#hint-show-button')).toBeVisible();
+  await expect(hintButton).toHaveText('Hint (2)');
+  const after = await readPuzzle(page);
+  expect(after.seed).toBe(before.seed);
+  expect(after.clues).toEqual(before.clues);
+});
+
 test('a hint keeps its square above the explanation', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
@@ -308,6 +438,8 @@ test('daily mosaic opens a dated 10 by 16 board', async ({ page }) => {
     timeout: 60_000,
   });
   await expect(page.locator('.cell')).toHaveCount(160);
+  const daily = await readPuzzle(page);
+  expect(daily.daily).toBeTruthy();
   // New puzzle leaves daily mode: same size, no daily label.
   await page.locator('#new-puzzle-button').click();
   await expect(page.locator('#difficulty-label')).not.toContainText('Daily', { timeout: 30_000 });
@@ -316,6 +448,10 @@ test('daily mosaic opens a dated 10 by 16 board', async ({ page }) => {
   await expect(page.locator('#daily-puzzle-button')).not.toHaveAttribute('aria-current', 'true');
   await page.locator('#daily-puzzle-button').click();
   await expect(page.locator('#difficulty-label')).toHaveText('Daily · 10×16', { timeout: 60_000 });
+  const dailyAgain = await readPuzzle(page);
+  expect(dailyAgain.seed).toBe(daily.seed);
+  expect(dailyAgain.clues).toEqual(daily.clues);
+  expect(dailyAgain.solution).toEqual(daily.solution);
   await page.locator('.cell[data-index="0"]').click();
   await openPuzzleSize(page);
   await page.locator('#daily-puzzle-button').click();
@@ -424,7 +560,7 @@ test('a crab eats the numbers and a wave ends the new-puzzle scene', async ({ pa
   await expect(layer).toBeHidden({ timeout: 15_000 });
 });
 
-test('the robot arm reaches in, sweeps tiles and stacks a neat pile', async ({ page }) => {
+test('the robot arm drives in, picks up tiles and stacks a neat pile', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
@@ -434,11 +570,17 @@ test('the robot arm reaches in, sweeps tiles and stacks a neat pile', async ({ p
   await page.locator('#new-puzzle-button').click();
   const layer = page.locator('#paw-shuffle-layer');
   await expect(layer).toBeVisible({ timeout: 15_000 });
-  await expect(layer.locator('.robot-arm-svg')).toHaveCount(1);
-  expect(await layer.locator('.paw-falling-tile').count()).toBeGreaterThanOrEqual(1);
-  await expect(layer.locator('.robot-stack-block')).toHaveCount(3);
+  await expect(layer.locator('.robot-rig')).toHaveCount(1);
+  await expect(layer.locator('.robot-base-svg')).toHaveCount(1);
+  await expect(layer.locator('.robot-upper')).toHaveCount(1);
+  await expect(layer.locator('.robot-fore')).toHaveCount(1);
+  await expect(layer.locator('.robot-jaw')).toHaveCount(2);
+  await expect(layer.locator('.robot-picked-tile')).toHaveCount(3);
   await expect(page.locator('#status-text')).toContainText('neat pile');
   await expect(layer).toBeHidden({ timeout: 15_000 });
+  await expect(page.locator('.robot-rig')).toHaveCount(0);
+  await expect(page.locator('.robot-picked-tile')).toHaveCount(0);
+  await expect(page.locator('.cell')).toHaveCount(160);
 });
 
 test('the paint splash lands on the board at a win', async ({ page }) => {
@@ -569,16 +711,14 @@ test('custom puzzle only starts when checked and keeps the last custom values', 
   const width = page.locator('#custom-width');
   const height = page.locator('#custom-height');
 
-  await expect(toggle).toBeChecked();
-  await expect(width).toBeEnabled();
-  await toggle.uncheck();
+  await expect(toggle).not.toBeChecked();
   await expect(width).toBeDisabled();
-  await expect(page.locator('#custom-difficulty-status')).toContainText('Using Gentle');
+  await expect(page.locator('#custom-difficulty-status')).toContainText('Using Large');
   await expect(page.locator('#start-puzzle-button')).toHaveText('Start puzzle');
 
   await page.locator('#start-puzzle-button').click();
-  await expect(page.locator('.cell')).toHaveCount(49, { timeout: 30_000 });
-  await expect(page.locator('#difficulty-label')).toContainText('Gentle');
+  await expect(page.locator('.cell')).toHaveCount(160, { timeout: 30_000 });
+  await expect(page.locator('#difficulty-label')).toContainText('Large · 10×16');
 
   await openPuzzleSize(page);
   await expect(toggle).not.toBeChecked();
@@ -800,7 +940,7 @@ test('flying saucers beam tiles up, and with a cow, it goes too', async ({ page 
   await page.locator('#new-puzzle-button').click();
   const layer = page.locator('#paw-shuffle-layer');
   await expect(layer).toBeVisible({ timeout: 15_000 });
-  await expect(layer.locator('.ufo')).toHaveCount(2);
+  await expect(layer.locator('.ufo')).toHaveCount(1);
   await expect(layer.locator('.ufo-cow')).toHaveCount(1);
   expect(await layer.locator('.scene-tile').count()).toBeGreaterThanOrEqual(2);
   await expect(page.locator('#status-text')).toContainText('a cow');

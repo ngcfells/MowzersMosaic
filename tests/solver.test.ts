@@ -84,10 +84,14 @@ describe('solver', () => {
   });
 
   it('falls back to a failed-literal step when counting stalls', () => {
-    const size = 3;
-    const clues = new Array<number>(size * size).fill(-1);
-    clues[0] = 1;
-    clues[1] = 5;
+    const size = 5;
+    const clues = [
+      3, -1, 1, -1, 1,
+      -1, 3, -1, -1, 1,
+      2, -1, 3, 2, -1,
+      3, -1, -1, -1, -1,
+      -1, -1, -1, 3, 1,
+    ];
     const domains = new Int8Array(size * size).fill(UNKNOWN);
     const step = findForcedStep(clues, size, size, domains);
     expect(step).not.toBeNull();
@@ -96,6 +100,15 @@ describe('solver', () => {
     expect(step?.value === CLEAR || step?.value === FILLED).toBe(true);
     expect(step?.reason?.clueIndex).toBeGreaterThanOrEqual(0);
     expect(step?.reason?.assumed).not.toBe(step?.value);
+  });
+
+  it('returns no step when the marks cannot be completed', () => {
+    const size = 5;
+    const clues = new Array<number>(size * size).fill(-1);
+    clues[0] = 1;
+    clues[1] = 5;
+    const domains = new Int8Array(size * size).fill(UNKNOWN);
+    expect(findForcedStep(clues, size, size, domains)).toBeNull();
   });
 
   it('returns no step when nothing is forced', () => {
