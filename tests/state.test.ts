@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generatePuzzle } from '../src/game/generator';
+import { generateExtremePuzzle } from '../src/game/extreme-generator';
 import {
   CELL_CLEAR,
   CELL_FILLED,
@@ -9,7 +9,7 @@ import {
 import type { Puzzle } from '../src/game/types';
 
 describe('game state', () => {
-  const puzzle = generatePuzzle({
+  const puzzle = generateExtremePuzzle({
     width: 7,
     height: 7,
     clueRatio: 0.55,

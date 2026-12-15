@@ -323,7 +323,7 @@ test('daily mosaic opens a dated 10 by 16 board', async ({ page }) => {
   await page.locator('#confirm-cancel').click();
 });
 
-test('the first board is a random 10 by 16 with an open solution', async ({ page }) => {
+test('the first board is a random 10 by 16 hexadecimal board', async ({ page }) => {
   await openGame(page);
   const puzzle = await page.evaluate(() => {
     const raw = localStorage.getItem('mosaic-plus-game-v1');
@@ -334,9 +334,9 @@ test('the first board is a random 10 by 16 with an open solution', async ({ page
   expect(puzzle.height).toBe(16);
   expect(puzzle.difficulty).toBe('custom');
   const filled = (puzzle.solution as number[]).filter((value) => value === 1).length;
-  expect(filled / 160).toBeGreaterThanOrEqual(0.35);
-  expect(filled / 160).toBeLessThanOrEqual(0.5);
-  expect(puzzle.clueRatio).toBeGreaterThan(0.3);
+  expect(filled / 160).toBeGreaterThanOrEqual(0.3);
+  expect(filled / 160).toBeLessThanOrEqual(0.7);
+  expect(puzzle.clueRatio).toBeGreaterThanOrEqual(0.4);
 });
 
 test('the bookmark icon starts as the ribbon and can change to a star or flag', async ({

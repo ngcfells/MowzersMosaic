@@ -469,20 +469,15 @@ export interface GenerationParams {
   timeBudgetMs: number;
   /** Fixed seed for a daily or shared board. */
   seed?: number;
-  /** When true, the puzzle does not depend on a time limit. */
-  deterministic?: boolean;
   /** Date label when this is a daily mosaic. */
   daily?: string;
-  /** Keep the solution filled ratio between these values. Default 0.35 to 0.45. */
-  minFilledRatio?: number;
-  maxFilledRatio?: number;
-  /** A Taf level board, or a replay of one seed, made the Mosaic way. */
+  /** A Taf level board, or a replay of one hex seed. */
   taf?: { level: string; seedText?: string };
 }
 
 /**
- * The first board on a new device: a random 10 by 16 mosaic with about 40% clues.
- * The solution is 35% to 45% filled, so the board stays open and clear.
+ * The first board on a new device: a random 10 by 16 hexadecimal mosaic with
+ * about 40% clues and a plain-counting path.
  */
 export function initialPuzzleParams(): GenerationParams {
   return {
@@ -491,8 +486,6 @@ export function initialPuzzleParams(): GenerationParams {
     clueRatio: 0.4,
     difficulty: 'custom',
     timeBudgetMs: 1600,
-    minFilledRatio: 0.35,
-    maxFilledRatio: 0.45,
   };
 }
 

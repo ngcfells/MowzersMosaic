@@ -85,7 +85,21 @@ Keyboard: arrow keys move, Home/End jump. Enter or Space does what a tap does, X
 
 ## Puzzle making
 
-The puzzle maker runs in a background worker so the screen does not freeze. Every new board draws a fresh 32-bit seed from the device's secure random source and the clock. If secure randomness is not available, it also mixes in Math.random. The daily mosaic is the exception: its seed comes from the UTC date, so it is the same for everyone on that day, in every time zone.
+The puzzle maker runs in a background worker so the screen does not freeze. Normal boards use the hexadecimal Mosaic method. Extreme boards use the Extreme method. Both run at any board size from 5 to 30 squares each way.
+
+### Hexadecimal Mosaic method
+
+This is the method used for every choice except Extreme. A fresh board gets 30 hex characters from the device's secure random source, and those characters drive a random stream. The daily mosaic uses a fixed seed from the UTC date, so it is the same for everyone on that day, in every time zone.
+
+1. Every square is filled or clear by one coin toss, so about half the squares are filled.
+2. It writes a clue in every square: the count of filled squares in its 3 × 3 block.
+3. It keeps a picture only when plain counting can finish it and at least one clue can be read at once.
+4. It hides clues that did no work. It then hides more clues one at a time, in a random order, while plain counting still finishes the board. When a clue amount is set, hiding stops near that amount.
+5. It checks the finished board again.
+
+### Extreme generation method
+
+The Extreme level uses the original speckled generator, at any board size.
 
 1. It draws a speckled mosaic one cell at a time, so filled squares form small broken islands instead of a few large areas. A pattern is accepted only when 35% to 45% of its squares are filled, and one colour group may cover no more than about 25% of the board.
 2. It calculates every clue and tries a few mosaics. It hides 0 and 9 clues first, but keeps a small sample of each.
@@ -95,7 +109,7 @@ The puzzle maker runs in a background worker so the screen does not freeze. Ever
 
 After a win, the app solves the board with the hint logic and shows a logic rating from 1 to 5. A large board with few clues and a step that needs a short what-if check rates higher than a small board with plain counting.
 
-A new device starts on a random 10 × 16 board with an open solution that is 35% to 45% filled and about 40% clues. The board sizes are Gentle 7×7, Easy 10×10, Medium 14×14, Hard 18×18, Expert 22×22 and Master 26×26. Every preset aims for about 40% clues; larger boards are harder because they have more squares. A custom board can be 5 to 30 squares wide and 5 to 30 squares high, in any rectangle, with a clue-amount control from 40% to 65%. Check **Use custom puzzle** to play it; when it is unchecked, Start uses the selected preset. The app saves the last custom width, height and clue amount. Large boards can need a moment; a progress panel with Cancel appears if generation is slow.
+A new device starts on a random 10 × 16 hexadecimal board with about 40% clues. The board sizes are Gentle 7×7, Easy 10×10, Medium 14×14, Hard 18×18, Expert 22×22 and Master 26×26. Every preset aims for about 40% clues; larger boards are harder because they have more squares. A custom board can be 5 to 30 squares wide and 5 to 30 squares high, in any rectangle, with a clue-amount control from 40% to 65%. Check **Use custom puzzle** to play it; when it is unchecked, Start uses the selected preset. The app saves the last custom width, height and clue amount. Large boards can need a moment; a progress panel with Cancel appears if generation is slow.
 
 ## Accessibility
 

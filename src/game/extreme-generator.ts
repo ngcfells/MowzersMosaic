@@ -9,16 +9,15 @@ import {
   clampBoardSize,
   clampCluePercent,
   type DifficultyId,
+  type GenerateProgress,
   type Puzzle,
 } from './types';
 
-export interface GenerateProgress {
-  phase: 'solution' | 'removing' | 'checking' | 'done';
-  clueCount: number;
-  targetClues: number;
-  attempts: number;
-  percent: number;
-}
+/**
+ * Extreme generation: the original speckled-mosaic method, kept apart from the
+ * hexadecimal Mosaic maker. It is used only when the player selects Extreme,
+ * for any board size.
+ */
 
 export interface GenerateOptions {
   width: number;
@@ -477,12 +476,18 @@ function clueMixScore(stats: ClueStats, targetClues: number): number {
  * 9 clues is preferred, but a large clue-count overshoot costs more, so the
  * chosen puzzle stays close to its difficulty.
  */
-export function generatePuzzle(options: GenerateOptions): Puzzle {
+export function generateExtremePuzzle(options: GenerateOptions): Puzzle {
   const width = clampBoardSize(options.width);
   const height = clampBoardSize(options.height);
   const total = width * height;
   const baseSeed = options.seed ?? randomSeed();
-  const budget = Math.max(400, options.timeBudgetMs ?? 2500);
+  const requestedBudget = options.timeBudgetMs;
+  const budget = Math.max(
+    400,
+    typeof requestedBudget === 'number' && Number.isFinite(requestedBudget)
+      ? requestedBudget
+      : 2500,
+  );
   const count = total <= 400 ? 3 : 2;
   const perAttempt = Math.max(400, Math.floor(budget / count));
   const deterministic = options.deterministic === true;
@@ -539,22 +544,4 @@ export function generatePuzzle(options: GenerateOptions): Puzzle {
   }
   best.seed = baseSeed;
   return best;
-}
-
-export function generatePuzzleFromSeed(
-  width: number,
-  height: number,
-  clueRatio: number,
-  difficulty: DifficultyId,
-  seed: number,
-  timeBudgetMs = 2500,
-): Puzzle {
-  return generatePuzzle({
-    width,
-    height,
-    clueRatio,
-    difficulty,
-    seed,
-    timeBudgetMs,
-  });
 }

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { ratePuzzle } from '../src/game/difficulty';
-import { generatePuzzle } from '../src/game/generator';
+import { generateExtremePuzzle } from '../src/game/extreme-generator';
 
 const LABELS = ['Light', 'Steady', 'Deep', 'Tricky', 'Tough'];
 
 describe('puzzle rating', () => {
   it('rates a gentle board in range and names the level', () => {
-    const puzzle = generatePuzzle({
+    const puzzle = generateExtremePuzzle({
       width: 7,
       height: 7,
       clueRatio: 0.55,
@@ -21,14 +21,14 @@ describe('puzzle rating', () => {
   });
 
   it('gives a large sparse board a higher level than a small dense board', () => {
-    const small = generatePuzzle({
+    const small = generateExtremePuzzle({
       width: 7,
       height: 7,
       clueRatio: 0.55,
       difficulty: 'gentle',
       seed: 55,
     });
-    const large = generatePuzzle({
+    const large = generateExtremePuzzle({
       width: 22,
       height: 22,
       clueRatio: 0.4,
@@ -40,7 +40,7 @@ describe('puzzle rating', () => {
   }, 20_000);
 
   it('gives the same result for the same puzzle', () => {
-    const puzzle = generatePuzzle({
+    const puzzle = generateExtremePuzzle({
       width: 12,
       height: 12,
       clueRatio: 0.36,

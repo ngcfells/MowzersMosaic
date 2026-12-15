@@ -26,6 +26,8 @@ export interface MakerOptions {
   height: number;
   /** Try to hide every clue that can be hidden. Her app defaults to this. */
   aggressive: boolean;
+  /** Stop hiding once this many clues remain. Omit to hide as many as possible. */
+  minClues?: number;
 }
 
 export interface MadeBoard {
@@ -155,7 +157,8 @@ function startsAtOnce(
  * Hide clues with the method's two passes and return the kept board. Clues that
  * never settled a square are dropped, because the count never needs them. In
  * the aggressive mode the rest are tried one at a time in a random order, and a
- * clue is kept hidden only when the board still finishes without it.
+ * clue is kept hidden only when the board still finishes without it. When a
+ * minimum clue count is set, hiding stops once that count is reached.
  */
 function hideClues(
   clues: number[],
@@ -165,22 +168,33 @@ function hideClues(
   neighborhoods: Neighborhoods,
   random: Random,
   aggressive: boolean,
+  minClues?: number,
 ): number[] {
   const shown = clues.slice();
-  for (let index = 0; index < shown.length; index += 1) {
-    if (!worked[index]) shown[index] = -1;
+  let visible = shown.filter((clue) => clue >= 0).length;
+  const unusedOrder = shuffle(
+    worked.map((used, index) => (used ? -1 : index)).filter((index) => index >= 0),
+    random,
+  );
+  for (const index of unusedOrder) {
+    if (minClues !== undefined && visible <= minClues) return shown;
+    if ((shown[index] ?? -1) < 0) continue;
+    shown[index] = -1;
+    visible -= 1;
   }
-  if (!aggressive) return shown;
+  if (!aggressive || (minClues !== undefined && visible <= minClues)) return shown;
 
   const order = shuffle(
     worked.map((used, index) => (used ? index : -1)).filter((index) => index >= 0),
     random,
   );
   for (const index of order) {
+    if (minClues !== undefined && visible <= minClues) break;
     const old = shown[index];
     if (old === undefined || old < 0) continue;
     shown[index] = -1;
     if (!countToFinish(shown, width, height, neighborhoods).solved) shown[index] = old;
+    else visible -= 1;
   }
   return shown;
 }
@@ -205,6 +219,7 @@ export function makeBoard(
       neighborhoods,
       random,
       options.aggressive,
+      options.minClues,
     );
     return {
       width: options.width,

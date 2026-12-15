@@ -1,3 +1,5 @@
+import { MAX_BOARD_SIZE, MIN_BOARD_SIZE } from './types';
+
 /**
  * A seed is a size and 30 hexadecimal characters, like
  * "10x16#3a7f5c1d9b2e4f60a8c6d2e4f0b1c3". The characters alone rebuild the
@@ -23,7 +25,17 @@ export function parseSeedText(text: string): ParsedSeed | null {
   const trimmed = text.trim().toLowerCase();
   const match = /^(\d{1,2})x(\d{1,2})#([0-9a-f]{30})$/.exec(trimmed);
   if (match) {
-    return { width: Number(match[1]), height: Number(match[2]), seed: match[3] ?? '' };
+    const width = Number(match[1]);
+    const height = Number(match[2]);
+    if (
+      width < MIN_BOARD_SIZE ||
+      width > MAX_BOARD_SIZE ||
+      height < MIN_BOARD_SIZE ||
+      height > MAX_BOARD_SIZE
+    ) {
+      return null;
+    }
+    return { width, height, seed: match[3] ?? '' };
   }
   if (SEED_PATTERN.test(trimmed)) {
     return { width: 10, height: 16, seed: trimmed };

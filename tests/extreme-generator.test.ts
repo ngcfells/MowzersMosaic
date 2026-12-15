@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generatePuzzle } from '../src/game/generator';
+import { generateExtremePuzzle } from '../src/game/extreme-generator';
 import { randomSeed } from '../src/game/random';
 import {
   buildNeighborhoods,
@@ -8,7 +8,7 @@ import {
   isLogicallySolvable,
 } from '../src/game/solver';
 
-function checkPuzzle(puzzle: ReturnType<typeof generatePuzzle>): void {
+function checkPuzzle(puzzle: ReturnType<typeof generateExtremePuzzle>): void {
   const total = puzzle.width * puzzle.height;
   expect(puzzle.clues).toHaveLength(total);
   expect(puzzle.solution).toHaveLength(total);
@@ -88,9 +88,9 @@ function transitions(grid: number[], width: number, height: number): number {
   return different / pairs;
 }
 
-describe('puzzle generator', () => {
+describe('Extreme generator', () => {
   it('makes a unique, logical gentle puzzle', () => {
-    const puzzle = generatePuzzle({
+    const puzzle = generateExtremePuzzle({
       width: 7,
       height: 7,
       clueRatio: 0.55,
@@ -105,7 +105,7 @@ describe('puzzle generator', () => {
   });
 
   it('makes a unique, logical easy puzzle', () => {
-    const puzzle = generatePuzzle({
+    const puzzle = generateExtremePuzzle({
       width: 10,
       height: 10,
       clueRatio: 0.45,
@@ -117,7 +117,7 @@ describe('puzzle generator', () => {
   });
 
   it('makes a unique, logical 12 by 8 rectangle', () => {
-    const puzzle = generatePuzzle({
+    const puzzle = generateExtremePuzzle({
       width: 12,
       height: 8,
       clueRatio: 0.38,
@@ -131,7 +131,7 @@ describe('puzzle generator', () => {
   });
 
   it('makes a wide 30 by 5 puzzle', () => {
-    const puzzle = generatePuzzle({
+    const puzzle = generateExtremePuzzle({
       width: 30,
       height: 5,
       clueRatio: 0.4,
@@ -145,7 +145,7 @@ describe('puzzle generator', () => {
   });
 
   it('makes a tall 5 by 30 puzzle', () => {
-    const puzzle = generatePuzzle({
+    const puzzle = generateExtremePuzzle({
       width: 5,
       height: 30,
       clueRatio: 0.4,
@@ -162,7 +162,7 @@ describe('puzzle generator', () => {
     const counts = new Array<number>(10).fill(0);
     let totalClues = 0;
     for (let seed = 997; seed <= 11964; seed += 997) {
-      const puzzle = generatePuzzle({
+      const puzzle = generateExtremePuzzle({
         width: 10,
         height: 10,
         clueRatio: 0.45,
@@ -190,7 +190,7 @@ describe('puzzle generator', () => {
       { width: 26, height: 26, clueRatio: 0.4, timeBudgetMs: 3800 },
     ];
     for (const item of cases) {
-      const puzzle = generatePuzzle({
+      const puzzle = generateExtremePuzzle({
         ...item,
         difficulty: 'custom',
         seed: 12345,
@@ -204,7 +204,7 @@ describe('puzzle generator', () => {
 
   it('keeps the solution inside a requested filled range', () => {
     for (const seed of [3, 11, 29]) {
-      const puzzle = generatePuzzle({
+      const puzzle = generateExtremePuzzle({
         width: 10,
         height: 16,
         clueRatio: 0.4,
@@ -225,7 +225,7 @@ describe('puzzle generator', () => {
 
   it('keeps a 10 by 16 board speckled with rare 0 and 9 clues', () => {
     for (const seed of [1, 3, 4]) {
-      const puzzle = generatePuzzle({
+      const puzzle = generateExtremePuzzle({
         width: 10,
         height: 16,
         clueRatio: 0.4,
@@ -264,8 +264,8 @@ describe('puzzle generator', () => {
       difficulty: 'gentle' as const,
       timeBudgetMs: 1200,
     };
-    const first = generatePuzzle(options);
-    const second = generatePuzzle(options);
+    const first = generateExtremePuzzle(options);
+    const second = generateExtremePuzzle(options);
     expect(first.seed).not.toBe(second.seed);
   });
 
@@ -277,8 +277,8 @@ describe('puzzle generator', () => {
       difficulty: 'custom' as const,
       timeBudgetMs: 1800,
     };
-    const first = generatePuzzle({ ...options, seed: 12 });
-    const second = generatePuzzle({ ...options, seed: 34 });
+    const first = generateExtremePuzzle({ ...options, seed: 12 });
+    const second = generateExtremePuzzle({ ...options, seed: 34 });
     const differing = first.solution.filter(
       (value, index) => value !== second.solution[index],
     ).length;
@@ -294,15 +294,15 @@ describe('puzzle generator', () => {
       seed: 4242,
       deterministic: true,
     };
-    const first = generatePuzzle({ ...options, timeBudgetMs: 400 });
-    const second = generatePuzzle({ ...options, timeBudgetMs: 4000 });
+    const first = generateExtremePuzzle({ ...options, timeBudgetMs: 400 });
+    const second = generateExtremePuzzle({ ...options, timeBudgetMs: 4000 });
     expect(first.clues).toEqual(second.clues);
     expect(first.solution).toEqual(second.solution);
     checkPuzzle(first);
   }, 30_000);
 
   it('makes a tiny 5 by 5 puzzle', () => {
-    const puzzle = generatePuzzle({
+    const puzzle = generateExtremePuzzle({
       width: 5,
       height: 5,
       clueRatio: 0.5,
@@ -316,7 +316,7 @@ describe('puzzle generator', () => {
   });
 
   it('makes a 30 by 30 master-size puzzle', () => {
-    const puzzle = generatePuzzle({
+    const puzzle = generateExtremePuzzle({
       width: 30,
       height: 30,
       clueRatio: 0.4,

@@ -18,15 +18,13 @@ import {
 } from '../src/ui/settings';
 
 describe('first board', () => {
-  it('starts on a random 10 by 16 at 40% clues with a 0.35 to 0.45 solution', () => {
+  it('starts on a random 10 by 16 at 40% clues', () => {
     expect(initialPuzzleParams()).toEqual({
       width: 10,
       height: 16,
       clueRatio: 0.4,
       difficulty: 'custom',
       timeBudgetMs: 1600,
-      minFilledRatio: 0.35,
-      maxFilledRatio: 0.45,
     });
   });
 });

@@ -9,7 +9,6 @@ import {
   pickRandomTrack,
 } from '../audio/music';
 import { MusicPlayer, type MusicPlayerState } from '../audio/music-player';
-import type { GenerateProgress } from '../game/generator';
 import { ratePuzzle, type PuzzleRating } from '../game/difficulty';
 import {
   addGalleryEntry,
@@ -81,10 +80,13 @@ import {
   difficultyName,
   getPreset,
   type DifficultyId,
+  type GenerateProgress,
   type Puzzle,
 } from '../game/types';
 import {
+  EXTREME_TIME_BUDGET_MS,
   TAF_BOARD,
+  TAF_BOARD_TIME_BUDGET_MS,
   TAF_LEVELS,
   TAF_LEVEL_BLURBS,
   TAF_LEVEL_NAMES,
@@ -2312,7 +2314,8 @@ export class MosaicApp {
       height: TAF_BOARD.height,
       clueRatio: 0.4,
       difficulty: 'custom',
-      timeBudgetMs: 12_000,
+      timeBudgetMs:
+        taf.level === 'extreme' ? EXTREME_TIME_BUDGET_MS : TAF_BOARD_TIME_BUDGET_MS,
       taf,
     };
   }
@@ -2398,12 +2401,6 @@ export class MosaicApp {
       clueRatio,
       difficulty: puzzle.difficulty,
       timeBudgetMs: preset?.timeBudgetMs ?? 2200,
-      ...(puzzle.minFilledRatio !== undefined
-        ? { minFilledRatio: puzzle.minFilledRatio }
-        : {}),
-      ...(puzzle.maxFilledRatio !== undefined
-        ? { maxFilledRatio: puzzle.maxFilledRatio }
-        : {}),
     };
   }
 
@@ -2439,7 +2436,6 @@ export class MosaicApp {
       difficulty: 'easy',
       timeBudgetMs: 1600,
       seed: dailySeed(today),
-      deterministic: true,
       daily: dailyLabel(today),
     };
     const begin = () => this.startNewPuzzle(params);
@@ -2464,9 +2460,6 @@ export class MosaicApp {
       params.difficulty,
       params.timeBudgetMs,
       params.seed ?? '',
-      params.deterministic ? 1 : 0,
-      params.minFilledRatio ?? '',
-      params.maxFilledRatio ?? '',
       params.taf ? `${params.taf.level}:${params.taf.seedText ?? ''}` : '',
     ].join('|');
   }
@@ -2492,7 +2485,7 @@ export class MosaicApp {
       if (!this.game || this.locked) return;
       let worker: Worker;
       try {
-        worker = new Worker(new URL('../game/generator.worker.ts', import.meta.url), {
+        worker = new Worker(new URL('../game/puzzle.worker.ts', import.meta.url), {
           type: 'module',
         });
       } catch {
@@ -2517,10 +2510,6 @@ export class MosaicApp {
         clueRatio: params.clueRatio,
         difficulty: params.difficulty,
         seed: randomSeed(),
-        timeBudgetMs: params.timeBudgetMs,
-        deterministic: false,
-        minFilledRatio: params.minFilledRatio,
-        maxFilledRatio: params.maxFilledRatio,
       });
     }, 1600);
   }
@@ -2594,11 +2583,9 @@ export class MosaicApp {
     const token = ++this.generationToken;
     let worker: Worker;
     try {
-      worker = params.taf
-        ? new Worker(new URL('../game/taf.worker.ts', import.meta.url), { type: 'module' })
-        : new Worker(new URL('../game/generator.worker.ts', import.meta.url), {
-            type: 'module',
-          });
+      worker = new Worker(new URL('../game/puzzle.worker.ts', import.meta.url), {
+        type: 'module',
+      });
     } catch {
       this.handleGenerationFailure('The puzzle maker could not start.');
       return;
@@ -2635,7 +2622,14 @@ export class MosaicApp {
 
     if (params.taf) {
       const { level, seedText } = params.taf;
-      worker.postMessage({ type: 'taf', level, seedText });
+      worker.postMessage({
+        type: 'taf',
+        level,
+        seedText,
+        width: params.width,
+        height: params.height,
+        timeBudgetMs: params.timeBudgetMs,
+      });
     } else {
       worker.postMessage({
         type: 'generate',
@@ -2644,10 +2638,6 @@ export class MosaicApp {
         clueRatio: params.clueRatio,
         difficulty: params.difficulty,
         seed: params.seed ?? randomSeed(),
-        timeBudgetMs: params.timeBudgetMs,
-        deterministic: params.deterministic === true,
-        minFilledRatio: params.minFilledRatio,
-        maxFilledRatio: params.maxFilledRatio,
       });
     }
   }

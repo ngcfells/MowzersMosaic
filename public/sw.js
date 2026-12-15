@@ -1,7 +1,8 @@
-const CACHE = 'mosaic-plus-v27';
 // The build replaces this with the deploy's version, so each deploy installs a
-// new worker that saves the new files. See versionStamp() in vite.config.ts.
+// new worker and a fresh cache that saves the new files. See versionStamp() in
+// vite.config.ts.
 const BUILD = 'dev';
+const CACHE = `mosaic-plus-${BUILD}`;
 
 // Every path is relative to the folder this worker is served from, so the app
 // works at a site root or under a sub-folder (such as GitHub Pages' /MosaicPlus/).
@@ -84,7 +85,7 @@ async function precache() {
       .map(async (url) => {
         try {
           const script = await (await fetch(url)).text();
-          for (const worker of script.matchAll(/(?:generator|taf)\.worker-[A-Za-z0-9_-]+\.js/g)) {
+          for (const worker of script.matchAll(/puzzle\.worker-[A-Za-z0-9_-]+\.js/g)) {
             await cache.add(new URL(worker[0], url).href);
           }
         } catch {

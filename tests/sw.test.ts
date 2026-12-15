@@ -73,17 +73,13 @@ describe('service worker install', () => {
     expect(music(paths)).toEqual([]);
   });
 
-  test('saves both puzzle workers for offline play', async () => {
+  test('saves the puzzle worker for offline play', async () => {
     const files = new Map([
       ['/index.html', '<script src="./assets/index-abc.js"></script>'],
-      [
-        '/assets/index-abc.js',
-        'new Worker("./assets/generator.worker-AAA.js"); new Worker("./assets/taf.worker-BBB.js");',
-      ],
+      ['/assets/index-abc.js', 'new Worker("./assets/puzzle.worker-AAA.js");'],
     ]);
     const paths = await install(audio, '/', (path) => new Response(files.get(path) ?? 'ok'));
-    expect(paths).toContain('/assets/generator.worker-AAA.js');
-    expect(paths).toContain('/assets/taf.worker-BBB.js');
+    expect(paths).toContain('/assets/puzzle.worker-AAA.js');
   });
 
   test('keeps every path inside the folder it is served from', async () => {

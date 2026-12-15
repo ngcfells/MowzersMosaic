@@ -7,6 +7,14 @@ export type DifficultyId =
   | 'master'
   | 'custom';
 
+export interface GenerateProgress {
+  phase: 'solution' | 'removing' | 'checking' | 'done';
+  clueCount: number;
+  targetClues: number;
+  attempts: number;
+  percent: number;
+}
+
 export interface DifficultyPreset {
   id: Exclude<DifficultyId, 'custom'>;
   name: string;
@@ -113,10 +121,12 @@ export function getPreset(id: DifficultyId): DifficultyPreset | undefined {
 }
 
 export function clampBoardSize(value: number): number {
+  if (!Number.isFinite(value)) return MIN_BOARD_SIZE;
   return Math.min(MAX_BOARD_SIZE, Math.max(MIN_BOARD_SIZE, Math.round(value)));
 }
 
 export function clampCluePercent(value: number): number {
+  if (!Number.isFinite(value)) return 40;
   return Math.min(65, Math.max(40, Math.round(value)));
 }
 

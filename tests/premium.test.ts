@@ -40,6 +40,8 @@ describe('premium seeds', () => {
     expect(parseSeedText(SEED_A.slice(1))).toBeNull();
     expect(parseSeedText(`${SEED_A}0`)).toBeNull();
     expect(parseSeedText(`10x16#${SEED_A.replace('a', 'g')}`)).toBeNull();
+    expect(parseSeedText(`99x99#${SEED_A}`)).toBeNull();
+    expect(parseSeedText(`4x16#${SEED_A}`)).toBeNull();
   });
 
   it('teases the next seed apart from the last one', () => {
