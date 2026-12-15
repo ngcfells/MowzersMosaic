@@ -11,10 +11,10 @@ export const TAF_LEVEL_NAMES: Record<TafLevel, string> = {
 };
 
 export const TAF_LEVEL_BLURBS: Record<TafLevel, string> = {
-  relaxing: 'Almost every square follows from one clue alone.',
-  thoughtful: 'A few squares need two clues taken together.',
-  challenging: 'Many squares need two or three clues taken together.',
-  extreme: 'Plain counting stalls: many squares need four or more clues together.',
+  relaxing: 'Many squares follow from one clue alone.',
+  thoughtful: 'Fewer squares fall at once, and the chains stay short.',
+  challenging: 'Longer chains of clues: most squares need several steps.',
+  extreme: 'The longest chains of plain counting. No guessing is needed.',
 };
 
 /** Every Taf level board is 10 by 16, the same as her examples. */

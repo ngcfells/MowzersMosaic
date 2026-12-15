@@ -1,5 +1,5 @@
 import { measureDepth, type DepthReport } from './depth';
-import { makeLevelBoardFromSeedText, seedFromText } from './mosaic-maker';
+import { makeBoardFromSeedText, seedFromText } from './mosaic-maker';
 import { buildNeighborhoods, countSolutions } from './solver';
 import { TAF_LEVELS, type TafLevel } from './taf-levels';
 import {
@@ -35,17 +35,18 @@ export interface LevelTarget {
 }
 
 /**
- * Taf's levels, as slices of the measured mix. This app's maker hides clues in
- * two stages: her app's counting board, then a few more clues while the answer
- * stays single. Seeds ask for 0 to 6 extra hides, so the boards reach from all
- * one-step to boards where plain counting stalls. The depth 1 share decides the
- * level; the other bands keep the board from wandering off.
+ * Taf's levels, as slices of the logical-step mix of plain counting boards.
+ * Every board at every level is finished by plain counting with one answer, so
+ * no level ever needs a guess. The share of squares that fall to one clue alone
+ * decides the level. On 120 counting boards the share ran from 2.5% to 28.8%,
+ * and her premium example (618184324877093) sits at 7.5%, the low (easier) end
+ * of Challenging, just under Thoughtful.
  */
 export const LEVEL_TARGETS: Record<TafLevel, LevelTarget> = {
-  relaxing: { oneMin: 95, oneMax: 100, twoMin: 0, twoMax: 10, threeMin: 0, threeMax: 5, fourMin: 0, fourMax: 0 },
-  thoughtful: { oneMin: 85, oneMax: 94.9, twoMin: 0, twoMax: 20, threeMin: 0, threeMax: 6, fourMin: 0, fourMax: 0 },
-  challenging: { oneMin: 60, oneMax: 84.9, twoMin: 0, twoMax: 35, threeMin: 0, threeMax: 20, fourMin: 0, fourMax: 0 },
-  extreme: { oneMin: 0, oneMax: 59.9, twoMin: 0, twoMax: 40, threeMin: 0, threeMax: 30, fourMin: 1, fourMax: 100 },
+  relaxing: { oneMin: 12.5, oneMax: 100, twoMin: 0, twoMax: 100, threeMin: 0, threeMax: 100, fourMin: 0, fourMax: 100 },
+  thoughtful: { oneMin: 7.6, oneMax: 12.4, twoMin: 0, twoMax: 100, threeMin: 0, threeMax: 100, fourMin: 0, fourMax: 100 },
+  challenging: { oneMin: 4.5, oneMax: 7.5, twoMin: 0, twoMax: 100, threeMin: 0, threeMax: 100, fourMin: 0, fourMax: 100 },
+  extreme: { oneMin: 0, oneMax: 4.4, twoMin: 0, twoMax: 100, threeMin: 0, threeMax: 100, fourMin: 0, fourMax: 100 },
 };
 
 export interface MixCheck {
@@ -120,7 +121,7 @@ const MAX_ATTEMPTS = 200;
 
 /** One board from one seed, with its measured mix. */
 function boardFromSeed(seed: string, width: number, height: number): PremiumBoard | null {
-  const board = makeLevelBoardFromSeedText(seed, { width, height, aggressive: true });
+  const board = makeBoardFromSeedText(seed, { width, height, aggressive: true });
   const report = measureDepth(board.clues, width, height);
   const neighborhoods = buildNeighborhoods(width, height);
   const unique = countSolutions(board.clues, width, height, { limit: 2, neighborhoods });

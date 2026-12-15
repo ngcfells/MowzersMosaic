@@ -1,10 +1,5 @@
 import { sfc32, shuffle, type Random } from './random';
-import {
-  buildNeighborhoods,
-  clueValuesFromSolution,
-  countSolutions,
-  type Neighborhoods,
-} from './solver';
+import { buildNeighborhoods, clueValuesFromSolution, type Neighborhoods } from './solver';
 
 /**
  * Our own Mosaic maker, built on the method used by Simon Tatham's Mosaic (the
@@ -64,88 +59,6 @@ export const SEED_CHARS = 30;
 export function makeBoardFromSeedText(text: string, options: MakerOptions): MadeBoard {
   const [a, b, c, d] = seedWords(text);
   return makeBoard(options, sfc32(a, b, c, d));
-}
-
-/**
- * How many extra clues a level seed may hide beyond the counting board. The
- * number comes from the seed itself, so a seed text alone still rebuilds one
- * exact board without being told a level.
- */
-export const MAX_EXTRA_HIDES = 6;
-
-/** Branch limit for the one-solution check, so a seed gives the same board every time. */
-const EXTRA_HIDE_NODES = 20_000;
-
-/** The extra hides a seed asks for, 0 to MAX_EXTRA_HIDES. */
-export function seedExtraHides(word: number): number {
-  return (word >>> 0) % (MAX_EXTRA_HIDES + 1);
-}
-
-export interface LevelBoard extends MadeBoard {
-  /** Extra clues hidden beyond the counting board, as asked and as done. */
-  extraHides: number;
-}
-
-/**
- * Hide clues in random order while the board keeps exactly one solution. The
- * counting board is always one solution, so this only takes away clues that
- * were not needed for the answer. With enough taken away, plain counting can
- * no longer finish, and the player needs two-clue and three-clue deductions.
- */
-export function hideBeyondCounting(
-  clues: number[],
-  width: number,
-  height: number,
-  random: Random,
-  limit: number,
-  neighborhoods: Neighborhoods = buildNeighborhoods(width, height),
-): { clues: number[]; hidden: number } {
-  const shown = clues.slice();
-  const order = shuffle(
-    shown.map((_, index) => index),
-    random,
-  );
-  let hidden = 0;
-  for (const cell of order) {
-    if (hidden >= limit) break;
-    const old = shown[cell];
-    if (old === undefined || old < 0) continue;
-    shown[cell] = -1;
-    const unique = countSolutions(shown, width, height, {
-      limit: 2,
-      maxNodes: EXTRA_HIDE_NODES,
-      neighborhoods,
-    });
-    if (!unique.timedOut && unique.count === 1) hidden += 1;
-    else shown[cell] = old;
-  }
-  return { clues: shown, hidden };
-}
-
-/**
- * A level board from a seed text: first the counting board her app's method
- * makes, then the extra clues the seed asks to hide while the answer stays
- * single. Every character of the seed feeds this board.
- */
-export function makeLevelBoardFromSeedText(text: string, options: MakerOptions): LevelBoard {
-  const [a, b, c, d] = seedWords(text);
-  const random = sfc32(a, b, c, d);
-  const base = makeBoard(options, random);
-  const neighborhoods = buildNeighborhoods(options.width, options.height);
-  const hidden = hideBeyondCounting(
-    base.clues,
-    options.width,
-    options.height,
-    random,
-    seedExtraHides(a),
-    neighborhoods,
-  );
-  return {
-    ...base,
-    clues: hidden.clues,
-    clueCount: hidden.clues.filter((clue) => clue >= 0).length,
-    extraHides: hidden.hidden,
-  };
 }
 
 /** A 32 bit number for a seed text, so the same text always matches. */

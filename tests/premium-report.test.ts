@@ -45,8 +45,8 @@ function row(
 describe('premium level report', () => {
   it('prints the measured mix for a batch of boards per level', () => {
     const lines: string[] = [
-      "Level mix by Taf's step count. d1 is one clue alone, d2 two clues together,",
-      'd3 three clues together, and d4+ squares that need four or more (or stay open).',
+      'Logical steps by plain counting: 1 = one clue alone, 2 and 3 = the steps of the',
+      'cells a clue rests on, 4+ = four or more steps. Every board is plain counting.',
       'board        seed 10x16#              d1     d2     d3    d4+  clues  fill  acts  fit',
     ];
 

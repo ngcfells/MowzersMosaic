@@ -13,6 +13,7 @@ import {
   replayPremiumBoard,
 } from '../src/game/premium';
 import { buildNeighborhoods, countSolutions } from '../src/game/solver';
+import { HEIGHT, TAF_PREMIUM_CLUES, WIDTH } from './fixtures/taf-boards';
 
 const SEED_A = '3a7f5c1d9b2e4f60a8c6d2e4f0b1c3';
 const SEED_B = '0f1e2d3c4b5a69788796a5b4c3d2e1';
@@ -81,14 +82,9 @@ describe('premium generator', () => {
         expect(board.puzzle.width).toBe(10);
         expect(board.puzzle.height).toBe(16);
         expect(board.puzzle.clues).toHaveLength(160);
-        if (level === 'extreme') {
-          // Extreme boards stall plain counting, so some squares need four steps or more.
-          expect(board.report.solved).toBe(false);
-          expect(board.report.unsolved).toBeGreaterThan(0);
-        } else {
-          expect(board.report.solved).toBe(true);
-          expect(board.report.unsolved).toBe(0);
-        }
+        // Every level is plain counting: no level ever needs a guess.
+        expect(board.report.solved).toBe(true);
+        expect(board.report.unsolved).toBe(0);
         expect(board.clueCount).toBeGreaterThanOrEqual(40);
         expect(board.clueCount).toBeLessThanOrEqual(90);
         const fill = board.puzzle.solution.filter((value) => value === 1).length / 160;
@@ -99,6 +95,13 @@ describe('premium generator', () => {
       }
     }, 120_000);
   }
+
+  it('puts her premium board at the low (easier) end of Challenging', () => {
+    const report = measureDepth(TAF_PREMIUM_CLUES, WIDTH, HEIGHT);
+    expect(report.bandPercent[0]).toBe(7.5);
+    expect(levelForReport(report)).toBe('challenging');
+    expect(LEVEL_TARGETS.challenging.oneMax).toBe(7.5);
+  });
 
   it('replays one exact board from its seed text alone', () => {
     for (const level of TAF_LEVELS) {
