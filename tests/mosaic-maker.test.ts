@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { countToFinish, makeBoard, seedFromText } from '../src/game/mosaic-maker';
+import {
+  countToFinish,
+  makeBoard,
+  makeBoardFromSeedText,
+  seedFromText,
+  seedWords,
+} from '../src/game/mosaic-maker';
 import { mulberry32 } from '../src/game/random';
 import { buildNeighborhoods, clueValuesFromSolution, countSolutions } from '../src/game/solver';
 
@@ -37,6 +43,21 @@ describe('our Mosaic maker', () => {
       expect(unique.count).toBe(1);
     }
   });
+
+  it('puts all 120 bits of a seed into the board', () => {
+    const base = '3a7f5c1d9b2e4f60a8c6d2e4f0b1c3';
+    const baseBoard = makeBoardFromSeedText(base, SIZE);
+    const digits = '0123456789abcdef';
+    expect(new Set(seedWords(base)).size).toBe(4);
+    for (let position = 0; position < 30; position += 1) {
+      const original = base[position] ?? '0';
+      const next = digits[(digits.indexOf(original) + 1) % 16] ?? '0';
+      const changed = base.slice(0, position) + next + base.slice(position + 1);
+      expect(changed).not.toBe(base);
+      // A change anywhere in the seed, even the last character, moves the board.
+      expect(makeBoardFromSeedText(changed, SIZE).clues).not.toEqual(baseBoard.clues);
+    }
+  }, 60_000);
 
   it('gives one exact board per seed', () => {
     const first = boardFor('424242424242424');

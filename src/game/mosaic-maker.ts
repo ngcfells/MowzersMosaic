@@ -1,4 +1,4 @@
-import { shuffle, type Random } from './random';
+import { sfc32, shuffle, type Random } from './random';
 import { buildNeighborhoods, clueValuesFromSolution, type Neighborhoods } from './solver';
 
 /**
@@ -40,6 +40,26 @@ export interface MadeBoard {
 
 const FILLED_SHARE = 0.5;
 const MAX_PICTURES = 4000;
+
+/**
+ * The four 32 bit words of a seed text. The 30 hex characters are cut into four
+ * groups, so every character changes exactly one word: the full 120 bits reach
+ * the random stream, and two seeds that differ only in the last character make
+ * different boards.
+ */
+export function seedWords(text: string): [number, number, number, number] {
+  const clean = text.toLowerCase().replace(/[^0-9a-f]/g, '').padEnd(SEED_CHARS, '0').slice(0, SEED_CHARS);
+  const word = (start: number, length: number) => parseInt(clean.slice(start, start + length), 16) >>> 0;
+  return [word(0, 8), word(8, 8), word(16, 8), word(24, 6)];
+}
+
+export const SEED_CHARS = 30;
+
+/** Make one board from a seed text, with every character of the text in play. */
+export function makeBoardFromSeedText(text: string, options: MakerOptions): MadeBoard {
+  const [a, b, c, d] = seedWords(text);
+  return makeBoard(options, sfc32(a, b, c, d));
+}
 
 /** A 32 bit number for a seed text, so the same text always matches. */
 export function seedFromText(text: string): number {

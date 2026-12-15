@@ -483,6 +483,8 @@ export interface GenerationParams {
   /** Keep the solution filled ratio between these values. Default 0.35 to 0.45. */
   minFilledRatio?: number;
   maxFilledRatio?: number;
+  /** A Taf level board, or a replay of one seed, made the Mosaic way. */
+  taf?: { level: string; seedText?: string };
 }
 
 /**

@@ -44,6 +44,27 @@ export function randomSeed(): number {
   return seed >>> 0;
 }
 
+/**
+ * A random stream from four 32 bit words: 128 bits of state in all. Different
+ * words with the same low bits still give different streams, so a long seed can
+ * feed every bit it has into the board.
+ */
+export function sfc32(a0: number, b0: number, c0: number, d0: number): Random {
+  let a = a0 | 0;
+  let b = b0 | 0;
+  let c = c0 | 0;
+  let d = d0 | 0;
+  return function random(): number {
+    const t = (a + b + d) | 0;
+    d = (d + 1) | 0;
+    a = b ^ (b >>> 9);
+    b = (c + (c << 3)) | 0;
+    c = ((c << 21) | (c >>> 11)) | 0;
+    c = (c + t) | 0;
+    return (t >>> 0) / 4294967296;
+  };
+}
+
 export function shuffle<T>(items: T[], random: Random): T[] {
   const result = items.slice();
   for (let i = result.length - 1; i > 0; i -= 1) {

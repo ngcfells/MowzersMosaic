@@ -97,6 +97,12 @@ export interface Puzzle {
   picture?: string;
   /** The picture's name, shown in place of a difficulty. */
   pictureName?: string;
+  /** The 30 character seed text, when the board can be replayed from it. */
+  seedText?: string;
+  /** The Taf level label, shown in place of a difficulty. */
+  levelName?: string;
+  /** The Taf level id this board was made for, when it was. */
+  tafLevel?: string;
 }
 
 export const MIN_BOARD_SIZE = 5;

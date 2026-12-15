@@ -83,6 +83,15 @@ import {
   type DifficultyId,
   type Puzzle,
 } from '../game/types';
+import {
+  TAF_BOARD,
+  TAF_LEVELS,
+  TAF_LEVEL_BLURBS,
+  TAF_LEVEL_NAMES,
+  isTafLevel,
+  type TafLevel,
+} from '../game/taf-levels';
+import { parseSeedText } from '../game/seeds';
 import { planCatArms } from './cat-arm';
 import { ScreenWake } from './wake-lock';
 import {
@@ -546,6 +555,10 @@ export class MosaicApp {
   private readonly headerMusicButton = byId<HTMLButtonElement>('music-header-button');
   private readonly dailyDate = byId<HTMLSpanElement>('daily-date');
   private readonly startPuzzleButton = byId<HTMLButtonElement>('start-puzzle-button');
+  private readonly tafLevelList = byId<HTMLDivElement>('taf-level-list');
+  private readonly tafSeedInput = byId<HTMLInputElement>('taf-seed');
+  private readonly tafSeedStatus = byId<HTMLParagraphElement>('taf-seed-status');
+  private readonly tafSeedStart = byId<HTMLButtonElement>('taf-seed-start');
   private firstRunCandidate = false;
 
   private readonly welcomeDialog = byId<HTMLDialogElement>('welcome-dialog');
@@ -677,6 +690,7 @@ export class MosaicApp {
 
     this.buildPresetStrip();
     this.buildDifficultyList();
+    this.buildTafLevels();
     this.buildThemeColorRows();
     this.buildMusicControls();
     this.buildMusicCredits();
@@ -1076,6 +1090,25 @@ export class MosaicApp {
         <span class="difficulty-card-clues">About ${clues} clues</span>
       `;
       this.difficultyPresetList.append(button);
+    }
+  }
+
+  /** The four Taf levels, each a button that starts a board right away. */
+  private buildTafLevels(): void {
+    this.tafLevelList.replaceChildren();
+    for (const level of TAF_LEVELS) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'difficulty-card';
+      button.dataset.tafLevel = level;
+      button.setAttribute('aria-pressed', 'false');
+      button.innerHTML = `
+        <span class="difficulty-card-name">${TAF_LEVEL_NAMES[level]}</span>
+        <span class="difficulty-card-size">${TAF_BOARD.width} × ${TAF_BOARD.height}</span>
+        <span class="difficulty-card-blurb">${TAF_LEVEL_BLURBS[level]}</span>
+        <span class="difficulty-card-clues">Counted steps</span>
+      `;
+      this.tafLevelList.append(button);
     }
   }
 
@@ -1644,6 +1677,20 @@ export class MosaicApp {
     this.customHeightInput.addEventListener('input', updateCustom);
     this.customCluesInput.addEventListener('input', updateCustom);
     this.startPuzzleButton.addEventListener('click', () => this.startSelectedPuzzle());
+    this.tafLevelList.addEventListener('click', (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const card = target.closest<HTMLButtonElement>('[data-taf-level]');
+      const level = card?.dataset.tafLevel;
+      if (isTafLevel(level)) this.startTafPuzzle({ level });
+    });
+    this.tafSeedStart.addEventListener('click', () => this.startTafSeed());
+    this.tafSeedInput.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      this.startTafSeed();
+    });
+    this.tafSeedInput.addEventListener('input', () => this.syncTafSeedStatus());
 
     this.themeDialog.addEventListener('input', (event) => this.onThemeInput(event));
     this.themeDialog.addEventListener('change', (event) => this.onThemeChange(event));
@@ -2207,7 +2254,11 @@ export class MosaicApp {
 
   private openDifficulty(): void {
     const puzzle = this.game?.puzzle;
-    this.selectedDifficulty = puzzle?.difficulty ?? this.settings.difficulty;
+    // A Taf board is picked from its own list, so the preset list keeps the
+    // player's saved choice and the custom box stays out of the way.
+    this.selectedDifficulty = isTafLevel(puzzle?.tafLevel)
+      ? this.settings.difficulty
+      : (puzzle?.difficulty ?? this.settings.difficulty);
     this.customDraft = {
       width: this.settings.customWidth,
       height: this.settings.customHeight,
@@ -2216,6 +2267,8 @@ export class MosaicApp {
     this.customWidthInput.value = String(this.customDraft.width);
     this.customHeightInput.value = String(this.customDraft.height);
     this.customCluesInput.value = String(this.customDraft.cluePercent);
+    this.tafSeedInput.value = puzzle?.seedText ?? '';
+    this.syncTafSeedStatus();
     this.syncDifficultySelection();
     this.openDialog(this.difficultyDialog, '#difficulty-title');
   }
@@ -2232,6 +2285,10 @@ export class MosaicApp {
     // The daily card is marked only while the board in play is a daily.
     if (this.game?.puzzle.daily) this.dailyButton.setAttribute('aria-current', 'true');
     else this.dailyButton.removeAttribute('aria-current');
+    const tafLevel = this.game?.puzzle.tafLevel;
+    for (const card of this.tafLevelList.querySelectorAll<HTMLButtonElement>('[data-taf-level]')) {
+      card.setAttribute('aria-pressed', String(card.dataset.tafLevel === tafLevel));
+    }
 
     const custom = this.selectedDifficulty === 'custom';
     this.customDifficultyToggle.checked = custom;
@@ -2262,6 +2319,9 @@ export class MosaicApp {
       this.customDifficultyStatus.textContent = `Using ${preset.name}. Custom settings are saved but not used.`;
     } else {
       this.customDifficultyStatus.textContent = 'Choose a difficulty preset above.';
+    }
+    if (isTafLevel(tafLevel)) {
+      this.difficultyNote.textContent = `${TAF_LEVEL_NAMES[tafLevel]} board in play. Choose a level, or paste a seed, to open another.`;
     }
     this.startPuzzleButton.textContent = custom ? 'Start custom puzzle' : 'Start puzzle';
   }
@@ -2316,6 +2376,69 @@ export class MosaicApp {
     else begin();
   }
 
+  private tafParams(taf: { level: TafLevel; seedText?: string }): GenerationParams {
+    return {
+      width: TAF_BOARD.width,
+      height: TAF_BOARD.height,
+      clueRatio: 0.4,
+      difficulty: 'custom',
+      timeBudgetMs: 12_000,
+      taf,
+    };
+  }
+
+  /** Start a fresh board in one Taf level, or replay the seed in the field. */
+  private startTafPuzzle(taf: { level: TafLevel; seedText?: string }): void {
+    const params = this.tafParams(taf);
+    const begin = () => this.startNewPuzzle(params);
+    this.difficultyDialog.close();
+    if (this.shouldConfirmNew()) {
+      this.showConfirm(
+        begin,
+        'Open a Taf board?',
+        'Your current progress will be lost.',
+        'Open board',
+      );
+    } else {
+      begin();
+    }
+  }
+
+  private startTafSeed(): void {
+    const text = this.tafSeedInput.value.trim();
+    const parsed = parseSeedText(text);
+    if (!parsed) {
+      this.tafSeedStatus.textContent =
+        'That seed is not right. A seed is 30 hex characters, like 3a7f5c1d9b2e4f60a8c6d2e4f0b1c3.';
+      this.tafSeedInput.focus();
+      return;
+    }
+    this.startTafPuzzle({
+      level: 'thoughtful',
+      seedText: `${parsed.width}x${parsed.height}#${parsed.seed}`,
+    });
+  }
+
+  /** Show the seed of the board in play, or a hint when there is none yet. */
+  private syncTafSeedStatus(): void {
+    const typed = this.tafSeedInput.value.trim();
+    const current = this.game?.puzzle.seedText ?? '';
+    if (typed && current && parseSeedText(typed)?.seed === parseSeedText(current)?.seed) {
+      this.tafSeedStatus.textContent =
+        'This is the seed of the board in play. Open it again to play the same board.';
+      return;
+    }
+    if (typed) {
+      this.tafSeedStatus.textContent = parseSeedText(typed)
+        ? 'Ready. Open this seed to play that exact board.'
+        : 'A seed is 30 hex characters, like 3a7f5c1d9b2e4f60a8c6d2e4f0b1c3.';
+      return;
+    }
+    this.tafSeedStatus.textContent = current
+      ? `This board's seed is ${current}. Paste it here any time to play it again.`
+      : 'Paste a 30 character seed to play that exact board.';
+  }
+
   private requestNewPuzzle(): void {
     const params = this.paramsForCurrentGame() ?? generationParams(this.settings);
     const ready = this.takePrefetched(params);
@@ -2333,6 +2456,10 @@ export class MosaicApp {
   private paramsForCurrentGame(): GenerationParams | null {
     if (!this.game) return null;
     const puzzle = this.game.puzzle;
+    // A Taf board keeps its level, so New puzzle makes a new one in that level.
+    if (isTafLevel(puzzle.tafLevel)) {
+      return this.tafParams({ level: puzzle.tafLevel });
+    }
     const preset = getPreset(puzzle.difficulty);
     const clueRatio = preset?.clueRatio ?? puzzle.clueRatio;
     return {
@@ -2410,6 +2537,7 @@ export class MosaicApp {
       params.deterministic ? 1 : 0,
       params.minFilledRatio ?? '',
       params.maxFilledRatio ?? '',
+      params.taf ? `${params.taf.level}:${params.taf.seedText ?? ''}` : '',
     ].join('|');
   }
 
@@ -2427,7 +2555,7 @@ export class MosaicApp {
     this.cancelPrefetch();
     if (!this.settings.backgroundPuzzle) return;
     const params = this.lastParams;
-    if (!params || params.daily || !this.game) return;
+    if (!params || params.daily || params.taf || !this.game) return;
     const key = this.paramsKey(params);
     this.prefetchTimer = window.setTimeout(() => {
       this.prefetchTimer = 0;
@@ -2536,9 +2664,11 @@ export class MosaicApp {
     const token = ++this.generationToken;
     let worker: Worker;
     try {
-      worker = new Worker(new URL('../game/generator.worker.ts', import.meta.url), {
-        type: 'module',
-      });
+      worker = params.taf
+        ? new Worker(new URL('../game/taf.worker.ts', import.meta.url), { type: 'module' })
+        : new Worker(new URL('../game/generator.worker.ts', import.meta.url), {
+            type: 'module',
+          });
     } catch {
       this.handleGenerationFailure('The puzzle maker could not start.');
       return;
@@ -2573,18 +2703,23 @@ export class MosaicApp {
       }
     };
 
-    worker.postMessage({
-      type: 'generate',
-      width: params.width,
-      height: params.height,
-      clueRatio: params.clueRatio,
-      difficulty: params.difficulty,
-      seed: params.seed ?? randomSeed(),
-      timeBudgetMs: params.timeBudgetMs,
-      deterministic: params.deterministic === true,
-      minFilledRatio: params.minFilledRatio,
-      maxFilledRatio: params.maxFilledRatio,
-    });
+    if (params.taf) {
+      const { level, seedText } = params.taf;
+      worker.postMessage({ type: 'taf', level, seedText });
+    } else {
+      worker.postMessage({
+        type: 'generate',
+        width: params.width,
+        height: params.height,
+        clueRatio: params.clueRatio,
+        difficulty: params.difficulty,
+        seed: params.seed ?? randomSeed(),
+        timeBudgetMs: params.timeBudgetMs,
+        deterministic: params.deterministic === true,
+        minFilledRatio: params.minFilledRatio,
+        maxFilledRatio: params.maxFilledRatio,
+      });
+    }
   }
 
   private updateGenerationProgress(progress: GenerateProgress): void {
@@ -4556,7 +4691,11 @@ export class MosaicApp {
   }
 
   private boardName(puzzle: Puzzle): string {
-    return puzzle.pictureName ?? difficultyName(puzzle.difficulty, puzzle.width, puzzle.height);
+    return (
+      puzzle.pictureName ??
+      puzzle.levelName ??
+      difficultyName(puzzle.difficulty, puzzle.width, puzzle.height)
+    );
   }
 
   private openShare(): void {

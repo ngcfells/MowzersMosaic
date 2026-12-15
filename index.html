@@ -997,6 +997,32 @@
 
         <div id="difficulty-preset-list" class="difficulty-grid" role="group" aria-label="Difficulty presets"></div>
 
+        <fieldset id="taf-level-field" class="custom-difficulty">
+          <legend>Taf levels</legend>
+          <p class="field-help">
+            10 × 16 boards made the Mosaic way, in the four Taf levels. The first pass
+            settles about a fifth of the board in Relaxing and almost nothing in Extreme.
+          </p>
+          <div id="taf-level-list" class="difficulty-grid" role="group" aria-label="Taf levels"></div>
+          <div class="field">
+            <label for="taf-seed">Replay a seed</label>
+            <input
+              id="taf-seed"
+              class="taf-seed-input"
+              type="text"
+              maxlength="40"
+              spellcheck="false"
+              autocomplete="off"
+              autocapitalize="off"
+              placeholder="3a7f5c1d9b2e4f60a8c6d2e4f0b1c3"
+            />
+            <p id="taf-seed-status" class="field-help" role="status"></p>
+          </div>
+          <button id="taf-seed-start" class="button secondary" type="button">
+            Open this seed
+          </button>
+        </fieldset>
+
         <fieldset id="custom-difficulty-field" class="custom-difficulty">
           <legend>Custom puzzle</legend>
           <label class="custom-choice" for="custom-difficulty-toggle">

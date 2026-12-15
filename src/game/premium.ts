@@ -1,24 +1,22 @@
 import { measureDepth, type DepthReport } from './depth';
-import { makeBoard, seedFromText } from './mosaic-maker';
-import { mulberry32 } from './random';
+import { makeBoardFromSeedText, seedFromText } from './mosaic-maker';
 import { buildNeighborhoods, countSolutions } from './solver';
+import { TAF_LEVELS, type TafLevel } from './taf-levels';
+import {
+  SEED_LENGTH,
+  formatSeed,
+  nextSeedText,
+  parseSeedText,
+  randomSeedText,
+} from './seeds';
 import { clampBoardSize, type Puzzle } from './types';
 
 /**
- * The four levels T. Fells uses: Relaxing, Thoughtful, Challenging and Extreme.
- * A board is placed in a level by its measured step mix, not by its clue count.
- * The boards come from our own Mosaic maker in mosaic-maker.ts, which follows
- * the same method as her app.
+ * The four levels T. Fells uses. A board is placed in a level by its measured
+ * step mix, not by its clue count. The boards come from our own Mosaic maker in
+ * mosaic-maker.ts, which follows the same method as her app.
  */
-export const TAF_LEVELS = ['relaxing', 'thoughtful', 'challenging', 'extreme'] as const;
-export type TafLevel = (typeof TAF_LEVELS)[number];
-
-export const TAF_LEVEL_NAMES: Record<TafLevel, string> = {
-  relaxing: 'Relaxing',
-  thoughtful: 'Thoughtful',
-  challenging: 'Challenging',
-  extreme: 'Extreme',
-};
+export { TAF_LEVELS, TAF_LEVEL_NAMES, isTafLevel, type TafLevel } from './taf-levels';
 
 /**
  * One level's mix, as a percent of the board's cells, using the measurement in
@@ -84,77 +82,14 @@ export function levelForReport(report: DepthReport): TafLevel | null {
   return null;
 }
 
-/**
- * A seed is a size and 30 hexadecimal characters, like
- * "10x16#3a7f5c1d9b2e4f60a8c6d2e4f0b1c3". The number alone rebuilds the board.
- * The length and the letters keep it clearly apart from the seeds her app shows.
- */
-export const SEED_LENGTH = 30;
-
-const SEED_PATTERN = new RegExp(`^[0-9a-f]{${SEED_LENGTH}}$`);
-
-export function formatSeed(width: number, height: number, seed: string): string {
-  return `${width}x${height}#${seed}`;
-}
-
-export interface ParsedSeed {
-  width: number;
-  height: number;
-  seed: string;
-}
-
-/** Read "10x16#3a7f5c1d9b2e4f60a8c6d2e4f0b1c3". Bare hex means a 10x16 board. */
-export function parseSeedText(text: string): ParsedSeed | null {
-  const trimmed = text.trim().toLowerCase();
-  const match = /^(\d{1,2})x(\d{1,2})#([0-9a-f]{30})$/.exec(trimmed);
-  if (match) {
-    return { width: Number(match[1]), height: Number(match[2]), seed: match[3] ?? '' };
-  }
-  if (SEED_PATTERN.test(trimmed)) {
-    return { width: 10, height: 16, seed: trimmed };
-  }
-  return null;
-}
-
-const toHex = (value: number) => (value >>> 0).toString(16).padStart(8, '0');
-
-/**
- * The next seed to try. It is a scramble of the last one, so seeds in a search
- * look unrelated to each other and to the seed the caller gave.
- */
-export function nextSeedText(seed: string): string {
-  let a = 0x811c9dc5;
-  let b = 0x9e3779b9;
-  let c = 0x85ebca6b;
-  let d = 0xc2b2ae35;
-  for (let index = 0; index < seed.length; index += 1) {
-    const code = seed.charCodeAt(index);
-    a = Math.imul(a ^ code, 0x01000193);
-    b = Math.imul(b + code, 0x7feb352d) ^ (b >>> 13);
-    c = Math.imul(c ^ (code + index), 0x27d4eb2f) ^ (c >>> 11);
-    d = Math.imul(d + (code << index % 8), 0x165667b1) ^ (d >>> 15);
-  }
-  a ^= a >>> 16;
-  b ^= b >>> 15;
-  c ^= c >>> 13;
-  d ^= d >>> 14;
-  return `${toHex(a)}${toHex(b)}${toHex(c)}${toHex(d)}`.slice(0, SEED_LENGTH);
-}
-
-/** A fresh 30 character seed from the device's secure random source. */
-export function randomSeedText(): string {
-  const bytes = new Uint8Array(SEED_LENGTH / 2);
-  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
-    crypto.getRandomValues(bytes);
-  } else {
-    for (let index = 0; index < bytes.length; index += 1) {
-      bytes[index] = Math.floor(Math.random() * 256);
-    }
-  }
-  let text = '';
-  for (const byte of bytes) text += byte.toString(16).padStart(2, '0');
-  return text;
-}
+export {
+  SEED_LENGTH,
+  formatSeed,
+  parseSeedText,
+  nextSeedText,
+  randomSeedText,
+  type ParsedSeed,
+} from './seeds';
 
 export interface PremiumOptions {
   level: TafLevel;
@@ -183,11 +118,7 @@ const MAX_ATTEMPTS = 200;
 
 /** One board from one seed, with its measured mix. */
 function boardFromSeed(seed: string, width: number, height: number): PremiumBoard | null {
-  const board = makeBoard(
-    { width, height, aggressive: true },
-    mulberry32(seedFromText(seed)),
-    buildNeighborhoods(width, height),
-  );
+  const board = makeBoardFromSeedText(seed, { width, height, aggressive: true });
   const report = measureDepth(board.clues, width, height);
   const neighborhoods = buildNeighborhoods(width, height);
   const unique = countSolutions(board.clues, width, height, { limit: 2, neighborhoods });
