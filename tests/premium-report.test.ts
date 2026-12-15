@@ -73,9 +73,12 @@ describe('premium level report', () => {
       lines.push('');
       let levelMisses = 0;
       for (let index = 0; index < BATCH; index += 1) {
-        const seed = String(
-          314159265358979 + TAF_LEVELS.indexOf(level) * 1000003 + index * 104729,
-        );
+        const seed = `${'3a7f5c1d9b2e4f60a8c6d2e4f0b1c3'.slice(0, 24)}${(
+          TAF_LEVELS.indexOf(level) * 4096 +
+          index * 7919
+        )
+          .toString(16)
+          .padStart(6, '0')}`;
         const board = generatePremiumBoard({ level, seed, timeBudgetMs: 8000 });
         const report = board.report;
         const check = mixFitsLevel(report, LEVEL_TARGETS[level]);

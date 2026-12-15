@@ -9,32 +9,58 @@ import {
   mixFitsLevel,
   nextSeedText,
   parseSeedText,
+  randomSeedText,
   replayPremiumBoard,
 } from '../src/game/premium';
 import { buildNeighborhoods, countSolutions } from '../src/game/solver';
 
-const SEEDS = ['314159265358979', '271828182845904'];
+const SEED_A = '3a7f5c1d9b2e4f60a8c6d2e4f0b1c3';
+const SEED_B = '0f1e2d3c4b5a69788796a5b4c3d2e1';
+const SEEDS = [SEED_A, SEED_B];
+
+const isSeed = (text: string) => /^[0-9a-f]{30}$/.test(text);
 
 describe('premium seeds', () => {
-  it('reads and writes the app seed text', () => {
-    expect(formatSeed(10, 16, '618184324877093')).toBe('10x16#618184324877093');
-    expect(parseSeedText('10x16#618184324877093')).toEqual({
+  it('reads and writes a 30 character hex seed', () => {
+    expect(formatSeed(10, 16, SEED_A)).toBe(`10x16#${SEED_A}`);
+    expect(parseSeedText(`10x16#${SEED_A}`)).toEqual({
       width: 10,
       height: 16,
-      seed: '618184324877093',
+      seed: SEED_A,
     });
-    expect(parseSeedText('618184324877093')).toEqual({
-      width: 10,
-      height: 16,
-      seed: '618184324877093',
-    });
-    expect(parseSeedText('nonsense')).toBeNull();
-    expect(parseSeedText('10x16#1234567890123456')).toBeNull();
+    expect(parseSeedText(SEED_A)).toEqual({ width: 10, height: 16, seed: SEED_A });
+    expect(parseSeedText(`10x16#${SEED_A.toUpperCase()}`)?.seed).toBe(SEED_A);
   });
 
-  it('steps a seed forward and keeps 15 digits', () => {
-    expect(nextSeedText('100000000000000')).toBe('100000000000001');
-    expect(nextSeedText('999999999999999')).toBe('100000000000000');
+  it('turns down seeds of the wrong shape', () => {
+    expect(parseSeedText('nonsense')).toBeNull();
+    expect(parseSeedText('618184324877093')).toBeNull();
+    expect(parseSeedText(SEED_A.slice(1))).toBeNull();
+    expect(parseSeedText(`${SEED_A}0`)).toBeNull();
+    expect(parseSeedText(`10x16#${SEED_A.replace('a', 'g')}`)).toBeNull();
+  });
+
+  it('teases the next seed apart from the last one', () => {
+    const next = nextSeedText(SEED_A);
+    expect(isSeed(next)).toBe(true);
+    expect(next).not.toBe(SEED_A);
+    expect(nextSeedText(SEED_A)).toBe(next);
+    let seed = SEED_A;
+    const seen = new Set([seed]);
+    for (let index = 0; index < 40; index += 1) {
+      seed = nextSeedText(seed);
+      expect(isSeed(seed)).toBe(true);
+      seen.add(seed);
+    }
+    expect(seen.size).toBe(41);
+  });
+
+  it('makes a fresh seed that carries no pattern', () => {
+    const first = randomSeedText();
+    const second = randomSeedText();
+    expect(isSeed(first)).toBe(true);
+    expect(isSeed(second)).toBe(true);
+    expect(first).not.toBe(second);
   });
 });
 
@@ -70,7 +96,7 @@ describe('premium generator', () => {
 
   it('replays one exact board from its seed text alone', () => {
     for (const level of TAF_LEVELS) {
-      const board = generatePremiumBoard({ level, seed: '424242424242424' });
+      const board = generatePremiumBoard({ level, seed: '424242424242424242424242424242' });
       const replay = replayPremiumBoard(board.seedText);
       expect(replay.puzzle.clues).toEqual(board.puzzle.clues);
       expect(replay.puzzle.solution).toEqual(board.puzzle.solution);
@@ -80,13 +106,16 @@ describe('premium generator', () => {
   }, 120_000);
 
   it('makes different boards for different seeds', () => {
-    const first = replayPremiumBoard('314159265358979');
-    const second = replayPremiumBoard('271828182845904');
+    const first = replayPremiumBoard(SEED_A);
+    const second = replayPremiumBoard(SEED_B);
     expect(first.puzzle.clues).not.toEqual(second.puzzle.clues);
   });
 
   it('measures every level mix from the same measurement code', () => {
-    const board = generatePremiumBoard({ level: 'thoughtful', seed: '997997997997997' });
+    const board = generatePremiumBoard({
+      level: 'thoughtful',
+      seed: '997997997997997997997997997997',
+    });
     expect(measureDepth(board.puzzle.clues, 10, 16).bandPercent).toEqual(
       board.report.bandPercent,
     );

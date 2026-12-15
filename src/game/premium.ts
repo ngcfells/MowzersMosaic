@@ -85,11 +85,13 @@ export function levelForReport(report: DepthReport): TafLevel | null {
 }
 
 /**
- * Seeds use the same text as her app: "10x16#618184324877093", a size and a 15
- * digit number. The number alone rebuilds the board here, but not in her app,
- * because the two apps use different random streams.
+ * A seed is a size and 30 hexadecimal characters, like
+ * "10x16#3a7f5c1d9b2e4f60a8c6d2e4f0b1c3". The number alone rebuilds the board.
+ * The length and the letters keep it clearly apart from the seeds her app shows.
  */
-export const SEED_DIGITS = 15;
+export const SEED_LENGTH = 30;
+
+const SEED_PATTERN = new RegExp(`^[0-9a-f]{${SEED_LENGTH}}$`);
 
 export function formatSeed(width: number, height: number, seed: string): string {
   return `${width}x${height}#${seed}`;
@@ -101,38 +103,62 @@ export interface ParsedSeed {
   seed: string;
 }
 
-/** Read "10x16#618184324877093". A bare number means a 10x16 board. */
+/** Read "10x16#3a7f5c1d9b2e4f60a8c6d2e4f0b1c3". Bare hex means a 10x16 board. */
 export function parseSeedText(text: string): ParsedSeed | null {
-  const trimmed = text.trim();
-  const match = /^(\d{1,2})x(\d{1,2})#(\d{1,15})$/.exec(trimmed);
+  const trimmed = text.trim().toLowerCase();
+  const match = /^(\d{1,2})x(\d{1,2})#([0-9a-f]{30})$/.exec(trimmed);
   if (match) {
     return { width: Number(match[1]), height: Number(match[2]), seed: match[3] ?? '' };
   }
-  if (/^\d{1,15}$/.test(trimmed)) {
+  if (SEED_PATTERN.test(trimmed)) {
     return { width: 10, height: 16, seed: trimmed };
   }
   return null;
 }
 
-/** The next 15 digit seed, always starting with 1 to 9 like the app's. */
+const toHex = (value: number) => (value >>> 0).toString(16).padStart(8, '0');
+
+/**
+ * The next seed to try. It is a scramble of the last one, so seeds in a search
+ * look unrelated to each other and to the seed the caller gave.
+ */
 export function nextSeedText(seed: string): string {
-  const value = Number(seed) + 1;
-  if (!Number.isFinite(value) || value >= 1e15) return '100000000000000';
-  return String(value);
+  let a = 0x811c9dc5;
+  let b = 0x9e3779b9;
+  let c = 0x85ebca6b;
+  let d = 0xc2b2ae35;
+  for (let index = 0; index < seed.length; index += 1) {
+    const code = seed.charCodeAt(index);
+    a = Math.imul(a ^ code, 0x01000193);
+    b = Math.imul(b + code, 0x7feb352d) ^ (b >>> 13);
+    c = Math.imul(c ^ (code + index), 0x27d4eb2f) ^ (c >>> 11);
+    d = Math.imul(d + (code << index % 8), 0x165667b1) ^ (d >>> 15);
+  }
+  a ^= a >>> 16;
+  b ^= b >>> 15;
+  c ^= c >>> 13;
+  d ^= d >>> 14;
+  return `${toHex(a)}${toHex(b)}${toHex(c)}${toHex(d)}`.slice(0, SEED_LENGTH);
 }
 
-/** A fresh 15 digit seed in the app's shape: first digit 1 to 9, then 14 more. */
+/** A fresh 30 character seed from the device's secure random source. */
 export function randomSeedText(): string {
-  let text = String(1 + Math.floor(Math.random() * 9));
-  for (let index = 1; index < SEED_DIGITS; index += 1) {
-    text += String(Math.floor(Math.random() * 10));
+  const bytes = new Uint8Array(SEED_LENGTH / 2);
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let index = 0; index < bytes.length; index += 1) {
+      bytes[index] = Math.floor(Math.random() * 256);
+    }
   }
+  let text = '';
+  for (const byte of bytes) text += byte.toString(16).padStart(2, '0');
   return text;
 }
 
 export interface PremiumOptions {
   level: TafLevel;
-  /** A 15 digit seed, or text like "10x16#618184324877093". */
+  /** A 30 character seed, or text like "10x16#3a7f5c1d9b2e4f60a8c6d2e4f0b1c3". */
   seed?: number | string;
   width?: number;
   height?: number;
@@ -172,7 +198,7 @@ function boardFromSeed(seed: string, width: number, height: number): PremiumBoar
     height,
     clues: board.clues,
     solution: board.filled,
-    seed: Number(seed),
+    seed: seedFromText(seed),
     difficulty: 'custom',
     clueRatio: board.clueCount / total,
     generatedAt: Date.now(),
@@ -197,8 +223,15 @@ function boardFromSeed(seed: string, width: number, height: number): PremiumBoar
 export function generatePremiumBoard(options: PremiumOptions): PremiumBoard {
   const width = clampBoardSize(options.width ?? 10);
   const height = clampBoardSize(options.height ?? 16);
-  const parsed = typeof options.seed === 'string' ? parseSeedText(options.seed) : null;
-  let seed = parsed?.seed ?? String(options.seed ?? randomSeedText()).padStart(SEED_DIGITS, '1');
+  const given = typeof options.seed === 'string' ? parseSeedText(options.seed) : null;
+  if (typeof options.seed === 'string' && given === null) {
+    throw new Error(`Not a seed: ${options.seed}`);
+  }
+  let seed =
+    given?.seed ??
+    (typeof options.seed === 'number'
+      ? (options.seed >>> 0).toString(16).padStart(SEED_LENGTH, '0')
+      : randomSeedText());
   const target = LEVEL_TARGETS[options.level];
   const maxAttempts = Math.max(1, options.maxAttempts ?? MAX_ATTEMPTS);
   const budget = Math.max(400, options.timeBudgetMs ?? 4000);
