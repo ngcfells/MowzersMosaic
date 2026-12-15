@@ -1,13 +1,14 @@
 import { measureDepth, type DepthReport } from './depth';
-import { makeMosaicBoard, makeSeed } from './sgt-mosaic';
+import { makeBoard, seedFromText } from './mosaic-maker';
+import { mulberry32 } from './random';
 import { buildNeighborhoods, countSolutions } from './solver';
 import { clampBoardSize, type Puzzle } from './types';
 
 /**
  * The four levels T. Fells uses: Relaxing, Thoughtful, Challenging and Extreme.
  * A board is placed in a level by its measured step mix, not by its clue count.
- * The boards themselves come from the Mosaic maker in sgt-mosaic.ts, which is
- * the maker inside her app, so any seed here also works in her app.
+ * The boards come from our own Mosaic maker in mosaic-maker.ts, which follows
+ * the same method as her app.
  */
 export const TAF_LEVELS = ['relaxing', 'thoughtful', 'challenging', 'extreme'] as const;
 export type TafLevel = (typeof TAF_LEVELS)[number];
@@ -85,8 +86,8 @@ export function levelForReport(report: DepthReport): TafLevel | null {
 
 /**
  * Seeds use the same text as her app: "10x16#618184324877093", a size and a 15
- * digit number. The number alone is enough to rebuild the board, in this app
- * and in hers.
+ * digit number. The number alone rebuilds the board here, but not in her app,
+ * because the two apps use different random streams.
  */
 export const SEED_DIGITS = 15;
 
@@ -120,9 +121,13 @@ export function nextSeedText(seed: string): string {
   return String(value);
 }
 
-/** A fresh 15 digit seed, made the way her app makes one. */
+/** A fresh 15 digit seed in the app's shape: first digit 1 to 9, then 14 more. */
 export function randomSeedText(): string {
-  return makeSeed(Math.random);
+  let text = String(1 + Math.floor(Math.random() * 9));
+  for (let index = 1; index < SEED_DIGITS; index += 1) {
+    text += String(Math.floor(Math.random() * 10));
+  }
+  return text;
 }
 
 export interface PremiumOptions {
@@ -141,8 +146,6 @@ export interface PremiumBoard {
   level: TafLevel;
   seed: string;
   seedText: string;
-  /** The app's Game ID for this board. */
-  gameId: string;
   report: DepthReport;
   /** True when the mix is inside the level's band. */
   fits: boolean;
@@ -154,8 +157,11 @@ const MAX_ATTEMPTS = 200;
 
 /** One board from one seed, with its measured mix. */
 function boardFromSeed(seed: string, width: number, height: number): PremiumBoard | null {
-  const params = { width, height, aggressive: true };
-  const board = makeMosaicBoard(params, seed);
+  const board = makeBoard(
+    { width, height, aggressive: true },
+    mulberry32(seedFromText(seed)),
+    buildNeighborhoods(width, height),
+  );
   const report = measureDepth(board.clues, width, height);
   const neighborhoods = buildNeighborhoods(width, height);
   const unique = countSolutions(board.clues, width, height, { limit: 2, neighborhoods });
@@ -165,10 +171,10 @@ function boardFromSeed(seed: string, width: number, height: number): PremiumBoar
     width,
     height,
     clues: board.clues,
-    solution: board.image,
+    solution: board.filled,
     seed: Number(seed),
     difficulty: 'custom',
-    clueRatio: board.clues.filter((clue) => clue >= 0).length / total,
+    clueRatio: board.clueCount / total,
     generatedAt: Date.now(),
   };
   return {
@@ -176,11 +182,10 @@ function boardFromSeed(seed: string, width: number, height: number): PremiumBoar
     level: levelForReport(report) ?? 'extreme',
     seed,
     seedText: formatSeed(width, height, seed),
-    gameId: `${width}x${height}:${board.desc}`,
     report,
     fits: false,
     attempts: 1,
-    clueCount: puzzle.clues.filter((clue) => clue >= 0).length,
+    clueCount: board.clueCount,
   };
 }
 

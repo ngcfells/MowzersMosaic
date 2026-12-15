@@ -75,7 +75,7 @@ describe('premium generator', () => {
       expect(replay.puzzle.clues).toEqual(board.puzzle.clues);
       expect(replay.puzzle.solution).toEqual(board.puzzle.solution);
       expect(replay.report.bandPercent).toEqual(board.report.bandPercent);
-      expect(replay.gameId).toBe(board.gameId);
+      expect(replay.seedText).toBe(board.seedText);
     }
   }, 120_000);
 
