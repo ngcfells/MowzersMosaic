@@ -50,8 +50,8 @@ describe('premium level report', () => {
     ];
 
     for (const [name, clues, seed, fill] of [
-      ['hers prem', TAF_PREMIUM_CLUES, TAF_PREMIUM_SEED, '47'],
-      ['hers custm', TAF_CUSTOM_CLUES, TAF_CUSTOM_SEED, '?'],
+      ['hers prem', TAF_PREMIUM_CLUES, TAF_PREMIUM_SEED, '48'],
+      ['hers custm', TAF_CUSTOM_CLUES, TAF_CUSTOM_SEED, '55'],
     ] as const) {
       const report = measureDepth(clues, WIDTH, HEIGHT);
       lines.push(
@@ -73,10 +73,10 @@ describe('premium level report', () => {
       lines.push('');
       let levelMisses = 0;
       for (let index = 0; index < BATCH; index += 1) {
-        const seed = Number(
-          `${TAF_LEVELS.indexOf(level) + 1}${String(index + 1).padStart(14, '0')}`,
+        const seed = String(
+          314159265358979 + TAF_LEVELS.indexOf(level) * 1000003 + index * 104729,
         );
-        const board = generatePremiumBoard({ level, seed });
+        const board = generatePremiumBoard({ level, seed, timeBudgetMs: 8000 });
         const report = board.report;
         const check = mixFitsLevel(report, LEVEL_TARGETS[level]);
         const fill = Math.round(

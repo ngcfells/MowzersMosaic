@@ -69,3 +69,7 @@ export const TAF_PREMIUM_SEED = 618184324877093;
 
 export const TAF_CUSTOM_CLUES = toClues(CUSTOM_ROWS);
 export const TAF_CUSTOM_SEED = 277119988032525;
+
+/** The Game ID her app shows for the custom board. */
+export const TAF_CUSTOM_GAME_ID =
+  'a3102d4e22d65a3b5a4e666a35b8a8775a47b6i6e1e6a86b5e7b4a7a5e6a5a4b30b3b2e6a53b4b3b4b6a7a44a3d5c0b4a4b';

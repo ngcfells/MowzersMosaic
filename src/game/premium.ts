@@ -1,11 +1,13 @@
 import { measureDepth, type DepthReport } from './depth';
-import { mulberry32, randomSeed, shuffle, type Random } from './random';
-import { buildNeighborhoods, clueValuesFromSolution, type Neighborhoods } from './solver';
+import { makeMosaicBoard, makeSeed } from './sgt-mosaic';
+import { buildNeighborhoods, countSolutions } from './solver';
 import { clampBoardSize, type Puzzle } from './types';
 
 /**
  * The four levels T. Fells uses: Relaxing, Thoughtful, Challenging and Extreme.
  * A board is placed in a level by its measured step mix, not by its clue count.
+ * The boards themselves come from the Mosaic maker in sgt-mosaic.ts, which is
+ * the maker inside her app, so any seed here also works in her app.
  */
 export const TAF_LEVELS = ['relaxing', 'thoughtful', 'challenging', 'extreme'] as const;
 export type TafLevel = (typeof TAF_LEVELS)[number];
@@ -18,9 +20,9 @@ export const TAF_LEVEL_NAMES: Record<TafLevel, string> = {
 };
 
 /**
- * One level's mix, as a percent of the board's cells, using the plain-counting
- * measurement in depth.ts. Depth 1 is one clue count, depth 2 is a count in one
- * area that settles a cell in another, and so on.
+ * One level's mix, as a percent of the board's cells, using the measurement in
+ * depth.ts. Depth 1 is one clue count, depth 2 is a count in one area that
+ * settles a cell in another, and so on.
  */
 export interface LevelTarget {
   oneMin: number;
@@ -34,15 +36,15 @@ export interface LevelTarget {
 }
 
 /**
- * Her level words turned into numbers. Each level takes a different part of the
- * depth 1 share, so a board fits one level only: Relaxing is mostly one step,
- * Extreme has many 3 and 4 step cells.
+ * Real 10x16 boards from her app score between about 4 and 32 percent at depth
+ * 1, so the levels are four slices of that range. The depth 1 share decides the
+ * level; the other three bands only keep a board from wandering off.
  */
 export const LEVEL_TARGETS: Record<TafLevel, LevelTarget> = {
-  relaxing: { oneMin: 72, oneMax: 100, twoMin: 0, twoMax: 23, threeMin: 0, threeMax: 7, fourMin: 0, fourMax: 4 },
-  thoughtful: { oneMin: 56, oneMax: 71, twoMin: 0, twoMax: 28, threeMin: 0, threeMax: 12, fourMin: 0, fourMax: 14 },
-  challenging: { oneMin: 40, oneMax: 55, twoMin: 0, twoMax: 27, threeMin: 2, threeMax: 16, fourMin: 4, fourMax: 47 },
-  extreme: { oneMin: 0, oneMax: 40, twoMin: 0, twoMax: 32, threeMin: 2, threeMax: 20, fourMin: 24, fourMax: 70 },
+  relaxing: { oneMin: 20, oneMax: 100, twoMin: 0, twoMax: 40, threeMin: 0, threeMax: 25, fourMin: 0, fourMax: 76 },
+  thoughtful: { oneMin: 15, oneMax: 19.9, twoMin: 0, twoMax: 40, threeMin: 0, threeMax: 25, fourMin: 0, fourMax: 85 },
+  challenging: { oneMin: 10, oneMax: 14.9, twoMin: 0, twoMax: 40, threeMin: 0, threeMax: 25, fourMin: 0, fourMax: 90 },
+  extreme: { oneMin: 0, oneMax: 9.9, twoMin: 0, twoMax: 40, threeMin: 0, threeMax: 25, fourMin: 0, fourMax: 100 },
 };
 
 export interface MixCheck {
@@ -81,43 +83,21 @@ export function levelForReport(report: DepthReport): TafLevel | null {
   return null;
 }
 
-/** Distance from a band, in percent points. Smaller is better. */
-export function scoreMix(report: DepthReport, target: LevelTarget): number {
-  if (!report.solvedByCounting) return 1000 + report.unsolved;
-  const [one, two, three, four] = report.bandPercent;
-  const gap = (value: number, min: number, max: number) =>
-    value < min ? min - value : value > max ? value - max : 0;
-  return (
-    gap(one, target.oneMin, target.oneMax) +
-    gap(two, target.twoMin, target.twoMax) +
-    gap(three, target.threeMin, target.threeMax) +
-    gap(four, target.fourMin, target.fourMax)
-  );
-}
-
 /**
- * Seeds use the same text as the Mosaic app: "10x16#618184324877093", a size
- * and a 15 digit number. A seed made here starts with the level number (1
- * relaxing, 2 thoughtful, 3 challenging, 4 extreme), so one number replays one
- * exact board with no other setting.
+ * Seeds use the same text as her app: "10x16#618184324877093", a size and a 15
+ * digit number. The number alone is enough to rebuild the board, in this app
+ * and in hers.
  */
 export const SEED_DIGITS = 15;
 
-const LEVEL_DIGIT: Record<TafLevel, number> = {
-  relaxing: 1,
-  thoughtful: 2,
-  challenging: 3,
-  extreme: 4,
-};
-
-export function formatSeed(width: number, height: number, seed: number): string {
-  return `${width}x${height}#${Math.trunc(seed)}`;
+export function formatSeed(width: number, height: number, seed: string): string {
+  return `${width}x${height}#${seed}`;
 }
 
 export interface ParsedSeed {
   width: number;
   height: number;
-  seed: number;
+  seed: string;
 }
 
 /** Read "10x16#618184324877093". A bare number means a 10x16 board. */
@@ -125,159 +105,25 @@ export function parseSeedText(text: string): ParsedSeed | null {
   const trimmed = text.trim();
   const match = /^(\d{1,2})x(\d{1,2})#(\d{1,15})$/.exec(trimmed);
   if (match) {
-    const width = Number(match[1]);
-    const height = Number(match[2]);
-    const seed = Number(match[3]);
-    if (!Number.isSafeInteger(seed) || width < 1 || height < 1) return null;
-    return { width, height, seed };
+    return { width: Number(match[1]), height: Number(match[2]), seed: match[3] ?? '' };
   }
   if (/^\d{1,15}$/.test(trimmed)) {
-    const seed = Number(trimmed);
-    return Number.isSafeInteger(seed) ? { width: 10, height: 16, seed } : null;
+    return { width: 10, height: 16, seed: trimmed };
   }
   return null;
 }
 
-/** The level a seed made here carries in its first digit, or null. */
-export function levelFromSeed(seed: number): TafLevel | null {
-  const text = String(Math.trunc(seed));
-  if (text.length !== SEED_DIGITS) return null;
-  const digit = Number(text[0]);
-  for (const level of TAF_LEVELS) {
-    if (digit === LEVEL_DIGIT[level]) return level;
-  }
-  return null;
+/** The next 15 digit seed, always starting with 1 to 9 like the app's. */
+export function nextSeedText(seed: string): string {
+  const value = Number(seed) + 1;
+  if (!Number.isFinite(value) || value >= 1e15) return '100000000000000';
+  return String(value);
 }
 
-/** A fresh 15 digit seed for a level. */
-export function randomLevelSeed(level: TafLevel): number {
-  const source = randomSeed();
-  const tail = ((Math.imul(source, 0x2c1b3c6d) >>> 0) % 10 ** (SEED_DIGITS - 1));
-  return LEVEL_DIGIT[level] * 10 ** (SEED_DIGITS - 1) + tail;
+/** A fresh 15 digit seed, made the way her app makes one. */
+export function randomSeedText(): string {
+  return makeSeed(Math.random);
 }
-
-/** Mix a 15 digit seed into a 32 bit number. The same text always matches. */
-export function seedNumber(seed: number): number {
-  const text = String(Math.trunc(seed));
-  let hash = 0x811c9dc5;
-  for (let index = 0; index < text.length; index += 1) {
-    hash = Math.imul(hash ^ text.charCodeAt(index), 0x01000193);
-    hash ^= hash >>> 15;
-  }
-  return hash >>> 0;
-}
-
-/**
- * Blocks, like the ones in her boards: smooth a random field, then cut it at
- * the quantile that gives the wanted share of filled cells. The radius sets the
- * block size, so every board keeps her mosaic look and her 47 percent fill.
- */
-function blockSolution(
-  width: number,
-  height: number,
-  random: Random,
-  radius: number,
-  fill: number,
-): number[] {
-  const total = width * height;
-  const field = Array.from({ length: total }, () => random());
-  const smoothed = field.map((_, index) => {
-    const x = index % width;
-    const y = Math.floor(index / width);
-    let sum = 0;
-    let count = 0;
-    for (let dy = -radius; dy <= radius; dy += 1) {
-      for (let dx = -radius; dx <= radius; dx += 1) {
-        const nx = x + dx;
-        const ny = y + dy;
-        if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
-        sum += field[ny * width + nx] ?? 0;
-        count += 1;
-      }
-    }
-    // A small jitter breaks ties between equal smoothed values.
-    return sum / count + random() * 1e-6;
-  });
-  const sorted = smoothed.slice().sort((left, right) => left - right);
-  const cut = sorted[Math.max(0, Math.min(total - 1, Math.floor((1 - fill) * total)))] ?? 0.5;
-  return smoothed.map((value) => (value >= cut ? 1 : 0));
-}
-
-interface Fitted {
-  clues: number[];
-  report: DepthReport;
-  visible: number;
-  score: number;
-}
-
-/**
- * Hide clues in a random order and keep the board whose mix is closest to the
- * level's band. A clue is hidden only while plain counting still finishes the
- * board, so the board never needs a guess and its solution stays the only one.
- * The search stops at the first board inside the band.
- */
-function fitClues(
-  allClues: number[],
-  width: number,
-  height: number,
-  random: Random,
-  target: LevelTarget,
-  minClueRatio: number,
-  neighborhoods: Neighborhoods,
-): Fitted {
-  const total = width * height;
-  const clues = allClues.slice();
-  const floor = Math.max(8, Math.round(total * minClueRatio));
-  // A board with a number in every cell is not a Mosaic board. Keep at most
-  // 68 percent of the cells as clues, so the board always shows a real mosaic.
-  // The easiest level needs the most clues: see the note in the report.
-  const cap = Math.max(12, Math.round(total * 0.68));
-  let visible = total;
-  let best: Fitted | null = null;
-  let bestScore = Number.POSITIVE_INFINITY;
-
-  for (const index of shuffle(Array.from({ length: total }, (_, i) => i), random)) {
-    if (visible <= floor) break;
-    const old = clues[index];
-    if (old === undefined || old < 0) continue;
-    clues[index] = -1;
-    const next = measureDepth(clues, width, height, neighborhoods);
-    if (!next.solvedByCounting) {
-      clues[index] = old;
-      continue;
-    }
-    visible -= 1;
-    if (visible > cap) continue;
-    const score = scoreMix(next, target);
-    // Equal scores keep the newer board, which has fewer clues: a sparser
-    // board is easier to read and closer to her app's boards.
-    if (score <= bestScore) {
-      bestScore = score;
-      best = { clues: clues.slice(), report: next, visible, score };
-    }
-  }
-
-  if (best) return best;
-  return {
-    clues: clues.slice(),
-    report: measureDepth(clues, width, height, neighborhoods),
-    visible,
-    score: 500 + scoreMix(measureDepth(clues, width, height, neighborhoods), target),
-  };
-}
-
-/** How much the board is shaped and how many clues it keeps, per level. */
-interface LevelShape {
-  radius: number;
-  clueRatio: number;
-}
-
-export const LEVEL_SHAPES: Record<TafLevel, LevelShape> = {
-  relaxing: { radius: 3, clueRatio: 0.62 },
-  thoughtful: { radius: 3, clueRatio: 0.46 },
-  challenging: { radius: 2, clueRatio: 0.42 },
-  extreme: { radius: 1, clueRatio: 0.36 },
-};
 
 export interface PremiumOptions {
   level: TafLevel;
@@ -285,7 +131,7 @@ export interface PremiumOptions {
   seed?: number | string;
   width?: number;
   height?: number;
-  /** How many boards to try before the best one is returned. */
+  /** How many seeds to try before the best board is returned. */
   maxAttempts?: number;
   timeBudgetMs?: number;
 }
@@ -293,96 +139,98 @@ export interface PremiumOptions {
 export interface PremiumBoard {
   puzzle: Puzzle;
   level: TafLevel;
-  seed: number;
+  seed: string;
   seedText: string;
+  /** The app's Game ID for this board. */
+  gameId: string;
   report: DepthReport;
   /** True when the mix is inside the level's band. */
   fits: boolean;
   attempts: number;
   clueCount: number;
-  radius: number;
 }
 
-const MAX_ATTEMPTS = 24;
-const FILLED_RATIO = 0.47;
+const MAX_ATTEMPTS = 200;
+
+/** One board from one seed, with its measured mix. */
+function boardFromSeed(seed: string, width: number, height: number): PremiumBoard | null {
+  const params = { width, height, aggressive: true };
+  const board = makeMosaicBoard(params, seed);
+  const report = measureDepth(board.clues, width, height);
+  const neighborhoods = buildNeighborhoods(width, height);
+  const unique = countSolutions(board.clues, width, height, { limit: 2, neighborhoods });
+  if (unique.timedOut || unique.count !== 1) return null;
+  const total = width * height;
+  const puzzle: Puzzle = {
+    width,
+    height,
+    clues: board.clues,
+    solution: board.image,
+    seed: Number(seed),
+    difficulty: 'custom',
+    clueRatio: board.clues.filter((clue) => clue >= 0).length / total,
+    generatedAt: Date.now(),
+  };
+  return {
+    puzzle,
+    level: levelForReport(report) ?? 'extreme',
+    seed,
+    seedText: formatSeed(width, height, seed),
+    gameId: `${width}x${height}:${board.desc}`,
+    report,
+    fits: false,
+    attempts: 1,
+    clueCount: puzzle.clues.filter((clue) => clue >= 0).length,
+  };
+}
 
 /**
- * Make a 10x16 board for one level. Each try makes a new block solution and a
- * new clue set, and the mix is measured; a board is kept only when its mix is
- * in the level's band. When no try fits, the closest board comes back with
- * `fits: false`, so a slow device still gets a playable board.
+ * Make a 10x16 board for one level. Seeds are tried in order until a board's
+ * mix is inside the level's band. Because each board is a plain function of its
+ * seed, the seed that comes back rebuilds the same board.
  */
 export function generatePremiumBoard(options: PremiumOptions): PremiumBoard {
+  const width = clampBoardSize(options.width ?? 10);
+  const height = clampBoardSize(options.height ?? 16);
   const parsed = typeof options.seed === 'string' ? parseSeedText(options.seed) : null;
-  const seedValue =
-    parsed?.seed ??
-    (typeof options.seed === 'number' ? options.seed : randomLevelSeed(options.level));
-  const width = clampBoardSize(parsed?.width ?? options.width ?? 10);
-  const height = clampBoardSize(parsed?.height ?? options.height ?? 16);
-  const total = width * height;
-  const neighborhoods = buildNeighborhoods(width, height);
-  const random = mulberry32(seedNumber(seedValue));
+  let seed = parsed?.seed ?? String(options.seed ?? randomSeedText()).padStart(SEED_DIGITS, '1');
   const target = LEVEL_TARGETS[options.level];
-  const shape = LEVEL_SHAPES[options.level];
   const maxAttempts = Math.max(1, options.maxAttempts ?? MAX_ATTEMPTS);
-  const budget = Math.max(400, options.timeBudgetMs ?? 8000);
+  const budget = Math.max(400, options.timeBudgetMs ?? 4000);
   const startedAt = performance.now();
+  let fallback: PremiumBoard | null = null;
 
-  let best: PremiumBoard | null = null;
-  let bestScore = Number.POSITIVE_INFINITY;
-
-  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-    // Widen the blocks and tighten the clues a little on later tries.
-    const radius = Math.max(0, Math.min(4, shape.radius + (attempt % 3) - 1));
-    const clueRatio = Math.max(0.2, Math.min(0.8, shape.clueRatio + ((attempt % 4) - 1.5) * 0.03));
-    const solution = blockSolution(width, height, random, radius, FILLED_RATIO);
-    const allClues = clueValuesFromSolution(solution, width, height, neighborhoods);
-    const fitted = fitClues(allClues, width, height, random, target, clueRatio, neighborhoods);
-    const board: PremiumBoard = {
-      puzzle: {
-        width,
-        height,
-        clues: fitted.clues,
-        solution,
-        seed: seedValue,
-        difficulty: 'custom',
-        clueRatio: fitted.visible / total,
-        generatedAt: Date.now(),
-      },
-      level: options.level,
-      seed: seedValue,
-      seedText: formatSeed(width, height, seedValue),
-      report: fitted.report,
-      fits: fitted.score === 0,
-      attempts: attempt + 1,
-      clueCount: fitted.visible,
-      radius,
-    };
-    if (board.fits) return board;
-    const score = scoreMix(fitted.report, target);
-    if (score < bestScore) {
-      best = board;
-      bestScore = score;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    const board = boardFromSeed(seed, width, height);
+    if (board) {
+      if (fallback === null) fallback = board;
+      const check = mixFitsLevel(board.report, target);
+      if (check.fits) {
+        return { ...board, level: options.level, fits: true, attempts: attempt };
+      }
+      if (fallback === board) fallback = { ...board, attempts: attempt };
     }
-    if (performance.now() - startedAt > budget) break;
+    seed = nextSeedText(seed);
+    if (attempt > 8 && performance.now() - startedAt > budget) break;
   }
 
-  if (!best) throw new Error('Could not make a premium board.');
-  return best;
+  if (!fallback) throw new Error('Could not make a premium board.');
+  return { ...fallback, level: options.level, fits: false };
 }
 
 /**
- * Replay a board from its seed text alone. Seeds made here carry the level in
- * the first digit. A seed from the Mosaic app has no level, so it falls back to
- * Challenging, the level T. Fells gives her premium example.
+ * Rebuild one exact board from its seed text, with no search. The level shown is
+ * the one its measured mix sits in.
  */
-export function generatePremiumBoardFromSeed(seedText: string, level?: TafLevel): PremiumBoard {
+export function replayPremiumBoard(seedText: string): PremiumBoard {
   const parsed = parseSeedText(seedText);
   if (!parsed) throw new Error(`Not a seed: ${seedText}`);
-  return generatePremiumBoard({
-    level: level ?? levelFromSeed(parsed.seed) ?? 'challenging',
-    seed: parsed.seed,
-    width: parsed.width,
-    height: parsed.height,
-  });
+  const board = boardFromSeed(parsed.seed, parsed.width, parsed.height);
+  if (!board) throw new Error(`Seed made a board with more than one solution: ${seedText}`);
+  const level = levelForReport(board.report);
+  return {
+    ...board,
+    level: level ?? 'extreme',
+    fits: level !== null,
+  };
 }
