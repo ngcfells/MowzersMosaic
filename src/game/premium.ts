@@ -1,5 +1,5 @@
 import { measureDepth, type DepthReport } from './depth';
-import { makeBoardFromSeedText, seedFromText } from './mosaic-maker';
+import { makeLevelBoardFromSeedText, seedFromText } from './mosaic-maker';
 import { buildNeighborhoods, countSolutions } from './solver';
 import { TAF_LEVELS, type TafLevel } from './taf-levels';
 import {
@@ -35,15 +35,17 @@ export interface LevelTarget {
 }
 
 /**
- * Real 10x16 boards from her app score between about 4 and 32 percent at depth
- * 1, so the levels are four slices of that range. The depth 1 share decides the
- * level; the other three bands only keep a board from wandering off.
+ * Taf's levels, as slices of the measured mix. This app's maker hides clues in
+ * two stages: her app's counting board, then a few more clues while the answer
+ * stays single. Seeds ask for 0 to 6 extra hides, so the boards reach from all
+ * one-step to boards where plain counting stalls. The depth 1 share decides the
+ * level; the other bands keep the board from wandering off.
  */
 export const LEVEL_TARGETS: Record<TafLevel, LevelTarget> = {
-  relaxing: { oneMin: 20, oneMax: 100, twoMin: 0, twoMax: 40, threeMin: 0, threeMax: 25, fourMin: 0, fourMax: 76 },
-  thoughtful: { oneMin: 15, oneMax: 19.9, twoMin: 0, twoMax: 40, threeMin: 0, threeMax: 25, fourMin: 0, fourMax: 85 },
-  challenging: { oneMin: 10, oneMax: 14.9, twoMin: 0, twoMax: 40, threeMin: 0, threeMax: 25, fourMin: 0, fourMax: 90 },
-  extreme: { oneMin: 0, oneMax: 9.9, twoMin: 0, twoMax: 40, threeMin: 0, threeMax: 25, fourMin: 0, fourMax: 100 },
+  relaxing: { oneMin: 95, oneMax: 100, twoMin: 0, twoMax: 10, threeMin: 0, threeMax: 5, fourMin: 0, fourMax: 0 },
+  thoughtful: { oneMin: 85, oneMax: 94.9, twoMin: 0, twoMax: 20, threeMin: 0, threeMax: 6, fourMin: 0, fourMax: 0 },
+  challenging: { oneMin: 60, oneMax: 84.9, twoMin: 0, twoMax: 35, threeMin: 0, threeMax: 20, fourMin: 0, fourMax: 0 },
+  extreme: { oneMin: 0, oneMax: 59.9, twoMin: 0, twoMax: 40, threeMin: 0, threeMax: 30, fourMin: 1, fourMax: 100 },
 };
 
 export interface MixCheck {
@@ -54,8 +56,8 @@ export interface MixCheck {
 
 /** Does a measured mix sit inside a level's band? */
 export function mixFitsLevel(report: DepthReport, target: LevelTarget): MixCheck {
-  if (!report.solvedByCounting) {
-    return { fits: false, reason: 'plain counting does not finish the board' };
+  if (report.conflict) {
+    return { fits: false, reason: 'the clues contradict each other' };
   }
   const [one, two, three, four] = report.bandPercent;
   const between = (value: number, min: number, max: number) => value >= min && value <= max;
@@ -118,7 +120,7 @@ const MAX_ATTEMPTS = 200;
 
 /** One board from one seed, with its measured mix. */
 function boardFromSeed(seed: string, width: number, height: number): PremiumBoard | null {
-  const board = makeBoardFromSeedText(seed, { width, height, aggressive: true });
+  const board = makeLevelBoardFromSeedText(seed, { width, height, aggressive: true });
   const report = measureDepth(board.clues, width, height);
   const neighborhoods = buildNeighborhoods(width, height);
   const unique = countSolutions(board.clues, width, height, { limit: 2, neighborhoods });

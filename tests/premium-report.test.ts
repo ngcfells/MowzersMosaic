@@ -25,7 +25,7 @@ function row(
   mix: number[],
   clues: number,
   fill: string,
-  rounds: number,
+  actions: number,
   fit: string,
 ): string {
   return [
@@ -37,7 +37,7 @@ function row(
     `${mix[3] ?? 0}`.padStart(6),
     `${clues}`.padStart(6),
     fill.padStart(5),
-    `${rounds}`.padStart(6),
+    `${actions}`.padStart(6),
     fit.padStart(4),
   ].join(' ');
 }
@@ -45,8 +45,9 @@ function row(
 describe('premium level report', () => {
   it('prints the measured mix for a batch of boards per level', () => {
     const lines: string[] = [
-      'Level mix by step depth. d1 is one clue count, d4+ is four or more steps.',
-      'board        seed 10x16#              d1     d2     d3    d4+  clues  fill rounds  fit',
+      "Level mix by Taf's step count. d1 is one clue alone, d2 two clues together,",
+      'd3 three clues together, and d4+ squares that need four or more (or stay open).',
+      'board        seed 10x16#              d1     d2     d3    d4+  clues  fill  acts  fit',
     ];
 
     for (const [name, clues, seed, fill] of [
@@ -61,7 +62,7 @@ describe('premium level report', () => {
           report.bandPercent,
           clues.filter((clue) => clue >= 0).length,
           fill,
-          report.rounds,
+          report.actions,
           'n/a',
         ),
       );
@@ -73,12 +74,13 @@ describe('premium level report', () => {
       lines.push('');
       let levelMisses = 0;
       for (let index = 0; index < BATCH; index += 1) {
-        const seed = `${'3a7f5c1d9b2e4f60a8c6d2e4f0b1c3'.slice(0, 24)}${(
-          TAF_LEVELS.indexOf(level) * 4096 +
-          index * 7919
+        const seed = `${(
+          0xa1000000 +
+          TAF_LEVELS.indexOf(level) * 0x10000 +
+          index * 0x100
         )
           .toString(16)
-          .padStart(6, '0')}`;
+          .padStart(8, '0')}7f5c1d9b2e4f60a8c6d2e4`;
         const board = generatePremiumBoard({ level, seed, timeBudgetMs: 8000 });
         const report = board.report;
         const check = mixFitsLevel(report, LEVEL_TARGETS[level]);
@@ -98,7 +100,7 @@ describe('premium level report', () => {
             report.bandPercent,
             board.clueCount,
             String(fill),
-            report.rounds,
+            report.actions,
             check.fits ? 'yes' : 'NO',
           ),
         );
@@ -118,7 +120,7 @@ describe('premium level report', () => {
       const easier = LEVEL_TARGETS[order[index - 1] as TafLevel];
       const harder = LEVEL_TARGETS[order[index] as TafLevel];
       expect(easier.oneMin).toBeGreaterThan(harder.oneMin);
-      expect(easier.fourMax).toBeLessThan(harder.fourMax);
+      expect(easier.fourMax).toBeLessThanOrEqual(harder.fourMax);
     }
   });
 });

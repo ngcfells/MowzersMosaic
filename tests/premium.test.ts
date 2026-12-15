@@ -81,9 +81,15 @@ describe('premium generator', () => {
         expect(board.puzzle.width).toBe(10);
         expect(board.puzzle.height).toBe(16);
         expect(board.puzzle.clues).toHaveLength(160);
-        expect(board.report.solvedByCounting).toBe(true);
-        expect(board.report.unsolved).toBe(0);
-        expect(board.clueCount).toBeGreaterThanOrEqual(50);
+        if (level === 'extreme') {
+          // Extreme boards stall plain counting, so some squares need four steps or more.
+          expect(board.report.solved).toBe(false);
+          expect(board.report.unsolved).toBeGreaterThan(0);
+        } else {
+          expect(board.report.solved).toBe(true);
+          expect(board.report.unsolved).toBe(0);
+        }
+        expect(board.clueCount).toBeGreaterThanOrEqual(40);
         expect(board.clueCount).toBeLessThanOrEqual(90);
         const fill = board.puzzle.solution.filter((value) => value === 1).length / 160;
         expect(fill).toBeGreaterThan(0.4);

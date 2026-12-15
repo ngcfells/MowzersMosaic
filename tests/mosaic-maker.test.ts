@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MAX_EXTRA_HIDES,
   countToFinish,
   makeBoard,
   makeBoardFromSeedText,
+  makeLevelBoardFromSeedText,
+  seedExtraHides,
   seedFromText,
   seedWords,
 } from '../src/game/mosaic-maker';
@@ -83,6 +86,18 @@ describe('our Mosaic maker', () => {
     const aggressive = boardFor('997997997997997').clueCount;
     const plain = boardFor('997997997997997', false).clueCount;
     expect(plain).toBeGreaterThan(aggressive);
+  });
+
+  it('hides extra clues past counting only while the answer stays single', () => {
+    const text = '3a7f5c1d9b2e4f60a8c6d2e4f0b1c3';
+    const base = makeBoardFromSeedText(text, SIZE);
+    const level = makeLevelBoardFromSeedText(text, SIZE);
+    expect(level.clueCount).toBeLessThanOrEqual(base.clueCount);
+    expect(level.extraHides).toBeLessThanOrEqual(MAX_EXTRA_HIDES);
+    expect(level.extraHides).toBeLessThanOrEqual(seedExtraHides(seedWords(text)[0]));
+    const unique = countSolutions(level.clues, 10, 16, { limit: 2, neighborhoods: NEIGHBORHOODS });
+    expect(unique.count).toBe(1);
+    expect(makeLevelBoardFromSeedText(text, SIZE).clues).toEqual(level.clues);
   });
 
   it('hides only clues the count does not need', () => {
