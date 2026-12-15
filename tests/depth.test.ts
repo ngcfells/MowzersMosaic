@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { depthMixText, measureDepth } from '../src/game/depth';
+import { measureDepth } from '../src/game/depth';
 import { buildNeighborhoods, countSolutions } from '../src/game/solver';
 import {
   HEIGHT,
@@ -46,16 +46,17 @@ describe('logical step measure', () => {
     const report = measureDepth(clues, 3, 3);
     expect(report.unsolved).toBe(9);
     expect(report.solved).toBe(false);
+    expect(report.actions).toBe(0);
     expect(report.bandPercent).toEqual([0, 0, 0, 100]);
   });
 
-  it('leaves a board with too little information open', () => {
+  it('flags clues that force opposite values for one square', () => {
     const clues = blank(3, 3);
-    clues[4] = 4;
+    clues[0] = 4;
+    clues[8] = 0;
     const report = measureDepth(clues, 3, 3);
-    expect(report.unsolved).toBe(9);
+    expect(report.conflict).toBe(true);
     expect(report.solved).toBe(false);
-    expect(report.actions).toBe(0);
   });
 
   it('gives the same answer for the same board', () => {
@@ -72,7 +73,6 @@ describe('logical step measure', () => {
     expect(report.actions).toBe(68);
     expect(report.unsolved).toBe(0);
     expect(report.solved).toBe(true);
-    expect(depthMixText(report)).toBe('steps1 7.5% steps2 5% steps3 1.3% steps4+ 86.3%');
   });
 
   it('measures her custom board: 17.5, 0, 2.5, 80', () => {

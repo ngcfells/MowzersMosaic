@@ -23,10 +23,6 @@ import { buildNeighborhoods, type Neighborhoods } from './solver';
  * one band, "4+".
  */
 
-export type DepthBand = 1 | 2 | 3 | 4;
-
-export const MAX_STEP_COST = 4;
-
 export interface DepthReport {
   width: number;
   height: number;
@@ -41,11 +37,13 @@ export interface DepthReport {
   actions: number;
   /** True when every square was settled by plain counting. */
   solved: boolean;
-  /** True when two clues forced different values for one square. */
+  /** True when clues contradict: a clue is too big for its area, or two clues force opposite values. */
   conflict: boolean;
   /** Per square: 1, 2, 3 or 4 ("4 or more"), or 0 when never settled. */
   depth: Int8Array;
 }
+
+const MAX_STEP_COST = 4;
 
 const cap = (value: number): number => (value > MAX_STEP_COST ? MAX_STEP_COST : value);
 
@@ -59,14 +57,16 @@ export function measureDepth(
   const given = new Int8Array(total).fill(-1);
   for (let index = 0; index < total; index += 1) given[index] = clues[index] ?? -1;
 
-  const finalValue = new Int8Array(total).fill(-1); // -1 open, 0 clear, 1 filled
-  const finalCost = new Int8Array(total);
+  const depth = new Int8Array(total); // 0 open, else the settled cost
   const tentativeCost = new Int8Array(total).fill(MAX_STEP_COST + 1);
   const tentativeValue = new Int8Array(total).fill(-1);
   const buckets: number[][] = Array.from({ length: MAX_STEP_COST + 1 }, () => []);
+  let conflict = false;
 
   const offer = (cell: number, cost: number, value: 0 | 1): void => {
-    if (finalValue[cell] !== -1) return;
+    if (depth[cell] !== 0) return;
+    const previous = tentativeValue[cell] ?? -1;
+    if (previous !== -1 && previous !== value) conflict = true;
     if (cost < (tentativeCost[cell] ?? 0)) {
       tentativeCost[cell] = cost;
       tentativeValue[cell] = value;
@@ -87,9 +87,11 @@ export function measureDepth(
   const activeClues: number[] = [];
 
   for (let index = 0; index < total; index += 1) {
-    if ((given[index] ?? -1) < 0) continue;
+    const clue = given[index] ?? -1;
+    if (clue < 0) continue;
     const area = neighborhoods[index] ?? [];
     areaSize[index] = area.length;
+    if (clue > area.length) conflict = true;
     activeClues.push(index);
     for (const cell of area) cellClues[cell]?.push(index);
   }
@@ -118,13 +120,11 @@ export function measureDepth(
     return 0;
   };
 
-  let conflict = false;
   let actions = 0;
   let remaining = total;
 
   const settle = (cell: number, value: 0 | 1, cost: number): void => {
-    finalValue[cell] = value;
-    finalCost[cell] = cost;
+    depth[cell] = cost;
     remaining -= 1;
     for (const index of cellClues[cell] ?? []) {
       sumKnown[index] = cap((sumKnown[index] ?? 0) + cost);
@@ -146,7 +146,7 @@ export function measureDepth(
     while (cursor < bucket.length && remaining > 0) {
       const cell = bucket[cursor] ?? 0;
       cursor += 1;
-      if (finalValue[cell] !== -1) continue;
+      if (depth[cell] !== 0) continue;
       if (tentativeCost[cell] !== cost) continue;
       const value = tentativeValue[cell] === 1 ? 1 : 0;
       settle(cell, value, cost);
@@ -154,21 +154,11 @@ export function measureDepth(
     }
   }
 
-  // A clue that asks for more filled cells than its area can hold means the
-  // board contradicts itself.
-  for (const index of activeClues) {
-    const n = given[index] ?? 0;
-    if (n < 0 || n > (areaSize[index] ?? 0)) conflict = true;
-  }
-
   const bandCounts: [number, number, number, number] = [0, 0, 0, 0];
   for (let index = 0; index < total; index += 1) {
-    if ((finalValue[index] ?? -1) === -1) {
-      bandCounts[3] += 1;
-      continue;
-    }
-    const band = Math.min(finalCost[index] ?? 1, 4);
-    bandCounts[band - 1] = (bandCounts[band - 1] ?? 0) + 1;
+    const cost = depth[index] ?? 0;
+    if (cost === 0) bandCounts[3] += 1;
+    else bandCounts[cost - 1] = (bandCounts[cost - 1] ?? 0) + 1;
   }
 
   return {
@@ -181,7 +171,7 @@ export function measureDepth(
     actions,
     solved: remaining === 0 && !conflict,
     conflict,
-    depth: finalCost,
+    depth,
   };
 }
 
@@ -192,11 +182,4 @@ function percentOf(
   const share = (count: number) =>
     total > 0 ? Math.round((count / total) * 1000) / 10 : 0;
   return [share(counts[0]), share(counts[1]), share(counts[2]), share(counts[3])];
-}
-
-/** Readable one-line form of the mix, for reports and logs. */
-export function depthMixText(report: DepthReport): string {
-  const [one, two, three, four] = report.bandPercent;
-  const open = report.unsolved > 0 ? ` open ${report.unsolved}` : '';
-  return `steps1 ${one}% steps2 ${two}% steps3 ${three}% steps4+ ${four}%${open}`;
 }

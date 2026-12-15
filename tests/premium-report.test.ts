@@ -120,7 +120,8 @@ describe('premium level report', () => {
       const easier = LEVEL_TARGETS[order[index - 1] as TafLevel];
       const harder = LEVEL_TARGETS[order[index] as TafLevel];
       expect(easier.oneMin).toBeGreaterThan(harder.oneMin);
-      expect(easier.fourMax).toBeLessThanOrEqual(harder.fourMax);
+      expect(easier.oneMax).toBeGreaterThan(harder.oneMax);
+      expect(easier.oneMin).toBeCloseTo(harder.oneMax + 0.1, 5);
     }
   });
 });

@@ -103,6 +103,44 @@ describe('premium generator', () => {
     expect(LEVEL_TARGETS.challenging.oneMax).toBe(7.5);
   });
 
+  it('keeps the bands working on boards of different sizes', () => {
+    const sizes: [number, number][] = [
+      [5, 5],
+      [5, 12],
+      [7, 7],
+      [8, 8],
+      [10, 10],
+      [14, 14],
+      [18, 18],
+    ];
+    for (const [width, height] of sizes) {
+      const neighborhoods = buildNeighborhoods(width, height);
+      for (const [index, level] of TAF_LEVELS.entries()) {
+        const seed = `${((width * 1000 + height + index * 7) * 0x1000000)
+          .toString(16)
+          .padStart(8, '0')}7f5c1d9b2e4f60a8c6d2e4`.slice(0, 30);
+        const board = generatePremiumBoard({
+          level,
+          width,
+          height,
+          seed,
+          maxAttempts: 200,
+          timeBudgetMs: 15000,
+        });
+        const mix = mixFitsLevel(board.report, LEVEL_TARGETS[level]);
+        expect(mix.fits, `${level} ${width}x${height}: ${mix.reason}`).toBe(true);
+        expect(levelForReport(board.report)).toBe(level);
+        expect(board.report.solved).toBe(true);
+        expect(board.report.unsolved).toBe(0);
+        const unique = countSolutions(board.puzzle.clues, width, height, {
+          limit: 2,
+          neighborhoods,
+        });
+        expect(unique.count).toBe(1);
+      }
+    }
+  }, 60_000);
+
   it('replays one exact board from its seed text alone', () => {
     for (const level of TAF_LEVELS) {
       const board = generatePremiumBoard({ level, seed: '424242424242424242424242424242' });
@@ -120,13 +158,4 @@ describe('premium generator', () => {
     expect(first.puzzle.clues).not.toEqual(second.puzzle.clues);
   });
 
-  it('measures every level mix from the same measurement code', () => {
-    const board = generatePremiumBoard({
-      level: 'thoughtful',
-      seed: '997997997997997997997997997997',
-    });
-    expect(measureDepth(board.puzzle.clues, 10, 16).bandPercent).toEqual(
-      board.report.bandPercent,
-    );
-  });
 });

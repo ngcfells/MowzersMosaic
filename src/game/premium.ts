@@ -1,7 +1,7 @@
 import { measureDepth, type DepthReport } from './depth';
 import { makeBoardFromSeedText, seedFromText } from './mosaic-maker';
 import { buildNeighborhoods, countSolutions } from './solver';
-import { TAF_LEVELS, type TafLevel } from './taf-levels';
+import { TAF_LEVELS, TAF_BOARD, type TafLevel } from './taf-levels';
 import {
   SEED_LENGTH,
   formatSeed,
@@ -19,35 +19,59 @@ import { clampBoardSize, type Puzzle } from './types';
 export { TAF_LEVELS, TAF_LEVEL_NAMES, isTafLevel, type TafLevel } from './taf-levels';
 
 /**
- * One level's mix, as a percent of the board's cells, using the measurement in
- * depth.ts. Depth 1 is one clue count, depth 2 is a count in one area that
- * settles a cell in another, and so on.
+ * One level's band of one-step squares, as a percent of the board's cells.
+ * The share is measured by depth.ts and adjusted for board size by
+ * sizeAdjustedOneShare below.
  */
 export interface LevelTarget {
   oneMin: number;
   oneMax: number;
-  twoMin: number;
-  twoMax: number;
-  threeMin: number;
-  threeMax: number;
-  fourMin: number;
-  fourMax: number;
 }
 
 /**
  * Taf's levels, as slices of the logical-step mix of plain counting boards.
  * Every board at every level is finished by plain counting with one answer, so
  * no level ever needs a guess. The share of squares that fall to one clue alone
- * decides the level. On 120 counting boards the share ran from 2.5% to 28.8%,
- * and her premium example (618184324877093) sits at 7.5%, the low (easier) end
- * of Challenging, just under Thoughtful.
+ * decides the level. On 10x16 boards the share ran from 2.5% to 28.8%, and her
+ * premium example (618184324877093) sits at 7.5%, the low (easier) end of
+ * Challenging, just under Thoughtful.
  */
 export const LEVEL_TARGETS: Record<TafLevel, LevelTarget> = {
-  relaxing: { oneMin: 12.5, oneMax: 100, twoMin: 0, twoMax: 100, threeMin: 0, threeMax: 100, fourMin: 0, fourMax: 100 },
-  thoughtful: { oneMin: 7.6, oneMax: 12.4, twoMin: 0, twoMax: 100, threeMin: 0, threeMax: 100, fourMin: 0, fourMax: 100 },
-  challenging: { oneMin: 4.5, oneMax: 7.5, twoMin: 0, twoMax: 100, threeMin: 0, threeMax: 100, fourMin: 0, fourMax: 100 },
-  extreme: { oneMin: 0, oneMax: 4.4, twoMin: 0, twoMax: 100, threeMin: 0, threeMax: 100, fourMin: 0, fourMax: 100 },
+  relaxing: { oneMin: 12.5, oneMax: 100 },
+  thoughtful: { oneMin: 7.6, oneMax: 12.4 },
+  challenging: { oneMin: 4.5, oneMax: 7.5 },
+  extreme: { oneMin: 0, oneMax: 4.4 },
 };
+
+/**
+ * The typical one-step share for a board of this size, in percent. Interior
+ * zero clues give a flat share, and edge and corner clues add a share that
+ * follows the perimeter. Fitted to counting boards from 5x5 to 30x30.
+ */
+function typicalOneShare(width: number, height: number): number {
+  const total = width * height;
+  return (285 + 53 * (width + height)) / total + 0.83;
+}
+
+const TAF_TYPICAL = typicalOneShare(TAF_BOARD.width, TAF_BOARD.height);
+
+/**
+ * Bring a board's one-step share onto the 10x16 scale, so the level bands mean
+ * the same thing at every board size. A corner clue covers four cells, so a
+ * small board has a smallest possible share of 400 / cells. That floor is
+ * mapped inside the Extreme band instead of leaving a small board with no
+ * Extreme boards at all.
+ */
+function sizeAdjustedOneShare(report: DepthReport): number {
+  const total = report.width * report.height;
+  if (total <= 0) return 0;
+  const floor = 400 / total;
+  const scale = Math.min(
+    TAF_TYPICAL / typicalOneShare(report.width, report.height),
+    LEVEL_TARGETS.extreme.oneMax / floor,
+  );
+  return Math.round((report.bandPercent[0] ?? 0) * scale * 10) / 10;
+}
 
 export interface MixCheck {
   fits: boolean;
@@ -60,19 +84,12 @@ export function mixFitsLevel(report: DepthReport, target: LevelTarget): MixCheck
   if (report.conflict) {
     return { fits: false, reason: 'the clues contradict each other' };
   }
-  const [one, two, three, four] = report.bandPercent;
-  const between = (value: number, min: number, max: number) => value >= min && value <= max;
-  if (!between(one, target.oneMin, target.oneMax)) {
-    return { fits: false, reason: `depth 1 ${one}% outside ${target.oneMin}-${target.oneMax}%` };
-  }
-  if (!between(two, target.twoMin, target.twoMax)) {
-    return { fits: false, reason: `depth 2 ${two}% outside ${target.twoMin}-${target.twoMax}%` };
-  }
-  if (!between(three, target.threeMin, target.threeMax)) {
-    return { fits: false, reason: `depth 3 ${three}% outside ${target.threeMin}-${target.threeMax}%` };
-  }
-  if (!between(four, target.fourMin, target.fourMax)) {
-    return { fits: false, reason: `depth 4+ ${four}% outside ${target.fourMin}-${target.fourMax}%` };
+  const one = sizeAdjustedOneShare(report);
+  if (one < target.oneMin || one > target.oneMax) {
+    return {
+      fits: false,
+      reason: `one-step share ${one}% outside ${target.oneMin}-${target.oneMax}%`,
+    };
   }
   return { fits: true, reason: 'in band' };
 }
@@ -137,22 +154,23 @@ function boardFromSeed(seed: string, width: number, height: number): PremiumBoar
     clueRatio: board.clueCount / total,
     generatedAt: Date.now(),
   };
+  const level = levelForReport(report);
   return {
     puzzle,
-    level: levelForReport(report) ?? 'extreme',
+    level: level ?? 'extreme',
     seed,
     seedText: formatSeed(width, height, seed),
     report,
-    fits: false,
+    fits: level !== null,
     attempts: 1,
     clueCount: board.clueCount,
   };
 }
 
 /**
- * Make a 10x16 board for one level. Seeds are tried in order until a board's
- * mix is inside the level's band. Because each board is a plain function of its
- * seed, the seed that comes back rebuilds the same board.
+ * Make a board for one level. Seeds are tried in order until a board's mix is
+ * inside the level's band. Because each board is a plain function of its seed,
+ * the seed that comes back rebuilds the same board.
  */
 export function generatePremiumBoard(options: PremiumOptions): PremiumBoard {
   const width = clampBoardSize(options.width ?? 10);
@@ -173,14 +191,17 @@ export function generatePremiumBoard(options: PremiumOptions): PremiumBoard {
   let fallback: PremiumBoard | null = null;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-    const board = boardFromSeed(seed, width, height);
+    let board: PremiumBoard | null = null;
+    try {
+      board = boardFromSeed(seed, width, height);
+    } catch {
+      // Some seeds make no counting board, mostly on very thin boards.
+    }
     if (board) {
-      if (fallback === null) fallback = board;
-      const check = mixFitsLevel(board.report, target);
-      if (check.fits) {
+      fallback = { ...board, attempts: attempt };
+      if (mixFitsLevel(board.report, target).fits) {
         return { ...board, level: options.level, fits: true, attempts: attempt };
       }
-      if (fallback === board) fallback = { ...board, attempts: attempt };
     }
     seed = nextSeedText(seed);
     if (attempt > 8 && performance.now() - startedAt > budget) break;
@@ -199,10 +220,5 @@ export function replayPremiumBoard(seedText: string): PremiumBoard {
   if (!parsed) throw new Error(`Not a seed: ${seedText}`);
   const board = boardFromSeed(parsed.seed, parsed.width, parsed.height);
   if (!board) throw new Error(`Seed made a board with more than one solution: ${seedText}`);
-  const level = levelForReport(board.report);
-  return {
-    ...board,
-    level: level ?? 'extreme',
-    fits: level !== null,
-  };
+  return board;
 }
