@@ -37,6 +37,19 @@ describe('puzzle packs', () => {
     }
   });
 
+  it('keeps every pack and every picture different across the whole set', () => {
+    const packNames = PUZZLE_PACKS.map((pack) => pack.name.toLowerCase());
+    const blurbs = PUZZLE_PACKS.map((pack) => pack.blurb.toLowerCase());
+    expect(new Set(packNames).size).toBe(10);
+    expect(new Set(blurbs).size).toBe(10);
+    const pictures = PUZZLE_PACKS.flatMap((pack) =>
+      pack.pictures.map((picture) => ({ pack: pack.id, ...picture })),
+    );
+    expect(new Set(pictures.map((picture) => picture.id)).size).toBe(100);
+    expect(new Set(pictures.map((picture) => picture.name.toLowerCase())).size).toBe(100);
+    expect(new Set(pictures.map((picture) => picture.rows.join('/'))).size).toBe(100);
+  });
+
   it('builds a board whose solution is the picture', () => {
     const pack = findPack('nature');
     expect(pack).toBeDefined();

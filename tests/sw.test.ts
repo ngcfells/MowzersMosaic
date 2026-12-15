@@ -6,12 +6,16 @@ const ORIGIN = 'https://example.test';
 const source = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
 
 /** Runs the service worker's install step against a fake server and returns the cached paths. */
-async function install(serveMusic: (path: string) => Response, base = '/'): Promise<string[]> {
+async function install(
+  serveMusic: (path: string) => Response,
+  base = '/',
+  serveFile: (path: string) => Response = () => new Response('ok'),
+): Promise<string[]> {
   const cached = new Set<string>();
   const handlers = new Map<string, (event: unknown) => void>();
   const path = (url: string) => new URL(url, ORIGIN).pathname;
   const fetch = async (url: string) =>
-    path(url).startsWith(`${base}music/`) ? serveMusic(path(url)) : new Response('ok');
+    path(url).startsWith(`${base}music/`) ? serveMusic(path(url)) : serveFile(path(url));
   const cache = {
     async addAll(urls: string[]) {
       const responses = await Promise.all(urls.map(fetch));
@@ -67,6 +71,19 @@ describe('service worker install', () => {
     const paths = await install(() => new Response('Not found', { status: 404 }));
     expect(paths).toContain('/index.html');
     expect(music(paths)).toEqual([]);
+  });
+
+  test('saves both puzzle workers for offline play', async () => {
+    const files = new Map([
+      ['/index.html', '<script src="./assets/index-abc.js"></script>'],
+      [
+        '/assets/index-abc.js',
+        'new Worker("./assets/generator.worker-AAA.js"); new Worker("./assets/taf.worker-BBB.js");',
+      ],
+    ]);
+    const paths = await install(audio, '/', (path) => new Response(files.get(path) ?? 'ok'));
+    expect(paths).toContain('/assets/generator.worker-AAA.js');
+    expect(paths).toContain('/assets/taf.worker-BBB.js');
   });
 
   test('keeps every path inside the folder it is served from', async () => {

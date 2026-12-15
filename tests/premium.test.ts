@@ -11,6 +11,7 @@ import {
   parseSeedText,
   randomSeedText,
   replayPremiumBoard,
+  timeBudgetFor,
 } from '../src/game/premium';
 import { buildNeighborhoods, countSolutions } from '../src/game/solver';
 import { HEIGHT, TAF_PREMIUM_CLUES, WIDTH } from './fixtures/taf-boards';
@@ -65,7 +66,14 @@ describe('premium seeds', () => {
   });
 });
 
-describe('premium generator', () => {
+describe('board generator', () => {
+  it('keeps the 10x16 time budget and gives larger boards more time', () => {
+    expect(timeBudgetFor(10, 16)).toBe(12_000);
+    expect(timeBudgetFor(5, 5)).toBe(12_000);
+    expect(timeBudgetFor(22, 22)).toBeGreaterThan(12_000);
+    expect(timeBudgetFor(30, 30)).toBeGreaterThanOrEqual(100_000);
+  });
+
   for (const level of TAF_LEVELS) {
     it(`makes ${level} boards that fit the measured band`, () => {
       const neighborhoods = buildNeighborhoods(10, 16);

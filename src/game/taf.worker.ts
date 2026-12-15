@@ -36,7 +36,6 @@ scope.onmessage = (event: MessageEvent<TafRequest>) => {
       ? replayPremiumBoard(request.seedText)
       : generatePremiumBoard({
           level: isTafLevel(request.level) ? request.level : 'thoughtful',
-          timeBudgetMs: 12_000,
         });
     scope.postMessage({ type: 'done', puzzle: toPuzzle(board) });
   } catch (error) {

@@ -84,8 +84,9 @@ async function precache() {
       .map(async (url) => {
         try {
           const script = await (await fetch(url)).text();
-          const worker = script.match(/generator\.worker-[A-Za-z0-9_-]+\.js/);
-          if (worker) await cache.add(new URL(worker[0], url).href);
+          for (const worker of script.matchAll(/(?:generator|taf)\.worker-[A-Za-z0-9_-]+\.js/g)) {
+            await cache.add(new URL(worker[0], url).href);
+          }
         } catch {
           // The worker is only needed when the player starts a new puzzle.
         }

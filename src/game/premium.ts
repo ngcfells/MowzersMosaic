@@ -119,6 +119,7 @@ export interface PremiumOptions {
   height?: number;
   /** How many seeds to try before the best board is returned. */
   maxAttempts?: number;
+  /** Defaults to timeBudgetFor(width, height). */
   timeBudgetMs?: number;
 }
 
@@ -135,6 +136,22 @@ export interface PremiumBoard {
 }
 
 const MAX_ATTEMPTS = 200;
+
+/** The 10x16 board keeps this 12 second budget. */
+const TAF_TIME_BUDGET_MS = 12_000;
+const TAF_AREA = TAF_BOARD.width * TAF_BOARD.height;
+
+/**
+ * How long a level search may run for a board of this size. The 10x16 board
+ * keeps its 12 second budget. Larger boards get more time as their area grows,
+ * because each try costs more and harder sizes need more tries. A 30x30 board
+ * gets about 113 seconds, enough for Extreme.
+ */
+export function timeBudgetFor(width: number, height: number): number {
+  const area = Math.max(1, width * height);
+  const ratio = Math.max(1, area / TAF_AREA);
+  return Math.round((TAF_TIME_BUDGET_MS * ratio ** 1.3) / 100) * 100;
+}
 
 /** One board from one seed, with its measured mix. */
 function boardFromSeed(seed: string, width: number, height: number): PremiumBoard | null {
@@ -186,7 +203,7 @@ export function generatePremiumBoard(options: PremiumOptions): PremiumBoard {
       : randomSeedText());
   const target = LEVEL_TARGETS[options.level];
   const maxAttempts = Math.max(1, options.maxAttempts ?? MAX_ATTEMPTS);
-  const budget = Math.max(400, options.timeBudgetMs ?? 4000);
+  const budget = Math.max(400, options.timeBudgetMs ?? timeBudgetFor(width, height));
   const startedAt = performance.now();
   let fallback: PremiumBoard | null = null;
 
