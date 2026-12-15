@@ -117,7 +117,7 @@ export function clampBoardSize(value: number): number {
 }
 
 export function clampCluePercent(value: number): number {
-  return Math.min(65, Math.max(15, Math.round(value)));
+  return Math.min(65, Math.max(40, Math.round(value)));
 }
 
 export function difficultyName(

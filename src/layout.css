@@ -10,13 +10,15 @@ body {
 }
 
 .app-shell {
+  --page-gutter: clamp(6px, 1.2vw, 16px);
+  max-width: none;
   height: 100dvh;
   min-height: 0;
-  gap: 8px;
+  gap: 6px;
   padding:
-    max(8px, env(safe-area-inset-top))
+    max(6px, env(safe-area-inset-top))
     max(var(--page-gutter), env(safe-area-inset-right))
-    max(8px, env(safe-area-inset-bottom))
+    max(6px, env(safe-area-inset-bottom))
     max(var(--page-gutter), env(safe-area-inset-left));
 }
 
@@ -94,6 +96,20 @@ body {
 
 .toolbar .tool-button {
   white-space: nowrap;
+}
+
+/* Undo and Redo get a firm outline so they stand apart from the other tools. */
+.toolbar #undo-button,
+.toolbar #redo-button {
+  border-color: var(--line-strong);
+  background: var(--page);
+}
+
+.toolbar #undo-button:disabled,
+.toolbar #redo-button:disabled {
+  border-color: var(--line);
+  background: transparent;
+  opacity: 0.55;
 }
 
 .header-status {
@@ -205,7 +221,7 @@ body {
 main {
   flex: 1 1 auto;
   min-height: 0;
-  gap: 8px;
+  gap: 6px;
 }
 
 .game-card {
@@ -213,14 +229,23 @@ main {
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
-  padding: clamp(6px, 1.4vw, 16px);
+  padding: clamp(4px, 1vw, 10px);
 }
 
+/* Zoom buttons sit in the toolbar row, so they take no height from the board. */
 .board-tools {
-  flex: none;
-  margin: 0 0 6px;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  max-width: 100%;
+  gap: 4px 6px;
+  min-height: 0;
+  margin: 0;
   padding: 0;
   border-top: 0;
+}
+
+.board-tools .zoom-controls {
+  margin-left: 0;
 }
 
 .board-viewport {
@@ -228,6 +253,7 @@ main {
   min-height: 0;
   max-height: none;
   margin-top: 0;
+  padding: 4px;
   /* One finger marks squares; two fingers pinch and pan (handled in app.ts). */
   touch-action: none;
   display: flex;
@@ -248,8 +274,13 @@ main {
   position: static;
   flex: none;
   flex-wrap: wrap;
-  gap: 6px;
-  padding: 6px;
+  gap: 4px;
+  padding: 4px;
+}
+
+.toolbar .tool-group {
+  justify-content: center;
+  padding: 2px;
 }
 
 /* ---- Bookmark icon between Undo and Redo ---- */
@@ -274,14 +305,14 @@ main {
   height: 100%;
 }
 
-/* On the bookmark: the board's own colour. */
+/* On the bookmark: the accent colour. */
 .bookmark-button[data-position='at'] .bookmark-icon {
   color: var(--accent);
 }
 
-/* Played past the bookmark. */
+/* Played past the bookmark: the theme's text colour, black in light themes. */
 .bookmark-button[data-position='past'] .bookmark-icon {
-  color: #c62828;
+  color: var(--ink);
 }
 
 /* Undone back before the bookmark. */
@@ -342,8 +373,16 @@ main {
 
 @media (max-width: 560px) {
   .app-shell {
-    --page-gutter: 6px;
-    gap: 6px;
+    --page-gutter: 4px;
+    gap: 4px;
+  }
+
+  main {
+    gap: 4px;
+  }
+
+  .game-card {
+    padding: 4px;
   }
 
   .app-header {
@@ -393,7 +432,7 @@ main {
   }
 
   .board-viewport {
-    padding: 2px;
+    padding: 1px;
     border-width: 1px;
     border-radius: 12px;
   }
@@ -420,6 +459,23 @@ main {
 
   .header-actions {
     gap: 0;
+  }
+}
+
+/* Short screens: trim the frame so the board keeps the room. */
+@media (max-height: 520px) {
+  .app-shell {
+    gap: 4px;
+    padding-top: max(4px, env(safe-area-inset-top));
+    padding-bottom: max(4px, env(safe-area-inset-bottom));
+  }
+
+  main {
+    gap: 4px;
+  }
+
+  .game-card {
+    padding: 4px;
   }
 }
 

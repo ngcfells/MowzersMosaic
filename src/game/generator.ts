@@ -461,10 +461,7 @@ function clueStats(clues: number[]): ClueStats {
 
 function targetClueCount(total: number, clueRatio: number): number {
   const targetRatio = clampCluePercent(clueRatio * 100) / 100;
-  return Math.max(
-    4,
-    Math.round(total * Math.min(0.65, Math.max(0.15, targetRatio))),
-  );
+  return Math.max(4, Math.round(total * targetRatio));
 }
 
 function clueMixScore(stats: ClueStats, targetClues: number): number {

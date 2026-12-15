@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openSettingsSection } from './helpers';
 
 async function openSettings(page: Page): Promise<void> {
   await page.goto('/');
@@ -6,6 +7,7 @@ async function openSettings(page: Page): Promise<void> {
   await expect(page.locator('#generating-overlay')).toBeHidden();
   await page.locator('#settings-button').click();
   await expect(page.locator('#settings-dialog')).toBeVisible();
+  await openSettingsSection(page, 'settings-app-title');
 }
 
 test('check for updates says when this is the latest version', async ({ page }) => {

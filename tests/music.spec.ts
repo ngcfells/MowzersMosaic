@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { clickMenuItem } from './helpers';
+import { clickMenuItem, openSettingsSection } from './helpers';
 import {
   EVERYDAY_TRACK_IDS,
   HOLIDAY_TRACK_IDS,
@@ -12,6 +12,8 @@ async function openMusicSettings(page: Page): Promise<void> {
   await expect(page.locator('#generating-overlay')).toBeHidden();
   await page.locator('#settings-button').click();
   await expect(page.locator('#settings-dialog')).toBeVisible();
+  await openSettingsSection(page, 'settings-theme-title');
+  await openSettingsSection(page, 'settings-sound-title');
 }
 
 test('the header music button turns music on and off and shows a slash when off', async ({
@@ -106,6 +108,7 @@ test('music settings show every track, save choices and protect the last track',
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
   await page.locator('#settings-button').click();
   await expect(page.locator('#settings-dialog')).toBeVisible();
+  await openSettingsSection(page, 'settings-sound-title');
 
   await expect(page.locator('#music-choice-streetlight-serenade')).toBeChecked();
   await expect(page.locator('#music-choice-happy-clappy-ukulele')).toBeChecked();
@@ -117,36 +120,32 @@ test('music settings show every track, save choices and protect the last track',
   await expect(page.locator('#music-toggle')).not.toBeChecked();
 });
 
-test('regular track switch leaves holiday tracks only and restores them', async ({ page }) => {
+test('unchecking everyday tracks leaves holiday tracks only and restores them', async ({ page }) => {
   await openMusicSettings(page);
   const holiday = page.locator('#holiday-theme-toggle');
-  const regular = page.locator('#music-regular-toggle');
   const options = page.locator('#music-track option');
+  await expect(page.locator('#music-regular-toggle')).toHaveCount(0);
 
   await holiday.check();
-  await expect(regular).toBeChecked();
-  await expect(regular).toBeEnabled();
-  await regular.uncheck();
+  for (const id of EVERYDAY_TRACK_IDS) {
+    await page.locator(`#music-choice-${id}`).uncheck();
+  }
   for (const id of EVERYDAY_TRACK_IDS) {
     await expect(page.locator(`#music-choice-${id}`)).not.toBeChecked();
   }
   for (const id of HOLIDAY_TRACK_IDS) {
     await expect(page.locator(`#music-choice-${id}`)).toBeChecked();
   }
-  await expect(regular).not.toBeChecked();
   await expect(options).toHaveCount(HOLIDAY_TRACK_IDS.length);
   expect(HOLIDAY_TRACK_IDS).toContain(await page.locator('#music-track').inputValue());
 
   await page.reload();
   await openMusicSettings(page);
   await expect(holiday).toBeChecked();
-  await expect(regular).not.toBeChecked();
   await expect(options).toHaveCount(HOLIDAY_TRACK_IDS.length);
 
   // Holiday music cannot play with the theme off, so regular tracks come back.
   await holiday.uncheck();
-  await expect(regular).toBeChecked();
-  await expect(regular).toBeDisabled();
   await expect(options).toHaveCount(EVERYDAY_TRACK_IDS.length);
   for (const id of EVERYDAY_TRACK_IDS) {
     await expect(page.locator(`#music-choice-${id}`)).toBeChecked();
@@ -221,8 +220,7 @@ test('a track is saved when it plays and works offline', async ({ page, context 
   });
 
   const before = await page.evaluate(async (files) => {
-    const cache = await caches.open('mosaic-plus-v17');
-    return Promise.all(files.map(async (file) => (await cache.match(file))?.status ?? 0));
+    return Promise.all(files.map(async (file) => (await caches.match(file))?.status ?? 0));
   }, MUSIC_TRACKS.map((track) => track.file));
   expect(before).toEqual(MUSIC_TRACKS.map(() => 0));
 
@@ -244,10 +242,7 @@ test('a track is saved when it plays and works offline', async ({ page, context 
   await expect
     .poll(
       () =>
-        page.evaluate(async (path) => {
-          const cache = await caches.open('mosaic-plus-v17');
-          return (await cache.match(path))?.status ?? 0;
-        }, file),
+        page.evaluate(async (path) => (await caches.match(path))?.status ?? 0, file),
       { timeout: 10_000 },
     )
     .toBe(200);
@@ -257,6 +252,7 @@ test('a track is saved when it plays and works offline', async ({ page, context 
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
   await page.locator('#settings-button').click();
   await expect(page.locator('#settings-dialog')).toBeVisible();
+  await openSettingsSection(page, 'settings-sound-title');
   await expect(page.locator('#music-now-playing')).toContainText('Now playing');
   await expect
     .poll(

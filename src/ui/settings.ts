@@ -161,7 +161,6 @@ export interface Settings {
   headerCollapsed: boolean;
   /** The icon between Undo and Redo. */
   bookmarkIcon: BookmarkIcon;
-  clueSize: 'normal' | 'large';
   patterns: boolean;
   clueFeedback: ClueFeedback;
   winEffect: WinEffect;
@@ -190,10 +189,8 @@ export interface Settings {
   pauseTimer: boolean;
   /** The live timer is hidden while you solve, and shows on the win sheet. */
   hideTimer: boolean;
-  /** The stats page is off by default, so the menu stays short. */
+  /** The stats page is on by default. */
   statsEnabled: boolean;
-  /** Clue numbers take a colour of their own, to help tell them apart. */
-  clueColors: boolean;
   /** Size of the app's text, in percent of the browser's own size. */
   textSize: TextSize;
   /** Hold a screen wake lock while the game is open, so the screen does not time out. */
@@ -236,8 +233,7 @@ export function defaultSettings(random: () => number = Math.random): Settings {
     tapAction: 'natural',
     tapRules: 2,
     headerCollapsed: false,
-    bookmarkIcon: 'star',
-    clueSize: 'normal',
+    bookmarkIcon: 'bookmark',
     patterns: false,
     clueFeedback: 'fade',
     winEffect: 'random',
@@ -265,8 +261,7 @@ export function defaultSettings(random: () => number = Math.random): Settings {
     reduceMotion: prefersReducedMotion(),
     pauseTimer: true,
     hideTimer: true,
-    statsEnabled: false,
-    clueColors: false,
+    statsEnabled: true,
     textSize: 100,
     keepScreenOn: true,
     showZoomButtons: false,
@@ -398,10 +393,9 @@ export function sanitizeSettings(input: unknown): Settings {
     tapRules: 2,
     headerCollapsed: raw.headerCollapsed === true,
     bookmarkIcon:
-      raw.bookmarkIcon === 'bookmark' || raw.bookmarkIcon === 'flag'
+      raw.bookmarkIcon === 'star' || raw.bookmarkIcon === 'flag'
         ? raw.bookmarkIcon
-        : 'star',
-    clueSize: raw.clueSize === 'large' ? 'large' : 'normal',
+        : 'bookmark',
     patterns: raw.patterns === true,
     clueFeedback: normalizeClueFeedback(raw.clueFeedback),
     winEffect: everydayWinEffect,
@@ -428,8 +422,7 @@ export function sanitizeSettings(input: unknown): Settings {
       typeof raw.reduceMotion === 'boolean' ? raw.reduceMotion : defaults.reduceMotion,
     pauseTimer: raw.pauseTimer !== false,
     hideTimer: raw.hideTimer !== false,
-    statsEnabled: raw.statsEnabled === true,
-    clueColors: raw.clueColors === true,
+    statsEnabled: raw.statsEnabled !== false,
     textSize: normalizeTextSize(raw.textSize),
     keepScreenOn: raw.keepScreenOn !== false,
     showZoomButtons: raw.showZoomButtons === true,

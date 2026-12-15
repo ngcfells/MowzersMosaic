@@ -30,3 +30,28 @@ export async function openPuzzleSize(page: Page): Promise<void> {
   else await clickMenuItem(page, 'menu-puzzle-button');
   await expect(page.locator('#difficulty-dialog')).toBeVisible();
 }
+
+export const SETTINGS_SECTIONS = [
+  'settings-play-title',
+  'settings-extras-title',
+  'settings-theme-title',
+  'settings-sound-title',
+  'settings-access-title',
+  'settings-app-title',
+] as const;
+
+/** Opens one folded Settings section, if it is not open already. */
+export async function openSettingsSection(page: Page, id: string): Promise<void> {
+  const details = page.locator('#settings-dialog details').filter({
+    has: page.locator(`#${id}`),
+  });
+  if ((await details.getAttribute('open')) === null) {
+    await details.locator('summary').click();
+  }
+  await expect(details).toHaveAttribute('open', /.*/);
+}
+
+/** Opens every Settings section for checks that are not about folding. */
+export async function openAllSettingsSections(page: Page): Promise<void> {
+  for (const id of SETTINGS_SECTIONS) await openSettingsSection(page, id);
+}

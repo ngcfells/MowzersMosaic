@@ -49,10 +49,14 @@ function domainsFromGame(game: GameState): Int8Array {
 }
 
 /**
- * Find the next step a player can take. A direct count is preferred. When no
- * clue proves a square on its own, the solver tries one short assumption.
+ * Find the next step a player can take. A direct count is preferred, and the
+ * shortest one wins. When no clue proves a square on its own, the solver can
+ * try one short assumption unless the caller asks for direct steps only.
  */
-export function findNextHint(game: GameState): HintText | null {
+export function findNextHint(
+  game: GameState,
+  options: { allowTrial?: boolean } = {},
+): HintText | null {
   if (!game.cells.some((cell) => cell === CELL_UNKNOWN)) return null;
 
   const step = findForcedStep(
@@ -61,6 +65,7 @@ export function findNextHint(game: GameState): HintText | null {
     game.puzzle.height,
     domainsFromGame(game),
     game.neighborhoods,
+    options.allowTrial !== false,
   );
   if (!step) return null;
 

@@ -394,6 +394,8 @@ export class MosaicApp {
   private settleTimer = 0;
   private pendingShufflePuzzle: Puzzle | null = null;
   private hintsUsed = 0;
+  /** Key of the hint already counted, so reopening the same hint is free. */
+  private chargedHintKey = '';
   private currentHint: HintText | null = null;
   private selectionAnchor: number | null = null;
   private readonly selection = new Set<number>();
@@ -468,7 +470,6 @@ export class MosaicApp {
 
   private readonly settingsDialog = byId<HTMLDialogElement>('settings-dialog');
   private readonly tapSelect = byId<HTMLSelectElement>('tap-action');
-  private readonly clueSizeSelect = byId<HTMLSelectElement>('clue-size');
   private readonly clueFeedbackSelect = byId<HTMLSelectElement>('clue-feedback');
   private readonly patternToggle = byId<HTMLInputElement>('pattern-toggle');
   private readonly tileMarksToggle = byId<HTMLInputElement>('tile-marks-toggle');
@@ -487,7 +488,6 @@ export class MosaicApp {
   private readonly musicVolumeOutput = byId<HTMLOutputElement>('music-volume-output');
   private readonly musicTrackSelect = byId<HTMLSelectElement>('music-track');
   private readonly musicModeSelect = byId<HTMLSelectElement>('music-mode');
-  private readonly musicRegularToggle = byId<HTMLInputElement>('music-regular-toggle');
   private readonly musicTrackChoices = byId<HTMLDivElement>('music-track-choices');
   private readonly musicRandomButton = byId<HTMLButtonElement>('music-random-button');
   private readonly musicNowPlaying = byId<HTMLParagraphElement>('music-now-playing');
@@ -501,7 +501,6 @@ export class MosaicApp {
   private readonly highScoresToggle = byId<HTMLInputElement>('high-scores-toggle');
   private readonly pauseTimerToggle = byId<HTMLInputElement>('pause-timer-toggle');
   private readonly hideTimerToggle = byId<HTMLInputElement>('hide-timer-toggle');
-  private readonly clueColorsToggle = byId<HTMLInputElement>('clue-colors-toggle');
   private readonly statsToggle = byId<HTMLInputElement>('stats-toggle');
   private readonly statsButton = byId<HTMLButtonElement>('stats-button');
   private readonly statsDialog = byId<HTMLDialogElement>('stats-dialog');
@@ -1321,11 +1320,6 @@ export class MosaicApp {
     this.tapSelect.addEventListener('change', () => {
       this.setTapAction(this.tapSelect.value as TapAction);
     });
-    this.clueSizeSelect.addEventListener('change', () => {
-      this.settings.clueSize = this.clueSizeSelect.value === 'large' ? 'large' : 'normal';
-      this.applyGameClasses();
-      saveSettings(this.settings);
-    });
     this.bookmarkIconSelect.addEventListener('change', () => {
       const choice = this.bookmarkIconSelect.value as BookmarkIcon;
       this.settings.bookmarkIcon =
@@ -1400,7 +1394,7 @@ export class MosaicApp {
       this.announce(
         this.settings.highScores
           ? 'High scores on.'
-          : 'High scores off. Saved scores stay on this device.',
+          : 'High scores off. Scores stay on this device only.',
       );
     });
     this.screenOnToggle.addEventListener('change', () => {
@@ -1445,12 +1439,6 @@ export class MosaicApp {
           ? 'The timer is hidden while you solve.'
           : 'The timer is shown while you solve.',
       );
-    });
-    this.clueColorsToggle.addEventListener('change', () => {
-      this.settings.clueColors = this.clueColorsToggle.checked;
-      this.applyGameClasses();
-      saveSettings(this.settings);
-      this.announce(this.settings.clueColors ? 'Clue colours on.' : 'Clue colours off.');
     });
     this.statsToggle.addEventListener('change', () => {
       this.settings.statsEnabled = this.statsToggle.checked;
@@ -1502,7 +1490,6 @@ export class MosaicApp {
     this.musicTrackChoices.addEventListener('change', (event) =>
       this.onMusicChoiceChange(event),
     );
-    this.musicRegularToggle.addEventListener('change', () => this.onMusicRegularToggle());
     this.musicRandomButton.addEventListener('click', () => this.playRandomMusic());
     this.soundToggle.addEventListener('change', () => {
       this.settings.sound = this.soundToggle.checked;
@@ -1719,7 +1706,6 @@ export class MosaicApp {
 
   private syncSettingsControls(): void {
     this.tapSelect.value = this.settings.tapAction;
-    this.clueSizeSelect.value = this.settings.clueSize;
     this.bookmarkIconSelect.value = this.settings.bookmarkIcon;
     this.updateBookmarkIcon();
     this.clueFeedbackSelect.value = this.settings.clueFeedback;
@@ -1760,7 +1746,6 @@ export class MosaicApp {
     this.screenOnToggle.checked = settings.keepScreenOn;
     this.pauseTimerToggle.checked = settings.pauseTimer;
     this.hideTimerToggle.checked = settings.hideTimer;
-    this.clueColorsToggle.checked = settings.clueColors;
     this.statsToggle.checked = settings.statsEnabled;
     if (!this.screenWake.supported) {
       this.screenOnToggle.disabled = true;
@@ -1832,8 +1817,8 @@ export class MosaicApp {
     this.helpClueFeedback.textContent = CLUE_FEEDBACK_LABELS[this.settings.clueFeedback];
     this.helpClueStep.textContent =
       this.settings.clueFeedback === 'fade'
-        ? 'A clue number stays unfaded while squares in its 3 × 3 area are unknown. When all of them are filled or clear, the number fades if the clue is met. A red border means too many filled squares, or a clue that cannot be met.'
-        : 'A clue stays unmarked while squares in its 3 × 3 area are unknown. When all of them are filled or clear, a small check appears if the clue is met. An exclamation point means too many filled squares, or a clue that cannot be met.';
+        ? 'A clue number stays unfaded while any square in its 3 × 3 area is unknown. When all of them are filled or clear, the number fades if the clue is met. A red border means a failed clue: too many filled squares, or too few.'
+        : 'A clue stays unmarked while any square in its 3 × 3 area is unknown. When all of them are filled or clear, a small check appears if the clue is met. An exclamation point means a failed clue: too many filled squares, or too few.';
   }
 
   /** The tracks music may play now: checked tracks, holiday ones only while the toggle is on. */
@@ -1907,7 +1892,6 @@ export class MosaicApp {
     for (const input of this.musicChoiceInputs()) {
       input.checked = this.settings.musicTracks.includes(input.value);
     }
-    this.syncMusicGroupToggle();
 
     this.syncMusicTrackOptions();
     this.musicPlayer.setVolume(this.settings.musicVolume);
@@ -1959,65 +1943,12 @@ export class MosaicApp {
     this.musicPlayer.setTrack(this.settings.musicTrack, true);
     this.musicPlayer.unlock();
     this.syncMusicTrackOptions();
-    this.syncMusicGroupToggle();
     this.renderMusicStatus();
     this.announce(
       target.checked
         ? `${track?.title ?? 'Track'} added to random play.`
         : `${track?.title ?? 'Track'} removed from random play.`,
     );
-  }
-
-  /** One switch for all eight everyday tracks. */
-  private onMusicRegularToggle(): void {
-    const on = this.musicRegularToggle.checked;
-    if (!on && !this.settings.holidayTheme) {
-      this.musicRegularToggle.checked = true;
-      this.syncMusicGroupToggle();
-      this.announce('Turn on Holiday 2026 Theming to play holiday tracks only.');
-      return;
-    }
-    if (!on && !this.settings.musicTracks.some((id) => isHolidayTrack(id))) {
-      this.musicRegularToggle.checked = true;
-      this.syncMusicGroupToggle();
-      this.announce('Choose at least one holiday track before you turn off regular tracks.');
-      return;
-    }
-
-    const chosen = new Set(this.settings.musicTracks);
-    for (const id of EVERYDAY_TRACK_IDS) {
-      if (on) chosen.add(id);
-      else chosen.delete(id);
-    }
-    this.settings.musicTracks = MUSIC_TRACKS.filter((track) => chosen.has(track.id)).map(
-      (track) => track.id,
-    );
-    for (const input of this.musicChoiceInputs()) {
-      input.checked = this.settings.musicTracks.includes(input.value);
-    }
-    this.syncMusicTrackOptions();
-    const queue = this.queuedTracks();
-    saveSettings(this.settings);
-    this.musicPlayer.setLibrary(queue, this.settings.musicTrack);
-    this.musicPlayer.setTrack(this.settings.musicTrack, true);
-    this.musicPlayer.unlock();
-    this.syncMusicGroupToggle();
-    this.renderMusicStatus();
-    this.announce(
-      on
-        ? 'All regular tracks added to random play.'
-        : 'Regular tracks off. Holiday tracks only.',
-    );
-  }
-
-  private syncMusicGroupToggle(): void {
-    const checked = EVERYDAY_TRACK_IDS.filter((id) =>
-      this.settings.musicTracks.includes(id),
-    ).length;
-    this.musicRegularToggle.checked = checked === EVERYDAY_TRACK_IDS.length;
-    this.musicRegularToggle.indeterminate =
-      checked > 0 && checked < EVERYDAY_TRACK_IDS.length;
-    this.musicRegularToggle.disabled = !this.settings.holidayTheme;
   }
 
   private playRandomMusic(): void {
@@ -2115,11 +2046,10 @@ export class MosaicApp {
   }
 
   private applyGameClasses(): void {
-    document.documentElement.classList.toggle('large-clues', this.settings.clueSize === 'large');
+    document.documentElement.classList.add('large-clues');
     document.documentElement.classList.toggle('pattern-fills', this.settings.patterns);
     document.documentElement.classList.toggle('tile-marks', this.settings.tileMarks);
     document.documentElement.classList.toggle('clue-fade', this.settings.clueFeedback === 'fade');
-    document.documentElement.classList.toggle('clue-colors', this.settings.clueColors);
     applyMotionPreference(this.settings);
   }
 
@@ -2749,6 +2679,7 @@ export class MosaicApp {
     this.pendingShufflePuzzle = null;
     this.timerTracked = true;
     this.hintsUsed = 0;
+    this.chargedHintKey = '';
     this.clearHint();
     this.clearSelection();
     this.clearMistakeMark();
@@ -3967,7 +3898,7 @@ export class MosaicApp {
     this.updateBookmarkButton();
   }
 
-  /** The chosen icon is a star, bookmark or flag; the CSS gives it the state colour. */
+  /** The chosen icon is a ribbon, star or flag; the CSS gives it the state colour. */
   private updateBookmarkIcon(): void {
     const slot = this.bookmarkButton.querySelector<HTMLElement>('.bookmark-icon');
     if (!slot) return;
@@ -4012,14 +3943,14 @@ export class MosaicApp {
     }
     this.bookmarkMode = kind === 'replace' ? 'replace' : 'restore';
     if (this.bookmarkMode === 'restore') {
-      this.bookmarkTitle.textContent = 'Go back to your bookmark?';
+      this.bookmarkTitle.textContent = 'Go back to the bookmark?';
       this.bookmarkText.textContent =
-        'The board goes back to how it was when you set the bookmark. Undo brings you back here.';
+        'This takes the board back to how it was when you set the bookmark. Your marks after it are removed, but Undo brings them back.';
       this.bookmarkConfirm.textContent = 'Go back';
     } else {
-      this.bookmarkTitle.textContent = 'Move your bookmark here?';
+      this.bookmarkTitle.textContent = 'Move the bookmark here?';
       this.bookmarkText.textContent =
-        'The bookmark is saved on this board instead. The old bookmark is replaced.';
+        'This moves the bookmark to the board as it is now. The old bookmark is removed.';
       this.bookmarkConfirm.textContent = 'Move bookmark';
     }
     this.openDialog(this.bookmarkDialog, '#bookmark-confirm');
@@ -4184,16 +4115,24 @@ export class MosaicApp {
   }
 
   private updateHintButton(): void {
+    const game = this.game;
     const left = Math.max(0, HINT_LIMIT - this.hintsUsed);
+    const hint =
+      game && !this.locked && left > 0
+        ? findNextHint(game, { allowTrial: false })
+        : null;
     this.hintButton.textContent = `Hint (${left})`;
-    this.hintButton.setAttribute(
-      'aria-label',
-      left === 0
-        ? 'Hint. No hints left on this board.'
-        : `Hint. ${left} ${plural(left, 'hint', 'hints')} left.`,
-    );
-    this.hintButton.disabled = !this.game || this.locked;
-    this.checkButton.disabled = !this.game || this.locked;
+    let label = 'Hint.';
+    if (game && !this.locked) {
+      if (left === 0) label = 'Hint. No hints left on this board.';
+      else if (!hint)
+        label = 'Hint. No certain step right now. Every remaining option is equal.';
+      else label = `Hint. ${left} ${plural(left, 'hint', 'hints')} left.`;
+    }
+    this.hintButton.setAttribute('aria-label', label);
+    this.hintButton.title = label;
+    this.hintButton.disabled = !game || this.locked || left === 0 || !hint;
+    this.checkButton.disabled = !game || this.locked;
   }
 
   private showHint(): void {
@@ -4220,22 +4159,30 @@ export class MosaicApp {
       return;
     }
 
-    const hint = findNextHint(game);
+    const hint = findNextHint(game, { allowTrial: false });
     if (!hint) {
-      this.hintTitle.textContent = 'No simple step';
-      this.hintText.textContent =
-        'No clue proves a square right now. Check your marks, or erase a square that looks wrong.';
-      this.focusHintPanel();
+      this.hintPanel.hidden = true;
+      this.updateHintButton();
       return;
     }
 
+    // A hint counts when Hint is pressed. Closing and reopening the same hint is free.
+    const hintKey = `${hint.clueIndex}:${hint.cell}:${hint.value}`;
+    if (this.chargedHintKey !== hintKey) {
+      this.hintsUsed += 1;
+      this.chargedHintKey = hintKey;
+    }
+    this.updateHintButton();
+    const remaining = Math.max(0, HINT_LIMIT - this.hintsUsed);
     this.currentHint = hint;
     this.hintTitle.textContent = hint.title;
     this.hintText.textContent = hint.text;
     this.hintShowButton.hidden = false;
     this.hintShowButton.disabled = false;
     this.hintLeft.textContent =
-      left === 1 ? 'This is your last hint on this board.' : `${left} hints left on this board.`;
+      remaining === 0
+        ? 'This is your last hint on this board.'
+        : `${remaining} more ${plural(remaining, 'hint', 'hints')} left on this board.`;
     if (hint.clueIndex >= 0) this.cellElement(hint.clueIndex)?.classList.add('hint-clue');
     const target = this.cellElement(hint.cell);
     target?.classList.add('hint-target');
@@ -4248,15 +4195,15 @@ export class MosaicApp {
   private useHint(): void {
     const hint = this.currentHint;
     if (!hint) return;
-    this.hintsUsed += 1;
+    this.chargedHintKey = '';
     this.hideHint();
     this.applyCell(hint.cell, hint.value === 1 ? CELL_FILLED : CELL_CLEAR);
     this.updateHintButton();
     const left = Math.max(0, HINT_LIMIT - this.hintsUsed);
     this.announce(
       left > 0
-        ? `Hint used. ${left} ${plural(left, 'hint', 'hints')} left on this board.`
-        : 'Hint used. No hints left on this board.',
+        ? `Hint square marked. ${left} ${plural(left, 'hint', 'hints')} left on this board.`
+        : 'Hint square marked. No hints left on this board.',
     );
     requestAnimationFrame(() => this.focusCell(hint.cell));
   }
@@ -5793,17 +5740,26 @@ export class MosaicApp {
     const width = game.puzzle.width;
     const height = game.puzzle.height;
     // The board viewport takes all the height the page leaves (see .board-viewport
-    // in styles.css), so the board grows to fill it on any screen.
-    const availableWidth = Math.max(160, (this.viewport.clientWidth || 320) - 16);
-    const availableHeight = Math.max(160, (this.viewport.clientHeight || 320) - 16);
+    // in styles.css), so the board grows to fill it on any screen. Measure the
+    // viewport's inside edge, then let the board use all of it; the board's own
+    // padding and gaps are one gap on each outer edge plus one between squares.
+    const viewportStyle = window.getComputedStyle(this.viewport);
+    const padX =
+      Number.parseFloat(viewportStyle.paddingLeft) +
+      Number.parseFloat(viewportStyle.paddingRight);
+    const padY =
+      Number.parseFloat(viewportStyle.paddingTop) +
+      Number.parseFloat(viewportStyle.paddingBottom);
+    const availableWidth = Math.max(160, (this.viewport.clientWidth || 320) - padX);
+    const availableHeight = Math.max(160, (this.viewport.clientHeight || 320) - padY);
     const gap = 2;
     const fitted = Math.floor(
       Math.min(
-        (availableWidth - gap * (width - 1)) / width,
-        (availableHeight - gap * (height - 1)) / height,
+        (availableWidth - gap * (width + 1)) / width,
+        (availableHeight - gap * (height + 1)) / height,
       ),
     );
-    const base = clamp(fitted, 24, 80);
+    const base = clamp(fitted, 24, 128);
     const cell = Math.round(base * this.zoom);
     this.board.style.setProperty('--cell', `${cell}px`);
     this.board.style.setProperty('--cell-gap', `${gap}px`);

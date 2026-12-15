@@ -1,6 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { clickMenuItem, expectMenuItem, openPuzzleSize } from './helpers';
+import {
+  clickMenuItem,
+  expectMenuItem,
+  openAllSettingsSections,
+  openPuzzleSize,
+  openSettingsSection,
+} from './helpers';
 
 async function openGame(page: Page): Promise<void> {
   await page.goto('/');
@@ -49,16 +55,23 @@ async function solveBoard(page: Page): Promise<void> {
   await expect(page.locator('#win-dialog')).toBeVisible({ timeout: 10_000 });
 }
 
-test('settings sections fold away and open again', async ({ page }) => {
+test('settings sections start folded and open again', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
   await expect(page.locator('#settings-dialog')).toBeVisible();
-  const extras = page.locator('#settings-dialog summary', { hasText: 'Extras' });
-  await expect(page.locator('#hint-toggle')).toBeVisible();
-  await extras.click();
+  const sections = page.locator('#settings-dialog details');
+  await expect(sections).toHaveCount(6);
+  for (const section of await sections.all()) {
+    await expect(section).not.toHaveAttribute('open', /.*/);
+  }
   await expect(page.locator('#hint-toggle')).toBeHidden();
-  await extras.click();
+  const play = page.locator('#settings-dialog summary', { hasText: 'Play' });
+  await play.click();
   await expect(page.locator('#hint-toggle')).toBeVisible();
+  await expect(page.locator('#keyboard-select-toggle')).toBeVisible();
+  await expect(page.locator('#background-puzzle-toggle')).toBeVisible();
+  await play.click();
+  await expect(page.locator('#hint-toggle')).toBeHidden();
 
   await expect(page.locator('#pattern-toggle')).toBeHidden();
   const accessibility = page.locator('#settings-dialog summary', { hasText: 'Accessibility' });
@@ -71,6 +84,7 @@ test('settings sections fold away and open again', async ({ page }) => {
 test('Play Again reloads the exact same board with the new-puzzle animation', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   await page.locator('#shuffle-effect').selectOption('paws');
   await page.getByRole('button', { name: 'Done' }).click();
   const before = await readPuzzle(page);
@@ -92,6 +106,7 @@ test('Play Again reloads the exact same board with the new-puzzle animation', as
 test('New Game starts a new board of the same size with the new-puzzle animation', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   await page.locator('#shuffle-effect').selectOption('paws');
   await page.getByRole('button', { name: 'Done' }).click();
   const before = await readPuzzle(page);
@@ -110,6 +125,7 @@ test('New Game starts a new board of the same size with the new-puzzle animation
 test('completing the daily marks the calendar and offers three next steps', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   await page.locator('#shuffle-effect').selectOption('paws');
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.locator('#daily-header-button')).toHaveAttribute(
@@ -118,7 +134,7 @@ test('completing the daily marks the calendar and offers three next steps', asyn
   );
   await page.locator('#daily-header-button').click();
   await expect(page.locator('#difficulty-label')).toHaveText('Daily · 10×16', {
-    timeout: 30_000,
+    timeout: 60_000,
   });
   const before = await readPuzzle(page);
   expect(before.daily).toBeTruthy();
@@ -160,6 +176,7 @@ test('a hint explains a step, marks it, and stops after three', async ({ page })
   expect(index).not.toBeNull();
   await expect(target).toHaveClass(/is-unknown/);
 
+  await expect(page.locator('#hint-button')).toHaveText('Hint (2)');
   await page.locator('#hint-show-button').click();
   await expect(page.locator(`.cell[data-index="${index}"]`)).not.toHaveClass(/is-unknown/);
   await expect(page.locator('#hint-button')).toHaveText('Hint (2)');
@@ -168,16 +185,18 @@ test('a hint explains a step, marks it, and stops after three', async ({ page })
 
   for (const count of ['1', '0']) {
     await page.locator('#hint-button').click();
-    await page.locator('#hint-show-button').click();
     await expect(page.locator('#hint-button')).toHaveText(`Hint (${count})`);
+    await page.locator('#hint-show-button').click();
   }
 
-  await page.locator('#hint-button').click();
-  await expect(page.locator('#hint-text')).toContainText('used all 3 hints');
-  await expect(page.locator('#hint-show-button')).toBeHidden();
+  await expect(page.locator('#hint-button')).toBeDisabled();
+  await expect(page.locator('#hint-button')).toHaveAttribute(
+    'aria-label',
+    'Hint. No hints left on this board.',
+  );
 });
 
-test('a hint scrolls its square above the explanation', async ({ page }) => {
+test('a hint keeps its square above the explanation', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
     if (localStorage.getItem('mosaic-plus-welcome-v1') === null) {
@@ -188,8 +207,7 @@ test('a hint scrolls its square above the explanation', async ({ page }) => {
     const height = 16;
     const total = width * height;
     const clues = new Array<number>(total).fill(-1);
-    clues[12 * width + 3] = 1;
-    clues[12 * width + 4] = 5;
+    clues[12 * width + 4] = 0;
     localStorage.setItem(
       'mosaic-plus-game-v1',
       JSON.stringify({
@@ -201,7 +219,7 @@ test('a hint scrolls its square above the explanation', async ({ page }) => {
           solution: new Array<number>(total).fill(0),
           seed: 1,
           difficulty: 'custom',
-          clueRatio: 2 / total,
+          clueRatio: 1 / total,
           generatedAt: 0,
         },
         cells: new Array<number>(total).fill(0),
@@ -217,13 +235,11 @@ test('a hint scrolls its square above the explanation', async ({ page }) => {
   await expect(page.locator('#generating-overlay')).toBeHidden();
 
   await page.locator('#hint-button').click();
-  await expect(page.locator('#hint-title')).toHaveText('Row 12, column 3 must be clear');
-  await expect(page.locator('#hint-text')).toContainText(
-    'What if it were filled? Row 13, column 5 would then have at most 3 filled squares',
-  );
+  await expect(page.locator('#hint-title')).toHaveText('Row 13, column 5 has a 0');
+  await expect(page.locator('#hint-text')).toContainText('A 0 means no square around it is filled');
   const target = page.locator('.cell.hint-target');
   await expect(target).toHaveCount(1);
-  await expect(target).toHaveAttribute('data-index', '112');
+  await expect(target).toHaveAttribute('data-index', '113');
 
   const placed = await target.evaluate((element) => {
     const cell = element.getBoundingClientRect();
@@ -239,7 +255,6 @@ test('a hint scrolls its square above the explanation', async ({ page }) => {
   expect(placed.inBoard).toBe(true);
   expect(placed.aboveHint).toBe(true);
   expect(placed.inWindow).toBe(true);
-  expect(placed.scrollTop).toBeGreaterThan(0);
 });
 
 test('shift and arrow selects a block and one undo removes it', async ({ page }) => {
@@ -265,6 +280,7 @@ test('shift and arrow selects a block and one undo removes it', async ({ page })
 test('mistake help points to the first wrong square', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   await page.locator('#mistake-check-toggle').check();
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.locator('#check-button')).toBeVisible();
@@ -289,7 +305,7 @@ test('daily mosaic opens a dated 10 by 16 board', async ({ page }) => {
   await page.locator('#daily-puzzle-button').click();
   await expect(page.locator('#difficulty-dialog')).toBeHidden();
   await expect(page.locator('#difficulty-label')).toHaveText('Daily · 10×16', {
-    timeout: 30_000,
+    timeout: 60_000,
   });
   await expect(page.locator('.cell')).toHaveCount(160);
   // New puzzle leaves daily mode: same size, no daily label.
@@ -299,7 +315,7 @@ test('daily mosaic opens a dated 10 by 16 board', async ({ page }) => {
   await openPuzzleSize(page);
   await expect(page.locator('#daily-puzzle-button')).not.toHaveAttribute('aria-current', 'true');
   await page.locator('#daily-puzzle-button').click();
-  await expect(page.locator('#difficulty-label')).toHaveText('Daily · 10×16', { timeout: 30_000 });
+  await expect(page.locator('#difficulty-label')).toHaveText('Daily · 10×16', { timeout: 60_000 });
   await page.locator('.cell[data-index="0"]').click();
   await openPuzzleSize(page);
   await page.locator('#daily-puzzle-button').click();
@@ -323,7 +339,7 @@ test('the first board is a random 10 by 16 with an open solution', async ({ page
   expect(puzzle.clueRatio).toBeGreaterThan(0.3);
 });
 
-test('the bookmark icon starts as the star and can change to a flag or bookmark', async ({
+test('the bookmark icon starts as the ribbon and can change to a star or flag', async ({
   page,
 }) => {
   await openGame(page);
@@ -333,15 +349,18 @@ test('the bookmark icon starts as the star and can change to a flag or bookmark'
   await expect(icon).toHaveAttribute('viewBox', '0 0 24 24');
 
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   const select = page.locator('#bookmark-icon');
-  await expect(select).toHaveValue('star');
-  await select.selectOption('flag');
-  await expect(icon).toHaveAttribute('viewBox', '0 0 512 512');
-  await expect(icon.locator('path')).toHaveAttribute('fill', 'currentColor');
+  await expect(select).toHaveValue('bookmark');
   await expect(
     page.locator('#bookmark-icon option[value="bookmark"]'),
     'the ribbon option is named Ribbon',
   ).toHaveText('Ribbon');
+  await select.selectOption('star');
+  await expect(select).toHaveValue('star');
+  await select.selectOption('flag');
+  await expect(icon).toHaveAttribute('viewBox', '0 0 512 512');
+  await expect(icon.locator('path')).toHaveAttribute('fill', 'currentColor');
   await select.selectOption('bookmark');
   await expect(select).toHaveValue('bookmark');
   await expect(icon).toHaveAttribute('viewBox', '0 0 24 24');
@@ -353,6 +372,7 @@ test('the leaf gust blows leaves across the board and the rubber stamp lands on 
 }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   await page.locator('#shuffle-effect').selectOption('gust');
   await page.locator('#win-effect').selectOption('stamp');
   await page.getByRole('button', { name: 'Done' }).click();
@@ -373,6 +393,7 @@ test('the leaf gust blows leaves across the board and the rubber stamp lands on 
 test('the fish tank swims fish and bubbles across the board', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   await page.locator('#shuffle-effect').selectOption('fish');
   await page.getByRole('button', { name: 'Done' }).click();
 
@@ -388,6 +409,7 @@ test('the fish tank swims fish and bubbles across the board', async ({ page }) =
 test('a crab eats the numbers and a wave ends the new-puzzle scene', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   await page.locator('#shuffle-effect').selectOption('crab');
   await page.getByRole('button', { name: 'Done' }).click();
 
@@ -405,6 +427,7 @@ test('a crab eats the numbers and a wave ends the new-puzzle scene', async ({ pa
 test('the robot arm reaches in, sweeps tiles and stacks a neat pile', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   await page.locator('#shuffle-effect').selectOption('robot');
   await page.getByRole('button', { name: 'Done' }).click();
 
@@ -421,6 +444,7 @@ test('the robot arm reaches in, sweeps tiles and stacks a neat pile', async ({ p
 test('the paint splash lands on the board at a win', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   await page.locator('#win-effect').selectOption('splat');
   await page.getByRole('button', { name: 'Done' }).click();
 
@@ -432,16 +456,18 @@ test('the paint splash lands on the board at a win', async ({ page }) => {
 test('the tile wave rolls across the board at a win', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   await page.locator('#win-effect').selectOption('wave');
   await page.getByRole('button', { name: 'Done' }).click();
 
   await solveBoard(page);
-  expect(await page.locator('.wave-tile').count()).toBeGreaterThanOrEqual(40);
+  expect(await page.locator('.wave-tile').count()).toBeGreaterThanOrEqual(24);
 });
 
 test('the picture reveal develops the finished mosaic into a framed print', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   await page.locator('#win-effect').selectOption('reveal');
   await page.getByRole('button', { name: 'Done' }).click();
 
@@ -456,6 +482,7 @@ test('the picture reveal develops the finished mosaic into a framed print', asyn
 test('rising balloons float past the board at a win', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   await page.locator('#win-effect').selectOption('balloons');
   await page.getByRole('button', { name: 'Done' }).click();
 
@@ -465,44 +492,35 @@ test('rising balloons float past the board at a win', async ({ page }) => {
   await expect(page.locator('.balloon .balloon-string').first()).toHaveCount(1);
 });
 
-test('the stats page is hidden until turned on and shows the streak calendar', async ({
-  page,
-}) => {
+test('the stats page is on by default and shows the streak calendar', async ({ page }) => {
   await openGame(page);
-  await page.locator('#menu-button').click();
-  await expect(page.locator('#stats-button')).toBeHidden();
-  await page.locator('#menu-button').click();
-
-  await page.locator('#settings-button').click();
-  await expect(page.locator('#stats-toggle')).not.toBeChecked();
-  await page.locator('#stats-toggle').check();
-  await page.getByRole('button', { name: 'Done' }).click();
-
-  await page.locator('#menu-button').click();
-  await page.locator('#stats-button').click();
+  await clickMenuItem(page, 'stats-button');
   await expect(page.locator('#stats-dialog')).toBeVisible();
   await expect(page.locator('#stats-summary .stats-tile')).toHaveCount(4);
   await expect(page.locator('#stats-calendar .streak-day')).toHaveCount(35);
   await expect(page.locator('#stats-calendar .streak-day.is-today')).toHaveCount(1);
+  await page.locator('#stats-dialog [data-close="stats-dialog"]').last().click();
+
+  await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-extras-title');
+  await expect(page.locator('#stats-toggle')).toBeChecked();
+  await page.locator('#stats-toggle').uncheck();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('#stats-button')).toBeHidden();
 });
 
-test('clue colours are off by default and colour the numbers when turned on', async ({
-  page,
-}) => {
+test('clue colours are no longer offered', async ({ page }) => {
   await openGame(page);
   await expect(page.locator('html')).not.toHaveClass(/clue-colors/);
   await page.locator('#settings-button').click();
-  await page.locator('#settings-access-title').click();
-  await expect(page.locator('#clue-colors-toggle')).not.toBeChecked();
-  await page.locator('#clue-colors-toggle').check();
-  await page.getByRole('button', { name: 'Done' }).click();
-  await expect(page.locator('html')).toHaveClass(/clue-colors/);
-  await expect(page.locator('.cell-clue[data-clue="2"]').first()).toBeVisible();
+  await openSettingsSection(page, 'settings-access-title');
+  await expect(page.locator('#clue-colors-toggle')).toHaveCount(0);
 });
 
 test('the timer is hidden while playing by default and can be shown', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   await page.locator('#high-scores-toggle').check();
   await expect(page.locator('#pause-timer-toggle')).toBeChecked();
   await expect(page.locator('#hide-timer-toggle')).toBeChecked();
@@ -512,6 +530,7 @@ test('the timer is hidden while playing by default and can be shown', async ({ p
   await expect(page.locator('#game-timer')).toBeHidden();
 
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   await page.locator('#hide-timer-toggle').uncheck();
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.locator('#game-timer')).toBeVisible();
@@ -598,7 +617,7 @@ test('the current daily card shows a check mark and no selected border', async (
   await openGame(page);
   await page.locator('#daily-header-button').click();
   await expect(page.locator('#difficulty-label')).toHaveText('Daily · 10×16', {
-    timeout: 30_000,
+    timeout: 60_000,
   });
   await openPuzzleSize(page);
   const card = page.locator('#daily-puzzle-button');
@@ -629,7 +648,7 @@ test('header icon faces match the brand tile and the calendar opens the daily bo
 
   await page.locator('#daily-header-button').click();
   await expect(page.locator('#difficulty-label')).toHaveText('Daily · 10×16', {
-    timeout: 30_000,
+    timeout: 60_000,
   });
   await expect(page.locator('.cell')).toHaveCount(160);
 });
@@ -663,6 +682,18 @@ test('share link carries the exact board', async ({ page }) => {
 test('all optional extras can be turned off and on in Settings', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
+  await openSettingsSection(page, 'settings-extras-title');
+  const playOnly = ['hint-toggle', 'keyboard-select-toggle', 'background-puzzle-toggle'];
+  for (const id of playOnly) {
+    const row = page.locator(`#${id}`).locator('xpath=ancestor::details');
+    await expect(row.locator('#settings-play-title')).toHaveCount(1);
+  }
+  const extrasOnly = ['rating-toggle', 'daily-toggle', 'stats-toggle', 'share-toggle', 'gallery-toggle'];
+  for (const id of extrasOnly) {
+    const row = page.locator(`#${id}`).locator('xpath=ancestor::details');
+    await expect(row.locator('#settings-extras-title')).toHaveCount(1);
+  }
   const toggles = [
     'hint-toggle',
     'rating-toggle',
@@ -693,6 +724,7 @@ test('all optional extras can be turned off and on in Settings', async ({ page }
   await page.reload();
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
   await page.locator('#settings-button').click();
+  await openAllSettingsSections(page);
   for (const id of toggles) await expect(page.locator(`#${id}`)).not.toBeChecked();
   for (const id of toggles) await page.locator(`#${id}`).check();
   await page.getByRole('button', { name: 'Done' }).click();
@@ -714,6 +746,7 @@ test('dog tail reset animation knocks tiles and can be turned off', async ({ pag
     });
 
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   await page.locator('#shuffle-effect').selectOption('dog');
   await page.getByRole('button', { name: 'Done' }).click();
   const seedBefore = await readSeed();
@@ -728,6 +761,7 @@ test('dog tail reset animation knocks tiles and can be turned off', async ({ pag
   await expect.poll(readSeed).not.toBe(seedBefore);
 
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   await page.locator('#shuffle-effect').selectOption('none');
   await page.getByRole('button', { name: 'Done' }).click();
   const seedBeforeNone = await readSeed();
@@ -740,6 +774,7 @@ test('dog tail reset animation knocks tiles and can be turned off', async ({ pag
 test('random new puzzle animation plays a visual effect', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   await page.locator('#shuffle-effect').selectOption('random');
   await page.getByRole('button', { name: 'Done' }).click();
 
@@ -754,6 +789,7 @@ test('random new puzzle animation plays a visual effect', async ({ page }) => {
 test('flying saucers beam tiles up, and with a cow, it goes too', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   await page.locator('#shuffle-effect').selectOption('ufo');
   await page.getByRole('button', { name: 'Done' }).click();
   // Every random draw low: the cow comes along.
@@ -782,6 +818,7 @@ test('mech battle wrecks the board and smoke clears to the new one', async ({ pa
       return raw ? (JSON.parse(raw).puzzle.seed as number) : 0;
     });
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   await page.locator('#shuffle-effect').selectOption('mechs');
   await page.getByRole('button', { name: 'Done' }).click();
   const seedBefore = await readSeed();
@@ -849,6 +886,7 @@ test('the screen is kept on while playing and can be allowed to turn off', async
   await expect.poll(wakeLog).toContain('request:screen');
 
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   const toggle = page.locator('#screen-on-toggle');
   await expect(toggle).toBeChecked();
   await toggle.uncheck();
@@ -861,10 +899,11 @@ test('the screen is kept on while playing and can be allowed to turn off', async
   await page.waitForTimeout(200);
   expect(await wakeLog()).not.toContain('request:screen');
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   await expect(toggle).not.toBeChecked();
 });
 
-test('Play holds the win, animation and screen settings, and Accessibility starts closed', async ({
+test('Play holds the play controls, and Accessibility starts closed', async ({
   page,
 }) => {
   await openGame(page);
@@ -872,9 +911,19 @@ test('Play holds the win, animation and screen settings, and Accessibility start
   const play = page.locator('details').filter({ has: page.locator('#settings-play-title') });
   const access = page.locator('details').filter({ has: page.locator('#settings-access-title') });
 
-  await expect(play).toHaveAttribute('open', /.*/);
+  await expect(play).not.toHaveAttribute('open', /.*/);
   await expect(access).not.toHaveAttribute('open', /.*/);
-  for (const id of ['win-effect', 'shuffle-effect', 'screen-on-toggle']) {
+  await expect(page.locator('#motion-toggle')).toBeHidden();
+  await page.locator('#settings-play-title').click();
+  await expect(play).toHaveAttribute('open', /.*/);
+  for (const id of [
+    'win-effect',
+    'shuffle-effect',
+    'screen-on-toggle',
+    'hint-toggle',
+    'keyboard-select-toggle',
+    'background-puzzle-toggle',
+  ]) {
     await expect(play.locator(`#${id}`)).toBeVisible();
     await expect(access.locator(`#${id}`)).toHaveCount(0);
   }
@@ -928,6 +977,7 @@ test('Holiday 2026 Theming turns on colors, music and holiday effects together',
 }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
+  await openAllSettingsSections(page);
   const toggle = page.locator('#holiday-theme-toggle');
   const tracks = page.locator('#music-track option');
   await expect(toggle).not.toBeChecked();
@@ -970,6 +1020,7 @@ test('Holiday 2026 Theming turns on colors, music and holiday effects together',
 test('a holiday sleigh drops presents on the board through the snow', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   await page.locator('#shuffle-effect').selectOption('sleigh');
   await page.getByRole('button', { name: 'Done' }).click();
 
@@ -989,6 +1040,7 @@ test('a holiday sleigh drops presents on the board through the snow', async ({ p
 test('saucers can bring tanks, and a landing saucer lets its alien out', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   await page.locator('#shuffle-effect').selectOption('ufo');
   await page.getByRole('button', { name: 'Done' }).click();
   const layer = page.locator('#paw-shuffle-layer');

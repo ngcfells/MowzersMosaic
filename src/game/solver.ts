@@ -507,9 +507,15 @@ export function findForcedStep(
   height: number,
   domains: Int8Array,
   neighborhoods = buildNeighborhoods(width, height),
+  allowTrial = true,
 ): ForcedStep | null {
   const context = buildContext(clues, width, height, neighborhoods);
 
+  // Pick the shortest direct proof: the clue with the fewest unknown squares,
+  // then the smaller clue number, then board order.
+  let best: ForcedStep | null = null;
+  let bestUnknown = Number.POSITIVE_INFINITY;
+  let bestClue = Number.POSITIVE_INFINITY;
   for (const clueIndex of context.activeClues) {
     const clue = clues[clueIndex];
     if (clue === undefined || clue < 0) continue;
@@ -521,14 +527,23 @@ export function findForcedStep(
       else if (value === UNKNOWN) unknown += 1;
     }
     if (unknown === 0 || filled > clue) continue;
+    let candidate: ForcedStep | null = null;
     if (filled === clue) {
       const cell = firstUnknownCell(context, domains, clueIndex);
-      if (cell >= 0) return { clueIndex, cell, value: CLEAR, kind: 'met' };
+      if (cell >= 0) candidate = { clueIndex, cell, value: CLEAR, kind: 'met' };
     } else if (filled + unknown === clue) {
       const cell = firstUnknownCell(context, domains, clueIndex);
-      if (cell >= 0) return { clueIndex, cell, value: FILLED, kind: 'saturated' };
+      if (cell >= 0) candidate = { clueIndex, cell, value: FILLED, kind: 'saturated' };
+    }
+    if (!candidate) continue;
+    if (unknown < bestUnknown || (unknown === bestUnknown && clue < bestClue)) {
+      best = candidate;
+      bestUnknown = unknown;
+      bestClue = clue;
     }
   }
+  if (best) return best;
+  if (!allowTrial) return null;
 
   const candidates: { cell: number; order: number }[] = [];
   for (let cell = 0; cell < domains.length; cell += 1) {

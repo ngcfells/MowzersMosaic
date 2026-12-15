@@ -1,6 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { clickMenuItem, expectMenuItem, openPuzzleSize } from './helpers';
+import {
+  clickMenuItem,
+  expectMenuItem,
+  openAllSettingsSections,
+  openPuzzleSize,
+  openSettingsSection,
+} from './helpers';
 
 async function openGame(page: Page): Promise<void> {
   await page.goto('/');
@@ -47,6 +53,7 @@ async function solveGentle(page: Page): Promise<void> {
 
 async function enableHighScores(page: Page): Promise<void> {
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   const toggle = page.locator('#high-scores-toggle');
   await expect(toggle).not.toBeChecked();
   await toggle.check();
@@ -65,9 +72,8 @@ test('settings, theme, difficulty and help have no WCAG A/AA axe issues', async 
 
   await page.locator('#settings-button').click();
   await expect(page.locator('#settings-dialog')).toBeVisible();
-  await expectNoAxeViolations(page, 'settings');
-  await page.locator('#settings-access-title').click();
-  await expectNoAxeViolations(page, 'settings with Accessibility open');
+  await openAllSettingsSections(page);
+  await expectNoAxeViolations(page, 'settings with all sections open');
   const touchScreen = await page.evaluate(() => navigator.maxTouchPoints > 0);
   if (touchScreen) {
     await expect(page.locator('#zoom-buttons-row')).toBeVisible();
@@ -233,6 +239,7 @@ test('mouse drag gives every square the mark the first square just got', async (
 test('New puzzle sends paws from a random side and reveals the next board', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   await page.locator('#shuffle-effect').selectOption('paws');
   await page.getByRole('button', { name: 'Done' }).click();
   const readSeed = async (): Promise<number> =>
@@ -301,6 +308,7 @@ test('large boards bat whole rows instead of every cell', async ({ page }) => {
   await expect(page.locator('#generating-overlay')).toBeHidden({ timeout: 30_000 });
 
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   await page.locator('#shuffle-effect').selectOption('paws');
   await page.getByRole('button', { name: 'Done' }).click();
   await page.locator('#new-puzzle-button').click();
@@ -320,6 +328,7 @@ test('large boards bat whole rows instead of every cell', async ({ page }) => {
 test('a reload during the paw shuffle keeps the prepared puzzle', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   await page.locator('#shuffle-effect').selectOption('paws');
   await page.getByRole('button', { name: 'Done' }).click();
   const readSeed = async (): Promise<number> =>
@@ -346,6 +355,7 @@ test('a reload during the paw shuffle keeps the prepared puzzle', async ({ page 
 test('random win effect picks a visual effect and shows it in help', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   await page.locator('#win-effect').selectOption('random');
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.locator('#help-win-effect')).toHaveText('Random');
@@ -364,7 +374,8 @@ test('random win effect picks a visual effect and shows it in help', async ({ pa
 test('feedback and win effect settings update help and the win celebration', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
-  await page.locator('#settings-access-title').click();
+  await openSettingsSection(page, 'settings-play-title');
+  await openSettingsSection(page, 'settings-access-title');
   await page.locator('#clue-feedback').selectOption('fade');
   await page.locator('#win-effect').selectOption('stars');
   await expect(page.locator('html')).toHaveClass(/clue-fade/);
@@ -411,6 +422,7 @@ test('green and blue theme presets have no WCAG A/AA axe issues', async ({ page 
   await openGame(page);
   for (const id of ['meadow', 'pine', 'nord', 'fjord', 'tide', 'reef']) {
     await page.locator('#settings-button').click();
+    await openSettingsSection(page, 'settings-theme-title');
     await page.locator(`#preset-strip [data-preset="${id}"]`).click();
     await expect(page.locator(`#preset-strip [data-preset="${id}"]`)).toHaveAttribute(
       'aria-pressed',
@@ -424,6 +436,7 @@ test('green and blue theme presets have no WCAG A/AA axe issues', async ({ page 
 test('Holiday 2026 Theming has no WCAG A/AA axe issues', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-theme-title');
   await page.locator('#holiday-theme-toggle').check();
   await expectNoAxeViolations(page, 'settings with Holiday 2026 Theming');
   await page.getByRole('button', { name: 'Done' }).click();
@@ -635,6 +648,7 @@ test('high scores are off by default and keep saved scores when turned on', asyn
   await expect(page.locator('#win-dialog')).toBeHidden();
 
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   const toggle = page.locator('#high-scores-toggle');
   await expect(toggle).not.toBeChecked();
   await expectNoAxeViolations(page, 'settings with high scores off');
@@ -658,6 +672,7 @@ test('high scores are off by default and keep saved scores when turned on', asyn
   await page.locator('[data-close="scores-dialog"]').first().click();
 
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   await page.locator('#high-scores-toggle').uncheck();
   await page.getByRole('button', { name: 'Done' }).click();
   await expectMenuItem(page.locator('#scores-button'), false);
@@ -668,6 +683,7 @@ test('high scores are off by default and keep saved scores when turned on', asyn
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
   await expectMenuItem(page.locator('#scores-button'), false);
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
   await expect(page.locator('#high-scores-toggle')).not.toBeChecked();
   await page.locator('#high-scores-toggle').check();
   await page.getByRole('button', { name: 'Done' }).click();
@@ -777,6 +793,10 @@ test('a save from before speed scoring stays untimed', async ({ page }) => {
 test('keyboard play and save and resume work', async ({ page }) => {
   await openGame(page);
   await enableHighScores(page);
+  await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
+  await page.locator('#hide-timer-toggle').uncheck();
+  await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.locator('#game-timer')).toBeHidden();
   const first = page.locator('.cell[data-index="0"]');
   await first.focus();
@@ -877,6 +897,7 @@ test('PWA manifest, offline status and iPhone install help', async ({ page }) =>
   await client.detach();
 
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-app-title');
   await expect(page.locator('#install-status')).toHaveText('Saved for offline play.');
   await expect(page.locator('#install-help')).toContainText(/install|home screen/i);
   await expect(page.locator('#install-help')).toContainText('Add to Dock');
@@ -892,6 +913,7 @@ test('PWA manifest, offline status and iPhone install help', async ({ page }) =>
   await page.reload();
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-app-title');
   await expect(page.locator('#install-help')).toContainText('Share');
   await expect(page.locator('#install-help')).toContainText('Add to Home Screen');
   await expect(page.locator('#install-button')).toBeHidden();
@@ -950,6 +972,7 @@ test('custom width and height make a rectangular board', async ({ page }) => {
 test('theme editor blocks and repairs low contrast', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-theme-title');
   await page.locator('#customize-theme-button').click();
   await expect(page.locator('#theme-dialog')).toBeVisible();
 
@@ -1000,6 +1023,7 @@ test('text reflows at 320px with 200 percent text', async ({ page }) => {
   await expect(page.locator('#settings-dialog')).toBeVisible();
   await expectNoPageOverflow('settings');
 
+  await openSettingsSection(page, 'settings-theme-title');
   await page.locator('#customize-theme-button').click();
   await expect(page.locator('#theme-dialog')).toBeVisible();
   const themeBody = page.locator('#theme-dialog .theme-body');

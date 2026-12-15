@@ -32,11 +32,11 @@ describe('first board', () => {
 });
 
 describe('bookmark icon', () => {
-  it('starts on the star and keeps a known choice', () => {
-    expect(sanitizeSettings({}).bookmarkIcon).toBe('star');
-    expect(sanitizeSettings({ bookmarkIcon: 'bookmark' }).bookmarkIcon).toBe('bookmark');
+  it('starts on the ribbon and keeps a known choice', () => {
+    expect(sanitizeSettings({}).bookmarkIcon).toBe('bookmark');
+    expect(sanitizeSettings({ bookmarkIcon: 'star' }).bookmarkIcon).toBe('star');
     expect(sanitizeSettings({ bookmarkIcon: 'flag' }).bookmarkIcon).toBe('flag');
-    expect(sanitizeSettings({ bookmarkIcon: 'book' }).bookmarkIcon).toBe('star');
+    expect(sanitizeSettings({ bookmarkIcon: 'book' }).bookmarkIcon).toBe('bookmark');
   });
 });
 
@@ -64,10 +64,15 @@ describe('custom board settings', () => {
     expect(settings.customHeight).toBe(9);
   });
 
-  it('clamps each custom dimension', () => {
-    const settings = sanitizeSettings({ customWidth: 1, customHeight: 99 });
+  it('clamps each custom dimension and keeps at least 40 percent clues', () => {
+    const settings = sanitizeSettings({
+      customWidth: 1,
+      customHeight: 99,
+      customCluePercent: 15,
+    });
     expect(settings.customWidth).toBe(5);
     expect(settings.customHeight).toBe(30);
+    expect(settings.customCluePercent).toBe(40);
   });
 });
 
@@ -184,17 +189,16 @@ describe('feedback settings', () => {
     expect(sanitizeSettings({ shuffleEffect: 'crab' }).shuffleEffect).toBe('crab');
   });
 
-  it('pauses and hides the timer by default and keeps the stats page off', () => {
+  it('pauses and hides the timer by default and turns the stats page on', () => {
     const defaults = sanitizeSettings({});
     expect(defaults.pauseTimer).toBe(true);
     expect(defaults.hideTimer).toBe(true);
-    expect(defaults.statsEnabled).toBe(false);
-    expect(defaults.clueColors).toBe(false);
+    expect(defaults.statsEnabled).toBe(true);
     expect(sanitizeSettings({ pauseTimer: false }).pauseTimer).toBe(false);
     expect(sanitizeSettings({ hideTimer: false }).hideTimer).toBe(false);
+    expect(sanitizeSettings({ statsEnabled: false }).statsEnabled).toBe(false);
     expect(sanitizeSettings({ statsEnabled: true }).statsEnabled).toBe(true);
-    expect(sanitizeSettings({ clueColors: true }).clueColors).toBe(true);
-    expect(sanitizeSettings({ statsEnabled: 'on' }).statsEnabled).toBe(false);
+    expect('clueColors' in defaults).toBe(false);
   });
 
   it('defaults tile marks off and accepts a random win effect', () => {
