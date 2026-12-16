@@ -1,3 +1,5 @@
+import { FNV_OFFSET, fnvMixWord } from './hash';
+
 export type Random = () => number;
 
 /** Small fast seeded random number generator. */
@@ -20,12 +22,12 @@ export function mulberry32(seed: number): Random {
  * 32-bit field.
  */
 export function randomSeed(): number {
-  let seed = 0x811c9dc5;
+  let seed = FNV_OFFSET;
   let secure = false;
   if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
     const words = crypto.getRandomValues(new Uint32Array(4));
     for (const word of words) {
-      seed = Math.imul(seed ^ word, 0x01000193);
+      seed = fnvMixWord(seed, word);
       seed ^= seed >>> 15;
     }
     secure = true;

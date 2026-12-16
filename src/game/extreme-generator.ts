@@ -7,7 +7,7 @@ import {
 } from './solver';
 import {
   clampBoardSize,
-  clampCluePercent,
+  targetClueCount,
   type DifficultyId,
   type GenerateProgress,
   type Puzzle,
@@ -155,12 +155,7 @@ function restoreForLogic(
   return restored;
 }
 
-/**
- * Prefer to hide 0 and 9 clues, but keep a small random sample of each. A
- * board made from flat blocks has many of these extreme clues, and they are
- * less interesting than the mixed values. Protecting a few keeps them
- * present without letting them crowd out 1 to 8.
- */
+/** The overlay's percent for a phase and the clues hidden so far. */
 function progressPercent(
   clueCount: number,
   targetClues: number,
@@ -266,8 +261,10 @@ function generateAttempt(options: GenerateOptions): Puzzle {
     Array.from({ length: total }, (_, index) => index),
     random,
   );
-  // Try to hide 0 and 9 clues first, but keep one of each so they still
-  // appear now and then.
+  // Prefer to hide 0 and 9 clues, but keep one of each so they still appear
+  // now and then. A board made from flat blocks has many of these extreme
+  // clues, and they are less interesting than the mixed values. Protecting a
+  // few keeps them present without letting them crowd out 1 to 8.
   const keepExtreme = new Set<number>();
   const extremeRank = (index: number) => {
     const clue = allClues?.[index] ?? -1;
@@ -456,11 +453,6 @@ function clueStats(clues: number[]): ClueStats {
     else if (clue === 9) nines += 1;
   }
   return { visible, zeros, nines };
-}
-
-function targetClueCount(total: number, clueRatio: number): number {
-  const targetRatio = clampCluePercent(clueRatio * 100) / 100;
-  return Math.max(4, Math.round(total * targetRatio));
 }
 
 function clueMixScore(stats: ClueStats, targetClues: number): number {

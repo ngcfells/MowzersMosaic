@@ -1,8 +1,8 @@
 import { makeBoardFromSeedText, seedFromText } from './mosaic-maker';
-import { randomSeedText, nextSeedText } from './seeds';
+import { randomSeedText, seedTextFromNumber } from './seeds';
 import {
   clampBoardSize,
-  clampCluePercent,
+  targetClueCount,
   type DifficultyId,
   type GenerateProgress,
   type Puzzle,
@@ -22,18 +22,11 @@ export interface HexGenerateOptions {
   onProgress?: (progress: GenerateProgress) => void;
 }
 
-/** Turn a 32-bit numeric seed into a stable 30-character hex seed. */
-function seedTextFromNumber(seed: number): string {
-  const short = (seed >>> 0).toString(16).padStart(8, '0');
-  return nextSeedText(short);
-}
-
 export function generateHexPuzzle(options: HexGenerateOptions): Puzzle {
   const width = clampBoardSize(options.width);
   const height = clampBoardSize(options.height);
   const total = width * height;
-  const clueRatio = clampCluePercent(options.clueRatio * 100) / 100;
-  const targetClues = Math.max(4, Math.round(total * clueRatio));
+  const targetClues = targetClueCount(total, options.clueRatio);
   const seedText =
     options.seed !== undefined ? seedTextFromNumber(options.seed) : randomSeedText();
   const notify = (progress: GenerateProgress) => options.onProgress?.(progress);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { generateHexPuzzle } from '../src/game/hex-generator';
 import { countToFinish } from '../src/game/mosaic-maker';
-import { generateTafBoard, methodForLevel } from '../src/game/premium';
+import { generatePremiumBoard, generateTafBoard, methodForLevel } from '../src/game/premium';
 import { dailySeed } from '../src/game/share';
 import {
   buildNeighborhoods,
@@ -96,11 +96,10 @@ describe('hexadecimal generator', () => {
     expect(nextDay.clues).not.toEqual(first.clues);
   });
 
-  it('uses the Extreme method only when Extreme is selected, at any board size', () => {
-    expect(methodForLevel('relaxing')).toBe('hex');
-    expect(methodForLevel('thoughtful')).toBe('hex');
-    expect(methodForLevel('challenging')).toBe('hex');
-    expect(methodForLevel('extreme')).toBe('extreme');
+  it('makes every level, Extreme included, with the hexadecimal maker', () => {
+    for (const level of ['relaxing', 'thoughtful', 'challenging', 'extreme'] as const) {
+      expect(methodForLevel(level)).toBe('hex');
+    }
 
     for (const [width, height] of [
       [10, 16],
@@ -112,9 +111,12 @@ describe('hexadecimal generator', () => {
         height,
         timeBudgetMs: 2600,
       });
-      expect(extreme.method).toBe('extreme');
+      expect(extreme.method).toBe('hex');
       expect(extreme.puzzle.tafLevel).toBe('extreme');
-      expect(extreme.puzzle.levelName).toBe('Extreme');
+      // The Taf board the app opens (10x16) lands in the Extreme band. A
+      // larger board that runs out of time is named for the band it is in.
+      if (width === 10) expect(extreme.puzzle.levelName).toBe('Extreme');
+      expect(extreme.puzzle.seedText).toMatch(new RegExp(`^${width}x${height}#[0-9a-f]{30}$`));
       expect(extreme.puzzle.width).toBe(width);
       expect(extreme.puzzle.height).toBe(height);
       const neighborhoods = buildNeighborhoods(width, height);
@@ -139,5 +141,25 @@ describe('hexadecimal generator', () => {
     expect(thoughtful.puzzle.tafLevel).toBe('thoughtful');
     expect(thoughtful.puzzle.seedText).toMatch(/^10x16#[0-9a-f]{30}$/);
     expect(thoughtful.puzzle.clueRatio).toBeGreaterThan(0.2);
+  }, 60_000);
+
+  it('makes Extreme boards harder than Challenging, each with one answer that counting reaches', () => {
+    const seeds = [11, 2026, 31337, 424242, 900001];
+    const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+    const oneStep = { challenging: [] as number[], extreme: [] as number[] };
+    for (const level of ['challenging', 'extreme'] as const) {
+      for (const seed of seeds) {
+        const board = generatePremiumBoard({ level, seed, timeBudgetMs: 2500 });
+        const { clues, width, height } = board.puzzle;
+        expect(board.fits, `${level} ${seed}`).toBe(true);
+        expect(countSolutions(clues, width, height, { limit: 2 }).count).toBe(1);
+        expect(countToFinish(clues, width, height).solved).toBe(true);
+        oneStep[level].push(board.report.bandPercent[0]);
+      }
+    }
+    // Fewer squares fall to one clue alone on every Extreme board than on the
+    // easiest Challenging board, and so on average too.
+    expect(Math.max(...oneStep.extreme)).toBeLessThan(Math.min(...oneStep.challenging));
+    expect(mean(oneStep.extreme)).toBeLessThan(mean(oneStep.challenging));
   }, 60_000);
 });

@@ -1,4 +1,6 @@
+import { fnv1aMixed } from './hash';
 import { sfc32, shuffle, type Random } from './random';
+import { SEED_LENGTH } from './seeds';
 import { buildNeighborhoods, clueValuesFromSolution, type Neighborhoods } from './solver';
 
 /**
@@ -50,27 +52,28 @@ const MAX_PICTURES = 4000;
  * different boards.
  */
 export function seedWords(text: string): [number, number, number, number] {
-  const clean = text.toLowerCase().replace(/[^0-9a-f]/g, '').padEnd(SEED_CHARS, '0').slice(0, SEED_CHARS);
+  const clean = text
+    .toLowerCase()
+    .replace(/[^0-9a-f]/g, '')
+    .padEnd(SEED_LENGTH, '0')
+    .slice(0, SEED_LENGTH);
   const word = (start: number, length: number) => parseInt(clean.slice(start, start + length), 16) >>> 0;
   return [word(0, 8), word(8, 8), word(16, 8), word(24, 6)];
 }
 
-export const SEED_CHARS = 30;
-
 /** Make one board from a seed text, with every character of the text in play. */
-export function makeBoardFromSeedText(text: string, options: MakerOptions): MadeBoard {
+export function makeBoardFromSeedText(
+  text: string,
+  options: MakerOptions,
+  neighborhoods?: Neighborhoods,
+): MadeBoard {
   const [a, b, c, d] = seedWords(text);
-  return makeBoard(options, sfc32(a, b, c, d));
+  return makeBoard(options, sfc32(a, b, c, d), neighborhoods);
 }
 
 /** A 32 bit number for a seed text, so the same text always matches. */
 export function seedFromText(text: string): number {
-  let hash = 0x811c9dc5;
-  for (let index = 0; index < text.length; index += 1) {
-    hash = Math.imul(hash ^ text.charCodeAt(index), 0x01000193);
-    hash ^= hash >>> 15;
-  }
-  return hash >>> 0;
+  return fnv1aMixed(text);
 }
 
 function pictureFor(random: Random, width: number, height: number): number[] {

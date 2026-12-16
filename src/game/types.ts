@@ -153,6 +153,12 @@ export function clampCluePercent(value: number): number {
   return Math.min(65, Math.max(40, Math.round(value)));
 }
 
+/** How many clues a board of this many squares aims to keep: at least 4. */
+export function targetClueCount(total: number, clueRatio: number): number {
+  const targetRatio = clampCluePercent(clueRatio * 100) / 100;
+  return Math.max(4, Math.round(total * targetRatio));
+}
+
 export function difficultyName(
   id: DifficultyId,
   width: number,

@@ -93,16 +93,17 @@ export function clueValuesFromSolution(
   });
 }
 
-function buildContext(
-  clues: number[],
-  width: number,
-  height: number,
-  neighborhoods: Neighborhoods,
-): SolveContext {
-  const total = width * height;
-  const cellClues: number[][] = Array.from({ length: total }, () => []);
-  const activeClues: number[] = [];
+export interface ClueLookup {
+  /** For each square, the clues whose 3x3 area holds it. */
+  cellClues: number[][];
+  /** Every square that shows a clue, in board order. */
+  activeClues: number[];
+}
 
+/** Which clues watch each square, and which squares show a clue. */
+export function buildClueLookup(clues: readonly number[], neighborhoods: Neighborhoods): ClueLookup {
+  const cellClues: number[][] = Array.from({ length: neighborhoods.length }, () => []);
+  const activeClues: number[] = [];
   for (let clueIndex = 0; clueIndex < clues.length; clueIndex += 1) {
     const clue = clues[clueIndex];
     if (clue === undefined || clue < 0) continue;
@@ -111,22 +112,41 @@ function buildContext(
       cellClues[cell]?.push(clueIndex);
     }
   }
+  return { cellClues, activeClues };
+}
 
+function buildContext(
+  clues: number[],
+  width: number,
+  height: number,
+  neighborhoods: Neighborhoods,
+): SolveContext {
+  const total = width * height;
+  const { cellClues, activeClues } = buildClueLookup(clues, neighborhoods);
   return { clues, width, height, total, neighborhoods, cellClues, activeClues };
 }
 
-function initialCounts(context: SolveContext): {
-  filled: Int16Array;
-  unknown: Int16Array;
-} {
-  const filled = new Int16Array(context.clues.length);
-  const unknown = new Int16Array(context.clues.length);
-  for (const clueIndex of context.activeClues) {
-    unknown[clueIndex] = context.neighborhoods[clueIndex]?.length ?? 0;
+/** Set one open square and update the counts of every clue that watches it. */
+function setSquare(
+  context: SolveContext,
+  domains: Domains,
+  filled: Int16Array,
+  unknown: Int16Array,
+  cell: number,
+  value: typeof CLEAR | typeof FILLED,
+  touched: number[],
+  trail?: number[],
+): void {
+  domains[cell] = value;
+  trail?.push(cell);
+  for (const clueIndex of context.cellClues[cell] ?? []) {
+    unknown[clueIndex] = (unknown[clueIndex] ?? 0) - 1;
+    if (value === FILLED) filled[clueIndex] = (filled[clueIndex] ?? 0) + 1;
+    touched.push(clueIndex);
   }
-  return { filled, unknown };
 }
 
+/** Set a square, or report a clash with its value. Returns the clues it touched. */
 function assignCell(
   context: SolveContext,
   domains: Domains,
@@ -137,16 +157,8 @@ function assignCell(
 ): number[] | null {
   const current = domains[cell];
   if (current !== UNKNOWN) return current === value ? [] : null;
-
-  domains[cell] = value;
   const affected: number[] = [];
-  for (const clueIndex of context.cellClues[cell] ?? []) {
-    unknown[clueIndex] = (unknown[clueIndex] ?? 0) - 1;
-    if (value === FILLED) {
-      filled[clueIndex] = (filled[clueIndex] ?? 0) + 1;
-    }
-    affected.push(clueIndex);
-  }
+  setSquare(context, domains, filled, unknown, cell, value, affected);
   return affected;
 }
 
@@ -158,6 +170,7 @@ function propagateFast(
   queue: number[],
   deadline: number,
   failure?: ContradictionDetail,
+  trail?: number[],
 ): 'ok' | 'contradiction' | 'timeout' {
   let loops = 0;
 
@@ -185,24 +198,12 @@ function propagateFast(
     }
     if (unknownCount === 0) continue;
 
-    if (filledCount === clue) {
+    const forced =
+      filledCount === clue ? CLEAR : filledCount + unknownCount === clue ? FILLED : UNKNOWN;
+    if (forced !== UNKNOWN) {
       for (const cell of context.neighborhoods[clueIndex] ?? []) {
         if (domains[cell] !== UNKNOWN) continue;
-        domains[cell] = CLEAR;
-        for (const affectedClue of context.cellClues[cell] ?? []) {
-          unknown[affectedClue] = (unknown[affectedClue] ?? 0) - 1;
-          queue.push(affectedClue);
-        }
-      }
-    } else if (filledCount + unknownCount === clue) {
-      for (const cell of context.neighborhoods[clueIndex] ?? []) {
-        if (domains[cell] !== UNKNOWN) continue;
-        domains[cell] = FILLED;
-        for (const affectedClue of context.cellClues[cell] ?? []) {
-          unknown[affectedClue] = (unknown[affectedClue] ?? 0) - 1;
-          filled[affectedClue] = (filled[affectedClue] ?? 0) + 1;
-          queue.push(affectedClue);
-        }
+        setSquare(context, domains, filled, unknown, cell, forced, queue, trail);
       }
     }
   }
@@ -332,8 +333,8 @@ export function countSolutions(
   const maxNodes = options.maxNodes ?? Number.POSITIVE_INFINITY;
   const neighborhoods = options.neighborhoods ?? buildNeighborhoods(width, height);
   const context = buildContext(clues, width, height, neighborhoods);
-  const { filled, unknown } = initialCounts(context);
   const domains: Domains = new Int8Array(width * height).fill(UNKNOWN);
+  const { filled, unknown } = countsFromDomains(context, domains);
   const queue = context.activeClues.slice();
   const found = search(
     context,
@@ -350,23 +351,6 @@ export function countSolutions(
   return { count: found, timedOut: false };
 }
 
-export function allCluesSatisfied(
-  clues: number[],
-  domains: Domains,
-  neighborhoods: Neighborhoods,
-): boolean {
-  for (let index = 0; index < clues.length; index += 1) {
-    const clue = clues[index];
-    if (clue === undefined || clue < 0) continue;
-    let filled = 0;
-    for (const neighbor of neighborhoods[index] ?? []) {
-      if (domains[neighbor] === FILLED) filled += 1;
-    }
-    if (filled !== clue) return false;
-  }
-  return true;
-}
-
 /**
  * True when the board can be finished with counting plus failed-literal logic.
  * A failed literal is a common human technique: assume one value, follow the
@@ -381,7 +365,7 @@ export function isLogicallySolvable(
 ): boolean {
   const context = buildContext(clues, width, height, neighborhoods);
   const domains: Domains = new Int8Array(width * height).fill(UNKNOWN);
-  const { filled, unknown } = initialCounts(context);
+  const { filled, unknown } = countsFromDomains(context, domains);
   let queue = context.activeClues.slice();
   const maxSteps = domains.length * 3 + 10;
 
@@ -391,48 +375,26 @@ export function isLogicallySolvable(
     if (status !== 'ok') return false;
     if (allActiveCluesMet(context, filled)) return true;
 
+    // Only the square in the tightest block is tried. This is stricter than
+    // the hint, which tries every square, so every board accepted here is one
+    // the hint can finish. Trying every square here was measured (2026-12-15)
+    // to let the Extreme generator keep harder boards whose uniqueness checks
+    // cost far more: 12x12 took 14 s instead of 2.4 s.
     const cell = chooseBranchCell(context, domains, unknown);
     if (cell < 0) return false;
 
     let deduced = false;
     for (const value of [FILLED, CLEAR] as const) {
-      const testDomains = domains.slice();
-      const testFilled = filled.slice();
-      const testUnknown = unknown.slice();
-      const affected = assignCell(
-        context,
-        testDomains,
-        testFilled,
-        testUnknown,
-        cell,
-        value,
-      );
-      if (!affected) continue;
-      const testStatus = propagateFast(
-        context,
-        testDomains,
-        testFilled,
-        testUnknown,
-        affected,
-        deadline,
-      );
-      if (testStatus === 'timeout') return false;
-      if (testStatus === 'contradiction') {
-        const forced = assignCell(
-          context,
-          domains,
-          filled,
-          unknown,
-          cell,
-          value === FILLED ? CLEAR : FILLED,
-        );
-        if (!forced) return false;
-        queue = forced;
-        deduced = true;
-        break;
+      if (!assumingContradicts(context, domains, filled, unknown, cell, value, deadline)) {
+        if (performance.now() > deadline) return false;
+        continue;
       }
+      const forced = assignCell(context, domains, filled, unknown, cell, value === FILLED ? CLEAR : FILLED);
+      if (!forced) return false;
+      queue = forced;
+      deduced = true;
+      break;
     }
-
     if (!deduced) return false;
   }
 
@@ -465,35 +427,51 @@ function firstUnknownCell(
   return -1;
 }
 
+/** Put back every square in the trail, newest first, with its clue counts. */
+function undoSquares(
+  context: SolveContext,
+  domains: Domains,
+  filled: Int16Array,
+  unknown: Int16Array,
+  trail: number[],
+): void {
+  for (let index = trail.length - 1; index >= 0; index -= 1) {
+    const cell = trail[index] ?? -1;
+    const value = domains[cell];
+    domains[cell] = UNKNOWN;
+    for (const clueIndex of context.cellClues[cell] ?? []) {
+      unknown[clueIndex] = (unknown[clueIndex] ?? 0) + 1;
+      if (value === FILLED) filled[clueIndex] = (filled[clueIndex] ?? 0) - 1;
+    }
+  }
+}
+
+/**
+ * Assume one value for an open square and follow the counting rules. Returns
+ * the clue that breaks, or null when nothing breaks. The board and its counts
+ * are changed in place while testing and put back before returning.
+ */
 function assumingContradicts(
   context: SolveContext,
   domains: Domains,
-  baseFilled: Int16Array,
-  baseUnknown: Int16Array,
+  filled: Int16Array,
+  unknown: Int16Array,
   cell: number,
   value: typeof CLEAR | typeof FILLED,
   deadline: number,
 ): TrialReason | null {
-  const testDomains = domains.slice() as Domains;
-  const filled = baseFilled.slice();
-  const unknown = baseUnknown.slice();
-  const affected = assignCell(context, testDomains, filled, unknown, cell, value);
-  if (!affected) return null;
+  if (domains[cell] !== UNKNOWN) return null;
+  const trail: number[] = [];
+  const queue: number[] = [];
+  setSquare(context, domains, filled, unknown, cell, value, queue, trail);
   const failure: ContradictionDetail = {
     clueIndex: -1,
     clue: -1,
     filled: 0,
     unknown: 0,
   };
-  const status = propagateFast(
-    context,
-    testDomains,
-    filled,
-    unknown,
-    affected,
-    deadline,
-    failure,
-  );
+  const status = propagateFast(context, domains, filled, unknown, queue, deadline, failure, trail);
+  undoSquares(context, domains, filled, unknown, trail);
   if (status !== 'contradiction' || failure.clueIndex < 0) return null;
   return { ...failure, assumed: value };
 }
@@ -513,6 +491,7 @@ export function findForcedStep(
   allowTrial = true,
 ): ForcedStep | null {
   const context = buildContext(clues, width, height, neighborhoods);
+  const baseCounts = countsFromDomains(context, domains);
 
   // Pick the shortest direct proof: the clue with the fewest unknown squares,
   // then the smaller clue number, then board order.
@@ -522,13 +501,8 @@ export function findForcedStep(
   for (const clueIndex of context.activeClues) {
     const clue = clues[clueIndex];
     if (clue === undefined || clue < 0) continue;
-    let filled = 0;
-    let unknown = 0;
-    for (const cell of context.neighborhoods[clueIndex] ?? []) {
-      const value = domains[cell];
-      if (value === FILLED) filled += 1;
-      else if (value === UNKNOWN) unknown += 1;
-    }
+    const filled = baseCounts.filled[clueIndex] ?? 0;
+    const unknown = baseCounts.unknown[clueIndex] ?? 0;
     if (unknown === 0 || filled > clue) continue;
     let candidate: ForcedStep | null = null;
     if (filled === clue) {
@@ -554,11 +528,8 @@ export function findForcedStep(
     let order = Number.POSITIVE_INFINITY;
     let clue = Number.POSITIVE_INFINITY;
     for (const clueIndex of context.cellClues[cell] ?? []) {
-      const unknown = context.neighborhoods[clueIndex]?.reduce(
-        (count, neighbour) => count + (domains[neighbour] === UNKNOWN ? 1 : 0),
-        0,
-      );
-      if (unknown === undefined || unknown <= 0) continue;
+      const unknown = baseCounts.unknown[clueIndex] ?? 0;
+      if (unknown <= 0) continue;
       const clueValue = clues[clueIndex] ?? 0;
       if (unknown < order || (unknown === order && clueValue < clue)) {
         order = unknown;
@@ -577,7 +548,6 @@ export function findForcedStep(
   // Test every square that touches a clue. A short time limit or a small
   // candidate cap can run out on a phone or a busy board while the marks are
   // still good, and falsely tell the player there is no step.
-  const baseCounts = countsFromDomains(context, domains);
   const deadline = Number.POSITIVE_INFINITY;
   for (const candidate of candidates) {
     const filledReason = assumingContradicts(
@@ -621,15 +591,4 @@ export function findForcedStep(
   }
 
   return null;
-}
-
-/** A readable text form used by tests and debugging. */
-export function domainsToText(domains: Domains, width: number): string {
-  let output = '';
-  for (let index = 0; index < domains.length; index += 1) {
-    const value = domains[index];
-    output += value === FILLED ? '#' : value === CLEAR ? '.' : '?';
-    if ((index + 1) % width === 0) output += '\n';
-  }
-  return output;
 }

@@ -1,4 +1,4 @@
-import { buildNeighborhoods, type Neighborhoods } from './solver';
+import { buildClueLookup, buildNeighborhoods, type Neighborhoods } from './solver';
 
 /**
  * Taf Fells' logical steps, as agreed:
@@ -83,17 +83,13 @@ export function measureDepth(
   const areaSize = new Int16Array(total);
   const clearFired = new Uint8Array(total);
   const fillFired = new Uint8Array(total);
-  const cellClues: number[][] = Array.from({ length: total }, () => []);
-  const activeClues: number[] = [];
+  const { cellClues, activeClues } = buildClueLookup(Array.from(given), neighborhoods);
 
-  for (let index = 0; index < total; index += 1) {
+  for (const index of activeClues) {
     const clue = given[index] ?? -1;
-    if (clue < 0) continue;
     const area = neighborhoods[index] ?? [];
     areaSize[index] = area.length;
     if (clue > area.length) conflict = true;
-    activeClues.push(index);
-    for (const cell of area) cellClues[cell]?.push(index);
   }
 
   const checkClue = (index: number): number => {

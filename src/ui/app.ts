@@ -85,7 +85,6 @@ import {
   type Puzzle,
 } from '../game/types';
 import {
-  EXTREME_TIME_BUDGET_MS,
   TAF_BOARD,
   TAF_BOARD_TIME_BUDGET_MS,
   TAF_LEVELS,
@@ -2340,8 +2339,8 @@ export class MosaicApp {
       height: TAF_BOARD.height,
       clueRatio: 0.4,
       difficulty: 'custom',
-      timeBudgetMs:
-        taf.level === 'extreme' ? EXTREME_TIME_BUDGET_MS : TAF_BOARD_TIME_BUDGET_MS,
+      // Every level, Extreme included, is a hexadecimal board search.
+      timeBudgetMs: TAF_BOARD_TIME_BUDGET_MS,
       taf,
     };
   }

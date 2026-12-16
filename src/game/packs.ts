@@ -1,3 +1,4 @@
+import { fnv1a } from './hash';
 import { clueValuesFromSolution } from './solver';
 import type { Puzzle } from './types';
 import { ANIMALS } from './packs/animals';
@@ -37,14 +38,7 @@ export function findPicture(pack: PuzzlePack, id: string): PackPicture | undefin
 }
 
 /** A stable seed per picture, so the same picture makes the same board. */
-function seedFor(text: string): number {
-  let hash = 0x811c9dc5;
-  for (let index = 0; index < text.length; index += 1) {
-    hash ^= text.charCodeAt(index);
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  return hash >>> 0;
-}
+const seedFor = fnv1a;
 
 /**
  * A board whose solution is the picture. Every square keeps its clue, so the

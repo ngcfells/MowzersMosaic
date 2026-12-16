@@ -1,4 +1,5 @@
-import { MAX_BOARD_SIZE, MIN_BOARD_SIZE } from './types';
+import { FNV_OFFSET, fnvMixWord } from './hash';
+import { isBoardSide } from './types';
 
 /**
  * A seed is a size and 30 hexadecimal characters, like
@@ -27,14 +28,7 @@ export function parseSeedText(text: string): ParsedSeed | null {
   if (match) {
     const width = Number(match[1]);
     const height = Number(match[2]);
-    if (
-      width < MIN_BOARD_SIZE ||
-      width > MAX_BOARD_SIZE ||
-      height < MIN_BOARD_SIZE ||
-      height > MAX_BOARD_SIZE
-    ) {
-      return null;
-    }
+    if (!isBoardSide(width) || !isBoardSide(height)) return null;
     return { width, height, seed: match[3] ?? '' };
   }
   if (SEED_PATTERN.test(trimmed)) {
@@ -50,13 +44,13 @@ const toHex = (value: number) => (value >>> 0).toString(16).padStart(8, '0');
  * look unrelated to each other and to the seed the caller gave.
  */
 export function nextSeedText(seed: string): string {
-  let a = 0x811c9dc5;
+  let a = FNV_OFFSET;
   let b = 0x9e3779b9;
   let c = 0x85ebca6b;
   let d = 0xc2b2ae35;
   for (let index = 0; index < seed.length; index += 1) {
     const code = seed.charCodeAt(index);
-    a = Math.imul(a ^ code, 0x01000193);
+    a = fnvMixWord(a, code);
     b = Math.imul(b + code, 0x7feb352d) ^ (b >>> 13);
     c = Math.imul(c ^ (code + index), 0x27d4eb2f) ^ (c >>> 11);
     d = Math.imul(d + (code << index % 8), 0x165667b1) ^ (d >>> 15);
@@ -66,6 +60,11 @@ export function nextSeedText(seed: string): string {
   c ^= c >>> 13;
   d ^= d >>> 14;
   return `${toHex(a)}${toHex(b)}${toHex(c)}${toHex(d)}`.slice(0, SEED_LENGTH);
+}
+
+/** Turn a 32-bit numeric seed into a stable 30-character hex seed. */
+export function seedTextFromNumber(seed: number): string {
+  return nextSeedText((seed >>> 0).toString(16).padStart(8, '0'));
 }
 
 /** A fresh 30 character seed from the device's secure random source. */

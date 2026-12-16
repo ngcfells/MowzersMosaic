@@ -1,9 +1,9 @@
 import { measureDepth, type DepthReport } from './depth';
-import { generateExtremePuzzle } from './extreme-generator';
+// The isolated Extreme generator is no longer called (see methodForLevel).
+// import { generateExtremePuzzle } from './extreme-generator';
 import { makeBoardFromSeedText, seedFromText } from './mosaic-maker';
-import { buildNeighborhoods, countSolutions } from './solver';
+import { buildNeighborhoods, countSolutions, type Neighborhoods } from './solver';
 import {
-  EXTREME_TIME_BUDGET_MS,
   TAF_BOARD,
   TAF_BOARD_TIME_BUDGET_MS,
   TAF_LEVELS,
@@ -11,19 +11,18 @@ import {
   type TafLevel,
 } from './taf-levels';
 import {
-  SEED_LENGTH,
   formatSeed,
   nextSeedText,
   parseSeedText,
   randomSeedText,
+  seedTextFromNumber,
 } from './seeds';
 import { clampBoardSize, type Puzzle } from './types';
 
 /**
  * The four levels T. Fells uses. A board is placed in a level by its measured
- * step mix, not by its clue count. Relaxing to Challenging come from the
- * hexadecimal Mosaic maker. Extreme uses the Extreme generator. User-facing
- * level choices go through generateTafBoard below.
+ * step mix, not by its clue count. All four come from the hexadecimal Mosaic
+ * maker. User-facing level choices go through generateTafBoard below.
  */
 export { TAF_LEVELS, TAF_LEVEL_NAMES, isTafLevel, type TafLevel } from './taf-levels';
 
@@ -42,8 +41,7 @@ export interface LevelTarget {
  * The share of squares that fall to one clue alone decides the band. On 10x16
  * boards it ran from 2.5% to 28.8%, and her premium example (618184324877093)
  * sits at 7.5%, the low (easier) end of Challenging, just under Thoughtful.
- * The Extreme band remains here for size scaling and measurement checks; a
- * player's Extreme choice uses the Extreme generator instead.
+ * A player's Extreme choice is a board from the Extreme band.
  */
 export const LEVEL_TARGETS: Record<TafLevel, LevelTarget> = {
   relaxing: { oneMin: 12.5, oneMax: 100 },
@@ -140,6 +138,8 @@ export interface PremiumBoard {
   report: DepthReport;
   /** True when the mix is inside the level's band. */
   fits: boolean;
+  /** The band the board's measured mix sits in, or null when it fits none. */
+  measuredLevel: TafLevel | null;
   attempts: number;
   clueCount: number;
 }
@@ -161,10 +161,16 @@ export function timeBudgetFor(width: number, height: number): number {
 }
 
 /** One board from one seed, with its measured mix. */
-function boardFromSeed(seed: string, width: number, height: number): PremiumBoard | null {
-  const board = makeBoardFromSeedText(seed, { width, height, aggressive: true });
-  const report = measureDepth(board.clues, width, height);
-  const neighborhoods = buildNeighborhoods(width, height);
+function boardFromSeed(
+  seed: string,
+  width: number,
+  height: number,
+  neighborhoods: Neighborhoods = buildNeighborhoods(width, height),
+): PremiumBoard | null {
+  const board = makeBoardFromSeedText(seed, { width, height, aggressive: true }, neighborhoods);
+  const report = measureDepth(board.clues, width, height, neighborhoods);
+  // Plain counting already finishes every maker board, which proves it has one
+  // answer; this check is a cheap guard that keeps that promise explicit.
   const unique = countSolutions(board.clues, width, height, { limit: 2, neighborhoods });
   if (unique.timedOut || unique.count !== 1) return null;
   const total = width * height;
@@ -182,6 +188,7 @@ function boardFromSeed(seed: string, width: number, height: number): PremiumBoar
   return {
     puzzle,
     level: level ?? 'extreme',
+    measuredLevel: level,
     seed,
     seedText: formatSeed(width, height, seed),
     report,
@@ -195,7 +202,7 @@ function boardFromSeed(seed: string, width: number, height: number): PremiumBoar
  * Make a hexadecimal board inside one measured band. Seeds are tried in order
  * until a board's mix is inside the band. Because each board is a plain function
  * of its seed, the seed that comes back rebuilds the same board. Player choices
- * use generateTafBoard below, which sends Extreme to the Extreme generator.
+ * go through generateTafBoard below.
  */
 export function generatePremiumBoard(options: PremiumOptions): PremiumBoard {
   const width = clampBoardSize(options.width ?? 10);
@@ -204,11 +211,10 @@ export function generatePremiumBoard(options: PremiumOptions): PremiumBoard {
   if (typeof options.seed === 'string' && given === null) {
     throw new Error(`Not a seed: ${options.seed}`);
   }
+  // A number becomes seed text the same way the hexadecimal maker does it.
   let seed =
     given?.seed ??
-    (typeof options.seed === 'number'
-      ? (options.seed >>> 0).toString(16).padStart(SEED_LENGTH, '0')
-      : randomSeedText());
+    (typeof options.seed === 'number' ? seedTextFromNumber(options.seed) : randomSeedText());
   const target = LEVEL_TARGETS[options.level];
   const maxAttempts = Math.max(1, options.maxAttempts ?? MAX_ATTEMPTS);
   const budget = Math.max(
@@ -218,17 +224,24 @@ export function generatePremiumBoard(options: PremiumOptions): PremiumBoard {
       : timeBudgetFor(width, height),
   );
   const startedAt = performance.now();
+  const neighborhoods = buildNeighborhoods(width, height);
   let fallback: PremiumBoard | null = null;
+  let fallbackDistance = Number.POSITIVE_INFINITY;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     let board: PremiumBoard | null = null;
     try {
-      board = boardFromSeed(seed, width, height);
+      board = boardFromSeed(seed, width, height, neighborhoods);
     } catch {
       // Some seeds make no counting board, mostly on very thin boards.
     }
     if (board) {
-      fallback = { ...board, attempts: attempt };
+      // When no board fits in time, keep the one closest to the band.
+      const distance = bandDistance(board.report, target);
+      if (distance < fallbackDistance) {
+        fallback = { ...board, attempts: attempt };
+        fallbackDistance = distance;
+      }
       if (mixFitsLevel(board.report, target).fits) {
         return { ...board, level: options.level, fits: true, attempts: attempt };
       }
@@ -239,6 +252,27 @@ export function generatePremiumBoard(options: PremiumOptions): PremiumBoard {
 
   if (!fallback) throw new Error('Could not make a premium board.');
   return { ...fallback, level: options.level, fits: false };
+}
+
+/**
+ * How far a mix sits outside a level's band, in one-step percent points on
+ * the 10x16 scale. Zero inside the band; a clue conflict is infinitely far.
+ */
+function bandDistance(report: DepthReport, target: LevelTarget): number {
+  if (report.conflict) return Number.POSITIVE_INFINITY;
+  const one = sizeAdjustedOneShare(report);
+  if (one < target.oneMin) return target.oneMin - one;
+  if (one > target.oneMax) return one - target.oneMax;
+  return 0;
+}
+
+/**
+ * The level name a board should show: the level it was made for when it fits,
+ * else the level its measured mix really sits in, so a replay of its seed
+ * shows the same name.
+ */
+function shownLevel(board: PremiumBoard): TafLevel {
+  return board.fits ? board.level : (board.measuredLevel ?? board.level);
 }
 
 /**
@@ -255,9 +289,15 @@ export function replayPremiumBoard(seedText: string): PremiumBoard {
 
 export type GenerationMethod = 'hex' | 'extreme';
 
-/** Extreme is the only level that uses the Extreme generation method. */
-export function methodForLevel(level: TafLevel): GenerationMethod {
-  return level === 'extreme' ? 'extreme' : 'hex';
+/**
+ * Every level, Extreme included, now uses the hexadecimal Mosaic maker and
+ * its measured band (owner's choice, 2026-12-15). The isolated Extreme
+ * generator stays in extreme-generator.ts but is no longer called; the old
+ * routing is kept below for reference.
+ */
+export function methodForLevel(_level: TafLevel): GenerationMethod {
+  // return _level === 'extreme' ? 'extreme' : 'hex';
+  return 'hex';
 }
 
 export interface TafBoardOptions {
@@ -274,9 +314,9 @@ export interface TafBoardResult {
 }
 
 /**
- * Make a board for one level. The board size does not change the method:
- * Extreme always uses the Extreme generator, and every other level uses the
- * hexadecimal Mosaic maker.
+ * Make a board for one level with the hexadecimal Mosaic maker: seeds are
+ * tried until the measured mix sits in the level's band. Every level, Extreme
+ * included, gives a seed that replays the exact board.
  */
 export function generateTafBoard(options: TafBoardOptions): TafBoardResult {
   if (options.seedText) {
@@ -293,32 +333,29 @@ export function generateTafBoard(options: TafBoardOptions): TafBoardResult {
   }
 
   const method = methodForLevel(options.level);
-  if (method === 'extreme') {
-    const width = clampBoardSize(options.width ?? TAF_BOARD.width);
-    const height = clampBoardSize(options.height ?? TAF_BOARD.height);
-    const requested = options.timeBudgetMs;
-    const budget = Math.min(
-      EXTREME_TIME_BUDGET_MS,
-      typeof requested === 'number' && Number.isFinite(requested)
-        ? Math.max(400, requested)
-        : EXTREME_TIME_BUDGET_MS,
-    );
-    const puzzle = generateExtremePuzzle({
-      width,
-      height,
-      clueRatio: 0.4,
-      difficulty: 'custom',
-      timeBudgetMs: budget,
-    });
-    return {
-      puzzle: {
-        ...puzzle,
-        levelName: TAF_LEVEL_NAMES.extreme,
-        tafLevel: 'extreme',
-      },
-      method,
-    };
-  }
+  // The isolated Extreme generator, no longer used (see methodForLevel):
+  // if (method === 'extreme') {
+  //   const width = clampBoardSize(options.width ?? TAF_BOARD.width);
+  //   const height = clampBoardSize(options.height ?? TAF_BOARD.height);
+  //   const requested = options.timeBudgetMs;
+  //   const budget = Math.min(
+  //     EXTREME_TIME_BUDGET_MS,
+  //     typeof requested === 'number' && Number.isFinite(requested)
+  //       ? Math.max(400, requested)
+  //       : EXTREME_TIME_BUDGET_MS,
+  //   );
+  //   const puzzle = generateExtremePuzzle({
+  //     width,
+  //     height,
+  //     clueRatio: 0.4,
+  //     difficulty: 'custom',
+  //     timeBudgetMs: budget,
+  //   });
+  //   return {
+  //     puzzle: { ...puzzle, levelName: TAF_LEVEL_NAMES.extreme, tafLevel: 'extreme' },
+  //     method,
+  //   };
+  // }
 
   const board = generatePremiumBoard({
     level: options.level,
@@ -326,11 +363,14 @@ export function generateTafBoard(options: TafBoardOptions): TafBoardResult {
     height: options.height ?? TAF_BOARD.height,
     timeBudgetMs: options.timeBudgetMs,
   });
+  // A board that missed its band in the time allowed is named for the band it
+  // is really in, the same name a replay of its seed shows. It keeps the
+  // requested level, so New puzzle stays in that level.
   return {
     puzzle: {
       ...board.puzzle,
       seedText: board.seedText,
-      levelName: TAF_LEVEL_NAMES[board.level],
+      levelName: TAF_LEVEL_NAMES[shownLevel(board)],
       tafLevel: board.level,
     },
     method,

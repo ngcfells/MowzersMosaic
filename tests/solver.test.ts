@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { mulberry32 } from '../src/game/random';
 import {
   CLEAR,
   FILLED,
   UNKNOWN,
-  allCluesSatisfied,
   buildNeighborhoods,
   clueValuesFromSolution,
   countSolutions,
@@ -54,15 +54,43 @@ describe('solver', () => {
     expect(result.count).toBe(2);
   });
 
-  it('checks all clues against a candidate board', () => {
-    const size = 5;
-    const solution = filledBoard(size);
-    const clues = clueValuesFromSolution(solution, size, size);
-    const neighborhoods = buildNeighborhoods(size, size);
-    const domains = Int8Array.from(solution);
-    expect(allCluesSatisfied(clues, domains, neighborhoods)).toBe(true);
-    domains[0] = 0;
-    expect(allCluesSatisfied(clues, domains, neighborhoods)).toBe(false);
+  it('accepts only boards the hint can walk through', () => {
+    const random = mulberry32(20261215);
+    let accepted = 0;
+    let rejected = 0;
+    for (let trial = 0; trial < 160; trial += 1) {
+      const width = 6;
+      const height = 7;
+      const total = width * height;
+      const neighborhoods = buildNeighborhoods(width, height);
+      const solution = Array.from({ length: total }, () => (random() < 0.45 ? 1 : 0));
+      const clues = clueValuesFromSolution(solution, width, height, neighborhoods).map((clue) =>
+        random() < (trial % 2 === 0 ? 0.9 : 0.45) ? clue : -1,
+      );
+
+      // Walk the board one hint step at a time.
+      const domains = new Int8Array(total).fill(UNKNOWN);
+      for (let step = 0; step < total; step += 1) {
+        const forced = findForcedStep(clues, width, height, domains, neighborhoods);
+        if (!forced) break;
+        domains[forced.cell] = forced.value;
+      }
+      const watched = new Set<number>();
+      clues.forEach((clue, index) => {
+        if (clue >= 0) for (const cell of neighborhoods[index] ?? []) watched.add(cell);
+      });
+      const walked = [...watched].every((cell) => domains[cell] !== UNKNOWN);
+
+      // The generator's check is the stricter of the two: whatever it
+      // accepts, the hint finishes. (The hint may finish more.)
+      const solvable = isLogicallySolvable(clues, width, height, neighborhoods);
+      if (solvable) expect(walked, `trial ${trial}`).toBe(true);
+      if (solvable) accepted += 1;
+      else rejected += 1;
+    }
+    // The sample covers both outcomes.
+    expect(accepted).toBeGreaterThan(0);
+    expect(rejected).toBeGreaterThan(0);
   });
 
   it('finds a square that a met clue proves clear', () => {
