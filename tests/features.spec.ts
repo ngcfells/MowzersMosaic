@@ -753,24 +753,27 @@ test('the puzzle menu pairs any size with any level and remembers both', async (
   const width = page.locator('#custom-width');
   const height = page.locator('#custom-height');
 
-  await expect(size('large')).toHaveAttribute('aria-pressed', 'true');
-  await expect(level('relaxing')).toHaveAttribute('aria-pressed', 'true');
+  await expect(size('large')).toBeChecked();
+  await expect(level('relaxing')).toBeChecked();
   await expect(page.locator('#custom-difficulty-field')).toBeHidden();
   for (const id of ['small', 'medium', 'large', 'extra-large', 'custom']) {
     await expect(size(id)).toBeVisible();
   }
 
-  // Each difficulty tile names the size picked above it.
-  await expect(level('relaxing')).toContainText('Large · 10 × 16');
-  // Small at Extreme.
-  await size('small').click();
-  for (const id of ['relaxing', 'thoughtful', 'challenging', 'extreme']) {
-    await expect(level(id)).toContainText('Small · 6 × 10');
-    await expect(level(id)).not.toContainText('10 × 16');
+  // Both choices and Start fit on one screen, so it is plain both are needed.
+  for (const locator of [size('custom'), level('extreme'), page.locator('#start-puzzle-button')]) {
+    await expect(locator).toBeInViewport({ ratio: 1 });
   }
+  // Size and Difficulty are radio groups, with the help above each.
+  await expect(page.locator('#size-help')).toBeVisible();
+  await expect(page.locator('#taf-level-help')).toBeVisible();
+  await expect(page.locator('#difficulty-note')).toContainText('Large · Relaxing');
+  // Small at Extreme: the summary follows the size picked.
+  await size('small').click();
+  await expect(page.locator('#difficulty-note')).toContainText('Small · Relaxing: a 6 × 10 board');
   await level('extreme').click();
-  await expect(level('extreme')).toHaveAttribute('aria-pressed', 'true');
-  await expect(level('relaxing')).toHaveAttribute('aria-pressed', 'false');
+  await expect(level('extreme')).toBeChecked();
+  await expect(level('relaxing')).not.toBeChecked();
   await expect(page.locator('#difficulty-note')).toContainText('Small · Extreme');
   await page.locator('#start-puzzle-button').click();
   await expect(page.locator('.cell')).toHaveCount(60, { timeout: 30_000 });
@@ -784,8 +787,8 @@ test('the puzzle menu pairs any size with any level and remembers both', async (
   await page.reload();
   await expect(page.locator('.cell')).toHaveCount(60, { timeout: 30_000 });
   await openPuzzleSize(page);
-  await expect(size('small')).toHaveAttribute('aria-pressed', 'true');
-  await expect(level('extreme')).toHaveAttribute('aria-pressed', 'true');
+  await expect(size('small')).toBeChecked();
+  await expect(level('extreme')).toBeChecked();
 
   // A custom size takes a level too.
   await size('custom').click();
@@ -800,7 +803,6 @@ test('the puzzle menu pairs any size with any level and remembers both', async (
     element.value = '8';
     element.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  await expect(level('extreme')).toContainText('Custom · 12 × 8');
   await expect(page.locator('#difficulty-note')).toContainText('Custom 12×8 · Extreme');
   await page.locator('#start-puzzle-button').click();
   await expect(page.locator('.cell')).toHaveCount(96, { timeout: 30_000 });
@@ -808,7 +810,7 @@ test('the puzzle menu pairs any size with any level and remembers both', async (
 
   // Setting the clue amount by hand turns the levels off.
   await openPuzzleSize(page);
-  await expect(size('custom')).toHaveAttribute('aria-pressed', 'true');
+  await expect(size('custom')).toBeChecked();
   await expect(width).toHaveValue('12');
   await expect(height).toHaveValue('8');
   await expect(page.locator('#custom-clues')).toBeDisabled();
@@ -884,6 +886,42 @@ test('share link carries the exact board', async ({ page }) => {
     return raw ? (JSON.parse(raw).puzzle.clues as number[]).join(',') : '';
   });
   expect(after).toBe(before);
+});
+
+test('Restart this puzzle starts the same board over after asking', async ({ page }) => {
+  test.setTimeout(90_000);
+  const saved = () =>
+    page.evaluate(() => {
+      const raw = localStorage.getItem('mosaic-plus-game-v1');
+      const game = raw ? JSON.parse(raw) : null;
+      return {
+        clues: game ? (game.puzzle.clues as number[]).join(',') : '',
+        marked: game ? (game.cells as number[]).filter((cell) => cell !== 0).length : 0,
+      };
+    });
+
+  await openGame(page);
+  const before = await saved();
+  await page.locator('.cell').nth(0).click();
+  await page.locator('.cell').nth(1).click();
+  await page.locator('#hint-button').click();
+  await expect(page.locator('#hint-button')).toHaveText('Hint (2)');
+  await expect.poll(async () => (await saved()).marked).toBeGreaterThan(0);
+
+  // Keep playing leaves the board as it was.
+  await clickMenuItem(page, 'restart-puzzle-button');
+  await expect(page.locator('#confirm-dialog')).toContainText('Restart this puzzle?');
+  await page.locator('#confirm-cancel').click();
+  expect((await saved()).marked).toBeGreaterThan(0);
+
+  // Restart clears every mark, gives the hints back and keeps the same clues.
+  await clickMenuItem(page, 'restart-puzzle-button');
+  await page.locator('#confirm-ok').click();
+  await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 30_000 });
+  await expect.poll(async () => (await saved()).marked).toBe(0);
+  expect((await saved()).clues).toBe(before.clues);
+  await expect(page.locator('#hint-button')).toHaveText('Hint (3)');
+  await expect(page.locator('.cell[aria-label*="filled"]')).toHaveCount(0);
 });
 
 test('a shared link asks before replacing a board in progress', async ({ page }) => {

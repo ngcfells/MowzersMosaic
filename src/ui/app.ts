@@ -417,6 +417,7 @@ export class MosaicApp {
   private readonly appMenu = byId<HTMLElement>('app-menu');
   private readonly menuButton = byId<HTMLButtonElement>('menu-button');
   private readonly menuPuzzleButton = byId<HTMLButtonElement>('menu-puzzle-button');
+  private readonly restartPuzzleButton = byId<HTMLButtonElement>('restart-puzzle-button');
   private readonly collapseHeaderButton = byId<HTMLButtonElement>('collapse-header-button');
   private readonly expandHeaderButton = byId<HTMLButtonElement>('expand-header-button');
   private readonly bookmarkButton = byId<HTMLButtonElement>('bookmark-button');
@@ -865,43 +866,66 @@ export class MosaicApp {
     }
   }
 
-  /** The size cards: the four presets, then Custom. */
-  private buildDifficultyList(): void {
-    this.difficultyPresetList.replaceChildren();
-    const card = (id: DifficultyId, name: string, size: string, blurb: string) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'difficulty-card';
-      button.dataset.difficulty = id;
-      button.setAttribute('aria-pressed', 'false');
-      button.innerHTML = `
-        <span class="difficulty-card-name">${name}</span>
-        <span class="difficulty-card-size">${size}</span>
-        <span class="difficulty-card-blurb">${blurb}</span>
-      `;
-      this.difficultyPresetList.append(button);
-    };
-    for (const preset of DIFFICULTY_PRESETS) {
-      card(preset.id, preset.name, `${preset.width} × ${preset.height}`, preset.blurb);
-    }
-    card('custom', 'Custom', 'Any size', 'Choose the width and height, from 5 to 30 squares.');
+  /** One radio button with a name and a short line under it. */
+  private choiceOption(
+    group: string,
+    value: string,
+    name: string,
+    meta: string,
+    data: Record<string, string>,
+  ): HTMLLabelElement {
+    const label = document.createElement('label');
+    label.className = 'choice-option';
+    const input = document.createElement('input');
+    input.type = 'radio';
+    input.name = group;
+    input.value = value;
+    Object.assign(input.dataset, data);
+    const text = document.createElement('span');
+    text.className = 'choice-text';
+    const title = document.createElement('span');
+    title.className = 'choice-name';
+    title.textContent = name;
+    const line = document.createElement('span');
+    line.className = 'choice-meta';
+    line.textContent = meta;
+    text.append(title, line);
+    label.append(input, text);
+    return label;
   }
 
-  /** The four level cards. A level is picked here and started with Start puzzle. */
+  /** The Size radio buttons: the four presets, then Custom. */
+  private buildDifficultyList(): void {
+    this.difficultyPresetList.replaceChildren();
+    for (const preset of DIFFICULTY_PRESETS) {
+      this.difficultyPresetList.append(
+        this.choiceOption('board-size', preset.id, preset.name, `${preset.width} × ${preset.height}`, {
+          difficulty: preset.id,
+        }),
+      );
+    }
+    this.difficultyPresetList.append(
+      this.choiceOption('board-size', 'custom', 'Custom', 'Any size', {
+        difficulty: 'custom',
+      }),
+    );
+  }
+
+  /** The Difficulty radio buttons, easiest first. */
   private buildTafLevels(): void {
     this.tafLevelList.replaceChildren();
+    const order: Record<TafLevel, string> = {
+      relaxing: 'Easiest',
+      thoughtful: 'Easy',
+      challenging: 'Hard',
+      extreme: 'Hardest',
+    };
     for (const level of TAF_LEVELS) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'difficulty-card';
-      button.dataset.tafLevel = level;
-      button.setAttribute('aria-pressed', 'false');
-      button.innerHTML = `
-        <span class="difficulty-card-name">${TAF_LEVEL_NAMES[level]}</span>
-        <span class="difficulty-card-size" data-level-size></span>
-        <span class="difficulty-card-blurb">${TAF_LEVEL_BLURBS[level]}</span>
-      `;
-      this.tafLevelList.append(button);
+      this.tafLevelList.append(
+        this.choiceOption('board-difficulty', level, TAF_LEVEL_NAMES[level], order[level], {
+          tafLevel: level,
+        }),
+      );
     }
   }
 
@@ -1365,11 +1389,10 @@ export class MosaicApp {
       if (this.scoreStatus.textContent) this.scoreStatus.textContent = '';
     });
 
-    this.difficultyPresetList.addEventListener('click', (event) => {
+    this.difficultyPresetList.addEventListener('change', (event) => {
       const target = event.target;
-      if (!(target instanceof Element)) return;
-      const card = target.closest<HTMLButtonElement>('[data-difficulty]');
-      const difficulty = card?.dataset.difficulty as DifficultyId | undefined;
+      if (!(target instanceof HTMLInputElement)) return;
+      const difficulty = target.dataset.difficulty as DifficultyId | undefined;
       if (!difficulty) return;
       this.selectedDifficulty = difficulty;
       this.syncDifficultySelection();
@@ -1387,12 +1410,11 @@ export class MosaicApp {
     this.customCluesInput.addEventListener('input', updateCustom);
     this.customClueToggle.addEventListener('change', updateCustom);
     this.startPuzzleButton.addEventListener('click', () => this.startSelectedPuzzle());
-    this.tafLevelList.addEventListener('click', (event) => {
+    this.tafLevelList.addEventListener('change', (event) => {
       const target = event.target;
-      if (!(target instanceof Element)) return;
-      const card = target.closest<HTMLButtonElement>('[data-taf-level]');
-      const level = card?.dataset.tafLevel;
-      if (!isTafLevel(level) || card?.disabled) return;
+      if (!(target instanceof HTMLInputElement)) return;
+      const level = target.dataset.tafLevel;
+      if (!isTafLevel(level) || target.disabled) return;
       this.selectedLevel = level;
       this.syncDifficultySelection();
     });
@@ -1926,13 +1948,10 @@ export class MosaicApp {
   }
 
   private syncDifficultySelection(): void {
-    for (const card of this.difficultyPresetList.querySelectorAll<HTMLButtonElement>(
-      '[data-difficulty]',
+    for (const input of this.difficultyPresetList.querySelectorAll<HTMLInputElement>(
+      'input[data-difficulty]',
     )) {
-      card.setAttribute(
-        'aria-pressed',
-        String(card.dataset.difficulty === this.selectedDifficulty),
-      );
+      input.checked = input.dataset.difficulty === this.selectedDifficulty;
     }
     // The daily card is marked only while the board in play is a daily.
     if (this.game?.puzzle.daily) this.dailyButton.setAttribute('aria-current', 'true');
@@ -1953,19 +1972,12 @@ export class MosaicApp {
       customWidth: this.customDraft.width,
       customHeight: this.customDraft.height,
     });
-    // Each difficulty tile names the size picked above it, so Small shows 6 × 10.
-    const sizeLine = custom
-      ? `Custom · ${size.width} × ${size.height}`
-      : `${getPreset(size.difficulty)?.name ?? 'Large'} · ${size.width} × ${size.height}`;
     // Difficulty is off while a custom board sets its own clue amount.
-    for (const card of this.tafLevelList.querySelectorAll<HTMLButtonElement>('[data-taf-level]')) {
-      card.disabled = override;
-      card.setAttribute(
-        'aria-pressed',
-        String(!override && card.dataset.tafLevel === this.selectedLevel),
-      );
-      const line = card.querySelector<HTMLElement>('[data-level-size]');
-      if (line) line.textContent = sizeLine;
+    for (const input of this.tafLevelList.querySelectorAll<HTMLInputElement>(
+      'input[data-taf-level]',
+    )) {
+      input.disabled = override;
+      input.checked = !override && input.dataset.tafLevel === this.selectedLevel;
     }
 
     // The summary uses the same words as the cards picked above it.
@@ -1979,7 +1991,11 @@ export class MosaicApp {
       const clues = Math.round((size.width * size.height * this.customDraft.cluePercent) / 100);
       this.difficultyNote.textContent = `${title}: about ${clues} clues. Difficulty is off while you set the clue amount.`;
     } else {
-      this.difficultyNote.textContent = `${title}${shape}. ${TAF_LEVEL_BLURBS[this.selectedLevel]}`;
+      this.difficultyNote.textContent = `${title}${shape}. `;
+      const blurb = document.createElement('span');
+      blurb.className = 'summary-blurb';
+      blurb.textContent = TAF_LEVEL_BLURBS[this.selectedLevel];
+      this.difficultyNote.append(blurb);
     }
     this.startPuzzleButton.textContent = 'Start puzzle';
   }
@@ -3721,6 +3737,7 @@ export class MosaicApp {
       if (!this.appMenu.contains(target) && !this.menuButton.contains(target)) closeMenu(false);
     });
     this.menuPuzzleButton.addEventListener('click', () => this.openDifficulty());
+    this.restartPuzzleButton.addEventListener('click', () => this.requestRestart());
     this.settingsPuzzleButton.addEventListener('click', () => {
       this.settingsDialog.close();
       this.openDifficulty();
@@ -4408,6 +4425,32 @@ export class MosaicApp {
     const puzzle = this.game?.puzzle;
     if (!puzzle) return;
     this.startFromPuzzle(puzzle, true);
+  }
+
+  /**
+   * Start the board in play over: every mark, the undo history, the bookmark,
+   * the clock, hints and mistakes go back to the start, and the board is drawn
+   * fresh with the new-board animation. Asks first when there is progress.
+   */
+  private requestRestart(): void {
+    if (!this.game) {
+      this.announce('Choose a puzzle first.');
+      return;
+    }
+    const restart = () => {
+      this.playAgain();
+      this.announce('Puzzle restarted from the beginning.');
+    };
+    if (this.shouldConfirmNew()) {
+      this.showConfirm(
+        restart,
+        'Restart this puzzle?',
+        'Every mark, the timer and your hints start over on this same board.',
+        'Restart',
+      );
+    } else {
+      restart();
+    }
   }
 
   /** Start a new board of the same size and settings, with the animation. */

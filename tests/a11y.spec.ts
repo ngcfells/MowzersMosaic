@@ -1004,7 +1004,7 @@ test('custom width and height make a rectangular board', async ({ page }) => {
   await openGame(page);
   await openPuzzleSize(page);
   await expect(page.locator('#difficulty-dialog')).toBeVisible();
-  await expect(page.locator('[data-difficulty="custom"]')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('[data-difficulty="custom"]')).not.toBeChecked();
   await expect(page.locator('#custom-difficulty-field')).toBeHidden();
   await expect(page.locator('#custom-width')).toHaveValue('10');
   await expect(page.locator('#custom-height')).toHaveValue('16');
@@ -1046,7 +1046,7 @@ test('custom width and height make a rectangular board', async ({ page }) => {
   await expect(page.locator('.cell')).toHaveCount(96, { timeout: 30_000 });
   await expect(page.locator('#difficulty-button')).toContainText('Custom 12×8 · Relaxing');
   await openPuzzleSize(page);
-  await expect(page.locator('[data-difficulty="custom"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-difficulty="custom"]')).toBeChecked();
   await expect(page.locator('#custom-width')).toHaveValue('12');
   await expect(page.locator('#custom-height')).toHaveValue('8');
   await expect(page.locator('#custom-clues')).toHaveValue('40');

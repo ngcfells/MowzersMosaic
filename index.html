@@ -157,6 +157,9 @@
           <button id="menu-puzzle-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="difficulty-dialog">
             Choose puzzle
           </button>
+          <button id="restart-puzzle-button" class="menu-item" type="button">
+            Restart this puzzle
+          </button>
           <button id="packs-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="packs-dialog">
             Puzzle packs
           </button>
@@ -341,21 +344,22 @@
         <details class="settings-section" aria-labelledby="settings-play-title">
           <summary><h3 id="settings-play-title">Play</h3></summary>
 
-          <div class="field settings-puzzle-row">
-            <span class="field-label" id="settings-puzzle-title">Puzzle</span>
-            <div class="inline-actions">
+          <div class="settings-puzzle-row">
+            <div class="settings-puzzle-copy">
+              <span class="field-label" id="settings-puzzle-title">Puzzle</span>
               <span id="settings-puzzle-label" class="settings-puzzle-label">Large · Relaxing</span>
-              <button
-                id="settings-puzzle-button"
-                class="button secondary small"
-                type="button"
-                aria-describedby="settings-puzzle-title settings-puzzle-label"
-                aria-haspopup="dialog"
-                aria-controls="difficulty-dialog"
-              >
-                Change size or difficulty
-              </button>
             </div>
+            <button
+              id="settings-puzzle-button"
+              class="button secondary small"
+              type="button"
+              aria-label="Change size or difficulty"
+              aria-describedby="settings-puzzle-label"
+              aria-haspopup="dialog"
+              aria-controls="difficulty-dialog"
+            >
+              Change
+            </button>
           </div>
 
           <div class="field">
@@ -963,7 +967,7 @@
         <div>
           <h2 id="difficulty-title">Choose a puzzle</h2>
           <p id="difficulty-description" class="dialog-subtitle">
-            Pick a size, then a difficulty. Any size works at any difficulty.
+            Pick a size and a difficulty, then start.
           </p>
         </div>
         <button class="icon-button close-button" type="button" data-close="difficulty-dialog" aria-label="Close difficulty picker">
@@ -973,16 +977,19 @@
 
       <div class="dialog-body">
         <button id="daily-puzzle-button" class="daily-card" type="button">
-          <span class="daily-card-name">Daily mosaic</span>
-          <span id="daily-date" class="daily-card-date"></span>
+          <span class="daily-card-top">
+            <span class="daily-card-name">Daily mosaic</span>
+            <span id="daily-date" class="daily-card-date"></span>
+          </span>
           <span class="daily-card-help">
-            A 10 × 16 board built from today's date. It starts as soon as you choose it. Come back tomorrow for a new one.
+            Today's 10 × 16 board for everyone. Starts right away.
           </span>
         </button>
 
-        <fieldset class="choice-group">
+        <fieldset class="choice-group" aria-describedby="size-help">
           <legend>Size</legend>
-          <div id="difficulty-preset-list" class="difficulty-grid" role="group" aria-label="Size"></div>
+          <p id="size-help" class="choice-help">How big the board is.</p>
+          <div id="difficulty-preset-list" class="choice-grid"></div>
         </fieldset>
 
         <fieldset id="custom-difficulty-field" class="custom-difficulty" hidden>
@@ -1016,16 +1023,16 @@
           </div>
         </fieldset>
 
-        <fieldset id="taf-level-field" class="choice-group">
+        <fieldset id="taf-level-field" class="choice-group" aria-describedby="taf-level-help">
           <legend>Difficulty</legend>
-          <p id="taf-level-help" class="field-help">
-            How hard the board is, at any size. A step counts the logical work in one deduction.
+          <p id="taf-level-help" class="choice-help">
+            How hard it is to solve, at any size.
           </p>
-          <div id="taf-level-list" class="difficulty-grid" role="group" aria-label="Difficulty"></div>
+          <div id="taf-level-list" class="choice-grid"></div>
         </fieldset>
 
-        <fieldset id="taf-seed-field" class="custom-difficulty">
-          <legend>Replay a seed</legend>
+        <details id="taf-seed-field" class="seed-details">
+          <summary>Replay a seed</summary>
           <div class="field">
             <label for="taf-seed">Seed</label>
             <input
@@ -1043,7 +1050,7 @@
           <button id="taf-seed-start" class="button secondary" type="button">
             Open this seed
           </button>
-        </fieldset>
+        </details>
       </div>
 
       <div class="dialog-actions difficulty-actions">
