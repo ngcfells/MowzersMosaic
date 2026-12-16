@@ -1,17 +1,31 @@
-# Mosaic Plus: handoff (2026-12-15, code review)
+# Mosaic Plus: handoff (2026-12-15, phone menus and Restart)
 
-Live: https://ngcfells.github.io/MosaicPlus/ . Push main to GitHub. The GitLab mirror is separate; the deploy script does not update it.
+Live: https://ngcfells.github.io/MosaicPlus/ (serves 43c0f43). `git push origin main` pushes to GitHub and the
+GitLab mirror together (origin has both push URLs).
 Deploy: `bun run deploy` from `main` with every change committed and pushed runs the unit tests,
 builds the site and force-pushes one commit to `gh-pages`. The repo has no deploy workflow; GitHub's
 Pages builder publishes the branch.
 
-Check: `node node_modules/typescript/bin/tsc --noEmit`, `npx vitest run` (266, about 62 s), `npm run build` then
-`npx playwright test --workers=3 --reporter=line` (198, about 5 min). The config starts `bun run preview`; with no Bun on
+Check: `node node_modules/typescript/bin/tsc --noEmit`, `npx vitest run` (271, about 62 s), `npm run build` then
+`npx playwright test --workers=3 --reporter=line` (200, about 5.5 min). The config starts `bun run preview`; with no Bun on
 the machine, start `npx vite preview --host 127.0.0.1 --port 4173 --strictPort` first and stop it after.
 A Bash hook rejects heredocs containing an apostrophe: write files with the Write tool.
 
 ## State
 
+- 2026-12-15, latest: 39c95fc, 2ee2fae and 43c0f43, all pushed and deployed. Typecheck clean, 271 unit and 200 browser
+  tests pass (desktop 1280x960 and phone 375x812).
+  - Puzzle menu: pick a Size (Small, Medium, Large, Extra large, Custom) and a Difficulty (Relaxing, Thoughtful,
+    Challenging, Extreme) for any board; one generator (the Taf level search, `premium.ts`). New players start on
+    Large · Relaxing; best times are kept per size + level; Custom keeps the clue slider as an extra override.
+    Boards are named "Small · Extreme" or "Custom 12×8 · Relaxing" (`src/game/board-title.ts`).
+  - Phone fit: Size and Difficulty are radio groups (`.choice-group`, `.choice-option`) with a one-line help above
+    each; the daily date sits on the "Daily mosaic" title line; the seed box folds into "Replay a seed…". At 375x812
+    everything up to Start puzzle shows without scrolling; at 360x640 only the seed row is below the fold. Settings
+    shows the puzzle as one compact row with a Change button. Puzzle packs on a phone use a flex column (the old grid
+    row collapsed to 4 px and the detail pane covered the pack buttons).
+  - ☰ menu has "Restart this puzzle": asks first (when there is progress), then starts the same board over with marks,
+    timer and hints reset (`requestRestart` in `src/ui/app.ts`).
 - 2026-12-15, code review and fixes: commits be501fa onward, pushed and deployed (see the last commit on main).
   Typecheck clean, 266 unit and 198 browser tests pass.
   - Share links for Small, Large and Extra-large now decode (they returned nothing before).
