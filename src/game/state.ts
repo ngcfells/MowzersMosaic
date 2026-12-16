@@ -85,6 +85,11 @@ export class GameState {
         }
       }
     }
+    // Until the player sets another bookmark, the beginning board is the bookmark.
+    this.bookmark = {
+      cells: new Array<CellState>(this.cells.length).fill(CELL_UNKNOWN),
+      depth: 0,
+    };
   }
 
   get size(): number {

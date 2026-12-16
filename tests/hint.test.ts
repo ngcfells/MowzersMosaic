@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   CELL_CLEAR,
   CELL_FILLED,
@@ -119,6 +119,27 @@ describe('next-step hint', () => {
     expect(hint!.text).toMatch(/^What if it were (clear|filled)\? Row \d, column \d would then/);
     expect(hint!.text).toContain('So row');
     expect(hint!.text).not.toContain('No clue forces a square on its own');
+  });
+
+  it('keeps looking for a what-if step on a slow device', () => {
+    const clues = [
+      3, -1, 1, -1, 1,
+      -1, 3, -1, -1, 1,
+      2, -1, 3, 2, -1,
+      3, -1, -1, -1, -1,
+      -1, -1, -1, 3, 1,
+    ];
+    const state = new GameState(puzzle(5, 5, clues, emptyClues(25)));
+    const now = vi.spyOn(performance, 'now');
+    let tick = 0;
+    now.mockImplementation(() => (tick += 100));
+    try {
+      const hint = findNextHint(state);
+      expect(hint).not.toBeNull();
+      expect(hint!.kind).toBe('trial');
+    } finally {
+      now.mockRestore();
+    }
   });
 
   it('returns null when the marks cannot be completed', () => {

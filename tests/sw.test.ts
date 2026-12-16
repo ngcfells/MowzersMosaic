@@ -90,3 +90,143 @@ describe('service worker install', () => {
     expect(paths.every((path) => path.startsWith('/MosaicPlus/'))).toBe(true);
   });
 });
+
+function workerHarness(initial?: Map<string, Response>) {
+  const stores = new Map<string, Map<string, Response>>();
+  if (initial) stores.set('mosaic-plus-app', initial);
+  const handlers = new Map<string, (event: any) => void>();
+  const path = (value: string | Request) =>
+    new URL(typeof value === 'string' ? value : value.url, ORIGIN).pathname;
+  let networkCalls = 0;
+  let skipped = false;
+  let freshHtml = '<p>new app</p>';
+  const open = async (name: string) => {
+    if (!stores.has(name)) stores.set(name, new Map());
+    const entries = stores.get(name)!;
+    return {
+      async addAll(urls: string[]) {
+        const responses = await Promise.all(urls.map((url) => fetch(url)));
+        if (responses.some((response) => !response.ok)) throw new TypeError('Request failed');
+        urls.forEach((url, index) => entries.set(path(url), responses[index]!));
+      },
+      async add(url: string) {
+        const response = await fetch(url);
+        if (!response.ok) throw new TypeError('Request failed');
+        entries.set(path(url), response);
+      },
+      async put(request: string | Request, response: Response) {
+        entries.set(path(request), response.clone());
+      },
+      async match(request: string | Request) {
+        return entries.get(path(request))?.clone();
+      },
+      async keys() {
+        return [...entries.keys()].map((entry) => new Request(`${ORIGIN}${entry}`));
+      },
+    };
+  };
+  const fetch = async (url: string) => {
+    networkCalls += 1;
+    if (path(url) === '/index.html') {
+      return new Response(freshHtml, { headers: { 'Content-Type': 'text/html' } });
+    }
+    return new Response('fresh asset', {
+      headers: { 'Content-Type': 'application/javascript' },
+    });
+  };
+  const caches = {
+    open,
+    async delete(name: string) {
+      return stores.delete(name);
+    },
+    async keys() {
+      return [...stores.keys()];
+    },
+    async match(request: string | Request) {
+      for (const entries of stores.values()) {
+        const found = entries.get(path(request));
+        if (found) return found.clone();
+      }
+      return undefined;
+    },
+  };
+  runInNewContext(source, {
+    URL,
+    Response,
+    Request,
+    Headers,
+    fetch,
+    caches,
+    self: {
+      location: { origin: ORIGIN, href: `${ORIGIN}/sw.js` },
+      addEventListener: (name: string, handler: (event: any) => void) =>
+        handlers.set(name, handler),
+      skipWaiting: async () => {
+        skipped = true;
+      },
+      clients: { claim: async () => {} },
+    },
+  });
+  return {
+    handlers,
+    stores,
+    networkCalls: () => networkCalls,
+    skipped: () => skipped,
+    setFreshHtml: (html: string) => {
+      freshHtml = html;
+    },
+  };
+}
+
+describe('service worker updates', () => {
+  test('install waits for an explicit update instead of taking over', async () => {
+    const harness = workerHarness();
+    let done: Promise<unknown> = Promise.resolve();
+    harness.handlers.get('install')?.({ waitUntil: (promise: Promise<unknown>) => (done = promise) });
+    await done;
+    expect(harness.skipped()).toBe(false);
+  });
+
+  test('a normal open serves the saved page and does not fetch a newer one', async () => {
+    const harness = workerHarness(
+      new Map([
+        ['/index.html', new Response('<p>old app</p>')],
+      ]),
+    );
+    let pending: Promise<Response> | undefined;
+    harness.handlers.get('fetch')?.({
+      request: {
+        method: 'GET',
+        url: `${ORIGIN}/`,
+        mode: 'navigate',
+        headers: new Headers(),
+      },
+      respondWith: (promise: Promise<Response>) => {
+        pending = promise;
+      },
+    });
+    expect(pending).toBeDefined();
+    expect(await (await pending!).text()).toBe('<p>old app</p>');
+    expect(harness.networkCalls()).toBe(0);
+  });
+
+  test('Check for updates refreshes the saved files on request', async () => {
+    const harness = workerHarness(
+      new Map([['/index.html', new Response('<p>old app</p>')]]),
+    );
+    harness.setFreshHtml('<script src="./assets/index-new.js"></script>');
+    let reply: unknown = null;
+    let done: Promise<unknown> = Promise.resolve();
+    harness.handlers.get('message')?.({
+      data: { type: 'UPDATE' },
+      ports: [{ postMessage: (value: unknown) => (reply = value) }],
+      waitUntil: (promise: Promise<unknown>) => (done = promise),
+    });
+    await done;
+    expect(reply).toEqual({ ok: true });
+    const entries = harness.stores.get('mosaic-plus-app')!;
+    expect(await entries.get('/index.html')!.text()).toContain('index-new.js');
+    expect(entries.has('/assets/index-new.js')).toBe(true);
+    expect(harness.stores.has('mosaic-plus-app-next')).toBe(false);
+  });
+});

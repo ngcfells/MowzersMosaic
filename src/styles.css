@@ -2755,6 +2755,7 @@ input[type='color']::-moz-color-swatch {
   padding: 8px 12px;
   border-left: 4px dashed var(--accent);
   font-weight: 700;
+  cursor: pointer;
 }
 
 .cell.is-selected {

@@ -81,34 +81,72 @@ export function updateNotice(result: UpdateCheck, current: VersionInfo): UpdateN
   };
 }
 
+function refreshWorkerCache(worker: ServiceWorker, timeoutMs: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (typeof MessageChannel === 'undefined') {
+      resolve(false);
+      return;
+    }
+    const channel = new MessageChannel();
+    let settled = false;
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      channel.port1.close();
+      resolve(ok);
+    };
+    const timer = window.setTimeout(() => finish(false), timeoutMs);
+    channel.port1.onmessage = (event) => {
+      const data = (event.data ?? null) as { ok?: unknown } | null;
+      finish(data?.ok === true);
+    };
+    try {
+      worker.postMessage({ type: 'UPDATE' }, [channel.port2]);
+    } catch {
+      finish(false);
+    }
+  });
+}
+
 /**
- * Pull the new version down: the service worker fetches the new files, then
- * the page reloads into them. Without a worker, a plain reload loads them.
+ * Pull the new version down only after Check for updates is pressed. The
+ * service worker fetches the new files into its cache, then the page reloads
+ * into them. Without a worker, a plain reload loads them.
  */
 export async function installUpdate(
   reload: () => void = () => window.location.reload(),
   timeoutMs = 20_000,
 ): Promise<void> {
-  const registration =
-    'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : undefined;
+  if (!('serviceWorker' in navigator)) {
+    reload();
+    return;
+  }
+  let registration: ServiceWorkerRegistration | undefined;
+  try {
+    registration = await navigator.serviceWorker.getRegistration();
+  } catch {
+    registration = undefined;
+  }
   if (!registration) {
     reload();
     return;
   }
 
-  // The worker for each deploy calls skipWaiting and clients.claim, so the page
-  // gets a new controller once the new files are saved.
-  const switched = new Promise<void>((resolve) => {
-    navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), { once: true });
-    window.setTimeout(resolve, timeoutMs);
-  });
-
-  try {
-    await registration.update();
-  } catch {
+  // A waiting worker can exist after a change to sw.js itself. Let the
+  // explicit update take it over now.
+  if (registration.waiting) {
+    const switched = new Promise<void>((resolve) => {
+      navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), { once: true });
+      window.setTimeout(resolve, timeoutMs);
+    });
+    registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+    await switched;
     reload();
     return;
   }
-  if (registration.installing || registration.waiting) await switched;
+
+  const worker = registration.active;
+  if (worker) await refreshWorkerCache(worker, timeoutMs);
   reload();
 }

@@ -73,9 +73,9 @@ describe('update check', () => {
     );
   });
 
-  it('keeps the line the build stamps into the service worker', () => {
+  it('keeps the service worker fixed across builds so normal opens do not update', () => {
     const worker = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
-    expect(worker).toContain("const BUILD = 'dev';");
+    expect(worker).not.toContain('BUILD');
     expect(worker).toContain('if (url.pathname === VERSION_PATH) return;');
   });
 });

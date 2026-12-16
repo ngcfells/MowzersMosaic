@@ -460,6 +460,7 @@ export class MosaicApp {
   private readonly goodbyeBack = byId<HTMLButtonElement>('goodbye-back');
   private readonly bookmarkTitle = byId<HTMLHeadingElement>('bookmark-title');
   private readonly bookmarkText = byId<HTMLParagraphElement>('bookmark-text');
+  private readonly bookmarkMoveText = byId<HTMLParagraphElement>('bookmark-move-text');
   private readonly bookmarkConfirm = byId<HTMLButtonElement>('bookmark-confirm');
   private readonly settingsPuzzleButton = byId<HTMLButtonElement>('settings-puzzle-button');
   private readonly settingsPuzzleLabel = byId<HTMLSpanElement>('settings-puzzle-label');
@@ -791,7 +792,7 @@ export class MosaicApp {
       this.game = new GameState(saved.puzzle, saved.cells);
       this.game.history = saved.play.history;
       this.game.future = saved.play.future;
-      this.game.bookmark = saved.play.bookmark;
+      if (saved.play.bookmark) this.game.bookmark = saved.play.bookmark;
       this.activeIndex = 0;
       this.zoom = 1;
       this.locked = false;
@@ -1257,6 +1258,7 @@ export class MosaicApp {
     this.hintShowButton.addEventListener('click', () => this.useHint());
     this.hintCloseButton.addEventListener('click', () => this.hideHint());
     this.checkButton.addEventListener('click', () => this.checkMistakes());
+    this.checkStatus.addEventListener('click', () => this.clearMistakeMark());
     this.dailyButton.addEventListener('click', () => this.startDailyPuzzle());
     this.dailyHeaderButton.addEventListener('click', () => this.startDailyPuzzle());
     this.headerMusicButton.addEventListener('click', () =>
@@ -3926,7 +3928,7 @@ export class MosaicApp {
     this.bookmarkButton.dataset.position = position;
     this.bookmarkButton.disabled = this.locked || !game;
     const touch = this.touchScreen;
-    const replace = touch ? 'Press and hold' : 'Double-click';
+    const replace = touch ? 'Press and hold' : 'Right-click or double-click';
     const text: Record<BookmarkPosition, string> = {
       none: 'No bookmark yet. Press to bookmark this board.',
       at: `On your bookmark. ${replace} to move the bookmark here.`,
@@ -3958,12 +3960,14 @@ export class MosaicApp {
     if (this.bookmarkMode === 'restore') {
       this.bookmarkTitle.textContent = 'Go back to the bookmark?';
       this.bookmarkText.textContent =
-        'This takes the board back to how it was when you set the bookmark. Your marks after it are removed, but Undo brings them back.';
+        'This takes the board back to how it was when the bookmark was set. Your marks after it are removed, but Undo brings them back.';
+      this.bookmarkMoveText.hidden = false;
       this.bookmarkConfirm.textContent = 'Go back';
     } else {
       this.bookmarkTitle.textContent = 'Move the bookmark here?';
       this.bookmarkText.textContent =
         'This moves the bookmark to the board as it is now. The old bookmark is removed.';
+      this.bookmarkMoveText.hidden = true;
       this.bookmarkConfirm.textContent = 'Move bookmark';
     }
     this.openDialog(this.bookmarkDialog, '#bookmark-confirm');
@@ -4015,7 +4019,13 @@ export class MosaicApp {
     for (const name of ['pointerup', 'pointercancel', 'pointerleave'] as const) {
       button.addEventListener(name, clearHold);
     }
-    button.addEventListener('contextmenu', (event) => event.preventDefault());
+    button.addEventListener('contextmenu', (event) => {
+      event.preventDefault();
+      if (this.bookmarkPointerType !== 'mouse') return;
+      window.clearTimeout(this.bookmarkClickTimer);
+      this.bookmarkClickTimer = 0;
+      this.bookmarkAction('replace');
+    });
     button.addEventListener('click', (event) => {
       if (this.bookmarkHoldFired) {
         this.bookmarkHoldFired = false;
@@ -4261,6 +4271,10 @@ export class MosaicApp {
   private checkMistakes(): void {
     const game = this.game;
     if (!game || this.locked) return;
+    if (!this.checkStatus.hidden) {
+      this.clearMistakeMark();
+      return;
+    }
     this.runStats.checksUsed += 1;
     this.persist();
     this.clearMistakeMark();
@@ -4283,6 +4297,7 @@ export class MosaicApp {
           : 'No wrong marks in the squares you have marked.';
       this.checkStatus.hidden = false;
       this.checkStatus.textContent = message;
+      this.checkButton.setAttribute('aria-expanded', 'true');
       this.announce(message);
       return;
     }
@@ -4297,6 +4312,7 @@ export class MosaicApp {
     const message = `Row ${row}, column ${column} is wrong. It is ${stateName(actual)}, but it should be ${wanted}.`;
     this.checkStatus.hidden = false;
     this.checkStatus.textContent = message;
+    this.checkButton.setAttribute('aria-expanded', 'true');
     this.announce(message);
     this.focusCell(first);
   }
@@ -4308,6 +4324,7 @@ export class MosaicApp {
     this.mistakeIndex = -1;
     this.checkStatus.hidden = true;
     this.checkStatus.textContent = '';
+    this.checkButton.setAttribute('aria-expanded', 'false');
   }
 
   private extendSelection(index: number): void {

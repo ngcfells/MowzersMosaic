@@ -53,10 +53,11 @@ describe('tap fills, hold clears', () => {
 });
 
 describe('bookmark', () => {
-  it('reads on, past and before the bookmark', () => {
+  it('starts on the beginning board and reads on, past and before the bookmark', () => {
     const game = new GameState(puzzle());
-    expect(game.bookmarkPosition()).toBe('none');
+    expect(game.bookmarkPosition()).toBe('at');
     game.setCell(0, CELL_FILLED);
+    expect(game.bookmarkPosition()).toBe('past');
     game.setBookmark();
     expect(game.bookmarkPosition()).toBe('at');
 
@@ -69,6 +70,19 @@ describe('bookmark', () => {
     game.redo();
     expect(game.bookmarkPosition()).toBe('at');
     game.redo();
+    expect(game.bookmarkPosition()).toBe('past');
+  });
+
+  it('returns to the empty beginning until the bookmark is moved', () => {
+    const game = new GameState(puzzle());
+    game.setCell(0, CELL_FILLED);
+    game.setCell(1, CELL_CLEAR);
+    expect(game.bookmarkPosition()).toBe('past');
+    expect(game.restoreBookmark().sort()).toEqual([0, 1]);
+    expect(game.cellAt(0)).toBe(CELL_UNKNOWN);
+    expect(game.cellAt(1)).toBe(CELL_UNKNOWN);
+    expect(game.bookmarkPosition()).toBe('at');
+    game.undo();
     expect(game.bookmarkPosition()).toBe('past');
   });
 
@@ -147,6 +161,21 @@ describe('saved play history', () => {
     again.undo();
     again.undo();
     expect(again.bookmarkPosition()).toBe('at');
+  });
+
+  it('keeps a saved board with a phone preset difficulty', () => {
+    const game = new GameState({ ...puzzle(), difficulty: 'large' });
+    game.setCell(0, CELL_FILLED);
+    saveGame(game.puzzle, game.cells, 0, undefined, {
+      history: game.history,
+      future: game.future,
+      bookmark: game.bookmark,
+    });
+    const saved = loadGame();
+    expect(saved).not.toBeNull();
+    expect(saved!.puzzle.difficulty).toBe('large');
+    expect(saved!.cells[0]).toBe(CELL_FILLED);
+    expect(saved!.play.bookmark).not.toBeNull();
   });
 
   it('drops damaged history instead of failing to load', () => {

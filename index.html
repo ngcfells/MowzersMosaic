@@ -272,7 +272,7 @@
               <span class="icon-slot bookmark-icon" data-icon="star" aria-hidden="true"></span>
               <span class="sr-only">Bookmark</span>
             </button>
-            <span id="bookmark-state" class="sr-only">No bookmark yet. Press to save this board.</span>
+            <span id="bookmark-state" class="sr-only">On your bookmark.</span>
             <button id="redo-button" class="tool-button" type="button" aria-label="Redo" disabled>
               <span aria-hidden="true">↷</span><span class="tool-text"> Redo</span>
             </button>
@@ -282,7 +282,14 @@
             <button id="hint-button" class="tool-button" type="button" aria-controls="hint-panel">
               Hint
             </button>
-            <button id="check-button" class="tool-button" type="button" hidden>
+            <button
+              id="check-button"
+              class="tool-button"
+              type="button"
+              aria-controls="check-status"
+              aria-expanded="false"
+              hidden
+            >
               Check
             </button>
           </div>
@@ -929,13 +936,16 @@
       id="bookmark-dialog"
       class="dialog dialog-small"
       aria-labelledby="bookmark-title"
-      aria-describedby="bookmark-text"
+      aria-describedby="bookmark-text bookmark-move-text"
     >
       <div class="dialog-head">
         <h2 id="bookmark-title">Go back to the bookmark?</h2>
       </div>
       <div class="dialog-body">
         <p id="bookmark-text" class="section-copy"></p>
+        <p id="bookmark-move-text" class="field-help">
+          To move the bookmark, press and hold the bookmark button. On a computer, right-click or double-click it.
+        </p>
       </div>
       <div class="dialog-actions">
         <button class="button secondary" type="button" data-close="bookmark-dialog">Cancel</button>
@@ -1171,13 +1181,13 @@
         <section>
           <h3>Bookmark</h3>
           <p>
-            The icon between Undo and Redo saves one spot in your game. It starts as a ribbon;
-            Settings can change it to a star or a flag. Press it to bookmark the board. While
-            you play it changes color: the accent color when you are on the bookmark, your
-            theme text color when you have played past it, and amber when you have undone back
-            before it. Press it again to go back to the bookmark; it asks first, and Undo
-            brings you back. To move the bookmark to the board you have now, press and hold the
-            icon, or double-click it with a mouse.
+            The icon between Undo and Redo saves one spot in your game. It starts on the empty
+            board and starts as a ribbon; Settings can change it to a star or a flag. While you
+            play it changes color: the accent color when you are on the bookmark, your theme
+            text color when you have played past it, and amber when you have undone back before
+            it. Press it to go back to the bookmark; it asks first, and Undo brings you back. To
+            move the bookmark to the board you have now, press and hold the icon, right-click it,
+            or double-click it with a mouse.
           </p>
         </section>
         <section>

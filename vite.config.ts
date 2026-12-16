@@ -1,6 +1,4 @@
 import { execSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
-import path from 'node:path';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
@@ -21,31 +19,20 @@ const APP_VERSION = buildVersion();
 const BUILT_AT = new Date().toISOString();
 
 /**
- * Stamp each build so the app can check for updates: write version.json next to
- * the page, and put the version into the service worker so every deploy is a
- * new worker that saves the new files.
+ * Stamp each build so Check for updates can compare versions: write version.json
+ * next to the page. The service worker is not tied to a build, so a normal open
+ * keeps the saved version until the player presses Check for updates.
  */
 function versionStamp(): Plugin {
-  let outDir = 'dist';
   return {
     name: 'mosaic-version-stamp',
     apply: 'build',
-    configResolved(config) {
-      outDir = path.resolve(config.root, config.build.outDir);
-    },
     generateBundle() {
       this.emitFile({
         type: 'asset',
         fileName: 'version.json',
         source: `${JSON.stringify({ version: APP_VERSION, builtAt: BUILT_AT })}\n`,
       });
-    },
-    closeBundle() {
-      const worker = path.join(outDir, 'sw.js');
-      const source = readFileSync(worker, 'utf8');
-      const stamped = source.replace("const BUILD = 'dev';", `const BUILD = '${APP_VERSION}';`);
-      if (stamped === source) throw new Error('sw.js has no BUILD line to stamp');
-      writeFileSync(worker, stamped);
     },
   };
 }

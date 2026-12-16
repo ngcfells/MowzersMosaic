@@ -1,8 +1,8 @@
-// The build replaces this with the deploy's version, so each deploy installs a
-// new worker and a fresh cache that saves the new files. See versionStamp() in
-// vite.config.ts.
-const BUILD = 'dev';
-const CACHE = `mosaic-plus-${BUILD}`;
+// The worker script stays the same on every deploy, so opening the app does not
+// install new files. Check for updates asks this worker to refresh its cache.
+
+const CACHE = 'mosaic-plus-app';
+const NEXT_CACHE = `${CACHE}-next`;
 
 // Every path is relative to the folder this worker is served from, so the app
 // works at a site root or under a sub-folder (such as GitHub Pages' /MosaicPlus/).
@@ -38,8 +38,7 @@ const DOCS = [
 ].map(at);
 
 
-async function precache() {
-  const cache = await caches.open(CACHE);
+async function precacheInto(cache) {
   await cache.addAll(SHELL);
   // Keep the license and credit files offline when the host provides them.
   await Promise.all(
@@ -55,7 +54,7 @@ async function precache() {
   // player first plays it, so the install stays small on a phone connection.
 
   const response = await fetch(INDEX, { cache: 'reload' });
-  if (!response.ok) return;
+  if (!response.ok) throw new Error(`Could not load ${INDEX}: ${response.status}`);
   const html = await response.clone().text();
   await cache.put(INDEX, response);
 
@@ -95,8 +94,45 @@ async function precache() {
   );
 }
 
+async function refreshCache() {
+  await caches.delete(NEXT_CACHE);
+  const next = await caches.open(NEXT_CACHE);
+  try {
+    await precacheInto(next);
+  } catch (error) {
+    await caches.delete(NEXT_CACHE);
+    throw error;
+  }
+  const live = await caches.open(CACHE);
+  const keys = await next.keys();
+  for (const request of keys) {
+    const response = await next.match(request);
+    if (response) await live.put(request, response);
+  }
+  await caches.delete(NEXT_CACHE);
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(precache().then(() => self.skipWaiting()));
+  event.waitUntil(
+    caches.open(CACHE).then((cache) => precacheInto(cache)),
+  );
+});
+
+self.addEventListener('message', (event) => {
+  const data = event.data;
+  if (!data || typeof data !== 'object') return;
+  if (data.type === 'SKIP_WAITING') {
+    event.waitUntil(self.skipWaiting());
+    return;
+  }
+  if (data.type === 'UPDATE') {
+    event.waitUntil(
+      refreshCache().then(
+        () => event.ports[0]?.postMessage({ ok: true }),
+        () => event.ports[0]?.postMessage({ ok: false }),
+      ),
+    );
+  }
 });
 
 self.addEventListener('activate', (event) => {
@@ -226,19 +262,22 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (request.mode === 'navigate') {
+    // Normal opens use the saved app until Check for updates refreshes it.
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(INDEX, copy));
-          }
-          return response;
+      caches
+        .match(INDEX, { ignoreVary: true })
+        .then((cached) => {
+          if (cached) return cached;
+          return fetch(request).then((response) => {
+            if (response.ok) {
+              const copy = response.clone();
+              caches.open(CACHE).then((cache) => cache.put(INDEX, copy));
+            }
+            return response;
+          });
         })
         .catch(async () => {
-          const cached =
-            (await caches.match(INDEX, { ignoreVary: true })) ??
-            (await caches.match(at('./'), { ignoreVary: true }));
+          const cached = await caches.match(at('./'), { ignoreVary: true });
           return cached ?? offlinePage();
         }),
     );

@@ -468,12 +468,15 @@ function firstUnknownCell(
 function assumingContradicts(
   context: SolveContext,
   domains: Domains,
+  baseFilled: Int16Array,
+  baseUnknown: Int16Array,
   cell: number,
   value: typeof CLEAR | typeof FILLED,
   deadline: number,
 ): TrialReason | null {
   const testDomains = domains.slice() as Domains;
-  const { filled, unknown } = countsFromDomains(context, testDomains);
+  const filled = baseFilled.slice();
+  const unknown = baseUnknown.slice();
   const affected = assignCell(context, testDomains, filled, unknown, cell, value);
   if (!affected) return null;
   const failure: ContradictionDetail = {
@@ -571,15 +574,17 @@ export function findForcedStep(
       left.order - right.order || left.clue - right.clue || left.cell - right.cell,
   );
 
-  const deadline = performance.now() + 60;
-  const limit = Math.min(80, candidates.length);
-  for (let index = 0; index < limit; index += 1) {
-    if (performance.now() > deadline) return null;
-    const candidate = candidates[index];
-    if (!candidate) continue;
+  // Test every square that touches a clue. A short time limit or a small
+  // candidate cap can run out on a phone or a busy board while the marks are
+  // still good, and falsely tell the player there is no step.
+  const baseCounts = countsFromDomains(context, domains);
+  const deadline = Number.POSITIVE_INFINITY;
+  for (const candidate of candidates) {
     const filledReason = assumingContradicts(
       context,
       domains,
+      baseCounts.filled,
+      baseCounts.unknown,
       candidate.cell,
       FILLED,
       deadline,
@@ -587,11 +592,12 @@ export function findForcedStep(
     const clearReason = assumingContradicts(
       context,
       domains,
+      baseCounts.filled,
+      baseCounts.unknown,
       candidate.cell,
       CLEAR,
       deadline,
     );
-    if (performance.now() > deadline) return null;
     // If both values fail, the current marks cannot be completed at all.
     if (filledReason && clearReason) return null;
     if (filledReason) {

@@ -426,6 +426,20 @@ test('mistake help points to the first wrong square', async ({ page }) => {
   await page.locator('#check-button').click();
   await expect(page.locator('.cell.is-mistake')).toHaveCount(1);
   await expect(page.locator('#check-status')).toContainText('should be clear');
+  await expect(page.locator('#check-button')).toHaveAttribute('aria-expanded', 'true');
+
+  await page.locator('#check-status').click();
+  await expect(page.locator('#check-status')).toBeHidden();
+  await expect(page.locator('.cell.is-mistake')).toHaveCount(0);
+  await expect(page.locator('#check-button')).toHaveAttribute('aria-expanded', 'false');
+
+  await page.locator('#check-button').click();
+  await expect(page.locator('#check-status')).toBeVisible();
+  await expect(page.locator('.cell.is-mistake')).toHaveCount(1);
+  await page.locator('#check-button').click();
+  await expect(page.locator('#check-status')).toBeHidden();
+  await expect(page.locator('.cell.is-mistake')).toHaveCount(0);
+  await expect(page.locator('#check-button')).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('daily mosaic opens a dated 10 by 16 board', async ({ page }) => {
@@ -501,6 +515,31 @@ test('the bookmark icon starts as the ribbon and can change to a star or flag', 
   await expect(select).toHaveValue('bookmark');
   await expect(icon).toHaveAttribute('viewBox', '0 0 24 24');
   await expect(icon.locator('path')).toHaveAttribute('fill', 'currentColor');
+});
+
+test('the bookmark starts at the beginning and its pop-up explains how to move it', async ({
+  page,
+}) => {
+  await openGame(page);
+  const button = page.locator('#bookmark-button');
+  await expect(button).toHaveAttribute('data-position', 'at');
+  await page.locator('.cell[data-index="0"]').click();
+  await expect(button).toHaveAttribute('data-position', 'past');
+
+  await button.click();
+  await expect(page.locator('#bookmark-dialog')).toBeVisible();
+  await expect(page.locator('#bookmark-title')).toHaveText('Go back to the bookmark?');
+  await expect(page.locator('#bookmark-move-text')).toBeVisible();
+  await expect(page.locator('#bookmark-move-text')).toContainText('press and hold');
+  await expect(page.locator('#bookmark-move-text')).toContainText('right-click');
+  await page.locator('#bookmark-confirm').click();
+  await expect(button).toHaveAttribute('data-position', 'at');
+  await expect(page.locator('.cell.is-unknown')).toHaveCount(160);
+
+  await button.click({ button: 'right' });
+  await expect(page.locator('#bookmark-dialog')).toBeVisible();
+  await expect(page.locator('#bookmark-title')).toHaveText('Move the bookmark here?');
+  await expect(page.locator('#bookmark-move-text')).toBeHidden();
 });
 
 test('the leaf gust blows leaves across the board and the rubber stamp lands on the win', async ({

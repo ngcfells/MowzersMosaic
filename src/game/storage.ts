@@ -47,9 +47,12 @@ const GAME_KEY = 'mosaic-plus-game-v1';
 
 function isDifficulty(value: unknown): value is DifficultyId {
   return (
+    value === 'small' ||
+    value === 'medium' ||
+    value === 'large' ||
+    value === 'extra-large' ||
     value === 'gentle' ||
     value === 'easy' ||
-    value === 'medium' ||
     value === 'hard' ||
     value === 'expert' ||
     value === 'master' ||
