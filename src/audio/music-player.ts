@@ -1,3 +1,4 @@
+import { clampUnit } from '../math';
 import {
   findMusicTrack,
   normalizeMusicMode,
@@ -15,9 +16,7 @@ export interface MusicPlayerState {
 
 export type MusicStateListener = (state: MusicPlayerState) => void;
 
-function clampVolume(value: number): number {
-  return Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0));
-}
+const clampVolume = (value: number): number => clampUnit(value);
 
 export class MusicPlayer {
   private trackIds: string[] = [];

@@ -5,6 +5,7 @@
  * wags from side to side across the board, then drops out of sight again. The
  * base of the tail is never on screen.
  */
+import { svgNumber } from '../math';
 import {
   type Box,
   type Size,
@@ -35,9 +36,7 @@ interface TailShape {
   unit: number;
 }
 
-function num(value: number): string {
-  return String(Math.round(value * 10) / 10);
-}
+const num = svgNumber;
 
 /** Width of the tail, in design units, a fraction `u` of the way from base to tip. */
 function tailWidth(u: number): number {

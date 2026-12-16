@@ -11,13 +11,13 @@
  * Reduced motion never gets here: the app skips the shuffle and the win effects.
  */
 import type { SoundCue } from '../audio/engine';
+import { clamp, lerp } from '../math';
 import type { Size } from './sweep';
 import { animate, fixedBox, tileCopy, type SceneStage } from './scenes';
 
 type Random = () => number;
 
-const clampTo = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const clampTo = clamp;
 
 /** The drawing is 300 x 90 and faces right; the sack sits at x 22. */
 const SLEIGH_ASPECT = 90 / 300;

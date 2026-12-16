@@ -1,32 +1,8 @@
 import { generateHexPuzzle } from './hex-generator';
 import { generateTafBoard } from './premium';
 import { isTafLevel } from './taf-levels';
-import type { DifficultyId, GenerateProgress, Puzzle } from './types';
-
-interface GenerateRequest {
-  type: 'generate';
-  width: number;
-  height: number;
-  clueRatio: number;
-  difficulty: DifficultyId;
-  seed: number;
-}
-
-interface TafRequest {
-  type: 'taf';
-  level?: string;
-  seedText?: string;
-  width?: number;
-  height?: number;
-  timeBudgetMs?: number;
-}
-
-type PuzzleRequest = GenerateRequest | TafRequest;
-
-type WorkerReply =
-  | { type: 'progress'; progress: GenerateProgress }
-  | { type: 'done'; puzzle: Puzzle }
-  | { type: 'error'; message: string };
+import type { GenerateProgress } from './types';
+import type { PuzzleRequest, WorkerReply } from './worker-protocol';
 
 interface WorkerScope {
   onmessage: ((event: MessageEvent<PuzzleRequest>) => void) | null;

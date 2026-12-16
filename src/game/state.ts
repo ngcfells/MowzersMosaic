@@ -278,15 +278,17 @@ export class GameState {
     return true;
   }
 
-  /** Fill unknown squares from the stored solution. Used at the win. */
+  /** Fill unknown squares from the stored solution, as one undo step. Used at the win. */
   fillUnknown(): number[] {
     const changed: number[] = [];
+    this.beginBatch();
     for (let index = 0; index < this.cells.length; index += 1) {
       if (this.cells[index] !== CELL_UNKNOWN) continue;
       const solved = this.puzzle.solution[index] === 1 ? CELL_FILLED : CELL_CLEAR;
       this.setCell(index, solved, true);
       changed.push(index);
     }
+    this.endBatch();
     return changed;
   }
 

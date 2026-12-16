@@ -1,4 +1,5 @@
 import { AudioEngine } from '../audio/engine';
+import { clamp } from '../math';
 import {
   EVERYDAY_TRACK_IDS,
   HOLIDAY_TRACK_IDS,
@@ -26,6 +27,12 @@ import {
   markDailyComplete,
 } from '../game/daily';
 import { dateFromDayLabel } from '../game/dates';
+import {
+  startPuzzleWorker,
+  type GenerateRequest,
+  type PuzzleRequest,
+  type WorkerReply,
+} from '../game/worker-protocol';
 import { randomSeed } from '../game/random';
 import {
   PUZZLE_PACKS,
@@ -50,6 +57,7 @@ import {
   stateName,
   type BookmarkPosition,
   type CellState,
+  type Move,
   type TapAction,
 } from '../game/state';
 import {
@@ -93,7 +101,7 @@ import {
   isTafLevel,
   type TafLevel,
 } from '../game/taf-levels';
-import { parseSeedText } from '../game/seeds';
+import { formatSeed, parseSeedText } from '../game/seeds';
 import { planCatArms } from './cat-arm';
 import { ScreenWake } from './wake-lock';
 import {
@@ -182,8 +190,16 @@ function byId<T extends HTMLElement>(id: string): T {
   return element as T;
 }
 
-function clamp(value: number, minimum: number, maximum: number): number {
-  return Math.min(maximum, Math.max(minimum, value));
+/** The worker message that makes a board for these settings. */
+function generateRequest(params: GenerationParams, seed: number): GenerateRequest {
+  return {
+    type: 'generate',
+    width: params.width,
+    height: params.height,
+    clueRatio: params.clueRatio,
+    difficulty: params.difficulty,
+    seed,
+  };
 }
 
 function plural(count: number, one: string, many: string): string {
@@ -292,11 +308,6 @@ const FEATURE_TOGGLES: ReadonlyArray<{ id: string; key: FeatureToggleKey; label:
   { id: 'keyboard-select-toggle', key: 'keyboardSelection', label: 'Keyboard block select' },
   { id: 'background-puzzle-toggle', key: 'backgroundPuzzle', label: 'Prepare the next puzzle' },
 ];
-
-type WorkerReply =
-  | { type: 'progress'; progress: GenerateProgress }
-  | { type: 'done'; puzzle: Puzzle }
-  | { type: 'error'; message: string };
 
 interface ColorRole {
   field: Exclude<ColorField, 'numberColor'>;
@@ -412,6 +423,8 @@ export class MosaicApp {
   private runStats = { mistakes: 0, moves: 0, checksUsed: 0 };
   private statsTracked = true;
   private recentEdits: RecentEdit[] = [];
+  /** Undone moves whose charge was refunded, so redo can charge them again. */
+  private refundedMoves = new WeakMap<Move, { move: boolean; mistake: boolean }>();
   /** Key of the hint already counted, so reopening the same hint is free. */
   private chargedHintKey = '';
   private currentHint: HintText | null = null;
@@ -776,88 +789,106 @@ export class MosaicApp {
 
   private loadOrCreate(): void {
     const shared = readSharedPuzzle(window.location.search);
+    const saved = loadGame();
     if (shared) {
       this.firstRunCandidate = false;
       window.history.replaceState(null, '', window.location.pathname);
-      this.commitNewPuzzle(shared);
-      this.announce(
-        `Shared ${shared.width} by ${shared.height} puzzle opened. Your saved board was replaced.`,
+      const openShared = () => {
+        this.commitNewPuzzle(shared);
+        this.announce(
+          `Shared ${shared.width} by ${shared.height} puzzle opened. Your saved board was replaced.`,
+        );
+      };
+      // A board in progress is kept on screen until the player agrees to replace it.
+      const inProgress =
+        saved !== null &&
+        saved.cells.some((cell) => cell !== CELL_UNKNOWN) &&
+        !new GameState(saved.puzzle, saved.cells).isComplete();
+      if (!saved || !inProgress) {
+        openShared();
+        return;
+      }
+      this.restoreSavedGame(saved);
+      this.showConfirm(
+        openShared,
+        'Open the shared puzzle?',
+        'Your board in progress will be replaced. Cancel keeps playing it.',
+        'Open shared',
       );
       return;
     }
 
-    const saved = loadGame();
     if (saved) {
-      this.firstRunCandidate = false;
-      this.game = new GameState(saved.puzzle, saved.cells);
-      this.game.history = saved.play.history;
-      this.game.future = saved.play.future;
-      if (saved.play.bookmark) this.game.bookmark = saved.play.bookmark;
-      this.activeIndex = 0;
-      this.zoom = 1;
-      this.locked = false;
-      this.winShown = false;
-      this.solveTimeMs = saved.elapsedMs;
-      this.finalTimeMs = saved.elapsedMs;
-      this.timerTracked = saved.timerTracked;
-      this.scoreSaved = saved.scoreSaved;
-      this.hintsUsed = saved.hintsUsed;
-      this.runStats = {
-        mistakes: saved.mistakes,
-        moves: saved.moves,
-        checksUsed: saved.checksUsed,
-      };
-      this.statsTracked = saved.statsTracked;
-      this.recentEdits = [];
-      this.solveTimerStarted = this.timerTracked && saved.elapsedMs > 0;
-      this.solveClockStartedAt = null;
-      this.renderBoard();
-      this.updateUndoRedo();
-      this.updateHintButton();
-      this.updateDifficultyChip();
-      this.updateZoomButtons();
-      this.updateStatus();
-      if (this.game.isComplete()) {
-        this.locked = true;
-        this.winShown = true;
-        this.statusText.textContent = 'Puzzle complete. Every clue is met.';
-        this.updateUndoRedo();
-        this.updateHintButton();
-        this.finalTimeMs = Math.max(1, saved.elapsedMs);
-        this.markDailySolved(saved.puzzle);
-        this.updateDailyHeaderState();
-        this.saveMosaic(saved.puzzle, Math.max(1, Math.round(saved.elapsedMs)));
-        if (this.timerTracked && !this.scoreSaved) {
-          this.prepareScorePanel(saved.puzzle, this.finalTimeMs);
-          if (this.settings.highScores) {
-            window.setTimeout(() => {
-              if (
-                this.game?.isComplete() &&
-                this.pendingScore &&
-                !this.scoreSaved &&
-                !this.winDialog.open
-              ) {
-                this.dialogReturnFocus.set(this.winDialog, this.scoreRunButton);
-                this.viewport.scrollIntoView({ block: 'start', inline: 'nearest' });
-                this.openDialog(this.winDialog, '#win-title');
-                this.winDialog
-                  .querySelector<HTMLElement>('.win-content')
-                  ?.scrollTo({ top: 0 });
-                this.updateScoreRunButton();
-              }
-            }, 80);
-          }
-        }
-        this.updateScoreRunButton();
-      } else if (this.solveTimerStarted) {
-        this.startSolveClock();
-      }
-      this.renderSolveTimer();
+      this.restoreSavedGame(saved);
       return;
     }
 
     this.firstRunCandidate = true;
     this.startNewPuzzle(initialPuzzleParams(), false);
+  }
+
+  /** Put a saved board back on screen with its timer, stats, undo steps and bookmark. */
+  private restoreSavedGame(saved: NonNullable<ReturnType<typeof loadGame>>): void {
+    this.firstRunCandidate = false;
+    this.game = new GameState(saved.puzzle, saved.cells);
+    this.game.history = saved.play.history;
+    this.game.future = saved.play.future;
+    if (saved.play.bookmark) this.game.bookmark = saved.play.bookmark;
+    this.activeIndex = 0;
+    this.zoom = 1;
+    this.locked = false;
+    this.winShown = false;
+    this.solveTimeMs = saved.elapsedMs;
+    this.finalTimeMs = saved.elapsedMs;
+    this.timerTracked = saved.timerTracked;
+    this.scoreSaved = saved.scoreSaved;
+    this.hintsUsed = saved.hintsUsed;
+    this.runStats = {
+      mistakes: saved.mistakes,
+      moves: saved.moves,
+      checksUsed: saved.checksUsed,
+    };
+    this.statsTracked = saved.statsTracked;
+    this.recentEdits = [];
+    this.solveTimerStarted = this.timerTracked && saved.elapsedMs > 0;
+    this.solveClockStartedAt = null;
+    this.renderBoard();
+    this.updateUndoRedo();
+    this.updateHintButton();
+    this.updateDifficultyChip();
+    this.updateZoomButtons();
+    this.updateStatus();
+    if (this.game.isComplete()) {
+      this.locked = true;
+      this.winShown = true;
+      this.statusText.textContent = 'Puzzle complete. Every clue is met.';
+      this.updateUndoRedo();
+      this.updateHintButton();
+      this.finalTimeMs = Math.max(1, saved.elapsedMs);
+      this.markDailySolved(saved.puzzle);
+      this.updateDailyHeaderState();
+      this.saveMosaic(saved.puzzle, Math.max(1, Math.round(saved.elapsedMs)));
+      if (this.timerTracked && !this.scoreSaved) {
+        this.prepareScorePanel(saved.puzzle, this.finalTimeMs);
+        if (this.settings.highScores) {
+          window.setTimeout(() => {
+            if (
+              this.game?.isComplete() &&
+              this.pendingScore &&
+              !this.scoreSaved &&
+              !this.winDialog.open
+            ) {
+              this.dialogReturnFocus.set(this.winDialog, this.scoreRunButton);
+              this.showWinSheet();
+            }
+          }, 80);
+        }
+      }
+      this.updateScoreRunButton();
+    } else if (this.solveTimerStarted) {
+      this.startSolveClock();
+    }
+    this.renderSolveTimer();
   }
 
   private maybeShowWelcome(): void {
@@ -2373,7 +2404,7 @@ export class MosaicApp {
     }
     this.startTafPuzzle({
       level: 'thoughtful',
-      seedText: `${parsed.width}x${parsed.height}#${parsed.seed}`,
+      seedText: formatSeed(parsed.width, parsed.height, parsed.seed),
     });
   }
 
@@ -2508,14 +2539,8 @@ export class MosaicApp {
     this.prefetchTimer = window.setTimeout(() => {
       this.prefetchTimer = 0;
       if (!this.game || this.locked) return;
-      let worker: Worker;
-      try {
-        worker = new Worker(new URL('../game/puzzle.worker.ts', import.meta.url), {
-          type: 'module',
-        });
-      } catch {
-        return;
-      }
+      const worker = startPuzzleWorker();
+      if (!worker) return;
       this.prefetchWorker = worker;
       worker.onmessage = (event: MessageEvent<WorkerReply>) => {
         if (this.prefetchWorker !== worker) return;
@@ -2528,14 +2553,7 @@ export class MosaicApp {
         worker.terminate();
         if (this.prefetchWorker === worker) this.prefetchWorker = null;
       };
-      worker.postMessage({
-        type: 'generate',
-        width: params.width,
-        height: params.height,
-        clueRatio: params.clueRatio,
-        difficulty: params.difficulty,
-        seed: randomSeed(),
-      });
+      worker.postMessage(generateRequest(params, randomSeed()));
     }, 1600);
   }
 
@@ -2547,30 +2565,17 @@ export class MosaicApp {
   }
 
   private startFromPuzzle(puzzle: Puzzle, shuffle: boolean): void {
-    this.cancelPrefetch();
+    this.prepareForNewBoard();
     if (this.lastParams?.daily || puzzle.pack) this.lastParams = null;
-    if (this.activeGeneration) this.cancelGeneration(false);
-    if (this.winDialog.open) this.winDialog.close();
-    this.pauseSolveClock();
-    this.scoreRunButton.hidden = true;
-    this.locked = true;
-    this.winShown = false;
-    this.newPuzzleButton.disabled = true;
-    this.undoButton.disabled = true;
-    this.redoButton.disabled = true;
-    this.board.setAttribute('aria-busy', 'true');
-    this.clearHint();
-    this.clearSelection();
-    this.clearMistakeMark();
     this.showPuzzle(puzzle, shuffle);
   }
 
-  private startNewPuzzle(
-    params: GenerationParams,
-    focusAfterGeneration = true,
-    shuffle = false,
-  ): void {
-    this.focusAfterGeneration = focusAfterGeneration;
+  /**
+   * Leave the board in play before a new one arrives: end any press, stroke,
+   * animation, hint or background work, close the win sheet, stop the clock and
+   * lock the board until the new one is shown.
+   */
+  private prepareForNewBoard(): void {
     this.cancelPendingBoardPress();
     this.finishMultiSelect();
     this.clearShuffle();
@@ -2581,18 +2586,27 @@ export class MosaicApp {
     this.clearMistakeMark();
     if (this.activeGeneration) this.cancelGeneration(false);
     if (this.winDialog.open) this.winDialog.close();
-
-    this.lastParams = params;
     this.pauseSolveClock();
     this.scoreRunButton.hidden = true;
     this.locked = true;
     this.winShown = false;
-    this.overlay.hidden = true;
     this.board.setAttribute('aria-busy', 'true');
-    this.statusText.textContent = 'Building your mosaic…';
     this.newPuzzleButton.disabled = true;
     this.undoButton.disabled = true;
     this.redoButton.disabled = true;
+  }
+
+  private startNewPuzzle(
+    params: GenerationParams,
+    focusAfterGeneration = true,
+    shuffle = false,
+  ): void {
+    this.focusAfterGeneration = focusAfterGeneration;
+    this.prepareForNewBoard();
+
+    this.lastParams = params;
+    this.overlay.hidden = true;
+    this.statusText.textContent = 'Building your mosaic…';
     this.hintButton.disabled = true;
     this.checkButton.disabled = true;
 
@@ -2606,12 +2620,8 @@ export class MosaicApp {
     this.retryGenerationButton.hidden = true;
 
     const token = ++this.generationToken;
-    let worker: Worker;
-    try {
-      worker = new Worker(new URL('../game/puzzle.worker.ts', import.meta.url), {
-        type: 'module',
-      });
-    } catch {
+    const worker = startPuzzleWorker();
+    if (!worker) {
       this.handleGenerationFailure('The puzzle maker could not start.');
       return;
     }
@@ -2645,26 +2655,17 @@ export class MosaicApp {
       }
     };
 
-    if (params.taf) {
-      const { level, seedText } = params.taf;
-      worker.postMessage({
-        type: 'taf',
-        level,
-        seedText,
-        width: params.width,
-        height: params.height,
-        timeBudgetMs: params.timeBudgetMs,
-      });
-    } else {
-      worker.postMessage({
-        type: 'generate',
-        width: params.width,
-        height: params.height,
-        clueRatio: params.clueRatio,
-        difficulty: params.difficulty,
-        seed: params.seed ?? randomSeed(),
-      });
-    }
+    const request: PuzzleRequest = params.taf
+      ? {
+          type: 'taf',
+          level: params.taf.level,
+          seedText: params.taf.seedText,
+          width: params.width,
+          height: params.height,
+          timeBudgetMs: params.timeBudgetMs,
+        }
+      : generateRequest(params, params.seed ?? randomSeed());
+    worker.postMessage(request);
   }
 
   private updateGenerationProgress(progress: GenerateProgress): void {
@@ -3787,9 +3788,7 @@ export class MosaicApp {
 
     const changed = gesture.changed.size;
     if (!game || changed === 0) return;
-    if (gesture.target === CELL_FILLED) this.audio.playFill();
-    else if (gesture.target === CELL_CLEAR) this.audio.playClear();
-    else this.audio.playUndo();
+    this.playCellSound(gesture.target);
     this.updateUndoRedo();
     this.updateStatus();
     this.persist();
@@ -3833,9 +3832,7 @@ export class MosaicApp {
     this.clearSelection();
     this.ensureSolveTimerStarted();
     this.setActiveIndex(index);
-    if (next === CELL_FILLED) this.audio.playFill();
-    else if (next === CELL_CLEAR) this.audio.playClear();
-    else this.audio.playUndo();
+    this.playCellSound(next);
     this.renderAffected(index);
     this.updateUndoRedo();
     this.updateStatus();
@@ -3859,51 +3856,49 @@ export class MosaicApp {
     for (const item of affected) this.renderCell(item);
   }
 
+  /** The sound for a square's new state. An unknown square plays the undo sound when asked. */
+  private playCellSound(state: CellState, unknownPlaysUndo = true): void {
+    if (state === CELL_FILLED) this.audio.playFill();
+    else if (state === CELL_CLEAR) this.audio.playClear();
+    else if (unknownPlaysUndo) this.audio.playUndo();
+  }
+
   private undo(): void {
-    if (!this.game || this.locked) return;
-    this.finishKeyPaint();
-    const moves = this.game.undo();
-    if (!moves) return;
-    const last = moves[moves.length - 1];
-    if (!last) return;
-    this.refundUndoneMoves(moves);
-    this.clearSelection();
-    this.clearMistakeMark();
-    this.setActiveIndex(last.index);
-    this.audio.playUndo();
-    this.renderAffectedMany(moves.map((move) => move.index));
-    this.updateUndoRedo();
-    this.updateStatus();
-    this.persist();
-    this.announce(
-      moves.length === 1
-        ? `Undo. ${this.cellLabel(last.index)}`
-        : `Undo. ${moves.length} squares.`,
-    );
+    this.stepHistory('undo');
   }
 
   private redo(): void {
+    this.stepHistory('redo');
+  }
+
+  /** Undo or redo one step: one square or a whole stroke. */
+  private stepHistory(direction: 'undo' | 'redo'): void {
     if (!this.game || this.locked) return;
-    const moves = this.game.redo();
+    const undoing = direction === 'undo';
+    if (undoing) this.finishKeyPaint();
+    const moves = undoing ? this.game.undo() : this.game.redo();
     if (!moves) return;
     const last = moves[moves.length - 1];
     if (!last) return;
+    if (undoing) this.refundUndoneMoves(moves);
+    else this.rechargeRedoneMoves(moves);
     this.clearSelection();
     this.clearMistakeMark();
-    this.ensureSolveTimerStarted();
+    if (!undoing) this.ensureSolveTimerStarted();
     this.setActiveIndex(last.index);
-    if (last.to === CELL_FILLED) this.audio.playFill();
-    else if (last.to === CELL_CLEAR) this.audio.playClear();
+    if (undoing) this.audio.playUndo();
+    else this.playCellSound(last.to, false);
     this.renderAffectedMany(moves.map((move) => move.index));
     this.updateUndoRedo();
     this.updateStatus();
     this.persist();
+    const label = undoing ? 'Undo' : 'Redo';
     this.announce(
       moves.length === 1
-        ? `Redo. ${this.cellLabel(last.index)}`
-        : `Redo. ${moves.length} squares.`,
+        ? `${label}. ${this.cellLabel(last.index)}`
+        : `${label}. ${moves.length} squares.`,
     );
-    this.checkWin();
+    if (!undoing) this.checkWin();
   }
 
   private updateUndoRedo(): void {
@@ -4386,9 +4381,7 @@ export class MosaicApp {
     if (!game.endBatch() || changed === 0) return;
     this.ensureSolveTimerStarted();
     this.setActiveIndex(last);
-    if (lastState === CELL_FILLED) this.audio.playFill();
-    else if (lastState === CELL_CLEAR) this.audio.playClear();
-    else this.audio.playUndo();
+    this.playCellSound(lastState);
     this.renderAffectedMany(indices);
     this.clearSelection();
     this.clearMistakeMark();
@@ -4455,12 +4448,7 @@ export class MosaicApp {
     const delay = this.reducedMotion() || this.settings.winEffect === 'none' ? 0 : 420;
     window.setTimeout(() => {
       if (this.winShown && !this.winDialog.open) {
-        this.viewport.scrollIntoView({ block: 'start', inline: 'nearest' });
-        this.openDialog(this.winDialog, '#win-title');
-        this.winDialog
-          .querySelector<HTMLElement>('.win-content')
-          ?.scrollTo({ top: 0 });
-        this.updateScoreRunButton();
+        this.showWinSheet();
       }
     }, delay);
   }
@@ -4479,6 +4467,11 @@ export class MosaicApp {
     const game = this.game;
     if (!this.settings.highScores || !game || !game.isComplete() || !this.pendingScore) return;
     this.setWinDetail(game.puzzle);
+    this.showWinSheet();
+  }
+
+  /** Open the win sheet at its top, with the board scrolled into view above it. */
+  private showWinSheet(): void {
     this.viewport.scrollIntoView({ block: 'start', inline: 'nearest' });
     this.openDialog(this.winDialog, '#win-title');
     this.winDialog.querySelector<HTMLElement>('.win-content')?.scrollTo({ top: 0 });
@@ -5187,7 +5180,34 @@ export class MosaicApp {
     return null;
   }
 
-  private refundUndoneMoves(moves: { index: number; from: CellState; to: CellState }[]): void {
+  /**
+   * Redo of a move that a quick undo refunded charges it again, so undo then
+   * redo cannot hide a mistake. A move undone too late for a refund was never
+   * refunded, so its redo costs nothing more.
+   */
+  private rechargeRedoneMoves(moves: Move[]): void {
+    if (!this.statsTracked) return;
+    const now = performance.now();
+    for (const move of moves) {
+      const refund = this.refundedMoves.get(move);
+      if (!refund) continue;
+      this.refundedMoves.delete(move);
+      if (refund.move) this.runStats.moves += 1;
+      if (refund.mistake) this.runStats.mistakes += 1;
+      this.recentEdits.push({
+        index: move.index,
+        from: move.from,
+        to: move.to,
+        at: now,
+        wrong: refund.mistake,
+        moveCharged: refund.move,
+        mistakeCharged: refund.mistake,
+        active: true,
+      });
+    }
+  }
+
+  private refundUndoneMoves(moves: Move[]): void {
     if (!this.statsTracked) return;
     const now = performance.now();
     this.pruneRecentEdits(now);
@@ -5203,6 +5223,13 @@ export class MosaicApp {
           continue;
         }
         edit.active = false;
+        if (edit.moveCharged || edit.mistakeCharged) {
+          // Redo puts back exactly what this refund took off.
+          this.refundedMoves.set(move, {
+            move: edit.moveCharged,
+            mistake: edit.mistakeCharged,
+          });
+        }
         if (edit.moveCharged) {
           this.runStats.moves = Math.max(0, this.runStats.moves - 1);
           edit.moveCharged = false;

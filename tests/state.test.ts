@@ -69,10 +69,14 @@ describe('game state', () => {
     }
     expect(state.isComplete()).toBe(false);
 
+    const steps = state.history.length;
     const filled = state.fillUnknown();
     expect(filled.length).toBeGreaterThan(0);
     expect(state.cells.every((cell) => cell !== CELL_UNKNOWN)).toBe(true);
     expect(state.isComplete()).toBe(true);
+    // The fill is one undo step, however many squares it sets.
+    expect(state.history.length).toBe(steps + 1);
+    expect(state.history.at(-1)).toHaveLength(filled.length);
   });
 
   function oneCluePuzzle(clue: number): Puzzle {

@@ -1,3 +1,4 @@
+import { clampUnit } from '../math';
 import { mulberry32, randomSeed, shuffle, type Random } from './random';
 import {
   buildNeighborhoods,
@@ -32,10 +33,6 @@ export interface GenerateOptions {
   minFilledRatio?: number;
   maxFilledRatio?: number;
   onProgress?: (progress: GenerateProgress) => void;
-}
-
-function clampUnit(value: number): number {
-  return Math.min(1, Math.max(0, value));
 }
 
 const MAX_SOLUTION_ATTEMPTS = 40;

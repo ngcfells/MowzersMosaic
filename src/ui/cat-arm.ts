@@ -5,6 +5,7 @@
  * twice (batting tiles as they go), then pull back out of sight. The shoulder is
  * never on screen: the arm is drawn longer than it ever reaches.
  */
+import { svgNumber } from '../math';
 import {
   type Box,
   type Point,
@@ -82,9 +83,7 @@ interface ArmShape {
   unit: number;
 }
 
-function num(value: number): string {
-  return String(Math.round(value * 10) / 10);
-}
+const num = svgNumber;
 
 function polygon(points: ReadonlyArray<readonly [number, number]>): string {
   return `<polygon points="${points.map(([x, y]) => `${num(x)},${num(y)}`).join(' ')}"/>`;

@@ -1,3 +1,4 @@
+import { clamp } from '../math';
 type AudioContextConstructor = typeof AudioContext;
 
 export type SceneSound =
@@ -29,10 +30,6 @@ export type SceneSound =
 export interface SoundCue {
   at: number;
   sound: SceneSound;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
 }
 
 function midiToFrequency(midi: number): number {

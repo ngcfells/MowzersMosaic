@@ -64,13 +64,9 @@ export interface SweepActor {
   svg(): string;
 }
 
-export function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}
+import { clamp, lerp } from '../math';
 
-export function lerp(from: number, to: number, amount: number): number {
-  return from + (to - from) * amount;
-}
+export { clamp, lerp };
 
 /** Position of `value` between `from` and `to`, held to 0..1. */
 export function ramp(value: number, from: number, to: number): number {

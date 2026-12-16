@@ -1,4 +1,5 @@
 import { oneOf } from '../game/guards';
+import { clampUnit } from '../math';
 import { readJson, writeJson } from '../game/local-store';
 import { TAP_ACTIONS, type TapAction } from '../game/state';
 import {
@@ -273,10 +274,7 @@ function normalizeDifficulty(value: unknown): DifficultyId {
   return DEFAULT_DIFFICULTY;
 }
 
-function clampVolume(value: unknown, fallback: number): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
-  return Math.min(1, Math.max(0, value));
-}
+const clampVolume = clampUnit;
 
 export function normalizeClueFeedback(value: unknown): ClueFeedback {
   return oneOf(CLUE_FEEDBACKS, value, 'fade');
