@@ -775,7 +775,7 @@ export class MosaicApp {
       this.showConfirm(
         openShared,
         'Open the shared puzzle?',
-        'Your board in progress will be replaced. Cancel keeps playing it.',
+        'Your board in progress will be replaced. Keep playing to finish it first.',
         'Open shared',
       );
       return;

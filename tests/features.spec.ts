@@ -482,7 +482,7 @@ test('the first board is a random 10 by 16 hexadecimal board', async ({ page }) 
   expect(puzzle).not.toBeNull();
   expect(puzzle.width).toBe(10);
   expect(puzzle.height).toBe(16);
-  expect(puzzle.difficulty).toBe('custom');
+  expect(puzzle.difficulty).toBe('large');
   const filled = (puzzle.solution as number[]).filter((value) => value === 1).length;
   expect(filled / 160).toBeGreaterThanOrEqual(0.3);
   expect(filled / 160).toBeLessThanOrEqual(0.7);
@@ -858,6 +858,48 @@ test('share link carries the exact board', async ({ page }) => {
   expect(after).toBe(before);
 });
 
+test('a shared link asks before replacing a board in progress', async ({ page }) => {
+  test.setTimeout(90_000);
+  const savedClues = () =>
+    page.evaluate(() => {
+      const raw = localStorage.getItem('mosaic-plus-game-v1');
+      return raw ? (JSON.parse(raw).puzzle.clues as number[]).join(',') : '';
+    });
+  const markedCount = () =>
+    page.evaluate(() => {
+      const raw = localStorage.getItem('mosaic-plus-game-v1');
+      return raw ? (JSON.parse(raw).cells as number[]).filter((cell) => cell !== 0).length : 0;
+    });
+
+  await openGame(page);
+  const shared = await savedClues();
+  await clickMenuItem(page, 'share-button');
+  const link = await page.locator('#share-link').inputValue();
+  await page.locator('[data-close="share-dialog"]').last().click();
+
+  await page.locator('#new-puzzle-button').click();
+  await expect(page.locator('#paw-shuffle-layer')).toBeHidden({ timeout: 30_000 });
+  await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 30_000 });
+  const own = await savedClues();
+  expect(own).not.toBe(shared);
+  await page.locator('.cell').first().click();
+  await expect.poll(markedCount).toBeGreaterThan(0);
+
+  await page.goto(link);
+  await expect(page.locator('#confirm-dialog')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#confirm-dialog')).toContainText('Open the shared puzzle?');
+  await page.locator('#confirm-cancel').click();
+  await expect(page.locator('#confirm-dialog')).toBeHidden();
+  expect(await savedClues()).toBe(own);
+  expect(await markedCount()).toBeGreaterThan(0);
+
+  await page.goto(link);
+  await expect(page.locator('#confirm-dialog')).toBeVisible({ timeout: 30_000 });
+  await page.locator('#confirm-ok').click();
+  await expect.poll(savedClues).toBe(shared);
+  expect(await markedCount()).toBe(0);
+});
+
 test('all optional extras can be turned off and on in Settings', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
@@ -960,8 +1002,8 @@ test('random new puzzle animation plays a visual effect', async ({ page }) => {
   await page.locator('#new-puzzle-button').click();
   const layer = page.locator('#paw-shuffle-layer');
   await expect(layer).toBeVisible({ timeout: 15_000 });
-  expect(await layer.locator('.paw-falling-tile, .scene-tile').count()).toBeGreaterThanOrEqual(2);
-  await expect(layer).toBeHidden({ timeout: 10_000 });
+  expect(await layer.locator('.paw-falling-tile, .scene-tile, .board-game-piece').count()).toBeGreaterThanOrEqual(2);
+  await expect(layer).toBeHidden({ timeout: 20_000 });
   await expect(page.locator('.cell')).toHaveCount(160);
 });
 

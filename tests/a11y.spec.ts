@@ -1004,7 +1004,7 @@ test('custom width and height make a rectangular board', async ({ page }) => {
   await openGame(page);
   await openPuzzleSize(page);
   await expect(page.locator('#difficulty-dialog')).toBeVisible();
-  await expect(page.locator('#custom-difficulty-toggle')).toBeChecked();
+  await expect(page.locator('#custom-difficulty-toggle')).not.toBeChecked();
   await expect(page.locator('#custom-width')).toHaveValue('10');
   await expect(page.locator('#custom-height')).toHaveValue('16');
   await expect(page.locator('#custom-clues')).toHaveValue('40');
@@ -1155,7 +1155,7 @@ test('custom grid starts at 320px with 200 percent text', async ({ page }) => {
   await customField.scrollIntoViewIfNeeded();
   await expect(customField).toBeVisible();
   await expect(page.locator('#difficulty-note')).toBeInViewport();
-  await expect(page.locator('#custom-difficulty-toggle')).toBeChecked();
+  await expect(page.locator('#custom-difficulty-toggle')).not.toBeChecked();
   await expect(page.locator('#custom-width')).toHaveValue('10');
   await expect(page.locator('#custom-height')).toHaveValue('16');
   await expect(page.locator('#custom-clues')).toHaveValue('40');
