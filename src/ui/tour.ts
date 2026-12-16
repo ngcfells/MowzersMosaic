@@ -1,0 +1,260 @@
+import { byId } from './dom';
+
+/** What the guided tour needs from the app around it. */
+export interface TourDeps {
+  /** Runs as the tour opens: close the welcome sheet and the menu. */
+  beforeStart(): void;
+  /** The page behind the tour, made inert while it is open. */
+  appShell(): HTMLElement | null;
+  /** The menu button: focus returns there when the tour closes. */
+  menuButton(): HTMLElement;
+  /** Where focus goes when the return spot is gone or hidden. */
+  fallbackFocus(): HTMLElement;
+  /** Reads a short line to screen readers. */
+  announce(message: string): void;
+}
+
+/** The guided tour: a spotlight and a card that walk through the main controls. */
+export class Tour {
+  private readonly menuEntry = byId<HTMLButtonElement>('tour-button');
+  private readonly overlay = byId<HTMLDivElement>('tour');
+  private readonly spotlight = byId<HTMLDivElement>('tour-spotlight');
+  private readonly card = byId<HTMLElement>('tour-card');
+  private readonly step = byId<HTMLParagraphElement>('tour-step');
+  private readonly title = byId<HTMLHeadingElement>('tour-title');
+  private readonly text = byId<HTMLParagraphElement>('tour-text');
+  private readonly arrow = byId<HTMLSpanElement>('tour-arrow');
+  private readonly back = byId<HTMLButtonElement>('tour-back');
+  private readonly next = byId<HTMLButtonElement>('tour-next');
+  private readonly skip = byId<HTMLButtonElement>('tour-skip');
+  private steps: Array<{ selector?: string; title: string; text: string }> = [];
+  private index = 0;
+  private returnFocus: HTMLElement | null = null;
+  private readonly onKey = (event: KeyboardEvent): void => {
+    if (this.overlay.hidden) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      this.end();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const focusable = [this.skip, this.back, this.next].filter(
+      (button) => !button.disabled && button.getClientRects().length > 0,
+    );
+    if (focusable.length === 0) return;
+    const current = document.activeElement;
+    const index = focusable.indexOf(current as HTMLButtonElement);
+    const next = event.shiftKey
+      ? focusable[index <= 0 ? focusable.length - 1 : index - 1]
+      : focusable[index < 0 || index === focusable.length - 1 ? 0 : index + 1];
+    event.preventDefault();
+    event.stopPropagation();
+    next?.focus();
+  };
+  private readonly onViewportChange = (): void => {
+    if (this.overlay.hidden) return;
+    const step = this.steps[this.index];
+    const target = step?.selector
+      ? document.querySelector<HTMLElement>(step.selector)
+      : null;
+    if (target) this.position(target);
+    else this.centerCard();
+  };
+
+  start(returnFocus: HTMLElement = this.deps.menuButton()): void {
+    if (!this.overlay.hidden) return;
+    this.deps.beforeStart();
+
+    const candidates: Array<{ selector: string; title: string; text: string }> = [
+      {
+        selector: '#expand-header-button',
+        title: 'Show the top bar',
+        text: 'Bring back the top bar when you want the header controls.',
+      },
+      {
+        selector: '#difficulty-button',
+        title: 'Puzzle size',
+        text: 'Open this to choose a board size or a custom puzzle.',
+      },
+      {
+        selector: '#music-header-button',
+        title: 'Music',
+        text: 'Turn music on or off. A line through the note means music is off.',
+      },
+      {
+        selector: '#daily-header-button',
+        title: 'Daily mosaic',
+        text: 'Open the same 10 × 16 board that everyone gets each UTC day.',
+      },
+      {
+        selector: '#hint-button',
+        title: 'Hint',
+        text: 'Stuck? This explains the next square. You get three hints on each board.',
+      },
+      {
+        selector: '.history-group',
+        title: 'Undo and bookmark',
+        text: 'Undo a mark, or save a place on the board to come back to.',
+      },
+      {
+        selector: '#new-puzzle-button',
+        title: 'New puzzle',
+        text: 'Start a fresh board at the same size.',
+      },
+      {
+        selector: '#help-button',
+        title: 'How to play',
+        text: 'The full rules, touch and mouse controls, and keyboard shortcuts.',
+      },
+      {
+        selector: '#settings-button',
+        title: 'Settings',
+        text: 'Change text size, colors, sound, motion, and the optional features.',
+      },
+      {
+        selector: '#menu-button',
+        title: 'Menu',
+        text: 'Share a puzzle, see your finished mosaics, read credits, or hide the top bar.',
+      },
+    ];
+    this.steps = [
+      {
+        title: 'A quick tour',
+        text: 'This is your mosaic. Mark every square filled or clear. The next steps point out the main controls.',
+      },
+      ...candidates.filter(({ selector }) => {
+        const element = document.querySelector<HTMLElement>(selector);
+        if (!element) return false;
+        const style = window.getComputedStyle(element);
+        return (
+          !element.hidden &&
+          style.display !== 'none' &&
+          style.visibility !== 'hidden' &&
+          element.getClientRects().length > 0
+        );
+      }),
+    ];
+    this.index = 0;
+    this.returnFocus = returnFocus;
+    this.deps.appShell()?.setAttribute('inert', '');
+    this.overlay.hidden = false;
+    window.addEventListener('resize', this.onViewportChange);
+    window.addEventListener('scroll', this.onViewportChange, true);
+    document.addEventListener('keydown', this.onKey, true);
+    this.goToStep(0);
+  }
+
+  private goToStep(index: number): void {
+    if (index < 0 || index >= this.steps.length) return;
+    this.index = index;
+    const step = this.steps[index];
+    if (!step) return;
+    this.step.textContent = `Step ${index + 1} of ${this.steps.length}`;
+    this.title.textContent = step.title;
+    this.text.textContent = step.text;
+    this.back.disabled = index === 0;
+    this.next.textContent = index === this.steps.length - 1 ? 'Finish' : 'Next';
+    const target = step.selector
+      ? document.querySelector<HTMLElement>(step.selector)
+      : null;
+    if (target) {
+      this.overlay.classList.add('has-target');
+      this.spotlight.hidden = false;
+      this.arrow.hidden = false;
+      const rect = target.getBoundingClientRect();
+      if (
+        rect.top < 0 ||
+        rect.bottom > window.innerHeight ||
+        rect.left < 0 ||
+        rect.right > window.innerWidth
+      ) {
+        target.scrollIntoView({ block: 'center', inline: 'center' });
+      }
+      window.requestAnimationFrame(() => this.position(target));
+    } else {
+      this.overlay.classList.remove('has-target');
+      this.spotlight.hidden = true;
+      this.arrow.hidden = true;
+      window.requestAnimationFrame(() => this.centerCard());
+    }
+    this.next.focus({ preventScroll: true });
+  }
+
+  private position(target: HTMLElement): void {
+    if (this.overlay.hidden) return;
+    const rect = target.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    const padding = 6;
+    this.spotlight.style.left = `${rect.left - padding}px`;
+    this.spotlight.style.top = `${rect.top - padding}px`;
+    this.spotlight.style.width = `${rect.width + padding * 2}px`;
+    this.spotlight.style.height = `${rect.height + padding * 2}px`;
+
+    const width = this.card.offsetWidth;
+    const height = this.card.offsetHeight;
+    const margin = 12;
+    const gap = 16;
+    const below = rect.bottom + gap + height <= window.innerHeight - margin;
+    const above = rect.top - gap - height >= margin;
+    const placeBelow = below || !above;
+    let top = placeBelow ? rect.bottom + gap : rect.top - gap - height;
+    top = Math.min(
+      Math.max(top, margin),
+      Math.max(margin, window.innerHeight - height - margin),
+    );
+    let left = rect.left + rect.width / 2 - width / 2;
+    left = Math.min(
+      Math.max(left, margin),
+      Math.max(margin, window.innerWidth - width - margin),
+    );
+    this.card.style.left = `${left}px`;
+    this.card.style.top = `${top}px`;
+    this.arrow.hidden = false;
+    this.arrow.classList.toggle('is-up', placeBelow);
+    this.arrow.classList.toggle('is-down', !placeBelow);
+    const arrowX = Math.min(
+      Math.max(rect.left + rect.width / 2 - left, 24),
+      width - 24,
+    );
+    this.arrow.style.left = `${arrowX}px`;
+  }
+
+  private centerCard(): void {
+    const width = this.card.offsetWidth;
+    const height = this.card.offsetHeight;
+    this.card.style.left = `${Math.max(12, (window.innerWidth - width) / 2)}px`;
+    this.card.style.top = `${Math.max(12, (window.innerHeight - height) / 2)}px`;
+  }
+
+  end(): void {
+    if (this.overlay.hidden) return;
+    this.overlay.hidden = true;
+    this.overlay.classList.remove('has-target');
+    this.spotlight.hidden = true;
+    this.arrow.hidden = true;
+    this.deps.appShell()?.removeAttribute('inert');
+    window.removeEventListener('resize', this.onViewportChange);
+    window.removeEventListener('scroll', this.onViewportChange, true);
+    document.removeEventListener('keydown', this.onKey, true);
+    const focus = this.returnFocus;
+    this.returnFocus = null;
+    const fallback = this.deps.fallbackFocus();
+    if (focus && focus.isConnected && focus.getClientRects().length > 0) {
+      focus.focus({ preventScroll: true });
+    } else {
+      fallback.focus({ preventScroll: true });
+    }
+    this.deps.announce('Tour closed.');
+  }
+
+  constructor(private readonly deps: TourDeps) {
+    this.menuEntry.addEventListener('click', () => this.start(this.deps.menuButton()));
+    this.skip.addEventListener('click', () => this.end());
+    this.back.addEventListener('click', () => this.goToStep(this.index - 1));
+    this.next.addEventListener('click', () => {
+      if (this.index >= this.steps.length - 1) this.end();
+      else this.goToStep(this.index + 1);
+    });
+  }
+}

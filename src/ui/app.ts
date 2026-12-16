@@ -124,7 +124,10 @@ import {
   playCheckersScene,
   playChessScene,
 } from './board-games';
-import { planSleighScene, playHolidayWin, playSleighScene, sleighSoundCues } from './holiday';
+import { byId } from './dom';
+import { Tour } from './tour';
+import { playWinEffect } from './celebrations';
+import { planSleighScene, playSleighScene, sleighSoundCues } from './holiday';
 import type { SoundCue } from '../audio/engine';
 import { formatRatio, normalizeHex } from './contrast';
 import { planDogTail } from './dog-tail';
@@ -183,12 +186,6 @@ import {
   themeVariables,
   type Theme,
 } from './theme';
-
-function byId<T extends HTMLElement>(id: string): T {
-  const element = document.getElementById(id);
-  if (!element) throw new Error(`Missing element #${id}`);
-  return element as T;
-}
 
 /** The worker message that makes a board for these settings. */
 function generateRequest(params: GenerationParams, seed: number): GenerateRequest {
@@ -597,52 +594,18 @@ export class MosaicApp {
   private readonly welcomeHelp = byId<HTMLButtonElement>('welcome-help');
   private readonly welcomeTour = byId<HTMLButtonElement>('welcome-tour');
   private readonly welcomeSettings = byId<HTMLButtonElement>('welcome-settings');
-  private readonly tourMenuButton = byId<HTMLButtonElement>('tour-button');
-  private readonly tourOverlay = byId<HTMLDivElement>('tour');
-  private readonly tourSpotlight = byId<HTMLDivElement>('tour-spotlight');
-  private readonly tourCard = byId<HTMLElement>('tour-card');
-  private readonly tourStep = byId<HTMLParagraphElement>('tour-step');
-  private readonly tourTitle = byId<HTMLHeadingElement>('tour-title');
-  private readonly tourText = byId<HTMLParagraphElement>('tour-text');
-  private readonly tourArrow = byId<HTMLSpanElement>('tour-arrow');
-  private readonly tourBack = byId<HTMLButtonElement>('tour-back');
-  private readonly tourNext = byId<HTMLButtonElement>('tour-next');
-  private readonly tourSkip = byId<HTMLButtonElement>('tour-skip');
-  private tourSteps: Array<{ selector?: string; title: string; text: string }> = [];
-  private tourIndex = 0;
-  private tourReturnFocus: HTMLElement | null = null;
-  private readonly onTourKey = (event: KeyboardEvent): void => {
-    if (this.tourOverlay.hidden) return;
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      this.endTour();
-      return;
-    }
-    if (event.key !== 'Tab') return;
-    const focusable = [this.tourSkip, this.tourBack, this.tourNext].filter(
-      (button) => !button.disabled && button.getClientRects().length > 0,
-    );
-    if (focusable.length === 0) return;
-    const current = document.activeElement;
-    const index = focusable.indexOf(current as HTMLButtonElement);
-    const next = event.shiftKey
-      ? focusable[index <= 0 ? focusable.length - 1 : index - 1]
-      : focusable[index < 0 || index === focusable.length - 1 ? 0 : index + 1];
-    event.preventDefault();
-    event.stopPropagation();
-    next?.focus();
-  };
-  private readonly onTourViewportChange = (): void => {
-    if (this.tourOverlay.hidden) return;
-    const step = this.tourSteps[this.tourIndex];
-    const target = step?.selector
-      ? document.querySelector<HTMLElement>(step.selector)
-      : null;
-    if (target) this.positionTour(target);
-    else this.centerTourCard();
-  };
-
+  private readonly tour = new Tour({
+    beforeStart: () => {
+      this.finishWelcome();
+      this.appMenu.hidden = true;
+      this.menuButton.setAttribute('aria-expanded', 'false');
+    },
+    appShell: () => this.appShell(),
+    menuButton: () => this.menuButton,
+    fallbackFocus: () =>
+      this.settings.headerCollapsed ? this.expandHeaderButton : this.menuButton,
+    announce: (message) => this.announce(message),
+  });
   private readonly helpDialog = byId<HTMLDialogElement>('help-dialog');
   private readonly scoresButton = byId<HTMLButtonElement>('scores-button');
   private readonly scoresDialog = byId<HTMLDialogElement>('scores-dialog');
@@ -908,196 +871,6 @@ export class MosaicApp {
     return focus;
   }
 
-  private startTour(returnFocus: HTMLElement = this.menuButton): void {
-    if (!this.tourOverlay.hidden) return;
-    this.finishWelcome();
-    this.appMenu.hidden = true;
-    this.menuButton.setAttribute('aria-expanded', 'false');
-
-    const candidates: Array<{ selector: string; title: string; text: string }> = [
-      {
-        selector: '#expand-header-button',
-        title: 'Show the top bar',
-        text: 'Bring back the top bar when you want the header controls.',
-      },
-      {
-        selector: '#difficulty-button',
-        title: 'Puzzle size',
-        text: 'Open this to choose a board size or a custom puzzle.',
-      },
-      {
-        selector: '#music-header-button',
-        title: 'Music',
-        text: 'Turn music on or off. A line through the note means music is off.',
-      },
-      {
-        selector: '#daily-header-button',
-        title: 'Daily mosaic',
-        text: 'Open the same 10 × 16 board that everyone gets each UTC day.',
-      },
-      {
-        selector: '#hint-button',
-        title: 'Hint',
-        text: 'Stuck? This explains the next square. You get three hints on each board.',
-      },
-      {
-        selector: '.history-group',
-        title: 'Undo and bookmark',
-        text: 'Undo a mark, or save a place on the board to come back to.',
-      },
-      {
-        selector: '#new-puzzle-button',
-        title: 'New puzzle',
-        text: 'Start a fresh board at the same size.',
-      },
-      {
-        selector: '#help-button',
-        title: 'How to play',
-        text: 'The full rules, touch and mouse controls, and keyboard shortcuts.',
-      },
-      {
-        selector: '#settings-button',
-        title: 'Settings',
-        text: 'Change text size, colors, sound, motion, and the optional features.',
-      },
-      {
-        selector: '#menu-button',
-        title: 'Menu',
-        text: 'Share a puzzle, see your finished mosaics, read credits, or hide the top bar.',
-      },
-    ];
-    this.tourSteps = [
-      {
-        title: 'A quick tour',
-        text: 'This is your mosaic. Mark every square filled or clear. The next steps point out the main controls.',
-      },
-      ...candidates.filter(({ selector }) => {
-        const element = document.querySelector<HTMLElement>(selector);
-        if (!element) return false;
-        const style = window.getComputedStyle(element);
-        return (
-          !element.hidden &&
-          style.display !== 'none' &&
-          style.visibility !== 'hidden' &&
-          element.getClientRects().length > 0
-        );
-      }),
-    ];
-    this.tourIndex = 0;
-    this.tourReturnFocus = returnFocus;
-    this.appShell()?.setAttribute('inert', '');
-    this.tourOverlay.hidden = false;
-    window.addEventListener('resize', this.onTourViewportChange);
-    window.addEventListener('scroll', this.onTourViewportChange, true);
-    document.addEventListener('keydown', this.onTourKey, true);
-    this.goToTourStep(0);
-  }
-
-  private goToTourStep(index: number): void {
-    if (index < 0 || index >= this.tourSteps.length) return;
-    this.tourIndex = index;
-    const step = this.tourSteps[index];
-    if (!step) return;
-    this.tourStep.textContent = `Step ${index + 1} of ${this.tourSteps.length}`;
-    this.tourTitle.textContent = step.title;
-    this.tourText.textContent = step.text;
-    this.tourBack.disabled = index === 0;
-    this.tourNext.textContent = index === this.tourSteps.length - 1 ? 'Finish' : 'Next';
-    const target = step.selector
-      ? document.querySelector<HTMLElement>(step.selector)
-      : null;
-    if (target) {
-      this.tourOverlay.classList.add('has-target');
-      this.tourSpotlight.hidden = false;
-      this.tourArrow.hidden = false;
-      const rect = target.getBoundingClientRect();
-      if (
-        rect.top < 0 ||
-        rect.bottom > window.innerHeight ||
-        rect.left < 0 ||
-        rect.right > window.innerWidth
-      ) {
-        target.scrollIntoView({ block: 'center', inline: 'center' });
-      }
-      window.requestAnimationFrame(() => this.positionTour(target));
-    } else {
-      this.tourOverlay.classList.remove('has-target');
-      this.tourSpotlight.hidden = true;
-      this.tourArrow.hidden = true;
-      window.requestAnimationFrame(() => this.centerTourCard());
-    }
-    this.tourNext.focus({ preventScroll: true });
-  }
-
-  private positionTour(target: HTMLElement): void {
-    if (this.tourOverlay.hidden) return;
-    const rect = target.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return;
-    const padding = 6;
-    this.tourSpotlight.style.left = `${rect.left - padding}px`;
-    this.tourSpotlight.style.top = `${rect.top - padding}px`;
-    this.tourSpotlight.style.width = `${rect.width + padding * 2}px`;
-    this.tourSpotlight.style.height = `${rect.height + padding * 2}px`;
-
-    const width = this.tourCard.offsetWidth;
-    const height = this.tourCard.offsetHeight;
-    const margin = 12;
-    const gap = 16;
-    const below = rect.bottom + gap + height <= window.innerHeight - margin;
-    const above = rect.top - gap - height >= margin;
-    const placeBelow = below || !above;
-    let top = placeBelow ? rect.bottom + gap : rect.top - gap - height;
-    top = Math.min(
-      Math.max(top, margin),
-      Math.max(margin, window.innerHeight - height - margin),
-    );
-    let left = rect.left + rect.width / 2 - width / 2;
-    left = Math.min(
-      Math.max(left, margin),
-      Math.max(margin, window.innerWidth - width - margin),
-    );
-    this.tourCard.style.left = `${left}px`;
-    this.tourCard.style.top = `${top}px`;
-    this.tourArrow.hidden = false;
-    this.tourArrow.classList.toggle('is-up', placeBelow);
-    this.tourArrow.classList.toggle('is-down', !placeBelow);
-    const arrowX = Math.min(
-      Math.max(rect.left + rect.width / 2 - left, 24),
-      width - 24,
-    );
-    this.tourArrow.style.left = `${arrowX}px`;
-  }
-
-  private centerTourCard(): void {
-    const width = this.tourCard.offsetWidth;
-    const height = this.tourCard.offsetHeight;
-    this.tourCard.style.left = `${Math.max(12, (window.innerWidth - width) / 2)}px`;
-    this.tourCard.style.top = `${Math.max(12, (window.innerHeight - height) / 2)}px`;
-  }
-
-  private endTour(): void {
-    if (this.tourOverlay.hidden) return;
-    this.tourOverlay.hidden = true;
-    this.tourOverlay.classList.remove('has-target');
-    this.tourSpotlight.hidden = true;
-    this.tourArrow.hidden = true;
-    this.appShell()?.removeAttribute('inert');
-    window.removeEventListener('resize', this.onTourViewportChange);
-    window.removeEventListener('scroll', this.onTourViewportChange, true);
-    document.removeEventListener('keydown', this.onTourKey, true);
-    const focus = this.tourReturnFocus;
-    this.tourReturnFocus = null;
-    const fallback = this.settings.headerCollapsed
-      ? this.expandHeaderButton
-      : this.menuButton;
-    if (focus && focus.isConnected && focus.getClientRects().length > 0) {
-      focus.focus({ preventScroll: true });
-    } else {
-      fallback.focus({ preventScroll: true });
-    }
-    this.announce('Tour closed.');
-  }
-
   private buildPresetStrip(): void {
     this.presetStrip.replaceChildren();
     const activeId = themePresetId(this.settings.theme);
@@ -1316,14 +1089,7 @@ export class MosaicApp {
     });
     this.welcomeTour.addEventListener('click', () => {
       this.finishWelcome();
-      this.startTour();
-    });
-    this.tourMenuButton.addEventListener('click', () => this.startTour(this.menuButton));
-    this.tourSkip.addEventListener('click', () => this.endTour());
-    this.tourBack.addEventListener('click', () => this.goToTourStep(this.tourIndex - 1));
-    this.tourNext.addEventListener('click', () => {
-      if (this.tourIndex >= this.tourSteps.length - 1) this.endTour();
-      else this.goToTourStep(this.tourIndex + 1);
+      this.tour.start();
     });
     this.shareButton.addEventListener('click', () => this.openShare());
     this.copyShareButton.addEventListener('click', () => this.copyShareLink());
@@ -4749,331 +4515,13 @@ export class MosaicApp {
       this.helpWinEffect.textContent = `${WIN_EFFECT_LABELS[effect]} (random)`;
     }
     if (this.reducedMotion() || effect === 'none') return effect;
-    if (effect === 'confetti') this.buildConfetti();
-    else if (effect === 'stars') this.buildShootingStars();
-    else if (effect === 'fireworks') this.buildFireworks();
-    else if (effect === 'stamp') this.buildStamp();
-    else if (effect === 'splat') this.buildPaintSplash();
-    else if (effect === 'wave') this.buildTileWave();
-    else if (effect === 'reveal') this.buildPictureReveal();
-    else if (effect === 'balloons') this.buildBalloons();
-    else if (effect === 'holiday') {
-      playHolidayWin(this.celebrationLayer, {
-        width: this.celebrationLayer.clientWidth || window.innerWidth,
-        height: this.celebrationLayer.clientHeight || window.innerHeight,
-      });
-      this.audio.playSleighBells(2.2);
-    } else this.buildSparkles();
+    playWinEffect(effect, {
+      layer: this.celebrationLayer,
+      audio: this.audio,
+      puzzle: this.game?.puzzle ?? null,
+      sheetOpen: () => this.winDialog.open,
+    });
     return effect;
-  }
-
-  /** Paper confetti drifts from above the top edge to below the bottom edge, tumbling as it goes. */
-  private buildConfetti(): void {
-    const colors = ['var(--accent)', 'var(--filled)', 'var(--board)', 'var(--ink)'];
-    const pieces = 28;
-    const fall = (this.celebrationLayer.clientHeight || window.innerHeight) + 70;
-    for (let index = 0; index < pieces; index += 1) {
-      const piece = document.createElement('span');
-      piece.className = 'confetti-piece';
-      const round = Math.random() < 0.25;
-      const width = 8 + Math.random() * 6;
-      // Spread across the width (not in clumps), each falling at its own pace.
-      piece.style.setProperty('--x', `${(((index + Math.random()) / pieces) * 100).toFixed(1)}%`);
-      piece.style.setProperty('--delay', `${(Math.random() * 1.6).toFixed(2)}s`);
-      const duration = clamp(fall / (110 + Math.random() * 90), 4.4, 9);
-      const sway = 2 + Math.random() * 1.6;
-      const tumble = 0.9 + Math.random() * 1.2;
-      piece.style.setProperty('--duration', `${duration.toFixed(2)}s`);
-      piece.style.setProperty('--fall', `${fall}px`);
-      piece.style.setProperty('--drift', `${((Math.random() - 0.5) * 140).toFixed(0)}px`);
-      piece.style.setProperty('--sway', `${(10 + Math.random() * 16).toFixed(0)}px`);
-      piece.style.setProperty('--sway-duration', `${sway.toFixed(2)}s`);
-      piece.style.setProperty('--sway-count', String(Math.ceil(duration / sway) + 1));
-      piece.style.setProperty('--tumble', `${tumble.toFixed(2)}s`);
-      piece.style.setProperty('--tumble-count', String(Math.ceil(duration / tumble) + 1));
-      piece.style.setProperty('--tilt', `${(Math.random() * 360).toFixed(0)}deg`);
-      piece.style.setProperty('--w', `${width.toFixed(1)}px`);
-      piece.style.setProperty('--h', `${(round ? width : width * (1.3 + Math.random() * 0.5)).toFixed(1)}px`);
-      piece.style.setProperty('--radius', round ? '50%' : '2px');
-      piece.style.setProperty('--color', colors[index % colors.length] ?? 'var(--accent)');
-      this.celebrationLayer.append(piece);
-    }
-  }
-
-  /** Shooting stars streak down and to the right, tail trailing behind the bright head. */
-  private buildShootingStars(): void {
-    const width = this.celebrationLayer.clientWidth || window.innerWidth;
-    for (let index = 0; index < 14; index += 1) {
-      const star = document.createElement('span');
-      star.className = 'shooting-star';
-      star.style.setProperty('--x', `${(Math.random() * 70).toFixed(1)}%`);
-      star.style.setProperty('--y', `${(Math.random() * 45).toFixed(1)}%`);
-      star.style.setProperty('--angle', `${(16 + Math.random() * 20).toFixed(1)}deg`);
-      star.style.setProperty('--len', `${(90 + Math.random() * 110).toFixed(0)}px`);
-      star.style.setProperty('--travel', `${(width * (0.35 + Math.random() * 0.3)).toFixed(0)}px`);
-      star.style.setProperty('--delay', `${(Math.random() * 2.8).toFixed(2)}s`);
-      star.style.setProperty('--duration', `${(2.2 + Math.random() * 1.6).toFixed(2)}s`);
-      this.celebrationLayer.append(star);
-    }
-  }
-
-  /** Each rocket climbs, flashes, and opens into a ring of sparks that slow down and fall. */
-  private buildFireworks(): void {
-    const colors = ['#f4b942', '#e76f51', '#2a9d8f', '#9b5de5', '#f15bb5', '#ffffff'];
-    const width = this.celebrationLayer.clientWidth || window.innerWidth;
-    const height = this.celebrationLayer.clientHeight || window.innerHeight;
-    const radius = clamp(Math.min(width, height) * 0.16, 70, 150);
-    const rise = 0.8;
-    const sparks = 18;
-    for (let burstIndex = 0; burstIndex < 4; burstIndex += 1) {
-      const burst = document.createElement('span');
-      burst.className = 'firework-burst';
-      const x = 12 + Math.random() * 76;
-      const y = 15 + Math.random() * 40;
-      const color = colors[burstIndex % colors.length] ?? 'var(--accent)';
-      const burstDelay = burstIndex * 0.5 + Math.random() * 0.2;
-      // Each rocket pops as it bursts open.
-      window.setTimeout(() => {
-        if (this.winDialog.open) this.audio.playEffect('pop');
-      }, (burstDelay + rise) * 1000);
-      burst.style.setProperty('--x', `${x.toFixed(1)}%`);
-      burst.style.setProperty('--y', `${y.toFixed(1)}%`);
-      burst.style.setProperty('--spark', color);
-      burst.style.setProperty('--burst-delay', `${burstDelay.toFixed(2)}s`);
-      burst.style.setProperty('--rise', `${rise}s`);
-      burst.style.setProperty('--rise-from', `${(height * (1 - y / 100) + 40).toFixed(0)}px`);
-      for (let sparkIndex = 0; sparkIndex < sparks; sparkIndex += 1) {
-        const spark = document.createElement('span');
-        spark.className = 'firework-spark';
-        const angle = (sparkIndex / sparks) * Math.PI * 2 + (Math.random() - 0.5) * 0.12;
-        const distance = radius * (0.7 + Math.random() * 0.3);
-        spark.style.setProperty('--dx', `${(Math.cos(angle) * distance).toFixed(1)}px`);
-        spark.style.setProperty('--dy', `${(Math.sin(angle) * distance).toFixed(1)}px`);
-        spark.style.setProperty('--drop', `${(40 + Math.random() * 50).toFixed(0)}px`);
-        spark.style.setProperty('--size', `${(4 + Math.random() * 4).toFixed(1)}px`);
-        spark.style.setProperty('--spark', color);
-        spark.style.setProperty('--delay', `${(burstDelay + rise + Math.random() * 0.05).toFixed(2)}s`);
-        spark.style.setProperty('--duration', `${(1.7 + Math.random() * 0.8).toFixed(2)}s`);
-        burst.append(spark);
-      }
-      this.celebrationLayer.append(burst);
-    }
-  }
-
-  /** A round rubber stamp lands on the board with a thump, and its ink fades away. */
-  private buildStamp(): void {
-    const stamp = document.createElement('div');
-    stamp.className = 'stamp-mark';
-    stamp.style.setProperty('--stamp-tilt', `${(-16 + Math.random() * 12).toFixed(1)}deg`);
-    stamp.style.left = `${(38 + Math.random() * 24).toFixed(1)}%`;
-    stamp.style.top = `${(32 + Math.random() * 22).toFixed(1)}%`;
-    const word = document.createElement('span');
-    word.className = 'stamp-word';
-    word.textContent = 'Solved';
-    const sub = document.createElement('span');
-    sub.className = 'stamp-sub';
-    sub.textContent = 'Mosaic Plus';
-    stamp.append(word, sub);
-    this.celebrationLayer.append(stamp);
-    // The stamp meets the paper a moment after it starts to drop.
-    window.setTimeout(() => this.audio.playEffect('stamp'), 210);
-  }
-
-  /** A drop of paint lands on the mosaic and spreads, with two smaller drops and spray. */
-  private buildPaintSplash(): void {
-    const width = this.celebrationLayer.clientWidth || window.innerWidth;
-    const height = this.celebrationLayer.clientHeight || window.innerHeight;
-    // Paint in the board's own colours: the accent, then two softer mixes of it.
-    const colors = [
-      'var(--accent)',
-      'color-mix(in srgb, var(--accent) 62%, var(--filled))',
-      'color-mix(in srgb, var(--accent) 45%, var(--page))',
-    ];
-    const size = clamp(Math.min(width, height) * 0.18, 110, 240);
-    const x = width * (0.34 + Math.random() * 0.32);
-    const y = height * (0.32 + Math.random() * 0.24);
-    this.addPaintSplash(x, y, size, colors[0] ?? 'var(--accent)', 0, 22);
-    this.addPaintSplash(
-      x + size * (0.42 + Math.random() * 0.2),
-      y + size * (0.3 + Math.random() * 0.2),
-      size * 0.44,
-      colors[1] ?? 'var(--filled)',
-      240,
-      10,
-    );
-    this.addPaintSplash(
-      x - size * (0.34 + Math.random() * 0.18),
-      y + size * (0.34 + Math.random() * 0.16),
-      size * 0.3,
-      colors[2] ?? 'var(--board)',
-      430,
-      8,
-    );
-    // A wet splat as each drop meets the page.
-    for (const at of [400, 640, 830]) {
-      window.setTimeout(() => this.audio.playEffect('splat'), at);
-    }
-  }
-
-  /** One paint drop, its spreading pool and its spray, at a point on the page. */
-  private addPaintSplash(
-    x: number,
-    y: number,
-    size: number,
-    color: string,
-    delay: number,
-    drops: number,
-  ): void {
-    const splash = document.createElement('span');
-    splash.className = 'paint-splash';
-    splash.style.left = `${Math.round(x)}px`;
-    splash.style.top = `${Math.round(y)}px`;
-    splash.style.setProperty('--size', `${Math.round(size)}px`);
-    splash.style.setProperty('--color', color);
-    splash.style.setProperty('--delay', `${delay}ms`);
-    splash.innerHTML = '<span class="paint-drop"></span><span class="paint-pool"></span>';
-    // Round lobes around the pool, so the paint has a rough, splashed edge.
-    for (let index = 0; index < 3; index += 1) {
-      const lobe = document.createElement('span');
-      lobe.className = 'paint-lobe';
-      const angle = (index / 3) * Math.PI * 2 + Math.random() * 0.8;
-      const offset = size * (0.34 + Math.random() * 0.14);
-      const lobeSize = size * (0.3 + Math.random() * 0.18);
-      lobe.style.left = `${(Math.cos(angle) * offset).toFixed(1)}px`;
-      lobe.style.top = `${(Math.sin(angle) * offset).toFixed(1)}px`;
-      lobe.style.width = `${lobeSize.toFixed(1)}px`;
-      lobe.style.height = `${lobeSize.toFixed(1)}px`;
-      lobe.style.transform = 'translate(-50%, -50%)';
-      lobe.style.setProperty('--color', color);
-      lobe.style.setProperty('--delay', `${delay}ms`);
-      splash.append(lobe);
-    }
-    for (let index = 0; index < drops; index += 1) {
-      const droplet = document.createElement('span');
-      droplet.className = 'paint-droplet';
-      const angle = (index / Math.max(1, drops)) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
-      const distance = size * (0.5 + Math.random() * 0.45);
-      droplet.style.setProperty('--dx', `${(Math.cos(angle) * distance).toFixed(1)}px`);
-      droplet.style.setProperty('--dy', `${(Math.sin(angle) * distance).toFixed(1)}px`);
-      droplet.style.setProperty('--d', `${(5 + Math.random() * 9).toFixed(1)}px`);
-      droplet.style.setProperty('--color', color);
-      droplet.style.setProperty('--delay', `${delay + 380}ms`);
-      splash.append(droplet);
-    }
-    this.celebrationLayer.append(splash);
-  }
-
-  /** A wave of small mosaic tiles rolls across the page, each one lifting and settling. */
-  private buildTileWave(): void {
-    const width = this.celebrationLayer.clientWidth || window.innerWidth;
-    const height = this.celebrationLayer.clientHeight || window.innerHeight;
-    const colors = ['var(--accent)', 'var(--filled)', 'var(--board)'];
-    // One band of tiles across the page. A short stagger per tile makes the crest travel.
-    const columns = clamp(Math.round(width / 52), 8, 26);
-    const step = width / columns;
-    const size = step * 0.66;
-    // Above the win sheet, so the whole crest stays in view.
-    const bandTop = height * 0.34;
-    const stagger = 50;
-    for (let row = 0; row < 3; row += 1) {
-      for (let col = 0; col < columns; col += 1) {
-        const tile = document.createElement('span');
-        tile.className = 'wave-tile';
-        tile.style.left = `${(col * step + (row % 2 === 1 ? step / 2 : 0)).toFixed(1)}px`;
-        tile.style.top = `${(bandTop + row * size * 0.9 - size / 2).toFixed(1)}px`;
-        tile.style.width = `${size.toFixed(1)}px`;
-        tile.style.height = `${size.toFixed(1)}px`;
-        tile.style.setProperty('--delay', `${col * stagger + row * stagger * 0.5}ms`);
-        tile.style.setProperty('--tilt', `${(-14 + Math.random() * 28).toFixed(1)}deg`);
-        tile.style.setProperty('--lift', `${(size * (0.9 + row * 0.25)).toFixed(1)}px`);
-        tile.style.setProperty(
-          '--color',
-          colors[(col + row) % colors.length] ?? 'var(--accent)',
-        );
-        this.celebrationLayer.append(tile);
-      }
-    }
-    window.setTimeout(() => this.audio.playEffect('wave'), 140);
-  }
-
-  /** The finished mosaic develops into a framed print, holds, then lifts away. */
-  private buildPictureReveal(): void {
-    const puzzle = this.game?.puzzle;
-    if (!puzzle) return;
-    const print = document.createElement('figure');
-    print.className = 'reveal-print';
-    const art = document.createElement('div');
-    art.className = 'reveal-art';
-    art.style.gridTemplateColumns = `repeat(${puzzle.width}, 1fr)`;
-    for (const value of puzzle.solution) {
-      const cell = document.createElement('span');
-      cell.className = value === 1 ? 'reveal-cell is-filled' : 'reveal-cell';
-      art.append(cell);
-    }
-    const caption = document.createElement('figcaption');
-    caption.className = 'reveal-caption';
-    const name = document.createElement('span');
-    name.className = 'reveal-name';
-    name.textContent = puzzle.pictureName ?? (puzzle.daily ? 'Daily mosaic' : 'Solved mosaic');
-    const size = document.createElement('span');
-    size.className = 'reveal-size';
-    size.textContent = `${puzzle.width} × ${puzzle.height}`;
-    caption.append(name, size);
-    print.append(art, caption);
-    this.celebrationLayer.append(print);
-    // A shutter click as the print settles into the frame.
-    window.setTimeout(() => this.audio.playEffect('shutter'), 220);
-  }
-
-  /** A bunch of balloons rises past the board, swaying on their strings. */
-  private buildBalloons(): void {
-    const height = this.celebrationLayer.clientHeight || window.innerHeight;
-    const width = this.celebrationLayer.clientWidth || window.innerWidth;
-    const colors = [
-      'var(--accent)',
-      'color-mix(in srgb, var(--accent) 55%, #f4b942)',
-      'color-mix(in srgb, var(--accent) 45%, #2a9d8f)',
-      'color-mix(in srgb, var(--accent) 50%, #7b6fd0)',
-    ];
-    const count = 12;
-    for (let index = 0; index < count; index += 1) {
-      const size = 32 + Math.random() * 30;
-      const balloon = document.createElement('span');
-      balloon.className = 'balloon';
-      balloon.style.left = `${(((index + 0.15 + Math.random() * 0.7) / count) * width).toFixed(0)}px`;
-      balloon.style.top = `${height.toFixed(0)}px`;
-      balloon.style.setProperty('--size', `${size.toFixed(1)}px`);
-      balloon.style.setProperty('--rise', `${(height + size * 2).toFixed(0)}px`);
-      balloon.style.setProperty('--drift', `${((Math.random() - 0.5) * 90).toFixed(0)}px`);
-      balloon.style.setProperty('--delay', `${(Math.random() * 450).toFixed(0)}ms`);
-      balloon.style.setProperty('--duration', `${(2300 + Math.random() * 1100).toFixed(0)}ms`);
-      balloon.style.setProperty('--sway', `${(1800 + Math.random() * 900).toFixed(0)}ms`);
-      balloon.style.setProperty('--tilt', `${(-5 + Math.random() * 10).toFixed(1)}deg`);
-      balloon.style.setProperty('--string', `${(size * (1.1 + Math.random() * 0.6)).toFixed(0)}px`);
-      balloon.style.setProperty('--balloon', colors[index % colors.length] ?? 'var(--accent)');
-      balloon.innerHTML =
-        '<span class="balloon-sway"><span class="balloon-skin"></span>' +
-        '<span class="balloon-knot"></span><span class="balloon-string"></span></span>';
-      this.celebrationLayer.append(balloon);
-    }
-    // A rubbery squeak as the bunch goes by.
-    window.setTimeout(() => this.audio.playEffect('squeak'), 300);
-  }
-
-  /** Soft four-point sparkles twinkle in place, drifting up a little as they glow. */
-  private buildSparkles(): void {
-    const colors = ['var(--accent)', 'var(--ink)', 'var(--board)', 'var(--filled)'];
-    for (let index = 0; index < 36; index += 1) {
-      const sparkle = document.createElement('span');
-      sparkle.className = 'soft-sparkle';
-      sparkle.style.setProperty('--x', `${(4 + Math.random() * 92).toFixed(1)}%`);
-      sparkle.style.setProperty('--y', `${(5 + Math.random() * 85).toFixed(1)}%`);
-      sparkle.style.setProperty('--delay', `${(Math.random() * 2.2).toFixed(2)}s`);
-      sparkle.style.setProperty('--duration', `${(1.9 + Math.random() * 1.5).toFixed(2)}s`);
-      sparkle.style.setProperty('--size', `${(8 + Math.random() * 8).toFixed(1)}px`);
-      sparkle.style.setProperty('--spark', colors[index % colors.length] ?? 'var(--accent)');
-      this.celebrationLayer.append(sparkle);
-    }
   }
 
   /** Reload the exact same board, with the new-puzzle animation. */
