@@ -109,6 +109,15 @@ async function refreshCache() {
     const response = await next.match(request);
     if (response) await live.put(request, response);
   }
+  // Drop files the new version no longer uses, such as the old version's
+  // hashed bundles, so the cache does not grow with every update. Music
+  // tracks are saved on first play, not at install, so they stay.
+  const fresh = new Set(keys.map((request) => request.url));
+  for (const request of await live.keys()) {
+    if (fresh.has(request.url)) continue;
+    if (new URL(request.url).pathname.startsWith(MUSIC_PATH)) continue;
+    await live.delete(request);
+  }
   await caches.delete(NEXT_CACHE);
 }
 

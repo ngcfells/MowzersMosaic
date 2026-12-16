@@ -123,6 +123,9 @@ function workerHarness(initial?: Map<string, Response>) {
       async keys() {
         return [...entries.keys()].map((entry) => new Request(`${ORIGIN}${entry}`));
       },
+      async delete(request: string | Request) {
+        return entries.delete(path(request));
+      },
     };
   };
   const fetch = async (url: string) => {
@@ -228,5 +231,30 @@ describe('service worker updates', () => {
     expect(await entries.get('/index.html')!.text()).toContain('index-new.js');
     expect(entries.has('/assets/index-new.js')).toBe(true);
     expect(harness.stores.has('mosaic-plus-app-next')).toBe(false);
+  });
+
+  test('an update drops the old version files but keeps saved music', async () => {
+    const harness = workerHarness(
+      new Map([
+        ['/index.html', new Response('<script src="./assets/index-old.js"></script>')],
+        ['/assets/index-old.js', new Response('old bundle')],
+        ['/assets/puzzle.worker-OLD.js', new Response('old worker')],
+        ['/music/shane-ivers-rendezvous.mp3', new Response('track')],
+      ]),
+    );
+    harness.setFreshHtml('<script src="./assets/index-new.js"></script>');
+    let done: Promise<unknown> = Promise.resolve();
+    harness.handlers.get('message')?.({
+      data: { type: 'UPDATE' },
+      ports: [{ postMessage: () => {} }],
+      waitUntil: (promise: Promise<unknown>) => (done = promise),
+    });
+    await done;
+    const entries = harness.stores.get('mosaic-plus-app')!;
+    expect(entries.has('/assets/index-new.js')).toBe(true);
+    expect(entries.has('/assets/index-old.js')).toBe(false);
+    expect(entries.has('/assets/puzzle.worker-OLD.js')).toBe(false);
+    expect(entries.has('/music/shane-ivers-rendezvous.mp3')).toBe(true);
+    expect(entries.has('/index.html')).toBe(true);
   });
 });
