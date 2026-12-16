@@ -1976,6 +1976,11 @@ input[type='color']::-moz-color-swatch {
   gap: 10px;
 }
 
+/* Four levels sit two by two, so none is left alone on a row. */
+#taf-level-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .difficulty-card {
   display: flex;
   flex-direction: column;
@@ -2030,6 +2035,28 @@ input[type='color']::-moz-color-swatch {
   padding: 12px;
   border: 2px dashed var(--line-strong);
   border-radius: 14px;
+}
+
+.choice-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice-group legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.difficulty-card:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .custom-difficulty.is-selected {

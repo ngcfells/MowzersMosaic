@@ -963,7 +963,7 @@
         <div>
           <h2 id="difficulty-title">Choose a puzzle</h2>
           <p id="difficulty-description" class="dialog-subtitle">
-            More squares make a harder puzzle. The custom puzzle also sets the clue amount.
+            Pick a board size, then how hard it is. Any size works at any level.
           </p>
         </div>
         <button class="icon-button close-button" type="button" data-close="difficulty-dialog" aria-label="Close difficulty picker">
@@ -980,18 +980,54 @@
           </span>
         </button>
 
-        <div id="difficulty-preset-list" class="difficulty-grid" role="group" aria-label="Difficulty presets"></div>
+        <fieldset class="choice-group">
+          <legend>Size</legend>
+          <div id="difficulty-preset-list" class="difficulty-grid" role="group" aria-label="Board size"></div>
+        </fieldset>
 
-        <fieldset id="taf-level-field" class="custom-difficulty">
-          <legend>Board generator</legend>
-          <p class="field-help">
-            The four Taf levels on a 10 × 16 board. Relaxing, Thoughtful and
-            Challenging use the hexadecimal Mosaic method. Extreme uses the
-            Extreme method. A step counts the logical work in one deduction.
-          </p>
-          <div id="taf-level-list" class="difficulty-grid" role="group" aria-label="Board generator"></div>
+        <fieldset id="custom-difficulty-field" class="custom-difficulty" hidden>
+          <legend>Custom size</legend>
+          <div class="custom-size-grid">
+            <div class="field">
+              <label for="custom-width">Board width: <output id="custom-width-output" for="custom-width">10</output></label>
+              <input id="custom-width" type="range" min="5" max="30" step="1" value="10" />
+            </div>
+            <div class="field">
+              <label for="custom-height">Board height: <output id="custom-height-output" for="custom-height">16</output></label>
+              <input id="custom-height" type="range" min="5" max="30" step="1" value="16" />
+            </div>
+          </div>
+          <label class="custom-choice" for="custom-clue-toggle">
+            <input id="custom-clue-toggle" type="checkbox" aria-describedby="custom-clue-help" />
+            <span class="switch-copy">
+              <span class="switch-title">Set the clue amount myself</span>
+              <span id="custom-clue-help" class="switch-help">
+                Uses the clue amount below instead of a level.
+              </span>
+            </span>
+          </label>
           <div class="field">
-            <label for="taf-seed">Replay a seed</label>
+            <label for="custom-clues">Clue amount: <output id="custom-clues-output" for="custom-clues">40%</output></label>
+            <input id="custom-clues" type="range" min="40" max="65" step="1" value="40" />
+            <p class="field-help">
+              More clues make the puzzle easier. Boards need at least about 40% clues to keep
+              one clear solution with simple logic.
+            </p>
+          </div>
+        </fieldset>
+
+        <fieldset id="taf-level-field" class="choice-group">
+          <legend>Level</legend>
+          <p id="taf-level-help" class="field-help">
+            How hard the board is, at any size. A step counts the logical work in one deduction.
+          </p>
+          <div id="taf-level-list" class="difficulty-grid" role="group" aria-label="Level"></div>
+        </fieldset>
+
+        <fieldset id="taf-seed-field" class="custom-difficulty">
+          <legend>Replay a seed</legend>
+          <div class="field">
+            <label for="taf-seed">Seed</label>
             <input
               id="taf-seed"
               class="taf-seed-input"
@@ -1007,47 +1043,6 @@
           <button id="taf-seed-start" class="button secondary" type="button">
             Open this seed
           </button>
-        </fieldset>
-
-        <fieldset id="custom-difficulty-field" class="custom-difficulty">
-          <legend>Custom puzzle</legend>
-          <label class="custom-choice" for="custom-difficulty-toggle">
-            <input
-              id="custom-difficulty-toggle"
-              type="checkbox"
-              aria-describedby="custom-difficulty-help custom-difficulty-status"
-            />
-            <span class="switch-copy">
-              <span class="switch-title">Use custom puzzle</span>
-              <span id="custom-difficulty-help" class="switch-help">
-                Checked uses the width, height and clue amount below. Unchecked uses the
-                selected preset above.
-              </span>
-            </span>
-          </label>
-          <p
-            id="custom-difficulty-status"
-            class="field-help custom-status"
-            role="status"
-          ></p>
-          <div class="custom-size-grid">
-            <div class="field">
-              <label for="custom-width">Board width: <output id="custom-width-output" for="custom-width">10</output></label>
-              <input id="custom-width" type="range" min="5" max="30" step="1" value="10" />
-            </div>
-            <div class="field">
-              <label for="custom-height">Board height: <output id="custom-height-output" for="custom-height">16</output></label>
-              <input id="custom-height" type="range" min="5" max="30" step="1" value="16" />
-            </div>
-          </div>
-          <div class="field">
-            <label for="custom-clues">Clue amount: <output id="custom-clues-output" for="custom-clues">40%</output></label>
-            <input id="custom-clues" type="range" min="40" max="65" step="1" value="40" />
-            <p class="field-help">
-              More clues make the puzzle easier. Boards need at least about 40% clues to keep
-              one clear solution with simple logic.
-            </p>
-          </div>
         </fieldset>
       </div>
 

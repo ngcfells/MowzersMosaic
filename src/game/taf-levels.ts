@@ -17,7 +17,10 @@ export const TAF_LEVEL_BLURBS: Record<TafLevel, string> = {
   extreme: 'The fewest squares fall at once: the longest chains of clues, with one clear answer.',
 };
 
-/** Every Taf level board is 10 by 16, the same as her examples. */
+/**
+ * The board the level bands were measured on, the same as her examples. Other
+ * sizes use the same bands, adjusted for size by the level search.
+ */
 export const TAF_BOARD = { width: 10, height: 16 } as const;
 
 /** The normal Taf search budget for a 10 x 16 board. */
@@ -29,6 +32,25 @@ export const TAF_BOARD_TIME_BUDGET_MS = 12_000;
  * budget; this stays for the old generator and its tests.
  */
 export const EXTREME_TIME_BUDGET_MS = 2_500;
+
+/** The level a new player starts on. */
+export const DEFAULT_TAF_LEVEL: TafLevel = 'relaxing';
+
+const TAF_AREA = TAF_BOARD.width * TAF_BOARD.height;
+
+/**
+ * How long a level search may run for a board of this size. The 10x16 board
+ * keeps its 12 second budget. Larger boards get more time as their area grows,
+ * because each try costs more and harder sizes need more tries. A 30x30 board
+ * gets about 113 seconds, enough for Extreme. Most boards take well under a
+ * second; this is the most a search may take before it settles for the
+ * closest board.
+ */
+export function timeBudgetFor(width: number, height: number): number {
+  const area = Math.max(1, width * height);
+  const ratio = Math.max(1, area / TAF_AREA);
+  return Math.round((TAF_BOARD_TIME_BUDGET_MS * ratio ** 1.3) / 100) * 100;
+}
 
 export function isTafLevel(value: unknown): value is TafLevel {
   return typeof value === 'string' && (TAF_LEVELS as readonly string[]).includes(value);

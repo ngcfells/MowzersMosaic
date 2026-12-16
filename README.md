@@ -97,9 +97,10 @@ This is the method used for every choice except Extreme. A fresh board gets 30 h
 4. It hides clues that did no work. It then hides more clues one at a time, in a random order, while plain counting still finishes the board. When a clue amount is set, hiding stops near that amount.
 5. It checks the finished board again.
 
-### Extreme generation method
+### Extreme generation method (not used)
 
-The Extreme level uses the original speckled generator, at any board size.
+Every level, Extreme included, now uses the hexadecimal board search above; the calls to
+this generator are commented out. It is kept for reference and its own tests.
 
 1. It draws a speckled mosaic one cell at a time, so filled squares form small broken islands instead of a few large areas. A pattern is accepted only when 35% to 45% of its squares are filled, and one colour group may cover no more than about 25% of the board.
 2. It calculates every clue and tries a few mosaics. It hides 0 and 9 clues first, but keeps a small sample of each.
@@ -109,7 +110,7 @@ The Extreme level uses the original speckled generator, at any board size.
 
 After a win, the app shows a Logic score from 1 to 10 when the logic score option is on. The board sets the starting difficulty: size, clue density and Taf level. The score then moves up or down with solve time, wrong marks, extra marks, hints and checks. A wrong mark, including one from a slide, does not count if you fix or undo it within 3 seconds. A clean, fast solve of a hard board scores higher than the same solve of a small, easy board.
 
-A new device starts on a random 10 × 16 hexadecimal board with about 40% clues. The board sizes follow the 10:16 phone ratio: Small 6×10, Medium 8×13, Large 10×16 and Extra large 12×19. The odd heights are rounded to the nearest whole square. Every preset aims for about 40% clues; larger boards are harder because they have more squares. A custom board can be 5 to 30 squares wide and 5 to 30 squares high, in any rectangle, with a clue-amount control from 40% to 65%. Check **Use custom puzzle** to play it; when it is unchecked, Start uses the selected preset. The app saves the last custom width, height and clue amount. Large boards can need a moment; a progress panel with Cancel appears if generation is slow.
+The puzzle menu picks a size and a level. The sizes follow the 10:16 phone ratio: Small 6×10, Medium 8×13, Large 10×16 and Extra large 12×19 (odd heights are rounded to the nearest whole square), plus Custom, 5 to 30 squares wide and 5 to 30 squares high in any rectangle. The levels are Relaxing, Thoughtful, Challenging and Extreme, and any size works at any level (a Small Extreme, an Extra large Relaxing). A level is set by the board's measured step mix, adjusted for its size, not by its clue count. A new device starts on Large · Relaxing. Custom can also **Set the clue amount myself** (40% to 65%), which turns the levels off for that board. The app saves the last size, level and custom values; New puzzle keeps the size and level. Best times are kept per size and level. Large boards can need a moment; a progress panel with Cancel appears if generation is slow.
 
 ## Accessibility
 

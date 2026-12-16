@@ -486,7 +486,9 @@ test('the first board is a random 10 by 16 hexadecimal board', async ({ page }) 
   const filled = (puzzle.solution as number[]).filter((value) => value === 1).length;
   expect(filled / 160).toBeGreaterThanOrEqual(0.3);
   expect(filled / 160).toBeLessThanOrEqual(0.7);
-  expect(puzzle.clueRatio).toBeGreaterThanOrEqual(0.4);
+  // A level board is placed by its step mix, not by a clue share.
+  expect(puzzle.tafLevel).toBe('relaxing');
+  expect(puzzle.seedText).toMatch(/^10x16#[0-9a-f]{30}$/);
 });
 
 test('the bookmark icon starts as the ribbon and can change to a star or flag', async ({
@@ -741,55 +743,74 @@ test('puzzle packs open a picture board and mark it finished', async ({ page }) 
   );
 });
 
-test('custom puzzle only starts when checked and keeps the last custom values', async ({
-  page,
-}) => {
+test('the puzzle menu pairs any size with any level and remembers both', async ({ page }) => {
+  test.setTimeout(120_000);
   await openGame(page);
+  await expect(page.locator('#difficulty-label')).toHaveText('Large · Relaxing');
   await openPuzzleSize(page);
-  const toggle = page.locator('#custom-difficulty-toggle');
+  const size = (id: string) => page.locator(`[data-difficulty="${id}"]`);
+  const level = (id: string) => page.locator(`[data-taf-level="${id}"]`);
   const width = page.locator('#custom-width');
   const height = page.locator('#custom-height');
 
-  await expect(toggle).not.toBeChecked();
-  await expect(width).toBeDisabled();
-  await expect(page.locator('#custom-difficulty-status')).toContainText('Using Large');
-  await expect(page.locator('#start-puzzle-button')).toHaveText('Start puzzle');
+  await expect(size('large')).toHaveAttribute('aria-pressed', 'true');
+  await expect(level('relaxing')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#custom-difficulty-field')).toBeHidden();
+  for (const id of ['small', 'medium', 'large', 'extra-large', 'custom']) {
+    await expect(size(id)).toBeVisible();
+  }
 
+  // Small at Extreme.
+  await size('small').click();
+  await level('extreme').click();
+  await expect(level('extreme')).toHaveAttribute('aria-pressed', 'true');
+  await expect(level('relaxing')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#difficulty-note')).toContainText('Small · Extreme');
   await page.locator('#start-puzzle-button').click();
-  await expect(page.locator('.cell')).toHaveCount(160, { timeout: 30_000 });
-  await expect(page.locator('#difficulty-label')).toContainText('Large · 10×16');
+  await expect(page.locator('.cell')).toHaveCount(60, { timeout: 30_000 });
+  await expect(page.locator('#difficulty-label')).toHaveText('Small · Extreme');
 
+  // New puzzle keeps the size and level.
+  await page.locator('#new-puzzle-button').click();
+  await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 30_000 });
+  await expect(page.locator('#difficulty-label')).toHaveText('Small · Extreme');
+
+  await page.reload();
+  await expect(page.locator('.cell')).toHaveCount(60, { timeout: 30_000 });
   await openPuzzleSize(page);
-  await expect(toggle).not.toBeChecked();
-  await expect(width).toHaveValue('10');
-  await expect(height).toHaveValue('16');
-  await expect(width).toBeDisabled();
+  await expect(size('small')).toHaveAttribute('aria-pressed', 'true');
+  await expect(level('extreme')).toHaveAttribute('aria-pressed', 'true');
 
-  await toggle.check();
-  await expect(width).toBeEnabled();
-  await page.locator('#custom-width').evaluate((input) => {
+  // A custom size takes a level too.
+  await size('custom').click();
+  await expect(page.locator('#custom-difficulty-field')).toBeVisible();
+  await width.evaluate((input) => {
     const element = input as HTMLInputElement;
     element.value = '12';
     element.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  await page.locator('#custom-height').evaluate((input) => {
+  await height.evaluate((input) => {
     const element = input as HTMLInputElement;
     element.value = '8';
     element.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  await expect(page.locator('#custom-difficulty-status')).toContainText(
-    'Using the custom puzzle',
-  );
+  await expect(page.locator('#difficulty-note')).toContainText('12 × 8');
   await page.locator('#start-puzzle-button').click();
   await expect(page.locator('.cell')).toHaveCount(96, { timeout: 30_000 });
-  await expect(page.locator('#difficulty-label')).toContainText('Custom · 12×8');
+  await expect(page.locator('#difficulty-label')).toHaveText('12×8 · Extreme');
 
-  await page.reload();
-  await expect(page.locator('.cell')).toHaveCount(96, { timeout: 30_000 });
+  // Setting the clue amount by hand turns the levels off.
   await openPuzzleSize(page);
-  await expect(toggle).toBeChecked();
+  await expect(size('custom')).toHaveAttribute('aria-pressed', 'true');
   await expect(width).toHaveValue('12');
   await expect(height).toHaveValue('8');
+  await expect(page.locator('#custom-clues')).toBeDisabled();
+  await page.locator('#custom-clue-toggle').check();
+  await expect(page.locator('#custom-clues')).toBeEnabled();
+  await expect(level('extreme')).toBeDisabled();
+  await expect(page.locator('#difficulty-note')).toContainText('Levels are off');
+  await page.locator('#start-puzzle-button').click();
+  await expect(page.locator('#difficulty-label')).toHaveText('Custom · 12×8', { timeout: 30_000 });
 });
 
 test('the current daily card shows a check mark and no selected border', async ({ page }) => {

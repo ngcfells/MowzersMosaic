@@ -18,15 +18,17 @@ import {
 } from '../src/ui/settings';
 
 describe('first board', () => {
-  it('starts on a random 10 by 16 at 40% clues as Large', () => {
+  it('starts on a Large board at the Relaxing level', () => {
     expect(initialPuzzleParams()).toEqual({
       width: 10,
       height: 16,
       clueRatio: 0.4,
       difficulty: 'large',
-      timeBudgetMs: 1600,
+      timeBudgetMs: 12_000,
+      taf: { level: 'relaxing' },
     });
     expect(sanitizeSettings({}).difficulty).toBe('large');
+    expect(sanitizeSettings({}).level).toBe('relaxing');
   });
 });
 
@@ -44,8 +46,9 @@ describe('phone board sizes', () => {
         width: size.width,
         height: size.height,
         difficulty,
+        taf: { level: 'relaxing' },
       });
-      expect(difficultyLabel(settings)).toBe(`${size.label} · ${size.width}×${size.height}`);
+      expect(difficultyLabel(settings)).toBe(`${size.label} · Relaxing`);
       expect(Math.abs(size.width / size.height - 10 / 16)).toBeLessThan(0.03);
     }
   });
@@ -56,6 +59,31 @@ describe('phone board sizes', () => {
     expect(sanitizeSettings({ difficulty: 'hard' }).difficulty).toBe('extra-large');
     expect(sanitizeSettings({ difficulty: 'expert' }).difficulty).toBe('extra-large');
     expect(sanitizeSettings({ difficulty: 'master' }).difficulty).toBe('extra-large');
+  });
+});
+
+describe('size and level', () => {
+  it('pairs any size with any level', () => {
+    const small = sanitizeSettings({ difficulty: 'small', level: 'extreme' });
+    expect(generationParams(small)).toMatchObject({
+      width: 6,
+      height: 10,
+      difficulty: 'small',
+      taf: { level: 'extreme' },
+    });
+    expect(difficultyLabel(small)).toBe('Small · Extreme');
+    const big = sanitizeSettings({ difficulty: 'extra-large', level: 'relaxing' });
+    expect(generationParams(big)).toMatchObject({ width: 12, height: 19, taf: { level: 'relaxing' } });
+    expect(difficultyLabel(big)).toBe('Extra large · Relaxing');
+  });
+
+  it('gives bigger boards a longer search and falls back to Relaxing', () => {
+    const large = generationParams(sanitizeSettings({ difficulty: 'large' }));
+    const huge = generationParams(
+      sanitizeSettings({ difficulty: 'custom', level: 'extreme', customWidth: 30, customHeight: 30 }),
+    );
+    expect(huge.timeBudgetMs).toBeGreaterThan(large.timeBudgetMs);
+    expect(sanitizeSettings({ level: 'impossible' }).level).toBe('relaxing');
   });
 });
 
@@ -83,7 +111,30 @@ describe('custom board settings', () => {
       height: 8,
       difficulty: 'custom',
     });
-    expect(difficultyLabel(settings)).toBe('Custom · 12×8');
+    // Saved before levels existed: a custom board keeps its clue amount.
+    expect(settings.customClueOverride).toBe(true);
+    expect(generationParams(settings).taf).toBeUndefined();
+    expect(difficultyLabel(settings)).toBe('12×8 · 40% clues');
+  });
+
+  it('makes a custom size at a level unless the clue amount is set by hand', () => {
+    const settings = sanitizeSettings({
+      difficulty: 'custom',
+      level: 'extreme',
+      customWidth: 12,
+      customHeight: 8,
+      customClueOverride: false,
+    });
+    expect(generationParams(settings)).toMatchObject({
+      width: 12,
+      height: 8,
+      difficulty: 'custom',
+      taf: { level: 'extreme' },
+    });
+    expect(difficultyLabel(settings)).toBe('12×8 · Extreme');
+    const byHand = sanitizeSettings({ ...settings, customClueOverride: true, customCluePercent: 55 });
+    expect(generationParams(byHand)).toMatchObject({ clueRatio: 0.55, difficulty: 'custom' });
+    expect(generationParams(byHand).taf).toBeUndefined();
   });
 
   it('migrates an old square custom size', () => {

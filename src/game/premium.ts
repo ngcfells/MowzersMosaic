@@ -5,9 +5,9 @@ import { makeBoardFromSeedText, seedFromText } from './mosaic-maker';
 import { buildNeighborhoods, countSolutions, type Neighborhoods } from './solver';
 import {
   TAF_BOARD,
-  TAF_BOARD_TIME_BUDGET_MS,
   TAF_LEVELS,
   TAF_LEVEL_NAMES,
+  timeBudgetFor,
   type TafLevel,
 } from './taf-levels';
 import {
@@ -17,7 +17,7 @@ import {
   randomSeedText,
   seedTextFromNumber,
 } from './seeds';
-import { clampBoardSize, type Puzzle } from './types';
+import { clampBoardSize, presetIdForSize, type Puzzle } from './types';
 
 /**
  * The four levels T. Fells uses. A board is placed in a level by its measured
@@ -146,19 +146,9 @@ export interface PremiumBoard {
 
 const MAX_ATTEMPTS = 200;
 
-const TAF_AREA = TAF_BOARD.width * TAF_BOARD.height;
-
-/**
- * How long a level search may run for a board of this size. The 10x16 board
- * keeps its 12 second budget. Larger boards get more time as their area grows,
- * because each try costs more and harder sizes need more tries. A 30x30 board
- * gets about 113 seconds, enough for Extreme.
- */
-export function timeBudgetFor(width: number, height: number): number {
-  const area = Math.max(1, width * height);
-  const ratio = Math.max(1, area / TAF_AREA);
-  return Math.round((TAF_BOARD_TIME_BUDGET_MS * ratio ** 1.3) / 100) * 100;
-}
+// The search budget lives in taf-levels.ts so the app can size its wait
+// without loading the generator.
+export { timeBudgetFor };
 
 /** One board from one seed, with its measured mix. */
 function boardFromSeed(
@@ -180,7 +170,8 @@ function boardFromSeed(
     clues: board.clues,
     solution: board.filled,
     seed: seedFromText(seed),
-    difficulty: 'custom',
+    // Named for its size: a 6x10 board is Small at any level.
+    difficulty: presetIdForSize(width, height),
     clueRatio: board.clueCount / total,
     generatedAt: Date.now(),
   };

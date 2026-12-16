@@ -3,6 +3,13 @@ import { clampUnit } from '../math';
 import { readJson, writeJson } from '../game/local-store';
 import { TAP_ACTIONS, type TapAction } from '../game/state';
 import {
+  DEFAULT_TAF_LEVEL,
+  TAF_LEVEL_NAMES,
+  isTafLevel,
+  timeBudgetFor,
+  type TafLevel,
+} from '../game/taf-levels';
+import {
   DEFAULT_MUSIC_MODE,
   DEFAULT_MUSIC_TRACK_ID,
   DEFAULT_MUSIC_TRACK_IDS,
@@ -187,10 +194,15 @@ export interface Settings {
   /** Hold a screen wake lock while the game is open, so the screen does not time out. */
   keepScreenOn: boolean;
   showZoomButtons: boolean;
+  /** The board size: a preset, or custom for customWidth by customHeight. */
   difficulty: DifficultyId;
+  /** How hard a new board is, at any size. */
+  level: TafLevel;
   customWidth: number;
   customHeight: number;
   customCluePercent: number;
+  /** A custom board uses customCluePercent instead of the level. */
+  customClueOverride: boolean;
   theme: Theme;
   themePreset: string;
 }
@@ -257,9 +269,11 @@ export function defaultSettings(random: () => number = Math.random): Settings {
     keepScreenOn: true,
     showZoomButtons: false,
     difficulty: DEFAULT_DIFFICULTY,
+    level: DEFAULT_TAF_LEVEL,
     customWidth: 10,
     customHeight: 16,
     customCluePercent: 40,
+    customClueOverride: false,
     theme: { ...DEFAULT_THEME },
     themePreset: 'paper',
   };
@@ -373,6 +387,7 @@ export function sanitizeSettings(input: unknown): Settings {
     keepScreenOn: raw.keepScreenOn !== false,
     showZoomButtons: raw.showZoomButtons === true,
     difficulty,
+    level: isTafLevel(raw.level) ? raw.level : defaults.level,
     customWidth: clampBoardSize(
       typeof raw.customWidth === 'number' ? raw.customWidth : legacySize ?? defaults.customWidth,
     ),
@@ -384,6 +399,11 @@ export function sanitizeSettings(input: unknown): Settings {
         ? raw.customCluePercent
         : defaults.customCluePercent,
     ),
+    // Settings saved before levels existed: a custom board keeps its clue amount.
+    customClueOverride:
+      typeof raw.customClueOverride === 'boolean'
+        ? raw.customClueOverride
+        : difficulty === 'custom' && raw.level === undefined,
     theme: safeTheme,
     themePreset: themePresetId(safeTheme),
   };
@@ -414,51 +434,73 @@ export interface GenerationParams {
   seed?: number;
   /** Date label when this is a daily mosaic. */
   daily?: string;
-  /** A Taf level board, or a replay of one hex seed. */
-  taf?: { level: string; seedText?: string };
+  /** A level board, or a replay of one hex seed. */
+  taf?: { level: TafLevel; seedText?: string };
 }
 
-/**
- * The first board on a new device: a random 10 by 16 hexadecimal mosaic with
- * about 40% clues and a plain-counting path.
- */
-export function initialPuzzleParams(): GenerationParams {
+/** The board size a setting names: a preset, or the custom width and height. */
+export function boardSize(settings: Pick<Settings, 'difficulty' | 'customWidth' | 'customHeight'>): {
+  difficulty: DifficultyId;
+  width: number;
+  height: number;
+} {
+  if (settings.difficulty === 'custom') {
+    return {
+      difficulty: 'custom',
+      width: clampBoardSize(settings.customWidth),
+      height: clampBoardSize(settings.customHeight),
+    };
+  }
+  const preset = getPreset(settings.difficulty) ?? getPreset(DEFAULT_DIFFICULTY)!;
+  return { difficulty: preset.id, width: preset.width, height: preset.height };
+}
+
+/** A fresh board of one size at one level. */
+export function levelParams(
+  size: { difficulty: DifficultyId; width: number; height: number },
+  level: TafLevel,
+): GenerationParams {
   return {
-    width: 10,
-    height: 16,
+    width: size.width,
+    height: size.height,
     clueRatio: 0.4,
-    difficulty: DEFAULT_DIFFICULTY,
-    timeBudgetMs: 1600,
+    difficulty: size.difficulty,
+    timeBudgetMs: timeBudgetFor(size.width, size.height),
+    taf: { level },
   };
+}
+
+/** The first board on a new device: Large at the starting level. */
+export function initialPuzzleParams(): GenerationParams {
+  return levelParams(
+    boardSize({ difficulty: DEFAULT_DIFFICULTY, customWidth: 10, customHeight: 16 }),
+    DEFAULT_TAF_LEVEL,
+  );
 }
 
 export function generationParams(settings: Settings): GenerationParams {
-  if (settings.difficulty === 'custom') {
+  const size = boardSize(settings);
+  if (size.difficulty === 'custom' && settings.customClueOverride) {
+    // The player set the clue amount: a plain board at that share, no level.
     return {
-      width: settings.customWidth,
-      height: settings.customHeight,
-      clueRatio: settings.customCluePercent / 100,
-      difficulty: 'custom',
+      ...size,
+      clueRatio: clampCluePercent(settings.customCluePercent) / 100,
       timeBudgetMs: 2200,
     };
   }
-
-  const preset = getPreset(settings.difficulty) ?? getPreset(DEFAULT_DIFFICULTY)!;
-  return {
-    width: preset.width,
-    height: preset.height,
-    clueRatio: preset.clueRatio,
-    difficulty: preset.id,
-    timeBudgetMs: preset.timeBudgetMs,
-  };
+  return levelParams(size, settings.level);
 }
 
 export function difficultyLabel(settings: Settings): string {
-  if (settings.difficulty === 'custom') {
-    return `Custom · ${settings.customWidth}×${settings.customHeight}`;
+  const size = boardSize(settings);
+  const name =
+    size.difficulty === 'custom'
+      ? `${size.width}×${size.height}`
+      : (getPreset(size.difficulty)?.name ?? 'Large');
+  if (size.difficulty === 'custom' && settings.customClueOverride) {
+    return `${name} · ${clampCluePercent(settings.customCluePercent)}% clues`;
   }
-  const preset = getPreset(settings.difficulty) ?? getPreset(DEFAULT_DIFFICULTY)!;
-  return `${preset.name} · ${preset.width}×${preset.height}`;
+  return `${name} · ${TAF_LEVEL_NAMES[settings.level]}`;
 }
 
 export function applyMotionPreference(settings: Settings): void {

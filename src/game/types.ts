@@ -130,6 +130,14 @@ export function getPreset(id: DifficultyId): DifficultyPreset | undefined {
   return DIFFICULTY_PRESETS.find((preset) => preset.id === id);
 }
 
+/** The size preset with exactly this width and height, or custom. */
+export function presetIdForSize(width: number, height: number): DifficultyId {
+  const preset = DIFFICULTY_PRESETS.find(
+    (candidate) => candidate.width === width && candidate.height === height,
+  );
+  return preset?.id ?? 'custom';
+}
+
 /** True for a whole number of squares a board side may have. */
 export function isBoardSide(value: unknown): value is number {
   return (

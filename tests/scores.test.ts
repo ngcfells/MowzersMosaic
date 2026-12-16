@@ -118,4 +118,18 @@ describe('speed scores', () => {
     };
     expect(saveScores([entry('Ada', 12_345, 5000)], fullStorage)).toBe(false);
   });
+
+  it('keeps level boards apart by size and level, whatever their clue count', () => {
+    const small = { difficulty: 'small' as const, width: 6, height: 10, clueCount: 24 };
+    let scores = addScore([], { ...small, level: 'extreme', name: 'Ada', timeMs: 9000 }, 1);
+    scores = addScore(scores, { ...small, clueCount: 26, level: 'extreme', name: 'Bo', timeMs: 8000 }, 2);
+    scores = addScore(scores, { ...small, level: 'relaxing', name: 'Cy', timeMs: 3000 }, 3);
+    const extreme = scoresForBoard(scores, { ...small, clueCount: 30, level: 'extreme' });
+    expect(extreme.map((score) => score.name)).toEqual(['Bo', 'Ada']);
+    expect(boardLabel({ ...small, level: 'extreme' })).toBe('Small · Extreme · 6 × 10');
+    expect(scoreGroups(scores)).toHaveLength(2);
+    const reloaded = normalizeScores(JSON.parse(JSON.stringify(scores)));
+    expect(reloaded.filter((score) => score.level === 'extreme')).toHaveLength(2);
+    expect(normalizeScores([{ ...reloaded[0], level: 'nope' }])).toEqual([]);
+  });
 });

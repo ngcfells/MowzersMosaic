@@ -5,6 +5,7 @@ import {
   writeJson,
   writeText,
 } from './local-store';
+import { TAF_LEVEL_NAMES, isTafLevel, type TafLevel } from './taf-levels';
 import { cleanText } from './text';
 import {
   MAX_CLUE_COUNT,
@@ -19,6 +20,8 @@ export interface ScoreBoard {
   width: number;
   height: number;
   clueCount: number;
+  /** The level the board was made for. Boards with a level are ranked by size and level. */
+  level?: TafLevel;
 }
 
 export interface ScoreEntry extends ScoreBoard {
@@ -60,8 +63,20 @@ function isBoard(value: unknown): boolean {
     Number.isInteger(board.clueCount) &&
     typeof board.clueCount === 'number' &&
     board.clueCount >= 0 &&
-    board.clueCount <= MAX_CLUE_COUNT
+    board.clueCount <= MAX_CLUE_COUNT &&
+    (board.level === undefined || isTafLevel(board.level))
   );
+}
+
+/** Only the fields that name a board, with the level left out when there is none. */
+function boardOf(board: ScoreBoard): ScoreBoard {
+  return {
+    difficulty: board.difficulty,
+    width: board.width,
+    height: board.height,
+    clueCount: board.clueCount,
+    ...(board.level ? { level: board.level } : {}),
+  };
 }
 
 function makeId(createdAt: number): string {
@@ -101,11 +116,17 @@ export function cleanHandle(value: string): string {
 }
 
 export function boardKey(board: ScoreBoard): string {
+  // A level board's clue count varies from board to board, so its times are
+  // kept by size and level. Older boards keep their size and clue key.
+  if (board.level) return `${board.difficulty}:${board.width}x${board.height}:${board.level}`;
   return `${board.difficulty}:${board.width}x${board.height}:${board.clueCount}`;
 }
 
 export function boardLabel(board: ScoreBoard): string {
   const name = difficultyName(board.difficulty, board.width, board.height);
+  if (board.level) {
+    return `${name} · ${TAF_LEVEL_NAMES[board.level]} · ${board.width} × ${board.height}`;
+  }
   return `${name} · ${board.width} × ${board.height} · ${board.clueCount} ${
     board.clueCount === 1 ? 'clue' : 'clues'
   }`;
@@ -170,10 +191,7 @@ export function addScore(
     name,
     timeMs: Math.round(candidate.timeMs),
     createdAt,
-    difficulty: candidate.difficulty,
-    width: candidate.width,
-    height: candidate.height,
-    clueCount: candidate.clueCount,
+    ...boardOf(candidate),
   };
   return trimScores([...entries, entry]);
 }
@@ -191,10 +209,7 @@ export function scoreGroups(entries: ScoreEntry[]): ScoreGroup[] {
       grouped.set(key, {
         key,
         label: boardLabel(entry),
-        difficulty: entry.difficulty,
-        width: entry.width,
-        height: entry.height,
-        clueCount: entry.clueCount,
+        ...boardOf(entry),
         entries: [entry],
         latestAt: entry.createdAt,
       });
@@ -236,16 +251,12 @@ export function normalizeScores(value: unknown): ScoreEntry[] {
         : makeId(candidate.createdAt);
     if (seen.has(id)) continue;
     seen.add(id);
-    const validBoard = candidate as ScoreBoard;
     entries.push({
       id,
       name,
       timeMs: Math.round(candidate.timeMs),
       createdAt: candidate.createdAt,
-      difficulty: validBoard.difficulty,
-      width: validBoard.width,
-      height: validBoard.height,
-      clueCount: validBoard.clueCount,
+      ...boardOf(candidate as ScoreBoard),
     });
   }
   return trimScores(entries);
