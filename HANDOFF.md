@@ -1,16 +1,30 @@
-# Mosaic Plus: handoff (2026-12-13, second session)
+# Mosaic Plus: handoff (2026-12-15, code review)
 
 Live: https://ngcfells.github.io/MosaicPlus/ . Push main to GitHub. The GitLab mirror is separate; the deploy script does not update it.
 Deploy: `bun run deploy` from `main` with every change committed and pushed runs the unit tests,
 builds the site and force-pushes one commit to `gh-pages`. The repo has no deploy workflow; GitHub's
 Pages builder publishes the branch.
 
-Check: `node node_modules/typescript/bin/tsc --noEmit`, `npx vitest run` (156), `npm run build` then
-`npx playwright test --workers=3 --reporter=line` (120; reuses the vite preview on 127.0.0.1:4173, leave it running).
+Check: `node node_modules/typescript/bin/tsc --noEmit`, `npx vitest run` (266, about 62 s), `npm run build` then
+`npx playwright test --workers=3 --reporter=line` (198, about 5 min). The config starts `bun run preview`; with no Bun on
+the machine, start `npx vite preview --host 127.0.0.1 --port 4173 --strictPort` first and stop it after.
 A Bash hook rejects heredocs containing an apostrophe: write files with the Write tool.
 
 ## State
 
+- 2026-12-15, code review and fixes: six local commits be501fa..1147d0e, NOT pushed or deployed (ask first).
+  Typecheck clean, 266 unit and 198 browser tests pass.
+  - Share links for Small, Large and Extra-large now decode (they returned nothing before).
+  - Extreme now uses the Taf board search (the isolated extreme-generator.ts call is commented out, file kept).
+    Measured on 15 boards at 10x16: all unique and solvable by counting and by the hint; one-step share
+    3.5% against Challenging 6.7%. Taf Extreme needs no what-if guess, which the old one sometimes did.
+  - Opening a shared link over a board in progress now asks first; redo charges a refunded move again;
+    the offline cache drops old version files (keeps saved music); CI checks types and pins Bun 1.4.5.
+  - Shared helpers: difficulty list, storage, dates, hashes, seeds, solver steps, math, worker protocol.
+    app.ts lost the win effects (src/ui/celebrations.ts) and the tour (src/ui/tour.ts); pinch-zoom and the
+    theme editor are still in app.ts (next candidates).
+  - Three browser tests were stale since 0d9a8fb (Large preset is the default first board; Random may pick
+    checkers or chess; the crab scene takes about 11 s): updated, plus a test for the shared-link prompt.
 - Pushed and deployed 3c479b9. Pages serves the `gh-pages` branch (build 39ef37b, success; live
   version 3c479b9). `bun run deploy` runs the unit tests, builds, requires main to match origin, and
   force-pushes one commit. GitHub's Pages builder publishes it; the repo has no deploy workflow, so a
