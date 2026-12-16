@@ -1,4 +1,5 @@
-import type { DifficultyId, Puzzle } from './types';
+import { MONTH_NAMES, utcDayKey } from './dates';
+import { isBoardSide, type DifficultyId, type Puzzle } from './types';
 
 /**
  * Compact share code for a puzzle.
@@ -16,7 +17,12 @@ import type { DifficultyId, Puzzle } from './types';
  */
 const VERSION = 1;
 const HEADER_BYTES = 16;
-const DIFFICULTIES: DifficultyId[] = [
+/**
+ * The difficulty byte is an index into this list. The order is part of the
+ * code format: old links keep their numbers, and new sizes are only added at
+ * the end.
+ */
+const DIFFICULTIES: readonly DifficultyId[] = [
   'gentle',
   'easy',
   'medium',
@@ -24,6 +30,9 @@ const DIFFICULTIES: DifficultyId[] = [
   'expert',
   'master',
   'custom',
+  'small',
+  'large',
+  'extra-large',
 ];
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const BASE64_VALUES = new Map<string, number>();
@@ -100,11 +109,9 @@ function readUint48(bytes: Uint8Array, offset: number): number {
 }
 
 function difficultyIndex(id: DifficultyId): number {
-  return DIFFICULTIES.indexOf(id);
-}
-
-function isDifficultyId(value: unknown): value is DifficultyId {
-  return typeof value === 'string' && DIFFICULTIES.includes(value as DifficultyId);
+  const index = DIFFICULTIES.indexOf(id);
+  // Every DifficultyId is listed; anything else is shared as Custom.
+  return index >= 0 ? index : DIFFICULTIES.indexOf('custom');
 }
 
 /** Turn one puzzle into a short, versioned share code. */
@@ -145,10 +152,10 @@ export function decodePuzzle(code: string): Puzzle | null {
 
     const width = bytes[1] ?? 0;
     const height = bytes[2] ?? 0;
-    if (width < 5 || width > 30 || height < 5 || height > 30) return null;
+    if (!isBoardSide(width) || !isBoardSide(height)) return null;
 
     const difficulty = DIFFICULTIES[bytes[3] ?? -1];
-    if (!difficulty || !isDifficultyId(difficulty)) return null;
+    if (!difficulty) return null;
 
     const total = width * height;
     const clueBytes = Math.ceil(total / 2);
@@ -219,18 +226,14 @@ export function readSharedPuzzle(search: string): Puzzle | null {
   }
 }
 
-const pad2 = (value: number) => String(value).padStart(2, '0');
-
 /**
  * A well-mixed seed for the UTC calendar day. UTC keeps the daily board the
  * same for every player, wherever their device is.
  */
 export function dailySeed(date: Date): number {
-  const year = date.getUTCFullYear();
-  const month = date.getUTCMonth() + 1;
-  const day = date.getUTCDate();
-  if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) return 0;
-  const key = `mosaic-plus-daily|${year}-${pad2(month)}-${pad2(day)}`;
+  const dayKey = utcDayKey(date);
+  if (!dayKey) return 0;
+  const key = `mosaic-plus-daily|${dayKey}`;
   let hash = 1779033703 ^ key.length;
   for (let index = 0; index < key.length; index += 1) {
     hash = Math.imul(hash ^ key.charCodeAt(index), 3432918353);
@@ -241,27 +244,12 @@ export function dailySeed(date: Date): number {
   return (hash ^ (hash >>> 16)) >>> 0;
 }
 
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-
 /** A short label for the UTC day, such as "13 December 2026". */
 export function dailyLabel(date: Date): string {
   const year = date.getUTCFullYear();
   const month = date.getUTCMonth();
   const day = date.getUTCDate();
-  const monthName = MONTHS[month];
+  const monthName = MONTH_NAMES[month];
   if (!Number.isFinite(year) || monthName === undefined || !Number.isFinite(day)) return '';
   return `${day} ${monthName} ${year}`;
 }

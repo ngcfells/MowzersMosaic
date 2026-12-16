@@ -1,7 +1,23 @@
-export type PresetDifficultyId = 'small' | 'medium' | 'large' | 'extra-large';
-export type LegacyDifficultyId = 'gentle' | 'easy' | 'hard' | 'expert' | 'master';
+export const PRESET_DIFFICULTY_IDS = ['small', 'medium', 'large', 'extra-large'] as const;
+export const LEGACY_DIFFICULTY_IDS = ['gentle', 'easy', 'hard', 'expert', 'master'] as const;
+export type PresetDifficultyId = (typeof PRESET_DIFFICULTY_IDS)[number];
+export type LegacyDifficultyId = (typeof LEGACY_DIFFICULTY_IDS)[number];
 export type DifficultyId = PresetDifficultyId | LegacyDifficultyId | 'custom';
+/** Every difficulty a saved board, score or share code may carry. */
+export const DIFFICULTY_IDS: readonly DifficultyId[] = [
+  ...PRESET_DIFFICULTY_IDS,
+  ...LEGACY_DIFFICULTY_IDS,
+  'custom',
+];
 export const DEFAULT_DIFFICULTY: PresetDifficultyId = 'large';
+
+export function isDifficultyId(value: unknown): value is DifficultyId {
+  return typeof value === 'string' && (DIFFICULTY_IDS as readonly string[]).includes(value);
+}
+
+export function isPresetDifficultyId(value: unknown): value is PresetDifficultyId {
+  return typeof value === 'string' && (PRESET_DIFFICULTY_IDS as readonly string[]).includes(value);
+}
 
 export interface GenerateProgress {
   phase: 'solution' | 'removing' | 'checking' | 'done';
@@ -113,6 +129,19 @@ export const MAX_BOARD_SIZE = 30;
 export function getPreset(id: DifficultyId): DifficultyPreset | undefined {
   return DIFFICULTY_PRESETS.find((preset) => preset.id === id);
 }
+
+/** True for a whole number of squares a board side may have. */
+export function isBoardSide(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= MIN_BOARD_SIZE &&
+    value <= MAX_BOARD_SIZE
+  );
+}
+
+/** The most clues a board can show: every square of the largest board. */
+export const MAX_CLUE_COUNT = MAX_BOARD_SIZE * MAX_BOARD_SIZE;
 
 export function clampBoardSize(value: number): number {
   if (!Number.isFinite(value)) return MIN_BOARD_SIZE;

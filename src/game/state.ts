@@ -4,7 +4,8 @@ import type { Puzzle } from './types';
 export type CellState = 0 | 1 | 2;
 export type ClueStatus = 'none' | 'open' | 'met' | 'warning';
 /** natural: a tap fills, a press and hold clears (the classic fill-a-pix touch rule). */
-export type TapAction = 'natural' | 'cycle' | 'fill' | 'clear' | 'erase';
+export const TAP_ACTIONS = ['natural', 'cycle', 'fill', 'clear', 'erase'] as const;
+export type TapAction = (typeof TAP_ACTIONS)[number];
 export type BookmarkPosition = 'none' | 'at' | 'past' | 'before';
 
 export interface Bookmark {

@@ -1,4 +1,12 @@
-import type { DifficultyId } from './types';
+import { browserStorage, readJson, removeKey, writeJson } from './local-store';
+import { cleanText } from './text';
+import {
+  MAX_BOARD_SIZE,
+  MAX_CLUE_COUNT,
+  MIN_BOARD_SIZE,
+  isDifficultyId,
+  type DifficultyId,
+} from './types';
 
 export interface GalleryEntry {
   id: string;
@@ -33,39 +41,6 @@ const GALLERY_KEY = 'mosaic-plus-gallery-v1';
 const THUMBNAIL_PATTERN =
   /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 
-const DIFFICULTIES: DifficultyId[] = [
-  'small',
-  'medium',
-  'large',
-  'extra-large',
-  'gentle',
-  'easy',
-  'hard',
-  'expert',
-  'master',
-  'custom',
-];
-
-function browserStorage(): GalleryStorage | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage;
-  } catch {
-    return null;
-  }
-}
-
-function isDifficulty(value: unknown): value is DifficultyId {
-  return typeof value === 'string' && DIFFICULTIES.includes(value as DifficultyId);
-}
-
-function cleanText(value: unknown, maxLength: number): string {
-  if (typeof value !== 'string') return '';
-  const withoutControls = value.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ');
-  return Array.from(withoutControls.replace(/\s+/g, ' ').trim())
-    .slice(0, maxLength)
-    .join('');
-}
-
 function integerInRange(value: unknown, min: number, max: number): boolean {
   return (
     typeof value === 'number' &&
@@ -92,11 +67,14 @@ function normalizeEntry(value: unknown): GalleryEntry | null {
   const label = cleanText(raw.label, MAX_LABEL_CHARS);
   const thumbnail = validThumbnail(raw.thumbnail);
 
-  if (!id || !label || !thumbnail || !isDifficulty(raw.difficulty)) return null;
-  if (!integerInRange(raw.width, 5, 30) || !integerInRange(raw.height, 5, 30)) {
+  if (!id || !label || !thumbnail || !isDifficultyId(raw.difficulty)) return null;
+  if (
+    !integerInRange(raw.width, MIN_BOARD_SIZE, MAX_BOARD_SIZE) ||
+    !integerInRange(raw.height, MIN_BOARD_SIZE, MAX_BOARD_SIZE)
+  ) {
     return null;
   }
-  if (!integerInRange(raw.clueCount, 0, 900)) return null;
+  if (!integerInRange(raw.clueCount, 0, MAX_CLUE_COUNT)) return null;
   if (!validTime(raw.timeMs) || !validTime(raw.completedAt)) return null;
 
   return {
@@ -161,42 +139,19 @@ export function addGalleryEntry(
 export function loadGallery(
   storage: GalleryStorage | null = browserStorage(),
 ): GalleryEntry[] {
-  if (!storage) return [];
-  try {
-    const raw = storage.getItem(GALLERY_KEY);
-    if (!raw) return [];
-    return normalizeGallery(JSON.parse(raw));
-  } catch {
-    return [];
-  }
+  return normalizeGallery(readJson(GALLERY_KEY, storage));
 }
 
 export function saveGallery(
   entries: GalleryEntry[],
   storage: GalleryStorage | null = browserStorage(),
 ): boolean {
-  if (!storage) return false;
-  try {
-    storage.setItem(GALLERY_KEY, JSON.stringify(normalizeGallery(entries)));
-    return true;
-  } catch {
-    // A full or blocked store must not break the game.
-    return false;
-  }
+  // A full or blocked store must not break the game.
+  return writeJson(GALLERY_KEY, normalizeGallery(entries), storage);
 }
 
 export function clearGallery(
   storage: GalleryStorage | null = browserStorage(),
 ): boolean {
-  if (!storage) return false;
-  try {
-    if (typeof storage.removeItem === 'function') {
-      storage.removeItem(GALLERY_KEY);
-    } else {
-      storage.setItem(GALLERY_KEY, '[]');
-    }
-    return true;
-  } catch {
-    return false;
-  }
+  return removeKey(GALLERY_KEY, '[]', storage);
 }

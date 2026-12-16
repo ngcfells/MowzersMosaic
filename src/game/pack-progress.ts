@@ -1,3 +1,5 @@
+import { readJson, writeJson } from './local-store';
+
 const PROGRESS_KEY = 'mosaic-plus-pack-progress-v1';
 
 /** One key for a finished picture, such as 'nature/tree'. */
@@ -6,23 +8,14 @@ export function pictureKey(packId: string, pictureId: string): string {
 }
 
 function readSaved(): string[] {
-  try {
-    const raw = localStorage.getItem(PROGRESS_KEY);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((value): value is string => typeof value === 'string');
-  } catch {
-    return [];
-  }
+  const parsed = readJson(PROGRESS_KEY);
+  if (!Array.isArray(parsed)) return [];
+  return parsed.filter((value): value is string => typeof value === 'string');
 }
 
 function writeSaved(keys: string[]): void {
-  try {
-    localStorage.setItem(PROGRESS_KEY, JSON.stringify(keys));
-  } catch {
-    // Play still works when storage is full or turned off.
-  }
+  // Play still works when storage is full or turned off.
+  writeJson(PROGRESS_KEY, keys);
 }
 
 export function loadPackProgress(): string[] {

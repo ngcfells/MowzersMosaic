@@ -1,4 +1,6 @@
-import type { TapAction } from '../game/state';
+import { oneOf } from '../game/guards';
+import { readJson, writeJson } from '../game/local-store';
+import { TAP_ACTIONS, type TapAction } from '../game/state';
 import {
   DEFAULT_MUSIC_MODE,
   DEFAULT_MUSIC_TRACK_ID,
@@ -16,6 +18,7 @@ import {
   clampBoardSize,
   clampCluePercent,
   getPreset,
+  isPresetDifficultyId,
   type DifficultyId,
 } from '../game/types';
 import {
@@ -26,36 +29,10 @@ import {
   type Theme,
 } from './theme';
 
-export type ClueFeedback = 'marks' | 'fade';
-export type BookmarkIcon = 'star' | 'bookmark' | 'flag';
-export type WinEffect =
-  | 'confetti'
-  | 'stars'
-  | 'fireworks'
-  | 'sparkles'
-  | 'stamp'
-  | 'splat'
-  | 'wave'
-  | 'reveal'
-  | 'balloons'
-  | 'holiday'
-  | 'random'
-  | 'none';
-export type ShuffleEffect =
-  | 'paws'
-  | 'dog'
-  | 'gust'
-  | 'fish'
-  | 'robot'
-  | 'crab'
-  | 'ufo'
-  | 'mechs'
-  | 'checkers'
-  | 'chess'
-  | 'sleigh'
-  | 'tiles'
-  | 'random'
-  | 'none';
+export const CLUE_FEEDBACKS = ['fade', 'marks'] as const;
+export type ClueFeedback = (typeof CLUE_FEEDBACKS)[number];
+export const BOOKMARK_ICONS = ['bookmark', 'star', 'flag'] as const;
+export type BookmarkIcon = (typeof BOOKMARK_ICONS)[number];
 
 export const RANDOM_WIN_EFFECTS = [
   'confetti',
@@ -88,6 +65,19 @@ export const RANDOM_BOARD_SHUFFLE_EFFECTS = [
   'chess',
 ] as const;
 export type ActiveShuffleEffect = (typeof RANDOM_BOARD_SHUFFLE_EFFECTS)[number];
+
+/** Every win effect a setting may hold. */
+export const WIN_EFFECTS = [...RANDOM_WIN_EFFECTS, 'holiday', 'random', 'none'] as const;
+export type WinEffect = (typeof WIN_EFFECTS)[number];
+
+/** Every shuffle effect a setting may hold. */
+export const SHUFFLE_EFFECTS = [
+  ...RANDOM_BOARD_SHUFFLE_EFFECTS,
+  'sleigh',
+  'random',
+  'none',
+] as const;
+export type ShuffleEffect = (typeof SHUFFLE_EFFECTS)[number];
 
 function pickRandomItem<T>(items: readonly T[], fallback: T, random: () => number): T {
   const index = Math.min(items.length - 1, Math.max(0, Math.floor(random() * items.length)));
@@ -275,15 +265,7 @@ export function defaultSettings(random: () => number = Math.random): Settings {
 }
 
 function normalizeDifficulty(value: unknown): DifficultyId {
-  if (
-    value === 'small' ||
-    value === 'medium' ||
-    value === 'large' ||
-    value === 'extra-large' ||
-    value === 'custom'
-  ) {
-    return value;
-  }
+  if (isPresetDifficultyId(value) || value === 'custom') return value;
   // Old square presets move to the nearest phone-ratio size.
   if (value === 'gentle') return 'small';
   if (value === 'easy') return 'medium';
@@ -296,54 +278,18 @@ function clampVolume(value: unknown, fallback: number): number {
   return Math.min(1, Math.max(0, value));
 }
 
-function sanitizeTapAction(value: unknown, fallback: TapAction): TapAction {
-  return value === 'natural' ||
-    value === 'cycle' ||
-    value === 'fill' ||
-    value === 'clear' ||
-    value === 'erase'
-    ? value
-    : fallback;
-}
-
 export function normalizeClueFeedback(value: unknown): ClueFeedback {
-  return value === 'marks' ? 'marks' : 'fade';
+  return oneOf(CLUE_FEEDBACKS, value, 'fade');
 }
 
 /** An unknown value repairs to Random, the default. */
 export function normalizeWinEffect(value: unknown): WinEffect {
-  return value === 'confetti' ||
-    value === 'stars' ||
-    value === 'fireworks' ||
-    value === 'sparkles' ||
-    value === 'stamp' ||
-    value === 'splat' ||
-    value === 'wave' ||
-    value === 'reveal' ||
-    value === 'balloons' ||
-    value === 'holiday' ||
-    value === 'none'
-    ? value
-    : 'random';
+  return oneOf(WIN_EFFECTS, value, 'random');
 }
 
 /** An unknown value repairs to Random, the default. */
 export function normalizeShuffleEffect(value: unknown): ShuffleEffect {
-  return value === 'paws' ||
-    value === 'dog' ||
-    value === 'gust' ||
-    value === 'fish' ||
-    value === 'robot' ||
-    value === 'crab' ||
-    value === 'ufo' ||
-    value === 'mechs' ||
-    value === 'checkers' ||
-    value === 'chess' ||
-    value === 'sleigh' ||
-    value === 'tiles' ||
-    value === 'none'
-    ? value
-    : 'random';
+  return oneOf(SHUFFLE_EFFECTS, value, 'random');
 }
 
 export function sanitizeSettings(input: unknown): Settings {
@@ -394,13 +340,10 @@ export function sanitizeSettings(input: unknown): Settings {
     tapAction:
       raw.tapRules !== 2 && (raw.tapAction === 'cycle' || raw.tapAction === undefined)
         ? 'natural'
-        : sanitizeTapAction(raw.tapAction, defaults.tapAction),
+        : oneOf(TAP_ACTIONS, raw.tapAction, defaults.tapAction),
     tapRules: 2,
     headerCollapsed: raw.headerCollapsed === true,
-    bookmarkIcon:
-      raw.bookmarkIcon === 'star' || raw.bookmarkIcon === 'flag'
-        ? raw.bookmarkIcon
-        : 'bookmark',
+    bookmarkIcon: oneOf(BOOKMARK_ICONS, raw.bookmarkIcon, 'bookmark'),
     patterns: raw.patterns === true,
     clueFeedback: normalizeClueFeedback(raw.clueFeedback),
     winEffect: everydayWinEffect,
@@ -449,21 +392,18 @@ export function sanitizeSettings(input: unknown): Settings {
 }
 
 export function loadSettings(): Settings {
+  const stored = readJson(SETTINGS_KEY);
+  if (stored === undefined) return defaultSettings();
   try {
-    const raw = localStorage.getItem(SETTINGS_KEY);
-    if (!raw) return defaultSettings();
-    return sanitizeSettings(JSON.parse(raw));
+    return sanitizeSettings(stored);
   } catch {
     return defaultSettings();
   }
 }
 
 export function saveSettings(settings: Settings): void {
-  try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-  } catch {
-    // Saving is a convenience. The game still works without it.
-  }
+  // Saving is a convenience. The game still works without it.
+  writeJson(SETTINGS_KEY, settings);
 }
 
 export interface GenerationParams {

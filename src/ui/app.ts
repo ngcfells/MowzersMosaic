@@ -25,6 +25,7 @@ import {
   loadDailyDays,
   markDailyComplete,
 } from '../game/daily';
+import { dateFromDayLabel } from '../game/dates';
 import { randomSeed } from '../game/random';
 import {
   PUZZLE_PACKS,
@@ -824,7 +825,7 @@ export class MosaicApp {
         this.updateUndoRedo();
         this.updateHintButton();
         this.finalTimeMs = Math.max(1, saved.elapsedMs);
-        if (saved.puzzle.daily === dailyLabel(new Date())) markDailyComplete();
+        this.markDailySolved(saved.puzzle);
         this.updateDailyHeaderState();
         this.saveMosaic(saved.puzzle, Math.max(1, Math.round(saved.elapsedMs)));
         if (this.timerTracked && !this.scoreSaved) {
@@ -4428,7 +4429,7 @@ export class MosaicApp {
     this.announce(`${result}${randomResult}`);
 
     const puzzle = game.puzzle;
-    if (puzzle.daily === dailyLabel(new Date())) markDailyComplete();
+    this.markDailySolved(puzzle);
     if (puzzle.pack && puzzle.picture) markPictureComplete(puzzle.pack, puzzle.picture);
     this.updateDailyHeaderState();
     this.setWinDetail(puzzle);
@@ -4463,6 +4464,16 @@ export class MosaicApp {
         this.updateScoreRunButton();
       }
     }, delay);
+  }
+
+  /**
+   * Credit a solved daily to the day it was made for, so a board started
+   * before midnight UTC and finished after it still counts.
+   */
+  private markDailySolved(puzzle: Puzzle): void {
+    if (!puzzle.daily) return;
+    const day = dateFromDayLabel(puzzle.daily);
+    if (day) markDailyComplete(day);
   }
 
   private openWinResult(): void {

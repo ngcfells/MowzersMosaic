@@ -1,4 +1,18 @@
-import { difficultyName, type DifficultyId } from './types';
+import {
+  browserStorage,
+  readJson,
+  readText,
+  writeJson,
+  writeText,
+} from './local-store';
+import { cleanText } from './text';
+import {
+  MAX_CLUE_COUNT,
+  difficultyName,
+  isBoardSide,
+  isDifficultyId,
+  type DifficultyId,
+} from './types';
 
 export interface ScoreBoard {
   difficulty: DifficultyId;
@@ -36,48 +50,17 @@ export const MAX_STORED_SCORES = 200;
 const SCORES_KEY = 'mosaic-plus-scores-v1';
 const HANDLE_KEY = 'mosaic-plus-handle-v1';
 
-const DIFFICULTIES: DifficultyId[] = [
-  'small',
-  'medium',
-  'large',
-  'extra-large',
-  'gentle',
-  'easy',
-  'hard',
-  'expert',
-  'master',
-  'custom',
-];
-
-function browserStorage(): ScoreStorage | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage;
-  } catch {
-    return null;
-  }
-}
-
-function isDifficulty(value: unknown): value is DifficultyId {
-  return typeof value === 'string' && DIFFICULTIES.includes(value as DifficultyId);
-}
-
 function isBoard(value: unknown): boolean {
   if (!value || typeof value !== 'object') return false;
   const board = value as Partial<ScoreBoard>;
   return (
-    isDifficulty(board.difficulty) &&
-    Number.isInteger(board.width) &&
-    Number.isInteger(board.height) &&
-    typeof board.width === 'number' &&
-    typeof board.height === 'number' &&
-    board.width >= 5 &&
-    board.width <= 30 &&
-    board.height >= 5 &&
-    board.height <= 30 &&
+    isDifficultyId(board.difficulty) &&
+    isBoardSide(board.width) &&
+    isBoardSide(board.height) &&
     Number.isInteger(board.clueCount) &&
     typeof board.clueCount === 'number' &&
     board.clueCount >= 0 &&
-    board.clueCount <= 900
+    board.clueCount <= MAX_CLUE_COUNT
   );
 }
 
@@ -114,10 +97,7 @@ function trimScores(entries: ScoreEntry[]): ScoreEntry[] {
 }
 
 export function cleanHandle(value: string): string {
-  const withoutControls = value.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ');
-  return Array.from(withoutControls.replace(/\s+/g, ' ').trim())
-    .slice(0, MAX_NAME_LENGTH)
-    .join('');
+  return cleanText(value, MAX_NAME_LENGTH);
 }
 
 export function boardKey(board: ScoreBoard): string {
@@ -272,37 +252,19 @@ export function normalizeScores(value: unknown): ScoreEntry[] {
 }
 
 export function loadScores(storage: ScoreStorage | null = browserStorage()): ScoreEntry[] {
-  if (!storage) return [];
-  try {
-    const raw = storage.getItem(SCORES_KEY);
-    if (!raw) return [];
-    return normalizeScores(JSON.parse(raw));
-  } catch {
-    return [];
-  }
+  return normalizeScores(readJson(SCORES_KEY, storage));
 }
 
 export function saveScores(
   entries: ScoreEntry[],
   storage: ScoreStorage | null = browserStorage(),
 ): boolean {
-  if (!storage) return false;
-  try {
-    storage.setItem(SCORES_KEY, JSON.stringify(trimScores(entries)));
-    return true;
-  } catch {
-    // The game stays playable, but the caller must not claim a saved score.
-    return false;
-  }
+  // The game stays playable, but the caller must not claim a saved score.
+  return writeJson(SCORES_KEY, trimScores(entries), storage);
 }
 
 export function loadHandle(storage: ScoreStorage | null = browserStorage()): string {
-  if (!storage) return '';
-  try {
-    return cleanHandle(storage.getItem(HANDLE_KEY) ?? '');
-  } catch {
-    return '';
-  }
+  return cleanHandle(readText(HANDLE_KEY, storage) ?? '');
 }
 
 export function saveHandle(
@@ -310,10 +272,6 @@ export function saveHandle(
   storage: ScoreStorage | null = browserStorage(),
 ): void {
   const name = cleanHandle(value);
-  if (!storage || !name) return;
-  try {
-    storage.setItem(HANDLE_KEY, name);
-  } catch {
-    // The name is only a convenience. It does not block saving a score.
-  }
+  // The name is only a convenience. It does not block saving a score.
+  if (name) writeText(HANDLE_KEY, name, storage);
 }

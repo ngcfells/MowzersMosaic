@@ -1,0 +1,87 @@
+/**
+ * Safe access to the browser's local store. Every call here survives a store
+ * that is missing, full or blocked: reads give null and writes report false,
+ * so the game stays playable either way.
+ */
+
+export type TextStorage = Pick<Storage, 'getItem' | 'setItem'> &
+  Partial<Pick<Storage, 'removeItem'>>;
+
+/** The page's local store, or null where there is none or it is blocked. */
+export function browserStorage(): Storage | null {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export function readText(
+  key: string,
+  storage: TextStorage | null = browserStorage(),
+): string | null {
+  if (!storage) return null;
+  try {
+    return storage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+export function writeText(
+  key: string,
+  value: string,
+  storage: TextStorage | null = browserStorage(),
+): boolean {
+  if (!storage) return false;
+  try {
+    storage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Parsed JSON at a key, or undefined when it is missing, blocked or broken. */
+export function readJson(
+  key: string,
+  storage: TextStorage | null = browserStorage(),
+): unknown {
+  const raw = readText(key, storage);
+  if (!raw) return undefined;
+  try {
+    return JSON.parse(raw) as unknown;
+  } catch {
+    return undefined;
+  }
+}
+
+export function writeJson(
+  key: string,
+  value: unknown,
+  storage: TextStorage | null = browserStorage(),
+): boolean {
+  let text: string;
+  try {
+    text = JSON.stringify(value);
+  } catch {
+    return false;
+  }
+  return writeText(key, text, storage);
+}
+
+/** Remove a key; a store without removeItem gets the fallback text instead. */
+export function removeKey(
+  key: string,
+  fallback: string,
+  storage: TextStorage | null = browserStorage(),
+): boolean {
+  if (!storage) return false;
+  try {
+    if (typeof storage.removeItem === 'function') storage.removeItem(key);
+    else storage.setItem(key, fallback);
+    return true;
+  } catch {
+    return false;
+  }
+}

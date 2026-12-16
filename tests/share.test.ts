@@ -7,7 +7,7 @@ import {
   readSharedPuzzle,
   shareUrl,
 } from '../src/game/share';
-import type { Puzzle } from '../src/game/types';
+import { DIFFICULTY_IDS, type Puzzle } from '../src/game/types';
 
 function samplePuzzle(width = 10, height = 10): Puzzle {
   const total = width * height;
@@ -39,11 +39,29 @@ describe('share codes', () => {
   });
 
   it('round trips every difficulty and a 5 by 5 board', () => {
-    const difficulties = ['gentle', 'easy', 'medium', 'hard', 'expert', 'master', 'custom'] as const;
-    for (const difficulty of difficulties) {
+    for (const difficulty of DIFFICULTY_IDS) {
       const puzzle = { ...samplePuzzle(5, 5), difficulty };
-      expect(decodePuzzle(encodePuzzle(puzzle))).toEqual(puzzle);
+      expect(decodePuzzle(encodePuzzle(puzzle)), difficulty).toEqual(puzzle);
     }
+  });
+
+  it('round trips the phone presets, including the Large default and the daily', () => {
+    for (const difficulty of ['small', 'medium', 'large', 'extra-large'] as const) {
+      const puzzle = { ...samplePuzzle(10, 16), difficulty };
+      expect(decodePuzzle(encodePuzzle(puzzle)), difficulty).toEqual(puzzle);
+    }
+  });
+
+  it('keeps the difficulty byte of links made before the phone presets', () => {
+    const old = ['gentle', 'easy', 'medium', 'hard', 'expert', 'master', 'custom'] as const;
+    old.forEach((difficulty, index) => {
+      const code = encodePuzzle({ ...samplePuzzle(5, 5), difficulty });
+      const bytes = Uint8Array.from(
+        atob(code.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(code.length / 4) * 4, '=')),
+        (char) => char.charCodeAt(0),
+      );
+      expect(bytes[3], difficulty).toBe(index);
+    });
   });
 
   it('keeps a 30 by 30 code under 900 characters', () => {

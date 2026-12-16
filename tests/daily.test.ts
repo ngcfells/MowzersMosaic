@@ -38,6 +38,19 @@ describe('daily completion', () => {
     expect(isDailyComplete(tomorrow, storage)).toBe(false);
   });
 
+  it('credits a daily finished after midnight to its own day without unmarking a later one', () => {
+    const storage = memoryStorage();
+    const yesterday = new Date(Date.UTC(2026, 11, 14));
+    const today = new Date(Date.UTC(2026, 11, 15, 12));
+
+    markDailyComplete(today, storage);
+    markDailyComplete(yesterday, storage);
+    expect(completedDailyKey(storage)).toBe('2026-12-15');
+    expect(isDailyComplete(today, storage)).toBe(true);
+    expect(loadDailyDays(storage)).toEqual(['2026-12-14', '2026-12-15']);
+    expect(dailyStreak(loadDailyDays(storage), today)).toEqual({ current: 2, best: 2 });
+  });
+
   it('ignores missing or damaged storage', () => {
     const storage = {
       getItem: () => {
