@@ -1,6 +1,7 @@
 import { AudioEngine } from '../audio/engine';
 import { clamp } from '../math';
 import { plural } from '../game/text';
+import { boardTitle } from '../game/board-title';
 import {
   EVERYDAY_TRACK_IDS,
   HOLIDAY_TRACK_IDS,
@@ -86,7 +87,6 @@ import {
   DIFFICULTY_PRESETS,
   clampBoardSize,
   clampCluePercent,
-  difficultyName,
   getPreset,
   presetIdForSize,
   type DifficultyId,
@@ -898,6 +898,7 @@ export class MosaicApp {
       button.setAttribute('aria-pressed', 'false');
       button.innerHTML = `
         <span class="difficulty-card-name">${TAF_LEVEL_NAMES[level]}</span>
+        <span class="difficulty-card-size" data-level-size></span>
         <span class="difficulty-card-blurb">${TAF_LEVEL_BLURBS[level]}</span>
       `;
       this.tafLevelList.append(button);
@@ -1947,26 +1948,38 @@ export class MosaicApp {
     this.customHeightOutput.value = String(this.customDraft.height);
     this.customCluesOutput.value = `${this.customDraft.cluePercent}%`;
 
-    // Levels are off while a custom board sets its own clue amount.
+    const size = boardSize({
+      difficulty: this.selectedDifficulty,
+      customWidth: this.customDraft.width,
+      customHeight: this.customDraft.height,
+    });
+    // Each difficulty tile names the size picked above it, so Small shows 6 × 10.
+    const sizeLine = custom
+      ? `Custom · ${size.width} × ${size.height}`
+      : `${getPreset(size.difficulty)?.name ?? 'Large'} · ${size.width} × ${size.height}`;
+    // Difficulty is off while a custom board sets its own clue amount.
     for (const card of this.tafLevelList.querySelectorAll<HTMLButtonElement>('[data-taf-level]')) {
       card.disabled = override;
       card.setAttribute(
         'aria-pressed',
         String(!override && card.dataset.tafLevel === this.selectedLevel),
       );
+      const line = card.querySelector<HTMLElement>('[data-level-size]');
+      if (line) line.textContent = sizeLine;
     }
 
-    const size = boardSize({
-      difficulty: this.selectedDifficulty,
-      customWidth: this.customDraft.width,
-      customHeight: this.customDraft.height,
+    // The summary uses the same words as the cards picked above it.
+    const title = boardTitle({
+      ...size,
+      tafLevel: override ? undefined : this.selectedLevel,
+      clueRatio: this.customDraft.cluePercent / 100,
     });
-    const sizeName = custom ? 'Custom' : (getPreset(size.difficulty)?.name ?? 'Large');
+    const shape = custom ? '' : `: a ${size.width} × ${size.height} board`;
     if (override) {
       const clues = Math.round((size.width * size.height * this.customDraft.cluePercent) / 100);
-      this.difficultyNote.textContent = `Custom ${size.width} × ${size.height} board with about ${clues} clues. Levels are off while you set the clue amount.`;
+      this.difficultyNote.textContent = `${title}: about ${clues} clues. Difficulty is off while you set the clue amount.`;
     } else {
-      this.difficultyNote.textContent = `${sizeName} · ${TAF_LEVEL_NAMES[this.selectedLevel]}: a ${size.width} × ${size.height} board. ${TAF_LEVEL_BLURBS[this.selectedLevel]}`;
+      this.difficultyNote.textContent = `${title}${shape}. ${TAF_LEVEL_BLURBS[this.selectedLevel]}`;
     }
     this.startPuzzleButton.textContent = 'Start puzzle';
   }
@@ -2356,7 +2369,7 @@ export class MosaicApp {
     this.schedulePrefetch();
     const clueCount = puzzle.clues.filter((clue) => clue >= 0).length;
     this.announce(
-      `New ${puzzle.width} by ${puzzle.height} puzzle with ${clueCount} ${plural(clueCount, 'clue', 'clues')}.`,
+      `New ${this.boardName(puzzle)} puzzle, ${puzzle.width} by ${puzzle.height}, with ${clueCount} ${plural(clueCount, 'clue', 'clues')}.`,
     );
     if (this.focusAfterGeneration) {
       requestAnimationFrame(() => this.focusCell(this.activeIndex));
@@ -3753,16 +3766,12 @@ export class MosaicApp {
   private updateDifficultyChip(): void {
     const puzzle = this.game?.puzzle;
     if (puzzle) {
-      const preset = getPreset(puzzle.difficulty);
-      const sizeName =
-        preset && preset.width === puzzle.width && preset.height === puzzle.height
-          ? preset.name
-          : `${puzzle.width}×${puzzle.height}`;
-      // A level board reads "Small · Extreme"; others keep their name and size.
+      // A menu board reads as its Size and Difficulty; a daily or a picture
+      // keeps its own name with the board's size.
       this.difficultyChipLabel.textContent =
-        puzzle.levelName && !puzzle.daily && !puzzle.pictureName
-          ? `${sizeName} · ${puzzle.levelName}`
-          : `${puzzle.daily ? 'Daily' : this.boardName(puzzle)} · ${puzzle.width}×${puzzle.height}`;
+        puzzle.daily || puzzle.pictureName
+          ? `${this.boardName(puzzle)} · ${puzzle.width}×${puzzle.height}`
+          : this.boardName(puzzle);
     } else {
       this.difficultyChipLabel.textContent = difficultyLabel(this.settings);
     }
@@ -4323,10 +4332,11 @@ export class MosaicApp {
     }
   }
 
+  /** The board's name in the menu's words: "Small · Extreme", or a picture or daily name. */
   private boardName(puzzle: Puzzle): string {
     if (puzzle.pictureName) return puzzle.pictureName;
-    const size = difficultyName(puzzle.difficulty, puzzle.width, puzzle.height);
-    return puzzle.levelName ? `${size} · ${puzzle.levelName}` : size;
+    if (puzzle.daily) return 'Daily';
+    return boardTitle(puzzle);
   }
 
   private openShare(): void {

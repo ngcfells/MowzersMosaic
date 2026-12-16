@@ -5,7 +5,8 @@ import {
   writeJson,
   writeText,
 } from './local-store';
-import { TAF_LEVEL_NAMES, isTafLevel, type TafLevel } from './taf-levels';
+import { boardTitle } from './board-title';
+import { isTafLevel, type TafLevel } from './taf-levels';
 import { cleanText } from './text';
 import {
   MAX_CLUE_COUNT,
@@ -125,7 +126,9 @@ export function boardKey(board: ScoreBoard): string {
 export function boardLabel(board: ScoreBoard): string {
   const name = difficultyName(board.difficulty, board.width, board.height);
   if (board.level) {
-    return `${name} · ${TAF_LEVEL_NAMES[board.level]} · ${board.width} × ${board.height}`;
+    // The menu's words, then the shape when the Size name does not hold it.
+    const title = boardTitle({ ...board, tafLevel: board.level });
+    return board.difficulty === 'custom' ? title : `${title} · ${board.width} × ${board.height}`;
   }
   return `${name} · ${board.width} × ${board.height} · ${board.clueCount} ${
     board.clueCount === 1 ? 'clue' : 'clues'

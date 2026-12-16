@@ -114,7 +114,7 @@ describe('custom board settings', () => {
     // Saved before levels existed: a custom board keeps its clue amount.
     expect(settings.customClueOverride).toBe(true);
     expect(generationParams(settings).taf).toBeUndefined();
-    expect(difficultyLabel(settings)).toBe('12×8 · 40% clues');
+    expect(difficultyLabel(settings)).toBe('Custom 12×8 · 40% clues');
   });
 
   it('makes a custom size at a level unless the clue amount is set by hand', () => {
@@ -131,7 +131,7 @@ describe('custom board settings', () => {
       difficulty: 'custom',
       taf: { level: 'extreme' },
     });
-    expect(difficultyLabel(settings)).toBe('12×8 · Extreme');
+    expect(difficultyLabel(settings)).toBe('Custom 12×8 · Extreme');
     const byHand = sanitizeSettings({ ...settings, customClueOverride: true, customCluePercent: 55 });
     expect(generationParams(byHand)).toMatchObject({ clueRatio: 0.55, difficulty: 'custom' });
     expect(generationParams(byHand).taf).toBeUndefined();

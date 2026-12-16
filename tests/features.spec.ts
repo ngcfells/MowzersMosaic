@@ -760,8 +760,14 @@ test('the puzzle menu pairs any size with any level and remembers both', async (
     await expect(size(id)).toBeVisible();
   }
 
+  // Each difficulty tile names the size picked above it.
+  await expect(level('relaxing')).toContainText('Large · 10 × 16');
   // Small at Extreme.
   await size('small').click();
+  for (const id of ['relaxing', 'thoughtful', 'challenging', 'extreme']) {
+    await expect(level(id)).toContainText('Small · 6 × 10');
+    await expect(level(id)).not.toContainText('10 × 16');
+  }
   await level('extreme').click();
   await expect(level('extreme')).toHaveAttribute('aria-pressed', 'true');
   await expect(level('relaxing')).toHaveAttribute('aria-pressed', 'false');
@@ -794,10 +800,11 @@ test('the puzzle menu pairs any size with any level and remembers both', async (
     element.value = '8';
     element.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  await expect(page.locator('#difficulty-note')).toContainText('12 × 8');
+  await expect(level('extreme')).toContainText('Custom · 12 × 8');
+  await expect(page.locator('#difficulty-note')).toContainText('Custom 12×8 · Extreme');
   await page.locator('#start-puzzle-button').click();
   await expect(page.locator('.cell')).toHaveCount(96, { timeout: 30_000 });
-  await expect(page.locator('#difficulty-label')).toHaveText('12×8 · Extreme');
+  await expect(page.locator('#difficulty-label')).toHaveText('Custom 12×8 · Extreme');
 
   // Setting the clue amount by hand turns the levels off.
   await openPuzzleSize(page);
@@ -808,9 +815,9 @@ test('the puzzle menu pairs any size with any level and remembers both', async (
   await page.locator('#custom-clue-toggle').check();
   await expect(page.locator('#custom-clues')).toBeEnabled();
   await expect(level('extreme')).toBeDisabled();
-  await expect(page.locator('#difficulty-note')).toContainText('Levels are off');
+  await expect(page.locator('#difficulty-note')).toContainText('Difficulty is off');
   await page.locator('#start-puzzle-button').click();
-  await expect(page.locator('#difficulty-label')).toHaveText('Custom · 12×8', { timeout: 30_000 });
+  await expect(page.locator('#difficulty-label')).toHaveText('Custom 12×8 · 40% clues', { timeout: 30_000 });
 });
 
 test('the current daily card shows a check mark and no selected border', async ({ page }) => {

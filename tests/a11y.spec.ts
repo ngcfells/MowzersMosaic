@@ -1025,12 +1025,12 @@ test('custom width and height make a rectangular board', async ({ page }) => {
 
   await expect(page.locator('#custom-width-output')).toHaveText('12');
   await expect(page.locator('#custom-height-output')).toHaveText('8');
-  await expect(page.locator('#difficulty-note')).toContainText('12 × 8');
+  await expect(page.locator('#difficulty-note')).toContainText('Custom 12×8');
   await page.locator('#start-puzzle-button').click();
 
   await expect(page.locator('.cell')).toHaveCount(96, { timeout: 30_000 });
   await expect(page.locator('#generating-overlay')).toBeHidden();
-  await expect(page.locator('#difficulty-button')).toContainText('12×8 · Relaxing');
+  await expect(page.locator('#difficulty-button')).toContainText('Custom 12×8 · Relaxing');
   await expect(page.locator('#board')).toHaveAttribute(
     'aria-label',
     /12 columns by 8 rows/,
@@ -1044,7 +1044,7 @@ test('custom width and height make a rectangular board', async ({ page }) => {
 
   await page.reload();
   await expect(page.locator('.cell')).toHaveCount(96, { timeout: 30_000 });
-  await expect(page.locator('#difficulty-button')).toContainText('12×8 · Relaxing');
+  await expect(page.locator('#difficulty-button')).toContainText('Custom 12×8 · Relaxing');
   await openPuzzleSize(page);
   await expect(page.locator('[data-difficulty="custom"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#custom-width')).toHaveValue('12');
@@ -1172,12 +1172,12 @@ test('custom grid starts at 320px with 200 percent text', async ({ page }) => {
     element.value = '8';
     element.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  await expect(page.locator('#difficulty-note')).toContainText('12 × 8');
+  await expect(page.locator('#difficulty-note')).toContainText('Custom 12×8');
 
   await page.locator('#start-puzzle-button').click();
   await expect(page.locator('.cell')).toHaveCount(96, { timeout: 30_000 });
   await expect(page.locator('#generating-overlay')).toBeHidden();
-  await expect(page.locator('#difficulty-button')).toContainText('12×8 · Relaxing');
+  await expect(page.locator('#difficulty-button')).toContainText('Custom 12×8 · Relaxing');
 
   const layout = await page.evaluate(() => ({
     documentWidth: document.documentElement.scrollWidth,

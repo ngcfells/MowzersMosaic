@@ -62,6 +62,7 @@ export function generateHexPuzzle(options: HexGenerateOptions): Puzzle {
     seed: options.seed ?? seedFromText(seedText),
     difficulty: options.difficulty,
     clueRatio: board.clueCount / total,
+    targetClueRatio: options.clueRatio,
     generatedAt: Date.now(),
   };
 }

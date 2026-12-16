@@ -1,10 +1,10 @@
 import { oneOf } from '../game/guards';
 import { clampUnit } from '../math';
 import { readJson, writeJson } from '../game/local-store';
+import { boardTitle } from '../game/board-title';
 import { TAP_ACTIONS, type TapAction } from '../game/state';
 import {
   DEFAULT_TAF_LEVEL,
-  TAF_LEVEL_NAMES,
   isTafLevel,
   timeBudgetFor,
   type TafLevel,
@@ -491,16 +491,15 @@ export function generationParams(settings: Settings): GenerationParams {
   return levelParams(size, settings.level);
 }
 
+/** The picked Size and Difficulty, in the menu's words: "Small · Extreme". */
 export function difficultyLabel(settings: Settings): string {
   const size = boardSize(settings);
-  const name =
-    size.difficulty === 'custom'
-      ? `${size.width}×${size.height}`
-      : (getPreset(size.difficulty)?.name ?? 'Large');
-  if (size.difficulty === 'custom' && settings.customClueOverride) {
-    return `${name} · ${clampCluePercent(settings.customCluePercent)}% clues`;
-  }
-  return `${name} · ${TAF_LEVEL_NAMES[settings.level]}`;
+  const override = size.difficulty === 'custom' && settings.customClueOverride;
+  return boardTitle({
+    ...size,
+    tafLevel: override ? undefined : settings.level,
+    clueRatio: clampCluePercent(settings.customCluePercent) / 100,
+  });
 }
 
 export function applyMotionPreference(settings: Settings): void {

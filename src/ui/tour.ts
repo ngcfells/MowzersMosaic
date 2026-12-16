@@ -74,8 +74,8 @@ export class Tour {
       },
       {
         selector: '#difficulty-button',
-        title: 'Puzzle size',
-        text: 'Open this to choose a board size and a level, from Relaxing to Extreme.',
+        title: 'Size and difficulty',
+        text: 'Open this to choose a size, from Small to Custom, and a difficulty, from Relaxing to Extreme.',
       },
       {
         selector: '#music-header-button',

@@ -95,7 +95,7 @@
             aria-haspopup="dialog"
             aria-controls="difficulty-dialog"
           >
-            <span id="difficulty-label">Custom · 10×16</span>
+            <span id="difficulty-label">Large · Relaxing</span>
             <span class="sr-only">Current difficulty. Choose a puzzle.</span>
             <svg class="chip-chevron" viewBox="0 0 12 8" aria-hidden="true" focusable="false">
               <path d="M1 1.5 6 6.5l5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
@@ -344,7 +344,7 @@
           <div class="field settings-puzzle-row">
             <span class="field-label" id="settings-puzzle-title">Puzzle</span>
             <div class="inline-actions">
-              <span id="settings-puzzle-label" class="settings-puzzle-label">Custom · 10×16</span>
+              <span id="settings-puzzle-label" class="settings-puzzle-label">Large · Relaxing</span>
               <button
                 id="settings-puzzle-button"
                 class="button secondary small"
@@ -353,7 +353,7 @@
                 aria-haspopup="dialog"
                 aria-controls="difficulty-dialog"
               >
-                Change puzzle size
+                Change size or difficulty
               </button>
             </div>
           </div>
@@ -963,7 +963,7 @@
         <div>
           <h2 id="difficulty-title">Choose a puzzle</h2>
           <p id="difficulty-description" class="dialog-subtitle">
-            Pick a board size, then how hard it is. Any size works at any level.
+            Pick a size, then a difficulty. Any size works at any difficulty.
           </p>
         </div>
         <button class="icon-button close-button" type="button" data-close="difficulty-dialog" aria-label="Close difficulty picker">
@@ -982,7 +982,7 @@
 
         <fieldset class="choice-group">
           <legend>Size</legend>
-          <div id="difficulty-preset-list" class="difficulty-grid" role="group" aria-label="Board size"></div>
+          <div id="difficulty-preset-list" class="difficulty-grid" role="group" aria-label="Size"></div>
         </fieldset>
 
         <fieldset id="custom-difficulty-field" class="custom-difficulty" hidden>
@@ -1002,7 +1002,7 @@
             <span class="switch-copy">
               <span class="switch-title">Set the clue amount myself</span>
               <span id="custom-clue-help" class="switch-help">
-                Uses the clue amount below instead of a level.
+                Uses the clue amount below instead of a difficulty.
               </span>
             </span>
           </label>
@@ -1017,11 +1017,11 @@
         </fieldset>
 
         <fieldset id="taf-level-field" class="choice-group">
-          <legend>Level</legend>
+          <legend>Difficulty</legend>
           <p id="taf-level-help" class="field-help">
             How hard the board is, at any size. A step counts the logical work in one deduction.
           </p>
-          <div id="taf-level-list" class="difficulty-grid" role="group" aria-label="Level"></div>
+          <div id="taf-level-list" class="difficulty-grid" role="group" aria-label="Difficulty"></div>
         </fieldset>
 
         <fieldset id="taf-seed-field" class="custom-difficulty">

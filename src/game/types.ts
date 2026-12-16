@@ -103,6 +103,8 @@ export interface Puzzle {
   difficulty: DifficultyId;
   /** The actual fraction of squares that have clues. */
   clueRatio: number;
+  /** The clue share the board was asked for (its name shows this, not the share it got). */
+  targetClueRatio?: number;
   /** The solution fill range the maker aimed for, when one was set. */
   minFilledRatio?: number;
   maxFilledRatio?: number;
