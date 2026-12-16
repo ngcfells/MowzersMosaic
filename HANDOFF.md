@@ -12,7 +12,7 @@ A Bash hook rejects heredocs containing an apostrophe: write files with the Writ
 
 ## State
 
-- 2026-12-15, code review and fixes: six local commits be501fa..1147d0e, NOT pushed or deployed (ask first).
+- 2026-12-15, code review and fixes: commits be501fa onward, pushed and deployed (see the last commit on main).
   Typecheck clean, 266 unit and 198 browser tests pass.
   - Share links for Small, Large and Extra-large now decode (they returned nothing before).
   - Extreme now uses the Taf board search (the isolated extreme-generator.ts call is commented out, file kept).
@@ -21,8 +21,9 @@ A Bash hook rejects heredocs containing an apostrophe: write files with the Writ
   - Opening a shared link over a board in progress now asks first; redo charges a refunded move again;
     the offline cache drops old version files (keeps saved music); CI checks types and pins Bun 1.4.5.
   - Shared helpers: difficulty list, storage, dates, hashes, seeds, solver steps, math, worker protocol.
-    app.ts lost the win effects (src/ui/celebrations.ts) and the tour (src/ui/tour.ts); pinch-zoom and the
-    theme editor are still in app.ts (next candidates).
+    app.ts lost the win effects (src/ui/celebrations.ts), the tour (src/ui/tour.ts), board zoom and pinch
+    (src/ui/board-zoom.ts) and the custom colors dialog (src/ui/theme-editor.ts); about 5200 lines remain.
+  - No Bun on this machine: deploy is `npx vitest run`, `npm run build`, then `node scripts/deploy-pages.mjs`.
   - Three browser tests were stale since 0d9a8fb (Large preset is the default first board; Random may pick
     checkers or chess; the crab scene takes about 11 s): updated, plus a test for the shared-link prompt.
 - Pushed and deployed 3c479b9. Pages serves the `gh-pages` branch (build 39ef37b, success; live

@@ -1,5 +1,6 @@
 import { AudioEngine } from '../audio/engine';
 import { clamp } from '../math';
+import { plural } from '../game/text';
 import {
   EVERYDAY_TRACK_IDS,
   HOLIDAY_TRACK_IDS,
@@ -126,16 +127,17 @@ import {
 } from './board-games';
 import { byId } from './dom';
 import { Tour } from './tour';
+import { BoardZoom } from './board-zoom';
+import { ThemeEditor } from './theme-editor';
 import { playWinEffect } from './celebrations';
 import { planSleighScene, playSleighScene, sleighSoundCues } from './holiday';
 import type { SoundCue } from '../audio/engine';
-import { formatRatio, normalizeHex } from './contrast';
 import { planDogTail } from './dog-tail';
 import { playLeafGust, planLeafGust } from './leaf-gust';
 import { playFishTank, planFishTank } from './fish-tank';
 import { planCrabScene, playCrabScene } from './crab';
 import { planRobotScene, playRobotScene } from './robot-arm';
-import { hydrateIcons, iconSvg, setIcon } from './icons';
+import { hydrateIcons, setIcon } from './icons';
 import { hasSeenWelcome, markWelcomeSeen } from './welcome';
 import {
   BOOKMARK_ICON_LABELS,
@@ -177,14 +179,8 @@ import {
   HOLIDAY_2026_THEME,
   THEME_PRESETS,
   applyTheme,
-  autoFixTheme,
-  checkTheme,
   cloneTheme,
-  normalizeTheme,
-  themeIsAccessible,
   themePresetId,
-  themeVariables,
-  type Theme,
 } from './theme';
 
 /** The worker message that makes a board for these settings. */
@@ -198,29 +194,6 @@ function generateRequest(params: GenerationParams, seed: number): GenerateReques
     seed,
   };
 }
-
-function plural(count: number, one: string, many: string): string {
-  return count === 1 ? one : many;
-}
-
-type ColorField =
-  | 'page'
-  | 'board'
-  | 'filled'
-  | 'clear'
-  | 'grid'
-  | 'accent'
-  | 'numberColor';
-
-const COLOR_FIELDS: ColorField[] = [
-  'page',
-  'board',
-  'filled',
-  'clear',
-  'grid',
-  'accent',
-  'numberColor',
-];
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -306,27 +279,6 @@ const FEATURE_TOGGLES: ReadonlyArray<{ id: string; key: FeatureToggleKey; label:
   { id: 'background-puzzle-toggle', key: 'backgroundPuzzle', label: 'Prepare the next puzzle' },
 ];
 
-interface ColorRole {
-  field: Exclude<ColorField, 'numberColor'>;
-  label: string;
-}
-
-interface TouchPoint {
-  x: number;
-  y: number;
-}
-
-interface PinchGesture {
-  ids: [number, number];
-  startDistance: number;
-  startZoom: number;
-  anchorX: number;
-  anchorY: number;
-  startMidX: number;
-  startMidY: number;
-  moved: boolean;
-}
-
 interface PendingBoardPress {
   pointerId: number;
   pointerType: string;
@@ -365,15 +317,6 @@ interface RecentEdit {
   active: boolean;
 }
 
-const COLOR_ROLES: ColorRole[] = [
-  { field: 'page', label: 'Page background' },
-  { field: 'board', label: 'Unknown squares' },
-  { field: 'filled', label: 'Filled squares' },
-  { field: 'clear', label: 'Clear squares' },
-  { field: 'grid', label: 'Grid lines' },
-  { field: 'accent', label: 'Accent buttons' },
-];
-
 export class MosaicApp {
   private settings: Settings;
   private readonly audio = new AudioEngine();
@@ -382,11 +325,9 @@ export class MosaicApp {
   private generationToken = 0;
   private lastParams: GenerationParams | null = null;
   private activeIndex = 0;
-  private zoom = 1;
   private readonly touchScreen = navigator.maxTouchPoints > 0;
-  private readonly touchPoints = new Map<number, TouchPoint>();
-  private pinchGesture: PinchGesture | null = null;
-  private pinchFrame = 0;
+  private readonly boardZoom: BoardZoom;
+  private readonly themeEditor: ThemeEditor;
   private pendingBoardPress: PendingBoardPress | null = null;
   private readonly activeTouchIds = new Set<number>();
   private multiSelect: MultiSelectGesture | null = null;
@@ -407,8 +348,6 @@ export class MosaicApp {
   private offlineReady = false;
   private offlineUnavailable = false;
   private pendingAction: (() => void) | null = null;
-  private themeDraft: Theme;
-  private themeOrigin: Theme;
   private selectedDifficulty: DifficultyId = 'large';
   private customDraft = { width: 10, height: 16, cluePercent: 40 };
   private resizeTimer = 0;
@@ -451,7 +390,6 @@ export class MosaicApp {
   private readonly hintShowButton = byId<HTMLButtonElement>('hint-show-button');
   private readonly hintCloseButton = byId<HTMLButtonElement>('hint-close-button');
   private readonly checkStatus = byId<HTMLParagraphElement>('check-status');
-  private readonly zoomControls = byId<HTMLDivElement>('zoom-controls');
   private readonly boardTools = byId<HTMLDivElement>('board-tools');
   private readonly appHeader = byId<HTMLElement>('app-header');
   private readonly appMenu = byId<HTMLElement>('app-menu');
@@ -480,11 +418,6 @@ export class MosaicApp {
   private bookmarkHoldFired = false;
   private bookmarkClickTimer = 0;
   private bookmarkPointerType = '';
-  private readonly zoomLabel = byId<HTMLSpanElement>('board-zoom-label');
-  private readonly zoomHint = byId<HTMLSpanElement>('zoom-settings-hint');
-  private readonly zoomOutButton = byId<HTMLButtonElement>('zoom-out');
-  private readonly zoomResetButton = byId<HTMLButtonElement>('zoom-reset');
-  private readonly zoomInButton = byId<HTMLButtonElement>('zoom-in');
 
   private readonly overlay = byId<HTMLDivElement>('generating-overlay');
   private readonly overlayTitle =
@@ -551,19 +484,6 @@ export class MosaicApp {
   private readonly gameTimerValue = byId<HTMLSpanElement>('game-timer-value');
   private readonly scoreRunButton = byId<HTMLButtonElement>('score-run-button');
 
-  private readonly themeDialog = byId<HTMLDialogElement>('theme-dialog');
-  private readonly themePreview = byId<HTMLDivElement>('theme-preview');
-  private readonly colorBlindSelect = byId<HTMLSelectElement>('color-blind-preview');
-  private readonly themeColorList = byId<HTMLDivElement>('theme-color-list');
-  private readonly numberModeRadios = Array.from(
-    document.querySelectorAll<HTMLInputElement>('input[name="number-mode"]'),
-  );
-  private readonly customNumberRow = byId<HTMLDivElement>('custom-number-row');
-  private readonly themeNumber = byId<HTMLInputElement>('theme-number');
-  private readonly themeNumberHex = byId<HTMLInputElement>('theme-number-hex');
-  private readonly contrastList = byId<HTMLUListElement>('contrast-list');
-  private readonly themeError = byId<HTMLParagraphElement>('theme-error');
-  private readonly themeSaveButton = byId<HTMLButtonElement>('theme-save-button');
 
   private readonly difficultyDialog = byId<HTMLDialogElement>('difficulty-dialog');
   private readonly difficultyPresetList = byId<HTMLDivElement>('difficulty-preset-list');
@@ -661,8 +581,21 @@ export class MosaicApp {
 
   constructor() {
     this.settings = loadSettings();
-    this.themeDraft = cloneTheme(this.settings.theme);
-    this.themeOrigin = cloneTheme(this.settings.theme);
+    this.boardZoom = new BoardZoom({
+      board: this.board,
+      viewport: this.viewport,
+      touchScreen: this.touchScreen,
+      puzzleSize: () => this.game?.puzzle ?? null,
+      beforePinch: () => {
+        this.cancelPendingBoardPress();
+        this.finishMultiSelect();
+      },
+      suppressTapsUntil: (time) => {
+        this.suppressBoardTapUntil = time;
+      },
+      announce: (message) => this.announce(message),
+      focusActiveCell: () => this.focusCell(this.activeIndex),
+    });
 
     hydrateIcons();
     applyTheme(this.settings.holidayTheme ? HOLIDAY_2026_THEME : this.settings.theme);
@@ -678,13 +611,21 @@ export class MosaicApp {
     this.audio.setSfxEnabled(this.settings.sound);
     this.audio.setSfxVolume(this.settings.soundVolume);
 
-    this.themeNumber.dataset.colorField = 'numberColor';
-    this.themeNumberHex.dataset.colorField = 'numberColor';
-
     this.buildPresetStrip();
     this.buildDifficultyList();
     this.buildTafLevels();
-    this.buildThemeColorRows();
+    this.themeEditor = new ThemeEditor({
+      savedTheme: () => this.settings.theme,
+      openDialog: (dialog, focusSelector) => this.openDialog(dialog, focusSelector),
+      announce: (message) => this.announce(message),
+      save: (theme) => {
+        this.settings.theme = cloneTheme(theme);
+        this.settings.themePreset = themePresetId(theme);
+        saveSettings(this.settings);
+        this.applyThemePreference();
+        this.syncPresetStrip();
+      },
+    });
     this.buildMusicControls();
     this.buildMusicCredits();
     this.wireDialogs();
@@ -702,7 +643,7 @@ export class MosaicApp {
         const size = `${this.viewport.clientWidth}x${this.viewport.clientHeight}`;
         if (size === lastSize) return;
         lastSize = size;
-        this.updateBoardSize();
+        this.boardZoom.fitBoard();
       }).observe(this.viewport);
     }
     // The win sheet sits over the bottom of the screen: while it is open the layout
@@ -735,7 +676,7 @@ export class MosaicApp {
     this.musicPlayer.setEnabled(this.settings.music);
     this.loadOrCreate();
     this.maybeShowWelcome();
-    this.updateZoomButtons();
+    this.boardZoom.updateButtons();
     window.setInterval(() => this.renderSolveTimer(), 500);
     // With Pause the timer on, time away from the app does not count towards the solve.
     document.addEventListener('visibilitychange', () => {
@@ -798,7 +739,7 @@ export class MosaicApp {
     this.game.future = saved.play.future;
     if (saved.play.bookmark) this.game.bookmark = saved.play.bookmark;
     this.activeIndex = 0;
-    this.zoom = 1;
+    this.boardZoom.reset();
     this.locked = false;
     this.winShown = false;
     this.solveTimeMs = saved.elapsedMs;
@@ -819,7 +760,7 @@ export class MosaicApp {
     this.updateUndoRedo();
     this.updateHintButton();
     this.updateDifficultyChip();
-    this.updateZoomButtons();
+    this.boardZoom.updateButtons();
     this.updateStatus();
     if (this.game.isComplete()) {
       this.locked = true;
@@ -941,38 +882,6 @@ export class MosaicApp {
     }
   }
 
-  private buildThemeColorRows(): void {
-    this.themeColorList.replaceChildren();
-    for (const role of COLOR_ROLES) {
-      const row = document.createElement('div');
-      row.className = 'color-row';
-      row.dataset.role = role.field;
-      row.innerHTML = `
-        <label for="theme-${role.field}">${role.label}</label>
-        <div class="color-controls">
-          <input
-            id="theme-${role.field}"
-            type="color"
-            value="${this.settings.theme[role.field]}"
-            data-color-field="${role.field}"
-            aria-label="${role.label} color"
-          />
-          <input
-            id="theme-${role.field}-hex"
-            class="hex-input"
-            type="text"
-            value="${this.settings.theme[role.field]}"
-            maxlength="7"
-            spellcheck="false"
-            data-color-field="${role.field}"
-            aria-label="${role.label} hex value"
-          />
-        </div>
-      `;
-      this.themeColorList.append(row);
-    }
-  }
-
   private wireDialogs(): void {
     const dialogs = Array.from(document.querySelectorAll<HTMLDialogElement>('dialog'));
     for (const dialog of dialogs) {
@@ -1019,12 +928,6 @@ export class MosaicApp {
       }
     });
 
-    this.themeDialog.addEventListener('close', () => {
-      this.themeDraft = cloneTheme(this.settings.theme);
-      this.themePreview.style.filter = '';
-      this.colorBlindSelect.value = 'none';
-    });
-
     this.winDialog.addEventListener('close', () => {
       this.celebrationLayer.replaceChildren();
       this.updateScoreRunButton();
@@ -1046,7 +949,9 @@ export class MosaicApp {
     byId('credits-button').addEventListener('click', () => this.openCredits());
     byId('settings-credits-button').addEventListener('click', () => this.openCredits());
     byId('help-credits-button').addEventListener('click', () => this.openCredits());
-    this.customizeThemeButton.addEventListener('click', () => this.openThemeEditor());
+    this.customizeThemeButton.addEventListener('click', () => {
+      if (!this.settings.holidayTheme) this.themeEditor.open();
+    });
     byId('high-contrast-button').addEventListener('click', () => {
       // High Contrast is an accessibility escape hatch: it leaves holiday colors first.
       if (this.settings.holidayTheme) this.setHolidayTheme(false);
@@ -1110,29 +1015,6 @@ export class MosaicApp {
     this.galleryClearButton.addEventListener('click', () => this.confirmClearGallery());
     this.undoButton.addEventListener('click', () => this.undo());
     this.redoButton.addEventListener('click', () => this.redo());
-    this.zoomInButton.addEventListener('click', () => this.setZoom(0.15));
-    this.zoomOutButton.addEventListener('click', () => this.setZoom(-0.15));
-    this.zoomResetButton.addEventListener('click', () => this.resetZoom());
-    this.viewport.addEventListener('pointerdown', (event) => this.onZoomPointerDown(event), {
-      passive: false,
-    });
-    this.viewport.addEventListener('pointermove', (event) => this.onZoomPointerMove(event), {
-      passive: false,
-    });
-    this.viewport.addEventListener('pointerup', (event) => this.onZoomPointerUp(event));
-    this.viewport.addEventListener('pointercancel', (event) =>
-      this.onZoomPointerCancel(event),
-    );
-    for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
-      this.viewport.addEventListener(
-        type,
-        (event) => {
-          if (this.touchScreen) event.preventDefault();
-        },
-        { passive: false },
-      );
-    }
-
 
     this.presetStrip.addEventListener('click', (event) => {
       const target = event.target;
@@ -1231,7 +1113,7 @@ export class MosaicApp {
       this.settings.textSize = normalizeTextSize(Number(this.textSizeSelect.value));
       applyTextSize(this.settings);
       saveSettings(this.settings);
-      this.updateBoardSize();
+      this.boardZoom.fitBoard();
       this.announce(`Text size ${this.settings.textSize}%.`);
     });
     this.motionToggle.addEventListener('change', () => {
@@ -1395,7 +1277,7 @@ export class MosaicApp {
       if (pending?.pointerId === event.pointerId) {
         // Let go before the hold and without moving on: a tap.
         this.cancelPendingBoardPress();
-        if (!this.pinchGesture && this.touchPoints.size < 2) this.tapFromPointer(pending.index);
+        if (!this.boardZoom.pinching) this.tapFromPointer(pending.index);
       }
       if (this.multiSelect?.pointerId === event.pointerId) {
         this.paintAtPoint(event.clientX, event.clientY);
@@ -1419,7 +1301,7 @@ export class MosaicApp {
         this.activeTouchIds.clear();
         this.cancelPendingBoardPress();
         this.finishMultiSelect();
-        this.resetPinchGesture();
+        this.boardZoom.resetPinch();
         this.pauseSolveClock();
         this.renderSolveTimer();
         if (!this.persistPendingShuffle()) this.persist();
@@ -1433,15 +1315,15 @@ export class MosaicApp {
     window.addEventListener('resize', () => {
       this.cancelPendingBoardPress();
       this.finishMultiSelect();
-      this.resetPinchGesture();
+      this.boardZoom.resetPinch();
       window.clearTimeout(this.resizeTimer);
-      this.resizeTimer = window.setTimeout(() => this.updateBoardSize(), 120);
+      this.resizeTimer = window.setTimeout(() => this.boardZoom.fitBoard(), 120);
     });
     window.addEventListener('blur', () => {
       this.activeTouchIds.clear();
       this.cancelPendingBoardPress();
       this.finishMultiSelect();
-      this.resetPinchGesture();
+      this.boardZoom.resetPinch();
     });
     window.addEventListener('pagehide', () => {
       this.activeTouchIds.clear();
@@ -1503,14 +1385,6 @@ export class MosaicApp {
     });
     this.tafSeedInput.addEventListener('input', () => this.syncTafSeedStatus());
 
-    this.themeDialog.addEventListener('input', (event) => this.onThemeInput(event));
-    this.themeDialog.addEventListener('change', (event) => this.onThemeChange(event));
-    this.colorBlindSelect.addEventListener('change', () => this.applyColorBlindPreview());
-    byId('theme-autofix-button').addEventListener('click', () => this.autoFixColors());
-    byId('theme-reset-button').addEventListener('click', () => this.resetColors());
-    byId('theme-cancel-button').addEventListener('click', () => this.themeDialog.close());
-    this.themeSaveButton.addEventListener('click', () => this.saveTheme());
-    this.themeSaveButton.setAttribute('aria-describedby', 'theme-error');
 
     this.playAgainButton.addEventListener('click', () => this.playAgain());
     this.winNewGameButton.addEventListener('click', () => this.newGame());
@@ -1613,16 +1487,12 @@ export class MosaicApp {
   private applyZoomControlsPreference(): void {
     const touch = this.touchScreen;
     const showButtons = !touch || this.settings.showZoomButtons;
-    this.zoomControls.hidden = !showButtons;
-    this.zoomHint.hidden = true;
     // Touch screens pinch and spread to zoom, so the row is not shown unless the
     // player turns the buttons on in Settings. That room goes to the board.
     this.boardTools.hidden = !showButtons;
     this.zoomButtonsRow.hidden = !touch;
     this.zoomButtonsToggle.checked = this.settings.showZoomButtons;
-    this.zoomLabel.textContent = 'Board zoom';
-    this.updateZoomButtons();
-    this.updateBoardSize();
+    this.boardZoom.showButtons(showButtons);
   }
   private applyHighScoresPreference(): void {
     const enabled = this.settings.highScores;
@@ -2472,7 +2342,7 @@ export class MosaicApp {
     this.resetScorePanel();
     this.game = new GameState(puzzle);
     this.activeIndex = 0;
-    this.zoom = 1;
+    this.boardZoom.reset();
     this.locked = false;
     this.winShown = false;
     this.overlay.hidden = true;
@@ -2485,7 +2355,7 @@ export class MosaicApp {
     this.updateUndoRedo();
     this.updateDifficultyChip();
     this.updateStatus();
-    this.updateZoomButtons();
+    this.boardZoom.updateButtons();
     this.updateHintButton();
     this.checkButton.disabled = false;
     this.schedulePrefetch();
@@ -3089,7 +2959,7 @@ export class MosaicApp {
     } else {
       this.showPlaceholder('Choose a difficulty to begin.');
     }
-    this.updateZoomButtons();
+    this.boardZoom.updateButtons();
     if (announce) {
       this.announce('Puzzle cancelled.');
       if (this.game) {
@@ -3144,7 +3014,7 @@ export class MosaicApp {
     this.board.removeAttribute('aria-colcount');
     this.board.style.removeProperty('--cols');
     this.statusText.textContent = message;
-    this.updateZoomButtons();
+    this.boardZoom.updateButtons();
   }
 
   private renderBoard(): void {
@@ -3190,7 +3060,7 @@ export class MosaicApp {
     this.board.replaceChildren(fragment);
     this.activeIndex = clamp(this.activeIndex, 0, width * height - 1);
     this.updateAllCells();
-    this.updateBoardSize();
+    this.boardZoom.fitBoard();
   }
 
   private updateAllCells(): void {
@@ -3338,9 +3208,7 @@ export class MosaicApp {
     if (event.pointerType === 'mouse' && event.button !== 0 && event.button !== 2) return;
     if (
       event.pointerType === 'touch' &&
-      (this.activeTouchIds.size > 0 ||
-        this.pinchGesture !== null ||
-        this.touchPoints.size >= 2)
+      (this.activeTouchIds.size > 0 || this.boardZoom.pinching)
     ) {
       return;
     }
@@ -3868,7 +3736,7 @@ export class MosaicApp {
     this.appHeader.hidden = collapsed;
     this.expandHeaderButton.hidden = !collapsed;
     document.documentElement.classList.toggle('header-collapsed', collapsed);
-    this.updateBoardSize();
+    this.boardZoom.fitBoard();
   }
 
   private updateStatus(): void {
@@ -5187,446 +5055,6 @@ export class MosaicApp {
     if (!(target instanceof HTMLElement)) return false;
     if (target.isContentEditable) return true;
     return target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT';
-  }
-
-  private onZoomPointerDown(event: PointerEvent): void {
-    if (!this.touchScreen || event.pointerType !== 'touch' || !this.game) return;
-    if (this.touchPoints.has(event.pointerId)) return;
-    this.touchPoints.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (this.touchPoints.size === 2) {
-      this.cancelPendingBoardPress();
-      this.finishMultiSelect();
-    }
-    if (this.touchPoints.size !== 2 || this.pinchGesture) return;
-
-    const entries = Array.from(this.touchPoints.entries());
-    const first = entries[0];
-    const second = entries[1];
-    if (!first || !second) return;
-    const board = this.board.getBoundingClientRect();
-    const midpointX = (first[1].x + second[1].x) / 2;
-    const midpointY = (first[1].y + second[1].y) / 2;
-    this.pinchGesture = {
-      ids: [first[0], second[0]],
-      startDistance: Math.max(
-        1,
-        Math.hypot(second[1].x - first[1].x, second[1].y - first[1].y),
-      ),
-      startZoom: this.zoom,
-      anchorX:
-        board.width > 0 ? clamp((midpointX - board.left) / board.width, 0, 1) : 0.5,
-      anchorY:
-        board.height > 0 ? clamp((midpointY - board.top) / board.height, 0, 1) : 0.5,
-      startMidX: midpointX,
-      startMidY: midpointY,
-      moved: false,
-    };
-    this.suppressBoardTapUntil = Number.POSITIVE_INFINITY;
-    for (const id of this.pinchGesture.ids) {
-      try {
-        this.viewport.setPointerCapture(id);
-      } catch {
-        // A pointer can end before capture in rare cases.
-      }
-    }
-    event.preventDefault();
-  }
-
-  private onZoomPointerMove(event: PointerEvent): void {
-    if (!this.touchPoints.has(event.pointerId)) return;
-    this.touchPoints.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    const pinch = this.pinchGesture;
-    if (!pinch || !pinch.ids.includes(event.pointerId)) return;
-    const points = this.currentPinchPoints(pinch);
-    if (!points) return;
-    const distance = Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y);
-    if (!pinch.moved) {
-      // Fingers spreading or closing zoom; fingers sliding together pan.
-      const slide = Math.hypot(
-        (points[0].x + points[1].x) / 2 - pinch.startMidX,
-        (points[0].y + points[1].y) / 2 - pinch.startMidY,
-      );
-      if (Math.abs(distance - pinch.startDistance) < 4 && slide < 4) return;
-      pinch.moved = true;
-      this.suppressBoardTapUntil = Number.POSITIVE_INFINITY;
-    }
-    event.preventDefault();
-    if (this.pinchFrame) return;
-    this.pinchFrame = requestAnimationFrame(() => {
-      this.pinchFrame = 0;
-      this.applyPinchZoom();
-    });
-  }
-
-  private onZoomPointerUp(event: PointerEvent): void {
-    if (!this.touchPoints.has(event.pointerId)) return;
-    if (this.pinchGesture?.ids.includes(event.pointerId)) {
-      this.finishPinchGesture(true);
-    }
-    this.touchPoints.delete(event.pointerId);
-  }
-
-  private onZoomPointerCancel(event: PointerEvent): void {
-    if (!this.touchPoints.has(event.pointerId)) return;
-    const wasPinching = this.pinchGesture?.ids.includes(event.pointerId) ?? false;
-    if (wasPinching) {
-      this.cancelPinchGesture();
-    } else {
-      this.touchPoints.clear();
-    }
-  }
-
-  private currentPinchPoints(pinch: PinchGesture): [TouchPoint, TouchPoint] | null {
-    const first = this.touchPoints.get(pinch.ids[0]);
-    const second = this.touchPoints.get(pinch.ids[1]);
-    return first && second ? [first, second] : null;
-  }
-
-  private applyPinchZoom(): void {
-    const pinch = this.pinchGesture;
-    if (!pinch?.moved) return;
-    const points = this.currentPinchPoints(pinch);
-    if (!points) return;
-    const distance = Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y);
-    const next = Math.round(
-      clamp(pinch.startZoom * (distance / pinch.startDistance), 1, 2.5) * 100,
-    ) / 100;
-    // Even at the same zoom, keeping the board point under the fingers pans it.
-    this.setZoomValue(next, {
-      focusX: (points[0].x + points[1].x) / 2,
-      focusY: (points[0].y + points[1].y) / 2,
-      fractionX: pinch.anchorX,
-      fractionY: pinch.anchorY,
-    });
-  }
-
-  private finishPinchGesture(applyFinal: boolean): void {
-    const pinch = this.pinchGesture;
-    if (!pinch) return;
-    if (this.pinchFrame) {
-      cancelAnimationFrame(this.pinchFrame);
-      this.pinchFrame = 0;
-    }
-    if (applyFinal) this.applyPinchZoom();
-    this.pinchGesture = null;
-    this.updateZoomButtons();
-    this.suppressBoardTapUntil = performance.now() + 450;
-    if (pinch.moved) this.announce(`Zoom ${Math.round(this.zoom * 100)} percent.`);
-  }
-
-  private cancelPinchGesture(): void {
-    if (!this.pinchGesture) return;
-    if (this.pinchFrame) {
-      cancelAnimationFrame(this.pinchFrame);
-      this.pinchFrame = 0;
-    }
-    this.pinchGesture = null;
-    this.touchPoints.clear();
-    this.updateZoomButtons();
-    this.suppressBoardTapUntil = performance.now() + 450;
-  }
-
-  private resetPinchGesture(): void {
-    if (this.pinchFrame) {
-      cancelAnimationFrame(this.pinchFrame);
-      this.pinchFrame = 0;
-    }
-    for (const id of this.touchPoints.keys()) {
-      try {
-        if (this.viewport.hasPointerCapture(id)) this.viewport.releasePointerCapture(id);
-      } catch {
-        // The pointer may already be gone.
-      }
-    }
-    this.touchPoints.clear();
-    this.pinchGesture = null;
-    this.suppressBoardTapUntil = 0;
-    this.updateZoomButtons();
-  }
-
-  private setZoomValue(
-    nextZoom: number,
-    anchor?: { focusX: number; focusY: number; fractionX: number; fractionY: number },
-  ): void {
-    if (!this.game) return;
-    this.zoom = Math.round(clamp(nextZoom, 1, 2.5) * 100) / 100;
-    this.updateBoardSize();
-    if (anchor) {
-      const resized = this.board.getBoundingClientRect();
-      const desiredLeft = anchor.focusX - anchor.fractionX * resized.width;
-      const desiredTop = anchor.focusY - anchor.fractionY * resized.height;
-      this.viewport.scrollLeft += resized.left - desiredLeft;
-      this.viewport.scrollTop += resized.top - desiredTop;
-    }
-  }
-
-  private setZoom(delta: number): void {
-    if (!this.game) return;
-    this.setZoomValue(this.zoom + delta);
-    this.updateZoomButtons();
-    this.announce(`Zoom ${Math.round(this.zoom * 100)} percent.`);
-    this.focusCell(this.activeIndex);
-  }
-
-  private resetZoom(): void {
-    if (!this.game) return;
-    this.setZoomValue(1);
-    this.updateZoomButtons();
-    this.announce('Zoom reset.');
-    this.focusCell(this.activeIndex);
-  }
-
-  private updateZoomButtons(): void {
-    const hasGame = this.game !== null;
-    this.zoomOutButton.disabled = !hasGame || this.zoom <= 1.001;
-    this.zoomInButton.disabled = !hasGame || this.zoom >= 2.499;
-    this.zoomResetButton.disabled = !hasGame || Math.abs(this.zoom - 1) < 0.001;
-  }
-
-  private updateBoardSize(): void {
-    const game = this.game;
-    if (!game) return;
-    const width = game.puzzle.width;
-    const height = game.puzzle.height;
-    // The board viewport takes all the height the page leaves (see .board-viewport
-    // in styles.css), so the board grows to fill it on any screen. Measure the
-    // viewport's inside edge, then let the board use all of it; the board's own
-    // padding and gaps are one gap on each outer edge plus one between squares.
-    const viewportStyle = window.getComputedStyle(this.viewport);
-    const padX =
-      Number.parseFloat(viewportStyle.paddingLeft) +
-      Number.parseFloat(viewportStyle.paddingRight);
-    const padY =
-      Number.parseFloat(viewportStyle.paddingTop) +
-      Number.parseFloat(viewportStyle.paddingBottom);
-    const availableWidth = Math.max(160, (this.viewport.clientWidth || 320) - padX);
-    const availableHeight = Math.max(160, (this.viewport.clientHeight || 320) - padY);
-    const gap = 2;
-    const fitted = Math.floor(
-      Math.min(
-        (availableWidth - gap * (width + 1)) / width,
-        (availableHeight - gap * (height + 1)) / height,
-      ),
-    );
-    const base = clamp(fitted, 24, 128);
-    const cell = Math.round(base * this.zoom);
-    this.board.style.setProperty('--cell', `${cell}px`);
-    this.board.style.setProperty('--cell-gap', `${gap}px`);
-  }
-
-  private openThemeEditor(): void {
-    if (this.settings.holidayTheme) return;
-    this.themeOrigin = cloneTheme(this.settings.theme);
-    this.themeDraft = cloneTheme(this.settings.theme);
-    this.colorBlindSelect.value = 'none';
-    this.themePreview.style.filter = '';
-    this.renderThemeEditor();
-    this.openDialog(this.themeDialog, '#theme-title');
-  }
-
-  private renderThemeEditor(): void {
-    for (const field of COLOR_FIELDS) this.syncColorField(field);
-    for (const radio of this.numberModeRadios) {
-      radio.checked = radio.value === this.themeDraft.numberMode;
-    }
-    this.customNumberRow.hidden = this.themeDraft.numberMode !== 'custom';
-    this.renderThemePreview();
-    this.renderContrast();
-  }
-
-  private syncColorField(field: ColorField): void {
-    const value =
-      field === 'numberColor' ? this.themeDraft.numberColor : this.themeDraft[field];
-    for (const input of this.themeDialog.querySelectorAll<HTMLInputElement>(
-      `input[data-color-field="${field}"]`,
-    )) {
-      if (input.type === 'color') {
-        input.value = value;
-      } else if (document.activeElement !== input) {
-        input.value = value;
-        input.removeAttribute('aria-invalid');
-      }
-    }
-  }
-
-  private setDraftColor(field: ColorField, value: string): boolean {
-    const normalized = normalizeHex(value);
-    if (!normalized) return false;
-    if (field === 'numberColor') this.themeDraft.numberColor = normalized;
-    else this.themeDraft[field] = normalized;
-    return true;
-  }
-
-  private onThemeInput(event: Event): void {
-    const input = event.target;
-    if (!(input instanceof HTMLInputElement)) return;
-    const field = input.dataset.colorField as ColorField | undefined;
-    if (!field) return;
-
-    if (input.type === 'color') {
-      this.setDraftColor(field, input.value);
-      this.syncColorField(field);
-      this.refreshThemeLive();
-      return;
-    }
-
-    if (normalizeHex(input.value)) {
-      this.setDraftColor(field, input.value);
-      input.removeAttribute('aria-invalid');
-      this.syncColorField(field);
-      this.refreshThemeLive();
-    } else {
-      input.setAttribute('aria-invalid', 'true');
-    }
-  }
-
-  private onThemeChange(event: Event): void {
-    const input = event.target;
-    if (!(input instanceof HTMLInputElement)) return;
-
-    if (input.type === 'radio' && input.name === 'number-mode') {
-      this.themeDraft.numberMode = input.value === 'custom' ? 'custom' : 'auto';
-      this.customNumberRow.hidden = this.themeDraft.numberMode !== 'custom';
-      this.refreshThemeLive();
-      return;
-    }
-
-    const field = input.dataset.colorField as ColorField | undefined;
-    if (field && input.type === 'text' && !normalizeHex(input.value)) {
-      this.syncColorField(field);
-    }
-  }
-
-  private refreshThemeLive(): void {
-    this.renderThemePreview();
-    this.renderContrast();
-  }
-
-  private renderThemePreview(): void {
-    const variables = themeVariables(this.themeDraft);
-    for (const [name, value] of Object.entries(variables)) {
-      this.themePreview.style.setProperty(name, value);
-    }
-
-    const pattern = [
-      [1, 1, 0, 0, 0],
-      [1, 1, 0, 0, 0],
-      [0, 0, 2, 0, 0],
-      [0, 0, 0, 1, 0],
-      [0, 0, 0, 0, 1],
-    ];
-    const clues: Record<string, number> = {
-      '0,0': 3,
-      '1,1': 5,
-      '2,2': 2,
-      '3,3': 4,
-      '4,4': 1,
-      '0,4': 0,
-      '4,0': 2,
-    };
-
-    const wrap = document.createElement('div');
-    wrap.className = 'preview-wrap';
-    const board = document.createElement('div');
-    board.className = 'preview-board';
-
-    for (let y = 0; y < 5; y += 1) {
-      const row = document.createElement('div');
-      row.className = 'preview-row';
-      for (let x = 0; x < 5; x += 1) {
-        const state = pattern[y]?.[x] ?? 0;
-        const cell = document.createElement('span');
-        cell.className = 'preview-cell';
-        if (state === 1) cell.classList.add('is-filled');
-        if (state === 2) cell.classList.add('is-clear');
-        const clue = clues[`${y},${x}`];
-        if (clue !== undefined) {
-          const number = document.createElement('span');
-          number.className = 'preview-clue';
-          number.textContent = String(clue);
-          cell.append(number);
-        }
-        row.append(cell);
-      }
-      board.append(row);
-    }
-
-    const chip = document.createElement('span');
-    chip.className = 'preview-chip';
-    chip.textContent = 'Fill';
-    wrap.append(board, chip);
-    this.themePreview.replaceChildren(wrap);
-  }
-
-  private renderContrast(): void {
-    const checks = checkTheme(this.themeDraft);
-    this.contrastList.innerHTML = checks
-      .map((check) => {
-        const badge = check.pass
-          ? `<span class="contrast-badge pass">${iconSvg('check')}Clear</span>`
-          : `<span class="contrast-badge fail">${iconSvg('close')}Not clear</span>`;
-        return `
-          <li class="contrast-item ${check.pass ? 'is-clear' : 'is-not-clear'}">
-            <span class="contrast-swatches" aria-hidden="true">
-              <span style="background:${check.foreground}"></span>
-              <span style="background:${check.background}"></span>
-            </span>
-            <span class="contrast-copy">
-              <span class="contrast-label">${check.label}</span>
-              <span class="contrast-ratio">${formatRatio(check.ratio)} · needs ${check.required}:1</span>
-            </span>
-            ${badge}
-          </li>
-        `;
-      })
-      .join('');
-
-    const failing = checks.filter((check) => check.essential && !check.pass).length;
-    this.themeError.textContent =
-      failing === 0
-        ? 'All color pairs are Clear.'
-        : `${failing} ${plural(failing, 'color pair needs', 'color pairs need')} attention. Use Auto-fix or adjust the colors.`;
-    this.themeError.dataset.state = failing === 0 ? 'pass' : 'fail';
-    this.themeSaveButton.disabled = failing > 0;
-  }
-
-  private applyColorBlindPreview(): void {
-    const filters: Record<string, string> = {
-      none: '',
-      protanopia: 'url(#cb-protanopia)',
-      deuteranopia: 'url(#cb-deuteranopia)',
-      tritanopia: 'url(#cb-tritanopia)',
-    };
-    this.themePreview.style.filter = filters[this.colorBlindSelect.value] ?? '';
-  }
-
-  private autoFixColors(): void {
-    this.themeDraft = autoFixTheme(this.themeDraft);
-    this.renderThemeEditor();
-    this.announce('Colors adjusted for contrast.');
-  }
-
-  private resetColors(): void {
-    this.themeDraft = cloneTheme(this.themeOrigin);
-    this.renderThemeEditor();
-    this.announce('Colors reset to the saved theme.');
-  }
-
-  private saveTheme(): void {
-    const normalized = normalizeTheme(this.themeDraft);
-    if (!themeIsAccessible(normalized)) {
-      this.renderContrast();
-      this.announce('This theme still has a low-contrast pair.');
-      return;
-    }
-    this.settings.theme = cloneTheme(normalized);
-    this.settings.themePreset = themePresetId(normalized);
-    saveSettings(this.settings);
-    this.applyThemePreference();
-    this.syncPresetStrip();
-    this.themeOrigin = cloneTheme(normalized);
-    this.themeDialog.close();
-    this.announce('Theme saved.');
   }
 
   private setupAudioUnlock(): void {

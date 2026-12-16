@@ -10,3 +10,8 @@ export function cleanText(value: unknown, maxLength: number): string {
     .slice(0, maxLength)
     .join('');
 }
+
+/** The singular or plural wording for a count. */
+export function plural(count: number, one: string, many: string): string {
+  return count === 1 ? one : many;
+}
