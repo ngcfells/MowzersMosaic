@@ -1,19 +1,32 @@
 # Mosaic Plus: handoff (2026-12-17, unlimited hints with a time cost)
 
-Live: https://ngcfells.github.io/MosaicPlus/ (serves the last commit of 2026-12-16 once Pages finishes, about
-five minutes after deploy). `git push origin main` pushes to GitHub and the GitLab mirror together (origin has
+Live: https://ngcfells.github.io/MosaicPlus/ (checked live at `6c11b78` on 2026-12-17; a deploy shows in
+one to five minutes, see `/version.json`). `git push origin main` pushes to GitHub and the GitLab mirror together (origin has
 both push URLs).
 Deploy: `bun run deploy` from `main` with every change committed and pushed runs the unit tests,
 builds the site and force-pushes one commit to `gh-pages`. The repo has no deploy workflow; GitHub's
 Pages builder publishes the branch. No Bun on this machine: `npx vitest run`, `npm run build`, then
 `node scripts/deploy-pages.mjs`.
 
-Check: `node node_modules/typescript/bin/tsc --noEmit`, `npx vitest run` (273, about 62 s; runs in
-TZ=America/New_York), `npm run build` then `npx playwright test --workers=3 --reporter=line` (238: 221 run,
-17 fit checks skipped on desktop; about 6 min). The build also typechecks the tests: a type error there leaves
+Check: `node node_modules/typescript/bin/tsc --noEmit`, `npx vitest run` (273, 60 to 90 s; runs in
+TZ=America/New_York), `npm run build` then `npx playwright test --workers=3 --reporter=line` (242: 225 run,
+17 fit checks skipped on desktop; 6 to 10 min). The build also typechecks the tests: a type error there leaves
 `dist` stale and the browser tests run the old site. The config starts `bun run preview`; with no Bun, start
 `npx vite preview --host 127.0.0.1 --port 4173 --strictPort` first and stop it after (two node processes).
 A Bash hook rejects heredocs containing an apostrophe: write files with the Write tool.
+`npx playwright test -g "a|b"` can run nothing on Windows with no error; call
+`node node_modules/@playwright/test/cli.js test` and check the passed count.
+
+## Session 2026-12-17 in short
+
+One commit, `6c11b78`, pushed to both remotes and deployed. Details are at the top of State.
+
+1. Owner's request: no limit on hints; timed games show "+1 min" at the Hint button and each new hint costs a minute.
+2. Old "UTC day" wording fixed in Help, the tour and the README.
+3. Intermittent contrast failure in the win dialog test explained and fixed (test only, no change to the game).
+
+Tests: 273 unit passed. The full browser run had 224 passes and that one failure; after the fix the whole
+`a11y.spec.ts` passed (76). The full browser suite was not run again, as only that test changed.
 
 ## Session 2026-12-16 in short
 
@@ -44,7 +57,7 @@ deployed together:
 
 ## State
 
-- 2026-12-17: hints are unlimited (was 3 a board). In a timed game (high scores on) the Hint button shows
+- 2026-12-17, latest: hints are unlimited (was 3 a board). In a timed game (high scores on) the Hint button shows
   "+1 min" and each new hint adds one minute to the clock, the finish time, the saved score and the gallery time.
   Opening the same hint again and "Check your marks" stay free. The save keeps the time spent and `hintsUsed`
   apart and the penalty is worked out from them (`hintPenaltyMs` in `src/ui/app.ts`), so it survives a reload and
@@ -52,7 +65,7 @@ deployed together:
   since it already counts hints. The note shows even when the timer is hidden, because the time still counts.
 - 2026-12-17: the intermittent axe contrast failure in the win dialog test was the random win effect: the rubber
   stamp's ink read mid-fade. The test now waits for the effect to finish.
-- 2026-12-16, latest: the daily runs on the player's own calendar day (was UTC, which rolled over at 7 pm Eastern),
+- 2026-12-16: the daily runs on the player's own calendar day (was UTC, which rolled over at 7 pm Eastern),
   from Tally's report that the daily stayed "done" the next morning. Same board for everyone on the same date
   (seed hashes the date string, so old dates keep their boards). A page left open or woken from the background
   redraws the daily date and check mark when the day changes (60 s interval, focus, pageshow, visibilitychange).
