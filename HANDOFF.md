@@ -1,6 +1,6 @@
-# Mosaic Plus: handoff (2026-12-17, unlimited hints with a time cost)
+# Mosaic Plus: handoff (2026-12-17, animations everywhere, with variants)
 
-Live: https://ngcfells.github.io/MosaicPlus/ (checked live at `6c11b78` on 2026-12-17; a deploy shows in
+Live: https://ngcfells.github.io/MosaicPlus/ (a deploy shows in
 one to five minutes, see `/version.json`). `git push origin main` pushes to GitHub and the GitLab mirror together (origin has
 both push URLs).
 Deploy: `bun run deploy` from `main` with every change committed and pushed runs the unit tests,
@@ -8,16 +8,47 @@ builds the site and force-pushes one commit to `gh-pages`. The repo has no deplo
 Pages builder publishes the branch. No Bun on this machine: `npx vitest run`, `npm run build`, then
 `node scripts/deploy-pages.mjs`.
 
-Check: `node node_modules/typescript/bin/tsc --noEmit`, `npx vitest run` (273, 60 to 90 s; runs in
-TZ=America/New_York), `npm run build` then `npx playwright test --workers=3 --reporter=line` (242: 225 run,
-17 fit checks skipped on desktop; 6 to 10 min). The build also typechecks the tests: a type error there leaves
+Check: `node node_modules/typescript/bin/tsc --noEmit`, `npx vitest run` (292, 60 to 90 s; runs in
+TZ=America/New_York), `npm run build` then `npx playwright test --workers=3 --reporter=line` (249 run,
+plus 17 fit checks skipped on desktop; 8 to 12 min). The build also typechecks the tests: a type error there leaves
 `dist` stale and the browser tests run the old site. The config starts `bun run preview`; with no Bun, start
 `npx vite preview --host 127.0.0.1 --port 4173 --strictPort` first and stop it after (two node processes).
 A Bash hook rejects heredocs containing an apostrophe: write files with the Write tool.
 `npx playwright test -g "a|b"` can run nothing on Windows with no error; call
 `node node_modules/@playwright/test/cli.js test` and check the passed count.
 
-## Session 2026-12-17 in short
+## Session 2026-12-17, second half: animations
+
+The owner's batch, all in one release:
+
+1. The new-puzzle animation also plays from the calendar button, Start puzzle and Replay a seed.
+2. A finished daily can be played again: the calendar asks "Play the daily again?" (Yes, play again / No, thanks).
+3. Every animation, new-puzzle and win, has variants (`src/ui/variants.ts`). `VariantPicker` never repeats the one
+   that animation played last. The layers carry `data-variant`.
+4. Fish are slower (no crossing under 3 s), and some come in staggered.
+5. New new-puzzle animations: Hippo feast, Hot-air balloons, Biplanes, Helicopters, Battles (seven pairings of
+   helicopters, biplanes, saucers, tanks and mechs, or everyone), Knights jousting. Saucers also beam up herds of
+   cows, goats, horses and people. New wins: Saucer dance, Air show, hot-air balloons under Rising balloons.
+6. Real recordings for the goat, horse, gallop and yell (public domain or CC0; `public/sounds/CREDITS.txt`).
+
+Things to know:
+
+- Scenes are a pure planner (stage, random, variant) and a play function using Web Animations. Shared parts:
+  `flight.ts` (paths, smoke, blasts), `critters.ts` (drawings). Keyframe offsets must never run backwards: the
+  browser throws and the scene stops half way.
+- `stage.board` is the visible board, `stage.table` the whole play area, much wider on a desktop. Aim at the board.
+- "Hippo feast" is named and drawn by us because the toy's name is a trademark.
+- Holiday 2026 Theming (on by default) still forces the sleigh and the holiday win, so the rest shows only with it off.
+- Browser tests fix a variant with `pinShuffle` and `pinWin` in `tests/helpers.ts`.
+- Two old faults fixed on the way: Black castled through a knight still on g8 in the chess animation, and a slow
+  leaf could be cut off when the gust ended.
+
+Tests: typecheck clean, 292 unit passed. The full browser run had 246 passes and 3 failures, tests that measured
+tiles while the new board was still settling after Start puzzle; after that test-only fix all of `a11y.spec.ts`
+passed (76), and the rest was not run again. The new scenes were looked at on desktop and
+phone; nobody has listened to the new sounds yet.
+
+## Session 2026-12-17, first half: hints
 
 One commit, `6c11b78`, pushed to both remotes and deployed. Details are at the top of State.
 
@@ -49,11 +80,11 @@ deployed together:
 
 ## Open items
 
-1. Look at the new bottom bar on desktop and tablet widths by eye: tests pass there, but only phones were
-   reviewed on screen. The 2x2 grid applies at 560px and below; wider screens keep one row with the status in it.
-2. One-time effect of the daily change: a player who finished the daily on the live site between 7 pm and
-   midnight Eastern before the update has it credited to the next date, so the next day shows done once.
-3. Tally has more items coming; the owner relays them.
+1. Tally's next items: the owner relays them, starting 2026-12-17.
+2. Listen to the new sounds on a real device (goat, horses, yell, propellers, trumpet): only their levels were measured.
+
+Closed by the owner on 2026-12-17: the bottom bar on desktop and tablet widths is good, and the one-time
+daily effect of the midnight change needs nothing.
 
 ## State
 
