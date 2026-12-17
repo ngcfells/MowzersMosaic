@@ -9,7 +9,8 @@ import {
 } from './types';
 
 /**
- * The hexadecimal Mosaic method, used for every choice except Extreme. A
+ * The hexadecimal Mosaic method, for plain boards (not the daily, which has
+ * its own locked copy in daily-frozen.ts). A
  * 30-character hex seed drives the Mosaic maker, and clues are hidden until the
  * board is near the requested clue amount while plain counting still finishes it.
  */

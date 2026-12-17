@@ -1,3 +1,4 @@
+import { generateDailyPuzzle } from './daily-frozen';
 import { generateHexPuzzle } from './hex-generator';
 import { generateTafBoard } from './premium';
 import { isTafLevel } from './taf-levels';
@@ -16,6 +17,11 @@ scope.onmessage = (event: MessageEvent<PuzzleRequest>) => {
   if (!request) return;
 
   try {
+    if (request.type === 'daily') {
+      scope.postMessage({ type: 'done', puzzle: generateDailyPuzzle(request.seed) });
+      return;
+    }
+
     if (request.type === 'taf') {
       // A seed replays one exact hex board. A level makes a fresh board.
       const board = generateTafBoard({

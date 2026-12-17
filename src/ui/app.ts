@@ -28,6 +28,7 @@ import {
   loadDailyDays,
   markDailyComplete,
 } from '../game/daily';
+import { DAILY_BOARD } from '../game/daily-frozen';
 import { dateFromDayLabel } from '../game/dates';
 import {
   startPuzzleWorker,
@@ -199,6 +200,8 @@ import {
 
 /** The worker message that makes a board for these settings. */
 function workerRequest(params: GenerationParams, seed: number): PuzzleRequest {
+  // The daily never goes to the other makers: its own is locked.
+  if (params.daily) return { type: 'daily', seed };
   if (params.taf) {
     return {
       type: 'taf',
@@ -2278,10 +2281,7 @@ export class MosaicApp {
   private startDailyPuzzle(): void {
     const today = new Date();
     const params: GenerationParams = {
-      width: 10,
-      height: 16,
-      clueRatio: 0.4,
-      difficulty: 'large',
+      ...DAILY_BOARD,
       timeBudgetMs: 1600,
       seed: dailySeed(today),
       daily: dailyLabel(today),

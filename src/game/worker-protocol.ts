@@ -20,7 +20,13 @@ export interface TafRequest {
   timeBudgetMs?: number;
 }
 
-export type PuzzleRequest = GenerateRequest | TafRequest;
+/** Make the daily mosaic. It has its own locked maker (daily-frozen.ts). */
+export interface DailyRequest {
+  type: 'daily';
+  seed: number;
+}
+
+export type PuzzleRequest = GenerateRequest | TafRequest | DailyRequest;
 
 export type WorkerReply =
   | { type: 'progress'; progress: GenerateProgress }

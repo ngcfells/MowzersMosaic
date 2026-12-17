@@ -17,6 +17,14 @@ A Bash hook rejects heredocs containing an apostrophe: write files with the Writ
 `npx playwright test -g "a|b"` can run nothing on Windows with no error; call
 `node node_modules/@playwright/test/cli.js test` and check the passed count.
 
+## Locked: the daily mosaic
+
+Owner's rule (2026-12-17): the daily's generation method is locked in amber. Never edit
+`src/game/daily-frozen.ts`, and no change to puzzle generation applies to the daily. That file is a private
+copy of the whole maker (date seed, random stream, clue hiding) and imports only types.
+`tests/daily-frozen.test.ts` holds its boards, every day of 2027 included: if it fails, undo the change;
+never record new values.
+
 ## Next session: start here
 
 More feedback from Tally (a player), which the owner relays. Nothing is half done: the code on `main` is what is
