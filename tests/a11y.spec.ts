@@ -683,6 +683,69 @@ test('speed score saves a name and stays on the device', async ({ page }) => {
   await expect(page.locator('#scores-content')).toContainText('Ada');
 });
 
+test('the board does not move when the timer, Enter score or a longer status appears', async ({ page }) => {
+  await openGame(page);
+  // One synchronous pass per header state: the app's timer tick cannot change
+  // anything between showing a control and measuring the board.
+  const moves = await page.evaluate(() => {
+    const daily = document.querySelector('#daily-header-button') as HTMLElement;
+    const timer = document.querySelector('#game-timer') as HTMLElement;
+    const score = document.querySelector('#score-run-button') as HTMLElement;
+    const status = document.querySelector('#status-text') as HTMLElement;
+    const board = document.querySelector('#board-viewport') as HTMLElement;
+    const cell = document.querySelector('.cell[data-index="0"]') as HTMLElement;
+    const place = () => {
+      const a = board.getBoundingClientRect();
+      const b = cell.getBoundingClientRect();
+      return [a.x, a.y, a.width, a.height, b.x, b.y, b.width, b.height]
+        .map((value) => Math.round(value))
+        .join(',');
+    };
+    const saved = {
+      daily: daily.hidden,
+      timer: timer.hidden,
+      score: score.hidden,
+      status: status.textContent,
+    };
+    // The longest status a usual board shows, with warnings.
+    const shortStatus = '0 of 64 clues met';
+    const longStatus = '450 of 600 met · 120 need attention';
+    const found: string[] = [];
+    for (const dailyShown of [true, false]) {
+      for (const highScores of [false, true]) {
+        daily.hidden = !dailyShown;
+        timer.hidden = true;
+        score.hidden = true;
+        status.textContent = shortStatus;
+        const base = place();
+        const states: Array<[boolean, boolean, string]> = [[false, false, longStatus]];
+        if (highScores) {
+          for (const text of [shortStatus, longStatus]) {
+            states.push([true, false, text], [true, true, text], [false, true, text]);
+          }
+        }
+        for (const [showTimer, showScore, text] of states) {
+          timer.hidden = !showTimer;
+          score.hidden = !showScore;
+          status.textContent = text;
+          const now = place();
+          if (now !== base) {
+            found.push(
+              `daily=${dailyShown} timer=${showTimer} score=${showScore} status="${text}": ${base} -> ${now}`,
+            );
+          }
+        }
+      }
+    }
+    daily.hidden = saved.daily;
+    timer.hidden = saved.timer;
+    score.hidden = saved.score;
+    status.textContent = saved.status;
+    return found;
+  });
+  expect(moves).toEqual([]);
+});
+
 test('high scores controls start hidden before the app loads', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
@@ -736,8 +799,9 @@ test('high scores are off by default and keep saved scores when turned on', asyn
   await toggle.check();
   await page.getByRole('button', { name: 'Done' }).click();
   await expectMenuItem(page.locator('#scores-button'), true);
-  await expect(page.locator('#game-timer')).toBeVisible();
+  // After a win, Enter score takes the timer's place; the time is on the win sheet.
   await expect(page.locator('#score-run-button')).toBeVisible();
+  await expect(page.locator('#game-timer')).toBeHidden();
 
   await page.locator('#score-run-button').click();
   await expect(page.locator('#win-dialog')).toBeVisible();

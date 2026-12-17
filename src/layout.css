@@ -112,26 +112,45 @@ body {
   opacity: 0.55;
 }
 
-.header-status {
+/* The board sits right under the top bar. The clue count, timer and Enter score live
+   in the bottom bar, in a cell of fixed height (two lines of status are reserved), so
+   nothing that appears or changes there moves the board. */
+.play-status {
   display: flex;
   align-items: center;
-  gap: 6px 10px;
+  justify-content: space-between;
+  gap: 4px 8px;
   flex: 1 1 0;
   min-width: 0;
+  min-height: 44px;
+  padding: 0 4px;
 }
 
-.header-status .game-timer,
-.header-status #score-run-button {
+.play-status .game-timer,
+.play-status #score-run-button {
   flex: none;
 }
 
-.header-status .status-text {
+/* After a win, Enter score takes the timer's place: the final time is on the win sheet
+   it opens, and the cell keeps its width. */
+.play-status:has(#score-run-button:not([hidden])) .game-timer {
+  display: none;
+}
+
+.play-status #score-run-button {
+  padding: 0 10px;
+}
+
+.play-status .status-text {
   display: -webkit-box;
   min-width: 0;
+  min-height: 2.4em;
+  margin: 0;
   overflow: hidden;
   color: var(--ink-soft);
-  font-size: 0.95rem;
-  line-height: 1.25;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  align-content: center;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -398,27 +417,49 @@ main {
     font-size: min(1.1rem, 22px);
   }
 
-  .header-status .status-text {
-    font-size: 0.85rem;
+  /* The bottom bar as two columns: Hint and Check over New puzzle on the left, the
+     clue count and timer over Undo, bookmark and Redo on the right. Zoom buttons, when
+     turned on in Settings, take a full row above. */
+  .toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      'help status'
+      'new history';
+    align-items: stretch;
   }
 
-  /* Very large text makes a warning take a second line. Reserve that line in the
-     header, so the board below it does not jump when the warning appears. */
-  html[data-text-size='175'] .app-header,
-  html[data-text-size='200'] .app-header {
-    min-height: calc(50px + 2.125em);
+  .toolbar:has(#board-tools:not([hidden])) {
+    grid-template-areas:
+      'zoom zoom'
+      'help status'
+      'new history';
   }
 
-  /* With high scores on, the timer and Enter score need room: the status takes its own
-     row under the brand and buttons instead of being squeezed under them. */
-  .app-header:has(#daily-header-button:not([hidden])) .header-status,
-  .app-header:has(#game-timer:not([hidden]), #score-run-button:not([hidden])) .header-status,
-  html[data-text-size='130'] .header-status,
-  html[data-text-size='150'] .header-status,
-  html[data-text-size='175'] .header-status,
-  html[data-text-size='200'] .header-status {
-    order: 3;
-    flex-basis: 100%;
+  .toolbar > .help-group {
+    grid-area: help;
+  }
+
+  .toolbar > .play-status {
+    grid-area: status;
+  }
+
+  .toolbar > #new-puzzle-button {
+    grid-area: new;
+  }
+
+  .toolbar > .history-group {
+    grid-area: history;
+  }
+
+  .toolbar > .board-tools {
+    grid-area: zoom;
+    justify-content: center;
+  }
+
+  /* The board starts right under the top bar; any spare height goes below it. */
+  .board-viewport > .board {
+    margin: 0 auto auto;
   }
 
   .header-actions .icon-button {

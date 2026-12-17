@@ -301,6 +301,18 @@ test('credits, artists, licenses and local music files are present', async ({ pa
   await expect(page.locator('#credits-dialog')).toContainText('Conceptis Ltd.');
   await expect(page.locator('#credits-dialog')).toContainText('CC BY-SA 4.0');
   await expect(page.locator('#credits-dialog')).toContainText('Chris Fells');
+  // Credits open with the same note as About.
+  await expect(page.locator('#credits-dialog .credits-body > section').first()).toContainText(
+    'My wife really liked Mosaic',
+  );
+  const headings = await page.locator('#credits-dialog .credits-body h3').allTextContents();
+  expect(headings.slice(0, 5)).toEqual([
+    'About Mosaic Plus',
+    'Made for',
+    'Game',
+    'License',
+    'Inspiration',
+  ]);
   await expect(
     page.locator('#credits-dialog a[href="https://creativecommons.org/licenses/by-sa/4.0/"]'),
   ).toBeVisible();

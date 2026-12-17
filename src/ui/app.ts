@@ -3783,7 +3783,8 @@ export class MosaicApp {
     if (game.isComplete()) {
       this.statusText.textContent = 'Puzzle complete. Every clue is met.';
     } else if (warnings > 0) {
-      this.statusText.textContent = `${met} of ${total} clues met · ${warnings} ${plural(warnings, 'clue needs', 'clues need')} attention`;
+      // Short enough to stay on one line beside the timer on a phone.
+      this.statusText.textContent = `${met} of ${total} met · ${warnings} ${plural(warnings, 'needs', 'need')} attention`;
     } else {
       this.statusText.textContent = `${met} of ${total} clues met`;
     }

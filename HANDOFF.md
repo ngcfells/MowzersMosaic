@@ -28,6 +28,17 @@ A Bash hook rejects heredocs containing an apostrophe: write files with the Writ
   shown timer appears with the board at 0:00 and still starts counting at the first move. The Restart test was
   flaky (it clicked two random squares; a wrong mark makes Hint say "Check your marks" without spending one);
   it now lets the hint place the mark. 273 unit and 202 browser tests pass (Restart test 10 of 10 repeated).
+- 2026-12-16: owner's mockup layout. The board sits right under the top bar (top-aligned on phones). The clue
+  count, timer and Enter score moved from the header into the bottom bar (`.play-status`, fixed height, two status
+  lines reserved). Phones: the bar is a 2x2 grid, Hint/Check over New puzzle on the left, status over
+  Undo/bookmark/Redo on the right, zoom row above when on. After a win, Enter score takes the timer's place
+  (a wider cell made the page wider than the phone and the browser zoomed out). Warning status shortened
+  ("4 of 64 met · 3 need attention"). Win sheet: a flex column so its content stays inside (it hung out of
+  the bottom with high scores on), compact spacing on phones, cap 56dvh. New `tests/fit.spec.ts` (phone only,
+  375x812 and 360x640, default settings and every visible extra on): every screen, dialog, tour step, hint,
+  Check, win sheets (plain, daily, saved, folded, closed) must keep parts inside their boxes and the page
+  must not scroll. Credits open with the About note, then Made for, Game, License. Dailies Dec 13-26 checked:
+  all different (about 50% of squares alike, as chance gives). 273 unit, 221 browser (17 fit skipped on desktop).
 - 2026-12-15, latest: 39c95fc, 2ee2fae and 43c0f43, all pushed and deployed. Typecheck clean, 271 unit and 200 browser
   tests pass (desktop 1280x960 and phone 375x812).
   - Puzzle menu: pick a Size (Small, Medium, Large, Extra large, Custom) and a Difficulty (Relaxing, Thoughtful,
