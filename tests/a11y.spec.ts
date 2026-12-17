@@ -637,6 +637,14 @@ test('win dialog shows the full solved mosaic', async ({ page }) => {
   await expect(page.locator('#win-detail')).toContainText(/Logic \d+\/10/);
   await expect(page.locator('#win-time')).toContainText(/\d:\d{2}\.\d/);
   await expect(page.locator('#score-form')).toBeVisible();
+  // The win effect is random. Let it finish: axe would read the rubber stamp's decorative
+  // ink, half faded, as text with too little contrast.
+  await page.locator('#celebration-layer').evaluate(async (layer) => {
+    const running = layer
+      .getAnimations({ subtree: true })
+      .filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime));
+    await Promise.allSettled(running.map((animation) => animation.finished));
+  });
   await expectNoAxeViolations(page, 'win');
 
   // A 10 by 16 board is taller than the space above the sheet. The sheet's own control

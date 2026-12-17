@@ -259,7 +259,8 @@
 
           <div class="tool-group help-group" role="group" aria-label="Help">
             <button id="hint-button" class="tool-button" type="button" aria-controls="hint-panel">
-              Hint
+              <span>Hint</span>
+              <span id="hint-cost" class="hint-cost" hidden>+1 min</span>
             </button>
             <button
               id="check-button"
@@ -394,7 +395,7 @@
           <label class="switch-row" for="hint-toggle">
             <span class="switch-copy">
               <span class="switch-title">Hints</span>
-              <span class="switch-help">Show the Hint button. Each board has 3 hints.</span>
+              <span class="switch-help">Show the Hint button. With high scores on, each hint adds 1 minute to your time.</span>
             </span>
             <input id="hint-toggle" type="checkbox" role="switch" />
           </label>
@@ -1227,8 +1228,8 @@
             explains it in plain words. When no block alone can prove a square, it shows a
             short what-if step and names the block that fails. If your marks leave no valid
             step, it asks you to check your marks and keeps the board. <strong>Show me</strong>
-            marks the square, and one Undo takes it back. Each board has 3 hints; a hint
-            counts when you press Hint, not when you press Show me. When
+            marks the square, and one Undo takes it back. Use as many hints as you like. With
+            high scores on, each new hint adds 1 minute to your time when you press Hint. When
             <strong>Mistake help</strong> is on in Settings, the <strong>Check</strong>
             button points to your first wrong square. It never marks a square you have
             not touched.
@@ -1239,7 +1240,7 @@
           <p>
             <strong>Daily mosaic</strong> builds a 10 × 16 board from today's date. Open it
             with the calendar button in the top bar, or from Choose a puzzle. After you finish
-            it, the calendar gets a check mark and turns gray for the rest of the UTC day. The
+            it, the calendar gets a check mark and turns gray until midnight. The
             win sheet offers Play daily again, New game and Choose layout.
             <strong>Share puzzle</strong> in the menu (☰) copies a
             link with the exact board. The link opens in a web browser and replaces the board

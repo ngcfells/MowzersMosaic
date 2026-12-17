@@ -188,7 +188,7 @@ test.describe('the daily follows the player’s own midnight', () => {
   });
 });
 
-test('a hint explains a step, marks it, and stops after three', async ({ page }) => {
+test('a hint explains a step and marks it, as often as you like', async ({ page }) => {
   await openGame(page);
   await page.locator('#hint-button').click();
   await expect(page.locator('#hint-panel')).toBeVisible();
@@ -200,24 +200,74 @@ test('a hint explains a step, marks it, and stops after three', async ({ page })
   expect(index).not.toBeNull();
   await expect(target).toHaveClass(/is-unknown/);
 
-  await expect(page.locator('#hint-button')).toHaveText('Hint (2)');
+  // No time is kept by default, so a hint costs nothing and says so.
+  await expect(page.locator('#hint-cost')).toBeHidden();
+  await expect(page.locator('#hint-left')).toHaveText('');
   await page.locator('#hint-show-button').click();
   await expect(page.locator(`.cell[data-index="${index}"]`)).not.toHaveClass(/is-unknown/);
-  await expect(page.locator('#hint-button')).toHaveText('Hint (2)');
   await page.locator('#undo-button').click();
   await expect(page.locator(`.cell[data-index="${index}"]`)).toHaveClass(/is-unknown/);
 
-  for (const count of ['1', '0']) {
+  for (let used = 0; used < 6; used += 1) {
     await page.locator('#hint-button').click();
-    await expect(page.locator('#hint-button')).toHaveText(`Hint (${count})`);
     await page.locator('#hint-show-button').click();
   }
+  await expect(page.locator('#hint-button')).toBeEnabled();
+});
 
-  await expect(page.locator('#hint-button')).toBeDisabled();
-  await expect(page.locator('#hint-button')).toHaveAttribute(
-    'aria-label',
-    'Hint. No hints left on this board.',
+test('in a timed game each new hint adds a minute, through a reload and into the score', async ({
+  page,
+}) => {
+  const seconds = async () => {
+    const [minutes, rest] = (await page.locator('#game-timer-value').innerText()).split(':');
+    return Number(minutes) * 60 + Number(rest);
+  };
+  const hintsUsed = () =>
+    page.evaluate(() => JSON.parse(localStorage.getItem('mosaic-plus-game-v1')!).hintsUsed);
+
+  await openGame(page);
+  // A hint taken before high scores are on still counts once a time is kept.
+  await page.locator('#hint-button').click();
+  await page.locator('#hint-show-button').click();
+  await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
+  await page.locator('#high-scores-toggle').check();
+  await page.locator('#hide-timer-toggle').uncheck();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('#hint-cost')).toBeVisible();
+  await expect(page.locator('#hint-cost')).toHaveText('+1 min');
+  const start = await seconds();
+  expect(start).toBeGreaterThanOrEqual(60);
+  expect(start).toBeLessThan(120);
+
+  await page.locator('#hint-button').click();
+  await expect(page.locator('#hint-left')).toContainText('adds 1 minute');
+  expect(await hintsUsed()).toBe(2);
+  expect(await seconds()).toBeGreaterThanOrEqual(120);
+  expect(await seconds()).toBeLessThan(180);
+
+  // The same hint opened again is free.
+  await page.locator('#hint-close-button').click();
+  await page.locator('#hint-button').click();
+  expect(await hintsUsed()).toBe(2);
+  expect(await seconds()).toBeLessThan(180);
+  await page.locator('#hint-show-button').click();
+
+  await page.reload();
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#game-timer')).toBeVisible();
+  expect(await seconds()).toBeGreaterThanOrEqual(120);
+  expect(await seconds()).toBeLessThan(180);
+
+  await solveBoard(page);
+  await expect(page.locator('#win-time')).toHaveText(/^2:/);
+  await page.locator('#score-name').fill('Ada');
+  await page.locator('#score-save-button').click();
+  const saved = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('mosaic-plus-scores-v1')!)[0].timeMs,
   );
+  expect(saved).toBeGreaterThanOrEqual(120_000);
+  expect(saved).toBeLessThan(180_000);
 });
 
 test('a hint asks to check marks when the marks leave no valid step', async ({ page }) => {
@@ -274,7 +324,6 @@ test('a hint asks to check marks when the marks leave no valid step', async ({ p
   const before = await readPuzzle(page);
   const hintButton = page.locator('#hint-button');
   await expect(hintButton).toBeEnabled();
-  await expect(hintButton).toHaveText('Hint (3)');
 
   await hintButton.click();
   await expect(page.locator('#hint-panel')).toBeVisible();
@@ -286,7 +335,6 @@ test('a hint asks to check marks when the marks leave no valid step', async ({ p
   expect(after.seed).toBe(before.seed);
   expect(after.clues).toEqual(before.clues);
   await expect(hintButton).toBeEnabled();
-  await expect(hintButton).toHaveText('Hint (3)');
 });
 
 test('a hint uses a what-if step when no block alone proves a square', async ({ page }) => {
@@ -344,7 +392,6 @@ test('a hint uses a what-if step when no block alone proves a square', async ({ 
   await expect(page.locator('.cell.hint-target')).toHaveCount(1);
   await expect(page.locator('.cell.hint-clue')).toHaveCount(1);
   await expect(page.locator('#hint-show-button')).toBeVisible();
-  await expect(hintButton).toHaveText('Hint (2)');
   const after = await readPuzzle(page);
   expect(after.seed).toBe(before.seed);
   expect(after.clues).toEqual(before.clues);
@@ -941,7 +988,6 @@ test('Restart this puzzle starts the same board over after asking', async ({ pag
   // Let the hint place its own mark: clicked squares may be wrong on a random
   // board, and then the hint asks to check marks instead of spending one.
   await page.locator('#hint-button').click();
-  await expect(page.locator('#hint-button')).toHaveText('Hint (2)');
   await page.locator('#hint-show-button').click();
   await expect.poll(async () => (await saved()).marked).toBeGreaterThan(0);
 
@@ -957,7 +1003,9 @@ test('Restart this puzzle starts the same board over after asking', async ({ pag
   await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 30_000 });
   await expect.poll(async () => (await saved()).marked).toBe(0);
   expect((await saved()).clues).toBe(before.clues);
-  await expect(page.locator('#hint-button')).toHaveText('Hint (3)');
+  expect(
+    await page.evaluate(() => JSON.parse(localStorage.getItem('mosaic-plus-game-v1')!).hintsUsed),
+  ).toBe(0);
   await expect(page.locator('.cell[aria-label*="filled"]')).toHaveCount(0);
 });
 

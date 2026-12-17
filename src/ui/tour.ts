@@ -85,12 +85,12 @@ export class Tour {
       {
         selector: '#daily-header-button',
         title: 'Daily mosaic',
-        text: 'Open the same 10 × 16 board that everyone gets each UTC day.',
+        text: 'Open the same 10 × 16 board that everyone gets each day.',
       },
       {
         selector: '#hint-button',
         title: 'Hint',
-        text: 'Stuck? This explains the next square. You get three hints on each board.',
+        text: 'Stuck? This explains the next square. Use it as often as you like; with high scores on, each hint adds a minute.',
       },
       {
         selector: '.history-group',

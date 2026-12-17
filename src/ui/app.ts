@@ -245,7 +245,8 @@ const BOARD_DRAG_TOLERANCE = 7;
 const BOARD_TAP_SUPPRESS_MS = 450;
 // A quick fix or undo of a wrong mark cancels it from the Logic score.
 const QUICK_CORRECTION_MS = 3000;
-const HINT_LIMIT = 3;
+/** Hints are unlimited. In a timed game each one adds this much to the time. */
+const HINT_PENALTY_MS = 60_000;
 
 /**
  * How long the new-puzzle shuffle runs. The limbs' timelines (cat-arm.ts, dog-tail.ts)
@@ -406,6 +407,7 @@ export class MosaicApp {
   private readonly redoButton = byId<HTMLButtonElement>('redo-button');
   private readonly newPuzzleButton = byId<HTMLButtonElement>('new-puzzle-button');
   private readonly hintButton = byId<HTMLButtonElement>('hint-button');
+  private readonly hintCost = byId<HTMLSpanElement>('hint-cost');
   private readonly checkButton = byId<HTMLButtonElement>('check-button');
   private readonly hintPanel = byId<HTMLElement>('hint-panel');
   private readonly hintTitle = byId<HTMLHeadingElement>('hint-title');
@@ -799,10 +801,10 @@ export class MosaicApp {
       this.statusText.textContent = 'Puzzle complete. Every clue is met.';
       this.updateUndoRedo();
       this.updateHintButton();
-      this.finalTimeMs = Math.max(1, saved.elapsedMs);
+      this.finalTimeMs = Math.max(1, saved.elapsedMs + this.hintPenaltyMs());
       this.markDailySolved(saved.puzzle);
       this.updateDailyHeaderState();
-      this.saveMosaic(saved.puzzle, Math.max(1, Math.round(saved.elapsedMs)));
+      this.saveMosaic(saved.puzzle, this.isTimedGame() ? this.finalTimeMs : saved.elapsedMs);
       if (this.timerTracked && !this.scoreSaved) {
         this.prepareScorePanel(saved.puzzle, this.finalTimeMs);
         if (this.settings.highScores) {
@@ -1563,6 +1565,7 @@ export class MosaicApp {
     this.winScorePanel.hidden = !enabled;
     if (!enabled && this.scoresDialog.open) this.scoresDialog.close();
     this.renderSolveTimer();
+    this.updateHintButton();
     this.updateScoreRunButton();
   }
 
@@ -3835,18 +3838,12 @@ export class MosaicApp {
 
   private updateHintButton(): void {
     const game = this.game;
-    const left = Math.max(0, HINT_LIMIT - this.hintsUsed);
-    this.hintButton.textContent = `Hint (${left})`;
-    let label = 'Hint.';
-    if (game && !this.locked) {
-      label =
-        left === 0
-          ? 'Hint. No hints left on this board.'
-          : `Hint. ${left} ${plural(left, 'hint', 'hints')} left.`;
-    }
+    const timed = this.isTimedGame();
+    this.hintCost.hidden = !timed;
+    const label = timed ? 'Hint +1 min. Adds 1 minute to your time.' : 'Hint';
     this.hintButton.setAttribute('aria-label', label);
     this.hintButton.title = label;
-    this.hintButton.disabled = !game || this.locked || left === 0;
+    this.hintButton.disabled = !game || this.locked;
     this.checkButton.disabled = !game || this.locked;
   }
 
@@ -3862,14 +3859,6 @@ export class MosaicApp {
     if (game.isComplete()) {
       this.hintTitle.textContent = 'Puzzle complete';
       this.hintText.textContent = 'Every clue is met. Start a new puzzle when you are ready.';
-      this.focusHintPanel();
-      return;
-    }
-
-    const left = HINT_LIMIT - this.hintsUsed;
-    if (left <= 0) {
-      this.hintTitle.textContent = 'Hint';
-      this.hintText.textContent = `You have used all ${HINT_LIMIT} hints on this board. Undo a mark or use Check if mistake help is on.`;
       this.focusHintPanel();
       return;
     }
@@ -3891,18 +3880,16 @@ export class MosaicApp {
       this.hintsUsed += 1;
       this.chargedHintKey = hintKey;
       this.persist();
+      this.renderSolveTimer();
     }
-    this.updateHintButton();
-    const remaining = Math.max(0, HINT_LIMIT - this.hintsUsed);
     this.currentHint = hint;
     this.hintTitle.textContent = hint.title;
     this.hintText.textContent = hint.text;
     this.hintShowButton.hidden = false;
     this.hintShowButton.disabled = false;
-    this.hintLeft.textContent =
-      remaining === 0
-        ? 'This is your last hint on this board.'
-        : `${remaining} more ${plural(remaining, 'hint', 'hints')} left on this board.`;
+    this.hintLeft.textContent = this.isTimedGame()
+      ? 'Each new hint adds 1 minute to your time.'
+      : '';
     if (hint.clueIndex >= 0) this.cellElement(hint.clueIndex)?.classList.add('hint-clue');
     const target = this.cellElement(hint.cell);
     target?.classList.add('hint-target');
@@ -3930,13 +3917,7 @@ export class MosaicApp {
     this.chargedHintKey = '';
     this.hideHint();
     this.applyCell(hint.cell, hint.value === 1 ? CELL_FILLED : CELL_CLEAR, false);
-    this.updateHintButton();
-    const left = Math.max(0, HINT_LIMIT - this.hintsUsed);
-    this.announce(
-      left > 0
-        ? `Hint square marked. ${left} ${plural(left, 'hint', 'hints')} left on this board.`
-        : 'Hint square marked. No hints left on this board.',
-    );
+    this.announce('Hint square marked.');
     requestAnimationFrame(() => this.focusCell(hint.cell));
   }
 
@@ -4129,10 +4110,7 @@ export class MosaicApp {
     this.updateHintButton();
     this.hideHint();
     this.clearSelection();
-    this.saveMosaic(
-      puzzle,
-      timed ? timeMs : Math.max(1, Math.round(this.currentSolveElapsedMs())),
-    );
+    this.saveMosaic(puzzle, this.isTimedGame() ? timeMs : this.currentSolveElapsedMs());
     if (timed) {
       this.prepareScorePanel(puzzle, timeMs);
     } else {
@@ -4715,10 +4693,24 @@ export class MosaicApp {
     return Math.max(0, this.solveTimeMs + running);
   }
 
+  /** High scores are on and this board has a time that counts. */
+  private isTimedGame(): boolean {
+    return this.settings.highScores && this.timerTracked;
+  }
+
+  /**
+   * Kept apart from the time spent, and counted from the hints used, so it survives a
+   * reload and still counts when high scores are turned on after taking hints.
+   */
+  private hintPenaltyMs(): number {
+    return this.hintsUsed * HINT_PENALTY_MS;
+  }
+
+  /** Stops the clock and returns the time to score: time spent plus the hint penalty. */
   private finishSolveTimer(): number {
     this.pauseSolveClock();
     this.solveTimerStarted = true;
-    this.finalTimeMs = Math.max(1, Math.round(this.solveTimeMs));
+    this.finalTimeMs = Math.max(1, Math.round(this.solveTimeMs + this.hintPenaltyMs()));
     this.renderSolveTimer();
     return this.finalTimeMs;
   }
@@ -4750,7 +4742,9 @@ export class MosaicApp {
       return;
     }
     const elapsed =
-      this.locked && this.winShown ? this.finalTimeMs : this.currentSolveElapsedMs();
+      this.locked && this.winShown
+        ? this.finalTimeMs
+        : this.currentSolveElapsedMs() + this.hintPenaltyMs();
     const value = formatScoreTime(elapsed, false);
     if (this.gameTimerValue.textContent !== value) {
       this.gameTimerValue.textContent = value;
@@ -4869,7 +4863,8 @@ export class MosaicApp {
     ];
     if (this.settings.ratingEnabled) {
       const logic = ratePlayerLogic(puzzle, {
-        timeMs: this.finalTimeMs,
+        // Time spent only: the Logic score already counts hints by themselves.
+        timeMs: Math.max(1, Math.round(this.currentSolveElapsedMs())),
         timed: this.timerTracked,
         mistakes: this.runStats.mistakes,
         moves: this.runStats.moves,

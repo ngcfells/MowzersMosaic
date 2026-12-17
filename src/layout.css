@@ -541,6 +541,25 @@ main {
   line-height: 1.1;
 }
 
+/* The cost of a hint sits beside the word, or under it when the button is narrow. */
+.toolbar #hint-button {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-content: center;
+  justify-content: center;
+  gap: 0 6px;
+}
+
+.hint-cost {
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.hint-cost[hidden] {
+  display: none;
+}
+
 /* While the win sheet is open, the layout makes room for it so the finished mosaic
    is refitted above the sheet rather than hidden under it (--win-room, set in app.ts). */
 .win-showing .app-shell {

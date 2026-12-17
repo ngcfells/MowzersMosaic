@@ -1,4 +1,4 @@
-# Mosaic Plus: handoff (2026-12-16, Tally's feedback round and the mockup layout)
+# Mosaic Plus: handoff (2026-12-17, unlimited hints with a time cost)
 
 Live: https://ngcfells.github.io/MosaicPlus/ (serves the last commit of 2026-12-16 once Pages finishes, about
 five minutes after deploy). `git push origin main` pushes to GitHub and the GitLab mirror together (origin has
@@ -40,12 +40,18 @@ deployed together:
    reviewed on screen. The 2x2 grid applies at 560px and below; wider screens keep one row with the status in it.
 2. One-time effect of the daily change: a player who finished the daily on the live site between 7 pm and
    midnight Eastern before the update has it credited to the next date, so the next day shows done once.
-3. Axe contrast failed twice in one full run (win dialog test on phone, 4.49:1 on #ac5435 and a 3.77:1 tiny
-   8px label) and passed on every rerun: likely a win effect or holiday color caught mid-animation. Watch it.
-4. Tally has more items coming; the owner relays them.
+3. Tally has more items coming; the owner relays them.
 
 ## State
 
+- 2026-12-17: hints are unlimited (was 3 a board). In a timed game (high scores on) the Hint button shows
+  "+1 min" and each new hint adds one minute to the clock, the finish time, the saved score and the gallery time.
+  Opening the same hint again and "Check your marks" stay free. The save keeps the time spent and `hintsUsed`
+  apart and the penalty is worked out from them (`hintPenaltyMs` in `src/ui/app.ts`), so it survives a reload and
+  hints taken before high scores are turned on still count. The Logic score uses the time without the penalty,
+  since it already counts hints. The note shows even when the timer is hidden, because the time still counts.
+- 2026-12-17: the intermittent axe contrast failure in the win dialog test was the random win effect: the rubber
+  stamp's ink read mid-fade. The test now waits for the effect to finish.
 - 2026-12-16, latest: the daily runs on the player's own calendar day (was UTC, which rolled over at 7 pm Eastern),
   from Tally's report that the daily stayed "done" the next morning. Same board for everyone on the same date
   (seed hashes the date string, so old dates keep their boards). A page left open or woken from the background
