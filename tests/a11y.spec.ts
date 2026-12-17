@@ -1012,6 +1012,11 @@ test('custom width and height make a rectangular board', async ({ page }) => {
 
   await page.locator('[data-difficulty="custom"]').click();
   await expect(page.locator('#custom-difficulty-field')).toBeVisible();
+  // The custom options show only while Custom is the picked size.
+  await page.locator('[data-difficulty="small"]').click();
+  await expect(page.locator('#custom-difficulty-field')).toBeHidden();
+  await page.locator('[data-difficulty="custom"]').click();
+  await expect(page.locator('#custom-difficulty-field')).toBeVisible();
   await page.locator('#custom-width').evaluate((input) => {
     const element = input as HTMLInputElement;
     element.value = '12';
@@ -1157,6 +1162,17 @@ test('custom grid starts at 320px with 200 percent text', async ({ page }) => {
   const customField = page.locator('#custom-difficulty-field');
   await customField.scrollIntoViewIfNeeded();
   await expect(customField).toBeVisible();
+  // A border breaks around a legend, but an inset shadow or outline runs through its text.
+  const framedLegends = await page.locator('#difficulty-dialog').evaluate((dialog) =>
+    [...dialog.querySelectorAll('fieldset')]
+      .filter((field) => field.querySelector(':scope > legend') && field.offsetParent !== null)
+      .filter((field) => {
+        const style = getComputedStyle(field);
+        return style.boxShadow.includes('inset') || style.outlineStyle !== 'none';
+      })
+      .map((field) => field.id || field.className),
+  );
+  expect(framedLegends).toEqual([]);
   await expect(page.locator('#difficulty-note')).toBeInViewport();
   await expect(page.locator('#custom-width')).toHaveValue('10');
   await expect(page.locator('#custom-height')).toHaveValue('16');

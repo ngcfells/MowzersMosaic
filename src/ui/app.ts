@@ -1973,7 +1973,6 @@ export class MosaicApp {
     const custom = this.selectedDifficulty === 'custom';
     const override = this.usesClueOverride();
     this.customDifficultyField.hidden = !custom;
-    this.customDifficultyField.classList.toggle('is-selected', custom);
     this.customClueToggle.checked = this.customDraft.clueOverride;
     this.customCluesInput.disabled = !override;
     this.customWidthOutput.value = String(this.customDraft.width);

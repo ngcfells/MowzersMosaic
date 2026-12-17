@@ -2116,14 +2116,16 @@ input[type='color']::-moz-color-swatch {
   font-weight: 700;
 }
 
+/* No frame: the Custom card above already shows it is picked, and a frame
+   (an inset shadow above all) can cross the legend text. */
 .custom-difficulty {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
   margin: 0;
-  padding: 12px;
-  border: 2px dashed var(--line-strong);
-  border-radius: 14px;
+  padding: 0;
+  border: 0;
 }
 
 /* Settings: the board in play on the left, Change on the right. */
@@ -2171,14 +2173,9 @@ input[type='color']::-moz-color-swatch {
   cursor: not-allowed;
 }
 
-.custom-difficulty.is-selected {
-  border-style: solid;
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
-
 .custom-difficulty legend {
-  padding: 0 6px;
+  padding: 0;
+  margin-bottom: 8px;
   font-weight: 700;
   font-size: 1rem;
 }
