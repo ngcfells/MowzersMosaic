@@ -1,15 +1,47 @@
-# Mosaic Plus: handoff (2026-12-15, phone menus and Restart)
+# Mosaic Plus: handoff (2026-12-16, Tally's feedback round and the mockup layout)
 
-Live: https://ngcfells.github.io/MosaicPlus/ (serves 43c0f43). `git push origin main` pushes to GitHub and the
-GitLab mirror together (origin has both push URLs).
+Live: https://ngcfells.github.io/MosaicPlus/ (serves the last commit of 2026-12-16 once Pages finishes, about
+five minutes after deploy). `git push origin main` pushes to GitHub and the GitLab mirror together (origin has
+both push URLs).
 Deploy: `bun run deploy` from `main` with every change committed and pushed runs the unit tests,
 builds the site and force-pushes one commit to `gh-pages`. The repo has no deploy workflow; GitHub's
-Pages builder publishes the branch.
+Pages builder publishes the branch. No Bun on this machine: `npx vitest run`, `npm run build`, then
+`node scripts/deploy-pages.mjs`.
 
-Check: `node node_modules/typescript/bin/tsc --noEmit`, `npx vitest run` (271, about 62 s), `npm run build` then
-`npx playwright test --workers=3 --reporter=line` (200, about 5.5 min). The config starts `bun run preview`; with no Bun on
-the machine, start `npx vite preview --host 127.0.0.1 --port 4173 --strictPort` first and stop it after.
+Check: `node node_modules/typescript/bin/tsc --noEmit`, `npx vitest run` (273, about 62 s; runs in
+TZ=America/New_York), `npm run build` then `npx playwright test --workers=3 --reporter=line` (238: 221 run,
+17 fit checks skipped on desktop; about 6 min). The build also typechecks the tests: a type error there leaves
+`dist` stale and the browser tests run the old site. The config starts `bun run preview`; with no Bun, start
+`npx vite preview --host 127.0.0.1 --port 4173 --strictPort` first and stop it after (two node processes).
 A Bash hook rejects heredocs containing an apostrophe: write files with the Write tool.
+
+## Session 2026-12-16 in short
+
+Feedback from Tally (a player) and the owner, each fixed, tested and committed separately, then pushed and
+deployed together:
+
+1. Daily on the player's own midnight, not UTC; an open page moves to the new day by itself. (Tally saw the
+   daily "done" next morning: the board was the 16th's both times because UTC rolled over at 7 pm Eastern.)
+2. Custom size: no frame (its inset shadow crossed the legend). Guard test for drawn lines over legends.
+3. Difficulty cards: names only (no Easiest/Easy/Hard/Hardest).
+4. Replay a seed: down chevron. Shown timer appears at 0:00 with the board, counts from the first move.
+5. Owner's mockup layout: board right under the top bar; the status (clue count, timer, Enter score) in the
+   bottom bar; phones get a 2x2 bottom grid. Win sheet fits on phones. `tests/fit.spec.ts` sweeps every screen.
+6. Credits open with the About note, then Made for, Game, License.
+7. Checked the dailies for 13-26 December: all different (about half the squares alike, as chance gives).
+
+## Open items
+
+1. Listen to the win fanfare and the cow moo on a real device; raise the gain if the moo is faint (carried over).
+2. Look at the new bottom bar on desktop and tablet widths by eye: tests pass there, but only phones were
+   reviewed on screen. The 2x2 grid applies at 560px and below; wider screens keep one row with the status in it.
+3. One-time effect of the daily change: a player who finished the daily on the live site between 7 pm and
+   midnight Eastern before the update has it credited to the next date, so the next day shows done once.
+4. Axe contrast failed twice in one full run (win dialog test on phone, 4.49:1 on #ac5435 and a 3.77:1 tiny
+   8px label) and passed on every rerun: likely a win effect or holiday color caught mid-animation. Watch it.
+5. Tally has more items coming; the owner relays them.
+6. The status cell clips long scene messages (fish, crab, sleigh) at two lines; fine so far, but check wording
+   if a new one is added.
 
 ## State
 
@@ -18,10 +50,10 @@ A Bash hook rejects heredocs containing an apostrophe: write files with the Writ
   (seed hashes the date string, so old dates keep their boards). A page left open or woken from the background
   redraws the daily date and check mark when the day changes (60 s interval, focus, pageshow, visibilitychange).
   Unit tests run with TZ=America/New_York (vite.config.ts) so evening cases differ from UTC. 273 unit and 202
-  browser tests pass. Committed locally; push and deploy waiting for the owner's word.
+  browser tests pass. Pushed and deployed with the rest of the session.
 - 2026-12-16: Custom size section has no frame (Tally: the selected inset shadow ran through the legend text;
   axe does not look at drawn lines over text). Guard test in a11y.spec.ts: no fieldset in the puzzle menu has an
-  inset shadow or outline; the custom options hide again when another size is picked. f5487d9, not pushed.
+  inset shadow or outline; the custom options hide again when another size is picked. f5487d9.
 - 2026-12-16: Difficulty cards show only their names (Tally: "Easiest / Easy / Hard / Hardest" added nothing);
   `choiceOption` takes a null meta line. Size cards keep their dimensions. 273 unit, 202 browser tests pass.
 - 2026-12-16: "Replay a seed" has a down chevron that turns up when open (same look as Settings sections). A
@@ -88,4 +120,4 @@ usable, no strays.
 
 ## Still open
 
-1. Listen to the win fanfare and the cow moo on a real device; raise the gain if the moo is faint.
+See "Open items" at the top.
