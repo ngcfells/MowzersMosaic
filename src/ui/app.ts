@@ -878,7 +878,7 @@ export class MosaicApp {
     group: string,
     value: string,
     name: string,
-    meta: string,
+    meta: string | null,
     data: Record<string, string>,
   ): HTMLLabelElement {
     const label = document.createElement('label');
@@ -893,10 +893,13 @@ export class MosaicApp {
     const title = document.createElement('span');
     title.className = 'choice-name';
     title.textContent = name;
-    const line = document.createElement('span');
-    line.className = 'choice-meta';
-    line.textContent = meta;
-    text.append(title, line);
+    text.append(title);
+    if (meta) {
+      const line = document.createElement('span');
+      line.className = 'choice-meta';
+      line.textContent = meta;
+      text.append(line);
+    }
     label.append(input, text);
     return label;
   }
@@ -918,18 +921,12 @@ export class MosaicApp {
     );
   }
 
-  /** The Difficulty radio buttons, easiest first. */
+  /** The Difficulty radio buttons, easiest first; the names say enough on their own. */
   private buildTafLevels(): void {
     this.tafLevelList.replaceChildren();
-    const order: Record<TafLevel, string> = {
-      relaxing: 'Easiest',
-      thoughtful: 'Easy',
-      challenging: 'Hard',
-      extreme: 'Hardest',
-    };
     for (const level of TAF_LEVELS) {
       this.tafLevelList.append(
-        this.choiceOption('board-difficulty', level, TAF_LEVEL_NAMES[level], order[level], {
+        this.choiceOption('board-difficulty', level, TAF_LEVEL_NAMES[level], null, {
           tafLevel: level,
         }),
       );

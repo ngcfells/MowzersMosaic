@@ -22,6 +22,8 @@ A Bash hook rejects heredocs containing an apostrophe: write files with the Writ
 - 2026-12-16: Custom size section has no frame (Tally: the selected inset shadow ran through the legend text;
   axe does not look at drawn lines over text). Guard test in a11y.spec.ts: no fieldset in the puzzle menu has an
   inset shadow or outline; the custom options hide again when another size is picked. f5487d9, not pushed.
+- 2026-12-16: Difficulty cards show only their names (Tally: "Easiest / Easy / Hard / Hardest" added nothing);
+  `choiceOption` takes a null meta line. Size cards keep their dimensions. 273 unit, 202 browser tests pass.
 - 2026-12-15, latest: 39c95fc, 2ee2fae and 43c0f43, all pushed and deployed. Typecheck clean, 271 unit and 200 browser
   tests pass (desktop 1280x960 and phone 375x812).
   - Puzzle menu: pick a Size (Small, Medium, Large, Extra large, Custom) and a Difficulty (Relaxing, Thoughtful,
