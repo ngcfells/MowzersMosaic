@@ -4077,7 +4077,8 @@ export class MosaicApp {
     }
 
     // A hint counts when Hint is pressed. Closing and reopening the same hint is free.
-    const hintKey = `${hint.clueIndex}:${hint.cell}:${hint.value}`;
+    // A counted clue is the same hint even after some of its squares are marked by hand.
+    const hintKey = `${hint.clueIndex}:${hint.kind === 'trial' ? hint.cell : 'all'}:${hint.value}`;
     if (this.chargedHintKey !== hintKey) {
       this.hintsUsed += 1;
       this.chargedHintKey = hintKey;
@@ -4093,12 +4094,13 @@ export class MosaicApp {
       ? 'Each new hint adds 1 minute to your time.'
       : '';
     if (hint.clueIndex >= 0) this.cellElement(hint.clueIndex)?.classList.add('hint-clue');
-    const target = this.cellElement(hint.cell);
-    target?.classList.add('hint-target');
+    const targets = hint.cells.map((index) => this.cellElement(index));
+    for (const target of targets) target?.classList.add('hint-target');
     this.focusHintPanel();
     // The explanation takes the lower part of the screen. Bring the square
-    // into the board viewport above it, not behind it.
-    if (target) this.ensureCellVisible(target);
+    // into the board viewport above it, not behind it. Last square first, so the
+    // first one wins when a zoomed board cannot show them all.
+    for (const target of targets.reverse()) if (target) this.ensureCellVisible(target);
   }
 
   private showCheckMarksHint(): void {
@@ -4118,9 +4120,31 @@ export class MosaicApp {
     if (!hint) return;
     this.chargedHintKey = '';
     this.hideHint();
-    this.applyCell(hint.cell, hint.value === 1 ? CELL_FILLED : CELL_CLEAR, false);
-    this.announce('Hint square marked.');
+    this.applyHint(hint);
     requestAnimationFrame(() => this.focusCell(hint.cell));
+  }
+
+  /** Mark every square the hint settles, as one Undo step. Not counted as player moves. */
+  private applyHint(hint: HintText): void {
+    const game = this.game;
+    if (!game || this.locked) return;
+    const next = hint.value === 1 ? CELL_FILLED : CELL_CLEAR;
+    game.beginBatch();
+    for (const index of hint.cells) game.setCell(index, next);
+    if (!game.endBatch()) return;
+    this.clearMistakeMark();
+    this.clearSelection();
+    this.ensureSolveTimerStarted();
+    this.setActiveIndex(hint.cell);
+    this.playCellSound(next);
+    this.renderAffectedMany(hint.cells);
+    this.updateUndoRedo();
+    this.updateStatus();
+    this.persist();
+    this.announce(
+      hint.cells.length === 1 ? 'Hint square marked.' : `${hint.cells.length} hint squares marked.`,
+    );
+    this.checkWin();
   }
 
   private hideHint(): void {

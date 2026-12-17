@@ -213,20 +213,29 @@ test('a hint explains a step and marks it, as often as you like', async ({ page 
   await page.locator('#hint-button').click();
   await expect(page.locator('#hint-panel')).toBeVisible();
   await expect(page.locator('#hint-title')).not.toHaveText('Hint');
-  await expect(page.locator('.cell.hint-target')).toHaveCount(1);
   await expect(page.locator('.cell.hint-clue')).toHaveCount(1);
-  const target = page.locator('.cell.hint-target');
-  const index = await target.getAttribute('data-index');
-  expect(index).not.toBeNull();
-  await expect(target).toHaveClass(/is-unknown/);
+  // Every square the clue settles is marked, and Show me does them all.
+  const targets = page.locator('.cell.hint-target');
+  const indexes = await targets.evaluateAll((cells) =>
+    cells.map((cell) => (cell as HTMLElement).dataset.index),
+  );
+  expect(indexes.length).toBeGreaterThan(1);
+  for (const index of indexes) {
+    await expect(page.locator(`.cell[data-index="${index}"]`)).toHaveClass(/is-unknown/);
+  }
 
   // No time is kept by default, so a hint costs nothing and says so.
   await expect(page.locator('#hint-cost')).toBeHidden();
   await expect(page.locator('#hint-left')).toHaveText('');
   await page.locator('#hint-show-button').click();
-  await expect(page.locator(`.cell[data-index="${index}"]`)).not.toHaveClass(/is-unknown/);
+  for (const index of indexes) {
+    await expect(page.locator(`.cell[data-index="${index}"]`)).not.toHaveClass(/is-unknown/);
+  }
+  // One Undo takes the whole hint back.
   await page.locator('#undo-button').click();
-  await expect(page.locator(`.cell[data-index="${index}"]`)).toHaveClass(/is-unknown/);
+  for (const index of indexes) {
+    await expect(page.locator(`.cell[data-index="${index}"]`)).toHaveClass(/is-unknown/);
+  }
 
   for (let used = 0; used < 6; used += 1) {
     await page.locator('#hint-button').click();
@@ -458,18 +467,19 @@ test('a hint keeps its square above the explanation', async ({ page }) => {
   await page.locator('#hint-button').click();
   await expect(page.locator('#hint-title')).toHaveText('Row 13, column 5 has a 0');
   await expect(page.locator('#hint-text')).toContainText('A 0 means no square around it is filled');
-  const target = page.locator('.cell.hint-target');
-  await expect(target).toHaveCount(1);
-  await expect(target).toHaveAttribute('data-index', '113');
+  // The 0 settles its whole block, its own square included.
+  const targets = page.locator('.cell.hint-target');
+  await expect(targets).toHaveCount(9);
+  await expect(targets.first()).toHaveAttribute('data-index', '113');
 
-  const placed = await target.evaluate((element) => {
-    const cell = element.getBoundingClientRect();
+  const placed = await targets.evaluateAll((elements) => {
+    const cells = elements.map((element) => element.getBoundingClientRect());
     const board = document.querySelector('#board-viewport')!.getBoundingClientRect();
     const hint = document.querySelector('#hint-panel')!.getBoundingClientRect();
     return {
-      inBoard: cell.top >= board.top && cell.bottom <= board.bottom,
-      aboveHint: cell.bottom <= hint.top,
-      inWindow: cell.top >= 0 && cell.bottom <= window.innerHeight,
+      inBoard: cells.every((cell) => cell.top >= board.top && cell.bottom <= board.bottom),
+      aboveHint: cells.every((cell) => cell.bottom <= hint.top),
+      inWindow: cells.every((cell) => cell.top >= 0 && cell.bottom <= window.innerHeight),
       scrollTop: (document.querySelector('#board-viewport') as HTMLElement).scrollTop,
     };
   });

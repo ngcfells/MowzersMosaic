@@ -45,6 +45,9 @@ describe('next-step hint', () => {
     expect(hint!.clueIndex).toBe(4);
     expect(hint!.value).toBe(0);
     expect(hint!.proved).toBe(7);
+    // Every square the step settles, not just the first.
+    expect(hint!.cells).toEqual([2, 3, 4, 5, 6, 7, 8]);
+    expect(hint!.cell).toBe(2);
     expect(hint!.title).toContain('Row 2, column 2');
     expect(hint!.title).toContain('has a 2');
     expect(hint!.text).toContain('already has 2 filled squares');

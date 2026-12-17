@@ -90,7 +90,7 @@ export class Tour {
       {
         selector: '#hint-button',
         title: 'Hint',
-        text: 'Stuck? This explains the next square. Use it as often as you like; with high scores on, each hint adds a minute.',
+        text: 'Stuck? This explains the next step. Use it as often as you like; with high scores on, each hint adds a minute.',
       },
       {
         selector: '.history-group',

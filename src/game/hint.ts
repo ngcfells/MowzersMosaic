@@ -18,8 +18,10 @@ export interface HintText {
   text: string;
   /** Clue that proves the step, or the clue that fails in a trial. */
   clueIndex: number;
-  /** Square the step proves. */
+  /** First square the step proves. */
   cell: number;
+  /** Every square the step proves, in board order: what Show me marks. */
+  cells: number[];
   /** Proved value: 0 clear, 1 filled. */
   value: 0 | 1;
   /** Number of squares this step fixes. */
@@ -72,6 +74,13 @@ export function findNextHint(
   const width = game.puzzle.width;
   const value: 0 | 1 = step.value === FILLED ? 1 : 0;
   const proved = step.clueIndex >= 0 ? game.clueInfo(step.clueIndex).unknown : 1;
+  // A counted clue settles all its unknown squares; a what-if settles one.
+  const cells =
+    step.kind === 'trial' || step.clueIndex < 0
+      ? [step.cell]
+      : (game.neighborhoods[step.clueIndex] ?? []).filter(
+          (index) => game.cellAt(index) === CELL_UNKNOWN,
+        );
 
   if (step.kind === 'trial' || step.clueIndex < 0) {
     const target = place(step.cell, width);
@@ -91,6 +100,7 @@ export function findNextHint(
         text: `What if it were ${opposite}? ${why} So row ${target.row}, column ${target.column} must be ${forced}.`,
         clueIndex: proof.clueIndex,
         cell: step.cell,
+        cells,
         value,
         proved: 1,
         kind: 'trial',
@@ -101,6 +111,7 @@ export function findNextHint(
       text: `What if it were ${opposite}? A nearby clue can no longer be met. So row ${target.row}, column ${target.column} must be ${forced}.`,
       clueIndex: -1,
       cell: step.cell,
+      cells,
       value,
       proved: 1,
       kind: 'trial',
@@ -122,6 +133,7 @@ export function findNextHint(
       text: `Row ${here.row}, column ${here.column} has ${article(clue)} ${clue}. That block can hold only ${clue} filled squares. ${filledText} and ${info.unknown} ${info.unknown === 1 ? 'is' : 'are'} unknown, so every unknown square in the block must be filled.`,
       clueIndex: step.clueIndex,
       cell: step.cell,
+      cells,
       value,
       proved: Math.max(1, proved),
       kind: 'saturated',
@@ -135,6 +147,7 @@ export function findNextHint(
       text: `A 0 means no square around it is filled. So the ${count === 1 ? 'square' : `${count} squares`} still unknown around row ${here.row}, column ${here.column} must be clear.`,
       clueIndex: step.clueIndex,
       cell: step.cell,
+      cells,
       value,
       proved: count,
       kind: 'met',
@@ -147,6 +160,7 @@ export function findNextHint(
     text: `Row ${here.row}, column ${here.column} has ${article(clue)} ${clue}. It already has ${clue} filled ${clue === 1 ? 'square' : 'squares'} around it, so the other unknown squares must be clear.`,
     clueIndex: step.clueIndex,
     cell: step.cell,
+    cells,
     value,
     proved: count,
     kind: 'met',
