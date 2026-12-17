@@ -4017,10 +4017,22 @@ export class MosaicApp {
       this.statusText.textContent = 'Puzzle complete. Every clue is met.';
     } else if (warnings > 0) {
       // Short enough to stay on one line beside the timer on a phone.
-      this.statusText.textContent = `${met} of ${total} met · ${warnings} ${plural(warnings, 'needs', 'need')} attention`;
+      this.setClueStatus(
+        `${met} of ${total}`,
+        ' clues met',
+        ` · ${warnings} ${plural(warnings, 'needs', 'need')} attention`,
+      );
     } else {
-      this.statusText.textContent = `${met} of ${total} clues met`;
+      this.setClueStatus(`${met} of ${total}`, ' clues met');
     }
+  }
+
+  /** The count shows alone; "clues met" is only for screen readers. */
+  private setClueStatus(count: string, spoken: string, after = ''): void {
+    const hidden = document.createElement('span');
+    hidden.className = 'sr-only';
+    hidden.textContent = spoken;
+    this.statusText.replaceChildren(count, hidden, after);
   }
 
   private updateDifficultyChip(): void {
