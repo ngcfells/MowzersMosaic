@@ -1,8 +1,9 @@
-import { utcDayKey } from './dates';
+import { localDayKey } from './dates';
 import { browserStorage, readJson, readText, writeJson, writeText } from './local-store';
 
 /**
- * The daily mosaic is the same board for every player on a UTC day. Keep the date of the
+ * The daily mosaic is the same board for every player on a calendar date, changing at each
+ * player's own midnight. Keep the date of the
  * last daily that was solved, so the calendar can show a check mark until the next day.
  */
 export const DAILY_COMPLETE_KEY = 'mosaic-plus-daily-complete-v1';
@@ -14,9 +15,9 @@ const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
 type DailyStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
-/** A stable key for the UTC day, such as 2026-12-14. */
+/** A stable key for the player's calendar day, such as 2026-12-14. */
 export function dailyCompleteKey(date: Date = new Date()): string {
-  return utcDayKey(date);
+  return localDayKey(date);
 }
 
 export function completedDailyKey(
@@ -34,7 +35,7 @@ export function isDailyComplete(
 }
 
 /**
- * Saves the UTC date of the daily that was solved: today's by default, or an
+ * Saves the date of the daily that was solved: today's by default, or an
  * earlier day's when that board is finished after midnight. A later day that
  * is already marked keeps its mark. A failure leaves the game playable.
  */
@@ -61,7 +62,7 @@ export function loadDailyDays(storage: DailyStorage | null = browserStorage()): 
   return [...days].sort().slice(-MAX_DAILY_DAYS);
 }
 
-/** Adds one UTC day to the streak history. A repeat or a failure changes nothing else. */
+/** Adds one calendar day to the streak history. A repeat or a failure changes nothing else. */
 export function recordDailyDay(
   date: Date = new Date(),
   storage: DailyStorage | null = browserStorage(),
@@ -84,7 +85,7 @@ function dayNumber(key: string): number | null {
 
 /**
  * The run of days that ends today (or yesterday, before today is solved) and the longest
- * run ever. Days are UTC day numbers, so a daylight saving change cannot break a streak.
+ * run ever. Date keys count as UTC day numbers, so a daylight saving change cannot break a streak.
  */
 export function dailyStreak(
   days: readonly string[],

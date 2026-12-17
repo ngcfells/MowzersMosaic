@@ -59,5 +59,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],
+    // A zone behind UTC, so the daily tests can tell the player's day from the UTC day.
+    env: { TZ: 'America/New_York' },
   },
 });

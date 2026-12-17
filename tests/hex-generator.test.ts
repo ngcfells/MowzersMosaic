@@ -79,15 +79,15 @@ describe('hexadecimal generator', () => {
     };
     const first = generateHexPuzzle({
       ...options,
-      seed: dailySeed(new Date('2026-12-15T00:01:00Z')),
+      seed: dailySeed(new Date('2026-12-15T00:01:00')),
     });
     const laterSameDay = generateHexPuzzle({
       ...options,
-      seed: dailySeed(new Date('2026-12-15T23:58:00Z')),
+      seed: dailySeed(new Date('2026-12-15T23:58:00')),
     });
     const nextDay = generateHexPuzzle({
       ...options,
-      seed: dailySeed(new Date('2026-12-16T00:01:00Z')),
+      seed: dailySeed(new Date('2026-12-16T00:01:00')),
     });
     checkHexPuzzle(first);
     expect(laterSameDay.clues).toEqual(first.clues);

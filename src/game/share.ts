@@ -1,4 +1,4 @@
-import { MONTH_NAMES, utcDayKey } from './dates';
+import { MONTH_NAMES, localDayKey } from './dates';
 import { isBoardSide, type DifficultyId, type Puzzle } from './types';
 
 /**
@@ -227,11 +227,11 @@ export function readSharedPuzzle(search: string): Puzzle | null {
 }
 
 /**
- * A well-mixed seed for the UTC calendar day. UTC keeps the daily board the
- * same for every player, wherever their device is.
+ * A well-mixed seed for the player's calendar day. Every player gets the same
+ * board on the same date; it changes at their own midnight.
  */
 export function dailySeed(date: Date): number {
-  const dayKey = utcDayKey(date);
+  const dayKey = localDayKey(date);
   if (!dayKey) return 0;
   const key = `mosaic-plus-daily|${dayKey}`;
   let hash = 1779033703 ^ key.length;
@@ -244,11 +244,11 @@ export function dailySeed(date: Date): number {
   return (hash ^ (hash >>> 16)) >>> 0;
 }
 
-/** A short label for the UTC day, such as "13 December 2026". */
+/** A short label for the player's calendar day, such as "13 December 2026". */
 export function dailyLabel(date: Date): string {
-  const year = date.getUTCFullYear();
-  const month = date.getUTCMonth();
-  const day = date.getUTCDate();
+  const year = date.getFullYear();
+  const month = date.getMonth();
+  const day = date.getDate();
   const monthName = MONTH_NAMES[month];
   if (!Number.isFinite(year) || monthName === undefined || !Number.isFinite(day)) return '';
   return `${day} ${monthName} ${year}`;

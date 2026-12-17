@@ -164,6 +164,30 @@ test('completing the daily marks the calendar and offers three next steps', asyn
   await expect(calendar).toHaveClass(/is-complete/);
 });
 
+test.describe('the daily follows the player’s own midnight', () => {
+  test.use({ timezoneId: 'America/New_York' });
+
+  test('a daily finished in the evening is not done the next morning, page left open', async ({
+    page,
+  }) => {
+    // 21:00 in New York is already the next day in UTC.
+    await page.clock.install({ time: new Date('2026-12-14T21:00:00-05:00') });
+    await page.addInitScript(() => {
+      localStorage.setItem('mosaic-plus-daily-complete-v1', '2026-12-14');
+    });
+    await openGame(page);
+    const calendar = page.locator('#daily-header-button');
+    await expect(calendar).toHaveClass(/is-complete/);
+    await expect(page.locator('#daily-date')).toHaveText('14 December 2026');
+
+    // The page stays open overnight; the check mark and date move on by themselves.
+    await page.clock.fastForward('11:00:00');
+    await expect(calendar).not.toHaveClass(/is-complete/);
+    await expect(calendar).toHaveAttribute('aria-label', 'Daily mosaic');
+    await expect(page.locator('#daily-date')).toHaveText('15 December 2026');
+  });
+});
+
 test('a hint explains a step, marks it, and stops after three', async ({ page }) => {
   await openGame(page);
   await page.locator('#hint-button').click();

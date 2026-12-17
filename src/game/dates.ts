@@ -16,16 +16,19 @@ export const MONTH_NAMES = [
 
 export const pad2 = (value: number): string => String(value).padStart(2, '0');
 
-/** A stable key for the UTC day, such as 2026-12-14, or '' for a bad date. */
-export function utcDayKey(date: Date): string {
-  const year = date.getUTCFullYear();
-  const month = date.getUTCMonth() + 1;
-  const day = date.getUTCDate();
+/**
+ * A stable key for the player's own calendar day, such as 2026-12-14, or '' for a bad date.
+ * The daily mosaic runs on this day, so it changes at the player's midnight.
+ */
+export function localDayKey(date: Date): string {
+  const year = date.getFullYear();
+  const month = date.getMonth() + 1;
+  const day = date.getDate();
   if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) return '';
   return `${year}-${pad2(month)}-${pad2(day)}`;
 }
 
-/** The UTC day a label such as "13 December 2026" names, or null. */
+/** Local midnight of the day a label such as "13 December 2026" names, or null. */
 export function dateFromDayLabel(label: string): Date | null {
   const match = /^(\d{1,2}) ([A-Za-z]+) (\d{4})$/.exec(label.trim());
   if (!match) return null;
@@ -33,6 +36,6 @@ export function dateFromDayLabel(label: string): Date | null {
   if (month < 0) return null;
   const day = Number(match[1]);
   const year = Number(match[3]);
-  const date = new Date(Date.UTC(year, month, day));
-  return date.getUTCDate() === day ? date : null;
+  const date = new Date(year, month, day);
+  return date.getDate() === day ? date : null;
 }

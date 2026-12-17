@@ -13,6 +13,12 @@ A Bash hook rejects heredocs containing an apostrophe: write files with the Writ
 
 ## State
 
+- 2026-12-16, latest: the daily runs on the player's own calendar day (was UTC, which rolled over at 7 pm Eastern),
+  from Tally's report that the daily stayed "done" the next morning. Same board for everyone on the same date
+  (seed hashes the date string, so old dates keep their boards). A page left open or woken from the background
+  redraws the daily date and check mark when the day changes (60 s interval, focus, pageshow, visibilitychange).
+  Unit tests run with TZ=America/New_York (vite.config.ts) so evening cases differ from UTC. 273 unit and 202
+  browser tests pass. Committed locally; push and deploy waiting for the owner's word.
 - 2026-12-15, latest: 39c95fc, 2ee2fae and 43c0f43, all pushed and deployed. Typecheck clean, 271 unit and 200 browser
   tests pass (desktop 1280x960 and phone 375x812).
   - Puzzle menu: pick a Size (Small, Medium, Large, Extra large, Custom) and a Difficulty (Relaxing, Thoughtful,

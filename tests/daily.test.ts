@@ -21,15 +21,24 @@ function memoryStorage(): Pick<Storage, 'getItem' | 'setItem'> {
 }
 
 describe('daily completion', () => {
-  it('uses the UTC day', () => {
-    expect(dailyCompleteKey(new Date(Date.UTC(2026, 11, 14, 23, 59)))).toBe('2026-12-14');
-    expect(dailyCompleteKey(new Date(Date.UTC(2027, 0, 1, 0, 1)))).toBe('2027-01-01');
+  it('uses the player\'s own calendar day', () => {
+    expect(dailyCompleteKey(new Date(2026, 11, 14, 23, 59))).toBe('2026-12-14');
+    expect(dailyCompleteKey(new Date(2027, 0, 1, 0, 1))).toBe('2027-01-01');
+    // 21:00 in New York is already the next UTC day, but still the player's evening.
+    expect(dailyCompleteKey(new Date('2026-12-14T21:00:00-05:00'))).toBe('2026-12-14');
+  });
+
+  it('is not complete the next morning after an evening finish', () => {
+    const storage = memoryStorage();
+    markDailyComplete(new Date('2026-12-14T21:00:00-05:00'), storage);
+    expect(isDailyComplete(new Date('2026-12-14T23:00:00-05:00'), storage)).toBe(true);
+    expect(isDailyComplete(new Date('2026-12-15T08:00:00-05:00'), storage)).toBe(false);
   });
 
   it('remembers only the daily that was marked', () => {
     const storage = memoryStorage();
-    const today = new Date(Date.UTC(2026, 11, 14, 12));
-    const tomorrow = new Date(Date.UTC(2026, 11, 15, 12));
+    const today = new Date(2026, 11, 14, 12);
+    const tomorrow = new Date(2026, 11, 15, 12);
 
     expect(isDailyComplete(today, storage)).toBe(false);
     markDailyComplete(today, storage);
@@ -40,8 +49,8 @@ describe('daily completion', () => {
 
   it('credits a daily finished after midnight to its own day without unmarking a later one', () => {
     const storage = memoryStorage();
-    const yesterday = new Date(Date.UTC(2026, 11, 14));
-    const today = new Date(Date.UTC(2026, 11, 15, 12));
+    const yesterday = new Date(2026, 11, 14);
+    const today = new Date(2026, 11, 15, 12);
 
     markDailyComplete(today, storage);
     markDailyComplete(yesterday, storage);
@@ -76,16 +85,16 @@ describe('daily completion', () => {
         values.set(key, value);
       },
     };
-    markDailyComplete(new Date(Date.UTC(2026, 11, 12)), storage);
-    recordDailyDay(new Date(Date.UTC(2026, 11, 13)), storage);
+    markDailyComplete(new Date(2026, 11, 12), storage);
+    recordDailyDay(new Date(2026, 11, 13), storage);
     // A repeated day is not stored twice.
-    recordDailyDay(new Date(Date.UTC(2026, 11, 13)), storage);
-    markDailyComplete(new Date(Date.UTC(2026, 11, 14)), storage);
+    recordDailyDay(new Date(2026, 11, 13), storage);
+    markDailyComplete(new Date(2026, 11, 14), storage);
     expect(loadDailyDays(storage)).toEqual(['2026-12-12', '2026-12-13', '2026-12-14']);
   });
 
   it('counts the current run and the longest run of daily days', () => {
-    const today = new Date(Date.UTC(2026, 11, 14, 9));
+    const today = new Date(2026, 11, 14, 9);
     expect(
       dailyStreak(['2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14'], today),
     ).toEqual({ current: 5, best: 5 });
@@ -99,7 +108,7 @@ describe('daily completion', () => {
 
   it('stores one key for the current UTC day', () => {
     const values = new Map<string, string>();
-    markDailyComplete(new Date(Date.UTC(2026, 11, 14)), {
+    markDailyComplete(new Date(2026, 11, 14), {
       getItem: (key) => values.get(key) ?? null,
       setItem: (key, value) => values.set(key, value),
     });

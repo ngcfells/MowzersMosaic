@@ -113,22 +113,21 @@ describe('share codes', () => {
 });
 
 describe('daily puzzle seed', () => {
-  it('uses the UTC calendar day, so every time zone gets the same seed', () => {
-    const seed = dailySeed(new Date('2026-12-13T00:00:00Z'));
-    expect(dailySeed(new Date('2026-12-13T23:59:59Z'))).toBe(seed);
+  it('uses the player\'s calendar day, changing at their midnight', () => {
+    const seed = dailySeed(new Date(2026, 11, 13, 0, 0, 0));
+    expect(dailySeed(new Date(2026, 11, 13, 23, 59, 59))).toBe(seed);
     expect(seed).not.toBe(20261213);
     expect(Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff).toBe(true);
-    expect(Math.abs(dailySeed(new Date('2026-12-14T00:00:00Z')) - seed)).toBeGreaterThan(1000);
-    // 22:00 in New York is already the next UTC day.
-    expect(dailySeed(new Date('2026-12-13T22:00:00-05:00'))).toBe(
-      dailySeed(new Date('2026-12-14T03:00:00Z')),
-    );
+    expect(Math.abs(dailySeed(new Date(2026, 11, 14, 0, 0, 0)) - seed)).toBeGreaterThan(1000);
+    // 22:00 in New York is the next UTC day, but the board is still the 13th's.
+    expect(dailySeed(new Date('2026-12-13T22:00:00-05:00'))).toBe(seed);
   });
 
-  it('writes a readable UTC date label', () => {
-    expect(dailyLabel(new Date('2026-12-13T00:00:00Z'))).toBe('13 December 2026');
-    expect(dailyLabel(new Date('2026-12-13T23:59:59Z'))).toBe('13 December 2026');
-    expect(dailyLabel(new Date('2026-12-14T00:00:00Z'))).toBe('14 December 2026');
-    expect(dailyLabel(new Date('2026-01-01T00:00:00Z'))).toBe('1 January 2026');
+  it('writes a readable date label for the player\'s day', () => {
+    expect(dailyLabel(new Date(2026, 11, 13, 0, 0, 0))).toBe('13 December 2026');
+    expect(dailyLabel(new Date(2026, 11, 13, 23, 59, 59))).toBe('13 December 2026');
+    expect(dailyLabel(new Date(2026, 11, 14, 0, 0, 0))).toBe('14 December 2026');
+    expect(dailyLabel(new Date(2026, 0, 1, 0, 0, 0))).toBe('1 January 2026');
+    expect(dailyLabel(new Date('2026-12-13T22:00:00-05:00'))).toBe('13 December 2026');
   });
 });

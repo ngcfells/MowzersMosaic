@@ -344,6 +344,8 @@ export class MosaicApp {
   private activeGeneration: ActiveGeneration | null = null;
   private generationToken = 0;
   private lastParams: GenerationParams | null = null;
+  /** The calendar day the daily date and check mark were last drawn for. */
+  private dailyDayShown = '';
   private activeIndex = 0;
   private readonly touchScreen = navigator.maxTouchPoints > 0;
   private readonly boardZoom: BoardZoom;
@@ -700,12 +702,17 @@ export class MosaicApp {
     this.maybeShowWelcome();
     this.boardZoom.updateButtons();
     window.setInterval(() => this.renderSolveTimer(), 500);
+    // A page left open overnight, or woken from the background, moves the daily on to the new day.
+    window.setInterval(() => this.refreshDailyIfNewDay(), 60_000);
+    window.addEventListener('focus', () => this.refreshDailyIfNewDay());
+    window.addEventListener('pageshow', () => this.refreshDailyIfNewDay());
     // With Pause the timer on, time away from the app does not count towards the solve.
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') {
         if (this.settings.pauseTimer) this.pauseSolveClock();
         return;
       }
+      this.refreshDailyIfNewDay();
       if (this.settings.pauseTimer && this.solveTimerStarted && this.timerTracked && !this.locked) {
         this.startSolveClock();
       }
@@ -1512,8 +1519,14 @@ export class MosaicApp {
     this.updateDailyHeaderState();
   }
 
-  /** A completed daily gets a check mark and a muted calendar until the next UTC day. */
+  /** Redraws the daily date and check mark once the player's calendar day has changed. */
+  private refreshDailyIfNewDay(): void {
+    if (dailyCompleteKey() !== this.dailyDayShown) this.updateDailyButton();
+  }
+
+  /** A completed daily gets a check mark and a muted calendar until the player's next day. */
   private updateDailyHeaderState(): void {
+    this.dailyDayShown = dailyCompleteKey();
     const complete = isDailyComplete();
     this.dailyHeaderButton.classList.toggle('is-complete', complete);
     this.dailyHeaderButton.setAttribute(
@@ -4118,7 +4131,7 @@ export class MosaicApp {
 
   /**
    * Credit a solved daily to the day it was made for, so a board started
-   * before midnight UTC and finished after it still counts.
+   * before midnight and finished after it still counts.
    */
   private markDailySolved(puzzle: Puzzle): void {
     if (!puzzle.daily) return;
@@ -4756,12 +4769,11 @@ export class MosaicApp {
       }),
     );
 
-    // Five weeks of days, Monday first, ending today in UTC like the daily mosaic.
+    // Five weeks of days, Monday first, ending today on the player's calendar like the daily.
     const today = new Date();
-    const start = new Date(
-      Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()),
-    );
-    start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7) - 28);
+    // Noon, so a daylight saving change cannot move a day across midnight.
+    const start = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12);
+    start.setDate(start.getDate() - ((start.getDay() + 6) % 7) - 28);
     const done = new Set(days);
     const todayKey = dailyCompleteKey(today);
     const cells: HTMLElement[] = [];
@@ -4774,14 +4786,14 @@ export class MosaicApp {
     }
     for (let index = 0; index < 35; index += 1) {
       const day = new Date(start);
-      day.setUTCDate(start.getUTCDate() + index);
+      day.setDate(start.getDate() + index);
       const key = dailyCompleteKey(day);
       const cell = document.createElement('span');
       cell.className = 'streak-day';
       cell.classList.toggle('is-done', done.has(key));
       cell.classList.toggle('is-today', key === todayKey);
       cell.classList.toggle('is-future', key > todayKey);
-      cell.textContent = String(day.getUTCDate());
+      cell.textContent = String(day.getDate());
       cell.title = `${key}${done.has(key) ? ': daily mosaic done' : ''}`;
       cell.setAttribute('aria-hidden', 'true');
       cells.push(cell);
