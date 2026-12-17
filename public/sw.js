@@ -25,6 +25,10 @@ const SHELL = [
   'fonts/atkinson-hyperlegible-400.woff2',
   'fonts/atkinson-hyperlegible-700.woff2',
   'sounds/cow-moo.mp3',
+  'sounds/goat-bleat.mp3',
+  'sounds/horse-neigh.mp3',
+  'sounds/horses-gallop.mp3',
+  'sounds/person-yell.mp3',
 ].map(at);
 
 const DOCS = [

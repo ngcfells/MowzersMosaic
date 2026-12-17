@@ -1,6 +1,7 @@
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { VOICE_FILES } from '../src/audio/engine';
 import { MUSIC_TRACKS } from '../src/audio/music';
 
 const root = process.cwd();
@@ -80,7 +81,10 @@ describe('project licensing', () => {
     expect(musicCredits).toContain('CC BY 4.0');
 
     const soundCredits = await text('public/sounds/CREDITS.txt');
-    expect(soundCredits).toContain('spurioustransients');
+    for (const name of ['spurioustransients', 'stephan', 'Wiehern.ogg', 'Bruno Auzet', 'Sunset Editorial']) {
+      expect(soundCredits, name).toContain(name);
+      expect(notices, name).toContain(name);
+    }
     expect(soundCredits).toContain('CC0 1.0');
     const soundLicense = await text('public/sounds/CC0-1.0.txt');
     expect(soundLicense).toContain('CC0 1.0 Universal');
@@ -95,13 +99,19 @@ describe('project licensing', () => {
     expect(readme).toContain('CC BY-SA 4.0');
   });
 
-  it('ships every licensed music file and the recorded cow moo', async () => {
+  it('ships every licensed music file and every recorded sound, and saves the sounds offline', async () => {
     for (const track of MUSIC_TRACKS) {
       const file = path.join(root, 'public', track.file.replace(/^\//, ''));
       const info = await stat(file);
       expect(info.size, track.file).toBeGreaterThan(100_000);
     }
-    const moo = await stat(path.join(root, 'public/sounds/cow-moo.mp3'));
-    expect(moo.size).toBeGreaterThan(10_000);
+    const serviceWorker = await text('public/sw.js');
+    const credits = await text('public/sounds/CREDITS.txt');
+    for (const file of Object.values(VOICE_FILES)) {
+      const info = await stat(path.join(root, 'public', file));
+      expect(info.size, file).toBeGreaterThan(8_000);
+      expect(serviceWorker, file).toContain(`'${file}'`);
+      expect(credits, file).toContain(file.replace('sounds/', ''));
+    }
   });
 });

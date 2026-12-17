@@ -1,14 +1,44 @@
-Cow moo in Mosaic Plus
-======================
+Recorded sounds in Mosaic Plus
+==============================
 
-Title: Cow moo #2
-Author: spurioustransients
-Source: https://freesound.org/people/spurioustransients/sounds/513558/
-License: CC0 1.0 Universal (public domain dedication)
-License text: https://creativecommons.org/publicdomain/zero/1.0/
+Every recording is free to use without conditions. They were trimmed, levelled,
+faded in and out, and converted to mono MP3 for this app, and the app plays them
+a little higher or lower each time.
+License text (CC0 1.0): https://creativecommons.org/publicdomain/zero/1.0/
 Local license copy: sounds/CC0-1.0.txt
 
-The recording is a loud, close moo from a cow in Pembrokeshire, Wales.
+cow-moo.mp3
+  Title: Cow moo #2
+  Author: spurioustransients
+  Source: https://freesound.org/people/spurioustransients/sounds/513558/
+  License: CC0 1.0 Universal (public domain dedication)
+  A loud, close moo from a cow in Pembrokeshire, Wales. Trimmed to 1.3 seconds.
 
-Changes for this app: one moo is trimmed to 1.3 seconds, faded in and out,
-and converted to mono MP3 at 96 kbps.
+goat-bleat.mp3
+  Title: Herd of goats bleating
+  Author: stephan (PDSounds.org record 161)
+  Source: https://commons.wikimedia.org/wiki/File:Herd_of_goats_bleating.ogg
+  License: public domain, released by the author
+  Trimmed to one bleat of 1.15 seconds.
+
+horse-neigh.mp3
+  Title: Wiehern.ogg
+  Author: Hü (Wikimedia Commons)
+  Source: https://commons.wikimedia.org/wiki/File:Wiehern.ogg
+  License: public domain, released by the author
+  Trimmed to 1.95 seconds and made louder.
+
+horses-gallop.mp3
+  Title: Six Horses Galloping By
+  Author: Bruno Auzet, Freesound Community
+  Source: https://commons.wikimedia.org/wiki/File:Six_Horses_Galloping_By.ogg
+  License: CC0 1.0 Universal (public domain dedication)
+  Trimmed to 3.6 seconds as the horses pass.
+
+person-yell.mp3
+  Title: Man eaten by alligator; screams (the "Wilhelm scream")
+  Performer: Sheb Wooley
+  Archive: Sunset Editorial sound effects library, University of Southern California
+  Source: https://commons.wikimedia.org/wiki/File:VOXScrm_Man_eaten_by_alligator;_screams_(Wilhelm_CS_USC).wav
+  License: CC0 1.0 Universal (public domain dedication)
+  Trimmed to one yell of 1.35 seconds.

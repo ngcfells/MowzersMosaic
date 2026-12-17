@@ -55,17 +55,23 @@ for this app. The embedded artist, album and title metadata is intact.
 
 ## Sound effects
 
-**Cow moo #2** by **spurioustransients**, from Freesound sound 513558:
+Five recorded sounds, all in the public domain or under
+[CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/):
 
-- Author: spurioustransients
-- Source: <https://freesound.org/people/spurioustransients/sounds/513558/>
-- License: [CC0 1.0 Universal (public domain dedication)](https://creativecommons.org/publicdomain/zero/1.0/)
+| File | Recording | Author | License |
+| --- | --- | --- | --- |
+| `cow-moo.mp3` | [Cow moo #2](https://freesound.org/people/spurioustransients/sounds/513558/) | spurioustransients, Freesound | CC0 1.0 |
+| `goat-bleat.mp3` | [Herd of goats bleating](https://commons.wikimedia.org/wiki/File:Herd_of_goats_bleating.ogg) | stephan, PDSounds.org | Public domain |
+| `horse-neigh.mp3` | [Wiehern.ogg](https://commons.wikimedia.org/wiki/File:Wiehern.ogg) | Hü, Wikimedia Commons | Public domain |
+| `horses-gallop.mp3` | [Six Horses Galloping By](https://commons.wikimedia.org/wiki/File:Six_Horses_Galloping_By.ogg) | Bruno Auzet, Freesound Community | CC0 1.0 |
+| `person-yell.mp3` | [Man eaten by alligator; screams](https://commons.wikimedia.org/wiki/File:VOXScrm_Man_eaten_by_alligator;_screams_(Wilhelm_CS_USC).wav) | Sheb Wooley; Sunset Editorial library, University of Southern California | CC0 1.0 |
+
 - Local license copy: `public/sounds/CC0-1.0.txt`
 - Local credits copy: `public/sounds/CREDITS.txt`
 
-Changes: one moo is trimmed to 1.3 seconds, faded in and out, and converted to
-mono MP3 at 96 kbps. This is the only recorded sound effect; the other effects
-are generated with the Web Audio API.
+Changes: each is trimmed to one call (or one pass of the horses), levelled, faded in
+and out, and converted to mono MP3 at 64 to 96 kbps. The other sound effects are
+generated with the Web Audio API.
 
 ## Icons
 
