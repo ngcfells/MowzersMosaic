@@ -645,6 +645,45 @@ test('the bookmark starts at the beginning and its pop-up explains how to move i
   await expect(page.locator('#bookmark-move-text')).toBeHidden();
 });
 
+test('the bookmark turns gray when Undo goes back before it, and its pop-up tip stands out', async ({
+  page,
+}) => {
+  await openGame(page);
+  const button = page.locator('#bookmark-button');
+  const iconColor = () =>
+    page
+      .locator('#bookmark-button .bookmark-icon')
+      .evaluate((icon) => {
+        // Either rgb(r, g, b) in 0-255 or color(srgb r g b) in 0-1: give 0-255.
+        const color = getComputedStyle(icon).color;
+        const parts = (color.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+        return color.startsWith('color(') ? parts.map((part) => part * 255) : parts;
+      });
+  await page.locator('.cell[data-index="0"]').click();
+  await page.locator('.cell[data-index="1"]').click();
+  // Move the bookmark to this board (right-click, then confirm).
+  await button.click({ button: 'right' });
+  await page.locator('#bookmark-confirm').click();
+  await expect(button).toHaveAttribute('data-position', 'at');
+
+  await page.locator('#undo-button').click();
+  await expect(button).toHaveAttribute('data-position', 'before');
+  await page.waitForTimeout(300);
+  const [red, green, blue] = await iconColor();
+  expect(Math.max(red!, green!, blue!) - Math.min(red!, green!, blue!)).toBeLessThan(40);
+
+  await page.locator('#redo-button').click();
+  await expect(button).toHaveAttribute('data-position', 'at');
+
+  await page.locator('.cell[data-index="2"]').click();
+  await button.click();
+  await expect(page.locator('#bookmark-move-text')).toBeVisible();
+  const weight = await page
+    .locator('#bookmark-move-text')
+    .evaluate((note) => Number(getComputedStyle(note).fontWeight));
+  expect(weight).toBeGreaterThanOrEqual(700);
+});
+
 test('the leaf gust blows leaves across the board and the rubber stamp lands on the win', async ({
   page,
 }) => {

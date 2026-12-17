@@ -1328,6 +1328,15 @@ input[type='text'][aria-invalid='true'] {
   font-size: 1rem;
 }
 
+/* The tip on moving the bookmark is easy to miss, so it stands out. */
+.field-help.bookmark-move-note {
+  margin-top: 12px;
+  padding-left: 10px;
+  border-left: 4px solid var(--accent);
+  color: var(--accent);
+  font-weight: 700;
+}
+
 .switch-row {
   display: flex;
   align-items: center;

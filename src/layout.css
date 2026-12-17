@@ -335,9 +335,9 @@ main {
   color: var(--ink);
 }
 
-/* Undone back before the bookmark. */
+/* Undone back before the bookmark: gray, half way between the text and the page. */
 .bookmark-button[data-position='before'] .bookmark-icon {
-  color: #9a5b00;
+  color: color-mix(in srgb, var(--ink) 50%, var(--page));
 }
 
 /* ---- Settings: puzzle size ---- */
