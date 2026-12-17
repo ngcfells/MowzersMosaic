@@ -1,7 +1,7 @@
 # Mosaic Plus: handoff (2026-12-17, animations everywhere, with variants)
 
-Live: https://ngcfells.github.io/MosaicPlus/ (a deploy shows in
-one to five minutes, see `/version.json`). `git push origin main` pushes to GitHub and the GitLab mirror together (origin has
+Live: https://ngcfells.github.io/MosaicPlus/ (checked live at `8bee841` on 2026-12-17; a deploy
+shows in one to five minutes, see `/version.json`). `git push origin main` pushes to GitHub and the GitLab mirror together (origin has
 both push URLs).
 Deploy: `bun run deploy` from `main` with every change committed and pushed runs the unit tests,
 builds the site and force-pushes one commit to `gh-pages`. The repo has no deploy workflow; GitHub's
@@ -16,6 +16,17 @@ plus 17 fit checks skipped on desktop; 8 to 12 min). The build also typechecks t
 A Bash hook rejects heredocs containing an apostrophe: write files with the Write tool.
 `npx playwright test -g "a|b"` can run nothing on Windows with no error; call
 `node node_modules/@playwright/test/cli.js test` and check the passed count.
+
+## Next session: start here
+
+More feedback from Tally (a player), which the owner relays. Nothing is half done: the code on `main` is what is
+live, and no server was left running.
+
+- Work in small batches: fix and test one item, commit it, then push and deploy together. Budget is tight.
+- Work natively, no sub-agents, one heavy job at a time. Port 5173 may be another project's server: leave it alone.
+- If Tally reports an animation, ask which one, or turn on Describe animations (Settings, Accessibility): the caption
+  differs for most variants. Pin it in a test with `pinShuffle` or `pinWin`.
+- Start puzzle now animates, so a test that measures tiles after it must wait for `#board` to lose `is-settling`.
 
 ## Session 2026-12-17, second half: animations
 
@@ -80,8 +91,9 @@ deployed together:
 
 ## Open items
 
-1. Tally's next items: the owner relays them, starting 2026-12-17.
+1. Tally's next items: the owner relays them at the start of the next session.
 2. Listen to the new sounds on a real device (goat, horses, yell, propellers, trumpet): only their levels were measured.
+3. Not looked at on screen: the variants of Flying tiles, and of the Tile wave and Picture reveal wins (tests only).
 
 Closed by the owner on 2026-12-17: the bottom bar on desktop and tablet widths is good, and the one-time
 daily effect of the midnight change needs nothing.
