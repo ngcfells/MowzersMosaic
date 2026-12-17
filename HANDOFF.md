@@ -29,19 +29,20 @@ deployed together:
    bottom bar; phones get a 2x2 bottom grid. Win sheet fits on phones. `tests/fit.spec.ts` sweeps every screen.
 6. Credits open with the About note, then Made for, Game, License.
 7. Checked the dailies for 13-26 December: all different (about half the squares alike, as chance gives).
+8. Scene messages ("Fish are swimming…") no longer take the status line. New Accessibility switch Describe
+   animations (`sceneCaptions`, off by default): when on, the message shows in a caption floating over the top
+   of the board (`#scene-caption`, role=status, wraps inside the board frame) and hides when the board lands.
+   Owner confirmed the fanfare and moo sound good on a real device (item closed).
 
 ## Open items
 
-1. Listen to the win fanfare and the cow moo on a real device; raise the gain if the moo is faint (carried over).
-2. Look at the new bottom bar on desktop and tablet widths by eye: tests pass there, but only phones were
+1. Look at the new bottom bar on desktop and tablet widths by eye: tests pass there, but only phones were
    reviewed on screen. The 2x2 grid applies at 560px and below; wider screens keep one row with the status in it.
-3. One-time effect of the daily change: a player who finished the daily on the live site between 7 pm and
+2. One-time effect of the daily change: a player who finished the daily on the live site between 7 pm and
    midnight Eastern before the update has it credited to the next date, so the next day shows done once.
-4. Axe contrast failed twice in one full run (win dialog test on phone, 4.49:1 on #ac5435 and a 3.77:1 tiny
+3. Axe contrast failed twice in one full run (win dialog test on phone, 4.49:1 on #ac5435 and a 3.77:1 tiny
    8px label) and passed on every rerun: likely a win effect or holiday color caught mid-animation. Watch it.
-5. Tally has more items coming; the owner relays them.
-6. The status cell clips long scene messages (fish, crab, sleigh) at two lines; fine so far, but check wording
-   if a new one is added.
+4. Tally has more items coming; the owner relays them.
 
 ## State
 

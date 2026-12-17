@@ -1560,6 +1560,9 @@ test.describe('touch input', () => {
 
   test('a second touch cancels a pending long press', async ({ page }) => {
     await openGame(page);
+    // Let the page settle: on a busy run the second touch could otherwise arrive
+    // after the 380 ms hold had already fired.
+    await page.waitForTimeout(800);
     const origin = page.locator('.cell[data-index="16"]');
     const start = await origin.boundingBox();
     const status = await page.locator('#status-text').boundingBox();
@@ -1577,7 +1580,7 @@ test.describe('touch input', () => {
       type: 'touchStart',
       touchPoints: [{ x: startX, y: startY, radiusX: 8, radiusY: 8, force: 1 }],
     });
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(50);
     await client.send('Input.dispatchTouchEvent', {
       type: 'touchStart',
       touchPoints: [

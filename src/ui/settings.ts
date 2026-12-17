@@ -163,6 +163,8 @@ export interface Settings {
   clueFeedback: ClueFeedback;
   winEffect: WinEffect;
   tileMarks: boolean;
+  /** Describe new-puzzle animations in a caption over the board (Accessibility). */
+  sceneCaptions: boolean;
   mistakeCheck: boolean;
   hintsEnabled: boolean;
   ratingEnabled: boolean;
@@ -241,6 +243,7 @@ export function defaultSettings(random: () => number = Math.random): Settings {
     clueFeedback: 'fade',
     winEffect: 'random',
     tileMarks: false,
+    sceneCaptions: false,
     mistakeCheck: false,
     hintsEnabled: true,
     ratingEnabled: true,
@@ -360,6 +363,7 @@ export function sanitizeSettings(input: unknown): Settings {
     clueFeedback: normalizeClueFeedback(raw.clueFeedback),
     winEffect: everydayWinEffect,
     tileMarks: raw.tileMarks === true,
+    sceneCaptions: raw.sceneCaptions === true,
     mistakeCheck: raw.mistakeCheck === true,
     hintsEnabled: raw.hintsEnabled !== false,
     ratingEnabled: raw.ratingEnabled !== false,

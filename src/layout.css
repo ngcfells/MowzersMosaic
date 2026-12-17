@@ -244,6 +244,7 @@ main {
 }
 
 .game-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
@@ -630,4 +631,33 @@ main {
 .goodbye-card p {
   margin: 0 0 1.4em;
   line-height: 1.5;
+}
+
+/* Describe animations: a caption over the top of the board, above the animation
+   layer. It wraps to fit inside the board's frame instead of taking a row. */
+.scene-caption {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  z-index: 46;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100% - 20px);
+  margin: 0;
+  padding: 6px 12px;
+  transform: translateX(-50%);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--page);
+  color: var(--ink);
+  font-size: 0.9rem;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+}
+
+.scene-caption[hidden] {
+  display: none;
 }

@@ -459,6 +459,8 @@ export class MosaicApp {
   private readonly clueFeedbackSelect = byId<HTMLSelectElement>('clue-feedback');
   private readonly patternToggle = byId<HTMLInputElement>('pattern-toggle');
   private readonly tileMarksToggle = byId<HTMLInputElement>('tile-marks-toggle');
+  private readonly sceneCaptionsToggle = byId<HTMLInputElement>('scene-captions-toggle');
+  private readonly sceneCaption = byId<HTMLParagraphElement>('scene-caption');
   private readonly mistakeCheckToggle = byId<HTMLInputElement>('mistake-check-toggle');
   private readonly featureToggles = FEATURE_TOGGLES.map((toggle) => ({
     ...toggle,
@@ -1097,6 +1099,14 @@ export class MosaicApp {
       this.applyGameClasses();
       saveSettings(this.settings);
     });
+    this.sceneCaptionsToggle.addEventListener('change', () => {
+      this.settings.sceneCaptions = this.sceneCaptionsToggle.checked;
+      if (!this.settings.sceneCaptions) this.hideSceneCaption();
+      saveSettings(this.settings);
+      this.announce(
+        this.settings.sceneCaptions ? 'Animation descriptions on.' : 'Animation descriptions off.',
+      );
+    });
     this.tileMarksToggle.addEventListener('change', () => {
       this.settings.tileMarks = this.tileMarksToggle.checked;
       this.applyGameClasses();
@@ -1454,6 +1464,7 @@ export class MosaicApp {
     this.clueFeedbackSelect.value = this.settings.clueFeedback;
     this.patternToggle.checked = this.settings.patterns;
     this.tileMarksToggle.checked = this.settings.tileMarks;
+    this.sceneCaptionsToggle.checked = this.settings.sceneCaptions;
     this.mistakeCheckToggle.checked = this.settings.mistakeCheck;
     this.winEffectSelect.value = this.settings.winEffect;
     this.syncMusicControls();
@@ -2361,6 +2372,7 @@ export class MosaicApp {
 
   private commitNewPuzzle(puzzle: Puzzle, settle = false): void {
     if (this.lastParams?.daily) puzzle.daily = this.lastParams.daily;
+    this.hideSceneCaption();
     this.pendingShufflePuzzle = null;
     this.timerTracked = true;
     this.hintsUsed = 0;
@@ -2420,7 +2432,7 @@ export class MosaicApp {
     this.clearShuffle();
     this.pendingShufflePuzzle = puzzle;
     this.overlay.hidden = true;
-    this.statusText.textContent = effect.status;
+    this.showSceneCaption(effect.status);
     this.board.setAttribute('aria-busy', 'true');
     if (this.focusAfterGeneration) {
       window.setTimeout(() => {
@@ -2551,10 +2563,10 @@ export class MosaicApp {
       duration = plan.duration;
       taken = playUfoScene(this.shuffleLayer, plan, stage, cells);
       this.playCues(ufoSoundCues(plan), token);
-      this.statusText.textContent = UFO_STATUS[plan.variant];
+      this.showSceneCaption(UFO_STATUS[plan.variant]);
       const arrival = cowArrival(plan);
       if (arrival !== null) {
-        this.statusText.textContent = `${UFO_STATUS[plan.variant].replace(/…$/, '')}… and a cow!`;
+        this.showSceneCaption(`${UFO_STATUS[plan.variant].replace(/…$/, '')}… and a cow!`);
         // The moo ends just as the cow vanishes into the saucer.
         this.mooTimer = window.setTimeout(() => {
           if (token === this.generationToken) this.audio.playMoo(MOO_MS / 1000);
@@ -2583,7 +2595,7 @@ export class MosaicApp {
       taken = new Set<HTMLElement>();
       playCheckersScene(this.shuffleLayer, plan, view);
       this.playCues(plan.soundCues, token);
-      this.statusText.textContent = 'Two sides are playing checkers on the board…';
+      this.showSceneCaption('Two sides are playing checkers on the board…');
     } else if (kind === 'chess') {
       const plan = planChessScene(stage);
       duration = plan.duration;
@@ -2934,7 +2946,23 @@ export class MosaicApp {
     }
   }
 
+  /**
+   * Says what the new-puzzle animation shows, only when Describe animations is on: a
+   * caption floating over the board that wraps to fit, read out by screen readers.
+   */
+  private showSceneCaption(text: string): void {
+    if (!this.settings.sceneCaptions) return;
+    this.sceneCaption.textContent = text;
+    this.sceneCaption.hidden = false;
+  }
+
+  private hideSceneCaption(): void {
+    this.sceneCaption.hidden = true;
+    this.sceneCaption.textContent = '';
+  }
+
   private clearShuffle(): void {
+    this.hideSceneCaption();
     window.clearTimeout(this.shuffleTimer);
     this.smokeScreen?.remove();
     this.smokeScreen = null;

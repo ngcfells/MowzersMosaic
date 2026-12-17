@@ -575,6 +575,9 @@ test('the leaf gust blows leaves across the board and the rubber stamp lands on 
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
   await page.locator('#shuffle-effect').selectOption('gust');
+  // The scene is described only with Describe animations on.
+  await openSettingsSection(page, 'settings-access-title');
+  await page.locator('#scene-captions-toggle').check();
   await page.locator('#win-effect').selectOption('stamp');
   await page.getByRole('button', { name: 'Done' }).click();
 
@@ -583,7 +586,7 @@ test('the leaf gust blows leaves across the board and the rubber stamp lands on 
   await expect(layer).toBeVisible({ timeout: 15_000 });
   expect(await layer.locator('.gust-leaf').count()).toBeGreaterThanOrEqual(8);
   await expect(layer.locator('.gust-streak')).toHaveCount(3);
-  await expect(page.locator('#status-text')).toContainText('gust of wind');
+  await expect(page.locator('#scene-caption')).toContainText('gust of wind');
   await expect(layer).toBeHidden({ timeout: 10_000 });
 
   await solveBoard(page);
@@ -596,6 +599,9 @@ test('the fish tank swims fish and bubbles across the board', async ({ page }) =
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
   await page.locator('#shuffle-effect').selectOption('fish');
+  // The scene is described only with Describe animations on.
+  await openSettingsSection(page, 'settings-access-title');
+  await page.locator('#scene-captions-toggle').check();
   await page.getByRole('button', { name: 'Done' }).click();
 
   await page.locator('#new-puzzle-button').click();
@@ -603,7 +609,7 @@ test('the fish tank swims fish and bubbles across the board', async ({ page }) =
   await expect(layer).toBeVisible({ timeout: 15_000 });
   expect(await layer.locator('.tank-fish').count()).toBeGreaterThanOrEqual(4);
   expect(await layer.locator('.tank-bubble').count()).toBeGreaterThanOrEqual(8);
-  await expect(page.locator('#status-text')).toContainText('Fish are swimming');
+  await expect(page.locator('#scene-caption')).toContainText('Fish are swimming');
   await expect(layer).toBeHidden({ timeout: 15_000 });
 });
 
@@ -612,13 +618,16 @@ test('a crab eats the numbers and a wave ends the new-puzzle scene', async ({ pa
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
   await page.locator('#shuffle-effect').selectOption('crab');
+  // The scene is described only with Describe animations on.
+  await openSettingsSection(page, 'settings-access-title');
+  await page.locator('#scene-captions-toggle').check();
   await page.getByRole('button', { name: 'Done' }).click();
 
   await page.locator('#new-puzzle-button').click();
   const layer = page.locator('#paw-shuffle-layer');
   await expect(layer).toBeVisible({ timeout: 15_000 });
   await expect(layer.locator('.crab-svg')).toHaveCount(1);
-  await expect(page.locator('#status-text')).toContainText('crab');
+  await expect(page.locator('#scene-caption')).toContainText('crab');
   expect(await layer.locator('.crab-crumb').count()).toBeGreaterThanOrEqual(1);
   expect(await layer.locator('.crab-discard').count()).toBeGreaterThanOrEqual(1);
   await expect(layer.locator('.crab-wave')).toHaveCount(1);
@@ -630,6 +639,9 @@ test('the robot arm drives in, picks up tiles and stacks a neat pile', async ({ 
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
   await page.locator('#shuffle-effect').selectOption('robot');
+  // The scene is described only with Describe animations on.
+  await openSettingsSection(page, 'settings-access-title');
+  await page.locator('#scene-captions-toggle').check();
   await page.getByRole('button', { name: 'Done' }).click();
 
   await page.locator('#new-puzzle-button').click();
@@ -641,7 +653,7 @@ test('the robot arm drives in, picks up tiles and stacks a neat pile', async ({ 
   await expect(layer.locator('.robot-fore')).toHaveCount(1);
   await expect(layer.locator('.robot-jaw')).toHaveCount(2);
   await expect(layer.locator('.robot-picked-tile')).toHaveCount(3);
-  await expect(page.locator('#status-text')).toContainText('neat pile');
+  await expect(page.locator('#scene-caption')).toContainText('neat pile');
   await expect(layer).toBeHidden({ timeout: 15_000 });
   await expect(page.locator('.robot-rig')).toHaveCount(0);
   await expect(page.locator('.robot-picked-tile')).toHaveCount(0);
@@ -1098,11 +1110,31 @@ test('random new puzzle animation plays a visual effect', async ({ page }) => {
   await expect(page.locator('.cell')).toHaveCount(160);
 });
 
+test('a new-puzzle animation is not described unless Describe animations is on', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
+  await page.locator('#shuffle-effect').selectOption('fish');
+  await openSettingsSection(page, 'settings-access-title');
+  await expect(page.locator('#scene-captions-toggle')).not.toBeChecked();
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  await page.locator('#new-puzzle-button').click();
+  const layer = page.locator('#paw-shuffle-layer');
+  await expect(layer).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#scene-caption')).toBeHidden();
+  await expect(page.locator('#status-text')).not.toContainText('Fish');
+  await expect(layer).toBeHidden({ timeout: 10_000 });
+});
+
 test('flying saucers beam tiles up, and with a cow, it goes too', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
   await page.locator('#shuffle-effect').selectOption('ufo');
+  // The scene is described only with Describe animations on.
+  await openSettingsSection(page, 'settings-access-title');
+  await page.locator('#scene-captions-toggle').check();
   await page.getByRole('button', { name: 'Done' }).click();
   // Every random draw low: the cow comes along.
   await page.evaluate(() => {
@@ -1115,7 +1147,7 @@ test('flying saucers beam tiles up, and with a cow, it goes too', async ({ page 
   await expect(layer.locator('.ufo')).toHaveCount(1);
   await expect(layer.locator('.ufo-cow')).toHaveCount(1);
   expect(await layer.locator('.scene-tile').count()).toBeGreaterThanOrEqual(2);
-  await expect(page.locator('#status-text')).toContainText('a cow');
+  await expect(page.locator('#scene-caption')).toContainText('a cow');
   await expect(layer).toBeHidden({ timeout: 10_000 });
   await expect(page.locator('.ufo')).toHaveCount(0);
   await expect(page.locator('.cell')).toHaveCount(160);
@@ -1334,6 +1366,9 @@ test('a holiday sleigh drops presents on the board through the snow', async ({ p
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
   await page.locator('#shuffle-effect').selectOption('sleigh');
+  // The scene is described only with Describe animations on.
+  await openSettingsSection(page, 'settings-access-title');
+  await page.locator('#scene-captions-toggle').check();
   await page.getByRole('button', { name: 'Done' }).click();
 
   await page.locator('#new-puzzle-button').click();
@@ -1343,7 +1378,7 @@ test('a holiday sleigh drops presents on the board through the snow', async ({ p
   expect(await layer.locator('.present').count()).toBeGreaterThanOrEqual(4);
   expect(await layer.locator('.snowflake').count()).toBeGreaterThanOrEqual(20);
   expect(await layer.locator('.scene-tile').count()).toBeGreaterThanOrEqual(4);
-  await expect(page.locator('#status-text')).toContainText('sleigh');
+  await expect(page.locator('#scene-caption')).toContainText('sleigh');
   await expect(layer).toBeHidden({ timeout: 10_000 });
   await expect(page.locator('.cell')).toHaveCount(160);
   await expect(page.locator('.cell.is-knocked')).toHaveCount(0);
@@ -1354,6 +1389,9 @@ test('saucers can bring tanks, and a landing saucer lets its alien out', async (
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
   await page.locator('#shuffle-effect').selectOption('ufo');
+  // The scene is described only with Describe animations on.
+  await openSettingsSection(page, 'settings-access-title');
+  await page.locator('#scene-captions-toggle').check();
   await page.getByRole('button', { name: 'Done' }).click();
   const layer = page.locator('#paw-shuffle-layer');
 
@@ -1372,10 +1410,10 @@ test('saucers can bring tanks, and a landing saucer lets its alien out', async (
     if (check === 'tanks') {
       await expect(layer.locator('.ufo-tank')).toHaveCount(2);
       expect(await layer.locator('.ufo-shell').count()).toBeGreaterThanOrEqual(3);
-      await expect(page.locator('#status-text')).toContainText('Tanks');
+      await expect(page.locator('#scene-caption')).toContainText('Tanks');
     } else {
       await expect(layer.locator('.ufo-walker')).toHaveCount(1);
-      await expect(page.locator('#status-text')).toContainText('landing');
+      await expect(page.locator('#scene-caption')).toContainText('landing');
       // The landing saucer always has an alien aboard; the others may or may not.
       await expect(layer.locator('.ufo-alien').first()).toBeAttached();
       const walkerMs = await layer.locator('.ufo-walker').evaluate((element) => {

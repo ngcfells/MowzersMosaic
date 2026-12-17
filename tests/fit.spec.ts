@@ -18,6 +18,8 @@ const ALL_ON = {
   galleryEnabled: true,
   statsEnabled: true,
   tileMarks: true,
+  sceneCaptions: true,
+  shuffleEffect: 'fish',
   patterns: true,
   showZoomButtons: true,
   holidayTheme: true,
@@ -294,6 +296,20 @@ for (const viewport of VIEWPORTS) {
           await next.click();
         }
         if (await page.locator('#tour').isVisible()) await page.locator('#tour-skip').click();
+
+        // A new-puzzle animation, described in a caption when that is on: the longest
+        // description stays inside the board's frame.
+        await page.locator('#new-puzzle-button').click();
+        await expect(page.locator('#confirm-dialog')).toBeVisible();
+        await page.locator('#confirm-ok').click();
+        const layer = page.locator('#paw-shuffle-layer');
+        await expect(layer).toBeVisible({ timeout: 15_000 });
+        if (settings?.sceneCaptions) {
+          await expect(page.locator('#scene-caption')).toBeVisible();
+          await expectFits(page, 'animation caption', '.game-card');
+        }
+        await expect(layer).toBeHidden({ timeout: 15_000 });
+        await expect(page.locator('#scene-caption')).toBeHidden();
 
         // The header folded away.
         await clickMenuItem(page, 'collapse-header-button');
