@@ -10,7 +10,7 @@ describe('fish tank', () => {
     for (const fish of plan.fishes) {
       expect(fish.travel).toBeGreaterThan(0);
       expect(fish.x).toBeLessThan(area.left);
-      expect(fish.delay + fish.duration).toBeLessThanOrEqual(FISH_TANK_MS);
+      expect(fish.delay + fish.duration).toBeLessThanOrEqual(plan.duration);
     }
     const back = planFishTank('right', area, () => 0.5);
     for (const fish of back.fishes) {
@@ -25,14 +25,14 @@ describe('fish tank', () => {
     for (const bubble of plan.bubbles) {
       expect(bubble.rise).toBeGreaterThan(0);
       expect(bubble.delay).toBeGreaterThan(0);
-      expect(bubble.delay + bubble.duration).toBeLessThanOrEqual(FISH_TANK_MS);
+      expect(bubble.delay + bubble.duration).toBeLessThanOrEqual(plan.duration);
       expect(bubble.duration).toBeGreaterThan(0);
     }
   });
 
   it('brings bubble sounds and a water swish', () => {
     const plan = planFishTank('right', area, () => 0.6);
-    expect(plan.duration).toBe(FISH_TANK_MS);
+    expect(plan.duration).toBe(FISH_TANK_MS[plan.variant]);
     expect(plan.sounds.filter((cue) => cue.sound === 'bubble').length).toBeGreaterThanOrEqual(3);
     expect(plan.sounds.some((cue) => cue.sound === 'swish')).toBe(true);
     const times = plan.sounds.map((cue) => cue.at);

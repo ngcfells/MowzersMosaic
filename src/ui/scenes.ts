@@ -6,17 +6,22 @@
  *   saucer only so the cow is easy to watch. Aliens peek out of the domes, and some runs
  *   add a twist: tanks roll in and shoot at the saucers, the saucers fight each other, or
  *   one lands on the board and its alien steps out to wave.
+ *   A fleet sends three smaller saucers at once, and in the herd variants two saucers beam
+ *   up cows, goats, horses, people or a whole farm, one after another.
  * - Mechs: two walkers stomp in from the sides and trade laser and missile fire, blasting
  *   tiles off the board, until a smokescreen covers it. The smoke thins out over the new
- *   board once it is in place (fadeSmokeScreen).
+ *   board once it is in place (fadeSmokeScreen). Some fights use only lasers or only
+ *   missiles, and in some the mechs drop in from the sky instead of walking.
  *
  * The planners are pure (they take the tile centres and a random source) so the timing
  * can be tested; the play functions only turn a plan into elements and animations.
  * Reduced motion never gets here: the app skips the shuffle altogether.
  */
-import type { SoundCue } from '../audio/engine';
+import type { SoundCue, VoiceCue, VoiceName } from '../audio/engine';
 import { clamp, lerp } from '../math';
+import { GOAT_SVG, HORSE_SVG, PERSON_LOOKS, personSvg } from './critters';
 import type { Box, Size } from './sweep';
+import type { ShuffleVariant } from './variants';
 
 export interface SceneTile {
   /** Centre of the tile on screen. */
@@ -48,7 +53,7 @@ const UFO_LAND_DWELL = 2800;
 const SHELL_FLIGHT = 380;
 const ZAP_FLIGHT = 90;
 
-export type UfoVariant = 'calm' | 'tanks' | 'fight' | 'landing';
+export type UfoVariant = ShuffleVariant<'ufo'>;
 
 /** One run in four is out of the ordinary; which twist it gets is an even pick. */
 export const UFO_TWIST_CHANCE = 0.25;
@@ -65,6 +70,21 @@ const UFO_MOVE = 450;
 const UFO_DWELL = 900;
 const UFO_COW_DWELL = 4200;
 const UFO_SECOND_LEAD = 220;
+
+export type RiderKind = Exclude<VoiceName, 'gallop'>;
+
+/** Who goes up in each herd variant: the first half with one saucer, the rest with the other. */
+export const HERDS: Partial<Record<UfoVariant, readonly RiderKind[]>> = {
+  cows: ['cow', 'cow', 'cow', 'cow', 'cow', 'cow'],
+  goats: ['goat', 'goat', 'goat', 'goat', 'goat', 'goat'],
+  horses: ['horse', 'horse', 'horse', 'horse'],
+  people: ['person', 'person', 'person', 'person', 'person', 'person'],
+  farm: ['cow', 'goat', 'person', 'horse', 'goat', 'cow'],
+};
+const HERD_DWELL = 3900;
+const HERD_LEAD = 1000;
+const RIDER_GAP = 480;
+export const RIDER_RISE_MS = 2700;
 export const UFO_LIFT_MS = 520;
 const UFO_LIFT_GAP = 100;
 const UFO_LIFTS_PER_STOP = 3;
@@ -74,12 +94,24 @@ export interface UfoLift {
   at: number;
 }
 
+export interface UfoRider {
+  kind: RiderKind;
+  /** Where it stands before the beam takes it. */
+  x: number;
+  at: number;
+  /** How high its voice is. */
+  rate: number;
+  look: number;
+}
+
 export interface UfoStop {
   x: number;
   start: number;
   end: number;
   lifts: UfoLift[];
   cow: boolean;
+  /** A herd, beamed up one after another. */
+  riders: UfoRider[];
   /** The height the saucer sets down at, when it lands at this stop. */
   land: number | null;
   /** Tiles under a landing saucer, pushed off the board as it touches down. */
@@ -132,14 +164,20 @@ export interface UfoScenePlan {
   shots: UfoShot[];
 }
 
-export function planUfoScene(stage: SceneStage, random: Random = Math.random): UfoScenePlan {
+export function planUfoScene(
+  stage: SceneStage,
+  random: Random = Math.random,
+  chosen?: UfoVariant,
+): UfoScenePlan {
   const { table, tiles } = stage;
   const width = table.right - table.left;
   const height = table.bottom - table.top;
-  const size = clampTo(width * 0.26, 70, 150);
-  const cow = random() < COW_CHANCE;
+  const size = clampTo(width * 0.26, 70, 150) * (chosen === 'fleet' ? 0.8 : 1);
+  const herd = chosen ? HERDS[chosen] : undefined;
+  const cow = random() < COW_CHANCE && !herd;
   const firstSide: 'left' | 'right' = random() < 0.5 ? 'left' : 'right';
-  const variant = ufoVariant(random());
+  const roll = random();
+  const variant = chosen ?? ufoVariant(roll);
   const single = cow && variant === 'calm' && random() < 0.5;
   const taken = new Set<number>();
 
@@ -154,7 +192,21 @@ export function planUfoScene(stage: SceneStage, random: Random = Math.random): U
     },
   ];
 
-  const activeLanes = single ? lanes.slice(0, 1) : lanes;
+  // A fleet flies three smaller saucers, one above the other, two stops each.
+  const fleet = [0.06, 0.36, 0.66].map((top, index) => ({
+    side: index % 2 === 0 ? firstSide : lanes[1]!.side,
+    lead: index * UFO_SECOND_LEAD,
+    top,
+    bottom: top + 0.31,
+    stops: index === 1 ? [0.34, 0.72] : [0.26, 0.64],
+  }));
+  const herding = lanes.map((lane, index) => ({
+    ...lane,
+    lead: index * HERD_LEAD,
+    stops: [0.28, 0.64],
+  }));
+  const activeLanes =
+    variant === 'fleet' ? fleet : herd ? herding : single ? lanes.slice(0, 1) : lanes;
   const ufos = activeLanes.map((lane, laneIndex): UfoPlan => {
     const y = table.top + height * lane.top;
     const beamTo = table.top + height * lane.bottom;
@@ -165,11 +217,23 @@ export function planUfoScene(stage: SceneStage, random: Random = Math.random): U
       if (stopIndex > 0) clock += UFO_MOVE;
       // Measured from the side it came in on, so it drifts across and back a little.
       const fraction = lane.side === 'left' ? along : 1 - along;
-      const x = table.left + width * fraction;
+      // Over the board: on a wide screen the table round it is much wider.
+      const x = lerp(stage.board?.left ?? table.left, stage.board?.right ?? table.right, fraction);
       const withCow = cow && laneIndex === 0 && stopIndex === lane.stops.length - 1;
       const landing =
         variant === 'landing' && laneIndex === 1 && stopIndex === lane.stops.length - 1;
-      const dwell = withCow ? UFO_COW_DWELL : landing ? UFO_LAND_DWELL : UFO_DWELL;
+      const half = Math.ceil((herd?.length ?? 0) / 2);
+      const boarding =
+        herd && stopIndex === lane.stops.length - 1
+          ? herd.slice(laneIndex * half, (laneIndex + 1) * half)
+          : [];
+      const dwell = withCow
+        ? UFO_COW_DWELL
+        : boarding.length > 0
+          ? HERD_DWELL
+          : landing
+            ? UFO_LAND_DWELL
+            : UFO_DWELL;
       const start = clock;
       const end = clock + dwell;
       if (landing) {
@@ -185,7 +249,7 @@ export function planUfoScene(stage: SceneStage, random: Random = Math.random): U
           )
           .map(({ index }) => index);
         for (const index of crushed) taken.add(index);
-        stops.push({ x, start, end, lifts: [], cow: false, land, crushed });
+        stops.push({ x, start, end, lifts: [], cow: false, riders: [], land, crushed });
         clock = end;
         continue;
       }
@@ -199,14 +263,21 @@ export function planUfoScene(stage: SceneStage, random: Random = Math.random): U
             tile.y <= beamTo,
         );
       const lifts: UfoLift[] = [];
-      const want = withCow ? 2 : UFO_LIFTS_PER_STOP;
+      const want = withCow || boarding.length > 0 ? 2 : UFO_LIFTS_PER_STOP;
       while (lifts.length < want && under.length > 0) {
         const [pick] = under.splice(Math.floor(random() * under.length), 1);
         if (!pick) break;
         taken.add(pick.index);
         lifts.push({ tile: pick.index, at: start + 40 + lifts.length * UFO_LIFT_GAP });
       }
-      stops.push({ x, start, end, lifts, cow: withCow, land: null, crushed: [] });
+      const riders = boarding.map((kind, index): UfoRider => ({
+        kind,
+        x: x + (index - (boarding.length - 1) / 2) * size * 0.5,
+        at: start + 80 + index * RIDER_GAP,
+        rate: 0.86 + random() * 0.34,
+        look: index + laneIndex * half,
+      }));
+      stops.push({ x, start, end, lifts, cow: withCow, riders, land: null, crushed: [] });
       clock = end;
     }
     return {
@@ -382,10 +453,18 @@ export function cowArrival(plan: UfoScenePlan): number | null {
   return null;
 }
 
+/** The voices of a herd: each one calls as the beam lifts it off its feet. */
+export function riderVoiceCues(plan: UfoScenePlan): VoiceCue[] {
+  return plan.ufos
+    .flatMap((ufo) => ufo.stops.flatMap((stop) => stop.riders))
+    .map((rider) => ({ at: rider.at + 420, voice: rider.kind, rate: rider.rate, level: 0.6 }))
+    .sort((a, b) => a.at - b.at);
+}
+
 /** How long the real cow moo lasts: it starts as the cow leaves the ground and ends as it goes in. */
 export const MOO_MS = 1300;
 
-const UFO_SVG =
+export const UFO_SVG =
   '<svg viewBox="0 0 120 56" aria-hidden="true" focusable="false">' +
   '<g class="ufo-legs"><path d="M36 36 L24 54 M84 36 L96 54 M60 40 L60 56"/>' +
   '<path d="M19 54 L29 54 M91 54 L101 54 M55 56 L65 56"/></g>' +
@@ -416,7 +495,7 @@ const ALIEN_SVG =
   '</svg>';
 
 /** A small boxy tank, facing right, its barrel raised at the sky. */
-const TANK_SVG =
+export const TANK_SVG =
   '<svg viewBox="0 0 80 50" aria-hidden="true" focusable="false">' +
   '<path class="tank-barrel" d="M44 22 L76 3" fill="none"/>' +
   '<path class="tank-hull" d="M8 30 L16 22 L64 22 L72 30 Z"/>' +
@@ -426,7 +505,7 @@ const TANK_SVG =
   '<circle cx="42" cy="38" r="5"/><circle cx="57" cy="38" r="5"/><circle cx="68" cy="38" r="5"/></g>' +
   '</svg>';
 
-const COW_SVG =
+export const COW_SVG =
   '<svg viewBox="0 0 64 44" aria-hidden="true" focusable="false">' +
   '<g class="cow-legs"><rect x="14" y="27" width="5" height="14" rx="2"/>' +
   '<rect x="22" y="28" width="5" height="13" rx="2"/>' +
@@ -442,6 +521,87 @@ const COW_SVG =
   '<circle class="cow-eye" cx="51.5" cy="10" r="1.4"/>' +
   '<circle class="cow-eye" cx="58.5" cy="10" r="1.4"/>' +
   '</svg>';
+
+/** How wide each kind of rider is drawn, as a share of its saucer, and its shape. */
+const RIDER_SHAPES: Record<RiderKind, { width: number; tall: number }> = {
+  cow: { width: 0.54, tall: 44 / 64 },
+  goat: { width: 0.42, tall: 50 / 60 },
+  horse: { width: 0.66, tall: 62 / 76 },
+  person: { width: 0.26, tall: 60 / 36 },
+};
+
+function riderSvg(rider: UfoRider): string {
+  if (rider.kind === 'cow') return COW_SVG;
+  if (rider.kind === 'goat') return GOAT_SVG;
+  if (rider.kind === 'horse') return HORSE_SVG;
+  return personSvg(rider.look % PERSON_LOOKS);
+}
+
+/** One of a herd: it stands about, kicks as the beam takes it, and tumbles up into the saucer. */
+function beamRider(layer: HTMLElement, ufo: UfoPlan, stop: UfoStop, rider: UfoRider): void {
+  const shape = RIDER_SHAPES[rider.kind];
+  const width = clampTo(ufo.size * shape.width, 20, 90);
+  const height = width * shape.tall;
+  const floor = ufo.beamTo - height * 0.4;
+  const element = fixedBox('ufo-cow ufo-rider', rider.x, floor, width, height);
+  element.dataset.rider = rider.kind;
+  element.innerHTML = riderSvg(rider);
+  layer.append(element);
+  const dx = stop.x - rider.x;
+  const rise = ufo.y + ufo.size * 0.12 - floor;
+  const lean = rider.look % 2 === 0 ? 1 : -1;
+  const turn = (degrees: number) => `rotate(${(degrees * lean).toFixed(0)}deg)`;
+  // Everyone is on the ground as the beam comes on; those still waiting shuffle their feet.
+  const wait = Math.max(1, rider.at - stop.start);
+  animate(element, [{ opacity: 0 }, { opacity: 1 }], stop.start - 260, 200);
+  if (wait > 200) {
+    animate(
+      element,
+      [{ translate: '0 0' }, { translate: `${2 * lean}px -3px`, offset: 0.5 }, { translate: '0 0' }],
+      stop.start,
+      240,
+      'ease-in-out',
+      Math.max(1, Math.floor(wait / 240)),
+      'none',
+    );
+  }
+  animate(
+    element,
+    [
+      { transform: `translate(0, 0) ${turn(0)} scale(1)` },
+      { offset: 0.3, transform: `translate(${(dx * 0.35).toFixed(1)}px, ${(rise * 0.26).toFixed(1)}px) ${turn(-16)} scale(0.98)` },
+      { offset: 0.68, transform: `translate(${(dx * 0.8).toFixed(1)}px, ${(rise * 0.66).toFixed(1)}px) ${turn(22)} scale(0.74)` },
+      { transform: `translate(${dx.toFixed(1)}px, ${rise.toFixed(1)}px) ${turn(-30)} scale(0.18)` },
+    ],
+    rider.at,
+    RIDER_RISE_MS,
+    'ease-in-out',
+    1,
+    'forwards',
+  );
+  animate(
+    element,
+    [{ visibility: 'visible' }, { visibility: 'hidden' }],
+    rider.at + RIDER_RISE_MS - 60,
+    1,
+    'linear',
+    1,
+    'forwards',
+  );
+  for (const [index, limb] of Array.from(element.querySelectorAll('.critter-limb, .cow-legs')).entries()) {
+    const swing = index % 2 === 0 ? 14 : -14;
+    animate(
+      limb,
+      limb.classList.contains('cow-legs')
+        ? [{ transform: 'translateY(0)' }, { transform: 'translateY(1.5px)' }, { transform: 'translateY(0)' }]
+        : [{ rotate: `${-swing}deg` }, { rotate: `${swing}deg` }, { rotate: `${-swing}deg` }],
+      rider.at,
+      260,
+      'ease-in-out',
+      Math.ceil(RIDER_RISE_MS / 260),
+    );
+  }
+}
 
 export function fixedBox(className: string, x: number, y: number, width: number, height: number): HTMLElement {
   const element = document.createElement('div');
@@ -526,7 +686,7 @@ function ufoFrames(ufo: UfoPlan, view: Size): Keyframe[] {
 }
 
 /** Knocks a copy of a tile off the board, away from where the blow came from. */
-function knockTile(
+export function knockTile(
   layer: HTMLElement,
   cell: HTMLElement,
   tile: SceneTile,
@@ -656,6 +816,7 @@ export function playUfoScene(
         }
       }
 
+      for (const rider of stop.riders) beamRider(layer, ufo, stop, rider);
       if (stop.cow) {
         const cowWidth = clampTo(ufo.size * 0.62, 46, 96);
         const cowHeight = cowWidth * 0.69;
@@ -935,6 +1096,8 @@ function playUfoBattle(
 
 export const MECH_MS = 3900;
 export const MECH_WALK_MS = 760;
+/** A mech that drops in lands this long after it appears. */
+export const MECH_DROP_MS = 430;
 export const MECH_FIRE_FROM = 820;
 export const MECH_FIRE_TO = 2900;
 export const SMOKE_FROM = 2750;
@@ -964,7 +1127,22 @@ export interface MechShot {
   target: { x: number; y: number };
 }
 
+/** Paint for the two mechs: body, then the darker parts. The first two are the originals. */
+export const MECH_PAINTS = [
+  ['#6f8f5a', '#4f6941'],
+  ['#b86a3c', '#8a4a26'],
+  ['#5f7fa8', '#3f5a80'],
+  ['#a8a08c', '#7a7362'],
+  ['#8c5f94', '#643f6b'],
+  ['#c9a440', '#947424'],
+] as const;
+
+export type MechVariant = ShuffleVariant<'mechs'>;
+
 export interface MechScenePlan {
+  variant: MechVariant;
+  /** Indexes into the paint jobs, always two different ones. */
+  paints: [number, number];
   duration: number;
   mechs: [MechPlan, MechPlan];
   shots: MechShot[];
@@ -995,7 +1173,11 @@ function mechAt(side: 'left' | 'right', table: Box, groundShare: number): MechPl
   };
 }
 
-export function planMechScene(stage: SceneStage, random: Random = Math.random): MechScenePlan {
+export function planMechScene(
+  stage: SceneStage,
+  random: Random = Math.random,
+  variant: MechVariant = 'duel',
+): MechScenePlan {
   const { table, tiles } = stage;
   const height = table.bottom - table.top;
   const leftFirst = random() < 0.5;
@@ -1011,7 +1193,8 @@ export function planMechScene(stage: SceneStage, random: Random = Math.random): 
     const from = ((index + (leftFirst ? 0 : 1)) % 2) as 0 | 1;
     const shooter = mechs[from];
     const other = mechs[from === 0 ? 1 : 0];
-    const kind: MechShot['kind'] = random() < 0.55 ? 'laser' : 'missile';
+    const lasers = variant === 'lasers' ? 1 : variant === 'missiles' ? 0 : 0.55;
+    const kind: MechShot['kind'] = random() < lasers ? 'laser' : 'missile';
     const at = Math.round(MECH_FIRE_FROM + index * spacing + (random() - 0.5) * spacing * 0.5);
     const hitAt = at + (kind === 'laser' ? LASER_FLIGHT : MISSILE_FLIGHT);
     const origin = kind === 'laser' ? shooter.muzzle : shooter.pod;
@@ -1042,10 +1225,14 @@ export function planMechScene(stage: SceneStage, random: Random = Math.random): 
     }
     shots.push({ from, kind, at, hitAt, tile, target });
   }
-  return { duration: MECH_MS, mechs, shots };
+  const first = Math.floor(random() * MECH_PAINTS.length) % MECH_PAINTS.length;
+  const second =
+    (first + 1 + (Math.floor(random() * (MECH_PAINTS.length - 1)) % (MECH_PAINTS.length - 1))) %
+    MECH_PAINTS.length;
+  return { variant, paints: [first, second], duration: MECH_MS, mechs, shots };
 }
 
-function mechSvg(): string {
+export function mechSvg(): string {
   return (
     '<svg viewBox="0 0 100 110" aria-hidden="true" focusable="false">' +
     '<g class="mech-leg mech-leg-back"><path d="M34 60 L30 82 L38 84 L42 62 Z"/>' +
@@ -1080,6 +1267,9 @@ export function playMechScene(
     element.className = `mech mech-${index === 0 ? 'a' : 'b'}`;
     element.style.width = `${mech.width.toFixed(1)}px`;
     element.style.height = `${mech.height.toFixed(1)}px`;
+    const paint = MECH_PAINTS[plan.paints[index] ?? index] ?? MECH_PAINTS[0];
+    element.style.setProperty('--mech-body', paint[0]);
+    element.style.setProperty('--mech-part', paint[1]);
     const body = document.createElement('div');
     body.className = 'mech-frame';
     if (mech.side === 'right') body.classList.add('is-facing-left');
@@ -1090,6 +1280,31 @@ export function playMechScene(
 
     const left = mech.x - mech.width / 2;
     const top = mech.ground - mech.height;
+    if (plan.variant === 'drop-in') {
+      // Down from the sky, a squash as the feet hit, and up straight again.
+      animate(
+        element,
+        [
+          { transform: `translate(${left.toFixed(1)}px, ${(-mech.height * 1.3).toFixed(1)}px)` },
+          { transform: `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px)` },
+        ],
+        index * 160,
+        MECH_DROP_MS,
+        'cubic-bezier(0.5, 0, 0.9, 0.5)',
+      );
+      animate(
+        body,
+        [
+          { scale: '1 1', transformOrigin: '50% 100%' },
+          { scale: '1.12 0.82', transformOrigin: '50% 100%', offset: 0.35 },
+          { scale: '1 1', transformOrigin: '50% 100%' },
+        ],
+        index * 160 + MECH_DROP_MS,
+        230,
+        'ease-out',
+      );
+      continue;
+    }
     const start = mech.side === 'left' ? -mech.width * 1.1 : view.width + mech.width * 0.1;
     animate(
       element,
@@ -1376,7 +1591,7 @@ export function ufoSoundCues(plan: UfoScenePlan): SoundCue[] {
       if (stop.land !== null) {
         cues.push({ at: stop.start + 400, sound: 'thud' });
         cues.push({ at: stop.end - 420, sound: 'hum' });
-      } else if (stop.lifts.length > 0 || stop.cow) {
+      } else if (stop.lifts.length > 0 || stop.cow || stop.riders.length > 0) {
         cues.push({ at: stop.start, sound: 'beam' });
       }
     }
@@ -1400,8 +1615,15 @@ export function ufoSoundCues(plan: UfoScenePlan): SoundCue[] {
 /** The mech fight's sounds: footsteps, pew-pew lasers, whooshing missiles, blasts. */
 export function mechSoundCues(plan: MechScenePlan): SoundCue[] {
   const cues: SoundCue[] = [];
-  for (let step = 0; step < 4; step += 1) {
-    cues.push({ at: Math.round((MECH_WALK_MS / 4) * step + 60), sound: 'stomp' });
+  if (plan.variant === 'drop-in') {
+    for (const index of [0, 1]) {
+      cues.push({ at: index * 160, sound: 'whoosh' });
+      cues.push({ at: index * 160 + MECH_DROP_MS, sound: 'stomp' });
+    }
+  } else {
+    for (let step = 0; step < 4; step += 1) {
+      cues.push({ at: Math.round((MECH_WALK_MS / 4) * step + 60), sound: 'stomp' });
+    }
   }
   for (const shot of plan.shots) {
     cues.push({ at: shot.at, sound: shot.kind === 'laser' ? 'pew' : 'whoosh' });

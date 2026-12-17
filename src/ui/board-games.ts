@@ -4,14 +4,17 @@
  * - Checkers: both sides come in from opposite edges, trade a few moves and jumps, then
  *   return to their starting squares before the new board is shown.
  * - Chess: the full set of pieces comes in from the sides and plays a short opening that
- *   ends with the screen going dark. The opening is either the Queen's Gambit, with a
- *   capture on c4, or a game where both sides castle.
+ *   ends with the screen going dark: the Queen's Gambit with a capture on c4, a game where
+ *   both sides castle, an open Sicilian, or one of two quick mates (Scholar's and Fool's)
+ *   where the beaten king falls over.
+ * - Checkers has two games, and can be played from the other side, dark first.
  *
  * The planners are pure so their board geometry and move order can be tested. The players
  * only add elements and Web Animations to the shuffle layer. Reduced motion skips them.
  */
 import type { SoundCue } from '../audio/engine';
 import { animate, fixedBox, type SceneStage } from './scenes';
+import type { ShuffleVariant } from './variants';
 
 export const BOARD_GAME_MIN = 8;
 export const CHECKERS_MS = 6200;
@@ -20,7 +23,8 @@ export const CHESS_MS = 6100;
 export type BoardGameSide = 'light' | 'dark';
 export type ChessPieceKind = 'pawn' | 'rook' | 'knight' | 'bishop' | 'queen' | 'king';
 export type BoardPieceKind = 'checker' | ChessPieceKind;
-export type ChessVariant = 'queens-gambit' | 'castling';
+export type ChessVariant = ShuffleVariant<'chess'>;
+export type CheckersVariant = ShuffleVariant<'checkers'>;
 
 export interface BoardGameSquare {
   file: number;
@@ -62,7 +66,7 @@ interface BoardGamePlanBase {
 
 export interface CheckersPlan extends BoardGamePlanBase {
   game: 'checkers';
-  variant: 'checkers';
+  variant: CheckersVariant;
   resetAt: number;
   darkAt: null;
 }
@@ -72,6 +76,8 @@ export interface ChessPlan extends BoardGamePlanBase {
   variant: ChessVariant;
   resetAt: null;
   darkAt: number;
+  /** The king that is mated and falls over, or null. */
+  fallen: { piece: string; at: number } | null;
 }
 
 export type BoardGamePlan = CheckersPlan | ChessPlan;
@@ -92,6 +98,9 @@ const CHESS_MOVE_START = 1400;
 const CHESS_MOVE_STEP = 430;
 const CHESS_MOVE_MS = 430;
 const CHESS_DARK_AT = 5500;
+/** The short games take a little longer over each move. */
+const CHESS_MATE_STEP = 520;
+const CHESS_FALL_MS = 520;
 
 const BACK_RANK: readonly ChessPieceKind[] = [
   'rook',
@@ -201,10 +210,31 @@ function move(
     : { piece, from, to, at, capture };
 }
 
-function checkersMoves(): BoardGameMove[] {
-  const light = (file: number, rank: number) => checkerId('light', file, rank);
-  const dark = (file: number, rank: number) => checkerId('dark', file, rank);
+function checkersMoves(variant: CheckersVariant): BoardGameMove[] {
+  // Dark first is the classic game seen from the other side of the board.
+  const turned = variant === 'dark-first';
+  const spot = (value: number) => (turned ? 7 - value : value);
+  const square = (file: number, rank: number) => ({ file: spot(file), rank: spot(rank) });
+  const light = (file: number, rank: number) =>
+    checkerId(turned ? 'dark' : 'light', spot(file), spot(rank));
+  const dark = (file: number, rank: number) =>
+    checkerId(turned ? 'light' : 'dark', spot(file), spot(rank));
   const at = (index: number) => CHECKERS_MOVE_START + index * CHECKERS_MOVE_STEP;
+  if (variant === 'trades') {
+    // Jump after jump: each side keeps taking back.
+    return [
+      move(light(4, 5), square(4, 5), square(3, 4), at(0)),
+      move(dark(1, 2), square(1, 2), square(2, 3), at(1)),
+      move(light(4, 5), square(3, 4), square(1, 2), at(2), dark(1, 2)),
+      move(dark(0, 1), square(0, 1), square(2, 3), at(3), light(4, 5)),
+      move(light(0, 5), square(0, 5), square(1, 4), at(4)),
+      move(dark(0, 1), square(2, 3), square(0, 5), at(5), light(0, 5)),
+      move(light(2, 5), square(2, 5), square(3, 4), at(6)),
+      move(dark(5, 2), square(5, 2), square(4, 3), at(7)),
+      move(light(2, 5), square(3, 4), square(5, 2), at(8), dark(5, 2)),
+      move(dark(6, 1), square(6, 1), square(4, 3), at(9), light(2, 5)),
+    ];
+  }
   return [
     move(light(2, 5), square(2, 5), square(1, 4), at(0)),
     move(dark(3, 2), square(3, 2), square(2, 3), at(1)),
@@ -221,8 +251,8 @@ function checkersMoves(): BoardGameMove[] {
   ];
 }
 
-function checkersPlan(stage: SceneStage): CheckersPlan {
-  const moves = checkersMoves();
+function checkersPlan(stage: SceneStage, variant: CheckersVariant): CheckersPlan {
+  const moves = checkersMoves(variant);
   const lastEnd = (moves.at(-1)?.at ?? CHECKERS_MOVE_START) + CHECKERS_MOVE_MS;
   const resetAt = lastEnd + 300;
   const cues: SoundCue[] = [
@@ -234,7 +264,7 @@ function checkersPlan(stage: SceneStage): CheckersPlan {
   }
   return {
     game: 'checkers',
-    variant: 'checkers',
+    variant,
     geometry: geometryFor(stage),
     pieces: checkersPieces(),
     moves,
@@ -274,7 +304,8 @@ function castlingMoves(): BoardGameMove[] {
     move(piece('light', 'pawn', 4), square(4, 6), square(4, 4), at(0)),
     move(piece('dark', 'pawn', 4), square(4, 1), square(4, 3), at(1)),
     move(piece('light', 'knight', 6), square(6, 7), square(5, 5), at(2)),
-    move(piece('dark', 'knight', 1), square(1, 0), square(2, 2), at(3)),
+    // The king's knight, not the queen's: it has to leave g8 before Black can castle.
+    move(piece('dark', 'knight', 6), square(6, 0), square(5, 2), at(3)),
     move(piece('light', 'bishop', 5), square(5, 7), square(2, 4), at(4)),
     move(piece('dark', 'bishop', 5), square(5, 0), square(2, 3), at(5)),
     // Both kings castle. The king and rook move at the same moment.
@@ -286,14 +317,69 @@ function castlingMoves(): BoardGameMove[] {
   ];
 }
 
-function chessPlan(stage: SceneStage, random: () => number): ChessPlan {
-  const variant = pickChessVariant(random);
-  const moves = variant === 'queens-gambit' ? queensGambitMoves() : castlingMoves();
+/** e4 c5, Nf3 d6, d4 cxd4, Nxd4 Nf6, Nc3. */
+function sicilianMoves(): BoardGameMove[] {
+  const at = (index: number) => CHESS_MOVE_START + index * CHESS_MOVE_STEP;
+  return [
+    move(chessId('light', 'pawn', 4), square(4, 6), square(4, 4), at(0)),
+    move(chessId('dark', 'pawn', 2), square(2, 1), square(2, 3), at(1)),
+    move(chessId('light', 'knight', 6), square(6, 7), square(5, 5), at(2)),
+    move(chessId('dark', 'pawn', 3), square(3, 1), square(3, 2), at(3)),
+    move(chessId('light', 'pawn', 3), square(3, 6), square(3, 4), at(4)),
+    move(chessId('dark', 'pawn', 2), square(2, 3), square(3, 4), at(5), chessId('light', 'pawn', 3)),
+    move(chessId('light', 'knight', 6), square(5, 5), square(3, 4), at(6), chessId('dark', 'pawn', 2)),
+    move(chessId('dark', 'knight', 6), square(6, 0), square(5, 2), at(7)),
+    move(chessId('light', 'knight', 1), square(1, 7), square(2, 5), at(8)),
+  ];
+}
+
+/** e4 e5, Bc4 Nc6, Qh5 Nf6, Qxf7 mate. */
+function scholarsMateMoves(): BoardGameMove[] {
+  const at = (index: number) => CHESS_MOVE_START + index * CHESS_MATE_STEP;
+  return [
+    move(chessId('light', 'pawn', 4), square(4, 6), square(4, 4), at(0)),
+    move(chessId('dark', 'pawn', 4), square(4, 1), square(4, 3), at(1)),
+    move(chessId('light', 'bishop', 5), square(5, 7), square(2, 4), at(2)),
+    move(chessId('dark', 'knight', 1), square(1, 0), square(2, 2), at(3)),
+    move(chessId('light', 'queen', 3), square(3, 7), square(7, 3), at(4)),
+    move(chessId('dark', 'knight', 6), square(6, 0), square(5, 2), at(5)),
+    move(chessId('light', 'queen', 3), square(7, 3), square(5, 1), at(6), chessId('dark', 'pawn', 5)),
+  ];
+}
+
+/** f3 e5, g4 Qh4 mate: the shortest game there is. */
+function foolsMateMoves(): BoardGameMove[] {
+  const at = (index: number) => CHESS_MOVE_START + index * CHESS_MATE_STEP;
+  return [
+    move(chessId('light', 'pawn', 5), square(5, 6), square(5, 5), at(0)),
+    move(chessId('dark', 'pawn', 4), square(4, 1), square(4, 3), at(1)),
+    move(chessId('light', 'pawn', 6), square(6, 6), square(6, 4), at(2)),
+    move(chessId('dark', 'queen', 3), square(3, 0), square(7, 4), at(3)),
+  ];
+}
+
+const CHESS_MOVES: Record<ChessVariant, () => BoardGameMove[]> = {
+  'queens-gambit': queensGambitMoves,
+  castling: castlingMoves,
+  sicilian: sicilianMoves,
+  'scholars-mate': scholarsMateMoves,
+  'fools-mate': foolsMateMoves,
+};
+
+function chessPlan(stage: SceneStage, variant: ChessVariant): ChessPlan {
+  const moves = CHESS_MOVES[variant]();
+  const lastEnd = (moves.at(-1)?.at ?? CHESS_MOVE_START) + CHESS_MOVE_MS;
+  // A mate is followed by the beaten king falling over, and a moment to see it.
+  const loser =
+    variant === 'scholars-mate' ? 'dark' : variant === 'fools-mate' ? 'light' : null;
+  const fallen = loser ? { piece: chessId(loser, 'king', 4), at: lastEnd + 150 } : null;
+  const darkAt = fallen ? fallen.at + CHESS_FALL_MS + 350 : CHESS_DARK_AT;
   const cues: SoundCue[] = [
     { at: 120, sound: 'whoosh' },
     { at: 650, sound: 'swish' },
-    { at: CHESS_DARK_AT, sound: 'rumble' },
+    { at: darkAt, sound: 'rumble' },
   ];
+  if (fallen) cues.push({ at: fallen.at + CHESS_FALL_MS * 0.6, sound: 'thud' });
   for (const item of moves) {
     cues.push({ at: item.at + 80, sound: item.capture === undefined ? 'thud' : 'pop' });
   }
@@ -304,21 +390,26 @@ function chessPlan(stage: SceneStage, random: () => number): ChessPlan {
     pieces: chessPieces(),
     moves,
     resetAt: null,
-    darkAt: CHESS_DARK_AT,
-    duration: CHESS_MS,
+    darkAt,
+    fallen,
+    duration: darkAt + (CHESS_MS - CHESS_DARK_AT),
     soundCues: cues,
   };
 }
 
-export function planCheckersScene(stage: SceneStage): CheckersPlan {
-  return checkersPlan(stage);
+export function planCheckersScene(
+  stage: SceneStage,
+  variant: CheckersVariant = 'classic',
+): CheckersPlan {
+  return checkersPlan(stage, variant);
 }
 
 export function planChessScene(
   stage: SceneStage,
   random: () => number = Math.random,
+  variant: ChessVariant = pickChessVariant(random),
 ): ChessPlan {
-  return chessPlan(stage, random);
+  return chessPlan(stage, variant);
 }
 
 const GLYPHS: Record<ChessPieceKind, string> = {
@@ -549,6 +640,23 @@ function playBoardGame(
       );
     }
   } else {
+    const king = plan.fallen ? elements.get(plan.fallen.piece) : undefined;
+    if (king && plan.fallen) {
+      animate(
+        king,
+        [
+          { rotate: '0deg' },
+          { rotate: '98deg', offset: 0.6 },
+          { rotate: '84deg', offset: 0.8 },
+          { rotate: '90deg' },
+        ],
+        plan.fallen.at,
+        CHESS_FALL_MS,
+        'ease-in',
+        1,
+        'forwards',
+      );
+    }
     const dark = document.createElement('div');
     dark.className = 'board-game-dark';
     layer.append(dark);

@@ -4,6 +4,9 @@
  * The dog stands just below the screen: its tail rises over the bottom edge,
  * wags from side to side across the board, then drops out of sight again. The
  * base of the tail is never on screen.
+ *
+ * Variants: one dog, two dogs side by side, or one very excited dog that wags faster.
+ * Every dog has its own coat.
  */
 import { svgNumber } from '../math';
 import {
@@ -18,6 +21,7 @@ import {
   ramp,
   smoothstep,
 } from './sweep';
+import type { ShuffleVariant } from './variants';
 
 export const DOG_TAIL_TIMELINE = {
   riseEnd: 460,
@@ -29,6 +33,28 @@ export const DOG_TAIL_TIMELINE = {
 
 /** The dog's tail starts a moment after the shuffle begins. */
 export const DOG_TAIL_LEAD_MS = 120;
+
+/** A dog's coat: fur, the lighter streaks, the tip of the tail and the outline. */
+export interface DogCoat {
+  id: string;
+  fur: string;
+  streak: string;
+  tip: string;
+  line: string;
+}
+
+export const DOG_COATS: readonly DogCoat[] = [
+  { id: 'golden', fur: '#c98f58', streak: '#e6bd8a', tip: '#f8ecd9', line: '#5a3a22' },
+  { id: 'black', fur: '#3a3734', streak: '#6a645e', tip: '#f4efe6', line: '#14120f' },
+  { id: 'husky', fur: '#8d949b', streak: '#c3c9ce', tip: '#fbfbf9', line: '#3a3f45' },
+  { id: 'chocolate', fur: '#6f4630', streak: '#a1724f', tip: '#8a5a3d', line: '#2f1c12' },
+  { id: 'red-setter', fur: '#a9522a', streak: '#d88a55', tip: '#c86c3b', line: '#4d2110' },
+  { id: 'white', fur: '#f3ede1', streak: '#ffffff', tip: '#fffdf8', line: '#84796a' },
+];
+
+export function pickDogCoat(roll: number): DogCoat {
+  return DOG_COATS[clamp(Math.floor(roll * DOG_COATS.length), 0, DOG_COATS.length - 1)]!;
+}
 
 interface TailShape {
   thickness: number;
@@ -80,7 +106,7 @@ function tailPoint(u: number, ld: number): TailPoint {
 }
 
 /** The tail, drawn pointing right from its base at the left-hand end, curling upward. */
-export function dogTailSvg(shape: TailShape): string {
+export function dogTailSvg(shape: TailShape, coat?: DogCoat): string {
   const ld = shape.length / shape.unit;
   const steps = 120;
   const tipFrom = 0.78;
@@ -136,7 +162,12 @@ export function dogTailSvg(shape: TailShape): string {
 
   return (
     `<svg class="dog-tail-svg" viewBox="0 0 ${num(ld)} 100" preserveAspectRatio="none" ` +
-    `aria-hidden="true" focusable="false">` +
+    `aria-hidden="true" focusable="false"` +
+    (coat
+      ? ` data-coat="${coat.id}" style="--dog-fur:${coat.fur};--dog-streak:${coat.streak};` +
+        `--dog-tip:${coat.tip};--dog-line:${coat.line}"`
+      : '') +
+    `>` +
     `<g class="dog-halo">${body}</g>` +
     `<g class="dog-outline">${body}</g>` +
     `<g class="dog-fur">${body}</g>` +
@@ -151,6 +182,8 @@ interface TailMotion {
   fullPivot: number;
   /** Swing in degrees either side of the lean. */
   amplitude: number;
+  /** Full wags before it drops out of sight. */
+  cycles: number;
   /** Rest angle in degrees: the tail leans a little towards the board. */
   lean: number;
 }
@@ -162,7 +195,7 @@ export function dogTailPose(local: number, motion: TailMotion): SweepPose {
   const extension = rise * (1 - leave);
   const progress = ramp(local, t.wag[0], t.wag[1]);
   const envelope = smoothstep(ramp(progress, 0, 0.14)) * (1 - smoothstep(ramp(progress, 0.86, 1)));
-  const wag = Math.sin(2 * Math.PI * t.cycles * progress);
+  const wag = Math.sin(2 * Math.PI * motion.cycles * progress);
   return {
     pivot: lerp(motion.hiddenPivot, motion.fullPivot, extension),
     swing: motion.lean * extension + motion.amplitude * envelope * wag,
@@ -175,10 +208,43 @@ export interface DogTailPlanOptions {
   side: 'left' | 'right';
   area: Box;
   view: Size;
+  coat?: DogCoat;
+  /** Full wags before it drops out of sight; DOG_TAIL_TIMELINE.cycles by default. */
+  cycles?: number;
+  /** Milliseconds after the shuffle starts; DOG_TAIL_LEAD_MS by default. */
+  start?: number;
+}
+
+/** The tails of one run: one dog, two dogs side by side, or one that wags faster. */
+export function planDogTails(
+  variant: ShuffleVariant<'dog'>,
+  area: Box,
+  view: Size,
+  random: () => number = Math.random,
+): SweepActor[] {
+  const side = random() < 0.5 ? 'left' : 'right';
+  const coat = pickDogCoat(random());
+  if (variant === 'excited') return [planDogTail({ side, area, view, coat, cycles: 5 })];
+  const first = planDogTail({ side, area, view, coat });
+  if (variant !== 'two-tails') return [first];
+  // The friend always has a different coat.
+  const step = 1 + Math.floor(random() * (DOG_COATS.length - 1));
+  const friend = DOG_COATS[(DOG_COATS.indexOf(coat) + step) % DOG_COATS.length]!;
+  return [
+    first,
+    planDogTail({
+      side: side === 'left' ? 'right' : 'left',
+      area,
+      view,
+      coat: friend,
+      start: DOG_TAIL_LEAD_MS + 260,
+    }),
+  ];
 }
 
 export function planDogTail(options: DogTailPlanOptions): SweepActor {
-  const { side, area, view } = options;
+  const { side, area, view, coat } = options;
+  const cycles = options.cycles ?? DOG_TAIL_TIMELINE.cycles;
   const areaWidth = area.right - area.left;
   const areaHeight = area.bottom - area.top;
   const thickness = clamp(0.22 * Math.min(areaWidth, areaHeight), 56, 112);
@@ -191,11 +257,12 @@ export function planDogTail(options: DogTailPlanOptions): SweepActor {
     fullPivot: reach - length,
     amplitude: (Math.asin(clamp(amplitudePx / length, 0, 0.5)) * 180) / Math.PI,
     lean: side === 'left' ? 7 : -7,
+    cycles,
   };
   const shape: TailShape = { thickness, length, unit: thickness / 100 };
   return {
     kind: 'dog-tail',
-    start: DOG_TAIL_LEAD_MS,
+    start: options.start ?? DOG_TAIL_LEAD_MS,
     duration: DOG_TAIL_TIMELINE.duration,
     length,
     thickness,
@@ -204,9 +271,9 @@ export function planDogTail(options: DogTailPlanOptions): SweepActor {
     // The tail curls towards screen-left when drawn unmirrored, so a dog on the left flips it.
     mirror: side === 'left',
     // Peak speed of the tip is about amplitude * 2 * pi * wags per second.
-    refSpeed: Math.max(600, amplitudePx * 2 * Math.PI * (DOG_TAIL_TIMELINE.cycles / 1.34) * 0.75),
+    refSpeed: Math.max(600, amplitudePx * 2 * Math.PI * (cycles / 1.34) * 0.75),
     halfWidth: (distance: number) => (tailWidth(clamp(distance / length, 0, 1)) / 2) * shape.unit,
     pose: (local: number) => dogTailPose(local, motion),
-    svg: () => dogTailSvg(shape),
+    svg: () => dogTailSvg(shape, coat),
   } satisfies SweepActor;
 }

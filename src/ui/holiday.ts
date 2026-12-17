@@ -7,12 +7,17 @@
  * - Holiday win effect: snow falls while the sleigh flies across the sky and back, leaving
  *   a trail of sparkles.
  *
+ * Sleigh variants: across and back, two sleighs crossing over the board, or a flight through a
+ * blizzard with a trail of sparkles. Win variants: the sleigh, falling ornaments, or a string
+ * of lights that comes on along the top of the page.
+ *
  * The planner is pure (tile centres and a random source in, timings out) so it can be tested.
  * Reduced motion never gets here: the app skips the shuffle and the win effects.
  */
 import type { SoundCue } from '../audio/engine';
 import { clamp, lerp } from '../math';
 import type { Size } from './sweep';
+import type { ShuffleVariant, WinVariant } from './variants';
 import { animate, fixedBox, tileCopy, type SceneStage } from './scenes';
 
 type Random = () => number;
@@ -26,6 +31,8 @@ const SACK_AT = 22 / 300;
 export const SLEIGH_MS = 3900;
 const PASS_MS = 1750;
 const SECOND_PASS_AT = 1900;
+const CROSSING_PASS_MS = 2900;
+const CROSSING_SECOND_AT = 600;
 export const PRESENT_FALL_MS = 560;
 /** A present keeps a little of the sleigh's speed as it falls. */
 const CARRY = 0.35;
@@ -55,7 +62,10 @@ export interface PresentDrop {
   color: number;
 }
 
+export type SleighVariant = ShuffleVariant<'sleigh'>;
+
 export interface SleighScenePlan {
+  variant: SleighVariant;
   duration: number;
   passes: SleighPass[];
   drops: PresentDrop[];
@@ -95,21 +105,28 @@ function passAcross(
   return { side, width, y, swoop, enterAt, exitAt: enterAt + duration, fromX, toX };
 }
 
-export function planSleighScene(stage: SceneStage, random: Random = Math.random): SleighScenePlan {
+export function planSleighScene(
+  stage: SceneStage,
+  random: Random = Math.random,
+  variant: SleighVariant = 'there-and-back',
+): SleighScenePlan {
   const { table, tiles, view } = stage;
   const width = table.right - table.left;
   const height = table.bottom - table.top;
-  const teamWidth = clampTo(width * 0.62, 190, 420);
+  // Two sleighs that cross are smaller and slower, so both can be followed.
+  const crossing = variant === 'crossing';
+  const teamWidth = clampTo(width * (crossing ? 0.5 : 0.62), crossing ? 160 : 190, 420);
+  const passMs = crossing ? CROSSING_PASS_MS : PASS_MS;
   const first: 'left' | 'right' = random() < 0.5 ? 'left' : 'right';
   const passes = [
-    passAcross(first, teamWidth, table.top + height * 0.08, height * 0.08, 0, PASS_MS, view),
+    passAcross(first, teamWidth, table.top + height * 0.08, height * 0.08, 0, passMs, view),
     passAcross(
       first === 'left' ? 'right' : 'left',
       teamWidth,
       table.top + height * 0.42,
       height * 0.1,
-      SECOND_PASS_AT,
-      PASS_MS,
+      crossing ? CROSSING_SECOND_AT : SECOND_PASS_AT,
+      passMs,
       view,
     ),
   ];
@@ -170,7 +187,7 @@ export function planSleighScene(stage: SceneStage, random: Random = Math.random)
       });
     }
   }
-  return { duration: SLEIGH_MS, passes, drops };
+  return { variant, duration: SLEIGH_MS, passes, drops };
 }
 
 /* ------------------------------------------------------------------ drawing */
@@ -308,13 +325,15 @@ export function addSnow(
   duration: number,
   count: number,
   random: Random = Math.random,
+  /** How hard the wind blows: 1 is a gentle sway. */
+  wind = 1,
 ): void {
   for (let index = 0; index < count; index += 1) {
     const size = 3 + random() * 6;
     const x = ((index + random()) / count) * view.width;
     const startY = -20 + (random() * 1.1 - 0.4) * view.height;
     const fall = view.height * (0.45 + random() * 0.4) * (duration / 4000);
-    const sway = 10 + random() * 26;
+    const sway = (10 + random() * 26) * wind;
     const flake = fixedBox('snowflake', x, Math.max(-20, startY), size, size);
     if (size > 7) flake.classList.add('is-big');
     layer.append(flake);
@@ -342,8 +361,10 @@ export function playSleighScene(
   cells: readonly HTMLElement[],
 ): Set<HTMLElement> {
   const taken = new Set<HTMLElement>();
-  addSnow(layer, stage.view, plan.duration, clampTo(Math.round(stage.view.width / 14), 26, 60));
-  for (const pass of plan.passes) flyPass(layer, pass, false);
+  const blizzard = plan.variant === 'blizzard';
+  const flakes = clampTo(Math.round(stage.view.width / 14), 26, 60);
+  addSnow(layer, stage.view, plan.duration, flakes * (blizzard ? 3 : 1), Math.random, blizzard ? 3 : 1);
+  for (const pass of plan.passes) flyPass(layer, pass, blizzard);
 
   for (const drop of plan.drops) {
     const tile = stage.tiles[drop.tile];
@@ -447,12 +468,101 @@ export function sleighSoundCues(plan: SleighScenePlan): SoundCue[] {
   return cues.sort((a, b) => a.at - b.at);
 }
 
+const ORNAMENT_COLORS = ['#d23a3a', '#2e8b57', '#e9b23d', '#3b6fd1', '#b04a9a'] as const;
+
+/** Glass ornaments come down on their threads, swing, and are drawn up again. */
+function dropOrnaments(layer: HTMLElement, view: Size, random: Random): void {
+  const count = clampTo(Math.round(view.width / 90), 5, 13);
+  for (let index = 0; index < count; index += 1) {
+    const size = clampTo(view.width / 16, 30, 58) * (0.75 + random() * 0.5);
+    const thread = view.height * (0.12 + random() * 0.34);
+    const x = ((index + 0.5) / count) * view.width;
+    const hang = fixedBox('ornament', x, (thread + size) / 2, size, thread + size);
+    hang.style.setProperty('--ornament', ORNAMENT_COLORS[index % ORNAMENT_COLORS.length] ?? '#d23a3a');
+    hang.innerHTML = '<span class="ornament-thread"></span><span class="ornament-ball"></span>';
+    layer.append(hang);
+    const up = `0 ${(-(thread + size) * 1.15).toFixed(1)}px`;
+    const start = 200 + random() * 1100;
+    animate(
+      hang,
+      [
+        { translate: up, easing: 'cubic-bezier(0.3, 1.4, 0.5, 1)' },
+        { translate: '0 0', offset: 0.2 },
+        { translate: '0 0', offset: 0.84, easing: 'ease-in' },
+        { translate: up },
+      ],
+      start,
+      HOLIDAY_WIN_MS - start - 200,
+    );
+    const swing = 4 + random() * 6;
+    animate(
+      hang,
+      [{ rotate: `${-swing}deg` }, { rotate: `${swing}deg` }, { rotate: `${-swing}deg` }],
+      0,
+      1900 + random() * 900,
+      'ease-in-out',
+      4,
+    );
+  }
+}
+
+/** Two sagging strings of coloured bulbs light up one by one, twinkle, and go out. */
+function hangLights(layer: HTMLElement, view: Size): void {
+  for (const [row, top] of [0.04, 0.2].entries()) {
+    const bulbs = clampTo(Math.round(view.width / 44), 8, 30);
+    for (let index = 0; index <= bulbs; index += 1) {
+      const along = index / bulbs;
+      const spans = 3;
+      const sag = Math.abs(Math.sin(along * Math.PI * spans)) * view.height * 0.06;
+      const y = view.height * top + sag;
+      const bulb = fixedBox('light-bulb', along * view.width, y, 16, 24);
+      const color = ORNAMENT_COLORS[(index + row) % ORNAMENT_COLORS.length] ?? '#d23a3a';
+      bulb.style.setProperty('--bulb', color);
+      layer.append(bulb);
+      // Lit from one side to the other, the second string from the far side.
+      const on = 200 + (row === 0 ? along : 1 - along) * 1500;
+      animate(
+        bulb,
+        [
+          { opacity: 0, scale: '0.4' },
+          { opacity: 1, scale: '1.15', offset: 0.06 },
+          { opacity: 1, scale: '1', offset: 0.92 },
+          { opacity: 0, scale: '0.9' },
+        ],
+        on,
+        HOLIDAY_WIN_MS - on - 100,
+      );
+      animate(
+        bulb,
+        [{ filter: 'brightness(1.25)' }, { filter: 'brightness(0.7)' }, { filter: 'brightness(1.25)' }],
+        on + (index % 3) * 260,
+        900,
+        'ease-in-out',
+        6,
+      );
+    }
+  }
+}
+
 /** How long the holiday win effect runs. */
 export const HOLIDAY_WIN_MS = 7600;
 
 /** The win effect: snow, and the sleigh flying across the sky and back with a sparkle trail. */
-export function playHolidayWin(layer: HTMLElement, view: Size, random: Random = Math.random): void {
+export function playHolidayWin(
+  layer: HTMLElement,
+  view: Size,
+  random: Random = Math.random,
+  variant: WinVariant<'holiday'> = 'there-and-back',
+): void {
   addSnow(layer, view, HOLIDAY_WIN_MS, clampTo(Math.round(view.width / 11), 34, 90), random);
+  if (variant === 'ornaments') {
+    dropOrnaments(layer, view, random);
+    return;
+  }
+  if (variant === 'lights') {
+    hangLights(layer, view);
+    return;
+  }
   const width = clampTo(view.width * 0.42, 190, 380);
   const first: 'left' | 'right' = random() < 0.5 ? 'left' : 'right';
   flyPass(layer, passAcross(first, width, view.height * 0.14, view.height * 0.06, 300, 2900, view), true);

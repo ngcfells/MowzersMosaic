@@ -1,0 +1,85 @@
+/**
+ * The variants of every animation. Each time an animation plays, one of its variants is
+ * picked at random, never the one that animation played last, so two new puzzles (or two
+ * wins) in a row do not look the same. The first variant of each list is the original.
+ */
+import type { RandomWinEffect, ShuffleEffect } from './settings';
+
+export const SHUFFLE_VARIANTS = {
+  paws: ['pair', 'ambush', 'big-paw', 'three-paws'],
+  dog: ['one-tail', 'two-tails', 'excited'],
+  gust: ['leaves', 'blossom', 'whirlwind', 'changing-wind'],
+  fish: ['staggered', 'school', 'parade', 'both-ways', 'chase'],
+  robot: ['stack', 'line', 'toss'],
+  crab: ['solo', 'pair', 'hungry'],
+  ufo: ['calm', 'tanks', 'fight', 'landing', 'fleet', 'cows', 'goats', 'horses', 'people', 'farm'],
+  mechs: ['duel', 'lasers', 'missiles', 'drop-in'],
+  checkers: ['classic', 'trades', 'dark-first'],
+  chess: ['queens-gambit', 'castling', 'sicilian', 'scholars-mate', 'fools-mate'],
+  hippos: ['four', 'two', 'marbles', 'giant'],
+  hotair: ['lift-off', 'race', 'sandbags'],
+  biplanes: ['barnstorm', 'dogfight', 'banner'],
+  helicopters: ['airlift', 'downwash'],
+  battle: [
+    'helicopters-and-tanks',
+    'helicopters-and-saucers',
+    'helicopters-and-mechs',
+    'biplanes-and-saucers',
+    'biplanes-and-tanks',
+    'biplanes-and-mechs',
+    'tanks-and-mechs',
+    'everyone',
+  ],
+  joust: ['two-passes', 'unseated', 'tourney'],
+  sleigh: ['there-and-back', 'crossing', 'blizzard'],
+  tiles: ['wave', 'ripple', 'diagonal', 'popcorn'],
+} as const satisfies Record<Exclude<ShuffleEffect, 'random' | 'none'>, readonly string[]>;
+
+export const WIN_VARIANTS = {
+  confetti: ['rain', 'cannons', 'streamers'],
+  stars: ['shower', 'crossing', 'comet'],
+  fireworks: ['rings', 'willow', 'hearts', 'finale'],
+  sparkles: ['twinkle', 'halo', 'sweep'],
+  stamp: ['solved', 'bravo', 'double'],
+  splat: ['splash', 'rainbow', 'splatter'],
+  wave: ['roll', 'from-the-middle', 'there-and-back'],
+  reveal: ['develop', 'tile-by-tile', 'snapshot'],
+  balloons: ['bunch', 'hearts', 'big-and-small', 'hot-air'],
+  saucers: ['waltz', 'formation', 'cow-toss'],
+  airshow: ['loops', 'heart', 'banner'],
+  holiday: ['there-and-back', 'ornaments', 'lights'],
+} as const satisfies Record<RandomWinEffect | 'holiday', readonly string[]>;
+
+export type ShuffleVariant<K extends keyof typeof SHUFFLE_VARIANTS> =
+  (typeof SHUFFLE_VARIANTS)[K][number];
+export type WinVariant<K extends keyof typeof WIN_VARIANTS> = (typeof WIN_VARIANTS)[K][number];
+
+/** An even pick from the list, leaving out `previous` when there is anything else. */
+export function pickVariant<T extends string>(
+  variants: readonly T[],
+  previous?: string,
+  random: () => number = Math.random,
+): T {
+  const fresh = variants.filter((variant) => variant !== previous);
+  const pool = fresh.length > 0 ? fresh : variants;
+  return pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))] as T;
+}
+
+/** Picks variants and remembers the last one of each animation. */
+export class VariantPicker {
+  private readonly last = new Map<string, string>();
+
+  shuffle<K extends keyof typeof SHUFFLE_VARIANTS>(kind: K): ShuffleVariant<K> {
+    return this.pick(`shuffle:${kind}`, SHUFFLE_VARIANTS[kind] as readonly ShuffleVariant<K>[]);
+  }
+
+  win<K extends keyof typeof WIN_VARIANTS>(kind: K): WinVariant<K> {
+    return this.pick(`win:${kind}`, WIN_VARIANTS[kind] as readonly WinVariant<K>[]);
+  }
+
+  private pick<T extends string>(key: string, variants: readonly T[]): T {
+    const variant = pickVariant(variants, this.last.get(key));
+    this.last.set(key, variant);
+    return variant;
+  }
+}

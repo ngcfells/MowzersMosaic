@@ -6,12 +6,18 @@
  * moves on. When it reaches the far side, a wave rises over the board and the crab and
  * ends the scene; the app swaps in the new board as the water covers everything.
  *
+ * Variants: one crab, two crabs that come in from both sides and share the board, or one very
+ * hungry crab that hurries and eats more.
+ *
  * The planner is pure (the visible tiles and a random source in, timings out) so it can
  * be tested. Reduced motion never gets here: the app skips the shuffle.
  */
 import type { SoundCue } from '../audio/engine';
 import { animate, fixedBox, tileCopy, type SceneStage } from './scenes';
 import { clamp } from './sweep';
+import type { ShuffleVariant } from './variants';
+
+export type CrabVariant = ShuffleVariant<'crab'>;
 
 export const CRAB_ENTER = 1000;
 /** Time between two stops of the walk. */
@@ -19,6 +25,16 @@ export const CRAB_STEP = 800;
 /** Time from a stop to the bite. */
 export const CRAB_BITE = 200;
 export const WAVE_MS = 2200;
+/** A hungry crab takes less time between bites. */
+export const CRAB_HURRY = 460;
+
+/** Shell colours: the top, its edge, the claws and the legs. The first is the original. */
+const CRAB_SHELLS = [
+  ['#e0693f', '#b8402a', '#ef8a5c', '#c4522f'],
+  ['#4f8fb8', '#2c5f86', '#7db6d6', '#3a749c'],
+  ['#9a6fb5', '#6b4488', '#bd97d3', '#7f55a0'],
+  ['#d9a441', '#9c6d1f', '#eec676', '#b5832e'],
+] as const;
 
 export interface CrabStop {
   /** Index into the stage tiles. */
@@ -32,11 +48,22 @@ export interface CrabStop {
   leave: number;
 }
 
-export interface CrabScenePlan {
-  duration: number;
+export interface CrabWalk {
   side: 'left' | 'right';
-  /** Width of the crab in pixels. */
+  stops: CrabStop[];
+  /** Index into the shell colours. */
+  shell: number;
+}
+
+export interface CrabScenePlan {
+  variant: CrabVariant;
+  duration: number;
+  /** The side the first crab comes in from. */
+  side: 'left' | 'right';
+  /** Width of a crab in pixels. */
   size: number;
+  crabs: CrabWalk[];
+  /** Every crab's stops together. */
   stops: CrabStop[];
   /** When the wave starts to rise, and how long it takes to cover the board. */
   waveFrom: number;
@@ -48,35 +75,40 @@ export interface CrabScenePlan {
 export function planCrabScene(
   stage: SceneStage,
   random: () => number = Math.random,
+  variant: CrabVariant = 'solo',
 ): CrabScenePlan {
   const side: 'left' | 'right' = random() < 0.5 ? 'left' : 'right';
   const { tiles, table } = stage;
-  const size = clamp(Math.min(table.right - table.left, table.bottom - table.top) * 0.26, 70, 132);
-  const order = tiles
-    .map((tile, index) => ({ tile, index }))
-    .sort((a, b) => a.tile.x - b.tile.x || a.tile.y - b.tile.y);
-  if (side === 'right') order.reverse();
-  const count = clamp(Math.round(order.length * 0.18), 6, 9);
-  const stops: CrabStop[] = [];
-
-  for (let step = 0; step < count && order.length > 0; step += 1) {
-    const from = Math.floor((step * order.length) / count);
-    const to = Math.max(from + 1, Math.floor(((step + 1) * order.length) / count));
-    // Alternate high and low in each column band, so the crab zig-zags over the board.
-    const band = order.slice(from, to).sort((a, b) => a.tile.y - b.tile.y);
-    const share = step % 2 === 0 ? 0.25 : 0.72;
-    const pick = band[clamp(Math.round((band.length - 1) * share), 0, band.length - 1)];
-    if (!pick) continue;
-    const at = CRAB_ENTER + stops.length * CRAB_STEP;
-    stops.push({
-      tile: pick.index,
-      x: pick.tile.x,
-      y: pick.tile.y,
-      at,
-      bite: at + CRAB_BITE,
-      leave: at + CRAB_BITE + 80,
-    });
-  }
+  const pair = variant === 'pair';
+  const full = clamp(Math.min(table.right - table.left, table.bottom - table.top) * 0.26, 70, 132);
+  const size = pair ? full * 0.82 : full;
+  const middle = (table.top + table.bottom) / 2;
+  const spots = tiles.map((tile, index) => ({ tile, index }));
+  const shell = Math.floor(random() * CRAB_SHELLS.length) % CRAB_SHELLS.length;
+  // Two crabs share the board, one above the middle and one below, walking opposite ways.
+  const crabs: CrabWalk[] = pair
+    ? [
+        { side, shell, stops: walk(spots.filter(({ tile }) => tile.y <= middle), side, 5, CRAB_STEP) },
+        {
+          side: side === 'left' ? 'right' : 'left',
+          shell: (shell + 1) % CRAB_SHELLS.length,
+          stops: walk(
+            spots.filter(({ tile }) => tile.y > middle),
+            side === 'left' ? 'right' : 'left',
+            5,
+            CRAB_STEP,
+          ).map((stop) => ({
+            ...stop,
+            at: stop.at + CRAB_STEP / 2,
+            bite: stop.bite + CRAB_STEP / 2,
+            leave: stop.leave + CRAB_STEP / 2,
+          })),
+        },
+      ]
+    : variant === 'hungry'
+      ? [{ side, shell, stops: walk(spots, side, clamp(Math.round(spots.length * 0.3), 8, 14), CRAB_HURRY) }]
+      : [{ side, shell, stops: walk(spots, side, clamp(Math.round(spots.length * 0.18), 6, 9), CRAB_STEP) }];
+  const stops = crabs.flatMap((crab) => crab.stops).sort((a, b) => a.at - b.at);
 
   const lastBite = stops[stops.length - 1]?.bite ?? CRAB_ENTER * 2;
   const waveFrom = Math.max(3600, lastBite + 800);
@@ -94,7 +126,40 @@ export function planCrabScene(
   sounds.push({ at: waveFrom + 80, sound: 'splash' });
   sounds.sort((a, b) => a.at - b.at);
 
-  return { duration, side, size, stops, waveFrom, waveMs: WAVE_MS, sounds };
+  return { variant, duration, side, size, crabs, stops, waveFrom, waveMs: WAVE_MS, sounds };
+}
+
+/** One crab's zig-zag over its tiles, from the side it comes in on to the other. */
+function walk(
+  spots: readonly { tile: SceneStage['tiles'][number]; index: number }[],
+  side: 'left' | 'right',
+  count: number,
+  stepMs: number,
+): CrabStop[] {
+  const order = [...spots].sort((a, b) => a.tile.x - b.tile.x || a.tile.y - b.tile.y);
+  if (side === 'right') order.reverse();
+  const stops: CrabStop[] = [];
+
+  for (let step = 0; step < count && order.length > 0; step += 1) {
+    const from = Math.floor((step * order.length) / count);
+    const to = Math.max(from + 1, Math.floor(((step + 1) * order.length) / count));
+    // Alternate high and low in each column band, so the crab zig-zags over the board.
+    const band = order.slice(from, to).sort((a, b) => a.tile.y - b.tile.y);
+    const share = step % 2 === 0 ? 0.25 : 0.72;
+    const pick = band[clamp(Math.round((band.length - 1) * share), 0, band.length - 1)];
+    if (!pick) continue;
+    const at = CRAB_ENTER + stops.length * stepMs;
+    stops.push({
+      tile: pick.index,
+      x: pick.tile.x,
+      y: pick.tile.y,
+      at,
+      bite: at + CRAB_BITE,
+      leave: at + CRAB_BITE + 80,
+    });
+  }
+
+  return stops;
 }
 
 /** A crab seen from above: shell, two pincers, two eyes on stalks and four legs a side. */
@@ -142,10 +207,28 @@ export function playCrabScene(
   cells: readonly HTMLElement[],
 ): Set<HTMLElement> {
   const taken = new Set<HTMLElement>();
-  const { size, stops } = plan;
+  for (const walker of plan.crabs) playCrab(layer, plan.size, walker, stage, cells, taken);
+  playWave(layer, plan, stage);
+  return taken;
+}
+
+/** One crab's walk: it bites the numbers and throws the empty tiles away. */
+function playCrab(
+  layer: HTMLElement,
+  size: number,
+  walker: CrabWalk,
+  stage: SceneStage,
+  cells: readonly HTMLElement[],
+  taken: Set<HTMLElement>,
+): void {
+  const { side, stops } = walker;
   const height = size * 0.66;
   const crab = document.createElement('div');
   crab.className = 'crab';
+  const shell = CRAB_SHELLS[walker.shell] ?? CRAB_SHELLS[0];
+  for (const [index, name] of ['--crab-shell-1', '--crab-shell-2', '--crab-claw', '--crab-leg'].entries()) {
+    crab.style.setProperty(name, shell[index] ?? shell[0]);
+  }
   crab.style.width = `${size.toFixed(1)}px`;
   crab.style.height = `${height.toFixed(1)}px`;
   crab.innerHTML = `<span class="crab-hop"><span class="crab-wiggle">${crabSvg()}</span></span>`;
@@ -156,7 +239,7 @@ export function playCrabScene(
   const first = stops[0];
   const end = Math.max(900, (stops[stops.length - 1]?.at ?? 900) + 400);
   const frames: Keyframe[] = [];
-  const offscreen = plan.side === 'left' ? -size : stage.view.width + size;
+  const offscreen = side === 'left' ? -size : stage.view.width + size;
   frames.push({ transform: place(offscreen, first?.y ?? stage.table.top + 120), opacity: 0 });
   for (const [index, stop] of stops.entries()) {
     const offset = clamp(stop.at / end, 0, 1);
@@ -219,7 +302,7 @@ export function playCrabScene(
     const copy = tileCopy(cell, tile);
     copy.classList.add('crab-discard');
     layer.append(copy);
-    const behind = plan.side === 'left' ? 1 : -1;
+    const behind = side === 'left' ? 1 : -1;
     const dx = behind * (stage.view.width * 0.5 + tile.size * 2);
     const dy = -tile.size * (1.4 + ((stop.tile * 17) % 6) / 10);
     const spin = behind * (220 + ((stop.tile * 53) % 240));
@@ -240,6 +323,9 @@ export function playCrabScene(
     );
   }
 
+}
+
+function playWave(layer: HTMLElement, plan: CrabScenePlan, stage: SceneStage): void {
   // The wave rises over the board and the crab, and holds until the new board arrives.
   const box = stage.board ?? stage.table;
   const wave = document.createElement('div');
@@ -298,6 +384,4 @@ export function playCrabScene(
       'ease-out',
     );
   }
-
-  return taken;
 }

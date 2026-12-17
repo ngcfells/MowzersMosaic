@@ -6,6 +6,7 @@ import {
   openAllSettingsSections,
   openPuzzleSize,
   openSettingsSection,
+  pinShuffle,
 } from './helpers';
 
 async function openGame(page: Page): Promise<void> {
@@ -332,6 +333,7 @@ test('New puzzle sends paws from a random side and reveals the next board', asyn
 
   await page.locator('#new-puzzle-button').click();
   await expect(page.locator('#confirm-dialog')).toBeVisible();
+  await pinShuffle(page, 'paws', 'pair');
   await page.locator('#confirm-ok').click();
   const layer = page.locator('#paw-shuffle-layer');
   await expect(layer).toBeVisible({ timeout: 10_000 });
@@ -391,6 +393,7 @@ test('large boards bat whole rows instead of every cell', async ({ page }) => {
   await openSettingsSection(page, 'settings-play-title');
   await page.locator('#shuffle-effect').selectOption('paws');
   await page.getByRole('button', { name: 'Done' }).click();
+  await pinShuffle(page, 'paws', 'pair');
   await page.locator('#new-puzzle-button').click();
   const layer = page.locator('#paw-shuffle-layer');
   await expect(layer).toBeVisible({ timeout: 30_000 });
@@ -1110,6 +1113,8 @@ test('custom width and height make a rectangular board', async ({ page }) => {
 
   await expect(page.locator('.cell')).toHaveCount(96, { timeout: 30_000 });
   await expect(page.locator('#generating-overlay')).toBeHidden();
+  // The new board ripples in; measure it once it lies still.
+  await expect(page.locator('#board')).not.toHaveClass(/is-settling/);
   await expect(page.locator('#difficulty-button')).toContainText('Custom 12×8 · Relaxing');
   await expect(page.locator('#board')).toHaveAttribute(
     'aria-label',
@@ -1268,6 +1273,8 @@ test('custom grid starts at 320px with 200 percent text', async ({ page }) => {
   await page.locator('#start-puzzle-button').click();
   await expect(page.locator('.cell')).toHaveCount(96, { timeout: 30_000 });
   await expect(page.locator('#generating-overlay')).toBeHidden();
+  // The new board ripples in; measure it once it lies still.
+  await expect(page.locator('#board')).not.toHaveClass(/is-settling/);
   await expect(page.locator('#difficulty-button')).toContainText('Custom 12×8 · Relaxing');
 
   const layout = await page.evaluate(() => ({
@@ -1301,6 +1308,8 @@ test.describe('touch input', () => {
     await page.locator('#start-puzzle-button').tap();
     await expect(page.locator('.cell')).toHaveCount(256, { timeout: 30_000 });
     await expect(page.locator('#generating-overlay')).toBeHidden({ timeout: 30_000 });
+    // The new board ripples in; measure it once it lies still.
+    await expect(page.locator('#board')).not.toHaveClass(/is-settling/);
 
     const zoomControls = page.locator('.zoom-controls');
     await expect(zoomControls).toBeHidden();
@@ -1509,6 +1518,8 @@ test.describe('touch input', () => {
     await page.locator('#start-puzzle-button').tap();
     await expect(page.locator('.cell')).toHaveCount(256, { timeout: 30_000 });
     await expect(page.locator('#generating-overlay')).toBeHidden({ timeout: 30_000 });
+    // The new board ripples in; measure it once it lies still.
+    await expect(page.locator('#board')).not.toHaveClass(/is-settling/);
 
     const startCell = page.locator('.cell[data-index="8"]');
     const endCell = page.locator('.cell[data-index="4"]');

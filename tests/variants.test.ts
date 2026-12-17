@@ -1,0 +1,462 @@
+import { describe, expect, it } from 'vitest';
+import { BATTLE_MS, BATTLE_SIDES, planBattleScene } from '../src/ui/battle';
+import { planCheckersScene, planChessScene } from '../src/ui/board-games';
+import { planCatArms } from '../src/ui/cat-arm';
+import { planCrabScene } from '../src/ui/crab';
+import { planDogTails } from '../src/ui/dog-tail';
+import { planFishTank, FISH_MIN_CROSS_MS } from '../src/ui/fish-tank';
+import { pathAt, samplePath, type PathPoint } from '../src/ui/flight';
+import { planHippoScene } from '../src/ui/hippos';
+import { planSleighScene } from '../src/ui/holiday';
+import { planJoustScene } from '../src/ui/joust';
+import { planLeafGust } from '../src/ui/leaf-gust';
+import { planRobotScene } from '../src/ui/robot-arm';
+import {
+  HERDS,
+  RIDER_RISE_MS,
+  planMechScene,
+  planUfoScene,
+  riderVoiceCues,
+  type SceneStage,
+} from '../src/ui/scenes';
+import { planBiplaneScene, planHelicopterScene, planHotAirScene } from '../src/ui/sky-scenes';
+import { DANCE_MS, heartSide, planSaucerDance } from '../src/ui/sky-shows';
+import { SHUFFLE_VARIANTS, VariantPicker, WIN_VARIANTS, pickVariant } from '../src/ui/variants';
+
+/** A board on a phone, or a narrow one in the middle of a wide table. */
+function stage(wide = false, columns = 9, rows = 12, size = 40): SceneStage {
+  const left = wide ? 460 : 8;
+  const top = 100;
+  const tiles = [];
+  for (let y = 0; y < rows; y += 1) {
+    for (let x = 0; x < columns; x += 1) {
+      tiles.push({ x: left + size * (x + 0.5), y: top + size * (y + 0.5), size });
+    }
+  }
+  const board = { left, top, right: left + columns * size, bottom: top + rows * size };
+  return {
+    table: wide ? { left: 20, top: 90, right: 1260, bottom: 600 } : board,
+    board,
+    tiles,
+    view: wide ? { width: 1280, height: 760 } : { width: 376, height: 760 },
+  };
+}
+
+const SMALL = stage(false, 5, 5, 60);
+const STAGES = [stage(), stage(true), SMALL];
+
+function seeded(seed: number): () => number {
+  let value = seed;
+  return () => {
+    value = (value * 16807) % 2147483647;
+    return value / 2147483647;
+  };
+}
+
+/** Runs a check for every variant, on every stage, with several rolls of the dice. */
+function each<T extends string>(
+  variants: readonly T[],
+  check: (variant: T, stage: SceneStage, random: () => number) => void,
+): void {
+  for (const variant of variants) {
+    for (const place of STAGES) {
+      for (let seed = 1; seed <= 25; seed += 1) check(variant, place, seeded(seed * 7919));
+    }
+  }
+}
+
+function expectInOrder(path: readonly PathPoint[]): void {
+  for (let index = 1; index < path.length; index += 1) {
+    expect(path[index]!.at).toBeGreaterThanOrEqual(path[index - 1]!.at);
+  }
+}
+
+function expectOffScreen(path: readonly PathPoint[], width: number, place: SceneStage): void {
+  for (const point of [path[0]!, path[path.length - 1]!]) {
+    const inside =
+      point.x > -width * 0.45 &&
+      point.x < place.view.width + width * 0.45 &&
+      point.y > -width * 0.2 &&
+      point.y < place.view.height + width * 0.2;
+    expect(inside).toBe(false);
+  }
+}
+
+function expectOnce(tiles: readonly number[], place: SceneStage): void {
+  expect(new Set(tiles).size).toBe(tiles.length);
+  for (const tile of tiles) expect(place.tiles[tile]).toBeDefined();
+}
+
+function expectSoundsInTime(
+  cues: readonly { at: number }[],
+  duration: number,
+): void {
+  expect(cues.length).toBeGreaterThan(0);
+  for (const cue of cues) {
+    expect(cue.at).toBeGreaterThanOrEqual(0);
+    expect(cue.at).toBeLessThanOrEqual(duration);
+  }
+}
+
+describe('picking a variant', () => {
+  it('gives every animation more than one variant, each named once', () => {
+    for (const list of [...Object.values(SHUFFLE_VARIANTS), ...Object.values(WIN_VARIANTS)]) {
+      expect(list.length).toBeGreaterThanOrEqual(2);
+      expect(new Set(list).size).toBe(list.length);
+    }
+  });
+
+  it('never plays the same variant twice in a row, and gets round to all of them', () => {
+    const picker = new VariantPicker();
+    for (const kind of Object.keys(SHUFFLE_VARIANTS) as (keyof typeof SHUFFLE_VARIANTS)[]) {
+      const seen = new Set<string>();
+      let last = '';
+      for (let run = 0; run < 200; run += 1) {
+        const variant = picker.shuffle(kind);
+        expect(variant).not.toBe(last);
+        last = variant;
+        seen.add(variant);
+      }
+      expect(seen.size).toBe(SHUFFLE_VARIANTS[kind].length);
+    }
+  });
+
+  it('copes with a list of one and with the edges of the roll', () => {
+    expect(pickVariant(['only'], 'only')).toBe('only');
+    expect(pickVariant(['a', 'b', 'c'], undefined, () => 0)).toBe('a');
+    expect(pickVariant(['a', 'b', 'c'], undefined, () => 0.999999)).toBe('c');
+    expect(pickVariant(['a', 'b', 'c'], 'a', () => 0)).toBe('b');
+  });
+});
+
+describe('paths', () => {
+  it('waits at either end and runs evenly between', () => {
+    const path = [
+      { at: 100, x: 0, y: 0, turn: 0 },
+      { at: 200, x: 10, y: 20, turn: 40 },
+    ];
+    expect(pathAt(path, 0).x).toBe(0);
+    expect(pathAt(path, 150)).toMatchObject({ x: 5, y: 10, turn: 20 });
+    expect(pathAt(path, 900).y).toBe(20);
+  });
+
+  it('turns the nose steadily all the way round a loop', () => {
+    const circle = (along: number) => ({
+      x: Math.sin(along * Math.PI * 2) * 50,
+      y: -(1 - Math.cos(along * Math.PI * 2)) * 50,
+    });
+    const path = samplePath(circle, 0, 1000, 40, 1);
+    for (let index = 1; index < path.length; index += 1) {
+      expect(Math.abs(path[index]!.turn - path[index - 1]!.turn)).toBeLessThan(20);
+    }
+    expect(Math.abs(path[40]!.turn - path[0]!.turn)).toBeGreaterThan(300);
+  });
+});
+
+describe('fish variants', () => {
+  it('cross slowly enough to watch and are gone in time', () => {
+    const area = { left: 20, top: 100, right: 420, bottom: 700 };
+    for (const variant of SHUFFLE_VARIANTS.fish) {
+      for (let seed = 1; seed < 25; seed += 1) {
+        const plan = planFishTank(seed % 2 ? 'left' : 'right', area, seeded(seed), variant);
+        for (const fish of plan.fishes) {
+          expect(fish.duration).toBeGreaterThanOrEqual(variant === 'chase' ? 1500 : FISH_MIN_CROSS_MS);
+          expect(fish.delay + fish.duration).toBeLessThanOrEqual(plan.duration);
+        }
+      }
+    }
+  });
+
+  it('come in one after another, not all at once', () => {
+    const area = { left: 20, top: 100, right: 420, bottom: 700 };
+    for (const variant of ['staggered', 'parade'] as const) {
+      const plan = planFishTank('left', area, seeded(5), variant);
+      const starts = plan.fishes.map((fish) => fish.delay).sort((a, b) => a - b);
+      expect(starts[starts.length - 1]! - starts[0]!).toBeGreaterThan(1500);
+    }
+  });
+});
+
+describe('herds', () => {
+  it('beams up every one of the herd, one after another, each with its own voice', () => {
+    for (const variant of ['cows', 'goats', 'horses', 'people', 'farm'] as const) {
+      for (const place of STAGES) {
+        for (let seed = 1; seed < 15; seed += 1) {
+          const plan = planUfoScene(place, seeded(seed), variant);
+          expect(plan.cow).toBe(false);
+          const riders = plan.ufos.flatMap((ufo) => ufo.stops.flatMap((stop) => stop.riders));
+          expect(riders.map((rider) => rider.kind)).toEqual(HERDS[variant]);
+          for (const ufo of plan.ufos) {
+            for (const stop of ufo.stops) {
+              for (const rider of stop.riders) {
+                expect(rider.at).toBeGreaterThanOrEqual(stop.start);
+                expect(rider.at + RIDER_RISE_MS).toBeLessThanOrEqual(stop.end);
+              }
+              const starts = stop.riders.map((rider) => rider.at);
+              expect(new Set(starts).size).toBe(starts.length);
+            }
+          }
+          const voices = riderVoiceCues(plan);
+          expect(voices).toHaveLength(riders.length);
+          expectSoundsInTime(voices, plan.duration);
+          for (const cue of voices) {
+            expect(cue.rate).toBeGreaterThan(0.7);
+            expect(cue.rate).toBeLessThan(1.4);
+          }
+        }
+      }
+    }
+  });
+
+  it('brings no herd in the other saucer variants', () => {
+    const plan = planUfoScene(stage(), seeded(3), 'fleet');
+    expect(plan.ufos).toHaveLength(3);
+    expect(riderVoiceCues(plan)).toHaveLength(0);
+  });
+});
+
+describe('hippos', () => {
+  it('eat each tile once, and have time to open, bite and go back between lunges', () => {
+    each(SHUFFLE_VARIANTS.hippos, (variant, place, random) => {
+      const plan = planHippoScene(place, random, variant);
+      expect(plan.hippos).toHaveLength({ four: 4, two: 2, marbles: 4, giant: 1 }[variant]);
+      const eaten = plan.hippos.flatMap((hippo) => hippo.lunges.flatMap((lunge) => lunge.tiles));
+      expectOnce([...eaten, ...plan.marbles.map((marble) => marble.tile)], place);
+      expect(eaten.length + plan.marbles.length).toBeGreaterThan(12);
+      for (const hippo of plan.hippos) {
+        let ready = hippo.enterAt + 420;
+        for (const lunge of hippo.lunges) {
+          // Keyframes must run forwards: 250 ms out and 230 ms back.
+          expect(lunge.biteAt - 250).toBeGreaterThanOrEqual(ready);
+          ready = lunge.biteAt + 230;
+        }
+        expect(ready).toBeLessThanOrEqual(plan.duration - 420);
+      }
+      for (const marble of plan.marbles) {
+        for (let stop = 1; stop < marble.stops.length; stop += 1) {
+          expect(marble.stops[stop]!.at).toBeGreaterThan(marble.stops[stop - 1]!.at);
+        }
+      }
+      expectSoundsInTime(plan.sounds, plan.duration);
+    });
+  });
+});
+
+describe('balloons, biplanes and helicopters', () => {
+  it('fly hot-air balloons that carry tiles off or bomb them with sand', () => {
+    each(SHUFFLE_VARIANTS.hotair, (variant, place, random) => {
+      const plan = planHotAirScene(place, random, variant);
+      const carried = plan.balloons.flatMap((balloon) => balloon.carries);
+      expectOnce([...carried.map((each) => each.tile), ...plan.knocks.map((knock) => knock.tile)], place);
+      expect(carried.length + plan.knocks.length).toBeGreaterThan(5);
+      for (const balloon of plan.balloons) {
+        expectInOrder(balloon.path);
+        expectOffScreen(balloon.path, balloon.width, place);
+        for (const each of balloon.carries) {
+          expect(each.at).toBeGreaterThan(balloon.path[0]!.at);
+          expect(each.at).toBeLessThan(balloon.path[balloon.path.length - 1]!.at);
+        }
+      }
+      expect(plan.bags.length > 0).toBe(variant === 'sandbags');
+      expect(plan.duration).toBeLessThan(7500);
+      expectSoundsInTime(plan.sounds, plan.duration);
+    });
+  });
+
+  it('fly biplanes from one side of the screen to the other', () => {
+    each(SHUFFLE_VARIANTS.biplanes, (variant, place, random) => {
+      const plan = planBiplaneScene(place, random, variant);
+      expectOnce(plan.knocks.map((knock) => knock.tile), place);
+      expect(plan.knocks.length).toBeGreaterThan(5);
+      for (const plane of plan.planes) {
+        expectInOrder(plane.path);
+        expectOffScreen(plane.path, plane.width, place);
+        // A banner is only ever towed from left to right, so that it reads the right way.
+        if (plane.banner) expect(plane.facing).toBe(1);
+      }
+      expect(plan.planes.some((plane) => plane.banner)).toBe(variant === 'banner');
+      expect(plan.tracers.length > 0).toBe(variant === 'dogfight');
+      expect(plan.duration).toBeLessThan(7500);
+      expectSoundsInTime(plan.sounds, plan.duration);
+    });
+  });
+
+  it('winch tiles up with helicopters, or blow them away', () => {
+    each(SHUFFLE_VARIANTS.helicopters, (variant, place, random) => {
+      const plan = planHelicopterScene(place, random, variant);
+      const carried = plan.helicopters.flatMap((each) => each.carries.map((tile) => tile.tile));
+      expectOnce([...carried, ...plan.knocks.map((knock) => knock.tile)], place);
+      expect(variant === 'airlift' ? carried.length : plan.knocks.length).toBeGreaterThan(3);
+      for (const helicopter of plan.helicopters) {
+        expectInOrder(helicopter.path);
+        expectOffScreen(helicopter.path, helicopter.width, place);
+      }
+      expect(plan.duration).toBeLessThan(7500);
+      expectSoundsInTime(plan.sounds, plan.duration);
+    });
+  });
+});
+
+describe('battles', () => {
+  it('puts both sides in the field, has both shoot, and beats one of them', () => {
+    const beaten = new Set<number>();
+    each(SHUFFLE_VARIANTS.battle, (variant, place, random) => {
+      const plan = planBattleScene(place, random, variant);
+      beaten.add(plan.beaten);
+      for (const team of [0, 1] as const) {
+        const side = plan.units.filter((unit) => unit.team === team);
+        expect(side.map((unit) => unit.kind)).toEqual(BATTLE_SIDES[variant][team]);
+        expect(new Set(side.map((unit) => unit.facing)).size).toBe(1);
+        expect(plan.shots.some((shot) => plan.units[shot.shooter]?.team === team)).toBe(true);
+      }
+      expect(plan.units[0]!.facing).not.toBe(plan.units[plan.units.length - 1]!.facing);
+      expectOnce(plan.knocks.map((knock) => knock.tile), place);
+      expect(plan.knocks.length).toBeGreaterThan(7);
+      for (const shot of plan.shots) {
+        expect(shot.hitAt).toBeGreaterThan(shot.at);
+        // Nobody shoots their own side.
+        if (shot.hits >= 0) {
+          expect(plan.units[shot.hits]!.team).not.toBe(plan.units[shot.shooter]!.team);
+        }
+      }
+      for (const unit of plan.units) {
+        expectInOrder(unit.path);
+        expectOffScreen(unit.path, unit.width, place);
+        expect(unit.path[unit.path.length - 1]!.at).toBeLessThanOrEqual(BATTLE_MS);
+      }
+      expectSoundsInTime(plan.sounds, plan.duration);
+    });
+    expect(beaten.size).toBe(2);
+  });
+});
+
+describe('jousting', () => {
+  it('rides two knights at each other, and only unhorses one where it should', () => {
+    each(SHUFFLE_VARIANTS.joust, (variant, place, random) => {
+      const plan = planJoustScene(place, random, variant);
+      expect(plan.rides.filter((ride) => ride.falls)).toHaveLength(variant === 'two-passes' ? 0 : 1);
+      expect(plan.clashes).toHaveLength(variant === 'unseated' ? 1 : 2);
+      expect(plan.rides.some((ride) => ride.salute)).toBe(variant === 'unseated');
+      expectOnce(plan.knocks.map((knock) => knock.tile), place);
+      expect(plan.knocks.length).toBeGreaterThan(8);
+      for (const ride of plan.rides) {
+        expectInOrder(ride.path);
+        expectOffScreen(ride.path, ride.width, place);
+      }
+      const saluting = plan.rides.find((ride) => ride.salute);
+      const fallen = plan.rides.find((ride) => ride.falls);
+      // It is the winner, in the same colours, who rides back.
+      if (saluting && fallen) expect(saluting.paint).not.toBe(fallen.paint);
+      expect(plan.duration).toBeLessThan(7500);
+      expectSoundsInTime([...plan.sounds, ...plan.voices], plan.duration);
+    });
+  });
+});
+
+describe('the other animations, every variant', () => {
+  it('plan without trouble on any board and stay within a sensible time', () => {
+    const { view } = stage();
+    const area = stage().board!;
+    for (let seed = 1; seed < 12; seed += 1) {
+      for (const variant of SHUFFLE_VARIANTS.paws) {
+        const arms = planCatArms({ direction: 'left', area, view, variant });
+        expect(arms.length).toBeGreaterThan(0);
+      }
+      for (const variant of SHUFFLE_VARIANTS.dog) {
+        expect(planDogTails(variant, area, view, seeded(seed))).toHaveLength(
+          variant === 'two-tails' ? 2 : 1,
+        );
+      }
+      for (const variant of SHUFFLE_VARIANTS.gust) {
+        const plan = planLeafGust('left', area, seeded(seed), variant);
+        for (const leaf of plan.leaves) {
+          expect(leaf.delay + leaf.duration).toBeLessThanOrEqual(plan.duration);
+        }
+      }
+      for (const place of STAGES) {
+        for (const variant of SHUFFLE_VARIANTS.robot) {
+          const plan = planRobotScene(place, seeded(seed), variant);
+          expect(plan.variant).toBe(variant);
+          expect(plan.duration).toBeLessThan(11_000);
+        }
+        for (const variant of SHUFFLE_VARIANTS.crab) {
+          const plan = planCrabScene(place, seeded(seed), variant);
+          expect(plan.crabs).toHaveLength(variant === 'pair' ? 2 : 1);
+          expect(plan.duration).toBeLessThan(11_500);
+        }
+        for (const variant of SHUFFLE_VARIANTS.mechs) {
+          const plan = planMechScene(place, seeded(seed), variant);
+          expect(plan.paints[0]).not.toBe(plan.paints[1]);
+          const kinds = new Set(plan.shots.map((shot) => shot.kind));
+          if (variant === 'lasers') expect([...kinds]).toEqual(['laser']);
+          if (variant === 'missiles') expect([...kinds]).toEqual(['missile']);
+        }
+        for (const variant of SHUFFLE_VARIANTS.sleigh) {
+          const plan = planSleighScene(place, seeded(seed), variant);
+          expectOnce(
+            plan.drops.flatMap((drop) => [drop.tile, drop.neighbour]).filter((tile) => tile >= 0),
+            place,
+          );
+        }
+      }
+    }
+  });
+
+  it('plays board games in which every move starts where the piece stands', () => {
+    const games = [
+      ...SHUFFLE_VARIANTS.checkers.map((variant) => planCheckersScene(stage(), variant)),
+      ...SHUFFLE_VARIANTS.chess.map((variant) => planChessScene(stage(), seeded(1), variant)),
+    ];
+    for (const plan of games) {
+      const places = new Map(plan.pieces.map((piece) => [piece.id, `${piece.file},${piece.rank}`]));
+      const sides = new Map(plan.pieces.map((piece) => [piece.id, piece.side]));
+      for (const move of plan.moves) {
+        expect(places.get(move.piece), `${plan.variant} ${move.piece}`).toBe(`${move.from.file},${move.from.rank}`);
+        if (move.capture) {
+          expect(sides.get(move.capture)).not.toBe(sides.get(move.piece));
+          expect(places.has(move.capture)).toBe(true);
+          places.delete(move.capture);
+        }
+        const to = `${move.to.file},${move.to.rank}`;
+        // Castling moves the king and the rook together; nothing else may share a square.
+        for (const [piece, place] of places) {
+          if (piece !== move.piece && place === to) throw new Error(`${plan.variant}: ${to} is taken`);
+        }
+        places.set(move.piece, to);
+        expect(move.at).toBeLessThan(plan.duration);
+      }
+    }
+  });
+});
+
+describe('win effects in the sky', () => {
+  it('brings the dancing saucers in from off screen and takes them away again', () => {
+    for (const variant of WIN_VARIANTS.saucers) {
+      for (const view of [{ width: 375, height: 812 }, { width: 1280, height: 960 }]) {
+        const { size, paths } = planSaucerDance(variant, view);
+        expect(paths.length).toBeGreaterThanOrEqual(3);
+        for (const path of paths) {
+          expectInOrder(path);
+          expectOffScreen(path, size, { ...stage(), view });
+          expect(path[path.length - 1]!.at).toBe(DANCE_MS);
+          // In the middle of the dance every saucer is where it can be seen.
+          const { x, y } = pathAt(path, DANCE_MS / 2);
+          expect(x).toBeGreaterThan(-size * 0.2);
+          expect(x).toBeLessThan(view.width + size * 0.2);
+          expect(y).toBeGreaterThan(0);
+          expect(y).toBeLessThan(view.height * 0.7);
+        }
+      }
+    }
+  });
+
+  it('draws both halves of a heart that meet at the notch and at the point', () => {
+    for (const along of [0, 1]) {
+      expect(heartSide(along, 1).x).toBeCloseTo(0, 5);
+      expect(heartSide(along, -1).x).toBeCloseTo(0, 5);
+      expect(heartSide(along, 1).y).toBeCloseTo(heartSide(along, -1).y, 5);
+    }
+    expect(heartSide(0.5, 1).x).toBeGreaterThan(0.9);
+    expect(heartSide(1, 1).y).toBeGreaterThan(heartSide(0, 1).y);
+  });
+});

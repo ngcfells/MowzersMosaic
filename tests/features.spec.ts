@@ -6,6 +6,8 @@ import {
   openAllSettingsSections,
   openPuzzleSize,
   openSettingsSection,
+  pinShuffle,
+  pinWin,
 } from './helpers';
 
 async function openGame(page: Page): Promise<void> {
@@ -162,6 +164,24 @@ test('completing the daily marks the calendar and offers three next steps', asyn
   expect(after.daily).toBeUndefined();
   await expect(page.locator('#difficulty-label')).not.toContainText('Daily');
   await expect(calendar).toHaveClass(/is-complete/);
+
+  // The finished daily can be played again, once the player says so.
+  const confirm = page.locator('#confirm-dialog');
+  await calendar.click();
+  await expect(confirm).toContainText('Play the daily again?');
+  await page.locator('#confirm-cancel').click();
+  await expect(confirm).toBeHidden();
+  expect((await readPuzzle(page)).seed).toBe(after.seed);
+  await page.locator('.cell[data-index="0"]').click();
+  await calendar.click();
+  await expect(confirm).toContainText('Your current progress will be lost');
+  await page.locator('#confirm-ok').click();
+  await expect(page.locator('#paw-shuffle-layer')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#paw-shuffle-layer')).toBeHidden({ timeout: 15_000 });
+  const again = await readPuzzle(page);
+  expect(again.seed).toBe(before.seed);
+  expect(again.daily).toBe(before.daily);
+  await expect(page.locator('.cell.is-unknown')).toHaveCount(160);
 });
 
 test.describe('the daily follows the player’s own midnight', () => {
@@ -628,6 +648,7 @@ test('the leaf gust blows leaves across the board and the rubber stamp lands on 
   await page.locator('#win-effect').selectOption('stamp');
   await page.getByRole('button', { name: 'Done' }).click();
 
+  await pinShuffle(page, 'gust', 'leaves');
   await page.locator('#new-puzzle-button').click();
   const layer = page.locator('#paw-shuffle-layer');
   await expect(layer).toBeVisible({ timeout: 15_000 });
@@ -636,6 +657,7 @@ test('the leaf gust blows leaves across the board and the rubber stamp lands on 
   await expect(page.locator('#scene-caption')).toContainText('gust of wind');
   await expect(layer).toBeHidden({ timeout: 10_000 });
 
+  await pinWin(page, 'stamp', 'solved');
   await solveBoard(page);
   await expect(page.locator('.stamp-mark')).toHaveCount(1);
   await expect(page.locator('.stamp-mark .stamp-word')).toHaveText('Solved');
@@ -651,6 +673,7 @@ test('the fish tank swims fish and bubbles across the board', async ({ page }) =
   await page.locator('#scene-captions-toggle').check();
   await page.getByRole('button', { name: 'Done' }).click();
 
+  await pinShuffle(page, 'fish', 'staggered');
   await page.locator('#new-puzzle-button').click();
   const layer = page.locator('#paw-shuffle-layer');
   await expect(layer).toBeVisible({ timeout: 15_000 });
@@ -670,6 +693,7 @@ test('a crab eats the numbers and a wave ends the new-puzzle scene', async ({ pa
   await page.locator('#scene-captions-toggle').check();
   await page.getByRole('button', { name: 'Done' }).click();
 
+  await pinShuffle(page, 'crab', 'solo');
   await page.locator('#new-puzzle-button').click();
   const layer = page.locator('#paw-shuffle-layer');
   await expect(layer).toBeVisible({ timeout: 15_000 });
@@ -691,6 +715,7 @@ test('the robot arm drives in, picks up tiles and stacks a neat pile', async ({ 
   await page.locator('#scene-captions-toggle').check();
   await page.getByRole('button', { name: 'Done' }).click();
 
+  await pinShuffle(page, 'robot', 'stack');
   await page.locator('#new-puzzle-button').click();
   const layer = page.locator('#paw-shuffle-layer');
   await expect(layer).toBeVisible({ timeout: 15_000 });
@@ -714,6 +739,7 @@ test('the paint splash lands on the board at a win', async ({ page }) => {
   await page.locator('#win-effect').selectOption('splat');
   await page.getByRole('button', { name: 'Done' }).click();
 
+  await pinWin(page, 'splat', 'splash');
   await solveBoard(page);
   await expect(page.locator('.paint-pool')).toHaveCount(3);
   expect(await page.locator('.paint-droplet').count()).toBeGreaterThanOrEqual(10);
@@ -726,6 +752,7 @@ test('the tile wave rolls across the board at a win', async ({ page }) => {
   await page.locator('#win-effect').selectOption('wave');
   await page.getByRole('button', { name: 'Done' }).click();
 
+  await pinWin(page, 'wave', 'roll');
   await solveBoard(page);
   expect(await page.locator('.wave-tile').count()).toBeGreaterThanOrEqual(24);
 });
@@ -737,6 +764,7 @@ test('the picture reveal develops the finished mosaic into a framed print', asyn
   await page.locator('#win-effect').selectOption('reveal');
   await page.getByRole('button', { name: 'Done' }).click();
 
+  await pinWin(page, 'reveal', 'develop');
   await solveBoard(page);
   const print = page.locator('.reveal-print');
   await expect(print).toHaveCount(1);
@@ -752,6 +780,7 @@ test('rising balloons float past the board at a win', async ({ page }) => {
   await page.locator('#win-effect').selectOption('balloons');
   await page.getByRole('button', { name: 'Done' }).click();
 
+  await pinWin(page, 'balloons', 'bunch');
   await solveBoard(page);
   expect(await page.locator('.balloon').count()).toBeGreaterThanOrEqual(10);
   await expect(page.locator('.balloon .balloon-skin').first()).toHaveCount(1);
@@ -1122,6 +1151,7 @@ test('dog tail reset animation knocks tiles and can be turned off', async ({ pag
   await page.locator('#shuffle-effect').selectOption('dog');
   await page.getByRole('button', { name: 'Done' }).click();
   const seedBefore = await readSeed();
+  await pinShuffle(page, 'dog', 'one-tail');
   await page.locator('#new-puzzle-button').click();
 
   await expect(page.locator('#paw-shuffle-layer')).toBeVisible({ timeout: 15_000 });
@@ -1172,7 +1202,7 @@ test('a new-puzzle animation is not described unless Describe animations is on',
   await expect(layer).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('#scene-caption')).toBeHidden();
   await expect(page.locator('#status-text')).not.toContainText('Fish');
-  await expect(layer).toBeHidden({ timeout: 10_000 });
+  await expect(layer).toBeHidden({ timeout: 15_000 });
 });
 
 test('flying saucers beam tiles up, and with a cow, it goes too', async ({ page }) => {
@@ -1184,10 +1214,8 @@ test('flying saucers beam tiles up, and with a cow, it goes too', async ({ page 
   await openSettingsSection(page, 'settings-access-title');
   await page.locator('#scene-captions-toggle').check();
   await page.getByRole('button', { name: 'Done' }).click();
-  // Every random draw low: the cow comes along.
-  await page.evaluate(() => {
-    Math.random = () => 0.05;
-  });
+  // The draws stay low until the saucer is named, so the cow comes along.
+  await pinShuffle(page, 'ufo', 'calm');
 
   await page.locator('#new-puzzle-button').click();
   const layer = page.locator('#paw-shuffle-layer');
@@ -1215,6 +1243,7 @@ test('mech battle wrecks the board and smoke clears to the new one', async ({ pa
   await page.getByRole('button', { name: 'Done' }).click();
   const seedBefore = await readSeed();
 
+  await pinShuffle(page, 'mechs', 'duel');
   await page.locator('#new-puzzle-button').click();
   const layer = page.locator('#paw-shuffle-layer');
   await expect(layer).toBeVisible({ timeout: 15_000 });
@@ -1419,6 +1448,7 @@ test('a holiday sleigh drops presents on the board through the snow', async ({ p
   await page.locator('#scene-captions-toggle').check();
   await page.getByRole('button', { name: 'Done' }).click();
 
+  await pinShuffle(page, 'sleigh', 'there-and-back');
   await page.locator('#new-puzzle-button').click();
   const layer = page.locator('#paw-shuffle-layer');
   await expect(layer).toBeVisible({ timeout: 15_000 });
@@ -1443,16 +1473,11 @@ test('saucers can bring tanks, and a landing saucer lets its alien out', async (
   await page.getByRole('button', { name: 'Done' }).click();
   const layer = page.locator('#paw-shuffle-layer');
 
-  for (const [roll, check] of [
-    [0.78, 'tanks'],
-    [0.95, 'landing'],
+  for (const [check, last] of [
+    ['tanks', undefined],
+    ['landing', 'tanks'],
   ] as const) {
-    // The planner draws: cow, side, twist; then the aliens.
-    await page.evaluate((value) => {
-      const real = Math.random;
-      const queue = [0.9, 0.3, value, 0.1, 0.1];
-      Math.random = () => (queue.length ? (queue.shift() as number) : real());
-    }, roll);
+    await pinShuffle(page, 'ufo', check, last);
     await page.locator('#new-puzzle-button').click();
     await expect(layer).toBeVisible({ timeout: 15_000 });
     if (check === 'tanks') {
@@ -1474,3 +1499,102 @@ test('saucers can bring tanks, and a landing saucer lets its alien out', async (
     await expect(page.locator('.cell.is-knocked')).toHaveCount(0);
   }
 });
+
+test('the calendar, Start puzzle and a replayed seed all play the new-puzzle animation', async ({
+  page,
+}) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
+  await page.locator('#shuffle-effect').selectOption('tiles');
+  await page.getByRole('button', { name: 'Done' }).click();
+  const layer = page.locator('#paw-shuffle-layer');
+  const first = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('mosaic-plus-game-v1')!).puzzle.seedText as string,
+  );
+
+  await page.locator('#daily-header-button').click();
+  await expect(layer).toBeVisible({ timeout: 15_000 });
+  await expect(layer).toBeHidden({ timeout: 15_000 });
+  await expect(page.locator('#difficulty-label')).toHaveText('Daily · 10×16');
+
+  await openPuzzleSize(page);
+  await page.locator('#start-puzzle-button').click();
+  await expect(page.locator('#difficulty-dialog')).toBeHidden();
+  await expect(layer).toBeVisible({ timeout: 15_000 });
+  await expect(layer).toBeHidden({ timeout: 15_000 });
+  await expect(page.locator('#difficulty-label')).not.toContainText('Daily');
+
+  await openPuzzleSize(page);
+  await page.locator('#taf-seed-field > summary').click();
+  await page.locator('#taf-seed').fill(first);
+  await page.locator('#taf-seed-start').click();
+  await expect(layer).toBeVisible({ timeout: 15_000 });
+  await expect(layer).toBeHidden({ timeout: 15_000 });
+  const replayed = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('mosaic-plus-game-v1')!).puzzle.seedText as string,
+  );
+  expect(replayed).toBe(first);
+});
+
+const NEW_SCENES = [
+  { kind: 'ufo', variant: 'goats', actor: '.ufo', caption: 'goat' },
+  { kind: 'hippos', variant: 'four', actor: '.hippo', caption: 'hippo' },
+  { kind: 'hotair', variant: 'lift-off', actor: '.hot-air', caption: 'balloon' },
+  { kind: 'biplanes', variant: 'banner', actor: '.biplane', caption: 'biplane' },
+  { kind: 'helicopters', variant: 'airlift', actor: '.helicopter', caption: 'elicopter' },
+  { kind: 'battle', variant: 'everyone', actor: '.battle-tank', caption: 'fighting' },
+  { kind: 'battle', variant: 'tanks-and-mechs', actor: '.battle-mech', caption: 'Tanks' },
+  { kind: 'joust', variant: 'unseated', actor: '.joust-knight', caption: 'knights' },
+] as const;
+
+for (const scene of NEW_SCENES) {
+  test(`the ${scene.kind} scene (${scene.variant}) plays and leaves a clean board`, async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await openGame(page);
+    await page.locator('#settings-button').click();
+    await openSettingsSection(page, 'settings-play-title');
+    await page.locator('#shuffle-effect').selectOption(scene.kind);
+    await openSettingsSection(page, 'settings-access-title');
+    await page.locator('#scene-captions-toggle').check();
+    await page.getByRole('button', { name: 'Done' }).click();
+    const before = await readPuzzle(page);
+
+    await pinShuffle(page, scene.kind, scene.variant as never);
+    await page.locator('#new-puzzle-button').click();
+    const layer = page.locator('#paw-shuffle-layer');
+    await expect(layer).toHaveAttribute('data-variant', scene.variant, { timeout: 15_000 });
+    expect(await layer.locator(scene.actor).count()).toBeGreaterThanOrEqual(1);
+    await expect(page.locator('#scene-caption')).toContainText(scene.caption);
+
+    await expect(layer).toBeHidden({ timeout: 15_000 });
+    await expect(page.locator('.scene-actor')).toHaveCount(0);
+    await expect(page.locator('.cell')).toHaveCount(160);
+    await expect(page.locator('.cell.is-knocked')).toHaveCount(0);
+    expect((await readPuzzle(page)).seed).not.toBe(before.seed);
+    expect(errors).toEqual([]);
+  });
+}
+
+for (const win of [
+  { effect: 'saucers', variant: 'waltz', actor: '.dance-ufo' },
+  { effect: 'airshow', variant: 'banner', actor: '.biplane' },
+  { effect: 'balloons', variant: 'hot-air', actor: '.hot-air' },
+] as const) {
+  test(`the ${win.effect} win (${win.variant}) flies over the win sheet`, async ({ page }) => {
+    await openGame(page);
+    await page.locator('#settings-button').click();
+    await openSettingsSection(page, 'settings-play-title');
+    await page.locator('#win-effect').selectOption(win.effect);
+    await page.getByRole('button', { name: 'Done' }).click();
+    await pinWin(page, win.effect, win.variant as never);
+    await solveBoard(page);
+    const layer = page.locator('#celebration-layer');
+    await expect(layer).toHaveAttribute('data-variant', win.variant);
+    expect(await layer.locator(win.actor).count()).toBeGreaterThanOrEqual(1);
+    await expect(page.locator('#play-again-button')).toBeVisible();
+  });
+}

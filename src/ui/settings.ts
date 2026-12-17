@@ -52,6 +52,8 @@ export const RANDOM_WIN_EFFECTS = [
   'wave',
   'reveal',
   'balloons',
+  'saucers',
+  'airshow',
 ] as const;
 export type RandomWinEffect = (typeof RANDOM_WIN_EFFECTS)[number];
 
@@ -65,6 +67,12 @@ export const RANDOM_SHUFFLE_EFFECTS = [
   'fish',
   'robot',
   'crab',
+  'hippos',
+  'hotair',
+  'biplanes',
+  'helicopters',
+  'battle',
+  'joust',
 ] as const;
 /** Board games need room for eight rows and columns, so they are opt-in for random picks. */
 export const RANDOM_BOARD_SHUFFLE_EFFECTS = [
@@ -129,6 +137,8 @@ export const WIN_EFFECT_LABELS: Record<WinEffect, string> = {
   wave: 'Tile wave',
   reveal: 'Picture reveal',
   balloons: 'Balloons',
+  saucers: 'Saucer dance',
+  airshow: 'Air show',
   holiday: 'Holiday sleigh and snow',
   random: 'Random',
   none: 'No effect',
@@ -143,6 +153,12 @@ export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect, string> = {
   crab: 'Crab feast',
   ufo: 'Flying saucers',
   mechs: 'Mech battle',
+  hippos: 'Hippo feast',
+  hotair: 'Hot-air balloons',
+  biplanes: 'Biplanes',
+  helicopters: 'Helicopters',
+  battle: 'Battles',
+  joust: 'Knights jousting',
   checkers: 'Checkers match',
   chess: 'Chess match',
   sleigh: 'Holiday sleigh',

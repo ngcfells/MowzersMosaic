@@ -1,17 +1,38 @@
 /**
  * The fish tank for the new-puzzle shuffle.
  *
- * Fish swim across the board from one side, bobbing as they go, and bubbles rise where
- * they pass. The tiles are nudged by the same wind wave that a plain flying-tiles
- * shuffle uses, so this effect only has to draw the water.
+ * Fish swim slowly across the board, bobbing as they go, and bubbles rise where they
+ * pass. The tiles are nudged by the same wave that a plain flying-tiles shuffle uses,
+ * stretched to the tank's own length, so this effect only has to draw the water.
+ *
+ * Variants:
+ * - staggered: the fish come in one after another, in no particular order of height.
+ * - school: a school of small fish swims in together.
+ * - parade: a few big fish cross in single file.
+ * - both-ways: fish come in turn from both sides and pass each other.
+ * - chase: small fish hurry across with a shark behind them.
  *
  * The planner is pure (an area and a random source in, timings out) so it can be
  * tested. Reduced motion never gets here: the app skips the shuffle.
  */
 import type { SoundCue } from '../audio/engine';
 import { clamp, type Box } from './sweep';
+import type { ShuffleVariant } from './variants';
 
-export const FISH_TANK_MS = 2400;
+export type FishVariant = ShuffleVariant<'fish'>;
+export type FishShape = 'classic' | 'angel' | 'puffer' | 'slim' | 'shark';
+
+/** How long each kind of tank runs. */
+export const FISH_TANK_MS: Record<FishVariant, number> = {
+  staggered: 6600,
+  school: 5400,
+  parade: 7000,
+  'both-ways': 6600,
+  chase: 6000,
+};
+
+/** No fish crosses the board faster than this, so each one can be seen. */
+export const FISH_MIN_CROSS_MS = 3000;
 
 export interface TankFish {
   /** Where the fish enters, in page pixels. */
@@ -24,6 +45,7 @@ export interface TankFish {
   duration: number;
   /** Which fish colour to use, 0 to 4. */
   color: number;
+  shape: FishShape;
 }
 
 export interface TankBubble {
@@ -38,6 +60,7 @@ export interface TankBubble {
 }
 
 export interface FishTankPlan {
+  variant: FishVariant;
   duration: number;
   fishes: TankFish[];
   bubbles: TankBubble[];
@@ -45,38 +68,100 @@ export interface FishTankPlan {
 }
 
 const FISH_COLORS = 5;
+const SMALL_SHAPES: readonly FishShape[] = ['classic', 'angel', 'puffer', 'slim'];
 
 export function planFishTank(
   side: 'left' | 'right',
   area: Box,
   random: () => number = Math.random,
+  variant: FishVariant = 'staggered',
 ): FishTankPlan {
   const width = Math.max(120, area.right - area.left);
   const height = Math.max(120, area.bottom - area.top);
-  const toward = side === 'left' ? 1 : -1;
-  const from = side === 'left' ? area.left - 90 : area.right + 90;
-  const distance = width + 200;
-
-  const count = Math.round(clamp(width / 150, 4, 7));
+  const duration = FISH_TANK_MS[variant];
   const fishes: TankFish[] = [];
-  for (let index = 0; index < count; index += 1) {
-    const spread = index / Math.max(1, count - 1);
-    const size = 52 + random() * 46;
+
+  /** One fish: `lane` is how far down the board it swims, 0 to 1. */
+  const add = (
+    from: 'left' | 'right',
+    lane: number,
+    size: number,
+    delay: number,
+    crossing: number,
+    shape: FishShape,
+  ): void => {
+    // It starts and ends well clear of the board, so it never pops in or out on it.
+    const off = size + 24;
     fishes.push({
-      x: from,
-      y: area.top + height * (0.12 + spread * 0.76) + (random() - 0.5) * 30,
-      travel: toward * (distance * (0.8 + random() * 0.2)),
+      x: from === 'left' ? area.left - off : area.right + off - size,
+      y: area.top + height * lane,
+      travel: (from === 'left' ? 1 : -1) * (width + off * 2 - size),
       size,
-      delay: Math.round(random() * 600),
-      duration: Math.round(1150 + random() * 650),
+      delay: Math.round(delay),
+      // Every fish is off the board before the new one arrives.
+      duration: Math.round(Math.min(crossing, duration - delay - 40)),
       color: Math.floor(random() * FISH_COLORS) % FISH_COLORS,
+      shape,
     });
+  };
+  const anyShape = (): FishShape =>
+    SMALL_SHAPES[Math.floor(random() * SMALL_SHAPES.length) % SMALL_SHAPES.length] ?? 'classic';
+  const other = side === 'left' ? 'right' : 'left';
+  const big = clamp(width / 4.5, 74, 130);
+
+  if (variant === 'school') {
+    const shape = anyShape();
+    const count = Math.round(clamp(width / 55, 7, 12));
+    for (let index = 0; index < count; index += 1) {
+      const column = index % 3;
+      add(
+        side,
+        clamp(0.2 + (index / (count - 1)) * 0.55 + (random() - 0.5) * 0.06, 0.06, 0.9),
+        34 + random() * 14,
+        column * 230 + random() * 180,
+        4100 + random() * 400,
+        shape,
+      );
+    }
+  } else if (variant === 'parade') {
+    const lane = 0.35 + random() * 0.25;
+    for (let index = 0; index < 4; index += 1) {
+      add(side, lane + (index % 2 === 0 ? -0.05 : 0.05), big, 150 + index * 900, 3900, anyShape());
+    }
+  } else if (variant === 'chase') {
+    const lane = 0.3 + random() * 0.3;
+    for (let index = 0; index < 4; index += 1) {
+      add(
+        side,
+        lane + (index - 1.5) * 0.09,
+        38 + random() * 10,
+        120 + index * 260,
+        3500,
+        'slim',
+      );
+    }
+    add(side, lane, big * 1.5, 1900, 3800, 'shark');
+  } else {
+    // One after another. The order of the lanes is mixed, so it does not read as a staircase.
+    const count = Math.round(clamp(width / 80, 6, 9));
+    const step = (duration - 3900) / (count - 1);
+    for (let index = 0; index < count; index += 1) {
+      const lane = 0.08 + (((index * 5 + 2) % count) / (count - 1)) * 0.78;
+      add(
+        variant === 'both-ways' && index % 2 === 1 ? other : side,
+        lane,
+        52 + random() * 46,
+        80 + index * step + random() * step * 0.4,
+        3200 + random() * 600,
+        anyShape(),
+      );
+    }
   }
 
   const bubbles: TankBubble[] = [];
-  const bubbleCount = Math.round(clamp(width / 70, 8, 16));
+  const bubbleCount = Math.round(clamp(width / 40, 12, 26));
   for (let index = 0; index < bubbleCount; index += 1) {
-    const delay = Math.round(150 + random() * 1100);
+    const delay = Math.round(150 + ((index + random()) / bubbleCount) * (duration - 1600));
     bubbles.push({
       x: area.left + width * (0.05 + random() * 0.9),
       y: area.top + height * (0.45 + random() * 0.5),
@@ -84,44 +169,69 @@ export function planFishTank(
       drift: (random() - 0.5) * 50,
       size: 6 + random() * 8,
       delay,
-      duration: Math.min(1100, FISH_TANK_MS - delay - 60),
+      duration: Math.min(1900, duration - delay - 60),
     });
   }
 
-  return {
-    duration: FISH_TANK_MS,
-    fishes,
-    bubbles,
-    sounds: [
-      { at: 140, sound: 'bubble' },
-      { at: 620, sound: 'bubble' },
-      { at: 1120, sound: 'swish' },
-      { at: 1380, sound: 'bubble' },
-      { at: 1920, sound: 'bubble' },
-    ],
-  };
+  const sounds: SoundCue[] = [{ at: Math.round(duration * 0.45), sound: 'swish' }];
+  for (let at = 140; at < duration - 900; at += 900) sounds.push({ at, sound: 'bubble' });
+  sounds.sort((a, b) => a.at - b.at);
+
+  return { variant, duration, fishes, bubbles, sounds };
 }
 
 function fishColor(index: number): string {
-  return (
-    ['var(--tank-fish-1)', 'var(--tank-fish-2)', 'var(--tank-fish-3)', 'var(--tank-fish-4)', 'var(--tank-fish-5)'][
-      index % FISH_COLORS
-    ] ?? 'var(--tank-fish-1)'
-  );
+  return `var(--tank-fish-${(index % FISH_COLORS) + 1})`;
 }
 
-/** A fish seen from the side, facing right. CSS mirrors it when it swims left. */
-function fishSvg(): string {
-  return (
-    '<svg class="tank-fish-svg" viewBox="0 0 120 64" preserveAspectRatio="xMidYMid meet" ' +
-    'aria-hidden="true" focusable="false">' +
+const FISH_BODIES: Record<FishShape, string> = {
+  classic:
     '<path class="tank-fish-tail" d="M34 32 L8 10 L13 32 L8 54 Z"/>' +
     '<path class="tank-fish-fin" d="M52 15 L64 3 L75 15 Z"/>' +
     '<path class="tank-fish-fin" d="M50 50 L60 61 L70 50 Z"/>' +
     '<ellipse class="tank-fish-belly" cx="64" cy="32" rx="36" ry="20"/>' +
     '<path class="tank-fish-gill" d="M78 18 Q72 32 78 46"/>' +
-    '<circle class="tank-fish-eye" cx="90" cy="26" r="4"/>' +
-    '</svg>'
+    '<circle class="tank-fish-eye" cx="90" cy="26" r="4"/>',
+  // Tall, with long swept fins and stripes.
+  angel:
+    '<path class="tank-fish-tail" d="M36 32 L16 16 L21 32 L16 48 Z"/>' +
+    '<path class="tank-fish-fin" d="M78 14 L40 -14 L48 20 Z"/>' +
+    '<path class="tank-fish-fin" d="M78 50 L40 78 L48 44 Z"/>' +
+    '<path class="tank-fish-belly" d="M32 32 Q60 -4 98 32 Q60 68 32 32 Z"/>' +
+    '<path class="tank-fish-stripe" d="M58 15 Q54 32 58 49 M74 16 Q70 32 74 48"/>' +
+    '<circle class="tank-fish-eye" cx="87" cy="28" r="3.6"/>',
+  // Round, with little spines.
+  puffer:
+    '<path class="tank-fish-tail" d="M32 32 L14 20 L18 32 L14 44 Z"/>' +
+    '<path class="tank-fish-fin" d="M42 12 L38 0 L52 5 L58 -6 L66 4 L78 -3 L79 9 L92 8 L88 18 Z"/>' +
+    '<path class="tank-fish-fin" d="M42 52 L38 64 L52 59 L58 70 L66 60 L78 67 L79 55 L92 56 L88 46 Z"/>' +
+    '<circle class="tank-fish-belly" cx="64" cy="32" r="30"/>' +
+    '<path class="tank-fish-fin" d="M58 34 L44 28 L46 44 Z"/>' +
+    '<circle class="tank-fish-eye" cx="80" cy="24" r="5"/>' +
+    '<path class="tank-fish-gill" d="M86 38 Q91 40 93 36"/>',
+  slim:
+    '<path class="tank-fish-tail" d="M24 32 L2 18 L9 32 L2 46 Z"/>' +
+    '<path class="tank-fish-fin" d="M46 21 L58 10 L72 21 Z"/>' +
+    '<path class="tank-fish-belly" d="M18 32 Q60 8 114 32 Q60 56 18 32 Z"/>' +
+    '<path class="tank-fish-stripe" d="M30 32 L92 32"/>' +
+    '<circle class="tank-fish-eye" cx="99" cy="29" r="3.2"/>',
+  // A friendly shark, grey whatever colour it is given.
+  shark:
+    '<path class="tank-shark-fin" d="M18 32 L-4 4 L4 32 L-2 50 Z"/>' +
+    '<path class="tank-shark-fin" d="M50 18 L58 -6 L76 18 Z"/>' +
+    '<path class="tank-shark-back" d="M10 32 Q60 4 118 28 Q110 50 62 48 Q32 46 10 32 Z"/>' +
+    '<path class="tank-shark-belly" d="M22 36 Q62 44 114 34 Q106 50 62 48 Q36 46 22 36 Z"/>' +
+    '<path class="tank-shark-fin" d="M60 42 L46 62 L76 46 Z"/>' +
+    '<path class="tank-fish-gill" d="M80 22 Q76 30 80 38 M86 22 Q82 30 86 38"/>' +
+    '<path class="tank-shark-mouth" d="M94 39 Q103 42 110 35"/>' +
+    '<circle class="tank-fish-eye" cx="99" cy="25" r="3"/>',
+};
+
+/** A fish seen from the side, facing right. CSS mirrors it when it swims left. */
+function fishSvg(shape: FishShape): string {
+  return (
+    '<svg class="tank-fish-svg" viewBox="0 0 120 64" preserveAspectRatio="xMidYMid meet" ' +
+    `aria-hidden="true" focusable="false">${FISH_BODIES[shape]}</svg>`
   );
 }
 
@@ -130,6 +240,7 @@ export function playFishTank(layer: HTMLElement, plan: FishTankPlan): void {
   for (const fish of plan.fishes) {
     const element = document.createElement('span');
     element.className = 'tank-fish';
+    element.dataset.shape = fish.shape;
     element.classList.toggle('is-flipped', fish.travel < 0);
     element.style.left = `${Math.round(fish.x)}px`;
     element.style.top = `${Math.round(fish.y - fish.size * 0.26)}px`;
@@ -138,7 +249,7 @@ export function playFishTank(layer: HTMLElement, plan: FishTankPlan): void {
     element.style.setProperty('--delay', `${fish.delay}ms`);
     element.style.setProperty('--duration', `${fish.duration}ms`);
     element.style.setProperty('--fish', fishColor(fish.color));
-    element.innerHTML = `<span class="tank-fish-wiggle">${fishSvg()}</span>`;
+    element.innerHTML = `<span class="tank-fish-wiggle">${fishSvg(fish.shape)}</span>`;
     layer.append(element);
   }
 

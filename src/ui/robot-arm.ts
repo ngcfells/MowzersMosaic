@@ -7,12 +7,26 @@
  * quick linear steps with held pauses and snapping jaws, so it reads as a machine
  * rather than a soft limb.
  *
+ * Variants: it stacks the tiles in a pile, sets them down side by side in a line, or lifts
+ * them high and lets them drop off the board. The robot comes in a few paint colours.
+ *
  * The planner is pure (the stage and a random source in, timings and poses out) so
  * it can be tested. Reduced motion never gets here: the app skips the shuffle.
  */
 import type { SoundCue } from '../audio/engine';
 import { animate, tileCopy, type SceneStage } from './scenes';
 import { clamp, lerp } from './sweep';
+import type { ShuffleVariant } from './variants';
+
+export type RobotVariant = ShuffleVariant<'robot'>;
+
+/** Paint jobs: the metal and the warning bands. The first is the original. */
+const ROBOT_PAINTS = [
+  { metal: '#c3c8cd', hazard: '#e08a2e' },
+  { metal: '#e6b93f', hazard: '#2f3338' },
+  { metal: '#7fb0c9', hazard: '#f1e3b4' },
+  { metal: '#c9705f', hazard: '#f3ead8' },
+] as const;
 
 const ROBOT_PICK_COUNT = 3;
 
@@ -98,6 +112,9 @@ export interface RobotKey {
 }
 
 export interface RobotScenePlan {
+  variant: RobotVariant;
+  /** Index into the paint jobs. */
+  paint: number;
   duration: number;
   side: 'left' | 'right';
   /** The shoulder position once the base has parked. */
@@ -233,6 +250,7 @@ export function robotPoseAt(plan: RobotScenePlan, time: number): RobotPose {
 export function planRobotScene(
   stage: SceneStage,
   random: () => number = Math.random,
+  variant: RobotVariant = 'stack',
 ): RobotScenePlan {
   const area = stage.board ?? stage.table;
   const width = Math.max(1, area.right - area.left);
@@ -261,11 +279,26 @@ export function planRobotScene(
       ? area.right - tileSize * 1.35
       : area.left + tileSize * 1.35;
   const stackBaseY = area.bottom - tileSize * 1.15;
-  const stackSlots: RobotStackSlot[] = Array.from({ length: ROBOT_PICK_COUNT }, (_, index) => ({
-    x: stackBaseX + (side === 'left' ? -1 : 1) * tileSize * 0.14 * index,
-    y: stackBaseY - tileSize * 0.22 * index,
-    rotation: STACK_ROTATIONS[index] ?? 0,
-  }));
+  const inward = side === 'left' ? -1 : 1;
+  const stackSlots: RobotStackSlot[] = Array.from({ length: ROBOT_PICK_COUNT }, (_, index) => {
+    const rotation = STACK_ROTATIONS[index] ?? 0;
+    if (variant === 'line') {
+      return { x: stackBaseX + inward * tileSize * 1.25 * index, y: stackBaseY, rotation: 0 };
+    }
+    if (variant === 'toss') {
+      // High over the far side: it lets go there and the tile falls.
+      return {
+        x: stackBaseX + inward * tileSize * 0.6 * index,
+        y: area.top + height * 0.5,
+        rotation: rotation * 2,
+      };
+    }
+    return {
+      x: stackBaseX + inward * tileSize * 0.14 * index,
+      y: stackBaseY - tileSize * 0.22 * index,
+      rotation,
+    };
+  });
 
   const used = new Set<number>();
   const seeds: { tile: number; stack: RobotStackSlot }[] = [];
@@ -409,7 +442,10 @@ export function planRobotScene(
       dropAt,
       openAt,
     });
-    sounds.push({ at: grabAt, sound: 'clank' }, { at: placeAt, sound: 'clank' });
+    sounds.push(
+      { at: grabAt, sound: 'clank' },
+      variant === 'toss' ? { at: openAt, sound: 'whoosh' } : { at: placeAt, sound: 'clank' },
+    );
   }
 
   if (open > 0) {
@@ -439,6 +475,8 @@ export function planRobotScene(
   sounds.sort((a, b) => a.at - b.at);
 
   return {
+    variant,
+    paint: Math.min(ROBOT_PAINTS.length - 1, Math.floor(random() * ROBOT_PAINTS.length)),
     duration,
     side,
     shoulder,
@@ -476,6 +514,9 @@ export function playRobotScene(
 
   const rig = document.createElement('div');
   rig.className = 'robot-rig';
+  const paint = ROBOT_PAINTS[plan.paint] ?? ROBOT_PAINTS[0];
+  rig.style.setProperty('--robot-metal', paint.metal);
+  rig.style.setProperty('--robot-hazard', paint.hazard);
   const palmWidth = tileSize * 1.28;
   const palmHeight = tileSize * 0.3;
   const jawWidth = Math.max(5, tileSize * 0.16);
@@ -595,6 +636,26 @@ export function playRobotScene(
       });
     }
     animate(copy, frames, pick.pickupAt, carryMs, 'linear');
+    if (plan.variant !== 'toss') continue;
+    // Let go: it drops past the bottom of the board, turning as it falls.
+    const held = String(frames[frames.length - 1]?.transform ?? 'none');
+    const fall = stage.table.bottom - pick.stack.y + tile.size * 1.5;
+    const away = plan.side === 'left' ? 1 : -1;
+    animate(
+      copy,
+      [
+        { transform: held, opacity: 1 },
+        {
+          transform: `translate(${(pick.stack.x - tile.x + away * tile.size * 0.6).toFixed(1)}px, ${(pick.stack.y - tile.y + fall).toFixed(1)}px) rotate(${away * 200}deg)`,
+          opacity: 0,
+        },
+      ],
+      pick.dropAt + 40,
+      760,
+      'cubic-bezier(0.5, 0, 0.9, 0.6)',
+      1,
+      'forwards',
+    );
   }
 
   return taken;

@@ -422,12 +422,15 @@
               <option value="wave">Tile wave</option>
               <option value="reveal">Picture reveal</option>
               <option value="balloons">Rising balloons</option>
+              <option value="saucers">Saucer dance</option>
+              <option value="airshow">Air show</option>
               <option value="holiday">Holiday sleigh and snow</option>
               <option value="random">Random</option>
               <option value="none">No effect</option>
             </select>
             <p class="field-help">
-              The effect shows after a win. Random picks one of the nine everyday effects.
+              The effect shows after a win. Each effect has several
+              variants, and never shows the same one twice in a row. Random picks one of the everyday effects.
               Reduce Motion/Animations turns it off.
             </p>
           </div>
@@ -443,6 +446,12 @@
               <option value="crab">Crab feast</option>
               <option value="ufo">Flying saucers</option>
               <option value="mechs">Mech battle</option>
+              <option value="battle">Battles</option>
+              <option value="hippos">Hippo feast</option>
+              <option value="hotair">Hot-air balloons</option>
+              <option value="biplanes">Biplanes</option>
+              <option value="helicopters">Helicopters</option>
+              <option value="joust">Knights jousting</option>
               <option value="checkers">Checkers match</option>
               <option value="chess">Chess match</option>
               <option value="sleigh">Holiday sleigh</option>
@@ -451,13 +460,14 @@
               <option value="none">None</option>
             </select>
             <p class="field-help">
-              Cat arms bat tiles off the board, a dog tail wags them away, a tracked robot arm drives in to pick tiles up and stack them in a neat pile, a crab comes onto the board to eat the numbers and toss the empty tiles away before a wave covers it, flying saucers beam them
-              up (watch for cows, aliens and tanks; some cow runs use one saucer), two mechs fight over the board until smoke
-              clears to the new one, or a sleigh drops presents on it through the snow. Checkers and
-              chess play only on boards 8 × 8 or larger, and chess plays either the Queen's Gambit
-              or a castling opening. Random picks one of the everyday animations, plus checkers or
-              chess when the board is large enough; Holiday 2026 Theming uses the sleigh. Reduce
-              Motion/Animations turns the animation off.
+              Plays whenever a board is replaced: New puzzle, Start puzzle, the daily and Play Again.
+              Each animation has several variants, and never shows the same one twice in a row.
+              Flying saucers beam up tiles, cows, goats, horses or people; Battles set helicopters,
+              biplanes, saucers, tanks and mechs against each other; a sleigh drops presents
+              through the snow. Checkers and chess play only on boards 8 × 8 or larger. Random
+              picks one of the everyday animations, plus checkers or chess when the board is large
+              enough; Holiday 2026 Theming uses the sleigh. Reduce Motion/Animations turns the
+              animation off.
             </p>
           </div>
 
@@ -674,7 +684,7 @@
                 <span class="icon-slot inline-icon" data-icon="sound"></span>
                 Sound effects
               </span>
-              <span class="switch-help">Gentle taps, a win fanfare and a real cow moo.</span>
+              <span class="switch-help">Gentle taps, a win fanfare and real animals.</span>
             </span>
             <input id="sound-toggle" type="checkbox" role="switch" />
           </label>
@@ -1240,7 +1250,8 @@
           <p>
             <strong>Daily mosaic</strong> builds a 10 × 16 board from today's date. Open it
             with the calendar button in the top bar, or from Choose a puzzle. After you finish
-            it, the calendar gets a check mark and turns gray until midnight. The
+            it, the calendar gets a check mark and turns gray until midnight. You can still
+            open it again: the game asks first, then starts the same daily afresh. The
             win sheet offers Play daily again, New game and Choose layout.
             <strong>Share puzzle</strong> in the menu (☰) copies a
             link with the exact board. The link opens in a web browser and replaces the board
@@ -1268,9 +1279,9 @@
             and Reduce Motion/Animations. Keep screen on (on by default) stops the screen
             dimming or locking while the game is open. The Extras section turns the logic
             rating, the daily mosaic, stats, share links and the gallery on or off. The New
-            puzzle animation can be cat arms batting the tiles, a wagging dog tail, flying
-            saucers, a mech battle, a holiday sleigh, flying tiles, or none. Random lets the game
-            pick one. Holiday 2026 Theming turns on the festive colors, Christmas tracks and
+            puzzle animation can be cat arms batting the tiles, a wagging dog tail, hungry hippos,
+            flying saucers, battles, jousting knights, hot-air balloons, a holiday sleigh and
+            more, or none. Each has several variants. Random lets the game pick one. Holiday 2026 Theming turns on the festive colors, Christmas tracks and
             holiday effects together. The tile icon beside the name opens a note about the game
             and an Exit game button. Tile marks are off by default; turn them on for a dot on
             filled squares and an × on clear squares. Clues currently use
@@ -1434,11 +1445,20 @@
         <section>
           <h3>Sound</h3>
           <p>
-            The cow moo is a real recording by spurioustransients from
-            <a href="https://freesound.org/people/spurioustransients/sounds/513558/" target="_blank" rel="noreferrer">Freesound</a>,
-            used under the
+            The cow, the goat, the horses and the yell are real recordings, all in the public
+            domain or under the
             <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer">CC0 1.0</a>
-            dedication. It is trimmed to one moo and converted to MP3. Credits are
+            dedication: the cow by
+            <a href="https://freesound.org/people/spurioustransients/sounds/513558/" target="_blank" rel="noreferrer">spurioustransients</a>,
+            the goat by
+            <a href="https://commons.wikimedia.org/wiki/File:Herd_of_goats_bleating.ogg" target="_blank" rel="noreferrer">stephan</a>,
+            the neigh by
+            <a href="https://commons.wikimedia.org/wiki/File:Wiehern.ogg" target="_blank" rel="noreferrer">Hü</a>,
+            the gallop by
+            <a href="https://commons.wikimedia.org/wiki/File:Six_Horses_Galloping_By.ogg" target="_blank" rel="noreferrer">Bruno Auzet</a>
+            and the yell by
+            <a href="https://commons.wikimedia.org/wiki/File:VOXScrm_Man_eaten_by_alligator;_screams_(Wilhelm_CS_USC).wav" target="_blank" rel="noreferrer">Sheb Wooley</a>,
+            from the Sunset Editorial library. They are trimmed, levelled and converted to MP3. Credits are
             <a href="./sounds/CREDITS.txt" target="_blank" rel="noreferrer">available offline</a>.
             The other sound effects are generated with the Web Audio API.
           </p>

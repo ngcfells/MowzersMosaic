@@ -17,6 +17,24 @@ import {
   sanitizeSettings,
 } from '../src/ui/settings';
 
+const EVERYDAY_SHUFFLES = [
+  'paws',
+  'dog',
+  'ufo',
+  'mechs',
+  'tiles',
+  'gust',
+  'fish',
+  'robot',
+  'crab',
+  'hippos',
+  'hotair',
+  'biplanes',
+  'helicopters',
+  'battle',
+  'joust',
+];
+
 describe('first board', () => {
   it('starts on a Large board at the Relaxing level', () => {
     expect(initialPuzzleParams()).toEqual({
@@ -294,15 +312,22 @@ describe('feedback settings', () => {
   });
 
   it('picks only an everyday effect for random wins', () => {
-    expect(pickRandomWinEffect(() => 0)).toBe('confetti');
-    expect(pickRandomWinEffect(() => 0.2)).toBe('stars');
-    expect(pickRandomWinEffect(() => 0.3)).toBe('fireworks');
-    expect(pickRandomWinEffect(() => 0.4)).toBe('sparkles');
-    expect(pickRandomWinEffect(() => 0.5)).toBe('stamp');
-    expect(pickRandomWinEffect(() => 0.6)).toBe('splat');
-    expect(pickRandomWinEffect(() => 0.7)).toBe('wave');
-    expect(pickRandomWinEffect(() => 0.8)).toBe('reveal');
-    expect(pickRandomWinEffect(() => 0.95)).toBe('balloons');
+    const everyday = [
+      'confetti',
+      'stars',
+      'fireworks',
+      'sparkles',
+      'stamp',
+      'splat',
+      'wave',
+      'reveal',
+      'balloons',
+      'saucers',
+      'airshow',
+    ];
+    for (const [index, effect] of everyday.entries()) {
+      expect(pickRandomWinEffect(() => (index + 0.5) / everyday.length)).toBe(effect);
+    }
   });
 
   it('keeps the text size on the offered steps', () => {
@@ -316,21 +341,16 @@ describe('feedback settings', () => {
   });
 
   it('picks only an everyday effect for random new puzzles', () => {
-    expect(pickRandomShuffleEffect(() => 0)).toBe('paws');
-    expect(pickRandomShuffleEffect(() => 0.15)).toBe('dog');
-    expect(pickRandomShuffleEffect(() => 0.25)).toBe('ufo');
-    expect(pickRandomShuffleEffect(() => 0.38)).toBe('mechs');
-    expect(pickRandomShuffleEffect(() => 0.47)).toBe('tiles');
-    expect(pickRandomShuffleEffect(() => 0.58)).toBe('gust');
-    expect(pickRandomShuffleEffect(() => 0.69)).toBe('fish');
-    expect(pickRandomShuffleEffect(() => 0.8)).toBe('robot');
-    expect(pickRandomShuffleEffect(() => 0.95)).toBe('crab');
+    for (const [index, effect] of EVERYDAY_SHUFFLES.entries()) {
+      expect(pickRandomShuffleEffect(() => (index + 0.5) / EVERYDAY_SHUFFLES.length)).toBe(effect);
+    }
   });
 
   it('adds checkers and chess to random new puzzles only on a large board', () => {
-    expect(pickRandomShuffleEffect(() => 0.47)).toBe('tiles');
-    expect(pickRandomShuffleEffect(() => 0.88, true)).toBe('checkers');
-    expect(pickRandomShuffleEffect(() => 0.99, true)).toBe('chess');
+    const all = [...EVERYDAY_SHUFFLES, 'checkers', 'chess'];
+    for (const [index, effect] of all.entries()) {
+      expect(pickRandomShuffleEffect(() => (index + 0.5) / all.length, true)).toBe(effect);
+    }
   });
 
   it('repairs unknown feedback choices', () => {
@@ -377,6 +397,12 @@ describe('feedback settings', () => {
       'robot',
       'ufo',
       'mechs',
+      'hippos',
+      'hotair',
+      'biplanes',
+      'helicopters',
+      'battle',
+      'joust',
       'checkers',
       'chess',
       'sleigh',

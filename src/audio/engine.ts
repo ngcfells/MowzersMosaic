@@ -24,7 +24,34 @@ export type SceneSound =
   | 'chomp'
   | 'scuttle'
   | 'splash'
-  | 'squeak';
+  | 'squeak'
+  | 'burner'
+  | 'propeller'
+  | 'rotor'
+  | 'rattle'
+  | 'trumpet'
+  | 'splinter'
+  | 'theremin';
+
+/** The real recordings, trimmed to one call each. Credits: public/sounds/CREDITS.txt. */
+export const VOICE_FILES = {
+  cow: 'sounds/cow-moo.mp3',
+  goat: 'sounds/goat-bleat.mp3',
+  horse: 'sounds/horse-neigh.mp3',
+  person: 'sounds/person-yell.mp3',
+  gallop: 'sounds/horses-gallop.mp3',
+} as const;
+export type VoiceName = keyof typeof VOICE_FILES;
+const VOICE_NAMES = Object.keys(VOICE_FILES) as VoiceName[];
+
+/** A recording at a moment of a scene, in ms from its start. */
+export interface VoiceCue {
+  at: number;
+  voice: VoiceName;
+  /** Above 1 is higher and quicker, below 1 is lower and slower. */
+  rate: number;
+  level: number;
+}
 
 /** A sound at a moment of a scene, in ms from its start. */
 export interface SoundCue {
@@ -106,7 +133,8 @@ export class AudioEngine {
 
   unlock(): void {
     const context = this.ensure();
-    if (context) void this.loadMoo(context);
+    if (!context) return;
+    for (const name of VOICE_NAMES) void this.loadVoice(context, name);
   }
 
   setSfxEnabled(enabled: boolean): void {
@@ -350,6 +378,55 @@ export class AudioEngine {
         this.noiseBurst(now + 0.055, 0.06, 'bandpass', 2600, 1800, 0.16, 2, 0.002);
         this.glide(now + 0.13, 0.34, 'triangle', 520, 300, 0.03, 9);
         break;
+      case 'burner': // a hot-air balloon's gas burner roaring
+        this.noiseBurst(now, 0.95, 'lowpass', 900, 420, 0.2, 0.7, 0.12);
+        this.noiseBurst(now, 0.8, 'bandpass', 2400, 1500, 0.05, 0.8, 0.1);
+        break;
+      case 'propeller': // a biplane droning past: the pitch drops as it goes by
+        this.glide(now, 2, 'sawtooth', 118, 84, 0.06, 23);
+        this.glide(now, 2, 'square', 59, 42, 0.035, 23);
+        this.noiseBurst(now, 1.9, 'lowpass', 700, 260, 0.07, 0.8, 0.7);
+        break;
+      case 'rotor': // helicopter blades chopping the air
+        for (let chop = 0; chop < 9; chop += 1) {
+          this.noiseBurst(now + chop * 0.1, 0.08, 'lowpass', 420, 110, 0.15, 0.9, 0.006);
+        }
+        this.glide(now, 0.95, 'sawtooth', 92, 88, 0.02, 10);
+        break;
+      case 'rattle': // a toy machine gun
+        for (let shot = 0; shot < 4; shot += 1) {
+          this.noiseBurst(now + shot * 0.065, 0.05, 'bandpass', 1900, 700, 0.16, 1.1, 0.002);
+        }
+        break;
+      case 'trumpet': // a herald's fanfare
+        for (const [midi, offset, length] of [
+          [67, 0, 0.14],
+          [67, 0.16, 0.1],
+          [67, 0.28, 0.1],
+          [72, 0.4, 0.22],
+          [76, 0.64, 0.2],
+          [79, 0.86, 0.6],
+        ] as const) {
+          this.tone(midiToFrequency(midi), now + offset, length, 'sawtooth', 0.045);
+          this.tone(midiToFrequency(midi), now + offset, length, 'square', 0.02);
+        }
+        break;
+      case 'splinter': // a wooden lance breaking on a shield
+        this.noiseBurst(now, 0.12, 'bandpass', 1500, 500, 0.4, 1, 0.002);
+        this.noiseBurst(now + 0.05, 0.2, 'bandpass', 3200, 1400, 0.14, 1.6, 0.003);
+        this.tone(520, now, 0.3, 'triangle', 0.09);
+        this.tone(1270, now + 0.004, 0.22, 'square', 0.025);
+        break;
+      case 'theremin': { // the saucers' dance tune
+        const tune = [69, 72, 76, 74, 72, 76, 81, 79, 76, 72, 74, 69];
+        for (let step = 0; step < tune.length; step += 1) {
+          const from = midiToFrequency(tune[Math.max(0, step - 1)] ?? 69);
+          const to = midiToFrequency(tune[step] ?? 69);
+          this.glide(now + step * 0.3, 0.42, 'sine', (from + to) / 2, to, 0.07, 6.5);
+          if (step % 2 === 0) this.tone(to / 4, now + step * 0.3, 0.18, 'triangle', 0.05);
+        }
+        break;
+      }
       case 'stamp': // a rubber stamp pressed down on paper
         this.glide(now, 0.18, 'sine', 210, 58, 0.3);
         this.noiseBurst(now, 0.1, 'lowpass', 900, 180, 0.24, 0.8, 0.002);
@@ -411,61 +488,89 @@ export class AudioEngine {
     this.tone(midiToFrequency(96), now + 0.58, 0.7, 'sine', 0.045, force);
   }
 
-  private mooBuffer: AudioBuffer | null = null;
-  private mooLoading: Promise<boolean> | null = null;
+  private readonly voiceBuffers = new Map<VoiceName, AudioBuffer>();
+  private readonly voiceLoading = new Map<VoiceName, Promise<boolean>>();
 
-  /** Fetch and decode the real cow moo once, so later saucer scenes play it at once. */
-  private loadMoo(context: AudioContext): Promise<boolean> {
-    if (this.mooBuffer) return Promise.resolve(true);
-    if (this.mooLoading) return this.mooLoading;
+  /** Fetch and decode a real recording once, so later scenes play it at once. */
+  private loadVoice(context: AudioContext, name: VoiceName): Promise<boolean> {
+    if (this.voiceBuffers.has(name)) return Promise.resolve(true);
+    const pending = this.voiceLoading.get(name);
+    if (pending) return pending;
     if (typeof document === 'undefined') return Promise.resolve(false);
-    const url = new URL('sounds/cow-moo.mp3', document.baseURI).href;
-    this.mooLoading = fetch(url)
+    const loading = fetch(new URL(VOICE_FILES[name], document.baseURI).href)
       .then((response) => {
-        if (!response.ok) throw new Error(`Cow moo failed: ${response.status}`);
+        if (!response.ok) throw new Error(`${name} recording failed: ${response.status}`);
         return response.arrayBuffer();
       })
       .then((data) => context.decodeAudioData(data))
       .then((buffer) => {
-        this.mooBuffer = buffer;
+        this.voiceBuffers.set(name, buffer);
         return true;
       })
       .catch(() => false)
       .finally(() => {
-        this.mooLoading = null;
+        this.voiceLoading.delete(name);
       });
-    return this.mooLoading;
+    this.voiceLoading.set(name, loading);
+    return loading;
   }
 
-  private playMooRecording(force: boolean): void {
+  private playRecording(name: VoiceName, rate: number, level: number, force: boolean): void {
     const context = this.context;
-    if (!context || !this.sfxGain || !this.mooBuffer) return;
+    const buffer = this.voiceBuffers.get(name);
+    if (!context || !this.sfxGain || !buffer) return;
     if (!this.sfxOn && !force) return;
     const source = context.createBufferSource();
     const gain = context.createGain();
-    gain.gain.value = 0.8;
-    source.buffer = this.mooBuffer;
+    gain.gain.value = level;
+    source.buffer = buffer;
+    source.playbackRate.value = rate;
     source.connect(gain);
     gain.connect(this.sfxGain);
     source.start(context.currentTime + 0.01);
   }
 
   /**
-   * A real cow moo, trimmed to MOO_MS. The synthetic fallback is used only when the
-   * recording cannot be loaded, so a missing file does not silence the saucer scene.
+   * A real animal, rider or person. `rate` raises or lowers the voice, so a herd does not
+   * sound like one animal repeated. A synthetic stand-in is used only when the recording
+   * cannot be loaded, so a missing file does not silence the scene.
    */
-  playMoo(seconds = 1.3, force = false): void {
+  playVoice(name: VoiceName, rate = 1, level = 0.8, force = false): void {
     const context = this.ensure();
     if (!context || !this.sfxGain) return;
     if (!this.sfxOn && !force) return;
-    if (this.mooBuffer) {
-      this.playMooRecording(force);
+    if (this.voiceBuffers.has(name)) {
+      this.playRecording(name, rate, level, force);
       return;
     }
-    void this.loadMoo(context).then((loaded) => {
-      if (loaded) this.playMooRecording(force);
-      else this.playSynthMoo(seconds, force);
+    void this.loadVoice(context, name).then((loaded) => {
+      if (loaded) this.playRecording(name, rate, level, force);
+      else this.playSynthVoice(name, rate, force);
     });
+  }
+
+  /** The cow on its own, at its natural pitch. */
+  playMoo(force = false): void {
+    this.playVoice('cow', 1, 0.8, force);
+  }
+
+  private playSynthVoice(name: VoiceName, rate: number, force: boolean): void {
+    if (name === 'cow') {
+      this.playSynthMoo(1.3 / rate, force);
+      return;
+    }
+    const context = this.context;
+    if (!context) return;
+    const now = context.currentTime + 0.01;
+    if (name === 'goat') this.glide(now, 0.8, 'sawtooth', 430 * rate, 360 * rate, 0.07, 14);
+    else if (name === 'horse') this.glide(now, 1.2, 'sawtooth', 1100 * rate, 420 * rate, 0.06, 12);
+    else if (name === 'person') this.glide(now, 0.9, 'triangle', 900 * rate, 420 * rate, 0.12, 6);
+    else {
+      for (let beat = 0; beat < 18; beat += 1) {
+        if (beat % 3 === 2) continue;
+        this.noiseBurst(now + beat * 0.11, 0.07, 'lowpass', 500, 120, 0.16, 0.8, 0.004);
+      }
+    }
   }
 
   /** The old synthetic cow, kept as a fallback if the real recording is unavailable. */

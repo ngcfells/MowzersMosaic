@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { SHUFFLE_VARIANTS, WIN_VARIANTS } from '../src/ui/variants';
 
 /** Share, Your mosaics, Credits, High scores and Puzzle size live in the ☰ menu. */
 export async function openMenu(page: Page): Promise<void> {
@@ -54,4 +55,53 @@ export async function openSettingsSection(page: Page, id: string): Promise<void>
 /** Opens every Settings section for checks that are not about folding. */
 export async function openAllSettingsSections(page: Page): Promise<void> {
   for (const id of SETTINGS_SECTIONS) await openSettingsSection(page, id);
+}
+
+/**
+ * Makes the next animation play one variant. Math.random is held at the value that picks it
+ * until the layer names its variant, and is random again from there on. `last` is the variant
+ * that animation played before, which the app leaves out.
+ */
+async function pinVariant(
+  page: Page,
+  layer: string,
+  variants: readonly string[],
+  variant: string,
+  last?: string,
+): Promise<void> {
+  const pool = variants.filter((name) => name !== last);
+  const index = pool.indexOf(variant);
+  expect(index, `${variant} is a variant`).toBeGreaterThanOrEqual(0);
+  await page.evaluate(
+    ({ value, selector }) => {
+      const real = Math.random;
+      Math.random = () => value;
+      const target = document.querySelector(selector);
+      if (!target) throw new Error(`${selector} not found`);
+      const observer = new MutationObserver(() => {
+        if (!target.hasAttribute('data-variant')) return;
+        observer.disconnect();
+        Math.random = real;
+      });
+      observer.observe(target, { attributes: true, attributeFilter: ['data-variant'] });
+    },
+    { value: (index + 0.5) / pool.length, selector: layer },
+  );
+}
+
+export async function pinShuffle<K extends keyof typeof SHUFFLE_VARIANTS>(
+  page: Page,
+  kind: K,
+  variant: (typeof SHUFFLE_VARIANTS)[K][number],
+  last?: (typeof SHUFFLE_VARIANTS)[K][number],
+): Promise<void> {
+  await pinVariant(page, '#paw-shuffle-layer', SHUFFLE_VARIANTS[kind], variant, last);
+}
+
+export async function pinWin<K extends keyof typeof WIN_VARIANTS>(
+  page: Page,
+  kind: K,
+  variant: (typeof WIN_VARIANTS)[K][number],
+): Promise<void> {
+  await pinVariant(page, '#celebration-layer', WIN_VARIANTS[kind], variant);
 }

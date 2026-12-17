@@ -4,6 +4,9 @@
  * Two furry forelegs reach in from beyond the screen edge, swipe across the board
  * twice (batting tiles as they go), then pull back out of sight. The shoulder is
  * never on screen: the arm is drawn longer than it ever reaches.
+ *
+ * Variants: a pair of arms from one side, an ambush with one arm from each of two opposite
+ * sides, one big paw, or three quick paws in a row.
  */
 import { svgNumber } from '../math';
 import {
@@ -24,6 +27,7 @@ import {
   ramp,
   smoothstep,
 } from './sweep';
+import type { ShuffleVariant } from './variants';
 
 /** Timeline of one arm, in milliseconds from the moment it starts moving. */
 export const CAT_ARM_TIMELINE = {
@@ -245,20 +249,42 @@ export interface CatArmPlanOptions {
   random?: () => number;
   /** A coat to use; by default one is picked at random. */
   coat?: CatCoat;
+  variant?: ShuffleVariant<'paws'>;
 }
+
+const OPPOSITE: Record<ShuffleDirection, ShuffleDirection> = {
+  left: 'right',
+  right: 'left',
+  top: 'bottom',
+  bottom: 'top',
+};
 
 /** Plan the cat's arms: where they enter, how far they reach, how wide they swipe. */
 export function planCatArms(options: CatArmPlanOptions): SweepActor[] {
-  const { direction, area, view } = options;
+  const { direction, area, view, variant = 'pair' } = options;
   const random = options.random ?? Math.random;
+  if (variant === 'ambush') {
+    // One arm from each of two opposite sides, both from the same cat.
+    const coat = options.coat ?? pickCatCoat(random());
+    const near = planCatArms({ ...options, coat, variant: 'pair' });
+    const far = planCatArms({ ...options, coat, variant: 'pair', direction: OPPOSITE[direction] });
+    return [near[0], far[far.length - 1]].flatMap((arm, index) =>
+      arm ? [{ ...arm, start: CAT_ARM_LEAD_MS + index * CAT_ARM_STAGGER_MS }] : [],
+    );
+  }
   const extents = frameExtents(direction, area, view);
   const forwardSpan = Math.max(1, extents.forwardMax - extents.forwardMin);
   const lateralSpan = Math.max(1, extents.lateralMax - extents.lateralMin);
 
-  const thickness = clamp(0.22 * Math.min(area.right - area.left, area.bottom - area.top), 50, 104);
-  const armCount = lateralSpan >= thickness * 3.4 ? 2 : 1;
-  const lanes = armCount === 2 ? [0.27, 0.73] : [0.5];
-  const reachFractions = armCount === 2 ? [0.6, 0.7] : [0.66];
+  const bigPaw = variant === 'big-paw';
+  const usual = clamp(0.22 * Math.min(area.right - area.left, area.bottom - area.top), 50, 104);
+  const thickness = bigPaw ? usual * 1.7 : variant === 'three-paws' ? usual * 0.8 : usual;
+  const threePaws = variant === 'three-paws' && lateralSpan >= thickness * 4;
+  const armCount = bigPaw ? 1 : threePaws ? 3 : lateralSpan >= thickness * 3.4 ? 2 : 1;
+  const lanes = armCount === 3 ? [0.18, 0.5, 0.82] : armCount === 2 ? [0.27, 0.73] : [0.5];
+  const reachFractions =
+    armCount === 3 ? [0.55, 0.72, 0.6] : armCount === 2 ? [0.6, 0.7] : [bigPaw ? 0.74 : 0.66];
+  const stagger = armCount === 3 ? CAT_ARM_STAGGER_MS * 0.62 : CAT_ARM_STAGGER_MS;
   const heading = directionHeading(direction);
   const first = random() < 0.5 ? 1 : -1;
   // One cat, one coat: drawn after the arms are planned, so their motion is unchanged.
@@ -271,7 +297,11 @@ export function planCatArms(options: CatArmPlanOptions): SweepActor[] {
       ((reachFractions[index] ?? 0.65) + (random() - 0.5) * 0.06) * forwardSpan;
     const length = Math.round(reach + thickness * 0.9 + 40);
     const hiddenTip = -(thickness * 0.2 + 14);
-    const amplitudePx = clamp(0.19 * lateralSpan, thickness * 0.45, thickness * 1.7);
+    const amplitudePx = clamp(
+      (bigPaw ? 0.3 : 0.19) * lateralSpan,
+      thickness * 0.45,
+      thickness * 1.7,
+    );
     const motion: ArmMotion = {
       hiddenPivot: hiddenTip - length,
       fullPivot: reach - length,
@@ -286,7 +316,7 @@ export function planCatArms(options: CatArmPlanOptions): SweepActor[] {
     const pawLength = thickness * 1.05;
     return {
       kind: 'cat-arm',
-      start: CAT_ARM_LEAD_MS + index * CAT_ARM_STAGGER_MS,
+      start: Math.round(CAT_ARM_LEAD_MS + index * stagger),
       duration: CAT_ARM_TIMELINE.duration,
       length,
       thickness,

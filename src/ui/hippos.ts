@@ -1,0 +1,331 @@
+/**
+ * The hippo feast (new puzzle): hungry hippos seen from above stick their heads in from the
+ * edges of the board and lunge at the tiles, gobbling them up.
+ *
+ * Variants: four hippos, one on each side; two big ones facing each other; tiles that turn
+ * into marbles and roll about while four hippos snap at them; or one giant hippo that takes
+ * whole mouthfuls.
+ *
+ * The planner is pure, so the timing can be tested.
+ */
+import type { SoundCue } from '../audio/engine';
+import { clamp, lerp } from '../math';
+import { hippoSvg } from './critters';
+import { sceneActor } from './flight';
+import { animate, fixedBox, tileCopy, type SceneStage, type SceneTile } from './scenes';
+import type { ShuffleVariant } from './variants';
+
+type Random = () => number;
+
+export type HippoVariant = ShuffleVariant<'hippos'>;
+export type HippoSide = 'top' | 'right' | 'bottom' | 'left';
+
+export interface HippoLunge {
+  /** When the mouth snaps shut on its food. */
+  biteAt: number;
+  /** Where the mouth is then. */
+  x: number;
+  y: number;
+  tiles: number[];
+}
+
+export interface Hippo {
+  side: HippoSide;
+  paint: number;
+  width: number;
+  height: number;
+  /** Where the middle of the mouth rests between lunges. */
+  rest: { x: number; y: number };
+  enterAt: number;
+  lunges: HippoLunge[];
+}
+
+export interface Marble {
+  /** The tile it comes from. */
+  tile: number;
+  color: number;
+  size: number;
+  /** Where it rolls, and when; the last place is the mouth that gets it. */
+  stops: { at: number; x: number; y: number }[];
+}
+
+export interface HippoPlan {
+  variant: HippoVariant;
+  duration: number;
+  hippos: Hippo[];
+  marbles: Marble[];
+  sounds: SoundCue[];
+}
+
+export const HIPPO_MS = 5600;
+const ENTER_MS = 420;
+const FIRST_BITE = 900;
+const LAST_BITE = 4850;
+/** Out with the mouth opening, snap, and back again. */
+const REACH_MS = 250;
+const BACK_MS = 230;
+const HIPPO_ASPECT = 1.4;
+/** The middle of the mouth, as shares of the drawing's height from its top. */
+const MOUTH_AT = 0.25;
+
+const TURNS: Record<HippoSide, number> = { top: 180, right: 270, bottom: 0, left: 90 };
+/** Which way each one faces. */
+const AHEAD: Record<HippoSide, { x: number; y: number }> = {
+  top: { x: 0, y: 1 },
+  right: { x: -1, y: 0 },
+  bottom: { x: 0, y: -1 },
+  left: { x: 1, y: 0 },
+};
+
+export function planHippoScene(
+  stage: SceneStage,
+  random: Random = Math.random,
+  variant: HippoVariant = 'four',
+): HippoPlan {
+  const { tiles } = stage;
+  const box = stage.board ?? stage.table;
+  const boardWidth = box.right - box.left;
+  const boardHeight = box.bottom - box.top;
+  const middle = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
+  const short = Math.min(boardWidth, boardHeight);
+  const marbleGame = variant === 'marbles';
+  const tall = boardHeight > boardWidth * 1.15;
+  const sides: HippoSide[] =
+    variant === 'giant'
+      ? ['bottom']
+      : variant === 'two'
+        ? tall
+          ? ['top', 'bottom']
+          : ['left', 'right']
+        : ['bottom', 'left', 'top', 'right'];
+  const share = variant === 'giant' ? 0.62 : variant === 'two' ? 0.42 : 0.29;
+  const width = clamp(short * share, 70, variant === 'giant' ? 340 : 230);
+  const bites = variant === 'giant' ? 8 : variant === 'two' ? 8 : 7;
+  const perBite = variant === 'giant' ? 8 : variant === 'two' ? 5 : 3;
+  const firstPaint = Math.floor(random() * 4);
+  const taken = new Set<number>();
+  const marbles: Marble[] = [];
+  const sounds: SoundCue[] = [{ at: 60, sound: 'thud' }];
+
+  const hippos = sides.map((side, index): Hippo => {
+    const ahead = AHEAD[side];
+    // It looks in over the edge of the board, its mouth just inside.
+    const inside = width * 0.12;
+    const rest = {
+      x: ahead.x === 0 ? middle.x : (ahead.x > 0 ? box.left : box.right) + ahead.x * inside,
+      y: ahead.y === 0 ? middle.y : (ahead.y > 0 ? box.top : box.bottom) + ahead.y * inside,
+    };
+    return {
+      side,
+      paint: firstPaint + index,
+      width,
+      height: width * HIPPO_ASPECT,
+      rest,
+      enterAt: index * 90,
+      lunges: [],
+    };
+  });
+
+  const total = bites * hippos.length;
+  const gap = (LAST_BITE - FIRST_BITE) / Math.max(1, total - 1);
+  for (let bite = 0; bite < total; bite += 1) {
+    const hippo = hippos[bite % hippos.length]!;
+    const ahead = AHEAD[hippo.side];
+    const deep = Math.abs(ahead.x) * boardWidth + Math.abs(ahead.y) * boardHeight;
+    const wide = Math.abs(ahead.x) * boardHeight + Math.abs(ahead.y) * boardWidth;
+    const biteAt = Math.round(FIRST_BITE + bite * gap);
+    // How far in, and how far to one side, a tile is from where this hippo waits.
+    const places = tiles
+      .map((tile, index) => ({
+        index,
+        tile,
+        far: (tile.x - hippo.rest.x) * ahead.x + (tile.y - hippo.rest.y) * ahead.y,
+        aside: Math.abs((tile.x - hippo.rest.x) * ahead.y) + Math.abs((tile.y - hippo.rest.y) * ahead.x),
+      }))
+      .filter(({ index }) => !taken.has(index));
+    const depth = variant === 'giant' ? 0.95 : 0.55;
+    const inReach = places.filter(({ far, aside }) => far > 0 && far < deep * depth && aside < wide * 0.42);
+    const pool = inReach.length > 0 ? inReach : places;
+    const pick = pool[Math.floor(random() * pool.length)];
+    if (!pick) break;
+    if (marbleGame) {
+      // The marbles roll about near the middle; a hippo gets each one where it ends up.
+      taken.add(pick.index);
+      const size = clamp(pick.tile.size * 0.72, 16, 34);
+      const spread = () => ({
+        x: middle.x + (random() - 0.5) * boardWidth * 0.55,
+        y: middle.y + (random() - 0.5) * boardHeight * 0.55,
+      });
+      const end = {
+        x: lerp(hippo.rest.x, middle.x, 0.45 + random() * 0.4) + ahead.y * (random() - 0.5) * wide * 0.3,
+        y: lerp(hippo.rest.y, middle.y, 0.45 + random() * 0.4) + ahead.x * (random() - 0.5) * wide * 0.3,
+      };
+      const stops: Marble['stops'] = [{ at: 350, x: pick.tile.x, y: pick.tile.y }];
+      const rolls = Math.max(1, Math.round((biteAt - 600) / 650));
+      for (let roll = 1; roll < rolls; roll += 1) {
+        stops.push({ at: lerp(350, biteAt, roll / rolls), ...spread() });
+      }
+      stops.push({ at: biteAt, ...end });
+      marbles.push({ tile: pick.index, color: bite % 5, size, stops });
+      hippo.lunges.push({ biteAt, ...end, tiles: [] });
+    } else {
+      const reach = hippo.width * 0.42;
+      const eaten = places
+        .map((place) => ({
+          index: place.index,
+          distance: Math.hypot(place.tile.x - pick.tile.x, place.tile.y - pick.tile.y),
+        }))
+        .filter(({ distance }) => distance <= Math.max(reach, pick.tile.size * 0.5))
+        .sort((a, b) => a.distance - b.distance)
+        .slice(0, perBite)
+        .map(({ index }) => index);
+      for (const index of eaten) taken.add(index);
+      hippo.lunges.push({ biteAt, x: pick.tile.x, y: pick.tile.y, tiles: eaten });
+    }
+    sounds.push({ at: biteAt, sound: 'chomp' });
+  }
+  return { variant, duration: HIPPO_MS, hippos, marbles, sounds };
+}
+
+/** Where the middle of the drawing goes for the mouth to be at a point. */
+function bodyFrame(hippo: Hippo, x: number, y: number, scale = 1): string {
+  const ahead = AHEAD[hippo.side];
+  const back = hippo.height * (0.5 - MOUTH_AT);
+  const cx = x - ahead.x * back - hippo.width / 2;
+  const cy = y - ahead.y * back - hippo.height / 2;
+  return `translate(${cx.toFixed(1)}px, ${cy.toFixed(1)}px) rotate(${TURNS[hippo.side]}deg) scale(${scale})`;
+}
+
+function playHippo(layer: HTMLElement, hippo: Hippo, duration: number): void {
+  const { element, frame } = sceneActor('hippo', hippo.width, hippo.height, hippoSvg(hippo.paint));
+  layer.append(element);
+  const ahead = AHEAD[hippo.side];
+  const away = {
+    x: hippo.rest.x - ahead.x * hippo.height * 1.3,
+    y: hippo.rest.y - ahead.y * hippo.height * 1.3,
+  };
+  const body: Keyframe[] = [];
+  const jaw: Keyframe[] = [];
+  const at = (time: number) => clamp(time / duration, 0, 1);
+  const move = (time: number, x: number, y: number, easing = 'ease-in-out') =>
+    body.push({ offset: at(time), transform: bodyFrame(hippo, x, y), easing });
+  const mouth = (time: number, open: number) =>
+    jaw.push({ offset: at(time), transform: `scaleY(${open})` });
+  const { rest } = hippo;
+  move(0, away.x, away.y);
+  mouth(0, 1);
+  if (hippo.enterAt > 0) move(hippo.enterAt, away.x, away.y, 'ease-out');
+  move(hippo.enterAt + ENTER_MS, rest.x, rest.y);
+  for (const lunge of hippo.lunges) {
+    move(lunge.biteAt - REACH_MS, rest.x, rest.y, 'cubic-bezier(0.5, 0, 0.8, 0.7)');
+    move(lunge.biteAt, lunge.x, lunge.y, 'ease-out');
+    move(lunge.biteAt + BACK_MS, rest.x, rest.y);
+    mouth(lunge.biteAt - REACH_MS, 1);
+    mouth(lunge.biteAt - REACH_MS * 0.35, 0.34);
+    mouth(lunge.biteAt - 30, 0.34);
+    mouth(lunge.biteAt + 40, 1);
+    mouth(lunge.biteAt + 130, 0.88);
+    mouth(lunge.biteAt + 210, 1);
+  }
+  move(duration - 420, rest.x, rest.y, 'ease-in');
+  move(duration - 60, away.x, away.y);
+  move(duration, away.x, away.y);
+  mouth(duration, 1);
+  animate(element, body, 0, duration);
+  const snout = frame.querySelector('.hippo-snout');
+  if (snout) animate(snout, jaw, 0, duration);
+}
+
+function swallow(
+  copy: HTMLElement,
+  tile: SceneTile,
+  lunge: HippoLunge,
+): void {
+  animate(
+    copy,
+    [
+      { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+      {
+        transform: `translate(${(lunge.x - tile.x).toFixed(1)}px, ${(lunge.y - tile.y).toFixed(1)}px) scale(0.5)`,
+        opacity: 1,
+        offset: 0.8,
+      },
+      {
+        transform: `translate(${(lunge.x - tile.x).toFixed(1)}px, ${(lunge.y - tile.y).toFixed(1)}px) scale(0.2)`,
+        opacity: 0,
+      },
+    ],
+    lunge.biteAt - 90,
+    110,
+  );
+}
+
+export function playHippoScene(
+  layer: HTMLElement,
+  plan: HippoPlan,
+  stage: SceneStage,
+  cells: readonly HTMLElement[],
+): Set<HTMLElement> {
+  const taken = new Set<HTMLElement>();
+  for (const hippo of plan.hippos) {
+    for (const lunge of hippo.lunges) {
+      for (const index of lunge.tiles) {
+        const tile = stage.tiles[index];
+        const cell = cells[index];
+        if (!tile || !cell) continue;
+        taken.add(cell);
+        const copy = tileCopy(cell, tile);
+        layer.append(copy);
+        swallow(copy, tile, lunge);
+      }
+    }
+  }
+  for (const marble of plan.marbles) {
+    const tile = stage.tiles[marble.tile];
+    const cell = cells[marble.tile];
+    const first = marble.stops[0];
+    const last = marble.stops[marble.stops.length - 1];
+    if (!tile || !cell || !first || !last) continue;
+    taken.add(cell);
+    // The tile shrinks to nothing as the marble it turns into pops up in its place.
+    const copy = tileCopy(cell, tile);
+    layer.append(copy);
+    animate(
+      copy,
+      [
+        { transform: 'rotate(0deg) scale(1)', opacity: 1 },
+        { transform: 'rotate(160deg) scale(0.3)', opacity: 0 },
+      ],
+      first.at - 180,
+      200,
+    );
+    const ball = fixedBox('scene-actor hippo-marble', 0, 0, marble.size, marble.size);
+    ball.style.left = '0px';
+    ball.style.top = '0px';
+    ball.dataset.color = String(marble.color);
+    layer.append(ball);
+    const span = last.at - first.at;
+    animate(
+      ball,
+      marble.stops.map((stop) => ({
+        offset: clamp((stop.at - first.at) / span, 0, 1),
+        transform: `translate(${(stop.x - marble.size / 2).toFixed(1)}px, ${(stop.y - marble.size / 2).toFixed(1)}px)`,
+        easing: 'ease-in-out',
+      })),
+      first.at,
+      span,
+    );
+    animate(ball, [{ opacity: 0 }, { opacity: 1 }], first.at - 120, 140);
+    animate(
+      ball,
+      [{ visibility: 'visible' }, { visibility: 'hidden' }],
+      last.at + 10,
+      1,
+      'linear',
+      1,
+      'forwards',
+    );
+  }
+  for (const hippo of plan.hippos) playHippo(layer, hippo, plan.duration);
+  return taken;
+}
