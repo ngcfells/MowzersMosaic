@@ -2061,13 +2061,41 @@ input[type='color']::-moz-color-swatch {
 .seed-details > summary {
   display: flex;
   align-items: center;
+  gap: 12px;
   min-height: 44px;
   font-weight: 700;
+  list-style: none;
   cursor: pointer;
+}
+
+.seed-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* A small down arrow beside the words says the row opens; it turns up when open. */
+.seed-details > summary::after {
+  content: '';
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-top: -0.3rem;
+  border-right: 2px solid var(--ink-soft);
+  border-bottom: 2px solid var(--ink-soft);
+  transform: rotate(45deg);
+  transition: transform 0.2s ease;
 }
 
 .seed-details[open] > summary {
   margin-bottom: 8px;
+}
+
+.seed-details[open] > summary::after {
+  margin-top: 0.3rem;
+  transform: rotate(225deg);
+}
+
+.reduce-motion .seed-details > summary::after {
+  transition: none;
 }
 
 .difficulty-card {

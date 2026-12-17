@@ -878,7 +878,10 @@ test('keyboard play and save and resume work', async ({ page }) => {
   await openSettingsSection(page, 'settings-play-title');
   await page.locator('#hide-timer-toggle').uncheck();
   await page.getByRole('button', { name: 'Done' }).click();
-  await expect(page.locator('#game-timer')).toBeHidden();
+  // The clock shows with the board and waits at 0:00 for the first move.
+  await expect(page.locator('#game-timer')).toBeVisible();
+  await page.waitForTimeout(1100);
+  await expect(page.locator('#game-timer-value')).toHaveText('0:00');
   const first = page.locator('.cell[data-index="0"]');
   await first.focus();
   const before = await first.getAttribute('aria-label');

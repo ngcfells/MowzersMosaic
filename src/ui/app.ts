@@ -4705,10 +4705,11 @@ export class MosaicApp {
 
   private renderSolveTimer(): void {
     // Hide the timer while you solve when asked; the win sheet still shows the final time.
+    // A shown timer appears with the board at 0:00 and starts counting at the first move.
     const finished = this.locked && this.winShown;
     this.gameTimer.hidden =
       !this.settings.highScores ||
-      !this.solveTimerStarted ||
+      !this.game ||
       !this.timerTracked ||
       (this.settings.hideTimer && !finished);
     if (this.gameTimer.hidden) {

@@ -24,6 +24,10 @@ A Bash hook rejects heredocs containing an apostrophe: write files with the Writ
   inset shadow or outline; the custom options hide again when another size is picked. f5487d9, not pushed.
 - 2026-12-16: Difficulty cards show only their names (Tally: "Easiest / Easy / Hard / Hardest" added nothing);
   `choiceOption` takes a null meta line. Size cards keep their dimensions. 273 unit, 202 browser tests pass.
+- 2026-12-16: "Replay a seed" has a down chevron that turns up when open (same look as Settings sections). A
+  shown timer appears with the board at 0:00 and still starts counting at the first move. The Restart test was
+  flaky (it clicked two random squares; a wrong mark makes Hint say "Check your marks" without spending one);
+  it now lets the hint place the mark. 273 unit and 202 browser tests pass (Restart test 10 of 10 repeated).
 - 2026-12-15, latest: 39c95fc, 2ee2fae and 43c0f43, all pushed and deployed. Typecheck clean, 271 unit and 200 browser
   tests pass (desktop 1280x960 and phone 375x812).
   - Puzzle menu: pick a Size (Small, Medium, Large, Extra large, Custom) and a Difficulty (Relaxing, Thoughtful,

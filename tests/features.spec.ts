@@ -926,10 +926,11 @@ test('Restart this puzzle starts the same board over after asking', async ({ pag
 
   await openGame(page);
   const before = await saved();
-  await page.locator('.cell').nth(0).click();
-  await page.locator('.cell').nth(1).click();
+  // Let the hint place its own mark: clicked squares may be wrong on a random
+  // board, and then the hint asks to check marks instead of spending one.
   await page.locator('#hint-button').click();
   await expect(page.locator('#hint-button')).toHaveText('Hint (2)');
+  await page.locator('#hint-show-button').click();
   await expect.poll(async () => (await saved()).marked).toBeGreaterThan(0);
 
   // Keep playing leaves the board as it was.
