@@ -258,6 +258,8 @@ export interface CatArmPlanOptions {
   variant?: ShuffleVariant<'paws'>;
   /** Plan all the arms from this one side (used to build a mixed-side run). */
   sameSide?: boolean;
+  /** How far each arm reaches, as a fraction of the way across (default depends on the arm count). */
+  reachFractions?: readonly number[];
 }
 
 const OPPOSITE: Record<ShuffleDirection, ShuffleDirection> = {
@@ -285,13 +287,15 @@ export function planCatArms(options: CatArmPlanOptions): SweepActor[] {
     // Three arms never all come from one side: the outer two from this side, the middle one from the
     // opposite side, and that one is a different cat.
     const coat = options.coat ?? pickCatCoat(random());
-    const near = planCatArms({ ...options, coat, sameSide: true });
+    const near = planCatArms({ ...options, coat, sameSide: true, reachFractions: [0.46, 0.5, 0.46] });
     if (near.length === 3) {
       const far = planCatArms({
         ...options,
         coat: pickOtherCoat(coat, random),
         direction: OPPOSITE[direction],
         sameSide: true,
+        // Short, so it stays clear of the two longer paws coming the other way.
+        reachFractions: [0.28, 0.28, 0.28],
       });
       const middle = far[1];
       if (middle) return [near[0]!, middle, near[2]!];
@@ -309,7 +313,8 @@ export function planCatArms(options: CatArmPlanOptions): SweepActor[] {
   const armCount = bigPaw ? 1 : threePaws ? 3 : lateralSpan >= thickness * 3.4 ? 2 : 1;
   const lanes = armCount === 3 ? [0.18, 0.5, 0.82] : armCount === 2 ? [0.27, 0.73] : [0.5];
   const reachFractions =
-    armCount === 3 ? [0.55, 0.72, 0.6] : armCount === 2 ? [0.6, 0.7] : [bigPaw ? 0.74 : 0.66];
+    options.reachFractions ??
+    (armCount === 3 ? [0.55, 0.72, 0.6] : armCount === 2 ? [0.6, 0.7] : [bigPaw ? 0.74 : 0.66]);
   const stagger = armCount === 3 ? CAT_ARM_STAGGER_MS * 0.62 : CAT_ARM_STAGGER_MS;
   const heading = directionHeading(direction);
   const first = random() < 0.5 ? 1 : -1;

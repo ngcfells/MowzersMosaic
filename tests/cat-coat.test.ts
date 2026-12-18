@@ -70,4 +70,34 @@ describe('cat coats', () => {
       }
     }
   });
+
+  it('keeps the paws of a mixed-side three-paw run clear of each other', () => {
+    const tipAt = (arm: ReturnType<typeof planCatArms>[number], t: number) => {
+      const pose = arm.pose(t - arm.start);
+      const turn = (pose.swing * Math.PI) / 180;
+      const heading = (arm.heading * Math.PI) / 180;
+      const d = pose.pivot + arm.length;
+      const x = d * Math.cos(turn);
+      const y = d * Math.sin(turn);
+      return {
+        x: arm.edge.x + x * Math.cos(heading) - y * Math.sin(heading),
+        y: arm.edge.y + x * Math.sin(heading) + y * Math.cos(heading),
+      };
+    };
+    for (const direction of ['left', 'right', 'top', 'bottom'] as const) {
+      for (let roll = 0.02; roll < 1; roll += 0.07) {
+        const arms = planCatArms({ direction, area, view, random: () => roll, variant: 'three-paws' });
+        for (let a = 0; a < arms.length; a++) {
+          for (let b = a + 1; b < arms.length; b++) {
+            for (let t = 0; t < 3200; t += 30) {
+              const p = tipAt(arms[a]!, t);
+              const q = tipAt(arms[b]!, t);
+              const reach = arms[a]!.thickness * 0.46 + arms[b]!.thickness * 0.46;
+              expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThan(reach);
+            }
+          }
+        }
+      }
+    }
+  });
 });
