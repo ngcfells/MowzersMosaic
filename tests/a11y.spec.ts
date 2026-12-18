@@ -953,7 +953,6 @@ test('keyboard play and save and resume work', async ({ page }) => {
   await enableHighScores(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
-  await page.locator('#hide-timer-toggle').uncheck();
   await page.getByRole('button', { name: 'Done' }).click();
   // The clock shows with the board and waits at 0:00 for the first move.
   await expect(page.locator('#game-timer')).toBeVisible();

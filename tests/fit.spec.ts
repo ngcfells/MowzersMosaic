@@ -9,7 +9,6 @@ import { clickMenuItem, openAllSettingsSections, openMenu, openPuzzleSize } from
 
 const ALL_ON = {
   highScores: true,
-  hideTimer: false,
   mistakeCheck: true,
   hintsEnabled: true,
   ratingEnabled: true,

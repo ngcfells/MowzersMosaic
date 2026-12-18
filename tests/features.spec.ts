@@ -261,7 +261,6 @@ test('in a timed game each new hint adds a minute, through a reload and into the
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
   await page.locator('#high-scores-toggle').check();
-  await page.locator('#hide-timer-toggle').uncheck();
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.locator('#hint-cost')).toBeVisible();
   await expect(page.locator('#hint-cost')).toHaveText('+1 min');
@@ -861,23 +860,24 @@ test('clue colours are no longer offered', async ({ page }) => {
   await expect(page.locator('#clue-colors-toggle')).toHaveCount(0);
 });
 
-test('the timer is hidden while playing by default and can be shown', async ({ page }) => {
+test('the timer shows while playing exactly when High scores are on', async ({ page }) => {
   await openGame(page);
-  await page.locator('#settings-button').click();
-  await openSettingsSection(page, 'settings-play-title');
-  await page.locator('#high-scores-toggle').check();
-  await expect(page.locator('#pause-timer-toggle')).toBeChecked();
-  await expect(page.locator('#hide-timer-toggle')).toBeChecked();
-  await page.getByRole('button', { name: 'Done' }).click();
-
   await page.locator('.cell[data-index="0"]').click();
   await expect(page.locator('#game-timer')).toBeHidden();
 
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
-  await page.locator('#hide-timer-toggle').uncheck();
+  await expect(page.locator('#hide-timer-toggle')).toHaveCount(0);
+  await page.locator('#high-scores-toggle').check();
+  await expect(page.locator('#pause-timer-toggle')).toBeChecked();
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.locator('#game-timer')).toBeVisible();
+
+  await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
+  await page.locator('#high-scores-toggle').uncheck();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('#game-timer')).toBeHidden();
 });
 
 test('puzzle packs open a picture board and mark it finished', async ({ page }) => {

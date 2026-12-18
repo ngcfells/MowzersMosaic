@@ -103,12 +103,15 @@ export const THEME_PRESETS: ThemePreset[] = [
     id: 'meadow',
     name: 'Meadow',
     theme: {
-      page: '#f8f5e3',
-      board: '#6f7a42',
-      filled: '#1f260b',
-      clear: '#fcfdf3',
-      grid: '#f8f5e3',
-      accent: '#a24f1d',
+      // Flax for the page and grid (a lighter flax for clear squares), apple green deepened toward dark
+      // moss for the unmarked squares (the plain apple green is too light against flax: 2.1 to 1, 3 needed),
+      // bistre for the filled squares and golden brown for the accent. Text colour is picked by contrast.
+      page: '#ede383',
+      board: '#6b831f',
+      filled: '#351903',
+      clear: '#f9f5cf',
+      grid: '#ede383',
+      accent: '#925e06',
       numberMode: 'auto',
       numberColor: '#ffffff',
     },

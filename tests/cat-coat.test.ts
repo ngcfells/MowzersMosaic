@@ -41,4 +41,33 @@ describe('cat coats', () => {
     expect(coats[0]).toBe(coats[1]);
     expect(coats[0]).toBe(pickCatCoat(0.05).id);
   });
+
+  const area = { left: 0, top: 0, right: 600, bottom: 600 };
+  const view = { width: 600, height: 800 };
+  const coatOf = (arm: { svg(): string }): string | undefined => arm.svg().match(/data-coat="([^"]+)"/)?.[1];
+  const sideOf = (arm: { heading: unknown }): string => JSON.stringify(arm.heading);
+
+  it('gives arms from opposite sides different cats with different fur', () => {
+    for (let roll = 0; roll < 1; roll += 0.05) {
+      const arms = planCatArms({ direction: 'left', area, view, random: () => roll, variant: 'ambush' });
+      expect(arms).toHaveLength(2);
+      expect(sideOf(arms[0]!)).not.toBe(sideOf(arms[1]!));
+      expect(coatOf(arms[0]!)).not.toBe(coatOf(arms[1]!));
+    }
+  });
+
+  it('never sends three arms from one side: two from one, one from the other, in another coat', () => {
+    for (const direction of ['left', 'right', 'top', 'bottom'] as const) {
+      for (let roll = 0.02; roll < 1; roll += 0.07) {
+        const arms = planCatArms({ direction, area, view, random: () => roll, variant: 'three-paws' });
+        if (arms.length !== 3) continue;
+        const sides = arms.map(sideOf);
+        expect(new Set(sides).size).toBe(2);
+        expect(sides[0]).toBe(sides[2]);
+        expect(sides[1]).not.toBe(sides[0]);
+        expect(coatOf(arms[1]!)).not.toBe(coatOf(arms[0]!));
+        expect(coatOf(arms[0]!)).toBe(coatOf(arms[2]!));
+      }
+    }
+  });
 });

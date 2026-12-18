@@ -203,8 +203,6 @@ export interface Settings {
   reduceMotion: boolean;
   /** The solve timer stops while the app is hidden, so a break does not count. */
   pauseTimer: boolean;
-  /** The live timer is hidden while you solve, and shows on the win sheet. */
-  hideTimer: boolean;
   /** The stats page is on by default. */
   statsEnabled: boolean;
   /** Size of the app's text, in percent of the browser's own size. */
@@ -282,7 +280,6 @@ export function defaultSettings(random: () => number = Math.random): Settings {
     soundVolume: 0.48,
     reduceMotion: prefersReducedMotion(),
     pauseTimer: true,
-    hideTimer: true,
     statsEnabled: true,
     textSize: 100,
     keepScreenOn: true,
@@ -401,7 +398,6 @@ export function sanitizeSettings(input: unknown): Settings {
     reduceMotion:
       typeof raw.reduceMotion === 'boolean' ? raw.reduceMotion : defaults.reduceMotion,
     pauseTimer: raw.pauseTimer !== false,
-    hideTimer: raw.hideTimer !== false,
     statsEnabled: raw.statsEnabled !== false,
     textSize: normalizeTextSize(raw.textSize),
     keepScreenOn: raw.keepScreenOn !== false,

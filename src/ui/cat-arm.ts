@@ -6,7 +6,7 @@
  * never on screen: the arm is drawn longer than it ever reaches.
  *
  * Variants: a pair of arms from one side, an ambush with one arm from each of two opposite
- * sides, one big paw, or three quick paws in a row.
+ * sides (two cats, two coats), one big paw, or three quick paws (two from one side, one from the other).
  */
 import { svgNumber } from '../math';
 import {
@@ -71,6 +71,12 @@ export const CAT_COATS: readonly CatCoat[] = [
   { id: 'tortoiseshell', pattern: 'patches', fur: '#3a2a22', patches: ['#c8702c', '#7c4b29'], line: '#1b130f', toeLine: '#9a7a62' },
   { id: 'siamese', pattern: 'socks', fur: '#efe3cf', sock: '#5b4334', line: '#45322a', toeLine: '#c7b199' },
 ];
+
+/** A coat that is not this one (and has a different fur colour), for a second cat. */
+export function pickOtherCoat(coat: CatCoat, random: () => number): CatCoat {
+  const others = CAT_COATS.filter((other) => other.id !== coat.id && other.fur !== coat.fur);
+  return others[Math.min(others.length - 1, Math.floor(random() * others.length))] ?? coat;
+}
 
 export function pickCatCoat(roll: number): CatCoat {
   const index = Math.min(CAT_COATS.length - 1, Math.max(0, Math.floor(roll * CAT_COATS.length)));
@@ -250,6 +256,8 @@ export interface CatArmPlanOptions {
   /** A coat to use; by default one is picked at random. */
   coat?: CatCoat;
   variant?: ShuffleVariant<'paws'>;
+  /** Plan all the arms from this one side (used to build a mixed-side run). */
+  sameSide?: boolean;
 }
 
 const OPPOSITE: Record<ShuffleDirection, ShuffleDirection> = {
@@ -264,13 +272,31 @@ export function planCatArms(options: CatArmPlanOptions): SweepActor[] {
   const { direction, area, view, variant = 'pair' } = options;
   const random = options.random ?? Math.random;
   if (variant === 'ambush') {
-    // One arm from each of two opposite sides, both from the same cat.
+    // One arm from each of two opposite sides: two different cats, so two different coats.
     const coat = options.coat ?? pickCatCoat(random());
+    const otherCoat = pickOtherCoat(coat, random);
     const near = planCatArms({ ...options, coat, variant: 'pair' });
-    const far = planCatArms({ ...options, coat, variant: 'pair', direction: OPPOSITE[direction] });
+    const far = planCatArms({ ...options, coat: otherCoat, variant: 'pair', direction: OPPOSITE[direction] });
     return [near[0], far[far.length - 1]].flatMap((arm, index) =>
       arm ? [{ ...arm, start: CAT_ARM_LEAD_MS + index * CAT_ARM_STAGGER_MS }] : [],
     );
+  }
+  if (variant === 'three-paws' && !options.sameSide) {
+    // Three arms never all come from one side: the outer two from this side, the middle one from the
+    // opposite side, and that one is a different cat.
+    const coat = options.coat ?? pickCatCoat(random());
+    const near = planCatArms({ ...options, coat, sameSide: true });
+    if (near.length === 3) {
+      const far = planCatArms({
+        ...options,
+        coat: pickOtherCoat(coat, random),
+        direction: OPPOSITE[direction],
+        sameSide: true,
+      });
+      const middle = far[1];
+      if (middle) return [near[0]!, middle, near[2]!];
+    }
+    return near;
   }
   const extents = frameExtents(direction, area, view);
   const forwardSpan = Math.max(1, extents.forwardMax - extents.forwardMin);

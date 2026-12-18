@@ -398,13 +398,52 @@ main {
   max-width: 46rem;
 }
 
-.game-timer {
+.level-tag {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 6px;
-  padding: 3px 9px;
+  padding: 2px 9px;
   border: 1px solid var(--line);
   border-radius: 999px;
+  background: var(--wash);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-style: italic;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.level-tag[hidden] {
+  display: none;
+}
+
+.level-pips {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.level-pip {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  border: 1px solid var(--ink-soft);
+  background: transparent;
+}
+
+.level-pip.is-on {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.game-timer {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  line-height: 1.15;
+  padding: 3px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
   background: var(--wash);
   color: var(--ink);
   font-size: 1rem;
@@ -414,6 +453,8 @@ main {
 
 .game-timer-label {
   font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
 }
 
 .board-tools {
@@ -975,6 +1016,25 @@ progress::-moz-progress-bar {
 
 .tool-button:hover {
   background: var(--wash);
+}
+
+/* Undo and redo: a loose curved arrow that fills about three quarters of the 44 pixel button. */
+#undo-button,
+#redo-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.history-arrow {
+  width: 34px;
+  height: 34px;
+  flex: none;
+}
+
+.history-arrow.is-redo {
+  transform: scaleX(-1);
 }
 
 .tool-button[aria-pressed='true'] {

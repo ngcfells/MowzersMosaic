@@ -286,13 +286,11 @@ describe('feedback settings', () => {
     expect(sanitizeSettings({ shuffleEffect: 'crab' }).shuffleEffect).toBe('crab');
   });
 
-  it('pauses and hides the timer by default and turns the stats page on', () => {
+  it('pauses the timer by default and turns the stats page on', () => {
     const defaults = sanitizeSettings({});
     expect(defaults.pauseTimer).toBe(true);
-    expect(defaults.hideTimer).toBe(true);
     expect(defaults.statsEnabled).toBe(true);
     expect(sanitizeSettings({ pauseTimer: false }).pauseTimer).toBe(false);
-    expect(sanitizeSettings({ hideTimer: false }).hideTimer).toBe(false);
     expect(sanitizeSettings({ statsEnabled: false }).statsEnabled).toBe(false);
     expect(sanitizeSettings({ statsEnabled: true }).statsEnabled).toBe(true);
     expect('clueColors' in defaults).toBe(false);

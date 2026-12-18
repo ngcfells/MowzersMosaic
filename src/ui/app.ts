@@ -498,6 +498,7 @@ export class MosaicApp {
   private readonly board = byId<HTMLDivElement>('board');
   private readonly viewport = byId<HTMLDivElement>('board-viewport');
   private readonly statusText = byId<HTMLParagraphElement>('status-text');
+  private readonly levelTag = byId<HTMLSpanElement>('level-tag');
   private readonly liveRegion = byId<HTMLDivElement>('live-region');
   private readonly difficultyChip = byId<HTMLButtonElement>('difficulty-button');
   private readonly difficultyChipLabel = byId<HTMLSpanElement>('difficulty-label');
@@ -588,7 +589,6 @@ export class MosaicApp {
   private readonly winEffectSelect = byId<HTMLSelectElement>('win-effect');
   private readonly highScoresToggle = byId<HTMLInputElement>('high-scores-toggle');
   private readonly pauseTimerToggle = byId<HTMLInputElement>('pause-timer-toggle');
-  private readonly hideTimerToggle = byId<HTMLInputElement>('hide-timer-toggle');
   private readonly statsToggle = byId<HTMLInputElement>('stats-toggle');
   private readonly statsButton = byId<HTMLButtonElement>('stats-button');
   private readonly statsDialog = byId<HTMLDialogElement>('stats-dialog');
@@ -1299,16 +1299,6 @@ export class MosaicApp {
           : 'The timer keeps running while the app is hidden.',
       );
     });
-    this.hideTimerToggle.addEventListener('change', () => {
-      this.settings.hideTimer = this.hideTimerToggle.checked;
-      saveSettings(this.settings);
-      this.renderSolveTimer();
-      this.announce(
-        this.settings.hideTimer
-          ? 'The timer is hidden while you solve.'
-          : 'The timer is shown while you solve.',
-      );
-    });
     this.statsToggle.addEventListener('change', () => {
       this.settings.statsEnabled = this.statsToggle.checked;
       saveSettings(this.settings);
@@ -1601,7 +1591,6 @@ export class MosaicApp {
     this.textSizeSelect.value = String(settings.textSize);
     this.screenOnToggle.checked = settings.keepScreenOn;
     this.pauseTimerToggle.checked = settings.pauseTimer;
-    this.hideTimerToggle.checked = settings.hideTimer;
     this.statsToggle.checked = settings.statsEnabled;
     if (!this.screenWake.supported) {
       this.screenOnToggle.disabled = true;
@@ -4035,8 +4024,35 @@ export class MosaicApp {
     this.statusText.replaceChildren(count, hidden, after);
   }
 
+  /** A small tag by the clue count: the level name and five pips, filled up to the level. */
+  private updateLevelTag(puzzle: Puzzle | undefined): void {
+    const level =
+      puzzle && !puzzle.daily && !puzzle.pictureName && isTafLevel(puzzle.tafLevel) ? puzzle.tafLevel : null;
+    if (!level) {
+      this.levelTag.hidden = true;
+      this.levelTag.replaceChildren();
+      return;
+    }
+    const rank = TAF_LEVELS.indexOf(level) + 1;
+    const pips = document.createElement('span');
+    pips.className = 'level-pips';
+    pips.setAttribute('aria-hidden', 'true');
+    for (let index = 1; index <= TAF_LEVELS.length; index += 1) {
+      const pip = document.createElement('span');
+      pip.className = index <= rank ? 'level-pip is-on' : 'level-pip';
+      pips.append(pip);
+    }
+    const name = document.createElement('span');
+    name.textContent = TAF_LEVEL_NAMES[level];
+    this.levelTag.replaceChildren(name, pips);
+    this.levelTag.dataset.level = level;
+    this.levelTag.title = `Difficulty: ${TAF_LEVEL_NAMES[level]}`;
+    this.levelTag.hidden = false;
+  }
+
   private updateDifficultyChip(): void {
     const puzzle = this.game?.puzzle;
+    this.updateLevelTag(puzzle);
     if (puzzle) {
       // A menu board reads as its Size and Difficulty; a daily or a picture
       // keeps its own name with the board's size.
@@ -4973,14 +4989,9 @@ export class MosaicApp {
   }
 
   private renderSolveTimer(): void {
-    // Hide the timer while you solve when asked; the win sheet still shows the final time.
-    // A shown timer appears with the board at 0:00 and starts counting at the first move.
-    const finished = this.locked && this.winShown;
-    this.gameTimer.hidden =
-      !this.settings.highScores ||
-      !this.game ||
-      !this.timerTracked ||
-      (this.settings.hideTimer && !finished);
+    // The timer shows exactly when High scores are on. It appears with the board at 0:00 and starts
+    // counting at the first move.
+    this.gameTimer.hidden = !this.settings.highScores || !this.game || !this.timerTracked;
     if (this.gameTimer.hidden) {
       this.gameTimerValue.textContent = '0:00';
       this.gameTimer.setAttribute(

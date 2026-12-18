@@ -239,7 +239,7 @@
         <div class="toolbar" role="group" aria-label="Game controls">
           <div class="tool-group history-group" role="group" aria-label="History">
             <button id="undo-button" class="tool-button" type="button" aria-label="Undo" disabled>
-              <span aria-hidden="true">↶</span><span class="tool-text"> Undo</span>
+              <svg class="history-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 4.5 4.5 9.5l5 5M5 9.5h8.5c3.6 0 6 2.3 6 5.2s-2.4 4.8-5.6 4.8H9.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tool-text"> Undo</span>
             </button>
             <button
               id="bookmark-button"
@@ -253,7 +253,7 @@
             </button>
             <span id="bookmark-state" class="sr-only">On your bookmark.</span>
             <button id="redo-button" class="tool-button" type="button" aria-label="Redo" disabled>
-              <span aria-hidden="true">↷</span><span class="tool-text"> Redo</span>
+              <svg class="history-arrow is-redo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 4.5 4.5 9.5l5 5M5 9.5h8.5c3.6 0 6 2.3 6 5.2s-2.4 4.8-5.6 4.8H9.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tool-text"> Redo</span>
             </button>
           </div>
 
@@ -275,7 +275,10 @@
           </div>
 
           <div class="play-status" role="group" aria-label="Progress">
-            <p id="status-text" class="status-text">Building your first mosaic…</p>
+            <div class="status-left">
+              <span id="level-tag" class="level-tag" hidden></span>
+              <p id="status-text" class="status-text">Building your first mosaic…</p>
+            </div>
             <span
               id="game-timer"
               class="game-timer"
@@ -502,17 +505,6 @@
               </span>
             </span>
             <input id="pause-timer-toggle" type="checkbox" role="switch" />
-          </label>
-
-          <label class="switch-row" for="hide-timer-toggle">
-            <span class="switch-copy">
-              <span class="switch-title">Hide the timer</span>
-              <span class="switch-help">
-                On by default. The time stays out of sight while you solve.
-                The win sheet still shows your final time.
-              </span>
-            </span>
-            <input id="hide-timer-toggle" type="checkbox" role="switch" />
           </label>
 
           <label class="switch-row" for="keyboard-select-toggle">
@@ -927,7 +919,7 @@
         <p id="about-text">
           My wife really liked Mosaic, in Simon Tatham's Portable Puzzle Collection. Didi Kohen
           contributed it, and Michal Shomer designed the colours. It follows Fill-a-Pix by Trevor
-          Truran and Conceptis Ltd. She had some things she wanted added, so this game is for her.
+          Truran and Conceptis Ltd. My wife had some things she wanted added, so this game is for her.
           We both hope you enjoy it as much as she does.
         </p>
         <p class="about-greeting">Happy Holidays!</p>
@@ -1353,7 +1345,7 @@
           <p>
             My wife really liked Mosaic, in Simon Tatham's Portable Puzzle Collection. Didi Kohen
             contributed it, and Michal Shomer designed the colours. It follows Fill-a-Pix by Trevor
-            Truran and Conceptis Ltd. She had some things she wanted added, so this game is for her.
+            Truran and Conceptis Ltd. My wife had some things she wanted added, so this game is for her.
             We both hope you enjoy it as much as she does.
           </p>
           <p class="about-greeting">Happy Holidays!</p>

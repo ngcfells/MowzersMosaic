@@ -25,10 +25,20 @@ copy of the whole maker (date seed, random stream, clue hiding) and imports only
 `tests/daily-frozen.test.ts` holds its boards, every day of 2027 included: if it fails, undo the change;
 never record new values.
 
-## Session 2026-12-17, third part: overlap difficulty levels (UNCOMMITTED)
+## Session 2026-12-17, fourth part: polish (committed, deployed)
+
+- Overlap levels were committed in ebaa964. Custom size minimum is 6x6 (`clampCustomSize`); board games only on exactly 8x8.
+- Cat arms: opposite-side paws use different coats; three paws are two on one side plus one opposite, in another coat.
+- Level tag (name + 5 pips) in the status row; hidden for Daily and picture boards, hidden (visibility) when Enter score shows.
+- Timer is two lines. Hide-the-timer setting removed: timer shows exactly when High scores are on.
+- Undo/redo are large inline SVG arrows. Meadow theme uses the owner palette (flax, olive, brown), adjusted to pass contrast checks.
+- About text: My wife had some things she wanted added.
+- Not reviewed: cat-arm animation frames for jumps (robot arm was).
+
+## Session 2026-12-17, third part: overlap difficulty levels
 
 Owner asked for the audited "Human Mimic" difficulty method in `src/`, all levels on all sizes, Daily untouched.
-Nothing is committed or deployed; the owner has not said to.
+Committed and deployed in ebaa964.
 
 - `src/game/overlaps.ts` (new): audit (`auditBoard`, `auditMisses`, three scan cycles, Simple / Tier 1 / Tier 2),
   `compareClues`, `findOverlapStep`, and `makeOverlapBoard`. It starts from the Simple-only minimum board and hides
