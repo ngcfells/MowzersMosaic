@@ -56,11 +56,11 @@ function movesFor(plan: BoardGamePlan, piece: string): BoardGameMove[] {
 }
 
 describe('board game size', () => {
-  it('needs eight rows and eight columns', () => {
+  it('plays only on an exact 8 by 8 board', () => {
     expect(BOARD_GAME_MIN).toBe(8);
     expect(boardGameFits(8, 8)).toBe(true);
-    expect(boardGameFits(10, 16)).toBe(true);
-    expect(boardGameFits(18, 8)).toBe(true);
+    expect(boardGameFits(10, 16)).toBe(false);
+    expect(boardGameFits(18, 8)).toBe(false);
     expect(boardGameFits(7, 7)).toBe(false);
     expect(boardGameFits(8, 7)).toBe(false);
     expect(boardGameFits(7, 16)).toBe(false);

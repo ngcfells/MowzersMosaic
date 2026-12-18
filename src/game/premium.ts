@@ -2,6 +2,7 @@ import { measureDepth, type DepthReport } from './depth';
 // The isolated Extreme generator is no longer called (see methodForLevel).
 // import { generateExtremePuzzle } from './extreme-generator';
 import { makeBoardFromSeedText, seedFromText } from './mosaic-maker';
+import { makeOverlapBoard, OVERLAP_LEVELS, type OverlapLevel } from './overlaps';
 import { buildNeighborhoods, countSolutions, type Neighborhoods } from './solver';
 import {
   TAF_BOARD,
@@ -48,6 +49,8 @@ export const LEVEL_TARGETS: Record<TafLevel, LevelTarget> = {
   thoughtful: { oneMin: 7.6, oneMax: 12.4 },
   challenging: { oneMin: 4.5, oneMax: 7.5 },
   extreme: { oneMin: 0, oneMax: 4.4 },
+  // Insane has no band of its own: its boards come from the overlap maker. This is only the fallback band.
+  insane: { oneMin: 0, oneMax: 4.4 },
 };
 
 /**
@@ -219,6 +222,19 @@ export function generatePremiumBoard(options: PremiumOptions): PremiumBoard {
   let fallback: PremiumBoard | null = null;
   let fallbackDistance = Number.POSITIVE_INFINITY;
 
+  // Thoughtful and up need overlaps: the overlap maker tries seeds until one gives a board the audit accepts.
+  // Small Extreme is the rarest (about 1 seed in 33), so this search is bounded by time, not by maxAttempts.
+  if (isOverlapLevel(options.level)) {
+    let trySeed = seed;
+    for (let attempt = 1; attempt <= OVERLAP_MAX_ATTEMPTS; attempt += 1) {
+      const board = overlapBoardFromSeed(trySeed, options.level, width, height, neighborhoods);
+      if (board) return { ...board, attempts: attempt };
+      trySeed = nextSeedText(trySeed);
+      if (attempt > 8 && performance.now() - startedAt > budget) break;
+    }
+    // No overlap board in time: fall through to the band search below (a plain counting board, honestly named).
+  }
+
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     let board: PremiumBoard | null = null;
     try {
@@ -233,7 +249,8 @@ export function generatePremiumBoard(options: PremiumOptions): PremiumBoard {
         fallback = { ...board, attempts: attempt };
         fallbackDistance = distance;
       }
-      if (mixFitsLevel(board.report, target).fits) {
+      // An overlap level that got here found no overlap board: a plain counting board never fits it.
+      if (!isOverlapLevel(options.level) && mixFitsLevel(board.report, target).fits) {
         return { ...board, level: options.level, fits: true, attempts: attempt };
       }
     }
@@ -243,6 +260,51 @@ export function generatePremiumBoard(options: PremiumOptions): PremiumBoard {
 
   if (!fallback) throw new Error('Could not make a premium board.');
   return { ...fallback, level: options.level, fits: false };
+}
+
+const OVERLAP_MAX_ATTEMPTS = 50_000;
+
+function isOverlapLevel(level: TafLevel): level is OverlapLevel {
+  return (OVERLAP_LEVELS as readonly string[]).includes(level);
+}
+
+/** One overlap board from one seed, shaped like a band board. Null when the seed gives none for the level. */
+function overlapBoardFromSeed(
+  seed: string,
+  level: OverlapLevel,
+  width: number,
+  height: number,
+  neighborhoods: Neighborhoods = buildNeighborhoods(width, height),
+): PremiumBoard | null {
+  let made;
+  try {
+    made = makeOverlapBoard(seed, level, width, height, neighborhoods);
+  } catch {
+    return null;
+  }
+  if (!made) return null;
+  const report = measureDepth(made.clues, width, height, neighborhoods);
+  const puzzle: Puzzle = {
+    width,
+    height,
+    clues: made.clues,
+    solution: made.filled,
+    seed: seedFromText(seed),
+    difficulty: presetIdForSize(width, height),
+    clueRatio: made.clueCount / (width * height),
+    generatedAt: Date.now(),
+  };
+  return {
+    puzzle,
+    level,
+    measuredLevel: level,
+    seed,
+    seedText: formatSeed(width, height, seed, level),
+    report,
+    fits: true,
+    attempts: 1,
+    clueCount: made.clueCount,
+  };
 }
 
 /**
@@ -273,6 +335,11 @@ function shownLevel(board: PremiumBoard): TafLevel {
 export function replayPremiumBoard(seedText: string): PremiumBoard {
   const parsed = parseSeedText(seedText);
   if (!parsed) throw new Error(`Not a seed: ${seedText}`);
+  if (parsed.level) {
+    const overlap = overlapBoardFromSeed(parsed.seed, parsed.level, parsed.width, parsed.height);
+    if (!overlap) throw new Error(`Seed makes no ${parsed.level} board: ${seedText}`);
+    return overlap;
+  }
   const board = boardFromSeed(parsed.seed, parsed.width, parsed.height);
   if (!board) throw new Error(`Seed made a board with more than one solution: ${seedText}`);
   return board;

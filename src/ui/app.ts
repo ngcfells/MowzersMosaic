@@ -86,7 +86,7 @@ import {
 } from './updates';
 import {
   DIFFICULTY_PRESETS,
-  clampBoardSize,
+  clampCustomSize,
   clampCluePercent,
   getPreset,
   presetIdForSize,
@@ -1514,8 +1514,8 @@ export class MosaicApp {
       this.syncDifficultySelection();
     });
     const updateCustom = () => {
-      this.customDraft.width = clampBoardSize(Number(this.customWidthInput.value));
-      this.customDraft.height = clampBoardSize(Number(this.customHeightInput.value));
+      this.customDraft.width = clampCustomSize(Number(this.customWidthInput.value));
+      this.customDraft.height = clampCustomSize(Number(this.customHeightInput.value));
       this.customDraft.cluePercent = clampCluePercent(Number(this.customCluesInput.value));
       this.customDraft.clueOverride = this.customClueToggle.checked;
       this.saveCustomDraft();
@@ -2051,8 +2051,8 @@ export class MosaicApp {
     this.selectedDifficulty = size ?? this.settings.difficulty;
     this.selectedLevel = fromList && isTafLevel(fromList.tafLevel) ? fromList.tafLevel : this.settings.level;
     this.customDraft = {
-      width: size === 'custom' && fromList ? fromList.width : this.settings.customWidth,
-      height: size === 'custom' && fromList ? fromList.height : this.settings.customHeight,
+      width: clampCustomSize(size === 'custom' && fromList ? fromList.width : this.settings.customWidth),
+      height: clampCustomSize(size === 'custom' && fromList ? fromList.height : this.settings.customHeight),
       cluePercent: this.settings.customCluePercent,
       clueOverride: this.settings.customClueOverride,
     };
@@ -2140,8 +2140,8 @@ export class MosaicApp {
       level: this.selectedLevel,
     };
     if (this.selectedDifficulty === 'custom') {
-      nextSettings.customWidth = clampBoardSize(this.customDraft.width);
-      nextSettings.customHeight = clampBoardSize(this.customDraft.height);
+      nextSettings.customWidth = clampCustomSize(this.customDraft.width);
+      nextSettings.customHeight = clampCustomSize(this.customDraft.height);
       nextSettings.customCluePercent = clampCluePercent(this.customDraft.cluePercent);
       nextSettings.customClueOverride = this.customDraft.clueOverride;
     }
@@ -4090,7 +4090,9 @@ export class MosaicApp {
 
     // A hint counts when Hint is pressed. Closing and reopening the same hint is free.
     // A counted clue is the same hint even after some of its squares are marked by hand.
-    const hintKey = `${hint.clueIndex}:${hint.kind === 'trial' ? hint.cell : 'all'}:${hint.value}`;
+    const hintPart =
+      hint.kind === 'trial' ? hint.cell : hint.kind === 'overlap' ? `with${hint.partnerIndex}` : 'all';
+    const hintKey = `${hint.clueIndex}:${hintPart}:${hint.value}`;
     if (this.chargedHintKey !== hintKey) {
       this.hintsUsed += 1;
       this.chargedHintKey = hintKey;
@@ -4106,6 +4108,7 @@ export class MosaicApp {
       ? 'Each new hint adds 1 minute to your time.'
       : '';
     if (hint.clueIndex >= 0) this.cellElement(hint.clueIndex)?.classList.add('hint-clue');
+    if (hint.partnerIndex !== undefined) this.cellElement(hint.partnerIndex)?.classList.add('hint-clue');
     const targets = hint.cells.map((index) => this.cellElement(index));
     for (const target of targets) target?.classList.add('hint-target');
     this.focusHintPanel();
@@ -4141,8 +4144,12 @@ export class MosaicApp {
     const game = this.game;
     if (!game || this.locked) return;
     const next = hint.value === 1 ? CELL_FILLED : CELL_CLEAR;
+    // An overlap step fills some squares and clears others; every other step settles all its squares one way.
+    const filledByHint = hint.filledCells ? new Set(hint.filledCells) : null;
     game.beginBatch();
-    for (const index of hint.cells) game.setCell(index, next);
+    for (const index of hint.cells) {
+      game.setCell(index, filledByHint ? (filledByHint.has(index) ? CELL_FILLED : CELL_CLEAR) : next);
+    }
     if (!game.endBatch()) return;
     this.clearMistakeMark();
     this.clearSelection();

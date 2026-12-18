@@ -77,7 +77,8 @@ describe('board generator', () => {
     expect(timeBudgetFor(30, 30)).toBeGreaterThanOrEqual(100_000);
   });
 
-  for (const level of TAF_LEVELS) {
+  // Only Relaxing is still made by its one-step band. Thoughtful and up are overlap boards (see below).
+  for (const level of ['relaxing'] as const) {
     it(`makes ${level} boards that fit the measured band`, () => {
       const neighborhoods = buildNeighborhoods(10, 16);
       for (const base of SEEDS) {
@@ -126,7 +127,7 @@ describe('board generator', () => {
     ];
     for (const [width, height] of sizes) {
       const neighborhoods = buildNeighborhoods(width, height);
-      for (const [index, level] of TAF_LEVELS.entries()) {
+      for (const [index, level] of (['relaxing'] as const).entries()) {
         const seed = `${((width * 1000 + height + index * 7) * 0x1000000)
           .toString(16)
           .padStart(8, '0')}7f5c1d9b2e4f60a8c6d2e4`.slice(0, 30);

@@ -114,7 +114,7 @@ describe('next-step hint', () => {
     ];
     const state = new GameState(puzzle(5, 5, clues, emptyClues(25)));
 
-    const hint = findNextHint(state);
+    const hint = findNextHint(state, { allowOverlap: false });
 
     expect(hint).not.toBeNull();
     expect(hint!.kind).toBe('trial');
@@ -137,7 +137,7 @@ describe('next-step hint', () => {
     let tick = 0;
     now.mockImplementation(() => (tick += 100));
     try {
-      const hint = findNextHint(state);
+      const hint = findNextHint(state, { allowOverlap: false });
       expect(hint).not.toBeNull();
       expect(hint!.kind).toBe('trial');
     } finally {

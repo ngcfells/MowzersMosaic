@@ -75,7 +75,7 @@ export class Tour {
       {
         selector: '#difficulty-button',
         title: 'Size and difficulty',
-        text: 'Open this to choose a size, from Small to Custom, and a difficulty, from Relaxing to Extreme.',
+        text: 'Open this to choose a size, from Small to Custom, and a difficulty, from Relaxing to Insane.',
       },
       {
         selector: '#music-header-button',

@@ -25,6 +25,33 @@ copy of the whole maker (date seed, random stream, clue hiding) and imports only
 `tests/daily-frozen.test.ts` holds its boards, every day of 2027 included: if it fails, undo the change;
 never record new values.
 
+## Session 2026-12-17, third part: overlap difficulty levels (UNCOMMITTED)
+
+Owner asked for the audited "Human Mimic" difficulty method in `src/`, all levels on all sizes, Daily untouched.
+Nothing is committed or deployed; the owner has not said to.
+
+- `src/game/overlaps.ts` (new): audit (`auditBoard`, `auditMisses`, three scan cycles, Simple / Tier 1 / Tier 2),
+  `compareClues`, `findOverlapStep`, and `makeOverlapBoard`. It starts from the Simple-only minimum board and hides
+  more clues while Simple + Tier 1 + Tier 2 closure still finishes it, inside a per-level budget. The closure is the
+  uniqueness proof (a DFS / `countSolutions` can take minutes on 10x16 and up, so do not use it as a gate).
+- Levels: Relaxing (unchanged, one-step band), Thoughtful (1-3 Tier 1, 0 Tier 2 every cycle), Challenging, Extreme
+  (audit rank), **Insane** (new: 1-2 Tier 2 every cycle, Tier 1 cap 8). `TAF_LEVELS` has five; `difficulty.ts` bonus 4.
+- Seeds: a level letter after the size, `10x16e#...` (t c e i). Seeds without it replay as before.
+  `replayPremiumBoard` rebuilds overlap boards from the letter.
+- Hints: new `overlap` kind between direct counting and what-if; highlights both clues. `findNextHint` options
+  `{ allowTrial, allowOverlap }`.
+- When no overlap board is found in time, `generatePremiumBoard` falls back to a plain counting board with
+  `fits:false` (never `fits:true` for an overlap level; this was fixed after a 5x5 Extreme case).
+- Checks: tsc clean; vitest 318/318; real-generator matrix at 6x10, 8x13, 10x16, 12x19, 5x12, 7x7, 12x8, 20x20,
+  30x30: every level fits, replays identically, passes the audit. Hint-only playthroughs finish 5/5 per level and
+  size. Ceiling: 5x5 Extreme is the one thin spot (about 8000 seeds, 6 s average, 12 s budget; 3 of 4 made, the
+  other falls back honestly). 30x30 Challenging max 29 s.
+- Prototype scripts and results: `scripts/audit/` (untracked), results in `scripts/audit/out/`.
+- Playwright: 249 passed, 17 skipped (desktop). The what-if hint test in `features.spec.ts` now expects the overlap
+  hint ("... together", two clues lit) because that comes first on its 5x5 board. Old Extreme generator stays unused.
+- Level cards are built from `TAF_LEVELS`, so Insane shows up on its own; `#taf-level-list` is now 5 columns on wide
+  screens. README and the tour text updated.
+
 ## Next session: start here
 
 More feedback from Tally (a player), which the owner relays. Nothing is half done: the code on `main` is what is

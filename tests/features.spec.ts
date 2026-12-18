@@ -416,10 +416,10 @@ test('a hint uses a what-if step when no block alone proves a square', async ({ 
 
   await hintButton.click();
   await expect(page.locator('#hint-panel')).toBeVisible();
-  await expect(page.locator('#hint-title')).toHaveText(/must be (filled|clear)/);
-  await expect(page.locator('#hint-text')).toContainText('What if it were');
-  await expect(page.locator('.cell.hint-target')).toHaveCount(1);
-  await expect(page.locator('.cell.hint-clue')).toHaveCount(1);
+  // No block alone proves a square. Comparing two neighbouring clues does, and that hint comes before a what-if.
+  await expect(page.locator('#hint-title')).toHaveText(/together/);
+  await expect(page.locator('#hint-text')).toContainText('Compare');
+  await expect(page.locator('.cell.hint-clue')).toHaveCount(2);
   await expect(page.locator('#hint-show-button')).toBeVisible();
   const after = await readPuzzle(page);
   expect(after.seed).toBe(before.seed);

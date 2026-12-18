@@ -1,0 +1,23 @@
+[
+ {
+  "size": "12x19",
+  "level": "challenging",
+  "accepted": 30,
+  "basesTried": 54,
+  "rejected": {
+   "audit rank Extreme": 22,
+   "audit rank Thoughtful": 2
+  },
+  "seconds": 4
+ },
+ {
+  "size": "12x19",
+  "level": "extreme",
+  "accepted": 30,
+  "basesTried": 31,
+  "rejected": {
+   "audit rank Thoughtful": 1
+  },
+  "seconds": 4
+ }
+]

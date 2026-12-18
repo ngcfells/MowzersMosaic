@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { generateHexPuzzle } from '../src/game/hex-generator';
 import { countToFinish } from '../src/game/mosaic-maker';
+import { auditBoard, auditMisses } from '../src/game/overlaps';
 import { generatePremiumBoard, generateTafBoard, methodForLevel } from '../src/game/premium';
 import {
   buildNeighborhoods,
@@ -70,7 +71,7 @@ describe('hexadecimal generator', () => {
   });
 
   it('makes every level, Extreme included, with the hexadecimal maker', () => {
-    for (const level of ['relaxing', 'thoughtful', 'challenging', 'extreme'] as const) {
+    for (const level of ['relaxing', 'thoughtful', 'challenging', 'extreme', 'insane'] as const) {
       expect(methodForLevel(level)).toBe('hex');
     }
 
@@ -89,19 +90,14 @@ describe('hexadecimal generator', () => {
       // The Taf board the app opens (10x16) lands in the Extreme band. A
       // larger board that runs out of time is named for the band it is in.
       if (width === 10) expect(extreme.puzzle.levelName).toBe('Extreme');
-      expect(extreme.puzzle.seedText).toMatch(new RegExp(`^${width}x${height}#[0-9a-f]{30}$`));
+      // Extreme is an overlap board: its seed carries the level code, and the overlap steps finish it,
+      // which proves it has exactly one answer.
+      expect(extreme.puzzle.seedText).toMatch(new RegExp(`^${width}x${height}e#[0-9a-f]{30}$`));
       expect(extreme.puzzle.width).toBe(width);
       expect(extreme.puzzle.height).toBe(height);
-      const neighborhoods = buildNeighborhoods(width, height);
-      const unique = countSolutions(extreme.puzzle.clues, width, height, {
-        limit: 2,
-        neighborhoods,
-      });
-      expect(unique.timedOut).toBe(false);
-      expect(unique.count).toBe(1);
-      expect(isLogicallySolvable(extreme.puzzle.clues, width, height, neighborhoods)).toBe(
-        true,
-      );
+      const audit = auditBoard(extreme.puzzle.clues, extreme.puzzle.solution, width, height);
+      expect(audit.anyStall).toBe(false);
+      expect(auditMisses('extreme', audit)).toBeNull();
     }
 
     const thoughtful = generateTafBoard({
@@ -112,27 +108,27 @@ describe('hexadecimal generator', () => {
     });
     expect(thoughtful.method).toBe('hex');
     expect(thoughtful.puzzle.tafLevel).toBe('thoughtful');
-    expect(thoughtful.puzzle.seedText).toMatch(/^10x16#[0-9a-f]{30}$/);
+    expect(thoughtful.puzzle.seedText).toMatch(/^10x16t#[0-9a-f]{30}$/);
     expect(thoughtful.puzzle.clueRatio).toBeGreaterThan(0.2);
   }, 60_000);
 
-  it('makes Extreme boards harder than Challenging, each with one answer that counting reaches', () => {
+  it('makes Extreme boards that need more overlaps than Challenging, each finished by the overlap steps', () => {
     const seeds = [11, 2026, 31337, 424242, 900001];
     const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
-    const oneStep = { challenging: [] as number[], extreme: [] as number[] };
+    const overlaps = { challenging: [] as number[], extreme: [] as number[] };
     for (const level of ['challenging', 'extreme'] as const) {
       for (const seed of seeds) {
         const board = generatePremiumBoard({ level, seed, timeBudgetMs: 2500 });
-        const { clues, width, height } = board.puzzle;
+        const { clues, solution, width, height } = board.puzzle;
         expect(board.fits, `${level} ${seed}`).toBe(true);
-        expect(countSolutions(clues, width, height, { limit: 2 }).count).toBe(1);
-        expect(countToFinish(clues, width, height).solved).toBe(true);
-        oneStep[level].push(board.report.bandPercent[0]);
+        // Plain one-clue counting cannot finish an overlap board; comparing two clues can.
+        expect(countToFinish(clues, width, height).solved).toBe(false);
+        const audit = auditBoard(clues, solution, width, height);
+        expect(audit.anyStall).toBe(false);
+        expect(auditMisses(level, audit)).toBeNull();
+        overlaps[level].push((audit.sum.t1 + audit.sum.t2) / 3);
       }
     }
-    // Fewer squares fall to one clue alone on every Extreme board than on the
-    // easiest Challenging board, and so on average too.
-    expect(Math.max(...oneStep.extreme)).toBeLessThan(Math.min(...oneStep.challenging));
-    expect(mean(oneStep.extreme)).toBeLessThan(mean(oneStep.challenging));
+    expect(mean(overlaps.extreme)).toBeGreaterThan(mean(overlaps.challenging));
   }, 60_000);
 });

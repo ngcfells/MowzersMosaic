@@ -42,6 +42,7 @@ const TAF_LEVEL_BONUS: Record<string, number> = {
   thoughtful: 1,
   challenging: 2,
   extreme: 3,
+  insane: 4,
 };
 
 /** A 1 to 8 starting difficulty for the board itself. */

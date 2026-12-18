@@ -28,6 +28,9 @@ function makeStage(columns = 8, rows = 8): SceneStage {
   };
 }
 
+/** The shortest turn between two angles in degrees (the player unwraps them the same way). */
+const turned = (a: number, b: number): number => Math.abs(a - b - 360 * Math.round((a - b) / 360));
+
 const stage = makeStage();
 const plan = planRobotScene(stage, () => 0.2);
 const area = stage.board!;
@@ -153,5 +156,20 @@ describe('robot arm scene', () => {
     expect(svg).toContain('robot-body');
     expect(svg).toContain('robot-hazard');
     expect(svg).toContain('robot-joint');
+  });
+
+  it('never whips a link round between two frames, whichever side or variant', () => {
+    for (const variant of ['stack', 'line', 'toss'] as const) {
+      for (const roll of [0.1, 0.2, 0.7, 0.9]) {
+        const next = planRobotScene(stage, () => roll, variant);
+        let before = robotPoseAt(next, 0);
+        for (let time = 24; time <= next.duration; time += 24) {
+          const pose = robotPoseAt(next, time);
+          expect(turned(pose.upperAngle, before.upperAngle)).toBeLessThan(18);
+          expect(turned(pose.foreAngle, before.foreAngle)).toBeLessThan(40);
+          before = pose;
+        }
+      }
+    }
   });
 });

@@ -1,0 +1,31 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+
+const rows = readFileSync('scripts/audit/out/overlap-gen.jsonl', 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+const sd = (a) => Math.sqrt(mean(a.map((v) => (v - mean(a)) ** 2)));
+const f = (v, d = 2) => v.toFixed(d);
+const ms = (k) => {
+  const a = rows.map((x) => x[k]);
+  return `${f(mean(a))} (sd ${f(sd(a))}, min ${f(Math.min(...a))}, max ${f(Math.max(...a))})`;
+};
+const out = [];
+const log = (s = '') => out.push(s);
+log(`# Overlap-needed boards (prototype), ${rows.length} accepted, 10x16\n`);
+log('Every board: unique solution (app solver), NOT finishable by Simple alone, all 3 cycles solved, each cycle 1-3 Tier 1 and 0 Tier 2.\n');
+log(`- Finishable by single-clue counting alone: ${rows.filter((x) => x.simpleSolvable).length} of ${rows.length}`);
+log(`- Spec ranks: ${['Relaxing', 'Thoughtful', 'Challenging', 'Extreme'].map((r) => `${r} ${rows.filter((x) => x.rank === r).length}`).join(', ')}`);
+log(`- Table-gap boards: ${rows.filter((x) => x.tableGap).length}`);
+log(`- Target drawn (1/2/3): ${[1, 2, 3].map((t) => rows.filter((x) => x.target === t).length).join(' / ')}\n`);
+log('| metric | mean (sd, min, max) |');
+log('|---|---|');
+for (const [l, k] of [['clues', 'clueCount'], ['moves (S+T1+T2)', 'moves'], ['Simple', 'avgSimple'], ['Tier 1 (3-cycle avg)', 'avgT1'], ['Tier 2', 'avgT2'], ['zeros', 'zeros'], ['nines', 'nines'], ['opening moves', 'openingMoves'], ['extra clues hidden in phase 2', 'hiddenExtra'], ['app one-step %', 'oneShare']]) log(`| ${l} | ${ms(k)} |`);
+log('\n## Tier 1 per cycle (counts of boards)\n');
+log('| Cycle | 1 | 2 | 3 |');
+log('|---|---|---|---|');
+for (const k of ['A', 'B', 'C']) log(`| ${k} | ${[1, 2, 3].map((n) => rows.filter((x) => x.cycles[k].t1 === n).length).join(' | ')} |`);
+log(`\nBoards where the three cycles disagreed on Tier 1: ${rows.filter((x) => new Set(['A', 'B', 'C'].map((k) => x.cycles[k].t1)).size > 1).length}`);
+log(`Overlaps that were avoidable (a Simple move still existed): ${rows.reduce((s, x) => s + ['A', 'B', 'C'].reduce((q, k) => q + x.cycles[k].avoidableT1, 0), 0)}`);
+log(`Phase-2 Tier 1 target vs audit mean Tier 1: ${[1, 2, 3].map((t) => { const r = rows.filter((x) => x.target === t); return `target ${t} -> ${f(mean(r.map((x) => x.avgT1)))}`; }).join(', ')}`);
+const text = out.join('\n');
+writeFileSync('scripts/audit/out/overlap-gen-summary.md', text + '\n');
+console.log(text);

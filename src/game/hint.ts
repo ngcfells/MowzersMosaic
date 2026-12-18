@@ -10,6 +10,7 @@ import {
   UNKNOWN,
   findForcedStep,
 } from './solver';
+import { findOverlapStep } from './overlaps';
 
 export interface HintText {
   /** Short heading that names the clue or the forced square. */
@@ -26,7 +27,14 @@ export interface HintText {
   value: 0 | 1;
   /** Number of squares this step fixes. */
   proved: number;
-  kind: 'met' | 'saturated' | 'trial' | 'none';
+  kind: 'met' | 'saturated' | 'trial' | 'overlap' | 'none';
+  /**
+   * Only for an overlap step, which settles some squares filled and others clear: the filled ones. Every other
+   * square in `cells` is clear. A step of any other kind settles all its squares to `value`.
+   */
+  filledCells?: number[];
+  /** Only for an overlap step: the second clue that is compared, which the board marks beside the first. */
+  partnerIndex?: number;
 }
 
 function article(value: number): string {
@@ -37,6 +45,51 @@ function place(index: number, width: number): { row: number; column: number } {
   return {
     row: Math.floor(index / width) + 1,
     column: (index % width) + 1,
+  };
+}
+
+function squareWord(count: number): string {
+  return count === 1 ? 'square' : 'squares';
+}
+
+/** A step that compares two clues (see overlaps.ts), explained in plain words. */
+function overlapHint(game: GameState, domains: Int8Array): HintText | null {
+  const { width, height, clues } = game.puzzle;
+  const step = findOverlapStep(clues, width, height, domains, game.neighborhoods);
+  if (!step) return null;
+  const first = place(step.clueA, width);
+  const second = place(step.clueB, width);
+  const clueFirst = clues[step.clueA] ?? 0;
+  const clueSecond = clues[step.clueB] ?? 0;
+  const own = step.filled.length;
+  const theirs = step.clear.length;
+  const gap =
+    step.tier === 2
+      ? 'They have one square between them, but their blocks still overlap in a strip.'
+      : 'Their blocks overlap.';
+  const clearText =
+    theirs > 0
+      ? `, and the ${theirs === 1 ? 'square' : `${theirs} squares`} only the second clue touches must be clear`
+      : '';
+  const text =
+    `Compare row ${first.row}, column ${first.column} (${article(clueFirst)} ${clueFirst}) with ` +
+    `row ${second.row}, column ${second.column} (${article(clueSecond)} ${clueSecond}). ${gap} ` +
+    `${step.shared.length} unknown ${squareWord(step.shared.length)} ${step.shared.length === 1 ? 'is' : 'are'} in both. ` +
+    `After the squares you have marked, the first clue needs ${own} more filled ${squareWord(own)} than the second, ` +
+    `and it has exactly ${own} unknown ${squareWord(own)} that the second does not touch. ` +
+    `So ${own === 1 ? 'that square' : `those ${own} squares`} must be filled${clearText}.`;
+  const cells = [...step.filled, ...step.clear].sort((x, y) => x - y);
+  return {
+    title: `Row ${first.row}, column ${first.column} and row ${second.row}, column ${second.column} together`,
+    text,
+    clueIndex: step.clueA,
+    partnerIndex: step.clueB,
+    cell: cells[0] ?? 0,
+    cells,
+    filledCells: step.filled,
+    value: 1,
+    proved: cells.length,
+    kind: 'overlap',
   };
 }
 
@@ -57,18 +110,34 @@ function domainsFromGame(game: GameState): Int8Array {
  */
 export function findNextHint(
   game: GameState,
-  options: { allowTrial?: boolean } = {},
+  options: { allowTrial?: boolean; allowOverlap?: boolean } = {},
 ): HintText | null {
   if (!game.cells.some((cell) => cell === CELL_UNKNOWN)) return null;
 
-  const step = findForcedStep(
+  const domains = domainsFromGame(game);
+  let step = findForcedStep(
     game.puzzle.clues,
     game.puzzle.width,
     game.puzzle.height,
-    domainsFromGame(game),
+    domains,
     game.neighborhoods,
-    options.allowTrial !== false,
+    false,
   );
+  if (!step) {
+    // No single clue settles a square: compare two clues before falling back to a what-if.
+    const overlap = options.allowOverlap === false ? null : overlapHint(game, domains);
+    if (overlap) return overlap;
+    if (options.allowTrial !== false) {
+      step = findForcedStep(
+        game.puzzle.clues,
+        game.puzzle.width,
+        game.puzzle.height,
+        domains,
+        game.neighborhoods,
+        true,
+      );
+    }
+  }
   if (!step) return null;
 
   const width = game.puzzle.width;

@@ -114,7 +114,8 @@ const BACK_RANK: readonly ChessPieceKind[] = [
 ];
 
 export function boardGameFits(width: number, height: number): boolean {
-  return width >= BOARD_GAME_MIN && height >= BOARD_GAME_MIN;
+  // An Easter egg: only an 8 by 8 board, the size of the real boards, ever plays them.
+  return width === BOARD_GAME_MIN && height === BOARD_GAME_MIN;
 }
 
 /** An even split; both openings appear at random over many new boards. */

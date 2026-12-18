@@ -56,7 +56,7 @@ const RISE_MS = 180;
 const RISE_PAUSE = 40;
 const RETRACT_CLOSE_MS = 120;
 const RETRACT_CLOSE_PAUSE = 40;
-const RETRACT_MS = 420;
+const RETRACT_MS = 600;
 const RETRACT_PAUSE = 60;
 const BASE_EXIT_MS = 320;
 const END_HOLD_MS = 130;
@@ -372,6 +372,40 @@ export function planRobotScene(
   addKey(time, gripX, gripY, open);
 
   const moveTo = (x: number, y: number, duration: number): void => {
+    // A straight line past the shoulder would whip the upper arm round in a few frames. When the line
+    // comes close, swing the wrist round the shoulder instead (over the top), at an even turning rate.
+    const fromX = gripX - shoulder.x;
+    const fromY = gripY - gripOffset - shoulder.y;
+    const toX = x - shoulder.x;
+    const toY = y - gripOffset - shoulder.y;
+    const segX = toX - fromX;
+    const segY = toY - fromY;
+    const segSquared = segX * segX + segY * segY;
+    const along = segSquared > 0 ? clamp(-(fromX * segX + fromY * segY) / segSquared, 0, 1) : 0;
+    const closest = Math.hypot(fromX + segX * along, fromY + segY * along);
+    const nearShoulder = (upperLength - foreLength) * 1.2;
+    if (closest < nearShoulder && segSquared > 1) {
+      const startAngle = Math.atan2(fromY, fromX);
+      let turn = Math.atan2(toY, toX) - startAngle;
+      turn -= 2 * Math.PI * Math.round(turn / (2 * Math.PI));
+      // Of the two ways round, take the one that passes above the shoulder.
+      const midSine = Math.sin(startAngle + turn / 2);
+      if (midSine > 0) turn += turn > 0 ? -2 * Math.PI : 2 * Math.PI;
+      const startRadius = Math.hypot(fromX, fromY);
+      const endRadius = Math.hypot(toX, toY);
+      const total = duration;
+      const steps = Math.max(4, Math.ceil(total / 45));
+      for (let step = 1; step <= steps; step += 1) {
+        const amount = step / steps;
+        const angle = startAngle + turn * amount;
+        const radius = lerp(startRadius, endRadius, amount);
+        time += total / steps;
+        gripX = step === steps ? x : shoulder.x + Math.cos(angle) * radius;
+        gripY = step === steps ? y : shoulder.y + Math.sin(angle) * radius + gripOffset;
+        addKey(time, gripX, gripY, open);
+      }
+      return;
+    }
     time += duration;
     gripX = x;
     gripY = y;
@@ -580,10 +614,34 @@ export function playRobotScene(
   const closedOffset = tileSize * 0.58;
   const openOffset = tileSize * 0.94;
   const sampleStep = 24;
-  for (let sample = 0; ; sample += sampleStep) {
-    const at = Math.min(sample, plan.duration);
+  // Sample on a fixed grid and also exactly at every key, so a corner of the path is never cut.
+  const times = new Set<number>();
+  for (let sample = 0; sample < plan.duration; sample += sampleStep) times.add(sample);
+  for (const key of plan.keys) times.add(clamp(key.at, 0, plan.duration));
+  times.add(plan.duration);
+  const poses = [...times]
+    .sort((a, b) => a - b)
+    .map((at) => ({ at, pose: robotPoseAt(plan, at) }));
+  // atan2 wraps at 180 degrees; unwrap the angles so a turn never spins the long way round in one frame.
+  for (let index = 1; index < poses.length; index += 1) {
+    const before = poses[index - 1]!.pose;
+    const pose = poses[index]!.pose;
+    pose.upperAngle += 360 * Math.round((before.upperAngle - pose.upperAngle) / 360);
+    pose.foreAngle += 360 * Math.round((before.foreAngle - pose.foreAngle) / 360);
+  }
+  const same = (a: RobotPose, b: RobotPose): boolean =>
+    Math.abs(a.upperAngle - b.upperAngle) < 0.02 &&
+    Math.abs(a.foreAngle - b.foreAngle) < 0.02 &&
+    Math.abs(a.wrist.x - b.wrist.x) < 0.05 &&
+    Math.abs(a.wrist.y - b.wrist.y) < 0.05 &&
+    Math.abs(a.open - b.open) < 0.002;
+  for (const [index, entry] of poses.entries()) {
+    // A frame in the middle of a held pose adds nothing: the frames either side already agree.
+    const before = poses[index - 1]?.pose;
+    const after = poses[index + 1]?.pose;
+    if (before && after && same(before, entry.pose) && same(entry.pose, after)) continue;
+    const { at, pose } = entry;
     const offset = clamp(at / plan.duration, 0, 1);
-    const pose = robotPoseAt(plan, at);
     const elbowX = pose.elbow.x - shoulder.x;
     const elbowY = pose.elbow.y - shoulder.y;
     const wristX = pose.wrist.x - shoulder.x;
@@ -603,7 +661,6 @@ export function playRobotScene(
     const jawOffset = lerp(closedOffset, openOffset, pose.open);
     leftJawFrames.push({ offset, transform: `translateX(${(-jawOffset).toFixed(1)}px)` });
     rightJawFrames.push({ offset, transform: `translateX(${jawOffset.toFixed(1)}px)` });
-    if (at >= plan.duration) break;
   }
   animate(upper, upperFrames, 0, plan.duration, 'linear');
   animate(fore, foreFrames, 0, plan.duration, 'linear');

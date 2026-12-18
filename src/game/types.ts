@@ -158,6 +158,13 @@ export function clampBoardSize(value: number): number {
   return Math.min(MAX_BOARD_SIZE, Math.max(MIN_BOARD_SIZE, Math.round(value)));
 }
 
+/** The smallest custom side. Every level, Extreme and Insane included, can be made at 6 by 6. */
+export const MIN_CUSTOM_SIZE = 6;
+
+export function clampCustomSize(value: number): number {
+  return Math.max(MIN_CUSTOM_SIZE, clampBoardSize(value));
+}
+
 export function clampCluePercent(value: number): number {
   if (!Number.isFinite(value)) return 40;
   return Math.min(65, Math.max(40, Math.round(value)));

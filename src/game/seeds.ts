@@ -11,25 +11,43 @@ export const SEED_LENGTH = 30;
 
 const SEED_PATTERN = new RegExp(`^[0-9a-f]{${SEED_LENGTH}}$`);
 
-export function formatSeed(width: number, height: number, seed: string): string {
-  return `${width}x${height}#${seed}`;
+/**
+ * Boards that need overlaps (Thoughtful and up) carry a one-letter level code after the size, like
+ * "10x16e#3a7f…". The same seed text gives a different board at each level, so the code is part of the seed.
+ * Seeds without a code (every seed made before overlap levels, and Relaxing boards) rebuild as they always did.
+ */
+export const SEED_LEVEL_CODES = {
+  thoughtful: 't',
+  challenging: 'c',
+  extreme: 'e',
+  insane: 'i',
+} as const;
+
+export type SeedLevel = keyof typeof SEED_LEVEL_CODES;
+
+export function formatSeed(width: number, height: number, seed: string, level?: SeedLevel): string {
+  return `${width}x${height}${level ? SEED_LEVEL_CODES[level] : ''}#${seed}`;
 }
 
 export interface ParsedSeed {
   width: number;
   height: number;
   seed: string;
+  /** Present when the seed text carries a level code. */
+  level?: SeedLevel;
 }
 
-/** Read "10x16#3a7f…". Bare hex means a 10x16 board. */
+/** Read "10x16#3a7f…" or "10x16e#3a7f…". Bare hex means a 10x16 board. */
 export function parseSeedText(text: string): ParsedSeed | null {
   const trimmed = text.trim().toLowerCase();
-  const match = /^(\d{1,2})x(\d{1,2})#([0-9a-f]{30})$/.exec(trimmed);
+  const match = /^(\d{1,2})x(\d{1,2})([tcei]?)#([0-9a-f]{30})$/.exec(trimmed);
   if (match) {
     const width = Number(match[1]);
     const height = Number(match[2]);
     if (!isBoardSide(width) || !isBoardSide(height)) return null;
-    return { width, height, seed: match[3] ?? '' };
+    const code = match[3] ?? '';
+    const level = (Object.keys(SEED_LEVEL_CODES) as SeedLevel[]).find((key) => SEED_LEVEL_CODES[key] === code);
+    return { width, height, seed: match[4] ?? '', ...(level ? { level } : {}) };
   }
   if (SEED_PATTERN.test(trimmed)) {
     return { width: 10, height: 16, seed: trimmed };
