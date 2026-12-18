@@ -1,9 +1,9 @@
 # Third-party notices
 
-Mosaic Plus itself is licensed under CC BY-SA 4.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+Mowzer’s Mosaic itself is licensed under CC BY-SA 4.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 The assets below are separate third-party works. They are not covered by the
-CC BY-SA 4.0 license for Mosaic Plus. Each keeps the license stated here.
+CC BY-SA 4.0 license for Mowzer’s Mosaic. Each keeps the license stated here.
 
 ## Music
 
@@ -81,7 +81,7 @@ fill and stroke colors to `currentColor` for theme support and adds class and
 accessibility attributes. The artwork paths are unchanged.
 
 The bookmark ribbon (`src/assets/icons/bookmark.svg`) is original artwork for
-Mosaic Plus.
+Mowzer’s Mosaic.
 
 | File | Icon | Author |
 | --- | --- | --- |
@@ -116,7 +116,7 @@ those tools.
 Mosaic is a puzzle in **Simon Tatham's Portable Puzzle Collection**,
 contributed by **Didi Kohen** with colour design by **Michal Shomer**.
 Fill-a-Pix, also called Mosaic, was invented by **Trevor Truran** and developed
-by **Conceptis Ltd.** Mosaic Plus is an independent implementation inspired by
+by **Conceptis Ltd.** Mowzer’s Mosaic is an independent implementation inspired by
 their work. It is not affiliated with or endorsed by Simon Tatham, Didi Kohen,
 Michal Shomer, Trevor Truran, Conceptis Ltd. or Puzzler Media.
 

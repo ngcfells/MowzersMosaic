@@ -13,7 +13,7 @@ import path from 'node:path';
 
 const root = process.cwd();
 const dist = path.join(root, 'dist');
-const work = path.join(tmpdir(), `mosaic-plus-pages-${process.pid}`);
+const work = path.join(tmpdir(), `mowzers-mosaic-pages-${process.pid}`);
 
 function run(args, options = {}) {
   return execFileSync('git', args, { cwd: root, ...options });

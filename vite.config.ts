@@ -38,7 +38,7 @@ function versionStamp(): Plugin {
 }
 
 export default defineConfig({
-  // Relative paths, so the build works at a site root or under a folder such as /MosaicPlus/.
+  // Relative paths, so the build works at a site root or under a folder such as /MowzersMosaic/.
   base: './',
   define: {
     'import.meta.env.VITE_APP_VERSION': JSON.stringify(APP_VERSION),

@@ -1,6 +1,12 @@
-# Mosaic Plus: handoff (2026-12-17, animations everywhere, with variants)
+# Mowzer’s Mosaic: handoff (2026-12-17, animations everywhere, with variants)
 
-Live: https://ngcfells.github.io/MosaicPlus/ (checked live at `8bee841` on 2026-12-17; a deploy
+**Renamed 2026-12-18: the game is now Mowzer’s Mosaic** (was Mosaic Plus, a possible trademark clash). GitHub and GitLab repos are
+`MowzersMosaic`; the local folder is `C:\repo\MowzersMosaic` (it was `C:\repo\MosiacPlus`). The old GitHub URL redirects, but the
+Pages address changed to https://ngcfells.github.io/MowzersMosaic/ (the old Pages address no longer works; saved games there do not carry over,
+as browser storage is per address). Storage keys keep the old `mosaic-plus-…` names on purpose, so saves on the same address survive;
+`src/game/daily-frozen.ts` is untouched. Also fixed: the Daily card help text lost contrast on hover.
+
+Live: https://ngcfells.github.io/MowzersMosaic/ (checked live at `8bee841` on 2026-12-17; a deploy
 shows in one to five minutes, see `/version.json`). `git push origin main` pushes to GitHub and the GitLab mirror together (origin has
 both push URLs).
 Deploy: `bun run deploy` from `main` with every change committed and pushed runs the unit tests,
@@ -211,7 +217,7 @@ daily effect of the midnight change needs nothing.
   force-pushes one commit. GitHub's Pages builder publishes it; the repo has no deploy workflow, so a
   push to main starts no deploy run. Pages takes about five minutes.
 - Pushed and deployed 685a477 (Pages run 49153401213, success; live at
-  https://ngcfells.github.io/MosaicPlus/). It does the six items that were open: the Tatham
+  https://ngcfells.github.io/MowzersMosaic/). It does the six items that were open: the Tatham
   credit; random win, reset and music defaults with faded clues; folding Settings sections; the
   Play again animation; the new win fanfare; the distressed moo. Typecheck, build, 156 unit tests
   and 120 browser tests pass.

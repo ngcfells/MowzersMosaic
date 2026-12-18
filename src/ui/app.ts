@@ -5436,7 +5436,7 @@ export class MosaicApp {
   private updateInstallUI(): void {
     if (this.isStandalone) {
       this.installStatus.textContent = 'Installed. This app works offline.';
-      this.installHelp.textContent = 'Open Mosaic Plus from your home screen or app list.';
+      this.installHelp.textContent = 'Open Mowzer’s Mosaic from your home screen or app list.';
       this.installButton.hidden = true;
       return;
     }
@@ -5493,7 +5493,7 @@ export class MosaicApp {
       if (!prompt) return;
       await prompt.prompt();
       const choice = await prompt.userChoice;
-      if (choice.outcome === 'accepted') this.announce('Mosaic Plus is installing.');
+      if (choice.outcome === 'accepted') this.announce('Mowzer’s Mosaic is installing.');
       this.installPrompt = null;
       this.updateInstallUI();
     });
@@ -5501,7 +5501,7 @@ export class MosaicApp {
     window.addEventListener('appinstalled', () => {
       this.installPrompt = null;
       this.updateInstallUI();
-      this.announce('Mosaic Plus is installed.');
+      this.announce('Mowzer’s Mosaic is installed.');
     });
   }
 

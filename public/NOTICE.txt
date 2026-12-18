@@ -1,4 +1,4 @@
-Mosaic Plus
+Mowzer’s Mosaic
 Copyright © 2026 Chris Fells
 
 Original code, text and artwork in this project are licensed under the

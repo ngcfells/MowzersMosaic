@@ -1,9 +1,9 @@
 {
-  "name": "mosaic-plus",
+  "name": "mowzers-mosaic",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Mosaic Plus — a calm, accessible fill-a-pix puzzle.",
+  "description": "Mowzer’s Mosaic — a calm, accessible fill-a-pix puzzle.",
   "license": "CC-BY-SA-4.0",
   "author": "Chris Fells",
   "scripts": {

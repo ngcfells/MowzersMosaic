@@ -83,11 +83,11 @@ describe('service worker install', () => {
   });
 
   test('keeps every path inside the folder it is served from', async () => {
-    const paths = await install(audio, '/MosaicPlus/');
-    expect(paths).toContain('/MosaicPlus/');
-    expect(paths).toContain('/MosaicPlus/index.html');
-    expect(paths).toContain('/MosaicPlus/LICENSE.txt');
-    expect(paths.every((path) => path.startsWith('/MosaicPlus/'))).toBe(true);
+    const paths = await install(audio, '/MowzersMosaic/');
+    expect(paths).toContain('/MowzersMosaic/');
+    expect(paths).toContain('/MowzersMosaic/index.html');
+    expect(paths).toContain('/MowzersMosaic/LICENSE.txt');
+    expect(paths.every((path) => path.startsWith('/MowzersMosaic/'))).toBe(true);
   });
 });
 

@@ -1,10 +1,10 @@
-# Mosaic Plus
+# Mowzer’s Mosaic
 
-A calm, accessible fill-a-pix puzzle. Mark every square filled or clear, meet the clues, and reveal the mosaic. It is built from scratch with public fill-a-pix rules. Inspired by Mosaic in [Simon Tatham's Portable Puzzle Collection](https://www.chiark.greenend.org.uk/~sgtatham/puzzles/doc/mosaic.html), contributed by Didi Kohen with colour design by Michal Shomer, and by Fill-a-Pix, invented by Trevor Truran and developed by Conceptis Ltd. Mosaic Plus is independent and is not affiliated with or endorsed by them. It uses no code, art or text from another fill-a-pix game.
+A calm, accessible fill-a-pix puzzle. Mark every square filled or clear, meet the clues, and reveal the mosaic. It is built from scratch with public fill-a-pix rules. Inspired by Mosaic in [Simon Tatham's Portable Puzzle Collection](https://www.chiark.greenend.org.uk/~sgtatham/puzzles/doc/mosaic.html), contributed by Didi Kohen with colour design by Michal Shomer, and by Fill-a-Pix, invented by Trevor Truran and developed by Conceptis Ltd. Mowzer’s Mosaic is independent and is not affiliated with or endorsed by them. It uses no code, art or text from another fill-a-pix game.
 
 ## License
 
-Original code, text and artwork in Mosaic Plus are © 2026 Chris Fells and licensed under [Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)](https://creativecommons.org/licenses/by-sa/4.0/). The full license is in [LICENSE](LICENSE).
+Original code, text and artwork in Mowzer’s Mosaic are © 2026 Chris Fells and licensed under [Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)](https://creativecommons.org/licenses/by-sa/4.0/). The full license is in [LICENSE](LICENSE).
 
 Third-party assets keep their own licenses. The music, icons and font are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
@@ -44,7 +44,7 @@ The Settings screen shows the offline status and the install steps for the curre
 
 To install on a phone, tablet or another computer, serve the built `dist/` folder over HTTPS. Service workers and PWA installation require HTTPS; localhost is the exception for testing. Any static host works, because the app has no server code, and all paths are relative, so it runs at a site root or in a sub-folder.
 
-The live copy is at <https://ngcfells.github.io/MosaicPlus/>. GitHub Pages serves the built site from the `gh-pages` branch. Run `bun run deploy` from `main` with every change committed and pushed. It runs the unit tests, builds the site and pushes that branch from this machine. The repo has no deploy workflow; GitHub's own Pages builder publishes the branch. Run the browser tests with `bun run a11y`.
+The live copy is at <https://ngcfells.github.io/MowzersMosaic/>. GitHub Pages serves the built site from the `gh-pages` branch. Run `bun run deploy` from `main` with every change committed and pushed. It runs the unit tests, builds the site and pushes that branch from this machine. The repo has no deploy workflow; GitHub's own Pages builder publishes the branch. Run the browser tests with `bun run a11y`.
 
 Offline and install features are in the production build. Run `bun run build && bun run preview` to test them; the Vite dev server does not register the service worker.
 
@@ -58,7 +58,7 @@ A native wrapper is a later step. There is no Android SDK, Gradle or adb on the 
 - Tap or hold, then drag into the next squares: each square you pass over gets the mark the first square just got. One Undo removes the whole stroke.
 - On a computer, left-click is a tap and right-click is a hold; drag with either. Settings can switch tapping to always fill, clear or erase instead.
 - The icon between Undo and Redo is a bookmark of the board. It starts at the empty board. Settings can make it a star, ribbon or flag. Press it to go back to the bookmark (it asks first); press and hold it, right-click it, or double-click it, to move the bookmark to the board you have now (it asks first). The pop-up explains how to move the bookmark. The icon is the accent colour while you are at the bookmark, your theme text colour once you have played past it, and amber when Undo has taken you to before it. The bookmark and your Undo history are saved with the game.
-- The tile icon beside the name opens **About Mosaic Plus**: a note on why the game was made, an **Exit game** button (it saves the game and closes the window, or says it is safe to close the tab when the browser keeps it open) and **Close**.
+- The tile icon beside the name opens **About Mowzer’s Mosaic**: a note on why the game was made, an **Exit game** button (it saves the game and closes the window, or says it is safe to close the tab when the browser keeps it open) and **Close**.
 - The music note in the top bar turns music on or off straight away; a line through the note means music is off. It uses the same switch as the **Music** control in Settings.
 - The ☰ menu holds Puzzle size, Puzzle packs, Take a tour, High scores, Share this puzzle, Your mosaics, Credits and **Hide top bar**, which folds the top bar away for a bigger board (a small tab brings it back). On phones the puzzle size is also in Settings.
 - The first visit opens a welcome screen with **Start a puzzle**, **Daily puzzle**, **How to play**, **Settings** and **Take the tour**. The tour highlights each main control with an arrow and a short note. Open the tour again from the ☰ menu.
@@ -190,7 +190,7 @@ Atkinson Hyperlegible is by the Braille Institute of America, used under the SIL
 
 ## Inspiration
 
-Mosaic is a puzzle in [Simon Tatham's Portable Puzzle Collection](https://www.chiark.greenend.org.uk/~sgtatham/puzzles/doc/mosaic.html), contributed by Didi Kohen with colour design by Michal Shomer. Fill-a-Pix, also called Mosaic, was invented by Trevor Truran and developed by Conceptis Ltd. Mosaic Plus is an independent implementation inspired by their work. It is not affiliated with or endorsed by Simon Tatham, Didi Kohen, Michal Shomer, Trevor Truran, Conceptis Ltd. or Puzzler Media.
+Mosaic is a puzzle in [Simon Tatham's Portable Puzzle Collection](https://www.chiark.greenend.org.uk/~sgtatham/puzzles/doc/mosaic.html), contributed by Didi Kohen with colour design by Michal Shomer. Fill-a-Pix, also called Mosaic, was invented by Trevor Truran and developed by Conceptis Ltd. Mowzer’s Mosaic is an independent implementation inspired by their work. It is not affiliated with or endorsed by Simon Tatham, Didi Kohen, Michal Shomer, Trevor Truran, Conceptis Ltd. or Puzzler Media.
 
 - [Mosaic in Simon Tatham's Portable Puzzle Collection](https://www.chiark.greenend.org.uk/~sgtatham/puzzles/doc/mosaic.html)
 - [Conceptis Fill-a-Pix history](https://www.conceptispuzzles.com/index.aspx?uri=puzzle/fill-a-pix/history)

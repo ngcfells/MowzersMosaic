@@ -307,7 +307,7 @@ test('credits, artists, licenses and local music files are present', async ({ pa
   );
   const headings = await page.locator('#credits-dialog .credits-body h3').allTextContents();
   expect(headings.slice(0, 5)).toEqual([
-    'About Mosaic Plus',
+    'About Mowzer’s Mosaic',
     'Made for',
     'Game',
     'License',

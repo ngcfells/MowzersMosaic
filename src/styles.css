@@ -226,11 +226,6 @@ a {
   letter-spacing: -0.02em;
 }
 
-.brand-plus {
-  color: var(--accent);
-  margin-left: 1px;
-}
-
 .brand-tagline {
   margin-top: 2px;
   color: var(--ink-soft);
@@ -3140,6 +3135,11 @@ input[type='color']::-moz-color-swatch {
 
 .daily-card-help {
   color: var(--ink-soft);
+}
+
+/* The hover wash is darker than the card, so the softer ink needs to step up to stay readable. */
+.daily-card:hover .daily-card-help {
+  color: var(--ink);
 }
 
 .text-input {

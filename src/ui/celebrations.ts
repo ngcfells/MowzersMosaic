@@ -291,7 +291,7 @@ function pressStamp(
   word.textContent = text;
   const sub = document.createElement('span');
   sub.className = 'stamp-sub';
-  sub.textContent = 'Mosaic Plus';
+  sub.textContent = 'Mowzer’s Mosaic';
   stamp.append(word, sub);
   ctx.layer.append(stamp);
   // The stamp meets the paper a moment after it starts to drop.
