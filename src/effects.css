@@ -1651,24 +1651,30 @@
   box-sizing: border-box;
   width: clamp(180px, 30vmin, 320px);
   aspect-ratio: 1;
-  border: max(3px, 0.5vmin) solid currentColor;
+  /* Only the rings and the letters are inked (see stampInk in theme.ts); the board shows through. */
+  border: max(6px, 1vmin) solid currentColor;
   border-radius: 50%;
-  /* A solid badge: rim of ink, white ring, then white letters on the ink (see stampInk in theme.ts). */
-  background: var(--stamp-ink, #1d3f9e);
-  box-shadow:
-    0 0 0 max(6px, 1.1vmin) var(--stamp-ink, #1d3f9e),
-    0 0 0 max(9px, 1.6vmin) #fff,
-    0 10px 26px 10px rgba(0, 0, 0, 0.35);
-  color: #fff;
+  color: var(--stamp-ink, #3470dd);
+  /* A hair of light round the ink, so that it reads on dark squares too. */
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1.5px #fff);
   opacity: 0;
   transform-origin: 50% 50%;
   animation: stamp-press 5000ms linear both;
   pointer-events: none;
 }
 
+/* The thin inner ring. */
+.stamp-mark::before {
+  content: '';
+  position: absolute;
+  inset: max(4px, 0.7vmin);
+  border: max(2px, 0.35vmin) solid currentColor;
+  border-radius: inherit;
+}
+
 .stamp-word {
   font-size: clamp(1.5rem, 6vmin, 2.5rem);
-  font-weight: 800;
+  font-weight: 900;
   line-height: 1;
   letter-spacing: 0.04em;
   white-space: nowrap;
@@ -1676,9 +1682,9 @@
 }
 
 .stamp-sub {
-  font-size: clamp(0.62rem, 1.9vmin, 0.86rem);
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-size: clamp(0.7rem, 2vmin, 0.95rem);
+  font-weight: 800;
+  letter-spacing: 0.05em;
   white-space: nowrap;
   text-transform: uppercase;
 }
@@ -1714,12 +1720,21 @@
   }
 }
 
+/* The round one has room for a bigger word. */
+.stamp-mark:not(.is-square) .stamp-word {
+  font-size: clamp(1.8rem, 5.4vmin, 2.7rem);
+}
+
 /* The square stamp with a word of praise: as wide as its word. */
 .stamp-mark.is-square {
   width: auto;
   aspect-ratio: auto;
-  padding: 0.8em 1.3em;
+  padding: 1.1em 1.6em;
   border-radius: 10px;
+}
+
+.stamp-mark.is-square::before {
+  border-radius: 5px;
 }
 
 /* ---------- Win: picture reveal ---------- */

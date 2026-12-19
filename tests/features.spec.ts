@@ -718,8 +718,9 @@ test('the leaf gust blows leaves across the board and the rubber stamp lands on 
     return { opacity: Number(style.opacity), color: style.color, background: style.backgroundColor };
   });
   expect(stamp.opacity).toBe(1);
-  expect(stamp.color).toBe('rgb(255, 255, 255)');
-  expect(stamp.background).not.toBe('rgba(0, 0, 0, 0)');
+  // Ink for the rings and the letters, and the board shows through the rest.
+  expect(stamp.color).not.toBe('rgb(255, 255, 255)');
+  expect(stamp.background).toBe('rgba(0, 0, 0, 0)');
 });
 
 test('the fish tank swims fish and bubbles across the board', async ({ page }) => {

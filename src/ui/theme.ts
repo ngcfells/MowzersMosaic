@@ -406,13 +406,13 @@ export function themePresetId(theme: Theme): string {
   return 'custom';
 }
 
-/** Strong, deep inks for the win stamp. White lettering reads on every one of them (7 to 1 or more). */
-export const STAMP_INKS = ['#a3122f', '#8a1c7c', '#5a2a9e', '#1d3f9e', '#0b5563', '#0f5a32'] as const;
+/** Inks for the win stamp, halfway between black and white: 4 to 1 or more on either. */
+export const STAMP_INKS = ['#d92b45', '#b53aa8', '#8a55dd', '#3470dd', '#0e8396', '#1b8748'] as const;
 
 /**
  * The ink for the win stamp: the one whose hue is furthest from the theme's own colours, so the
- * stamp never blends in. A finished board has dark and light squares side by side and no single
- * ink reads on both, so the stamp is a solid badge of this ink with white letters and a white rim.
+ * stamp never blends in. The board shows through the stamp, dark and light squares side by side,
+ * so its rings and letters have a hair of white round them as well.
  */
 export function stampInk(input: Theme): string {
   const theme = normalizeTheme(input);

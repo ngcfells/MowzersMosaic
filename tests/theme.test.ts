@@ -34,8 +34,10 @@ describe('themes', () => {
     }
   });
 
-  it('stamps the win in an ink that stands out: white reads on it, and its hue is far from the theme', () => {
-    for (const ink of STAMP_INKS) expect(contrastRatio('#ffffff', ink), ink).toBeGreaterThanOrEqual(7);
+  it('stamps the win in an ink that stands out on dark and light squares, its hue far from the theme', () => {
+    for (const ink of STAMP_INKS) {
+      for (const square of ['#ffffff', '#000000']) expect(contrastRatio(square, ink), ink).toBeGreaterThanOrEqual(4);
+    }
     for (const theme of [...THEME_PRESETS.map((preset) => preset.theme), HOLIDAY_2026_THEME]) {
       const { h } = hexToHsl(stampInk(theme));
       for (const color of [theme.board, theme.accent]) {
