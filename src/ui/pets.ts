@@ -428,14 +428,25 @@ export function jingleBallSvg(tint: number): string {
  * straight on the shell, `VACUUM_SEAT` lower than on a capybara.
  */
 export function joustVacuumSvg(paint: number): string {
+  // Each tuft is a spray of thin black bristles that bend back as they turn, with arcs in their wake.
   const tuft = (turn: number) =>
-    `<g transform="rotate(${turn})"><path d="M0 -3 L20 -8 L23 -4 L24.5 0 L23 4 L20 8 L0 3 Z" fill="#f2c230" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>` +
-    `<path d="M8 -1.6 L21 -4 M8 0 L22 0 M8 1.6 L21 4" stroke="#a8770f" stroke-width="1.6" stroke-linecap="round"/></g>`;
+    `<g transform="rotate(${turn})" fill="none" stroke="#17130f" stroke-linecap="round">` +
+    '<path d="M20.2 -15.8 A25.6 25.6 0 0 0 7 -24.6 M13.6 -13.6 A19.2 19.2 0 0 0 5 -18.5" stroke-width="1.2" opacity="0.4"/>' +
+    '<path d="' +
+    [-24, -16, -8, 0, 8, 16, 24]
+      .map((spread, index) => {
+        const tip = ((spread - 10) * Math.PI) / 180;
+        const bend = ((spread * 0.8 + 3) * Math.PI) / 180;
+        const reach = index % 2 === 0 ? 26 : 23.5;
+        return `M3 ${n(spread * 0.06)} Q${n(Math.cos(bend) * 15)} ${n(Math.sin(bend) * 15)} ${n(Math.cos(tip) * reach)} ${n(Math.sin(tip) * reach)}`;
+      })
+      .join('') +
+    '" stroke-width="1.3"/></g>';
   return (
     '<svg viewBox="0 0 150 120" aria-hidden="true" focusable="false">' +
-    '<g transform="translate(127 111) scale(1 0.42)"><circle r="25" fill="#f2c230" opacity="0.22"/>' +
+    '<g transform="translate(127 111) scale(1 0.42)"><circle r="26" fill="#fff" opacity="0.22"/>' +
     `<g class="vacuum-brush">${tuft(0)}${tuft(120)}${tuft(240)}</g>` +
-    `<circle r="5" fill="#e8e4da" stroke="${INK}" stroke-width="2"/></g>` +
+    `<circle r="4.5" fill="#3a3f47" stroke="${INK}" stroke-width="2"/></g>` +
     `<svg x="4" y="68" width="138" height="47" viewBox="0 0 100 34">${robotVacuumShapes(paint)}</svg>` +
     '</svg>'
   );

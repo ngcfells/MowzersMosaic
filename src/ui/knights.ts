@@ -57,9 +57,10 @@ function spline(points: readonly Point[]): (along: number) => Point {
 /**
  * The cloth hangs from the line of the back (rump first) to a wavy hem. A point on it is
  * given as (along, down), each 0 to 1, so a pattern drawn on the flat follows the drape.
+ * It starts outside the rump: a strip of bare fur behind it looks like a tail.
  */
-const CLOTH_TOP = spline([[16, 72], [18.5, 56], [30, 45.5], [45, 44.2], [62, 46], [80, 47], [95, 46.5], [105, 56], [112, 72]]);
-const CLOTH_HEM = spline([[7, 88], [18.5, 96.5], [32, 91.5], [47, 97], [62, 92], [78, 97], [93, 92], [107, 97], [119, 91]]);
+const CLOTH_TOP = spline([[7.4, 72], [9, 54.5], [22, 42.2], [42, 41.8], [62, 43], [80, 44], [95, 45.4], [105, 56], [112, 72]]);
+const CLOTH_HEM = spline([[4, 89], [17, 97], [32, 91.5], [47, 97], [62, 92], [78, 97], [93, 92], [107, 97], [119, 91]]);
 
 function onCloth(along: number, down: number): Point {
   const top = CLOTH_TOP(along);
@@ -230,7 +231,6 @@ export function capybaraSvg(livery: number): string {
     capybaraLeg(91, true, FUR_FAR) +
     // Body: a barrel with a high round rump and no tail.
     `<path d="M100 45 L32 43 C18 43 9.5 54 9.5 68 C9.5 79 12 86 18 90 L112 90 L112 60 Z" fill="${FUR}" ${OUTLINE}/>` +
-    `<path d="M13 60 l2.6 1.4 M12.6 67 l2.8 1 M13.4 74 l2.6 0.6" ${DETAIL} opacity="0.55"/>` +
     // Head: a deep blunt brick carried low, the nose squared off.
     `<path d="${CAPYBARA_HEAD} L104 92 Z" fill="${FUR}"/>` +
     `<path d="M138.6 50.8 C136 59 136.6 72 141 82.1 L143.2 81.6 C147.4 80.6 149.2 78 148.2 75.4 C150.6 74.8 152 72.6 152 69 L152.4 58.4 C152 53.4 148 51.3 142 51 Z" fill="${FUR_DARK}"/>` +

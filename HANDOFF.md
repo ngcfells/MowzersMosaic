@@ -40,7 +40,7 @@ A Bash hook rejects heredocs containing an apostrophe: write files with the Writ
 - **Corner slide fixed**: a path that ended before its animation slid to the top left corner at the end (vacuums, walking
   cats, sea folk, toy cats, the tossed cow). Wrap such frames in `heldFrames` (`scenes.ts`).
 - **Joust**: no fence, rides take 3.6 s (were 3.0). On a vacuum the knight sits on its haunches straight on the shell
-  (`catKnightSvg(livery, 'shell')`), and the vacuum's brush (`vacuum-brush`) spins; on a capybara it rides astride. The yarn arms have knitting needles, not claws. **Biplane engines** about 8 dB quieter (`ENGINE_LEVEL` in `plane-engine.ts`).
+  (`catKnightSvg(livery, 'shell')`), and the vacuum's brush (`vacuum-brush`, black bristles) spins; on a capybara it rides astride. The yarn arms have knitting needles, not claws. **Biplane engines** about 8 dB quieter (`ENGINE_LEVEL` in `plane-engine.ts`).
 - **Cat legs** redrawn (`catLeg` in `pets.ts`): thigh, hock and round paw, walking in diagonal pairs.
 - **All animations checked** for the corner slide and for shooting across the screen, on phone and computer: only the chess
   and checkers pieces did (they flew in from off screen); they now fade in from 2.5 squares away (`ENTRY_CELLS`).
