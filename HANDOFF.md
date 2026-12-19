@@ -1,9 +1,11 @@
 # Mowzer’s Mosaic: handoff (2026-12-18, cats everywhere and the sea folk)
 
 **Renamed 2026-12-18: the game is now Mowzer’s Mosaic** (was Mosaic Plus, a possible trademark clash). GitHub and GitLab repos are
-`MowzersMosaic`; the local folder is `C:\repo\MowzersMosaic` (it was `C:\repo\MosiacPlus`). The old GitHub URL redirects, but the
-Pages address changed to https://ngcfells.github.io/MowzersMosaic/ (the old Pages address no longer works; saved games there do not carry over,
-as browser storage is per address). Storage keys keep the old `mosaic-plus-…` names on purpose, so saves on the same address survive;
+`MowzersMosaic`; the local folder is `C:\repo\MowzersMosaic` (it was `C:\repo\MosiacPlus`). The old GitHub repo URL is now the forwarding repo, and the
+Pages address changed to https://ngcfells.github.io/MowzersMosaic/ (the old one, /MosaicPlus/,
+forwards there from a small separate public repo, `ngcfells/MosaicPlus`, Pages from `main`: its `sw.js` replaces the worker of copies installed from the
+old address, `bcbca22` or older, and moves them on their next open or Check for updates. It must never delete caches: both addresses share one
+origin, so also the saves, except that an iPhone home-screen app keeps its own storage. Delete that repo once no old copies are left). Storage keys keep the old `mosaic-plus-…` names on purpose, so saves on the same address survive;
 `src/game/daily-frozen.ts` is untouched. Also fixed: the Daily card help text lost contrast on hover.
 
 Live: https://ngcfells.github.io/MowzersMosaic/ (last deployed 2026-12-18; a deploy
