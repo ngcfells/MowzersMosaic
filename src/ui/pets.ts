@@ -173,24 +173,34 @@ export const CREW_BADGES = {
 
 /**
  * The crew's badge, painted on the side of whatever they drive: a disc of radius r with one
- * of the crew's pictures on it, a different one from machine to machine.
+ * of the crew's pictures on it. Machines that fight wear their side's `picture` (see
+ * `sideBadges`); without one it differs from machine to machine.
  */
 export function crewBadge(
   cx: number,
   cy: number,
   r: number,
   crew: 'cat' | 'dog',
-  random: () => number = Math.random,
+  picture = Math.floor(Math.random() * 3),
 ): string {
   const pictures = Object.entries(CREW_BADGES[crew]);
-  const [name, picture] = pictures[Math.floor(random() * pictures.length)] ?? pictures[0]!;
+  const [name, drawing] = pictures[picture % pictures.length]!;
   return (
     `<g class="crew-badge crew-badge-${crew}" data-badge="${name}">` +
     `<circle cx="${n(cx)}" cy="${n(cy)}" r="${n(r)}" fill="${crew === 'cat' ? '#fff6e3' : '#ffd66b'}" stroke="${INK}" stroke-width="1"/>` +
     `<g transform="translate(${n(cx)} ${n(cy)}) scale(${(r / 84).toFixed(4)})" fill="${INK}" stroke="none">` +
-    picture +
+    drawing +
     '</g></g>'
   );
+}
+
+/**
+ * One badge for each of two sides, never the same, so nobody fires on their own mark. The
+ * two crews' paws share a number too: a cat's paw does not face a dog's.
+ */
+export function sideBadges(random: () => number): [number, number] {
+  const first = Math.floor(random() * 3) % 3;
+  return [first, (first + 1 + (Math.floor(random() * 2) % 2)) % 3];
 }
 
 /**

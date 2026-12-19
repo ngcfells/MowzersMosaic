@@ -23,6 +23,7 @@ import {
   type PathPoint,
   type SceneKnock,
 } from './flight';
+import { sideBadges } from './pets';
 import { planEngines } from './plane-engine';
 import {
   type SceneStage,
@@ -72,6 +73,8 @@ export interface BattleUnit {
   width: number;
   height: number;
   paint: number;
+  /** The picture its whole side wears. */
+  badge: number;
   path: PathPoint[];
   /**
    * How a beaten unit leaves the field: it turns tail, is left as a smoking wreck, or falls
@@ -149,6 +152,7 @@ export function planBattleScene(
   const beaten = beatenTeam(variant, random());
   const swap = random() < 0.5;
   const firstPaint = Math.floor(random() * 6);
+  const badges = sideBadges(random);
   const units: BattleUnit[] = [];
   const sounds: SoundCue[] = [];
 
@@ -171,6 +175,7 @@ export function planBattleScene(
         width: unitWidth,
         height: unitHeight,
         paint: firstPaint + index + team * 2,
+        badge: badges[team],
         path,
         fate: null,
       });
@@ -453,12 +458,12 @@ function fieldUnit(layer: HTMLElement, unit: BattleUnit): HTMLElement {
   }
   const svg =
     unit.kind === 'biplane'
-      ? biplaneSvg(unit.paint)
+      ? biplaneSvg(unit.paint, unit.badge)
       : unit.kind === 'saucer'
-        ? ufoSvg(unit.paint)
+        ? ufoSvg(unit.paint, unit.badge)
         : unit.kind === 'tank'
-          ? tankSvg(unit.paint)
-          : mechSvg(unit.paint);
+          ? tankSvg(unit.paint, unit.badge)
+          : mechSvg(unit.paint, unit.badge);
   const { element, frame } = sceneActor(`battle-${unit.kind}`, unit.width, unit.height, svg, unit.facing);
   if (unit.kind === 'mech') {
     const paint = MECH_PAINTS[unit.paint % MECH_PAINTS.length] ?? MECH_PAINTS[0];

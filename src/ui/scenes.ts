@@ -30,6 +30,7 @@ import {
   dogCoat,
   dogFace,
   crewBadge,
+  sideBadges,
 } from './pets';
 import type { Box, Size } from './sweep';
 import type { ShuffleVariant } from './variants';
@@ -186,6 +187,8 @@ export interface UfoScenePlan {
   aliens: boolean[];
   tanks: TankPlan[];
   shots: UfoShot[];
+  /** Each side's badge: the saucers' and the tanks', or one for each saucer in a fight. */
+  badges: [number, number];
 }
 
 /** Who goes up with each saucer in a herd variant, or null in the others. */
@@ -357,7 +360,7 @@ export function planUfoScene(
         ? planSaucerFight(ufos, tiles, taken, random)
         : [];
   const last = Math.max(...ufos.map((ufo) => ufo.exitAt));
-  return { duration: Math.max(UFO_MS, last + 200), ufos, cow, variant, aliens, tanks, shots };
+  return { duration: Math.max(UFO_MS, last + 200), ufos, cow, variant, aliens, tanks, shots, badges: sideBadges(random) };
 }
 
 /** Where a saucer hovers at a stop (or sits, when it has landed). */
@@ -537,7 +540,7 @@ export function kittyHello(rider: UfoRider): number {
 export const MOO_MS = 1300;
 
 /** A flying saucer with its cat pilot in the dome (the `ufo-pilot` group). */
-export function ufoSvg(paint = 0): string {
+export function ufoSvg(paint = 0, badge?: number): string {
   return (
   '<svg viewBox="0 0 120 56" aria-hidden="true" focusable="false">' +
   '<g class="ufo-legs"><path d="M36 36 L24 54 M84 36 L96 54 M60 40 L60 56"/>' +
@@ -552,20 +555,20 @@ export function ufoSvg(paint = 0): string {
   '<circle class="ufo-light" cx="41" cy="37" r="3.4"/>' +
   '<circle class="ufo-light" cx="79" cy="37" r="3.4"/>' +
   '<circle class="ufo-light" cx="98" cy="33" r="3.4"/>' +
-  crewBadge(60, 34, 8.6, 'cat') +
+  crewBadge(60, 34, 8.6, 'cat', badge) +
   '</svg>'
   );
 }
 
 /** A small boxy tank, facing right, its barrel raised at the sky, a dog in the hatch. */
-export function tankSvg(paint = 0): string {
+export function tankSvg(paint = 0, badge?: number): string {
   return (
   '<svg viewBox="0 0 80 50" aria-hidden="true" focusable="false">' +
   dogFace(36, 10, 6.5, dogCoat(paint)) +
   '<path class="tank-barrel" d="M44 22 L76 3" fill="none"/>' +
   '<path class="tank-hull" d="M8 30 L16 22 L64 22 L72 30 Z"/>' +
   '<path class="tank-turret" d="M28 22 C28 12 52 12 52 22 Z"/>' +
-  crewBadge(39, 23.2, 6.6, 'dog') +
+  crewBadge(39, 23.2, 6.6, 'dog', badge) +
   '<rect class="tank-tread" x="2" y="30" width="76" height="16" rx="8"/>' +
   '<g class="tank-wheel"><circle cx="12" cy="38" r="5"/><circle cx="27" cy="38" r="5"/>' +
   '<circle cx="42" cy="38" r="5"/><circle cx="57" cy="38" r="5"/><circle cx="68" cy="38" r="5"/></g>' +
@@ -1110,7 +1113,9 @@ export function playUfoScene(
     const paint = guest
       ? guest.look + 1 + Math.floor(Math.random() * (CAT_FACES.length - 1))
       : ufoIndex * 3 + Math.floor(Math.random() * CAT_FACES.length);
-    body.innerHTML = ufoSvg(paint);
+    const fighting = plan.variant === 'fight' || plan.variant === 'tanks';
+    const badge = fighting ? plan.badges[plan.variant === 'fight' ? ufoIndex % 2 : 0] : undefined;
+    body.innerHTML = ufoSvg(paint, badge);
     // A pilot who peeks out or climbs out is that same cat, so the one in the dome steps away.
     if (plan.aliens[ufoIndex] || ufo.stops.some((stop) => stop.land !== null)) {
       body.querySelector('.ufo-pilot')?.setAttribute('visibility', 'hidden');
@@ -1229,7 +1234,7 @@ function playUfoBattle(
     const frame = document.createElement('div');
     frame.className = 'ufo-tank-frame';
     if (tank.side === 'right') frame.classList.add('is-facing-left');
-    frame.innerHTML = tankSvg(Math.floor(Math.random() * 5));
+    frame.innerHTML = tankSvg(Math.floor(Math.random() * 5), plan.badges[1]);
     element.append(frame);
     layer.append(element);
     tankBodies.push(frame);
@@ -1364,6 +1369,7 @@ export interface MechScenePlan {
   variant: MechVariant;
   /** Indexes into the paint jobs, always two different ones. */
   paints: [number, number];
+  badges: [number, number];
   duration: number;
   mechs: [MechPlan, MechPlan];
   shots: MechShot[];
@@ -1450,7 +1456,7 @@ export function planMechScene(
   const second =
     (first + 1 + (Math.floor(random() * (MECH_PAINTS.length - 1)) % (MECH_PAINTS.length - 1))) %
     MECH_PAINTS.length;
-  return { variant, paints: [first, second], duration: MECH_MS, mechs, shots };
+  return { variant, paints: [first, second], badges: sideBadges(random), duration: MECH_MS, mechs, shots };
 }
 
 /** Swings a mech's legs as it walks: `count` strides of `ms` each. */
@@ -1463,7 +1469,7 @@ export function stride(body: HTMLElement, from: number, ms: number, count: numbe
 }
 
 /** A mech, a dog at the controls behind the glass. */
-export function mechSvg(paint = 0): string {
+export function mechSvg(paint = 0, badge?: number): string {
   return (
     '<svg viewBox="0 0 100 110" aria-hidden="true" focusable="false">' +
     '<g class="mech-leg mech-leg-back"><path d="M34 60 L30 82 L38 84 L42 62 Z"/>' +
@@ -1474,7 +1480,7 @@ export function mechSvg(paint = 0): string {
     '<path class="mech-glass" d="M59 28 L76 32 L74 46 L57 44 Z"/>' +
     dogFace(66.5, 37.5, 5.6, dogCoat(paint)) +
     '<path class="mech-trim" d="M28 50 L72 48" fill="none"/>' +
-    crewBadge(40.5, 37.5, 9.5, 'dog') +
+    crewBadge(40.5, 37.5, 9.5, 'dog', badge) +
     '<g class="mech-leg mech-leg-front"><path d="M52 60 L56 82 L64 82 L60 60 Z"/>' +
     '<path d="M56 82 L54 104 L62 104 L64 82 Z"/><rect x="48" y="102" width="26" height="6" rx="2"/></g>' +
     '<rect class="mech-part" x="56" y="46" width="42" height="8" rx="2"/>' +
@@ -1506,7 +1512,7 @@ export function playMechScene(
     const body = document.createElement('div');
     body.className = 'mech-frame';
     if (mech.side === 'right') body.classList.add('is-facing-left');
-    body.innerHTML = mechSvg(plan.paints[index] ?? index);
+    body.innerHTML = mechSvg(plan.paints[index] ?? index, plan.badges[index]);
     element.append(body);
     layer.append(element);
     bodies.push(body);

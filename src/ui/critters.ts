@@ -180,7 +180,7 @@ const PLANES = [
 export const PLANE_PAINTS = PLANES.length;
 
 /** A biplane with a cat pilot in a scarf and goggles; 120 x 60. */
-export function biplaneSvg(paint: number): string {
+export function biplaneSvg(paint: number, badge?: number): string {
   const [body, wing] = PLANES[paint % PLANES.length] ?? PLANES[0];
   return (
     '<svg viewBox="0 0 120 60" aria-hidden="true" focusable="false">' +
@@ -198,7 +198,7 @@ export function biplaneSvg(paint: number): string {
     `<rect x="50" y="38" width="42" height="6" rx="3" fill="${wing}"/>` +
     '<path d="M74 44 L70 52 M78 44 L82 52" fill="none" stroke-width="2"/>' +
     '<circle cx="76" cy="54" r="5" fill="#33302d"/><circle cx="76" cy="54" r="1.8" fill="#bbb"/></g>' +
-    crewBadge(73.3, 29.8, 7.4, 'cat') +
+    crewBadge(73.3, 29.8, 7.4, 'cat', badge) +
     '<ellipse class="plane-prop" cx="109" cy="31" rx="2.6" ry="20" fill="rgba(60,60,60,0.35)"/>' +
     `<circle cx="108" cy="31" r="3" fill="${INK}"/>` +
     '</svg>'
@@ -215,7 +215,7 @@ const HELICOPTERS = [
 ] as const;
 
 /** A helicopter with a glass nose and skids, a cat in the cockpit; 120 x 60. */
-export function helicopterSvg(paint: number): string {
+export function helicopterSvg(paint: number, badge?: number): string {
   const [body, trim] = HELICOPTERS[paint % HELICOPTERS.length] ?? HELICOPTERS[0];
   return (
     '<svg viewBox="0 0 120 60" aria-hidden="true" focusable="false">' +
@@ -230,7 +230,7 @@ export function helicopterSvg(paint: number): string {
     `<g stroke="${INK}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">` +
     `<path d="M49 38 L107 38" stroke="${trim}" stroke-width="4"/>` +
     '<rect x="70" y="4" width="5" height="11" fill="#59616b"/></g>' +
-    crewBadge(65, 26.4, 8.4, 'cat') +
+    crewBadge(65, 26.4, 8.4, 'cat', badge) +
     `<rect class="heli-rotor" x="16" y="1" width="113" height="4" rx="2" fill="rgba(45,45,45,0.75)"/>` +
     '<ellipse class="heli-tail-rotor" cx="9" cy="19" rx="10" ry="10" fill="rgba(60,60,60,0.35)"/>' +
     '</svg>'

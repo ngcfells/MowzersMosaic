@@ -24,6 +24,7 @@ import {
   type PathPoint,
   type SceneKnock,
 } from './flight';
+import { sideBadges } from './pets';
 import { planEngines } from './plane-engine';
 import { animate, fixedBox, tileCopy, type SceneStage, type SceneTile } from './scenes';
 import type { ShuffleVariant } from './variants';
@@ -44,6 +45,8 @@ export interface Carrier {
   height: number;
   facing: 1 | -1;
   paint: number;
+  /** Its side's badge, when it has enemies. */
+  badge?: number;
   carries: CarriedTile[];
 }
 
@@ -362,6 +365,8 @@ export interface Plane {
   width: number;
   facing: 1 | -1;
   paint: number;
+  /** Its side's badge, when it has enemies. */
+  badge?: number;
   banner: string;
   /** Smoke from its engine, from this moment on. */
   smokeFrom: number | null;
@@ -519,6 +524,11 @@ export function planBiplaneScene(
       slipstream(path, 6, size * 0.75);
     }
   }
+  if (variant === 'dogfight') {
+    // The hunted plane and its hunter, in turn.
+    const badges = sideBadges(random);
+    for (const [index, plane] of planes.entries()) plane.badge = badges[index % 2];
+  }
   return {
     variant,
     duration: Math.round(endOf(planes.map((plane) => plane.path)) + 100),
@@ -537,7 +547,7 @@ export function flyPlane(layer: HTMLElement, plane: Plane): void {
     const end = plane.path[plane.path.length - 1]?.at ?? 0;
     smokeTrail(layer, plane.path, plane.smokeFrom, end, '#6b6763', plane.width * 0.2, 24, 900);
   }
-  const { element, frame } = sceneActor('biplane', plane.width, height, biplaneSvg(plane.paint), plane.facing);
+  const { element, frame } = sceneActor('biplane', plane.width, height, biplaneSvg(plane.paint, plane.badge), plane.facing);
   if (plane.banner) {
     const banner = document.createElement('div');
     banner.className = 'sky-banner';
@@ -734,7 +744,7 @@ export function flyHelicopter(
     'helicopter',
     helicopter.width,
     helicopter.height,
-    helicopterSvg(helicopter.paint),
+    helicopterSvg(helicopter.paint, helicopter.badge),
     helicopter.facing,
   );
   layer.append(element);
