@@ -227,10 +227,14 @@ deployed together:
    of the board (`#scene-caption`, role=status, wraps inside the board frame) and hides when the board lands.
    Owner confirmed the fanfare and moo sound good on a real device (item closed).
 
+Planes (2026-12-19): `src/ui/plane-engine.ts` turns each plane's path into pitch, level and pan, and
+`AudioEngine.playEngine` plays the looped recording with them; `stopEngines` cuts them when a scene is cleared.
+Crew badges are `crewBadge` in `pets.ts`, one of three pictures for each crew, picked each time a machine is drawn.
+
 ## Open items
 
 1. Tally's next items: the owner relays them at the start of the next session.
-2. Listen to the new sounds on a real device (goat, horses, yell, propellers, trumpet): only their levels were measured.
+2. Listen to the new sounds on a real device (goat, horses, yell, biplane engines, trumpet): only their levels were measured.
 3. Not looked at on screen: the variants of Flying tiles, and of the Tile wave and Picture reveal wins (tests only).
 
 Closed by the owner on 2026-12-17: the bottom bar on desktop and tablet widths is good, and the one-time

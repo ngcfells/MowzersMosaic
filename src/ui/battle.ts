@@ -10,7 +10,7 @@
  *
  * The planner is pure, so that the timing and the tiles can be tested.
  */
-import type { SoundCue } from '../audio/engine';
+import type { EngineCue, SoundCue } from '../audio/engine';
 import { clamp, lerp } from '../math';
 import { biplaneSvg } from './critters';
 import {
@@ -23,6 +23,7 @@ import {
   type PathPoint,
   type SceneKnock,
 } from './flight';
+import { planEngines } from './plane-engine';
 import {
   type SceneStage,
   MECH_PAINTS,
@@ -93,6 +94,7 @@ export interface BattlePlan {
   knocks: SceneKnock[];
   beaten: 0 | 1;
   sounds: SoundCue[];
+  engines: EngineCue[];
 }
 
 export const BATTLE_MS = 6200;
@@ -312,7 +314,6 @@ export function planBattleScene(
   if (kinds.has('tank')) sounds.push({ at: 0, sound: 'rumble' }, { at: 450, sound: 'rumble' });
   if (kinds.has('mech')) for (const at of [160, 420, 680, 940]) sounds.push({ at, sound: 'stomp' });
   if (kinds.has('saucer')) sounds.push({ at: 0, sound: 'hum' }, { at: ROUT_AT, sound: 'hum' });
-  if (kinds.has('biplane')) for (const at of [100, 1500, 3000]) sounds.push({ at, sound: 'propeller' });
   if (kinds.has('helicopter')) {
     for (let at = 0; at < BATTLE_MS - 900; at += 900) sounds.push({ at, sound: 'rotor' });
   }
@@ -325,6 +326,7 @@ export function planBattleScene(
     knocks,
     beaten,
     sounds: sounds.sort((a, b) => a.at - b.at),
+    engines: planEngines(units.filter((unit) => unit.kind === 'biplane'), view.width, 0.9),
   };
 }
 

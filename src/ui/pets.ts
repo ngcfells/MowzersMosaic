@@ -136,16 +136,57 @@ const DOG_PAW =
   '<ellipse cx="43" cy="2" rx="13" ry="21" transform="rotate(18 43 2)"/>' +
   '<path d="M-58 -21 L-57 -38 L-47 -24 Z M-25 -52 L-20 -70 L-13 -52 Z M13 -52 L20 -70 L25 -52 Z M47 -24 L57 -38 L58 -21 Z"/>';
 
+/** Three red slashes, each coming to a point at both ends. */
+const CLAW_MARK = [-18, 14, 46]
+  .map(
+    (x) =>
+      `<path d="M${x} -62 C${x + 20} -22 ${x + 4} 24 ${x - 28} 58 C${x - 18} 22 ${x - 16} -20 ${x} -62 Z" fill="#d3202c" stroke="#7d0f18" stroke-width="4" stroke-linejoin="round"/>`,
+  )
+  .join('');
+
+/** A black panther's head, snarling. */
+const PANTHER =
+  '<path d="M-47 -60 C-34 -62 -24 -53 -18 -45 L18 -45 C24 -53 34 -62 47 -60 C55 -45 54 -30 50 -16 C58 4 50 24 39 36 L27 60 C14 70 -14 70 -27 60 L-39 36 C-50 24 -58 4 -50 -16 C-54 -30 -55 -45 -47 -60 Z"/>' +
+  '<path d="M-42 -24 L-10 -7 C-15 6 -34 4 -42 -24 Z M42 -24 L10 -7 C15 6 34 4 42 -24 Z" fill="#ffd23c"/>' +
+  '<path d="M-12 7 L12 7 L0 19 Z" fill="#e98a94"/>' +
+  '<path d="M-29 27 C-12 17 12 17 29 27 L19 55 C8 62 -8 62 -19 55 Z" fill="#d3202c"/>' +
+  '<path d="M-25 25 L-9 20 L-14 44 Z M25 25 L9 20 L14 44 Z M-16 57 L-5 60 L-9 46 Z M16 57 L5 60 L9 46 Z" fill="#fff"/>';
+
+const BONE =
+  '<path transform="rotate(-32)" d="M-34 -11 C-28 -36 -62 -38 -59 -14 C-76 -10 -74 14 -59 14 C-62 38 -28 36 -34 11 L34 11 C28 36 62 38 59 14 C74 14 76 -10 59 -14 C62 -38 28 -36 34 -11 Z" fill="#fff" stroke="#2b2623" stroke-width="7" stroke-linejoin="round"/>';
+
+/** A pile left on the lawn, in three coils. */
+const POO_PILE =
+  '<g fill="#8a5427" stroke="#3d220c" stroke-width="6" stroke-linejoin="round">' +
+  '<path d="M-44 26 C-66 30 -64 58 -42 58 L42 58 C64 58 66 30 44 26 Z"/>' +
+  '<path d="M-28 0 C-48 4 -48 28 -30 28 L30 28 C48 28 48 4 28 0 Z"/>' +
+  '<path d="M-18 2 C-34 -18 4 -24 -4 -54 C22 -44 34 -16 20 2 Z"/></g>' +
+  '<path d="M-38 38 C-30 34 -20 34 -10 35 M-24 10 C-18 7 -10 7 -4 8" fill="none" stroke="#c58d58" stroke-width="6" stroke-linecap="round"/>';
+
+/** What each crew paints on the side of its machines. */
+export const CREW_BADGES = {
+  cat: { paw: CAT_PAW, claws: CLAW_MARK, panther: PANTHER },
+  dog: { paw: DOG_PAW, bone: BONE, poo: POO_PILE },
+} as const;
+
 /**
- * The crew's badge, painted on the side of whatever they drive: a disc of radius r with
- * a cat's or a dog's paw print on it.
+ * The crew's badge, painted on the side of whatever they drive: a disc of radius r with one
+ * of the crew's pictures on it, a different one from machine to machine.
  */
-export function pawBadge(cx: number, cy: number, r: number, crew: 'cat' | 'dog'): string {
+export function crewBadge(
+  cx: number,
+  cy: number,
+  r: number,
+  crew: 'cat' | 'dog',
+  random: () => number = Math.random,
+): string {
+  const pictures = Object.entries(CREW_BADGES[crew]);
+  const [name, picture] = pictures[Math.floor(random() * pictures.length)] ?? pictures[0]!;
   return (
-    `<g class="paw-badge paw-badge-${crew}">` +
+    `<g class="crew-badge crew-badge-${crew}" data-badge="${name}">` +
     `<circle cx="${n(cx)}" cy="${n(cy)}" r="${n(r)}" fill="${crew === 'cat' ? '#fff6e3' : '#ffd66b'}" stroke="${INK}" stroke-width="1"/>` +
     `<g transform="translate(${n(cx)} ${n(cy)}) scale(${(r / 84).toFixed(4)})" fill="${INK}" stroke="none">` +
-    (crew === 'cat' ? CAT_PAW : DOG_PAW) +
+    picture +
     '</g></g>'
   );
 }

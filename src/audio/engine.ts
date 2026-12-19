@@ -26,7 +26,6 @@ export type SceneSound =
   | 'splash'
   | 'squeak'
   | 'burner'
-  | 'propeller'
   | 'rotor'
   | 'rattle'
   | 'trumpet'
@@ -42,6 +41,7 @@ export const VOICE_FILES = {
   cat: 'sounds/cat-yowl.mp3',
   purr: 'sounds/cat-purr.mp3',
   snicker: 'sounds/mice-snicker.mp3',
+  plane: 'sounds/biplane-engine.mp3',
 } as const;
 export type VoiceName = keyof typeof VOICE_FILES;
 const VOICE_NAMES = Object.keys(VOICE_FILES) as VoiceName[];
@@ -54,6 +54,21 @@ export interface VoiceCue {
   rate: number;
   level: number;
 }
+
+/**
+ * One plane's engine for as long as it flies: the engine recording, looped, with its pitch,
+ * level and place from left (-1) to right (1) given at even steps over `duration` ms.
+ */
+export interface EngineCue {
+  at: number;
+  duration: number;
+  rates: readonly number[];
+  levels: readonly number[];
+  pans: readonly number[];
+}
+
+/** The part of the engine recording that repeats without a seam, in seconds. */
+const ENGINE_LOOP = { start: 0.15, end: 0.15 + 2.68395 };
 
 /** A sound at a moment of a scene, in ms from its start. */
 export interface SoundCue {
@@ -384,11 +399,6 @@ export class AudioEngine {
         this.noiseBurst(now, 0.95, 'lowpass', 900, 420, 0.2, 0.7, 0.12);
         this.noiseBurst(now, 0.8, 'bandpass', 2400, 1500, 0.05, 0.8, 0.1);
         break;
-      case 'propeller': // a biplane droning past: the pitch drops as it goes by
-        this.glide(now, 2, 'sawtooth', 118, 84, 0.06, 23);
-        this.glide(now, 2, 'square', 59, 42, 0.035, 23);
-        this.noiseBurst(now, 1.9, 'lowpass', 700, 260, 0.07, 0.8, 0.7);
-        break;
       case 'rotor': // helicopter blades chopping the air
         for (let chop = 0; chop < 9; chop += 1) {
           this.noiseBurst(now + chop * 0.1, 0.08, 'lowpass', 420, 110, 0.15, 0.9, 0.006);
@@ -543,6 +553,70 @@ export class AudioEngine {
       if (loaded) this.playRecording(name, rate, level, force);
       else this.playSynthVoice(name, rate, force);
     });
+  }
+
+  private readonly engines = new Set<() => void>();
+  private engineRound = 0;
+
+  /** A plane's engine from now until its cue ends, or until `stopEngines`. */
+  playEngine(cue: EngineCue): void {
+    const context = this.ensure();
+    if (!context || !this.sfxOn) return;
+    const round = this.engineRound;
+    const asked = performance.now();
+    void this.loadVoice(context, 'plane').then((loaded) => {
+      if (loaded && round === this.engineRound) this.startEngine(context, cue, performance.now() - asked);
+    });
+  }
+
+  private startEngine(context: AudioContext, cue: EngineCue, late: number): void {
+    const buffer = this.voiceBuffers.get('plane');
+    const left = cue.duration - late;
+    if (!buffer || !this.sfxGain || left < 200) return;
+    // A recording that was slow to load joins the plane where it is by now.
+    const skip = Math.floor((late / cue.duration) * (cue.rates.length - 1));
+    const now = context.currentTime + 0.01;
+    const seconds = left / 1000;
+    const follow = (param: AudioParam, values: readonly number[]) =>
+      param.setValueCurveAtTime(Float32Array.from(values.slice(skip)), now, seconds);
+
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    source.loopStart = ENGINE_LOOP.start;
+    source.loopEnd = ENGINE_LOOP.end;
+    const gain = context.createGain();
+    const cut = context.createGain();
+    follow(source.playbackRate, cue.rates);
+    follow(gain.gain, cue.levels);
+    source.connect(gain);
+    if (typeof context.createStereoPanner === 'function') {
+      const panner = context.createStereoPanner();
+      follow(panner.pan, cue.pans);
+      gain.connect(panner);
+      panner.connect(cut);
+    } else {
+      gain.connect(cut);
+    }
+    cut.connect(this.sfxGain);
+    const stop = () => {
+      cut.gain.setTargetAtTime(0, context.currentTime, 0.04);
+      source.stop(context.currentTime + 0.25);
+    };
+    this.engines.add(stop);
+    source.onended = () => {
+      this.engines.delete(stop);
+      cut.disconnect();
+    };
+    source.start(now, ENGINE_LOOP.start);
+    source.stop(now + seconds);
+  }
+
+  /** Cuts every engine, when the scene it belongs to is taken away. */
+  stopEngines(): void {
+    this.engineRound += 1;
+    for (const stop of this.engines) stop();
+    this.engines.clear();
   }
 
   /** The cow on its own, at its natural pitch. */

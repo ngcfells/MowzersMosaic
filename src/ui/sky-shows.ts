@@ -20,6 +20,7 @@ import {
   smokeTrail,
   type PathPoint,
 } from './flight';
+import { planEngines } from './plane-engine';
 import { flicker, flyPlane, loopPath } from './sky-scenes';
 import type { Size } from './sweep';
 import type { WinVariant } from './variants';
@@ -311,11 +312,14 @@ export function playAirShow(
       planes.push({ path, paint: firstPaint + index, facing, banner: '' });
     }
   }
-  for (const [index, plane] of planes.entries()) {
-    flyPlane(layer, { ...plane, width: size, smokeFrom: null });
-    window.setTimeout(() => audio.playEffect('propeller'), (plane.path[0]?.at ?? 0) + 250 + index * 60);
+  for (const plane of planes) flyPlane(layer, { ...plane, width: size, smokeFrom: null });
+  const first = layer.firstElementChild;
+  for (const engine of planEngines(planes, view.width)) {
+    window.setTimeout(() => {
+      // Not if the show has been taken away, or another one has taken its place.
+      if (first?.isConnected) audio.playEngine(engine);
+    }, engine.at);
   }
-  window.setTimeout(() => audio.playEffect('propeller'), 2600);
 }
 
 /* ------------------------------------------------------- hot-air balloons */

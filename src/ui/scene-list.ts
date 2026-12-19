@@ -3,7 +3,7 @@
  * scene and says how to play it, so the app runs them all the same way. To add a scene,
  * write its planner and player, list its variants in variants.ts and add a line here.
  */
-import type { SoundCue, VoiceCue } from '../audio/engine';
+import type { EngineCue, SoundCue, VoiceCue } from '../audio/engine';
 import { planBattleScene, playBattleScene } from './battle';
 import { planCheckersScene, planChessScene, playCheckersScene, playChessScene } from './board-games';
 import {
@@ -56,6 +56,8 @@ export interface SceneRun {
   duration: number;
   sounds: readonly SoundCue[];
   voices: readonly VoiceCue[];
+  /** The planes' engines, one for each plane. */
+  engines: readonly EngineCue[];
   /** Draws it, and returns the tiles it takes off the board. */
   play: () => Set<HTMLElement>;
   /** The side it comes from, when that is worth marking. */
@@ -71,6 +73,7 @@ interface AnyPlan {
   duration: number;
   sounds?: readonly SoundCue[];
   voices?: readonly VoiceCue[];
+  engines?: readonly EngineCue[];
 }
 
 type Player<P> = (
@@ -91,6 +94,7 @@ function ready<P extends AnyPlan>(
     duration: plan.duration,
     sounds: plan.sounds ?? [],
     voices: plan.voices ?? [],
+    engines: plan.engines ?? [],
     play: () => play(layer, plan, stage, cells) ?? new Set(),
     ...extra,
   };

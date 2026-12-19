@@ -4,7 +4,7 @@
  * faces right unless it says otherwise. `critter-limb` parts swing about their top.
  */
 
-import { catCoat, catFace, pawBadge } from './pets';
+import { catCoat, catFace, crewBadge } from './pets';
 
 const INK = '#2b2420';
 
@@ -113,10 +113,10 @@ function catHeadEnvelope(paint: number): string {
   );
 }
 
-/** The cat balloons: two heads, a paw print, tabby and calico fur, and a ball of yarn. */
+/** The cat balloons: two heads, the cats' badge, tabby and calico fur, and a ball of yarn. */
 const CAT_ENVELOPES: readonly (() => string)[] = [
   () => catHeadEnvelope(0),
-  () => envelope('#2a7f9e', stripes('#2a7f9e', '#f2f4e8') + pawBadge(40, 41, 25, 'cat')),
+  () => envelope('#2a7f9e', stripes('#2a7f9e', '#f2f4e8') + crewBadge(40, 41, 25, 'cat')),
   () =>
     envelope(
       '#b1b0ab',
@@ -198,7 +198,7 @@ export function biplaneSvg(paint: number): string {
     `<rect x="50" y="38" width="42" height="6" rx="3" fill="${wing}"/>` +
     '<path d="M74 44 L70 52 M78 44 L82 52" fill="none" stroke-width="2"/>' +
     '<circle cx="76" cy="54" r="5" fill="#33302d"/><circle cx="76" cy="54" r="1.8" fill="#bbb"/></g>' +
-    pawBadge(73.3, 29.8, 7.4, 'cat') +
+    crewBadge(73.3, 29.8, 7.4, 'cat') +
     '<ellipse class="plane-prop" cx="109" cy="31" rx="2.6" ry="20" fill="rgba(60,60,60,0.35)"/>' +
     `<circle cx="108" cy="31" r="3" fill="${INK}"/>` +
     '</svg>'
@@ -230,7 +230,7 @@ export function helicopterSvg(paint: number): string {
     `<g stroke="${INK}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">` +
     `<path d="M49 38 L107 38" stroke="${trim}" stroke-width="4"/>` +
     '<rect x="70" y="4" width="5" height="11" fill="#59616b"/></g>' +
-    pawBadge(65, 26.4, 8.4, 'cat') +
+    crewBadge(65, 26.4, 8.4, 'cat') +
     `<rect class="heli-rotor" x="16" y="1" width="113" height="4" rx="2" fill="rgba(45,45,45,0.75)"/>` +
     '<ellipse class="heli-tail-rotor" cx="9" cy="19" rx="10" ry="10" fill="rgba(60,60,60,0.35)"/>' +
     '</svg>'

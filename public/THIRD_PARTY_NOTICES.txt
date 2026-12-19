@@ -56,7 +56,7 @@ original MP3 files are in the `music-mp3` branch of the public repository.
 
 ## Sound effects
 
-Five recorded sounds, all in the public domain or under
+Nine recorded sounds, all in the public domain or under
 [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/):
 
 | File | Recording | Author | License |
@@ -66,11 +66,16 @@ Five recorded sounds, all in the public domain or under
 | `horse-neigh.mp3` | [Wiehern.ogg](https://commons.wikimedia.org/wiki/File:Wiehern.ogg) | Hü, Wikimedia Commons | Public domain |
 | `horses-gallop.mp3` | [Six Horses Galloping By](https://commons.wikimedia.org/wiki/File:Six_Horses_Galloping_By.ogg) | Bruno Auzet, Freesound Community | CC0 1.0 |
 | `person-yell.mp3` | [Man eaten by alligator; screams](https://commons.wikimedia.org/wiki/File:VOXScrm_Man_eaten_by_alligator;_screams_(Wilhelm_CS_USC).wav) | Sheb Wooley; Sunset Editorial library, University of Southern California | CC0 1.0 |
+| `cat-yowl.mp3` | [Meow of a pleading cat](https://commons.wikimedia.org/wiki/File:Meow_of_a_pleading_cat.oga) | Heismark, Wikimedia Commons | Public domain |
+| `cat-purr.mp3` | [Purring cat](https://commons.wikimedia.org/wiki/File:Purring_cat.oga) | Mysid, Wikimedia Commons | Public domain |
+| `mice-snicker.mp3` | [Laughter(s)](https://commons.wikimedia.org/wiki/File:Laughter(s).ogg) | sagetyrtle, Wikimedia Commons | CC0 1.0 |
+| `biplane-engine.mp3` | [Stearman Biplane Flies By](https://freesound.org/s/437727/) | craigsmith, Freesound; University of Southern California library | CC0 1.0 |
 
 - Local license copy: `public/sounds/CC0-1.0.txt`
 - Local credits copy: `public/sounds/CREDITS.txt`
 
-Changes: each is trimmed to one call (or one pass of the horses), levelled, faded in
+Changes: each is trimmed to one call (or one pass of the horses, or a
+stretch of engine that repeats), levelled, faded in
 and out, and converted to mono MP3 at 64 to 96 kbps. The other sound effects are
 generated with the Web Audio API.
 

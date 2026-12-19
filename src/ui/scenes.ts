@@ -29,7 +29,7 @@ import {
   catRiderSvg,
   dogCoat,
   dogFace,
-  pawBadge,
+  crewBadge,
 } from './pets';
 import type { Box, Size } from './sweep';
 import type { ShuffleVariant } from './variants';
@@ -84,7 +84,7 @@ const UFO_DWELL = 900;
 const UFO_COW_DWELL = 4200;
 const UFO_SECOND_LEAD = 220;
 
-export type RiderKind = Exclude<VoiceName, 'gallop' | 'purr' | 'snicker'>;
+export type RiderKind = Exclude<VoiceName, 'gallop' | 'purr' | 'snicker' | 'plane'>;
 
 /** Herds of one kind: each of the two saucers takes one to three of them, by chance. */
 export const HERD_KINDS: Partial<Record<UfoVariant, RiderKind>> = {
@@ -552,7 +552,7 @@ export function ufoSvg(paint = 0): string {
   '<circle class="ufo-light" cx="41" cy="37" r="3.4"/>' +
   '<circle class="ufo-light" cx="79" cy="37" r="3.4"/>' +
   '<circle class="ufo-light" cx="98" cy="33" r="3.4"/>' +
-  pawBadge(60, 34, 8.6, 'cat') +
+  crewBadge(60, 34, 8.6, 'cat') +
   '</svg>'
   );
 }
@@ -565,7 +565,7 @@ export function tankSvg(paint = 0): string {
   '<path class="tank-barrel" d="M44 22 L76 3" fill="none"/>' +
   '<path class="tank-hull" d="M8 30 L16 22 L64 22 L72 30 Z"/>' +
   '<path class="tank-turret" d="M28 22 C28 12 52 12 52 22 Z"/>' +
-  pawBadge(39, 23.2, 6.6, 'dog') +
+  crewBadge(39, 23.2, 6.6, 'dog') +
   '<rect class="tank-tread" x="2" y="30" width="76" height="16" rx="8"/>' +
   '<g class="tank-wheel"><circle cx="12" cy="38" r="5"/><circle cx="27" cy="38" r="5"/>' +
   '<circle cx="42" cy="38" r="5"/><circle cx="57" cy="38" r="5"/><circle cx="68" cy="38" r="5"/></g>' +
@@ -1458,7 +1458,7 @@ export function mechSvg(paint = 0): string {
     '<path class="mech-glass" d="M59 28 L76 32 L74 46 L57 44 Z"/>' +
     dogFace(66.5, 37.5, 5.6, dogCoat(paint)) +
     '<path class="mech-trim" d="M28 50 L72 48" fill="none"/>' +
-    pawBadge(40.5, 37.5, 9.5, 'dog') +
+    crewBadge(40.5, 37.5, 9.5, 'dog') +
     '<g class="mech-leg mech-leg-front"><path d="M52 60 L56 82 L64 82 L60 60 Z"/>' +
     '<path d="M56 82 L54 104 L62 104 L64 82 Z"/><rect x="48" y="102" width="26" height="6" rx="2"/></g>' +
     '<rect class="mech-part" x="56" y="46" width="42" height="8" rx="2"/>' +

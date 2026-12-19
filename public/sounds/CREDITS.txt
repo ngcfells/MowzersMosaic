@@ -63,3 +63,11 @@ mice-snicker.mp3
   Source: https://commons.wikimedia.org/wiki/File:Laughter(s).ogg
   License: CC0 1.0 Universal (public domain dedication)
   One burst of laughter, sped up and raised to a mouse-sized snicker of 0.86 seconds.
+
+biplane-engine.mp3
+  Title: G02-04-Stearman Biplane Flies By
+  Author: craigsmith (Freesound), from the University of Southern California sound library
+  Source: https://freesound.org/s/437727/
+  License: CC0 1.0 Universal (public domain dedication)
+  2.7 seconds of steady engine, evened out and made to repeat without a seam. The app raises
+  and lowers the pitch as each plane rolls, dives and flies by.

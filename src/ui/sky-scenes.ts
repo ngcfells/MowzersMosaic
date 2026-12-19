@@ -10,7 +10,7 @@
  *
  * The planners are pure; the play functions return the cells they took, which the caller hides.
  */
-import type { SoundCue } from '../audio/engine';
+import type { EngineCue, SoundCue } from '../audio/engine';
 import { clamp, lerp } from '../math';
 import { PLANE_PAINTS, SANDBAG_SVG, biplaneSvg, helicopterSvg, hotAirSvg } from './critters';
 import {
@@ -24,6 +24,7 @@ import {
   type PathPoint,
   type SceneKnock,
 } from './flight';
+import { planEngines } from './plane-engine';
 import { animate, fixedBox, tileCopy, type SceneStage, type SceneTile } from './scenes';
 import type { ShuffleVariant } from './variants';
 
@@ -309,6 +310,7 @@ export interface BiplanePlan {
   tracers: Tracer[];
   knocks: SceneKnock[];
   sounds: SoundCue[];
+  engines: EngineCue[];
 }
 
 export const PLANE_ASPECT = 0.5;
@@ -368,7 +370,6 @@ export function planBiplaneScene(
   const add = (path: PathPoint[], paint: number, banner = '', smokeFrom: number | null = null) => {
     const facing = (path[path.length - 1]?.x ?? 0) > (path[0]?.x ?? 0) ? 1 : -1;
     planes.push({ path, width: size, facing, paint, banner, smokeFrom });
-    sounds.push({ at: (path[0]?.at ?? 0) + 200, sound: 'propeller' });
     return path;
   };
   /** Tiles whipped up by the wind behind a plane as it passes over them. */
@@ -438,9 +439,10 @@ export function planBiplaneScene(
     for (const [index, row] of [0.16, 0.56, 0.36, 0.86].entries()) {
       const [fromX, toX] = ends(index % 2 === 0 ? side : -side);
       const loop = index === 1 ? radius : 0;
-      const enterAt = index * 780;
+      // Slow enough to see the cat at the controls.
+      const enterAt = index * 1100;
       const path = add(
-        loopPath(fromX, toX, table.top + height * row, loop, 0.45, enterAt, enterAt + (loop ? 3100 : 2500), height * 0.03),
+        loopPath(fromX, toX, table.top + height * row, loop, 0.45, enterAt, enterAt + (loop ? 4900 : 3900), height * 0.03),
         firstPaint + index,
       );
       slipstream(path, 6, size * 0.75);
@@ -453,6 +455,7 @@ export function planBiplaneScene(
     tracers,
     knocks,
     sounds: inOrder(sounds),
+    engines: planEngines(planes, view.width),
   };
 }
 

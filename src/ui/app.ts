@@ -1064,6 +1064,7 @@ export class MosaicApp {
 
     this.winDialog.addEventListener('close', () => {
       this.celebrationLayer.replaceChildren();
+      this.audio.stopEngines();
       this.updateScoreRunButton();
     });
 
@@ -2665,6 +2666,13 @@ export class MosaicApp {
     if (run.bells) this.audio.playSleighBells(run.bells);
     this.playCues(run.sounds, token);
     this.playVoices(run.voices, token);
+    for (const engine of run.engines) {
+      this.soundTimers.push(
+        window.setTimeout(() => {
+          if (token === this.generationToken) this.audio.playEngine(engine);
+        }, Math.max(0, engine.at)),
+      );
+    }
     if (cowAt !== null) {
       // The moo ends just as the cow vanishes into the saucer.
       this.mooTimer = window.setTimeout(() => {
@@ -3046,6 +3054,7 @@ export class MosaicApp {
     this.mooTimer = 0;
     for (const timer of this.soundTimers) window.clearTimeout(timer);
     this.soundTimers = [];
+    this.audio.stopEngines();
     this.shuffleTimer = 0;
     this.pendingShufflePuzzle = null;
     this.shuffleLayer.hidden = true;

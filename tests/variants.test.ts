@@ -309,8 +309,10 @@ describe('balloons, biplanes and helicopters', () => {
       }
       expect(plan.planes.some((plane) => plane.banner)).toBe(variant === 'banner');
       expect(plan.tracers.length > 0).toBe(variant === 'dogfight');
+      expect(plan.engines).toHaveLength(plan.planes.length);
       expect(plan.duration).toBeLessThan(7500);
-      expectSoundsInTime(plan.sounds, plan.duration);
+      expectSoundsInTime([...plan.sounds, ...plan.engines], plan.duration);
+      for (const engine of plan.engines) expect(engine.at + engine.duration).toBeLessThanOrEqual(plan.duration);
     });
   });
 
