@@ -150,7 +150,7 @@ A real TalkBack check needs a phone. That was not possible on this machine. It i
 
 The app manifest and service worker make the game installable and offline-capable. The current puzzle, settings and speed scores stay in local storage on the device. There are no accounts, ads, analytics, servers or external requests at runtime, with one exception: **Use the MP3 music** plays the MP3 files from GitHub.
 
-Most sound effects are generated with the Web Audio API. The cow, goat, horses and yell are real recordings, all public domain or CC0 1.0, trimmed to one call each (see Sound effects). Background music plays from fifteen local AAC files by Shane Ivers in `public/music/`: seven everyday tracks and eight holiday tracks. **Holiday 2026 Theming** is one switch in Settings, on for this holiday season: it applies a festive pine, cranberry and cream palette, plays the Christmas tracks in place of the everyday ones (**Play normal music too**, under Sound, mixes both), uses the holiday win effect and uses the sleigh new-puzzle animation. Turn it off to return to your saved theme, everyday music and everyday effects. The service worker saves each track the first time it plays, so the first install stays small on a phone connection. After that, the track works offline. Music is off by default and starts only after you turn it on. You can check the tracks that random play may choose, loop the current track, or play a random checked track. Track, volume and playback choices stay on this device.
+Most sound effects are generated with the Web Audio API. The cow, goat, horses and yell are real recordings, all public domain or CC0 1.0, trimmed to one call each (see Sound effects). Background music plays from fourteen local AAC files by Shane Ivers in `public/music/`: seven everyday tracks and eight holiday tracks. **Holiday 2026 Theming** is one switch in Settings, on for this holiday season: it applies a festive pine, cranberry and cream palette, plays the Christmas tracks in place of the everyday ones (**Play normal music too**, under Sound, mixes both), uses the holiday win effect and uses the sleigh new-puzzle animation. Turn it off to return to your saved theme, everyday music and everyday effects. The service worker saves each track the first time it plays, so the first install stays small on a phone connection. After that, the track works offline. Music is off by default and starts only after you turn it on. You can check the tracks that random play may choose, loop the current track, or play a random checked track. Track, volume and playback choices stay on this device.
 
 ## Music
 
@@ -164,7 +164,6 @@ Background music is by Shane Ivers (<https://www.silvermansound.com>), used unde
 - **La Pompe du Trompe** — Shane Ivers
 - **Streetlight Serenade** — Shane Ivers
 - **Merry Christmas** — Shane Ivers (holiday)
-- **What a Wonderful Day** — Shane Ivers (holiday)
 - **Christmas Spirit** — Shane Ivers (holiday)
 - **Magic Of The Season** — Shane Ivers (holiday)
 - **Frosty Forest** — Shane Ivers (holiday)

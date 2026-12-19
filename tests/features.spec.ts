@@ -1526,7 +1526,7 @@ test('Holiday 2026 Theming turns on colors, music and holiday effects together',
 
   await toggle.click();
   await expect(toggle).toBeChecked();
-  await expect(tracks).toHaveCount(8);
+  await expect(tracks).toHaveCount(7);
   await expect(page.locator('#music-track')).toContainText('Merry Christmas');
   await expect(page.locator('#win-effect')).toHaveValue('holiday');
   await expect(page.locator('#win-effect')).toBeDisabled();

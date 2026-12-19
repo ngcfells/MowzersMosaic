@@ -22,7 +22,6 @@ const EXPECTED = [
   ['la-pompe-du-trompe', 'La Pompe du Trompe', 'Gypsy jazz'],
   ['streetlight-serenade', 'Streetlight Serenade', 'Smooth jazz'],
   ['merry-christmas', 'Merry Christmas', 'Holiday'],
-  ['what-a-wonderful-day', 'What a Wonderful Day', 'Holiday'],
   ['christmas-spirit', 'Christmas Spirit', 'Holiday'],
   ['magic-of-the-season', 'Magic Of The Season', 'Holiday'],
   ['frosty-forest', 'Frosty Forest', 'Winter'],
@@ -32,9 +31,9 @@ const EXPECTED = [
 ];
 
 describe('music catalog', () => {
-  it('has fifteen distinct tracks with their CC BY credits', () => {
-    expect(MUSIC_TRACKS).toHaveLength(15);
-    expect(new Set(MUSIC_TRACKS.map((track) => track.id)).size).toBe(15);
+  it('has fourteen distinct tracks with their CC BY credits', () => {
+    expect(MUSIC_TRACKS).toHaveLength(14);
+    expect(new Set(MUSIC_TRACKS.map((track) => track.id)).size).toBe(14);
     expect(EVERYDAY_TRACK_IDS).toHaveLength(7);
     expect(HOLIDAY_TRACK_IDS).toEqual(EXPECTED.slice(7).map(([id]) => id));
     expect(
@@ -101,14 +100,6 @@ describe('music catalog', () => {
     expect(
       pickRandomTrack(['le-croissant', 'streetlight-serenade'], 'le-croissant', () => 0.999)?.id,
     ).toBe('streetlight-serenade');
-    // Two mixes of one recording do not follow each other while another track is in the queue.
-    for (const roll of [0, 0.2, 0.3, 0.6, 0.99]) {
-      expect(pickRandomTrack(HOLIDAY_TRACK_IDS, 'merry-christmas', () => roll)?.id).not.toBe('what-a-wonderful-day');
-      expect(pickRandomTrack(HOLIDAY_TRACK_IDS, 'what-a-wonderful-day', () => roll)?.id).not.toBe('merry-christmas');
-    }
-    expect(
-      pickRandomTrack(['merry-christmas', 'what-a-wonderful-day'], 'merry-christmas', () => 0)?.id,
-    ).toBe('what-a-wonderful-day');
     expect(pickRandomTrack(['le-croissant'], 'le-croissant', () => 0.5)?.id).toBe(
       'le-croissant',
     );

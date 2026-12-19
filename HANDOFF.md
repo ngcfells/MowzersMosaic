@@ -48,7 +48,6 @@ A Bash hook rejects heredocs containing an apostrophe: write files with the Writ
 - **Air show heart** (`heartFlight` in `sky-shows.ts`): one line flown at an even speed; it used to stop at the notch and the point.
 - **Holiday music** plays only with Holiday 2026 Theming on, and then alone; the Sound switch "Play normal music too"
   (`everydayMusic`, off by default) adds the everyday tracks. `canPlayTrack` in `music.ts` is the one rule; tracks that may not play are hidden.
-  What a Wonderful Day is a holiday track: measured, it is Merry Christmas's recording with other parts (waveforms line up throughout).
 - **Paint splash win removed** (a saved choice becomes Random), so the tour has 130 stops and the wins after the stamp
   moved down by three: the sneaky paw is #130.
 
@@ -273,8 +272,9 @@ daily effect of the midnight change needs nothing.
 
 ## State
 
-- 2026-12-19: the grumpy crab sprite was retouched by hand (claw outline, see-through gaps). Shuffle keeps Merry
-  Christmas and What a Wonderful Day, two mixes of one recording, from following each other (`SAME_RECORDING`).
+- 2026-12-19: the grumpy crab sprite was retouched by hand (claw outline, see-through gaps).
+- 2026-12-19: What a Wonderful Day removed (the same recording as Merry Christmas), the AAC here and the MP3 on the
+  `music-mp3` branch. Fourteen tracks: seven everyday, seven holiday.
 - 2026-12-19: Check costs one minute in a timed game, like Hint (`helpPenaltyMs` counts `hintsUsed` and
   `checksUsed`; the same marks checked again, or an empty board, are free). The wrong square flashes red, Hint and
   Check are the same size, and only one of the two panels is open at a time. The bookmark icon is 38 px,

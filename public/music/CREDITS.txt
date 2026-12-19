@@ -1,7 +1,7 @@
 Mowzer’s Mosaic background music
 ============================
 
-Fifteen tracks by Shane Ivers (the last eight are holiday music), Silverman Sound Studios
+Fourteen tracks by Shane Ivers (the last seven are holiday music), Silverman Sound Studios
 https://www.silvermansound.com
 
 - Happy Clappy Ukulele (© 2016 Shane Ivers)
@@ -20,8 +20,6 @@ https://www.silvermansound.com
   https://www.silvermansound.com/free-music/streetlight-serenade
 - Merry Christmas (© 2016 Shane Ivers)
   https://www.silvermansound.com/free-music/merry-christmas
-- What a Wonderful Day (© 2016 Shane Ivers)
-  https://www.silvermansound.com/free-music/what-a-wonderful-day
 - Christmas Spirit (© 2016 Shane Ivers)
   https://www.silvermansound.com/free-music/christmas-spirit
 - Magic Of The Season (© 2020 Shane Ivers)
@@ -47,7 +45,6 @@ https://github.com/ngcfells/MowzersMosaic
 Attribution:
 Music: Happy Clappy Ukulele by Shane Ivers - https://www.silvermansound.com
 Music: The Cutest Bunny by Shane Ivers - https://www.silvermansound.com
-Music: What a Wonderful Day by Shane Ivers - https://www.silvermansound.com
 Music: Outdoors in Summer by Shane Ivers - https://www.silvermansound.com
 Music: Le Croissant by Shane Ivers - https://www.silvermansound.com
 Music: Rendezvous by Shane Ivers - https://www.silvermansound.com

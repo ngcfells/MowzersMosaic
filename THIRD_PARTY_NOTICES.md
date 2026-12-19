@@ -7,7 +7,7 @@ CC BY-SA 4.0 license for Mowzer’s Mosaic. Each keeps the license stated here.
 
 ## Music
 
-Fifteen tracks (seven everyday, eight for the holidays) by **Shane Ivers** from Silverman Sound Studios (<https://www.silvermansound.com>):
+Fourteen tracks (seven everyday, seven for the holidays) by **Shane Ivers** from Silverman Sound Studios (<https://www.silvermansound.com>):
 
 - Author: Shane Ivers
 - License: [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)
@@ -24,19 +24,17 @@ Tracks included:
 6. La Pompe du Trompe © 2016 Shane Ivers — <https://www.silvermansound.com/free-music/la-pompe-du-trompe>
 7. Streetlight Serenade © 2023 Shane Ivers — <https://www.silvermansound.com/free-music/streetlight-serenade>
 8. Merry Christmas © 2016 Shane Ivers — <https://www.silvermansound.com/free-music/merry-christmas>
-9. What a Wonderful Day © 2016 Shane Ivers — <https://www.silvermansound.com/free-music/what-a-wonderful-day>
-10. Christmas Spirit © 2016 Shane Ivers — <https://www.silvermansound.com/free-music/christmas-spirit>
-11. Magic Of The Season © 2020 Shane Ivers — <https://www.silvermansound.com/free-music/magic-of-the-season>
-12. Frosty Forest © 2018 Shane Ivers — <https://www.silvermansound.com/free-music/frosty-forest>
-13. FeSTV FRLiX © 2021 Shane Ivers — <https://www.silvermansound.com/free-music/festv-frlix>
-14. March of The Elves © 2025 Shane Ivers — <https://www.silvermansound.com/free-music/march-of-the-elves>
-15. Ding Dong © 2026 Shane Ivers — <https://www.silvermansound.com/free-music/ding-dong>
+9. Christmas Spirit © 2016 Shane Ivers — <https://www.silvermansound.com/free-music/christmas-spirit>
+10. Magic Of The Season © 2020 Shane Ivers — <https://www.silvermansound.com/free-music/magic-of-the-season>
+11. Frosty Forest © 2018 Shane Ivers — <https://www.silvermansound.com/free-music/frosty-forest>
+12. FeSTV FRLiX © 2021 Shane Ivers — <https://www.silvermansound.com/free-music/festv-frlix>
+13. March of The Elves © 2025 Shane Ivers — <https://www.silvermansound.com/free-music/march-of-the-elves>
+14. Ding Dong © 2026 Shane Ivers — <https://www.silvermansound.com/free-music/ding-dong>
 
 Attribution, in the form the composer asks for:
 
 Music: Happy Clappy Ukulele by Shane Ivers - https://www.silvermansound.com
 Music: The Cutest Bunny by Shane Ivers - https://www.silvermansound.com
-Music: What a Wonderful Day by Shane Ivers - https://www.silvermansound.com
 Music: Outdoors in Summer by Shane Ivers - https://www.silvermansound.com
 Music: Le Croissant by Shane Ivers - https://www.silvermansound.com
 Music: Rendezvous by Shane Ivers - https://www.silvermansound.com
