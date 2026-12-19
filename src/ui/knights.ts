@@ -314,9 +314,9 @@ const SITTING_LEGS =
  * and a worn belt, its face in an open helm with steel ears, its shield before it. Its lance
  * is a very long pole with a feather toy on the end (the `knight-lance` group, which turns
  * about the paw; the feathers are `knight-lance-tip`). It rides astride a saddle, or sits up on
- * its haunches on a cushion, where there is nothing to put a leg over.
+ * its haunches on a vacuum's shell, where there is nothing to put a leg over.
  */
-export function catKnightSvg(livery: number, seat: 'saddle' | 'cushion' = 'saddle'): string {
+export function catKnightSvg(livery: number, seat: 'saddle' | 'shell' = 'saddle'): string {
   const arms = liveryOf(livery);
   const coat = catCoat(arms.coat);
   const tail =
@@ -340,7 +340,7 @@ export function catKnightSvg(livery: number, seat: 'saddle' | 'cushion' = 'saddl
     `<path d="M57.4 42.4 L62 42.4 M64.4 44.4 L68 44.4" fill="none" stroke="${LEATHER_WORN}" stroke-width="1" stroke-linecap="round"/>` +
     `<path d="M70.6 46 L69.6 52.8 L72.4 53.4 L73.4 46 Z" fill="${LEATHER}" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>` +
     `<path d="M72.6 40 L77.8 40 L77.8 46.8 L72.6 46.8 Z" fill="${BRASS}" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>` +
-    (seat === 'cushion' ? SITTING_LEGS : '') +
+    (seat === 'shell' ? SITTING_LEGS : '') +
     // Mail at the throat.
     `<path d="M60 9 C58 13 57.6 17 59.4 19.4 C65 21.8 74 21.8 79.6 19.4 C81.4 17 81 13 79 9 Z" fill="${MAIL}" ${OUTLINE}/>` +
     `<path d="M60.6 16.4 q1.5 1.7 3 0 q1.5 1.7 3 0 q1.5 1.7 3 0 q1.5 1.7 3 0 q1.5 1.7 3 0 q1.5 1.7 3 0" fill="none" stroke="${INK}" stroke-width="0.8" opacity="0.6"/>` +

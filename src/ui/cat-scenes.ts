@@ -16,7 +16,7 @@ import type { SoundCue, VoiceCue } from '../audio/engine';
 import { clamp, lerp } from '../math';
 import { claimNearest } from './flight';
 import { CAT_FACES, catSideSvg, catSitSvg, robotVacuumSvg, snickerMouseSvg } from './pets';
-import { animate, fixedBox, knockTile, suckTile, tileCopy, type SceneStage, type SceneTile } from './scenes';
+import { animate, fixedBox, heldFrames, knockTile, suckTile, tileCopy, type SceneStage, type SceneTile } from './scenes';
 import type { ShuffleVariant } from './variants';
 
 type Random = () => number;
@@ -229,10 +229,12 @@ export function playRoombaScene(
     layer.append(element);
     animate(
       element,
-      vacuum.path.map((point) => ({
-        offset: clamp((point.at - start) / span, 0, 1),
-        transform: `translate(${point.x.toFixed(1)}px, ${(point.y - height / 2).toFixed(1)}px)`,
-      })),
+      heldFrames(
+        vacuum.path.map((point) => ({
+          offset: clamp((point.at - start) / span, 0, 1),
+          transform: `translate(${point.x.toFixed(1)}px, ${(point.y - height / 2).toFixed(1)}px)`,
+        })),
+      ),
       start,
       span,
     );
@@ -371,21 +373,25 @@ export function playPerchScene(
     const at = (time: number) => clamp(time / span, 0, 1);
     animate(
       walker,
-      cat.steps.map((step) => ({
-        offset: at(step.at),
-        transform: `translate(${step.x.toFixed(1)}px, ${(step.y - walkHeight / 2).toFixed(1)}px) scaleX(${step.facing})`,
-        opacity: step.sitting ? 0 : 1,
-      })),
+      heldFrames(
+        cat.steps.map((step) => ({
+          offset: at(step.at),
+          transform: `translate(${step.x.toFixed(1)}px, ${(step.y - walkHeight / 2).toFixed(1)}px) scaleX(${step.facing})`,
+          opacity: step.sitting ? 0 : 1,
+        })),
+      ),
       0,
       span,
     );
     animate(
       sitter,
-      cat.steps.map((step) => ({
-        offset: at(step.at),
-        transform: `translate(${step.x.toFixed(1)}px, ${(step.y - sitHeight / 2).toFixed(1)}px) scaleX(${step.facing})`,
-        opacity: step.sitting ? 1 : 0,
-      })),
+      heldFrames(
+        cat.steps.map((step) => ({
+          offset: at(step.at),
+          transform: `translate(${step.x.toFixed(1)}px, ${(step.y - sitHeight / 2).toFixed(1)}px) scaleX(${step.facing})`,
+          opacity: step.sitting ? 1 : 0,
+        })),
+      ),
       0,
       span,
     );

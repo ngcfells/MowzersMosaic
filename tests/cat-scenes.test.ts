@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { heldFrames } from '../src/ui/scenes';
 import { hotAirSvg } from '../src/ui/critters';
 import { catTopSvg } from '../src/ui/pets';
 import { BATTLE_SIDES, CATS_WIN, beatenTeam } from '../src/ui/battle';
@@ -191,5 +192,17 @@ describe('cat balloons', () => {
         expect(new Set(looks).size).toBe(cats.length);
       }
     }
+  });
+});
+
+describe('a path shorter than its animation', () => {
+  it('holds still at both ends, instead of sliding from or to the corner of the screen', () => {
+    const path = [
+      { offset: 0.1, transform: 'translate(5px, 6px)' },
+      { offset: 0.98, transform: 'translate(900px, 80px)' },
+    ];
+    expect(heldFrames(path)).toEqual([{ ...path[0], offset: 0 }, ...path, { ...path[1], offset: 1 }]);
+    const whole = [{ offset: 0, opacity: 0 }, { offset: 1, opacity: 1 }];
+    expect(heldFrames(whole)).toEqual(whole);
   });
 });

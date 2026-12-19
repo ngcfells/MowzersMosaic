@@ -3,6 +3,8 @@ import {
   bestTextColor,
   contrastRatio,
   ensureContrast,
+  hexToHsl,
+  hexToRgb,
   mixHex,
   normalizeHex,
   relativeLuminance,
@@ -404,6 +406,30 @@ export function themePresetId(theme: Theme): string {
   return 'custom';
 }
 
+/** Strong, deep inks for the win stamp. White lettering reads on every one of them (7 to 1 or more). */
+export const STAMP_INKS = ['#a3122f', '#8a1c7c', '#5a2a9e', '#1d3f9e', '#0b5563', '#0f5a32'] as const;
+
+/**
+ * The ink for the win stamp: the one whose hue is furthest from the theme's own colours, so the
+ * stamp never blends in. A finished board has dark and light squares side by side and no single
+ * ink reads on both, so the stamp is a solid badge of this ink with white letters and a white rim.
+ */
+export function stampInk(input: Theme): string {
+  const theme = normalizeTheme(input);
+  const hues = [theme.board, theme.accent, theme.page, theme.filled]
+    .filter((color) => {
+      // Greys, near blacks and near whites have no hue worth keeping away from.
+      const { r, g, b } = hexToRgb(color);
+      return Math.max(r, g, b) - Math.min(r, g, b) >= 24;
+    })
+    .map((color) => hexToHsl(color).h);
+  const distance = (ink: string): number => {
+    const { h } = hexToHsl(ink);
+    return Math.min(180, ...hues.map((hue) => 180 - Math.abs(180 - Math.abs(h - hue))));
+  };
+  return STAMP_INKS.reduce((best, ink) => (distance(ink) > distance(best) ? ink : best));
+}
+
 export function themeVariables(input: Theme): Record<string, string> {
   const theme = normalizeTheme(input);
   const numbers = numberColors(theme);
@@ -420,6 +446,7 @@ export function themeVariables(input: Theme): Record<string, string> {
     '--ink': ink,
     '--ink-soft': accessibleSoftColor(ink, theme.page, 4.5),
     '--button-ink': bestTextColor(theme.accent),
+    '--stamp-ink': stampInk(theme),
     '--update-latest': ensureContrast('#157f3c', [theme.page], 4.5),
     '--update-download': ensureContrast('#b45309', [theme.page], 4.5),
     '--number-filled': numbers.filled,

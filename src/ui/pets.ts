@@ -332,27 +332,27 @@ export function jingleBallSvg(tint: number): string {
 }
 
 /**
- * A robot vacuum dressed for the joust, the cat knights' other steed: 150 x 120, facing right,
- * with a cushion, a striped cloth in the knight's colours and a sweeping brush out in front
- * (`vacuum-brush`). The rider sits `VACUUM_SEAT` lower than on a capybara.
+ * The cat knights' other steed, a robot vacuum: 150 x 120, facing right, with a sweeping brush
+ * lying flat on the floor under its front edge. The brush is drawn from above and squashed, and
+ * `vacuum-brush` turns about its own middle, so it spins like the real thing. The rider sits
+ * straight on the shell, `VACUUM_SEAT` lower than on a capybara.
  */
-export function joustVacuumSvg(paint: number, colors: { field: string; charge: string }): string {
-  const { field: one, charge: two } = colors;
-  const stroke = `stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
+export function joustVacuumSvg(paint: number): string {
+  const tuft = (turn: number) =>
+    `<g transform="rotate(${turn})"><path d="M0 -3 L20 -8 L23 -4 L24.5 0 L23 4 L20 8 L0 3 Z" fill="#f2c230" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>` +
+    `<path d="M8 -1.6 L21 -4 M8 0 L22 0 M8 1.6 L21 4" stroke="#a8770f" stroke-width="1.6" stroke-linecap="round"/></g>`;
   return (
     '<svg viewBox="0 0 150 120" aria-hidden="true" focusable="false">' +
-    `<g class="vacuum-brush"><path d="M128 108 L146 116 M128 108 L150 110 M128 108 L138 118" ${stroke}/></g>` +
+    '<g transform="translate(127 111) scale(1 0.42)"><circle r="25" fill="#f2c230" opacity="0.22"/>' +
+    `<g class="vacuum-brush">${tuft(0)}${tuft(120)}${tuft(240)}</g>` +
+    `<circle r="5" fill="#e8e4da" stroke="${INK}" stroke-width="2"/></g>` +
     `<svg x="4" y="68" width="138" height="47" viewBox="0 0 100 34">${robotVacuumShapes(paint)}</svg>` +
-    `<path d="M38 72 C50 68 92 68 104 72 L107 96 L98 103 L89 96 L80 103 L71 96 L62 103 L53 96 L44 103 L35 96 Z" fill="${one}" ${stroke}/>` +
-    `<path d="M50 72 L48 96 M71 70 L71 94 M92 72 L94 96" stroke="${two}" stroke-width="5"/>` +
-    `<path d="M45 72.4 C41.6 70.6 41.8 66.4 45.6 65.6 C58 63.8 86 63.8 98.4 65.6 C102.2 66.4 102.4 70.6 99 72.4 C86 74.4 58 74.4 45 72.4 Z" fill="#7a4a2a" ${stroke}/>` +
-    `<path d="M47 69.6 C60 71 84 71 97 69.6" fill="none" stroke="#a87a4f" stroke-width="1.4" stroke-linecap="round"/>` +
     '</svg>'
   );
 }
 
 /** How much lower a knight sits on a vacuum than on a capybara, as a share of the drawing's height. */
-export const VACUUM_SEAT = 9 / 120;
+export const VACUUM_SEAT = 22 / 120;
 
 /**
  * A cat sitting up and looking straight at us, tail curled round: 50 x 64, paws at the

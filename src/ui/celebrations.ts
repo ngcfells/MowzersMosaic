@@ -269,14 +269,14 @@ function buildFireworks(ctx: CelebrationContext, variant: WinVariant<'fireworks'
 const BRAVO_WORDS = ['Bravo', 'Well done', 'Nice work', 'Hooray'] as const;
 
 /**
- * A rubber stamp lands on the board with a thump, and its ink fades away: the round
+ * A rubber stamp lands on the board with a thump and stays up long enough to read: the round
  * Solved stamp, a square one with a word of praise, or both, one after the other.
  */
 function buildStamp(ctx: CelebrationContext, variant: WinVariant<'stamp'>): void {
   const praise = BRAVO_WORDS[Math.floor(Math.random() * BRAVO_WORDS.length)] ?? 'Bravo';
   if (variant === 'bravo') pressStamp(ctx, praise, 0, true);
-  else pressStamp(ctx, 'Solved', 0, false, variant === 'double' ? -14 : 0);
-  if (variant === 'double') pressStamp(ctx, praise, 620, true, 16);
+  else pressStamp(ctx, 'Solved', 0, false, variant === 'double' ? 'above' : 'alone');
+  if (variant === 'double') pressStamp(ctx, praise, 620, true, 'below');
 }
 
 function pressStamp(
@@ -284,15 +284,17 @@ function pressStamp(
   text: string,
   delay: number,
   square: boolean,
-  shift = 0,
+  place: 'alone' | 'above' | 'below' = 'alone',
 ): void {
   const stamp = document.createElement('div');
   stamp.className = square ? 'stamp-mark is-square' : 'stamp-mark';
   stamp.style.animationDelay = `${delay}ms`;
   stamp.style.setProperty('--stamp-tilt', `${(-16 + Math.random() * 12).toFixed(1)}deg`);
-  const spread = shift === 0 ? 24 : 6;
-  stamp.style.left = `${(50 - spread / 2 + Math.random() * spread + shift).toFixed(1)}%`;
-  stamp.style.top = `${(32 + Math.random() * 22).toFixed(1)}%`;
+  // Two stamps go one above the other, a little to either side, so both words can be read.
+  const [x, y, spread] = { alone: [50, 40, 16], above: [42, 27, 4], below: [57, 55, 4] }[place] as [number, number, number];
+  const near = (middle: number) => `${(middle + (Math.random() - 0.5) * spread).toFixed(1)}%`;
+  stamp.style.left = near(x);
+  stamp.style.top = near(y);
   const word = document.createElement('span');
   word.className = 'stamp-word';
   word.textContent = text;

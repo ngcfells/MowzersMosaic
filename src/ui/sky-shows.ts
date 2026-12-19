@@ -10,7 +10,7 @@
  */
 import type { AudioEngine } from '../audio/engine';
 import { clamp, lerp } from '../math';
-import { COW_SVG, animate, fixedBox, ufoSvg } from './scenes';
+import { COW_SVG, animate, fixedBox, heldFrames, ufoSvg } from './scenes';
 import { hotAirSvg } from './critters';
 import {
   followPath,
@@ -234,7 +234,7 @@ function tossCow(
   cow.style.height = `${height.toFixed(1)}px`;
   cow.innerHTML = COW_SVG;
   layer.append(cow);
-  animate(cow, frames, 0, DANCE_MS);
+  animate(cow, heldFrames(frames), 0, DANCE_MS);
 }
 
 /* --------------------------------------------------------------- air show */

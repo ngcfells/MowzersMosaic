@@ -19,8 +19,8 @@ describe('the knights and their arms', () => {
       const knight = catKnightSvg(livery);
       expect(knight.split('class="knight-lance"')).toHaveLength(2);
       expect(knight.indexOf('knight-lance-tip')).toBeGreaterThan(knight.indexOf('class="knight-lance"'));
-      // On a vacuum it sits on a cushion instead of astride, with the same lance.
-      const sitting = catKnightSvg(livery, 'cushion');
+      // On a vacuum it sits up on the shell instead of astride, with the same lance.
+      const sitting = catKnightSvg(livery, 'shell');
       expect(sitting).not.toBe(knight);
       expect(sitting.split('class="knight-lance"')).toHaveLength(2);
       expect(sitting).toContain('knight-lance-tip');

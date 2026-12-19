@@ -701,6 +701,22 @@ export function appearAt(element: Element, time: number): void {
   animate(element, [{ visibility: 'hidden' }, { visibility: 'visible' }], time, 1);
 }
 
+/**
+ * Frames that hold still before their first moment and after their last. Without this the browser
+ * fills the gap with the element's own style, and something placed only by its transform slides
+ * from, or to, the top left corner of the screen.
+ */
+export function heldFrames(frames: readonly Keyframe[]): Keyframe[] {
+  const first = frames[0];
+  const last = frames[frames.length - 1];
+  if (!first || !last) return [];
+  return [
+    ...(Number(first.offset) > 0 ? [{ ...first, offset: 0 }] : []),
+    ...frames,
+    ...(Number(last.offset) < 1 ? [{ ...last, offset: 1 }] : []),
+  ];
+}
+
 export function animate(
   element: Element,
   frames: Keyframe[],

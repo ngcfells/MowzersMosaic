@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
   HOLIDAY_2026_THEME,
+  STAMP_INKS,
   THEME_PRESETS,
   autoFixTheme,
   checkTheme,
   clueMetColors,
   clueWarningColors,
   numberColors,
+  stampInk,
   themeIsAccessible,
   themeVariables,
   warningBackground,
 } from '../src/ui/theme';
-import { contrastRatio } from '../src/ui/contrast';
+import { contrastRatio, hexToHsl } from '../src/ui/contrast';
 
 describe('themes', () => {
   it('makes every preset accessible', () => {
@@ -29,6 +31,18 @@ describe('themes', () => {
       expect(contrastRatio(numbers.filled, preset.theme.filled)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(numbers.clear, preset.theme.clear)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(numbers.unknown, preset.theme.board)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('stamps the win in an ink that stands out: white reads on it, and its hue is far from the theme', () => {
+    for (const ink of STAMP_INKS) expect(contrastRatio('#ffffff', ink), ink).toBeGreaterThanOrEqual(7);
+    for (const theme of [...THEME_PRESETS.map((preset) => preset.theme), HOLIDAY_2026_THEME]) {
+      const { h } = hexToHsl(stampInk(theme));
+      for (const color of [theme.board, theme.accent]) {
+        const own = hexToHsl(color);
+        if (own.s < 8) continue;
+        expect(180 - Math.abs(180 - Math.abs(h - own.h)), `${color} ${stampInk(theme)}`).toBeGreaterThan(45);
+      }
     }
   });
 

@@ -709,6 +709,17 @@ test('the leaf gust blows leaves across the board and the rubber stamp lands on 
   await solveBoard(page);
   await expect(page.locator('.stamp-mark')).toHaveCount(1);
   await expect(page.locator('.stamp-mark .stamp-word')).toHaveText('Solved');
+  // It stays up to be read, and fades only after that.
+  const stamp = await page.locator('.stamp-mark').evaluate((mark) => {
+    const [press] = mark.getAnimations();
+    press!.pause();
+    press!.currentTime = 4200;
+    const style = getComputedStyle(mark);
+    return { opacity: Number(style.opacity), color: style.color, background: style.backgroundColor };
+  });
+  expect(stamp.opacity).toBe(1);
+  expect(stamp.color).toBe('rgb(255, 255, 255)');
+  expect(stamp.background).not.toBe('rgba(0, 0, 0, 0)');
 });
 
 test('the fish tank swims fish and bubbles across the board', async ({ page }) => {

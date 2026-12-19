@@ -20,7 +20,7 @@ import { clamp, lerp } from '../math';
 import { pointAt } from './cat-scenes';
 import { fishSvg, type FishShape } from './fish-tank';
 import { claimNearest } from './flight';
-import { animate, fixedBox, tileCopy, type SceneStage } from './scenes';
+import { animate, fixedBox, heldFrames, tileCopy, type SceneStage } from './scenes';
 import type { Box, Size } from './sweep';
 import type { ShuffleVariant, WinVariant } from './variants';
 
@@ -584,7 +584,7 @@ function placeFolk(layer: HTMLElement, cast: SeaActor, duration: number): HTMLEl
   for (let index = 1; index < frames.length; index += 1) {
     frames[index]!.offset = Math.max(frames[index]!.offset, frames[index - 1]!.offset);
   }
-  animate(element, frames, 0, duration);
+  animate(element, heldFrames(frames), 0, duration);
   gait(body, cast.folk, duration, cast.ridesOn !== null);
   return element;
 }
@@ -661,10 +661,12 @@ export function playReefScene(layer: HTMLElement, plan: ReefPlan, stage: SceneSt
     layer.append(pile);
     animate(
       pile,
-      plan.load.path.map((point) => ({
-        offset: clamp(point.at / plan.duration, 0, 1),
-        transform: `translate(${point.x.toFixed(1)}px, ${(point.y - width / 2 + width * 0.12).toFixed(1)}px)`,
-      })),
+      heldFrames(
+        plan.load.path.map((point) => ({
+          offset: clamp(point.at / plan.duration, 0, 1),
+          transform: `translate(${point.x.toFixed(1)}px, ${(point.y - width / 2 + width * 0.12).toFixed(1)}px)`,
+        })),
+      ),
       0,
       plan.duration,
     );

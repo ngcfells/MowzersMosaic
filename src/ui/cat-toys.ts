@@ -15,7 +15,7 @@ import type { SoundCue, VoiceCue } from '../audio/engine';
 import { clamp, lerp } from '../math';
 import { claimNearest, followPath, pathAt, playKnocks, sceneActor, type PathPoint, type SceneKnock } from './flight';
 import { CAT_FACES, catSideSvg, clockworkMouseSvg, jingleBallSvg } from './pets';
-import { animate, type SceneStage } from './scenes';
+import { animate, heldFrames, type SceneStage } from './scenes';
 import type { ShuffleVariant } from './variants';
 
 export type ToysVariant = ShuffleVariant<'toys'>;
@@ -279,12 +279,14 @@ export function playToysScene(
 
   animate(
     cat,
-    plan.cat.path.map((point) => ({
-      offset: at(point.at),
-      transform:
-        `translate(${(point.x - size / 2).toFixed(1)}px, ${(point.y - catHeight).toFixed(1)}px) ` +
-        `scaleX(${point.facing}) rotate(${point.tilt}deg) scaleY(${point.squash})`,
-    })),
+    heldFrames(
+      plan.cat.path.map((point) => ({
+        offset: at(point.at),
+        transform:
+          `translate(${(point.x - size / 2).toFixed(1)}px, ${(point.y - catHeight).toFixed(1)}px) ` +
+          `scaleX(${point.facing}) rotate(${point.tilt}deg) scaleY(${point.squash})`,
+      })),
+    ),
     0,
     span,
   );

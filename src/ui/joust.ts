@@ -67,6 +67,8 @@ export interface JoustPlan {
 
 const RIDE_MS = 3600;
 const REST_MS = 150;
+/** One turn of a vacuum's brush. */
+const BRUSH_TURN_MS = 520;
 /** How long the banners hang, from unrolling to the end. */
 const BANNER_MS = 2400;
 const BANNER_ASPECT = 1.4;
@@ -231,12 +233,16 @@ export function planJoustScene(
 
 function playRide(layer: HTMLElement, ride: KnightRide, steed: JoustPlan['steed']): void {
   const height = ride.width * KNIGHT_ASPECT;
-  const mount = steed === 'vacuum' ? joustVacuumSvg(ride.livery, LIVERIES[ride.livery]!) : capybaraSvg(ride.livery);
+  const mount = steed === 'vacuum' ? joustVacuumSvg(ride.livery) : capybaraSvg(ride.livery);
   const { element, frame } = sceneActor(`joust-knight is-on-${steed}`, ride.width, height, mount, ride.facing);
   const rider = document.createElement('div');
   rider.className = 'joust-rider';
-  if (steed === 'vacuum') rider.style.top = `${(VACUUM_SEAT * 100).toFixed(1)}%`;
-  rider.innerHTML = catKnightSvg(ride.livery, steed === 'vacuum' ? 'cushion' : 'saddle');
+  if (steed === 'vacuum') {
+    // Moved down whole: with only its top set, the box would shrink, and the cat in it.
+    rider.style.top = `${(VACUUM_SEAT * 100).toFixed(1)}%`;
+    rider.style.bottom = `${(-VACUUM_SEAT * 100).toFixed(1)}%`;
+  }
+  rider.innerHTML = catKnightSvg(ride.livery, steed === 'vacuum' ? 'shell' : 'saddle');
   frame.append(rider);
   layer.append(element);
   followPath(element, ride.path, ride.width, height);
@@ -253,6 +259,9 @@ function playRide(layer: HTMLElement, ride: KnightRide, steed: JoustPlan['steed'
       Math.ceil(span / ((RIDE_MS / 14) * 2)),
     );
   }
+  // The vacuum's brush sweeps round and round as it goes.
+  const brush = frame.querySelector('.vacuum-brush');
+  if (brush) animate(brush, [{ rotate: '0deg' }, { rotate: '360deg' }], start, BRUSH_TURN_MS, 'linear', Math.ceil(span / BRUSH_TURN_MS));
   const lance = rider.querySelector('.knight-lance');
   if (lance && ride.salute) {
     animate(lance, [{ rotate: '-62deg' }, { rotate: '-74deg', offset: 0.5 }, { rotate: '-62deg' }], start, 600, 'ease-in-out', Math.ceil(span / 600));
