@@ -2,7 +2,6 @@ export const UNKNOWN = -1;
 export const CLEAR = 0;
 export const FILLED = 1;
 
-export type Domain = typeof UNKNOWN | typeof CLEAR | typeof FILLED;
 export type Domains = Int8Array;
 export type Neighborhoods = number[][];
 

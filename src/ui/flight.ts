@@ -4,7 +4,7 @@
  * planner so it can be tested; `followPath` turns it into one animation.
  */
 import { lerp } from '../math';
-import { animate, fixedBox, knockTile, type SceneStage, type SceneTile } from './scenes';
+import { animate, knockTile, type SceneStage, type SceneTile } from './scenes';
 
 export interface PathPoint {
   /** Ms from the start of the scene. */
@@ -188,21 +188,4 @@ export function playKnocks(
     taken.add(cell);
     knockTile(layer, cell, tile, knock.fromX, knock.at, stage.table.bottom, knock.tile);
   }
-}
-
-/** A flash where something hits. */
-export function blastAt(layer: HTMLElement, x: number, y: number, size: number, at: number): void {
-  const blast = fixedBox('mech-blast', x, y, size, size);
-  layer.append(blast);
-  animate(
-    blast,
-    [
-      { opacity: 0, transform: 'scale(0.15)' },
-      { opacity: 1, transform: 'scale(0.8)', offset: 0.25 },
-      { opacity: 0, transform: 'scale(1.4)' },
-    ],
-    at,
-    440,
-    'ease-out',
-  );
 }

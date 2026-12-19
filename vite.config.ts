@@ -37,6 +37,15 @@ function versionStamp(): Plugin {
   };
 }
 
+/** Drops the page's indentation, which is about a quarter of its size. Line breaks stay. */
+function unindentPage(): Plugin {
+  return {
+    name: 'mosaic-unindent-page',
+    apply: 'build',
+    transformIndexHtml: { order: 'post', handler: (html) => html.replace(/\n\s+/g, '\n') },
+  };
+}
+
 export default defineConfig({
   // Relative paths, so the build works at a site root or under a folder such as /MowzersMosaic/.
   base: './',
@@ -44,7 +53,7 @@ export default defineConfig({
     'import.meta.env.VITE_APP_VERSION': JSON.stringify(APP_VERSION),
     'import.meta.env.VITE_APP_BUILT_AT': JSON.stringify(BUILT_AT),
   },
-  plugins: [versionStamp()],
+  plugins: [versionStamp(), unindentPage()],
   server: {
     host: '127.0.0.1',
     port: 5173,

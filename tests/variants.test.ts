@@ -3,7 +3,7 @@ import { BATTLE_MS, BATTLE_SIDES, planBattleScene } from '../src/ui/battle';
 import { planCheckersScene, planChessScene } from '../src/ui/board-games';
 import { planCatArms } from '../src/ui/cat-arm';
 import { planCrabScene } from '../src/ui/crab';
-import { planFishTank, FISH_MIN_CROSS_MS } from '../src/ui/fish-tank';
+import { planFishTank } from '../src/ui/fish-tank';
 import { pathAt, samplePath, type PathPoint } from '../src/ui/flight';
 import { planHippoScene } from '../src/ui/hippos';
 import { planSleighScene } from '../src/ui/holiday';
@@ -159,7 +159,8 @@ describe('fish variants', () => {
       for (let seed = 1; seed < 25; seed += 1) {
         const plan = planFishTank(seed % 2 ? 'left' : 'right', area, seeded(seed), variant);
         for (const fish of plan.fishes) {
-          expect(fish.duration).toBeGreaterThanOrEqual(variant === 'chase' ? 1500 : FISH_MIN_CROSS_MS);
+          // Slow enough to see each fish.
+          expect(fish.duration).toBeGreaterThanOrEqual(variant === 'chase' ? 1500 : 3000);
           expect(fish.delay + fish.duration).toBeLessThanOrEqual(plan.duration);
         }
       }

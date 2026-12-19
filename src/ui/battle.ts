@@ -14,7 +14,6 @@ import type { SoundCue } from '../audio/engine';
 import { clamp, lerp } from '../math';
 import { biplaneSvg } from './critters';
 import {
-  blastAt,
   claimNearest,
   followPath,
   pathAt,
@@ -25,13 +24,16 @@ import {
   type SceneKnock,
 } from './flight';
 import {
+  type SceneStage,
   MECH_PAINTS,
   animate,
+  blastAt,
+  fireRay,
   fixedBox,
+  jolt,
   mechSvg,
   tankSvg,
   ufoSvg,
-  type SceneStage,
 } from './scenes';
 import { PLANE_ASPECT, fireTracer, flyHelicopter, loopPath, spin } from './sky-scenes';
 import type { ShuffleVariant } from './variants';
@@ -363,29 +365,11 @@ function drawShot(layer: HTMLElement, shot: BattleShot, size: number): void {
   const { from, to } = shot;
   const dx = to.x - from.x;
   const dy = to.y - from.y;
-  const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
   const flight = shot.hitAt - shot.at;
   if (shot.kind === 'tracer') {
     fireTracer(layer, shot);
   } else if (shot.kind === 'zap' || shot.kind === 'laser') {
-    const ray = document.createElement('div');
-    ray.className = shot.kind === 'zap' ? 'ufo-zap' : 'battle-laser';
-    ray.style.left = `${from.x.toFixed(1)}px`;
-    ray.style.top = `${(from.y - 2).toFixed(1)}px`;
-    ray.style.width = `${Math.hypot(dx, dy).toFixed(1)}px`;
-    layer.append(ray);
-    const turn = `rotate(${angle.toFixed(1)}deg)`;
-    animate(
-      ray,
-      [
-        { opacity: 0, transform: `${turn} scaleX(0)` },
-        { opacity: 1, transform: `${turn} scaleX(1)`, offset: 0.35 },
-        { opacity: 0.8, transform: `${turn} scaleX(1)`, offset: 0.7 },
-        { opacity: 0, transform: `${turn} scaleX(1)` },
-      ],
-      shot.at,
-      flight + 170,
-    );
+    fireRay(layer, shot.kind === 'zap' ? 'ufo-zap' : 'battle-laser', from, to, shot.at, flight + 170);
   } else {
     const missile = shot.kind === 'missile';
     const round = fixedBox(`scene-actor battle-${shot.kind}`, from.x, from.y, missile ? 20 : 9, missile ? 7 : 9);
@@ -427,22 +411,7 @@ export function playBattleScene(
     const body = fieldUnit(layer, unit);
     const flashes = plan.shots.filter((shot) => shot.hits === index).map((shot) => shot.hitAt);
     if (routed) flashes.push(ROUT_AT);
-    for (const at of flashes) {
-      animate(
-        body,
-        [
-          { filter: 'brightness(1)', rotate: '0deg' },
-          { filter: 'brightness(2.2)', rotate: '-7deg', offset: 0.2 },
-          { filter: 'brightness(1)', rotate: '5deg', offset: 0.6 },
-          { filter: 'brightness(1)', rotate: '0deg' },
-        ],
-        at,
-        420,
-        'linear',
-        1,
-        'none',
-      );
-    }
+    for (const at of flashes) jolt(body, at, -7, 'none');
     if (routed) {
       const at = pathAt(unit.path, ROUT_AT);
       blastAt(layer, at.x, at.y, unit.width, ROUT_AT);

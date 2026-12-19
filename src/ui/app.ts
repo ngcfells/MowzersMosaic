@@ -105,60 +105,19 @@ import {
 import { formatSeed, parseSeedText } from '../game/seeds';
 import { planCatArms } from './cat-arm';
 import { ScreenWake } from './wake-lock';
-import {
-  type SceneStage,
-  type UfoVariant,
-  MOO_MS,
-  cowArrival,
-  fadeSmokeScreen,
-  mechSoundCues,
-  planMechScene,
-  planUfoScene,
-  playMechScene,
-  playUfoScene,
-  riderVoiceCues,
-  ufoSoundCues,
-} from './scenes';
-import {
-  boardGameFits,
-  planCheckersScene,
-  planChessScene,
-  playCheckersScene,
-  playChessScene,
-} from './board-games';
+import { type SceneStage, MOO_MS, fadeSmokeScreen } from './scenes';
+import { boardGameFits } from './board-games';
+import { type SceneKind, SCENES, isSceneKind } from './scene-list';
 import { byId } from './dom';
 import { Tour } from './tour';
 import { BoardZoom } from './board-zoom';
 import { ThemeEditor } from './theme-editor';
 import { playWinEffect } from './celebrations';
 import { VariantPicker, type ShuffleVariant } from './variants';
-import { planBattleScene, playBattleScene } from './battle';
-import { planHippoScene, playHippoScene } from './hippos';
-import { planReefScene, planReefSleigh, playReefScene } from './reef';
-import {
-  SNICKER_CHANCE,
-  planPerchScene,
-  planRoombaScene,
-  planSnickerScene,
-  playPerchScene,
-  playRoombaScene,
-  playSnickerScene,
-} from './cat-scenes';
-import { planJoustScene, playJoustScene } from './joust';
-import {
-  planBiplaneScene,
-  planHelicopterScene,
-  planHotAirScene,
-  playBiplaneScene,
-  playHelicopterScene,
-  playHotAirScene,
-} from './sky-scenes';
-import { planSleighScene, playSleighScene, sleighSoundCues } from './holiday';
+import { SNICKER_CHANCE } from './cat-scenes';
 import type { SoundCue, VoiceCue } from '../audio/engine';
 import { playLeafGust, planLeafGust } from './leaf-gust';
 import { playFishTank, planFishTank } from './fish-tank';
-import { planCrabScene, playCrabScene } from './crab';
-import { planRobotScene, playRobotScene } from './robot-arm';
 import { hydrateIcons, setIcon } from './icons';
 import { hasSeenWelcome, markWelcomeSeen } from './welcome';
 import {
@@ -307,47 +266,19 @@ const SHUFFLE_EFFECTS: Record<
   tiles: { status: 'The tiles are flying…', drops: 2 },
 };
 
-/** The effects that draw a whole scene of their own (playScene). */
-const SCENE_KINDS = [
-  'ufo',
-  'mechs',
-  'crab',
-  'robot',
-  'sleigh',
-  'checkers',
-  'chess',
-  'hippos',
-  'hotair',
-  'biplanes',
-  'helicopters',
-  'battle',
-  'joust',
-  'roomba',
-  'perch',
-  'reef',
-] as const;
-type SceneKind = (typeof SCENE_KINDS)[number];
-
-function isSceneKind(kind: string): kind is SceneKind {
-  return (SCENE_KINDS as readonly string[]).includes(kind);
-}
-
-const UFO_STATUS: Record<UfoVariant, string> = {
-  calm: 'Flying saucers are beaming the tiles up…',
-  tanks: 'Tanks are trying to fight off the flying saucers…',
-  fight: 'Two flying saucers are fighting over the board…',
-  landing: 'A flying saucer is landing on the board…',
-  fleet: 'A fleet of three flying saucers is beaming the tiles up…',
-  cows: 'Flying saucers are beaming up a whole herd of cows…',
-  goats: 'Flying saucers are beaming up some very surprised goats…',
-  horses: 'Flying saucers are beaming up horses…',
-  people: 'Flying saucers are beaming people up…',
-  farm: 'Flying saucers are beaming up the whole farm…',
-  kitty: 'A flying saucer is beaming up a very upset cat…',
-};
-
 /** What a variant shows, where the effect's own line does not say it. Keyed "effect:variant". */
 const VARIANT_STATUS: Record<string, string> = {
+  'ufo:tanks': 'Tanks are trying to fight off the flying saucers…',
+  'ufo:fight': 'Two flying saucers are fighting over the board…',
+  'ufo:landing': 'A flying saucer is landing on the board…',
+  'ufo:fleet': 'A fleet of three flying saucers is beaming the tiles up…',
+  'ufo:cows': 'Flying saucers are beaming up a whole herd of cows…',
+  'ufo:goats': 'Flying saucers are beaming up some very surprised goats…',
+  'ufo:horses': 'Flying saucers are beaming up horses…',
+  'ufo:people': 'Flying saucers are beaming people up…',
+  'ufo:farm': 'Flying saucers are beaming up the whole farm…',
+  'ufo:kitty': 'A flying saucer is beaming up a very upset cat…',
+  'snicker:snicker': 'Mice are laughing at the puzzle you left unfinished…',
   'paws:ambush': 'The cat is batting the tiles from both sides…',
   'paws:big-paw': 'One big cat paw is sweeping the tiles away…',
   'paws:three-paws': 'Three cat paws are batting the tiles around…',
@@ -2655,17 +2586,20 @@ export class MosaicApp {
   }
 
   /** Marks the layer with the variant in play and describes it when captions are on. */
-  private nameVariant(kind: keyof typeof SHUFFLE_EFFECTS, variant: string): void {
+  private nameVariant(kind: keyof typeof SHUFFLE_EFFECTS | 'snicker', variant: string, cow = false): void {
     this.shuffleLayer.dataset.variant = variant;
-    this.showSceneCaption(VARIANT_STATUS[`${kind}:${variant}`] ?? SHUFFLE_EFFECTS[kind].status);
+    const status =
+      VARIANT_STATUS[`${kind}:${variant}`] ?? (kind === 'snicker' ? '' : SHUFFLE_EFFECTS[kind].status);
+    this.showSceneCaption(cow ? `${status.replace(/…$/, '')}… and a cow!` : status);
   }
 
   /**
    * The effects with a scene of their own (saucers, mechs, hippos, knights and so on): they
-   * draw their own actors and tile copies on the shuffle layer. The mechs end under a smokescreen that thins out over the new board.
+   * draw their own actors and tile copies on the shuffle layer (scene-list.ts). The mechs end
+   * under a smokescreen that thins out over the new board.
    */
   private playScene(
-    kind: SceneKind | 'snicker',
+    kind: SceneKind,
     puzzle: Puzzle,
     token: number,
     view: Size,
@@ -2697,142 +2631,20 @@ export class MosaicApp {
     }
     const stage: SceneStage = { table, tiles, view, board: this.visibleBoardBox(table) };
     this.shuffleLayer.dataset.direction = 'left';
-    const sleighVariant = kind === 'sleigh' ? this.variants.shuffle('sleigh') : null;
-    let duration: number;
-    let taken: Set<HTMLElement>;
-    if (kind === 'ufo') {
-      const plan = planUfoScene(stage, Math.random, this.variants.shuffle(kind));
-      this.nameVariant(kind, plan.variant);
-      duration = plan.duration;
-      taken = playUfoScene(this.shuffleLayer, plan, stage, cells);
-      this.playCues(ufoSoundCues(plan), token);
-      this.playVoices(riderVoiceCues(plan), token);
-      this.showSceneCaption(UFO_STATUS[plan.variant]);
-      const arrival = cowArrival(plan);
-      if (arrival !== null) {
-        this.showSceneCaption(`${UFO_STATUS[plan.variant].replace(/…$/, '')}… and a cow!`);
-        // The moo ends just as the cow vanishes into the saucer.
-        this.mooTimer = window.setTimeout(() => {
-          if (token === this.generationToken) this.audio.playMoo();
-        }, Math.max(0, arrival - MOO_MS));
-      }
-    } else if (kind === 'snicker') {
-      const clues: number[] = [];
-      for (const [index, cell] of cells.entries()) if (cell.classList.contains('has-clue')) clues.push(index);
-      const plan = planSnickerScene(stage, clues, Math.random);
-      this.shuffleLayer.dataset.variant = 'snicker';
-      this.showSceneCaption('Mice are laughing at the puzzle you left unfinished…');
-      duration = plan.duration;
-      taken = playSnickerScene(this.shuffleLayer, plan, stage, cells);
-      this.playCues(plan.sounds, token);
-      this.playVoices(plan.voices, token);
-    } else if (kind === 'roomba') {
-      const plan = planRoombaScene(stage, Math.random, this.variants.shuffle(kind));
-      this.nameVariant(kind, plan.variant);
-      duration = plan.duration;
-      taken = playRoombaScene(this.shuffleLayer, plan, stage, cells);
-      this.playCues(plan.sounds, token);
-      this.playVoices(plan.voices, token);
-    } else if (kind === 'perch') {
-      const plan = planPerchScene(stage, Math.random, this.variants.shuffle(kind));
-      this.nameVariant(kind, plan.variant);
-      duration = plan.duration;
-      taken = playPerchScene(this.shuffleLayer, plan, stage, cells);
-      this.playCues(plan.sounds, token);
-      this.playVoices(plan.voices, token);
-    } else if (kind === 'hippos') {
-      const plan = planHippoScene(stage, Math.random, this.variants.shuffle(kind));
-      this.nameVariant(kind, plan.variant);
-      duration = plan.duration;
-      taken = playHippoScene(this.shuffleLayer, plan, stage, cells);
-      this.playCues(plan.sounds, token);
-    } else if (kind === 'hotair') {
-      const plan = planHotAirScene(stage, Math.random, this.variants.shuffle(kind));
-      this.nameVariant(kind, plan.variant);
-      duration = plan.duration;
-      taken = playHotAirScene(this.shuffleLayer, plan, stage, cells);
-      this.playCues(plan.sounds, token);
-    } else if (kind === 'biplanes') {
-      const plan = planBiplaneScene(stage, Math.random, this.variants.shuffle(kind));
-      this.nameVariant(kind, plan.variant);
-      duration = plan.duration;
-      taken = playBiplaneScene(this.shuffleLayer, plan, stage, cells);
-      this.playCues(plan.sounds, token);
-    } else if (kind === 'helicopters') {
-      const plan = planHelicopterScene(stage, Math.random, this.variants.shuffle(kind));
-      this.nameVariant(kind, plan.variant);
-      duration = plan.duration;
-      taken = playHelicopterScene(this.shuffleLayer, plan, stage, cells);
-      this.playCues(plan.sounds, token);
-    } else if (kind === 'battle') {
-      const plan = planBattleScene(stage, Math.random, this.variants.shuffle(kind));
-      this.nameVariant(kind, plan.variant);
-      duration = plan.duration;
-      taken = playBattleScene(this.shuffleLayer, plan, stage, cells);
-      this.playCues(plan.sounds, token);
-    } else if (kind === 'joust') {
-      const plan = planJoustScene(stage, Math.random, this.variants.shuffle(kind));
-      this.nameVariant(kind, plan.variant);
-      duration = plan.duration;
-      taken = playJoustScene(this.shuffleLayer, plan, stage, cells);
-      this.playCues(plan.sounds, token);
-      this.playVoices(plan.voices, token);
-    } else if (kind === 'crab') {
-      const plan = planCrabScene(stage, Math.random, this.variants.shuffle(kind));
-      this.nameVariant(kind, plan.variant);
-      duration = plan.duration;
-      taken = playCrabScene(this.shuffleLayer, plan, stage, cells);
-      this.playCues(plan.sounds, token);
-    } else if (kind === 'robot') {
-      const plan = planRobotScene(stage, Math.random, this.variants.shuffle(kind));
-      this.nameVariant(kind, plan.variant);
-      duration = plan.duration;
-      taken = playRobotScene(this.shuffleLayer, plan, stage, cells);
-      this.shuffleLayer.dataset.direction = plan.side;
-      this.playCues(plan.sounds, token);
-    } else if (kind === 'reef') {
-      const plan = planReefScene(stage, Math.random, this.variants.shuffle(kind));
-      this.nameVariant(kind, plan.variant);
-      duration = plan.duration;
-      taken = playReefScene(this.shuffleLayer, plan, stage, cells);
-      this.playCues(plan.sounds, token);
-      this.playVoices(plan.voices, token);
-    } else if (kind === 'sleigh' && sleighVariant === 'reef-sleigh') {
-      // The holiday version of the sea: the sea folk in Santa hats, pulling presents.
-      const plan = planReefSleigh(stage, Math.random);
-      this.nameVariant(kind, 'reef-sleigh');
-      duration = plan.duration;
-      taken = playReefScene(this.shuffleLayer, plan, stage, cells);
-      this.audio.playSleighBells(1.2);
-      this.playCues(plan.sounds, token);
-      this.playVoices(plan.voices, token);
-    } else if (kind === 'sleigh') {
-      const plan = planSleighScene(stage, Math.random, sleighVariant ?? 'there-and-back');
-      this.nameVariant(kind, plan.variant);
-      duration = plan.duration;
-      taken = playSleighScene(this.shuffleLayer, plan, stage, cells);
-      this.audio.playSleighBells(1.5);
-      this.playCues(sleighSoundCues(plan), token);
-    } else if (kind === 'checkers') {
-      const plan = planCheckersScene(stage, this.variants.shuffle(kind));
-      this.nameVariant(kind, plan.variant);
-      duration = plan.duration;
-      taken = new Set<HTMLElement>();
-      playCheckersScene(this.shuffleLayer, plan, view);
-      this.playCues(plan.soundCues, token);
-    } else if (kind === 'chess') {
-      const plan = planChessScene(stage, Math.random, this.variants.shuffle(kind));
-      this.nameVariant(kind, plan.variant);
-      duration = plan.duration;
-      taken = new Set<HTMLElement>();
-      playChessScene(this.shuffleLayer, plan, view);
-      this.playCues(plan.soundCues, token);
-    } else {
-      const plan = planMechScene(stage, Math.random, this.variants.shuffle(kind));
-      this.nameVariant(kind, plan.variant);
-      duration = plan.duration;
-      taken = playMechScene(this.shuffleLayer, plan, stage, cells);
-      this.playCues(mechSoundCues(plan), token);
+    const run = SCENES[kind]({ layer: this.shuffleLayer, stage, cells, variants: this.variants });
+    const cowAt = run.cowAt ?? null;
+    this.nameVariant(kind, run.variant, cowAt !== null);
+    const { duration } = run;
+    const taken = run.play();
+    if (run.side) this.shuffleLayer.dataset.direction = run.side;
+    if (run.bells) this.audio.playSleighBells(run.bells);
+    this.playCues(run.sounds, token);
+    this.playVoices(run.voices, token);
+    if (cowAt !== null) {
+      // The moo ends just as the cow vanishes into the saucer.
+      this.mooTimer = window.setTimeout(() => {
+        if (token === this.generationToken) this.audio.playMoo();
+      }, Math.max(0, cowAt - MOO_MS));
     }
     for (const cell of taken) cell.classList.add('is-knocked');
     this.board.style.setProperty('--shuffle-total', `${duration}ms`);

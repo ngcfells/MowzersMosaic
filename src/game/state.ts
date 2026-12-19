@@ -176,10 +176,6 @@ export class GameState {
     this.bookmark = { cells: this.cells.slice(), depth: this.history.length };
   }
 
-  clearBookmark(): void {
-    this.bookmark = null;
-  }
-
   /**
    * Where play is against the bookmark: on it, past it (more moves since it was
    * set, or a different line of play), or before it (undone back behind it).
@@ -292,7 +288,4 @@ export class GameState {
     return changed;
   }
 
-  cellsAsText(): string {
-    return this.cells.join('');
-  }
 }

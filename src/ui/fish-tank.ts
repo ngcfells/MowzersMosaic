@@ -31,9 +31,6 @@ export const FISH_TANK_MS: Record<FishVariant, number> = {
   chase: 6000,
 };
 
-/** No fish crosses the board faster than this, so each one can be seen. */
-export const FISH_MIN_CROSS_MS = 3000;
-
 export interface TankFish {
   /** Where the fish enters, in page pixels. */
   x: number;

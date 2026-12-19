@@ -346,12 +346,6 @@ main {
   box-shadow: 0 18px 45px rgba(0, 0, 0, 0.08);
 }
 
-.game-head {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-}
-
 .eyebrow {
   margin: 0;
   color: var(--ink-soft);
@@ -359,31 +353,6 @@ main {
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-}
-
-.status-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-  width: 100%;
-  height: 3rem;
-  min-width: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  scrollbar-width: thin;
-}
-
-@media (max-width: 720px) {
-  .status-row {
-    height: 4rem;
-  }
-}
-
-@media (max-width: 340px) {
-  .status-row {
-    height: 5.5rem;
-  }
 }
 
 .status-text {
@@ -966,12 +935,6 @@ progress::-moz-progress-bar {
   display: block;
 }
 
-.legend-tip {
-  flex: 1 1 100%;
-  color: var(--ink-soft);
-  font-size: 1rem;
-}
-
 .toolbar {
   position: sticky;
   bottom: max(8px, env(safe-area-inset-bottom));
@@ -1102,30 +1065,6 @@ progress::-moz-progress-bar {
   color: var(--ink-soft);
   font-size: 1rem;
   text-align: center;
-}
-
-.app-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  margin-top: auto;
-  padding: 4px 2px 8px;
-  color: var(--ink-soft);
-  font-size: 1rem;
-}
-
-.link-button {
-  min-height: 44px;
-  padding: 0 4px;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font-weight: 700;
-  font-size: 1rem;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 dialog {
@@ -1508,31 +1447,6 @@ input[type='text'][aria-invalid='true'] {
 
 .music-choices .field-help {
   margin: 4px 0 8px;
-}
-
-.music-group-toggle {
-  margin: 2px 0 6px;
-  padding: 6px;
-  border-bottom: 1px solid var(--line-strong);
-}
-
-.music-group-toggle:has(input:disabled) {
-  cursor: not-allowed;
-}
-
-.music-group-toggle input[type='checkbox']:indeterminate {
-  border-color: var(--accent);
-  background: var(--accent);
-  opacity: 0.72;
-}
-
-.music-group-toggle input[type='checkbox']:indeterminate::after {
-  transform: translateX(11px);
-}
-
-.music-group-toggle input[type='checkbox']:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
 }
 
 .music-choice-list {
@@ -2021,14 +1935,6 @@ input[type='color']::-moz-color-swatch {
   justify-self: end;
 }
 
-
-
-.difficulty-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 10px;
-}
-
 /* Size and Difficulty: short help above a grid of radio buttons. */
 .choice-help {
   margin: -4px 0 2px;
@@ -2155,52 +2061,6 @@ input[type='color']::-moz-color-swatch {
   transition: none;
 }
 
-.difficulty-card {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-height: 124px;
-  padding: 12px;
-  border: 2px solid var(--line);
-  border-radius: 14px;
-  background: var(--page);
-  color: var(--ink);
-  text-align: left;
-}
-
-.difficulty-card:hover {
-  background: var(--wash);
-}
-
-.difficulty-card[aria-pressed='true'] {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
-
-.difficulty-card-name {
-  font-size: 1.15rem;
-  font-weight: 700;
-}
-
-.difficulty-card-size {
-  color: var(--ink-soft);
-  font-size: 1rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.difficulty-card-blurb {
-  color: var(--ink-soft);
-  font-size: 1rem;
-}
-
-.difficulty-card-clues {
-  margin-top: auto;
-  padding-top: 4px;
-  font-size: 1rem;
-  font-weight: 700;
-}
-
 /* No frame: the Custom card above already shows it is picked, and a frame
    (an inset shadow above all) can cross the legend text. */
 .custom-difficulty {
@@ -2253,11 +2113,6 @@ input[type='color']::-moz-color-swatch {
   font-size: 1rem;
 }
 
-.difficulty-card:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
 .custom-difficulty legend {
   padding: 0;
   margin-bottom: 8px;
@@ -2286,14 +2141,6 @@ input[type='color']::-moz-color-swatch {
 .custom-choice input[type='checkbox']:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
-}
-
-.custom-status {
-  font-weight: 700;
-}
-
-.custom-status.is-active {
-  color: var(--ink);
 }
 
 .custom-difficulty input[type='range']:disabled {

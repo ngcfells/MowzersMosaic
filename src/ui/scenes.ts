@@ -526,8 +526,6 @@ export function ufoSvg(paint = 0): string {
   );
 }
 
-export const UFO_SVG = ufoSvg(0);
-
 /** A small boxy tank, facing right, its barrel raised at the sky, a dog in the hatch. */
 export function tankSvg(paint = 0): string {
   return (
@@ -543,8 +541,6 @@ export function tankSvg(paint = 0): string {
   '</svg>'
   );
 }
-
-export const TANK_SVG = tankSvg(0);
 
 export const COW_SVG =
   '<svg viewBox="0 0 64 44" aria-hidden="true" focusable="false">' +
@@ -693,6 +689,84 @@ export function animate(
   });
 }
 
+/** A round flash, puff or burst that swells where something hits, and fades. */
+export function burst(
+  layer: HTMLElement,
+  className: string,
+  at: { x: number; y: number },
+  size: number,
+  time: number,
+  duration: number,
+  [small, full, large]: readonly [number, number, number],
+): void {
+  const element = fixedBox(className, at.x, at.y, size, size);
+  layer.append(element);
+  animate(
+    element,
+    [
+      { opacity: 0, transform: `scale(${small})` },
+      { opacity: 1, transform: `scale(${full})`, offset: 0.25 },
+      { opacity: 0, transform: `scale(${large})` },
+    ],
+    time,
+    duration,
+    'ease-out',
+  );
+}
+
+/** The usual blast. */
+export function blastAt(layer: HTMLElement, x: number, y: number, size: number, at: number): void {
+  burst(layer, 'mech-blast', { x, y }, size, at, 440, [0.15, 0.8, 1.4]);
+}
+
+/** A ray that shoots out from one point to another, holds and fades. */
+export function fireRay(
+  layer: HTMLElement,
+  className: string,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  time: number,
+  duration: number,
+  reached = 0.35,
+): void {
+  const ray = document.createElement('div');
+  ray.className = className;
+  ray.style.left = `${from.x.toFixed(1)}px`;
+  ray.style.top = `${(from.y - 2).toFixed(1)}px`;
+  ray.style.width = `${Math.hypot(to.x - from.x, to.y - from.y).toFixed(1)}px`;
+  layer.append(ray);
+  const turn = `rotate(${((Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI).toFixed(1)}deg)`;
+  animate(
+    ray,
+    [
+      { opacity: 0, transform: `${turn} scaleX(0)` },
+      { opacity: 1, transform: `${turn} scaleX(1)`, offset: reached },
+      { opacity: 0.8, transform: `${turn} scaleX(1)`, offset: 0.7 },
+      { opacity: 0, transform: `${turn} scaleX(1)` },
+    ],
+    time,
+    duration,
+  );
+}
+
+/** Something hit: it flashes bright, tips one way by `tilt` degrees, and rocks back. */
+export function jolt(body: HTMLElement, time: number, tilt: number, fill: FillMode = 'both'): void {
+  animate(
+    body,
+    [
+      { filter: 'brightness(1)', rotate: '0deg' },
+      { filter: 'brightness(2.2)', rotate: `${tilt}deg`, offset: 0.2 },
+      { filter: 'brightness(1)', rotate: `${-tilt - 2}deg`, offset: 0.6 },
+      { filter: 'brightness(1)', rotate: '0deg' },
+    ],
+    time,
+    420,
+    'linear',
+    1,
+    fill,
+  );
+}
+
 /** Saucer positions over time, as keyframes for its whole flight. */
 function ufoFrames(ufo: UfoPlan, view: Size): Keyframe[] {
   const span = ufo.exitAt - ufo.enterAt;
@@ -737,6 +811,8 @@ export function knockTile(
   at: number,
   bottom: number,
   seed: number,
+  lift = 1.1,
+  duration = 880,
 ): void {
   const copy = tileCopy(cell, tile);
   layer.append(copy);
@@ -750,13 +826,13 @@ export function knockTile(
       { transform: 'translate(0, 0) rotate(0deg) scale(1)', opacity: 1 },
       {
         offset: 0.3,
-        transform: `translate(${(dx * 0.55).toFixed(1)}px, ${(-tile.size * 1.1).toFixed(1)}px) rotate(${(spin * 0.35).toFixed(0)}deg) scale(1.05)`,
+        transform: `translate(${(dx * 0.55).toFixed(1)}px, ${(-tile.size * lift).toFixed(1)}px) rotate(${(spin * 0.35).toFixed(0)}deg) scale(1.05)`,
         opacity: 1,
       },
       { transform: `translate(${dx.toFixed(1)}px, ${fall.toFixed(1)}px) rotate(${spin}deg) scale(0.6)`, opacity: 0 },
     ],
     at,
-    880,
+    duration,
     'cubic-bezier(0.3, 0, 0.7, 1)',
   );
 }
@@ -1038,18 +1114,7 @@ export function playUfoScene(
     }
     animate(saucer, ufoFrames(ufo, stage.view), ufo.enterAt, ufo.exitAt - ufo.enterAt);
     for (const shot of plan.shots) {
-      if (shot.hitsUfo !== ufoIndex) continue;
-      animate(
-        body,
-        [
-          { filter: 'brightness(1)', rotate: '0deg' },
-          { filter: 'brightness(2.2)', rotate: '-8deg', offset: 0.2 },
-          { filter: 'brightness(1)', rotate: '6deg', offset: 0.6 },
-          { filter: 'brightness(1)', rotate: '0deg' },
-        ],
-        shot.hitAt,
-        420,
-      );
+      if (shot.hitsUfo === ufoIndex) jolt(body, shot.hitAt, -8);
     }
     animate(
       body,
@@ -1136,55 +1201,13 @@ function playUfoBattle(
       );
       animate(shell, [{ opacity: 0 }, { opacity: 1 }], 0, 1);
       animate(shell, [{ visibility: 'visible' }, { visibility: 'hidden' }], shot.hitAt, 1);
-      const puff = fixedBox('ufo-flak', shot.to.x, shot.to.y, 38, 38);
-      layer.append(puff);
-      animate(
-        puff,
-        [
-          { opacity: 0, transform: 'scale(0.2)' },
-          { opacity: 1, transform: 'scale(0.9)', offset: 0.25 },
-          { opacity: 0, transform: 'scale(1.5)' },
-        ],
-        shot.hitAt,
-        520,
-        'ease-out',
-      );
+      burst(layer, 'ufo-flak', shot.to, 38, shot.hitAt, 520, [0.2, 0.9, 1.5]);
       continue;
     }
 
-    const length = Math.hypot(shot.to.x - shot.from.x, shot.to.y - shot.from.y);
-    const angle = (Math.atan2(shot.to.y - shot.from.y, shot.to.x - shot.from.x) * 180) / Math.PI;
-    const ray = document.createElement('div');
-    ray.className = 'ufo-zap';
-    ray.style.left = `${shot.from.x.toFixed(1)}px`;
-    ray.style.top = `${(shot.from.y - 2).toFixed(1)}px`;
-    ray.style.width = `${length.toFixed(1)}px`;
-    layer.append(ray);
-    animate(
-      ray,
-      [
-        { opacity: 0, transform: `rotate(${angle.toFixed(1)}deg) scaleX(0)` },
-        { opacity: 1, transform: `rotate(${angle.toFixed(1)}deg) scaleX(1)`, offset: 0.35 },
-        { opacity: 0.8, transform: `rotate(${angle.toFixed(1)}deg) scaleX(1)`, offset: 0.7 },
-        { opacity: 0, transform: `rotate(${angle.toFixed(1)}deg) scaleX(1)` },
-      ],
-      shot.at,
-      flight + 160,
-    );
+    fireRay(layer, 'ufo-zap', shot.from, shot.to, shot.at, flight + 160);
     const size = clampTo((stage.tiles[0]?.size ?? 40) * 2, 44, 110);
-    const blast = fixedBox('mech-blast', shot.to.x, shot.to.y, size, size);
-    layer.append(blast);
-    animate(
-      blast,
-      [
-        { opacity: 0, transform: 'scale(0.15)' },
-        { opacity: 1, transform: 'scale(0.8)', offset: 0.25 },
-        { opacity: 0, transform: 'scale(1.4)' },
-      ],
-      shot.hitAt,
-      440,
-      'ease-out',
-    );
+    blastAt(layer, shot.to.x, shot.to.y, size, shot.hitAt);
     const struck = tankBodies[shot.hitsTank];
     if (struck) {
       animate(
@@ -1472,26 +1495,7 @@ export function playMechScene(
       );
     }
     if (shot.kind === 'laser') {
-      const from = shooter.muzzle;
-      const length = Math.hypot(shot.target.x - from.x, shot.target.y - from.y);
-      const angle = (Math.atan2(shot.target.y - from.y, shot.target.x - from.x) * 180) / Math.PI;
-      const beam = document.createElement('div');
-      beam.className = `mech-laser ${color}`;
-      beam.style.left = `${from.x.toFixed(1)}px`;
-      beam.style.top = `${(from.y - 2).toFixed(1)}px`;
-      beam.style.width = `${length.toFixed(1)}px`;
-      layer.append(beam);
-      animate(
-        beam,
-        [
-          { opacity: 0, transform: `rotate(${angle.toFixed(1)}deg) scaleX(0)` },
-          { opacity: 1, transform: `rotate(${angle.toFixed(1)}deg) scaleX(1)`, offset: 0.3 },
-          { opacity: 0.8, transform: `rotate(${angle.toFixed(1)}deg) scaleX(1)`, offset: 0.7 },
-          { opacity: 0, transform: `rotate(${angle.toFixed(1)}deg) scaleX(1)` },
-        ],
-        shot.at,
-        240,
-      );
+      fireRay(layer, `mech-laser ${color}`, shooter.muzzle, shot.target, shot.at, 240, 0.3);
     } else {
       const from = shooter.pod;
       const missile = fixedBox(`mech-missile ${color}`, 0, 0, 12, 5);
@@ -1522,19 +1526,7 @@ export function playMechScene(
 
     // The blast where it lands.
     const blastSize = clampTo((stage.tiles[0]?.size ?? 40) * 2.2, 50, 130);
-    const blast = fixedBox('mech-blast', shot.target.x, shot.target.y, blastSize, blastSize);
-    layer.append(blast);
-    animate(
-      blast,
-      [
-        { opacity: 0, transform: 'scale(0.15)' },
-        { opacity: 1, transform: 'scale(0.8)', offset: 0.25 },
-        { opacity: 0, transform: 'scale(1.5)' },
-      ],
-      shot.hitAt,
-      460,
-      'ease-out',
-    );
+    burst(layer, 'mech-blast', shot.target, blastSize, shot.hitAt, 460, [0.15, 0.8, 1.5]);
 
     if (shot.tile < 0) {
       const victim = bodies[shot.from === 0 ? 1 : 0];
@@ -1557,30 +1549,7 @@ export function playMechScene(
     layer.append(scorch);
     animate(scorch, [{ opacity: 0 }, { opacity: 0.85 }], shot.hitAt, 160);
 
-    const copy = tileCopy(cell, tile);
-    layer.append(copy);
-    const away = Math.sign(tile.x - shooter.x) || 1;
-    const dx = away * tile.size * (0.8 + ((shot.tile * 31) % 10) / 6);
-    const fall = Math.max(tile.size * 2, table.bottom - tile.y + tile.size);
-    const spin = away * (160 + ((shot.tile * 53) % 200));
-    animate(
-      copy,
-      [
-        { transform: 'translate(0, 0) rotate(0deg) scale(1)', opacity: 1 },
-        {
-          offset: 0.3,
-          transform: `translate(${(dx * 0.55).toFixed(1)}px, ${(-tile.size * 1.2).toFixed(1)}px) rotate(${(spin * 0.35).toFixed(0)}deg) scale(1.05)`,
-          opacity: 1,
-        },
-        {
-          transform: `translate(${dx.toFixed(1)}px, ${fall.toFixed(1)}px) rotate(${spin}deg) scale(0.6)`,
-          opacity: 0,
-        },
-      ],
-      shot.hitAt,
-      900,
-      'cubic-bezier(0.3, 0, 0.7, 1)',
-    );
+    knockTile(layer, cell, tile, shooter.x, shot.hitAt, table.bottom, shot.tile, 1.2, 900);
     // A few chips of the tile go every which way.
     for (let chip = 0; chip < 4; chip += 1) {
       const angle = ((shot.tile * 97 + chip * 91) % 360) * (Math.PI / 180);

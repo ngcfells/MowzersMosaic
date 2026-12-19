@@ -15,7 +15,6 @@ import { clamp, lerp } from '../math';
 import { knightSvg, warHorseSvg } from './critters';
 import { capybaraSvg, catKnightSvg } from './pets';
 import {
-  blastAt,
   claimNearest,
   followPath,
   playKnocks,
@@ -23,7 +22,12 @@ import {
   type PathPoint,
   type SceneKnock,
 } from './flight';
-import { animate, fixedBox, type SceneStage } from './scenes';
+import {
+  type SceneStage,
+  animate,
+  blastAt,
+  fixedBox,
+} from './scenes';
 import type { ShuffleVariant } from './variants';
 
 type Random = () => number;

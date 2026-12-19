@@ -192,9 +192,3 @@ export function difficultyName(
   return legacy?.name ?? 'Custom';
 }
 
-export function difficultyBlurb(id: DifficultyId): string {
-  if (id === 'custom') {
-    return 'Choose the board size and how many clues to keep.';
-  }
-  return getPreset(id)?.blurb ?? 'A fresh mosaic.';
-}

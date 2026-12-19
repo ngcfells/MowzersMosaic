@@ -25,6 +25,21 @@ A Bash hook rejects heredocs containing an apostrophe: write files with the Writ
 `npx playwright test -g "a|b"` can run nothing on Windows with no error; call
 `node node_modules/@playwright/test/cli.js test` and check the passed count.
 
+## Later on 2026-12-18: paw badges (deployed, `19a646f`), then a clean-up
+
+- **Paw badges**: `pawBadge()` in `pets.ts`, cat on saucers, biplanes and helicopters, dog on tanks and mechs. Helicopter
+  cats sit in the cockpit.
+- **One list of scenes** (`src/ui/scene-list.ts`): every new-puzzle scene is one entry (plan, play, extras), and
+  `playScene` in `app.ts` runs them all the same way. To add a scene, add its variants and one entry.
+- **Shared effects** in `scenes.ts`: `burst`, `blastAt`, `fireRay`, `jolt`, and `knockTile` with a lift and a length. Use
+  them instead of writing the keyframes again.
+- **Dead code removed**: `ratePuzzle`, `difficultyBlurb`, `updateTheme`, two unused `GameState` methods and 23 unused CSS
+  rules. `extreme-generator.ts` and what only it uses (`mulberry32`, `isLogicallySolvable`, `EXTREME_TIME_BUDGET_MS`, the
+  commented call in `premium.ts`) are stashed on purpose: keep them.
+- **Music** is 91.5 MB of the 92.7 MB site, all 320 kbps MP3; a track downloads only when first played. Only 7.7% could
+  go with bit-identical sound. Measured re-encodes: MP3 V2 58 MB, AAC 160k 47 MB, Opus 128k 41 MB. Not changed; the
+  owner's call. Every swap also adds the new files to the Git history for good.
+
 ## Session 2026-12-18: cats everywhere, the sea folk, no dog tail (committed, deployed)
 
 Owner asked for more cat-themed animations, trimming of near-duplicates, an abandoned-game animation, an underwater set

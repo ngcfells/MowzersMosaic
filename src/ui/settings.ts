@@ -535,12 +535,3 @@ export function applyTextSize(settings: Settings): void {
   else root.style.fontSize = `${settings.textSize}%`;
   root.dataset.textSize = String(settings.textSize);
 }
-
-export function updateTheme(settings: Settings, theme: Theme): Settings {
-  const safe = normalizeTheme(theme);
-  return {
-    ...settings,
-    theme: safe,
-    themePreset: themePresetId(safe),
-  };
-}
