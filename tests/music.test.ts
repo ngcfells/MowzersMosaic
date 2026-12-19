@@ -16,13 +16,13 @@ const LICENSE_URL = 'https://creativecommons.org/licenses/by/4.0/';
 const EXPECTED = [
   ['happy-clappy-ukulele', 'Happy Clappy Ukulele', 'Ukulele'],
   ['the-cutest-bunny', 'The Cutest Bunny', 'Sweet'],
-  ['what-a-wonderful-day', 'What a Wonderful Day', 'Sunny'],
   ['outdoors-in-summer', 'Outdoors in Summer', 'Acoustic'],
   ['le-croissant', 'Le Croissant', 'Parisian'],
   ['rendezvous', 'Rendezvous', 'Café jazz'],
   ['la-pompe-du-trompe', 'La Pompe du Trompe', 'Gypsy jazz'],
   ['streetlight-serenade', 'Streetlight Serenade', 'Smooth jazz'],
   ['merry-christmas', 'Merry Christmas', 'Holiday'],
+  ['what-a-wonderful-day', 'What a Wonderful Day', 'Sunny'],
   ['christmas-spirit', 'Christmas Spirit', 'Holiday'],
   ['magic-of-the-season', 'Magic Of The Season', 'Holiday'],
   ['frosty-forest', 'Frosty Forest', 'Winter'],
@@ -35,8 +35,8 @@ describe('music catalog', () => {
   it('has fifteen distinct tracks with their CC BY credits', () => {
     expect(MUSIC_TRACKS).toHaveLength(15);
     expect(new Set(MUSIC_TRACKS.map((track) => track.id)).size).toBe(15);
-    expect(EVERYDAY_TRACK_IDS).toHaveLength(8);
-    expect(HOLIDAY_TRACK_IDS).toEqual(EXPECTED.slice(8).map(([id]) => id));
+    expect(EVERYDAY_TRACK_IDS).toHaveLength(7);
+    expect(HOLIDAY_TRACK_IDS).toEqual(EXPECTED.slice(7).map(([id]) => id));
     expect(
       MUSIC_TRACKS.map((track) => ({
         id: track.id,

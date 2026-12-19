@@ -7,7 +7,7 @@ CC BY-SA 4.0 license for Mowzer’s Mosaic. Each keeps the license stated here.
 
 ## Music
 
-Fifteen tracks (eight everyday, seven for the holidays) by **Shane Ivers** from Silverman Sound Studios (<https://www.silvermansound.com>):
+Fifteen tracks (seven everyday, eight for the holidays) by **Shane Ivers** from Silverman Sound Studios (<https://www.silvermansound.com>):
 
 - Author: Shane Ivers
 - License: [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)
@@ -18,13 +18,13 @@ Tracks included:
 
 1. Happy Clappy Ukulele © 2016 Shane Ivers — <https://www.silvermansound.com/free-music/happy-clappy-ukulele>
 2. The Cutest Bunny © 2016 Shane Ivers — <https://www.silvermansound.com/free-music/the-cutest-bunny>
-3. What a Wonderful Day © 2016 Shane Ivers — <https://www.silvermansound.com/free-music/what-a-wonderful-day>
-4. Outdoors in Summer © 2020 Shane Ivers — <https://www.silvermansound.com/free-music/outdoors-in-summer>
-5. Le Croissant © 2024 Shane Ivers — <https://www.silvermansound.com/free-music/le-croissant>
-6. Rendezvous © 2016 Shane Ivers — <https://www.silvermansound.com/free-music/rendezvous>
-7. La Pompe du Trompe © 2016 Shane Ivers — <https://www.silvermansound.com/free-music/la-pompe-du-trompe>
-8. Streetlight Serenade © 2023 Shane Ivers — <https://www.silvermansound.com/free-music/streetlight-serenade>
-9. Merry Christmas © 2016 Shane Ivers — <https://www.silvermansound.com/free-music/merry-christmas>
+3. Outdoors in Summer © 2020 Shane Ivers — <https://www.silvermansound.com/free-music/outdoors-in-summer>
+4. Le Croissant © 2024 Shane Ivers — <https://www.silvermansound.com/free-music/le-croissant>
+5. Rendezvous © 2016 Shane Ivers — <https://www.silvermansound.com/free-music/rendezvous>
+6. La Pompe du Trompe © 2016 Shane Ivers — <https://www.silvermansound.com/free-music/la-pompe-du-trompe>
+7. Streetlight Serenade © 2023 Shane Ivers — <https://www.silvermansound.com/free-music/streetlight-serenade>
+8. Merry Christmas © 2016 Shane Ivers — <https://www.silvermansound.com/free-music/merry-christmas>
+9. What a Wonderful Day © 2016 Shane Ivers — <https://www.silvermansound.com/free-music/what-a-wonderful-day>
 10. Christmas Spirit © 2016 Shane Ivers — <https://www.silvermansound.com/free-music/christmas-spirit>
 11. Magic Of The Season © 2020 Shane Ivers — <https://www.silvermansound.com/free-music/magic-of-the-season>
 12. Frosty Forest © 2018 Shane Ivers — <https://www.silvermansound.com/free-music/frosty-forest>

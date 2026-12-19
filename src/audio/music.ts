@@ -49,13 +49,14 @@ function shaneIvers(
 export const MUSIC_TRACKS: MusicTrack[] = [
   shaneIvers('happy-clappy-ukulele', 'Happy Clappy Ukulele', 'Ukulele', '3:09'),
   shaneIvers('the-cutest-bunny', 'The Cutest Bunny', 'Sweet', '2:53'),
-  shaneIvers('what-a-wonderful-day', 'What a Wonderful Day', 'Sunny', '3:09'),
   shaneIvers('outdoors-in-summer', 'Outdoors in Summer', 'Acoustic', '2:39'),
   shaneIvers('le-croissant', 'Le Croissant', 'Parisian', '2:11'),
   shaneIvers('rendezvous', 'Rendezvous', 'Café jazz', '2:09'),
   shaneIvers('la-pompe-du-trompe', 'La Pompe du Trompe', 'Gypsy jazz', '2:18'),
   shaneIvers('streetlight-serenade', 'Streetlight Serenade', 'Smooth jazz', '2:54'),
   shaneIvers('merry-christmas', 'Merry Christmas', 'Holiday', '3:09', true),
+  // The same recording as Merry Christmas under other parts, so it belongs with the holiday tracks.
+  shaneIvers('what-a-wonderful-day', 'What a Wonderful Day', 'Sunny', '3:09', true),
   shaneIvers('christmas-spirit', 'Christmas Spirit', 'Holiday', '2:13', true),
   shaneIvers('magic-of-the-season', 'Magic Of The Season', 'Holiday', '2:46', true),
   shaneIvers('frosty-forest', 'Frosty Forest', 'Winter', '2:51', true),
