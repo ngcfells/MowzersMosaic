@@ -25,25 +25,26 @@ import { buildNeighborhoods, CLEAR, FILLED, UNKNOWN, type Neighborhoods } from '
  *
  * - light: 1 to 3 Tier 1 overlaps in every cycle, no Tier 2.
  * - steady: more Tier 1 overlaps, or a few with one or two Tier 2 (the audit's Challenging rank).
- * - heavy: many overlaps (the audit's Extreme rank). No level makes these now; old seeds still replay.
+ * - heavy: many overlaps (the audit's Extreme rank).
  * - gap: 1 to 2 Tier 2 overlaps in every cycle.
  */
 export type OverlapRecipe = 'light' | 'steady' | 'heavy' | 'gap';
 
-export type OverlapLevel = 'challenging' | 'extreme' | 'insane';
-export const OVERLAP_LEVELS: readonly OverlapLevel[] = ['challenging', 'extreme', 'insane'];
+export type OverlapLevel = 'thoughtful' | 'challenging' | 'extreme' | 'insane';
+export const OVERLAP_LEVELS: readonly OverlapLevel[] = ['thoughtful', 'challenging', 'extreme', 'insane'];
 
-/** The recipe each level uses. On 2026-12-19 light moved from Thoughtful to Challenging, and steady to Extreme. */
+/** The recipe each level uses. */
 export const LEVEL_RECIPES: Record<OverlapLevel, OverlapRecipe> = {
-  challenging: 'light',
-  extreme: 'steady',
+  thoughtful: 'light',
+  challenging: 'steady',
+  extreme: 'heavy',
   insane: 'gap',
 };
 
 /** The level a recipe's boards are named for, for boards rebuilt from a seed. */
 export const RECIPE_LEVELS: Record<OverlapRecipe, OverlapLevel> = {
-  light: 'challenging',
-  steady: 'extreme',
+  light: 'thoughtful',
+  steady: 'challenging',
   heavy: 'extreme',
   gap: 'insane',
 };

@@ -97,11 +97,11 @@ Keyboard: arrow keys move, Home/End jump. Enter or Space does what a tap does, X
 
 ## Puzzle making
 
-The puzzle maker runs in a background worker so the screen does not freeze. Relaxing and Thoughtful boards use the hexadecimal Mosaic method. Challenging, Extreme and Insane boards use the overlap method. Both run at any board size from 5 to 30 squares each way.
+The puzzle maker runs in a background worker so the screen does not freeze. Relaxing boards use the hexadecimal Mosaic method. Thoughtful, Challenging, Extreme and Insane boards use the overlap method. Both run at any board size from 5 to 30 squares each way.
 
 ### Hexadecimal Mosaic method
 
-This is the method used for Relaxing, Thoughtful, the daily mosaic and the clue-amount option. Relaxing and Thoughtful differ in how many squares follow from one clue alone: a new Thoughtful board has few of them. A fresh board gets 30 hex characters from the device's secure random source, and those characters drive a random stream. The daily mosaic uses this hexadecimal method with a fixed seed from the player's own calendar date, so the same date always gives the same board for everyone on that day, in every time zone.
+This is the method used for Relaxing, the daily mosaic and the clue-amount option. A fresh board gets 30 hex characters from the device's secure random source, and those characters drive a random stream. The daily mosaic uses this hexadecimal method with a fixed seed from the player's own calendar date, so the same date always gives the same board for everyone on that day, in every time zone.
 
 1. Every square is filled or clear by one coin toss, so about half the squares are filled.
 2. It writes a clue in every square: the count of filled squares in its 3 × 3 block.
@@ -109,14 +109,14 @@ This is the method used for Relaxing, Thoughtful, the daily mosaic and the clue-
 4. It hides clues that did no work. It then hides more clues one at a time, in a random order, while plain counting still finishes the board. When a clue amount is set, hiding stops near that amount.
 5. It checks the finished board again.
 
-### Overlap method (Challenging, Extreme, Insane)
+### Overlap method (Thoughtful, Challenging, Extreme, Insane)
 
-Plain counting finishes every Relaxing and Thoughtful board. The higher levels need the player to compare two clues whose 3 x 3 blocks overlap. A Tier 1 step compares two touching clues; a Tier 2 step compares clues two squares apart. The rule: if clue A needs N more filled squares than clue B and A has exactly N unknown squares of its own, A's own squares are filled and B's own are clear.
+Plain counting finishes every Relaxing board. The higher levels need the player to compare two clues whose 3 x 3 blocks overlap. A Tier 1 step compares two touching clues; a Tier 2 step compares clues two squares apart. The rule: if clue A needs N more filled squares than clue B and A has exactly N unknown squares of its own, A's own squares are filled and B's own are clear.
 
 1. It starts from the smallest board plain counting can finish, then hides more clues in random order.
 2. A hide is kept only while plain counting plus Tier 1 and Tier 2 steps still finish the board within a budget set by the level, so the answer stays unique.
-3. The finished board is audited in three scan cycles and kept only if its Tier 1 and Tier 2 counts match the level. Challenging: 1 to 3 Tier 1 steps. Extreme: more Tier 1 steps, or fewer Tier 1 steps plus Tier 2. Insane: 1 to 2 Tier 2 steps in every cycle.
-4. Seeds carry a recipe letter after the size (`10x16c#...`: `t` Challenging, `c` Extreme, `i` Insane, and `e` for the heavier Extreme boards made before 2026-12-19), so a seed always replays the same board. The letters are from older level names and must not change. The hint button offers an overlap hint (it highlights both clues) before the what-if hint.
+3. The finished board is audited in three scan cycles and kept only if its Tier 1 and Tier 2 counts match the level. Thoughtful: 1 to 3 Tier 1 steps. Challenging and Extreme: more Tier 1 steps, or fewer Tier 1 steps plus Tier 2. Insane: 1 to 2 Tier 2 steps in every cycle.
+4. Seeds carry a level letter after the size (`10x16e#...`: t, c, e, i), so a seed replays the same board. The hint button offers an overlap hint (it highlights both clues) before the what-if hint.
 
 ### Old Extreme generation method (not used)
 
@@ -131,7 +131,7 @@ this generator are commented out. It is kept for reference and its own tests.
 
 After a win, the app shows a Logic score from 1 to 10 when the logic score option is on. The board sets the starting difficulty: size, clue density and Taf level. The score then moves up or down with solve time, wrong marks, extra marks, hints and checks. A wrong mark, including one from a slide, does not count if you fix or undo it within 3 seconds. A clean, fast solve of a hard board scores higher than the same solve of a small, easy board.
 
-The puzzle menu picks a size and a level. The sizes follow the 10:16 phone ratio: Small 6×10, Medium 8×13, Large 10×16 and Extra large 12×19 (odd heights are rounded to the nearest whole square), plus Custom, 6 to 30 squares wide and 6 to 30 squares high in any rectangle. The levels are Relaxing, Thoughtful, Challenging, Extreme and Insane, and any size works at any level (a Small Extreme, an Extra large Relaxing). Relaxing and Thoughtful are set by the board's measured step mix; the other three by how many clue-comparison (overlap) steps the board needs, not by its clue count. A new device starts on Large · Relaxing. Custom can also **Set the clue amount myself** (40% to 65%), which turns the levels off for that board. The app saves the last size, level and custom values; New puzzle keeps the size and level. Best times are kept per size and level. Large boards can need a moment; a progress panel with Cancel appears if generation is slow.
+The puzzle menu picks a size and a level. The sizes follow the 10:16 phone ratio: Small 6×10, Medium 8×13, Large 10×16 and Extra large 12×19 (odd heights are rounded to the nearest whole square), plus Custom, 6 to 30 squares wide and 6 to 30 squares high in any rectangle. The levels are Relaxing, Thoughtful, Challenging, Extreme and Insane, and any size works at any level (a Small Extreme, an Extra large Relaxing). Relaxing is set by the board's measured step mix; the other four by how many clue-comparison (overlap) steps the board needs, not by its clue count. A new device starts on Large · Relaxing. Custom can also **Set the clue amount myself** (40% to 65%), which turns the levels off for that board. The app saves the last size, level and custom values; New puzzle keeps the size and level. Best times are kept per size and level. Large boards can need a moment; a progress panel with Cancel appears if generation is slow.
 
 ## Accessibility
 

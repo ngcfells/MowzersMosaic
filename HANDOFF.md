@@ -8,6 +8,8 @@ old address, `bcbca22` or older, and moves them on their next open or Check for 
 origin, so also the saves, except that an iPhone home-screen app keeps its own storage. Delete that repo once no old copies are left). Storage keys keep the old `mosaic-plus-…` names on purpose, so saves on the same address survive;
 `src/game/daily-frozen.ts` is untouched. Also fixed: the Daily card help text lost contrast on hover.
 
+**Difficulty benchmark (owner, 2026-12-19): `docs/difficulty-benchmark.md`.** Measure any level change against it; a test guards it.
+
 Live: https://ngcfells.github.io/MowzersMosaic/ (last deployed 2026-12-18; a deploy
 shows in one to five minutes, see `/version.json`). `git push origin main` pushes to GitHub and the GitLab mirror together (origin has
 both push URLs).
@@ -27,13 +29,15 @@ A Bash hook rejects heredocs containing an apostrophe: write files with the Writ
 
 ## 2026-12-19: difficulty levels moved one step, calmer joust, quieter planes
 
-- **Levels** (owner: "our current Thoughtful should be our Challenging"): Thoughtful is now a counting board with few easy
-  starts (`THOUGHTFUL_SEARCH`, one-step share up to 8%); Challenging is the old Thoughtful, Extreme is the old Challenging,
-  Insane keeps the owner's rule (1 to 2 Tier 2 in every cycle). Nothing makes the old Extreme boards now. The Daily is untouched.
+- **Levels: the move was undone the same day** (owner: go forward from the day's starting point). Thoughtful `light`,
+  Challenging `steady`, Extreme `heavy`, Insane `gap`, Relaxing the only counting level, as in ebaa964. Measured at 6x10,
+  100 boards a level: while moved, Thoughtful took as many looks as Challenging; in the restored levels Insane is easier
+  than Extreme (it beats it 22% of the time), which is still open. The Daily was never touched.
 - The maker works by **recipe** (`light`, `steady`, `heavy`, `gap` in `overlaps.ts`), and `LEVEL_RECIPES` says which level uses
   which. A recipe and its seed letter (t, c, e, i) must never change: old seeds rebuild from them (`OLD_SEEDS` in
   `tests/overlap-levels.test.ts`). To move the levels again, change only `LEVEL_RECIPES` and `RECIPE_LEVELS`.
-- Best times follow their boards (`moveOldLevels` in `scores.ts`; stored times carry `bands: 2`), and so do saved games.
+- Best times saved while moved (`bands: 2`) get their names back on load (`undoMovedLevels` in `scores.ts`), and saved games
+  take the level of their seed's recipe.
 - Fixed: a typed seed lost its recipe letter and opened a different board.
 - **Win stamp**: rings and letters in the ink furthest from the theme's hues, the rest see-through (the owner found a solid badge sticker-like) (`stampInk` in `theme.ts`,
   `--stamp-ink`), up for 5 s (was 1.4).

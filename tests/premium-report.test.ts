@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { measureDepth } from '../src/game/depth';
 import {
   LEVEL_TARGETS,
-  THOUGHTFUL_SEARCH,
   TAF_LEVELS,
   TAF_LEVEL_NAMES,
   generatePremiumBoard,
+  mixFitsLevel,
+  type TafLevel,
 } from '../src/game/premium';
 import {
   HEIGHT,
@@ -82,13 +83,15 @@ describe('premium level report', () => {
           .padStart(8, '0')}7f5c1d9b2e4f60a8c6d2e4`;
         const board = generatePremiumBoard({ level, seed, timeBudgetMs: 8000 });
         const report = board.report;
+        const check = mixFitsLevel(report, LEVEL_TARGETS[level]);
         const fill = Math.round(
           (board.puzzle.solution.filter((value) => value === 1).length /
             board.puzzle.solution.length) *
             100,
         );
-        // True when the band search (Relaxing, Thoughtful) or the overlap audit (the rest) accepts the board.
-        const inLevel = board.fits;
+        // Relaxing is judged by its one-step band. The other levels are overlap boards: the generator only
+        // returns one that the overlap audit accepts for the level, so board.fits is their test.
+        const inLevel = level === 'relaxing' ? check.fits : board.fits;
         if (!inLevel) {
           misses += 1;
           levelMisses += 1;
@@ -114,9 +117,15 @@ describe('premium level report', () => {
     expect(misses).toBe(0);
   }, 900_000);
 
-  it('keeps the counting bands in order, with no gap between them', () => {
-    const { relaxing, thoughtful } = LEVEL_TARGETS;
-    expect(relaxing.oneMin).toBeCloseTo(thoughtful.oneMax + 0.1, 5);
-    expect(THOUGHTFUL_SEARCH.oneMax).toBeLessThanOrEqual(thoughtful.oneMax);
+  it('keeps every level band in her order: easier levels settle more cells in one step', () => {
+    // Insane has no band of its own (it is an overlap level), so the band order covers the first four.
+    const order = TAF_LEVELS.filter((level) => level !== 'insane') as TafLevel[];
+    for (let index = 1; index < order.length; index += 1) {
+      const easier = LEVEL_TARGETS[order[index - 1] as TafLevel];
+      const harder = LEVEL_TARGETS[order[index] as TafLevel];
+      expect(easier.oneMin).toBeGreaterThan(harder.oneMin);
+      expect(easier.oneMax).toBeGreaterThan(harder.oneMax);
+      expect(easier.oneMin).toBeCloseTo(harder.oneMax + 0.1, 5);
+    }
   });
 });

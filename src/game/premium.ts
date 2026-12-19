@@ -13,6 +13,7 @@ import {
 import { buildNeighborhoods, countSolutions, type Neighborhoods } from './solver';
 import {
   TAF_BOARD,
+  TAF_LEVELS,
   TAF_LEVEL_NAMES,
   timeBudgetFor,
   type TafLevel,
@@ -27,9 +28,9 @@ import {
 import { clampBoardSize, presetIdForSize, type Puzzle } from './types';
 
 /**
- * The levels. Relaxing and Thoughtful are counting boards, told apart by their
- * measured step mix, not by their clue count. Challenging and up are overlap
- * boards. All of them start from the hexadecimal Mosaic maker. User-facing level choices go through generateTafBoard below.
+ * The levels. A board is placed in a level by its measured
+ * step mix, not by its clue count. They all start from the hexadecimal Mosaic
+ * maker. User-facing level choices go through generateTafBoard below.
  */
 export { TAF_LEVELS, TAF_LEVEL_NAMES, isTafLevel, type TafLevel } from './taf-levels';
 
@@ -43,28 +44,21 @@ export interface LevelTarget {
   oneMax: number;
 }
 
-/** The levels plain counting finishes. */
-export type CountingLevel = Exclude<TafLevel, OverlapLevel>;
-
 /**
- * The bands of the counting levels, as slices of the one-step share of the
- * hexadecimal Mosaic maker: the share of squares that fall to one clue alone.
- * On 10x16 boards it runs from 2.5% to 28.8%. Together the two bands hold
- * every counting board, so an old seed always has a name.
+ * Taf's bands, as slices of the one-step share of the hexadecimal Mosaic maker.
+ * The share of squares that fall to one clue alone decides the band. On 10x16
+ * boards it ran from 2.5% to 28.8%, and her premium example (618184324877093)
+ * sits at 7.5%, the low (easier) end of Challenging, just under Thoughtful.
+ * A player's Extreme choice is a board from the Extreme band.
  */
-export const LEVEL_TARGETS: Record<CountingLevel, LevelTarget> = {
+export const LEVEL_TARGETS: Record<TafLevel, LevelTarget> = {
   relaxing: { oneMin: 12.5, oneMax: 100 },
-  thoughtful: { oneMin: 0, oneMax: 12.4 },
+  thoughtful: { oneMin: 7.6, oneMax: 12.4 },
+  challenging: { oneMin: 4.5, oneMax: 7.5 },
+  extreme: { oneMin: 0, oneMax: 4.4 },
+  // Insane has no band of its own: its boards come from the overlap maker. This is only the fallback band.
+  insane: { oneMin: 0, oneMax: 4.4 },
 };
-
-/**
- * What the search for a new Thoughtful board accepts: the harder part of its
- * band, so the board is clearly a step up from Relaxing.
- */
-export const THOUGHTFUL_SEARCH: LevelTarget = { oneMin: 0, oneMax: 8 };
-
-/** The smallest share a small board can have is brought down to this, on the 10x16 scale. */
-const SMALL_BOARD_FLOOR = 4.4;
 
 /**
  * The typical one-step share for a board of this size, in percent. Interior
@@ -82,8 +76,8 @@ const TAF_TYPICAL = typicalOneShare(TAF_BOARD.width, TAF_BOARD.height);
  * Bring a board's one-step share onto the 10x16 scale, so the level bands mean
  * the same thing at every board size. A corner clue covers four cells, so a
  * small board has a smallest possible share of 400 / cells. That floor is
- * mapped well inside the Thoughtful band instead of leaving a small board
- * with no Thoughtful boards at all.
+ * mapped inside the Extreme band instead of leaving a small board with no
+ * Extreme boards at all.
  */
 function sizeAdjustedOneShare(report: DepthReport): number {
   const total = report.width * report.height;
@@ -91,7 +85,7 @@ function sizeAdjustedOneShare(report: DepthReport): number {
   const floor = 400 / total;
   const scale = Math.min(
     TAF_TYPICAL / typicalOneShare(report.width, report.height),
-    SMALL_BOARD_FLOOR / floor,
+    LEVEL_TARGETS.extreme.oneMax / floor,
   );
   return Math.round((report.bandPercent[0] ?? 0) * scale * 10) / 10;
 }
@@ -117,9 +111,9 @@ export function mixFitsLevel(report: DepthReport, target: LevelTarget): MixCheck
   return { fits: true, reason: 'in band' };
 }
 
-/** The counting level whose band a mix sits in, or null when the clues contradict each other. */
-export function levelForReport(report: DepthReport): CountingLevel | null {
-  for (const level of ['relaxing', 'thoughtful'] as const) {
+/** The level whose band a mix sits in, or null when it fits none. */
+export function levelForReport(report: DepthReport): TafLevel | null {
+  for (const level of TAF_LEVELS) {
     if (mixFitsLevel(report, LEVEL_TARGETS[level]).fits) return level;
   }
   return null;
@@ -194,7 +188,7 @@ function boardFromSeed(
   const level = levelForReport(report);
   return {
     puzzle,
-    level: level ?? 'thoughtful',
+    level: level ?? 'extreme',
     measuredLevel: level,
     seed,
     seedText: formatSeed(width, height, seed),
@@ -222,12 +216,7 @@ export function generatePremiumBoard(options: PremiumOptions): PremiumBoard {
   let seed =
     given?.seed ??
     (typeof options.seed === 'number' ? seedTextFromNumber(options.seed) : randomSeedText());
-  const target =
-    options.level === 'relaxing'
-      ? LEVEL_TARGETS.relaxing
-      : options.level === 'thoughtful'
-        ? THOUGHTFUL_SEARCH
-        : HARDEST_COUNTING;
+  const target = LEVEL_TARGETS[options.level];
   const maxAttempts = Math.max(1, options.maxAttempts ?? MAX_ATTEMPTS);
   const budget = Math.max(
     400,
@@ -240,8 +229,8 @@ export function generatePremiumBoard(options: PremiumOptions): PremiumBoard {
   let fallback: PremiumBoard | null = null;
   let fallbackDistance = Number.POSITIVE_INFINITY;
 
-  // Challenging and up need overlaps: the overlap maker tries seeds until one gives a board the audit accepts.
-  // Some small boards are rare, so this search is bounded by time, not by maxAttempts.
+  // Thoughtful and up need overlaps: the overlap maker tries seeds until one gives a board the audit accepts.
+  // Small Extreme is the rarest (about 1 seed in 33), so this search is bounded by time, not by maxAttempts.
   if (isOverlapLevel(options.level)) {
     let trySeed = seed;
     for (let attempt = 1; attempt <= OVERLAP_MAX_ATTEMPTS; attempt += 1) {
@@ -281,9 +270,6 @@ export function generatePremiumBoard(options: PremiumOptions): PremiumBoard {
 }
 
 const OVERLAP_MAX_ATTEMPTS = 50_000;
-
-/** What an overlap level falls back on when it runs out of time: the counting board with the fewest easy squares. */
-const HARDEST_COUNTING: LevelTarget = { oneMin: 0, oneMax: 0 };
 
 function isOverlapLevel(level: TafLevel): level is OverlapLevel {
   return (OVERLAP_LEVELS as readonly string[]).includes(level);

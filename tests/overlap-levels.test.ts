@@ -14,11 +14,11 @@ import { CELL_CLEAR, CELL_FILLED, GameState } from '../src/game/state';
 import { buildNeighborhoods, CLEAR, FILLED, UNKNOWN } from '../src/game/solver';
 
 const SEED = '3a7f5c1d9b2e4f60a8c6d2e4f0b1c3';
-const CODES: Record<OverlapLevel, string> = { challenging: 't', extreme: 'c', insane: 'i' };
-/** Made by the app before the levels moved on 2026-12-19. These must never change. */
+const CODES: Record<OverlapLevel, string> = { thoughtful: 't', challenging: 'c', extreme: 'e', insane: 'i' };
+/** Seeds made on 2026-12-19, one for each recipe. Their boards must never change. */
 const OLD_SEEDS = [
-  { seedText: '6x10t#878b96cff9fa66bac18fd8f4f353ee', level: 'challenging', clues: '.3.44........2222.3..12.4.4..1....3.4..23.4...304.7.5...6...' },
-  { seedText: '6x10c#878b96cff9fa66bac18fd8f4f353ee', level: 'extreme', clues: '.3.44........2222.3..12.4.4..1......4..23.4...304.7.5...6...' },
+  { seedText: '6x10t#878b96cff9fa66bac18fd8f4f353ee', level: 'thoughtful', clues: '.3.44........2222.3..12.4.4..1....3.4..23.4...304.7.5...6...' },
+  { seedText: '6x10c#878b96cff9fa66bac18fd8f4f353ee', level: 'challenging', clues: '.3.44........2222.3..12.4.4..1......4..23.4...304.7.5...6...' },
   { seedText: '6x10e#2152ab2fad5e69c4eec6eec0250a23', level: 'extreme', clues: '.6......634..864..6.6...5.657.....8.44.6....3.6.4..66...2...' },
   { seedText: '6x10i#3d3a482e4cbfcccb81a2774687897e', level: 'insane', clues: '4........8.64.4..62...4..5.4..3.5..13..42.2.5.4.2.565....6..' },
 ] as const;
@@ -114,10 +114,11 @@ describe('overlap levels on every size', () => {
       }
       return mean(totals);
     };
+    expect(overlaps('thoughtful')).toBeLessThan(overlaps('challenging'));
     expect(overlaps('challenging')).toBeLessThan(overlaps('extreme'));
   }, 120_000);
 
-  it('still replays seeds from before the levels moved, clue for clue, under the new names', () => {
+  it('always replays a seed clue for clue, under the level of its recipe', () => {
     for (const { seedText, level, clues } of OLD_SEEDS) {
       const board = replayPremiumBoard(seedText);
       expect(board.level, seedText).toBe(level);

@@ -81,8 +81,8 @@ function isPuzzle(value: unknown): value is Puzzle {
 }
 
 /**
- * A saved overlap board takes the level its recipe belongs to now, so a board saved before the levels moved
- * (2026-12-19) shows the same name as a replay of its seed.
+ * A saved overlap board takes the level its recipe belongs to, so a board saved while the levels were moved
+ * (part of 2026-12-19) shows the same name as a replay of its seed.
  */
 function withCurrentLevel(puzzle: Puzzle): Puzzle {
   const recipe = typeof puzzle.seedText === 'string' ? parseSeedText(puzzle.seedText)?.recipe : undefined;

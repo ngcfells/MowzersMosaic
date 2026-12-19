@@ -92,12 +92,12 @@ describe('hexadecimal generator', () => {
       if (width === 10) expect(extreme.puzzle.levelName).toBe('Extreme');
       // Extreme is an overlap board: its seed carries the level code, and the overlap steps finish it,
       // which proves it has exactly one answer.
-      expect(extreme.puzzle.seedText).toMatch(new RegExp(`^${width}x${height}c#[0-9a-f]{30}$`));
+      expect(extreme.puzzle.seedText).toMatch(new RegExp(`^${width}x${height}e#[0-9a-f]{30}$`));
       expect(extreme.puzzle.width).toBe(width);
       expect(extreme.puzzle.height).toBe(height);
       const audit = auditBoard(extreme.puzzle.clues, extreme.puzzle.solution, width, height);
       expect(audit.anyStall).toBe(false);
-      expect(auditMisses('steady', audit)).toBeNull();
+      expect(auditMisses('heavy', audit)).toBeNull();
     }
 
     const thoughtful = generateTafBoard({
@@ -108,7 +108,7 @@ describe('hexadecimal generator', () => {
     });
     expect(thoughtful.method).toBe('hex');
     expect(thoughtful.puzzle.tafLevel).toBe('thoughtful');
-    expect(thoughtful.puzzle.seedText).toMatch(/^10x16#[0-9a-f]{30}$/);
+    expect(thoughtful.puzzle.seedText).toMatch(/^10x16t#[0-9a-f]{30}$/);
     expect(thoughtful.puzzle.clueRatio).toBeGreaterThan(0.2);
   }, 60_000);
 

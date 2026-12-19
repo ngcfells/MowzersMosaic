@@ -54,19 +54,23 @@ export const MAX_STORED_SCORES = 200;
 const SCORES_KEY = 'mosaic-plus-scores-v1';
 const HANDLE_KEY = 'mosaic-plus-handle-v1';
 
-/** Stored with each time, so times from before the levels moved (2026-12-19) can be told apart. */
-const BANDS = 2;
-/** Where the boards of an older time are now. Extreme and Insane times stay where they are. */
-const MOVED_LEVELS: Record<string, TafLevel> = { thoughtful: 'challenging', challenging: 'extreme' };
+/** The mark on times saved while the levels were moved one step up, for part of 2026-12-19. */
+const MOVED_BANDS = 2;
+const MOVED_AT = Date.parse('2026-12-19T19:50:39Z');
 
-/** Move times saved under the old levels to the level the same boards have now. */
-function moveOldLevels(value: unknown): unknown {
+/**
+ * Give times saved while the levels were moved the names their boards have again. A time set before the move that
+ * reads Extreme may have been Challenging or Extreme, so it stays Extreme.
+ */
+function undoMovedLevels(value: unknown): unknown {
   if (!Array.isArray(value)) return value;
   return value.map((raw: unknown) => {
     if (!raw || typeof raw !== 'object') return raw;
-    const entry = raw as { bands?: unknown; level?: unknown };
-    if (entry.bands === BANDS || typeof entry.level !== 'string') return raw;
-    return { ...entry, level: MOVED_LEVELS[entry.level] ?? entry.level };
+    const entry = raw as { bands?: unknown; level?: unknown; createdAt?: unknown };
+    if (entry.bands !== MOVED_BANDS) return raw;
+    if (entry.level === 'challenging') return { ...entry, level: 'thoughtful' };
+    const setAfter = typeof entry.createdAt === 'number' && entry.createdAt >= MOVED_AT;
+    return entry.level === 'extreme' && setAfter ? { ...entry, level: 'challenging' } : raw;
   });
 }
 
@@ -282,7 +286,7 @@ export function normalizeScores(value: unknown): ScoreEntry[] {
 }
 
 export function loadScores(storage: ScoreStorage | null = browserStorage()): ScoreEntry[] {
-  return normalizeScores(moveOldLevels(readJson(SCORES_KEY, storage)));
+  return normalizeScores(undoMovedLevels(readJson(SCORES_KEY, storage)));
 }
 
 export function saveScores(
@@ -290,8 +294,7 @@ export function saveScores(
   storage: ScoreStorage | null = browserStorage(),
 ): boolean {
   // The game stays playable, but the caller must not claim a saved score.
-  const stored = trimScores(entries).map((entry) => ({ ...entry, bands: BANDS }));
-  return writeJson(SCORES_KEY, stored, storage);
+  return writeJson(SCORES_KEY, trimScores(entries), storage);
 }
 
 export function loadHandle(storage: ScoreStorage | null = browserStorage()): string {

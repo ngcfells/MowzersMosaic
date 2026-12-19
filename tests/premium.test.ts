@@ -6,7 +6,6 @@ import {
   formatSeed,
   generatePremiumBoard,
   generateTafBoard,
-  THOUGHTFUL_SEARCH,
   levelForReport,
   mixFitsLevel,
   nextSeedText,
@@ -78,8 +77,8 @@ describe('board generator', () => {
     expect(timeBudgetFor(30, 30)).toBeGreaterThanOrEqual(100_000);
   });
 
-  // Relaxing and Thoughtful are counting boards, told apart by their one-step band. The rest are overlap boards.
-  for (const level of ['relaxing', 'thoughtful'] as const) {
+  // Only Relaxing is still made by its one-step band. Thoughtful and up are overlap boards (see below).
+  for (const level of ['relaxing'] as const) {
     it(`makes ${level} boards that fit the measured band`, () => {
       const neighborhoods = buildNeighborhoods(10, 16);
       for (const base of SEEDS) {
@@ -109,18 +108,11 @@ describe('board generator', () => {
     }, 120_000);
   }
 
-  it('makes new Thoughtful boards clearly harder than Relaxing', () => {
-    expect(THOUGHTFUL_SEARCH.oneMax).toBeLessThan(LEVEL_TARGETS.relaxing.oneMin - 2);
-    for (const base of SEEDS) {
-      const board = generatePremiumBoard({ level: 'thoughtful', seed: base, timeBudgetMs: 8000 });
-      expect(mixFitsLevel(board.report, THOUGHTFUL_SEARCH).fits).toBe(true);
-    }
-  }, 60_000);
-
-  it('names her premium board Thoughtful: plain counting finishes it', () => {
+  it('puts her premium board at the low (easier) end of Challenging', () => {
     const report = measureDepth(TAF_PREMIUM_CLUES, WIDTH, HEIGHT);
     expect(report.bandPercent[0]).toBe(7.5);
-    expect(levelForReport(report)).toBe('thoughtful');
+    expect(levelForReport(report)).toBe('challenging');
+    expect(LEVEL_TARGETS.challenging.oneMax).toBe(7.5);
   });
 
   it('keeps the bands working on boards of different sizes', () => {
@@ -135,7 +127,7 @@ describe('board generator', () => {
     ];
     for (const [width, height] of sizes) {
       const neighborhoods = buildNeighborhoods(width, height);
-      for (const [index, level] of (['relaxing', 'thoughtful'] as const).entries()) {
+      for (const [index, level] of (['relaxing'] as const).entries()) {
         const seed = `${((width * 1000 + height + index * 7) * 0x1000000)
           .toString(16)
           .padStart(8, '0')}7f5c1d9b2e4f60a8c6d2e4`.slice(0, 30);

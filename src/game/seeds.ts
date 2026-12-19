@@ -13,10 +13,10 @@ export const SEED_LENGTH = 30;
 const SEED_PATTERN = new RegExp(`^[0-9a-f]{${SEED_LENGTH}}$`);
 
 /**
- * Boards that need overlaps (Challenging and up) carry a one-letter recipe code after the size, like
+ * Boards that need overlaps (Thoughtful and up) carry a one-letter recipe code after the size, like
  * "10x16e#3a7f…". The same seed text gives a different board with each recipe, so the code is part of the seed.
  * The letters are the initials of the level names the recipes had first; they stay, so old seeds keep working.
- * Seeds without a code (every seed made before overlap boards, and all counting boards) rebuild as they always did.
+ * Seeds without a code (every seed made before overlap boards, and Relaxing boards) rebuild as they always did.
  */
 const SEED_RECIPE_CODES: Record<OverlapRecipe, string> = {
   light: 't',

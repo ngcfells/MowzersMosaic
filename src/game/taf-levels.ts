@@ -13,10 +13,10 @@ export const TAF_LEVEL_NAMES: Record<TafLevel, string> = {
 
 export const TAF_LEVEL_BLURBS: Record<TafLevel, string> = {
   relaxing: 'Many squares follow from one clue alone.',
-  thoughtful: 'One clue at a time still solves it, but there are fewer easy starts.',
-  challenging: 'A few steps need two neighbouring clues compared.',
-  extreme: 'Several steps need two clues compared, and some of those have a gap of one square between them.',
-  insane: 'Every board needs clues compared across a gap of one square: the hardest boards, with one clear answer.',
+  thoughtful: 'A few steps need two neighbouring clues compared.',
+  challenging: 'Several steps need two neighbouring clues compared, and some need a gap of one square.',
+  extreme: 'Many steps need two neighbouring clues compared, one after another, with one clear answer.',
+  insane: 'Some steps need clues compared across a gap of one square: the hardest boards, with one clear answer.',
 };
 
 /**
