@@ -6,5 +6,5 @@ original 320 kbps MP3 files, for players whose device cannot play AAC. Nothing i
 - In the game: open Settings, then Sound, and turn on **Use the MP3 music**.
 - To keep a track: open it in `music/` and choose **Download raw file**.
 
-All fifteen tracks are by Shane Ivers, <https://www.silvermansound.com>, under CC BY 4.0. See
+All fourteen tracks are by Shane Ivers, <https://www.silvermansound.com>, under CC BY 4.0. See
 `music/CREDITS.txt` and `music/CC-BY-4.0.txt`. Only the file names were changed.
