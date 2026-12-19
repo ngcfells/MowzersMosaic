@@ -51,7 +51,7 @@ async function install(
 
 const audio = () => new Response('sound', { headers: { 'Content-Type': 'audio/mpeg' } });
 const music = (paths: string[]) =>
-  paths.filter((path) => path.includes('/music/') && path.endsWith('.mp3'));
+  paths.filter((path) => path.includes('/music/') && path.endsWith('.m4a'));
 
 describe('service worker install', () => {
   test('saves the app shell and the legal files', async () => {
@@ -239,7 +239,7 @@ describe('service worker updates', () => {
         ['/index.html', new Response('<script src="./assets/index-old.js"></script>')],
         ['/assets/index-old.js', new Response('old bundle')],
         ['/assets/puzzle.worker-OLD.js', new Response('old worker')],
-        ['/music/shane-ivers-rendezvous.mp3', new Response('track')],
+        ['/music/shane-ivers-rendezvous.m4a', new Response('track')],
       ]),
     );
     harness.setFreshHtml('<script src="./assets/index-new.js"></script>');
@@ -254,7 +254,7 @@ describe('service worker updates', () => {
     expect(entries.has('/assets/index-new.js')).toBe(true);
     expect(entries.has('/assets/index-old.js')).toBe(false);
     expect(entries.has('/assets/puzzle.worker-OLD.js')).toBe(false);
-    expect(entries.has('/music/shane-ivers-rendezvous.mp3')).toBe(true);
+    expect(entries.has('/music/shane-ivers-rendezvous.m4a')).toBe(true);
     expect(entries.has('/index.html')).toBe(true);
   });
 });

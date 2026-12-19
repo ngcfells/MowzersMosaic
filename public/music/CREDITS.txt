@@ -39,8 +39,10 @@ License: Creative Commons Attribution 4.0 International (CC BY 4.0)
 https://creativecommons.org/licenses/by/4.0/
 A local copy of the license is in CC-BY-4.0.txt.
 
-The audio files are unmodified. Only their file names were changed for this app
-(a "shane-ivers-" prefix). The embedded metadata is intact.
+Changes: the audio was converted from the original 320 kbps MP3 files to AAC
+(160 kbps, .m4a), and the files were renamed for this app (a "shane-ivers-"
+prefix). The original MP3 files, unmodified, are in the music-mp3 branch of
+https://github.com/ngcfells/MowzersMosaic
 
 Attribution:
 Music: Happy Clappy Ukulele by Shane Ivers - https://www.silvermansound.com

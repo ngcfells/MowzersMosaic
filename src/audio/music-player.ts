@@ -5,6 +5,7 @@ import {
   normalizeMusicTrackIds,
   pickRandomTrack,
   type MusicMode,
+  type MusicTrack,
 } from './music';
 
 export interface MusicPlayerState {
@@ -22,6 +23,7 @@ export class MusicPlayer {
   private trackIds: string[] = [];
   private currentId = '';
   private mode: MusicMode = 'shuffle';
+  private mp3 = false;
   private enabled = false;
   private unlocked = false;
   private hidden = false;
@@ -81,6 +83,20 @@ export class MusicPlayer {
     this.audio.volume = this.volume;
   }
 
+  /** Whether this device says it can play the AAC files the app comes with. */
+  canPlayAac(): boolean {
+    return this.audio.canPlayType('audio/mp4; codecs="mp4a.40.2"') !== '';
+  }
+
+  /** Play the original MP3 files, from the web, instead of the app's own AAC copies. */
+  setMp3(mp3: boolean): void {
+    if (this.mp3 === mp3) return;
+    this.mp3 = mp3;
+    this.error = false;
+    this.loadSource();
+    this.maybePlay();
+  }
+
   setLibrary(trackIds: string[], preferredTrackId = ''): void {
     this.trackIds = normalizeMusicTrackIds(trackIds);
     if (!this.trackIds.includes(this.currentId)) {
@@ -97,7 +113,7 @@ export class MusicPlayer {
   setTrack(trackId: string, autoplay = true): boolean {
     const track = findMusicTrack(trackId);
     if (!track || !this.trackIds.includes(track.id)) return false;
-    const changed = this.currentId !== track.id || this.source() !== track.file;
+    const changed = this.currentId !== track.id || this.source() !== this.address(track);
     this.currentId = track.id;
     this.loadSource();
     if (changed) {
@@ -147,10 +163,15 @@ export class MusicPlayer {
     return this.audio.getAttribute('src') ?? '';
   }
 
+  private address(track: MusicTrack): string {
+    return this.mp3 ? track.mp3Url : track.file;
+  }
+
   private loadSource(): void {
     const track = findMusicTrack(this.currentId);
     if (!track) return;
-    if (this.source() !== track.file) this.audio.src = track.file;
+    const address = this.address(track);
+    if (this.source() !== address) this.audio.src = address;
     this.audio.loop = this.mode === 'loop';
   }
 

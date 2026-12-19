@@ -537,6 +537,7 @@ export class MosaicApp {
   private readonly musicTrackSelect = byId<HTMLSelectElement>('music-track');
   private readonly musicModeSelect = byId<HTMLSelectElement>('music-mode');
   private readonly musicTrackChoices = byId<HTMLDivElement>('music-track-choices');
+  private readonly musicMp3Toggle = byId<HTMLInputElement>('music-mp3-toggle');
   private readonly musicRandomButton = byId<HTMLButtonElement>('music-random-button');
   private readonly musicNowPlaying = byId<HTMLParagraphElement>('music-now-playing');
   private readonly musicAudio = byId<HTMLAudioElement>('music-audio');
@@ -713,6 +714,7 @@ export class MosaicApp {
         this.syncPresetStrip();
       },
     });
+    if (!this.musicPlayer.canPlayAac()) this.settings.musicMp3 = true;
     this.buildMusicControls();
     this.buildMusicCredits();
     this.wireDialogs();
@@ -1309,6 +1311,12 @@ export class MosaicApp {
       this.onMusicChoiceChange(event),
     );
     this.musicRandomButton.addEventListener('click', () => this.playRandomMusic());
+    this.musicMp3Toggle.addEventListener('change', () => {
+      this.settings.musicMp3 = this.musicMp3Toggle.checked;
+      saveSettings(this.settings);
+      this.musicPlayer.setMp3(this.settings.musicMp3);
+      this.announce(this.settings.musicMp3 ? 'Using the MP3 music.' : 'Using the music in the app.');
+    });
     this.soundToggle.addEventListener('change', () => {
       this.settings.sound = this.soundToggle.checked;
       this.audio.setSfxEnabled(this.settings.sound);
@@ -1696,12 +1704,14 @@ export class MosaicApp {
     this.musicVolume.value = String(Math.round(this.settings.musicVolume * 100));
     this.musicVolumeOutput.value = `${this.musicVolume.value}%`;
     this.musicModeSelect.value = this.settings.musicMode;
+    this.musicMp3Toggle.checked = this.settings.musicMp3;
     for (const input of this.musicChoiceInputs()) {
       input.checked = this.settings.musicTracks.includes(input.value);
     }
 
     this.syncMusicTrackOptions();
     this.musicPlayer.setVolume(this.settings.musicVolume);
+    this.musicPlayer.setMp3(this.settings.musicMp3);
     this.musicPlayer.setLibrary(this.queuedTracks(), this.settings.musicTrack);
     this.musicPlayer.setTrack(this.settings.musicTrack, false);
     this.musicPlayer.setMode(this.settings.musicMode);
@@ -1830,7 +1840,9 @@ export class MosaicApp {
     if (!this.settings.music) {
       message = 'Music is off.';
     } else if (state.error) {
-      message = 'This track could not play. Choose another track.';
+      message = this.settings.musicMp3
+        ? 'This track could not play. The MP3 music needs an internet connection.'
+        : 'This track could not play. Choose another track, or turn on Use the MP3 music.';
     } else if (state.blocked || !this.musicPlayer.isUnlocked()) {
       message = 'Music is on. Tap or press a key to start.';
     } else if (state.playing && track) {

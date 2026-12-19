@@ -50,8 +50,9 @@ Music: FeSTV FRLiX by Shane Ivers - https://www.silvermansound.com
 Music: March of The Elves by Shane Ivers - https://www.silvermansound.com
 Music: Ding Dong by Shane Ivers - https://www.silvermansound.com
 
-Changes: the audio files are unmodified. Only their file names were changed
-for this app. The embedded artist, album and title metadata is intact.
+Changes: the audio was converted from the original 320 kbps MP3 files to AAC
+(160 kbps, `.m4a`), and the files were renamed with a "shane-ivers-" prefix. The
+original MP3 files are in the `music-mp3` branch of the public repository.
 
 ## Sound effects
 

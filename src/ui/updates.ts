@@ -110,6 +110,23 @@ function refreshWorkerCache(worker: ServiceWorker, timeoutMs: number): Promise<b
 }
 
 /**
+ * Versions before AAC saved each played track as an MP3 of 4 to 8 MB. This version never
+ * asks for them, so give the space back.
+ */
+export async function dropOldMusic(): Promise<void> {
+  if (!('caches' in globalThis)) return;
+  try {
+    if (!(await caches.has('mosaic-plus-app'))) return;
+    const cache = await caches.open('mosaic-plus-app');
+    for (const request of await cache.keys()) {
+      if (/\/music\/[^/]+\.mp3$/.test(new URL(request.url).pathname)) await cache.delete(request);
+    }
+  } catch {
+    // Only space is lost.
+  }
+}
+
+/**
  * Pull the new version down only after Check for updates is pressed. The
  * service worker fetches the new files into its cache, then the page reloads
  * into them. Without a worker, a plain reload loads them.

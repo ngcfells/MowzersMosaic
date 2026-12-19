@@ -5,7 +5,10 @@ export interface MusicTrack {
   title: string;
   genre: string;
   duration: string;
+  /** The AAC copy that comes with the app. */
   file: string;
+  /** The original MP3, on GitHub, for a device that cannot play AAC. */
+  mp3Url: string;
   artist: string;
   creditLine: string;
   sourceUrl: string;
@@ -15,9 +18,11 @@ export interface MusicTrack {
   holiday: boolean;
 }
 
+/** The branch of the public repo that holds the original MP3 files. */
+const MP3_BASE = 'https://raw.githubusercontent.com/ngcfells/MowzersMosaic/music-mp3/music/';
 const LICENSE_URL = 'https://creativecommons.org/licenses/by/4.0/';
 
-/** One Shane Ivers track from silvermansound.com, used unchanged under CC BY 4.0. */
+/** One Shane Ivers track from silvermansound.com, under CC BY 4.0, converted from MP3 to AAC. */
 function shaneIvers(
   id: string,
   title: string,
@@ -31,7 +36,8 @@ function shaneIvers(
     genre,
     duration,
     holiday,
-    file: `music/shane-ivers-${id}.mp3`,
+    file: `music/shane-ivers-${id}.m4a`,
+    mp3Url: `${MP3_BASE}shane-ivers-${id}.mp3`,
     artist: 'Shane Ivers',
     creditLine: `Music: ${title} by Shane Ivers - https://www.silvermansound.com`,
     sourceUrl: `https://www.silvermansound.com/free-music/${id}`,

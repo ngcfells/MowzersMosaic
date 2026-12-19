@@ -201,6 +201,8 @@ export interface Settings {
   /** Turns on the Holiday 2026 palette, Christmas tracks and holiday effects. */
   holidayTheme: boolean;
   musicMode: MusicMode;
+  /** Play the MP3 files from the web, for a device that cannot play the app's AAC ones. */
+  musicMp3: boolean;
   musicVolume: number;
   sound: boolean;
   soundVolume: number;
@@ -279,6 +281,7 @@ export function defaultSettings(random: () => number = Math.random): Settings {
     musicTracks: [...DEFAULT_MUSIC_TRACK_IDS],
     holidayTheme: true,
     musicMode: DEFAULT_MUSIC_MODE,
+    musicMp3: false,
     musicVolume: 0.26,
     sound: true,
     soundVolume: 0.48,
@@ -398,6 +401,7 @@ export function sanitizeSettings(input: unknown): Settings {
     musicTracks,
     holidayTheme,
     musicMode: normalizeMusicMode(raw.musicMode),
+    musicMp3: raw.musicMp3 === true,
     musicVolume: clampVolume(raw.musicVolume, defaults.musicVolume),
     sound: raw.sound !== false,
     soundVolume: clampVolume(raw.soundVolume, defaults.soundVolume),

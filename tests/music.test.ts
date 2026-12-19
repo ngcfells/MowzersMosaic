@@ -54,7 +54,7 @@ describe('music catalog', () => {
         id,
         title,
         genre,
-        file: `music/shane-ivers-${id}.mp3`,
+        file: `music/shane-ivers-${id}.m4a`,
         artist: 'Shane Ivers',
         source: `https://www.silvermansound.com/free-music/${id}`,
         license: 'CC BY 4.0',

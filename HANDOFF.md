@@ -36,9 +36,14 @@ A Bash hook rejects heredocs containing an apostrophe: write files with the Writ
 - **Dead code removed**: `ratePuzzle`, `difficultyBlurb`, `updateTheme`, two unused `GameState` methods and 23 unused CSS
   rules. `extreme-generator.ts` and what only it uses (`mulberry32`, `isLogicallySolvable`, `EXTREME_TIME_BUDGET_MS`, the
   commented call in `premium.ts`) are stashed on purpose: keep them.
-- **Music** is 91.5 MB of the 92.7 MB site, all 320 kbps MP3; a track downloads only when first played. Only 7.7% could
-  go with bit-identical sound. Measured re-encodes: MP3 V2 58 MB, AAC 160k 47 MB, Opus 128k 41 MB. Not changed; the
-  owner's call. Every swap also adds the new files to the Git history for good.
+- **Music is AAC now** (160 kbps `.m4a`, 47 MB; it was 91.5 MB of 320 kbps MP3). The original MP3s are on the branch
+  `music-mp3` (no game history; README, credits and licence with them): do not delete or rename it, `mp3Url` in `music.ts` and the
+  download link in Settings point there. `musicMp3` in the settings turns them on, and turns itself on where AAC cannot play.
+  `dropOldMusic()` in `updates.ts` removes MP3s older versions saved. A copy of the app from before the change gets a 404 for a
+  track it has not saved yet, until Check for updates.
+- **Android** (researched, nothing built yet): Capacitor is the pick over a Trusted Web Activity. SDK, build tools and Gradle are
+  on the machine; a hello-world APK built. Play needs target API 36, an AAB, a privacy policy, the data safety form and, for a
+  new personal account, 12 testers for 14 days. Hide Check for updates and skip the service worker in the packaged app.
 
 ## Session 2026-12-18: cats everywhere, the sea folk, no dog tail (committed, deployed)
 
