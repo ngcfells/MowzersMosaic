@@ -1,5 +1,8 @@
 import { readJson, writeJson } from './local-store';
+import { RECIPE_LEVELS } from './overlaps';
+import { parseSeedText } from './seeds';
 import type { Bookmark, CellState, Move } from './state';
+import { TAF_LEVEL_NAMES } from './taf-levels';
 import { isBoardSide, isDifficultyId, type Puzzle } from './types';
 
 interface SavedGame {
@@ -75,6 +78,17 @@ function isPuzzle(value: unknown): value is Puzzle {
   }
 
   return true;
+}
+
+/**
+ * A saved overlap board takes the level its recipe belongs to now, so a board saved before the levels moved
+ * (2026-12-19) shows the same name as a replay of its seed.
+ */
+function withCurrentLevel(puzzle: Puzzle): Puzzle {
+  const recipe = typeof puzzle.seedText === 'string' ? parseSeedText(puzzle.seedText)?.recipe : undefined;
+  if (!recipe) return puzzle;
+  const level = RECIPE_LEVELS[recipe];
+  return { ...puzzle, tafLevel: level, levelName: TAF_LEVEL_NAMES[level] };
 }
 
 export function saveGame(
@@ -174,7 +188,7 @@ export function loadGame(): {
       bookmark: readBookmark(parsed.bookmark, size),
     };
     return {
-      puzzle: parsed.puzzle,
+      puzzle: withCurrentLevel(parsed.puzzle),
       cells,
       elapsedMs,
       timerTracked,

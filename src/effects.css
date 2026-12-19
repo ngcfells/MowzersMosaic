@@ -2715,14 +2715,6 @@
   transform-origin: 80px 36px;
 }
 
-.joust-barrier {
-  z-index: 4;
-  box-sizing: border-box;
-  border: 2px solid #2b2420;
-  border-radius: 3px;
-  background: repeating-linear-gradient(115deg, #b3202c 0 22px, #f7f2ea 22px 44px);
-}
-
 .joust-banner {
   z-index: 4;
   transform-origin: 50% 0;

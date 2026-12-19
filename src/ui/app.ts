@@ -2168,7 +2168,7 @@ export class MosaicApp {
       return;
     }
     this.startSeedPuzzle(
-      formatSeed(parsed.width, parsed.height, parsed.seed),
+      formatSeed(parsed.width, parsed.height, parsed.seed, parsed.recipe),
       parsed.width,
       parsed.height,
     );

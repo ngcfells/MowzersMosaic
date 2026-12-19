@@ -389,7 +389,7 @@ export function planBattleScene(
     knocks,
     beaten,
     sounds: sounds.sort((a, b) => a.at - b.at),
-    engines: planEngines(units.filter((unit) => unit.kind === 'biplane').flatMap(flights), view.width, 0.9),
+    engines: planEngines(units.filter((unit) => unit.kind === 'biplane').flatMap(flights), view.width, 0.36),
   };
 }
 

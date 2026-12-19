@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { findNextHint } from '../src/game/hint';
 import {
+  LEVEL_RECIPES,
   OVERLAP_LEVELS,
   auditBoard,
   auditMisses,
@@ -13,7 +14,15 @@ import { CELL_CLEAR, CELL_FILLED, GameState } from '../src/game/state';
 import { buildNeighborhoods, CLEAR, FILLED, UNKNOWN } from '../src/game/solver';
 
 const SEED = '3a7f5c1d9b2e4f60a8c6d2e4f0b1c3';
-const CODES: Record<OverlapLevel, string> = { thoughtful: 't', challenging: 'c', extreme: 'e', insane: 'i' };
+const CODES: Record<OverlapLevel, string> = { challenging: 't', extreme: 'c', insane: 'i' };
+/** Made by the app before the levels moved on 2026-12-19. These must never change. */
+const OLD_SEEDS = [
+  { seedText: '6x10t#878b96cff9fa66bac18fd8f4f353ee', level: 'challenging', clues: '.3.44........2222.3..12.4.4..1....3.4..23.4...304.7.5...6...' },
+  { seedText: '6x10c#878b96cff9fa66bac18fd8f4f353ee', level: 'extreme', clues: '.3.44........2222.3..12.4.4..1......4..23.4...304.7.5...6...' },
+  { seedText: '6x10e#2152ab2fad5e69c4eec6eec0250a23', level: 'extreme', clues: '.6......634..864..6.6...5.657.....8.44.6....3.6.4..66...2...' },
+  { seedText: '6x10i#3d3a482e4cbfcccb81a2774687897e', level: 'insane', clues: '4........8.64.4..62...4..5.4..3.5..13..42.2.5.4.2.565....6..' },
+] as const;
+
 const SIZES: [number, number][] = [
   [6, 10],
   [8, 13],
@@ -21,12 +30,12 @@ const SIZES: [number, number][] = [
   [12, 19],
 ];
 
-describe('seed level codes', () => {
-  it('writes and reads a level code, and still reads seeds with none', () => {
+describe('seed recipe codes', () => {
+  it('writes and reads a recipe code, and still reads seeds with none', () => {
     expect(formatSeed(10, 16, SEED)).toBe(`10x16#${SEED}`);
-    expect(formatSeed(10, 16, SEED, 'extreme')).toBe(`10x16e#${SEED}`);
-    expect(parseSeedText(`10x16e#${SEED}`)).toEqual({ width: 10, height: 16, seed: SEED, level: 'extreme' });
-    expect(parseSeedText(`6x10i#${SEED}`)?.level).toBe('insane');
+    expect(formatSeed(10, 16, SEED, 'heavy')).toBe(`10x16e#${SEED}`);
+    expect(parseSeedText(`10x16e#${SEED}`)).toEqual({ width: 10, height: 16, seed: SEED, recipe: 'heavy' });
+    expect(parseSeedText(`6x10i#${SEED}`)?.recipe).toBe('gap');
     expect(parseSeedText(`10x16#${SEED}`)).toEqual({ width: 10, height: 16, seed: SEED });
     expect(parseSeedText(`10x16z#${SEED}`)).toBeNull();
   });
@@ -79,7 +88,7 @@ describe('overlap levels on every size', () => {
         expect(board.report.solved).toBe(false);
         const audit = auditBoard(board.puzzle.clues, board.puzzle.solution, width, height);
         expect(audit.anyStall).toBe(false);
-        expect(auditMisses(level, audit)).toBeNull();
+        expect(auditMisses(LEVEL_RECIPES[level], audit)).toBeNull();
         const replay = replayPremiumBoard(board.seedText);
         expect(replay.puzzle.clues).toEqual(board.puzzle.clues);
         expect(replay.puzzle.solution).toEqual(board.puzzle.solution);
@@ -105,9 +114,16 @@ describe('overlap levels on every size', () => {
       }
       return mean(totals);
     };
-    expect(overlaps('thoughtful')).toBeLessThan(overlaps('challenging'));
     expect(overlaps('challenging')).toBeLessThan(overlaps('extreme'));
   }, 120_000);
+
+  it('still replays seeds from before the levels moved, clue for clue, under the new names', () => {
+    for (const { seedText, level, clues } of OLD_SEEDS) {
+      const board = replayPremiumBoard(seedText);
+      expect(board.level, seedText).toBe(level);
+      expect(board.puzzle.clues.map((clue) => (clue < 0 ? '.' : clue)).join(''), seedText).toBe(clues);
+    }
+  });
 });
 
 describe('a player who follows only hints', () => {

@@ -15,13 +15,40 @@ import { buildNeighborhoods, CLEAR, FILLED, UNKNOWN, type Neighborhoods } from '
  * these steps finish has exactly one answer.
  *
  * `auditBoard` is the Human Mimic audit (three scan habits, Simple, Tier 1 and Tier 2 actions). `makeOverlapBoard`
- * builds a board for one level from a seed: it starts from the maker's smallest counting board and hides more
+ * builds a board for one recipe from a seed: it starts from the maker's smallest counting board and hides more
  * clues while the overlap steps still finish it. The Daily never uses any of this.
  */
 
-export type OverlapLevel = 'thoughtful' | 'challenging' | 'extreme' | 'insane';
-export const OVERLAP_LEVELS: readonly OverlapLevel[] = ['thoughtful', 'challenging', 'extreme', 'insane'];
+/**
+ * How an overlap board is made. A recipe never changes, because a seed names its recipe and must rebuild the same
+ * board for good. Which level a recipe belongs to can change (see LEVEL_RECIPES).
+ *
+ * - light: 1 to 3 Tier 1 overlaps in every cycle, no Tier 2.
+ * - steady: more Tier 1 overlaps, or a few with one or two Tier 2 (the audit's Challenging rank).
+ * - heavy: many overlaps (the audit's Extreme rank). No level makes these now; old seeds still replay.
+ * - gap: 1 to 2 Tier 2 overlaps in every cycle.
+ */
+export type OverlapRecipe = 'light' | 'steady' | 'heavy' | 'gap';
 
+export type OverlapLevel = 'challenging' | 'extreme' | 'insane';
+export const OVERLAP_LEVELS: readonly OverlapLevel[] = ['challenging', 'extreme', 'insane'];
+
+/** The recipe each level uses. On 2026-12-19 light moved from Thoughtful to Challenging, and steady to Extreme. */
+export const LEVEL_RECIPES: Record<OverlapLevel, OverlapRecipe> = {
+  challenging: 'light',
+  extreme: 'steady',
+  insane: 'gap',
+};
+
+/** The level a recipe's boards are named for, for boards rebuilt from a seed. */
+export const RECIPE_LEVELS: Record<OverlapRecipe, OverlapLevel> = {
+  light: 'challenging',
+  steady: 'extreme',
+  heavy: 'extreme',
+  gap: 'insane',
+};
+
+/** The audit's own rank names. They come from its spec and are not the levels players see. */
 export type AuditRank = 'Relaxing' | 'Thoughtful' | 'Challenging' | 'Extreme';
 
 /** How many clues the frontier scan looks at before it looks for overlaps (the owner set 12; the spec said 8). */
@@ -436,15 +463,15 @@ interface Plan {
 const between = (random: Random, low: number, high: number): number =>
   low + Math.floor(random() * (high - low + 1));
 
-/** Overlap budgets drawn for one board of a level. */
-function planFor(level: OverlapLevel, random: Random): Plan {
+/** Overlap budgets drawn for one board of a recipe. */
+function planFor(recipe: OverlapRecipe, random: Random): Plan {
   const second = random() < 0.5;
-  switch (level) {
-    case 'thoughtful': {
+  switch (recipe) {
+    case 'light': {
       const t = between(random, 1, 3);
       return { tgt1: t, cap1: t, tgt2: 0, cap2: 0 };
     }
-    case 'challenging': {
+    case 'steady': {
       if (!second) {
         const t = between(random, 4, 6);
         return { tgt1: t, cap1: t, tgt2: 0, cap2: 0 };
@@ -452,7 +479,7 @@ function planFor(level: OverlapLevel, random: Random): Plan {
       const t2 = between(random, 1, 2);
       return { tgt1: 0, cap1: 5, tgt2: t2, cap2: t2 };
     }
-    case 'extreme': {
+    case 'heavy': {
       if (!second) {
         const t = between(random, 7, 13);
         return { tgt1: t, cap1: t, tgt2: 0, cap2: 0 };
@@ -460,25 +487,25 @@ function planFor(level: OverlapLevel, random: Random): Plan {
       const t2 = between(random, 3, 5);
       return { tgt1: 0, cap1: 8, tgt2: t2, cap2: t2 };
     }
-    case 'insane': {
+    case 'gap': {
       const t2 = between(random, 1, 2);
       return { tgt1: 0, cap1: 8, tgt2: t2, cap2: t2 };
     }
   }
 }
 
-/** Does the audit accept this board for this level? Returns why not, or null when it fits. */
-export function auditMisses(level: OverlapLevel, audit: BoardAudit): string | null {
+/** Does the audit accept this board for this recipe? Returns why not, or null when it fits. */
+export function auditMisses(recipe: OverlapRecipe, audit: BoardAudit): string | null {
   if (audit.anyStall) return 'the audit stalled';
   const cycles = [audit.cycles.A, audit.cycles.B, audit.cycles.C];
-  switch (level) {
-    case 'thoughtful':
+  switch (recipe) {
+    case 'light':
       return cycles.every((c) => c.t1 >= 1 && c.t1 <= 3 && c.t2 === 0) ? null : 'a cycle is outside 1 to 3 Tier 1 overlaps';
-    case 'challenging':
+    case 'steady':
       return audit.rank === 'Challenging' ? null : `the audit ranks it ${audit.rank}`;
-    case 'extreme':
+    case 'heavy':
       return audit.rank === 'Extreme' ? null : `the audit ranks it ${audit.rank}`;
-    case 'insane':
+    case 'gap':
       return cycles.every((c) => c.t2 >= 1 && c.t2 <= 2) ? null : 'a cycle is outside 1 to 2 Tier 2 overlaps';
   }
 }
@@ -493,12 +520,12 @@ export interface OverlapBoard {
 }
 
 /**
- * Build one overlap board for a level from a seed text, or return null when this seed does not give one. The
- * result depends only on the seed, the level and the size, so a replay gives the same board.
+ * Build one overlap board for a recipe from a seed text, or return null when this seed does not give one. The
+ * result depends only on the seed, the recipe and the size, so a replay gives the same board.
  */
 export function makeOverlapBoard(
   seedText: string,
-  level: OverlapLevel,
+  recipe: OverlapRecipe,
   width: number,
   height: number,
   neighborhoods: Neighborhoods = buildNeighborhoods(width, height),
@@ -508,12 +535,12 @@ export function makeOverlapBoard(
   const [a, b, c, d] = seedWords(seedText);
   // A separate random stream for the extra hiding, so the maker's own stream is untouched.
   const random = sfc32(a ^ 0x5bd1e995, b, c, d);
-  const plan = planFor(level, random);
+  const plan = planFor(recipe, random);
   const clues = base.clues.slice();
   const visibleClues = (): number[] => clues.map((v, index) => (v >= 0 ? index : -1)).filter((index) => index >= 0);
 
   try {
-    if (level === 'insane') {
+    if (recipe === 'gap') {
       let current: Closure = { solved: true, t1: 0, t2: 0, simpleOnly: true };
       for (let round = 0; round < 60 && current.t2 < plan.tgt2; round += 1) {
         let best: { index: number; closure: Closure } | null = null;
@@ -554,9 +581,9 @@ export function makeOverlapBoard(
       }
       if (reached === 0) return null;
     }
-    // The closure already proves the answer is unique and finishable. The audit is the gate for the level.
+    // The closure already proves the answer is unique and finishable. The audit is the gate for the recipe.
     const audit = auditBoard(clues, solution, width, height, neighborhoods);
-    if (auditMisses(level, audit)) return null;
+    if (auditMisses(recipe, audit)) return null;
     return {
       width,
       height,

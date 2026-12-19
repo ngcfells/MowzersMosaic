@@ -27,10 +27,13 @@ function smooth(values: readonly number[], reach: number): number[] {
   });
 }
 
+/** How loud one plane is at the middle of the screen. The engine is a steady drone, so it sits under the other sounds. */
+const ENGINE_LEVEL = 0.48;
+
 export function planEngines(
   planes: readonly { path: readonly PathPoint[]; paint: number }[],
   viewWidth: number,
-  level = 1.2,
+  level = ENGINE_LEVEL,
 ): EngineCue[] {
   // Several planes together are louder than one, but not that much louder.
   const share = level / Math.sqrt(Math.max(1, planes.length));

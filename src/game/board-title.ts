@@ -4,7 +4,7 @@ import { difficultyName, type DifficultyId } from './types';
 /**
  * The words the puzzle menu uses, so every other place names a board the same
  * way: a Size (Small, Medium, Large, Extra large, Custom) and a Difficulty
- * (Relaxing, Thoughtful, Challenging, Extreme).
+ * (Relaxing, Thoughtful, Challenging, Extreme, Insane).
  */
 export interface BoardNaming {
   difficulty: DifficultyId;

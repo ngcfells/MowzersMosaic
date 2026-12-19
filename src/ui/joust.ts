@@ -1,11 +1,11 @@
 /**
- * Cat knights jousting over the board (new puzzle). Two cats ride at each other along a
- * striped barrier, tilting with long poles that have feather toys on the end. The toys burst
+ * Cat knights jousting over the board (new puzzle). Two cats ride at each other, tilting
+ * with long poles that have feather toys on the end. The toys burst
  * into feathers in the middle, and the steeds clear the tiles along the way.
  *
  * Variants: the toys break and both ride back for another pass; one cat is knocked off, lands
  * on its feet, and the winner rides back with its pole held high; or a tourney, with two pairs
- * on two barriers. Each comes on capybaras, whose feet kick the tiles up, and on robot
+ * in two lanes. Each comes on capybaras, whose feet kick the tiles up, and on robot
  * vacuums, which suck them up. At the end the winner's banner unrolls over the board, or both
  * when nobody fell.
  *
@@ -55,8 +55,6 @@ export interface JoustPlan {
   steed: 'capybara' | 'vacuum';
   duration: number;
   rides: KnightRide[];
-  /** The middle of each barrier. */
-  barriers: { y: number; left: number; right: number; height: number }[];
   clashes: { x: number; y: number; at: number }[];
   knocks: SceneKnock[];
   /** Tiles sucked up by a vacuum, when, and by which ride. */
@@ -67,7 +65,7 @@ export interface JoustPlan {
   banners: { livery: number; x: number; y: number; width: number; at: number }[];
 }
 
-const RIDE_MS = 3000;
+const RIDE_MS = 3600;
 const REST_MS = 150;
 /** How long the banners hang, from unrolling to the end. */
 const BANNER_MS = 2400;
@@ -91,7 +89,6 @@ export function planJoustScene(
   const off = width;
   const taken = new Set<number>();
   const rides: KnightRide[] = [];
-  const barriers: JoustPlan['barriers'] = [];
   const clashes: JoustPlan['clashes'] = [];
   const knocks: SceneKnock[] = [];
   const sucked: JoustPlan['sucked'] = [];
@@ -170,26 +167,22 @@ export function planJoustScene(
       voices.push({ at: at + 40, voice: 'cat', rate: 0.95, level: 0.6 });
       sounds.push({ at: at + 760, sound: 'thud' });
     }
-    canter(start + 100, 1.25 + random() * 0.12, 0.5);
+    canter(start + 100, 1.05 + random() * 0.1, 0.5);
     for (let shock = 0; shock < 4; shock += 1) {
       const tile = claimNearest(tiles, taken, middle, lane, boardWidth * 0.3);
       if (tile >= 0) knocks.push({ tile, at: at + shock * 35, fromX: middle });
     }
   };
-  const barrier = (lane: number) =>
-    barriers.push({ y: lane - height * 0.2, left: table.left, right: table.right, height: height * 0.26 });
 
   if (tourney) {
     const lanes = [table.top + boardHeight * 0.42, table.top + boardHeight * 0.9];
     for (const [index, lane] of lanes.entries()) {
-      barrier(lane);
-      pass(lane, index * 1300, index === 1, index * 2, index === 0 ? 0 : loserFacing);
+      pass(lane, index * 1560, index === 1, index * 2, index === 0 ? 0 : loserFacing);
     }
     // The first pair broke even; the second pair rides the other way round.
     honoured.push(liveries[0]!, liveries[1]!, liveries[loserFacing === -1 ? 3 : 2]!);
   } else {
     const lane = table.top + boardHeight * 0.68;
-    barrier(lane);
     const unseated = variant === 'unseated' || variant === 'vacuum-unseated';
     pass(lane, 0, false, 0, unseated ? loserFacing : 0);
     const again = RIDE_MS + REST_MS;
@@ -199,7 +192,7 @@ export function planJoustScene(
       ride(lane, winner === 1 ? -1 : 1, liveries[winner === 1 ? 0 : 1]!, again, false, false);
       honoured.push(liveries[winner === 1 ? 0 : 1]!);
       sounds.push({ at: again, sound: 'trumpet' });
-      canter(again, 1.2, 0.45);
+      canter(again, 1.02, 0.45);
     } else {
       pass(lane, again, true, 0, 0);
       honoured.push(liveries[0]!, liveries[1]!);
@@ -207,7 +200,7 @@ export function planJoustScene(
   }
   const last = Math.max(...rides.map((each) => each.path[each.path.length - 1]?.at ?? 0));
   const hungAt = Math.max(...clashes.map((clash) => clash.at)) + 500;
-  // As big as fits side by side above the barrier.
+  // As big as fits side by side above the riders.
   const room = Math.min(view.width * 0.94, Math.max(boardWidth, 300));
   const bannerWidth = Math.min(
     (room / honoured.length) * 0.86,
@@ -227,7 +220,6 @@ export function planJoustScene(
     steed: vacuums ? 'vacuum' : 'capybara',
     duration: Math.round(Math.max(last + 80, hungAt + BANNER_MS)),
     rides,
-    barriers,
     clashes,
     knocks,
     sucked,
@@ -328,26 +320,6 @@ export function playJoustScene(
   cells: readonly HTMLElement[],
 ): Set<HTMLElement> {
   const taken = new Set<HTMLElement>();
-  for (const barrier of plan.barriers) {
-    const element = fixedBox(
-      'scene-actor joust-barrier',
-      (barrier.left + barrier.right) / 2,
-      barrier.y,
-      barrier.right - barrier.left,
-      barrier.height,
-    );
-    layer.append(element);
-    animate(
-      element,
-      [
-        { opacity: 0, transform: 'translateY(30%) scaleY(0.2)' },
-        { opacity: 1, transform: 'translateY(0) scaleY(1)' },
-      ],
-      0,
-      320,
-      'ease-out',
-    );
-  }
   playKnocks(layer, plan.knocks, stage, cells, taken);
   for (const suck of plan.sucked) {
     const tile = stage.tiles[suck.tile];

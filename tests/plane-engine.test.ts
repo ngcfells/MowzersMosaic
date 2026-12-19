@@ -39,6 +39,7 @@ describe('plane engines', () => {
       }
       expect(Math.min(...cue.rates)).toBeGreaterThan(0.6);
       expect(Math.max(...cue.rates)).toBeLessThan(1.7);
+      expect(Math.max(...cue.levels)).toBeLessThan(0.5);
     }
   });
 });

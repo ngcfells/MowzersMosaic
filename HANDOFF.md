@@ -25,6 +25,18 @@ A Bash hook rejects heredocs containing an apostrophe: write files with the Writ
 `npx playwright test -g "a|b"` can run nothing on Windows with no error; call
 `node node_modules/@playwright/test/cli.js test` and check the passed count.
 
+## 2026-12-19: difficulty levels moved one step, calmer joust, quieter planes
+
+- **Levels** (owner: "our current Thoughtful should be our Challenging"): Thoughtful is now a counting board with few easy
+  starts (`THOUGHTFUL_SEARCH`, one-step share up to 8%); Challenging is the old Thoughtful, Extreme is the old Challenging,
+  Insane keeps the owner's rule (1 to 2 Tier 2 in every cycle). Nothing makes the old Extreme boards now. The Daily is untouched.
+- The maker works by **recipe** (`light`, `steady`, `heavy`, `gap` in `overlaps.ts`), and `LEVEL_RECIPES` says which level uses
+  which. A recipe and its seed letter (t, c, e, i) must never change: old seeds rebuild from them (`OLD_SEEDS` in
+  `tests/overlap-levels.test.ts`). To move the levels again, change only `LEVEL_RECIPES` and `RECIPE_LEVELS`.
+- Best times follow their boards (`moveOldLevels` in `scores.ts`; stored times carry `bands: 2`), and so do saved games.
+- Fixed: a typed seed lost its recipe letter and opened a different board.
+- **Joust**: no fence, rides take 3.6 s (were 3.0). **Biplane engines** about 8 dB quieter (`ENGINE_LEVEL` in `plane-engine.ts`).
+
 ## 2026-12-19: top bar, cats, joust, crabs and the icon (live)
 
 - **Phone top bar** (up to 560 px): the name stands on two lines (`.brand-second`) so the icons stay on the same line, down

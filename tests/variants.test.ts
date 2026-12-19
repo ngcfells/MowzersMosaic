@@ -461,7 +461,7 @@ describe('jousting', () => {
         expect(banner.x + banner.width / 2).toBeLessThanOrEqual(place.view.width);
         expect(plan.duration - banner.at).toBeGreaterThan(1900);
       }
-      expect(plan.duration).toBeLessThan(8000);
+      expect(plan.duration).toBeLessThan(9000);
       expectSoundsInTime([...plan.sounds, ...plan.voices], plan.duration);
     });
   });

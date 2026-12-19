@@ -54,6 +54,22 @@ export const MAX_STORED_SCORES = 200;
 const SCORES_KEY = 'mosaic-plus-scores-v1';
 const HANDLE_KEY = 'mosaic-plus-handle-v1';
 
+/** Stored with each time, so times from before the levels moved (2026-12-19) can be told apart. */
+const BANDS = 2;
+/** Where the boards of an older time are now. Extreme and Insane times stay where they are. */
+const MOVED_LEVELS: Record<string, TafLevel> = { thoughtful: 'challenging', challenging: 'extreme' };
+
+/** Move times saved under the old levels to the level the same boards have now. */
+function moveOldLevels(value: unknown): unknown {
+  if (!Array.isArray(value)) return value;
+  return value.map((raw: unknown) => {
+    if (!raw || typeof raw !== 'object') return raw;
+    const entry = raw as { bands?: unknown; level?: unknown };
+    if (entry.bands === BANDS || typeof entry.level !== 'string') return raw;
+    return { ...entry, level: MOVED_LEVELS[entry.level] ?? entry.level };
+  });
+}
+
 function isBoard(value: unknown): boolean {
   if (!value || typeof value !== 'object') return false;
   const board = value as Partial<ScoreBoard>;
@@ -266,7 +282,7 @@ export function normalizeScores(value: unknown): ScoreEntry[] {
 }
 
 export function loadScores(storage: ScoreStorage | null = browserStorage()): ScoreEntry[] {
-  return normalizeScores(readJson(SCORES_KEY, storage));
+  return normalizeScores(moveOldLevels(readJson(SCORES_KEY, storage)));
 }
 
 export function saveScores(
@@ -274,7 +290,8 @@ export function saveScores(
   storage: ScoreStorage | null = browserStorage(),
 ): boolean {
   // The game stays playable, but the caller must not claim a saved score.
-  return writeJson(SCORES_KEY, trimScores(entries), storage);
+  const stored = trimScores(entries).map((entry) => ({ ...entry, bands: BANDS }));
+  return writeJson(SCORES_KEY, stored, storage);
 }
 
 export function loadHandle(storage: ScoreStorage | null = browserStorage()): string {
