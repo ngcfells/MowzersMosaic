@@ -273,6 +273,8 @@ daily effect of the midnight change needs nothing.
 
 ## State
 
+- 2026-12-19: the grumpy crab sprite was retouched by hand (claw outline, see-through gaps). Shuffle keeps Merry
+  Christmas and What a Wonderful Day, two mixes of one recording, from following each other (`SAME_RECORDING`).
 - 2026-12-19: Check costs one minute in a timed game, like Hint (`helpPenaltyMs` counts `hintsUsed` and
   `checksUsed`; the same marks checked again, or an empty board, are free). The wrong square flashes red, Hint and
   Check are the same size, and only one of the two panels is open at a time. The bookmark icon is 38 px,

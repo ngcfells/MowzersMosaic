@@ -56,7 +56,7 @@ export const MUSIC_TRACKS: MusicTrack[] = [
   shaneIvers('streetlight-serenade', 'Streetlight Serenade', 'Smooth jazz', '2:54'),
   shaneIvers('merry-christmas', 'Merry Christmas', 'Holiday', '3:09', true),
   // The same recording as Merry Christmas under other parts, so it belongs with the holiday tracks.
-  shaneIvers('what-a-wonderful-day', 'What a Wonderful Day', 'Sunny', '3:09', true),
+  shaneIvers('what-a-wonderful-day', 'What a Wonderful Day', 'Holiday', '3:09', true),
   shaneIvers('christmas-spirit', 'Christmas Spirit', 'Holiday', '2:13', true),
   shaneIvers('magic-of-the-season', 'Magic Of The Season', 'Holiday', '2:46', true),
   shaneIvers('frosty-forest', 'Frosty Forest', 'Winter', '2:51', true),
@@ -120,6 +120,10 @@ export function normalizeMusicMode(value: unknown): MusicMode {
   return value === 'loop' ? 'loop' : value === 'shuffle' ? 'shuffle' : DEFAULT_MUSIC_MODE;
 }
 
+/** Two mixes of one recording: one after the other they sound like the same track twice. */
+const SAME_RECORDING = ['merry-christmas', 'what-a-wonderful-day'];
+
+/** A track at random, never the one just played, nor its twin while another is in the queue. */
 export function pickRandomTrack(
   trackIds: string[],
   excludeId?: string,
@@ -132,7 +136,11 @@ export function pickRandomTrack(
 
   const pool =
     tracks.length > 1 && excludeId ? tracks.filter((track) => track.id !== excludeId) : tracks;
-  const candidates = pool.length > 0 ? pool : tracks;
+  const fresh =
+    excludeId && SAME_RECORDING.includes(excludeId)
+      ? pool.filter((track) => !SAME_RECORDING.includes(track.id))
+      : pool;
+  const candidates = fresh.length > 0 ? fresh : pool.length > 0 ? pool : tracks;
   const roll = Math.min(0.999999, Math.max(0, Number(random()) || 0));
   return candidates[Math.floor(roll * candidates.length)] ?? candidates[0] ?? null;
 }
