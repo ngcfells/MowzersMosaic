@@ -46,6 +46,8 @@ A Bash hook rejects heredocs containing an apostrophe: write files with the Writ
   and checkers pieces did (they flew in from off screen); they now fade in from 2.5 squares away (`ENTRY_CELLS`).
 - **Fireworks** have a bigger rocket with a white-hot head, and each burst a white halo (`.firework-halo`).
 - **Air show heart** (`heartFlight` in `sky-shows.ts`): one line flown at an even speed; it used to stop at the notch and the point.
+- **Holiday music** plays only with Holiday 2026 Theming on, and then alone; the Sound switch "Play normal music too"
+  (`everydayMusic`, off by default) adds the everyday tracks. `canPlayTrack` in `music.ts` is the one rule; tracks that may not play are hidden.
 - **Paint splash win removed** (a saved choice becomes Random), so the tour has 130 stops and the wins after the stamp
   moved down by three: the sneaky paw is #130.
 

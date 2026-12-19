@@ -186,10 +186,18 @@ describe('music settings', () => {
   });
 
   it('picks a random start track from the default list', () => {
-    expect(defaultSettings(() => 0).musicTrack).toBe(DEFAULT_MUSIC_TRACK_IDS[0]);
-    expect(defaultSettings(() => 0.999).musicTrack).toBe(
-      DEFAULT_MUSIC_TRACK_IDS[DEFAULT_MUSIC_TRACK_IDS.length - 1],
-    );
+    // The holiday theme is on by default, with holiday music only.
+    expect(defaultSettings(() => 0).musicTrack).toBe(HOLIDAY_TRACK_IDS[0]);
+    expect(defaultSettings(() => 0.999).musicTrack).toBe(HOLIDAY_TRACK_IDS[HOLIDAY_TRACK_IDS.length - 1]);
+  });
+
+  it('plays normal music with the holiday theme only when asked', () => {
+    expect(sanitizeSettings({}).everydayMusic).toBe(false);
+    const saved = { holidayTheme: true, musicTrack: 'le-croissant' };
+    expect(HOLIDAY_TRACK_IDS).toContain(sanitizeSettings(saved).musicTrack);
+    const both = sanitizeSettings({ ...saved, everydayMusic: true });
+    expect(both.everydayMusic).toBe(true);
+    expect(both.musicTrack).toBe('le-croissant');
   });
 
   it('keeps a checked current track and clamps the volume', () => {

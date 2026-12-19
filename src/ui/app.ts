@@ -3,9 +3,9 @@ import { clamp } from '../math';
 import { plural } from '../game/text';
 import { boardTitle } from '../game/board-title';
 import {
-  EVERYDAY_TRACK_IDS,
   HOLIDAY_TRACK_IDS,
   MUSIC_TRACKS,
+  canPlayTrack,
   findMusicTrack,
   isHolidayTrack,
   musicQueue,
@@ -543,6 +543,8 @@ export class MosaicApp {
   private readonly customizeThemeButton = byId<HTMLButtonElement>('customize-theme-button');
   private readonly presetStrip = byId<HTMLDivElement>('preset-strip');
   private readonly musicToggle = byId<HTMLInputElement>('music-toggle');
+  private readonly everydayMusicRow = byId<HTMLLabelElement>('everyday-music-row');
+  private readonly everydayMusicToggle = byId<HTMLInputElement>('everyday-music-toggle');
   private readonly musicVolume = byId<HTMLInputElement>('music-volume');
   private readonly musicVolumeOutput = byId<HTMLOutputElement>('music-volume-output');
   private readonly musicTrackSelect = byId<HTMLSelectElement>('music-track');
@@ -1095,6 +1097,9 @@ export class MosaicApp {
     });
     this.holidayThemeToggle.addEventListener('change', () =>
       this.setHolidayTheme(this.holidayThemeToggle.checked),
+    );
+    this.everydayMusicToggle.addEventListener('change', () =>
+      this.setEverydayMusic(this.everydayMusicToggle.checked),
     );
 
     this.difficultyChip.addEventListener('click', () => this.openDifficulty());
@@ -1656,9 +1661,35 @@ export class MosaicApp {
         : 'A clue stays unmarked while any square in its 3 × 3 area is unknown. When all of them are filled or clear, a small check appears if the clue is met. An exclamation point means a failed clue: too many filled squares, or too few.';
   }
 
-  /** The tracks music may play now: checked tracks, holiday ones only while the toggle is on. */
+  /** The tracks music may play now: the checked ones that the two holiday switches allow. */
   private queuedTracks(): string[] {
-    return musicQueue(this.settings.musicTracks, this.settings.holidayTheme);
+    return musicQueue(this.settings.musicTracks, this.settings.holidayTheme, this.settings.everydayMusic);
+  }
+
+  private canPlay(id: string): boolean {
+    return canPlayTrack(id, this.settings.holidayTheme, this.settings.everydayMusic);
+  }
+
+  /** With the holiday theme on: the everyday tracks join the holiday ones, or leave. */
+  private setEverydayMusic(on: boolean): void {
+    this.settings.everydayMusic = on;
+    if (on && !this.settings.musicTracks.some((id) => !isHolidayTrack(id))) this.checkEverydayTracks();
+    saveSettings(this.settings);
+    for (const input of this.musicChoiceInputs()) {
+      input.checked = this.settings.musicTracks.includes(input.value);
+    }
+    this.syncMusicTrackOptions();
+    // A track that may still play carries on.
+    this.musicPlayer.setLibrary(this.queuedTracks(), this.settings.musicTrack);
+    if (this.settings.music) this.musicPlayer.unlock();
+    this.renderMusicStatus();
+    this.announce(on ? 'Playing holiday and normal music.' : 'Playing holiday music only.');
+  }
+
+  private checkEverydayTracks(): void {
+    this.settings.musicTracks = MUSIC_TRACKS.filter(
+      (track) => !track.holiday || this.settings.musicTracks.includes(track.id),
+    ).map((track) => track.id);
   }
 
   private buildMusicControls(): void {
@@ -1739,6 +1770,13 @@ export class MosaicApp {
   }
 
   private syncMusicTrackOptions(): void {
+    this.everydayMusicRow.hidden = !this.settings.holidayTheme;
+    this.everydayMusicToggle.checked = this.settings.everydayMusic;
+    // Only tracks that may play now are offered.
+    for (const input of this.musicChoiceInputs()) {
+      const choice = input.closest<HTMLElement>('.music-choice');
+      if (choice) choice.hidden = !this.canPlay(input.value);
+    }
     const queue = this.queuedTracks();
     const checked = MUSIC_TRACKS.filter((track) => queue.includes(track.id));
     const options = checked.map((track) => {
@@ -1766,7 +1804,7 @@ export class MosaicApp {
     ).map((track) => track.id);
     const track = findMusicTrack(target.dataset.musicTrack);
 
-    if (!ids.some((id) => this.settings.holidayTheme || !isHolidayTrack(id))) {
+    if (!ids.some((id) => this.canPlay(id))) {
       target.checked = true;
       this.announce('Keep at least one track checked.');
       return;
@@ -1920,13 +1958,7 @@ export class MosaicApp {
       if (this.settings.winEffect === 'holiday') this.settings.winEffect = 'random';
       if (this.settings.shuffleEffect === 'sleigh') this.settings.shuffleEffect = 'random';
       // Holiday tracks cannot play now, so restore every regular track if none is checked.
-      if (!this.settings.musicTracks.some((id) => !isHolidayTrack(id))) {
-        const checked = new Set(this.settings.musicTracks);
-        for (const id of EVERYDAY_TRACK_IDS) checked.add(id);
-        this.settings.musicTracks = MUSIC_TRACKS.filter((track) => checked.has(track.id)).map(
-          (track) => track.id,
-        );
-      }
+      if (!this.settings.musicTracks.some((id) => !isHolidayTrack(id))) this.checkEverydayTracks();
     }
     saveSettings(this.settings);
     this.applyThemePreference();

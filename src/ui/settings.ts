@@ -15,6 +15,7 @@ import {
   DEFAULT_MUSIC_TRACK_IDS,
   EVERYDAY_TRACK_IDS,
   HOLIDAY_TRACK_IDS,
+  musicQueue,
   normalizeMusicMode,
   normalizeMusicTrackId,
   normalizeMusicTrackIds,
@@ -196,6 +197,8 @@ export interface Settings {
   musicTracks: string[];
   /** Turns on the Holiday 2026 palette, Christmas tracks and holiday effects. */
   holidayTheme: boolean;
+  /** With Holiday 2026 Theming on, play the everyday tracks too, not only the holiday ones. */
+  everydayMusic: boolean;
   musicMode: MusicMode;
   /** Play the MP3 files from the web, for a device that cannot play the app's AAC ones. */
   musicMp3: boolean;
@@ -272,10 +275,11 @@ export function defaultSettings(random: () => number = Math.random): Settings {
     highScores: false,
     music: false,
     musicTrack:
-      pickRandomTrack(DEFAULT_MUSIC_TRACK_IDS, undefined, random)?.id ??
+      pickRandomTrack(HOLIDAY_TRACK_IDS, undefined, random)?.id ??
       DEFAULT_MUSIC_TRACK_ID,
     musicTracks: [...DEFAULT_MUSIC_TRACK_IDS],
     holidayTheme: true,
+    everydayMusic: false,
     musicMode: DEFAULT_MUSIC_MODE,
     musicMp3: false,
     musicVolume: 0.26,
@@ -360,9 +364,8 @@ export function sanitizeSettings(input: unknown): Settings {
     checkedTracks = normalizeMusicTrackIds([...checkedTracks, ...EVERYDAY_TRACK_IDS]);
   }
   const musicTracks = checkedTracks;
-  const playableTracks = holidayTheme
-    ? musicTracks
-    : musicTracks.filter((id) => !HOLIDAY_TRACK_IDS.includes(id));
+  const everydayMusic = raw.everydayMusic === true;
+  const playableTracks = musicQueue(musicTracks, holidayTheme, everydayMusic);
   const musicTrack = normalizeMusicTrackId(
     raw.musicTrack ?? pickRandomTrack(playableTracks)?.id,
     playableTracks,
@@ -396,6 +399,7 @@ export function sanitizeSettings(input: unknown): Settings {
     musicTrack,
     musicTracks,
     holidayTheme,
+    everydayMusic,
     musicMode: normalizeMusicMode(raw.musicMode),
     musicMp3: raw.musicMp3 === true,
     musicVolume: clampVolume(raw.musicVolume, defaults.musicVolume),

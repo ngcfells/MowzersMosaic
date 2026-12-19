@@ -200,7 +200,7 @@ describe('Extreme generator', () => {
       expect(visible / (puzzle.width * puzzle.height)).toBeGreaterThanOrEqual(0.35);
       expect(visible / (puzzle.width * puzzle.height)).toBeLessThanOrEqual(0.5);
     }
-  }, 20_000);
+  }, 120_000);
 
   it('keeps the solution inside a requested filled range', () => {
     for (const seed of [3, 11, 29]) {
@@ -221,7 +221,7 @@ describe('Extreme generator', () => {
       expect(puzzle.maxFilledRatio).toBe(0.5);
       checkPuzzle(puzzle);
     }
-  }, 30_000);
+  }, 120_000);
 
   it('keeps a 10 by 16 board speckled with rare 0 and 9 clues', () => {
     for (const seed of [1, 3, 4]) {

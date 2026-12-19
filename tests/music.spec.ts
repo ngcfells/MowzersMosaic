@@ -73,7 +73,8 @@ test('music settings show every track, save choices and protect the last track',
 }) => {
   await openMusicSettings(page);
   await page.locator('#holiday-theme-toggle').check();
-  await expect(page.locator('.music-choice')).toHaveCount(MUSIC_TRACKS.length);
+  await page.locator('#everyday-music-toggle').check();
+  await expect(page.locator('.music-choice:visible')).toHaveCount(MUSIC_TRACKS.length);
   await expect(page.locator('#music-track option')).toHaveCount(MUSIC_TRACKS.length);
   const defaultTrack = await page.locator('#music-track').inputValue();
   expect(MUSIC_TRACKS.map((track) => track.id)).toContain(defaultTrack);
@@ -120,44 +121,57 @@ test('music settings show every track, save choices and protect the last track',
   await expect(page.locator('#music-toggle')).not.toBeChecked();
 });
 
-test('unchecking everyday tracks leaves holiday tracks only and restores them', async ({ page }) => {
+test('holiday music needs the holiday theme, and normal music joins it only when asked', async ({ page }) => {
   await openMusicSettings(page);
   const holiday = page.locator('#holiday-theme-toggle');
-  const options = page.locator('#music-track option');
-  await expect(page.locator('#music-regular-toggle')).toHaveCount(0);
+  const both = page.locator('#everyday-music-toggle');
+  const ids = () =>
+    page.locator('#music-track option').evaluateAll((options) => options.map((each) => (each as HTMLOptionElement).value));
+  const choices = () =>
+    page.locator('.music-choice:visible input').evaluateAll((inputs) => inputs.map((each) => (each as HTMLInputElement).value));
+  const playing = async (allowed: string[]) => {
+    expect(await ids()).toEqual(allowed);
+    expect(await choices()).toEqual(allowed);
+    const files = MUSIC_TRACKS.filter((each) => allowed.includes(each.id)).map((each) => each.file);
+    expect(files).toContain(await page.locator('#music-audio').getAttribute('src'));
+  };
 
+  // Theme off: everyday music only, and no switch to mix them.
+  await page.locator('#music-toggle').check();
+  await expect(holiday).not.toBeChecked();
+  await expect(both).toBeHidden();
+  await playing(EVERYDAY_TRACK_IDS);
+
+  // Theme on: holiday music only, until normal music is switched on.
   await holiday.check();
-  for (const id of EVERYDAY_TRACK_IDS) {
-    await page.locator(`#music-choice-${id}`).uncheck();
-  }
-  for (const id of EVERYDAY_TRACK_IDS) {
-    await expect(page.locator(`#music-choice-${id}`)).not.toBeChecked();
-  }
-  for (const id of HOLIDAY_TRACK_IDS) {
-    await expect(page.locator(`#music-choice-${id}`)).toBeChecked();
-  }
-  await expect(options).toHaveCount(HOLIDAY_TRACK_IDS.length);
-  expect(HOLIDAY_TRACK_IDS).toContain(await page.locator('#music-track').inputValue());
+  await expect(both).toBeVisible();
+  await expect(both).not.toBeChecked();
+  await playing(HOLIDAY_TRACK_IDS);
+  const before = await page.locator('#music-audio').getAttribute('src');
+  await both.check();
+  await playing(MUSIC_TRACKS.map((track) => track.id));
+  // The holiday track that was on carries on.
+  expect(await page.locator('#music-audio').getAttribute('src')).toBe(before);
 
   await page.reload();
   await openMusicSettings(page);
-  await expect(holiday).toBeChecked();
-  await expect(options).toHaveCount(HOLIDAY_TRACK_IDS.length);
+  await expect(both).toBeChecked();
+  await playing(MUSIC_TRACKS.map((track) => track.id));
+  await both.uncheck();
+  await playing(HOLIDAY_TRACK_IDS);
 
-  // Holiday music cannot play with the theme off, so regular tracks come back.
+  // Theme off again: no holiday music.
+  await both.check();
   await holiday.uncheck();
-  await expect(options).toHaveCount(EVERYDAY_TRACK_IDS.length);
-  for (const id of EVERYDAY_TRACK_IDS) {
-    await expect(page.locator(`#music-choice-${id}`)).toBeChecked();
-  }
-  expect(EVERYDAY_TRACK_IDS).toContain(await page.locator('#music-track').inputValue());
+  await expect(both).toBeHidden();
+  await playing(EVERYDAY_TRACK_IDS);
 });
 
 test('play random uses only checked tracks and starts real audio', async ({ page }) => {
   await openMusicSettings(page);
-  for (const track of MUSIC_TRACKS) {
-    if (track.id === 'le-croissant' || track.id === 'streetlight-serenade') continue;
-    await page.locator(`#music-choice-${track.id}`).uncheck();
+  for (const id of EVERYDAY_TRACK_IDS) {
+    if (id === 'le-croissant' || id === 'streetlight-serenade') continue;
+    await page.locator(`#music-choice-${id}`).uncheck();
   }
 
   await page.locator('#music-random-button').click();

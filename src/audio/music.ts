@@ -79,14 +79,20 @@ export function isHolidayTrack(id: string): boolean {
 }
 
 /**
- * The tracks music may play: the checked ones, less the holiday tracks while Holiday 2026
- * Theming is off. Never empty: with nothing left it falls back to every everyday track.
+ * Whether a track may play at all: holiday tracks only while Holiday 2026 Theming is on, and
+ * everyday tracks while it is off, or on with `everydayToo`.
  */
-export function musicQueue(checkedIds: string[], holidayTheme: boolean): string[] {
-  const queue = normalizeMusicTrackIds(checkedIds).filter(
-    (id) => holidayTheme || !isHolidayTrack(id),
-  );
-  return queue.length > 0 ? queue : [...EVERYDAY_TRACK_IDS];
+export function canPlayTrack(id: string, holidayTheme: boolean, everydayToo: boolean): boolean {
+  return isHolidayTrack(id) ? holidayTheme : !holidayTheme || everydayToo;
+}
+
+/**
+ * The tracks music may play: the checked ones among those `canPlayTrack` allows. Never empty:
+ * with none of them checked it is every holiday track, or every everyday one with the theme off.
+ */
+export function musicQueue(checkedIds: string[], holidayTheme: boolean, everydayToo: boolean): string[] {
+  const queue = normalizeMusicTrackIds(checkedIds).filter((id) => canPlayTrack(id, holidayTheme, everydayToo));
+  return queue.length > 0 ? queue : [...(holidayTheme ? HOLIDAY_TRACK_IDS : EVERYDAY_TRACK_IDS)];
 }
 
 export function normalizeMusicTrackIds(value: unknown): string[] {

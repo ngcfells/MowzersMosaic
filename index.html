@@ -621,12 +621,28 @@
                 Music
               </span>
               <span class="switch-help">
-                Light acoustic and jazz tracks by Shane Ivers. Christmas tracks play while
+                Light acoustic and jazz tracks by Shane Ivers. Christmas tracks play only while
                 Holiday 2026 Theming is on. Off by default. The music note in the top bar turns
                 music on or off at any time.
               </span>
             </span>
             <input id="music-toggle" type="checkbox" role="switch" />
+          </label>
+
+          <label id="everyday-music-row" class="switch-row" for="everyday-music-toggle" hidden>
+            <span class="switch-copy">
+              <span class="switch-title">Play normal music too</span>
+              <span id="everyday-music-help" class="switch-help">
+                Holiday 2026 Theming is on. Off: only holiday music plays. On: holiday and normal
+                music both play.
+              </span>
+            </span>
+            <input
+              id="everyday-music-toggle"
+              type="checkbox"
+              role="switch"
+              aria-describedby="everyday-music-help"
+            />
           </label>
 
           <div class="field volume-field">
