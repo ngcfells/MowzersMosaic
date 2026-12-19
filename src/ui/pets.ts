@@ -119,6 +119,37 @@ export function dogFace(cx: number, cy: number, r: number, coat: FaceCoat): stri
   );
 }
 
+/* Paw prints, about 130 across and centred on 0,0. The cat's is the one on the app icon. */
+const CAT_PAW =
+  '<path d="M0 -4 C-30 -4 -50 24 -44 44 C-39 60 -20 62 0 54 C20 62 39 60 44 44 C50 24 30 -4 0 -4 Z"/>' +
+  '<ellipse cx="-52" cy="-8" rx="14" ry="20" transform="rotate(-24 -52 -8)"/>' +
+  '<ellipse cx="-20" cy="-36" rx="15" ry="22" transform="rotate(-8 -20 -36)"/>' +
+  '<ellipse cx="20" cy="-36" rx="15" ry="22" transform="rotate(8 20 -36)"/>' +
+  '<ellipse cx="52" cy="-8" rx="14" ry="20" transform="rotate(24 52 -8)"/>';
+
+/** Longer than the cat's, with a three-cornered pad and the claws showing. */
+const DOG_PAW =
+  '<path d="M0 6 C-14 6 -20 22 -34 34 C-48 47 -38 66 -20 62 C-8 59 8 59 20 62 C38 66 48 47 34 34 C20 22 14 6 0 6 Z"/>' +
+  '<ellipse cx="-43" cy="2" rx="13" ry="21" transform="rotate(-18 -43 2)"/>' +
+  '<ellipse cx="-17" cy="-25" rx="13.5" ry="24" transform="rotate(-4 -17 -25)"/>' +
+  '<ellipse cx="17" cy="-25" rx="13.5" ry="24" transform="rotate(4 17 -25)"/>' +
+  '<ellipse cx="43" cy="2" rx="13" ry="21" transform="rotate(18 43 2)"/>' +
+  '<path d="M-58 -21 L-57 -38 L-47 -24 Z M-25 -52 L-20 -70 L-13 -52 Z M13 -52 L20 -70 L25 -52 Z M47 -24 L57 -38 L58 -21 Z"/>';
+
+/**
+ * The crew's badge, painted on the side of whatever they drive: a disc of radius r with
+ * a cat's or a dog's paw print on it.
+ */
+export function pawBadge(cx: number, cy: number, r: number, crew: 'cat' | 'dog'): string {
+  return (
+    `<g class="paw-badge paw-badge-${crew}">` +
+    `<circle cx="${n(cx)}" cy="${n(cy)}" r="${n(r)}" fill="${crew === 'cat' ? '#fff6e3' : '#ffd66b'}" stroke="${INK}" stroke-width="1"/>` +
+    `<g transform="translate(${n(cx)} ${n(cy)}) scale(${(r / 84).toFixed(4)})" fill="${INK}" stroke="none">` +
+    (crew === 'cat' ? CAT_PAW : DOG_PAW) +
+    '</g></g>'
+  );
+}
+
 /**
  * A frightened cat facing us, fur on end, legs splayed and flailing (the `critter-limb`
  * parts): the one a saucer beams up. 40 x 50.

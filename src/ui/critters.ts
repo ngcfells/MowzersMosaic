@@ -4,7 +4,7 @@
  * faces right unless it says otherwise. `critter-limb` parts swing about their top.
  */
 
-import { catCoat, catFace } from './pets';
+import { catCoat, catFace, pawBadge } from './pets';
 
 const INK = '#2b2420';
 
@@ -140,7 +140,7 @@ export function biplaneSvg(paint: number): string {
     `<rect x="50" y="38" width="42" height="6" rx="3" fill="${wing}"/>` +
     '<path d="M74 44 L70 52 M78 44 L82 52" fill="none" stroke-width="2"/>' +
     '<circle cx="76" cy="54" r="5" fill="#33302d"/><circle cx="76" cy="54" r="1.8" fill="#bbb"/></g>' +
-    `<circle cx="36" cy="32" r="5" fill="${wing}"/><circle cx="36" cy="32" r="2.2" fill="${body}"/>` +
+    pawBadge(73.3, 29.8, 7.4, 'cat') +
     '<ellipse class="plane-prop" cx="109" cy="31" rx="2.6" ry="20" fill="rgba(60,60,60,0.35)"/>' +
     `<circle cx="108" cy="31" r="3" fill="${INK}"/>` +
     '</svg>'
@@ -156,7 +156,7 @@ const HELICOPTERS = [
   ['#e08b2c', '#54423a'],
 ] as const;
 
-/** A helicopter with a glass nose and skids, a cat at the window; 120 x 60. */
+/** A helicopter with a glass nose and skids, a cat in the cockpit; 120 x 60. */
 export function helicopterSvg(paint: number): string {
   const [body, trim] = HELICOPTERS[paint % HELICOPTERS.length] ?? HELICOPTERS[0];
   return (
@@ -167,12 +167,12 @@ export function helicopterSvg(paint: number): string {
     '<path d="M62 46 L60 54 M88 46 L92 54 M50 55 L100 55 C104 55 106 53 106 51" fill="none" stroke-width="2.4"/>' +
     `<path d="M50 18 C56 12 84 11 94 18 C104 24 110 32 108 38 C106 46 96 47 84 47 L64 47 C52 47 46 38 46 28 Z" fill="${body}"/>` +
     '<path d="M82 16 C92 16 106 27 107 35 L84 35 Z" fill="#bfe3f2"/>' +
-    '<rect x="60" y="20" width="15" height="13" rx="3" fill="#bfe3f2"/>' +
     '</g>' +
-    catFace(67.5, 28.6, 4.8, catCoat(paint + 2)) +
+    catFace(91.6, 28, 5.6, catCoat(paint + 2)) +
     `<g stroke="${INK}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">` +
     `<path d="M49 38 L107 38" stroke="${trim}" stroke-width="4"/>` +
     '<rect x="70" y="4" width="5" height="11" fill="#59616b"/></g>' +
+    pawBadge(65, 26.4, 8.4, 'cat') +
     `<rect class="heli-rotor" x="16" y="1" width="113" height="4" rx="2" fill="rgba(45,45,45,0.75)"/>` +
     '<ellipse class="heli-tail-rotor" cx="9" cy="19" rx="10" ry="10" fill="rgba(60,60,60,0.35)"/>' +
     '</svg>'

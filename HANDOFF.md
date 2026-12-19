@@ -31,7 +31,7 @@ Owner asked for more cat-themed animations, trimming of near-duplicates, an aban
 from three supplied pictures, a paw in the bookmark icons, and the dog tail gone.
 
 - **Pilots**: cats fly saucers (`ufoSvg(paint)`, face in the dome), biplanes and helicopters; dogs drive tanks and mechs
-  (`tankSvg`, `mechSvg`). All face art is in `src/ui/pets.ts` (`catFace`, `dogFace`, coats, and the full drawings).
+  (`tankSvg`, `mechSvg`). Each vehicle wears its crew's paw (`pawBadge`). All face art is in `src/ui/pets.ts` (`catFace`, `dogFace`, coats, and the full drawings).
 - **Battles** cut from 8 pairings to 4 (`helicopters-and-tanks`, `biplanes-and-mechs`, `tanks-and-mechs`, `everyone`).
   Where cats meet dogs the cats win 95% (`CATS_WIN`, `beatenTeam`); dog against dog is 50/50.
 - **Wins**: Sparkles merged into Stars ("Stars and sparkles", six variants); a saved `sparkles` becomes `stars`.
