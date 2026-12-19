@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { generateHexPuzzle } from '../src/game/hex-generator';
 import { countToFinish } from '../src/game/mosaic-maker';
-import { LEVEL_RECIPES, auditBoard, auditMisses } from '../src/game/overlaps';
+import { neededOverlaps } from '../src/game/needed';
 import { generatePremiumBoard, generateTafBoard, methodForLevel } from '../src/game/premium';
 import {
   buildNeighborhoods,
@@ -92,12 +92,13 @@ describe('hexadecimal generator', () => {
       if (width === 10) expect(extreme.puzzle.levelName).toBe('Extreme');
       // Extreme is an overlap board: its seed carries the level code, and the overlap steps finish it,
       // which proves it has exactly one answer.
-      expect(extreme.puzzle.seedText).toMatch(new RegExp(`^${width}x${height}e#[0-9a-f]{30}$`));
+      expect(extreme.puzzle.seedText).toMatch(new RegExp(`^${width}x${height}r#[0-9a-f]{30}$`));
       expect(extreme.puzzle.width).toBe(width);
       expect(extreme.puzzle.height).toBe(height);
-      const audit = auditBoard(extreme.puzzle.clues, extreme.puzzle.solution, width, height);
-      expect(audit.anyStall).toBe(false);
-      expect(auditMisses('heavy', audit)).toBeNull();
+      const { clues, solution } = extreme.puzzle;
+      expect(
+        neededOverlaps(clues, solution, width, buildNeighborhoods(width, height), { gap: 1, touching: 6 })?.gap,
+      ).toBe(1);
     }
 
     const thoughtful = generateTafBoard({
@@ -108,7 +109,7 @@ describe('hexadecimal generator', () => {
     });
     expect(thoughtful.method).toBe('hex');
     expect(thoughtful.puzzle.tafLevel).toBe('thoughtful');
-    expect(thoughtful.puzzle.seedText).toMatch(/^10x16t#[0-9a-f]{30}$/);
+    expect(thoughtful.puzzle.seedText).toMatch(/^10x16p#[0-9a-f]{30}$/);
     expect(thoughtful.puzzle.clueRatio).toBeGreaterThan(0.2);
   }, 60_000);
 
@@ -123,10 +124,10 @@ describe('hexadecimal generator', () => {
         expect(board.fits, `${level} ${seed}`).toBe(true);
         // Plain one-clue counting cannot finish an overlap board; comparing two clues can.
         expect(countToFinish(clues, width, height).solved).toBe(false);
-        const audit = auditBoard(clues, solution, width, height);
-        expect(audit.anyStall).toBe(false);
-        expect(auditMisses(LEVEL_RECIPES[level], audit)).toBeNull();
-        overlaps[level].push((audit.sum.t1 + audit.sum.t2) / 3);
+        const most = level === 'extreme' ? { gap: 1, touching: 6 } : { gap: 0, touching: 4 };
+        const needed = neededOverlaps(clues, solution, width, buildNeighborhoods(width, height), most);
+        expect(needed?.gap).toBe(most.gap);
+        overlaps[level].push((needed?.gap ?? 0) + (needed?.touching ?? 0));
       }
     }
     expect(mean(overlaps.extreme)).toBeGreaterThan(mean(overlaps.challenging));

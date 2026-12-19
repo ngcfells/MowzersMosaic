@@ -1,6 +1,6 @@
 /**
  * The difficulty benchmark: 100 boards of every level at one size, from fixed start seeds. See
- * docs/difficulty-benchmark.md for the results and what each number means.
+ * docs/difficulty-benchmark-2.md for the results and what each number means.
  *
  *   node_modules/.bin/rolldown scripts/audit/benchmark.ts --file test-results/benchmark.mjs --format esm --platform node
  *   node test-results/benchmark.mjs 6 10 100 test-results/benchmark.csv
@@ -107,7 +107,6 @@ const groups = TAF_LEVELS.map((level) => ({
       seed: board.seedText,
       fits: board.fits,
       unique: countSolutions(clues, W, H, { limit: 2, neighborhoods: hood }).count === 1,
-      stalled: audit.anyStall,
       clues: board.clueCount,
       fill: (100 * solution.filter((value) => value === 1).length) / cells,
       easy: board.report.bandPercent[0],
@@ -136,7 +135,7 @@ console.log(`${W} x ${H}, ${N} boards a level\n`);
 console.log('| Level | Fit its level | One answer | Solved by logic | Different |\n|---|---|---|---|---|');
 for (const { level, rows } of groups) {
   const count = (test: (row: Row) => boolean) => rows.filter(test).length;
-  console.log(`| ${level} | ${count((r) => r.fits)} | ${count((r) => r.unique)} | ${count((r) => r.finished && !r.stalled)} | ${new Set(rows.map((r) => r.board)).size} |`);
+  console.log(`| ${level} | ${count((r) => r.fits)} | ${count((r) => r.unique)} | ${count((r) => r.finished)} | ${new Set(rows.map((r) => r.board)).size} |`);
 }
 console.log('\n| Level | Clues | Filled % | Easy starts % | Starting moves | Comparisons | Tier 1 | Tier 2 |\n|---|---|---|---|---|---|---|---|');
 for (const { level, rows } of groups)

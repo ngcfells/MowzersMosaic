@@ -114,9 +114,9 @@ This is the method used for Relaxing, the daily mosaic and the clue-amount optio
 Plain counting finishes every Relaxing board. The higher levels need the player to compare two clues whose 3 x 3 blocks overlap. A Tier 1 step compares two touching clues; a Tier 2 step compares clues two squares apart. The rule: if clue A needs N more filled squares than clue B and A has exactly N unknown squares of its own, A's own squares are filled and B's own are clear.
 
 1. It starts from the smallest board plain counting can finish, then hides more clues in random order.
-2. A hide is kept only while plain counting plus Tier 1 and Tier 2 steps still finish the board within a budget set by the level, so the answer stays unique.
-3. The finished board is audited in three scan cycles and kept only if its Tier 1 and Tier 2 counts match the level. Thoughtful: 1 to 3 Tier 1 steps. Challenging and Extreme: more Tier 1 steps, or fewer Tier 1 steps plus Tier 2. Insane: 1 to 2 Tier 2 steps in every cycle.
-4. Seeds carry a level letter after the size (`10x16e#...`: t, c, e, i), so a seed replays the same board. The hint button offers an overlap hint (it highlights both clues) before the what-if hint.
+2. A hide is kept only while plain counting plus Tier 1 and Tier 2 steps still finish the board, so the answer stays unique, and only while the board stays inside its level's range.
+3. The range is the fewest overlaps anyone could finish the board with, over every order of solving it. Thoughtful: 1 to 2 Tier 1 steps. Challenging: 3 to 4 Tier 1 steps. Extreme: 1 Tier 2 step and 3 to 6 Tier 1. Insane: 2 Tier 2 steps and 3 to 10 Tier 1. Boards smaller than Small (under 60 squares) have little room, so there Extreme and Insane may need fewer than 3 Tier 1 steps.
+4. Seeds carry a letter after the size (`10x16r#...`: p, q, r, s for the four levels), so a seed replays the same board. Seeds with the older letters (t, c, e, i) still open the boards they always did. The hint button offers an overlap hint (it highlights both clues) before the what-if hint.
 
 ### Old Extreme generation method (not used)
 

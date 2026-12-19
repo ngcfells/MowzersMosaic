@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { requiredOverlaps } from '../scripts/audit/required';
 import { findNextHint } from '../src/game/hint';
+import { neededOverlaps } from '../src/game/needed';
 import {
-  LEVEL_RECIPES,
   OVERLAP_LEVELS,
-  auditBoard,
-  auditMisses,
   compareClues,
   findOverlapStep,
   type OverlapLevel,
@@ -14,7 +13,14 @@ import { CELL_CLEAR, CELL_FILLED, GameState } from '../src/game/state';
 import { buildNeighborhoods, CLEAR, FILLED, UNKNOWN } from '../src/game/solver';
 
 const SEED = '3a7f5c1d9b2e4f60a8c6d2e4f0b1c3';
-const CODES: Record<OverlapLevel, string> = { thoughtful: 't', challenging: 'c', extreme: 'e', insane: 'i' };
+const CODES: Record<OverlapLevel, string> = { thoughtful: 'p', challenging: 'q', extreme: 'r', insane: 's' };
+/** The overlaps a board of each level needs: fewest and most touching, and gap (owner, 2026-12-19). */
+const NEEDS: Record<OverlapLevel, { low: number; high: number; gap: number }> = {
+  thoughtful: { low: 1, high: 2, gap: 0 },
+  challenging: { low: 3, high: 4, gap: 0 },
+  extreme: { low: 3, high: 6, gap: 1 },
+  insane: { low: 3, high: 10, gap: 2 },
+};
 /** Seeds made on 2026-12-19, one for each recipe. Their boards must never change. */
 const OLD_SEEDS = [
   { seedText: '6x10t#878b96cff9fa66bac18fd8f4f353ee', level: 'thoughtful', clues: '.3.44........2222.3..12.4.4..1....3.4..23.4...304.7.5...6...' },
@@ -84,11 +90,14 @@ describe('overlap levels on every size', () => {
         expect(board.fits).toBe(true);
         expect(board.level).toBe(level);
         expect(board.seedText).toMatch(new RegExp(`^${width}x${height}${CODES[level]}#[0-9a-f]{30}$`));
-        // Plain one-clue counting cannot finish it, but the overlap audit can, by the level's own rule.
+        // Plain one-clue counting cannot finish it, and it needs the overlaps its level promises.
         expect(board.report.solved).toBe(false);
-        const audit = auditBoard(board.puzzle.clues, board.puzzle.solution, width, height);
-        expect(audit.anyStall).toBe(false);
-        expect(auditMisses(LEVEL_RECIPES[level], audit)).toBeNull();
+        const { low, high, gap } = NEEDS[level];
+        const { clues, solution } = board.puzzle;
+        const needed = neededOverlaps(clues, solution, width, buildNeighborhoods(width, height), { gap, touching: high });
+        expect(needed?.gap).toBe(gap);
+        expect(needed?.touching).toBeGreaterThanOrEqual(low);
+        expect(needed?.touching).toBeLessThanOrEqual(high);
         const replay = replayPremiumBoard(board.seedText);
         expect(replay.puzzle.clues).toEqual(board.puzzle.clues);
         expect(replay.puzzle.solution).toEqual(board.puzzle.solution);
@@ -97,25 +106,40 @@ describe('overlap levels on every size', () => {
     }
   }
 
-  it('keeps the ranks in order: harder levels need more overlaps', () => {
-    const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
-    const overlaps = (level: OverlapLevel): number => {
-      const totals: number[] = [];
+  it('makes Extreme and Insane boards on the smallest custom board, with no least number of touching overlaps', () => {
+    for (const level of ['extreme', 'insane'] as const) {
+      const board = generatePremiumBoard({ level, width: 6, height: 6, seed: SEED, timeBudgetMs: 20_000 });
+      const { high, gap } = NEEDS[level];
+      const { clues, solution } = board.puzzle;
+      expect(board.fits).toBe(true);
+      expect(neededOverlaps(clues, solution, 6, buildNeighborhoods(6, 6), { gap, touching: high })?.gap).toBe(gap);
+      expect(replayPremiumBoard(board.seedText).puzzle.clues).toEqual(clues);
+    }
+  }, 60_000);
+
+  it('counts the fewest overlaps the same as the exact search in scripts/audit', () => {
+    const neighborhoods = buildNeighborhoods(6, 10);
+    for (const level of OVERLAP_LEVELS) {
+      const { low, high, gap } = NEEDS[level];
       for (let index = 0; index < 8; index += 1) {
-        const board = generatePremiumBoard({
+        const { clues, solution } = generatePremiumBoard({
           level,
-          width: 10,
-          height: 16,
+          width: 6,
+          height: 10,
           seed: `${(0xb0000000 + index * 0x1000).toString(16)}7f5c1d9b2e4f60a8c6d2e4f0b1`.slice(0, 30),
           timeBudgetMs: 20_000,
+        }).puzzle;
+        const exact = requiredOverlaps(clues, solution, 6, neighborhoods)!;
+        expect(neededOverlaps(clues, solution, 6, neighborhoods, { gap, touching: high })).toEqual({
+          gap: exact.gap,
+          touching: exact.touching,
         });
-        const audit = auditBoard(board.puzzle.clues, board.puzzle.solution, 10, 16);
-        totals.push((audit.sum.t1 + audit.sum.t2) / 3);
+        expect(exact.gap).toBe(gap);
+        expect(exact.touching).toBeGreaterThanOrEqual(low);
+        // One less than the board needs is not enough.
+        if (gap > 0) expect(neededOverlaps(clues, solution, 6, neighborhoods, { gap: gap - 1, touching: high })).toBeNull();
       }
-      return mean(totals);
-    };
-    expect(overlaps('thoughtful')).toBeLessThan(overlaps('challenging'));
-    expect(overlaps('challenging')).toBeLessThan(overlaps('extreme'));
+    }
   }, 120_000);
 
   it('always replays a seed clue for clue, under the level of its recipe', () => {

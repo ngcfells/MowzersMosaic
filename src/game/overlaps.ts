@@ -1,4 +1,5 @@
 import { makeBoardFromSeedText, seedWords } from './mosaic-maker';
+import { neededOverlaps, type NeededOverlaps } from './needed';
 import { sfc32, shuffle, type Random } from './random';
 import { buildNeighborhoods, CLEAR, FILLED, UNKNOWN, type Neighborhoods } from './solver';
 
@@ -27,18 +28,42 @@ import { buildNeighborhoods, CLEAR, FILLED, UNKNOWN, type Neighborhoods } from '
  * - steady: more Tier 1 overlaps, or a few with one or two Tier 2 (the audit's Challenging rank).
  * - heavy: many overlaps (the audit's Extreme rank).
  * - gap: 1 to 2 Tier 2 overlaps in every cycle.
+ *
+ * The newer recipes go by the fewest overlaps the board can be finished with (see NEEDED_RANGES).
  */
-export type OverlapRecipe = 'light' | 'steady' | 'heavy' | 'gap';
+export type AuditRecipe = 'light' | 'steady' | 'heavy' | 'gap';
+export type NeededRecipe = 'near' | 'chain' | 'bridge' | 'span';
+export type OverlapRecipe = AuditRecipe | NeededRecipe;
+
+/** The overlaps a board of each newer recipe needs: touching from `low` to `high`, and exactly `gap` gap overlaps. */
+export const NEEDED_RANGES: Record<NeededRecipe, { low: number; high: number; gap: number }> = {
+  near: { low: 1, high: 2, gap: 0 },
+  chain: { low: 3, high: 4, gap: 0 },
+  bridge: { low: 3, high: 6, gap: 1 },
+  span: { low: 3, high: 10, gap: 2 },
+};
+
+/**
+ * Boards with fewer squares than Small (6x10) seldom have room for gap overlaps and three touching ones as well, so
+ * there the recipes with a gap take any number of touching overlaps up to `high`.
+ */
+const ROOM_FOR_BOTH = 60;
+
+/** The fewest touching overlaps a board of this recipe and size must need. */
+export function fewestTouching(recipe: NeededRecipe, width: number, height: number): number {
+  const { low, gap } = NEEDED_RANGES[recipe];
+  return gap > 0 && width * height < ROOM_FOR_BOTH ? 0 : low;
+}
 
 export type OverlapLevel = 'thoughtful' | 'challenging' | 'extreme' | 'insane';
 export const OVERLAP_LEVELS: readonly OverlapLevel[] = ['thoughtful', 'challenging', 'extreme', 'insane'];
 
 /** The recipe each level uses. */
 export const LEVEL_RECIPES: Record<OverlapLevel, OverlapRecipe> = {
-  thoughtful: 'light',
-  challenging: 'steady',
-  extreme: 'heavy',
-  insane: 'gap',
+  thoughtful: 'near',
+  challenging: 'chain',
+  extreme: 'bridge',
+  insane: 'span',
 };
 
 /** The level a recipe's boards are named for, for boards rebuilt from a seed. */
@@ -47,6 +72,10 @@ export const RECIPE_LEVELS: Record<OverlapRecipe, OverlapLevel> = {
   steady: 'challenging',
   heavy: 'extreme',
   gap: 'insane',
+  near: 'thoughtful',
+  chain: 'challenging',
+  bridge: 'extreme',
+  span: 'insane',
 };
 
 /** The audit's own rank names. They come from its spec and are not the levels players see. */
@@ -465,7 +494,7 @@ const between = (random: Random, low: number, high: number): number =>
   low + Math.floor(random() * (high - low + 1));
 
 /** Overlap budgets drawn for one board of a recipe. */
-function planFor(recipe: OverlapRecipe, random: Random): Plan {
+function planFor(recipe: AuditRecipe, random: Random): Plan {
   const second = random() < 0.5;
   switch (recipe) {
     case 'light': {
@@ -496,7 +525,7 @@ function planFor(recipe: OverlapRecipe, random: Random): Plan {
 }
 
 /** Does the audit accept this board for this recipe? Returns why not, or null when it fits. */
-export function auditMisses(recipe: OverlapRecipe, audit: BoardAudit): string | null {
+export function auditMisses(recipe: AuditRecipe, audit: BoardAudit): string | null {
   if (audit.anyStall) return 'the audit stalled';
   const cycles = [audit.cycles.A, audit.cycles.B, audit.cycles.C];
   switch (recipe) {
@@ -517,8 +546,47 @@ export interface OverlapBoard {
   clues: number[];
   filled: number[];
   clueCount: number;
-  audit: BoardAudit;
 }
+
+/**
+ * A board for one of the newer recipes: hide clues in a shuffled order while the board stays inside the recipe's
+ * range, until it needs the most touching overlaps the range allows or no clue is left to try. The gap overlaps come
+ * first, because a board that has used up its touching overlaps seldom has room for one.
+ */
+function makeNeededBoard(
+  seedText: string,
+  recipe: NeededRecipe,
+  width: number,
+  height: number,
+  neighborhoods: Neighborhoods,
+): OverlapBoard | null {
+  const { high, gap } = NEEDED_RANGES[recipe];
+  const base = makeBoardFromSeedText(seedText, { width, height, aggressive: true }, neighborhoods);
+  const [a, b, c, d] = seedWords(seedText);
+  const random = sfc32(a ^ 0x2f6b3a91, b, c, d);
+  const clues = base.clues.slice();
+  let needed: NeededOverlaps = { gap: 0, touching: 0 };
+  const hide = (index: number, wanted: (now: NeededOverlaps) => boolean): void => {
+    const old = clues[index] as number;
+    clues[index] = -1;
+    const now = neededOverlaps(clues, base.filled, width, neighborhoods, { gap, touching: high });
+    if (now && wanted(now)) needed = now;
+    else clues[index] = old;
+  };
+  const order = shuffle(clues.flatMap((clue, at) => (clue >= 0 ? [at] : [])), random);
+  for (const index of order) {
+    if (needed.gap === gap) break;
+    hide(index, (now) => now.gap > needed.gap);
+  }
+  for (const index of order) {
+    if (needed.gap === gap && needed.touching === high) break;
+    if ((clues[index] as number) >= 0) hide(index, () => true);
+  }
+  if (needed.gap !== gap || needed.touching < fewestTouching(recipe, width, height)) return null;
+  return { width, height, clues, filled: base.filled, clueCount: clues.filter((clue) => clue >= 0).length };
+}
+
+const isNeededRecipe = (recipe: OverlapRecipe): recipe is NeededRecipe => recipe in NEEDED_RANGES;
 
 /**
  * Build one overlap board for a recipe from a seed text, or return null when this seed does not give one. The
@@ -531,6 +599,7 @@ export function makeOverlapBoard(
   height: number,
   neighborhoods: Neighborhoods = buildNeighborhoods(width, height),
 ): OverlapBoard | null {
+  if (isNeededRecipe(recipe)) return makeNeededBoard(seedText, recipe, width, height, neighborhoods);
   const base = makeBoardFromSeedText(seedText, { width, height, aggressive: true }, neighborhoods);
   const solution = base.filled;
   const [a, b, c, d] = seedWords(seedText);
@@ -591,7 +660,6 @@ export function makeOverlapBoard(
       clues,
       filled: solution,
       clueCount: clues.filter((v) => v >= 0).length,
-      audit,
     };
   } catch {
     // A step that disagrees with the solution would be a bug; never hand such a board out.

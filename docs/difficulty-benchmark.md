@@ -1,4 +1,7 @@
-# Difficulty benchmark
+# Difficulty benchmark 1
+
+> **The levels now follow [benchmark 2](difficulty-benchmark-2.md).** This file is kept as it was set, as the way back and to
+> compare with. Benchmark 2 says how to go back without breaking newer seeds; use those steps instead of the ones below.
 
 **Set by the owner on 2026-12-19.** These level rules and results are the reference for all later difficulty work.
 Compare any proposed change with them, and change this file only when the owner sets a new benchmark.

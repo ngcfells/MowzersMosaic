@@ -16,6 +16,7 @@ const SEED_PATTERN = new RegExp(`^[0-9a-f]{${SEED_LENGTH}}$`);
  * Boards that need overlaps (Thoughtful and up) carry a one-letter recipe code after the size, like
  * "10x16e#3a7f…". The same seed text gives a different board with each recipe, so the code is part of the seed.
  * The letters are the initials of the level names the recipes had first; they stay, so old seeds keep working.
+ * The newer recipes have letters of their own.
  * Seeds without a code (every seed made before overlap boards, and Relaxing boards) rebuild as they always did.
  */
 const SEED_RECIPE_CODES: Record<OverlapRecipe, string> = {
@@ -23,6 +24,10 @@ const SEED_RECIPE_CODES: Record<OverlapRecipe, string> = {
   steady: 'c',
   heavy: 'e',
   gap: 'i',
+  near: 'p',
+  chain: 'q',
+  bridge: 'r',
+  span: 's',
 };
 
 export function formatSeed(width: number, height: number, seed: string, recipe?: OverlapRecipe): string {
@@ -40,7 +45,7 @@ export interface ParsedSeed {
 /** Read "10x16#3a7f…" or "10x16e#3a7f…". Bare hex means a 10x16 board. */
 export function parseSeedText(text: string): ParsedSeed | null {
   const trimmed = text.trim().toLowerCase();
-  const match = /^(\d{1,2})x(\d{1,2})([tcei]?)#([0-9a-f]{30})$/.exec(trimmed);
+  const match = /^(\d{1,2})x(\d{1,2})([tceipqrs]?)#([0-9a-f]{30})$/.exec(trimmed);
   if (match) {
     const width = Number(match[1]);
     const height = Number(match[2]);

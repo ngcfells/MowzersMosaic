@@ -8,7 +8,11 @@ old address, `bcbca22` or older, and moves them on their next open or Check for 
 origin, so also the saves, except that an iPhone home-screen app keeps its own storage. Delete that repo once no old copies are left). Storage keys keep the old `mosaic-plus-…` names on purpose, so saves on the same address survive;
 `src/game/daily-frozen.ts` is untouched. Also fixed: the Daily card help text lost contrast on hover.
 
-**Difficulty benchmark (owner, 2026-12-19): `docs/difficulty-benchmark.md`.** Measure any level change against it; a test guards it. The tag `difficulty-benchmark-1` is the way back (steps in that file); add new recipes, never edit the old ones.
+**Difficulty benchmark 2 (owner, 2026-12-19): `docs/difficulty-benchmark-2.md`.** Levels go by the fewest overlaps a board needs
+(touching, gap): Thoughtful 1-2, 0; Challenging 3-4, 0; Extreme 3-6, 1; Insane 3-10, 2. Measure any level change against it; a test
+guards it. Tags `difficulty-benchmark-2` and `-1` are the ways back (steps in that file); add new recipes, never edit the old ones.
+Open: Insane has not been timed on a phone (slowest here 4.4 s at Small, 5.8 s at Extra large; past the time budget the player gets a
+plain counting board).
 
 Live: https://ngcfells.github.io/MowzersMosaic/ (last deployed 2026-12-18; a deploy
 shows in one to five minutes, see `/version.json`). `git push origin main` pushes to GitHub and the GitLab mirror together (origin has
@@ -29,6 +33,8 @@ A Bash hook rejects heredocs containing an apostrophe: write files with the Writ
 
 ## 2026-12-19: difficulty levels moved one step, calmer joust, quieter planes
 
+- **Later the same day the levels moved to benchmark 2** (recipes `near`, `chain`, `bridge`, `span`; letters p, q, r, s; the count is
+  in `needed.ts`). The next points tell what came before.
 - **Levels: the move was undone the same day** (owner: go forward from the day's starting point). Thoughtful `light`,
   Challenging `steady`, Extreme `heavy`, Insane `gap`, Relaxing the only counting level, as in ebaa964. Measured at 6x10,
   100 boards a level: while moved, Thoughtful took as many looks as Challenging; in the restored levels Insane is easier
