@@ -14,6 +14,7 @@
  * it can be tested. Reduced motion never gets here: the app skips the shuffle.
  */
 import type { SoundCue } from '../audio/engine';
+import { pawBadge } from './pets';
 import { animate, tileCopy, type SceneStage } from './scenes';
 import { clamp, lerp } from './sweep';
 import type { ShuffleVariant } from './variants';
@@ -165,6 +166,8 @@ export function robotBaseSvg(): string {
     '<circle class="robot-joint" cx="117" cy="90" r="2.4"/>' +
     '<path class="robot-body" d="M62 28 L98 28 L106 80 L54 80 Z"/>' +
     '<rect class="robot-panel" x="70" y="36" width="20" height="28" rx="5"/>' +
+    // The maker's mark, on the motor under the shoulder.
+    pawBadge(80, 47, 10, 'cat') +
     '<path class="robot-hazard" d="M57 62 L103 62 L104.5 70 L55.5 70 Z"/>' +
     '<path class="robot-hazard" d="M30 78 L39 78 L35 86 L26 86 Z"/>' +
     '<path class="robot-hazard" d="M120 78 L129 78 L125 86 L116 86 Z"/>' +

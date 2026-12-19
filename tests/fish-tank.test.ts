@@ -39,6 +39,19 @@ describe('fish tank', () => {
     expect(times).toEqual([...times].sort((a, b) => a - b));
   });
 
+  it('draws larger fish on a computer in every tank but the two with big ones', () => {
+    for (const variant of Object.keys(FISH_TANK_MS) as (keyof typeof FISH_TANK_MS)[]) {
+      const phone = planFishTank('left', area, () => 0.5, variant);
+      const computer = planFishTank('left', area, () => 0.5, variant, true);
+      const scale = variant === 'parade' || variant === 'chase' ? 1 : 1.3;
+      for (const [index, fish] of computer.fishes.entries()) {
+        expect(fish.size).toBeCloseTo(phone.fishes[index]!.size * scale);
+        if (fish.travel > 0) expect(fish.x + fish.size).toBeLessThanOrEqual(area.left);
+        else expect(fish.x).toBeGreaterThanOrEqual(area.right);
+      }
+    }
+  });
+
   it('has one catfish, with a cat for a head, in every tank', () => {
     for (const variant of Object.keys(FISH_TANK_MS) as (keyof typeof FISH_TANK_MS)[]) {
       const { fishes } = planFishTank('left', area, () => 0.5, variant);

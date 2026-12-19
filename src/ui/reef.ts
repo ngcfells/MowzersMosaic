@@ -43,11 +43,11 @@ export const REEF_SLEIGH_MS = 6400;
 /** The pictures, and where on each a Santa hat sits (its brim's middle, as shares). */
 export const SEA_FOLK: Record<
   SeaFolk,
-  { src: string; aspect: number; width: number; hat: { x: number; y: number; size: number; tilt: number } }
+  { src: string; aspect: number; width: number; looks: 1 | -1; hat: { x: number; y: number; size: number; tilt: number } }
 > = {
-  grumpy: { src: 'sprites/grumpy-crab.webp', aspect: 420 / 411, width: 1, hat: { x: 0.56, y: 0.16, size: 0.36, tilt: 10 } },
-  pearl: { src: 'sprites/pearl-crab.webp', aspect: 420 / 383, width: 0.95, hat: { x: 0.5, y: 0.2, size: 0.4, tilt: -8 } },
-  snail: { src: 'sprites/snail-cat.webp', aspect: 364 / 420, width: 1.4, hat: { x: 0.735, y: 0.24, size: 0.26, tilt: 12 } },
+  grumpy: { src: 'sprites/grumpy-crab.webp', aspect: 420 / 411, width: 1, looks: 1, hat: { x: 0.56, y: 0.16, size: 0.36, tilt: 10 } },
+  pearl: { src: 'sprites/pearl-crab.webp', aspect: 420 / 383, width: 0.95, looks: -1, hat: { x: 0.5, y: 0.2, size: 0.4, tilt: -8 } },
+  snail: { src: 'sprites/snail-cat.webp', aspect: 364 / 420, width: 1.4, looks: 1, hat: { x: 0.735, y: 0.24, size: 0.26, tilt: 12 } },
 };
 
 /** Which sea folk come by in each variant. */
@@ -66,7 +66,7 @@ export interface SeaActor {
   width: number;
   /** The middle of its underside, over time. */
   path: TimedPoint[];
-  /** Which way it faces: the snail cat's head is on its right. */
+  /** Which way it faces, 1 for right, whichever way its picture looks (`SEA_FOLK.looks`). */
   facing: 1 | -1;
   /** The actor it rides on, if it rides. */
   ridesOn: number | null;
@@ -527,7 +527,7 @@ export function seaFolkElement(cast: Pick<SeaActor, 'folk' | 'width' | 'facing' 
   // The flip sits on its own wrapper: the body's bob animates its transform.
   const face = document.createElement('div');
   face.className = 'reef-face';
-  if (cast.facing < 0) face.classList.add('is-flipped');
+  if (cast.facing !== look.looks) face.classList.add('is-flipped');
   face.innerHTML = `<img src="${look.src}" alt="" draggable="false">`;
   body.append(face);
   if (cast.hat) {
@@ -712,7 +712,7 @@ export function cheerPaths(cast: readonly SeaFolk[], view: Size, random: Random,
       stops.push({ x: spot, y: ground, pause: 120 });
     }
     stops.push({ x: enter, y: ground });
-    const facing: 1 | -1 = folk === 'snail' ? (fromLeft ? 1 : -1) : 1;
+    const facing: 1 | -1 = folk === 'snail' ? (fromLeft ? 1 : -1) : SEA_FOLK[folk].looks;
     actors.push(actor(folk, unit, walk(stops, 200 + index * 250, duration - 300), facing, hats));
   }
   if (riding) {
@@ -780,6 +780,37 @@ const STARFISH_SVG =
   '<circle cx="30" cy="18" r="1.8" fill="#ffd9a8"/><circle cx="42" cy="28" r="1.8" fill="#ffd9a8"/><circle cx="18" cy="28" r="1.8" fill="#ffd9a8"/><circle cx="36" cy="42" r="1.8" fill="#ffd9a8"/><circle cx="24" cy="42" r="1.8" fill="#ffd9a8"/>' +
   '</svg>';
 
+/**
+ * Where everyone stands round the tree: grumpy crab, snail cat, tree, pearl crab. The tree is
+ * in the middle when there is room; on a narrow screen it moves over and all of them shrink,
+ * so nobody is off the edge. `foot` is the width of the tree's skirt, without its empty corners.
+ */
+export function treeRow(view: Size, wanted: number): { unit: number; treeWidth: number; treeHeight: number; treeX: number; spots: Record<SeaFolk, number> } {
+  const treeWidth = Math.min(clamp(view.height * 0.55, 180, 520) * (120 / 170), view.width * 0.42);
+  const foot = treeWidth * 0.76;
+  const { grumpy, snail, pearl } = SEA_FOLK;
+  const shares = grumpy.width + snail.width + pearl.width;
+  const unit = Math.min(wanted, (view.width * 0.97 - foot) / shares);
+  const gap = Math.min(unit * 0.15, (view.width - foot - unit * shares) / 5);
+  const treeX = clamp(
+    view.width / 2,
+    gap * 3 + unit * (grumpy.width + snail.width) + foot / 2,
+    view.width - gap * 2 - unit * pearl.width - foot / 2,
+  );
+  const snailX = treeX - foot / 2 - gap - (unit * snail.width) / 2;
+  return {
+    unit,
+    treeWidth,
+    treeHeight: treeWidth * (170 / 120),
+    treeX,
+    spots: {
+      snail: snailX,
+      grumpy: snailX - (unit * (snail.width + grumpy.width)) / 2 - gap,
+      pearl: treeX + foot / 2 + gap + (unit * pearl.width) / 2,
+    },
+  };
+}
+
 /** The holiday wins under the sea: trimming a coral tree, or carols with bubbles for notes. */
 export function playReefHoliday(layer: HTMLElement, view: Size, play: (sound: SceneSound) => void, random: Random = Math.random, variant: ReefHolidayWin = 'reef-tree'): void {
   aboveSheet(layer, view, (sea) => buildReefHoliday(layer, sea, play, random, variant));
@@ -790,12 +821,13 @@ function buildReefHoliday(layer: HTMLElement, view: Size, play: (sound: SceneSou
   seaOverView(layer, view, duration, random, true);
   const cast = cheerPaths(['grumpy', 'snail', 'pearl'], view, random, duration, true);
   if (variant === 'reef-tree') {
-    const treeHeight = clamp(view.height * 0.55, 180, 520);
-    const treeWidth = treeHeight * (120 / 170);
-    const tree = fixedBox('reef-tree', view.width / 2, view.height - treeHeight / 2 - 4, treeWidth, treeHeight);
+    const row = treeRow(view, cast[0]!.width / SEA_FOLK[cast[0]!.folk].width);
+    const { treeWidth, treeHeight, treeX } = row;
+    for (const one of cast) one.width = row.unit * SEA_FOLK[one.folk].width;
+    const tree = fixedBox('reef-tree', treeX, view.height - treeHeight / 2 - 4, treeWidth, treeHeight);
     tree.innerHTML = TREE_SVG;
     layer.append(tree);
-    animate(tree, [{ opacity: 0, transform: 'scale(0.4)' }, { opacity: 1, transform: 'scale(1)', offset: 0.1 }, { opacity: 1, transform: 'scale(1)', offset: 0.95 }, { opacity: 0, transform: 'scale(1)' }], 0, duration, 'ease-out');
+    animate(tree, [{ opacity: 0, transform: 'scale(0.4)' }, { opacity: 1, transform: 'scale(1)', offset: 0.1 }, { opacity: 1, transform: 'scale(1)', offset: 0.95 }, { opacity: 0, transform: 'scale(1)' }], 0, duration);
     const baubles = tree.querySelector('.reef-baubles');
     if (baubles) animate(baubles, [{ opacity: 1 }, { opacity: 0.45 }, { opacity: 1 }], 0, 900, 'ease-in-out', Math.ceil(duration / 900));
     // The snail cat stands by the tree, and the starfish rises from its shell to the top.
@@ -803,7 +835,7 @@ function buildReefHoliday(layer: HTMLElement, view: Size, play: (sound: SceneSou
     snail.path = walk(
       [
         { x: -snail.width, y: view.height - 8 },
-        { x: view.width / 2 - treeWidth * 0.5 - snail.width * 0.3, y: view.height - 8, pause: 3000 },
+        { x: row.spots.snail, y: view.height - 8, pause: 3000 },
         { x: -snail.width, y: view.height - 8 },
       ],
       200,
@@ -814,7 +846,7 @@ function buildReefHoliday(layer: HTMLElement, view: Size, play: (sound: SceneSou
     star.innerHTML = STARFISH_SVG;
     layer.append(star);
     const from = pointAt(snail.path, 2400);
-    const top = { x: view.width / 2, y: view.height - treeHeight - 4 + treeWidth * 0.06 };
+    const top = { x: treeX, y: view.height - treeHeight - 4 + treeWidth * 0.06 };
     animate(
       star,
       [
@@ -834,7 +866,7 @@ function buildReefHoliday(layer: HTMLElement, view: Size, play: (sound: SceneSou
     for (const one of cast) {
       if (one.folk === 'snail' || one.ridesOn !== null) continue;
       const left = one.folk === 'grumpy';
-      const spot = view.width / 2 + (left ? -1 : 1) * (treeWidth * 0.5 + one.width * 0.55) + (left ? -snail.width * 0.9 : 0);
+      const spot = row.spots[one.folk];
       const enter = left ? -one.width : view.width + one.width;
       const stops: Stop[] = [{ x: enter, y: view.height - 8 }, { x: spot, y: view.height - 8, pause: 200 }];
       for (let hop = 0; hop < 5; hop += 1) {

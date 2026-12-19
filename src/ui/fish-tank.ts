@@ -68,6 +68,7 @@ export interface FishTankPlan {
 }
 
 const FISH_COLORS = 5;
+const ROOMY_SCALE = 1.3;
 const SMALL_SHAPES: readonly FishShape[] = ['classic', 'angel', 'puffer', 'slim'];
 
 export function planFishTank(
@@ -75,22 +76,27 @@ export function planFishTank(
   area: Box,
   random: () => number = Math.random,
   variant: FishVariant = 'staggered',
+  /** A computer's screen, where the fish are drawn a little larger. */
+  roomy = false,
 ): FishTankPlan {
   const width = Math.max(120, area.right - area.left);
   const height = Math.max(120, area.bottom - area.top);
   const duration = FISH_TANK_MS[variant];
   const fishes: TankFish[] = [];
+  // The parade's fish and the shark are big already.
+  const scale = roomy && variant !== 'parade' && variant !== 'chase' ? ROOMY_SCALE : 1;
 
   /** One fish: `lane` is how far down the board it swims, 0 to 1. */
   const add = (
     from: 'left' | 'right',
     lane: number,
-    size: number,
+    baseSize: number,
     delay: number,
     crossing: number,
     shape: FishShape,
   ): void => {
     // It starts and ends well clear of the board, so it never pops in or out on it.
+    const size = baseSize * scale;
     const off = size + 24;
     fishes.push({
       x: from === 'left' ? area.left - off : area.right + off - size,
@@ -255,23 +261,26 @@ export function fishSvg(shape: FishShape, paint = 0): string {
   );
 }
 
-/** Draw the tank on the shuffle layer. The CSS runs every animation from the values set here. */
+/** One fish on its way across; the CSS swims it from the values set here. */
+export function tankFishElement(fish: TankFish): HTMLElement {
+  const element = document.createElement('span');
+  element.className = 'tank-fish';
+  element.dataset.shape = fish.shape;
+  element.classList.toggle('is-flipped', fish.travel < 0);
+  element.style.left = `${Math.round(fish.x)}px`;
+  element.style.top = `${Math.round(fish.y - fish.size * 0.26)}px`;
+  element.style.setProperty('--size', `${Math.round(fish.size)}px`);
+  element.style.setProperty('--travel', `${Math.round(fish.travel)}px`);
+  element.style.setProperty('--delay', `${fish.delay}ms`);
+  element.style.setProperty('--duration', `${fish.duration}ms`);
+  element.style.setProperty('--fish', fishColor(fish.color));
+  element.innerHTML = `<span class="tank-fish-wiggle">${fishSvg(fish.shape, fish.color)}</span>`;
+  return element;
+}
+
+/** Draw the tank on the shuffle layer. */
 export function playFishTank(layer: HTMLElement, plan: FishTankPlan): void {
-  for (const fish of plan.fishes) {
-    const element = document.createElement('span');
-    element.className = 'tank-fish';
-    element.dataset.shape = fish.shape;
-    element.classList.toggle('is-flipped', fish.travel < 0);
-    element.style.left = `${Math.round(fish.x)}px`;
-    element.style.top = `${Math.round(fish.y - fish.size * 0.26)}px`;
-    element.style.setProperty('--size', `${Math.round(fish.size)}px`);
-    element.style.setProperty('--travel', `${Math.round(fish.travel)}px`);
-    element.style.setProperty('--delay', `${fish.delay}ms`);
-    element.style.setProperty('--duration', `${fish.duration}ms`);
-    element.style.setProperty('--fish', fishColor(fish.color));
-    element.innerHTML = `<span class="tank-fish-wiggle">${fishSvg(fish.shape, fish.color)}</span>`;
-    layer.append(element);
-  }
+  for (const fish of plan.fishes) layer.append(tankFishElement(fish));
 
   for (const bubble of plan.bubbles) {
     const element = document.createElement('span');

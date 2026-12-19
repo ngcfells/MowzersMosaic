@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REEF_CAST, REEF_MS, REEF_SLEIGH_MS, SEA_FOLK, cheerPaths, planReefScene, planReefSleigh, walk } from '../src/ui/reef';
+import { REEF_CAST, REEF_MS, REEF_SLEIGH_MS, SEA_FOLK, cheerPaths, planReefScene, planReefSleigh, treeRow, walk } from '../src/ui/reef';
 import type { SceneStage } from '../src/ui/scenes';
 import { SHUFFLE_VARIANTS, WIN_VARIANTS } from '../src/ui/variants';
 
@@ -91,6 +91,28 @@ describe('under the sea', () => {
   it('walks at an even pace and waits where asked', () => {
     const path = walk([{ x: 0, y: 0 }, { x: 100, y: 0, pause: 500 }, { x: 200, y: 0 }], 0, 1500);
     expect(path.map((point) => point.at)).toEqual([0, 500, 1000, 1500]);
+  });
+});
+
+describe('the holiday tree', () => {
+  it('keeps everyone on the screen and out of each other\u2019s way', () => {
+    for (const width of [320, 360, 390, 430, 800, 1280, 1920]) {
+      for (const height of [300, 600, 900]) {
+        const { unit, treeX, treeWidth, spots } = treeRow({ width, height }, 250);
+        const edges = [
+          ...(['grumpy', 'snail'] as const).map((folk) => [spots[folk], SEA_FOLK[folk].width * unit] as const),
+          [treeX, treeWidth * 0.76] as const,
+          [spots.pearl, SEA_FOLK.pearl.width * unit] as const,
+        ].map(([x, wide]) => ({ left: x - wide / 2, right: x + wide / 2 }));
+        expect(edges[0]!.left).toBeGreaterThanOrEqual(0);
+        expect(edges[3]!.right).toBeLessThanOrEqual(width);
+        for (let index = 1; index < edges.length; index += 1) {
+          expect(edges[index]!.left).toBeGreaterThanOrEqual(edges[index - 1]!.right);
+        }
+        expect(unit).toBeGreaterThan(50);
+      }
+    }
+    expect(treeRow({ width: 1920, height: 900 }, 230).treeX).toBe(960);
   });
 });
 

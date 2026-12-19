@@ -25,6 +25,12 @@ export const GUST_MS = 2400;
 /** The other winds take a little longer, so there is time to watch them. */
 export const GUST_LONG_MS = 3800;
 
+/** Blossom petals are drawn in CSS; the rest are `LEAF_PATHS`. */
+export type LeafKind = 'maple' | 'oak' | 'beech';
+/** Mostly the two shapes anyone knows at a glance. */
+const LEAF_KINDS: readonly LeafKind[] = ['maple', 'oak', 'maple', 'oak', 'beech'];
+const leafKind = (index: number): LeafKind => LEAF_KINDS[index % LEAF_KINDS.length] ?? 'maple';
+
 export interface GustLeaf {
   /** Where the leaf enters, in page pixels. */
   x: number;
@@ -39,6 +45,7 @@ export interface GustLeaf {
   duration: number;
   /** Which leaf colour to use, 0 to 3. */
   color: number;
+  kind: LeafKind;
   /** A whirlwind leaf circles its own point, winding outward, instead of crossing the board. */
   spin?: { from: number; turns: number; reach: number };
 }
@@ -115,11 +122,12 @@ export function planLeafGust(
       y: area.top + height * (0.05 + spread * 0.85) + (random() - 0.5) * 36,
       travel: toward * (distance * (0.55 + random() * 0.45)),
       drop: 30 + random() * height * 0.4,
-      size: 14 + random() * 12,
+      size: long ? 14 + random() * 12 : 27 + random() * 12,
       turn: toward * (140 + random() * 420),
       delay: Math.min(latest, Math.round(random() * (long ? 1500 : 900))),
       duration,
       color: Math.floor(random() * LEAF_COLORS) % LEAF_COLORS,
+      kind: leafKind(index),
     });
   }
 
@@ -232,16 +240,17 @@ function pounce(side: 'left' | 'right', area: Box, random: () => number): LeafGu
 
   // The leaf it is after sits ahead of it and blows off a moment before it lands.
   const bait = POUNCES.map(
-    (jump): GustLeaf => ({
+    (jump, index): GustLeaf => ({
       x: across(jump.to) + toward * size * 0.35,
       y: ground - size * 0.12,
       travel: toward * (size * 1.6 + random() * size),
       drop: -(size * 0.8 + random() * size * 0.6),
-      size: 22 + random() * 6,
+      size: 34 + random() * 6,
       turn: toward * (300 + random() * 260),
       delay: jump.land - 170,
       duration: Math.min(900, GUST_LONG_MS - (jump.land - 170)),
       color: Math.floor(random() * LEAF_COLORS) % LEAF_COLORS,
+      kind: leafKind(index),
     }),
   );
   const landings = POUNCES.map((jump) => jump.land);
@@ -278,11 +287,12 @@ function whirlwind(side: 'left' | 'right', area: Box, random: () => number): Lea
       y: (area.top + area.bottom) / 2,
       travel: 0,
       drop: 0,
-      size: 14 + random() * 12,
+      size: 27 + random() * 12,
       turn: way * (500 + random() * 400),
       delay,
       duration: GUST_LONG_MS - delay - 100,
       color: Math.floor(random() * LEAF_COLORS) % LEAF_COLORS,
+      kind: leafKind(index),
       spin: {
         from: random() * Math.PI * 2,
         turns: way * (1.6 + random() * 0.9),
@@ -302,6 +312,32 @@ function whirlwind(side: 'left' | 'right', area: Box, random: () => number): Lea
       { at: 2900, sound: 'swish' },
     ],
   };
+}
+
+/** Leaves in a 40 x 40 box, tip up, stem down: the outline, then the veins. */
+const LEAF_PATHS: Record<LeafKind, readonly [string, string]> = {
+  maple: [
+    'M20 2 L23.5 9 L28 6.5 L27 14 L33 10.5 L33.5 14 L38.5 14.5 L35.5 19.5 L37.5 22 L29 26.5 L30 30 L21 28.5 L20.8 38 L19.2 38 ' +
+      'L19 28.5 L10 30 L11 26.5 L2.5 22 L4.5 19.5 L1.5 14.5 L6.5 14 L7 10.5 L13 14 L12 6.5 L16.5 9 Z',
+    'M20 28 L20 8 M20 27 L31 17 M20 27 L9 17',
+  ],
+  oak: [
+    'M20 2 C24 2 25.5 6 23.5 8.5 C28 6 31.5 10.5 27.5 14.5 C33 13 34.5 19 28.5 21 C33.5 22.5 32 28.5 26 27.5 C26 31 23 32 20.8 31.5 L20.8 39 ' +
+      'L19.2 39 L19.2 31.5 C17 32 14 31 14 27.5 C8 28.5 6.5 22.5 11.5 21 C5.5 19 7 13 12.5 14.5 C8.5 10.5 12 6 16.5 8.5 C14.5 6 16 2 20 2 Z',
+    'M20 31 L20 7 M20 16 L25 12.5 M20 16 L15 12.5 M20 23 L27 19 M20 23 L13 19',
+  ],
+  beech: [
+    'M20 3 C30 10 31 24 20.8 32 L20.8 39 L19.2 39 L19.2 32 C9 24 10 10 20 3 Z',
+    'M20 32 L20 8 M20 18 L25 14 M20 18 L15 14 M20 25 L26 20 M20 25 L14 20',
+  ],
+};
+
+function leafSvg(kind: LeafKind): string {
+  const [outline, veins] = LEAF_PATHS[kind];
+  return (
+    '<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">' +
+    `<path class="gust-leaf-blade" d="${outline}"/><path class="gust-leaf-veins" d="${veins}"/></svg>`
+  );
 }
 
 function leafColor(index: number): string {
@@ -366,7 +402,8 @@ export function playLeafGust(layer: HTMLElement, plan: LeafGustPlan): void {
   for (const leaf of plan.leaves) {
     const element = document.createElement('span');
     element.className = 'gust-leaf';
-    element.classList.toggle('is-petal', plan.variant === 'blossom');
+    if (plan.variant === 'blossom') element.classList.add('is-petal');
+    else element.innerHTML = leafSvg(leaf.kind);
     element.style.left = `${Math.round(leaf.x)}px`;
     element.style.top = `${Math.round(leaf.y)}px`;
     element.style.setProperty('--size', `${leaf.size.toFixed(1)}px`);

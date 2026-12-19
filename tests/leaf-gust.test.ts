@@ -19,6 +19,16 @@ describe('leaf gust', () => {
     }
   });
 
+  it('is mostly maple and oak leaves, big enough to recognise', () => {
+    for (const variant of ['leaves', 'whirlwind', 'changing-wind', 'pounce'] as const) {
+      const { leaves } = planLeafGust('left', area, () => 0.5, variant);
+      for (const kind of ['maple', 'oak'] as const) {
+        expect(leaves.filter((leaf) => leaf.kind === kind).length).toBeGreaterThanOrEqual(3);
+      }
+      for (const leaf of leaves) expect(leaf.size).toBeGreaterThanOrEqual(26);
+    }
+  });
+
   it('draws three streaks and its own sound cues', () => {
     const plan = planLeafGust('left', area, () => 0.25);
     expect(plan.streaks).toHaveLength(3);

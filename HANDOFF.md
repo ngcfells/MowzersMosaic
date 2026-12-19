@@ -42,6 +42,13 @@ A Bash hook rejects heredocs containing an apostrophe: write files with the Writ
 - **Cat balloons**: every other hot-air balloon is one of six cat designs (`CAT_ENVELOPES` in `critters.ts`), in the new-puzzle scene and the win.
 - **Cat toys** (new-puzzle kind `toys`, `src/ui/cat-toys.ts`): `mouse`, `laser`, `ball`. One planner for all three: the toy stops at
   four places and the cat meets it at each. Last in `SHUFFLE_VARIANTS`, so only the mice and the wins moved in the tour.
+- **Leaves** in the gust are drawn maple, oak and beech leaves (`LEAF_PATHS`), about 1.7 times the old size; blossom is unchanged.
+- **Holiday reef tree** (tour #131): `treeRow` in `reef.ts` lays out the crab, snail cat, tree and pearl crab so all fit at 320 px.
+- **Fish tank**: on a computer (shorter side 600 px or more) the fish of #10, #11 and #13 are 1.3 times as large.
+- **Robot arm**: a cat paw badge on the motor under the shoulder, in every variant.
+- **Crab feast, again**: a lone crab visits 4 to 6 tiles, then a catfish crosses the water. Every walk ends near the middle with the legs
+  inside the water (`withinWave`), and 4 times in 10 a crab runs off the top before the wave (`escapeAt`).
+- **The pearl crab's picture looks left**, the others right: `SEA_FOLK.looks`. `facing` is always the way it should look on screen.
 - **The crab on the shell** sits still, and at the three-way cheer the sea folk stand with even gaps, so nobody hops on anybody.
 - **Animation tour, TEMPORARY** (`src/ui/animation-tour.ts`): the corner icon plays the next animation over the board, with its
   number in a label over the name. The owner reviews animations by these numbers; they are places in `variants.ts`, so adding or

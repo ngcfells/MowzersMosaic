@@ -1,10 +1,12 @@
 /**
  * The crab feast for the new-puzzle shuffle.
  *
- * The grumpy crab or the pearl crab, from the sea scenes, scuttles onto the board and walks a zig-zag path over it. At each stop it eats
- * the clue number (the number shrinks into its mouth), tosses the empty tile away, and
- * moves on. When it reaches the far side, a wave rises over the board and the crab and
- * ends the scene; the app swaps in the new board as the water covers everything.
+ * The grumpy crab or the pearl crab, from the sea scenes, scuttles onto the board and walks a
+ * zig-zag path to the middle of it. At each stop it eats the clue number (the number shrinks
+ * into its mouth), tosses the empty tile away, and moves on. Then a wave rises over the board
+ * and ends the scene; the app swaps in the new board as the water covers everything. The
+ * water closes over the crab, or now and then the crab sees it coming and runs off the top.
+ * A crab on its own is followed by a catfish, which swims across once the water is in.
  *
  * Variants: the grumpy crab, the pearl crab, both, who come in from opposite sides and share
  * the board, or one of them very hungry, who hurries and eats more.
@@ -13,9 +15,10 @@
  * be tested. Reduced motion never gets here: the app skips the shuffle.
  */
 import type { SoundCue } from '../audio/engine';
+import { tankFishElement, type TankFish } from './fish-tank';
 import { SEA_FOLK, gait, seaFolkElement, type SeaFolk } from './reef';
 import { animate, fixedBox, tileCopy, type SceneStage } from './scenes';
-import { clamp } from './sweep';
+import { clamp, type Box } from './sweep';
 import type { ShuffleVariant } from './variants';
 
 export type CrabVariant = ShuffleVariant<'crab'>;
@@ -30,6 +33,15 @@ const GO_SHARE = 0.55;
 export const WAVE_MS = 2200;
 /** A hungry crab takes less time between bites. */
 export const CRAB_HURRY = 460;
+/** How often a crab runs from the wave, how early it goes, and how long it takes. */
+export const ESCAPE_CHANCE = 0.4;
+const ESCAPE_LEAD = 320;
+const ESCAPE_MS = 900;
+/** The walk ends about here, as a share of the board from the side the crab came in on. */
+const WALK_REACH = 0.6;
+/** The catfish sets off when the water is nearly up, and takes this long to cross. */
+const CATFISH_AFTER = 1300;
+const CATFISH_MS = 2900;
 
 export interface CrabStop {
   /** Index into the stage tiles. */
@@ -49,6 +61,8 @@ export interface CrabWalk {
   side: 'left' | 'right';
   stops: CrabStop[];
   folk: CrabFolk;
+  /** When it runs up and away from the wave, if it does. */
+  escapeAt: number | null;
 }
 
 export interface CrabScenePlan {
@@ -64,6 +78,8 @@ export interface CrabScenePlan {
   /** When the wave starts to rise, and how long it takes to cover the board. */
   waveFrom: number;
   waveMs: number;
+  /** Swims across the water, placed inside the wave's box. */
+  catfish: TankFish | null;
   sounds: SoundCue[];
 }
 
@@ -75,6 +91,7 @@ export function planCrabScene(
 ): CrabScenePlan {
   const side: 'left' | 'right' = random() < 0.5 ? 'left' : 'right';
   const { tiles, table } = stage;
+  const box = waveBox(stage);
   const pair = variant === 'pair';
   const full = clamp(Math.min(table.right - table.left, table.bottom - table.top) * 0.3, 78, 150);
   const size = pair ? full * 0.82 : full;
@@ -82,14 +99,15 @@ export function planCrabScene(
   const spots = tiles.map((tile, index) => ({ tile, index }));
   const folk: CrabFolk = variant === 'grumpy' || variant === 'pearl' ? variant : random() < 0.5 ? 'grumpy' : 'pearl';
   // Two crabs share the board, one above the middle and one below, walking opposite ways.
-  const crabs: CrabWalk[] = pair
+  const inside = (from: 'left' | 'right', who: CrabFolk) => withinWave(spots, box, from, who, size);
+  const walks: Omit<CrabWalk, 'escapeAt'>[] = pair
     ? [
-        { side, folk, stops: walk(spots.filter(({ tile }) => tile.y <= middle), side, 5, CRAB_STEP) },
+        { side, folk, stops: walk(inside(side, folk).filter(({ tile }) => tile.y <= middle), side, 5, CRAB_STEP) },
         {
           side: side === 'left' ? 'right' : 'left',
           folk: folk === 'grumpy' ? 'pearl' : 'grumpy',
           stops: walk(
-            spots.filter(({ tile }) => tile.y > middle),
+            inside(side === 'left' ? 'right' : 'left', folk === 'grumpy' ? 'pearl' : 'grumpy').filter(({ tile }) => tile.y > middle),
             side === 'left' ? 'right' : 'left',
             5,
             CRAB_STEP,
@@ -103,13 +121,19 @@ export function planCrabScene(
         },
       ]
     : variant === 'hungry'
-      ? [{ side, folk, stops: walk(spots, side, clamp(Math.round(spots.length * 0.3), 8, 14), CRAB_HURRY) }]
-      : [{ side, folk, stops: walk(spots, side, clamp(Math.round(spots.length * 0.18), 6, 9), CRAB_STEP) }];
-  const stops = crabs.flatMap((crab) => crab.stops).sort((a, b) => a.at - b.at);
+      ? [{ side, folk, stops: walk(inside(side, folk), side, clamp(Math.round(spots.length * 0.3), 8, 14), CRAB_HURRY) }]
+      : [{ side, folk, stops: walk(inside(side, folk), side, 4 + Math.min(2, Math.floor(random() * 3)), CRAB_STEP) }];
+  const stops = walks.flatMap((crab) => crab.stops).sort((a, b) => a.at - b.at);
 
   const lastBite = stops[stops.length - 1]?.bite ?? CRAB_ENTER * 2;
   const waveFrom = Math.max(3600, lastBite + 800);
-  const duration = waveFrom + WAVE_MS + 500;
+  const crabs = walks.map((crab): CrabWalk => ({
+    ...crab,
+    escapeAt: random() < ESCAPE_CHANCE ? waveFrom - ESCAPE_LEAD : null,
+  }));
+  const alone = variant === 'grumpy' || variant === 'pearl';
+  const catfish = alone ? planCatfish(box, waveFrom + CATFISH_AFTER, random) : null;
+  const duration = catfish ? catfish.delay + catfish.duration + 100 : waveFrom + WAVE_MS + 500;
 
   const sounds: SoundCue[] = [];
   const walkEnd = stops[stops.length - 1]?.at ?? CRAB_ENTER;
@@ -121,14 +145,62 @@ export function planCrabScene(
   }
   for (const stop of stops) sounds.push({ at: stop.bite, sound: 'chomp' });
   sounds.push({ at: waveFrom + 80, sound: 'splash' });
+  if (crabs.some((crab) => crab.escapeAt !== null)) sounds.push({ at: waveFrom - ESCAPE_LEAD, sound: 'scuttle' });
+  if (catfish) for (const after of [300, 1300, 2200]) sounds.push({ at: catfish.delay + after, sound: 'bubble' });
   sounds.sort((a, b) => a.at - b.at);
 
-  return { variant, duration, side, size, crabs, stops, waveFrom, waveMs: WAVE_MS, sounds };
+  return { variant, duration, side, size, crabs, stops, waveFrom, waveMs: WAVE_MS, catfish, sounds };
+}
+
+/** The water covers the board and a little round it. */
+function waveBox(stage: SceneStage): Box {
+  const box = stage.board ?? stage.table;
+  const left = Math.max(0, box.left - 10);
+  const top = Math.max(0, box.top - 10);
+  return { left, top, right: box.right + 10, bottom: box.bottom + 10 };
+}
+
+type Spot = { tile: SceneStage['tiles'][number]; index: number };
+
+/** How far above its tile the middle of a crab stands, as a share of its height. */
+const STAND = 0.3;
+
+/**
+ * The tiles a crab may visit: none so far over, or so near the top or bottom, that a leg would
+ * stick out of the water when the wave closes over it. A board too small for that gets them all.
+ */
+function withinWave(spots: readonly Spot[], box: Box, from: 'left' | 'right', folk: CrabFolk, size: number): readonly Spot[] {
+  const width = size * SEA_FOLK[folk].width;
+  const height = width * SEA_FOLK[folk].aspect;
+  const reach = Math.min((box.right - box.left) * WALK_REACH, box.right - box.left - width * 0.56);
+  const kept = spots.filter(
+    ({ tile }) =>
+      (from === 'left' ? tile.x - box.left : box.right - tile.x) <= reach &&
+      tile.y - height * (STAND + 0.5) >= box.top &&
+      tile.y + height * (0.5 - STAND) <= box.bottom,
+  );
+  return kept.length >= 6 ? kept : spots;
+}
+
+function planCatfish(box: Box, delay: number, random: () => number): TankFish {
+  const width = box.right - box.left;
+  const size = clamp(width * 0.36, 100, 190);
+  const fromLeft = random() < 0.5;
+  return {
+    x: fromLeft ? -size : width,
+    y: (box.bottom - box.top) * (0.35 + random() * 0.3),
+    travel: (fromLeft ? 1 : -1) * (width + size),
+    size,
+    delay,
+    duration: CATFISH_MS,
+    color: Math.floor(random() * 5),
+    shape: 'catfish',
+  };
 }
 
 /** One crab's zig-zag over its tiles, from the side it comes in on to the other. */
 function walk(
-  spots: readonly { tile: SceneStage['tiles'][number]; index: number }[],
+  spots: readonly Spot[],
   side: 'left' | 'right',
   count: number,
   stepMs: number,
@@ -190,9 +262,12 @@ function playCrab(
   layer.append(crab);
 
   // It stands just above the tile, so the front claw reaches the number.
-  const place = (x: number, y: number) => `translate(${x.toFixed(1)}px, ${(y - height * 0.3).toFixed(1)}px)`;
+  const place = (x: number, y: number) => `translate(${x.toFixed(1)}px, ${(y - height * STAND).toFixed(1)}px)`;
   const first = stops[0];
-  const end = Math.max(900, (stops[stops.length - 1]?.at ?? 900) + 400);
+  const last = stops[stops.length - 1];
+  const walked = Math.max(900, (last?.at ?? 900) + 400);
+  const { escapeAt } = walker;
+  const end = escapeAt === null ? walked : escapeAt + ESCAPE_MS;
   const frames: Keyframe[] = [];
   const offscreen = side === 'left' ? -size : stage.view.width + size;
   frames.push({ transform: place(offscreen, first?.y ?? stage.table.top + 120), opacity: 0 });
@@ -203,7 +278,14 @@ function playCrab(
     if (index === stops.length - 1) continue;
     frames.push({ transform, opacity: 1, offset: clamp(stop.go / end, 0, 1), easing: 'cubic-bezier(0.4, 0, 0.5, 1)' });
   }
-  frames.push({ transform: place(stops[stops.length - 1]?.x ?? offscreen, stops[stops.length - 1]?.y ?? 0), offset: 1 });
+  const rest = place(last?.x ?? offscreen, last?.y ?? 0);
+  if (escapeAt === null) {
+    frames.push({ transform: rest, opacity: 1, offset: 1 });
+  } else {
+    // Up and away from the water, off the top of the screen.
+    frames.push({ transform: rest, opacity: 1, offset: clamp(escapeAt / end, 0, 1), easing: 'cubic-bezier(0.4, 0.2, 0.8, 0.9)' });
+    frames.push({ transform: place(last?.x ?? offscreen, -height), opacity: 1, offset: 1 });
+  }
   animate(crab, frames, 0, end, 'linear');
   gait(body, walker.folk, end);
 
@@ -221,7 +303,7 @@ function playCrab(
       const crumb = fixedBox('crab-crumb', stop.x, stop.y, size * 0.3, size * 0.3);
       crumb.textContent = text;
       layer.append(crumb);
-      const mouthX = stop.x + size * (walker.folk === 'grumpy' ? 0.08 : -0.06) * facing;
+      const mouthX = stop.x + size * (walker.folk === 'grumpy' ? 0.08 : 0.06) * facing;
       const mouthY = stop.y - height * 0.36;
       animate(
         crumb,
@@ -272,15 +354,16 @@ function playCrab(
 
 function playWave(layer: HTMLElement, plan: CrabScenePlan, stage: SceneStage): void {
   // The wave rises over the board and the crab, and holds until the new board arrives.
-  const box = stage.board ?? stage.table;
+  const box = waveBox(stage);
   const wave = document.createElement('div');
   wave.className = 'crab-wave';
-  wave.style.left = `${Math.max(0, box.left - 10).toFixed(1)}px`;
-  wave.style.top = `${Math.max(0, box.top - 10).toFixed(1)}px`;
-  wave.style.width = `${(box.right - box.left + 20).toFixed(1)}px`;
-  wave.style.height = `${(box.bottom - box.top + 20).toFixed(1)}px`;
+  wave.style.left = `${box.left.toFixed(1)}px`;
+  wave.style.top = `${box.top.toFixed(1)}px`;
+  wave.style.width = `${(box.right - box.left).toFixed(1)}px`;
+  wave.style.height = `${(box.bottom - box.top).toFixed(1)}px`;
   wave.innerHTML = '<span class="crab-water"><span class="crab-crest"></span></span>';
   layer.append(wave);
+  if (plan.catfish) wave.append(tankFishElement(plan.catfish));
   const water = wave.querySelector('.crab-water');
   if (water) {
     // The water waits out of sight below the board, foam and all, until the wave breaks.

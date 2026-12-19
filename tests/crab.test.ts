@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CRAB_ENTER, CRAB_STEP, planCrabScene } from '../src/ui/crab';
+import { CRAB_ENTER, CRAB_STEP, ESCAPE_CHANCE, planCrabScene } from '../src/ui/crab';
+import { SEA_FOLK } from '../src/ui/reef';
 import type { SceneStage } from '../src/ui/scenes';
 
 function makeStage(): SceneStage {
@@ -22,8 +23,13 @@ describe('crab feast', () => {
     const stage = makeStage();
     const plan = planCrabScene(stage, () => 0.2);
     expect(plan.side).toBe('left');
-    expect(plan.stops.length).toBeGreaterThanOrEqual(6);
-    expect(plan.stops.length).toBeLessThanOrEqual(9);
+    for (const pick of [0, 0.2, 0.5, 0.8, 0.99]) {
+      for (const variant of ['grumpy', 'pearl'] as const) {
+        const { length } = planCrabScene(stage, () => pick, variant).stops;
+        expect(length).toBeGreaterThanOrEqual(4);
+        expect(length).toBeLessThanOrEqual(6);
+      }
+    }
     for (const stop of plan.stops) {
       expect(stop.x).toBeGreaterThanOrEqual(stage.table.left);
       expect(stop.x).toBeLessThanOrEqual(stage.table.right);
@@ -74,6 +80,47 @@ describe('crab feast', () => {
       expect(folk('pearl')).toEqual(['pearl']);
       expect(folk('pair').sort()).toEqual(['grumpy', 'pearl']);
       expect(folk('hungry')).toHaveLength(1);
+    }
+  });
+
+  it('ends its walk with every leg inside the water', () => {
+    const stage = makeStage();
+    for (const variant of ['grumpy', 'pearl', 'pair', 'hungry'] as const) {
+      for (const pick of [0, 0.2, 0.45, 0.7, 0.99]) {
+        const plan = planCrabScene(stage, () => pick, variant);
+        for (const crab of plan.crabs) {
+          const last = crab.stops[crab.stops.length - 1]!;
+          const width = plan.size * SEA_FOLK[crab.folk].width;
+          const height = width * SEA_FOLK[crab.folk].aspect;
+          expect(last.x - width / 2).toBeGreaterThanOrEqual(stage.board!.left - 10);
+          expect(last.x + width / 2).toBeLessThanOrEqual(stage.board!.right + 10);
+          expect(last.y - height * 0.8).toBeGreaterThanOrEqual(stage.board!.top - 10);
+          expect(last.y + height * 0.2).toBeLessThanOrEqual(stage.board!.bottom + 10);
+        }
+      }
+    }
+  });
+
+  it('sometimes runs from the wave, before it breaks and never before its last bite', () => {
+    for (const variant of ['grumpy', 'pearl', 'pair', 'hungry'] as const) {
+      const brave = planCrabScene(makeStage(), () => ESCAPE_CHANCE + 0.1, variant);
+      for (const crab of brave.crabs) expect(crab.escapeAt).toBeNull();
+      const scared = planCrabScene(makeStage(), () => ESCAPE_CHANCE - 0.1, variant);
+      for (const crab of scared.crabs) {
+        expect(crab.escapeAt).toBeLessThan(scared.waveFrom);
+        expect(crab.escapeAt).toBeGreaterThan(crab.stops[crab.stops.length - 1]!.leave);
+      }
+    }
+  });
+
+  it('sends a catfish across the water after a crab on its own', () => {
+    for (const variant of ['grumpy', 'pearl', 'pair', 'hungry'] as const) {
+      const { catfish, waveFrom, duration } = planCrabScene(makeStage(), () => 0.2, variant);
+      expect(catfish !== null).toBe(variant === 'grumpy' || variant === 'pearl');
+      if (!catfish) continue;
+      expect(catfish.shape).toBe('catfish');
+      expect(catfish.delay).toBeGreaterThan(waveFrom + 1000);
+      expect(catfish.delay + catfish.duration).toBeLessThanOrEqual(duration);
     }
   });
 

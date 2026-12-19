@@ -2578,7 +2578,9 @@ export class MosaicApp {
     const gust =
       kind === 'gust' ? planLeafGust(side, area, Math.random, variant as ShuffleVariant<'gust'>) : null;
     const tank =
-      kind === 'fish' ? planFishTank(side, area, Math.random, variant as ShuffleVariant<'fish'>) : null;
+      kind === 'fish'
+        ? planFishTank(side, area, Math.random, variant as ShuffleVariant<'fish'>, Math.min(view.width, view.height) >= 600)
+        : null;
     const total = Math.max(SHUFFLE_MS, gust?.duration ?? 0, tank?.duration ?? 0);
     const field = actors.length > 0 ? new SweepField(actors) : null;
     const knocked = this.addFallingTiles(SHUFFLE_EFFECTS[kind].drops, direction, field, total);
