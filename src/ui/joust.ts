@@ -236,7 +236,7 @@ function playRide(layer: HTMLElement, ride: KnightRide, steed: JoustPlan['steed'
   const rider = document.createElement('div');
   rider.className = 'joust-rider';
   if (steed === 'vacuum') rider.style.top = `${(VACUUM_SEAT * 100).toFixed(1)}%`;
-  rider.innerHTML = catKnightSvg(ride.livery);
+  rider.innerHTML = catKnightSvg(ride.livery, steed === 'vacuum' ? 'cushion' : 'saddle');
   frame.append(rider);
   layer.append(element);
   followPath(element, ride.path, ride.width, height);

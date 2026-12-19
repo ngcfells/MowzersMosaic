@@ -8,7 +8,7 @@ describe('the knights and their arms', () => {
     expect(LIVERIES).toHaveLength(10);
     expect(new Set(LIVERIES.map((livery) => JSON.stringify(livery.cloth))).size).toBe(10);
     for (const draw of [capybaraSvg, catKnightSvg, heraldBannerSvg, heraldShieldSvg]) {
-      expect(new Set(all.map(draw)).size).toBe(10);
+      expect(new Set(all.map((livery) => draw(livery))).size).toBe(10);
       expect(draw(13)).toBe(draw(3));
     }
   });
@@ -19,6 +19,11 @@ describe('the knights and their arms', () => {
       const knight = catKnightSvg(livery);
       expect(knight.split('class="knight-lance"')).toHaveLength(2);
       expect(knight.indexOf('knight-lance-tip')).toBeGreaterThan(knight.indexOf('class="knight-lance"'));
+      // On a vacuum it sits on a cushion instead of astride, with the same lance.
+      const sitting = catKnightSvg(livery, 'cushion');
+      expect(sitting).not.toBe(knight);
+      expect(sitting.split('class="knight-lance"')).toHaveLength(2);
+      expect(sitting).toContain('knight-lance-tip');
     }
   });
 

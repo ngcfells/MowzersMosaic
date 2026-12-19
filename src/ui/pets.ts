@@ -333,7 +333,7 @@ export function jingleBallSvg(tint: number): string {
 
 /**
  * A robot vacuum dressed for the joust, the cat knights' other steed: 150 x 120, facing right,
- * with a saddle, a striped cloth in the knight's colours and a sweeping brush out in front
+ * with a cushion, a striped cloth in the knight's colours and a sweeping brush out in front
  * (`vacuum-brush`). The rider sits `VACUUM_SEAT` lower than on a capybara.
  */
 export function joustVacuumSvg(paint: number, colors: { field: string; charge: string }): string {
@@ -345,13 +345,14 @@ export function joustVacuumSvg(paint: number, colors: { field: string; charge: s
     `<svg x="4" y="68" width="138" height="47" viewBox="0 0 100 34">${robotVacuumShapes(paint)}</svg>` +
     `<path d="M38 72 C50 68 92 68 104 72 L107 96 L98 103 L89 96 L80 103 L71 96 L62 103 L53 96 L44 103 L35 96 Z" fill="${one}" ${stroke}/>` +
     `<path d="M50 72 L48 96 M71 70 L71 94 M92 72 L94 96" stroke="${two}" stroke-width="5"/>` +
-    `<path d="M48 70 C46 60 54 62 58 65 L82 65 C88 60 94 60 92 70 Z" fill="#7a4a2a" ${stroke}/>` +
+    `<path d="M45 72.4 C41.6 70.6 41.8 66.4 45.6 65.6 C58 63.8 86 63.8 98.4 65.6 C102.2 66.4 102.4 70.6 99 72.4 C86 74.4 58 74.4 45 72.4 Z" fill="#7a4a2a" ${stroke}/>` +
+    `<path d="M47 69.6 C60 71 84 71 97 69.6" fill="none" stroke="#a87a4f" stroke-width="1.4" stroke-linecap="round"/>` +
     '</svg>'
   );
 }
 
 /** How much lower a knight sits on a vacuum than on a capybara, as a share of the drawing's height. */
-export const VACUUM_SEAT = 16 / 120;
+export const VACUUM_SEAT = 9 / 120;
 
 /**
  * A cat sitting up and looking straight at us, tail curled round: 50 x 64, paws at the

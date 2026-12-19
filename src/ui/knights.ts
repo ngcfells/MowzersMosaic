@@ -287,38 +287,60 @@ function knightHelm(cx: number, cy: number, r: number): { back: string; front: s
   };
 }
 
+/** The near leg of a knight astride, in plate: thigh, shin, a pointed shoe with a spur, and the knee over them. */
+const RIDING_LEG =
+  `<path d="M61 47.6 C68 46.6 78 48.6 84.6 51 C88 52.6 89.4 55.6 88.4 58.6 L86.4 61.6 C79 61 70 59.6 63 57.6 Z" fill="${STEEL}" ${OUTLINE}/>` +
+  `<path d="M70 51.4 C75 51.8 79.6 53 83 54.6" ${DETAIL}/>` +
+  `<path d="M82.6 59 C81.6 64 82.4 69 83 74.4 L90.2 74.4 C90.8 69 91 64 91 59 Z" fill="${STEEL}" ${OUTLINE}/>` +
+  `<path d="M82.6 79.6 L78.8 80.8" fill="none" ${OUTLINE}/><circle cx="78" cy="81" r="1.5" fill="${BRASS}" stroke="${INK}" stroke-width="1"/>` +
+  `<path d="M82.4 73.8 L90.4 73.8 C94.4 75.8 98.8 78.8 101.4 82.2 L82.4 82.2 Z" fill="${STEEL}" ${OUTLINE}/>` +
+  `<path d="M88.4 74.8 L88.4 82 M93 77 L93 82 M85.4 61.4 L85.8 73" ${DETAIL}/>` +
+  `<ellipse cx="86.6" cy="56.8" rx="4.9" ry="4.7" fill="${STEEL_LIGHT}" ${OUTLINE}/>`;
+
+/**
+ * The legs of a knight sitting on its haunches, as a cat does, turned a little the way it rides: the far foot
+ * peeping out, the round near haunch in plate, and the near foot flat in front of it.
+ */
+const SITTING_LEGS =
+  `<path d="M78 51.6 L88 51.6 C93 52 97.4 54 98.6 57 L78 57 Z" fill="${STEEL_DARK}" ${OUTLINE}/>` +
+  `<path d="M57 58.8 C54.6 49 61 42.8 69.4 43 C78 43.2 83.4 49.4 82 58.8 Z" fill="${STEEL}" ${OUTLINE}/>` +
+  `<path d="M61.4 52.6 C62.6 48.4 65.6 46.2 69.6 46.2" fill="none" stroke="${STEEL_LIGHT}" stroke-width="1.6" stroke-linecap="round"/>` +
+  `<path d="M74.4 47.6 C77.2 50.2 78 54 77.2 58" ${DETAIL}/>` +
+  `<path d="M70 54.4 C75 52.8 82.6 52.8 87.4 54 C91 55 93.4 57 93.6 59.8 L69.4 59.8 C68.4 57.8 68.6 55.6 70 54.4 Z" fill="${STEEL_LIGHT}" ${OUTLINE}/>` +
+  `<path d="M80.6 53.8 L80.6 59.2 M85.6 54.2 L85.8 59.2" ${DETAIL}/>`;
+
 /**
  * A cat knight on the same 150 x 120 as its steed: steel plate under a plain linen tabard
  * and a worn belt, its face in an open helm with steel ears, its shield before it. Its lance
  * is a very long pole with a feather toy on the end (the `knight-lance` group, which turns
- * about the paw; the feathers are `knight-lance-tip`).
+ * about the paw; the feathers are `knight-lance-tip`). It rides astride a saddle, or sits up on
+ * its haunches on a cushion, where there is nothing to put a leg over.
  */
-export function catKnightSvg(livery: number): string {
+export function catKnightSvg(livery: number, seat: 'saddle' | 'cushion' = 'saddle'): string {
   const arms = liveryOf(livery);
   const coat = catCoat(arms.coat);
-  const tail = 'M58 50 C45 54 37 45 40 34 C41.6 28 48 27.6 49.6 32';
+  const tail =
+    seat === 'saddle'
+      ? 'M58 50 C45 54 37 45 40 34 C41.6 28 48 27.6 49.6 32'
+      : 'M57 55.6 C44 59 36.6 48 40 34 C41.6 28 48 27.6 49.6 32';
   const helm = knightHelm(69.5, 0.5, 11);
   return (
     '<svg viewBox="0 0 150 120" aria-hidden="true" focusable="false">' +
     `<path d="${tail}" fill="none" stroke="${coat.line}" stroke-width="6.4" stroke-linecap="round"/>` +
     `<path d="${tail}" fill="none" stroke="${coat.fur}" stroke-width="4" stroke-linecap="round"/>` +
     (coat.mark ? `<path d="M40.2 33.2 C41.6 28 48 27.6 49.6 32" fill="none" stroke="${coat.mark}" stroke-width="4" stroke-linecap="round"/>` : '') +
-    // The near leg in plate: thigh, shin, a pointed shoe with a spur, and the knee over them.
-    `<path d="M61 47.6 C68 46.6 78 48.6 84.6 51 C88 52.6 89.4 55.6 88.4 58.6 L86.4 61.6 C79 61 70 59.6 63 57.6 Z" fill="${STEEL}" ${OUTLINE}/>` +
-    `<path d="M70 51.4 C75 51.8 79.6 53 83 54.6" ${DETAIL}/>` +
-    `<path d="M82.6 59 C81.6 64 82.4 69 83 74.4 L90.2 74.4 C90.8 69 91 64 91 59 Z" fill="${STEEL}" ${OUTLINE}/>` +
-    `<path d="M82.6 79.6 L78.8 80.8" fill="none" ${OUTLINE}/><circle cx="78" cy="81" r="1.5" fill="${BRASS}" stroke="${INK}" stroke-width="1"/>` +
-    `<path d="M82.4 73.8 L90.4 73.8 C94.4 75.8 98.8 78.8 101.4 82.2 L82.4 82.2 Z" fill="${STEEL}" ${OUTLINE}/>` +
-    `<path d="M88.4 74.8 L88.4 82 M93 77 L93 82 M85.4 61.4 L85.8 73" ${DETAIL}/>` +
-    `<ellipse cx="86.6" cy="56.8" rx="4.9" ry="4.7" fill="${STEEL_LIGHT}" ${OUTLINE}/>` +
+    (seat === 'saddle' ? RIDING_LEG : '') +
     // The tabard: plain linen, belted, its skirt split at the side for the thigh.
     `<path d="M56.6 16 C60.6 13.6 78 13.6 81 16 L82 41.6 L55.6 41.6 Z" fill="${LINEN}" ${OUTLINE}/>` +
-    `<path d="M55.8 45.2 L82.2 45.2 C82.8 47 82.8 49.4 82.2 51.6 C77 49.6 71.6 49.8 67.6 51.6 C67 54.6 66.2 57.6 65.2 60.4 L60 58.6 L54.6 60.4 C53.4 54.6 54 49 55.8 45.2 Z" fill="${LINEN}" ${OUTLINE}/>` +
-    `<path d="M71.6 22 L71.2 30 M78 24 L78.6 39 M67 39.6 L67.4 36 M59.4 47.4 L58.4 57 M63.6 47.4 L63 56.6 M76 47 L76.4 49" fill="none" stroke="${LINEN_SHADE}" stroke-width="1.3" stroke-linecap="round"/>` +
+    (seat === 'saddle'
+      ? `<path d="M55.8 45.2 L82.2 45.2 C82.8 47 82.8 49.4 82.2 51.6 C77 49.6 71.6 49.8 67.6 51.6 C67 54.6 66.2 57.6 65.2 60.4 L60 58.6 L54.6 60.4 C53.4 54.6 54 49 55.8 45.2 Z" fill="${LINEN}" ${OUTLINE}/>`
+      : `<path d="M55.8 45.2 L82.2 45.2 C84.4 49.6 85.2 54 84.6 58.8 L51.6 58.8 C50.6 53.6 52.6 49 55.8 45.2 Z" fill="${LINEN}" ${OUTLINE}/>`) +
+    `<path d="M71.6 22 L71.2 30 M78 24 L78.6 39 M67 39.6 L67.4 36 M59.4 47.4 L58.4 ${seat === 'saddle' ? '57 M63.6 47.4 L63 56.6 M76 47 L76.4 49' : '52'}" fill="none" stroke="${LINEN_SHADE}" stroke-width="1.3" stroke-linecap="round"/>` +
     `<path d="M55.4 40.8 L82.6 40.8 L82.6 46 L55.4 46 Z" fill="${LEATHER}" ${OUTLINE}/>` +
     `<path d="M57.4 42.4 L62 42.4 M64.4 44.4 L68 44.4" fill="none" stroke="${LEATHER_WORN}" stroke-width="1" stroke-linecap="round"/>` +
     `<path d="M70.6 46 L69.6 52.8 L72.4 53.4 L73.4 46 Z" fill="${LEATHER}" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>` +
     `<path d="M72.6 40 L77.8 40 L77.8 46.8 L72.6 46.8 Z" fill="${BRASS}" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>` +
+    (seat === 'cushion' ? SITTING_LEGS : '') +
     // Mail at the throat.
     `<path d="M60 9 C58 13 57.6 17 59.4 19.4 C65 21.8 74 21.8 79.6 19.4 C81.4 17 81 13 79 9 Z" fill="${MAIL}" ${OUTLINE}/>` +
     `<path d="M60.6 16.4 q1.5 1.7 3 0 q1.5 1.7 3 0 q1.5 1.7 3 0 q1.5 1.7 3 0 q1.5 1.7 3 0 q1.5 1.7 3 0" fill="none" stroke="${INK}" stroke-width="0.8" opacity="0.6"/>` +

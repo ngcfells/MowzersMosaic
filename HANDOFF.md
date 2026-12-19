@@ -35,7 +35,8 @@ A Bash hook rejects heredocs containing an apostrophe: write files with the Writ
   `tests/overlap-levels.test.ts`). To move the levels again, change only `LEVEL_RECIPES` and `RECIPE_LEVELS`.
 - Best times follow their boards (`moveOldLevels` in `scores.ts`; stored times carry `bands: 2`), and so do saved games.
 - Fixed: a typed seed lost its recipe letter and opened a different board.
-- **Joust**: no fence, rides take 3.6 s (were 3.0). **Biplane engines** about 8 dB quieter (`ENGINE_LEVEL` in `plane-engine.ts`).
+- **Joust**: no fence, rides take 3.6 s (were 3.0). On a vacuum the knight sits on its haunches on a cushion
+  (`catKnightSvg(livery, 'cushion')`); on a capybara it rides astride. The yarn arms have knitting needles, not claws. **Biplane engines** about 8 dB quieter (`ENGINE_LEVEL` in `plane-engine.ts`).
 
 ## 2026-12-19: top bar, cats, joust, crabs and the icon (live)
 

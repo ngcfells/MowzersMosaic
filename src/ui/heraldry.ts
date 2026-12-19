@@ -44,7 +44,7 @@ export const LIVERIES: readonly Livery[] = [
   { name: 'The Pouncing Lynx', field: '#1d1b1f', charge: '#e6e8ec', accent: '#e8b730', cloth: 'pales', clothColor: '#e6e8ec', coat: 1 },
   { name: 'The Sleeping Tabby', field: '#79c1ea', charge: '#e8852e', accent: '#f2c230', cloth: 'quarters', clothColor: '#e8852e', coat: 0 },
   { name: 'The Crossed Fishbones', field: '#3d4046', charge: '#f4f2ea', accent: '#f2c230', cloth: 'chevrons', clothColor: '#f4f2ea', coat: 5 },
-  { name: 'The Ball of Yarn & Claws', field: '#4a2378', charge: '#f0bf2e', accent: '#c9ced6', cloth: 'roundels', clothColor: '#f0bf2e', coat: 6 },
+  { name: 'The Ball of Yarn & Needles', field: '#4a2378', charge: '#f0bf2e', accent: '#c9ced6', cloth: 'roundels', clothColor: '#f0bf2e', coat: 6 },
   { name: 'The Cheshire Crescent', field: '#141c4a', charge: '#d9dee8', accent: '#ffe27a', cloth: 'trellis', clothColor: '#d9dee8', coat: 2 },
 ];
 
@@ -268,24 +268,24 @@ const PIXEL_ARMS: readonly PixelArms[] = [
     ],
   },
   {
-    // A ball of yarn run through by two crossed claws.
-    colors: { g: '#f0bf2e', d: '#b98414', s: '#dfe3ea', f: '#a59dae' },
+    // A ball of yarn run through by two crossed knitting needles.
+    colors: { g: '#f0bf2e', d: '#b98414', s: '#dfe3ea', f: '#e24a6a' },
     map: [
       '...............',
       '.ff.........ff.',
-      '.ffss.....ssff.',
-      '....sss.sss....',
-      '.....gsssg.....',
-      '....ggsgsgg....',
-      '...gdgsgsgdg...',
-      '...ggdsgsdgg...',
+      '.ffs.......sff.',
+      '...s.......s...',
+      '....sgggggs....',
+      '....ggdggdg....',
+      '...gdggdggdg...',
+      '...ggdggdggg...',
       '...gdggdggdg...',
       '...ggdggdggg...',
       '....gdggdgg....',
-      '.....ggggg.....',
-      '.........g.....',
-      '..........g....',
-      '.........g.....',
+      '....sgggggs....',
+      '...s...g...s...',
+      '..s.....g...s..',
+      '.......g.......',
       '...............',
       '...............',
       '...............',
@@ -672,28 +672,27 @@ function crossedFishbones(field: string): string {
   );
 }
 
-/** A ball of golden yarn, run through by two crossed claws: hooked, their points sunk in the wool. */
-function yarnAndClaws(gold: string, silver: string): string {
+/** A ball of golden yarn with two knitting needles stuck through it, crossed: knobs up, points out below. */
+function yarnAndNeedles(gold: string, silver: string): string {
   const strand = mix(gold, '#7a4a00', 0.45);
-  const [fur, furShade] = ['#b5adbd', '#7d7587'];
-  const claw =
-    // The claw: broad where it grows, hooked, and thin at the point.
-    `<path d="M28 30.4 C48 30 60.6 46 59 78.6 C56 68 51 55 28 45.6 Z" fill="${silver}" ${LINE}/>` +
-    `<path d="M31 34 C45 35 54 44 56.6 58" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity="0.9"/>` +
-    // Where it goes in.
-    `<path d="M54.4 77.6 C56.6 75.6 61 76.4 63 79.4" fill="none" stroke="${INK}" stroke-width="1.9" stroke-linecap="round"/>` +
-    // The furry toe it grows from.
-    `<path d="M30.6 27 C24.6 24.6 18.4 28.6 17.6 35.6 C17 43 20.6 49 26.6 49.4 C29.6 49.6 31.6 48 31.6 45.6 L31.8 30.4 C31.8 28.6 31.4 27.6 30.6 27 Z" fill="${fur}" ${LINE}/>` +
-    `<path d="M21 31.6 L23.6 33.6 M19.8 37.6 L23 38.4 M21 43.6 L23.8 42.6" fill="none" stroke="${furShade}" stroke-width="1.2" stroke-linecap="round"/>`;
+  const needle =
+    // The shaft, tapering to its point, with a light along it.
+    `<path d="M22.6 36 L25.6 33.8 L68 90.2 L72.6 99.4 L65 92.4 Z" fill="${silver}" ${LINE}/>` +
+    `<path d="M26 37 L67.4 92" fill="none" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity="0.9"/>` +
+    // The knob on its end.
+    `<circle cx="23.4" cy="33.4" r="4.5" fill="#e24a6a" ${LINE}/>` +
+    `<path d="M20.9 33 C21.1 31.6 22.2 30.7 23.6 30.7" fill="none" stroke="#ffc2cd" stroke-width="1.5" stroke-linecap="round"/>`;
   return (
+    `<g transform="translate(100 0) scale(-1 1)">${needle}</g>` +
+    needle +
     '<g transform="translate(0 5)">' +
-    cord('M63 82 C70 89 61 94 66 100 C69 103.4 74 102.4 76 99', gold, 1.9) +
+    cord('M50 84 C56 89 44 92 49 97 C52 100 57 98 56.4 94.4', gold, 1.9) +
     `<circle cx="50" cy="65" r="21.5" fill="${gold}" ${LINE}/>` +
     `<path d="M30.6 58 C40 47.6 57 45.6 69 53.6 M29 66 C39 54.6 58 52.6 71 62 M31 74.6 C41 63 59 61 70.4 71 M36 81.6 C44 72 58 70.6 66.6 78.6 M41 45.6 C36.6 57 40 73 49 85.6 M50.6 43.6 C46 56 49.6 72 59 84 M59.6 45.6 C56.6 55.6 60 67.6 67.6 76.6" fill="none" stroke="${strand}" stroke-width="1.2" stroke-linecap="round"/>` +
     `<path d="M33 60 C34.6 54 38 50 42.6 47.6" fill="none" stroke="${GOLD_LIGHT}" stroke-width="2" stroke-linecap="round"/>` +
-    '</g>' +
-    `<g transform="translate(100 0) scale(-1 1)">${claw}</g>` +
-    claw
+    // Where the needles go in.
+    `<path d="M34.6 50 C35.4 47.6 37.6 45.8 40 45.6 M60 45.6 C62.4 45.8 64.6 47.6 65.4 50" fill="none" stroke="${INK}" stroke-width="1.7" stroke-linecap="round"/>` +
+    '</g>'
   );
 }
 
@@ -751,7 +750,7 @@ export function heraldBannerSvg(livery: number): string {
     () => pouncingLynx(arms.accent),
     () => sleepingTabby(arms.charge),
     () => crossedFishbones(arms.field),
-    () => yarnAndClaws(arms.charge, arms.accent),
+    () => yarnAndNeedles(arms.charge, arms.accent),
     () => cheshireCrescent(arms.charge, arms.accent),
   ][index]!;
   const loops = [14.6, 30.4, 46.2, 62, 77.8]
