@@ -20,6 +20,16 @@
 import type { SoundCue, VoiceCue, VoiceName } from '../audio/engine';
 import { clamp, lerp } from '../math';
 import { GOAT_SVG, HORSE_SVG, PERSON_LOOKS, personSvg } from './critters';
+import {
+  CAT_FACES,
+  catCoat,
+  catFace,
+  catHeadSvg,
+  catPilotSvg,
+  catRiderSvg,
+  dogCoat,
+  dogFace,
+} from './pets';
 import type { Box, Size } from './sweep';
 import type { ShuffleVariant } from './variants';
 
@@ -71,7 +81,7 @@ const UFO_DWELL = 900;
 const UFO_COW_DWELL = 4200;
 const UFO_SECOND_LEAD = 220;
 
-export type RiderKind = Exclude<VoiceName, 'gallop'>;
+export type RiderKind = Exclude<VoiceName, 'gallop' | 'purr' | 'snicker'>;
 
 /** Who goes up in each herd variant: the first half with one saucer, the rest with the other. */
 export const HERDS: Partial<Record<UfoVariant, readonly RiderKind[]>> = {
@@ -80,7 +90,13 @@ export const HERDS: Partial<Record<UfoVariant, readonly RiderKind[]>> = {
   horses: ['horse', 'horse', 'horse', 'horse'],
   people: ['person', 'person', 'person', 'person', 'person', 'person'],
   farm: ['cow', 'goat', 'person', 'horse', 'goat', 'cow'],
+  kitty: ['cat'],
 };
+/**
+ * Kitty: one saucer beams up one cat, who yowls all the way up. Once it is aboard, its head
+ * and the pilot's pop up in the dome together and they purr: the pilot was only saying hello.
+ */
+export const KITTY_PURR_MS = 2000;
 const HERD_DWELL = 3900;
 const HERD_LEAD = 1000;
 const RIDER_GAP = 480;
@@ -206,7 +222,15 @@ export function planUfoScene(
     stops: [0.28, 0.64],
   }));
   const activeLanes =
-    variant === 'fleet' ? fleet : herd ? herding : single ? lanes.slice(0, 1) : lanes;
+    variant === 'fleet'
+      ? fleet
+      : variant === 'kitty'
+        ? herding.slice(0, 1)
+        : herd
+          ? herding
+          : single
+            ? lanes.slice(0, 1)
+            : lanes;
   const ufos = activeLanes.map((lane, laneIndex): UfoPlan => {
     const y = table.top + height * lane.top;
     const beamTo = table.top + height * lane.bottom;
@@ -230,7 +254,7 @@ export function planUfoScene(
       const dwell = withCow
         ? UFO_COW_DWELL
         : boarding.length > 0
-          ? HERD_DWELL
+          ? HERD_DWELL + (variant === 'kitty' ? KITTY_PURR_MS : 0)
           : landing
             ? UFO_LAND_DWELL
             : UFO_DWELL;
@@ -274,8 +298,9 @@ export function planUfoScene(
         kind,
         x: x + (index - (boarding.length - 1) / 2) * size * 0.5,
         at: start + 80 + index * RIDER_GAP,
-        rate: 0.86 + random() * 0.34,
-        look: index + laneIndex * half,
+        // A cat yowls a little low; the others call at their own pitch.
+        rate: kind === 'cat' ? 0.8 + random() * 0.1 : 0.86 + random() * 0.34,
+        look: kind === 'cat' ? Math.floor(random() * CAT_FACES.length) : index + laneIndex * half,
       }));
       stops.push({ x, start, end, lifts, cow: withCow, riders, land: null, crushed: [] });
       clock = end;
@@ -293,7 +318,7 @@ export function planUfoScene(
   });
 
   const aliens = ufos.map((_, index) =>
-    variant === 'landing' && index === 1 ? true : random() < ALIEN_CHANCE,
+    variant === 'landing' && index === 1 ? true : variant !== 'kitty' && random() < ALIEN_CHANCE,
   );
   const tanks = variant === 'tanks' ? [tankAt('left', table), tankAt('right', table)] : [];
   const shots =
@@ -455,22 +480,40 @@ export function cowArrival(plan: UfoScenePlan): number | null {
 
 /** The voices of a herd: each one calls as the beam lifts it off its feet. */
 export function riderVoiceCues(plan: UfoScenePlan): VoiceCue[] {
-  return plan.ufos
-    .flatMap((ufo) => ufo.stops.flatMap((stop) => stop.riders))
-    .map((rider) => ({ at: rider.at + 420, voice: rider.kind, rate: rider.rate, level: 0.6 }))
-    .sort((a, b) => a.at - b.at);
+  const riders = plan.ufos.flatMap((ufo) => ufo.stops.flatMap((stop) => stop.riders));
+  const calls: VoiceCue[] = riders.map((rider) => ({
+    at: rider.at + 420,
+    voice: rider.kind,
+    rate: rider.rate,
+    level: rider.kind === 'cat' ? 0.75 : 0.6,
+  }));
+  // A cat yowls again near the top, then purrs once it is aboard with the pilot.
+  for (const rider of riders) {
+    if (rider.kind !== 'cat') continue;
+    calls.push({ at: rider.at + 1500, voice: 'cat', rate: rider.rate * 1.08, level: 0.7 });
+    calls.push({ at: kittyHello(rider) + 200, voice: 'purr', rate: 1, level: 0.8 });
+  }
+  return calls.sort((a, b) => a.at - b.at);
+}
+
+/** When a beamed-up cat is aboard and the two cats pop up in the dome. */
+export function kittyHello(rider: UfoRider): number {
+  return rider.at + RIDER_RISE_MS + 150;
 }
 
 /** How long the real cow moo lasts: it starts as the cow leaves the ground and ends as it goes in. */
 export const MOO_MS = 1300;
 
-export const UFO_SVG =
+/** A flying saucer with its cat pilot in the dome (the `ufo-pilot` group). */
+export function ufoSvg(paint = 0): string {
+  return (
   '<svg viewBox="0 0 120 56" aria-hidden="true" focusable="false">' +
   '<g class="ufo-legs"><path d="M36 36 L24 54 M84 36 L96 54 M60 40 L60 56"/>' +
   '<path d="M19 54 L29 54 M91 54 L101 54 M55 56 L65 56"/></g>' +
   '<ellipse class="ufo-glow" cx="60" cy="44" rx="34" ry="8"/>' +
-  '<path class="ufo-dome" d="M36 26 C38 8 82 8 84 26 Z"/>' +
-  '<path class="ufo-shine" d="M46 20 C48 13 58 11 63 12" fill="none"/>' +
+  '<path class="ufo-dome" d="M38 26 C37 -1 83 -1 82 26 Z"/>' +
+  `<g class="ufo-pilot">${catFace(60, 14.5, 6, catCoat(paint))}</g>` +
+  '<path class="ufo-shine" d="M44 18 C44 10 50 6 56 5" fill="none"/>' +
   '<ellipse class="ufo-hull" cx="60" cy="31" rx="56" ry="13"/>' +
   '<ellipse class="ufo-band" cx="60" cy="29" rx="56" ry="5"/>' +
   '<circle class="ufo-light" cx="22" cy="33" r="3.4"/>' +
@@ -478,32 +521,28 @@ export const UFO_SVG =
   '<circle class="ufo-light" cx="60" cy="38.5" r="3.4"/>' +
   '<circle class="ufo-light" cx="79" cy="37" r="3.4"/>' +
   '<circle class="ufo-light" cx="98" cy="33" r="3.4"/>' +
-  '</svg>';
+  '</svg>'
+  );
+}
 
-/** A little green alien: big head, big eyes, two antennae and a waving arm. */
-const ALIEN_SVG =
-  '<svg viewBox="0 0 40 56" aria-hidden="true" focusable="false">' +
-  '<path class="alien-antenna" d="M15 8 L10 -1 M25 8 L30 -1" fill="none"/>' +
-  '<circle class="alien-skin" cx="10" cy="-1" r="2.6"/><circle class="alien-skin" cx="30" cy="-1" r="2.6"/>' +
-  '<rect class="alien-suit" x="12" y="30" width="16" height="22" rx="6"/>' +
-  '<g class="alien-arm"><path d="M27 36 L35 27" fill="none"/><circle class="alien-skin" cx="35.5" cy="26" r="2.6"/></g>' +
-  '<path class="alien-arm-still" d="M13 36 L7 45" fill="none"/>' +
-  '<ellipse class="alien-skin" cx="20" cy="18" rx="13" ry="14"/>' +
-  '<ellipse class="alien-eye" cx="14.5" cy="19" rx="4" ry="6" transform="rotate(-18 14.5 19)"/>' +
-  '<ellipse class="alien-eye" cx="25.5" cy="19" rx="4" ry="6" transform="rotate(18 25.5 19)"/>' +
-  '<path class="alien-mouth" d="M17 27 C19 28.5 21 28.5 23 27" fill="none"/>' +
-  '</svg>';
+export const UFO_SVG = ufoSvg(0);
 
-/** A small boxy tank, facing right, its barrel raised at the sky. */
-export const TANK_SVG =
+/** A small boxy tank, facing right, its barrel raised at the sky, a dog in the hatch. */
+export function tankSvg(paint = 0): string {
+  return (
   '<svg viewBox="0 0 80 50" aria-hidden="true" focusable="false">' +
+  dogFace(36, 10, 6.5, dogCoat(paint)) +
   '<path class="tank-barrel" d="M44 22 L76 3" fill="none"/>' +
   '<path class="tank-hull" d="M8 30 L16 22 L64 22 L72 30 Z"/>' +
   '<path class="tank-turret" d="M28 22 C28 12 52 12 52 22 Z"/>' +
   '<rect class="tank-tread" x="2" y="30" width="76" height="16" rx="8"/>' +
   '<g class="tank-wheel"><circle cx="12" cy="38" r="5"/><circle cx="27" cy="38" r="5"/>' +
   '<circle cx="42" cy="38" r="5"/><circle cx="57" cy="38" r="5"/><circle cx="68" cy="38" r="5"/></g>' +
-  '</svg>';
+  '</svg>'
+  );
+}
+
+export const TANK_SVG = tankSvg(0);
 
 export const COW_SVG =
   '<svg viewBox="0 0 64 44" aria-hidden="true" focusable="false">' +
@@ -528,12 +567,14 @@ const RIDER_SHAPES: Record<RiderKind, { width: number; tall: number }> = {
   goat: { width: 0.42, tall: 50 / 60 },
   horse: { width: 0.66, tall: 62 / 76 },
   person: { width: 0.26, tall: 60 / 36 },
+  cat: { width: 0.3, tall: 50 / 40 },
 };
 
 function riderSvg(rider: UfoRider): string {
   if (rider.kind === 'cow') return COW_SVG;
   if (rider.kind === 'goat') return GOAT_SVG;
   if (rider.kind === 'horse') return HORSE_SVG;
+  if (rider.kind === 'cat') return catRiderSvg(rider.look);
   return personSvg(rider.look % PERSON_LOOKS);
 }
 
@@ -718,12 +759,75 @@ export function knockTile(
   );
 }
 
-function alienElement(className: string, width: number): HTMLElement {
+/**
+ * The kitty variant's ending: once the beamed-up cat is aboard, its head and the pilot's pop
+ * up over the rim of the dome, side by side, sway and purr, while hearts float up.
+ */
+function kittyHelloInDome(body: HTMLElement, ufo: UfoPlan, guest: UfoRider, pilotPaint: number): void {
+  const stop = ufo.stops.find((each) => each.riders.includes(guest));
+  if (!stop) return;
+  const hello = kittyHello(guest);
+  const done = stop.end - 160;
+  const pilot = body.querySelector('.ufo-pilot');
+  if (pilot) {
+    // The pilot in the dome is one of the two heads, so it steps out of the glass meanwhile.
+    animate(pilot, [{ opacity: 1 }, { opacity: 0 }], hello, 80, 'linear', 1, 'forwards');
+    animate(pilot, [{ opacity: 0 }, { opacity: 1 }], done + 120, 80, 'linear', 1, 'forwards');
+  }
+  const headWidth = ufo.size * 0.2;
+  const sway = done - hello;
+  for (const [index, paint] of [pilotPaint, guest.look].entries()) {
+    const head = document.createElement('div');
+    head.className = 'ufo-kitty-head';
+    head.style.width = `${headWidth.toFixed(1)}px`;
+    head.style.height = `${(headWidth * (26 / 30)).toFixed(1)}px`;
+    head.style.left = `${(ufo.size * (index === 0 ? 0.31 : 0.49)).toFixed(1)}px`;
+    head.innerHTML = catHeadSvg(paint, 'happy');
+    body.append(head);
+    const lean = index === 0 ? 1 : -1;
+    animate(
+      head,
+      [
+        { opacity: 0, transform: 'translateY(60%) rotate(0deg)' },
+        { opacity: 1, transform: 'translateY(-8%) rotate(0deg)', offset: 0.08 },
+        { opacity: 1, transform: `translateY(0) rotate(${8 * lean}deg)`, offset: 0.3 },
+        { opacity: 1, transform: `translateY(0) rotate(${-4 * lean}deg)`, offset: 0.55 },
+        { opacity: 1, transform: `translateY(0) rotate(${8 * lean}deg)`, offset: 0.8 },
+        { opacity: 1, transform: 'translateY(0) rotate(0deg)', offset: 0.92 },
+        { opacity: 0, transform: 'translateY(60%) rotate(0deg)' },
+      ],
+      hello,
+      sway,
+      'ease-in-out',
+    );
+  }
+  for (let index = 0; index < 4; index += 1) {
+    const heart = document.createElement('div');
+    heart.className = 'ufo-kitty-heart';
+    heart.textContent = '♥';
+    heart.style.left = `${(ufo.size * (0.47 + (index % 2 === 0 ? -0.04 : 0.05))).toFixed(1)}px`;
+    heart.style.fontSize = `${Math.max(10, ufo.size * 0.09).toFixed(1)}px`;
+    body.append(heart);
+    animate(
+      heart,
+      [
+        { opacity: 0, transform: 'translate(0, 0) scale(0.6)' },
+        { opacity: 1, transform: `translate(${index % 2 === 0 ? -6 : 6}px, -${(ufo.size * 0.12).toFixed(1)}px) scale(1)`, offset: 0.35 },
+        { opacity: 0, transform: `translate(${index % 2 === 0 ? -10 : 10}px, -${(ufo.size * 0.32).toFixed(1)}px) scale(1.1)` },
+      ],
+      hello + 300 + index * 520,
+      1100,
+      'ease-out',
+    );
+  }
+}
+
+function alienElement(className: string, width: number, paint: number): HTMLElement {
   const alien = document.createElement('div');
   alien.className = className;
   alien.style.width = `${width.toFixed(1)}px`;
   alien.style.height = `${(width * 1.4).toFixed(1)}px`;
-  alien.innerHTML = ALIEN_SVG;
+  alien.innerHTML = catPilotSvg(paint);
   return alien;
 }
 
@@ -850,12 +954,21 @@ export function playUfoScene(
     saucer.style.height = `${height.toFixed(1)}px`;
     const body = document.createElement('div');
     body.className = 'ufo-body';
-    body.innerHTML = UFO_SVG;
     const ufoIndex = plan.ufos.indexOf(ufo);
+    // Each saucer has its own cat at the controls.
+    const guest = ufo.stops.flatMap((stop) => stop.riders).find((rider) => rider.kind === 'cat');
+    const paint = guest
+      ? guest.look + 1 + Math.floor(Math.random() * (CAT_FACES.length - 1))
+      : ufoIndex * 3 + Math.floor(Math.random() * CAT_FACES.length);
+    body.innerHTML = ufoSvg(paint);
+    // A pilot who peeks out or climbs out is that same cat, so the one in the dome steps away.
+    if (plan.aliens[ufoIndex] || ufo.stops.some((stop) => stop.land !== null)) {
+      body.querySelector('.ufo-pilot')?.setAttribute('visibility', 'hidden');
+    }
     if (plan.aliens[ufoIndex]) {
       // An alien in the dome rises to peek out over the rim at each stop, then ducks.
       const alienWidth = ufo.size * 0.2;
-      const alien = alienElement('ufo-alien', alienWidth);
+      const alien = alienElement('ufo-alien', alienWidth, paint);
       body.prepend(alien);
       const down = alienWidth * 0.55;
       const span = ufo.exitAt - ufo.enterAt;
@@ -871,6 +984,7 @@ export function playUfoScene(
       animate(alien, frames, ufo.enterAt, span);
       wave(alien, ufo.enterAt, span);
     }
+    if (guest) kittyHelloInDome(body, ufo, guest, paint);
     saucer.append(body);
     layer.append(saucer);
 
@@ -896,7 +1010,7 @@ export function playUfoScene(
       }
       // Its pilot climbs out, steps aside to wave at you, and hurries back in.
       const walkerWidth = clampTo(ufo.size * 0.3, 24, 46);
-      const walker = alienElement('ufo-walker', walkerWidth);
+      const walker = alienElement('ufo-walker', walkerWidth, paint);
       const groundY = stop.land + height * 0.45 - walkerWidth * 0.7;
       walker.style.left = `${(stop.x - walkerWidth / 2).toFixed(1)}px`;
       walker.style.top = `${(groundY - walkerWidth * 0.7).toFixed(1)}px`;
@@ -966,7 +1080,7 @@ function playUfoBattle(
     const frame = document.createElement('div');
     frame.className = 'ufo-tank-frame';
     if (tank.side === 'right') frame.classList.add('is-facing-left');
-    frame.innerHTML = TANK_SVG;
+    frame.innerHTML = tankSvg(Math.floor(Math.random() * 5));
     element.append(frame);
     layer.append(element);
     tankBodies.push(frame);
@@ -1232,7 +1346,8 @@ export function planMechScene(
   return { variant, paints: [first, second], duration: MECH_MS, mechs, shots };
 }
 
-export function mechSvg(): string {
+/** A mech, a dog at the controls behind the glass. */
+export function mechSvg(paint = 0): string {
   return (
     '<svg viewBox="0 0 100 110" aria-hidden="true" focusable="false">' +
     '<g class="mech-leg mech-leg-back"><path d="M34 60 L30 82 L38 84 L42 62 Z"/>' +
@@ -1240,7 +1355,8 @@ export function mechSvg(): string {
     '<rect class="mech-part" x="20" y="10" width="30" height="16" rx="3"/>' +
     '<g class="mech-dark"><circle cx="27" cy="18" r="2.6"/><circle cx="35" cy="18" r="2.6"/><circle cx="43" cy="18" r="2.6"/></g>' +
     '<path class="mech-body" d="M24 26 L70 24 L80 36 L76 62 L30 64 L20 46 Z"/>' +
-    '<path class="mech-glass" d="M62 30 L74 34 L72 44 L60 42 Z"/>' +
+    '<path class="mech-glass" d="M59 28 L76 32 L74 46 L57 44 Z"/>' +
+    dogFace(66.5, 37.5, 5.6, dogCoat(paint)) +
     '<path class="mech-trim" d="M28 50 L72 48" fill="none"/>' +
     '<g class="mech-leg mech-leg-front"><path d="M52 60 L56 82 L64 82 L60 60 Z"/>' +
     '<path d="M56 82 L54 104 L62 104 L64 82 Z"/><rect x="48" y="102" width="26" height="6" rx="2"/></g>' +
@@ -1273,7 +1389,7 @@ export function playMechScene(
     const body = document.createElement('div');
     body.className = 'mech-frame';
     if (mech.side === 'right') body.classList.add('is-facing-left');
-    body.innerHTML = mechSvg();
+    body.innerHTML = mechSvg(plan.paints[index] ?? index);
     element.append(body);
     layer.append(element);
     bodies.push(body);

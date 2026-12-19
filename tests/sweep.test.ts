@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { CAT_ARM_TIMELINE, catArmSvg, planCatArms } from '../src/ui/cat-arm';
-import { DOG_TAIL_TIMELINE, dogTailSvg, planDogTail } from '../src/ui/dog-tail';
 import {
   SHUFFLE_DIRECTIONS,
   SweepField,
@@ -103,35 +102,6 @@ describe('cat arms', () => {
     const svg = catArmSvg({ thickness: 80, length: 640, unit: 0.8 });
     expect(svg).not.toMatch(/NaN|undefined|Infinity/);
     expect(svg).toContain('class="cat-fur"');
-  });
-});
-
-describe('dog tail', () => {
-  it('rises over the bottom edge, wags, and drops out of sight', () => {
-    const tail = planDogTail({ side: 'left', area: BOARD, view: VIEW });
-    expect(tail.edge.y).toBe(VIEW.height);
-    expect(tail.heading).toBe(-90);
-    expect(tail.duration).toBe(DOG_TAIL_TIMELINE.duration);
-    for (const t of times(tail)) {
-      expect(tail.pose(t).pivot).toBeLessThan(-tail.thickness * 0.5);
-    }
-    expect(tipDepth(tail, 0)).toBeLessThan(0);
-    expect(tipDepth(tail, tail.duration)).toBeLessThan(0);
-    expect(Math.max(...times(tail).map((t) => tipDepth(tail, t)))).toBeGreaterThan(100);
-  });
-
-  it('only knocks tiles while it is up and wagging', () => {
-    const tail = planDogTail({ side: 'right', area: BOARD, view: VIEW });
-    expect(tail.pose(0).contact).toBe(false);
-    expect(tail.pose(tail.duration).contact).toBe(false);
-    const mid = Math.round((DOG_TAIL_TIMELINE.wag[0] + DOG_TAIL_TIMELINE.wag[1]) / 2);
-    expect(tail.pose(mid).contact).toBe(true);
-  });
-
-  it('draws the tail without broken numbers', () => {
-    const svg = dogTailSvg({ thickness: 90, length: 500, unit: 0.9 });
-    expect(svg).not.toMatch(/NaN|undefined|Infinity/);
-    expect(svg).toContain('class="dog-tip"');
   });
 });
 

@@ -19,7 +19,6 @@ import {
 
 const EVERYDAY_SHUFFLES = [
   'paws',
-  'dog',
   'ufo',
   'mechs',
   'tiles',
@@ -33,6 +32,9 @@ const EVERYDAY_SHUFFLES = [
   'helicopters',
   'battle',
   'joust',
+  'roomba',
+  'perch',
+  'reef',
 ];
 
 describe('first board', () => {
@@ -314,7 +316,6 @@ describe('feedback settings', () => {
       'confetti',
       'stars',
       'fireworks',
-      'sparkles',
       'stamp',
       'splat',
       'wave',
@@ -322,6 +323,7 @@ describe('feedback settings', () => {
       'balloons',
       'saucers',
       'airshow',
+      'reef',
     ];
     for (const [index, effect] of everyday.entries()) {
       expect(pickRandomWinEffect(() => (index + 0.5) / everyday.length)).toBe(effect);
@@ -389,7 +391,6 @@ describe('feedback settings', () => {
   it('accepts every new puzzle animation and repairs other values', () => {
     const effects = [
       'paws',
-      'dog',
       'gust',
       'fish',
       'robot',
@@ -401,6 +402,9 @@ describe('feedback settings', () => {
       'helicopters',
       'battle',
       'joust',
+      'roomba',
+      'perch',
+      'reef',
       'checkers',
       'chess',
       'sleigh',

@@ -4,6 +4,8 @@
  * faces right unless it says otherwise. `critter-limb` parts swing about their top.
  */
 
+import { catCoat, catFace } from './pets';
+
 const INK = '#2b2420';
 
 export const GOAT_SVG =
@@ -119,7 +121,7 @@ const PLANES = [
 ] as const;
 export const PLANE_PAINTS = PLANES.length;
 
-/** A biplane with a pilot in a scarf; 120 x 60. */
+/** A biplane with a cat pilot in a scarf and goggles; 120 x 60. */
 export function biplaneSvg(paint: number): string {
   const [body, wing] = PLANES[paint % PLANES.length] ?? PLANES[0];
   return (
@@ -127,8 +129,10 @@ export function biplaneSvg(paint: number): string {
     `<g stroke="${INK}" stroke-width="1.5" stroke-linejoin="round">` +
     `<path d="M4 12 L14 12 L24 28 L6 30 Z" fill="${wing}"/>` +
     '<path class="plane-scarf" d="M52 17 C44 13 38 20 30 15 L31 20 C39 24 45 19 52 21 Z" fill="#fff"/>' +
-    '<circle cx="56" cy="17" r="6" fill="#8a5a36"/>' +
-    '<rect x="55" y="13.5" width="8" height="5" rx="2.4" fill="#bfe3f2"/>' +
+    catFace(54, 17, 6.4, catCoat(paint)) +
+    `<path d="M47.6 13.4 L60.4 13.4" stroke="#5a3a22" stroke-width="1.6"/>` +
+    '<circle cx="51.8" cy="13.4" r="1.9" fill="#bfe3f2" stroke="#5a3a22" stroke-width="0.8"/>' +
+    '<circle cx="56.2" cy="13.4" r="1.9" fill="#bfe3f2" stroke="#5a3a22" stroke-width="0.8"/>' +
     `<path d="M6 30 L48 22 L92 21 C102 21 106 26 106 31 C106 37 102 41 92 41 L50 41 Z" fill="${body}"/>` +
     `<path d="M92 21 C102 21 106 26 106 31 C106 37 102 41 92 41 Z" fill="#59616b"/>` +
     '<path d="M66 10 L62 40 M86 10 L82 40" fill="none" stroke-width="2"/>' +
@@ -152,7 +156,7 @@ const HELICOPTERS = [
   ['#e08b2c', '#54423a'],
 ] as const;
 
-/** A helicopter with a glass nose and skids; 120 x 60. */
+/** A helicopter with a glass nose and skids, a cat at the window; 120 x 60. */
 export function helicopterSvg(paint: number): string {
   const [body, trim] = HELICOPTERS[paint % HELICOPTERS.length] ?? HELICOPTERS[0];
   return (
@@ -164,6 +168,9 @@ export function helicopterSvg(paint: number): string {
     `<path d="M50 18 C56 12 84 11 94 18 C104 24 110 32 108 38 C106 46 96 47 84 47 L64 47 C52 47 46 38 46 28 Z" fill="${body}"/>` +
     '<path d="M82 16 C92 16 106 27 107 35 L84 35 Z" fill="#bfe3f2"/>' +
     '<rect x="60" y="20" width="15" height="13" rx="3" fill="#bfe3f2"/>' +
+    '</g>' +
+    catFace(67.5, 28.6, 4.8, catCoat(paint + 2)) +
+    `<g stroke="${INK}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">` +
     `<path d="M49 38 L107 38" stroke="${trim}" stroke-width="4"/>` +
     '<rect x="70" y="4" width="5" height="11" fill="#59616b"/></g>' +
     `<rect class="heli-rotor" x="16" y="1" width="113" height="4" rx="2" fill="rgba(45,45,45,0.75)"/>` +

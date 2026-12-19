@@ -3,8 +3,9 @@
  * edges of the board and lunge at the tiles, gobbling them up.
  *
  * Variants: four hippos, one on each side; two big ones facing each other; tiles that turn
- * into marbles and roll about while four hippos snap at them; or one giant hippo that takes
- * whole mouthfuls.
+ * into marbles and roll about while four hippos snap at them; one giant hippo that takes
+ * whole mouthfuls; or the marble game played by four cats, the tiles turning into clockwork
+ * mice that scurry about until a paw pins each one.
  *
  * The planner is pure, so the timing can be tested.
  */
@@ -12,6 +13,7 @@ import type { SoundCue } from '../audio/engine';
 import { clamp, lerp } from '../math';
 import { hippoSvg } from './critters';
 import { sceneActor } from './flight';
+import { catTopSvg, clockworkMouseSvg } from './pets';
 import { animate, fixedBox, tileCopy, type SceneStage, type SceneTile } from './scenes';
 import type { ShuffleVariant } from './variants';
 
@@ -88,7 +90,7 @@ export function planHippoScene(
   const boardHeight = box.bottom - box.top;
   const middle = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
   const short = Math.min(boardWidth, boardHeight);
-  const marbleGame = variant === 'marbles';
+  const marbleGame = variant === 'marbles' || variant === 'kitties';
   const tall = boardHeight > boardWidth * 1.15;
   const sides: HippoSide[] =
     variant === 'giant'
@@ -196,8 +198,9 @@ function bodyFrame(hippo: Hippo, x: number, y: number, scale = 1): string {
   return `translate(${cx.toFixed(1)}px, ${cy.toFixed(1)}px) rotate(${TURNS[hippo.side]}deg) scale(${scale})`;
 }
 
-function playHippo(layer: HTMLElement, hippo: Hippo, duration: number): void {
-  const { element, frame } = sceneActor('hippo', hippo.width, hippo.height, hippoSvg(hippo.paint));
+function playHippo(layer: HTMLElement, hippo: Hippo, duration: number, cat: boolean): void {
+  const drawing = cat ? catTopSvg(hippo.paint) : hippoSvg(hippo.paint);
+  const { element, frame } = sceneActor(cat ? 'hippo is-cat' : 'hippo', hippo.width, hippo.height, drawing);
   layer.append(element);
   const ahead = AHEAD[hippo.side];
   const away = {
@@ -234,6 +237,24 @@ function playHippo(layer: HTMLElement, hippo: Hippo, duration: number): void {
   animate(element, body, 0, duration);
   const snout = frame.querySelector('.hippo-snout');
   if (snout) animate(snout, jaw, 0, duration);
+  // A cat's front paws shoot out to pin the mouse, and draw back in.
+  const paws = frame.querySelector('.cat-paws');
+  if (paws) {
+    const reach: Keyframe[] = [{ offset: 0, transform: 'translateY(0) scaleY(1)' }];
+    for (const lunge of hippo.lunges) {
+      reach.push({ offset: at(lunge.biteAt - REACH_MS), transform: 'translateY(0) scaleY(1)' });
+      reach.push({ offset: at(lunge.biteAt - 20), transform: 'translateY(-14%) scaleY(1.25)' });
+      reach.push({ offset: at(lunge.biteAt + 160), transform: 'translateY(-10%) scaleY(1.15)' });
+      reach.push({ offset: at(lunge.biteAt + BACK_MS + 40), transform: 'translateY(0) scaleY(1)' });
+    }
+    reach.push({ offset: 1, transform: 'translateY(0) scaleY(1)' });
+    animate(paws, reach, 0, duration);
+  }
+}
+
+/** Which way a mouse running from one place to the next faces, in degrees. */
+function heading(from: { x: number; y: number }, to: { x: number; y: number }): number {
+  return (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
 }
 
 function swallow(
@@ -299,19 +320,30 @@ export function playHippoScene(
       first.at - 180,
       200,
     );
-    const ball = fixedBox('scene-actor hippo-marble', 0, 0, marble.size, marble.size);
+    const mouse = plan.variant === 'kitties';
+    const ballHeight = mouse ? marble.size * (26 / 44) * 2 : marble.size;
+    const ballWidth = mouse ? marble.size * 2 : marble.size;
+    const ball = fixedBox(mouse ? 'scene-actor clockwork-mouse' : 'scene-actor hippo-marble', 0, 0, ballWidth, ballHeight);
     ball.style.left = '0px';
     ball.style.top = '0px';
     ball.dataset.color = String(marble.color);
+    if (mouse) ball.innerHTML = clockworkMouseSvg(marble.color);
     layer.append(ball);
     const span = last.at - first.at;
+    // A mouse turns to face where it is scurrying to, a quarter of the way in.
+    let facing = 0;
     animate(
       ball,
-      marble.stops.map((stop) => ({
-        offset: clamp((stop.at - first.at) / span, 0, 1),
-        transform: `translate(${(stop.x - marble.size / 2).toFixed(1)}px, ${(stop.y - marble.size / 2).toFixed(1)}px)`,
-        easing: 'ease-in-out',
-      })),
+      marble.stops.map((stop, index) => {
+        const next = marble.stops[index + 1];
+        if (mouse && next) facing = heading(stop, next);
+        const turn = mouse ? ` rotate(${facing.toFixed(0)}deg)` : '';
+        return {
+          offset: clamp((stop.at - first.at) / span, 0, 1),
+          transform: `translate(${(stop.x - ballWidth / 2).toFixed(1)}px, ${(stop.y - ballHeight / 2).toFixed(1)}px)${turn}`,
+          easing: mouse ? 'linear' : 'ease-in-out',
+        };
+      }),
       first.at,
       span,
     );
@@ -326,6 +358,6 @@ export function playHippoScene(
       'forwards',
     );
   }
-  for (const hippo of plan.hippos) playHippo(layer, hippo, plan.duration);
+  for (const hippo of plan.hippos) playHippo(layer, hippo, plan.duration, plan.variant === 'kitties');
   return taken;
 }

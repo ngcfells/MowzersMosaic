@@ -2,8 +2,11 @@
  * Battles over the board (new puzzle): two sides fight it out and wreck the tiles between
  * them. Any two kinds of unit can meet: helicopters, biplanes, flying saucers, tanks and
  * mechs. Fliers cross or hover over the board, ground units drive or stomp in from their
- * side. Most shots go wide and hit a tile; some land. At the end one side, picked at random,
- * is beaten: its fliers trail smoke and drop, its tanks and mechs back off, smoking.
+ * side. Most shots go wide and hit a tile; some land. At the end one side is beaten: its
+ * fliers trail smoke and drop, its tanks and mechs back off, smoking.
+ *
+ * Cats fly (helicopters, biplanes, saucers) and dogs drive (tanks, mechs). When cats meet
+ * dogs the cats win CATS_WIN of the time; dogs against dogs is an even match.
  *
  * The planner is pure, so that the timing and the tiles can be tested.
  */
@@ -23,11 +26,11 @@ import {
 } from './flight';
 import {
   MECH_PAINTS,
-  TANK_SVG,
-  UFO_SVG,
   animate,
   fixedBox,
   mechSvg,
+  tankSvg,
+  ufoSvg,
   type SceneStage,
 } from './scenes';
 import { PLANE_ASPECT, fireTracer, flyHelicopter, loopPath, spin } from './sky-scenes';
@@ -41,14 +44,22 @@ export type UnitKind = 'helicopter' | 'biplane' | 'saucer' | 'tank' | 'mech';
 /** Who fights whom: the side that comes from one edge, then the side from the other. */
 export const BATTLE_SIDES: Record<BattleVariant, readonly [readonly UnitKind[], readonly UnitKind[]]> = {
   'helicopters-and-tanks': [['helicopter', 'helicopter'], ['tank', 'tank', 'tank']],
-  'helicopters-and-saucers': [['helicopter', 'helicopter'], ['saucer', 'saucer']],
-  'helicopters-and-mechs': [['helicopter', 'helicopter'], ['mech', 'mech']],
-  'biplanes-and-saucers': [['biplane', 'biplane', 'biplane'], ['saucer', 'saucer']],
-  'biplanes-and-tanks': [['biplane', 'biplane', 'biplane'], ['tank', 'tank', 'tank']],
   'biplanes-and-mechs': [['biplane', 'biplane', 'biplane'], ['mech', 'mech']],
   'tanks-and-mechs': [['tank', 'tank', 'tank'], ['mech', 'mech']],
-  everyone: [['helicopter', 'biplane', 'tank', 'tank'], ['saucer', 'saucer', 'mech']],
+  everyone: [['helicopter', 'biplane', 'saucer'], ['tank', 'tank', 'mech']],
 };
+
+/** How often the cats win a fight against dogs. */
+export const CATS_WIN = 0.95;
+
+/** Which team is beaten for a roll in [0, 1): the dogs, mostly, when cats are in the fight. */
+export function beatenTeam(variant: BattleVariant, roll: number): 0 | 1 {
+  const sides = BATTLE_SIDES[variant];
+  const cats = sides.findIndex((side) => side.every((kind) => !isGround(kind)));
+  const dogs = sides.findIndex((side) => side.every((kind) => isGround(kind)));
+  if (cats < 0 || dogs < 0) return roll < 0.5 ? 0 : 1;
+  return (roll < CATS_WIN ? dogs : cats) as 0 | 1;
+}
 
 export interface BattleUnit {
   kind: UnitKind;
@@ -116,7 +127,7 @@ export function planBattleScene(
   const { table, tiles, view } = stage;
   const width = table.right - table.left;
   const height = table.bottom - table.top;
-  const beaten: 0 | 1 = random() < 0.5 ? 0 : 1;
+  const beaten = beatenTeam(variant, random());
   const swap = random() < 0.5;
   const firstPaint = Math.floor(random() * 6);
   const units: BattleUnit[] = [];
@@ -319,10 +330,10 @@ function fieldUnit(layer: HTMLElement, unit: BattleUnit): HTMLElement {
     unit.kind === 'biplane'
       ? biplaneSvg(unit.paint)
       : unit.kind === 'saucer'
-        ? UFO_SVG
+        ? ufoSvg(unit.paint)
         : unit.kind === 'tank'
-          ? TANK_SVG
-          : mechSvg();
+          ? tankSvg(unit.paint)
+          : mechSvg(unit.paint);
   const { element, frame } = sceneActor(`battle-${unit.kind}`, unit.width, unit.height, svg, unit.facing);
   if (unit.kind === 'mech') {
     const paint = MECH_PAINTS[unit.paint % MECH_PAINTS.length] ?? MECH_PAINTS[0];

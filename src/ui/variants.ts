@@ -7,39 +7,32 @@ import type { RandomWinEffect, ShuffleEffect } from './settings';
 
 export const SHUFFLE_VARIANTS = {
   paws: ['pair', 'ambush', 'big-paw', 'three-paws'],
-  dog: ['one-tail', 'two-tails', 'excited'],
-  gust: ['leaves', 'blossom', 'whirlwind', 'changing-wind'],
+  gust: ['leaves', 'blossom', 'whirlwind', 'changing-wind', 'pounce'],
   fish: ['staggered', 'school', 'parade', 'both-ways', 'chase'],
   robot: ['stack', 'line', 'toss'],
   crab: ['solo', 'pair', 'hungry'],
-  ufo: ['calm', 'tanks', 'fight', 'landing', 'fleet', 'cows', 'goats', 'horses', 'people', 'farm'],
+  ufo: ['calm', 'tanks', 'fight', 'landing', 'fleet', 'cows', 'goats', 'horses', 'people', 'farm', 'kitty'],
   mechs: ['duel', 'lasers', 'missiles', 'drop-in'],
   checkers: ['classic', 'trades', 'dark-first'],
   chess: ['queens-gambit', 'castling', 'sicilian', 'scholars-mate', 'fools-mate'],
-  hippos: ['four', 'two', 'marbles', 'giant'],
+  hippos: ['four', 'two', 'marbles', 'giant', 'kitties'],
   hotair: ['lift-off', 'race', 'sandbags'],
   biplanes: ['barnstorm', 'dogfight', 'banner'],
   helicopters: ['airlift', 'downwash'],
-  battle: [
-    'helicopters-and-tanks',
-    'helicopters-and-saucers',
-    'helicopters-and-mechs',
-    'biplanes-and-saucers',
-    'biplanes-and-tanks',
-    'biplanes-and-mechs',
-    'tanks-and-mechs',
-    'everyone',
-  ],
-  joust: ['two-passes', 'unseated', 'tourney'],
-  sleigh: ['there-and-back', 'crossing', 'blizzard'],
+  battle: ['helicopters-and-tanks', 'biplanes-and-mechs', 'tanks-and-mechs', 'everyone'],
+  joust: ['two-passes', 'unseated', 'tourney', 'cat-knights'],
+  roomba: ['solo', 'pair', 'swap'],
+  perch: ['one', 'two', 'kitten'],
+  reef: ['crab', 'pearl', 'snail', 'crabs', 'crab-snail', 'pearl-snail', 'all-three'],
+  sleigh: ['there-and-back', 'crossing', 'blizzard', 'reef-sleigh'],
   tiles: ['wave', 'ripple', 'diagonal', 'popcorn'],
 } as const satisfies Record<Exclude<ShuffleEffect, 'random' | 'none'>, readonly string[]>;
 
 export const WIN_VARIANTS = {
   confetti: ['rain', 'cannons', 'streamers'],
-  stars: ['shower', 'crossing', 'comet'],
+  /** Shooting stars (the first three) and soft sparkles (the last three) are one effect. */
+  stars: ['shower', 'crossing', 'comet', 'twinkle', 'halo', 'sweep'],
   fireworks: ['rings', 'willow', 'hearts', 'finale'],
-  sparkles: ['twinkle', 'halo', 'sweep'],
   stamp: ['solved', 'bravo', 'double'],
   splat: ['splash', 'rainbow', 'splatter'],
   wave: ['roll', 'from-the-middle', 'there-and-back'],
@@ -47,7 +40,9 @@ export const WIN_VARIANTS = {
   balloons: ['bunch', 'hearts', 'big-and-small', 'hot-air'],
   saucers: ['waltz', 'formation', 'cow-toss'],
   airshow: ['loops', 'heart', 'banner'],
-  holiday: ['there-and-back', 'ornaments', 'lights'],
+  /** Bubbles, fish and beams of light from the surface do the sparkling. */
+  reef: ['crab', 'pearl', 'snail', 'crabs', 'crab-snail', 'pearl-snail', 'all-three'],
+  holiday: ['there-and-back', 'ornaments', 'lights', 'reef-tree', 'reef-carols'],
 } as const satisfies Record<RandomWinEffect | 'holiday', readonly string[]>;
 
 export type ShuffleVariant<K extends keyof typeof SHUFFLE_VARIANTS> =

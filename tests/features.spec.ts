@@ -612,11 +612,11 @@ test('the bookmark icon starts as the ribbon and can change to a star or flag', 
   await expect(select).toHaveValue('star');
   await select.selectOption('flag');
   await expect(icon).toHaveAttribute('viewBox', '0 0 512 512');
-  await expect(icon.locator('path')).toHaveAttribute('fill', 'currentColor');
+  await expect(icon.locator('> path')).toHaveAttribute('fill', 'currentColor');
   await select.selectOption('bookmark');
   await expect(select).toHaveValue('bookmark');
   await expect(icon).toHaveAttribute('viewBox', '0 0 24 24');
-  await expect(icon.locator('path')).toHaveAttribute('fill', 'currentColor');
+  await expect(icon.locator('> path')).toHaveAttribute('fill', 'currentColor');
 });
 
 test('the bookmark starts at the beginning and its pop-up explains how to move it', async ({
@@ -1187,29 +1187,13 @@ test('all optional extras can be turned off and on in Settings', async ({ page }
   await expect(page.locator('#daily-puzzle-button')).toBeVisible();
 });
 
-test('dog tail reset animation knocks tiles and can be turned off', async ({ page }) => {
+test('the new puzzle animation can be turned off', async ({ page }) => {
   await openGame(page);
   const readSeed = () =>
     page.evaluate(() => {
       const raw = localStorage.getItem('mosaic-plus-game-v1');
       return raw ? (JSON.parse(raw).puzzle.seed as number) : 0;
     });
-
-  await page.locator('#settings-button').click();
-  await openSettingsSection(page, 'settings-play-title');
-  await page.locator('#shuffle-effect').selectOption('dog');
-  await page.getByRole('button', { name: 'Done' }).click();
-  const seedBefore = await readSeed();
-  await pinShuffle(page, 'dog', 'one-tail');
-  await page.locator('#new-puzzle-button').click();
-
-  await expect(page.locator('#paw-shuffle-layer')).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('.dog-tail')).toHaveCount(1);
-  await expect(page.locator('.cat-arm')).toHaveCount(0);
-  await expect(page.locator('.paw-falling-tile')).toHaveCount(4);
-  await expect(page.locator('#board')).toHaveClass(/is-shuffling/);
-  await expect(page.locator('.dog-tail')).toHaveCount(0, { timeout: 10_000 });
-  await expect.poll(readSeed).not.toBe(seedBefore);
 
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
@@ -1511,6 +1495,39 @@ test('a holiday sleigh drops presents on the board through the snow', async ({ p
   await expect(page.locator('.cell.is-knocked')).toHaveCount(0);
 });
 
+test('under the sea for the holidays: presents on the board and a coral tree for the win', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
+  // The sleigh turns Holiday 2026 Theming on, with its holiday win.
+  await page.locator('#shuffle-effect').selectOption('sleigh');
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  await pinShuffle(page, 'sleigh', 'reef-sleigh');
+  await page.locator('#new-puzzle-button').click();
+  const layer = page.locator('#paw-shuffle-layer');
+  await expect(layer).toHaveAttribute('data-variant', 'reef-sleigh', { timeout: 15_000 });
+  await expect(layer.locator('.reef-folk')).toHaveCount(3);
+  await expect(layer.locator('.reef-hat')).toHaveCount(3);
+  expect(await layer.locator('.reef-present').count()).toBeGreaterThanOrEqual(4);
+  expect(await layer.locator('.reef-snow').count()).toBeGreaterThanOrEqual(20);
+  await expect(layer).toBeHidden({ timeout: 15_000 });
+  await expect(page.locator('.cell.is-knocked')).toHaveCount(0);
+
+  await pinWin(page, 'holiday', 'reef-tree');
+  await solveBoard(page);
+  const win = page.locator('#celebration-layer');
+  await expect(win).toHaveAttribute('data-variant', 'reef-tree');
+  await expect(win.locator('.reef-tree')).toHaveCount(1);
+  await expect(win.locator('.reef-folk')).toHaveCount(3);
+  await expect(win.locator('.reef-starfish')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
 test('saucers can bring tanks, and a landing saucer lets its alien out', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
@@ -1586,6 +1603,30 @@ test('the calendar, Start puzzle and a replayed seed all play the new-puzzle ani
   expect(replayed).toBe(first);
 });
 
+test('mice laugh out of the clues when a game is left unfinished', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await openGame(page);
+  await page.evaluate(() => {
+    (window as { mowzerMice?: number }).mowzerMice = 1;
+  });
+  await page.locator('.cell[data-index="0"]').click();
+  await page.locator('#new-puzzle-button').click();
+  await page.locator('#confirm-ok').click();
+  const layer = page.locator('#paw-shuffle-layer');
+  await expect(layer).toHaveAttribute('data-variant', 'snicker', { timeout: 15_000 });
+  expect(await layer.locator('.snicker-mouse').count()).toBeGreaterThanOrEqual(4);
+  await expect(layer).toBeHidden({ timeout: 15_000 });
+  await expect(page.locator('.scene-actor')).toHaveCount(0);
+  await expect(page.locator('.cell.is-knocked')).toHaveCount(0);
+
+  // A finished-with board, or a fresh one, never gets the mice.
+  await page.locator('#new-puzzle-button').click();
+  await expect(layer).toBeVisible({ timeout: 15_000 });
+  await expect(layer).not.toHaveAttribute('data-variant', 'snicker');
+  expect(errors).toEqual([]);
+});
+
 const NEW_SCENES = [
   { kind: 'ufo', variant: 'goats', actor: '.ufo', caption: 'goat' },
   { kind: 'hippos', variant: 'four', actor: '.hippo', caption: 'hippo' },
@@ -1593,7 +1634,10 @@ const NEW_SCENES = [
   { kind: 'biplanes', variant: 'banner', actor: '.biplane', caption: 'biplane' },
   { kind: 'helicopters', variant: 'airlift', actor: '.helicopter', caption: 'elicopter' },
   { kind: 'battle', variant: 'everyone', actor: '.battle-tank', caption: 'fighting' },
-  { kind: 'battle', variant: 'tanks-and-mechs', actor: '.battle-mech', caption: 'Tanks' },
+  { kind: 'battle', variant: 'tanks-and-mechs', actor: '.battle-mech', caption: 'tanks' },
+  { kind: 'roomba', variant: 'swap', actor: '.cat-vacuum', caption: 'swap rides' },
+  { kind: 'perch', variant: 'kitten', actor: '.perch-cat', caption: 'kitten' },
+  { kind: 'reef', variant: 'all-three', actor: '.reef-folk', caption: 'Under the sea' },
   { kind: 'joust', variant: 'unseated', actor: '.joust-knight', caption: 'knights' },
 ] as const;
 
@@ -1632,6 +1676,7 @@ for (const win of [
   { effect: 'saucers', variant: 'waltz', actor: '.dance-ufo' },
   { effect: 'airshow', variant: 'banner', actor: '.biplane' },
   { effect: 'balloons', variant: 'hot-air', actor: '.hot-air' },
+  { effect: 'reef', variant: 'pearl-snail', actor: '.reef-folk' },
 ] as const) {
   test(`the ${win.effect} win (${win.variant}) flies over the win sheet`, async ({ page }) => {
     await openGame(page);

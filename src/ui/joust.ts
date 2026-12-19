@@ -4,14 +4,16 @@
  * tiles flying.
  *
  * Variants: the lances break and both ride back for another pass; one knight is knocked off
- * his horse and the winner rides back with the lance held high; or a tourney, with two pairs
- * on two barriers.
+ * his horse and the winner rides back with the lance held high; a tourney, with two pairs
+ * on two barriers; or cat knights riding capybaras, tilting with long poles that have feather
+ * toys on the end. One cat is knocked off, and lands on its feet.
  *
  * The planner is pure, so the timing can be tested.
  */
 import type { SoundCue, VoiceCue } from '../audio/engine';
 import { clamp, lerp } from '../math';
 import { knightSvg, warHorseSvg } from './critters';
+import { capybaraSvg, catKnightSvg } from './pets';
 import {
   blastAt,
   claimNearest,
@@ -39,6 +41,8 @@ export interface KnightRide {
   falls: boolean;
   /** Rides with the lance held up. */
   salute: boolean;
+  /** A cat knight on a capybara. */
+  cat: boolean;
 }
 
 export interface JoustPlan {
@@ -77,7 +81,12 @@ export function planJoustScene(
   const clashes: JoustPlan['clashes'] = [];
   const knocks: SceneKnock[] = [];
   const sounds: SoundCue[] = [{ at: 0, sound: 'trumpet' }];
-  const voices: VoiceCue[] = [{ at: 350, voice: 'horse', rate: 0.95 + random() * 0.15, level: 0.5 }];
+  const cats = variant === 'cat-knights';
+  const voices: VoiceCue[] = [
+    cats
+      ? { at: 350, voice: 'cat', rate: 1.2 + random() * 0.15, level: 0.5 }
+      : { at: 350, voice: 'horse', rate: 0.95 + random() * 0.15, level: 0.5 },
+  ];
   const paints = Math.floor(random() * 4);
   const loserFacing: 1 | -1 = random() < 0.5 ? 1 : -1;
 
@@ -111,7 +120,7 @@ export function planJoustScene(
     const speed = Math.abs(toX - fromX) / RIDE_MS;
     const middleAt = start + (Math.abs(middle - fromX) / Math.abs(toX - fromX)) * RIDE_MS;
     const strikeAt = meets ? Math.round(middleAt - (width * 0.42) / speed) : null;
-    const made: KnightRide = { facing, paint, width, path, strikeAt, falls, salute: !meets };
+    const made: KnightRide = { facing, paint, width, path, strikeAt, falls, salute: !meets, cat: cats };
     rides.push(made);
     // Hooves: the tiles along the track go as the horse gets to them.
     const row = groundOf(lane, facing);
@@ -133,9 +142,18 @@ export function planJoustScene(
     const at = one.strikeAt ?? start;
     const y = lane - height * 0.66;
     clashes.push({ x: middle, y, at });
-    sounds.push({ at, sound: 'splinter' }, { at: at + 10, sound: 'clank' });
-    if (falls !== 0) sounds.push({ at: at + 620, sound: 'thud' }, { at: at + 660, sound: 'clank' });
-    voices.push({ at: start + 100, voice: 'gallop', rate: 1 + random() * 0.12, level: 0.75 });
+    if (cats) {
+      // Feather toys meet with a swish; the unseated cat yowls and lands lightly.
+      sounds.push({ at, sound: 'swish' }, { at: at + 10, sound: 'clank' });
+      if (falls !== 0) {
+        voices.push({ at: at + 40, voice: 'cat', rate: 0.95, level: 0.6 });
+        sounds.push({ at: at + 760, sound: 'thud' });
+      }
+    } else {
+      sounds.push({ at, sound: 'splinter' }, { at: at + 10, sound: 'clank' });
+      if (falls !== 0) sounds.push({ at: at + 620, sound: 'thud' }, { at: at + 660, sound: 'clank' });
+    }
+    voices.push({ at: start + 100, voice: 'gallop', rate: (cats ? 1.25 : 1) + random() * 0.12, level: cats ? 0.5 : 0.75 });
     for (let shock = 0; shock < 4; shock += 1) {
       const tile = claimNearest(tiles, taken, middle, lane, boardWidth * 0.3);
       if (tile >= 0) knocks.push({ tile, at: at + shock * 35, fromX: middle });
@@ -153,7 +171,7 @@ export function planJoustScene(
   } else {
     const lane = table.top + boardHeight * 0.68;
     barrier(lane);
-    const unseated = variant === 'unseated';
+    const unseated = variant === 'unseated' || cats;
     pass(lane, 0, false, paints, unseated ? loserFacing : 0);
     const again = RIDE_MS + REST_MS;
     if (unseated) {
@@ -181,10 +199,11 @@ export function planJoustScene(
 
 function playRide(layer: HTMLElement, ride: KnightRide): void {
   const height = ride.width * KNIGHT_ASPECT;
-  const { element, frame } = sceneActor('joust-knight', ride.width, height, warHorseSvg(ride.paint), ride.facing);
+  const mount = ride.cat ? capybaraSvg(ride.paint) : warHorseSvg(ride.paint);
+  const { element, frame } = sceneActor(ride.cat ? 'joust-knight is-cat' : 'joust-knight', ride.width, height, mount, ride.facing);
   const rider = document.createElement('div');
   rider.className = 'joust-rider';
-  rider.innerHTML = knightSvg(ride.paint);
+  rider.innerHTML = ride.cat ? catKnightSvg(ride.paint) : knightSvg(ride.paint);
   frame.append(rider);
   layer.append(element);
   followPath(element, ride.path, ride.width, height);
@@ -209,6 +228,23 @@ function playRide(layer: HTMLElement, ride: KnightRide): void {
   const tip = rider.querySelector('.knight-lance-tip');
   if (tip) {
     animate(tip, [{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '14px -30px' }], ride.strikeAt, 120);
+  }
+  if (ride.falls && ride.cat) {
+    // Knocked off backwards, a twist in the air, and down on all four feet behind the
+    // capybara, which runs on without it. Then it saunters off, as if it meant to.
+    animate(
+      rider,
+      [
+        { transform: 'translate(0, 0) rotate(0deg)', opacity: 1, easing: 'cubic-bezier(0.2, 0.6, 0.5, 1)' },
+        { transform: 'translate(-60%, -70%) rotate(-160deg)', opacity: 1, offset: 0.3, easing: 'cubic-bezier(0.5, 0, 0.8, 0.5)' },
+        { transform: 'translate(-110%, 10%) rotate(-360deg)', opacity: 1, offset: 0.6 },
+        { transform: 'translate(-120%, 14%) rotate(-360deg)', opacity: 1, offset: 0.72 },
+        { transform: 'translate(-200%, 14%) rotate(-360deg)', opacity: 0 },
+      ],
+      ride.strikeAt,
+      1300,
+    );
+    return;
   }
   if (ride.falls) {
     // Thrown back over the horse's tail; the horse gallops on without him.
@@ -269,11 +305,16 @@ export function playJoustScene(
   playKnocks(layer, plan.knocks, stage, cells, taken);
   // The far knight of a pair goes behind the near one.
   for (const ride of [...plan.rides].sort((a, b) => a.facing - b.facing)) playRide(layer, ride);
+  const feathers = plan.variant === 'cat-knights';
   for (const clash of plan.clashes) {
-    blastAt(layer, clash.x, clash.y, 90, clash.at);
+    if (!feathers) blastAt(layer, clash.x, clash.y, 90, clash.at);
     for (let shard = 0; shard < 14; shard += 1) {
       const length = 8 + ((shard * 7) % 16);
-      const piece = fixedBox('scene-actor joust-splinter', clash.x, clash.y, length, 4);
+      // Feather toys burst into a flurry of feathers rather than splinters.
+      const piece = feathers
+        ? fixedBox('scene-actor joust-feather', clash.x, clash.y, length + 6, 7)
+        : fixedBox('scene-actor joust-splinter', clash.x, clash.y, length, 4);
+      if (feathers) piece.dataset.color = String(shard % 3);
       layer.append(piece);
       const angle = -Math.PI * (0.05 + (0.9 * shard) / 13);
       const reach = 50 + ((shard * 37) % 70);

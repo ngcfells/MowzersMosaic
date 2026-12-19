@@ -29,6 +29,12 @@ const SHELL = [
   'sounds/horse-neigh.mp3',
   'sounds/horses-gallop.mp3',
   'sounds/person-yell.mp3',
+  'sounds/cat-yowl.mp3',
+  'sounds/cat-purr.mp3',
+  'sounds/mice-snicker.mp3',
+  'sprites/grumpy-crab.webp',
+  'sprites/pearl-crab.webp',
+  'sprites/snail-cat.webp',
 ].map(at);
 
 const DOCS = [

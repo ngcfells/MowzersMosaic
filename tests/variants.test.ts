@@ -3,7 +3,6 @@ import { BATTLE_MS, BATTLE_SIDES, planBattleScene } from '../src/ui/battle';
 import { planCheckersScene, planChessScene } from '../src/ui/board-games';
 import { planCatArms } from '../src/ui/cat-arm';
 import { planCrabScene } from '../src/ui/crab';
-import { planDogTails } from '../src/ui/dog-tail';
 import { planFishTank, FISH_MIN_CROSS_MS } from '../src/ui/fish-tank';
 import { pathAt, samplePath, type PathPoint } from '../src/ui/flight';
 import { planHippoScene } from '../src/ui/hippos';
@@ -219,7 +218,7 @@ describe('hippos', () => {
   it('eat each tile once, and have time to open, bite and go back between lunges', () => {
     each(SHUFFLE_VARIANTS.hippos, (variant, place, random) => {
       const plan = planHippoScene(place, random, variant);
-      expect(plan.hippos).toHaveLength({ four: 4, two: 2, marbles: 4, giant: 1 }[variant]);
+      expect(plan.hippos).toHaveLength({ four: 4, two: 2, marbles: 4, giant: 1, kitties: 4 }[variant]);
       const eaten = plan.hippos.flatMap((hippo) => hippo.lunges.flatMap((lunge) => lunge.tiles));
       expectOnce([...eaten, ...plan.marbles.map((marble) => marble.tile)], place);
       expect(eaten.length + plan.marbles.length).toBeGreaterThan(12);
@@ -335,8 +334,8 @@ describe('jousting', () => {
     each(SHUFFLE_VARIANTS.joust, (variant, place, random) => {
       const plan = planJoustScene(place, random, variant);
       expect(plan.rides.filter((ride) => ride.falls)).toHaveLength(variant === 'two-passes' ? 0 : 1);
-      expect(plan.clashes).toHaveLength(variant === 'unseated' ? 1 : 2);
-      expect(plan.rides.some((ride) => ride.salute)).toBe(variant === 'unseated');
+      expect(plan.clashes).toHaveLength(variant === 'unseated' || variant === 'cat-knights' ? 1 : 2);
+      expect(plan.rides.some((ride) => ride.salute)).toBe(variant === 'unseated' || variant === 'cat-knights');
       expectOnce(plan.knocks.map((knock) => knock.tile), place);
       expect(plan.knocks.length).toBeGreaterThan(8);
       for (const ride of plan.rides) {
@@ -361,11 +360,6 @@ describe('the other animations, every variant', () => {
       for (const variant of SHUFFLE_VARIANTS.paws) {
         const arms = planCatArms({ direction: 'left', area, view, variant });
         expect(arms.length).toBeGreaterThan(0);
-      }
-      for (const variant of SHUFFLE_VARIANTS.dog) {
-        expect(planDogTails(variant, area, view, seeded(seed))).toHaveLength(
-          variant === 'two-tails' ? 2 : 1,
-        );
       }
       for (const variant of SHUFFLE_VARIANTS.gust) {
         const plan = planLeafGust('left', area, seeded(seed), variant);

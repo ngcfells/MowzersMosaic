@@ -7,6 +7,7 @@ import {
   openPuzzleSize,
   openSettingsSection,
   pinShuffle,
+  pinWin,
 } from './helpers';
 
 async function openGame(page: Page): Promise<void> {
@@ -471,10 +472,11 @@ test('feedback and win effect settings update help and the win celebration', asy
     'Faded numbers and red warnings',
   );
   await expect(page.locator('#help-clue-step')).toContainText('number fades');
-  await expect(page.locator('#help-win-effect')).toHaveText('Shooting stars');
+  await expect(page.locator('#help-win-effect')).toHaveText('Stars and sparkles');
   await expectNoAxeViolations(page, 'help with selected preferences');
   await page.locator('[data-close="help-dialog"]').first().click();
 
+  await pinWin(page, 'stars', 'shower');
   await solveGentle(page);
   await expect(page.locator('#win-dialog')).toBeVisible();
   await expect(page.locator('.shooting-star')).toHaveCount(14);

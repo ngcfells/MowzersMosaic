@@ -40,6 +40,9 @@ export const VOICE_FILES = {
   horse: 'sounds/horse-neigh.mp3',
   person: 'sounds/person-yell.mp3',
   gallop: 'sounds/horses-gallop.mp3',
+  cat: 'sounds/cat-yowl.mp3',
+  purr: 'sounds/cat-purr.mp3',
+  snicker: 'sounds/mice-snicker.mp3',
 } as const;
 export type VoiceName = keyof typeof VOICE_FILES;
 const VOICE_NAMES = Object.keys(VOICE_FILES) as VoiceName[];
@@ -565,7 +568,16 @@ export class AudioEngine {
     if (name === 'goat') this.glide(now, 0.8, 'sawtooth', 430 * rate, 360 * rate, 0.07, 14);
     else if (name === 'horse') this.glide(now, 1.2, 'sawtooth', 1100 * rate, 420 * rate, 0.06, 12);
     else if (name === 'person') this.glide(now, 0.9, 'triangle', 900 * rate, 420 * rate, 0.12, 6);
-    else {
+    else if (name === 'cat') this.glide(now, 1.1, 'sawtooth', 620 * rate, 980 * rate, 0.06, 9);
+    else if (name === 'purr') {
+      for (let beat = 0; beat < 22; beat += 1) {
+        this.noiseBurst(now + beat * 0.1, 0.08, 'lowpass', 180, 60, 0.12, 0.8, 0.01);
+      }
+    } else if (name === 'snicker') {
+      for (let beat = 0; beat < 6; beat += 1) {
+        this.glide(now + beat * 0.12, 0.08, 'triangle', 2400 * rate, 1900 * rate, 0.05, 0);
+      }
+    } else {
       for (let beat = 0; beat < 18; beat += 1) {
         if (beat % 3 === 2) continue;
         this.noiseBurst(now + beat * 0.11, 0.07, 'lowpass', 500, 120, 0.16, 0.8, 0.004);

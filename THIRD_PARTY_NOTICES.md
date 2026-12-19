@@ -78,10 +78,15 @@ generated with the Web Audio API.
 Icons from [game-icons.net](https://game-icons.net), used under
 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The app changes SVG
 fill and stroke colors to `currentColor` for theme support and adds class and
-accessibility attributes. The artwork paths are unchanged.
+accessibility attributes. The artwork paths are unchanged. The flying flag also
+has a cat paw cut out of its cloth with a mask, added for Mowzer’s Mosaic.
 
 The bookmark ribbon (`src/assets/icons/bookmark.svg`) is original artwork for
 Mowzer’s Mosaic.
+
+The sea folk pictures in `public/sprites/` (the grumpy crab, the pearl crab and
+the snail cat) were supplied by the owner of Mowzer’s Mosaic for the game, and are
+cut out of their backgrounds for the animations.
 
 | File | Icon | Author |
 | --- | --- | --- |

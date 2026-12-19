@@ -76,6 +76,8 @@ async function pinVariant(
     ({ value, selector }) => {
       const real = Math.random;
       Math.random = () => value;
+      // A pinned animation is the one that plays: no laughing mice instead of it.
+      (window as { mowzerMice?: number }).mowzerMice = 0;
       const target = document.querySelector(selector);
       if (!target) throw new Error(`${selector} not found`);
       const observer = new MutationObserver(() => {

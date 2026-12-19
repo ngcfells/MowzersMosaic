@@ -10,7 +10,7 @@
  */
 import type { AudioEngine } from '../audio/engine';
 import { clamp, lerp } from '../math';
-import { COW_SVG, UFO_SVG, animate, fixedBox } from './scenes';
+import { COW_SVG, animate, fixedBox, ufoSvg } from './scenes';
 import { hotAirSvg } from './critters';
 import {
   followPath,
@@ -144,7 +144,7 @@ export function playSaucerDance(
   }
   if (variant === 'cow-toss') tossCow(layer, audio, paths, size, view);
   for (const path of paths) {
-    const { element, frame } = sceneActor('dance-ufo', size, height, UFO_SVG);
+    const { element, frame } = sceneActor('dance-ufo', size, height, ufoSvg(Math.floor(Math.random() * 7)));
     layer.append(element);
     followPath(element, path, size, height);
     animate(

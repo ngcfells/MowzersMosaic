@@ -134,6 +134,16 @@ import { playWinEffect } from './celebrations';
 import { VariantPicker, type ShuffleVariant } from './variants';
 import { planBattleScene, playBattleScene } from './battle';
 import { planHippoScene, playHippoScene } from './hippos';
+import { planReefScene, planReefSleigh, playReefScene } from './reef';
+import {
+  SNICKER_CHANCE,
+  planPerchScene,
+  planRoombaScene,
+  planSnickerScene,
+  playPerchScene,
+  playRoombaScene,
+  playSnickerScene,
+} from './cat-scenes';
 import { planJoustScene, playJoustScene } from './joust';
 import {
   planBiplaneScene,
@@ -145,7 +155,6 @@ import {
 } from './sky-scenes';
 import { planSleighScene, playSleighScene, sleighSoundCues } from './holiday';
 import type { SoundCue, VoiceCue } from '../audio/engine';
-import { planDogTails } from './dog-tail';
 import { playLeafGust, planLeafGust } from './leaf-gust';
 import { playFishTank, planFishTank } from './fish-tank';
 import { planCrabScene, playCrabScene } from './crab';
@@ -265,7 +274,7 @@ const QUICK_CORRECTION_MS = 3000;
 const HINT_PENALTY_MS = 60_000;
 
 /**
- * How long the new-puzzle shuffle runs. The limbs' timelines (cat-arm.ts, dog-tail.ts)
+ * How long the new-puzzle shuffle runs. The arms' timelines (cat-arm.ts)
  * and the board's fade in effects.css are fitted to it: change them together.
  */
 const SHUFFLE_MS = 2600;
@@ -277,7 +286,6 @@ const SHUFFLE_EFFECTS: Record<
   { status: string; drops: number }
 > = {
   paws: { status: 'The cat is batting the tiles around…', drops: 2 },
-  dog: { status: 'The dog is wagging and knocking tiles away…', drops: 4 },
   gust: { status: 'A gust of wind is blowing the leaves and tiles across the board…', drops: 2 },
   fish: { status: 'Fish are swimming across the board and nudging the tiles away…', drops: 4 },
   robot: { status: 'A robot arm is stacking the tiles into a neat pile…', drops: 0 },
@@ -292,6 +300,9 @@ const SHUFFLE_EFFECTS: Record<
   helicopters: { status: 'Helicopters are winching the tiles away…', drops: 0 },
   battle: { status: 'A battle is raging over the board…', drops: 0 },
   joust: { status: 'Two knights are jousting across the board…', drops: 0 },
+  roomba: { status: 'Cats on robot vacuums are cleaning the tiles off the board…', drops: 0 },
+  perch: { status: 'A cat is sitting on the board, knocking the tiles off…', drops: 0 },
+  reef: { status: 'The board has sunk to the bottom of the sea…', drops: 0 },
   sleigh: { status: 'A sleigh is flying over, dropping presents on the board…', drops: 0 },
   tiles: { status: 'The tiles are flying…', drops: 2 },
 };
@@ -311,6 +322,9 @@ const SCENE_KINDS = [
   'helicopters',
   'battle',
   'joust',
+  'roomba',
+  'perch',
+  'reef',
 ] as const;
 type SceneKind = (typeof SCENE_KINDS)[number];
 
@@ -329,6 +343,7 @@ const UFO_STATUS: Record<UfoVariant, string> = {
   horses: 'Flying saucers are beaming up horses…',
   people: 'Flying saucers are beaming people up…',
   farm: 'Flying saucers are beaming up the whole farm…',
+  kitty: 'A flying saucer is beaming up a very upset cat…',
 };
 
 /** What a variant shows, where the effect's own line does not say it. Keyed "effect:variant". */
@@ -336,11 +351,10 @@ const VARIANT_STATUS: Record<string, string> = {
   'paws:ambush': 'The cat is batting the tiles from both sides…',
   'paws:big-paw': 'One big cat paw is sweeping the tiles away…',
   'paws:three-paws': 'Three cat paws are batting the tiles around…',
-  'dog:two-tails': 'Two dogs are wagging and knocking tiles away…',
-  'dog:excited': 'A very excited dog is wagging and knocking tiles away…',
   'gust:blossom': 'Blossom is drifting across the board…',
   'gust:whirlwind': 'A whirlwind is spinning leaves over the board…',
   'gust:changing-wind': 'The wind is blowing leaves one way and then the other…',
+  'gust:pounce': 'A cat is chasing the leaves across the board, pouncing…',
   'fish:school': 'A school of small fish is swimming across the board…',
   'fish:parade': 'Big fish are crossing the board in single file…',
   'fish:both-ways': 'Fish are swimming past each other across the board…',
@@ -360,21 +374,33 @@ const VARIANT_STATUS: Record<string, string> = {
   'hippos:two': 'Two big hippos are racing to eat the tiles…',
   'hippos:marbles': 'The tiles are marbles, and four hungry hippos want them all…',
   'hippos:giant': 'One giant hippo is eating the board…',
+  'hippos:kitties': 'Four hungry cats are pouncing on clockwork mice…',
+  'roomba:solo': 'A cat on a robot vacuum is cleaning the tiles off the board…',
+  'roomba:pair': 'Two cats on robot vacuums are cleaning the tiles off the board…',
+  'roomba:swap': 'Two cats on robot vacuums bump into each other and swap rides…',
+  'perch:one': 'A cat is sitting on the board, knocking the tiles off one by one…',
+  'perch:two': 'Two cats are sitting on the board, knocking the tiles off…',
+  'perch:kitten': 'A cat is teaching its kitten to knock the tiles off the board…',
+  'reef:crab': 'Under the sea, a grumpy crab is scuttling across the board, snapping at the tiles…',
+  'reef:pearl': 'Under the sea, the pearl crab is flinging her pearls at the tiles…',
+  'reef:snail': 'Under the sea, the snail cat is gliding across the board, and the tiles float away…',
+  'reef:crabs': 'Under the sea, two crabs meet in the middle of the board and square off…',
+  'reef:crab-snail': 'Under the sea, a grumpy crab is riding on the snail cat’s shell…',
+  'reef:pearl-snail': 'Under the sea, the snail cat and the pearl crab stop to chat as they pass…',
+  'reef:all-three': 'Under the sea, the pearl crab leads the snail cat and a grumpy crab across the board…',
+  'sleigh:reef-sleigh': 'Under the sea, two crabs lead the snail cat and its load of presents…',
   'hotair:race': 'Hot-air balloons are racing up with the tiles…',
   'hotair:sandbags': 'Hot-air balloons are dropping sandbags on the tiles…',
   'biplanes:dogfight': 'Two biplanes are in a dogfight over the board…',
   'biplanes:banner': 'A biplane is towing a banner over the board…',
   'helicopters:downwash': 'Helicopters are hovering low and blowing the tiles away…',
-  'battle:helicopters-and-tanks': 'Helicopters are fighting tanks over the board…',
-  'battle:helicopters-and-saucers': 'Helicopters are fighting flying saucers over the board…',
-  'battle:helicopters-and-mechs': 'Helicopters are fighting mechs over the board…',
-  'battle:biplanes-and-saucers': 'Biplanes are fighting flying saucers over the board…',
-  'battle:biplanes-and-tanks': 'Biplanes are fighting tanks over the board…',
-  'battle:biplanes-and-mechs': 'Biplanes are fighting mechs over the board…',
-  'battle:tanks-and-mechs': 'Tanks are fighting mechs over the board…',
-  'battle:everyone': 'Everyone is fighting everyone over the board…',
+  'battle:helicopters-and-tanks': 'Cats in helicopters are fighting dogs in tanks over the board…',
+  'battle:biplanes-and-mechs': 'Cats in biplanes are fighting dogs in mechs over the board…',
+  'battle:tanks-and-mechs': 'Dogs in tanks are fighting dogs in mechs over the board…',
+  'battle:everyone': 'The cats of the air are fighting the dogs on the ground over the board…',
   'joust:unseated': 'Two knights are jousting, and one is in for a fall…',
   'joust:tourney': 'Four knights are jousting in a tourney…',
+  'joust:cat-knights': 'Two cat knights on capybaras are jousting with feather toys…',
   'sleigh:crossing': 'Two sleighs are crossing over the board, dropping presents…',
   'sleigh:blizzard': 'A sleigh is flying through a blizzard, dropping presents on the board…',
 };
@@ -457,6 +483,8 @@ export class MosaicApp {
   private suppressBoardTapUntil = 0;
   private locked = false;
   private winShown = false;
+  /** The board just put away was left half done (for the laughing mice). */
+  private leftUnfinished = false;
   private focusAfterGeneration = true;
   private solveTimeMs = 0;
   private solveClockStartedAt: number | null = null;
@@ -2368,6 +2396,7 @@ export class MosaicApp {
    * lock the board until the new one is shown.
    */
   private prepareForNewBoard(): void {
+    this.leftUnfinished = this.shouldConfirmNew();
     this.cancelPendingBoardPress();
     this.finishMultiSelect();
     this.clearShuffle();
@@ -2532,6 +2561,9 @@ export class MosaicApp {
       this.commitNewPuzzle(puzzle, shuffle && !this.game && kind !== 'none');
       return;
     }
+    // A game left half done for a new one: the mice laugh at that, now and then.
+    const abandoned = this.leftUnfinished && !this.settings.holidayTheme;
+    this.leftUnfinished = false;
     const effect = SHUFFLE_EFFECTS[kind];
     const token = this.generationToken;
     this.clearShuffle();
@@ -2555,31 +2587,31 @@ export class MosaicApp {
       this.board.getBoundingClientRect(),
       this.viewport.getBoundingClientRect(),
     );
+    // Tests can set window.mowzerMice to the chance they want (0 or 1).
+    const miceChance = (window as { mowzerMice?: number }).mowzerMice ?? SNICKER_CHANCE;
+    if (abandoned && Math.random() < miceChance) {
+      this.playScene('snicker', puzzle, token, view);
+      return;
+    }
     if (isSceneKind(kind)) {
       this.playScene(kind, puzzle, token, view);
       return;
     }
     const variant = this.variants.shuffle(kind);
     this.nameVariant(kind, variant);
-    // The dog's tail always rises over the bottom edge; the gust and the fish cross the
-    // board. The cat and the tiles pick any side.
+    // The gust and the fish cross the board. The cat and the tiles pick any side.
     const across = kind === 'gust' || kind === 'fish';
     const side: ShuffleDirection = Math.random() < 0.5 ? 'left' : 'right';
-    const direction: ShuffleDirection =
-      kind === 'dog'
-        ? 'bottom'
-        : across
-          ? side
-          : (SHUFFLE_DIRECTIONS[Math.floor(Math.random() * SHUFFLE_DIRECTIONS.length)] ?? 'left');
+    const direction: ShuffleDirection = across
+      ? side
+      : (SHUFFLE_DIRECTIONS[Math.floor(Math.random() * SHUFFLE_DIRECTIONS.length)] ?? 'left');
     this.shuffleLayer.dataset.direction = direction;
-    // The limbs reach in from off screen; the same motion that draws them decides
+    // The arms reach in from off screen; the same motion that draws them decides
     // which tiles they knock, and when.
     const actors: SweepActor[] =
       kind === 'paws'
         ? planCatArms({ direction, area, view, variant: variant as ShuffleVariant<'paws'> })
-        : kind === 'dog'
-          ? planDogTails(variant as ShuffleVariant<'dog'>, area, view)
-          : [];
+        : [];
     // The gust draws its own weather, the fish tank its own water, each with its own sounds
     // and its own length.
     const gust =
@@ -2606,13 +2638,11 @@ export class MosaicApp {
       playFishTank(this.shuffleLayer, tank);
       this.playCues(tank.sounds, token);
     } else {
-      // A swish for each swipe of the paws or wag of the tail; the tiles whoosh off alone.
+      // A swish for each swipe of the paws; the tiles whoosh off alone.
       this.playCues(
         kind === 'paws'
           ? [150, 700, 1250].map((at) => ({ at, sound: 'swish' as const }))
-          : kind === 'dog'
-            ? [250, 850, 1450].map((at) => ({ at, sound: 'swish' as const }))
-            : [{ at: 100, sound: 'whoosh' as const }],
+          : [{ at: 100, sound: 'whoosh' as const }],
         token,
       );
     }
@@ -2635,7 +2665,7 @@ export class MosaicApp {
    * draw their own actors and tile copies on the shuffle layer. The mechs end under a smokescreen that thins out over the new board.
    */
   private playScene(
-    kind: SceneKind,
+    kind: SceneKind | 'snicker',
     puzzle: Puzzle,
     token: number,
     view: Size,
@@ -2667,6 +2697,7 @@ export class MosaicApp {
     }
     const stage: SceneStage = { table, tiles, view, board: this.visibleBoardBox(table) };
     this.shuffleLayer.dataset.direction = 'left';
+    const sleighVariant = kind === 'sleigh' ? this.variants.shuffle('sleigh') : null;
     let duration: number;
     let taken: Set<HTMLElement>;
     if (kind === 'ufo') {
@@ -2685,6 +2716,30 @@ export class MosaicApp {
           if (token === this.generationToken) this.audio.playMoo();
         }, Math.max(0, arrival - MOO_MS));
       }
+    } else if (kind === 'snicker') {
+      const clues: number[] = [];
+      for (const [index, cell] of cells.entries()) if (cell.classList.contains('has-clue')) clues.push(index);
+      const plan = planSnickerScene(stage, clues, Math.random);
+      this.shuffleLayer.dataset.variant = 'snicker';
+      this.showSceneCaption('Mice are laughing at the puzzle you left unfinished…');
+      duration = plan.duration;
+      taken = playSnickerScene(this.shuffleLayer, plan, stage, cells);
+      this.playCues(plan.sounds, token);
+      this.playVoices(plan.voices, token);
+    } else if (kind === 'roomba') {
+      const plan = planRoombaScene(stage, Math.random, this.variants.shuffle(kind));
+      this.nameVariant(kind, plan.variant);
+      duration = plan.duration;
+      taken = playRoombaScene(this.shuffleLayer, plan, stage, cells);
+      this.playCues(plan.sounds, token);
+      this.playVoices(plan.voices, token);
+    } else if (kind === 'perch') {
+      const plan = planPerchScene(stage, Math.random, this.variants.shuffle(kind));
+      this.nameVariant(kind, plan.variant);
+      duration = plan.duration;
+      taken = playPerchScene(this.shuffleLayer, plan, stage, cells);
+      this.playCues(plan.sounds, token);
+      this.playVoices(plan.voices, token);
     } else if (kind === 'hippos') {
       const plan = planHippoScene(stage, Math.random, this.variants.shuffle(kind));
       this.nameVariant(kind, plan.variant);
@@ -2735,8 +2790,24 @@ export class MosaicApp {
       taken = playRobotScene(this.shuffleLayer, plan, stage, cells);
       this.shuffleLayer.dataset.direction = plan.side;
       this.playCues(plan.sounds, token);
+    } else if (kind === 'reef') {
+      const plan = planReefScene(stage, Math.random, this.variants.shuffle(kind));
+      this.nameVariant(kind, plan.variant);
+      duration = plan.duration;
+      taken = playReefScene(this.shuffleLayer, plan, stage, cells);
+      this.playCues(plan.sounds, token);
+      this.playVoices(plan.voices, token);
+    } else if (kind === 'sleigh' && sleighVariant === 'reef-sleigh') {
+      // The holiday version of the sea: the sea folk in Santa hats, pulling presents.
+      const plan = planReefSleigh(stage, Math.random);
+      this.nameVariant(kind, 'reef-sleigh');
+      duration = plan.duration;
+      taken = playReefScene(this.shuffleLayer, plan, stage, cells);
+      this.audio.playSleighBells(1.2);
+      this.playCues(plan.sounds, token);
+      this.playVoices(plan.voices, token);
     } else if (kind === 'sleigh') {
-      const plan = planSleighScene(stage, Math.random, this.variants.shuffle(kind));
+      const plan = planSleighScene(stage, Math.random, sleighVariant ?? 'there-and-back');
       this.nameVariant(kind, plan.variant);
       duration = plan.duration;
       taken = playSleighScene(this.shuffleLayer, plan, stage, cells);

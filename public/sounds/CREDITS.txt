@@ -42,3 +42,24 @@ person-yell.mp3
   Source: https://commons.wikimedia.org/wiki/File:VOXScrm_Man_eaten_by_alligator;_screams_(Wilhelm_CS_USC).wav
   License: CC0 1.0 Universal (public domain dedication)
   Trimmed to one yell of 1.35 seconds.
+
+cat-yowl.mp3
+  Title: Meow of a pleading cat
+  Author: Heismark (Wikimedia Commons)
+  Source: https://commons.wikimedia.org/wiki/File:Meow_of_a_pleading_cat.oga
+  License: public domain, released by the author
+  Trimmed to one meow of 1.24 seconds; the app plays it lower, as a frightened yowl.
+
+cat-purr.mp3
+  Title: Purring cat
+  Author: Mysid (Wikimedia Commons)
+  Source: https://commons.wikimedia.org/wiki/File:Purring_cat.oga
+  License: public domain, released by the author
+  Trimmed to 2.5 seconds of purring.
+
+mice-snicker.mp3
+  Title: Laughter(s)
+  Author: sagetyrtle (Wikimedia Commons)
+  Source: https://commons.wikimedia.org/wiki/File:Laughter(s).ogg
+  License: CC0 1.0 Universal (public domain dedication)
+  One burst of laughter, sped up and raised to a mouse-sized snicker of 0.86 seconds.

@@ -1,6 +1,6 @@
 /**
  * Shared plumbing for the new-puzzle shuffle effects that reach in from off screen
- * (the cat's arms, the dog's tail).
+ * (the cat's arms).
  *
  * A "sweep actor" is a limb that is anchored beyond one edge of the screen. The
  * limb is one rigid piece: it slides along its axis to reach in or pull back, and
@@ -42,7 +42,7 @@ export interface SweepPose {
 }
 
 export interface SweepActor {
-  kind: 'cat-arm' | 'dog-tail';
+  kind: 'cat-arm';
   /** Milliseconds after the shuffle starts. */
   start: number;
   duration: number;

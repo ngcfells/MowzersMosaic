@@ -1,5 +1,5 @@
 /*
- * Animations: the new-puzzle shuffle (kitty arms, dog tail, flying tiles) and the
+ * Animations: the new-puzzle shuffle (kitty arms, flying tiles) and the
  * win celebrations (confetti, stars, fireworks, sparkles).
  *
  * Timing is kept in step with SHUFFLE_MS in src/ui/app.ts (2600 ms). The board dims
@@ -123,10 +123,6 @@
   --cat-line: color-mix(in srgb, #5d4231 74%, var(--ink));
   --cat-toe: var(--cat-line);
   --cat-sock: var(--cat-fur);
-  --dog-fur: color-mix(in srgb, #c98f58 84%, var(--page));
-  --dog-streak: color-mix(in srgb, #e6bd8a 80%, var(--page));
-  --dog-tip: color-mix(in srgb, #f8ecd9 88%, var(--page));
-  --dog-line: color-mix(in srgb, #5a3a22 74%, var(--ink));
   --robot-metal: color-mix(in srgb, #c3c8cd 82%, var(--page));
   --robot-panel: color-mix(in srgb, #6c737b 74%, var(--page));
   --robot-line: color-mix(in srgb, #22262b 82%, var(--ink));
@@ -161,8 +157,7 @@
   transform: scaleY(-1);
 }
 
-.cat-halo *,
-.dog-halo * {
+.cat-halo * {
   fill: none;
   stroke: var(--fur-halo);
   stroke-width: 11;
@@ -196,29 +191,9 @@
   opacity: 0.8;
 }
 
-.dog-outline * {
-  fill: var(--dog-line);
-  stroke: var(--dog-line);
-  stroke-width: 5;
-  stroke-linejoin: round;
-}
 
-.dog-fur * {
-  fill: var(--dog-fur);
-}
 
-.dog-streak * {
-  fill: none;
-  stroke: var(--dog-streak);
-  stroke-width: 4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.7;
-}
 
-.dog-tip * {
-  fill: var(--dog-tip);
-}
 
 /* ---------- Shuffle: the robot arm (src/ui/robot-arm.ts) ---------- */
 
@@ -813,6 +788,30 @@
   isolation: isolate;
 }
 
+/* Kitty: the pilot and the cat it beamed up pop their heads over the dome and purr. */
+.ufo-kitty-head {
+  position: absolute;
+  top: -14%;
+  opacity: 0;
+  transform-origin: 50% 100%;
+}
+
+.ufo-kitty-head svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ufo-kitty-heart {
+  position: absolute;
+  top: -22%;
+  opacity: 0;
+  color: #e0507a;
+  line-height: 1;
+  text-shadow: 0 1px 0 #fff;
+}
+
 /* Behind the glass dome: it shows through the glass, and peeks over the rim when up. */
 .ufo-alien {
   position: absolute;
@@ -844,36 +843,6 @@
   width: 100%;
   height: 100%;
   overflow: visible;
-}
-
-.alien-skin {
-  fill: #7ed957;
-  stroke: #3f7a25;
-  stroke-width: 1;
-}
-
-.alien-eye {
-  fill: #141414;
-}
-
-.alien-antenna,
-.alien-arm path,
-.alien-arm-still {
-  stroke: #3f7a25;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-}
-
-.alien-mouth {
-  stroke: #2a5a17;
-  stroke-width: 1.4;
-  stroke-linecap: round;
-}
-
-.alien-suit {
-  fill: #8a7cc8;
-  stroke: #4d4380;
-  stroke-width: 1;
 }
 
 .alien-arm {
@@ -2767,6 +2736,22 @@
   pointer-events: none;
 }
 
+/* The pouncing cat crouches and lands on its feet. */
+.gust-cat {
+  transform-origin: 50% 100%;
+}
+
+/* Pets' legs swing from the hip, tails from the base. */
+.pet-leg {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+}
+
+.pet-tail {
+  transform-box: fill-box;
+  transform-origin: 100% 100%;
+}
+
 .scene-actor svg {
   display: block;
   width: 100%;
@@ -2898,6 +2883,20 @@
   background: repeating-linear-gradient(115deg, #b3202c 0 22px, #f7f2ea 22px 44px);
 }
 
+.joust-feather {
+  z-index: 6;
+  border-radius: 100% 0 100% 0;
+  background: #e24a6a;
+}
+
+.joust-feather[data-color='1'] {
+  background: #3fb7c9;
+}
+
+.joust-feather[data-color='2'] {
+  background: #f2c230;
+}
+
 .joust-splinter {
   z-index: 6;
   border-radius: 1px;
@@ -2908,6 +2907,35 @@
 .hippo-snout {
   transform-box: view-box;
   transform-origin: 50px 84px;
+}
+
+/* Clockwork mice scurry about with their keys turning. */
+.clockwork-mouse {
+  z-index: 4;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
+}
+
+.clockwork-mouse .mouse-key {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: mouse-key-turn 360ms linear infinite;
+}
+
+@keyframes mouse-key-turn {
+  0% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(-1);
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+.hippo.is-cat .cat-paws {
+  transform-box: view-box;
+  transform-origin: 50% 46%;
 }
 
 .hippo-marble {
@@ -3034,4 +3062,211 @@
 .reduce-motion .paw-falling-tile,
 .reduce-motion .paw-falling-tile > .cell {
   animation: none !important;
+}
+
+/* ---------- Cat scenes: robot vacuums, cats on the board, laughing mice (src/ui/cat-scenes.ts) ---------- */
+
+.cat-rider {
+  z-index: 6;
+}
+
+.perch-cat .pet-paw {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+}
+
+.vacuum-light {
+  animation: vacuum-blink 0.6s steps(2, jump-none) infinite;
+}
+
+@keyframes vacuum-blink {
+  to {
+    opacity: 0.25;
+  }
+}
+
+/* A clue swings open on its left edge like a little door, over a dark hole. */
+.snicker-hole {
+  z-index: 2;
+  border-radius: 12%;
+  background: radial-gradient(circle at 50% 60%, #120b08 0 55%, #3b2a22 100%);
+  box-shadow: inset 0 0.2em 0.4em rgb(0 0 0 / 0.7);
+}
+
+.scene-tile.snicker-door {
+  transform-origin: 0% 50%;
+  backface-visibility: visible;
+}
+
+.snicker-mouse {
+  z-index: 4;
+  transform-origin: 50% 100%;
+}
+
+.snicker-mouse .mouse-point {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  animation: mouse-point 0.32s ease-in-out infinite alternate;
+}
+
+@keyframes mouse-point {
+  to {
+    rotate: -18deg;
+  }
+}
+
+/* ---------- Under the sea: water, light, seaweed, coral, fish and the sea folk (src/ui/reef.ts) ---------- */
+
+.reef-water,
+.reef-beam,
+.reef-weed,
+.reef-coral,
+.reef-fish,
+.reef-bubble,
+.reef-snow,
+.reef-pearl,
+.reef-glint,
+.reef-tree,
+.reef-starfish,
+.reef-note {
+  position: fixed;
+  pointer-events: none;
+}
+
+/* The water lies over the tiles (moving copies too), under the sea life and the sea folk. */
+.reef-water {
+  z-index: 4;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, #3fa9c9 calc(var(--depth, 0.5) * 50%), transparent),
+    color-mix(in srgb, #0b4468 calc(var(--depth, 0.5) * 80%), transparent)
+  );
+}
+
+.reef-beam {
+  z-index: 4;
+  transform-origin: 50% 0%;
+  background: linear-gradient(180deg, rgb(255 252 225 / 0.7), rgb(255 252 225 / 0.18) 55%, rgb(255 252 225 / 0));
+  filter: blur(6px);
+  mix-blend-mode: screen;
+}
+
+.reef-weed,
+.reef-coral,
+.reef-tree {
+  z-index: 5;
+  transform-origin: 50% 100%;
+}
+
+.reef-weed svg,
+.reef-coral svg,
+.reef-tree svg,
+.reef-starfish svg,
+.reef-fish svg,
+.reef-present svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.reef-weed svg {
+  transform-origin: 50% 100%;
+}
+
+.reef-fish {
+  z-index: 5;
+}
+
+.reef-fish.is-flipped svg {
+  transform: scaleX(-1);
+}
+
+.reef-bubble {
+  z-index: 5;
+  border-radius: 50%;
+  border: 1.5px solid rgb(255 255 255 / 0.8);
+  background: radial-gradient(
+    circle at 35% 30%,
+    rgb(255 255 255 / 0.95),
+    rgb(255 255 255 / 0.28) 55%,
+    rgb(255 255 255 / 0.05) 72%
+  );
+  box-shadow: 0 0 6px rgb(255 255 255 / 0.5);
+}
+
+.reef-snow {
+  z-index: 5;
+  border-radius: 50%;
+  background: #fbfdff;
+  box-shadow: 0 0 4px rgb(255 255 255 / 0.9);
+}
+
+.reef-glint {
+  z-index: 5;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgb(255 255 255 / 0.9), rgb(200 240 255 / 0) 70%);
+}
+
+.reef-pearl {
+  z-index: 6;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffff, #ece5d8 58%, #b8ab97);
+  box-shadow: 0 0 6px rgb(255 255 255 / 0.7);
+}
+
+.reef-body,
+.reef-face {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 100%;
+}
+
+.reef-face.is-flipped {
+  transform: scaleX(-1);
+}
+
+.reef-face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  filter: drop-shadow(0 4px 6px rgb(0 30 50 / 0.35));
+}
+
+.reef-hat {
+  position: absolute;
+  transform: translate(-50%, -86%) rotate(var(--tilt, 0deg));
+  transform-origin: 50% 100%;
+}
+
+.reef-hat svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.reef-starfish {
+  z-index: 6;
+}
+
+.reef-note {
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  line-height: 1;
+  color: #fffaf0;
+  text-shadow: 0 0 6px rgb(0 40 70 / 0.6);
+}
+
+.reef-load-box {
+  position: absolute;
+}
+
+.reef-load-box svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }

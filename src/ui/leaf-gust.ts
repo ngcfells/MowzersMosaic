@@ -7,13 +7,15 @@
  * only has to draw the weather.
  *
  * Variants: autumn leaves, spring blossom that flutters, a whirlwind that spins the leaves
- * round the middle of the board, and a wind that changes direction half way.
+ * round the middle of the board, a wind that changes direction half way, and a cat that
+ * runs in with the wind and pounces at the leaves, which always blow away just in time.
  *
  * The planner is pure (an area and a random source in, timings out) so it can be
  * tested. Reduced motion never gets here: the app skips the shuffle.
  */
 import type { SoundCue } from '../audio/engine';
-import { animate } from './scenes';
+import { catSideSvg, CAT_FACES } from './pets';
+import { animate, fixedBox } from './scenes';
 import { clamp, type Box } from './sweep';
 import type { ShuffleVariant } from './variants';
 
@@ -53,12 +55,33 @@ export interface GustStreak {
   duration: number;
 }
 
+export interface GustCatPoint {
+  at: number;
+  /** Centre of the cat's feet, in page pixels. */
+  x: number;
+  y: number;
+  /** Nose up (negative) or down, in degrees, as it leaps and lands. */
+  tilt: number;
+  /** 1 standing, below 1 crouched low. */
+  squash: number;
+}
+
+export interface GustCat {
+  size: number;
+  paint: number;
+  facing: 1 | -1;
+  path: GustCatPoint[];
+  /** When it lands from each pounce, empty-pawed. */
+  landings: number[];
+}
+
 export interface LeafGustPlan {
   variant: GustVariant;
   duration: number;
   leaves: GustLeaf[];
   streaks: GustStreak[];
   sounds: SoundCue[];
+  cat?: GustCat;
 }
 
 const LEAF_COLORS = 4;
@@ -71,6 +94,7 @@ export function planLeafGust(
 ): LeafGustPlan {
   if (variant === 'changing-wind') return changingWind(side, area, random);
   if (variant === 'whirlwind') return whirlwind(side, area, random);
+  if (variant === 'pounce') return pounce(side, area, random);
   const long = variant === 'blossom';
   const width = Math.max(120, area.right - area.left);
   const height = Math.max(120, area.bottom - area.top);
@@ -146,6 +170,101 @@ function changingWind(side: 'left' | 'right', area: Box, random: () => number): 
   };
 }
 
+/** The cat's three leaps: when each starts and how far across the board it lands. */
+const POUNCES = [
+  { leap: 950, land: 1400, to: 0.36 },
+  { leap: 1850, land: 2300, to: 0.62 },
+  { leap: 2650, land: 3100, to: 0.86 },
+] as const;
+const LEAP_STEPS = 8;
+
+/**
+ * A cat runs in with the wind, crouches with a wiggle, and leaps at a leaf three times. Each
+ * time the leaf it was after lifts off on the wind just before its paws come down.
+ */
+function pounce(side: 'left' | 'right', area: Box, random: () => number): LeafGustPlan {
+  const wind = planLeafGust(side, area, random);
+  // The leaves keep coming for as long as the cat is chasing them.
+  const gust = {
+    ...wind,
+    leaves: wind.leaves.map((leaf) => ({
+      ...leaf,
+      // Spread over the whole chase, each leaf in its own moment, rather than bunched up.
+      delay: Math.round((leaf.delay / 900) * Math.max(0, GUST_LONG_MS - leaf.duration - 100)),
+    })),
+  };
+  const width = Math.max(120, area.right - area.left);
+  const height = Math.max(120, area.bottom - area.top);
+  const toward = side === 'left' ? 1 : -1;
+  const size = clamp(width * 0.3, 76, 150);
+  const ground = area.top + height * 0.66;
+  const across = (share: number) => (side === 'left' ? area.left + share * width : area.right - share * width);
+  const path: GustCatPoint[] = [];
+  const point = (at: number, share: number, lift = 0, tilt = 0, squash = 1) =>
+    path.push({ at, x: across(share), y: ground - lift, tilt, squash });
+
+  point(0, -0.2);
+  point(700, 0.12);
+  // Crouch, wiggle, and spring.
+  let from: number = 0.12;
+  for (const [index, jump] of POUNCES.entries()) {
+    const crouch = index === 0 ? 720 : POUNCES[index - 1]!.land + 160;
+    point(crouch, from, 0, 0, 0.8);
+    point(crouch + (jump.leap - crouch) * 0.5, from - 0.01, 0, 0, 0.74);
+    point(jump.leap - 40, from, 0, 0, 0.72);
+    const high = size * (0.75 + random() * 0.2);
+    for (let step = 1; step < LEAP_STEPS; step += 1) {
+      const along = step / LEAP_STEPS;
+      const tilt = -26 + along * 52;
+      point(
+        jump.leap + (jump.land - jump.leap) * along,
+        from + (jump.to - from) * along,
+        Math.sin(along * Math.PI) * high,
+        tilt,
+        1.08,
+      );
+    }
+    point(jump.land, jump.to, 0, 10, 0.8);
+    point(jump.land + 140, jump.to, 0, 0, 1);
+    from = jump.to;
+  }
+  point(GUST_LONG_MS - 100, 1.25);
+
+  // The leaf it is after sits ahead of it and blows off a moment before it lands.
+  const bait = POUNCES.map(
+    (jump): GustLeaf => ({
+      x: across(jump.to) + toward * size * 0.35,
+      y: ground - size * 0.12,
+      travel: toward * (size * 1.6 + random() * size),
+      drop: -(size * 0.8 + random() * size * 0.6),
+      size: 22 + random() * 6,
+      turn: toward * (300 + random() * 260),
+      delay: jump.land - 170,
+      duration: Math.min(900, GUST_LONG_MS - (jump.land - 170)),
+      color: Math.floor(random() * LEAF_COLORS) % LEAF_COLORS,
+    }),
+  );
+  const landings = POUNCES.map((jump) => jump.land);
+  return {
+    variant: 'pounce',
+    duration: GUST_LONG_MS,
+    leaves: [...gust.leaves, ...bait],
+    streaks: gust.streaks,
+    sounds: [
+      ...gust.sounds,
+      ...POUNCES.map((jump): SoundCue => ({ at: jump.leap, sound: 'swish' })),
+      ...landings.map((at): SoundCue => ({ at, sound: 'thud' })),
+    ].sort((a, b) => a.at - b.at),
+    cat: {
+      size,
+      paint: Math.floor(random() * CAT_FACES.length),
+      facing: toward === 1 ? 1 : -1,
+      path,
+      landings,
+    },
+  };
+}
+
 /** The leaves circle the middle of the board, winding outward until they fly off. */
 function whirlwind(side: 'left' | 'right', area: Box, random: () => number): LeafGustPlan {
   const width = Math.max(120, area.right - area.left);
@@ -191,8 +310,45 @@ function leafColor(index: number): string {
   ] ?? 'var(--gust-leaf-1)';
 }
 
+/** The pouncing cat: it follows its path, its legs paddling while it runs. */
+function playGustCat(layer: HTMLElement, cat: GustCat): void {
+  const height = cat.size * 0.6;
+  const element = fixedBox('scene-actor gust-cat', 0, 0, cat.size, height);
+  element.innerHTML = catSideSvg(cat.paint);
+  layer.append(element);
+  const first = cat.path[0]?.at ?? 0;
+  const span = (cat.path[cat.path.length - 1]?.at ?? 0) - first;
+  const flip = cat.facing === 1 ? 1 : -1;
+  animate(
+    element,
+    cat.path.map((point) => ({
+      offset: (point.at - first) / span,
+      transform:
+        `translate(${point.x.toFixed(1)}px, ${(point.y - height / 2).toFixed(1)}px) ` +
+        `rotate(${(point.tilt * flip).toFixed(1)}deg) scale(${flip}, ${point.squash.toFixed(2)})`,
+    })),
+    first,
+    span,
+  );
+  for (const [index, leg] of [...element.querySelectorAll('.pet-leg')].entries()) {
+    animate(
+      leg,
+      [{ rotate: '0deg' }, { rotate: index % 2 === 0 ? '26deg' : '-26deg' }, { rotate: '0deg' }],
+      first,
+      260,
+      'ease-in-out',
+      Math.ceil(span / 260),
+    );
+  }
+  // The tail lashes while it crouches.
+  for (const tail of element.querySelectorAll('.pet-tail')) {
+    animate(tail, [{ rotate: '0deg' }, { rotate: '-14deg' }, { rotate: '0deg' }], first, 340, 'ease-in-out', Math.ceil(span / 340));
+  }
+}
+
 /** Draw the gust on the shuffle layer. The CSS runs every animation from the values set here. */
 export function playLeafGust(layer: HTMLElement, plan: LeafGustPlan): void {
+  if (plan.cat) playGustCat(layer, plan.cat);
   for (const streak of plan.streaks) {
     const element = document.createElement('span');
     element.className = 'gust-streak';

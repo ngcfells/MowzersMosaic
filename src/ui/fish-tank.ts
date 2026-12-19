@@ -228,7 +228,7 @@ const FISH_BODIES: Record<FishShape, string> = {
 };
 
 /** A fish seen from the side, facing right. CSS mirrors it when it swims left. */
-function fishSvg(shape: FishShape): string {
+export function fishSvg(shape: FishShape): string {
   return (
     '<svg class="tank-fish-svg" viewBox="0 0 120 64" preserveAspectRatio="xMidYMid meet" ' +
     `aria-hidden="true" focusable="false">${FISH_BODIES[shape]}</svg>`

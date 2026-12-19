@@ -1,4 +1,4 @@
-# Mowzer’s Mosaic: handoff (2026-12-17, animations everywhere, with variants)
+# Mowzer’s Mosaic: handoff (2026-12-18, cats everywhere and the sea folk)
 
 **Renamed 2026-12-18: the game is now Mowzer’s Mosaic** (was Mosaic Plus, a possible trademark clash). GitHub and GitLab repos are
 `MowzersMosaic`; the local folder is `C:\repo\MowzersMosaic` (it was `C:\repo\MosiacPlus`). The old GitHub URL redirects, but the
@@ -6,7 +6,7 @@ Pages address changed to https://ngcfells.github.io/MowzersMosaic/ (the old Page
 as browser storage is per address). Storage keys keep the old `mosaic-plus-…` names on purpose, so saves on the same address survive;
 `src/game/daily-frozen.ts` is untouched. Also fixed: the Daily card help text lost contrast on hover.
 
-Live: https://ngcfells.github.io/MowzersMosaic/ (checked live at `8bee841` on 2026-12-17; a deploy
+Live: https://ngcfells.github.io/MowzersMosaic/ (last deployed 2026-12-18; a deploy
 shows in one to five minutes, see `/version.json`). `git push origin main` pushes to GitHub and the GitLab mirror together (origin has
 both push URLs).
 Deploy: `bun run deploy` from `main` with every change committed and pushed runs the unit tests,
@@ -14,7 +14,7 @@ builds the site and force-pushes one commit to `gh-pages`. The repo has no deplo
 Pages builder publishes the branch. No Bun on this machine: `npx vitest run`, `npm run build`, then
 `node scripts/deploy-pages.mjs`.
 
-Check: `node node_modules/typescript/bin/tsc --noEmit`, `npx vitest run` (292, 60 to 90 s; runs in
+Check: `node node_modules/typescript/bin/tsc --noEmit`, `npx vitest run` (328, 60 to 90 s; runs in
 TZ=America/New_York), `npm run build` then `npx playwright test --workers=3 --reporter=line` (249 run,
 plus 17 fit checks skipped on desktop; 8 to 12 min). The build also typechecks the tests: a type error there leaves
 `dist` stale and the browser tests run the old site. The config starts `bun run preview`; with no Bun, start
@@ -22,6 +22,33 @@ plus 17 fit checks skipped on desktop; 8 to 12 min). The build also typechecks t
 A Bash hook rejects heredocs containing an apostrophe: write files with the Write tool.
 `npx playwright test -g "a|b"` can run nothing on Windows with no error; call
 `node node_modules/@playwright/test/cli.js test` and check the passed count.
+
+## Session 2026-12-18: cats everywhere, the sea folk, no dog tail (committed, deployed)
+
+Owner asked for more cat-themed animations, trimming of near-duplicates, an abandoned-game animation, an underwater set
+from three supplied pictures, a paw in the bookmark icons, and the dog tail gone.
+
+- **Pilots**: cats fly saucers (`ufoSvg(paint)`, face in the dome), biplanes and helicopters; dogs drive tanks and mechs
+  (`tankSvg`, `mechSvg`). All face art is in `src/ui/pets.ts` (`catFace`, `dogFace`, coats, and the full drawings).
+- **Battles** cut from 8 pairings to 4 (`helicopters-and-tanks`, `biplanes-and-mechs`, `tanks-and-mechs`, `everyone`).
+  Where cats meet dogs the cats win 95% (`CATS_WIN`, `beatenTeam`); dog against dog is 50/50.
+- **Wins**: Sparkles merged into Stars ("Stars and sparkles", six variants); a saved `sparkles` becomes `stars`.
+- **New variants**: saucers `kitty` (a yowling cat beamed up; it and the pilot pop up and purr), gust `pounce` (a cat
+  chasing the leaves), hippos `kitties` (cats and clockwork mice), joust `cat-knights` (capybaras, feather-toy lances).
+- **New scenes** (`src/ui/cat-scenes.ts`): `roomba` (solo, pair, swap) and `perch` (one, two, kitten).
+- **Laughing mice** (`snicker`, not a setting): when a board with progress, not solved, is replaced, 25% of the time
+  (`SNICKER_CHANCE`; `prepareForNewBoard` records `leftUnfinished` before it resets `winShown`). Off under the Holiday
+  theme. Tests set `window.mowzerMice` (0 or 1); `pinShuffle`/`pinWin` set it to 0.
+- **Under the sea** (`src/ui/reef.ts`, sprites in `public/sprites/*.webp`, cut from the owner's pictures with
+  `scratchpad/cutout.py`, not in the repo): the grumpy crab, the pearl crab, the snail cat. New-puzzle effect `reef`
+  and win effect `reef`, each with 7 variants (each alone, each pair, all three). Water, light beams, seaweed, coral,
+  fish, bubbles (`addSea`). Tiles float up. The win waits for the win sheet to open and fills the screen above it
+  (`aboveSheet`). Holiday: sleigh variant `reef-sleigh` (Santa hats, presents on the snail's shell, marine snow), holiday
+  win variants `reef-tree` (coral tree, starfish topper) and `reef-carols` (notes rising).
+- **Dog tail removed** (module, CSS, tests, setting; a saved `dog` becomes Random).
+- **Bookmark icons**: a paw is masked out of the ribbon and the flag (the flag's notice says so).
+- Sounds added (CC0/public domain, in `public/sounds/CREDITS.txt`): `cat-yowl`, `cat-purr`, `mice-snicker`.
+- Checked by stills (pause-and-seek capture scripts in the session scratchpad); every new scene and win had no page errors.
 
 ## Locked: the daily mosaic
 

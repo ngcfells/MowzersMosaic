@@ -2,6 +2,7 @@ import type { AudioEngine } from '../audio/engine';
 import type { Puzzle } from '../game/types';
 import { clamp } from '../math';
 import { playHolidayWin } from './holiday';
+import { playReefHoliday, playReefWin } from './reef';
 import { animate } from './scenes';
 import type { WinEffect } from './settings';
 import { playAirShow, playHotAirWin, playSaucerDance } from './sky-shows';
@@ -27,9 +28,11 @@ type Builders = {
 
 const BUILDERS: Builders = {
   confetti: buildConfetti,
-  stars: buildShootingStars,
+  stars: (ctx, variant) =>
+    variant === 'twinkle' || variant === 'halo' || variant === 'sweep'
+      ? buildSparkles(ctx, variant)
+      : buildShootingStars(ctx, variant),
   fireworks: buildFireworks,
-  sparkles: buildSparkles,
   stamp: buildStamp,
   splat: buildPaintSplash,
   wave: buildTileWave,
@@ -37,8 +40,13 @@ const BUILDERS: Builders = {
   balloons: buildBalloons,
   saucers: (ctx, variant) => playSaucerDance(ctx.layer, ctx.audio, variant, viewOf(ctx)),
   airshow: (ctx, variant) => playAirShow(ctx.layer, ctx.audio, variant, viewOf(ctx)),
+  reef: (ctx, variant) => playReefWin(ctx.layer, viewOf(ctx), (sound) => ctx.audio.playEffect(sound), Math.random, variant),
   holiday: (ctx, variant) => {
-    playHolidayWin(ctx.layer, viewOf(ctx), Math.random, variant);
+    if (variant === 'reef-tree' || variant === 'reef-carols') {
+      playReefHoliday(ctx.layer, viewOf(ctx), (sound) => ctx.audio.playEffect(sound), Math.random, variant);
+    } else {
+      playHolidayWin(ctx.layer, viewOf(ctx), Math.random, variant);
+    }
     ctx.audio.playSleighBells(2.2);
   },
 };
@@ -156,7 +164,7 @@ function fireConfettiCannons(ctx: CelebrationContext): void {
  * Shooting stars streak down and to the right, tail trailing behind the bright head.
  * Crossing stars come from both sides; a comet is one big star with small ones behind it.
  */
-function buildShootingStars(ctx: CelebrationContext, variant: WinVariant<'stars'>): void {
+function buildShootingStars(ctx: CelebrationContext, variant: 'shower' | 'crossing' | 'comet'): void {
   const width = ctx.layer.clientWidth || window.innerWidth;
   for (let index = 0; index < 14; index += 1) {
     const star = document.createElement('span');
@@ -557,7 +565,7 @@ const HEART_SKIN =
  * Soft four-point sparkles twinkle in place, drifting up a little as they glow. They can
  * also run round in a halo, or sweep across the page.
  */
-function buildSparkles(ctx: CelebrationContext, variant: WinVariant<'sparkles'>): void {
+function buildSparkles(ctx: CelebrationContext, variant: 'twinkle' | 'halo' | 'sweep'): void {
   const colors = ['var(--accent)', 'var(--ink)', 'var(--board)', 'var(--filled)'];
   for (let index = 0; index < 36; index += 1) {
     const sparkle = document.createElement('span');

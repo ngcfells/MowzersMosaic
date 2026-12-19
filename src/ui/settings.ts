@@ -46,7 +46,6 @@ export const RANDOM_WIN_EFFECTS = [
   'confetti',
   'stars',
   'fireworks',
-  'sparkles',
   'stamp',
   'splat',
   'wave',
@@ -54,12 +53,12 @@ export const RANDOM_WIN_EFFECTS = [
   'balloons',
   'saucers',
   'airshow',
+  'reef',
 ] as const;
 export type RandomWinEffect = (typeof RANDOM_WIN_EFFECTS)[number];
 
 export const RANDOM_SHUFFLE_EFFECTS = [
   'paws',
-  'dog',
   'ufo',
   'mechs',
   'tiles',
@@ -73,6 +72,9 @@ export const RANDOM_SHUFFLE_EFFECTS = [
   'helicopters',
   'battle',
   'joust',
+  'roomba',
+  'perch',
+  'reef',
 ] as const;
 /** Board games need room for eight rows and columns, so they are opt-in for random picks. */
 export const RANDOM_BOARD_SHUFFLE_EFFECTS = [
@@ -129,9 +131,8 @@ export const CLUE_FEEDBACK_LABELS: Record<ClueFeedback, string> = {
 
 export const WIN_EFFECT_LABELS: Record<WinEffect, string> = {
   confetti: 'Confetti',
-  stars: 'Shooting stars',
+  stars: 'Stars and sparkles',
   fireworks: 'Fireworks',
-  sparkles: 'Soft sparkles',
   stamp: 'Rubber stamp',
   splat: 'Paint splash',
   wave: 'Tile wave',
@@ -139,6 +140,7 @@ export const WIN_EFFECT_LABELS: Record<WinEffect, string> = {
   balloons: 'Balloons',
   saucers: 'Saucer dance',
   airshow: 'Air show',
+  reef: 'Under the sea',
   holiday: 'Holiday sleigh and snow',
   random: 'Random',
   none: 'No effect',
@@ -146,7 +148,6 @@ export const WIN_EFFECT_LABELS: Record<WinEffect, string> = {
 
 export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect, string> = {
   paws: 'Cat arms',
-  dog: 'Dog tail',
   gust: 'Leaf gust',
   fish: 'Fish tank',
   robot: 'Robot arm',
@@ -159,6 +160,9 @@ export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect, string> = {
   helicopters: 'Helicopters',
   battle: 'Battles',
   joust: 'Knights jousting',
+  roomba: 'Cats on robot vacuums',
+  perch: 'Cats on the board',
+  reef: 'Under the sea',
   checkers: 'Checkers match',
   chess: 'Chess match',
   sleigh: 'Holiday sleigh',
@@ -312,6 +316,8 @@ export function normalizeClueFeedback(value: unknown): ClueFeedback {
 
 /** An unknown value repairs to Random, the default. */
 export function normalizeWinEffect(value: unknown): WinEffect {
+  // Soft sparkles became part of Stars and sparkles.
+  if (value === 'sparkles') return 'stars';
   return oneOf(WIN_EFFECTS, value, 'random');
 }
 

@@ -1,0 +1,95 @@
+import { describe, expect, it } from 'vitest';
+import { REEF_CAST, REEF_MS, REEF_SLEIGH_MS, SEA_FOLK, planReefScene, planReefSleigh, walk } from '../src/ui/reef';
+import type { SceneStage } from '../src/ui/scenes';
+import { SHUFFLE_VARIANTS, WIN_VARIANTS } from '../src/ui/variants';
+
+function stage(wide = false, columns = 9, rows = 12, size = 40): SceneStage {
+  const left = wide ? 460 : 8;
+  const top = 100;
+  const tiles = [];
+  for (let y = 0; y < rows; y += 1) {
+    for (let x = 0; x < columns; x += 1) {
+      tiles.push({ x: left + size * (x + 0.5), y: top + size * (y + 0.5), size });
+    }
+  }
+  const board = { left, top, right: left + columns * size, bottom: top + rows * size };
+  return {
+    table: wide ? { left: 20, top: 90, right: 1260, bottom: 600 } : board,
+    board,
+    tiles,
+    view: wide ? { width: 1280, height: 760 } : { width: 376, height: 760 },
+  };
+}
+
+const STAGES = [stage(), stage(true), stage(false, 6, 6, 60)];
+
+function seeded(seed: number): () => number {
+  let value = seed;
+  return () => {
+    value = (value * 16807) % 2147483647;
+    return value / 2147483647;
+  };
+}
+
+describe('under the sea', () => {
+  it('has each of the sea folk alone, every pair, and all three, for a new board and a win', () => {
+    const casts = SHUFFLE_VARIANTS.reef.map((variant) => [...REEF_CAST[variant]].sort().join('+'));
+    expect(new Set(casts).size).toBe(7);
+    expect(WIN_VARIANTS.reef).toEqual(SHUFFLE_VARIANTS.reef);
+    for (const folk of Object.keys(SEA_FOLK)) {
+      expect(casts.filter((cast) => cast.split('+').includes(folk))).toHaveLength(4);
+    }
+  });
+
+  it('brings the right sea folk on and off, and floats each tile away once', () => {
+    for (const variant of SHUFFLE_VARIANTS.reef) {
+      for (const place of STAGES) {
+        for (let seed = 1; seed < 6; seed += 1) {
+          const plan = planReefScene(place, seeded(seed), variant);
+          expect(plan.actors.map((actor) => actor.folk).sort()).toEqual([...REEF_CAST[variant]].sort());
+          const tiles = plan.floats.map((float) => float.tile);
+          expect(new Set(tiles).size).toBe(tiles.length);
+          expect(tiles.length).toBeGreaterThan(4);
+          for (const float of plan.floats) expect(float.at + 1500).toBeLessThanOrEqual(REEF_MS + 100);
+          for (const actor of plan.actors) {
+            for (let index = 1; index < actor.path.length; index += 1) {
+              expect(actor.path[index]!.at).toBeGreaterThanOrEqual(actor.path[index - 1]!.at);
+            }
+            if (actor.ridesOn !== null) continue;
+            // Everyone walks on from off screen and off again.
+            const first = actor.path[0]!;
+            const last = actor.path[actor.path.length - 1]!;
+            expect(first.x <= 0 || first.x >= place.view.width).toBe(true);
+            expect(last.x <= 0 || last.x >= place.view.width).toBe(true);
+          }
+          // The grumpy crab rides the snail cat when the two come together.
+          if (variant === 'crab-snail' || variant === 'all-three') {
+            expect(plan.actors.find((actor) => actor.folk === 'grumpy')!.ridesOn).not.toBeNull();
+          }
+          for (const cue of [...plan.sounds, ...plan.voices]) expect(cue.at).toBeLessThan(plan.duration);
+        }
+      }
+    }
+  });
+
+  it('dresses all three for the holidays and drops presents from the snail cat', () => {
+    for (const place of STAGES) {
+      const plan = planReefSleigh(place, seeded(3));
+      expect(plan.actors.map((actor) => actor.folk).sort()).toEqual(['grumpy', 'pearl', 'snail']);
+      expect(plan.actors.every((actor) => actor.hat)).toBe(true);
+      expect(plan.snow).toBe(true);
+      expect(plan.load).not.toBeNull();
+      expect(plan.presents.length).toBeGreaterThan(3);
+      const tiles = plan.floats.map((float) => float.tile);
+      expect(new Set(tiles).size).toBe(tiles.length);
+      expect(plan.duration).toBe(REEF_SLEIGH_MS);
+    }
+    expect(SHUFFLE_VARIANTS.sleigh).toContain('reef-sleigh');
+    expect(WIN_VARIANTS.holiday).toEqual(expect.arrayContaining(['reef-tree', 'reef-carols']));
+  });
+
+  it('walks at an even pace and waits where asked', () => {
+    const path = walk([{ x: 0, y: 0 }, { x: 100, y: 0, pause: 500 }, { x: 200, y: 0 }], 0, 1500);
+    expect(path.map((point) => point.at)).toEqual([0, 500, 1000, 1500]);
+  });
+});
