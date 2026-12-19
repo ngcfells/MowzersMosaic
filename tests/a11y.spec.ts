@@ -105,6 +105,11 @@ test('settings, theme, difficulty and help have no WCAG A/AA axe issues', async 
   await page.locator('[data-close="help-dialog"]').first().click();
   await expect(page.locator('#help-dialog')).toBeHidden();
 
+  await page.locator('#board-info-button').click();
+  await expect(page.locator('#board-info-dialog')).toBeVisible();
+  await expectNoAxeViolations(page, 'this puzzle');
+  await page.locator('[data-close="board-info-dialog"]').click();
+
   await clickMenuItem(page, 'credits-button');
   await expect(page.locator('#credits-dialog')).toBeVisible();
   await expectNoAxeViolations(page, 'credits');
@@ -122,8 +127,8 @@ test('settings, theme, difficulty and help have no WCAG A/AA axe issues', async 
 test('a new game starts without clue marks and board tools stay fixed', async ({ page }) => {
   await openGame(page);
   await expect(page.locator('#status-text')).toContainText('0 of');
-  // Sighted players see the bare count; screen readers still hear what it counts.
-  await expect(page.locator('#status-text .sr-only').first()).toHaveText(' clues met');
+  await expect(page.locator('#status-text')).toContainText('clues');
+  await expect(page.locator('#status-text .sr-only').first()).toHaveText(' met');
   await expect(page.locator('.cell-badge.met, .cell-badge.warning')).toHaveCount(0);
   await expect(page.locator('.cell.clue-met, .cell.clue-warning')).toHaveCount(0);
 
@@ -724,7 +729,7 @@ test('the board does not move when the timer, Enter score or a longer status app
     };
     // The longest status a usual board shows, with warnings.
     const shortStatus = '0 of 64';
-    const longStatus = '450 of 600 · 120 need attention';
+    const longStatus = '450 of 600 clues · 120 to fix';
     const found: string[] = [];
     for (const dailyShown of [true, false]) {
       for (const highScores of [false, true]) {

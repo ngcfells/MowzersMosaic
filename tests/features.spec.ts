@@ -619,32 +619,50 @@ test('the bookmark icon starts as the ribbon and can change to a star or flag', 
   await expect(icon.locator('> path')).toHaveAttribute('fill', 'currentColor');
 });
 
-test('the bookmark starts at the beginning and its pop-up explains how to move it', async ({
-  page,
-}) => {
+test('every way of pressing the bookmark offers to set it, go to it or cancel', async ({ page }) => {
   await openGame(page);
   const button = page.locator('#bookmark-button');
+  const dialog = page.locator('#bookmark-dialog');
   await expect(button).toHaveAttribute('data-position', 'at');
+  await button.click();
+  await expect(page.locator('#bookmark-go')).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+
   await page.locator('.cell[data-index="0"]').click();
   await expect(button).toHaveAttribute('data-position', 'past');
+  const presses: Array<() => Promise<void>> = [
+    () => button.click(),
+    () => button.click({ button: 'right' }),
+    async () => {
+      const box = (await button.boundingBox())!;
+      await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
+    },
+    async () => {
+      await page.locator('.cell[data-index="0"]').focus();
+      await page.keyboard.press('b');
+    },
+    async () => {
+      await button.dispatchEvent('pointerdown', { pointerType: 'touch' });
+      await page.waitForTimeout(700);
+    },
+  ];
+  for (const [index, press] of presses.entries()) {
+    await press();
+    await expect(dialog, `press ${index}`).toBeVisible();
+    await expect(dialog.getByRole('button')).toHaveText(['Set Bookmark', 'Go to Bookmark', 'Cancel']);
+    await expect(page.locator('#bookmark-go')).toBeEnabled();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(button).toHaveAttribute('data-position', 'past');
+  }
 
   await button.click();
-  await expect(page.locator('#bookmark-dialog')).toBeVisible();
-  await expect(page.locator('#bookmark-title')).toHaveText('Go back to the bookmark?');
-  await expect(page.locator('#bookmark-move-text')).toBeVisible();
-  await expect(page.locator('#bookmark-move-text')).toContainText('press and hold');
-  await expect(page.locator('#bookmark-move-text')).toContainText('right-click');
-  await page.locator('#bookmark-confirm').click();
+  await page.locator('#bookmark-go').click();
   await expect(button).toHaveAttribute('data-position', 'at');
   await expect(page.locator('.cell.is-unknown')).toHaveCount(160);
-
-  await button.click({ button: 'right' });
-  await expect(page.locator('#bookmark-dialog')).toBeVisible();
-  await expect(page.locator('#bookmark-title')).toHaveText('Move the bookmark here?');
-  await expect(page.locator('#bookmark-move-text')).toBeHidden();
 });
 
-test('the bookmark turns gray when Undo goes back before it, and its pop-up tip stands out', async ({
+test('the bookmark turns gray when Undo goes back before it', async ({
   page,
 }) => {
   await openGame(page);
@@ -660,9 +678,8 @@ test('the bookmark turns gray when Undo goes back before it, and its pop-up tip 
       });
   await page.locator('.cell[data-index="0"]').click();
   await page.locator('.cell[data-index="1"]').click();
-  // Move the bookmark to this board (right-click, then confirm).
-  await button.click({ button: 'right' });
-  await page.locator('#bookmark-confirm').click();
+  await button.click();
+  await page.locator('#bookmark-set').click();
   await expect(button).toHaveAttribute('data-position', 'at');
 
   await page.locator('#undo-button').click();
@@ -673,14 +690,6 @@ test('the bookmark turns gray when Undo goes back before it, and its pop-up tip 
 
   await page.locator('#redo-button').click();
   await expect(button).toHaveAttribute('data-position', 'at');
-
-  await page.locator('.cell[data-index="2"]').click();
-  await button.click();
-  await expect(page.locator('#bookmark-move-text')).toBeVisible();
-  const weight = await page
-    .locator('#bookmark-move-text')
-    .evaluate((note) => Number(getComputedStyle(note).fontWeight));
-  expect(weight).toBeGreaterThanOrEqual(700);
 });
 
 test('the leaf gust blows leaves across the board and the rubber stamp lands on the win', async ({
@@ -1773,3 +1782,60 @@ for (const win of [
     await expect(page.locator('#play-again-button')).toBeVisible();
   });
 }
+
+test('the level and clue count open the details of this puzzle', async ({ page }) => {
+  await openGame(page);
+  await expect(page.locator('#level-tag')).toBeVisible();
+  const level = (await page.locator('#level-tag').textContent())!.trim();
+  await expect(page.locator('#level-tag *')).toHaveCount(0);
+  await page.locator('.cell[data-index="0"]').click();
+  const puzzle = await readPuzzle(page);
+  const clues = puzzle.clues.filter((clue) => clue >= 0).length;
+  await page.locator('#board-info-button').click();
+  const list = page.locator('#board-info-list');
+  await expect(list).toBeVisible();
+  await expect(list).toContainText(`${puzzle.width} × ${puzzle.height}`);
+  await expect(list).toContainText(level);
+  await expect(list).toContainText(`of ${clues} (`);
+  await expect(list).toContainText('1 of 160 (0%)');
+  await page.locator('[data-close="board-info-dialog"]').click();
+  await expect(page.locator('#board-info-dialog')).toBeHidden();
+  await expect(page.locator('#board-info-button')).toBeFocused();
+});
+
+test('a check in a timed game adds one minute, once for the same marks', async ({ page }) => {
+  await page.addInitScript(() => {
+    const saved = JSON.parse(localStorage.getItem('mosaic-plus-settings-v1') ?? '{}');
+    localStorage.setItem(
+      'mosaic-plus-settings-v1',
+      JSON.stringify({ ...saved, mistakeCheck: true, highScores: true }),
+    );
+  });
+  await openGame(page);
+  const check = page.locator('#check-button');
+  await expect(page.locator('#check-cost')).toBeVisible();
+  await expect(page.locator('#check-cost')).toHaveText('+1 min');
+  const hintBox = (await page.locator('#hint-button').boundingBox())!;
+  const checkBox = (await check.boundingBox())!;
+  expect(Math.abs(hintBox.width - checkBox.width)).toBeLessThan(1);
+  expect(Math.abs(hintBox.height - checkBox.height)).toBeLessThan(1);
+
+  // Nothing marked yet: nothing to check, and no charge.
+  await check.click();
+  await expect(page.locator('#check-status')).toHaveText('No marks to check yet.');
+  await check.click();
+  await expect(page.locator('#game-timer-value')).toHaveText(/^0:/);
+
+  const wrong = (await readPuzzle(page)).solution.findIndex((value) => value === 0);
+  await page.locator(`.cell[data-index="${wrong}"]`).focus();
+  await page.keyboard.press('f');
+  await check.click();
+  await expect(page.locator('#game-timer-value')).toHaveText(/^1:/);
+  const marked = page.locator('.cell.is-mistake');
+  await expect(marked).toHaveCount(1);
+  await expect(marked).toBeInViewport();
+  await check.click();
+  await check.click();
+  await expect(marked).toHaveCount(1);
+  await expect(page.locator('#game-timer-value')).toHaveText(/^1:/);
+});

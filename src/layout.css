@@ -130,23 +130,52 @@ body {
   flex: none;
 }
 
-/* The level tag sits over the clue count; the timer, two lines, stays at the right. */
+/* On a computer the cell keeps room for the longest level name beside the timer. */
+@media (min-width: 721px) {
+  .play-status {
+    min-width: 168px;
+  }
+}
+
+/* Middling windows make that room by showing Undo and Redo as icons only. */
+@media (min-width: 721px) and (max-width: 1100px) {
+  .tool-text {
+    display: none;
+  }
+}
+
+/* The level name over the clue count, one button that opens the puzzle details; the
+   timer, two lines, stays at the right. */
 .play-status .status-left {
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
   align-items: stretch;
+  justify-content: center;
   gap: 2px;
   min-width: 0;
+  min-height: 44px;
+  padding: 0 4px;
   overflow: hidden;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.play-status .status-left:hover {
+  background: var(--wash);
 }
 
 .play-status .level-tag {
   align-self: flex-start;
   max-width: 100%;
-  padding: 1px 8px;
   overflow: hidden;
-  font-size: 0.75rem;
+  font-size: 0.85rem;
+  line-height: 1.2;
   text-overflow: ellipsis;
 }
 
@@ -333,13 +362,14 @@ main {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0 8px;
+  padding: 0 4px;
 }
 
 .bookmark-icon {
   display: inline-flex;
-  width: 26px;
-  height: 26px;
+  flex: none;
+  width: 38px;
+  height: 38px;
   color: var(--ink);
   transition: color 160ms ease;
 }
@@ -527,6 +557,10 @@ main {
 
 /* The narrowest phones: slightly narrower icon buttons keep the top bar on one line. */
 @media (max-width: 350px) {
+  .status-fix {
+    display: none;
+  }
+
   .app-header {
     gap: 4px;
   }
@@ -567,6 +601,15 @@ main {
   width: auto;
 }
 
+/* Hint and Check share their room equally. */
+.toolbar > .help-group {
+  align-items: stretch;
+}
+
+.toolbar > .help-group .tool-button {
+  flex: 1 1 0;
+}
+
 /* Hint and Check may take two lines rather than push the row apart. */
 .toolbar #hint-button,
 .toolbar #check-button {
@@ -574,8 +617,9 @@ main {
   line-height: 1.1;
 }
 
-/* The cost of a hint sits beside the word, or under it when the button is narrow. */
-.toolbar #hint-button {
+/* The cost of a hint or a check sits beside the word, or under it when the button is narrow. */
+.toolbar #hint-button:not([hidden]),
+.toolbar #check-button:not([hidden]) {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: baseline;

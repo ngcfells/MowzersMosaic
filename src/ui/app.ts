@@ -1,7 +1,7 @@
 import { AudioEngine } from '../audio/engine';
 import { clamp } from '../math';
 import { plural } from '../game/text';
-import { boardTitle } from '../game/board-title';
+import { boardTitle, difficultyTitle } from '../game/board-title';
 import {
   HOLIDAY_TRACK_IDS,
   MUSIC_TRACKS,
@@ -88,6 +88,7 @@ import {
   DIFFICULTY_PRESETS,
   clampCustomSize,
   clampCluePercent,
+  difficultyName,
   getPreset,
   presetIdForSize,
   type DifficultyId,
@@ -214,10 +215,10 @@ interface ActiveGeneration {
 
 /** How long a press must last to count as a hold (clear) rather than a tap (fill). */
 const TOUCH_LONG_PRESS_MS = 380;
-/** A bookmark press this long, or a double-click, replaces the bookmark. */
+/** A bookmark press this long opens its dialog without waiting for the release. */
 const BOOKMARK_HOLD_MS = 550;
-/** How long a click waits to see whether it becomes a double-click. */
-const BOOKMARK_DOUBLE_CLICK_MS = 260;
+/** The second half of a double-click must not close the dialog the first half opened. */
+const DIALOG_SETTLE_MS = 500;
 
 const TAP_ACTION_NAMES: Record<TapAction, string> = {
   natural: 'tap fills, hold clears',
@@ -231,7 +232,7 @@ const BOARD_TAP_SUPPRESS_MS = 450;
 // A quick fix or undo of a wrong mark cancels it from the Logic score.
 const QUICK_CORRECTION_MS = 3000;
 /** Hints are unlimited. In a timed game each one adds this much to the time. */
-const HINT_PENALTY_MS = 60_000;
+const HELP_PENALTY_MS = 60_000;
 
 /**
  * How long the new-puzzle shuffle runs. The arms' timelines (cat-arm.ts)
@@ -449,6 +450,8 @@ export class MosaicApp {
   private previewLayer: HTMLElement | null = null;
   private previewTimer = 0;
   private hintsUsed = 0;
+  /** The marks the last check paid for; looking at the same marks again is free. */
+  private checkedMarks = '';
   private runStats = { mistakes: 0, moves: 0, checksUsed: 0 };
   private statsTracked = true;
   private recentEdits: RecentEdit[] = [];
@@ -467,8 +470,11 @@ export class MosaicApp {
 
   private readonly board = byId<HTMLDivElement>('board');
   private readonly viewport = byId<HTMLDivElement>('board-viewport');
-  private readonly statusText = byId<HTMLParagraphElement>('status-text');
+  private readonly statusText = byId<HTMLSpanElement>('status-text');
   private readonly levelTag = byId<HTMLSpanElement>('level-tag');
+  private readonly boardInfoButton = byId<HTMLButtonElement>('board-info-button');
+  private readonly boardInfoDialog = byId<HTMLDialogElement>('board-info-dialog');
+  private readonly boardInfoList = byId<HTMLElement>('board-info-list');
   private readonly liveRegion = byId<HTMLDivElement>('live-region');
   private readonly difficultyChip = byId<HTMLButtonElement>('difficulty-button');
   private readonly difficultyChipLabel = byId<HTMLSpanElement>('difficulty-label');
@@ -477,6 +483,7 @@ export class MosaicApp {
   private readonly newPuzzleButton = byId<HTMLButtonElement>('new-puzzle-button');
   private readonly hintButton = byId<HTMLButtonElement>('hint-button');
   private readonly hintCost = byId<HTMLSpanElement>('hint-cost');
+  private readonly checkCost = byId<HTMLSpanElement>('check-cost');
   private readonly checkButton = byId<HTMLButtonElement>('check-button');
   private readonly hintPanel = byId<HTMLElement>('hint-panel');
   private readonly hintTitle = byId<HTMLHeadingElement>('hint-title');
@@ -502,18 +509,14 @@ export class MosaicApp {
   private readonly aboutExit = byId<HTMLButtonElement>('about-exit');
   private readonly goodbyeScreen = byId<HTMLElement>('goodbye-screen');
   private readonly goodbyeBack = byId<HTMLButtonElement>('goodbye-back');
-  private readonly bookmarkTitle = byId<HTMLHeadingElement>('bookmark-title');
   private readonly bookmarkText = byId<HTMLParagraphElement>('bookmark-text');
-  private readonly bookmarkMoveText = byId<HTMLParagraphElement>('bookmark-move-text');
-  private readonly bookmarkConfirm = byId<HTMLButtonElement>('bookmark-confirm');
+  private readonly bookmarkSet = byId<HTMLButtonElement>('bookmark-set');
+  private readonly bookmarkGo = byId<HTMLButtonElement>('bookmark-go');
+  private dialogOpenedAt = 0;
   private readonly settingsPuzzleButton = byId<HTMLButtonElement>('settings-puzzle-button');
   private readonly settingsPuzzleLabel = byId<HTMLSpanElement>('settings-puzzle-label');
   private keyPaint: KeyPaint | null = null;
-  private bookmarkMode: 'restore' | 'replace' = 'restore';
   private bookmarkHoldTimer = 0;
-  private bookmarkHoldFired = false;
-  private bookmarkClickTimer = 0;
-  private bookmarkPointerType = '';
 
   private readonly overlay = byId<HTMLDivElement>('generating-overlay');
   private readonly overlayTitle =
@@ -854,6 +857,7 @@ export class MosaicApp {
     this.timerTracked = saved.timerTracked;
     this.scoreSaved = saved.scoreSaved;
     this.hintsUsed = saved.hintsUsed;
+    this.checkedMarks = '';
     this.runStats = {
       mistakes: saved.mistakes,
       moves: saved.moves,
@@ -875,7 +879,7 @@ export class MosaicApp {
       this.statusText.textContent = 'Puzzle complete. Every clue is met.';
       this.updateUndoRedo();
       this.updateHintButton();
-      this.finalTimeMs = Math.max(1, saved.elapsedMs + this.hintPenaltyMs());
+      this.finalTimeMs = Math.max(1, saved.elapsedMs + this.helpPenaltyMs());
       this.markDailySolved(saved.puzzle);
       this.updateDailyHeaderState();
       this.saveMosaic(saved.puzzle, this.isTimedGame() ? this.finalTimeMs : saved.elapsedMs);
@@ -1015,7 +1019,8 @@ export class MosaicApp {
     const dialogs = Array.from(document.querySelectorAll<HTMLDialogElement>('dialog'));
     for (const dialog of dialogs) {
       dialog.addEventListener('click', (event) => {
-        if (event.target === dialog) dialog.close();
+        if (event.target !== dialog) return;
+        if (performance.now() - this.dialogOpenedAt > DIALOG_SETTLE_MS) dialog.close();
       });
       dialog.addEventListener('close', () => {
         if (dialog === this.winDialog) this.updateScoreRunButton();
@@ -1080,6 +1085,7 @@ export class MosaicApp {
     byId('settings-button').addEventListener('click', () => this.openSettings());
     this.scoresButton.addEventListener('click', () => this.openScores());
     this.statsButton.addEventListener('click', () => this.openStats());
+    this.boardInfoButton.addEventListener('click', () => this.openBoardInfo());
     this.scoreRunButton.addEventListener('click', () => this.openWinResult());
     byId('help-button').addEventListener('click', () =>
       this.openDialog(this.helpDialog, '#help-title'),
@@ -2015,6 +2021,7 @@ export class MosaicApp {
   private openDialog(dialog: HTMLDialogElement, focusSelector: string): void {
     const active = document.activeElement;
     if (active instanceof HTMLElement) this.dialogReturnFocus.set(dialog, active);
+    this.dialogOpenedAt = performance.now();
     if (!dialog.open) dialog.showModal();
     const target = dialog.querySelector<HTMLElement>(focusSelector) ?? dialog;
     if (target !== dialog && !target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
@@ -2504,6 +2511,7 @@ export class MosaicApp {
     this.pendingShufflePuzzle = null;
     this.timerTracked = true;
     this.hintsUsed = 0;
+    this.checkedMarks = '';
     this.runStats = { mistakes: 0, moves: 0, checksUsed: 0 };
     this.statsTracked = true;
     this.recentEdits = [];
@@ -3744,63 +3752,48 @@ export class MosaicApp {
     const position = game?.bookmarkPosition() ?? 'none';
     this.bookmarkButton.dataset.position = position;
     this.bookmarkButton.disabled = this.locked || !game;
-    const touch = this.touchScreen;
-    const replace = touch ? 'Press and hold' : 'Right-click or double-click';
     const text: Record<BookmarkPosition, string> = {
-      none: 'No bookmark yet. Press to bookmark this board.',
-      at: `On your bookmark. ${replace} to move the bookmark here.`,
-      past: `Past your bookmark. Press to go back to it. ${replace} to move it here.`,
-      before: `Before your bookmark. Press to go back to it. ${replace} to move it here.`,
+      none: 'No bookmark yet.',
+      at: 'On your bookmark.',
+      past: 'Past your bookmark.',
+      before: 'Before your bookmark.',
     };
     this.bookmarkState.textContent = text[position];
     this.bookmarkButton.title = text[position];
   }
 
-  /** press: set it, or offer to go back to it. replace: offer to move it here. */
-  private bookmarkAction(kind: 'press' | 'replace'): void {
+  /** However the icon is pressed, the same dialog offers to set the bookmark or go to it. */
+  private openBookmark(): void {
     this.finishKeyPaint();
     const game = this.game;
-    if (!game || this.locked) return;
-    if (!game.bookmark) {
-      game.setBookmark();
-      this.updateBookmarkButton();
-      this.persist();
-      this.audio.playFill();
-      this.announce('Bookmark set on this board.');
-      return;
-    }
-    if (kind === 'press' && game.bookmarkPosition() === 'at') {
-      this.announce('You are on your bookmark.');
-      return;
-    }
-    this.bookmarkMode = kind === 'replace' ? 'replace' : 'restore';
-    if (this.bookmarkMode === 'restore') {
-      this.bookmarkTitle.textContent = 'Go back to the bookmark?';
-      this.bookmarkText.textContent =
-        'This takes the board back to how it was when the bookmark was set. Your marks after it are removed, but Undo brings them back.';
-      this.bookmarkMoveText.hidden = false;
-      this.bookmarkConfirm.textContent = 'Go back';
-    } else {
-      this.bookmarkTitle.textContent = 'Move the bookmark here?';
-      this.bookmarkText.textContent =
-        'This moves the bookmark to the board as it is now. The old bookmark is removed.';
-      this.bookmarkMoveText.hidden = true;
-      this.bookmarkConfirm.textContent = 'Move bookmark';
-    }
-    this.openDialog(this.bookmarkDialog, '#bookmark-confirm');
+    if (!game || this.locked || this.bookmarkDialog.open) return;
+    const position = game.bookmarkPosition();
+    const canGo = position === 'past' || position === 'before';
+    this.bookmarkText.textContent =
+      position === 'none'
+        ? 'Set Bookmark saves the board as it is now.'
+        : position === 'at'
+          ? 'You are on your bookmark. Make some marks, then set it again or come back to it.'
+          : 'Set Bookmark saves the board as it is now, in place of the old bookmark. Go to Bookmark takes the board back to the saved one; Undo brings your marks back.';
+    this.bookmarkGo.disabled = !canGo;
+    this.openDialog(this.bookmarkDialog, canGo ? '#bookmark-go' : '#bookmark-set');
   }
 
-  private confirmBookmark(): void {
+  private setBookmarkHere(): void {
     const game = this.game;
     this.bookmarkDialog.close();
     if (!game || this.locked) return;
-    if (this.bookmarkMode === 'replace') {
-      game.setBookmark();
-      this.updateBookmarkButton();
-      this.persist();
-      this.announce('Bookmark moved to this board.');
-      return;
-    }
+    game.setBookmark();
+    this.updateBookmarkButton();
+    this.persist();
+    this.audio.playFill();
+    this.announce('Bookmark set on this board.');
+  }
+
+  private goToBookmark(): void {
+    const game = this.game;
+    this.bookmarkDialog.close();
+    if (!game || this.locked) return;
     const changed = game.restoreBookmark();
     if (changed.length === 0) return;
     this.clearSelection();
@@ -3816,21 +3809,13 @@ export class MosaicApp {
 
   private setupBookmark(): void {
     const button = this.bookmarkButton;
-    const clearHold = () => {
-      window.clearTimeout(this.bookmarkHoldTimer);
-      this.bookmarkHoldTimer = 0;
-    };
+    const clearHold = () => window.clearTimeout(this.bookmarkHoldTimer);
     button.addEventListener('pointerdown', (event) => {
-      this.bookmarkPointerType = event.pointerType;
-      this.bookmarkHoldFired = false;
       clearHold();
       if (event.pointerType === 'mouse') return;
-      // Touch and pen: a long press moves the bookmark here (or sets the first one).
       this.bookmarkHoldTimer = window.setTimeout(() => {
-        this.bookmarkHoldTimer = 0;
-        this.bookmarkHoldFired = true;
         navigator.vibrate?.(12);
-        this.bookmarkAction('replace');
+        this.openBookmark();
       }, BOOKMARK_HOLD_MS);
     });
     for (const name of ['pointerup', 'pointercancel', 'pointerleave'] as const) {
@@ -3838,39 +3823,11 @@ export class MosaicApp {
     }
     button.addEventListener('contextmenu', (event) => {
       event.preventDefault();
-      if (this.bookmarkPointerType !== 'mouse') return;
-      window.clearTimeout(this.bookmarkClickTimer);
-      this.bookmarkClickTimer = 0;
-      this.bookmarkAction('replace');
+      this.openBookmark();
     });
-    button.addEventListener('click', (event) => {
-      if (this.bookmarkHoldFired) {
-        this.bookmarkHoldFired = false;
-        return;
-      }
-      // Keyboard (no pointer): act at once. Shift+Enter moves the bookmark.
-      if (event.detail === 0) {
-        this.bookmarkAction(event.shiftKey ? 'replace' : 'press');
-        return;
-      }
-      if (this.bookmarkPointerType !== 'mouse') {
-        this.bookmarkAction('press');
-        return;
-      }
-      // Mouse: wait a moment in case this is the first half of a double-click.
-      window.clearTimeout(this.bookmarkClickTimer);
-      if (event.detail > 1) return;
-      this.bookmarkClickTimer = window.setTimeout(() => {
-        this.bookmarkClickTimer = 0;
-        this.bookmarkAction('press');
-      }, BOOKMARK_DOUBLE_CLICK_MS);
-    });
-    button.addEventListener('dblclick', () => {
-      window.clearTimeout(this.bookmarkClickTimer);
-      this.bookmarkClickTimer = 0;
-      this.bookmarkAction('replace');
-    });
-    this.bookmarkConfirm.addEventListener('click', () => this.confirmBookmark());
+    button.addEventListener('click', () => this.openBookmark());
+    this.bookmarkSet.addEventListener('click', () => this.setBookmarkHere());
+    this.bookmarkGo.addEventListener('click', () => this.goToBookmark());
   }
 
   private setupHeaderAndMenu(): void {
@@ -3937,50 +3894,79 @@ export class MosaicApp {
     const { met, total, warnings } = game.clueTotals();
     if (game.isComplete()) {
       this.statusText.textContent = 'Puzzle complete. Every clue is met.';
-    } else if (warnings > 0) {
-      // Short enough to stay on one line beside the timer on a phone.
-      this.setClueStatus(
-        `${met} of ${total}`,
-        ' clues met',
-        ` · ${warnings} ${plural(warnings, 'needs', 'need')} attention`,
-      );
     } else {
-      this.setClueStatus(`${met} of ${total}`, ' clues met');
+      this.setClueStatus(met, total, warnings);
     }
   }
 
-  /** The count shows alone; "clues met" is only for screen readers. */
-  private setClueStatus(count: string, spoken: string, after = ''): void {
+  /** The count, with "clues" on a line of its own; "met" is only for screen readers. */
+  private setClueStatus(met: number, total: number, warnings: number): void {
     const hidden = document.createElement('span');
     hidden.className = 'sr-only';
-    hidden.textContent = spoken;
-    this.statusText.replaceChildren(count, hidden, after);
+    hidden.textContent = ' met';
+    const fix = document.createElement('span');
+    fix.className = 'status-fix';
+    fix.textContent = warnings > 0 ? ` · ${warnings} to fix` : '';
+    this.statusText.replaceChildren(
+      `${met} of ${total} `,
+      document.createElement('br'),
+      plural(total, 'clue', 'clues'),
+      hidden,
+      fix,
+    );
   }
 
-  /** A small tag by the clue count: the level name and five pips, filled up to the level. */
+  /** The level name over the clue count. A daily or a picture board has none. */
   private updateLevelTag(puzzle: Puzzle | undefined): void {
     const level =
       puzzle && !puzzle.daily && !puzzle.pictureName && isTafLevel(puzzle.tafLevel) ? puzzle.tafLevel : null;
-    if (!level) {
-      this.levelTag.hidden = true;
-      this.levelTag.replaceChildren();
+    this.levelTag.hidden = !level;
+    this.levelTag.textContent = level ? TAF_LEVEL_NAMES[level] : '';
+  }
+
+  /** The board being played: its size, difficulty, progress and seed. */
+  private openBoardInfo(): void {
+    if (!this.game) {
+      this.announce('Choose a puzzle first.');
       return;
     }
-    const rank = TAF_LEVELS.indexOf(level) + 1;
-    const pips = document.createElement('span');
-    pips.className = 'level-pips';
-    pips.setAttribute('aria-hidden', 'true');
-    for (let index = 1; index <= TAF_LEVELS.length; index += 1) {
-      const pip = document.createElement('span');
-      pip.className = index <= rank ? 'level-pip is-on' : 'level-pip';
-      pips.append(pip);
+    this.renderBoardInfo(this.game);
+    this.openDialog(this.boardInfoDialog, '#board-info-title');
+  }
+
+  private renderBoardInfo(game: GameState): void {
+    const { puzzle } = game;
+    const { met, total, warnings } = game.clueTotals();
+    const squares = puzzle.width * puzzle.height;
+    const marked = game.cells.filter((cell) => cell !== CELL_UNKNOWN).length;
+    const share = (part: number, whole: number) =>
+      `${part} of ${whole} (${whole > 0 ? Math.floor((part / whole) * 100) : 0}%)`;
+    const rows: Array<[string, string]> = [];
+    if (puzzle.daily) rows.push(['Puzzle', `Daily mosaic · ${puzzle.daily}`]);
+    else if (puzzle.pictureName) rows.push(['Puzzle', puzzle.pictureName]);
+    const size = difficultyName(puzzle.difficulty, puzzle.width, puzzle.height);
+    rows.push(['Size', `${size} · ${puzzle.width} × ${puzzle.height}`]);
+    if (!puzzle.daily && !puzzle.pictureName) {
+      rows.push(['Difficulty', difficultyTitle(puzzle) ?? 'Not set']);
     }
-    const name = document.createElement('span');
-    name.textContent = TAF_LEVEL_NAMES[level];
-    this.levelTag.replaceChildren(name, pips);
-    this.levelTag.dataset.level = level;
-    this.levelTag.title = `Difficulty: ${TAF_LEVEL_NAMES[level]}`;
-    this.levelTag.hidden = false;
+    rows.push(['Clues met', share(met, total)]);
+    if (warnings > 0) rows.push(['Clues to fix', String(warnings)]);
+    rows.push(['Squares marked', share(marked, squares)]);
+    if (!this.gameTimer.hidden) rows.push(['Time', this.gameTimerValue.textContent ?? '0:00']);
+    rows.push(['Hints used', String(this.hintsUsed)]);
+    rows.push(['Checks used', String(this.runStats.checksUsed)]);
+    if (puzzle.seedText) rows.push(['Seed', puzzle.seedText]);
+    this.boardInfoList.replaceChildren(
+      ...rows.map(([label, value]) => {
+        const row = document.createElement('div');
+        const term = document.createElement('dt');
+        term.textContent = label;
+        const detail = document.createElement('dd');
+        detail.textContent = value;
+        row.append(term, detail);
+        return row;
+      }),
+    );
   }
 
   private updateDifficultyChip(): void {
@@ -4003,9 +3989,13 @@ export class MosaicApp {
     const game = this.game;
     const timed = this.isTimedGame();
     this.hintCost.hidden = !timed;
+    this.checkCost.hidden = !timed;
     const label = timed ? 'Hint +1 min. Adds 1 minute to your time.' : 'Hint';
     this.hintButton.setAttribute('aria-label', label);
     this.hintButton.title = label;
+    const checkLabel = timed ? 'Check +1 min. Adds 1 minute to your time.' : 'Check';
+    this.checkButton.setAttribute('aria-label', checkLabel);
+    this.checkButton.title = checkLabel;
     this.hintButton.disabled = !game || this.locked;
     this.checkButton.disabled = !game || this.locked;
   }
@@ -4017,6 +4007,7 @@ export class MosaicApp {
     this.hintLeft.textContent = '';
     this.currentHint = null;
     this.clearHintHighlights();
+    this.clearMistakeMark();
     if (!game || this.locked) return;
 
     if (game.isComplete()) {
@@ -4146,9 +4137,20 @@ export class MosaicApp {
       this.clearMistakeMark();
       return;
     }
-    this.runStats.checksUsed += 1;
-    this.persist();
+    // One panel at a time, so the board keeps its room.
+    this.hideHint();
     this.clearMistakeMark();
+    if (game.cells.every((cell) => cell === CELL_UNKNOWN)) {
+      this.showCheckStatus('No marks to check yet.');
+      return;
+    }
+    const marks = game.cells.join('');
+    if (this.checkedMarks !== marks) {
+      this.checkedMarks = marks;
+      this.runStats.checksUsed += 1;
+      this.persist();
+      this.renderSolveTimer();
+    }
     const total = game.clueTotals();
     let first = -1;
     for (let index = 0; index < game.size; index += 1) {
@@ -4166,10 +4168,7 @@ export class MosaicApp {
         total.warnings > 0
           ? 'No wrong marks found. A clue still needs attention, so check the numbers with a warning.'
           : 'No wrong marks in the squares you have marked.';
-      this.checkStatus.hidden = false;
-      this.checkStatus.textContent = message;
-      this.checkButton.setAttribute('aria-expanded', 'true');
-      this.announce(message);
+      this.showCheckStatus(message);
       return;
     }
 
@@ -4181,11 +4180,15 @@ export class MosaicApp {
     const actual = game.cellAt(first);
     const wanted = game.puzzle.solution[first] === 1 ? 'filled' : 'clear';
     const message = `Row ${row}, column ${column} is wrong. It is ${stateName(actual)}, but it should be ${wanted}.`;
+    this.showCheckStatus(message);
+    this.focusCell(first);
+  }
+
+  private showCheckStatus(message: string): void {
     this.checkStatus.hidden = false;
     this.checkStatus.textContent = message;
     this.checkButton.setAttribute('aria-expanded', 'true');
     this.announce(message);
-    this.focusCell(first);
   }
 
   private clearMistakeMark(): void {
@@ -4935,18 +4938,19 @@ export class MosaicApp {
   }
 
   /**
-   * Kept apart from the time spent, and counted from the hints used, so it survives a
-   * reload and still counts when high scores are turned on after taking hints.
+   * One minute for each hint and each check. Kept apart from the time spent, and counted
+   * from the help used, so it survives a reload and still counts when high scores are
+   * turned on after taking help.
    */
-  private hintPenaltyMs(): number {
-    return this.hintsUsed * HINT_PENALTY_MS;
+  private helpPenaltyMs(): number {
+    return (this.hintsUsed + this.runStats.checksUsed) * HELP_PENALTY_MS;
   }
 
-  /** Stops the clock and returns the time to score: time spent plus the hint penalty. */
+  /** Stops the clock and returns the time to score: time spent plus the help penalty. */
   private finishSolveTimer(): number {
     this.pauseSolveClock();
     this.solveTimerStarted = true;
-    this.finalTimeMs = Math.max(1, Math.round(this.solveTimeMs + this.hintPenaltyMs()));
+    this.finalTimeMs = Math.max(1, Math.round(this.solveTimeMs + this.helpPenaltyMs()));
     this.renderSolveTimer();
     return this.finalTimeMs;
   }
@@ -4975,7 +4979,7 @@ export class MosaicApp {
     const elapsed =
       this.locked && this.winShown
         ? this.finalTimeMs
-        : this.currentSolveElapsedMs() + this.hintPenaltyMs();
+        : this.currentSolveElapsedMs() + this.helpPenaltyMs();
     const value = formatScoreTime(elapsed, false);
     if (this.gameTimerValue.textContent !== value) {
       this.gameTimerValue.textContent = value;
@@ -5298,7 +5302,7 @@ export class MosaicApp {
     const key = event.key.toLowerCase();
     if (key === 'b') {
       event.preventDefault();
-      if (!event.repeat) this.bookmarkAction(event.shiftKey ? 'replace' : 'press');
+      if (!event.repeat) this.openBookmark();
       return;
     }
 

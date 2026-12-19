@@ -149,7 +149,7 @@ never record new values.
 
 - Overlap levels were committed in ebaa964. Custom size minimum is 6x6 (`clampCustomSize`); board games only on exactly 8x8.
 - Cat arms: opposite-side paws use different coats; three paws are two on one side plus one opposite, in another coat.
-- Level tag (name + 5 pips) in the status row; hidden for Daily and picture boards, hidden (visibility) when Enter score shows.
+- Level tag (name only, no pips or border) over the clue count; both are `#board-info-button`, which opens the This puzzle dialog; hidden for Daily and picture boards, hidden (visibility) when Enter score shows.
 - Timer is two lines. Hide-the-timer setting removed: timer shows exactly when High scores are on.
 - Undo/redo are large inline SVG arrows. Meadow theme uses the owner palette (flax, olive, brown), adjusted to pass contrast checks.
 - About text: My wife had some things she wanted added.
@@ -273,6 +273,10 @@ daily effect of the midnight change needs nothing.
 
 ## State
 
+- 2026-12-19: Check costs one minute in a timed game, like Hint (`helpPenaltyMs` counts `hintsUsed` and
+  `checksUsed`; the same marks checked again, or an empty board, are free). The wrong square flashes red, Hint and
+  Check are the same size, and only one of the two panels is open at a time. The bookmark icon is 38 px,
+  and every way of pressing it opens one dialog: Set Bookmark, Go to Bookmark, Cancel.
 - 2026-12-17, latest: hints are unlimited (was 3 a board). In a timed game (high scores on) the Hint button shows
   "+1 min" and each new hint adds one minute to the clock, the finish time, the saved score and the gallery time.
   Opening the same hint again and "Check your marks" stay free. The save keeps the time spent and `hintsUsed`

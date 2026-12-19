@@ -267,15 +267,22 @@
               aria-expanded="false"
               hidden
             >
-              Check
+              <span>Check</span>
+              <span id="check-cost" class="hint-cost" hidden>+1 min</span>
             </button>
           </div>
 
           <div class="play-status" role="group" aria-label="Progress">
-            <div class="status-left">
+            <button
+              id="board-info-button"
+              class="status-left"
+              type="button"
+              aria-haspopup="dialog"
+              title="About this puzzle"
+            >
               <span id="level-tag" class="level-tag" hidden></span>
-              <p id="status-text" class="status-text">Building your first mosaic…</p>
-            </div>
+              <span id="status-text" class="status-text">Building your first mosaic…</span>
+            </button>
             <span
               id="game-timer"
               class="game-timer"
@@ -404,7 +411,7 @@
             <span class="switch-copy">
               <span class="switch-title">Mistake help</span>
               <span class="switch-help">
-                Off by default. Adds a Check button that points to your first wrong square.
+                Off by default. Adds a Check button that flashes your first wrong square. With high scores on, each check adds 1 minute to your time.
               </span>
             </span>
             <input id="mistake-check-toggle" type="checkbox" role="switch" />
@@ -983,20 +990,18 @@
       id="bookmark-dialog"
       class="dialog dialog-small"
       aria-labelledby="bookmark-title"
-      aria-describedby="bookmark-text bookmark-move-text"
+      aria-describedby="bookmark-text"
     >
       <div class="dialog-head">
-        <h2 id="bookmark-title">Go back to the bookmark?</h2>
+        <h2 id="bookmark-title">Bookmark</h2>
       </div>
       <div class="dialog-body">
         <p id="bookmark-text" class="section-copy"></p>
-        <p id="bookmark-move-text" class="field-help bookmark-move-note">
-          To move the bookmark, press and hold the bookmark button. On a computer, right-click or double-click it.
-        </p>
       </div>
-      <div class="dialog-actions">
+      <div class="dialog-actions bookmark-actions">
+        <button id="bookmark-set" class="button secondary" type="button">Set Bookmark</button>
+        <button id="bookmark-go" class="button primary" type="button">Go to Bookmark</button>
         <button class="button secondary" type="button" data-close="bookmark-dialog">Cancel</button>
-        <button id="bookmark-confirm" class="button primary" type="button">Go back</button>
       </div>
     </dialog>
 
@@ -1227,9 +1232,8 @@
             board and starts as a ribbon; Settings can change it to a star or a flag. While you
             play it changes color: the accent color when you are on the bookmark, your theme
             text color when you have played past it, and amber when you have undone back before
-            it. Press it to go back to the bookmark; it asks first, and Undo brings you back. To
-            move the bookmark to the board you have now, press and hold the icon, right-click it,
-            or double-click it with a mouse.
+            it. Press it to choose <strong>Set Bookmark</strong>, which saves the board you have now,
+            or <strong>Go to Bookmark</strong>, which takes you back to it. Undo brings you back.
           </p>
         </section>
         <section>
@@ -1242,8 +1246,7 @@
             <div><dt>Shift + Arrow keys</dt><dd>Select a block of squares</dd></div>
             <div><dt>F / C</dt><dd>Fill or clear the square or block</dd></div>
             <div><dt>Backspace</dt><dd>Reset the square or block</dd></div>
-            <div><dt>B</dt><dd>Bookmark, or go back to the bookmark</dd></div>
-            <div><dt>Shift + B</dt><dd>Move the bookmark here</dd></div>
+            <div><dt>B</dt><dd>Set the bookmark, or go to it</dd></div>
             <div><dt>Ctrl + Z</dt><dd>Undo</dd></div>
             <div><dt>Ctrl + Shift + Z</dt><dd>Redo</dd></div>
             <div><dt>Escape</dt><dd>Close a dialog or the menu</dd></div>
@@ -1260,8 +1263,9 @@
             you like. With
             high scores on, each new hint adds 1 minute to your time when you press Hint. When
             <strong>Mistake help</strong> is on in Settings, the <strong>Check</strong>
-            button points to your first wrong square. It never marks a square you have
-            not touched.
+            button flashes your first wrong square in red. With high scores on, each check
+            adds 1 minute too; checking the same marks again is free. It never marks a square
+            you have not touched.
           </p>
         </section>
         <section>
@@ -1587,6 +1591,27 @@
       </div>
       <div class="dialog-actions">
         <button class="button primary" type="button" data-close="scores-dialog">Close</button>
+      </div>
+    </dialog>
+
+    <dialog
+      id="board-info-dialog"
+      class="dialog dialog-small"
+      aria-labelledby="board-info-title"
+    >
+      <div class="dialog-head">
+        <h2 id="board-info-title">This puzzle</h2>
+        <button
+          class="icon-button close-button"
+          type="button"
+          data-close="board-info-dialog"
+          aria-label="Close puzzle details"
+        >
+          <span class="icon-slot" data-icon="close"></span>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <dl id="board-info-list" class="board-info-list"></dl>
       </div>
     </dialog>
 
