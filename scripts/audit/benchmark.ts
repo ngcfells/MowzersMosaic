@@ -12,6 +12,7 @@ import { auditBoard, compareClues } from '../../src/game/overlaps';
 import { TAF_LEVELS, generatePremiumBoard } from '../../src/game/premium';
 import { seedTextFromNumber } from '../../src/game/seeds';
 import { CLEAR, FILLED, UNKNOWN, buildNeighborhoods, countSolutions } from '../../src/game/solver';
+import { requiredOverlaps } from './required';
 
 const W = Number(process.argv[2] ?? 6);
 const H = Number(process.argv[3] ?? 10);
@@ -95,7 +96,12 @@ const groups = TAF_LEVELS.map((level) => ({
     const { clues, solution } = board.puzzle;
     const audit = auditBoard(clues, solution, W, H, hood);
     const { A, B, C } = audit.cycles;
+    const required = requiredOverlaps(clues, solution, W, hood);
+    if (!required) throw new Error(`The search for the fewest overlaps was too big: ${board.seedText}`);
     return {
+      needTouching: required.touching,
+      needGap: required.gap,
+      needAny: required.any,
       ...play(clues),
       start: startNumber(index),
       seed: board.seedText,
@@ -135,6 +141,16 @@ for (const { level, rows } of groups) {
 console.log('\n| Level | Clues | Filled % | Easy starts % | Starting moves | Comparisons | Tier 1 | Tier 2 |\n|---|---|---|---|---|---|---|---|');
 for (const { level, rows } of groups)
   console.log(`| ${level} | ${mean(rows, 'clues').toFixed(1)} | ${mean(rows, 'fill').toFixed(1)} | ${mean(rows, 'easy').toFixed(1)} | ${mean(rows, 'opening').toFixed(1)} | ${mean(rows, 'overlaps').toFixed(1)} | ${mean(rows, 't1').toFixed(2)} | ${mean(rows, 't2').toFixed(2)} |`);
+const spread = (rows: Row[], key: NumberKey) => `${at(rows, key, 0)} to ${at(rows, key, 1)}`;
+console.log('\n| Level | Touching needed | Range | Gap needed | Range | Boards that need a gap | Fewest of any kind | Range |\n|---|---|---|---|---|---|---|---|');
+for (const { level, rows } of groups)
+  console.log(`| ${level} | ${mean(rows, 'needTouching').toFixed(2)} | ${spread(rows, 'needTouching')} | ${mean(rows, 'needGap').toFixed(2)} | ${spread(rows, 'needGap')} | ${rows.filter((r) => r.needGap > 0).length} | ${mean(rows, 'needAny').toFixed(2)} | ${spread(rows, 'needAny')} |`);
+for (const [name, key] of [['touching', 'needTouching'], ['gap', 'needGap'], ['of any kind', 'needAny']] as const) {
+  const most = Math.max(...groups.flatMap(({ rows }) => rows.map((row) => row[key])));
+  const counts = Array.from({ length: most + 1 }, (_, count) => count);
+  console.log(`\n| Boards by overlaps needed, ${name} | ${counts.join(' | ')} |\n|---|${counts.map(() => '---|').join('')}`);
+  for (const { level, rows } of groups) console.log(`| ${level} | ${counts.map((count) => rows.filter((row) => row[key] === count).length).join(' | ')} |`);
+}
 console.log('\n| Level | Effort | Easiest tenth | Middle | Hardest tenth | Effort, comparisons x3 | Seeds tried | Time ms | Slowest ms |\n|---|---|---|---|---|---|---|---|---|');
 for (const { level, rows } of groups)
   console.log(`| ${level} | ${mean(rows, 'effort').toFixed(0)} | ${at(rows, 'effort', 0.1).toFixed(0)} | ${at(rows, 'effort', 0.5).toFixed(0)} | ${at(rows, 'effort', 0.9).toFixed(0)} | ${mean(rows, 'effort3').toFixed(0)} | ${mean(rows, 'tries').toFixed(1)} | ${mean(rows, 'ms').toFixed(0)} | ${at(rows, 'ms', 1).toFixed(0)} |`);
@@ -145,9 +161,9 @@ groups.forEach((high, index) => {
 });
 
 if (CSV) {
-  const head = 'level,start,seed,clues,easy_percent,tier1,tier2,comparisons,effort,effort_x3,board';
+  const head = 'level,start,seed,clues,easy_percent,tier1,tier2,comparisons,effort,effort_x3,need_touching,need_gap,need_any,board';
   const lines = groups.flatMap(({ level, rows }) =>
-    rows.map((r) => [level, r.start, r.seed, r.clues, r.easy, r.t1.toFixed(2), r.t2.toFixed(2), r.overlaps, r.effort.toFixed(1), r.effort3.toFixed(1), r.board].join(',')),
+    rows.map((r) => [level, r.start, r.seed, r.clues, r.easy, r.t1.toFixed(2), r.t2.toFixed(2), r.overlaps, r.effort.toFixed(1), r.effort3.toFixed(1), r.needTouching, r.needGap, r.needAny, r.board].join(',')),
   );
   writeFileSync(CSV, `${[head, ...lines].join('\n')}\n`);
 }

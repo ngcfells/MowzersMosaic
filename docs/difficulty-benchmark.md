@@ -15,7 +15,8 @@ Scope: Small boards (6 × 10), 100 boards of each level. The Daily has its own l
 | Extreme | `heavy` (e) | The audit ranks it Extreme: over the three cycles together, 17 or more Tier 1 steps, or 5 or more Tier 2 steps |
 | Insane | `gap` (i) | 1 to 2 Tier 2 steps in every scan cycle; Tier 1 steps allowed |
 
-- **Tier 1 step:** comparing two clues that touch. **Tier 2 step:** comparing two clues with one square between them.
+- **Tier 1 step (touching overlap):** comparing two clues that touch. **Tier 2 step (gap overlap):** comparing two clues
+  with one square between them.
 - **Scan cycle:** the audit solves each board three times, reading it in three different orders.
 - A board is also rejected if any cycle gets stuck, so every board can be finished by logic without guessing.
 
@@ -23,6 +24,53 @@ In the code: `LEVEL_RECIPES`, `planFor`, `auditMisses` and `rankFromSums` in `sr
 in `src/game/premium.ts`.
 
 ## Results
+
+### Overlaps needed to finish a board (the main measure)
+
+The fewest overlaps anyone could finish the board with, over every order of solving it. Steps that use one clue alone are
+free. A solve uses as few gap overlaps as possible, and then as few touching ones as possible.
+
+| Level | Touching overlaps needed | Range | Gap overlaps needed | Range | Boards that need a gap overlap |
+|---|---|---|---|---|---|
+| Relaxing | 0 | 0 | 0 | 0 | 0 of 100 |
+| Thoughtful | 1.22 | 1 to 3 | 0 | 0 | 0 of 100 |
+| Challenging | 2.49 | 0 to 4 | 0.28 | 0 to 1 | 28 of 100 |
+| Extreme | 4.06 | 0 to 7 | 0.24 | 0 to 2 | 18 of 100 |
+| Insane | 1.40 | 0 to 5 | 0.89 | 0 to 2 | **83 of 100** |
+
+Boards by touching overlaps needed:
+
+| Level | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| Relaxing | 100 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Thoughtful | 0 | 79 | 20 | 1 | 0 | 0 | 0 | 0 |
+| Challenging | 7 | 13 | 21 | 42 | 17 | 0 | 0 | 0 |
+| Extreme | 3 | 8 | 3 | 15 | 25 | 33 | 9 | 4 |
+| Insane | 32 | 28 | 19 | 12 | 7 | 2 | 0 | 0 |
+
+Boards by gap overlaps needed:
+
+| Level | 0 | 1 | 2 |
+|---|---|---|---|
+| Relaxing | 100 | 0 | 0 |
+| Thoughtful | 100 | 0 | 0 |
+| Challenging | 72 | 28 | 0 |
+| Extreme | 82 | 12 | 6 |
+| Insane | **17** | 77 | 6 |
+
+Boards by overlaps of any kind needed, when a gap overlap costs no more than a touching one:
+
+| Level | Average | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|---|
+| Relaxing | 0 | 100 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Thoughtful | 1.22 | 0 | 79 | 20 | 1 | 0 | 0 | 0 | 0 |
+| Challenging | 2.73 | 0 | 13 | 25 | 41 | 18 | 3 | 0 | 0 |
+| Extreme | 4.20 | 0 | 4 | 7 | 15 | 28 | 33 | 11 | 2 |
+| Insane | 2.27 | 0 | 36 | 29 | 17 | 11 | 4 | 3 | 0 |
+
+These are minimums, so a real player usually uses more. The comparisons and audit columns below show what three fixed ways
+of reading the board use. Checked with separate code: it agreed on all 500 boards about whether a gap overlap is needed,
+and 60 random solves of each board never used fewer overlaps than the minimum.
 
 ### Are the boards sound?
 
@@ -87,9 +135,14 @@ Times depend on the computer; everything else here repeats exactly.
 
 ## What it says
 
-1. Relaxing, Thoughtful, Challenging and Extreme are even, clear steps: each is harder than the one below about 8 times in 10.
-2. Insane is out of place by effort. It needs the hardest kind of step (Tier 2) every time, but takes about as much work
-   as Challenging, and Extreme is harder than it about 3 times in 4.
+1. Overlaps needed rise steadily from Relaxing to Extreme: 0, 1.2, 2.7, then 4.2.
+2. **The Insane rule does not guarantee a gap overlap.** 17 of 100 boards can be finished with touching overlaps alone. The
+   audit that picks the boards looks at only part of the board before it tries a gap overlap, so it can miss an easier step
+   somewhere else.
+3. Insane boards need fewer overlaps in all than Challenging (2.3 against 2.7), and 36 of 100 need only one.
+4. Gap overlaps are not a steady climb: 28 Challenging boards need one, but only 18 Extreme boards do.
+5. By effort, Relaxing, Thoughtful, Challenging and Extreme are even, clear steps: each is harder than the one below about 8 times in 10.
+6. Insane is out of place by effort. It takes about as much work as Challenging, and Extreme is harder than it about 3 times in 4.
 
 ## Tried and undone
 
@@ -106,9 +159,9 @@ node test-results/benchmark.mjs 6 10 100 test-results/benchmark.csv
 ```
 
 The arguments are width, height, boards per level and an optional file for the boards. Run it with nothing else busy, since
-it also times the maker.
+it also times the maker. `scripts/audit/required.ts` finds the fewest overlaps.
 
 - `docs/difficulty-benchmark-small.csv` holds all 500 boards with their seeds and measurements. Typing a seed into the game
   opens that exact board.
-- `tests/difficulty-benchmark.test.ts` rebuilds all 500 boards and checks that each level still picks the same ones. It
-  fails if the rules change.
+- `tests/difficulty-benchmark.test.ts` rebuilds all 500 boards, checks the overlaps each one needs, and checks that each
+  level still picks the same boards. It fails if the rules change.
