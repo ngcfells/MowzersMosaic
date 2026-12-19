@@ -3,7 +3,7 @@ import { SCENES, isSceneKind } from '../src/ui/scene-list';
 import { SHUFFLE_VARIANTS } from '../src/ui/variants';
 
 /** These sweep the board's own tiles away instead of playing a scene. */
-const SWEEPS = ['paws', 'gust', 'fish', 'tiles'];
+const SWEEPS = ['paws', 'gust', 'fish'];
 
 describe('the scene list', () => {
   it('has every new-puzzle animation that is not a sweep, and the laughing mice', () => {

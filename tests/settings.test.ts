@@ -21,7 +21,6 @@ const EVERYDAY_SHUFFLES = [
   'paws',
   'ufo',
   'mechs',
-  'tiles',
   'gust',
   'fish',
   'robot',
@@ -34,6 +33,7 @@ const EVERYDAY_SHUFFLES = [
   'joust',
   'roomba',
   'perch',
+  'toys',
   'reef',
 ];
 
@@ -279,13 +279,17 @@ describe('feedback settings', () => {
   it('keeps the rubber stamp and the leaf gust', () => {
     expect(sanitizeSettings({ winEffect: 'stamp' }).winEffect).toBe('stamp');
     expect(sanitizeSettings({ winEffect: 'splat' }).winEffect).toBe('splat');
-    expect(sanitizeSettings({ winEffect: 'wave' }).winEffect).toBe('wave');
     expect(sanitizeSettings({ winEffect: 'reveal' }).winEffect).toBe('reveal');
     expect(sanitizeSettings({ winEffect: 'balloons' }).winEffect).toBe('balloons');
     expect(sanitizeSettings({ shuffleEffect: 'gust' }).shuffleEffect).toBe('gust');
     expect(sanitizeSettings({ shuffleEffect: 'fish' }).shuffleEffect).toBe('fish');
     expect(sanitizeSettings({ shuffleEffect: 'robot' }).shuffleEffect).toBe('robot');
     expect(sanitizeSettings({ shuffleEffect: 'crab' }).shuffleEffect).toBe('crab');
+  });
+
+  it('moves a saved effect that was removed over to Random', () => {
+    expect(sanitizeSettings({ winEffect: 'wave' }).winEffect).toBe('random');
+    expect(sanitizeSettings({ shuffleEffect: 'tiles' }).shuffleEffect).toBe('random');
   });
 
   it('pauses the timer by default and turns the stats page on', () => {
@@ -318,7 +322,6 @@ describe('feedback settings', () => {
       'fireworks',
       'stamp',
       'splat',
-      'wave',
       'reveal',
       'balloons',
       'saucers',
@@ -404,11 +407,11 @@ describe('feedback settings', () => {
       'joust',
       'roomba',
       'perch',
+      'toys',
       'reef',
       'checkers',
       'chess',
       'sleigh',
-      'tiles',
       'random',
       'none',
     ] as const;

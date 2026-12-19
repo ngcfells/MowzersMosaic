@@ -29,6 +29,7 @@ import {
   animate,
   blastAt,
   fireRay,
+  stride,
   fixedBox,
   jolt,
   mechSvg,
@@ -98,6 +99,8 @@ export const BATTLE_MS = 6200;
 const FIRE_FROM = 1000;
 const FIRE_TO = 4500;
 const ROUT_AT = 4700;
+/** How long a mech takes to turn its back before it walks off. */
+export const MECH_TURN_MS = 260;
 
 const SIZES: Record<UnitKind, { share: number; least: number; most: number; aspect: number }> = {
   helicopter: { share: 0.3, least: 88, most: 170, aspect: 0.5 },
@@ -181,6 +184,8 @@ export function planBattleScene(
       const nudge = (shift % 2 === 0 ? 0 : 1) * facing * w * 0.22;
       points.push({ at: lerp(start + 850, ROUT_AT, shift / 3), x: x + nudge, y, turn: 0 });
     }
+    // Tanks back away. A mech stands while it turns round, then walks off.
+    if (kind === 'mech') points.push({ at: ROUT_AT + MECH_TURN_MS, x: x + facing * w * 0.22, y, turn: 0 });
     points.push({ at: BATTLE_MS - 100, x: off, y, turn: 0 });
     return points;
   }
@@ -344,6 +349,12 @@ function fieldUnit(layer: HTMLElement, unit: BattleUnit): HTMLElement {
   }
   layer.append(element);
   followPath(element, unit.path, unit.width, unit.height);
+  if (unit.kind === 'mech') {
+    const drawing = frame.querySelector('svg');
+    if (drawing) animate(drawing, [{ scale: '1 1' }, { scale: '-1 1' }], ROUT_AT, MECH_TURN_MS, 'ease-in-out');
+    stride(frame, from, 520, 2);
+    stride(frame, ROUT_AT + MECH_TURN_MS, 520, 3);
+  }
   if (unit.kind === 'biplane') {
     spin(frame.querySelector('.plane-prop'), from, span, '1 0.35', 90);
   } else {

@@ -3,7 +3,7 @@
  *
  * A gust of wind crosses the board from one side. Long streaks of air rush past, and
  * leaves come off the trees, tumble across the tiles and drop away. The tiles are
- * knocked by the same wind wave that a plain flying-tiles shuffle uses, so the gust
+ * knocked by the same wind wave that the fish tank uses, so the gust
  * only has to draw the weather.
  *
  * Variants: autumn leaves, spring blossom that flutters, a whirlwind that spins the leaves

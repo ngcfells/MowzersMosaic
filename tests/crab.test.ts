@@ -54,6 +54,29 @@ describe('crab feast', () => {
     expect(plan.duration).toBeGreaterThan(7000);
   });
 
+  it('stands still until it has swallowed the number, even in a hurry', () => {
+    for (const variant of ['grumpy', 'pearl', 'pair', 'hungry'] as const) {
+      for (const { stops } of planCrabScene(makeStage(), () => 0.2, variant).crabs) {
+        for (const [index, stop] of stops.entries()) {
+          expect(stop.go).toBeGreaterThan(stop.bite);
+          const next = stops[index + 1];
+          if (next) expect(next.at).toBeGreaterThan(stop.go);
+        }
+      }
+    }
+  });
+
+  it('sends in the crab the variant names, and one of each for the pair', () => {
+    for (const pick of [0.2, 0.8]) {
+      const folk = (variant: 'grumpy' | 'pearl' | 'pair' | 'hungry') =>
+        planCrabScene(makeStage(), () => pick, variant).crabs.map((crab) => crab.folk);
+      expect(folk('grumpy')).toEqual(['grumpy']);
+      expect(folk('pearl')).toEqual(['pearl']);
+      expect(folk('pair').sort()).toEqual(['grumpy', 'pearl']);
+      expect(folk('hungry')).toHaveLength(1);
+    }
+  });
+
   it('crunches, scuttles and splashes in time order', () => {
     const plan = planCrabScene(makeStage(), () => 0.2);
     expect(plan.sounds.filter((cue) => cue.sound === 'chomp')).toHaveLength(plan.stops.length);

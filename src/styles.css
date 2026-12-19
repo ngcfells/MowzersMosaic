@@ -178,38 +178,20 @@ a {
 }
 
 .brand-mark {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 3px;
+  box-sizing: border-box;
   width: 46px;
   height: 46px;
-  padding: 4px;
   flex: none;
-  border: 2px solid var(--ink-soft);
+  overflow: hidden;
+  border: 1px solid var(--ink-soft);
   border-radius: 12px;
-  background: var(--page);
 }
 
-.brand-tile {
+.brand-mark img {
   display: block;
-  border-radius: 3px;
-}
-
-.tile-a {
-  background: var(--accent);
-}
-
-.tile-b {
-  background: var(--filled);
-}
-
-.tile-c {
-  background: var(--clear);
-  border: 1px solid var(--line-strong);
-}
-
-.tile-d {
-  background: var(--board);
+  width: 100%;
+  height: 100%;
+  user-select: none;
 }
 
 .brand-copy {

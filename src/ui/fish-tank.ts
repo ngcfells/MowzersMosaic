@@ -2,7 +2,7 @@
  * The fish tank for the new-puzzle shuffle.
  *
  * Fish swim slowly across the board, bobbing as they go, and bubbles rise where they
- * pass. The tiles are nudged by the same wave that a plain flying-tiles shuffle uses,
+ * pass. The tiles are nudged by the same wave that the leaf gust uses,
  * stretched to the tank's own length, so this effect only has to draw the water.
  *
  * Variants:
@@ -12,15 +12,18 @@
  * - both-ways: fish come in turn from both sides and pass each other.
  * - chase: small fish hurry across with a shark behind them.
  *
+ * Every tank has one catfish: a fish with the head of a cat.
+ *
  * The planner is pure (an area and a random source in, timings out) so it can be
  * tested. Reduced motion never gets here: the app skips the shuffle.
  */
 import type { SoundCue } from '../audio/engine';
+import { catCoat, catFace } from './pets';
 import { clamp, type Box } from './sweep';
 import type { ShuffleVariant } from './variants';
 
 export type FishVariant = ShuffleVariant<'fish'>;
-export type FishShape = 'classic' | 'angel' | 'puffer' | 'slim' | 'shark';
+export type FishShape = 'classic' | 'angel' | 'puffer' | 'slim' | 'shark' | 'catfish';
 
 /** How long each kind of tank runs. */
 export const FISH_TANK_MS: Record<FishVariant, number> = {
@@ -120,10 +123,12 @@ export function planFishTank(
         shape,
       );
     }
+    // The catfish tags along behind the school, as if it were not hungry at all.
+    add(side, 0.42 + random() * 0.15, 92, 1000, 4200, 'catfish');
   } else if (variant === 'parade') {
     const lane = 0.35 + random() * 0.25;
     for (let index = 0; index < 4; index += 1) {
-      add(side, lane + (index % 2 === 0 ? -0.05 : 0.05), big, 150 + index * 900, 3900, anyShape());
+      add(side, lane + (index % 2 === 0 ? -0.05 : 0.05), big, 150 + index * 900, 3900, index === 1 ? 'catfish' : anyShape());
     }
   } else if (variant === 'chase') {
     const lane = 0.3 + random() * 0.3;
@@ -138,19 +143,22 @@ export function planFishTank(
       );
     }
     add(side, lane, big * 1.5, 1900, 3800, 'shark');
+    // Well out of the shark's way.
+    add(side, lane > 0.45 ? lane - 0.3 : lane + 0.32, 92, 700, 4600, 'catfish');
   } else {
     // One after another. The order of the lanes is mixed, so it does not read as a staircase.
     const count = Math.round(clamp(width / 80, 6, 9));
     const step = (duration - 3900) / (count - 1);
     for (let index = 0; index < count; index += 1) {
       const lane = 0.08 + (((index * 5 + 2) % count) / (count - 1)) * 0.78;
+      const cat = index === 2;
       add(
         variant === 'both-ways' && index % 2 === 1 ? other : side,
         lane,
-        52 + random() * 46,
+        cat ? 96 : 52 + random() * 46,
         80 + index * step + random() * step * 0.4,
         3200 + random() * 600,
-        anyShape(),
+        cat ? 'catfish' : anyShape(),
       );
     }
   }
@@ -181,7 +189,7 @@ function fishColor(index: number): string {
   return `var(--tank-fish-${(index % FISH_COLORS) + 1})`;
 }
 
-const FISH_BODIES: Record<FishShape, string> = {
+const FISH_BODIES: Record<Exclude<FishShape, 'catfish'>, string> = {
   classic:
     '<path class="tank-fish-tail" d="M34 32 L8 10 L13 32 L8 54 Z"/>' +
     '<path class="tank-fish-fin" d="M52 15 L64 3 L75 15 Z"/>' +
@@ -224,11 +232,26 @@ const FISH_BODIES: Record<FishShape, string> = {
     '<circle class="tank-fish-eye" cx="99" cy="25" r="3"/>',
 };
 
+/** The catfish: a fish's scales, fins and tail, and a cat's head looking out at us. */
+function catfishBody(paint: number): string {
+  const coat = catCoat(paint);
+  const stroke = `stroke="${coat.line}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
+  const fin = coat.mark ?? coat.line;
+  return (
+    `<path d="M26 32 L2 10 Q10 32 2 56 Z" fill="${fin}" ${stroke}/>` +
+    `<path d="M38 17 Q50 -4 72 10 L70 20 Z" fill="${fin}" ${stroke}/>` +
+    `<path d="M48 48 L44 63 L64 52 Z" fill="${fin}" ${stroke}/>` +
+    `<path d="M18 32 Q44 4 92 14 L94 50 Q46 62 18 32 Z" fill="${coat.fur}" ${stroke}/>` +
+    `<path d="M36 25 q6 7 0 14 M48 20 q7 6 0 12 q7 6 0 12 M60 18 q7 7 0 14 q7 7 0 14" fill="none" stroke="${coat.line}" stroke-width="1.8" stroke-linecap="round" opacity="0.5"/>` +
+    catFace(92, 32, 23, coat)
+  );
+}
+
 /** A fish seen from the side, facing right. CSS mirrors it when it swims left. */
-export function fishSvg(shape: FishShape): string {
+export function fishSvg(shape: FishShape, paint = 0): string {
   return (
     '<svg class="tank-fish-svg" viewBox="0 0 120 64" preserveAspectRatio="xMidYMid meet" ' +
-    `aria-hidden="true" focusable="false">${FISH_BODIES[shape]}</svg>`
+    `aria-hidden="true" focusable="false">${shape === 'catfish' ? catfishBody(paint) : FISH_BODIES[shape]}</svg>`
   );
 }
 
@@ -246,7 +269,7 @@ export function playFishTank(layer: HTMLElement, plan: FishTankPlan): void {
     element.style.setProperty('--delay', `${fish.delay}ms`);
     element.style.setProperty('--duration', `${fish.duration}ms`);
     element.style.setProperty('--fish', fishColor(fish.color));
-    element.innerHTML = `<span class="tank-fish-wiggle">${fishSvg(fish.shape)}</span>`;
+    element.innerHTML = `<span class="tank-fish-wiggle">${fishSvg(fish.shape, fish.color)}</span>`;
     layer.append(element);
   }
 

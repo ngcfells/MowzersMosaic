@@ -1041,7 +1041,7 @@ test('PWA manifest, offline status and iPhone install help', async ({ page }) =>
   expect(manifest.icons.some((icon) => icon.sizes === '512x512')).toBe(true);
   await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute(
     'href',
-    './icon-180.png',
+    './icon-180.png?v=2',
   );
   await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute(
     'content',

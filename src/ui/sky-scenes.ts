@@ -235,8 +235,8 @@ export function playHotAirScene(
 ): Set<HTMLElement> {
   const taken = new Set<HTMLElement>();
   playKnocks(layer, plan.knocks, stage, cells, taken);
-  for (const balloon of plan.balloons) {
-    const { element, frame } = sceneActor('hot-air', balloon.width, balloon.height, hotAirSvg(balloon.paint));
+  for (const [index, balloon] of plan.balloons.entries()) {
+    const { element, frame } = sceneActor('hot-air', balloon.width, balloon.height, hotAirSvg(balloon.paint, index));
     playCarried(layer, frame, balloon, stage.tiles, cells, taken);
     layer.append(element);
     followPath(element, balloon.path, balloon.width, balloon.height);

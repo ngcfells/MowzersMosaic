@@ -518,7 +518,7 @@ export function addSea(layer: HTMLElement, box: Box, duration: number, random: R
 }
 
 /** One of the sea folk: its picture inside a bobbing body, with a Santa hat if it wears one. */
-function seaFolkElement(cast: SeaActor): { element: HTMLElement; body: HTMLElement; height: number } {
+export function seaFolkElement(cast: Pick<SeaActor, 'folk' | 'width' | 'facing' | 'hat'>): { element: HTMLElement; body: HTMLElement; height: number } {
   const look = SEA_FOLK[cast.folk];
   const height = cast.width * look.aspect;
   const element = fixedBox(`scene-actor reef-folk is-${cast.folk}`, 0, 0, cast.width, height);
@@ -546,9 +546,14 @@ function seaFolkElement(cast: SeaActor): { element: HTMLElement; body: HTMLEleme
   return { element, body, height };
 }
 
-/** A crab scuttles with a rocking bob; the snail cat glides with a slow stretch. */
-function gait(body: HTMLElement, folk: SeaFolk, duration: number): void {
-  if (folk === 'snail') {
+/**
+ * A crab scuttles with a rocking bob; the snail cat glides with a slow stretch. A crab on the
+ * snail cat's shell sits still, and only sinks with the shell as it stretches.
+ */
+export function gait(body: HTMLElement, folk: SeaFolk, duration: number, riding = false): void {
+  if (riding) {
+    animate(body, [{ transform: 'translateY(0)' }, { transform: 'translateY(4%)' }, { transform: 'translateY(0)' }], 0, 1100, 'ease-in-out', Math.ceil(duration / 1100));
+  } else if (folk === 'snail') {
     animate(body, [{ transform: 'scale(1, 1)' }, { transform: 'scale(1.04, 0.97)' }, { transform: 'scale(1, 1)' }], 0, 1100, 'ease-in-out', Math.ceil(duration / 1100));
   } else {
     animate(
@@ -580,7 +585,7 @@ function placeFolk(layer: HTMLElement, cast: SeaActor, duration: number): HTMLEl
     frames[index]!.offset = Math.max(frames[index]!.offset, frames[index - 1]!.offset);
   }
   animate(element, frames, 0, duration);
-  gait(body, cast.folk, duration);
+  gait(body, cast.folk, duration, cast.ridesOn !== null);
   return element;
 }
 
@@ -680,15 +685,21 @@ export function playReefScene(layer: HTMLElement, plan: ReefPlan, stage: SceneSt
 /* ------------------------------------------------------------ wins */
 
 /** Where each of the cast stands to cheer, and how it comes and goes. */
-function cheerPaths(cast: readonly SeaFolk[], view: Size, random: Random, duration: number, hats: boolean): SeaActor[] {
-  const unit = clamp(Math.min(view.width, view.height) * 0.26, 100, 250);
+export function cheerPaths(cast: readonly SeaFolk[], view: Size, random: Random, duration: number, hats: boolean): SeaActor[] {
   const ground = view.height - 8;
   const actors: SeaActor[] = [];
   // The grumpy crab rides the snail cat when the two come out without the pearl crab.
   const riding = cast.length === 2 && cast.includes('snail') && cast.includes('grumpy');
   const walkers = riding ? cast.filter((folk) => folk !== 'grumpy') : cast;
+  // Even gaps between them, however narrow the screen, so the crab's hops are never in front
+  // of the snail cat's shell.
+  const shares = walkers.reduce((sum, folk) => sum + SEA_FOLK[folk].width, 0);
+  const unit = Math.min(clamp(Math.min(view.width, view.height) * 0.26, 100, 250), (view.width * 0.86) / shares);
+  const gap = (view.width - unit * shares) / (walkers.length + 1);
+  let edge = 0;
   for (const [index, folk] of walkers.entries()) {
-    const spot = view.width * ((index + 1) / (walkers.length + 1));
+    const spot = edge + gap + (unit * SEA_FOLK[folk].width) / 2;
+    edge = spot + (unit * SEA_FOLK[folk].width) / 2;
     const fromLeft = spot < view.width / 2 || (walkers.length === 1 && random() < 0.5);
     const width = unit * SEA_FOLK[folk].width;
     const enter = fromLeft ? -width * 0.6 : view.width + width * 0.6;

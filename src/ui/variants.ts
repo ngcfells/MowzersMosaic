@@ -10,7 +10,7 @@ export const SHUFFLE_VARIANTS = {
   gust: ['leaves', 'blossom', 'whirlwind', 'changing-wind', 'pounce'],
   fish: ['staggered', 'school', 'parade', 'both-ways', 'chase'],
   robot: ['stack', 'line', 'toss'],
-  crab: ['solo', 'pair', 'hungry'],
+  crab: ['grumpy', 'pearl', 'pair', 'hungry'],
   ufo: ['calm', 'tanks', 'fight', 'landing', 'fleet', 'cows', 'goats', 'horses', 'people', 'farm', 'kitty'],
   mechs: ['duel', 'lasers', 'missiles', 'drop-in'],
   checkers: ['classic', 'trades', 'dark-first'],
@@ -20,12 +20,14 @@ export const SHUFFLE_VARIANTS = {
   biplanes: ['barnstorm', 'dogfight', 'banner'],
   helicopters: ['airlift', 'downwash'],
   battle: ['helicopters-and-tanks', 'biplanes-and-mechs', 'tanks-and-mechs', 'everyone'],
-  joust: ['two-passes', 'unseated', 'tourney', 'cat-knights'],
+  /** Cat knights: the first three on capybaras, the rest on robot vacuums. */
+  joust: ['two-passes', 'unseated', 'tourney', 'vacuum-passes', 'vacuum-unseated', 'vacuum-tourney'],
   roomba: ['solo', 'pair', 'swap'],
   perch: ['one', 'two', 'kitten'],
   reef: ['crab', 'pearl', 'snail', 'crabs', 'crab-snail', 'pearl-snail', 'all-three'],
   sleigh: ['there-and-back', 'crossing', 'blizzard', 'reef-sleigh'],
-  tiles: ['wave', 'ripple', 'diagonal', 'popcorn'],
+  /** Last, so the animation tour's earlier numbers stay put. */
+  toys: ['mouse', 'laser', 'ball'],
 } as const satisfies Record<Exclude<ShuffleEffect, 'random' | 'none'>, readonly string[]>;
 
 export const WIN_VARIANTS = {
@@ -35,7 +37,6 @@ export const WIN_VARIANTS = {
   fireworks: ['rings', 'willow', 'hearts', 'finale'],
   stamp: ['solved', 'bravo', 'double'],
   splat: ['splash', 'rainbow', 'splatter'],
-  wave: ['roll', 'from-the-middle', 'there-and-back'],
   reveal: ['develop', 'tile-by-tile', 'snapshot'],
   balloons: ['bunch', 'hearts', 'big-and-small', 'hot-air'],
   saucers: ['waltz', 'formation', 'cow-toss'],
@@ -63,6 +64,12 @@ export function pickVariant<T extends string>(
 /** Picks variants and remembers the last one of each animation. */
 export class VariantPicker {
   private readonly last = new Map<string, string>();
+  private forced: string | null = null;
+
+  /** Animation tour: the next pick is this one. */
+  force(variant: string): void {
+    this.forced = variant;
+  }
 
   shuffle<K extends keyof typeof SHUFFLE_VARIANTS>(kind: K): ShuffleVariant<K> {
     return this.pick(`shuffle:${kind}`, SHUFFLE_VARIANTS[kind] as readonly ShuffleVariant<K>[]);
@@ -73,7 +80,9 @@ export class VariantPicker {
   }
 
   private pick<T extends string>(key: string, variants: readonly T[]): T {
-    const variant = pickVariant(variants, this.last.get(key));
+    const forced = variants.find((variant) => variant === this.forced);
+    this.forced = null;
+    const variant = forced ?? pickVariant(variants, this.last.get(key));
     this.last.set(key, variant);
     return variant;
   }

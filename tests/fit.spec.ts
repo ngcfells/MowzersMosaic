@@ -164,6 +164,10 @@ async function openGame(page: Page, settings: Record<string, unknown> | null): P
       }
     }, settings);
   }
+  // The animation tour borrows the corner icon; these tests open About with it.
+  await page.addInitScript(() => {
+    (window as { mowzerTour?: boolean }).mowzerTour = false;
+  });
   await page.goto('/');
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('#generating-overlay')).toBeHidden();

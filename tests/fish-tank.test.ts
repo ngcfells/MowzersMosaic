@@ -38,4 +38,11 @@ describe('fish tank', () => {
     const times = plan.sounds.map((cue) => cue.at);
     expect(times).toEqual([...times].sort((a, b) => a - b));
   });
+
+  it('has one catfish, with a cat for a head, in every tank', () => {
+    for (const variant of Object.keys(FISH_TANK_MS) as (keyof typeof FISH_TANK_MS)[]) {
+      const { fishes } = planFishTank('left', area, () => 0.5, variant);
+      expect(fishes.filter((fish) => fish.shape === 'catfish')).toHaveLength(1);
+    }
+  });
 });

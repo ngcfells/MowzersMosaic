@@ -25,6 +25,33 @@ A Bash hook rejects heredocs containing an apostrophe: write files with the Writ
 `npx playwright test -g "a|b"` can run nothing on Windows with no error; call
 `node node_modules/@playwright/test/cli.js test` and check the passed count.
 
+## 2026-12-19: top bar, cats, joust, crabs and the icon (live)
+
+- **Phone top bar** (up to 560 px): the name stands on two lines (`.brand-second`) so the icons stay on the same line, down
+  to 320 px and with 200% text. A test in `features.spec.ts` holds it there.
+- **Hungry cats** (hippos `kitties`): `catTopSvg` is now a cat seen from above, built like `hippoSvg` with the same
+  `hippo-snout`, so the hippos' moves drive it. The old one had a face-on face and raised paws and looked belly-up.
+- **Removed**: the Tile wave win and the Flying tiles animation. A saved choice of either becomes Random, and a board too small for
+  checkers or chess now gets a random everyday animation. The gust and the fish still use the wave of nudged tiles.
+- **Joust** is all cat knights: `two-passes`, `unseated` and `tourney` on capybaras, and the same three as `vacuum-…` on robot
+  vacuums (`joustVacuumSvg`), which suck the tiles up (`suckTile` in `scenes.ts`, shared with the vacuum scene). The horses, the
+  human knights and the splinter sound are gone.
+- **Crab feast** uses the grumpy and pearl crab pictures (`seaFolkElement` and `gait` from `reef.ts`): `grumpy`, `pearl`, `pair`, `hungry`.
+- **Mechs** in Battles turn round and walk off at the end (`MECH_TURN_MS`); tanks still reverse.
+- **Catfish**: one fish with a cat's head in every fish tank (`catfishBody`).
+- **Cat balloons**: every other hot-air balloon is one of six cat designs (`CAT_ENVELOPES` in `critters.ts`), in the new-puzzle scene and the win.
+- **Cat toys** (new-puzzle kind `toys`, `src/ui/cat-toys.ts`): `mouse`, `laser`, `ball`. One planner for all three: the toy stops at
+  four places and the cat meets it at each. Last in `SHUFFLE_VARIANTS`, so only the mice and the wins moved in the tour.
+- **The crab on the shell** sits still, and at the three-way cheer the sea folk stand with even gaps, so nobody hops on anybody.
+- **Animation tour, TEMPORARY** (`src/ui/animation-tour.ts`): the corner icon plays the next animation over the board, with its
+  number in a label over the name. The owner reviews animations by these numbers; they are places in `variants.ts`, so adding or
+  removing a variant shifts the ones after it. While it is in, the icon does not open About (nor its Exit game). The
+  file's header says how to take it out.
+- **Icon**: the corner and the welcome sheet show `icon.svg` itself, not four plain tiles. The tab, home-screen and manifest
+  links carry `?v=2` so devices fetch the new picture. Do not rename the icon files: `sw.js` in installed copies lists
+  them, and a missing one makes Check for updates fail. After another icon change, raise the number.
+- **Android**: the owner's Play developer account is waiting for approval; testers come after that.
+
 ## Later on 2026-12-18: paw badges (deployed, `19a646f`), then a clean-up
 
 - **Paw badges**: `pawBadge()` in `pets.ts`, cat on saucers, biplanes and helicopters, dog on tanks and mechs. Helicopter

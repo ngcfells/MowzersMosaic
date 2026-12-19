@@ -14,6 +14,7 @@ import {
   playRoombaScene,
   playSnickerScene,
 } from './cat-scenes';
+import { planToysScene, playToysScene } from './cat-toys';
 import { planCrabScene, playCrabScene } from './crab';
 import { planHippoScene, playHippoScene } from './hippos';
 import { planSleighScene, playSleighScene, sleighSoundCues } from './holiday';
@@ -124,6 +125,7 @@ export const SCENES = {
   joust: scene('joust', planJoustScene, playJoustScene),
   roomba: scene('roomba', planRoombaScene, playRoombaScene),
   perch: scene('perch', planPerchScene, playPerchScene),
+  toys: scene('toys', planToysScene, playToysScene),
   reef: scene('reef', planReefScene, playReefScene),
   checkers: scene(
     'checkers',

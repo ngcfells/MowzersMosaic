@@ -731,7 +731,7 @@ test('the fish tank swims fish and bubbles across the board', async ({ page }) =
   await expect(layer).toBeHidden({ timeout: 15_000 });
 });
 
-test('a crab eats the numbers and a wave ends the new-puzzle scene', async ({ page }) => {
+test('the crabs eat the numbers and a wave ends the new-puzzle scene', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
@@ -741,11 +741,12 @@ test('a crab eats the numbers and a wave ends the new-puzzle scene', async ({ pa
   await page.locator('#scene-captions-toggle').check();
   await page.getByRole('button', { name: 'Done' }).click();
 
-  await pinShuffle(page, 'crab', 'solo');
+  await pinShuffle(page, 'crab', 'pair');
   await page.locator('#new-puzzle-button').click();
   const layer = page.locator('#paw-shuffle-layer');
   await expect(layer).toBeVisible({ timeout: 15_000 });
-  await expect(layer.locator('.crab-svg')).toHaveCount(1);
+  await expect(layer.locator('.crab.is-grumpy img')).toHaveCount(1);
+  await expect(layer.locator('.crab.is-pearl img')).toHaveCount(1);
   await expect(page.locator('#scene-caption')).toContainText('crab');
   expect(await layer.locator('.crab-crumb').count()).toBeGreaterThanOrEqual(1);
   expect(await layer.locator('.crab-discard').count()).toBeGreaterThanOrEqual(1);
@@ -791,18 +792,6 @@ test('the paint splash lands on the board at a win', async ({ page }) => {
   await solveBoard(page);
   await expect(page.locator('.paint-pool')).toHaveCount(3);
   expect(await page.locator('.paint-droplet').count()).toBeGreaterThanOrEqual(10);
-});
-
-test('the tile wave rolls across the board at a win', async ({ page }) => {
-  await openGame(page);
-  await page.locator('#settings-button').click();
-  await openSettingsSection(page, 'settings-play-title');
-  await page.locator('#win-effect').selectOption('wave');
-  await page.getByRole('button', { name: 'Done' }).click();
-
-  await pinWin(page, 'wave', 'roll');
-  await solveBoard(page);
-  expect(await page.locator('.wave-tile').count()).toBeGreaterThanOrEqual(24);
 });
 
 test('the picture reveal develops the finished mosaic into a framed print', async ({ page }) => {
@@ -998,6 +987,52 @@ test('the current daily card shows a check mark and no selected border', async (
   }));
   expect(style.shadow).toBe('none');
   expect(style.check).toContain('✓');
+});
+
+test('on a phone the name takes two lines and every icon stays beside it', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.brand-name')).toHaveText('Mowzer’s Mosaic');
+  for (const rem of ['100%', '150%', '200%']) {
+    await page.evaluate((size) => (document.documentElement.style.fontSize = size), rem);
+    for (const width of [320, 360, 375, 390, 412, 430]) {
+      await page.setViewportSize({ width, height: 780 });
+      const at = await page.evaluate(() => {
+        const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+        const name = box('.brand-name');
+        const second = box('.brand-second');
+        const icons = box('.header-actions');
+        return {
+          stacked: second.top > name.top + 8,
+          nameRight: name.right,
+          iconsLeft: icons.left,
+          iconsRight: icons.right,
+          header: box('.app-header').height,
+        };
+      });
+      const where = `${width}px at ${rem}`;
+      expect(at.stacked, where).toBe(true);
+      expect(at.nameRight, where).toBeLessThanOrEqual(at.iconsLeft);
+      expect(at.iconsRight, where).toBeLessThanOrEqual(width);
+      expect(at.header, where).toBeLessThanOrEqual(48);
+    }
+  }
+});
+
+test('the app icon stands in the top corner and on the welcome sheet', async ({ page }) => {
+  await openGame(page);
+  const icons = page.locator('.brand-mark img');
+  await expect(icons).toHaveCount(2);
+  for (const icon of await icons.all()) {
+    await expect(icon).toHaveAttribute('src', /icon\.svg/);
+    expect(await icon.evaluate(async (img: HTMLImageElement) => {
+      await img.decode();
+      return img.naturalWidth;
+    })).toBeGreaterThan(0);
+  }
+  // The same drawing as the tab icon.
+  const tab = await page.locator('link[rel="icon"]').getAttribute('href');
+  expect(tab).toContain((await icons.first().getAttribute("src"))!);
 });
 
 test('header icon faces match the brand tile and the calendar opens the daily board', async ({ page }) => {
@@ -1388,7 +1423,47 @@ test('Play holds the play controls, and Accessibility starts closed', async ({
   await expect(page.locator('#motion-toggle')).toBeVisible();
 });
 
+test('the animation tour numbers every animation and leaves the board alone', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await openGame(page);
+  await page.locator('.cell[data-index="3"]').click();
+  const before = await readPuzzle(page);
+  const marks = await page.locator('.cell').evaluateAll((cells) => cells.map((cell) => cell.getAttribute('aria-label')));
+  const icon = page.locator('#about-button');
+  const title = page.locator('.animation-tour-title');
+  const layer = page.locator('#paw-shuffle-layer');
+  await icon.click();
+  await expect(title).toContainText('#1 Cat arms');
+  await expect(layer).toHaveAttribute('data-variant', 'pair');
+  await icon.click();
+  await expect(title).toContainText('#2 Cat arms');
+  await expect(layer).toHaveAttribute('data-variant', 'ambush');
+  await expect(layer).toBeHidden({ timeout: 15_000 });
+  await expect(page.locator('.cell.is-knocked')).toHaveCount(0);
+
+  // Back past the first is the last one, a win, on a layer of its own.
+  const back = page.getByRole('button', { name: 'Previous animation' });
+  await back.click();
+  await back.click();
+  await expect(title).toContainText('Holiday sleigh and snow');
+  await expect(page.locator('.celebration-layer.is-preview')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Close the animation tour' }).click();
+  await expect(page.locator('.celebration-layer.is-preview')).toHaveCount(0);
+  await expect(title).toBeHidden();
+
+  expect((await readPuzzle(page)).seed).toBe(before.seed);
+  expect(
+    await page.locator('.cell').evaluateAll((cells) => cells.map((cell) => cell.getAttribute('aria-label'))),
+  ).toEqual(marks);
+  expect(errors).toEqual([]);
+});
+
 test('the tile icon opens About, with a note, Exit game and Close', async ({ page }) => {
+  // The animation tour has the icon for now.
+  await page.addInitScript(() => {
+    (window as { mowzerTour?: boolean }).mowzerTour = false;
+  });
   await openGame(page);
   const about = page.locator('#about-button');
   await about.click();
@@ -1572,7 +1647,7 @@ test('the calendar, Start puzzle and a replayed seed all play the new-puzzle ani
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
-  await page.locator('#shuffle-effect').selectOption('tiles');
+  await page.locator('#shuffle-effect').selectOption('paws');
   await page.getByRole('button', { name: 'Done' }).click();
   const layer = page.locator('#paw-shuffle-layer');
   const first = await page.evaluate(
@@ -1637,8 +1712,12 @@ const NEW_SCENES = [
   { kind: 'battle', variant: 'tanks-and-mechs', actor: '.battle-mech', caption: 'tanks' },
   { kind: 'roomba', variant: 'swap', actor: '.cat-vacuum', caption: 'swap rides' },
   { kind: 'perch', variant: 'kitten', actor: '.perch-cat', caption: 'kitten' },
+  { kind: 'toys', variant: 'mouse', actor: '.toy-mouse', caption: 'wind-up mouse' },
+  { kind: 'toys', variant: 'laser', actor: '.toy-laser', caption: 'laser dot' },
+  { kind: 'toys', variant: 'ball', actor: '.toy-ball', caption: 'jingle ball' },
   { kind: 'reef', variant: 'all-three', actor: '.reef-folk', caption: 'Under the sea' },
-  { kind: 'joust', variant: 'unseated', actor: '.joust-knight', caption: 'knights' },
+  { kind: 'joust', variant: 'unseated', actor: '.is-on-capybara', caption: 'capybaras' },
+  { kind: 'joust', variant: 'vacuum-tourney', actor: '.is-on-vacuum', caption: 'robot vacuums' },
 ] as const;
 
 for (const scene of NEW_SCENES) {

@@ -35,7 +35,6 @@ const BUILDERS: Builders = {
   fireworks: buildFireworks,
   stamp: buildStamp,
   splat: buildPaintSplash,
-  wave: buildTileWave,
   reveal: buildPictureReveal,
   balloons: buildBalloons,
   saucers: (ctx, variant) => playSaucerDance(ctx.layer, ctx.audio, variant, viewOf(ctx)),
@@ -418,50 +417,6 @@ ctx: CelebrationContext,
     splash.append(droplet);
   }
   ctx.layer.append(splash);
-}
-
-/**
- * A wave of small mosaic tiles rolls across the page, each one lifting and settling. It can
- * also spread from the middle to both sides, or roll across and then back.
- */
-function buildTileWave(ctx: CelebrationContext, variant: WinVariant<'wave'>): void {
-  const width = ctx.layer.clientWidth || window.innerWidth;
-  const height = ctx.layer.clientHeight || window.innerHeight;
-  const colors = ['var(--accent)', 'var(--filled)', 'var(--board)'];
-  // One band of tiles across the page. A short stagger per tile makes the crest travel.
-  const columns = clamp(Math.round(width / 52), 8, 26);
-  const step = width / columns;
-  const size = step * 0.66;
-  // Above the win sheet, so the whole crest stays in view.
-  const bandTop = height * 0.34;
-  const stagger = 50;
-  const middle = (columns - 1) / 2;
-  const crossing = columns * stagger + 350;
-  const passes = variant === 'there-and-back' ? 2 : 1;
-  for (let index = 0; index < 3 * columns * passes; index += 1) {
-    const pass = Math.floor(index / (3 * columns));
-    const row = Math.floor(index / columns) % 3;
-    const col = index % columns;
-    const order =
-      variant === 'from-the-middle' ? Math.abs(col - middle) * 1.6 : pass === 1 ? columns - 1 - col : col;
-    const tile = document.createElement('span');
-    tile.className = 'wave-tile';
-    tile.style.left = `${(col * step + (row % 2 === 1 ? step / 2 : 0)).toFixed(1)}px`;
-    tile.style.top = `${(bandTop + row * size * 0.9 - size / 2).toFixed(1)}px`;
-    tile.style.width = `${size.toFixed(1)}px`;
-    tile.style.height = `${size.toFixed(1)}px`;
-    tile.style.setProperty('--delay', `${Math.round(pass * crossing + order * stagger + row * stagger * 0.5)}ms`);
-    tile.style.setProperty('--tilt', `${(-14 + Math.random() * 28).toFixed(1)}deg`);
-    tile.style.setProperty('--lift', `${(size * (0.9 + row * 0.25)).toFixed(1)}px`);
-    tile.style.setProperty(
-      '--color',
-      colors[(col + row) % colors.length] ?? 'var(--accent)',
-    );
-    ctx.layer.append(tile);
-  }
-  for (let pass = 0; pass < passes; pass += 1) {
-    window.setTimeout(() => ctx.audio.playEffect('wave'), 140 + pass * crossing);
-  }
 }
 
 /**

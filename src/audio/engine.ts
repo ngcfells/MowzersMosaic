@@ -19,10 +19,10 @@ export type SceneSound =
   | 'servo'
   | 'clank'
   | 'splat'
-  | 'wave'
   | 'shutter'
   | 'chomp'
   | 'scuttle'
+  | 'jingle'
   | 'splash'
   | 'squeak'
   | 'burner'
@@ -30,7 +30,6 @@ export type SceneSound =
   | 'rotor'
   | 'rattle'
   | 'trumpet'
-  | 'splinter'
   | 'theremin';
 
 /** The real recordings, trimmed to one call each. Credits: public/sounds/CREDITS.txt. */
@@ -348,12 +347,6 @@ export class AudioEngine {
         this.glide(now, 0.14, 'sine', 300, 820, 0.075);
         this.glide(now + 0.015, 0.09, 'triangle', 700, 1180, 0.028);
         break;
-      case 'wave': // a wave of tiles rolling across the page
-        this.noiseBurst(now, 1.1, 'bandpass', 300, 1500, 0.11, 0.7, 0.45);
-        for (let step = 0; step < 8; step += 1) {
-          this.tone(300 + step * 48, now + 0.12 + step * 0.11, 0.16, 'triangle', 0.03);
-        }
-        break;
       case 'chomp': // a crab biting a number off a tile
         this.noiseBurst(now, 0.09, 'bandpass', 2600, 600, 0.18, 1.4, 0.002);
         this.glide(now, 0.09, 'triangle', 240, 90, 0.1);
@@ -363,6 +356,12 @@ export class AudioEngine {
         for (let step = 0; step < 3; step += 1) {
           this.noiseBurst(now + step * 0.055, 0.028, 'bandpass', 4200, 2800, 0.09, 2.6, 0.002);
           this.tone(1500 + step * 120, now + step * 0.055, 0.03, 'triangle', 0.022);
+        }
+        break;
+      case 'jingle': // the little bell inside a cat's ball
+        for (const [pitch, offset] of [[3136, 0], [3520, 0.05], [2960, 0.11]] as const) {
+          this.tone(pitch, now + offset, 0.2, 'sine', 0.04);
+          this.tone(pitch * 2.76, now + offset, 0.08, 'sine', 0.018);
         }
         break;
       case 'splash': // a wave breaking over the board
@@ -413,12 +412,6 @@ export class AudioEngine {
           this.tone(midiToFrequency(midi), now + offset, length, 'sawtooth', 0.045);
           this.tone(midiToFrequency(midi), now + offset, length, 'square', 0.02);
         }
-        break;
-      case 'splinter': // a wooden lance breaking on a shield
-        this.noiseBurst(now, 0.12, 'bandpass', 1500, 500, 0.4, 1, 0.002);
-        this.noiseBurst(now + 0.05, 0.2, 'bandpass', 3200, 1400, 0.14, 1.6, 0.003);
-        this.tone(520, now, 0.3, 'triangle', 0.09);
-        this.tone(1270, now + 0.004, 0.22, 'square', 0.025);
         break;
       case 'theremin': { // the saucers' dance tune
         const tune = [69, 72, 76, 74, 72, 76, 81, 79, 76, 72, 74, 69];

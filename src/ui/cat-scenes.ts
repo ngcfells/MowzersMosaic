@@ -16,7 +16,7 @@ import type { SoundCue, VoiceCue } from '../audio/engine';
 import { clamp, lerp } from '../math';
 import { claimNearest } from './flight';
 import { CAT_FACES, catSideSvg, catSitSvg, robotVacuumSvg, snickerMouseSvg } from './pets';
-import { animate, fixedBox, knockTile, tileCopy, type SceneStage, type SceneTile } from './scenes';
+import { animate, fixedBox, knockTile, suckTile, tileCopy, type SceneStage, type SceneTile } from './scenes';
 import type { ShuffleVariant } from './variants';
 
 type Random = () => number;
@@ -217,22 +217,8 @@ export function playRoombaScene(
     const vacuum = plan.vacuums[suck.vacuum];
     if (!tile || !cell || !vacuum) continue;
     taken.add(cell);
-    const copy = tileCopy(cell, tile);
-    layer.append(copy);
     const to = pointAt(vacuum.path, suck.at + 140);
-    const dx = to.x - tile.x;
-    const dy = to.y - vacuum.width * VACUUM_ASPECT * 0.3 - tile.y;
-    animate(
-      copy,
-      [
-        { transform: 'translate(0, 0) rotate(0deg) scale(1)', opacity: 1 },
-        { transform: `translate(${(dx * 0.6).toFixed(1)}px, ${(dy * 0.6).toFixed(1)}px) rotate(90deg) scale(0.55)`, opacity: 1, offset: 0.6 },
-        { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) rotate(200deg) scale(0.1)`, opacity: 0 },
-      ],
-      suck.at - 60,
-      260,
-      'ease-in',
-    );
+    suckTile(layer, cell, tile, { x: to.x, y: to.y - vacuum.width * VACUUM_ASPECT * 0.3 }, suck.at);
   }
   const start = 0;
   const span = plan.duration;

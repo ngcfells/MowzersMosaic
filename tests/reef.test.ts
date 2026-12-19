@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REEF_CAST, REEF_MS, REEF_SLEIGH_MS, SEA_FOLK, planReefScene, planReefSleigh, walk } from '../src/ui/reef';
+import { REEF_CAST, REEF_MS, REEF_SLEIGH_MS, SEA_FOLK, cheerPaths, planReefScene, planReefSleigh, walk } from '../src/ui/reef';
 import type { SceneStage } from '../src/ui/scenes';
 import { SHUFFLE_VARIANTS, WIN_VARIANTS } from '../src/ui/variants';
 
@@ -91,5 +91,19 @@ describe('under the sea', () => {
   it('walks at an even pace and waits where asked', () => {
     const path = walk([{ x: 0, y: 0 }, { x: 100, y: 0, pause: 500 }, { x: 200, y: 0 }], 0, 1500);
     expect(path.map((point) => point.at)).toEqual([0, 500, 1000, 1500]);
+  });
+});
+
+describe('three to cheer', () => {
+  it('keeps the crabs clear of the snail cat on any screen', () => {
+    for (const width of [320, 390, 800, 1920]) {
+      const cast = cheerPaths(['grumpy', 'snail', 'pearl'], { width, height: 600 }, () => 0.5, 7000, false);
+      const spots = cast.map((one) => {
+        const xs = one.path.slice(1, -1).map((point) => point.x);
+        return { left: Math.min(...xs) - one.width / 2, right: Math.max(...xs) + one.width / 2 };
+      });
+      expect(spots[0]!.right).toBeLessThanOrEqual(spots[1]!.left);
+      expect(spots[1]!.right).toBeLessThanOrEqual(spots[2]!.left);
+    }
   });
 });

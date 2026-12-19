@@ -802,6 +802,31 @@ function ufoFrames(ufo: UfoPlan, view: Size): Keyframe[] {
   return frames;
 }
 
+/** A tile sucked up into a robot vacuum whose mouth is at `to` when it gets there. */
+export function suckTile(
+  layer: HTMLElement,
+  cell: HTMLElement,
+  tile: SceneTile,
+  to: { x: number; y: number },
+  at: number,
+): void {
+  const copy = tileCopy(cell, tile);
+  layer.append(copy);
+  const dx = to.x - tile.x;
+  const dy = to.y - tile.y;
+  animate(
+    copy,
+    [
+      { transform: 'translate(0, 0) rotate(0deg) scale(1)', opacity: 1 },
+      { transform: `translate(${(dx * 0.6).toFixed(1)}px, ${(dy * 0.6).toFixed(1)}px) rotate(90deg) scale(0.55)`, opacity: 1, offset: 0.6 },
+      { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) rotate(200deg) scale(0.1)`, opacity: 0 },
+    ],
+    at - 60,
+    260,
+    'ease-in',
+  );
+}
+
 /** Knocks a copy of a tile off the board, away from where the blow came from. */
 export function knockTile(
   layer: HTMLElement,
@@ -1371,6 +1396,15 @@ export function planMechScene(
   return { variant, paints: [first, second], duration: MECH_MS, mechs, shots };
 }
 
+/** Swings a mech's legs as it walks: `count` strides of `ms` each. */
+export function stride(body: HTMLElement, from: number, ms: number, count: number): void {
+  for (const [index, leg] of Array.from(body.querySelectorAll('.mech-leg')).entries()) {
+    const swing = index === 0 ? 14 : -14;
+    const frames = [{ rotate: `${swing}deg` }, { rotate: `${-swing}deg` }, { rotate: `${swing}deg` }];
+    animate(leg, frames, from, ms, 'ease-in-out', count, 'none');
+  }
+}
+
 /** A mech, a dog at the controls behind the glass. */
 export function mechSvg(paint = 0): string {
   return (
@@ -1468,17 +1502,7 @@ export function playMechScene(
       'ease-in-out',
       steps,
     );
-    for (const [legIndex, leg] of Array.from(body.querySelectorAll('.mech-leg')).entries()) {
-      const swing = legIndex === 0 ? 14 : -14;
-      animate(
-        leg,
-        [{ rotate: `${swing}deg` }, { rotate: `${-swing}deg` }, { rotate: `${swing}deg` }],
-        index * 90,
-        (MECH_WALK_MS / steps) * 2,
-        'ease-in-out',
-        steps / 2,
-      );
-    }
+    stride(body, index * 90, (MECH_WALK_MS / steps) * 2, steps / 2);
   }
 
   for (const shot of plan.shots) {

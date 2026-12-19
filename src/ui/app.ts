@@ -112,6 +112,7 @@ import { byId } from './dom';
 import { Tour } from './tour';
 import { BoardZoom } from './board-zoom';
 import { ThemeEditor } from './theme-editor';
+import { TOUR_PICTURE, startAnimationTour, tourIsOn, type TourStop } from './animation-tour';
 import { playWinEffect } from './celebrations';
 import { VariantPicker, type ShuffleVariant } from './variants';
 import { SNICKER_CHANCE } from './cat-scenes';
@@ -248,7 +249,7 @@ const SHUFFLE_EFFECTS: Record<
   gust: { status: 'A gust of wind is blowing the leaves and tiles across the board…', drops: 2 },
   fish: { status: 'Fish are swimming across the board and nudging the tiles away…', drops: 4 },
   robot: { status: 'A robot arm is stacking the tiles into a neat pile…', drops: 0 },
-  crab: { status: 'A crab is eating the numbers and tossing the empty tiles away…', drops: 0 },
+  crab: { status: 'The grumpy crab is eating the numbers and tossing the empty tiles away…', drops: 0 },
   ufo: { status: 'Flying saucers are beaming the tiles up…', drops: 0 },
   mechs: { status: 'Two mechs are fighting over the board…', drops: 0 },
   checkers: { status: 'Two sides are playing checkers on the board…', drops: 0 },
@@ -258,12 +259,12 @@ const SHUFFLE_EFFECTS: Record<
   biplanes: { status: 'Biplanes are buzzing the board and blowing the tiles off…', drops: 0 },
   helicopters: { status: 'Helicopters are winching the tiles away…', drops: 0 },
   battle: { status: 'A battle is raging over the board…', drops: 0 },
-  joust: { status: 'Two knights are jousting across the board…', drops: 0 },
+  joust: { status: 'Two cat knights on capybaras are jousting with feather toys…', drops: 0 },
   roomba: { status: 'Cats on robot vacuums are cleaning the tiles off the board…', drops: 0 },
   perch: { status: 'A cat is sitting on the board, knocking the tiles off…', drops: 0 },
+  toys: { status: 'A cat is chasing a toy over the board…', drops: 0 },
   reef: { status: 'The board has sunk to the bottom of the sea…', drops: 0 },
   sleigh: { status: 'A sleigh is flying over, dropping presents on the board…', drops: 0 },
-  tiles: { status: 'The tiles are flying…', drops: 2 },
 };
 
 /** What a variant shows, where the effect's own line does not say it. Keyed "effect:variant". */
@@ -292,7 +293,8 @@ const VARIANT_STATUS: Record<string, string> = {
   'fish:chase': 'A shark is chasing small fish across the board…',
   'robot:line': 'A robot arm is setting the tiles down in a line…',
   'robot:toss': 'A robot arm is lifting tiles and dropping them off the board…',
-  'crab:pair': 'Two crabs are eating the numbers and tossing the empty tiles away…',
+  'crab:pearl': 'The pearl crab is eating the numbers and tossing the empty tiles away…',
+  'crab:pair': 'The grumpy crab and the pearl crab are eating the numbers and tossing the empty tiles away…',
   'crab:hungry': 'A very hungry crab is rushing to eat the numbers…',
   'mechs:lasers': 'Two mechs are fighting over the board with lasers…',
   'mechs:missiles': 'Two mechs are firing missiles over the board…',
@@ -305,13 +307,16 @@ const VARIANT_STATUS: Record<string, string> = {
   'hippos:two': 'Two big hippos are racing to eat the tiles…',
   'hippos:marbles': 'The tiles are marbles, and four hungry hippos want them all…',
   'hippos:giant': 'One giant hippo is eating the board…',
-  'hippos:kitties': 'Four hungry cats are pouncing on clockwork mice…',
+  'hippos:kitties': 'Four hungry cats are gobbling up clockwork mice…',
   'roomba:solo': 'A cat on a robot vacuum is cleaning the tiles off the board…',
   'roomba:pair': 'Two cats on robot vacuums are cleaning the tiles off the board…',
   'roomba:swap': 'Two cats on robot vacuums bump into each other and swap rides…',
   'perch:one': 'A cat is sitting on the board, knocking the tiles off one by one…',
   'perch:two': 'Two cats are sitting on the board, knocking the tiles off…',
   'perch:kitten': 'A cat is teaching its kitten to knock the tiles off the board…',
+  'toys:mouse': 'A cat is chasing a wind-up mouse over the board…',
+  'toys:laser': 'A cat is chasing a red laser dot over the board…',
+  'toys:ball': 'A cat is batting a jingle ball around the board…',
   'reef:crab': 'Under the sea, a grumpy crab is scuttling across the board, snapping at the tiles…',
   'reef:pearl': 'Under the sea, the pearl crab is flinging her pearls at the tiles…',
   'reef:snail': 'Under the sea, the snail cat is gliding across the board, and the tiles float away…',
@@ -329,9 +334,11 @@ const VARIANT_STATUS: Record<string, string> = {
   'battle:biplanes-and-mechs': 'Cats in biplanes are fighting dogs in mechs over the board…',
   'battle:tanks-and-mechs': 'Dogs in tanks are fighting dogs in mechs over the board…',
   'battle:everyone': 'The cats of the air are fighting the dogs on the ground over the board…',
-  'joust:unseated': 'Two knights are jousting, and one is in for a fall…',
-  'joust:tourney': 'Four knights are jousting in a tourney…',
-  'joust:cat-knights': 'Two cat knights on capybaras are jousting with feather toys…',
+  'joust:unseated': 'Two cat knights on capybaras are jousting, and one is in for a fall…',
+  'joust:tourney': 'Four cat knights on capybaras are jousting in a tourney…',
+  'joust:vacuum-passes': 'Two cat knights on robot vacuums are jousting with feather toys…',
+  'joust:vacuum-unseated': 'Two cat knights on robot vacuums are jousting, and one is in for a fall…',
+  'joust:vacuum-tourney': 'Four cat knights on robot vacuums are jousting in a tourney…',
   'sleigh:crossing': 'Two sleighs are crossing over the board, dropping presents…',
   'sleigh:blizzard': 'A sleigh is flying through a blizzard, dropping presents on the board…',
 };
@@ -437,6 +444,9 @@ export class MosaicApp {
   private shuffleTimer = 0;
   private settleTimer = 0;
   private pendingShufflePuzzle: Puzzle | null = null;
+  /** Animation tour: the layer a win plays on, and when it is cleared away. */
+  private previewLayer: HTMLElement | null = null;
+  private previewTimer = 0;
   private hintsUsed = 0;
   private runStats = { mistakes: 0, moves: 0, checksUsed: 0 };
   private statsTracked = true;
@@ -1028,9 +1038,17 @@ export class MosaicApp {
       });
     }
 
-    this.aboutButton.addEventListener('click', () =>
-      this.openDialog(this.aboutDialog, '#about-title'),
-    );
+    // Animation tour (temporary): the icon plays the next animation instead of opening About.
+    if (tourIsOn()) {
+      startAnimationTour(this.aboutButton, document.querySelector<HTMLElement>('.brand-copy')!, {
+        play: (stop) => this.previewAnimation(stop),
+        stop: () => this.clearPreview(),
+      });
+    } else {
+      this.aboutButton.addEventListener('click', () =>
+        this.openDialog(this.aboutDialog, '#about-title'),
+      );
+    }
     this.aboutExit.addEventListener('click', () => this.exitGame());
     this.goodbyeBack.addEventListener('click', () => this.leaveGoodbye());
     this.goodbyeScreen.addEventListener('keydown', (event) => {
@@ -2342,7 +2360,7 @@ export class MosaicApp {
     this.leftUnfinished = this.shouldConfirmNew();
     this.cancelPendingBoardPress();
     this.finishMultiSelect();
-    this.clearShuffle();
+    this.clearPreview();
     this.clearBoardSettle();
     this.cancelPrefetch();
     this.clearHint();
@@ -2497,8 +2515,8 @@ export class MosaicApp {
     let kind = choice === 'random'
       ? pickRandomShuffleEffect(Math.random, boardGamesFit)
       : choice;
-    // A small board keeps its usual animation if a board game was chosen for it.
-    if (!boardGamesFit && (kind === 'checkers' || kind === 'chess')) kind = 'tiles';
+    // A board too small for the board game that was chosen gets an everyday animation.
+    if (!boardGamesFit && (kind === 'checkers' || kind === 'chess')) kind = pickRandomShuffleEffect();
     if (!shuffle || !this.game || this.reducedMotion() || kind === 'none') {
       // With no board to clear away yet, the new tiles still ripple in.
       this.commitNewPuzzle(puzzle, shuffle && !this.game && kind !== 'none');
@@ -2507,8 +2525,6 @@ export class MosaicApp {
     // A game left half done for a new one: the mice laugh at that, now and then.
     const abandoned = this.leftUnfinished && !this.settings.holidayTheme;
     this.leftUnfinished = false;
-    const effect = SHUFFLE_EFFECTS[kind];
-    const token = this.generationToken;
     this.clearShuffle();
     this.pendingShufflePuzzle = puzzle;
     this.overlay.hidden = true;
@@ -2520,7 +2536,15 @@ export class MosaicApp {
         }
       }, 80);
     }
+    // Tests can set window.mowzerMice to the chance they want (0 or 1).
+    const miceChance = (window as { mowzerMice?: number }).mowzerMice ?? SNICKER_CHANCE;
+    const laugh = abandoned && Math.random() < miceChance;
+    this.playShuffle(laugh ? 'snicker' : kind, () => this.commitNewPuzzle(puzzle, true));
+  }
 
+  /** Plays one animation over the board, and then `finish`, which shows the next board. */
+  private playShuffle(kind: keyof typeof SHUFFLE_EFFECTS | 'snicker', finish: () => void): void {
+    const token = this.generationToken;
     const view: Size = {
       width: document.documentElement.clientWidth || window.innerWidth,
       height: document.documentElement.clientHeight || window.innerHeight,
@@ -2530,19 +2554,13 @@ export class MosaicApp {
       this.board.getBoundingClientRect(),
       this.viewport.getBoundingClientRect(),
     );
-    // Tests can set window.mowzerMice to the chance they want (0 or 1).
-    const miceChance = (window as { mowzerMice?: number }).mowzerMice ?? SNICKER_CHANCE;
-    if (abandoned && Math.random() < miceChance) {
-      this.playScene('snicker', puzzle, token, view);
-      return;
-    }
     if (isSceneKind(kind)) {
-      this.playScene(kind, puzzle, token, view);
+      this.playScene(kind, token, view, finish);
       return;
     }
     const variant = this.variants.shuffle(kind);
     this.nameVariant(kind, variant);
-    // The gust and the fish cross the board. The cat and the tiles pick any side.
+    // The gust and the fish cross the board. The cat picks any side.
     const across = kind === 'gust' || kind === 'fish';
     const side: ShuffleDirection = Math.random() < 0.5 ? 'left' : 'right';
     const direction: ShuffleDirection = across
@@ -2562,11 +2580,9 @@ export class MosaicApp {
     const tank =
       kind === 'fish' ? planFishTank(side, area, Math.random, variant as ShuffleVariant<'fish'>) : null;
     const total = Math.max(SHUFFLE_MS, gust?.duration ?? 0, tank?.duration ?? 0);
-    const pattern = kind === 'tiles' ? (variant as ShuffleVariant<'tiles'>) : 'wave';
-    const drops = pattern === 'popcorn' ? 6 : effect.drops;
     const field = actors.length > 0 ? new SweepField(actors) : null;
-    const knocked = this.addFallingTiles(drops, direction, field, total);
-    const large = this.prepareTileBat(direction, field, area, knocked, total, pattern);
+    const knocked = this.addFallingTiles(SHUFFLE_EFFECTS[kind].drops, direction, field, total);
+    const large = this.prepareTileBat(direction, field, area, knocked, total);
     for (const actor of actors) mountSweepActor(this.shuffleLayer, actor);
     this.board.style.setProperty('--shuffle-total', `${SHUFFLE_MS}ms`);
     // A longer effect keeps the old board in view until its last moments.
@@ -2581,19 +2597,14 @@ export class MosaicApp {
       playFishTank(this.shuffleLayer, tank);
       this.playCues(tank.sounds, token);
     } else {
-      // A swish for each swipe of the paws; the tiles whoosh off alone.
-      this.playCues(
-        kind === 'paws'
-          ? [150, 700, 1250].map((at) => ({ at, sound: 'swish' as const }))
-          : [{ at: 100, sound: 'whoosh' as const }],
-        token,
-      );
+      // A swish for each swipe of the paws.
+      this.playCues([150, 700, 1250].map((at) => ({ at, sound: 'swish' as const })), token);
     }
 
     this.shuffleTimer = window.setTimeout(() => {
       if (token !== this.generationToken) return;
       this.clearShuffle();
-      this.commitNewPuzzle(puzzle, true);
+      finish();
     }, total);
   }
 
@@ -2612,9 +2623,9 @@ export class MosaicApp {
    */
   private playScene(
     kind: SceneKind,
-    puzzle: Puzzle,
     token: number,
     view: Size,
+    finish: () => void,
   ): void {
     const rect = this.viewport.getBoundingClientRect();
     const table: Box = {
@@ -2666,7 +2677,7 @@ export class MosaicApp {
     this.shuffleTimer = window.setTimeout(() => {
       if (token !== this.generationToken) return;
       this.clearShuffle();
-      this.commitNewPuzzle(puzzle, true);
+      finish();
       // The smoke the fight ended with is swapped, in the same frame, for one that thins out
       // over the new board (which may be a different size from the old one).
       if (kind === 'mechs') {
@@ -2785,7 +2796,7 @@ export class MosaicApp {
         if (!picks.includes(hit) && apart(hit.rect, picks)) picks.push(hit);
       }
     }
-    // No limb (flying tiles), or it missed: knock tiles off at an even pace instead.
+    // No limb (the gust and the fish), or it missed: knock tiles off at an even pace instead.
     const pace = total / SHUFFLE_MS;
     const gap = Math.min(560, (SHUFFLE_MS - 900) / count);
     const spare = pool.filter(({ cell }) => !picks.some((pick) => pick.cell === cell));
@@ -2870,7 +2881,6 @@ export class MosaicApp {
     area: Box,
     knocked: ReadonlySet<HTMLElement>,
     total: number,
-    pattern: ShuffleVariant<'tiles'>,
   ): boolean {
     const game = this.game;
     if (!game) return false;
@@ -2933,7 +2943,7 @@ export class MosaicApp {
       let dx: number;
       let dy: number;
       let strength: number;
-      let lift = 1;
+      let lift: number;
       const touch = field?.touch(
         rect.left + rect.width / 2,
         rect.top + rect.height / 2,
@@ -2948,7 +2958,7 @@ export class MosaicApp {
         strength = touch.strength;
         lift = 1 + 0.05 * strength;
       } else {
-        // Flying tiles: a wave runs across the board from one side.
+        // The gust and the fish: a wave runs across the board from one side.
         const axis = horizontal
           ? width > 1 ? x / (width - 1) : 0
           : height > 1 ? y / (height - 1) : 0;
@@ -2960,29 +2970,6 @@ export class MosaicApp {
         dy = (forward.y + forward.x * sideways) / length;
         strength = 0.5 + hash * 0.4;
         lift = 1.08;
-        if (pattern === 'ripple') {
-          // Rings spread from the middle and push the tiles outward.
-          const outX = x - (width - 1) / 2;
-          const outY = y - (height - 1) / 2;
-          const reach = Math.hypot(outX, outY);
-          delay = 100 + (reach / Math.max(1, Math.hypot(width, height) / 2)) * 1200;
-          dx = reach > 0 ? outX / reach : 0;
-          dy = reach > 0 ? outY / reach : -1;
-          lift = 1.14;
-        } else if (pattern === 'diagonal') {
-          const slant = (x / Math.max(1, width - 1) + y / Math.max(1, height - 1)) / 2;
-          const way = direction === 'right' || direction === 'bottom' ? -1 : 1;
-          delay = 100 + (way === 1 ? slant : 1 - slant) * 1200;
-          dx = way * Math.SQRT1_2;
-          dy = way * Math.SQRT1_2;
-        } else if (pattern === 'popcorn') {
-          // Every tile hops when it feels like it.
-          delay = 80 + Math.random() * 1400;
-          dx = (hash - 0.5) * 0.8;
-          dy = -1;
-          strength = 1 + hash;
-          lift = 1.2;
-        }
       }
       const push = rect.width * (0.12 + 0.26 * strength);
       cell.classList.add('is-batted');
@@ -4593,6 +4580,45 @@ export class MosaicApp {
       sheetOpen: () => this.winDialog.open,
     });
     return effect;
+  }
+
+  /**
+   * Animation tour: plays one animation over the board in play, which comes back as it was.
+   * Returns why not when it cannot.
+   */
+  private previewAnimation(stop: TourStop): string | null {
+    if (!this.game || this.newPuzzleButton.disabled) return 'Wait for the new puzzle first.';
+    if (this.reducedMotion()) return 'Turn off Reduce Motion/Animations first.';
+    this.clearPreview();
+    this.clearBoardSettle();
+    if (stop.kind !== 'snicker') this.variants.force(stop.variant);
+    if (stop.when === 'new puzzle') {
+      this.playShuffle(stop.kind, () => this.startBoardSettle());
+      return null;
+    }
+    const layer = document.createElement('div');
+    layer.className = 'celebration-layer is-preview';
+    layer.setAttribute('aria-hidden', 'true');
+    document.body.append(layer);
+    this.previewLayer = layer;
+    const variant = this.variants.win(stop.kind);
+    layer.dataset.effect = stop.kind;
+    layer.dataset.variant = variant;
+    playWinEffect(stop.kind, variant, {
+      layer,
+      audio: this.audio,
+      puzzle: TOUR_PICTURE,
+      sheetOpen: () => true,
+    });
+    this.previewTimer = window.setTimeout(() => this.clearPreview(), 11_000);
+    return null;
+  }
+
+  private clearPreview(): void {
+    this.clearShuffle();
+    window.clearTimeout(this.previewTimer);
+    this.previewLayer?.remove();
+    this.previewLayer = null;
   }
 
   /** Reload the exact same board, with the new-puzzle animation. */

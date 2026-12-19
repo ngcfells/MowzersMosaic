@@ -1,6 +1,6 @@
 /**
  * Drawings used by more than one scene: the animals and people the saucers beam up, and the
- * balloons, biplanes, knights and hippos of their own scenes. Original artwork. Everything
+ * balloons, biplanes and hippos of their own scenes. Original artwork. Everything
  * faces right unless it says otherwise. `critter-limb` parts swing about their top.
  */
 
@@ -86,17 +86,75 @@ const ENVELOPES = [
   ['#23518f', '#f4a340'],
 ] as const;
 
-/** A striped hot-air balloon with a basket; 80 x 120, the basket's floor at the bottom. */
-export function hotAirSvg(paint: number): string {
-  const [one, two] = ENVELOPES[paint % ENVELOPES.length] ?? ENVELOPES[0];
+const ENVELOPE = 'M40 2 C64 2 78 20 78 41 C78 60 62 72 53 84 L27 84 C18 72 2 60 2 41 C2 20 16 2 40 2 Z';
+
+/** A plain envelope in one colour, with a pattern on it and the outline over the pattern's ends. */
+function envelope(fill: string, pattern: string): string {
   return (
-    '<svg viewBox="0 0 80 120" aria-hidden="true" focusable="false">' +
+    `<path d="${ENVELOPE}" fill="${fill}"/>${pattern}` +
+    `<path d="${ENVELOPE}" fill="none" stroke="${INK}" stroke-width="1.5"/>`
+  );
+}
+
+/** Bold stripes from top to bottom. */
+function stripes(one: string, two: string): string {
+  return (
+    `<path d="M40 2 C52 8 57 22 57 41 C57 60 51 72 47 84 L33 84 C29 72 23 60 23 41 C23 22 28 8 40 2 Z" fill="${two}"/>` +
+    `<path d="M40 2 C45 10 47 24 47 41 C47 60 45 72 43 84 L37 84 C35 72 33 60 33 41 C33 24 35 10 40 2 Z" fill="${one}"/>`
+  );
+}
+
+/** A balloon in the shape of a cat's head, ears and all. */
+function catHeadEnvelope(paint: number): string {
+  const coat = catCoat(paint);
+  return (
+    `<path d="M14 62 L27 84 L53 84 L66 62 Z" fill="${coat.fur}" stroke="${coat.line}" stroke-width="2" stroke-linejoin="round"/>` +
+    catFace(40, 44, 35, coat)
+  );
+}
+
+/** The cat balloons: two heads, a paw print, tabby and calico fur, and a ball of yarn. */
+const CAT_ENVELOPES: readonly (() => string)[] = [
+  () => catHeadEnvelope(0),
+  () => envelope('#2a7f9e', stripes('#2a7f9e', '#f2f4e8') + pawBadge(40, 41, 25, 'cat')),
+  () =>
+    envelope(
+      '#b1b0ab',
+      '<path d="M34 3 L36 22 L40 5 L44 22 L46 3 Z M6 26 L27 32 L3 36 Z M2 43 L25 46 L5 53 Z M9 59 L28 60 L17 69 Z ' +
+        'M74 26 L53 32 L77 36 Z M78 43 L55 46 L75 53 Z M71 59 L52 60 L63 69 Z M33 84 L36 70 L40 82 L44 70 L47 84 Z" fill="#5d5c57"/>',
+    ),
+  () => catHeadEnvelope(3),
+  () =>
+    envelope(
+      '#fbf7ef',
+      '<path d="M40 2 C58 2 70 12 75 26 C66 38 52 34 47 24 C43 16 34 12 40 2 Z M5 53 C16 46 28 54 27 66 L22 76 C14 69 8 62 5 53 Z" fill="#de8a3d"/>' +
+        '<path d="M3 32 C6 20 14 10 24 6 C32 14 30 26 20 32 C14 36 8 36 3 32 Z M76 52 C66 46 50 50 50 62 C50 70 56 74 60 75 C68 67 74 61 76 52 Z" fill="#3a3532"/>',
+    ),
+  () =>
+    envelope(
+      '#e0567e',
+      '<path d="M8 24 C28 12 54 12 72 24 M3 36 C26 22 56 22 77 36 M3 48 C26 34 54 34 77 48 M14 12 C34 26 48 50 48 83 M6 24 C26 36 38 56 38 83 M3 44 C16 52 26 66 28 83 ' +
+        'M66 12 C70 34 64 60 52 82" fill="none" stroke="#a83258" stroke-width="2" stroke-linecap="round"/>' +
+        '<path d="M66 66 C76 72 66 80 74 88 C80 95 70 100 75 108" fill="none" stroke="#e0567e" stroke-width="2.4" stroke-linecap="round"/>',
+    ),
+];
+
+/**
+ * A hot-air balloon with a basket; 80 x 120, the basket's floor at the bottom. `index` is its
+ * place among those in the air: every other one, the first included, is a cat balloon, and no
+ * two of those are alike.
+ */
+export function hotAirSvg(paint: number, index: number): string {
+  const [one, two] = ENVELOPES[paint % ENVELOPES.length] ?? ENVELOPES[0];
+  const cat = index % 2 === 0 ? CAT_ENVELOPES[(paint - index / 2) % CAT_ENVELOPES.length] : undefined;
+  return (
+    `<svg ${cat ? 'class="cat-balloon" ' : ''}viewBox="0 0 80 120" aria-hidden="true" focusable="false">` +
     `<path d="M27 82 L32 103 M53 82 L48 103 M36 84 L36 103 M44 84 L44 103" stroke="${INK}" stroke-width="1" fill="none"/>` +
     '<path class="balloon-flame" d="M40 76 C34 86 37 94 40 95 C43 94 46 86 40 76 Z" fill="#ffb627"/>' +
-    `<path d="M40 2 C64 2 78 20 78 41 C78 60 62 72 53 84 L27 84 C18 72 2 60 2 41 C2 20 16 2 40 2 Z" fill="${one}" stroke="${INK}" stroke-width="1.5"/>` +
-    `<path d="M40 2 C52 8 57 22 57 41 C57 60 51 72 47 84 L33 84 C29 72 23 60 23 41 C23 22 28 8 40 2 Z" fill="${two}"/>` +
-    `<path d="M40 2 C45 10 47 24 47 41 C47 60 45 72 43 84 L37 84 C35 72 33 60 33 41 C33 24 35 10 40 2 Z" fill="${one}"/>` +
-    '<path d="M12 34 C13 20 22 11 31 8" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="3" stroke-linecap="round"/>' +
+    (cat
+      ? cat()
+      : envelope(one, stripes(one, two)) +
+        '<path d="M12 34 C13 20 22 11 31 8" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="3" stroke-linecap="round"/>') +
     `<rect x="26" y="81" width="28" height="4.5" rx="2" fill="${two}" stroke="${INK}" stroke-width="1"/>` +
     '<circle cx="36" cy="100" r="3.4" fill="#e3ab7e"/><circle cx="45" cy="99.4" r="3.4" fill="#8d5a3a"/>' +
     `<path d="M30 103 L50 103 L48 118 C48 120 32 120 32 118 Z" fill="#a4703f" stroke="${INK}" stroke-width="1.4"/>` +
@@ -175,58 +233,6 @@ export function helicopterSvg(paint: number): string {
     pawBadge(65, 26.4, 8.4, 'cat') +
     `<rect class="heli-rotor" x="16" y="1" width="113" height="4" rx="2" fill="rgba(45,45,45,0.75)"/>` +
     '<ellipse class="heli-tail-rotor" cx="9" cy="19" rx="10" ry="10" fill="rgba(60,60,60,0.35)"/>' +
-    '</svg>'
-  );
-}
-
-/* ---------------------------------------------------------------- knights */
-
-const HERALDRY = [
-  ['#b3202c', '#f4d35e', '#5b3a26'],
-  ['#1f4e9c', '#f1f1ea', '#d9d2c5'],
-  ['#1f7a4d', '#f7c548', '#3a2c25'],
-  ['#5d3a8e', '#e9e3f5', '#a8734a'],
-] as const;
-
-/** A horse in its colours; 150 x 120. The rider is drawn apart, so it can be thrown. */
-export function warHorseSvg(paint: number): string {
-  const [one, two, coat] = HERALDRY[paint % HERALDRY.length] ?? HERALDRY[0];
-  return (
-    '<svg viewBox="0 0 150 120" aria-hidden="true" focusable="false">' +
-    `<g stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">` +
-    '<path d="M24 58 C6 58 2 76 8 92 C14 82 16 74 28 70 Z" fill="#2c1f18"/>' +
-    `<path class="horse-leg" d="M30 84 L14 104 L8 116 L17 116 L24 106 L42 90 Z" fill="${coat}"/>` +
-    `<path class="horse-leg" d="M40 86 L34 106 L26 117 L36 117 L44 106 L52 88 Z" fill="${coat}"/>` +
-    `<path class="horse-leg" d="M92 86 L112 100 L124 112 L130 105 L118 92 L102 82 Z" fill="${coat}"/>` +
-    `<path class="horse-leg" d="M86 88 L98 106 L106 118 L114 113 L106 100 L97 85 Z" fill="${coat}"/>` +
-    `<path d="M22 56 C30 48 90 48 104 54 L110 88 L96 98 L84 90 L70 99 L56 90 L42 99 L28 90 Z" fill="${one}"/>` +
-    `<path d="M92 60 L108 22 L128 28 L114 76 Z" fill="${one}"/>` +
-    `<path d="M106 22 C112 12 124 14 130 22 L144 38 C144 47 134 48 128 41 L112 36 Z" fill="${coat}"/>` +
-    `<path d="M108 20 L122 15 L134 32 L120 34 Z" fill="#c9ced6"/>` +
-    `<path d="M110 18 L110 7 L118 14 Z" fill="${coat}"/></g>` +
-    `<path d="M36 52 L48 95 M62 50 L70 97 M86 51 L90 93" stroke="${two}" stroke-width="6" fill="none"/>` +
-    `<circle cx="124" cy="25" r="2.2" fill="${INK}"/>` +
-    '</svg>'
-  );
-}
-
-/** The knight alone, drawn on the same 150 x 120 as the horse, lance couched. */
-export function knightSvg(paint: number): string {
-  const [one, two] = HERALDRY[paint % HERALDRY.length] ?? HERALDRY[0];
-  return (
-    '<svg viewBox="0 0 150 120" aria-hidden="true" focusable="false">' +
-    `<g stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">` +
-    '<path d="M62 46 L76 50 L82 76 L90 80 L88 84 L74 82 L66 58 Z" fill="#aab2bd"/>' +
-    '<path d="M52 18 C62 12 78 14 80 26 L78 52 L54 52 Z" fill="#c9ced6"/>' +
-    `<path d="M56 24 L78 24 L77 48 L56 48 Z" fill="${two}"/>` +
-    `<path d="M58 -14 C50 -26 36 -22 30 -10 C42 -14 48 -8 56 -6 Z" fill="${one}"/>` +
-    '<path d="M54 -2 C54 -16 80 -16 82 -2 L82 12 C76 18 60 18 55 12 Z" fill="#d8dde4"/>' +
-    '<path d="M66 0 L83 0 M72 4 L72 13 M77 4 L77 13" fill="none"/>' +
-    '<g class="knight-lance"><path class="knight-lance-tip" d="M112 33 L176 29 L176 33 L112 39 Z" ' +
-    `fill="${two}"/><path d="M40 36 L112 33 L112 39 L40 42 Z" fill="${one}"/>` +
-    '<path d="M78 28 L88 35 L78 45 Z" fill="#8b939e"/></g>' +
-    `<path d="M74 26 L98 26 C99 44 92 54 86 58 C79 54 73 44 74 26 Z" fill="${one}"/>` +
-    `<path d="M86 27 L86 56 M75 38 L97 38" stroke="${two}" stroke-width="5"/></g>` +
     '</svg>'
   );
 }

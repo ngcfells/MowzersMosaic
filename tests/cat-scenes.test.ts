@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { hotAirSvg } from '../src/ui/critters';
+import { catKnightSvg, catTopSvg } from '../src/ui/pets';
 import { BATTLE_SIDES, CATS_WIN, beatenTeam } from '../src/ui/battle';
 import {
   PERCH_MS,
@@ -9,6 +11,7 @@ import {
   planSnickerScene,
   pointAt,
 } from '../src/ui/cat-scenes';
+import { planToysScene, TOYS_MS } from '../src/ui/cat-toys';
 import type { SceneStage } from '../src/ui/scenes';
 import { SHUFFLE_VARIANTS } from '../src/ui/variants';
 
@@ -122,6 +125,30 @@ describe('cats on the board', () => {
   });
 });
 
+describe('a cat and its toys', () => {
+  it('chases each toy over the board, knocks tiles once each, and leaves with it', () => {
+    for (const variant of SHUFFLE_VARIANTS.toys) {
+      for (const place of STAGES) {
+        for (let seed = 1; seed <= 20; seed += 1) {
+          const plan = planToysScene(place, seeded(seed), variant);
+          expectOnce(plan.knocks.map((knock) => knock.tile));
+          expect(plan.knocks.length).toBeGreaterThan(12);
+          for (const knock of plan.knocks) expect(knock.at).toBeLessThan(TOYS_MS - 880);
+          for (const path of [plan.toy.path, plan.cat.path]) {
+            for (let index = 1; index < path.length; index += 1) {
+              expect(path[index]!.at).toBeGreaterThanOrEqual(path[index - 1]!.at);
+            }
+            const last = path[path.length - 1]!;
+            expect(last.at).toBeLessThanOrEqual(TOYS_MS);
+            expect(last.x < 0 || last.x > place.view.width).toBe(true);
+          }
+          expect(plan.bats).toHaveLength(variant === 'ball' ? 8 : 0);
+        }
+      }
+    }
+  });
+});
+
 describe('the mice who laugh at an unfinished game', () => {
   it('opens a spread of clues as doors, then shuts them before the board is swapped', () => {
     expect(SNICKER_CHANCE).toBe(0.25);
@@ -141,5 +168,36 @@ describe('the mice who laugh at an unfinished game', () => {
     }
     // No clues on screen, no mice.
     expect(planSnickerScene(STAGES[0]!, [], seeded(1)).mice).toHaveLength(0);
+  });
+});
+
+describe('the hungry cats', () => {
+  it('open their mouths the way the hippos do', () => {
+    for (let paint = 0; paint < 7; paint += 1) {
+      expect(catTopSvg(paint)).toContain('class="hippo-snout"');
+    }
+  });
+});
+
+describe('cat knights', () => {
+  it('gives each of the four a coat of its own', () => {
+    const tails = [0, 1, 2, 3].map((paint) => /stroke="(#\w+)" stroke-width="3.6"/.exec(catKnightSvg(paint))?.[1]);
+    expect(new Set(tails).size).toBe(4);
+    expect(tails).not.toContain(undefined);
+  });
+});
+
+describe('cat balloons', () => {
+  it('are at least half of those in the air, and all different', () => {
+    for (let first = 0; first < 6; first += 1) {
+      for (const count of [3, 4, 5, 7]) {
+        const all = Array.from({ length: count }, (_, index) => hotAirSvg(first + index, index));
+        const cats = all.filter((svg) => svg.includes('cat-balloon'));
+        expect(cats.length).toBe(Math.ceil(count / 2));
+        // Compared without the parts every balloon has.
+        const looks = cats.map((svg) => svg.split('<rect x="26"')[0]);
+        expect(new Set(looks).size).toBe(cats.length);
+      }
+    }
   });
 });

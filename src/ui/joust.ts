@@ -1,22 +1,22 @@
 /**
- * Knights jousting over the board (new puzzle). Two knights gallop at each other along a
- * striped barrier; their lances break on the shields in the middle, and the hooves send the
- * tiles flying.
+ * Cat knights jousting over the board (new puzzle). Two cats ride at each other along a
+ * striped barrier, tilting with long poles that have feather toys on the end. The toys burst
+ * into feathers in the middle, and the steeds clear the tiles along the way.
  *
- * Variants: the lances break and both ride back for another pass; one knight is knocked off
- * his horse and the winner rides back with the lance held high; a tourney, with two pairs
- * on two barriers; or cat knights riding capybaras, tilting with long poles that have feather
- * toys on the end. One cat is knocked off, and lands on its feet.
+ * Variants: the toys break and both ride back for another pass; one cat is knocked off, lands
+ * on its feet, and the winner rides back with its pole held high; or a tourney, with two pairs
+ * on two barriers. Each comes on capybaras, whose feet kick the tiles up, and on robot
+ * vacuums, which suck them up.
  *
  * The planner is pure, so the timing can be tested.
  */
 import type { SoundCue, VoiceCue } from '../audio/engine';
 import { clamp, lerp } from '../math';
-import { knightSvg, warHorseSvg } from './critters';
-import { capybaraSvg, catKnightSvg } from './pets';
+import { VACUUM_SEAT, capybaraSvg, catKnightSvg, joustVacuumSvg } from './pets';
 import {
   claimNearest,
   followPath,
+  pathAt,
   playKnocks,
   sceneActor,
   type PathPoint,
@@ -25,8 +25,8 @@ import {
 import {
   type SceneStage,
   animate,
-  blastAt,
   fixedBox,
+  suckTile,
 } from './scenes';
 import type { ShuffleVariant } from './variants';
 
@@ -41,22 +41,23 @@ export interface KnightRide {
   path: PathPoint[];
   /** When its lance strikes, or null on a ride with nobody to meet. */
   strikeAt: number | null;
-  /** This knight is knocked off as it is struck. */
+  /** This cat is knocked off as it is struck. */
   falls: boolean;
   /** Rides with the lance held up. */
   salute: boolean;
-  /** A cat knight on a capybara. */
-  cat: boolean;
 }
 
 export interface JoustPlan {
   variant: JoustVariant;
+  steed: 'capybara' | 'vacuum';
   duration: number;
   rides: KnightRide[];
   /** The middle of each barrier. */
   barriers: { y: number; left: number; right: number; height: number }[];
   clashes: { x: number; y: number; at: number }[];
   knocks: SceneKnock[];
+  /** Tiles sucked up by a vacuum, when, and by which ride. */
+  sucked: { tile: number; at: number; ride: number }[];
   sounds: SoundCue[];
   voices: VoiceCue[];
 }
@@ -74,7 +75,8 @@ export function planJoustScene(
   const board = stage.board ?? table;
   const boardWidth = table.right - table.left;
   const boardHeight = table.bottom - table.top;
-  const tourney = variant === 'tourney';
+  const vacuums = variant.startsWith('vacuum-');
+  const tourney = variant === 'tourney' || variant === 'vacuum-tourney';
   const width = clamp(boardWidth * (tourney ? 0.36 : 0.46), tourney ? 110 : 130, 250);
   const height = width * KNIGHT_ASPECT;
   const middle = (board.left + board.right) / 2;
@@ -84,13 +86,9 @@ export function planJoustScene(
   const barriers: JoustPlan['barriers'] = [];
   const clashes: JoustPlan['clashes'] = [];
   const knocks: SceneKnock[] = [];
+  const sucked: JoustPlan['sucked'] = [];
   const sounds: SoundCue[] = [{ at: 0, sound: 'trumpet' }];
-  const cats = variant === 'cat-knights';
-  const voices: VoiceCue[] = [
-    cats
-      ? { at: 350, voice: 'cat', rate: 1.2 + random() * 0.15, level: 0.5 }
-      : { at: 350, voice: 'horse', rate: 0.95 + random() * 0.15, level: 0.5 },
-  ];
+  const voices: VoiceCue[] = [{ at: 350, voice: 'cat', rate: 1.2 + random() * 0.15, level: 0.5 }];
   const paints = Math.floor(random() * 4);
   const loserFacing: 1 | -1 = random() < 0.5 ? 1 : -1;
 
@@ -113,51 +111,54 @@ export function planJoustScene(
     for (let step = 0; step <= strides; step += 1) {
       const along = step / strides;
       const beat = step % 2 === 0;
+      // A capybara bounds along; a vacuum glides, with a slight wobble.
       path.push({
         at: lerp(start, start + RIDE_MS, along),
         x: lerp(fromX, toX, along),
-        y: y - (beat ? 0 : height * 0.05),
-        turn: (beat ? -1.5 : 2) * facing,
+        y: y - (beat || vacuums ? 0 : height * 0.05),
+        turn: (vacuums ? (beat ? -0.5 : 0.5) : beat ? -1.5 : 2) * facing,
       });
     }
-    // The lance reaches out ahead, so it strikes just before the two are level.
+    // The pole reaches out ahead, so it strikes just before the two are level.
     const speed = Math.abs(toX - fromX) / RIDE_MS;
     const middleAt = start + (Math.abs(middle - fromX) / Math.abs(toX - fromX)) * RIDE_MS;
     const strikeAt = meets ? Math.round(middleAt - (width * 0.42) / speed) : null;
-    const made: KnightRide = { facing, paint, width, path, strikeAt, falls, salute: !meets, cat: cats };
+    const made: KnightRide = { facing, paint, width, path, strikeAt, falls, salute: !meets };
     rides.push(made);
-    // Hooves: the tiles along the track go as the horse gets to them.
+    // The tiles along the track go as the steed gets to them.
     const row = groundOf(lane, facing);
     const count = tourney ? 5 : 7;
-    for (let hoof = 0; hoof < count; hoof += 1) {
-      const x = lerp(board.left, board.right, (hoof + 0.2 + random() * 0.6) / count);
+    for (let step = 0; step < count; step += 1) {
+      const x = lerp(board.left, board.right, (step + 0.2 + random() * 0.6) / count);
       const tile = claimNearest(tiles, taken, x, row + (random() - 0.5) * height * 0.5, height * 0.8);
       const spot = tiles[tile];
       if (!spot) continue;
-      const at = start + (Math.abs(spot.x - fromX) / Math.abs(toX - fromX)) * RIDE_MS;
-      knocks.push({ tile, at: Math.round(at), fromX: spot.x - facing * 10 });
+      const at = Math.round(start + (Math.abs(spot.x - fromX) / Math.abs(toX - fromX)) * RIDE_MS);
+      if (vacuums) sucked.push({ tile, at, ride: rides.length - 1 });
+      else knocks.push({ tile, at, fromX: spot.x - facing * 10 });
     }
     return made;
+  };
+
+  /** Paws drumming over the board, or the whirr of the motors. */
+  const canter = (at: number, rate: number, level: number) => {
+    if (vacuums) sounds.push({ at, sound: 'hum' });
+    else voices.push({ at, voice: 'gallop', rate, level });
   };
 
   const pass = (lane: number, start: number, swap: boolean, paint: number, falls: 0 | 1 | -1) => {
     const one = ride(lane, swap ? -1 : 1, paint, start, true, falls === (swap ? -1 : 1));
     ride(lane, swap ? 1 : -1, paint + 1, start, true, falls === (swap ? 1 : -1));
     const at = one.strikeAt ?? start;
-    const y = lane - height * 0.66;
+    const y = lane - height * (0.66 - (vacuums ? VACUUM_SEAT : 0));
     clashes.push({ x: middle, y, at });
-    if (cats) {
-      // Feather toys meet with a swish; the unseated cat yowls and lands lightly.
-      sounds.push({ at, sound: 'swish' }, { at: at + 10, sound: 'clank' });
-      if (falls !== 0) {
-        voices.push({ at: at + 40, voice: 'cat', rate: 0.95, level: 0.6 });
-        sounds.push({ at: at + 760, sound: 'thud' });
-      }
-    } else {
-      sounds.push({ at, sound: 'splinter' }, { at: at + 10, sound: 'clank' });
-      if (falls !== 0) sounds.push({ at: at + 620, sound: 'thud' }, { at: at + 660, sound: 'clank' });
+    // Feather toys meet with a swish; the unseated cat yowls and lands lightly.
+    sounds.push({ at, sound: 'swish' }, { at: at + 10, sound: 'clank' });
+    if (falls !== 0) {
+      voices.push({ at: at + 40, voice: 'cat', rate: 0.95, level: 0.6 });
+      sounds.push({ at: at + 760, sound: 'thud' });
     }
-    voices.push({ at: start + 100, voice: 'gallop', rate: (cats ? 1.25 : 1) + random() * 0.12, level: cats ? 0.5 : 0.75 });
+    canter(start + 100, 1.25 + random() * 0.12, 0.5);
     for (let shock = 0; shock < 4; shock += 1) {
       const tile = claimNearest(tiles, taken, middle, lane, boardWidth * 0.3);
       if (tile >= 0) knocks.push({ tile, at: at + shock * 35, fromX: middle });
@@ -175,15 +176,15 @@ export function planJoustScene(
   } else {
     const lane = table.top + boardHeight * 0.68;
     barrier(lane);
-    const unseated = variant === 'unseated' || cats;
+    const unseated = variant === 'unseated' || variant === 'vacuum-unseated';
     pass(lane, 0, false, paints, unseated ? loserFacing : 0);
     const again = RIDE_MS + REST_MS;
     if (unseated) {
-      // The winner left by the far side and comes back from there, lance in the air.
+      // The winner left by the far side and comes back from there, pole in the air.
       const winner = loserFacing === 1 ? -1 : 1;
       ride(lane, winner === 1 ? -1 : 1, winner === 1 ? paints : paints + 1, again, false, false);
       sounds.push({ at: again, sound: 'trumpet' });
-      voices.push({ at: again, voice: 'gallop', rate: 0.95, level: 0.6 });
+      canter(again, 1.2, 0.45);
     } else {
       pass(lane, again, true, paints, 0);
     }
@@ -191,29 +192,32 @@ export function planJoustScene(
   const last = Math.max(...rides.map((each) => each.path[each.path.length - 1]?.at ?? 0));
   return {
     variant,
+    steed: vacuums ? 'vacuum' : 'capybara',
     duration: Math.round(last + 80),
     rides,
     barriers,
     clashes,
     knocks,
+    sucked,
     sounds: sounds.sort((a, b) => a.at - b.at),
     voices: voices.sort((a, b) => a.at - b.at),
   };
 }
 
-function playRide(layer: HTMLElement, ride: KnightRide): void {
+function playRide(layer: HTMLElement, ride: KnightRide, steed: JoustPlan['steed']): void {
   const height = ride.width * KNIGHT_ASPECT;
-  const mount = ride.cat ? capybaraSvg(ride.paint) : warHorseSvg(ride.paint);
-  const { element, frame } = sceneActor(ride.cat ? 'joust-knight is-cat' : 'joust-knight', ride.width, height, mount, ride.facing);
+  const mount = steed === 'vacuum' ? joustVacuumSvg(ride.paint) : capybaraSvg(ride.paint);
+  const { element, frame } = sceneActor(`joust-knight is-on-${steed}`, ride.width, height, mount, ride.facing);
   const rider = document.createElement('div');
   rider.className = 'joust-rider';
-  rider.innerHTML = ride.cat ? catKnightSvg(ride.paint) : knightSvg(ride.paint);
+  if (steed === 'vacuum') rider.style.top = `${(VACUUM_SEAT * 100).toFixed(1)}%`;
+  rider.innerHTML = catKnightSvg(ride.paint);
   frame.append(rider);
   layer.append(element);
   followPath(element, ride.path, ride.width, height);
   const start = ride.path[0]?.at ?? 0;
   const span = (ride.path[ride.path.length - 1]?.at ?? 0) - start;
-  for (const [index, leg] of Array.from(frame.querySelectorAll('.horse-leg')).entries()) {
+  for (const [index, leg] of Array.from(frame.querySelectorAll('.mount-leg')).entries()) {
     const swing = index < 2 ? 26 : -26;
     animate(
       leg,
@@ -233,9 +237,9 @@ function playRide(layer: HTMLElement, ride: KnightRide): void {
   if (tip) {
     animate(tip, [{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '14px -30px' }], ride.strikeAt, 120);
   }
-  if (ride.falls && ride.cat) {
+  if (ride.falls) {
     // Knocked off backwards, a twist in the air, and down on all four feet behind the
-    // capybara, which runs on without it. Then it saunters off, as if it meant to.
+    // steed, which runs on without it. Then it saunters off, as if it meant to.
     animate(
       rider,
       [
@@ -247,21 +251,6 @@ function playRide(layer: HTMLElement, ride: KnightRide): void {
       ],
       ride.strikeAt,
       1300,
-    );
-    return;
-  }
-  if (ride.falls) {
-    // Thrown back over the horse's tail; the horse gallops on without him.
-    animate(
-      rider,
-      [
-        { transform: 'translate(0, 0) rotate(0deg)', opacity: 1, easing: 'cubic-bezier(0.2, 0.6, 0.5, 1)' },
-        { transform: 'translate(-70%, -60%) rotate(-80deg)', opacity: 1, offset: 0.4, easing: 'cubic-bezier(0.5, 0, 0.8, 0.5)' },
-        { transform: 'translate(-150%, 45%) rotate(-200deg)', opacity: 1, offset: 0.85 },
-        { transform: 'translate(-185%, 45%) rotate(-200deg)', opacity: 0 },
-      ],
-      ride.strikeAt,
-      950,
     );
     return;
   }
@@ -307,18 +296,23 @@ export function playJoustScene(
     );
   }
   playKnocks(layer, plan.knocks, stage, cells, taken);
+  for (const suck of plan.sucked) {
+    const tile = stage.tiles[suck.tile];
+    const cell = cells[suck.tile];
+    const ride = plan.rides[suck.ride];
+    if (!tile || !cell || !ride) continue;
+    taken.add(cell);
+    const under = pathAt(ride.path, suck.at + 140);
+    suckTile(layer, cell, tile, { x: under.x, y: under.y + ride.width * KNIGHT_ASPECT * 0.42 }, suck.at);
+  }
   // The far knight of a pair goes behind the near one.
-  for (const ride of [...plan.rides].sort((a, b) => a.facing - b.facing)) playRide(layer, ride);
-  const feathers = plan.variant === 'cat-knights';
+  for (const ride of [...plan.rides].sort((a, b) => a.facing - b.facing)) playRide(layer, ride, plan.steed);
   for (const clash of plan.clashes) {
-    if (!feathers) blastAt(layer, clash.x, clash.y, 90, clash.at);
     for (let shard = 0; shard < 14; shard += 1) {
       const length = 8 + ((shard * 7) % 16);
-      // Feather toys burst into a flurry of feathers rather than splinters.
-      const piece = feathers
-        ? fixedBox('scene-actor joust-feather', clash.x, clash.y, length + 6, 7)
-        : fixedBox('scene-actor joust-splinter', clash.x, clash.y, length, 4);
-      if (feathers) piece.dataset.color = String(shard % 3);
+      // The feather toys burst into a flurry of feathers.
+      const piece = fixedBox('scene-actor joust-feather', clash.x, clash.y, length + 6, 7);
+      piece.dataset.color = String(shard % 3);
       layer.append(piece);
       const angle = -Math.PI * (0.05 + (0.9 * shard) / 13);
       const reach = 50 + ((shard * 37) % 70);

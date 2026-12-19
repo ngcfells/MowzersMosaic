@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BATTLE_MS, BATTLE_SIDES, planBattleScene } from '../src/ui/battle';
+import { BATTLE_MS, BATTLE_SIDES, MECH_TURN_MS, planBattleScene } from '../src/ui/battle';
 import { planCheckersScene, planChessScene } from '../src/ui/board-games';
 import { planCatArms } from '../src/ui/cat-arm';
 import { planCrabScene } from '../src/ui/crab';
@@ -330,15 +330,34 @@ describe('battles', () => {
   });
 });
 
+describe('mechs in a battle', () => {
+  it('stand while they turn round, then walk off the way they came', () => {
+    each(['tanks-and-mechs'] as const, (variant, place, random) => {
+      for (const unit of planBattleScene(place, random, variant).units) {
+        if (unit.kind !== 'mech') continue;
+        const [before, turned, gone] = unit.path.slice(-3);
+        expect(turned!.at - before!.at).toBe(MECH_TURN_MS);
+        expect(turned!.x).toBeCloseTo(before!.x);
+        expect(Math.sign(gone!.x - turned!.x)).toBe(-unit.facing);
+      }
+    });
+  });
+});
+
 describe('jousting', () => {
-  it('rides two knights at each other, and only unhorses one where it should', () => {
+  it('rides cat knights at each other, and only unhorses one where it should', () => {
     each(SHUFFLE_VARIANTS.joust, (variant, place, random) => {
       const plan = planJoustScene(place, random, variant);
-      expect(plan.rides.filter((ride) => ride.falls)).toHaveLength(variant === 'two-passes' ? 0 : 1);
-      expect(plan.clashes).toHaveLength(variant === 'unseated' || variant === 'cat-knights' ? 1 : 2);
-      expect(plan.rides.some((ride) => ride.salute)).toBe(variant === 'unseated' || variant === 'cat-knights');
-      expectOnce(plan.knocks.map((knock) => knock.tile), place);
-      expect(plan.knocks.length).toBeGreaterThan(8);
+      expect(plan.rides.filter((ride) => ride.falls)).toHaveLength(variant.endsWith('passes') ? 0 : 1);
+      expect(plan.clashes).toHaveLength(variant.endsWith('unseated') ? 1 : 2);
+      expect(plan.rides.some((ride) => ride.salute)).toBe(variant.endsWith('unseated'));
+      const vacuums = variant.startsWith('vacuum-');
+      expect(plan.steed).toBe(vacuums ? 'vacuum' : 'capybara');
+      // Vacuums suck the tiles up; capybaras kick them.
+      expect(plan.sucked.length > 0).toBe(vacuums);
+      const cleared = [...plan.knocks, ...plan.sucked].map((entry) => entry.tile);
+      expectOnce(cleared, place);
+      expect(cleared.length).toBeGreaterThan(8);
       for (const ride of plan.rides) {
         expectInOrder(ride.path);
         expectOffScreen(ride.path, ride.width, place);

@@ -201,25 +201,51 @@ export function catSideSvg(paint: number): string {
 }
 
 /**
- * A cat seen from above, facing up, for the hungry-cat game: 100 x 140 like the hippos, its
- * body running on far below so it still reaches the edge on a long lunge. Its front paws are
- * the `cat-paws` group, which reaches forward to pin a mouse.
+ * A cat seen from above, facing up, for the hungry-cat game: built like `hippoSvg` (100 x 140,
+ * a body that runs on far below, a `hippo-snout` that folds back to open the mouth), so the
+ * hippos' moves fit it. We look down on its back: nose in front, ears and stripes behind.
  */
 export function catTopSvg(paint: number): string {
   const coat = catCoat(paint);
+  const pale = coat.muzzle ?? coat.fur;
   const stroke = `stroke="${coat.line}" stroke-width="2.4" stroke-linejoin="round"`;
-  const paw = (x: number) =>
-    `<rect x="${x - 7}" y="18" width="14" height="46" rx="7" fill="${coat.muzzle ?? coat.fur}" ${stroke}/>` +
-    `<ellipse cx="${x}" cy="18" rx="10" ry="9" fill="${coat.muzzle ?? coat.fur}" ${stroke}/>` +
-    `<path d="M${x - 4} 12 L${x - 4} 17 M${x} 10.5 L${x} 16 M${x + 4} 12 L${x + 4} 17" stroke="${coat.line}" stroke-width="1.4" stroke-linecap="round"/>`;
+  const stripes = (d: string, width: number) =>
+    coat.mark
+      ? `<path d="${d}" fill="none" stroke="${coat.mark}" stroke-width="${width}" stroke-linecap="round"/>`
+      : '';
+  const ear = (side: 1 | -1) => {
+    const x = (dx: number) => 50 + side * dx;
+    return (
+      `<path d="M${x(40)} 88 L${x(50)} 128 L${x(14)} 114 Z" fill="${coat.mark ?? coat.fur}" ${stroke}/>` +
+      `<path d="M${x(37)} 98 L${x(43)} 120 L${x(23)} 112 Z" fill="#e9a3ad"/>`
+    );
+  };
+  const eye = (x: number) =>
+    `<ellipse cx="${x}" cy="82" rx="9" ry="10" fill="#b9d25a" ${stroke}/>` +
+    `<ellipse cx="${x}" cy="79" rx="2.8" ry="6.4" fill="${INK}"/>`;
+  let back = '';
+  for (let y = 146; y < 420; y += 24) back += `M22 ${y + 8} Q36 ${y} 44 ${y + 2} M78 ${y + 8} Q64 ${y} 56 ${y + 2} `;
   return (
     '<svg viewBox="0 0 100 140" aria-hidden="true" focusable="false">' +
-    `<path d="M16 66 C8 100 6 160 6 220 L6 1500 L94 1500 L94 220 C94 160 92 100 84 66 Z" fill="${coat.fur}" ${stroke}/>` +
-    (coat.mark
-      ? `<path d="M30 96 L70 96 M26 118 L74 118 M24 140 L76 140 M22 162 L78 162" stroke="${coat.mark}" stroke-width="6" stroke-linecap="round"/>`
-      : '') +
-    `<g class="cat-paws">${paw(24)}${paw(76)}</g>` +
-    catFace(50, 62, 24, coat) +
+    `<path d="M22 104 C8 130 5 170 5 220 L5 1500 L95 1500 L95 220 C95 170 92 130 78 104 Z" fill="${coat.fur}" ${stroke}/>` +
+    stripes(back.trim(), 6) +
+    `<path d="M17 78 L17 34 C17 14 34 8 50 8 C66 8 83 14 83 34 L83 78 Z" fill="${pale}" ${stroke}/>` +
+    '<path d="M24 76 L24 35 C24 20 37 14 50 14 C63 14 76 20 76 35 L76 76 Z" fill="#8e2f43"/>' +
+    '<path d="M35 76 L35 42 C35 29 65 29 65 42 L65 76 Z" fill="#f08a9b"/>' +
+    `<path d="M29 28 L33 13 L39 23 Z M61 23 L67 13 L71 28 Z" fill="#fffdf2" stroke="${coat.line}" stroke-width="1.4" stroke-linejoin="round"/>` +
+    '<g class="hippo-snout">' +
+    `<path d="M26 25 L-6 14 M25 31 L-9 29 M26 37 L-6 43 M74 25 L106 14 M75 31 L109 29 M74 37 L106 43" stroke="${coat.line}" stroke-width="1.6" stroke-linecap="round"/>` +
+    `<path d="M11 86 L13 44 C14 18 32 6 50 6 C68 6 86 18 87 44 L89 86 Z" fill="${coat.fur}" ${stroke}/>` +
+    `<ellipse cx="37" cy="27" rx="15" ry="14" fill="${pale}"/><ellipse cx="63" cy="27" rx="15" ry="14" fill="${pale}"/>` +
+    `<path d="M41 10 C44 6 56 6 59 10 L50 20 Z" fill="#e88a93" stroke="${coat.line}" stroke-width="1.6" stroke-linejoin="round"/>` +
+    stripes('M38 58 L38 48 M50 60 L50 44 M62 58 L62 48', 5) +
+    '</g>' +
+    ear(-1) +
+    ear(1) +
+    `<path d="M11 82 C11 66 89 66 89 82 L86 106 C84 126 16 126 14 106 Z" fill="${coat.fur}" ${stroke}/>` +
+    stripes('M38 100 L38 114 M50 96 L50 117 M62 100 L62 114', 5) +
+    eye(31) +
+    eye(69) +
     '</svg>'
   );
 }
@@ -247,6 +273,23 @@ export function clockworkMouseSvg(tint: number): string {
   );
 }
 
+/** A cat's jingle ball: a slotted plastic ball with the bell showing through. 40 x 40. */
+export function jingleBallSvg(tint: number): string {
+  const colors = ['#e2574c', '#3f8fd2', '#8e5bc0', '#3fa66b', '#e08a2c'] as const;
+  const color = colors[((tint % colors.length) + colors.length) % colors.length]!;
+  const slot = (turn: number) =>
+    `<path d="M20 5 C25 8 25 13 20 15 C15 13 15 8 20 5 Z" fill="#3a2a22" transform="rotate(${turn} 20 20)"/>`;
+  return (
+    '<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">' +
+    `<circle cx="20" cy="20" r="18" fill="${color}" stroke="#33271f" stroke-width="2"/>` +
+    [0, 72, 144, 216, 288].map(slot).join('') +
+    '<circle cx="20" cy="20" r="5.5" fill="#f2c14b" stroke="#7a5a14" stroke-width="1.4"/>' +
+    '<path d="M16.5 20 L23.5 20" stroke="#7a5a14" stroke-width="1.4" stroke-linecap="round"/>' +
+    '<path d="M7 14 C9 9 12 6 15 5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity="0.6"/>' +
+    '</svg>'
+  );
+}
+
 const TABARDS = [
   ['#b3202c', '#f4d35e'],
   ['#1f4e9c', '#f1f1ea'],
@@ -255,8 +298,8 @@ const TABARDS = [
 ] as const;
 
 /**
- * A capybara in its colours, the cat knights' steed: 150 x 120 like the war horse, facing
- * right, its short legs the `horse-leg` parts that gallop.
+ * A capybara in its colours, one of the cat knights' steeds: 150 x 120, facing right, its
+ * short legs the `mount-leg` parts that gallop.
  */
 export function capybaraSvg(paint: number): string {
   const [one, two] = TABARDS[((paint % TABARDS.length) + TABARDS.length) % TABARDS.length]!;
@@ -264,7 +307,7 @@ export function capybaraSvg(paint: number): string {
   const dark = '#6e4a2c';
   const stroke = `stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
   const leg = (x: number, shade: string) =>
-    `<path class="horse-leg" d="M${x - 6} 88 L${x + 6} 88 L${x + 5} 114 L${x - 6} 114 Z" fill="${shade}" ${stroke}/>`;
+    `<path class="mount-leg" d="M${x - 6} 88 L${x + 6} 88 L${x + 5} 114 L${x - 6} 114 Z" fill="${shade}" ${stroke}/>`;
   return (
     '<svg viewBox="0 0 150 120" aria-hidden="true" focusable="false">' +
     leg(34, dark) +
@@ -283,13 +326,39 @@ export function capybaraSvg(paint: number): string {
 }
 
 /**
- * A cat knight on the same 150 x 120 as the capybara: a plumed helm between its ears, a
+ * A robot vacuum dressed for the joust, the cat knights' other steed: 150 x 120, facing right,
+ * with a saddle, a striped cloth in the knight's colours and a sweeping brush out in front
+ * (`vacuum-brush`). The rider sits `VACUUM_SEAT` lower than on a capybara.
+ */
+export function joustVacuumSvg(paint: number): string {
+  const [one, two] = TABARDS[((paint % TABARDS.length) + TABARDS.length) % TABARDS.length]!;
+  const stroke = `stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
+  return (
+    '<svg viewBox="0 0 150 120" aria-hidden="true" focusable="false">' +
+    `<g class="vacuum-brush"><path d="M128 108 L146 116 M128 108 L150 110 M128 108 L138 118" ${stroke}/></g>` +
+    `<svg x="4" y="68" width="138" height="47" viewBox="0 0 100 34">${robotVacuumShapes(paint)}</svg>` +
+    `<path d="M38 72 C50 68 92 68 104 72 L107 96 L98 103 L89 96 L80 103 L71 96 L62 103 L53 96 L44 103 L35 96 Z" fill="${one}" ${stroke}/>` +
+    `<path d="M50 72 L48 96 M71 70 L71 94 M92 72 L94 96" stroke="${two}" stroke-width="5"/>` +
+    `<path d="M48 70 C46 60 54 62 58 65 L82 65 C88 60 94 60 92 70 Z" fill="#7a4a2a" ${stroke}/>` +
+    '</svg>'
+  );
+}
+
+/** How much lower a knight sits on a vacuum than on a capybara, as a share of the drawing's height. */
+export const VACUUM_SEAT = 16 / 120;
+
+/** The knights' coats, one for each tabard, so no two in a joust look alike. */
+const KNIGHT_COATS = [1, 0, 5, 3] as const;
+
+/**
+ * A cat knight on the same 150 x 120 as its steed: a plumed helm between its ears, a
  * shield, and for a lance a very long pole with a feather toy dangling from the end (the
  * `knight-lance` group; the feathers are `knight-lance-tip`).
  */
 export function catKnightSvg(paint: number): string {
-  const [one, two] = TABARDS[((paint % TABARDS.length) + TABARDS.length) % TABARDS.length]!;
-  const coat = catCoat(paint + 1);
+  const pick = ((paint % TABARDS.length) + TABARDS.length) % TABARDS.length;
+  const [one, two] = TABARDS[pick]!;
+  const coat = catCoat(KNIGHT_COATS[pick]!);
   const stroke = `stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
   return (
     '<svg viewBox="0 0 150 120" aria-hidden="true" focusable="false">' +
@@ -341,17 +410,19 @@ export function catSitSvg(paint: number): string {
 
 /** A round robot vacuum seen from the side, with a little light and wheels: 100 x 34. */
 export function robotVacuumSvg(tint: number): string {
+  return `<svg viewBox="0 0 100 34" aria-hidden="true" focusable="false">${robotVacuumShapes(tint)}</svg>`;
+}
+
+function robotVacuumShapes(tint: number): string {
   const shells = ['#3a3f47', '#e9e9e4', '#5b6f8a', '#8a4b5b'] as const;
   const shell = shells[((tint % shells.length) + shells.length) % shells.length]!;
   return (
-    '<svg viewBox="0 0 100 34" aria-hidden="true" focusable="false">' +
     `<g stroke="${INK}" stroke-width="1.6" stroke-linejoin="round">` +
     '<circle cx="22" cy="29" r="4.4" fill="#232323"/><circle cx="78" cy="29" r="4.4" fill="#232323"/>' +
     `<path d="M4 14 C4 6 96 6 96 14 L96 24 C96 30 4 30 4 24 Z" fill="${shell}"/>` +
     '<path d="M4 20 L96 20 L96 24 C96 30 4 30 4 24 Z" fill="#2a2d33"/>' +
     '<ellipse cx="50" cy="10" rx="20" ry="2.6" fill="rgba(255,255,255,0.35)" stroke="none"/></g>' +
-    '<circle class="vacuum-light" cx="88" cy="15" r="2.2" fill="#6be38a"/>' +
-    '</svg>'
+    '<circle class="vacuum-light" cx="88" cy="15" r="2.2" fill="#6be38a"/>'
   );
 }
 

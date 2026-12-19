@@ -342,7 +342,7 @@ export function playHotAirWin(layer: HTMLElement, audio: AudioEngine, view: Size
       enterAt + 7200 - near * 2400,
       16,
     );
-    const { element, frame } = sceneActor('hot-air', width, height, hotAirSvg(firstPaint + index));
+    const { element, frame } = sceneActor('hot-air', width, height, hotAirSvg(firstPaint + index, index));
     layer.append(element);
     followPath(element, path, width, height);
     flicker(frame, 8000);

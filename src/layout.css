@@ -42,7 +42,6 @@ body {
 .brand-mark {
   width: 36px;
   height: 36px;
-  padding: 3px;
   border-radius: 10px;
 }
 
@@ -439,8 +438,15 @@ main {
     height: 36px;
   }
 
+  /* The name on two lines, so the icons fit beside it. The size stops growing where
+     the two lines, or the icons, would run out of room. */
   .brand-name {
-    font-size: min(1.1rem, 22px);
+    font-size: min(1.1rem, 4.9vw, 20px);
+    line-height: 1.05;
+  }
+
+  .brand-second {
+    display: block;
   }
 
   /* The bottom bar as two columns: Hint and Check over New puzzle on the left, the
@@ -519,13 +525,15 @@ main {
   }
 }
 
-@media (max-width: 380px) {
-  .brand-name {
-    font-size: min(1rem, 20px);
+/* The narrowest phones: slightly narrower icon buttons keep the top bar on one line. */
+@media (max-width: 350px) {
+  .app-header {
+    gap: 4px;
   }
 
-  .header-actions {
-    gap: 0;
+  .header-actions .icon-button {
+    width: 38px;
+    min-width: 38px;
   }
 }
 
@@ -704,4 +712,54 @@ main {
 
 .scene-caption[hidden] {
   display: none;
+}
+
+/* ---- Animation tour (temporary, src/ui/animation-tour.ts): the number over the name ---- */
+.celebration-layer.is-preview {
+  z-index: 45;
+}
+
+.animation-tour {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(340px, calc(100vw - 60px));
+  min-height: 44px;
+  overflow: hidden;
+  border: 2px solid var(--accent);
+  border-radius: 12px;
+  background: var(--page);
+  color: var(--ink);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+.animation-tour[hidden] {
+  display: none;
+}
+
+.animation-tour button {
+  flex: none;
+  min-width: 36px;
+  padding: 2px 6px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1.3rem;
+  cursor: pointer;
+}
+
+.animation-tour .animation-tour-title {
+  flex: 0 1 auto;
+  display: grid;
+  align-content: center;
+  text-align: left;
+  font-size: 0.95rem;
+  line-height: 1.2;
+}
+
+.animation-tour-title span {
+  font-size: 0.8rem;
 }

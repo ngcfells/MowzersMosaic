@@ -1,5 +1,5 @@
 /*
- * Animations: the new-puzzle shuffle (kitty arms, flying tiles) and the
+ * Animations: the new-puzzle shuffle (kitty arms, scenes) and the
  * win celebrations (confetti, stars, fireworks, sparkles).
  *
  * Timing is kept in step with SHUFFLE_MS in src/ui/app.ts (2600 ms). The board dims
@@ -16,7 +16,7 @@
   animation: board-shuffle-out var(--shuffle-total, 2600ms) linear var(--shuffle-wait, 0ms) both;
 }
 
-/* Only the tiles a limb (or the wave) reaches are animated; the rest sit still. */
+/* Only the tiles a limb (or the wind) reaches are animated; the rest sit still. */
 .board.is-shuffling:not(.is-shuffling-large) .cell.is-batted {
   animation: tile-bat 1000ms linear var(--shuffle-delay, 0ms) both;
 }
@@ -1515,177 +1515,20 @@
 /* ---------- Shuffle: crab feast (src/ui/crab.ts) ---------- */
 
 .paw-shuffle-layer {
-  --crab-shell-1: color-mix(in srgb, #e0693f 88%, var(--page));
-  --crab-shell-2: color-mix(in srgb, #b8402a 82%, var(--page));
-  --crab-claw: color-mix(in srgb, #ef8a5c 86%, var(--page));
-  --crab-leg: color-mix(in srgb, #c4522f 84%, var(--page));
   --sea-1: color-mix(in srgb, #2b7f92 84%, var(--page));
   --sea-2: color-mix(in srgb, #5fb3bc 76%, var(--page));
 }
 
-.crab {
-  position: absolute;
-  left: 0;
-  top: 0;
-  z-index: 1;
-  opacity: 0;
-  pointer-events: none;
-  will-change: transform, opacity;
-}
-
-.crab-hop,
-.crab-wiggle {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-/* The crab rocks a little as it walks. */
-.crab-wiggle {
-  animation: crab-bob 600ms ease-in-out infinite alternate;
-}
-
-.crab-svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  filter: drop-shadow(0 6px 6px rgb(0 0 0 / 22%));
-}
-
-.crab-shell {
-  fill: var(--crab-shell-1);
-  stroke: var(--crab-shell-2);
-  stroke-width: 2.5;
-}
-
-.crab-ridge {
-  stroke: color-mix(in srgb, var(--crab-shell-2) 72%, transparent);
-  stroke-width: 3;
-  stroke-linecap: round;
-  opacity: 0.55;
-}
-
-.crab-spot {
-  fill: var(--crab-shell-2);
-  opacity: 0.5;
-}
-
-.crab-arm {
-  fill: none;
-  stroke: var(--crab-shell-2);
-  stroke-width: 7;
-  stroke-linecap: round;
-}
-
-.crab-pincer {
-  fill: var(--crab-claw);
-  stroke: var(--crab-shell-2);
-  stroke-width: 2;
-}
-
-.crab-leg {
-  fill: none;
-  stroke: var(--crab-leg);
-  stroke-width: 5;
-  stroke-linecap: round;
-  transform-box: fill-box;
-  transform-origin: top center;
-  animation: crab-leg-step 500ms ease-in-out infinite alternate;
-}
-
-.crab-leg:nth-child(2n) {
-  animation-delay: 250ms;
-}
-
-.crab-claw {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: crab-claw-snap 3000ms ease-in-out infinite;
-}
-
-.crab-claw-right {
-  animation-delay: 1500ms;
-}
-
-.crab-eye {
-  transform-box: fill-box;
-  transform-origin: bottom center;
-  animation: crab-eye-look 4200ms ease-in-out infinite;
-}
-
-.crab-stalk {
-  fill: none;
-  stroke: var(--crab-shell-2);
-  stroke-width: 4;
-  stroke-linecap: round;
-}
-
-.crab-ball {
-  fill: var(--page);
-  stroke: var(--crab-shell-2);
-  stroke-width: 2;
-}
-
-.crab-pupil {
-  fill: #14130f;
-}
-
-.crab-mouth {
-  stroke: color-mix(in srgb, #6b1d10 82%, transparent);
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-
-@keyframes crab-bob {
-  from {
-    transform: translateY(-2.5%) rotate(-1.5deg);
-  }
-  to {
-    transform: translateY(2.5%) rotate(1.5deg);
-  }
-}
-
-@keyframes crab-leg-step {
-  from {
-    transform: rotate(-9deg);
-  }
-  to {
-    transform: rotate(9deg);
-  }
-}
-
-@keyframes crab-claw-snap {
-  0%,
-  58%,
-  100% {
-    rotate: 0deg;
-  }
-  72% {
-    rotate: -14deg;
-  }
-  84% {
-    rotate: 6deg;
-  }
-}
-
-@keyframes crab-eye-look {
-  0%,
-  100% {
-    rotate: 0deg;
-  }
-  35% {
-    rotate: -6deg;
-  }
-  68% {
-    rotate: 5deg;
-  }
-}
-
-/* A clue number lifted off its tile, shrinking into the crab's mouth. */
-.crab-crumb {
-  position: absolute;
+/* The crab walks over the tiles, and below the numbers it lifts and the wave. */
+.scene-actor.crab {
   z-index: 2;
+}
+
+/* A clue number lifted off its tile, shrinking into the crab's mouth; unseen until the bite. */
+.crab-crumb {
+  opacity: 0;
+  position: absolute;
+  z-index: 3;
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -1700,7 +1543,7 @@
 
 /* The tile the crab leaves behind, thrown off the board. */
 .crab-discard {
-  z-index: 2;
+  z-index: 1;
 }
 
 /* The wave that ends the scene: water climbs over the board and the crab, with a foam crest. */
@@ -1996,38 +1839,6 @@
     opacity: 0;
     translate: var(--dx, 40px) var(--dy, 20px);
     scale: 1;
-  }
-}
-
-/* ---------- Win: tile wave ---------- */
-
-.wave-tile {
-  position: absolute;
-  border-radius: 14%;
-  background: var(--color, var(--accent));
-  opacity: 0;
-  transform-origin: 50% 100%;
-  animation: tile-wave-rise 700ms cubic-bezier(0.3, 0.1, 0.4, 1) var(--delay, 0ms) both;
-  pointer-events: none;
-}
-
-/* Each tile lifts into the crest, holds for a moment, then settles back onto the page. */
-@keyframes tile-wave-rise {
-  0% {
-    opacity: 0;
-    transform: translateY(0) rotate(var(--tilt, 0deg)) scale(0.86);
-  }
-  35% {
-    opacity: 0.9;
-    transform: translateY(calc(var(--lift, 26px) * -1)) rotate(var(--tilt, 0deg)) scale(1.04);
-  }
-  68% {
-    opacity: 0.74;
-    transform: translateY(calc(var(--lift, 26px) * 0.15)) rotate(0deg) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(0) rotate(0deg) scale(0.96);
   }
 }
 
@@ -2779,7 +2590,7 @@
 }
 
 .critter-limb,
-.horse-leg {
+.mount-leg {
   transform-box: fill-box;
   transform-origin: 50% 0;
 }
@@ -2897,13 +2708,6 @@
   background: #f2c230;
 }
 
-.joust-splinter {
-  z-index: 6;
-  border-radius: 1px;
-  background: #c08a4e;
-  border: 1px solid #5c3c1e;
-}
-
 .hippo-snout {
   transform-box: view-box;
   transform-origin: 50px 84px;
@@ -2931,11 +2735,6 @@
   100% {
     transform: scaleY(1);
   }
-}
-
-.hippo.is-cat .cat-paws {
-  transform-box: view-box;
-  transform-origin: 50% 46%;
 }
 
 .hippo-marble {
@@ -2995,13 +2794,8 @@
   .tank-fish-wiggle,
   .tank-bubble,
   .robot-led,
-  .wave-tile,
   .reveal-print,
   .reveal-print .reveal-cell,
-  .crab-leg,
-  .crab-claw,
-  .crab-eye,
-  .crab-wiggle,
   .crab-crumb,
   .crab-discard,
   .crab-water,
@@ -3040,13 +2834,8 @@
 .reduce-motion .tank-fish-wiggle,
 .reduce-motion .tank-bubble,
 .reduce-motion .robot-led,
-.reduce-motion .wave-tile,
 .reduce-motion .reveal-print,
 .reduce-motion .reveal-print .reveal-cell,
-.reduce-motion .crab-leg,
-.reduce-motion .crab-claw,
-.reduce-motion .crab-eye,
-.reduce-motion .crab-wiggle,
 .reduce-motion .crab-crumb,
 .reduce-motion .crab-discard,
 .reduce-motion .crab-water,
@@ -3073,6 +2862,17 @@
 .perch-cat .pet-paw {
   transform-box: fill-box;
   transform-origin: 50% 0%;
+}
+
+/* Cat toys: the cat stays on its paws when it crouches, and the dot glows. */
+.toy-cat {
+  transform-origin: 50% 100%;
+}
+
+.toy-laser {
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 12%, #ff2a2a 34%, rgba(255, 0, 0, 0.55) 55%, rgba(255, 0, 0, 0) 72%);
+  box-shadow: 0 0 14px 5px rgba(255, 30, 30, 0.5);
 }
 
 .vacuum-light {

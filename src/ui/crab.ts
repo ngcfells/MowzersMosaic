@@ -1,40 +1,35 @@
 /**
  * The crab feast for the new-puzzle shuffle.
  *
- * A crab scuttles onto the board and walks a zig-zag path over it. At each stop it eats
+ * The grumpy crab or the pearl crab, from the sea scenes, scuttles onto the board and walks a zig-zag path over it. At each stop it eats
  * the clue number (the number shrinks into its mouth), tosses the empty tile away, and
  * moves on. When it reaches the far side, a wave rises over the board and the crab and
  * ends the scene; the app swaps in the new board as the water covers everything.
  *
- * Variants: one crab, two crabs that come in from both sides and share the board, or one very
- * hungry crab that hurries and eats more.
+ * Variants: the grumpy crab, the pearl crab, both, who come in from opposite sides and share
+ * the board, or one of them very hungry, who hurries and eats more.
  *
  * The planner is pure (the visible tiles and a random source in, timings out) so it can
  * be tested. Reduced motion never gets here: the app skips the shuffle.
  */
 import type { SoundCue } from '../audio/engine';
+import { SEA_FOLK, gait, seaFolkElement, type SeaFolk } from './reef';
 import { animate, fixedBox, tileCopy, type SceneStage } from './scenes';
 import { clamp } from './sweep';
 import type { ShuffleVariant } from './variants';
 
 export type CrabVariant = ShuffleVariant<'crab'>;
+export type CrabFolk = Exclude<SeaFolk, 'snail'>;
 
 export const CRAB_ENTER = 1000;
 /** Time between two stops of the walk. */
 export const CRAB_STEP = 800;
-/** Time from a stop to the bite. */
-export const CRAB_BITE = 200;
+/** The shares of a step after which the crab bites, and after which it scuttles on. */
+const BITE_SHARE = 0.25;
+const GO_SHARE = 0.55;
 export const WAVE_MS = 2200;
 /** A hungry crab takes less time between bites. */
 export const CRAB_HURRY = 460;
-
-/** Shell colours: the top, its edge, the claws and the legs. The first is the original. */
-const CRAB_SHELLS = [
-  ['#e0693f', '#b8402a', '#ef8a5c', '#c4522f'],
-  ['#4f8fb8', '#2c5f86', '#7db6d6', '#3a749c'],
-  ['#9a6fb5', '#6b4488', '#bd97d3', '#7f55a0'],
-  ['#d9a441', '#9c6d1f', '#eec676', '#b5832e'],
-] as const;
 
 export interface CrabStop {
   /** Index into the stage tiles. */
@@ -46,13 +41,14 @@ export interface CrabStop {
   bite: number;
   /** When the empty tile is tossed away. */
   leave: number;
+  /** When the crab moves on to the next tile. */
+  go: number;
 }
 
 export interface CrabWalk {
   side: 'left' | 'right';
   stops: CrabStop[];
-  /** Index into the shell colours. */
-  shell: number;
+  folk: CrabFolk;
 }
 
 export interface CrabScenePlan {
@@ -75,23 +71,23 @@ export interface CrabScenePlan {
 export function planCrabScene(
   stage: SceneStage,
   random: () => number = Math.random,
-  variant: CrabVariant = 'solo',
+  variant: CrabVariant = 'grumpy',
 ): CrabScenePlan {
   const side: 'left' | 'right' = random() < 0.5 ? 'left' : 'right';
   const { tiles, table } = stage;
   const pair = variant === 'pair';
-  const full = clamp(Math.min(table.right - table.left, table.bottom - table.top) * 0.26, 70, 132);
+  const full = clamp(Math.min(table.right - table.left, table.bottom - table.top) * 0.3, 78, 150);
   const size = pair ? full * 0.82 : full;
   const middle = (table.top + table.bottom) / 2;
   const spots = tiles.map((tile, index) => ({ tile, index }));
-  const shell = Math.floor(random() * CRAB_SHELLS.length) % CRAB_SHELLS.length;
+  const folk: CrabFolk = variant === 'grumpy' || variant === 'pearl' ? variant : random() < 0.5 ? 'grumpy' : 'pearl';
   // Two crabs share the board, one above the middle and one below, walking opposite ways.
   const crabs: CrabWalk[] = pair
     ? [
-        { side, shell, stops: walk(spots.filter(({ tile }) => tile.y <= middle), side, 5, CRAB_STEP) },
+        { side, folk, stops: walk(spots.filter(({ tile }) => tile.y <= middle), side, 5, CRAB_STEP) },
         {
           side: side === 'left' ? 'right' : 'left',
-          shell: (shell + 1) % CRAB_SHELLS.length,
+          folk: folk === 'grumpy' ? 'pearl' : 'grumpy',
           stops: walk(
             spots.filter(({ tile }) => tile.y > middle),
             side === 'left' ? 'right' : 'left',
@@ -102,12 +98,13 @@ export function planCrabScene(
             at: stop.at + CRAB_STEP / 2,
             bite: stop.bite + CRAB_STEP / 2,
             leave: stop.leave + CRAB_STEP / 2,
+            go: stop.go + CRAB_STEP / 2,
           })),
         },
       ]
     : variant === 'hungry'
-      ? [{ side, shell, stops: walk(spots, side, clamp(Math.round(spots.length * 0.3), 8, 14), CRAB_HURRY) }]
-      : [{ side, shell, stops: walk(spots, side, clamp(Math.round(spots.length * 0.18), 6, 9), CRAB_STEP) }];
+      ? [{ side, folk, stops: walk(spots, side, clamp(Math.round(spots.length * 0.3), 8, 14), CRAB_HURRY) }]
+      : [{ side, folk, stops: walk(spots, side, clamp(Math.round(spots.length * 0.18), 6, 9), CRAB_STEP) }];
   const stops = crabs.flatMap((crab) => crab.stops).sort((a, b) => a.at - b.at);
 
   const lastBite = stops[stops.length - 1]?.bite ?? CRAB_ENTER * 2;
@@ -154,49 +151,13 @@ function walk(
       x: pick.tile.x,
       y: pick.tile.y,
       at,
-      bite: at + CRAB_BITE,
-      leave: at + CRAB_BITE + 80,
+      bite: at + stepMs * BITE_SHARE,
+      leave: at + stepMs * BITE_SHARE + 80,
+      go: at + stepMs * GO_SHARE,
     });
   }
 
   return stops;
-}
-
-/** A crab seen from above: shell, two pincers, two eyes on stalks and four legs a side. */
-export function crabSvg(): string {
-  return (
-    '<svg class="crab-svg" viewBox="0 0 140 92" preserveAspectRatio="xMidYMid meet" ' +
-    'aria-hidden="true" focusable="false">' +
-    '<g class="crab-legs">' +
-    '<path class="crab-leg" d="M38 60 L17 74 L7 90"/>' +
-    '<path class="crab-leg" d="M52 66 L40 82 L27 92"/>' +
-    '<path class="crab-leg" d="M88 66 L100 82 L113 92"/>' +
-    '<path class="crab-leg" d="M102 60 L123 74 L133 90"/>' +
-    '</g>' +
-    '<g class="crab-claw crab-claw-left">' +
-    '<path class="crab-arm" d="M34 44 L15 37"/>' +
-    '<path class="crab-pincer" d="M14 27 C2 25 -2 35 5 42 C10 47 17 44 19 37 L25 31 Z"/>' +
-    '<path class="crab-pincer" d="M13 45 C3 48 1 56 8 60 C14 63 19 58 20 52 Z"/>' +
-    '</g>' +
-    '<g class="crab-claw crab-claw-right">' +
-    '<path class="crab-arm" d="M106 44 L125 37"/>' +
-    '<path class="crab-pincer" d="M126 27 C138 25 142 35 135 42 C130 47 123 44 121 37 L115 31 Z"/>' +
-    '<path class="crab-pincer" d="M127 45 C137 48 139 56 132 60 C126 63 121 58 120 52 Z"/>' +
-    '</g>' +
-    '<ellipse class="crab-shell" cx="70" cy="46" rx="42" ry="26"/>' +
-    '<path class="crab-ridge" d="M46 30 C58 21 82 21 94 30" fill="none"/>' +
-    '<circle class="crab-spot" cx="56" cy="41" r="3.2"/>' +
-    '<circle class="crab-spot" cx="72" cy="35" r="2.6"/>' +
-    '<circle class="crab-spot" cx="86" cy="43" r="3.2"/>' +
-    '<g class="crab-eye"><path class="crab-stalk" d="M58 25 L56 12"/>' +
-    '<circle class="crab-ball" cx="55" cy="11" r="6.4"/>' +
-    '<circle class="crab-pupil" cx="56.5" cy="11" r="2.6"/></g>' +
-    '<g class="crab-eye"><path class="crab-stalk" d="M82 25 L84 12"/>' +
-    '<circle class="crab-ball" cx="85" cy="11" r="6.4"/>' +
-    '<circle class="crab-pupil" cx="86.5" cy="11" r="2.6"/></g>' +
-    '<path class="crab-mouth" d="M62 56 Q70 62 78 56" fill="none"/>' +
-    '</svg>'
-  );
 }
 
 /** Play the crab scene. Returns the cells it cleared, which the caller hides. */
@@ -222,57 +183,37 @@ function playCrab(
   taken: Set<HTMLElement>,
 ): void {
   const { side, stops } = walker;
-  const height = size * 0.66;
-  const crab = document.createElement('div');
-  crab.className = 'crab';
-  const shell = CRAB_SHELLS[walker.shell] ?? CRAB_SHELLS[0];
-  for (const [index, name] of ['--crab-shell-1', '--crab-shell-2', '--crab-claw', '--crab-leg'].entries()) {
-    crab.style.setProperty(name, shell[index] ?? shell[0]);
-  }
-  crab.style.width = `${size.toFixed(1)}px`;
-  crab.style.height = `${height.toFixed(1)}px`;
-  crab.innerHTML = `<span class="crab-hop"><span class="crab-wiggle">${crabSvg()}</span></span>`;
+  const width = size * SEA_FOLK[walker.folk].width;
+  const facing = side === 'left' ? 1 : -1;
+  const { element: crab, body, height } = seaFolkElement({ folk: walker.folk, width, facing, hat: false });
+  crab.classList.add('crab');
   layer.append(crab);
 
-  const place = (x: number, y: number, tilt = 0) =>
-    `translate(${(x - size / 2).toFixed(1)}px, ${(y - height * 0.62).toFixed(1)}px) rotate(${tilt.toFixed(1)}deg)`;
+  // It stands just above the tile, so the front claw reaches the number.
+  const place = (x: number, y: number) => `translate(${x.toFixed(1)}px, ${(y - height * 0.3).toFixed(1)}px)`;
   const first = stops[0];
   const end = Math.max(900, (stops[stops.length - 1]?.at ?? 900) + 400);
   const frames: Keyframe[] = [];
   const offscreen = side === 'left' ? -size : stage.view.width + size;
   frames.push({ transform: place(offscreen, first?.y ?? stage.table.top + 120), opacity: 0 });
   for (const [index, stop] of stops.entries()) {
-    const offset = clamp(stop.at / end, 0, 1);
-    frames.push({
-      transform: place(stop.x, stop.y),
-      opacity: 1,
-      offset,
-      easing: index < stops.length - 1 ? 'cubic-bezier(0.4, 0, 0.5, 1)' : 'linear',
-    });
+    const transform = place(stop.x, stop.y);
+    frames.push({ transform, opacity: 1, offset: clamp(stop.at / end, 0, 1) });
+    // It stands still for the bite, then scuttles on.
+    if (index === stops.length - 1) continue;
+    frames.push({ transform, opacity: 1, offset: clamp(stop.go / end, 0, 1), easing: 'cubic-bezier(0.4, 0, 0.5, 1)' });
   }
   frames.push({ transform: place(stops[stops.length - 1]?.x ?? offscreen, stops[stops.length - 1]?.y ?? 0), offset: 1 });
   animate(crab, frames, 0, end, 'linear');
+  gait(body, walker.folk, end);
 
   for (const stop of stops) {
     const tile = stage.tiles[stop.tile];
     const cell = cells[stop.tile];
     if (!tile || !cell) continue;
 
-    // The crab leans in and bites.
-    const hop = crab.querySelector('.crab-hop');
-    if (hop) {
-      animate(
-        hop,
-        [
-          { transform: 'scale(1)' },
-          { transform: 'scale(1.12)', offset: 0.35 },
-          { transform: 'scale(1)' },
-        ],
-        stop.bite - 160,
-        520,
-        'ease-out',
-      );
-    }
+    // The crab leans in and bites. (The gait has the transform, so this uses scale.)
+    animate(body, [{ scale: 1 }, { scale: 1.12, offset: 0.35 }, { scale: 1 }], stop.bite - 160, 520, 'ease-out');
 
     // The number lifts off the tile and shrinks into the crab's mouth.
     const text = cell.querySelector('.cell-clue')?.textContent?.trim() ?? '';
@@ -280,8 +221,8 @@ function playCrab(
       const crumb = fixedBox('crab-crumb', stop.x, stop.y, size * 0.3, size * 0.3);
       crumb.textContent = text;
       layer.append(crumb);
-      const mouthX = stop.x - size * 0.02;
-      const mouthY = stop.y - size * 0.16;
+      const mouthX = stop.x + size * (walker.folk === 'grumpy' ? 0.08 : -0.06) * facing;
+      const mouthY = stop.y - height * 0.36;
       animate(
         crumb,
         [
@@ -292,8 +233,10 @@ function playCrab(
           },
         ],
         stop.bite,
-        480,
+        stop.go - stop.bite,
         'cubic-bezier(0.4, 0, 0.8, 0.4)',
+        1,
+        'forwards',
       );
     }
 
@@ -302,6 +245,8 @@ function playCrab(
     const copy = tileCopy(cell, tile);
     copy.classList.add('crab-discard');
     layer.append(copy);
+    const clue = copy.querySelector('.cell-clue');
+    if (clue) animate(clue, [{ opacity: 1 }, { opacity: 0 }], stop.bite, 40);
     const behind = side === 'left' ? 1 : -1;
     const dx = behind * (stage.view.width * 0.5 + tile.size * 2);
     const dy = -tile.size * (1.4 + ((stop.tile * 17) % 6) / 10);
