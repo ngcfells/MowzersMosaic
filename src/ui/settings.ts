@@ -152,7 +152,7 @@ export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect, string> = {
   crab: 'Crab feast',
   ufo: 'Flying saucers',
   mechs: 'Mech battle',
-  hippos: 'Hippo feast',
+  hippos: 'Hungry cats',
   hotair: 'Hot-air balloons',
   biplanes: 'Biplanes',
   helicopters: 'Helicopters',

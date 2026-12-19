@@ -254,7 +254,7 @@ const SHUFFLE_EFFECTS: Record<
   mechs: { status: 'Two mechs are fighting over the board…', drops: 0 },
   checkers: { status: 'Two sides are playing checkers on the board…', drops: 0 },
   chess: { status: 'Chess pieces are playing out an opening…', drops: 0 },
-  hippos: { status: 'Four hungry hippos are gobbling up the tiles…', drops: 0 },
+  hippos: { status: 'Four hungry cats are gobbling up the tiles…', drops: 0 },
   hotair: { status: 'Hot-air balloons are carrying the tiles away…', drops: 0 },
   biplanes: { status: 'Biplanes are buzzing the board and blowing the tiles off…', drops: 0 },
   helicopters: { status: 'Helicopters are winching the tiles away…', drops: 0 },
@@ -273,7 +273,7 @@ const VARIANT_STATUS: Record<string, string> = {
   'ufo:fight': 'Two flying saucers are fighting over the board…',
   'ufo:landing': 'A flying saucer is landing on the board…',
   'ufo:fleet': 'A fleet of three flying saucers is beaming the tiles up…',
-  'ufo:cows': 'Flying saucers are beaming up a whole herd of cows…',
+  'ufo:cows': 'Flying saucers are beaming up cows…',
   'ufo:goats': 'Flying saucers are beaming up some very surprised goats…',
   'ufo:horses': 'Flying saucers are beaming up horses…',
   'ufo:people': 'Flying saucers are beaming people up…',
@@ -304,9 +304,9 @@ const VARIANT_STATUS: Record<string, string> = {
   'chess:sicilian': 'Chess is playing the Sicilian Defense…',
   'chess:scholars-mate': "Chess is playing Scholar's Mate…",
   'chess:fools-mate': "Chess is playing Fool's Mate…",
-  'hippos:two': 'Two big hippos are racing to eat the tiles…',
-  'hippos:marbles': 'The tiles are marbles, and four hungry hippos want them all…',
-  'hippos:giant': 'One giant hippo is eating the board…',
+  'hippos:two': 'Two big cats are racing to eat the tiles…',
+  'hippos:marbles': 'The tiles are marbles, and four hungry cats want them all…',
+  'hippos:giant': 'One giant cat is eating the board…',
   'hippos:kitties': 'Four hungry cats are gobbling up clockwork mice…',
   'roomba:solo': 'A cat on a robot vacuum is cleaning the tiles off the board…',
   'roomba:pair': 'Two cats on robot vacuums are cleaning the tiles off the board…',
@@ -2619,7 +2619,7 @@ export class MosaicApp {
   }
 
   /**
-   * The effects with a scene of their own (saucers, mechs, hippos, knights and so on): they
+   * The effects with a scene of their own (saucers, mechs, hungry cats, knights and so on): they
    * draw their own actors and tile copies on the shuffle layer (scene-list.ts). The mechs end
    * under a smokescreen that thins out over the new board.
    */

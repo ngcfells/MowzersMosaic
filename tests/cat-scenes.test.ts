@@ -172,7 +172,7 @@ describe('the mice who laugh at an unfinished game', () => {
 });
 
 describe('the hungry cats', () => {
-  it('open their mouths the way the hippos do', () => {
+  it('open their mouths by the snout that the scene folds back', () => {
     for (let paint = 0; paint < 7; paint += 1) {
       expect(catTopSvg(paint)).toContain('class="hippo-snout"');
     }

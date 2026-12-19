@@ -1,6 +1,6 @@
 /**
  * Drawings used by more than one scene: the animals and people the saucers beam up, and the
- * balloons, biplanes and hippos of their own scenes. Original artwork. Everything
+ * balloons and biplanes of their own scenes. Original artwork. Everything
  * faces right unless it says otherwise. `critter-limb` parts swing about their top.
  */
 
@@ -233,40 +233,6 @@ export function helicopterSvg(paint: number): string {
     pawBadge(65, 26.4, 8.4, 'cat') +
     `<rect class="heli-rotor" x="16" y="1" width="113" height="4" rx="2" fill="rgba(45,45,45,0.75)"/>` +
     '<ellipse class="heli-tail-rotor" cx="9" cy="19" rx="10" ry="10" fill="rgba(60,60,60,0.35)"/>' +
-    '</svg>'
-  );
-}
-
-/* ---------------------------------------------------------------- hippos */
-
-const HIPPOS = [
-  ['#e8639b', '#c2477c'],
-  ['#f2a33a', '#cc7f1d'],
-  ['#54b56a', '#36904b'],
-  ['#4e9bd9', '#2f76b0'],
-] as const;
-
-/**
- * A hippo from above, facing up; 100 x 140 with a body that runs on far below, so it still
- * reaches the edge of the screen on a long lunge. The snout folds back to open the mouth.
- */
-export function hippoSvg(paint: number): string {
-  const [skin, shade] = HIPPOS[paint % HIPPOS.length] ?? HIPPOS[0];
-  return (
-    '<svg viewBox="0 0 100 140" aria-hidden="true" focusable="false">' +
-    `<g stroke="${INK}" stroke-width="2.4" stroke-linejoin="round">` +
-    `<path d="M22 104 C6 130 2 170 2 220 L2 1500 L98 1500 L98 220 C98 170 94 130 78 104 Z" fill="${skin}"/>` +
-    `<path d="M14 78 L14 26 C14 6 32 0 50 0 C68 0 86 6 86 26 L86 78 Z" fill="${shade}"/>` +
-    '<path d="M21 76 L21 28 C21 13 35 8 50 8 C65 8 79 13 79 28 L79 76 Z" fill="#8e2f43"/>' +
-    '<path d="M34 76 L34 42 C34 30 66 30 66 42 L66 76 Z" fill="#f08a9b" stroke-width="1.6"/>' +
-    '<path d="M24 24 L31 14 L35 25 Z M65 25 L69 14 L76 24 Z M43 18 L49 10 L49 19 Z M51 19 L51 10 L57 18 Z" fill="#fffdf2" stroke-width="1.4"/>' +
-    '<g class="hippo-snout">' +
-    `<path d="M12 84 L12 34 C10 10 28 4 50 4 C72 4 90 10 88 34 L88 84 Z" fill="${skin}"/>` +
-    `<ellipse cx="34" cy="20" rx="5" ry="7" fill="${shade}"/><ellipse cx="66" cy="20" rx="5" ry="7" fill="${shade}"/></g>` +
-    `<ellipse cx="17" cy="112" rx="9" ry="12" fill="${shade}"/><ellipse cx="83" cy="112" rx="9" ry="12" fill="${shade}"/>` +
-    `<path d="M16 80 C16 66 84 66 84 80 L84 108 C84 128 16 128 16 108 Z" fill="${skin}"/>` +
-    '<circle cx="33" cy="84" r="10" fill="#fff"/><circle cx="67" cy="84" r="10" fill="#fff"/></g>' +
-    `<circle cx="34" cy="80" r="4.6" fill="${INK}"/><circle cx="66" cy="80" r="4.6" fill="${INK}"/>` +
     '</svg>'
   );
 }

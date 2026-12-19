@@ -1704,7 +1704,7 @@ test('mice laugh out of the clues when a game is left unfinished', async ({ page
 
 const NEW_SCENES = [
   { kind: 'ufo', variant: 'goats', actor: '.ufo', caption: 'goat' },
-  { kind: 'hippos', variant: 'four', actor: '.hippo', caption: 'hippo' },
+  { kind: 'hippos', variant: 'four', actor: '.hippo', caption: 'hungry cats' },
   { kind: 'hotair', variant: 'lift-off', actor: '.hot-air', caption: 'balloon' },
   { kind: 'biplanes', variant: 'banner', actor: '.biplane', caption: 'biplane' },
   { kind: 'helicopters', variant: 'airlift', actor: '.helicopter', caption: 'elicopter' },

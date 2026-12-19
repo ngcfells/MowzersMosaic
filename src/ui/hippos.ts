@@ -1,19 +1,19 @@
 /**
- * The hippo feast (new puzzle): hungry hippos seen from above stick their heads in from the
- * edges of the board and lunge at the tiles, gobbling them up.
+ * Hungry cats (new puzzle), after the hungry-hippo game, which still gives the code its names:
+ * cats seen from above stick their heads in from the edges of the board and lunge at the
+ * tiles, gobbling them up.
  *
- * Variants: four hippos, one on each side; two big ones facing each other; tiles that turn
- * into marbles and roll about while four hippos snap at them; one giant hippo that takes
- * whole mouthfuls; or the marble game played by four hungry cats, the tiles turning into
- * clockwork mice that scurry about until each one is snapped up.
+ * Variants: four cats, one on each side; two big ones facing each other; tiles that turn into
+ * marbles and roll about while four cats snap at them; one giant cat that takes whole
+ * mouthfuls; or the marble game with clockwork mice, which scurry about until each one is
+ * snapped up.
  *
  * The planner is pure, so the timing can be tested.
  */
 import type { SoundCue } from '../audio/engine';
 import { clamp, lerp } from '../math';
-import { hippoSvg } from './critters';
 import { sceneActor } from './flight';
-import { catTopSvg, clockworkMouseSvg } from './pets';
+import { CAT_FACES, catTopSvg, clockworkMouseSvg } from './pets';
 import { animate, fixedBox, tileCopy, type SceneStage, type SceneTile } from './scenes';
 import type { ShuffleVariant } from './variants';
 
@@ -104,7 +104,7 @@ export function planHippoScene(
   const width = clamp(short * share, 70, variant === 'giant' ? 340 : 230);
   const bites = variant === 'giant' ? 8 : variant === 'two' ? 8 : 7;
   const perBite = variant === 'giant' ? 8 : variant === 'two' ? 5 : 3;
-  const firstPaint = Math.floor(random() * 4);
+  const firstPaint = Math.floor(random() * CAT_FACES.length);
   const taken = new Set<number>();
   const marbles: Marble[] = [];
   const sounds: SoundCue[] = [{ at: 60, sound: 'thud' }];
@@ -198,9 +198,8 @@ function bodyFrame(hippo: Hippo, x: number, y: number, scale = 1): string {
   return `translate(${cx.toFixed(1)}px, ${cy.toFixed(1)}px) rotate(${TURNS[hippo.side]}deg) scale(${scale})`;
 }
 
-function playHippo(layer: HTMLElement, hippo: Hippo, duration: number, cat: boolean): void {
-  const drawing = cat ? catTopSvg(hippo.paint) : hippoSvg(hippo.paint);
-  const { element, frame } = sceneActor('hippo', hippo.width, hippo.height, drawing);
+function playHippo(layer: HTMLElement, hippo: Hippo, duration: number): void {
+  const { element, frame } = sceneActor('hippo', hippo.width, hippo.height, catTopSvg(hippo.paint));
   layer.append(element);
   const ahead = AHEAD[hippo.side];
   const away = {
@@ -345,6 +344,6 @@ export function playHippoScene(
       'forwards',
     );
   }
-  for (const hippo of plan.hippos) playHippo(layer, hippo, plan.duration, plan.variant === 'kitties');
+  for (const hippo of plan.hippos) playHippo(layer, hippo, plan.duration);
   return taken;
 }

@@ -58,9 +58,11 @@ const clampTo = clamp;
 
 export const UFO_MS = 4400;
 export const COW_CHANCE = 0.25;
+/** When a saucer lands, its pilot is the one to watch, so a cow is rare. */
+export const LANDING_COW_CHANCE = 0.06;
 /** Each saucer that does not land has this chance of an alien peeking out of its dome. */
 export const ALIEN_CHANCE = 0.4;
-const UFO_LAND_DWELL = 2800;
+const UFO_LAND_DWELL = 3400;
 const SHELL_FLIGHT = 380;
 const ZAP_FLIGHT = 90;
 
@@ -84,12 +86,17 @@ const UFO_SECOND_LEAD = 220;
 
 export type RiderKind = Exclude<VoiceName, 'gallop' | 'purr' | 'snicker'>;
 
-/** Who goes up in each herd variant: the first half with one saucer, the rest with the other. */
+/** Herds of one kind: each of the two saucers takes one to three of them, by chance. */
+export const HERD_KINDS: Partial<Record<UfoVariant, RiderKind>> = {
+  cows: 'cow',
+  goats: 'goat',
+  horses: 'horse',
+  people: 'person',
+};
+/** The most a saucer beams up at one stop. */
+export const HERD_MOST = 3;
+/** Set herds: the first half goes up with one saucer, the rest with the other. */
 export const HERDS: Partial<Record<UfoVariant, readonly RiderKind[]>> = {
-  cows: ['cow', 'cow', 'cow', 'cow', 'cow', 'cow'],
-  goats: ['goat', 'goat', 'goat', 'goat', 'goat', 'goat'],
-  horses: ['horse', 'horse', 'horse', 'horse'],
-  people: ['person', 'person', 'person', 'person', 'person', 'person'],
   farm: ['cow', 'goat', 'person', 'horse', 'goat', 'cow'],
   kitty: ['cat'],
 };
@@ -181,6 +188,29 @@ export interface UfoScenePlan {
   shots: UfoShot[];
 }
 
+/** Who goes up with each saucer in a herd variant, or null in the others. */
+function planHerds(variant: UfoVariant, random: Random): (readonly RiderKind[])[] | null {
+  const kind = HERD_KINDS[variant];
+  if (kind) {
+    return [0, 1].map(() => Array<RiderKind>(1 + Math.min(HERD_MOST - 1, Math.floor(random() * HERD_MOST))).fill(kind));
+  }
+  const herd = HERDS[variant];
+  if (!herd) return null;
+  const half = Math.ceil(herd.length / 2);
+  return [herd.slice(0, half), herd.slice(half)];
+}
+
+/**
+ * A landed saucer's pilot is one cat in one place at a time: it ducks down into the dome, climbs
+ * out, meows, hurries back, and only then is in the dome again.
+ */
+export function landingTimes(stop: UfoStop): { duck: number; out: number; meow: number; back: number; seated: number } {
+  const duck = stop.start + 450;
+  const out = duck + 320;
+  const back = stop.end - 500;
+  return { duck, out, meow: out + 550, back, seated: back + 60 };
+}
+
 export function planUfoScene(
   stage: SceneStage,
   random: Random = Math.random,
@@ -190,8 +220,8 @@ export function planUfoScene(
   const width = table.right - table.left;
   const height = table.bottom - table.top;
   const size = clampTo(width * 0.26, 70, 150) * (chosen === 'fleet' ? 0.8 : 1);
-  const herd = chosen ? HERDS[chosen] : undefined;
-  const cow = random() < COW_CHANCE && !herd;
+  const herds = chosen ? planHerds(chosen, random) : null;
+  const cow = random() < (chosen === 'landing' ? LANDING_COW_CHANCE : COW_CHANCE) && !herds;
   const firstSide: 'left' | 'right' = random() < 0.5 ? 'left' : 'right';
   const roll = random();
   const variant = chosen ?? ufoVariant(roll);
@@ -227,7 +257,7 @@ export function planUfoScene(
       ? fleet
       : variant === 'kitty'
         ? herding.slice(0, 1)
-        : herd
+        : herds
           ? herding
           : single
             ? lanes.slice(0, 1)
@@ -247,15 +277,13 @@ export function planUfoScene(
       const withCow = cow && laneIndex === 0 && stopIndex === lane.stops.length - 1;
       const landing =
         variant === 'landing' && laneIndex === 1 && stopIndex === lane.stops.length - 1;
-      const half = Math.ceil((herd?.length ?? 0) / 2);
-      const boarding =
-        herd && stopIndex === lane.stops.length - 1
-          ? herd.slice(laneIndex * half, (laneIndex + 1) * half)
-          : [];
+      const boarding = stopIndex === lane.stops.length - 1 ? (herds?.[laneIndex] ?? []) : [];
       const dwell = withCow
         ? UFO_COW_DWELL
         : boarding.length > 0
-          ? HERD_DWELL + (variant === 'kitty' ? KITTY_PURR_MS : 0)
+          ? variant === 'kitty'
+            ? HERD_DWELL + KITTY_PURR_MS
+            : HERD_DWELL - (HERD_MOST - boarding.length) * RIDER_GAP
           : landing
             ? UFO_LAND_DWELL
             : UFO_DWELL;
@@ -301,7 +329,7 @@ export function planUfoScene(
         at: start + 80 + index * RIDER_GAP,
         // A cat yowls a little low; the others call at their own pitch.
         rate: kind === 'cat' ? 0.8 + random() * 0.1 : 0.86 + random() * 0.34,
-        look: kind === 'cat' ? Math.floor(random() * CAT_FACES.length) : index + laneIndex * half,
+        look: kind === 'cat' ? Math.floor(random() * CAT_FACES.length) : index + laneIndex * HERD_MOST,
       }));
       stops.push({ x, start, end, lifts, cow: withCow, riders, land: null, crushed: [] });
       clock = end;
@@ -479,7 +507,7 @@ export function cowArrival(plan: UfoScenePlan): number | null {
   return null;
 }
 
-/** The voices of a herd: each one calls as the beam lifts it off its feet. */
+/** The voices of a herd, each calling as the beam lifts it off its feet, and of a pilot who has landed. */
 export function riderVoiceCues(plan: UfoScenePlan): VoiceCue[] {
   const riders = plan.ufos.flatMap((ufo) => ufo.stops.flatMap((stop) => stop.riders));
   const calls: VoiceCue[] = riders.map((rider) => ({
@@ -488,6 +516,9 @@ export function riderVoiceCues(plan: UfoScenePlan): VoiceCue[] {
     rate: rider.rate,
     level: rider.kind === 'cat' ? 0.75 : 0.6,
   }));
+  for (const stop of plan.ufos.flatMap((ufo) => ufo.stops)) {
+    if (stop.land !== null) calls.push({ at: landingTimes(stop).meow, voice: 'cat', rate: 1.2, level: 0.7 });
+  }
   // A cat yowls again near the top, then purrs once it is aboard with the pilot.
   for (const rider of riders) {
     if (rider.kind !== 'cat') continue;
@@ -1080,6 +1111,17 @@ export function playUfoScene(
         const up = (time: number) => clampTo((time - ufo.enterAt) / span, 0, 1);
         frames.push({ offset: up(stop.start + 40), transform: `translateY(${down.toFixed(1)}px)` });
         frames.push({ offset: up(stop.start + 200), transform: 'translateY(0px)' });
+        if (stop.land !== null) {
+          // Down out of the dome altogether, for as long as it is outside.
+          const { duck, out, seated } = landingTimes(stop);
+          const gone = `translateY(${(alienWidth * 1.4).toFixed(1)}px)`;
+          frames.push({ offset: up(duck), transform: 'translateY(0px)', opacity: 1 });
+          frames.push({ offset: up(out - 60), transform: gone, opacity: 1 });
+          frames.push({ offset: up(out - 59), transform: gone, opacity: 0 });
+          frames.push({ offset: up(seated), transform: gone, opacity: 0 });
+          frames.push({ offset: up(seated + 1), transform: gone, opacity: 1 });
+          frames.push({ offset: up(stop.end - 180), transform: 'translateY(0px)', opacity: 1 });
+        }
         frames.push({ offset: up(stop.end - 160), transform: 'translateY(0px)' });
         frames.push({ offset: up(stop.end), transform: `translateY(${down.toFixed(1)}px)` });
       }
@@ -1119,8 +1161,7 @@ export function playUfoScene(
       walker.style.top = `${(groundY - walkerWidth * 0.7).toFixed(1)}px`;
       layer.append(walker);
       const step = ufo.size * 0.62 * (stop.x > (stage.table.left + stage.table.right) / 2 ? -1 : 1);
-      const out = stop.start + 450;
-      const back = stop.end - 450;
+      const { out, back } = landingTimes(stop);
       animate(
         walker,
         [

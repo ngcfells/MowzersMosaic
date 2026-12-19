@@ -201,9 +201,9 @@ export function catSideSvg(paint: number): string {
 }
 
 /**
- * A cat seen from above, facing up, for the hungry-cat game: built like `hippoSvg` (100 x 140,
- * a body that runs on far below, a `hippo-snout` that folds back to open the mouth), so the
- * hippos' moves fit it. We look down on its back: nose in front, ears and stripes behind.
+ * A cat seen from above, facing up, for the hungry-cat game: 100 x 140 with
+ * a body that runs on far below, so it still reaches the edge of the screen on a long lunge,
+ * and a `hippo-snout` that folds back to open the mouth. We look down on its back: nose in front, ears and stripes behind.
  */
 export function catTopSvg(paint: number): string {
   const coat = catCoat(paint);

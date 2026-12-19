@@ -12,8 +12,11 @@ import { planLeafGust } from '../src/ui/leaf-gust';
 import { planRobotScene } from '../src/ui/robot-arm';
 import {
   HERDS,
+  HERD_KINDS,
+  HERD_MOST,
   RIDER_RISE_MS,
   planMechScene,
+  landingTimes,
   planUfoScene,
   riderVoiceCues,
   type SceneStage,
@@ -179,13 +182,25 @@ describe('fish variants', () => {
 
 describe('herds', () => {
   it('beams up every one of the herd, one after another, each with its own voice', () => {
+    const counts = new Set<number>();
     for (const variant of ['cows', 'goats', 'horses', 'people', 'farm'] as const) {
       for (const place of STAGES) {
         for (let seed = 1; seed < 15; seed += 1) {
           const plan = planUfoScene(place, seeded(seed), variant);
           expect(plan.cow).toBe(false);
           const riders = plan.ufos.flatMap((ufo) => ufo.stops.flatMap((stop) => stop.riders));
-          expect(riders.map((rider) => rider.kind)).toEqual(HERDS[variant]);
+          const kind = HERD_KINDS[variant];
+          if (kind) {
+            for (const ufo of plan.ufos) {
+              const aboard = ufo.stops.flatMap((stop) => stop.riders);
+              expect(aboard.length).toBeGreaterThanOrEqual(1);
+              expect(aboard.length).toBeLessThanOrEqual(HERD_MOST);
+              expect(new Set(aboard.map((rider) => rider.kind))).toEqual(new Set([kind]));
+              counts.add(aboard.length);
+            }
+          } else {
+            expect(riders.map((rider) => rider.kind)).toEqual(HERDS[variant]);
+          }
           for (const ufo of plan.ufos) {
             for (const stop of ufo.stops) {
               for (const rider of stop.riders) {
@@ -206,6 +221,24 @@ describe('herds', () => {
         }
       }
     }
+    expect([...counts].sort()).toEqual([1, 2, 3]);
+  });
+
+  it('lands one cat, who meows outside and is not in the dome meanwhile, and seldom a cow', () => {
+    let cows = 0;
+    for (const place of STAGES) {
+      for (let seed = 1; seed <= 100; seed += 1) {
+        const plan = planUfoScene(place, seeded(seed * 7919), 'landing');
+        if (plan.cow) cows += 1;
+        const landings = plan.ufos.flatMap((ufo) => ufo.stops).filter((stop) => stop.land !== null);
+        expect(landings).toHaveLength(1);
+        const { duck, out, meow, back, seated } = landingTimes(landings[0]!);
+        const order = [landings[0]!.start, duck, out, meow, back, seated, landings[0]!.end];
+        expect(order).toEqual([...order].sort((a, b) => a - b));
+        expect(riderVoiceCues(plan)).toEqual([expect.objectContaining({ voice: 'cat', at: meow })]);
+      }
+    }
+    expect(cows).toBeLessThan(45);
   });
 
   it('brings no herd in the other saucer variants', () => {

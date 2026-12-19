@@ -49,6 +49,10 @@ A Bash hook rejects heredocs containing an apostrophe: write files with the Writ
 - **Crab feast, again**: a lone crab visits 4 to 6 tiles, then a catfish crosses the water. Every walk ends near the middle with the legs
   inside the water (`withinWave`), and 4 times in 10 a crab runs off the top before the wave (`escapeAt`).
 - **The pearl crab's picture looks left**, the others right: `SEA_FOLK.looks`. `facing` is always the way it should look on screen.
+- **Hungry cats**: every variant of the old hippo feast is played by cats (`catTopSvg`); the hippo drawing is gone. The id is still
+  `hippos`, so saved settings keep working.
+- **Saucers**: in `landing` a cow is rare (`LANDING_COW_CHANCE`), and the pilot ducks, climbs out, meows and goes back (`landingTimes`), so it is never
+  in two places. In `cows`, `goats`, `horses` and `people` each saucer takes one to three (`HERD_KINDS`).
 - **The crab on the shell** sits still, and at the three-way cheer the sea folk stand with even gaps, so nobody hops on anybody.
 - **Animation tour, TEMPORARY** (`src/ui/animation-tour.ts`): the corner icon plays the next animation over the board, with its
   number in a label over the name. The owner reviews animations by these numbers; they are places in `variants.ts`, so adding or
