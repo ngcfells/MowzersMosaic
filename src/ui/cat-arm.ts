@@ -6,7 +6,8 @@
  * never on screen: the arm is drawn longer than it ever reaches.
  *
  * Variants: a pair of arms from one side, an ambush with one arm from each of two opposite
- * sides (two cats, two coats), one big paw, or three quick paws (two from one side, one from the other).
+ * sides (two cats, two coats), one big paw, three quick paws (two from one side, one from the other), or
+ * one paw that sneaks up on a tile, ever so slowly, and has another cat's paw smack it away.
  */
 import { svgNumber } from '../math';
 import {
@@ -273,6 +274,7 @@ const OPPOSITE: Record<ShuffleDirection, ShuffleDirection> = {
 export function planCatArms(options: CatArmPlanOptions): SweepActor[] {
   const { direction, area, view, variant = 'pair' } = options;
   const random = options.random ?? Math.random;
+  if (variant === 'sneak') return planSneakyPaw(options).actors;
   if (variant === 'ambush') {
     // One arm from each of two opposite sides: two different cats, so two different coats.
     const coat = options.coat ?? pickCatCoat(random());
@@ -363,4 +365,171 @@ export function planCatArms(options: CatArmPlanOptions): SweepActor[] {
   });
   cat.coat = options.coat ?? pickCatCoat(random());
   return actors;
+}
+
+/**
+ * Timeline of the sneaky paw, in milliseconds. It creeps in three goes, stopping to see
+ * whether anyone has noticed, and is smacked just short of its tile. The other cat then has
+ * the board to itself, and swipes it twice.
+ */
+export const SNEAK_TIMELINE = {
+  creeps: [
+    [0, 1700, 0.42],
+    [2100, 3500, 0.78],
+    [3950, 5300, 1],
+  ],
+  /** The other paw shoots in, held back to strike. */
+  raise: [4650, 5080],
+  strike: [5150, 5280],
+  /** The sneak is knocked aside, and pulls back, smarting. */
+  flung: [5250, 5400],
+  retreat: [5560, 5960],
+  swipe1: [6050, 6480],
+  swipe2: [6580, 7010],
+  leave: [7090, 7450],
+  duration: 7450,
+} as const;
+
+/** How far along its way the sneaky paw is, from 0 to 1. */
+function creepAt(local: number): number {
+  let gone = 0;
+  for (const [from, to, share] of SNEAK_TIMELINE.creeps) {
+    gone = lerp(gone, share, smoothstep(ramp(local, from, to)));
+  }
+  return gone;
+}
+
+export interface SneakPlan {
+  /** The sneak, then the cat that catches it. */
+  actors: [SweepActor, SweepActor];
+  /** When and where the one paw smacks the other, in ms from the start of the shuffle. */
+  smackAt: number;
+  smack: Point;
+  /** The sneak's goal, just out of its reach. */
+  target: Point;
+}
+
+export function planSneakyPaw(options: CatArmPlanOptions): SneakPlan {
+  const { direction, area, view } = options;
+  const random = options.random ?? Math.random;
+  const t = SNEAK_TIMELINE;
+  const extents = frameExtents(direction, area, view);
+  const forwardSpan = extents.forwardMax - extents.forwardMin;
+  const lateralSpan = extents.lateralMax - extents.lateralMin;
+  const across = direction === 'left' || direction === 'right' ? view.width : view.height;
+  const thickness = clamp(0.24 * Math.min(area.right - area.left, area.bottom - area.top), 54, 112);
+  const lane = extents.lateralMin + lateralSpan * (0.42 + random() * 0.16);
+  const tip = extents.forwardMin + forwardSpan * (0.46 + random() * 0.08);
+  const coat = options.coat ?? pickCatCoat(random());
+  const otherCoat = pickOtherCoat(coat, random);
+  // Which side of the sneak's lane the other paw strikes from.
+  const from = random() < 0.5 ? 1 : -1;
+  const pawMiddle = thickness * 0.47;
+  const shared = { kind: 'cat-arm' as const, start: CAT_ARM_LEAD_MS, duration: t.duration, thickness, mirror: false };
+  const halfWidth = (length: number) => (distance: number) =>
+    distance >= length - thickness * 1.05 ? thickness * 0.46 : thickness * 0.33;
+  /** Degrees of turn that carry the paw this far along the edge the arm comes from. */
+  const turn = (side: ShuffleDirection, shift: number, length: number) => {
+    const clockwise = side === 'left' || side === 'bottom' ? 1 : -1;
+    return (clockwise * Math.asin(clamp(shift / length, -0.6, 0.6)) * 180) / Math.PI;
+  };
+  const hidden = -(thickness * 0.2 + 14);
+
+  const length = Math.round(tip + thickness * 1.6 + 40);
+  const sneak: SweepActor = {
+    ...shared,
+    edge: edgePoint(direction, lane, view),
+    heading: directionHeading(direction),
+    length,
+    refSpeed: 600,
+    halfWidth: halfWidth(length),
+    pose: (local) => {
+      const back = easeInCubic(ramp(local, t.retreat[0], t.retreat[1]));
+      const flung = easeOutCubic(ramp(local, t.flung[0], t.flung[1]));
+      // The paw feels its way: the slightest wander as it creeps, gone by the strike.
+      const wander = Math.sin(local / 620) * thickness * 0.06 * (1 - ramp(local, t.strike[0] - 400, t.strike[0]));
+      const shift = wander - from * thickness * 1.5 * flung * (1 - back * 0.6);
+      return {
+        pivot: lerp(hidden, tip - thickness * 0.35 * flung, creepAt(local) * (1 - back)) - length,
+        swing: turn(direction, shift, length),
+        contact: false,
+      };
+    },
+    svg: () => catArmSvg({ thickness, length, unit: thickness / 100 }, coat),
+  };
+
+  // The other paw comes from the far side, and its middle meets the middle of the sneak's.
+  const side = OPPOSITE[direction];
+  const reach = across - tip + pawMiddle * 2;
+  const otherLength = Math.round(reach + thickness * 1.6 + 40);
+  const shoulder = lane + from * thickness * 0.7;
+  const swipe = clamp(lateralSpan * 0.24, thickness * 0.6, thickness * 2);
+  const other: SweepActor = {
+    ...shared,
+    edge: edgePoint(side, shoulder, view),
+    heading: directionHeading(side),
+    length: otherLength,
+    refSpeed: Math.max(300, ((swipe * 2) / 0.43) * (Math.PI / 2) * 0.9),
+    halfWidth: halfWidth(otherLength),
+    pose: (local) => {
+      const out = easeOutCubic(ramp(local, t.raise[0], t.raise[1])) * (1 - easeInCubic(ramp(local, t.leave[0], t.leave[1])));
+      const raised = from * thickness * 1.3;
+      const struck = -from * thickness * 1.1;
+      let shift = lerp(raised, struck, easeInCubic(ramp(local, t.strike[0], t.strike[1])));
+      const ready = easeInOutSine(ramp(local, t.strike[1] + 200, t.swipe1[0] - 40));
+      shift = lerp(shift, -from * swipe, ready);
+      shift = lerp(shift, from * swipe, easeInOutSine(ramp(local, t.swipe1[0], t.swipe1[1])));
+      shift = lerp(shift, -from * swipe, easeInOutSine(ramp(local, t.swipe2[0], t.swipe2[1])));
+      shift *= 1 - smoothstep(ramp(local, t.leave[0] - 40, t.leave[1]));
+      const swiping = [t.swipe1, t.swipe2].some(([start, end]) => local >= start + 24 && local <= end - 24);
+      return {
+        pivot: lerp(hidden, reach, out) - otherLength,
+        swing: turn(side, shift, otherLength),
+        contact: swiping,
+      };
+    },
+    svg: () => catArmSvg({ thickness, length: otherLength, unit: thickness / 100 }, otherCoat),
+  };
+
+  /** A point this deep into the screen from the sneak's side, in its lane. */
+  const inLane = (depth: number, aside = 0): Point => {
+    const start = edgePoint(direction, lane + aside, view);
+    const ahead = (directionHeading(direction) * Math.PI) / 180;
+    return { x: start.x + Math.cos(ahead) * depth, y: start.y + Math.sin(ahead) * depth };
+  };
+  return {
+    actors: [sneak, other],
+    smackAt: CAT_ARM_LEAD_MS + t.flung[0],
+    // Where the two paws are as the burst opens, a moment after they touch.
+    smack: inLane(tip - pawMiddle, -from * thickness * 0.3),
+    target: inLane(tip + thickness * 0.3),
+  };
+}
+
+/** A burst of lines where the one paw smacks the other. */
+export function showSmack(layer: HTMLElement, plan: SneakPlan): void {
+  const size = plan.actors[0].thickness * 1.5;
+  const burst = document.createElement('span');
+  burst.className = 'paw-smack';
+  burst.style.left = `${(plan.smack.x - size / 2).toFixed(1)}px`;
+  burst.style.top = `${(plan.smack.y - size / 2).toFixed(1)}px`;
+  burst.style.width = burst.style.height = `${size.toFixed(1)}px`;
+  const points = Array.from({ length: 18 }, (_, index) => {
+    const reach = index % 2 === 0 ? 48 - (index % 4) * 4 : 27;
+    const angle = (index / 18) * Math.PI * 2;
+    return `${num(50 + Math.cos(angle) * reach)},${num(50 + Math.sin(angle) * reach)}`;
+  });
+  burst.innerHTML =
+    '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">' +
+    `<polygon points="${points.join(' ')}" fill="#ffd23c" stroke="#b3202c" stroke-width="5" stroke-linejoin="round"/></svg>`;
+  layer.append(burst);
+  burst.animate?.(
+    [
+      { opacity: 0, transform: 'scale(0.2) rotate(-12deg)' },
+      { opacity: 1, transform: 'scale(1.1) rotate(0deg)', offset: 0.14 },
+      { opacity: 1, transform: 'scale(1) rotate(3deg)', offset: 0.65 },
+      { opacity: 0, transform: 'scale(1.25) rotate(8deg)' },
+    ],
+    { delay: plan.smackAt, duration: 360, easing: 'ease-out', fill: 'both' },
+  );
 }

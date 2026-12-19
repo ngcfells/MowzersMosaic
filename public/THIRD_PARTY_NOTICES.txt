@@ -56,7 +56,7 @@ original MP3 files are in the `music-mp3` branch of the public repository.
 
 ## Sound effects
 
-Nine recorded sounds, all in the public domain or under
+Ten recorded sounds, all in the public domain or under
 [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/):
 
 | File | Recording | Author | License |
@@ -70,6 +70,7 @@ Nine recorded sounds, all in the public domain or under
 | `cat-purr.mp3` | [Purring cat](https://commons.wikimedia.org/wiki/File:Purring_cat.oga) | Mysid, Wikimedia Commons | Public domain |
 | `mice-snicker.mp3` | [Laughter(s)](https://commons.wikimedia.org/wiki/File:Laughter(s).ogg) | sagetyrtle, Wikimedia Commons | CC0 1.0 |
 | `biplane-engine.mp3` | [Stearman Biplane Flies By](https://freesound.org/s/437727/) | craigsmith, Freesound; University of Southern California library | CC0 1.0 |
+| `paw-smack.mp3` | [Hand Clap / High Five / Realistic Slap](https://freesound.org/s/771247/) | olehenriksen, Freesound | CC0 1.0 |
 
 - Local license copy: `public/sounds/CC0-1.0.txt`
 - Local credits copy: `public/sounds/CREDITS.txt`

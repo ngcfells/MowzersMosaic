@@ -1446,6 +1446,9 @@ test('the animation tour numbers every animation and leaves the board alone', as
   const back = page.getByRole('button', { name: 'Previous animation' });
   await back.click();
   await back.click();
+  // The sneaky paw was added after the holiday scenes, so it is the last stop.
+  await expect(title).toContainText('sneak');
+  await back.click();
   await expect(title).toContainText('Holiday sleigh and snow');
   await expect(page.locator('.celebration-layer.is-preview')).toHaveCount(1);
   await page.getByRole('button', { name: 'Close the animation tour' }).click();

@@ -16,8 +16,7 @@ export type TourStop =
   | { when: 'new puzzle'; kind: keyof typeof SHUFFLE_VARIANTS | 'snicker'; variant: string; title: string }
   | { when: 'win'; kind: keyof typeof WIN_VARIANTS; variant: string; title: string };
 
-/** Every animation, in the order of variants.ts; its number is its place here, from 1. */
-export const TOUR: readonly TourStop[] = [
+const inOrder: readonly TourStop[] = [
   ...(Object.keys(SHUFFLE_VARIANTS) as (keyof typeof SHUFFLE_VARIANTS)[]).flatMap((kind) =>
     SHUFFLE_VARIANTS[kind].map((variant) => ({
       when: 'new puzzle' as const,
@@ -35,6 +34,15 @@ export const TOUR: readonly TourStop[] = [
       title: WIN_EFFECT_LABELS[kind],
     })),
   ),
+];
+
+/** Animations added since the review began go last, so the numbers given out so far still hold. */
+const isLate = (stop: TourStop) => stop.kind === 'paws' && stop.variant === 'sneak';
+
+/** Every animation, in the order of variants.ts; its number is its place here, from 1. */
+export const TOUR: readonly TourStop[] = [
+  ...inOrder.filter((stop) => !isLate(stop)),
+  ...inOrder.filter(isLate),
 ];
 
 const PAW = ['.........', '...#.#...', '.#.#.#.#.', '.#.....#.', '...###...', '..#####..', '..#####..', '.........'];

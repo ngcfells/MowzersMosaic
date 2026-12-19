@@ -1930,13 +1930,16 @@ input[type='color']::-moz-color-swatch {
   gap: 8px;
 }
 
-/* Wider screens: every size on one row, every difficulty on one row. */
-#difficulty-preset-list {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+/* As many to a row as fit with their words inside: the radio button and the padding, and
+   room for "Challenging" at whatever size the text is. */
+#difficulty-preset-list,
+#taf-level-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(50px + 5.6rem)), 1fr));
 }
 
-#taf-level-list {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+/* Wide enough for every size on one row and every difficulty on one row. */
+#difficulty-dialog {
+  width: min(92vw, 850px);
 }
 
 .choice-option {
@@ -3446,15 +3449,13 @@ input[type='color']::-moz-color-swatch {
     font-size: 0.95rem;
   }
 
-  .choice-grid,
-  #difficulty-preset-list,
-  #taf-level-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .choice-grid {
     gap: 6px;
   }
 
   .choice-option {
-    padding: 4px 10px;
+    gap: 8px;
+    padding: 4px 8px;
   }
 
   .choice-group legend {

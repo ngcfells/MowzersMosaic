@@ -42,6 +42,7 @@ export const VOICE_FILES = {
   purr: 'sounds/cat-purr.mp3',
   snicker: 'sounds/mice-snicker.mp3',
   plane: 'sounds/biplane-engine.mp3',
+  smack: 'sounds/paw-smack.mp3',
 } as const;
 export type VoiceName = keyof typeof VOICE_FILES;
 const VOICE_NAMES = Object.keys(VOICE_FILES) as VoiceName[];
@@ -640,6 +641,9 @@ export class AudioEngine {
       for (let beat = 0; beat < 22; beat += 1) {
         this.noiseBurst(now + beat * 0.1, 0.08, 'lowpass', 180, 60, 0.12, 0.8, 0.01);
       }
+    } else if (name === 'smack') {
+      this.noiseBurst(now, 0.09, 'bandpass', 2400, 900, 0.5, 0.7, 0.001);
+      this.glide(now, 0.08, 'sine', 240, 110, 0.2);
     } else if (name === 'snicker') {
       for (let beat = 0; beat < 6; beat += 1) {
         this.glide(now + beat * 0.12, 0.08, 'triangle', 2400 * rate, 1900 * rate, 0.05, 0);

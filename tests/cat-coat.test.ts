@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CAT_COATS, catArmSvg, pickCatCoat, planCatArms } from '../src/ui/cat-arm';
+import { CAT_COATS, SNEAK_TIMELINE, catArmSvg, pickCatCoat, planCatArms, planSneakyPaw } from '../src/ui/cat-arm';
+import { TOUR } from '../src/ui/animation-tour';
+import type { SweepActor } from '../src/ui/sweep';
 
 const shape = { thickness: 80, length: 600, unit: 0.8 };
 
@@ -99,5 +101,68 @@ describe('cat coats', () => {
         }
       }
     }
+  });
+});
+
+describe('the sneaky paw', () => {
+  const pawAt = (arm: SweepActor, t: number) => {
+    const pose = arm.pose(t - arm.start);
+    const heading = (arm.heading * Math.PI) / 180;
+    const angle = heading + (pose.swing * Math.PI) / 180;
+    const reach = arm.length - arm.thickness * 0.47;
+    return {
+      x: arm.edge.x + Math.cos(heading) * pose.pivot + Math.cos(angle) * reach,
+      y: arm.edge.y + Math.sin(heading) * pose.pivot + Math.sin(angle) * reach,
+    };
+  };
+  const boards = [
+    { area: { left: 20, top: 90, right: 370, bottom: 480 }, view: { width: 390, height: 780 } },
+    { area: { left: 520, top: 70, right: 880, bottom: 700 }, view: { width: 1400, height: 800 } },
+  ];
+
+  it('creeps slowly, and is smacked just before it has its tile', () => {
+    for (const { area, view } of boards) {
+      for (const direction of ['left', 'right', 'top', 'bottom'] as const) {
+        for (let roll = 0.02; roll < 1; roll += 0.09) {
+          const plan = planSneakyPaw({ direction, area, view, random: () => roll });
+          const [sneak, other] = plan.actors;
+          const gap = (t: number) => {
+            const a = pawAt(sneak, t);
+            const b = pawAt(other, t);
+            return Math.hypot(a.x - b.x, a.y - b.y);
+          };
+          const toTarget = (t: number) => {
+            const paw = pawAt(sneak, t);
+            return Math.hypot(paw.x - plan.target.x, paw.y - plan.target.y);
+          };
+          // Never near the other paw before the strike, and touching it at the smack.
+          for (let t = 0; t < plan.smackAt - 100; t += 20) {
+            expect(gap(t)).toBeGreaterThan(sneak.thickness * 0.95);
+          }
+          expect(gap(plan.smackAt)).toBeLessThan(sneak.thickness * 1.05);
+          // It gets close, never there, and is knocked well clear.
+          expect(toTarget(plan.smackAt)).toBeLessThan(sneak.thickness);
+          expect(toTarget(plan.smackAt)).toBeGreaterThan(sneak.thickness * 0.6);
+          expect(toTarget(plan.smackAt + 250)).toBeGreaterThan(sneak.thickness * 1.4);
+          // Slow: more than five seconds for the way in, less than half a second for the way out.
+          expect(plan.smackAt).toBeGreaterThan(5000);
+          expect(sneak.pose(SNEAK_TIMELINE.retreat[1]).pivot + sneak.length).toBeLessThan(0);
+          expect(sneak.svg()).not.toBe(other.svg());
+          for (const arm of plan.actors) {
+            for (let t = 0; t <= arm.duration; t += 50) {
+              expect(arm.pose(t).pivot).toBeLessThan(-arm.thickness * 0.5);
+            }
+            expect(arm.pose(arm.duration).pivot + arm.length).toBeLessThan(0);
+          }
+        }
+      }
+    }
+  });
+
+  it('comes last in the tour, so the earlier numbers stay as they were', () => {
+    expect(TOUR).toHaveLength(133);
+    expect(TOUR[132]).toMatchObject({ kind: 'paws', variant: 'sneak' });
+    expect(TOUR[4]).toMatchObject({ kind: 'gust' });
+    expect(TOUR[61]).toMatchObject({ kind: 'joust', variant: 'two-passes' });
   });
 });

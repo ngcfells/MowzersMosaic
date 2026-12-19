@@ -6,7 +6,7 @@
 import type { RandomWinEffect, ShuffleEffect } from './settings';
 
 export const SHUFFLE_VARIANTS = {
-  paws: ['pair', 'ambush', 'big-paw', 'three-paws'],
+  paws: ['pair', 'ambush', 'big-paw', 'three-paws', 'sneak'],
   gust: ['leaves', 'blossom', 'whirlwind', 'changing-wind', 'pounce'],
   fish: ['staggered', 'school', 'parade', 'both-ways', 'chase'],
   robot: ['stack', 'line', 'toss'],

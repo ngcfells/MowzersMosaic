@@ -231,6 +231,7 @@ Planes (2026-12-19): `src/ui/plane-engine.ts` turns each plane's path into pitch
 `AudioEngine.playEngine` plays the looped recording with them; `stopEngines` cuts them when a scene is cleared.
 Ropes: `lineSwing` and `ropeAt` in `sky-scenes.ts` work out one swinging line, and the rope and its tile are both drawn from it.
 Joust art: `knights.ts` (ten `LIVERIES`, capybara, cat knight, shields, banners); `joust.ts` hangs the winners' banners.
+Sneaky paw: `planSneakyPaw` in `cat-arm.ts` (paws variant `sneak`); it is last in the tour (#133) so the owner's numbers hold.
 Crew badges are `crewBadge` in `pets.ts`, one of three pictures for each crew, picked each time a machine is drawn.
 
 ## Open items

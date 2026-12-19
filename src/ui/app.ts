@@ -103,7 +103,7 @@ import {
   type TafLevel,
 } from '../game/taf-levels';
 import { formatSeed, parseSeedText } from '../game/seeds';
-import { planCatArms } from './cat-arm';
+import { planCatArms, planSneakyPaw, showSmack } from './cat-arm';
 import { ScreenWake } from './wake-lock';
 import { type SceneStage, MOO_MS, fadeSmokeScreen } from './scenes';
 import { boardGameFits } from './board-games';
@@ -283,6 +283,7 @@ const VARIANT_STATUS: Record<string, string> = {
   'paws:ambush': 'The cat is batting the tiles from both sides…',
   'paws:big-paw': 'One big cat paw is sweeping the tiles away…',
   'paws:three-paws': 'Three cat paws are batting the tiles around…',
+  'paws:sneak': 'A cat paw is sneaking up on a tile, but another cat has seen it…',
   'gust:blossom': 'Blossom is drifting across the board…',
   'gust:whirlwind': 'A whirlwind is spinning leaves over the board…',
   'gust:changing-wind': 'The wind is blowing leaves one way and then the other…',
@@ -2570,8 +2571,10 @@ export class MosaicApp {
     this.shuffleLayer.dataset.direction = direction;
     // The arms reach in from off screen; the same motion that draws them decides
     // which tiles they knock, and when.
-    const actors: SweepActor[] =
-      kind === 'paws'
+    const sneak = kind === 'paws' && variant === 'sneak' ? planSneakyPaw({ direction, area, view }) : null;
+    const actors: SweepActor[] = sneak
+      ? sneak.actors
+      : kind === 'paws'
         ? planCatArms({ direction, area, view, variant: variant as ShuffleVariant<'paws'> })
         : [];
     // The gust draws its own weather, the fish tank its own water, each with its own sounds
@@ -2582,7 +2585,8 @@ export class MosaicApp {
       kind === 'fish'
         ? planFishTank(side, area, Math.random, variant as ShuffleVariant<'fish'>, Math.min(view.width, view.height) >= 600)
         : null;
-    const total = Math.max(SHUFFLE_MS, gust?.duration ?? 0, tank?.duration ?? 0);
+    const armsDone = Math.max(0, ...actors.map((actor) => actor.start + actor.duration));
+    const total = Math.max(SHUFFLE_MS, gust?.duration ?? 0, tank?.duration ?? 0, armsDone + 100);
     const field = actors.length > 0 ? new SweepField(actors) : null;
     const knocked = this.addFallingTiles(SHUFFLE_EFFECTS[kind].drops, direction, field, total);
     const large = this.prepareTileBat(direction, field, area, knocked, total);
@@ -2599,6 +2603,10 @@ export class MosaicApp {
     } else if (tank) {
       playFishTank(this.shuffleLayer, tank);
       this.playCues(tank.sounds, token);
+    } else if (sneak) {
+      showSmack(this.shuffleLayer, sneak);
+      this.playVoices([{ at: sneak.smackAt, voice: 'smack', rate: 1, level: 1 }], token);
+      this.playCues([4800, 6250, 6780].map((at) => ({ at, sound: 'swish' as const })), token);
     } else {
       // A swish for each swipe of the paws.
       this.playCues([150, 700, 1250].map((at) => ({ at, sound: 'swish' as const })), token);

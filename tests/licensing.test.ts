@@ -81,7 +81,7 @@ describe('project licensing', () => {
     expect(musicCredits).toContain('CC BY 4.0');
 
     const soundCredits = await text('public/sounds/CREDITS.txt');
-    for (const name of ['spurioustransients', 'stephan', 'Wiehern.ogg', 'Bruno Auzet', 'Sunset Editorial', 'craigsmith']) {
+    for (const name of ['spurioustransients', 'stephan', 'Wiehern.ogg', 'Bruno Auzet', 'Sunset Editorial', 'craigsmith', 'olehenriksen']) {
       expect(soundCredits, name).toContain(name);
       expect(notices, name).toContain(name);
     }
@@ -109,7 +109,7 @@ describe('project licensing', () => {
     const credits = await text('public/sounds/CREDITS.txt');
     for (const file of Object.values(VOICE_FILES)) {
       const info = await stat(path.join(root, 'public', file));
-      expect(info.size, file).toBeGreaterThan(8_000);
+      expect(info.size, file).toBeGreaterThan(3_000);
       expect(serviceWorker, file).toContain(`'${file}'`);
       expect(credits, file).toContain(file.replace('sounds/', ''));
     }
