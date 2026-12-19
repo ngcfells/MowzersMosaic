@@ -73,6 +73,11 @@ export interface BattleUnit {
   height: number;
   paint: number;
   path: PathPoint[];
+  /**
+   * How a beaten unit leaves the field: it turns tail, is left as a smoking wreck, or falls
+   * out of the sky. Null for the winners.
+   */
+  fate: 'retreat' | 'wreck' | 'crash' | null;
 }
 
 export interface BattleShot {
@@ -97,12 +102,19 @@ export interface BattlePlan {
   engines: EngineCue[];
 }
 
-export const BATTLE_MS = 6200;
+export const BATTLE_MS = 7600;
 const FIRE_FROM = 1000;
-const FIRE_TO = 4500;
-const ROUT_AT = 4700;
-/** How long a mech takes to turn its back before it walks off. */
-export const MECH_TURN_MS = 260;
+const FIRE_TO = 4200;
+/** The beaten side breaks, */
+export const ROUT_AT = 4400;
+/** the winners set off after it once it is nearly out of sight, */
+export const PURSUE_AT = 5500;
+/** and the last of it is gone. */
+export const RETREATED_AT = 5700;
+/** How long a beaten unit takes to turn its back before it makes off. */
+export const TURN_MS = 260;
+/** A winning plane does not wait: it comes round again and is after them at once. */
+const CHASE_MS = 1500;
 
 const SIZES: Record<UnitKind, { share: number; least: number; most: number; aspect: number }> = {
   helicopter: { share: 0.3, least: 88, most: 170, aspect: 0.5 },
@@ -160,6 +172,7 @@ export function planBattleScene(
         height: unitHeight,
         paint: firstPaint + index + team * 2,
         path,
+        fate: null,
       });
     }
   }
@@ -186,9 +199,6 @@ export function planBattleScene(
       const nudge = (shift % 2 === 0 ? 0 : 1) * facing * w * 0.22;
       points.push({ at: lerp(start + 850, ROUT_AT, shift / 3), x: x + nudge, y, turn: 0 });
     }
-    // Tanks back away. A mech stands while it turns round, then walks off.
-    if (kind === 'mech') points.push({ at: ROUT_AT + MECH_TURN_MS, x: x + facing * w * 0.22, y, turn: 0 });
-    points.push({ at: BATTLE_MS - 100, x: off, y, turn: 0 });
     return points;
   }
 
@@ -228,22 +238,67 @@ export function planBattleScene(
         });
       }
     }
-    points.push({ at: BATTLE_MS - 100, x: away, y: row - h, turn: tilt });
     return points;
   }
 
-  // The beaten side's fliers go down instead of flying on.
+  // One of the beaten tanks or mechs is always wrecked and another always gets away.
+  const routed = units.filter((unit) => unit.team === beaten && isGround(unit.kind));
+  const wreck = Math.floor(random() * routed.length);
+  for (const [index, unit] of routed.entries()) {
+    const spared = index === (wreck + 1) % routed.length;
+    unit.fate = index === wreck || (!spared && random() < 0.4) ? 'wreck' : 'retreat';
+  }
   for (const unit of units) {
-    if (unit.team !== beaten || isGround(unit.kind)) continue;
-    const from = pathAt(unit.path, ROUT_AT);
-    if (from.x < -unit.width || from.x > view.width + unit.width) continue;
-    unit.path = unit.path.filter((point) => point.at < ROUT_AT);
-    unit.path.push(from, {
-      at: BATTLE_MS - 100,
-      x: from.x - unit.facing * unit.width * 0.6,
-      y: view.height + unit.height * 2,
-      turn: from.turn + unit.facing * 70,
-    });
+    const { facing, path, width: w, height: h } = unit;
+    const home = facing === 1 ? -w : view.width + w;
+    const away = facing === 1 ? view.width + w : -w;
+    const last = path[path.length - 1]!;
+    const lean = unit.kind === 'helicopter' ? 10 : unit.kind === 'saucer' ? 7 : 0;
+    const climb = isGround(unit.kind) ? 0 : h;
+    if (unit.team !== beaten) {
+      if (unit.kind === 'biplane') {
+        // Off the far side, and in again from behind for a low pass over the runaways.
+        const again = Math.max(ROUT_AT, last.at);
+        const y = last.y + h * 0.4;
+        path.push({ at: again, x: last.x, y: last.y, turn: 0 }, { at: again, x: home, y, turn: 0 });
+        path.push({ at: again + CHASE_MS, x: away, y, turn: 0 });
+      } else {
+        path.push({ ...last, at: PURSUE_AT });
+        if (lean) path.push({ ...last, at: PURSUE_AT + 250, turn: facing * lean });
+        path.push({ at: BATTLE_MS - 100, x: away, y: last.y - climb, turn: facing * lean });
+      }
+      continue;
+    }
+    if (isGround(unit.kind)) {
+      if (unit.fate === 'wreck') {
+        path.push({ ...last, at: BATTLE_MS - 100 });
+        continue;
+      }
+    } else {
+      const from = pathAt(path, ROUT_AT);
+      // A plane that has flown over and gone by now is out of it.
+      if (from.x < -w || from.x > view.width + w) {
+        unit.fate = 'retreat';
+        continue;
+      }
+      // A plane in a loop can only come down; the others may get away.
+      if (unit.kind === 'biplane' || random() < 0.6) {
+        unit.fate = 'crash';
+        unit.path = path.filter((point) => point.at < ROUT_AT);
+        unit.path.push(from, {
+          at: RETREATED_AT,
+          x: from.x - facing * w * 0.6,
+          y: view.height + h * 2,
+          turn: from.turn + facing * 70,
+        });
+        continue;
+      }
+    }
+    unit.fate = 'retreat';
+    path.push(
+      { ...last, at: ROUT_AT + TURN_MS, turn: -facing * lean },
+      { at: RETREATED_AT, x: home, y: last.y - climb, turn: -facing * lean },
+    );
   }
 
   const taken = new Set<number>();
@@ -318,6 +373,14 @@ export function planBattleScene(
     for (let at = 0; at < BATTLE_MS - 900; at += 900) sounds.push({ at, sound: 'rotor' });
   }
   sounds.push({ at: ROUT_AT, sound: 'boom' });
+  for (const unit of units) {
+    if (unit.fate === 'crash') sounds.push({ at: RETREATED_AT - 200, sound: 'boom' });
+    if (unit.fate === 'wreck') sounds.push({ at: ROUT_AT + 120, sound: 'clank' });
+    if (unit.fate === null && unit.kind === 'tank') sounds.push({ at: PURSUE_AT, sound: 'rumble' });
+    if (unit.fate === null && unit.kind === 'mech') {
+      for (let step = 0; step < 4; step += 1) sounds.push({ at: PURSUE_AT + 130 + step * 260, sound: 'stomp' });
+    }
+  }
   return {
     variant,
     duration: BATTLE_MS,
@@ -326,15 +389,68 @@ export function planBattleScene(
     knocks,
     beaten,
     sounds: sounds.sort((a, b) => a.at - b.at),
-    engines: planEngines(units.filter((unit) => unit.kind === 'biplane'), view.width, 0.9),
+    engines: planEngines(units.filter((unit) => unit.kind === 'biplane').flatMap(flights), view.width, 0.9),
   };
+}
+
+/** A plane's path cut where it jumps, off screen, from one side to the other. */
+function flights(unit: BattleUnit): { path: PathPoint[]; paint: number }[] {
+  const { path, paint } = unit;
+  const cut = path.findIndex((point, index) => index > 0 && point.at === path[index - 1]!.at);
+  const legs = cut < 0 ? [path] : [path.slice(0, cut), path.slice(cut)];
+  return legs.map((leg) => ({ path: leg, paint }));
+}
+
+/** Smoke rising from a wreck. */
+function smokePlume(layer: HTMLElement, x: number, y: number, size: number, from: number, to: number): void {
+  for (let time = from, puffs = 0; time < to - 700; time += 90, puffs += 1) {
+    const puff = fixedBox('scene-actor sky-smoke', x + Math.sin(puffs * 2.4) * size * 0.3, y, size, size);
+    puff.style.background = puffs % 3 === 0 ? '#3b3734' : '#57524d';
+    layer.append(puff);
+    const drift = Math.sin(puffs * 1.7) * size * 0.5;
+    animate(
+      puff,
+      [
+        { opacity: 0, transform: 'scale(0.3)' },
+        { opacity: 0.85, transform: `translate(${(drift * 0.2).toFixed(1)}px, ${(-size * 0.5).toFixed(1)}px) scale(0.7)`, offset: 0.15 },
+        { opacity: 0, transform: `translate(${drift.toFixed(1)}px, ${(-size * 3.2).toFixed(1)}px) scale(1.7)` },
+      ],
+      time,
+      1100,
+    );
+  }
+}
+
+/** A tank slumps with its gun down; a mech goes over on its back. Both are gone by the end. */
+function wreckUnit(element: HTMLElement, drawing: Element, unit: BattleUnit): void {
+  const mech = unit.kind === 'mech';
+  const over = -unit.facing * (mech ? 86 : 7);
+  animate(
+    drawing,
+    [
+      { rotate: '0deg', translate: '0 0', filter: 'brightness(1)' },
+      { rotate: `${over}deg`, translate: `0 ${mech ? -6 : 5}%`, filter: 'brightness(0.45)', offset: 0.7 },
+      { rotate: `${over * 0.93}deg`, translate: `0 ${mech ? -6 : 5}%`, filter: 'brightness(0.42)', offset: 0.85 },
+      { rotate: `${over}deg`, translate: `0 ${mech ? -6 : 5}%`, filter: 'brightness(0.4)' },
+    ],
+    ROUT_AT + 60,
+    mech ? 700 : 350,
+    'ease-in',
+  );
+  const barrel = drawing.querySelector('.tank-barrel');
+  if (barrel) animate(barrel, [{ rotate: '0deg' }, { rotate: '34deg' }], ROUT_AT + 100, 400, 'ease-in');
+  animate(element, [{ opacity: 1 }, { opacity: 0 }], BATTLE_MS - 500, 400);
 }
 
 /** Puts one unit on the layer and sets it moving. Returns the part that shakes when hit. */
 function fieldUnit(layer: HTMLElement, unit: BattleUnit): HTMLElement {
   const from = unit.path[0]?.at ?? 0;
   const span = (unit.path[unit.path.length - 1]?.at ?? 0) - from;
-  if (unit.kind === 'helicopter') return flyHelicopter(layer, unit);
+  if (unit.kind === 'helicopter') {
+    const body = flyHelicopter(layer, unit);
+    if (unit.fate === 'retreat') turnTail(body);
+    return body;
+  }
   const svg =
     unit.kind === 'biplane'
       ? biplaneSvg(unit.paint)
@@ -352,11 +468,13 @@ function fieldUnit(layer: HTMLElement, unit: BattleUnit): HTMLElement {
   layer.append(element);
   followPath(element, unit.path, unit.width, unit.height);
   if (unit.kind === 'mech') {
-    const drawing = frame.querySelector('svg');
-    if (drawing) animate(drawing, [{ scale: '1 1' }, { scale: '-1 1' }], ROUT_AT, MECH_TURN_MS, 'ease-in-out');
     stride(frame, from, 520, 2);
-    stride(frame, ROUT_AT + MECH_TURN_MS, 520, 3);
+    if (unit.fate === 'retreat') stride(frame, ROUT_AT + TURN_MS, 420, 3);
+    if (unit.fate === null) stride(frame, PURSUE_AT, 520, 4);
   }
+  if (unit.fate === 'retreat' && unit.kind !== 'biplane') turnTail(frame);
+  const drawing = frame.querySelector('svg');
+  if (unit.fate === 'wreck' && drawing) wreckUnit(element, drawing, unit);
   if (unit.kind === 'biplane') {
     spin(frame.querySelector('.plane-prop'), from, span, '1 0.35', 90);
   } else {
@@ -368,10 +486,16 @@ function fieldUnit(layer: HTMLElement, unit: BattleUnit): HTMLElement {
       from,
       beat,
       'ease-in-out',
-      Math.ceil(span / beat),
+      Math.ceil((unit.fate === 'wreck' ? ROUT_AT - from : span) / beat),
     );
   }
   return frame;
+}
+
+/** Turns a beaten unit round to face the way it runs. */
+function turnTail(frame: HTMLElement): void {
+  const drawing = frame.querySelector('svg');
+  if (drawing) animate(drawing, [{ scale: '1 1' }, { scale: '-1 1' }], ROUT_AT, TURN_MS, 'ease-in-out');
 }
 
 function drawShot(layer: HTMLElement, shot: BattleShot, size: number): void {
@@ -417,18 +541,18 @@ export function playBattleScene(
   const size = clamp(stage.tiles[0]?.size ?? 40, 24, 56);
   playKnocks(layer, plan.knocks, stage, cells, taken);
   for (const [index, unit] of plan.units.entries()) {
-    const routed = unit.team === plan.beaten;
-    if (routed) {
-      smokeTrail(layer, unit.path, ROUT_AT, BATTLE_MS - 200, '#57524d', unit.width * 0.28, 28, 900);
+    const at = pathAt(unit.path, ROUT_AT);
+    const seen = at.x > -unit.width && at.x < stage.view.width + unit.width;
+    const routed = unit.fate !== null && seen;
+    if (routed && unit.fate !== 'wreck') {
+      smokeTrail(layer, unit.path, ROUT_AT, RETREATED_AT, '#57524d', unit.width * 0.28, 28, 900);
     }
     const body = fieldUnit(layer, unit);
+    if (unit.fate === 'wreck') smokePlume(layer, at.x, at.y, unit.width * 0.4, ROUT_AT + 200, BATTLE_MS);
     const flashes = plan.shots.filter((shot) => shot.hits === index).map((shot) => shot.hitAt);
     if (routed) flashes.push(ROUT_AT);
-    for (const at of flashes) jolt(body, at, -7, 'none');
-    if (routed) {
-      const at = pathAt(unit.path, ROUT_AT);
-      blastAt(layer, at.x, at.y, unit.width, ROUT_AT);
-    }
+    for (const moment of flashes) jolt(body, moment, -7, 'none');
+    if (routed) blastAt(layer, at.x, at.y, unit.width * (unit.fate === 'retreat' ? 0.7 : 1.2), ROUT_AT);
   }
   for (const shot of plan.shots) drawShot(layer, shot, size);
   return taken;

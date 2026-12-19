@@ -37,7 +37,7 @@ A Bash hook rejects heredocs containing an apostrophe: write files with the Writ
   vacuums (`joustVacuumSvg`), which suck the tiles up (`suckTile` in `scenes.ts`, shared with the vacuum scene). The horses, the
   human knights and the splinter sound are gone.
 - **Crab feast** uses the grumpy and pearl crab pictures (`seaFolkElement` and `gait` from `reef.ts`): `grumpy`, `pearl`, `pair`, `hungry`.
-- **Mechs** in Battles turn round and walk off at the end (`MECH_TURN_MS`); tanks still reverse.
+- **Battles** (`battle.ts`): at `ROUT_AT` each beaten unit gets a `fate` (retreat, wreck or crash); the winners give chase at `PURSUE_AT`, planes at once.
 - **Catfish**: one fish with a cat's head in every fish tank (`catfishBody`).
 - **Cat balloons**: every other hot-air balloon is one of six cat designs (`CAT_ENVELOPES` in `critters.ts`), in the new-puzzle scene and the win.
 - **Cat toys** (new-puzzle kind `toys`, `src/ui/cat-toys.ts`): `mouse`, `laser`, `ball`. One planner for all three: the toy stops at
@@ -229,6 +229,8 @@ deployed together:
 
 Planes (2026-12-19): `src/ui/plane-engine.ts` turns each plane's path into pitch, level and pan, and
 `AudioEngine.playEngine` plays the looped recording with them; `stopEngines` cuts them when a scene is cleared.
+Ropes: `lineSwing` and `ropeAt` in `sky-scenes.ts` work out one swinging line, and the rope and its tile are both drawn from it.
+Joust art: `knights.ts` (ten `LIVERIES`, capybara, cat knight, shields, banners); `joust.ts` hangs the winners' banners.
 Crew badges are `crewBadge` in `pets.ts`, one of three pictures for each crew, picked each time a machine is drawn.
 
 ## Open items

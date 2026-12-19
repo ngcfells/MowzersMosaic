@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BATTLE_MS, BATTLE_SIDES, MECH_TURN_MS, planBattleScene } from '../src/ui/battle';
+import { BATTLE_MS, BATTLE_SIDES, PURSUE_AT, RETREATED_AT, ROUT_AT, TURN_MS, planBattleScene } from '../src/ui/battle';
 import { planCheckersScene, planChessScene } from '../src/ui/board-games';
 import { planCatArms } from '../src/ui/cat-arm';
 import { planCrabScene } from '../src/ui/crab';
@@ -21,7 +21,7 @@ import {
   riderVoiceCues,
   type SceneStage,
 } from '../src/ui/scenes';
-import { planBiplaneScene, planHelicopterScene, planHotAirScene } from '../src/ui/sky-scenes';
+import { lineSwing, planBiplaneScene, planHelicopterScene, planHotAirScene, ropeAt } from '../src/ui/sky-scenes';
 import { DANCE_MS, heartSide, planSaucerDance } from '../src/ui/sky-shows';
 import { SHUFFLE_VARIANTS, VariantPicker, WIN_VARIANTS, pickVariant } from '../src/ui/variants';
 
@@ -356,7 +356,9 @@ describe('battles', () => {
       }
       for (const unit of plan.units) {
         expectInOrder(unit.path);
-        expectOffScreen(unit.path, unit.width, place);
+        expect(unit.fate === null).toBe(unit.team !== plan.beaten);
+        // Only a wreck is still on the field at the end.
+        if (unit.fate !== 'wreck') expectOffScreen(unit.path, unit.width, place);
         expect(unit.path[unit.path.length - 1]!.at).toBeLessThanOrEqual(BATTLE_MS);
       }
       expectSoundsInTime(plan.sounds, plan.duration);
@@ -365,17 +367,63 @@ describe('battles', () => {
   });
 });
 
-describe('mechs in a battle', () => {
-  it('stand while they turn round, then walk off the way they came', () => {
-    each(['tanks-and-mechs'] as const, (variant, place, random) => {
-      for (const unit of planBattleScene(place, random, variant).units) {
-        if (unit.kind !== 'mech') continue;
-        const [before, turned, gone] = unit.path.slice(-3);
-        expect(turned!.at - before!.at).toBe(MECH_TURN_MS);
-        expect(turned!.x).toBeCloseTo(before!.x);
-        expect(Math.sign(gone!.x - turned!.x)).toBe(-unit.facing);
+describe('the end of a battle', () => {
+  it('has the beaten side wrecked, shot down or nearly gone before the winners give chase', () => {
+    each(SHUFFLE_VARIANTS.battle, (variant, place, random) => {
+      const plan = planBattleScene(place, random, variant);
+      const ground = (unit: { kind: string }) => unit.kind === 'tank' || unit.kind === 'mech';
+      for (const unit of plan.units) {
+        const start = pathAt(unit.path, ROUT_AT).x;
+        const end = unit.path[unit.path.length - 1]!;
+        const along = (time: number) => (pathAt(unit.path, time).x - start) * unit.facing;
+        if (unit.fate === 'retreat' && unit.kind !== 'biplane') {
+          const home = (end.x - start) * unit.facing;
+          expect(home).toBeLessThan(0);
+          expect(along(ROUT_AT + TURN_MS)).toBeCloseTo(0);
+          expect(along(PURSUE_AT) / home).toBeGreaterThan(0.75);
+          expect(end.at).toBe(RETREATED_AT);
+        } else if (unit.fate === null && unit.kind !== 'biplane') {
+          expect(along(PURSUE_AT)).toBeCloseTo(0);
+          expect(along(BATTLE_MS)).toBeGreaterThan(0);
+        } else if (unit.fate === null) {
+          // Planes do not wait: they are in again, from behind, and away over the far side.
+          expect(end.at).toBeGreaterThan(ROUT_AT);
+          expect(end.x > 0).toBe(unit.facing === 1);
+        }
+      }
+      const routed = plan.units.filter((unit) => unit.team === plan.beaten && ground(unit));
+      if (routed.length > 0) {
+        expect(new Set(routed.map((unit) => unit.fate))).toEqual(new Set(['wreck', 'retreat']));
       }
     });
+  });
+});
+
+describe('ropes', () => {
+  it('keep every tile on the end of its line, however it swings', () => {
+    let widest = 0;
+    each(['airlift'] as const, (variant, place, random) => {
+      for (const carrier of planHelicopterScene(place, random, variant).helicopters) {
+        const swing = lineSwing(carrier);
+        const end = carrier.path[carrier.path.length - 1]!.at;
+        for (const carried of carrier.carries) {
+          const tile = place.tiles[carried.tile]!;
+          const lifted = ropeAt(carrier, swing, carried, tile, carried.at);
+          expect(lifted.tile).toEqual({ x: tile.x, y: tile.y });
+          for (let time = carried.at + 450; time < end; time += 100) {
+            const rope = ropeAt(carrier, swing, carried, tile, time);
+            const [dx, dy] = [rope.tile.x - rope.top.x, rope.tile.y - rope.top.y];
+            expect(Math.hypot(dx, dy)).toBeCloseTo(carried.below - carrier.height * 0.48, 3);
+            expect(Math.atan2(-dx, dy)).toBeCloseTo(swing(time), 3);
+            widest = Math.max(widest, Math.abs(swing(time)));
+          }
+        }
+        // It trails behind as the helicopter makes off.
+        expect(Math.sign(swing(end - 400))).toBe(carrier.facing);
+      }
+    });
+    expect(widest).toBeGreaterThan(0.2);
+    expect(widest).toBeLessThan(0.9);
   });
 });
 
@@ -400,8 +448,20 @@ describe('jousting', () => {
       const saluting = plan.rides.find((ride) => ride.salute);
       const fallen = plan.rides.find((ride) => ride.falls);
       // It is the winner, in the same colours, who rides back.
-      if (saluting && fallen) expect(saluting.paint).not.toBe(fallen.paint);
-      expect(plan.duration).toBeLessThan(7500);
+      if (saluting && fallen) expect(saluting.livery).not.toBe(fallen.livery);
+      // The winner's arms are hung up, or both knights' when neither fell; never the loser's.
+      const hung = plan.banners.map((banner) => banner.livery);
+      expect(hung).toHaveLength(variant.endsWith('unseated') ? 1 : variant.endsWith('passes') ? 2 : 3);
+      expect(new Set(hung).size).toBe(hung.length);
+      if (fallen) expect(hung).not.toContain(fallen.livery);
+      if (saluting) expect(hung).toEqual([saluting.livery]);
+      for (const banner of plan.banners) {
+        expect(plan.rides.some((ride) => ride.livery === banner.livery)).toBe(true);
+        expect(banner.x - banner.width / 2).toBeGreaterThanOrEqual(0);
+        expect(banner.x + banner.width / 2).toBeLessThanOrEqual(place.view.width);
+        expect(plan.duration - banner.at).toBeGreaterThan(1900);
+      }
+      expect(plan.duration).toBeLessThan(8000);
       expectSoundsInTime([...plan.sounds, ...plan.voices], plan.duration);
     });
   });

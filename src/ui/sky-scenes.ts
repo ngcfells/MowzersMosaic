@@ -186,45 +186,116 @@ function inOrder(cues: SoundCue[]): SoundCue[] {
   return cues.sort((a, b) => a.at - b.at);
 }
 
-/** The tiles on ropes under a carrier, following it from the moment they are lifted. */
+/** How far a line swings out for each width of the carrier it is pulled along in a second. */
+const SWING_DRAG = 0.085;
+const SWING_MOST = 0.5;
+const SWING_MS = 1500;
+const SWING_STEP = 10;
+
+/**
+ * The angle, in radians, of the line under a carrier over its flight: it trails behind as the
+ * carrier speeds up, swings through when it slows down, and settles. Positive swings the load
+ * out to the left.
+ */
+export function lineSwing(carrier: Pick<Carrier, 'path' | 'width'>): (time: number) => number {
+  const { path, width } = carrier;
+  const from = path[0]?.at ?? 0;
+  const to = path[path.length - 1]?.at ?? 0;
+  const pull = (Math.PI * 2) / SWING_MS;
+  const angles = [0];
+  let angle = 0;
+  let speed = 0;
+  for (let time = from; time < to; time += SWING_STEP) {
+    const travel = pathAt(path, time + SWING_STEP).x - pathAt(path, time).x;
+    const trail = clamp((travel / SWING_STEP) * (1000 / width) * SWING_DRAG, -SWING_MOST, SWING_MOST);
+    speed += ((trail - angle) * pull * pull - speed * pull * 0.5) * SWING_STEP;
+    angle += speed * SWING_STEP;
+    angles.push(angle);
+  }
+  return (time) => {
+    const step = clamp((time - from) / SWING_STEP, 0, angles.length - 1);
+    const low = Math.floor(step);
+    return lerp(angles[low]!, angles[Math.min(low + 1, angles.length - 1)]!, step - low);
+  };
+}
+
+/** How long the rope takes to reach its tile, and then to pull it in under the carrier. */
+const ROPE_MS = 260;
+const CATCH_MS = 420;
+
+/**
+ * Where a rope leaves its carrier, and where the middle of the tile on its other end is. The
+ * tile waits on the board until the rope has it at `carried.at`.
+ */
+export function ropeAt(
+  carrier: Pick<Carrier, 'path' | 'width' | 'height'>,
+  swing: (time: number) => number,
+  carried: CarriedTile,
+  tile: SceneTile,
+  time: number,
+): { top: { x: number; y: number }; tile: { x: number; y: number } } {
+  const { x, y, turn } = pathAt(carrier.path, time);
+  const tilt = (turn * Math.PI) / 180;
+  const belly = carrier.height * 0.48;
+  const top = { x: x - Math.sin(tilt) * belly, y: y + Math.cos(tilt) * belly };
+  const length = carried.below - belly;
+  const angle = swing(time);
+  const caught = clamp((time - carried.at) / CATCH_MS, 0, 1);
+  return {
+    top,
+    tile: {
+      x: lerp(tile.x, top.x - Math.sin(angle) * length, caught),
+      y: lerp(tile.y, top.y + Math.cos(angle) * length, caught),
+    },
+  };
+}
+
+/** The tiles on ropes under a carrier, hanging from it from the moment they are lifted. */
 function playCarried(
   layer: HTMLElement,
-  frame: HTMLElement,
   carrier: Carrier,
   tiles: readonly SceneTile[],
   cells: readonly HTMLElement[],
   taken: Set<HTMLElement>,
 ): void {
-  const { path } = carrier;
-  const end = path[path.length - 1]?.at ?? 0;
+  const end = carrier.path[carrier.path.length - 1]?.at ?? 0;
+  const swing = lineSwing(carrier);
   for (const carried of carrier.carries) {
     const tile = tiles[carried.tile];
     const cell = cells[carried.tile];
     if (!tile || !cell) continue;
     taken.add(cell);
-    const copy = tileCopy(cell, tile);
-    layer.append(copy);
-    const steps = 18;
-    const frames: Keyframe[] = [{ offset: 0, transform: 'translate(0, 0) rotate(0deg)' }];
-    for (let step = 1; step <= steps; step += 1) {
-      const time = lerp(carried.at, end, step / steps);
-      const at = pathAt(path, time);
-      // Pulled in under the rope over the first moments, then swinging a little.
-      const caught = clamp((time - carried.at) / 420, 0, 1);
-      const x = lerp(tile.x, at.x, caught) - tile.x;
-      const y = lerp(tile.y, at.y + carried.below, Math.min(1, caught * 1.6)) - tile.y;
-      const swing = Math.sin(step * 1.3 + carried.tile) * 9;
-      frames.push({
-        offset: step / steps,
-        transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${swing.toFixed(1)}deg)`,
+    const start = carried.at - ROPE_MS;
+    const steps = Math.ceil((end - start) / 40);
+    const ropeFrames: Keyframe[] = [];
+    const tileFrames: Keyframe[] = [];
+    for (let step = 0; step <= steps; step += 1) {
+      const offset = step / steps;
+      const time = lerp(start, end, offset);
+      const { top, tile: hung } = ropeAt(carrier, swing, carried, tile, time);
+      const dx = hung.x - top.x;
+      const dy = hung.y - top.y;
+      const angle = Math.atan2(-dx, dy);
+      const reach = clamp((time - start) / ROPE_MS, 0, 1);
+      const length = Math.max(0, Math.hypot(dx, dy) - tile.size * 0.4) * reach;
+      ropeFrames.push({
+        offset,
+        transform: `translate(${top.x.toFixed(1)}px, ${top.y.toFixed(1)}px) rotate(${angle.toFixed(4)}rad) scaleY(${length.toFixed(1)})`,
+      });
+      // The tile turns square to its rope as it is pulled in.
+      const square = angle * clamp((time - carried.at) / CATCH_MS, 0, 1);
+      tileFrames.push({
+        offset,
+        transform: `translate(${(hung.x - tile.x).toFixed(1)}px, ${(hung.y - tile.y).toFixed(1)}px) rotate(${square.toFixed(4)}rad)`,
       });
     }
-    animate(copy, frames, carried.at, end - carried.at);
     const rope = document.createElement('div');
-    rope.className = 'sky-rope';
-    rope.style.height = `${Math.max(4, carried.below - carrier.height / 2 - tile.size * 0.45).toFixed(1)}px`;
-    frame.append(rope);
-    animate(rope, [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], carried.at - 260, 260);
+    rope.className = 'scene-actor sky-rope';
+    layer.append(rope);
+    animate(rope, ropeFrames, start, end - start);
+    const copy = tileCopy(cell, tile);
+    layer.append(copy);
+    animate(copy, tileFrames, start, end - start);
   }
 }
 
@@ -238,7 +309,7 @@ export function playHotAirScene(
   playKnocks(layer, plan.knocks, stage, cells, taken);
   for (const [index, balloon] of plan.balloons.entries()) {
     const { element, frame } = sceneActor('hot-air', balloon.width, balloon.height, hotAirSvg(balloon.paint, index));
-    playCarried(layer, frame, balloon, stage.tiles, cells, taken);
+    playCarried(layer, balloon, stage.tiles, cells, taken);
     layer.append(element);
     followPath(element, balloon.path, balloon.width, balloon.height);
     flicker(frame, plan.duration);
@@ -654,7 +725,7 @@ export function planHelicopterScene(
   };
 }
 
-/** A helicopter on its path, rotors turning. Returns its frame, for ropes. */
+/** A helicopter on its path, rotors turning. Returns its frame. */
 export function flyHelicopter(
   layer: HTMLElement,
   helicopter: Omit<Carrier, 'carries'>,
@@ -699,8 +770,8 @@ export function playHelicopterScene(
   }
   playKnocks(layer, plan.knocks, stage, cells, taken);
   for (const helicopter of plan.helicopters) {
-    const frame = flyHelicopter(layer, helicopter);
-    playCarried(layer, frame, helicopter, stage.tiles, cells, taken);
+    playCarried(layer, helicopter, stage.tiles, cells, taken);
+    flyHelicopter(layer, helicopter);
   }
   return taken;
 }

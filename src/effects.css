@@ -2616,11 +2616,10 @@
 }
 
 .sky-rope {
-  position: absolute;
-  left: 50%;
-  top: 99%;
+  left: -1px;
+  top: 0;
   width: 2px;
-  margin-left: -1px;
+  height: 1px;
   background: #6b5138;
   transform-origin: 50% 0;
 }
@@ -2674,6 +2673,16 @@
   box-shadow: -8px 0 8px rgba(255, 160, 50, 0.8);
 }
 
+.battle-tank .tank-barrel {
+  transform-box: view-box;
+  transform-origin: 44px 22px;
+}
+
+.battle-tank svg,
+.battle-mech svg {
+  transform-origin: 50% 94%;
+}
+
 .battle-shell {
   border-radius: 50%;
   background: #2b2420;
@@ -2696,6 +2705,12 @@
   border: 2px solid #2b2420;
   border-radius: 3px;
   background: repeating-linear-gradient(115deg, #b3202c 0 22px, #f7f2ea 22px 44px);
+}
+
+.joust-banner {
+  z-index: 4;
+  transform-origin: 50% 0;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.35));
 }
 
 .joust-feather {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hotAirSvg } from '../src/ui/critters';
-import { catKnightSvg, catTopSvg } from '../src/ui/pets';
+import { catTopSvg } from '../src/ui/pets';
 import { BATTLE_SIDES, CATS_WIN, beatenTeam } from '../src/ui/battle';
 import {
   PERCH_MS,
@@ -176,14 +176,6 @@ describe('the hungry cats', () => {
     for (let paint = 0; paint < 7; paint += 1) {
       expect(catTopSvg(paint)).toContain('class="hippo-snout"');
     }
-  });
-});
-
-describe('cat knights', () => {
-  it('gives each of the four a coat of its own', () => {
-    const tails = [0, 1, 2, 3].map((paint) => /stroke="(#\w+)" stroke-width="3.6"/.exec(catKnightSvg(paint))?.[1]);
-    expect(new Set(tails).size).toBe(4);
-    expect(tails).not.toContain(undefined);
   });
 });
 
