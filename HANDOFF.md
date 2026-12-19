@@ -8,7 +8,7 @@ old address, `bcbca22` or older, and moves them on their next open or Check for 
 origin, so also the saves, except that an iPhone home-screen app keeps its own storage. Delete that repo once no old copies are left). Storage keys keep the old `mosaic-plus-…` names on purpose, so saves on the same address survive;
 `src/game/daily-frozen.ts` is untouched. Also fixed: the Daily card help text lost contrast on hover.
 
-**Difficulty benchmark (owner, 2026-12-19): `docs/difficulty-benchmark.md`.** Measure any level change against it; a test guards it.
+**Difficulty benchmark (owner, 2026-12-19): `docs/difficulty-benchmark.md`.** Measure any level change against it; a test guards it. The tag `difficulty-benchmark-1` is the way back (steps in that file); add new recipes, never edit the old ones.
 
 Live: https://ngcfells.github.io/MowzersMosaic/ (last deployed 2026-12-18; a deploy
 shows in one to five minutes, see `/version.json`). `git push origin main` pushes to GitHub and the GitLab mirror together (origin has

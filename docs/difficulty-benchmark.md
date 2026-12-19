@@ -151,6 +151,31 @@ became Extreme, `heavy` was dropped, and Thoughtful became a counting board with
 Thoughtful then took as much effort as Challenging (142 against 136), and Insane as much as Extreme (187 against 188).
 The owner undid it and set the rules above as the benchmark.
 
+## Getting back here
+
+The whole project at this benchmark is the git tag **`difficulty-benchmark-1`**, on GitHub and GitLab. Never move or delete
+it; a later benchmark gets the next number.
+
+To undo a difficulty experiment and keep everything else:
+
+```
+git checkout difficulty-benchmark-1 -- src/game/overlaps.ts src/game/premium.ts src/game/taf-levels.ts src/game/seeds.ts src/game/scores.ts src/game/storage.ts
+git checkout difficulty-benchmark-1 -- docs/difficulty-benchmark.md docs/difficulty-benchmark-small.csv tests/difficulty-benchmark.test.ts
+npx tsc --noEmit
+npx vitest run tests/difficulty-benchmark.test.ts
+```
+
+The last command passes only when the levels make the benchmark boards again. Look at what else changed in those files
+since the tag before committing, and then run every test.
+
+While experimenting:
+
+- Never edit the recipes `light`, `steady`, `heavy` and `gap` or their seed letters. Add a new recipe with a new letter, and
+  point the level at it in `LEVEL_RECIPES`. Old seeds then keep opening the same boards, and pointing the levels back is
+  enough to return.
+- The guard test fails as soon as a level changes. That is expected during an experiment, so leave the benchmark files alone
+  and compare with them.
+
 ## Run it again
 
 ```
