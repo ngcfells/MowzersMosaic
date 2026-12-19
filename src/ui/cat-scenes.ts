@@ -395,10 +395,15 @@ export function playPerchScene(
       0,
       span,
     );
-    // Walking legs paddle; the paw swats out to the side at each knock.
+    // Walking legs swing back and forth, slowing at each end, the diagonal pairs together:
+    // the far hind leg (the first) with the near front one (the last), then the other two.
+    const stride = 440;
     for (const [index, leg] of [...walker.querySelectorAll('.pet-leg')].entries()) {
-      animate(leg, [{ rotate: '0deg' }, { rotate: index % 2 === 0 ? '24deg' : '-24deg' }, { rotate: '0deg' }], 0, 300, 'ease-in-out', Math.ceil(span / 300));
+      const swing = index === 0 || index === 3 ? 24 : -24;
+      const frames = [-swing, swing, -swing].map((turn) => ({ rotate: `${turn}deg`, easing: 'ease-in-out' }));
+      animate(leg, frames, 0, stride, 'linear', Math.ceil(span / stride));
     }
+    // The paw swats out to the side at each knock.
     const paw = sitter.querySelector('.pet-paw');
     if (paw) {
       const frames: Keyframe[] = [{ offset: 0, rotate: '0deg' }];

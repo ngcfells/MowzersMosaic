@@ -4,6 +4,8 @@
  * (the pilot of a plane, the driver of a tank); the others return a whole <svg>.
  */
 
+import { mixHex } from './contrast';
+
 const INK = '#2b2420';
 
 export interface FaceCoat {
@@ -203,10 +205,11 @@ export function catRiderSvg(paint: number): string {
     '<svg viewBox="0 0 40 50" aria-hidden="true" focusable="false">' +
     `<path d="M28 36 C38 34 40 22 36 14" fill="none" stroke="${coat.line}" stroke-width="5" stroke-linecap="round"/>` +
     `<path d="M28 36 C38 34 40 22 36 14" fill="none" stroke="${coat.fur}" stroke-width="3.2" stroke-linecap="round"/>` +
-    leg('M13 38 L7 47 L11 49 L17 40 Z') +
-    leg('M27 38 L33 47 L29 49 L23 40 Z') +
-    leg('M12 28 L2 22 L1 26 L11 33 Z') +
-    leg('M28 28 L38 22 L39 26 L29 33 Z') +
+    // Each limb ends in a round paw.
+    leg('M13.3 37.8 L8.6 44.5 A2.8 2.8 0 1 0 12 46.9 L16.7 40.2 Z') +
+    leg('M26.7 37.8 L31.4 44.5 A2.8 2.8 0 1 1 28 46.9 L23.3 40.2 Z') +
+    leg('M12.8 28.8 L6 23.8 A2.8 2.8 0 1 0 3.5 27.2 L10.3 32.2 Z') +
+    leg('M27.2 28.8 L34 23.8 A2.8 2.8 0 1 1 36.5 27.2 L29.7 32.2 Z') +
     // Fur standing up along the back.
     `<path d="M11 26 L9 22 L13 24 L14 20 L17 23 L20 19 L23 23 L26 20 L27 24 L31 22 L29 26 L29 40 C29 44 11 44 11 40 Z" ${fill}/>` +
     (coat.muzzle ? `<ellipse cx="20" cy="35" rx="5.5" ry="6.5" fill="${coat.muzzle}"/>` : '') +
@@ -216,26 +219,103 @@ export function catRiderSvg(paint: number): string {
 }
 
 /**
+ * A cat's leg, as steps from where its outline starts, so that one shape serves the near leg
+ * and the far one, the left and the right.
+ */
+interface LegShape {
+  /** Where the outline starts, from the top centre of the leg. */
+  start: readonly [number, number];
+  /** Down the back of the leg to the paw. */
+  down: string;
+  /** Where the paw starts, from the start of the outline. */
+  pawAt: readonly [number, number];
+  /** Round the paw: heel, sole, toes and over the top of the foot. */
+  paw: string;
+  /** Up the front of the leg. */
+  up: string;
+  /** Over the top and back to the start: the part that is lost in the body. */
+  top: string;
+  /** Lines between the toes, from the start of the paw. */
+  toes: string;
+  /** A tabby's bands across the thigh, from the start of the outline. */
+  bands?: string;
+}
+
+/**
+ * The shapes of one leg, its top centre at (x, y), outlined `width` wide: fur, a sock where the
+ * coat has a muzzle colour, a tabby's bands, the outline and the toes. A leg in front of the
+ * body has no outline over its top, so that it runs into the body with no seam; a `far` one,
+ * behind the body, is outlined all round, a shade darker and plain.
+ */
+function catLeg(shape: LegShape, x: number, y: number, coat: FaceCoat, width: number, far = false): string {
+  const shade = (color: string) => (far ? mixHex(color, coat.line, 0.22) : color);
+  const from = `M${n(x + shape.start[0])} ${n(y + shape.start[1])}`;
+  const paw = `M${n(x + shape.start[0] + shape.pawAt[0])} ${n(y + shape.start[1] + shape.pawAt[1])}`;
+  const outline = `${from}${shape.down}${shape.paw}${shape.up}`;
+  const stroke = `fill="none" stroke="${coat.line}" stroke-linecap="round" stroke-linejoin="round"`;
+  return (
+    `<path d="${outline}${shape.top}z" fill="${shade(coat.fur)}"/>` +
+    (coat.muzzle ? `<path d="${paw}${shape.paw}z" fill="${shade(coat.muzzle)}"/>` : '') +
+    (coat.mark && shape.bands && !far
+      ? `<path d="${from}${shape.bands}" fill="none" stroke="${coat.mark}" stroke-width="${n(width * 1.2)}" stroke-linecap="round"/>`
+      : '') +
+    `<path d="${outline}${far ? `${shape.top}z` : ''}" ${stroke} stroke-width="${width}"/>` +
+    `<path d="${paw}${shape.toes}" ${stroke} stroke-width="${n(width * 0.45)}"/>`
+  );
+}
+
+/** The walking cat's front leg: slim and straight, with a round paw that points forward. 21 tall. */
+const FRONT_LEG: LegShape = {
+  start: [-3, 3],
+  down: 'c-0.2 5 0.3 9 0.3 12.4',
+  pawAt: [0.3, 12.4],
+  paw: 'c-0.9 1 -1.1 3 -0.8 4.1c0.3 1.1 1.3 1.5 2.5 1.5h3.4c2 0 2.8 -1.1 2.6 -2.7c-0.2 -1.8 -1.4 -2.7 -2.3 -3.1',
+  up: 'c0.1 -4.2 0.5 -8.2 0.3 -12.2',
+  top: 'c0 -4 -6 -4 -6 0',
+  toes: 'm4.4 3.5l-0.1 1.7m1.8 -1.9v1.6',
+};
+
+/**
+ * Its hind leg: a round thigh with the knee in front, the hock behind, and a flat foot. 24
+ * tall. The outline starts as a crease inside the rump and leaves the body under it, about
+ * as far from the hip as the body's own outline is, so the two stay joined as the leg swings.
+ */
+const HIND_LEG: LegShape = {
+  start: [-5.4, 4.6],
+  down: 'c-0.8 0.6 -1.5 1.5 -1.6 2.5c-0.1 2 1.1 4.2 0.9 6.4c-0.1 1.2 -2.4 1.5 -2.5 3c-0.1 1.3 1.5 1.7 1.9 2.8',
+  pawAt: [-1.3, 14.7],
+  paw: 'c0.2 1.4 0.1 2.4 0.2 3.4c0.1 1.1 0.9 1.6 2.1 1.6h6.3c1.8 0 2.6 -1 2.4 -2.3c-0.2 -1.6 -2.8 -2.5 -5.1 -2.4',
+  up: 'c-0.2 -1 -0.1 -1.8 0.3 -2.6c0.6 -2.1 4.6 -2.5 7.2 -5.1c3.2 -3.4 2.2 -9 -2.2 -11',
+  top: 'c-4 -1.8 -9.6 -1.2 -9.9 3.7',
+  toes: 'm7.3 2.8l0.1 1.8m1.7 -1.9l0.1 1.7',
+  bands: 'm-0.9 3.3q2.6 -1.5 5.6 -1.3m-4.9 5.1q2.3 -1.2 4.9 -1',
+};
+
+/**
  * A cat seen from the side, facing right, ready to run and pounce: 100 x 60, paws at the
- * bottom. The legs are `pet-leg` groups that swing about their tops.
+ * bottom. The legs are `pet-leg` groups that swing about their top centres, in the order far
+ * hind, far front, near hind, near front. Scenes that swing the even ones one way and the odd
+ * ones the other get a bounding run, hind legs together and front legs together; a walk pairs
+ * the first with the last. The last one is the paw that bats.
  */
 export function catSideSvg(paint: number): string {
   const coat = catCoat(paint);
-  const fill = `fill="${coat.fur}" stroke="${coat.line}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
-  const leg = (x: number) =>
-    `<path class="pet-leg" d="M${x - 4} 36 L${x + 4} 36 L${x + 3} 57 L${x - 4} 57 Z" ${fill}/>`;
+  const line = `stroke="${coat.line}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
+  const leg = (shape: LegShape, x: number, y: number, far = false) =>
+    `<g class="pet-leg">${catLeg(shape, x, y, coat, 2, far)}</g>`;
   const head = catFace(78, 22, 12, coat);
   return (
     '<svg viewBox="0 0 100 60" aria-hidden="true" focusable="false">' +
     `<path class="pet-tail" d="M20 32 C6 30 4 14 12 6" fill="none" stroke="${coat.line}" stroke-width="7" stroke-linecap="round"/>` +
     `<path class="pet-tail" d="M20 32 C6 30 4 14 12 6" fill="none" stroke="${coat.fur}" stroke-width="4.4" stroke-linecap="round"/>` +
-    leg(35) +
-    leg(68) +
-    `<path d="M16 32 C16 22 30 20 46 21 C60 22 70 24 72 32 C72 42 64 44 46 44 C28 44 16 42 16 32 Z" ${fill}/>` +
+    leg(HIND_LEG, 35, 32.7, true) +
+    leg(FRONT_LEG, 67, 36, true) +
+    `<path d="M16 32 C16 22 30 20 46 21 C60 22 70 24 72 32 C72 42 64 44 46 44 C28 44 16 42 16 32 Z" fill="${coat.fur}" ${line}/>` +
     (coat.mark ? `<path d="M36 22 L40 30 M46 21 L49 30 M56 22 L58 30" stroke="${coat.mark}" stroke-width="3" stroke-linecap="round"/>` : '') +
-    (coat.muzzle ? `<path d="M58 30 C62 38 70 40 72 34 L72 30 Z" fill="${coat.muzzle}"/>` : '') +
-    `<path class="pet-leg" d="M${24} 36 L${32} 36 L${32} 57 L${25} 57 Z" ${fill}/>` +
-    `<path class="pet-leg" d="M${58} 36 L${66} 36 L${67} 57 L${60} 57 Z" ${fill}/>` +
+    // A bib down the front of the chest.
+    (coat.muzzle ? `<path d="M71 31 L71 34 C70.6 37.4 68.8 39.6 65.4 40.8 C64.4 38 64.6 34 66 31 Z" fill="${coat.muzzle}"/>` : '') +
+    leg(HIND_LEG, 27.5, 32.7) +
+    leg(FRONT_LEG, 62, 36) +
     head +
     '</svg>'
   );
@@ -354,24 +434,48 @@ export function joustVacuumSvg(paint: number): string {
 /** How much lower a knight sits on a vacuum than on a capybara, as a share of the drawing's height. */
 export const VACUUM_SEAT = 22 / 120;
 
+/** The sitting cat's front leg, seen from the front: straight, with a round paw. 23 tall. */
+const SITTING_LEG: LegShape = {
+  start: [-3, 3],
+  down: 'c-0.1 5 0.1 10 0.2 13.6',
+  pawAt: [0.2, 13.6],
+  paw: 'c-1.4 0.8 -1.8 3 -1.4 4.6c0.3 1.2 1.6 1.8 3.2 1.8h2c1.6 0 2.9 -0.6 3.2 -1.8c0.4 -1.6 0 -3.8 -1.4 -4.6',
+  up: 'c0.1 -3.6 0.3 -8.6 0.2 -13.6',
+  top: 'c0 -4 -6 -4 -6 0',
+  toes: 'm1.4 4v1.7m2.8 -1.7v1.7',
+};
+
 /**
  * A cat sitting up and looking straight at us, tail curled round: 50 x 64, paws at the
- * bottom. Its right paw (on our right) is the `pet-paw` group, which swats sideways.
+ * bottom, haunches either side. Its right front leg (on our right) is the `pet-paw` group,
+ * which swings up from the shoulder to swat sideways.
  */
 export function catSitSvg(paint: number): string {
   const coat = catCoat(paint);
-  const fill = `fill="${coat.fur}" stroke="${coat.line}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"`;
-  const chest = coat.muzzle ?? coat.fur;
+  const line = `stroke="${coat.line}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"`;
+  const foot = coat.muzzle ?? coat.fur;
+  // A haunch and the hind paw in front of it, on our left (-1) or right (1).
+  const haunch = (side: 1 | -1) => {
+    const x = (dx: number) => n(25 + side * dx);
+    return (
+      `<path d="M${x(14)} 45.6 C${x(18.4)} 46 ${x(20.4)} 51 ${x(20)} 55.6 C${x(19.7)} 59.6 ${x(17)} 62.2 ${x(13)} 62.2 C${x(9)} 62.2 ${x(6.4)} 59.4 ${x(6.4)} 55 C${x(6.4)} 50.4 ${x(9.6)} 45.4 ${x(14)} 45.6 Z" fill="${coat.fur}" ${line}/>` +
+      (coat.mark ? `<path d="M${x(18.4)} 51 L${x(14)} 51.8 M${x(18.8)} 56 L${x(14.2)} 56.2" stroke="${coat.mark}" stroke-width="2.4" stroke-linecap="round"/>` : '') +
+      `<ellipse cx="${x(13.4)}" cy="61.3" rx="4.2" ry="2.3" fill="${foot}" stroke="${coat.line}" stroke-width="1.4"/>` +
+      `<path d="M${x(12.1)} 61 v1.5 M${x(14.7)} 61 v1.5" fill="none" stroke="${coat.line}" stroke-width="0.8" stroke-linecap="round"/>`
+    );
+  };
+  const leg = (x: number) => catLeg(SITTING_LEG, x, 39.6, coat, 1.6);
   return (
     '<svg viewBox="0 0 50 64" aria-hidden="true" focusable="false">' +
     `<path d="M38 60 C50 60 50 46 44 42" fill="none" stroke="${coat.line}" stroke-width="6" stroke-linecap="round"/>` +
     `<path d="M38 60 C50 60 50 46 44 42" fill="none" stroke="${coat.fur}" stroke-width="3.8" stroke-linecap="round"/>` +
-    `<path d="M14 30 C8 40 6 52 9 60 C12 63 38 63 41 60 C44 52 42 40 36 30 Z" ${fill}/>` +
-    `<path d="M19 34 C17 44 18 54 25 58 C32 54 33 44 31 34 Z" fill="${chest}" opacity="0.9"/>` +
-    (coat.mark ? `<path d="M10 46 L15 47 M9 52 L14 52 M40 46 L35 47 M41 52 L36 52" stroke="${coat.mark}" stroke-width="2.4" stroke-linecap="round"/>` : '') +
-    `<ellipse cx="19" cy="61" rx="4.6" ry="3" fill="${chest}" stroke="${coat.line}" stroke-width="1.4"/>` +
-    `<g class="pet-paw"><path d="M29 40 L33 40 L34 58 L29 58 Z" fill="${coat.fur}" stroke="${coat.line}" stroke-width="1.4" stroke-linejoin="round"/>` +
-    `<ellipse cx="31.6" cy="60.6" rx="4.6" ry="3" fill="${chest}" stroke="${coat.line}" stroke-width="1.4"/></g>` +
+    `<path d="M14 30 C8 40 6 52 9 60 C12 63 38 63 41 60 C44 52 42 40 36 30 Z" fill="${coat.fur}" ${line}/>` +
+    haunch(-1) +
+    haunch(1) +
+    leg(20.5) +
+    `<g class="pet-paw">${leg(29.5)}</g>` +
+    // The bib lies over the tops of the front legs.
+    (coat.muzzle ? `<path d="M19 30.6 C17.6 37 20 45.4 25 50 C30 45.4 32.4 37 31 30.6 Z" fill="${coat.muzzle}"/>` : '') +
     catFace(25, 20, 13, coat) +
     '</svg>'
   );

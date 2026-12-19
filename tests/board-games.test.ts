@@ -102,7 +102,7 @@ describe('checkers scene', () => {
     expect(capturedSides).toContain('light');
   });
 
-  it('gives every checkers move a sound and starts every checker off screen', () => {
+  it('gives every checkers move a sound and brings every checker in before the first move', () => {
     const plan = planCheckersScene(stage());
     expect(plan.soundCues.length).toBeGreaterThanOrEqual(plan.moves.length);
     expect(plan.pieces.every((piece) => piece.entryAt > 0)).toBe(true);

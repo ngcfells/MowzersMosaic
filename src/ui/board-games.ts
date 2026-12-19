@@ -84,7 +84,7 @@ export type BoardGamePlan = CheckersPlan | ChessPlan;
 
 const CHECKERS_ENTRY_START = 60;
 const CHECKERS_ENTRY_STEP = 18;
-const CHECKERS_ENTRY_MS = 400;
+const CHECKERS_ENTRY_MS = 600;
 const CHECKERS_MOVE_START = 1150;
 const CHECKERS_MOVE_STEP = 390;
 const CHECKERS_MOVE_MS = 360;
@@ -93,7 +93,7 @@ const CHECKERS_FADE_MS = 460;
 
 const CHESS_ENTRY_START = 80;
 const CHESS_ENTRY_STEP = 24;
-const CHESS_ENTRY_MS = 440;
+const CHESS_ENTRY_MS = 560;
 const CHESS_MOVE_START = 1400;
 const CHESS_MOVE_STEP = 430;
 const CHESS_MOVE_MS = 430;
@@ -464,43 +464,31 @@ function boardMat(plan: BoardGamePlan): HTMLElement {
   return mat;
 }
 
-function entryOffset(
-  piece: BoardGamePiece,
-  plan: BoardGamePlan,
-  view: { width: number; height: number },
-): { x: number; y: number } {
-  if (plan.game === 'chess') {
-    return {
-      x: piece.side === 'light' ? -view.width * 0.75 : view.width * 0.75,
-      y: 0,
-    };
-  }
-  return {
-    x: 0,
-    y: piece.side === 'light' ? view.height * 0.8 : -view.height * 0.8,
-  };
+/** Pieces fade in a few squares away: from off screen they shot across it. */
+const ENTRY_CELLS = 2.5;
+
+function entryOffset(piece: BoardGamePiece, plan: BoardGamePlan): { x: number; y: number } {
+  const away = plan.geometry.cell * ENTRY_CELLS * (piece.side === 'light' ? 1 : -1);
+  return plan.game === 'chess' ? { x: -away, y: 0 } : { x: 0, y: away };
 }
 
 export function playCheckersScene(
   layer: HTMLElement,
   plan: CheckersPlan,
-  view: { width: number; height: number },
 ): void {
-  playBoardGame(layer, plan, view);
+  playBoardGame(layer, plan);
 }
 
 export function playChessScene(
   layer: HTMLElement,
   plan: ChessPlan,
-  view: { width: number; height: number },
 ): void {
-  playBoardGame(layer, plan, view);
+  playBoardGame(layer, plan);
 }
 
 function playBoardGame(
   layer: HTMLElement,
   plan: BoardGamePlan,
-  view: { width: number; height: number },
 ): void {
   const geometry = plan.geometry;
   const mat = boardMat(plan);
@@ -521,7 +509,7 @@ function playBoardGame(
     const element = makePiece(piece, geometry, plan.game);
     elements.set(piece.id, element);
     layer.append(element);
-    const from = entryOffset(piece, plan, view);
+    const from = entryOffset(piece, plan);
     animate(
       element,
       [
@@ -538,7 +526,7 @@ function playBoardGame(
       ],
       piece.entryAt,
       plan.game === 'chess' ? CHESS_ENTRY_MS : CHECKERS_ENTRY_MS,
-      'cubic-bezier(0.2, 0.7, 0.25, 1)',
+      'ease-out',
     );
   }
 

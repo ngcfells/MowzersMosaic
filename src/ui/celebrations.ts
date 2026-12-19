@@ -34,7 +34,6 @@ const BUILDERS: Builders = {
       : buildShootingStars(ctx, variant),
   fireworks: buildFireworks,
   stamp: buildStamp,
-  splat: buildPaintSplash,
   reveal: buildPictureReveal,
   balloons: buildBalloons,
   saucers: (ctx, variant) => playSaucerDance(ctx.layer, ctx.audio, variant, viewOf(ctx)),
@@ -195,7 +194,8 @@ function buildShootingStars(ctx: CelebrationContext, variant: 'shower' | 'crossi
 }
 
 /**
- * Each rocket climbs, flashes, and opens into a ring of sparks that slow down and fall.
+ * Each rocket climbs with a white glow, flashes, and opens into a ring of sparks that slow
+ * down and fall, behind a white halo.
  * Willows hang and trail down in gold, hearts open in the shape of a heart, and a finale
  * sends up many small rockets quickly.
  */
@@ -211,7 +211,7 @@ function buildFireworks(ctx: CelebrationContext, variant: WinVariant<'fireworks'
   const width = ctx.layer.clientWidth || window.innerWidth;
   const height = ctx.layer.clientHeight || window.innerHeight;
   const radius =
-    clamp(Math.min(width, height) * 0.16, 70, 150) * (finale ? 0.7 : hearts || willow ? 1.15 : 1);
+    clamp(Math.min(width, height) * 0.19, 84, 180) * (finale ? 0.7 : hearts || willow ? 1.15 : 1);
   const rise = 0.8;
   const sparks = willow ? 26 : hearts ? 24 : finale ? 14 : 18;
   const bursts = finale ? 10 : 4;
@@ -231,6 +231,10 @@ function buildFireworks(ctx: CelebrationContext, variant: WinVariant<'fireworks'
     burst.style.setProperty('--spark', color);
     burst.style.setProperty('--burst-delay', `${burstDelay.toFixed(2)}s`);
     burst.style.setProperty('--rise', `${rise}s`);
+    burst.style.setProperty('--halo', `${(radius * 2.3).toFixed(0)}px`);
+    const halo = document.createElement('span');
+    halo.className = 'firework-halo';
+    burst.append(halo);
     burst.style.setProperty('--rise-from', `${(height * (1 - y / 100) + 40).toFixed(0)}px`);
     for (let sparkIndex = 0; sparkIndex < sparks; sparkIndex += 1) {
       const spark = document.createElement('span');
@@ -253,7 +257,7 @@ function buildFireworks(ctx: CelebrationContext, variant: WinVariant<'fireworks'
       spark.style.setProperty('--dx', `${dx.toFixed(1)}px`);
       spark.style.setProperty('--dy', `${dy.toFixed(1)}px`);
       spark.style.setProperty('--drop', `${drop.toFixed(0)}px`);
-      spark.style.setProperty('--size', `${(4 + Math.random() * 4).toFixed(1)}px`);
+      spark.style.setProperty('--size', `${(5.5 + Math.random() * 4.5).toFixed(1)}px`);
       spark.style.setProperty('--spark', color);
       spark.style.setProperty('--delay', `${(burstDelay + rise + Math.random() * 0.05).toFixed(2)}s`);
       spark.style.setProperty(
@@ -305,120 +309,6 @@ function pressStamp(
   ctx.layer.append(stamp);
   // The stamp meets the paper a moment after it starts to drop.
   window.setTimeout(() => ctx.audio.playEffect('stamp'), delay + 210);
-}
-
-const PAINT_POTS = ['#e76f51', '#f4b942', '#2a9d8f', '#4b76b5', '#9b5de5', '#f15bb5'] as const;
-
-/**
- * A drop of paint lands on the mosaic and spreads, with two smaller drops and spray.
- * A rainbow uses a pot of each colour across the page; a splatter is many small drops.
- */
-function buildPaintSplash(ctx: CelebrationContext, variant: WinVariant<'splat'>): void {
-  const width = ctx.layer.clientWidth || window.innerWidth;
-  const height = ctx.layer.clientHeight || window.innerHeight;
-  if (variant !== 'splash') {
-    const rainbow = variant === 'rainbow';
-    const count = rainbow ? PAINT_POTS.length : 11;
-    const base = clamp(Math.min(width, height) * 0.16, 90, 200) * (rainbow ? 0.8 : 0.45);
-    for (let index = 0; index < count; index += 1) {
-      const along = (index + 0.5) / count;
-      const delay = index * (rainbow ? 190 : 110);
-      addPaintSplash(
-        ctx,
-        width * (rainbow ? 0.08 + along * 0.84 : 0.1 + Math.random() * 0.8),
-        height * (rainbow ? 0.42 - Math.sin(along * Math.PI) * 0.22 : 0.14 + Math.random() * 0.5),
-        base * (0.8 + Math.random() * 0.4),
-        rainbow
-          ? (PAINT_POTS[index] ?? PAINT_POTS[0])
-          : index % 3 === 0
-            ? 'color-mix(in srgb, var(--accent) 62%, var(--filled))'
-            : 'var(--accent)',
-        delay,
-        rainbow ? 8 : 6,
-      );
-      if (index % 2 === 0) window.setTimeout(() => ctx.audio.playEffect('splat'), delay + 400);
-    }
-    return;
-  }
-  // Paint in the board's own colours: the accent, then two softer mixes of it.
-  const colors = [
-    'var(--accent)',
-    'color-mix(in srgb, var(--accent) 62%, var(--filled))',
-    'color-mix(in srgb, var(--accent) 45%, var(--page))',
-  ];
-  const size = clamp(Math.min(width, height) * 0.18, 110, 240);
-  const x = width * (0.34 + Math.random() * 0.32);
-  const y = height * (0.32 + Math.random() * 0.24);
-  addPaintSplash(ctx, x, y, size, colors[0] ?? 'var(--accent)', 0, 22);
-  addPaintSplash(ctx, 
-    x + size * (0.42 + Math.random() * 0.2),
-    y + size * (0.3 + Math.random() * 0.2),
-    size * 0.44,
-    colors[1] ?? 'var(--filled)',
-    240,
-    10,
-  );
-  addPaintSplash(ctx, 
-    x - size * (0.34 + Math.random() * 0.18),
-    y + size * (0.34 + Math.random() * 0.16),
-    size * 0.3,
-    colors[2] ?? 'var(--board)',
-    430,
-    8,
-  );
-  // A wet splat as each drop meets the page.
-  for (const at of [400, 640, 830]) {
-    window.setTimeout(() => ctx.audio.playEffect('splat'), at);
-  }
-}
-
-/** One paint drop, its spreading pool and its spray, at a point on the page. */
-function addPaintSplash(
-ctx: CelebrationContext,
-  x: number,
-  y: number,
-  size: number,
-  color: string,
-  delay: number,
-  drops: number,
-): void {
-  const splash = document.createElement('span');
-  splash.className = 'paint-splash';
-  splash.style.left = `${Math.round(x)}px`;
-  splash.style.top = `${Math.round(y)}px`;
-  splash.style.setProperty('--size', `${Math.round(size)}px`);
-  splash.style.setProperty('--color', color);
-  splash.style.setProperty('--delay', `${delay}ms`);
-  splash.innerHTML = '<span class="paint-drop"></span><span class="paint-pool"></span>';
-  // Round lobes around the pool, so the paint has a rough, splashed edge.
-  for (let index = 0; index < 3; index += 1) {
-    const lobe = document.createElement('span');
-    lobe.className = 'paint-lobe';
-    const angle = (index / 3) * Math.PI * 2 + Math.random() * 0.8;
-    const offset = size * (0.34 + Math.random() * 0.14);
-    const lobeSize = size * (0.3 + Math.random() * 0.18);
-    lobe.style.left = `${(Math.cos(angle) * offset).toFixed(1)}px`;
-    lobe.style.top = `${(Math.sin(angle) * offset).toFixed(1)}px`;
-    lobe.style.width = `${lobeSize.toFixed(1)}px`;
-    lobe.style.height = `${lobeSize.toFixed(1)}px`;
-    lobe.style.transform = 'translate(-50%, -50%)';
-    lobe.style.setProperty('--color', color);
-    lobe.style.setProperty('--delay', `${delay}ms`);
-    splash.append(lobe);
-  }
-  for (let index = 0; index < drops; index += 1) {
-    const droplet = document.createElement('span');
-    droplet.className = 'paint-droplet';
-    const angle = (index / Math.max(1, drops)) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
-    const distance = size * (0.5 + Math.random() * 0.45);
-    droplet.style.setProperty('--dx', `${(Math.cos(angle) * distance).toFixed(1)}px`);
-    droplet.style.setProperty('--dy', `${(Math.sin(angle) * distance).toFixed(1)}px`);
-    droplet.style.setProperty('--d', `${(5 + Math.random() * 9).toFixed(1)}px`);
-    droplet.style.setProperty('--color', color);
-    droplet.style.setProperty('--delay', `${delay + 380}ms`);
-    splash.append(droplet);
-  }
-  ctx.layer.append(splash);
 }
 
 /**

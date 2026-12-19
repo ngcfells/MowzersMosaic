@@ -134,13 +134,13 @@ export const SCENES = {
   checkers: scene(
     'checkers',
     (stage, _random, variant) => planCheckersScene(stage, variant),
-    (layer, plan, stage) => playCheckersScene(layer, plan, stage.view),
+    (layer, plan) => playCheckersScene(layer, plan),
     (plan) => ({ sounds: plan.soundCues }),
   ),
   chess: scene(
     'chess',
     planChessScene,
-    (layer, plan, stage) => playChessScene(layer, plan, stage.view),
+    (layer, plan) => playChessScene(layer, plan),
     (plan) => ({ sounds: plan.soundCues }),
   ),
   sleigh: (context: SceneContext): SceneRun => {

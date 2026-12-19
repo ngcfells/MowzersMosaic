@@ -250,6 +250,79 @@ export function heartSide(along: number, side: 1 | -1): { x: number; y: number }
   };
 }
 
+/** When the smoke of the heart starts and stops, and when its planes are gone. */
+const HEART_FROM = 1300;
+const HEART_TO = 4700;
+const HEART_END = 6000;
+
+/**
+ * One plane's whole flight in the heart: up to the notch, round its side, through the point
+ * and away. It is one line flown at an even speed while it draws, so the plane never stops
+ * or jumps; it only comes in and leaves faster, without a step in its speed.
+ */
+export function heartFlight(view: Size, size: number, side: 1 | -1): PathPoint[] {
+  type Spot = { x: number; y: number };
+  const reach = Math.min(view.width * 0.36, view.height * 0.26, 260);
+  const place = (along: number): Spot => {
+    const point = heartSide(along, side);
+    return { x: view.width / 2 + point.x * reach, y: view.height * 0.36 + point.y * reach };
+  };
+  const line = (steps: number, spot: (along: number) => Spot) =>
+    Array.from({ length: steps + 1 }, (_, step) => spot(step / steps));
+  const notch = place(0);
+  const climb = line(60, (along) => ({
+    x: notch.x + side * size * 0.2 * (1 - along) ** 2,
+    y: lerp(view.height + size, notch.y, along),
+  }));
+  // The curve slows and straightens in its last bit: cross the middle in a straight line instead.
+  const leaveAt = 0.89;
+  const round = line(400, (along) => place(along * leaveAt));
+  const last = round[round.length - 1]!;
+  const before = round[round.length - 2]!;
+  const slope = (last.y - before.y) / (last.x - before.x);
+  const point = { x: notch.x, y: last.y + (notch.x - last.x) * slope };
+  round.push(point);
+  const end = { x: notch.x - side * view.width * 0.35, y: view.height + size };
+  const bendY = lerp(point.y, end.y, 0.45);
+  const bend = { x: point.x + (bendY - point.y) / slope, y: bendY };
+  const away = line(60, (along) => ({
+    x: lerp(lerp(point.x, bend.x, along), lerp(bend.x, end.x, along), along),
+    y: lerp(lerp(point.y, bend.y, along), lerp(bend.y, end.y, along), along),
+  }));
+
+  const route = [...climb, ...round.slice(1), ...away.slice(1)];
+  const gone = [0];
+  for (let index = 1; index < route.length; index += 1) {
+    const [from, to] = [route[index - 1]!, route[index]!];
+    gone.push(gone[index - 1]! + Math.hypot(to.x - from.x, to.y - from.y));
+  }
+  const notchAt = gone[climb.length - 1]!;
+  const pointAt = gone[climb.length + round.length - 2]!;
+  const total = gone[gone.length - 1]!;
+  const speed = (pointAt - notchAt) / (HEART_TO - HEART_FROM);
+  /** Distance covered `time` ms away from the heart, starting at the heart's own speed. */
+  const outside = (time: number, span: number, length: number) =>
+    speed * time + (length - speed * span) * (time / span) ** 2;
+  const distanceAt = (time: number) => {
+    if (time < HEART_FROM) return notchAt - outside(HEART_FROM - time, HEART_FROM, notchAt);
+    if (time <= HEART_TO) return notchAt + speed * (time - HEART_FROM);
+    return pointAt + outside(time - HEART_TO, HEART_END - HEART_TO, total - pointAt);
+  };
+  return samplePath(
+    (along) => {
+      const distance = clamp(distanceAt(along * HEART_END), 0, total);
+      const next = Math.max(1, gone.findIndex((each) => each >= distance));
+      const [from, to] = [route[next - 1]!, route[next]!];
+      const part = (distance - gone[next - 1]!) / Math.max(0.001, gone[next]! - gone[next - 1]!);
+      return { x: lerp(from.x, to.x, part), y: lerp(from.y, to.y, part) };
+    },
+    0,
+    HEART_END,
+    200,
+    side,
+  );
+}
+
 export function playAirShow(
   layer: HTMLElement,
   audio: AudioEngine,
@@ -266,38 +339,9 @@ export function playAirShow(
     smokeTrail(layer, escort, 1900, 5500, SMOKES[2], size * 0.16, 28, 2000);
     planes.push({ path: escort, paint: firstPaint + 1, facing: -1, banner: '' });
   } else if (variant === 'heart') {
-    const reach = Math.min(view.width * 0.36, view.height * 0.26, 260);
-    const centre = { x: view.width / 2, y: view.height * 0.36 };
-    const drawFrom = 1300;
-    const drawTo = 4700;
     for (const side of [1, -1] as const) {
-      const notch = heartSide(0, side);
-      const up: PathPoint[] = [];
-      for (let step = 0; step < 6; step += 1) {
-        up.push({
-          at: (drawFrom * step) / 6,
-          x: centre.x + side * size * 0.2 * (1 - step / 6),
-          y: lerp(view.height + size, centre.y + notch.y * reach, step / 6),
-          turn: side === 1 ? -90 : 90,
-        });
-      }
-      const round = samplePath(
-        (along) => {
-          const point = heartSide(along, side);
-          return { x: centre.x + point.x * reach, y: centre.y + point.y * reach };
-        },
-        drawFrom,
-        drawTo,
-        40,
-        side,
-      );
-      const last = round[round.length - 1]!;
-      const path = [
-        ...up,
-        ...round,
-        { at: drawTo + 1300, x: centre.x - side * view.width * 0.35, y: view.height + size, turn: last.turn },
-      ];
-      smokeTrail(layer, path, drawFrom, drawTo, side === 1 ? '#ff5d8f' : '#ff8fab', size * 0.2, 34, 4200);
+      const path = heartFlight(view, size, side);
+      smokeTrail(layer, path, HEART_FROM, HEART_TO, side === 1 ? '#ff5d8f' : '#ff8fab', size * 0.2, 34, 4200);
       planes.push({ path, paint: firstPaint + (side === 1 ? 0 : 1), facing: side, banner: '' });
     }
   } else {

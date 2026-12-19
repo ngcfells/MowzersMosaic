@@ -160,8 +160,8 @@ describe('the sneaky paw', () => {
   });
 
   it('comes last in the tour, so the earlier numbers stay as they were', () => {
-    expect(TOUR).toHaveLength(133);
-    expect(TOUR[132]).toMatchObject({ kind: 'paws', variant: 'sneak' });
+    expect(TOUR).toHaveLength(130);
+    expect(TOUR[129]).toMatchObject({ kind: 'paws', variant: 'sneak' });
     expect(TOUR[4]).toMatchObject({ kind: 'gust' });
     expect(TOUR[61]).toMatchObject({ kind: 'joust', variant: 'two-passes' });
   });

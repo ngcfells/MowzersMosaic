@@ -41,6 +41,13 @@ A Bash hook rejects heredocs containing an apostrophe: write files with the Writ
   cats, sea folk, toy cats, the tossed cow). Wrap such frames in `heldFrames` (`scenes.ts`).
 - **Joust**: no fence, rides take 3.6 s (were 3.0). On a vacuum the knight sits on its haunches straight on the shell
   (`catKnightSvg(livery, 'shell')`), and the vacuum's brush (`vacuum-brush`) spins; on a capybara it rides astride. The yarn arms have knitting needles, not claws. **Biplane engines** about 8 dB quieter (`ENGINE_LEVEL` in `plane-engine.ts`).
+- **Cat legs** redrawn (`catLeg` in `pets.ts`): thigh, hock and round paw, walking in diagonal pairs.
+- **All animations checked** for the corner slide and for shooting across the screen, on phone and computer: only the chess
+  and checkers pieces did (they flew in from off screen); they now fade in from 2.5 squares away (`ENTRY_CELLS`).
+- **Fireworks** have a bigger rocket with a white-hot head, and each burst a white halo (`.firework-halo`).
+- **Air show heart** (`heartFlight` in `sky-shows.ts`): one line flown at an even speed; it used to stop at the notch and the point.
+- **Paint splash win removed** (a saved choice becomes Random), so the tour has 130 stops and the wins after the stamp
+  moved down by three: the sneaky paw is #130.
 
 ## 2026-12-19: top bar, cats, joust, crabs and the icon (live)
 
@@ -248,7 +255,7 @@ Planes (2026-12-19): `src/ui/plane-engine.ts` turns each plane's path into pitch
 `AudioEngine.playEngine` plays the looped recording with them; `stopEngines` cuts them when a scene is cleared.
 Ropes: `lineSwing` and `ropeAt` in `sky-scenes.ts` work out one swinging line, and the rope and its tile are both drawn from it.
 Joust art: `knights.ts` (ten `LIVERIES`, capybara, cat knight, shields, banners); `joust.ts` hangs the winners' banners.
-Sneaky paw: `planSneakyPaw` in `cat-arm.ts` (paws variant `sneak`); it is last in the tour (#133) so the owner's numbers hold.
+Sneaky paw: `planSneakyPaw` in `cat-arm.ts` (paws variant `sneak`); it is last in the tour (#130) so the owner's numbers hold.
 Crew badges are `crewBadge` in `pets.ts`, one of three pictures for each crew, picked each time a machine is drawn.
 
 ## Open items

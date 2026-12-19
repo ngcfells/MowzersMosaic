@@ -278,7 +278,6 @@ describe('feedback settings', () => {
 
   it('keeps the rubber stamp and the leaf gust', () => {
     expect(sanitizeSettings({ winEffect: 'stamp' }).winEffect).toBe('stamp');
-    expect(sanitizeSettings({ winEffect: 'splat' }).winEffect).toBe('splat');
     expect(sanitizeSettings({ winEffect: 'reveal' }).winEffect).toBe('reveal');
     expect(sanitizeSettings({ winEffect: 'balloons' }).winEffect).toBe('balloons');
     expect(sanitizeSettings({ shuffleEffect: 'gust' }).shuffleEffect).toBe('gust');
@@ -289,6 +288,7 @@ describe('feedback settings', () => {
 
   it('moves a saved effect that was removed over to Random', () => {
     expect(sanitizeSettings({ winEffect: 'wave' }).winEffect).toBe('random');
+    expect(sanitizeSettings({ winEffect: 'splat' }).winEffect).toBe('random');
     expect(sanitizeSettings({ shuffleEffect: 'tiles' }).shuffleEffect).toBe('random');
   });
 
@@ -321,7 +321,6 @@ describe('feedback settings', () => {
       'stars',
       'fireworks',
       'stamp',
-      'splat',
       'reveal',
       'balloons',
       'saucers',

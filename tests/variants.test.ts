@@ -22,7 +22,7 @@ import {
   type SceneStage,
 } from '../src/ui/scenes';
 import { lineSwing, planBiplaneScene, planHelicopterScene, planHotAirScene, ropeAt } from '../src/ui/sky-scenes';
-import { DANCE_MS, heartSide, planSaucerDance } from '../src/ui/sky-shows';
+import { DANCE_MS, heartFlight, heartSide, planSaucerDance } from '../src/ui/sky-shows';
 import { SHUFFLE_VARIANTS, VariantPicker, WIN_VARIANTS, pickVariant } from '../src/ui/variants';
 
 /** A board on a phone, or a narrow one in the middle of a wide table. */
@@ -567,5 +567,23 @@ describe('win effects in the sky', () => {
     }
     expect(heartSide(0.5, 1).x).toBeGreaterThan(0.9);
     expect(heartSide(1, 1).y).toBeGreaterThan(heartSide(0, 1).y);
+  });
+
+  it('flies the heart without a stop, a jump or a snap of the nose', () => {
+    for (const view of [{ width: 1400, height: 800 }, { width: 390, height: 780 }]) {
+      for (const side of [1, -1] as const) {
+        const path = heartFlight(view, 120, side);
+        const speeds = path.slice(1).map((to, index) => {
+          const from = path[index]!;
+          expect(Math.abs(to.turn - from.turn)).toBeLessThan(12);
+          return Math.hypot(to.x - from.x, to.y - from.y) / (to.at - from.at);
+        });
+        const drawing = speeds.filter((_, index) => path[index]!.at >= 1300 && path[index + 1]!.at <= 4700);
+        expect(Math.min(...drawing)).toBeGreaterThan(Math.max(...drawing) * 0.9);
+        for (const [index, speed] of speeds.slice(1).entries()) {
+          expect(Math.abs(speed - speeds[index]!)).toBeLessThan(Math.max(...speeds) * 0.1);
+        }
+      }
+    }
   });
 });

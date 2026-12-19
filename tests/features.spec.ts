@@ -792,19 +792,6 @@ test('the robot arm drives in, picks up tiles and stacks a neat pile', async ({ 
   await expect(page.locator('.cell')).toHaveCount(160);
 });
 
-test('the paint splash lands on the board at a win', async ({ page }) => {
-  await openGame(page);
-  await page.locator('#settings-button').click();
-  await openSettingsSection(page, 'settings-play-title');
-  await page.locator('#win-effect').selectOption('splat');
-  await page.getByRole('button', { name: 'Done' }).click();
-
-  await pinWin(page, 'splat', 'splash');
-  await solveBoard(page);
-  await expect(page.locator('.paint-pool')).toHaveCount(3);
-  expect(await page.locator('.paint-droplet').count()).toBeGreaterThanOrEqual(10);
-});
-
 test('the picture reveal develops the finished mosaic into a framed print', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();

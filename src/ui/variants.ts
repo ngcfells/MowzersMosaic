@@ -36,7 +36,6 @@ export const WIN_VARIANTS = {
   stars: ['shower', 'crossing', 'comet', 'twinkle', 'halo', 'sweep'],
   fireworks: ['rings', 'willow', 'hearts', 'finale'],
   stamp: ['solved', 'bravo', 'double'],
-  splat: ['splash', 'rainbow', 'splatter'],
   reveal: ['develop', 'tile-by-tile', 'snapshot'],
   balloons: ['bunch', 'hearts', 'big-and-small', 'hot-air'],
   saucers: ['waltz', 'formation', 'cow-toss'],
