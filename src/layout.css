@@ -758,7 +758,7 @@ main {
   display: none;
 }
 
-/* ---- Animation tour (temporary, src/ui/animation-tour.ts): the number over the name ---- */
+/* ---- Animation tour (off for now, src/ui/animation-tour.ts): the number over the name ---- */
 .celebration-layer.is-preview {
   z-index: 45;
 }

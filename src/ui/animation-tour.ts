@@ -1,11 +1,12 @@
 /**
- * TEMPORARY: a way to look through every animation by number, for the review of them.
+ * A way to look through every animation by number, for the review of them. OFF for now: set
+ * TOUR_ON to true to bring it back when new animations need a review.
  *
- * While it is in, the icon in the top corner plays the next animation over the board in play,
+ * While it is on, the icon in the top corner plays the next animation over the board in play,
  * which is put back as it was. A label over the game's name gives the animation's number, so it
  * can be talked about; it has buttons for the one before, playing it again, and closing.
  *
- * To take it out: delete this file, its test and the `animation-tour` rules in layout.css, and
+ * To take it out for good: delete this file, its test and the `animation-tour` rules in layout.css, and
  * in app.ts everything marked "Animation tour" (the icon then opens About again).
  */
 import type { Puzzle } from '../game/types';
@@ -62,9 +63,12 @@ export const TOUR_PICTURE: Puzzle = {
 
 const PLACE_KEY = 'mosaic-plus-animation-tour';
 
-/** Tests of the About button turn the tour off with window.mowzerTour = false. */
+/** The switch: true gives the corner icon to the tour, false lets it open About. */
+const TOUR_ON = false;
+
+/** Tests choose either one, whatever the switch says, with window.mowzerTour. */
 export function tourIsOn(): boolean {
-  return (window as { mowzerTour?: boolean }).mowzerTour !== false;
+  return (window as { mowzerTour?: boolean }).mowzerTour ?? TOUR_ON;
 }
 
 interface TourHooks {

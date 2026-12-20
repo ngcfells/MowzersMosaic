@@ -1434,6 +1434,10 @@ test('Play holds the play controls, and Accessibility starts closed', async ({
 test('the animation tour numbers every animation and leaves the board alone', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
+  // The tour is switched off in the game (TOUR_ON); this keeps it working for the next review.
+  await page.addInitScript(() => {
+    (window as { mowzerTour?: boolean }).mowzerTour = true;
+  });
   await openGame(page);
   await page.locator('.cell[data-index="3"]').click();
   const before = await readPuzzle(page);
@@ -1471,10 +1475,6 @@ test('the animation tour numbers every animation and leaves the board alone', as
 });
 
 test('the tile icon opens About, with a note, Exit game and Close', async ({ page }) => {
-  // The animation tour has the icon for now.
-  await page.addInitScript(() => {
-    (window as { mowzerTour?: boolean }).mowzerTour = false;
-  });
   await openGame(page);
   const about = page.locator('#about-button');
   await about.click();

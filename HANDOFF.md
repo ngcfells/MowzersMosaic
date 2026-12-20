@@ -7,16 +7,12 @@ No server was left running.
 
 **Waiting for the owner:**
 
-1. **Phone test of the Insane levels.** They start several Small and Extra large Insane boards and report how long the waits
-   feel, and the size and level whenever "The board took too long to load" shows up. The slowest on this computer were
-   4.4 s at Small and 5.8 s at Extra large; the search gives up after 12 s (Small to Large) or about 19 s (Extra large),
-   see `timeBudgetFor`. If it shows up often, make the search faster before giving it more time: Small Insane tries about 172
-   seeds a board. A faster search must give the same board for a seed (compare with the benchmark CSV).
-   With background boards on, the next board may be ready already and hide the real wait.
-2. **Google Play approval.** Android packaging is on hold until then (see Android below).
-3. **The animation tour button** on the corner icon is temporary. Take it out only when the owner asks; the header of
-   `src/ui/animation-tour.ts` says how.
-4. More feedback from Tally (a player), which the owner relays.
+1. **More feedback from Tally** (a player), which the owner relays: coming next.
+2. **Google Play approval**, expected a few days after 2026-12-19. Android packaging is on hold until then (see Android below).
+
+**Closed 2026-12-19:** the owner tried the Insane levels on a phone and the waits seemed fine. The animation tour is switched
+off, so the corner icon opens About again. The owner may want it back when animations are added: set `TOUR_ON` to true in
+`src/ui/animation-tour.ts`. Its test turns it on by itself, so it stays working.
 
 **Worth telling the owner if they ask:** best times set before benchmark 2 stay under the same level names, so old Insane times
 were set on easier boards.
@@ -44,7 +40,7 @@ origin, so also the saves, except that an iPhone home-screen app keeps its own s
 (touching, gap): Thoughtful 1-2, 0; Challenging 3-4, 0; Extreme 3-6, 1; Insane 3-10, 2. Measure any level change against it; a test
 guards it. Tags `difficulty-benchmark-2` and `-1` are the ways back (steps in that file); add new recipes, never edit the old ones.
 A level search that runs out of time asks the player to try again and never gives a board of another level (`BoardTookTooLong` in
-`premium.ts`, the `too-long` worker reply, `tests/too-long.spec.ts`). Times on a phone are not known yet.
+`premium.ts`, the `too-long` worker reply, `tests/too-long.spec.ts`). The owner found the waits on a phone fine.
 
 Live: https://ngcfells.github.io/MowzersMosaic/ (last deployed 2026-12-19, `6e8ea33`; a deploy
 shows in one to five minutes, see `/version.json`). `git push origin main` pushes to GitHub and the GitLab mirror together (origin has
@@ -122,9 +118,9 @@ A Bash hook rejects heredocs containing an apostrophe: write files with the Writ
 - **Saucers**: in `landing` a cow is rare (`LANDING_COW_CHANCE`), and the pilot ducks, climbs out, meows and goes back (`landingTimes`), so it is never
   in two places. In `cows`, `goats`, `horses` and `people` each saucer takes one to three (`HERD_KINDS`).
 - **The crab on the shell** sits still, and at the three-way cheer the sea folk stand with even gaps, so nobody hops on anybody.
-- **Animation tour, TEMPORARY** (`src/ui/animation-tour.ts`): the corner icon plays the next animation over the board, with its
+- **Animation tour, now off** (`TOUR_ON` in `src/ui/animation-tour.ts`): when on, the corner icon plays the next animation over the board, with its
   number in a label over the name. The owner reviews animations by these numbers; they are places in `variants.ts`, so adding or
-  removing a variant shifts the ones after it. While it is in, the icon does not open About (nor its Exit game). The
+  removing a variant shifts the ones after it. While it is on, the icon does not open About (nor its Exit game). The
   file's header says how to take it out.
 - **Icon**: the corner and the welcome sheet show `icon.svg` itself, not four plain tiles. The tab, home-screen and manifest
   links carry `?v=2` so devices fetch the new picture. Do not rename the icon files: `sw.js` in installed copies lists
