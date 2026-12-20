@@ -2,15 +2,12 @@
 
 ## Next session: start here
 
-**Check the last release first.** When this was written, `2732502` (Green T, the taller bookmark, New puzzle after the daily) was
-committed and built, its 396 unit tests had passed, and its browser tests were still running; the push and deploy follow by
-themselves only if they all pass. So:
+Nothing is half done. `14c585b` is live (2026-12-19, checked in `/version.json`): Green T, the taller bookmark, New puzzle after the
+daily, and the worm rock before it. Commits after it only change this file. No server was left running.
 
-- `https://ngcfells.github.io/MowzersMosaic/version.json` says `2732502`: it is live, and nothing is half done.
-- It still says `b685922`: the run stopped. Run the browser tests, fix what failed, then push and deploy (the owner has approved
-  this release).
-
-Port 4173 should be free; if a `vite preview` of this repo is still on it, stop it.
+How it was tested: all 396 unit tests on `14c585b`. The full browser run was on `2732502`, the commit before the last bookmark
+fix: 290 passed, and 12 screen-fit tests failed because the bookmark picture ran 2 px past its button. After that fix, a change of
+the bookmark's CSS only, the screen-fit, accessibility and bookmark tests all passed on `14c585b`; the rest was not run again.
 
 **Waiting for the owner:**
 
@@ -53,7 +50,7 @@ were set on easier boards.
 
 - Commit, push and deploy only when the owner says so. Small batches: fix and test one item, then ship.
 - Release order that worked: commit, `npm run build` (the version label is the commit), all unit tests, all browser tests on that
-  build, `git push origin main`, `node scripts/deploy-pages.mjs`, then read `/version.json` until it changes. About 16 minutes.
+  build (after any layout change run `fit.spec.ts` first, it takes about two minutes), `git push origin main`, `node scripts/deploy-pages.mjs`, then read `/version.json` until it changes. About 16 minutes.
   The deploy script refuses uncommitted changes, so commit a change to this file too. Do not edit `src` while it builds.
 - Work natively, no sub-agents unless the owner asks, one heavy job at a time. Port 5173 may be another project's server.
 - Never touch `src/game/daily-frozen.ts`, the `music-mp3` branch, or the tags `difficulty-benchmark-1` and `-2`.
