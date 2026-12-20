@@ -13,6 +13,12 @@
   (10x16, 25-65% filled, counting finishes it, Relaxing); `scripts/pack-sheet.mjs out.png [pack]` draws a contact sheet.
 - **Menu** (TAF): Restart this puzzle first, only once a board is partly played; Share above Credits; Hide top bar in the
   normal colour with a box after it (`aria-pressed`); Take a tour moved to the top of How to play (closes that page).
+- **Packs in the release** (owner stopped all drawing 2026-12-20): Nature, Animals, Food 10 each; Home 5, Travel 5,
+  Sports 7, Music 6, Weather 8 (only finished pictures that pass); Space and Spooky paused (old 10x10 files, commented
+  out in `packs.ts`). **Holiday** pack (10) shows first only with Holiday 2026 Theming on (`HOLIDAY_PACKS`, `shownPacks`).
+  At most two Fable agents at once (owner).
+- **Idea, not to do now:** smarter overlap hints (offer the overlap that unlocks the most). The tester wants the hint
+  system as it is (owner, 2026-12-20).
 - **Share** (TAF): the board’s seed with Copy seed, and "Got a seed from someone?" to paste one and open it. The daily and
   pack pictures have no seed, so they still show the link and say why. Old `?p=` links still open.
 
