@@ -11,19 +11,12 @@ release build all unit tests, and the screen-fit, accessibility and welcome brow
 
 **Waiting for the owner:**
 
-1. **Bottom buttons after an update** (reported 2026-12-19): on a phone they went under the navigation buttons until the app was
-   closed and opened. `src/ui/bottom-room.ts` now notes the room in use before the update reload and keeps it after
-   (`--safe-bottom` in `styles.css`; use that, never `env(safe-area-inset-bottom)`). The cause is inferred, and only simulated in
-   Chrome. The version being left does the noting, so it first helps on the update AFTER the one that brings it. Ask how that went;
-   if it still happens, the phone reports the same height and inset as before, and this cannot see it.
-   The update from `ac0f377` to a later version is the first real test. Asked again on 2026-12-20, no answer yet.
-2. **The review with the animation tour**: is the worm rock (tour #128, counted from the list, not read off the screen) smooth on a
-   phone, and do its sounds fit (a pop as the star lands, a bubble as the worms bloom)? Then ask whether to turn the tour off.
-3. **Green T clue numbers**: that part of the owner's screenshot was cut off, so the preset uses Auto (black or white by contrast).
-   If they had picked a colour of their own, set `numberMode` and `numberColor`.
-4. **The icon on the owner's home screen**: copies installed before the rename (2026-12-18) may still show the old icon or name. If so,
+1. **Green T clue numbers**: the owner did pick a colour of their own (2026-12-20), but has not said which. The preset uses Auto, and
+   their screenshots look like Auto (black on green and clear squares, light on filled ones). Ask for the hex value under Theme,
+   Clue numbers, then set `numberMode: 'custom'` and `numberColor` in the preset.
+2. **The icon on the owner's home screen**: copies installed before the rename (2026-12-18) may still show the old icon or name. If so,
    ask which phone it is first; removing the app can delete its saves.
-5. **Google Play approval**, expected a few days after 2026-12-19. Android packaging is on hold until then (see Android below).
+3. **Google Play approval**, expected a few days after 2026-12-19. Android packaging is on hold until then (see Android below).
 
 The bookmark dialog (Set Bookmark, Go to Bookmark, Cancel) was asked for again from a screenshot of an older version; it has been
 in since `42ed7f1`, so nothing was changed.
@@ -31,14 +24,18 @@ in since `42ed7f1`, so nothing was changed.
 **Screenshots from an older version:** a normal open keeps the saved version until Check for updates, so the owner may report things
 already fixed. Compare the screenshot with the release (the bookmark's size is a quick sign) before changing anything.
 
+**Closed 2026-12-20 (owner, on the phone):** the bottom buttons stay above the navigation buttons after an update
+(`src/ui/bottom-room.ts`; use `--safe-bottom`, never `env(safe-area-inset-bottom)`), and the worm rock is smooth and its sounds fit.
+
 **Closed 2026-12-19:** the owner tried the Insane levels on a phone and the waits seemed fine.
 
-**The animation tour is ON** (owner, 2026-12-19, to review the worm rock): the corner icon plays animations and does not open About.
-Turn it off when the owner says so: `TOUR_ON` in `src/ui/animation-tour.ts`. The tests set it themselves, so either value passes.
+**The animation tour stays ON** (owner, 2026-12-20, also after the worm rock review): the corner icon plays animations and does not
+open About. Do not turn it off or offer to; wait for the owner to ask. The switch is `TOUR_ON` in `src/ui/animation-tour.ts`. The
+tests set it themselves, so either value passes.
 
 **Worm rock** (2026-12-19, `src/ui/worm-rock.ts`, holiday win `reef-tree`): the coral tree is now a tree-shaped coral rock with 12
 Christmas tree worms that duck as the starfish passes and lands, then bloom. It runs 8 s (`REEF_TREE_MS`). `planWormRock` and
-`starFlight` are pure and tested. Not yet seen on a real phone, and nobody has listened to its sounds.
+`starFlight` are pure and tested. The owner approved it on a phone.
 
 **Green T** (2026-12-19): a theme preset with the owner's own colours, after Meadow in `THEME_PRESETS`.
 
