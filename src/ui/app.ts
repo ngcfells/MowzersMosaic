@@ -217,6 +217,29 @@ interface ActiveGeneration {
 
 /** How long a press must last to count as a hold (clear) rather than a tap (fill). */
 const TOUCH_LONG_PRESS_MS = 380;
+/** Pack wins play their effect this many times slower (owner, 2026-12-20). */
+const PACK_WIN_SLOWDOWN = 3;
+
+/**
+ * Runs `run` with every timer it sets, and every timer those set in turn, waiting `factor` times as long. Only code that
+ * runs inside `run` or inside those timers is affected; the page's own `setTimeout` is back as soon as each returns.
+ */
+function withSlowTimers(factor: number, run: () => void): void {
+  const original = window.setTimeout;
+  const slow = ((handler: TimerHandler, delay?: number, ...rest: unknown[]) => {
+    const wrapped =
+      typeof handler === 'function'
+        ? (...args: unknown[]) => withSlowTimers(factor, () => (handler as (...a: unknown[]) => void)(...args))
+        : handler;
+    return original(wrapped, (delay ?? 0) * factor, ...rest);
+  }) as typeof window.setTimeout;
+  window.setTimeout = slow;
+  try {
+    run();
+  } finally {
+    window.setTimeout = original;
+  }
+}
 /** A bookmark press this long opens its dialog without waiting for the release. */
 const BOOKMARK_HOLD_MS = 550;
 /** The second half of a double-click must not close the dialog the first half opened. */
@@ -450,6 +473,7 @@ export class MosaicApp {
   private pendingShufflePuzzle: Puzzle | null = null;
   /** Animation tour: the layer a win plays on, and when it is cleared away. */
   private previewLayer: HTMLElement | null = null;
+  private celebrationToken = 0;
   private previewTimer = 0;
   private hintsUsed = 0;
   /** The marks the last check paid for; looking at the same marks again is free. */
@@ -4749,6 +4773,7 @@ export class MosaicApp {
 
   private buildCelebration(): WinEffect {
     this.celebrationLayer.replaceChildren();
+    delete this.celebrationLayer.dataset.slow;
     const effect = this.settings.holidayTheme
       ? 'holiday'
       : this.settings.winEffect === 'random'
@@ -4762,13 +4787,42 @@ export class MosaicApp {
     if (this.reducedMotion() || effect === 'none') return effect;
     const variant = this.variants.win(effect);
     this.celebrationLayer.dataset.variant = variant;
-    playWinEffect(effect, variant, {
-      layer: this.celebrationLayer,
-      audio: this.audio,
-      puzzle: this.game?.puzzle ?? null,
-      sheetOpen: () => this.winDialog.open,
-    });
+    const play = () =>
+      playWinEffect(effect, variant, {
+        layer: this.celebrationLayer,
+        audio: this.audio,
+        puzzle: this.game?.puzzle ?? null,
+        sheetOpen: () => this.winDialog.open,
+      });
+    if (this.game?.puzzle.pack) {
+      // Sounds and later steps cued by timers wait three times as long too, so they stay with the pictures.
+      withSlowTimers(PACK_WIN_SLOWDOWN, play);
+      this.slowCelebration(PACK_WIN_SLOWDOWN);
+    } else {
+      play();
+    }
     return effect;
+  }
+
+  /**
+   * Plays the win effect in the celebration layer `factor` times slower (owner, 2026-12-20: pack wins last three times
+   * as long). Every animation and transition in the layer, including ones that start later, gets the slower rate until
+   * the next effect replaces it.
+   */
+  private slowCelebration(factor: number): void {
+    const layer = this.celebrationLayer;
+    const token = String(++this.celebrationToken);
+    layer.dataset.slow = token;
+    const rate = 1 / factor;
+    const startedAt = performance.now();
+    const step = () => {
+      if (layer.dataset.slow !== token || performance.now() - startedAt > 120_000) return;
+      for (const animation of layer.getAnimations({ subtree: true })) {
+        if (animation.playbackRate !== rate) animation.playbackRate = rate;
+      }
+      window.requestAnimationFrame(step);
+    };
+    step();
   }
 
   /**

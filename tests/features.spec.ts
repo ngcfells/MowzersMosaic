@@ -928,6 +928,37 @@ test('the picture reveal develops the finished mosaic into a framed print', asyn
   expect(await print.locator('.reveal-cell.is-filled').count()).toBeGreaterThan(0);
 });
 
+test('a pack win plays its effect three times as long as an ordinary win', async ({ page }) => {
+  test.setTimeout(120_000);
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
+  await page.locator('#win-effect').selectOption('reveal');
+  await page.getByRole('button', { name: 'Done' }).click();
+  const rates = () =>
+    page.locator('#celebration-layer').evaluate((layer) =>
+      Array.from(new Set(layer.getAnimations({ subtree: true }).map((animation) => animation.playbackRate.toFixed(3)))),
+    );
+
+  // An ordinary board: full speed.
+  await pinWin(page, 'reveal', 'develop');
+  await solveBoard(page);
+  await expect(page.locator('.reveal-print')).toHaveCount(1);
+  expect(await rates()).toEqual(['1.000']);
+  await page.locator('#win-dialog').evaluate((dialog) => (dialog as HTMLDialogElement).close());
+
+  // A pack picture: one third of the speed, so three times as long.
+  await page.locator('#menu-button').click();
+  await page.locator('#packs-button').click();
+  await page.locator('#pack-list [data-pack="nature"]').click();
+  await page.locator('#pack-next').click();
+  await expect(page.locator('#level-tag')).toHaveText('Nature · 1', { timeout: 15_000 });
+  await pinWin(page, 'reveal', 'develop');
+  await solveBoard(page);
+  await expect(page.locator('.reveal-print')).toHaveCount(1);
+  await expect.poll(rates).toEqual(['0.333']);
+});
+
 test('rising balloons float past the board at a win', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
