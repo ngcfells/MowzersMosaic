@@ -2,26 +2,31 @@
 
 ## Next session: start here
 
-**First job: the bottom buttons still hide after an update** (below). Nothing is half done. `c8d65de` is live (2026-12-20, checked in `/version.json` and on the page): "Daily" over the clue count, New
-puzzle after the daily from the settings, the win sheet's highlight, the words "Choose puzzle", "New puzzle" and "Start puzzle", and
-the old name out of the Credits. The commits after it only change this file and are not pushed. No server was left running.
+**First job: the bottom buttons hide after an update** (open bug, below). Nothing else is half done.
 
-How it was tested: the full browser run (306 passed, 18 skipped) was on the same code but before the Credits sentence changed. On the
-release build all unit tests, and the screen-fit, accessibility and welcome browser tests, ran again.
+`c8d65de` is live (2026-12-20, checked in `/version.json` and on the page): "Daily" over the clue count, New puzzle after the daily
+from the settings, the win sheet's highlight, the words "Choose puzzle", "New puzzle" and "Start puzzle", and the old name out of the
+Credits. The full browser run (306 passed, 18 skipped) was on the same code just before the Credits sentence changed; on the release
+build all unit tests and the screen-fit, accessibility and welcome browser tests ran again. The commits after `c8d65de` only change
+this file and are not pushed (they go with the next release). No server was left running.
 
-**OPEN BUG: the bottom buttons hide after an update** (owner, 2026-12-20: "the buttons hid again on update"; an earlier "yes, they
-stay" the same day was taken back). On the owner's phone they go under the navigation buttons after Check for updates; when first
-reported (2026-12-19), closing and opening the app brought them back. The fix in `ac0f377` (`src/ui/bottom-room.ts` notes the room
-in use before the update reload and keeps it after, as `--safe-bottom` in `styles.css`) was based on an inferred cause and only
-simulated in Chrome.
+**OPEN BUG: the bottom buttons hide after an update.** On the owner's phone the bottom bar (Hint, Check, New puzzle, Undo, bookmark,
+Redo) goes under Android's navigation buttons after Check for updates reloads the app. Closing and opening the app brings it back.
+First reported 2026-12-19; again 2026-12-20, after the update from `14c585b` to `c8d65de`.
 
-- **The fix failed** (owner, 2026-12-20): the update was from the version before `c8d65de`, which is `14c585b`, and that already
-  had the fix. Phone: Samsung Galaxy S23 Ultra, Android 17, Chrome 159.0.8154.58, the app installed on the home screen (so it runs
-  as an installed web app, not a browser tab). Closing and opening the app still brings the buttons back.
-- So the phone probably reports the same height and inset as before the update, so the code cannot see it. Get real
-  numbers from the phone (inner height, visual viewport, safe-area inset, the noted room, before and after the update) before
-  another fix.
-- Use `--safe-bottom`, never `env(safe-area-inset-bottom)`.
+- Phone: Samsung Galaxy S23 Ultra, Android 17, Chrome 159.0.8154.58, the app installed on the home screen (it runs as an installed
+  web app, not a browser tab).
+- **The fix in `ac0f377` failed.** `src/ui/bottom-room.ts` notes the room in use before the update reload and keeps it after, as
+  `--safe-bottom` in `styles.css`. `14c585b` already had it, so it was in force for this update. The cause it was built on was only
+  inferred, and only simulated in Chrome on the desktop.
+- Likely: after the reload the phone reports the same sizes as before (or wrong ones), so the code cannot see the missing room.
+  Do not guess again. First get real numbers from the phone before and after an update: `innerHeight`, `visualViewport.height` and
+  `offsetTop`, `screen.height`, `env(safe-area-inset-bottom)` as measured, the noted room, `display-mode`, and where the bottom bar
+  ends. A small readout the owner can open and screenshot (for example in Settings or About) is one way; the owner checks it on
+  the phone, then presses Check for updates and checks it again. Remove the readout once the bug is fixed.
+- Then compare with a fresh open (close and reopen), which is the state that works.
+- Keep using `--safe-bottom`, never `env(safe-area-inset-bottom)` directly. Any change needs a release and an update on the phone to
+  test, so ship the readout on its own first.
 
 **Waiting for the owner:**
 
