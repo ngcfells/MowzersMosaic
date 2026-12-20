@@ -18,7 +18,7 @@ body {
   padding:
     max(6px, env(safe-area-inset-top))
     max(var(--page-gutter), env(safe-area-inset-right))
-    max(6px, env(safe-area-inset-bottom))
+    max(6px, var(--safe-bottom))
     max(var(--page-gutter), env(safe-area-inset-left));
 }
 
@@ -576,7 +576,7 @@ main {
   .app-shell {
     gap: 4px;
     padding-top: max(4px, env(safe-area-inset-top));
-    padding-bottom: max(4px, env(safe-area-inset-bottom));
+    padding-bottom: max(4px, var(--safe-bottom));
   }
 
   main {

@@ -113,6 +113,7 @@ import { byId } from './dom';
 import { Tour } from './tour';
 import { BoardZoom } from './board-zoom';
 import { ThemeEditor } from './theme-editor';
+import { rememberBottomRoom } from './bottom-room';
 import { TOUR_PICTURE, startAnimationTour, tourIsOn, type TourStop } from './animation-tour';
 import { playWinEffect } from './celebrations';
 import { VariantPicker, type ShuffleVariant } from './variants';
@@ -5507,6 +5508,7 @@ export class MosaicApp {
 
       // Save the board first; the reload brings it back.
       this.persist();
+      rememberBottomRoom();
       await installUpdate();
     });
   }

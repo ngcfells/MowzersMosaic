@@ -2,13 +2,20 @@
 
 ## Next session: start here
 
-Nothing is half done. The live game is `6e8ea33`; commits after it only change this file, so there is nothing to deploy.
+Nothing is half done. `/version.json` gives the live version; compare it with `git log` (later commits may only change this file).
 No server was left running.
 
 **Waiting for the owner:**
 
-1. **More feedback from Tally** (a player), which the owner relays: coming next.
+1. **Bottom buttons after an update** (reported 2026-12-19): on a phone they went under the navigation buttons until the app was
+   closed and opened. `src/ui/bottom-room.ts` now notes the room in use before the update reload and keeps it after
+   (`--safe-bottom` in `styles.css`; use that, never `env(safe-area-inset-bottom)`). The cause is inferred, and only simulated in
+   Chrome. The version being left does the noting, so it first helps on the update AFTER the one that brings it. Ask how that went;
+   if it still happens, the phone reports the same height and inset as before, and this cannot see it.
 2. **Google Play approval**, expected a few days after 2026-12-19. Android packaging is on hold until then (see Android below).
+
+The bookmark dialog (Set Bookmark, Go to Bookmark, Cancel) was asked for again from a screenshot of an older version; it has been
+in since `42ed7f1`, so nothing was changed.
 
 **Closed 2026-12-19:** the owner tried the Insane levels on a phone and the waits seemed fine. The animation tour is switched
 off, so the corner icon opens About again. The owner may want it back when animations are added: set `TOUR_ON` to true in
@@ -42,13 +49,13 @@ guards it. Tags `difficulty-benchmark-2` and `-1` are the ways back (steps in th
 A level search that runs out of time asks the player to try again and never gives a board of another level (`BoardTookTooLong` in
 `premium.ts`, the `too-long` worker reply, `tests/too-long.spec.ts`). The owner found the waits on a phone fine.
 
-Live: https://ngcfells.github.io/MowzersMosaic/ (last deployed 2026-12-19, `6e8ea33`; a deploy
+Live: https://ngcfells.github.io/MowzersMosaic/ (last deployed 2026-12-19; a deploy
 shows in one to five minutes, see `/version.json`). `git push origin main` pushes to GitHub and the GitLab mirror together (origin has
 both push URLs).
 Deploy: `bun run deploy` from `main` with every change committed and pushed runs the unit tests,
 builds the site and force-pushes one commit to `gh-pages`. The repo has no deploy workflow; GitHub's
 Pages builder publishes the branch. No Bun on this machine: `npx vitest run`, `npm run build`, then
-`node scripts/deploy-pages.mjs`.
+`node scripts/deploy-pages.mjs`. Build AFTER the commit: the version label is stamped at build time, and the script does not build.
 
 Check: `node node_modules/typescript/bin/tsc --noEmit`, `npx vitest run` (about 380, 20 to 90 s; runs in
 TZ=America/New_York), `npm run build` then `npx playwright test --workers=3 --reporter=line` (297 run,

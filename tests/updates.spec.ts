@@ -97,6 +97,48 @@ test.describe('with a newer version on the site', () => {
     expect(await page.locator('.cell').allTextContents()).toEqual(clues);
   });
 
+  test('after an update the bottom buttons stay above the phone navigation buttons', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'Phones only.');
+    // An installed app, on a phone whose navigation buttons take the last 48 px.
+    await page.addInitScript(() => {
+      const real = window.matchMedia.bind(window);
+      window.matchMedia = (query) =>
+        real(query.includes('display-mode: standalone') ? 'all' : query);
+    });
+    const phone = await page.context().newCDPSession(page);
+    const reportButtons = (bottom: number) =>
+      phone.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom, bottomMax: bottom } });
+    const lowest = () =>
+      page.evaluate(() =>
+        Math.max(
+          ...['new-puzzle-button', 'bookmark-button'].map(
+            (id) => document.getElementById(id)!.getBoundingClientRect().bottom,
+          ),
+        ),
+      );
+    const top = 812 - 48;
+    await reportButtons(48);
+    await openSettings(page);
+    expect(await lowest()).toBeLessThanOrEqual(top);
+    await page.route('**/version.json*', (route) =>
+      route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({ version: 'fffffff', builtAt: '2030-01-01T00:00:00Z' }),
+      }),
+    );
+    const reloaded = page.waitForEvent('load');
+    await page.locator('#update-button').click();
+    await reloaded;
+    await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+    // After the reload the phone no longer reports its buttons.
+    await reportButtons(0);
+    await page.waitForTimeout(300);
+    expect(await lowest()).toBeLessThanOrEqual(top);
+    // Without the kept room they would be covered, so the check above means something.
+    await page.evaluate(() => document.documentElement.style.removeProperty('--kept-bottom'));
+    await expect.poll(lowest).toBeGreaterThan(top);
+  });
+
   test('check for updates explains when the site cannot be reached', async ({ page }) => {
     await openSettings(page);
     await page.route('**/version.json*', (route) => route.abort());
