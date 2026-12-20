@@ -1,6 +1,22 @@
-# Mowzer’s Mosaic: handoff (2026-12-20: words, the daily, the old name)
+# Mowzer’s Mosaic: handoff (2026-12-20, later: puzzle packs rebuilt, menu, share seeds)
 
-## Next session: start here
+## Later on 2026-12-20: puzzle packs, the menu and Share (TAF’s posts)
+
+- **Puzzle packs reimagined** (design `docs/superpowers/specs/2026-12-20-puzzle-packs-design.md`, plan
+  `docs/superpowers/plans/2026-12-20-puzzle-packs.md`). 100 new pictures, 10x16, drawn by Fable sub-agents (owner allowed
+  sub-agents for the drawing only) from `scratchpad` brief; subject lists per pack keep names unique. Boards hide clues
+  as Relaxing does (`pictureBoard` in `packs.ts`, `makeBoardFromPicture` in `mosaic-maker.ts`), fixed per picture.
+  The menu shows numbered "?" tiles until a picture is solved; the board tag reads "Nature · 3"; New puzzle reads
+  **Next puzzle** and goes to the next unsolved picture (`nextUnsolved`), back to New puzzle once the pack is done; the
+  win sheet says "It was a fox." and "Nature pack complete." Names never show before solving (`boardName`).
+  Progress key is now `mosaic-plus-pack-progress-v2` (everyone starts at 0). `tests/packs.test.ts` checks every picture
+  (10x16, 25-65% filled, counting finishes it, Relaxing); `scripts/pack-sheet.mjs out.png [pack]` draws a contact sheet.
+- **Menu** (TAF): Restart this puzzle first, only once a board is partly played; Share above Credits; Hide top bar in the
+  normal colour with a box after it (`aria-pressed`); Take a tour moved to the top of How to play (closes that page).
+- **Share** (TAF): the board’s seed with Copy seed, and "Got a seed from someone?" to paste one and open it. The daily and
+  pack pictures have no seed, so they still show the link and say why. Old `?p=` links still open.
+
+## Earlier on 2026-12-20: start here
 
 **First job: the bottom buttons hide after an update** (open bug, below). Nothing else is half done.
 
