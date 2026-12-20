@@ -15,10 +15,10 @@ reported (2026-12-19), closing and opening the app brought them back. The fix in
 in use before the update reload and keeps it after, as `--safe-bottom` in `styles.css`) was based on an inferred cause and only
 simulated in Chrome.
 
-- Not known: which version the phone updated from. The version being left does the noting, so an update from before `ac0f377` could
-  not have been helped; from `ac0f377` or later (`14c585b` was the last release before `c8d65de`) the fix itself failed. Ask first,
-  with the phone, its browser, and whether the app is installed on the home screen.
-- If the fix failed, the phone probably reports the same height and inset as before the update, so the code cannot see it. Get real
+- **The fix failed** (owner, 2026-12-20): the update was from the version before `c8d65de`, which is `14c585b`, and that already
+  had the fix. Phone: Samsung Galaxy S23 Ultra, Android 17, Chrome 159.0.8154.58, the app installed on the home screen (so it runs
+  as an installed web app, not a browser tab). Closing and opening the app still brings the buttons back.
+- So the phone probably reports the same height and inset as before the update, so the code cannot see it. Get real
   numbers from the phone (inner height, visual viewport, safe-area inset, the noted room, before and after the update) before
   another fix.
 - Use `--safe-bottom`, never `env(safe-area-inset-bottom)`.
