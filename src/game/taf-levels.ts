@@ -45,8 +45,8 @@ const TAF_AREA = TAF_BOARD.width * TAF_BOARD.height;
  * keeps its 12 second budget. Larger boards get more time as their area grows,
  * because each try costs more and harder sizes need more tries. A 30x30 board
  * gets about 113 seconds, enough for Extreme. Most boards take well under a
- * second; this is the most a search may take before it settles for the
- * closest board.
+ * second; this is the most a search may take before the player is asked to
+ * try again.
  */
 export function timeBudgetFor(width: number, height: number): number {
   const area = Math.max(1, width * height);

@@ -87,9 +87,7 @@ describe('hexadecimal generator', () => {
       });
       expect(extreme.method).toBe('hex');
       expect(extreme.puzzle.tafLevel).toBe('extreme');
-      // The Taf board the app opens (10x16) lands in the Extreme band. A
-      // larger board that runs out of time is named for the band it is in.
-      if (width === 10) expect(extreme.puzzle.levelName).toBe('Extreme');
+      expect(extreme.puzzle.levelName).toBe('Extreme');
       // Extreme is an overlap board: its seed carries the level code, and the overlap steps finish it,
       // which proves it has exactly one answer.
       expect(extreme.puzzle.seedText).toMatch(new RegExp(`^${width}x${height}r#[0-9a-f]{30}$`));

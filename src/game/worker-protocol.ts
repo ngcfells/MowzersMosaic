@@ -31,6 +31,8 @@ export type PuzzleRequest = GenerateRequest | TafRequest | DailyRequest;
 export type WorkerReply =
   | { type: 'progress'; progress: GenerateProgress }
   | { type: 'done'; puzzle: Puzzle }
+  /** No board of the level turned up in the time allowed. */
+  | { type: 'too-long' }
   | { type: 'error'; message: string };
 
 /** Start the puzzle worker, or return null where workers cannot start. */

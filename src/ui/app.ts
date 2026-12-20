@@ -194,8 +194,7 @@ function workerRequest(params: GenerationParams, seed: number): PuzzleRequest {
 
 /**
  * How long to wait for a board before offering to try again. A level search
- * settles for its closest board when its budget runs out, so allow the budget
- * and a margin; plain boards keep the 20 second wait.
+ * says so itself when its budget runs out, so allow the budget and a margin; plain boards keep the 20 second wait.
  */
 function generationWaitMs(params: GenerationParams): number {
   return params.taf ? Math.max(20_000, params.timeBudgetMs + 15_000) : 20_000;
@@ -2459,7 +2458,7 @@ export class MosaicApp {
     }, 260);
     const timeout = window.setTimeout(() => {
       if (token === this.generationToken) {
-        this.handleGenerationFailure('This is taking longer than usual.');
+        this.handleGenerationTooLong();
       }
     }, generationWaitMs(params));
 
@@ -2469,6 +2468,7 @@ export class MosaicApp {
       const reply = event.data;
       if (reply.type === 'progress') this.updateGenerationProgress(reply.progress);
       else if (reply.type === 'done') this.finishGeneration(reply.puzzle, shuffle);
+      else if (reply.type === 'too-long') this.handleGenerationTooLong();
       else this.handleGenerationFailure(reply.message);
     };
     worker.onerror = (event) => {
@@ -3167,6 +3167,14 @@ export class MosaicApp {
   }
 
   private handleGenerationFailure(message: string): void {
+    this.showGenerationProblem('Could not build this mosaic', `${message} Try a smaller board or fewer clues.`);
+  }
+
+  private handleGenerationTooLong(): void {
+    this.showGenerationProblem('The board took too long to load', 'Please try again.');
+  }
+
+  private showGenerationProblem(title: string, detail: string): void {
     this.generationToken += 1;
     this.clearGeneration();
     this.clearShuffle();
@@ -3175,8 +3183,8 @@ export class MosaicApp {
     this.newPuzzleButton.disabled = false;
     this.locked = false;
     this.overlaySpinner.hidden = true;
-    this.overlayTitle.textContent = 'Could not build this mosaic';
-    this.overlayDetail.textContent = `${message} Try a smaller board or fewer clues.`;
+    this.overlayTitle.textContent = title;
+    this.overlayDetail.textContent = detail;
     this.overlayProgress.hidden = true;
     this.cancelGenerationButton.textContent = 'Close';
     this.cancelGenerationButton.hidden = false;
@@ -3190,7 +3198,7 @@ export class MosaicApp {
     this.updateUndoRedo();
     this.updateHintButton();
     this.updateScoreRunButton();
-    this.announce(`Puzzle generation failed. ${message}`);
+    this.announce(`${title}. ${detail}`);
     requestAnimationFrame(() => this.retryGenerationButton.focus({ preventScroll: true }));
   }
 

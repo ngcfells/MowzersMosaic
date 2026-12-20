@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { measureDepth } from '../src/game/depth';
 import {
   LEVEL_TARGETS,
   TAF_LEVELS,
   formatSeed,
+  BoardTookTooLong,
   generatePremiumBoard,
   generateTafBoard,
   levelForReport,
@@ -168,6 +169,18 @@ describe('board generator', () => {
     const first = replayPremiumBoard(SEED_A);
     const second = replayPremiumBoard(SEED_B);
     expect(first.puzzle.clues).not.toEqual(second.puzzle.clues);
+  });
+
+  it('says a board took too long instead of giving one of another level', () => {
+    // A 6x6 Insane board is about 1 seed in 470, and this clock runs out after nine tries.
+    let now = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => (now += 1000));
+    try {
+      const seed = '3a7f5c1d9b2e4f60a8c6d2e4f0b1c3';
+      expect(() => generatePremiumBoard({ level: 'insane', width: 6, height: 6, seed })).toThrow(BoardTookTooLong);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it('names each board for its size, so a 6x10 Extreme is Small and 12x8 is Custom', () => {

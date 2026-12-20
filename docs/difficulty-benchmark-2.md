@@ -123,7 +123,7 @@ on some boards that the overlaps do finish: 23 Thoughtful, 43 Challenging, 59 Ex
 | Insane | 171.8 | 784 ms | 4.4 s |
 
 Times depend on the computer; everything else here repeats exactly. Not timed on a phone. A search that runs out of time
-(12 s at Small) gives a plain counting board instead.
+(12 s at Small) asks the player to try again; it never gives a board of another level.
 
 ### Bigger boards
 

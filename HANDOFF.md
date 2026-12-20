@@ -11,8 +11,8 @@ origin, so also the saves, except that an iPhone home-screen app keeps its own s
 **Difficulty benchmark 2 (owner, 2026-12-19): `docs/difficulty-benchmark-2.md`.** Levels go by the fewest overlaps a board needs
 (touching, gap): Thoughtful 1-2, 0; Challenging 3-4, 0; Extreme 3-6, 1; Insane 3-10, 2. Measure any level change against it; a test
 guards it. Tags `difficulty-benchmark-2` and `-1` are the ways back (steps in that file); add new recipes, never edit the old ones.
-Open: Insane has not been timed on a phone (slowest here 4.4 s at Small, 5.8 s at Extra large; past the time budget the player gets a
-plain counting board).
+Open: Insane has not been timed on a phone (slowest here 4.4 s at Small, 5.8 s at Extra large; past the time budget the player sees
+"The board took too long to load. Please try again.", never a board of another level: `BoardTookTooLong` in `premium.ts`).
 
 Live: https://ngcfells.github.io/MowzersMosaic/ (last deployed 2026-12-18; a deploy
 shows in one to five minutes, see `/version.json`). `git push origin main` pushes to GitHub and the GitLab mirror together (origin has
@@ -179,7 +179,7 @@ Committed and deployed in ebaa964.
   `replayPremiumBoard` rebuilds overlap boards from the letter.
 - Hints: new `overlap` kind between direct counting and what-if; highlights both clues. `findNextHint` options
   `{ allowTrial, allowOverlap }`.
-- When no overlap board is found in time, `generatePremiumBoard` falls back to a plain counting board with
+- (Until 2026-12-19; now the player is asked to try again.) When no overlap board is found in time, `generatePremiumBoard` falls back to a plain counting board with
   `fits:false` (never `fits:true` for an overlap level; this was fixed after a 5x5 Extreme case).
 - Checks: tsc clean; vitest 318/318; real-generator matrix at 6x10, 8x13, 10x16, 12x19, 5x12, 7x7, 12x8, 20x20,
   30x30: every level fits, replays identically, passes the audit. Hint-only playthroughs finish 5/5 per level and

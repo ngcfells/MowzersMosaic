@@ -1,6 +1,6 @@
 import { generateDailyPuzzle } from './daily-frozen';
 import { generateHexPuzzle } from './hex-generator';
-import { generateTafBoard } from './premium';
+import { BoardTookTooLong, generateTafBoard } from './premium';
 import { isTafLevel } from './taf-levels';
 import type { GenerateProgress } from './types';
 import type { PuzzleRequest, WorkerReply } from './worker-protocol';
@@ -48,6 +48,10 @@ scope.onmessage = (event: MessageEvent<PuzzleRequest>) => {
     });
     scope.postMessage({ type: 'done', puzzle });
   } catch (error) {
+    if (error instanceof BoardTookTooLong) {
+      scope.postMessage({ type: 'too-long' });
+      return;
+    }
     scope.postMessage({
       type: 'error',
       message: error instanceof Error ? error.message : 'Could not build a puzzle.',

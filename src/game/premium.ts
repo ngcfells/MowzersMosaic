@@ -134,7 +134,7 @@ export interface PremiumOptions {
   seed?: number | string;
   width?: number;
   height?: number;
-  /** How many seeds to try before the best board is returned. */
+  /** How many seeds to try before the search gives up (Relaxing only; the other levels go by time). */
   maxAttempts?: number;
   /** Defaults to timeBudgetFor(width, height). */
   timeBudgetMs?: number;
@@ -155,6 +155,14 @@ export interface PremiumBoard {
 }
 
 const MAX_ATTEMPTS = 200;
+
+/** No board of the level turned up in the time allowed. The player is asked to try again, never given another level. */
+export class BoardTookTooLong extends Error {
+  constructor() {
+    super('The board took too long to load.');
+    this.name = 'BoardTookTooLong';
+  }
+}
 
 // The search budget lives in taf-levels.ts so the app can size its wait
 // without loading the generator.
@@ -202,8 +210,9 @@ function boardFromSeed(
 /**
  * Make a hexadecimal board inside one measured band. Seeds are tried in order
  * until a board's mix is inside the band. Because each board is a plain function
- * of its seed, the seed that comes back rebuilds the same board. Player choices
- * go through generateTafBoard below.
+ * of its seed, the seed that comes back rebuilds the same board. Throws
+ * BoardTookTooLong when no board fits in time. Player choices go through
+ * generateTafBoard below.
  */
 export function generatePremiumBoard(options: PremiumOptions): PremiumBoard {
   const width = clampBoardSize(options.width ?? 10);
@@ -226,8 +235,6 @@ export function generatePremiumBoard(options: PremiumOptions): PremiumBoard {
   );
   const startedAt = performance.now();
   const neighborhoods = buildNeighborhoods(width, height);
-  let fallback: PremiumBoard | null = null;
-  let fallbackDistance = Number.POSITIVE_INFINITY;
 
   // Thoughtful and up need overlaps: the overlap maker tries seeds until one gives a board the audit accepts.
   // Small Extreme is the rarest (about 1 seed in 33), so this search is bounded by time, not by maxAttempts.
@@ -239,7 +246,7 @@ export function generatePremiumBoard(options: PremiumOptions): PremiumBoard {
       trySeed = nextSeedText(trySeed);
       if (attempt > 8 && performance.now() - startedAt > budget) break;
     }
-    // No overlap board in time: fall through to the band search below (a plain counting board, honestly named).
+    throw new BoardTookTooLong();
   }
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
@@ -249,24 +256,14 @@ export function generatePremiumBoard(options: PremiumOptions): PremiumBoard {
     } catch {
       // Some seeds make no counting board, mostly on very thin boards.
     }
-    if (board) {
-      // When no board fits in time, keep the one closest to the band.
-      const distance = bandDistance(board.report, target);
-      if (distance < fallbackDistance) {
-        fallback = { ...board, attempts: attempt };
-        fallbackDistance = distance;
-      }
-      // An overlap level that got here found no overlap board: a plain counting board never fits it.
-      if (!isOverlapLevel(options.level) && mixFitsLevel(board.report, target).fits) {
-        return { ...board, level: options.level, fits: true, attempts: attempt };
-      }
+    if (board && mixFitsLevel(board.report, target).fits) {
+      return { ...board, level: options.level, fits: true, attempts: attempt };
     }
     seed = nextSeedText(seed);
     if (attempt > 8 && performance.now() - startedAt > budget) break;
   }
 
-  if (!fallback) throw new Error('Could not make a premium board.');
-  return { ...fallback, level: options.level, fits: false };
+  throw new BoardTookTooLong();
 }
 
 const OVERLAP_MAX_ATTEMPTS = 50_000;
@@ -312,27 +309,6 @@ function overlapBoardFromSeed(
     attempts: 1,
     clueCount: made.clueCount,
   };
-}
-
-/**
- * How far a mix sits outside a level's band, in one-step percent points on
- * the 10x16 scale. Zero inside the band; a clue conflict is infinitely far.
- */
-function bandDistance(report: DepthReport, target: LevelTarget): number {
-  if (report.conflict) return Number.POSITIVE_INFINITY;
-  const one = sizeAdjustedOneShare(report);
-  if (one < target.oneMin) return target.oneMin - one;
-  if (one > target.oneMax) return one - target.oneMax;
-  return 0;
-}
-
-/**
- * The level name a board should show: the level it was made for when it fits,
- * else the level its measured mix really sits in, so a replay of its seed
- * shows the same name.
- */
-function shownLevel(board: PremiumBoard): TafLevel {
-  return board.fits ? board.level : (board.measuredLevel ?? board.level);
 }
 
 /**
@@ -428,14 +404,11 @@ export function generateTafBoard(options: TafBoardOptions): TafBoardResult {
     height: options.height ?? TAF_BOARD.height,
     timeBudgetMs: options.timeBudgetMs,
   });
-  // A board that missed its band in the time allowed is named for the band it
-  // is really in, the same name a replay of its seed shows. It keeps the
-  // requested level, so New puzzle stays in that level.
   return {
     puzzle: {
       ...board.puzzle,
       seedText: board.seedText,
-      levelName: TAF_LEVEL_NAMES[shownLevel(board)],
+      levelName: TAF_LEVEL_NAMES[board.level],
       tafLevel: board.level,
     },
     method,
