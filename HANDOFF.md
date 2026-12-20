@@ -1,9 +1,16 @@
-# Mowzer’s Mosaic: handoff (2026-12-19, difficulty benchmark 2)
+# Mowzer’s Mosaic: handoff (2026-12-19, evening: worm rock, Green T, bookmark, daily)
 
 ## Next session: start here
 
-Nothing is half done. `/version.json` gives the live version; compare it with `git log` (later commits may only change this file).
-No server was left running.
+**Check the last release first.** When this was written, `2732502` (Green T, the taller bookmark, New puzzle after the daily) was
+committed and built, its 396 unit tests had passed, and its browser tests were still running; the push and deploy follow by
+themselves only if they all pass. So:
+
+- `https://ngcfells.github.io/MowzersMosaic/version.json` says `2732502`: it is live, and nothing is half done.
+- It still says `b685922`: the run stopped. Run the browser tests, fix what failed, then push and deploy (the owner has approved
+  this release).
+
+Port 4173 should be free; if a `vite preview` of this repo is still on it, stop it.
 
 **Waiting for the owner:**
 
@@ -12,7 +19,12 @@ No server was left running.
    (`--safe-bottom` in `styles.css`; use that, never `env(safe-area-inset-bottom)`). The cause is inferred, and only simulated in
    Chrome. The version being left does the noting, so it first helps on the update AFTER the one that brings it. Ask how that went;
    if it still happens, the phone reports the same height and inset as before, and this cannot see it.
-2. **Google Play approval**, expected a few days after 2026-12-19. Android packaging is on hold until then (see Android below).
+   The update from `ac0f377` to a later version is the first real test.
+2. **The review with the animation tour**: is the worm rock (tour #128, counted from the list, not read off the screen) smooth on a
+   phone, and do its sounds fit (a pop as the star lands, a bubble as the worms bloom)? Then ask whether to turn the tour off.
+3. **Green T clue numbers**: that part of the owner's screenshot was cut off, so the preset uses Auto (black or white by contrast).
+   If they had picked a colour of their own, set `numberMode` and `numberColor`.
+4. **Google Play approval**, expected a few days after 2026-12-19. Android packaging is on hold until then (see Android below).
 
 The bookmark dialog (Set Bookmark, Go to Bookmark, Cancel) was asked for again from a screenshot of an older version; it has been
 in since `42ed7f1`, so nothing was changed.
@@ -40,6 +52,9 @@ were set on easier boards.
 **How to work here:**
 
 - Commit, push and deploy only when the owner says so. Small batches: fix and test one item, then ship.
+- Release order that worked: commit, `npm run build` (the version label is the commit), all unit tests, all browser tests on that
+  build, `git push origin main`, `node scripts/deploy-pages.mjs`, then read `/version.json` until it changes. About 16 minutes.
+  The deploy script refuses uncommitted changes, so commit a change to this file too. Do not edit `src` while it builds.
 - Work natively, no sub-agents unless the owner asks, one heavy job at a time. Port 5173 may be another project's server.
 - Never touch `src/game/daily-frozen.ts`, the `music-mp3` branch, or the tags `difficulty-benchmark-1` and `-2`.
 - Keep the old Extreme generator and what it needs, although nothing calls it. Other dead code goes.
