@@ -1666,23 +1666,47 @@
         <div>
           <h2 id="share-title">Share this puzzle</h2>
           <p id="share-description" class="dialog-subtitle">
-            The link carries this exact board. It opens in a web browser and replaces the board
-            on that device.
+            A seed rebuilds this exact board in Mowzer’s Mosaic on any device.
           </p>
         </div>
         <button class="icon-button close-button" type="button" data-close="share-dialog" aria-label="Close share dialog">
           <span class="icon-slot" data-icon="close"></span>
         </button>
       </div>
-      <div class="dialog-body">
-        <div class="field">
+      <div class="dialog-body share-body">
+        <div id="share-seed-field" class="field">
+          <label for="share-seed">This puzzle’s seed</label>
+          <div class="share-row">
+            <input id="share-seed" class="text-input" type="text" readonly spellcheck="false" />
+            <button id="copy-seed-button" class="button primary" type="button">Copy seed</button>
+          </div>
+        </div>
+        <div id="share-link-field" class="field" hidden>
           <label for="share-link">Puzzle link</label>
-          <input id="share-link" class="text-input" type="text" readonly />
+          <div class="share-row">
+            <input id="share-link" class="text-input" type="text" readonly />
+            <button id="copy-share-button" class="button primary" type="button">Copy link</button>
+          </div>
         </div>
         <p id="share-status" class="field-help" role="status"></p>
+        <div class="field">
+          <label for="share-paste">Got a seed from someone?</label>
+          <div class="share-row">
+            <input
+              id="share-paste"
+              class="text-input"
+              type="text"
+              placeholder="Paste a seed"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+            />
+            <button id="share-paste-open" class="button secondary" type="button">Open seed</button>
+          </div>
+          <p id="share-paste-status" class="field-help" role="status"></p>
+        </div>
       </div>
       <div class="dialog-actions">
-        <button id="copy-share-button" class="button primary" type="button">Copy link</button>
         <button class="button secondary" type="button" data-close="share-dialog">Close</button>
       </div>
     </dialog>

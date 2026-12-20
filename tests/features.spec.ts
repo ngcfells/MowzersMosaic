@@ -1239,6 +1239,35 @@ test('header icon faces match the brand tile and the calendar opens the daily bo
   await expect(page.locator('.cell')).toHaveCount(160);
 });
 
+test('Share shows the board seed, and a pasted seed opens that same board', async ({ page }) => {
+  test.setTimeout(90_000);
+  await openGame(page);
+  const savedBoard = () =>
+    page.evaluate(() => {
+      const raw = localStorage.getItem('mosaic-plus-game-v1');
+      const puzzle = raw ? JSON.parse(raw).puzzle : null;
+      return { clues: puzzle ? (puzzle.clues as number[]).join(',') : '', seed: (puzzle?.seedText as string) ?? '' };
+    });
+  const first = await savedBoard();
+  expect(first.seed).not.toBe('');
+  await clickMenuItem(page, 'share-button');
+  await expect(page.locator('#share-seed')).toHaveValue(first.seed);
+  await expect(page.locator('#share-link-field')).toBeHidden();
+  await page.locator('[data-close="share-dialog"]').last().click();
+
+  // Another board, then the first one back from its seed.
+  await page.locator('#new-puzzle-button').click();
+  await expect.poll(async () => (await savedBoard()).seed, { timeout: 30_000 }).not.toBe(first.seed);
+  await clickMenuItem(page, 'share-button');
+  await page.locator('#share-paste').fill('not a seed');
+  await page.locator('#share-paste-open').click();
+  await expect(page.locator('#share-paste-status')).toContainText('not right');
+  await page.locator('#share-paste').fill(first.seed);
+  await page.locator('#share-paste-open').click();
+  await expect(page.locator('#share-dialog')).toBeHidden();
+  await expect.poll(async () => (await savedBoard()).clues, { timeout: 30_000 }).toBe(first.clues);
+});
+
 test('share link carries the exact board', async ({ page }) => {
   await openGame(page);
   const before = await page.evaluate(() => {

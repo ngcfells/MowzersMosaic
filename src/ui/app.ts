@@ -670,6 +670,13 @@ export class MosaicApp {
   private readonly shareLink = byId<HTMLInputElement>('share-link');
   private readonly shareStatus = byId<HTMLParagraphElement>('share-status');
   private readonly copyShareButton = byId<HTMLButtonElement>('copy-share-button');
+  private readonly shareSeed = byId<HTMLInputElement>('share-seed');
+  private readonly shareSeedField = byId<HTMLDivElement>('share-seed-field');
+  private readonly shareLinkField = byId<HTMLDivElement>('share-link-field');
+  private readonly copySeedButton = byId<HTMLButtonElement>('copy-seed-button');
+  private readonly sharePaste = byId<HTMLInputElement>('share-paste');
+  private readonly sharePasteOpen = byId<HTMLButtonElement>('share-paste-open');
+  private readonly sharePasteStatus = byId<HTMLParagraphElement>('share-paste-status');
   private readonly galleryButton = byId<HTMLButtonElement>('gallery-button');
   private readonly galleryDialog = byId<HTMLDialogElement>('gallery-dialog');
   private readonly galleryList = byId<HTMLDivElement>('gallery-list');
@@ -1146,7 +1153,14 @@ export class MosaicApp {
       this.tour.start();
     });
     this.shareButton.addEventListener('click', () => this.openShare());
-    this.copyShareButton.addEventListener('click', () => this.copyShareLink());
+    this.copyShareButton.addEventListener('click', () => this.copyShareField(this.shareLink, 'link'));
+    this.copySeedButton.addEventListener('click', () => this.copyShareField(this.shareSeed, 'seed'));
+    this.sharePasteOpen.addEventListener('click', () => this.openPastedSeed());
+    this.sharePaste.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      this.openPastedSeed();
+    });
     this.galleryButton.addEventListener('click', () => this.openGallery());
     this.packsButton.addEventListener('click', () => this.openPacks());
     this.packList.addEventListener('click', (event) => {
@@ -4669,33 +4683,54 @@ export class MosaicApp {
       this.announce('Choose a puzzle before you share it.');
       return;
     }
+    const { puzzle } = this.game;
     const base = `${window.location.origin}${window.location.pathname}`;
-    this.shareLink.value = shareUrl(this.game.puzzle, base);
-    this.shareStatus.textContent = 'The board is already on this device. The link carries a copy.';
+    this.shareLink.value = shareUrl(puzzle, base);
+    const seed = puzzle.seedText ?? '';
+    this.shareSeed.value = seed;
+    // A board with a seed shares the seed; one without (the daily, a pack picture) keeps the link.
+    this.shareSeedField.hidden = !seed;
+    this.shareLinkField.hidden = Boolean(seed);
+    if (seed) this.shareStatus.textContent = 'Send this seed. Pasted below on another device, it opens this board.';
+    else if (puzzle.daily) this.shareStatus.textContent = 'The daily has no seed: everyone who opens it on the same date gets this board. The link carries a copy.';
+    else if (puzzle.pack) this.shareStatus.textContent = `Pack pictures have no seed: tell them ${this.packLabel(puzzle)}. The link carries a copy.`;
+    else this.shareStatus.textContent = 'This board has no seed. The link carries a copy.';
+    this.sharePaste.value = '';
+    this.sharePasteStatus.textContent = 'A seed looks like 10x16#3a7f5c1d9b2e4f60a8c6d2e4f0b1c3.';
     this.openDialog(this.shareDialog, '#share-title');
   }
 
-  private copyShareLink(): void {
-    const value = this.shareLink.value;
+  /** Copy a share field, or select it for the keyboard when the clipboard is not allowed. */
+  private copyShareField(input: HTMLInputElement, what: 'seed' | 'link'): void {
+    const value = input.value;
     if (!value) return;
+    const select = () => {
+      input.focus();
+      input.select();
+      this.shareStatus.textContent = `Press Ctrl + C, or Command + C, to copy the ${what}.`;
+      this.announce(`The ${what} is selected. Copy it with your keyboard.`);
+    };
     if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(value).then(
-        () => {
-          this.shareStatus.textContent = 'Link copied.';
-          this.announce('Puzzle link copied.');
-        },
-        () => this.selectShareLink(),
-      );
+      navigator.clipboard.writeText(value).then(() => {
+        this.shareStatus.textContent = what === 'seed' ? 'Seed copied.' : 'Link copied.';
+        this.announce(`Puzzle ${what} copied.`);
+      }, select);
     } else {
-      this.selectShareLink();
+      select();
     }
   }
 
-  private selectShareLink(): void {
-    this.shareLink.focus();
-    this.shareLink.select();
-    this.shareStatus.textContent = 'Press Ctrl + C, or Command + C, to copy the link.';
-    this.announce('The link is selected. Copy it with your keyboard.');
+  /** Open a seed someone sent: the same board they played. */
+  private openPastedSeed(): void {
+    const parsed = parseSeedText(this.sharePaste.value.trim());
+    if (!parsed) {
+      this.sharePasteStatus.textContent =
+        'That seed is not right. A seed is 30 hex characters, like 3a7f5c1d9b2e4f60a8c6d2e4f0b1c3.';
+      this.sharePaste.focus();
+      return;
+    }
+    this.shareDialog.close();
+    this.startSeedPuzzle(formatSeed(parsed.width, parsed.height, parsed.seed, parsed.recipe), parsed.width, parsed.height);
   }
 
   private updateScoreRunButton(): void {
