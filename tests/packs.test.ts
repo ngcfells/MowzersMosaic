@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { measureDepth } from '../src/game/depth';
 import { countToFinish } from '../src/game/mosaic-maker';
 import {
+  ALL_PACKS,
   PUZZLE_PACKS,
   buildPackPuzzle,
   findPack,
@@ -22,22 +23,22 @@ const HEIGHT = 16;
 const CELLS = WIDTH * HEIGHT;
 
 describe('puzzle packs', () => {
-  it('has ten packs of ten pictures', () => {
-    expect(PUZZLE_PACKS).toHaveLength(10);
-    for (const pack of PUZZLE_PACKS) {
+  it('has packs of ten pictures each, with unique ids', () => {
+    expect(PUZZLE_PACKS.length).toBeGreaterThanOrEqual(1);
+    for (const pack of ALL_PACKS) {
       expect(pack.pictures).toHaveLength(10);
       expect(pack.name.length).toBeGreaterThan(0);
       expect(pack.blurb.length).toBeGreaterThan(0);
     }
-    expect(new Set(PUZZLE_PACKS.map((pack) => pack.id)).size).toBe(10);
+    expect(new Set(ALL_PACKS.map((pack) => pack.id)).size).toBe(ALL_PACKS.length);
   });
 
   it('keeps every pack and every picture different across the whole set', () => {
-    const packNames = PUZZLE_PACKS.map((pack) => pack.name.toLowerCase());
-    const blurbs = PUZZLE_PACKS.map((pack) => pack.blurb.toLowerCase());
-    expect(new Set(packNames).size).toBe(PUZZLE_PACKS.length);
-    expect(new Set(blurbs).size).toBe(PUZZLE_PACKS.length);
-    const pictures = PUZZLE_PACKS.flatMap((pack) =>
+    const packNames = ALL_PACKS.map((pack) => pack.name.toLowerCase());
+    const blurbs = ALL_PACKS.map((pack) => pack.blurb.toLowerCase());
+    expect(new Set(packNames).size).toBe(ALL_PACKS.length);
+    expect(new Set(blurbs).size).toBe(ALL_PACKS.length);
+    const pictures = ALL_PACKS.flatMap((pack) =>
       pack.pictures.map((picture) => ({ pack: pack.id, ...picture })),
     );
     expect(new Set(pictures.map((picture) => picture.id)).size).toBe(pictures.length);
@@ -54,7 +55,7 @@ describe('puzzle packs', () => {
 });
 
 // One block per pack, so a drawer can run `npx vitest run tests/packs.test.ts -t nature`.
-for (const pack of PUZZLE_PACKS) {
+for (const pack of ALL_PACKS) {
   describe(`pack ${pack.id}`, () => {
     it(`${pack.id}: its blurb names no picture`, () => {
       const blurb = pack.blurb.toLowerCase();

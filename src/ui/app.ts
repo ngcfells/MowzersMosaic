@@ -38,6 +38,7 @@ import {
 import { randomSeed } from '../game/random';
 import {
   PUZZLE_PACKS,
+  shownPacks,
   buildPackPuzzle,
   findPack,
   findPicture,
@@ -690,7 +691,8 @@ export class MosaicApp {
   private readonly packProgress = byId<HTMLElement>('pack-progress');
   private readonly packPictures = byId<HTMLDivElement>('pack-pictures');
   private readonly packNextButton = byId<HTMLButtonElement>('pack-next');
-  private selectedPackId = PUZZLE_PACKS[0]?.id ?? 'nature';
+  // Empty until a pack is chosen, so the menu opens on the first pack shown (the holiday pack while its theme is on).
+  private selectedPackId = '';
 
   constructor() {
     this.settings = loadSettings();
@@ -4543,6 +4545,9 @@ export class MosaicApp {
   }
 
   private openPacks(): void {
+    // The holiday pack leaves the menu when the holiday theme is turned off: fall back to the first pack shown.
+    const shown = shownPacks(this.settings.holidayTheme);
+    if (!shown.some((pack) => pack.id === this.selectedPackId)) this.selectedPackId = shown[0]?.id ?? 'nature';
     this.renderPackList();
     this.showPack(this.selectedPackId);
     this.openDialog(this.packsDialog, '#pack-list [data-pack]');
@@ -4551,7 +4556,7 @@ export class MosaicApp {
   private renderPackList(): void {
     const saved = loadPackProgress();
     this.packList.replaceChildren();
-    for (const pack of PUZZLE_PACKS) {
+    for (const pack of shownPacks(this.settings.holidayTheme)) {
       const done = countPackComplete(pack.id, saved);
       const button = document.createElement('button');
       button.type = 'button';

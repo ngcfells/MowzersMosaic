@@ -993,9 +993,11 @@ test('puzzle packs hide their pictures, play in order and reveal each one when s
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
   await expect(page.locator('#packs-dialog')).toBeVisible();
-  await expect(page.locator('#pack-list [data-pack]')).toHaveCount(10);
-  await page.locator('#pack-list [data-pack="space"]').click();
-  await expect(page.locator('#pack-title')).toHaveText('Space');
+  // The tests start with Holiday 2026 Theming off: only the everyday packs show.
+  await expect(page.locator('#pack-list [data-pack]')).toHaveCount(3);
+  await expect(page.locator('#pack-list [data-pack="holiday"]')).toHaveCount(0);
+  await page.locator('#pack-list [data-pack="nature"]').click();
+  await expect(page.locator('#pack-title')).toHaveText('Nature');
   const tiles = page.locator('#pack-pictures .pack-picture');
   await expect(tiles).toHaveCount(10);
 
@@ -1013,18 +1015,18 @@ test('puzzle packs hide their pictures, play in order and reveal each one when s
   await expect(page.locator('#pack-next')).toHaveText('Play puzzle 1');
   await page.locator('#pack-next').click();
   await expect(page.locator('.cell')).toHaveCount(160, { timeout: 15_000 });
-  await expect(page.locator('#level-tag')).toHaveText('Space · 1');
+  await expect(page.locator('#level-tag')).toHaveText('Nature · 1');
   await expect(page.locator('#new-puzzle-button')).toHaveText('Next puzzle');
 
   await solveBoard(page);
   await expect(page.locator('#win-detail')).toContainText('It was a');
   await expect(page.locator('#win-new-game-button')).toHaveText('Next puzzle');
   await page.locator('#win-new-game-button').click();
-  await expect(page.locator('#level-tag')).toHaveText('Space · 2', { timeout: 15_000 });
+  await expect(page.locator('#level-tag')).toHaveText('Nature · 2', { timeout: 15_000 });
 
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
-  await page.locator('#pack-list [data-pack="space"]').click();
+  await page.locator('#pack-list [data-pack="nature"]').click();
   await expect(tiles.first()).toHaveAttribute('data-solved', 'true');
   await expect(tiles.first().locator('.pack-mark-tile').first()).toBeAttached();
   await expect(page.locator('#pack-progress')).toHaveText('1 of 10 solved.');
@@ -1050,27 +1052,40 @@ test('the menu: Restart first once a board is partly played, Share above Credits
   expect(first).toBe('restart-puzzle-button');
 });
 
+test('the Holiday pack shows first while Holiday 2026 Theming is on', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await openAllSettingsSections(page);
+  await page.locator('#holiday-theme-toggle').click();
+  await page.keyboard.press('Escape');
+  await page.locator('#menu-button').click();
+  await page.locator('#packs-button').click();
+  await expect(page.locator('#pack-list [data-pack]')).toHaveCount(4);
+  await expect(page.locator('#pack-list [data-pack]').first()).toHaveAttribute('data-pack', 'holiday');
+  await expect(page.locator('#pack-title')).toHaveText('Holiday');
+});
+
 test('the last unsolved picture in a pack turns Next puzzle back into New puzzle', async ({ page }) => {
   await openGame(page);
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
-  await page.locator('#pack-list [data-pack="space"]').click();
+  await page.locator('#pack-list [data-pack="nature"]').click();
   const ids: string[] = await page.evaluate(() =>
     Array.from(document.querySelectorAll<HTMLElement>('#pack-pictures [data-picture]'), (tile) => tile.dataset.picture ?? ''),
   );
-  // Nine of Space solved already: only its first picture is left.
+  // Nine of Nature solved already: only its first picture is left.
   await page.evaluate((rest) => {
-    localStorage.setItem('mosaic-plus-pack-progress-v2', JSON.stringify(rest.map((id) => `space/${id}`)));
+    localStorage.setItem('mosaic-plus-pack-progress-v2', JSON.stringify(rest.map((id) => `nature/${id}`)));
   }, ids.slice(1));
   await page.locator('#pack-list [data-pack="nature"]').click();
-  await page.locator('#pack-list [data-pack="space"]').click();
+  await page.locator('#pack-list [data-pack="nature"]').click();
   await expect(page.locator('#pack-progress')).toHaveText('9 of 10 solved.');
   await page.locator('#pack-next').click();
-  await expect(page.locator('#level-tag')).toHaveText('Space · 1', { timeout: 15_000 });
+  await expect(page.locator('#level-tag')).toHaveText('Nature · 1', { timeout: 15_000 });
   await expect(page.locator('#new-puzzle-button')).toHaveText('Next puzzle');
 
   await solveBoard(page);
-  await expect(page.locator('#win-detail')).toContainText('Space pack complete.');
+  await expect(page.locator('#win-detail')).toContainText('Nature pack complete.');
   await expect(page.locator('#win-new-game-button')).toHaveText('New puzzle');
 });
 

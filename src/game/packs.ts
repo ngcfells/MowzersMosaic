@@ -8,34 +8,37 @@ import { buildNeighborhoods, type Neighborhoods } from './solver';
 import type { Puzzle } from './types';
 import { ANIMALS } from './packs/animals';
 import { FOOD } from './packs/food';
-import { HOME } from './packs/home';
-import { MUSIC } from './packs/music';
+import { HOLIDAY } from './packs/holiday';
 import { NATURE } from './packs/nature';
-import { SPACE } from './packs/space';
-import { SPOOKY } from './packs/spooky';
-import { SPORTS } from './packs/sports';
-import { TRAVEL } from './packs/travel';
-import { WEATHER } from './packs/weather';
 import type { PackPicture, PuzzlePack } from './packs/types';
+// Paused (owner, 2026-12-20) until they are redrawn at 10x16: their files still hold the old 10x10 pictures, and
+// half-done new drawings are in the git stash "Paused pack drawings". Add each back to PUZZLE_PACKS when it passes.
+// import { HOME } from './packs/home';
+// import { MUSIC } from './packs/music';
+// import { SPACE } from './packs/space';
+// import { SPOOKY } from './packs/spooky';
+// import { SPORTS } from './packs/sports';
+// import { TRAVEL } from './packs/travel';
+// import { WEATHER } from './packs/weather';
 
 export type { PackPicture, PuzzlePack } from './packs/types';
 
-/** Ten packs of ten pictures. Each picture is a 10 by 10 mosaic. */
-export const PUZZLE_PACKS: readonly PuzzlePack[] = [
-  NATURE,
-  ANIMALS,
-  FOOD,
-  HOME,
-  TRAVEL,
-  SPOOKY,
-  SPACE,
-  SPORTS,
-  MUSIC,
-  WEATHER,
-];
+/** The everyday packs, ten 10x16 pictures each. */
+export const PUZZLE_PACKS: readonly PuzzlePack[] = [NATURE, ANIMALS, FOOD];
+
+/** Packs that show only while Holiday 2026 Theming is on. */
+export const HOLIDAY_PACKS: readonly PuzzlePack[] = [HOLIDAY];
+
+/** Every pack, shown or not: saved games and progress may name any of them. */
+export const ALL_PACKS: readonly PuzzlePack[] = [...PUZZLE_PACKS, ...HOLIDAY_PACKS];
+
+/** The packs in the menu: the holiday pack first while the holiday theme is on. */
+export function shownPacks(holiday: boolean): readonly PuzzlePack[] {
+  return holiday ? [...HOLIDAY_PACKS, ...PUZZLE_PACKS] : PUZZLE_PACKS;
+}
 
 export function findPack(id: string): PuzzlePack | undefined {
-  return PUZZLE_PACKS.find((pack) => pack.id === id);
+  return ALL_PACKS.find((pack) => pack.id === id);
 }
 
 export function findPicture(pack: PuzzlePack, id: string): PackPicture | undefined {
