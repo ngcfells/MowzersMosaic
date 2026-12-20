@@ -1,15 +1,22 @@
 import { describe, expect, it } from 'vitest';
+import { measureDepth } from '../src/game/depth';
+import { countToFinish } from '../src/game/mosaic-maker';
 import {
   PUZZLE_PACKS,
   buildPackPuzzle,
   findPack,
-  findPicture,
+  pictureBoard,
 } from '../src/game/packs';
+import { levelForReport } from '../src/game/premium';
 import {
   countPackComplete,
   isPictureComplete,
   markPictureComplete,
 } from '../src/game/pack-progress';
+
+const WIDTH = 10;
+const HEIGHT = 16;
+const CELLS = WIDTH * HEIGHT;
 
 describe('puzzle packs', () => {
   it('has ten packs of ten pictures', () => {
@@ -22,52 +29,17 @@ describe('puzzle packs', () => {
     expect(new Set(PUZZLE_PACKS.map((pack) => pack.id)).size).toBe(10);
   });
 
-  it('draws every picture as ten rows of ten clear or filled squares', () => {
-    for (const pack of PUZZLE_PACKS) {
-      expect(new Set(pack.pictures.map((picture) => picture.id)).size).toBe(10);
-      for (const picture of pack.pictures) {
-        expect(picture.rows, `${pack.id}/${picture.id}`).toHaveLength(10);
-        for (const row of picture.rows) {
-          expect(row, `${pack.id}/${picture.id}`).toMatch(/^[.#]{10}$/);
-        }
-        const filled = picture.rows.join('').split('').filter((cell) => cell === '#').length;
-        expect(filled, `${pack.id}/${picture.id}`).toBeGreaterThanOrEqual(20);
-        expect(filled, `${pack.id}/${picture.id}`).toBeLessThanOrEqual(80);
-      }
-    }
-  });
-
   it('keeps every pack and every picture different across the whole set', () => {
     const packNames = PUZZLE_PACKS.map((pack) => pack.name.toLowerCase());
     const blurbs = PUZZLE_PACKS.map((pack) => pack.blurb.toLowerCase());
-    expect(new Set(packNames).size).toBe(10);
-    expect(new Set(blurbs).size).toBe(10);
+    expect(new Set(packNames).size).toBe(PUZZLE_PACKS.length);
+    expect(new Set(blurbs).size).toBe(PUZZLE_PACKS.length);
     const pictures = PUZZLE_PACKS.flatMap((pack) =>
       pack.pictures.map((picture) => ({ pack: pack.id, ...picture })),
     );
-    expect(new Set(pictures.map((picture) => picture.id)).size).toBe(100);
-    expect(new Set(pictures.map((picture) => picture.name.toLowerCase())).size).toBe(100);
-    expect(new Set(pictures.map((picture) => picture.rows.join('/'))).size).toBe(100);
-  });
-
-  it('builds a board whose solution is the picture', () => {
-    const pack = findPack('nature');
-    expect(pack).toBeDefined();
-    const picture = pack ? findPicture(pack, 'tree') : undefined;
-    expect(picture).toBeDefined();
-    if (!pack || !picture) return;
-    const puzzle = buildPackPuzzle(pack, picture);
-    expect(puzzle.width).toBe(10);
-    expect(puzzle.height).toBe(10);
-    expect(puzzle.pack).toBe('nature');
-    expect(puzzle.picture).toBe('tree');
-    expect(puzzle.pictureName).toBe('Tree');
-    expect(puzzle.solution).toEqual(
-      picture.rows.flatMap((row) => [...row].map((cell) => (cell === '#' ? 1 : 0))),
-    );
-    expect(puzzle.clues.filter((clue) => clue >= 0)).toHaveLength(100);
-    for (const clue of puzzle.clues) expect(clue).toBeGreaterThanOrEqual(0);
-    expect(buildPackPuzzle(pack, picture).seed).toBe(puzzle.seed);
+    expect(new Set(pictures.map((picture) => picture.id)).size).toBe(pictures.length);
+    expect(new Set(pictures.map((picture) => picture.name.toLowerCase())).size).toBe(pictures.length);
+    expect(new Set(pictures.map((picture) => picture.rows.join('/'))).size).toBe(pictures.length);
   });
 
   it('matches finished pictures by pack and picture', () => {
@@ -75,5 +47,60 @@ describe('puzzle packs', () => {
     expect(isPictureComplete('nature', 'tree', ['nature/tree'])).toBe(true);
     expect(countPackComplete('nature', ['nature/tree', 'space/rocket'])).toBe(1);
     expect(() => markPictureComplete('space', 'rocket')).not.toThrow();
+  });
+});
+
+// One block per pack, so a drawer can run `npx vitest run tests/packs.test.ts -t nature`.
+for (const pack of PUZZLE_PACKS) {
+  describe(`pack ${pack.id}`, () => {
+    it(`${pack.id}: its blurb names no picture`, () => {
+      const blurb = pack.blurb.toLowerCase();
+      for (const picture of pack.pictures) {
+        const word = new RegExp(`\\b${picture.name.toLowerCase()}s?\\b`);
+        expect(word.test(blurb), `${pack.id} blurb names ${picture.name}`).toBe(false);
+      }
+    });
+
+    for (const picture of pack.pictures) {
+      const key = `${pack.id}/${picture.id}`;
+      it(`${pack.id}: ${picture.id} is ten wide and sixteen tall, between a quarter and two thirds filled`, () => {
+        expect(picture.rows, key).toHaveLength(HEIGHT);
+        for (const row of picture.rows) expect(row, key).toMatch(/^[.#]{10}$/);
+        const filled = picture.rows.join('').split('').filter((cell) => cell === '#').length;
+        expect(filled, `${key} filled`).toBeGreaterThanOrEqual(Math.round(CELLS * 0.25));
+        expect(filled, `${key} filled`).toBeLessThanOrEqual(Math.round(CELLS * 0.65));
+      });
+
+      it(`${pack.id}: ${picture.id} makes a Relaxing board that counting finishes`, () => {
+        const board = pictureBoard(pack.id, picture);
+        expect(board, `${key}: counting cannot finish it, or no Relaxing board`).not.toBeNull();
+        if (!board) return;
+        const width = picture.rows[0]?.length ?? WIDTH;
+        const height = picture.rows.length;
+        expect(countToFinish(board.clues, width, height).solved, key).toBe(true);
+        expect(levelForReport(measureDepth(board.clues, width, height)), key).toBe('relaxing');
+        expect(pictureBoard(pack.id, picture)?.clues, `${key} same each time`).toEqual(board.clues);
+      });
+    }
+  });
+}
+
+describe('a pack board', () => {
+  it('has the picture as its answer and hides some clues', () => {
+    const pack = findPack('nature');
+    const picture = pack?.pictures[0];
+    expect(picture).toBeDefined();
+    if (!pack || !picture) return;
+    const puzzle = buildPackPuzzle(pack, picture);
+    expect(puzzle.width).toBe(WIDTH);
+    expect(puzzle.height).toBe(HEIGHT);
+    expect(puzzle.pack).toBe('nature');
+    expect(puzzle.picture).toBe(picture.id);
+    expect(puzzle.solution).toEqual(
+      picture.rows.flatMap((row) => [...row].map((cell) => (cell === '#' ? 1 : 0))),
+    );
+    const shown = puzzle.clues.filter((clue) => clue >= 0).length;
+    expect(shown).toBeLessThan(CELLS);
+    expect(buildPackPuzzle(pack, picture).seed).toBe(puzzle.seed);
   });
 });

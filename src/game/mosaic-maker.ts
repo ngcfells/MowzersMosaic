@@ -202,6 +202,32 @@ function hideClues(
   return shown;
 }
 
+/**
+ * Steps 2 to 4 for a picture that is already chosen (a pack picture). Null when
+ * plain counting cannot finish the picture even with every clue shown.
+ */
+export function makeBoardFromPicture(
+  filled: number[],
+  width: number,
+  height: number,
+  random: Random,
+  aggressive: boolean,
+  neighborhoods: Neighborhoods = buildNeighborhoods(width, height),
+): MadeBoard | null {
+  const clues = clueValuesFromSolution(filled, width, height, neighborhoods);
+  if (!startsAtOnce(clues, neighborhoods)) return null;
+  const count = countToFinish(clues, width, height, neighborhoods);
+  if (!count.solved) return null;
+  const shown = hideClues(clues, count.worked, width, height, neighborhoods, random, aggressive);
+  return {
+    width,
+    height,
+    clues: shown,
+    filled: filled.slice(),
+    clueCount: shown.filter((clue) => clue >= 0).length,
+  };
+}
+
 /** Make one board from a random stream, with the method above. */
 export function makeBoard(
   options: MakerOptions,
