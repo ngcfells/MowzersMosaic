@@ -2,12 +2,26 @@
 
 ## Next session: start here
 
-Nothing is half done. `c8d65de` is live (2026-12-20, checked in `/version.json` and on the page): "Daily" over the clue count, New
+**First job: the bottom buttons still hide after an update** (below). Nothing is half done. `c8d65de` is live (2026-12-20, checked in `/version.json` and on the page): "Daily" over the clue count, New
 puzzle after the daily from the settings, the win sheet's highlight, the words "Choose puzzle", "New puzzle" and "Start puzzle", and
-the old name out of the Credits. The commit after it only changes this file and is not pushed. No server was left running.
+the old name out of the Credits. The commits after it only change this file and are not pushed. No server was left running.
 
 How it was tested: the full browser run (306 passed, 18 skipped) was on the same code but before the Credits sentence changed. On the
 release build all unit tests, and the screen-fit, accessibility and welcome browser tests, ran again.
+
+**OPEN BUG: the bottom buttons hide after an update** (owner, 2026-12-20: "the buttons hid again on update"; an earlier "yes, they
+stay" the same day was taken back). On the owner's phone they go under the navigation buttons after Check for updates; when first
+reported (2026-12-19), closing and opening the app brought them back. The fix in `ac0f377` (`src/ui/bottom-room.ts` notes the room
+in use before the update reload and keeps it after, as `--safe-bottom` in `styles.css`) was based on an inferred cause and only
+simulated in Chrome.
+
+- Not known: which version the phone updated from. The version being left does the noting, so an update from before `ac0f377` could
+  not have been helped; from `ac0f377` or later (`14c585b` was the last release before `c8d65de`) the fix itself failed. Ask first,
+  with the phone, its browser, and whether the app is installed on the home screen.
+- If the fix failed, the phone probably reports the same height and inset as before the update, so the code cannot see it. Get real
+  numbers from the phone (inner height, visual viewport, safe-area inset, the noted room, before and after the update) before
+  another fix.
+- Use `--safe-bottom`, never `env(safe-area-inset-bottom)`.
 
 **Waiting for the owner:**
 
@@ -24,12 +38,11 @@ in since `42ed7f1`, so nothing was changed.
 **Screenshots from an older version:** a normal open keeps the saved version until Check for updates, so the owner may report things
 already fixed. Compare the screenshot with the release (the bookmark's size is a quick sign) before changing anything.
 
-**Closed 2026-12-20 (owner, on the phone):** the bottom buttons stay above the navigation buttons after an update
-(`src/ui/bottom-room.ts`; use `--safe-bottom`, never `env(safe-area-inset-bottom)`), and the worm rock is smooth and its sounds fit.
+**Closed 2026-12-20 (owner, on the phone):** the worm rock is smooth and its sounds fit.
 
 **Closed 2026-12-19:** the owner tried the Insane levels on a phone and the waits seemed fine.
 
-**The animation tour stays ON** (owner, 2026-12-20, also after the worm rock review): the corner icon plays animations and does not
+**The animation tour stays ON** (owner, 2026-12-20: they want to keep looking at animations): the corner icon plays animations and does not
 open About. Do not turn it off or offer to; wait for the owner to ask. The switch is `TOUR_ON` in `src/ui/animation-tour.ts`. The
 tests set it themselves, so either value passes.
 
