@@ -41,6 +41,8 @@ import {
   buildPackPuzzle,
   findPack,
   findPicture,
+  nextUnsolved,
+  pictureNumber,
   type PackPicture,
 } from '../game/packs';
 import {
@@ -680,6 +682,7 @@ export class MosaicApp {
   private readonly packBlurb = byId<HTMLParagraphElement>('pack-blurb');
   private readonly packProgress = byId<HTMLElement>('pack-progress');
   private readonly packPictures = byId<HTMLDivElement>('pack-pictures');
+  private readonly packNextButton = byId<HTMLButtonElement>('pack-next');
   private selectedPackId = PUZZLE_PACKS[0]?.id ?? 'nature';
 
   constructor() {
@@ -1157,6 +1160,10 @@ export class MosaicApp {
       if (!(target instanceof Element)) return;
       const button = target.closest<HTMLButtonElement>('[data-picture]');
       if (button?.dataset.picture) this.startPackPicture(this.selectedPackId, button.dataset.picture);
+    });
+    this.packNextButton.addEventListener('click', () => {
+      const id = this.packNextButton.dataset.picture;
+      if (id) this.startPackPicture(this.selectedPackId, id);
     });
     this.galleryClearButton.addEventListener('click', () => this.confirmClearGallery());
     this.undoButton.addEventListener('click', () => this.undo());
@@ -2233,6 +2240,14 @@ export class MosaicApp {
   }
 
   private requestNewPuzzle(): void {
+    // In a pack, the button is Next puzzle: the next unsolved picture.
+    const nextPack = this.nextPackPuzzle();
+    if (nextPack) {
+      const begin = () => this.startFromPuzzle(nextPack);
+      if (this.shouldConfirmNew()) this.showConfirm(begin, 'Go to the next puzzle?', 'Your current progress will be lost.', 'Next puzzle');
+      else begin();
+      return;
+    }
     const params = this.paramsForCurrentGame() ?? generationParams(this.settings);
     const ready = this.takePrefetched(params);
     const begin = () => {
@@ -3927,13 +3942,41 @@ export class MosaicApp {
     );
   }
 
-  /** The level name over the clue count, or "Daily" on a daily. A picture board has none. */
+  /** The level name over the clue count, "Daily" on a daily, or the pack and number ("Nature · 3") on a pack board. */
   private updateLevelTag(puzzle: Puzzle | undefined): void {
     let name = '';
-    if (puzzle?.daily) name = 'Daily';
+    if (puzzle?.pack) name = this.packLabel(puzzle);
+    else if (puzzle?.daily) name = 'Daily';
     else if (puzzle && !puzzle.pictureName && isTafLevel(puzzle.tafLevel)) name = TAF_LEVEL_NAMES[puzzle.tafLevel];
     this.levelTag.hidden = !name;
     this.levelTag.textContent = name;
+    this.refreshNewPuzzleLabels();
+  }
+
+  /** "Nature · 3": a pack board's group and number. A picture the pack no longer has shows the group alone. */
+  private packLabel(puzzle: Puzzle): string {
+    const pack = puzzle.pack ? findPack(puzzle.pack) : undefined;
+    const name = pack?.name ?? 'Puzzle pack';
+    const number = pack && puzzle.picture ? pictureNumber(pack, puzzle.picture) : null;
+    return number ? `${name} · ${number}` : name;
+  }
+
+  /** The pack board that Next puzzle opens, or null when the board is not a pack board or its pack is done. */
+  private nextPackPuzzle(): Puzzle | null {
+    const puzzle = this.game?.puzzle;
+    const pack = puzzle?.pack ? findPack(puzzle.pack) : undefined;
+    if (!puzzle || !pack) return null;
+    const next = nextUnsolved(pack, puzzle.picture);
+    return next ? buildPackPuzzle(pack, next) : null;
+  }
+
+  /** "Next puzzle" while a pack has another picture to solve, else "New puzzle". */
+  private refreshNewPuzzleLabels(): void {
+    const puzzle = this.game?.puzzle;
+    const pack = puzzle?.pack ? findPack(puzzle.pack) : undefined;
+    const label = pack && nextUnsolved(pack, puzzle?.picture) ? 'Next puzzle' : 'New puzzle';
+    this.newPuzzleButton.textContent = label;
+    this.winNewGameButton.textContent = label;
   }
 
   /** The board being played: its size, difficulty, progress and seed. */
@@ -3954,8 +3997,14 @@ export class MosaicApp {
     const share = (part: number, whole: number) =>
       `${part} of ${whole} (${whole > 0 ? Math.floor((part / whole) * 100) : 0}%)`;
     const rows: Array<[string, string]> = [];
+    const pack = puzzle.pack ? findPack(puzzle.pack) : undefined;
+    const packNumber = pack && puzzle.picture ? pictureNumber(pack, puzzle.picture) : null;
     if (puzzle.daily) rows.push(['Puzzle', `Daily mosaic · ${puzzle.daily}`]);
-    else if (puzzle.pictureName) rows.push(['Puzzle', puzzle.pictureName]);
+    else if (puzzle.pack) {
+      // The picture's name only once it is solved: before that it would give the picture away.
+      const where = pack && packNumber ? `${pack.name}, puzzle ${packNumber} of ${pack.pictures.length}` : (pack?.name ?? 'Puzzle pack');
+      rows.push(['Puzzle', game.isComplete() && puzzle.pictureName ? `${where} · ${puzzle.pictureName}` : where]);
+    } else if (puzzle.pictureName) rows.push(['Puzzle', puzzle.pictureName]);
     const size = difficultyName(puzzle.difficulty, puzzle.width, puzzle.height);
     rows.push(['Size', `${size} · ${puzzle.width} × ${puzzle.height}`]);
     if (!puzzle.daily && !puzzle.pictureName) {
@@ -4513,28 +4562,48 @@ export class MosaicApp {
     }
     this.packTitle.textContent = pack.name;
     this.packBlurb.textContent = pack.blurb;
-    this.packProgress.textContent = `${complete} of ${pack.pictures.length} finished.`;
+    const total = pack.pictures.length;
+    this.packProgress.textContent = complete >= total ? `All ${total} solved.` : `${complete} of ${total} solved.`;
+    // Play the next unsolved picture; nothing to play once all are solved (any tile still replays).
+    const next = nextUnsolved(pack, undefined, saved);
+    this.packNextButton.hidden = !next;
+    if (next) {
+      this.packNextButton.dataset.picture = next.id;
+      this.packNextButton.textContent = `Play puzzle ${pictureNumber(pack, next.id) ?? 1}`;
+    }
     this.packPictures.replaceChildren();
-    for (const picture of pack.pictures) {
+    // An unsolved picture shows only its number: its drawing and name stay hidden until it is solved.
+    pack.pictures.forEach((picture, index) => {
+      const number = index + 1;
       const done = isPictureComplete(pack.id, picture.id, saved);
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'pack-picture';
       button.dataset.picture = picture.id;
+      button.dataset.solved = String(done);
       button.setAttribute(
         'aria-label',
-        `${picture.name}${done ? ', finished' : ''}. Start this picture.`,
+        done
+          ? `Puzzle ${number}, ${picture.name}, solved. Play it again.`
+          : `Puzzle ${number}, not solved. Start it.`,
       );
-      const name = document.createElement('span');
-      name.className = 'pack-name';
-      name.textContent = picture.name;
-      const check = document.createElement('span');
-      check.className = 'pack-check';
-      check.textContent = done ? 'Finished' : '';
-      check.setAttribute('aria-hidden', 'true');
-      button.append(this.pictureMark(picture), name, check);
+      const label = document.createElement('span');
+      label.className = 'pack-name';
+      label.setAttribute('aria-hidden', 'true');
+      if (done) {
+        label.textContent = picture.name;
+        button.append(this.pictureMark(picture), label);
+      } else {
+        const blank = document.createElement('span');
+        blank.className = 'pack-mark pack-mark-blank';
+        blank.setAttribute('aria-hidden', 'true');
+        blank.style.aspectRatio = `${picture.rows[0]?.length ?? 10} / ${picture.rows.length || 10}`;
+        blank.textContent = '?';
+        label.textContent = String(number);
+        button.append(blank, label);
+      }
       this.packPictures.append(button);
-    }
+    });
   }
 
   /** The picture drawn from its rows of filled and clear squares. */
@@ -4542,13 +4611,18 @@ export class MosaicApp {
     const mark = document.createElement('span');
     mark.className = 'pack-mark';
     mark.setAttribute('aria-hidden', 'true');
+    const height = picture.rows.length || 1;
+    const width = picture.rows[0]?.length || 1;
+    mark.style.aspectRatio = `${width} / ${height}`;
     picture.rows.forEach((row, y) => {
       for (let x = 0; x < row.length; x += 1) {
         if (row[x] !== '#') continue;
         const tile = document.createElement('span');
         tile.className = 'pack-mark-tile';
-        tile.style.left = `${x * 10}%`;
-        tile.style.top = `${y * 10}%`;
+        tile.style.left = `${(x * 100) / width}%`;
+        tile.style.top = `${(y * 100) / height}%`;
+        tile.style.width = `${100 / width}%`;
+        tile.style.height = `${100 / height}%`;
         mark.append(tile);
       }
     });
@@ -4560,14 +4634,15 @@ export class MosaicApp {
     const picture = pack ? findPicture(pack, pictureId) : undefined;
     if (!pack || !picture) return;
     const puzzle = buildPackPuzzle(pack, picture);
-    this.packsDialog.close();
+    if (this.packsDialog.open) this.packsDialog.close();
+    const number = pictureNumber(pack, picture.id) ?? 1;
     const begin = () => this.startFromPuzzle(puzzle);
     if (this.shouldConfirmNew()) {
       this.showConfirm(
         begin,
-        `Open ${picture.name}?`,
+        `Open ${pack.name} puzzle ${number}?`,
         'Your current progress will be lost.',
-        'Open picture',
+        'Open puzzle',
       );
     } else {
       begin();
@@ -4576,6 +4651,11 @@ export class MosaicApp {
 
   /** The board's name in the menu's words: "Small · Extreme", or a picture or daily name. */
   private boardName(puzzle: Puzzle): string {
+    // A pack picture keeps its name hidden until it is solved.
+    if (puzzle.pack) {
+      const solved = this.game?.puzzle === puzzle && this.game.isComplete();
+      return solved && puzzle.pictureName ? puzzle.pictureName : this.packLabel(puzzle);
+    }
     if (puzzle.pictureName) return puzzle.pictureName;
     if (puzzle.daily) return 'Daily';
     return boardTitle(puzzle);
@@ -4722,6 +4802,11 @@ export class MosaicApp {
 
   /** Start a new board of the same size and level, or after a daily those in the settings, with the animation. */
   private newGame(): void {
+    const nextPack = this.nextPackPuzzle();
+    if (nextPack) {
+      this.startFromPuzzle(nextPack);
+      return;
+    }
     const params = this.paramsForCurrentGame() ?? generationParams(this.settings);
     const ready = this.takePrefetched(params);
     if (ready) this.startFromPuzzle(ready);
@@ -5120,18 +5205,30 @@ export class MosaicApp {
       });
       parts.push(`Logic ${logic.score}/10`);
     }
-    this.winDetail.textContent = parts.join(' · ');
+    this.winDetail.textContent = this.packReveal(puzzle) + parts.join(' · ');
+  }
+
+  /** "It was a fox. " on a solved pack picture, and "Nature pack complete. " once all its pictures are solved. */
+  private packReveal(puzzle: Puzzle): string {
+    const pack = puzzle.pack ? findPack(puzzle.pack) : undefined;
+    if (!pack || !puzzle.pictureName) return '';
+    const name = puzzle.pictureName.toLowerCase();
+    const article = /^[aeiou]/.test(name) ? 'an' : 'a';
+    const done = countPackComplete(pack.id) >= pack.pictures.length;
+    return `It was ${article} ${name}. ${done ? `${pack.name} pack complete. ` : ''}`;
   }
 
   private updateWinActions(puzzle: Puzzle): void {
     const daily = Boolean(puzzle.daily);
     this.playAgainButton.textContent = daily ? 'Play daily again' : 'Play Again';
-    // After the daily the next step is a new puzzle, so that button is the highlighted one.
-    this.playAgainButton.classList.toggle('primary', !daily);
-    this.playAgainButton.classList.toggle('secondary', daily);
-    this.winNewGameButton.classList.toggle('primary', daily);
-    this.winNewGameButton.classList.toggle('secondary', !daily);
+    // After the daily or a pack picture the next step is a new (or the next) puzzle, so that button is highlighted.
+    const onward = daily || Boolean(puzzle.pack);
+    this.playAgainButton.classList.toggle('primary', !onward);
+    this.playAgainButton.classList.toggle('secondary', onward);
+    this.winNewGameButton.classList.toggle('primary', onward);
+    this.winNewGameButton.classList.toggle('secondary', !onward);
     this.winChooseLayoutButton.hidden = !daily;
+    this.refreshNewPuzzleLabels();
   }
 
   private prepareScorePanel(puzzle: Puzzle, timeMs: number): void {

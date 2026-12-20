@@ -1724,7 +1724,7 @@
         <div>
           <h2 id="packs-title">Puzzle packs</h2>
           <p id="packs-description" class="dialog-subtitle">
-            Ten packs of ten pictures. Every square in a picture has a clue.
+            Ten hidden pictures in each pack. Each one shows itself as you solve it.
           </p>
         </div>
         <button class="icon-button close-button" type="button" data-close="packs-dialog" aria-label="Close puzzle packs">
@@ -1739,12 +1739,13 @@
             <p id="pack-progress" class="field-help"></p>
           </div>
           <p id="pack-blurb" class="field-help"></p>
+          <button id="pack-next" class="button primary pack-next" type="button">Play puzzle 1</button>
           <div id="pack-pictures" class="pack-pictures"></div>
         </div>
       </div>
       <div class="dialog-actions">
-        <span class="field-help">Finished pictures get a check mark on this device.</span>
-        <button class="button primary" type="button" data-close="packs-dialog">Close</button>
+        <span class="field-help">Solved pictures show here, on this device.</span>
+        <button class="button secondary" type="button" data-close="packs-dialog">Close</button>
       </div>
     </dialog>
 

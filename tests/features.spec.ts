@@ -987,28 +987,72 @@ test('the timer shows while playing exactly when High scores are on', async ({ p
   await expect(page.locator('#game-timer')).toBeHidden();
 });
 
-test('puzzle packs open a picture board and mark it finished', async ({ page }) => {
+test('puzzle packs hide their pictures, play in order and reveal each one when solved', async ({ page }) => {
+  test.setTimeout(120_000);
   await openGame(page);
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
   await expect(page.locator('#packs-dialog')).toBeVisible();
   await expect(page.locator('#pack-list [data-pack]')).toHaveCount(10);
-  await expect(page.locator('#pack-pictures .pack-picture')).toHaveCount(10);
-
   await page.locator('#pack-list [data-pack="space"]').click();
   await expect(page.locator('#pack-title')).toHaveText('Space');
-  await page.locator('#pack-pictures [data-picture="rocket"]').click();
-  await expect(page.locator('.cell')).toHaveCount(100, { timeout: 15_000 });
-  await expect(page.locator('#difficulty-label')).toContainText('Rocket');
+  const tiles = page.locator('#pack-pictures .pack-picture');
+  await expect(tiles).toHaveCount(10);
+
+  // Nothing names or draws a picture before it is solved: not the text, not the labels.
+  const names: string[] = await page.evaluate(() =>
+    Array.from(document.querySelectorAll<HTMLElement>('#pack-pictures [data-picture]'), (tile) => tile.dataset.picture ?? ''),
+  );
+  const shown = await page.locator('#pack-pictures').evaluate((element) =>
+    [element.textContent ?? '', ...Array.from(element.querySelectorAll('[aria-label]'), (e) => e.getAttribute('aria-label') ?? '')].join(' ').toLowerCase(),
+  );
+  for (const id of names) expect(shown).not.toContain(id.replace(/-/g, ' '));
+  await expect(page.locator('#pack-pictures .pack-mark-tile')).toHaveCount(0);
+  await expect(tiles.first()).toHaveAttribute('aria-label', 'Puzzle 1, not solved. Start it.');
+
+  await expect(page.locator('#pack-next')).toHaveText('Play puzzle 1');
+  await page.locator('#pack-next').click();
+  await expect(page.locator('.cell')).toHaveCount(160, { timeout: 15_000 });
+  await expect(page.locator('#level-tag')).toHaveText('Space · 1');
+  await expect(page.locator('#new-puzzle-button')).toHaveText('Next puzzle');
 
   await solveBoard(page);
-  await page.keyboard.press('Escape');
+  await expect(page.locator('#win-detail')).toContainText('It was a');
+  await expect(page.locator('#win-new-game-button')).toHaveText('Next puzzle');
+  await page.locator('#win-new-game-button').click();
+  await expect(page.locator('#level-tag')).toHaveText('Space · 2', { timeout: 15_000 });
+
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
   await page.locator('#pack-list [data-pack="space"]').click();
-  await expect(page.locator('#pack-pictures [data-picture="rocket"] .pack-check')).toHaveText(
-    'Finished',
+  await expect(tiles.first()).toHaveAttribute('data-solved', 'true');
+  await expect(tiles.first().locator('.pack-mark-tile').first()).toBeAttached();
+  await expect(page.locator('#pack-progress')).toHaveText('1 of 10 solved.');
+  await expect(page.locator('#pack-next')).toHaveText('Play puzzle 2');
+});
+
+test('the last unsolved picture in a pack turns Next puzzle back into New puzzle', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#menu-button').click();
+  await page.locator('#packs-button').click();
+  await page.locator('#pack-list [data-pack="space"]').click();
+  const ids: string[] = await page.evaluate(() =>
+    Array.from(document.querySelectorAll<HTMLElement>('#pack-pictures [data-picture]'), (tile) => tile.dataset.picture ?? ''),
   );
+  // Nine of Space solved already: only its first picture is left.
+  await page.evaluate((rest) => {
+    localStorage.setItem('mosaic-plus-pack-progress-v2', JSON.stringify(rest.map((id) => `space/${id}`)));
+  }, ids.slice(1));
+  await page.locator('#pack-list [data-pack="nature"]').click();
+  await page.locator('#pack-list [data-pack="space"]').click();
+  await expect(page.locator('#pack-progress')).toHaveText('9 of 10 solved.');
+  await page.locator('#pack-next').click();
+  await expect(page.locator('#level-tag')).toHaveText('Space · 1', { timeout: 15_000 });
+  await expect(page.locator('#new-puzzle-button')).toHaveText('Next puzzle');
+
+  await solveBoard(page);
+  await expect(page.locator('#win-detail')).toContainText('Space pack complete.');
+  await expect(page.locator('#win-new-game-button')).toHaveText('New puzzle');
 });
 
 test('the puzzle menu pairs any size with any level and remembers both', async ({ page }) => {

@@ -3081,15 +3081,20 @@ input[type='color']::-moz-color-swatch {
 
 .pack-pictures {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pack-next {
+  align-self: flex-start;
 }
 
 .pack-picture {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 8px;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px;
   border: 2px solid var(--line);
   border-radius: 12px;
   background: var(--board);
@@ -3111,28 +3116,29 @@ input[type='color']::-moz-color-swatch {
   position: relative;
   display: block;
   width: 100%;
-  aspect-ratio: 1;
+  aspect-ratio: 10 / 16;
   border-radius: 6px;
   background: var(--page);
 }
 
+.pack-mark-blank {
+  display: grid;
+  place-items: center;
+  color: var(--ink-soft);
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
 .pack-mark-tile {
   position: absolute;
-  width: 10%;
-  height: 10%;
   background: var(--ink);
 }
 
 .pack-name {
-  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+  font-size: 0.8rem;
   font-weight: 700;
-  text-align: center;
-}
-
-.pack-check {
-  min-height: 1em;
-  color: var(--accent);
-  font-size: 0.78rem;
+  line-height: 1.2;
   text-align: center;
 }
 
