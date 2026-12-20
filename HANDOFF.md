@@ -1,6 +1,20 @@
-# Mowzer’s Mosaic: handoff (2026-12-20, later: puzzle packs rebuilt, menu, share seeds)
+# Mowzer’s Mosaic: handoff (2026-12-20, latest: difficulty benchmark 3)
 
-## Later on 2026-12-20: puzzle packs, the menu and Share (TAF’s posts)
+## Latest on 2026-12-20: difficulty benchmark 3 (owner set it)
+
+- **Why:** a Large Thoughtful board (`10x16p#ab32d2203e9214028ed0ff78f3a18e`) needed 2 overlaps at the cleverest, but
+  ordinary players needed 4-5 and the hint system 11. Benchmark 2 graded by the cleverest solve only.
+- **Rule now:** 16 simulated ordinary players per board (`src/game/typical.ts`: every one-clue step, then any working
+  overlap, touching first); a board's count is what 3 in 4 finish within. Same ranges as benchmark 2 (`TYPICAL_RANGES`).
+  New recipes `ease` u, `climb` v, `stride` w, `summit` y are what the levels use (`LEVEL_RECIPES`); old recipes and seeds
+  still open unchanged. Add the new ones, `PLAYERS`, `PLAYER_SHARE` and `typical.ts` to the never-change list.
+- **Record:** `docs/difficulty-benchmark-3.md` (all four sizes, CSVs beside it), tag `difficulty-benchmark-3`. Large
+  Thoughtful now averages 1.9 overlaps with the hint system. Going back to benchmark 2 = point `LEVEL_RECIPES` at
+  near/chain/bridge/span (in the doc).
+- Hint system unchanged on purpose (tester's wish); the smarter-hint idea stays parked.
+
+
+## Earlier on 2026-12-20 (later): puzzle packs, the menu and Share (TAF’s posts)
 
 - **Puzzle packs reimagined** (design `docs/superpowers/specs/2026-12-20-puzzle-packs-design.md`, plan
   `docs/superpowers/plans/2026-12-20-puzzle-packs.md`). 100 new pictures, 10x16, drawn by Fable sub-agents (owner allowed
