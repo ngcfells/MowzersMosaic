@@ -1,6 +1,6 @@
 import { readJson, writeJson } from './local-store';
 
-const PROGRESS_KEY = 'mosaic-plus-pack-progress-v1';
+const PROGRESS_KEY = 'mosaic-plus-pack-progress-v2';
 
 /** One key for a finished picture, such as 'nature/tree'. */
 export function pictureKey(packId: string, pictureId: string): string {

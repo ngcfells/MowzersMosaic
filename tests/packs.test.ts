@@ -5,7 +5,10 @@ import {
   PUZZLE_PACKS,
   buildPackPuzzle,
   findPack,
+  nextUnsolved,
   pictureBoard,
+  pictureNumber,
+  type PuzzlePack,
 } from '../src/game/packs';
 import { levelForReport } from '../src/game/premium';
 import {
@@ -84,6 +87,37 @@ for (const pack of PUZZLE_PACKS) {
     }
   });
 }
+
+describe('the next picture in a pack', () => {
+  const pack: PuzzlePack = {
+    id: 'test',
+    name: 'Test',
+    blurb: 'Only for tests.',
+    pictures: Array.from({ length: 10 }, (_, index) => ({ id: `p${index + 1}`, name: `P${index + 1}`, rows: [] })),
+  };
+  const done = (...numbers: number[]) => numbers.map((n) => `test/p${n}`);
+
+  it('numbers pictures from one and knows none for an unknown id', () => {
+    expect(pictureNumber(pack, 'p1')).toBe(1);
+    expect(pictureNumber(pack, 'p10')).toBe(10);
+    expect(pictureNumber(pack, 'rocket')).toBeNull();
+  });
+
+  it('skips solved pictures and wraps past the end', () => {
+    expect(nextUnsolved(pack, 'p3', done(4))?.id).toBe('p5');
+    expect(nextUnsolved(pack, 'p10', done())?.id).toBe('p1');
+    expect(nextUnsolved(pack, 'p9', done(10, 1))?.id).toBe('p2');
+  });
+
+  it('starts from the beginning with no id or an unknown one', () => {
+    expect(nextUnsolved(pack, undefined, done(1))?.id).toBe('p2');
+    expect(nextUnsolved(pack, 'rocket', done())?.id).toBe('p1');
+  });
+
+  it('has nothing next when all ten are solved', () => {
+    expect(nextUnsolved(pack, 'p4', done(1, 2, 3, 4, 5, 6, 7, 8, 9, 10))).toBeNull();
+  });
+});
 
 describe('a pack board', () => {
   it('has the picture as its answer and hides some clues', () => {

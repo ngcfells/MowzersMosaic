@@ -2,6 +2,7 @@ import { measureDepth } from './depth';
 import { fnv1a, fnv1aMixed } from './hash';
 import { makeBoardFromPicture } from './mosaic-maker';
 import { LEVEL_TARGETS, mixFitsLevel } from './premium';
+import { isPictureComplete, loadPackProgress } from './pack-progress';
 import { sfc32, type Random } from './random';
 import { buildNeighborhoods, type Neighborhoods } from './solver';
 import type { Puzzle } from './types';
@@ -113,4 +114,29 @@ export function buildPackPuzzle(pack: PuzzlePack, picture: PackPicture): Puzzle 
     picture: picture.id,
     pictureName: picture.name,
   };
+}
+
+/** A picture's place in its pack, counted from 1, or null when the pack no longer has it. */
+export function pictureNumber(pack: PuzzlePack, pictureId: string): number | null {
+  const index = pack.pictures.findIndex((picture) => picture.id === pictureId);
+  return index < 0 ? null : index + 1;
+}
+
+/**
+ * The next unsolved picture after the one named, in pack order and wrapping past
+ * the end; from the start when none is named or the name is unknown. Null when
+ * every picture in the pack is solved.
+ */
+export function nextUnsolved(
+  pack: PuzzlePack,
+  afterId?: string,
+  saved: readonly string[] = loadPackProgress(),
+): PackPicture | null {
+  const count = pack.pictures.length;
+  const at = afterId === undefined ? -1 : pack.pictures.findIndex((picture) => picture.id === afterId);
+  for (let step = 1; step <= count; step += 1) {
+    const picture = pack.pictures[(at + step + count) % count];
+    if (picture && !isPictureComplete(pack.id, picture.id, saved)) return picture;
+  }
+  return null;
 }
