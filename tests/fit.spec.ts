@@ -290,7 +290,8 @@ for (const viewport of VIEWPORTS) {
         await page.locator('#confirm-cancel').click();
 
         // Every step of the tour.
-        await clickMenuItem(page, 'tour-button');
+        await page.locator('#help-button').click();
+        await page.locator('#tour-button').click();
         for (let step = 1; step <= 15 && (await page.locator('#tour').isVisible()); step += 1) {
           await page.waitForTimeout(450);
           await expectFits(page, `tour step ${step}`, '#tour-card');

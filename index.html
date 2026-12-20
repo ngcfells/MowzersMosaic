@@ -126,17 +126,14 @@
         </div>
 
         <nav id="app-menu" class="app-menu" aria-label="Menu" hidden>
+          <button id="restart-puzzle-button" class="menu-item" type="button" hidden>
+            Restart this puzzle
+          </button>
           <button id="menu-puzzle-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="difficulty-dialog">
             Choose puzzle
           </button>
-          <button id="restart-puzzle-button" class="menu-item" type="button">
-            Restart this puzzle
-          </button>
           <button id="packs-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="packs-dialog">
             Puzzle packs
-          </button>
-          <button id="tour-button" class="menu-item" type="button">
-            Take a tour
           </button>
           <button id="scores-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="scores-dialog" hidden>
             <span class="icon-slot" data-icon="trophy"></span> High scores
@@ -144,17 +141,18 @@
           <button id="stats-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="stats-dialog" hidden>
             Your stats
           </button>
-          <button id="share-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="share-dialog">
-            Share this puzzle
-          </button>
           <button id="gallery-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="gallery-dialog">
             Your mosaics
+          </button>
+          <button id="share-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="share-dialog">
+            Share this puzzle
           </button>
           <button id="credits-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="credits-dialog">
             Credits
           </button>
-          <button id="collapse-header-button" class="menu-item" type="button">
-            Hide top bar
+          <button id="collapse-header-button" class="menu-item menu-check-item" type="button" aria-pressed="false">
+            <span>Hide top bar</span>
+            <span class="menu-check" aria-hidden="true"></span>
           </button>
         </nav>
       </header>
@@ -1174,6 +1172,10 @@
         aria-label="How to play details"
         tabindex="0"
       >
+        <div class="help-tour">
+          <button id="tour-button" class="button primary" type="button">Take a tour</button>
+          <span class="field-help">A short walk around the screen, one part at a time.</span>
+        </div>
         <section>
           <h3>The goal</h3>
           <p>

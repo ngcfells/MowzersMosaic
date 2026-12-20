@@ -249,7 +249,12 @@ export class Tour {
   }
 
   constructor(private readonly deps: TourDeps) {
-    this.menuEntry.addEventListener('click', () => this.start(this.deps.menuButton()));
+    // The tour starts from How to play: close that page first, so the tour shows the screen itself.
+    this.menuEntry.addEventListener('click', () => {
+      const page = this.menuEntry.closest('dialog');
+      if (page?.open) page.close();
+      this.start(this.deps.menuButton());
+    });
     this.skip.addEventListener('click', () => this.end());
     this.back.addEventListener('click', () => this.goToStep(this.index - 1));
     this.next.addEventListener('click', () => {

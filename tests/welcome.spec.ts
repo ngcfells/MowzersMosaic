@@ -107,7 +107,7 @@ test('Daily puzzle starts the same dated board from the welcome screen', async (
   expect(daily).toBeTruthy();
 });
 
-test('the menu can show the tour again, and New puzzle closes the welcome', async ({
+test('How to play can show the tour again, and New puzzle closes the welcome', async ({
   page,
 }) => {
   const welcome = await openWelcome(page);
@@ -116,9 +116,10 @@ test('the menu can show the tour again, and New puzzle closes the welcome', asyn
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('#generating-overlay')).toBeHidden();
 
-  await page.locator('#menu-button').click();
-  await expect(page.locator('#app-menu')).toBeVisible();
+  await page.locator('#help-button').click();
+  await expect(page.locator('#help-dialog')).toBeVisible();
   await page.locator('#tour-button').click();
+  await expect(page.locator('#help-dialog')).toBeHidden();
   await expect(page.locator('#tour')).toBeVisible();
   await page.locator('#tour-skip').click();
   await expect(page.locator('#tour')).toBeHidden();

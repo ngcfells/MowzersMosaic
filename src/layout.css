@@ -256,7 +256,36 @@ body {
   margin-top: 4px;
   border-top: 1px solid var(--line);
   border-radius: 0 0 var(--radius-sm) var(--radius-sm);
-  color: var(--ink-soft);
+}
+
+/* Hide top bar reads like the other choices, with a box after it that ticks the hiding on. */
+.menu-check-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.menu-check {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--board);
+}
+
+.menu-check-item[aria-pressed="true"] .menu-check {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.help-tour {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 4px;
 }
 
 /* The tab that brings a folded top bar back. */

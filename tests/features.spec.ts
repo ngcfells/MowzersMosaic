@@ -1031,6 +1031,25 @@ test('puzzle packs hide their pictures, play in order and reveal each one when s
   await expect(page.locator('#pack-next')).toHaveText('Play puzzle 2');
 });
 
+test('the menu: Restart first once a board is partly played, Share above Credits, Hide top bar with a box', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#menu-button').click();
+  await expect(page.locator('#restart-puzzle-button')).toBeHidden();
+  await expect(page.locator('#app-menu #tour-button')).toHaveCount(0);
+  const order = await page.locator('#app-menu .menu-item').evaluateAll((items) => items.map((item) => item.id));
+  expect(order.indexOf('share-button')).toBe(order.indexOf('credits-button') - 1);
+  await expect(page.locator('#collapse-header-button .menu-check')).toBeVisible();
+  await expect(page.locator('#collapse-header-button')).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('Escape');
+
+  await page.locator('#hint-button').click();
+  await page.locator('#hint-show-button').click();
+  await page.locator('#menu-button').click();
+  await expect(page.locator('#restart-puzzle-button')).toBeVisible();
+  const first = await page.locator('#app-menu .menu-item:not([hidden])').first().getAttribute('id');
+  expect(first).toBe('restart-puzzle-button');
+});
+
 test('the last unsolved picture in a pack turns Next puzzle back into New puzzle', async ({ page }) => {
   await openGame(page);
   await page.locator('#menu-button').click();

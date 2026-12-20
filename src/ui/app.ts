@@ -3865,6 +3865,8 @@ export class MosaicApp {
     };
     this.menuButton.addEventListener('click', () => {
       const open = this.appMenu.hidden;
+      // Restart only once the board has been partly played.
+      if (open) this.restartPuzzleButton.hidden = !(this.game?.hasProgress() && !this.game.isComplete());
       this.appMenu.hidden = !open;
       this.menuButton.setAttribute('aria-expanded', String(open));
       if (open) this.appMenu.querySelector<HTMLButtonElement>('.menu-item:not([hidden])')?.focus();
@@ -3907,6 +3909,7 @@ export class MosaicApp {
     const collapsed = this.settings.headerCollapsed;
     this.appHeader.hidden = collapsed;
     this.expandHeaderButton.hidden = !collapsed;
+    this.collapseHeaderButton.setAttribute('aria-pressed', String(collapsed));
     document.documentElement.classList.toggle('header-collapsed', collapsed);
     this.boardZoom.fitBoard();
   }
