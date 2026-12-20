@@ -107,7 +107,7 @@ test('Daily puzzle starts the same dated board from the welcome screen', async (
   expect(daily).toBeTruthy();
 });
 
-test('the menu can show the tour again, and Start a puzzle closes the welcome', async ({
+test('the menu can show the tour again, and New puzzle closes the welcome', async ({
   page,
 }) => {
   const welcome = await openWelcome(page);

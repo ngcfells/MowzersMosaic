@@ -25,10 +25,8 @@ import {
   dailyCompleteKey,
   dailyStreak,
   isDailyComplete,
-  loadBoardBeforeDaily,
   loadDailyDays,
   markDailyComplete,
-  rememberBoardBeforeDaily,
 } from '../game/daily';
 import { DAILY_BOARD } from '../game/daily-frozen';
 import { dateFromDayLabel } from '../game/dates';
@@ -91,7 +89,6 @@ import {
   clampCustomSize,
   clampCluePercent,
   difficultyName,
-  getPreset,
   presetIdForSize,
   type DifficultyId,
   type GenerateProgress,
@@ -2249,11 +2246,11 @@ export class MosaicApp {
     }
   }
 
+  /** Another board like the one in play, or null to use the size and level in the settings. */
   private paramsForCurrentGame(): GenerationParams | null {
-    if (!this.game) return null;
-    // After the daily, New puzzle goes back to the kind of board played before it.
-    const puzzle = this.game.puzzle.daily ? loadBoardBeforeDaily() : this.game.puzzle;
-    if (!puzzle) return null;
+    const puzzle = this.game?.puzzle;
+    // The daily has its own size and kind: New puzzle after it follows the settings.
+    if (!puzzle || puzzle.daily) return null;
     // A level board keeps its size and level, so New puzzle makes another like it.
     if (isTafLevel(puzzle.tafLevel)) {
       return levelParams(
@@ -2265,14 +2262,15 @@ export class MosaicApp {
         puzzle.tafLevel,
       );
     }
-    const preset = getPreset(puzzle.difficulty);
-    const clueRatio = preset?.clueRatio ?? puzzle.clueRatio;
+    // Only a custom board may have no level (its clue amount was set by hand). Any other came from an older
+    // version, which copied the daily's size after the daily: use the saved size and level instead.
+    if (puzzle.difficulty !== 'custom') return null;
     return {
       width: puzzle.width,
       height: puzzle.height,
-      clueRatio,
+      clueRatio: puzzle.clueRatio,
       difficulty: puzzle.difficulty,
-      timeBudgetMs: preset?.timeBudgetMs ?? 2200,
+      timeBudgetMs: 2200,
     };
   }
 
@@ -2289,7 +2287,7 @@ export class MosaicApp {
     action: () => void,
     title = 'Start a new puzzle?',
     message = 'Your current progress will be lost.',
-    okLabel = 'Start new',
+    okLabel = 'New puzzle',
     cancelLabel = 'Keep playing',
   ): void {
     this.pendingAction = action;
@@ -2309,11 +2307,7 @@ export class MosaicApp {
       seed: dailySeed(today),
       daily: dailyLabel(today),
     };
-    const begin = () => {
-      const left = this.game?.puzzle;
-      if (left && !left.daily) rememberBoardBeforeDaily(left);
-      this.startNewPuzzle(params);
-    };
+    const begin = () => this.startNewPuzzle(params);
     this.difficultyDialog.close();
     const inProgress = this.shouldConfirmNew();
     if (isDailyComplete(today)) {
@@ -3933,12 +3927,13 @@ export class MosaicApp {
     );
   }
 
-  /** The level name over the clue count. A daily or a picture board has none. */
+  /** The level name over the clue count, or "Daily" on a daily. A picture board has none. */
   private updateLevelTag(puzzle: Puzzle | undefined): void {
-    const level =
-      puzzle && !puzzle.daily && !puzzle.pictureName && isTafLevel(puzzle.tafLevel) ? puzzle.tafLevel : null;
-    this.levelTag.hidden = !level;
-    this.levelTag.textContent = level ? TAF_LEVEL_NAMES[level] : '';
+    let name = '';
+    if (puzzle?.daily) name = 'Daily';
+    else if (puzzle && !puzzle.pictureName && isTafLevel(puzzle.tafLevel)) name = TAF_LEVEL_NAMES[puzzle.tafLevel];
+    this.levelTag.hidden = !name;
+    this.levelTag.textContent = name;
   }
 
   /** The board being played: its size, difficulty, progress and seed. */
@@ -4725,9 +4720,8 @@ export class MosaicApp {
     }
   }
 
-  /** Start a new board of the same size and settings, with the animation. */
+  /** Start a new board of the same size and level, or after a daily those in the settings, with the animation. */
   private newGame(): void {
-    // A daily has one seed for the day. New Game goes back to the size and level played before it.
     const params = this.paramsForCurrentGame() ?? generationParams(this.settings);
     const ready = this.takePrefetched(params);
     if (ready) this.startFromPuzzle(ready);
@@ -5132,7 +5126,11 @@ export class MosaicApp {
   private updateWinActions(puzzle: Puzzle): void {
     const daily = Boolean(puzzle.daily);
     this.playAgainButton.textContent = daily ? 'Play daily again' : 'Play Again';
-    this.winNewGameButton.textContent = daily ? 'New game' : 'New Game';
+    // After the daily the next step is a new puzzle, so that button is the highlighted one.
+    this.playAgainButton.classList.toggle('primary', !daily);
+    this.playAgainButton.classList.toggle('secondary', daily);
+    this.winNewGameButton.classList.toggle('primary', daily);
+    this.winNewGameButton.classList.toggle('secondary', !daily);
     this.winChooseLayoutButton.hidden = !daily;
   }
 

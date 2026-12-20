@@ -1,13 +1,13 @@
-# Mowzer’s Mosaic: handoff (2026-12-19, evening: worm rock, Green T, bookmark, daily)
+# Mowzer’s Mosaic: handoff (2026-12-20: words, the daily, the old name)
 
 ## Next session: start here
 
-Nothing is half done. `14c585b` is live (2026-12-19, checked in `/version.json`): Green T, the taller bookmark, New puzzle after the
-daily, and the worm rock before it. Commits after it only change this file. No server was left running.
+Nothing is half done. The release of 2026-12-20 is the commit that brought this text: "Daily" over the clue count, New puzzle after
+the daily from the settings, the win sheet's highlight, the words "Choose puzzle", "New puzzle" and "Start puzzle", and the old name
+out of the Credits. Compare `/version.json` with `git log` to see that it is live. No server was left running.
 
-How it was tested: all 396 unit tests on `14c585b`. The full browser run was on `2732502`, the commit before the last bookmark
-fix: 290 passed, and 12 screen-fit tests failed because the bookmark picture ran 2 px past its button. After that fix, a change of
-the bookmark's CSS only, the screen-fit, accessibility and bookmark tests all passed on `14c585b`; the rest was not run again.
+How it was tested: the full browser run (306 passed, 18 skipped) was on the same code but before the Credits sentence changed. On the
+release build all unit tests, and the screen-fit, accessibility and welcome browser tests, ran again.
 
 **Waiting for the owner:**
 
@@ -37,8 +37,24 @@ Christmas tree worms that duck as the starfish passes and lands, then bloom. It 
 
 **Green T** (2026-12-19): a theme preset with the owner's own colours, after Meadow in `THEME_PRESETS`.
 
-**New puzzle after the daily** (2026-12-19) goes back to the size and level played before it (`rememberBoardBeforeDaily` in
-`daily.ts`), also after a reload. With nothing remembered it uses the saved size and level. The daily itself is untouched.
+**New puzzle after the daily** (owner, released 2026-12-20) uses the size and level in the settings, from the
+play screen and from the daily's win sheet; it never copies the daily (`paramsForCurrentGame` in `app.ts`). This replaces the
+2026-12-19 rule of remembering the board played before. A board with no level that is not a custom size (an older version made
+those after the daily) also gives the saved size and level. The owner's screenshots of 2026-12-20 came from versions without these.
+
+**Old name** (owner, released 2026-12-20): the Credits still said "Mosaic Plus" (the name ran over a line end, so
+searches missed it). Fixed, and `tests/name.test.ts` now looks for it, also over line ends. The storage keys keep the old name on
+purpose. All icon files are the new M and paw, and the live ones are the same files.
+
+**Words** (owner, released 2026-12-20): whatever opens the puzzle menu says "Choose puzzle", also the menu's
+title; whatever starts a board says "New puzzle"; only the button inside that menu says "Start puzzle". A test in
+`features.spec.ts` holds them.
+
+**Win sheet** (owner, released 2026-12-20): after the daily, New puzzle is the highlighted button and not Play
+daily again (`updateWinActions` in `app.ts`); other boards still highlight Play Again. The text "New Game" is "New puzzle" everywhere.
+
+**"Daily" over the clue count** (released 2026-12-20): the daily shows "Daily" where other boards show their
+level (`updateLevelTag` in `app.ts`). Picture boards still show nothing there.
 
 **Bookmark size** (2026-12-19): the drawn ribbon, star or flag is as tall as the Undo and Redo buttons. Each picture has its own
 `--grow` and `--lift` in `layout.css`; a new picture needs its own, and a test in `features.spec.ts` measures them.

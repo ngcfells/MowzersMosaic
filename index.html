@@ -68,7 +68,7 @@
             aria-controls="difficulty-dialog"
           >
             <span id="difficulty-label">Large · Relaxing</span>
-            <span class="sr-only">Current difficulty. Choose a puzzle.</span>
+            <span class="sr-only">Current difficulty. Choose puzzle.</span>
             <svg class="chip-chevron" viewBox="0 0 12 8" aria-hidden="true" focusable="false">
               <path d="M1 1.5 6 6.5l5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
             </svg>
@@ -362,12 +362,11 @@
               id="settings-puzzle-button"
               class="button secondary small"
               type="button"
-              aria-label="Change size or difficulty"
               aria-describedby="settings-puzzle-label"
               aria-haspopup="dialog"
               aria-controls="difficulty-dialog"
             >
-              Change
+              Choose puzzle
             </button>
           </div>
 
@@ -553,7 +552,7 @@
             <span class="switch-copy">
               <span class="switch-title">Daily mosaic</span>
               <span class="switch-help">
-                Show today's board in the top bar and in Choose a puzzle. It is built on this
+                Show today's board in the top bar and in Choose puzzle. It is built on this
                 device from today's date, so it works offline.
               </span>
             </span>
@@ -1013,12 +1012,12 @@
     >
       <div class="dialog-head">
         <div>
-          <h2 id="difficulty-title">Choose a puzzle</h2>
+          <h2 id="difficulty-title">Choose puzzle</h2>
           <p id="difficulty-description" class="dialog-subtitle">
             Pick a size and a difficulty, then start.
           </p>
         </div>
-        <button class="icon-button close-button" type="button" data-close="difficulty-dialog" aria-label="Close difficulty picker">
+        <button class="icon-button close-button" type="button" data-close="difficulty-dialog" aria-label="Close Choose puzzle">
           <span class="icon-slot" data-icon="close"></span>
         </button>
       </div>
@@ -1139,7 +1138,7 @@
           a fresh board, try the daily puzzle, or take a short tour of the controls.
         </p>
         <div class="welcome-actions">
-          <button id="welcome-start" class="button primary" type="button">Start a puzzle</button>
+          <button id="welcome-start" class="button primary" type="button">New puzzle</button>
           <div class="welcome-row">
             <button id="welcome-daily" class="button secondary" type="button">Daily puzzle</button>
             <button id="welcome-help" class="button secondary" type="button">How to play</button>
@@ -1272,10 +1271,10 @@
           <h3>Daily mosaic and sharing</h3>
           <p>
             <strong>Daily mosaic</strong> builds a 10 × 16 board from today's date. Open it
-            with the calendar button in the top bar, or from Choose a puzzle. After you finish
+            with the calendar button in the top bar, or from Choose puzzle. After you finish
             it, the calendar gets a check mark and turns gray until midnight. You can still
             open it again: the game asks first, then starts the same daily afresh. The
-            win sheet offers Play daily again, New game and Choose layout.
+            win sheet offers Play daily again, New puzzle and Choose puzzle.
             <strong>Share this puzzle</strong> in the menu (☰) copies a
             link with the exact board. The link opens in a web browser and replaces the board
             on that device.
@@ -1420,9 +1419,9 @@
               rel="noreferrer"
             >Simon Tatham's Portable Puzzle Collection</a
             >, contributed by Didi Kohen with colour design by Michal Shomer. Fill-a-Pix, also
-            called Mosaic, was invented by Trevor Truran and developed by Conceptis Ltd. Mosaic
-            Plus is an independent implementation inspired by their work. It is not affiliated
-            with or endorsed by Simon Tatham, Didi Kohen, Michal Shomer, Trevor Truran,
+            called Mosaic, was invented by Trevor Truran and developed by Conceptis Ltd.
+            Mowzer’s Mosaic is an independent implementation inspired by their work. It is not
+            affiliated with or endorsed by Simon Tatham, Didi Kohen, Michal Shomer, Trevor Truran,
             Conceptis Ltd. or Puzzler Media.
           </p>
           <p>
@@ -1552,9 +1551,9 @@
         </div>
         <div class="win-actions">
           <button id="play-again-button" class="button primary" type="button">Play Again</button>
-          <button id="win-new-game-button" class="button secondary" type="button">New Game</button>
+          <button id="win-new-game-button" class="button secondary" type="button">New puzzle</button>
           <button id="win-choose-layout-button" class="button secondary" type="button" hidden>
-            Choose Layout
+            Choose puzzle
           </button>
         </div>
       </div>
@@ -1757,7 +1756,7 @@
       </div>
       <div class="dialog-actions">
         <button id="confirm-cancel" class="button secondary" type="button">Keep playing</button>
-        <button id="confirm-ok" class="button primary" type="button">Start new</button>
+        <button id="confirm-ok" class="button primary" type="button">New puzzle</button>
       </div>
     </dialog>
 

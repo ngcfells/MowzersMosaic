@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-/** Text used to run out of the sides of its button in Choose a puzzle on a computer. */
+/** Text used to run out of the sides of its button in Choose puzzle on a computer. */
 for (const [width, height, textSize] of [
   [1920, 1000, ''],
   [1280, 720, ''],
@@ -10,7 +10,7 @@ for (const [width, height, textSize] of [
   [320, 640, ''],
   [1280, 800, '24px'],
 ] as const) {
-  test(`every choice in Choose a puzzle holds its text at ${width}x${height} ${textSize}`, async ({ page }) => {
+  test(`every choice in Choose puzzle holds its text at ${width}x${height} ${textSize}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.addInitScript(() => {
       localStorage.setItem('mosaic-plus-welcome-v1', 'seen');

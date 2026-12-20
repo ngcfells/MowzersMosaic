@@ -105,7 +105,7 @@ test('Play Again reloads the exact same board with the new-puzzle animation', as
   await expect(page.locator('#win-dialog')).toBeHidden();
 });
 
-test('New Game starts a new board of the same size with the new-puzzle animation', async ({ page }) => {
+test('New puzzle on the win sheet starts a new board of the same size with the new-puzzle animation', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
@@ -113,6 +113,9 @@ test('New Game starts a new board of the same size with the new-puzzle animation
   await page.getByRole('button', { name: 'Done' }).click();
   const before = await readPuzzle(page);
   await solveBoard(page);
+  await expect(page.locator('#play-again-button')).toHaveClass(/primary/);
+  await expect(page.locator('#win-new-game-button')).toHaveClass(/secondary/);
+  await expect(page.locator('#win-new-game-button')).toHaveText('New puzzle');
   await page.locator('#win-new-game-button').click();
   await expect(page.locator('#paw-shuffle-layer')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('#board')).toHaveClass(/is-shuffling/);
@@ -153,8 +156,11 @@ test('completing the daily marks the calendar and offers three next steps', asyn
   expect(Number(calendarStyle.iconOpacity)).toBeLessThan(1);
 
   await expect(page.locator('#play-again-button')).toHaveText('Play daily again');
-  await expect(page.locator('#win-new-game-button')).toHaveText('New game');
+  await expect(page.locator('#win-new-game-button')).toHaveText('New puzzle');
+  await expect(page.locator('#win-new-game-button')).toHaveClass(/primary/);
+  await expect(page.locator('#play-again-button')).toHaveClass(/secondary/);
   await expect(page.locator('#win-choose-layout-button')).toBeVisible();
+  await expect(page.locator('#win-choose-layout-button')).toHaveText('Choose puzzle');
 
   await page.locator('#win-new-game-button').click();
   await expect(page.locator('#paw-shuffle-layer')).toBeVisible({ timeout: 15_000 });
@@ -573,7 +579,8 @@ test('daily mosaic opens a dated 10 by 16 board', async ({ page }) => {
   await page.locator('#confirm-cancel').click();
 });
 
-test('New puzzle after the daily goes back to the size and level played before it', async ({ page }) => {
+test('New puzzle after the daily, also from its win sheet, uses the size and level in the settings', async ({ page }) => {
+  test.setTimeout(120_000);
   await openGame(page);
   await openPuzzleSize(page);
   await page.locator('[data-difficulty="small"]').click();
@@ -583,10 +590,11 @@ test('New puzzle after the daily goes back to the size and level played before i
   await expect(label).toHaveText('Small · Thoughtful', { timeout: 30_000 });
   await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 30_000 });
 
-  // Opening the daily twice must not make the daily the board to go back to.
+  // Opening the daily twice must not change the saved size and level.
   for (let time = 0; time < 2; time += 1) {
     await page.locator('#daily-header-button').click();
     await expect(label).toHaveText('Daily · 10×16', { timeout: 60_000 });
+    await expect(page.locator('#level-tag')).toHaveText('Daily');
     await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 30_000 });
   }
   // The app may be closed and opened again in between.
@@ -595,6 +603,62 @@ test('New puzzle after the daily goes back to the size and level played before i
   await page.locator('#new-puzzle-button').click();
   await expect(label).toHaveText('Small · Thoughtful', { timeout: 30_000 });
   await expect(page.locator('.cell')).toHaveCount(60);
+  await expect(page.locator('#level-tag')).toHaveText('Thoughtful');
+  await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 30_000 });
+
+  // New puzzle on the daily's win sheet does the same.
+  await page.locator('#daily-header-button').click();
+  await expect(label).toHaveText('Daily · 10×16', { timeout: 60_000 });
+  await solveBoard(page);
+  await page.locator('#win-new-game-button').click();
+  await expect(label).toHaveText('Small · Thoughtful', { timeout: 30_000 });
+  await expect(page.locator('.cell')).toHaveCount(60);
+  await expect(page.locator('#level-tag')).toHaveText('Thoughtful');
+});
+
+test('a board an older version made with no level does not come back after the daily', async ({ page }) => {
+  await openGame(page);
+  await openPuzzleSize(page);
+  await page.locator('[data-difficulty="small"]').click();
+  await page.locator('[data-taf-level="thoughtful"]').click();
+  await page.locator('#start-puzzle-button').click();
+  const label = page.locator('#difficulty-label');
+  await expect(label).toHaveText('Small · Thoughtful', { timeout: 30_000 });
+  await page.locator('#daily-header-button').click();
+  await expect(label).toHaveText('Daily · 10×16', { timeout: 60_000 });
+  await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 30_000 });
+
+  // The older version made a board of the daily's size with no level: the saved daily without its name.
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('old-board')) return;
+    sessionStorage.setItem('old-board', '1');
+    const saved = JSON.parse(localStorage.getItem('mosaic-plus-game-v1')!);
+    delete saved.puzzle.daily;
+    localStorage.setItem('mosaic-plus-game-v1', JSON.stringify(saved));
+  });
+  await page.reload();
+  await expect(label).toContainText('clues');
+  await page.locator('#daily-header-button').click();
+  await expect(label).toHaveText('Daily · 10×16', { timeout: 60_000 });
+  await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 30_000 });
+  await page.locator('#new-puzzle-button').click();
+  await expect(label).toHaveText('Small · Thoughtful', { timeout: 30_000 });
+  await expect(page.locator('#level-tag')).toHaveText('Thoughtful');
+});
+
+test('what opens the puzzle menu says Choose puzzle, and what starts a board says New puzzle', async ({ page }) => {
+  await openGame(page);
+  await expect(page.locator('#difficulty-title')).toHaveText('Choose puzzle');
+  await expect(page.locator('#menu-puzzle-button')).toHaveText('Choose puzzle');
+  await expect(page.locator('#settings-puzzle-button')).toHaveText('Choose puzzle');
+  await expect(page.locator('#difficulty-button')).toContainText('Choose puzzle');
+  await expect(page.locator('#new-puzzle-button')).toHaveText('New puzzle');
+  await expect(page.locator('#welcome-start')).toHaveText('New puzzle');
+  // Only the puzzle menu itself says Start puzzle.
+  await expect(page.locator('#start-puzzle-button')).toHaveText('Start puzzle');
+  await page.locator('.cell[data-index="0"]').click();
+  await page.locator('#new-puzzle-button').click();
+  await expect(page.locator('#confirm-ok')).toHaveText('New puzzle');
 });
 
 test('the first board is a random 10 by 16 hexadecimal board', async ({ page }) => {
