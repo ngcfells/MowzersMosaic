@@ -2,9 +2,9 @@
 
 ## Next session: start here
 
-Nothing is half done. The release of 2026-12-20 is the commit that brought this text: "Daily" over the clue count, New puzzle after
-the daily from the settings, the win sheet's highlight, the words "Choose puzzle", "New puzzle" and "Start puzzle", and the old name
-out of the Credits. Compare `/version.json` with `git log` to see that it is live. No server was left running.
+Nothing is half done. `c8d65de` is live (2026-12-20, checked in `/version.json` and on the page): "Daily" over the clue count, New
+puzzle after the daily from the settings, the win sheet's highlight, the words "Choose puzzle", "New puzzle" and "Start puzzle", and
+the old name out of the Credits. The commit after it only changes this file and is not pushed. No server was left running.
 
 How it was tested: the full browser run (306 passed, 18 skipped) was on the same code but before the Credits sentence changed. On the
 release build all unit tests, and the screen-fit, accessibility and welcome browser tests, ran again.
@@ -16,15 +16,20 @@ release build all unit tests, and the screen-fit, accessibility and welcome brow
    (`--safe-bottom` in `styles.css`; use that, never `env(safe-area-inset-bottom)`). The cause is inferred, and only simulated in
    Chrome. The version being left does the noting, so it first helps on the update AFTER the one that brings it. Ask how that went;
    if it still happens, the phone reports the same height and inset as before, and this cannot see it.
-   The update from `ac0f377` to a later version is the first real test.
+   The update from `ac0f377` to a later version is the first real test. Asked again on 2026-12-20, no answer yet.
 2. **The review with the animation tour**: is the worm rock (tour #128, counted from the list, not read off the screen) smooth on a
    phone, and do its sounds fit (a pop as the star lands, a bubble as the worms bloom)? Then ask whether to turn the tour off.
 3. **Green T clue numbers**: that part of the owner's screenshot was cut off, so the preset uses Auto (black or white by contrast).
    If they had picked a colour of their own, set `numberMode` and `numberColor`.
-4. **Google Play approval**, expected a few days after 2026-12-19. Android packaging is on hold until then (see Android below).
+4. **The icon on the owner's home screen**: copies installed before the rename (2026-12-18) may still show the old icon or name. If so,
+   ask which phone it is first; removing the app can delete its saves.
+5. **Google Play approval**, expected a few days after 2026-12-19. Android packaging is on hold until then (see Android below).
 
 The bookmark dialog (Set Bookmark, Go to Bookmark, Cancel) was asked for again from a screenshot of an older version; it has been
 in since `42ed7f1`, so nothing was changed.
+
+**Screenshots from an older version:** a normal open keeps the saved version until Check for updates, so the owner may report things
+already fixed. Compare the screenshot with the release (the bookmark's size is a quick sign) before changing anything.
 
 **Closed 2026-12-19:** the owner tried the Insane levels on a phone and the waits seemed fine.
 
@@ -90,7 +95,7 @@ guards it. Tags `difficulty-benchmark-2` and `-1` are the ways back (steps in th
 A level search that runs out of time asks the player to try again and never gives a board of another level (`BoardTookTooLong` in
 `premium.ts`, the `too-long` worker reply, `tests/too-long.spec.ts`). The owner found the waits on a phone fine.
 
-Live: https://ngcfells.github.io/MowzersMosaic/ (last deployed 2026-12-19; a deploy
+Live: https://ngcfells.github.io/MowzersMosaic/ (last deployed 2026-12-20; a deploy
 shows in one to five minutes, see `/version.json`). `git push origin main` pushes to GitHub and the GitLab mirror together (origin has
 both push URLs).
 Deploy: `bun run deploy` from `main` with every change committed and pushed runs the unit tests,
