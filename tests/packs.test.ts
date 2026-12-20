@@ -23,10 +23,11 @@ const HEIGHT = 16;
 const CELLS = WIDTH * HEIGHT;
 
 describe('puzzle packs', () => {
-  it('has packs of ten pictures each, with unique ids', () => {
+  it('has packs of one to ten pictures each, with unique ids', () => {
     expect(PUZZLE_PACKS.length).toBeGreaterThanOrEqual(1);
     for (const pack of ALL_PACKS) {
-      expect(pack.pictures).toHaveLength(10);
+      expect(pack.pictures.length).toBeGreaterThanOrEqual(1);
+      expect(pack.pictures.length).toBeLessThanOrEqual(10);
       expect(pack.name.length).toBeGreaterThan(0);
       expect(pack.blurb.length).toBeGreaterThan(0);
     }

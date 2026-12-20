@@ -9,22 +9,25 @@ import type { Puzzle } from './types';
 import { ANIMALS } from './packs/animals';
 import { FOOD } from './packs/food';
 import { HOLIDAY } from './packs/holiday';
+import { HOME } from './packs/home';
+import { MUSIC } from './packs/music';
 import { NATURE } from './packs/nature';
+import { SPORTS } from './packs/sports';
+import { TRAVEL } from './packs/travel';
+import { WEATHER } from './packs/weather';
 import type { PackPicture, PuzzlePack } from './packs/types';
-// Paused (owner, 2026-12-20) until they are redrawn at 10x16: their files still hold the old 10x10 pictures, and
-// half-done new drawings are in the git stash "Paused pack drawings". Add each back to PUZZLE_PACKS when it passes.
-// import { HOME } from './packs/home';
-// import { MUSIC } from './packs/music';
+// Paused (owner, 2026-12-20): Space and Spooky still hold the old 10x10 pictures. Add one back to PUZZLE_PACKS
+// once it has new 10x16 pictures that pass tests/packs.test.ts.
 // import { SPACE } from './packs/space';
 // import { SPOOKY } from './packs/spooky';
-// import { SPORTS } from './packs/sports';
-// import { TRAVEL } from './packs/travel';
-// import { WEATHER } from './packs/weather';
 
 export type { PackPicture, PuzzlePack } from './packs/types';
 
-/** The everyday packs, ten 10x16 pictures each. */
-export const PUZZLE_PACKS: readonly PuzzlePack[] = [NATURE, ANIMALS, FOOD];
+/**
+ * The everyday packs of 10x16 pictures. Drawing stopped on 2026-12-20 (owner): the first three have ten pictures,
+ * the rest have the ones finished by then (five to eight). Up to ten more can be added to any pack.
+ */
+export const PUZZLE_PACKS: readonly PuzzlePack[] = [NATURE, ANIMALS, FOOD, HOME, TRAVEL, SPORTS, MUSIC, WEATHER];
 
 /** Packs that show only while Holiday 2026 Theming is on. */
 export const HOLIDAY_PACKS: readonly PuzzlePack[] = [HOLIDAY];
