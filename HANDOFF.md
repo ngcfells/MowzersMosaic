@@ -1,7 +1,39 @@
-# Mowzer’s Mosaic: handoff (2026-12-18, cats everywhere and the sea folk)
+# Mowzer’s Mosaic: handoff (2026-12-19, difficulty benchmark 2)
+
+## Next session: start here
+
+Nothing is half done. The live game is `6e8ea33`; commits after it only change this file, so there is nothing to deploy.
+No server was left running.
+
+**Waiting for the owner:**
+
+1. **Phone test of the Insane levels.** They start several Small and Extra large Insane boards and report how long the waits
+   feel, and the size and level whenever "The board took too long to load" shows up. The slowest on this computer were
+   4.4 s at Small and 5.8 s at Extra large; the search gives up after 12 s (Small to Large) or about 19 s (Extra large),
+   see `timeBudgetFor`. If it shows up often, make the search faster before giving it more time: Small Insane tries about 172
+   seeds a board. A faster search must give the same board for a seed (compare with the benchmark CSV).
+   With background boards on, the next board may be ready already and hide the real wait.
+2. **Google Play approval.** Android packaging is on hold until then (see Android below).
+3. **The animation tour button** on the corner icon is temporary. Take it out only when the owner asks; the header of
+   `src/ui/animation-tour.ts` says how.
+4. More feedback from Tally (a player), which the owner relays.
+
+**Worth telling the owner if they ask:** best times set before benchmark 2 stay under the same level names, so old Insane times
+were set on easier boards.
+
+**How to work here:**
+
+- Commit, push and deploy only when the owner says so. Small batches: fix and test one item, then ship.
+- Work natively, no sub-agents unless the owner asks, one heavy job at a time. Port 5173 may be another project's server.
+- Never touch `src/game/daily-frozen.ts`, the `music-mp3` branch, or the tags `difficulty-benchmark-1` and `-2`.
+- Keep the old Extreme generator and what it needs, although nothing calls it. Other dead code goes.
+- If an animation is reported, ask for its tour number, or turn on Describe animations (Settings, Accessibility). Pin it in a test
+  with `pinShuffle` or `pinWin`. Start puzzle animates, so a test that measures tiles must wait for `#board` to lose `is-settling`.
+
+## The project
 
 **Renamed 2026-12-18: the game is now Mowzer’s Mosaic** (was Mosaic Plus, a possible trademark clash). GitHub and GitLab repos are
-`MowzersMosaic`; the local folder is `C:\repo\MowzersMosaic` (it was `C:\repo\MosiacPlus`). The old GitHub repo URL is now the forwarding repo, and the
+`MowzersMosaic`; the local folder is still `C:\repo\MosiacPlus` until the owner renames it to `C:\repo\MowzersMosaic`. The old GitHub repo URL is now the forwarding repo, and the
 Pages address changed to https://ngcfells.github.io/MowzersMosaic/ (the old one, /MosaicPlus/,
 forwards there from a small separate public repo, `ngcfells/MosaicPlus`, Pages from `main`: its `sw.js` replaces the worker of copies installed from the
 old address, `bcbca22` or older, and moves them on their next open or Check for updates. It must never delete caches: both addresses share one
@@ -11,10 +43,10 @@ origin, so also the saves, except that an iPhone home-screen app keeps its own s
 **Difficulty benchmark 2 (owner, 2026-12-19): `docs/difficulty-benchmark-2.md`.** Levels go by the fewest overlaps a board needs
 (touching, gap): Thoughtful 1-2, 0; Challenging 3-4, 0; Extreme 3-6, 1; Insane 3-10, 2. Measure any level change against it; a test
 guards it. Tags `difficulty-benchmark-2` and `-1` are the ways back (steps in that file); add new recipes, never edit the old ones.
-Open: Insane has not been timed on a phone (slowest here 4.4 s at Small, 5.8 s at Extra large; past the time budget the player sees
-"The board took too long to load. Please try again.", never a board of another level: `BoardTookTooLong` in `premium.ts`).
+A level search that runs out of time asks the player to try again and never gives a board of another level (`BoardTookTooLong` in
+`premium.ts`, the `too-long` worker reply, `tests/too-long.spec.ts`). Times on a phone are not known yet.
 
-Live: https://ngcfells.github.io/MowzersMosaic/ (last deployed 2026-12-18; a deploy
+Live: https://ngcfells.github.io/MowzersMosaic/ (last deployed 2026-12-19, `6e8ea33`; a deploy
 shows in one to five minutes, see `/version.json`). `git push origin main` pushes to GitHub and the GitLab mirror together (origin has
 both push URLs).
 Deploy: `bun run deploy` from `main` with every change committed and pushed runs the unit tests,
@@ -22,8 +54,8 @@ builds the site and force-pushes one commit to `gh-pages`. The repo has no deplo
 Pages builder publishes the branch. No Bun on this machine: `npx vitest run`, `npm run build`, then
 `node scripts/deploy-pages.mjs`.
 
-Check: `node node_modules/typescript/bin/tsc --noEmit`, `npx vitest run` (328, 60 to 90 s; runs in
-TZ=America/New_York), `npm run build` then `npx playwright test --workers=3 --reporter=line` (249 run,
+Check: `node node_modules/typescript/bin/tsc --noEmit`, `npx vitest run` (about 380, 20 to 90 s; runs in
+TZ=America/New_York), `npm run build` then `npx playwright test --workers=3 --reporter=line` (297 run,
 plus 17 fit checks skipped on desktop; 8 to 12 min). The build also typechecks the tests: a type error there leaves
 `dist` stale and the browser tests run the old site. The config starts `bun run preview`; with no Bun, start
 `npx vite preview --host 127.0.0.1 --port 4173 --strictPort` first and stop it after (two node processes).
@@ -38,9 +70,9 @@ A Bash hook rejects heredocs containing an apostrophe: write files with the Writ
 - **Levels: the move was undone the same day** (owner: go forward from the day's starting point). Thoughtful `light`,
   Challenging `steady`, Extreme `heavy`, Insane `gap`, Relaxing the only counting level, as in ebaa964. Measured at 6x10,
   100 boards a level: while moved, Thoughtful took as many looks as Challenging; in the restored levels Insane is easier
-  than Extreme (it beats it 22% of the time), which is still open. The Daily was never touched.
-- The maker works by **recipe** (`light`, `steady`, `heavy`, `gap` in `overlaps.ts`), and `LEVEL_RECIPES` says which level uses
-  which. A recipe and its seed letter (t, c, e, i) must never change: old seeds rebuild from them (`OLD_SEEDS` in
+  than Extreme (it beats it 22% of the time), which benchmark 2 fixed (74%). The Daily was never touched.
+- The maker works by **recipe** (in `overlaps.ts`), and `LEVEL_RECIPES` says which level uses
+  which. A recipe and its seed letter (t, c, e, i, and now p, q, r, s) must never change: old seeds rebuild from them (`OLD_SEEDS` in
   `tests/overlap-levels.test.ts`). To move the levels again, change only `LEVEL_RECIPES` and `RECIPE_LEVELS`.
 - Best times saved while moved (`bands: 2`) get their names back on load (`undoMovedLevels` in `scores.ts`), and saved games
   take the level of their seed's recipe.
@@ -191,17 +223,6 @@ Committed and deployed in ebaa964.
 - Level cards are built from `TAF_LEVELS`, so Insane shows up on its own; `#taf-level-list` is now 5 columns on wide
   screens. README and the tour text updated.
 
-## Next session: start here
-
-More feedback from Tally (a player), which the owner relays. Nothing is half done: the code on `main` is what is
-live, and no server was left running.
-
-- Work in small batches: fix and test one item, commit it, then push and deploy together. Budget is tight.
-- Work natively, no sub-agents, one heavy job at a time. Port 5173 may be another project's server: leave it alone.
-- If Tally reports an animation, ask which one, or turn on Describe animations (Settings, Accessibility): the caption
-  differs for most variants. Pin it in a test with `pinShuffle` or `pinWin`.
-- Start puzzle now animates, so a test that measures tiles after it must wait for `#board` to lose `is-settling`.
-
 ## Session 2026-12-17, second half: animations
 
 The owner's batch, all in one release:
@@ -273,7 +294,7 @@ same (`sideBadges`); other machines pick one each time they are drawn.
 
 ## Open items
 
-1. Tally's next items: the owner relays them at the start of the next session.
+1. What waits for the owner: see the top of this file.
 2. Listen to the new sounds on a real device (goat, horses, yell, biplane engines, trumpet): only their levels were measured.
 3. Not looked at on screen: the variants of Flying tiles, and of the Tile wave and Picture reveal wins (tests only).
 
