@@ -1434,7 +1434,7 @@ test('Play holds the play controls, and Accessibility starts closed', async ({
 test('the animation tour numbers every animation and leaves the board alone', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  // The tour is switched off in the game (TOUR_ON); this keeps it working for the next review.
+  // On here whatever TOUR_ON says, so the tour keeps working between reviews.
   await page.addInitScript(() => {
     (window as { mowzerTour?: boolean }).mowzerTour = true;
   });
@@ -1475,6 +1475,10 @@ test('the animation tour numbers every animation and leaves the board alone', as
 });
 
 test('the tile icon opens About, with a note, Exit game and Close', async ({ page }) => {
+  // Off here whatever TOUR_ON says: the animation tour borrows the icon.
+  await page.addInitScript(() => {
+    (window as { mowzerTour?: boolean }).mowzerTour = false;
+  });
   await openGame(page);
   const about = page.locator('#about-button');
   await about.click();
@@ -1611,6 +1615,16 @@ test('under the sea for the holidays: presents on the board and a coral tree for
   await expect(win.locator('.reef-tree')).toHaveCount(1);
   await expect(win.locator('.reef-folk')).toHaveCount(3);
   await expect(win.locator('.reef-starfish')).toHaveCount(1);
+  // The tree is a rock of Christmas tree worms, each in its own tube hole, all of it on screen.
+  const worms = await win.locator('.reef-tree .worm-hole > .worm').count();
+  expect(worms).toBeGreaterThanOrEqual(9);
+  expect(worms).toBeLessThanOrEqual(16);
+  const rock = await win.locator('.reef-tree').evaluate((tree) => {
+    const { left, width } = (tree as HTMLElement).style;
+    return { left: parseFloat(left), right: parseFloat(left) + parseFloat(width) };
+  });
+  expect(rock.left).toBeGreaterThanOrEqual(0);
+  expect(rock.right).toBeLessThanOrEqual(page.viewportSize()!.width);
   expect(errors).toEqual([]);
 });
 

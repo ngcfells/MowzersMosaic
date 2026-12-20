@@ -17,9 +17,14 @@ No server was left running.
 The bookmark dialog (Set Bookmark, Go to Bookmark, Cancel) was asked for again from a screenshot of an older version; it has been
 in since `42ed7f1`, so nothing was changed.
 
-**Closed 2026-12-19:** the owner tried the Insane levels on a phone and the waits seemed fine. The animation tour is switched
-off, so the corner icon opens About again. The owner may want it back when animations are added: set `TOUR_ON` to true in
-`src/ui/animation-tour.ts`. Its test turns it on by itself, so it stays working.
+**Closed 2026-12-19:** the owner tried the Insane levels on a phone and the waits seemed fine.
+
+**The animation tour is ON** (owner, 2026-12-19, to review the worm rock): the corner icon plays animations and does not open About.
+Turn it off when the owner says so: `TOUR_ON` in `src/ui/animation-tour.ts`. The tests set it themselves, so either value passes.
+
+**Worm rock** (2026-12-19, `src/ui/worm-rock.ts`, holiday win `reef-tree`): the coral tree is now a tree-shaped coral rock with 12
+Christmas tree worms that duck as the starfish passes and lands, then bloom. It runs 8 s (`REEF_TREE_MS`). `planWormRock` and
+`starFlight` are pure and tested. Not yet seen on a real phone, and nobody has listened to its sounds.
 
 **Worth telling the owner if they ask:** best times set before benchmark 2 stay under the same level names, so old Insane times
 were set on easier boards.
@@ -125,7 +130,7 @@ A Bash hook rejects heredocs containing an apostrophe: write files with the Writ
 - **Saucers**: in `landing` a cow is rare (`LANDING_COW_CHANCE`), and the pilot ducks, climbs out, meows and goes back (`landingTimes`), so it is never
   in two places. In `cows`, `goats`, `horses` and `people` each saucer takes one to three (`HERD_KINDS`).
 - **The crab on the shell** sits still, and at the three-way cheer the sea folk stand with even gaps, so nobody hops on anybody.
-- **Animation tour, now off** (`TOUR_ON` in `src/ui/animation-tour.ts`): when on, the corner icon plays the next animation over the board, with its
+- **Animation tour** (`TOUR_ON` in `src/ui/animation-tour.ts`): when on, the corner icon plays the next animation over the board, with its
   number in a label over the name. The owner reviews animations by these numbers; they are places in `variants.ts`, so adding or
   removing a variant shifts the ones after it. While it is on, the icon does not open About (nor its Exit game). The
   file's header says how to take it out.

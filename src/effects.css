@@ -2993,6 +2993,50 @@
   z-index: 6;
 }
 
+.reef-starfish svg {
+  position: relative;
+}
+
+/* The light round the starfish once it is the star on top. */
+.reef-star-glow {
+  position: absolute;
+  inset: -65%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgb(255 246 200 / 0.9),
+    rgb(255 216 120 / 0.42) 34%,
+    rgb(255 216 120 / 0) 68%
+  );
+}
+
+/*
+ * The worm rock (src/ui/worm-rock.ts). Each worm's box ends at the rim of its tube hole and
+ * cuts the worm off there, so a worm that sinks goes into the rock, not down over it.
+ */
+.worm-hole {
+  position: absolute;
+  overflow: hidden;
+}
+
+.worm {
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 100%;
+}
+
+/* The worms' coloured light when they bloom, behind them and over the rock. */
+.worm-glow {
+  position: absolute;
+  inset: 0;
+}
+
+/* A glint on a worm's tip as it blooms: unseen until then. */
+.worm-twinkle {
+  position: absolute;
+  opacity: 0;
+}
+
 .reef-note {
   z-index: 6;
   display: grid;

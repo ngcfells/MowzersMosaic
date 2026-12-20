@@ -1,6 +1,6 @@
 /**
- * A way to look through every animation by number, for the review of them. OFF for now: set
- * TOUR_ON to true to bring it back when new animations need a review.
+ * A way to look through every animation by number, for the review of them. ON for
+ * now: set TOUR_ON to false when the review is over, and the icon opens About again.
  *
  * While it is on, the icon in the top corner plays the next animation over the board in play,
  * which is put back as it was. A label over the game's name gives the animation's number, so it
@@ -64,7 +64,7 @@ export const TOUR_PICTURE: Puzzle = {
 const PLACE_KEY = 'mosaic-plus-animation-tour';
 
 /** The switch: true gives the corner icon to the tour, false lets it open About. */
-const TOUR_ON = false;
+const TOUR_ON: boolean = true;
 
 /** Tests choose either one, whatever the switch says, with window.mowzerTour. */
 export function tourIsOn(): boolean {

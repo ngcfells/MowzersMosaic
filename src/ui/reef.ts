@@ -10,8 +10,8 @@
  * Every animation comes with each of them alone, each pair, and all three together:
  * for a new puzzle (the tiles they pass float up and away) and for a win (they come
  * out to cheer while bubbles, fish and beams of light do the sparkling). For the
- * holidays they wear Santa hats: they pull a load of presents over the board, trim a
- * coral Christmas tree, or sing carols.
+ * holidays they wear Santa hats: they pull a load of presents over the board, put a
+ * starfish on top of a rock of Christmas tree worms (`worm-rock.ts`), or sing carols.
  *
  * Planners are pure (stage and random source in, timings out) so they can be tested.
  */
@@ -23,6 +23,7 @@ import { claimNearest } from './flight';
 import { animate, fixedBox, heldFrames, tileCopy, type SceneStage } from './scenes';
 import type { Box, Size } from './sweep';
 import type { ShuffleVariant, WinVariant } from './variants';
+import { ROCK, buildStarfish, buildWormRock, planWormRock, starFlight } from './worm-rock';
 
 type Random = () => number;
 interface TimedPoint {
@@ -38,6 +39,8 @@ export type ReefHolidayWin = 'reef-tree' | 'reef-carols';
 
 export const REEF_MS = 6400;
 export const REEF_WIN_MS = 7000;
+/** The worm rock runs a second longer: the worms unfurl, duck twice and bloom. */
+export const REEF_TREE_MS = 8000;
 export const REEF_SLEIGH_MS = 6400;
 
 /** The pictures, and where on each a Santa hat sits (its brim's middle, as shares). */
@@ -765,30 +768,19 @@ export function playReefWin(layer: HTMLElement, view: Size, play: (sound: SceneS
   }
 }
 
-const TREE_SVG =
-  '<svg viewBox="0 0 120 170" aria-hidden="true" focusable="false">' +
-  '<path d="M44 150 L76 150 L82 168 L38 168 Z" fill="#8a6a54" stroke="#4b3626" stroke-width="2"/>' +
-  '<path d="M60 18 L104 150 Q60 160 16 150 Z" fill="#2f7a46" stroke="#1d4f2d" stroke-width="2.5" stroke-linejoin="round"/>' +
-  '<path d="M60 40 Q40 70 26 120 M60 40 Q80 70 94 120 M60 70 Q50 100 44 140 M60 70 Q70 100 76 140" fill="none" stroke="#3f9a57" stroke-width="4" stroke-linecap="round"/>' +
-  '<path d="M34 92 Q60 104 88 90 M26 124 Q60 138 96 122" fill="none" stroke="#f2ead8" stroke-width="3" stroke-dasharray="1 6" stroke-linecap="round"/>' +
-  '<g class="reef-baubles">' +
-  '<circle cx="48" cy="80" r="5" fill="#e45c6a"/><circle cx="72" cy="98" r="5" fill="#f2c14e"/><circle cx="40" cy="118" r="5.5" fill="#4b76b5"/>' +
-  '<circle cx="80" cy="130" r="5.5" fill="#e8748f"/><circle cx="60" cy="58" r="4.5" fill="#f19a5b"/><circle cx="58" cy="134" r="5" fill="#b66bd1"/>' +
-  '</g></svg>';
-
-const STARFISH_SVG =
-  '<svg viewBox="0 0 60 60" aria-hidden="true" focusable="false">' +
-  '<path d="M30 3 L37 22 L57 23 L41 35 L47 55 L30 43 L13 55 L19 35 L3 23 L23 22 Z" fill="#f19a3b" stroke="#a2541c" stroke-width="2.5" stroke-linejoin="round"/>' +
-  '<circle cx="30" cy="18" r="1.8" fill="#ffd9a8"/><circle cx="42" cy="28" r="1.8" fill="#ffd9a8"/><circle cx="18" cy="28" r="1.8" fill="#ffd9a8"/><circle cx="36" cy="42" r="1.8" fill="#ffd9a8"/><circle cx="24" cy="42" r="1.8" fill="#ffd9a8"/>' +
-  '</svg>';
+/** The starfish's float from the snail cat's paw to the tip of the rock. */
+const STAR_FLIGHT_MS = 1900;
 
 /**
  * Where everyone stands round the tree: grumpy crab, snail cat, tree, pearl crab. The tree is
  * in the middle when there is room; on a narrow screen it moves over and all of them shrink,
- * so nobody is off the edge. `foot` is the width of the tree's skirt, without its empty corners.
+ * so nobody is off the edge. `foot` is the width the others keep clear of: the rock's skirt,
+ * less its outermost lobes, which they may stand a little in front of.
  */
 export function treeRow(view: Size, wanted: number): { unit: number; treeWidth: number; treeHeight: number; treeX: number; spots: Record<SeaFolk, number> } {
-  const treeWidth = Math.min(clamp(view.height * 0.55, 180, 520) * (120 / 170), view.width * 0.42);
+  // On a phone held sideways the sea is very low: there the rock gives up its least height, so the star clears the top bar.
+  const least = Math.min(180, view.height * 0.66);
+  const treeWidth = Math.min(clamp(view.height * 0.62, least, 560) * (ROCK.width / ROCK.height), view.width * 0.42);
   const foot = treeWidth * 0.76;
   const { grumpy, snail, pearl } = SEA_FOLK;
   const shares = grumpy.width + snail.width + pearl.width;
@@ -803,7 +795,7 @@ export function treeRow(view: Size, wanted: number): { unit: number; treeWidth: 
   return {
     unit,
     treeWidth,
-    treeHeight: treeWidth * (170 / 120),
+    treeHeight: treeWidth * (ROCK.height / ROCK.width),
     treeX,
     spots: {
       snail: snailX,
@@ -813,57 +805,93 @@ export function treeRow(view: Size, wanted: number): { unit: number; treeWidth: 
   };
 }
 
-/** The holiday wins under the sea: trimming a coral tree, or carols with bubbles for notes. */
+/** The holiday wins under the sea: a star for the Christmas tree worm rock, or carols with bubbles for notes. */
 export function playReefHoliday(layer: HTMLElement, view: Size, play: (sound: SceneSound) => void, random: Random = Math.random, variant: ReefHolidayWin = 'reef-tree'): void {
   aboveSheet(layer, view, (sea) => buildReefHoliday(layer, sea, play, random, variant));
 }
 
 function buildReefHoliday(layer: HTMLElement, view: Size, play: (sound: SceneSound) => void, random: Random, variant: ReefHolidayWin): void {
-  const duration = REEF_WIN_MS;
+  const duration = variant === 'reef-tree' ? REEF_TREE_MS : REEF_WIN_MS;
   seaOverView(layer, view, duration, random, true);
   const cast = cheerPaths(['grumpy', 'snail', 'pearl'], view, random, duration, true);
   if (variant === 'reef-tree') {
     const row = treeRow(view, cast[0]!.width / SEA_FOLK[cast[0]!.folk].width);
     const { treeWidth, treeHeight, treeX } = row;
     for (const one of cast) one.width = row.unit * SEA_FOLK[one.folk].width;
-    const tree = fixedBox('reef-tree', treeX, view.height - treeHeight / 2 - 4, treeWidth, treeHeight);
-    tree.innerHTML = TREE_SVG;
-    layer.append(tree);
-    animate(tree, [{ opacity: 0, transform: 'scale(0.4)' }, { opacity: 1, transform: 'scale(1)', offset: 0.1 }, { opacity: 1, transform: 'scale(1)', offset: 0.95 }, { opacity: 0, transform: 'scale(1)' }], 0, duration);
-    const baubles = tree.querySelector('.reef-baubles');
-    if (baubles) animate(baubles, [{ opacity: 1 }, { opacity: 0.45 }, { opacity: 1 }], 0, 900, 'ease-in-out', Math.ceil(duration / 900));
-    // The snail cat stands by the tree, and the starfish rises from its shell to the top.
+    // The snail cat brings the starfish in on its raised paw, stops by the rock and lets it go.
     const snail = cast.find((one) => one.folk === 'snail')!;
     snail.path = walk(
       [
         { x: -snail.width, y: view.height - 8 },
-        { x: row.spots.snail, y: view.height - 8, pause: 3000 },
+        { x: row.spots.snail, y: view.height - 8, pause: duration - 2900 },
         { x: -snail.width, y: view.height - 8 },
       ],
       200,
       duration - 300,
     );
     snail.facing = 1;
-    const star = fixedBox('reef-starfish', 0, 0, treeWidth * 0.3, treeWidth * 0.3);
-    star.innerHTML = STARFISH_SVG;
-    layer.append(star);
-    const from = pointAt(snail.path, 2400);
-    const top = { x: treeX, y: view.height - treeHeight - 4 + treeWidth * 0.06 };
+    // Its raised paw is at the leading edge of its picture, seven tenths of its width up.
+    const paw = (at: number) => {
+      const spot = pointAt(snail.path, at);
+      return { at, x: spot.x + snail.width * 0.47, y: spot.y - snail.width * 0.71 };
+    };
+    const tossed = snail.path[1]!.at + 350;
+    const lands = tossed + STAR_FLIGHT_MS;
+
+    const treeTop = view.height - treeHeight - 4;
+    const tree = fixedBox('reef-tree', treeX, treeTop + treeHeight / 2, treeWidth, treeHeight);
+    layer.append(tree);
+    // The rock grows up from the sea floor, gives a little as the starfish lands, and fades at the end.
     animate(
-      star,
+      tree,
       [
-        { transform: `translate(${from.x.toFixed(0)}px, ${(from.y - snail.width * 0.8).toFixed(0)}px) rotate(0deg) scale(0.5)`, opacity: 0 },
-        { transform: `translate(${from.x.toFixed(0)}px, ${(from.y - snail.width * 0.8).toFixed(0)}px) rotate(0deg) scale(0.5)`, opacity: 1, offset: 0.05 },
-        { transform: `translate(${lerp(from.x, top.x, 0.5).toFixed(0)}px, ${(top.y - treeHeight * 0.25).toFixed(0)}px) rotate(360deg) scale(1)`, opacity: 1, offset: 0.3 },
-        { transform: `translate(${top.x.toFixed(0)}px, ${top.y.toFixed(0)}px) rotate(720deg) scale(1)`, opacity: 1, offset: 0.45 },
-        { transform: `translate(${top.x.toFixed(0)}px, ${top.y.toFixed(0)}px) rotate(720deg) scale(1.15)`, opacity: 1, offset: 0.6 },
-        { transform: `translate(${top.x.toFixed(0)}px, ${top.y.toFixed(0)}px) rotate(720deg) scale(1)`, opacity: 1, offset: 0.94 },
-        { transform: `translate(${top.x.toFixed(0)}px, ${top.y.toFixed(0)}px) rotate(720deg) scale(1)`, opacity: 0 },
+        { opacity: 0, transform: 'scale(0.4)' },
+        { opacity: 1, transform: 'scale(1)', offset: 0.08 },
+        { opacity: 1, transform: 'scale(1)', offset: lands / duration },
+        { opacity: 1, transform: 'scale(1.016, 0.984)', offset: (lands + 90) / duration },
+        { opacity: 1, transform: 'scale(1)', offset: (lands + 280) / duration },
+        { opacity: 1, transform: 'scale(1)', offset: 0.95 },
+        { opacity: 0, transform: 'scale(1)' },
       ],
-      2400,
-      duration - 2400,
-      'ease-in-out',
+      0,
+      duration,
     );
+    // The worms duck as the starfish passes, so its way is planned in the rock's own units.
+    const scale = treeWidth / ROCK.width;
+    const rockLeft = treeX - treeWidth / 2;
+    const hand = paw(tossed);
+    const flight = starFlight({ x: (hand.x - rockLeft) / scale, y: (hand.y - treeTop) / scale }, tossed, lands);
+    const plan = planWormRock(random, { star: flight, lands, duration });
+    buildWormRock(tree, plan, duration);
+
+    const size = treeWidth * 0.32;
+    const star = fixedBox('reef-starfish', 0, 0, size, size);
+    layer.append(star);
+    const tip = { x: treeX, y: treeTop + ROCK.starY * scale };
+    buildStarfish(star, {
+      carried: [paw(snail.path[0]!.at), paw(snail.path[1]!.at), hand],
+      flight: flight.map((point) => ({ at: point.at, x: rockLeft + point.x * scale, y: treeTop + point.y * scale })),
+      bloomed: plan.bloomed,
+      size,
+      duration,
+    });
+    // The landing knocks a few bubbles loose from the tip.
+    for (let index = 0; index < 6; index += 1) {
+      const wide = 4 + random() * 6;
+      const bubble = fixedBox('reef-bubble', tip.x + (random() - 0.5) * size * 0.9, tip.y + size * 0.15, wide, wide);
+      layer.append(bubble);
+      animate(
+        bubble,
+        [
+          { transform: 'translate(0, 0)', opacity: 0 },
+          { opacity: 0.9, offset: 0.15 },
+          { transform: `translate(${((random() - 0.5) * 30).toFixed(0)}px, ${(-treeHeight * (0.2 + random() * 0.2)).toFixed(0)}px)`, opacity: 0 },
+        ],
+        lands + index * 45,
+        900 + random() * 400,
+        'ease-out',
+      );
+    }
     // The crabs keep to either side of the tree.
     for (const one of cast) {
       if (one.folk === 'snail' || one.ridesOn !== null) continue;
@@ -877,7 +905,8 @@ function buildReefHoliday(layer: HTMLElement, view: Size, play: (sound: SceneSou
       stops.push({ x: enter, y: view.height - 8 });
       one.path = walk(stops, 300, duration - 300);
     }
-    window.setTimeout(() => play('pop'), 3600);
+    window.setTimeout(() => play('pop'), lands);
+    window.setTimeout(() => play('bubble'), plan.blooms);
   } else {
     // Carols: notes rise like bubbles from each singer.
     for (const [index, one] of cast.entries()) {

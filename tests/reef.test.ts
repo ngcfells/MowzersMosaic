@@ -114,6 +114,13 @@ describe('the holiday tree', () => {
     }
     expect(treeRow({ width: 1920, height: 900 }, 230).treeX).toBe(960);
   });
+
+  it('leaves room over the rock for the star, also on a phone held sideways', () => {
+    for (const height of [128, 150, 172, 260, 412, 900]) {
+      const { treeHeight } = treeRow({ width: 812, height }, 150);
+      expect(treeHeight).toBeLessThanOrEqual(height * 0.7);
+    }
+  });
 });
 
 describe('three to cheer', () => {

@@ -1046,7 +1046,7 @@ export class MosaicApp {
       });
     }
 
-    // Animation tour (off, see TOUR_ON): the icon plays the next animation instead of opening About.
+    // Animation tour (see TOUR_ON): the icon plays the next animation instead of opening About.
     if (tourIsOn()) {
       startAnimationTour(this.aboutButton, document.querySelector<HTMLElement>('.brand-copy')!, {
         play: (stop) => this.previewAnimation(stop),
