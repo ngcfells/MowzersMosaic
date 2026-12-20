@@ -1,30 +1,42 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { requiredOverlaps } from '../scripts/audit/required';
-import { LEVEL_RECIPES, NEEDED_RANGES, fewestTouching } from '../src/game/overlaps';
+import { LEVEL_RECIPES, NEEDED_RANGES, TYPICAL_RANGES, fewestTouching, fewestTypicalTouching } from '../src/game/overlaps';
 import { LEVEL_TARGETS, TAF_LEVELS, generatePremiumBoard, replayPremiumBoard } from '../src/game/premium';
 import { seedTextFromNumber } from '../src/game/seeds';
 import { buildNeighborhoods } from '../src/game/solver';
+import { PLAYERS, PLAYER_SHARE, typicalOverlaps } from '../src/game/typical';
 
 /**
- * The owner's difficulty benchmark 2 (2026-12-19, docs/difficulty-benchmark-2.md). If one of these fails, the levels no
+ * The owner's difficulty benchmark 3 (2026-12-20, docs/difficulty-benchmark-3.md). If one of these fails, the levels no
  * longer make the benchmark boards. Do not update the files to make it pass unless the owner has set a new benchmark.
- * The boards of benchmark 1 must also keep opening from their seeds, because players have them.
+ * The boards of benchmarks 1 and 2 must also keep opening from their seeds, because players have them.
  */
 const readBoards = (file: string) => {
   const [, ...lines] = readFileSync(new URL(`../docs/${file}`, import.meta.url), 'utf8').trim().split(/\r?\n/);
   return lines.map((line) => {
     const parts = line.split(',');
     const [touching, gap, any] = parts.slice(10, 13).map(Number);
-    return { level: parts[0]!, start: Number(parts[1]), seed: parts[2]!, needed: { touching, gap, any }, board: parts.at(-1)! };
+    // Benchmark 3 adds what three players in four finish within, before the board.
+    const typical = parts.length >= 16 ? { touching: Number(parts[13]), gap: Number(parts[14]) } : null;
+    return { level: parts[0]!, start: Number(parts[1]), seed: parts[2]!, needed: { touching, gap, any }, typical, board: parts.at(-1)! };
   });
 };
-const rows = readBoards('difficulty-benchmark-2-small.csv');
+const rows = readBoards('difficulty-benchmark-3-small.csv');
 const text = (clues: number[]) => clues.map((clue) => (clue < 0 ? '.' : clue)).join('');
 
 describe('the difficulty benchmark', () => {
   it('keeps the rule of every level', () => {
-    expect(LEVEL_RECIPES).toEqual({ thoughtful: 'near', challenging: 'chain', extreme: 'bridge', insane: 'span' });
+    expect(LEVEL_RECIPES).toEqual({ thoughtful: 'ease', challenging: 'climb', extreme: 'stride', insane: 'summit' });
+    expect(TYPICAL_RANGES).toEqual({
+      ease: { low: 1, high: 2, gap: 0 },
+      climb: { low: 3, high: 4, gap: 0 },
+      stride: { low: 3, high: 6, gap: 1 },
+      summit: { low: 3, high: 10, gap: 2 },
+    });
+    expect([PLAYERS, PLAYER_SHARE]).toEqual([16, 0.75]);
+    expect([fewestTypicalTouching('summit', 6, 10), fewestTypicalTouching('summit', 6, 9), fewestTypicalTouching('climb', 6, 6)]).toEqual([3, 0, 3]);
+    // Benchmark 2's recipes never change: players have their seeds.
     expect(NEEDED_RANGES).toEqual({
       near: { low: 1, high: 2, gap: 0 },
       chain: { low: 3, high: 4, gap: 0 },
@@ -37,19 +49,21 @@ describe('the difficulty benchmark', () => {
 
   for (const [number, boards] of [
     [1, readBoards('difficulty-benchmark-small.csv')],
-    [2, rows],
+    [2, readBoards('difficulty-benchmark-2-small.csv')],
+    [3, rows],
   ] as const) {
     it(`rebuilds all 500 boards of benchmark ${number} from their seeds, needing the same overlaps`, () => {
       const neighborhoods = buildNeighborhoods(6, 10);
       expect(boards).toHaveLength(500);
-      for (const { level, seed, board, needed } of boards) {
+      for (const { level, seed, board, needed, typical } of boards) {
         const replay = replayPremiumBoard(seed);
         const { clues, solution } = replay.puzzle;
         expect(replay.level, seed).toBe(level);
         expect(text(clues), seed).toBe(board);
         expect(requiredOverlaps(clues, solution, 6, neighborhoods), seed).toEqual(needed);
+        if (typical) expect(typicalOverlaps(clues, 6, neighborhoods), seed).toEqual(typical);
       }
-    }, 120_000);
+    }, 180_000);
   }
 
   for (const level of TAF_LEVELS) {

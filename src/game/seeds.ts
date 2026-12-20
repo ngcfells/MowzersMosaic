@@ -28,6 +28,11 @@ const SEED_RECIPE_CODES: Record<OverlapRecipe, string> = {
   chain: 'q',
   bridge: 'r',
   span: 's',
+  // Benchmark 3. Not a to f (hex) or x (the size), so a seed always reads one way.
+  ease: 'u',
+  climb: 'v',
+  stride: 'w',
+  summit: 'y',
 };
 
 export function formatSeed(width: number, height: number, seed: string, recipe?: OverlapRecipe): string {
@@ -45,7 +50,7 @@ export interface ParsedSeed {
 /** Read "10x16#3a7f…" or "10x16e#3a7f…". Bare hex means a 10x16 board. */
 export function parseSeedText(text: string): ParsedSeed | null {
   const trimmed = text.trim().toLowerCase();
-  const match = /^(\d{1,2})x(\d{1,2})([tceipqrs]?)#([0-9a-f]{30})$/.exec(trimmed);
+  const match = /^(\d{1,2})x(\d{1,2})([tceipqrsuvwy]?)#([0-9a-f]{30})$/.exec(trimmed);
   if (match) {
     const width = Number(match[1]);
     const height = Number(match[2]);

@@ -1,5 +1,6 @@
 import { makeBoardFromSeedText, seedWords } from './mosaic-maker';
 import { neededOverlaps, type NeededOverlaps } from './needed';
+import { typicalOverlaps, type TypicalOverlaps } from './typical';
 import { sfc32, shuffle, type Random } from './random';
 import { buildNeighborhoods, CLEAR, FILLED, UNKNOWN, type Neighborhoods } from './solver';
 
@@ -33,7 +34,20 @@ import { buildNeighborhoods, CLEAR, FILLED, UNKNOWN, type Neighborhoods } from '
  */
 export type AuditRecipe = 'light' | 'steady' | 'heavy' | 'gap';
 export type NeededRecipe = 'near' | 'chain' | 'bridge' | 'span';
-export type OverlapRecipe = AuditRecipe | NeededRecipe;
+/** Benchmark 3's recipes: graded by ordinary players (typical.ts), not by the cleverest solve. */
+export type TypicalRecipe = 'ease' | 'climb' | 'stride' | 'summit';
+export type OverlapRecipe = AuditRecipe | NeededRecipe | TypicalRecipe;
+
+/**
+ * The overlaps three players in four finish a board of each benchmark 3 recipe within: touching from `low` to `high`,
+ * and exactly `gap` gap overlaps.
+ */
+export const TYPICAL_RANGES: Record<TypicalRecipe, { low: number; high: number; gap: number }> = {
+  ease: { low: 1, high: 2, gap: 0 },
+  climb: { low: 3, high: 4, gap: 0 },
+  stride: { low: 3, high: 6, gap: 1 },
+  summit: { low: 3, high: 10, gap: 2 },
+};
 
 /** The overlaps a board of each newer recipe needs: touching from `low` to `high`, and exactly `gap` gap overlaps. */
 export const NEEDED_RANGES: Record<NeededRecipe, { low: number; high: number; gap: number }> = {
@@ -58,12 +72,12 @@ export function fewestTouching(recipe: NeededRecipe, width: number, height: numb
 export type OverlapLevel = 'thoughtful' | 'challenging' | 'extreme' | 'insane';
 export const OVERLAP_LEVELS: readonly OverlapLevel[] = ['thoughtful', 'challenging', 'extreme', 'insane'];
 
-/** The recipe each level uses. */
+/** The recipe each level uses (benchmark 3, 2026-12-20; benchmark 2 used near, chain, bridge and span). */
 export const LEVEL_RECIPES: Record<OverlapLevel, OverlapRecipe> = {
-  thoughtful: 'near',
-  challenging: 'chain',
-  extreme: 'bridge',
-  insane: 'span',
+  thoughtful: 'ease',
+  challenging: 'climb',
+  extreme: 'stride',
+  insane: 'summit',
 };
 
 /** The level a recipe's boards are named for, for boards rebuilt from a seed. */
@@ -76,6 +90,10 @@ export const RECIPE_LEVELS: Record<OverlapRecipe, OverlapLevel> = {
   chain: 'challenging',
   bridge: 'extreme',
   span: 'insane',
+  ease: 'thoughtful',
+  climb: 'challenging',
+  stride: 'extreme',
+  summit: 'insane',
 };
 
 /** The audit's own rank names. They come from its spec and are not the levels players see. */
@@ -587,6 +605,50 @@ function makeNeededBoard(
 }
 
 const isNeededRecipe = (recipe: OverlapRecipe): recipe is NeededRecipe => recipe in NEEDED_RANGES;
+const isTypicalRecipe = (recipe: OverlapRecipe): recipe is TypicalRecipe => recipe in TYPICAL_RANGES;
+
+/** The fewest touching overlaps a benchmark 3 board must take three players in four. Small boards as fewestTouching. */
+export function fewestTypicalTouching(recipe: TypicalRecipe, width: number, height: number): number {
+  const { low, gap } = TYPICAL_RANGES[recipe];
+  return gap > 0 && width * height < ROOM_FOR_BOTH ? 0 : low;
+}
+
+/**
+ * A board for one of benchmark 3's recipes, built like makeNeededBoard but measured by ordinary players: hide clues
+ * in a shuffled order while three players in four stay inside the recipe's range; the gap overlaps come first.
+ */
+function makeTypicalBoard(
+  seedText: string,
+  recipe: TypicalRecipe,
+  width: number,
+  height: number,
+  neighborhoods: Neighborhoods,
+): OverlapBoard | null {
+  const { high, gap } = TYPICAL_RANGES[recipe];
+  const base = makeBoardFromSeedText(seedText, { width, height, aggressive: true }, neighborhoods);
+  const [a, b, c, d] = seedWords(seedText);
+  const random = sfc32(a ^ 0x7c3e9d15, b, c, d);
+  const clues = base.clues.slice();
+  let typical: TypicalOverlaps = { touching: 0, gap: 0 };
+  const hide = (index: number, wanted: (now: TypicalOverlaps) => boolean): void => {
+    const old = clues[index] as number;
+    clues[index] = -1;
+    const now = typicalOverlaps(clues, width, neighborhoods, { touching: high, gap });
+    if (now && wanted(now)) typical = now;
+    else clues[index] = old;
+  };
+  const order = shuffle(clues.flatMap((clue, at) => (clue >= 0 ? [at] : [])), random);
+  for (const index of order) {
+    if (typical.gap === gap) break;
+    hide(index, (now) => now.gap > typical.gap);
+  }
+  for (const index of order) {
+    if (typical.gap === gap && typical.touching === high) break;
+    if ((clues[index] as number) >= 0) hide(index, (now) => now.gap === gap || gap === 0);
+  }
+  if (typical.gap !== gap || typical.touching < fewestTypicalTouching(recipe, width, height)) return null;
+  return { width, height, clues, filled: base.filled, clueCount: clues.filter((clue) => clue >= 0).length };
+}
 
 /**
  * Build one overlap board for a recipe from a seed text, or return null when this seed does not give one. The
@@ -600,6 +662,7 @@ export function makeOverlapBoard(
   neighborhoods: Neighborhoods = buildNeighborhoods(width, height),
 ): OverlapBoard | null {
   if (isNeededRecipe(recipe)) return makeNeededBoard(seedText, recipe, width, height, neighborhoods);
+  if (isTypicalRecipe(recipe)) return makeTypicalBoard(seedText, recipe, width, height, neighborhoods);
   const base = makeBoardFromSeedText(seedText, { width, height, aggressive: true }, neighborhoods);
   const solution = base.filled;
   const [a, b, c, d] = seedWords(seedText);

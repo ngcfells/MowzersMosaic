@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { requiredOverlaps } from '../scripts/audit/required';
 import { findNextHint } from '../src/game/hint';
 import { neededOverlaps } from '../src/game/needed';
+import { typicalOverlaps } from '../src/game/typical';
 import {
   OVERLAP_LEVELS,
   compareClues,
@@ -13,8 +14,9 @@ import { CELL_CLEAR, CELL_FILLED, GameState } from '../src/game/state';
 import { buildNeighborhoods, CLEAR, FILLED, UNKNOWN } from '../src/game/solver';
 
 const SEED = '3a7f5c1d9b2e4f60a8c6d2e4f0b1c3';
-const CODES: Record<OverlapLevel, string> = { thoughtful: 'p', challenging: 'q', extreme: 'r', insane: 's' };
-/** The overlaps a board of each level needs: fewest and most touching, and gap (owner, 2026-12-19). */
+const CODES: Record<OverlapLevel, string> = { thoughtful: 'u', challenging: 'v', extreme: 'w', insane: 'y' };
+/** The overlaps three ordinary players in four need on a board of each level: fewest and most touching, and gap
+ * (benchmark 3, owner, 2026-12-20). */
 const NEEDS: Record<OverlapLevel, { low: number; high: number; gap: number }> = {
   thoughtful: { low: 1, high: 2, gap: 0 },
   challenging: { low: 3, high: 4, gap: 0 },
@@ -90,14 +92,14 @@ describe('overlap levels on every size', () => {
         expect(board.fits).toBe(true);
         expect(board.level).toBe(level);
         expect(board.seedText).toMatch(new RegExp(`^${width}x${height}${CODES[level]}#[0-9a-f]{30}$`));
-        // Plain one-clue counting cannot finish it, and it needs the overlaps its level promises.
+        // Plain one-clue counting cannot finish it, and ordinary players need the overlaps its level promises.
         expect(board.report.solved).toBe(false);
         const { low, high, gap } = NEEDS[level];
-        const { clues, solution } = board.puzzle;
-        const needed = neededOverlaps(clues, solution, width, buildNeighborhoods(width, height), { gap, touching: high });
-        expect(needed?.gap).toBe(gap);
-        expect(needed?.touching).toBeGreaterThanOrEqual(low);
-        expect(needed?.touching).toBeLessThanOrEqual(high);
+        const { clues } = board.puzzle;
+        const typical = typicalOverlaps(clues, width, buildNeighborhoods(width, height));
+        expect(typical?.gap).toBe(gap);
+        expect(typical?.touching).toBeGreaterThanOrEqual(low);
+        expect(typical?.touching).toBeLessThanOrEqual(high);
         const replay = replayPremiumBoard(board.seedText);
         expect(replay.puzzle.clues).toEqual(board.puzzle.clues);
         expect(replay.puzzle.solution).toEqual(board.puzzle.solution);
@@ -110,9 +112,11 @@ describe('overlap levels on every size', () => {
     for (const level of ['extreme', 'insane'] as const) {
       const board = generatePremiumBoard({ level, width: 6, height: 6, seed: SEED, timeBudgetMs: 20_000 });
       const { high, gap } = NEEDS[level];
-      const { clues, solution } = board.puzzle;
+      const { clues } = board.puzzle;
       expect(board.fits).toBe(true);
-      expect(neededOverlaps(clues, solution, 6, buildNeighborhoods(6, 6), { gap, touching: high })?.gap).toBe(gap);
+      const typical = typicalOverlaps(clues, 6, buildNeighborhoods(6, 6));
+      expect(typical?.gap).toBe(gap);
+      expect(typical?.touching).toBeLessThanOrEqual(high);
       expect(replayPremiumBoard(board.seedText).puzzle.clues).toEqual(clues);
     }
   }, 60_000);
@@ -120,7 +124,8 @@ describe('overlap levels on every size', () => {
   it('counts the fewest overlaps the same as the exact search in scripts/audit', () => {
     const neighborhoods = buildNeighborhoods(6, 10);
     for (const level of OVERLAP_LEVELS) {
-      const { low, high, gap } = NEEDS[level];
+      // The cleverest solve can need fewer overlaps than ordinary players do, so only the most is checked here.
+      const { high, gap } = NEEDS[level];
       for (let index = 0; index < 8; index += 1) {
         const { clues, solution } = generatePremiumBoard({
           level,
@@ -134,10 +139,11 @@ describe('overlap levels on every size', () => {
           gap: exact.gap,
           touching: exact.touching,
         });
-        expect(exact.gap).toBe(gap);
-        expect(exact.touching).toBeGreaterThanOrEqual(low);
+        expect(exact.gap).toBeLessThanOrEqual(gap);
+        expect(exact.touching).toBeLessThanOrEqual(high);
         // One less than the board needs is not enough.
-        if (gap > 0) expect(neededOverlaps(clues, solution, 6, neighborhoods, { gap: gap - 1, touching: high })).toBeNull();
+        if (exact.gap > 0)
+          expect(neededOverlaps(clues, solution, 6, neighborhoods, { gap: exact.gap - 1, touching: high })).toBeNull();
       }
     }
   }, 120_000);
