@@ -554,7 +554,7 @@ test('daily mosaic opens a dated 10 by 16 board', async ({ page }) => {
   await expect(page.locator('.cell')).toHaveCount(160);
   const daily = await readPuzzle(page);
   expect(daily.daily).toBeTruthy();
-  // New puzzle leaves daily mode: same size, no daily label.
+  // New puzzle leaves daily mode, back to the board before it (10 by 16 here), no daily label.
   await page.locator('#new-puzzle-button').click();
   await expect(page.locator('#difficulty-label')).not.toContainText('Daily', { timeout: 30_000 });
   await expect(page.locator('.cell')).toHaveCount(160);
@@ -571,6 +571,30 @@ test('daily mosaic opens a dated 10 by 16 board', async ({ page }) => {
   await page.locator('#daily-puzzle-button').click();
   await expect(page.locator('#confirm-dialog')).toBeVisible();
   await page.locator('#confirm-cancel').click();
+});
+
+test('New puzzle after the daily goes back to the size and level played before it', async ({ page }) => {
+  await openGame(page);
+  await openPuzzleSize(page);
+  await page.locator('[data-difficulty="small"]').click();
+  await page.locator('[data-taf-level="thoughtful"]').click();
+  await page.locator('#start-puzzle-button').click();
+  const label = page.locator('#difficulty-label');
+  await expect(label).toHaveText('Small · Thoughtful', { timeout: 30_000 });
+  await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 30_000 });
+
+  // Opening the daily twice must not make the daily the board to go back to.
+  for (let time = 0; time < 2; time += 1) {
+    await page.locator('#daily-header-button').click();
+    await expect(label).toHaveText('Daily · 10×16', { timeout: 60_000 });
+    await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 30_000 });
+  }
+  // The app may be closed and opened again in between.
+  await page.reload();
+  await expect(label).toHaveText('Daily · 10×16');
+  await page.locator('#new-puzzle-button').click();
+  await expect(label).toHaveText('Small · Thoughtful', { timeout: 30_000 });
+  await expect(page.locator('.cell')).toHaveCount(60);
 });
 
 test('the first board is a random 10 by 16 hexadecimal board', async ({ page }) => {
@@ -617,6 +641,28 @@ test('the bookmark icon starts as the ribbon and can change to a star or flag', 
   await expect(select).toHaveValue('bookmark');
   await expect(icon).toHaveAttribute('viewBox', '0 0 24 24');
   await expect(icon.locator('> path')).toHaveAttribute('fill', 'currentColor');
+});
+
+test('the bookmark is as tall as the Undo and Redo buttons, whichever picture it has', async ({ page }) => {
+  await openGame(page);
+  const bounds = (selector: string) =>
+    page.locator(selector).evaluate((element) => {
+      const { top, bottom, left, right } = element.getBoundingClientRect();
+      return { top, bottom, left, right };
+    });
+  for (const picture of ['bookmark', 'star', 'flag']) {
+    await page.locator('#bookmark-icon').evaluate((select: HTMLSelectElement, value) => {
+      select.value = value;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    }, picture);
+    const undo = await bounds('#undo-button');
+    const redo = await bounds('#redo-button');
+    const shape = await bounds('#bookmark-button .bookmark-icon svg > path');
+    expect(Math.abs(shape.top - undo.top), `${picture} top`).toBeLessThan(1.5);
+    expect(Math.abs(shape.bottom - undo.bottom), `${picture} bottom`).toBeLessThan(1.5);
+    expect(shape.left, `${picture} clear of Undo`).toBeGreaterThan(undo.right);
+    expect(shape.right, `${picture} clear of Redo`).toBeLessThan(redo.left);
+  }
 });
 
 test('every way of pressing the bookmark offers to set it, go to it or cancel', async ({ page }) => {

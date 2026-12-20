@@ -119,6 +119,21 @@ export const THEME_PRESETS: ThemePreset[] = [
     },
   },
   {
+    // The owner's own palette, as picked in Make your mosaic.
+    id: 'green-t',
+    name: 'Green T',
+    theme: {
+      page: '#d4ebbc',
+      board: '#638249',
+      filled: '#141f00',
+      clear: '#fcfcff',
+      grid: '#ffffff',
+      accent: '#3b4a18',
+      numberMode: 'auto',
+      numberColor: '#ffffff',
+    },
+  },
+  {
     id: 'pine',
     name: 'Pine',
     theme: {

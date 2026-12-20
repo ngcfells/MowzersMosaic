@@ -25,8 +25,10 @@ import {
   dailyCompleteKey,
   dailyStreak,
   isDailyComplete,
+  loadBoardBeforeDaily,
   loadDailyDays,
   markDailyComplete,
+  rememberBoardBeforeDaily,
 } from '../game/daily';
 import { DAILY_BOARD } from '../game/daily-frozen';
 import { dateFromDayLabel } from '../game/dates';
@@ -2249,7 +2251,9 @@ export class MosaicApp {
 
   private paramsForCurrentGame(): GenerationParams | null {
     if (!this.game) return null;
-    const puzzle = this.game.puzzle;
+    // After the daily, New puzzle goes back to the kind of board played before it.
+    const puzzle = this.game.puzzle.daily ? loadBoardBeforeDaily() : this.game.puzzle;
+    if (!puzzle) return null;
     // A level board keeps its size and level, so New puzzle makes another like it.
     if (isTafLevel(puzzle.tafLevel)) {
       return levelParams(
@@ -2305,7 +2309,11 @@ export class MosaicApp {
       seed: dailySeed(today),
       daily: dailyLabel(today),
     };
-    const begin = () => this.startNewPuzzle(params);
+    const begin = () => {
+      const left = this.game?.puzzle;
+      if (left && !left.daily) rememberBoardBeforeDaily(left);
+      this.startNewPuzzle(params);
+    };
     this.difficultyDialog.close();
     const inProgress = this.shouldConfirmNew();
     if (isDailyComplete(today)) {
@@ -4719,7 +4727,7 @@ export class MosaicApp {
 
   /** Start a new board of the same size and settings, with the animation. */
   private newGame(): void {
-    // A daily has one seed for the day. New Game makes a fresh board of the same size.
+    // A daily has one seed for the day. New Game goes back to the size and level played before it.
     const params = this.paramsForCurrentGame() ?? generationParams(this.settings);
     const ready = this.takePrefetched(params);
     if (ready) this.startFromPuzzle(ready);

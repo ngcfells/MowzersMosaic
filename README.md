@@ -138,7 +138,7 @@ The puzzle menu picks a size and a level. The sizes follow the 10:16 phone ratio
 Target: WCAG 2.2 AA.
 
 - Atkinson Hyperlegible and large, bold tabular clue numbers.
-- Theme roles for page, unknown, filled, clear, grid, accent and numbers. Presets include green (Garden, Meadow, Pine), blue (Ocean, Nord, Fjord) and mixed teal palettes (Tide, Reef), plus Paper, Night and High Contrast.
+- Theme roles for page, unknown, filled, clear, grid, accent and numbers. Presets include green (Garden, Meadow, Green T, Pine), blue (Ocean, Nord, Fjord) and mixed teal palettes (Tide, Reef), plus Paper, Night and High Contrast.
 - 19 contrast ratio checks, including faded clue text on filled, clear and unknown squares, and warning numbers and borders on each of those states. They use **Clear** / **Not clear** labels. A theme with a failing essential pair cannot be saved. Auto-fix adjusts colors; High Contrast is the fallback.
 - Color is the main state cue. Screen-reader labels always state filled or clear. Optional **Tile marks** add a dot or × for sighted players, and the optional pattern adds texture.
 - Full keyboard play, a screen-reader grid with row and column counts, live cell announcements, focus return from dialogs, **Reduce Motion/Animations**, 44px controls, stable board tools, pinch zoom on touch screens, optional zoom buttons, zoom and pan. Pointer multi-select announces the number of squares changed. The decorative New puzzle animations are skipped when motion is reduced.

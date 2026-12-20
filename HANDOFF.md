@@ -26,6 +26,14 @@ Turn it off when the owner says so: `TOUR_ON` in `src/ui/animation-tour.ts`. The
 Christmas tree worms that duck as the starfish passes and lands, then bloom. It runs 8 s (`REEF_TREE_MS`). `planWormRock` and
 `starFlight` are pure and tested. Not yet seen on a real phone, and nobody has listened to its sounds.
 
+**Green T** (2026-12-19): a theme preset with the owner's own colours, after Meadow in `THEME_PRESETS`.
+
+**New puzzle after the daily** (2026-12-19) goes back to the size and level played before it (`rememberBoardBeforeDaily` in
+`daily.ts`), also after a reload. With nothing remembered it uses the saved size and level. The daily itself is untouched.
+
+**Bookmark size** (2026-12-19): the drawn ribbon, star or flag is as tall as the Undo and Redo buttons. Each picture has its own
+`--grow` and `--lift` in `layout.css`; a new picture needs its own, and a test in `features.spec.ts` measures them.
+
 **Worth telling the owner if they ask:** best times set before benchmark 2 stay under the same level names, so old Insane times
 were set on easier boards.
 
@@ -317,7 +325,7 @@ daily effect of the midnight change needs nothing.
 - 2026-12-19: Check costs one minute in a timed game, like Hint (`helpPenaltyMs` counts `hintsUsed` and
   `checksUsed`; the same marks checked again, or an empty board, are free). The wrong square flashes red, Hint and
   Check are the same size, and only one of the two panels is open at a time. The bookmark icon is 38 px,
-  and every way of pressing it opens one dialog: Set Bookmark, Go to Bookmark, Cancel.
+  (until later that day, see Bookmark size at the top) and every way of pressing it opens one dialog: Set Bookmark, Go to Bookmark, Cancel.
 - 2026-12-17, latest: hints are unlimited (was 3 a board). In a timed game (high scores on) the Hint button shows
   "+1 min" and each new hint adds one minute to the clock, the finish time, the saved score and the gallery time.
   Opening the same hint again and "Check your marks" stay free. The save keeps the time spent and `hintsUsed`

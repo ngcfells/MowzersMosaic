@@ -362,21 +362,43 @@ main {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  position: relative;
+  width: 54px;
   padding: 0 4px;
 }
 
+/* The drawn shape is as tall as the Undo and Redo buttons. It lies over the whole button, border
+   included, so it follows the row's height without stretching it. */
 .bookmark-icon {
-  display: inline-flex;
-  flex: none;
-  width: 38px;
-  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  inset: -2px;
   color: var(--ink);
   transition: color 160ms ease;
 }
 
+/* Each picture has some empty space round its shape: --grow makes up for it, --lift centres it. */
 .bookmark-icon .icon-svg {
-  width: 100%;
-  height: 100%;
+  --grow: 1.2;
+  --lift: -1.9%;
+  flex: none;
+  width: auto;
+  max-width: none;
+  height: calc(100% * var(--grow));
+  aspect-ratio: 1;
+  transform: translateY(var(--lift));
+}
+
+.bookmark-icon[data-icon='star'] .icon-svg {
+  --grow: 1.38;
+  --lift: 2.3%;
+}
+
+.bookmark-icon[data-icon='flag'] .icon-svg {
+  --grow: 1.06;
+  --lift: 0%;
 }
 
 /* On the bookmark: the accent colour. */

@@ -512,7 +512,7 @@ test('feedback and win effect settings update help and the win celebration', asy
 
 test('green and blue theme presets have no WCAG A/AA axe issues', async ({ page }) => {
   await openGame(page);
-  for (const id of ['meadow', 'pine', 'nord', 'fjord', 'tide', 'reef']) {
+  for (const id of ['meadow', 'green-t', 'pine', 'nord', 'fjord', 'tide', 'reef']) {
     await page.locator('#settings-button').click();
     await openSettingsSection(page, 'settings-theme-title');
     await page.locator(`#preset-strip [data-preset="${id}"]`).click();

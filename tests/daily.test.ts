@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BEFORE_DAILY_KEY,
   DAILY_COMPLETE_KEY,
   completedDailyKey,
   dailyCompleteKey,
   dailyStreak,
   isDailyComplete,
+  loadBoardBeforeDaily,
   loadDailyDays,
   markDailyComplete,
   recordDailyDay,
+  rememberBoardBeforeDaily,
 } from '../src/game/daily';
 
 function memoryStorage(): Pick<Storage, 'getItem' | 'setItem'> {
@@ -19,6 +22,28 @@ function memoryStorage(): Pick<Storage, 'getItem' | 'setItem'> {
     },
   };
 }
+
+describe('the board played before the daily', () => {
+  it('comes back with its size and level, and nothing else of the puzzle', () => {
+    const storage = memoryStorage();
+    expect(loadBoardBeforeDaily(storage)).toBeNull();
+    const board = { width: 6, height: 10, difficulty: 'small', clueRatio: 0.4, tafLevel: 'insane' } as const;
+    rememberBoardBeforeDaily({ ...board, solution: [1, 0] } as typeof board, storage);
+    expect(loadBoardBeforeDaily(storage)).toEqual(board);
+    expect(storage.getItem(BEFORE_DAILY_KEY)).not.toContain('solution');
+  });
+
+  it('is left out when the saved value makes no sense', () => {
+    const storage = memoryStorage();
+    const good = { width: 6, height: 10, difficulty: 'small', clueRatio: 0.4 };
+    for (const bad of [null, 7, { ...good, width: 900 }, { ...good, height: 2.5 }, { ...good, difficulty: 'x' }, { ...good, clueRatio: 0 }]) {
+      storage.setItem(BEFORE_DAILY_KEY, JSON.stringify(bad));
+      expect(loadBoardBeforeDaily(storage)).toBeNull();
+    }
+    storage.setItem(BEFORE_DAILY_KEY, JSON.stringify({ ...good, tafLevel: 'x' }));
+    expect(loadBoardBeforeDaily(storage)).toEqual(good);
+  });
+});
 
 describe('daily completion', () => {
   it('uses the player\'s own calendar day', () => {

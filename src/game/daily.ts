@@ -1,5 +1,7 @@
 import { localDayKey } from './dates';
 import { browserStorage, readJson, readText, writeJson, writeText } from './local-store';
+import { isTafLevel } from './taf-levels';
+import { MAX_BOARD_SIZE, MIN_BOARD_SIZE, isDifficultyId, type Puzzle } from './types';
 
 /**
  * The daily mosaic is the same board for every player on a calendar date, changing at each
@@ -10,6 +12,8 @@ export const DAILY_COMPLETE_KEY = 'mosaic-plus-daily-complete-v1';
 /** Every completed daily day, newest last, for the streak calendar. */
 export const DAILY_DAYS_KEY = 'mosaic-plus-daily-days-v1';
 export const MAX_DAILY_DAYS = 400;
+/** The kind of board that was in play when the daily was opened. */
+export const BEFORE_DAILY_KEY = 'mosaic-plus-before-daily-v1';
 const DAY_MS = 86_400_000;
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -74,6 +78,32 @@ export function recordDailyDay(
   // The streak is a nicety. A blocked store does not stop the game.
   writeJson(DAILY_DAYS_KEY, next, storage);
   return next;
+}
+
+/** What New puzzle needs to make another board like this one. */
+export type BoardKind = Pick<Puzzle, 'width' | 'height' | 'difficulty' | 'clueRatio' | 'tafLevel'>;
+
+/** Keeps the size and level being left for the daily, so New puzzle can go back to them. */
+export function rememberBoardBeforeDaily(
+  board: BoardKind,
+  storage: DailyStorage | null = browserStorage(),
+): void {
+  const { width, height, difficulty, clueRatio, tafLevel } = board;
+  writeJson(BEFORE_DAILY_KEY, { width, height, difficulty, clueRatio, tafLevel }, storage);
+}
+
+/** The kind of board played before the daily, or null when there is none or it makes no sense. */
+export function loadBoardBeforeDaily(
+  storage: DailyStorage | null = browserStorage(),
+): BoardKind | null {
+  const saved = readJson(BEFORE_DAILY_KEY, storage);
+  if (!saved || typeof saved !== 'object') return null;
+  const { width, height, difficulty, clueRatio, tafLevel } = saved as Record<string, unknown>;
+  const isSide = (value: unknown): value is number =>
+    Number.isInteger(value) && (value as number) >= MIN_BOARD_SIZE && (value as number) <= MAX_BOARD_SIZE;
+  if (!isSide(width) || !isSide(height) || !isDifficultyId(difficulty)) return null;
+  if (typeof clueRatio !== 'number' || !(clueRatio > 0 && clueRatio <= 1)) return null;
+  return { width, height, difficulty, clueRatio, ...(isTafLevel(tafLevel) ? { tafLevel } : {}) };
 }
 
 function dayNumber(key: string): number | null {
