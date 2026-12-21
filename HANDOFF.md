@@ -1,4 +1,4 @@
-# Mowzer’s Mosaic: handoff (2026-12-21, latest: difficulty benchmark 4 installed)
+# Mowzer’s Mosaic: handoff (2026-12-21, latest: benchmark 4, random hints, scenes sized to the squares)
 
 ## Latest on 2026-12-21: difficulty benchmark 4 (owner set it)
 
@@ -15,8 +15,17 @@
   steps, else touching comparisons, else gap ones, else a what-if), and a different one from those shown since the board
   last changed while there is one. A different hint counts as a new hint (+1 min when timed); the only hint shown again
   is free. `findHintChoices`, `pickHint`, `hintKey` in `hint.ts`; `findNextHint` stays for the audit scripts.
-- **Animation scaling per board size (owner approved, all sizes):** the new-puzzle scenes sized their characters from
-  board width with px clamps tuned on Large. Standard from now on: size anything that touches the board in cells.
+- **Animation scaling per board size (owner approved, all sizes, built):** the new-puzzle scenes sized their characters
+  from board width with px limits tuned on Large, so on Small and Medium they looked small against the squares. Now the
+  stage carries `scale` = `sceneScale(columns)` = 10 / columns (Large 1, Medium 1.25, Small 1.67, Extra large 0.83;
+  custom held to 0.5-1.8). Every actor size and its px limits are multiplied by it, and actor counts tied to width are
+  divided by it (`scaledCount`), with caps so nothing outgrows the board. Large is unchanged exactly. Done in
+  sky-scenes (hot-air, sandbags, biplanes, helicopters), scenes (saucers, riders, tanks, mechs, blasts), hippos, crab,
+  cat-scenes, cat-toys, holiday sleigh, reef, battle, robot-arm, joust, leaf-gust cat, fish tank. Win effects (no
+  squares to match) are not scaled. Guard: `tests/scene-scale.test.ts` (each main actor stays within 0.8-1.25 of its
+  Large size per square at all four sizes). Checked by eye at all four sizes on a phone (hot-air, saucer, hippos, roomba).
+- **Standard for new animations:** anything that touches the board is sized with `scaleOf(stage)` (px limits too) and
+  counts with `scaledCount`; win effects stay sized to the screen; add the scene to `tests/scene-scale.test.ts`.
 
 ## Earlier on 2026-12-21 (owner)
 

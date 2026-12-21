@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import { planCrabScene } from '../src/ui/crab';
+import { planHippoScene } from '../src/ui/hippos';
+import { planRobotScene } from '../src/ui/robot-arm';
+import { LARGE_COLUMNS, planMechScene, planUfoScene, sceneScale, type SceneStage } from '../src/ui/scenes';
+import { planHotAirScene } from '../src/ui/sky-scenes';
+
+/**
+ * Scenes keep their size against the squares at every board size (owner, 2026-12-21): a balloon that is about two and a
+ * half squares wide on Large is about that on Small, Medium and Extra large too. Large itself does not change.
+ */
+const SIZES = [
+  [6, 10],
+  [8, 13],
+  [10, 16],
+  [12, 19],
+] as const;
+
+/** A board fitted to a phone 375 wide, as the game fits it: the squares shrink as the columns grow. */
+function phoneStage(columns: number, rows: number, scaled = true): SceneStage {
+  const left = 8;
+  const top = 90;
+  const size = 359 / columns;
+  const tiles = [];
+  for (let y = 0; y < rows; y += 1) {
+    for (let x = 0; x < columns; x += 1) tiles.push({ x: left + size * (x + 0.5), y: top + size * (y + 0.5), size });
+  }
+  return {
+    table: { left, top, right: left + columns * size, bottom: top + rows * size },
+    tiles,
+    view: { width: 375, height: 812 },
+    ...(scaled ? { scale: sceneScale(columns) } : {}),
+  };
+}
+
+const fixed = () => 0.37;
+
+/** Each planner, and the size of its main actor. */
+const ACTORS: Record<string, (stage: SceneStage) => number> = {
+  'hot-air balloon': (stage) => planHotAirScene(stage, fixed, 'lift-off').balloons[0]!.width,
+  saucer: (stage) => planUfoScene(stage, fixed, 'calm').ufos[0]!.size,
+  mech: (stage) => planMechScene(stage, fixed, 'duel').mechs[0].height,
+  hippo: (stage) => planHippoScene(stage, fixed, 'four').hippos[0]!.width,
+  crab: (stage) => planCrabScene(stage, fixed, 'grumpy').size,
+  robot: (stage) => planRobotScene(stage, fixed, 'stack').base.width,
+};
+
+describe('scene scale', () => {
+  it('is 1 on Large and follows the columns elsewhere', () => {
+    expect(sceneScale(LARGE_COLUMNS)).toBe(1);
+    expect(sceneScale(8)).toBe(1.25);
+    expect(sceneScale(6)).toBeCloseTo(1.667, 3);
+    expect(sceneScale(12)).toBeCloseTo(0.833, 3);
+    expect([sceneScale(30), sceneScale(5)]).toEqual([0.5, 1.8]);
+  });
+
+  for (const [name, measure] of Object.entries(ACTORS)) {
+    it(`keeps the ${name} the same size against the squares at every size`, () => {
+      const large = phoneStage(10, 16);
+      const perSquare = measure(large) / large.tiles[0]!.size;
+      // Large is as it always was.
+      expect(measure(large)).toBe(measure(phoneStage(10, 16, false)));
+      for (const [columns, rows] of SIZES) {
+        const stage = phoneStage(columns, rows);
+        const ratio = measure(stage) / stage.tiles[0]!.size;
+        expect(ratio / perSquare, `${columns}x${rows}`).toBeGreaterThan(0.8);
+        expect(ratio / perSquare, `${columns}x${rows}`).toBeLessThan(1.25);
+      }
+    });
+  }
+
+  it('sends fewer, bigger balloons over a board of big squares', () => {
+    expect(planHotAirScene(phoneStage(6, 10), fixed, 'lift-off').balloons.length).toBeLessThan(
+      planHotAirScene(phoneStage(10, 16), fixed, 'lift-off').balloons.length,
+    );
+  });
+});

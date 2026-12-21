@@ -78,13 +78,16 @@ export function planFishTank(
   variant: FishVariant = 'staggered',
   /** A computer's screen, where the fish are drawn a little larger. */
   roomy = false,
+  /** The board's scale (sceneScale in scenes.ts): the big fish keep their size against the squares. */
+  boardScale = 1,
 ): FishTankPlan {
   const width = Math.max(120, area.right - area.left);
   const height = Math.max(120, area.bottom - area.top);
   const duration = FISH_TANK_MS[variant];
   const fishes: TankFish[] = [];
   // The parade's fish and the shark are big already.
-  const scale = roomy && variant !== 'parade' && variant !== 'chase' ? ROOMY_SCALE : 1;
+  // The board's scale too (sceneScale), held at 1.5 so the biggest fish still fit a Small board.
+  const scale = (roomy && variant !== 'parade' && variant !== 'chase' ? ROOMY_SCALE : 1) * Math.min(boardScale, 1.5);
 
   /** One fish: `lane` is how far down the board it swims, 0 to 1. */
   const add = (

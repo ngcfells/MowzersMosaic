@@ -15,7 +15,7 @@
  */
 import type { SoundCue } from '../audio/engine';
 import { crewBadge } from './pets';
-import { animate, tileCopy, type SceneStage } from './scenes';
+import { scaleOf, animate, tileCopy, type SceneStage } from './scenes';
 import { clamp, lerp } from './sweep';
 import type { ShuffleVariant } from './variants';
 
@@ -262,12 +262,13 @@ export function planRobotScene(
   const side: 'left' | 'right' = random() < 0.5 ? 'left' : 'right';
   const tileSize = stage.tiles[0]?.size ?? 40;
 
-  const baseWidth = clamp(tileSize * 2.7, 86, 134);
+  const scale = scaleOf(stage);
+  const baseWidth = clamp(tileSize * 2.7, 86 * scale, 134 * scale);
   const baseHeight = baseWidth * (112 / 160);
-  const thickness = clamp(tileSize * 0.72, 18, 30);
-  const foreThickness = clamp(thickness * 0.86, 16, 27);
+  const thickness = clamp(tileSize * 0.72, 18 * scale, 30 * scale);
+  const foreThickness = clamp(thickness * 0.86, 16 * scale, 27 * scale);
   const gripOffset = tileSize * 0.8;
-  const hoverHeight = Math.max(tileSize * 1.75, 58);
+  const hoverHeight = Math.max(tileSize * 1.75, 58 * scale);
 
   const parkedX =
     side === 'left'

@@ -17,7 +17,7 @@
 import type { SoundCue } from '../audio/engine';
 import { tankFishElement, type TankFish } from './fish-tank';
 import { SEA_FOLK, gait, seaFolkElement, type SeaFolk } from './reef';
-import { animate, fixedBox, tileCopy, type SceneStage } from './scenes';
+import { scaleOf, animate, fixedBox, tileCopy, type SceneStage } from './scenes';
 import { clamp, type Box } from './sweep';
 import type { ShuffleVariant } from './variants';
 
@@ -93,7 +93,9 @@ export function planCrabScene(
   const { tiles, table } = stage;
   const box = waveBox(stage);
   const pair = variant === 'pair';
-  const full = clamp(Math.min(table.right - table.left, table.bottom - table.top) * 0.3, 78, 150);
+  const scale = scaleOf(stage);
+  const short = Math.min(table.right - table.left, table.bottom - table.top);
+  const full = Math.min(short * 0.45, clamp(short * 0.3 * scale, 78 * scale, 150 * scale));
   const size = pair ? full * 0.82 : full;
   const middle = (table.top + table.bottom) / 2;
   const spots = tiles.map((tile, index) => ({ tile, index }));

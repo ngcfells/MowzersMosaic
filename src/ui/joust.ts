@@ -24,12 +24,7 @@ import {
   type SceneKnock,
 } from './flight';
 import { LIVERIES, capybaraSvg, catKnightSvg, heraldBannerSvg } from './knights';
-import {
-  type SceneStage,
-  animate,
-  fixedBox,
-  suckTile,
-} from './scenes';
+import { scaleOf, type SceneStage, animate, fixedBox, suckTile } from './scenes';
 import type { ShuffleVariant } from './variants';
 
 type Random = () => number;
@@ -85,7 +80,11 @@ export function planJoustScene(
   const boardHeight = table.bottom - table.top;
   const vacuums = variant.startsWith('vacuum-');
   const tourney = variant === 'tourney' || variant === 'vacuum-tourney';
-  const width = clamp(boardWidth * (tourney ? 0.36 : 0.46), tourney ? 110 : 130, 250);
+  const scale = scaleOf(stage);
+  const width = Math.min(
+    boardWidth * 0.7,
+    clamp(boardWidth * (tourney ? 0.36 : 0.46) * scale, (tourney ? 110 : 130) * scale, 250 * scale),
+  );
   const height = width * KNIGHT_ASPECT;
   const middle = (board.left + board.right) / 2;
   const off = width;

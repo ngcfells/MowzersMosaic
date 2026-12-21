@@ -16,7 +16,7 @@ import type { SoundCue, VoiceCue } from '../audio/engine';
 import { clamp, lerp } from '../math';
 import { claimNearest } from './flight';
 import { CAT_FACES, catSideSvg, catSitSvg, robotVacuumSvg, snickerMouseSvg } from './pets';
-import { animate, fixedBox, heldFrames, knockTile, suckTile, tileCopy, type SceneStage, type SceneTile } from './scenes';
+import { scaleOf, animate, fixedBox, heldFrames, knockTile, suckTile, tileCopy, type SceneStage, type SceneTile } from './scenes';
 import type { ShuffleVariant } from './variants';
 
 type Random = () => number;
@@ -86,7 +86,9 @@ export function planRoombaScene(
   const box = stage.board ?? stage.table;
   const boardWidth = box.right - box.left;
   const boardHeight = box.bottom - box.top;
-  const width = clamp(Math.min(boardWidth, boardHeight) * 0.3, 70, 150);
+  const scale = scaleOf(stage);
+  const short = Math.min(boardWidth, boardHeight);
+  const width = Math.min(short * 0.45, clamp(short * 0.3 * scale, 70 * scale, 150 * scale));
   const height = width * VACUUM_ASPECT;
   const inset = { left: box.left + width * 0.45, right: box.right - width * 0.45, top: box.top + width * 0.5, bottom: box.bottom - height * 0.4 };
   const along = (share: number) => lerp(inset.left, inset.right, share);
@@ -295,7 +297,9 @@ export function planPerchScene(
   const box = stage.board ?? stage.table;
   const boardWidth = box.right - box.left;
   const boardHeight = box.bottom - box.top;
-  const size = clamp(Math.min(boardWidth, boardHeight) * 0.34, 70, 160);
+  const scale = scaleOf(stage);
+  const short = Math.min(boardWidth, boardHeight);
+  const size = Math.min(short * 0.5, clamp(short * 0.34 * scale, 70 * scale, 160 * scale));
   const taken = new Set<number>();
   const firstPaint = Math.floor(random() * CAT_FACES.length);
   const cats: Percher[] = [];

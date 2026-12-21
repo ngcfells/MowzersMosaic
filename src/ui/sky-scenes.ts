@@ -26,7 +26,7 @@ import {
 } from './flight';
 import { sideBadges } from './pets';
 import { planEngines } from './plane-engine';
-import { animate, fixedBox, tileCopy, type SceneStage, type SceneTile } from './scenes';
+import { animate, fixedBox, scaleOf, scaledCount, tileCopy, type SceneStage, type SceneTile } from './scenes';
 import type { ShuffleVariant } from './variants';
 
 type Random = () => number;
@@ -83,8 +83,10 @@ export function planHotAirScene(
   const width = table.right - table.left;
   const race = variant === 'race';
   const drifting = variant === 'sandbags';
-  const count = race ? 5 : drifting ? 3 : 4;
-  const size = clamp(width * (race ? 0.2 : 0.26), 58, race ? 110 : 150);
+  const scale = scaleOf(stage);
+  // Sized against the squares (sceneScale): fewer, bigger balloons on a board of big squares.
+  const count = scaledCount(race ? 5 : drifting ? 3 : 4, scale);
+  const size = clamp(width * (race ? 0.2 : 0.26) * scale, 58 * scale, (race ? 110 : 150) * scale);
   const tall = size * 1.5;
   const taken = new Set<number>();
   const balloons: Carrier[] = [];
@@ -318,7 +320,8 @@ export function playHotAirScene(
     flicker(frame, plan.duration);
   }
   for (const [index, bag] of plan.bags.entries()) {
-    const size = clamp((stage.tiles[0]?.size ?? 40) * 0.75, 18, 36);
+    const scale = scaleOf(stage);
+    const size = clamp((stage.tiles[0]?.size ?? 40) * 0.75, 18 * scale, 36 * scale);
     const element = fixedBox('scene-actor', bag.from.x, bag.from.y, size, size * 1.16);
     element.innerHTML = SANDBAG_SVG;
     layer.append(element);
@@ -431,7 +434,8 @@ export function planBiplaneScene(
   const { table, tiles, view } = stage;
   const width = table.right - table.left;
   const height = table.bottom - table.top;
-  const size = clamp(width * 0.34, 92, 190);
+  const scale = scaleOf(stage);
+  const size = clamp(width * 0.34 * scale, 92 * scale, 190 * scale);
   const off = size * 0.7;
   const radius = Math.min(height * 0.17, width * 0.2);
   const taken = new Set<number>();
@@ -640,7 +644,8 @@ export function planHelicopterScene(
   const table = stage.board ?? stage.table;
   const width = table.right - table.left;
   const height = table.bottom - table.top;
-  const size = clamp(width * 0.36, 96, 200);
+  const scale = scaleOf(stage);
+  const size = clamp(width * 0.36 * scale, 96 * scale, 200 * scale);
   const tall = size * HELICOPTER_ASPECT;
   const off = size * 0.8;
   const taken = new Set<number>();
@@ -651,7 +656,8 @@ export function planHelicopterScene(
   const firstPaint = Math.floor(random() * 4);
   const side = random() < 0.5 ? 1 : -1;
   const wash = variant === 'downwash';
-  const spots = wash ? [0.3, 0.7] : [0.26, 0.74, 0.5];
+  // Two big helicopters fill a board of big squares (sceneScale) as three do a Large one.
+  const spots = wash || scale > 1.4 ? [0.3, 0.7] : [0.26, 0.74, 0.5];
 
   for (const [index, spot] of spots.entries()) {
     const facing = (index % 2 === 0 ? side : -side) as 1 | -1;

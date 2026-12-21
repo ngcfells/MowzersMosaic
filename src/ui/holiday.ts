@@ -18,7 +18,7 @@ import type { SoundCue } from '../audio/engine';
 import { clamp, lerp } from '../math';
 import type { Size } from './sweep';
 import type { ShuffleVariant, WinVariant } from './variants';
-import { animate, fixedBox, tileCopy, type SceneStage } from './scenes';
+import { scaleOf, animate, fixedBox, tileCopy, type SceneStage } from './scenes';
 
 type Random = () => number;
 
@@ -115,7 +115,11 @@ export function planSleighScene(
   const height = table.bottom - table.top;
   // Two sleighs that cross are smaller and slower, so both can be followed.
   const crossing = variant === 'crossing';
-  const teamWidth = clampTo(width * (crossing ? 0.5 : 0.62), crossing ? 160 : 190, 420);
+  const scale = scaleOf(stage);
+  const teamWidth = Math.min(
+    view.width * 0.9,
+    clampTo(width * (crossing ? 0.5 : 0.62) * scale, (crossing ? 160 : 190) * scale, 420 * scale),
+  );
   const passMs = crossing ? CROSSING_PASS_MS : PASS_MS;
   const first: 'left' | 'right' = random() < 0.5 ? 'left' : 'right';
   const passes = [
@@ -136,7 +140,7 @@ export function planSleighScene(
     [below(passes[0]!), table.top + height * 0.55],
     [Math.max(below(passes[1]!), table.top + height * 0.55), table.bottom],
   ] as const;
-  const slots = clampTo(Math.round(width / 85), 4, 7);
+  const slots = clampTo(Math.round(width / 85 / scale), 3, 7);
   const taken = new Set<number>();
   const drops: PresentDrop[] = [];
 
@@ -369,7 +373,7 @@ export function playSleighScene(
   for (const drop of plan.drops) {
     const tile = stage.tiles[drop.tile];
     if (!tile) continue;
-    const size = clampTo(tile.size * 0.8, 18, 40);
+    const size = clampTo(tile.size * 0.8, 18 * scaleOf(stage), 40 * scaleOf(stage));
     const present = fixedBox(
       `present ${PRESENT_COLORS[drop.color] ?? 'is-red'}`,
       0,

@@ -98,10 +98,12 @@ export function planLeafGust(
   area: Box,
   random: () => number = Math.random,
   variant: GustVariant = 'leaves',
+  /** The board's scale (sceneScale in scenes.ts): the cat keeps its size against the squares. */
+  scale = 1,
 ): LeafGustPlan {
   if (variant === 'changing-wind') return changingWind(side, area, random);
   if (variant === 'whirlwind') return whirlwind(side, area, random);
-  if (variant === 'pounce') return pounce(side, area, random);
+  if (variant === 'pounce') return pounce(side, area, random, scale);
   const long = variant === 'blossom';
   const width = Math.max(120, area.right - area.left);
   const height = Math.max(120, area.bottom - area.top);
@@ -190,7 +192,7 @@ const LEAP_STEPS = 8;
  * A cat runs in with the wind, crouches with a wiggle, and leaps at a leaf three times. Each
  * time the leaf it was after lifts off on the wind just before its paws come down.
  */
-function pounce(side: 'left' | 'right', area: Box, random: () => number): LeafGustPlan {
+function pounce(side: 'left' | 'right', area: Box, random: () => number, scale: number): LeafGustPlan {
   const wind = planLeafGust(side, area, random);
   // The leaves keep coming for as long as the cat is chasing them.
   const gust = {
@@ -204,7 +206,7 @@ function pounce(side: 'left' | 'right', area: Box, random: () => number): LeafGu
   const width = Math.max(120, area.right - area.left);
   const height = Math.max(120, area.bottom - area.top);
   const toward = side === 'left' ? 1 : -1;
-  const size = clamp(width * 0.3, 76, 150);
+  const size = Math.min(height * 0.45, clamp(width * 0.3 * scale, 76 * scale, 150 * scale));
   const ground = area.top + height * 0.66;
   const across = (share: number) => (side === 'left' ? area.left + share * width : area.right - share * width);
   const path: GustCatPoint[] = [];

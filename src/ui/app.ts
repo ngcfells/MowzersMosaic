@@ -111,7 +111,7 @@ import {
 import { formatSeed, parseSeedText } from '../game/seeds';
 import { planCatArms, planSneakyPaw, showSmack } from './cat-arm';
 import { ScreenWake } from './wake-lock';
-import { type SceneStage, MOO_MS, fadeSmokeScreen } from './scenes';
+import { type SceneStage, LARGE_COLUMNS, MOO_MS, fadeSmokeScreen, sceneScale } from './scenes';
 import { boardGameFits } from './board-games';
 import { type SceneKind, SCENES, isSceneKind } from './scene-list';
 import { byId } from './dom';
@@ -2696,10 +2696,10 @@ export class MosaicApp {
     // The gust draws its own weather, the fish tank its own water, each with its own sounds
     // and its own length.
     const gust =
-      kind === 'gust' ? planLeafGust(side, area, Math.random, variant as ShuffleVariant<'gust'>) : null;
+      kind === 'gust' ? planLeafGust(side, area, Math.random, variant as ShuffleVariant<'gust'>, sceneScale(this.game?.puzzle.width ?? LARGE_COLUMNS)) : null;
     const tank =
       kind === 'fish'
-        ? planFishTank(side, area, Math.random, variant as ShuffleVariant<'fish'>, Math.min(view.width, view.height) >= 600)
+        ? planFishTank(side, area, Math.random, variant as ShuffleVariant<'fish'>, Math.min(view.width, view.height) >= 600, sceneScale(this.game?.puzzle.width ?? LARGE_COLUMNS))
         : null;
     const armsDone = Math.max(0, ...actors.map((actor) => actor.start + actor.duration));
     const total = Math.max(SHUFFLE_MS, gust?.duration ?? 0, tank?.duration ?? 0, armsDone + 100);
@@ -2779,7 +2779,13 @@ export class MosaicApp {
       cells.push(cell);
       tiles.push({ x: box.left + box.width / 2, y: box.top + box.height / 2, size: box.width });
     }
-    const stage: SceneStage = { table, tiles, view, board: this.visibleBoardBox(table) };
+    const stage: SceneStage = {
+      table,
+      tiles,
+      view,
+      board: this.visibleBoardBox(table),
+      scale: sceneScale(this.game?.puzzle.width ?? LARGE_COLUMNS),
+    };
     this.shuffleLayer.dataset.direction = 'left';
     const run = SCENES[kind]({ layer: this.shuffleLayer, stage, cells, variants: this.variants });
     const cowAt = run.cowAt ?? null;

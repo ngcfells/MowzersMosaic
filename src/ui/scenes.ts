@@ -49,7 +49,32 @@ export interface SceneStage {
   board?: Box;
   tiles: SceneTile[];
   view: Size;
+  /**
+   * How big this board's squares are against a Large board's (10 columns) on the same screen: see sceneScale.
+   * Left out, 1.
+   */
+  scale?: number;
 }
+
+/** The columns of a Large board: the scenes were drawn for it, and their sizes are kept for it. */
+export const LARGE_COLUMNS = 10;
+
+/**
+ * The scale for a board of `columns` (owner, 2026-12-21): anything a scene sizes against the board (actors, the
+ * tiles they carry, their limits in px) is multiplied by this, and a count of actors that follows the board's width is
+ * divided by it, so a scene looks the same against the squares at every size. Large is 1, Medium 1.25, Small 1.67,
+ * Extra large 0.83; custom boards are held between 0.5 and 1.8.
+ */
+export function sceneScale(columns: number): number {
+  return clamp(LARGE_COLUMNS / Math.max(1, columns), 0.5, 1.8);
+}
+
+/** The scale a stage carries (1 when it has none). */
+export const scaleOf = (stage: SceneStage): number => stage.scale ?? 1;
+
+/** A count of actors made for a Large board, for a board of this scale: fewer when the squares are bigger. */
+export const scaledCount = (count: number, scale: number, least = 1): number =>
+  Math.max(least, Math.round(count / scale));
 
 type Random = () => number;
 
@@ -169,6 +194,8 @@ export interface UfoPlan {
   side: 'left' | 'right';
   /** Width of the saucer; its height is a little under half that. */
   size: number;
+  /** The stage's scale (sceneScale), for what the saucer brings with it. */
+  scale: number;
   /** Height the saucer hovers at, and where its beam ends. */
   y: number;
   beamTo: number;
@@ -222,7 +249,8 @@ export function planUfoScene(
   const { table, tiles } = stage;
   const width = table.right - table.left;
   const height = table.bottom - table.top;
-  const size = clampTo(width * 0.26, 70, 150) * (chosen === 'fleet' ? 0.8 : 1);
+  const scale = scaleOf(stage);
+  const size = clampTo(width * 0.26 * scale, 70 * scale, 150 * scale) * (chosen === 'fleet' ? 0.8 : 1);
   const herds = chosen ? planHerds(chosen, random) : null;
   const cow = random() < (chosen === 'landing' ? LANDING_COW_CHANCE : COW_CHANCE) && !herds;
   const firstSide: 'left' | 'right' = random() < 0.5 ? 'left' : 'right';
@@ -340,6 +368,7 @@ export function planUfoScene(
     return {
       side: lane.side,
       size,
+      scale,
       y,
       beamTo,
       beamHalf,
@@ -352,7 +381,7 @@ export function planUfoScene(
   const aliens = ufos.map((_, index) =>
     variant === 'landing' && index === 1 ? true : variant !== 'kitty' && random() < ALIEN_CHANCE,
   );
-  const tanks = variant === 'tanks' ? [tankAt('left', table), tankAt('right', table)] : [];
+  const tanks = variant === 'tanks' ? [tankAt('left', table, scale), tankAt('right', table, scale)] : [];
   const shots =
     variant === 'tanks'
       ? planTankFire(ufos, tanks, random)
@@ -368,8 +397,8 @@ function stopPoint(ufo: UfoPlan, stop: UfoStop): { x: number; y: number } {
   return { x: stop.x, y: stop.land ?? ufo.y };
 }
 
-function tankAt(side: 'left' | 'right', table: Box): TankPlan {
-  const width = clampTo((table.right - table.left) * 0.16, 52, 96);
+function tankAt(side: 'left' | 'right', table: Box, scale: number): TankPlan {
+  const width = clampTo((table.right - table.left) * 0.16 * scale, 52 * scale, 96 * scale);
   const face = side === 'left' ? 1 : -1;
   const x = side === 'left' ? table.left + width * 0.7 : table.right - width * 0.7;
   const ground = table.bottom - width * 0.12;
@@ -613,7 +642,7 @@ function riderSvg(rider: UfoRider): string {
 /** One of a herd: it stands about, kicks as the beam takes it, and tumbles up into the saucer. */
 function beamRider(layer: HTMLElement, ufo: UfoPlan, stop: UfoStop, rider: UfoRider): void {
   const shape = RIDER_SHAPES[rider.kind];
-  const width = clampTo(ufo.size * shape.width, 20, 90);
+  const width = clampTo(ufo.size * shape.width, 20 * ufo.scale, 90 * ufo.scale);
   const height = width * shape.tall;
   const floor = ufo.beamTo - height * 0.4;
   const element = fixedBox('ufo-cow ufo-rider', rider.x, floor, width, height);
@@ -1075,7 +1104,7 @@ export function playUfoScene(
 
       for (const rider of stop.riders) beamRider(layer, ufo, stop, rider);
       if (stop.cow) {
-        const cowWidth = clampTo(ufo.size * 0.62, 46, 96);
+        const cowWidth = clampTo(ufo.size * 0.62, 46 * ufo.scale, 96 * ufo.scale);
         const cowHeight = cowWidth * 0.69;
         const cow = fixedBox('ufo-cow', stop.x, ufo.beamTo - cowHeight * 0.4, cowWidth, cowHeight);
         cow.innerHTML = COW_SVG;
@@ -1175,7 +1204,7 @@ export function playUfoScene(
         knockTile(layer, cell, tile, stop.x, stop.start + 380, stage.table.bottom, index);
       }
       // Its pilot climbs out, steps aside to wave at you, and hurries back in.
-      const walkerWidth = clampTo(ufo.size * 0.3, 24, 46);
+      const walkerWidth = clampTo(ufo.size * 0.3, 24 * ufo.scale, 46 * ufo.scale);
       const walker = alienElement('ufo-walker', walkerWidth, paint);
       const groundY = stop.land + height * 0.45 - walkerWidth * 0.7;
       walker.style.left = `${(stop.x - walkerWidth / 2).toFixed(1)}px`;
@@ -1293,7 +1322,7 @@ function playUfoBattle(
     }
 
     fireRay(layer, 'ufo-zap', shot.from, shot.to, shot.at, flight + 160);
-    const size = clampTo((stage.tiles[0]?.size ?? 40) * 2, 44, 110);
+    const size = clampTo((stage.tiles[0]?.size ?? 40) * 2, 44 * scaleOf(stage), 110 * scaleOf(stage));
     blastAt(layer, shot.to.x, shot.to.y, size, shot.hitAt);
     const struck = tankBodies[shot.hitsTank];
     if (struck) {
@@ -1375,10 +1404,11 @@ export interface MechScenePlan {
   shots: MechShot[];
 }
 
-function mechAt(side: 'left' | 'right', table: Box, groundShare: number): MechPlan {
+function mechAt(side: 'left' | 'right', table: Box, groundShare: number, scale: number): MechPlan {
   const width = table.right - table.left;
   const height = table.bottom - table.top;
-  const tall = clampTo(Math.min(height * 0.44, width * 0.4), 84, 210);
+  // Against the squares (sceneScale), but never more than half the board high.
+  const tall = Math.min(height * 0.5, clampTo(Math.min(height * 0.44, width * 0.4) * scale, 84 * scale, 210 * scale));
   const wide = tall * 0.9;
   const x = side === 'left' ? table.left + wide * 0.3 : table.right - wide * 0.3;
   const ground = table.top + height * groundShare;
@@ -1409,8 +1439,8 @@ export function planMechScene(
   const height = table.bottom - table.top;
   const leftFirst = random() < 0.5;
   const mechs: [MechPlan, MechPlan] = [
-    mechAt('left', table, leftFirst ? 0.72 : 0.6),
-    mechAt('right', table, leftFirst ? 0.6 : 0.72),
+    mechAt('left', table, leftFirst ? 0.72 : 0.6, scaleOf(stage)),
+    mechAt('right', table, leftFirst ? 0.6 : 0.72, scaleOf(stage)),
   ];
   const count = clampTo(Math.round(tiles.length * 0.35), 10, 22);
   const destroyed = new Set<number>();
@@ -1612,7 +1642,7 @@ export function playMechScene(
     }
 
     // The blast where it lands.
-    const blastSize = clampTo((stage.tiles[0]?.size ?? 40) * 2.2, 50, 130);
+    const blastSize = clampTo((stage.tiles[0]?.size ?? 40) * 2.2, 50 * scaleOf(stage), 130 * scaleOf(stage));
     burst(layer, 'mech-blast', shot.target, blastSize, shot.hitAt, 460, [0.15, 0.8, 1.5]);
 
     if (shot.tile < 0) {

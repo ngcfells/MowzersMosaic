@@ -15,7 +15,7 @@ import type { SoundCue, VoiceCue } from '../audio/engine';
 import { clamp, lerp } from '../math';
 import { claimNearest, followPath, pathAt, playKnocks, sceneActor, type PathPoint, type SceneKnock } from './flight';
 import { CAT_FACES, catSideSvg, clockworkMouseSvg, jingleBallSvg } from './pets';
-import { animate, heldFrames, type SceneStage } from './scenes';
+import { scaleOf, animate, heldFrames, type SceneStage } from './scenes';
 import type { ShuffleVariant } from './variants';
 
 export type ToysVariant = ShuffleVariant<'toys'>;
@@ -67,7 +67,9 @@ export function planToysScene(
   const box = stage.board ?? stage.table;
   const width = box.right - box.left;
   const height = box.bottom - box.top;
-  const size = clamp(Math.min(width, height) * 0.32, 70, 150);
+  const scale = scaleOf(stage);
+  const short = Math.min(width, height);
+  const size = Math.min(short * 0.48, clamp(short * 0.32 * scale, 70 * scale, 150 * scale));
   const toySize = size * { mouse: 0.4, laser: 0.2, ball: 0.24 }[variant];
   const ahead: 1 | -1 = random() < 0.5 ? 1 : -1;
   const back: 1 | -1 = ahead === 1 ? -1 : 1;

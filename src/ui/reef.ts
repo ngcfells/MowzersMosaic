@@ -20,7 +20,7 @@ import { clamp, lerp } from '../math';
 import { pointAt } from './cat-scenes';
 import { fishSvg, type FishShape } from './fish-tank';
 import { claimNearest } from './flight';
-import { animate, fixedBox, heldFrames, tileCopy, type SceneStage } from './scenes';
+import { scaleOf, animate, fixedBox, heldFrames, tileCopy, type SceneStage } from './scenes';
 import type { Box, Size } from './sweep';
 import type { ShuffleVariant, WinVariant } from './variants';
 import { ROCK, buildStarfish, buildWormRock, planWormRock, starFlight } from './worm-rock';
@@ -165,10 +165,12 @@ interface Place {
   off: (fromLeft: boolean, width: number) => number;
 }
 
-function placeOn(box: Box, view: Size, scale = 0.34): Place {
+function placeOn(box: Box, view: Size, scale = 0.34, sized = 1): Place {
   const width = box.right - box.left;
   const height = box.bottom - box.top;
-  const unit = clamp(Math.min(width, height) * scale, 80, 210);
+  // `sized` is the stage's scale (sceneScale): the sea folk keep their size against the squares.
+  const short = Math.min(width, height);
+  const unit = Math.min(short * (scale + 0.16), clamp(short * scale * sized, 80 * sized, 210 * sized));
   return {
     box,
     view,
@@ -190,7 +192,7 @@ function emptyPlan(variant: string, duration: number): ReefPlan {
 /* ------------------------------------------------------------ a new puzzle */
 
 export function planReefScene(stage: SceneStage, random: Random = Math.random, variant: ReefVariant = 'crab'): ReefPlan {
-  const place = placeOn(stage.board ?? stage.table, stage.view);
+  const place = placeOn(stage.board ?? stage.table, stage.view, 0.34, scaleOf(stage));
   const { unit, row, across, off } = place;
   const plan = emptyPlan(variant, REEF_MS);
   const fromLeft = random() < 0.5;
@@ -291,7 +293,7 @@ export function planReefScene(stage: SceneStage, random: Random = Math.random, v
 
 /** The two crabs, in Santa hats, lead the snail cat with a load of presents on its shell. */
 export function planReefSleigh(stage: SceneStage, random: Random = Math.random): ReefPlan {
-  const place = placeOn(stage.board ?? stage.table, stage.view);
+  const place = placeOn(stage.board ?? stage.table, stage.view, 0.34, scaleOf(stage));
   const { unit, row, off } = place;
   const plan = emptyPlan('reef-sleigh', REEF_SLEIGH_MS);
   plan.snow = true;

@@ -25,19 +25,7 @@ import {
 } from './flight';
 import { sideBadges } from './pets';
 import { planEngines } from './plane-engine';
-import {
-  type SceneStage,
-  MECH_PAINTS,
-  animate,
-  blastAt,
-  fireRay,
-  stride,
-  fixedBox,
-  jolt,
-  mechSvg,
-  tankSvg,
-  ufoSvg,
-} from './scenes';
+import { scaleOf, type SceneStage, MECH_PAINTS, animate, blastAt, fireRay, stride, fixedBox, jolt, mechSvg, tankSvg, ufoSvg } from './scenes';
 import { PLANE_ASPECT, fireTracer, flyHelicopter, loopPath, spin } from './sky-scenes';
 import type { ShuffleVariant } from './variants';
 
@@ -149,6 +137,7 @@ export function planBattleScene(
   const { table, tiles, view } = stage;
   const width = table.right - table.left;
   const height = table.bottom - table.top;
+  const scale = scaleOf(stage);
   const beaten = beatenTeam(variant, random());
   const swap = random() < 0.5;
   const firstPaint = Math.floor(random() * 6);
@@ -161,7 +150,7 @@ export function planBattleScene(
     const kinds = BATTLE_SIDES[variant][team];
     for (const [index, kind] of kinds.entries()) {
       const { share, least, most, aspect } = SIZES[kind];
-      const unitWidth = clamp(width * share, least, most);
+      const unitWidth = clamp(width * share * scale, least * scale, most * scale);
       const unitHeight = unitWidth * aspect;
       const peers = kinds.filter((each) => isGround(each) === isGround(kind)).length;
       const order = kinds.slice(0, index).filter((each) => isGround(each) === isGround(kind)).length;
@@ -543,7 +532,7 @@ export function playBattleScene(
   cells: readonly HTMLElement[],
 ): Set<HTMLElement> {
   const taken = new Set<HTMLElement>();
-  const size = clamp(stage.tiles[0]?.size ?? 40, 24, 56);
+  const size = clamp(stage.tiles[0]?.size ?? 40, 24 * scaleOf(stage), 56 * scaleOf(stage));
   playKnocks(layer, plan.knocks, stage, cells, taken);
   for (const [index, unit] of plan.units.entries()) {
     const at = pathAt(unit.path, ROUT_AT);

@@ -14,7 +14,7 @@ import type { SoundCue } from '../audio/engine';
 import { clamp, lerp } from '../math';
 import { sceneActor } from './flight';
 import { CAT_FACES, catTopSvg, clockworkMouseSvg } from './pets';
-import { animate, fixedBox, tileCopy, type SceneStage, type SceneTile } from './scenes';
+import { scaleOf, animate, fixedBox, tileCopy, type SceneStage, type SceneTile } from './scenes';
 import type { ShuffleVariant } from './variants';
 
 type Random = () => number;
@@ -101,7 +101,9 @@ export function planHippoScene(
           : ['left', 'right']
         : ['bottom', 'left', 'top', 'right'];
   const share = variant === 'giant' ? 0.62 : variant === 'two' ? 0.42 : 0.29;
-  const width = clamp(short * share, 70, variant === 'giant' ? 340 : 230);
+  const scale = scaleOf(stage);
+  // Against the squares (sceneScale), but never so big that the hippos meet in the corners.
+  const width = Math.min(short * (share + 0.15), clamp(short * share * scale, 70 * scale, (variant === 'giant' ? 340 : 230) * scale));
   const bites = variant === 'giant' ? 8 : variant === 'two' ? 8 : 7;
   const perBite = variant === 'giant' ? 8 : variant === 'two' ? 5 : 3;
   const firstPaint = Math.floor(random() * CAT_FACES.length);
@@ -153,7 +155,7 @@ export function planHippoScene(
     if (marbleGame) {
       // The marbles roll about near the middle; a hippo gets each one where it ends up.
       taken.add(pick.index);
-      const size = clamp(pick.tile.size * 0.72, 16, 34);
+      const size = clamp(pick.tile.size * 0.72, 16 * scale, 34 * scale);
       const spread = () => ({
         x: middle.x + (random() - 0.5) * boardWidth * 0.55,
         y: middle.y + (random() - 0.5) * boardHeight * 0.55,
