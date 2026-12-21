@@ -1,0 +1,96 @@
+{
+  "size": "6x10",
+  "level": "thoughtful",
+  "boards": 100,
+  "runsPerBoard": 16,
+  "wrongSquares": 0,
+  "unsolvedSolves": 0,
+  "whatIfHints": 0,
+  "runsWithGap": 0,
+  "averages": {
+    "firstPick": 1.58,
+    "randomAllRuns": 1.41375,
+    "randomMedian": 1.4,
+    "random3in4": 1.47,
+    "randomWorst": 1.48,
+    "ordinaryPlayers": 1.69,
+    "overlapsOnOffer": 2.5823467534498024
+  },
+  "allRunsRead": {
+    "thoughtful": 1522,
+    "challenging": 67,
+    "above challenging": 11
+  },
+  "allRunsTouchingHistogram": {
+    "1": 1059,
+    "2": 463,
+    "3": 46,
+    "4": 21,
+    "5": 11
+  },
+  "boardsRead": {
+    "firstPick": {
+      "thoughtful": 93,
+      "challenging": 7
+    },
+    "randomMedian": {
+      "thoughtful": 95,
+      "challenging": 4,
+      "above challenging": 1
+    },
+    "random3in4": {
+      "thoughtful": 94,
+      "challenging": 5,
+      "above challenging": 1
+    },
+    "randomWorst": {
+      "thoughtful": 93,
+      "challenging": 6,
+      "above challenging": 1
+    }
+  },
+  "boardsWithEveryRunInLevel": 93,
+  "worstBoards": [
+    {
+      "seed": "6x10u#86aac52204ebd7ef2410b4fda703bc",
+      "first": 4,
+      "median": 5,
+      "unlucky": 5,
+      "worst": 5,
+      "typical": 2
+    },
+    {
+      "seed": "6x10u#6a95929bebdc45aa1a6f64823a6afc",
+      "first": 2,
+      "median": 4,
+      "unlucky": 4,
+      "worst": 4,
+      "typical": 2
+    },
+    {
+      "seed": "6x10u#b5938c91799bb342e94e97faad5c25",
+      "first": 2,
+      "median": 2,
+      "unlucky": 3,
+      "worst": 3,
+      "typical": 2
+    },
+    {
+      "seed": "6x10u#a4bcca1cf10aed134b6807ebf01f5a",
+      "first": 1,
+      "median": 3,
+      "unlucky": 3,
+      "worst": 3,
+      "typical": 2
+    },
+    {
+      "seed": "6x10u#1db22272e7cc8f4c8b1dae203032da",
+      "first": 2,
+      "median": 3,
+      "unlucky": 3,
+      "worst": 3,
+      "typical": 2
+    }
+  ],
+  "firstPickHardBoards": []
+}

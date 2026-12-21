@@ -1,6 +1,35 @@
-# Mowzer’s Mosaic: handoff (2026-12-21, latest: New puzzle highlighted, reveal for packs only)
+# Mowzer’s Mosaic: handoff (2026-12-21, latest: difficulty benchmark 4 installed)
 
-## Latest on 2026-12-21 (owner)
+## Latest on 2026-12-21: difficulty benchmark 4 (owner set it)
+
+- **Rule now:** the same 16 ordinary players (`typical.ts`, unchanged); a board fits when 15 in 16 finish within the
+  level's most overlaps **and** at least half need its fewest (`src/game/careful.ts`: `CEILING_SHARE`, `FLOOR_SHARE`,
+  `carefulOverlaps`). Same ranges (`CAREFUL_RANGES`). New recipes `glide` g, `hike` h, `jolt` j, `knot` k
+  (`makeCarefulBoard`) are what the levels use; every older recipe and seed still opens unchanged. Add the new recipes,
+  `CAREFUL_RANGES` and `careful.ts` to the never-change list. Letters still free: l, m, n, o, z.
+- **Record:** `docs/difficulty-benchmark-4.md` (all four sizes, CSVs beside it), tag `difficulty-benchmark-4`. Going back
+  to benchmark 3 = point `LEVEL_RECIPES` at ease/climb/stride/summit.
+- **Cost:** Insane takes about 1.5 times as long to make (desktop: 1.3 s average, 6.3 s slowest at Extra large). Not yet
+  timed on a phone; worth doing.
+- **Open, owner to decide:** random hints (design written, not approved); animation scaling per board size (review: the
+  new-puzzle scenes size their characters from board width with px clamps tuned on Large; a generic fix by cell size is
+  about 2 to 4 days, no new assets; Medium and Large only saves about a day).
+
+## Earlier on 2026-12-21 (owner)
+
+- **Hint mode tester** (owner's name for it): `scripts/audit/hint-mode-tester.ts` solves boards with `findNextHint` alone
+  and grades them against benchmark 3. Results for 200 Thoughtful boards at each size: `docs/hint-mode-tester-thoughtful.md`.
+  Thoughtful by hints: Small 91.5%, Medium 87.5%, Large 83%, Extra large 74.5% (worst board 17 overlaps where ordinary
+  players need 2). Cause: hints offer the first working overlap, not the best (the parked smarter-hint idea).
+  Not committed yet; nothing in `src` changed.
+- **Random hints** designed (`docs/superpowers/specs/2026-12-21-random-hints-design.md`), not approved or built: tested,
+  they fix the hint's own bad routes but not the unlucky quarter (`hint-random-tester.ts`, MODE=design).
+- **Version 4 test** (15 of 16 players within the level, `scripts/audit/v4-levels.ts`, results `docs/version-4-test.md`):
+  unlucky runs fall to 1.5% to 4.7% from up to 15%, at no cost in make time, but Challenging gets easier (a third of runs
+  play like Thoughtful). **With a floor** (half the players need the level's lowest count, `FLOOR=0.5`): every level is
+  more often itself (Challenging 77% to 83% of runs in level, from 63% to 70%; Insane 87% to 90%, from 66% to 75%), unlucky
+  runs 0.1% to 7.3%; Insane takes about 1.5 times as long to make (slowest 6.2 s on the desktop). The owner chose it:
+  it is now benchmark 4 (above).
 
 - **New puzzle is the highlighted button on every win sheet**, never Play Again (set in `index.html`; `updateWinActions`
   no longer swaps them). Select another pack is secondary too. The win sheet is the only screen with both buttons.

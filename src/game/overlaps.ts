@@ -1,5 +1,6 @@
 import { makeBoardFromSeedText, seedWords } from './mosaic-maker';
 import { neededOverlaps, type NeededOverlaps } from './needed';
+import { carefulOverlaps } from './careful';
 import { typicalOverlaps, type TypicalOverlaps } from './typical';
 import { sfc32, shuffle, type Random } from './random';
 import { buildNeighborhoods, CLEAR, FILLED, UNKNOWN, type Neighborhoods } from './solver';
@@ -36,7 +37,9 @@ export type AuditRecipe = 'light' | 'steady' | 'heavy' | 'gap';
 export type NeededRecipe = 'near' | 'chain' | 'bridge' | 'span';
 /** Benchmark 3's recipes: graded by ordinary players (typical.ts), not by the cleverest solve. */
 export type TypicalRecipe = 'ease' | 'climb' | 'stride' | 'summit';
-export type OverlapRecipe = AuditRecipe | NeededRecipe | TypicalRecipe;
+/** Benchmark 4's recipes: the same players and ranges, 15 in 16 within the ceiling and half at the floor (careful.ts). */
+export type CarefulRecipe = 'glide' | 'hike' | 'jolt' | 'knot';
+export type OverlapRecipe = AuditRecipe | NeededRecipe | TypicalRecipe | CarefulRecipe;
 
 /**
  * The overlaps three players in four finish a board of each benchmark 3 recipe within: touching from `low` to `high`,
@@ -47,6 +50,17 @@ export const TYPICAL_RANGES: Record<TypicalRecipe, { low: number; high: number; 
   climb: { low: 3, high: 4, gap: 0 },
   stride: { low: 3, high: 6, gap: 1 },
   summit: { low: 3, high: 10, gap: 2 },
+};
+
+/**
+ * Benchmark 4's ranges, the same numbers as benchmark 3's: 15 players in 16 finish within `high` touching and `gap` gap
+ * overlaps, and at least half need `low` touching and `gap` gap overlaps.
+ */
+export const CAREFUL_RANGES: Record<CarefulRecipe, { low: number; high: number; gap: number }> = {
+  glide: { low: 1, high: 2, gap: 0 },
+  hike: { low: 3, high: 4, gap: 0 },
+  jolt: { low: 3, high: 6, gap: 1 },
+  knot: { low: 3, high: 10, gap: 2 },
 };
 
 /** The overlaps a board of each newer recipe needs: touching from `low` to `high`, and exactly `gap` gap overlaps. */
@@ -72,12 +86,15 @@ export function fewestTouching(recipe: NeededRecipe, width: number, height: numb
 export type OverlapLevel = 'thoughtful' | 'challenging' | 'extreme' | 'insane';
 export const OVERLAP_LEVELS: readonly OverlapLevel[] = ['thoughtful', 'challenging', 'extreme', 'insane'];
 
-/** The recipe each level uses (benchmark 3, 2026-12-20; benchmark 2 used near, chain, bridge and span). */
+/**
+ * The recipe each level uses (benchmark 4, 2026-12-21). Benchmark 3 used ease, climb, stride and summit; benchmark 2
+ * near, chain, bridge and span.
+ */
 export const LEVEL_RECIPES: Record<OverlapLevel, OverlapRecipe> = {
-  thoughtful: 'ease',
-  challenging: 'climb',
-  extreme: 'stride',
-  insane: 'summit',
+  thoughtful: 'glide',
+  challenging: 'hike',
+  extreme: 'jolt',
+  insane: 'knot',
 };
 
 /** The level a recipe's boards are named for, for boards rebuilt from a seed. */
@@ -94,6 +111,10 @@ export const RECIPE_LEVELS: Record<OverlapRecipe, OverlapLevel> = {
   climb: 'challenging',
   stride: 'extreme',
   summit: 'insane',
+  glide: 'thoughtful',
+  hike: 'challenging',
+  jolt: 'extreme',
+  knot: 'insane',
 };
 
 /** The audit's own rank names. They come from its spec and are not the levels players see. */
@@ -606,6 +627,7 @@ function makeNeededBoard(
 
 const isNeededRecipe = (recipe: OverlapRecipe): recipe is NeededRecipe => recipe in NEEDED_RANGES;
 const isTypicalRecipe = (recipe: OverlapRecipe): recipe is TypicalRecipe => recipe in TYPICAL_RANGES;
+const isCarefulRecipe = (recipe: OverlapRecipe): recipe is CarefulRecipe => recipe in CAREFUL_RANGES;
 
 /** The fewest touching overlaps a benchmark 3 board must take three players in four. Small boards as fewestTouching. */
 export function fewestTypicalTouching(recipe: TypicalRecipe, width: number, height: number): number {
@@ -650,6 +672,55 @@ function makeTypicalBoard(
   return { width, height, clues, filled: base.filled, clueCount: clues.filter((clue) => clue >= 0).length };
 }
 
+/** The fewest touching overlaps a benchmark 4 board must take. Small boards as fewestTouching. */
+export function fewestCarefulTouching(recipe: CarefulRecipe, width: number, height: number): number {
+  const { low, gap } = CAREFUL_RANGES[recipe];
+  return gap > 0 && width * height < ROOM_FOR_BOTH ? 0 : low;
+}
+
+/**
+ * A board for one of benchmark 4's recipes (docs/difficulty-benchmark-4.md). Hide clues in a shuffled order while 15
+ * players in 16 stay inside the recipe's ceiling, the gap overlaps first. It keeps hiding after the ceiling is reached,
+ * so most players get the chance to reach the floor, and refuses the board unless at least half of them need the
+ * fewest touching overlaps and the recipe's gap overlaps.
+ */
+function makeCarefulBoard(
+  seedText: string,
+  recipe: CarefulRecipe,
+  width: number,
+  height: number,
+  neighborhoods: Neighborhoods,
+): OverlapBoard | null {
+  const { high, gap } = CAREFUL_RANGES[recipe];
+  const fewest = fewestCarefulTouching(recipe, width, height);
+  const base = makeBoardFromSeedText(seedText, { width, height, aggressive: true }, neighborhoods);
+  const [a, b, c, d] = seedWords(seedText);
+  const random = sfc32(a ^ 0x7c3e9d15, b, c, d);
+  const clues = base.clues.slice();
+  let ceiling: TypicalOverlaps = { touching: 0, gap: 0 };
+  let floor: TypicalOverlaps = { touching: 0, gap: 0 };
+  const hide = (index: number, wanted: (now: TypicalOverlaps) => boolean): void => {
+    const old = clues[index] as number;
+    clues[index] = -1;
+    const now = carefulOverlaps(clues, width, neighborhoods, { touching: high, gap });
+    if (now && wanted(now.ceiling)) {
+      ceiling = now.ceiling;
+      floor = now.floor;
+    } else clues[index] = old;
+  };
+  const order = shuffle(clues.flatMap((clue, at) => (clue >= 0 ? [at] : [])), random);
+  for (const index of order) {
+    if (ceiling.gap === gap) break;
+    hide(index, (now) => now.gap > ceiling.gap);
+  }
+  for (const index of order) {
+    if ((clues[index] as number) >= 0) hide(index, (now) => now.gap === gap || gap === 0);
+  }
+  if (ceiling.gap !== gap || ceiling.touching < fewest) return null;
+  if (floor.touching < fewest || floor.gap < gap) return null;
+  return { width, height, clues, filled: base.filled, clueCount: clues.filter((clue) => clue >= 0).length };
+}
+
 /**
  * Build one overlap board for a recipe from a seed text, or return null when this seed does not give one. The
  * result depends only on the seed, the recipe and the size, so a replay gives the same board.
@@ -663,6 +734,7 @@ export function makeOverlapBoard(
 ): OverlapBoard | null {
   if (isNeededRecipe(recipe)) return makeNeededBoard(seedText, recipe, width, height, neighborhoods);
   if (isTypicalRecipe(recipe)) return makeTypicalBoard(seedText, recipe, width, height, neighborhoods);
+  if (isCarefulRecipe(recipe)) return makeCarefulBoard(seedText, recipe, width, height, neighborhoods);
   const base = makeBoardFromSeedText(seedText, { width, height, aggressive: true }, neighborhoods);
   const solution = base.filled;
   const [a, b, c, d] = seedWords(seedText);

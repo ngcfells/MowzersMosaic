@@ -1,0 +1,147 @@
+{
+  "size": "12x19",
+  "level": "thoughtful",
+  "boards": 100,
+  "runsPerBoard": 16,
+  "wrongSquares": 0,
+  "unsolvedSolves": 0,
+  "whatIfHints": 0,
+  "runsWithGap": 0,
+  "averages": {
+    "firstPick": 2.14,
+    "randomAllRuns": 1.781875,
+    "randomMedian": 1.73,
+    "random3in4": 1.9,
+    "randomWorst": 2,
+    "ordinaryPlayers": 1.9,
+    "overlapsOnOffer": 3.6953347442203546
+  },
+  "allRunsRead": {
+    "thoughtful": 1392,
+    "above challenging": 29,
+    "challenging": 179
+  },
+  "allRunsTouchingHistogram": {
+    "1": 681,
+    "2": 711,
+    "3": 120,
+    "4": 59,
+    "5": 22,
+    "6": 7
+  },
+  "boardsRead": {
+    "firstPick": {
+      "challenging": 19,
+      "thoughtful": 75,
+      "above challenging": 6
+    },
+    "randomMedian": {
+      "thoughtful": 89,
+      "above challenging": 1,
+      "challenging": 10
+    },
+    "random3in4": {
+      "thoughtful": 86,
+      "above challenging": 1,
+      "challenging": 13
+    },
+    "randomWorst": {
+      "thoughtful": 81,
+      "above challenging": 5,
+      "challenging": 14
+    }
+  },
+  "boardsWithEveryRunInLevel": 81,
+  "worstBoards": [
+    {
+      "seed": "12x19u#8708413eadf77b05fb4ce16831d3dd",
+      "first": 1,
+      "median": 5,
+      "unlucky": 6,
+      "worst": 6,
+      "typical": 2
+    },
+    {
+      "seed": "12x19u#098c9cb5f7b03448f3a075f1133de3",
+      "first": 3,
+      "median": 4,
+      "unlucky": 4,
+      "worst": 5,
+      "typical": 2
+    },
+    {
+      "seed": "12x19u#1ebd55f1536d1befa939e715e618b7",
+      "first": 5,
+      "median": 2,
+      "unlucky": 4,
+      "worst": 5,
+      "typical": 2
+    },
+    {
+      "seed": "12x19u#0d8437ef1fa804866ed277f3a7e7b5",
+      "first": 5,
+      "median": 3,
+      "unlucky": 4,
+      "worst": 5,
+      "typical": 2
+    },
+    {
+      "seed": "12x19u#3d02b1f5e7ba24cf3452ba3724cb62",
+      "first": 2,
+      "median": 3,
+      "unlucky": 4,
+      "worst": 5,
+      "typical": 2
+    }
+  ],
+  "firstPickHardBoards": [
+    {
+      "seed": "12x19u#980f3c145fd5d832311dad5a69bded",
+      "first": 5,
+      "median": 1,
+      "unlucky": 2,
+      "worst": 4,
+      "typical": 2
+    },
+    {
+      "seed": "12x19u#8f31428a6ed7f78b06f3b2a8da77ff",
+      "first": 9,
+      "median": 1,
+      "unlucky": 2,
+      "worst": 2,
+      "typical": 2
+    },
+    {
+      "seed": "12x19u#1ebd55f1536d1befa939e715e618b7",
+      "first": 5,
+      "median": 2,
+      "unlucky": 4,
+      "worst": 5,
+      "typical": 2
+    },
+    {
+      "seed": "12x19u#0d8437ef1fa804866ed277f3a7e7b5",
+      "first": 5,
+      "median": 3,
+      "unlucky": 4,
+      "worst": 5,
+      "typical": 2
+    },
+    {
+      "seed": "12x19u#6291a5e37e44523e236c0d6e34bb97",
+      "first": 5,
+      "median": 2,
+      "unlucky": 3,
+      "worst": 3,
+      "typical": 2
+    },
+    {
+      "seed": "12x19u#eef1aca49042469c27bcab2ace75be",
+      "first": 5,
+      "median": 4,
+      "unlucky": 4,
+      "worst": 4,
+      "typical": 2
+    }
+  ]
+}

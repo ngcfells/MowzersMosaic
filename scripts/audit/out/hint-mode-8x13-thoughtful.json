@@ -1,0 +1,93 @@
+{
+  "size": "8x13",
+  "level": "thoughtful",
+  "boards": 100,
+  "seedsMatchingBenchmark": 100,
+  "solved": 100,
+  "wrongSquares": 0,
+  "averages": {
+    "hints": 42.64,
+    "met": 20.51,
+    "saturated": 20.38,
+    "touching": 1.75,
+    "gap": 0,
+    "whatIf": 0
+  },
+  "medians": {
+    "hints": 42,
+    "touching": 2
+  },
+  "touchingHistogram": {
+    "1": 41,
+    "2": 48,
+    "3": 9,
+    "4": 1,
+    "7": 1
+  },
+  "gapHistogram": {
+    "0": 100
+  },
+  "whatIfBoards": 0,
+  "fitsHistogram": {
+    "thoughtful": 89,
+    "challenging": 10,
+    "none": 1
+  },
+  "inOwnLevel": 89,
+  "compare": {
+    "typicalTouchingAvg": 1.74,
+    "typicalTouchingHistogram": {
+      "1": 26,
+      "2": 74
+    },
+    "typicalGapHistogram": {
+      "0": 100
+    },
+    "typicalMatchesBenchmark": 100,
+    "cleverestTouchingAvg": 1.27,
+    "benchComparisonsAvg": 1.75,
+    "hintsEqualBenchComparisons": 100,
+    "hintMoreThanTypical": 14,
+    "hintEqualTypical": 67,
+    "hintFewerThanTypical": 19,
+    "diffHistogram": {
+      "0": 67,
+      "1": 12,
+      "2": 1,
+      "6": 1,
+      "-1": 19
+    }
+  },
+  "hardest": [
+    {
+      "seed": "8x13u#9f4db3ff0cb5827d803137eda64613",
+      "touching": 7,
+      "gap": 0,
+      "typical": 1
+    },
+    {
+      "seed": "8x13u#e8927225cafa49def5caf0e368c7a1",
+      "touching": 4,
+      "gap": 0,
+      "typical": 2
+    },
+    {
+      "seed": "8x13u#84f39ba6bb5714beb5de94119d7182",
+      "touching": 3,
+      "gap": 0,
+      "typical": 2
+    },
+    {
+      "seed": "8x13u#eb20912a2bb5f8e485f8b67824d2d5",
+      "touching": 3,
+      "gap": 0,
+      "typical": 2
+    },
+    {
+      "seed": "8x13u#8bd678b7d6eb443d6b6e78216e3e46",
+      "touching": 3,
+      "gap": 0,
+      "typical": 2
+    }
+  ]
+}

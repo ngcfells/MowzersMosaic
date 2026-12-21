@@ -1,0 +1,111 @@
+{
+  "size": "6x10",
+  "level": "thoughtful",
+  "boards": 100,
+  "runsPerBoard": 16,
+  "wrongSquares": 0,
+  "unsolvedSolves": 0,
+  "whatIfHints": 0,
+  "runsWithGap": 0,
+  "averages": {
+    "firstPick": 1.62,
+    "randomAllRuns": 1.464375,
+    "randomMedian": 1.35,
+    "random3in4": 1.69,
+    "randomWorst": 2.01,
+    "ordinaryPlayers": 1.64,
+    "overlapsOnOffer": 2.3521151190406173
+  },
+  "allRunsRead": {
+    "thoughtful": 1515,
+    "challenging": 84,
+    "above challenging": 1
+  },
+  "allRunsTouchingHistogram": {
+    "1": 957,
+    "2": 558,
+    "3": 71,
+    "4": 13,
+    "5": 1
+  },
+  "boardsRead": {
+    "firstPick": {
+      "thoughtful": 90,
+      "challenging": 8,
+      "above challenging": 2
+    },
+    "randomMedian": {
+      "thoughtful": 100
+    },
+    "random3in4": {
+      "thoughtful": 94,
+      "challenging": 6
+    },
+    "randomWorst": {
+      "thoughtful": 73,
+      "challenging": 26,
+      "above challenging": 1
+    }
+  },
+  "boardsWithEveryRunInLevel": 73,
+  "worstBoards": [
+    {
+      "seed": "6x10u#1354f4c80ac0aa74e20786bac0b6bb",
+      "first": 2,
+      "median": 2,
+      "unlucky": 4,
+      "worst": 4,
+      "typical": 2
+    },
+    {
+      "seed": "6x10u#bc9a389d8bf315604f3db80c47c9e5",
+      "first": 3,
+      "median": 1,
+      "unlucky": 3,
+      "worst": 4,
+      "typical": 2
+    },
+    {
+      "seed": "6x10u#7ba2b11e718c68cb18ffe667b1ad87",
+      "first": 2,
+      "median": 2,
+      "unlucky": 3,
+      "worst": 3,
+      "typical": 2
+    },
+    {
+      "seed": "6x10u#d9310b23870f8f486e86c27d19b4b5",
+      "first": 2,
+      "median": 1,
+      "unlucky": 3,
+      "worst": 3,
+      "typical": 1
+    },
+    {
+      "seed": "6x10u#c1fa50f6c5ecf9f46c4c56ae40a4e6",
+      "first": 1,
+      "median": 2,
+      "unlucky": 3,
+      "worst": 3,
+      "typical": 2
+    }
+  ],
+  "firstPickHardBoards": [
+    {
+      "seed": "6x10u#3e040f9fa3eacf7dc8ee393ce86e9c",
+      "first": 5,
+      "median": 2,
+      "unlucky": 2,
+      "worst": 5,
+      "typical": 2
+    },
+    {
+      "seed": "6x10u#89bc6a6a18bcff3c623ba9f783f777",
+      "first": 5,
+      "median": 1,
+      "unlucky": 2,
+      "worst": 4,
+      "typical": 2
+    }
+  ]
+}

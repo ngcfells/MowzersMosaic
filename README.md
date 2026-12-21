@@ -117,8 +117,8 @@ Plain counting finishes every Relaxing board. The higher levels need the player 
 
 1. It starts from the smallest board plain counting can finish, then hides more clues in random order.
 2. A hide is kept only while plain counting plus Tier 1 and Tier 2 steps still finish the board, so the answer stays unique, and only while the board stays inside its level's range.
-3. The range is the fewest overlaps anyone could finish the board with, over every order of solving it. Thoughtful: 1 to 2 Tier 1 steps. Challenging: 3 to 4 Tier 1 steps. Extreme: 1 Tier 2 step and 3 to 6 Tier 1. Insane: 2 Tier 2 steps and 3 to 10 Tier 1. Boards smaller than Small (under 60 squares) have little room, so there Extreme and Insane may need fewer than 3 Tier 1 steps.
-4. Seeds carry a letter after the size (`10x16r#...`: p, q, r, s for the four levels), so a seed replays the same board. Seeds with the older letters (t, c, e, i) still open the boards they always did. The hint button offers an overlap hint (it highlights both clues) before the what-if hint.
+3. The range is measured by 16 simulated ordinary players, who use any comparison that works rather than the best one (difficulty benchmark 4, `docs/difficulty-benchmark-4.md`). 15 players in 16 must finish within the level's most overlaps, and at least half must need its fewest. Thoughtful: 1 to 2 Tier 1 steps. Challenging: 3 to 4 Tier 1 steps. Extreme: 1 Tier 2 step and 3 to 6 Tier 1. Insane: 2 Tier 2 steps and 3 to 10 Tier 1. Boards smaller than Small (under 60 squares) have little room, so there Extreme and Insane may need fewer than 3 Tier 1 steps.
+4. Seeds carry a letter after the size (`10x16j#...`: g, h, j, k for the four levels), so a seed replays the same board. Seeds with the older letters (t, c, e, i; p, q, r, s; u, v, w, y) still open the boards they always did. The hint button offers an overlap hint (it highlights both clues) before the what-if hint.
 
 ### Old Extreme generation method (not used)
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { generateHexPuzzle } from '../src/game/hex-generator';
 import { countToFinish } from '../src/game/mosaic-maker';
 import { neededOverlaps } from '../src/game/needed';
-import { typicalOverlaps } from '../src/game/typical';
+import { carefulOverlaps } from '../src/game/careful';
 import { generatePremiumBoard, generateTafBoard, methodForLevel } from '../src/game/premium';
 import {
   buildNeighborhoods,
@@ -91,11 +91,11 @@ describe('hexadecimal generator', () => {
       expect(extreme.puzzle.levelName).toBe('Extreme');
       // Extreme is an overlap board: its seed carries the level code, and the overlap steps finish it,
       // which proves it has exactly one answer.
-      expect(extreme.puzzle.seedText).toMatch(new RegExp(`^${width}x${height}w#[0-9a-f]{30}$`));
+      expect(extreme.puzzle.seedText).toMatch(new RegExp(`^${width}x${height}j#[0-9a-f]{30}$`));
       expect(extreme.puzzle.width).toBe(width);
       expect(extreme.puzzle.height).toBe(height);
       const { clues } = extreme.puzzle;
-      expect(typicalOverlaps(clues, width, buildNeighborhoods(width, height))?.gap).toBe(1);
+      expect(carefulOverlaps(clues, width, buildNeighborhoods(width, height))?.ceiling.gap).toBe(1);
     }
 
     const thoughtful = generateTafBoard({
@@ -106,7 +106,7 @@ describe('hexadecimal generator', () => {
     });
     expect(thoughtful.method).toBe('hex');
     expect(thoughtful.puzzle.tafLevel).toBe('thoughtful');
-    expect(thoughtful.puzzle.seedText).toMatch(/^10x16u#[0-9a-f]{30}$/);
+    expect(thoughtful.puzzle.seedText).toMatch(/^10x16g#[0-9a-f]{30}$/);
     expect(thoughtful.puzzle.clueRatio).toBeGreaterThan(0.2);
   }, 60_000);
 

@@ -1,0 +1,49 @@
+{
+  "size": "12x19",
+  "level": "extreme",
+  "share": 0.9375,
+  "boards": 100,
+  "failures": 0,
+  "sameAsV3": 40,
+  "problems": 0,
+  "make": {
+    "attemptsAvg": 2.48,
+    "attemptsMost": 10,
+    "msAvg": 391.13728799999956,
+    "msMedian": 270.9470999999976,
+    "msSlowest": 1872.7749999999942,
+    "v3msAvg": 404.4076279999997,
+    "v3msMedian": 298.4907000000003,
+    "v3msSlowest": 2112.8687999999966
+  },
+  "v4": {
+    "cluesAvg": 95.57,
+    "players34Touching": 5.23,
+    "players34Gap": 1,
+    "firstPickTouching": 5.33,
+    "firstPickHarder": 12,
+    "randomTouching": 4.935625,
+    "randomGap": 1,
+    "runs": 1600,
+    "runsHarder": 43,
+    "runsEasier": 30,
+    "runsInLevel": 1527,
+    "boardsUnluckyRunInLevel": 99,
+    "boardsEveryRunNotHarder": 78
+  },
+  "v3": {
+    "cluesAvg": 95.09,
+    "players34Touching": 5.85,
+    "players34Gap": 1,
+    "firstPickTouching": 5.92,
+    "firstPickHarder": 24,
+    "randomTouching": 5.478125,
+    "randomGap": 1.015625,
+    "runs": 1600,
+    "runsHarder": 218,
+    "runsEasier": 5,
+    "runsInLevel": 1377,
+    "boardsUnluckyRunInLevel": 83,
+    "boardsEveryRunNotHarder": 41
+  }
+}

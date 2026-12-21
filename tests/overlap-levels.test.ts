@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { requiredOverlaps } from '../scripts/audit/required';
 import { findNextHint } from '../src/game/hint';
 import { neededOverlaps } from '../src/game/needed';
-import { typicalOverlaps } from '../src/game/typical';
+import { carefulOverlaps } from '../src/game/careful';
 import {
   OVERLAP_LEVELS,
   compareClues,
@@ -14,9 +14,9 @@ import { CELL_CLEAR, CELL_FILLED, GameState } from '../src/game/state';
 import { buildNeighborhoods, CLEAR, FILLED, UNKNOWN } from '../src/game/solver';
 
 const SEED = '3a7f5c1d9b2e4f60a8c6d2e4f0b1c3';
-const CODES: Record<OverlapLevel, string> = { thoughtful: 'u', challenging: 'v', extreme: 'w', insane: 'y' };
-/** The overlaps three ordinary players in four need on a board of each level: fewest and most touching, and gap
- * (benchmark 3, owner, 2026-12-20). */
+const CODES: Record<OverlapLevel, string> = { thoughtful: 'g', challenging: 'h', extreme: 'j', insane: 'k' };
+/** The overlaps ordinary players need on a board of each level (benchmark 4, owner, 2026-12-21): 15 in 16 within
+ * `high` touching and `gap` gap overlaps, and at least half needing `low` touching and `gap` gap overlaps. */
 const NEEDS: Record<OverlapLevel, { low: number; high: number; gap: number }> = {
   thoughtful: { low: 1, high: 2, gap: 0 },
   challenging: { low: 3, high: 4, gap: 0 },
@@ -44,6 +44,9 @@ describe('seed recipe codes', () => {
     expect(formatSeed(10, 16, SEED, 'heavy')).toBe(`10x16e#${SEED}`);
     expect(parseSeedText(`10x16e#${SEED}`)).toEqual({ width: 10, height: 16, seed: SEED, recipe: 'heavy' });
     expect(parseSeedText(`6x10i#${SEED}`)?.recipe).toBe('gap');
+    expect(parseSeedText(`6x10y#${SEED}`)?.recipe).toBe('summit');
+    expect(parseSeedText(`6x10k#${SEED}`)?.recipe).toBe('knot');
+    expect(formatSeed(8, 13, SEED, 'glide')).toBe(`8x13g#${SEED}`);
     expect(parseSeedText(`10x16#${SEED}`)).toEqual({ width: 10, height: 16, seed: SEED });
     expect(parseSeedText(`10x16z#${SEED}`)).toBeNull();
   });
@@ -96,10 +99,11 @@ describe('overlap levels on every size', () => {
         expect(board.report.solved).toBe(false);
         const { low, high, gap } = NEEDS[level];
         const { clues } = board.puzzle;
-        const typical = typicalOverlaps(clues, width, buildNeighborhoods(width, height));
-        expect(typical?.gap).toBe(gap);
-        expect(typical?.touching).toBeGreaterThanOrEqual(low);
-        expect(typical?.touching).toBeLessThanOrEqual(high);
+        const careful = carefulOverlaps(clues, width, buildNeighborhoods(width, height));
+        expect(careful?.ceiling.gap).toBe(gap);
+        expect(careful?.ceiling.touching).toBeLessThanOrEqual(high);
+        expect(careful?.floor.gap).toBe(gap);
+        expect(careful?.floor.touching).toBeGreaterThanOrEqual(low);
         const replay = replayPremiumBoard(board.seedText);
         expect(replay.puzzle.clues).toEqual(board.puzzle.clues);
         expect(replay.puzzle.solution).toEqual(board.puzzle.solution);
@@ -114,9 +118,10 @@ describe('overlap levels on every size', () => {
       const { high, gap } = NEEDS[level];
       const { clues } = board.puzzle;
       expect(board.fits).toBe(true);
-      const typical = typicalOverlaps(clues, 6, buildNeighborhoods(6, 6));
-      expect(typical?.gap).toBe(gap);
-      expect(typical?.touching).toBeLessThanOrEqual(high);
+      const careful = carefulOverlaps(clues, 6, buildNeighborhoods(6, 6));
+      expect(careful?.ceiling.gap).toBe(gap);
+      expect(careful?.floor.gap).toBe(gap);
+      expect(careful?.ceiling.touching).toBeLessThanOrEqual(high);
       expect(replayPremiumBoard(board.seedText).puzzle.clues).toEqual(clues);
     }
   }, 60_000);

@@ -1,0 +1,106 @@
+{
+  "size": "8x13",
+  "level": "thoughtful",
+  "boards": 100,
+  "runsPerBoard": 16,
+  "wrongSquares": 0,
+  "unsolvedSolves": 0,
+  "whatIfHints": 0,
+  "runsWithGap": 0,
+  "averages": {
+    "firstPick": 1.75,
+    "randomAllRuns": 1.651875,
+    "randomMedian": 1.43,
+    "random3in4": 1.91,
+    "randomWorst": 2.56,
+    "ordinaryPlayers": 1.74,
+    "overlapsOnOffer": 2.9764563999039093
+  },
+  "allRunsRead": {
+    "thoughtful": 1446,
+    "above challenging": 17,
+    "challenging": 137
+  },
+  "allRunsTouchingHistogram": {
+    "1": 785,
+    "2": 661,
+    "3": 109,
+    "4": 28,
+    "5": 9,
+    "6": 5,
+    "7": 2,
+    "8": 1
+  },
+  "boardsRead": {
+    "firstPick": {
+      "thoughtful": 89,
+      "challenging": 10,
+      "above challenging": 1
+    },
+    "randomMedian": {
+      "thoughtful": 100
+    },
+    "random3in4": {
+      "thoughtful": 86,
+      "challenging": 14
+    },
+    "randomWorst": {
+      "above challenging": 10,
+      "thoughtful": 61,
+      "challenging": 29
+    }
+  },
+  "boardsWithEveryRunInLevel": 61,
+  "worstBoards": [
+    {
+      "seed": "8x13u#ea1df1b8e9c82d9996a5bed0aca428",
+      "first": 2,
+      "median": 2,
+      "unlucky": 4,
+      "worst": 8,
+      "typical": 2
+    },
+    {
+      "seed": "8x13u#5dd499db02feb3f5d6a31448b15cb5",
+      "first": 2,
+      "median": 1,
+      "unlucky": 4,
+      "worst": 6,
+      "typical": 2
+    },
+    {
+      "seed": "8x13u#99a8898a2ac04b8c33c175e2766443",
+      "first": 2,
+      "median": 2,
+      "unlucky": 4,
+      "worst": 5,
+      "typical": 2
+    },
+    {
+      "seed": "8x13u#8bd678b7d6eb443d6b6e78216e3e46",
+      "first": 3,
+      "median": 2,
+      "unlucky": 3,
+      "worst": 6,
+      "typical": 2
+    },
+    {
+      "seed": "8x13u#ed2e2b941f8cbca5e4a1a612206f49",
+      "first": 1,
+      "median": 2,
+      "unlucky": 3,
+      "worst": 5,
+      "typical": 2
+    }
+  ],
+  "firstPickHardBoards": [
+    {
+      "seed": "8x13u#9f4db3ff0cb5827d803137eda64613",
+      "first": 7,
+      "median": 1,
+      "unlucky": 2,
+      "worst": 6,
+      "typical": 1
+    }
+  ]
+}

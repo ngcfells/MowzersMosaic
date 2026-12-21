@@ -1,5 +1,8 @@
 # Difficulty benchmark 3
 
+> **Replaced by [benchmark 4](difficulty-benchmark-4.md) on 2026-12-21.** Its recipes (ease, climb, stride, summit) stay
+> in the code so their seeds keep opening; benchmark 4 explains how to point the levels back at them.
+
 **Set by the owner on 2026-12-20, after [benchmark 2](difficulty-benchmark-2.md).** These level rules and results are the
 reference for all later difficulty work. Compare any proposed change with them, and change this file only when the owner
 sets a new benchmark. A later benchmark gets the next number and files of its own.

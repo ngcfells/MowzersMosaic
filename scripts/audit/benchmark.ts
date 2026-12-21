@@ -1,6 +1,6 @@
 /**
  * The difficulty benchmark: 100 boards of every level at one size, from fixed start seeds. See
- * docs/difficulty-benchmark-3.md (and -2, -1) for the results and what each number means.
+ * docs/difficulty-benchmark-4.md (and -3, -2, -1) for the results and what each number means.
  *
  *   node_modules/.bin/rolldown scripts/audit/benchmark.ts --file test-results/benchmark.mjs --format esm --platform node
  *   node test-results/benchmark.mjs 6 10 100 test-results/benchmark.csv
@@ -14,6 +14,7 @@ import { seedTextFromNumber } from '../../src/game/seeds';
 import { CLEAR, FILLED, UNKNOWN, buildNeighborhoods, countSolutions } from '../../src/game/solver';
 import { requiredOverlaps } from './required';
 import { typicalOverlaps } from '../../src/game/typical';
+import { carefulOverlaps } from '../../src/game/careful';
 
 const W = Number(process.argv[2] ?? 6);
 const H = Number(process.argv[3] ?? 10);
@@ -101,12 +102,17 @@ const groups = TAF_LEVELS.map((level) => ({
     if (!required) throw new Error(`The search for the fewest overlaps was too big: ${board.seedText}`);
     const typical = typicalOverlaps(clues, W, hood);
     if (!typical) throw new Error(`Ordinary players could not finish: ${board.seedText}`);
+    const careful = carefulOverlaps(clues, W, hood) as NonNullable<ReturnType<typeof carefulOverlaps>>;
     return {
       needTouching: required.touching,
       needGap: required.gap,
       needAny: required.any,
       typTouching: typical.touching,
       typGap: typical.gap,
+      ceilTouching: careful.ceiling.touching,
+      ceilGap: careful.ceiling.gap,
+      floorTouching: careful.floor.touching,
+      floorGap: careful.floor.gap,
       ...play(clues),
       start: startNumber(index),
       seed: board.seedText,
@@ -153,7 +159,10 @@ for (const { level, rows } of groups)
 console.log('\n| Level | Touching, 3 players in 4 | Range | Gap, 3 players in 4 | Range |\n|---|---|---|---|---|');
 for (const { level, rows } of groups)
   console.log(`| ${level} | ${mean(rows, 'typTouching').toFixed(2)} | ${spread(rows, 'typTouching')} | ${mean(rows, 'typGap').toFixed(2)} | ${spread(rows, 'typGap')} |`);
-for (const [name, key] of [['touching', 'needTouching'], ['gap', 'needGap'], ['of any kind', 'needAny'], ['touching, 3 players in 4', 'typTouching'], ['gap, 3 players in 4', 'typGap']] as const) {
+console.log('\n| Level | Touching, 15 players in 16 | Range | Gap, 15 in 16 | Range | Touching, half the players | Range | Gap, half | Range |\n|---|---|---|---|---|---|---|---|---|');
+for (const { level, rows } of groups)
+  console.log(`| ${level} | ${mean(rows, 'ceilTouching').toFixed(2)} | ${spread(rows, 'ceilTouching')} | ${mean(rows, 'ceilGap').toFixed(2)} | ${spread(rows, 'ceilGap')} | ${mean(rows, 'floorTouching').toFixed(2)} | ${spread(rows, 'floorTouching')} | ${mean(rows, 'floorGap').toFixed(2)} | ${spread(rows, 'floorGap')} |`);
+for (const [name, key] of [['touching', 'needTouching'], ['gap', 'needGap'], ['of any kind', 'needAny'], ['touching, 3 players in 4', 'typTouching'], ['gap, 3 players in 4', 'typGap'], ['touching, 15 players in 16', 'ceilTouching'], ['touching, half the players', 'floorTouching']] as const) {
   const most = Math.max(...groups.flatMap(({ rows }) => rows.map((row) => row[key])));
   const counts = Array.from({ length: most + 1 }, (_, count) => count);
   console.log(`\n| Boards by overlaps needed, ${name} | ${counts.join(' | ')} |\n|---|${counts.map(() => '---|').join('')}`);
@@ -169,9 +178,9 @@ groups.forEach((high, index) => {
 });
 
 if (CSV) {
-  const head = 'level,start,seed,clues,easy_percent,tier1,tier2,comparisons,effort,effort_x3,need_touching,need_gap,need_any,typical_touching,typical_gap,board';
+  const head = 'level,start,seed,clues,easy_percent,tier1,tier2,comparisons,effort,effort_x3,need_touching,need_gap,need_any,typical_touching,typical_gap,ceiling_touching,ceiling_gap,floor_touching,floor_gap,board';
   const lines = groups.flatMap(({ level, rows }) =>
-    rows.map((r) => [level, r.start, r.seed, r.clues, r.easy, r.t1.toFixed(2), r.t2.toFixed(2), r.overlaps, r.effort.toFixed(1), r.effort3.toFixed(1), r.needTouching, r.needGap, r.needAny, r.typTouching, r.typGap, r.board].join(',')),
+    rows.map((r) => [level, r.start, r.seed, r.clues, r.easy, r.t1.toFixed(2), r.t2.toFixed(2), r.overlaps, r.effort.toFixed(1), r.effort3.toFixed(1), r.needTouching, r.needGap, r.needAny, r.typTouching, r.typGap, r.ceilTouching, r.ceilGap, r.floorTouching, r.floorGap, r.board].join(',')),
   );
   writeFileSync(CSV, `${[head, ...lines].join('\n')}\n`);
 }
