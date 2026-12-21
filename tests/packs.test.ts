@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { measureDepth } from '../src/game/depth';
 import { countToFinish } from '../src/game/mosaic-maker';
 import {
@@ -13,6 +13,7 @@ import {
 } from '../src/game/packs';
 import { levelForReport } from '../src/game/premium';
 import {
+  clearPackProgress,
   countPackComplete,
   isPictureComplete,
   markPictureComplete,
@@ -52,6 +53,25 @@ describe('puzzle packs', () => {
     expect(isPictureComplete('nature', 'tree', ['nature/tree'])).toBe(true);
     expect(countPackComplete('nature', ['nature/tree', 'space/rocket'])).toBe(1);
     expect(() => markPictureComplete('space', 'rocket')).not.toThrow();
+  });
+
+  it('Play pack again forgets one pack only', () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => void store.set(key, value),
+      removeItem: (key: string) => void store.delete(key),
+    });
+    try {
+      markPictureComplete('nature', 'tree');
+      markPictureComplete('nature', 'fox');
+      markPictureComplete('food', 'apple');
+      clearPackProgress('nature');
+      expect(countPackComplete('nature')).toBe(0);
+      expect(countPackComplete('food')).toBe(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

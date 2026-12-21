@@ -34,7 +34,11 @@ async function readPuzzle(page: Page): Promise<SavedPuzzle> {
   return puzzle as SavedPuzzle;
 }
 
-async function solveBoard(page: Page): Promise<void> {
+/**
+ * Solves the board in play. A pack picture plays its reveal before the win sheet opens, so the wait for the sheet is
+ * longer there; `waitForSheet: false` returns as soon as the board is won, for tests that look at the reveal itself.
+ */
+async function solveBoard(page: Page, { waitForSheet = true } = {}): Promise<void> {
   const saved = await page.evaluate(() => {
     const raw = localStorage.getItem('mosaic-plus-game-v1');
     return raw ? JSON.parse(raw) : null;
@@ -42,10 +46,12 @@ async function solveBoard(page: Page): Promise<void> {
   expect(saved).not.toBeNull();
   const solution: number[] = saved.puzzle.solution;
   for (let index = 0; index < solution.length; index += 1) {
-    const open = await page
-      .locator('#win-dialog')
-      .evaluate((dialog) => (dialog as HTMLDialogElement).open);
-    if (open) break;
+    const won = await page.evaluate(
+      () =>
+        (document.getElementById('win-dialog') as HTMLDialogElement).open ||
+        Boolean(document.querySelector('.celebration-layer.is-loose')),
+    );
+    if (won) break;
     const cell = page.locator(`.cell[data-index="${index}"]`);
     const target = solution[index] === 1 ? 'filled' : 'clear';
     for (let tries = 0; tries < 3; tries += 1) {
@@ -54,7 +60,8 @@ async function solveBoard(page: Page): Promise<void> {
       await cell.evaluate((element) => (element as HTMLElement).click());
     }
   }
-  await expect(page.locator('#win-dialog')).toBeVisible({ timeout: 10_000 });
+  if (!waitForSheet) return;
+  await expect(page.locator('#win-dialog')).toBeVisible({ timeout: saved.puzzle.pack ? 25_000 : 10_000 });
 }
 
 test('settings sections start folded and open again', async ({ page }) => {
@@ -928,7 +935,7 @@ test('the picture reveal develops the finished mosaic into a framed print', asyn
   expect(await print.locator('.reveal-cell.is-filled').count()).toBeGreaterThan(0);
 });
 
-test('a pack win plays its effect three times as long as an ordinary win', async ({ page }) => {
+test('a pack win plays the picture reveal three times as long, then opens the win sheet', async ({ page }) => {
   test.setTimeout(120_000);
   await openGame(page);
   await page.locator('#settings-button').click();
@@ -947,16 +954,28 @@ test('a pack win plays its effect three times as long as an ordinary win', async
   expect(await rates()).toEqual(['1.000']);
   await page.locator('#win-dialog').evaluate((dialog) => (dialog as HTMLDialogElement).close());
 
-  // A pack picture: one third of the speed, so three times as long.
+  // A pack picture: the reveal, whatever the setting says, at one third of the speed, so three times as long.
+  await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
+  await page.locator('#win-effect').selectOption('confetti');
+  await page.getByRole('button', { name: 'Done' }).click();
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
   await page.locator('#pack-list [data-pack="nature"]').click();
   await page.locator('#pack-next').click();
   await expect(page.locator('#level-tag')).toHaveText('Nature · 1', { timeout: 15_000 });
   await pinWin(page, 'reveal', 'develop');
-  await solveBoard(page);
-  await expect(page.locator('.reveal-print')).toHaveCount(1);
+  await solveBoard(page, { waitForSheet: false });
+  await expect(page.locator('#celebration-layer')).toHaveAttribute('data-effect', 'reveal');
+  await expect(page.locator('.reveal-print')).toBeVisible();
+  await expect(page.locator('.reveal-name')).not.toBeEmpty();
   await expect.poll(rates).toEqual(['0.333']);
+  // The win sheet waits for the reveal to finish.
+  await page.waitForTimeout(3000);
+  await expect(page.locator('#win-dialog')).not.toHaveAttribute('open');
+  await expect(page.locator('#win-dialog')).toHaveAttribute('open', '', { timeout: 20_000 });
+  await expect(page.locator('.reveal-print')).toHaveCount(0);
+  await expect(page.locator('#win-dialog #celebration-layer')).toHaveCount(1);
 });
 
 test('rising balloons float past the board at a win', async ({ page }) => {
@@ -1096,7 +1115,7 @@ test('the Holiday pack shows first while Holiday 2026 Theming is on', async ({ p
   await expect(page.locator('#pack-title')).toHaveText('Holiday');
 });
 
-test('a Holiday pack win plays the holiday win with the picture reveal', async ({ page }) => {
+test('a Holiday pack win plays the picture reveal slowly, then the holiday win at normal speed', async ({ page }) => {
   test.setTimeout(120_000);
   await openGame(page);
   await page.locator('#settings-button').click();
@@ -1108,14 +1127,29 @@ test('a Holiday pack win plays the holiday win with the picture reveal', async (
   await page.locator('#pack-list [data-pack="holiday"]').click();
   await page.locator('#pack-next').click();
   await expect(page.locator('#level-tag')).toHaveText('Holiday · 1', { timeout: 15_000 });
-  await pinWin(page, 'holiday', 'there-and-back');
-  await solveBoard(page);
-  await expect(page.locator('#celebration-layer')).toHaveAttribute('data-effect', 'holiday');
+  const rates = () =>
+    page.locator('#celebration-layer').evaluate((layer) =>
+      Array.from(new Set(layer.getAnimations({ subtree: true }).map((animation) => animation.playbackRate.toFixed(3)))),
+    );
+  await pinWin(page, 'reveal', 'develop');
+  await solveBoard(page, { waitForSheet: false });
+  // First the reveal alone, slowly, with the win sheet shut.
+  await expect(page.locator('#celebration-layer')).toHaveAttribute('data-effect', 'reveal');
   await expect(page.locator('#celebration-layer .reveal-print')).toHaveCount(1);
+  await expect.poll(rates).toEqual(['0.333']);
+  expect(await page.locator('#celebration-layer .sleigh').count()).toBe(0);
+  await expect(page.locator('#win-dialog')).not.toHaveAttribute('open');
+  await pinWin(page, 'holiday', 'there-and-back');
+  // Then the holiday win at full speed, and the sheet.
+  await expect(page.locator('#celebration-layer')).toHaveAttribute('data-effect', 'holiday', { timeout: 20_000 });
+  await expect(page.locator('#win-dialog')).toHaveAttribute('open', '');
+  await expect(page.locator('#celebration-layer .reveal-print')).toHaveCount(0);
   expect(await page.locator('#celebration-layer .sleigh').count()).toBeGreaterThan(0);
+  expect(await rates()).toEqual(['1.000']);
 });
 
 test('the last unsolved picture in a pack turns Next puzzle back into New puzzle', async ({ page }) => {
+  test.setTimeout(120_000);
   await openGame(page);
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
@@ -1135,8 +1169,42 @@ test('the last unsolved picture in a pack turns Next puzzle back into New puzzle
   await expect(page.locator('#new-puzzle-button')).toHaveText('Next puzzle');
 
   await solveBoard(page);
-  await expect(page.locator('#win-detail')).toContainText('Nature pack complete.');
   await expect(page.locator('#win-new-game-button')).toHaveText('New puzzle');
+  // The finished pack: its notice and the ways on, beside the usual buttons.
+  await expect(page.locator('#win-dialog')).toHaveAttribute('open', '', { timeout: 20_000 });
+  await expect(page.locator('#win-pack-done')).toHaveText('Nature pack complete!');
+  await expect(page.locator('#win-other-pack-button')).toBeVisible();
+  await expect(page.locator('#win-pack-again-button')).toBeVisible();
+  await expect(page.locator('#win-choose-layout-button')).toBeVisible();
+  await expect(page.locator('#play-again-button')).toBeVisible();
+
+  // Select another pack opens the packs.
+  await page.locator('#win-other-pack-button').click();
+  await expect(page.locator('#packs-dialog')).toHaveAttribute('open', '');
+  await page.keyboard.press('Escape');
+
+  // Play pack again starts Nature over from puzzle 1, with nothing solved.
+  await page.locator('#win-dialog').evaluate((dialog) => (dialog as HTMLDialogElement).show());
+  await page.locator('#win-pack-again-button').click();
+  await expect(page.locator('#level-tag')).toHaveText('Nature · 1', { timeout: 15_000 });
+  await expect(page.locator('#new-puzzle-button')).toHaveText('Next puzzle');
+  expect(await page.evaluate(() => localStorage.getItem('mosaic-plus-pack-progress-v2'))).toBe('[]');
+});
+
+test('an unfinished pack shows no pack notice on the win sheet', async ({ page }) => {
+  test.setTimeout(120_000);
+  await openGame(page);
+  await page.locator('#menu-button').click();
+  await page.locator('#packs-button').click();
+  await page.locator('#pack-list [data-pack="nature"]').click();
+  await page.locator('#pack-next').click();
+  await expect(page.locator('#level-tag')).toHaveText('Nature · 1', { timeout: 15_000 });
+  await solveBoard(page);
+  await expect(page.locator('#win-dialog')).toHaveAttribute('open', '', { timeout: 20_000 });
+  await expect(page.locator('#win-pack-done')).toBeHidden();
+  await expect(page.locator('#win-other-pack-button')).toBeHidden();
+  await expect(page.locator('#win-pack-again-button')).toBeHidden();
+  await expect(page.locator('#win-choose-layout-button')).toBeHidden();
 });
 
 test('the puzzle menu pairs any size with any level and remembers both', async ({ page }) => {

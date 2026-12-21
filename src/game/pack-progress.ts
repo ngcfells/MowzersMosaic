@@ -45,3 +45,9 @@ export function markPictureComplete(packId: string, pictureId: string): void {
   if (saved.includes(key)) return;
   writeSaved([...saved, key]);
 }
+
+/** Forgets every finished picture of one pack, so it can be played again from the start. Other packs keep theirs. */
+export function clearPackProgress(packId: string): void {
+  const prefix = `${packId}/`;
+  writeSaved(readSaved().filter((key) => !key.startsWith(prefix)));
+}

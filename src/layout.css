@@ -818,7 +818,8 @@ main {
 }
 
 /* ---- Animation tour (src/ui/animation-tour.ts): the number over the name ---- */
-.celebration-layer.is-preview {
+.celebration-layer.is-preview,
+.celebration-layer.is-loose {
   z-index: 45;
 }
 

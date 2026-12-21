@@ -2336,6 +2336,20 @@ input[type='color']::-moz-color-swatch {
   font-weight: 700;
 }
 
+/* "Nature pack complete!": the special notice once every picture of a pack is solved. */
+.win-pack-done {
+  margin: 4px 0 0;
+  padding: 4px 10px;
+  border: 2px solid var(--accent);
+  border-radius: 10px;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.win-pack-done[hidden] {
+  display: none;
+}
+
 .win-time {
   margin: 4px 0 0;
   font-size: 1rem;
@@ -2460,6 +2474,19 @@ input[type='color']::-moz-color-swatch {
   gap: 10px;
   flex: none;
   width: auto;
+}
+
+/* A finished pack adds two buttons: the buttons then take a line of their own under the words. */
+.win-content:has(#win-pack-done:not([hidden])) {
+  flex-wrap: wrap;
+}
+
+.win-content:has(#win-pack-done:not([hidden])) .win-copy {
+  flex-basis: calc(100% - 90px);
+}
+
+.win-content:has(#win-pack-done:not([hidden])) .win-actions {
+  flex-basis: 100%;
 }
 
 .celebration-layer {

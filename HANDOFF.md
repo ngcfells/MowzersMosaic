@@ -1,6 +1,20 @@
-# Mowzer’s Mosaic: handoff (2026-12-20, latest: difficulty benchmark 3)
+# Mowzer’s Mosaic: handoff (2026-12-20, latest: pack wins reveal the picture)
 
-## Latest on 2026-12-20: difficulty benchmark 3 (owner set it)
+## Latest on 2026-12-20: pack wins reveal the picture; finished packs (owner)
+
+- **Every pack win plays the picture reveal** (drawing plus its name), whatever win effect is set, three times slower
+  (`buildPackCelebration` in `app.ts`). The win sheet waits until the reveal ends (`packRevealWait`, at most 15 s).
+  The celebration layer lives in the win sheet, so during the reveal it is moved to `body` with class `is-loose`
+  (z-index 45) and put back by `endPackReveal` (also on any new board). Reduced motion: no reveal, sheet at once.
+- **Holiday pack**: the slow reveal first, then the holiday win at normal speed, as the sheet opens.
+- **Finished pack**: the win sheet shows "Nature pack complete!" (`#win-pack-done`) and adds Select another pack
+  (primary), Play pack again (`clearPackProgress`, then puzzle 1) and Choose puzzle, beside Play Again and New puzzle.
+  With the notice showing, the buttons take their own line under the words (`:has` rule in `styles.css`).
+  The "pack complete." words left `#win-detail`.
+- Tests: `solveBoard(page, { waitForSheet: false })` for tests that watch the reveal; pack boards wait 25 s for the sheet.
+- No agents file for Claude exists in the repo or in `~/.claude/agents` (looked 2026-12-20).
+
+## Earlier on 2026-12-20: difficulty benchmark 3 (owner set it)
 
 - **Why:** a Large Thoughtful board (`10x16p#ab32d2203e9214028ed0ff78f3a18e`) needed 2 overlaps at the cleverest, but
   ordinary players needed 4-5 and the hint system 11. Benchmark 2 graded by the cleverest solve only.

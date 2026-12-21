@@ -45,9 +45,11 @@ import {
   nextUnsolved,
   pictureNumber,
   type PackPicture,
+  type PuzzlePack,
 } from '../game/packs';
 import { HOLIDAY } from '../game/packs/holiday';
 import {
+  clearPackProgress,
   countPackComplete,
   isPictureComplete,
   loadPackProgress,
@@ -118,7 +120,7 @@ import { BoardZoom } from './board-zoom';
 import { ThemeEditor } from './theme-editor';
 import { rememberBottomRoom } from './bottom-room';
 import { TOUR_PICTURE, startAnimationTour, tourIsOn, type TourStop } from './animation-tour';
-import { playWinEffect } from './celebrations';
+import { playWinEffect, type CelebrationContext } from './celebrations';
 import { VariantPicker, type ShuffleVariant } from './variants';
 import { SNICKER_CHANCE } from './cat-scenes';
 import type { SoundCue, VoiceCue } from '../audio/engine';
@@ -475,6 +477,8 @@ export class MosaicApp {
   /** Animation tour: the layer a win plays on, and when it is cleared away. */
   private previewLayer: HTMLElement | null = null;
   private celebrationToken = 0;
+  /** A pack win's picture reveal: settles true when it is done and the win sheet may open, false if it was cut short. */
+  private packRevealWait: Promise<boolean> | null = null;
   private previewTimer = 0;
   private hintsUsed = 0;
   /** The marks the last check paid for; looking at the same marks again is free. */
@@ -671,6 +675,9 @@ export class MosaicApp {
     'win-choose-layout-button',
   );
   private readonly winDetail = byId<HTMLParagraphElement>('win-detail');
+  private readonly winPackDone = byId<HTMLParagraphElement>('win-pack-done');
+  private readonly winOtherPackButton = byId<HTMLButtonElement>('win-other-pack-button');
+  private readonly winPackAgainButton = byId<HTMLButtonElement>('win-pack-again-button');
   private readonly winScorePanel = byId<HTMLDivElement>('win-score-panel');
   private readonly winTime = byId<HTMLElement>('win-time');
   private readonly winScoreNote = byId<HTMLParagraphElement>('win-score-note');
@@ -1584,6 +1591,11 @@ export class MosaicApp {
       this.winDialog.close();
       this.openDifficulty();
     });
+    this.winOtherPackButton.addEventListener('click', () => {
+      this.winDialog.close();
+      this.openPacks();
+    });
+    this.winPackAgainButton.addEventListener('click', () => this.playPackAgain());
     this.confirmCancel.addEventListener('click', () => this.confirmDialog.close());
     byId('confirm-ok').addEventListener('click', () => {
       const action = this.pendingAction;
@@ -2467,6 +2479,7 @@ export class MosaicApp {
     this.clearMistakeMark();
     if (this.activeGeneration) this.cancelGeneration(false);
     if (this.winDialog.open) this.winDialog.close();
+    this.endPackReveal();
     this.pauseSolveClock();
     this.scoreRunButton.hidden = true;
     this.locked = true;
@@ -4397,6 +4410,7 @@ export class MosaicApp {
         : 'Puzzle complete. This saved puzzle has no timed result.'
       : 'Puzzle complete.';
     const randomResult =
+      !game.puzzle.pack &&
       !this.settings.holidayTheme &&
       this.settings.winEffect === 'random' &&
       !this.reducedMotion()
@@ -4426,6 +4440,14 @@ export class MosaicApp {
     }
     this.scoreRunButton.hidden = true;
 
+    // A pack picture's reveal plays to its end before the win sheet opens (owner, 2026-12-20).
+    const reveal = this.packRevealWait;
+    if (reveal) {
+      void reveal.then((done) => {
+        if (done && this.winShown && !this.winDialog.open) this.showWinSheet();
+      });
+      return;
+    }
     const delay = this.reducedMotion() || this.settings.winEffect === 'none' ? 0 : 420;
     window.setTimeout(() => {
       if (this.winShown && !this.winDialog.open) {
@@ -4676,6 +4698,18 @@ export class MosaicApp {
     return mark;
   }
 
+  /** Play pack again, from a finished pack's win sheet: its pictures count as unsolved again, and puzzle 1 opens. */
+  private playPackAgain(): void {
+    const puzzle = this.game?.puzzle;
+    const pack = puzzle ? this.completedPack(puzzle) : undefined;
+    const first = pack?.pictures[0];
+    if (!pack || !first) return;
+    clearPackProgress(pack.id);
+    this.winDialog.close();
+    this.selectedPackId = pack.id;
+    this.startPackPicture(pack.id, first.id);
+  }
+
   private startPackPicture(packId: string, pictureId: string): void {
     const pack = findPack(packId);
     const picture = pack ? findPicture(pack, pictureId) : undefined;
@@ -4773,49 +4807,96 @@ export class MosaicApp {
   }
 
   private buildCelebration(): WinEffect {
+    this.endPackReveal();
     this.celebrationLayer.replaceChildren();
     delete this.celebrationLayer.dataset.slow;
-    // A Holiday pack picture always gets the holiday win, with the picture reveal over it (owner, 2026-12-20).
-    const holidayPack = this.game?.puzzle.pack === HOLIDAY.id;
-    const effect = this.settings.holidayTheme || holidayPack
+    if (this.game?.puzzle.pack) return this.buildPackCelebration();
+    const effect = this.settings.holidayTheme
       ? 'holiday'
       : this.settings.winEffect === 'random'
         ? pickRandomWinEffect()
         : this.settings.winEffect;
     this.celebrationLayer.dataset.effect = effect;
-    if (!this.settings.holidayTheme && !holidayPack && this.settings.winEffect === 'random') {
+    if (!this.settings.holidayTheme && this.settings.winEffect === 'random') {
       this.helpWinEffect.textContent = `${WIN_EFFECT_LABELS[effect]} (random)`;
     }
     this.celebrationLayer.removeAttribute('data-variant');
     if (this.reducedMotion() || effect === 'none') return effect;
     const variant = this.variants.win(effect);
     this.celebrationLayer.dataset.variant = variant;
-    const ctx = {
+    playWinEffect(effect, variant, this.celebrationContext());
+    return effect;
+  }
+
+  private celebrationContext(): CelebrationContext {
+    return {
       layer: this.celebrationLayer,
       audio: this.audio,
       puzzle: this.game?.puzzle ?? null,
       sheetOpen: () => this.winDialog.open,
     };
-    const play = () => {
-      playWinEffect(effect, variant, ctx);
-      if (holidayPack) playWinEffect('reveal', this.variants.win('reveal'), ctx);
-    };
-    if (this.game?.puzzle.pack) {
-      // Sounds and later steps cued by timers wait three times as long too, so they stay with the pictures.
-      withSlowTimers(PACK_WIN_SLOWDOWN, play);
-      this.slowCelebration(PACK_WIN_SLOWDOWN);
-    } else {
-      play();
-    }
-    return effect;
   }
 
   /**
-   * Plays the win effect in the celebration layer `factor` times slower (owner, 2026-12-20: pack wins last three times
-   * as long). Every animation and transition in the layer, including ones that start later, gets the slower rate until
-   * the next effect replaces it.
+   * A pack picture's win (owner, 2026-12-20): the picture reveal shows the drawing and its name, three times slower,
+   * over the board before the win sheet opens. A Holiday pack picture then gets the holiday win at normal speed. The
+   * layer lives in the win sheet, which is shut until the reveal ends, so the reveal plays with the layer lifted out.
    */
-  private slowCelebration(factor: number): void {
+  private buildPackCelebration(): WinEffect {
+    const layer = this.celebrationLayer;
+    const holidayPack = this.game?.puzzle.pack === HOLIDAY.id;
+    layer.dataset.effect = 'reveal';
+    layer.removeAttribute('data-variant');
+    if (this.reducedMotion()) return 'reveal';
+    const variant = this.variants.win('reveal');
+    layer.dataset.variant = variant;
+    layer.classList.add('is-loose');
+    document.body.append(layer);
+    const ctx = this.celebrationContext();
+    // Sounds cued by timers wait three times as long too, so they stay with the picture.
+    withSlowTimers(PACK_WIN_SLOWDOWN, () => playWinEffect('reveal', variant, ctx));
+    const token = this.slowCelebration(PACK_WIN_SLOWDOWN);
+    const print = layer.querySelector<HTMLElement>('.reveal-print');
+    const animations = print?.getAnimations({ subtree: true }) ?? [];
+    const finished = Promise.all(animations.map((animation) => animation.finished)).then(
+      () => true,
+      // Cancelled: cut short when the layer was cleared, or stopped by the browser with the print still up.
+      () => Boolean(print?.isConnected),
+    );
+    // Never keep the sheet shut for long, whatever happens to the animations.
+    const longest = new Promise<boolean>((resolve) => window.setTimeout(() => resolve(true), 15_000));
+    this.packRevealWait = Promise.race([finished, longest]).then((done) => {
+      if (layer.dataset.slow !== token || !this.winShown) return false;
+      this.endPackReveal();
+      if (!done) return false;
+      if (holidayPack) {
+        const holiday = this.variants.win('holiday');
+        layer.dataset.effect = 'holiday';
+        layer.dataset.variant = holiday;
+        playWinEffect('holiday', holiday, ctx);
+      }
+      return true;
+    });
+    return 'reveal';
+  }
+
+  /** Clears a pack picture reveal and puts the celebration layer back in the win sheet. */
+  private endPackReveal(): void {
+    const layer = this.celebrationLayer;
+    this.packRevealWait = null;
+    if (!layer.classList.contains('is-loose')) return;
+    delete layer.dataset.slow;
+    layer.replaceChildren();
+    layer.classList.remove('is-loose');
+    this.winDialog.prepend(layer);
+  }
+
+  /**
+   * Plays the win effect in the celebration layer `factor` times slower (owner, 2026-12-20: pack reveals last three
+   * times as long). Every animation and transition in the layer, including ones that start later, gets the slower rate
+   * until the next effect replaces it. Returns the token that marks this slow run on the layer.
+   */
+  private slowCelebration(factor: number): string {
     const layer = this.celebrationLayer;
     const token = String(++this.celebrationToken);
     layer.dataset.slow = token;
@@ -4829,6 +4910,7 @@ export class MosaicApp {
       window.requestAnimationFrame(step);
     };
     step();
+    return token;
   }
 
   /**
@@ -5311,26 +5393,38 @@ export class MosaicApp {
     this.winDetail.textContent = this.packReveal(puzzle) + parts.join(' · ');
   }
 
-  /** "It was a fox. " on a solved pack picture, and "Nature pack complete. " once all its pictures are solved. */
+  /** "It was a fox. " on a solved pack picture. */
   private packReveal(puzzle: Puzzle): string {
     const pack = puzzle.pack ? findPack(puzzle.pack) : undefined;
     if (!pack || !puzzle.pictureName) return '';
     const name = puzzle.pictureName.toLowerCase();
     const article = /^[aeiou]/.test(name) ? 'an' : 'a';
-    const done = countPackComplete(pack.id) >= pack.pictures.length;
-    return `It was ${article} ${name}. ${done ? `${pack.name} pack complete. ` : ''}`;
+    return `It was ${article} ${name}. `;
+  }
+
+  /** The pack of a pack board whose every picture is solved, else undefined. */
+  private completedPack(puzzle: Puzzle): PuzzlePack | undefined {
+    const pack = puzzle.pack ? findPack(puzzle.pack) : undefined;
+    return pack && countPackComplete(pack.id) >= pack.pictures.length ? pack : undefined;
   }
 
   private updateWinActions(puzzle: Puzzle): void {
     const daily = Boolean(puzzle.daily);
+    // Every picture of the pack solved: a notice, and the ways on from a finished pack (owner, 2026-12-20).
+    const packDone = this.completedPack(puzzle);
+    this.winPackDone.hidden = !packDone;
+    this.winPackDone.textContent = packDone ? `${packDone.name} pack complete!` : '';
+    this.winOtherPackButton.hidden = !packDone;
+    this.winPackAgainButton.hidden = !packDone;
     this.playAgainButton.textContent = daily ? 'Play daily again' : 'Play Again';
-    // After the daily or a pack picture the next step is a new (or the next) puzzle, so that button is highlighted.
-    const onward = daily || Boolean(puzzle.pack);
-    this.playAgainButton.classList.toggle('primary', !onward);
-    this.playAgainButton.classList.toggle('secondary', onward);
+    // After the daily or a pack picture the next step is a new (or the next) puzzle, so that button is highlighted;
+    // once the pack is done, Select another pack is.
+    const onward = (daily || Boolean(puzzle.pack)) && !packDone;
+    this.playAgainButton.classList.toggle('primary', !onward && !packDone);
+    this.playAgainButton.classList.toggle('secondary', onward || Boolean(packDone));
     this.winNewGameButton.classList.toggle('primary', onward);
     this.winNewGameButton.classList.toggle('secondary', !onward);
-    this.winChooseLayoutButton.hidden = !daily;
+    this.winChooseLayoutButton.hidden = !daily && !packDone;
     this.refreshNewPuzzleLabels();
   }
 
