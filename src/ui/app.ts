@@ -46,6 +46,7 @@ import {
   pictureNumber,
   type PackPicture,
 } from '../game/packs';
+import { HOLIDAY } from '../game/packs/holiday';
 import {
   countPackComplete,
   isPictureComplete,
@@ -4774,26 +4775,31 @@ export class MosaicApp {
   private buildCelebration(): WinEffect {
     this.celebrationLayer.replaceChildren();
     delete this.celebrationLayer.dataset.slow;
-    const effect = this.settings.holidayTheme
+    // A Holiday pack picture always gets the holiday win, with the picture reveal over it (owner, 2026-12-20).
+    const holidayPack = this.game?.puzzle.pack === HOLIDAY.id;
+    const effect = this.settings.holidayTheme || holidayPack
       ? 'holiday'
       : this.settings.winEffect === 'random'
         ? pickRandomWinEffect()
         : this.settings.winEffect;
     this.celebrationLayer.dataset.effect = effect;
-    if (!this.settings.holidayTheme && this.settings.winEffect === 'random') {
+    if (!this.settings.holidayTheme && !holidayPack && this.settings.winEffect === 'random') {
       this.helpWinEffect.textContent = `${WIN_EFFECT_LABELS[effect]} (random)`;
     }
     this.celebrationLayer.removeAttribute('data-variant');
     if (this.reducedMotion() || effect === 'none') return effect;
     const variant = this.variants.win(effect);
     this.celebrationLayer.dataset.variant = variant;
-    const play = () =>
-      playWinEffect(effect, variant, {
-        layer: this.celebrationLayer,
-        audio: this.audio,
-        puzzle: this.game?.puzzle ?? null,
-        sheetOpen: () => this.winDialog.open,
-      });
+    const ctx = {
+      layer: this.celebrationLayer,
+      audio: this.audio,
+      puzzle: this.game?.puzzle ?? null,
+      sheetOpen: () => this.winDialog.open,
+    };
+    const play = () => {
+      playWinEffect(effect, variant, ctx);
+      if (holidayPack) playWinEffect('reveal', this.variants.win('reveal'), ctx);
+    };
     if (this.game?.puzzle.pack) {
       // Sounds and later steps cued by timers wait three times as long too, so they stay with the pictures.
       withSlowTimers(PACK_WIN_SLOWDOWN, play);

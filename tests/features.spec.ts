@@ -1096,6 +1096,25 @@ test('the Holiday pack shows first while Holiday 2026 Theming is on', async ({ p
   await expect(page.locator('#pack-title')).toHaveText('Holiday');
 });
 
+test('a Holiday pack win plays the holiday win with the picture reveal', async ({ page }) => {
+  test.setTimeout(120_000);
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await openAllSettingsSections(page);
+  await page.locator('#holiday-theme-toggle').click();
+  await page.keyboard.press('Escape');
+  await page.locator('#menu-button').click();
+  await page.locator('#packs-button').click();
+  await page.locator('#pack-list [data-pack="holiday"]').click();
+  await page.locator('#pack-next').click();
+  await expect(page.locator('#level-tag')).toHaveText('Holiday · 1', { timeout: 15_000 });
+  await pinWin(page, 'holiday', 'there-and-back');
+  await solveBoard(page);
+  await expect(page.locator('#celebration-layer')).toHaveAttribute('data-effect', 'holiday');
+  await expect(page.locator('#celebration-layer .reveal-print')).toHaveCount(1);
+  expect(await page.locator('#celebration-layer .sleigh').count()).toBeGreaterThan(0);
+});
+
 test('the last unsolved picture in a pack turns Next puzzle back into New puzzle', async ({ page }) => {
   await openGame(page);
   await page.locator('#menu-button').click();
