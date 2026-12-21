@@ -11,9 +11,12 @@
   to benchmark 3 = point `LEVEL_RECIPES` at ease/climb/stride/summit.
 - **Cost:** Insane takes about 1.5 times as long to make (desktop: 1.3 s average, 6.3 s slowest at Extra large). Not yet
   timed on a phone; worth doing.
-- **Open, owner to decide:** random hints (design written, not approved); animation scaling per board size (review: the
-  new-puzzle scenes size their characters from board width with px clamps tuned on Large; a generic fix by cell size is
-  about 2 to 4 days, no new assets; Medium and Large only saves about a day).
+- **Random hints (owner approved, built):** each Hint press picks at random among the simplest hints there are (one-clue
+  steps, else touching comparisons, else gap ones, else a what-if), and a different one from those shown since the board
+  last changed while there is one. A different hint counts as a new hint (+1 min when timed); the only hint shown again
+  is free. `findHintChoices`, `pickHint`, `hintKey` in `hint.ts`; `findNextHint` stays for the audit scripts.
+- **Animation scaling per board size (owner approved, all sizes):** the new-puzzle scenes sized their characters from
+  board width with px clamps tuned on Large. Standard from now on: size anything that touches the board in cells.
 
 ## Earlier on 2026-12-21 (owner)
 

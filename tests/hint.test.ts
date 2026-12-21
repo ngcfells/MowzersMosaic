@@ -5,7 +5,7 @@ import {
   CELL_UNKNOWN,
   GameState,
 } from '../src/game/state';
-import { findNextHint } from '../src/game/hint';
+import { findHintChoices, findNextHint, hintKey, pickHint } from '../src/game/hint';
 import type { Puzzle } from '../src/game/types';
 
 function puzzle(
@@ -205,5 +205,69 @@ describe('next-step hint', () => {
 
     expect(state.cellAt(0)).toBe(CELL_UNKNOWN);
     expect(findNextHint(state)).toBeNull();
+  });
+});
+
+describe('random hints (owner, 2026-12-21)', () => {
+  // Two 0 clues far apart: two one-clue hints.
+  const twoZeros = () => {
+    const clues = emptyClues(27);
+    clues[1] = 0;
+    clues[7] = 0;
+    return new GameState(puzzle(9, 3, clues, emptyClues(27)));
+  };
+  // No clue alone proves a square here; comparing two clues does.
+  const onlyOverlaps = () =>
+    new GameState(
+      puzzle(
+        5,
+        5,
+        [3, -1, 1, -1, 1, -1, 3, -1, -1, 1, 2, -1, 3, 2, -1, 3, -1, -1, -1, -1, -1, -1, -1, 3, 1],
+        [1, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0],
+      ),
+    );
+
+  it('offers every one-clue step, and nothing harder while one exists', () => {
+    const choices = findHintChoices(twoZeros());
+    expect(choices.map((hint) => hint.clueIndex).sort((a, b) => a - b)).toEqual([1, 7]);
+    expect(choices.every((hint) => hint.kind === 'met')).toBe(true);
+  });
+
+  it('offers only comparisons when no clue alone proves a square, touching ones first', () => {
+    const choices = findHintChoices(onlyOverlaps());
+    expect(choices.length).toBeGreaterThan(0);
+    expect(choices.every((hint) => hint.kind === 'overlap')).toBe(true);
+    expect(choices.map(hintKey)).toContain(hintKey(findNextHint(onlyOverlaps())!));
+    expect(choices.every((hint) => !hint.text.includes('one square between'))).toBe(true);
+  });
+
+  it('gives a different hint on the next press while there is one, then starts over', () => {
+    const choices = findHintChoices(twoZeros());
+    const shown = new Set<string>();
+    const first = pickHint(choices, shown, '', () => 0)!;
+    shown.add(hintKey(first.hint));
+    const second = pickHint(choices, shown, hintKey(first.hint), () => 0)!;
+    expect(second.restart).toBe(false);
+    expect(hintKey(second.hint)).not.toBe(hintKey(first.hint));
+    shown.add(hintKey(second.hint));
+    // Both shown: a new round, and still not the one shown last.
+    const third = pickHint(choices, shown, hintKey(second.hint), () => 0.99)!;
+    expect(third.restart).toBe(true);
+    expect(hintKey(third.hint)).toBe(hintKey(first.hint));
+  });
+
+  it('shows the only hint again when there is just one', () => {
+    const clues = emptyClues(9);
+    clues[4] = 0;
+    const choices = findHintChoices(new GameState(puzzle(3, 3, clues, emptyClues(9))));
+    expect(choices).toHaveLength(1);
+    const key = hintKey(choices[0]!);
+    expect(hintKey(pickHint(choices, new Set([key]), key)!.hint)).toBe(key);
+  });
+
+  it('picks from all choices, not always the first', () => {
+    const choices = findHintChoices(twoZeros());
+    const picks = new Set([0, 0.99].map((value) => pickHint(choices, new Set(), '', () => value)!.hint.clueIndex));
+    expect(picks.size).toBe(2);
   });
 });

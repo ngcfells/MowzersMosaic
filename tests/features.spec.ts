@@ -289,28 +289,31 @@ test('in a timed game each new hint adds a minute, through a reload and into the
   expect(await seconds()).toBeGreaterThanOrEqual(120);
   expect(await seconds()).toBeLessThan(180);
 
-  // The same hint opened again is free.
+  // Pressing Hint again offers a different hint, which is a new hint (owner, 2026-12-21).
+  const firstTitle = await page.locator('#hint-title').innerText();
   await page.locator('#hint-close-button').click();
   await page.locator('#hint-button').click();
-  expect(await hintsUsed()).toBe(2);
-  expect(await seconds()).toBeLessThan(180);
+  await expect(page.locator('#hint-title')).not.toHaveText(firstTitle);
+  expect(await hintsUsed()).toBe(3);
+  expect(await seconds()).toBeGreaterThanOrEqual(180);
+  expect(await seconds()).toBeLessThan(240);
   await page.locator('#hint-show-button').click();
 
   await page.reload();
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('#game-timer')).toBeVisible();
-  expect(await seconds()).toBeGreaterThanOrEqual(120);
-  expect(await seconds()).toBeLessThan(180);
+  expect(await seconds()).toBeGreaterThanOrEqual(180);
+  expect(await seconds()).toBeLessThan(240);
 
   await solveBoard(page);
-  await expect(page.locator('#win-time')).toHaveText(/^2:/);
+  await expect(page.locator('#win-time')).toHaveText(/^3:/);
   await page.locator('#score-name').fill('Ada');
   await page.locator('#score-save-button').click();
   const saved = await page.evaluate(
     () => JSON.parse(localStorage.getItem('mosaic-plus-scores-v1')!)[0].timeMs,
   );
-  expect(saved).toBeGreaterThanOrEqual(120_000);
-  expect(saved).toBeLessThan(180_000);
+  expect(saved).toBeGreaterThanOrEqual(180_000);
+  expect(saved).toBeLessThan(240_000);
 });
 
 test('a hint asks to check marks when the marks leave no valid step', async ({ page }) => {
@@ -481,6 +484,13 @@ test('a hint keeps its square above the explanation', async ({ page }) => {
   await page.locator('#hint-button').click();
   await expect(page.locator('#hint-title')).toHaveText('Row 13, column 5 has a 0');
   await expect(page.locator('#hint-text')).toContainText('A 0 means no square around it is filled');
+  // The only hint there is, shown again: the same one, and free.
+  await page.locator('#hint-close-button').click();
+  await page.locator('#hint-button').click();
+  await expect(page.locator('#hint-title')).toHaveText('Row 13, column 5 has a 0');
+  expect(
+    await page.evaluate(() => JSON.parse(localStorage.getItem('mosaic-plus-game-v1')!).hintsUsed),
+  ).toBe(1);
   // The 0 settles its whole block, its own square included.
   const targets = page.locator('.cell.hint-target');
   await expect(targets).toHaveCount(9);

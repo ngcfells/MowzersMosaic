@@ -19,7 +19,7 @@ import {
   loadGallery,
   saveGallery,
 } from '../game/gallery';
-import { findNextHint, type HintText } from '../game/hint';
+import { findHintChoices, hintKey, pickHint, type HintText } from '../game/hint';
 import { dailyLabel, dailySeed, readSharedPuzzle, shareUrl } from '../game/share';
 import {
   dailyCompleteKey,
@@ -488,8 +488,12 @@ export class MosaicApp {
   private recentEdits: RecentEdit[] = [];
   /** Undone moves whose charge was refunded, so redo can charge them again. */
   private refundedMoves = new WeakMap<Move, { move: boolean; mistake: boolean }>();
-  /** Key of the hint already counted, so reopening the same hint is free. */
+  /** Key of the hint already counted, so showing the same hint again is free. */
   private chargedHintKey = '';
+  /** Hints shown since the board last changed, so each press offers a different one while there is one. */
+  private shownHints = new Set<string>();
+  /** The board those hints were shown on: clues and marks. */
+  private shownHintsBoard = '';
   private currentHint: HintText | null = null;
   private selectionAnchor: number | null = null;
   private readonly selection = new Set<number>();
@@ -4140,20 +4144,27 @@ export class MosaicApp {
       return;
     }
 
-    const hint = findNextHint(game);
-    if (!hint) {
+    // Each press picks at random among the simplest hints there are, and a different one from those already shown
+    // on this board while there is one (owner, 2026-12-21).
+    const board = `${game.puzzle.clues.join(',')}|${game.cells.join('')}`;
+    if (board !== this.shownHintsBoard) {
+      this.shownHints.clear();
+      this.shownHintsBoard = board;
+    }
+    const picked = pickHint(findHintChoices(game), this.shownHints, this.chargedHintKey);
+    if (!picked) {
       this.showCheckMarksHint();
       return;
     }
+    const { hint } = picked;
+    if (picked.restart) this.shownHints.clear();
+    const key = hintKey(hint);
+    this.shownHints.add(key);
 
-    // A hint counts when Hint is pressed. Closing and reopening the same hint is free.
-    // A counted clue is the same hint even after some of its squares are marked by hand.
-    const hintPart =
-      hint.kind === 'trial' ? hint.cell : hint.kind === 'overlap' ? `with${hint.partnerIndex}` : 'all';
-    const hintKey = `${hint.clueIndex}:${hintPart}:${hint.value}`;
-    if (this.chargedHintKey !== hintKey) {
+    // A hint counts when Hint is pressed: a different hint is a new hint, the same one shown again is free.
+    if (this.chargedHintKey !== key) {
       this.hintsUsed += 1;
-      this.chargedHintKey = hintKey;
+      this.chargedHintKey = key;
       this.persist();
       this.renderSolveTimer();
     }

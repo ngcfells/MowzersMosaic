@@ -1,5 +1,9 @@
 # Random hints: design (2026-12-21)
 
+**Approved by the owner on 2026-12-21 and built:** `findHintChoices`, `pickHint` and `hintKey` in `src/game/hint.ts`;
+`showHint` in `src/ui/app.ts`. A different hint is a new hint (+1 minute when timed); the same one again is free.
+`findNextHint` (first in reading order) stays for the audit scripts. Benchmark 4 has since replaced benchmark 3.
+
 ## Why
 
 Real players do not hunt for the best overlap: most need the hint to spot one at all, and those who spot one use the first

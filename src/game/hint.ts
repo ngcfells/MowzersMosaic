@@ -10,7 +10,8 @@ import {
   UNKNOWN,
   findForcedStep,
 } from './solver';
-import { findOverlapStep } from './overlaps';
+import { compareClues, findOverlapStep, type OverlapStep } from './overlaps';
+import type { ForcedStep } from './solver';
 
 export interface HintText {
   /** Short heading that names the clue or the forced square. */
@@ -56,7 +57,11 @@ function squareWord(count: number): string {
 function overlapHint(game: GameState, domains: Int8Array): HintText | null {
   const { width, height, clues } = game.puzzle;
   const step = findOverlapStep(clues, width, height, domains, game.neighborhoods);
-  if (!step) return null;
+  return step ? explainOverlap(game, step) : null;
+}
+
+function explainOverlap(game: GameState, step: OverlapStep): HintText {
+  const { width, clues } = game.puzzle;
   const first = place(step.clueA, width);
   const second = place(step.clueB, width);
   const clueFirst = clues[step.clueA] ?? 0;
@@ -139,7 +144,94 @@ export function findNextHint(
     }
   }
   if (!step) return null;
+  return explainForced(game, step);
+}
 
+/**
+ * Names a hint, so the game can tell a new hint from one it showed before. A counted clue stays the same hint after
+ * some of its squares are marked by hand.
+ */
+export function hintKey(hint: HintText): string {
+  const part = hint.kind === 'trial' ? hint.cell : hint.kind === 'overlap' ? `with${hint.partnerIndex}` : 'all';
+  return `${hint.clueIndex}:${part}:${hint.value}`;
+}
+
+/**
+ * Every hint of the simplest kind there is now (owner, 2026-12-21: hints are picked at random, as ordinary players
+ * pick, docs/superpowers/specs/2026-12-21-random-hints-design.md). One-clue steps if any; else comparisons of touching
+ * clues; else of clues one square apart; else one what-if. A hint never gets harder by being picked at random.
+ */
+export function findHintChoices(game: GameState): HintText[] {
+  if (!game.cells.some((cell) => cell === CELL_UNKNOWN)) return [];
+  const { clues, width } = game.puzzle;
+  const domains = domainsFromGame(game);
+  const direct: HintText[] = [];
+  for (let clueIndex = 0; clueIndex < clues.length; clueIndex += 1) {
+    const clue = clues[clueIndex] ?? -1;
+    if (clue < 0) continue;
+    const area = game.neighborhoods[clueIndex] ?? [];
+    let filled = 0;
+    let first = -1;
+    let unknown = 0;
+    for (const x of area) {
+      if (domains[x] === FILLED) filled += 1;
+      else if (domains[x] === UNKNOWN) {
+        unknown += 1;
+        if (first < 0) first = x;
+      }
+    }
+    if (unknown === 0 || filled > clue) continue;
+    if (filled === clue) direct.push(explainForced(game, { clueIndex, cell: first, value: CLEAR, kind: 'met' }));
+    else if (filled + unknown === clue)
+      direct.push(explainForced(game, { clueIndex, cell: first, value: FILLED, kind: 'saturated' }));
+  }
+  if (direct.length > 0) return direct;
+
+  const active: number[] = [];
+  for (let index = 0; index < clues.length; index += 1) {
+    if ((clues[index] ?? -1) < 0) continue;
+    if ((game.neighborhoods[index] ?? []).some((x) => domains[x] === UNKNOWN)) active.push(index);
+  }
+  for (const tier of [1, 2] as const) {
+    const found: HintText[] = [];
+    for (let i = 0; i < active.length; i += 1) {
+      for (let j = i + 1; j < active.length; j += 1) {
+        const a = active[i] as number;
+        const b = active[j] as number;
+        const apart = Math.max(Math.abs(Math.floor(a / width) - Math.floor(b / width)), Math.abs((a % width) - (b % width)));
+        if (apart !== tier) continue;
+        const step = compareClues(clues, game.neighborhoods, domains, a, b, tier);
+        if (step) found.push(explainOverlap(game, step));
+      }
+    }
+    if (found.length > 0) return found;
+  }
+
+  const trial = findNextHint(game, { allowOverlap: false });
+  return trial ? [trial] : [];
+}
+
+/**
+ * Pick a hint at random among `choices`, skipping the ones in `shown` (the hints shown since the board last changed).
+ * When every choice has been shown, a new round starts: `restart` is true and the caller clears `shown`. The hint shown
+ * last is then avoided too, so a second press differs whenever there is another hint.
+ */
+export function pickHint(
+  choices: readonly HintText[],
+  shown: ReadonlySet<string>,
+  last: string,
+  random: () => number = Math.random,
+): { hint: HintText; restart: boolean } | null {
+  if (choices.length === 0) return null;
+  const fresh = choices.filter((hint) => !shown.has(hintKey(hint)));
+  const restart = fresh.length === 0;
+  let pool = restart ? choices.filter((hint) => hintKey(hint) !== last) : fresh;
+  if (pool.length === 0) pool = choices.slice();
+  return { hint: pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))] as HintText, restart };
+}
+
+/** A one-clue step or a what-if, explained in plain words. */
+function explainForced(game: GameState, step: ForcedStep): HintText {
   const width = game.puzzle.width;
   const value: 0 | 1 = step.value === FILLED ? 1 : 0;
   const proved = step.clueIndex >= 0 ? game.clueInfo(step.clueIndex).unknown : 1;
