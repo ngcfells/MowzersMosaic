@@ -43,7 +43,7 @@ export const WIN_VARIANTS = {
   /** Bubbles, fish and beams of light from the surface do the sparkling. */
   reef: ['crab', 'pearl', 'snail', 'crabs', 'crab-snail', 'pearl-snail', 'all-three'],
   holiday: ['there-and-back', 'ornaments', 'lights', 'reef-tree', 'reef-carols'],
-} as const satisfies Record<RandomWinEffect | 'holiday', readonly string[]>;
+} as const satisfies Record<RandomWinEffect | 'reveal' | 'holiday', readonly string[]>;
 
 export type ShuffleVariant<K extends keyof typeof SHUFFLE_VARIANTS> =
   (typeof SHUFFLE_VARIANTS)[K][number];

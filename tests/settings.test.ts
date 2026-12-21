@@ -286,7 +286,8 @@ describe('feedback settings', () => {
 
   it('keeps the rubber stamp and the leaf gust', () => {
     expect(sanitizeSettings({ winEffect: 'stamp' }).winEffect).toBe('stamp');
-    expect(sanitizeSettings({ winEffect: 'reveal' }).winEffect).toBe('reveal');
+    // The picture reveal is for pack pictures only: a saved choice of it becomes Random.
+    expect(sanitizeSettings({ winEffect: 'reveal' }).winEffect).toBe('random');
     expect(sanitizeSettings({ winEffect: 'balloons' }).winEffect).toBe('balloons');
     expect(sanitizeSettings({ shuffleEffect: 'gust' }).shuffleEffect).toBe('gust');
     expect(sanitizeSettings({ shuffleEffect: 'fish' }).shuffleEffect).toBe('fish');
@@ -329,7 +330,6 @@ describe('feedback settings', () => {
       'stars',
       'fireworks',
       'stamp',
-      'reveal',
       'balloons',
       'saucers',
       'airshow',

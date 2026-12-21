@@ -1,6 +1,14 @@
-# Mowzer’s Mosaic: handoff (2026-12-20, latest: pack wins reveal the picture)
+# Mowzer’s Mosaic: handoff (2026-12-21, latest: New puzzle highlighted, reveal for packs only)
 
-## Latest on 2026-12-20: pack wins reveal the picture; finished packs (owner)
+## Latest on 2026-12-21 (owner)
+
+- **New puzzle is the highlighted button on every win sheet**, never Play Again (set in `index.html`; `updateWinActions`
+  no longer swaps them). Select another pack is secondary too. The win sheet is the only screen with both buttons.
+- **The picture reveal is for pack pictures only**: not in Settings, not in the random pool (`RANDOM_WIN_EFFECTS`);
+  `WIN_EFFECTS` still holds `reveal` for the pack code, and a saved choice of it becomes Random (`normalizeWinEffect`).
+  The animation tour still has its reveal stops, so the tour numbers did not move.
+
+## Earlier on 2026-12-20: pack wins reveal the picture; finished packs (owner)
 
 - **Every pack win plays the picture reveal** (drawing plus its name), whatever win effect is set, three times slower
   (`buildPackCelebration` in `app.ts`). The win sheet waits until the reveal ends (`packRevealWait`, at most 15 s).

@@ -48,7 +48,6 @@ export const RANDOM_WIN_EFFECTS = [
   'stars',
   'fireworks',
   'stamp',
-  'reveal',
   'balloons',
   'saucers',
   'airshow',
@@ -84,7 +83,8 @@ export const RANDOM_BOARD_SHUFFLE_EFFECTS = [
 export type ActiveShuffleEffect = (typeof RANDOM_BOARD_SHUFFLE_EFFECTS)[number];
 
 /** Every win effect a setting may hold. */
-export const WIN_EFFECTS = [...RANDOM_WIN_EFFECTS, 'holiday', 'random', 'none'] as const;
+/** The picture reveal plays only on pack pictures (owner, 2026-12-21): it is no setting and never a random pick. */
+export const WIN_EFFECTS = [...RANDOM_WIN_EFFECTS, 'reveal', 'holiday', 'random', 'none'] as const;
 export type WinEffect = (typeof WIN_EFFECTS)[number];
 
 /** Every shuffle effect a setting may hold. */
@@ -321,6 +321,8 @@ export function normalizeClueFeedback(value: unknown): ClueFeedback {
 export function normalizeWinEffect(value: unknown): WinEffect {
   // Soft sparkles became part of Stars and sparkles.
   if (value === 'sparkles') return 'stars';
+  // The picture reveal is kept for pack pictures; a saved choice of it becomes Random.
+  if (value === 'reveal') return 'random';
   return oneOf(WIN_EFFECTS, value, 'random');
 }
 

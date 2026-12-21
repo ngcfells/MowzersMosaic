@@ -5417,13 +5417,7 @@ export class MosaicApp {
     this.winOtherPackButton.hidden = !packDone;
     this.winPackAgainButton.hidden = !packDone;
     this.playAgainButton.textContent = daily ? 'Play daily again' : 'Play Again';
-    // After the daily or a pack picture the next step is a new (or the next) puzzle, so that button is highlighted;
-    // once the pack is done, Select another pack is.
-    const onward = (daily || Boolean(puzzle.pack)) && !packDone;
-    this.playAgainButton.classList.toggle('primary', !onward && !packDone);
-    this.playAgainButton.classList.toggle('secondary', onward || Boolean(packDone));
-    this.winNewGameButton.classList.toggle('primary', onward);
-    this.winNewGameButton.classList.toggle('secondary', !onward);
+    // New puzzle (or Next puzzle) is the highlighted button on every win, never Play Again (owner, 2026-12-21).
     this.winChooseLayoutButton.hidden = !daily && !packDone;
     this.refreshNewPuzzleLabels();
   }

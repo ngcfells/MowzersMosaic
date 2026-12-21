@@ -120,8 +120,10 @@ test('New puzzle on the win sheet starts a new board of the same size with the n
   await page.getByRole('button', { name: 'Done' }).click();
   const before = await readPuzzle(page);
   await solveBoard(page);
-  await expect(page.locator('#play-again-button')).toHaveClass(/primary/);
-  await expect(page.locator('#win-new-game-button')).toHaveClass(/secondary/);
+  // New puzzle is the highlighted button on every win sheet (owner, 2026-12-21).
+  await expect(page.locator('#win-new-game-button')).toHaveClass(/primary/);
+  await expect(page.locator('#play-again-button')).toHaveClass(/secondary/);
+  await expect(page.locator('#play-again-button')).not.toHaveClass(/primary/);
   await expect(page.locator('#win-new-game-button')).toHaveText('New puzzle');
   await page.locator('#win-new-game-button').click();
   await expect(page.locator('#paw-shuffle-layer')).toBeVisible({ timeout: 15_000 });
@@ -919,40 +921,32 @@ test('the robot arm drives in, picks up tiles and stacks a neat pile', async ({ 
   await expect(page.locator('.cell')).toHaveCount(160);
 });
 
-test('the picture reveal develops the finished mosaic into a framed print', async ({ page }) => {
+test('the picture reveal is not offered for ordinary wins and a saved choice of it plays something else', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
-  await page.locator('#win-effect').selectOption('reveal');
+  await expect(page.locator('#win-effect option[value="reveal"]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Done' }).click();
 
-  await pinWin(page, 'reveal', 'develop');
+  // A setting saved by an older version: it becomes Random, and the ordinary board gets no reveal.
+  await page.evaluate(() => {
+    const key = 'mosaic-plus-settings-v1';
+    const saved = JSON.parse(localStorage.getItem(key) ?? '{}');
+    localStorage.setItem(key, JSON.stringify({ ...saved, winEffect: 'reveal', holidayTheme: false }));
+  });
+  await openGame(page);
   await solveBoard(page);
-  const print = page.locator('.reveal-print');
-  await expect(print).toHaveCount(1);
-  await expect(print.locator('.reveal-name')).toHaveText('Solved mosaic');
-  expect(await print.locator('.reveal-cell').count()).toBeGreaterThanOrEqual(25);
-  expect(await print.locator('.reveal-cell.is-filled').count()).toBeGreaterThan(0);
+  await expect(page.locator('#celebration-layer')).not.toHaveAttribute('data-effect', 'reveal');
+  await expect(page.locator('.reveal-print')).toHaveCount(0);
 });
 
 test('a pack win plays the picture reveal three times as long, then opens the win sheet', async ({ page }) => {
   test.setTimeout(120_000);
   await openGame(page);
-  await page.locator('#settings-button').click();
-  await openSettingsSection(page, 'settings-play-title');
-  await page.locator('#win-effect').selectOption('reveal');
-  await page.getByRole('button', { name: 'Done' }).click();
   const rates = () =>
     page.locator('#celebration-layer').evaluate((layer) =>
       Array.from(new Set(layer.getAnimations({ subtree: true }).map((animation) => animation.playbackRate.toFixed(3)))),
     );
-
-  // An ordinary board: full speed.
-  await pinWin(page, 'reveal', 'develop');
-  await solveBoard(page);
-  await expect(page.locator('.reveal-print')).toHaveCount(1);
-  expect(await rates()).toEqual(['1.000']);
-  await page.locator('#win-dialog').evaluate((dialog) => (dialog as HTMLDialogElement).close());
 
   // A pack picture: the reveal, whatever the setting says, at one third of the speed, so three times as long.
   await page.locator('#settings-button').click();
