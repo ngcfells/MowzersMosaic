@@ -119,8 +119,10 @@ import { BoardZoom } from './board-zoom';
 import { ThemeEditor } from './theme-editor';
 import { rememberBottomRoom } from './bottom-room';
 import { TOUR_PICTURE, startAnimationTour, tourIsOn, type TourStop } from './animation-tour';
+import { planCatParade, playCatParade } from './cat-parade';
 import { playWinEffect, type CelebrationContext } from './celebrations';
 import { catHeadSvg } from './pets';
+import { catRoom } from './sheet-cat';
 import { pickWinGreeting, winDescription, type WinGreeting } from './win-greeting';
 import { VariantPicker, type ShuffleVariant } from './variants';
 import { SNICKER_CHANCE } from './cat-scenes';
@@ -4466,8 +4468,12 @@ export class MosaicApp {
     // A pack picture's reveal plays to its end before the win sheet opens (owner, 2026-12-20).
     const reveal = this.packRevealWait;
     if (reveal) {
+      // The picture that finishes its pack brings the cats' parade across the sheet, once the sheet is open.
+      const packDone = Boolean(this.completedPack(puzzle));
       void reveal.then((done) => {
-        if (done && this.winShown && !this.winDialog.open) this.showWinSheet();
+        if (!done || !this.winShown || this.winDialog.open) return;
+        this.showWinSheet();
+        if (packDone) this.playPackParade();
       });
       return;
     }
@@ -4915,6 +4921,22 @@ export class MosaicApp {
       return true;
     });
     return 'reveal';
+  }
+
+  /**
+   * The pack-complete parade (cat-parade.ts): all seven coats come across the open win sheet, sit side by side on it
+   * for a moment, and go. It is drawn on the celebration layer, beside whatever win effect is there. Never under
+   * reduced motion, and not where the sheet has no room for seven cats.
+   */
+  private playPackParade(): void {
+    if (this.reducedMotion() || !this.winDialog.open) return;
+    const layer = this.celebrationLayer;
+    const view = {
+      width: layer.clientWidth || window.innerWidth,
+      height: layer.clientHeight || window.innerHeight,
+    };
+    const plan = planCatParade(catRoom(view, this.winDialog.getBoundingClientRect()), Math.random);
+    if (plan) playCatParade(layer, plan, this.audio);
   }
 
   /** Clears a pack picture reveal and puts the celebration layer back in the win sheet. */

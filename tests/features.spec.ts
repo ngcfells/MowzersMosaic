@@ -1180,6 +1180,8 @@ test('the last unsolved picture in a pack turns Next puzzle back into New puzzle
   // The finished pack: its notice and the ways on, beside the usual buttons.
   await expect(page.locator('#win-dialog')).toHaveAttribute('open', '', { timeout: 20_000 });
   await expect(page.locator('#win-pack-done')).toHaveText('Nature pack complete!');
+  // And the parade: a cat in each of the seven coats, on the sheet's layer.
+  await expect(page.locator('#celebration-layer .parade-cat.is-side')).toHaveCount(7);
   await expect(page.locator('#win-other-pack-button')).toBeVisible();
   await expect(page.locator('#win-pack-again-button')).toBeVisible();
   await expect(page.locator('#win-choose-layout-button')).toBeVisible();
@@ -1209,6 +1211,7 @@ test('an unfinished pack shows no pack notice on the win sheet', async ({ page }
   await solveBoard(page);
   await expect(page.locator('#win-dialog')).toHaveAttribute('open', '', { timeout: 20_000 });
   await expect(page.locator('#win-pack-done')).toBeHidden();
+  await expect(page.locator('#celebration-layer .parade-cat')).toHaveCount(0);
   await expect(page.locator('#win-other-pack-button')).toBeHidden();
   await expect(page.locator('#win-pack-again-button')).toBeHidden();
   await expect(page.locator('#win-choose-layout-button')).toBeHidden();

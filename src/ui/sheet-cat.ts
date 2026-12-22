@@ -148,10 +148,14 @@ export interface CatGround {
 /** Sized to the screen, as the win effects are. Null when there is no room for a cat. */
 export function catGround(room: CatRoom): CatGround | null {
   const size = Math.min(clamp(room.view.width * 0.26, 100, 170), room.floor * 0.3);
-  const lo = room.left + size * 0.5;
-  const hi = room.right - size * 0.5;
-  if (size < MIN_CAT || hi - lo < size) return null;
-  return { size, tall: size * CAT_ASPECT, lo, hi, step: size * 0.16 };
+  const ground = groundFor(room, size);
+  if (size < MIN_CAT || ground.hi - ground.lo < size) return null;
+  return ground;
+}
+
+/** The ground for a cat of a given size, for whoever sizes its cats itself (the parade of seven). */
+export function groundFor(room: CatRoom, size: number): CatGround {
+  return { size, tall: size * CAT_ASPECT, lo: room.left + size * 0.5, hi: room.right - size * 0.5, step: size * 0.16 };
 }
 
 /** Who the cat is this time. */
