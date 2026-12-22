@@ -18,6 +18,6 @@ export interface PuzzlePack {
   name: string;
   /** One short line that says what the pack holds. */
   blurb: string;
-  /** Eleven to thirteen pictures (ten until 2026-12-22); new ones go at the end so saved progress keeps. */
+  /** Twelve or thirteen pictures (ten until 2026-12-22); new ones go at the end so saved progress keeps. */
   pictures: readonly PackPicture[];
 }

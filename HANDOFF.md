@@ -7,7 +7,7 @@
   Television; Hot air balloon, Eiffel Tower; Jersey, Bow and arrow; Metronome, Gramophone; Weather vane, Kite; Moon
   lander, Stars; Coffin, Haunted house; Walking cat, Fishbowl; Mitten, Snow globe. Weakest by the drawers' eye:
   Cattail, Turtle, Horse (reads like a chess knight), Haunted house, Moon lander. Later the same day (owner): Zombie hand went
-  into Spooky and Tuning fork into Music (13 each), and Kite moved from Weather to Sports (Weather 11, Sports 13).
+  into Spooky and Tuning fork into Music (13 each), and Kite moved from Weather to Sports (Sports 13); Weather got Partly cloudy to stay at 12.
   The cap in `tests/packs.test.ts` is 13.
 - **Pack done question (owner):** New puzzle on a board from a finished pack (win sheet or bottom bar) opens
   `#pack-done-dialog` (Another pack, Regular puzzle, Choose puzzle, Not now) instead of starting a regular board

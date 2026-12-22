@@ -23,7 +23,7 @@ import type { PackPicture, PuzzlePack } from './packs/types';
 export type { PackPicture, PuzzlePack } from './packs/types';
 
 /**
- * The everyday packs, each with eleven to thirteen 10x16 pictures. No pack is paused: Space and Spooky were redrawn from their old
+ * The everyday packs, each with twelve or thirteen 10x16 pictures. No pack is paused: Space and Spooky were redrawn from their old
  * 10x10 pictures on 2026-12-21, and Cats, the last, was added the same day. A pack's pictures must all pass
  * tests/packs.test.ts.
  */
