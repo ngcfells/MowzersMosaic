@@ -24,14 +24,14 @@ scope.onmessage = (event: MessageEvent<PuzzleRequest>) => {
 
     if (request.type === 'taf') {
       // A seed replays one exact hex board. A level makes a fresh board.
-      const board = generateTafBoard({
+      const puzzle = generateTafBoard({
         level: isTafLevel(request.level) ? request.level : 'thoughtful',
         seedText: request.seedText,
         width: request.width,
         height: request.height,
         timeBudgetMs: request.timeBudgetMs,
       });
-      scope.postMessage({ type: 'done', puzzle: board.puzzle });
+      scope.postMessage({ type: 'done', puzzle });
       return;
     }
 

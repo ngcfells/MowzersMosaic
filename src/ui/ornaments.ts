@@ -39,7 +39,6 @@ import {
   readCatPin,
   type CatAudio,
   type CatPin,
-  type CatPoint,
   type CatPose,
   type CatRoom,
   type CatTemper,
@@ -184,8 +183,6 @@ const GRAB_TILT = -30;
 const HANG_TILT = -58;
 /** A pat this hard is a smack. */
 const SMACK = 24;
-
-export type OrnamentCatPoint = CatPoint;
 
 /** A piece of a broken ball: how far it flies to the side and up, how big it is, how it turns and how long it lasts. */
 export interface Shard {

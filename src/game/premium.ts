@@ -1,6 +1,4 @@
 import { measureDepth, type DepthReport } from './depth';
-// The isolated Extreme generator is no longer called (see methodForLevel).
-// import { generateExtremePuzzle } from './extreme-generator';
 import { makeBoardFromSeedText, seedFromText } from './mosaic-maker';
 import {
   LEVEL_RECIPES,
@@ -328,19 +326,6 @@ export function replayPremiumBoard(seedText: string): PremiumBoard {
   return board;
 }
 
-export type GenerationMethod = 'hex' | 'extreme';
-
-/**
- * Every level, Extreme included, now uses the hexadecimal Mosaic maker and
- * its measured band (owner's choice, 2026-12-15). The isolated Extreme
- * generator stays in extreme-generator.ts but is no longer called; the old
- * routing is kept below for reference.
- */
-export function methodForLevel(_level: TafLevel): GenerationMethod {
-  // return _level === 'extreme' ? 'extreme' : 'hex';
-  return 'hex';
-}
-
 export interface TafBoardOptions {
   level: TafLevel;
   width?: number;
@@ -349,68 +334,23 @@ export interface TafBoardOptions {
   timeBudgetMs?: number;
 }
 
-export interface TafBoardResult {
-  puzzle: Puzzle;
-  method: GenerationMethod;
-}
-
 /**
- * Make a board for one level with the hexadecimal Mosaic maker: seeds are
- * tried until the measured mix sits in the level's band. Every level, Extreme
- * included, gives a seed that replays the exact board.
+ * Make a board for one level with the hexadecimal Mosaic maker: seeds are tried until the measured mix sits in the
+ * level's band. A seed text replays its exact board.
  */
-export function generateTafBoard(options: TafBoardOptions): TafBoardResult {
-  if (options.seedText) {
-    const board = replayPremiumBoard(options.seedText);
-    return {
-      puzzle: {
-        ...board.puzzle,
-        seedText: board.seedText,
-        levelName: TAF_LEVEL_NAMES[board.level],
-        tafLevel: board.level,
-      },
-      method: 'hex',
-    };
-  }
-
-  const method = methodForLevel(options.level);
-  // The isolated Extreme generator, no longer used (see methodForLevel):
-  // if (method === 'extreme') {
-  //   const width = clampBoardSize(options.width ?? TAF_BOARD.width);
-  //   const height = clampBoardSize(options.height ?? TAF_BOARD.height);
-  //   const requested = options.timeBudgetMs;
-  //   const budget = Math.min(
-  //     EXTREME_TIME_BUDGET_MS,
-  //     typeof requested === 'number' && Number.isFinite(requested)
-  //       ? Math.max(400, requested)
-  //       : EXTREME_TIME_BUDGET_MS,
-  //   );
-  //   const puzzle = generateExtremePuzzle({
-  //     width,
-  //     height,
-  //     clueRatio: 0.4,
-  //     difficulty: 'custom',
-  //     timeBudgetMs: budget,
-  //   });
-  //   return {
-  //     puzzle: { ...puzzle, levelName: TAF_LEVEL_NAMES.extreme, tafLevel: 'extreme' },
-  //     method,
-  //   };
-  // }
-
-  const board = generatePremiumBoard({
-    level: options.level,
-    width: options.width ?? TAF_BOARD.width,
-    height: options.height ?? TAF_BOARD.height,
-    timeBudgetMs: options.timeBudgetMs,
-  });
+export function generateTafBoard(options: TafBoardOptions): Puzzle {
+  const board = options.seedText
+    ? replayPremiumBoard(options.seedText)
+    : generatePremiumBoard({
+        level: options.level,
+        width: options.width ?? TAF_BOARD.width,
+        height: options.height ?? TAF_BOARD.height,
+        timeBudgetMs: options.timeBudgetMs,
+      });
   return {
-    puzzle: {
-      ...board.puzzle,
-      seedText: board.seedText,
-      levelName: TAF_LEVEL_NAMES[board.level],
-      tafLevel: board.level,
-    },
-    method,
+    ...board.puzzle,
+    seedText: board.seedText,
+    levelName: TAF_LEVEL_NAMES[board.level],
+    tafLevel: board.level,
   };
 }

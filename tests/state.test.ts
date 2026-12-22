@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateExtremePuzzle } from '../src/game/extreme-generator';
+import { generateHexPuzzle } from '../src/game/hex-generator';
 import {
   CELL_CLEAR,
   CELL_FILLED,
@@ -9,13 +9,12 @@ import {
 import type { Puzzle } from '../src/game/types';
 
 describe('game state', () => {
-  const puzzle = generateExtremePuzzle({
+  const puzzle = generateHexPuzzle({
     width: 7,
     height: 7,
     clueRatio: 0.55,
     difficulty: 'gentle',
     seed: 2468,
-    timeBudgetMs: 1200,
   });
 
   it('cycles cells and supports undo and redo', () => {

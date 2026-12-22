@@ -24,14 +24,14 @@ const UNKNOWN = -1;
 const CLEAR = 0;
 const FILLED = 1;
 
-interface Pair {
+export interface Pair {
   a: number;
   b: number;
   gap: boolean;
 }
 
 /** Touching pairs (next to each other) and gap pairs (one square between) of shown clues. */
-function cluePairs(clues: readonly number[], width: number): Pair[] {
+export function cluePairs(clues: readonly number[], width: number): Pair[] {
   const shown: number[] = [];
   for (let index = 0; index < clues.length; index += 1) if ((clues[index] ?? -1) >= 0) shown.push(index);
   const pairs: Pair[] = [];
@@ -142,7 +142,7 @@ export function playOnce(
 }
 
 /** The value `share` of the players stay within, from a list of counts. */
-function within(counts: number[], share: number): number {
+export function within(counts: number[], share: number): number {
   const sorted = counts.slice().sort((a, b) => a - b);
   return sorted[Math.min(sorted.length - 1, Math.ceil(share * sorted.length) - 1)] ?? 0;
 }

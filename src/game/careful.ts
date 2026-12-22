@@ -1,7 +1,7 @@
 import { fnv1a } from './hash';
 import { mulberry32 } from './random';
 import type { Neighborhoods } from './solver';
-import { PLAYERS, playOnce, type TypicalOverlaps } from './typical';
+import { PLAYERS, playOnce, type TypicalOverlaps, cluePairs, within } from './typical';
 
 /**
  * Difficulty benchmark 4 (owner, 2026-12-21, docs/difficulty-benchmark-4.md). The same 16 simulated ordinary players as
@@ -25,34 +25,6 @@ export interface CarefulOverlaps {
   ceiling: TypicalOverlaps;
   /** What half the players finish within: at least half need this many or more. */
   floor: TypicalOverlaps;
-}
-
-interface Pair {
-  a: number;
-  b: number;
-  gap: boolean;
-}
-
-/** Touching pairs (next to each other) and gap pairs (one square between) of shown clues, as in typical.ts. */
-function cluePairs(clues: readonly number[], width: number): Pair[] {
-  const shown: number[] = [];
-  for (let index = 0; index < clues.length; index += 1) if ((clues[index] ?? -1) >= 0) shown.push(index);
-  const pairs: Pair[] = [];
-  for (let i = 0; i < shown.length; i += 1) {
-    for (let j = i + 1; j < shown.length; j += 1) {
-      const a = shown[i] as number;
-      const b = shown[j] as number;
-      const apart = Math.max(Math.abs(Math.floor(a / width) - Math.floor(b / width)), Math.abs((a % width) - (b % width)));
-      if (apart === 1 || apart === 2) pairs.push({ a, b, gap: apart === 2 });
-    }
-  }
-  return pairs;
-}
-
-/** The count `share` of the players stay within, from a list of counts. */
-function within(counts: number[], share: number): number {
-  const sorted = counts.slice().sort((a, b) => a - b);
-  return sorted[Math.min(sorted.length - 1, Math.ceil(share * sorted.length) - 1)] ?? 0;
 }
 
 /**

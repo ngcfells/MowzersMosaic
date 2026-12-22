@@ -28,13 +28,6 @@ export const TAF_BOARD = { width: 10, height: 16 } as const;
 /** The normal Taf search budget for a 10 x 16 board. */
 export const TAF_BOARD_TIME_BUDGET_MS = 12_000;
 
-/**
- * The short budget the isolated Extreme generator used, to stay well under
- * the 20 second timeout. Extreme now uses the Taf board search and its normal
- * budget; this stays for the old generator and its tests.
- */
-export const EXTREME_TIME_BUDGET_MS = 2_500;
-
 /** The level a new player starts on. */
 export const DEFAULT_TAF_LEVEL: TafLevel = 'relaxing';
 

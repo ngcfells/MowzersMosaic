@@ -182,7 +182,10 @@ export class AudioEngine {
     compressor.connect(context.destination);
 
     const reverb = context.createConvolver();
-    reverb.buffer = this.makeImpulse(context, 2.4, 2.8);
+    // Made a moment later: this runs inside the player's first tap, and the room's echo is the slow part of it.
+    globalThis.setTimeout(() => {
+      reverb.buffer = this.makeImpulse(context, 2.4, 2.8);
+    }, 60);
     const reverbGain = context.createGain();
     reverbGain.gain.value = 0.16;
     reverb.connect(reverbGain);

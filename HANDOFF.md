@@ -1,5 +1,15 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
+## Latest on 2026-12-22: code review (owner asked: dead code, reuse, inefficiencies)
+
+- **Out:** the old Extreme generator (`extreme-generator.ts`, `isLogicallySolvable`, `methodForLevel`, its tests) and 23
+  one-off analysis scripts with their output. Kept in `scripts/audit`: what the benchmark docs and tests use.
+- **Shared:** `cluePairs` and `within` live in `typical.ts`; `svgNumberFine` in `math.ts`; `generateTafBoard` returns the puzzle.
+- **Faster:** squares are looked up by index (`cellElements`), the sound engine makes its echo just after the first tap.
+- **Measured** (375 x 812, processor slowed 4 times): about 13 ms a move on Large, 15 ms at 30 x 30; under 2% busy at rest.
+- **Left:** `app.ts` is 6,000 lines. Splitting it is a job of its own, with no gain for players.
+- How to play is checked against the real names by `tests/help-text.test.ts`. Credits has "Made with AI" (owner's words).
+
 ## Google Play submission: decided so far (owner, 2026-12-22; nothing built or submitted, wait for their word)
 
 - **Developer View** is left out of the store build and stays on the web version.
@@ -335,7 +345,8 @@ were set on easier boards.
   The deploy script refuses uncommitted changes, so commit a change to this file too. Do not edit `src` while it builds.
 - Work natively, no sub-agents unless the owner asks, one heavy job at a time. Port 5173 may be another project's server.
 - Never touch `src/game/daily-frozen.ts`, the `music-mp3` branch, or the tags `difficulty-benchmark-1` and `-2`.
-- Keep the old Extreme generator and what it needs, although nothing calls it. Other dead code goes.
+- Dead code goes. The old Extreme generator went too (owner, 2026-12-22): it is in git before that day. Old recipes, seed
+  letters and `daily-frozen.ts` are not dead: saved boards, shared links and the daily need them.
 - If an animation is reported, ask for its tour number, or turn on Describe animations (Settings, Accessibility). Pin it in a test
   with `pinShuffle` or `pinWin`. Start puzzle animates, so a test that measures tiles must wait for `#board` to lose `is-settling`.
 
@@ -449,8 +460,7 @@ A Bash hook rejects heredocs containing an apostrophe: write files with the Writ
 - **Shared effects** in `scenes.ts`: `burst`, `blastAt`, `fireRay`, `jolt`, and `knockTile` with a lift and a length. Use
   them instead of writing the keyframes again.
 - **Dead code removed**: `ratePuzzle`, `difficultyBlurb`, `updateTheme`, two unused `GameState` methods and 23 unused CSS
-  rules. `extreme-generator.ts` and what only it uses (`mulberry32`, `isLogicallySolvable`, `EXTREME_TIME_BUDGET_MS`, the
-  commented call in `premium.ts`) are stashed on purpose: keep them.
+  rules. (`extreme-generator.ts`, kept then, was removed on 2026-12-22.)
 - **Music is AAC now** (160 kbps `.m4a`, 47 MB; it was 91.5 MB of 320 kbps MP3). The original MP3s are on the branch
   `music-mp3` (no game history; README, credits and licence with them): do not delete or rename it, `mp3Url` in `music.ts` and the
   download link in Settings point there. `musicMp3` in the settings turns them on, and turns itself on where AAC cannot play.
@@ -669,7 +679,7 @@ daily effect of the midnight change needs nothing.
 - 2026-12-15, code review and fixes: commits be501fa onward, pushed and deployed (see the last commit on main).
   Typecheck clean, 266 unit and 198 browser tests pass.
   - Share links for Small, Large and Extra-large now decode (they returned nothing before).
-  - Extreme now uses the Taf board search (the isolated extreme-generator.ts call is commented out, file kept).
+  - Extreme now uses the Taf board search (the old generator was removed on 2026-12-22).
     Measured on 15 boards at 10x16: all unique and solvable by counting and by the hint; one-step share
     3.5% against Challenging 6.7%. Taf Extreme needs no what-if guess, which the old one sometimes did.
   - Opening a shared link over a board in progress now asks first; redo charges a refunded move again;

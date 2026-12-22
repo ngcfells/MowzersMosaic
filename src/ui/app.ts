@@ -460,6 +460,8 @@ export class MosaicApp {
   private suppressBoardTapUntil = 0;
   private locked = false;
   private winShown = false;
+  /** The squares of the board on screen, by index. */
+  private cellElements: HTMLElement[] = [];
   /** The board just put away was left half done (for the laughing mice). */
   private leftUnfinished = false;
   private focusAfterGeneration = true;
@@ -3372,6 +3374,7 @@ export class MosaicApp {
 
   private showPlaceholder(message: string): void {
     this.board.replaceChildren();
+    this.cellElements = [];
     const placeholder = document.createElement('div');
     placeholder.className = 'board-placeholder';
     placeholder.innerHTML = `
@@ -3430,6 +3433,7 @@ export class MosaicApp {
     }
 
     this.board.replaceChildren(fragment);
+    this.cellElements = [...this.board.querySelectorAll<HTMLElement>('.cell')];
     this.activeIndex = clamp(this.activeIndex, 0, width * height - 1);
     this.updateAllCells();
     this.boardZoom.fitBoard();
@@ -3501,7 +3505,7 @@ export class MosaicApp {
   }
 
   private cellElement(index: number): HTMLElement | null {
-    return this.board.querySelector<HTMLElement>(`.cell[data-index="${index}"]`);
+    return this.cellElements[index] ?? null;
   }
 
   private setActiveIndex(index: number): void {
@@ -5494,10 +5498,10 @@ export class MosaicApp {
         ? this.finalTimeMs
         : this.currentSolveElapsedMs() + this.helpPenaltyMs();
     const value = formatScoreTime(elapsed, false);
-    if (this.gameTimerValue.textContent !== value) {
-      this.gameTimerValue.textContent = value;
-    }
-    this.gameTimer.setAttribute('aria-label', `Solve time ${value}`);
+    const label = `Solve time ${value}`;
+    if (this.gameTimer.getAttribute('aria-label') === label) return;
+    this.gameTimerValue.textContent = value;
+    this.gameTimer.setAttribute('aria-label', label);
   }
 
   /** Totals for this device, and a calendar of the daily mosaics you have finished. */

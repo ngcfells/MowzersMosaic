@@ -4,6 +4,7 @@
  * another drawing.
  */
 
+import { svgNumberFine as n } from '../math';
 import { relativeLuminance } from './contrast';
 import type { FaceCoat } from './pets';
 
@@ -17,7 +18,6 @@ const PALE = '#ece5d8';
  */
 export type CatLook = 'asleep' | 'happy' | 'worried';
 
-const n = (value: number) => Number(value.toFixed(2)).toString();
 
 /** A line drawn on fur of this colour: dark, or pale on a black cat, where a dark line would be lost. */
 export function lineOn(fur: string): string {

@@ -4,6 +4,7 @@
  * (the pilot of a plane, the driver of a tank); the others return a whole <svg>.
  */
 
+import { svgNumberFine as n } from '../math';
 import { mixHex } from './contrast';
 
 const INK = '#2b2420';
@@ -45,7 +46,6 @@ export function dogCoat(paint: number): FaceCoat {
   return DOG_FACES[((paint % DOG_FACES.length) + DOG_FACES.length) % DOG_FACES.length]!;
 }
 
-const n = (value: number) => Number(value.toFixed(2)).toString();
 
 /**
  * A cat's face looking at us, centred on (cx, cy) with head radius r: pointed ears, eyes,

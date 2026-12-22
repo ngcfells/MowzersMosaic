@@ -350,56 +350,6 @@ export function countSolutions(
   return { count: found, timedOut: false };
 }
 
-/**
- * True when the board can be finished with counting plus failed-literal logic.
- * A failed literal is a common human technique: assume one value, follow the
- * counting rules, and if that leads to a contradiction, the other value is forced.
- */
-export function isLogicallySolvable(
-  clues: number[],
-  width: number,
-  height: number,
-  neighborhoods = buildNeighborhoods(width, height),
-  deadline = Number.POSITIVE_INFINITY,
-): boolean {
-  const context = buildContext(clues, width, height, neighborhoods);
-  const domains: Domains = new Int8Array(width * height).fill(UNKNOWN);
-  const { filled, unknown } = countsFromDomains(context, domains);
-  let queue = context.activeClues.slice();
-  const maxSteps = domains.length * 3 + 10;
-
-  for (let step = 0; step < maxSteps; step += 1) {
-    if (performance.now() > deadline) return false;
-    const status = propagateFast(context, domains, filled, unknown, queue, deadline);
-    if (status !== 'ok') return false;
-    if (allActiveCluesMet(context, filled)) return true;
-
-    // Only the square in the tightest block is tried. This is stricter than
-    // the hint, which tries every square, so every board accepted here is one
-    // the hint can finish. Trying every square here was measured (2026-12-15)
-    // to let the Extreme generator keep harder boards whose uniqueness checks
-    // cost far more: 12x12 took 14 s instead of 2.4 s.
-    const cell = chooseBranchCell(context, domains, unknown);
-    if (cell < 0) return false;
-
-    let deduced = false;
-    for (const value of [FILLED, CLEAR] as const) {
-      if (!assumingContradicts(context, domains, filled, unknown, cell, value, deadline)) {
-        if (performance.now() > deadline) return false;
-        continue;
-      }
-      const forced = assignCell(context, domains, filled, unknown, cell, value === FILLED ? CLEAR : FILLED);
-      if (!forced) return false;
-      queue = forced;
-      deduced = true;
-      break;
-    }
-    if (!deduced) return false;
-  }
-
-  return false;
-}
-
 function countsFromDomains(context: SolveContext, domains: Domains): {
   filled: Int16Array;
   unknown: Int16Array;

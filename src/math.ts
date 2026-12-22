@@ -14,6 +14,11 @@ export function clampUnit(value: unknown, fallback = 0): number {
   return clamp(value, 0, 1);
 }
 
+/** A number for SVG path text, rounded to two decimal places: for small drawings. */
+export function svgNumberFine(value: number): string {
+  return Number(value.toFixed(2)).toString();
+}
+
 /** A number for SVG path text, rounded to one decimal place. */
 export function svgNumber(value: number): string {
   return String(Math.round(value * 10) / 10);

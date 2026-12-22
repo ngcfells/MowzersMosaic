@@ -3,7 +3,7 @@
  * each under one of the ten coats of arms. Original artwork, drawn as SVG strings on the same
  * 150 x 120, so a knight lies exactly over its steed.
  */
-import { lerp } from '../math';
+import { lerp, svgNumber as n } from '../math';
 import { type ClothPattern, liveryOf, mix, shieldShapes } from './heraldry';
 import { catCoat, catFace } from './pets';
 
@@ -26,7 +26,6 @@ const DETAIL = `fill="none" stroke="${INK}" stroke-width="1.1" stroke-linejoin="
 
 type Point = readonly [number, number];
 
-const n = (value: number) => String(Math.round(value * 10) / 10);
 
 /** A smooth curve through evenly spaced points, as a function of 0 to 1. */
 function spline(points: readonly Point[]): (along: number) => Point {

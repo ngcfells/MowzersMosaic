@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { countToFinish } from '../src/game/mosaic-maker';
 import { mulberry32 } from '../src/game/random';
 import {
   CLEAR,
@@ -8,7 +9,6 @@ import {
   clueValuesFromSolution,
   countSolutions,
   findForcedStep,
-  isLogicallySolvable,
 } from '../src/game/solver';
 
 function filledBoard(size: number): number[] {
@@ -31,7 +31,6 @@ describe('solver', () => {
     const result = countSolutions(clues, size, size);
     expect(result.timedOut).toBe(false);
     expect(result.count).toBe(1);
-    expect(isLogicallySolvable(clues, size, size)).toBe(true);
   });
 
   it('counts a fully clear board as one solution', () => {
@@ -43,7 +42,6 @@ describe('solver', () => {
     const result = countSolutions(clues, size, size);
     expect(result.timedOut).toBe(false);
     expect(result.count).toBe(1);
-    expect(isLogicallySolvable(clues, size, size)).toBe(true);
   });
 
   it('finds more than one solution when every clue is removed', () => {
@@ -54,7 +52,7 @@ describe('solver', () => {
     expect(result.count).toBe(2);
   });
 
-  it('accepts only boards the hint can walk through', () => {
+  it('walks the hint through every board that counting can finish', () => {
     const random = mulberry32(20261215);
     let accepted = 0;
     let rejected = 0;
@@ -81,9 +79,8 @@ describe('solver', () => {
       });
       const walked = [...watched].every((cell) => domains[cell] !== UNKNOWN);
 
-      // The generator's check is the stricter of the two: whatever it
-      // accepts, the hint finishes. (The hint may finish more.)
-      const solvable = isLogicallySolvable(clues, width, height, neighborhoods);
+      // Whatever counting alone can finish, the hint finishes. (The hint may finish more.)
+      const solvable = countToFinish(clues, width, height, neighborhoods).solved;
       if (solvable) expect(walked, `trial ${trial}`).toBe(true);
       if (solvable) accepted += 1;
       else rejected += 1;
@@ -151,7 +148,6 @@ describe('solver', () => {
     const size = 3;
     const clues = new Array<number>(size * size).fill(0);
     clues[4] = 9;
-    expect(isLogicallySolvable(clues, size, size)).toBe(false);
     const result = countSolutions(clues, size, size);
     expect(result.count).toBe(0);
   });

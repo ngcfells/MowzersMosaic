@@ -185,13 +185,13 @@ describe('board generator', () => {
 
   it('names each board for its size, so a 6x10 Extreme is Small and 12x8 is Custom', () => {
     const small = generateTafBoard({ level: 'extreme', width: 6, height: 10, timeBudgetMs: 4000 });
-    expect(small.puzzle.difficulty).toBe('small');
-    expect(small.puzzle.tafLevel).toBe('extreme');
-    expect(countSolutions(small.puzzle.clues, 6, 10, { limit: 2 }).count).toBe(1);
+    expect(small.difficulty).toBe('small');
+    expect(small.tafLevel).toBe('extreme');
+    expect(countSolutions(small.clues, 6, 10, { limit: 2 }).count).toBe(1);
     const custom = generateTafBoard({ level: 'relaxing', width: 12, height: 8, timeBudgetMs: 4000 });
-    expect(custom.puzzle.difficulty).toBe('custom');
-    const replay = generateTafBoard({ level: 'thoughtful', seedText: small.puzzle.seedText });
-    expect(replay.puzzle.difficulty).toBe('small');
-    expect(replay.puzzle.clues).toEqual(small.puzzle.clues);
+    expect(custom.difficulty).toBe('custom');
+    const replay = generateTafBoard({ level: 'thoughtful', seedText: small.seedText });
+    expect(replay.difficulty).toBe('small');
+    expect(replay.clues).toEqual(small.clues);
   });
 });

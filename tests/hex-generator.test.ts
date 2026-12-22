@@ -3,12 +3,11 @@ import { generateHexPuzzle } from '../src/game/hex-generator';
 import { countToFinish } from '../src/game/mosaic-maker';
 import { neededOverlaps } from '../src/game/needed';
 import { carefulOverlaps } from '../src/game/careful';
-import { generatePremiumBoard, generateTafBoard, methodForLevel } from '../src/game/premium';
+import { generatePremiumBoard, generateTafBoard } from '../src/game/premium';
 import {
   buildNeighborhoods,
   clueValuesFromSolution,
   countSolutions,
-  isLogicallySolvable,
 } from '../src/game/solver';
 import type { Puzzle } from '../src/game/types';
 
@@ -28,9 +27,6 @@ function checkHexPuzzle(puzzle: Puzzle): void {
   });
   expect(unique.timedOut).toBe(false);
   expect(unique.count).toBe(1);
-  expect(isLogicallySolvable(puzzle.clues, puzzle.width, puzzle.height, neighborhoods)).toBe(
-    true,
-  );
   // Plain counting alone must finish every hex board.
   expect(countToFinish(puzzle.clues, puzzle.width, puzzle.height, neighborhoods).solved).toBe(
     true,
@@ -71,11 +67,7 @@ describe('hexadecimal generator', () => {
     expect(first.solution).toEqual(second.solution);
   });
 
-  it('makes every level, Extreme included, with the hexadecimal maker', () => {
-    for (const level of ['relaxing', 'thoughtful', 'challenging', 'extreme', 'insane'] as const) {
-      expect(methodForLevel(level)).toBe('hex');
-    }
-
+  it('makes level boards with the hexadecimal maker, each with its seed', () => {
     for (const [width, height] of [
       [10, 16],
       [18, 18],
@@ -86,15 +78,14 @@ describe('hexadecimal generator', () => {
         height,
         timeBudgetMs: 2600,
       });
-      expect(extreme.method).toBe('hex');
-      expect(extreme.puzzle.tafLevel).toBe('extreme');
-      expect(extreme.puzzle.levelName).toBe('Extreme');
+      expect(extreme.tafLevel).toBe('extreme');
+      expect(extreme.levelName).toBe('Extreme');
       // Extreme is an overlap board: its seed carries the level code, and the overlap steps finish it,
       // which proves it has exactly one answer.
-      expect(extreme.puzzle.seedText).toMatch(new RegExp(`^${width}x${height}j#[0-9a-f]{30}$`));
-      expect(extreme.puzzle.width).toBe(width);
-      expect(extreme.puzzle.height).toBe(height);
-      const { clues } = extreme.puzzle;
+      expect(extreme.seedText).toMatch(new RegExp(`^${width}x${height}j#[0-9a-f]{30}$`));
+      expect(extreme.width).toBe(width);
+      expect(extreme.height).toBe(height);
+      const { clues } = extreme;
       expect(carefulOverlaps(clues, width, buildNeighborhoods(width, height))?.ceiling.gap).toBe(1);
     }
 
@@ -104,10 +95,9 @@ describe('hexadecimal generator', () => {
       height: 16,
       timeBudgetMs: 8000,
     });
-    expect(thoughtful.method).toBe('hex');
-    expect(thoughtful.puzzle.tafLevel).toBe('thoughtful');
-    expect(thoughtful.puzzle.seedText).toMatch(/^10x16g#[0-9a-f]{30}$/);
-    expect(thoughtful.puzzle.clueRatio).toBeGreaterThan(0.2);
+    expect(thoughtful.tafLevel).toBe('thoughtful');
+    expect(thoughtful.seedText).toMatch(/^10x16g#[0-9a-f]{30}$/);
+    expect(thoughtful.clueRatio).toBeGreaterThan(0.2);
   }, 60_000);
 
   it('makes Extreme boards that need more overlaps than Challenging, each finished by the overlap steps', () => {

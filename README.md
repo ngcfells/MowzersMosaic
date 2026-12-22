@@ -196,6 +196,10 @@ The SVG colors and accessibility attributes were changed; the artwork paths are 
 
 Atkinson Hyperlegible is by the Braille Institute of America, used under the SIL Open Font License 1.1. The license is in `public/fonts/OFL.txt`.
 
+## Made with AI
+
+AI, through agentic engineering, was used in creating this app and its assets. The music, the recorded sounds, the icons and the fonts are by the people credited above.
+
 ## Inspiration
 
 Mosaic is a puzzle in [Simon Tatham's Portable Puzzle Collection](https://www.chiark.greenend.org.uk/~sgtatham/puzzles/doc/mosaic.html), contributed by Didi Kohen with colour design by Michal Shomer. Fill-a-Pix, also called Mosaic, was invented by Trevor Truran and developed by Conceptis Ltd. Mowzer’s Mosaic is an independent implementation inspired by their work. It is not affiliated with or endorsed by Simon Tatham, Didi Kohen, Michal Shomer, Trevor Truran, Conceptis Ltd. or Puzzler Media.
