@@ -469,9 +469,9 @@ const SITTING_LEG: LegShape = {
 /**
  * A cat sitting up and looking straight at us, tail curled round: 50 x 64, paws at the
  * bottom, haunches either side. Its right front leg (on our right) is the `pet-paw` group,
- * which swings up from the shoulder to swat sideways.
+ * which swings up from the shoulder to swat sideways. `mood` is the face's: calm unless given.
  */
-export function catSitSvg(paint: number): string {
+export function catSitSvg(paint: number, mood: 'calm' | 'scared' | 'happy' = 'calm'): string {
   const coat = catCoat(paint);
   const line = `stroke="${coat.line}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"`;
   const foot = coat.muzzle ?? coat.fur;
@@ -497,7 +497,7 @@ export function catSitSvg(paint: number): string {
     `<g class="pet-paw">${leg(29.5)}</g>` +
     // The bib lies over the tops of the front legs.
     (coat.muzzle ? `<path d="M19 30.6 C17.6 37 20 45.4 25 50 C30 45.4 32.4 37 31 30.6 Z" fill="${coat.muzzle}"/>` : '') +
-    catFace(25, 20, 13, coat) +
+    catFace(25, 20, 13, coat, mood) +
     '</svg>'
   );
 }

@@ -1167,6 +1167,7 @@
 
 /* Holiday wins: glass ornaments on threads, and strings of bulbs. */
 .ornament,
+.ornament-shard,
 .light-bulb {
   position: fixed;
   pointer-events: none;
@@ -1210,6 +1211,24 @@
   height: 12%;
   border-radius: 3px 3px 0 0;
   background: #d9a93a;
+}
+
+/* The cat that comes to play with the ornaments (src/ui/ornaments.ts) stays on its paws when it crouches. */
+.ornament-cat {
+  transform-origin: 50% 100%;
+}
+
+/* A ball it knocks off its thread tumbles about its own middle, and bursts into shards of glass. */
+.ornament-loose {
+  z-index: 6;
+  transform-origin: 50% 50%;
+}
+
+.ornament-shard {
+  z-index: 6;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.9), var(--ornament, #d23a3a) 48%);
+  clip-path: polygon(46% 0, 100% 74%, 14% 100%);
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3));
 }
 
 .light-bulb {

@@ -8,14 +8,16 @@
  *   a trail of sparkles.
  *
  * Sleigh variants: across and back, two sleighs crossing over the board, or a flight through a
- * blizzard with a trail of sparkles. Win variants: the sleigh, falling ornaments, or a string
- * of lights that comes on along the top of the page.
+ * blizzard with a trail of sparkles. Win variants: the sleigh, falling ornaments (ornaments.ts:
+ * about one time in four a cat comes to play with them), or a string of lights that comes on
+ * along the top of the page.
  *
  * The planner is pure (tile centres and a random source in, timings out) so it can be tested.
  * Reduced motion never gets here: the app skips the shuffle and the win effects.
  */
 import type { SoundCue } from '../audio/engine';
 import { clamp, lerp } from '../math';
+import { ORNAMENT_COLORS, dropOrnaments, type OrnamentAudio } from './ornaments';
 import type { Size } from './sweep';
 import type { ShuffleVariant, WinVariant } from './variants';
 import { scaleOf, animate, fixedBox, tileCopy, type SceneStage } from './scenes';
@@ -472,44 +474,6 @@ export function sleighSoundCues(plan: SleighScenePlan): SoundCue[] {
   return cues.sort((a, b) => a.at - b.at);
 }
 
-const ORNAMENT_COLORS = ['#d23a3a', '#2e8b57', '#e9b23d', '#3b6fd1', '#b04a9a'] as const;
-
-/** Glass ornaments come down on their threads, swing, and are drawn up again. */
-function dropOrnaments(layer: HTMLElement, view: Size, random: Random): void {
-  const count = clampTo(Math.round(view.width / 90), 5, 13);
-  for (let index = 0; index < count; index += 1) {
-    const size = clampTo(view.width / 16, 30, 58) * (0.75 + random() * 0.5);
-    const thread = view.height * (0.12 + random() * 0.34);
-    const x = ((index + 0.5) / count) * view.width;
-    const hang = fixedBox('ornament', x, (thread + size) / 2, size, thread + size);
-    hang.style.setProperty('--ornament', ORNAMENT_COLORS[index % ORNAMENT_COLORS.length] ?? '#d23a3a');
-    hang.innerHTML = '<span class="ornament-thread"></span><span class="ornament-ball"></span>';
-    layer.append(hang);
-    const up = `0 ${(-(thread + size) * 1.15).toFixed(1)}px`;
-    const start = 200 + random() * 1100;
-    animate(
-      hang,
-      [
-        { translate: up, easing: 'cubic-bezier(0.3, 1.4, 0.5, 1)' },
-        { translate: '0 0', offset: 0.2 },
-        { translate: '0 0', offset: 0.84, easing: 'ease-in' },
-        { translate: up },
-      ],
-      start,
-      HOLIDAY_WIN_MS - start - 200,
-    );
-    const swing = 4 + random() * 6;
-    animate(
-      hang,
-      [{ rotate: `${-swing}deg` }, { rotate: `${swing}deg` }, { rotate: `${-swing}deg` }],
-      0,
-      1900 + random() * 900,
-      'ease-in-out',
-      4,
-    );
-  }
-}
-
 /** Two sagging strings of coloured bulbs light up one by one, twinkle, and go out. */
 function hangLights(layer: HTMLElement, view: Size): void {
   for (const [row, top] of [0.04, 0.2].entries()) {
@@ -551,16 +515,20 @@ function hangLights(layer: HTMLElement, view: Size): void {
 /** How long the holiday win effect runs. */
 export const HOLIDAY_WIN_MS = 7600;
 
-/** The win effect: snow, and the sleigh flying across the sky and back with a sparkle trail. */
+/**
+ * The win effect: snow, and the sleigh flying across the sky and back with a sparkle trail, or ornaments, or lights.
+ * `audio` is for the cat that now and then comes to play with the ornaments (ornaments.ts).
+ */
 export function playHolidayWin(
   layer: HTMLElement,
   view: Size,
   random: Random = Math.random,
   variant: WinVariant<'holiday'> = 'there-and-back',
+  audio?: OrnamentAudio,
 ): void {
   addSnow(layer, view, HOLIDAY_WIN_MS, clampTo(Math.round(view.width / 11), 34, 90), random);
   if (variant === 'ornaments') {
-    dropOrnaments(layer, view, random);
+    dropOrnaments(layer, view, random, HOLIDAY_WIN_MS, audio);
     return;
   }
   if (variant === 'lights') {

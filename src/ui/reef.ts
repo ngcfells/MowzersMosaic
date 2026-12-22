@@ -20,7 +20,7 @@ import { clamp, lerp } from '../math';
 import { pointAt } from './cat-scenes';
 import { fishSvg, type FishShape } from './fish-tank';
 import { claimNearest } from './flight';
-import { scaleOf, animate, fixedBox, heldFrames, tileCopy, type SceneStage } from './scenes';
+import { scaleOf, animate, fixedBox, heldFrames, tileCopy, whenSheetOpens, type SceneStage } from './scenes';
 import type { Box, Size } from './sweep';
 import type { ShuffleVariant, WinVariant } from './variants';
 import { ROCK, buildStarfish, buildWormRock, planWormRock, starFlight } from './worm-rock';
@@ -744,19 +744,10 @@ function seaOverView(layer: HTMLElement, view: Size, duration: number, random: R
  * above it, so the sea folk stand on the sheet's top edge instead of over its words.
  */
 function aboveSheet(layer: HTMLElement, view: Size, build: (sea: Size) => void): void {
-  const dialog = layer.closest('dialog');
-  const variant = layer.dataset.variant;
-  const started = performance.now();
-  const check = () => {
-    if (!layer.isConnected || layer.dataset.variant !== variant) return;
-    if (dialog && !dialog.open && performance.now() - started < 1500) {
-      requestAnimationFrame(check);
-      return;
-    }
-    const top = dialog?.open ? dialog.getBoundingClientRect().top : view.height;
+  whenSheetOpens(layer, (sheet) => {
+    const top = sheet ? sheet.top : view.height;
     build({ width: view.width, height: clamp(top - 4, view.height * 0.4, view.height) });
-  };
-  check();
+  });
 }
 
 /** The win: the sea fills the screen and the sea folk come out to cheer. */

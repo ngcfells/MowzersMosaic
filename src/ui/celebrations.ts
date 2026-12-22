@@ -43,7 +43,7 @@ const BUILDERS: Builders = {
     if (variant === 'reef-tree' || variant === 'reef-carols') {
       playReefHoliday(ctx.layer, viewOf(ctx), (sound) => ctx.audio.playEffect(sound), Math.random, variant);
     } else {
-      playHolidayWin(ctx.layer, viewOf(ctx), Math.random, variant);
+      playHolidayWin(ctx.layer, viewOf(ctx), Math.random, variant, ctx.audio);
     }
     ctx.audio.playSleighBells(2.2);
   },

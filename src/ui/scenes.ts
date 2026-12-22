@@ -749,6 +749,26 @@ export function heldFrames(frames: readonly Keyframe[]): Keyframe[] {
   ];
 }
 
+/**
+ * The win sheet opens a moment after the win, and a win effect that stands something on it has to wait. Calls `then`
+ * once the sheet the layer is in is open, with the sheet's box; with null when the layer is in no sheet (a preview) or
+ * the sheet is still shut after a second and a half. Never calls it once the layer is cleared or given to another effect.
+ */
+export function whenSheetOpens(layer: HTMLElement, then: (sheet: DOMRect | null) => void): void {
+  const dialog = layer.closest('dialog');
+  const variant = layer.dataset.variant;
+  const started = performance.now();
+  const check = () => {
+    if (!layer.isConnected || layer.dataset.variant !== variant) return;
+    if (dialog && !dialog.open && performance.now() - started < 1500) {
+      requestAnimationFrame(check);
+      return;
+    }
+    then(dialog?.open ? dialog.getBoundingClientRect() : null);
+  };
+  check();
+}
+
 export function animate(
   element: Element,
   frames: Keyframe[],
