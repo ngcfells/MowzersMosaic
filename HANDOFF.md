@@ -1,4 +1,4 @@
-# Mowzer’s Mosaic: handoff (2026-12-21, latest: benchmark 4, random hints, scenes sized to the squares)
+# Mowzer’s Mosaic: handoff (2026-12-21, latest: benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
 ## Latest on 2026-12-21: difficulty benchmark 4 (owner set it)
 
@@ -24,6 +24,12 @@
   cat-scenes, cat-toys, holiday sleigh, reef, battle, robot-arm, joust, leaf-gust cat, fish tank. Win effects (no
   squares to match) are not scaled. Guard: `tests/scene-scale.test.ts` (each main actor stays within 0.8-1.25 of its
   Large size per square at all four sizes). Checked by eye at all four sizes on a phone (hot-air, saucer, hippos, roomba).
+- **Picture packs finished (owner, 2026-12-21):** every pack has ten 10x16 pictures, drawn one group at a time by Fable
+  agents in git worktrees and cherry-picked: Home +5, Travel +5, Sports +3, Music +4, Weather +2; Space and Spooky
+  redrawn whole and back in the menu (10 packs, 11 with Holiday). Weakest pictures by the drawers' own account: Light
+  bulb, Bus, Shuttlecock, Harp, Snowflake, Ringed planet, Satellite, Bat. Contact sheets: `node scripts/pack-sheet.mjs`.
+- **No Logic score (owner, 2026-12-21):** removed with its setting and `src/game/difficulty.ts`; the win sheet shows
+  "Hints: N · Checks: N" under the time (`#win-help`). An old saved `ratingEnabled` is ignored.
 - **Standard for new animations:** anything that touches the board is sized with `scaleOf(stage)` (px limits too) and
   counts with `scaledCount`; win effects stay sized to the screen; add the scene to `tests/scene-scale.test.ts`.
 
@@ -91,7 +97,7 @@
 - **Menu** (TAF): Restart this puzzle first, only once a board is partly played; Share above Credits; Hide top bar in the
   normal colour with a box after it (`aria-pressed`); Take a tour moved to the top of How to play (closes that page).
 - **Packs in the release** (owner stopped all drawing 2026-12-20): Nature, Animals, Food 10 each; Home 5, Travel 5,
-  Sports 7, Music 6, Weather 8 (only finished pictures that pass); Space and Spooky paused (old 10x10 files, commented
+  Sports 7, Music 6, Weather 8 (only finished pictures that pass); Space and Spooky were paused then (since redrawn, see top; old 10x10 files, commented
   out in `packs.ts`). **Holiday** pack (10) shows first only with Holiday 2026 Theming on (`HOLIDAY_PACKS`, `shownPacks`).
   At most two Fable agents at once (owner).
 - **Idea, not to do now:** smarter overlap hints (offer the overlap that unlocks the most). The tester wants the hint
