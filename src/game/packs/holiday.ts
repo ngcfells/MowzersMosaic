@@ -2,7 +2,7 @@ import type { PuzzlePack } from './types';
 
 /**
  * The Holiday 2026 pack: shown only while Holiday 2026 Theming is on.
- * Ten winter holiday pictures, each sixteen rows of ten squares.
+ * Twelve winter holiday pictures, each sixteen rows of ten squares.
  */
 export const HOLIDAY: PuzzlePack = {
   id: 'holiday',
@@ -227,6 +227,50 @@ export const HOLIDAY: PuzzlePack = {
         '##########',
         '.########.',
         '..######..',
+      ],
+    },
+    {
+      id: 'mitten',
+      name: 'Mitten',
+      rows: [
+        '..###.....',
+        '.#####....',
+        '#######...',
+        '###.###...',
+        '##...##.##',
+        '###.###.##',
+        '#######.##',
+        '#########.',
+        '########..',
+        '#######...',
+        '#######...',
+        '..........',
+        '########..',
+        '########..',
+        '########..',
+        '..........',
+      ],
+    },
+    {
+      id: 'snow-globe',
+      name: 'Snow globe',
+      rows: [
+        '..........',
+        '...####...',
+        '..#....#..',
+        '.#......#.',
+        '#...##...#',
+        '#..####..#',
+        '#...##...#',
+        '#..####..#',
+        '#.######.#',
+        '#...##...#',
+        '.########.',
+        '..######..',
+        '.########.',
+        '##########',
+        '##########',
+        '..........',
       ],
     },
   ],
