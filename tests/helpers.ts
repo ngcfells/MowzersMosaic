@@ -107,3 +107,26 @@ export async function pinWin<K extends keyof typeof WIN_VARIANTS>(
 ): Promise<void> {
   await pinVariant(page, '#celebration-layer', WIN_VARIANTS[kind], variant);
 }
+
+/** What window.mowzerCat takes: see catPinOf in src/ui/sheet-cat.ts. */
+export type CatPinValue =
+  | boolean
+  | number
+  | {
+      comes?: boolean;
+      temper?: 'gentle' | 'playful' | 'wild';
+      coat?: number;
+      breaks?: boolean;
+      parade?: boolean;
+    };
+
+/**
+ * Settles the sheet cat for the wins that follow, until the page is loaded again: `true` brings it to every win
+ * that can have one, `false` keeps it away, an object says what it is like as well. A pinned win (pinWin) has no
+ * cat unless it is asked for here.
+ */
+export async function pinCat(page: Page, cat: CatPinValue): Promise<void> {
+  await page.evaluate((value) => {
+    (window as { mowzerCat?: unknown }).mowzerCat = value;
+  }, cat);
+}

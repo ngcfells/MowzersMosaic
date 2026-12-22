@@ -6,6 +6,7 @@ import {
   openAllSettingsSections,
   openPuzzleSize,
   openSettingsSection,
+  pinCat,
   pinShuffle,
   pinWin,
 } from './helpers';
@@ -997,6 +998,36 @@ test('rising balloons float past the board at a win', async ({ page }) => {
   expect(await page.locator('.balloon').count()).toBeGreaterThanOrEqual(10);
   await expect(page.locator('.balloon .balloon-skin').first()).toHaveCount(1);
   await expect(page.locator('.balloon .balloon-string').first()).toHaveCount(1);
+  // A pinned win has no cat on the sheet.
+  await expect(page.locator('#win-dialog')).toBeVisible();
+  await expect(page.locator('#celebration-layer .sheet-cat')).toHaveCount(0);
+});
+
+test('a cat pinned with window.mowzerCat comes to the balloons, and is gone by the end', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
+  await page.locator('#win-effect').selectOption('balloons');
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  await pinWin(page, 'balloons', 'big-and-small');
+  await pinCat(page, { temper: 'wild', coat: 3, breaks: true });
+  await solveBoard(page);
+  await expect(page.locator('#win-dialog')).toBeVisible();
+  // One cat, drawn in each of its poses, on the top edge of the win sheet.
+  await expect(page.locator('#celebration-layer .sheet-cat.is-side')).toHaveCount(1);
+  // It leaves nothing behind.
+  await expect(page.locator('#celebration-layer .sheet-cat')).toHaveCount(0, { timeout: 15000 });
+});
+
+test('window.mowzerCat with parade brings the parade of coats to a win that finishes no pack', async ({ page }) => {
+  await openGame(page);
+  // No visiting cat, only the parade.
+  await pinCat(page, { comes: false, parade: true });
+  await solveBoard(page);
+  await expect(page.locator('#win-dialog')).toBeVisible();
+  await expect(page.locator('#celebration-layer .parade-cat.is-side')).toHaveCount(7);
+  await expect(page.locator('#celebration-layer .sheet-cat:not(.parade-cat)')).toHaveCount(0);
 });
 
 test('the stats page is on by default and shows the streak calendar', async ({ page }) => {

@@ -114,6 +114,46 @@ export interface CatPin {
    * the fireworks, the lights carried off. A gentle cat never does, whatever this says.
    */
   breaks?: boolean;
+  /** Brings the pack-complete parade (cat-parade.ts) to the next win sheet, whatever was won. */
+  parade?: boolean;
+}
+
+/**
+ * Reads a pin from what a test, or somebody at the console, has left in window.mowzerCat:
+ *
+ * - nothing: no pin, and the cat comes about one win in four as usual;
+ * - `false` or `0`: no cat, ever;
+ * - `true` or `1`: the cat comes to every win that can have one;
+ * - an object: the cat comes (unless it says `comes: false`), and is what the object says, as far as it says:
+ *   `{ temper: 'wild', coat: 3, breaks: true }`. `parade: true` asks for the parade as well.
+ *
+ * Anything in it that makes no sense is left out, and so rolled as usual.
+ */
+export function catPinOf(value: unknown): CatPin | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value === 'boolean') return value ? {} : { comes: false };
+  if (typeof value === 'number') return Number.isNaN(value) ? null : value > 0 ? {} : { comes: false };
+  if (typeof value !== 'object') return null;
+  const asked = value as Record<string, unknown>;
+  const pin: CatPin = {};
+  if (typeof asked.comes === 'boolean') pin.comes = asked.comes;
+  const temper = CAT_TEMPERS.find((name) => name === asked.temper);
+  if (temper) pin.temper = temper;
+  if (typeof asked.coat === 'number' && Number.isFinite(asked.coat)) pin.coat = asked.coat;
+  if (typeof asked.breaks === 'boolean') pin.breaks = asked.breaks;
+  if (asked.parade === true) pin.parade = true;
+  return pin;
+}
+
+/** Whether the cat comes: as the dice rolled, unless a pin settles it, which brings it or keeps it away. */
+export function catComes(rolled: boolean, pin?: CatPin | null): boolean {
+  return pin ? pin.comes !== false : rolled;
+}
+
+/** The cat pinned on this page, if one is: window.mowzerCat. */
+export function readCatPin(): CatPin | null {
+  if (typeof window === 'undefined') return null;
+  return catPinOf((window as { mowzerCat?: unknown }).mowzerCat);
 }
 
 /** Where the cat plays: the top edge of the win sheet from `left` to `right`, or the bottom of the view. */

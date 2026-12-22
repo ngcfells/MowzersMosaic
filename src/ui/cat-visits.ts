@@ -26,11 +26,13 @@ import {
   ENTER_AT,
   SHEET_CAT_CHANCE,
   catAct,
+  catComes,
   catGround,
   catRoom,
   catWalk,
   pickCat,
   playSheetCat,
+  readCatPin,
   type CatAudio,
   type CatMark,
   type CatPin,
@@ -57,20 +59,21 @@ const ENDING_MS = 2400;
 export function catDice(random: Random, pin?: CatPin | null): Random | null {
   const first = random();
   const second = random();
-  const comes = pin ? pin.comes !== false : first !== second && second < SHEET_CAT_CHANCE;
+  const comes = catComes(first !== second && second < SHEET_CAT_CHANCE, pin);
   return comes ? mulberry32(Math.floor(first * 0x100000000)) : null;
 }
 
 /**
  * Invites the cat to a win effect that has just been built on `layer`. When it comes, `come` is called once the win
- * sheet it will stand on is open, with the room there, the cat's dice and its pin: plan it and play it there.
+ * sheet it will stand on is open, with the room there, the cat's dice and its pin: plan it and play it there. The
+ * pin is the one on the page (window.mowzerCat), when there is one.
  */
 export function inviteCat(
   layer: HTMLElement,
   view: Size,
   random: Random,
   come: (room: CatRoom, dice: Random, pin: CatPin | null) => void,
-  pin: CatPin | null = null,
+  pin: CatPin | null = readCatPin(),
 ): void {
   const dice = catDice(random, pin);
   if (!dice) return;

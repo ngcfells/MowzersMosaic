@@ -35,6 +35,8 @@ import {
   pawReach,
   pickCat,
   playSheetCat,
+  catComes,
+  readCatPin,
   type CatAudio,
   type CatPin,
   type CatPoint,
@@ -672,7 +674,7 @@ export function flyShards(
 /**
  * Glass ornaments come down on their threads, swing, and are drawn up again. The cat's roll and all its dice come
  * from `random` at once, so a test that pins the source pins the whole cat; the cat itself is planned and drawn a
- * moment later, when the win sheet it stands on is open.
+ * moment later, when the win sheet it stands on is open. A `pin` (window.mowzerCat) settles the cat by hand.
  */
 export function dropOrnaments(
   layer: HTMLElement,
@@ -680,14 +682,15 @@ export function dropOrnaments(
   random: Random,
   duration: number,
   audio?: OrnamentAudio,
+  pin: CatPin | null = readCatPin(),
 ): void {
   const ornaments = planOrnaments(view, random);
   const hangs = ornaments.map((ornament) => hangOrnament(layer, ornament, duration));
-  if (!ornamentCatComes(random())) return;
+  if (!catComes(ornamentCatComes(random()), pin)) return;
   const dice = mulberry32(Math.floor(random() * 0x100000000));
   const began = performance.now();
   whenSheetOpens(layer, (sheet) => {
-    const plan = planOrnamentCat(ornaments, catRoom(view, sheet), dice, duration);
+    const plan = planOrnamentCat(ornaments, catRoom(view, sheet), dice, duration, pin);
     if (plan) playOrnamentCat(layer, hangs, ornaments, plan, duration, performance.now() - began, audio);
   });
 }

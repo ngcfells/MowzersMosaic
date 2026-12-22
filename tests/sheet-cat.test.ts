@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CAT_FACES } from '../src/ui/pets';
 import {
   APEX_TILT,
@@ -7,11 +7,14 @@ import {
   LEAP_SQUASH,
   SHEET_CAT_CHANCE,
   catAct,
+  catComes,
   catGround,
+  catPinOf,
   catRoom,
   catWalk,
   pawReach,
   pickCat,
+  readCatPin,
   type CatMark,
   type CatPoint,
   type CatRoom,
@@ -127,6 +130,89 @@ describe('who the sheet cat is', () => {
       expect(pickCat(seeded(seed), { coat: -1 }).paint).toBe(6);
       expect(pickCat(seeded(seed), { coat: Number.NaN }).paint).toBe(rolled.paint);
     }
+  });
+});
+
+describe('the cat pinned on the page (window.mowzerCat)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('is no pin at all when nothing is there', () => {
+    expect(catPinOf(undefined)).toBeNull();
+    expect(catPinOf(null)).toBeNull();
+    expect(catPinOf(Number.NaN)).toBeNull();
+    expect(catPinOf('wild')).toBeNull();
+    expect(catPinOf(() => true)).toBeNull();
+  });
+
+  it('keeps the cat away with false or 0, and brings it with true or a number above 0', () => {
+    expect(catPinOf(false)).toEqual({ comes: false });
+    expect(catPinOf(0)).toEqual({ comes: false });
+    expect(catPinOf(-1)).toEqual({ comes: false });
+    expect(catPinOf(true)).toEqual({});
+    expect(catPinOf(1)).toEqual({});
+    expect(catPinOf(0.25)).toEqual({});
+  });
+
+  it('takes a temper, a coat, a break and a parade from an object', () => {
+    expect(catPinOf({})).toEqual({});
+    expect(catPinOf({ temper: 'wild', coat: 3, breaks: true })).toEqual({ temper: 'wild', coat: 3, breaks: true });
+    expect(catPinOf({ comes: false, temper: 'gentle' })).toEqual({ comes: false, temper: 'gentle' });
+    expect(catPinOf({ breaks: false })).toEqual({ breaks: false });
+    expect(catPinOf({ parade: true })).toEqual({ parade: true });
+    for (const temper of CAT_TEMPERS) expect(catPinOf({ temper })).toEqual({ temper });
+  });
+
+  it('leaves out what makes no sense, so that it is rolled as usual', () => {
+    expect(
+      catPinOf({ comes: 'yes', temper: 'grumpy', coat: 'ginger', breaks: 1, parade: 'please', tail: 'long' }),
+    ).toEqual({});
+    expect(catPinOf({ coat: Number.NaN })).toEqual({});
+    expect(catPinOf({ coat: Number.POSITIVE_INFINITY })).toEqual({});
+    expect(catPinOf({ parade: false })).toEqual({});
+    expect(catPinOf([])).toEqual({});
+  });
+
+  it('gives a cat that pickCat can always draw, whatever coat is asked for', () => {
+    for (const coat of [-9, -1, 0, 3, 6, 7, 2.6, 1000]) {
+      const pin = catPinOf({ coat });
+      for (let seed = 1; seed <= 20; seed += 1) {
+        const cat = pickCat(seeded(seed), pin);
+        expect(Number.isInteger(cat.paint)).toBe(true);
+        expect(cat.paint).toBeGreaterThanOrEqual(0);
+        expect(cat.paint).toBeLessThan(CAT_FACES.length);
+      }
+    }
+  });
+
+  it('settles whether the cat comes, whatever the dice rolled', () => {
+    for (const rolled of [true, false]) {
+      // No pin: as rolled.
+      expect(catComes(rolled)).toBe(rolled);
+      expect(catComes(rolled, null)).toBe(rolled);
+      expect(catComes(rolled, catPinOf(undefined))).toBe(rolled);
+      // Pinned: it comes, unless the pin keeps it away.
+      expect(catComes(rolled, catPinOf(true))).toBe(true);
+      expect(catComes(rolled, catPinOf({ temper: 'gentle' }))).toBe(true);
+      expect(catComes(rolled, catPinOf({ comes: true }))).toBe(true);
+      expect(catComes(rolled, catPinOf(false))).toBe(false);
+      expect(catComes(rolled, catPinOf(0))).toBe(false);
+      expect(catComes(rolled, catPinOf({ comes: false, parade: true }))).toBe(false);
+    }
+  });
+
+  it('is read from the window, and is nothing where there is no window', () => {
+    expect(typeof window).toBe('undefined');
+    expect(readCatPin()).toBeNull();
+    vi.stubGlobal('window', {});
+    expect(readCatPin()).toBeNull();
+    vi.stubGlobal('window', { mowzerCat: false });
+    expect(readCatPin()).toEqual({ comes: false });
+    vi.stubGlobal('window', { mowzerCat: 1 });
+    expect(readCatPin()).toEqual({});
+    vi.stubGlobal('window', { mowzerCat: { temper: 'playful', breaks: true, parade: true } });
+    expect(readCatPin()).toEqual({ temper: 'playful', breaks: true, parade: true });
   });
 });
 

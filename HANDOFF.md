@@ -33,6 +33,25 @@
 - **Standard for new animations:** anything that touches the board is sized with `scaleOf(stage)` (px limits too) and
   counts with `scaledCount`; win effects stay sized to the screen; add the scene to `tests/scene-scale.test.ts`.
 
+## Also on 2026-12-21: cats on the win sheet (branch `cats-group-a`, not yet seen in a browser)
+
+- **The sheet cat is shared** (`src/ui/sheet-cat.ts`: coats, tempers, the perch on the win sheet, pleased and startled
+  endings, `playSheetCat`). Ornaments use it as before (same plans for the same dice). It also visits, about one win in
+  four: balloons (pats, may pop one), fireworks (ears flat, may bolt), confetti rain and streamers (swats) in
+  `cat-visits.ts`; the holiday lights (bats a loose strand, may walk off with it) in `light-cat.ts`. Rubber stamp has a
+  fourth variant `paw-print` (`paw-stamp.ts`, tour stop 131). The win sheet has a cat head by the trophy and a line
+  that changes (`win-greeting.ts`, shown with effects None too). The last picture of a pack brings a parade of all
+  seven coats (`cat-parade.ts`, `playPackParade` in app.ts; not under reduced motion).
+- **Hook: `window.mowzerCat`** (read by `readCatPin`/`catPinOf` in sheet-cat.ts, at each win and each tour stop).
+  Not set: the usual one in four. `false` or `0`: never. `true` or `1`: at every win that can have one. An object says
+  more, and what it leaves out is rolled: `{ comes, temper: 'gentle' | 'playful' | 'wild', coat: 0-6, breaks, parade }`
+  (`breaks: true` = pops, bolts, pulls an ornament or the lights down; a gentle cat never does). `parade: true` plays
+  the parade at the next win, whatever was won (`{ comes: false, parade: true }` for the parade alone). In tests:
+  `pinCat(page, ...)` in `tests/helpers.ts`. `pinWin` alone still means no cat (its held `Math.random` never rolls one).
+- **To see one:** set the hook in the console, then win, or step to the effect in the animation tour. Balloons: use
+  `big-and-small`; a plain bunch is past before the cat is up when the variant is pinned or in the tour preview
+  (no sheet to stand on there, so it plays along the bottom of the screen).
+
 ## Earlier on 2026-12-21 (owner)
 
 - **Hint mode tester** (owner's name for it): `scripts/audit/hint-mode-tester.ts` solves boards with `findNextHint` alone

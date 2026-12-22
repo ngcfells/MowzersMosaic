@@ -20,7 +20,7 @@ import { clamp, lerp } from '../math';
 import { catDice } from './cat-visits';
 import { drawLights, planLights, planLightsCat, playLightsCat } from './light-cat';
 import { dropOrnaments, type OrnamentAudio } from './ornaments';
-import { catRoom } from './sheet-cat';
+import { catRoom, readCatPin } from './sheet-cat';
 import type { Size } from './sweep';
 import type { ShuffleVariant, WinVariant } from './variants';
 import { scaleOf, animate, fixedBox, tileCopy, whenSheetOpens, type SceneStage } from './scenes';
@@ -480,16 +480,18 @@ export function sleighSoundCues(plan: SleighScenePlan): SoundCue[] {
 /**
  * Two sagging strings of coloured bulbs light up one by one, twinkle, and go out (light-cat.ts plans and draws them).
  * About one time in four a cat comes to them: its roll comes from `random`, so a test that pins the source gets no
- * cat, and the cat itself is planned and drawn a moment later, when the win sheet it stands on is open.
+ * cat, and the cat itself is planned and drawn a moment later, when the win sheet it stands on is open. A cat pinned
+ * on the page (window.mowzerCat) comes, or stays away, as the pin says.
  */
 function hangLights(layer: HTMLElement, view: Size, random: Random, audio?: OrnamentAudio): void {
   const lights = planLights(view);
   const bulbs = drawLights(layer, lights, HOLIDAY_WIN_MS);
-  const dice = catDice(random);
+  const pin = readCatPin();
+  const dice = catDice(random, pin);
   if (!dice) return;
   const began = performance.now();
   whenSheetOpens(layer, (sheet) => {
-    const plan = planLightsCat(view, catRoom(view, sheet), dice, HOLIDAY_WIN_MS);
+    const plan = planLightsCat(view, catRoom(view, sheet), dice, HOLIDAY_WIN_MS, pin);
     if (plan) playLightsCat(layer, bulbs, lights, plan, performance.now() - began, audio);
   });
 }

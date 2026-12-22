@@ -122,7 +122,7 @@ import { TOUR_PICTURE, startAnimationTour, tourIsOn, type TourStop } from './ani
 import { planCatParade, playCatParade } from './cat-parade';
 import { playWinEffect, type CelebrationContext } from './celebrations';
 import { catHeadSvg } from './pets';
-import { catRoom } from './sheet-cat';
+import { catRoom, readCatPin } from './sheet-cat';
 import { pickWinGreeting, winDescription, type WinGreeting } from './win-greeting';
 import { VariantPicker, type ShuffleVariant } from './variants';
 import { SNICKER_CHANCE } from './cat-scenes';
@@ -4473,7 +4473,7 @@ export class MosaicApp {
       void reveal.then((done) => {
         if (!done || !this.winShown || this.winDialog.open) return;
         this.showWinSheet();
-        if (packDone) this.playPackParade();
+        if (packDone || readCatPin()?.parade) this.playPackParade();
       });
       return;
     }
@@ -4481,6 +4481,8 @@ export class MosaicApp {
     window.setTimeout(() => {
       if (this.winShown && !this.winDialog.open) {
         this.showWinSheet();
+        // Asked for by hand (window.mowzerCat with parade: true), to look at it without finishing a pack.
+        if (readCatPin()?.parade) this.playPackParade();
       }
     }, delay);
   }
