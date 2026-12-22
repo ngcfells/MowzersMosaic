@@ -1,5 +1,16 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
+## Latest on 2026-12-22: every animation measured against the squares (owner asked for a review)
+
+- `scripts/audit/animation-sizes.mjs` plays all 131 through the animation tour at each board size, phone and computer,
+  and writes sizes and pictures (2 minutes). Run it after adding or resizing an animation.
+- **Small boards are a tenth smaller** than the plain rule (owner: a bit too large): `sceneScale` is 1.5 at 6 columns
+  (was 1.67), 1.36 at 7; sizes taken straight from the squares use `smallTrim`.
+- Were not scaled, and are now: cat arms (all five), leaves and petals, the crab feast's catfish, the reef's small fish,
+  the saucers' flak. Checkers and chess fill the board and stay as they are; the sleigh is screen-wide on a phone on
+  purpose; water, weed, coral and smoke are scenery, sized to the board's frame.
+- The owner's wife loves the Christmas tree rock with the worms (`worm-rock.ts`): leave it as it is.
+
 ## Latest on 2026-12-22: a finished puzzle stays on its win sheet (owner)
 
 - The win sheet opens with `show()`, not `showModal()`: it is part of the finished screen. A tap elsewhere or Escape no
@@ -17,6 +28,10 @@
   more to it: ask `this.developerView.isOn()` in app.ts. The code is in the page, so it is a latch, not a lock.
 - So far it moves the animation tour onto the corner icon (About for everyone else) and shows every pack picture with
   its name. Solved counts stay the player's own.
+- **Google Play:** keep the row visible. Hiding it behind taps on the version was looked at and dropped: the Deceptive
+  Behavior policy says "don't include any hidden, dormant, or undocumented features within your app"
+  (support.google.com/googleplay/android-developer/answer/9888077, read 2026-12-22). At submission name it in the
+  listing and give reviewers the code in the access instructions, or leave it out of the store build.
 - Test: "Developer View asks for its code" (both screen sizes).
 
 ## Latest on 2026-12-22: the win sheet in two columns (owner's sketch)
@@ -90,7 +105,7 @@
   is free. `findHintChoices`, `pickHint`, `hintKey` in `hint.ts`; `findNextHint` stays for the audit scripts.
 - **Animation scaling per board size (owner approved, all sizes, built):** the new-puzzle scenes sized their characters
   from board width with px limits tuned on Large, so on Small and Medium they looked small against the squares. Now the
-  stage carries `scale` = `sceneScale(columns)` = 10 / columns (Large 1, Medium 1.25, Small 1.67, Extra large 0.83;
+  stage carries `scale` = `sceneScale(columns)` = 10 / columns (Large 1, Medium 1.25, Small 1.67 then and 1.5 since 2026-12-22, Extra large 0.83;
   custom held to 0.5-1.8). Every actor size and its px limits are multiplied by it, and actor counts tied to width are
   divided by it (`scaledCount`), with caps so nothing outgrows the board. Large is unchanged exactly. Done in
   sky-scenes (hot-air, sandbags, biplanes, helicopters), scenes (saucers, riders, tanks, mechs, blasts), hippos, crab,
@@ -453,7 +468,7 @@ never record new values.
 - Level tag (name only, no pips or border) over the clue count; both are `#board-info-button`, which opens the This puzzle dialog; hidden for Daily and picture boards, hidden (visibility) when Enter score shows.
 - Timer is two lines. Hide-the-timer setting removed: timer shows exactly when High scores are on.
 - Undo/redo are large inline SVG arrows. Meadow theme uses the owner palette (flax, olive, brown), adjusted to pass contrast checks.
-- About text: My wife had some things she wanted added.
+- About text (owner, 2026-12-22): My wife wanted the ability to select harder levels and had some features she wanted to add.
 - Not reviewed: cat-arm animation frames for jumps (robot arm was).
 
 ## Session 2026-12-17, third part: overlap difficulty levels

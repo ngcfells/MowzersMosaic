@@ -342,7 +342,7 @@ describe('nap place', () => {
     expect(plan.bed.top).toBeGreaterThan(board.bottom);
   });
 
-  it('is two squares long at every board size', () => {
+  it('is two squares long, a tenth less on a Small board', () => {
     for (const [columns, rows] of [
       [6, 10],
       [8, 13],
@@ -353,7 +353,7 @@ describe('nap place', () => {
       const { board, scale } = layout(PHONE, columns, rows, size, 'top');
       const table = { ...PHONE, bottom: board.bottom + 200 };
       const plan = planCatNap({ board, table, view: { width: 375, height: 2000 }, scale, random: rolls(0.5) })!;
-      expect(plan.width / size, `${columns}x${rows}`).toBeCloseTo(2, 6);
+      expect(plan.width / size, `${columns}x${rows}`).toBeCloseTo(columns === 6 ? 1.8 : 2, 6);
     }
   });
 

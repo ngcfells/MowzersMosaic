@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { planCatArms, planSneakyPaw } from '../src/ui/cat-arm';
 import { planCatNap } from '../src/ui/cat-nap';
 import { planCrabScene } from '../src/ui/crab';
 import { planHintPaw } from '../src/ui/hint-paw';
+import { planLeafGust } from '../src/ui/leaf-gust';
 import { planHippoScene } from '../src/ui/hippos';
 import { planRobotScene } from '../src/ui/robot-arm';
 import { LARGE_COLUMNS, planMechScene, planUfoScene, scaleOf, sceneScale, type SceneStage } from '../src/ui/scenes';
@@ -63,6 +65,14 @@ const ACTORS: Record<string, (stage: SceneStage) => number> = {
   mech: (stage) => planMechScene(stage, fixed, 'duel').mechs[0].height,
   hippo: (stage) => planHippoScene(stage, fixed, 'four').hippos[0]!.width,
   crab: (stage) => planCrabScene(stage, fixed, 'grumpy').size,
+  'crab feast catfish': (stage) => planCrabScene(stage, fixed, 'grumpy').catfish!.size,
+  'cat arm': (stage) =>
+    planCatArms({ direction: 'left', area: stage.table, view: stage.view, random: fixed, scale: scaleOf(stage) })[0]!.thickness,
+  'sneaky paw': (stage) =>
+    planSneakyPaw({ direction: 'left', area: stage.table, view: stage.view, random: fixed, scale: scaleOf(stage) }).actors[0]
+      .thickness,
+  leaf: (stage) => planLeafGust('left', stage.table, fixed, 'leaves', scaleOf(stage)).leaves[0]!.size,
+  'whirlwind leaf': (stage) => planLeafGust('left', stage.table, fixed, 'whirlwind', scaleOf(stage)).leaves[0]!.size,
   robot: (stage) => planRobotScene(stage, fixed, 'stack').base.width,
 };
 
@@ -70,9 +80,12 @@ describe('scene scale', () => {
   it('is 1 on Large and follows the columns elsewhere', () => {
     expect(sceneScale(LARGE_COLUMNS)).toBe(1);
     expect(sceneScale(8)).toBe(1.25);
-    expect(sceneScale(6)).toBeCloseTo(1.667, 3);
+    // A tenth under the plain rule on the smallest boards.
+    expect(sceneScale(6)).toBeCloseTo(1.5, 3);
+    expect(sceneScale(7)).toBeCloseTo(1.357, 3);
     expect(sceneScale(12)).toBeCloseTo(0.833, 3);
-    expect([sceneScale(30), sceneScale(5)]).toEqual([0.5, 1.8]);
+    expect(sceneScale(30)).toBe(0.5);
+    expect(sceneScale(5)).toBeCloseTo(1.62, 3);
   });
 
   for (const [name, measure] of Object.entries(ACTORS)) {
@@ -89,6 +102,17 @@ describe('scene scale', () => {
       }
     });
   }
+
+  it('keeps every arm of a cat, and room beside the big paw, on a Small board', () => {
+    const small = phoneStage(6, 10);
+    for (const direction of ['left', 'right', 'top', 'bottom'] as const) {
+      const arms = (variant: 'pair' | 'three-paws' | 'big-paw') =>
+        planCatArms({ direction, area: small.table, view: small.view, random: fixed, variant, scale: scaleOf(small) });
+      expect(arms('pair')).toHaveLength(2);
+      expect(arms('three-paws')).toHaveLength(3);
+      expect(arms('big-paw')[0]!.thickness).toBeLessThan((small.table.right - small.table.left) / 2);
+    }
+  });
 
   it('sends fewer, bigger balloons over a board of big squares', () => {
     expect(planHotAirScene(phoneStage(6, 10), fixed, 'lift-off').balloons.length).toBeLessThan(

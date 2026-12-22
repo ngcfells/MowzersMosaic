@@ -261,7 +261,13 @@ export interface CatArmPlanOptions {
   sameSide?: boolean;
   /** How far each arm reaches, as a fraction of the way across (default depends on the arm count). */
   reachFractions?: readonly number[];
+  /** The board's scale (sceneScale in scenes.ts), so the arms keep their size against the squares. */
+  scale?: number;
 }
+
+/** Above this the arms would leave no room beside them on a small board. */
+const MOST_ARM_SCALE = 1.5;
+const armScale = (options: CatArmPlanOptions): number => Math.min(options.scale ?? 1, MOST_ARM_SCALE);
 
 const OPPOSITE: Record<ShuffleDirection, ShuffleDirection> = {
   left: 'right',
@@ -309,10 +315,14 @@ export function planCatArms(options: CatArmPlanOptions): SweepActor[] {
   const lateralSpan = Math.max(1, extents.lateralMax - extents.lateralMin);
 
   const bigPaw = variant === 'big-paw';
-  const usual = clamp(0.22 * Math.min(area.right - area.left, area.bottom - area.top), 50, 104);
-  const thickness = bigPaw ? usual * 1.7 : variant === 'three-paws' ? usual * 0.8 : usual;
-  const threePaws = variant === 'three-paws' && lateralSpan >= thickness * 4;
-  const armCount = bigPaw ? 1 : threePaws ? 3 : lateralSpan >= thickness * 3.4 ? 2 : 1;
+  const scale = armScale(options);
+  const narrow = Math.min(area.right - area.left, area.bottom - area.top);
+  const usual = clamp(0.22 * narrow, 50, 104) * scale;
+  // The big paw never takes more than half of the board's narrow side.
+  const big = scale > 1 ? Math.min(usual * 1.7, Math.max(narrow * 0.45, usual)) : usual * 1.7;
+  const thickness = bigPaw ? big : variant === 'three-paws' ? usual * 0.8 : usual;
+  const threePaws = variant === 'three-paws' && lateralSpan >= thickness * 3.6;
+  const armCount = bigPaw ? 1 : threePaws ? 3 : lateralSpan >= thickness * 3 ? 2 : 1;
   const lanes = armCount === 3 ? [0.18, 0.5, 0.82] : armCount === 2 ? [0.27, 0.73] : [0.5];
   const reachFractions =
     options.reachFractions ??
@@ -417,7 +427,7 @@ export function planSneakyPaw(options: CatArmPlanOptions): SneakPlan {
   const forwardSpan = extents.forwardMax - extents.forwardMin;
   const lateralSpan = extents.lateralMax - extents.lateralMin;
   const across = direction === 'left' || direction === 'right' ? view.width : view.height;
-  const thickness = clamp(0.24 * Math.min(area.right - area.left, area.bottom - area.top), 54, 112);
+  const thickness = clamp(0.24 * Math.min(area.right - area.left, area.bottom - area.top), 54, 112) * armScale(options);
   const lane = extents.lateralMin + lateralSpan * (0.42 + random() * 0.16);
   const tip = extents.forwardMin + forwardSpan * (0.46 + random() * 0.08);
   const coat = options.coat ?? pickCatCoat(random());

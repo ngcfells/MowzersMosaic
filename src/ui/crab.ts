@@ -134,7 +134,7 @@ export function planCrabScene(
     escapeAt: random() < ESCAPE_CHANCE ? waveFrom - ESCAPE_LEAD : null,
   }));
   const alone = variant === 'grumpy' || variant === 'pearl';
-  const catfish = alone ? planCatfish(box, waveFrom + CATFISH_AFTER, random) : null;
+  const catfish = alone ? planCatfish(box, waveFrom + CATFISH_AFTER, random, scale) : null;
   const duration = catfish ? catfish.delay + catfish.duration + 100 : waveFrom + WAVE_MS + 500;
 
   const sounds: SoundCue[] = [];
@@ -184,9 +184,9 @@ function withinWave(spots: readonly Spot[], box: Box, from: 'left' | 'right', fo
   return kept.length >= 6 ? kept : spots;
 }
 
-function planCatfish(box: Box, delay: number, random: () => number): TankFish {
+function planCatfish(box: Box, delay: number, random: () => number, scale: number): TankFish {
   const width = box.right - box.left;
-  const size = clamp(width * 0.36, 100, 190);
+  const size = Math.min(clamp(width * 0.36, 100, 190) * scale, Math.max(width * 0.6, 100));
   const fromLeft = random() < 0.5;
   return {
     x: fromLeft ? -size : width,

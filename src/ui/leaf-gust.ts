@@ -98,11 +98,11 @@ export function planLeafGust(
   area: Box,
   random: () => number = Math.random,
   variant: GustVariant = 'leaves',
-  /** The board's scale (sceneScale in scenes.ts): the cat keeps its size against the squares. */
+  /** The board's scale (sceneScale in scenes.ts): the cat and the leaves keep their size against the squares. */
   scale = 1,
 ): LeafGustPlan {
-  if (variant === 'changing-wind') return changingWind(side, area, random);
-  if (variant === 'whirlwind') return whirlwind(side, area, random);
+  if (variant === 'changing-wind') return changingWind(side, area, random, scale);
+  if (variant === 'whirlwind') return whirlwind(side, area, random, scale);
   if (variant === 'pounce') return pounce(side, area, random, scale);
   const long = variant === 'blossom';
   const width = Math.max(120, area.right - area.left);
@@ -124,7 +124,7 @@ export function planLeafGust(
       y: area.top + height * (0.05 + spread * 0.85) + (random() - 0.5) * 36,
       travel: toward * (distance * (0.55 + random() * 0.45)),
       drop: 30 + random() * height * 0.4,
-      size: long ? 14 + random() * 12 : 27 + random() * 12,
+      size: (long ? 14 + random() * 12 : 27 + random() * 12) * scale,
       turn: toward * (140 + random() * 420),
       delay: Math.min(latest, Math.round(random() * (long ? 1500 : 900))),
       duration,
@@ -161,9 +161,9 @@ export function planLeafGust(
 }
 
 /** It blows one way, dies down, and blows back with a second flurry of leaves. */
-function changingWind(side: 'left' | 'right', area: Box, random: () => number): LeafGustPlan {
-  const there = planLeafGust(side, area, random);
-  const back = planLeafGust(side === 'left' ? 'right' : 'left', area, random);
+function changingWind(side: 'left' | 'right', area: Box, random: () => number, scale: number): LeafGustPlan {
+  const there = planLeafGust(side, area, random, 'leaves', scale);
+  const back = planLeafGust(side === 'left' ? 'right' : 'left', area, random, 'leaves', scale);
   const turnAt = GUST_LONG_MS - GUST_MS;
   const late = <T extends { delay: number }>(item: T): T => ({ ...item, delay: item.delay + turnAt });
   return {
@@ -193,7 +193,7 @@ const LEAP_STEPS = 8;
  * time the leaf it was after lifts off on the wind just before its paws come down.
  */
 function pounce(side: 'left' | 'right', area: Box, random: () => number, scale: number): LeafGustPlan {
-  const wind = planLeafGust(side, area, random);
+  const wind = planLeafGust(side, area, random, 'leaves', scale);
   // The leaves keep coming for as long as the cat is chasing them.
   const gust = {
     ...wind,
@@ -247,7 +247,7 @@ function pounce(side: 'left' | 'right', area: Box, random: () => number, scale: 
       y: ground - size * 0.12,
       travel: toward * (size * 1.6 + random() * size),
       drop: -(size * 0.8 + random() * size * 0.6),
-      size: 34 + random() * 6,
+      size: (34 + random() * 6) * scale,
       turn: toward * (300 + random() * 260),
       delay: jump.land - 170,
       duration: Math.min(900, GUST_LONG_MS - (jump.land - 170)),
@@ -277,7 +277,7 @@ function pounce(side: 'left' | 'right', area: Box, random: () => number, scale: 
 }
 
 /** The leaves circle the middle of the board, winding outward until they fly off. */
-function whirlwind(side: 'left' | 'right', area: Box, random: () => number): LeafGustPlan {
+function whirlwind(side: 'left' | 'right', area: Box, random: () => number, scale: number): LeafGustPlan {
   const width = Math.max(120, area.right - area.left);
   const height = Math.max(120, area.bottom - area.top);
   const way = side === 'left' ? 1 : -1;
@@ -289,7 +289,7 @@ function whirlwind(side: 'left' | 'right', area: Box, random: () => number): Lea
       y: (area.top + area.bottom) / 2,
       travel: 0,
       drop: 0,
-      size: 27 + random() * 12,
+      size: (27 + random() * 12) * scale,
       turn: way * (500 + random() * 400),
       delay,
       duration: GUST_LONG_MS - delay - 100,

@@ -2747,19 +2747,20 @@ export class MosaicApp {
     this.shuffleLayer.dataset.direction = direction;
     // The arms reach in from off screen; the same motion that draws them decides
     // which tiles they knock, and when.
-    const sneak = kind === 'paws' && variant === 'sneak' ? planSneakyPaw({ direction, area, view }) : null;
+    const scale = sceneScale(this.game?.puzzle.width ?? LARGE_COLUMNS);
+    const sneak = kind === 'paws' && variant === 'sneak' ? planSneakyPaw({ direction, area, view, scale }) : null;
     const actors: SweepActor[] = sneak
       ? sneak.actors
       : kind === 'paws'
-        ? planCatArms({ direction, area, view, variant: variant as ShuffleVariant<'paws'> })
+        ? planCatArms({ direction, area, view, variant: variant as ShuffleVariant<'paws'>, scale })
         : [];
     // The gust draws its own weather, the fish tank its own water, each with its own sounds
     // and its own length.
     const gust =
-      kind === 'gust' ? planLeafGust(side, area, Math.random, variant as ShuffleVariant<'gust'>, sceneScale(this.game?.puzzle.width ?? LARGE_COLUMNS)) : null;
+      kind === 'gust' ? planLeafGust(side, area, Math.random, variant as ShuffleVariant<'gust'>, scale) : null;
     const tank =
       kind === 'fish'
-        ? planFishTank(side, area, Math.random, variant as ShuffleVariant<'fish'>, Math.min(view.width, view.height) >= 600, sceneScale(this.game?.puzzle.width ?? LARGE_COLUMNS))
+        ? planFishTank(side, area, Math.random, variant as ShuffleVariant<'fish'>, Math.min(view.width, view.height) >= 600, scale)
         : null;
     const armsDone = Math.max(0, ...actors.map((actor) => actor.start + actor.duration));
     const total = Math.max(SHUFFLE_MS, gust?.duration ?? 0, tank?.duration ?? 0, armsDone + 100);

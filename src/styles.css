@@ -1286,30 +1286,61 @@ dialog[open] {
   font-size: 1rem;
 }
 
-/* Developer View, under the update buttons: a plain box, and its code question when it is asked. */
+/* Developer View, under the update buttons: kept quiet, since it is not for players (owner, 2026-12-22). Small and pale
+   at the right edge, but still within WCAG AA: --ink-soft is at least 4.5:1 on the page in every theme (3:1 is asked
+   of the box), and the whole row takes the tap. */
 .developer-view {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  margin-top: 6px;
+  align-items: flex-end;
+  gap: 4px;
+  margin-top: 4px;
+  text-align: right;
 }
 
 .developer-row {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  font-size: 1rem;
+  gap: 7px;
+  min-height: 32px;
+  padding-left: 12px;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
   cursor: pointer;
 }
 
 .developer-row input {
-  width: 22px;
-  height: 22px;
+  appearance: none;
+  position: relative;
+  width: 13px;
+  height: 13px;
   margin: 0;
-  accent-color: var(--accent);
+  border: 1px solid var(--ink-soft);
+  border-radius: 3px;
+  background: transparent;
   cursor: pointer;
+}
+
+/* A tick in the same pale ink, with no fill. */
+.developer-row input:checked::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 3px;
+  width: 3px;
+  height: 7px;
+  border: solid var(--ink-soft);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.developer-view .field-help {
+  font-size: 0.8rem;
+}
+
+.developer-form label {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
 }
 
 .developer-form {

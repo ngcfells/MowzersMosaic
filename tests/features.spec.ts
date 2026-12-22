@@ -1966,6 +1966,11 @@ test('Developer View asks for its code, then shows every pack picture and gives 
   await openUpdates();
   const update = (await page.locator('#update-button').boundingBox())!;
   expect((await toggle.boundingBox())!.y).toBeGreaterThan(update.y + update.height);
+  // Quiet, at the right edge, but the row is still big enough to tap (WCAG 2.2 asks 24 px).
+  const row = (await page.locator('.developer-row').boundingBox())!;
+  const section = (await page.locator('.developer-view').boundingBox())!;
+  expect(Math.abs(row.x + row.width - (section.x + section.width))).toBeLessThan(2);
+  expect(row.height).toBeGreaterThanOrEqual(24);
   await toggle.click();
   await expect(code).toBeFocused();
   await expect(toggle).not.toBeChecked();

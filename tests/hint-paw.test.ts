@@ -126,7 +126,7 @@ describe('hint paw', () => {
       const size = Math.floor(359 / columns);
       const { board, table, cell, scale } = layout(columns, rows, size, PHONE);
       const plan = planHintPaw({ cell: cell(1, 1), board, table, scale })!;
-      expect(plan.thickness / size, `${columns}x${rows}`).toBeGreaterThan(1.05);
+      expect(plan.thickness / size, `${columns}x${rows}`).toBeGreaterThan(columns === 6 ? 1 : 1.05);
       expect(plan.thickness / size, `${columns}x${rows}`).toBeLessThan(1.25);
     }
   });

@@ -391,6 +391,8 @@ interface SeaOptions {
   /** How deep the water looks, 0 to 1. */
   depth: number;
   snow?: boolean;
+  /** The board's scale: its fish keep their size against the squares. Left out, 1 (the win: sized to the screen). */
+  scale?: number;
 }
 
 /**
@@ -451,7 +453,7 @@ export function addSea(layer: HTMLElement, box: Box, duration: number, random: R
 
   for (let index = 0; index < options.fish; index += 1) {
     const right = random() < 0.5;
-    const size = clamp(width * (0.06 + random() * 0.06), 34, 110);
+    const size = clamp(width * (0.06 + random() * 0.06), 34, 110) * (options.scale ?? 1);
     const y = box.top + height * (0.12 + random() * 0.6);
     const fish = fixedBox('reef-fish', right ? box.left - size : box.right + size, y, size, size * 0.53);
     fish.style.setProperty('--fish', FISH_PAINTS[Math.floor(random() * FISH_PAINTS.length)]!);
@@ -601,6 +603,7 @@ export function playReefScene(layer: HTMLElement, plan: ReefPlan, stage: SceneSt
     beams: 4,
     depth: 0.9,
     snow: plan.snow,
+    scale: scaleOf(stage),
   });
   const taken = new Set<HTMLElement>();
   for (const float of plan.floats) {

@@ -62,15 +62,25 @@ export const LARGE_COLUMNS = 10;
 /**
  * The scale for a board of `columns` (owner, 2026-12-21): anything a scene sizes against the board (actors, the
  * tiles they carry, their limits in px) is multiplied by this, and a count of actors that follows the board's width is
- * divided by it, so a scene looks the same against the squares at every size. Large is 1, Medium 1.25, Small 1.67,
- * Extra large 0.83; custom boards are held between 0.5 and 1.8.
+ * divided by it, so a scene looks the same against the squares at every size. Large is 1, Medium 1.25, Small 1.5,
+ * Extra large 0.83; custom boards are held between 0.5 and 1.62.
+ *
+ * Small boards (6 columns and under) are a tenth under the plain rule, and 7 columns half that: there the actors
+ * crowded the board (owner, 2026-12-22).
  */
 export function sceneScale(columns: number): number {
-  return clamp(LARGE_COLUMNS / Math.max(1, columns), 0.5, 1.8);
+  const trim = clamp(0.9 + (columns - 6) * 0.05, 0.9, 1);
+  return clamp(LARGE_COLUMNS / Math.max(1, columns), 0.5, 1.8) * trim;
 }
 
 /** The scale a stage carries (1 when it has none). */
 export const scaleOf = (stage: SceneStage): number => stage.scale ?? 1;
+
+/**
+ * What a size taken straight from the squares is multiplied by, so that it gets the same trim on the smallest boards as
+ * the scale has: 0.9 on Small and under, 1 from Medium up.
+ */
+export const smallTrim = (scale: number): number => clamp(1 - (scale - 1.25) * 0.4, 0.9, 1);
 
 /** A count of actors made for a Large board, for a board of this scale: fewer when the squares are bigger. */
 export const scaledCount = (count: number, scale: number, least = 1): number =>
@@ -1337,12 +1347,12 @@ function playUfoBattle(
       );
       animate(shell, [{ opacity: 0 }, { opacity: 1 }], 0, 1);
       animate(shell, [{ visibility: 'visible' }, { visibility: 'hidden' }], shot.hitAt, 1);
-      burst(layer, 'ufo-flak', shot.to, 38, shot.hitAt, 520, [0.2, 0.9, 1.5]);
+      burst(layer, 'ufo-flak', shot.to, 38 * scaleOf(stage), shot.hitAt, 520, [0.2, 0.9, 1.5]);
       continue;
     }
 
     fireRay(layer, 'ufo-zap', shot.from, shot.to, shot.at, flight + 160);
-    const size = clampTo((stage.tiles[0]?.size ?? 40) * 2, 44 * scaleOf(stage), 110 * scaleOf(stage));
+    const size = clampTo((stage.tiles[0]?.size ?? 40) * 2 * smallTrim(scaleOf(stage)), 44 * scaleOf(stage), 110 * scaleOf(stage));
     blastAt(layer, shot.to.x, shot.to.y, size, shot.hitAt);
     const struck = tankBodies[shot.hitsTank];
     if (struck) {
@@ -1662,7 +1672,7 @@ export function playMechScene(
     }
 
     // The blast where it lands.
-    const blastSize = clampTo((stage.tiles[0]?.size ?? 40) * 2.2, 50 * scaleOf(stage), 130 * scaleOf(stage));
+    const blastSize = clampTo((stage.tiles[0]?.size ?? 40) * 2.2 * smallTrim(scaleOf(stage)), 50 * scaleOf(stage), 130 * scaleOf(stage));
     burst(layer, 'mech-blast', shot.target, blastSize, shot.hitAt, 460, [0.15, 0.8, 1.5]);
 
     if (shot.tile < 0) {

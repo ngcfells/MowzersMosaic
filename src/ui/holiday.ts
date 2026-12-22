@@ -23,7 +23,7 @@ import { dropOrnaments, type OrnamentAudio } from './ornaments';
 import { catRoom, readCatPin } from './sheet-cat';
 import type { Size } from './sweep';
 import type { ShuffleVariant, WinVariant } from './variants';
-import { scaleOf, animate, fixedBox, tileCopy, whenSheetOpens, type SceneStage } from './scenes';
+import { scaleOf, smallTrim, animate, fixedBox, tileCopy, whenSheetOpens, type SceneStage } from './scenes';
 
 type Random = () => number;
 
@@ -391,7 +391,7 @@ export function playSleighScene(
   for (const drop of plan.drops) {
     const tile = stage.tiles[drop.tile];
     if (!tile) continue;
-    const size = clampTo(tile.size * 0.8, 18 * scaleOf(stage), 40 * scaleOf(stage));
+    const size = clampTo(tile.size * 0.8 * smallTrim(scaleOf(stage)), 18 * scaleOf(stage), 40 * scaleOf(stage));
     const present = fixedBox(
       `present ${PRESENT_COLORS[drop.color] ?? 'is-red'}`,
       0,
