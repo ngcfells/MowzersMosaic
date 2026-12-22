@@ -9,18 +9,21 @@
  *
  * Sleigh variants: across and back, two sleighs crossing over the board, or a flight through a
  * blizzard with a trail of sparkles. Win variants: the sleigh, falling ornaments (ornaments.ts:
- * about one time in four a cat comes to play with them), or a string of lights that comes on
- * along the top of the page.
+ * about one time in four a cat comes to play with them), or strings of lights that come on
+ * along the top of the page (light-cat.ts: about one time in four a cat comes to those too).
  *
  * The planner is pure (tile centres and a random source in, timings out) so it can be tested.
  * Reduced motion never gets here: the app skips the shuffle and the win effects.
  */
 import type { SoundCue } from '../audio/engine';
 import { clamp, lerp } from '../math';
-import { ORNAMENT_COLORS, dropOrnaments, type OrnamentAudio } from './ornaments';
+import { catDice } from './cat-visits';
+import { drawLights, planLights, planLightsCat, playLightsCat } from './light-cat';
+import { dropOrnaments, type OrnamentAudio } from './ornaments';
+import { catRoom } from './sheet-cat';
 import type { Size } from './sweep';
 import type { ShuffleVariant, WinVariant } from './variants';
-import { scaleOf, animate, fixedBox, tileCopy, type SceneStage } from './scenes';
+import { scaleOf, animate, fixedBox, tileCopy, whenSheetOpens, type SceneStage } from './scenes';
 
 type Random = () => number;
 
@@ -474,42 +477,21 @@ export function sleighSoundCues(plan: SleighScenePlan): SoundCue[] {
   return cues.sort((a, b) => a.at - b.at);
 }
 
-/** Two sagging strings of coloured bulbs light up one by one, twinkle, and go out. */
-function hangLights(layer: HTMLElement, view: Size): void {
-  for (const [row, top] of [0.04, 0.2].entries()) {
-    const bulbs = clampTo(Math.round(view.width / 44), 8, 30);
-    for (let index = 0; index <= bulbs; index += 1) {
-      const along = index / bulbs;
-      const spans = 3;
-      const sag = Math.abs(Math.sin(along * Math.PI * spans)) * view.height * 0.06;
-      const y = view.height * top + sag;
-      const bulb = fixedBox('light-bulb', along * view.width, y, 16, 24);
-      const color = ORNAMENT_COLORS[(index + row) % ORNAMENT_COLORS.length] ?? '#d23a3a';
-      bulb.style.setProperty('--bulb', color);
-      layer.append(bulb);
-      // Lit from one side to the other, the second string from the far side.
-      const on = 200 + (row === 0 ? along : 1 - along) * 1500;
-      animate(
-        bulb,
-        [
-          { opacity: 0, scale: '0.4' },
-          { opacity: 1, scale: '1.15', offset: 0.06 },
-          { opacity: 1, scale: '1', offset: 0.92 },
-          { opacity: 0, scale: '0.9' },
-        ],
-        on,
-        HOLIDAY_WIN_MS - on - 100,
-      );
-      animate(
-        bulb,
-        [{ filter: 'brightness(1.25)' }, { filter: 'brightness(0.7)' }, { filter: 'brightness(1.25)' }],
-        on + (index % 3) * 260,
-        900,
-        'ease-in-out',
-        6,
-      );
-    }
-  }
+/**
+ * Two sagging strings of coloured bulbs light up one by one, twinkle, and go out (light-cat.ts plans and draws them).
+ * About one time in four a cat comes to them: its roll comes from `random`, so a test that pins the source gets no
+ * cat, and the cat itself is planned and drawn a moment later, when the win sheet it stands on is open.
+ */
+function hangLights(layer: HTMLElement, view: Size, random: Random, audio?: OrnamentAudio): void {
+  const lights = planLights(view);
+  const bulbs = drawLights(layer, lights, HOLIDAY_WIN_MS);
+  const dice = catDice(random);
+  if (!dice) return;
+  const began = performance.now();
+  whenSheetOpens(layer, (sheet) => {
+    const plan = planLightsCat(view, catRoom(view, sheet), dice, HOLIDAY_WIN_MS);
+    if (plan) playLightsCat(layer, bulbs, lights, plan, performance.now() - began, audio);
+  });
 }
 
 /** How long the holiday win effect runs. */
@@ -517,7 +499,8 @@ export const HOLIDAY_WIN_MS = 7600;
 
 /**
  * The win effect: snow, and the sleigh flying across the sky and back with a sparkle trail, or ornaments, or lights.
- * `audio` is for the cat that now and then comes to play with the ornaments (ornaments.ts).
+ * `audio` is for the cat that now and then comes to play with the ornaments (ornaments.ts) or the lights
+ * (light-cat.ts).
  */
 export function playHolidayWin(
   layer: HTMLElement,
@@ -532,7 +515,7 @@ export function playHolidayWin(
     return;
   }
   if (variant === 'lights') {
-    hangLights(layer, view);
+    hangLights(layer, view, random, audio);
     return;
   }
   const width = clampTo(view.width * 0.42, 190, 380);
