@@ -50,7 +50,8 @@ const n = (value: number) => Number(value.toFixed(2)).toString();
 /**
  * A cat's face looking at us, centred on (cx, cy) with head radius r: pointed ears, eyes,
  * a pink nose and whiskers. `mood` 'scared' gives wide eyes and an open mouth, 'happy'
- * closed, smiling eyes.
+ * closed, smiling eyes. `ears` 'flat' lays the ears out sideways and back, as a cat does at a
+ * noise it does not like.
  */
 export function catFace(
   cx: number,
@@ -58,12 +59,16 @@ export function catFace(
   r: number,
   coat: FaceCoat,
   mood: 'calm' | 'scared' | 'happy' = 'calm',
+  ears: 'up' | 'flat' = 'up',
 ): string {
   const p = (dx: number, dy: number) => `${n(cx + dx * r)} ${n(cy + dy * r)}`;
   const stroke = `stroke="${coat.line}" stroke-width="${n(Math.max(0.6, r * 0.12))}" stroke-linejoin="round"`;
   const ear = (side: 1 | -1) =>
-    `<path d="M${p(side * 0.92, -0.2)} L${p(side * 0.78, -1.25)} L${p(side * 0.18, -0.82)} Z" fill="${side === 1 && coat.mark ? coat.mark : coat.fur}" ${stroke}/>` +
-    `<path d="M${p(side * 0.74, -0.42)} L${p(side * 0.7, -1.0)} L${p(side * 0.36, -0.78)} Z" fill="#f2a9b0"/>`;
+    ears === 'flat'
+      ? `<path d="M${p(side * 0.98, -0.05)} L${p(side * 1.5, -0.52)} L${p(side * 0.3, -0.84)} Z" fill="${side === 1 && coat.mark ? coat.mark : coat.fur}" ${stroke}/>` +
+        `<path d="M${p(side * 0.9, -0.3)} L${p(side * 1.26, -0.5)} L${p(side * 0.52, -0.76)} Z" fill="#f2a9b0"/>`
+      : `<path d="M${p(side * 0.92, -0.2)} L${p(side * 0.78, -1.25)} L${p(side * 0.18, -0.82)} Z" fill="${side === 1 && coat.mark ? coat.mark : coat.fur}" ${stroke}/>` +
+        `<path d="M${p(side * 0.74, -0.42)} L${p(side * 0.7, -1.0)} L${p(side * 0.36, -0.78)} Z" fill="#f2a9b0"/>`;
   const eyeY = -0.05;
   const eyes =
     mood === 'happy'
@@ -469,9 +474,14 @@ const SITTING_LEG: LegShape = {
 /**
  * A cat sitting up and looking straight at us, tail curled round: 50 x 64, paws at the
  * bottom, haunches either side. Its right front leg (on our right) is the `pet-paw` group,
- * which swings up from the shoulder to swat sideways. `mood` is the face's: calm unless given.
+ * which swings up from the shoulder to swat sideways. `mood` is the face's: calm unless given;
+ * `ears` 'flat' lays its ears back.
  */
-export function catSitSvg(paint: number, mood: 'calm' | 'scared' | 'happy' = 'calm'): string {
+export function catSitSvg(
+  paint: number,
+  mood: 'calm' | 'scared' | 'happy' = 'calm',
+  ears: 'up' | 'flat' = 'up',
+): string {
   const coat = catCoat(paint);
   const line = `stroke="${coat.line}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"`;
   const foot = coat.muzzle ?? coat.fur;
@@ -497,7 +507,7 @@ export function catSitSvg(paint: number, mood: 'calm' | 'scared' | 'happy' = 'ca
     `<g class="pet-paw">${leg(29.5)}</g>` +
     // The bib lies over the tops of the front legs.
     (coat.muzzle ? `<path d="M19 30.6 C17.6 37 20 45.4 25 50 C30 45.4 32.4 37 31 30.6 Z" fill="${coat.muzzle}"/>` : '') +
-    catFace(25, 20, 13, coat, mood) +
+    catFace(25, 20, 13, coat, mood, ears) +
     '</svg>'
   );
 }

@@ -1,10 +1,22 @@
 import type { AudioEngine } from '../audio/engine';
 import type { Puzzle } from '../game/types';
 import { clamp } from '../math';
+import {
+  inviteCat,
+  planBalloonCat,
+  planConfettiCat,
+  planFireworkCat,
+  playBalloonCat,
+  playConfettiCat,
+  type FallingPiece,
+  type FireworkBurst,
+  type RisingBalloon,
+} from './cat-visits';
 import { playHolidayWin } from './holiday';
 import { planPawStamp, playPawStamp } from './paw-stamp';
 import { playReefHoliday, playReefWin } from './reef';
 import { animate, whenSheetOpens } from './scenes';
+import { playSheetCat } from './sheet-cat';
 import type { WinEffect } from './settings';
 import { playAirShow, playHotAirWin, playSaucerDance } from './sky-shows';
 import type { Size } from './sweep';
@@ -73,6 +85,7 @@ export function playWinEffect<K extends PlayableWinEffect>(
 /**
  * Paper confetti drifts from above the top edge to below the bottom edge, tumbling as it
  * goes. Streamers fall the same way as long curly ribbons; cannons fire from the corners.
+ * Now and then a cat on the win sheet swats at the falling paper (cat-visits.ts).
  */
 function buildConfetti(ctx: CelebrationContext, variant: WinVariant<'confetti'>): void {
   if (variant === 'cannons') {
@@ -82,41 +95,70 @@ function buildConfetti(ctx: CelebrationContext, variant: WinVariant<'confetti'>)
   const colors = ['var(--accent)', 'var(--filled)', 'var(--board)', 'var(--ink)'];
   const streamers = variant === 'streamers';
   const pieces = streamers ? 20 : 28;
-  const fall = (ctx.layer.clientHeight || window.innerHeight) + 70;
+  const view = viewOf(ctx);
+  const fall = view.height + 70;
+  // What the cat needs to know of each piece, to find it in the air.
+  const falling: FallingPiece[] = [];
+  const papers: HTMLElement[] = [];
   for (let index = 0; index < pieces; index += 1) {
     const piece = document.createElement('span');
     piece.className = 'confetti-piece';
     const round = Math.random() < 0.25;
     const width = 8 + Math.random() * 6;
     // Spread across the width (not in clumps), each falling at its own pace.
-    piece.style.setProperty('--x', `${(((index + Math.random()) / pieces) * 100).toFixed(1)}%`);
-    piece.style.setProperty('--delay', `${(Math.random() * 1.6).toFixed(2)}s`);
+    const across = (index + Math.random()) / pieces;
+    const delay = Math.random() * 1.6;
+    piece.style.setProperty('--x', `${(across * 100).toFixed(1)}%`);
+    piece.style.setProperty('--delay', `${delay.toFixed(2)}s`);
     const duration = clamp(fall / (110 + Math.random() * 90), 4.4, 9);
     const sway = 2 + Math.random() * 1.6;
     const tumble = 0.9 + Math.random() * 1.2;
     piece.style.setProperty('--duration', `${duration.toFixed(2)}s`);
     piece.style.setProperty('--fall', `${fall}px`);
-    piece.style.setProperty('--drift', `${((Math.random() - 0.5) * 140).toFixed(0)}px`);
-    piece.style.setProperty('--sway', `${(10 + Math.random() * 16).toFixed(0)}px`);
+    const drift = (Math.random() - 0.5) * 140;
+    const swing = 10 + Math.random() * 16;
+    piece.style.setProperty('--drift', `${drift.toFixed(0)}px`);
+    piece.style.setProperty('--sway', `${swing.toFixed(0)}px`);
     piece.style.setProperty('--sway-duration', `${sway.toFixed(2)}s`);
     piece.style.setProperty('--sway-count', String(Math.ceil(duration / sway) + 1));
     piece.style.setProperty('--tumble', `${tumble.toFixed(2)}s`);
     piece.style.setProperty('--tumble-count', String(Math.ceil(duration / tumble) + 1));
     piece.style.setProperty('--tilt', `${(Math.random() * 360).toFixed(0)}deg`);
+    let tall = round ? width : width * (1.3 + Math.random() * 0.5);
     piece.style.setProperty('--w', `${width.toFixed(1)}px`);
-    piece.style.setProperty('--h', `${(round ? width : width * (1.3 + Math.random() * 0.5)).toFixed(1)}px`);
+    piece.style.setProperty('--h', `${tall.toFixed(1)}px`);
     piece.style.setProperty('--radius', round ? '50%' : '2px');
     piece.style.setProperty('--color', colors[index % colors.length] ?? 'var(--accent)');
     if (streamers) {
+      tall = 80 + Math.random() * 70;
       piece.classList.add('is-streamer');
       piece.style.setProperty('--w', '22px');
-      piece.style.setProperty('--h', `${(80 + Math.random() * 70).toFixed(0)}px`);
+      piece.style.setProperty('--h', `${tall.toFixed(0)}px`);
       piece.innerHTML =
         '<svg viewBox="0 0 22 120" preserveAspectRatio="none" aria-hidden="true" focusable="false">' +
         '<path d="M11 2 Q22 12 11 22 T11 42 T11 62 T11 82 T11 102 T11 118"/></svg>';
     }
     ctx.layer.append(piece);
+    papers.push(piece);
+    falling.push({
+      left: across * view.width,
+      // As effects.css places them: a streamer starts higher, being longer.
+      top: streamers ? -160 : -30,
+      width: streamers ? 22 : width,
+      height: tall,
+      delay: delay * 1000,
+      duration: duration * 1000,
+      fall,
+      drift,
+      sway: swing,
+      swayMs: sway * 1000,
+      streamer: streamers,
+    });
   }
+  inviteCat(ctx.layer, view, Math.random, (room, dice, pin) => {
+    const plan = planConfettiCat(falling, room, dice, pin);
+    if (plan) playConfettiCat(ctx.layer, papers, plan, ctx.audio);
+  });
 }
 
 /** Two cannons in the bottom corners fire twice; the paper flies up in an arc and falls. */
@@ -216,6 +258,8 @@ function buildFireworks(ctx: CelebrationContext, variant: WinVariant<'fireworks'
   const rise = 0.8;
   const sparks = willow ? 26 : hearts ? 24 : finale ? 14 : 18;
   const bursts = finale ? 10 : 4;
+  // When and where each one opens, for the cat that may be watching from the win sheet (cat-visits.ts).
+  const bangs: FireworkBurst[] = [];
   for (let burstIndex = 0; burstIndex < bursts; burstIndex += 1) {
     const burst = document.createElement('span');
     burst.className = 'firework-burst';
@@ -223,6 +267,7 @@ function buildFireworks(ctx: CelebrationContext, variant: WinVariant<'fireworks'
     const y = 15 + Math.random() * 40;
     const color = colors[burstIndex % colors.length] ?? 'var(--accent)';
     const burstDelay = burstIndex * (finale ? 0.24 : 0.5) + Math.random() * 0.2;
+    bangs.push({ at: (burstDelay + rise) * 1000, x: (x / 100) * width });
     // Each rocket pops as it bursts open.
     window.setTimeout(() => {
       if (ctx.sheetOpen()) ctx.audio.playEffect('pop');
@@ -269,6 +314,10 @@ function buildFireworks(ctx: CelebrationContext, variant: WinVariant<'fireworks'
     }
     ctx.layer.append(burst);
   }
+  inviteCat(ctx.layer, { width, height }, Math.random, (room, dice, pin) => {
+    const plan = planFireworkCat(bangs, room, dice, pin);
+    if (plan) playSheetCat(ctx.layer, plan, 0, ctx.audio);
+  });
 }
 
 const BRAVO_WORDS = ['Bravo', 'Well done', 'Nice work', 'Hooray'] as const;
@@ -382,6 +431,9 @@ function buildBalloons(ctx: CelebrationContext, variant: WinVariant<'balloons'>)
     'color-mix(in srgb, var(--accent) 50%, #7b6fd0)',
   ];
   const count = mixed ? 16 : 12;
+  // What the cat needs to know of each balloon, to find it in the air (cat-visits.ts).
+  const rising: RisingBalloon[] = [];
+  const bunch: HTMLElement[] = [];
   for (let index = 0; index < count; index += 1) {
     const size = mixed
       ? index % 4 === 0
@@ -390,13 +442,19 @@ function buildBalloons(ctx: CelebrationContext, variant: WinVariant<'balloons'>)
       : 32 + Math.random() * 30;
     const balloon = document.createElement('span');
     balloon.className = 'balloon';
-    balloon.style.left = `${(((index + 0.15 + Math.random() * 0.7) / count) * width).toFixed(0)}px`;
+    const left = ((index + 0.15 + Math.random() * 0.7) / count) * width;
+    const drift = (Math.random() - 0.5) * 90;
+    const delay = Math.random() * (mixed ? 2200 : 450);
+    const duration = (mixed ? 3000 : 2300) + Math.random() * 1100;
+    rising.push({ left, size, delay, duration, rise: height + size * 2, drift });
+    bunch.push(balloon);
+    balloon.style.left = `${left.toFixed(0)}px`;
     balloon.style.top = `${height.toFixed(0)}px`;
     balloon.style.setProperty('--size', `${size.toFixed(1)}px`);
     balloon.style.setProperty('--rise', `${(height + size * 2).toFixed(0)}px`);
-    balloon.style.setProperty('--drift', `${((Math.random() - 0.5) * 90).toFixed(0)}px`);
-    balloon.style.setProperty('--delay', `${(Math.random() * (mixed ? 2200 : 450)).toFixed(0)}ms`);
-    balloon.style.setProperty('--duration', `${((mixed ? 3000 : 2300) + Math.random() * 1100).toFixed(0)}ms`);
+    balloon.style.setProperty('--drift', `${drift.toFixed(0)}px`);
+    balloon.style.setProperty('--delay', `${delay.toFixed(0)}ms`);
+    balloon.style.setProperty('--duration', `${duration.toFixed(0)}ms`);
     balloon.style.setProperty('--sway', `${(1800 + Math.random() * 900).toFixed(0)}ms`);
     balloon.style.setProperty('--tilt', `${(-5 + Math.random() * 10).toFixed(1)}deg`);
     balloon.style.setProperty('--string', `${(size * (1.1 + Math.random() * 0.6)).toFixed(0)}px`);
@@ -413,6 +471,11 @@ function buildBalloons(ctx: CelebrationContext, variant: WinVariant<'balloons'>)
   }
   // A rubbery squeak as the bunch goes by.
   window.setTimeout(() => ctx.audio.playEffect('squeak'), 300);
+  // Now and then a cat on the win sheet pats at them as they pass, and may pop one.
+  inviteCat(ctx.layer, { width, height }, Math.random, (room, dice, pin) => {
+    const plan = planBalloonCat(rising, room, dice, pin);
+    if (plan) playBalloonCat(ctx.layer, bunch, plan, room, ctx.audio);
+  });
 }
 
 const HEART_COLORS = ['#e0455f', '#f07a94', '#c92a52', '#f4a6b5'] as const;

@@ -11,31 +11,52 @@
  *   The cat is never hurt: it jumps with its fur on end and runs off. When nothing broke it sits
  *   down, looking pleased with itself, and purrs before it goes.
  *
+ * The cat itself (who it is, the sheet it stands on, how it comes, ends and is drawn) is the one
+ * of sheet-cat.ts, which other wins share; what it does with the ornaments is here.
+ *
  * The planners are pure (the view and a random source in, timings out) so they can be tested.
  * Reduced motion never gets here: the app skips the win effects.
  */
-import type { AudioEngine, SoundCue, VoiceCue } from '../audio/engine';
 import { mulberry32 } from '../game/random';
 import { clamp, lerp } from '../math';
-import { sceneActor } from './flight';
-import { CAT_FACES, catRiderSvg, catSideSvg, catSitSvg } from './pets';
 import { animate, fixedBox, whenSheetOpens } from './scenes';
+import {
+  APEX_TILT,
+  BREAK_CHANCE,
+  CAT_TEMPERS,
+  CROUCH_MS,
+  END_MS,
+  ENTER_AT,
+  LEAP_SQUASH,
+  TURN_MS,
+  catGround,
+  catRoom,
+  catWalk,
+  pawReach,
+  pickCat,
+  playSheetCat,
+  type CatAudio,
+  type CatPin,
+  type CatPoint,
+  type CatPose,
+  type CatRoom,
+  type CatTemper,
+  type Facing,
+  type Point,
+  type SheetCatAct,
+} from './sheet-cat';
 import type { Size } from './sweep';
 
+export { BREAK_CHANCE, CAT_TEMPERS, catRoom };
+export type { CatPose, CatRoom, CatTemper };
+
 type Random = () => number;
-type Facing = 1 | -1;
-interface Point {
-  x: number;
-  y: number;
-}
 
 export const ORNAMENT_COLORS = ['#d23a3a', '#2e8b57', '#e9b23d', '#3b6fd1', '#b04a9a'] as const;
 
 /** An ornament is down after this share of its time on screen, and starts back up after this one. */
 const DOWN_BY = 0.2;
 const UP_FROM = 0.84;
-/** The ornaments are out of sight this long before the effect ends, and so is the cat. */
-const END_MS = 200;
 
 export interface Ornament {
   /** Where its thread hangs from, along the top of the view. */
@@ -154,51 +175,15 @@ export function ornamentCatComes(roll: number): boolean {
   return roll < ORNAMENT_CAT_CHANCE;
 }
 
-export const CAT_TEMPERS = ['gentle', 'playful', 'wild'] as const;
-export type CatTemper = (typeof CAT_TEMPERS)[number];
-
-/** How often each kind of cat means to knock a ball down. The gentle one never does. */
-export const BREAK_CHANCE: Record<CatTemper, number> = { gentle: 0, playful: 0.4, wild: 0.7 };
-
-/** When each comes in, and how fast it goes about: its own width in this many ms, more or less. */
-const ENTER_AT: Record<CatTemper, number> = { gentle: 1000, playful: 900, wild: 750 };
-const PACE: Record<CatTemper, number> = { gentle: 0.003, playful: 0.0046, wild: 0.006 };
-const TAIL_MS: Record<CatTemper, number> = { gentle: 640, playful: 420, wild: 300 };
-
-/** The side-on cat is drawn 100 x 60, the sitting one 50 x 64, the startled one 40 x 50. */
-const CAT_ASPECT = 0.6;
-const SIT = { width: 0.5, aspect: 64 / 50 };
-const STARTLED = { width: 0.48, aspect: 50 / 40 };
-/** No cat smaller than this: there is not the room for one. */
-const MIN_CAT = 56;
-
-const TURN_MS = 70;
-const CROUCH_MS = 150;
 /** Two quick pats in one leap are this far apart. */
 const PAT_GAP = 170;
-const LEAP_SQUASH = 1.06;
-/** Nose up, in degrees: at the top of a leap, as it grabs a ball, and hanging from one. */
-const APEX_TILT = -6;
+/** Nose up, in degrees: as it grabs a ball, and hanging from one. */
 const GRAB_TILT = -30;
 const HANG_TILT = -58;
 /** A pat this hard is a smack. */
 const SMACK = 24;
 
-export type CatPose = 'side' | 'sit' | 'startled';
-
-export interface OrnamentCatPoint {
-  at: number;
-  /** The middle of the cat, and the ground (or the air) under its paws. */
-  x: number;
-  y: number;
-  facing: Facing;
-  /** Below 1 when it crouches. */
-  squash: number;
-  /** Degrees; nose up is below 0. */
-  tilt: number;
-  /** Which drawing shows: side-on, sitting and pleased, or facing us with its fur on end. */
-  pose: CatPose;
-}
+export type OrnamentCatPoint = CatPoint;
 
 /** A piece of a broken ball: how far it flies to the side and up, how big it is, how it turns and how long it lasts. */
 export interface Shard {
@@ -220,61 +205,12 @@ export interface OrnamentBreak {
   shards: Shard[];
 }
 
-export interface OrnamentCatPlan {
-  temper: CatTemper;
-  /** Its coat: a place in CAT_FACES. */
-  paint: number;
-  /** The width of the side-on cat. */
-  size: number;
-  /** How it feels at the end: startled when a ball broke, pleased when none did. */
-  mood: 'pleased' | 'startled';
-  enterAt: number;
-  exitAt: number;
-  path: OrnamentCatPoint[];
-  /** When it is running, so its legs go. */
-  runs: { from: number; to: number }[];
-  /** When a front paw hits a ball. */
-  bats: number[];
+/** What the cat does on the sheet (see SheetCatAct), and what that does to the ornaments. */
+export interface OrnamentCatPlan extends SheetCatAct {
   /** The ball it hangs from and swings on, and from when to when. */
   hold: { ornament: number; from: number; to: number } | null;
   pushes: OrnamentPush[];
   broken: OrnamentBreak | null;
-  sounds: SoundCue[];
-  voices: VoiceCue[];
-}
-
-/** Where the cat plays: the top edge of the win sheet from `left` to `right`, or the bottom of the view. */
-export interface CatRoom {
-  view: Size;
-  floor: number;
-  left: number;
-  right: number;
-}
-
-export function catRoom(view: Size, sheet: { top: number; left: number; right: number } | null): CatRoom {
-  if (!sheet) return { view, floor: view.height, left: 0, right: view.width };
-  return {
-    view,
-    floor: clamp(sheet.top + 1, view.height * 0.4, view.height),
-    left: clamp(sheet.left, 0, view.width),
-    right: clamp(sheet.right, 0, view.width),
-  };
-}
-
-/**
- * Where a ball is when the cat's raised paw is on its near side, from the middle of the ground under the cat: `ahead`
- * the way the cat faces, and `up`. In the drawing (100 x 60) the batting paw swings up from the shoulder to end under
- * the chin, its sole forward at about 84 across and 34 down: the ball hangs just in front of that, a little lower, clear
- * of the cat's cheek. `tilt` turns the whole cat about its paws.
- */
-function pawReach(size: number, radius: number, tilt: number, squash = 1): { ahead: number; up: number } {
-  const x = size * 0.34 + radius;
-  const y = -(size * 0.26 * squash - radius * 0.25);
-  const angle = (tilt * Math.PI) / 180;
-  return {
-    ahead: x * Math.cos(angle) - y * Math.sin(angle),
-    up: -(x * Math.sin(angle) + y * Math.cos(angle)),
-  };
 }
 
 interface Target {
@@ -293,23 +229,20 @@ interface Target {
 
 /**
  * What the cat does, and when. Returns null when there is no room for a cat, or no ornament it could reach from the
- * sheet: then the ornaments hang in peace.
+ * sheet: then the ornaments hang in peace. `pin` fixes the cat by hand (see CatPin).
  */
 export function planOrnamentCat(
   ornaments: readonly Ornament[],
   room: CatRoom,
   random: Random,
   duration: number,
+  pin?: CatPin | null,
 ): OrnamentCatPlan | null {
-  const { view, floor } = room;
+  const { floor } = room;
   // Sized to the screen, as the ornaments are: three or four balls long.
-  const size = Math.min(clamp(view.width * 0.26, 100, 170), floor * 0.3);
-  const tall = size * CAT_ASPECT;
-  const lo = room.left + size * 0.5;
-  const hi = room.right - size * 0.5;
-  if (size < MIN_CAT || hi - lo < size) return null;
-  /** A leap carries it this far forward on the way up, and as far again on the way down. */
-  const step = size * 0.16;
+  const ground = catGround(room);
+  if (!ground) return null;
+  const { size, lo, hi, step } = ground;
 
   const targets: Target[] = [];
   for (const [index, ornament] of ornaments.entries()) {
@@ -331,103 +264,27 @@ export function planOrnamentCat(
   const low = lowest[0];
   if (!low) return null;
 
-  const temper = CAT_TEMPERS[Math.floor(random() * CAT_TEMPERS.length)] ?? 'gentle';
-  const paint = Math.floor(random() * CAT_FACES.length) % CAT_FACES.length;
-  const door: Facing = random() < 0.5 ? -1 : 1;
-  const rough = random() < BREAK_CHANCE[temper];
-  // No two cats are quite alike: this one's speed, and the pitch of its voice.
-  const pep = 0.9 + random() * 0.25;
-  const speed = size * PACE[temper] * pep;
-  const quick = temper === 'wild' ? 1.15 : 1;
-
-  const path: OrnamentCatPoint[] = [];
-  const runs: OrnamentCatPlan['runs'] = [];
-  const bats: number[] = [];
+  const who = pickCat(random, pin);
+  const { temper, rough } = who;
+  const walk = catWalk(room, ground, who);
+  const { put, goTo, face, timeTo, upMs, sounds, voices, bats } = walk;
   const pushes: OrnamentPush[] = [];
-  const sounds: SoundCue[] = [];
-  const voices: VoiceCue[] = [];
 
-  /** One end of the sheet: where the cat stands just inside it, and where it is out of sight beyond it. */
-  const end = (way: Facing): { inside: number; out: Point } => {
-    const edge = way === 1 ? room.right : room.left;
-    const x = edge + way * size;
-    // Off the side of the screen where the sheet reaches it; otherwise below the screen, beside the sheet.
-    const unseen = way === 1 ? x - size / 2 >= view.width : x + size / 2 <= 0;
-    return { inside: clamp(edge - way * size * 0.75, lo, hi), out: { x, y: unseen ? floor : view.height + tall * 1.3 } };
-  };
-
-  const came = end(door);
-  let now = ENTER_AT[temper];
-  let here = came.out.x;
-  let facing: Facing = door === -1 ? 1 : -1;
-
-  const put = (at: number, x: number, lift = 0, squash = 1, tilt = 0, pose: CatPose = 'side'): void => {
-    // Never before the point before it, by so much as a rounding error: an animation refuses keyframes out of order.
-    const time = Math.max(at, path[path.length - 1]?.at ?? at);
-    path.push({ at: time, x, y: floor - lift, facing, squash, tilt, pose });
-  };
   const leanOf = (target: Target, time: number): number =>
     ornamentLean(
       target.ornament,
       pushes.filter((push) => push.ornament === target.index),
       time,
     );
-  const upMs = (lift: number): number => clamp(170 + 13 * Math.sqrt(lift), 190, 430) / quick;
-
-  /** A jump from one place to another, `rise` above the straight line between them at its top. */
-  const jump = (from: Point, to: Point, ms: number, rise: number): void => {
-    facing = to.x >= from.x ? 1 : -1;
-    put(now, from.x, floor - from.y, 0.8);
-    for (let part = 1; part < 8; part += 1) {
-      const along = part / 8;
-      const y = lerp(from.y, to.y, along) - 4 * rise * along * (1 - along);
-      put(now + ms * along, lerp(from.x, to.x, along), floor - y, LEAP_SQUASH, lerp(-24, 16, along));
-    }
-    now += ms;
-    here = to.x;
-    put(now, here, floor - to.y, 0.82, 8);
-  };
-
-  /** How long `goTo` takes from here. A step or two back is taken backwards; further than that, it turns round first. */
-  const turnsFor = (to: number): boolean => (to >= here ? 1 : -1) !== facing && Math.abs(to - here) > size * 0.45;
-  const timeTo = (to: number, pace = speed, most = 800): number => {
-    const spot = clamp(to, lo, hi);
-    const far = Math.abs(spot - here);
-    if (far < 1) return 0;
-    return (turnsFor(spot) ? TURN_MS : 0) + clamp(far / pace, 130, most);
-  };
-  const goTo = (to: number, pace = speed, most = 800): void => {
-    const spot = clamp(to, lo, hi);
-    const far = Math.abs(spot - here);
-    if (far < 1) return;
-    put(now, here);
-    if (turnsFor(spot)) {
-      facing = spot >= here ? 1 : -1;
-      now += TURN_MS;
-      put(now, here);
-    }
-    const ms = clamp(far / pace, 130, most);
-    runs.push({ from: now, to: now + ms });
-    now += ms;
-    here = spot;
-    put(now, here);
-  };
-  const face = (way: Facing): void => {
-    if (way === facing) return;
-    put(now, here);
-    facing = way;
-    now += TURN_MS;
-    put(now, here);
-  };
 
   /** Which side of a ball the cat bats it from: the side it is on, if it can. */
   const sideOf = (target: Target): Facing => {
-    const near: Facing = here <= target.ball.x ? 1 : -1;
+    const near: Facing = walk.here <= target.ball.x ? 1 : -1;
     return target.sides.includes(near) ? near : (target.sides[0] ?? near);
   };
   /** The soonest its paw could be on a ball, taking off from `spot`. */
   const soonest = (target: Target, spot: number): number =>
-    Math.max(now + timeTo(spot) + TURN_MS + CROUCH_MS + upMs(target.lift), target.rest.from + 120);
+    Math.max(walk.now + timeTo(spot) + TURN_MS + CROUCH_MS + upMs(target.lift), target.rest.from + 120);
   const stillSpot = (target: Target): number => target.ball.x - sideOf(target) * (target.reach.ahead + step);
 
   /**
@@ -466,7 +323,7 @@ export function planOrnamentCat(
     }
     goTo(spot);
     face(way);
-    top = Math.max(top, now + CROUCH_MS + up);
+    top = Math.max(top, walk.now + CROUCH_MS + up);
     const start = top - up;
     put(start - CROUCH_MS, spot);
     put(start - 70, spot, 0, 0.76);
@@ -506,11 +363,11 @@ export function planOrnamentCat(
       const along = part / 3;
       put(last + up * along, lerp(over, over + way * step, along), high * (1 - along ** 2), LEAP_SQUASH, lerp(APEX_TILT, APEX_TILT + 20, along));
     }
-    now = last + up;
-    here = over + way * step;
-    put(now, here, 0, 0.84, 8);
-    now += 110;
-    put(now, here);
+    walk.now = last + up;
+    walk.here = over + way * step;
+    put(walk.now, walk.here, 0, 0.84, 8);
+    walk.now += 110;
+    put(walk.now, walk.here);
     return { at: last, way };
   };
 
@@ -549,12 +406,12 @@ export function planOrnamentCat(
       const along = part / 4;
       put(letGo + fall * along, lerp(feet.x, land, along), high * (1 - along ** 2), LEAP_SQUASH, lerp(tilt, 10, along));
     }
-    now = letGo + fall;
-    here = land;
-    put(now, here, 0, 0.8, 8);
-    sounds.push({ at: now, sound: 'thud' });
-    now += 120;
-    put(now, here);
+    walk.now = letGo + fall;
+    walk.here = land;
+    put(walk.now, walk.here, 0, 0.8, 8);
+    sounds.push({ at: walk.now, sound: 'thud' });
+    walk.now += 120;
+    put(walk.now, walk.here);
     return { ornament: target.index, from: top, to: letGo };
   };
 
@@ -583,20 +440,7 @@ export function planOrnamentCat(
   };
 
   // In over the end of the sheet, and onto it.
-  const enterAt = now;
-  const below = came.out.y - floor;
-  sounds.push({ at: now, sound: 'swish' });
-  jump(
-    came.out,
-    { x: came.inside, y: floor },
-    clamp(380 + 0.45 * Math.hypot(came.inside - came.out.x, below), 440, 820) / pep,
-    size * 0.5 + below * 0.6,
-  );
-  if (temper !== 'gentle') sounds.push({ at: now, sound: 'thud' });
-  if (temper === 'wild') voices.push({ at: enterAt + 120, voice: 'cat', rate: 1.1 + (pep - 0.9), level: 0.4 });
-  if (temper === 'gentle') voices.push({ at: enterAt + 120, voice: 'mew', rate: 1 + (pep - 0.9), level: 0.45 });
-  now += 110;
-  put(now, here);
+  const enterAt = walk.enter(ENTER_AT[temper]);
 
   /** The last moment for a pat that leaves time to be pleased, or startled, and to go. */
   const lastBy = duration - 2400;
@@ -643,68 +487,28 @@ export function planOrnamentCat(
     const other =
       targets
         .filter((target) => target !== swung)
-        .sort((a, b) => Math.abs(a.ball.x - here) - Math.abs(b.ball.x - here))[0] ?? low;
+        .sort((a, b) => Math.abs(a.ball.x - walk.here) - Math.abs(b.ball.x - walk.here))[0] ?? low;
     if (soonest(other, stillSpot(other)) <= lastBy) {
       const hit = leapAt(other, [28 + random() * 6]);
       if (rough) broken = knock(other, hit.at, hit.way);
     }
   }
 
-  let way: Facing;
-  let pace = speed;
-  let most = 800;
-  /** The jump off the end of the sheet takes this long. */
-  const hopMs = (out: Point, inside: number): number =>
-    clamp(340 + 0.4 * Math.hypot(out.x - inside, out.y - floor), 380, 700);
-  if (broken) {
-    // The crash makes it jump, fur on end; then it bolts, away from the glass.
-    now = Math.max(now, broken.landAt + 70);
-    put(now, here);
-    voices.push({ at: now, voice: 'cat', rate: 1.3 + (pep - 0.9), level: 0.45 });
-    put(now + 1, here, 0, 1, 0, 'startled');
-    put(now + 150, here, size * 0.5, 1.08, 0, 'startled');
-    put(now + 330, here, 0, 0.9, 0, 'startled');
-    put(now + 400, here, 0, 1, 0, 'startled');
-    now += 401;
-    put(now, here);
-    way = here >= broken.to.x ? 1 : -1;
-    pace = speed * 2.2;
-    most = 560;
-  } else {
-    // Nothing broke: it sits down, looking pleased with itself, and purrs for as long as there is time.
-    way = here - lo <= hi - here ? -1 : 1;
-    const leaving = end(way);
-    const spare = duration - END_MS - timeTo(leaving.inside, pace, most) - hopMs(leaving.out, leaving.inside) - now;
-    const stay = clamp(spare - 1, 380, 1600);
-    put(now, here);
-    voices.push({ at: now + 60, voice: 'purr', rate: 0.9 + (pep - 0.9) * 0.8, level: 0.5 });
-    put(now + 1, here, 0, 1, 0, 'sit');
-    put(now + stay * 0.5, here, 0, 1.03, 0, 'sit');
-    put(now + stay, here, 0, 1, 0, 'sit');
-    now += stay + 1;
-    put(now, here);
-  }
-
-  // Off the nearer end of the sheet. Whatever happened, it is out of sight before the effect ends.
-  const gone = end(way);
-  const hop = hopMs(gone.out, gone.inside);
-  const left = Math.max(300, duration - END_MS - now);
-  const hurry = Math.min(1, left / (timeTo(gone.inside, pace, most) + hop));
-  goTo(gone.inside, pace / hurry, most * hurry);
-  sounds.push({ at: now, sound: 'swish' });
-  // A jump, not a blink, however little time is left.
-  const off = Math.max(250, Math.min(hop * hurry, duration - END_MS - now));
-  jump({ x: here, y: floor }, gone.out, off, size * 0.5 + (gone.out.y - floor) * 0.35);
+  // The crash makes it jump, fur on end; then it bolts, away from the glass. When nothing broke it sits down, looking
+  // pleased with itself, and purrs for as long as there is time. Either way it is out of sight before the effect ends.
+  const endBy = duration - END_MS;
+  if (broken) walk.leave(walk.startle(broken.landAt + 70, broken.to.x), endBy, true);
+  else walk.leave(walk.settle(endBy), endBy);
 
   return {
     temper,
-    paint,
+    paint: who.paint,
     size,
     mood: broken ? 'startled' : 'pleased',
     enterAt,
-    exitAt: now,
-    path,
-    runs,
+    exitAt: walk.now,
+    path: walk.path,
+    runs: walk.runs,
     bats,
     hold,
     pushes,
@@ -717,7 +521,7 @@ export function planOrnamentCat(
 /* ------------------------------------------------------------------ drawing */
 
 /** The sounds a cat run needs: scene effects and the recorded cat. */
-export type OrnamentAudio = Pick<AudioEngine, 'playEffect' | 'playVoice'>;
+export type OrnamentAudio = CatAudio;
 
 function hangOrnament(layer: HTMLElement, ornament: Ornament, duration: number): HTMLElement {
   const { size, thread, swing } = ornament;
@@ -762,10 +566,7 @@ export function playOrnamentCat(
   late = 0,
   audio?: OrnamentAudio,
 ): void {
-  const first = plan.enterAt;
-  const shift = Math.min(Math.max(0, late), first);
-  const span = Math.max(1, plan.exitAt - first);
-  const share = (time: number) => clamp((time - first) / span, 0, 1);
+  const shift = Math.min(Math.max(0, late), plan.enterAt);
 
   // A pushed ornament swings on top of its own sway: the sway turns it with `rotate`, the pushes with `transform`.
   for (const [index, ornament] of ornaments.entries()) {
@@ -809,27 +610,7 @@ export function playOrnamentCat(
     animate(loose, frames, broken.at - shift, broken.landAt - broken.at);
 
     // It bursts where it lands: a few shards fly up and out, fall back and fade.
-    const ground = fallen.size * 0.45;
-    const place = (x: number, y: number, turn: number) =>
-      `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${turn.toFixed(0)}deg)`;
-    for (const shard of broken.shards) {
-      const piece = fixedBox('ornament-shard', broken.to.x, broken.to.y, shard.size, shard.size * 1.3);
-      piece.style.setProperty('--ornament', fallen.color);
-      layer.append(piece);
-      const lie = ground - shard.size * 0.5;
-      animate(
-        piece,
-        [
-          { opacity: 0, transform: place(0, 0, 0), easing: 'ease-out' },
-          { opacity: 1, transform: place(shard.dx * 0.1, -shard.rise * 0.2, shard.turn * 0.1), offset: 0.06, easing: 'ease-out' },
-          { opacity: 1, transform: place(shard.dx * 0.6, -shard.rise, shard.turn * 0.55), offset: 0.42, easing: 'ease-in' },
-          { opacity: 0.9, transform: place(shard.dx, lie, shard.turn), offset: 0.8 },
-          { opacity: 0, transform: place(shard.dx, lie, shard.turn) },
-        ],
-        broken.landAt - shift,
-        shard.ms,
-      );
-    }
+    flyShards(layer, 'ornament-shard', '--ornament', fallen.color, broken.to, broken.shards, fallen.size * 0.45, broken.landAt - shift);
     for (const [index, side] of [-1, 0, 1].entries()) {
       const glint = fixedBox('sleigh-sparkle', broken.to.x + side * fallen.size * 0.7, broken.to.y - fallen.size * 0.3, 12, 12);
       layer.append(glint);
@@ -847,118 +628,45 @@ export function playOrnamentCat(
     }
   }
 
-  // The cat: one drawing for each pose it takes, and only the one of the moment shows.
-  const drawings: Record<CatPose, { width: number; aspect: number; svg: () => string }> = {
-    side: { width: 1, aspect: CAT_ASPECT, svg: () => catSideSvg(plan.paint) },
-    sit: { ...SIT, svg: () => catSitSvg(plan.paint, 'happy') },
-    startled: { ...STARTLED, svg: () => catRiderSvg(plan.paint) },
-  };
-  let cat: HTMLElement | null = null;
-  for (const pose of ['side', 'sit', 'startled'] as const) {
-    if (!plan.path.some((point) => point.pose === pose)) continue;
-    const drawing = drawings[pose];
-    const width = plan.size * drawing.width;
-    const height = width * drawing.aspect;
-    const { element } = sceneActor(`ornament-cat is-${pose}`, width, height, drawing.svg());
-    layer.append(element);
-    animate(
-      element,
-      plan.path.map((point) => ({
-        offset: share(point.at),
-        opacity: point.pose === pose ? 1 : 0,
-        transform:
-          `translate(${(point.x - width / 2).toFixed(1)}px, ${(point.y - height).toFixed(1)}px) ` +
-          `scaleX(${point.facing}) rotate(${point.tilt.toFixed(1)}deg) scaleY(${point.squash.toFixed(2)})`,
-      })),
-      first - shift,
-      span,
-    );
-    if (pose === 'side') cat = element;
-    // Fur on end, legs going.
-    for (const [index, limb] of [...element.querySelectorAll('.critter-limb')].entries()) {
-      const swing = index % 2 === 0 ? 16 : -16;
-      animate(
-        limb,
-        [{ rotate: `${-swing}deg` }, { rotate: `${swing}deg` }, { rotate: `${-swing}deg` }],
-        first - shift,
-        200,
-        'ease-in-out',
-        Math.ceil(span / 200),
-      );
-    }
-  }
-  if (!cat) return;
+  // The cat: its legs go as it runs, the near front paw does the batting, and both front paws hold on while it swings.
+  playSheetCat(layer, plan, late, audio, 'sheet-cat ornament-cat');
+}
 
-  // Its legs go as it runs, the near front paw does the batting, and both front paws hold on while it swings.
-  const legs = [...cat.querySelectorAll('.pet-leg')];
-  for (const [index, leg] of legs.entries()) {
-    const frames: { time: number; turn: number }[] = [{ time: first, turn: 0 }];
-    for (const run of plan.runs) {
-      frames.push({ time: run.from, turn: 0 });
-      let swing = index % 2 === 0 ? 30 : -30;
-      for (let time = run.from + 70; time < run.to - 40; time += 85) {
-        frames.push({ time, turn: swing });
-        swing = -swing;
-      }
-      frames.push({ time: run.to, turn: 0 });
-    }
-    const batting = index === legs.length - 1;
-    if (batting) {
-      for (const bat of plan.bats) {
-        frames.push({ time: bat - 110, turn: 0 }, { time: bat, turn: -95 }, { time: bat + 90, turn: 0 });
-      }
-    }
-    if (plan.hold) {
-      const { from, to } = plan.hold;
-      if (batting || index === 1) {
-        const up = batting ? -95 : -80;
-        frames.push({ time: from - 110, turn: 0 }, { time: from, turn: up }, { time: to, turn: up });
-      } else {
-        // The hind legs dangle.
-        frames.push({ time: from - 60, turn: 0 });
-        let swing = 16;
-        for (let time = from; time < to; time += 200) {
-          frames.push({ time, turn: swing });
-          swing = -swing;
-        }
-      }
-      frames.push({ time: to + 120, turn: 0 });
-    }
-    frames.push({ time: plan.exitAt, turn: 0 });
-    frames.sort((a, b) => a.time - b.time);
+/**
+ * A burst of pieces from one place: they fly up and out, fall back to `ground` below it, and fade. Each is a box of
+ * `className` coloured through the custom property `tint`. Returns them, for whoever wants to take them away.
+ */
+export function flyShards(
+  layer: HTMLElement,
+  className: string,
+  tint: string,
+  color: string,
+  from: Point,
+  shards: readonly Shard[],
+  ground: number,
+  at: number,
+): HTMLElement[] {
+  const place = (x: number, y: number, turn: number) =>
+    `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${turn.toFixed(0)}deg)`;
+  return shards.map((shard) => {
+    const piece = fixedBox(className, from.x, from.y, shard.size, shard.size * 1.3);
+    piece.style.setProperty(tint, color);
+    layer.append(piece);
+    const lie = ground - shard.size * 0.5;
     animate(
-      leg,
-      frames.map(({ time, turn }) => ({ offset: share(time), rotate: `${turn}deg` })),
-      first - shift,
-      span,
+      piece,
+      [
+        { opacity: 0, transform: place(0, 0, 0), easing: 'ease-out' },
+        { opacity: 1, transform: place(shard.dx * 0.1, -shard.rise * 0.2, shard.turn * 0.1), offset: 0.06, easing: 'ease-out' },
+        { opacity: 1, transform: place(shard.dx * 0.6, -shard.rise, shard.turn * 0.55), offset: 0.42, easing: 'ease-in' },
+        { opacity: 0.9, transform: place(shard.dx, lie, shard.turn), offset: 0.8 },
+        { opacity: 0, transform: place(shard.dx, lie, shard.turn) },
+      ],
+      at,
+      shard.ms,
     );
-  }
-  // The tail never keeps still: slow on a gentle cat, lashing on a wild one.
-  const lash = TAIL_MS[plan.temper];
-  for (const tail of cat.querySelectorAll('.pet-tail')) {
-    animate(
-      tail,
-      [{ rotate: '0deg' }, { rotate: '-14deg' }, { rotate: '0deg' }],
-      first - shift,
-      lash,
-      'ease-in-out',
-      Math.ceil(span / lash),
-    );
-  }
-
-  if (!audio) return;
-  // Sounds stop with the scene: nothing plays once the layer has been cleared.
-  const actor = cat;
-  for (const cue of plan.sounds) {
-    window.setTimeout(() => {
-      if (actor.isConnected) audio.playEffect(cue.sound);
-    }, Math.max(0, cue.at - shift));
-  }
-  for (const cue of plan.voices) {
-    window.setTimeout(() => {
-      if (actor.isConnected) audio.playVoice(cue.voice, cue.rate, cue.level);
-    }, Math.max(0, cue.at - shift));
-  }
+    return piece;
+  });
 }
 
 /**

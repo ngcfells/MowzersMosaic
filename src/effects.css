@@ -1213,8 +1213,8 @@
   background: #d9a93a;
 }
 
-/* The cat that comes to play with the ornaments (src/ui/ornaments.ts) stays on its paws when it crouches. */
-.ornament-cat {
+/* The cat that comes to a win (src/ui/sheet-cat.ts) stays on its paws when it crouches. */
+.sheet-cat {
   transform-origin: 50% 100%;
 }
 
@@ -2017,6 +2017,16 @@
   height: var(--string, 52px);
   border-radius: 999px;
   background: color-mix(in srgb, var(--ink) 42%, transparent);
+}
+
+/* A balloon the visiting cat pops (src/ui/cat-visits.ts) leaves a few scraps of rubber. */
+.balloon-scrap {
+  position: fixed;
+  z-index: 6;
+  border-radius: 46% 54% 38% 62% / 58% 40% 60% 42%;
+  background: var(--balloon, var(--accent));
+  box-shadow: inset -2px -2px 3px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
 }
 
 @keyframes balloon-rise {
