@@ -4891,6 +4891,8 @@ export class MosaicApp {
     const first = pack?.pictures[0];
     if (!pack || !first) return;
     clearPackProgress(pack.id);
+    // Every picture is unsolved again: the button says Next puzzle at once, not when the new board is ready.
+    this.refreshNewPuzzleLabels();
     this.winDialog.close();
     this.selectedPackId = pack.id;
     this.startPackPicture(pack.id, first.id);

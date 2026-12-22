@@ -1226,6 +1226,8 @@ test('the last unsolved picture in a pack turns Next puzzle back into New puzzle
   // Play pack again starts Nature over from puzzle 1, with nothing solved.
   await page.locator('#win-dialog').evaluate((dialog) => (dialog as HTMLDialogElement).show());
   await page.locator('#win-pack-again-button').click();
+  // The solved picture was Nature 1 too: wait for the new board, not only the label.
+  await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 30_000 });
   await expect(page.locator('#level-tag')).toHaveText('Nature · 1', { timeout: 15_000 });
   await expect(page.locator('#new-puzzle-button')).toHaveText('Next puzzle');
   expect(await page.evaluate(() => localStorage.getItem('mosaic-plus-pack-progress-v2'))).toBe('[]');

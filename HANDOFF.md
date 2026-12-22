@@ -1,4 +1,16 @@
-# Mowzer’s Mosaic: handoff (2026-12-21, latest: cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
+# Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
+
+## Latest on 2026-12-22: twelve pictures a pack, and a question after a finished pack
+
+- **Packs:** every pack (Holiday too) has twelve pictures; the two new ones of each are appended so saved progress
+  and numbering keep. Tiles show six to a row. New: Oak tree, Cattail; Turtle, Horse; Apple, Avocado; Padlock,
+  Television; Hot air balloon, Eiffel Tower; Jersey, Bow and arrow; Metronome, Gramophone; Weather vane, Kite; Moon
+  lander, Stars; Coffin, Haunted house; Walking cat, Fishbowl; Mitten, Snow globe. Weakest by the drawers' eye:
+  Cattail, Turtle, Horse (reads like a chess knight), Haunted house, Moon lander. Spares drawn but not used: Zombie
+  hand, Tuning fork.
+- **Pack done question (owner):** New puzzle on a board from a finished pack (win sheet or bottom bar) opens
+  `#pack-done-dialog` (Another pack, Regular puzzle, Choose puzzle, Not now) instead of starting a regular board
+  (`askAfterPackDone` in app.ts). Test: "New puzzle after a finished pack asks what to play next".
 
 ## Latest on 2026-12-21: cats everywhere (owner approved all twelve ideas)
 
