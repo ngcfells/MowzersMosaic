@@ -120,6 +120,8 @@ import { ThemeEditor } from './theme-editor';
 import { rememberBottomRoom } from './bottom-room';
 import { TOUR_PICTURE, startAnimationTour, tourIsOn, type TourStop } from './animation-tour';
 import { playWinEffect, type CelebrationContext } from './celebrations';
+import { catHeadSvg } from './pets';
+import { pickWinGreeting, winDescription, type WinGreeting } from './win-greeting';
 import { VariantPicker, type ShuffleVariant } from './variants';
 import { SNICKER_CHANCE } from './cat-scenes';
 import type { SoundCue, VoiceCue } from '../audio/engine';
@@ -457,6 +459,8 @@ export class MosaicApp {
   private timerTracked = true;
   private finalTimeMs = 0;
   private scoreSaved = false;
+  /** The cat and the line the win sheet last showed: the next win gets another of each. */
+  private winGreeting: WinGreeting | null = null;
   private pendingScore: ScoreBoard | null = null;
   private installPrompt: BeforeInstallPromptEvent | null = null;
   private offlineReady = false;
@@ -676,6 +680,9 @@ export class MosaicApp {
     'win-choose-layout-button',
   );
   private readonly winDetail = byId<HTMLParagraphElement>('win-detail');
+  private readonly winDescription = byId<HTMLParagraphElement>('win-description');
+  /** The cat beside the trophy, and the one after the title that stands in for it on a phone. */
+  private readonly winCats = [...document.querySelectorAll<HTMLElement>('#win-dialog .win-cat')];
   private readonly winPackDone = byId<HTMLParagraphElement>('win-pack-done');
   private readonly winOtherPackButton = byId<HTMLButtonElement>('win-other-pack-button');
   private readonly winPackAgainButton = byId<HTMLButtonElement>('win-pack-again-button');
@@ -4438,6 +4445,7 @@ export class MosaicApp {
     if (puzzle.pack && puzzle.picture) markPictureComplete(puzzle.pack, puzzle.picture);
     this.updateDailyHeaderState();
     this.setWinDetail(puzzle);
+    this.greetWin();
     this.updateHintButton();
     this.hideHint();
     this.clearSelection();
@@ -4488,8 +4496,22 @@ export class MosaicApp {
     this.showWinSheet();
   }
 
+  /**
+   * A small happy cat beside the trophy, in another coat than the win before had, and another friendly line under the
+   * title. It is part of the sheet, so it shows with the win effects off and under reduced motion.
+   */
+  private greetWin(): void {
+    const greeting = pickWinGreeting(Math.random, this.winGreeting);
+    this.winGreeting = greeting;
+    const head = catHeadSvg(greeting.coat, 'happy');
+    for (const cat of this.winCats) cat.innerHTML = head;
+    this.winDescription.textContent = winDescription(greeting);
+  }
+
   /** Open the win sheet at its top, with the board scrolled into view above it. */
   private showWinSheet(): void {
+    // A result opened again after a reload has had no win of its own to greet.
+    if (!this.winGreeting) this.greetWin();
     this.viewport.scrollIntoView({ block: 'start', inline: 'nearest' });
     this.openDialog(this.winDialog, '#win-title');
     this.winDialog.querySelector<HTMLElement>('.win-content')?.scrollTo({ top: 0 });

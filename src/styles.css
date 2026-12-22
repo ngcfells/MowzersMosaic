@@ -2301,6 +2301,52 @@ input[type='color']::-moz-color-swatch {
   height: 36px;
 }
 
+/* A small happy cat beside the trophy, in a new coat each win (src/ui/win-greeting.ts). It is part of the sheet,
+   not a win effect: it shows with the effects off too. It sits on the trophy's rim and adds nothing to the row. */
+.win-badge {
+  position: relative;
+  display: block;
+  flex: none;
+}
+
+.win-cat {
+  display: block;
+  width: 38px;
+  height: 33px;
+  /* A soft edge in the ink colour, so that a black cat shows on a dark page. */
+  filter: drop-shadow(0 0 1px color-mix(in srgb, var(--ink) 55%, transparent));
+  pointer-events: none;
+}
+
+.win-cat svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.win-badge .win-cat {
+  position: absolute;
+  right: -10px;
+  bottom: -8px;
+}
+
+/* On a phone the trophy is left out, and the cat sits after the title instead. */
+.win-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.win-title-row .win-cat {
+  display: none;
+  flex: none;
+  width: 30px;
+  height: 26px;
+  margin-block: -5px;
+}
+
 .win-copy {
   display: flex;
   flex: 1 1 auto;
@@ -2691,8 +2737,12 @@ input[type='color']::-moz-color-swatch {
     font-size: 0.95rem;
   }
 
-  .win-trophy {
+  .win-badge {
     display: none;
+  }
+
+  .win-title-row .win-cat {
+    display: block;
   }
 
   .win-copy {
