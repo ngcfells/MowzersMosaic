@@ -1,4 +1,27 @@
-# Mowzer’s Mosaic: handoff (2026-12-21, latest: benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
+# Mowzer’s Mosaic: handoff (2026-12-21, latest: cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
+
+## Latest on 2026-12-21: cats everywhere (owner approved all twelve ideas)
+
+- **Win sheet and wins:** ornaments cat (one win in four; gentle, playful or wild; may break a ball), the same sheet
+  cat on year-round wins (balloons, fireworks, confetti/streamers: `src/ui/sheet-cat.ts`, `cat-visits.ts`), a cat
+  in the holiday lights, a paw-print stamp variant (tour stop), a cat head and a changing friendly line on the win
+  sheet, and a parade of all seven coats when a pack is finished (`cat-parade.ts`).
+- **Quiet places and helpers:** cats on the empty gallery and scores, paw prints while a board is built, a hint paw on
+  Show me, a cat face beside the Check message, and an idle nap cat after 3 minutes (`cat-nap.ts`).
+- **Pack, sound, themes:** Cats pack (ten 10x16 pictures, last in the list), a soft mew made in the audio engine (no
+  file), and the Tabby, Tuxedo, Calico and Siamese colour themes.
+- **Test hooks:** `window.mowzerCat` (`pinCat` in `tests/helpers.ts`): true, false, or `{ comes, temper, coat, breaks,
+  parade }`. `window.mowzerNapMs` shortens the nap wait. Pinned wins get no cat unless asked.
+- **Seen by eye** (desktop screenshots): balloons wild cat, ornaments playful cat, parade, paw-print stamp, nap cat,
+  Check face, empty gallery cat. Not seen: the hint paw in motion and the mew (made, never heard by a person).
+- **Open:** Cats pack sits last, off-screen in the phone pack row; weakest pictures Cat face, Clockwork mouse, Cat loaf.
+  The nap cat needs free room beside the board, so a Large board on a phone rarely gets one.
+
+## Latest on 2026-12-21: browser tests in 7 to 9 minutes
+
+- 3 workers, `fullyParallel`, phone project only for layout files; features tests run at phone size only when tagged
+  `@phone`. The old 30 minutes came from running one test at a time.
+
 
 ## Latest on 2026-12-21: difficulty benchmark 4 (owner set it)
 
@@ -26,7 +49,7 @@
   Large size per square at all four sizes). Checked by eye at all four sizes on a phone (hot-air, saucer, hippos, roomba).
 - **Picture packs finished (owner, 2026-12-21):** every pack has ten 10x16 pictures, drawn one group at a time by Fable
   agents in git worktrees and cherry-picked: Home +5, Travel +5, Sports +3, Music +4, Weather +2; Space and Spooky
-  redrawn whole and back in the menu (10 packs, 11 with Holiday). Weakest pictures by the drawers' own account: Light
+  redrawn whole and back in the menu (11 packs with Cats, 12 with Holiday). Weakest pictures by the drawers' own account: Light
   bulb, Bus, Shuttlecock, Harp, Snowflake, Ringed planet, Satellite, Bat. Contact sheets: `node scripts/pack-sheet.mjs`.
 - **No Logic score (owner, 2026-12-21):** removed with its setting and `src/game/difficulty.ts`; the win sheet shows
   "Hints: N · Checks: N" under the time (`#win-help`). An old saved `ratingEnabled` is ignored.
