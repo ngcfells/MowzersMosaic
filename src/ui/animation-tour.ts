@@ -37,8 +37,12 @@ const inOrder: readonly TourStop[] = [
   ),
 ];
 
-/** Animations added since the review began go last, so the numbers given out so far still hold. */
-const isLate = (stop: TourStop) => stop.kind === 'paws' && stop.variant === 'sneak';
+/**
+ * Animations added since the review began go last, so the numbers given out so far still hold: the sneaky paw, then
+ * the paw-print stamp.
+ */
+const isLate = (stop: TourStop) =>
+  (stop.kind === 'paws' && stop.variant === 'sneak') || (stop.kind === 'stamp' && stop.variant === 'paw-print');
 
 /** Every animation, in the order of variants.ts; its number is its place here, from 1. */
 export const TOUR: readonly TourStop[] = [

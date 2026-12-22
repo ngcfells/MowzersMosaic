@@ -35,7 +35,8 @@ export const WIN_VARIANTS = {
   /** Shooting stars (the first three) and soft sparkles (the last three) are one effect. */
   stars: ['shower', 'crossing', 'comet', 'twinkle', 'halo', 'sweep'],
   fireworks: ['rings', 'willow', 'hearts', 'finale'],
-  stamp: ['solved', 'bravo', 'double'],
+  /** The paw print was added after the review of the animations began: the tour lists it last. */
+  stamp: ['solved', 'bravo', 'double', 'paw-print'],
   reveal: ['develop', 'tile-by-tile', 'snapshot'],
   balloons: ['bunch', 'hearts', 'big-and-small', 'hot-air'],
   saucers: ['waltz', 'formation', 'cow-toss'],

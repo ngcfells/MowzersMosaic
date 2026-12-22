@@ -1799,7 +1799,13 @@ test('the animation tour numbers every animation and leaves the board alone', as
   const back = page.getByRole('button', { name: 'Previous animation' });
   await back.click();
   await back.click();
-  // The sneaky paw was added after the holiday scenes, so it is the last stop.
+  // Animations added after the holiday scenes go last: the paw-print stamp, and before it the sneaky paw.
+  await expect(title).toContainText('paw print');
+  const preview = page.locator('.celebration-layer.is-preview');
+  await expect(preview).toHaveAttribute('data-variant', 'paw-print');
+  await expect(preview.locator('.stamp-mark .stamp-word')).toHaveText('Solved');
+  await expect(preview.locator('.paw-print')).toHaveCount(1);
+  await back.click();
   await expect(title).toContainText('sneak');
   await back.click();
   await expect(title).toContainText('Holiday sleigh and snow');

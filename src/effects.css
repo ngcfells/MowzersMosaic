@@ -1756,6 +1756,29 @@
   border-radius: 5px;
 }
 
+/* The paw-print stamp (src/ui/paw-stamp.ts): a print in the stamp's ink, under the arm that presses it. */
+.paw-print {
+  position: absolute;
+  z-index: 1;
+  color: var(--stamp-ink, #3470dd);
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1.5px #fff);
+  opacity: 0;
+  transform-origin: 50% 50%;
+  pointer-events: none;
+}
+
+.paw-print svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+
+/* A cat's arm on a win layer has the same soft edge as on the new-puzzle layer. */
+.celebration-layer {
+  --fur-halo: color-mix(in srgb, var(--ink) 14%, transparent);
+}
+
 /* ---------- Win: picture reveal ---------- */
 
 .reveal-print {

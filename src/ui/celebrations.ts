@@ -2,8 +2,9 @@ import type { AudioEngine } from '../audio/engine';
 import type { Puzzle } from '../game/types';
 import { clamp } from '../math';
 import { playHolidayWin } from './holiday';
+import { planPawStamp, playPawStamp } from './paw-stamp';
 import { playReefHoliday, playReefWin } from './reef';
-import { animate } from './scenes';
+import { animate, whenSheetOpens } from './scenes';
 import type { WinEffect } from './settings';
 import { playAirShow, playHotAirWin, playSaucerDance } from './sky-shows';
 import type { Size } from './sweep';
@@ -274,28 +275,41 @@ const BRAVO_WORDS = ['Bravo', 'Well done', 'Nice work', 'Hooray'] as const;
 
 /**
  * A rubber stamp lands on the board with a thump and stays up long enough to read: the round
- * Solved stamp, a square one with a word of praise, or both, one after the other.
+ * Solved stamp, a square one with a word of praise, or both, one after the other. Or a cat adds
+ * its own mark: an arm comes down and presses an inked paw print beside the Solved stamp
+ * (paw-stamp.ts).
  */
 function buildStamp(ctx: CelebrationContext, variant: WinVariant<'stamp'>): void {
+  if (variant === 'paw-print') {
+    const plan = planPawStamp(viewOf(ctx), Math.random);
+    pressStamp(ctx, 'Solved', 0, false, plan.stamp);
+    // The stamp starts to drop when the win sheet opens, and the paw keeps time with it.
+    whenSheetOpens(ctx.layer, () => playPawStamp(ctx.layer, plan, ctx.audio));
+    return;
+  }
   const praise = BRAVO_WORDS[Math.floor(Math.random() * BRAVO_WORDS.length)] ?? 'Bravo';
   if (variant === 'bravo') pressStamp(ctx, praise, 0, true);
   else pressStamp(ctx, 'Solved', 0, false, variant === 'double' ? 'above' : 'alone');
   if (variant === 'double') pressStamp(ctx, praise, 620, true, 'below');
 }
 
+/** `place` is one of the usual places, or the middle of the stamp in percent of the page. */
 function pressStamp(
   ctx: CelebrationContext,
   text: string,
   delay: number,
   square: boolean,
-  place: 'alone' | 'above' | 'below' = 'alone',
+  place: 'alone' | 'above' | 'below' | { x: number; y: number } = 'alone',
 ): void {
   const stamp = document.createElement('div');
   stamp.className = square ? 'stamp-mark is-square' : 'stamp-mark';
   stamp.style.animationDelay = `${delay}ms`;
   stamp.style.setProperty('--stamp-tilt', `${(-16 + Math.random() * 12).toFixed(1)}deg`);
   // Two stamps go one above the other, a little to either side, so both words can be read.
-  const [x, y, spread] = { alone: [50, 40, 16], above: [42, 27, 4], below: [57, 55, 4] }[place] as [number, number, number];
+  const [x, y, spread] =
+    typeof place === 'string'
+      ? ({ alone: [50, 40, 16], above: [42, 27, 4], below: [57, 55, 4] }[place] as [number, number, number])
+      : [place.x, place.y, 0];
   const near = (middle: number) => `${(middle + (Math.random() - 0.5) * spread).toFixed(1)}%`;
   stamp.style.left = near(x);
   stamp.style.top = near(y);
