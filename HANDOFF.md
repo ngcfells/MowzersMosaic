@@ -65,7 +65,8 @@
 ## Latest on 2026-12-22: a bigger sleigh on phones (owner: it was tiny)
 
 - On a phone the sleigh team is about as wide as the screen: 394 px (was 219) on a 375 px phone for a new puzzle, 319
-  each when two cross, 380 (was 190) in the holiday win. Computer sizes are unchanged (420 and 380). `NARROW_TEAM`,
+  each when two cross, 380 (was 190) in the holiday win. On a computer the new-puzzle one is unchanged (420) and the
+  holiday win (tour 125) grows with the screen: 538 at 1280 x 960, 640 at most (was 380; owner, later that day). `NARROW_TEAM`,
   `NARROW_CROSSING_TEAM` and `holidayTeamWidth` in `src/ui/holiday.ts`.
 - The new-puzzle flight takes longer on a phone so that it flies no faster (about 5 s, was 3.9): `plan.duration`, no
   longer always `SLEIGH_MS`.

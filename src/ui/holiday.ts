@@ -509,9 +509,15 @@ function hangLights(layer: HTMLElement, view: Size, random: Random, audio?: Orna
   });
 }
 
-/** The team's width in the holiday win: the whole screen's on a phone, unless it is on its side and has no height. */
+/**
+ * The team's width in the holiday win: the whole screen's on a phone, unless it is on its side and has no height. On a
+ * computer it grows with the screen, as far as the sky over the win sheet has height for it (owner, 2026-12-22: 380 px
+ * was still small there).
+ */
 export function holidayTeamWidth(view: Size): number {
-  return Math.max(clampTo(view.width * 0.42, 190, 380), Math.min(view.width * NARROW_TEAM, view.height, 380));
+  const phone = Math.min(view.width * NARROW_TEAM, view.height, 380);
+  const computer = Math.min(view.width * 0.42, view.height * 0.6, 640);
+  return Math.max(190, phone, computer);
 }
 
 /** How long the holiday win effect runs. */

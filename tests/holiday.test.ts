@@ -107,7 +107,10 @@ describe('holiday sleigh scene', () => {
     const plan = planSleighScene(wide, seeded(7));
     expect(plan.passes[0]!.width).toBe(420);
     expect(plan.duration).toBe(SLEIGH_MS);
-    expect(holidayTeamWidth({ width: 1280, height: 960 })).toBe(380);
+    // The holiday win's team grows with the screen, up to a limit.
+    expect(holidayTeamWidth({ width: 1280, height: 960 })).toBeCloseTo(537.6, 1);
+    expect(holidayTeamWidth({ width: 1366, height: 768 })).toBeCloseTo(460.8, 1);
+    expect(holidayTeamWidth({ width: 2560, height: 1440 })).toBe(640);
     // A phone on its side has no height for a bigger one.
     expect(holidayTeamWidth({ width: 812, height: 375 })).toBeLessThanOrEqual(375);
   });
