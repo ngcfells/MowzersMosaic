@@ -2118,6 +2118,9 @@ test('the tile icon opens About, with a note, Exit game and Close', async ({ pag
   await expect(dialog).toContainText('Didi Kohen');
   await expect(dialog).toContainText('Michal Shomer');
   await expect(dialog).toContainText('Fill-a-Pix');
+  await expect(dialog).toContainText('Who is Mowzer?');
+  await expect(dialog.getByRole('link', { name: '@MountainMowzer' })).toHaveAttribute('href', 'https://www.instagram.com/mountainmowzer/');
+  await expect(dialog.getByRole('link', { name: 'MountainMowzer.com' })).toHaveAttribute('href', 'https://mountainmowzer.com/');
   await expect(dialog).toContainText('Happy Holidays!');
   await expect(dialog).toContainText('Chris Fells, 12/2026');
   const results = await new AxeBuilder({ page })
