@@ -2377,6 +2377,8 @@ input[type='color']::-moz-color-swatch {
   position: fixed;
   top: auto;
   bottom: max(12px, var(--safe-bottom));
+  /* Over the board and its effects, under the open menu (40). */
+  z-index: 35;
   left: max(0px, env(safe-area-inset-left));
   right: max(0px, env(safe-area-inset-right));
   width: min(94vw, calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 24px), 780px);
@@ -2385,11 +2387,6 @@ input[type='color']::-moz-color-swatch {
   overflow: visible;
   border-radius: 22px;
   text-align: left;
-}
-
-.win-dialog::backdrop {
-  background: transparent;
-  backdrop-filter: none;
 }
 
 /* The sheet is a column: See the mosaic on top, the content below taking what is left
@@ -2580,6 +2577,7 @@ input[type='color']::-moz-color-swatch {
    Save score, Choose puzzle beside New puzzle. */
 .win-report {
   --win-columns: minmax(0, 1fr) minmax(0, 1fr);
+  --win-gap: 10px;
   display: grid;
   grid-template-columns: var(--win-columns);
   align-items: center;
@@ -2652,9 +2650,49 @@ input[type='color']::-moz-color-swatch {
   gap: 8px 10px;
 }
 
-.score-form-row input {
+/* The name and Save score are one control (owner, 2026-12-22): one outline round both, with the box to write in on
+   the left and its button as the right end. The button keeps to the right column. */
+.score-form-row {
+  grid-template-columns: minmax(0, 1fr) calc(50% - var(--win-gap) / 2);
+  gap: 0;
+  overflow: hidden;
+  border: 2px solid var(--accent);
+  border-radius: 12px;
+  background: var(--page);
+}
+
+.score-form-row input[type='text'] {
   width: 100%;
   min-width: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.win-report .score-form-row .button {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+
+/* While the name is being written the ring goes round the whole control. The button's own ring is drawn inside it,
+   where the outline does not cut it off. */
+.score-form-row input[type='text']:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.score-form-row:has(input:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.score-form-row .button:focus-visible {
+  outline-offset: -4px;
+}
+
+.score-form-row:has(input:disabled) {
+  border-color: var(--line-strong);
 }
 
 .score-form-row input::placeholder {
@@ -2897,10 +2935,10 @@ input[type='color']::-moz-color-swatch {
   }
 
   .win-report {
+    --win-gap: 8px;
     gap: 6px 8px;
   }
 
-  .score-form-row,
   .win-actions {
     gap: 6px 8px;
   }

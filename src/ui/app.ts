@@ -630,7 +630,6 @@ export class MosaicApp {
   private readonly updateCheckStatus = byId<HTMLParagraphElement>('update-status');
   private readonly gameTimer = byId<HTMLSpanElement>('game-timer');
   private readonly gameTimerValue = byId<HTMLSpanElement>('game-timer-value');
-  private readonly scoreRunButton = byId<HTMLButtonElement>('score-run-button');
 
 
   private readonly difficultyDialog = byId<HTMLDialogElement>('difficulty-dialog');
@@ -967,23 +966,11 @@ export class MosaicApp {
       this.markDailySolved(saved.puzzle);
       this.updateDailyHeaderState();
       this.saveMosaic(saved.puzzle, this.isTimedGame() ? this.finalTimeMs : saved.elapsedMs);
-      if (this.timerTracked && !this.scoreSaved) {
-        this.prepareScorePanel(saved.puzzle, this.finalTimeMs);
-        if (this.settings.highScores) {
-          window.setTimeout(() => {
-            if (
-              this.game?.isComplete() &&
-              this.pendingScore &&
-              !this.scoreSaved &&
-              !this.winDialog.open
-            ) {
-              this.dialogReturnFocus.set(this.winDialog, this.scoreRunButton);
-              this.showWinSheet();
-            }
-          }, 80);
-        }
-      }
-      this.updateScoreRunButton();
+      this.setWinDetail(saved.puzzle);
+      if (this.timerTracked) this.prepareScorePanel(saved.puzzle, this.finalTimeMs);
+      else this.showUntimedResult();
+      // A finished board is on its win sheet after a reload too.
+      window.setTimeout(() => this.keepWinSheet(), 80);
     } else if (this.solveTimerStarted) {
       this.startSolveClock();
     }
@@ -1137,11 +1124,11 @@ export class MosaicApp {
     const dialogs = Array.from(document.querySelectorAll<HTMLDialogElement>('dialog'));
     for (const dialog of dialogs) {
       dialog.addEventListener('click', (event) => {
-        if (event.target !== dialog) return;
+        // The win sheet stays until another puzzle starts.
+        if (event.target !== dialog || dialog === this.winDialog) return;
         if (performance.now() - this.dialogOpenedAt > DIALOG_SETTLE_MS) dialog.close();
       });
       dialog.addEventListener('close', () => {
-        if (dialog === this.winDialog) this.updateScoreRunButton();
         const previous = this.dialogReturnFocus.get(dialog);
         const active = document.activeElement;
         // The close event can arrive after the player has moved on. Only return
@@ -1149,7 +1136,7 @@ export class MosaicApp {
         const focusIsFree =
           active === null || active === document.body || dialog.contains(active);
         if (previous && previous.isConnected && !previous.hidden && focusIsFree) {
-          previous.focus({ preventScroll: previous !== this.scoreRunButton });
+          previous.focus({ preventScroll: true });
         } else if (dialog === this.winDialog && focusIsFree) {
           this.focusCell(this.activeIndex);
         }
@@ -1181,7 +1168,6 @@ export class MosaicApp {
     this.winDialog.addEventListener('close', () => {
       this.celebrationLayer.replaceChildren();
       this.audio.stopEngines();
-      this.updateScoreRunButton();
     });
 
     this.confirmDialog.addEventListener('close', () => {
@@ -1194,7 +1180,6 @@ export class MosaicApp {
     this.scoresButton.addEventListener('click', () => this.openScores());
     this.statsButton.addEventListener('click', () => this.openStats());
     this.boardInfoButton.addEventListener('click', () => this.openBoardInfo());
-    this.scoreRunButton.addEventListener('click', () => this.openWinResult());
     byId('help-button').addEventListener('click', () =>
       this.openDialog(this.helpDialog, '#help-title'),
     );
@@ -1652,14 +1637,9 @@ export class MosaicApp {
 
     this.playAgainButton.addEventListener('click', () => this.playAgain());
     this.winNewGameButton.addEventListener('click', () => this.newGame());
-    this.winChooseLayoutButton.addEventListener('click', () => {
-      this.winDialog.close();
-      this.openDifficulty();
-    });
-    this.winOtherPackButton.addEventListener('click', () => {
-      this.winDialog.close();
-      this.openPacks();
-    });
+    // These open over the win sheet, which is still there if the player changes their mind.
+    this.winChooseLayoutButton.addEventListener('click', () => this.openDifficulty());
+    this.winOtherPackButton.addEventListener('click', () => this.openPacks());
     this.winPackAgainButton.addEventListener('click', () => this.playPackAgain());
     byId('pack-done-other').addEventListener('click', () => {
       this.packDoneDialog.close();
@@ -1790,7 +1770,6 @@ export class MosaicApp {
     if (!enabled && this.scoresDialog.open) this.scoresDialog.close();
     this.renderSolveTimer();
     this.updateHintButton();
-    this.updateScoreRunButton();
   }
 
   private updateHelpPreferences(): void {
@@ -2159,7 +2138,12 @@ export class MosaicApp {
     const active = document.activeElement;
     if (active instanceof HTMLElement) this.dialogReturnFocus.set(dialog, active);
     this.dialogOpenedAt = performance.now();
-    if (!dialog.open) dialog.showModal();
+    // The win sheet is part of the finished screen, not a question over it: the top bar and the menu still work, and
+    // neither Escape nor a tap elsewhere puts it away (owner, 2026-12-22).
+    if (!dialog.open) {
+      if (dialog === this.winDialog) dialog.show();
+      else dialog.showModal();
+    }
     const target = dialog.querySelector<HTMLElement>(focusSelector) ?? dialog;
     if (target !== dialog && !target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
     if (target === dialog) dialog.setAttribute('tabindex', '-1');
@@ -2562,7 +2546,6 @@ export class MosaicApp {
     if (this.winDialog.open) this.winDialog.close();
     this.endPackReveal();
     this.pauseSolveClock();
-    this.scoreRunButton.hidden = true;
     this.locked = true;
     this.winShown = false;
     this.board.setAttribute('aria-busy', 'true');
@@ -3304,19 +3287,19 @@ export class MosaicApp {
     this.newPuzzleButton.disabled = false;
     this.overlayProgress.hidden = false;
     this.retryGenerationButton.hidden = true;
-    this.locked = false;
+    this.locked = Boolean(this.game?.isComplete());
     if (this.game) {
       if (this.solveTimerStarted && !this.game.isComplete()) this.startSolveClock();
       this.updateStatus();
       this.updateUndoRedo();
       this.updateHintButton();
-      this.updateScoreRunButton();
     } else {
       this.showPlaceholder('Choose a difficulty to begin.');
     }
     this.boardZoom.updateButtons();
     if (announce) {
       this.announce('Puzzle cancelled.');
+      if (this.keepWinSheet()) return;
       if (this.game) {
         requestAnimationFrame(() => this.focusCell(this.activeIndex));
       } else {
@@ -3340,7 +3323,7 @@ export class MosaicApp {
     this.overlay.hidden = false;
     this.board.setAttribute('aria-busy', 'false');
     this.newPuzzleButton.disabled = false;
-    this.locked = false;
+    this.locked = Boolean(this.game?.isComplete());
     this.overlaySpinner.hidden = true;
     this.overlayTitle.textContent = title;
     this.overlayDetail.textContent = detail;
@@ -3356,7 +3339,6 @@ export class MosaicApp {
     }
     this.updateUndoRedo();
     this.updateHintButton();
-    this.updateScoreRunButton();
     this.announce(`${title}. ${detail}`);
     requestAnimationFrame(() => this.retryGenerationButton.focus({ preventScroll: true }));
   }
@@ -4621,15 +4603,8 @@ export class MosaicApp {
     if (timed) {
       this.prepareScorePanel(puzzle, timeMs);
     } else {
-      this.pendingScore = null;
-      this.winTime.textContent = '—';
-      this.scoreForm.hidden = true;
-      this.scoreStatus.textContent = '';
-      this.winScoreNote.hidden = false;
-      this.winScoreNote.textContent =
-        'This saved puzzle began before speed scoring, so it has no timed result. Start a new puzzle to set a time.';
+      this.showUntimedResult();
     }
-    this.scoreRunButton.hidden = true;
 
     // A pack picture's reveal plays to its end before the win sheet opens (owner, 2026-12-20).
     const reveal = this.packRevealWait;
@@ -4663,13 +4638,6 @@ export class MosaicApp {
     if (day) markDailyComplete(day);
   }
 
-  private openWinResult(): void {
-    const game = this.game;
-    if (!this.settings.highScores || !game || !game.isComplete() || !this.pendingScore) return;
-    this.setWinDetail(game.puzzle);
-    this.showWinSheet();
-  }
-
   /**
    * A small happy cat beside the trophy, in another coat than the win before had, and another friendly line under the
    * title. It is part of the sheet, so it shows with the win effects off and under reduced motion.
@@ -4682,6 +4650,25 @@ export class MosaicApp {
     this.winDescription.textContent = winDescription(greeting);
   }
 
+  private showUntimedResult(): void {
+    this.pendingScore = null;
+    this.winTime.textContent = '—';
+    this.scoreForm.hidden = true;
+    this.scoreStatus.textContent = '';
+    this.winScoreNote.hidden = false;
+    this.winScoreNote.textContent =
+      'This saved puzzle began before speed scoring, so it has no timed result. Start a new puzzle to set a time.';
+  }
+
+  /** A finished board in play is always on its win sheet: brings it back when a new board did not come after all. */
+  private keepWinSheet(): boolean {
+    if (!this.game?.isComplete() || this.activeGeneration || this.pendingShufflePuzzle) return false;
+    this.locked = true;
+    this.winShown = true;
+    if (!this.winDialog.open) this.showWinSheet();
+    return true;
+  }
+
   /** Open the win sheet at its top, with the board scrolled into view above it. */
   private showWinSheet(): void {
     // A result opened again after a reload has had no win of its own to greet.
@@ -4689,7 +4676,6 @@ export class MosaicApp {
     this.viewport.scrollIntoView({ block: 'start', inline: 'nearest' });
     this.openDialog(this.winDialog, '#win-title');
     this.winDialog.querySelector<HTMLElement>('.win-content')?.scrollTo({ top: 0 });
-    this.updateScoreRunButton();
   }
 
   private makeMosaicThumbnail(puzzle: Puzzle): string {
@@ -4921,7 +4907,6 @@ export class MosaicApp {
     clearPackProgress(pack.id);
     // Every picture is unsolved again: the button says Next puzzle at once, not when the new board is ready.
     this.refreshNewPuzzleLabels();
-    this.winDialog.close();
     this.selectedPackId = pack.id;
     this.startPackPicture(pack.id, first.id);
   }
@@ -5011,15 +4996,6 @@ export class MosaicApp {
     }
     this.shareDialog.close();
     this.startSeedPuzzle(formatSeed(parsed.width, parsed.height, parsed.seed, parsed.recipe), parsed.width, parsed.height);
-  }
-
-  private updateScoreRunButton(): void {
-    this.scoreRunButton.hidden =
-      !this.settings.highScores ||
-      !this.pendingScore ||
-      this.scoreSaved ||
-      this.scoreForm.hidden ||
-      this.winDialog.open;
   }
 
   private buildCelebration(): WinEffect {
@@ -5587,7 +5563,6 @@ export class MosaicApp {
   private resetScorePanel(): void {
     this.pendingScore = null;
     this.scoreSaved = false;
-    this.scoreRunButton.hidden = true;
     this.winTime.textContent = '—';
     this.scoreForm.hidden = true;
     this.scoreName.value = '';
@@ -5635,7 +5610,6 @@ export class MosaicApp {
     const puzzle = this.game?.puzzle;
     const pack = puzzle ? this.completedPack(puzzle) : undefined;
     if (!pack) return false;
-    if (this.winDialog.open) this.winDialog.close();
     byId('pack-done-title').textContent = `${pack.name} pack complete!`;
     byId('pack-done-message').textContent =
       `You have solved all ${pack.pictures.length} pictures in the ${pack.name} pack. ` +
@@ -5684,11 +5658,17 @@ export class MosaicApp {
     this.scoreName.removeAttribute('aria-invalid');
     this.scoreStatus.textContent = '';
     this.scoreName.value = qualifies ? loadHandle() : '';
+    // After a reload: the time is on the list already.
+    if (this.scoreSaved) {
+      this.scoreForm.hidden = true;
+      this.winScoreNote.hidden = false;
+      this.winScoreNote.textContent = 'Score saved on this device.';
+      return;
+    }
     this.winScoreNote.hidden = qualifies;
     this.winScoreNote.textContent = qualifies
       ? ''
       : 'This time is outside the top 10 for this board. Only the fastest runs take a place.';
-    this.updateScoreRunButton();
   }
 
   private saveWinScore(): void {
@@ -5709,7 +5689,6 @@ export class MosaicApp {
       this.winScoreNote.hidden = false;
       this.winScoreNote.textContent =
         'This time is outside the top 10 for this board. Only the fastest runs take a place.';
-      this.updateScoreRunButton();
       this.announce('This time did not reach the top 10.');
       return;
     }
@@ -5733,7 +5712,6 @@ export class MosaicApp {
     this.scoreSaveButton.disabled = true;
     this.scoreStatus.textContent = 'Score saved on this device.';
     this.persist();
-    this.updateScoreRunButton();
     this.announce(`Score saved for ${name}.`);
   }
 

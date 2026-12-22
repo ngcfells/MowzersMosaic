@@ -331,21 +331,13 @@ for (const viewport of VIEWPORTS) {
         await page.locator('#win-collapse').click();
         await page.waitForTimeout(400);
         await expectFits(page, 'win sheet folded', '#win-dialog');
-        await page.keyboard.press('Escape');
-        await expect(page.locator('#win-dialog')).toBeHidden();
-        await page.waitForTimeout(400);
-        await expectFits(page, 'play screen after closing the win sheet');
       });
 
-      test(`play screen after a win with the score not yet entered, ${settingsName}`, async ({ page }) => {
+      test(`settings over the win sheet, ${settingsName}`, async ({ page }) => {
         test.setTimeout(120_000);
         await openGame(page, settings);
         await solveBoard(page);
-        await page.keyboard.press('Escape');
-        await expect(page.locator('#win-dialog')).toBeHidden();
-        await page.waitForTimeout(400);
-        await expectFits(page, 'play screen with Enter score');
-        // Settings still fits the screen afterwards.
+        // Settings opens over the win sheet, and still fits.
         await page.locator('#settings-button').click();
         await expectFits(page, 'settings after a win', await openDialog(page));
       });

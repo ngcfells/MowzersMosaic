@@ -487,8 +487,6 @@ test('feedback and win effect settings update help and the win celebration', asy
   await expect(page.locator('.shooting-star')).toHaveCount(14);
   await expect(page.locator('.confetti-piece')).toHaveCount(0);
 
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#win-dialog')).toBeHidden();
   await expect(page.locator('.cell.clue-met').first()).toBeVisible();
   const fadedClear = page.locator('.cell.clue-met.is-clear .cell-clue').first();
   await expect(fadedClear).toBeVisible();
@@ -702,8 +700,6 @@ test('speed score saves a name and stays on the device', async ({ page }) => {
   await expect(page.locator('#score-status')).toHaveText('Score saved on this device.');
   await expect(page.locator('#score-name')).toBeDisabled();
 
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#win-dialog')).toBeHidden();
   await clickMenuItem(page, 'scores-button');
   await expect(page.locator('#scores-dialog')).toBeVisible();
   await expect(page.locator('#scores-content')).toContainText('Ada');
@@ -713,20 +709,18 @@ test('speed score saves a name and stays on the device', async ({ page }) => {
 
   await page.reload();
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('#score-run-button')).toBeHidden();
   await clickMenuItem(page, 'scores-button');
   await expect(page.locator('#scores-dialog')).toBeVisible();
   await expect(page.locator('#scores-content')).toContainText('Ada');
 });
 
-test('the board does not move when the timer, Enter score or a longer status appears', async ({ page }) => {
+test('the board does not move when the timer or a longer status appears', async ({ page }) => {
   await openGame(page);
   // One synchronous pass per header state: the app's timer tick cannot change
   // anything between showing a control and measuring the board.
   const moves = await page.evaluate(() => {
     const daily = document.querySelector('#daily-header-button') as HTMLElement;
     const timer = document.querySelector('#game-timer') as HTMLElement;
-    const score = document.querySelector('#score-run-button') as HTMLElement;
     const status = document.querySelector('#status-text') as HTMLElement;
     const board = document.querySelector('#board-viewport') as HTMLElement;
     const cell = document.querySelector('.cell[data-index="0"]') as HTMLElement;
@@ -740,7 +734,6 @@ test('the board does not move when the timer, Enter score or a longer status app
     const saved = {
       daily: daily.hidden,
       timer: timer.hidden,
-      score: score.hidden,
       status: status.textContent,
     };
     // The longest status a usual board shows, with warnings.
@@ -751,23 +744,21 @@ test('the board does not move when the timer, Enter score or a longer status app
       for (const highScores of [false, true]) {
         daily.hidden = !dailyShown;
         timer.hidden = true;
-        score.hidden = true;
         status.textContent = shortStatus;
         const base = place();
-        const states: Array<[boolean, boolean, string]> = [[false, false, longStatus]];
+        const states: Array<[boolean, string]> = [[false, longStatus]];
         if (highScores) {
           for (const text of [shortStatus, longStatus]) {
-            states.push([true, false, text], [true, true, text], [false, true, text]);
+            states.push([true, text]);
           }
         }
-        for (const [showTimer, showScore, text] of states) {
+        for (const [showTimer, text] of states) {
           timer.hidden = !showTimer;
-          score.hidden = !showScore;
           status.textContent = text;
           const now = place();
           if (now !== base) {
             found.push(
-              `daily=${dailyShown} timer=${showTimer} score=${showScore} status="${text}": ${base} -> ${now}`,
+              `daily=${dailyShown} timer=${showTimer} status="${text}": ${base} -> ${now}`,
             );
           }
         }
@@ -775,7 +766,6 @@ test('the board does not move when the timer, Enter score or a longer status app
     }
     daily.hidden = saved.daily;
     timer.hidden = saved.timer;
-    score.hidden = saved.score;
     status.textContent = saved.status;
     return found;
   });
@@ -788,7 +778,6 @@ test('high scores controls start hidden before the app loads', async ({ browser 
   await page.goto('/');
   await expectMenuItem(page.locator('#scores-button'), false);
   await expect(page.locator('#game-timer')).toBeHidden();
-  await expect(page.locator('#score-run-button')).toBeHidden();
   await expect(page.locator('#high-scores-toggle')).not.toBeChecked();
   await context.close();
 });
@@ -823,9 +812,6 @@ test('high scores are off by default and keep saved scores when turned on', asyn
   await expect(page.locator('#win-dialog')).toBeVisible();
   await expect(page.locator('#win-score-panel')).toBeHidden();
   await expect(page.locator('#score-form')).toBeHidden();
-  await expect(page.locator('#score-run-button')).toBeHidden();
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#win-dialog')).toBeHidden();
 
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
@@ -835,16 +821,9 @@ test('high scores are off by default and keep saved scores when turned on', asyn
   await toggle.check();
   await page.getByRole('button', { name: 'Done' }).click();
   await expectMenuItem(page.locator('#scores-button'), true);
-  // After a win, Enter score takes the timer's place; the time is on the win sheet.
-  await expect(page.locator('#score-run-button')).toBeVisible();
   await expect(page.locator('#game-timer')).toBeHidden();
-
-  await page.locator('#score-run-button').click();
-  await expect(page.locator('#win-dialog')).toBeVisible();
   await expect(page.locator('#win-score-panel')).toBeVisible();
   await expect(page.locator('#score-form')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#win-dialog')).toBeHidden();
 
   await clickMenuItem(page, 'scores-button');
   await expect(page.locator('#scores-dialog')).toBeVisible();
@@ -858,7 +837,6 @@ test('high scores are off by default and keep saved scores when turned on', asyn
   await page.getByRole('button', { name: 'Done' }).click();
   await expectMenuItem(page.locator('#scores-button'), false);
   await expect(page.locator('#game-timer')).toBeHidden();
-  await expect(page.locator('#score-run-button')).toBeHidden();
 
   await page.reload();
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
@@ -876,21 +854,11 @@ test('high scores are off by default and keep saved scores when turned on', asyn
   await expectNoAxeViolations(page, 'restored high scores');
 });
 
-test('a finished run can be scored after closing or reloading', async ({ page }) => {
+test('a finished run can be scored after a reload', async ({ page }) => {
   await openGame(page);
   await enableHighScores(page);
   await solveGentle(page);
   await expect(page.locator('#score-form')).toBeVisible();
-
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#win-dialog')).toBeHidden();
-  await expect(page.locator('#score-run-button')).toBeVisible();
-
-  await page.locator('#score-run-button').click();
-  await expect(page.locator('#win-dialog')).toBeVisible();
-  await expect(page.locator('#score-form')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#win-dialog')).toBeHidden();
 
   await page.reload();
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
@@ -900,13 +868,12 @@ test('a finished run can be scored after closing or reloading', async ({ page })
   await page.locator('#score-name').fill('Grace');
   await page.locator('#score-save-button').click();
   await expect(page.locator('#score-status')).toHaveText('Score saved on this device.');
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#win-dialog')).toBeHidden();
-  await expect(page.locator('#score-run-button')).toBeHidden();
 
   await page.reload();
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('#score-run-button')).toBeHidden();
+  await expect(page.locator('#win-dialog')).toBeVisible();
+  await expect(page.locator('#score-form')).toBeHidden();
+  await expect(page.locator('#win-score-note')).toHaveText('Score saved on this device.');
   await clickMenuItem(page, 'scores-button');
   await expect(page.locator('#scores-content')).toContainText('Grace');
 });
@@ -963,10 +930,8 @@ test('a save from before speed scoring stays untimed', async ({ page }) => {
   await expect(page.locator('#win-dialog')).toBeVisible();
   await expect(page.locator('#win-time')).toHaveText('—');
   await expect(page.locator('#score-form')).toBeHidden();
-  await expect(page.locator('#score-run-button')).toBeHidden();
   await expect(page.locator('#win-score-note')).toContainText('before speed scoring');
   await page.keyboard.press('Escape');
-  await expect(page.locator('#score-run-button')).toBeHidden();
   await clickMenuItem(page, 'scores-button');
   await expect(page.locator('#scores-empty')).toBeVisible();
 });

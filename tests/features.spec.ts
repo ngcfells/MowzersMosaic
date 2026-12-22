@@ -136,13 +136,67 @@ test('the win sheet keeps its buttons in two columns', { tag: '@phone' }, async 
   const next = await box('#win-new-game-button');
   // Right: Play Again over Save score over New puzzle. Left: the time, the name, Choose puzzle.
   for (const button of [save, next]) expect(Math.abs(button.x - again.x)).toBeLessThan(2);
-  expect(Math.abs(choose.x - input.x)).toBeLessThan(2);
+  // The name box stands inside its outline.
+  expect(Math.abs(choose.x - input.x)).toBeLessThan(4);
+  // The name and its button are one control, with no gap.
+  expect(Math.abs(input.x + input.width - save.x)).toBeLessThan(1);
   expect(time.x + time.width).toBeLessThanOrEqual(again.x);
   expect(again.y + again.height).toBeLessThanOrEqual(save.y);
   expect(save.y + save.height).toBeLessThanOrEqual(next.y);
   expect(Math.abs(input.y - save.y)).toBeLessThan(3);
   expect(Math.abs(choose.y - next.y)).toBeLessThan(3);
   expect(choose.x + choose.width).toBeLessThanOrEqual(next.x);
+});
+
+test('a finished puzzle keeps its win sheet until another puzzle starts', { tag: '@phone' }, async ({ page }) => {
+  await openGame(page);
+  await solveBoard(page);
+  const sheet = page.locator('#win-dialog');
+  const inPlay = page.locator('.toolbar');
+  const stays = async () => {
+    await page.waitForTimeout(500);
+    await expect(sheet).toBeVisible();
+    await expect(inPlay).toBeHidden();
+  };
+  await stays();
+
+  // A tap on the board, beside it or on the top bar, and Escape, change nothing: open or folded.
+  const tapAround = async () => {
+    await page.locator('.cell[data-index="4"]').click();
+    await stays();
+    await page.mouse.click(6, 120);
+    await stays();
+    await page.locator('.brand-tagline, .brand-name').first().hover();
+    await page.keyboard.press('Escape');
+    await stays();
+  };
+  await tapAround();
+  await page.locator('#win-collapse').click();
+  await tapAround();
+  await expect(sheet).toHaveClass(/is-collapsed/);
+  await page.locator('#win-collapse').click();
+  await expect(sheet).not.toHaveClass(/is-collapsed/);
+
+  // Looking at another way on and turning back leaves it there.
+  await page.locator('#win-choose-layout-button').click();
+  await expect(page.locator('#difficulty-dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#difficulty-dialog')).toBeHidden();
+  await stays();
+  // The top bar still works.
+  await clickMenuItem(page, 'packs-button');
+  await expect(page.locator('#packs-dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await stays();
+
+  // After a reload too, and a new puzzle ends it.
+  await page.reload();
+  await expect(sheet).toBeVisible({ timeout: 30_000 });
+  await stays();
+  await page.locator('#win-new-game-button').click();
+  await expect(sheet).toBeHidden();
+  await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 30_000 });
+  await expect(inPlay).toBeVisible();
 });
 
 test('New puzzle on the win sheet starts a new board of the same size with the new-puzzle animation', async ({ page }) => {
@@ -1256,7 +1310,7 @@ test('the last unsolved picture in a pack turns Next puzzle back into New puzzle
   await page.keyboard.press('Escape');
 
   // Play pack again starts Nature over from puzzle 1, with nothing solved.
-  await page.locator('#win-dialog').evaluate((dialog) => (dialog as HTMLDialogElement).show());
+  await expect(page.locator('#win-dialog')).toBeVisible();
   await page.locator('#win-pack-again-button').click();
   // The solved picture was Nature 1 too: wait for the new board, not only the label.
   await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 30_000 });
@@ -1288,7 +1342,6 @@ test('New puzzle after a finished pack asks what to play next before a regular g
   const question = page.locator('#pack-done-dialog');
   await page.locator('#win-new-game-button').click();
   await expect(question).toHaveAttribute('open', '');
-  await expect(page.locator('#win-dialog')).not.toHaveAttribute('open', /.*/);
   await expect(page.locator('#pack-done-title')).toHaveText('Nature pack complete!');
   await expect(page.locator('#pack-done-other')).toBeFocused();
   await page.locator('#pack-done-cancel').click();
@@ -1296,20 +1349,20 @@ test('New puzzle after a finished pack asks what to play next before a regular g
   await expect(page.locator('#level-tag')).toHaveText('Nature · 1');
 
   // Another pack opens the packs.
-  await page.locator('#new-puzzle-button').click();
+  await page.locator('#win-new-game-button').click();
   await expect(question).toHaveAttribute('open', '');
   await page.locator('#pack-done-other').click();
   await expect(page.locator('#packs-dialog')).toHaveAttribute('open', '');
   await page.keyboard.press('Escape');
 
   // Choose puzzle opens the size and level picker.
-  await page.locator('#new-puzzle-button').click();
+  await page.locator('#win-new-game-button').click();
   await page.locator('#pack-done-choose').click();
   await expect(page.locator('#difficulty-dialog')).toHaveAttribute('open', '');
   await page.keyboard.press('Escape');
 
   // Regular puzzle goes on to an ordinary board.
-  await page.locator('#new-puzzle-button').click();
+  await page.locator('#win-new-game-button').click();
   await page.locator('#pack-done-regular').click();
   await expect(page.locator('#level-tag')).not.toContainText('Nature', { timeout: 30_000 });
   await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 30_000 });
@@ -1800,8 +1853,6 @@ test('a finished mosaic appears in the gallery at phone width', async ({ page })
   await page.setViewportSize({ width: 375, height: 812 });
   await openGame(page);
   await solveBoard(page);
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#win-dialog')).toBeHidden();
   await clickMenuItem(page, 'gallery-button');
   await expect(page.locator('#gallery-dialog')).toBeVisible();
   await expect(page.locator('.gallery-item')).toHaveCount(1);

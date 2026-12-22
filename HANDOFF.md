@@ -1,5 +1,15 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
+## Latest on 2026-12-22: a finished puzzle stays on its win sheet (owner)
+
+- The win sheet opens with `show()`, not `showModal()`: it is part of the finished screen. A tap elsewhere or Escape no
+  longer puts it away; only a new board does (`prepareForNewBoard`). The top bar and the menu work beside it, and
+  Choose puzzle, the packs and the pack-done question open over it. **See the mosaic** still folds it.
+- `keepWinSheet` brings it back after a reload and after a canceled new puzzle. The Enter score button is gone: it was
+  only for a sheet that had been closed.
+- The name box and Save score are one joined control with one outline (`.score-form-row`).
+- Test: "a finished puzzle keeps its win sheet until another puzzle starts" (both screen sizes).
+
 ## Latest on 2026-12-22: Developer View (owner)
 
 - Settings, About and updates, under Check for updates: a "Developer View" box that asks for a four-digit code (2018).

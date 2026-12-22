@@ -111,7 +111,7 @@ body {
   opacity: 0.55;
 }
 
-/* The board sits right under the top bar. The clue count, timer and Enter score live
+/* The board sits right under the top bar. The clue count and the timer live
    in the bottom bar, in a cell of fixed height (two lines of status are reserved), so
    nothing that appears or changes there moves the board. */
 .play-status {
@@ -125,8 +125,7 @@ body {
   padding: 0 4px;
 }
 
-.play-status .game-timer,
-.play-status #score-run-button {
+.play-status .game-timer {
   flex: none;
 }
 
@@ -177,21 +176,6 @@ body {
   font-size: 0.85rem;
   line-height: 1.2;
   text-overflow: ellipsis;
-}
-
-/* After a win the Enter score button takes the room: the level tag steps aside. */
-.play-status:has(#score-run-button:not([hidden])) .level-tag {
-  visibility: hidden;
-}
-
-/* After a win, Enter score takes the timer's place: the final time is on the win sheet
-   it opens, and the cell keeps its width. */
-.play-status:has(#score-run-button:not([hidden])) .game-timer {
-  display: none;
-}
-
-.play-status #score-run-button {
-  padding: 0 10px;
 }
 
 .play-status .status-text {
