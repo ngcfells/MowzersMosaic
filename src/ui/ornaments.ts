@@ -594,6 +594,7 @@ export function planOrnamentCat(
   );
   if (temper !== 'gentle') sounds.push({ at: now, sound: 'thud' });
   if (temper === 'wild') voices.push({ at: enterAt + 120, voice: 'cat', rate: 1.1 + (pep - 0.9), level: 0.4 });
+  if (temper === 'gentle') voices.push({ at: enterAt + 120, voice: 'mew', rate: 1 + (pep - 0.9), level: 0.45 });
   now += 110;
   put(now, here);
 
