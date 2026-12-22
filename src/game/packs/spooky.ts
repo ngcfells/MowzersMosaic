@@ -1,10 +1,10 @@
 import type { PuzzlePack } from './types';
 
-/** Ten friendly frights for a dark night, each sixteen rows of ten squares. */
+/** Twelve friendly frights for a dark night, each sixteen rows of ten squares. */
 export const SPOOKY: PuzzlePack = {
   id: 'spooky',
   name: 'Spooky',
-  blurb: 'Ten eerie pictures for a dark night.',
+  blurb: 'Twelve eerie pictures for a dark night.',
   pictures: [
     {
       id: 'ghost',
@@ -224,6 +224,50 @@ export const SPOOKY: PuzzlePack = {
         '.##....##.',
         '.########.',
         '##########',
+      ],
+    },
+    {
+      id: 'coffin',
+      name: 'Coffin',
+      rows: [
+        '...####...',
+        '..#....#..',
+        '.#......#.',
+        '#...##...#',
+        '#.######.#',
+        '#...##...#',
+        '#...##...#',
+        '#...##...#',
+        '#...##...#',
+        '.#......#.',
+        '.#......#.',
+        '.#......#.',
+        '..#....#..',
+        '..#....#..',
+        '..#....#..',
+        '..######..',
+      ],
+    },
+    {
+      id: 'haunted-house',
+      name: 'Haunted house',
+      rows: [
+        '.##....##.',
+        '..##..##..',
+        '.####..##.',
+        '######....',
+        '.####.....',
+        '.#..#.###.',
+        '.#..######',
+        '.#########',
+        '.#########',
+        '.####.#.##',
+        '.####.#.##',
+        '.#########',
+        '.#..##..##',
+        '.#..##..##',
+        '.#####..##',
+        '######..##',
       ],
     },
   ],
