@@ -1,5 +1,13 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
+## Google Play submission: decided so far (owner, 2026-12-22; nothing built or submitted, wait for their word)
+
+- **Developer View** is left out of the store build and stays on the web version.
+- **Links to Mowzer's Instagram and webpage** ("Who is Mowzer?" in About and Credits) stay in the store build as they are.
+  Known small risk: MountainMowzer.com has a GoFundMe link, and the Payments policy (answer/9858738) bars leading users to
+  other payment methods. If a reviewer objects, take the webpage link out of the store build and keep Instagram.
+- **Suggested, not decided:** target audience 13 and up (younger brings in the Families rules).
+
 ## Latest on 2026-12-22: normal, holiday, or both animations (owner)
 
 - "Play normal animations too" under Holiday 2026 Theming (`everydayEffects`, off at first, shown only with the theme on).
