@@ -1,0 +1,248 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CAT_COATS } from '../src/ui/cat-arm';
+import { HELPER_ARMS, helperCat, pickHelperCat } from '../src/ui/helper-cat';
+import { HINT_PAW_TIMELINE, planHintPaw, playHintPaw, type HintPawPlan } from '../src/ui/hint-paw';
+import { CAT_FACES } from '../src/ui/pets';
+import { sceneScale } from '../src/ui/scenes';
+import type { Box } from '../src/ui/sweep';
+
+/** A board of squares `size` wide, centred in a frame, as the game lays it out. */
+function layout(columns: number, rows: number, size: number, table: Box) {
+  const width = columns * size;
+  const height = rows * size;
+  const left = (table.left + table.right - width) / 2;
+  const top = (table.top + table.bottom - height) / 2;
+  const board: Box = { left, top, right: left + width, bottom: top + height };
+  const cell = (column: number, row: number): Box => ({
+    left: left + column * size,
+    top: top + row * size,
+    right: left + (column + 1) * size,
+    bottom: top + (row + 1) * size,
+  });
+  return { board, table, cell, scale: sceneScale(columns) };
+}
+
+const PHONE: Box = { left: 8, top: 60, right: 367, bottom: 660 };
+const DESKTOP: Box = { left: 20, top: 70, right: 1260, bottom: 690 };
+
+/** How far into the frame the middle of the paw is, measured from the side it comes from. */
+function pawMiddle(plan: HintPawPlan, time: number): number {
+  return plan.actor.pose(time).pivot + plan.actor.length - plan.thickness * 0.5;
+}
+
+function planFor(table: Box, column: number, row: number, columns = 10, rows = 16, size = 34) {
+  const { board, cell, scale } = layout(columns, rows, size, table);
+  const plan = planHintPaw({ cell: cell(column, row), board, table, scale });
+  if (!plan) throw new Error('no plan');
+  return plan;
+}
+
+describe('hint paw', () => {
+  it('comes from the nearer side of the frame, along the square’s own row', () => {
+    const left = planFor(DESKTOP, 2, 5);
+    expect(left.side).toBe('left');
+    expect(left.actor.heading).toBe(0);
+    expect(left.actor.edge.x).toBe(0);
+    expect(left.actor.edge.y).toBeCloseTo(left.tap.y - DESKTOP.top, 6);
+
+    const right = planFor(DESKTOP, 7, 11);
+    expect(right.side).toBe('right');
+    expect(right.actor.heading).toBe(180);
+    expect(right.actor.edge.x).toBe(DESKTOP.right - DESKTOP.left);
+    expect(right.actor.edge.y).toBeCloseTo(right.tap.y - DESKTOP.top, 6);
+  });
+
+  it('lands the middle of the paw on the middle of the square, and presses once', () => {
+    for (const [table, column, row] of [
+      [DESKTOP, 0, 0],
+      [DESKTOP, 9, 15],
+      [PHONE, 4, 8],
+      [PHONE, 5, 0],
+    ] as const) {
+      const plan = planFor(table, column, row);
+      const wanted = plan.side === 'left' ? plan.tap.x - table.left : table.right - plan.tap.x;
+      // Down on the square when the reach ends and again when the press lets go; a little deeper between.
+      expect(pawMiddle(plan, HINT_PAW_TIMELINE.reachEnd)).toBeCloseTo(wanted, 6);
+      expect(pawMiddle(plan, HINT_PAW_TIMELINE.press[1])).toBeCloseTo(wanted, 6);
+      const deepest = pawMiddle(plan, plan.tapAt);
+      expect(deepest).toBeGreaterThan(wanted);
+      expect(deepest - wanted).toBeLessThanOrEqual(plan.thickness * 0.1 + 1e-6);
+      // Straight along the row by then: no swing left.
+      expect(plan.actor.pose(plan.tapAt).swing).toBeCloseTo(0, 6);
+
+      let presses = 0;
+      let down = false;
+      for (let time = 0; time <= plan.duration; time += 5) {
+        const contact = plan.actor.pose(time).contact;
+        if (contact && !down) presses += 1;
+        down = contact;
+      }
+      expect(presses).toBe(1);
+    }
+  });
+
+  it('is quick, starts and ends out of sight, and never shows its shoulder', () => {
+    const plan = planFor(DESKTOP, 4, 7);
+    expect(plan.duration).toBe(HINT_PAW_TIMELINE.duration);
+    expect(plan.duration).toBeLessThanOrEqual(500);
+    expect(plan.tapAt).toBeLessThan(plan.duration / 2);
+    const tip = (time: number) => plan.actor.pose(time).pivot + plan.actor.length;
+    expect(tip(0)).toBeLessThan(0);
+    expect(tip(plan.duration)).toBeLessThan(0);
+    for (let time = 0; time <= plan.duration; time += 5) {
+      const pose = plan.actor.pose(time);
+      expect(pose.pivot).toBeLessThan(-plan.thickness * 0.5);
+      expect(Math.abs(pose.swing)).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it('is drawn inside the board’s frame and nowhere else', () => {
+    for (const table of [PHONE, DESKTOP]) {
+      const plan = planFor(table, 3, 3);
+      expect(plan.clip).toEqual(table);
+      expect(plan.tap.x).toBeGreaterThan(plan.clip.left);
+      expect(plan.tap.x).toBeLessThan(plan.clip.right);
+      // The arm lies along one row: it is about a square thick, so it stays clear of the frame's top and bottom.
+      expect(plan.thickness).toBeLessThan(34 * 1.3);
+    }
+  });
+
+  it('is left out when the square is not in view', () => {
+    const { board, cell, scale } = layout(10, 16, 80, PHONE);
+    // A zoomed board runs past its frame: the first square is far outside it.
+    expect(planHintPaw({ cell: cell(0, 0), board, table: PHONE, scale })).toBeNull();
+    expect(planHintPaw({ cell: cell(5, 8), board, table: PHONE, scale })).not.toBeNull();
+    const none: Box = { left: 0, top: 0, right: 0, bottom: 0 };
+    expect(planHintPaw({ cell: cell(5, 8), board, table: none, scale })).toBeNull();
+  });
+
+  it('is about one square across at every board size', () => {
+    for (const [columns, rows] of [
+      [6, 10],
+      [8, 13],
+      [10, 16],
+      [12, 19],
+    ] as const) {
+      const size = Math.floor(359 / columns);
+      const { board, table, cell, scale } = layout(columns, rows, size, PHONE);
+      const plan = planHintPaw({ cell: cell(1, 1), board, table, scale })!;
+      expect(plan.thickness / size, `${columns}x${rows}`).toBeGreaterThan(1.05);
+      expect(plan.thickness / size, `${columns}x${rows}`).toBeLessThan(1.25);
+    }
+  });
+
+  it('wears the coat it is given', () => {
+    const { board, cell, scale } = layout(10, 16, 34, PHONE);
+    const coat = CAT_COATS.find((candidate) => candidate.id === 'tuxedo')!;
+    const plan = planHintPaw({ cell: cell(2, 2), board, table: PHONE, scale, coat })!;
+    expect(plan.actor.svg()).toContain('data-coat="tuxedo"');
+    expect(plan.actor.svg()).toContain('aria-hidden="true"');
+  });
+});
+
+describe('hint paw on the page', () => {
+  /** Just enough of an element for the paw to be put on a layer and taken off it. */
+  class FakeElement {
+    className = '';
+    innerHTML = '';
+    dataset: Record<string, string> = {};
+    style: Record<string, string> = {};
+    classList = { toggle: () => false };
+    children: FakeElement[] = [];
+    parent: FakeElement | null = null;
+    append(...nodes: FakeElement[]): void {
+      for (const node of nodes) {
+        node.parent = this;
+        this.children.push(node);
+      }
+    }
+    remove(): void {
+      if (!this.parent) return;
+      this.parent.children = this.parent.children.filter((child) => child !== this);
+      this.parent = null;
+    }
+  }
+
+  const show = () => {
+    const layer = new FakeElement();
+    const plan = planFor(PHONE, 2, 4);
+    const stop = playHintPaw(layer as unknown as HTMLElement, plan);
+    return { layer, plan, stop };
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal('document', { createElement: () => new FakeElement() });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it('lays its box over the frame and takes itself away when it has gone', () => {
+    const { layer, plan } = show();
+    expect(layer.children).toHaveLength(1);
+    const box = layer.children[0]!;
+    expect(box.className).toBe('hint-paw');
+    expect(box.dataset.side).toBe(plan.side);
+    expect(box.style).toMatchObject({ left: '8.0px', top: '60.0px', width: '359.0px', height: '600.0px' });
+    // The arm itself is inside the box, so the box clips it.
+    expect(box.children).toHaveLength(1);
+    expect(box.children[0]!.className).toBe('sweep-actor cat-arm');
+
+    vi.advanceTimersByTime(plan.duration);
+    expect(layer.children).toHaveLength(1);
+    vi.advanceTimersByTime(100);
+    expect(layer.children).toHaveLength(0);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('goes at once when the player moves on, and leaves no timer behind', () => {
+    const { layer, stop } = show();
+    vi.advanceTimersByTime(120);
+    stop();
+    expect(layer.children).toHaveLength(0);
+    expect(vi.getTimerCount()).toBe(0);
+    // Asked twice, it is still simply gone.
+    stop();
+    expect(layer.children).toHaveLength(0);
+  });
+
+  it('keeps two taps apart: stopping the first leaves the second', () => {
+    const layer = new FakeElement();
+    const first = playHintPaw(layer as unknown as HTMLElement, planFor(PHONE, 2, 4));
+    first();
+    const plan = planFor(PHONE, 7, 9);
+    playHintPaw(layer as unknown as HTMLElement, plan);
+    first();
+    expect(layer.children).toHaveLength(1);
+    expect(layer.children[0]!.dataset.side).toBe('right');
+    vi.runAllTimers();
+    expect(layer.children).toHaveLength(0);
+  });
+});
+
+describe('helper cat', () => {
+  it('has an arm for every face, in the same coat', () => {
+    expect(HELPER_ARMS).toHaveLength(CAT_FACES.length);
+    for (const [paint, face] of CAT_FACES.entries()) {
+      const cat = helperCat(paint);
+      expect(cat.paint).toBe(paint);
+      expect(cat.arm.id).toBe(HELPER_ARMS[paint]);
+      // The same cat: both drawings share the outline colour, or (the black cat) differ by a shade.
+      const same = cat.arm.fur === face.fur || cat.arm.id === 'black';
+      expect(same, cat.arm.id).toBe(true);
+    }
+  });
+
+  it('wraps a number that is not a coat, and picks every cat', () => {
+    expect(helperCat(7).paint).toBe(0);
+    expect(helperCat(-1).paint).toBe(6);
+    expect(helperCat(2.9).paint).toBe(2);
+    const seen = new Set<string>();
+    for (let roll = 0; roll < 1; roll += 0.01) seen.add(pickHelperCat(() => roll).arm.id);
+    expect([...seen].sort()).toEqual([...HELPER_ARMS].sort());
+    expect(pickHelperCat(() => 1).paint).toBe(CAT_FACES.length - 1);
+  });
+});

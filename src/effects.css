@@ -199,6 +199,38 @@
   opacity: 0.8;
 }
 
+/* ---------- The helper cat (src/ui/hint-paw.ts) ---------- */
+
+/* Over the board and under the new-puzzle animations. It takes no taps, so the board under it answers
+   as if nothing were there. */
+.cat-helper-layer {
+  --fur-halo: color-mix(in srgb, var(--ink) 14%, transparent);
+  position: fixed;
+  inset: 0;
+  z-index: 44;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* The paw that taps a hinted square is cut off at the board's frame: it comes out from under the
+   frame's edge and cannot reach the words and buttons around the board. */
+.hint-paw {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 18px;
+  pointer-events: none;
+}
+
+.reduce-motion .cat-helper-layer {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cat-helper-layer {
+    display: none;
+  }
+}
+
 
 
 

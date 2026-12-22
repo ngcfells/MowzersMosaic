@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { planCrabScene } from '../src/ui/crab';
+import { planHintPaw } from '../src/ui/hint-paw';
 import { planHippoScene } from '../src/ui/hippos';
 import { planRobotScene } from '../src/ui/robot-arm';
-import { LARGE_COLUMNS, planMechScene, planUfoScene, sceneScale, type SceneStage } from '../src/ui/scenes';
+import { LARGE_COLUMNS, planMechScene, planUfoScene, scaleOf, sceneScale, type SceneStage } from '../src/ui/scenes';
 import { planHotAirScene } from '../src/ui/sky-scenes';
+import type { Box } from '../src/ui/sweep';
 
 /**
  * Scenes keep their size against the squares at every board size (owner, 2026-12-21): a balloon that is about two and a
@@ -35,8 +37,17 @@ function phoneStage(columns: number, rows: number, scaled = true): SceneStage {
 
 const fixed = () => 0.37;
 
+/** The box of one of a stage's squares. */
+function tileBox(stage: SceneStage, index: number): Box {
+  const tile = stage.tiles[index]!;
+  const half = tile.size / 2;
+  return { left: tile.x - half, top: tile.y - half, right: tile.x + half, bottom: tile.y + half };
+}
+
 /** Each planner, and the size of its main actor. */
 const ACTORS: Record<string, (stage: SceneStage) => number> = {
+  'hint paw': (stage) =>
+    planHintPaw({ cell: tileBox(stage, 0), board: stage.table, table: stage.table, scale: scaleOf(stage) })!.thickness,
   'hot-air balloon': (stage) => planHotAirScene(stage, fixed, 'lift-off').balloons[0]!.width,
   saucer: (stage) => planUfoScene(stage, fixed, 'calm').ufos[0]!.size,
   mech: (stage) => planMechScene(stage, fixed, 'duel').mechs[0].height,

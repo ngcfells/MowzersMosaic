@@ -131,6 +131,8 @@ import { playLeafGust, planLeafGust } from './leaf-gust';
 import { playFishTank, planFishTank } from './fish-tank';
 import { hydrateIcons, setIcon } from './icons';
 import { fillQuietCats, pawStepsSvg } from './quiet-cats';
+import { pickHelperCat } from './helper-cat';
+import { planHintPaw, playHintPaw } from './hint-paw';
 import { hasSeenWelcome, markWelcomeSeen } from './welcome';
 import {
   BOOKMARK_ICON_LABELS,
@@ -700,6 +702,12 @@ export class MosaicApp {
   private readonly scoreStatus = byId<HTMLParagraphElement>('score-status');
   private readonly celebrationLayer = byId<HTMLDivElement>('celebration-layer');
   private readonly shuffleLayer = byId<HTMLDivElement>('paw-shuffle-layer');
+  /** Where the helper cat is drawn: over the board, under the new-puzzle animations, and it takes no taps. */
+  private readonly helperLayer = byId<HTMLDivElement>('cat-helper-layer');
+  /** The cat that helps out until the page is closed. */
+  private readonly helper = pickHelperCat();
+  /** Takes the paw that is tapping a hinted square away at once. */
+  private stopHintPaw: (() => void) | null = null;
   private smokeScreen: HTMLElement | null = null;
   private readonly variants = new VariantPicker();
   private mooTimer = 0;
@@ -2488,6 +2496,7 @@ export class MosaicApp {
     this.clearPreview();
     this.clearBoardSettle();
     this.cancelPrefetch();
+    this.clearHintPaw();
     this.clearHint();
     this.clearSelection();
     this.clearMistakeMark();
@@ -4220,14 +4229,48 @@ export class MosaicApp {
     if (!hint) return;
     this.chargedHintKey = '';
     this.hideHint();
-    this.applyHint(hint);
-    requestAnimationFrame(() => this.focusCell(hint.cell));
+    const marked = this.applyHint(hint);
+    requestAnimationFrame(() => {
+      this.focusCell(hint.cell);
+      // A hint that finishes the board gets the win, not the paw.
+      if (marked && !this.winShown) this.tapHintSquare(hint.cell);
+    });
   }
 
-  /** Mark every square the hint settles, as one Undo step. Not counted as player moves. */
-  private applyHint(hint: HintText): void {
+  /**
+   * A cat's paw reaches in from the edge of the board and taps the square a hint has just marked: once,
+   * quickly, drawn on a layer that takes no taps. Not with motion reduced.
+   */
+  private tapHintSquare(index: number): void {
+    this.clearHintPaw();
     const game = this.game;
-    if (!game || this.locked) return;
+    const cell = this.cellElement(index);
+    if (!game || !cell || this.reducedMotion()) return;
+    // The hint panel has just closed and left the board more room: fit the board to it now, so the
+    // paw comes down where the square ends up.
+    this.boardZoom.fitBoard();
+    const plan = planHintPaw({
+      cell: cell.getBoundingClientRect(),
+      board: this.board.getBoundingClientRect(),
+      table: this.viewport.getBoundingClientRect(),
+      scale: sceneScale(game.puzzle.width),
+      coat: this.helper.arm,
+    });
+    if (plan) this.stopHintPaw = playHintPaw(this.helperLayer, plan);
+  }
+
+  private clearHintPaw(): void {
+    this.stopHintPaw?.();
+    this.stopHintPaw = null;
+  }
+
+  /**
+   * Mark every square the hint settles, as one Undo step. Not counted as player moves. False when
+   * nothing was marked.
+   */
+  private applyHint(hint: HintText): boolean {
+    const game = this.game;
+    if (!game || this.locked) return false;
     const next = hint.value === 1 ? CELL_FILLED : CELL_CLEAR;
     // An overlap step fills some squares and clears others; every other step settles all its squares one way.
     const filledByHint = hint.filledCells ? new Set(hint.filledCells) : null;
@@ -4235,7 +4278,7 @@ export class MosaicApp {
     for (const index of hint.cells) {
       game.setCell(index, filledByHint ? (filledByHint.has(index) ? CELL_FILLED : CELL_CLEAR) : next);
     }
-    if (!game.endBatch()) return;
+    if (!game.endBatch()) return false;
     this.clearMistakeMark();
     this.clearSelection();
     this.ensureSolveTimerStarted();
@@ -4249,6 +4292,7 @@ export class MosaicApp {
       hint.cells.length === 1 ? 'Hint square marked.' : `${hint.cells.length} hint squares marked.`,
     );
     this.checkWin();
+    return true;
   }
 
   private hideHint(): void {
