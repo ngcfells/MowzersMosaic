@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { planCatNap } from '../src/ui/cat-nap';
 import { planCrabScene } from '../src/ui/crab';
 import { planHintPaw } from '../src/ui/hint-paw';
 import { planHippoScene } from '../src/ui/hippos';
@@ -48,6 +49,15 @@ function tileBox(stage: SceneStage, index: number): Box {
 const ACTORS: Record<string, (stage: SceneStage) => number> = {
   'hint paw': (stage) =>
     planHintPaw({ cell: tileBox(stage, 0), board: stage.table, table: stage.table, scale: scaleOf(stage) })!.thickness,
+  // The cat that sleeps by a board left alone, in a frame with room to spare under the board.
+  'nap cat': (stage) =>
+    planCatNap({
+      board: stage.table,
+      table: { ...stage.table, bottom: stage.table.bottom + 160 },
+      view: { width: stage.view.width, height: stage.table.bottom + 200 },
+      scale: scaleOf(stage),
+      random: fixed,
+    })!.width,
   'hot-air balloon': (stage) => planHotAirScene(stage, fixed, 'lift-off').balloons[0]!.width,
   saucer: (stage) => planUfoScene(stage, fixed, 'calm').ufos[0]!.size,
   mech: (stage) => planMechScene(stage, fixed, 'duel').mechs[0].height,

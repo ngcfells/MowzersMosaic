@@ -134,6 +134,7 @@ import { fillQuietCats, pawStepsSvg } from './quiet-cats';
 import { checkFaceSvg, checkMood, type CheckMood } from './check-face';
 import { pickHelperCat } from './helper-cat';
 import { planHintPaw, playHintPaw } from './hint-paw';
+import { NAP_IDLE_MS, NapWatch, planCatNap, playCatNap, type NapCat } from './cat-nap';
 import { hasSeenWelcome, markWelcomeSeen } from './welcome';
 import {
   BOOKMARK_ICON_LABELS,
@@ -709,6 +710,17 @@ export class MosaicApp {
   private readonly helper = pickHelperCat();
   /** Takes the paw that is tapping a hinted square away at once. */
   private stopHintPaw: (() => void) | null = null;
+  /** The helper cat while it is by the board: coming in, asleep, or on its way out. */
+  private napCat: NapCat | null = null;
+  /** Sends the helper cat to sleep by a board left alone, and wakes it at the next tap or key. */
+  private readonly napWatch = new NapWatch({
+    // Tests can set window.mowzerNapMs to a short wait.
+    idleMs: () => (window as { mowzerNapMs?: number }).mowzerNapMs ?? NAP_IDLE_MS,
+    canNap: () => this.canNap(),
+    start: () => this.startNap(),
+    wake: () => this.napCat?.wake(),
+    clear: () => this.clearNap(),
+  });
   private smokeScreen: HTMLElement | null = null;
   private readonly variants = new VariantPicker();
   private mooTimer = 0;
@@ -805,6 +817,7 @@ export class MosaicApp {
     this.setupInstallPrompt();
     this.setupUpdateCheck();
     this.setupBookmark();
+    this.setupCatNap();
     this.setupHeaderAndMenu();
     // Refit the board when its space changes: the top bar folds, a hint opens,
     // the phone turns.
@@ -815,6 +828,8 @@ export class MosaicApp {
         if (size === lastSize) return;
         lastSize = size;
         this.boardZoom.fitBoard();
+        // The board has moved: a cat asleep beside it would no longer be beside it.
+        this.napWatch.reset();
       }).observe(this.viewport);
     }
     // The win sheet sits over the bottom of the screen: while it is open the layout
@@ -2498,6 +2513,7 @@ export class MosaicApp {
     this.clearBoardSettle();
     this.cancelPrefetch();
     this.clearHintPaw();
+    this.napWatch.reset();
     this.clearHint();
     this.clearSelection();
     this.clearMistakeMark();
@@ -4263,6 +4279,58 @@ export class MosaicApp {
   private clearHintPaw(): void {
     this.stopHintPaw?.();
     this.stopHintPaw = null;
+  }
+
+  /**
+   * The idle nap (cat-nap.ts). Taps and keys are counted from anywhere on the page, before anything
+   * else sees them and without getting in their way; a change in the window takes the cat away at once.
+   */
+  private setupCatNap(): void {
+    const poke = () => this.napWatch.poke();
+    document.addEventListener('pointerdown', poke, { capture: true, passive: true });
+    document.addEventListener('keydown', poke, { capture: true, passive: true });
+    window.addEventListener('resize', () => this.napWatch.reset());
+    this.napWatch.poke();
+  }
+
+  /**
+   * Whether the helper cat may come to sleep now: an unsolved board in play, in view, with nothing
+   * open or moving over it. Not with motion reduced, and not with New puzzle animation set to None,
+   * which is how a player asks for a board that nothing walks across.
+   */
+  private canNap(): boolean {
+    const game = this.game;
+    if (!game || game.isComplete() || this.locked || this.winShown) return false;
+    if (this.reducedMotion()) return false;
+    if (!this.settings.holidayTheme && this.settings.shuffleEffect === 'none') return false;
+    if (document.visibilityState !== 'visible' || this.hasOpenDialog()) return false;
+    if (!this.overlay.hidden || !this.goodbyeScreen.hidden || !byId<HTMLElement>('tour').hidden) return false;
+    if (this.pendingShufflePuzzle || this.previewLayer) return false;
+    return !this.board.classList.contains('is-shuffling') && !this.board.classList.contains('is-settling');
+  }
+
+  /** Brings the cat in beside the board. False when the board leaves it no room. */
+  private startNap(): boolean {
+    this.clearNap();
+    const game = this.game;
+    if (!game) return false;
+    const plan = planCatNap({
+      board: this.board.getBoundingClientRect(),
+      table: this.viewport.getBoundingClientRect(),
+      view: {
+        width: document.documentElement.clientWidth || window.innerWidth,
+        height: document.documentElement.clientHeight || window.innerHeight,
+      },
+      scale: sceneScale(game.puzzle.width),
+    });
+    if (!plan) return false;
+    this.napCat = playCatNap(this.helperLayer, plan, this.helper.paint);
+    return true;
+  }
+
+  private clearNap(): void {
+    this.napCat?.remove();
+    this.napCat = null;
   }
 
   /**

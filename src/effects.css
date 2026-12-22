@@ -199,7 +199,7 @@
   opacity: 0.8;
 }
 
-/* ---------- The helper cat (src/ui/hint-paw.ts) ---------- */
+/* ---------- The helper cat (src/ui/hint-paw.ts, src/ui/cat-nap.ts) ---------- */
 
 /* Over the board and under the new-puzzle animations. It takes no taps, so the board under it answers
    as if nothing were there. */
@@ -219,6 +219,47 @@
   overflow: hidden;
   border-radius: 18px;
   pointer-events: none;
+}
+
+/* The cat that comes to sleep by a board left alone (src/ui/cat-nap.ts). Like the paw it is cut off at
+   the board's frame, so it walks in from under the frame's edge. Its z's take the colour of the words. */
+.cat-nap {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 18px;
+  pointer-events: none;
+  color: var(--ink-soft);
+}
+
+.cat-nap-walker,
+.cat-nap-sleeper {
+  position: absolute;
+  left: 0;
+  transform-origin: 50% 100%;
+}
+
+.cat-nap svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* One picture at a time: the walking cat on its way in and out, the sleeping one in between. */
+.cat-nap-sleeper,
+.cat-nap[data-state='asleep'] .cat-nap-walker {
+  opacity: 0;
+}
+
+.cat-nap[data-state='asleep'] .cat-nap-sleeper {
+  opacity: 1;
+}
+
+/* It breathes and its z's drift for about six minutes, then it sleeps on as a still picture, so a page
+   left open all night does not keep the machine busy. */
+.cat-nap .cat-breath,
+.cat-nap .cat-z {
+  animation-iteration-count: 100;
 }
 
 .reduce-motion .cat-helper-layer {
