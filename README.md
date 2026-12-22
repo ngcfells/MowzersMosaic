@@ -140,11 +140,11 @@ The puzzle menu picks a size and a level. The sizes follow the 10:16 phone ratio
 Target: WCAG 2.2 AA.
 
 - Atkinson Hyperlegible and large, bold tabular clue numbers.
-- Theme roles for page, unknown, filled, clear, grid, accent and numbers. Presets include green (Garden, Meadow, Green T, Pine), blue (Ocean, Nord, Fjord) and mixed teal palettes (Tide, Reef), plus Paper, Night and High Contrast.
+- Theme roles for page, unknown, filled, clear, grid, accent and numbers. Sixteen presets: green (Garden, Meadow, Green T, Pine), blue (Ocean, Nord, Fjord) and mixed teal palettes (Tide, Reef), four cat coats on a light page (Tabby with green eyes, Tuxedo with a red bow tie, Calico, and Siamese with blue eyes), plus Paper, Night and High Contrast.
 - 19 contrast ratio checks, including faded clue text on filled, clear and unknown squares, and warning numbers and borders on each of those states. They use **Clear** / **Not clear** labels. A theme with a failing essential pair cannot be saved. Auto-fix adjusts colors; High Contrast is the fallback.
 - Color is the main state cue. Screen-reader labels always state filled or clear. Optional **Tile marks** add a dot or × for sighted players, and the optional pattern adds texture.
 - Full keyboard play, a screen-reader grid with row and column counts, live cell announcements, focus return from dialogs, **Reduce Motion/Animations**, 44px controls, stable board tools, pinch zoom on touch screens, optional zoom buttons, zoom and pan. Pointer multi-select announces the number of squares changed. The decorative New puzzle animations are skipped when motion is reduced.
-- Axe scans cover the game, Settings, the theme editor, the green and blue presets, Help, High scores, the Win dialog, the share dialog and the mosaic gallery at phone and desktop widths.
+- Axe scans cover the game, Settings, the theme editor, the green, blue and cat-coat presets, Help, High scores, the Win dialog, the share dialog and the mosaic gallery at phone and desktop widths.
 
 A real TalkBack check needs a phone. That was not possible on this machine. It is worth doing after installing the preview.
 

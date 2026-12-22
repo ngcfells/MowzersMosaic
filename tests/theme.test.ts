@@ -10,12 +10,101 @@ import {
   numberColors,
   stampInk,
   themeIsAccessible,
+  themePresetId,
   themeVariables,
   warningBackground,
 } from '../src/ui/theme';
-import { contrastRatio, hexToHsl } from '../src/ui/contrast';
+import { contrastRatio, hexToHsl, hexToRgb, relativeLuminance } from '../src/ui/contrast';
 
 describe('themes', () => {
+  it('lists sixteen presets, each with its own id, name and colours', () => {
+    expect(THEME_PRESETS.map((preset) => preset.id)).toEqual([
+      'paper',
+      'night',
+      'contrast',
+      'garden',
+      'ocean',
+      'meadow',
+      'green-t',
+      'pine',
+      'nord',
+      'fjord',
+      'tide',
+      'reef',
+      'tabby',
+      'tuxedo',
+      'calico',
+      'siamese',
+    ]);
+    expect(new Set(THEME_PRESETS.map((preset) => preset.name)).size).toBe(THEME_PRESETS.length);
+    // A saved theme is matched to its preset by its colours, so no two presets may share them.
+    for (const preset of THEME_PRESETS) expect(themePresetId(preset.theme), preset.name).toBe(preset.id);
+  });
+
+  it('has four cat coats, each a light theme with every check passed and the coat it is named for', () => {
+    const coat = (id: string) => {
+      const preset = THEME_PRESETS.find((candidate) => candidate.id === id);
+      if (!preset) throw new Error(`no ${id} preset`);
+      return preset;
+    };
+    const coats = ['tabby', 'tuxedo', 'calico', 'siamese'].map(coat);
+    expect(coats.map((preset) => preset.name)).toEqual(['Tabby', 'Tuxedo', 'Calico', 'Siamese']);
+
+    for (const { name, theme } of coats) {
+      // Light use: a light page with black words, dark filled squares, light clear ones, the rest between.
+      expect(relativeLuminance(theme.page), name).toBeGreaterThan(0.7);
+      expect(themeVariables(theme)['--ink'], name).toBe('#000000');
+      expect(relativeLuminance(theme.filled), name).toBeLessThan(relativeLuminance(theme.board));
+      expect(relativeLuminance(theme.board), name).toBeLessThan(relativeLuminance(theme.clear));
+      expect(theme.numberMode, name).toBe('auto');
+
+      const checks = checkTheme(theme);
+      expect(checks, name).toHaveLength(19);
+      for (const check of checks) {
+        expect(check.essential, `${name} ${check.id}`).toBe(true);
+        expect(check.ratio, `${name} ${check.id}`).toBeGreaterThanOrEqual(check.required);
+      }
+      // The colours picked by hand (the others are worked out from them) keep some room to spare.
+      const ratio = (id: string) => checks.find((check) => check.id === id)!.ratio;
+      for (const id of ['filled-board', 'clear-board', 'grid-board', 'accent-page']) {
+        expect(ratio(id), `${name} ${id}`).toBeGreaterThanOrEqual(3.2);
+      }
+      expect(ratio('filled-clear'), name).toBeGreaterThanOrEqual(13);
+      expect(ratio('page-text'), name).toBeGreaterThanOrEqual(16);
+      expect(ratio('button-text'), name).toBeGreaterThanOrEqual(5.5);
+    }
+
+    const hue = (color: string) => hexToHsl(color).h;
+    // No hue to speak of: its red, green and blue are nearly level (the stamp ink's own rule, held tighter).
+    const grey = (color: string) => {
+      const { r, g, b } = hexToRgb(color);
+      return Math.max(r, g, b) - Math.min(r, g, b) < 12;
+    };
+    // Tabby: brown bands and green eyes.
+    expect(hue(coat('tabby').theme.board)).toBeGreaterThan(25);
+    expect(hue(coat('tabby').theme.board)).toBeLessThan(50);
+    expect(hue(coat('tabby').theme.accent)).toBeGreaterThan(65);
+    expect(hue(coat('tabby').theme.accent)).toBeLessThan(110);
+    // Tuxedo: black, white and grey, with a red bow tie.
+    const tuxedo = coat('tuxedo').theme;
+    for (const color of [tuxedo.page, tuxedo.board, tuxedo.clear]) expect(grey(color), color).toBe(true);
+    expect(relativeLuminance(tuxedo.filled)).toBeLessThan(0.01);
+    expect(tuxedo.clear).toBe('#ffffff');
+    expect(hue(tuxedo.accent)).toBeGreaterThan(340);
+    // Calico: white, orange and black.
+    const calico = coat('calico').theme;
+    expect(hue(calico.board)).toBeGreaterThan(15);
+    expect(hue(calico.board)).toBeLessThan(40);
+    expect(hexToHsl(calico.board).s).toBeGreaterThan(60);
+    expect(relativeLuminance(calico.filled)).toBeLessThan(0.02);
+    expect(relativeLuminance(calico.clear)).toBeGreaterThan(0.9);
+    // Siamese: ivory and seal brown, with blue eyes.
+    const siamese = coat('siamese').theme;
+    expect(hue(siamese.filled)).toBeLessThan(30);
+    expect(hue(siamese.accent)).toBeGreaterThan(195);
+    expect(hue(siamese.accent)).toBeLessThan(225);
+  });
+
   it('makes every preset accessible', () => {
     for (const preset of THEME_PRESETS) {
       const checks = checkTheme(preset.theme);

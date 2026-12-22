@@ -525,6 +525,21 @@ test('green and blue theme presets have no WCAG A/AA axe issues', async ({ page 
   }
 });
 
+test('the cat-coat theme presets have no WCAG A/AA axe issues', async ({ page }) => {
+  await openGame(page);
+  for (const id of ['tabby', 'tuxedo', 'calico', 'siamese']) {
+    await page.locator('#settings-button').click();
+    await openSettingsSection(page, 'settings-theme-title');
+    await page.locator(`#preset-strip [data-preset="${id}"]`).click();
+    await expect(page.locator(`#preset-strip [data-preset="${id}"]`)).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await page.getByRole('button', { name: 'Done' }).click();
+    await expectNoAxeViolations(page, `${id} theme`);
+  }
+});
+
 test('Holiday 2026 Theming has no WCAG A/AA axe issues', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();

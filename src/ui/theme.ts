@@ -203,6 +203,68 @@ export const THEME_PRESETS: ThemePreset[] = [
       numberColor: '#ffffff',
     },
   },
+  // Four cat coats, all on a light page. The unmarked squares are the coat's middle colour, the filled
+  // squares its darkest and the clear squares its lightest; the accent is the one bright thing about the cat.
+  {
+    // A brown tabby: sandy fur, golden-brown bands, near-black stripes, a cream chin, green eyes.
+    id: 'tabby',
+    name: 'Tabby',
+    theme: {
+      page: '#efe2c6',
+      board: '#8a6f44',
+      filled: '#2a1b0e',
+      clear: '#fbf3df',
+      grid: '#efe2c6',
+      accent: '#4d6420',
+      numberMode: 'auto',
+      numberColor: '#ffffff',
+    },
+  },
+  {
+    // Black coat, white shirt front, grey where they meet, and a red bow tie.
+    id: 'tuxedo',
+    name: 'Tuxedo',
+    theme: {
+      page: '#f3f3f0',
+      board: '#6f7377',
+      filled: '#0d0d10',
+      clear: '#ffffff',
+      grid: '#f3f3f0',
+      accent: '#a81e2d',
+      numberMode: 'auto',
+      numberColor: '#ffffff',
+    },
+  },
+  {
+    // White with orange and black patches; the accent is the darker ginger of the patches' edges.
+    id: 'calico',
+    name: 'Calico',
+    theme: {
+      page: '#fbf5ea',
+      board: '#c06a20',
+      filled: '#1c1410',
+      clear: '#fffaf2',
+      grid: '#fbf5ea',
+      accent: '#8f4310',
+      numberMode: 'auto',
+      numberColor: '#ffffff',
+    },
+  },
+  {
+    // A seal point: ivory body, fawn shading, seal-brown mask, ears and paws, and blue eyes.
+    id: 'siamese',
+    name: 'Siamese',
+    theme: {
+      page: '#f3efe6',
+      board: '#84776d',
+      filled: '#3a2620',
+      clear: '#fdfaf3',
+      grid: '#f3efe6',
+      accent: '#1c66a6',
+      numberMode: 'auto',
+      numberColor: '#ffffff',
+    },
+  },
 ];
 
 export const DEFAULT_THEME: Theme = THEME_PRESETS[0]?.theme ?? {
