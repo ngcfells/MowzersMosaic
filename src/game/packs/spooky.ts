@@ -1,10 +1,10 @@
 import type { PuzzlePack } from './types';
 
-/** Twelve friendly frights for a dark night, each sixteen rows of ten squares. */
+/** Friendly frights for a dark night, each sixteen rows of ten squares. */
 export const SPOOKY: PuzzlePack = {
   id: 'spooky',
   name: 'Spooky',
-  blurb: 'Twelve eerie pictures for a dark night.',
+  blurb: 'Eerie pictures for a dark night.',
   pictures: [
     {
       id: 'ghost',
@@ -268,6 +268,28 @@ export const SPOOKY: PuzzlePack = {
         '.#..##..##',
         '.#####..##',
         '######..##',
+      ],
+    },
+    {
+      id: 'zombie-hand',
+      name: 'Zombie hand',
+      rows: [
+        '...#.#....',
+        '.#.#.#.#..',
+        '.#.#.#.#..',
+        '.#.#.#.#..',
+        '.#.#.#.#..',
+        '.#######.#',
+        '.#########',
+        '.########.',
+        '..######..',
+        '...####...',
+        '...####...',
+        '...####...',
+        '..######..',
+        '.########.',
+        '##########',
+        '##########',
       ],
     },
   ],
