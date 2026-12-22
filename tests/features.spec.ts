@@ -199,6 +199,38 @@ test('a finished puzzle keeps its win sheet until another puzzle starts', { tag:
   await expect(inPlay).toBeVisible();
 });
 
+test('after a win the animation plays on the board as it is drawn, not as the win sheet had it', { tag: '@phone' }, async ({ page }) => {
+  await openGame(page);
+  // The board is smaller while the win sheet is open. A scene with loose tiles, and the cat arms, which knock their own.
+  for (const [kind, loose, button] of [
+    ['perch', '.scene-tile', '#win-new-game-button'],
+    ['paws', '.paw-falling-tile', '#play-again-button'],
+  ] as const) {
+    await page.locator('#settings-button').click();
+    await openSettingsSection(page, 'settings-play-title');
+    await page.locator('#shuffle-effect').selectOption(kind);
+    // The times and the name box make a tall sheet.
+    await page.locator('#high-scores-toggle').check();
+    await page.getByRole('button', { name: 'Done' }).click();
+    await solveBoard(page);
+    await page.waitForTimeout(400);
+    const small = (await page.locator('.cell').first().boundingBox())!.width;
+    await page.locator(button).click();
+    const tile = page.locator(`#paw-shuffle-layer ${loose}`).first();
+    await expect(tile).toBeAttached({ timeout: 15_000 });
+    await page.waitForTimeout(150);
+    const sizes = await page.evaluate((selector) => ({
+      board: document.querySelector<HTMLElement>('.cell')!.offsetWidth,
+      loose: [...document.querySelectorAll<HTMLElement>(`#paw-shuffle-layer ${selector}`)].map((each) => each.offsetWidth),
+    }), loose);
+    // The win sheet has gone and the board has grown back, or this proves nothing.
+    expect(sizes.board).toBeGreaterThan(small + 1);
+    for (const size of sizes.loose) expect(Math.abs(size - sizes.board)).toBeLessThanOrEqual(1);
+    await expect(page.locator('#paw-shuffle-layer')).toBeHidden({ timeout: 20_000 });
+    await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 20_000 });
+  }
+});
+
 test('New puzzle on the win sheet starts a new board of the same size with the new-puzzle animation', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();

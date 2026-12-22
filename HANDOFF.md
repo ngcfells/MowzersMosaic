@@ -1,11 +1,21 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
+## Latest on 2026-12-22: loose tiles too small after a win (owner's screenshot)
+
+- The board is smaller while the win sheet (or a hint) is open. New puzzle closed the sheet and measured the board at
+  once, before the resize observers had grown it back: every animation after a win was sized and placed for the smaller
+  board. `playShuffle` now settles the layout first (`makeWinRoom`, `fitBoard`).
+- The animation audit plays them with no win sheet, so it cannot see this. Test: "after a win the animation plays on the
+  board as it is drawn" (both screen sizes).
+- **Google Play (owner chose):** Developer View is left out of the store build; it stays on the web version.
+
 ## Latest on 2026-12-22: pack pictures checked for shapes that look rude (owner)
 
 - The owner looked through all 147 (`C:/Users/chris/Documents/mosaic-pack-review`, not in the repo). Changed: Toadstool
   (foot), Snow globe (a house, not a tree), Rainbow (low and wide), Thermometer became Icicles, Avocado became
   Hamburger. Judge every new picture by its silhouette alone, small and with no title.
-- Could be better: the snow globe's house is a lump at thumbnail size; the rainbow looks a little like a Wi-Fi sign.
+- Weakest: the snow globe (its house is a lump at thumbnail size) and the rainbow (a little like a Wi-Fi sign). The owner
+  leaves redraws to the testers: do not redraw any picture until they ask for it.
 - `countPackComplete` takes the pack and counts only pictures it still has: a replaced or moved picture left its key.
 
 ## Latest on 2026-12-22: every animation measured against the squares (owner asked for a review)

@@ -836,13 +836,7 @@ export class MosaicApp {
     }
     // The win sheet sits over the bottom of the screen: while it is open the layout
     // leaves it that much room, and the board refits above it.
-    const makeWinRoom = () => {
-      const open = this.winDialog.open;
-      const root = document.documentElement;
-      root.classList.toggle('win-showing', open);
-      const height = open ? this.winDialog.getBoundingClientRect().height : 0;
-      root.style.setProperty('--win-room', `${Math.ceil(height + (open ? 12 : 0))}px`);
-    };
+    const makeWinRoom = () => this.makeWinRoom();
     new MutationObserver(makeWinRoom).observe(this.winDialog, {
       attributes: true,
       attributeFilter: ['open'],
@@ -2720,9 +2714,22 @@ export class MosaicApp {
     this.playShuffle(laugh ? 'snicker' : kind, () => this.commitNewPuzzle(puzzle, true));
   }
 
+  /** Leaves the page's layout as much room at the bottom as the win sheet takes, or none once it is closed. */
+  private makeWinRoom(): void {
+    const open = this.winDialog.open;
+    const root = document.documentElement;
+    root.classList.toggle('win-showing', open);
+    const height = open ? this.winDialog.getBoundingClientRect().height : 0;
+    root.style.setProperty('--win-room', `${Math.ceil(height + (open ? 12 : 0))}px`);
+  }
+
   /** Plays one animation over the board, and then `finish`, which shows the next board. */
   private playShuffle(kind: keyof typeof SHUFFLE_EFFECTS | 'snicker', finish: () => void): void {
     const token = this.generationToken;
+    // The win sheet, or an open hint, has just closed and the board is about to grow into its room. The observers that
+    // see to it run after this: do it now, or the animation is measured on the smaller board (its loose tiles too).
+    this.makeWinRoom();
+    this.boardZoom.fitBoard();
     const view: Size = {
       width: document.documentElement.clientWidth || window.innerWidth,
       height: document.documentElement.clientHeight || window.innerHeight,
