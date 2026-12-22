@@ -1,6 +1,6 @@
 import type { PuzzlePack } from './types';
 
-/** Ten things from space and the ways people reach it, each sixteen rows of ten squares. */
+/** Twelve things from space and the ways people reach it, each sixteen rows of ten squares. */
 export const SPACE: PuzzlePack = {
   id: 'space',
   name: 'Space',
@@ -224,6 +224,50 @@ export const SPACE: PuzzlePack = {
         '##########',
         '##.####.##',
         '#..####..#',
+      ],
+    },
+    {
+      id: 'moon-lander',
+      name: 'Moon lander',
+      rows: [
+        '..........',
+        '.......#.#',
+        '........#.',
+        '...####.#.',
+        '...#..#.#.',
+        '...####.#.',
+        '.########.',
+        '.########.',
+        '.########.',
+        '..#.##.#..',
+        '.#.####.#.',
+        '.#......#.',
+        '#........#',
+        '#........#',
+        '###....###',
+        '..........',
+      ],
+    },
+    {
+      id: 'stars',
+      name: 'Stars',
+      rows: [
+        '...#......',
+        '...#......',
+        '..###.....',
+        '#######...',
+        '..###.....',
+        '...#....#.',
+        '...#...###',
+        '........#.',
+        '.#........',
+        '###...#...',
+        '.#....#...',
+        '.....###..',
+        '...#######',
+        '.....###..',
+        '......#...',
+        '......#...',
       ],
     },
   ],
