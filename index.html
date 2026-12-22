@@ -411,7 +411,6 @@
               <option value="stars">Stars and sparkles</option>
               <option value="fireworks">Fireworks</option>
               <option value="stamp">Rubber stamp</option>
-              <option value="splat">Paint splash</option>
               <option value="balloons">Rising balloons</option>
               <option value="saucers">Saucer dance</option>
               <option value="airshow">Air show</option>
@@ -456,7 +455,7 @@
             <p class="field-help">
               Plays whenever a board is replaced: New puzzle, Start puzzle, the daily and Play Again.
               Each animation has several variants, and never shows the same one twice in a row.
-              Holiday 2026 Theming uses the sleigh. Reduce Motion/Animations turns the
+              Holiday 2026 Theming uses the sleigh, on its own or among these. Reduce Motion/Animations turns the
               animation off.
             </p>
           </div>
@@ -1234,11 +1233,22 @@
           </ol>
         </section>
         <section>
+          <h3>Choosing a puzzle</h3>
+          <p>
+            <strong>Choose puzzle</strong> pairs a size (Small, Medium, Large, Extra large or Custom) with a
+            difficulty (Relaxing, Thoughtful, Challenging, Extreme or Insane). <strong>New puzzle</strong> makes
+            another like the one you are playing. <strong>Puzzle packs</strong> in the menu (☰) hold hidden
+            pictures by theme, all at Relaxing; each one shows itself when you solve it, and
+            <strong>Next puzzle</strong> takes you through the pack.
+          </p>
+        </section>
+        <section>
           <h3>Touch screens</h3>
           <p>
             One finger marks squares: tap to fill (tap again for clear, then unknown), press and hold to clear (hold again for filled, then unknown), and slide on to
             give the next squares the same mark. Two fingers move the board: spread or pinch
-            to zoom, and slide both fingers to move around a zoomed-in board.
+            to zoom, and slide both fingers to move around a zoomed-in board. <strong>Tap action</strong> in
+            Settings changes what a tap does.
           </p>
         </section>
         <section>
@@ -1283,11 +1293,11 @@
             explains it in plain words. When no block alone can prove a square, it shows a
             short what-if step and names the block that fails. If your marks leave no valid
             step, it asks you to check your marks and keeps the board. <strong>Show me</strong>
-            marks every flashing green square, and one Undo takes them back. Use as many hints as
-            you like. With
-            high scores on, each new hint adds 1 minute to your time when you press Hint. When
+            marks every flashing green square, and one Undo takes them back. Press Hint again for a
+            different one, when there is one. Use as many hints as you like. With
+            High scores on, each new hint adds 1 minute to your time when you press Hint. When
             <strong>Mistake help</strong> is on in Settings, the <strong>Check</strong>
-            button flashes your first wrong square in red. With high scores on, each check
+            button flashes your first wrong square in red. With High scores on, each check
             adds 1 minute too; checking the same marks again is free. It never marks a square
             you have not touched.
           </p>
@@ -1299,17 +1309,18 @@
             with the calendar button in the top bar, or from Choose puzzle. After you finish
             it, the calendar gets a check mark and turns gray until midnight. You can still
             open it again: the game asks first, then starts the same daily afresh. The
-            win sheet offers Play daily again, New puzzle and Choose puzzle.
+            finished screen offers Play daily again, Choose puzzle and New puzzle.
             <strong>Share this puzzle</strong> in the menu (☰) copies a
             link with the exact board. The link opens in a web browser and replaces the board
             on that device.
           </p>
         </section>
         <section>
-          <h3>Speed scores</h3>
+          <h3>High scores</h3>
           <p>
             High scores are off by default. When they are on, your time starts when you
-            mark your first square. It stops when every clue is met. The fastest 10 times
+            mark your first square. It stops when every clue is met, and pauses while the game is in the
+            background unless you turn off <strong>Pause the timer</strong>. The fastest 10 times
             for each recent board are saved on this device. After a win, add a name or
             handle to the list. The result stays on screen, after a reload too, until you start
             another puzzle. You can turn High scores off in Settings. Saved scores stay on this device. There is no account
@@ -1319,21 +1330,26 @@
         <section>
           <h3>Make it comfortable</h3>
           <p>
-            Settings has mistake help, win effects, music and sound. The Play section also
-            turns hints, keyboard block selection and background puzzle building on or off.
-            The Accessibility section has text size, pattern fills, tile marks, clue feedback
-            and Reduce Motion/Animations. Keep screen on (on by default) stops the screen
-            dimming or locking while the game is open. The Extras section turns the logic
-            rating, the daily mosaic, stats, share links and the gallery on or off. The New
-            puzzle animation can be cat arms batting the tiles, cats on robot vacuums, hungry cats,
-            flying saucers, battles, jousting cat knights, hot-air balloons, a holiday sleigh and
-            more, or none. Each has several variants. Random lets the game pick one. Holiday 2026 Theming turns on the festive colors, Christmas tracks and
-            holiday effects together. The tile icon beside the name opens a note about the game
-            and an Exit game button. Tile marks are off by default; turn them on for a dot on
-            filled squares and an × on clear squares. Clues currently use
+            <strong>Play</strong> in Settings has the tap action, hints, mistake help, the win effect, the new
+            puzzle animation, <strong>Keep screen on</strong> (on by default), high scores,
+            <strong>Keyboard block select</strong> and <strong>Prepare the next puzzle</strong>, which builds the
+            next board while you play. <strong>Extras</strong> turns the daily mosaic, the stats page, share
+            links and saving finished mosaics on or off. <strong>Accessibility</strong> has text size, pattern
+            fills, tile marks, clue feedback and Reduce Motion/Animations.
+          </p>
+          <p>
+            Each new puzzle animation and win effect has several variants, and Random lets the game pick one.
+            <strong>Holiday 2026 Theming</strong>, under Colors and theme, turns on the festive colors,
+            Christmas tracks and holiday effects together; <strong>Play normal animations too</strong> and
+            <strong>Play normal music too</strong> mix the everyday ones back in.
+          </p>
+          <p>
+            Tile marks are off by default; turn them on for a dot on filled squares and an × on clear
+            squares. Clues currently use
             <strong id="help-clue-feedback">Check marks and exclamation points</strong>. The theme
             editor checks the contrast of your colors and marks each pair as
-            <strong>Clear</strong> or <strong>Not clear</strong>.
+            <strong>Clear</strong> or <strong>Not clear</strong>. The tile icon beside the name opens a
+            note about the game and an Exit game button.
           </p>
         </section>
         <section>
@@ -1341,7 +1357,8 @@
           <p>
             Your win effect is <strong id="help-win-effect">Confetti</strong>. Choose
             another effect in Settings; Random picks one of the visual effects at each
-            win. Reduce Motion/Animations turns it off.
+            win. Reduce Motion/Animations turns it off. The finished screen stays until you start another
+            puzzle; <strong>See the mosaic</strong> folds it away and <strong>Show report</strong> brings it back.
           </p>
         </section>
         <section>

@@ -100,7 +100,7 @@ export class Tour {
       {
         selector: '#new-puzzle-button',
         title: 'New puzzle',
-        text: 'Start a fresh board at the same size.',
+        text: 'Start a fresh board at the same size and difficulty.',
       },
       {
         selector: '#help-button',
@@ -115,7 +115,7 @@ export class Tour {
       {
         selector: '#menu-button',
         title: 'Menu',
-        text: 'Share a puzzle, see your finished mosaics, read credits, or hide the top bar.',
+        text: 'Open the puzzle packs, see your stats and finished mosaics, share a puzzle, or hide the top bar.',
       },
     ];
     this.steps = [
