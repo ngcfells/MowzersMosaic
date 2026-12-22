@@ -78,3 +78,8 @@ paw-smack.mp3
   Source: https://freesound.org/s/771247/
   License: CC0 1.0 Universal (public domain dedication)
   Trimmed to one slap of 0.45 seconds and made fuller.
+
+No recording: the soft mew
+  The soft mew of a kitten or a gentle cat is not a recording. The app makes it as it
+  plays (mewShape and playMew in src/audio/engine.ts), so it has no file, no source
+  and nothing to credit.

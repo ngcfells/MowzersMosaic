@@ -110,7 +110,7 @@ const UFO_DWELL = 900;
 const UFO_COW_DWELL = 4200;
 const UFO_SECOND_LEAD = 220;
 
-export type RiderKind = Exclude<VoiceName, 'gallop' | 'purr' | 'snicker' | 'plane' | 'smack'>;
+export type RiderKind = Exclude<VoiceName, 'gallop' | 'purr' | 'snicker' | 'plane' | 'smack' | 'mew'>;
 
 /** Herds of one kind: each of the two saucers takes one to three of them, by chance. */
 export const HERD_KINDS: Partial<Record<UfoVariant, RiderKind>> = {
