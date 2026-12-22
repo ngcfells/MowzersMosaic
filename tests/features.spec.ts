@@ -1051,7 +1051,7 @@ test('puzzle packs hide their pictures, play in order and reveal each one when s
   await page.locator('#packs-button').click();
   await expect(page.locator('#packs-dialog')).toBeVisible();
   // The tests start with Holiday 2026 Theming off: only the everyday packs show.
-  await expect(page.locator('#pack-list [data-pack]')).toHaveCount(8);
+  await expect(page.locator('#pack-list [data-pack]')).toHaveCount(10);
   await expect(page.locator('#pack-list [data-pack="holiday"]')).toHaveCount(0);
   await page.locator('#pack-list [data-pack="nature"]').click();
   await expect(page.locator('#pack-title')).toHaveText('Nature');
@@ -1117,7 +1117,7 @@ test('the Holiday pack shows first while Holiday 2026 Theming is on', async ({ p
   await page.keyboard.press('Escape');
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
-  await expect(page.locator('#pack-list [data-pack]')).toHaveCount(9);
+  await expect(page.locator('#pack-list [data-pack]')).toHaveCount(11);
   await expect(page.locator('#pack-list [data-pack]').first()).toHaveAttribute('data-pack', 'holiday');
   await expect(page.locator('#pack-title')).toHaveText('Holiday');
 });

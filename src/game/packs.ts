@@ -13,20 +13,17 @@ import { HOME } from './packs/home';
 import { MUSIC } from './packs/music';
 import { NATURE } from './packs/nature';
 import { SPACE } from './packs/space';
+import { SPOOKY } from './packs/spooky';
 import { SPORTS } from './packs/sports';
 import { TRAVEL } from './packs/travel';
 import { WEATHER } from './packs/weather';
 import type { PackPicture, PuzzlePack } from './packs/types';
-// Paused (owner, 2026-12-20): Spooky still holds the old 10x10 pictures. Add it back to PUZZLE_PACKS once it has
-// new 10x16 pictures that pass tests/packs.test.ts, the way Space came back on 2026-12-21.
-// import { SPOOKY } from './packs/spooky';
 
 export type { PackPicture, PuzzlePack } from './packs/types';
 
 /**
- * The everyday packs of 10x16 pictures. Drawing stopped on 2026-12-20 (owner): the first three have ten pictures,
- * the next five have the ones finished by then (five to eight). Space, the last, was redrawn on 2026-12-21 and has
- * ten. Up to ten more can be added to any pack.
+ * The everyday packs, each with ten 10x16 pictures. No pack is paused: Space and Spooky, the last two, were redrawn
+ * from their old 10x10 pictures on 2026-12-21. A pack's pictures must all pass tests/packs.test.ts.
  */
 export const PUZZLE_PACKS: readonly PuzzlePack[] = [
   NATURE,
@@ -38,6 +35,7 @@ export const PUZZLE_PACKS: readonly PuzzlePack[] = [
   MUSIC,
   WEATHER,
   SPACE,
+  SPOOKY,
 ];
 
 /** Packs that show only while Holiday 2026 Theming is on. */
