@@ -1155,7 +1155,7 @@ dialog[open] {
 
 /* Under the title of How to play, on every screen size (owner, 2026-12-22). */
 .help-promise {
-  margin: 4px 0 0;
+  margin: 0;
   font-size: 1rem;
   line-height: 1.4;
 }
