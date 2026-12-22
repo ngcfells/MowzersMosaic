@@ -1087,7 +1087,7 @@ test('puzzle packs hide their pictures, play in order and reveal each one when s
   await page.locator('#pack-list [data-pack="nature"]').click();
   await expect(page.locator('#pack-title')).toHaveText('Nature');
   const tiles = page.locator('#pack-pictures .pack-picture');
-  await expect(tiles).toHaveCount(10);
+  await expect(tiles).toHaveCount(12);
 
   // Nothing names or draws a picture before it is solved: not the text, not the labels.
   const names: string[] = await page.evaluate(() =>
@@ -1117,7 +1117,7 @@ test('puzzle packs hide their pictures, play in order and reveal each one when s
   await page.locator('#pack-list [data-pack="nature"]').click();
   await expect(tiles.first()).toHaveAttribute('data-solved', 'true');
   await expect(tiles.first().locator('.pack-mark-tile').first()).toBeAttached();
-  await expect(page.locator('#pack-progress')).toHaveText('1 of 10 solved.');
+  await expect(page.locator('#pack-progress')).toHaveText('1 of 12 solved.');
   await expect(page.locator('#pack-next')).toHaveText('Play puzzle 2');
 });
 
@@ -1195,13 +1195,13 @@ test('the last unsolved picture in a pack turns Next puzzle back into New puzzle
   const ids: string[] = await page.evaluate(() =>
     Array.from(document.querySelectorAll<HTMLElement>('#pack-pictures [data-picture]'), (tile) => tile.dataset.picture ?? ''),
   );
-  // Nine of Nature solved already: only its first picture is left.
+  // Eleven of Nature solved already: only its first picture is left.
   await page.evaluate((rest) => {
     localStorage.setItem('mosaic-plus-pack-progress-v2', JSON.stringify(rest.map((id) => `nature/${id}`)));
   }, ids.slice(1));
   await page.locator('#pack-list [data-pack="nature"]').click();
   await page.locator('#pack-list [data-pack="nature"]').click();
-  await expect(page.locator('#pack-progress')).toHaveText('9 of 10 solved.');
+  await expect(page.locator('#pack-progress')).toHaveText('11 of 12 solved.');
   await page.locator('#pack-next').click();
   await expect(page.locator('#level-tag')).toHaveText('Nature · 1', { timeout: 15_000 });
   await expect(page.locator('#new-puzzle-button')).toHaveText('Next puzzle');
