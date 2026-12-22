@@ -131,6 +131,7 @@ import { playLeafGust, planLeafGust } from './leaf-gust';
 import { playFishTank, planFishTank } from './fish-tank';
 import { hydrateIcons, setIcon } from './icons';
 import { fillQuietCats, pawStepsSvg } from './quiet-cats';
+import { checkFaceSvg, checkMood, type CheckMood } from './check-face';
 import { pickHelperCat } from './helper-cat';
 import { planHintPaw, playHintPaw } from './hint-paw';
 import { hasSeenWelcome, markWelcomeSeen } from './welcome';
@@ -4330,7 +4331,7 @@ export class MosaicApp {
     this.hideHint();
     this.clearMistakeMark();
     if (game.cells.every((cell) => cell === CELL_UNKNOWN)) {
-      this.showCheckStatus('No marks to check yet.');
+      this.showCheckStatus('No marks to check yet.', checkMood({ marked: false, wrong: false, warnings: 0 }));
       return;
     }
     const marks = game.cells.join('');
@@ -4357,7 +4358,7 @@ export class MosaicApp {
         total.warnings > 0
           ? 'No wrong marks found. A clue still needs attention, so check the numbers with a warning.'
           : 'No wrong marks in the squares you have marked.';
-      this.showCheckStatus(message);
+      this.showCheckStatus(message, checkMood({ marked: true, wrong: false, warnings: total.warnings }));
       return;
     }
 
@@ -4369,13 +4370,22 @@ export class MosaicApp {
     const actual = game.cellAt(first);
     const wanted = game.puzzle.solution[first] === 1 ? 'filled' : 'clear';
     const message = `Row ${row}, column ${column} is wrong. It is ${stateName(actual)}, but it should be ${wanted}.`;
-    this.showCheckStatus(message);
+    this.showCheckStatus(message, checkMood({ marked: true, wrong: true, warnings: total.warnings }));
     this.focusCell(first);
   }
 
-  private showCheckStatus(message: string): void {
+  /**
+   * Shows what a check found. The words are the message, and all a screen reader is given; the tiny cat
+   * face beside them (pleased, calm, or ears back) is decoration.
+   */
+  private showCheckStatus(message: string, mood: CheckMood): void {
+    const face = document.createElement('span');
+    face.className = 'check-face';
+    face.dataset.mood = mood;
+    face.setAttribute('aria-hidden', 'true');
+    face.innerHTML = checkFaceSvg(mood, this.helper.paint);
     this.checkStatus.hidden = false;
-    this.checkStatus.textContent = message;
+    this.checkStatus.replaceChildren(face, message);
     this.checkButton.setAttribute('aria-expanded', 'true');
     this.announce(message);
   }
