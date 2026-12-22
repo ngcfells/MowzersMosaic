@@ -833,6 +833,28 @@
               Credits
             </button>
           </div>
+          <div class="developer-view">
+            <label class="developer-row" for="developer-toggle">
+              <span>Developer View</span>
+              <input id="developer-toggle" type="checkbox" />
+            </label>
+            <form id="developer-form" class="developer-form" novalidate hidden>
+              <label for="developer-code">Enter the four-digit code</label>
+              <div class="developer-code-row">
+                <input
+                  id="developer-code"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="4"
+                  autocomplete="off"
+                  enterkeyhint="done"
+                  aria-describedby="developer-status"
+                />
+                <button class="button secondary small" type="submit">Turn on</button>
+              </div>
+            </form>
+            <p id="developer-status" class="field-help" role="status"></p>
+          </div>
         </details>
       </div>
 

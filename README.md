@@ -42,6 +42,8 @@ The Settings screen shows the offline status and the install steps for the curre
 
 **Check for updates** in Settings asks the live site on GitHub Pages for its `version.json`, past every cache. If the site has a newer build, the service worker downloads it and the app restarts into it; the current puzzle is saved first and comes back. The result is bold green when you have the latest build, and bold amber while a new build downloads. Each build is stamped with its commit (`versionStamp()` in `vite.config.ts`), which also goes into `sw.js` so every deploy installs a new worker.
 
+**Developer View**, under Check for updates, is for looking the game over. It asks for a code (in `src/ui/developer-view.ts`). While it is on, the corner icon plays every animation by number instead of opening About, and the puzzle packs show all their pictures, solved or not.
+
 To install on a phone, tablet or another computer, serve the built `dist/` folder over HTTPS. Service workers and PWA installation require HTTPS; localhost is the exception for testing. Any static host works, because the app has no server code, and all paths are relative, so it runs at a site root or in a sub-folder.
 
 The live copy is at <https://ngcfells.github.io/MowzersMosaic/>. GitHub Pages serves the built site from the `gh-pages` branch. Run `bun run deploy` from `main` with every change committed and pushed. It runs the unit tests, builds the site and pushes that branch from this machine. The repo has no deploy workflow; GitHub's own Pages builder publishes the branch. Run the browser tests with `bun run a11y`.

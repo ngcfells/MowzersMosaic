@@ -118,7 +118,8 @@ import { Tour } from './tour';
 import { BoardZoom } from './board-zoom';
 import { ThemeEditor } from './theme-editor';
 import { rememberBottomRoom } from './bottom-room';
-import { TOUR_PICTURE, startAnimationTour, tourIsOn, type TourStop } from './animation-tour';
+import { TOUR_PICTURE, createAnimationTour, type AnimationTour, type TourStop } from './animation-tour';
+import { DeveloperView } from './developer-view';
 import { planCatParade, playCatParade } from './cat-parade';
 import { playWinEffect, type CelebrationContext } from './celebrations';
 import { catHeadSvg } from './pets';
@@ -757,6 +758,7 @@ export class MosaicApp {
   private readonly packBlurb = byId<HTMLParagraphElement>('pack-blurb');
   private readonly packProgress = byId<HTMLElement>('pack-progress');
   private readonly packPictures = byId<HTMLDivElement>('pack-pictures');
+  private developerView!: DeveloperView;
   private readonly packNextButton = byId<HTMLButtonElement>('pack-next');
   // Empty until a pack is chosen, so the menu opens on the first pack shown (the holiday pack while its theme is on).
   private selectedPackId = '';
@@ -1097,6 +1099,40 @@ export class MosaicApp {
     }
   }
 
+  /** The corner icon opens About, or plays the next animation (animation-tour.ts) in Developer View. */
+  private wireDeveloperView(): void {
+    const aboutLabel = this.aboutButton.getAttribute('aria-label') ?? '';
+    let tour: AnimationTour | null = null;
+    const apply = (on: boolean) => {
+      this.aboutButton.setAttribute('aria-label', on ? 'Next animation' : aboutLabel);
+      if (on) this.aboutButton.removeAttribute('aria-haspopup');
+      else this.aboutButton.setAttribute('aria-haspopup', 'dialog');
+      if (!on) tour?.close();
+    };
+    this.developerView = new DeveloperView(
+      {
+        toggle: byId<HTMLInputElement>('developer-toggle'),
+        form: byId<HTMLFormElement>('developer-form'),
+        code: byId<HTMLInputElement>('developer-code'),
+        status: byId<HTMLElement>('developer-status'),
+      },
+      apply,
+    );
+    apply(this.developerView.isOn());
+    this.settingsDialog.addEventListener('close', () => this.developerView.closeQuestion());
+    this.aboutButton.addEventListener('click', () => {
+      if (!this.developerView.isOn()) {
+        this.openDialog(this.aboutDialog, '#about-title');
+        return;
+      }
+      tour ??= createAnimationTour(document.querySelector<HTMLElement>('.brand-copy')!, {
+        play: (stop) => this.previewAnimation(stop),
+        stop: () => this.clearPreview(),
+      });
+      tour.next();
+    });
+  }
+
   private wireDialogs(): void {
     const dialogs = Array.from(document.querySelectorAll<HTMLDialogElement>('dialog'));
     for (const dialog of dialogs) {
@@ -1128,17 +1164,7 @@ export class MosaicApp {
       });
     }
 
-    // Animation tour (see TOUR_ON): the icon plays the next animation instead of opening About.
-    if (tourIsOn()) {
-      startAnimationTour(this.aboutButton, document.querySelector<HTMLElement>('.brand-copy')!, {
-        play: (stop) => this.previewAnimation(stop),
-        stop: () => this.clearPreview(),
-      });
-    } else {
-      this.aboutButton.addEventListener('click', () =>
-        this.openDialog(this.aboutDialog, '#about-title'),
-      );
-    }
+    this.wireDeveloperView();
     this.aboutExit.addEventListener('click', () => this.exitGame());
     this.goodbyeBack.addEventListener('click', () => this.leaveGoodbye());
     this.goodbyeScreen.addEventListener('keydown', (event) => {
@@ -4827,7 +4853,9 @@ export class MosaicApp {
       this.packNextButton.textContent = `Play puzzle ${pictureNumber(pack, next.id) ?? 1}`;
     }
     this.packPictures.replaceChildren();
-    // An unsolved picture shows only its number: its drawing and name stay hidden until it is solved.
+    // An unsolved picture shows only its number: its drawing and name stay hidden until it is solved, or for
+    // Developer View. The counts and the solved state are the player's own either way.
+    const showAll = this.developerView.isOn();
     pack.pictures.forEach((picture, index) => {
       const number = index + 1;
       const done = isPictureComplete(pack.id, picture.id, saved);
@@ -4840,12 +4868,12 @@ export class MosaicApp {
         'aria-label',
         done
           ? `Puzzle ${number}, ${picture.name}, solved. Play it again.`
-          : `Puzzle ${number}, not solved. Start it.`,
+          : `Puzzle ${number}${showAll ? `, ${picture.name}` : ''}, not solved. Start it.`,
       );
       const label = document.createElement('span');
       label.className = 'pack-name';
       label.setAttribute('aria-hidden', 'true');
-      if (done) {
+      if (done || showAll) {
         label.textContent = picture.name;
         button.append(this.pictureMark(picture), label);
       } else {

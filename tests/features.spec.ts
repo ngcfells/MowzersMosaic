@@ -1891,13 +1891,93 @@ test('Play holds the play controls, and Accessibility starts closed', async ({
   await expect(page.locator('#motion-toggle')).toBeVisible();
 });
 
+test('Developer View asks for its code, then shows every pack picture and gives the icon to the animations', { tag: '@phone' }, async ({ page }) => {
+  await openGame(page);
+  const icon = page.locator('#about-button');
+  const toggle = page.locator('#developer-toggle');
+  const code = page.locator('#developer-code');
+  const status = page.locator('#developer-status');
+  const openUpdates = async () => {
+    await page.locator('#settings-button').click();
+    await openSettingsSection(page, 'settings-app-title');
+  };
+  const openNature = async () => {
+    await clickMenuItem(page, 'packs-button');
+    await page.locator('#pack-list [data-pack="nature"]').click();
+  };
+  const hidden = page.locator('#pack-pictures .pack-mark-blank');
+  await expect(icon).not.toHaveAttribute('aria-label', 'Next animation');
+  await openNature();
+  await expect(hidden).toHaveCount(12);
+  await page.keyboard.press('Escape');
+
+  // Under Check for updates. The box stays clear until the code is right.
+  await openUpdates();
+  const update = (await page.locator('#update-button').boundingBox())!;
+  expect((await toggle.boundingBox())!.y).toBeGreaterThan(update.y + update.height);
+  await toggle.click();
+  await expect(code).toBeFocused();
+  await expect(toggle).not.toBeChecked();
+  await code.fill('1234');
+  await code.press('Enter');
+  await expect(status).toHaveText('That code is not right.');
+  await expect(toggle).not.toBeChecked();
+  const results = await new AxeBuilder({ page }).include('.developer-view').analyze();
+  expect(results.violations).toEqual([]);
+  await code.fill('2018');
+  await page.getByRole('button', { name: 'Turn on' }).click();
+  await expect(toggle).toBeChecked();
+  await expect(code).toBeHidden();
+  await expect(status).toHaveText('Developer View is on.');
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  // Every picture shows, and none of them counts as solved. It is still on after a reload.
+  await page.reload();
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  await openNature();
+  await expect(hidden).toHaveCount(0);
+  await expect(page.locator('#pack-pictures .pack-picture')).toHaveCount(12);
+  await expect(page.locator('#pack-pictures [data-solved="true"]')).toHaveCount(0);
+  await expect(page.locator('#pack-pictures')).toContainText('Pine tree');
+  await expect(page.locator('#pack-progress')).toHaveText('0 of 12 solved.');
+  // No name in any pack breaks inside a word.
+  const broken = await page.evaluate(() => {
+    const names: string[] = [];
+    for (const pack of document.querySelectorAll<HTMLElement>('#pack-list [data-pack]')) {
+      pack.click();
+      for (const name of document.querySelectorAll<HTMLElement>('#pack-pictures .pack-name')) {
+        name.style.overflowWrap = 'normal';
+        if (name.scrollWidth > name.clientWidth) names.push(name.textContent ?? '');
+      }
+    }
+    return names;
+  });
+  expect(broken).toEqual([]);
+  await page.keyboard.press('Escape');
+  await icon.click();
+  await expect(page.locator('.animation-tour-title')).toBeVisible();
+  await expect(page.locator('#about-dialog')).toBeHidden();
+  await page.getByRole('button', { name: 'Close the animation tour' }).click();
+
+  // Off again, with no code: the icon opens About and the pictures hide.
+  await openUpdates();
+  await expect(toggle).toBeChecked();
+  await toggle.click();
+  await expect(toggle).not.toBeChecked();
+  await expect(code).toBeHidden();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await openNature();
+  await expect(hidden).toHaveCount(12);
+  await page.keyboard.press('Escape');
+  await icon.click();
+  await expect(page.locator('#about-dialog')).toBeVisible();
+});
+
 test('the animation tour numbers every animation and leaves the board alone', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  // On here whatever TOUR_ON says, so the tour keeps working between reviews.
-  await page.addInitScript(() => {
-    (window as { mowzerTour?: boolean }).mowzerTour = true;
-  });
+  // The tour is part of Developer View.
+  await page.addInitScript(() => localStorage.setItem('mosaic-plus-developer-view-v1', 'true'));
   await openGame(page);
   await page.locator('.cell[data-index="3"]').click();
   const before = await readPuzzle(page);
@@ -1941,10 +2021,6 @@ test('the animation tour numbers every animation and leaves the board alone', as
 });
 
 test('the tile icon opens About, with a note, Exit game and Close', async ({ page }) => {
-  // Off here whatever TOUR_ON says: the animation tour borrows the icon.
-  await page.addInitScript(() => {
-    (window as { mowzerTour?: boolean }).mowzerTour = false;
-  });
   await openGame(page);
   const about = page.locator('#about-button');
   await about.click();

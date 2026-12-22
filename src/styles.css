@@ -1286,6 +1286,54 @@ dialog[open] {
   font-size: 1rem;
 }
 
+/* Developer View, under the update buttons: a plain box, and its code question when it is asked. */
+.developer-view {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.developer-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.developer-row input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.developer-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.developer-code-row .button {
+  flex: none;
+  white-space: nowrap;
+}
+
+.developer-code-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.developer-code-row input[type='text'] {
+  width: 6.5rem;
+  letter-spacing: 0.2em;
+}
+
 /* The update result stands out: green for the latest build, amber while downloading. */
 #update-status[data-state='latest'] {
   color: var(--update-latest, #157f3c);
@@ -3385,6 +3433,8 @@ input[type='color']::-moz-color-swatch {
 }
 
 .pack-name {
+  /* The name may run over the tile's padding: the longest words need it. */
+  margin-inline: -5px;
   overflow-wrap: anywhere;
   font-size: 0.8rem;
   font-weight: 700;
@@ -3417,6 +3467,17 @@ input[type='color']::-moz-color-swatch {
   .pack-choice {
     flex: none;
     white-space: nowrap;
+  }
+
+  /* Room for the longest name of a solved picture without breaking a word. */
+  .pack-pictures {
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    gap: 6px;
+  }
+
+  .pack-name {
+    font-size: 0.72rem;
+    letter-spacing: -0.03em;
   }
 }
 

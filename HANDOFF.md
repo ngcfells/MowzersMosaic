@@ -1,5 +1,14 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
+## Latest on 2026-12-22: Developer View (owner)
+
+- Settings, About and updates, under Check for updates: a "Developer View" box that asks for a four-digit code (2018).
+  Kept in `mosaic-plus-developer-view-v1`; off again needs no code. All in `src/ui/developer-view.ts`; the owner will add
+  more to it: ask `this.developerView.isOn()` in app.ts. The code is in the page, so it is a latch, not a lock.
+- So far it moves the animation tour onto the corner icon (About for everyone else) and shows every pack picture with
+  its name. Solved counts stay the player's own.
+- Test: "Developer View asks for its code" (both screen sizes).
+
 ## Latest on 2026-12-22: the win sheet in two columns (owner's sketch)
 
 - Every win sheet (regular, daily, pack, finished pack) keeps to one grid, `.win-report` in `index.html` and
@@ -21,7 +30,7 @@
 ## Latest on 2026-12-22: twelve pictures a pack, and a question after a finished pack
 
 - **Packs:** every pack (Holiday too) has twelve pictures; the two new ones of each are appended so saved progress
-  and numbering keep. Tiles show six to a row. New: Oak tree, Cattail; Turtle, Horse; Apple, Avocado; Padlock,
+  and numbering keep. Tiles show six to a row, three or four on a phone (six broke the names of solved pictures there). New: Oak tree, Cattail; Turtle, Horse; Apple, Avocado; Padlock,
   Television; Hot air balloon, Eiffel Tower; Jersey, Bow and arrow; Metronome, Gramophone; Weather vane, Kite; Moon
   lander, Stars; Coffin, Haunted house; Walking cat, Fishbowl; Mitten, Snow globe. Weakest by the drawers' eye:
   Cattail, Turtle, Horse (reads like a chess knight), Haunted house, Moon lander. Later the same day (owner): Zombie hand went
@@ -225,9 +234,8 @@ already fixed. Compare the screenshot with the release (the bookmark's size is a
 
 **Closed 2026-12-19:** the owner tried the Insane levels on a phone and the waits seemed fine.
 
-**The animation tour stays ON** (owner, 2026-12-20: they want to keep looking at animations): the corner icon plays animations and does not
-open About. Do not turn it off or offer to; wait for the owner to ask. The switch is `TOUR_ON` in `src/ui/animation-tour.ts`. The
-tests set it themselves, so either value passes.
+**The animation tour is in Developer View** (owner, 2026-12-22; it was on for everyone until then): the corner icon opens
+About for players. `TOUR_ON` and `window.mowzerTour` are gone.
 
 **Worm rock** (2026-12-19, `src/ui/worm-rock.ts`, holiday win `reef-tree`): the coral tree is now a tree-shaped coral rock with 12
 Christmas tree worms that duck as the starfish passes and lands, then bloom. It runs 8 s (`REEF_TREE_MS`). `planWormRock` and

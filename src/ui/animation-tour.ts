@@ -1,6 +1,6 @@
 /**
- * A way to look through every animation by number, for the review of them. ON for
- * now: set TOUR_ON to false when the review is over, and the icon opens About again.
+ * A way to look through every animation by number. Part of Developer View (developer-view.ts); without it the icon
+ * opens About.
  *
  * While it is on, the icon in the top corner plays the next animation over the board in play,
  * which is put back as it was. A label over the game's name gives the animation's number, so it
@@ -67,21 +67,19 @@ export const TOUR_PICTURE: Puzzle = {
 
 const PLACE_KEY = 'mosaic-plus-animation-tour';
 
-/** The switch: true gives the corner icon to the tour, false lets it open About. */
-const TOUR_ON: boolean = true;
-
-/** Tests choose either one, whatever the switch says, with window.mowzerTour. */
-export function tourIsOn(): boolean {
-  return (window as { mowzerTour?: boolean }).mowzerTour ?? TOUR_ON;
-}
-
 interface TourHooks {
   /** Plays a stop, and returns why not when it cannot. */
   play: (stop: TourStop) => string | null;
   stop: () => void;
 }
 
-export function startAnimationTour(icon: HTMLElement, name: HTMLElement, hooks: TourHooks): void {
+export interface AnimationTour {
+  /** The icon was pressed: plays the next one. */
+  next: () => void;
+  close: () => void;
+}
+
+export function createAnimationTour(name: HTMLElement, hooks: TourHooks): AnimationTour {
   const label = document.createElement('div');
   label.className = 'animation-tour';
   label.hidden = true;
@@ -133,14 +131,14 @@ export function startAnimationTour(icon: HTMLElement, name: HTMLElement, hooks: 
   const again = button('', '', () => go(place));
   again.className = 'animation-tour-title';
   again.title = 'Play it again';
-  button('×', 'Close the animation tour', () => {
+  const close = () => {
+    if (label.hidden) return;
     label.hidden = true;
     hooks.stop();
-  });
+  };
+  button('×', 'Close the animation tour', close);
 
-  icon.setAttribute('aria-label', 'Next animation');
-  icon.removeAttribute('aria-haspopup');
-  // The first press plays where the tour was left; each one after that moves on.
-  icon.addEventListener('click', () => go(label.hidden ? place : place + 1));
   document.body.append(label);
+  // The first press plays where the tour was left; each one after that moves on.
+  return { next: () => go(label.hidden ? place : place + 1), close };
 }
