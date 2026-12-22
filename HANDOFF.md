@@ -1,5 +1,13 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
+## Latest on 2026-12-22: a bigger sleigh on phones (owner: it was tiny)
+
+- On a phone the sleigh team is about as wide as the screen: 394 px (was 219) on a 375 px phone for a new puzzle, 319
+  each when two cross, 380 (was 190) in the holiday win. Computer sizes are unchanged (420 and 380). `NARROW_TEAM`,
+  `NARROW_CROSSING_TEAM` and `holidayTeamWidth` in `src/ui/holiday.ts`.
+- The new-puzzle flight takes longer on a phone so that it flies no faster (about 5 s, was 3.9): `plan.duration`, no
+  longer always `SLEIGH_MS`.
+
 ## Latest on 2026-12-22: twelve pictures a pack, and a question after a finished pack
 
 - **Packs:** every pack (Holiday too) has twelve pictures; the two new ones of each are appended so saved progress

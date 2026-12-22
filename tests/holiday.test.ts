@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   PRESENT_FALL_MS,
   SLEIGH_MS,
+  holidayTeamWidth,
   planSleighScene,
   sackPoint,
   sleighPoint,
   sleighSoundCues,
 } from '../src/ui/holiday';
-import type { SceneStage } from '../src/ui/scenes';
+import { sceneScale, type SceneStage } from '../src/ui/scenes';
 
 function stage(columns = 8, rows = 10, size = 44): SceneStage {
   const left = 20;
@@ -37,7 +38,7 @@ describe('holiday sleigh scene', () => {
   it('flies across and back, from off screen to off screen', () => {
     for (const seed of [1, 7, 42, 99]) {
       const plan = planSleighScene(stage(), seeded(seed));
-      expect(plan.duration).toBe(SLEIGH_MS);
+      expect(plan.duration).toBeGreaterThanOrEqual(Math.max(...plan.passes.map((pass) => pass.exitAt)));
       expect(plan.passes).toHaveLength(2);
       const [there, back] = plan.passes;
       expect(back!.side).not.toBe(there!.side);
@@ -64,7 +65,7 @@ describe('holiday sleigh scene', () => {
         expect(drop.at).toBeGreaterThanOrEqual(pass.enterAt);
         expect(drop.at).toBeLessThanOrEqual(pass.exitAt);
         expect(drop.landAt).toBe(drop.at + PRESENT_FALL_MS);
-        expect(drop.landAt + 450).toBeLessThanOrEqual(SLEIGH_MS);
+        expect(drop.landAt + 450).toBeLessThanOrEqual(plan.duration);
         // It leaves from the sack, above the tile it lands on.
         const sack = sackPoint(pass, drop.at);
         expect(drop.from.x).toBeCloseTo(sack.x, 5);
@@ -77,6 +78,38 @@ describe('holiday sleigh scene', () => {
         }
       }
     }
+  });
+
+  it('is as wide as a phone, at every board size, and still drops its presents', () => {
+    // A phone 375 wide: Small, Medium, Large and Extra large.
+    for (const [columns, rows] of [[6, 10], [8, 13], [10, 16], [12, 19]] as const) {
+      const phone = {
+        ...stage(columns, rows, 340 / columns),
+        view: { width: 375, height: 812 },
+        scale: sceneScale(columns),
+      };
+      for (const seed of [3, 11, 58, 2024]) {
+        const plan = planSleighScene(phone, seeded(seed));
+        expect(plan.passes[0]!.width).toBeGreaterThanOrEqual(345);
+        expect(plan.passes[0]!.width).toBeLessThanOrEqual(400);
+        expect(plan.drops.length).toBeGreaterThanOrEqual(3);
+        const crossing = planSleighScene(phone, seeded(seed), 'crossing');
+        expect(crossing.passes[0]!.width).toBeGreaterThanOrEqual(280);
+        expect(crossing.drops.length).toBeGreaterThanOrEqual(3);
+      }
+    }
+    expect(holidayTeamWidth({ width: 375, height: 812 })).toBe(380);
+  });
+
+  it('keeps its size and its time on a computer', () => {
+    const wide = { ...stage(10, 16, 48), view: { width: 1280, height: 960 }, scale: 1 };
+    wide.table = { left: 26, right: 1254, top: 68, bottom: 875 };
+    const plan = planSleighScene(wide, seeded(7));
+    expect(plan.passes[0]!.width).toBe(420);
+    expect(plan.duration).toBe(SLEIGH_MS);
+    expect(holidayTeamWidth({ width: 1280, height: 960 })).toBe(380);
+    // A phone on its side has no height for a bigger one.
+    expect(holidayTeamWidth({ width: 812, height: 375 })).toBeLessThanOrEqual(375);
   });
 
   it('lands each present with a thud', () => {

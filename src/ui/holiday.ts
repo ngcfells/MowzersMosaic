@@ -34,6 +34,12 @@ const SLEIGH_ASPECT = 90 / 300;
 const SACK_AT = 22 / 300;
 
 export const SLEIGH_MS = 3900;
+/**
+ * The team is a long, low drawing, so on a phone it is as wide as the screen (owner, 2026-12-22: it was tiny there).
+ * It flies from edge to edge, so it needs no room beside it. Each of two crossing sleighs is a little smaller.
+ */
+const NARROW_TEAM = 1.05;
+const NARROW_CROSSING_TEAM = 0.85;
 const PASS_MS = 1750;
 const SECOND_PASS_AT = 1900;
 const CROSSING_PASS_MS = 2900;
@@ -121,11 +127,18 @@ export function planSleighScene(
   // Two sleighs that cross are smaller and slower, so both can be followed.
   const crossing = variant === 'crossing';
   const scale = scaleOf(stage);
-  const teamWidth = Math.min(
+  const boardWidth = Math.min(
     view.width * 0.9,
     clampTo(width * (crossing ? 0.5 : 0.62) * scale, (crossing ? 160 : 190) * scale, 420 * scale),
   );
-  const passMs = crossing ? CROSSING_PASS_MS : PASS_MS;
+  const teamWidth = Math.max(
+    boardWidth,
+    Math.min(view.width * (crossing ? NARROW_CROSSING_TEAM : NARROW_TEAM), (crossing ? 340 : 420) * scale),
+  );
+  // A longer team has further to go to clear the screen: it takes longer over it, so it flies no faster.
+  const pace = (view.width + teamWidth * 1.1) / (view.width + boardWidth * 1.1);
+  const duration = Math.round(SLEIGH_MS * pace);
+  const passMs = Math.round((crossing ? CROSSING_PASS_MS : PASS_MS) * pace);
   const first: 'left' | 'right' = random() < 0.5 ? 'left' : 'right';
   const passes = [
     passAcross(first, teamWidth, table.top + height * 0.08, height * 0.08, 0, passMs, view),
@@ -134,7 +147,7 @@ export function planSleighScene(
       teamWidth,
       table.top + height * 0.42,
       height * 0.1,
-      crossing ? CROSSING_SECOND_AT : SECOND_PASS_AT,
+      Math.round((crossing ? CROSSING_SECOND_AT : SECOND_PASS_AT) * pace),
       passMs,
       view,
     ),
@@ -172,7 +185,7 @@ export function planSleighScene(
       const releaseX = pick.tile.x - speed * PRESENT_FALL_MS * CARRY;
       const at = Math.round(pass.enterAt + (releaseX - pass.fromX - sackOffset) / speed);
       const landAt = at + PRESENT_FALL_MS;
-      if (at < pass.enterAt || at > pass.exitAt || landAt > SLEIGH_MS - 450) continue;
+      if (at < pass.enterAt || at > pass.exitAt || landAt > duration - 450) continue;
       taken.add(pick.index);
       let neighbour = -1;
       let nearest = Infinity;
@@ -196,7 +209,7 @@ export function planSleighScene(
       });
     }
   }
-  return { variant, duration: SLEIGH_MS, passes, drops };
+  return { variant, duration, passes, drops };
 }
 
 /* ------------------------------------------------------------------ drawing */
@@ -496,6 +509,11 @@ function hangLights(layer: HTMLElement, view: Size, random: Random, audio?: Orna
   });
 }
 
+/** The team's width in the holiday win: the whole screen's on a phone, unless it is on its side and has no height. */
+export function holidayTeamWidth(view: Size): number {
+  return Math.max(clampTo(view.width * 0.42, 190, 380), Math.min(view.width * NARROW_TEAM, view.height, 380));
+}
+
 /** How long the holiday win effect runs. */
 export const HOLIDAY_WIN_MS = 7600;
 
@@ -520,7 +538,7 @@ export function playHolidayWin(
     hangLights(layer, view, random, audio);
     return;
   }
-  const width = clampTo(view.width * 0.42, 190, 380);
+  const width = holidayTeamWidth(view);
   const first: 'left' | 'right' = random() < 0.5 ? 'left' : 'right';
   flyPass(layer, passAcross(first, width, view.height * 0.14, view.height * 0.06, 300, 2900, view), true);
   flyPass(
