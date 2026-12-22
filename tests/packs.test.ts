@@ -9,6 +9,7 @@ import {
   nextUnsolved,
   pictureBoard,
   pictureNumber,
+  shownPacks,
   type PuzzlePack,
 } from '../src/game/packs';
 import { levelForReport } from '../src/game/premium';
@@ -46,6 +47,29 @@ describe('puzzle packs', () => {
     expect(new Set(pictures.map((picture) => picture.id)).size).toBe(pictures.length);
     expect(new Set(pictures.map((picture) => picture.name.toLowerCase())).size).toBe(pictures.length);
     expect(new Set(pictures.map((picture) => picture.rows.join('/'))).size).toBe(pictures.length);
+  });
+
+  it('has the Cats pack last in the menu, with its ten pictures in order', () => {
+    const cats = findPack('cats');
+    expect(cats?.name).toBe('Cats');
+    expect(cats?.pictures.map((picture) => picture.name)).toEqual([
+      'Paw print',
+      'Cat face',
+      'Ball of yarn',
+      'Sitting cat',
+      'Fish bone',
+      'Cat loaf',
+      'Clockwork mouse',
+      'Cat in a box',
+      'Scratching post',
+      'Sleeping cat',
+    ]);
+    expect(PUZZLE_PACKS.at(-1)?.id).toBe('cats');
+    // Eleven everyday packs; the Holiday pack goes in front of them while its theme is on.
+    expect(shownPacks(false).map((pack) => pack.id)).toEqual(PUZZLE_PACKS.map((pack) => pack.id));
+    expect(shownPacks(false)).toHaveLength(11);
+    expect(shownPacks(true)).toHaveLength(12);
+    expect(shownPacks(true)[0]?.id).toBe('holiday');
   });
 
   it('matches finished pictures by pack and picture', () => {

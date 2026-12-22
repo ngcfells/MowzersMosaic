@@ -7,6 +7,7 @@ import { sfc32, type Random } from './random';
 import { buildNeighborhoods, type Neighborhoods } from './solver';
 import type { Puzzle } from './types';
 import { ANIMALS } from './packs/animals';
+import { CATS } from './packs/cats';
 import { FOOD } from './packs/food';
 import { HOLIDAY } from './packs/holiday';
 import { HOME } from './packs/home';
@@ -22,8 +23,9 @@ import type { PackPicture, PuzzlePack } from './packs/types';
 export type { PackPicture, PuzzlePack } from './packs/types';
 
 /**
- * The everyday packs, each with ten 10x16 pictures. No pack is paused: Space and Spooky, the last two, were redrawn
- * from their old 10x10 pictures on 2026-12-21. A pack's pictures must all pass tests/packs.test.ts.
+ * The everyday packs, each with ten 10x16 pictures. No pack is paused: Space and Spooky were redrawn from their old
+ * 10x10 pictures on 2026-12-21, and Cats, the last, was added the same day. A pack's pictures must all pass
+ * tests/packs.test.ts.
  */
 export const PUZZLE_PACKS: readonly PuzzlePack[] = [
   NATURE,
@@ -36,6 +38,7 @@ export const PUZZLE_PACKS: readonly PuzzlePack[] = [
   WEATHER,
   SPACE,
   SPOOKY,
+  CATS,
 ];
 
 /** Packs that show only while Holiday 2026 Theming is on. */
