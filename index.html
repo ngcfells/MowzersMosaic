@@ -1507,53 +1507,59 @@
           <span class="win-trophy icon-slot" data-icon="trophy" aria-hidden="true"></span>
           <span class="win-cat" aria-hidden="true"></span>
         </span>
-        <div class="win-copy">
-          <p class="eyebrow">Every clue is met</p>
-          <div class="win-title-row">
-            <h2 id="win-title">Puzzle complete</h2>
-            <span class="win-cat" aria-hidden="true"></span>
+        <div class="win-body">
+          <div class="win-copy">
+            <div class="win-title-row">
+              <h2 id="win-title">Puzzle complete</h2>
+              <span class="win-cat" aria-hidden="true"></span>
+            </div>
+            <p id="win-description" class="win-description">
+              You cleared the mosaic. Take a quiet bow.
+            </p>
+            <p id="win-pack-done" class="win-pack-done" hidden></p>
           </div>
-          <p id="win-description" class="win-description">
-            You cleared the mosaic. Take a quiet bow.
-          </p>
-          <p id="win-pack-done" class="win-pack-done" hidden></p>
-          <p id="win-detail" class="win-detail"></p>
-          <div id="win-score-panel" class="win-score-panel">
-            <p class="win-time">Your time: <strong id="win-time">—</strong></p>
-            <p id="win-help" class="win-time">Hints: <strong>0</strong> · Checks: <strong>0</strong></p>
-            <form id="score-form" class="score-form" novalidate hidden>
-              <label for="score-name">Name or handle</label>
-              <div class="score-form-row">
-                <input
-                  id="score-name"
-                  name="score-name"
-                  type="text"
-                  maxlength="24"
-                  autocomplete="nickname"
-                  enterkeyhint="done"
-                  aria-describedby="score-status win-score-note"
-                />
-                <button id="score-save-button" class="button primary small" type="submit">
-                  Save score
-                </button>
+          <div class="win-report">
+            <p id="win-detail" class="win-detail"></p>
+            <button id="play-again-button" class="button secondary" type="button">Play Again</button>
+            <div id="win-score-panel" class="win-score-panel">
+              <div class="win-times">
+                <p class="win-time">Your time: <strong id="win-time">—</strong></p>
+                <p id="win-help" class="win-time">Hints: <strong>0</strong> · Checks: <strong>0</strong></p>
               </div>
-              <p id="score-status" class="field-help" role="status"></p>
-            </form>
-            <p id="win-score-note" class="field-help"></p>
+              <form id="score-form" class="score-form" novalidate hidden>
+                <div class="score-form-row">
+                  <input
+                    id="score-name"
+                    name="score-name"
+                    type="text"
+                    maxlength="24"
+                    placeholder="Name or handle"
+                    aria-label="Name or handle"
+                    autocomplete="nickname"
+                    enterkeyhint="done"
+                    aria-describedby="score-status win-score-note"
+                  />
+                  <button id="score-save-button" class="button primary" type="submit">
+                    Save score
+                  </button>
+                </div>
+                <p id="score-status" class="field-help" role="status"></p>
+              </form>
+              <p id="win-score-note" class="field-help"></p>
+            </div>
+            <div class="win-actions">
+              <button id="win-other-pack-button" class="button secondary" type="button" hidden>
+                Select another pack
+              </button>
+              <button id="win-pack-again-button" class="button secondary" type="button" hidden>
+                Play pack again
+              </button>
+              <button id="win-choose-layout-button" class="button secondary" type="button">
+                Choose puzzle
+              </button>
+              <button id="win-new-game-button" class="button primary" type="button">New puzzle</button>
+            </div>
           </div>
-        </div>
-        <div class="win-actions">
-          <button id="play-again-button" class="button secondary" type="button">Play Again</button>
-          <button id="win-new-game-button" class="button primary" type="button">New puzzle</button>
-          <button id="win-other-pack-button" class="button secondary" type="button" hidden>
-            Select another pack
-          </button>
-          <button id="win-pack-again-button" class="button secondary" type="button" hidden>
-            Play pack again
-          </button>
-          <button id="win-choose-layout-button" class="button secondary" type="button" hidden>
-            Choose puzzle
-          </button>
         </div>
       </div>
     </dialog>

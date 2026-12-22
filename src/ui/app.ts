@@ -5577,10 +5577,11 @@ export class MosaicApp {
     const name = puzzle.daily
       ? `Daily mosaic · ${puzzle.daily}`
       : this.boardName(puzzle);
+    // The size and the count each stay on one line when the row breaks on a phone.
     const parts = [
       name,
-      `${puzzle.width} × ${puzzle.height}`,
-      `${clueCount} ${plural(clueCount, 'clue', 'clues')}`,
+      `${puzzle.width}\u00a0×\u00a0${puzzle.height}`,
+      `${clueCount}\u00a0${plural(clueCount, 'clue', 'clues')}`,
     ];
     this.winDetail.textContent = this.packReveal(puzzle) + parts.join(' · ');
     // The help used, under the time (owner, 2026-12-21: no Logic score, which could never compare fairly).
@@ -5631,7 +5632,6 @@ export class MosaicApp {
     this.winPackAgainButton.hidden = !packDone;
     this.playAgainButton.textContent = daily ? 'Play daily again' : 'Play Again';
     // New puzzle (or Next puzzle) is the highlighted button on every win, never Play Again (owner, 2026-12-21).
-    this.winChooseLayoutButton.hidden = !daily && !packDone;
     this.refreshNewPuzzleLabels();
   }
 

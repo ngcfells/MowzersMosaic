@@ -113,6 +113,38 @@ test('Play Again reloads the exact same board with the new-puzzle animation', as
   await expect(page.locator('#win-dialog')).toBeHidden();
 });
 
+test('the win sheet keeps its buttons in two columns', { tag: '@phone' }, async ({ page }) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
+  await page.locator('#high-scores-toggle').check();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await solveBoard(page);
+
+  await expect(page.locator('#win-dialog')).not.toContainText('Every clue is met');
+  const name = page.locator('#score-name');
+  await expect(name).toHaveAttribute('placeholder', 'Name or handle');
+  await expect(page.locator('#score-form label')).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Name or handle' })).toBeVisible();
+
+  const box = async (id: string) => (await page.locator(id).boundingBox())!;
+  const time = await box('#win-time');
+  const again = await box('#play-again-button');
+  const input = await box('#score-name');
+  const save = await box('#score-save-button');
+  const choose = await box('#win-choose-layout-button');
+  const next = await box('#win-new-game-button');
+  // Right: Play Again over Save score over New puzzle. Left: the time, the name, Choose puzzle.
+  for (const button of [save, next]) expect(Math.abs(button.x - again.x)).toBeLessThan(2);
+  expect(Math.abs(choose.x - input.x)).toBeLessThan(2);
+  expect(time.x + time.width).toBeLessThanOrEqual(again.x);
+  expect(again.y + again.height).toBeLessThanOrEqual(save.y);
+  expect(save.y + save.height).toBeLessThanOrEqual(next.y);
+  expect(Math.abs(input.y - save.y)).toBeLessThan(3);
+  expect(Math.abs(choose.y - next.y)).toBeLessThan(3);
+  expect(choose.x + choose.width).toBeLessThanOrEqual(next.x);
+});
+
 test('New puzzle on the win sheet starts a new board of the same size with the new-puzzle animation', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
@@ -1298,7 +1330,7 @@ test('an unfinished pack shows no pack notice on the win sheet', async ({ page }
   await expect(page.locator('#celebration-layer .parade-cat')).toHaveCount(0);
   await expect(page.locator('#win-other-pack-button')).toBeHidden();
   await expect(page.locator('#win-pack-again-button')).toBeHidden();
-  await expect(page.locator('#win-choose-layout-button')).toBeHidden();
+  await expect(page.locator('#win-choose-layout-button')).toBeVisible();
 });
 
 test('the puzzle menu pairs any size with any level and remembers both', async ({ page }) => {

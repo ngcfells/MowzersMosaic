@@ -1,5 +1,15 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
+## Latest on 2026-12-22: the win sheet in two columns (owner's sketch)
+
+- Every win sheet (regular, daily, pack, finished pack) keeps to one grid, `.win-report` in `index.html` and
+  `styles.css`: the times | Play Again; the name box | Save score; (finished pack: Select another pack | Play pack
+  again); Choose puzzle | New puzzle. Only the words differ (Play daily again, Next puzzle). With High scores off, the
+  board's own line stands beside Play Again.
+- "Every clue is met" is gone from the sheet. "Name or handle" is the box's placeholder (and its `aria-label`), so it
+  goes once there is a name; a saved name is filled in as before. Choose puzzle now shows on every win.
+- Test: "the win sheet keeps its buttons in two columns" (both screen sizes).
+
 ## Latest on 2026-12-22: a bigger sleigh on phones (owner: it was tiny)
 
 - On a phone the sleigh team is about as wide as the screen: 394 px (was 219) on a 375 px phone for a new puzzle, 319
