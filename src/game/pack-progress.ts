@@ -30,12 +30,15 @@ export function isPictureComplete(
   return saved.includes(pictureKey(packId, pictureId));
 }
 
+/**
+ * How many of a pack's pictures are solved. Only pictures it still has count: one that was replaced or moved to another
+ * pack leaves its key behind, and must not finish the pack for a picture the player has not seen.
+ */
 export function countPackComplete(
-  packId: string,
+  pack: { id: string; pictures: readonly { id: string }[] },
   saved: readonly string[] = readSaved(),
 ): number {
-  const prefix = `${packId}/`;
-  return saved.filter((key) => key.startsWith(prefix)).length;
+  return pack.pictures.filter((picture) => isPictureComplete(pack.id, picture.id, saved)).length;
 }
 
 /** Adds one finished picture. It keeps the list clean if a picture repeats. */

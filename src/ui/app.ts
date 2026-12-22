@@ -4803,7 +4803,7 @@ export class MosaicApp {
     const saved = loadPackProgress();
     this.packList.replaceChildren();
     for (const pack of shownPacks(this.settings.holidayTheme)) {
-      const done = countPackComplete(pack.id, saved);
+      const done = countPackComplete(pack, saved);
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'pack-choice';
@@ -4824,7 +4824,7 @@ export class MosaicApp {
     if (!pack) return;
     this.selectedPackId = pack.id;
     const saved = loadPackProgress();
-    const complete = countPackComplete(pack.id, saved);
+    const complete = countPackComplete(pack, saved);
     for (const button of this.packList.querySelectorAll<HTMLButtonElement>('[data-pack]')) {
       button.setAttribute('aria-pressed', String(button.dataset.pack === pack.id));
     }
@@ -5622,7 +5622,7 @@ export class MosaicApp {
   /** The pack of a pack board whose every picture is solved, else undefined. */
   private completedPack(puzzle: Puzzle): PuzzlePack | undefined {
     const pack = puzzle.pack ? findPack(puzzle.pack) : undefined;
-    return pack && countPackComplete(pack.id) >= pack.pictures.length ? pack : undefined;
+    return pack && countPackComplete(pack) >= pack.pictures.length ? pack : undefined;
   }
 
   private updateWinActions(puzzle: Puzzle): void {

@@ -1,5 +1,13 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
+## Latest on 2026-12-22: pack pictures checked for shapes that look rude (owner)
+
+- The owner looked through all 147 (`C:/Users/chris/Documents/mosaic-pack-review`, not in the repo). Changed: Toadstool
+  (foot), Snow globe (a house, not a tree), Rainbow (low and wide), Thermometer became Icicles, Avocado became
+  Hamburger. Judge every new picture by its silhouette alone, small and with no title.
+- Could be better: the snow globe's house is a lump at thumbnail size; the rainbow looks a little like a Wi-Fi sign.
+- `countPackComplete` takes the pack and counts only pictures it still has: a replaced or moved picture left its key.
+
 ## Latest on 2026-12-22: every animation measured against the squares (owner asked for a review)
 
 - `scripts/audit/animation-sizes.mjs` plays all 131 through the animation tour at each board size, phone and computer,

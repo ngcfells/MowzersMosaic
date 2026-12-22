@@ -77,7 +77,11 @@ describe('puzzle packs', () => {
   it('matches finished pictures by pack and picture', () => {
     expect(isPictureComplete('nature', 'tree', [])).toBe(false);
     expect(isPictureComplete('nature', 'tree', ['nature/tree'])).toBe(true);
-    expect(countPackComplete('nature', ['nature/tree', 'space/rocket'])).toBe(1);
+    const weather = findPack('weather')!;
+    const [first, second] = weather.pictures;
+    expect(countPackComplete(weather, [`weather/${first!.id}`, `food/${second!.id}`])).toBe(1);
+    // The thermometer was replaced and the kite moved to Sports: solved long ago, they count for nothing here.
+    expect(countPackComplete(weather, ['weather/thermometer', 'weather/kite', `weather/${second!.id}`])).toBe(1);
     expect(() => markPictureComplete('space', 'rocket')).not.toThrow();
   });
 
@@ -93,8 +97,8 @@ describe('puzzle packs', () => {
       markPictureComplete('nature', 'fox');
       markPictureComplete('food', 'apple');
       clearPackProgress('nature');
-      expect(countPackComplete('nature')).toBe(0);
-      expect(countPackComplete('food')).toBe(1);
+      expect(countPackComplete(findPack('nature')!)).toBe(0);
+      expect(countPackComplete(findPack('food')!)).toBe(1);
     } finally {
       vi.unstubAllGlobals();
     }
