@@ -191,7 +191,7 @@
 
             <div id="generating-overlay" class="generating-overlay" hidden>
               <div class="generating-card" role="status" aria-live="polite">
-                <span class="spinner" aria-hidden="true"></span>
+                <span class="paw-steps" aria-hidden="true"></span>
                 <p class="generating-title">Building your mosaic…</p>
                 <p id="generating-detail" class="generating-detail">Choosing clues…</p>
                 <progress
@@ -1583,8 +1583,9 @@
       </div>
       <div class="dialog-body scores-body">
         <div id="scores-content" class="scores-content"></div>
-        <p id="scores-empty" class="field-help">
-          No scores yet. Finish a puzzle to set the first time.
+        <p id="scores-empty" class="field-help quiet-note">
+          <span class="quiet-cat is-waiting" data-quiet-cat="waiting" aria-hidden="true"></span>
+          <span>No scores yet. Finish a puzzle to set the first time.</span>
         </p>
       </div>
       <div class="dialog-actions">
@@ -1727,8 +1728,9 @@
       </div>
       <div class="dialog-body">
         <div id="gallery-list" class="gallery-grid"></div>
-        <p id="gallery-empty" class="field-help">
-          No finished mosaics yet. Complete a puzzle and it will appear here.
+        <p id="gallery-empty" class="field-help quiet-note">
+          <span class="quiet-cat is-asleep" data-quiet-cat="asleep" aria-hidden="true"></span>
+          <span>No finished mosaics yet. Complete a puzzle and it will appear here.</span>
         </p>
       </div>
       <div class="dialog-actions">

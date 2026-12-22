@@ -819,13 +819,39 @@ main {
   text-align: center;
 }
 
-.spinner {
-  width: 44px;
+/* Paw prints walk across the card while a board is built (src/ui/quiet-cats.ts): each one lights up a
+   step after the one before. With motion reduced all four simply show. */
+.paw-steps {
+  display: block;
+  width: 120px;
   height: 44px;
-  border: 4px solid var(--line);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: spin 900ms linear infinite;
+  color: var(--accent);
+}
+
+.paw-steps svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.paw-step {
+  opacity: 0.2;
+  animation: paw-step 2000ms ease-in-out infinite;
+  animation-delay: calc(var(--step, 0) * 300ms);
+}
+
+@keyframes paw-step {
+  0% {
+    opacity: 0.2;
+  }
+  15%,
+  55% {
+    opacity: 1;
+  }
+  75%,
+  100% {
+    opacity: 0.2;
+  }
 }
 
 .generating-title {
@@ -1309,6 +1335,100 @@ input[type='text'][aria-invalid='true'] {
   margin: 0;
   color: var(--ink-soft);
   font-size: 1rem;
+}
+
+/* A cat keeps an empty screen company (src/ui/quiet-cats.ts). It is decoration: the words beside it
+   are the message, and they keep their own size and colour. */
+.quiet-note {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.quiet-cat {
+  display: block;
+  flex: none;
+  color: var(--ink-soft);
+}
+
+.quiet-cat.is-asleep {
+  width: 92px;
+  height: 55px;
+}
+
+.quiet-cat.is-waiting {
+  width: 46px;
+  height: 59px;
+}
+
+.quiet-cat svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* The sleeping cat breathes and its z's drift off; the waiting cat flicks the tip of its tail now and
+   then. With motion reduced each is a still picture. */
+.cat-breath {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: cat-breathe 3600ms ease-in-out infinite;
+}
+
+.cat-z {
+  animation: cat-zzz 3600ms ease-in-out infinite;
+}
+
+/* Each z half a second behind the one before; the delays are negative so none waits in full view. */
+.cat-z:nth-child(2) {
+  animation-delay: -3100ms;
+}
+
+.cat-z:nth-child(3) {
+  animation-delay: -2600ms;
+}
+
+.quiet-tail {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  animation: quiet-tail 3200ms ease-in-out infinite;
+}
+
+@keyframes cat-breathe {
+  50% {
+    transform: scaleY(1.04);
+  }
+}
+
+@keyframes cat-zzz {
+  0% {
+    opacity: 0;
+    transform: translate(1.5px, 2px);
+  }
+  30%,
+  60% {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-1.5px, -2px);
+  }
+}
+
+@keyframes quiet-tail {
+  0%,
+  58%,
+  100% {
+    transform: rotate(0deg);
+  }
+  72% {
+    transform: rotate(-11deg);
+  }
+  86% {
+    transform: rotate(4deg);
+  }
 }
 
 /* Three choices, one under the other, each as wide as the dialog. */
@@ -2577,12 +2697,6 @@ input[type='color']::-moz-color-swatch {
   overflow: hidden;
 }
 
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 /* Shuffle and win animations live in effects.css. */
 
 @media (max-width: 720px) {
@@ -2868,9 +2982,16 @@ input[type='color']::-moz-color-swatch {
     animation: none;
   }
 
-  .spinner {
+  /* The quiet screens' cats and the paw prints are still pictures. */
+  .cat-breath,
+  .cat-z,
+  .quiet-tail,
+  .paw-step {
     animation: none;
-    border-top-color: var(--line);
+  }
+
+  .paw-step {
+    opacity: 1;
   }
 }
 
@@ -2895,9 +3016,15 @@ input[type='color']::-moz-color-swatch {
   animation: none;
 }
 
-.reduce-motion .spinner {
+.reduce-motion .cat-breath,
+.reduce-motion .cat-z,
+.reduce-motion .quiet-tail,
+.reduce-motion .paw-step {
   animation: none;
-  border-top-color: var(--line);
+}
+
+.reduce-motion .paw-step {
+  opacity: 1;
 }
 
 .hint-panel {

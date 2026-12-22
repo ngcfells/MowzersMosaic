@@ -130,6 +130,7 @@ import type { SoundCue, VoiceCue } from '../audio/engine';
 import { playLeafGust, planLeafGust } from './leaf-gust';
 import { playFishTank, planFishTank } from './fish-tank';
 import { hydrateIcons, setIcon } from './icons';
+import { fillQuietCats, pawStepsSvg } from './quiet-cats';
 import { hasSeenWelcome, markWelcomeSeen } from './welcome';
 import {
   BOOKMARK_ICON_LABELS,
@@ -561,8 +562,9 @@ export class MosaicApp {
     this.overlay.querySelector<HTMLParagraphElement>('.generating-title')!;
   private readonly overlayDetail = byId<HTMLParagraphElement>('generating-detail');
   private readonly overlayProgress = byId<HTMLProgressElement>('generating-progress');
+  /** The paw prints that walk across the card while a board is built. */
   private readonly overlaySpinner =
-    this.overlay.querySelector<HTMLSpanElement>('.spinner')!;
+    this.overlay.querySelector<HTMLSpanElement>('.paw-steps')!;
   private readonly cancelGenerationButton = byId<HTMLButtonElement>('cancel-generation');
   private readonly retryGenerationButton = byId<HTMLButtonElement>('retry-generation');
 
@@ -756,6 +758,7 @@ export class MosaicApp {
     });
 
     hydrateIcons();
+    this.overlaySpinner.innerHTML = pawStepsSvg();
     applyTheme(this.settings.holidayTheme ? HOLIDAY_2026_THEME : this.settings.theme);
     applyMotionPreference(this.settings);
     applyTextSize(this.settings);
@@ -4617,6 +4620,7 @@ export class MosaicApp {
     }
     this.galleryList.replaceChildren(fragment);
     this.galleryEmpty.hidden = entries.length > 0;
+    if (entries.length === 0) fillQuietCats(this.galleryEmpty);
     this.galleryClearButton.disabled = entries.length === 0;
   }
 
@@ -5552,6 +5556,7 @@ export class MosaicApp {
     const groups = scoreGroups(loadScores());
     this.scoresContent.replaceChildren();
     this.scoresEmpty.hidden = groups.length > 0;
+    if (groups.length === 0) fillQuietCats(this.scoresEmpty);
 
     for (const group of groups) {
       const section = document.createElement('section');

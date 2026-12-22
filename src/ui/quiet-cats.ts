@@ -1,0 +1,103 @@
+/**
+ * Cats for the quiet screens: one curled up asleep beside "No finished mosaics yet", one sitting and
+ * waiting beside "No scores yet", and a trail of paw prints while a board is being built. They are
+ * decoration only: every drawing is hidden from screen readers, and the words beside it stay the message.
+ * With motion reduced they are still pictures (the styles see to that). Original artwork, as SVG strings.
+ */
+
+import { catLookFace } from './cat-looks';
+import { CAT_FACES, CREW_BADGES, catCoat, catSitSvg } from './pets';
+
+/** The sitting cat's tail in pets.ts: both of its strokes get a class here, so the tip can swish. */
+const SIT_TAIL = 'd="M38 60 C50 60 50 46 44 42"';
+
+/** A "z" drawn in the corner of a box `size` wide, its top left at (x, y). */
+const zed = (x: number, y: number, size: number, width: number) =>
+  `<path class="cat-z" d="M${x} ${y} h${size} l${-size} ${size} h${size}" stroke-width="${width}"/>`;
+
+/**
+ * A cat curled up fast asleep, head on its paws and tail wrapped round to the front: 100 x 60, lying on
+ * the bottom edge. The `cat-breath` group is its back, which rises and falls; the `cat-z` letters drift
+ * off one after the other. The letters take the colour of the words around them.
+ */
+export function catAsleepSvg(paint: number): string {
+  const coat = catCoat(paint);
+  const line = `stroke="${coat.line}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
+  const foot = coat.muzzle ?? coat.fur;
+  const paw = (x: number, y: number) =>
+    `<ellipse cx="${x}" cy="${y}" rx="6.2" ry="3.4" fill="${foot}" stroke="${coat.line}" stroke-width="1.5"/>` +
+    `<path d="M${x - 1.6} ${y - 0.4} v2.4 M${x + 1.6} ${y - 0.4} v2.4" fill="none" stroke="${coat.line}" stroke-width="0.8" stroke-linecap="round"/>`;
+  const tail = 'M90 44 C97 56 78 56.4 62 54.4 C56 53.6 51 53.6 47 55';
+  return (
+    '<svg viewBox="0 0 100 60" aria-hidden="true" focusable="false">' +
+    '<g class="cat-breath">' +
+    `<path d="M13 53 C5 39 17 18 46 15.5 C73 13 95 27 93 44.5 C93 50 89.5 53 84 53 Z" fill="${coat.fur}" ${line}/>` +
+    (coat.mark
+      ? `<path d="M48 16.6 C47 22 48 26.6 50 31 M59.6 16.6 C59 22 60 26.6 62 31 M70.6 19 C70.6 24 71.6 27.6 73.6 31.6 M80.6 24.6 C81 28 82 30.6 84 33.4" fill="none" stroke="${coat.mark}" stroke-width="3.2" stroke-linecap="round"/>`
+      : '') +
+    `<path d="M67 53 C67 43.6 74 38.6 83 40" fill="none" stroke="${coat.line}" stroke-width="1.6" stroke-linecap="round"/>` +
+    '</g>' +
+    `<path d="${tail}" fill="none" stroke="${coat.line}" stroke-width="7" stroke-linecap="round"/>` +
+    `<path d="${tail}" fill="none" stroke="${coat.fur}" stroke-width="4.6" stroke-linecap="round"/>` +
+    catLookFace(30, 38.5, 14, coat, 'asleep') +
+    paw(22.5, 52.6) +
+    paw(36.5, 53) +
+    '<g class="cat-zzz" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">' +
+    zed(32, 11, 4.6, 1.6) +
+    zed(21.6, 5.4, 6, 1.9) +
+    zed(8.6, 1.6, 7.6, 2.2) +
+    '</g></svg>'
+  );
+}
+
+/** The sitting cat of pets.ts, calm, with its tail marked (`quiet-tail`) so that the tip can swish. 50 x 64. */
+export function catWaitingSvg(paint: number): string {
+  return catSitSvg(paint).replaceAll(`<path ${SIT_TAIL}`, `<path class="quiet-tail" ${SIT_TAIL}`);
+}
+
+/** Where each print of the trail falls, and how it is turned: left foot, right foot, walking to the right. */
+const PAW_STEPS = [
+  [14, 30, -16],
+  [44, 14, 10],
+  [76, 30, -10],
+  [106, 14, 16],
+] as const;
+
+/**
+ * Four paw prints walking off to the right, in place of a spinner: 120 x 44. Each `paw-step` lights up a
+ * moment after the one before (its `--step` says which it is), and they take the colour of their box.
+ */
+export function pawStepsSvg(): string {
+  return (
+    '<svg viewBox="0 0 120 44" aria-hidden="true" focusable="false">' +
+    PAW_STEPS.map(
+      ([x, y, turn], step) =>
+        `<g class="paw-step" style="--step:${step}" transform="translate(${x} ${y}) rotate(${90 + turn}) scale(0.15)" fill="currentColor">${CREW_BADGES.cat.paw}</g>`,
+    ).join('') +
+    '</svg>'
+  );
+}
+
+/** The cats a quiet screen can show, by the name its slot asks for with `data-quiet-cat`. */
+export const QUIET_CATS = {
+  asleep: catAsleepSvg,
+  waiting: catWaitingSvg,
+} as const;
+
+export type QuietCat = keyof typeof QUIET_CATS;
+
+export const isQuietCat = (name: string | undefined): name is QuietCat =>
+  name !== undefined && Object.hasOwn(QUIET_CATS, name);
+
+/** Any one of the cats' coats. */
+export function pickQuietCoat(random: () => number = Math.random): number {
+  return Math.min(CAT_FACES.length - 1, Math.floor(random() * CAT_FACES.length));
+}
+
+/** Draws a cat in every `data-quiet-cat` slot under `root`: a different coat each time the screen opens. */
+export function fillQuietCats(root: ParentNode, random: () => number = Math.random): void {
+  for (const slot of root.querySelectorAll<HTMLElement>('[data-quiet-cat]')) {
+    const name = slot.dataset.quietCat;
+    if (isQuietCat(name)) slot.innerHTML = QUIET_CATS[name](pickQuietCoat(random));
+  }
+}
