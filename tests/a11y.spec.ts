@@ -1656,6 +1656,8 @@ test.describe('touch input', () => {
     });
     await page.locator('#help-button').tap();
     await expect(page.locator('#help-dialog')).toBeVisible();
+    await expect(page.locator('#help-description')).toContainText('You never have to guess.');
+    await expect(page.locator('#help-description')).toBeVisible();
     const portrait = await page.locator('#help-dialog').boundingBox();
     expect(portrait).not.toBeNull();
     expect(portrait!.y).toBeGreaterThanOrEqual(62);
