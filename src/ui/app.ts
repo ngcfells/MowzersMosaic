@@ -727,6 +727,7 @@ export class MosaicApp {
   /** Timers for a scene's sounds, cleared with the scene. */
   private soundTimers: number[] = [];
   private readonly confirmDialog = byId<HTMLDialogElement>('confirm-dialog');
+  private readonly packDoneDialog = byId<HTMLDialogElement>('pack-done-dialog');
   private readonly confirmTitle = byId<HTMLHeadingElement>('confirm-title');
   private readonly confirmMessage = byId<HTMLParagraphElement>('confirm-message');
   private readonly confirmNote = byId<HTMLParagraphElement>('confirm-note');
@@ -1634,6 +1635,19 @@ export class MosaicApp {
       this.openPacks();
     });
     this.winPackAgainButton.addEventListener('click', () => this.playPackAgain());
+    byId('pack-done-other').addEventListener('click', () => {
+      this.packDoneDialog.close();
+      this.openPacks();
+    });
+    byId('pack-done-regular').addEventListener('click', () => {
+      this.packDoneDialog.close();
+      this.requestNewPuzzle(true);
+    });
+    byId('pack-done-choose').addEventListener('click', () => {
+      this.packDoneDialog.close();
+      this.openDifficulty();
+    });
+    byId('pack-done-cancel').addEventListener('click', () => this.packDoneDialog.close());
     this.confirmCancel.addEventListener('click', () => this.confirmDialog.close());
     byId('confirm-ok').addEventListener('click', () => {
       const action = this.pendingAction;
@@ -2330,9 +2344,10 @@ export class MosaicApp {
       : 'Paste a 30 character seed to play that exact board.';
   }
 
-  private requestNewPuzzle(): void {
+  private requestNewPuzzle(pastPackDone = false): void {
     // In a pack, the button is Next puzzle: the next unsolved picture.
     const nextPack = this.nextPackPuzzle();
+    if (!nextPack && !pastPackDone && this.askAfterPackDone()) return;
     if (nextPack) {
       const begin = () => this.startFromPuzzle(nextPack);
       if (this.shouldConfirmNew()) this.showConfirm(begin, 'Go to the next puzzle?', 'Your current progress will be lost.', 'Next puzzle');
@@ -5175,6 +5190,7 @@ export class MosaicApp {
   /** Start a new board of the same size and level, or after a daily those in the settings, with the animation. */
   private newGame(): void {
     const nextPack = this.nextPackPuzzle();
+    if (!nextPack && this.askAfterPackDone()) return;
     if (nextPack) {
       this.startFromPuzzle(nextPack);
       return;
@@ -5578,6 +5594,23 @@ export class MosaicApp {
     const name = puzzle.pictureName.toLowerCase();
     const article = /^[aeiou]/.test(name) ? 'an' : 'a';
     return `It was ${article} ${name}. `;
+  }
+
+  /**
+   * New puzzle on a board from a finished pack: before a regular game starts, say the pack is done and ask what to
+   * play next (owner, 2026-12-22). True when the question is shown.
+   */
+  private askAfterPackDone(): boolean {
+    const puzzle = this.game?.puzzle;
+    const pack = puzzle ? this.completedPack(puzzle) : undefined;
+    if (!pack) return false;
+    if (this.winDialog.open) this.winDialog.close();
+    byId('pack-done-title').textContent = `${pack.name} pack complete!`;
+    byId('pack-done-message').textContent =
+      `You have solved all ${pack.pictures.length} pictures in the ${pack.name} pack. ` +
+      'Would you like another pack, or a different kind of puzzle?';
+    this.openDialog(this.packDoneDialog, '#pack-done-other');
+    return true;
   }
 
   /** The pack of a pack board whose every picture is solved, else undefined. */

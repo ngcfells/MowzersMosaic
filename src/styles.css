@@ -2690,6 +2690,10 @@ input[type='color']::-moz-color-swatch {
   color: var(--ink-soft);
 }
 
+.pack-done-actions {
+  flex-wrap: wrap;
+}
+
 .svg-filters {
   position: absolute;
   width: 0;

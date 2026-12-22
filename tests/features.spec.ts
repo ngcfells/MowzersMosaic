@@ -1231,6 +1231,57 @@ test('the last unsolved picture in a pack turns Next puzzle back into New puzzle
   expect(await page.evaluate(() => localStorage.getItem('mosaic-plus-pack-progress-v2'))).toBe('[]');
 });
 
+test('New puzzle after a finished pack asks what to play next before a regular game', async ({ page }) => {
+  test.setTimeout(120_000);
+  await openGame(page);
+  await page.locator('#menu-button').click();
+  await page.locator('#packs-button').click();
+  await page.locator('#pack-list [data-pack="nature"]').click();
+  const ids: string[] = await page.evaluate(() =>
+    Array.from(document.querySelectorAll<HTMLElement>('#pack-pictures [data-picture]'), (tile) => tile.dataset.picture ?? ''),
+  );
+  await page.evaluate((rest) => {
+    localStorage.setItem('mosaic-plus-pack-progress-v2', JSON.stringify(rest.map((id) => `nature/${id}`)));
+  }, ids.slice(1));
+  await page.locator('#pack-list [data-pack="nature"]').click();
+  await page.locator('#pack-list [data-pack="nature"]').click();
+  await page.locator('#pack-next').click();
+  await expect(page.locator('#level-tag')).toHaveText('Nature · 1', { timeout: 15_000 });
+  await solveBoard(page);
+  await expect(page.locator('#win-dialog')).toHaveAttribute('open', '', { timeout: 20_000 });
+
+  // New puzzle on the win sheet asks first, and Not now leaves the finished board in place.
+  const question = page.locator('#pack-done-dialog');
+  await page.locator('#win-new-game-button').click();
+  await expect(question).toHaveAttribute('open', '');
+  await expect(page.locator('#win-dialog')).not.toHaveAttribute('open', /.*/);
+  await expect(page.locator('#pack-done-title')).toHaveText('Nature pack complete!');
+  await expect(page.locator('#pack-done-other')).toBeFocused();
+  await page.locator('#pack-done-cancel').click();
+  await expect(question).not.toHaveAttribute('open', /.*/);
+  await expect(page.locator('#level-tag')).toHaveText('Nature · 1');
+
+  // Another pack opens the packs.
+  await page.locator('#new-puzzle-button').click();
+  await expect(question).toHaveAttribute('open', '');
+  await page.locator('#pack-done-other').click();
+  await expect(page.locator('#packs-dialog')).toHaveAttribute('open', '');
+  await page.keyboard.press('Escape');
+
+  // Choose puzzle opens the size and level picker.
+  await page.locator('#new-puzzle-button').click();
+  await page.locator('#pack-done-choose').click();
+  await expect(page.locator('#difficulty-dialog')).toHaveAttribute('open', '');
+  await page.keyboard.press('Escape');
+
+  // Regular puzzle goes on to an ordinary board.
+  await page.locator('#new-puzzle-button').click();
+  await page.locator('#pack-done-regular').click();
+  await expect(page.locator('#level-tag')).not.toContainText('Nature', { timeout: 30_000 });
+  await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 30_000 });
+  await expect(question).not.toHaveAttribute('open', /.*/);
+});
+
 test('an unfinished pack shows no pack notice on the win sheet', async ({ page }) => {
   test.setTimeout(120_000);
   await openGame(page);
