@@ -372,7 +372,6 @@ describe('feedback settings', () => {
   it('keeps optional extras on unless they are turned off', () => {
     const defaults = sanitizeSettings({});
     expect(defaults.hintsEnabled).toBe(true);
-    expect(defaults.ratingEnabled).toBe(true);
     expect(defaults.dailyEnabled).toBe(true);
     expect(defaults.shareEnabled).toBe(true);
     expect(defaults.galleryEnabled).toBe(true);
@@ -382,6 +381,7 @@ describe('feedback settings', () => {
 
     const off = sanitizeSettings({
       hintsEnabled: false,
+      // An old saved Logic score choice is ignored: the Logic score is gone (owner, 2026-12-21).
       ratingEnabled: false,
       dailyEnabled: false,
       shareEnabled: false,
@@ -390,7 +390,6 @@ describe('feedback settings', () => {
       backgroundPuzzle: false,
     });
     expect(off.hintsEnabled).toBe(false);
-    expect(off.ratingEnabled).toBe(false);
     expect(off.dailyEnabled).toBe(false);
     expect(off.shareEnabled).toBe(false);
     expect(off.galleryEnabled).toBe(false);

@@ -529,18 +529,6 @@
           <summary><h3 id="settings-extras-title">Extras</h3></summary>
           <p class="section-copy">Choose what appears in the menu and on the win sheet. The game stays playable.</p>
 
-          <label class="switch-row" for="rating-toggle">
-            <span class="switch-copy">
-              <span class="switch-title">Logic score</span>
-              <span class="switch-help">
-                Show a 1 to 10 Logic score in the win summary. It starts with the board
-                difficulty, then adjusts for your time, wrong marks, extra marks, hints and
-                checks. Wrong marks that you fix or undo within 3 seconds do not count.
-              </span>
-            </span>
-            <input id="rating-toggle" type="checkbox" role="switch" />
-          </label>
-
           <label class="switch-row" for="daily-toggle">
             <span class="switch-copy">
               <span class="switch-title">Daily mosaic</span>
@@ -1526,6 +1514,7 @@
           <p id="win-detail" class="win-detail"></p>
           <div id="win-score-panel" class="win-score-panel">
             <p class="win-time">Your time: <strong id="win-time">—</strong></p>
+            <p id="win-help" class="win-time">Hints: <strong>0</strong> · Checks: <strong>0</strong></p>
             <form id="score-form" class="score-form" novalidate hidden>
               <label for="score-name">Name or handle</label>
               <div class="score-form-row">

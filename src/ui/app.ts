@@ -12,7 +12,6 @@ import {
   pickRandomTrack,
 } from '../audio/music';
 import { MusicPlayer, type MusicPlayerState } from '../audio/music-player';
-import { ratePlayerLogic } from '../game/difficulty';
 import {
   addGalleryEntry,
   clearGallery,
@@ -257,7 +256,7 @@ const TAP_ACTION_NAMES: Record<TapAction, string> = {
 };
 const BOARD_DRAG_TOLERANCE = 7;
 const BOARD_TAP_SUPPRESS_MS = 450;
-// A quick fix or undo of a wrong mark cancels it from the Logic score.
+// A quick fix or undo of a wrong mark does not count as a mistake in the run's stats.
 const QUICK_CORRECTION_MS = 3000;
 /** Hints are unlimited. In a timed game each one adds this much to the time. */
 const HELP_PENALTY_MS = 60_000;
@@ -375,7 +374,6 @@ const VARIANT_STATUS: Record<string, string> = {
 
 type FeatureToggleKey =
   | 'hintsEnabled'
-  | 'ratingEnabled'
   | 'dailyEnabled'
   | 'shareEnabled'
   | 'galleryEnabled'
@@ -384,7 +382,6 @@ type FeatureToggleKey =
 
 const FEATURE_TOGGLES: ReadonlyArray<{ id: string; key: FeatureToggleKey; label: string }> = [
   { id: 'hint-toggle', key: 'hintsEnabled', label: 'Hints' },
-  { id: 'rating-toggle', key: 'ratingEnabled', label: 'Logic score' },
   { id: 'daily-toggle', key: 'dailyEnabled', label: 'Daily mosaic' },
   { id: 'share-toggle', key: 'shareEnabled', label: 'Share links' },
   { id: 'gallery-toggle', key: 'galleryEnabled', label: 'Save finished mosaics' },
@@ -684,6 +681,7 @@ export class MosaicApp {
   private readonly winPackAgainButton = byId<HTMLButtonElement>('win-pack-again-button');
   private readonly winScorePanel = byId<HTMLDivElement>('win-score-panel');
   private readonly winTime = byId<HTMLElement>('win-time');
+  private readonly winHelp = byId<HTMLElement>('win-help');
   private readonly winScoreNote = byId<HTMLParagraphElement>('win-score-note');
   private readonly scoreForm = byId<HTMLFormElement>('score-form');
   private readonly scoreName = byId<HTMLInputElement>('score-name');
@@ -5394,20 +5392,11 @@ export class MosaicApp {
       `${puzzle.width} × ${puzzle.height}`,
       `${clueCount} ${plural(clueCount, 'clue', 'clues')}`,
     ];
-    if (this.settings.ratingEnabled) {
-      const logic = ratePlayerLogic(puzzle, {
-        // Time spent only: the Logic score already counts hints by themselves.
-        timeMs: Math.max(1, Math.round(this.currentSolveElapsedMs())),
-        timed: this.timerTracked,
-        mistakes: this.runStats.mistakes,
-        moves: this.runStats.moves,
-        hintsUsed: this.hintsUsed,
-        checksUsed: this.runStats.checksUsed,
-        tracked: this.statsTracked,
-      });
-      parts.push(`Logic ${logic.score}/10`);
-    }
     this.winDetail.textContent = this.packReveal(puzzle) + parts.join(' · ');
+    // The help used, under the time (owner, 2026-12-21: no Logic score, which could never compare fairly).
+    const [hints, checks] = this.winHelp.querySelectorAll('strong');
+    if (hints) hints.textContent = String(this.hintsUsed);
+    if (checks) checks.textContent = String(this.runStats.checksUsed);
   }
 
   /** "It was a fox. " on a solved pack picture. */

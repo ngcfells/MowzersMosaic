@@ -184,7 +184,6 @@ export interface Settings {
   sceneCaptions: boolean;
   mistakeCheck: boolean;
   hintsEnabled: boolean;
-  ratingEnabled: boolean;
   dailyEnabled: boolean;
   shareEnabled: boolean;
   galleryEnabled: boolean;
@@ -265,7 +264,6 @@ export function defaultSettings(random: () => number = Math.random): Settings {
     sceneCaptions: false,
     mistakeCheck: false,
     hintsEnabled: true,
-    ratingEnabled: true,
     dailyEnabled: true,
     shareEnabled: true,
     galleryEnabled: true,
@@ -389,7 +387,6 @@ export function sanitizeSettings(input: unknown): Settings {
     sceneCaptions: raw.sceneCaptions === true,
     mistakeCheck: raw.mistakeCheck === true,
     hintsEnabled: raw.hintsEnabled !== false,
-    ratingEnabled: raw.ratingEnabled !== false,
     dailyEnabled: raw.dailyEnabled !== false,
     shareEnabled: raw.shareEnabled !== false,
     galleryEnabled: raw.galleryEnabled !== false,

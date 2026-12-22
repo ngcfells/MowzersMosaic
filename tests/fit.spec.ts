@@ -11,7 +11,6 @@ const ALL_ON = {
   highScores: true,
   mistakeCheck: true,
   hintsEnabled: true,
-  ratingEnabled: true,
   dailyEnabled: true,
   shareEnabled: true,
   galleryEnabled: true,

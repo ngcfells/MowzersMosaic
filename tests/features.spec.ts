@@ -307,6 +307,9 @@ test('in a timed game each new hint adds a minute, through a reload and into the
 
   await solveBoard(page);
   await expect(page.locator('#win-time')).toHaveText(/^3:/);
+  // The help used shows under the time; there is no Logic score (owner, 2026-12-21).
+  await expect(page.locator('#win-help')).toHaveText('Hints: 3 · Checks: 0');
+  await expect(page.locator('#win-detail')).not.toContainText('Logic');
   await page.locator('#score-name').fill('Ada');
   await page.locator('#score-save-button').click();
   const saved = await page.evaluate(
@@ -1521,14 +1524,13 @@ test('all optional extras can be turned off and on in Settings', async ({ page }
     const row = page.locator(`#${id}`).locator('xpath=ancestor::details');
     await expect(row.locator('#settings-play-title')).toHaveCount(1);
   }
-  const extrasOnly = ['rating-toggle', 'daily-toggle', 'stats-toggle', 'share-toggle', 'gallery-toggle'];
+  const extrasOnly = ['daily-toggle', 'stats-toggle', 'share-toggle', 'gallery-toggle'];
   for (const id of extrasOnly) {
     const row = page.locator(`#${id}`).locator('xpath=ancestor::details');
     await expect(row.locator('#settings-extras-title')).toHaveCount(1);
   }
   const toggles = [
     'hint-toggle',
-    'rating-toggle',
     'daily-toggle',
     'share-toggle',
     'gallery-toggle',

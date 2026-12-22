@@ -646,7 +646,8 @@ test('win dialog shows the full solved mosaic', async ({ page }) => {
   await solveGentle(page);
   await expect(page.locator('#win-title')).toBeVisible();
   await expect(page.locator('.cell.is-unknown')).toHaveCount(0);
-  await expect(page.locator('#win-detail')).toContainText(/Logic \d+\/10/);
+  await expect(page.locator('#win-detail')).not.toContainText('Logic');
+  await expect(page.locator('#win-help')).toHaveText('Hints: 0 · Checks: 0');
   await expect(page.locator('#win-time')).toContainText(/\d:\d{2}\.\d/);
   await expect(page.locator('#score-form')).toBeVisible();
   // The win effect is random. Let it finish: axe would read the rubber stamp's decorative
