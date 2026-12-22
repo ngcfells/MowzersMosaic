@@ -2191,6 +2191,46 @@ test('Holiday 2026 Theming turns on colors, music and holiday effects together',
   await expect(page.locator('#credits-dialog')).toContainText('March of The Elves');
 });
 
+test('with the holiday theme, normal animations can play too', { tag: '@phone' }, async ({ page }) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await openAllSettingsSections(page);
+  const row = page.locator('#everyday-effects-row');
+  const toggle = page.locator('#everyday-effects-toggle');
+  await expect(row).toBeHidden();
+  await page.locator('#shuffle-effect').selectOption('perch');
+  await page.locator('#win-effect').selectOption('stamp');
+  await page.locator('#holiday-theme-toggle').click();
+  await expect(row).toBeVisible();
+  await expect(toggle).not.toBeChecked();
+  await expect(page.locator('#shuffle-effect')).toBeDisabled();
+  // Both: the player chooses the normal ones again, and the holiday look stays.
+  await toggle.click();
+  await expect(page.locator('#shuffle-effect')).toBeEnabled();
+  await expect(page.locator('#shuffle-effect')).toHaveValue('perch');
+  await expect(page.locator('#win-effect')).toHaveValue('stamp');
+  await expect(page.locator('html')).toHaveClass(/holiday-theme/);
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  const play = async (roll: number) => {
+    await page.evaluate((value) => { Math.random = () => value; }, roll);
+    await page.locator('#new-puzzle-button').click();
+    const layer = page.locator('#paw-shuffle-layer');
+    await expect(layer).toBeVisible({ timeout: 20_000 });
+    const sleighs = await layer.locator('.sleigh').count();
+    await expect(layer).toBeHidden({ timeout: 20_000 });
+    await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 20_000 });
+    return sleighs;
+  };
+  expect(await play(0.1)).toBe(2);
+  expect(await play(0.6)).toBe(0);
+  // Remembered after a reload.
+  await page.reload();
+  await page.locator('#settings-button').click();
+  await openAllSettingsSections(page);
+  await expect(toggle).toBeChecked();
+});
+
 test('a holiday sleigh drops presents on the board through the snow', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();

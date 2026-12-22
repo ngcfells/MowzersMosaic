@@ -155,13 +155,15 @@ import {
   normalizeShuffleEffect,
   normalizeWinEffect,
   pickRandomShuffleEffect,
-  pickRandomWinEffect,
   saveSettings,
   type BookmarkIcon,
   type GenerationParams,
   type Settings,
   type ShuffleEffect,
   type WinEffect,
+  chooseShuffleEffect,
+  chooseWinEffect,
+  onlyHolidayEffects,
 } from './settings';
 import {
   SHUFFLE_DIRECTIONS,
@@ -587,6 +589,8 @@ export class MosaicApp {
   }));
   private readonly shuffleEffectSelect = byId<HTMLSelectElement>('shuffle-effect');
   private readonly holidayThemeToggle = byId<HTMLInputElement>('holiday-theme-toggle');
+  private readonly everydayEffectsRow = byId<HTMLLabelElement>('everyday-effects-row');
+  private readonly everydayEffectsToggle = byId<HTMLInputElement>('everyday-effects-toggle');
   private readonly holidayThemeNote = byId<HTMLParagraphElement>('holiday-theme-note');
   private readonly customizeThemeButton = byId<HTMLButtonElement>('customize-theme-button');
   private readonly presetStrip = byId<HTMLDivElement>('preset-strip');
@@ -1191,6 +1195,17 @@ export class MosaicApp {
     this.holidayThemeToggle.addEventListener('change', () =>
       this.setHolidayTheme(this.holidayThemeToggle.checked),
     );
+    this.everydayEffectsToggle.addEventListener('change', () => {
+      this.settings.everydayEffects = this.everydayEffectsToggle.checked;
+      saveSettings(this.settings);
+      this.syncHolidayThemeControls();
+      this.updateHelpPreferences();
+      this.announce(
+        this.settings.everydayEffects
+          ? 'Holiday and normal animations both play.'
+          : 'Only holiday animations play.',
+      );
+    });
     this.everydayMusicToggle.addEventListener('change', () =>
       this.setEverydayMusic(this.everydayMusicToggle.checked),
     );
@@ -1318,6 +1333,7 @@ export class MosaicApp {
     this.winEffectSelect.addEventListener('change', () => {
       const choice = normalizeWinEffect(this.winEffectSelect.value);
       if (choice === 'holiday') {
+        this.settings.everydayEffects = false;
         this.setHolidayTheme(true);
         return;
       }
@@ -1329,6 +1345,7 @@ export class MosaicApp {
     this.shuffleEffectSelect.addEventListener('change', () => {
       const choice = normalizeShuffleEffect(this.shuffleEffectSelect.value);
       if (choice === 'sleigh') {
+        this.settings.everydayEffects = false;
         this.setHolidayTheme(true);
         return;
       }
@@ -1767,9 +1784,12 @@ export class MosaicApp {
   }
 
   private updateHelpPreferences(): void {
-    this.helpWinEffect.textContent = this.settings.holidayTheme
-      ? WIN_EFFECT_LABELS.holiday
-      : WIN_EFFECT_LABELS[this.settings.winEffect];
+    const holiday = WIN_EFFECT_LABELS.holiday;
+    const own = WIN_EFFECT_LABELS[this.settings.winEffect];
+    if (onlyHolidayEffects(this.settings)) this.helpWinEffect.textContent = holiday;
+    else if (this.settings.holidayTheme && this.settings.winEffect !== 'none')
+      this.helpWinEffect.textContent = `${own}, or ${holiday}`;
+    else this.helpWinEffect.textContent = own;
     this.helpClueFeedback.textContent = CLUE_FEEDBACK_LABELS[this.settings.clueFeedback];
     this.helpClueStep.textContent =
       this.settings.clueFeedback === 'fade'
@@ -2100,10 +2120,14 @@ export class MosaicApp {
     }
     if (!on) this.syncPresetStrip();
     this.customizeThemeButton.disabled = on;
-    this.winEffectSelect.disabled = on;
-    this.shuffleEffectSelect.disabled = on;
-    this.winEffectSelect.value = on ? 'holiday' : this.settings.winEffect;
-    this.shuffleEffectSelect.value = on ? 'sleigh' : this.settings.shuffleEffect;
+    // With normal animations too, the player's own choices are the normal ones.
+    const only = onlyHolidayEffects(this.settings);
+    this.everydayEffectsRow.hidden = !on;
+    this.everydayEffectsToggle.checked = this.settings.everydayEffects;
+    this.winEffectSelect.disabled = only;
+    this.shuffleEffectSelect.disabled = only;
+    this.winEffectSelect.value = only ? 'holiday' : this.settings.winEffect;
+    this.shuffleEffectSelect.value = only ? 'sleigh' : this.settings.shuffleEffect;
     document.documentElement.classList.toggle('holiday-theme', on);
   }
 
@@ -2680,13 +2704,8 @@ export class MosaicApp {
   }
 
   private showPuzzle(puzzle: Puzzle, shuffle: boolean): void {
-    const choice = this.settings.holidayTheme
-      ? 'sleigh'
-      : this.settings.shuffleEffect;
     const boardGamesFit = boardGameFits(puzzle.width, puzzle.height);
-    let kind = choice === 'random'
-      ? pickRandomShuffleEffect(Math.random, boardGamesFit)
-      : choice;
+    let kind = chooseShuffleEffect(this.settings, boardGamesFit);
     // A board too small for the board game that was chosen gets an everyday animation.
     if (!boardGamesFit && (kind === 'checkers' || kind === 'chess')) kind = pickRandomShuffleEffect();
     if (!shuffle || !this.game || this.reducedMotion() || kind === 'none') {
@@ -2695,7 +2714,7 @@ export class MosaicApp {
       return;
     }
     // A game left half done for a new one: the mice laugh at that, now and then.
-    const abandoned = this.leftUnfinished && !this.settings.holidayTheme;
+    const abandoned = this.leftUnfinished && !onlyHolidayEffects(this.settings);
     this.leftUnfinished = false;
     this.clearShuffle();
     this.pendingShufflePuzzle = puzzle;
@@ -4333,7 +4352,7 @@ export class MosaicApp {
     const game = this.game;
     if (!game || game.isComplete() || this.locked || this.winShown) return false;
     if (this.reducedMotion()) return false;
-    if (!this.settings.holidayTheme && this.settings.shuffleEffect === 'none') return false;
+    if (!onlyHolidayEffects(this.settings) && this.settings.shuffleEffect === 'none') return false;
     if (document.visibilityState !== 'visible' || this.hasOpenDialog()) return false;
     if (!this.overlay.hidden || !this.goodbyeScreen.hidden || !byId<HTMLElement>('tour').hidden) return false;
     if (this.pendingShufflePuzzle || this.previewLayer) return false;
@@ -4591,7 +4610,7 @@ export class MosaicApp {
       : 'Puzzle complete.';
     const randomResult =
       !game.puzzle.pack &&
-      !this.settings.holidayTheme &&
+      !onlyHolidayEffects(this.settings) &&
       this.settings.winEffect === 'random' &&
       !this.reducedMotion()
         ? ` Random effect: ${WIN_EFFECT_LABELS[effect]}.`
@@ -5011,13 +5030,9 @@ export class MosaicApp {
     this.celebrationLayer.replaceChildren();
     delete this.celebrationLayer.dataset.slow;
     if (this.game?.puzzle.pack) return this.buildPackCelebration();
-    const effect = this.settings.holidayTheme
-      ? 'holiday'
-      : this.settings.winEffect === 'random'
-        ? pickRandomWinEffect()
-        : this.settings.winEffect;
+    const effect = chooseWinEffect(this.settings);
     this.celebrationLayer.dataset.effect = effect;
-    if (!this.settings.holidayTheme && this.settings.winEffect === 'random') {
+    if (!onlyHolidayEffects(this.settings) && this.settings.winEffect === 'random') {
       this.helpWinEffect.textContent = `${WIN_EFFECT_LABELS[effect]} (random)`;
     }
     this.celebrationLayer.removeAttribute('data-variant');

@@ -15,6 +15,8 @@ import {
   TEXT_SIZES,
   pickRandomWinEffect,
   sanitizeSettings,
+  chooseShuffleEffect,
+  chooseWinEffect,
 } from '../src/ui/settings';
 
 const EVERYDAY_SHUFFLES = [
@@ -198,6 +200,32 @@ describe('music settings', () => {
     const both = sanitizeSettings({ ...saved, everydayMusic: true });
     expect(both.everydayMusic).toBe(true);
     expect(both.musicTrack).toBe('le-croissant');
+  });
+
+  it('plays normal animations, holiday ones, or both', () => {
+    expect(sanitizeSettings({}).everydayEffects).toBe(false);
+    expect(sanitizeSettings({ everydayEffects: true }).everydayEffects).toBe(true);
+    const rolls = Array.from({ length: 300 }, (_, index) => (index + 0.5) / 300);
+    const wins = (options: object) =>
+      rolls.map((roll) => chooseWinEffect({ holidayTheme: false, everydayEffects: false, winEffect: 'random', ...options }, () => roll));
+    const news = (options: object) =>
+      rolls.map((roll) => chooseShuffleEffect({ holidayTheme: false, everydayEffects: false, shuffleEffect: 'random', ...options }, false, () => roll));
+    const share = (list: readonly string[], name: string) => list.filter((each) => each === name).length / list.length;
+    // Normal only, whatever the second switch was left at.
+    for (const everydayEffects of [false, true]) {
+      expect(share(wins({ everydayEffects }), 'holiday')).toBe(0);
+      expect(share(news({ everydayEffects }), 'sleigh')).toBe(0);
+    }
+    // Holiday only, even over a choice of None, as before.
+    expect(share(wins({ holidayTheme: true, winEffect: 'none' }), 'holiday')).toBe(1);
+    expect(share(news({ holidayTheme: true }), 'sleigh')).toBe(1);
+    // Both: a third are the holiday's, and the rest are the player's own choice.
+    const both = { holidayTheme: true, everydayEffects: true };
+    expect(share(wins(both), 'holiday')).toBeCloseTo(1 / 3, 2);
+    expect(share(news(both), 'sleigh')).toBeCloseTo(1 / 3, 2);
+    expect(share(wins({ ...both, winEffect: 'stamp' }), 'stamp')).toBeCloseTo(2 / 3, 2);
+    expect(share(wins({ ...both, winEffect: 'none' }), 'none')).toBe(1);
+    expect(share(news({ ...both, shuffleEffect: 'none' }), 'none')).toBe(1);
   });
 
   it('keeps a checked current track and clamps the volume', () => {

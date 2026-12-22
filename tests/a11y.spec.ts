@@ -543,6 +543,7 @@ test('Holiday 2026 Theming has no WCAG A/AA axe issues', async ({ page }) => {
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-theme-title');
   await page.locator('#holiday-theme-toggle').check();
+  await expect(page.locator('#everyday-effects-toggle')).toBeVisible();
   await expectNoAxeViolations(page, 'settings with Holiday 2026 Theming');
   await page.getByRole('button', { name: 'Done' }).click();
   await expectNoAxeViolations(page, 'game with Holiday 2026 Theming');

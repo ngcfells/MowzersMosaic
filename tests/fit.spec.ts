@@ -21,6 +21,7 @@ const ALL_ON = {
   patterns: true,
   showZoomButtons: true,
   holidayTheme: true,
+  everydayEffects: true,
   music: true,
 };
 

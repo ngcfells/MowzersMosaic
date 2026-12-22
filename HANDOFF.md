@@ -1,5 +1,12 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
+## Latest on 2026-12-22: normal, holiday, or both animations (owner)
+
+- "Play normal animations too" under Holiday 2026 Theming (`everydayEffects`, off at first, shown only with the theme on).
+  Both on: `HOLIDAY_SHARE` (a third) of new puzzles and wins are the holiday's, the rest the player's own choice, whose
+  menus come back. `chooseWinEffect`, `chooseShuffleEffect` and `onlyHolidayEffects` in settings.ts. None stays None.
+- How to play opens with a note that no board needs a guess (the owner's pick of words).
+
 ## Latest on 2026-12-22: loose tiles too small after a win (owner's screenshot)
 
 - The board is smaller while the win sheet (or a hint) is open. New puzzle closed the sheet and measured the board at

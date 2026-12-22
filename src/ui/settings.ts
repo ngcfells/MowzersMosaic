@@ -117,6 +117,48 @@ export function pickRandomShuffleEffect(
   return pickRandomItem(pool, 'paws', random);
 }
 
+/** How often the holiday animation comes up when the everyday ones play too: often enough to feel like the holidays. */
+export const HOLIDAY_SHARE = 1 / 3;
+
+/** Holiday 2026 Theming on, with nothing but holiday animations. */
+export const onlyHolidayEffects = (settings: Pick<Settings, 'holidayTheme' | 'everydayEffects'>): boolean =>
+  settings.holidayTheme && !settings.everydayEffects;
+
+/**
+ * What to play from the player's own choice and the two holiday switches: that choice; the holiday animation alone; or,
+ * with both switches on, the holiday one now and then among the player's own (owner, 2026-12-22). A choice of None
+ * stays None unless only holiday animations play.
+ */
+function withHoliday<T extends string, H extends string>(
+  settings: Pick<Settings, 'holidayTheme' | 'everydayEffects'>,
+  own: T,
+  holiday: H,
+  random: () => number,
+): T | H {
+  if (onlyHolidayEffects(settings)) return holiday;
+  if (settings.holidayTheme && own !== 'none' && random() < HOLIDAY_SHARE) return holiday;
+  return own;
+}
+
+/** The effect for a win; 'random' is already settled. */
+export function chooseWinEffect(
+  settings: Pick<Settings, 'holidayTheme' | 'everydayEffects' | 'winEffect'>,
+  random: () => number = Math.random,
+): Exclude<WinEffect, 'random'> {
+  const effect = withHoliday(settings, settings.winEffect, 'holiday', random);
+  return effect === 'random' ? pickRandomWinEffect(random) : effect;
+}
+
+/** The animation for a new puzzle; 'random' is already settled. */
+export function chooseShuffleEffect(
+  settings: Pick<Settings, 'holidayTheme' | 'everydayEffects' | 'shuffleEffect'>,
+  includeBoardGames: boolean,
+  random: () => number = Math.random,
+): Exclude<ShuffleEffect, 'random'> {
+  const effect = withHoliday(settings, settings.shuffleEffect, 'sleigh', random);
+  return effect === 'random' ? pickRandomShuffleEffect(random, includeBoardGames) : effect;
+}
+
 export const BOOKMARK_ICON_LABELS: Record<BookmarkIcon, string> = {
   star: 'Star',
   bookmark: 'Ribbon',
@@ -196,6 +238,8 @@ export interface Settings {
   musicTracks: string[];
   /** Turns on the Holiday 2026 palette, Christmas tracks and holiday effects. */
   holidayTheme: boolean;
+  /** With Holiday 2026 Theming on, play the everyday animations too, not only the holiday ones. */
+  everydayEffects: boolean;
   /** With Holiday 2026 Theming on, play the everyday tracks too, not only the holiday ones. */
   everydayMusic: boolean;
   musicMode: MusicMode;
@@ -277,6 +321,7 @@ export function defaultSettings(random: () => number = Math.random): Settings {
       DEFAULT_MUSIC_TRACK_ID,
     musicTracks: [...DEFAULT_MUSIC_TRACK_IDS],
     holidayTheme: true,
+    everydayEffects: false,
     everydayMusic: false,
     musicMode: DEFAULT_MUSIC_MODE,
     musicMp3: false,
@@ -398,6 +443,7 @@ export function sanitizeSettings(input: unknown): Settings {
     musicTrack,
     musicTracks,
     holidayTheme,
+    everydayEffects: raw.everydayEffects === true,
     everydayMusic,
     musicMode: normalizeMusicMode(raw.musicMode),
     musicMp3: raw.musicMp3 === true,
