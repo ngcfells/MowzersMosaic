@@ -3,8 +3,9 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: 'tests',
   testMatch: '**/*.spec.ts',
-  fullyParallel: false,
-  workers: 1,
+  // Every test opens its own page with its own storage, so tests spread across workers.
+  fullyParallel: true,
+  workers: 3, // 8 to 12 min for the full run; 1 worker takes about 30. Raise only when the heat guard is ok.
   timeout: 60_000,
   expect: { timeout: 10_000 },
   reporter: [['list']],
@@ -26,7 +27,20 @@ export default defineConfig({
       },
     },
     {
+      // Phone size: screen fit, layout, dialogs and touch. Game logic and music are the same at
+      // every size, so features and music run on desktop only, apart from tests tagged @phone.
       name: 'phone',
+      testIgnore: ['**/features.spec.ts', '**/music.spec.ts', '**/music-mp3.spec.ts'],
+      use: {
+        ...devices['Pixel 5'],
+        viewport: { width: 375, height: 812 },
+        deviceScaleFactor: 1,
+      },
+    },
+    {
+      name: 'phone-features',
+      testMatch: '**/features.spec.ts',
+      grep: /@phone/,
       use: {
         ...devices['Pixel 5'],
         viewport: { width: 375, height: 812 },

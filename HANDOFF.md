@@ -224,8 +224,8 @@ Pages builder publishes the branch. No Bun on this machine: `npx vitest run`, `n
 `node scripts/deploy-pages.mjs`. Build AFTER the commit: the version label is stamped at build time, and the script does not build.
 
 Check: `node node_modules/typescript/bin/tsc --noEmit`, `npx vitest run` (about 380, 20 to 90 s; runs in
-TZ=America/New_York), `npm run build` then `npx playwright test --workers=3 --reporter=line` (297 run,
-plus 17 fit checks skipped on desktop; 8 to 12 min). The build also typechecks the tests: a type error there leaves
+TZ=America/New_York), `npm run build` then `node node_modules/@playwright/test/cli.js test --reporter=line` (3 workers, fully parallel, 247 run: desktop everything, phone only fit/layout files plus features tests tagged @phone; about 9 min,
+plus 18 skipped). Tag a features test `{ tag: '@phone' }` when it checks something phone-sized. The build also typechecks the tests: a type error there leaves
 `dist` stale and the browser tests run the old site. The config starts `bun run preview`; with no Bun, start
 `npx vite preview --host 127.0.0.1 --port 4173 --strictPort` first and stop it after (two node processes).
 A Bash hook rejects heredocs containing an apostrophe: write files with the Write tool.

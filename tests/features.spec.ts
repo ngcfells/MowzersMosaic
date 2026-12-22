@@ -1926,7 +1926,7 @@ test('a holiday sleigh drops presents on the board through the snow', async ({ p
   await expect(page.locator('.cell.is-knocked')).toHaveCount(0);
 });
 
-test('under the sea for the holidays: presents on the board and a coral tree for the win', async ({
+test('under the sea for the holidays: presents on the board and a coral tree for the win', { tag: '@phone' }, async ({
   page,
 }) => {
   const errors: string[] = [];
