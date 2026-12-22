@@ -1,6 +1,6 @@
 import type { PuzzlePack } from './types';
 
-/** Ten pictures of cats and the things they love, each sixteen rows of ten squares. */
+/** Twelve pictures of cats and the things they love, each sixteen rows of ten squares. */
 export const CATS: PuzzlePack = {
   id: 'cats',
   name: 'Cats',
@@ -224,6 +224,50 @@ export const CATS: PuzzlePack = {
         '#####....#',
         '##########',
         '.########.',
+      ],
+    },
+    {
+      id: 'walking-cat',
+      name: 'Walking cat',
+      rows: [
+        '.##.......',
+        '##........',
+        '##........',
+        '##....#..#',
+        '##....####',
+        '##....##.#',
+        '##....####',
+        '##...#####',
+        '##########',
+        '##########',
+        '.#########',
+        '.#########',
+        '.########.',
+        '.##...##..',
+        '.##...##..',
+        '.###..###.',
+      ],
+    },
+    {
+      id: 'fishbowl',
+      name: 'Fishbowl',
+      rows: [
+        '..........',
+        '..######..',
+        '...#..#...',
+        '..#....#..',
+        '.#.#....#.',
+        '#........#',
+        '#.#......#',
+        '#....#...#',
+        '#..###.#.#',
+        '#.#.####.#',
+        '#..###.#.#',
+        '#........#',
+        '.#......#.',
+        '.########.',
+        '..######..',
+        '..........',
       ],
     },
   ],

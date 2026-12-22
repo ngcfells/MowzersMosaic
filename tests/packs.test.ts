@@ -49,7 +49,7 @@ describe('puzzle packs', () => {
     expect(new Set(pictures.map((picture) => picture.rows.join('/'))).size).toBe(pictures.length);
   });
 
-  it('has the Cats pack last in the menu, with its ten pictures in order', () => {
+  it('has the Cats pack last in the menu, with its twelve pictures in order', () => {
     const cats = findPack('cats');
     expect(cats?.name).toBe('Cats');
     expect(cats?.pictures.map((picture) => picture.name)).toEqual([
@@ -63,6 +63,8 @@ describe('puzzle packs', () => {
       'Cat in a box',
       'Scratching post',
       'Sleeping cat',
+      'Walking cat',
+      'Fishbowl',
     ]);
     expect(PUZZLE_PACKS.at(-1)?.id).toBe('cats');
     // Eleven everyday packs; the Holiday pack goes in front of them while its theme is on.
