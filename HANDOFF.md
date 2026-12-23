@@ -4,6 +4,12 @@
 
 - Animation 21 (Crab feast, `hungry`) visits four or five tiles, not 8 to 14, at 600 ms a stop (was 460).
 
+## Next: seasons, Winter 2026 and Spring 2027 (design waiting for the owner's approval)
+
+- `docs/superpowers/specs/2026-12-22-seasons-design.md`. Build nothing of it before the owner approves; then write the
+  plan (superpowers:writing-plans). Decided: a checkbox for each holiday, each season its own piece downloaded on Add,
+  the music picks.
+
 ## Latest on 2026-12-22: nothing kept for old games, and no memory leaks (owner: only we play it so far)
 
 - **Out:** the recipes of benchmarks 1 to 3 (seed letters t c e i p q r s u v w y no longer open), `needed.ts`, the audit in
