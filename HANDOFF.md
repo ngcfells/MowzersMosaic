@@ -36,17 +36,26 @@
   most half. Longer words scroll in `#hint-copy`, fading at the bottom while there is more; the buttons stay in sight.
 - The board is refitted before the hinted squares are brought into view, and the clues the hint names are brought in too.
 
-## Latest on 2026-12-22: one switch and one box for a holiday theme (owner)
+## Latest on 2026-12-22: a list of holiday themes, and standard music (owner)
 
-- **Holiday 2026 Theme and Music** (`holidayTheme`) adds festive colors, music and animations to the everyday ones. Under
-  it, only while it is on, the box **Play only this theme's music and animations** (`themeOnly`, unchecked at first)
-  leaves the everyday ones out. It replaced a switch for animations and one for music (`everydayEffects`,
-  `everydayMusic`), which stood in two sections.
-- Not only the theme: `HOLIDAY_SHARE` (a third) of new puzzles and wins are the holiday's and the rest the player's own
-  choice (None stays None); the music takes both lists, and starts on a holiday track when the theme is switched on.
-- **Meant to grow** (owner: St Patrick's, Easter, Valentine's): `themeOnly` is one setting for whichever theme is on. When a
-  second theme comes, `holidayTheme` becomes the name of the theme that is on; colors (`HOLIDAY_2026_THEME`), tracks
-  (`holiday` on a track), effects (`sleigh`, `holiday`) and the pack (`HOLIDAY_PACKS`) are what a theme brings.
+- Settings, Colors and theme: a **Holiday themes** list with one switch so far, **Holiday 2026 Theme and Music**
+  (`holidayTheme`: festive colors, music and animations). Under the list, while a theme is on, the box **Also play
+  standard music and animations** (`standardToo`, checked at first); unchecked, only the theme's own play.
+- Sound: the everyday tracks are headed **Standard Music**; the theme's stand apart under **Holiday 2026 Music**, shown
+  while it is on. Do not bring back "Random play can choose". "Standard" is the word on screen for what is not a theme's.
+- With both: `HOLIDAY_SHARE` (a third) of new puzzles and wins are the holiday's and the rest the player's own choice
+  (None stays None); the music takes both lists, and starts on a holiday track when the theme is switched on.
+- **Next theme** (owner's picture of it): **Spring 2027** covers Valentine's Day, St. Patrick's Day and Easter together,
+  and stands under Holiday 2026 in the list. More than one theme can be selected, and `standardToo` is one box for all
+  of them. `holidayTheme` then becomes a list of the themes that are on. A theme brings colors
+  (`HOLIDAY_2026_THEME`), tracks (`holiday` on a track), effects (`sleigh`, `holiday`) and a pack (`HOLIDAY_PACKS`).
+  **Colors with two or more on** (owner, 2026-12-22): those of the theme switched on last, so the list of themes keeps
+  the order they were switched on in; `chosenColors` in `color-rotation.ts` is the place.
+- **Rotate colors** (`rotateColors`, off at first; owner, 2026-12-22): each new board gets the next colors, in order:
+  the holiday theme that is on, every preset, then the player's own mix. With a holiday theme on, the standard ones
+  take part only while `standardToo`, so with two themes on and that box cleared, the themes alternate. `rotatedTo` is
+  where it has got to; the player's own choice (`theme`) is never overwritten and comes back when it is turned off.
+  High Contrast in Accessibility turns it off.
 - How to play opens with a note that no board needs a guess (the owner's pick of words).
 
 ## Latest on 2026-12-22: loose tiles too small after a win (owner's screenshot)

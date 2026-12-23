@@ -121,16 +121,16 @@ export function pickRandomShuffleEffect(
 export const HOLIDAY_SHARE = 1 / 3;
 
 /** The holiday theme on, with nothing but holiday animations. */
-export const onlyHolidayEffects = (settings: Pick<Settings, 'holidayTheme' | 'themeOnly'>): boolean =>
-  settings.holidayTheme && settings.themeOnly;
+export const onlyHolidayEffects = (settings: Pick<Settings, 'holidayTheme' | 'standardToo'>): boolean =>
+  settings.holidayTheme && !settings.standardToo;
 
 /**
  * What to play from the player's own choice and the holiday theme: that choice; the holiday animation alone; or,
- * unless the theme is to play only its own, the holiday one now and then among the player's own (owner, 2026-12-22). A choice of None
+ * while the standard ones play too, the holiday one now and then among the player's own (owner, 2026-12-22). A choice of None
  * stays None unless only holiday animations play.
  */
 function withHoliday<T extends string, H extends string>(
-  settings: Pick<Settings, 'holidayTheme' | 'themeOnly'>,
+  settings: Pick<Settings, 'holidayTheme' | 'standardToo'>,
   own: T,
   holiday: H,
   random: () => number,
@@ -142,7 +142,7 @@ function withHoliday<T extends string, H extends string>(
 
 /** The effect for a win; 'random' is already settled. */
 export function chooseWinEffect(
-  settings: Pick<Settings, 'holidayTheme' | 'themeOnly' | 'winEffect'>,
+  settings: Pick<Settings, 'holidayTheme' | 'standardToo' | 'winEffect'>,
   random: () => number = Math.random,
 ): Exclude<WinEffect, 'random'> {
   const effect = withHoliday(settings, settings.winEffect, 'holiday', random);
@@ -151,7 +151,7 @@ export function chooseWinEffect(
 
 /** The animation for a new puzzle; 'random' is already settled. */
 export function chooseShuffleEffect(
-  settings: Pick<Settings, 'holidayTheme' | 'themeOnly' | 'shuffleEffect'>,
+  settings: Pick<Settings, 'holidayTheme' | 'standardToo' | 'shuffleEffect'>,
   includeBoardGames: boolean,
   random: () => number = Math.random,
 ): Exclude<ShuffleEffect, 'random'> {
@@ -236,8 +236,12 @@ export interface Settings {
   musicTracks: string[];
   /** Turns on the Holiday 2026 palette, Christmas tracks and holiday effects. */
   holidayTheme: boolean;
-  /** With a holiday theme on: only its own music and animations, none of the everyday ones. For every such theme. */
-  themeOnly: boolean;
+  /** With any holiday theme on: the standard music and animations play too, beside what the themes bring. */
+  standardToo: boolean;
+  /** Each new puzzle gets the next set of colors. */
+  rotateColors: boolean;
+  /** The colors the rotation has reached: a preset, 'custom' or a holiday theme. Empty is the player's own choice. */
+  rotatedTo: string;
   musicMode: MusicMode;
   /** Play the MP3 files from the web, for a device that cannot play the app's AAC ones. */
   musicMp3: boolean;
@@ -316,7 +320,9 @@ export function defaultSettings(random: () => number = Math.random): Settings {
       DEFAULT_MUSIC_TRACK_ID,
     musicTracks: [...DEFAULT_MUSIC_TRACK_IDS],
     holidayTheme: true,
-    themeOnly: false,
+    standardToo: true,
+    rotateColors: false,
+    rotatedTo: '',
     musicMode: DEFAULT_MUSIC_MODE,
     musicMp3: false,
     musicVolume: 0.26,
@@ -388,8 +394,8 @@ export function sanitizeSettings(input: unknown): Settings {
     checkedTracks = normalizeMusicTrackIds([...checkedTracks, ...EVERYDAY_TRACK_IDS]);
   }
   const musicTracks = checkedTracks;
-  const themeOnly = raw.themeOnly === true;
-  const playableTracks = musicQueue(musicTracks, holidayTheme, !themeOnly);
+  const standardToo = raw.standardToo !== false;
+  const playableTracks = musicQueue(musicTracks, holidayTheme, standardToo);
   const musicTrack = normalizeMusicTrackId(
     // A first start with the holiday theme on opens with one of its tracks.
     raw.musicTrack ?? pickRandomTrack(holidayTheme ? HOLIDAY_TRACK_IDS : playableTracks)?.id,
@@ -418,7 +424,9 @@ export function sanitizeSettings(input: unknown): Settings {
     musicTrack,
     musicTracks,
     holidayTheme,
-    themeOnly,
+    standardToo,
+    rotateColors: raw.rotateColors === true,
+    rotatedTo: typeof raw.rotatedTo === 'string' ? raw.rotatedTo : '',
     musicMode: normalizeMusicMode(raw.musicMode),
     musicMp3: raw.musicMp3 === true,
     musicVolume: clampVolume(raw.musicVolume, defaults.musicVolume),

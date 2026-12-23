@@ -2201,12 +2201,12 @@ test('the holiday theme adds colors, music and animations together', async ({
 
   await toggle.click();
   await expect(toggle).toBeChecked();
-  // Beside the everyday music and animations, until only the theme's own are asked for.
+  // Beside the everyday music and animations, until the box for those is cleared.
   await expect(tracks).toHaveCount(14);
   await expect(page.locator('#win-effect')).toBeEnabled();
-  const only = page.locator('#theme-only-toggle');
-  await expect(only).not.toBeChecked();
-  await only.click();
+  const standardToo = page.locator('#standard-too-toggle');
+  await expect(standardToo).toBeChecked();
+  await standardToo.click();
   await expect(tracks).toHaveCount(7);
   await expect(page.locator('#music-track')).toContainText('Merry Christmas');
   await expect(page.locator('#win-effect')).toHaveValue('holiday');
@@ -2238,19 +2238,19 @@ test('the holiday theme adds colors, music and animations together', async ({
   await expect(page.locator('#credits-dialog')).toContainText('March of The Elves');
 });
 
-test('with the holiday theme, everyday animations play too unless only the theme is asked for', { tag: '@phone' }, async ({ page }) => {
+test('with the holiday theme, standard animations play too unless the box is cleared', { tag: '@phone' }, async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
   await openAllSettingsSections(page);
-  const row = page.locator('#theme-only-row');
-  const only = page.locator('#theme-only-toggle');
+  const row = page.locator('#standard-too-row');
+  const standardToo = page.locator('#standard-too-toggle');
   await expect(row).toBeHidden();
   await page.locator('#shuffle-effect').selectOption('perch');
   await page.locator('#win-effect').selectOption('stamp');
   await page.locator('#holiday-theme-toggle').click();
   await expect(row).toBeVisible();
   // Both: the player's own choices stay, beside the holiday look.
-  await expect(only).not.toBeChecked();
+  await expect(standardToo).toBeChecked();
   await expect(page.locator('#shuffle-effect')).toBeEnabled();
   await expect(page.locator('#shuffle-effect')).toHaveValue('perch');
   await expect(page.locator('#win-effect')).toHaveValue('stamp');
@@ -2272,14 +2272,65 @@ test('with the holiday theme, everyday animations play too unless only the theme
   // Only the theme: always the sleigh, and remembered after a reload.
   await page.locator('#settings-button').click();
   await openAllSettingsSections(page);
-  await only.click();
+  await standardToo.click();
   await expect(page.locator('#shuffle-effect')).toBeDisabled();
   await page.getByRole('button', { name: 'Done' }).click();
   expect(await play(0.6)).toBe(2);
   await page.reload();
   await page.locator('#settings-button').click();
   await openAllSettingsSections(page);
-  await expect(only).toBeChecked();
+  await expect(standardToo).not.toBeChecked();
+});
+
+test('colors rotate with each new puzzle, and go back when that is turned off', { tag: '@phone' }, async ({ page }) => {
+  await openGame(page);
+  const settings = async () => {
+    await page.locator('#settings-button').click();
+    await openAllSettingsSections(page);
+  };
+  const done = () => page.getByRole('button', { name: 'Done' }).click();
+  const pageColor = () =>
+    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--page').trim());
+  const newPuzzle = async () => {
+    await page.locator('#new-puzzle-button').click();
+    await expect(page.locator('#new-puzzle-button')).toBeDisabled();
+    await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 20_000 });
+  };
+  await settings();
+  await page.locator('#shuffle-effect').selectOption('none');
+  await page.locator('#preset-strip [data-preset="paper"]').click();
+  await expect(page.locator('#rotate-colors-toggle')).not.toBeChecked();
+  await page.locator('#rotate-colors-toggle').click();
+  await done();
+  expect(await pageColor()).toBe('#f4efe4');
+  await newPuzzle();
+  await expect.poll(pageColor).toBe('#0b1220');
+  // The same board keeps its colors after a reload.
+  await page.reload();
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  expect(await pageColor()).toBe('#0b1220');
+  await settings();
+  await expect(page.locator('#preset-strip [data-preset="night"]')).toHaveAttribute('aria-pressed', 'true');
+  // With the holiday theme on, its colors come first and the presets follow.
+  await page.locator('#holiday-theme-toggle').click();
+  await expect(page.locator('#rotate-colors-help')).toContainText('the holiday ones, then every preset');
+  await done();
+  expect(await pageColor()).toBe('#f7f1e3');
+  await newPuzzle();
+  await expect.poll(pageColor).toBe('#f4efe4');
+  await settings();
+  await page.locator('#standard-too-toggle').click();
+  expect(await pageColor()).toBe('#f7f1e3');
+  await page.locator('#holiday-theme-toggle').click();
+  await page.locator('#preset-strip [data-preset="garden"]').click();
+  await page.locator('#shuffle-effect').selectOption('none');
+  await done();
+  await newPuzzle();
+  await expect.poll(pageColor).toBe('#eaf3f4');
+  // Off: the colors the player chose.
+  await settings();
+  await page.locator('#rotate-colors-toggle').click();
+  expect(await pageColor()).toBe('#eef3e8');
 });
 
 test('a holiday sleigh drops presents on the board through the snow', async ({ page }) => {

@@ -120,10 +120,10 @@ test('music settings show every track, save choices and protect the last track',
   await expect(page.locator('#music-toggle')).not.toBeChecked();
 });
 
-test('holiday music needs the holiday theme, and plays beside the everyday tracks unless told otherwise', async ({ page }) => {
+test('holiday music needs the holiday theme, and plays beside the standard tracks unless told otherwise', async ({ page }) => {
   await openMusicSettings(page);
   const holiday = page.locator('#holiday-theme-toggle');
-  const only = page.locator('#theme-only-toggle');
+  const standardToo = page.locator('#standard-too-toggle');
   const ids = () =>
     page.locator('#music-track option').evaluateAll((options) => options.map((each) => (each as HTMLOptionElement).value));
   const choices = () =>
@@ -138,28 +138,35 @@ test('holiday music needs the holiday theme, and plays beside the everyday track
   // Theme off: everyday music only, and no box about the theme.
   await page.locator('#music-toggle').check();
   await expect(holiday).not.toBeChecked();
-  await expect(only).toBeHidden();
+  await expect(standardToo).toBeHidden();
+  await expect(page.locator('#standard-music legend')).toHaveText('Standard Music');
+  await expect(page.locator('#holiday-music')).toBeHidden();
   await playing(EVERYDAY_TRACK_IDS);
 
   // Theme on: both, starting with a holiday track.
   await holiday.check();
-  await expect(only).toBeVisible();
-  await expect(only).not.toBeChecked();
+  await expect(standardToo).toBeVisible();
+  await expect(standardToo).toBeChecked();
+  await expect(page.locator('#standard-music')).toBeVisible();
+  await expect(page.locator('#holiday-music')).toBeVisible();
   await playing(MUSIC_TRACKS.map((each) => each.id));
   const holidayFiles = MUSIC_TRACKS.filter((each) => each.holiday).map((each) => each.file);
   const started = await page.locator('#music-audio').getAttribute('src');
   expect(holidayFiles).toContain(started);
 
   // Only the theme: holiday music alone, and the track that was on carries on.
-  await only.check();
+  await standardToo.uncheck();
+  await expect(page.locator('#standard-music')).toBeHidden();
   await playing(HOLIDAY_TRACK_IDS);
   expect(await page.locator('#music-audio').getAttribute('src')).toBe(started);
-  await only.uncheck();
+  await standardToo.check();
   await playing(MUSIC_TRACKS.map((each) => each.id));
 
   // Theme off again: no holiday music.
   await holiday.uncheck();
-  await expect(only).toBeHidden();
+  await expect(standardToo).toBeHidden();
+  await expect(page.locator('#standard-music legend')).toHaveText('Standard Music');
+  await expect(page.locator('#holiday-music')).toBeHidden();
   await playing(EVERYDAY_TRACK_IDS);
 });
 

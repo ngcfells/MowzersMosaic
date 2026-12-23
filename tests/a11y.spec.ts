@@ -543,7 +543,7 @@ test('the holiday theme has no WCAG A/AA axe issues', async ({ page }) => {
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-theme-title');
   await page.locator('#holiday-theme-toggle').check();
-  await expect(page.locator('#theme-only-toggle')).toBeVisible();
+  await expect(page.locator('#standard-too-toggle')).toBeVisible();
   await expectNoAxeViolations(page, 'settings with the holiday theme');
   await page.getByRole('button', { name: 'Done' }).click();
   await expectNoAxeViolations(page, 'game with the holiday theme');

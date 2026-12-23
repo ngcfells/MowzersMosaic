@@ -562,27 +562,42 @@
           <p class="section-copy">
             Choose a calm preset or make your own. Every color is checked for contrast.
           </p>
-          <label class="switch-row" for="holiday-theme-toggle">
-            <span class="switch-copy">
-              <span class="switch-title">Holiday 2026 Theme and Music</span>
-              <span id="holiday-theme-help" class="switch-help">
-                Adds festive colors, music, and animations.
+          <fieldset class="holiday-themes">
+            <legend>Holiday themes</legend>
+            <label class="switch-row" for="holiday-theme-toggle">
+              <span class="switch-copy">
+                <span class="switch-title">Holiday 2026 Theme and Music</span>
+                <span id="holiday-theme-help" class="switch-help">
+                  Adds festive colors, music, and animations.
+                </span>
               </span>
-            </span>
-            <input
-              id="holiday-theme-toggle"
-              type="checkbox"
-              role="switch"
-              aria-describedby="holiday-theme-help"
-            />
-          </label>
-          <label id="theme-only-row" class="custom-choice theme-only" for="theme-only-toggle" hidden>
-            <input id="theme-only-toggle" type="checkbox" />
-            <span>Play only this theme’s music and animations</span>
-          </label>
+              <input
+                id="holiday-theme-toggle"
+                type="checkbox"
+                role="switch"
+                aria-describedby="holiday-theme-help"
+              />
+            </label>
+            <label id="standard-too-row" class="custom-choice standard-too" for="standard-too-toggle" hidden>
+              <input id="standard-too-toggle" type="checkbox" />
+              <span>Also play standard music and animations</span>
+            </label>
+          </fieldset>
           <p id="holiday-theme-note" class="field-help" hidden>
             Holiday colors are on. Turn off Holiday 2026 Theme and Music to choose other colors.
           </p>
+          <label class="switch-row" for="rotate-colors-toggle">
+            <span class="switch-copy">
+              <span class="switch-title">Rotate colors</span>
+              <span id="rotate-colors-help" class="switch-help">Each new puzzle gets the next color preset.</span>
+            </span>
+            <input
+              id="rotate-colors-toggle"
+              type="checkbox"
+              role="switch"
+              aria-describedby="rotate-colors-help"
+            />
+          </label>
           <div id="preset-strip" class="preset-strip" role="group" aria-label="Theme presets"></div>
           <button id="customize-theme-button" class="button secondary wide" type="button">
             <span class="icon-slot" data-icon="palette"></span>
@@ -631,11 +646,17 @@
               </div>
             </div>
 
-            <fieldset class="music-choices">
-              <legend>Random play can choose</legend>
-              <p class="field-help">Check the tracks you want. Keep at least one checked.</p>
-              <div id="music-track-choices" class="music-choice-list"></div>
-            </fieldset>
+            <div id="music-track-choices" class="music-choice-groups">
+              <fieldset id="standard-music" class="music-choices">
+                <legend>Standard Music</legend>
+                <div id="standard-music-list" class="music-choice-list"></div>
+              </fieldset>
+              <fieldset id="holiday-music" class="music-choices">
+                <legend>Holiday 2026 Music</legend>
+                <div id="holiday-music-list" class="music-choice-list"></div>
+              </fieldset>
+              <p class="field-help">Checked tracks can play. Keep at least one checked.</p>
+            </div>
 
             <div class="inline-actions">
               <button id="music-random-button" class="button secondary small" type="button">
@@ -1311,9 +1332,10 @@
           </p>
           <p>
             Each new puzzle animation and win effect has several variants, and Random lets the game pick one.
-            <strong>Holiday 2026 Theme and Music</strong>, under Colors and theme, adds festive colors, music
-            and animations to the everyday ones. Check
-            <strong>Play only this theme’s music and animations</strong> to hear and see nothing else.
+            <strong>Holiday themes</strong>, under Colors and theme, add festive colors, music and
+            animations. Uncheck <strong>Also play standard music and animations</strong> to hear and see
+            only what the theme brings. <strong>Rotate colors</strong> gives each new puzzle the next set
+            of colors.
           </p>
           <p>
             Tile marks are off by default; turn them on for a dot on filled squares and an × on clear

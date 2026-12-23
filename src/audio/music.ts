@@ -79,18 +79,18 @@ export function isHolidayTrack(id: string): boolean {
 
 /**
  * Whether a track may play at all: holiday tracks only while the holiday theme is on, and
- * everyday tracks while it is off, or on with `everydayToo`.
+ * everyday tracks while it is off, or on with `standardToo`.
  */
-export function canPlayTrack(id: string, holidayTheme: boolean, everydayToo: boolean): boolean {
-  return isHolidayTrack(id) ? holidayTheme : !holidayTheme || everydayToo;
+export function canPlayTrack(id: string, holidayTheme: boolean, standardToo: boolean): boolean {
+  return isHolidayTrack(id) ? holidayTheme : !holidayTheme || standardToo;
 }
 
 /**
  * The tracks music may play: the checked ones among those `canPlayTrack` allows. Never empty:
  * with none of them checked it is every holiday track, or every everyday one with the theme off.
  */
-export function musicQueue(checkedIds: string[], holidayTheme: boolean, everydayToo: boolean): string[] {
-  const queue = normalizeMusicTrackIds(checkedIds).filter((id) => canPlayTrack(id, holidayTheme, everydayToo));
+export function musicQueue(checkedIds: string[], holidayTheme: boolean, standardToo: boolean): string[] {
+  const queue = normalizeMusicTrackIds(checkedIds).filter((id) => canPlayTrack(id, holidayTheme, standardToo));
   return queue.length > 0 ? queue : [...(holidayTheme ? HOLIDAY_TRACK_IDS : EVERYDAY_TRACK_IDS)];
 }
 

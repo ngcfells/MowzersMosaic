@@ -183,28 +183,28 @@ describe('music settings', () => {
   it('plays everyday music beside the holiday tracks, unless only the theme is to play', () => {
     const saved = { holidayTheme: true, musicTrack: 'le-croissant' };
     expect(sanitizeSettings(saved).musicTrack).toBe('le-croissant');
-    expect(HOLIDAY_TRACK_IDS).toContain(sanitizeSettings({ ...saved, themeOnly: true }).musicTrack);
+    expect(HOLIDAY_TRACK_IDS).toContain(sanitizeSettings({ ...saved, standardToo: false }).musicTrack);
   });
 
   it('plays normal animations, holiday ones, or both', () => {
-    expect(sanitizeSettings({}).themeOnly).toBe(false);
-    expect(sanitizeSettings({ themeOnly: true }).themeOnly).toBe(true);
+    expect(sanitizeSettings({}).standardToo).toBe(true);
+    expect(sanitizeSettings({ standardToo: false }).standardToo).toBe(false);
     const rolls = Array.from({ length: 300 }, (_, index) => (index + 0.5) / 300);
     const wins = (options: object) =>
-      rolls.map((roll) => chooseWinEffect({ holidayTheme: false, themeOnly: true, winEffect: 'random', ...options }, () => roll));
+      rolls.map((roll) => chooseWinEffect({ holidayTheme: false, standardToo: false, winEffect: 'random', ...options }, () => roll));
     const news = (options: object) =>
-      rolls.map((roll) => chooseShuffleEffect({ holidayTheme: false, themeOnly: true, shuffleEffect: 'random', ...options }, false, () => roll));
+      rolls.map((roll) => chooseShuffleEffect({ holidayTheme: false, standardToo: false, shuffleEffect: 'random', ...options }, false, () => roll));
     const share = (list: readonly string[], name: string) => list.filter((each) => each === name).length / list.length;
     // Normal only, whatever the box was left at.
-    for (const themeOnly of [false, true]) {
-      expect(share(wins({ themeOnly }), 'holiday')).toBe(0);
-      expect(share(news({ themeOnly }), 'sleigh')).toBe(0);
+    for (const standardToo of [false, true]) {
+      expect(share(wins({ standardToo }), 'holiday')).toBe(0);
+      expect(share(news({ standardToo }), 'sleigh')).toBe(0);
     }
     // Holiday only, even over a choice of None, as before.
     expect(share(wins({ holidayTheme: true, winEffect: 'none' }), 'holiday')).toBe(1);
     expect(share(news({ holidayTheme: true }), 'sleigh')).toBe(1);
     // Both: a third are the holiday's, and the rest are the player's own choice.
-    const both = { holidayTheme: true, themeOnly: false };
+    const both = { holidayTheme: true, standardToo: true };
     expect(share(wins(both), 'holiday')).toBeCloseTo(1 / 3, 2);
     expect(share(news(both), 'sleigh')).toBeCloseTo(1 / 3, 2);
     expect(share(wins({ ...both, winEffect: 'stamp' }), 'stamp')).toBeCloseTo(2 / 3, 2);

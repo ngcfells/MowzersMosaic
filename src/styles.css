@@ -1628,8 +1628,13 @@ input[type='text'][aria-invalid='true'] {
   font-size: 1rem;
 }
 
-.music-choices .field-help {
-  margin: 4px 0 8px;
+.music-choice-groups {
+  display: grid;
+  gap: 12px;
+}
+
+.music-choice-groups .field-help {
+  margin: 0;
 }
 
 .music-choice-list {
@@ -2324,13 +2329,26 @@ input[type='color']::-moz-color-swatch {
   cursor: pointer;
 }
 
-/* One theme's own music and animations, and nothing else: a choice inside the theme's switch above it. */
-.theme-only {
+/* The holiday themes, and under them whether the standard music and animations play too. */
+.holiday-themes {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.holiday-themes legend {
+  padding: 0;
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.standard-too {
   align-items: center;
   margin-left: 4px;
 }
 
-.theme-only input[type='checkbox'] {
+.standard-too input[type='checkbox'] {
   margin: 0;
 }
 

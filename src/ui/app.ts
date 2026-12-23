@@ -178,12 +178,12 @@ import {
   type SweepTouch,
 } from './sweep';
 import {
-  HOLIDAY_2026_THEME,
   THEME_PRESETS,
   applyTheme,
   cloneTheme,
   themePresetId,
 } from './theme';
+import { nextColors, rotationColors, shownColors } from './color-rotation';
 
 /** The worker message that makes a board for these settings. */
 function workerRequest(params: GenerationParams, seed: number): PuzzleRequest {
@@ -590,8 +590,10 @@ export class MosaicApp {
   }));
   private readonly shuffleEffectSelect = byId<HTMLSelectElement>('shuffle-effect');
   private readonly holidayThemeToggle = byId<HTMLInputElement>('holiday-theme-toggle');
-  private readonly themeOnlyRow = byId<HTMLLabelElement>('theme-only-row');
-  private readonly themeOnlyToggle = byId<HTMLInputElement>('theme-only-toggle');
+  private readonly standardTooRow = byId<HTMLLabelElement>('standard-too-row');
+  private readonly standardTooToggle = byId<HTMLInputElement>('standard-too-toggle');
+  private readonly rotateColorsToggle = byId<HTMLInputElement>('rotate-colors-toggle');
+  private readonly rotateColorsHelp = byId<HTMLSpanElement>('rotate-colors-help');
   private readonly holidayThemeNote = byId<HTMLParagraphElement>('holiday-theme-note');
   private readonly customizeThemeButton = byId<HTMLButtonElement>('customize-theme-button');
   private readonly presetStrip = byId<HTMLDivElement>('preset-strip');
@@ -601,6 +603,10 @@ export class MosaicApp {
   private readonly musicTrackSelect = byId<HTMLSelectElement>('music-track');
   private readonly musicModeSelect = byId<HTMLSelectElement>('music-mode');
   private readonly musicTrackChoices = byId<HTMLDivElement>('music-track-choices');
+  private readonly standardMusic = byId<HTMLFieldSetElement>('standard-music');
+  private readonly standardMusicList = byId<HTMLDivElement>('standard-music-list');
+  private readonly holidayMusic = byId<HTMLFieldSetElement>('holiday-music');
+  private readonly holidayMusicList = byId<HTMLDivElement>('holiday-music-list');
   private readonly musicMp3Toggle = byId<HTMLInputElement>('music-mp3-toggle');
   private readonly musicRandomButton = byId<HTMLButtonElement>('music-random-button');
   private readonly musicNowPlaying = byId<HTMLParagraphElement>('music-now-playing');
@@ -785,7 +791,7 @@ export class MosaicApp {
 
     hydrateIcons();
     this.overlaySpinner.innerHTML = pawStepsSvg();
-    applyTheme(this.settings.holidayTheme ? HOLIDAY_2026_THEME : this.settings.theme);
+    applyTheme(shownColors(this.settings).theme);
     applyMotionPreference(this.settings);
     applyTextSize(this.settings);
     this.screenWake.setEnabled(this.settings.keepScreenOn);
@@ -802,12 +808,13 @@ export class MosaicApp {
     this.buildDifficultyList();
     this.buildTafLevels();
     this.themeEditor = new ThemeEditor({
-      savedTheme: () => this.settings.theme,
+      savedTheme: () => shownColors(this.settings).theme,
       openDialog: (dialog, focusSelector) => this.openDialog(dialog, focusSelector),
       announce: (message) => this.announce(message),
       save: (theme) => {
         this.settings.theme = cloneTheme(theme);
         this.settings.themePreset = themePresetId(theme);
+        this.settings.rotatedTo = '';
         saveSettings(this.settings);
         this.applyThemePreference();
         this.syncPresetStrip();
@@ -1011,7 +1018,7 @@ export class MosaicApp {
   }
 
   private syncPresetStrip(): void {
-    const activeId = themePresetId(this.settings.theme);
+    const activeId = shownColors(this.settings).id;
     for (const button of this.presetStrip.querySelectorAll<HTMLButtonElement>(
       '[data-preset]',
     )) {
@@ -1184,13 +1191,21 @@ export class MosaicApp {
     });
     byId('high-contrast-button').addEventListener('click', () => {
       // High Contrast is an accessibility escape hatch: it leaves holiday colors first.
+      // It stays, too: colors that rotate would take it away with the next puzzle.
       if (this.settings.holidayTheme) this.setHolidayTheme(false);
+      this.settings.rotateColors = false;
       this.applyPreset('contrast');
+      this.syncHolidayThemeControls();
     });
     this.holidayThemeToggle.addEventListener('change', () =>
       this.setHolidayTheme(this.holidayThemeToggle.checked),
     );
-    this.themeOnlyToggle.addEventListener('change', () => this.setThemeOnly(this.themeOnlyToggle.checked));
+    this.standardTooToggle.addEventListener('change', () =>
+      this.setStandardToo(this.standardTooToggle.checked),
+    );
+    this.rotateColorsToggle.addEventListener('change', () =>
+      this.setRotateColors(this.rotateColorsToggle.checked),
+    );
 
     this.difficultyChip.addEventListener('click', () => this.openDifficulty());
     this.newPuzzleButton.addEventListener('click', () => this.requestNewPuzzle());
@@ -1316,7 +1331,7 @@ export class MosaicApp {
     this.winEffectSelect.addEventListener('change', () => {
       const choice = normalizeWinEffect(this.winEffectSelect.value);
       if (choice === 'holiday') {
-        this.settings.themeOnly = true;
+        this.settings.standardToo = false;
         this.setHolidayTheme(true);
         return;
       }
@@ -1328,7 +1343,7 @@ export class MosaicApp {
     this.shuffleEffectSelect.addEventListener('change', () => {
       const choice = normalizeShuffleEffect(this.shuffleEffectSelect.value);
       if (choice === 'sleigh') {
-        this.settings.themeOnly = true;
+        this.settings.standardToo = false;
         this.setHolidayTheme(true);
         return;
       }
@@ -1782,18 +1797,20 @@ export class MosaicApp {
 
   /** The tracks music may play now: the checked ones that the two holiday switches allow. */
   private queuedTracks(): string[] {
-    return musicQueue(this.settings.musicTracks, this.settings.holidayTheme, !this.settings.themeOnly);
+    return musicQueue(this.settings.musicTracks, this.settings.holidayTheme, this.settings.standardToo);
   }
 
   private canPlay(id: string): boolean {
-    return canPlayTrack(id, this.settings.holidayTheme, !this.settings.themeOnly);
+    return canPlayTrack(id, this.settings.holidayTheme, this.settings.standardToo);
   }
 
-  /** With a holiday theme on: nothing but its own music and animations, or the everyday ones beside them. */
-  private setThemeOnly(only: boolean): void {
-    this.settings.themeOnly = only;
-    if (!only && !this.settings.musicTracks.some((id) => !isHolidayTrack(id))) this.checkEverydayTracks();
+  /** With a holiday theme on: the standard music and animations beside its own, or only its own. */
+  private setStandardToo(too: boolean): void {
+    this.settings.standardToo = too;
+    if (too && !this.settings.musicTracks.some((id) => !isHolidayTrack(id))) this.checkEverydayTracks();
     saveSettings(this.settings);
+    // The rotation may have been at a preset that no longer takes part.
+    this.applyThemePreference();
     this.syncHolidayThemeControls();
     this.updateHelpPreferences();
     for (const input of this.musicChoiceInputs()) {
@@ -1804,7 +1821,7 @@ export class MosaicApp {
     this.musicPlayer.setLibrary(this.queuedTracks(), this.settings.musicTrack);
     if (this.settings.music) this.musicPlayer.unlock();
     this.renderMusicStatus();
-    this.announce(only ? 'Only holiday music and animations play.' : 'Holiday and everyday music and animations play.');
+    this.announce(too ? 'Holiday and standard music and animations play.' : 'Only holiday music and animations play.');
   }
 
   private checkEverydayTracks(): void {
@@ -1814,7 +1831,8 @@ export class MosaicApp {
   }
 
   private buildMusicControls(): void {
-    const fragment = document.createDocumentFragment();
+    const standard = document.createDocumentFragment();
+    const holiday = document.createDocumentFragment();
     for (const track of MUSIC_TRACKS) {
       const label = document.createElement('label');
       label.className = 'music-choice';
@@ -1835,9 +1853,10 @@ export class MosaicApp {
       detail.textContent = `${track.duration} · ${track.artist}`;
       copy.append(title, detail);
       label.append(input, copy);
-      fragment.append(label);
+      (track.holiday ? holiday : standard).append(label);
     }
-    this.musicTrackChoices.replaceChildren(fragment);
+    this.standardMusicList.replaceChildren(standard);
+    this.holidayMusicList.replaceChildren(holiday);
     this.syncMusicTrackOptions();
   }
 
@@ -1896,6 +1915,8 @@ export class MosaicApp {
       const choice = input.closest<HTMLElement>('.music-choice');
       if (choice) choice.hidden = !this.canPlay(input.value);
     }
+    this.standardMusic.hidden = onlyHolidayEffects(this.settings);
+    this.holidayMusic.hidden = !this.settings.holidayTheme;
     const queue = this.queuedTracks();
     const checked = MUSIC_TRACKS.filter((track) => queue.includes(track.id));
     const options = checked.map((track) => {
@@ -2062,13 +2083,33 @@ export class MosaicApp {
   }
 
   private applyThemePreference(): void {
-    applyTheme(this.settings.holidayTheme ? HOLIDAY_2026_THEME : this.settings.theme);
+    applyTheme(shownColors(this.settings).theme);
     document.documentElement.classList.toggle('holiday-theme', this.settings.holidayTheme);
+  }
+
+  /** Off: back to the player's own colors, or the holiday theme's. */
+  private setRotateColors(on: boolean): void {
+    this.settings.rotateColors = on;
+    this.settings.rotatedTo = '';
+    saveSettings(this.settings);
+    this.applyThemePreference();
+    this.syncHolidayThemeControls();
+    this.announce(on ? 'Colors rotate with each new puzzle.' : 'Colors stay the same.');
+  }
+
+  /** The next set of colors, for a new board. */
+  private rotateColors(): void {
+    if (!this.settings.rotateColors) return;
+    this.settings.rotatedTo = nextColors(this.settings);
+    saveSettings(this.settings);
+    this.applyThemePreference();
+    this.syncPresetStrip();
   }
 
   /** One switch for holiday colors, Christmas music, win effect and puzzle animation. */
   private setHolidayTheme(on: boolean): void {
     this.settings.holidayTheme = on;
+    this.settings.rotatedTo = '';
     if (on) {
       const checked = new Set(this.settings.musicTracks);
       for (const id of HOLIDAY_TRACK_IDS) checked.add(id);
@@ -2090,7 +2131,7 @@ export class MosaicApp {
     this.announce(
       on
         ? 'Holiday 2026 Theme and Music on. Festive colors, music and animations.'
-        : 'Holiday 2026 Theme and Music off. Everyday colors, music and animations.',
+        : 'Holiday 2026 Theme and Music off. Standard colors, music and animations.',
     );
   }
 
@@ -2098,6 +2139,14 @@ export class MosaicApp {
     const on = this.settings.holidayTheme;
     this.holidayThemeToggle.checked = on;
     this.holidayThemeNote.hidden = !on;
+    const rotates = this.settings.rotateColors && rotationColors(this.settings).length > 1;
+    this.holidayThemeNote.textContent = `${rotates ? 'Holiday colors take turns with the presets.' : 'Holiday colors are on.'} Turn off Holiday 2026 Theme and Music to choose other colors.`;
+    this.rotateColorsToggle.checked = this.settings.rotateColors;
+    this.rotateColorsHelp.textContent = !on
+      ? 'Each new puzzle gets the next color preset.'
+      : this.settings.standardToo
+        ? 'Each new puzzle gets the next colors: the holiday ones, then every preset.'
+        : 'Holiday colors stay while standard music and animations are off.';
     this.presetStrip.classList.toggle('is-disabled', on);
     for (const button of this.presetStrip.querySelectorAll<HTMLButtonElement>('[data-preset]')) {
       button.disabled = on;
@@ -2107,8 +2156,8 @@ export class MosaicApp {
     this.customizeThemeButton.disabled = on;
     // Unless the theme plays only its own animations, the player's choices are the everyday ones beside them.
     const only = onlyHolidayEffects(this.settings);
-    this.themeOnlyRow.hidden = !on;
-    this.themeOnlyToggle.checked = this.settings.themeOnly;
+    this.standardTooRow.hidden = !on;
+    this.standardTooToggle.checked = this.settings.standardToo;
     this.winEffectSelect.disabled = only;
     this.shuffleEffectSelect.disabled = only;
     this.winEffectSelect.value = only ? 'holiday' : this.settings.winEffect;
@@ -2122,6 +2171,7 @@ export class MosaicApp {
     if (this.settings.holidayTheme) this.setHolidayTheme(false);
     this.settings.theme = cloneTheme(preset.theme);
     this.settings.themePreset = preset.id;
+    this.settings.rotatedTo = '';
     saveSettings(this.settings);
     applyTheme(this.settings.theme);
     this.syncPresetStrip();
@@ -2663,6 +2713,7 @@ export class MosaicApp {
     this.boardZoom.reset();
     this.locked = false;
     this.winShown = false;
+    this.rotateColors();
     this.overlay.hidden = true;
     this.board.setAttribute('aria-busy', 'false');
     this.newPuzzleButton.disabled = false;
@@ -4698,7 +4749,8 @@ export class MosaicApp {
       canvas.height = size;
       const context = canvas.getContext('2d');
       if (!context) return '';
-      const theme = this.settings.theme;
+      // With colors that rotate, the picture keeps the ones it was solved in.
+      const theme = this.settings.rotateColors ? shownColors(this.settings).theme : this.settings.theme;
       context.fillStyle = theme.page;
       context.fillRect(0, 0, size, size);
       const padding = 10;
