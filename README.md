@@ -38,3 +38,5 @@ The tracks that came with the seasons of Mowzer’s Mosaic, for devices that can
 - Enchanted Journey by Kevin MacLeod, https://incompetech.com
 - Frozen Star by Kevin MacLeod, https://incompetech.com
 - Nu Flute by Kevin MacLeod, https://incompetech.com
+- Finding Movement by Kevin MacLeod, https://incompetech.com
+- Mountain Emperor by Kevin MacLeod, https://incompetech.com
