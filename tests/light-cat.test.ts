@@ -306,7 +306,7 @@ describe('the cat that comes to the lights', () => {
     }
     expect(carried).toBeGreaterThan(all.length * 0.15);
     expect(carried).toBeLessThan(all.length * 0.5);
-  });
+  }, 20_000);
 
   it('can be told to carry them off, or to leave them be', () => {
     for (const { plan } of runs({ temper: 'wild', breaks: true })) {

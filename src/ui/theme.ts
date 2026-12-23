@@ -353,6 +353,42 @@ export const VALENTINE_THEME: Theme = {
   numberColor: '#ffffff',
 };
 
+/** Presidents’ Day: navy, brick red and cream. */
+export const PRESIDENTS_THEME: Theme = {
+  page: '#f1eee6',
+  board: '#b4523f',
+  filled: '#14213f',
+  clear: '#fffdf6',
+  grid: '#f1eee6',
+  accent: '#26437f',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** St. Patrick’s Day: shamrock green and cream, with gold. */
+export const PATRICK_THEME: Theme = {
+  page: '#eef4e1',
+  board: '#4a8a57',
+  filled: '#0c2816',
+  clear: '#fffdf0',
+  grid: '#eef4e1',
+  accent: '#7a5a00',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Easter: pastel yellow and lilac. */
+export const EASTER_THEME: Theme = {
+  page: '#fdf6d6',
+  board: '#8672b8',
+  filled: '#2c1c52',
+  clear: '#fffef8',
+  grid: '#fdf6d6',
+  accent: '#5a3e9c',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
 /** Kwanzaa: black, red and green, on cream with a little gold in it. */
 export const KWANZAA_THEME: Theme = {
   page: '#faf0d9',

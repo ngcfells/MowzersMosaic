@@ -563,7 +563,7 @@ test('the holiday theme has no WCAG A/AA axe issues', async ({ page }) => {
   await expectNoAxeViolations(page, 'settings with ramadan');
   await page.getByRole('button', { name: 'Done' }).click();
   await expectNoAxeViolations(page, 'game with ramadan');
-  for (const id of ['valentine']) {
+  for (const id of ['valentine', 'presidents', 'patrick', 'easter']) {
     await page.locator('#settings-button').click();
     await page.locator(`#holiday-${id}-toggle`).uncheck();
     await page.locator(`#holiday-${id}-toggle`).check();

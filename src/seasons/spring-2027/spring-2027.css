@@ -226,3 +226,346 @@
   color: #fff3f3;
   background: #5b0f2b;
 }
+
+/* ---------- Presidents' Day: the crossing (crossing.ts), the band and the monument (presidents-wins.ts) ---------- */
+
+.river,
+.river-boat,
+.river-ice,
+.river-splash,
+.band-player,
+.band-bunting,
+.monument,
+.monument-glow,
+.monument-cat,
+.cherry-tree {
+  position: fixed;
+  pointer-events: none;
+}
+
+.river-splash {
+  z-index: 5;
+  border: 3px solid #d8ecf8;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(216, 236, 248, 0.75), transparent);
+}
+
+.river-boat {
+  z-index: 6;
+}
+
+.river {
+  z-index: 7;
+  overflow: hidden;
+}
+
+.river-ice {
+  z-index: 8;
+}
+
+.river-rock,
+.band-body {
+  position: absolute;
+  inset: 0;
+}
+
+.river-rock {
+  transform-origin: 50% 90%;
+}
+
+/* The wave at the bow. */
+.river-bow {
+  position: absolute;
+  right: -7%;
+  bottom: -2%;
+  width: 24%;
+  height: 26%;
+  border-radius: 90% 20% 10% 60%;
+  background: linear-gradient(200deg, #f4fbff 20%, #9cc3de);
+  opacity: 0.92;
+}
+
+.river-boat svg,
+.river-ice svg,
+.band-body > svg,
+.monument svg,
+.monument-cat > svg,
+.cherry-tree svg {
+  display: block;
+  overflow: visible;
+}
+
+.river-rock > svg,
+.river-ice svg,
+.band-body > svg,
+.monument svg,
+.monument-cat > svg,
+.cherry-tree svg {
+  width: 100%;
+  height: 100%;
+}
+
+.river-boat .pet-cat-face {
+  transform-origin: 25px 30px;
+}
+
+.boat-flag {
+  transform-box: fill-box;
+  transform-origin: 100% 0;
+}
+
+.band-flag {
+  transform-box: fill-box;
+  transform-origin: 100% 0;
+}
+
+.band-bunting svg {
+  display: block;
+  filter: drop-shadow(0 2px 2px rgba(20, 24, 42, 0.3));
+}
+
+.band-body {
+  transform-origin: 50% 100%;
+}
+
+.band-stick {
+  transform-origin: 12px 37px;
+}
+
+.band-stick.is-right {
+  transform-origin: 38px 37px;
+}
+
+.spring-scene.is-band {
+  background: linear-gradient(#8fb9dc, #cfe2ee 60%, #f4ead2);
+}
+
+.spring-scene.is-monument {
+  background: linear-gradient(#22356b, #6a5a97 40%, #e29a94 78%, #f7d3a4);
+}
+
+.monument-glow {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 236, 190, 0.6), rgba(255, 236, 190, 0.16) 55%, transparent);
+}
+
+.cherry-tree {
+  transform-origin: 50% 100%;
+}
+
+.tree-crown {
+  transform-origin: 50px 66px;
+}
+
+.cherry-petal {
+  position: absolute;
+  top: 0;
+  border-radius: 80% 10% 70% 20%;
+  background: #fbd0dc;
+}
+
+.monument-cat {
+  transform-origin: 50% 100%;
+}
+
+.season-words.is-presidents {
+  z-index: 9;
+  color: #fff8e8;
+  background: #1a2a57;
+}
+
+/* ---------- St. Patrick's Day: the pot of gold (gold.ts), the rainbow and the jig (patrick-wins.ts) ---------- */
+
+.gold-coin,
+.gold-pot,
+.gold-cat,
+.patrick-cloud,
+.patrick-pot,
+.patrick-cat,
+.patrick-coin,
+.patrick-glint,
+.jig-cat {
+  position: fixed;
+  pointer-events: none;
+}
+
+.gold-cat {
+  z-index: 6;
+  transform-origin: 50% 90%;
+}
+
+.gold-pot {
+  z-index: 7;
+}
+
+.gold-coin {
+  z-index: 8;
+}
+
+.gold-coin svg,
+.gold-pot svg,
+.gold-cat > svg,
+.patrick-cloud svg,
+.patrick-pot svg,
+.patrick-cat > svg,
+.patrick-coin svg,
+.jig-shamrock svg,
+.jig-body > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.pot-gold {
+  transform-origin: 30px 14px;
+}
+
+.spring-scene.is-rainbow {
+  background: linear-gradient(#7fb4dd, #c3e2f0 65%, #dcefcf);
+}
+
+.spring-scene.is-jig {
+  background: linear-gradient(#f7efcf, #dcebbf 60%, #a5cf96);
+}
+
+.patrick-rainbow {
+  position: absolute;
+  inset: 0;
+}
+
+.patrick-rainbow svg {
+  display: block;
+  opacity: 0.88;
+}
+
+.patrick-glint {
+  background: #fffbe0;
+  clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%);
+}
+
+.jig-body {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+}
+
+.jig-shamrock {
+  position: absolute;
+  top: 0;
+}
+
+.season-words.is-patrick {
+  z-index: 9;
+  color: #fff8dc;
+  background: #134a28;
+}
+
+/* ---------- Easter: rolling eggs (eggs.ts), hatching and the parade (easter-wins.ts) ---------- */
+
+.rolling-egg,
+.egg-cat,
+.egg-bunny,
+.hatch-egg,
+.hatch-grass,
+.daffodil,
+.parade-chick,
+.parade-cat {
+  position: fixed;
+  pointer-events: none;
+}
+
+.egg-cat {
+  z-index: 6;
+  transform-origin: 50% 90%;
+}
+
+.egg-bunny {
+  z-index: 7;
+  transform-origin: 50% 100%;
+}
+
+.rolling-egg {
+  z-index: 8;
+}
+
+.rolling-egg svg,
+.egg-cat > svg,
+.egg-bunny svg,
+.hatch-part svg,
+.hatch-in svg,
+.hatch-grass svg,
+.daffodil svg,
+.parade-chick svg,
+.parade-body > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.bunny-leg {
+  transform-box: fill-box;
+  transform-origin: 40% 0;
+}
+
+.bunny-ear {
+  transform-box: fill-box;
+  transform-origin: 60% 100%;
+}
+
+.egg-cat .pet-paw {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+
+.spring-scene.is-hatching {
+  background: linear-gradient(#cfeaf6, #eef6d6 65%, #c9e6b4);
+}
+
+.spring-scene.is-parade {
+  background: linear-gradient(#bfe3f4, #f7f3cf 68%, #bfe0a6);
+}
+
+.hatch-egg {
+  transform-origin: 50% 96%;
+}
+
+.hatch-part,
+.parade-body {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+}
+
+/* A chick stands in the lower half of the shell, up to its wings. */
+.hatch-in {
+  position: absolute;
+  left: 11%;
+  bottom: 14%;
+  width: 78%;
+  height: 66%;
+  transform-origin: 50% 100%;
+}
+
+.hatch-in.is-kitten {
+  left: 4%;
+  bottom: 42%;
+  width: 92%;
+  height: 62%;
+}
+
+.daffodil {
+  transform-origin: 50% 100%;
+}
+
+.chick-leg {
+  transform-box: fill-box;
+  transform-origin: 0 0;
+}
+
+.season-words.is-easter {
+  z-index: 9;
+  color: #fffbe6;
+  background: #4a3385;
+}

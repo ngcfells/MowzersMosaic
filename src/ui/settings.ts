@@ -220,6 +220,9 @@ export const WIN_EFFECT_LABELS: Record<WinEffect | SeasonWin, string> = {
   yule: 'Yule log and the sun',
   ramadan: 'New moon and lanterns',
   valentine: 'Roses and sweethearts',
+  presidents: 'Band and monument',
+  patrick: 'Rainbow and jig',
+  easter: 'Eggs and parade',
   random: 'Random',
   none: 'No effect',
 };
@@ -252,6 +255,9 @@ export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect | SeasonShuffle, string
   yulelog: 'Yule log',
   lanterns: 'Lanterns',
   cupid: 'Cupid’s cat',
+  crossing: 'Crossing the river',
+  gold: 'Pot of gold',
+  eggs: 'Egg hunt',
   random: 'Random',
   none: 'None',
 };

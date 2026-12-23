@@ -46,8 +46,8 @@ Music: Merry Christmas by Shane Ivers - https://www.silvermansound.com
 Music: Frosty Forest by Shane Ivers - https://www.silvermansound.com
 Music: March of The Elves by Shane Ivers - https://www.silvermansound.com
 
-Seven more tracks for the holidays, also CC BY 4.0
---------------------------------------------------
+Eleven more tracks for the holidays, also CC BY 4.0
+---------------------------------------------------
 
 - Karibu Watu Wangu by Patrick de Arteaga, https://patrickdearteaga.com
   https://opengameart.org/content/karibu-watu-wangu
@@ -63,6 +63,14 @@ Seven more tracks for the holidays, also CC BY 4.0
   https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100357
 - There is Romance by Kevin MacLeod, https://incompetech.com
   https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100044
+- Fife and Drum by Kevin MacLeod, https://incompetech.com
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600025
+- Americana by Kevin MacLeod, https://incompetech.com
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200092
+- Galway by Kevin MacLeod, https://incompetech.com
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700016
+- Fiddles McGinty by Kevin MacLeod, https://incompetech.com
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400051
 
 Changes: converted to Opus (about 80 kbps, -opus.m4a) from Ogg Vorbis and MP3, and renamed.
 There is Romance was also made 6 dB louder.
@@ -78,3 +86,7 @@ Music: Lachaim by Kevin MacLeod - https://incompetech.com
 Music: Deck the Halls B by Kevin MacLeod - https://incompetech.com
 Music: Folk Round by Kevin MacLeod - https://incompetech.com
 Music: There is Romance by Kevin MacLeod - https://incompetech.com
+Music: Fife and Drum by Kevin MacLeod - https://incompetech.com
+Music: Americana by Kevin MacLeod - https://incompetech.com
+Music: Galway by Kevin MacLeod - https://incompetech.com
+Music: Fiddles McGinty by Kevin MacLeod - https://incompetech.com

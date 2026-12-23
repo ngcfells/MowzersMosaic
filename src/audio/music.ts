@@ -22,6 +22,8 @@ export interface MusicTrack {
   licenseUrl: string;
   /** The holiday it belongs to: it plays only while that one is checked. None for a standard track. */
   holiday?: HolidayId;
+  /** A standard track that a holiday has for its own as well. */
+  also?: HolidayId;
 }
 
 /** The branches of the public repo that hold the AAC copies, and the original MP3 files. */
@@ -85,7 +87,7 @@ function guest(
 
 export const MUSIC_TRACKS: MusicTrack[] = [
   shaneIvers('happy-clappy-ukulele', 'Happy Clappy Ukulele', 'Ukulele', '3:09'),
-  shaneIvers('the-cutest-bunny', 'The Cutest Bunny', 'Sweet', '2:53'),
+  { ...shaneIvers('the-cutest-bunny', 'The Cutest Bunny', 'Sweet', '2:53'), also: 'easter' },
   shaneIvers('outdoors-in-summer', 'Outdoors in Summer', 'Acoustic', '2:39'),
   shaneIvers('le-croissant', 'Le Croissant', 'Parisian', '2:11'),
   shaneIvers('rendezvous', 'Rendezvous', 'Café jazz', '2:09'),
@@ -137,6 +139,30 @@ export const MUSIC_TRACKS: MusicTrack[] = [
     file: 'kevin-macleod-there-is-romance',
     source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100044',
   }),
+  guest('fife-and-drum', 'Fife and Drum', 'Marching band', '0:59', 'presidents', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-fife-and-drum',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600025',
+  }),
+  guest('americana', 'Americana', 'Country', '3:22', 'presidents', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-americana',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200092',
+  }),
+  guest('galway', 'Galway', 'Celtic', '3:40', 'patrick', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-galway',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700016',
+  }),
+  guest('fiddles-mcginty', 'Fiddles McGinty', 'Irish reel', '3:27', 'patrick', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-fiddles-mcginty',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400051',
+  }),
 ];
 
 export const DEFAULT_MUSIC_TRACK_ID = 'rendezvous';
@@ -149,9 +175,9 @@ export function findMusicTrack(id: string | null | undefined): MusicTrack | unde
   return MUSIC_TRACKS.find((track) => track.id === id);
 }
 
-/** The tracks of these holidays. */
+/** The tracks of these holidays, with the standard ones they have for their own as well. */
 export function holidayTrackIds(holidays: readonly HolidayId[]): string[] {
-  return MUSIC_TRACKS.filter((track) => track.holiday && holidays.includes(track.holiday)).map((track) => track.id);
+  return MUSIC_TRACKS.filter(({ holiday, also }) => [holiday, also].some((id) => id && holidays.includes(id))).map((track) => track.id);
 }
 
 export function isHolidayTrack(id: string): boolean {
@@ -164,8 +190,8 @@ export function isHolidayTrack(id: string): boolean {
  * own (Ramadan and Eid).
  */
 export function canPlayTrack(id: string, holidays: readonly HolidayId[], standardToo: boolean): boolean {
-  const holiday = findMusicTrack(id)?.holiday;
-  return holiday ? holidays.includes(holiday) : standardToo || holidayTrackIds(holidays).length === 0;
+  const own = holidayTrackIds(holidays);
+  return own.includes(id) || (!isHolidayTrack(id) && (standardToo || own.length === 0));
 }
 
 /**

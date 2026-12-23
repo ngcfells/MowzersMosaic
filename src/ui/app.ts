@@ -326,6 +326,9 @@ const SHUFFLE_EFFECTS: Record<
   yulelog: { status: 'Cats are rolling a Yule log across the board…', drops: 0 },
   lanterns: { status: 'Lanterns are rising over the board and taking the tiles along…', drops: 0 },
   cupid: { status: 'A cat with wings is shooting heart arrows, and they carry the tiles away…', drops: 0 },
+  crossing: { status: 'Cats in three-cornered hats are rowing across the board…', drops: 0 },
+  gold: { status: 'A pot of gold has tipped over, and the coins are bouncing down the board…', drops: 0 },
+  eggs: { status: 'A bunny is rolling painted eggs across the board…', drops: 0 },
   drums: { status: 'Two cats are playing djembes, and the tiles hop to the beat…', drops: 0 },
 };
 
@@ -391,6 +394,9 @@ const VARIANT_STATUS: Record<string, string> = {
   'snowballs:three-forts': 'Three cats behind snow walls are having a snowball fight over the board…',
   'lanterns:strings': 'Strings of lanterns are lit over the board, and lift the tiles away…',
   'cupid:two-cupids': 'Two cats with wings are shooting heart arrows from both sides, and they carry the tiles away…',
+  'crossing:two-boats': 'Cats in three-cornered hats are rowing across the board from both sides…',
+  'gold:two-pots': 'Two pots of gold have tipped over, and the coins are bouncing down the board…',
+  'eggs:egg-roll': 'Cats with bunny ears are rolling painted eggs down the board…',
   'dreidels:kittens': 'Two kittens are batting dreidels to each other over the board…',
   'yulelog:two-logs': 'Cats are rolling Yule logs across the board from both sides…',
   'drums:circle': 'Three cats are drumming together, and the tiles hop to the beat…',

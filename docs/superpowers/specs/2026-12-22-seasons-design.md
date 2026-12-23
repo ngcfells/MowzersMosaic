@@ -118,9 +118,9 @@ Eight pictures each. No name may be used already in another pack; one that canno
 - **Ramadan and Eid**, as built: Ramadan lantern, night window, dates, coffee pot, tea glass, star tile, Eid envelope, gift bag.
 - **Valentine's Day**, as built: heart, box of chocolates, love letter, ring, teddy bear, heart balloon, locket, swan (a
   bouquet could not be told at a glance).
-- **Presidents' Day**: stovepipe hat, three-cornered hat, White House, log cabin, flag, eagle, quill pen, Washington Monument.
-- **St. Patrick's Day**: shamrock, pot of gold, leprechaun hat, horseshoe, fiddle, buckled shoe, Celtic knot, sheep.
-- **Easter**: painted egg, egg basket, chick, lily, lamb, hot cross bun, butterfly, egg cup.
+- **Presidents' Day**, as built: stovepipe hat, three-cornered hat, White House, log cabin, flag, eagle, quill pen, Washington Monument.
+- **St. Patrick's Day**, as built: shamrock, pot of gold, leprechaun hat, horseshoe, fiddle, buckled shoe, Celtic knot, sheep.
+- **Easter**, as built: painted egg, egg basket, chick, lily, lamb, hot cross bun, butterfly, egg cup.
 
 Winter has a set for the season itself. Spring could too (rain, blossom, the track
 Rainbows), but the owner did not name it, so it is left out unless asked for (call).

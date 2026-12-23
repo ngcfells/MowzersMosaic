@@ -38,7 +38,14 @@ export type SceneSound =
   | 'tok'
   | 'crackle'
   | 'twang'
-  | 'pluck';
+  | 'pluck'
+  | 'oar'
+  | 'snare'
+  | 'fife'
+  | 'coin'
+  | 'fiddle'
+  | 'hop'
+  | 'cheep';
 
 /** The real recordings, trimmed to one call each. Credits: public/sounds/CREDITS.txt. */
 export const VOICE_FILES = {
@@ -443,6 +450,38 @@ export class AudioEngine {
           this.noiseBurst(now + at, 0.03, 'bandpass', pitch, pitch * 0.7, 0.07, 1.8, 0.001);
         }
         this.noiseBurst(now, 0.9, 'lowpass', 420, 260, 0.035, 0.7, 0.25);
+        break;
+      case 'coin': // a gold coin landing on its edge
+        this.tone(2093 + Math.random() * 300, now, 0.22, 'sine', 0.04);
+        this.tone(3140, now + 0.012, 0.32, 'sine', 0.022);
+        this.noiseBurst(now, 0.03, 'bandpass', 5200, 3800, 0.03, 1.2, 0.001);
+        break;
+      case 'fiddle': { // one stroke of the bow: any note of one chord
+        const midi = [69, 74, 78, 81][Math.floor(Math.random() * 4)]!;
+        this.glide(now, 0.26, 'sawtooth', midiToFrequency(midi) * 0.985, midiToFrequency(midi), 0.022, 6);
+        this.tone(midiToFrequency(midi), now, 0.24, 'triangle', 0.03);
+        break;
+      }
+      case 'hop': // soft feet on grass
+        this.noiseBurst(now, 0.09, 'lowpass', 900, 240, 0.12, 0.7, 0.003);
+        this.glide(now, 0.1, 'sine', 170, 95, 0.09);
+        break;
+      case 'cheep': // a chick
+        this.glide(now, 0.09, 'sine', 2900, 3900, 0.045);
+        this.glide(now + 0.13, 0.11, 'sine', 3100, 4200, 0.045);
+        break;
+      case 'oar': // an oar through the water
+        this.noiseBurst(now, 0.5, 'bandpass', 420, 1100, 0.09, 0.9, 0.12);
+        this.glide(now + 0.3, 0.16, 'sine', 300, 520, 0.02);
+        break;
+      case 'snare': // a rope drum
+        this.noiseBurst(now, 0.13, 'bandpass', 2200, 1500, 0.11, 0.8, 0.002);
+        this.glide(now, 0.09, 'triangle', 210, 150, 0.09);
+        break;
+      case 'fife': // three quick notes, high and thin
+        for (const [midi, offset, length] of [[86, 0, 0.13], [90, 0.15, 0.13], [93, 0.3, 0.3]] as const) {
+          this.tone(midiToFrequency(midi), now + offset, length, 'triangle', 0.035);
+        }
         break;
       case 'twang': // a small bow let go
         this.glide(now, 0.3, 'triangle', 330, 240, 0.09, 26);

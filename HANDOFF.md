@@ -15,7 +15,7 @@
   and to MP3 when it cannot play that either (`playableFormat`). AAC and MP3 play from GitHub, so not offline.
 - The service worker drops the AAC files that older versions saved at an update (`refreshCache` in `sw.js`).
 
-## Seasons: Spring 2027, under way (owner: "start the spring 2027 set", with Presidents' Day in it)
+## Seasons: Spring 2027, complete (owner: "start the spring 2027 set", with Presidents' Day in it)
 
 - **Done:** the Add button, and **Ramadan and Eid** (`src/seasons/spring-2027/`: `lanterns.ts`, `moon-wins.ts`, `ramadan-pack.ts`),
   tour #148 to #151. Calm on purpose: nothing is knocked, no mosque, verses, food or fasting jokes in the animations. The
@@ -33,9 +33,15 @@
   `valentine-pack.ts`, tour #152 to #155, There is Romance (USUAN1100044). That track is far quieter than the rest, so its AAC
   copy is 6 dB louder (`volume=6dB,alimiter=limit=0.89:level=false`), which the credits say. A bouquet could not be told at a
   glance in ten squares: a swan is there instead. `win-stage.ts` opens the scene of every win of this season.
-- **Next, in this order:** Presidents' Day (February 15), St. Patrick's Day, Easter. Pictures, animations and colors
-  are in the design. **The owner approved all the music on 2026-12-23**, all by Kevin MacLeod: Fife and Drum (USUAN1600025), Americana (USUAN1200092), Galway (USUAN1700016), Fiddles McGinty
-  (USUAN1400051). From `https://incompetech.com/music/royalty-free/mp3-royaltyfree/<Title>.mp3`. Easter has The Cutest Bunny.
+- **Presidents' Day** (done): `crossing.ts` (new puzzle: `long-boat`, `two-boats`), `presidents-wins.ts` (`fife-and-drum`,
+  `monument`), `presidents-pack.ts`, `hats.ts` (hats for the sitting cat), `flag.ts` (thirteen stars and stripes), tour #156 to
+  #159, Fife and Drum (USUAN1600025) and Americana (USUAN1200092). Hats, not faces: no likeness of anybody.
+- **St. Patrick's Day** (done): `gold.ts` (new puzzle: `one-pot`, `two-pots`), `patrick-wins.ts` (`rainbow`, `jig`),
+  `patrick-pack.ts`, tour #160 to #163, Galway (USUAN1700016) and Fiddles McGinty (USUAN1400051).
+- **Easter** (done): `eggs.ts` (new puzzle: `bunny-hop`, `egg-roll`), `easter-wins.ts` (`hatching`, `parade`), `easter-pack.ts`,
+  tour #164 to #167. Its track is The Cutest Bunny, which stays a standard one too (`also` in `music.ts`).
+- **Spring 2027 is complete.** The owner approved all its music on 2026-12-23. Tracks came from
+  `https://incompetech.com/music/royalty-free/mp3-royaltyfree/<Title>.mp3`.
 - **Not built from the design:** Winter off for players who start after February 2027 (`sanitizeSeasons`).
 
 ## Seasons: Winter 2026 (approved by the owner 2026-12-22; all five holidays are in)
