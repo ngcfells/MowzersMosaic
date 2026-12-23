@@ -1,12 +1,12 @@
-import type { PuzzlePack } from './types';
+import type { PuzzlePack } from '../../game/packs/types';
 
 /**
- * The Holiday 2026 pack: shown only while the holiday theme is on.
+ * The Christmas pack: shown only while Christmas is checked.
  * Twelve winter holiday pictures, each sixteen rows of ten squares.
  */
-export const HOLIDAY: PuzzlePack = {
-  id: 'holiday',
-  name: 'Holiday',
+export const CHRISTMAS: PuzzlePack = {
+  id: 'christmas',
+  name: 'Christmas',
   blurb: 'Winter cheer for the season.',
   pictures: [
     {

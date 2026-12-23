@@ -1,0 +1,38 @@
+/**
+ * Winter 2026: everything of the season that is not needed at once. It is fetched on its own (../load.ts); nothing in
+ * the main game may import from this folder.
+ */
+import './winter-2026.css';
+import { planReefSleigh, playReefHoliday, playReefScene } from '../../ui/reef';
+import { ready } from '../../ui/scene-list';
+import { viewOf } from '../../ui/celebrations';
+import type { SeasonPiece } from '../load';
+import { planSleighScene, playHolidayWin, playSleighScene, sleighSoundCues } from './christmas';
+import { CHRISTMAS } from './christmas-pack';
+
+const winter: SeasonPiece = {
+  packs: [CHRISTMAS],
+  scenes: {
+    sleigh: (context) => {
+      const variant = context.variants.shuffle('sleigh');
+      // Christmas under the sea: the sea folk in Santa hats, pulling presents.
+      if (variant === 'reef-sleigh') {
+        return ready(context, planReefSleigh(context.stage, Math.random), playReefScene, { bells: 1.2 });
+      }
+      const plan = planSleighScene(context.stage, Math.random, variant);
+      return ready(context, plan, playSleighScene, { sounds: sleighSoundCues(plan), bells: 1.5 });
+    },
+  },
+  wins: {
+    holiday: (ctx, variant) => {
+      if (variant === 'reef-tree' || variant === 'reef-carols') {
+        playReefHoliday(ctx.layer, viewOf(ctx), (sound) => ctx.audio.playEffect(sound), Math.random, variant);
+      } else {
+        playHolidayWin(ctx.layer, viewOf(ctx), Math.random, variant, ctx.audio);
+      }
+      ctx.audio.playSleighBells(2.2);
+    },
+  },
+};
+
+export default winter;

@@ -4,6 +4,26 @@
 
 - Animation 21 (Crab feast, `hungry`) visits four or five tiles, not 8 to 14, at 600 ms a stop (was 460).
 
+## Seasons: Winter 2026 (approved by the owner 2026-12-22; Christmas is in, Kwanzaa next)
+
+- Design: `docs/superpowers/specs/2026-12-22-seasons-design.md`. Plan: `docs/superpowers/plans/2026-12-22-winter-2026-and-kwanzaa.md`.
+- `src/seasons/index.ts` (always there): seasons, holidays, colors, which animation and pack is whose. `settings.seasons`
+  replaced `holidayTheme`: seasons in the order switched on, each with `on` (last checked = colors shown) and `off`. A
+  holiday in neither list is new since, and comes checked.
+- `src/seasons/winter-2026/` is a piece of its own, fetched by `src/seasons/load.ts` when the season is on. Nothing in the
+  main game may import from it (what both need, like `ui/shards.ts`, stays in `ui/`). It registers its packs, scenes and
+  wins. Until it is here: standard animations, or none when those are off.
+- Offline: the page tells the service worker (`SEASON`) what to keep, and an update brings the saved season along. Both
+  find the files by the name `season-<id>-<hash>`, so keep the module's name. Tests: `season.spec.ts`, `season-load.test.ts`.
+- Christmas has Merry Christmas and March of The Elves; Frosty Forest and three pictures (snowman, mitten, snow globe) are
+  with it until Winter itself is built. A holiday is listed only when it has animations, music and pictures.
+- The menus' entry "Winter 2026" (`season`) is not a choice that is kept: it switches the season on and standard ones off.
+- The under-the-sea animations stay, and the sea cast may be used in any season and holiday (owner).
+
+## Latest on 2026-12-22: the very hungry crab eats less (owner)
+
+- Animation 21 (Crab feast, `hungry`) visits four or five tiles, not 8 to 14, at 600 ms a stop (was 460).
+
 ## Next: seasons, Winter 2026 and Spring 2027 (design waiting for the owner's approval)
 
 - `docs/superpowers/specs/2026-12-22-seasons-design.md`. Build nothing of it before the owner approves; then write the
@@ -48,17 +68,14 @@
 
 ## Latest on 2026-12-22: a list of holiday themes, and standard music (owner)
 
-- Settings, Colors and theme: a **Holiday themes** list with one switch so far, **Holiday 2026 Theme and Music**
-  (`holidayTheme`: festive colors, music and animations). Under the list, while a theme is on, the box **Also play
-  standard music and animations** (`standardToo`, checked at first); unchecked, only the theme's own play.
-- Sound: the everyday tracks are headed **Standard Music**; the theme's stand apart under **Holiday 2026 Music**, shown
-  while it is on. Do not bring back "Random play can choose". "Standard" is the word on screen for what is not a theme's.
-- With both: `HOLIDAY_SHARE` (a third) of new puzzles and wins are the holiday's and the rest the player's own choice
-  (None stays None); the music takes both lists, and starts on a holiday track when the theme is switched on.
+- Settings, Colors and theme: the **Holiday themes** list, and under it, while one is on, **Also play standard music and
+  animations** (`standardToo`, checked at first). "Standard" is the word on screen for what is no season's; the everyday
+  tracks are headed **Standard Music**. Do not bring back "Random play can choose".
+- With both: `HOLIDAY_SHARE` (a third) of new puzzles and wins are a holiday's and the rest the player's own choice
+  (None stays None); the music takes both lists, and goes on with a track of the holiday just switched on.
 - **Next theme** (owner's picture of it): **Spring 2027** covers Valentine's Day, St. Patrick's Day and Easter together,
   and stands under Holiday 2026 in the list. More than one theme can be selected, and `standardToo` is one box for all
-  of them. `holidayTheme` then becomes a list of the themes that are on. A theme brings colors
-  (`HOLIDAY_2026_THEME`), tracks (`holiday` on a track), effects (`sleigh`, `holiday`) and a pack (`HOLIDAY_PACKS`).
+  of them. It gets an Add button that downloads it.
   **Colors with two or more on** (owner, 2026-12-22): those of the theme switched on last, so the list of themes keeps
   the order they were switched on in; `chosenColors` in `color-rotation.ts` is the place.
 - **Rotate colors** (`rotateColors`, off at first; owner, 2026-12-22): each new board gets the next colors, in order:

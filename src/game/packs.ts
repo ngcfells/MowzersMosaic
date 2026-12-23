@@ -1,4 +1,5 @@
 import { measureDepth } from './depth';
+import { SEASONS, type HolidayId } from '../seasons';
 import { fnv1a, fnv1aMixed } from './hash';
 import { makeBoardFromPicture } from './mosaic-maker';
 import { isRelaxing } from './premium';
@@ -9,7 +10,6 @@ import type { Puzzle } from './types';
 import { ANIMALS } from './packs/animals';
 import { CATS } from './packs/cats';
 import { FOOD } from './packs/food';
-import { HOLIDAY } from './packs/holiday';
 import { HOME } from './packs/home';
 import { MUSIC } from './packs/music';
 import { NATURE } from './packs/nature';
@@ -41,19 +41,27 @@ export const PUZZLE_PACKS: readonly PuzzlePack[] = [
   CATS,
 ];
 
-/** Packs that show only while the holiday theme is on. */
-export const HOLIDAY_PACKS: readonly PuzzlePack[] = [HOLIDAY];
+/** The packs of the seasons fetched so far (seasons/load.ts), shown or not: a saved game may be from any of them. */
+const seasonPacks = new Map<string, PuzzlePack>();
 
-/** Every pack, shown or not: saved games and progress may name any of them. */
-export const ALL_PACKS: readonly PuzzlePack[] = [...PUZZLE_PACKS, ...HOLIDAY_PACKS];
+export function registerPacks(packs: readonly PuzzlePack[]): void {
+  for (const pack of packs) seasonPacks.set(pack.id, pack);
+}
 
-/** The packs in the menu: the holiday pack first while the holiday theme is on. */
-export function shownPacks(holiday: boolean): readonly PuzzlePack[] {
-  return holiday ? [...HOLIDAY_PACKS, ...PUZZLE_PACKS] : PUZZLE_PACKS;
+/** The packs of the checked holidays that are here, in the order of the seasons. */
+export function holidayPacks(holidays: readonly HolidayId[]): PuzzlePack[] {
+  return SEASONS.flatMap((season) => season.holidays)
+    .filter((holiday) => holidays.includes(holiday.id))
+    .flatMap((holiday) => seasonPacks.get(holiday.pack) ?? []);
+}
+
+/** The packs in the menu: those of the checked holidays first. */
+export function shownPacks(holidays: readonly HolidayId[]): readonly PuzzlePack[] {
+  return [...holidayPacks(holidays), ...PUZZLE_PACKS];
 }
 
 export function findPack(id: string): PuzzlePack | undefined {
-  return ALL_PACKS.find((pack) => pack.id === id);
+  return PUZZLE_PACKS.find((pack) => pack.id === id) ?? seasonPacks.get(id);
 }
 
 export function findPicture(pack: PuzzlePack, id: string): PackPicture | undefined {

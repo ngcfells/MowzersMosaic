@@ -15,15 +15,15 @@
  * The planner is pure (tile centres and a random source in, timings out) so it can be tested.
  * Reduced motion never gets here: the app skips the shuffle and the win effects.
  */
-import type { SoundCue } from '../audio/engine';
-import { clamp, lerp } from '../math';
-import { catDice } from './cat-visits';
+import type { SoundCue } from '../../audio/engine';
+import { clamp, lerp } from '../../math';
+import { catDice } from '../../ui/cat-visits';
 import { drawLights, planLights, planLightsCat, playLightsCat } from './light-cat';
 import { dropOrnaments, type OrnamentAudio } from './ornaments';
-import { catRoom, readCatPin } from './sheet-cat';
-import type { Size } from './sweep';
-import type { ShuffleVariant, WinVariant } from './variants';
-import { scaleOf, smallTrim, animate, fixedBox, tileCopy, whenSheetOpens, type SceneStage } from './scenes';
+import { catRoom, readCatPin } from '../../ui/sheet-cat';
+import type { Size } from '../../ui/sweep';
+import type { ShuffleVariant, WinVariant } from '../../ui/variants';
+import { scaleOf, smallTrim, animate, fixedBox, tileCopy, whenSheetOpens, type SceneStage } from '../../ui/scenes';
 
 type Random = () => number;
 

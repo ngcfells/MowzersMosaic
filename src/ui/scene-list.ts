@@ -1,7 +1,8 @@
 /**
  * Every new-puzzle effect that draws a whole scene of its own, by name. Each entry plans the
  * scene and says how to play it, so the app runs them all the same way. To add a scene,
- * write its planner and player, list its variants in variants.ts and add a line here.
+ * write its planner and player, list its variants in variants.ts and add a line here. A holiday's scenes are in its
+ * season's piece (src/seasons), which registers them when it is fetched.
  */
 import type { EngineCue, SoundCue, VoiceCue } from '../audio/engine';
 import { planBattleScene, playBattleScene } from './battle';
@@ -17,9 +18,8 @@ import {
 import { planToysScene, playToysScene } from './cat-toys';
 import { planCrabScene, playCrabScene } from './crab';
 import { planHippoScene, playHippoScene } from './hippos';
-import { planSleighScene, playSleighScene, sleighSoundCues } from './holiday';
 import { planJoustScene, playJoustScene } from './joust';
-import { planReefScene, planReefSleigh, playReefScene } from './reef';
+import { planReefScene, playReefScene } from './reef';
 import { planRobotScene, playRobotScene } from './robot-arm';
 import {
   type SceneStage,
@@ -40,9 +40,10 @@ import {
   playHelicopterScene,
   playHotAirScene,
 } from './sky-scenes';
+import { SEASONS, type SeasonShuffle } from '../seasons';
 import type { SHUFFLE_VARIANTS, ShuffleVariant, VariantPicker } from './variants';
 
-interface SceneContext {
+export interface SceneContext {
   layer: HTMLElement;
   stage: SceneStage;
   /** The real tiles, in the order of `stage.tiles`. */
@@ -83,7 +84,8 @@ type Player<P> = (
   cells: readonly HTMLElement[],
 ) => Set<HTMLElement> | void;
 
-function ready<P extends AnyPlan>(
+/** A planned scene, ready to run. */
+export function ready<P extends AnyPlan>(
   { layer, stage, cells }: SceneContext,
   plan: P,
   play: Player<P>,
@@ -143,15 +145,6 @@ export const SCENES = {
     (layer, plan) => playChessScene(layer, plan),
     (plan) => ({ sounds: plan.soundCues }),
   ),
-  sleigh: (context: SceneContext): SceneRun => {
-    const variant = context.variants.shuffle('sleigh');
-    // The holiday version of the sea: the sea folk in Santa hats, pulling presents.
-    if (variant === 'reef-sleigh') {
-      return ready(context, planReefSleigh(context.stage, Math.random), playReefScene, { bells: 1.2 });
-    }
-    const plan = planSleighScene(context.stage, Math.random, variant);
-    return ready(context, plan, playSleighScene, { sounds: sleighSoundCues(plan), bells: 1.5 });
-  },
   /** Not in the settings: the mice that laugh at a game left half done. */
   snicker: (context: SceneContext): SceneRun => {
     const clues = [...context.cells.keys()].filter((index) =>
@@ -162,8 +155,23 @@ export const SCENES = {
   },
 } satisfies Record<string, (context: SceneContext) => SceneRun>;
 
-export type SceneKind = keyof typeof SCENES;
+export type SceneMaker = (context: SceneContext) => SceneRun;
+export type SeasonScenes = Partial<Record<SeasonShuffle, SceneMaker>>;
+export type SceneKind = keyof typeof SCENES | SeasonShuffle;
+
+const seasonScenes: SeasonScenes = {};
+
+export function registerScenes(scenes: SeasonScenes): void {
+  Object.assign(seasonScenes, scenes);
+}
 
 export function isSceneKind(kind: string): kind is SceneKind {
-  return Object.hasOwn(SCENES, kind);
+  return Object.hasOwn(SCENES, kind) || SEASONS.some((season) => season.holidays.some(({ shuffle }) => shuffle === kind));
+}
+
+/** Plans one scene. The app asks for a season's only once its piece is here. */
+export function planScene(kind: SceneKind, context: SceneContext): SceneRun {
+  const maker: SceneMaker | undefined = kind in SCENES ? SCENES[kind as keyof typeof SCENES] : seasonScenes[kind as SeasonShuffle];
+  if (!maker) throw new Error(`No scene called ${kind} here yet.`);
+  return maker(context);
 }

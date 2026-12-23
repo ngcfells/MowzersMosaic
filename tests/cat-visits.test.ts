@@ -18,7 +18,7 @@ import {
   type FireworkBurst,
   type RisingBalloon,
 } from '../src/ui/cat-visits';
-import { easeInOut } from '../src/ui/ornaments';
+import { easeInOut } from '../src/ui/shards';
 import {
   APEX_TILT,
   END_MS,

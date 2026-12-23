@@ -6,7 +6,7 @@ import { planCrabScene } from '../src/ui/crab';
 import { planFishTank } from '../src/ui/fish-tank';
 import { pathAt, samplePath, type PathPoint } from '../src/ui/flight';
 import { planHippoScene } from '../src/ui/hippos';
-import { planSleighScene } from '../src/ui/holiday';
+import { planSleighScene } from '../src/seasons/winter-2026/christmas';
 import { planJoustScene } from '../src/ui/joust';
 import { planLeafGust } from '../src/ui/leaf-gust';
 import { planRobotScene } from '../src/ui/robot-arm';

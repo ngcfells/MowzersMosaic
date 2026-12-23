@@ -1,4 +1,5 @@
 import type { AudioEngine } from '../audio/engine';
+import type { SeasonWin } from '../seasons';
 import type { Puzzle } from '../game/types';
 import { clamp } from '../math';
 import {
@@ -12,9 +13,8 @@ import {
   type FireworkBurst,
   type RisingBalloon,
 } from './cat-visits';
-import { playHolidayWin } from './holiday';
 import { planPawStamp, playPawStamp } from './paw-stamp';
-import { playReefHoliday, playReefWin } from './reef';
+import { playReefWin } from './reef';
 import { animate, whenSheetOpens } from './scenes';
 import { playSheetCat } from './sheet-cat';
 import type { PlayedWin } from './settings';
@@ -39,7 +39,16 @@ type Builders = {
   [K in PlayableWinEffect]: (ctx: CelebrationContext, variant: WinVariant<K>) => void;
 };
 
-const BUILDERS: Builders = {
+/** A holiday's win effects come with its season's piece (src/seasons). */
+export type SeasonWins = Partial<Pick<Builders, SeasonWin>>;
+
+const seasonWins: SeasonWins = {};
+
+export function registerWins(wins: SeasonWins): void {
+  Object.assign(seasonWins, wins);
+}
+
+const BUILDERS: Omit<Builders, SeasonWin> = {
   confetti: buildConfetti,
   stars: (ctx, variant) =>
     variant === 'twinkle' || variant === 'halo' || variant === 'sweep'
@@ -52,17 +61,9 @@ const BUILDERS: Builders = {
   saucers: (ctx, variant) => playSaucerDance(ctx.layer, ctx.audio, variant, viewOf(ctx)),
   airshow: (ctx, variant) => playAirShow(ctx.layer, ctx.audio, variant, viewOf(ctx)),
   reef: (ctx, variant) => playReefWin(ctx.layer, viewOf(ctx), (sound) => ctx.audio.playEffect(sound), Math.random, variant),
-  holiday: (ctx, variant) => {
-    if (variant === 'reef-tree' || variant === 'reef-carols') {
-      playReefHoliday(ctx.layer, viewOf(ctx), (sound) => ctx.audio.playEffect(sound), Math.random, variant);
-    } else {
-      playHolidayWin(ctx.layer, viewOf(ctx), Math.random, variant, ctx.audio);
-    }
-    ctx.audio.playSleighBells(2.2);
-  },
 };
 
-function viewOf(ctx: CelebrationContext): Size {
+export function viewOf(ctx: CelebrationContext): Size {
   return {
     width: ctx.layer.clientWidth || window.innerWidth,
     height: ctx.layer.clientHeight || window.innerHeight,
@@ -79,7 +80,9 @@ export function playWinEffect<K extends PlayableWinEffect>(
   variant: WinVariant<K>,
   ctx: CelebrationContext,
 ): void {
-  BUILDERS[effect](ctx, variant);
+  // The app asks for a season's effect only once its piece is here.
+  const builders: Partial<Builders> = { ...BUILDERS, ...seasonWins };
+  builders[effect]?.(ctx, variant);
 }
 
 /**

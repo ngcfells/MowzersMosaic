@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOLIDAY_WIN_MS } from '../src/ui/holiday';
+import { HOLIDAY_WIN_MS } from '../src/seasons/winter-2026/christmas';
 import {
   BULB,
   FLICKER_MS,
@@ -12,8 +12,8 @@ import {
   strandLean,
   stringY,
   type LightsCatPlan,
-} from '../src/ui/light-cat';
-import { ORNAMENT_COLORS } from '../src/ui/ornaments';
+} from '../src/seasons/winter-2026/light-cat';
+import { ORNAMENT_COLORS } from '../src/seasons/winter-2026/ornaments';
 import {
   APEX_TILT,
   END_MS,

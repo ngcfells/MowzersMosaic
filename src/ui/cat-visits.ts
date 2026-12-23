@@ -19,7 +19,7 @@
  */
 import { mulberry32 } from '../game/random';
 import { clamp, lerp } from '../math';
-import { easeInOut, flyShards, type Shard } from './ornaments';
+import { easeInOut, flyShards, type Shard } from './shards';
 import { animate, whenSheetOpens } from './scenes';
 import {
   END_MS,

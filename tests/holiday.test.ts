@@ -7,7 +7,7 @@ import {
   sackPoint,
   sleighPoint,
   sleighSoundCues,
-} from '../src/ui/holiday';
+} from '../src/seasons/winter-2026/christmas';
 import { sceneScale, type SceneStage } from '../src/ui/scenes';
 
 function stage(columns = 8, rows = 10, size = 44): SceneStage {

@@ -106,6 +106,29 @@ async function precacheInto(cache) {
   );
 }
 
+/** The files of a season's piece (src/seasons/load.ts), found by name in the main script. */
+function seasonFiles(script, base, id) {
+  const names = script.match(/season-[A-Za-z0-9_-]+\.(?:js|css)/g) ?? [];
+  return [...new Set(names)].filter((name) => name.startsWith(`season-${id}-`)).map((name) => new URL(name, base).href);
+}
+
+/** Saves a season for offline play. The main scripts are already in the cache. */
+async function saveSeason(cache, id) {
+  for (const request of await cache.keys()) {
+    if (!/\/assets\/index-[^/]+\.js$/.test(new URL(request.url).pathname)) continue;
+    const script = await (await cache.match(request)).text();
+    for (const url of seasonFiles(script, request.url, id)) {
+      if (!(await cache.match(url))) await cache.add(url);
+    }
+  }
+}
+
+/** The seasons a cache holds. */
+async function savedSeasons(cache) {
+  const ids = (await cache.keys()).map(({ url }) => /\/assets\/season-(.+)-[A-Za-z0-9_-]{8}\.js$/.exec(new URL(url).pathname)?.[1]);
+  return [...new Set(ids.filter(Boolean))];
+}
+
 async function refreshCache() {
   await caches.delete(NEXT_CACHE);
   const next = await caches.open(NEXT_CACHE);
@@ -116,6 +139,8 @@ async function refreshCache() {
     throw error;
   }
   const live = await caches.open(CACHE);
+  // A season the player has saved comes along in its new version, or it would be gone offline.
+  for (const id of await savedSeasons(live)) await saveSeason(next, id);
   const keys = await next.keys();
   for (const request of keys) {
     const response = await next.match(request);
@@ -144,6 +169,10 @@ self.addEventListener('message', (event) => {
   if (!data || typeof data !== 'object') return;
   if (data.type === 'SKIP_WAITING') {
     event.waitUntil(self.skipWaiting());
+    return;
+  }
+  if (data.type === 'SEASON' && typeof data.id === 'string') {
+    event.waitUntil(caches.open(CACHE).then((cache) => saveSeason(cache, data.id)).catch(() => undefined));
     return;
   }
   if (data.type === 'UPDATE') {

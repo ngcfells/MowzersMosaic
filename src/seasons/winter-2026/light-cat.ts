@@ -11,9 +11,9 @@
  * The planners are pure (a view, the room on the sheet and a random source in, places and timings out) so they can be
  * tested. Bulbs and cat are sized to the screen, as the win effects are, and the cat stays on the win sheet.
  */
-import { clamp, lerp } from '../math';
+import { clamp, lerp } from '../../math';
 import { ORNAMENT_COLORS } from './ornaments';
-import { animate, fixedBox } from './scenes';
+import { animate, fixedBox } from '../../ui/scenes';
 import {
   APEX_TILT,
   END_MS,
@@ -34,8 +34,8 @@ import {
   type Facing,
   type Point,
   type SheetCatAct,
-} from './sheet-cat';
-import type { Size } from './sweep';
+} from '../../ui/sheet-cat';
+import type { Size } from '../../ui/sweep';
 
 type Random = () => number;
 

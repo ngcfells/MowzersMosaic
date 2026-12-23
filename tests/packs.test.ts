@@ -2,16 +2,15 @@ import { describe, expect, it, vi } from 'vitest';
 import { measureDepth } from '../src/game/depth';
 import { countToFinish } from '../src/game/mosaic-maker';
 import {
-  ALL_PACKS,
   PUZZLE_PACKS,
   buildPackPuzzle,
   findPack,
   nextUnsolved,
   pictureBoard,
   pictureNumber,
-  shownPacks,
   type PuzzlePack,
 } from '../src/game/packs';
+import winter from '../src/seasons/winter-2026/season-winter-2026';
 import { isRelaxing } from '../src/game/premium';
 import {
   clearPackProgress,
@@ -19,6 +18,9 @@ import {
   isPictureComplete,
   markPictureComplete,
 } from '../src/game/pack-progress';
+
+/** The everyday packs and those of the seasons (which packs show when is in season-load.test.ts). */
+const ALL_PACKS: readonly PuzzlePack[] = [...PUZZLE_PACKS, ...winter.packs];
 
 const WIDTH = 10;
 const HEIGHT = 16;
@@ -67,11 +69,7 @@ describe('puzzle packs', () => {
       'Fishbowl',
     ]);
     expect(PUZZLE_PACKS.at(-1)?.id).toBe('cats');
-    // Eleven everyday packs; the Holiday pack goes in front of them while its theme is on.
-    expect(shownPacks(false).map((pack) => pack.id)).toEqual(PUZZLE_PACKS.map((pack) => pack.id));
-    expect(shownPacks(false)).toHaveLength(11);
-    expect(shownPacks(true)).toHaveLength(12);
-    expect(shownPacks(true)[0]?.id).toBe('holiday');
+    expect(PUZZLE_PACKS).toHaveLength(11);
   });
 
   it('matches finished pictures by pack and picture', () => {

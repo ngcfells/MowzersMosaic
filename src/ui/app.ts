@@ -37,6 +37,7 @@ import {
 import { randomSeed } from '../game/random';
 import {
   PUZZLE_PACKS,
+  holidayPacks,
   shownPacks,
   buildPackPuzzle,
   findPack,
@@ -46,7 +47,6 @@ import {
   type PackPicture,
   type PuzzlePack,
 } from '../game/packs';
-import { HOLIDAY } from '../game/packs/holiday';
 import {
   clearPackProgress,
   countPackComplete,
@@ -112,7 +112,7 @@ import { planCatArms, planSneakyPaw, showSmack } from './cat-arm';
 import { ScreenWake } from './wake-lock';
 import { type SceneStage, LARGE_COLUMNS, MOO_MS, fadeSmokeScreen, sceneScale } from './scenes';
 import { boardGameFits } from './board-games';
-import { type SceneKind, SCENES, isSceneKind } from './scene-list';
+import { type SceneKind, isSceneKind, planScene } from './scene-list';
 import { byId } from './dom';
 import { Tour } from './tour';
 import { BoardZoom } from './board-zoom';
@@ -190,9 +190,11 @@ import {
   setHoliday,
   turnSeasonOff,
   turnSeasonOn,
+  seasonOfPack,
   type HolidayId,
   type SeasonOn,
 } from '../seasons';
+import { isHolidayReady, isSeasonReady, loadSeason } from '../seasons/load';
 import { nextColors, rotationColors, shownColors } from './color-rotation';
 
 /** The worker message that makes a board for these settings. */
@@ -876,7 +878,7 @@ export class MosaicApp {
     this.winDialog.addEventListener('close', () => setCollapsed(false));
     this.syncSettingsControls();
     this.musicPlayer.setEnabled(this.settings.music);
-    this.loadOrCreate();
+    this.openFirstBoard();
     this.maybeShowWelcome();
     this.boardZoom.updateButtons();
     window.setInterval(() => this.renderSolveTimer(), 500);
@@ -896,6 +898,30 @@ export class MosaicApp {
       }
       this.renderSolveTimer();
     });
+  }
+
+  /**
+   * The board on the page at the start. A board from a holiday's pack waits a moment for its season, for its name and
+   * number; it opens all the same when that cannot be had.
+   */
+  private openFirstBoard(): void {
+    const fetched = this.fetchSeasons();
+    const season = seasonOfPack(loadGame()?.puzzle.pack);
+    if (!season || isSeasonReady(season)) {
+      this.loadOrCreate();
+      return;
+    }
+    const patience = new Promise<void>((resolve) => window.setTimeout(resolve, 2500));
+    const own = loadSeason(season).then(() => fetched);
+    void Promise.race([own, patience]).then(() => this.loadOrCreate());
+    void own.then(() => this.refreshNewPuzzleLabels());
+  }
+
+  /** Fetches the seasons that are on and not here yet. False when one could not be had. */
+  private async fetchSeasons(): Promise<boolean> {
+    const missing = this.settings.seasons.filter(({ id }) => !isSeasonReady(id));
+    const results = await Promise.all(missing.map(({ id }) => loadSeason(id)));
+    return results.every(Boolean);
   }
 
   private loadOrCreate(): void {
@@ -2227,6 +2253,9 @@ export class MosaicApp {
     this.musicPlayer.setTrack(pickRandomTrack(fresh.length > 0 ? fresh : [this.settings.musicTrack])?.id ?? this.settings.musicTrack, false);
     if (this.settings.music) this.musicPlayer.unlock();
     this.announce(message);
+    void this.fetchSeasons().then((here) => {
+      if (!here) this.announce('The season’s pictures and animations could not be downloaded. They come once you are online.');
+    });
   }
 
   private syncHolidayThemeControls(): void {
@@ -2841,8 +2870,10 @@ export class MosaicApp {
   }
 
   private showPuzzle(puzzle: Puzzle, shuffle: boolean): void {
+    // A season that could not be fetched before may be there for the taking now.
+    void this.fetchSeasons();
     const boardGamesFit = boardGameFits(puzzle.width, puzzle.height);
-    let kind = chooseShuffleEffect(this.settings, boardGamesFit);
+    let kind = chooseShuffleEffect(this.settings, boardGamesFit, Math.random, isHolidayReady);
     // A board too small for the board game that was chosen gets an everyday animation.
     if (!boardGamesFit && (kind === 'checkers' || kind === 'chess')) kind = pickRandomShuffleEffect();
     if (!shuffle || !this.game || this.reducedMotion() || kind === 'none') {
@@ -3011,7 +3042,7 @@ export class MosaicApp {
       scale: sceneScale(this.game?.puzzle.width ?? LARGE_COLUMNS),
     };
     this.shuffleLayer.dataset.direction = 'left';
-    const run = SCENES[kind]({ layer: this.shuffleLayer, stage, cells, variants: this.variants });
+    const run = planScene(kind, { layer: this.shuffleLayer, stage, cells, variants: this.variants });
     const cowAt = run.cowAt ?? null;
     this.nameVariant(kind, run.variant, cowAt !== null);
     const { duration } = run;
@@ -4958,7 +4989,7 @@ export class MosaicApp {
 
   private openPacks(): void {
     // The holiday pack leaves the menu when the holiday theme is turned off: fall back to the first pack shown.
-    const shown = shownPacks(this.settings.seasons.length > 0);
+    const shown = shownPacks(activeHolidays(this.settings.seasons));
     if (!shown.some((pack) => pack.id === this.selectedPackId)) this.selectedPackId = shown[0]?.id ?? 'nature';
     this.renderPackList();
     this.showPack(this.selectedPackId);
@@ -4968,7 +4999,19 @@ export class MosaicApp {
   private renderPackList(): void {
     const saved = loadPackProgress();
     this.packList.replaceChildren();
-    for (const pack of shownPacks(this.settings.seasons.length > 0)) {
+    const ofSeason = holidayPacks(activeHolidays(this.settings.seasons));
+    const heading = (text: string) => {
+      const line = document.createElement('p');
+      line.className = 'pack-heading';
+      line.textContent = text;
+      this.packList.append(line);
+    };
+    let season: string | null = null;
+    for (const pack of shownPacks(activeHolidays(this.settings.seasons))) {
+      // With a season's packs in front, each part says what it is.
+      const part = SEASONS.find(({ id }) => id === seasonOfPack(pack.id))?.name ?? 'All year';
+      if (ofSeason.length > 0 && part !== season) heading(part);
+      season = part;
       const done = countPackComplete(pack, saved);
       const button = document.createElement('button');
       button.type = 'button';
@@ -5170,7 +5213,7 @@ export class MosaicApp {
     this.celebrationLayer.replaceChildren();
     delete this.celebrationLayer.dataset.slow;
     if (this.game?.puzzle.pack) return this.buildPackCelebration();
-    const effect = chooseWinEffect(this.settings);
+    const effect = chooseWinEffect(this.settings, Math.random, isHolidayReady);
     this.celebrationLayer.dataset.effect = effect;
     if (!onlySeasonEffects(this.settings) && this.settings.winEffect === 'random') {
       this.helpWinEffect.textContent = `${WIN_EFFECT_LABELS[effect]} (random)`;
@@ -5194,12 +5237,13 @@ export class MosaicApp {
 
   /**
    * A pack picture's win (owner, 2026-12-20): the picture reveal shows the drawing and its name, three times slower,
-   * over the board before the win sheet opens. A Holiday pack picture then gets the holiday win at normal speed. The
+   * over the board before the win sheet opens. A holiday's picture then gets that holiday's win at normal speed. The
    * layer lives in the win sheet, which is shut until the reveal ends, so the reveal plays with the layer lifted out.
    */
   private buildPackCelebration(): PlayedWin {
     const layer = this.celebrationLayer;
-    const holidayPack = this.game?.puzzle.pack === HOLIDAY.id;
+    const { pack } = this.game?.puzzle ?? {};
+    const holiday = SEASONS.flatMap((season) => season.holidays).find((each) => each.pack === pack);
     layer.dataset.effect = 'reveal';
     layer.removeAttribute('data-variant');
     if (this.reducedMotion()) return 'reveal';
@@ -5224,11 +5268,11 @@ export class MosaicApp {
       if (layer.dataset.slow !== token || !this.winShown) return false;
       this.endPackReveal();
       if (!done) return false;
-      if (holidayPack) {
-        const holiday = this.variants.win('holiday');
-        layer.dataset.effect = 'holiday';
-        layer.dataset.variant = holiday;
-        playWinEffect('holiday', holiday, ctx);
+      if (holiday && isHolidayReady(holiday)) {
+        const own = this.variants.win(holiday.win);
+        layer.dataset.effect = holiday.win;
+        layer.dataset.variant = own;
+        playWinEffect(holiday.win, own, ctx);
       }
       return true;
     });
@@ -5291,6 +5335,12 @@ export class MosaicApp {
   private previewAnimation(stop: TourStop): string | null {
     if (!this.game || this.newPuzzleButton.disabled) return 'Wait for the new puzzle first.';
     if (this.reducedMotion()) return 'Turn off Reduce Motion/Animations first.';
+    // The tour shows every season's animations, whatever is on.
+    const waiting = SEASONS.filter(({ id }) => !isSeasonReady(id));
+    for (const { id } of waiting) void loadSeason(id);
+    if (waiting.some(({ holidays }) => holidays.some(({ shuffle, win }) => shuffle === stop.kind || win === stop.kind))) {
+      return 'Fetching the season. Try again in a moment.';
+    }
     this.clearPreview();
     this.clearBoardSettle();
     if (stop.kind !== 'snicker') this.variants.force(stop.variant);

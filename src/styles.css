@@ -3432,6 +3432,13 @@ input[type='color']::-moz-color-swatch {
   gap: 6px;
 }
 
+.pack-heading {
+  margin: 6px 0 0;
+  color: var(--ink-soft);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .pack-choice {
   display: flex;
   align-items: center;
@@ -3582,6 +3589,12 @@ input[type='color']::-moz-color-swatch {
     padding-bottom: 4px;
     overflow-x: auto;
     overscroll-behavior-x: contain;
+  }
+
+  .pack-heading {
+    flex: none;
+    align-self: center;
+    margin: 0 4px;
   }
 
   .pack-choice {

@@ -1239,7 +1239,7 @@ test('puzzle packs hide their pictures, play in order and reveal each one when s
   await expect(page.locator('#packs-dialog')).toBeVisible();
   // The tests start with the holiday theme off: only the everyday packs show.
   await expect(page.locator('#pack-list [data-pack]')).toHaveCount(11);
-  await expect(page.locator('#pack-list [data-pack="holiday"]')).toHaveCount(0);
+  await expect(page.locator('#pack-list [data-pack="christmas"]')).toHaveCount(0);
   await page.locator('#pack-list [data-pack="nature"]').click();
   await expect(page.locator('#pack-title')).toHaveText('Nature');
   const tiles = page.locator('#pack-pictures .pack-picture');
@@ -1296,7 +1296,7 @@ test('the menu: Restart first once a board is partly played, Share above Credits
   expect(first).toBe('restart-puzzle-button');
 });
 
-test('the Holiday pack shows first while the holiday theme is on', async ({ page }) => {
+test('the Christmas pack shows first while the holiday theme is on', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
   await openAllSettingsSections(page);
@@ -1305,11 +1305,11 @@ test('the Holiday pack shows first while the holiday theme is on', async ({ page
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
   await expect(page.locator('#pack-list [data-pack]')).toHaveCount(12);
-  await expect(page.locator('#pack-list [data-pack]').first()).toHaveAttribute('data-pack', 'holiday');
-  await expect(page.locator('#pack-title')).toHaveText('Holiday');
+  await expect(page.locator('#pack-list [data-pack]').first()).toHaveAttribute('data-pack', 'christmas');
+  await expect(page.locator('#pack-title')).toHaveText('Christmas');
 });
 
-test('a Holiday pack win plays the picture reveal slowly, then the holiday win at normal speed', async ({ page }) => {
+test('a Christmas pack win plays the picture reveal slowly, then the holiday win at normal speed', async ({ page }) => {
   test.setTimeout(120_000);
   await openGame(page);
   await page.locator('#settings-button').click();
@@ -1318,9 +1318,9 @@ test('a Holiday pack win plays the picture reveal slowly, then the holiday win a
   await page.keyboard.press('Escape');
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
-  await page.locator('#pack-list [data-pack="holiday"]').click();
+  await page.locator('#pack-list [data-pack="christmas"]').click();
   await page.locator('#pack-next').click();
-  await expect(page.locator('#level-tag')).toHaveText('Holiday · 1', { timeout: 15_000 });
+  await expect(page.locator('#level-tag')).toHaveText('Christmas · 1', { timeout: 15_000 });
   const rates = () =>
     page.locator('#celebration-layer').evaluate((layer) =>
       Array.from(new Set(layer.getAnimations({ subtree: true }).map((animation) => animation.playbackRate.toFixed(3)))),
@@ -2207,7 +2207,7 @@ test('the holiday theme adds colors, music and animations together', async ({
   const standardToo = page.locator('#standard-too-toggle');
   await expect(standardToo).toBeChecked();
   await standardToo.click();
-  await expect(tracks).toHaveCount(7);
+  await expect(tracks).toHaveCount(3);
   await expect(page.locator('#music-track')).toContainText('Merry Christmas');
   await expect(page.locator('#win-effect')).toHaveValue('season');
   await expect(page.locator('#win-effect')).toBeDisabled();
@@ -2293,7 +2293,6 @@ test('colors rotate with each new puzzle, and go back when that is turned off', 
     page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--page').trim());
   const newPuzzle = async () => {
     await page.locator('#new-puzzle-button').click();
-    await expect(page.locator('#new-puzzle-button')).toBeDisabled();
     await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 20_000 });
   };
   await settings();

@@ -1,0 +1,54 @@
+import { describe, expect, it, vi } from 'vitest';
+import { SEASONS, type HolidayId } from '../src/seasons';
+import { isHolidayReady, isSeasonReady, loadSeason, type SeasonPiece } from '../src/seasons/load';
+import winter from '../src/seasons/winter-2026/season-winter-2026';
+import { findPack, shownPacks, PUZZLE_PACKS } from '../src/game/packs';
+import { chooseShuffleEffect, chooseWinEffect } from '../src/ui/settings';
+
+const all = SEASONS[0]!.holidays.map(({ id }) => id);
+
+describe('a season’s piece', () => {
+  it('has the pictures and animations of every holiday it lists', () => {
+    for (const holiday of SEASONS[0]!.holidays) {
+      expect(winter.packs.map(({ id }) => id), holiday.id).toContain(holiday.pack);
+      expect(winter.scenes[holiday.shuffle], holiday.id).toBeTypeOf('function');
+      expect(winter.wins[holiday.win], holiday.id).toBeTypeOf('function');
+    }
+    expect(winter.packs).toHaveLength(SEASONS[0]!.holidays.length);
+  });
+
+  it('is tried again after it could not be fetched, and then fetched once', async () => {
+    const [holiday] = SEASONS[0]!.holidays;
+    const loader = vi.fn<() => Promise<{ default: SeasonPiece }>>().mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ default: winter });
+    const loaders = { 'winter-2026': loader };
+    expect(await loadSeason('winter-2026', loaders)).toBe(false);
+    expect(isSeasonReady('winter-2026')).toBe(false);
+    expect(isHolidayReady(holiday!)).toBe(false);
+    expect(findPack(holiday!.pack)).toBeUndefined();
+    expect(shownPacks(all)).toEqual(PUZZLE_PACKS);
+
+    expect(await loadSeason('winter-2026', loaders)).toBe(true);
+    expect(await loadSeason('winter-2026', loaders)).toBe(true);
+    expect(loader).toHaveBeenCalledTimes(2);
+    expect(isHolidayReady(holiday!)).toBe(true);
+    expect(shownPacks(all).slice(0, all.length).map(({ id }) => id)).toEqual(SEASONS[0]!.holidays.map(({ pack }) => pack));
+    // Only the packs of checked holidays are in the menu; a saved game may still be from any.
+    for (const { id, pack } of SEASONS[0]!.holidays) {
+      const others = all.filter((each) => each !== id) as HolidayId[];
+      expect(shownPacks(others).map((each) => each.id)).not.toContain(pack);
+      expect(findPack(pack)?.id).toBe(pack);
+    }
+  });
+
+  it('leaves the standard animations to play until it is here, or none when those are off', () => {
+    const seasons = [{ id: 'winter-2026' as const, on: all, off: [] }];
+    const later = () => false;
+    for (const roll of [0, 0.1, 0.32, 0.5, 0.99]) {
+      const random = () => roll;
+      expect(chooseWinEffect({ seasons, standardToo: true, winEffect: 'stamp' }, random, later)).toBe('stamp');
+      expect(chooseShuffleEffect({ seasons, standardToo: true, shuffleEffect: 'fish' }, false, random, later)).toBe('fish');
+      expect(chooseWinEffect({ seasons, standardToo: false, winEffect: 'stamp' }, random, later)).toBe('none');
+      expect(chooseShuffleEffect({ seasons, standardToo: false, shuffleEffect: 'fish' }, false, random, later)).toBe('none');
+    }
+  });
+});

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { HOLIDAY_WIN_MS } from '../src/ui/holiday';
+import { easeInOut } from '../src/ui/shards';
+import { HOLIDAY_WIN_MS } from '../src/seasons/winter-2026/christmas';
 import {
   BREAK_CHANCE,
   CAT_TEMPERS,
   ORNAMENT_CAT_CHANCE,
   ballAt,
   catRoom,
-  easeInOut,
   ornamentCatComes,
   ornamentLean,
   ornamentRest,
@@ -16,7 +16,7 @@ import {
   type CatRoom,
   type Ornament,
   type OrnamentCatPlan,
-} from '../src/ui/ornaments';
+} from '../src/seasons/winter-2026/ornaments';
 import { CAT_FACES } from '../src/ui/pets';
 import { WIN_VARIANTS } from '../src/ui/variants';
 
