@@ -86,8 +86,13 @@ export const MUSIC_TRACKS: MusicTrack[] = [
   shaneIvers('streetlight-serenade', 'Streetlight Serenade', 'Smooth jazz', '2:54'),
   shaneIvers('merry-christmas', 'Merry Christmas', 'Christmas', '3:09', 'christmas'),
   shaneIvers('march-of-the-elves', 'March of The Elves', 'Christmas', '1:41', 'christmas'),
-  // Goes to Winter itself once that is there.
-  shaneIvers('frosty-forest', 'Frosty Forest', 'Winter', '2:51', 'christmas'),
+  shaneIvers('frosty-forest', 'Frosty Forest', 'Winter', '2:51', 'winter'),
+  guest('winter-chimes', 'Winter Chimes', 'Piano', '2:38', 'winter', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-winter-chimes',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100009',
+  }),
   guest('karibu-watu-wangu', 'Karibu Watu Wangu', 'African drums', '1:50', 'kwanzaa', {
     artist: 'Patrick de Arteaga',
     site: 'https://patrickdearteaga.com',

@@ -388,3 +388,97 @@
 .kinara-words span {
   font-size: 15px;
 }
+
+/* ---------- Winter itself: the snowball fight (snowballs.ts), northern lights and skating (winter-wins.ts) ---------- */
+
+.snowball,
+.snow-bit,
+.snow-nest,
+.snow-wall,
+.night-sky,
+.winter-cat,
+.winter-ice {
+  position: fixed;
+  pointer-events: none;
+}
+
+.snow-nest {
+  z-index: 6;
+  overflow: hidden;
+}
+
+.snow-cat {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 0;
+}
+
+.snow-wall {
+  z-index: 7;
+  transform-origin: 50% 100%;
+}
+
+.snow-cat svg,
+.snow-wall svg,
+.aurora svg,
+.winter-cat svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.snow-cat .pet-paw {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+}
+
+.snowball,
+.snow-bit {
+  z-index: 8;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(circle at 38% 32%, #ffffff 40%, #cfdff0);
+  box-shadow: 0 0 0 1px #9fb7d3;
+}
+
+.night-sky {
+  inset: 0 0 auto;
+  overflow: hidden;
+  opacity: 0;
+  background: linear-gradient(#081230 30%, rgba(12, 26, 62, 0.92) 70%, rgba(20, 38, 82, 0));
+}
+
+.night-star {
+  position: absolute;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.aurora {
+  position: absolute;
+  left: -8%;
+  width: 116%;
+  opacity: 0;
+  filter: blur(4px);
+  mix-blend-mode: screen;
+  /* Rays: the light hangs in folds. */
+  mask-image: repeating-linear-gradient(94deg, #000 0 9px, rgba(0, 0, 0, 0.45) 20px, #000 34px, rgba(0, 0, 0, 0.6) 47px, #000 58px);
+}
+
+.winter-ice {
+  z-index: 1;
+  border-radius: 50%;
+  background: linear-gradient(#f4fbff, #a9cde8);
+  box-shadow: 0 0 0 1.5px #86afd0;
+}
+
+.winter-cat {
+  z-index: 2;
+}
+
+.winter-cat .skate-blades {
+  position: absolute;
+  inset: 0;
+}

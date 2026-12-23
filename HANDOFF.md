@@ -4,7 +4,7 @@
 
 - Animation 21 (Crab feast, `hungry`) visits four or five tiles, not 8 to 14, at 600 ms a stop (was 460).
 
-## Seasons: Winter 2026 (approved by the owner 2026-12-22; Christmas and Kwanzaa are in)
+## Seasons: Winter 2026 (approved by the owner 2026-12-22; Winter, Christmas and Kwanzaa are in)
 
 - Design: `docs/superpowers/specs/2026-12-22-seasons-design.md`. Plan: `docs/superpowers/plans/2026-12-22-winter-2026-and-kwanzaa.md`.
 - `src/seasons/index.ts` (always there): seasons, holidays, colors, which animation and pack is whose. `settings.seasons`
@@ -15,17 +15,21 @@
   wins. Until it is here: standard animations, or none when those are off.
 - Offline: the page tells the service worker (`SEASON`) what to keep, and an update brings the saved season along. Both
   find the files by the name `season-<id>-<hash>`, so keep the module's name. Tests: `season.spec.ts`, `season-load.test.ts`.
-- Christmas has Merry Christmas and March of The Elves; Frosty Forest and three pictures (snowman, mitten, snow globe) are
-  with it until Winter itself is built. A holiday is listed only when it has animations, music and pictures.
+- Christmas has Merry Christmas and March of The Elves. A holiday is listed only when it has animations, music and pictures.
 - **Kwanzaa** (the owner has heard and approved both tracks): `drums.ts` (new puzzle: `pair`, `circle`; win: `drum-circle`),
   `kinara.ts` (win: `seven-candles`), `kwanzaa-pack.ts`, tour #132 to #135. The kinara is never a joke: no cat, nothing
   touches it. Black (Umoja) in the middle and lit first, red on its left, green on its right, taking turns outwards;
   from what officialkwanzaawebsite.org and history.com say (read through a search: the site blocks scripts). No picture of it:
   ten squares have no room for seven candles.
+- **Winter itself** (the owner approved Winter Chimes): `snowballs.ts` (new puzzle: `two-forts`, `three-forts`),
+  `winter-wins.ts` (`northern-lights`, `skating`), `winter-pack.ts`, tour #136 to #139. It is the first holiday listed, so its
+  colors show when the season is switched on. Someone who had the season on keeps their colors: a new holiday comes
+  checked, but not on top.
+- To look at a scene, do not pin it: `pinShuffle` holds Math.random while the scene is planned, and every snowball then has
+  the same target. Hold it for the first two calls only.
 - Tracks by others go through `guest()` in `music.ts`; their MP3 copies are on the branch `music-mp3-seasons`.
 - New animations: add them to `ADDED_LATER` in `animation-tour.ts`, at the end, so the numbers given out hold.
-- **Next:** Winter itself (takes over the three pictures and Frosty Forest; its colors are to show first), then Hanukkah and
-  Yule, then Spring 2027. The menorah, too, has no room in ten squares (nine lights): swap that picture.
+- **Next:** Hanukkah and Yule, then Spring 2027 with Ramadan and Eid in it (owner, yes on 2026-12-22; ready by February 8). The menorah, too, has no room in ten squares (nine lights): swap that picture.
 - The menus' entry "Winter 2026" (`season`) is not a choice that is kept: it switches the season on and standard ones off.
 - The under-the-sea animations stay, and the sea cast may be used in any season and holiday (owner).
 

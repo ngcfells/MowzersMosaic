@@ -31,7 +31,9 @@ export type SceneSound =
   | 'theremin'
   | 'drum-low'
   | 'drum-slap'
-  | 'candle';
+  | 'candle'
+  | 'snow'
+  | 'skate';
 
 /** The real recordings, trimmed to one call each. Credits: public/sounds/CREDITS.txt. */
 export const VOICE_FILES = {
@@ -415,6 +417,13 @@ export class AudioEngine {
       case 'drum-slap': // its edge
         this.glide(now, 0.1, 'triangle', 420, 270, 0.12);
         this.noiseBurst(now, 0.07, 'bandpass', 1900, 1300, 0.12, 1.2, 0.002);
+        break;
+      case 'snow': // a snowball bursting: a soft, dull puff
+        this.noiseBurst(now, 0.16, 'lowpass', 1500, 260, 0.22, 0.7, 0.003);
+        this.glide(now, 0.09, 'sine', 150, 80, 0.1);
+        break;
+      case 'skate': // a blade over ice
+        this.noiseBurst(now, 0.5, 'bandpass', 3200, 5200, 0.045, 1.6, 0.14);
         break;
       case 'candle': // a candle catching light, and a soft bell for it
         this.noiseBurst(now, 0.22, 'bandpass', 700, 1500, 0.035, 0.8, 0.06);

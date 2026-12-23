@@ -12,10 +12,15 @@ import { CHRISTMAS } from './christmas-pack';
 import { planDrumScene, playDrumScene, playDrumWin } from './drums';
 import { playKinara } from './kinara';
 import { KWANZAA } from './kwanzaa-pack';
+import { planSnowballs, playSnowballs } from './snowballs';
+import { WINTER } from './winter-pack';
+import { playNorthernLights, playSkating } from './winter-wins';
 
 const winter: SeasonPiece = {
-  packs: [CHRISTMAS, KWANZAA],
+  packs: [WINTER, CHRISTMAS, KWANZAA],
   scenes: {
+    snowballs: (context) =>
+      ready(context, planSnowballs(context.stage, Math.random, context.variants.shuffle('snowballs')), playSnowballs),
     sleigh: (context) => {
       const variant = context.variants.shuffle('sleigh');
       // Christmas under the sea: the sea folk in Santa hats, pulling presents.
@@ -29,6 +34,10 @@ const winter: SeasonPiece = {
       ready(context, planDrumScene(context.stage, Math.random, context.variants.shuffle('drums')), playDrumScene),
   },
   wins: {
+    winter: (ctx, variant) => {
+      const play = variant === 'skating' ? playSkating : playNorthernLights;
+      play(ctx.layer, viewOf(ctx), (sound) => ctx.audio.playEffect(sound));
+    },
     holiday: (ctx, variant) => {
       if (variant === 'reef-tree' || variant === 'reef-carols') {
         playReefHoliday(ctx.layer, viewOf(ctx), (sound) => ctx.audio.playEffect(sound), Math.random, variant);

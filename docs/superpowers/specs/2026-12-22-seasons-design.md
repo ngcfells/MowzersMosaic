@@ -1,6 +1,6 @@
 # Seasons: Winter 2026 and Spring 2027 (design, 2026-12-22)
 
-Status: approved by the owner 2026-12-22. Built so far: the pattern, Christmas, Kwanzaa.
+Status: approved by the owner 2026-12-22. Built so far: the pattern, Christmas, Kwanzaa, Winter.
 
 "Owner" marks what the owner asked for or decided. "Call" marks a choice made while writing this, open to correction.
 
@@ -82,8 +82,8 @@ Holiday themes
 Pictures, 10 x 16 and rated Relaxing like the other packs. Nine existing ones stay with Christmas and three move to Winter;
 32 are new.
 
-- **Winter (10)**: snowman, mitten, snow globe (have them); snowflake, ice skate, penguin, polar bear, hot cocoa, sled,
-  winter hat.
+- **Winter (10)**, as built: snowman, mitten, snow globe (had them); polar bear, hot cocoa, fireplace, winter hat, igloo, snow
+  shovel, cardinal. (Other packs have a snowflake, an ice skate and a penguin.)
 - **Christmas (10)**: the nine there are; Santa's sleigh.
 - **Hanukkah (8)**: menorah, dreidel, latkes in a pan, jelly doughnut, bag of coins, jug of oil, Star of David, candle.
 - **Kwanzaa (8)**, as built: red candle, unity cup, fruit basket, woven mat, djembe, storybook, Africa, mask. (Seven
@@ -110,10 +110,9 @@ Ready before February 14, 2027. St. Patrick's Day is March 17 and Easter is Marc
 Eight pictures each, 24 in all. Winter has a set for the season itself. Spring could too (rain, blossom, the track
 Rainbows), but the owner named three holidays, so it is left out unless asked for (call).
 
-### Ramadan and Eid: proposed, not decided
-
-The owner asked to check it (2026-12-22). Expected February 8 to March 9, 2027, with Eid al-Fitr on March 9 or 10,
-depending on the moon: inside Spring 2027. Proposal: a fourth holiday of the season, **Ramadan and Eid**.
+### Ramadan and Eid (added by the owner, 2026-12-22)
+ Expected February 8 to March 9, 2027, with Eid al-Fitr on March 9 or 10,
+depending on the moon: inside Spring 2027. A fourth holiday of the season, **Ramadan and Eid**.
 
 - New puzzle: **lanterns** drift up over the board and take tiles with them. Win: **the new moon** rises, and lanterns
   light one by one. Colors: night blue, gold, green. Pictures: lantern, crescent moon, dates, teapot and glasses, and more.

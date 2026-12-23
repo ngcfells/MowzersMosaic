@@ -93,11 +93,14 @@ test('without its piece the game plays on, and a saved picture of the season sti
   await expect(page.locator('#level-tag')).toHaveText('Nature · 1', { timeout: 20_000 });
 });
 
-for (const [kept, dropped, name, color, actor] of [
-  ['kwanzaa', 'christmas', 'Kwanzaa', '#faf0d9', '.drummer'],
-  ['christmas', 'kwanzaa', 'Christmas', '#f7f1e3', '.sleigh, .reef-water'],
-] as const) {
-  test(`with only ${name} checked, nothing of the other holiday is met`, { tag: '@phone' }, async ({ page }) => {
+const HOLIDAYS = [
+  ['winter', 'Winter', '#e9f1f8', '.snow-cat'],
+  ['christmas', 'Christmas', '#f7f1e3', '.sleigh, .reef-water'],
+  ['kwanzaa', 'Kwanzaa', '#faf0d9', '.drummer'],
+] as const;
+for (const [kept, name, color, actor] of HOLIDAYS) {
+  const others = HOLIDAYS.map(([id]) => id).filter((id) => id !== kept);
+  test(`with only ${name} checked, nothing of the other holidays is met`, { tag: '@phone' }, async ({ page }) => {
     test.setTimeout(90_000);
     await openGame(page);
     const settings = async () => {
@@ -110,9 +113,10 @@ for (const [kept, dropped, name, color, actor] of [
     await page.locator('#standard-too-toggle').uncheck();
     // A track of the holiday about to go is on.
     const own = (id: string) => MUSIC_TRACKS.filter((track) => track.holiday === id);
-    await page.locator('#music-track').selectOption(own(dropped)[0]!.id);
-    await expect(page.locator('#music-audio')).toHaveAttribute('src', own(dropped)[0]!.file);
-    await page.locator(`#holiday-${dropped}-toggle`).uncheck();
+    const [last] = own(others.at(-1)!);
+    await page.locator('#music-track').selectOption(last!.id);
+    await expect(page.locator('#music-audio')).toHaveAttribute('src', last!.file);
+    for (const id of others) await page.locator(`#holiday-${id}-toggle`).uncheck();
     // The music moves on at once, and only this holiday's is offered.
     await expect.poll(async () => own(kept).map(({ file }) => file).includes((await page.locator('#music-audio').getAttribute('src')) ?? '')).toBe(true);
     expect(await page.locator('#music-track option').evaluateAll((list) => list.map((each) => (each as HTMLOptionElement).value))).toEqual(own(kept).map(({ id }) => id));
@@ -124,7 +128,7 @@ for (const [kept, dropped, name, color, actor] of [
     await page.locator('#menu-button').click();
     await page.locator('#packs-button').click();
     await expect(page.locator(`#pack-list [data-pack="${kept}"]`)).toHaveCount(1);
-    await expect(page.locator(`#pack-list [data-pack="${dropped}"]`)).toHaveCount(0);
+    for (const id of others) await expect(page.locator(`#pack-list [data-pack="${id}"]`)).toHaveCount(0);
     await page.keyboard.press('Escape');
 
     for (let turn = 0; turn < 2; turn += 1) {
@@ -138,7 +142,7 @@ for (const [kept, dropped, name, color, actor] of [
     await page.reload();
     await settings();
     await expect(page.locator(`#holiday-${kept}-toggle`)).toBeChecked();
-    await expect(page.locator(`#holiday-${dropped}-toggle`)).not.toBeChecked();
+    for (const id of others) await expect(page.locator(`#holiday-${id}-toggle`)).not.toBeChecked();
     await page.locator(`#holiday-${kept}-toggle`).uncheck();
     await expect(page.locator('#season-winter-2026-toggle')).not.toBeChecked();
     await expect(page.locator('#season-winter-2026-holidays')).toBeHidden();

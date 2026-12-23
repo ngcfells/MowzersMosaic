@@ -211,6 +211,7 @@ export const WIN_EFFECT_LABELS: Record<WinEffect | SeasonWin, string> = {
   season: 'Winter 2026',
   holiday: 'Christmas sleigh and snow',
   kwanzaa: 'Kwanzaa candles and drums',
+  winter: 'Northern lights and skating',
   random: 'Random',
   none: 'No effect',
 };
@@ -238,6 +239,7 @@ export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect | SeasonShuffle, string
   season: 'Winter 2026',
   sleigh: 'Christmas sleigh',
   drums: 'Kwanzaa drums',
+  snowballs: 'Snowball fight',
   random: 'Random',
   none: 'None',
 };

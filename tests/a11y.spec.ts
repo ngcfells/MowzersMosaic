@@ -547,12 +547,15 @@ test('the holiday theme has no WCAG A/AA axe issues', async ({ page }) => {
   await expectNoAxeViolations(page, 'settings with the holiday theme');
   await page.getByRole('button', { name: 'Done' }).click();
   await expectNoAxeViolations(page, 'game with the holiday theme');
-  // The colors of the other holiday.
-  await page.locator('#settings-button').click();
-  await page.locator('#holiday-christmas-toggle').uncheck();
-  await expectNoAxeViolations(page, 'settings with Kwanzaa');
-  await page.getByRole('button', { name: 'Done' }).click();
-  await expectNoAxeViolations(page, 'game with Kwanzaa');
+  // The colors of every other holiday: the one checked last shows.
+  for (const id of ['christmas', 'kwanzaa']) {
+    await page.locator('#settings-button').click();
+    await page.locator(`#holiday-${id}-toggle`).uncheck();
+    await page.locator(`#holiday-${id}-toggle`).check();
+    await expectNoAxeViolations(page, `settings with ${id}`);
+    await page.getByRole('button', { name: 'Done' }).click();
+    await expectNoAxeViolations(page, `game with ${id}`);
+  }
 });
 
 test('status changes do not move the board at 320px with 200 percent text', async ({ page }) => {

@@ -293,6 +293,18 @@ export const CHRISTMAS_THEME: Theme = {
   numberColor: '#ffffff',
 };
 
+/** Winter: ice blue, navy and snow. */
+export const WINTER_THEME: Theme = {
+  page: '#e9f1f8',
+  board: '#44709a',
+  filled: '#10233d',
+  clear: '#fbfdff',
+  grid: '#e9f1f8',
+  accent: '#1f5f95',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
 /** Kwanzaa: black, red and green, on cream with a little gold in it. */
 export const KWANZAA_THEME: Theme = {
   page: '#faf0d9',

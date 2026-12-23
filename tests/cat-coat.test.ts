@@ -160,9 +160,11 @@ describe('the sneaky paw', () => {
   });
 
   it('comes last in the tour but for the paw-print stamp, so the earlier numbers stay as they were', () => {
-    expect(TOUR).toHaveLength(135);
+    expect(TOUR).toHaveLength(139);
     expect(TOUR[129]).toMatchObject({ kind: 'paws', variant: 'sneak' });
     expect(TOUR[130]).toMatchObject({ when: 'win', kind: 'stamp', variant: 'paw-print' });
+    // Then the holidays, each where it was put when it came.
+    expect(TOUR.slice(131).map((stop) => stop.kind)).toEqual(['drums', 'drums', 'kwanzaa', 'kwanzaa', 'snowballs', 'snowballs', 'winter', 'winter']);
     // The stamps of before keep their numbers, and nothing else moved.
     expect(TOUR.filter((stop) => stop.kind === 'stamp').map((stop) => stop.variant)).toEqual([
       'solved',

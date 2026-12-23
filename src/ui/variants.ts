@@ -31,6 +31,8 @@ export const SHUFFLE_VARIANTS = {
   toys: ['mouse', 'laser', 'ball'],
   /** Kwanzaa. */
   drums: ['pair', 'circle'],
+  /** Winter itself. */
+  snowballs: ['two-forts', 'three-forts'],
 } as const satisfies Record<Exclude<PlayedShuffle, 'none'>, readonly string[]>;
 
 export const WIN_VARIANTS = {
@@ -49,6 +51,8 @@ export const WIN_VARIANTS = {
   holiday: ['there-and-back', 'ornaments', 'lights', 'reef-tree', 'reef-carols'],
   /** Kwanzaa. */
   kwanzaa: ['seven-candles', 'drum-circle'],
+  /** Winter itself. */
+  winter: ['northern-lights', 'skating'],
 } as const satisfies Record<RandomWinEffect | 'reveal' | SeasonWin, readonly string[]>;
 
 export type ShuffleVariant<K extends keyof typeof SHUFFLE_VARIANTS> =
