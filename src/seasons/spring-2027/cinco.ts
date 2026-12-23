@@ -11,6 +11,7 @@ import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catArm, catCoat, catHold, sitShoulder, type ArmLook, type FaceCoat } from '../../ui/pets';
 import { bowFiddle, fiddler, type FiddlerLook } from './fiddle';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
+import { hangLanterns, seaDrift } from '../../ui/sea-art';
 import {
   SITTING, WORDS_Y, crossingPlan, dressedCat, fall, firework, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotPlan, stand, svg,
   type Random, type ScenePlan,
@@ -235,8 +236,19 @@ export function playCincoSea(ctx: CelebrationContext, random: Random = Math.rand
   playUnderSea(ctx, {
     greeting: GREETING,
     words: 'is-cinco',
-    props: [0.14, 0.5, 0.86].map((at, index) => ({ html: PINATA, at, height: 0.27, wide: 1, up: 0.56 - (index % 2) * 0.1 })),
-    drift: { count: 26, size: [12, 22], make: (index) => (index % 3 === 0 ? { className: 'cinco-paper', color: BRIGHT[index % 6]! } : { className: 'cinco-fall', html: sweet(index) }) },
+    // The pinatas of the sea are jellies: a star of seven points in bright bands, with a streamer on every point. In place
+    // of the sweets, small bright things of the sea sink slowly: sea slugs and striped shells, each in three colors.
+    more: ({ scene, view, floor, room }) => {
+      seaDrift(scene, view, floor, room, random, [
+        { name: 'nudibranch' },
+        { name: 'shell-candy' },
+        { name: 'nudibranch', style: 'filter:hue-rotate(150deg)' },
+        { name: 'shell-candy', style: 'filter:hue-rotate(110deg)' },
+        { name: 'nudibranch', style: 'filter:hue-rotate(-80deg)' },
+        { name: 'shell-candy', style: 'filter:hue-rotate(205deg)' },
+      ], { count: 14, size: [0.04, 0.065], band: [0.2, 0.6], sink: [0.05, 0.2], turn: 24 });
+      hangLanterns(scene, view, floor, room, [0.14, 0.5, 0.86].map((at, index) => ({ name: 'jelly-pinata', at, up: 0.5 - (index % 2) * 0.1, height: 0.4, light: '255 232 190', style: ['', 'filter:hue-rotate(40deg)', 'filter:hue-rotate(-40deg)'][index]! })));
+    },
     sounds: [1700, 2080, 2460, 3200, 3580, 3960].map((at, index) => ({ at, sound: index % 3 === 0 ? ('twang' as const) : ('pluck' as const) })),
   }, random);
 }

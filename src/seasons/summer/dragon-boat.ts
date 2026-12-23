@@ -9,6 +9,7 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catArm, catBentArm, catCoat, catGrip, elbowOf, heldFrames, sitShoulder, strokeSwings, type HeldArm, type Spot } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
+import { rockGently, seaDrift, seaPile, seaThing, standStill } from '../../ui/sea-art';
 import {
   SITTING, WORDS_Y, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotBox, spotPlan, stand, svg,
   type Random, type ScenePlan,
@@ -78,7 +79,17 @@ function drummer(paint: number): { body: string; arms: string } {
  * A dragon boat to our right with a drummer and three paddlers, 220 x 84. `pull` makes the paddlers pull together and the
  * drummer beat the time.
  */
-function boatSvg(paint: number, look = 0): string {
+/** Under the sea the crew are fish (owner, 2026-12-23: no ordinary cats there): which picture, and its width for a height of one. */
+const FISH_CREW = [[2, 1.85], [5, 1.29], [6, 1.57], [4, 1.76], [3, 1.81], [1, 2.48]] as const;
+const fishCrew = (look: number): string =>
+  [34, 74, 114]
+    .map((x, index) => {
+      const [fish, wide] = FISH_CREW[(look * 3 + index) % FISH_CREW.length]!;
+      return `<image href="sprites/fish-${fish}.webp" x="${x}" y="${(44 - 19 / wide).toFixed(1)}" width="38" height="${(38 / wide).toFixed(1)}"/>`;
+    })
+    .join('');
+
+function boatSvg(paint: number, look = 0, underSea = false): string {
   const [hull, trim] = HULLS[look % 3]!;
   const seat = (x: number, inside: string) => `<svg x="${x - 4}" y="${CREW_TOP}" width="${50 * CREW}" height="${(64 * CREW).toFixed(2)}" viewBox="0 0 50 64" overflow="visible">${inside}</svg>`;
   const crew = [52, 82, 112].map((x, index) => ({ x, ...paddler(paint + index * 2, hull, trim) }));
@@ -87,11 +98,11 @@ function boatSvg(paint: number, look = 0): string {
   const scales = Array.from({ length: 9 }, (_, index) => `<path d="M${32 + index * 15} 60 a7.5 7 0 0 0 15 0" fill="none" stroke="${trim}" stroke-width="2.2"/>`).join('');
   return svg(
     '0 0 220 84',
-    `${crew.map(({ x, body }) => seat(x, body)).join('')}${stern(drum.body)}<path d="M44 40 H56 V54 H44 Z" fill="#c8302c" stroke="${LINE}" stroke-width="1.6"/><ellipse cx="50" cy="40" rx="6" ry="2.6" fill="#fff3d6" stroke="${LINE}" stroke-width="1.4"/>${stern(drum.arms)}` +
+    (underSea ? fishCrew(look) : `${crew.map(({ x, body }) => seat(x, body)).join('')}${stern(drum.body)}<path d="M44 40 H56 V54 H44 Z" fill="#c8302c" stroke="${LINE}" stroke-width="1.6"/><ellipse cx="50" cy="40" rx="6" ry="2.6" fill="#fff3d6" stroke="${LINE}" stroke-width="1.4"/>${stern(drum.arms)}`) +
       `<path d="M4 42 C10 56 18 54 30 54 H164 C176 54 178 46 180 38 L196 46 C194 64 182 74 164 74 H40 C20 74 8 62 4 42 Z" fill="${hull}" stroke="${LINE}" stroke-width="2.2" stroke-linejoin="round"/>${scales}<path d="M4 42 C-2 34 0 22 8 18 C8 26 14 28 12 36 C18 32 20 40 16 46 Z" fill="${trim}" stroke="${LINE}" stroke-width="1.8" stroke-linejoin="round"/>` +
       // The dragon's head at the bow.
       `<path d="M178 44 C174 26 182 14 196 14 C206 14 212 20 218 22 C220 27 216 31 210 31 C214 34 210 40 202 38 C198 42 196 48 196 52 Z" fill="${hull}" stroke="${LINE}" stroke-width="2.2" stroke-linejoin="round"/><path d="M186 16 C180 10 180 4 184 0 C186 6 192 8 194 13 Z M176 26 C168 24 166 18 168 12 C172 18 178 18 181 21 Z M176 36 C168 36 164 32 164 26 C170 30 174 28 178 30 Z" fill="${trim}" stroke="${LINE}" stroke-width="1.6" stroke-linejoin="round"/><path d="M202 38 C205 36 208 33 210 31 L218 30" fill="none" stroke="#fff6e6" stroke-width="2"/><circle cx="199" cy="22" r="4.4" fill="#ffffff" stroke="${LINE}" stroke-width="1.6"/><circle cx="200.5" cy="22" r="2" fill="${LINE}"/>` +
-      crew.map(({ x, arms }) => seat(x, arms)).join(''),
+      (underSea ? '' : crew.map(({ x, arms }) => seat(x, arms)).join('')),
   );
 }
 
@@ -268,18 +279,26 @@ export function playDragonSea(ctx: CelebrationContext, random: Random = Math.ran
   playUnderSea(ctx, {
     greeting: GREETING,
     words: 'is-dragon-boat',
-    props: [{ html: DRUM, at: 0.12, height: 0.28, wide: 1 }, { html: PARCEL, at: 0.36, height: 0.19, wide: 60 / 56 }, { html: PARCEL, at: 0.64, height: 0.16, wide: 60 / 56 }, { html: DRUM, at: 0.9, height: 0.24, wide: 1 }],
-    drift: { count: 16, size: [16, 26], make: () => ({ className: 'sea-parcel', html: PARCEL }) },
     sounds: [1500, 1900, 2300, 2700, 3100, 3500].map((at) => ({ at, sound: 'drum-low' as const })),
-    // The boats race by over their heads, up at the surface.
+    // The drums are the sea folk's own: red barrels with a skin and gold studs, each on a stone. The rice parcels of the
+    // sea are three-cornered shells wrapped in weed and tied; two lie on stones, and more sink slowly.
+    // The boats race by over their heads, with fish aboard.
     more: ({ scene, view, floor, room }) => {
+      seaDrift(scene, view, floor, room, random, [{ name: 'shell-parcel' }], { count: 9, size: [0.05, 0.075], band: [0.25, 0.62], sink: [0.05, 0.18], turn: 26 });
+      const stands = standStill(scene, view, floor, room, [
+        seaThing('drum-barrel', 0.12, 0.32),
+        seaPile([{ name: 'sea-pillar', scale: 0.5 }, { name: 'shell-parcel' }], 0.36, 0.4),
+        seaPile([{ name: 'sea-pillar', scale: 0.4 }, { name: 'shell-parcel', scale: 0.9 }], 0.64, 0.34),
+        seaThing('drum-barrel', 0.9, 0.27),
+      ]);
+      rockGently(stands[0]!, 1, 3000);
+      rockGently(stands[3]!, 1, 3300);
       const wide = clamp(view.width * 0.36, 90, 300);
       for (const index of [0, 1]) {
         const boat = fixedBox('season-prop race-boat', 0, floor - room + wide * 0.2 + index * wide * 0.12, wide, wide * BOAT_ASPECT);
-        boat.innerHTML = boatSvg(index * 3, index);
+        boat.innerHTML = boatSvg(0, index, true);
         scene.append(boat);
         animate(boat, [{ transform: `translateX(${-wide}px)` }, { transform: `translateX(${(view.width + wide).toFixed(0)}px)` }], 900 + index * 900, 4300);
-        pull(boat, 900 + index * 900, 4300, 480);
       }
     },
   }, random);

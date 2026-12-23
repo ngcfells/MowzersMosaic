@@ -11,6 +11,7 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catSitSvg } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
+import { artWide, glide, seaDrift, type Glider } from '../../ui/sea-art';
 import {
   SITTING, WORDS_Y, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, seaHat, spotPlan, stand, svg,
   type Random, type ScenePlan,
@@ -251,17 +252,31 @@ export function playCake(ctx: CelebrationContext, random: Random = Math.random):
   });
 }
 
-/** A coin from a float: a doubloon with a mask on it. */
-const DOUBLOON = svg('0 0 40 40', '<circle cx="20" cy="20" r="18" fill="#f2b92e" stroke="#6b4a08" stroke-width="2.4"/><circle cx="20" cy="20" r="13.5" fill="none" stroke="#a87a12" stroke-width="1.6"/><path d="M10 18 C14 14 18 16 20 18 C22 16 26 14 30 18 C30 25 24 26 20 22 C16 26 10 25 10 18 Z" fill="#6b2a94"/>');
+
+/** The ring of beads is painted gold; purple and green come from it: the three colors of the day. */
+const BEAD_TINTS = ['filter:hue-rotate(-140deg) saturate(1.25)', 'filter:hue-rotate(78deg) saturate(1.1)', ''] as const;
 
 export function playMardiSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  const strand = (index: number) => svg('0 0 40 120', `<path d="M20 0 V34" stroke="#d8c8a8" stroke-width="1.6"/><svg x="0" y="26" width="40" height="52" overflow="visible">${beads(index)}</svg>`);
   playUnderSea(ctx, {
     greeting: GREETING,
     words: 'is-mardi',
     hat: seaHat(JESTER),
-    props: [0.1, 0.3, 0.5, 0.7, 0.9].map((at, index) => ({ html: strand(index), at, height: 0.5, wide: 40 / 120, up: 0.52 - (index % 2) * 0.06 })),
-    drift: { count: 22, size: [14, 25], make: (index) => (index % 3 === 0 ? { className: 'sea-doubloon', html: DOUBLOON } : { className: 'sea-beads', html: beads(index) }) },
+    // The strands of beads of the sea are chains of salps: clear beads, each with a bright heart, that hold together in a
+    // ring and drift. Five hang where the strands hung, in purple, green and gold. The doubloons are the sea folk's own.
+    more: ({ scene, view, floor, room }) => {
+      seaDrift(scene, view, floor, room, random, BEAD_TINTS.map((style) => ({ name: 'coin-gold' as const, style })), { count: 14, size: [0.045, 0.07], band: [0.2, 0.62], sink: [0.05, 0.2], turn: 30 });
+      const size = Math.min(room * 0.36, (view.width * 0.19) / artWide('bead-ring'));
+      glide(scene, [0.1, 0.3, 0.5, 0.7, 0.9].map((at, index): Glider => ({
+        name: 'bead-ring',
+        x: view.width * at,
+        y: floor - room * (0.7 - (index % 2) * 0.07),
+        size,
+        dx: index % 2 === 0 ? -8 : 8,
+        dy: -room * 0.02,
+        at: 300 + index * 170,
+        style: BEAD_TINTS[index % BEAD_TINTS.length]!,
+      })));
+    },
     sounds: [1800, 2200, 2600, 3400, 3800].map((at, index) => ({ at, sound: index % 2 === 0 ? ('horn' as const) : ('snare' as const) })),
   }, random);
 }

@@ -10,6 +10,7 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES } from '../../ui/pets';
 import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
+import { seaDrift, seaPile, standStill } from '../../ui/sea-art';
 import {
   SITTING, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotBox, spotPlan, stand, svg, swing,
   type Random, type ScenePlan,
@@ -202,10 +203,50 @@ export function playSand(ctx: CelebrationContext, random: Random = Math.random):
   });
 }
 
+/** Weed in the colors of the paper flags: its light, its middle, its dark, and its edge. */
+const WEEDS = {
+  // Not red: red with a gold star is a country's flag.
+  violet: ['#d9a2ea', '#9a52b8', '#5b2a78', '#33144a'],
+  gold: ['#f6d36c', '#cf9a2c', '#8a5c16', '#50330a'],
+  green: ['#8fd07a', '#3f9450', '#1f5c36', '#0f331d'],
+} as const;
+
+/**
+ * A flag of the sea on a twig of black coral, its foot at (x, y): a blade of weed for the cloth, and a sea star or a
+ * barnacle on it (owner, 2026-12-23). The towers of sand have paper ones on land.
+ */
+function weedFlag(x: number, y: number, size: number, weed: keyof typeof WEEDS, way: 1 | -1, emblem: 'star' | 'barnacle'): string {
+  const [light, middle, dark, edge] = WEEDS[weed];
+  const mark =
+    emblem === 'star'
+      ? '<image href="sprites/sea/sea-star.webp" x="13" y="-61" width="27" height="26"/>'
+      : '<g transform="translate(26 -45)"><path d="M-10 8 L-4.6 -7 C-2.4 -9.4 2.4 -9.4 4.6 -7 L10 8 C5 11 -5 11 -10 8 Z" fill="#e9e2d0" stroke="#5d5342" stroke-width="1.3" stroke-linejoin="round"/><path d="M-5.6 8.6 L-2.6 -6 M0 9.6 V-6 M5.6 8.6 L2.6 -6" stroke="#a89c84" stroke-width="1.3"/><ellipse cy="-7" rx="4.3" ry="2.1" fill="#4b4257" stroke="#5d5342" stroke-width="1"/></g>';
+  return (
+    `<g transform="translate(${x} ${y}) scale(${size * way} ${size})"><path d="M0 2 C-1.6 -18 1.4 -40 0 -64" fill="none" stroke="#1d1410" stroke-width="4.6" stroke-linecap="round"/><path d="M-0.6 1 C-2 -18 0.8 -40 -0.6 -62" fill="none" stroke="#7a5a44" stroke-width="1.5" stroke-linecap="round"/>` +
+    `<g class="weed-flag"><path d="M0 -62 C14 -70 28 -55 44 -62 C53 -66 60 -63 68 -60 L57 -48 L67 -35 C54 -32 46 -41 34 -36 C22 -31 12 -40 0 -33 Z" fill="url(#weed-${weed})" stroke="${edge}" stroke-width="2" stroke-linejoin="round"/>` +
+    `<path d="M2 -48 C16 -53 30 -43 55 -49 M12 -51 L18 -60 M14 -47 L20 -38 M40 -47 L47 -57 M42 -46 L49 -38" fill="none" stroke="${dark}" stroke-width="1.3" stroke-linecap="round" opacity="0.8"/><path d="M4 -59 C16 -65 28 -52 43 -58" fill="none" stroke="${light}" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/>${mark}</g>` +
+    `<defs><linearGradient id="weed-${weed}" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="${light}"/><stop offset="0.45" stop-color="${middle}"/><stop offset="1" stop-color="${dark}"/></linearGradient></defs></g>`
+  );
+}
+
+/** The picture of the tower is 185 x 310: a flag at its top, and one on each side. */
+const TOWER_FLAGS = `<svg viewBox="0 0 185 310" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible" aria-hidden="true" focusable="false">${weedFlag(64, 134, 0.92, 'gold', -1, 'barnacle')}${weedFlag(121, 134, 0.92, 'green', 1, 'barnacle')}${weedFlag(91, 46, 1.15, 'violet', 1, 'star')}</svg>`;
+
 export function playSongkranSea(ctx: CelebrationContext, random: Random = Math.random): void {
   playUnderSea(ctx, {
-    props: [{ html: SAND_TOWER, at: 0.13, height: 0.52, wide: 0.9 }, { html: BUCKET, at: 0.4, height: 0.17, wide: 1 }, { html: SAND_TOWER, at: 0.88, height: 0.44, wide: 0.9 }],
-    drift: { count: 20, size: [13, 22], make: () => ({ className: 'songkran-jasmine', html: JASMINE }) },
+    // The towers are of sand, as they always were, dressed with shells and a small sea star. The bowl for the water is an
+    // empty shell on stones; and where the jasmine fell, small white jellies drift: stars of plankton looked like snow.
+    more: ({ scene, view, floor, room }) => {
+      seaDrift(scene, view, floor, room, random, [{ name: 'jelly-gold', pulse: 2100, style: 'filter:saturate(0.15) brightness(1.4)' }], { count: 14, size: [0.045, 0.07], band: [0.3, 0.9], sink: [-0.03, 0.06] });
+      const stands = standStill(scene, view, floor, room, [
+        seaPile([{ name: 'sand-tower', over: TOWER_FLAGS }], 0.13, 0.54),
+        seaPile([{ name: 'sea-pillar', scale: 0.55 }, { name: 'shell-open', scale: 0.9 }], 0.42, 0.38),
+        seaPile([{ name: 'sand-tower', over: TOWER_FLAGS }], 0.88, 0.46),
+      ]);
+      for (const [index, flag] of stands.flatMap((stand) => [...stand.querySelectorAll('.weed-flag')]).entries()) {
+        animate(flag, [{ transform: 'skewY(-5deg) scaleX(1)' }, { transform: 'skewY(6deg) scaleX(0.93)' }, { transform: 'skewY(-5deg) scaleX(1)' }], 0, 2300 + index * 170, 'ease-in-out', 4);
+      }
+    },
     sounds: [{ at: 1600, sound: 'splash' }, { at: 2500, sound: 'splash' }, { at: 3400, sound: 'splash' }],
   }, random);
 }

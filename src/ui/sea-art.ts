@@ -14,22 +14,42 @@ import type { Size } from './sweep';
 const SIZES = {
   'anemone-plume': [164, 297],
   'anemone-tube-tall': [217, 294],
+  'bead-ring': [140, 249],
+  bean: [35, 28],
+  'bean-box': [210, 147],
   'biscuit-pie': [217, 114],
   'blue-button': [102, 107],
+  'coin-gold': [99, 99],
+  'coral-blossom': [249, 258],
+  cowfish: [214, 150],
+  dreidel: [131, 281],
+  'drum-barrel': [186, 219],
+  'drum-djembe': [160, 263],
+  'drum-star': [196, 224],
+  'egg-cowrie': [111, 139],
+  'egg-sponge': [112, 139],
+  'egg-urchin': [112, 139],
+  'envelope-red': [83, 120],
   'crown-midsummer': [240, 208],
   'duster-fan': [151, 87],
   'duster-tubes-tall': [168, 239],
   'face-brain': [214, 118],
   'face-sponge': [177, 114],
   'face-urchin': [140, 82],
+  'feather-rosette': [172, 162],
   'feather-star-perch': [184, 277],
+  'flag-pole': [209, 310],
+  'heart-urchin': [106, 97],
   'jelly-blossom': [197, 202],
   'jelly-bone': [137, 292],
   'jelly-flowerhat': [130, 122],
   'jelly-ghost': [177, 326],
   'jelly-gold': [75, 95],
+  'jelly-heart': [92, 122],
   'jelly-lantern': [157, 302],
   'jelly-moon': [261, 261],
+  'jelly-parasol': [234, 327],
+  'jelly-pinata': [225, 297],
   'jelly-skull': [155, 279],
   'jelly-star': [194, 302],
   'kelp-blade': [64, 218],
@@ -38,22 +58,36 @@ const SIZES = {
   'marigold-coral': [225, 290],
   'marigold-star': [141, 288],
   'marigold-worms': [189, 286],
+  nudibranch: [153, 66],
+  'plankton-star': [81, 91],
+  'pot-gold': [228, 187],
   'pumpkin-anemone': [172, 167],
   'pumpkin-brain': [275, 207],
   'pumpkin-cups': [222, 173],
   'pumpkin-sponge': [217, 214],
   'pumpkin-urchin': [195, 133],
+  'rose-anemone': [151, 295],
   'sand-dollar': [132, 131],
+  'sand-tower': [185, 310],
   'sea-lily': [151, 290],
   'sea-pen': [109, 300],
   'sea-fan': [187, 151],
   'sea-pillar': [187, 294],
+  'sea-star': [176, 169],
   seadragon: [251, 158],
+  'seagrass-tuft': [166, 206],
   'shell-bowl': [245, 214],
+  'shell-candy': [77, 89],
+  'shell-open': [245, 163],
+  'shell-parcel': [117, 113],
+  'snow-sponge': [176, 286],
+  'sponge-tulip': [129, 295],
   'table-coral': [258, 237],
   torpedo: [91, 319],
   'torpedo-cradle': [132, 262],
   'torpedo-prop': [93, 48],
+  'toy-fish': [113, 254],
+  'weed-clover': [79, 88],
   'weed-dulse': [158, 149],
 } as const;
 
@@ -132,6 +166,14 @@ export function featherDusters(at: number, height: number, first = 2300): SeaPro
   };
 }
 
+/** A picture that stands on the sea floor as it is: where (a share of the width) and how tall (a share of the room). */
+export const seaThing = (name: SeaArt, at: number, height: number, style = ''): SeaProp => ({ html: seaArt(name, style), at, height, wide: artWide(name) });
+
+/** What the sea folk brought and stood on the sea floor gives with the water: it rocks a little about its foot. */
+export function rockGently(element: Element, lean = 1.3, ms = 3200): void {
+  animate(element, [{ rotate: `${-lean}deg` }, { rotate: `${lean}deg` }, { rotate: `${-lean}deg` }], 0, ms, 'ease-in-out', times(ms));
+}
+
 /**
  * Something that grows on the sea floor and gives a soft light of its own, as many animals of the sea do. `head` is where
  * the light sits in the picture (in its pixels), `reach` how far it goes (a share of the picture's width), `light` its
@@ -156,13 +198,25 @@ export function glowingGrowth(name: SeaArt, at: number, height: number, index: n
 /** Pictures that others can be piled on: where the next one sits and where its own foot is, as shares of its height. */
 const SEATS: Partial<Record<SeaArt, readonly [number, number]>> = {
   'biscuit-pie': [0.2, 0.947],
+  'coral-blossom': [0.3, 0.984],
+  'drum-star': [0.1, 0.982],
+  'egg-cowrie': [0.1, 0.964],
+  'egg-sponge': [0.1, 0.964],
+  'egg-urchin': [0.1, 0.964],
+  'pot-gold': [0.3, 0.957],
   'pumpkin-anemone': [0.11, 0.964],
   'pumpkin-brain': [0.129, 0.971],
   'pumpkin-cups': [0.077, 0.957],
   'pumpkin-sponge': [0.246, 0.973],
   'pumpkin-urchin': [0.104, 0.963],
+  // A sea star sits on the tip of a sea pen with its middle.
+  'sea-pen': [0, 0.973],
   'sea-pillar': [0.048, 0.973],
+  'sea-star': [0.5, 0.56],
+  'seagrass-tuft': [0.5, 0.98],
   'shell-bowl': [0.45, 0.977],
+  'shell-open': [0.45, 0.969],
+  'shell-parcel': [0.3, 0.938],
   // What is laid on the table stands on the near half of its plate.
   'table-coral': [0.3, 0.975],
 };
@@ -203,6 +257,14 @@ export function seaPile(parts: readonly PilePart[], at: number, height: number):
     })
     .join('');
   return { html: `<div style="position:relative;width:100%;height:100%">${html}</div>`, at, height, wide: boxWide / boxTall };
+}
+
+/** What stands on top of a pile and grows there leans with the water, from its own foot; the stones under it do not. */
+export function swayTop(pile: Element, lean = 1.6, ms = 3200): void {
+  const top = [...pile.querySelectorAll('.sea-art')].at(-1);
+  if (!top) return;
+  const lean1 = `skewX(${(-lean).toFixed(1)}deg)`;
+  animate(top, [{ transform: lean1 }, { transform: `skewX(${lean.toFixed(1)}deg)` }, { transform: lean1 }], 0, ms, 'ease-in-out', times(ms));
 }
 
 /**
@@ -378,4 +440,39 @@ export function seaDrift(scene: HTMLElement, view: Size, floor: number, room: nu
     }
   }
   return boxes;
+}
+
+export interface Hung {
+  name: SeaArt;
+  /** Where it hangs, a share of the width, and how long it is, a share of the room. */
+  at: number;
+  height: number;
+  style?: string;
+  /** It hangs upside down: what grows up from a foot hangs by that foot. */
+  flip?: boolean;
+}
+
+/**
+ * A strand of kelp across the page at `y`, and things that hang from it by their upper ends and sway slowly, as a garland.
+ * Gives the boxes of the hung things back.
+ */
+export function hangFromKelp(scene: HTMLElement, view: Size, y: number, room: number, things: readonly Hung[]): HTMLElement[] {
+  const thick = clamp(room * 0.05, 14, 30);
+  // The stalk of the kelp lies at 28% of its picture's height.
+  const cord = y + thick * 0.28;
+  const strand = fixedBox('season-prop sea-prop', view.width / 2, y + thick / 2, view.width + 4, thick);
+  strand.style.background = 'url("sprites/sea/kelp-strand.webp") left top / auto 100% repeat-x';
+  scene.append(strand);
+  animate(strand, [{ opacity: 0 }, { opacity: 1 }], 100, 500);
+  return things.map(({ name, at, height, style = '', flip = false }, index) => {
+    const tall = Math.min(height * room, (view.width * 0.3) / artWide(name));
+    const box = fixedBox('season-prop sea-prop', view.width * at, cord + tall / 2, tall * artWide(name), tall);
+    box.style.transformOrigin = '50% 0';
+    box.innerHTML = seaArt(name, `${flip ? 'transform:scaleY(-1);transform-origin:50% 50%;' : ''}${style}`);
+    scene.append(box);
+    animate(box, [{ opacity: 0, transform: 'translateY(-40%)' }, { opacity: 1, transform: 'none' }], 150 + index * 60, 500, 'ease-out');
+    const beat = 3000 + (index % 3) * 350;
+    animate(box, [{ rotate: '-4deg' }, { rotate: '4deg' }, { rotate: '-4deg' }], index * 130, beat, 'ease-in-out', times(beat));
+    return box;
+  });
 }

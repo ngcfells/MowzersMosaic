@@ -10,6 +10,7 @@ import { clamp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catSitSvg } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
+import { hangLanterns, seaDrift } from '../../ui/sea-art';
 import {
   SITTING, SKY_MS, WORDS_Y, lanternSky, openScene, playHits, playUnderSea, riseUp, roomUnder, skyLantern, spotPlan, stand, svg,
   type Random, type ScenePlan,
@@ -163,12 +164,33 @@ export function playBowl(ctx: CelebrationContext, random: Random = Math.random):
   });
 }
 
+/** The lantern jelly is painted red; the other colors come from it. Each with the color of its light. */
+const JELLY_COLORS = [
+  ['', '255 190 150'],
+  ['filter:hue-rotate(28deg) saturate(1.1) brightness(1.1)', '255 220 130'],
+  ['filter:hue-rotate(-32deg) brightness(1.12)', '255 170 200'],
+  ['filter:hue-rotate(95deg) brightness(1.05)', '190 255 170'],
+  ['filter:hue-rotate(-80deg) brightness(1.1)', '220 180 255'],
+  ['filter:hue-rotate(-150deg) brightness(1.15)', '160 220 255'],
+] as const;
+
+/** The slip of paper with its riddle (only lines and a question mark), which the sea folk tied to a jelly: 26 x 52, hung from its top. */
+const SLIP = svg('17 56 26 52', '<path d="M30 58 V64" stroke="#6b4a12" stroke-width="1.6"/><path d="M19 64 H41 V106 H19 Z" fill="#fff6dc" stroke="#8a5c10" stroke-width="1.5"/><path d="M25 74 C25 67 36 67 35 75 C34 80 30 80 30 86 M30 92 v1" fill="none" stroke="#b3201c" stroke-width="3" stroke-linecap="round"/><path d="M23 100 H37" stroke="#b9a87a" stroke-width="1.6"/>');
+
 export function playLanternSea(ctx: CelebrationContext, random: Random = Math.random): void {
   playUnderSea(ctx, {
     greeting: GREETING,
     words: 'is-lantern-words',
-    props: [0.1, 0.3, 0.5, 0.7, 0.9].map((at, index) => ({ html: riddle(index, 500), at, height: 0.36, wide: 60 / 110, up: 0.55 - (index % 2) * 0.06, className: 'is-lamp-lit' })),
-    drift: { count: 16, size: [14, 26], up: true, make: (index) => ({ className: 'sea-lantern', html: rising(index) }) },
+    // The lanterns of the sea are round jellies of many colors, each with a light inside. Small ones rise, as the sky
+    // lanterns did; five hang in a row, and each of those carries a riddle on a slip of paper.
+    more: ({ scene, view, floor, room }) => {
+      seaDrift(scene, view, floor, room, random, JELLY_COLORS.map(([style], index) => ({ name: 'jelly-lantern' as const, pulse: 1900 + index * 90, style })), { count: 9, size: [0.08, 0.12], band: [0.12, 0.46], sink: [-0.26, -0.1], light: '255 214 150' });
+      const hung = hangLanterns(scene, view, floor, room, [0.1, 0.3, 0.5, 0.7, 0.9].map((at, index) => ({ name: 'jelly-lantern', at, up: 0.5 - (index % 2) * 0.06, height: 0.4, light: JELLY_COLORS[index]![1], style: JELLY_COLORS[index]![0] })));
+      for (const [index, box] of hung.entries()) {
+        box.insertAdjacentHTML('beforeend', `<div class="riddle-slip" style="position:absolute;left:31%;top:47%;width:38%;height:44%;transform-origin:50% 0">${SLIP}</div>`);
+        animate(box.lastElementChild!, [{ rotate: '-5deg' }, { rotate: '5deg' }, { rotate: '-5deg' }], index * 200, 2800, 'ease-in-out', 4);
+      }
+    },
     sounds: [1700, 2300, 2900, 3500].map((at) => ({ at, sound: 'pluck' as const })),
   }, random);
 }

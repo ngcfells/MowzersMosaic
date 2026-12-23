@@ -10,6 +10,7 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catSideSvg } from '../../ui/pets';
 import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
+import { artWide, glide, seaDrift, seaThing, standStill } from '../../ui/sea-art';
 import {
   SITTING, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, seaHat, spotPlan, stand, svg, trot,
   type Random, type ScenePlan,
@@ -207,14 +208,22 @@ export function playRolls(ctx: CelebrationContext, random: Random = Math.random)
 
 /** Two horns on a band, for the sea folk: brim at (25, 12), 50 wide. */
 const HORNS = '<g stroke="#7a5210" stroke-width="1.6" stroke-linejoin="round"><path d="M8 11 L6 -12 L20 6 Z M42 11 L44 -12 L30 6 Z" fill="#ffd75e"/><path d="M4 14 C12 2 38 2 46 14 C36 9 14 9 4 14 Z" fill="#2a1a14" stroke="#120a08"/></g>';
-const BEAN_BOX = svg('0 0 60 50', '<g fill="#e8c07a" stroke="#7a5218" stroke-width="1.4"><circle cx="16" cy="14" r="7"/><circle cx="30" cy="10" r="7"/><circle cx="44" cy="14" r="7"/><circle cx="23" cy="8" r="6"/><circle cx="37" cy="8" r="6"/></g><path d="M4 14 H56 L52 48 H8 Z" fill="#d9a866" stroke="#5e3a14" stroke-width="2.4" stroke-linejoin="round"/><path d="M6 28 H54 M20 14 V48 M40 14 V48" stroke="#b9843c" stroke-width="1.8"/>');
 
 export function playSetsubunSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  const hung = (index: number) => svg('-20 -26 40 46', mask(index));
   playUnderSea(ctx, {
     hat: seaHat(HORNS),
-    props: [{ html: BEAN_BOX, at: 0.12, height: 0.2, wide: 1.2 }, { html: hung(0), at: 0.36, height: 0.24, wide: 40 / 46 }, { html: hung(1), at: 0.62, height: 0.22, wide: 40 / 46 }, { html: BEAN_BOX, at: 0.9, height: 0.17, wide: 1.2 }],
-    drift: { count: 30, size: [9, 16], make: () => ({ className: 'setsubun-fall', html: BEAN }) },
+    // The ogres of the sea are cowfish: boxes of fish with two horns and a scowl, one red and one blue, where the masks
+    // hung. The boxes of beans are the sea folk's own, and the beans they threw sink slowly.
+    more: ({ scene, view, floor, room }) => {
+      standStill(scene, view, floor, room, [seaThing('bean-box', 0.12, 0.2), seaThing('bean-box', 0.9, 0.17)]);
+      seaDrift(scene, view, floor, room, random, [{ name: 'bean' }], { count: 22, size: [0.024, 0.036], band: [0.3, 0.92], sink: [0.08, 0.24], turn: 70 });
+      const size = Math.min(room * 0.2, (view.width * 0.3) / artWide('cowfish'));
+      // The picture looks to the left: the red one is turned, so that the two look at each other.
+      glide(scene, [
+        { name: 'cowfish', x: view.width * 0.3, y: floor - room * 0.56, size, dx: view.width * 0.04, dy: -8, at: 500, style: 'transform:scaleX(-1)' },
+        { name: 'cowfish', x: view.width * 0.7, y: floor - room * 0.5, size: size * 0.9, dx: -view.width * 0.04, dy: 6, at: 800, style: 'filter:hue-rotate(215deg) saturate(1.1)' },
+      ]);
+    },
     sounds: [1500, 2100, 2700, 3300, 3900].map((at) => ({ at, sound: 'rattle' as const })),
   }, random);
 }

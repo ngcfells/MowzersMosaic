@@ -64,6 +64,13 @@ export default defineConfig({
   },
   build: {
     target: 'es2022',
+    rollupOptions: {
+      output: {
+        // Whatever the seasons share is called season-kit, however the build divides it: the service worker and
+        // scripts/keep-seasons.mjs know a season's files by their names. (Named after sea-art.ts, one was not kept offline.)
+        chunkFileNames: (chunk) => (chunk.isDynamicEntry ? 'assets/[name]-[hash].js' : 'assets/season-kit-[hash].js'),
+      },
+    },
   },
   test: {
     environment: 'node',

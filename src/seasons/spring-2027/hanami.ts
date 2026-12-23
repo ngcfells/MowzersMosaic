@@ -10,6 +10,7 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catSitSvg } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
+import { seaDrift, seaPile, standStill, swayTop } from '../../ui/sea-art';
 import {
   SITTING, WORDS_Y, crossingPlan, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, stand, svg,
   type Random, type ScenePlan,
@@ -179,8 +180,23 @@ export function playHanamiSea(ctx: CelebrationContext, random: Random = Math.ran
   playUnderSea(ctx, {
     greeting: GREETING,
     words: 'is-hanami-words',
-    props: [{ html: tree(false), at: 0.12, height: 0.62, wide: 1 }, { html: LUNCH, at: 0.5, height: 0.14, wide: 70 / 46 }, { html: tree(false), at: 0.88, height: 0.56, wide: 1 }],
-    drift: { count: 34, size: [9, 17], make: (index) => ({ className: 'hanami-petal', html: index % 6 === 0 ? blossom(PINKS[index % 4]!) : petal(index) }) },
+    // The cherry trees of the sea are soft corals that branch like small trees, every tip a puff of pink polyps. They stand
+    // on stones, so that their blossom shows over the sea folk. The lunch is a shell heaped with sea grapes, sponges and
+    // weed; and where the petals fell, small pink jellies drift.
+    more: ({ scene, view, floor, room }) => {
+      seaDrift(scene, view, floor, room, random, [
+        { name: 'jelly-gold', pulse: 2000, style: 'filter:hue-rotate(-58deg) saturate(0.8) brightness(1.15)' },
+        { name: 'jelly-gold', pulse: 2300, style: 'filter:hue-rotate(-66deg) saturate(0.5) brightness(1.3)' },
+        { name: 'jelly-gold', pulse: 1800, style: 'filter:hue-rotate(-50deg) brightness(1.05)' },
+      ], { count: 16, size: [0.035, 0.06], band: [0.36, 0.94], sink: [-0.02, 0.08] });
+      const stands = standStill(scene, view, floor, room, [
+        seaPile([{ name: 'sea-pillar', scale: 0.52 }, { name: 'coral-blossom' }], 0.13, 0.62),
+        seaPile([{ name: 'sea-pillar', scale: 0.58 }, { name: 'shell-bowl', scale: 0.9 }], 0.5, 0.42),
+        seaPile([{ name: 'sea-pillar', scale: 0.42 }, { name: 'coral-blossom', scale: 0.92 }], 0.87, 0.56),
+      ]);
+      swayTop(stands[0]!, 1.6, 3200);
+      swayTop(stands[2]!, 1.6, 3600);
+    },
     sounds: [1700, 2300, 2900, 3500].map((at) => ({ at, sound: 'pluck' as const })),
   }, random);
 }

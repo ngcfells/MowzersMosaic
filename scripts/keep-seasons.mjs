@@ -11,6 +11,8 @@ import path from 'node:path';
 
 export const KEPT_VERSIONS = 15;
 const LIST = 'kept-seasons.json';
+/** The other files a script needs, but for the main one, which every version has saved. */
+const importsOf = (script) => [...script.matchAll(/from\s*["']\.\/([A-Za-z0-9_.-]+\.js)["']/g)].map(([, name]) => name).filter((name) => !name.startsWith('index-'));
 const isSeason = (name) => /^season-[A-Za-z0-9_-]+\.(?:js|css)$/.test(name);
 
 /**
@@ -25,7 +27,8 @@ export function keepSeasons({ root, site, live, version, most = KEPT_VERSIONS })
 
   let before = [];
   try {
-    const names = git('ls-tree', '--name-only', live, 'assets/').toString().split('\n').map((name) => path.posix.basename(name.trim())).filter(isSeason);
+    const all = git('ls-tree', '--name-only', live, 'assets/').toString().split('\n').map((name) => path.posix.basename(name.trim()));
+    const names = all.filter(isSeason);
     const read = (file) => JSON.parse(git('show', `${live}:${file}`).toString());
     try {
       before = read(LIST);
@@ -33,7 +36,12 @@ export function keepSeasons({ root, site, live, version, most = KEPT_VERSIONS })
       // The first time there is no list: all that is there belongs to the version that is live.
       before = [{ version: read('version.json').version, files: names }];
     }
-    before = before.filter((each) => each.version !== version).map((each) => ({ version: each.version, files: each.files.filter((name) => names.includes(name)) }));
+    before = before.filter((each) => each.version !== version).map((each) => ({ version: each.version, files: each.files.filter((name) => all.includes(name)) }));
+    // A season's script is no use without what it imports, whatever that is called.
+    for (const each of before) {
+      const needed = each.files.filter((name) => name.endsWith('.js')).flatMap((name) => importsOf(git('show', `${live}:assets/${name}`).toString()));
+      each.files = [...new Set([...each.files, ...needed.filter((name) => all.includes(name))])];
+    }
   } catch {
     // Nothing published yet, or not to be read: this version goes up alone.
     before = [];

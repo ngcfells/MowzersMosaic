@@ -55,7 +55,22 @@ test('a season works offline once it was fetched, and a saved picture of it open
     .poll(() => page.evaluate(async () => (await (await caches.open('mosaic-plus-app')).keys()).map(({ url }) => url).filter((url) => /season-winter-2026-.*\.(js|css)$/.test(url)).length), { timeout: 15_000 })
     .toBe(2);
   // What all seasons share is a file of its own, and kept too.
-  await expect.poll(() => page.evaluate(async () => (await (await caches.open('mosaic-plus-app')).keys()).filter(({ url }) => /season-kit-.*\.js$/.test(url)).length)).toBe(1);
+  await expect.poll(() => page.evaluate(async () => (await (await caches.open('mosaic-plus-app')).keys()).filter(({ url }) => /season-kit-.*\.js$/.test(url)).length)).toBeGreaterThan(0);
+  // Nothing that a saved script imports is missing, whatever the build has called it.
+  const missing = () =>
+    page.evaluate(async () => {
+      const cache = await caches.open('mosaic-plus-app');
+      const gone: string[] = [];
+      for (const { url } of await cache.keys()) {
+        if (!/\/assets\/.*\.js$/.test(url)) continue;
+        const script = await (await cache.match(url))!.text();
+        for (const [, name] of script.matchAll(/(?:from|import)\s*["'](\.\/[A-Za-z0-9_.-]+\.js)["']/g)) if (!(await cache.match(new URL(name!, url).href))) gone.push(`${url} needs ${name}`);
+      }
+      return gone;
+    });
+  // Every season is kept a few seconds after the start.
+  await expect.poll(() => page.evaluate(async () => (await (await caches.open('mosaic-plus-app')).keys()).filter(({ url }) => /\/season-(?!kit).*\.js$/.test(url)).length), { timeout: 20_000 }).toBe(SEASONS.length);
+  await expect.poll(missing).toEqual([]);
   await openChristmasPicture(page);
   await context.setOffline(true);
   await page.reload();

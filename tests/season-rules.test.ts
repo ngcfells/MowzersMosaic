@@ -12,6 +12,8 @@ describe('the wins of the seasons', () => {
   it('have no ordinary cat under water: the snail cat is the cat there', () => {
     const seas = SOURCES.flatMap(({ name, text }) => [...text.matchAll(/^export function (play\w*Sea\w*)\([\s\S]*?^\}/gm)].map((match) => ({ name: `${name} ${match[1]}`, body: match[0] })));
     expect(seas.length).toBeGreaterThan(25);
+    // The dragon boats have cats aboard, except with fish for a crew.
+    for (const { name, body } of seas) for (const [boat] of body.matchAll(/boatSvg\([^)]*\)/g)) expect(boat, name).toMatch(/, true\)$/);
     for (const { name, body } of seas) expect(body, name).not.toMatch(/cat(Sit|Side|Head|Face)|CAT_FACES|dressedCat|boxSvg/);
   });
 

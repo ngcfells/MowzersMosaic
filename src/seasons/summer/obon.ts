@@ -10,6 +10,7 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES } from '../../ui/pets';
 import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
+import { hangLanterns } from '../../ui/sea-art';
 import {
   SITTING, crossingPlan, dressedCat, openScene, passBox, playHits, playRiver, playUnderSea, riseUp, roomUnder, stand, svg,
   type Random, type ScenePlan,
@@ -159,9 +160,12 @@ export function playDance(ctx: CelebrationContext, random: Random = Math.random)
 }
 
 export function playObonSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  // The lanterns go by up at the surface; the sea folk look on, with nothing on their heads.
+  // Where the lanterns went by up at the surface, moon jellies glow, pale as paper, seen from below. The sea folk look on,
+  // with nothing on their heads.
   playUnderSea(ctx, {
-    props: [0.1, 0.3, 0.5, 0.7, 0.9].map((at, index) => ({ html: riverLantern(index), at, height: 0.17, wide: 1, up: 0.78 - (index % 2) * 0.04, className: 'is-lamp-lit' })),
+    more: ({ scene, view, floor, room }) => {
+      hangLanterns(scene, view, floor, room, [0.1, 0.3, 0.5, 0.7, 0.9].map((at, index) => ({ name: 'jelly-moon', at, up: 0.76 - (index % 2) * 0.05, height: 0.17, light: '255 236 190', style: 'filter:sepia(0.3)', round: true })), 0.01);
+    },
     drift: { count: 20, size: [3, 6], up: true, make: () => ({ className: 'sea-spark', color: '#ffe3a0' }) },
     sounds: [1500, 2500, 3500].map((at) => ({ at, sound: 'candle' as const })),
   }, random);

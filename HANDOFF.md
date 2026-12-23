@@ -134,7 +134,11 @@
   for any new cat that holds something. `catBentArm` and `strokeSwings` are for paddles, oars and other tools that move.
 - **What is in the sea is the sea's** (owner, 2026-12-23; art by Fable): `src/ui/sea-art.ts` has the painted animals (`public/sprites/sea/`, listed in `sw.js`) and how
   they move; `fall-sea.ts` what Fall, Halloween and Thanksgiving share.
-- **With Fable, by the owner's wish, still being made,** every other sea scene in one pass, season by season (Diwali's lanterns as jellies first). What stands in the sea has to be the sea's.
+- **Shared season code is always `season-kit-*.js`** (`chunkFileNames` in `vite.config.ts`), because `sw.js` and `keep-seasons.mjs` go by names. From `1c25e09` to
+  `bd2d229` a file called `sea-art-*.js` was not kept, so Fall and Summer failed offline. `season.spec.ts` now follows the imports of all saved scripts.
+- **Every sea scene is painted now** (Fable, 2026-12-23): plants, flowers, food and lanterns became animals of the sea; what people made and what IS
+  the holiday (dreidels, drums, flags, envelopes, pots of gold) stayed and was painted. 77 pictures, 881 KB on disk, all offline. White plankton stars
+  look like snow: only for winter. A yellow by `hue-rotate` from red needs `brightness(1.75)` or it is brown.
 - **Save score** (TAF, 2026-12-23): once saved, "Score saved on this device." stands where the name and its button were, just as high, so
   nothing on the sheet or the board moves (`showScoreSaved` in `app.ts`).
 - The AAC and MP3 copies of all 13 approved tracks are on their branches already.

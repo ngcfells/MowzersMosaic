@@ -25,6 +25,15 @@ function publish(site: string): void {
 }
 
 describe('the season files of earlier versions', () => {
+  it('stay with what they import, whatever that is called', () => {
+    const before = folder('w0', ['season-fall-00000000.js', 'sea-art-00000000.js', 'other-00000000.js', 'index-00000000.js']);
+    writeFileSync(path.join(before, 'assets', 'season-fall-00000000.js'), 'import{a}from"./index-00000000.js";import{b}from"./sea-art-00000000.js";');
+    publish(before);
+    const site = folder('w1', ['season-fall-00000001.js']);
+    keepSeasons({ root: before, site, live: 'HEAD', version: 'w1' });
+    expect(readdirSync(path.join(site, 'assets')).sort()).toEqual(['sea-art-00000000.js', 'season-fall-00000000.js', 'season-fall-00000001.js']);
+  });
+
   it('stay on the site, version after version, up to a limit', () => {
     let before = folder('v0', ['season-fall-00000000.js', 'season-kit-00000000.js', 'index-00000000.js']);
     publish(before);

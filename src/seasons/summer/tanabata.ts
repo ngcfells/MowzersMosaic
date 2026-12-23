@@ -10,6 +10,7 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catSitSvg } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
+import { hangFromKelp, seaDrift } from '../../ui/sea-art';
 import {
   SITTING, WORDS_Y, crossingPlan, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotPlan, stand, svg,
   type Random, type ScenePlan,
@@ -189,12 +190,26 @@ export function playBamboo(ctx: CelebrationContext, random: Random = Math.random
   });
 }
 
+/** The blade of kelp is painted gold: the turns that give the ribbons the colors of the wish strips. */
+const RIBBON_TINTS = [
+  'filter:hue-rotate(-70deg) saturate(1.3) brightness(1.15)',
+  '',
+  'filter:hue-rotate(60deg)',
+  'filter:hue-rotate(160deg) brightness(1.1)',
+  'filter:hue-rotate(-130deg) brightness(1.1)',
+  'filter:hue-rotate(-40deg) saturate(1.4)',
+] as const;
+
 export function playTanabataSea(ctx: CelebrationContext, random: Random = Math.random): void {
   playUnderSea(ctx, {
     greeting: GREETING,
     words: 'is-tanabata',
-    props: [0.08, 0.24, 0.4, 0.6, 0.76, 0.92].map((at, index) => ({ html: wish(index), at, height: 0.3, wide: 1 / 3, up: 0.6 - (index % 3) * 0.07 })),
-    drift: { count: 20, size: [12, 24], up: true, make: (index) => ({ className: 'sea-star', html: star(['#ffe26b', '#ffb3cf', '#a8dcff'][index % 3]!) }) },
+    // The wish strips of the sea are long ribbons of weed in the strips' colors: blades of kelp that hang by their floats
+    // from a strand of kelp, and sway. The stars are sea stars in gold, pink and blue, which rise slowly.
+    more: ({ scene, view, floor, room }) => {
+      seaDrift(scene, view, floor, room, random, [{ name: 'sea-star' }, { name: 'sea-star', style: 'filter:hue-rotate(-60deg) brightness(1.15)' }, { name: 'sea-star', style: 'filter:hue-rotate(170deg) brightness(1.2)' }], { count: 12, size: [0.045, 0.08], band: [0.28, 0.6], sink: [-0.12, -0.03], turn: 30 });
+      hangFromKelp(scene, view, floor - room * 0.9, room, [0.08, 0.24, 0.4, 0.6, 0.76, 0.92].map((at, index) => ({ name: 'kelp-blade', at, height: 0.3 + (index % 3) * 0.04, style: RIBBON_TINTS[index]! })));
+    },
     sounds: [1800, 2300, 2800, 3300, 3800].map((at) => ({ at, sound: 'pluck' as const })),
   }, random);
 }

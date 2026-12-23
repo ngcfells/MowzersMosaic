@@ -9,6 +9,7 @@ import { clamp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catHeadSvg, catSideSvg } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
+import { artWide, glide } from '../../ui/sea-art';
 import {
   SITTING, WORDS_Y, crossingPlan, dressedCat, openScene, passBox, playHits, playUnderSea, roomUnder, spotPlan, stand, svg, trot,
   type Random, type ScenePlan,
@@ -170,8 +171,6 @@ export function playPortrait(ctx: CelebrationContext, random: Random = Math.rand
   });
 }
 
-const FISH_TOY = svg('0 0 60 90', '<path d="M30 -60 V22" stroke="#7a6a58" stroke-width="2"/><g stroke="#8a3a1c" stroke-width="2" stroke-linejoin="round"><path d="M30 22 C46 34 46 58 30 70 C14 58 14 34 30 22 Z" fill="#ff9f5a"/><path d="M30 68 L16 86 L30 80 L44 86 Z" fill="#ffc48a"/></g><circle cx="35" cy="36" r="3" fill="#22160c"/><path d="M20 46 C27 50 33 50 40 46 M20 54 C27 58 33 58 40 54" fill="none" stroke="#8a3a1c" stroke-width="1.8"/>');
-
 /** Ears on a band, for the crabs who would be cats for a day. The snail cat has its own. */
 const EARS = svg('0 0 60 52', '<path d="M8 42 C16 32 44 32 52 42" fill="none" stroke="#3a3836" stroke-width="4" stroke-linecap="round"/><g stroke="#6b3a16" stroke-width="2" stroke-linejoin="round"><path d="M9 38 L12 14 L27 32 Z M51 38 L48 14 L33 32 Z" fill="#e8964a"/></g><path d="M13 33 L14.5 21 L22 31 Z M47 33 L45.5 21 L38 31 Z" fill="#f2a9b0"/>');
 
@@ -185,11 +184,14 @@ export function playCatDaySea(ctx: CelebrationContext, random: Random = Math.ran
     greeting: GREETING,
     words: 'is-cat-day',
     hat: EARS,
-    props: [
-      { html: FISH_TOY, at: 0.3, height: 0.26, wide: 60 / 90, up: 0.66 },
-      { html: FISH_TOY, at: 0.74, height: 0.22, wide: 60 / 90, up: 0.7 },
-    ],
-    more: ({ scene }) => {
+    // The toy fish are cat toys, and stay: felt fish with a button eye and a little bell, each on a string under its cork
+    // float. They bob in the water.
+    more: ({ scene, view, floor, room }) => {
+      const size = Math.min(room * 0.36, (view.width * 0.24) / artWide('toy-fish'));
+      glide(scene, [
+        { name: 'toy-fish', x: view.width * 0.3, y: floor - room * 0.74, size, dx: 8, dy: 6, at: 500 },
+        { name: 'toy-fish', x: view.width * 0.74, y: floor - room * 0.78, size: size * 0.86, dx: -8, dy: 8, at: 800, style: 'filter:hue-rotate(150deg)' },
+      ]);
       // The snail is a cat all the year round, and needs no ears.
       scene.querySelector('.is-snail .reef-hat')?.remove();
       const face = scene.querySelector('.is-snail .reef-face');

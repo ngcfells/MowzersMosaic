@@ -11,6 +11,7 @@ import type { CelebrationContext } from '../../ui/celebrations';
 import { claimNearest } from '../../ui/flight';
 import { CAT_FACES } from '../../ui/pets';
 import { animate, fixedBox, showWords, tileCopy, type SceneStage } from '../../ui/scenes';
+import { hangLanterns } from '../../ui/sea-art';
 import {
   GOING_MS, MOST_TILES, PLAN_MS, SITTING, WORDS_Y, boardOf, byTime, dressedCat, openScene, playHits, playUnderSea, riseUp, roomUnder, stand, svg,
   type Random, type ScenePlan,
@@ -269,10 +270,14 @@ export function playBeachSea(ctx: CelebrationContext, random: Random = Math.rand
     greeting: GREETING,
     words: 'is-summer',
     hat: STRAW_HAT,
-    props: [{ html: PARASOL, at: 0.13, height: 0.7, wide: 1 }, { html: PARASOL, at: 0.87, height: 0.55, wide: 1 }],
     sounds: [{ at: 2000, sound: 'squeak' }, { at: 3440, sound: 'squeak' }, { at: 4880, sound: 'squeak' }],
-    // They keep a beach ball in the water.
-    more: ({ scene, floor, room, cast }) => {
+    // The parasols of the sea are big striped jellies: a wide bell, and the arms in one straight bundle down to the sand,
+    // like the pole. One is red and white, one blue and white. And the sea folk keep a beach ball in the water.
+    more: ({ scene, view, floor, room, cast }) => {
+      hangLanterns(scene, view, floor, room, [
+        { name: 'jelly-parasol', at: 0.13, up: 0.03, height: 0.7, light: '255 240 224' },
+        { name: 'jelly-parasol', at: 0.87, up: 0.03, height: 0.56, light: '224 240 255', style: 'filter:hue-rotate(215deg)' },
+      ], 0.01);
       const size = clamp(room * 0.17, 24, 70);
       const ball = fixedBox('sea-ball', 0, 0, size, size);
       ball.innerHTML = BALL;
