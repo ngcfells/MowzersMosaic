@@ -9,13 +9,15 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catHeadSvg, catSideSvg } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
+import { seaPile, standStill } from '../../ui/sea-art';
 import {
   SITTING, WORDS_Y, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, stand, svg, swing, trot,
   type Random, type ScenePlan,
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
-import { leaf, pumpkin } from './drawings';
+import { pumpkin } from './drawings';
+import { driftFallSea } from './fall-sea';
 
 export type ClearingVariant = ShuffleVariant<'clearing'>;
 export type ClearingPlan = ScenePlan<ClearingVariant>;
@@ -198,8 +200,17 @@ export function playThanksSea(ctx: CelebrationContext, random: Random = Math.ran
     greeting: GREETING,
     words: 'is-thanks',
     hat: COOK_HAT,
-    props: [{ html: pumpkin(), at: 0.09, height: 0.24, wide: 1.2 }, { html: PIE, at: 0.36, height: 0.17, wide: 80 / 44 }, { html: BOWL, at: 0.66, height: 0.15, wide: 80 / 44 }, { html: pumpkin(), at: 0.92, height: 0.2, wide: 1.2 }],
-    drift: { count: 18, size: [14, 24], make: (index) => ({ className: 'fall-leaf', html: leaf(index) }) },
+    // A table of the sea. The pie is a sea biscuit on a table coral, the bowl an empty shell heaped with sea grapes, round
+    // sponges and weed: nothing on it is an animal. Both stand on stones, so that they show over the heads of the sea folk.
+    more: ({ scene, view, floor, room }) => {
+      standStill(scene, view, floor, room, [
+        seaPile([{ name: 'pumpkin-cups' }, { name: 'pumpkin-urchin', scale: 0.72 }, { name: 'pumpkin-anemone', scale: 0.44 }], 0.08, 0.42),
+        seaPile([{ name: 'sea-pillar', scale: 0.62 }, { name: 'table-coral' }, { name: 'biscuit-pie', scale: 0.8 }], 0.34, 0.5),
+        seaPile([{ name: 'sea-pillar', scale: 0.8 }, { name: 'shell-bowl' }], 0.68, 0.5),
+        seaPile([{ name: 'pumpkin-brain' }, { name: 'pumpkin-sponge', scale: 0.64 }], 0.93, 0.38),
+      ]);
+      driftFallSea(scene, view, floor, room, random, 1);
+    },
     sounds: [{ at: 1900, sound: 'thud' }, { at: 3300, sound: 'thud' }],
   }, random);
 }

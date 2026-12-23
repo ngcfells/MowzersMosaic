@@ -13,12 +13,19 @@ import type { Size } from './sweep';
 const SIZES = {
   'anemone-plume': [164, 297],
   'anemone-tube-tall': [217, 294],
+  'biscuit-pie': [217, 114],
   'blue-button': [102, 107],
   'crown-midsummer': [240, 208],
   'duster-fan': [151, 87],
   'duster-tubes-tall': [168, 239],
+  'face-brain': [214, 118],
+  'face-sponge': [177, 114],
+  'face-urchin': [140, 82],
   'feather-star-perch': [184, 277],
+  'jelly-bone': [137, 292],
   'jelly-flowerhat': [130, 122],
+  'jelly-ghost': [177, 326],
+  'jelly-skull': [155, 279],
   'kelp-blade': [64, 218],
   'pumpkin-anemone': [172, 167],
   'pumpkin-brain': [275, 207],
@@ -29,6 +36,8 @@ const SIZES = {
   'sea-pen': [109, 300],
   'sea-pillar': [187, 294],
   seadragon: [251, 158],
+  'shell-bowl': [245, 214],
+  'table-coral': [258, 237],
   torpedo: [91, 319],
   'torpedo-cradle': [132, 262],
   'torpedo-prop': [93, 48],
@@ -42,6 +51,8 @@ export const SEA_ART = Object.keys(SIZES) as SeaArt[];
 
 /** A picture's width for a height of one. */
 export const artWide = (name: SeaArt): number => SIZES[name][0] / SIZES[name][1];
+/** A picture's width and height in its own pixels. */
+export const artSize = (name: SeaArt): readonly [number, number] => SIZES[name];
 
 /**
  * The picture as an element that fills the box it is put in. `style` adds to it: a filter for another color, a place.
@@ -110,12 +121,16 @@ export function featherDusters(at: number, height: number, first = 2300): SeaPro
 
 /** Pictures that others can be piled on: where the next one sits and where its own foot is, as shares of its height. */
 const SEATS: Partial<Record<SeaArt, readonly [number, number]>> = {
+  'biscuit-pie': [0.2, 0.947],
   'pumpkin-anemone': [0.11, 0.964],
   'pumpkin-brain': [0.129, 0.971],
   'pumpkin-cups': [0.077, 0.957],
   'pumpkin-sponge': [0.246, 0.973],
   'pumpkin-urchin': [0.104, 0.963],
   'sea-pillar': [0.048, 0.973],
+  'shell-bowl': [0.45, 0.977],
+  // What is laid on the table stands on the near half of its plate.
+  'table-coral': [0.3, 0.975],
 };
 
 export interface PilePart {
@@ -189,13 +204,15 @@ export interface Glider {
 
 /**
  * Things that drift in the water. Each glides slowly on its way. A jelly squeezes its bell, goes up a little with the
- * stroke and sinks back while the bell opens.
+ * stroke and sinks back while the bell opens. Gives the boxes back, in the order of the gliders.
  */
-export function glide(scene: HTMLElement, gliders: readonly Glider[], ms = SEA_MS): void {
+export function glide(scene: HTMLElement, gliders: readonly Glider[], ms = SEA_MS): HTMLElement[] {
+  const boxes: HTMLElement[] = [];
   for (const [index, { name, x, y, size, dx, dy, pulse, at = 300 + index * 150, style = '' }] of gliders.entries()) {
     const box = fixedBox('season-prop sea-prop sea-glider', x, y, size * artWide(name), size);
     box.innerHTML = seaArt(name, `transform-origin:50% 30%;${style}`);
     scene.append(box);
+    boxes.push(box);
     animate(box, [{ transform: 'translate(0, 0)' }, { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)` }], 0, ms);
     animate(box, [{ opacity: 0 }, { opacity: 1 }], at, 1000);
     const art = box.firstElementChild!;
@@ -217,5 +234,20 @@ export function glide(scene: HTMLElement, gliders: readonly Glider[], ms = SEA_M
       const rock = 2600 + (index % 4) * 300;
       animate(art, [{ rotate: '-5deg', translate: '0 0' }, { rotate: '5deg', translate: '0 -6%' }, { rotate: '-5deg', translate: '0 0' }], 0, rock, 'ease-in-out', times(rock));
     }
+  }
+  return boxes;
+}
+
+/**
+ * A soft light of its own for something in the sea: a round glow in the color `light` ("190 255 200"), placed by `place`
+ * in the box of the thing. `glowSlowly` makes every such light in an element come and go, slowly: nothing flashes.
+ */
+export const seaGlow = (light: string, place: string, strength = 0.55): string =>
+  `<i class="sea-glow" style="position:absolute;${place};border-radius:50%;pointer-events:none;background:radial-gradient(closest-side, rgb(${light} / ${strength}), rgb(${light} / ${(strength * 0.3).toFixed(2)}) 60%, transparent)"></i>`;
+
+export function glowSlowly(element: Element, ms = 3200): void {
+  for (const [index, glow] of [...element.querySelectorAll('.sea-glow')].entries()) {
+    const beat = ms + (index % 3) * 420;
+    animate(glow, [{ opacity: 0.3 }, { opacity: 1 }, { opacity: 0.3 }], 0, beat, 'ease-in-out', times(beat));
   }
 }

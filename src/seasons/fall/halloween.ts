@@ -10,6 +10,7 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catCoat, catHold, catSideSvg, type ArmLook, type Spot } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
+import { glide, glowSlowly, seaGlow, seaPile, standStill, type Glider } from '../../ui/sea-art';
 import {
   SITTING, WORDS_Y, crossingPlan, dressedCat, openScene, passBox, playHits, playUnderSea, roomUnder, seaHat, spotBox, spotPlan, stand, svg,
   type Random, type ScenePlan,
@@ -17,6 +18,7 @@ import {
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
 import { pumpkin } from './drawings';
+import { faced } from './fall-sea';
 
 export type TreatVariant = ShuffleVariant<'trick-or-treat'>;
 export type TreatPlan = ScenePlan<TreatVariant>;
@@ -208,16 +210,59 @@ export function playCostumes(ctx: CelebrationContext, random: Random = Math.rand
   });
 }
 
-/** A jellyfish that could be a ghost. */
-const JELLY = svg('0 0 40 56', '<path d="M4 26 C2 4 38 4 36 26 C32 30 30 24 26 28 C24 31 22 25 20 28 C18 31 16 25 14 28 C10 24 8 30 4 26 Z" fill="#f2f0ff" opacity="0.9" stroke="#9d95c9" stroke-width="1.5"/><path d="M9 29 C6 38 12 42 9 52 M17 30 C14 40 20 44 17 54 M24 30 C27 40 21 44 24 54 M31 29 C34 38 28 42 31 52" fill="none" stroke="#c9c3ea" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="15" cy="17" rx="2.3" ry="3.2" fill="#3a3160"/><ellipse cx="25" cy="17" rx="2.3" ry="3.2" fill="#3a3160"/><ellipse cx="20" cy="22.5" rx="1.6" ry="1.9" fill="#3a3160"/>');
+/**
+ * The jellies that could be ghosts: a ghost with its face in the bell, a skull, and a bony one with ribs. Each has its
+ * height (a share of the room), and the color of its own light.
+ */
+const SPOOKS = [
+  ['jelly-ghost', 0.3, '226 214 255'],
+  ['jelly-skull', 0.24, '196 255 204'],
+  ['jelly-bone', 0.27, '232 196 255'],
+] as const;
+
+/** They rise slowly, each with the stroke of its bell: three big ones near, the others smaller and farther off. */
+function ghostJellies(scene: HTMLElement, view: Size, floor: number, room: number, random: Random): void {
+  const count = clamp(Math.round(view.width / 190), 4, 7);
+  const gliders: Glider[] = [];
+  for (let index = 0; index < count; index += 1) {
+    const [name, tall] = SPOOKS[index % SPOOKS.length]!;
+    // Spread over the width, the big ones not side by side.
+    const place = ((index * 3) % count) + 0.5 + (random() - 0.5) * 0.5;
+    gliders.push({
+      name,
+      x: view.width * clamp(place / count, 0.1, 0.9),
+      y: floor - room * lerp(0.46, 0.78, random()),
+      size: clamp(room * tall, 60, 230) * (index < 3 ? 1 : 0.6),
+      dx: (random() - 0.5) * 50,
+      dy: -room * lerp(0.08, 0.17, random()),
+      pulse: 1750 + (index % 3) * 240 + random() * 200,
+      at: 250 + index * 220,
+      style: 'position:relative',
+    });
+  }
+  for (const [index, box] of glide(scene, gliders).entries()) {
+    // Its light lies round the bell, behind the picture.
+    box.insertAdjacentHTML('afterbegin', seaGlow(SPOOKS[index % SPOOKS.length]![2], 'left:-28%;top:-14%;width:156%;height:66%', 0.42));
+    glowSlowly(box, 3000 + index * 260);
+  }
+}
 
 export function playHalloweenSea(ctx: CelebrationContext, random: Random = Math.random): void {
   playUnderSea(ctx, {
     greeting: GREETING,
     words: 'is-halloween',
     hat: seaHat(WITCH_HAT),
-    props: [{ html: pumpkin(true), at: 0.1, height: 0.26, wide: 1.2 }, { html: pumpkin(true), at: 0.38, height: 0.16, wide: 1.2 }, { html: pumpkin(true), at: 0.9, height: 0.22, wide: 1.2 }],
-    drift: { count: 14, size: [24, 44], up: true, make: () => ({ className: 'sea-ghost', html: JELLY }) },
+    // The pumpkins of the sea, here with the faces that holes and hollows make, and sea light in them.
+    more: ({ scene, view, floor, room }) => {
+      const piles = standStill(scene, view, floor, room, [
+        seaPile([{ name: 'sea-pillar', scale: 0.66 }, faced('pumpkin-sponge', 0.92)], 0.1, 0.46),
+        seaPile([faced('pumpkin-brain'), faced('pumpkin-urchin', 0.66)], 0.37, 0.36),
+        seaPile([{ name: 'pumpkin-cups', scale: 0.92 }, faced('pumpkin-sponge', 0.66)], 0.65, 0.38),
+        seaPile([{ name: 'sea-pillar', scale: 0.86 }, faced('pumpkin-urchin', 0.95)], 0.9, 0.5),
+      ]);
+      for (const pile of piles) glowSlowly(pile);
+      ghostJellies(scene, view, floor, room, random);
+    },
     sounds: [{ at: 1300, sound: 'spook' }, { at: 3600, sound: 'spook' }],
   }, random);
 }

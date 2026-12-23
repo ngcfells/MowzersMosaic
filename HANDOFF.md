@@ -134,7 +134,7 @@
   for any new cat that holds something. `catBentArm` and `strokeSwings` are for paddles, oars and other tools that move.
 - **What is in the sea is the sea's** (owner, 2026-12-23; art by Fable): `src/ui/sea-art.ts` has the painted animals (`public/sprites/sea/`, listed in `sw.js`) and how
   they move; `fall-sea.ts` what Fall, Halloween and Thanksgiving share.
-- **With Fable, by the owner's wish, still being made,** in this order: #205 (jack-o'-lanterns of coral, and finer ghost jellies), #220, #210, and then every other sea scene in one pass (Diwali's lanterns as jellies first). What stands in the sea has to be the sea's.
+- **With Fable, by the owner's wish, still being made,** in this order: #210, and then every other sea scene in one pass (Diwali's lanterns as jellies first). What stands in the sea has to be the sea's.
 - **Save score** (TAF, 2026-12-23): once saved, "Score saved on this device." stands where the name and its button were, just as high, so
   nothing on the sheet or the board moves (`showScoreSaved` in `app.ts`).
 - The AAC and MP3 copies of all 13 approved tracks are on their branches already.
