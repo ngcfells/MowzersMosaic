@@ -1,0 +1,6 @@
+# Music of the seasons, as MP3
+
+The tracks that came with the seasons of Mowzer’s Mosaic, for devices that cannot play the AAC files in the app. The other tracks are in the music-mp3 branch. All are under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+
+- Karibu Watu Wangu by Patrick de Arteaga, https://patrickdearteaga.com (from https://opengameart.org/content/karibu-watu-wangu, converted from Ogg Vorbis)
+- Kumasi Groove by Kevin MacLeod, https://incompetech.com
