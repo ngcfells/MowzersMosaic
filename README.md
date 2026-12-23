@@ -4,3 +4,4 @@ The tracks that came with the seasons of Mowzer’s Mosaic, for devices that can
 
 - Karibu Watu Wangu by Patrick de Arteaga, https://patrickdearteaga.com (from https://opengameart.org/content/karibu-watu-wangu, converted from Ogg Vorbis)
 - Kumasi Groove by Kevin MacLeod, https://incompetech.com
+- Winter Chimes by Kevin MacLeod, https://incompetech.com
