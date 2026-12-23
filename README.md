@@ -1,0 +1,13 @@
+# Mowzer’s Mosaic: the music as AAC
+
+The game comes with its background music as Opus, which is about half the size. These are the same tracks as AAC
+(160 kbps, `.m4a`), for devices that cannot play Opus, such as iPhones and iPads before iOS 17. Nothing in this branch is
+game code.
+
+- In the game: open Settings, then Sound, and set **Music format** to **AAC**. A device that cannot play Opus gets it by itself.
+- To keep a track: open it in `music/` and choose **Download raw file**.
+
+The tracks are by Shane Ivers, <https://www.silvermansound.com>, Kevin MacLeod, <https://incompetech.com>, and Patrick de
+Arteaga, <https://patrickdearteaga.com>, under CC BY 4.0. See `music/CREDITS.txt` and `music/CC-BY-4.0.txt`. They were
+converted to AAC and renamed, and There is Romance was made 6 dB louder. The MP3 files are in the branches `music-mp3` and
+`music-mp3-seasons`.

@@ -1,0 +1,79 @@
+Mowzer’s Mosaic background music
+============================
+
+Ten tracks by Shane Ivers (the last three are holiday music), Silverman Sound Studios
+https://www.silvermansound.com
+
+- Happy Clappy Ukulele (© 2016 Shane Ivers)
+  https://www.silvermansound.com/free-music/happy-clappy-ukulele
+- The Cutest Bunny (© 2016 Shane Ivers)
+  https://www.silvermansound.com/free-music/the-cutest-bunny
+- Outdoors in Summer (© 2020 Shane Ivers)
+  https://www.silvermansound.com/free-music/outdoors-in-summer
+- Le Croissant (© 2024 Shane Ivers)
+  https://www.silvermansound.com/free-music/le-croissant
+- Rendezvous (© 2016 Shane Ivers)
+  https://www.silvermansound.com/free-music/rendezvous
+- La Pompe du Trompe (© 2016 Shane Ivers)
+  https://www.silvermansound.com/free-music/la-pompe-du-trompe
+- Streetlight Serenade (© 2023 Shane Ivers)
+  https://www.silvermansound.com/free-music/streetlight-serenade
+- Merry Christmas (© 2016 Shane Ivers)
+  https://www.silvermansound.com/free-music/merry-christmas
+- Frosty Forest (© 2018 Shane Ivers)
+  https://www.silvermansound.com/free-music/frosty-forest
+- March of The Elves (© 2025 Shane Ivers)
+  https://www.silvermansound.com/free-music/march-of-the-elves
+
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+A local copy of the license is in CC-BY-4.0.txt.
+
+Changes: the audio was converted from the original 320 kbps MP3 files to AAC
+(160 kbps, .m4a), and the files were renamed for this app (a "shane-ivers-"
+prefix). The original MP3 files, unmodified, are in the music-mp3 branch of
+https://github.com/ngcfells/MowzersMosaic
+
+Attribution:
+Music: Happy Clappy Ukulele by Shane Ivers - https://www.silvermansound.com
+Music: The Cutest Bunny by Shane Ivers - https://www.silvermansound.com
+Music: Outdoors in Summer by Shane Ivers - https://www.silvermansound.com
+Music: Le Croissant by Shane Ivers - https://www.silvermansound.com
+Music: Rendezvous by Shane Ivers - https://www.silvermansound.com
+Music: La Pompe du Trompe by Shane Ivers - https://www.silvermansound.com
+Music: Streetlight Serenade by Shane Ivers - https://www.silvermansound.com
+Music: Merry Christmas by Shane Ivers - https://www.silvermansound.com
+Music: Frosty Forest by Shane Ivers - https://www.silvermansound.com
+Music: March of The Elves by Shane Ivers - https://www.silvermansound.com
+
+Seven more tracks for the holidays, also CC BY 4.0
+--------------------------------------------------
+
+- Karibu Watu Wangu by Patrick de Arteaga, https://patrickdearteaga.com
+  https://opengameart.org/content/karibu-watu-wangu
+- Kumasi Groove (© 2005 Kevin MacLeod), https://incompetech.com
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100183
+- Winter Chimes (© 2006 Kevin MacLeod), https://incompetech.com
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100009
+- Lachaim by Kevin MacLeod, https://incompetech.com
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100412
+- Deck the Halls B by Kevin MacLeod, https://incompetech.com
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100368
+- Folk Round by Kevin MacLeod, https://incompetech.com
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100357
+- There is Romance by Kevin MacLeod, https://incompetech.com
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100044
+
+Changes: converted to AAC (160 kbps, .m4a) from Ogg Vorbis and MP3, and renamed.
+There is Romance was also made 6 dB louder.
+MP3 copies are in the music-mp3-seasons branch of
+https://github.com/ngcfells/MowzersMosaic
+
+Attribution:
+Music: Karibu Watu Wangu by Patrick de Arteaga - https://patrickdearteaga.com
+Music: Kumasi Groove by Kevin MacLeod - https://incompetech.com
+Music: Winter Chimes by Kevin MacLeod - https://incompetech.com
+Music: Lachaim by Kevin MacLeod - https://incompetech.com
+Music: Deck the Halls B by Kevin MacLeod - https://incompetech.com
+Music: Folk Round by Kevin MacLeod - https://incompetech.com
+Music: There is Romance by Kevin MacLeod - https://incompetech.com
