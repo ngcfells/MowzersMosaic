@@ -10,6 +10,7 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catSideSvg, catSitSvg } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
+import { hangLanterns, seaDrift, type Lantern } from '../../ui/sea-art';
 import {
   SITTING, WORDS_Y, crossingPlan, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, stand, svg, trot,
   type Random, type ScenePlan,
@@ -178,16 +179,28 @@ export function playTea(ctx: CelebrationContext, random: Random = Math.random): 
   });
 }
 
+/** The lantern jelly is painted red; amber, pink and green come from it, as the round lanterns had them. Each with the color of its light. */
+const LANTERN_JELLIES = [
+  ['', '255 190 150'],
+  ['filter:hue-rotate(28deg) saturate(1.1) brightness(1.1)', '255 220 130'],
+  ['filter:hue-rotate(-32deg) brightness(1.12)', '255 170 200'],
+  ['filter:hue-rotate(95deg) brightness(1.05)', '190 255 170'],
+] as const;
+
 export function playMoonSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  const hung = (index: number) => svg('0 0 40 56', roundLantern(index).replace('M20 0 V10', 'M20 -400 V10'));
   playUnderSea(ctx, {
     greeting: GREETING,
     words: 'is-mid-autumn-words',
-    props: [
-      ...[0.08, 0.25, 0.75, 0.92].map((at, index) => ({ html: hung(index), at, height: 0.2, wide: 40 / 56, up: 0.62 - (index % 2) * 0.07, className: 'is-lamp-lit' })),
-      { html: MOON, at: 0.5, height: 0.34, wide: 1, up: 0.55, className: 'is-lamp-lit' },
-    ],
-    drift: { count: 14, size: [15, 24], make: () => ({ className: 'sea-mooncake', html: MOONCAKE }) },
+    // The moon of the sea is a great pale moon jelly, seen from above; the lanterns are small round jellies with a light of
+    // their own; and where the mooncakes fell, sand dollars sink slowly: round, patterned, with a fluted edge.
+    more: ({ scene, view, floor, room }) => {
+      // The sand dollars first, so that they sink behind the lights.
+      seaDrift(scene, view, floor, room, random, [{ name: 'sand-dollar' }], { count: 9, size: [0.055, 0.08], band: [0.2, 0.66], sink: [0.05, 0.16], turn: 24 });
+      hangLanterns(scene, view, floor, room, [
+        ...[0.08, 0.25, 0.75, 0.92].map((at, index): Lantern => ({ name: 'jelly-lantern', at, up: 0.56 - (index % 2) * 0.07, height: 0.27, light: LANTERN_JELLIES[index]![1], style: LANTERN_JELLIES[index]![0] })),
+        { name: 'jelly-moon', at: 0.5, up: 0.54, height: 0.37, light: '255 246 214', round: true },
+      ]);
+    },
     sounds: [1700, 2200, 2700, 3200].map((at) => ({ at, sound: 'pluck' as const })),
   }, random);
 }

@@ -2,16 +2,7 @@ import { MUSIC_TRACKS } from '../src/audio/music';
 import { SEASONS } from '../src/seasons';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import {
-  clickMenuItem,
-  expectMenuItem,
-  openAllSettingsSections,
-  openPuzzleSize,
-  openSettingsSection,
-  pinCat,
-  pinShuffle,
-  pinWin,
-} from './helpers';
+import { clickMenuItem, clickSolution, expectMenuItem, openAllSettingsSections, openPuzzleSize, openSettingsSection, pinCat, pinShuffle, pinWin } from './helpers';
 import { TOUR } from '../src/ui/animation-tour';
 
 /** Winter's holidays as Settings lists them: Winter itself is the first, and its colors show when the season goes on. */
@@ -53,21 +44,7 @@ async function solveBoard(page: Page, { waitForSheet = true } = {}): Promise<voi
   });
   expect(saved).not.toBeNull();
   const solution: number[] = saved.puzzle.solution;
-  for (let index = 0; index < solution.length; index += 1) {
-    const won = await page.evaluate(
-      () =>
-        (document.getElementById('win-dialog') as HTMLDialogElement).open ||
-        Boolean(document.querySelector('.celebration-layer.is-loose')),
-    );
-    if (won) break;
-    const cell = page.locator(`.cell[data-index="${index}"]`);
-    const target = solution[index] === 1 ? 'filled' : 'clear';
-    for (let tries = 0; tries < 3; tries += 1) {
-      const label = await cell.getAttribute('aria-label');
-      if (label?.includes(`, ${target}`)) break;
-      await cell.evaluate((element) => (element as HTMLElement).click());
-    }
-  }
+  await clickSolution(page, solution);
   if (!waitForSheet) return;
   await expect(page.locator('#win-dialog')).toBeVisible({ timeout: saved.puzzle.pack ? 25_000 : 10_000 });
 }

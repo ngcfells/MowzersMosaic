@@ -1,15 +1,7 @@
 import { SEASONS } from '../src/seasons';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import {
-  clickMenuItem,
-  expectMenuItem,
-  openAllSettingsSections,
-  openPuzzleSize,
-  openSettingsSection,
-  pinShuffle,
-  pinWin,
-} from './helpers';
+import { clickMenuItem, clickSolution, expectMenuItem, openAllSettingsSections, openPuzzleSize, openSettingsSection, pinShuffle, pinWin } from './helpers';
 
 async function openGame(page: Page): Promise<void> {
   await page.goto('/');
@@ -37,19 +29,7 @@ async function solveBoard(page: Page): Promise<void> {
   // the tap); let that pass so the scripted clicks below all count.
   await page.waitForTimeout(500);
 
-  for (let index = 0; index < solution.length; index += 1) {
-    const isOpen = await page
-      .locator('#win-dialog')
-      .evaluate((dialog) => (dialog as HTMLDialogElement).open);
-    if (isOpen) break;
-    const cell = page.locator(`.cell[data-index="${index}"]`);
-    const target = solution[index] === 1 ? 'filled' : 'clear';
-    for (let tries = 0; tries < 3; tries += 1) {
-      const label = await cell.getAttribute('aria-label');
-      if (label?.includes(`, ${target}`)) break;
-      await cell.evaluate((element) => (element as HTMLElement).click());
-    }
-  }
+  await clickSolution(page, solution);
 
   await expect(page.locator('#win-dialog')).toBeVisible({ timeout: 10_000 });
 }

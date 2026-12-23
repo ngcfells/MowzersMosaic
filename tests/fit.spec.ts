@@ -1,6 +1,6 @@
 import { SEASONS } from '../src/seasons';
 import { expect, test, type Page } from '@playwright/test';
-import { clickMenuItem, openAllSettingsSections, openMenu, openPuzzleSize } from './helpers';
+import { clickMenuItem, clickSolution, openAllSettingsSections, openMenu, openPuzzleSize } from './helpers';
 
 /**
  * Every screen and event on a phone keeps its parts inside their boxes: nothing hangs
@@ -175,16 +175,7 @@ async function solveBoard(page: Page): Promise<void> {
     return raw ? JSON.parse(raw).puzzle.solution : [];
   });
   expect(solution.length).toBeGreaterThan(0);
-  for (let index = 0; index < solution.length; index += 1) {
-    if (await page.locator('#win-dialog').evaluate((d) => (d as HTMLDialogElement).open)) break;
-    const cell = page.locator(`.cell[data-index="${index}"]`);
-    const target = solution[index] === 1 ? 'filled' : 'clear';
-    for (let tries = 0; tries < 3; tries += 1) {
-      const label = await cell.getAttribute('aria-label');
-      if (label?.includes(`, ${target}`)) break;
-      await cell.evaluate((element) => (element as HTMLElement).click());
-    }
-  }
+  await clickSolution(page, solution);
   await expect(page.locator('#win-dialog')).toBeVisible({ timeout: 10_000 });
   // Let the sheet finish sliding in and the board refit above it.
   await page.waitForTimeout(900);

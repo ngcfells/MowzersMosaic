@@ -11,8 +11,9 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES } from '../../ui/pets';
 import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
+import { hangLanterns, seaDrift, type Lantern } from '../../ui/sea-art';
 import {
-  GOING_MS, MOST_TILES, PLAN_MS, SITTING, boardOf, byTime, dressedCat, firework, openScene, playHits, playUnderSea, roomUnder, stand, svg,
+  GOING_MS, MOST_TILES, PLAN_MS, SITTING, boardOf, byTime, dressedCat, firework, openScene, playHits, playUnderSea, roomUnder, stand,
   type Random, type ScenePlan,
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
@@ -255,18 +256,24 @@ export function playRoofs(ctx: CelebrationContext, random: Random = Math.random)
 }
 
 /** A paper lantern in the shape of a star, 60 x 84, hung in the water. */
-const STAR_LANTERN = svg('0 0 60 84', '<path d="M30 -60 V6" stroke="#7a5a1c" stroke-width="2"/><g stroke="#7a2458" stroke-width="2" stroke-linejoin="round"><path d="M30 4 L37 20 L54 14 L46 30 L58 42 L41 44 L38 61 L30 47 L22 61 L19 44 L2 42 L14 30 L6 14 L23 20 Z" fill="#ff5fa2"/><path d="M30 14 L34.5 25 L46 22 L40 32 L48 40 L36.5 40.5 L35 51 L30 41 L25 51 L23.5 40.5 L12 40 L20 32 L14 22 L25.5 25 Z" fill="#ffd75e"/></g><path d="M24 60 L22 80 M30 52 V84 M36 60 L38 80" stroke="#ffb02e" stroke-width="2.4" stroke-linecap="round"/>');
+/**
+ * The star lanterns of the sea: jellies whose bells are stars of eight points, in gold, magenta and orange, each with a
+ * light of its own. They hang where the paper stars hung.
+ */
+const STAR_JELLIES: readonly Lantern[] = [
+  { name: 'jelly-star', at: 0.14, up: 0.56, height: 0.36, light: '255 214 120' },
+  { name: 'jelly-star', at: 0.38, up: 0.66, height: 0.29, light: '255 150 200', style: 'filter:hue-rotate(-62deg) saturate(1.15)' },
+  { name: 'jelly-star', at: 0.64, up: 0.64, height: 0.29, light: '255 180 110', style: 'filter:hue-rotate(-18deg) saturate(1.2)' },
+  { name: 'jelly-star', at: 0.87, up: 0.55, height: 0.36, light: '255 170 170', style: 'filter:hue-rotate(-40deg) saturate(1.1)' },
+];
 
-/** Lights and flowers in the water, and nothing on anybody's head. */
 export function playDiwaliSea(ctx: CelebrationContext, random: Random = Math.random): void {
   playUnderSea(ctx, {
-    props: [
-      { html: STAR_LANTERN, at: 0.14, height: 0.34, wide: 60 / 84, up: 0.58, className: 'is-bright' },
-      { html: STAR_LANTERN, at: 0.38, height: 0.27, wide: 60 / 84, up: 0.68, className: 'is-bright' },
-      { html: STAR_LANTERN, at: 0.64, height: 0.27, wide: 60 / 84, up: 0.66, className: 'is-bright' },
-      { html: STAR_LANTERN, at: 0.87, height: 0.34, wide: 60 / 84, up: 0.57, className: 'is-bright' },
-    ],
-    drift: { count: 22, size: [13, 22], make: (index) => ({ className: 'sea-marigold', html: marigold(index % 2 === 0) }) },
+    // Where the marigolds fell, small gold jellies drift, each with a faint light.
+    more: ({ scene, view, floor, room }) => {
+      hangLanterns(scene, view, floor, room, STAR_JELLIES);
+      seaDrift(scene, view, floor, room, random, [{ name: 'jelly-gold', pulse: 2000 }, { name: 'jelly-gold', pulse: 2300, style: 'filter:hue-rotate(-14deg) saturate(1.2)' }], { count: 13, band: [0.3, 0.9], light: '255 206 110' });
+    },
     sounds: [1700, 2400, 3100, 3800, 4500].map((at) => ({ at, sound: 'candle' as const })),
   }, random);
 }

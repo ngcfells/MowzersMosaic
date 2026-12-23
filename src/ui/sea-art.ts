@@ -5,6 +5,7 @@
  * What grows on the sea floor sways from its foot. What drifts glides slowly, and a jelly pulses as it goes.
  * Nothing here flashes: every change takes a second or more.
  */
+import { clamp, lerp } from '../math';
 import { animate, fixedBox } from './scenes';
 import { SEA_MS, stand, type SeaProp } from './season-kit';
 import type { Size } from './sweep';
@@ -22,18 +23,30 @@ const SIZES = {
   'face-sponge': [177, 114],
   'face-urchin': [140, 82],
   'feather-star-perch': [184, 277],
+  'jelly-blossom': [197, 202],
   'jelly-bone': [137, 292],
   'jelly-flowerhat': [130, 122],
   'jelly-ghost': [177, 326],
+  'jelly-gold': [75, 95],
+  'jelly-lantern': [157, 302],
+  'jelly-moon': [261, 261],
   'jelly-skull': [155, 279],
+  'jelly-star': [194, 302],
   'kelp-blade': [64, 218],
+  'kelp-strand': [320, 46],
+  'marigold-anemone': [154, 310],
+  'marigold-coral': [225, 290],
+  'marigold-star': [141, 288],
+  'marigold-worms': [189, 286],
   'pumpkin-anemone': [172, 167],
   'pumpkin-brain': [275, 207],
   'pumpkin-cups': [222, 173],
   'pumpkin-sponge': [217, 214],
   'pumpkin-urchin': [195, 133],
+  'sand-dollar': [132, 131],
   'sea-lily': [151, 290],
   'sea-pen': [109, 300],
+  'sea-fan': [187, 151],
   'sea-pillar': [187, 294],
   seadragon: [251, 158],
   'shell-bowl': [245, 214],
@@ -119,6 +132,27 @@ export function featherDusters(at: number, height: number, first = 2300): SeaPro
   };
 }
 
+/**
+ * Something that grows on the sea floor and gives a soft light of its own, as many animals of the sea do. `head` is where
+ * the light sits in the picture (in its pixels), `reach` how far it goes (a share of the picture's width), `light` its
+ * color ("255 190 96"). The light comes and goes slowly, and the thing sways as the others do.
+ */
+export function glowingGrowth(name: SeaArt, at: number, height: number, index: number, light: string, head: readonly [number, number], reach = 0.62, style = ''): SeaProp {
+  const [wide, tall] = SIZES[name];
+  const r = wide * reach;
+  const place = `left:${share(head[0] - r, wide)};top:${share(head[1] - r, tall)};width:${share(2 * r, wide)};height:${share(2 * r, tall)}`;
+  return {
+    html: `<div style="position:relative;width:100%;height:100%">${seaGlow(light, place, 0.7)}${seaArt(name, `position:relative;${style}`)}</div>`,
+    at,
+    height,
+    wide: artWide(name),
+    live: (element) => {
+      sway(element, 2.5 + (index % 3), 2300 + index * 310);
+      glowSlowly(element, 3000 + index * 240);
+    },
+  };
+}
+
 /** Pictures that others can be piled on: where the next one sits and where its own foot is, as shares of its height. */
 const SEATS: Partial<Record<SeaArt, readonly [number, number]>> = {
   'biscuit-pie': [0.2, 0.947],
@@ -197,6 +231,8 @@ export interface Glider {
   dy: number;
   /** A jelly: one stroke of its bell takes this long. Without it the thing glides evenly and rocks a little. */
   pulse?: number;
+  /** A jelly seen from above: it draws itself in and opens again, this long for once. */
+  breathe?: number;
   /** When it shows. */
   at?: number;
   style?: string;
@@ -208,7 +244,7 @@ export interface Glider {
  */
 export function glide(scene: HTMLElement, gliders: readonly Glider[], ms = SEA_MS): HTMLElement[] {
   const boxes: HTMLElement[] = [];
-  for (const [index, { name, x, y, size, dx, dy, pulse, at = 300 + index * 150, style = '' }] of gliders.entries()) {
+  for (const [index, { name, x, y, size, dx, dy, pulse, breathe, at = 300 + index * 150, style = '' }] of gliders.entries()) {
     const box = fixedBox('season-prop sea-prop sea-glider', x, y, size * artWide(name), size);
     box.innerHTML = seaArt(name, `transform-origin:50% 30%;${style}`);
     scene.append(box);
@@ -230,6 +266,8 @@ export function glide(scene: HTMLElement, gliders: readonly Glider[], ms = SEA_M
         'linear',
         times(pulse),
       );
+    } else if (breathe) {
+      animate(art, [{ transform: 'none' }, { transform: 'scale(0.93)' }, { transform: 'none' }], (index * 370) % breathe, breathe, 'ease-in-out', times(breathe));
     } else {
       const rock = 2600 + (index % 4) * 300;
       animate(art, [{ rotate: '-5deg', translate: '0 0' }, { rotate: '5deg', translate: '0 -6%' }, { rotate: '-5deg', translate: '0 0' }], 0, rock, 'ease-in-out', times(rock));
@@ -250,4 +288,94 @@ export function glowSlowly(element: Element, ms = 3200): void {
     const beat = ms + (index % 3) * 420;
     animate(glow, [{ opacity: 0.3 }, { opacity: 1 }, { opacity: 0.3 }], 0, beat, 'ease-in-out', times(beat));
   }
+}
+
+export interface Lantern {
+  name: SeaArt;
+  /** Where it hangs: a share of the width. Its lower end is `up` over the floor and it is `height` tall, as shares of the room. */
+  at: number;
+  up: number;
+  height: number;
+  /** The color of its own light ("255 214 120"), and a tint for the picture. */
+  light: string;
+  style?: string;
+  /** Seen from above, as the moon jelly: it draws itself in and opens, and has no stroke of the bell. */
+  round?: boolean;
+}
+
+/**
+ * Jellies that hang in the water where lanterns would hang in the air. Each keeps its place, rises a little with the
+ * slow stroke of its bell, and has a light of its own that comes and goes. Gives the boxes back, in the order given.
+ */
+export function hangLanterns(scene: HTMLElement, view: Size, floor: number, room: number, lanterns: readonly Lantern[], rise = 0.03): HTMLElement[] {
+  const boxes = glide(
+    scene,
+    lanterns.map(({ name, at, up, height, style = '', round = false }, index): Glider => {
+      // A narrow page has small ones, as the sea kit's own props are.
+      const size = Math.min(height * room, (view.width * 0.34) / artWide(name), 320);
+      const beat = round ? { breathe: 3400 + (index % 3) * 300 } : { pulse: 2300 + (index % 3) * 280 };
+      return { name, x: view.width * at, y: floor - up * room - size / 2, size, dx: index % 2 === 0 ? -6 : 6, dy: -room * rise, ...beat, at: 300 + index * 170, style: `position:relative;${round ? 'transform-origin:50% 50%;' : ''}${style}` };
+    }),
+  );
+  for (const [index, box] of boxes.entries()) {
+    const { light, round = false } = lanterns[index]!;
+    box.insertAdjacentHTML('afterbegin', seaGlow(light, round ? 'left:-22%;top:-22%;width:144%;height:144%' : 'left:-34%;top:-18%;width:168%;height:80%', 0.5));
+    glowSlowly(box, 3200 + index * 260);
+  }
+  return boxes;
+}
+
+export interface DriftKind {
+  name: SeaArt;
+  style?: string;
+  /** A jelly: one stroke of its bell takes this long. */
+  pulse?: number;
+}
+
+export interface DriftLook {
+  /** How many on a page 700 wide. */
+  count?: number;
+  /** How tall, as shares of the room: the smallest and the biggest. */
+  size?: readonly [number, number];
+  /** Where they are, as shares of the room over the floor: the lowest and the highest. */
+  band?: readonly [number, number];
+  /** How far they sink while the scene lasts, as shares of the room; less than nothing rises. */
+  sink?: readonly [number, number];
+  /** The color of a light of their own ("255 206 110"), if they glow. */
+  light?: string;
+  /** What is no jelly lies in the water at its own slant: so many degrees to either side at most. */
+  turn?: number;
+}
+
+/**
+ * Small things that drift where something of the land fell or flew: the `kinds` in turn, spread over the width. They glide
+ * slowly, sink or rise a little, and a jelly goes with the stroke of its bell. Nothing falls, and nothing flutters.
+ */
+export function seaDrift(scene: HTMLElement, view: Size, floor: number, room: number, random: () => number, kinds: readonly DriftKind[], look: DriftLook = {}): HTMLElement[] {
+  const { count = 12, size = [0.05, 0.085], band = [0.42, 0.88], sink = [-0.06, 0.04], light, turn = 0 } = look;
+  const total = clamp(Math.round((count * view.width) / 700), Math.ceil(count * 0.5), count * 2);
+  const gliders: Glider[] = [];
+  for (let index = 0; index < total; index += 1) {
+    const { name, style = '', pulse } = kinds[index % kinds.length]!;
+    const slant = turn && !pulse ? `transform:rotate(${((random() - 0.5) * 2 * turn).toFixed(0)}deg);` : '';
+    gliders.push({
+      name,
+      x: view.width * ((index + 0.2 + random() * 0.6) / total),
+      y: floor - room * lerp(band[0], band[1], random()),
+      size: clamp(room * lerp(size[0], size[1], random()), 12, 96),
+      dx: (random() - 0.5) * 70,
+      dy: room * lerp(sink[0], sink[1], random()),
+      ...(pulse ? { pulse: pulse + (index % 4) * 190 } : {}),
+      at: 400 + index * 130,
+      style: `position:relative;${slant}${style}`,
+    });
+  }
+  const boxes = glide(scene, gliders);
+  if (light) {
+    for (const [index, box] of boxes.entries()) {
+      box.insertAdjacentHTML('afterbegin', seaGlow(light, 'left:-45%;top:-40%;width:190%;height:160%', 0.4));
+      glowSlowly(box, 2800 + (index % 5) * 300);
+    }
+  }
+  return boxes;
 }

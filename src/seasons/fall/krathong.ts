@@ -11,6 +11,7 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catSitSvg } from '../../ui/pets';
 import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
+import { hangLanterns, seaDrift } from '../../ui/sea-art';
 import {
   SITTING, SKY_MS, crossingPlan, lanternSky, openScene, passBox, playHits, playRiver, playUnderSea, riseUp, roomUnder, skyLantern, spotPlan, stand, svg,
   type Random, type ScenePlan,
@@ -126,11 +127,21 @@ export function playPeng(ctx: CelebrationContext, random: Random = Math.random):
   });
 }
 
+/** The blossom jelly is painted pink; white, violet and rose come from it, as the lotus of the baskets had them. */
+const BLOSSOM_TINTS = ['', 'filter:saturate(0.25) brightness(1.18)', 'filter:hue-rotate(-52deg)', 'filter:hue-rotate(14deg) saturate(1.1)'] as const;
+
 export function playKrathongSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  // The baskets float on the surface, above the sea folk.
+  // Where the baskets floated, jellies like lotus blossoms glow near the surface, above the sea folk: they lie bell down
+  // with their frilled arms up. Where the petals fell, small jellies drift in the petals' colors.
   playUnderSea(ctx, {
-    props: [0.1, 0.3, 0.5, 0.7, 0.9].map((at, index) => ({ html: krathong(index), at, height: 0.17, wide: 80 / 70, up: 0.78 - (index % 2) * 0.04, className: 'is-lamp-lit' })),
-    drift: { count: 18, size: [8, 14], make: (index) => ({ className: 'krathong-petal', color: ['#f48ab8', '#ffffff', '#ff9a1f'][index % 3]! }) },
+    more: ({ scene, view, floor, room }) => {
+      hangLanterns(scene, view, floor, room, [0.1, 0.3, 0.5, 0.7, 0.9].map((at, index) => ({ name: 'jelly-blossom', at, up: 0.74 - (index % 2) * 0.05, height: 0.18, light: '255 226 150', style: BLOSSOM_TINTS[index % BLOSSOM_TINTS.length]! })), 0.015);
+      seaDrift(scene, view, floor, room, random, [
+        { name: 'jelly-gold', pulse: 2100, style: 'filter:hue-rotate(-64deg) saturate(1.1)' },
+        { name: 'jelly-gold', pulse: 2400, style: 'filter:saturate(0.15) brightness(1.35)' },
+        { name: 'jelly-gold', pulse: 1900 },
+      ], { count: 11, size: [0.04, 0.065], band: [0.3, 0.7], sink: [-0.03, 0.05] });
+    },
     sounds: [1500, 2500, 3500].map((at) => ({ at, sound: 'candle' as const })),
   }, random);
 }

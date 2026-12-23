@@ -11,8 +11,9 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES } from '../../ui/pets';
 import { animate, fixedBox, lightFlame, type SceneStage } from '../../ui/scenes';
+import { artWide, glide, glowSlowly, glowingGrowth, seaArt, seaGlow, type Glider } from '../../ui/sea-art';
 import {
-  GOING_MS, PLAN_MS, SITTING, dressedCat, openScene, playHits, playUnderSea, riseUp, roomUnder, spotBox, spotPlan, stand, svg,
+  GOING_MS, PLAN_MS, SEA_MS, SITTING, dressedCat, openScene, playHits, playUnderSea, riseUp, roomUnder, spotBox, spotPlan, stand, svg,
   type Random, type ScenePlan,
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
@@ -232,15 +233,88 @@ export function playPath(ctx: CelebrationContext, random: Random = Math.random):
   });
 }
 
-/** The sea keeps the day quietly: marigolds, cut paper and lights. The sea folk wear nothing on their heads. */
+/**
+ * The marigolds of the sea: animals as full, round and gold as a marigold's head. A feather star with its arms out all
+ * round on a tube sponge, a small tree of sun coral, an anemone on its column, and a bunch of feather duster worms.
+ * Each: where it stands, how tall, where its head is in its picture, and a tint for the second of its kind.
+ */
+const SEA_MARIGOLDS = [
+  ['marigold-star', 0.05, 0.4, [71, 66], ''],
+  ['marigold-coral', 0.17, 0.36, [112, 88], ''],
+  ['marigold-anemone', 0.35, 0.46, [76, 76], ''],
+  ['marigold-worms', 0.64, 0.44, [93, 72], ''],
+  ['marigold-coral', 0.83, 0.33, [112, 88], 'filter:hue-rotate(9deg) saturate(1.1)'],
+  ['marigold-anemone', 0.95, 0.38, [76, 76], 'filter:hue-rotate(-9deg) saturate(1.15)'],
+] as const;
+
+/** The sea fan is painted rose; the other colors of the cut paper come from it: turquoise, gold, purple and orange. */
+const FAN_TINTS = [
+  '',
+  'filter:hue-rotate(205deg) saturate(0.9) brightness(1.15)',
+  'filter:hue-rotate(64deg) saturate(1.3) brightness(1.25)',
+  'filter:hue-rotate(-72deg)',
+  'filter:hue-rotate(38deg) saturate(1.2) brightness(1.05)',
+] as const;
+
+/**
+ * The garland of the sea, where the cut paper hung: lacy sea fans, whose net is like cut paper, hang by their feet from a
+ * strand of kelp. They sway slowly.
+ */
+function garlandInto(scene: HTMLElement, view: Size, y: number, height: number, count: number): void {
+  const wide = view.width / count;
+  const thick = clamp(height * 0.42, 14, 30);
+  // The stalk of the kelp lies at 28% of its picture's height.
+  const cord = y + thick * 0.28;
+  const strand = fixedBox('season-prop sea-prop', view.width / 2, y + thick / 2, view.width + 4, thick);
+  strand.style.background = 'url("sprites/sea/kelp-strand.webp") left top / auto 100% repeat-x';
+  scene.append(strand);
+  animate(strand, [{ opacity: 0 }, { opacity: 1 }], 100, 500);
+  for (let index = 0; index < count; index += 1) {
+    const fan = fixedBox('season-prop sea-prop', wide * (index + 0.5), cord + height / 2, Math.min(wide * 0.98, height * artWide('sea-fan')), height);
+    fan.style.transformOrigin = '50% 0';
+    fan.innerHTML = seaArt('sea-fan', `transform:scaleY(-1);transform-origin:50% 50%;${FAN_TINTS[index % FAN_TINTS.length]!}`);
+    scene.append(fan);
+    animate(fan, [{ opacity: 0, transform: 'translateY(-60%)' }, { opacity: 1, transform: 'none' }], 150 + index * 50, 500, 'ease-out');
+    const beat = 3000 + (index % 3) * 350;
+    animate(fan, [{ rotate: '-3deg' }, { rotate: '3deg' }, { rotate: '-3deg' }], index * 130, beat, 'ease-in-out', Math.ceil(SEA_MS / beat) + 1);
+  }
+}
+
+/** Where the petals fell, small gold jellies drift, each with a light of its own. They go where the water takes them; some rise. */
+function goldDrifters(scene: HTMLElement, view: Size, floor: number, room: number, random: Random): void {
+  const count = clamp(Math.round(view.width / 60), 6, 18);
+  const tints = ['', 'filter:hue-rotate(-14deg) saturate(1.2)', 'filter:hue-rotate(8deg) brightness(1.08)'] as const;
+  const gliders: Glider[] = [];
+  for (let index = 0; index < count; index += 1) {
+    gliders.push({
+      name: 'jelly-gold',
+      x: view.width * ((index + 0.2 + random() * 0.6) / count),
+      y: floor - room * lerp(0.44, 0.8, random()),
+      size: clamp(room * lerp(0.05, 0.085, random()), 16, 44),
+      dx: (random() - 0.5) * 70,
+      dy: lerp(-34, 10, random()),
+      pulse: 1900 + (index % 4) * 230,
+      at: 400 + index * 140,
+      style: `position:relative;${tints[index % tints.length]!}`,
+    });
+  }
+  for (const [index, box] of glide(scene, gliders).entries()) {
+    box.insertAdjacentHTML('afterbegin', seaGlow('255 206 110', 'left:-45%;top:-40%;width:190%;height:150%', 0.4));
+    glowSlowly(box, 2800 + (index % 5) * 300);
+  }
+}
+
+/**
+ * The sea keeps the day quietly, with what is its own: marigolds that are animals, a garland of sea fans, small gold
+ * jellies, and the soft warm light that such animals give. The sea folk wear nothing on their heads, and nothing is said.
+ */
 export function playMuertosSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  const bloom = (warm: boolean) => svg('0 0 40 90', `<path d="M20 30 C23 52 17 70 20 91" fill="none" stroke="#2f6b3a" stroke-width="3.6"/><svg width="40" height="40">${marigold(warm)}</svg>`);
   playUnderSea(ctx, {
-    props: [0.05, 0.17, 0.35, 0.64, 0.83, 0.95].map((at, index) => ({ html: bloom(index % 2 === 0), at, height: 0.27 + (index % 3) * 0.06, wide: 40 / 90 })),
-    drift: { count: 26, size: [8, 14], make: (index) => ({ className: 'season-petal', color: ['#f79a1e', '#ffbf3a', '#e8790f'][index % 3]! }) },
+    props: SEA_MARIGOLDS.map(([name, at, height, head, tint], index) => glowingGrowth(name, at, height, index, '255 196 104', head, 1.05, tint)),
     more: ({ scene, view, floor, room }) => {
       const count = clamp(Math.round(view.width / 74), 5, 19);
-      bannerInto(scene, view, floor - room, clamp(room * 0.17, 20, 76), count);
+      garlandInto(scene, view, floor - room, clamp(room * 0.19, 22, 84), count);
+      goldDrifters(scene, view, floor, room, random);
     },
     sounds: [1800, 2700, 3600, 4500].map((at) => ({ at, sound: 'candle' as const })),
   }, random);

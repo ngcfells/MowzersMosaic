@@ -130,3 +130,27 @@ export async function pinCat(page: Page, cat: CatPinValue): Promise<void> {
     (window as { mowzerCat?: unknown }).mowzerCat = value;
   }, cat);
 }
+
+/**
+ * Clicks every square until it is as the solution has it, and stops when the board is won. All of it is one trip to the
+ * page: square by square from here took hundreds, some seven seconds a board.
+ */
+export async function clickSolution(page: Page, solution: readonly number[]): Promise<void> {
+  const wrong = await page.evaluate(async (squares) => {
+    const won = () => (document.getElementById('win-dialog') as HTMLDialogElement).open || Boolean(document.querySelector('.celebration-layer.is-loose'));
+    const missed: number[] = [];
+    for (const [index, square] of squares.entries()) {
+      if (won()) break;
+      const target = square === 1 ? ', filled' : ', clear';
+      const right = () => Boolean(document.querySelector(`.cell[data-index="${index}"]`)?.getAttribute('aria-label')?.includes(target));
+      for (let tries = 0; tries < 3 && !right(); tries += 1) {
+        document.querySelector<HTMLElement>(`.cell[data-index="${index}"]`)!.click();
+        // The page gets its turn after each click, as it does after a player's.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+      if (!right() && !won()) missed.push(index);
+    }
+    return missed;
+  }, [...solution]);
+  expect(wrong, 'squares that did not take their mark').toEqual([]);
+}
