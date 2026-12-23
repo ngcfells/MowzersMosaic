@@ -649,20 +649,25 @@
             </div>
 
             <p id="music-now-playing" class="music-now-playing" role="status">Music is off.</p>
-            <label class="switch-row" for="music-mp3-toggle">
-              <span class="switch-copy">
-                <span class="switch-title">Use the MP3 music</span>
-                <span class="switch-help">
-                  Only if the music will not play on this device. The tracks then come from GitHub,
-                  are about twice the size and need an internet connection.
-                </span>
-              </span>
-              <input id="music-mp3-toggle" type="checkbox" role="switch" />
-            </label>
+            <div class="field">
+              <label for="music-format">Music format</label>
+              <select id="music-format" aria-describedby="music-format-help">
+                <option value="opus">Opus, in the game</option>
+                <option value="aac">AAC, from the web</option>
+                <option value="mp3">MP3, from the web</option>
+              </select>
+            </div>
+            <p id="music-format-help" class="field-help">
+              Opus is the smallest, and plays offline once a track has played. AAC is for devices that cannot play it, such as
+              iPhones and iPads before iOS 17. AAC and MP3 come from GitHub: they are two to five times the size and need an internet
+              connection.
+            </p>
             <p class="field-help">
-              To keep the music yourself,
-              <a href="https://github.com/ngcfells/MowzersMosaic/archive/refs/heads/music-mp3.zip" target="_blank" rel="noreferrer">download the tracks as MP3</a>
-              (about 90 MB), and
+              To keep the music yourself, download the tracks
+              <a href="https://github.com/ngcfells/MowzersMosaic/archive/refs/heads/music-aac.zip" target="_blank" rel="noreferrer">as AAC</a>
+              (about 59 MB), or as MP3:
+              <a href="https://github.com/ngcfells/MowzersMosaic/archive/refs/heads/music-mp3.zip" target="_blank" rel="noreferrer">the first ones</a>
+              (about 90 MB) and
               <a href="https://github.com/ngcfells/MowzersMosaic/archive/refs/heads/music-mp3-seasons.zip" target="_blank" rel="noreferrer">the newer holiday ones</a>
               (about 48 MB).
             </p>
@@ -1543,7 +1548,7 @@
             <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
               Creative Commons Attribution 4.0 (CC BY 4.0)
             </a>
-            license. The tracks were converted to AAC and the files renamed; nothing else was changed.
+            license. The tracks were converted to Opus and the files renamed. There is Romance was made louder; nothing else was changed.
             The license text is also
             <a href="./music/CC-BY-4.0.txt" target="_blank" rel="noreferrer">available offline</a>.
           </p>

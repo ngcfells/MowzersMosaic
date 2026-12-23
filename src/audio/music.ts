@@ -1,15 +1,19 @@
 import type { HolidayId } from '../seasons';
 
 export type MusicMode = 'loop' | 'shuffle';
+/** Opus comes with the app. AAC and MP3 play from GitHub, for a device that cannot play Opus, or by choice. */
+export type MusicFormat = 'opus' | 'aac' | 'mp3';
 
 export interface MusicTrack {
   id: string;
   title: string;
   genre: string;
   duration: string;
-  /** The AAC copy that comes with the app. */
+  /** The Opus copy that comes with the app. */
   file: string;
-  /** The original MP3, on GitHub, for a device that cannot play AAC. */
+  /** The AAC copy, on GitHub. */
+  aacUrl: string;
+  /** The original MP3, on GitHub. */
   mp3Url: string;
   artist: string;
   creditLine: string;
@@ -20,11 +24,12 @@ export interface MusicTrack {
   holiday?: HolidayId;
 }
 
-/** The branch of the public repo that holds the original MP3 files. */
+/** The branches of the public repo that hold the AAC copies, and the original MP3 files. */
+const AAC_BASE = 'https://raw.githubusercontent.com/ngcfells/MowzersMosaic/music-aac/music/';
 const MP3_BASE = 'https://raw.githubusercontent.com/ngcfells/MowzersMosaic/music-mp3/music/';
 const LICENSE_URL = 'https://creativecommons.org/licenses/by/4.0/';
 
-/** One Shane Ivers track from silvermansound.com, under CC BY 4.0, converted from MP3 to AAC. */
+/** One Shane Ivers track from silvermansound.com, under CC BY 4.0, converted from MP3 to Opus. */
 function shaneIvers(
   id: string,
   title: string,
@@ -38,7 +43,8 @@ function shaneIvers(
     genre,
     duration,
     ...(holiday ? { holiday } : {}),
-    file: `music/shane-ivers-${id}.m4a`,
+    file: `music/shane-ivers-${id}-opus.m4a`,
+    aacUrl: `${AAC_BASE}shane-ivers-${id}.m4a`,
     mp3Url: `${MP3_BASE}shane-ivers-${id}.mp3`,
     artist: 'Shane Ivers',
     creditLine: `Music: ${title} by Shane Ivers - https://www.silvermansound.com`,
@@ -66,7 +72,8 @@ function guest(
     genre,
     duration,
     holiday,
-    file: `music/${by.file}.m4a`,
+    file: `music/${by.file}-opus.m4a`,
+    aacUrl: `${AAC_BASE}${by.file}.m4a`,
     mp3Url: `${SEASON_MP3_BASE}${by.file}.mp3`,
     artist: by.artist,
     creditLine: `Music: ${title} by ${by.artist} - ${by.site}`,
@@ -123,7 +130,7 @@ export const MUSIC_TRACKS: MusicTrack[] = [
     file: 'kevin-macleod-folk-round',
     source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100357',
   }),
-  // Its original is much quieter than the other tracks; the AAC copy is 6 dB louder.
+  // Its original is much quieter than the other tracks; the Opus and AAC copies are 6 dB louder.
   guest('there-is-romance', 'There is Romance', 'Romantic', '3:18', 'valentine', {
     artist: 'Kevin MacLeod',
     site: 'https://incompetech.com',
@@ -190,6 +197,10 @@ export function normalizeMusicTrackId(value: unknown, trackIds: string[]): strin
   }
   if (trackIds.includes(DEFAULT_MUSIC_TRACK_ID)) return DEFAULT_MUSIC_TRACK_ID;
   return trackIds[0] ?? DEFAULT_MUSIC_TRACK_ID;
+}
+
+export function normalizeMusicFormat(value: unknown): MusicFormat {
+  return value === 'aac' || value === 'mp3' ? value : 'opus';
 }
 
 export function normalizeMusicMode(value: unknown): MusicMode {

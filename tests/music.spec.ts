@@ -188,8 +188,8 @@ test('play random uses only checked tracks and starts real audio', async ({ page
   expect(['le-croissant', 'streetlight-serenade']).toContain(selected);
   const expectedFile =
     selected === 'le-croissant'
-      ? 'music/shane-ivers-le-croissant.m4a'
-      : 'music/shane-ivers-streetlight-serenade.m4a';
+      ? 'music/shane-ivers-le-croissant-opus.m4a'
+      : 'music/shane-ivers-streetlight-serenade-opus.m4a';
   await expect(page.locator('#music-audio')).toHaveAttribute('src', expectedFile);
   await expect(page.locator('#music-now-playing')).toContainText('Now playing');
   await expect
@@ -224,8 +224,8 @@ test('play random uses only checked tracks and starts real audio', async ({ page
   expect(['le-croissant', 'streetlight-serenade']).toContain(nextTrack);
   const nextFile =
     nextTrack === 'le-croissant'
-      ? 'music/shane-ivers-le-croissant.m4a'
-      : 'music/shane-ivers-streetlight-serenade.m4a';
+      ? 'music/shane-ivers-le-croissant-opus.m4a'
+      : 'music/shane-ivers-streetlight-serenade-opus.m4a';
   await expect(page.locator('#music-audio')).toHaveAttribute('src', nextFile);
 
   await page.locator('#music-toggle').uncheck();

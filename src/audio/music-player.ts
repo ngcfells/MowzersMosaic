@@ -4,6 +4,7 @@ import {
   normalizeMusicMode,
   normalizeMusicTrackIds,
   pickRandomTrack,
+  type MusicFormat,
   type MusicMode,
   type MusicTrack,
 } from './music';
@@ -23,7 +24,7 @@ export class MusicPlayer {
   private trackIds: string[] = [];
   private currentId = '';
   private mode: MusicMode = 'shuffle';
-  private mp3 = false;
+  private format: MusicFormat = 'opus';
   private enabled = false;
   private unlocked = false;
   private hidden = false;
@@ -83,15 +84,17 @@ export class MusicPlayer {
     this.audio.volume = this.volume;
   }
 
-  /** Whether this device says it can play the AAC files the app comes with. */
-  canPlayAac(): boolean {
-    return this.audio.canPlayType('audio/mp4; codecs="mp4a.40.2"') !== '';
+  /** `wanted` when this device says it can play the Opus files the app comes with; otherwise a format that it can. */
+  playableFormat(wanted: MusicFormat): MusicFormat {
+    const can = (codec: string) => this.audio.canPlayType(`audio/mp4; codecs="${codec}"`) !== '';
+    if (wanted !== 'opus' || can('opus')) return wanted;
+    return can('mp4a.40.2') ? 'aac' : 'mp3';
   }
 
-  /** Play the original MP3 files, from the web, instead of the app's own AAC copies. */
-  setMp3(mp3: boolean): void {
-    if (this.mp3 === mp3) return;
-    this.mp3 = mp3;
+  /** The app's own Opus files, or the AAC or MP3 ones from the web. */
+  setFormat(format: MusicFormat): void {
+    if (this.format === format) return;
+    this.format = format;
     this.error = false;
     this.loadSource();
     this.maybePlay();
@@ -164,7 +167,7 @@ export class MusicPlayer {
   }
 
   private address(track: MusicTrack): string {
-    return this.mp3 ? track.mp3Url : track.file;
+    return { opus: track.file, aac: track.aacUrl, mp3: track.mp3Url }[this.format];
   }
 
   private loadSource(): void {

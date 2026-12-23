@@ -239,7 +239,8 @@ describe('service worker updates', () => {
         ['/index.html', new Response('<script src="./assets/index-old.js"></script>')],
         ['/assets/index-old.js', new Response('old bundle')],
         ['/assets/puzzle.worker-OLD.js', new Response('old worker')],
-        ['/music/shane-ivers-rendezvous.m4a', new Response('track')],
+        ['/music/shane-ivers-rendezvous.m4a', new Response('old track')],
+        ['/music/shane-ivers-rendezvous-opus.m4a', new Response('track')],
       ]),
     );
     harness.setFreshHtml('<script src="./assets/index-new.js"></script>');
@@ -254,7 +255,8 @@ describe('service worker updates', () => {
     expect(entries.has('/assets/index-new.js')).toBe(true);
     expect(entries.has('/assets/index-old.js')).toBe(false);
     expect(entries.has('/assets/puzzle.worker-OLD.js')).toBe(false);
-    expect(entries.has('/music/shane-ivers-rendezvous.m4a')).toBe(true);
+    expect(entries.has('/music/shane-ivers-rendezvous-opus.m4a')).toBe(true);
+    expect(entries.has('/music/shane-ivers-rendezvous.m4a')).toBe(false);
     expect(entries.has('/index.html')).toBe(true);
   });
 });

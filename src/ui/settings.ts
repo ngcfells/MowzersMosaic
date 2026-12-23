@@ -28,10 +28,12 @@ import {
   holidayTrackIds,
   isHolidayTrack,
   musicQueue,
+  normalizeMusicFormat,
   normalizeMusicMode,
   normalizeMusicTrackId,
   normalizeMusicTrackIds,
   pickRandomTrack,
+  type MusicFormat,
   type MusicMode,
 } from '../audio/music';
 import {
@@ -289,8 +291,8 @@ export interface Settings {
   /** The colors the rotation has reached: a preset, 'custom' or a holiday theme. Empty is the player's own choice. */
   rotatedTo: string;
   musicMode: MusicMode;
-  /** Play the MP3 files from the web, for a device that cannot play the app's AAC ones. */
-  musicMp3: boolean;
+  /** Opus comes with the app; the others play from the web. */
+  musicFormat: MusicFormat;
   musicVolume: number;
   sound: boolean;
   soundVolume: number;
@@ -372,7 +374,7 @@ export function defaultSettings(random: () => number = Math.random): Settings {
     rotateColors: false,
     rotatedTo: '',
     musicMode: DEFAULT_MUSIC_MODE,
-    musicMp3: false,
+    musicFormat: 'opus',
     musicVolume: 0.26,
     sound: true,
     soundVolume: 0.48,
@@ -474,7 +476,7 @@ export function sanitizeSettings(input: unknown): Settings {
     rotateColors: raw.rotateColors === true,
     rotatedTo: typeof raw.rotatedTo === 'string' ? raw.rotatedTo : '',
     musicMode: normalizeMusicMode(raw.musicMode),
-    musicMp3: raw.musicMp3 === true,
+    musicFormat: normalizeMusicFormat(raw.musicFormat),
     musicVolume: clampVolume(raw.musicVolume, defaults.musicVolume),
     sound: raw.sound !== false,
     soundVolume: clampVolume(raw.soundVolume, defaults.soundVolume),

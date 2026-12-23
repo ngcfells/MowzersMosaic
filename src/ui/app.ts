@@ -10,6 +10,7 @@ import {
   holidayTrackIds,
   isHolidayTrack,
   musicQueue,
+  normalizeMusicFormat,
   pickRandomTrack,
 } from '../audio/music';
 import { MusicPlayer, type MusicPlayerState } from '../audio/music-player';
@@ -633,7 +634,7 @@ export class MosaicApp {
   private readonly standardMusic = byId<HTMLFieldSetElement>('standard-music');
   private readonly standardMusicList = byId<HTMLDivElement>('standard-music-list');
   private readonly seasonMusic = byId<HTMLDivElement>('season-music');
-  private readonly musicMp3Toggle = byId<HTMLInputElement>('music-mp3-toggle');
+  private readonly musicFormatSelect = byId<HTMLSelectElement>('music-format');
   private readonly musicRandomButton = byId<HTMLButtonElement>('music-random-button');
   private readonly musicNowPlaying = byId<HTMLParagraphElement>('music-now-playing');
   private readonly musicAudio = byId<HTMLAudioElement>('music-audio');
@@ -846,7 +847,7 @@ export class MosaicApp {
         this.syncPresetStrip();
       },
     });
-    if (!this.musicPlayer.canPlayAac()) this.settings.musicMp3 = true;
+    this.settings.musicFormat = this.musicPlayer.playableFormat(this.settings.musicFormat);
     this.buildSeasonList();
     this.buildMusicControls();
     this.buildMusicCredits();
@@ -1507,11 +1508,12 @@ export class MosaicApp {
       this.onMusicChoiceChange(event),
     );
     this.musicRandomButton.addEventListener('click', () => this.playRandomMusic());
-    this.musicMp3Toggle.addEventListener('change', () => {
-      this.settings.musicMp3 = this.musicMp3Toggle.checked;
+    this.musicFormatSelect.addEventListener('change', () => {
+      const format = normalizeMusicFormat(this.musicFormatSelect.value);
+      this.settings.musicFormat = format;
       saveSettings(this.settings);
-      this.musicPlayer.setMp3(this.settings.musicMp3);
-      this.announce(this.settings.musicMp3 ? 'Using the MP3 music.' : 'Using the music in the app.');
+      this.musicPlayer.setFormat(format);
+      this.announce(format === 'opus' ? 'Using the music in the app.' : `Using the ${format.toUpperCase()} music.`);
     });
     this.soundToggle.addEventListener('change', () => {
       this.settings.sound = this.soundToggle.checked;
@@ -1967,14 +1969,14 @@ export class MosaicApp {
     this.musicVolume.value = String(Math.round(this.settings.musicVolume * 100));
     this.musicVolumeOutput.value = `${this.musicVolume.value}%`;
     this.musicModeSelect.value = this.settings.musicMode;
-    this.musicMp3Toggle.checked = this.settings.musicMp3;
+    this.musicFormatSelect.value = this.settings.musicFormat;
     for (const input of this.musicChoiceInputs()) {
       input.checked = this.settings.musicTracks.includes(input.value);
     }
 
     this.syncMusicTrackOptions();
     this.musicPlayer.setVolume(this.settings.musicVolume);
-    this.musicPlayer.setMp3(this.settings.musicMp3);
+    this.musicPlayer.setFormat(this.settings.musicFormat);
     this.musicPlayer.setLibrary(this.queuedTracks(), this.settings.musicTrack);
     this.musicPlayer.setTrack(this.settings.musicTrack, false);
     this.musicPlayer.setMode(this.settings.musicMode);
@@ -2113,9 +2115,10 @@ export class MosaicApp {
     if (!this.settings.music) {
       message = 'Music is off.';
     } else if (state.error) {
-      message = this.settings.musicMp3
-        ? 'This track could not play. The MP3 music needs an internet connection.'
-        : 'This track could not play. Choose another track, or turn on Use the MP3 music.';
+      message =
+        this.settings.musicFormat === 'opus'
+          ? 'This track could not play. Choose another track, or another music format.'
+          : `This track could not play. The ${this.settings.musicFormat.toUpperCase()} music needs an internet connection.`;
     } else if (state.blocked || !this.musicPlayer.isUnlocked()) {
       message = 'Music is on. Tap or press a key to start.';
     } else if (state.playing && track) {

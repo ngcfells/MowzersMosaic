@@ -4,6 +4,17 @@
 
 - Animation 21 (Crab feast, `hungry`) visits four or five tiles, not 8 to 14, at 600 ms a stop (was 460).
 
+## Music is Opus (owner, 2026-12-23: the smaller codec, even if older iPhones cannot play it)
+
+- The app has Opus in MP4 files, `music/<name>-opus.m4a`: 27 MB for 17 tracks, where AAC was 60 MB. MP4 because Apple's player takes
+  Opus in it from iOS 17 (<https://developer.apple.com/forums/thread/722399>), and because GitHub Pages serves .m4a as audio.
+- Always encode from the original MP3 (branches `music-mp3`, `music-mp3-seasons`), never from the AAC:
+  `ffmpeg -i X.mp3 -map 0:a -map_metadata -1 -metadata title=... -metadata artist=... -c:a libopus -b:a 64k -vbr on -ar 48000 -movflags +faststart -f mp4 X-opus.m4a`
+- **A new track needs three copies:** Opus in `public/music/`, AAC (160k) on the branch `music-aac`, MP3 on `music-mp3-seasons`.
+- **Music format** in Settings (`musicFormat`: opus, aac, mp3) replaced Use the MP3 music. A device that cannot play Opus goes to AAC,
+  and to MP3 when it cannot play that either (`playableFormat`). AAC and MP3 play from GitHub, so not offline.
+- The service worker drops the AAC files that older versions saved at an update (`refreshCache` in `sw.js`).
+
 ## Seasons: Spring 2027, under way (owner: "start the spring 2027 set", with Presidents' Day in it)
 
 - **Done:** the Add button, and **Ramadan and Eid** (`src/seasons/spring-2027/`: `lanterns.ts`, `moon-wins.ts`, `ramadan-pack.ts`),
@@ -560,7 +571,7 @@ A Bash hook rejects heredocs containing an apostrophe: write files with the Writ
   them instead of writing the keyframes again.
 - **Dead code removed**: `ratePuzzle`, `difficultyBlurb`, `updateTheme`, two unused `GameState` methods and 23 unused CSS
   rules. (`extreme-generator.ts`, kept then, was removed on 2026-12-22.)
-- **Music is AAC now** (160 kbps `.m4a`, 47 MB; it was 91.5 MB of 320 kbps MP3). The original MP3s are on the branch
+- (History: it is Opus since 2026-12-23.) **Music is AAC now** (160 kbps `.m4a`, 47 MB; it was 91.5 MB of 320 kbps MP3). The original MP3s are on the branch
   `music-mp3` (no game history; README, credits and licence with them): do not delete or rename it, `mp3Url` in `music.ts` and the
   download link in Settings point there. `musicMp3` in the settings turns them on, and turns itself on where AAC cannot play.
   `dropOldMusic()` in `updates.ts` removes MP3s older versions saved. A copy of the app from before the change gets a 404 for a

@@ -30,7 +30,7 @@ export default defineConfig({
       // Phone size: screen fit, layout, dialogs and touch. Game logic and music are the same at
       // every size, so features and music run on desktop only, apart from tests tagged @phone.
       name: 'phone',
-      testIgnore: ['**/features.spec.ts', '**/music.spec.ts', '**/music-mp3.spec.ts'],
+      testIgnore: ['**/features.spec.ts', '**/music.spec.ts', '**/music-format.spec.ts'],
       use: {
         ...devices['Pixel 5'],
         viewport: { width: 375, height: 812 },

@@ -40,9 +40,10 @@ Music: Merry Christmas by Shane Ivers - https://www.silvermansound.com
 Music: Frosty Forest by Shane Ivers - https://www.silvermansound.com
 Music: March of The Elves by Shane Ivers - https://www.silvermansound.com
 
-Changes: the audio was converted from the original 320 kbps MP3 files to AAC
-(160 kbps, `.m4a`), and the files were renamed with a "shane-ivers-" prefix. The
-original MP3 files are in the `music-mp3` branch of the public repository.
+Changes: the audio was converted from the original 320 kbps MP3 files to Opus
+(about 80 kbps, `-opus.m4a`), and the files were renamed with a "shane-ivers-" prefix. The
+original MP3 files are in the `music-mp3` branch of the public repository, and AAC
+copies (160 kbps, `.m4a`) in the `music-aac` branch.
 
 Seven more tracks for the holidays, under the same license (CC BY 4.0):
 
@@ -62,8 +63,8 @@ Music: Deck the Halls B by Kevin MacLeod - https://incompetech.com
 Music: Folk Round by Kevin MacLeod - https://incompetech.com
 Music: There is Romance by Kevin MacLeod - https://incompetech.com
 
-Changes: converted to AAC (160 kbps, `.m4a`) from Ogg Vorbis and MP3, and renamed.
-There is Romance was also made 6 dB louder. MP3 copies are in the `music-mp3-seasons` branch of the public repository.
+Changes: converted to Opus (about 80 kbps, `-opus.m4a`) from Ogg Vorbis and MP3, and renamed.
+There is Romance was also made 6 dB louder. MP3 copies are in the `music-mp3-seasons` branch, and AAC ones in `music-aac`, of the public repository.
 
 ## Sound effects
 
