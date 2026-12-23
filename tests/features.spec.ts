@@ -2443,14 +2443,17 @@ test('with the holiday theme, standard animations play too unless the box is cle
   await openGame(page);
   await page.locator('#settings-button').click();
   await openAllSettingsSections(page);
-  const row = page.locator('#standard-too-row');
   const standardToo = page.locator('#standard-too-toggle');
-  await expect(row).toBeHidden();
+  // Over the seasons, and always there, so that no switch moves when a season comes on.
+  await expect(standardToo).toBeDisabled();
+  await expect(standardToo).toBeChecked();
+  const place = await page.locator('#season-winter-2026-toggle').boundingBox();
+  expect((await standardToo.boundingBox())!.y).toBeLessThan(place!.y);
   await page.locator('#shuffle-effect').selectOption('perch');
   await page.locator('#win-effect').selectOption('stamp');
   await page.locator('#season-winter-2026-toggle').click();
   for (const id of NOT_CHRISTMAS) await page.locator(`#holiday-${id}-toggle`).click();
-  await expect(row).toBeVisible();
+  await expect(standardToo).toBeEnabled();
   // Both: the player's own choices stay, beside the holiday look.
   await expect(standardToo).toBeChecked();
   await expect(page.locator('#shuffle-effect')).toBeEnabled();
@@ -2836,4 +2839,16 @@ test('a check in a timed game adds one minute, once for the same marks', async (
   await check.click();
   await expect(marked).toHaveCount(1);
   await expect(page.locator('#game-timer-value')).toHaveText(/^1:/);
+});
+
+test('Play in Settings begins with what is used most', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
+  // The owner's order, 2026-12-23.
+  const ids = await page.locator('.settings-section:has(#settings-play-title) :is(#settings-puzzle-button, select, input)').evaluateAll((list) => list.map(({ id }) => id));
+  expect(ids).toEqual([
+    'settings-puzzle-button', 'tap-action', 'high-scores-toggle', 'hint-toggle', 'mistake-check-toggle', 'screen-on-toggle', 'pause-timer-toggle',
+    'bookmark-icon', 'win-effect', 'shuffle-effect', 'keyboard-select-toggle', 'background-puzzle-toggle',
+  ]);
 });

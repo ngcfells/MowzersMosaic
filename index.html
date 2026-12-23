@@ -373,18 +373,16 @@
             </p>
           </div>
 
-          <div class="field">
-            <label for="bookmark-icon">Bookmark icon</label>
-            <select id="bookmark-icon" aria-describedby="bookmark-icon-help">
-              <option value="bookmark">Ribbon</option>
-              <option value="star">Star</option>
-              <option value="flag">Flag</option>
-            </select>
-            <p id="bookmark-icon-help" class="field-help">
-              The icon between Undo and Redo. Its color shows where you are: the accent color
-              on the bookmark, your theme text color past it, and amber before it.
-            </p>
-          </div>
+          <label class="switch-row" for="high-scores-toggle">
+            <span class="switch-copy">
+              <span class="switch-title">High scores</span>
+              <span class="switch-help">
+                Off by default. Show the timer, High scores button and score form.
+                Scores are saved on this device only.
+              </span>
+            </span>
+            <input id="high-scores-toggle" type="checkbox" role="switch" />
+          </label>
 
           <label class="switch-row" for="hint-toggle">
             <span class="switch-copy">
@@ -403,6 +401,41 @@
             </span>
             <input id="mistake-check-toggle" type="checkbox" role="switch" />
           </label>
+
+          <label class="switch-row" for="screen-on-toggle">
+            <span class="switch-copy">
+              <span class="switch-title">Keep screen on</span>
+              <span id="screen-on-help" class="switch-help">
+                Stops the screen dimming or locking while the game is open, however long you
+                think. Uses a little more battery.
+              </span>
+            </span>
+            <input id="screen-on-toggle" type="checkbox" role="switch" aria-describedby="screen-on-help" />
+          </label>
+
+          <label class="switch-row" for="pause-timer-toggle">
+            <span class="switch-copy">
+              <span class="switch-title">Pause the timer</span>
+              <span class="switch-help">
+                On by default. The solve timer stops while the app is hidden or in the
+                background, so a break does not count.
+              </span>
+            </span>
+            <input id="pause-timer-toggle" type="checkbox" role="switch" />
+          </label>
+
+          <div class="field">
+            <label for="bookmark-icon">Bookmark icon</label>
+            <select id="bookmark-icon" aria-describedby="bookmark-icon-help">
+              <option value="bookmark">Ribbon</option>
+              <option value="star">Star</option>
+              <option value="flag">Flag</option>
+            </select>
+            <p id="bookmark-icon-help" class="field-help">
+              The icon between Undo and Redo. Its color shows where you are: the accent color
+              on the bookmark, your theme text color past it, and amber before it.
+            </p>
+          </div>
 
           <div class="field">
             <label for="win-effect">Win effect</label>
@@ -459,39 +492,6 @@
               animation off.
             </p>
           </div>
-
-          <label class="switch-row" for="screen-on-toggle">
-            <span class="switch-copy">
-              <span class="switch-title">Keep screen on</span>
-              <span id="screen-on-help" class="switch-help">
-                Stops the screen dimming or locking while the game is open, however long you
-                think. Uses a little more battery.
-              </span>
-            </span>
-            <input id="screen-on-toggle" type="checkbox" role="switch" aria-describedby="screen-on-help" />
-          </label>
-
-          <label class="switch-row" for="high-scores-toggle">
-            <span class="switch-copy">
-              <span class="switch-title">High scores</span>
-              <span class="switch-help">
-                Off by default. Show the timer, High scores button and score form.
-                Scores are saved on this device only.
-              </span>
-            </span>
-            <input id="high-scores-toggle" type="checkbox" role="switch" />
-          </label>
-
-          <label class="switch-row" for="pause-timer-toggle">
-            <span class="switch-copy">
-              <span class="switch-title">Pause the timer</span>
-              <span class="switch-help">
-                On by default. The solve timer stops while the app is hidden or in the
-                background, so a break does not count.
-              </span>
-            </span>
-            <input id="pause-timer-toggle" type="checkbox" role="switch" />
-          </label>
 
           <label class="switch-row" for="keyboard-select-toggle">
             <span class="switch-copy">
@@ -564,11 +564,11 @@
           </p>
           <fieldset class="holiday-themes">
             <legend>Seasonal themes</legend>
-            <div id="season-list" class="season-list"></div>
-            <label id="standard-too-row" class="custom-choice standard-too" for="standard-too-toggle" hidden>
+            <label id="standard-too-row" class="custom-choice standard-too" for="standard-too-toggle">
               <input id="standard-too-toggle" type="checkbox" />
               <span>Also play standard music and animations</span>
             </label>
+            <div id="season-list" class="season-list"></div>
           </fieldset>
           <p id="holiday-theme-note" class="field-help" hidden>
             Holiday colors are on. Turn off the seasonal themes to choose other colors.

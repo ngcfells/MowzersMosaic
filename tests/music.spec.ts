@@ -143,14 +143,14 @@ test('holiday music needs the holiday theme, and plays beside the standard track
   // Theme off: everyday music only, and no box about the theme.
   await page.locator('#music-toggle').check();
   await expect(holiday).not.toBeChecked();
-  await expect(standardToo).toBeHidden();
+  await expect(standardToo).toBeDisabled();
   await expect(page.locator('#standard-music legend')).toHaveText('Standard Music');
   await expect(page.locator('#season-winter-2026-music')).toBeHidden();
   await playing(EVERYDAY_TRACK_IDS);
 
   // Theme on: both, starting with a holiday track.
   await holiday.check();
-  await expect(standardToo).toBeVisible();
+  await expect(standardToo).toBeEnabled();
   await expect(standardToo).toBeChecked();
   await expect(page.locator('#standard-music')).toBeVisible();
   await expect(page.locator('#season-winter-2026-music')).toBeVisible();
@@ -169,7 +169,7 @@ test('holiday music needs the holiday theme, and plays beside the standard track
 
   // Theme off again: no holiday music.
   await holiday.uncheck();
-  await expect(standardToo).toBeHidden();
+  await expect(standardToo).toBeDisabled();
   await expect(page.locator('#standard-music legend')).toHaveText('Standard Music');
   await expect(page.locator('#season-winter-2026-music')).toBeHidden();
   await playing(EVERYDAY_TRACK_IDS);

@@ -545,7 +545,7 @@ test('the holiday themes have no WCAG A/AA axe issues', async ({ page }) => {
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-theme-title');
   await page.locator('#season-winter-2026-toggle').check();
-  await expect(page.locator('#standard-too-toggle')).toBeVisible();
+  await expect(page.locator('#standard-too-toggle')).toBeEnabled();
   await expectNoAxeViolations(page, 'settings with the holiday theme');
   await page.getByRole('button', { name: 'Done' }).click();
   await expectNoAxeViolations(page, 'game with the holiday theme');

@@ -714,7 +714,6 @@ export class MosaicApp {
   }));
   private readonly shuffleEffectSelect = byId<HTMLSelectElement>('shuffle-effect');
   private readonly seasonList = byId<HTMLDivElement>('season-list');
-  private readonly standardTooRow = byId<HTMLLabelElement>('standard-too-row');
   private readonly standardTooToggle = byId<HTMLInputElement>('standard-too-toggle');
   private readonly rotateColorsToggle = byId<HTMLInputElement>('rotate-colors-toggle');
   private readonly rotateColorsHelp = byId<HTMLSpanElement>('rotate-colors-help');
@@ -2455,8 +2454,9 @@ export class MosaicApp {
     this.customizeThemeButton.disabled = on;
     // Unless the theme plays only its own animations, the player's choices are the everyday ones beside them.
     const only = onlySeasonEffects(this.settings);
-    this.standardTooRow.hidden = !on;
-    this.standardTooToggle.checked = this.settings.standardToo;
+    // Always in its place, so the switches under it never move; with no season on, the standard ones are all there is.
+    this.standardTooToggle.disabled = !on;
+    this.standardTooToggle.checked = !on || this.settings.standardToo;
     this.winEffectSelect.disabled = only;
     this.shuffleEffectSelect.disabled = only;
     this.winEffectSelect.value = only ? 'season' : this.settings.winEffect;

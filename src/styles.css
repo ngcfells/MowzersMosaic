@@ -2330,7 +2330,7 @@ input[type='color']::-moz-color-swatch {
   cursor: pointer;
 }
 
-/* The seasonal themes, and under them whether the standard music and animations play too. */
+/* The seasonal themes, and over them whether the standard music and animations play too. */
 .holiday-themes {
   min-width: 0;
   margin: 0;
@@ -2355,6 +2355,11 @@ input[type='color']::-moz-color-swatch {
 .standard-too {
   align-items: center;
   margin-left: 4px;
+}
+
+.standard-too:has(:disabled) {
+  color: var(--ink-soft);
+  cursor: default;
 }
 
 .season-holidays input[type='checkbox'],

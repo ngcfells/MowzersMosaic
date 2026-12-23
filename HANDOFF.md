@@ -117,6 +117,8 @@
 - **The cats of Nowruz leap over the fire** (#235, owner, 2026-12-23): `leapingCat` and `leapsOf` in `nowruz.ts`. They run, duck, fly over it stretched out
   and land; a narrow board has fewer fires.
 - **The list of packs fills in** when a season's file arrives while it is open (`openPacks` in `app.ts`); a slow start left the pack out.
+- **Settings** (owner, 2026-12-23): Play begins with Puzzle, Tap action, High scores, Hints, Mistake help, Keep screen on and Pause the timer. "Also play
+  standard music and animations" is the first line under Seasonal themes; it is grey and checked while no season is on, so nothing moves.
 - **The broomstick cat** (#202) leans as its stick does, with four paws on it.
 - **With Fable, by the owner's wish, still being made,** in this order: #163, #176, #196 and every other cat that holds something (four limbs, not
   six; the rake not out of its face), #164 (the bunny's near front leg), #185 (sea animals that look like flowers), #190 (torpedoes
