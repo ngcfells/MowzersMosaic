@@ -136,6 +136,8 @@
   they move; `fall-sea.ts` what Fall, Halloween and Thanksgiving share.
 - **Shared season code is always `season-kit-*.js`** (`chunkFileNames` in `vite.config.ts`), because `sw.js` and `keep-seasons.mjs` go by names. From `1c25e09` to
   `bd2d229` a file called `sea-art-*.js` was not kept, so Fall and Summer failed offline. `season.spec.ts` now follows the imports of all saved scripts.
+- **Settled by the owner on 2026-12-23:** under the sea Setsubun keeps the horned cowfish and Obon the moon jellies. The Opus music plays fine on the
+  owner's iPhone. Nothing is open for Fable. Google Play still waits for the owner's word.
 - **Every sea scene is painted now** (Fable, 2026-12-23): plants, flowers, food and lanterns became animals of the sea; what people made and what IS
   the holiday (dreidels, drums, flags, envelopes, pots of gold) stayed and was painted. 77 pictures, 881 KB on disk, all offline. White plankton stars
   look like snow: only for winter. A yellow by `hue-rotate` from red needs `brightness(1.75)` or it is brown.
