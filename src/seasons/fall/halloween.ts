@@ -8,7 +8,7 @@
 import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { CAT_FACES, catSideSvg } from '../../ui/pets';
+import { CAT_FACES, catCoat, catHold, catSideSvg, type ArmLook, type Spot } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
 import {
   SITTING, WORDS_Y, crossingPlan, dressedCat, openScene, passBox, playHits, playUnderSea, roomUnder, seaHat, spotBox, spotPlan, stand, svg,
@@ -44,11 +44,28 @@ const VAMPIRE_CAPE = '<g stroke="#120a1c" stroke-width="1.5" stroke-linejoin="ro
 /** A cat under a sheet, all of it: only the eyes, the ears and the feet tell. */
 const GHOST = svg('0 0 50 64', '<path d="M41 58 C50 58 50 47 45 43" fill="none" stroke="#6c6b66" stroke-width="5" stroke-linecap="round"/><path d="M8 62 C4 40 5 24 11 14 L12 1 L20 8 C23 7 27 7 30 8 L38 1 L39 14 C45 24 46 40 42 62 C38 57 35 57 32 62 C29 57 26 57 25 61 C22 57 20 57 17 62 C14 57 11 58 8 62 Z" fill="#f6f5fb" stroke="#77738c" stroke-width="1.7" stroke-linejoin="round"/><ellipse cx="19" cy="22" rx="3.2" ry="4.6" fill="#2a2438"/><ellipse cx="31" cy="22" rx="3.2" ry="4.6" fill="#2a2438"/><ellipse cx="25" cy="31" rx="2.6" ry="3" fill="#2a2438"/>');
 const costume = (paint: number, index: number): string => [dressedCat(paint, WITCH_HAT), GHOST, dressedCat(paint, PUMPKIN_SUIT), dressedCat(paint, VAMPIRE_CAPE)][index % 4]!;
-const PAIL = `<svg x="60" y="60" width="28" height="24" overflow="visible">${pumpkin(true)}</svg><path d="M63 64 C63 50 85 50 85 64" fill="none" stroke="#120a1c" stroke-width="2"/>`;
+/** The paw the guest at the door holds out, in the sitting cat's own numbers. The pail's handle goes over it. */
+const PAIL_PAW: Spot = [48, 40.5];
+/** A pumpkin pail that hangs from that paw by its handle (`treat-pail`, to swing there). */
+const PAIL = `<g class="treat-pail" style="transform-origin:${PAIL_PAW[0]}px ${PAIL_PAW[1]}px"><path d="M39 50.5 C39 37.5 57 37.5 57 50.5" fill="none" stroke="#120a1c" stroke-width="1.8"/><svg x="37.5" y="46.5" width="21" height="17.5" overflow="visible">${pumpkin(true)}</svg></g>`;
+/**
+ * The guest at a door: one of the costumes, and the pail hanging from the front paw on our right. That paw is an arm, so
+ * the cat sits on three legs and has four limbs. The ghost's arm lifts its sheet, the vampire's has its sleeve.
+ */
+function guest(paint: number, index: number): string {
+  const hold = (look: ArmLook = {}) => catHold(catCoat(paint), PAIL, [[1, PAIL_PAW]], look);
+  const sitting = (dress: string, look?: ArmLook) => dressedCat(paint, dress + hold(look), 'happy', 'up', { front: 'left' });
+  return [
+    sitting(WITCH_HAT),
+    GHOST.replace(/<\/svg>$/, `${hold({ sleeve: { fill: '#f6f5fb', line: '#77738c' } })}</svg>`),
+    sitting(PUMPKIN_SUIT),
+    sitting(VAMPIRE_CAPE, { sleeve: { fill: '#241533', line: '#120a1c' } }),
+  ][index % 4]!;
+}
 
 /** An open door with somebody on the step, 90 x 96. */
 const doorSvg = (paint: number, index: number): string =>
-  svg('0 0 90 96', `<path d="M10 96 V22 C10 4 80 4 80 22 V96 Z" fill="#ffd36b" stroke="#2c1a42" stroke-width="4"/><path d="M10 96 V22 C10 14 16 10 24 9 L24 88 Z" fill="#6b3f8c" stroke="#2c1a42" stroke-width="2.6" stroke-linejoin="round"/><circle cx="20" cy="54" r="2" fill="#ffe27a"/><path d="M4 90 H86 V96 H4 Z" fill="#4a3560" stroke="#2c1a42" stroke-width="2"/><g class="treat-guest"><svg x="22" y="28" width="50" height="64" overflow="visible">${costume(paint, index)}</svg>${PAIL}</g>`);
+  svg('0 0 90 96', `<path d="M10 96 V22 C10 4 80 4 80 22 V96 Z" fill="#ffd36b" stroke="#2c1a42" stroke-width="4"/><path d="M10 96 V22 C10 14 16 10 24 9 L24 88 Z" fill="#6b3f8c" stroke="#2c1a42" stroke-width="2.6" stroke-linejoin="round"/><circle cx="20" cy="54" r="2" fill="#ffe27a"/><path d="M4 90 H86 V96 H4 Z" fill="#4a3560" stroke="#2c1a42" stroke-width="2"/><g class="treat-guest"><svg x="22" y="28" width="50" height="64" overflow="visible">${guest(paint, index)}</svg></g>`);
 
 /** The cat leans as the stick does, so that all four paws are on it (owner, 2026-12-23). */
 function broomSvg(paint: number): string {
@@ -62,6 +79,9 @@ export function playTreats(layer: HTMLElement, plan: TreatPlan, stage: SceneStag
     const door = spotBox(layer, 'treat-door', x, y, size, size * (96 / 90), doorSvg(plan.paint + index, index), at, Math.min(2100, plan.duration - at));
     const guest = door.querySelector('.treat-guest');
     if (guest) animate(guest, [{ transform: 'none' }, { transform: 'translateY(-6px)' }, { transform: 'none' }], at + 300, 380, 'ease-in-out', 4);
+    // The pail swings from the paw as the guest bobs.
+    const pail = door.querySelector('.treat-pail');
+    if (pail) animate(pail, [{ rotate: '-8deg' }, { rotate: '8deg' }, { rotate: '-8deg' }], at + 300, 760, 'ease-in-out', 2);
   }
   for (const [index, pass] of plan.passes.entries()) {
     // The legs are still: it stands on the stick.

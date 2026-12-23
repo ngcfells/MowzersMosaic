@@ -9,8 +9,9 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES } from '../../ui/pets';
 import { animate, fixedBox, lightFlame, showWords, type SceneStage } from '../../ui/scenes';
+import { featherDusters, glide, seaArt, seaGrowth, type Glider } from '../../ui/sea-art';
 import {
-  GOING_MS, MOST_TILES, PLAN_MS, SITTING, WORDS_Y, boardOf, byTime, dressedCat, fall, openScene, playHits, playUnderSea, riseUp, roomUnder, seaHat, spotPlan, stand, svg,
+  GOING_MS, MOST_TILES, PLAN_MS, SITTING, WORDS_Y, boardOf, byTime, dressedCat, fall, openScene, playHits, playUnderSea, riseUp, roomUnder, spotPlan, stand, svg,
   type Random, type ScenePlan,
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
@@ -234,10 +235,31 @@ export function playMidsummerSea(ctx: CelebrationContext, random: Random = Math.
   playUnderSea(ctx, {
     greeting: GREETING,
     words: 'is-midsummer',
-    hat: seaHat(FLOWER_CROWN),
-    // Sea flowers: the meadow's, grown on the sea floor.
-    props: [0.05, 0.16, 0.36, 0.63, 0.84, 0.95].map((at, index) => ({ html: bloom(MEADOW[index % MEADOW.length]!), at, height: 0.26 + (index % 3) * 0.07, wide: 0.375 })),
-    drift: { count: 20, size: [10, 17], make: (index) => ({ className: 'sea-flower', html: svg('-12 -12 24 24', flower(0, 0, 6.5, ['#ffffff', '#f4a3c4', '#8fb8f0'][index % 3]!)) }) },
+    // The flower crown of the sea: a band of weed with five small anemones, white, pink and blue as on the meadow's.
+    hat: seaArt('crown-midsummer'),
+    // The flowers of the sea are animals, and each stands on what is its own: a sea pen, a tube anemone, feather duster worms
+    // in their tubes, a sea lily on its stalk, a feather star up on a vase sponge and a plumose anemone on its column.
+    // They are tall, as the meadow's flowers were, so that their crowns show over the sea folk on a narrow page too.
+    props: [
+      seaGrowth('sea-pen', 0.05, 0.34, 0),
+      seaGrowth('anemone-tube-tall', 0.16, 0.37, 1),
+      featherDusters(0.36, 0.4),
+      seaGrowth('sea-lily', 0.63, 0.46, 3),
+      seaGrowth('feather-star-perch', 0.84, 0.38, 4),
+      seaGrowth('anemone-plume', 0.95, 0.4, 5),
+    ],
+    // What drifts there: blue buttons, which float just under the surface, and flower hat jellies, which pulse along lower down.
+    more: ({ scene, view, floor, room }) => {
+      const count = clamp(Math.round(view.width / 150), 3, 8);
+      const drifters: Glider[] = [];
+      for (let index = 0; index < count; index += 1) {
+        const x = (view.width * (index + 0.2 + random() * 0.6)) / count;
+        const way = random() < 0.5 ? 1 : -1;
+        drifters.push({ name: 'blue-button', x, y: floor - room * lerp(0.76, 0.9, random()), size: clamp(room * lerp(0.055, 0.08, random()), 16, 46), dx: way * lerp(14, 40, random()), dy: lerp(-6, 6, random()) });
+        drifters.push({ name: 'jelly-flowerhat', x: x + view.width / count / 2, y: floor - room * lerp(0.5, 0.7, random()), size: clamp(room * lerp(0.085, 0.115, random()), 24, 66), dx: -way * lerp(8, 26, random()), dy: -lerp(16, 44, random()), pulse: 1500 + (index % 3) * 260 });
+      }
+      glide(scene, drifters);
+    },
     sounds: [2000, 2700, 3400, 4100, 4800].map((at) => ({ at, sound: 'pluck' as const })),
   }, random);
 }

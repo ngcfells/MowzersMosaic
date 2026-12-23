@@ -64,6 +64,14 @@ describe('the crossing', () => {
       const boat = boatSvg(crew);
       expect(boat.match(/class="boat-oar"/g)).toHaveLength(crew.length);
       expect(boat.match(/class="pet-cat-face"/g)).toHaveLength(crew.length);
+      // Both front paws of each are on its oar: two arms that bend, and no front leg beside them.
+      expect(boat.match(/class="boat-arm-high"/g)).toHaveLength(crew.length);
+      expect(boat.match(/class="boat-arm-low"/g)).toHaveLength(crew.length);
+      expect(boat.match(/class="pet-forearm"/g)).toHaveLength(crew.length * 2);
+      expect(boat).not.toContain('c-0.1 5 0.1 10 0.2 13.6');
+      // The oars and arms come after the boat's side, the bodies before it.
+      expect(boat.indexOf('boat-oar')).toBeGreaterThan(boat.indexOf('fill="#8a5a30"'));
+      expect(boat.lastIndexOf('pet-cat-face')).toBeLessThan(boat.indexOf('fill="#8a5a30"'));
     }
   });
 

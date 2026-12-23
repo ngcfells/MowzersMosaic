@@ -168,7 +168,8 @@ Mowzer’s Mosaic.
 The sea folk pictures in `public/sprites/` (the grumpy crab, the pearl crab and
 the snail cat) were supplied by the owner of Mowzer’s Mosaic for the game, and are
 cut out of their backgrounds for the animations. The other pictures there (the
-Yule log, the anemone and the fish) are original artwork made for the game.
+Yule log, the anemone, the fish and everything in `sea/`) are original artwork
+made for the game.
 
 | File | Icon | Author |
 | --- | --- | --- |

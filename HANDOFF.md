@@ -131,9 +131,10 @@
 - **The broomstick cat** (#202) leans as its stick does, with four paws on it.
 - **Cats that hold things have four limbs** (owner, 2026-12-23; drawn by Fable): `catHold`, `catArm` and the `pose` of `catSitSvg` in `pets.ts` leave out a front
   leg and draw it as an arm with the paw round the thing; `march` in `season-kit.ts` steps the hind paws; `fiddle.ts` has the fiddler. Use these
-  for any new cat that holds something. Paddlers and rowers still have no arms.
-- **With Fable, by the owner's wish, still being made,** in this order: #185 (sea animals that look like flowers), #190 (torpedoes
-  for rockets), #200 (corals and rocks like pumpkins), #205 (the same, and finer ghost jellies), #220, #210, and then every other sea scene in one pass (Diwali's lanterns as jellies first). What stands in the sea has to be the sea's.
+  for any new cat that holds something. `catBentArm` and `strokeSwings` are for paddles, oars and other tools that move.
+- **What is in the sea is the sea's** (owner, 2026-12-23; art by Fable): `src/ui/sea-art.ts` has the painted animals (`public/sprites/sea/`, listed in `sw.js`) and how
+  they move; `fall-sea.ts` what Fall, Halloween and Thanksgiving share.
+- **With Fable, by the owner's wish, still being made,** in this order: #205 (jack-o'-lanterns of coral, and finer ghost jellies), #220, #210, and then every other sea scene in one pass (Diwali's lanterns as jellies first). What stands in the sea has to be the sea's.
 - **Save score** (TAF, 2026-12-23): once saved, "Score saved on this device." stands where the name and its button were, just as high, so
   nothing on the sheet or the board moves (`showScoreSaved` in `app.ts`).
 - The AAC and MP3 copies of all 13 approved tracks are on their branches already.

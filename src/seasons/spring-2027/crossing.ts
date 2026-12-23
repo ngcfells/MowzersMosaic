@@ -9,7 +9,7 @@
  */
 import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
-import { CAT_FACES } from '../../ui/pets';
+import { CAT_FACES, catArm, catBentArm, catCoat, catGrip, elbowOf, heldFrames, sitShoulder, strokeSwings, type HeldArm, type Spot } from '../../ui/pets';
 import { animate, burst, fixedBox, tileCopy, type SceneStage } from '../../ui/scenes';
 import { dressedCat } from '../../ui/season-kit';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -29,6 +29,8 @@ export const BOAT_ASPECT = 0.62;
 /** How high up the boat the water comes. */
 const DRAUGHT = 0.13;
 const STROKE_MS = 700;
+/** How long after a boat sets out its first stroke begins. */
+const FIRST_STROKE = 300;
 
 export interface Crossing {
   /** 1 rows to our right. */
@@ -102,26 +104,49 @@ export function planCrossing(stage: SceneStage, random: Random = Math.random, va
   pushes.sort((a, b) => a.at - b.at || a.tile - b.tile);
   const sounds: SoundCue[] = boats
     .flatMap(({ enterAt, exitAt }): SoundCue[] =>
-      Array.from({ length: Math.floor((exitAt - enterAt - 300) / STROKE_MS) }, (_, stroke) => ({ at: enterAt + 300 + stroke * STROKE_MS, sound: 'oar' })),
+      Array.from({ length: Math.floor((exitAt - enterAt - FIRST_STROKE) / STROKE_MS) }, (_, stroke) => ({ at: enterAt + FIRST_STROKE + stroke * STROKE_MS, sound: 'oar' })),
     )
     .sort((a, b) => a.at - b.at);
   return { variant, duration: CROSSING_MS, water: { left, width: right - left, top, height: lane }, boats, pushes: pushes.slice(0, MOST_TILES), sounds };
 }
 
+/*
+ * A rower and its oar, in the numbers of the sitting cat's own drawing (50 x 64): the oar lies in its lock on the boat's
+ * side and turns there, its handle before the cat's chest and its blade in the water. Both front paws are on the handle,
+ * one above the other, so the cat has no front leg beside them, and the arms bend at the elbow as the handle goes to and fro.
+ */
+const LOCK: Spot = [29.5, 55.7];
+const HANDLE: Spot = [36.4, 37.5];
+const BLADE: Spot = [11.4, 88.6];
+const onHandle = (share: number): Spot => [lerp(LOCK[0], HANDLE[0], share), lerp(LOCK[1], HANDLE[1], share)];
+const HIGH_ARM: HeldArm = { shoulder: sitShoulder(1), elbow: elbowOf(sitShoulder(1), onHandle(0.75), 9, 8, -1), paw: onHandle(0.75) };
+const LOW_ARM: HeldArm = { shoulder: sitShoulder(-1), elbow: elbowOf(sitShoulder(-1), onHandle(0.45), 12.6, 13.4, 1), paw: onHandle(0.45) };
+/** One stroke: the blade is pulled back through the water, lifted out, and swung forward. */
+const ROWING = heldFrames(LOCK, strokeSwings(25, 2.4), [HIGH_ARM, LOW_ARM]);
+
+/** What comes over the boat's side: the arms (`boat-arm-high`, `boat-arm-low`) and the oar with the paws on it (`boat-oar`). */
+function oarAndArms(paint: number): string {
+  const coat = catCoat(paint);
+  const p = ([x, y]: Spot) => `${x} ${y}`;
+  const paws = (draw: typeof catArm) => [HIGH_ARM, LOW_ARM].map(({ elbow, paw }) => draw(coat, elbow, paw, { only: 'paw' })).join('');
+  return (
+    catBentArm(coat, LOW_ARM.shoulder, LOW_ARM.elbow, LOW_ARM.paw, 'boat-arm-low') +
+    catBentArm(coat, HIGH_ARM.shoulder, HIGH_ARM.elbow, HIGH_ARM.paw, 'boat-arm-high') +
+    `<g class="boat-oar" style="transform-origin:${LOCK[0]}px ${LOCK[1]}px">${paws(catArm)}` +
+    `<path d="M${p(HANDLE)} L${p(BLADE)}" stroke="#3b2410" stroke-width="5" stroke-linecap="round"/><path d="M${p(HANDLE)} L${p(BLADE)}" stroke="#c89455" stroke-width="2.5" stroke-linecap="round"/>` +
+    `<path d="M15.9 76.1 L8 95.5 L1.1 92 L10.2 73.9 Z" fill="#d9a767" stroke="#3b2410" stroke-width="1.6" stroke-linejoin="round"/>${paws(catGrip)}</g>`
+  );
+}
+
 /**
- * A rowing boat to our right, 160 x 99 (BOAT_ASPECT), its keel at the bottom: the crew behind the side, an oar for each,
- * and a flag at the stern.
+ * A rowing boat to our right, 160 x 99 (BOAT_ASPECT), its keel at the bottom: the crew behind the side, an oar for each
+ * that they hold with both paws, and a flag on its staff at the stern.
  */
 export function boatSvg(paints: readonly number[]): string {
   const seats = paints.map((_, index) => lerp(46, 116, paints.length === 1 ? 0.5 : index / (paints.length - 1)));
-  const crew = paints.map((paint, index) => `<svg x="${(seats[index]! - 22).toFixed(1)}" y="17" width="44" height="56.3" overflow="visible">${dressedCat(paint, TRICORN)}</svg>`).join('');
-  const oars = seats
-    .map(
-      (x) =>
-        `<g class="boat-oar" style="transform-origin:${(x + 4).toFixed(1)}px 66px"><path d="M${x + 10} 50 L${x - 12} 95" stroke="#3b2410" stroke-width="4.4" stroke-linecap="round"/><path d="M${x + 10} 50 L${x - 12} 95" stroke="#c89455" stroke-width="2.2" stroke-linecap="round"/>` +
-        `<path d="M${x - 8} 84 L${x - 15} 101 L${x - 21} 98 L${x - 13} 82 Z" fill="#d9a767" stroke="#3b2410" stroke-width="1.4" stroke-linejoin="round"/></g>`,
-    )
-    .join('');
+  const seat = (index: number, inside: string) => `<svg x="${(seats[index]! - 22).toFixed(1)}" y="17" width="44" height="56.3" viewBox="0 0 50 64" overflow="visible">${inside}</svg>`;
+  const crew = paints.map((paint, index) => seat(index, dressedCat(paint, TRICORN, 'happy', 'up', { front: 'none' }))).join('');
+  const oars = paints.map((paint, index) => seat(index, oarAndArms(paint))).join('');
   return (
     '<svg viewBox="0 0 160 99" aria-hidden="true" focusable="false">' +
     '<path d="M16 70 V4" stroke="#3b2410" stroke-width="3.4" stroke-linecap="round"/>' +
@@ -204,7 +229,15 @@ export function playCrossing(layer: HTMLElement, plan: CrossingPlan, stage: Scen
     );
     animate(row, [{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 1, offset: 0.9 }, { opacity: 0 }], enterAt, span);
     animate(rock, [{ rotate: '-1.6deg', translate: '0 0' }, { rotate: '1.6deg', translate: '0 2%' }, { rotate: '-1.6deg', translate: '0 0' }], enterAt, span / 2, 'ease-in-out', 2);
-    for (const oar of rock.querySelectorAll('.boat-oar')) animate(oar, [{ rotate: '-24deg' }, { rotate: '26deg' }, { rotate: '-24deg' }], enterAt, STROKE_MS, 'ease-in-out', Math.ceil(span / STROKE_MS));
+    // Every stroke begins when its oar is heard; until the first, the oars are held ready.
+    const stroke = (selector: string, frames: Keyframe[]) => {
+      for (const each of rock.querySelectorAll(selector)) animate(each, frames, enterAt + FIRST_STROKE, STROKE_MS, 'linear', Math.ceil((span - FIRST_STROKE) / STROKE_MS));
+    };
+    stroke('.boat-oar', ROWING.thing);
+    for (const [index, arm] of ['.boat-arm-high', '.boat-arm-low'].entries()) {
+      stroke(arm, ROWING.arms[index]!.upper);
+      stroke(`${arm} > .pet-forearm`, ROWING.arms[index]!.fore);
+    }
     const flag = rock.querySelector('.boat-flag');
     if (flag) animate(flag, [{ transform: 'skewY(-4deg)' }, { transform: 'skewY(5deg)' }, { transform: 'skewY(-4deg)' }], enterAt, 620, 'ease-in-out', Math.ceil(span / 620));
     layer.append(row, river);

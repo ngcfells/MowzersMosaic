@@ -7,8 +7,9 @@
 import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { CAT_FACES, catCoat, catHold, catSideSvg, type FaceCoat, type SitPose } from '../../ui/pets';
+import { CAT_FACES, catCoat, catHold, catSideSvg, type FaceCoat, type SitPose, type Spot } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
+import { seaArt } from '../../ui/sea-art';
 import {
   GOING_MS, MOST_TILES, PLAN_MS, SITTING, WORDS_Y, boardOf, byTime, crossingPlan, dressedCat, firework, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, seaHat, stand, svg, trot,
   type Random, type ScenePlan,
@@ -224,20 +225,180 @@ export function playPorch(ctx: CelebrationContext, random: Random = Math.random)
   });
 }
 
+/* ---------- Under the sea: parade torpedoes, and bursts of glowing bubbles ---------- */
+
+const [RED, WHITE, BLUE] = COLORS;
+/** How far a ramp leans from upright, and the torpedo that lies on it. */
+const SLANT = 28;
+/**
+ * A ramp with a torpedo on it, in the pixels of the pictures. The two fill a box of 228 x 328: the ramp's picture lies at
+ * (96, 66) in it, and the middle of the torpedo at (118.5, 142.6). The torpedo's picture stands nose up; its propeller is a
+ * picture of its own under the tail, so that it can turn.
+ */
+const RACK = { wide: 228, tall: 328, ramp: [96, 66, 132, 262], torpedo: [118.5, 142.6, 91, 319], propeller: [-1, 308, 93, 48] } as const;
+/** When the torpedoes burst (a sound comes with each), how long one runs, and how long its bubbles last. */
+const BURSTS = [1800, 2900, 4000, 5100] as const;
+const RUN_MS = 1100;
+const BURST_MS = 2200;
+/**
+ * The shots: from which side, how high it bursts (a share of the room), how far it bends across (a share of the width),
+ * and its rings: how far out, how many bubbles, which color.
+ */
+const SHOTS = [
+  { side: 1, high: 0.74, bend: 0.1, rings: [[1, 12, RED], [0.66, 9, WHITE], [0.34, 6, BLUE]] },
+  { side: -1, high: 0.66, bend: 0.1, rings: [[1, 12, BLUE], [0.6, 8, WHITE]] },
+  { side: 1, high: 0.58, bend: 0.2, rings: [[1, 12, WHITE], [0.66, 9, RED], [0.34, 6, BLUE]] },
+  { side: -1, high: 0.76, bend: 0.02, rings: [[1, 14, RED], [0.7, 10, WHITE], [0.42, 7, BLUE]] },
+] as const;
+
+const share = (value: number, of: number): string => `${((value / of) * 100).toFixed(2)}%`;
+
+/** The torpedo with its propeller, nose up, in a part that turns. */
+function torpedoHtml(): string {
+  const [, , wide, tall] = RACK.torpedo;
+  const [left, top, propWide, propTall] = RACK.propeller;
+  return (
+    '<div class="july-turn" style="position:relative;width:100%;height:100%">' +
+    seaArt('torpedo-prop', `position:absolute;left:${share(left, wide)};top:${share(top, tall)};width:${share(propWide, wide)};height:${share(propTall, tall)};transform-origin:50% 10%`) +
+    seaArt('torpedo', 'position:absolute;left:0;top:0') +
+    '</div>'
+  );
+}
+
+/** A bubble with its own light. */
+function glowBubble(x: number, y: number, size: number, color: string): HTMLElement {
+  const bubble = fixedBox('season-spark july-bubble', x, y, size, size);
+  bubble.style.background = `radial-gradient(circle at 34% 30%, #fff 0 14%, ${color} 50%, color-mix(in srgb, ${color} 30%, transparent) 80%)`;
+  bubble.style.boxShadow = `0 0 ${(size * 0.8).toFixed(1)}px ${(size * 0.12).toFixed(1)}px color-mix(in srgb, ${color} 65%, transparent)`;
+  return bubble;
+}
+
+/**
+ * A burst as the sea has them: rings of glowing bubbles that spread, slow down in the water and drift upwards, a soft light
+ * behind them, and a few sparks of sea light that come and go slowly. Nothing falls and nothing flashes.
+ */
+function bubbleBurst(scene: HTMLElement, x: number, y: number, radius: number, rings: readonly (readonly [number, number, string])[], at: number, random: Random, few: boolean): void {
+  const light = fixedBox('season-flash', x, y, radius * 2.6, radius * 2.6);
+  light.style.setProperty('--spark', rings[0]![2]);
+  scene.append(light);
+  animate(light, [{ opacity: 0, transform: 'scale(0.3)' }, { opacity: 0.5, transform: 'scale(0.85)', offset: 0.16 }, { opacity: 0, transform: `translateY(${(-radius * 0.3).toFixed(0)}px) scale(1.1)` }], at, BURST_MS, 'ease-out');
+  for (const [order, [far, count, color]] of rings.entries()) {
+    const bubbles = few ? Math.round(count * 0.75) : count;
+    const size = clamp(radius * lerp(0.2, 0.13, order / 2), 8, 24);
+    for (let index = 0; index < bubbles; index += 1) {
+      const turn = ((index + order * 0.5) / bubbles) * Math.PI * 2;
+      const reach = radius * far * lerp(0.93, 1.07, random());
+      const [dx, dy] = [Math.cos(turn) * reach, Math.sin(turn) * reach];
+      const rise = radius * lerp(0.22, 0.4, random());
+      const bubble = glowBubble(x, y, size, color);
+      scene.append(bubble);
+      animate(
+        bubble,
+        [
+          { transform: 'translate(0, 0) scale(0.3)', opacity: 0, easing: 'cubic-bezier(0.05, 0.7, 0.15, 1)' },
+          { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(1)`, opacity: 1, offset: 0.42, easing: 'ease-in-out' },
+          { transform: `translate(${(dx * 1.06).toFixed(1)}px, ${(dy * 1.06 - rise).toFixed(1)}px) scale(0.7)`, opacity: 0 },
+        ],
+        at + order * 150,
+        BURST_MS - order * 150,
+      );
+    }
+  }
+  for (let index = 0; index < (few ? 5 : 8); index += 1) {
+    const [turn, reach] = [random() * Math.PI * 2, radius * lerp(0.15, 0.9, random())];
+    const spark = fixedBox('season-spark', x + Math.cos(turn) * reach, y + Math.sin(turn) * reach, 4, 4);
+    spark.style.background = '#d6fff4';
+    spark.style.boxShadow = '0 0 6px 2px rgb(150 255 230 / 0.7)';
+    scene.append(spark);
+    animate(spark, [{ opacity: 0, transform: 'none' }, { opacity: 0.9, offset: 0.45 }, { opacity: 0, transform: `translateY(${(-radius * 0.25).toFixed(0)}px)` }], at + 250 + random() * 500, BURST_MS - 800, 'ease-in-out');
+  }
+}
+
+/**
+ * One torpedo: it lies on its ramp from `shows`, its propeller starts, and at `goes` it runs nose first along a bend to `to`,
+ * with bubbles behind it. Its box only moves; the drawing inside it turns to face the way it goes.
+ */
+function launch(scene: HTMLElement, from: Spot, to: Spot, side: 1 | -1, unit: number, shows: number, goes: number, random: Random): void {
+  const [, , wide, tall] = RACK.torpedo;
+  const box = fixedBox('season-prop sea-prop july-torpedo', from[0], from[1], wide * unit, tall * unit);
+  box.innerHTML = torpedoHtml();
+  scene.append(box);
+  const lean = (SLANT * Math.PI) / 180;
+  const far = Math.hypot(to[0] - from[0], to[1] - from[1]);
+  // It leaves along the ramp, and bends to where it bursts.
+  const bend: Spot = [from[0] + side * Math.sin(lean) * far * 0.5, from[1] - Math.cos(lean) * far * 0.5];
+  const tail = tall * unit * 0.56;
+  const bubbleAt = (x: number, y: number, at: number): void => {
+    const size = unit * lerp(12, 22, random());
+    const bubble = fixedBox('reef-bubble', x + (random() - 0.5) * 12 * unit, y, size, size);
+    scene.append(bubble);
+    animate(
+      bubble,
+      [{ opacity: 0, transform: 'scale(0.3)' }, { opacity: 0.9, transform: 'translateY(-4px) scale(1)', offset: 0.18 }, { opacity: 0, transform: `translate(${((random() - 0.5) * 16).toFixed(0)}px, ${(-lerp(26, 44, random())).toFixed(0)}px) scale(1.2)` }],
+      at,
+      1500,
+      'ease-out',
+    );
+  };
+  const steps = 10;
+  const path: Keyframe[] = [];
+  const turns: Keyframe[] = [];
+  for (let step = 0; step <= steps; step += 1) {
+    const offset = step / steps;
+    // It gathers speed.
+    const t = offset ** 1.5;
+    const x = (1 - t) ** 2 * from[0] + 2 * t * (1 - t) * bend[0] + t * t * to[0];
+    const y = (1 - t) ** 2 * from[1] + 2 * t * (1 - t) * bend[1] + t * t * to[1];
+    const [wayX, wayY] = [(1 - t) * (bend[0] - from[0]) + t * (to[0] - bend[0]), (1 - t) * (bend[1] - from[1]) + t * (to[1] - bend[1])];
+    const long = Math.hypot(wayX, wayY) || 1;
+    path.push({ transform: `translate(${(x - from[0]).toFixed(1)}px, ${(y - from[1]).toFixed(1)}px)`, offset });
+    turns.push({ transform: `rotate(${((Math.atan2(wayX, -wayY) * 180) / Math.PI).toFixed(1)}deg)`, offset });
+    if (step > 0 && step < steps) bubbleAt(x - (wayX / long) * tail, y - (wayY / long) * tail, goes + offset * RUN_MS);
+  }
+  // The propeller turns before it goes, and the first bubbles come from it.
+  for (let index = 0; index < 3; index += 1) bubbleAt(from[0] - side * Math.sin(lean) * tail, from[1] + Math.cos(lean) * tail, goes - 450 + index * 140);
+  animate(box.querySelector('img')!, [{ transform: 'scaleX(1)' }, { transform: 'scaleX(-1)' }, { transform: 'scaleX(1)' }], goes - 500, 220, 'linear', Math.ceil((RUN_MS + 500) / 220));
+  animate(box, path, goes, RUN_MS);
+  animate(box.firstElementChild!, turns, goes, RUN_MS);
+  const whole = goes + RUN_MS - shows;
+  animate(box, [{ opacity: 0 }, { opacity: 1, offset: 320 / whole }, { opacity: 1, offset: 1 - 70 / whole }, { opacity: 0 }], shows, whole);
+}
+
+/** Two ramps at the sides. Each sends two torpedoes, one after the other, and each torpedo ends in a burst. */
+function paradeTorpedoes(scene: HTMLElement, view: Size, floor: number, room: number, random: Random): void {
+  // As tall as the sea kit makes its own things: on a narrow page small enough to leave the sea folk their room.
+  const unit = Math.min(room * 0.42, (view.width * 0.34 * RACK.tall) / RACK.wide, 320) / RACK.tall;
+  const radius = clamp(Math.min(room * 0.19, view.width * 0.24), 36, 110);
+  const middle = Math.max(view.width * 0.12, (RACK.wide * unit) / 2 + 4);
+  // A place in a rack's box, on the page. The rack of the right side is the left one in a mirror.
+  const place = (side: 1 | -1, x: number, y: number): Spot => [(side === 1 ? middle : view.width - middle) + side * (x - RACK.wide / 2) * unit, floor - (RACK.tall - y) * unit];
+  for (const [index, side] of ([1, -1] as const).entries()) {
+    const [left, top, wide, tall] = RACK.ramp;
+    const [x, y] = place(side, left + wide / 2, top + tall / 2);
+    const ramp = fixedBox('season-prop sea-prop july-ramp', x, y, wide * unit, tall * unit);
+    ramp.innerHTML = seaArt('torpedo-cradle', side === 1 ? '' : 'transform:scaleX(-1)');
+    scene.append(ramp);
+    animate(ramp, [{ opacity: 0, transform: 'scale(0.4)' }, { opacity: 1, transform: 'scale(1.05)', offset: 0.7 }, { opacity: 1, transform: 'none' }], 100 + index * 120, 600, 'ease-out');
+  }
+  for (const [index, { side, high, bend, rings }] of SHOTS.entries()) {
+    const from = place(side, RACK.torpedo[0], RACK.torpedo[1]);
+    // Under the greeting, with room for the bubbles to drift up.
+    const y = Math.max(floor - room * high, floor - room + radius * 1.4);
+    const x = clamp(from[0] + side * ((from[1] - y) * Math.tan((SLANT * Math.PI) / 180) * 0.9 + view.width * bend), radius + 10, view.width - radius - 10);
+    const at = BURSTS[index]!;
+    // The first torpedo of a ramp is there from the start; the next one comes when the ramp is free.
+    launch(scene, from, [x, y], side, unit, index < 2 ? 100 + index * 120 : BURSTS[index - 2]! - RUN_MS + 700, at - RUN_MS, random);
+    bubbleBurst(scene, x, y, radius, rings, at, random, view.width < 520);
+  }
+}
+
 export function playJulySea(ctx: CelebrationContext, random: Random = Math.random): void {
   playUnderSea(ctx, {
     greeting: GREETING,
     words: 'is-july',
     hat: seaHat(STRIPED_HAT),
-    props: [
-      { html: ROCKET, at: 0.1, height: 0.5, wide: 0.375 },
-      { html: ROCKET, at: 0.91, height: 0.42, wide: 0.375 },
-    ],
-    drift: { count: 26, size: [7, 13], up: true, make: (index) => ({ className: 'sea-bead', color: COLORS[index % COLORS.length]! }) },
-    // Fireworks of bubbles: the sparks hang in the water.
-    more: ({ scene, view, floor, room }) => {
-      for (let index = 0; index < 6; index += 1) firework(scene, view.width * (0.16 + ((index * 3) % 6) * 0.136), floor - room * lerp(0.62, 0.86, random()), floor, clamp(room * 0.42, 50, 210), COLORS[index % COLORS.length]!, 1500 + index * 780);
-    },
-    sounds: [{ at: 1500, sound: 'pop' }, { at: 3060, sound: 'pop' }, { at: 4620, sound: 'pop' }],
+    drift: { count: 14, size: [6, 11], up: true, make: (index) => ({ className: 'sea-bead', color: COLORS[index % COLORS.length]! }) },
+    more: ({ scene, view, floor, room }) => paradeTorpedoes(scene, view, floor, room, random),
+    sounds: BURSTS.map((at): SoundCue => ({ at, sound: 'pop' })),
   }, random);
 }

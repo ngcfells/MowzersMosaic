@@ -7,7 +7,7 @@
 import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { CAT_FACES, catHeadSvg } from '../../ui/pets';
+import { CAT_FACES, catArm, catBentArm, catCoat, catGrip, elbowOf, heldFrames, sitShoulder, strokeSwings, type HeldArm, type Spot } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
 import {
   SITTING, WORDS_Y, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotBox, spotPlan, stand, svg,
@@ -23,19 +23,75 @@ const LINE = '#0f2b26';
 const HULLS = [['#c8302c', '#ffc83a'], ['#1f8a5c', '#ffd75e'], ['#2a5fb0', '#ffc83a']] as const;
 const BOAT_ASPECT = 84 / 220;
 
-/** A dragon boat to our right with a drummer and three paddlers, 220 x 84. Its `boat-paddle` groups pull. */
+/*
+ * The crew. A paddler is the sitting cat (50 x 64) made smaller; the boat's side hides it from the chest down, and only its
+ * arms come over the side. Both front paws are on the paddle, so it has no front leg beside them: the paw of the arm across
+ * the chest is on the grip at the top of the shaft, the other holds the shaft lower down. The paddle turns about a point
+ * between the two, and the arms bend at the elbow to stay with it. All of it in the cat's own numbers.
+ */
+const CREW = 0.68;
+const CREW_TOP = 21;
+const GRIP: Spot = [38.5, 31.5];
+const HOLD: Spot = [38.5, 48];
+const TURN: Spot = [38.5, 36.5];
+const TOP_ARM: HeldArm = { shoulder: sitShoulder(-1), elbow: elbowOf(sitShoulder(-1), GRIP, 12.6, 14.6, 1), paw: GRIP };
+const LOW_ARM: HeldArm = { shoulder: sitShoulder(1), elbow: elbowOf(sitShoulder(1), HOLD, 9.6, 8.2, -1), paw: HOLD };
+/** One stroke: pulled back through the water, lifted out, swung forward. */
+const PADDLING = heldFrames(TURN, strokeSwings(26, 3.2), [TOP_ARM, LOW_ARM]);
+/** The drummer's arms, each with its stick: the shoulder's side, the paw, and where the stick meets the skin. */
+const STICKS: readonly [1 | -1, Spot, Spot][] = [[1, [41, 40.5], [47.6, 45.6]], [-1, [30.5, 43], [41.6, 46.4]]];
+
+/** A paddler's body in its vest and headband, and, to go over the boat's side, its arms on the paddle (`boat-paddle`, `boat-arm-top`, `boat-arm-low`). */
+function paddler(paint: number, hull: string, trim: string): { body: string; arms: string } {
+  const coat = catCoat(paint);
+  const vest = `<path d="M15 30.5 C11.4 36 9.4 43 9 51 H41 C40.6 43 38.6 36 35 30.5 C31 33.8 19 33.8 15 30.5 Z" fill="${trim}" stroke="${LINE}" stroke-width="2" stroke-linejoin="round"/>`;
+  const band = `<path d="M8.5 15.5 C17.5 9.5 32.5 9.5 41.5 15.5" fill="none" stroke="${hull}" stroke-width="5.2"/>`;
+  const paws = (draw: typeof catArm) => draw(coat, TOP_ARM.elbow, GRIP, { only: 'paw' }) + draw(coat, LOW_ARM.elbow, HOLD, { only: 'paw' });
+  return {
+    body: dressedCat(paint, band, 'happy', 'up', { front: 'none', tail: false, under: vest }),
+    arms:
+      catBentArm(coat, TOP_ARM.shoulder, TOP_ARM.elbow, GRIP, 'boat-arm-top') +
+      catBentArm(coat, LOW_ARM.shoulder, LOW_ARM.elbow, HOLD, 'boat-arm-low') +
+      `<g class="boat-paddle" style="transform-origin:${TURN[0]}px ${TURN[1]}px">${paws(catArm)}` +
+      '<path d="M38.5 30 V68" stroke="#6b431c" stroke-width="4.4" stroke-linecap="round"/><path d="M35.6 29.6 H41.4" stroke="#6b431c" stroke-width="4.4" stroke-linecap="round"/>' +
+      `<path d="M35 63 H42 L43.4 87 H33.6 Z" fill="#c98d4a" stroke="#6b431c" stroke-width="2" stroke-linejoin="round"/>${paws(catGrip)}</g>`,
+  };
+}
+
+/** The drummer at the stern: its body, and its arms with a stick in each paw (`boat-drum-arm`), to go over the drum. */
+function drummer(paint: number): { body: string; arms: string } {
+  const coat = catCoat(paint);
+  const arms = STICKS.map(([side, paw, tip]) => {
+    const shoulder = sitShoulder(side);
+    const along = Math.hypot(tip[0] - paw[0], tip[1] - paw[1]);
+    const end: Spot = [paw[0] - ((tip[0] - paw[0]) / along) * 4.4, paw[1] - ((tip[1] - paw[1]) / along) * 4.4];
+    return (
+      `<g class="boat-drum-arm" style="transform-origin:${shoulder[0]}px ${shoulder[1]}px">${catArm(coat, shoulder, paw)}` +
+      `<path d="M${end[0].toFixed(1)} ${end[1].toFixed(1)} L${tip[0]} ${tip[1]}" stroke="#6b431c" stroke-width="2.6" stroke-linecap="round"/><circle cx="${tip[0]}" cy="${tip[1]}" r="2.3" fill="#d1303a" stroke="${LINE}" stroke-width="1"/>` +
+      `${catGrip(coat, shoulder, paw)}</g>`
+    );
+  });
+  return { body: dressedCat(paint, '', 'happy', 'up', { front: 'none' }), arms: arms.join('') };
+}
+
+/**
+ * A dragon boat to our right with a drummer and three paddlers, 220 x 84. `pull` makes the paddlers pull together and the
+ * drummer beat the time.
+ */
 function boatSvg(paint: number, look = 0): string {
   const [hull, trim] = HULLS[look % 3]!;
-  const head = (x: number, coat: number) => `<svg x="${x}" y="22" width="26" height="26" overflow="visible">${catHeadSvg(coat, 'happy')}</svg><path d="M${x + 4} 46 C${x + 4} 40 ${x + 22} 40 ${x + 22} 46 V56 H${x + 4} Z" fill="${trim}" stroke="${LINE}" stroke-width="1.6"/><path d="M${x + 2} 32 C${x + 8} 28 ${x + 18} 28 ${x + 24} 32" fill="none" stroke="${hull}" stroke-width="3.6"/>`;
-  const paddle = (x: number) => `<g class="boat-paddle" style="transform-origin:${x}px 46px"><path d="M${x} 44 L${x - 9} 76" stroke="#6b431c" stroke-width="3.2" stroke-linecap="round"/><path d="M${x - 11} 66 L${x - 4} 68 L${x - 8} 82 L${x - 15} 80 Z" fill="#c98d4a" stroke="#6b431c" stroke-width="1.4"/></g>`;
+  const seat = (x: number, inside: string) => `<svg x="${x - 4}" y="${CREW_TOP}" width="${50 * CREW}" height="${(64 * CREW).toFixed(2)}" viewBox="0 0 50 64" overflow="visible">${inside}</svg>`;
+  const crew = [52, 82, 112].map((x, index) => ({ x, ...paddler(paint + index * 2, hull, trim) }));
+  const drum = drummer(paint + 5);
+  const stern = (inside: string) => `<svg x="24" y="14" width="28" height="36" viewBox="0 0 50 64" overflow="visible">${inside}</svg>`;
   const scales = Array.from({ length: 9 }, (_, index) => `<path d="M${32 + index * 15} 60 a7.5 7 0 0 0 15 0" fill="none" stroke="${trim}" stroke-width="2.2"/>`).join('');
   return svg(
     '0 0 220 84',
-    `${head(52, paint)}${head(82, paint + 2)}${head(112, paint + 4)}<svg x="24" y="14" width="28" height="36" viewBox="0 0 50 64" overflow="visible">${dressedCat(paint + 5, '')}</svg><path d="M44 40 H56 V54 H44 Z" fill="#c8302c" stroke="${LINE}" stroke-width="1.6"/><ellipse cx="50" cy="40" rx="6" ry="2.6" fill="#fff3d6" stroke="${LINE}" stroke-width="1.4"/>` +
+    `${crew.map(({ x, body }) => seat(x, body)).join('')}${stern(drum.body)}<path d="M44 40 H56 V54 H44 Z" fill="#c8302c" stroke="${LINE}" stroke-width="1.6"/><ellipse cx="50" cy="40" rx="6" ry="2.6" fill="#fff3d6" stroke="${LINE}" stroke-width="1.4"/>${stern(drum.arms)}` +
       `<path d="M4 42 C10 56 18 54 30 54 H164 C176 54 178 46 180 38 L196 46 C194 64 182 74 164 74 H40 C20 74 8 62 4 42 Z" fill="${hull}" stroke="${LINE}" stroke-width="2.2" stroke-linejoin="round"/>${scales}<path d="M4 42 C-2 34 0 22 8 18 C8 26 14 28 12 36 C18 32 20 40 16 46 Z" fill="${trim}" stroke="${LINE}" stroke-width="1.8" stroke-linejoin="round"/>` +
       // The dragon's head at the bow.
       `<path d="M178 44 C174 26 182 14 196 14 C206 14 212 20 218 22 C220 27 216 31 210 31 C214 34 210 40 202 38 C198 42 196 48 196 52 Z" fill="${hull}" stroke="${LINE}" stroke-width="2.2" stroke-linejoin="round"/><path d="M186 16 C180 10 180 4 184 0 C186 6 192 8 194 13 Z M176 26 C168 24 166 18 168 12 C172 18 178 18 181 21 Z M176 36 C168 36 164 32 164 26 C170 30 174 28 178 30 Z" fill="${trim}" stroke="${LINE}" stroke-width="1.6" stroke-linejoin="round"/><path d="M202 38 C205 36 208 33 210 31 L218 30" fill="none" stroke="#fff6e6" stroke-width="2"/><circle cx="199" cy="22" r="4.4" fill="#ffffff" stroke="${LINE}" stroke-width="1.6"/><circle cx="200.5" cy="22" r="2" fill="${LINE}"/>` +
-      paddle(78) + paddle(108) + paddle(138),
+      crew.map(({ x, arms }) => seat(x, arms)).join(''),
   );
 }
 
@@ -43,11 +99,31 @@ const DRUM = svg('0 0 80 80', `<path d="M8 26 C4 40 4 50 10 64 C24 76 56 76 70 6
 
 export function planRace(stage: SceneStage, random: Random = Math.random, variant: RaceVariant = 'race'): RacePlan {
   if (variant === 'drums') return spotPlan(stage, random, variant, { count: 11, per: 6, reach: 2.7, wait: 380 }, 'drum-low');
-  return crossingPlan(stage, random, variant, { aspect: BOAT_ASPECT, widest: 0.8, ms: 2300, every: 1900 }, ({ enterAt, exitAt }) => [0.12, 0.27, 0.42, 0.57, 0.72].map((share, index): SoundCue => ({ at: lerp(enterAt, exitAt, share), sound: index % 2 === 0 ? 'drum-low' : 'oar' })), 0.48);
+  // A drum beat and the splash of the paddles by turns: five sounds, the first a drum.
+  return crossingPlan(stage, random, variant, { aspect: BOAT_ASPECT, widest: 0.8, ms: 2300, every: 1900 }, ({ enterAt, exitAt }) => [0, 0.5, 1, 1.5, 2].map((beat, index): SoundCue => ({ at: lerp(enterAt, exitAt, RACE_FIRST + beat * RACE_BEAT), sound: index % 2 === 0 ? 'drum-low' : 'oar' })), 0.48);
 }
 
-function pull(box: Element, from: number, ms: number, beat = 460): void {
-  for (const paddle of box.querySelectorAll('.boat-paddle')) animate(paddle, [{ transform: 'rotate(-24deg)' }, { transform: 'rotate(26deg)' }, { transform: 'rotate(-24deg)' }], from, beat, 'ease-in-out', Math.ceil(ms / beat));
+/** In the race the first drum beat comes at this share of a boat's way over the board, and the next ones this far apart. */
+const RACE_FIRST = 0.12;
+const RACE_BEAT = 0.3;
+
+/**
+ * The crew at work from `from`, the first drum beat, for `times` strokes of `beat` each. Every stroke begins on a beat:
+ * the drummer's near stick comes down and all the paddles catch the water together. Until then they are held ready.
+ */
+function pull(box: Element, from: number, beat: number, times: number): void {
+  const run = (selector: string, frames: Keyframe[]) => {
+    for (const each of box.querySelectorAll(selector)) animate(each, frames, from, beat, 'linear', times);
+  };
+  run('.boat-paddle', PADDLING.thing);
+  for (const [index, arm] of ['.boat-arm-top', '.boat-arm-low'].entries()) {
+    run(arm, PADDLING.arms[index]!.upper);
+    run(`${arm} > .pet-forearm`, PADDLING.arms[index]!.fore);
+  }
+  const sticks = [...box.querySelectorAll('.boat-drum-arm')];
+  // The near stick on the beat, the other half way to the next.
+  if (sticks[0]) animate(sticks[0], [{ rotate: '0deg', easing: 'ease-out' }, { rotate: '-20deg', offset: 0.35 }, { rotate: '-20deg', offset: 0.72, easing: 'ease-in' }, { rotate: '0deg' }], from, beat, 'linear', times);
+  if (sticks[1]) animate(sticks[1], [{ rotate: '-16deg' }, { rotate: '-16deg', offset: 0.24, easing: 'ease-in' }, { rotate: '0deg', offset: 0.5, easing: 'ease-out' }, { rotate: '-16deg', offset: 0.84 }, { rotate: '-16deg' }], from, beat, 'linear', times);
 }
 
 export function playRace(layer: HTMLElement, plan: RacePlan, stage: SceneStage, cells: readonly HTMLElement[]): Set<HTMLElement> {
@@ -64,7 +140,7 @@ export function playRace(layer: HTMLElement, plan: RacePlan, stage: SceneStage, 
   for (const [turn, pass] of plan.passes.entries()) {
     const span = pass.exitAt - pass.enterAt;
     const box = passBox(layer, pass, 'dragon-boat', boatSvg(plan.paint + turn, turn), 5, 0.02);
-    pull(box, pass.enterAt, span);
+    pull(box, lerp(pass.enterAt, pass.exitAt, RACE_FIRST), span * RACE_BEAT, Math.ceil((1 - RACE_FIRST) / RACE_BEAT));
     // Spray at the bow.
     for (let index = 0; index < 16; index += 1) {
       const share = lerp(0.05, 0.85, index / 15);
@@ -80,6 +156,9 @@ export function playRace(layer: HTMLElement, plan: RacePlan, stage: SceneStage, 
 /* ---------- The wins ---------- */
 
 export const FINISH_MS = 7800;
+/** The drum of the finish: its first beat, and the time from beat to beat. */
+const FINISH_FIRST = 600;
+const FINISH_BEAT = 470;
 export const PARCELS_MS = 7800;
 const GREETING = 'Happy Dragon Boat Festival!';
 
@@ -125,11 +204,12 @@ export function playFinish(ctx: CelebrationContext, random: Random = Math.random
       // They come on, hang in the middle for the look of it, and shoot over the line.
       animate(boat, [{ transform: `translateX(${from.toFixed(0)}px)`, easing: 'ease-out' }, { transform: `translateX(${lerp(from, to, 0.42 + index * 0.05).toFixed(0)}px)`, offset: 0.45, easing: 'ease-in-out' }, { transform: `translateX(${lerp(from, to, 0.56 + index * 0.06).toFixed(0)}px)`, offset: 0.72, easing: 'ease-in' }, { transform: `translateX(${to.toFixed(0)}px)` }], at, ms);
       animate(boat.firstElementChild!, [{ rotate: '-1.2deg' }, { rotate: '1.2deg' }, { rotate: '-1.2deg' }], at, 900 + index * 80, 'ease-in-out', 8);
-      pull(boat, at, ms, 520);
+      // One drum for all three boats, and a stroke to every beat of it.
+      pull(boat, FINISH_FIRST, FINISH_BEAT, Math.ceil((at + ms - FINISH_FIRST) / FINISH_BEAT));
     }
     fall(scene, floor, random, { count: clamp(Math.round(view.width / 18), 18, 60), size: [5, 9], from: 3800, to: 5500, ms: 2000 }, (index) => ({ className: 'race-paper', color: ['#c8302c', '#ffc83a', '#1f8a5c', '#ffffff'][index % 4]! }));
     showWords(scene, WORDS_Y, GREETING, '', 2100, FINISH_MS - 300, 'is-dragon-boat');
-    return Array.from({ length: 13 }, (_, beat): SoundCue => ({ at: 600 + beat * 470, sound: beat % 4 === 3 ? 'splash' : 'drum-low' }));
+    return Array.from({ length: 13 }, (_, beat): SoundCue => ({ at: FINISH_FIRST + beat * FINISH_BEAT, sound: beat % 4 === 3 ? 'splash' : 'drum-low' }));
   });
 }
 

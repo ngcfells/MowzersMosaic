@@ -478,6 +478,8 @@ export interface SitPose {
    * left out is for the caller to draw as an arm (`catArm`), so the cat keeps four limbs.
    */
   front?: 'both' | 'left' | 'right' | 'none';
+  /** `false` leaves the tail out, for a cat behind something that the tail's curl would show over. */
+  tail?: boolean;
   /** Shapes that go under the chin: over the chest and behind the face. */
   under?: string;
 }
@@ -515,8 +517,10 @@ export function catSitSvg(
   const front = pose?.front ?? 'both';
   return (
     '<svg viewBox="0 0 50 64" aria-hidden="true" focusable="false">' +
-    `<path d="M38 60 C50 60 50 46 44 42" fill="none" stroke="${coat.line}" stroke-width="6" stroke-linecap="round"/>` +
-    `<path d="M38 60 C50 60 50 46 44 42" fill="none" stroke="${coat.fur}" stroke-width="3.8" stroke-linecap="round"/>` +
+    (pose?.tail === false
+      ? ''
+      : `<path d="M38 60 C50 60 50 46 44 42" fill="none" stroke="${coat.line}" stroke-width="6" stroke-linecap="round"/>` +
+        `<path d="M38 60 C50 60 50 46 44 42" fill="none" stroke="${coat.fur}" stroke-width="3.8" stroke-linecap="round"/>`) +
     `<path d="M14 30 C8 40 6 52 9 60 C12 63 38 63 41 60 C44 52 42 40 36 30 Z" fill="${coat.fur}" ${line}/>` +
     haunch(-1) +
     haunch(1) +
@@ -550,6 +554,8 @@ export interface ArmLook {
    * under the paw, so the two stay joined when one moves a little against the other.
    */
   only?: 'limb' | 'paw';
+  /** Half the width where the limb starts and where it ends, for one half of an arm that bends (`catBentArm`). */
+  taper?: readonly [number, number];
 }
 
 /** The parts of one arm as path text: down one side, round the end, up the other and over the top; the paw, its toes, its far half. */
@@ -573,7 +579,8 @@ function armShape(shoulder: Spot, paw: Spot, look: ArmLook) {
   const bend = unit(upper[0] + fore[0], upper[1] + fore[1]);
   // Half the width at the shoulder, the elbow and the wrist (a sleeve is a little wider), and the paw's half length and width.
   const wide = look.sleeve ? 0.3 : 0;
-  const [atShoulder, atElbow, atWrist, long, across] = [4 + wide, 3.3 + wide, 2.6 + wide, 4, 3.8];
+  const [first, last] = look.taper ?? [4, 2.6];
+  const [atShoulder, atElbow, atWrist, long, across] = [first + wide, (look.taper ? (first + last) / 2 : 3.3) + wide, last + wide, 4, 3.8];
   // The limb ends where the paw's outline takes over; a sleeve a little before; a limb alone at the middle of the paw.
   const heel = look.only === 'limb' ? (look.sleeve ? 2.2 : 0) : long * Math.sqrt(1 - (2.6 / across) ** 2) + (look.sleeve ? 0.9 : 0);
   const wrist: Spot = [px - fore[0] * heel, py - fore[1] * heel];
@@ -660,6 +667,112 @@ export type Reach = readonly [side: 1 | -1, paw: Spot, elbow?: Spot];
 export function catHold(coat: FaceCoat, thing: string, arms: readonly Reach[], look: ArmLook = {}): string {
   const each = (draw: typeof catArm) => arms.map(([side, paw, elbow]) => draw(coat, sitShoulder(side), paw, { ...look, elbow })).join('');
   return each(catArm) + thing + each(catGrip);
+}
+
+/* ---------- Arms that bend, for what is held and moves: a paddle, an oar ---------- */
+
+/** The half widths of an arm at the shoulder, the elbow and the wrist. */
+const ARM_WIDE = [4, 3.3, 2.6] as const;
+
+const turnOf = (from: Spot, to: Spot): number => Math.atan2(to[1] - from[1], to[0] - from[0]);
+const far = (from: Spot, to: Spot): number => Math.hypot(to[0] - from[0], to[1] - from[1]);
+const degrees = (angle: number): number => {
+  const turn = ((((angle * 180) / Math.PI + 180) % 360) + 360) % 360 - 180;
+  return Math.abs(turn) < 1e-9 ? 0 : turn;
+};
+
+/**
+ * Where the elbow is, for an upper arm and a forearm of these lengths between `shoulder` and `paw`. `side` 1 puts it on
+ * the right of the way from shoulder to paw (for an arm that points down: on our left), -1 on the left of it.
+ */
+export function elbowOf(shoulder: Spot, paw: Spot, upper: number, fore: number, side: 1 | -1 = 1): Spot {
+  const reach = Math.min(Math.max(far(shoulder, paw), Math.abs(upper - fore) + 1e-6), upper + fore - 1e-6);
+  const open = Math.acos((upper * upper + reach * reach - fore * fore) / (2 * upper * reach));
+  const way = turnOf(shoulder, paw) + side * open;
+  return [shoulder[0] + upper * Math.cos(way), shoulder[1] + upper * Math.sin(way)];
+}
+
+/**
+ * An arm of the sitting cat in two halves that bend at the elbow: the upper arm turns at the shoulder (the group with
+ * `className`), and the forearm at the elbow (the `pet-forearm` group inside it). Limbs only: the paw is drawn with what it
+ * holds (`catArm` with `only: 'paw'` from the elbow, and `catGrip` over the thing), and `heldFrames` says how the halves
+ * turn to stay with it.
+ */
+export function catBentArm(coat: FaceCoat, shoulder: Spot, elbow: Spot, paw: Spot, className: string, look: ArmLook = {}): string {
+  const half = (from: Spot, to: Spot, taper: readonly [number, number]) =>
+    catArm(coat, from, to, { ...look, only: 'limb', elbow: [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2], taper });
+  const origin = ([x, y]: Spot) => `style="transform-origin:${n(x)}px ${n(y)}px"`;
+  const line = look.sleeve?.line ?? coat.line;
+  const fill = look.sleeve?.fill ?? coat.fur;
+  // The joint: a round of the limb's color with its outline, under both halves, so that the bend has no gap.
+  const joint = `<circle cx="${n(elbow[0])}" cy="${n(elbow[1])}" r="${ARM_WIDE[1] + (look.sleeve ? 0.3 : 0)}" fill="${look.far ? mixHex(fill, coat.line, 0.22) : fill}" stroke="${line}" stroke-width="1.6"/>`;
+  return (
+    `<g class="${className}" ${origin(shoulder)}>${joint}${half(shoulder, elbow, [ARM_WIDE[0], ARM_WIDE[1]])}` +
+    `<g class="pet-forearm" ${origin(elbow)}>${half(elbow, paw, [ARM_WIDE[1], ARM_WIDE[2]])}</g></g>`
+  );
+}
+
+/**
+ * How far the halves of a bent arm turn for its paw to be at `to`, in degrees: the upper arm about the shoulder, and
+ * the forearm about the elbow on top of that. The elbow stays on the side it is drawn on. A place out of reach gets
+ * the arm stretched toward it.
+ */
+export function armTurns(shoulder: Spot, elbow: Spot, paw: Spot, to: Spot): { upper: number; fore: number } {
+  const [upper, fore] = [far(shoulder, elbow), far(elbow, paw)];
+  const cross = (paw[0] - shoulder[0]) * (elbow[1] - shoulder[1]) - (paw[1] - shoulder[1]) * (elbow[0] - shoulder[0]);
+  const now = elbowOf(shoulder, to, upper, fore, cross < 0 ? -1 : 1);
+  const turned = turnOf(shoulder, now) - turnOf(shoulder, elbow);
+  return { upper: degrees(turned), fore: degrees(turnOf(now, to) - turnOf(elbow, paw) - turned) };
+}
+
+/** One moment of something held that swings: turned by `turn` degrees about its pivot (clockwise as we see it), and lifted by `lift`. */
+export interface Swing {
+  turn: number;
+  lift?: number;
+}
+
+/** Where a point of the thing is at that moment. */
+export function swung(pivot: Spot, point: Spot, { turn, lift = 0 }: Swing): Spot {
+  const angle = (turn * Math.PI) / 180;
+  const [dx, dy] = [point[0] - pivot[0], point[1] - pivot[1]];
+  return [pivot[0] + dx * Math.cos(angle) - dy * Math.sin(angle), pivot[1] + dx * Math.sin(angle) + dy * Math.cos(angle) - lift];
+}
+
+/**
+ * One stroke of a paddle or an oar as moments, from the catch: the blade is pulled back through the water (the turn goes
+ * from `-reach` to `reach`), then it is lifted out by `lift` and swung forward again, which takes the smaller part of the time.
+ */
+export function strokeSwings(reach: number, lift: number, steps = 20, pull = 0.55): Swing[] {
+  const ease = (share: number) => (1 - Math.cos(Math.PI * share)) / 2;
+  return Array.from({ length: steps + 1 }, (_, step) => {
+    const share = step / steps;
+    if (share <= pull) return { turn: -reach + 2 * reach * ease(share / pull), lift: 0 };
+    const back = (share - pull) / (1 - pull);
+    return { turn: reach - 2 * reach * ease(back), lift: Math.sin(Math.PI * back) * lift };
+  });
+}
+
+/** A bent arm whose paw is on something that swings: where it is drawn. */
+export interface HeldArm {
+  shoulder: Spot;
+  elbow: Spot;
+  paw: Spot;
+}
+
+/**
+ * Keyframes for something held that swings about `pivot` through `moments`, and for the bent arms whose paws are on it:
+ * the thing's own (its `transform-origin` has to be the pivot), and for each arm its upper half's and its forearm's.
+ * All have the same number of frames, to run side by side.
+ */
+export function heldFrames(pivot: Spot, moments: readonly Swing[], arms: readonly HeldArm[]): { thing: Keyframe[]; arms: { upper: Keyframe[]; fore: Keyframe[] }[] } {
+  const turn = (by: number): Keyframe => ({ transform: `rotate(${n(by)}deg)` });
+  return {
+    thing: moments.map(({ turn: by, lift = 0 }) => ({ transform: `translateY(${n(-lift)}px) rotate(${n(by)}deg)` })),
+    arms: arms.map(({ shoulder, elbow, paw }) => {
+      const turns = moments.map((moment) => armTurns(shoulder, elbow, paw, swung(pivot, paw, moment)));
+      return { upper: turns.map(({ upper }) => turn(upper)), fore: turns.map(({ fore }) => turn(fore)) };
+    }),
+  };
 }
 
 /** A round robot vacuum seen from the side, with a little light and wheels: 100 x 34. */

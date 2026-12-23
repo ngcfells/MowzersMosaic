@@ -9,6 +9,7 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catArm, catCoat, catGrip, sitShoulder, type Spot } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
+import { seaPile, standStill } from '../../ui/sea-art';
 import {
   SITTING, WORDS_Y, crossingPlan, dressedCat, fall, march, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, stand, svg, swing,
   type Random, type ScenePlan,
@@ -16,6 +17,7 @@ import {
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
 import { leaf, pumpkin } from './drawings';
+import { driftFallSea } from './fall-sea';
 
 export type LeafVariant = ShuffleVariant<'leaf-pile'>;
 export type LeafPlan = ScenePlan<LeafVariant>;
@@ -210,8 +212,16 @@ export function playFallSea(ctx: CelebrationContext, random: Random = Math.rando
     greeting: GREETING,
     words: 'is-fall',
     hat: BOBBLE_HAT,
-    props: [{ html: pumpkin(), at: 0.1, height: 0.27, wide: 1.2 }, { html: pumpkin(), at: 0.37, height: 0.17, wide: 1.2 }, { html: pumpkin(), at: 0.9, height: 0.23, wide: 1.2 }],
-    drift: { count: 24, size: [15, 26], make: (index) => ({ className: 'fall-leaf', html: leaf(index) }) },
+    // Pumpkins of the sea, piled as they are at a door in fall, and weed in fall colors in place of the leaves.
+    more: ({ scene, view, floor, room }) => {
+      standStill(scene, view, floor, room, [
+        seaPile([{ name: 'pumpkin-brain' }, { name: 'pumpkin-sponge', scale: 0.72 }, { name: 'pumpkin-urchin', scale: 0.58 }], 0.11, 0.5),
+        seaPile([{ name: 'sea-pillar', scale: 0.75 }, { name: 'pumpkin-anemone', scale: 0.85 }], 0.37, 0.42),
+        seaPile([{ name: 'sea-pillar', scale: 0.5 }, { name: 'pumpkin-sponge', scale: 0.8 }], 0.66, 0.36),
+        seaPile([{ name: 'pumpkin-cups', scale: 1.05 }, { name: 'pumpkin-brain', scale: 0.62 }, { name: 'pumpkin-urchin', scale: 0.5 }], 0.9, 0.46),
+      ]);
+      driftFallSea(scene, view, floor, room, random);
+    },
     sounds: [{ at: 1500, sound: 'gust' }, { at: 4000, sound: 'gust' }],
   }, random);
 }

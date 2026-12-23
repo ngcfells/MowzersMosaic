@@ -212,12 +212,18 @@ const wing = (fill: string) =>
   `<path d="M42 27 C40 10 28 -6 8 -14 C9 -8 11 -4 14 -1 C9 -2 6 -2 3 -1 C6 5 10 9 15 11 C11 12 9 13 7 15 C16 24 30 29 42 27 Z" fill="${fill}" stroke="#8a7f94" stroke-width="1.6" stroke-linejoin="round"/>` +
   '<path d="M14 -1 C22 4 28 10 32 17 M15 11 C21 13 26 16 30 20" fill="none" stroke="#b9b0c4" stroke-width="1.3" stroke-linecap="round"/></svg>';
 
-/** The bow, its string at rest. */
+/**
+ * The bow in the cat's paws, its string at rest, and an arrow on the string (`cupid-nock`: it is gone for a moment after
+ * each shot). The far front paw is on the grip, in the middle of the bow; the near one is on the string, at the arrow's end.
+ */
 const BOW_SVG =
-  '<svg viewBox="0 0 100 60" aria-hidden="true" focusable="false">' +
+  '<svg viewBox="0 0 100 60" aria-hidden="true" focusable="false"><g transform="translate(-4 -1)">' +
   '<path d="M87 22 L87 54" stroke="#fff6e6" stroke-width="1.2"/>' +
+  '<g class="cupid-nock"><path d="M84 38 H104 M86 38 l-2.6 -2.4 M86 38 l-2.6 2.4 M89 38 l-2.6 -2.4 M89 38 l-2.6 2.4" fill="none" stroke="#6b3a16" stroke-width="1.9" stroke-linecap="round"/>' +
+  '<path d="M86 38 H103" fill="none" stroke="#e0ab62" stroke-width="0.9" stroke-linecap="round"/>' +
+  '<path d="M109 38 C105.4 35 103.4 33.6 102 33.6 C100.4 33.6 99.4 34.8 99.4 36 C99.4 36.9 99.9 37.6 100.8 38 C99.9 38.4 99.4 39.1 99.4 40 C99.4 41.2 100.4 42.4 102 42.4 C103.4 42.4 105.4 41 109 38 Z" fill="#e5325f" stroke="#7a1030" stroke-width="1.2" stroke-linejoin="round"/></g>' +
   '<path d="M85 20 C89 22 88 27 92 31 C96 35 96 41 92 45 C88 49 89 54 85 56" fill="none" stroke="#7a1030" stroke-width="4.4" stroke-linecap="round"/>' +
-  '<path d="M85 20 C89 22 88 27 92 31 C96 35 96 41 92 45 C88 49 89 54 85 56" fill="none" stroke="#f3a6ba" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  '<path d="M85 20 C89 22 88 27 92 31 C96 35 96 41 92 45 C88 49 89 54 85 56" fill="none" stroke="#f3a6ba" stroke-width="2.2" stroke-linecap="round"/></g></svg>';
 
 function cupidElement(cupid: Cupid): HTMLElement {
   const box = fixedBox('cupid', 0, 0, cupid.width, cupid.width * CAT_ASPECT);
@@ -230,11 +236,12 @@ function cupidElement(cupid: Cupid): HTMLElement {
   const facing = part('cupid-way', '');
   const body = part('cupid-body', '');
   const cat = part('cupid-part', catSideSvg(cupid.paint));
-  body.append(part('cupid-part cupid-wing is-far', wing('#e9e2f1')), cat, part('cupid-part cupid-wing', wing('#ffffff')), part('cupid-part cupid-bow', BOW_SVG));
+  // The bow is behind the cat, so that the paws lie over it.
+  body.append(part('cupid-part cupid-wing is-far', wing('#e9e2f1')), part('cupid-part cupid-bow', BOW_SVG), cat, part('cupid-part cupid-wing', wing('#ffffff')));
   facing.append(body);
   box.append(facing);
-  // Its hind legs trail, and its front paws hold the bow.
-  for (const [index, turn] of [38, -72, 30, -80].entries()) {
+  // Its hind legs trail, and its front paws hold the bow: the far one its grip, the near one the string and the arrow.
+  for (const [index, turn] of [38, -80, 30, -84].entries()) {
     const leg = cat.querySelectorAll<SVGElement>('.pet-leg')[index];
     if (leg) leg.style.rotate = `${turn}deg`;
   }
@@ -302,6 +309,9 @@ export function playCupid(layer: HTMLElement, plan: CupidPlan, stage: SceneStage
     for (const at of bow ? cupid.shots : []) {
       // Drawn back, and a jump forward as the arrow goes.
       animate(bow!, [{ translate: '0 0' }, { translate: '-4% 0', offset: 0.65 }, { translate: '5% 0', offset: 0.75 }, { translate: '0 0' }], at - DRAW_MS, DRAW_MS / 0.7, 'ease-out', 1, 'none');
+      // The arrow on the string is the one that goes; the next is there soon after.
+      const nock = bow!.querySelector('.cupid-nock');
+      if (nock) animate(nock, [{ opacity: 0 }, { opacity: 0, offset: 0.75 }, { opacity: 1 }], at, 460, 'linear', 1, 'none');
     }
   }
   return taken;
