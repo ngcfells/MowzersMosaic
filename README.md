@@ -9,3 +9,5 @@ The tracks that came with the seasons of Mowzer’s Mosaic, for devices that can
 - Deck the Halls B by Kevin MacLeod, https://incompetech.com
 - Folk Round by Kevin MacLeod, https://incompetech.com
 - There is Romance by Kevin MacLeod, https://incompetech.com
+- Fife and Drum by Kevin MacLeod, https://incompetech.com
+- Americana by Kevin MacLeod, https://incompetech.com
