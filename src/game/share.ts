@@ -20,23 +20,8 @@ export { dailySeed } from './daily-frozen';
  */
 const VERSION = 1;
 const HEADER_BYTES = 16;
-/**
- * The difficulty byte is an index into this list. The order is part of the
- * code format: old links keep their numbers, and new sizes are only added at
- * the end.
- */
-const DIFFICULTIES: readonly DifficultyId[] = [
-  'gentle',
-  'easy',
-  'medium',
-  'hard',
-  'expert',
-  'master',
-  'custom',
-  'small',
-  'large',
-  'extra-large',
-];
+/** The difficulty byte is an index into this list, so its order is part of the code format: add only at the end. */
+const DIFFICULTIES: readonly DifficultyId[] = ['custom', 'small', 'medium', 'large', 'extra-large'];
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const BASE64_VALUES = new Map<string, number>();
 for (let index = 0; index < ALPHABET.length; index += 1) {

@@ -19,7 +19,7 @@ function puzzle(width = 5, height = 5): Puzzle {
     clues: new Array<number>(size).fill(-1),
     solution: new Array<number>(size).fill(0),
     seed: 1,
-    difficulty: 'gentle',
+    difficulty: 'custom',
     clueRatio: 0.3,
     generatedAt: 0,
   };
@@ -43,12 +43,10 @@ describe('tap fills, hold clears', () => {
     expect(desiredStateForHold(CELL_UNKNOWN, 'cycle')).toBe(CELL_FILLED);
   });
 
-  it('moves old saves from the cycle default to the new default once', () => {
-    expect(sanitizeSettings({ tapAction: 'cycle' }).tapAction).toBe('natural');
+  it('keeps the chosen tap action, and starts on tap fills, hold clears', () => {
     expect(sanitizeSettings({}).tapAction).toBe('natural');
     expect(sanitizeSettings({ tapAction: 'fill' }).tapAction).toBe('fill');
-    // Chosen after the change: kept.
-    expect(sanitizeSettings({ tapAction: 'cycle', tapRules: 2 }).tapAction).toBe('cycle');
+    expect(sanitizeSettings({ tapAction: 'cycle' }).tapAction).toBe('cycle');
   });
 });
 
@@ -189,10 +187,9 @@ describe('saved play history', () => {
     expect(saved?.play).toEqual({ history: [], future: [], bookmark: null });
   });
 
-  it('keeps play statistics and marks old saves as untracked', () => {
+  it('keeps play statistics, and counts a missing one as none', () => {
     const game = new GameState(puzzle());
     saveGame(game.puzzle, game.cells, 0, {
-      timerTracked: true,
       scoreSaved: false,
       hintsUsed: 2,
       checksUsed: 1,
@@ -204,7 +201,6 @@ describe('saved play history', () => {
     expect(saved.checksUsed).toBe(1);
     expect(saved.mistakes).toBe(3);
     expect(saved.moves).toBe(40);
-    expect(saved.statsTracked).toBe(true);
 
     const raw = JSON.parse(localStorage.getItem('mosaic-plus-game-v1')!);
     delete raw.hintsUsed;
@@ -213,7 +209,6 @@ describe('saved play history', () => {
     delete raw.moves;
     localStorage.setItem('mosaic-plus-game-v1', JSON.stringify(raw));
     const old = loadGame()!;
-    expect(old.statsTracked).toBe(false);
     expect(old.hintsUsed).toBe(0);
     expect(old.moves).toBe(0);
   });

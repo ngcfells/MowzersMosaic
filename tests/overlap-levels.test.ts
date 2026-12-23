@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { requiredOverlaps } from '../scripts/audit/required';
 import { findNextHint } from '../src/game/hint';
-import { neededOverlaps } from '../src/game/needed';
 import { carefulOverlaps } from '../src/game/careful';
 import {
   OVERLAP_LEVELS,
@@ -23,14 +21,6 @@ const NEEDS: Record<OverlapLevel, { low: number; high: number; gap: number }> = 
   extreme: { low: 3, high: 6, gap: 1 },
   insane: { low: 3, high: 10, gap: 2 },
 };
-/** Seeds made on 2026-12-19, one for each recipe. Their boards must never change. */
-const OLD_SEEDS = [
-  { seedText: '6x10t#878b96cff9fa66bac18fd8f4f353ee', level: 'thoughtful', clues: '.3.44........2222.3..12.4.4..1....3.4..23.4...304.7.5...6...' },
-  { seedText: '6x10c#878b96cff9fa66bac18fd8f4f353ee', level: 'challenging', clues: '.3.44........2222.3..12.4.4..1......4..23.4...304.7.5...6...' },
-  { seedText: '6x10e#2152ab2fad5e69c4eec6eec0250a23', level: 'extreme', clues: '.6......634..864..6.6...5.657.....8.44.6....3.6.4..66...2...' },
-  { seedText: '6x10i#3d3a482e4cbfcccb81a2774687897e', level: 'insane', clues: '4........8.64.4..62...4..5.4..3.5..13..42.2.5.4.2.565....6..' },
-] as const;
-
 const SIZES: [number, number][] = [
   [6, 10],
   [8, 13],
@@ -39,12 +29,10 @@ const SIZES: [number, number][] = [
 ];
 
 describe('seed recipe codes', () => {
-  it('writes and reads a recipe code, and still reads seeds with none', () => {
+  it('writes and reads a recipe code, and reads seeds with none', () => {
     expect(formatSeed(10, 16, SEED)).toBe(`10x16#${SEED}`);
-    expect(formatSeed(10, 16, SEED, 'heavy')).toBe(`10x16e#${SEED}`);
-    expect(parseSeedText(`10x16e#${SEED}`)).toEqual({ width: 10, height: 16, seed: SEED, recipe: 'heavy' });
-    expect(parseSeedText(`6x10i#${SEED}`)?.recipe).toBe('gap');
-    expect(parseSeedText(`6x10y#${SEED}`)?.recipe).toBe('summit');
+    expect(formatSeed(10, 16, SEED, 'jolt')).toBe(`10x16j#${SEED}`);
+    expect(parseSeedText(`10x16j#${SEED}`)).toEqual({ width: 10, height: 16, seed: SEED, recipe: 'jolt' });
     expect(parseSeedText(`6x10k#${SEED}`)?.recipe).toBe('knot');
     expect(formatSeed(8, 13, SEED, 'glide')).toBe(`8x13g#${SEED}`);
     expect(parseSeedText(`10x16#${SEED}`)).toEqual({ width: 10, height: 16, seed: SEED });
@@ -126,40 +114,6 @@ describe('overlap levels on every size', () => {
     }
   }, 60_000);
 
-  it('counts the fewest overlaps the same as the exact search in scripts/audit', () => {
-    const neighborhoods = buildNeighborhoods(6, 10);
-    for (const level of OVERLAP_LEVELS) {
-      // The cleverest solve can need fewer overlaps than ordinary players do, so only the most is checked here.
-      const { high, gap } = NEEDS[level];
-      for (let index = 0; index < 8; index += 1) {
-        const { clues, solution } = generatePremiumBoard({
-          level,
-          width: 6,
-          height: 10,
-          seed: `${(0xb0000000 + index * 0x1000).toString(16)}7f5c1d9b2e4f60a8c6d2e4f0b1`.slice(0, 30),
-          timeBudgetMs: 20_000,
-        }).puzzle;
-        const exact = requiredOverlaps(clues, solution, 6, neighborhoods)!;
-        expect(neededOverlaps(clues, solution, 6, neighborhoods, { gap, touching: high })).toEqual({
-          gap: exact.gap,
-          touching: exact.touching,
-        });
-        expect(exact.gap).toBeLessThanOrEqual(gap);
-        expect(exact.touching).toBeLessThanOrEqual(high);
-        // One less than the board needs is not enough.
-        if (exact.gap > 0)
-          expect(neededOverlaps(clues, solution, 6, neighborhoods, { gap: exact.gap - 1, touching: high })).toBeNull();
-      }
-    }
-  }, 120_000);
-
-  it('always replays a seed clue for clue, under the level of its recipe', () => {
-    for (const { seedText, level, clues } of OLD_SEEDS) {
-      const board = replayPremiumBoard(seedText);
-      expect(board.level, seedText).toBe(level);
-      expect(board.puzzle.clues.map((clue) => (clue < 0 ? '.' : clue)).join(''), seedText).toBe(clues);
-    }
-  });
 });
 
 describe('a player who follows only hints', () => {

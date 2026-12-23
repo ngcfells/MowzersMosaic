@@ -75,13 +75,6 @@ describe('phone board sizes', () => {
     }
   });
 
-  it('moves old square presets to the nearest phone size', () => {
-    expect(sanitizeSettings({ difficulty: 'gentle' }).difficulty).toBe('small');
-    expect(sanitizeSettings({ difficulty: 'easy' }).difficulty).toBe('medium');
-    expect(sanitizeSettings({ difficulty: 'hard' }).difficulty).toBe('extra-large');
-    expect(sanitizeSettings({ difficulty: 'expert' }).difficulty).toBe('extra-large');
-    expect(sanitizeSettings({ difficulty: 'master' }).difficulty).toBe('extra-large');
-  });
 });
 
 describe('size and level', () => {
@@ -125,6 +118,7 @@ describe('custom board settings', () => {
       customWidth: 12,
       customHeight: 8,
       customCluePercent: 40,
+      customClueOverride: true,
     });
     expect(settings.customWidth).toBe(12);
     expect(settings.customHeight).toBe(8);
@@ -133,7 +127,6 @@ describe('custom board settings', () => {
       height: 8,
       difficulty: 'custom',
     });
-    // Saved before levels existed: a custom board keeps its clue amount.
     expect(settings.customClueOverride).toBe(true);
     expect(generationParams(settings).taf).toBeUndefined();
     expect(difficultyLabel(settings)).toBe('Custom 12×8 · 40% clues');
@@ -157,12 +150,6 @@ describe('custom board settings', () => {
     const byHand = sanitizeSettings({ ...settings, customClueOverride: true, customCluePercent: 55 });
     expect(generationParams(byHand)).toMatchObject({ clueRatio: 0.55, difficulty: 'custom' });
     expect(generationParams(byHand).taf).toBeUndefined();
-  });
-
-  it('migrates an old square custom size', () => {
-    const settings = sanitizeSettings({ customSize: 9 });
-    expect(settings.customWidth).toBe(9);
-    expect(settings.customHeight).toBe(9);
   });
 
   it('clamps each custom dimension and keeps at least 40 percent clues', () => {
@@ -254,7 +241,7 @@ describe('music settings', () => {
     expect(settings.musicMode).toBe('shuffle');
   });
 
-  it('repairs empty or unknown track lists from older saves', () => {
+  it('repairs empty or unknown track lists', () => {
     const settings = sanitizeSettings({ musicTracks: ['gone', 3] });
     expect(settings.musicTracks).toEqual(MUSIC_TRACKS.map((track) => track.id));
   });
@@ -271,19 +258,6 @@ describe('music settings', () => {
     expect(EVERYDAY_TRACK_IDS).toContain(settings.musicTrack);
   });
 
-  it('moves an old holiday music choice into the Holiday 2026 switch', () => {
-    const old = sanitizeSettings({ musicTracks: ['le-croissant'], holidayMusic: true });
-    expect(old.holidayTheme).toBe(true);
-    expect(old.musicTracks).toEqual([
-      'le-croissant',
-      ...MUSIC_TRACKS.filter((track) => track.holiday).map((track) => track.id),
-    ]);
-    const chosen = sanitizeSettings({ musicTracks: ['le-croissant'], holidayMusic: false });
-    expect(chosen.holidayTheme).toBe(false);
-    expect(chosen.musicTracks).toEqual(['le-croissant']);
-    expect(sanitizeSettings({}).holidayTheme).toBe(true);
-    expect(sanitizeSettings({ holidayTheme: false }).holidayTheme).toBe(false);
-  });
 });
 
 describe('feedback settings', () => {

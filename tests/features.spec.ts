@@ -481,7 +481,6 @@ test('a hint asks to check marks when the marks leave no valid step', async ({ p
         cells,
         savedAt: Date.now(),
         elapsedMs: 0,
-        timerTracked: false,
         scoreSaved: false,
       }),
     );
@@ -542,7 +541,6 @@ test('a hint uses a what-if step when no block alone proves a square', async ({ 
         cells: new Array<number>(25).fill(0),
         savedAt: Date.now(),
         elapsedMs: 0,
-        timerTracked: false,
         scoreSaved: false,
       }),
     );
@@ -594,7 +592,6 @@ test('a hint keeps its square above the explanation', async ({ page }) => {
         cells: new Array<number>(total).fill(0),
         savedAt: Date.now(),
         elapsedMs: 0,
-        timerTracked: false,
         scoreSaved: false,
       }),
     );

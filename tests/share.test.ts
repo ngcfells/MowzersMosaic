@@ -52,18 +52,6 @@ describe('share codes', () => {
     }
   });
 
-  it('keeps the difficulty byte of links made before the phone presets', () => {
-    const old = ['gentle', 'easy', 'medium', 'hard', 'expert', 'master', 'custom'] as const;
-    old.forEach((difficulty, index) => {
-      const code = encodePuzzle({ ...samplePuzzle(5, 5), difficulty });
-      const bytes = Uint8Array.from(
-        atob(code.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(code.length / 4) * 4, '=')),
-        (char) => char.charCodeAt(0),
-      );
-      expect(bytes[3], difficulty).toBe(index);
-    });
-  });
-
   it('keeps a 30 by 30 code under 900 characters', () => {
     const code = encodePuzzle(samplePuzzle(30, 30));
     expect(code.length).toBeLessThan(900);

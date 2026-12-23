@@ -16,7 +16,7 @@ import {
 } from '../src/game/scores';
 
 const board = {
-  difficulty: 'gentle' as const,
+  difficulty: 'custom' as const,
   width: 7,
   height: 7,
   clueCount: 27,
@@ -62,8 +62,8 @@ describe('speed scores', () => {
   });
 
   it('compares scores only on the same board', () => {
-    expect(boardKey(board)).toBe('gentle:7x7:27');
-    expect(boardLabel(board)).toBe('Gentle · 7 × 7 · 27 clues');
+    expect(boardKey(board)).toBe('custom:7x7:27');
+    expect(boardLabel(board)).toBe('Custom · 7 × 7 · 27 clues');
   });
 
   it('sorts, limits and qualifies times', () => {
@@ -85,11 +85,11 @@ describe('speed scores', () => {
   it('groups scores by board and keeps the newest board first', () => {
     const scores = [
       entry('Ada', 20_000, 1000),
-      entry('Grace', 30_000, 2000, { difficulty: 'easy', width: 10, height: 10, clueCount: 45 }),
+      entry('Grace', 30_000, 2000, { difficulty: 'custom', width: 10, height: 10, clueCount: 45 }),
     ];
     const groups = scoreGroups(scores);
     expect(groups).toHaveLength(2);
-    expect(groups[0]?.label).toContain('Easy');
+    expect(groups[0]?.label).toContain('10 × 10');
   });
 
   it('round trips valid scores and ignores bad entries', () => {

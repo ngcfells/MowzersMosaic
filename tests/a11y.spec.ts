@@ -25,7 +25,7 @@ async function expectNoAxeViolations(page: Page, label: string): Promise<void> {
   );
 }
 
-async function solveGentle(page: Page): Promise<void> {
+async function solveBoard(page: Page): Promise<void> {
   const saved = await page.evaluate(() => {
     const raw = localStorage.getItem('mosaic-plus-game-v1');
     return raw ? JSON.parse(raw) : null;
@@ -454,7 +454,7 @@ test('random win effect picks a visual effect and shows it in help', async ({ pa
   await page.evaluate(() => {
     Math.random = () => 0;
   });
-  await solveGentle(page);
+  await solveBoard(page);
   await expect(page.locator('#win-dialog')).toBeVisible();
   await expect(page.locator('.confetti-piece')).toHaveCount(28);
   await expect(page.locator('.shooting-star')).toHaveCount(0);
@@ -482,7 +482,7 @@ test('feedback and win effect settings update help and the win celebration', asy
   await page.locator('[data-close="help-dialog"]').first().click();
 
   await pinWin(page, 'stars', 'shower');
-  await solveGentle(page);
+  await solveBoard(page);
   await expect(page.locator('#win-dialog')).toBeVisible();
   await expect(page.locator('.shooting-star')).toHaveCount(14);
   await expect(page.locator('.confetti-piece')).toHaveCount(0);
@@ -657,7 +657,7 @@ test('a clue shows no mark until its whole 3 × 3 area is identified', async ({ 
 test('win dialog shows the full solved mosaic', async ({ page }) => {
   await openGame(page);
   await enableHighScores(page);
-  await solveGentle(page);
+  await solveBoard(page);
   await expect(page.locator('#win-title')).toBeVisible();
   await expect(page.locator('.cell.is-unknown')).toHaveCount(0);
   await expect(page.locator('#win-detail')).not.toContainText('Logic');
@@ -689,7 +689,7 @@ test('win dialog shows the full solved mosaic', async ({ page }) => {
 test('speed score saves a name and stays on the device', async ({ page }) => {
   await openGame(page);
   await enableHighScores(page);
-  await solveGentle(page);
+  await solveBoard(page);
   await expect(page.locator('#win-time')).toContainText(/\d:\d{2}\.\d/);
   await expect(page.locator('#score-form')).toBeVisible();
 
@@ -794,7 +794,7 @@ test('high scores are off by default and keep saved scores when turned on', asyn
           name: 'Ada',
           timeMs: 12_345,
           createdAt: 1,
-          difficulty: 'gentle',
+          difficulty: 'custom',
           width: 7,
           height: 7,
           clueCount: 27,
@@ -809,7 +809,7 @@ test('high scores are off by default and keep saved scores when turned on', asyn
 
   await page.locator('.cell[data-index="0"]').click();
   await expect(page.locator('#game-timer')).toBeHidden();
-  await solveGentle(page);
+  await solveBoard(page);
   await expect(page.locator('#win-dialog')).toBeVisible();
   await expect(page.locator('#win-score-panel')).toBeHidden();
   await expect(page.locator('#score-form')).toBeHidden();
@@ -858,7 +858,7 @@ test('high scores are off by default and keep saved scores when turned on', asyn
 test('a finished run can be scored after a reload', async ({ page }) => {
   await openGame(page);
   await enableHighScores(page);
-  await solveGentle(page);
+  await solveBoard(page);
   await expect(page.locator('#score-form')).toBeVisible();
 
   await page.reload();
@@ -877,64 +877,6 @@ test('a finished run can be scored after a reload', async ({ page }) => {
   await expect(page.locator('#win-score-note')).toHaveText('Score saved on this device.');
   await clickMenuItem(page, 'scores-button');
   await expect(page.locator('#scores-content')).toContainText('Grace');
-});
-
-test('a save from before speed scoring stays untimed', async ({ page }) => {
-  await openGame(page);
-  await enableHighScores(page);
-  const raw = await page.evaluate(() => localStorage.getItem('mosaic-plus-game-v1'));
-  if (!raw) throw new Error('Missing saved game');
-  const saved = JSON.parse(raw) as {
-    elapsedMs?: number;
-    timerTracked?: boolean;
-    scoreSaved?: boolean;
-    cells: number[];
-    puzzle: { width: number; height: number; clues: number[]; solution: number[] };
-  };
-  delete saved.elapsedMs;
-  delete saved.timerTracked;
-  delete saved.scoreSaved;
-  const width = saved.puzzle.width;
-  let missing = saved.puzzle.solution.findIndex((value) => value === 1);
-  for (let index = 0; index < saved.puzzle.solution.length; index += 1) {
-    if (saved.puzzle.solution[index] !== 1) continue;
-    const x = index % width;
-    const y = Math.floor(index / width);
-    let hasClue = false;
-    for (let dy = -1; dy <= 1 && !hasClue; dy += 1) {
-      for (let dx = -1; dx <= 1; dx += 1) {
-        const nx = x + dx;
-        const ny = y + dy;
-        if (nx < 0 || ny < 0 || nx >= width || ny >= saved.puzzle.height) continue;
-        if ((saved.puzzle.clues[ny * width + nx] ?? -1) >= 0) {
-          hasClue = true;
-          break;
-        }
-      }
-    }
-    if (hasClue) {
-      missing = index;
-      break;
-    }
-  }
-  saved.cells = saved.puzzle.solution.map((value) => (value === 1 ? 1 : 2));
-  saved.cells[missing] = 0;
-  const legacy = JSON.stringify(saved);
-  await page.addInitScript((value) => {
-    localStorage.setItem('mosaic-plus-game-v1', value);
-  }, legacy);
-
-  await page.reload();
-  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('#game-timer')).toBeHidden();
-  await solveGentle(page);
-  await expect(page.locator('#win-dialog')).toBeVisible();
-  await expect(page.locator('#win-time')).toHaveText('—');
-  await expect(page.locator('#score-form')).toBeHidden();
-  await expect(page.locator('#win-score-note')).toContainText('before speed scoring');
-  await page.keyboard.press('Escape');
-  await clickMenuItem(page, 'scores-button');
-  await expect(page.locator('#scores-empty')).toBeVisible();
 });
 
 test('keyboard play and save and resume work', async ({ page }) => {
@@ -1209,7 +1151,7 @@ test('text reflows at 320px with 200 percent text', async ({ page }) => {
   await expectNoPageOverflow('help');
   await page.locator('[data-close="help-dialog"]').first().click();
 
-  await solveGentle(page);
+  await solveBoard(page);
   await expect(page.locator('#win-title')).toBeVisible();
   await expect(page.locator('.cell.is-unknown')).toHaveCount(0);
   await page.locator('#play-again-button').scrollIntoViewIfNeeded();
@@ -1685,7 +1627,7 @@ test.describe('touch input', () => {
 test('reduced motion hides confetti and still completes', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openGame(page);
-  await solveGentle(page);
+  await solveBoard(page);
   await expect(page.locator('#win-dialog')).toBeVisible();
   await expect(page.locator('.confetti-piece')).toHaveCount(0);
 });

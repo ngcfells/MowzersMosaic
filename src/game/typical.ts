@@ -1,14 +1,9 @@
-import { fnv1a } from './hash';
-import { mulberry32 } from './random';
 import type { Neighborhoods } from './solver';
 
 /**
- * Difficulty benchmark 3 (owner, 2026-12-20): a board is graded by how ordinary players get on, not by the cleverest
- * solve. Each simulated player takes every step one clue gives. When no clue gives one, they compare two clues and use
- * any comparison that works, touching pairs before pairs one square apart, without looking for the best one. Their
- * choices come from a stream seeded by the board itself, so a board always measures the same.
- *
- * The count of a board is what three players in four finish within, for touching and for gap overlaps apart.
+ * Ordinary players, for grading a board by how they get on, not by the cleverest solve. Each simulated player takes
+ * every step one clue gives. When no clue gives one, they compare two clues and use any comparison that works, touching
+ * pairs before pairs one square apart, without looking for the best one. careful.ts turns their games into a level.
  */
 export interface TypicalOverlaps {
   touching: number;
@@ -17,8 +12,6 @@ export interface TypicalOverlaps {
 
 /** How many players try each board. */
 export const PLAYERS = 16;
-/** The share of players a board's count covers: three in four. */
-export const PLAYER_SHARE = 0.75;
 
 const UNKNOWN = -1;
 const CLEAR = 0;
@@ -145,34 +138,4 @@ export function playOnce(
 export function within(counts: number[], share: number): number {
   const sorted = counts.slice().sort((a, b) => a - b);
   return sorted[Math.min(sorted.length - 1, Math.ceil(share * sorted.length) - 1)] ?? 0;
-}
-
-/**
- * The overlaps three players in four finish within, or null when overlaps cannot finish the board. Stops early and
- * returns null once more than `most` is certain (a quarter of the players already over it), to keep the maker fast.
- */
-export function typicalOverlaps(
-  clues: readonly number[],
-  width: number,
-  neighborhoods: Neighborhoods,
-  most: TypicalOverlaps = { touching: Infinity, gap: Infinity },
-  players = PLAYERS,
-): TypicalOverlaps | null {
-  const pairs = cluePairs(clues, width);
-  const random = mulberry32(fnv1a(clues.map((clue) => (clue < 0 ? '.' : String(clue))).join('')));
-  const touching: number[] = [];
-  const gap: number[] = [];
-  const allowedOver = players - Math.ceil(PLAYER_SHARE * players);
-  let over = 0;
-  for (let player = 0; player < players; player += 1) {
-    const result = playOnce(clues, neighborhoods, pairs, random);
-    if (!result) return null;
-    touching.push(result.touching);
-    gap.push(result.gap);
-    if (result.touching > most.touching || result.gap > most.gap) {
-      over += 1;
-      if (over > allowedOver) return null;
-    }
-  }
-  return { touching: within(touching, PLAYER_SHARE), gap: within(gap, PLAYER_SHARE) };
 }

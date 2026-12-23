@@ -13,7 +13,7 @@ describe('game state', () => {
     width: 7,
     height: 7,
     clueRatio: 0.55,
-    difficulty: 'gentle',
+    difficulty: 'custom',
     seed: 2468,
   });
 

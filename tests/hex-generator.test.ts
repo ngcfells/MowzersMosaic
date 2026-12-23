@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { generateHexPuzzle } from '../src/game/hex-generator';
 import { countToFinish } from '../src/game/mosaic-maker';
-import { neededOverlaps } from '../src/game/needed';
 import { carefulOverlaps } from '../src/game/careful';
 import { generatePremiumBoard, generateTafBoard } from '../src/game/premium';
 import {
@@ -107,14 +106,13 @@ describe('hexadecimal generator', () => {
     for (const level of ['challenging', 'extreme'] as const) {
       for (const seed of seeds) {
         const board = generatePremiumBoard({ level, seed, timeBudgetMs: 2500 });
-        const { clues, solution, width, height } = board.puzzle;
+        const { clues, width, height } = board.puzzle;
         expect(board.fits, `${level} ${seed}`).toBe(true);
         // Plain one-clue counting cannot finish an overlap board; comparing two clues can.
         expect(countToFinish(clues, width, height).solved).toBe(false);
-        const most = level === 'extreme' ? { gap: 1, touching: 6 } : { gap: 0, touching: 4 };
-        const needed = neededOverlaps(clues, solution, width, buildNeighborhoods(width, height), most);
-        expect(needed?.gap).toBe(most.gap);
-        overlaps[level].push((needed?.gap ?? 0) + (needed?.touching ?? 0));
+        const needed = carefulOverlaps(clues, width, buildNeighborhoods(width, height))!.floor;
+        expect(needed.gap).toBe(level === 'extreme' ? 1 : 0);
+        overlaps[level].push(needed.gap + needed.touching);
       }
     }
     expect(mean(overlaps.extreme)).toBeGreaterThan(mean(overlaps.challenging));

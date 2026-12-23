@@ -16,8 +16,8 @@ const THUMBNAIL = 'data:image/png;base64,AAAA';
 function entry(index: number, overrides: Partial<GalleryEntry> = {}): GalleryEntry {
   return {
     id: `entry-${index}`,
-    label: `Gentle · 7 × 7 · 27 clues`,
-    difficulty: 'gentle',
+    label: `Custom · 7 × 7 · 27 clues`,
+    difficulty: 'custom',
     width: 7,
     height: 7,
     clueCount: 27,
@@ -89,11 +89,11 @@ describe('finished mosaic gallery', () => {
 
   it('cleans labels and ids and keeps the newest entries first', () => {
     const cleaned = normalizeGallery([
-      entry(1, { id: '  one  ', label: '  Gentle   board  ' }),
+      entry(1, { id: '  one  ', label: '  Custom   board  ' }),
       entry(2, { id: 'two', completedAt: 9000 }),
     ]);
     expect(cleaned.map((item) => item.id)).toEqual(['two', 'one']);
-    expect(cleaned[1]?.label).toBe('Gentle board');
+    expect(cleaned[1]?.label).toBe('Custom board');
   });
 
   it('drops duplicate ids', () => {

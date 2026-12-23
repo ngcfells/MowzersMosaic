@@ -11,7 +11,6 @@ import {
 import { buildNeighborhoods, countSolutions, type Neighborhoods } from './solver';
 import {
   TAF_BOARD,
-  TAF_LEVELS,
   TAF_LEVEL_NAMES,
   timeBudgetFor,
   type TafLevel,
@@ -25,38 +24,8 @@ import {
 } from './seeds';
 import { clampBoardSize, presetIdForSize, type Puzzle } from './types';
 
-/**
- * The levels. A board is placed in a level by its measured
- * step mix, not by its clue count. They all start from the hexadecimal Mosaic
- * maker. User-facing level choices go through generateTafBoard below.
- */
+/** The levels. User-facing level choices go through generateTafBoard below. */
 export { TAF_LEVELS, TAF_LEVEL_NAMES, isTafLevel, type TafLevel } from './taf-levels';
-
-/**
- * One level's band of one-step squares, as a percent of the board's cells.
- * The share is measured by depth.ts and adjusted for board size by
- * sizeAdjustedOneShare below.
- */
-export interface LevelTarget {
-  oneMin: number;
-  oneMax: number;
-}
-
-/**
- * Taf's bands, as slices of the one-step share of the hexadecimal Mosaic maker.
- * The share of squares that fall to one clue alone decides the band. On 10x16
- * boards it ran from 2.5% to 28.8%, and her premium example (618184324877093)
- * sits at 7.5%, the low (easier) end of Challenging, just under Thoughtful.
- * A player's Extreme choice is a board from the Extreme band.
- */
-export const LEVEL_TARGETS: Record<TafLevel, LevelTarget> = {
-  relaxing: { oneMin: 12.5, oneMax: 100 },
-  thoughtful: { oneMin: 7.6, oneMax: 12.4 },
-  challenging: { oneMin: 4.5, oneMax: 7.5 },
-  extreme: { oneMin: 0, oneMax: 4.4 },
-  // Insane has no band of its own: its boards come from the overlap maker. This is only the fallback band.
-  insane: { oneMin: 0, oneMax: 4.4 },
-};
 
 /**
  * The typical one-step share for a board of this size, in percent. Interior
@@ -70,51 +39,22 @@ function typicalOneShare(width: number, height: number): number {
 
 const TAF_TYPICAL = typicalOneShare(TAF_BOARD.width, TAF_BOARD.height);
 
-/**
- * Bring a board's one-step share onto the 10x16 scale, so the level bands mean
- * the same thing at every board size. A corner clue covers four cells, so a
- * small board has a smallest possible share of 400 / cells. That floor is
- * mapped inside the Extreme band instead of leaving a small board with no
- * Extreme boards at all.
- */
+/** The least share of a Relaxing board's squares that one clue alone settles, in percent of a 10x16 board. */
+const RELAXING_SHARE = 12.5;
+/** A corner clue covers four squares, so a small board always has a share. The scale never lifts that above this. */
+const CORNER_SHARE = 4.4;
+
+/** A board's one-step share on the 10x16 scale, so Relaxing means the same thing at every size. */
 function sizeAdjustedOneShare(report: DepthReport): number {
   const total = report.width * report.height;
   if (total <= 0) return 0;
-  const floor = 400 / total;
-  const scale = Math.min(
-    TAF_TYPICAL / typicalOneShare(report.width, report.height),
-    LEVEL_TARGETS.extreme.oneMax / floor,
-  );
+  const scale = Math.min(TAF_TYPICAL / typicalOneShare(report.width, report.height), CORNER_SHARE / (400 / total));
   return Math.round((report.bandPercent[0] ?? 0) * scale * 10) / 10;
 }
 
-export interface MixCheck {
-  fits: boolean;
-  /** Why the mix was rejected, for reports and tests. */
-  reason: string;
-}
-
-/** Does a measured mix sit inside a level's band? */
-export function mixFitsLevel(report: DepthReport, target: LevelTarget): MixCheck {
-  if (report.conflict) {
-    return { fits: false, reason: 'the clues contradict each other' };
-  }
-  const one = sizeAdjustedOneShare(report);
-  if (one < target.oneMin || one > target.oneMax) {
-    return {
-      fits: false,
-      reason: `one-step share ${one}% outside ${target.oneMin}-${target.oneMax}%`,
-    };
-  }
-  return { fits: true, reason: 'in band' };
-}
-
-/** The level whose band a mix sits in, or null when it fits none. */
-export function levelForReport(report: DepthReport): TafLevel | null {
-  for (const level of TAF_LEVELS) {
-    if (mixFitsLevel(report, LEVEL_TARGETS[level]).fits) return level;
-  }
-  return null;
+/** Is a counting board easy enough for Relaxing? */
+export function isRelaxing(report: DepthReport): boolean {
+  return !report.conflict && sizeAdjustedOneShare(report) >= RELAXING_SHARE;
 }
 
 export {
@@ -144,10 +84,8 @@ export interface PremiumBoard {
   seed: string;
   seedText: string;
   report: DepthReport;
-  /** True when the mix is inside the level's band. */
+  /** True when the board is right for its level. */
   fits: boolean;
-  /** The band the board's measured mix sits in, or null when it fits none. */
-  measuredLevel: TafLevel | null;
   attempts: number;
   clueCount: number;
 }
@@ -191,23 +129,21 @@ function boardFromSeed(
     clueRatio: board.clueCount / total,
     generatedAt: Date.now(),
   };
-  const level = levelForReport(report);
   return {
     puzzle,
-    level: level ?? 'extreme',
-    measuredLevel: level,
+    level: 'relaxing',
     seed,
     seedText: formatSeed(width, height, seed),
     report,
-    fits: level !== null,
+    fits: isRelaxing(report),
     attempts: 1,
     clueCount: board.clueCount,
   };
 }
 
 /**
- * Make a hexadecimal board inside one measured band. Seeds are tried in order
- * until a board's mix is inside the band. Because each board is a plain function
+ * Make a board of one level. Seeds are tried in order until one gives a board
+ * that is right for it. Because each board is a plain function
  * of its seed, the seed that comes back rebuilds the same board. Throws
  * BoardTookTooLong when no board fits in time. Player choices go through
  * generateTafBoard below.
@@ -223,7 +159,6 @@ export function generatePremiumBoard(options: PremiumOptions): PremiumBoard {
   let seed =
     given?.seed ??
     (typeof options.seed === 'number' ? seedTextFromNumber(options.seed) : randomSeedText());
-  const target = LEVEL_TARGETS[options.level];
   const maxAttempts = Math.max(1, options.maxAttempts ?? MAX_ATTEMPTS);
   const budget = Math.max(
     400,
@@ -234,7 +169,7 @@ export function generatePremiumBoard(options: PremiumOptions): PremiumBoard {
   const startedAt = performance.now();
   const neighborhoods = buildNeighborhoods(width, height);
 
-  // Thoughtful and up need overlaps: the overlap maker tries seeds until one gives a board the audit accepts.
+  // Thoughtful and up need overlaps: the overlap maker tries seeds until one gives a board that fits.
   // Small Extreme is the rarest (about 1 seed in 33), so this search is bounded by time, not by maxAttempts.
   if (isOverlapLevel(options.level)) {
     let trySeed = seed;
@@ -254,9 +189,7 @@ export function generatePremiumBoard(options: PremiumOptions): PremiumBoard {
     } catch {
       // Some seeds make no counting board, mostly on very thin boards.
     }
-    if (board && mixFitsLevel(board.report, target).fits) {
-      return { ...board, level: options.level, fits: true, attempts: attempt };
-    }
+    if (board?.fits) return { ...board, attempts: attempt };
     seed = nextSeedText(seed);
     if (attempt > 8 && performance.now() - startedAt > budget) break;
   }
@@ -299,7 +232,6 @@ function overlapBoardFromSeed(
   return {
     puzzle,
     level: RECIPE_LEVELS[recipe],
-    measuredLevel: RECIPE_LEVELS[recipe],
     seed,
     seedText: formatSeed(width, height, seed, recipe),
     report,
@@ -309,10 +241,7 @@ function overlapBoardFromSeed(
   };
 }
 
-/**
- * Rebuild one exact board from its seed text, with no search. The level shown is
- * the one its recipe belongs to now, or the band its measured mix sits in.
- */
+/** Rebuild one exact board from its seed text, with no search. Its recipe names its level; without one it is Relaxing. */
 export function replayPremiumBoard(seedText: string): PremiumBoard {
   const parsed = parseSeedText(seedText);
   if (!parsed) throw new Error(`Not a seed: ${seedText}`);
@@ -335,8 +264,8 @@ export interface TafBoardOptions {
 }
 
 /**
- * Make a board for one level with the hexadecimal Mosaic maker: seeds are tried until the measured mix sits in the
- * level's band. A seed text replays its exact board.
+ * Make a board for one level with the hexadecimal Mosaic maker: seeds are tried until one gives a
+ * board of the level. A seed text replays its exact board.
  */
 export function generateTafBoard(options: TafBoardOptions): Puzzle {
   const board = options.seedText

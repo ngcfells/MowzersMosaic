@@ -4,15 +4,14 @@ import type { Neighborhoods } from './solver';
 import { PLAYERS, playOnce, type TypicalOverlaps, cluePairs, within } from './typical';
 
 /**
- * Difficulty benchmark 4 (owner, 2026-12-21, docs/difficulty-benchmark-4.md). The same 16 simulated ordinary players as
- * benchmark 3 (typical.ts, unchanged: its boards must rebuild), graded more strictly at both ends:
+ * Difficulty benchmark 4 (owner, 2026-12-21, docs/difficulty-benchmark-4.md): a board is graded by 16 simulated ordinary
+ * players (typical.ts), at both ends:
  *
- * - **Ceiling:** 15 players in 16 finish within the level's most overlaps (benchmark 3: 12 in 16), so few players meet
- *   a board harder than its level.
+ * - **Ceiling:** 15 players in 16 finish within the level's most overlaps, so few players meet a board harder than its
+ *   level.
  * - **Floor:** at least half the players need the level's fewest overlaps, so few meet one easier than its level.
  *
- * The players' choices come from a stream seeded by the board itself, as in benchmark 3, so a board always measures the
- * same. Never change these numbers or this file: seeds of benchmark 4's recipes must keep rebuilding the same boards.
+ * The players' choices come from a stream seeded by the board itself, so a board always measures the same.
  */
 
 /** The share of players the ceiling covers: 15 in 16. */

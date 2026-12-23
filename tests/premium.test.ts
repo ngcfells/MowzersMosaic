@@ -1,14 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { measureDepth } from '../src/game/depth';
 import {
-  LEVEL_TARGETS,
   TAF_LEVELS,
   formatSeed,
   BoardTookTooLong,
   generatePremiumBoard,
   generateTafBoard,
-  levelForReport,
-  mixFitsLevel,
+  isRelaxing,
   nextSeedText,
   parseSeedText,
   randomSeedText,
@@ -16,7 +13,6 @@ import {
   timeBudgetFor,
 } from '../src/game/premium';
 import { buildNeighborhoods, countSolutions } from '../src/game/solver';
-import { HEIGHT, TAF_PREMIUM_CLUES, WIDTH } from './fixtures/taf-boards';
 
 const SEED_A = '3a7f5c1d9b2e4f60a8c6d2e4f0b1c3';
 const SEED_B = '0f1e2d3c4b5a69788796a5b4c3d2e1';
@@ -84,14 +80,9 @@ describe('board generator', () => {
       const neighborhoods = buildNeighborhoods(10, 16);
       for (const base of SEEDS) {
         const board = generatePremiumBoard({ level, seed: base, timeBudgetMs: 8000 });
-        const mix = mixFitsLevel(board.report, LEVEL_TARGETS[level]);
-        console.log(
-          `${level} ${board.seedText}: ${board.report.bandPercent.join('/')} clues ${board.clueCount} tries ${board.attempts}`,
-        );
-        expect(mix.fits, mix.reason).toBe(true);
         expect(board.fits).toBe(true);
         expect(board.level).toBe(level);
-        expect(levelForReport(board.report)).toBe(level);
+        expect(isRelaxing(board.report)).toBe(true);
         expect(board.puzzle.width).toBe(10);
         expect(board.puzzle.height).toBe(16);
         expect(board.puzzle.clues).toHaveLength(160);
@@ -108,13 +99,6 @@ describe('board generator', () => {
       }
     }, 120_000);
   }
-
-  it('puts her premium board at the low (easier) end of Challenging', () => {
-    const report = measureDepth(TAF_PREMIUM_CLUES, WIDTH, HEIGHT);
-    expect(report.bandPercent[0]).toBe(7.5);
-    expect(levelForReport(report)).toBe('challenging');
-    expect(LEVEL_TARGETS.challenging.oneMax).toBe(7.5);
-  });
 
   it('keeps the bands working on boards of different sizes', () => {
     const sizes: [number, number][] = [
@@ -140,9 +124,8 @@ describe('board generator', () => {
           maxAttempts: 200,
           timeBudgetMs: 15000,
         });
-        const mix = mixFitsLevel(board.report, LEVEL_TARGETS[level]);
-        expect(mix.fits, `${level} ${width}x${height}: ${mix.reason}`).toBe(true);
-        expect(levelForReport(board.report)).toBe(level);
+        expect(board.fits, `${level} ${width}x${height}`).toBe(true);
+        expect(isRelaxing(board.report)).toBe(true);
         expect(board.report.solved).toBe(true);
         expect(board.report.unsolved).toBe(0);
         const unique = countSolutions(board.puzzle.clues, width, height, {

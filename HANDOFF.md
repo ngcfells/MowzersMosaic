@@ -1,5 +1,17 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
+## Latest on 2026-12-22: nothing kept for old games, and no memory leaks (owner: only we play it so far)
+
+- **Out:** the recipes of benchmarks 1 to 3 (seed letters t c e i p q r s u v w y no longer open), `needed.ts`, the audit in
+  `overlaps.ts` (803 lines to 211), the bands of the counting levels (only `isRelaxing` is left), the old difficulty names,
+  the conversions of old saves, scores and settings, untimed games, their tests, documents, scripts and data. Sections
+  below that name them are history. The tags `difficulty-benchmark-1` to `-4` have it all: never move or delete them.
+- **From the Play Store release on, this is over:** players will have saves and seeds, so recipes g h j k never change.
+- `daily-frozen.ts` stays locked. The 500 boards of benchmark 4 still rebuild (`tests/difficulty-benchmark.test.ts`).
+- **Memory, measured** after forced collections: over a thousand animations, dozens of wins, 60 rounds of every dialog and
+  4,000 moves leave the page's elements, listeners, timers, workers and sounds where they were. The heap creeps up only by
+  the browser's own compiled code (snapshots compared), slower and slower.
+
 ## Latest on 2026-12-22: code review (owner asked: dead code, reuse, inefficiencies)
 
 - **Out:** the old Extreme generator (`extreme-generator.ts`, `isLogicallySolvable`, `methodForLevel`, its tests) and 23

@@ -1,10 +1,10 @@
 import { measureDepth } from './depth';
 import { fnv1a, fnv1aMixed } from './hash';
 import { makeBoardFromPicture } from './mosaic-maker';
-import { LEVEL_TARGETS, mixFitsLevel } from './premium';
+import { isRelaxing } from './premium';
 import { isPictureComplete, loadPackProgress } from './pack-progress';
 import { sfc32, type Random } from './random';
-import { buildNeighborhoods, type Neighborhoods } from './solver';
+import { buildNeighborhoods } from './solver';
 import type { Puzzle } from './types';
 import { ANIMALS } from './packs/animals';
 import { CATS } from './packs/cats';
@@ -81,10 +81,6 @@ function streamFor(text: string): Random {
   return sfc32(fnv1aMixed(`${text}/a`), fnv1aMixed(`${text}/b`), fnv1aMixed(`${text}/c`), fnv1aMixed(`${text}/d`));
 }
 
-function isRelaxing(clues: number[], width: number, height: number, neighborhoods: Neighborhoods): boolean {
-  return mixFitsLevel(measureDepth(clues, width, height, neighborhoods), LEVEL_TARGETS.relaxing).fits;
-}
-
 /**
  * The clues a pack picture is played with: clues hidden the way a Relaxing
  * board hides them, while plain counting still finishes the picture. Null when
@@ -100,12 +96,12 @@ export function pictureBoard(
     const random = streamFor(`${packId}/${picture.id}#${attempt}`);
     const made = makeBoardFromPicture(filled, width, height, random, true, neighborhoods);
     if (!made) return null;
-    if (isRelaxing(made.clues, width, height, neighborhoods)) {
+    if (isRelaxing(measureDepth(made.clues, width, height, neighborhoods))) {
       return { clues: made.clues, clueCount: made.clueCount };
     }
   }
   const gentle = makeBoardFromPicture(filled, width, height, streamFor(`${packId}/${picture.id}`), false, neighborhoods);
-  if (gentle && isRelaxing(gentle.clues, width, height, neighborhoods)) {
+  if (gentle && isRelaxing(measureDepth(gentle.clues, width, height, neighborhoods))) {
     return { clues: gentle.clues, clueCount: gentle.clueCount };
   }
   return null;

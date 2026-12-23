@@ -1,12 +1,9 @@
 export const PRESET_DIFFICULTY_IDS = ['small', 'medium', 'large', 'extra-large'] as const;
-export const LEGACY_DIFFICULTY_IDS = ['gentle', 'easy', 'hard', 'expert', 'master'] as const;
 export type PresetDifficultyId = (typeof PRESET_DIFFICULTY_IDS)[number];
-export type LegacyDifficultyId = (typeof LEGACY_DIFFICULTY_IDS)[number];
-export type DifficultyId = PresetDifficultyId | LegacyDifficultyId | 'custom';
+export type DifficultyId = PresetDifficultyId | 'custom';
 /** Every difficulty a saved board, score or share code may carry. */
 export const DIFFICULTY_IDS: readonly DifficultyId[] = [
   ...PRESET_DIFFICULTY_IDS,
-  ...LEGACY_DIFFICULTY_IDS,
   'custom',
 ];
 export const DEFAULT_DIFFICULTY: PresetDifficultyId = 'large';
@@ -75,21 +72,6 @@ export const DIFFICULTY_PRESETS: DifficultyPreset[] = [
     timeBudgetMs: 1900,
     blurb: 'A bigger phone board for a longer solve.',
   },
-];
-
-/** Old square presets stay valid so old saved scores and games still read well. */
-const LEGACY_PRESET_SIZES: ReadonlyArray<{
-  id: DifficultyId;
-  name: string;
-  width: number;
-  height: number;
-}> = [
-  { id: 'gentle', name: 'Gentle', width: 7, height: 7 },
-  { id: 'easy', name: 'Easy', width: 10, height: 10 },
-  { id: 'medium', name: 'Medium', width: 14, height: 14 },
-  { id: 'hard', name: 'Hard', width: 18, height: 18 },
-  { id: 'expert', name: 'Expert', width: 22, height: 22 },
-  { id: 'master', name: 'Master', width: 26, height: 26 },
 ];
 
 export interface Puzzle {
@@ -185,10 +167,6 @@ export function difficultyName(
   if (preset && preset.width === width && preset.height === height) {
     return preset.name;
   }
-  const legacy = LEGACY_PRESET_SIZES.find(
-    (candidate) =>
-      candidate.id === id && candidate.width === width && candidate.height === height,
-  );
-  return legacy?.name ?? 'Custom';
+  return 'Custom';
 }
 

@@ -54,26 +54,6 @@ export const MAX_STORED_SCORES = 200;
 const SCORES_KEY = 'mosaic-plus-scores-v1';
 const HANDLE_KEY = 'mosaic-plus-handle-v1';
 
-/** The mark on times saved while the levels were moved one step up, for part of 2026-12-19. */
-const MOVED_BANDS = 2;
-const MOVED_AT = Date.parse('2026-12-19T19:50:39Z');
-
-/**
- * Give times saved while the levels were moved the names their boards have again. A time set before the move that
- * reads Extreme may have been Challenging or Extreme, so it stays Extreme.
- */
-function undoMovedLevels(value: unknown): unknown {
-  if (!Array.isArray(value)) return value;
-  return value.map((raw: unknown) => {
-    if (!raw || typeof raw !== 'object') return raw;
-    const entry = raw as { bands?: unknown; level?: unknown; createdAt?: unknown };
-    if (entry.bands !== MOVED_BANDS) return raw;
-    if (entry.level === 'challenging') return { ...entry, level: 'thoughtful' };
-    const setAfter = typeof entry.createdAt === 'number' && entry.createdAt >= MOVED_AT;
-    return entry.level === 'extreme' && setAfter ? { ...entry, level: 'challenging' } : raw;
-  });
-}
-
 function isBoard(value: unknown): boolean {
   if (!value || typeof value !== 'object') return false;
   const board = value as Partial<ScoreBoard>;
@@ -286,7 +266,7 @@ export function normalizeScores(value: unknown): ScoreEntry[] {
 }
 
 export function loadScores(storage: ScoreStorage | null = browserStorage()): ScoreEntry[] {
-  return normalizeScores(undoMovedLevels(readJson(SCORES_KEY, storage)));
+  return normalizeScores(readJson(SCORES_KEY, storage));
 }
 
 export function saveScores(

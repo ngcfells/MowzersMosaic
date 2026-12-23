@@ -1,8 +1,5 @@
 import { readJson, writeJson } from './local-store';
-import { RECIPE_LEVELS } from './overlaps';
-import { parseSeedText } from './seeds';
 import type { Bookmark, CellState, Move } from './state';
-import { TAF_LEVEL_NAMES } from './taf-levels';
 import { isBoardSide, isDifficultyId, type Puzzle } from './types';
 
 interface SavedGame {
@@ -11,7 +8,6 @@ interface SavedGame {
   cells: number[];
   savedAt: number;
   elapsedMs?: number;
-  timerTracked?: boolean;
   scoreSaved?: boolean;
   hintsUsed?: number;
   checksUsed?: number;
@@ -33,7 +29,6 @@ export interface SavedPlayHistory {
 export const MAX_SAVED_STEPS = 1000;
 
 export interface SavedRunState {
-  timerTracked: boolean;
   scoreSaved: boolean;
   hintsUsed?: number;
   checksUsed?: number;
@@ -80,22 +75,11 @@ function isPuzzle(value: unknown): value is Puzzle {
   return true;
 }
 
-/**
- * A saved overlap board takes the level its recipe belongs to, so a board saved while the levels were moved
- * (part of 2026-12-19) shows the same name as a replay of its seed.
- */
-function withCurrentLevel(puzzle: Puzzle): Puzzle {
-  const recipe = typeof puzzle.seedText === 'string' ? parseSeedText(puzzle.seedText)?.recipe : undefined;
-  if (!recipe) return puzzle;
-  const level = RECIPE_LEVELS[recipe];
-  return { ...puzzle, tafLevel: level, levelName: TAF_LEVEL_NAMES[level] };
-}
-
 export function saveGame(
   puzzle: Puzzle,
   cells: CellState[],
   elapsedMs = 0,
-  run: SavedRunState = { timerTracked: true, scoreSaved: false },
+  run: SavedRunState = { scoreSaved: false },
   play?: SavedPlayHistory,
 ): void {
   const saved: SavedGame = {
@@ -104,7 +88,6 @@ export function saveGame(
     cells: cells.slice(),
     savedAt: Date.now(),
     elapsedMs: Math.max(0, Math.round(Number.isFinite(elapsedMs) ? elapsedMs : 0)),
-    timerTracked: run.timerTracked,
     scoreSaved: run.scoreSaved,
     hintsUsed: readCount(run.hintsUsed),
     checksUsed: readCount(run.checksUsed),
@@ -133,13 +116,11 @@ export function loadGame(): {
   puzzle: Puzzle;
   cells: CellState[];
   elapsedMs: number;
-  timerTracked: boolean;
   scoreSaved: boolean;
   hintsUsed: number;
   checksUsed: number;
   mistakes: number;
   moves: number;
-  statsTracked: boolean;
   play: SavedPlayHistory;
 } | null {
   try {
@@ -163,24 +144,11 @@ export function loadGame(): {
       typeof parsed.elapsedMs === 'number' && Number.isFinite(parsed.elapsedMs)
         ? Math.max(0, Math.round(parsed.elapsedMs))
         : 0;
-    const timerTracked =
-      typeof parsed.timerTracked === 'boolean'
-        ? parsed.timerTracked
-        : !cells.some((value) => value !== 0);
     const scoreSaved = parsed.scoreSaved === true;
     const hintsUsed = readCount(parsed.hintsUsed);
     const checksUsed = readCount(parsed.checksUsed);
     const mistakes = readCount(parsed.mistakes);
     const moves = readCount(parsed.moves);
-    const statsTracked =
-      typeof parsed.hintsUsed === 'number' &&
-      Number.isFinite(parsed.hintsUsed) &&
-      typeof parsed.checksUsed === 'number' &&
-      Number.isFinite(parsed.checksUsed) &&
-      typeof parsed.mistakes === 'number' &&
-      Number.isFinite(parsed.mistakes) &&
-      typeof parsed.moves === 'number' &&
-      Number.isFinite(parsed.moves);
     const size = cells.length;
     const play: SavedPlayHistory = {
       history: readSteps(parsed.history, size),
@@ -188,16 +156,14 @@ export function loadGame(): {
       bookmark: readBookmark(parsed.bookmark, size),
     };
     return {
-      puzzle: withCurrentLevel(parsed.puzzle),
+      puzzle: parsed.puzzle,
       cells,
       elapsedMs,
-      timerTracked,
       scoreSaved,
       hintsUsed,
       checksUsed,
       mistakes,
       moves,
-      statsTracked,
       play,
     };
   } catch {

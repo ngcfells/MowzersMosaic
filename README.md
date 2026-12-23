@@ -122,18 +122,7 @@ Plain counting finishes every Relaxing board. The higher levels need the player 
 1. It starts from the smallest board plain counting can finish, then hides more clues in random order.
 2. A hide is kept only while plain counting plus Tier 1 and Tier 2 steps still finish the board, so the answer stays unique, and only while the board stays inside its level's range.
 3. The range is measured by 16 simulated ordinary players, who use any comparison that works rather than the best one (difficulty benchmark 4, `docs/difficulty-benchmark-4.md`). 15 players in 16 must finish within the level's most overlaps, and at least half must need its fewest. Thoughtful: 1 to 2 Tier 1 steps. Challenging: 3 to 4 Tier 1 steps. Extreme: 1 Tier 2 step and 3 to 6 Tier 1. Insane: 2 Tier 2 steps and 3 to 10 Tier 1. Boards smaller than Small (under 60 squares) have little room, so there Extreme and Insane may need fewer than 3 Tier 1 steps.
-4. Seeds carry a letter after the size (`10x16j#...`: g, h, j, k for the four levels), so a seed replays the same board. Seeds with the older letters (t, c, e, i; p, q, r, s; u, v, w, y) still open the boards they always did. The hint button offers an overlap hint (it highlights both clues) before the what-if hint.
-
-### Old Extreme generation method (not used)
-
-Every level, Extreme included, now uses the hexadecimal board search above; the calls to
-this generator are commented out. It is kept for reference and its own tests.
-
-1. It draws a speckled mosaic one cell at a time, so filled squares form small broken islands instead of a few large areas. A pattern is accepted only when 35% to 45% of its squares are filled, and one colour group may cover no more than about 25% of the board.
-2. It calculates every clue and tries a few mosaics. It hides 0 and 9 clues first, but keeps a small sample of each.
-3. It removes clues one at a time, keeping exactly one solution.
-4. It restores only the clues needed for a logical solving path, then removes extra restored clues again while the board stays unique and logical. The finished board stays near 40% clues.
-5. It checks the final board again.
+4. Seeds carry a letter after the size (`10x16j#...`: g, h, j, k for the four levels), so a seed replays the same board. The hint button offers an overlap hint (it highlights both clues) before the what-if hint.
 
 After a win, the sheet shows your time (with high scores on) and how many hints and checks you used.
 

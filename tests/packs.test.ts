@@ -12,7 +12,7 @@ import {
   shownPacks,
   type PuzzlePack,
 } from '../src/game/packs';
-import { levelForReport } from '../src/game/premium';
+import { isRelaxing } from '../src/game/premium';
 import {
   clearPackProgress,
   countPackComplete,
@@ -133,7 +133,7 @@ for (const pack of ALL_PACKS) {
         const width = picture.rows[0]?.length ?? WIDTH;
         const height = picture.rows.length;
         expect(countToFinish(board.clues, width, height).solved, key).toBe(true);
-        expect(levelForReport(measureDepth(board.clues, width, height)), key).toBe('relaxing');
+        expect(isRelaxing(measureDepth(board.clues, width, height)), key).toBe(true);
         expect(pictureBoard(pack.id, picture)?.clues, `${key} same each time`).toEqual(board.clues);
       });
     }

@@ -1,6 +1,10 @@
 # Difficulty benchmark 4
 
-**Set by the owner on 2026-12-21, after [benchmark 3](difficulty-benchmark-3.md).** These level rules and results are the
+> Benchmarks 1 to 3, their boards and the tests that led here are in git, at the tags `difficulty-benchmark-1` to `-4`.
+> Their code and files were taken out on 2026-12-22 (owner: nobody has old games to keep). The overlap counts of
+> benchmarks 2 and 3 in the CSV files here are kept as they were measured.
+
+**Set by the owner on 2026-12-21, after benchmark 3.** These level rules and results are the
 reference for all later difficulty work. Compare any proposed change with them, and change this file only when the owner
 sets a new benchmark. A later benchmark gets the next number and files of its own.
 
@@ -11,7 +15,7 @@ same 100 start seeds as benchmarks 1 to 3. The Daily has its own locked maker an
 
 Benchmark 3 graded a board by what three ordinary players in four finish within. The other one in four was left to luck:
 a player who solves the way the hints do (the first overlap noticed) or picks at random met a board harder than its level
-on up to 1 in 7 boards at Extra large. The tests behind this are in [version-4-test.md](version-4-test.md):
+on up to 1 in 7 boards at Extra large. The tests behind this are in version-4-test.md:
 
 - **Version 4** asked 15 players in 16 to stay within the level. The unlucky runs fell to about 1 in 60 at Thoughtful, but
   Challenging got easier: a third or more of its runs played like Thoughtful.
@@ -72,7 +76,7 @@ inside the level, benchmark 3 → benchmark 4.
 | Insane | 70.2% → 88.9% | 74.9% → 90.2% | 69.6% → 87.5% | 66.2% → 86.8% |
 
 Runs harder than the level: 0.1% to 7.3% (benchmark 3: up to 15%). Runs easier than the level: Challenging 13% to 16%
-(20% to 29%), Insane about 1 in 10 (about 1 in 4). The full tables are in [version-4-test.md](version-4-test.md).
+(20% to 29%), Insane about 1 in 10 (about 1 in 4). The full tables are in version-4-test.md.
 
 ### Each level harder than the one below
 
@@ -157,4 +161,4 @@ Run it with nothing else busy, since it also times the maker.
 - `tests/difficulty-benchmark.test.ts` rebuilds the Small boards of all four benchmarks from their seeds, checks what each
   needs, and checks that each level still picks the boards of benchmark 4.
 - The tests behind the choice: `scripts/audit/hint-mode-tester.ts`, `hint-random-tester.ts` and `v4-levels.ts`
-  ([hint-mode-tester-thoughtful.md](hint-mode-tester-thoughtful.md), [version-4-test.md](version-4-test.md)).
+  (hint-mode-tester-thoughtful.md, version-4-test.md).

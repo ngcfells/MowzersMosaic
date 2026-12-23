@@ -468,7 +468,6 @@ export class MosaicApp {
   private solveTimeMs = 0;
   private solveClockStartedAt: number | null = null;
   private solveTimerStarted = false;
-  private timerTracked = true;
   private finalTimeMs = 0;
   private scoreSaved = false;
   /** The cat and the line the win sheet last showed: the next win gets another of each. */
@@ -497,7 +496,6 @@ export class MosaicApp {
   /** The marks the last check paid for; looking at the same marks again is free. */
   private checkedMarks = '';
   private runStats = { mistakes: 0, moves: 0, checksUsed: 0 };
-  private statsTracked = true;
   private recentEdits: RecentEdit[] = [];
   /** Undone moves whose charge was refunded, so redo can charge them again. */
   private refundedMoves = new WeakMap<Move, { move: boolean; mistake: boolean }>();
@@ -877,7 +875,7 @@ export class MosaicApp {
         return;
       }
       this.refreshDailyIfNewDay();
-      if (this.settings.pauseTimer && this.solveTimerStarted && this.timerTracked && !this.locked) {
+      if (this.settings.pauseTimer && this.solveTimerStarted && !this.locked) {
         this.startSolveClock();
       }
       this.renderSolveTimer();
@@ -937,7 +935,6 @@ export class MosaicApp {
     this.winShown = false;
     this.solveTimeMs = saved.elapsedMs;
     this.finalTimeMs = saved.elapsedMs;
-    this.timerTracked = saved.timerTracked;
     this.scoreSaved = saved.scoreSaved;
     this.hintsUsed = saved.hintsUsed;
     this.checkedMarks = '';
@@ -946,9 +943,8 @@ export class MosaicApp {
       moves: saved.moves,
       checksUsed: saved.checksUsed,
     };
-    this.statsTracked = saved.statsTracked;
     this.recentEdits = [];
-    this.solveTimerStarted = this.timerTracked && saved.elapsedMs > 0;
+    this.solveTimerStarted = saved.elapsedMs > 0;
     this.solveClockStartedAt = null;
     this.renderBoard();
     this.updateUndoRedo();
@@ -966,9 +962,7 @@ export class MosaicApp {
       this.markDailySolved(saved.puzzle);
       this.updateDailyHeaderState();
       this.saveMosaic(saved.puzzle, this.isTimedGame() ? this.finalTimeMs : saved.elapsedMs);
-      this.setWinDetail(saved.puzzle);
-      if (this.timerTracked) this.prepareScorePanel(saved.puzzle, this.finalTimeMs);
-      else this.showUntimedResult();
+      this.prepareScorePanel(saved.puzzle, this.finalTimeMs);
       // A finished board is on its win sheet after a reload too.
       window.setTimeout(() => this.keepWinSheet(), 80);
     } else if (this.solveTimerStarted) {
@@ -2665,11 +2659,9 @@ export class MosaicApp {
     if (this.lastParams?.daily) puzzle.daily = this.lastParams.daily;
     this.hideSceneCaption();
     this.pendingShufflePuzzle = null;
-    this.timerTracked = true;
     this.hintsUsed = 0;
     this.checkedMarks = '';
     this.runStats = { mistakes: 0, moves: 0, checksUsed: 0 };
-    this.statsTracked = true;
     this.recentEdits = [];
     this.chargedHintKey = '';
     this.clearHint();
@@ -4596,8 +4588,7 @@ export class MosaicApp {
     const game = this.game;
     if (!game || this.winShown || !game.isComplete()) return;
     this.winShown = true;
-    const timed = this.timerTracked;
-    const timeMs = timed ? this.finishSolveTimer() : 0;
+    const timeMs = this.finishSolveTimer();
     this.locked = true;
     this.scoreSaved = false;
     game.fillUnknown();
@@ -4608,9 +4599,7 @@ export class MosaicApp {
     this.audio.playWin();
     const effect = this.buildCelebration();
     const result = this.settings.highScores
-      ? timed
-        ? `Puzzle complete in ${formatScoreTime(timeMs)}.`
-        : 'Puzzle complete. This saved puzzle has no timed result.'
+      ? `Puzzle complete in ${formatScoreTime(timeMs)}.`
       : 'Puzzle complete.';
     const randomResult =
       !game.puzzle.pack &&
@@ -4631,11 +4620,7 @@ export class MosaicApp {
     this.hideHint();
     this.clearSelection();
     this.saveMosaic(puzzle, this.isTimedGame() ? timeMs : this.currentSolveElapsedMs());
-    if (timed) {
-      this.prepareScorePanel(puzzle, timeMs);
-    } else {
-      this.showUntimedResult();
-    }
+    this.prepareScorePanel(puzzle, timeMs);
 
     // A pack picture's reveal plays to its end before the win sheet opens (owner, 2026-12-20).
     const reveal = this.packRevealWait;
@@ -4679,16 +4664,6 @@ export class MosaicApp {
     const head = catHeadSvg(greeting.coat, 'happy');
     for (const cat of this.winCats) cat.innerHTML = head;
     this.winDescription.textContent = winDescription(greeting);
-  }
-
-  private showUntimedResult(): void {
-    this.pendingScore = null;
-    this.winTime.textContent = '—';
-    this.scoreForm.hidden = true;
-    this.scoreStatus.textContent = '';
-    this.winScoreNote.hidden = false;
-    this.winScoreNote.textContent =
-      'This saved puzzle began before speed scoring, so it has no timed result. Start a new puzzle to set a time.';
   }
 
   /** A finished board in play is always on its win sheet: brings it back when a new board did not come after all. */
@@ -5250,7 +5225,6 @@ export class MosaicApp {
       game.cells,
       this.currentSolveElapsedMs(),
       {
-        timerTracked: this.timerTracked,
         scoreSaved: this.scoreSaved,
         hintsUsed: this.hintsUsed,
         checksUsed: this.runStats.checksUsed,
@@ -5262,7 +5236,7 @@ export class MosaicApp {
   }
 
   private recordPlayerMove(index: number, from: CellState, next: CellState): void {
-    if (!this.statsTracked || !this.game) return;
+    if (!this.game) return;
     const now = performance.now();
     this.pruneRecentEdits(now);
     const solution = this.game.puzzle.solution[index];
@@ -5328,7 +5302,6 @@ export class MosaicApp {
    * refunded, so its redo costs nothing more.
    */
   private rechargeRedoneMoves(moves: Move[]): void {
-    if (!this.statsTracked) return;
     const now = performance.now();
     for (const move of moves) {
       const refund = this.refundedMoves.get(move);
@@ -5350,7 +5323,6 @@ export class MosaicApp {
   }
 
   private refundUndoneMoves(moves: Move[]): void {
-    if (!this.statsTracked) return;
     const now = performance.now();
     this.pruneRecentEdits(now);
     for (const move of moves) {
@@ -5417,7 +5389,7 @@ export class MosaicApp {
   }
 
   private ensureSolveTimerStarted(): void {
-    if (this.solveTimerStarted || !this.timerTracked || !this.game || this.locked) return;
+    if (this.solveTimerStarted || !this.game || this.locked) return;
     this.solveTimerStarted = true;
     this.startSolveClock();
     this.renderSolveTimer();
@@ -5426,7 +5398,6 @@ export class MosaicApp {
   private startSolveClock(): void {
     if (
       !this.solveTimerStarted ||
-      !this.timerTracked ||
       this.solveClockStartedAt !== null ||
       !this.game ||
       this.locked ||
@@ -5449,9 +5420,9 @@ export class MosaicApp {
     return Math.max(0, this.solveTimeMs + running);
   }
 
-  /** High scores are on and this board has a time that counts. */
+  /** High scores are on, so this board's time counts. */
   private isTimedGame(): boolean {
-    return this.settings.highScores && this.timerTracked;
+    return this.settings.highScores;
   }
 
   /**
@@ -5484,13 +5455,10 @@ export class MosaicApp {
   private renderSolveTimer(): void {
     // The timer shows exactly when High scores are on. It appears with the board at 0:00 and starts
     // counting at the first move.
-    this.gameTimer.hidden = !this.settings.highScores || !this.game || !this.timerTracked;
+    this.gameTimer.hidden = !this.settings.highScores || !this.game;
     if (this.gameTimer.hidden) {
       this.gameTimerValue.textContent = '0:00';
-      this.gameTimer.setAttribute(
-        'aria-label',
-        this.timerTracked ? 'Solve time' : 'Solve time unavailable',
-      );
+      this.gameTimer.setAttribute('aria-label', 'Solve time');
       return;
     }
     const elapsed =

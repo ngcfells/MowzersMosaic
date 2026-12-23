@@ -212,8 +212,6 @@ export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect, string> = {
 
 export interface Settings {
   tapAction: TapAction;
-  /** 2 = tap fills, hold clears is the default. Older saves are moved over once. */
-  tapRules: 2;
   /** The top bar is folded away for more board room. */
   headerCollapsed: boolean;
   /** The icon between Undo and Redo. */
@@ -298,7 +296,6 @@ function prefersReducedMotion(): boolean {
 export function defaultSettings(random: () => number = Math.random): Settings {
   return {
     tapAction: 'natural',
-    tapRules: 2,
     headerCollapsed: false,
     bookmarkIcon: 'bookmark',
     patterns: false,
@@ -346,12 +343,7 @@ export function defaultSettings(random: () => number = Math.random): Settings {
 }
 
 function normalizeDifficulty(value: unknown): DifficultyId {
-  if (isPresetDifficultyId(value) || value === 'custom') return value;
-  // Old square presets move to the nearest phone-ratio size.
-  if (value === 'gentle') return 'small';
-  if (value === 'easy') return 'medium';
-  if (value === 'hard' || value === 'expert' || value === 'master') return 'extra-large';
-  return DEFAULT_DIFFICULTY;
+  return isPresetDifficultyId(value) || value === 'custom' ? value : DEFAULT_DIFFICULTY;
 }
 
 const clampVolume = clampUnit;
@@ -362,9 +354,7 @@ export function normalizeClueFeedback(value: unknown): ClueFeedback {
 
 /** An unknown value repairs to Random, the default. */
 export function normalizeWinEffect(value: unknown): WinEffect {
-  // Soft sparkles became part of Stars and sparkles.
-  if (value === 'sparkles') return 'stars';
-  // The picture reveal is kept for pack pictures; a saved choice of it becomes Random.
+  // The picture reveal is for pack pictures only, never a choice.
   if (value === 'reveal') return 'random';
   return oneOf(WIN_EFFECTS, value, 'random');
 }
@@ -378,21 +368,13 @@ export function sanitizeSettings(input: unknown): Settings {
   const defaults = defaultSettings();
   if (!input || typeof input !== 'object') return defaults;
   const raw = input as Partial<Settings>;
-  const legacy = input as { customSize?: unknown; holidayMusic?: unknown };
-  const legacySize =
-    typeof legacy.customSize === 'number' ? clampBoardSize(legacy.customSize) : null;
 
   const difficulty = normalizeDifficulty(raw.difficulty);
   const proposedTheme = raw.theme
     ? normalizeTheme(raw.theme as Theme)
     : { ...defaults.theme };
   const safeTheme = themeIsAccessible(proposedTheme) ? proposedTheme : { ...DEFAULT_THEME };
-  const holidayTheme =
-    typeof raw.holidayTheme === 'boolean'
-      ? raw.holidayTheme
-      : typeof legacy.holidayMusic === 'boolean'
-        ? legacy.holidayMusic
-        : defaults.holidayTheme;
+  const holidayTheme = typeof raw.holidayTheme === 'boolean' ? raw.holidayTheme : defaults.holidayTheme;
   const winEffect = normalizeWinEffect(raw.winEffect);
   const shuffleEffect = normalizeShuffleEffect(raw.shuffleEffect);
   // Holiday-only effects are not separate choices while the master switch is off.
@@ -417,12 +399,7 @@ export function sanitizeSettings(input: unknown): Settings {
   );
 
   return {
-    // Cycle was the old default. Saves from before tap-fills-hold-clears move to it once.
-    tapAction:
-      raw.tapRules !== 2 && (raw.tapAction === 'cycle' || raw.tapAction === undefined)
-        ? 'natural'
-        : oneOf(TAP_ACTIONS, raw.tapAction, defaults.tapAction),
-    tapRules: 2,
+    tapAction: oneOf(TAP_ACTIONS, raw.tapAction, defaults.tapAction),
     headerCollapsed: raw.headerCollapsed === true,
     bookmarkIcon: oneOf(BOOKMARK_ICONS, raw.bookmarkIcon, 'bookmark'),
     patterns: raw.patterns === true,
@@ -460,21 +437,17 @@ export function sanitizeSettings(input: unknown): Settings {
     difficulty,
     level: isTafLevel(raw.level) ? raw.level : defaults.level,
     customWidth: clampBoardSize(
-      typeof raw.customWidth === 'number' ? raw.customWidth : legacySize ?? defaults.customWidth,
+      typeof raw.customWidth === 'number' ? raw.customWidth : defaults.customWidth,
     ),
     customHeight: clampBoardSize(
-      typeof raw.customHeight === 'number' ? raw.customHeight : legacySize ?? defaults.customHeight,
+      typeof raw.customHeight === 'number' ? raw.customHeight : defaults.customHeight,
     ),
     customCluePercent: clampCluePercent(
       typeof raw.customCluePercent === 'number'
         ? raw.customCluePercent
         : defaults.customCluePercent,
     ),
-    // Settings saved before levels existed: a custom board keeps its clue amount.
-    customClueOverride:
-      typeof raw.customClueOverride === 'boolean'
-        ? raw.customClueOverride
-        : difficulty === 'custom' && raw.level === undefined,
+    customClueOverride: raw.customClueOverride === true,
     theme: safeTheme,
     themePreset: themePresetId(safeTheme),
   };
