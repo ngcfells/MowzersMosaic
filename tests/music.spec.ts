@@ -7,7 +7,7 @@ import {
 } from '../src/audio/music';
 import { SEASONS } from '../src/seasons';
 
-/** What there is to play while Winter 2026 is on: its own tracks and the standard ones. */
+/** What there is to play while Winter is on: its own tracks and the standard ones. */
 const WINTER_TRACK_IDS = holidayTrackIds(SEASONS.find(({ id }) => id === 'winter-2026')!.holidays.map(({ id }) => id));
 const WITH_WINTER = MUSIC_TRACKS.filter(({ id }) => EVERYDAY_TRACK_IDS.includes(id) || WINTER_TRACK_IDS.includes(id));
 

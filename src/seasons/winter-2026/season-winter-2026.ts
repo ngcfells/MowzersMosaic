@@ -1,5 +1,5 @@
 /**
- * Winter 2026: everything of the season that is not needed at once. It is fetched on its own (../load.ts); nothing in
+ * Winter: everything of the season that is not needed at once. It is fetched on its own (../load.ts); nothing in
  * the main game may import from this folder.
  */
 import './winter-2026.css';

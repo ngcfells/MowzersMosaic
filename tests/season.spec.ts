@@ -225,7 +225,7 @@ test('Add downloads a season once, turns it on, and it plays offline', { tag: '@
   await expect(toggle).toBeFocused();
   await expect(page.locator('#season-spring-2027-add-row')).toBeHidden();
   for (const id of ['ramadan', 'valentine', 'presidents', 'patrick', 'easter']) await expect(page.locator(`#holiday-${id}-toggle`)).toBeChecked();
-  await expect(page.locator('#win-effect option[value="season"]')).toHaveText('Spring 2027');
+  await expect(page.locator('#win-effect option[value="season"]')).toHaveText('Spring');
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--page').trim())).toBe('#e6f1ec');
   expect(pieces).toHaveLength(1);
 

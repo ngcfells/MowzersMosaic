@@ -4,6 +4,13 @@
 
 - Animation 21 (Crab feast, `hungry`) visits four or five tiles, not 8 to 14, at 600 ms a stop (was 460).
 
+## Seasons have no year; Summer, Fall and Chinese New Year are planned (owner, 2026-12-23)
+
+- Winter 2026 is **Winter** and Spring 2027 is **Spring**, everywhere the player looks. The ids, folders and file names keep the
+  years: saved settings and offline files go by them.
+- The plan, **waiting for the owner's approval**, music included: `docs/superpowers/specs/2026-12-23-summer-fall-design.md`. It
+  also moves Ramadan and Eid out of Spring to a row of its own, and replaces "Winter off after February 2027".
+
 ## Music is Opus (owner, 2026-12-23: the smaller codec, even if older iPhones cannot play it)
 
 - The app has Opus in MP4 files, `music/<name>-opus.m4a`: 27 MB for 17 tracks, where AAC was 60 MB. MP4 because Apple's player takes
@@ -42,7 +49,6 @@
   tour #164 to #167. Its track is The Cutest Bunny, which stays a standard one too (`also` in `music.ts`).
 - **Spring 2027 is complete.** The owner approved all its music on 2026-12-23. Tracks came from
   `https://incompetech.com/music/royalty-free/mp3-royaltyfree/<Title>.mp3`.
-- **Not built from the design:** Winter off for players who start after February 2027 (`sanitizeSeasons`).
 
 ## Seasons: Winter 2026 (approved by the owner 2026-12-22; all five holidays are in)
 

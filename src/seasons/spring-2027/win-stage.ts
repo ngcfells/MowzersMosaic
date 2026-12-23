@@ -1,4 +1,4 @@
-/** What the wins of Spring 2027 share: a scene that fills the page down to the win sheet, and its sounds. */
+/** What the wins of Spring share: a scene that fills the page down to the win sheet, and its sounds. */
 import type { SoundCue } from '../../audio/engine';
 import { viewOf, type CelebrationContext } from '../../ui/celebrations';
 import { animate, whenSheetOpens } from '../../ui/scenes';

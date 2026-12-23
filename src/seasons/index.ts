@@ -8,6 +8,7 @@
  */
 import { CHRISTMAS_THEME, EASTER_THEME, HANUKKAH_THEME, KWANZAA_THEME, PATRICK_THEME, PRESIDENTS_THEME, RAMADAN_THEME, VALENTINE_THEME, WINTER_THEME, YULE_THEME, type Theme } from '../ui/theme';
 
+/** The years are only in the ids, which saved settings and file names have: a season comes back every year. */
 export type SeasonId = 'winter-2026' | 'spring-2027';
 export type HolidayId = 'winter' | 'christmas' | 'hanukkah' | 'kwanzaa' | 'yule' | 'ramadan' | 'valentine' | 'presidents' | 'patrick' | 'easter';
 /** The new-puzzle animations and win effects that belong to a holiday; their variants are in ui/variants.ts. */
@@ -36,7 +37,7 @@ export interface Season {
 export const SEASONS: readonly Season[] = [
   {
     id: 'winter-2026',
-    name: 'Winter 2026',
+    name: 'Winter',
     holidays: [
       { id: 'winter', name: 'Winter', theme: WINTER_THEME, shuffle: 'snowballs', win: 'winter', pack: 'winter' },
       { id: 'christmas', name: 'Christmas', theme: CHRISTMAS_THEME, shuffle: 'sleigh', win: 'holiday', pack: 'christmas' },
@@ -47,7 +48,7 @@ export const SEASONS: readonly Season[] = [
   },
   {
     id: 'spring-2027',
-    name: 'Spring 2027',
+    name: 'Spring',
     addOn: true,
     holidays: [
       { id: 'ramadan', name: 'Ramadan and Eid', theme: RAMADAN_THEME, shuffle: 'lanterns', win: 'ramadan', pack: 'ramadan' },

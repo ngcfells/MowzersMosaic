@@ -1,5 +1,5 @@
 /**
- * Spring 2027: everything of the season that is not needed at once. It is fetched on its own (../load.ts); nothing in
+ * Spring: everything of the season that is not needed at once. It is fetched on its own (../load.ts); nothing in
  * the main game may import from this folder.
  */
 import './spring-2027.css';
