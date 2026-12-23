@@ -8,11 +8,12 @@
  */
 import type { SoundCue } from '../../audio/engine';
 import { clamp } from '../../math';
-import { viewOf, type CelebrationContext } from '../../ui/celebrations';
+import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catSitSvg } from '../../ui/pets';
-import { animate, fixedBox, showWords, whenSheetOpens } from '../../ui/scenes';
+import { animate, fixedBox, showWords } from '../../ui/scenes';
 import type { Size } from '../../ui/sweep';
 import { LANTERN_ASPECT, lanternElement, lanternString } from './lanterns';
+import { openScene } from './win-stage';
 
 type Random = () => number;
 
@@ -54,32 +55,9 @@ const MOON_SVG =
   '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="40" fill="#3a4a86" opacity="0.5"/>' +
   '<path transform="rotate(32 50 50)" d="M50 10 A40 40 0 0 1 50 90 A43.5 43.5 0 0 0 50 10 Z" fill="#fff6d6"/></svg>';
 
-function cue(layer: HTMLElement, cues: readonly SoundCue[], sound: (name: SoundCue['sound']) => void): void {
-  const variant = layer.dataset.variant;
-  for (const { at, sound: name } of cues) {
-    window.setTimeout(() => {
-      if (layer.isConnected && layer.dataset.variant === variant) sound(name);
-    }, at);
-  }
-}
-
-function skyScene(layer: HTMLElement, floor: number, look: string, ms: number): HTMLElement {
-  const scene = document.createElement('div');
-  scene.className = `moon-scene ${look}`;
-  // It ends at the win sheet.
-  scene.style.height = `${(floor + 2).toFixed(1)}px`;
-  layer.append(scene);
-  animate(scene, [{ opacity: 0 }, { opacity: 1, offset: 0.07 }, { opacity: 1, offset: 0.93 }, { opacity: 0 }], 0, ms);
-  return scene;
-}
-
 export function playNewMoon(ctx: CelebrationContext, random: Random = Math.random): void {
-  const { layer } = ctx;
-  const view = viewOf(ctx);
-  whenSheetOpens(layer, (sheet) => {
-    const floor = sheet ? sheet.top : view.height * 0.75;
+  openScene(ctx, 'is-dusk', NEW_MOON_MS, (scene, view, floor) => {
     const plan = planNewMoon(view, floor);
-    const scene = skyScene(layer, floor, 'is-dusk', NEW_MOON_MS);
     const night = document.createElement('div');
     night.className = 'moon-night';
     scene.append(night);
@@ -110,7 +88,7 @@ export function playNewMoon(ctx: CelebrationContext, random: Random = Math.rando
     }
     const lit = FIRST_LANTERN + plan.lanterns.length * LANTERN_EVERY;
     showWords(scene, plan.wordsY, 'Ramadan Mubarak!', '', Math.min(lit, NEW_MOON_MS - 2700), NEW_MOON_MS - 300, 'is-ramadan');
-    cue(layer, plan.lanterns.map((_, index) => ({ at: FIRST_LANTERN + index * LANTERN_EVERY, sound: 'candle' })), (name) => ctx.audio.playEffect(name));
+    return plan.lanterns.map((_, index): SoundCue => ({ at: FIRST_LANTERN + index * LANTERN_EVERY, sound: 'candle' }));
   });
 }
 
@@ -135,12 +113,8 @@ export function planEid(view: Size, floor: number, random: Random = Math.random)
 }
 
 export function playEid(ctx: CelebrationContext, random: Random = Math.random): void {
-  const { layer } = ctx;
-  const view = viewOf(ctx);
-  whenSheetOpens(layer, (sheet) => {
-    const floor = sheet ? sheet.top : view.height * 0.75;
+  openScene(ctx, 'is-eid', EID_MS, (scene, view, floor) => {
     const plan = planEid(view, floor, random);
-    const scene = skyScene(layer, floor, 'is-eid', EID_MS);
     const { string } = plan;
     const lit = (index: number) => 700 + index * 260;
     const hung = lanternString(string, lit);
@@ -175,10 +149,6 @@ export function playEid(ctx: CelebrationContext, random: Random = Math.random): 
       animate(cat, [{ rotate: '0deg' }, { rotate: `${lean}deg` }, { rotate: '0deg' }], 900, 1500, 'ease-in-out', 4);
     }
     showWords(scene, plan.wordsY, 'Eid Mubarak!', '', 1900, EID_MS - 300, 'is-eid');
-    cue(
-      layer,
-      Array.from({ length: Math.ceil(string.count / 2) }, (_, index) => ({ at: lit(index * 2), sound: 'candle' })),
-      (name) => ctx.audio.playEffect(name),
-    );
+    return Array.from({ length: Math.ceil(string.count / 2) }, (_, index): SoundCue => ({ at: lit(index * 2), sound: 'candle' }));
   });
 }

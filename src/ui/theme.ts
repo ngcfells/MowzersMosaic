@@ -341,6 +341,18 @@ export const RAMADAN_THEME: Theme = {
   numberColor: '#ffffff',
 };
 
+/** Valentine’s Day: rose, blush and wine. */
+export const VALENTINE_THEME: Theme = {
+  page: '#fcebee',
+  board: '#b8536d',
+  filled: '#430c20',
+  clear: '#fffafa',
+  grid: '#fcebee',
+  accent: '#9c1f45',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
 /** Kwanzaa: black, red and green, on cream with a little gold in it. */
 export const KWANZAA_THEME: Theme = {
   page: '#faf0d9',

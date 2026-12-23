@@ -6,13 +6,13 @@
  * To add a holiday: its colors in ui/theme.ts, an entry here once its pictures, animations and music are all there, and
  * the rest in its season's folder. A player who had the season on before gets the new holiday checked.
  */
-import { CHRISTMAS_THEME, HANUKKAH_THEME, KWANZAA_THEME, RAMADAN_THEME, WINTER_THEME, YULE_THEME, type Theme } from '../ui/theme';
+import { CHRISTMAS_THEME, HANUKKAH_THEME, KWANZAA_THEME, RAMADAN_THEME, VALENTINE_THEME, WINTER_THEME, YULE_THEME, type Theme } from '../ui/theme';
 
 export type SeasonId = 'winter-2026' | 'spring-2027';
-export type HolidayId = 'winter' | 'christmas' | 'hanukkah' | 'kwanzaa' | 'yule' | 'ramadan';
+export type HolidayId = 'winter' | 'christmas' | 'hanukkah' | 'kwanzaa' | 'yule' | 'ramadan' | 'valentine';
 /** The new-puzzle animations and win effects that belong to a holiday; their variants are in ui/variants.ts. */
-export type SeasonShuffle = 'snowballs' | 'sleigh' | 'dreidels' | 'drums' | 'yulelog' | 'lanterns';
-export type SeasonWin = 'winter' | 'holiday' | 'hanukkah' | 'kwanzaa' | 'yule' | 'ramadan';
+export type SeasonShuffle = 'snowballs' | 'sleigh' | 'dreidels' | 'drums' | 'yulelog' | 'lanterns' | 'cupid';
+export type SeasonWin = 'winter' | 'holiday' | 'hanukkah' | 'kwanzaa' | 'yule' | 'ramadan' | 'valentine';
 
 export interface Holiday {
   id: HolidayId;
@@ -51,6 +51,7 @@ export const SEASONS: readonly Season[] = [
     addOn: true,
     holidays: [
       { id: 'ramadan', name: 'Ramadan and Eid', theme: RAMADAN_THEME, shuffle: 'lanterns', win: 'ramadan', pack: 'ramadan' },
+      { id: 'valentine', name: 'Valentine’s Day', theme: VALENTINE_THEME, shuffle: 'cupid', win: 'valentine', pack: 'valentine' },
     ],
   },
 ];

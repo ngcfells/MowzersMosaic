@@ -563,6 +563,14 @@ test('the holiday theme has no WCAG A/AA axe issues', async ({ page }) => {
   await expectNoAxeViolations(page, 'settings with ramadan');
   await page.getByRole('button', { name: 'Done' }).click();
   await expectNoAxeViolations(page, 'game with ramadan');
+  for (const id of ['valentine']) {
+    await page.locator('#settings-button').click();
+    await page.locator(`#holiday-${id}-toggle`).uncheck();
+    await page.locator(`#holiday-${id}-toggle`).check();
+    await expectNoAxeViolations(page, `settings with ${id}`);
+    await page.getByRole('button', { name: 'Done' }).click();
+    await expectNoAxeViolations(page, `game with ${id}`);
+  }
 });
 
 test('status changes do not move the board at 320px with 200 percent text', async ({ page }) => {

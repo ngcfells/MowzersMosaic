@@ -123,6 +123,13 @@ export const MUSIC_TRACKS: MusicTrack[] = [
     file: 'kevin-macleod-folk-round',
     source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100357',
   }),
+  // Its original is much quieter than the other tracks; the AAC copy is 6 dB louder.
+  guest('there-is-romance', 'There is Romance', 'Romantic', '3:18', 'valentine', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-there-is-romance',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100044',
+  }),
 ];
 
 export const DEFAULT_MUSIC_TRACK_ID = 'rendezvous';

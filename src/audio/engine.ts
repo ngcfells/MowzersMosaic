@@ -36,7 +36,9 @@ export type SceneSound =
   | 'skate'
   | 'spin'
   | 'tok'
-  | 'crackle';
+  | 'crackle'
+  | 'twang'
+  | 'pluck';
 
 /** The real recordings, trimmed to one call each. Credits: public/sounds/CREDITS.txt. */
 export const VOICE_FILES = {
@@ -442,6 +444,16 @@ export class AudioEngine {
         }
         this.noiseBurst(now, 0.9, 'lowpass', 420, 260, 0.035, 0.7, 0.25);
         break;
+      case 'twang': // a small bow let go
+        this.glide(now, 0.3, 'triangle', 330, 240, 0.09, 26);
+        this.noiseBurst(now, 0.2, 'bandpass', 1200, 3200, 0.07, 1.4, 0.02);
+        break;
+      case 'pluck': { // a harp string: any note of one chord
+        const note = [523, 659, 784, 880, 1047][Math.floor(Math.random() * 5)]!;
+        this.tone(note, now, 0.9, 'triangle', 0.05);
+        this.tone(note * 2, now, 0.45, 'sine', 0.018);
+        break;
+      }
       case 'candle': // a candle catching light, and a soft bell for it
         this.noiseBurst(now, 0.22, 'bandpass', 700, 1500, 0.035, 0.8, 0.06);
         this.tone(659, now + 0.08, 0.7, 'sine', 0.05);

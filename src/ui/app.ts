@@ -324,6 +324,7 @@ const SHUFFLE_EFFECTS: Record<
   dreidels: { status: 'Dreidels are spinning over the board and bumping the tiles off…', drops: 0 },
   yulelog: { status: 'Cats are rolling a Yule log across the board…', drops: 0 },
   lanterns: { status: 'Lanterns are rising over the board and taking the tiles along…', drops: 0 },
+  cupid: { status: 'A cat with wings is shooting heart arrows, and they carry the tiles away…', drops: 0 },
   drums: { status: 'Two cats are playing djembes, and the tiles hop to the beat…', drops: 0 },
 };
 
@@ -388,6 +389,7 @@ const VARIANT_STATUS: Record<string, string> = {
   'sleigh:reef-sleigh': 'Under the sea, two crabs lead the snail cat and its load of presents…',
   'snowballs:three-forts': 'Three cats behind snow walls are having a snowball fight over the board…',
   'lanterns:strings': 'Strings of lanterns are lit over the board, and lift the tiles away…',
+  'cupid:two-cupids': 'Two cats with wings are shooting heart arrows from both sides, and they carry the tiles away…',
   'dreidels:kittens': 'Two kittens are batting dreidels to each other over the board…',
   'yulelog:two-logs': 'Cats are rolling Yule logs across the board from both sides…',
   'drums:circle': 'Three cats are drumming together, and the tiles hop to the beat…',

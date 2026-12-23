@@ -165,11 +165,12 @@ const QUIET_WINS = [
   ['hanukkah', 'Hanukkah', 'menorah', 9, ['Happy Hanukkah!']],
   // Lanterns, whose flames are part of them.
   ['ramadan', 'Ramadan and Eid', 'new-moon', 0, ['Ramadan Mubarak!']],
+  ['valentine', 'Valentine’s Day', 'roses', 0, ['Happy Valentine’s Day!']],
 ] as const;
 for (const [id, name, variant, flames, words] of QUIET_WINS) test(`a ${name} picture is won with its own lights`, async ({ page }) => {
   test.setTimeout(120_000);
   await openGame(page);
-  await (id === 'ramadan' ? addSpring(page) : turnWinterOn(page));
+  await (id === 'ramadan' || id === 'valentine' ? addSpring(page) : turnWinterOn(page));
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
   await page.locator(`#pack-list [data-pack="${id}"]`).click();
@@ -194,6 +195,7 @@ for (const [id, name, variant, flames, words] of QUIET_WINS) test(`a ${name} pic
   await expect(layer.locator('.season-words strong')).toHaveText([...words]);
   await expect(layer.locator('.sheet-cat, .drummer, .dreidel-kitten, .eid-cat')).toHaveCount(0);
   if (id === 'ramadan') await expect(layer.locator('.lantern-stand')).not.toHaveCount(0);
+  if (id === 'valentine') await expect(layer.locator('.rose')).not.toHaveCount(0);
 });
 
 /** An add-on season: an Add button first, a switch from then on. */
@@ -215,20 +217,23 @@ test('Add downloads a season once, turns it on, and it plays offline', { tag: '@
   await openThemes(page);
   await expect(page.locator('#season-spring-2027-row')).toBeHidden();
   await expect(page.locator('#season-spring-2027-holidays')).toBeHidden();
-  await expect(page.locator('#season-spring-2027-add-help')).toHaveText('Ramadan and Eid. Free.');
+  await expect(page.locator('#season-spring-2027-add-help')).toHaveText('Ramadan and Eid, Valentine’s Day. Free.');
   expect(pieces).toEqual([]);
   await page.locator('#season-spring-2027-add').click();
   const toggle = page.locator('#season-spring-2027-toggle');
   await expect(toggle).toBeChecked({ timeout: 15_000 });
   await expect(toggle).toBeFocused();
   await expect(page.locator('#season-spring-2027-add-row')).toBeHidden();
-  await expect(page.locator('#holiday-ramadan-toggle')).toBeChecked();
+  for (const id of ['ramadan', 'valentine']) await expect(page.locator(`#holiday-${id}-toggle`)).toBeChecked();
   await expect(page.locator('#win-effect option[value="season"]')).toHaveText('Spring 2027');
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--page').trim())).toBe('#e6f1ec');
   expect(pieces).toHaveLength(1);
 
-  // With only this holiday, which has no track of its own, the standard music is still offered.
   await page.locator('#standard-too-toggle').uncheck();
+  await expect(page.locator('#music-choice-there-is-romance')).toBeVisible();
+  await expect(page.locator('#music-choice-le-croissant')).toBeHidden();
+  // With only Ramadan and Eid, which has no track of its own, the standard music is still offered.
+  await page.locator('#holiday-valentine-toggle').uncheck();
   await expect(page.locator('#season-spring-2027-music')).toBeHidden();
   await expect(page.locator('#music-choice-le-croissant')).toBeVisible();
 
@@ -247,10 +252,10 @@ test('Add downloads a season once, turns it on, and it plays offline', { tag: '@
   await page.getByRole('button', { name: 'Done' }).click();
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
-  await expect(page.locator('#pack-list [data-pack="ramadan"]')).toHaveCount(1);
+  for (const id of ['ramadan', 'valentine']) await expect(page.locator(`#pack-list [data-pack="${id}"]`)).toHaveCount(1);
   await page.keyboard.press('Escape');
   await page.locator('#new-puzzle-button').click();
-  await expect(page.locator('#paw-shuffle-layer .lantern').first()).toBeAttached({ timeout: 20_000 });
+  await expect(page.locator('#paw-shuffle-layer').locator('.lantern, .cupid').first()).toBeAttached({ timeout: 20_000 });
   await context.setOffline(false);
 });
 

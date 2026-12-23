@@ -116,7 +116,8 @@ since, no party, no slogans, and no likeness of anybody (call).
 Eight pictures each. No name may be used already in another pack; one that cannot be told at a glance is swapped (call).
 
 - **Ramadan and Eid**, as built: Ramadan lantern, night window, dates, coffee pot, tea glass, star tile, Eid envelope, gift bag.
-- **Valentine's Day**: heart, box of chocolates, love letter, ring, teddy bear, heart balloon, locket, bouquet.
+- **Valentine's Day**, as built: heart, box of chocolates, love letter, ring, teddy bear, heart balloon, locket, swan (a
+  bouquet could not be told at a glance).
 - **Presidents' Day**: stovepipe hat, three-cornered hat, White House, log cabin, flag, eagle, quill pen, Washington Monument.
 - **St. Patrick's Day**: shamrock, pot of gold, leprechaun hat, horseshoe, fiddle, buckled shoe, Celtic knot, sheep.
 - **Easter**: painted egg, egg basket, chick, lily, lamb, hot cross bun, butterfly, egg cup.

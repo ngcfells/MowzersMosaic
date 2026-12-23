@@ -1,9 +1,10 @@
-import type { SeasonOn } from '../src/seasons';
+import { SEASONS, type SeasonOn } from '../src/seasons';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_MUSIC_TRACK_IDS,
   EVERYDAY_TRACK_IDS,
   HOLIDAY_TRACK_IDS,
+  holidayTrackIds,
   MUSIC_TRACKS,
 } from '../src/audio/music';
 import {
@@ -180,7 +181,7 @@ describe('music settings', () => {
   it('picks a random start track from the default list', () => {
     // The holiday theme is on by default, and starts with one of its own tracks.
     expect(defaultSettings(() => 0).musicTrack).toBe(HOLIDAY_TRACK_IDS[0]);
-    expect(defaultSettings(() => 0.999).musicTrack).toBe(HOLIDAY_TRACK_IDS[HOLIDAY_TRACK_IDS.length - 1]);
+    expect(defaultSettings(() => 0.999).musicTrack).toBe(holidayTrackIds(SEASONS[0]!.holidays.map(({ id }) => id)).at(-1));
   });
 
   it('plays everyday music beside the holiday tracks, unless only the theme is to play', () => {

@@ -44,7 +44,7 @@ Changes: the audio was converted from the original 320 kbps MP3 files to AAC
 (160 kbps, `.m4a`), and the files were renamed with a "shane-ivers-" prefix. The
 original MP3 files are in the `music-mp3` branch of the public repository.
 
-Six more tracks for the holidays, under the same license (CC BY 4.0):
+Seven more tracks for the holidays, under the same license (CC BY 4.0):
 
 - **Karibu Watu Wangu** by Patrick de Arteaga (<https://patrickdearteaga.com>), from <https://opengameart.org/content/karibu-watu-wangu>
 - **Kumasi Groove** © 2005 Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100183>
@@ -52,6 +52,7 @@ Six more tracks for the holidays, under the same license (CC BY 4.0):
 - **Lachaim** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100412>
 - **Deck the Halls B** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100368>
 - **Folk Round** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100357>
+- **There is Romance** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100044>
 
 Music: Karibu Watu Wangu by Patrick de Arteaga - https://patrickdearteaga.com
 Music: Kumasi Groove by Kevin MacLeod - https://incompetech.com
@@ -59,9 +60,10 @@ Music: Winter Chimes by Kevin MacLeod - https://incompetech.com
 Music: Lachaim by Kevin MacLeod - https://incompetech.com
 Music: Deck the Halls B by Kevin MacLeod - https://incompetech.com
 Music: Folk Round by Kevin MacLeod - https://incompetech.com
+Music: There is Romance by Kevin MacLeod - https://incompetech.com
 
-Changes: converted to AAC (160 kbps, `.m4a`) from Ogg Vorbis and MP3, and renamed. MP3
-copies are in the `music-mp3-seasons` branch of the public repository.
+Changes: converted to AAC (160 kbps, `.m4a`) from Ogg Vorbis and MP3, and renamed.
+There is Romance was also made 6 dB louder. MP3 copies are in the `music-mp3-seasons` branch of the public repository.
 
 ## Sound effects
 

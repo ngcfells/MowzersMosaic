@@ -2,9 +2,14 @@ import { expect, test, type Page } from '@playwright/test';
 import { clickMenuItem, openSettingsSection } from './helpers';
 import {
   EVERYDAY_TRACK_IDS,
-  HOLIDAY_TRACK_IDS,
+  holidayTrackIds,
   MUSIC_TRACKS,
 } from '../src/audio/music';
+import { SEASONS } from '../src/seasons';
+
+/** What there is to play while Winter 2026 is on: its own tracks and the standard ones. */
+const WINTER_TRACK_IDS = holidayTrackIds(SEASONS.find(({ id }) => id === 'winter-2026')!.holidays.map(({ id }) => id));
+const WITH_WINTER = MUSIC_TRACKS.filter(({ id }) => EVERYDAY_TRACK_IDS.includes(id) || WINTER_TRACK_IDS.includes(id));
 
 async function openMusicSettings(page: Page): Promise<void> {
   await page.goto('/');
@@ -68,22 +73,22 @@ test('the header music button turns music on and off and shows a slash when off'
     .toBe(true);
 });
 
-test('music settings show every track, save choices and protect the last track', async ({
+test('music settings show every track of what is on, save choices and protect the last track', async ({
   page,
 }) => {
   await openMusicSettings(page);
   await page.locator('#season-winter-2026-toggle').check();
-  await expect(page.locator('.music-choice:visible')).toHaveCount(MUSIC_TRACKS.length);
-  await expect(page.locator('#music-track option')).toHaveCount(MUSIC_TRACKS.length);
+  await expect(page.locator('.music-choice:visible')).toHaveCount(WITH_WINTER.length);
+  await expect(page.locator('#music-track option')).toHaveCount(WITH_WINTER.length);
   const defaultTrack = await page.locator('#music-track').inputValue();
-  expect(MUSIC_TRACKS.map((track) => track.id)).toContain(defaultTrack);
+  expect(WITH_WINTER.map((track) => track.id)).toContain(defaultTrack);
   await expect(page.locator('#music-toggle')).not.toBeChecked();
   await expect(page.locator('#music-mode')).toHaveValue('shuffle');
-  for (const track of MUSIC_TRACKS) {
+  for (const track of WITH_WINTER) {
     await expect(page.locator(`#music-choice-${track.id}`)).toBeChecked();
   }
 
-  for (const track of MUSIC_TRACKS) {
+  for (const track of WITH_WINTER) {
     if (track.id === 'streetlight-serenade' || track.id === 'happy-clappy-ukulele') continue;
     await page.locator(`#music-choice-${track.id}`).uncheck();
   }
@@ -131,7 +136,7 @@ test('holiday music needs the holiday theme, and plays beside the standard track
   const playing = async (allowed: string[]) => {
     expect(await ids()).toEqual(allowed);
     expect(await choices()).toEqual(allowed);
-    const files = MUSIC_TRACKS.filter((each) => allowed.includes(each.id)).map((each) => each.file);
+    const files = WITH_WINTER.filter((each) => allowed.includes(each.id)).map((each) => each.file);
     expect(files).toContain(await page.locator('#music-audio').getAttribute('src'));
   };
 
@@ -149,18 +154,18 @@ test('holiday music needs the holiday theme, and plays beside the standard track
   await expect(standardToo).toBeChecked();
   await expect(page.locator('#standard-music')).toBeVisible();
   await expect(page.locator('#season-winter-2026-music')).toBeVisible();
-  await playing(MUSIC_TRACKS.map((each) => each.id));
-  const holidayFiles = MUSIC_TRACKS.filter((each) => each.holiday).map((each) => each.file);
+  await playing(WITH_WINTER.map((each) => each.id));
+  const holidayFiles = WITH_WINTER.filter((each) => each.holiday).map((each) => each.file);
   const started = await page.locator('#music-audio').getAttribute('src');
   expect(holidayFiles).toContain(started);
 
   // Only the theme: holiday music alone, and the track that was on carries on.
   await standardToo.uncheck();
   await expect(page.locator('#standard-music')).toBeHidden();
-  await playing(HOLIDAY_TRACK_IDS);
+  await playing(WINTER_TRACK_IDS);
   expect(await page.locator('#music-audio').getAttribute('src')).toBe(started);
   await standardToo.check();
-  await playing(MUSIC_TRACKS.map((each) => each.id));
+  await playing(WITH_WINTER.map((each) => each.id));
 
   // Theme off again: no holiday music.
   await holiday.uncheck();

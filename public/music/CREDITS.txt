@@ -46,8 +46,8 @@ Music: Merry Christmas by Shane Ivers - https://www.silvermansound.com
 Music: Frosty Forest by Shane Ivers - https://www.silvermansound.com
 Music: March of The Elves by Shane Ivers - https://www.silvermansound.com
 
-Six more tracks for the holidays, also CC BY 4.0
-------------------------------------------------
+Seven more tracks for the holidays, also CC BY 4.0
+--------------------------------------------------
 
 - Karibu Watu Wangu by Patrick de Arteaga, https://patrickdearteaga.com
   https://opengameart.org/content/karibu-watu-wangu
@@ -61,8 +61,11 @@ Six more tracks for the holidays, also CC BY 4.0
   https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100368
 - Folk Round by Kevin MacLeod, https://incompetech.com
   https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100357
+- There is Romance by Kevin MacLeod, https://incompetech.com
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100044
 
 Changes: converted to AAC (160 kbps, .m4a) from Ogg Vorbis and MP3, and renamed.
+There is Romance was also made 6 dB louder.
 MP3 copies are in the music-mp3-seasons branch of
 https://github.com/ngcfells/MowzersMosaic
 
@@ -73,3 +76,4 @@ Music: Winter Chimes by Kevin MacLeod - https://incompetech.com
 Music: Lachaim by Kevin MacLeod - https://incompetech.com
 Music: Deck the Halls B by Kevin MacLeod - https://incompetech.com
 Music: Folk Round by Kevin MacLeod - https://incompetech.com
+Music: There is Romance by Kevin MacLeod - https://incompetech.com
