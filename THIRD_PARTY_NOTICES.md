@@ -45,7 +45,7 @@ Changes: the audio was converted from the original 320 kbps MP3 files to Opus
 original MP3 files are in the `music-mp3` branch of the public repository, and AAC
 copies (160 kbps, `.m4a`) in the `music-aac` branch.
 
-Twelve more tracks for the holidays, under the same license (CC BY 4.0):
+Eighteen more tracks for the holidays, under the same license (CC BY 4.0):
 
 - **Karibu Watu Wangu** by Patrick de Arteaga (<https://patrickdearteaga.com>), from <https://opengameart.org/content/karibu-watu-wangu>
 - **Kumasi Groove** © 2005 Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100183>
@@ -59,6 +59,12 @@ Twelve more tracks for the holidays, under the same license (CC BY 4.0):
 - **Galway** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700016>
 - **Fiddles McGinty** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400051>
 - **Shenyang** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600066>
+- **Island Meet and Greet** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2000004>
+- **Fig Leaf Rag** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100701>
+- **Minstrel Guild** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200098>
+- **Waunobe March** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100016>
+- **Fireflies and Stardust** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600061>
+- **Hep Cats** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500022>
 
 Music: Karibu Watu Wangu by Patrick de Arteaga - https://patrickdearteaga.com
 Music: Kumasi Groove by Kevin MacLeod - https://incompetech.com
@@ -72,6 +78,12 @@ Music: Americana by Kevin MacLeod - https://incompetech.com
 Music: Galway by Kevin MacLeod - https://incompetech.com
 Music: Fiddles McGinty by Kevin MacLeod - https://incompetech.com
 Music: Shenyang by Kevin MacLeod - https://incompetech.com
+Music: Island Meet and Greet by Kevin MacLeod - https://incompetech.com
+Music: Fig Leaf Rag by Kevin MacLeod - https://incompetech.com
+Music: Minstrel Guild by Kevin MacLeod - https://incompetech.com
+Music: Waunobe March by Kevin MacLeod - https://incompetech.com
+Music: Fireflies and Stardust by Kevin MacLeod - https://incompetech.com
+Music: Hep Cats by Kevin MacLeod - https://incompetech.com
 
 Changes: converted to Opus (about 80 kbps, `-opus.m4a`) from Ogg Vorbis and MP3, and renamed.
 There is Romance was also made 6 dB louder. MP3 copies are in the `music-mp3-seasons` branch, and AAC ones in `music-aac`, of the public repository.

@@ -1,0 +1,315 @@
+/* Summer: fetched with the season (season-summer.ts). */
+
+/* ---------- Summer itself (beach.ts) ---------- */
+
+.tide-window {
+  position: fixed;
+  z-index: 6;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.tide {
+  position: absolute;
+  inset: 0 0 auto;
+}
+
+.tide > svg {
+  display: block;
+  overflow: visible;
+  opacity: 0.86;
+}
+
+.tide-cat {
+  position: absolute;
+}
+
+.tide-cat svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.beach-ball {
+  z-index: 8;
+}
+
+.beach-ball svg,
+.sea-ball svg,
+.sunset-gull svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.season-scene.is-sunset {
+  background: linear-gradient(#5b8fd0, #f8c98a 52%, #ffdf9e);
+}
+
+.sunset-dusk {
+  background: linear-gradient(#3b2a6b, #c4527a 45%, #ff9b5c);
+}
+
+.sunset-sun {
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff6c9 30%, #ffd25e 65%, #ff9a4d);
+  box-shadow: 0 0 60px 20px rgba(255, 200, 110, 0.55);
+}
+
+.sunset-sea {
+  background: linear-gradient(#d8795f, #3f6fa8 40%, #2b4f86);
+}
+
+.sunset-glint {
+  position: absolute;
+  height: 3px;
+  border-radius: 3px;
+  background: #ffe9ad;
+}
+
+.sunset-sand {
+  background: linear-gradient(#f0d093, #dcb06a);
+}
+
+.season-words.is-summer {
+  z-index: 9;
+  color: #fff8e6;
+  background: #0f4f6b;
+}
+
+/* ---------- Juneteenth (juneteenth.ts) ---------- */
+
+.band-horn {
+  transform-origin: 28px 27px;
+}
+
+.band-beat {
+  transform-origin: 12px 40px;
+}
+
+.band-cat {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.season-scene.is-horizon {
+  background: linear-gradient(#12265e, #1f3f8f 60%, #3f62b8);
+}
+
+.june-glow {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 240, 200, 0.6), rgba(255, 240, 200, 0.14) 55%, transparent);
+}
+
+.june-rays svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.june-land {
+  border-radius: 50% 50% 0 0 / 34% 34% 0 0;
+  background: linear-gradient(#c8232c, #8f141c);
+}
+
+.june-paper {
+  border-radius: 2px;
+}
+
+.season-scene.is-cookout {
+  background: linear-gradient(#20264f, #6b3f6b 55%, #e08a5a);
+}
+
+.june-bulb {
+  position: absolute;
+  border-radius: 45% 45% 50% 50%;
+  background: var(--bulb);
+  box-shadow: 0 0 12px 3px color-mix(in srgb, var(--bulb) 60%, transparent);
+}
+
+.june-smoke {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(235, 230, 230, 0.55), transparent);
+}
+
+.season-words.is-juneteenth {
+  z-index: 9;
+  color: #fff8ea;
+  background: #7d101a;
+}
+
+/* ---------- Midsummer (midsummer.ts) ---------- */
+
+.firefly {
+  z-index: 8;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffbd0 20%, #ffe45e 45%, rgba(255, 228, 94, 0));
+  box-shadow: 0 0 16px 7px rgba(255, 228, 94, 0.55);
+}
+
+.maypole-post {
+  z-index: 7;
+  border-radius: 4px;
+  background: repeating-linear-gradient(-35deg, #f4e6c8 0 12px, #4f8f4a 12px 20px);
+}
+
+.maypole-top {
+  z-index: 8;
+}
+
+.maypole-ribbon {
+  position: fixed;
+  width: 100px;
+  height: 4px;
+  transform-origin: 0 50%;
+  box-shadow: 0 0 0 0.6px rgba(40, 40, 40, 0.55);
+  pointer-events: none;
+}
+
+.season-scene.is-midnight {
+  background: linear-gradient(#8fc3ea, #fbe3a6 62%, #ffd98c);
+}
+
+.midnight-dusk {
+  background: linear-gradient(#4b4f94, #e58a86 58%, #ffb45f);
+}
+
+.midnight-sun {
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffbe0 35%, #ffdf70 70%, #ffbe4d);
+  box-shadow: 0 0 60px 24px rgba(255, 214, 120, 0.6);
+}
+
+.midnight-land {
+  border-radius: 50% 50% 0 0 / 22% 22% 0 0;
+  background: linear-gradient(#7fb65c, #4f8f43);
+}
+
+.season-scene.is-bonfire {
+  background: linear-gradient(#22305f, #57507f 55%, #a8686a);
+}
+
+.bonfire-spark {
+  border-radius: 50%;
+  background: #ffc861;
+  box-shadow: 0 0 6px 2px rgba(255, 170, 70, 0.7);
+}
+
+.season-words.is-midsummer {
+  z-index: 9;
+  color: #fffbe6;
+  background: #2b5c2a;
+}
+
+/* ---------- Independence Day (independence.ts) ---------- */
+
+.july-rocket {
+  z-index: 7;
+}
+
+.july-fire {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  width: 60%;
+  height: 70%;
+  border-radius: 50% 50% 50% 50% / 20% 20% 80% 80%;
+  background: linear-gradient(#fff3b0, #ff9a3d 50%, transparent);
+  translate: -50% 0;
+}
+
+.sparkler-star {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+.liberty-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.season-scene.is-july {
+  background: linear-gradient(#0b1236, #1f2f6b 62%, #4a4f8c);
+}
+
+.july-water {
+  inset: auto 0 0;
+  height: 9%;
+  background: linear-gradient(#33508c, #1a2a57);
+}
+
+.july-star {
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.july-porch {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-top: 5px solid #fff8ea;
+  background: repeating-linear-gradient(90deg, #e9dfca 0 34px, #cfc2a6 34px 37px);
+}
+
+.season-words.is-july {
+  z-index: 9;
+  color: #fff8ea;
+  background: #a3202a;
+}
+
+/* ---------- International Cat Day (cat-day.ts) ---------- */
+
+.cat-box {
+  z-index: 7;
+}
+
+.season-scene.is-cat-day {
+  background: linear-gradient(#ffe7c2, #ffd3a0 60%, #f0b27c);
+}
+
+.cat-post {
+  border-radius: 4px 4px 0 0;
+  background: repeating-linear-gradient(#d9b98c 0 5px, #b9925f 5px 8px);
+}
+
+.cat-shelf {
+  border-radius: 6px;
+  background: #8a5f3a;
+  box-shadow: inset 0 3px 0 #b98a5c;
+}
+
+.portrait-wall {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  background: radial-gradient(circle at 50% 35%, #7fa3b8, #3f6078);
+}
+
+.cat-portrait {
+  overflow: hidden;
+}
+
+.portrait-cat {
+  position: absolute;
+}
+
+.portrait-frame {
+  position: absolute;
+  inset: 0;
+  border: 12px solid #d6a43a;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 3px #7c5710, inset 0 0 18px rgba(0, 0, 0, 0.45);
+}
+
+.portrait-flash {
+  background: #ffffff;
+}
+
+.season-words.is-cat-day {
+  z-index: 9;
+  color: #fff6e6;
+  background: #5b3417;
+}

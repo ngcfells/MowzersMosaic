@@ -42,12 +42,18 @@ const GUESTS = [
   ['galway', 'Galway', 'Celtic', 'Kevin MacLeod', 'https://incompetech.com', 'patrick'],
   ['fiddles-mcginty', 'Fiddles McGinty', 'Irish reel', 'Kevin MacLeod', 'https://incompetech.com', 'patrick'],
   ['shenyang', 'Shenyang', 'Chinese folk', 'Kevin MacLeod', 'https://incompetech.com', 'chinese-new-year'],
+  ['island-meet-and-greet', 'Island Meet and Greet', 'Steel drums', 'Kevin MacLeod', 'https://incompetech.com', 'summer'],
+  ['fig-leaf-rag', 'Fig Leaf Rag', 'Ragtime', 'Kevin MacLeod', 'https://incompetech.com', 'juneteenth'],
+  ['minstrel-guild', 'Minstrel Guild', 'Medieval', 'Kevin MacLeod', 'https://incompetech.com', 'midsummer'],
+  ['waunobe-march', 'Waunobe March', 'Marching band', 'Kevin MacLeod', 'https://incompetech.com', 'independence'],
+  ['fireflies-and-stardust', 'Fireflies and Stardust', 'Americana', 'Kevin MacLeod', 'https://incompetech.com', 'independence'],
+  ['hep-cats', 'Hep Cats', 'Cool jazz', 'Kevin MacLeod', 'https://incompetech.com', 'cat-day'],
 ];
 
 describe('music catalog', () => {
-  it('has twenty-two distinct tracks with their CC BY credits', () => {
-    expect(MUSIC_TRACKS).toHaveLength(22);
-    expect(new Set(MUSIC_TRACKS.map((track) => track.id)).size).toBe(22);
+  it('has twenty-eight distinct tracks with their CC BY credits', () => {
+    expect(MUSIC_TRACKS).toHaveLength(28);
+    expect(new Set(MUSIC_TRACKS.map((track) => track.id)).size).toBe(28);
     expect(EVERYDAY_TRACK_IDS).toHaveLength(7);
     expect(HOLIDAY_TRACK_IDS).toEqual([...EXPECTED.slice(7), ...GUESTS].map(([id]) => id));
     for (const [id, title, genre, artist, site, holiday] of GUESTS) {

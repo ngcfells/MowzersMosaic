@@ -10,8 +10,9 @@ import type { SoundCue } from '../audio/engine';
 import { clamp, lerp } from '../math';
 import type { CelebrationContext } from './celebrations';
 import { claimNearest } from './flight';
+import { cheerPaths, placeFolk, seaOverView, type SeaActor, type SeaFolk } from './reef';
 import { catSitSvg } from './pets';
-import { animate, fixedBox, knockTile, suckTile, tileCopy, whenSheetOpens, type SceneStage } from './scenes';
+import { animate, fixedBox, knockTile, showWords, suckTile, tileCopy, whenSheetOpens, type SceneStage } from './scenes';
 import type { Size } from './sweep';
 
 export type Random = () => number;
@@ -170,7 +171,7 @@ export function playHits(layer: HTMLElement, stage: SceneStage, cells: readonly 
       animate(
         copy,
         Array.from({ length: hops * 2 + 1 }, (_, step) => ({
-          transform: `translate(${(way * size * 0.55 * step).toFixed(1)}px, ${(step % 2 === 1 ? -size * 0.75 : 0).toFixed(1)}px) rotate(${step % 2 === 1 ? way * 16 : way * -10}deg)`,
+          transform: `translate(${(way * size * 0.55 * step).toFixed(1)}px, ${(step % 2 === 1 ? -size * 0.75 : 0).toFixed(1)}px) rotate(${step === 0 ? 0 : step % 2 === 1 ? way * 16 : way * -10}deg)`,
           opacity: step < hops * 2 - 1 ? 1 : step === hops * 2 ? 0 : 0.8,
           easing: step % 2 === 0 ? 'ease-out' : 'ease-in',
         })),
@@ -356,3 +357,161 @@ export const dressedCat = (paint: number, extra: string, mood: 'calm' | 'happy' 
   catSitSvg(paint, mood, ears).replace(/<\/svg>$/, `${extra}</svg>`);
 /** Its width for a height of one. */
 export const SITTING = 50 / 64;
+
+/* ---------- Whole plans ---------- */
+
+/** A place on the board where something happens. */
+export interface Spot {
+  x: number;
+  y: number;
+  at: number;
+}
+
+/** What most new-puzzle scenes of the holidays come down to. */
+export interface ScenePlan<V extends string> {
+  variant: V;
+  duration: number;
+  /** The coat of the first cat; the others count on from it. */
+  paint: number;
+  passes: Pass[];
+  spots: Spot[];
+  hits: Hit[];
+  sounds: SoundCue[];
+}
+
+export const PLAN_MS = 6600;
+const COATS = 7;
+
+const blank = <V extends string>(variant: V, random: Random): ScenePlan<V> => ({ variant, duration: PLAN_MS, paint: Math.floor(random() * COATS), passes: [], spots: [], hits: [], sounds: [] });
+
+/** Things that cross the board, and take the tiles as they reach them. */
+export function crossingPlan<V extends string>(stage: SceneStage, random: Random, variant: V, rules: PassRules, sounds: (pass: Pass) => SoundCue[], front = 0.45): ScenePlan<V> {
+  const plan = blank(variant, random);
+  plan.passes = planPasses(stage, random, rules);
+  plan.hits = passHits(stage, plan.passes, random, plan.duration, front);
+  plan.sounds = plan.passes.flatMap(sounds).sort((a, b) => a.at - b.at);
+  return plan;
+}
+
+export interface SpotRules {
+  count: number;
+  /** Tiles that go at each, and how near they are, in tiles. */
+  per: number;
+  reach?: number;
+  first?: number;
+  last?: number;
+  /** The tiles go to the spot itself. */
+  inward?: boolean;
+  /** How long after the spot begins its tiles go. */
+  wait?: number;
+}
+
+/** Things that happen at spots all over the board, one after another, away from each other. */
+export function spotPlan<V extends string>(stage: SceneStage, random: Random, variant: V, rules: SpotRules, sound: SoundCue['sound']): ScenePlan<V> {
+  const plan = blank(variant, random);
+  const { count, per, reach = 2.2, first = 400, last = PLAN_MS - GOING_MS - 300, inward = false, wait = 0 } = rules;
+  const taken = new Set<number>();
+  const size = stage.tiles[0]?.size ?? 0;
+  for (let index = 0; index < count && stage.tiles.length > 0; index += 1) {
+    // The best of a few: the one farthest from all so far.
+    let best = stage.tiles[Math.floor(random() * stage.tiles.length)]!;
+    let far = -1;
+    for (let tries = 0; tries < 9; tries += 1) {
+      const tile = stage.tiles[Math.floor(random() * stage.tiles.length)]!;
+      const near = Math.min(...plan.spots.map((spot) => Math.hypot(spot.x - tile.x, spot.y - tile.y)), 1e6);
+      if (near > far) [best, far] = [tile, near];
+    }
+    const at = lerp(first, last - wait, count === 1 ? 0 : index / (count - 1));
+    const spot = { x: best.x, y: best.y, at };
+    plan.spots.push(spot);
+    plan.sounds.push({ at, sound });
+    plan.hits.push(...spotHits(stage, taken, spot, per, size * reach, at + wait, inward ? { x: spot.x, y: spot.y } : undefined));
+  }
+  byTime(plan.hits);
+  for (const hit of plan.hits) hit.at = Math.min(hit.at, PLAN_MS - GOING_MS);
+  return plan;
+}
+
+/** Something at a spot: it pops up at `at`, stays for `ms` and goes. */
+export function spotBox(layer: HTMLElement, className: string, x: number, y: number, width: number, height: number, html: string, at: number, ms: number): HTMLElement {
+  const box = fixedBox(`season-spot ${className}`, x, y, width, height);
+  box.innerHTML = html;
+  layer.append(box);
+  const soft = Math.min(0.25, 240 / ms);
+  animate(box, [{ opacity: 0, transform: 'scale(0.2)' }, { opacity: 1, transform: 'scale(1.1)', offset: soft }, { opacity: 1, transform: 'none', offset: Math.min(0.5, soft * 1.5) }, { opacity: 1, transform: 'none', offset: 1 - soft }, { opacity: 0, transform: 'scale(0.4)' }], at, ms, 'ease-out');
+  return box;
+}
+
+/** An svg of its own, drawn over a box and as big as it. */
+export const svg = (viewBox: string, body: string): string => `<svg viewBox="${viewBox}" aria-hidden="true" focusable="false">${body}</svg>`;
+
+/** Walks a cat seen from the side: its legs, and a little up and down. */
+export function trot(box: Element, from: number, ms: number, step = 360): void {
+  swing(box.querySelectorAll('.pet-leg'), from, ms, step);
+}
+
+/* ---------- Under the sea, in every holiday ---------- */
+
+export const SEA_MS = 7600;
+
+export interface SeaProp {
+  html: string;
+  /** Where it stands, as a share of the page's width; its height as a share of the room; its width for a height of one. */
+  at: number;
+  height: number;
+  wide: number;
+  /** It hangs in the water this share of the room above the floor, and does not stand on it. */
+  up?: number;
+  className?: string;
+  /** Added once it is there: a flame, a spin. */
+  live?: (element: HTMLElement) => void;
+}
+
+/** What makes the sea a holiday's: what its folk wear, what is on the sea floor and what drifts by. */
+export interface SeaLook {
+  greeting: string;
+  /** The class of the words' colors. */
+  words: string;
+  /** What the sea folk have on their heads, 60 x 52 with the brim at (30, 40). None where a hat would be a joke. */
+  hat?: string;
+  cast?: readonly SeaFolk[];
+  props?: readonly SeaProp[];
+  drift?: { count: number; size: readonly [number, number]; up?: boolean; make: (index: number) => { className: string; html?: string; color?: string } };
+  sounds?: readonly SoundCue[];
+  /** Anything more, once the cast is there. */
+  more?: (sea: { scene: HTMLElement; view: Size; floor: number; room: number; cast: readonly SeaActor[] }) => void;
+}
+
+/** The sea fills the page down to the win sheet, and the sea folk keep the holiday there: two crabs and a snail cat. */
+export function playUnderSea(ctx: CelebrationContext, look: SeaLook, random: Random = Math.random): void {
+  openScene(ctx, 'is-under-sea', SEA_MS, (scene, view, floor) => {
+    const sea = { width: view.width, height: floor - 2 };
+    const room = roomUnder(floor);
+    seaOverView(scene, sea, SEA_MS, random, false);
+    for (const [index, prop] of (look.props ?? []).entries()) {
+      // A narrow page has small ones, so that the folk are not hidden.
+      const height = Math.min(prop.height * room, (view.width * 0.34) / prop.wide, 320);
+      const foot = prop.up === undefined ? floor : floor - prop.up * room;
+      const element = stand(scene, `sea-prop ${prop.className ?? ''}`, view.width * prop.at, foot, height * prop.wide, height, prop.html);
+      animate(element, [{ opacity: 0, transform: 'scale(0.4)' }, { opacity: 1, transform: 'scale(1.05)', offset: 0.7 }, { opacity: 1, transform: 'none' }], 350 + index * 180, 700, 'ease-out');
+      animate(element, [{ rotate: '-2.5deg' }, { rotate: '2.5deg' }, { rotate: '-2.5deg' }], 0, 2200 + index * 230, 'ease-in-out', 4);
+      prop.live?.(element);
+    }
+    if (look.drift) {
+      const { count, size, up, make } = look.drift;
+      // In water everything takes its time.
+      fall(scene, floor, random, { count: clamp(Math.round((count * view.width) / 700), Math.ceil(count * 0.5), count * 2), size, from: 500, to: 3600, ms: 3400, up: up ?? false, drift: 40, turn: 200 }, make);
+    }
+    const cast = cheerPaths(look.cast ?? ['grumpy', 'snail', 'pearl'], sea, random, SEA_MS, look.hat !== undefined);
+    for (const actor of cast) {
+      const hat = placeFolk(scene, actor, SEA_MS).querySelector('.reef-hat');
+      if (hat && look.hat) hat.innerHTML = look.hat;
+    }
+    look.more?.({ scene, view, floor, room, cast });
+    showWords(scene, WORDS_Y, look.greeting, '', 2000, SEA_MS - 300, look.words);
+    return [{ at: 0, sound: 'splash' } as SoundCue, { at: 700, sound: 'bubble' } as SoundCue, { at: 4300, sound: 'bubble' } as SoundCue, ...(look.sounds ?? [])].sort((a, b) => a.at - b.at);
+  });
+}
+
+/** A hat for the sea folk from one that is made for the sitting cat: that one is 50 wide, with its brim at (25, 12). */
+export const seaHat = (hat: string): string => `<svg viewBox="0 0 60 52" aria-hidden="true" focusable="false"><g transform="translate(-2.5 24.5) scale(1.3)">${hat}</g></svg>`;

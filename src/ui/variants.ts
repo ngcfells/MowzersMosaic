@@ -49,6 +49,16 @@ export const SHUFFLE_VARIANTS = {
   eggs: ['bunny-hop', 'egg-roll'],
   /** Chinese New Year. */
   lions: ['lion-dance', 'firecrackers'],
+  /** Summer. */
+  beach: ['tide', 'beach-ball'],
+  /** Juneteenth. */
+  'second-line': ['brass-band', 'stars'],
+  /** Midsummer. */
+  maypole: ['maypole', 'fireflies'],
+  /** Independence Day. */
+  rockets: ['skyrockets', 'parade'],
+  /** International Cat Day. */
+  boxes: ['boxes', 'zoomies'],
 } as const satisfies Record<Exclude<PlayedShuffle, 'none'>, readonly string[]>;
 
 export const WIN_VARIANTS = {
@@ -85,6 +95,16 @@ export const WIN_VARIANTS = {
   easter: ['hatching', 'parade'],
   /** Chinese New Year. */
   'chinese-new-year': ['festival', 'red-envelope'],
+  /** Summer. */
+  summer: ['sunset', 'under-the-sea'],
+  /** Juneteenth. */
+  juneteenth: ['horizon', 'cookout', 'under-the-sea'],
+  /** Midsummer. */
+  midsummer: ['midnight-sun', 'bonfire', 'under-the-sea'],
+  /** Independence Day. */
+  independence: ['liberty', 'porch', 'under-the-sea'],
+  /** International Cat Day. */
+  'cat-day': ['tower', 'portrait', 'under-the-sea'],
 } as const satisfies Record<RandomWinEffect | 'reveal' | SeasonWin, readonly string[]>;
 
 export type ShuffleVariant<K extends keyof typeof SHUFFLE_VARIANTS> =

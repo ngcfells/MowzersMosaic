@@ -6,14 +6,14 @@
  * To add a holiday: its colors in ui/theme.ts, an entry here once its pictures, animations and music are all there, and
  * the rest in its season's folder. A player who had the season on before gets the new holiday checked.
  */
-import { CHINESE_NEW_YEAR_THEME, CHRISTMAS_THEME, EASTER_THEME, HANUKKAH_THEME, KWANZAA_THEME, PATRICK_THEME, PRESIDENTS_THEME, RAMADAN_THEME, VALENTINE_THEME, WINTER_THEME, YULE_THEME, type Theme } from '../ui/theme';
+import { CAT_DAY_THEME, CHINESE_NEW_YEAR_THEME, CHRISTMAS_THEME, EASTER_THEME, HANUKKAH_THEME, INDEPENDENCE_THEME, JUNETEENTH_THEME, KWANZAA_THEME, MIDSUMMER_THEME, PATRICK_THEME, PRESIDENTS_THEME, RAMADAN_THEME, SUMMER_THEME, VALENTINE_THEME, WINTER_THEME, YULE_THEME, type Theme } from '../ui/theme';
 
 /** The years are only in the ids, which saved settings and file names have: a season comes back every year. */
-export type SeasonId = 'winter-2026' | 'spring-2027' | 'ramadan';
-export type HolidayId = 'chinese-new-year' | 'winter' | 'christmas' | 'hanukkah' | 'kwanzaa' | 'yule' | 'ramadan' | 'valentine' | 'presidents' | 'patrick' | 'easter';
+export type SeasonId = 'winter-2026' | 'spring-2027' | 'summer' | 'ramadan';
+export type HolidayId = 'chinese-new-year' | 'winter' | 'christmas' | 'hanukkah' | 'kwanzaa' | 'yule' | 'ramadan' | 'valentine' | 'presidents' | 'patrick' | 'easter' | 'summer' | 'juneteenth' | 'midsummer' | 'independence' | 'cat-day';
 /** The new-puzzle animations and win effects that belong to a holiday; their variants are in ui/variants.ts. */
-export type SeasonShuffle = 'lions' | 'snowballs' | 'sleigh' | 'dreidels' | 'drums' | 'yulelog' | 'lanterns' | 'cupid' | 'crossing' | 'gold' | 'eggs';
-export type SeasonWin = 'chinese-new-year' | 'winter' | 'holiday' | 'hanukkah' | 'kwanzaa' | 'yule' | 'ramadan' | 'valentine' | 'presidents' | 'patrick' | 'easter';
+export type SeasonShuffle = 'lions' | 'snowballs' | 'sleigh' | 'dreidels' | 'drums' | 'yulelog' | 'lanterns' | 'cupid' | 'crossing' | 'gold' | 'eggs' | 'beach' | 'second-line' | 'maypole' | 'rockets' | 'boxes';
+export type SeasonWin = 'chinese-new-year' | 'winter' | 'holiday' | 'hanukkah' | 'kwanzaa' | 'yule' | 'ramadan' | 'valentine' | 'presidents' | 'patrick' | 'easter' | 'summer' | 'juneteenth' | 'midsummer' | 'independence' | 'cat-day';
 
 export interface Holiday {
   id: HolidayId;
@@ -59,6 +59,18 @@ export const SEASONS: readonly Season[] = [
       { id: 'presidents', name: 'Presidents’ Day', theme: PRESIDENTS_THEME, shuffle: 'crossing', win: 'presidents', pack: 'presidents' },
       { id: 'patrick', name: 'St. Patrick’s Day', theme: PATRICK_THEME, shuffle: 'gold', win: 'patrick', pack: 'patrick' },
       { id: 'easter', name: 'Easter', theme: EASTER_THEME, shuffle: 'eggs', win: 'easter', pack: 'easter' },
+    ],
+  },
+  {
+    id: 'summer',
+    name: 'Summer',
+    months: [5, 6, 7],
+    holidays: [
+      { id: 'summer', name: 'Summer', theme: SUMMER_THEME, shuffle: 'beach', win: 'summer', pack: 'summer' },
+      { id: 'juneteenth', name: 'Juneteenth', theme: JUNETEENTH_THEME, shuffle: 'second-line', win: 'juneteenth', pack: 'juneteenth' },
+      { id: 'midsummer', name: 'Midsummer', theme: MIDSUMMER_THEME, shuffle: 'maypole', win: 'midsummer', pack: 'midsummer' },
+      { id: 'independence', name: 'Independence Day', theme: INDEPENDENCE_THEME, shuffle: 'rockets', win: 'independence', pack: 'independence' },
+      { id: 'cat-day', name: 'International Cat Day', theme: CAT_DAY_THEME, shuffle: 'boxes', win: 'cat-day', pack: 'cat-day' },
     ],
   },
   {

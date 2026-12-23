@@ -19,6 +19,7 @@ type Loaders = Record<SeasonId, () => Promise<{ default: SeasonPiece }>>;
 const LOADERS: Loaders = {
   'winter-2026': () => import('./winter-2026/season-winter-2026'),
   'spring-2027': () => import('./spring-2027/season-spring-2027'),
+  summer: () => import('./summer/season-summer'),
   ramadan: () => import('./ramadan/season-ramadan'),
 };
 

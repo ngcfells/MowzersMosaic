@@ -224,6 +224,11 @@ export const WIN_EFFECT_LABELS: Record<WinEffect | SeasonWin, string> = {
   patrick: 'Rainbow and jig',
   easter: 'Eggs and parade',
   'chinese-new-year': 'New Year lanterns',
+  summer: 'Summer sunset',
+  juneteenth: 'Juneteenth star',
+  midsummer: 'Midsummer night',
+  independence: 'Fourth of July',
+  'cat-day': 'Cat Day',
   random: 'Random',
   none: 'No effect',
 };
@@ -260,6 +265,11 @@ export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect | SeasonShuffle, string
   gold: 'Pot of gold',
   eggs: 'Egg hunt',
   lions: 'Lion dance',
+  beach: 'Day at the beach',
+  'second-line': 'Brass band',
+  maypole: 'Maypole',
+  rockets: 'Skyrockets',
+  boxes: 'Cats in boxes',
   random: 'Random',
   none: 'None',
 };

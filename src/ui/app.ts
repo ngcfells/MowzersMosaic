@@ -331,6 +331,11 @@ const SHUFFLE_EFFECTS: Record<
   gold: { status: 'A pot of gold has tipped over, and the coins are bouncing down the board…', drops: 0 },
   eggs: { status: 'A bunny is rolling painted eggs across the board…', drops: 0 },
   lions: { status: 'Two cats in a lion costume are dancing over the board…', drops: 0 },
+  beach: { status: 'The tide is coming in over the board…', drops: 0 },
+  'second-line': { status: 'A brass band of cats is going by, and the tiles dance after it…', drops: 0 },
+  maypole: { status: 'Cats are dancing round a maypole, and its ribbons draw the tiles in…', drops: 0 },
+  rockets: { status: 'Skyrockets are going up through the board…', drops: 0 },
+  boxes: { status: 'Boxes are arriving, and every one has a cat in it…', drops: 0 },
   drums: { status: 'Two cats are playing djembes, and the tiles hop to the beat…', drops: 0 },
 };
 
@@ -400,6 +405,11 @@ const VARIANT_STATUS: Record<string, string> = {
   'gold:two-pots': 'Two pots of gold have tipped over, and the coins are bouncing down the board…',
   'eggs:egg-roll': 'Cats with bunny ears are rolling painted eggs down the board…',
   'lions:firecrackers': 'Strings of firecrackers are going off over the board…',
+  'beach:beach-ball': 'Two cats are batting a beach ball over the board…',
+  'second-line:stars': 'Stars are bursting over the board and lifting the tiles…',
+  'maypole:fireflies': 'Fireflies are carrying the tiles off…',
+  'rockets:parade': 'A small parade is going by, and the tiles go along…',
+  'boxes:zoomies': 'The cats have the zoomies…',
   'dreidels:kittens': 'Two kittens are batting dreidels to each other over the board…',
   'yulelog:two-logs': 'Cats are rolling Yule logs across the board from both sides…',
   'drums:circle': 'Three cats are drumming together, and the tiles hop to the beat…',

@@ -45,7 +45,8 @@ export type SceneSound =
   | 'coin'
   | 'fiddle'
   | 'hop'
-  | 'cheep';
+  | 'cheep'
+  | 'horn';
 
 /** The real recordings, trimmed to one call each. Credits: public/sounds/CREDITS.txt. */
 export const VOICE_FILES = {
@@ -466,6 +467,13 @@ export class AudioEngine {
         this.noiseBurst(now, 0.09, 'lowpass', 900, 240, 0.12, 0.7, 0.003);
         this.glide(now, 0.1, 'sine', 170, 95, 0.09);
         break;
+      case 'horn': { // a brass band's short chord
+        for (const [midi, level] of [[58, 0.03], [65, 0.026], [70, 0.026], [74, 0.02]] as const) {
+          this.glide(now, 0.34, 'sawtooth', midiToFrequency(midi) * 0.97, midiToFrequency(midi), level * 0.7);
+          this.tone(midiToFrequency(midi), now, 0.3, 'triangle', level);
+        }
+        break;
+      }
       case 'cheep': // a chick
         this.glide(now, 0.09, 'sine', 2900, 3900, 0.045);
         this.glide(now + 0.13, 0.11, 'sine', 3100, 4200, 0.045);

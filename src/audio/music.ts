@@ -88,7 +88,7 @@ function guest(
 export const MUSIC_TRACKS: MusicTrack[] = [
   shaneIvers('happy-clappy-ukulele', 'Happy Clappy Ukulele', 'Ukulele', '3:09'),
   { ...shaneIvers('the-cutest-bunny', 'The Cutest Bunny', 'Sweet', '2:53'), also: 'easter' },
-  shaneIvers('outdoors-in-summer', 'Outdoors in Summer', 'Acoustic', '2:39'),
+  { ...shaneIvers('outdoors-in-summer', 'Outdoors in Summer', 'Acoustic', '2:39'), also: 'summer' },
   shaneIvers('le-croissant', 'Le Croissant', 'Parisian', '2:11'),
   shaneIvers('rendezvous', 'Rendezvous', 'Café jazz', '2:09'),
   shaneIvers('la-pompe-du-trompe', 'La Pompe du Trompe', 'Gypsy jazz', '2:18'),
@@ -168,6 +168,42 @@ export const MUSIC_TRACKS: MusicTrack[] = [
     site: 'https://incompetech.com',
     file: 'kevin-macleod-shenyang',
     source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600066',
+  }),
+  guest('island-meet-and-greet', 'Island Meet and Greet', 'Steel drums', '3:37', 'summer', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-island-meet-and-greet',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2000004',
+  }),
+  guest('fig-leaf-rag', 'Fig Leaf Rag', 'Ragtime', '3:29', 'juneteenth', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-fig-leaf-rag',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100701',
+  }),
+  guest('minstrel-guild', 'Minstrel Guild', 'Medieval', '3:06', 'midsummer', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-minstrel-guild',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200098',
+  }),
+  guest('waunobe-march', 'Waunobe March', 'Marching band', '1:33', 'independence', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-waunobe-march',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100016',
+  }),
+  guest('fireflies-and-stardust', 'Fireflies and Stardust', 'Americana', '4:15', 'independence', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-fireflies-and-stardust',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600061',
+  }),
+  guest('hep-cats', 'Hep Cats', 'Cool jazz', '4:11', 'cat-day', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-hep-cats',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500022',
   }),
 ];
 

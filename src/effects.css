@@ -2959,6 +2959,13 @@
   transform-origin: 50% 100%;
 }
 
+/* A cat inside a drawing may stand out of its box too. */
+.season-pass svg,
+.season-spot svg,
+.season-prop svg {
+  overflow: visible;
+}
+
 .season-pass > svg,
 .season-spot > svg,
 .season-prop > svg,
@@ -2979,6 +2986,14 @@
   border-radius: 80% 10% 70% 20%;
 }
 
+.season-rocket,
+.season-spark,
+.season-flash {
+  position: fixed;
+  z-index: 7;
+  pointer-events: none;
+}
+
 .season-rocket {
   border-radius: 2px;
 }
@@ -2990,4 +3005,30 @@
 .season-flash {
   border-radius: 50%;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--spark) 55%, transparent), transparent);
+}
+
+.season-scene.is-under-sea {
+  background: #0d4a6b;
+}
+
+.sea-prop {
+  filter: drop-shadow(0 3px 4px rgba(4, 30, 50, 0.4));
+}
+
+/* In front of the water, and behind the sea folk. */
+.is-under-sea > .sea-prop,
+.is-under-sea > .season-fall,
+.is-under-sea > .season-rocket,
+.is-under-sea > .season-spark,
+.is-under-sea > .season-flash {
+  z-index: 4;
+}
+
+.is-under-sea > .sea-ball {
+  z-index: 6;
+}
+
+.sea-bead {
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6);
 }

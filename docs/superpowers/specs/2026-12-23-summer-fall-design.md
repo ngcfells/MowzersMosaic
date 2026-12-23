@@ -55,7 +55,7 @@ Someone who has it checked in Spring keeps it, on and downloaded. Someone who un
 | **Fall** | | | | |
 | Fall | **Leaf pile**: a cat rakes the tiles into a heap and another jumps in; or **geese** fly over with them | A **harvest moon** over a field; or a **hedgehog** family crossing under falling leaves | rust, gold, brown | Autumn Day |
 | Halloween (October 31) | **Trick or treat**: cats in costume come to doors in the board and the tiles go in their buckets; or **broomsticks** | A **haunted house** whose windows light up one by one; or a **costume parade** | orange, night purple, black | Monster Promenade; Graveyard Shift |
-| Day of the Dead (November 1 and 2) | **Marigold petals** drift over and lift the tiles gently away; or **monarch butterflies** do | The **ofrenda**: candles are lit row by row, with marigolds and cut-paper banners | marigold, magenta, turquoise | Del Rio Bravo |
+| Día de los Muertos (November 1 and 2) | **Marigold petals** drift over and lift the tiles gently away; or **monarch butterflies** do | The **ofrenda**: candles are lit row by row, with marigolds and cut-paper banners | marigold, magenta, turquoise | Del Rio Bravo |
 | Diwali | **Rangoli**: colored powder draws a pattern over the board, and the tiles go as it grows | **Rows of diyas** are lit along the page; or **fireworks** over lit rooftops | deep violet, gold, pink | Vadodora |
 | Thanksgiving (November, fourth Thursday) | **Clearing the table**: cats whisk the cloth away and the tiles with it; or a **turkey** on the run | A **long table** fills up as cats sit down; or the **parade**, with cat balloons | cranberry, squash, cream | Cattails |
 
@@ -72,7 +72,7 @@ in another pack. One that cannot be told at a glance is swapped (call).
 - **International Cat Day**: food bowl, feather wand, cat bed, cat door, sardine tin, collar, sphinx, kitten in a boot.
 - **Fall**: rake, apple basket, hedgehog, scarecrow, wheat sheaf, rain boots, chestnut, sweater, crow, cider jug.
 - **Halloween**: candy corn, broomstick, candy bucket, black cat, spider web, vampire, mummy, monster.
-- **Day of the Dead**: sugar skull, marigold, bread of the dead, paper banner, picture frame, altar, catrina, Xolo dog.
+- **Día de los Muertos**: sugar skull, marigold, bread of the dead, paper banner, picture frame, altar, catrina, Xolo dog.
 - **Diwali**: diya, rangoli, lotus, peacock, box of sweets, star lantern, bangles, mango.
 - **Thanksgiving**: turkey, pumpkin pie, cornucopia, gravy boat, wishbone, cranberries, football, parade balloon.
 
@@ -82,7 +82,7 @@ Before drawing each, check it against pages by the people whose holiday it is, a
 
 - **Juneteenth** marks the end of slavery. A celebration, never a joke: music, food and family. No chains and no scenes of
   slavery, and no watermelon, which has been used to mock.
-- **Day of the Dead** remembers the family's dead. It is no Mexican Halloween: nothing scary, no cat on the ofrenda, nothing
+- **Día de los Muertos** remembers the family's dead. It is no Mexican Halloween: nothing scary, no cat on the ofrenda, nothing
   knocked over. The two stay apart, in pictures, colors and music.
 - **Diwali** is kept by Hindus, Sikhs, Jains and some Buddhists, for different reasons. No gods or goddesses, no Om, no
   swastika although it is an old good-luck sign there. Nothing touches a lit diya, and no cat walks over a rangoli.
@@ -128,3 +128,27 @@ the best there was and not a sure fit: Del Rio Bravo (its own author is not sure
 | Del Rio Bravo | 3:24 | Day of the Dead | USUAN1900031 |
 | Vadodora | 3:43 | Diwali | USUAN1400049 |
 | Cattails | 2:39 | Thanksgiving | USUAN1100743 |
+
+## Added by the owner on 2026-12-23, after approving the rest
+
+1. **Under the sea in every holiday**: a win of its own for each, with the crabs and the snail cat, that fits the holiday.
+2. **Mardi Gras** and **Cinco de Mayo**, and "the Thai water festival, the Indian color festival, other holidays like that too from
+   around the world". Picked here (call): Nowruz, Dragon Boat Festival, Tanabata, Mid-Autumn Festival, Loy Krathong and Saint
+   Lucia's Day. Each is in the season it is kept in (call), as the owner wanted for Chinese New Year.
+
+| | When | Season | New puzzle animation | Win animation | Colors | Music (to be approved) |
+|---|---|---|---|---|---|---|
+| Saint Lucia's Day | December 13 | Winter | A **procession** with lights; or **stars** on wands | The **crown of candles** at a dark window; or **saffron buns** and gingerbread | white, candle gold, dark blue | Frozen Star |
+| Mardi Gras | February or March | Spring | A **float** throws beads; or **beads** rain and carry tiles off | **Masks** and a brass band on a balcony; or the **king cake** | purple, green, gold | Look Busy or DarxieLand |
+| Nowruz | March 20 or 21 | Spring | **Leaping over the fire**; or **goldfish** and blossom | The **haft-sin table**; or a spring garden | turquoise, green, rose | Desert City |
+| Holi | March | Spring | Clouds of **colored powder** burst; or cats with **water squirters** | A **throng in every color**; or a rainbow of powder | magenta, yellow, blue | Naraina |
+| Songkran | April 13 to 15 | Spring | **Water fight** with buckets; or an **elephant** sprays the tiles away | **Water arches** over the page; or sand towers with paper flags | jasmine white, water blue, marigold | Journey To Ascend |
+| Cinco de Mayo | May 5 | Spring | A **piñata**; or **dancers** with swirling skirts | **Cut-paper banners** over the square in Puebla; or a mariachi | green, white, red with bright pink | Peppy Pepe or Sancho Panza gets a Latte |
+| Dragon Boat Festival | May or June | Summer | **Dragon boats** race over the board; or drums | The **finish line**; or rice parcels | jade, red, river blue | Guzheng City |
+| Tanabata | July 7 | Summer | **Paper wishes** lift the tiles; or **stars** cross | The **two stars** meet over the Milky Way; or bamboo with wishes | night blue, silver, pink | Senbazuru |
+| Mid-Autumn Festival | September or October | Fall | **Rabbits** with lanterns; or the full moon rolls by | The **full moon** over a lantern walk; or mooncakes and tea | moon gold, night blue, jade | Ripples |
+| Loy Krathong | November | Fall | **Floating baskets** carry the tiles off; or sky lanterns | A **river of lights**; or lanterns over a pagoda | lotus pink, leaf green, night | Enchanted Journey |
+
+Getting them right: Holi and Songkran are joyful, and wetting or coloring the cats is the point of both; no gods, no Buddha images, no
+monks. Mardi Gras stays with floats, beads, masks, music and cake. Cinco de Mayo marks the battle of Puebla in 1862: no sombrero, mustache
+or drinking jokes. Loy Krathong and Nowruz are calm; the haft-sin table and the baskets are never knocked over.

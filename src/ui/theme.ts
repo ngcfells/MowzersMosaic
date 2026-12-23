@@ -401,6 +401,66 @@ export const CHINESE_NEW_YEAR_THEME: Theme = {
   numberColor: '#ffffff',
 };
 
+/** Summer: sea blue, sand and coral. */
+export const SUMMER_THEME: Theme = {
+  page: '#fbf1dc',
+  board: '#2c86a3',
+  filled: '#0b2c3f',
+  clear: '#fffdf6',
+  grid: '#fbf1dc',
+  accent: '#a8402c',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Juneteenth: red, deep blue and white. */
+export const JUNETEENTH_THEME: Theme = {
+  page: '#f3f1f4',
+  board: '#cb444c',
+  filled: '#141f4a',
+  clear: '#ffffff',
+  grid: '#f3f1f4',
+  accent: '#24408f',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Midsummer: meadow green, daisy white and sun yellow. */
+export const MIDSUMMER_THEME: Theme = {
+  page: '#fbf7da',
+  board: '#5d8f3c',
+  filled: '#17301a',
+  clear: '#fffef6',
+  grid: '#fbf7da',
+  accent: '#7c5600',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Independence Day: navy, red and white. */
+export const INDEPENDENCE_THEME: Theme = {
+  page: '#eef1f8',
+  board: '#4c70c0',
+  filled: '#0c1530',
+  clear: '#ffffff',
+  grid: '#eef1f8',
+  accent: '#b0222c',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** International Cat Day: cream, ginger and charcoal. */
+export const CAT_DAY_THEME: Theme = {
+  page: '#fdf1e0',
+  board: '#c26a24',
+  filled: '#262120',
+  clear: '#fffaf2',
+  grid: '#fdf1e0',
+  accent: '#8f4310',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
 /** Kwanzaa: black, red and green, on cream with a little gold in it. */
 export const KWANZAA_THEME: Theme = {
   page: '#faf0d9',

@@ -7,7 +7,15 @@
 ## Seasons have no year; Summer, Fall and Chinese New Year (owner approved all of it, music too, 2026-12-23)
 
 - Plan: `docs/superpowers/specs/2026-12-23-summer-fall-design.md`. Order: Chinese New Year, Summer, Fall. **Approved, so build and
-  deploy as you go.** Done so far: the names, the season of the day, Ramadan and Eid in a row of its own, Chinese New Year.
+  deploy as you go.** Done so far: the names, the season of the day, Ramadan and Eid in a row of its own, Chinese New Year, Summer.
+- **Asked for since, the same day:** an **under-the-sea** win for every holiday, that fits it (`playUnderSea` in `season-kit.ts`,
+  variant `under-the-sea`; Christmas and Yule had theirs already). And ten more holidays: **Mardi Gras** and **Cinco de Mayo**,
+  "the Thai water festival, the Indian color festival, other holidays like that too from around the world". The others were
+  picked here: Nowruz, Dragon Boat Festival, Tanabata, Mid-Autumn Festival, Loy Krathong, Saint Lucia's Day. Each goes in the season
+  it is kept in. **Their music is with the owner for approval; none of them goes live before that.** Day of the Dead is called
+  **Día de los Muertos**.
+- Under the sea stays respectful: no menorah, kinara or ofrenda in the water, and no hats on the sea folk for Hanukkah, Kwanzaa,
+  Ramadan and Día de los Muertos.
 - The ids `winter-2026` and `spring-2027` keep their years: saved settings, folders and offline files go by them.
 - `src/seasons/index.ts`: each season has `months`. A first start has the season of the day on (`seasonOfMonth`), and that is then
   the player's own (`settings.ownSeasons`, which replaced `addedSeasons`); the others have Add. Older saves have Winter for
@@ -22,6 +30,11 @@
   tour #168 to #171, Shenyang. No animal of the year, no number and no Chinese writing in it. Customs checked (through a
   search) against <https://www.westernunion.com/blog/en/chinese-new-year-traditions/> and
   <https://www.horniman.ac.uk/story/celebrating-lunar-new-year>.
+- **Summer** (done): `src/seasons/summer/`: `beach.ts`, `juneteenth.ts`, `midsummer.ts`, `independence.ts`, `cat-day.ts`, tour #172 to
+  #195. Outdoors in Summer plays for it too. Juneteenth: no chains and no scene of slavery, no watermelon (that one is in the
+  Summer pack); the star and the red food checked, through a search, against
+  <https://news.wttw.com/2025/06/18/guide-what-juneteenth-holiday-and-how-celebrate-it> and
+  <https://www.yahoo.com/lifestyle/significance-behind-juneteenth-flag-colors-194250207.html>.
 - The AAC and MP3 copies of all 13 approved tracks are on their branches already.
 
 ## Music is Opus (owner, 2026-12-23: the smaller codec, even if older iPhones cannot play it)
