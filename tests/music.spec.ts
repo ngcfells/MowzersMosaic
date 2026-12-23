@@ -72,7 +72,7 @@ test('music settings show every track, save choices and protect the last track',
   page,
 }) => {
   await openMusicSettings(page);
-  await page.locator('#holiday-theme-toggle').check();
+  await page.locator('#season-winter-2026-toggle').check();
   await expect(page.locator('.music-choice:visible')).toHaveCount(MUSIC_TRACKS.length);
   await expect(page.locator('#music-track option')).toHaveCount(MUSIC_TRACKS.length);
   const defaultTrack = await page.locator('#music-track').inputValue();
@@ -122,7 +122,7 @@ test('music settings show every track, save choices and protect the last track',
 
 test('holiday music needs the holiday theme, and plays beside the standard tracks unless told otherwise', async ({ page }) => {
   await openMusicSettings(page);
-  const holiday = page.locator('#holiday-theme-toggle');
+  const holiday = page.locator('#season-winter-2026-toggle');
   const standardToo = page.locator('#standard-too-toggle');
   const ids = () =>
     page.locator('#music-track option').evaluateAll((options) => options.map((each) => (each as HTMLOptionElement).value));
@@ -140,7 +140,7 @@ test('holiday music needs the holiday theme, and plays beside the standard track
   await expect(holiday).not.toBeChecked();
   await expect(standardToo).toBeHidden();
   await expect(page.locator('#standard-music legend')).toHaveText('Standard Music');
-  await expect(page.locator('#holiday-music')).toBeHidden();
+  await expect(page.locator('#season-winter-2026-music')).toBeHidden();
   await playing(EVERYDAY_TRACK_IDS);
 
   // Theme on: both, starting with a holiday track.
@@ -148,7 +148,7 @@ test('holiday music needs the holiday theme, and plays beside the standard track
   await expect(standardToo).toBeVisible();
   await expect(standardToo).toBeChecked();
   await expect(page.locator('#standard-music')).toBeVisible();
-  await expect(page.locator('#holiday-music')).toBeVisible();
+  await expect(page.locator('#season-winter-2026-music')).toBeVisible();
   await playing(MUSIC_TRACKS.map((each) => each.id));
   const holidayFiles = MUSIC_TRACKS.filter((each) => each.holiday).map((each) => each.file);
   const started = await page.locator('#music-audio').getAttribute('src');
@@ -166,7 +166,7 @@ test('holiday music needs the holiday theme, and plays beside the standard track
   await holiday.uncheck();
   await expect(standardToo).toBeHidden();
   await expect(page.locator('#standard-music legend')).toHaveText('Standard Music');
-  await expect(page.locator('#holiday-music')).toBeHidden();
+  await expect(page.locator('#season-winter-2026-music')).toBeHidden();
   await playing(EVERYDAY_TRACK_IDS);
 });
 

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { nextColors, rotationColors, shownColors, type ColorSettings } from '../src/ui/color-rotation';
 import { sanitizeSettings } from '../src/ui/settings';
-import { DEFAULT_THEME, HOLIDAY_2026_THEME, THEME_PRESETS } from '../src/ui/theme';
+import { DEFAULT_THEME, CHRISTMAS_THEME, THEME_PRESETS } from '../src/ui/theme';
 
 const PRESETS = THEME_PRESETS.map(({ id }) => id);
+const WINTER: ColorSettings['seasons'] = [{ id: 'winter-2026', on: ['christmas'], off: [] }];
 const base: ColorSettings = {
-  holidayTheme: false,
+  seasons: [],
   standardToo: true,
   rotateColors: true,
   rotatedTo: '',
@@ -28,7 +29,7 @@ describe('rotating colors', () => {
   it('is off at first, and then the colors are the chosen ones', () => {
     expect(sanitizeSettings({}).rotateColors).toBe(false);
     expect(shownColors({ ...base, rotateColors: false, rotatedTo: 'night' }).id).toBe('paper');
-    expect(shownColors({ ...base, rotateColors: false, holidayTheme: true }).theme).toBe(HOLIDAY_2026_THEME);
+    expect(shownColors({ ...base, rotateColors: false, seasons: WINTER }).theme).toBe(CHRISTMAS_THEME);
   });
 
   it('goes through every preset and starts over', () => {
@@ -43,13 +44,13 @@ describe('rotating colors', () => {
   });
 
   it('takes the holiday colors with the presets, or stays on them without the standard ones', () => {
-    const holiday = { ...base, holidayTheme: true };
-    expect(shownColors(holiday).id).toBe('holiday-2026');
-    expect(turns(holiday, PRESETS.length + 1)).toEqual([...PRESETS, 'holiday-2026']);
+    const holiday = { ...base, seasons: WINTER };
+    expect(shownColors(holiday).id).toBe('christmas');
+    expect(turns(holiday, PRESETS.length + 1)).toEqual([...PRESETS, 'christmas']);
     const only = { ...holiday, standardToo: false, rotatedTo: 'night' };
-    expect(shownColors(only).id).toBe('holiday-2026');
+    expect(shownColors(only).id).toBe('christmas');
     expect(rotationColors(only)).toHaveLength(1);
-    expect(turns(only, 2)).toEqual(['holiday-2026', 'holiday-2026']);
+    expect(turns(only, 2)).toEqual(['christmas', 'christmas']);
   });
 
   it('keeps the chosen colors when the saved turn is unknown', () => {

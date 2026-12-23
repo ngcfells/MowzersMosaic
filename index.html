@@ -415,7 +415,7 @@
               <option value="saucers">Saucer dance</option>
               <option value="airshow">Air show</option>
               <option value="reef">Under the sea</option>
-              <option value="holiday">Holiday sleigh and snow</option>
+              <option value="season">Winter 2026</option>
               <option value="random">Random</option>
               <option value="none">No effect</option>
             </select>
@@ -448,14 +448,14 @@
               <option value="reef">Under the sea</option>
               <option value="checkers">Checkers match</option>
               <option value="chess">Chess match</option>
-              <option value="sleigh">Holiday sleigh</option>
+              <option value="season">Winter 2026</option>
               <option value="random">Random</option>
               <option value="none">None</option>
             </select>
             <p class="field-help">
               Plays whenever a board is replaced: New puzzle, Start puzzle, the daily and Play Again.
               Each animation has several variants, and never shows the same one twice in a row.
-              Holiday 2026 Theme and Music adds the sleigh. Reduce Motion/Animations turns the
+              Winter 2026, under Holiday themes, adds its own. Reduce Motion/Animations turns the
               animation off.
             </p>
           </div>
@@ -564,27 +564,14 @@
           </p>
           <fieldset class="holiday-themes">
             <legend>Holiday themes</legend>
-            <label class="switch-row" for="holiday-theme-toggle">
-              <span class="switch-copy">
-                <span class="switch-title">Holiday 2026 Theme and Music</span>
-                <span id="holiday-theme-help" class="switch-help">
-                  Adds festive colors, music, and animations.
-                </span>
-              </span>
-              <input
-                id="holiday-theme-toggle"
-                type="checkbox"
-                role="switch"
-                aria-describedby="holiday-theme-help"
-              />
-            </label>
+            <div id="season-list" class="season-list"></div>
             <label id="standard-too-row" class="custom-choice standard-too" for="standard-too-toggle" hidden>
               <input id="standard-too-toggle" type="checkbox" />
               <span>Also play standard music and animations</span>
             </label>
           </fieldset>
           <p id="holiday-theme-note" class="field-help" hidden>
-            Holiday colors are on. Turn off Holiday 2026 Theme and Music to choose other colors.
+            Holiday colors are on. Turn off the holiday themes to choose other colors.
           </p>
           <label class="switch-row" for="rotate-colors-toggle">
             <span class="switch-copy">
@@ -615,8 +602,8 @@
                 Music
               </span>
               <span class="switch-help">
-                Light acoustic and jazz tracks by Shane Ivers. Christmas tracks play only while
-                Holiday 2026 Theme and Music is on. Off by default. The music note in the top bar
+                Light acoustic and jazz tracks by Shane Ivers. Holiday tracks play only while
+                their holiday is on. Off by default. The music note in the top bar
                 turns music on or off at any time.
               </span>
             </span>
@@ -651,10 +638,7 @@
                 <legend>Standard Music</legend>
                 <div id="standard-music-list" class="music-choice-list"></div>
               </fieldset>
-              <fieldset id="holiday-music" class="music-choices">
-                <legend>Holiday 2026 Music</legend>
-                <div id="holiday-music-list" class="music-choice-list"></div>
-              </fieldset>
+              <div id="season-music" class="music-choice-groups"></div>
               <p class="field-help">Checked tracks can play. Keep at least one checked.</p>
             </div>
 
@@ -1332,8 +1316,8 @@
           </p>
           <p>
             Each new puzzle animation and win effect has several variants, and Random lets the game pick one.
-            <strong>Holiday themes</strong>, under Colors and theme, add festive colors, music and
-            animations. Uncheck <strong>Also play standard music and animations</strong> to hear and see
+            <strong>Holiday themes</strong>, under Colors and theme, add festive colors, music,
+            animations and picture packs. Uncheck <strong>Also play standard music and animations</strong> to hear and see
             only what the theme brings. <strong>Rotate colors</strong> gives each new puzzle the next set
             of colors.
           </p>

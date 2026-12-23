@@ -1,5 +1,6 @@
+import { activeHolidays, findHoliday } from '../seasons';
 import type { Settings } from './settings';
-import { HOLIDAY_2026_THEME, THEME_PRESETS, themePresetId, type Theme } from './theme';
+import { THEME_PRESETS, themePresetId, type Theme } from './theme';
 
 /** One set of colors the game can wear. The player's own mix has the id 'custom'. */
 export interface ColorSet {
@@ -9,26 +10,33 @@ export interface ColorSet {
 
 export type ColorSettings = Pick<
   Settings,
-  'holidayTheme' | 'standardToo' | 'rotateColors' | 'rotatedTo' | 'theme'
+  'seasons' | 'standardToo' | 'rotateColors' | 'rotatedTo' | 'theme'
 >;
 
-const HOLIDAY_COLORS: ColorSet = { id: 'holiday-2026', theme: HOLIDAY_2026_THEME };
+/** The colors of every checked holiday, the newest choice first. */
+function holidayColors(settings: ColorSettings): ColorSet[] {
+  return activeHolidays(settings.seasons)
+    .reverse()
+    .flatMap((id) => findHoliday(id) ?? [])
+    .map(({ id, theme }) => ({ id, theme }));
+}
 
-/** The colors without any rotation: the holiday theme's, or the player's own choice. */
+/** The colors without any rotation: those of the holiday checked last, or the player's own choice. */
 function chosenColors(settings: ColorSettings): ColorSet {
-  if (settings.holidayTheme) return HOLIDAY_COLORS;
+  const [newest] = holidayColors(settings);
+  if (newest) return newest;
   return { id: themePresetId(settings.theme), theme: settings.theme };
 }
 
 /**
- * What the colors rotate through, in order: the holiday theme that is on, then every preset and the
- * player's own mix. With a holiday theme on, the standard ones take part only while `standardToo`.
+ * What the colors rotate through, in order: the checked holidays, then every preset and the
+ * player's own mix. With a season on, the standard ones take part only while `standardToo`.
  */
 export function rotationColors(settings: ColorSettings): ColorSet[] {
-  const holiday = settings.holidayTheme ? [HOLIDAY_COLORS] : [];
-  if (settings.holidayTheme && !settings.standardToo) return holiday;
+  const holidays = holidayColors(settings);
+  if (holidays.length > 0 && !settings.standardToo) return holidays;
   const own = themePresetId(settings.theme) === 'custom' ? [{ id: 'custom', theme: settings.theme }] : [];
-  return [...holiday, ...THEME_PRESETS, ...own];
+  return [...holidays, ...THEME_PRESETS, ...own];
 }
 
 /** The colors on screen now. */

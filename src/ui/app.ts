@@ -3,10 +3,10 @@ import { clamp } from '../math';
 import { plural } from '../game/text';
 import { boardTitle, difficultyTitle } from '../game/board-title';
 import {
-  HOLIDAY_TRACK_IDS,
   MUSIC_TRACKS,
   canPlayTrack,
   findMusicTrack,
+  holidayTrackIds,
   isHolidayTrack,
   musicQueue,
   pickRandomTrack,
@@ -159,11 +159,11 @@ import {
   type BookmarkIcon,
   type GenerationParams,
   type Settings,
-  type ShuffleEffect,
-  type WinEffect,
+  type PlayedShuffle,
+  type PlayedWin,
   chooseShuffleEffect,
   chooseWinEffect,
-  onlyHolidayEffects,
+  onlySeasonEffects,
 } from './settings';
 import {
   SHUFFLE_DIRECTIONS,
@@ -183,6 +183,16 @@ import {
   cloneTheme,
   themePresetId,
 } from './theme';
+import {
+  SEASONS,
+  activeHolidays,
+  findHoliday,
+  setHoliday,
+  turnSeasonOff,
+  turnSeasonOn,
+  type HolidayId,
+  type SeasonOn,
+} from '../seasons';
 import { nextColors, rotationColors, shownColors } from './color-rotation';
 
 /** The worker message that makes a board for these settings. */
@@ -282,7 +292,7 @@ const SHUFFLE_MS = 2600;
 const SETTLE_MS = 1500;
 
 const SHUFFLE_EFFECTS: Record<
-  Exclude<ShuffleEffect, 'random' | 'none'>,
+  Exclude<PlayedShuffle, 'none'>,
   { status: string; drops: number }
 > = {
   paws: { status: 'The cat is batting the tiles around…', drops: 2 },
@@ -589,7 +599,7 @@ export class MosaicApp {
     input: byId<HTMLInputElement>(toggle.id),
   }));
   private readonly shuffleEffectSelect = byId<HTMLSelectElement>('shuffle-effect');
-  private readonly holidayThemeToggle = byId<HTMLInputElement>('holiday-theme-toggle');
+  private readonly seasonList = byId<HTMLDivElement>('season-list');
   private readonly standardTooRow = byId<HTMLLabelElement>('standard-too-row');
   private readonly standardTooToggle = byId<HTMLInputElement>('standard-too-toggle');
   private readonly rotateColorsToggle = byId<HTMLInputElement>('rotate-colors-toggle');
@@ -605,8 +615,7 @@ export class MosaicApp {
   private readonly musicTrackChoices = byId<HTMLDivElement>('music-track-choices');
   private readonly standardMusic = byId<HTMLFieldSetElement>('standard-music');
   private readonly standardMusicList = byId<HTMLDivElement>('standard-music-list');
-  private readonly holidayMusic = byId<HTMLFieldSetElement>('holiday-music');
-  private readonly holidayMusicList = byId<HTMLDivElement>('holiday-music-list');
+  private readonly seasonMusic = byId<HTMLDivElement>('season-music');
   private readonly musicMp3Toggle = byId<HTMLInputElement>('music-mp3-toggle');
   private readonly musicRandomButton = byId<HTMLButtonElement>('music-random-button');
   private readonly musicNowPlaying = byId<HTMLParagraphElement>('music-now-playing');
@@ -821,6 +830,7 @@ export class MosaicApp {
       },
     });
     if (!this.musicPlayer.canPlayAac()) this.settings.musicMp3 = true;
+    this.buildSeasonList();
     this.buildMusicControls();
     this.buildMusicCredits();
     this.wireDialogs();
@@ -1187,19 +1197,17 @@ export class MosaicApp {
     byId('settings-credits-button').addEventListener('click', () => this.openCredits());
     byId('help-credits-button').addEventListener('click', () => this.openCredits());
     this.customizeThemeButton.addEventListener('click', () => {
-      if (!this.settings.holidayTheme) this.themeEditor.open();
+      if (this.settings.seasons.length === 0) this.themeEditor.open();
     });
     byId('high-contrast-button').addEventListener('click', () => {
       // High Contrast is an accessibility escape hatch: it leaves holiday colors first.
       // It stays, too: colors that rotate would take it away with the next puzzle.
-      if (this.settings.holidayTheme) this.setHolidayTheme(false);
+      this.leaveSeasons();
       this.settings.rotateColors = false;
       this.applyPreset('contrast');
       this.syncHolidayThemeControls();
     });
-    this.holidayThemeToggle.addEventListener('change', () =>
-      this.setHolidayTheme(this.holidayThemeToggle.checked),
-    );
+    this.seasonList.addEventListener('change', (event) => this.onSeasonChange(event));
     this.standardTooToggle.addEventListener('change', () =>
       this.setStandardToo(this.standardTooToggle.checked),
     );
@@ -1329,24 +1337,22 @@ export class MosaicApp {
       );
     });
     this.winEffectSelect.addEventListener('change', () => {
-      const choice = normalizeWinEffect(this.winEffectSelect.value);
-      if (choice === 'holiday') {
-        this.settings.standardToo = false;
-        this.setHolidayTheme(true);
+      if (this.winEffectSelect.value === 'season') {
+        this.playOnlySeason();
         return;
       }
+      const choice = normalizeWinEffect(this.winEffectSelect.value);
       this.settings.winEffect = choice;
       this.updateHelpPreferences();
       saveSettings(this.settings);
       this.announce(`${WIN_EFFECT_LABELS[this.settings.winEffect]} selected for a win.`);
     });
     this.shuffleEffectSelect.addEventListener('change', () => {
-      const choice = normalizeShuffleEffect(this.shuffleEffectSelect.value);
-      if (choice === 'sleigh') {
-        this.settings.standardToo = false;
-        this.setHolidayTheme(true);
+      if (this.shuffleEffectSelect.value === 'season') {
+        this.playOnlySeason();
         return;
       }
+      const choice = normalizeShuffleEffect(this.shuffleEffectSelect.value);
       this.settings.shuffleEffect = choice;
       saveSettings(this.settings);
       this.announce(
@@ -1782,11 +1788,13 @@ export class MosaicApp {
   }
 
   private updateHelpPreferences(): void {
-    const holiday = WIN_EFFECT_LABELS.holiday;
+    const season = SEASONS.filter(({ id }) => this.settings.seasons.some((each) => each.id === id))
+      .map(({ name }) => name)
+      .join(' and ');
     const own = WIN_EFFECT_LABELS[this.settings.winEffect];
-    if (onlyHolidayEffects(this.settings)) this.helpWinEffect.textContent = holiday;
-    else if (this.settings.holidayTheme && this.settings.winEffect !== 'none')
-      this.helpWinEffect.textContent = `${own}, or ${holiday}`;
+    if (onlySeasonEffects(this.settings)) this.helpWinEffect.textContent = season;
+    else if (season && this.settings.winEffect !== 'none')
+      this.helpWinEffect.textContent = `${own}, or ${season}`;
     else this.helpWinEffect.textContent = own;
     this.helpClueFeedback.textContent = CLUE_FEEDBACK_LABELS[this.settings.clueFeedback];
     this.helpClueStep.textContent =
@@ -1795,16 +1803,16 @@ export class MosaicApp {
         : 'A clue stays unmarked while any square in its 3 × 3 area is unknown. When all of them are filled or clear, a small check appears if the clue is met. An exclamation point means a failed clue: too many filled squares, or too few.';
   }
 
-  /** The tracks music may play now: the checked ones that the two holiday switches allow. */
+  /** The tracks music may play now: the checked ones that the seasons allow. */
   private queuedTracks(): string[] {
-    return musicQueue(this.settings.musicTracks, this.settings.holidayTheme, this.settings.standardToo);
+    return musicQueue(this.settings.musicTracks, activeHolidays(this.settings.seasons), this.settings.standardToo);
   }
 
   private canPlay(id: string): boolean {
-    return canPlayTrack(id, this.settings.holidayTheme, this.settings.standardToo);
+    return canPlayTrack(id, activeHolidays(this.settings.seasons), this.settings.standardToo);
   }
 
-  /** With a holiday theme on: the standard music and animations beside its own, or only its own. */
+  /** With a season on: the standard music and animations beside its own, or only its own. */
   private setStandardToo(too: boolean): void {
     this.settings.standardToo = too;
     if (too && !this.settings.musicTracks.some((id) => !isHolidayTrack(id))) this.checkEverydayTracks();
@@ -1821,7 +1829,7 @@ export class MosaicApp {
     this.musicPlayer.setLibrary(this.queuedTracks(), this.settings.musicTrack);
     if (this.settings.music) this.musicPlayer.unlock();
     this.renderMusicStatus();
-    this.announce(too ? 'Holiday and standard music and animations play.' : 'Only holiday music and animations play.');
+    this.announce(too ? 'Season and standard music and animations play.' : 'Only the season’s music and animations play.');
   }
 
   private checkEverydayTracks(): void {
@@ -1832,7 +1840,19 @@ export class MosaicApp {
 
   private buildMusicControls(): void {
     const standard = document.createDocumentFragment();
-    const holiday = document.createDocumentFragment();
+    const lists = new Map(
+      SEASONS.map((season) => {
+        const group = document.createElement('fieldset');
+        group.id = `season-${season.id}-music`;
+        group.className = 'music-choices';
+        const legend = document.createElement('legend');
+        legend.textContent = `${season.name} Music`;
+        const list = document.createElement('div');
+        list.className = 'music-choice-list';
+        group.append(legend, list);
+        return [season.id, { group, list }] as const;
+      }),
+    );
     for (const track of MUSIC_TRACKS) {
       const label = document.createElement('label');
       label.className = 'music-choice';
@@ -1853,10 +1873,11 @@ export class MosaicApp {
       detail.textContent = `${track.duration} · ${track.artist}`;
       copy.append(title, detail);
       label.append(input, copy);
-      (track.holiday ? holiday : standard).append(label);
+      const season = SEASONS.find((each) => each.holidays.some(({ id }) => id === track.holiday));
+      ((season && lists.get(season.id)?.list) ?? standard).append(label);
     }
     this.standardMusicList.replaceChildren(standard);
-    this.holidayMusicList.replaceChildren(holiday);
+    this.seasonMusic.replaceChildren(...[...lists.values()].map(({ group }) => group));
     this.syncMusicTrackOptions();
   }
 
@@ -1915,8 +1936,10 @@ export class MosaicApp {
       const choice = input.closest<HTMLElement>('.music-choice');
       if (choice) choice.hidden = !this.canPlay(input.value);
     }
-    this.standardMusic.hidden = onlyHolidayEffects(this.settings);
-    this.holidayMusic.hidden = !this.settings.holidayTheme;
+    this.standardMusic.hidden = onlySeasonEffects(this.settings);
+    for (const group of this.seasonMusic.children as HTMLCollectionOf<HTMLElement>) {
+      group.hidden = !this.settings.seasons.some(({ id }) => group.id === `season-${id}-music`);
+    }
     const queue = this.queuedTracks();
     const checked = MUSIC_TRACKS.filter((track) => queue.includes(track.id));
     const options = checked.map((track) => {
@@ -2084,10 +2107,10 @@ export class MosaicApp {
 
   private applyThemePreference(): void {
     applyTheme(shownColors(this.settings).theme);
-    document.documentElement.classList.toggle('holiday-theme', this.settings.holidayTheme);
+    document.documentElement.classList.toggle('holiday-theme', this.settings.seasons.length > 0);
   }
 
-  /** Off: back to the player's own colors, or the holiday theme's. */
+  /** Off: back to the player's own colors, or the season's. */
   private setRotateColors(on: boolean): void {
     this.settings.rotateColors = on;
     this.settings.rotatedTo = '';
@@ -2106,41 +2129,121 @@ export class MosaicApp {
     this.syncPresetStrip();
   }
 
-  /** One switch for holiday colors, Christmas music, win effect and puzzle animation. */
-  private setHolidayTheme(on: boolean): void {
-    this.settings.holidayTheme = on;
-    this.settings.rotatedTo = '';
-    if (on) {
-      const checked = new Set(this.settings.musicTracks);
-      for (const id of HOLIDAY_TRACK_IDS) checked.add(id);
-      this.settings.musicTracks = [...checked];
+  /** One row in Settings for each season: its switch, and a box for each of its holidays while it is on. */
+  private buildSeasonList(): void {
+    this.seasonList.replaceChildren(
+      ...SEASONS.flatMap((season) => {
+        const row = document.createElement('label');
+        row.className = 'switch-row';
+        const copy = document.createElement('span');
+        copy.className = 'switch-copy';
+        const title = document.createElement('span');
+        title.className = 'switch-title';
+        title.textContent = season.name;
+        const help = document.createElement('span');
+        help.className = 'switch-help';
+        help.id = `season-${season.id}-help`;
+        help.textContent = 'Adds festive colors, music, and animations.';
+        copy.append(title, help);
+        const toggle = document.createElement('input');
+        toggle.type = 'checkbox';
+        toggle.id = `season-${season.id}-toggle`;
+        toggle.dataset.season = season.id;
+        toggle.setAttribute('role', 'switch');
+        toggle.setAttribute('aria-describedby', help.id);
+        row.append(copy, toggle);
+        const boxes = document.createElement('div');
+        boxes.id = `season-${season.id}-holidays`;
+        boxes.className = 'season-holidays';
+        boxes.setAttribute('role', 'group');
+        boxes.setAttribute('aria-label', `Holidays in ${season.name}`);
+        for (const holiday of season.holidays) {
+          const label = document.createElement('label');
+          label.className = 'custom-choice';
+          const box = document.createElement('input');
+          box.type = 'checkbox';
+          box.id = `holiday-${holiday.id}-toggle`;
+          box.dataset.season = season.id;
+          box.dataset.holiday = holiday.id;
+          const name = document.createElement('span');
+          name.textContent = holiday.name;
+          label.append(box, name);
+          boxes.append(label);
+        }
+        return [row, boxes];
+      }),
+    );
+  }
+
+  private onSeasonChange(event: Event): void {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement)) return;
+    const season = SEASONS.find(({ id }) => id === input.dataset.season);
+    if (!season) return;
+    const { seasons } = this.settings;
+    const holiday = season.holidays.find(({ id }) => id === input.dataset.holiday);
+    if (holiday) {
+      const next = setHoliday(seasons, season.id, holiday.id, input.checked);
+      const off = next.length < seasons.length ? ` ${season.name} is off.` : '';
+      this.setSeasons(next, `${holiday.name} ${input.checked ? 'added' : 'left out'}.${off}`);
     } else {
-      if (this.settings.winEffect === 'holiday') this.settings.winEffect = 'random';
-      if (this.settings.shuffleEffect === 'sleigh') this.settings.shuffleEffect = 'random';
-      // Holiday tracks cannot play now, so restore every regular track if none is checked.
-      if (!this.settings.musicTracks.some((id) => !isHolidayTrack(id))) this.checkEverydayTracks();
+      this.setSeasons(
+        input.checked ? turnSeasonOn(seasons, season.id) : turnSeasonOff(seasons, season.id),
+        input.checked
+          ? `${season.name} on. Festive colors, music and animations.`
+          : `${season.name} off. Standard colors, music and animations.`,
+      );
     }
+  }
+
+  /** Every season off, for colors the player chose. */
+  private leaveSeasons(): void {
+    if (this.settings.seasons.length > 0) this.setSeasons([], 'Holiday themes off.');
+  }
+
+  /** The season's entry in the effect menus: its animations and nothing else. */
+  private playOnlySeason(): void {
+    const now = this.settings.seasons;
+    this.settings.standardToo = false;
+    this.setSeasons(now.length > 0 ? now : turnSeasonOn(now, SEASONS[0]!.id), 'Only the season’s music and animations play.');
+  }
+
+  /** Changes what is checked in the seasons: colors, music, animations and pictures follow at once. */
+  private setSeasons(seasons: SeasonOn[], message: string): void {
+    const before = activeHolidays(this.settings.seasons);
+    const now = activeHolidays(seasons);
+    const added: HolidayId[] = now.filter((id) => !before.includes(id));
+    this.settings.seasons = seasons;
+    this.settings.rotatedTo = '';
+    const fresh = holidayTrackIds(added);
+    this.settings.musicTracks = [...new Set([...this.settings.musicTracks, ...fresh])];
+    // A holiday's tracks cannot play without it, so restore every standard track if none is checked.
+    if (now.length === 0 && this.settings.musicTracks.every(isHolidayTrack)) this.checkEverydayTracks();
     saveSettings(this.settings);
     this.applyThemePreference();
     this.syncSettingsControls();
     this.musicPlayer.setLibrary(this.queuedTracks(), this.settings.musicTrack);
-    // The change is heard at once: with the theme on, the music goes on with one of its own tracks.
-    const track = on ? pickRandomTrack(HOLIDAY_TRACK_IDS)?.id : undefined;
-    this.musicPlayer.setTrack(track ?? this.settings.musicTrack, false);
+    // The change is heard at once: the music goes on with a track of the holiday just added.
+    this.musicPlayer.setTrack(pickRandomTrack(fresh.length > 0 ? fresh : [this.settings.musicTrack])?.id ?? this.settings.musicTrack, false);
     if (this.settings.music) this.musicPlayer.unlock();
-    this.announce(
-      on
-        ? 'Holiday 2026 Theme and Music on. Festive colors, music and animations.'
-        : 'Holiday 2026 Theme and Music off. Standard colors, music and animations.',
-    );
+    this.announce(message);
   }
 
   private syncHolidayThemeControls(): void {
-    const on = this.settings.holidayTheme;
-    this.holidayThemeToggle.checked = on;
+    const { seasons } = this.settings;
+    const on = seasons.length > 0;
+    for (const input of this.seasonList.querySelectorAll<HTMLInputElement>('input[data-season]')) {
+      const season = seasons.find(({ id }) => id === input.dataset.season);
+      const { holiday } = input.dataset;
+      input.checked = holiday ? Boolean(season?.on.some((id) => id === holiday)) : Boolean(season);
+    }
+    for (const { id, holidays } of SEASONS) {
+      // One holiday alone is the season itself: no box for it.
+      byId(`season-${id}-holidays`).hidden = holidays.length < 2 || !seasons.some((season) => season.id === id);
+    }
     this.holidayThemeNote.hidden = !on;
     const rotates = this.settings.rotateColors && rotationColors(this.settings).length > 1;
-    this.holidayThemeNote.textContent = `${rotates ? 'Holiday colors take turns with the presets.' : 'Holiday colors are on.'} Turn off Holiday 2026 Theme and Music to choose other colors.`;
+    this.holidayThemeNote.textContent = `${rotates ? 'Holiday colors take turns.' : `${findHoliday(activeHolidays(seasons).at(-1) ?? '')?.name ?? 'Holiday'} colors are on.`} Turn off the holiday themes to choose other colors.`;
     this.rotateColorsToggle.checked = this.settings.rotateColors;
     this.rotateColorsHelp.textContent = !on
       ? 'Each new puzzle gets the next color preset.'
@@ -2155,20 +2258,20 @@ export class MosaicApp {
     if (!on) this.syncPresetStrip();
     this.customizeThemeButton.disabled = on;
     // Unless the theme plays only its own animations, the player's choices are the everyday ones beside them.
-    const only = onlyHolidayEffects(this.settings);
+    const only = onlySeasonEffects(this.settings);
     this.standardTooRow.hidden = !on;
     this.standardTooToggle.checked = this.settings.standardToo;
     this.winEffectSelect.disabled = only;
     this.shuffleEffectSelect.disabled = only;
-    this.winEffectSelect.value = only ? 'holiday' : this.settings.winEffect;
-    this.shuffleEffectSelect.value = only ? 'sleigh' : this.settings.shuffleEffect;
+    this.winEffectSelect.value = only ? 'season' : this.settings.winEffect;
+    this.shuffleEffectSelect.value = only ? 'season' : this.settings.shuffleEffect;
     document.documentElement.classList.toggle('holiday-theme', on);
   }
 
   private applyPreset(id: string): void {
     const preset = THEME_PRESETS.find((candidate) => candidate.id === id);
     if (!preset) return;
-    if (this.settings.holidayTheme) this.setHolidayTheme(false);
+    this.leaveSeasons();
     this.settings.theme = cloneTheme(preset.theme);
     this.settings.themePreset = preset.id;
     this.settings.rotatedTo = '';
@@ -2748,7 +2851,7 @@ export class MosaicApp {
       return;
     }
     // A game left half done for a new one: the mice laugh at that, now and then.
-    const abandoned = this.leftUnfinished && !onlyHolidayEffects(this.settings);
+    const abandoned = this.leftUnfinished && !onlySeasonEffects(this.settings);
     this.leftUnfinished = false;
     this.clearShuffle();
     this.pendingShufflePuzzle = puzzle;
@@ -4393,7 +4496,7 @@ export class MosaicApp {
     const game = this.game;
     if (!game || game.isComplete() || this.locked || this.winShown) return false;
     if (this.reducedMotion()) return false;
-    if (!onlyHolidayEffects(this.settings) && this.settings.shuffleEffect === 'none') return false;
+    if (!onlySeasonEffects(this.settings) && this.settings.shuffleEffect === 'none') return false;
     if (document.visibilityState !== 'visible' || this.hasOpenDialog()) return false;
     if (!this.overlay.hidden || !this.goodbyeScreen.hidden || !byId<HTMLElement>('tour').hidden) return false;
     if (this.pendingShufflePuzzle || this.previewLayer) return false;
@@ -4660,7 +4763,7 @@ export class MosaicApp {
       : 'Puzzle complete.';
     const randomResult =
       !game.puzzle.pack &&
-      !onlyHolidayEffects(this.settings) &&
+      !onlySeasonEffects(this.settings) &&
       this.settings.winEffect === 'random' &&
       !this.reducedMotion()
         ? ` Random effect: ${WIN_EFFECT_LABELS[effect]}.`
@@ -4855,7 +4958,7 @@ export class MosaicApp {
 
   private openPacks(): void {
     // The holiday pack leaves the menu when the holiday theme is turned off: fall back to the first pack shown.
-    const shown = shownPacks(this.settings.holidayTheme);
+    const shown = shownPacks(this.settings.seasons.length > 0);
     if (!shown.some((pack) => pack.id === this.selectedPackId)) this.selectedPackId = shown[0]?.id ?? 'nature';
     this.renderPackList();
     this.showPack(this.selectedPackId);
@@ -4865,7 +4968,7 @@ export class MosaicApp {
   private renderPackList(): void {
     const saved = loadPackProgress();
     this.packList.replaceChildren();
-    for (const pack of shownPacks(this.settings.holidayTheme)) {
+    for (const pack of shownPacks(this.settings.seasons.length > 0)) {
       const done = countPackComplete(pack, saved);
       const button = document.createElement('button');
       button.type = 'button';
@@ -5062,14 +5165,14 @@ export class MosaicApp {
     this.startSeedPuzzle(formatSeed(parsed.width, parsed.height, parsed.seed, parsed.recipe), parsed.width, parsed.height);
   }
 
-  private buildCelebration(): WinEffect {
+  private buildCelebration(): PlayedWin {
     this.endPackReveal();
     this.celebrationLayer.replaceChildren();
     delete this.celebrationLayer.dataset.slow;
     if (this.game?.puzzle.pack) return this.buildPackCelebration();
     const effect = chooseWinEffect(this.settings);
     this.celebrationLayer.dataset.effect = effect;
-    if (!onlyHolidayEffects(this.settings) && this.settings.winEffect === 'random') {
+    if (!onlySeasonEffects(this.settings) && this.settings.winEffect === 'random') {
       this.helpWinEffect.textContent = `${WIN_EFFECT_LABELS[effect]} (random)`;
     }
     this.celebrationLayer.removeAttribute('data-variant');
@@ -5094,7 +5197,7 @@ export class MosaicApp {
    * over the board before the win sheet opens. A Holiday pack picture then gets the holiday win at normal speed. The
    * layer lives in the win sheet, which is shut until the reveal ends, so the reveal plays with the layer lifted out.
    */
-  private buildPackCelebration(): WinEffect {
+  private buildPackCelebration(): PlayedWin {
     const layer = this.celebrationLayer;
     const holidayPack = this.game?.puzzle.pack === HOLIDAY.id;
     layer.dataset.effect = 'reveal';

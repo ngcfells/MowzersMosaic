@@ -1,3 +1,5 @@
+import type { HolidayId } from '../seasons';
+
 export type MusicMode = 'loop' | 'shuffle';
 
 export interface MusicTrack {
@@ -14,8 +16,8 @@ export interface MusicTrack {
   sourceUrl: string;
   license: string;
   licenseUrl: string;
-  /** A Christmas track: in the queue only while the holiday theme is on. */
-  holiday: boolean;
+  /** The holiday it belongs to: it plays only while that one is checked. None for a standard track. */
+  holiday?: HolidayId;
 }
 
 /** The branch of the public repo that holds the original MP3 files. */
@@ -28,14 +30,14 @@ function shaneIvers(
   title: string,
   genre: string,
   duration: string,
-  holiday = false,
+  holiday?: HolidayId,
 ): MusicTrack {
   return {
     id,
     title,
     genre,
     duration,
-    holiday,
+    ...(holiday ? { holiday } : {}),
     file: `music/shane-ivers-${id}.m4a`,
     mp3Url: `${MP3_BASE}shane-ivers-${id}.mp3`,
     artist: 'Shane Ivers',
@@ -54,13 +56,10 @@ export const MUSIC_TRACKS: MusicTrack[] = [
   shaneIvers('rendezvous', 'Rendezvous', 'Café jazz', '2:09'),
   shaneIvers('la-pompe-du-trompe', 'La Pompe du Trompe', 'Gypsy jazz', '2:18'),
   shaneIvers('streetlight-serenade', 'Streetlight Serenade', 'Smooth jazz', '2:54'),
-  shaneIvers('merry-christmas', 'Merry Christmas', 'Holiday', '3:09', true),
-  shaneIvers('christmas-spirit', 'Christmas Spirit', 'Holiday', '2:13', true),
-  shaneIvers('magic-of-the-season', 'Magic Of The Season', 'Holiday', '2:46', true),
-  shaneIvers('frosty-forest', 'Frosty Forest', 'Winter', '2:51', true),
-  shaneIvers('festv-frlix', 'FeSTV FRLiX', 'Holiday', '2:09', true),
-  shaneIvers('march-of-the-elves', 'March of The Elves', 'Holiday', '1:41', true),
-  shaneIvers('ding-dong', 'Ding Dong', 'Bells', '1:56', true),
+  shaneIvers('merry-christmas', 'Merry Christmas', 'Christmas', '3:09', 'christmas'),
+  shaneIvers('march-of-the-elves', 'March of The Elves', 'Christmas', '1:41', 'christmas'),
+  // Goes to Winter itself once that is there.
+  shaneIvers('frosty-forest', 'Frosty Forest', 'Winter', '2:51', 'christmas'),
 ];
 
 export const DEFAULT_MUSIC_TRACK_ID = 'rendezvous';
@@ -73,25 +72,33 @@ export function findMusicTrack(id: string | null | undefined): MusicTrack | unde
   return MUSIC_TRACKS.find((track) => track.id === id);
 }
 
+/** The tracks of these holidays. */
+export function holidayTrackIds(holidays: readonly HolidayId[]): string[] {
+  return MUSIC_TRACKS.filter((track) => track.holiday && holidays.includes(track.holiday)).map((track) => track.id);
+}
+
 export function isHolidayTrack(id: string): boolean {
   return HOLIDAY_TRACK_IDS.includes(id);
 }
 
 /**
- * Whether a track may play at all: holiday tracks only while the holiday theme is on, and
- * everyday tracks while it is off, or on with `standardToo`.
+ * Whether a track may play at all: a holiday's tracks only while it is checked, and
+ * standard tracks while no holiday is, or with `standardToo`.
  */
-export function canPlayTrack(id: string, holidayTheme: boolean, standardToo: boolean): boolean {
-  return isHolidayTrack(id) ? holidayTheme : !holidayTheme || standardToo;
+export function canPlayTrack(id: string, holidays: readonly HolidayId[], standardToo: boolean): boolean {
+  const holiday = findMusicTrack(id)?.holiday;
+  return holiday ? holidays.includes(holiday) : holidays.length === 0 || standardToo;
 }
 
 /**
  * The tracks music may play: the checked ones among those `canPlayTrack` allows. Never empty:
- * with none of them checked it is every holiday track, or every everyday one with the theme off.
+ * with none of them checked it is every track of the checked holidays, or every standard one without any.
  */
-export function musicQueue(checkedIds: string[], holidayTheme: boolean, standardToo: boolean): string[] {
-  const queue = normalizeMusicTrackIds(checkedIds).filter((id) => canPlayTrack(id, holidayTheme, standardToo));
-  return queue.length > 0 ? queue : [...(holidayTheme ? HOLIDAY_TRACK_IDS : EVERYDAY_TRACK_IDS)];
+export function musicQueue(checkedIds: string[], holidays: readonly HolidayId[], standardToo: boolean): string[] {
+  const queue = normalizeMusicTrackIds(checkedIds).filter((id) => canPlayTrack(id, holidays, standardToo));
+  if (queue.length > 0) return queue;
+  const own = holidayTrackIds(holidays);
+  return own.length > 0 ? own : [...EVERYDAY_TRACK_IDS];
 }
 
 export function normalizeMusicTrackIds(value: unknown): string[] {

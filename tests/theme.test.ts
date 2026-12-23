@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  HOLIDAY_2026_THEME,
+  CHRISTMAS_THEME,
   STAMP_INKS,
   THEME_PRESETS,
   autoFixTheme,
@@ -127,7 +127,7 @@ describe('themes', () => {
     for (const ink of STAMP_INKS) {
       for (const square of ['#ffffff', '#000000']) expect(contrastRatio(square, ink), ink).toBeGreaterThanOrEqual(4);
     }
-    for (const theme of [...THEME_PRESETS.map((preset) => preset.theme), HOLIDAY_2026_THEME]) {
+    for (const theme of [...THEME_PRESETS.map((preset) => preset.theme), CHRISTMAS_THEME]) {
       const { h } = hexToHsl(stampInk(theme));
       for (const color of [theme.board, theme.accent]) {
         const own = hexToHsl(color);
@@ -137,9 +137,9 @@ describe('themes', () => {
     }
   });
 
-  it('keeps the Holiday 2026 palette accessible', () => {
-    expect(themeIsAccessible(HOLIDAY_2026_THEME)).toBe(true);
-    expect(checkTheme(HOLIDAY_2026_THEME)).toHaveLength(19);
+  it('keeps the Christmas palette accessible', () => {
+    expect(themeIsAccessible(CHRISTMAS_THEME)).toBe(true);
+    expect(checkTheme(CHRISTMAS_THEME)).toHaveLength(19);
   });
 
   it('checks faded clue text and warning colours on every square state', () => {

@@ -2343,11 +2343,20 @@ input[type='color']::-moz-color-swatch {
   font-size: 1rem;
 }
 
+.season-holidays {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 0 12px;
+  margin-left: 4px;
+}
+
+.season-holidays .custom-choice,
 .standard-too {
   align-items: center;
   margin-left: 4px;
 }
 
+.season-holidays input[type='checkbox'],
 .standard-too input[type='checkbox'] {
   margin: 0;
 }

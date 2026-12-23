@@ -4,12 +4,14 @@ import {
   MUSIC_TRACKS,
   EVERYDAY_TRACK_IDS,
   HOLIDAY_TRACK_IDS,
+  holidayTrackIds,
   musicQueue,
   normalizeMusicMode,
   normalizeMusicTrackId,
   normalizeMusicTrackIds,
   pickRandomTrack,
 } from '../src/audio/music';
+import { SEASONS } from '../src/seasons';
 
 const LICENSE_URL = 'https://creativecommons.org/licenses/by/4.0/';
 
@@ -21,19 +23,15 @@ const EXPECTED = [
   ['rendezvous', 'Rendezvous', 'Café jazz'],
   ['la-pompe-du-trompe', 'La Pompe du Trompe', 'Gypsy jazz'],
   ['streetlight-serenade', 'Streetlight Serenade', 'Smooth jazz'],
-  ['merry-christmas', 'Merry Christmas', 'Holiday'],
-  ['christmas-spirit', 'Christmas Spirit', 'Holiday'],
-  ['magic-of-the-season', 'Magic Of The Season', 'Holiday'],
+  ['merry-christmas', 'Merry Christmas', 'Christmas'],
+  ['march-of-the-elves', 'March of The Elves', 'Christmas'],
   ['frosty-forest', 'Frosty Forest', 'Winter'],
-  ['festv-frlix', 'FeSTV FRLiX', 'Holiday'],
-  ['march-of-the-elves', 'March of The Elves', 'Holiday'],
-  ['ding-dong', 'Ding Dong', 'Bells'],
 ];
 
 describe('music catalog', () => {
-  it('has fourteen distinct tracks with their CC BY credits', () => {
-    expect(MUSIC_TRACKS).toHaveLength(14);
-    expect(new Set(MUSIC_TRACKS.map((track) => track.id)).size).toBe(14);
+  it('has ten distinct tracks with their CC BY credits', () => {
+    expect(MUSIC_TRACKS).toHaveLength(10);
+    expect(new Set(MUSIC_TRACKS.map((track) => track.id)).size).toBe(10);
     expect(EVERYDAY_TRACK_IDS).toHaveLength(7);
     expect(HOLIDAY_TRACK_IDS).toEqual(EXPECTED.slice(7).map(([id]) => id));
     expect(
@@ -64,17 +62,25 @@ describe('music catalog', () => {
   });
 
 
-  it('queues holiday tracks only while the holiday theme is on', () => {
-    const checked = ['le-croissant', 'merry-christmas', 'ding-dong'];
-    // The theme on: holiday music only, or both with normal music switched on.
-    expect(musicQueue(checked, true, false)).toEqual(['merry-christmas', 'ding-dong']);
-    expect(musicQueue(checked, true, true)).toEqual(checked);
-    // The theme off: never a holiday track, whatever the other switch says.
-    expect(musicQueue(checked, false, false)).toEqual(['le-croissant']);
-    expect(musicQueue(checked, false, true)).toEqual(['le-croissant']);
+  it('queues a holiday’s tracks only while it is checked', () => {
+    const checked = ['le-croissant', 'merry-christmas', 'frosty-forest'];
+    // A holiday on: its music only, or the standard tracks too.
+    expect(musicQueue(checked, ['christmas'], false)).toEqual(['merry-christmas', 'frosty-forest']);
+    expect(musicQueue(checked, ['christmas'], true)).toEqual(checked);
+    // None on: never a holiday track, whatever the other box says.
+    expect(musicQueue(checked, [], false)).toEqual(['le-croissant']);
+    expect(musicQueue(checked, [], true)).toEqual(['le-croissant']);
     // Nothing checked that may play: every track that may.
-    expect(musicQueue(['merry-christmas'], false, false)).toEqual(EVERYDAY_TRACK_IDS);
-    expect(musicQueue(['le-croissant'], true, false)).toEqual(HOLIDAY_TRACK_IDS);
+    expect(musicQueue(['merry-christmas'], [], false)).toEqual(EVERYDAY_TRACK_IDS);
+    expect(musicQueue(['le-croissant'], ['christmas'], false)).toEqual(holidayTrackIds(['christmas']));
+  });
+
+  it('never queues the track of a holiday that is not checked', () => {
+    for (const track of MUSIC_TRACKS.filter((each) => each.holiday)) {
+      const others = SEASONS.flatMap((season) => season.holidays.map(({ id }) => id)).filter((id) => id !== track.holiday);
+      expect(musicQueue(DEFAULT_MUSIC_TRACK_IDS, others, true), track.id).not.toContain(track.id);
+      expect(musicQueue(DEFAULT_MUSIC_TRACK_IDS, others, false), track.id).not.toContain(track.id);
+    }
   });
 
   it('normalizes checked tracks and keeps one valid choice', () => {

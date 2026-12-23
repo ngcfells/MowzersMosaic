@@ -10,11 +10,21 @@ import {
   type TafLevel,
 } from '../game/taf-levels';
 import {
+  activeHolidays,
+  findHoliday,
+  sanitizeSeasons,
+  type Holiday,
+  type SeasonOn,
+  type SeasonShuffle,
+  type SeasonWin,
+} from '../seasons';
+import {
   DEFAULT_MUSIC_MODE,
   DEFAULT_MUSIC_TRACK_ID,
   DEFAULT_MUSIC_TRACK_IDS,
   EVERYDAY_TRACK_IDS,
-  HOLIDAY_TRACK_IDS,
+  holidayTrackIds,
+  isHolidayTrack,
   musicQueue,
   normalizeMusicMode,
   normalizeMusicTrackId,
@@ -84,17 +94,21 @@ export type ActiveShuffleEffect = (typeof RANDOM_BOARD_SHUFFLE_EFFECTS)[number];
 
 /** Every win effect a setting may hold. */
 /** The picture reveal plays only on pack pictures (owner, 2026-12-21): it is no setting and never a random pick. */
-export const WIN_EFFECTS = [...RANDOM_WIN_EFFECTS, 'reveal', 'holiday', 'random', 'none'] as const;
+export const WIN_EFFECTS = [...RANDOM_WIN_EFFECTS, 'reveal', 'season', 'random', 'none'] as const;
 export type WinEffect = (typeof WIN_EFFECTS)[number];
+/** What can really play: 'random' and 'season' are settled first. */
+export type PlayedWin = Exclude<WinEffect, 'random' | 'season'> | SeasonWin;
 
 /** Every shuffle effect a setting may hold. */
 export const SHUFFLE_EFFECTS = [
   ...RANDOM_BOARD_SHUFFLE_EFFECTS,
-  'sleigh',
+  'season',
   'random',
   'none',
 ] as const;
 export type ShuffleEffect = (typeof SHUFFLE_EFFECTS)[number];
+/** What can really play: 'random' and 'season' are settled first. */
+export type PlayedShuffle = Exclude<ShuffleEffect, 'random' | 'season'> | SeasonShuffle;
 
 function pickRandomItem<T>(items: readonly T[], fallback: T, random: () => number): T {
   const index = Math.min(items.length - 1, Math.max(0, Math.floor(random() * items.length)));
@@ -117,46 +131,60 @@ export function pickRandomShuffleEffect(
   return pickRandomItem(pool, 'paws', random);
 }
 
-/** How often the holiday animation comes up when the everyday ones play too: often enough to feel like the holidays. */
+/** How often a holiday's animation comes up when the standard ones play too: often enough to feel like the season. */
 export const HOLIDAY_SHARE = 1 / 3;
 
-/** The holiday theme on, with nothing but holiday animations. */
-export const onlyHolidayEffects = (settings: Pick<Settings, 'holidayTheme' | 'standardToo'>): boolean =>
-  settings.holidayTheme && !settings.standardToo;
+type SeasonChoice = Pick<Settings, 'seasons' | 'standardToo'>;
+
+/** A season on, with nothing but its own animations. */
+export const onlySeasonEffects = (settings: SeasonChoice): boolean =>
+  settings.seasons.length > 0 && !settings.standardToo;
 
 /**
- * What to play from the player's own choice and the holiday theme: that choice; the holiday animation alone; or,
- * while the standard ones play too, the holiday one now and then among the player's own (owner, 2026-12-22). A choice of None
- * stays None unless only holiday animations play.
+ * The holiday whose animation plays this time, or null for the player's own choice: always one while only the season's
+ * play; with the standard ones too, now and then (owner, 2026-12-22), unless the player chose None. Each checked
+ * holiday is as likely as the next. `ready` says whether a holiday's animations have been fetched.
  */
-function withHoliday<T extends string, H extends string>(
-  settings: Pick<Settings, 'holidayTheme' | 'standardToo'>,
-  own: T,
-  holiday: H,
+function holidayTurn(
+  settings: SeasonChoice,
+  own: string,
   random: () => number,
-): T | H {
-  if (onlyHolidayEffects(settings)) return holiday;
-  if (settings.holidayTheme && own !== 'none' && random() < HOLIDAY_SHARE) return holiday;
-  return own;
+  ready: (holiday: Holiday) => boolean,
+): Holiday | null {
+  if (settings.seasons.length === 0) return null;
+  if (settings.standardToo && (own === 'none' || random() >= HOLIDAY_SHARE)) return null;
+  const holidays = activeHolidays(settings.seasons).flatMap((id) => findHoliday(id) ?? []).filter(ready);
+  return holidays[Math.min(holidays.length - 1, Math.floor(random() * holidays.length))] ?? null;
 }
 
-/** The effect for a win; 'random' is already settled. */
+const always = () => true;
+
+/** The effect for a win. */
 export function chooseWinEffect(
-  settings: Pick<Settings, 'holidayTheme' | 'standardToo' | 'winEffect'>,
+  settings: SeasonChoice & Pick<Settings, 'winEffect'>,
   random: () => number = Math.random,
-): Exclude<WinEffect, 'random'> {
-  const effect = withHoliday(settings, settings.winEffect, 'holiday', random);
-  return effect === 'random' ? pickRandomWinEffect(random) : effect;
+  ready: (holiday: Holiday) => boolean = always,
+): PlayedWin {
+  const holiday = holidayTurn(settings, settings.winEffect, random, ready);
+  if (holiday) return holiday.win;
+  // Only the season's own, and it is not here yet: nothing plays, rather than what the player turned off.
+  if (onlySeasonEffects(settings)) return 'none';
+  const effect = settings.winEffect;
+  return effect === 'random' || effect === 'season' ? pickRandomWinEffect(random) : effect;
 }
 
-/** The animation for a new puzzle; 'random' is already settled. */
+/** The animation for a new puzzle. */
 export function chooseShuffleEffect(
-  settings: Pick<Settings, 'holidayTheme' | 'standardToo' | 'shuffleEffect'>,
+  settings: SeasonChoice & Pick<Settings, 'shuffleEffect'>,
   includeBoardGames: boolean,
   random: () => number = Math.random,
-): Exclude<ShuffleEffect, 'random'> {
-  const effect = withHoliday(settings, settings.shuffleEffect, 'sleigh', random);
-  return effect === 'random' ? pickRandomShuffleEffect(random, includeBoardGames) : effect;
+  ready: (holiday: Holiday) => boolean = always,
+): PlayedShuffle {
+  const holiday = holidayTurn(settings, settings.shuffleEffect, random, ready);
+  if (holiday) return holiday.shuffle;
+  if (onlySeasonEffects(settings)) return 'none';
+  const effect = settings.shuffleEffect;
+  return effect === 'random' || effect === 'season' ? pickRandomShuffleEffect(random, includeBoardGames) : effect;
 }
 
 export const BOOKMARK_ICON_LABELS: Record<BookmarkIcon, string> = {
@@ -170,7 +198,7 @@ export const CLUE_FEEDBACK_LABELS: Record<ClueFeedback, string> = {
   fade: 'Faded numbers and red warnings',
 };
 
-export const WIN_EFFECT_LABELS: Record<WinEffect, string> = {
+export const WIN_EFFECT_LABELS: Record<WinEffect | SeasonWin, string> = {
   confetti: 'Confetti',
   stars: 'Stars and sparkles',
   fireworks: 'Fireworks',
@@ -180,12 +208,13 @@ export const WIN_EFFECT_LABELS: Record<WinEffect, string> = {
   saucers: 'Saucer dance',
   airshow: 'Air show',
   reef: 'Under the sea',
-  holiday: 'Holiday sleigh and snow',
+  season: 'Winter 2026',
+  holiday: 'Christmas sleigh and snow',
   random: 'Random',
   none: 'No effect',
 };
 
-export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect, string> = {
+export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect | SeasonShuffle, string> = {
   paws: 'Cat arms',
   gust: 'Leaf gust',
   fish: 'Fish tank',
@@ -205,7 +234,8 @@ export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect, string> = {
   reef: 'Under the sea',
   checkers: 'Checkers match',
   chess: 'Chess match',
-  sleigh: 'Holiday sleigh',
+  season: 'Winter 2026',
+  sleigh: 'Christmas sleigh',
   random: 'Random',
   none: 'None',
 };
@@ -234,9 +264,9 @@ export interface Settings {
   music: boolean;
   musicTrack: string;
   musicTracks: string[];
-  /** Turns on the Holiday 2026 palette, Christmas tracks and holiday effects. */
-  holidayTheme: boolean;
-  /** With any holiday theme on: the standard music and animations play too, beside what the themes bring. */
+  /** The seasons that are on, with the holidays checked in each: their colors, music, animations and pictures. */
+  seasons: SeasonOn[];
+  /** With any season on: the standard music and animations play too, beside what the seasons bring. */
   standardToo: boolean;
   /** Each new puzzle gets the next set of colors. */
   rotateColors: boolean;
@@ -296,6 +326,7 @@ function prefersReducedMotion(): boolean {
 }
 
 export function defaultSettings(random: () => number = Math.random): Settings {
+  const seasons = sanitizeSeasons(undefined);
   return {
     tapAction: 'natural',
     headerCollapsed: false,
@@ -316,10 +347,10 @@ export function defaultSettings(random: () => number = Math.random): Settings {
     highScores: false,
     music: false,
     musicTrack:
-      pickRandomTrack(HOLIDAY_TRACK_IDS, undefined, random)?.id ??
+      pickRandomTrack(holidayTrackIds(activeHolidays(seasons)), undefined, random)?.id ??
       DEFAULT_MUSIC_TRACK_ID,
     musicTracks: [...DEFAULT_MUSIC_TRACK_IDS],
-    holidayTheme: true,
+    seasons,
     standardToo: true,
     rotateColors: false,
     rotatedTo: '',
@@ -357,13 +388,15 @@ export function normalizeClueFeedback(value: unknown): ClueFeedback {
 
 /** An unknown value repairs to Random, the default. */
 export function normalizeWinEffect(value: unknown): WinEffect {
-  // The picture reveal is for pack pictures only, never a choice.
-  if (value === 'reveal') return 'random';
+  // The picture reveal is for pack pictures only, and the season's own come with its switch: neither is a choice to keep.
+  if (value === 'reveal' || value === 'season') return 'random';
   return oneOf(WIN_EFFECTS, value, 'random');
 }
 
 /** An unknown value repairs to Random, the default. */
 export function normalizeShuffleEffect(value: unknown): ShuffleEffect {
+  // The season's own come with its switch: no choice to keep.
+  if (value === 'season') return 'random';
   return oneOf(SHUFFLE_EFFECTS, value, 'random');
 }
 
@@ -377,28 +410,23 @@ export function sanitizeSettings(input: unknown): Settings {
     ? normalizeTheme(raw.theme as Theme)
     : { ...defaults.theme };
   const safeTheme = themeIsAccessible(proposedTheme) ? proposedTheme : { ...DEFAULT_THEME };
-  const holidayTheme = typeof raw.holidayTheme === 'boolean' ? raw.holidayTheme : defaults.holidayTheme;
-  const winEffect = normalizeWinEffect(raw.winEffect);
-  const shuffleEffect = normalizeShuffleEffect(raw.shuffleEffect);
-  // Holiday-only effects are not separate choices while the master switch is off.
-  const everydayWinEffect = !holidayTheme && winEffect === 'holiday' ? 'random' : winEffect;
-  const everydayShuffleEffect =
-    !holidayTheme && shuffleEffect === 'sleigh' ? 'random' : shuffleEffect;
-  // Holiday tracks are in the main list; the master switch filters them in or out.
-  let checkedTracks = normalizeMusicTrackIds(raw.musicTracks);
-  if (holidayTheme && !checkedTracks.some((id) => HOLIDAY_TRACK_IDS.includes(id))) {
-    checkedTracks = normalizeMusicTrackIds([...checkedTracks, ...HOLIDAY_TRACK_IDS]);
+  const seasons = sanitizeSeasons(raw.seasons);
+  const holidays = activeHolidays(seasons);
+  // A holiday's tracks are in the one list; what is checked in the season filters them in or out. Each side that may
+  // play needs a track, or there is nothing to hear.
+  let musicTracks = normalizeMusicTrackIds(raw.musicTracks);
+  const own = holidayTrackIds(holidays);
+  if (own.length > 0 && !musicTracks.some((id) => own.includes(id))) {
+    musicTracks = normalizeMusicTrackIds([...musicTracks, ...own]);
   }
-  // Holiday theming off needs a regular track, or there is nothing to play.
-  if (!holidayTheme && !checkedTracks.some((id) => !HOLIDAY_TRACK_IDS.includes(id))) {
-    checkedTracks = normalizeMusicTrackIds([...checkedTracks, ...EVERYDAY_TRACK_IDS]);
+  if (holidays.length === 0 && musicTracks.every(isHolidayTrack)) {
+    musicTracks = normalizeMusicTrackIds([...musicTracks, ...EVERYDAY_TRACK_IDS]);
   }
-  const musicTracks = checkedTracks;
   const standardToo = raw.standardToo !== false;
-  const playableTracks = musicQueue(musicTracks, holidayTheme, standardToo);
+  const playableTracks = musicQueue(musicTracks, holidays, standardToo);
   const musicTrack = normalizeMusicTrackId(
-    // A first start with the holiday theme on opens with one of its tracks.
-    raw.musicTrack ?? pickRandomTrack(holidayTheme ? HOLIDAY_TRACK_IDS : playableTracks)?.id,
+    // A first start with a season on opens with one of its tracks.
+    raw.musicTrack ?? pickRandomTrack(own.length > 0 ? own : playableTracks)?.id,
     playableTracks,
   );
 
@@ -408,7 +436,7 @@ export function sanitizeSettings(input: unknown): Settings {
     bookmarkIcon: oneOf(BOOKMARK_ICONS, raw.bookmarkIcon, 'bookmark'),
     patterns: raw.patterns === true,
     clueFeedback: normalizeClueFeedback(raw.clueFeedback),
-    winEffect: everydayWinEffect,
+    winEffect: normalizeWinEffect(raw.winEffect),
     tileMarks: raw.tileMarks === true,
     sceneCaptions: raw.sceneCaptions === true,
     mistakeCheck: raw.mistakeCheck === true,
@@ -418,12 +446,12 @@ export function sanitizeSettings(input: unknown): Settings {
     galleryEnabled: raw.galleryEnabled !== false,
     keyboardSelection: raw.keyboardSelection !== false,
     backgroundPuzzle: raw.backgroundPuzzle !== false,
-    shuffleEffect: everydayShuffleEffect,
+    shuffleEffect: normalizeShuffleEffect(raw.shuffleEffect),
     highScores: raw.highScores === true,
     music: raw.music === true,
     musicTrack,
     musicTracks,
-    holidayTheme,
+    seasons,
     standardToo,
     rotateColors: raw.rotateColors === true,
     rotatedTo: typeof raw.rotatedTo === 'string' ? raw.rotatedTo : '',

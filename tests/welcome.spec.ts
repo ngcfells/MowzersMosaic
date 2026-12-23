@@ -87,7 +87,7 @@ test('Settings opens from the welcome screen', async ({ page }) => {
   await expect(welcome).toBeHidden();
   await expect(page.locator('#settings-dialog')).toBeVisible();
   await expect(page.locator('#settings-title')).toHaveText('Settings');
-  await expect(page.locator('#holiday-theme-toggle')).toBeChecked();
+  await expect(page.locator('#season-winter-2026-toggle')).toBeChecked();
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.locator('#settings-dialog')).toBeHidden();
 });

@@ -20,7 +20,7 @@ const ALL_ON = {
   shuffleEffect: 'fish',
   patterns: true,
   showZoomButtons: true,
-  holidayTheme: true,
+  seasons: [{ id: 'winter-2026', on: ['christmas'], off: [] }],
   music: true,
 };
 
@@ -236,7 +236,7 @@ for (const viewport of VIEWPORTS) {
         await page.locator('#settings-button').click();
         await openAllSettingsSections(page);
         await expectFits(page, 'settings, all sections open', await openDialog(page));
-        // Holiday Theming takes over the colors, so Custom colors is not offered then.
+        // A season takes over the colors, so Custom colors is not offered then.
         const customize = page.locator('#customize-theme-button');
         if ((await customize.isVisible()) && (await customize.isEnabled())) {
           await customize.click();

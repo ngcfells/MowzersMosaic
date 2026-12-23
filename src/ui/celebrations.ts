@@ -17,7 +17,7 @@ import { planPawStamp, playPawStamp } from './paw-stamp';
 import { playReefHoliday, playReefWin } from './reef';
 import { animate, whenSheetOpens } from './scenes';
 import { playSheetCat } from './sheet-cat';
-import type { WinEffect } from './settings';
+import type { PlayedWin } from './settings';
 import { playAirShow, playHotAirWin, playSaucerDance } from './sky-shows';
 import type { Size } from './sweep';
 import type { WinVariant } from './variants';
@@ -33,7 +33,7 @@ export interface CelebrationContext {
   sheetOpen: () => boolean;
 }
 
-export type PlayableWinEffect = Exclude<WinEffect, 'random' | 'none'>;
+export type PlayableWinEffect = Exclude<PlayedWin, 'none'>;
 
 type Builders = {
   [K in PlayableWinEffect]: (ctx: CelebrationContext, variant: WinVariant<K>) => void;

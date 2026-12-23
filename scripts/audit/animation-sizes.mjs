@@ -35,7 +35,7 @@ async function review(browser, screen, board, columns) {
     localStorage.setItem('mosaic-plus-developer-view-v1', 'true');
     localStorage.setItem(
       'mosaic-plus-settings-v1',
-      JSON.stringify({ holidayTheme: false, difficulty: size, sound: false, music: false }),
+      JSON.stringify({ seasons: [], difficulty: size, sound: false, music: false }),
     );
   }, board);
   await page.goto(BASE);

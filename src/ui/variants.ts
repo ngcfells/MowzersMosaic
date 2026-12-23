@@ -3,7 +3,8 @@
  * picked at random, never the one that animation played last, so two new puzzles (or two
  * wins) in a row do not look the same. The first variant of each list is the original.
  */
-import type { RandomWinEffect, ShuffleEffect } from './settings';
+import type { SeasonWin } from '../seasons';
+import type { PlayedShuffle, RandomWinEffect } from './settings';
 
 export const SHUFFLE_VARIANTS = {
   paws: ['pair', 'ambush', 'big-paw', 'three-paws', 'sneak'],
@@ -28,7 +29,7 @@ export const SHUFFLE_VARIANTS = {
   sleigh: ['there-and-back', 'crossing', 'blizzard', 'reef-sleigh'],
   /** Last, so the animation tour's earlier numbers stay put. */
   toys: ['mouse', 'laser', 'ball'],
-} as const satisfies Record<Exclude<ShuffleEffect, 'random' | 'none'>, readonly string[]>;
+} as const satisfies Record<Exclude<PlayedShuffle, 'none'>, readonly string[]>;
 
 export const WIN_VARIANTS = {
   confetti: ['rain', 'cannons', 'streamers'],
@@ -44,7 +45,7 @@ export const WIN_VARIANTS = {
   /** Bubbles, fish and beams of light from the surface do the sparkling. */
   reef: ['crab', 'pearl', 'snail', 'crabs', 'crab-snail', 'pearl-snail', 'all-three'],
   holiday: ['there-and-back', 'ornaments', 'lights', 'reef-tree', 'reef-carols'],
-} as const satisfies Record<RandomWinEffect | 'reveal' | 'holiday', readonly string[]>;
+} as const satisfies Record<RandomWinEffect | 'reveal' | SeasonWin, readonly string[]>;
 
 export type ShuffleVariant<K extends keyof typeof SHUFFLE_VARIANTS> =
   (typeof SHUFFLE_VARIANTS)[K][number];

@@ -1,3 +1,4 @@
+import type { SeasonOn } from '../src/seasons';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_MUSIC_TRACK_IDS,
@@ -38,6 +39,8 @@ const EVERYDAY_SHUFFLES = [
   'toys',
   'reef',
 ];
+
+const WINTER: SeasonOn[] = [{ id: 'winter-2026', on: ['christmas'], off: [] }];
 
 describe('first board', () => {
   it('starts on a Large board at the Relaxing level', () => {
@@ -181,7 +184,7 @@ describe('music settings', () => {
   });
 
   it('plays everyday music beside the holiday tracks, unless only the theme is to play', () => {
-    const saved = { holidayTheme: true, musicTrack: 'le-croissant' };
+    const saved = { seasons: WINTER, musicTrack: 'le-croissant' };
     expect(sanitizeSettings(saved).musicTrack).toBe('le-croissant');
     expect(HOLIDAY_TRACK_IDS).toContain(sanitizeSettings({ ...saved, standardToo: false }).musicTrack);
   });
@@ -191,9 +194,9 @@ describe('music settings', () => {
     expect(sanitizeSettings({ standardToo: false }).standardToo).toBe(false);
     const rolls = Array.from({ length: 300 }, (_, index) => (index + 0.5) / 300);
     const wins = (options: object) =>
-      rolls.map((roll) => chooseWinEffect({ holidayTheme: false, standardToo: false, winEffect: 'random', ...options }, () => roll));
+      rolls.map((roll) => chooseWinEffect({ seasons: [], standardToo: false, winEffect: 'random', ...options }, () => roll));
     const news = (options: object) =>
-      rolls.map((roll) => chooseShuffleEffect({ holidayTheme: false, standardToo: false, shuffleEffect: 'random', ...options }, false, () => roll));
+      rolls.map((roll) => chooseShuffleEffect({ seasons: [], standardToo: false, shuffleEffect: 'random', ...options }, false, () => roll));
     const share = (list: readonly string[], name: string) => list.filter((each) => each === name).length / list.length;
     // Normal only, whatever the box was left at.
     for (const standardToo of [false, true]) {
@@ -201,10 +204,10 @@ describe('music settings', () => {
       expect(share(news({ standardToo }), 'sleigh')).toBe(0);
     }
     // Holiday only, even over a choice of None, as before.
-    expect(share(wins({ holidayTheme: true, winEffect: 'none' }), 'holiday')).toBe(1);
-    expect(share(news({ holidayTheme: true }), 'sleigh')).toBe(1);
+    expect(share(wins({ seasons: WINTER, winEffect: 'none' }), 'holiday')).toBe(1);
+    expect(share(news({ seasons: WINTER }), 'sleigh')).toBe(1);
     // Both: a third are the holiday's, and the rest are the player's own choice.
-    const both = { holidayTheme: true, standardToo: true };
+    const both = { seasons: WINTER, standardToo: true };
     expect(share(wins(both), 'holiday')).toBeCloseTo(1 / 3, 2);
     expect(share(news(both), 'sleigh')).toBeCloseTo(1 / 3, 2);
     expect(share(wins({ ...both, winEffect: 'stamp' }), 'stamp')).toBeCloseTo(2 / 3, 2);
@@ -216,7 +219,7 @@ describe('music settings', () => {
     const settings = sanitizeSettings({
       musicTrack: 'le-croissant',
       musicTracks: ['le-croissant', 'streetlight-serenade'],
-      holidayTheme: false,
+      seasons: [],
       musicMode: 'loop',
       musicVolume: 4,
     });
@@ -230,7 +233,7 @@ describe('music settings', () => {
     const settings = sanitizeSettings({
       musicTrack: 'rendezvous',
       musicTracks: ['le-croissant', 'streetlight-serenade'],
-      holidayTheme: false,
+      seasons: [],
       musicMode: 'unknown',
     });
     expect(settings.musicTrack).toBe('le-croissant');
@@ -245,7 +248,7 @@ describe('music settings', () => {
 
   it('restores regular tracks when holiday music is off and none is checked', () => {
     const settings = sanitizeSettings({
-      holidayTheme: false,
+      seasons: [],
       musicTracks: [...HOLIDAY_TRACK_IDS],
       musicTrack: HOLIDAY_TRACK_IDS[0],
     });
@@ -416,7 +419,6 @@ describe('feedback settings', () => {
       'reef',
       'checkers',
       'chess',
-      'sleigh',
       'random',
       'none',
     ] as const;
@@ -424,6 +426,8 @@ describe('feedback settings', () => {
       expect(sanitizeSettings({ shuffleEffect: effect }).shuffleEffect).toBe(effect);
     }
     expect(sanitizeSettings({ shuffleEffect: 'loud' }).shuffleEffect).toBe('random');
+    // The season's animations come with its switch; they are not kept as a choice.
+    expect(sanitizeSettings({ shuffleEffect: 'season', winEffect: 'season' })).toMatchObject({ shuffleEffect: 'random', winEffect: 'random' });
     expect(sanitizeSettings({ shuffleEffect: 4 }).shuffleEffect).toBe('random');
   });
 });

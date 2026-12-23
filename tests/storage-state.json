@@ -10,7 +10,7 @@
         },
         {
           "name": "mosaic-plus-settings-v1",
-          "value": "{\"holidayTheme\":false}"
+          "value": "{\"seasons\":[]}"
         }
       ]
     }
