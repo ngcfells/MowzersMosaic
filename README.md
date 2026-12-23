@@ -26,3 +26,15 @@ The tracks that came with the seasons of Mowzer’s Mosaic, for devices that can
 - Del Rio Bravo by Kevin MacLeod, https://incompetech.com
 - Vadodora by Kevin MacLeod, https://incompetech.com
 - Cattails by Kevin MacLeod, https://incompetech.com
+- DarxieLand by Kevin MacLeod, https://incompetech.com
+- Desert City by Kevin MacLeod, https://incompetech.com
+- Naraina by Kevin MacLeod, https://incompetech.com
+- Journey To Ascend by Kevin MacLeod, https://incompetech.com
+- Peppy Pepe by Kevin MacLeod, https://incompetech.com
+- Guzheng City by Kevin MacLeod, https://incompetech.com
+- Senbazuru by Kevin MacLeod, https://incompetech.com
+- Ishikari Lore by Kevin MacLeod, https://incompetech.com
+- Ripples by Kevin MacLeod, https://incompetech.com
+- Enchanted Journey by Kevin MacLeod, https://incompetech.com
+- Frozen Star by Kevin MacLeod, https://incompetech.com
+- Nu Flute by Kevin MacLeod, https://incompetech.com
