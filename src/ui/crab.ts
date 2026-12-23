@@ -9,7 +9,7 @@
  * A crab on its own is followed by a catfish, which swims across once the water is in.
  *
  * Variants: the grumpy crab, the pearl crab, both, who come in from opposite sides and share
- * the board, or one of them very hungry, who hurries and eats more.
+ * the board, or one of them very hungry, who hurries (four or five tiles: owner, 2026-12-22).
  *
  * The planner is pure (the visible tiles and a random source in, timings out) so it can
  * be tested. Reduced motion never gets here: the app skips the shuffle.
@@ -32,7 +32,7 @@ const BITE_SHARE = 0.25;
 const GO_SHARE = 0.55;
 export const WAVE_MS = 2200;
 /** A hungry crab takes less time between bites. */
-export const CRAB_HURRY = 460;
+export const CRAB_HURRY = 600;
 /** How often a crab runs from the wave, how early it goes, and how long it takes. */
 export const ESCAPE_CHANCE = 0.4;
 const ESCAPE_LEAD = 320;
@@ -123,7 +123,7 @@ export function planCrabScene(
         },
       ]
     : variant === 'hungry'
-      ? [{ side, folk, stops: walk(inside(side, folk), side, clamp(Math.round(spots.length * 0.3), 8, 14), CRAB_HURRY) }]
+      ? [{ side, folk, stops: walk(inside(side, folk), side, random() < 0.5 ? 4 : 5, CRAB_HURRY) }]
       : [{ side, folk, stops: walk(inside(side, folk), side, 4 + Math.min(2, Math.floor(random() * 3)), CRAB_STEP) }];
   const stops = walks.flatMap((crab) => crab.stops).sort((a, b) => a.at - b.at);
 

@@ -1,5 +1,9 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
+## Latest on 2026-12-22: the very hungry crab eats less (owner)
+
+- Animation 21 (Crab feast, `hungry`) visits four or five tiles, not 8 to 14, at 600 ms a stop (was 460).
+
 ## Latest on 2026-12-22: nothing kept for old games, and no memory leaks (owner: only we play it so far)
 
 - **Out:** the recipes of benchmarks 1 to 3 (seed letters t c e i p q r s u v w y no longer open), `needed.ts`, the audit in

@@ -83,6 +83,11 @@ describe('crab feast', () => {
     }
   });
 
+  it('visits four or five tiles when it is very hungry', () => {
+    const counts = [0, 0.2, 0.45, 0.7, 0.99].map((pick) => planCrabScene(makeStage(), () => pick, 'hungry').stops.length);
+    expect([...new Set(counts)].sort()).toEqual([4, 5]);
+  });
+
   it('ends its walk with every leg inside the water', () => {
     const stage = makeStage();
     for (const variant of ['grumpy', 'pearl', 'pair', 'hungry'] as const) {
