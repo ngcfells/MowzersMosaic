@@ -2864,12 +2864,20 @@ input[type='color']::-moz-color-swatch {
   line-height: 1.25;
 }
 
+/* The menu bar stays in sight: the layer starts under it (`--win-top`, app.ts). `contain` makes the layer what its fixed
+   parts are placed in. */
 .celebration-layer {
   position: fixed;
-  inset: 0;
+  inset: var(--win-top, 0) 0 0;
   z-index: 0;
+  contain: layout;
   overflow: hidden;
   pointer-events: none;
+}
+
+/* While it plays it is over the win sheet's buttons too; a tap or a key puts it away (TAF, 2026-12-23). */
+.win-dialog > .celebration-layer.is-playing {
+  z-index: 3;
 }
 
 .paw-shuffle-layer {

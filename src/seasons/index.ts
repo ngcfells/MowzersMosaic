@@ -6,14 +6,14 @@
  * To add a holiday: its colors in ui/theme.ts, an entry here once its pictures, animations and music are all there, and
  * the rest in its season's folder. A player who had the season on before gets the new holiday checked.
  */
-import { CAT_DAY_THEME, CHINESE_NEW_YEAR_THEME, CHRISTMAS_THEME, DIWALI_THEME, EASTER_THEME, FALL_THEME, HALLOWEEN_THEME, HANUKKAH_THEME, INDEPENDENCE_THEME, JUNETEENTH_THEME, KWANZAA_THEME, MIDSUMMER_THEME, MUERTOS_THEME, PATRICK_THEME, PRESIDENTS_THEME, RAMADAN_THEME, SUMMER_THEME, THANKSGIVING_THEME, VALENTINE_THEME, WINTER_THEME, YULE_THEME, type Theme } from '../ui/theme';
+import { CAT_DAY_THEME, CHINESE_NEW_YEAR_THEME, CHRISTMAS_THEME, CINCO_THEME, DIWALI_THEME, EASTER_THEME, FALL_THEME, HALLOWEEN_THEME, HANUKKAH_THEME, HOLI_THEME, INDEPENDENCE_THEME, JUNETEENTH_THEME, KWANZAA_THEME, MARDI_GRAS_THEME, MIDSUMMER_THEME, MUERTOS_THEME, NOWRUZ_THEME, PATRICK_THEME, PRESIDENTS_THEME, RAMADAN_THEME, SONGKRAN_THEME, SUMMER_THEME, THANKSGIVING_THEME, VALENTINE_THEME, WINTER_THEME, YULE_THEME, type Theme } from '../ui/theme';
 
 /** The years are only in the ids, which saved settings and file names have: a season comes back every year. */
 export type SeasonId = 'winter-2026' | 'spring-2027' | 'summer' | 'fall' | 'ramadan';
-export type HolidayId = 'chinese-new-year' | 'winter' | 'christmas' | 'hanukkah' | 'kwanzaa' | 'yule' | 'ramadan' | 'valentine' | 'presidents' | 'patrick' | 'easter' | 'summer' | 'juneteenth' | 'midsummer' | 'independence' | 'cat-day' | 'fall' | 'halloween' | 'muertos' | 'diwali' | 'thanksgiving';
+export type HolidayId = 'chinese-new-year' | 'winter' | 'christmas' | 'hanukkah' | 'kwanzaa' | 'yule' | 'ramadan' | 'valentine' | 'presidents' | 'patrick' | 'easter' | 'summer' | 'juneteenth' | 'midsummer' | 'independence' | 'cat-day' | 'fall' | 'halloween' | 'muertos' | 'diwali' | 'thanksgiving' | 'mardi-gras' | 'nowruz' | 'holi' | 'songkran' | 'cinco';
 /** The new-puzzle animations and win effects that belong to a holiday; their variants are in ui/variants.ts. */
-export type SeasonShuffle = 'lions' | 'snowballs' | 'sleigh' | 'dreidels' | 'drums' | 'yulelog' | 'lanterns' | 'cupid' | 'crossing' | 'gold' | 'eggs' | 'beach' | 'second-line' | 'maypole' | 'rockets' | 'boxes' | 'leaf-pile' | 'trick-or-treat' | 'marigolds' | 'rangoli' | 'clearing';
-export type SeasonWin = 'chinese-new-year' | 'winter' | 'holiday' | 'hanukkah' | 'kwanzaa' | 'yule' | 'ramadan' | 'valentine' | 'presidents' | 'patrick' | 'easter' | 'summer' | 'juneteenth' | 'midsummer' | 'independence' | 'cat-day' | 'fall' | 'halloween' | 'muertos' | 'diwali' | 'thanksgiving';
+export type SeasonShuffle = 'lions' | 'snowballs' | 'sleigh' | 'dreidels' | 'drums' | 'yulelog' | 'lanterns' | 'cupid' | 'crossing' | 'gold' | 'eggs' | 'beach' | 'second-line' | 'maypole' | 'rockets' | 'boxes' | 'leaf-pile' | 'trick-or-treat' | 'marigolds' | 'rangoli' | 'clearing' | 'floats' | 'leaping' | 'powder' | 'water-fight' | 'pinata';
+export type SeasonWin = 'chinese-new-year' | 'winter' | 'holiday' | 'hanukkah' | 'kwanzaa' | 'yule' | 'ramadan' | 'valentine' | 'presidents' | 'patrick' | 'easter' | 'summer' | 'juneteenth' | 'midsummer' | 'independence' | 'cat-day' | 'fall' | 'halloween' | 'muertos' | 'diwali' | 'thanksgiving' | 'mardi-gras' | 'nowruz' | 'holi' | 'songkran' | 'cinco';
 
 export interface Holiday {
   id: HolidayId;
@@ -56,9 +56,14 @@ export const SEASONS: readonly Season[] = [
     months: [2, 3, 4],
     holidays: [
       { id: 'valentine', name: 'Valentine’s Day', theme: VALENTINE_THEME, shuffle: 'cupid', win: 'valentine', pack: 'valentine' },
+      { id: 'mardi-gras', name: 'Mardi Gras', theme: MARDI_GRAS_THEME, shuffle: 'floats', win: 'mardi-gras', pack: 'mardi-gras' },
       { id: 'presidents', name: 'Presidents’ Day', theme: PRESIDENTS_THEME, shuffle: 'crossing', win: 'presidents', pack: 'presidents' },
+      { id: 'holi', name: 'Holi', theme: HOLI_THEME, shuffle: 'powder', win: 'holi', pack: 'holi' },
       { id: 'patrick', name: 'St. Patrick’s Day', theme: PATRICK_THEME, shuffle: 'gold', win: 'patrick', pack: 'patrick' },
+      { id: 'nowruz', name: 'Nowruz', theme: NOWRUZ_THEME, shuffle: 'leaping', win: 'nowruz', pack: 'nowruz' },
       { id: 'easter', name: 'Easter', theme: EASTER_THEME, shuffle: 'eggs', win: 'easter', pack: 'easter' },
+      { id: 'songkran', name: 'Songkran', theme: SONGKRAN_THEME, shuffle: 'water-fight', win: 'songkran', pack: 'songkran' },
+      { id: 'cinco', name: 'Cinco de Mayo', theme: CINCO_THEME, shuffle: 'pinata', win: 'cinco', pack: 'cinco' },
     ],
   },
   {
@@ -180,7 +185,8 @@ export function sanitizeSeasons(raw: unknown, seasons: readonly Season[] = SEASO
     const off = keep(item.off);
     const on = keep(item.on).filter((id) => !off.includes(id));
     const fresh = known.filter((id) => !on.includes(id) && !off.includes(id));
-    if (on.length + fresh.length > 0) list.push({ id: season.id, on: [...fresh, ...on], off });
+    // New holidays join a season the player has something of; one with nothing left of its own stays off.
+    if (on.length > 0) list.push({ id: season.id, on: [...fresh, ...on], off });
   }
   // Ramadan and Eid was in Spring at first: who had it checked there keeps it.
   const spring = (raw as Partial<SeasonOn>[]).find((item) => item?.id === 'spring-2027');

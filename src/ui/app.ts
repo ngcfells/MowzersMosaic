@@ -112,7 +112,7 @@ import {
 import { formatSeed, parseSeedText } from '../game/seeds';
 import { planCatArms, planSneakyPaw, showSmack } from './cat-arm';
 import { ScreenWake } from './wake-lock';
-import { type SceneStage, LARGE_COLUMNS, MOO_MS, fadeSmokeScreen, sceneScale } from './scenes';
+import { type SceneStage, LARGE_COLUMNS, MOO_MS, fadeSmokeScreen, onLayer, sceneScale } from './scenes';
 import { boardGameFits } from './board-games';
 import { type SceneKind, isSceneKind, planScene } from './scene-list';
 import { byId } from './dom';
@@ -247,10 +247,28 @@ interface ActiveGeneration {
 
 /** How long a press must last to count as a hold (clear) rather than a tap (fill). */
 const TOUCH_LONG_PRESS_MS = 380;
+/** Taps this soon after a win are the last ones on the board. */
+const WIN_GRACE_MS = 1000;
 /** New puzzle pressed again this soon is a double click, not a question. */
 const BUSY_GRACE_MS = 600;
 /** Pack wins play their effect this many times slower (owner, 2026-12-20). */
 const PACK_WIN_SLOWDOWN = 3;
+
+/** An audio engine that says nothing once `now` is false: the sounds a win still has timers for. */
+function onlyWhile<T extends object>(audio: T, now: () => boolean): T {
+  return new Proxy(audio, {
+    get(target, key) {
+      const value: unknown = Reflect.get(target, key);
+      return typeof value === 'function' ? (...rest: unknown[]) => (now() ? value.apply(target, rest) : undefined) : value;
+    },
+  });
+}
+
+/** The win layer starts under the menu bar, but for low screens, which have no room to spare. */
+function placeUnderBar(layer: HTMLElement): void {
+  const bar = document.getElementById('app-header')?.getBoundingClientRect().bottom ?? 0;
+  layer.style.setProperty('--win-top', `${window.innerHeight >= 500 ? Math.max(0, Math.round(bar)) : 0}px`);
+}
 
 /** What a season's row in Settings says: its holidays. */
 function seasonHelp({ about, holidays }: Season): string {
@@ -349,6 +367,11 @@ const SHUFFLE_EFFECTS: Record<
   marigolds: { status: 'Marigolds are opening over the board, and their petals lift the tiles…', drops: 0 },
   rangoli: { status: 'A rangoli is growing over the board, ring by ring…', drops: 0 },
   clearing: { status: 'Cats are clearing the table, and the tiles go along…', drops: 0 },
+  floats: { status: 'A Mardi Gras float is rolling by, and beads fly…', drops: 0 },
+  leaping: { status: 'Cats are leaping over the fires, and the tiles jump too…', drops: 0 },
+  powder: { status: 'Clouds of color are bursting over the board…', drops: 0 },
+  'water-fight': { status: 'Buckets of water are tipped over the board…', drops: 0 },
+  pinata: { status: 'Piñatas are coming down over the board, and burst…', drops: 0 },
   drums: { status: 'Two cats are playing djembes, and the tiles hop to the beat…', drops: 0 },
 };
 
@@ -428,6 +451,11 @@ const VARIANT_STATUS: Record<string, string> = {
   'marigolds:monarchs': 'Monarch butterflies are carrying the tiles off…',
   'rangoli:lamps': 'Rows of lamps are lit over the board, and the tiles float up…',
   'clearing:turkey-trot': 'A turkey is on the run over the board, with a cat after it…',
+  'floats:beads': 'Strings of beads come down and carry the tiles off…',
+  'leaping:goldfish': 'Goldfish are swimming by, and the tiles follow…',
+  'powder:squirters': 'Cats are running by with water squirters…',
+  'water-fight:elephant': 'An elephant is spraying the tiles away…',
+  'pinata:dancers': 'Dancers are going by, and the tiles dance along…',
   'dreidels:kittens': 'Two kittens are batting dreidels to each other over the board…',
   'yulelog:two-logs': 'Cats are rolling Yule logs across the board from both sides…',
   'drums:circle': 'Three cats are drumming together, and the tiles hop to the beat…',
@@ -556,6 +584,10 @@ export class MosaicApp {
   private celebrationToken = 0;
   /** A pack win's picture reveal: settles true when it is done and the win sheet may open, false if it was cut short. */
   private packRevealWait: Promise<boolean> | null = null;
+  /** The win that plays: its number, when it began, and the timer that sees when it is over. */
+  private celebrationRun = 0;
+  private celebrationSince = 0;
+  private celebrationWatch = 0;
   private previewTimer = 0;
   private hintsUsed = 0;
   /** The marks the last check paid for; looking at the same marks again is free. */
@@ -1261,7 +1293,13 @@ export class MosaicApp {
       }
     });
 
+    document.addEventListener('pointerup', (event) => this.stopCelebration(event.target), { capture: true });
+    document.addEventListener('keydown', (event) => {
+      if (!['Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) this.stopCelebration(event.target);
+    }, { capture: true });
     this.winDialog.addEventListener('close', () => {
+      this.celebrationRun += 1;
+      this.lowerCelebration();
       this.celebrationLayer.replaceChildren();
       this.audio.stopEngines();
     });
@@ -5403,12 +5441,65 @@ export class MosaicApp {
   }
 
   private celebrationContext(): CelebrationContext {
+    const run = ++this.celebrationRun;
+    const now = () => run === this.celebrationRun;
+    this.raiseCelebration();
     return {
       layer: this.celebrationLayer,
-      audio: this.audio,
+      audio: onlyWhile(this.audio, now),
       puzzle: this.game?.puzzle ?? null,
-      sheetOpen: () => this.winDialog.open,
+      sheetOpen: () => this.winDialog.open && now(),
     };
+  }
+
+  /**
+   * Puts the win on top of everything but the menu bar for as long as it moves. On a low screen (a phone on its side) there
+   * is no room to spare, and the win has the menu bar's too.
+   */
+  private raiseCelebration(): void {
+    const layer = this.celebrationLayer;
+    placeUnderBar(layer);
+    this.celebrationSince = performance.now();
+    layer.classList.add('is-playing');
+    window.clearInterval(this.celebrationWatch);
+    this.celebrationWatch = window.setInterval(() => {
+      const age = performance.now() - this.celebrationSince;
+      // Some wins wait for the sheet, so an early quiet moment is not the end.
+      const over = age > 3000 && !layer.getAnimations({ subtree: true }).some(({ playState }) => playState === 'running');
+      if (over || age > 40_000) this.lowerCelebration();
+    }, 400);
+  }
+
+  private lowerCelebration(): void {
+    window.clearInterval(this.celebrationWatch);
+    this.celebrationLayer.classList.remove('is-playing');
+  }
+
+  /**
+   * A tap below the menu bar, or a key, ends the win (TAF, 2026-12-23). The tap still reaches what is under it, so nobody has
+   * to press a button twice, and the keyboard's focus is never behind the animation. It acts as the finger goes up: a scroll
+   * ends nothing. The first moments do not count, or the last taps on the board would end the win they brought.
+   */
+  private stopCelebration(target: EventTarget | null): void {
+    const layer = this.celebrationLayer;
+    if (!layer.classList.contains('is-playing') || performance.now() - this.celebrationSince < WIN_GRACE_MS) return;
+    if (target instanceof Element && target.closest('#app-header, .animation-tour, dialog:not(#win-dialog)')) return;
+    if (layer.classList.contains('is-loose')) {
+      // A pack picture's reveal comes before the sheet: go on to the sheet.
+      for (const animation of layer.getAnimations({ subtree: true })) {
+        try {
+          animation.finish();
+        } catch {
+          animation.cancel();
+        }
+      }
+      return;
+    }
+    this.celebrationRun += 1;
+    layer.replaceChildren();
+    layer.removeAttribute('data-variant');
+    this.audio.stopEngines();
+    this.lowerCelebration();
   }
 
   /**
@@ -5448,7 +5539,7 @@ export class MosaicApp {
         const own = this.variants.win(holiday.win);
         layer.dataset.effect = holiday.win;
         layer.dataset.variant = own;
-        playWinEffect(holiday.win, own, ctx);
+        playWinEffect(holiday.win, own, this.celebrationContext());
       }
       return true;
     });
@@ -5467,8 +5558,10 @@ export class MosaicApp {
       width: layer.clientWidth || window.innerWidth,
       height: layer.clientHeight || window.innerHeight,
     };
-    const plan = planCatParade(catRoom(view, this.winDialog.getBoundingClientRect()), Math.random);
-    if (plan) playCatParade(layer, plan, this.audio);
+    const plan = planCatParade(catRoom(view, onLayer(layer, this.winDialog)), Math.random);
+    if (!plan) return;
+    this.raiseCelebration();
+    playCatParade(layer, plan, this.audio);
   }
 
   /** Clears a pack picture reveal and puts the celebration layer back in the win sheet. */
@@ -5530,6 +5623,7 @@ export class MosaicApp {
     const layer = document.createElement('div');
     layer.className = 'celebration-layer is-preview';
     layer.setAttribute('aria-hidden', 'true');
+    placeUnderBar(layer);
     document.body.append(layer);
     this.previewLayer = layer;
     const variant = this.variants.win(stop.kind);

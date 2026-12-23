@@ -241,6 +241,36 @@ export const MUSIC_TRACKS: MusicTrack[] = [
     file: 'kevin-macleod-cattails',
     source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100743',
   }),
+  guest('darxieland', 'DarxieLand', 'Dixieland', '2:25', 'mardi-gras', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-darxieland',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600059',
+  }),
+  guest('desert-city', 'Desert City', 'Middle Eastern', '1:29', 'nowruz', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-desert-city',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100564',
+  }),
+  guest('naraina', 'Naraina', 'Sitar and drums', '3:30', 'holi', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-naraina',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400053',
+  }),
+  guest('journey-to-ascend', 'Journey To Ascend', 'East Asian flute', '3:39', 'songkran', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-journey-to-ascend',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2200001',
+  }),
+  guest('peppy-pepe', 'Peppy Pepe', 'Mariachi', '2:38', 'cinco', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-peppy-pepe',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100115',
+  }),
 ];
 
 export const DEFAULT_MUSIC_TRACK_ID = 'rendezvous';

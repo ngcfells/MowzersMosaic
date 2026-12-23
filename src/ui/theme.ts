@@ -521,6 +521,66 @@ export const THANKSGIVING_THEME: Theme = {
   numberColor: '#ffffff',
 };
 
+/** Mardi Gras: purple, green and gold. */
+export const MARDI_GRAS_THEME: Theme = {
+  page: '#fbf3dc',
+  board: '#8a55b0',
+  filled: '#22103a',
+  clear: '#fffcf0',
+  grid: '#fbf3dc',
+  accent: '#17693a',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Nowruz: turquoise, spring green and rose. */
+export const NOWRUZ_THEME: Theme = {
+  page: '#eaf6ee',
+  board: '#2f8288',
+  filled: '#0c2830',
+  clear: '#fbfffa',
+  grid: '#eaf6ee',
+  accent: '#a82a52',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Holi: magenta, yellow and blue. */
+export const HOLI_THEME: Theme = {
+  page: '#fff6dd',
+  board: '#cc4a92',
+  filled: '#1f1440',
+  clear: '#fffdf5',
+  grid: '#fff6dd',
+  accent: '#1a5fa8',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Songkran: water blue, jasmine white and marigold. */
+export const SONGKRAN_THEME: Theme = {
+  page: '#eef8fb',
+  board: '#2a80ac',
+  filled: '#0b2438',
+  clear: '#fdffff',
+  grid: '#eef8fb',
+  accent: '#a34a0c',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Cinco de Mayo: green, white and red with bright pink. */
+export const CINCO_THEME: Theme = {
+  page: '#fdf5e8',
+  board: '#3a8252',
+  filled: '#10261a',
+  clear: '#fffdf8',
+  grid: '#fdf5e8',
+  accent: '#b01e3c',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
 /** Kwanzaa: black, red and green, on cream with a little gold in it. */
 export const KWANZAA_THEME: Theme = {
   page: '#faf0d9',

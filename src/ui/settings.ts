@@ -232,6 +232,11 @@ export const WIN_EFFECT_LABELS: Record<WinEffect | SeasonWin, string> = {
   muertos: 'Ofrenda',
   diwali: 'Rows of lamps',
   thanksgiving: 'Thanksgiving table',
+  'mardi-gras': 'Balcony and king cake',
+  nowruz: 'Haft-sin table',
+  holi: 'Every color',
+  songkran: 'Arches of water',
+  cinco: 'Puebla and mariachi',
   random: 'Random',
   none: 'No effect',
 };
@@ -278,6 +283,11 @@ export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect | SeasonShuffle, string
   marigolds: 'Marigolds',
   rangoli: 'Rangoli',
   clearing: 'Clearing the table',
+  floats: 'Mardi Gras float',
+  leaping: 'Leaping over the fire',
+  powder: 'Clouds of color',
+  'water-fight': 'Water fight',
+  pinata: 'Piñata',
   random: 'Random',
   none: 'None',
 };

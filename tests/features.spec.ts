@@ -120,6 +120,55 @@ test('Play Again reloads the exact same board with the new-puzzle animation', as
   await expect(page.locator('#win-dialog')).toBeHidden();
 });
 
+test('a win plays under the menu bar and over the buttons, until a tap or a key', { tag: '@phone' }, async ({ page }) => {
+  await openGame(page);
+  const layer = page.locator('#win-dialog > #celebration-layer');
+  const playing = page.locator('#win-dialog > #celebration-layer.is-playing');
+  const win = async () => {
+    await solveBoard(page);
+    await expect(playing).toHaveCount(1);
+    await expect.poll(() => layer.evaluate((element) => element.childElementCount)).toBeGreaterThan(0);
+  };
+  await win();
+  const places = await page.evaluate(() => {
+    const z = (id: string) => Number(getComputedStyle(document.querySelector(id)!).zIndex);
+    return {
+      bar: document.getElementById('app-header')!.getBoundingClientRect().bottom,
+      top: document.getElementById('celebration-layer')!.getBoundingClientRect().top,
+      over: z('#celebration-layer') > Math.max(z('.win-content'), z('.win-collapse')),
+    };
+  });
+  expect(Math.abs(places.top - places.bar)).toBeLessThanOrEqual(1);
+  expect(places.over).toBe(true);
+  // The menu bar works meanwhile and ends nothing.
+  await page.waitForTimeout(1000);
+  await page.locator('#menu-button').click();
+  await expect(playing).toHaveCount(1);
+  await page.locator('#menu-button').click();
+  // A tap beside the buttons puts it away, and the sheet stays.
+  await page.locator('#win-title').click();
+  await expect(playing).toHaveCount(0);
+  await expect.poll(() => layer.evaluate((element) => element.childElementCount)).toBe(0);
+  await expect(page.locator('#win-dialog')).toBeVisible();
+
+  // One press on a button is enough: it stops the win and does its work.
+  await page.locator('#win-new-game-button').click();
+  await expect(page.locator('#win-dialog')).toBeHidden();
+  await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 30_000 });
+  await win();
+  await page.waitForTimeout(1000);
+  await page.locator('#win-new-game-button').click();
+  await expect(page.locator('#win-dialog')).toBeHidden();
+  await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 30_000 });
+
+  // A key does the same, so that the focus is in sight.
+  await win();
+  await page.waitForTimeout(1000);
+  await page.keyboard.press('Tab');
+  await expect(playing).toHaveCount(0);
+  await expect(page.locator('#win-dialog')).toBeVisible();
+});
+
 test('New puzzle pressed during its animation says that the next board is coming', { tag: '@phone' }, async ({ page }) => {
   await openGame(page);
   const button = page.locator('#new-puzzle-button');

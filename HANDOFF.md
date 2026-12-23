@@ -16,7 +16,7 @@
   picked here: Nowruz, Dragon Boat Festival, Tanabata, Mid-Autumn Festival, Loy Krathong, Saint Lucia's Day, and, when the owner asked for
   Japanese ones and floating lanterns, Obon (river lanterns) and the Lantern Festival (sky lanterns). Offered, no answer yet: Hanami,
   Setsubun. Each goes in the season
-  it is kept in. **Their music is with the owner for approval; none of them goes live before that.** Day of the Dead is called
+  it is kept in. **Their music is settled (below).** Day of the Dead is called
   **Día de los Muertos**.
 - Under the sea stays respectful: no menorah, kinara or ofrenda in the water, and no hats on the sea folk for Hanukkah, Kwanzaa,
   Ramadan, Día de los Muertos and Diwali.
@@ -60,6 +60,24 @@
   clues the hint comes from, leaves, passes over the squares that are filled, leaves, and passes over those that are cleared; each
   square changes as it is tapped. The marks are in the game at once; only their look waits. Any press or key ends it, and there is
   none with reduced motion.
+- **A win is on top of everything but the menu bar, until a tap or a key** (TAF, 2026-12-23). The win layer starts under the menu
+  bar (`placeUnderBar`, `--win-top`; on screens lower than 500 px it still has the bar's room too) and is over the sheet's
+  buttons while it plays (`is-playing`). `stopCelebration` ends it: on `pointerup`, so a scroll ends nothing; the tap still
+  reaches the button under it, so nobody presses twice; any key does it too, so the focus is in sight; the first second does
+  not count, for the last taps on the board. Checked against WCAG 2.2.2, 2.4.11 and 2.5.2. Every win measures the layer and gets the sheet's
+  place from `whenSheetOpens`, in the layer's own coordinates (`onLayer`): never use `getBoundingClientRect` in a win.
+- **Spring's added holidays** (done): Mardi Gras, Nowruz, Holi, Songkran, Cinco de Mayo in `src/seasons/spring-2027/` (`mardi-gras.ts`,
+  `nowruz.ts`, `holi.ts`, `songkran.ts`, `cinco.ts`), tour #230 to #254, `tests/spring-world.test.ts`. The owner left the choice of music to
+  the model ("chose 1 track each and go with it"): DarxieLand and Peppy Pepe, and the one proposed for each of the others. All
+  twelve are on the music branches already, and as Opus in the scratchpad (`music/world-new`) until their holiday is built; Peppy Pepe is 6 dB
+  louder and Frozen Star 14 dB, which the credits must say. A new holiday joins a season only for players who have something of that
+  season checked (`sanitizeSeasons`). Checked, through a search, against
+  <https://www.history.com/articles/from-king-cake-to-zulu-coconuts-the-history-of-6-mardi-gras-traditions>,
+  <https://www.aljazeera.com/news/2025/3/20/nowruz-2025-traditions-haft-sin-and-celebrations-of-the-persian-new-year>,
+  <https://www.nationalgeographic.com/culture/article/facts-hindu-holi-festival>,
+  <https://www.nationalgeographic.com/culture/article/songkran-new-year-water-fight> and <https://www.history.com/articles/cinco-de-mayo>.
+- **Still to build:** Summer: Dragon Boat Festival, Tanabata, Obon. Fall: Mid-Autumn Festival, Loy Krathong. Winter: Saint Lucia's Day, Lantern
+  Festival. Ideas, colors and tracks are in the design doc's table.
 - **Save score** (TAF, 2026-12-23): once saved, "Score saved on this device." stands where the name and its button were, just as high, so
   nothing on the sheet or the board moves (`showScoreSaved` in `app.ts`).
 - The AAC and MP3 copies of all 13 approved tracks are on their branches already.

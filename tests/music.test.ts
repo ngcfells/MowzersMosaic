@@ -54,12 +54,17 @@ const GUESTS = [
   ['del-rio-bravo', 'Del Rio Bravo', 'Accordion and marimba', 'Kevin MacLeod', 'https://incompetech.com', 'muertos'],
   ['vadodora', 'Vadodora', 'Sitar', 'Kevin MacLeod', 'https://incompetech.com', 'diwali'],
   ['cattails', 'Cattails', 'Banjo and fiddle', 'Kevin MacLeod', 'https://incompetech.com', 'thanksgiving'],
+  ['darxieland', 'DarxieLand', 'Dixieland', 'Kevin MacLeod', 'https://incompetech.com', 'mardi-gras'],
+  ['desert-city', 'Desert City', 'Middle Eastern', 'Kevin MacLeod', 'https://incompetech.com', 'nowruz'],
+  ['naraina', 'Naraina', 'Sitar and drums', 'Kevin MacLeod', 'https://incompetech.com', 'holi'],
+  ['journey-to-ascend', 'Journey To Ascend', 'East Asian flute', 'Kevin MacLeod', 'https://incompetech.com', 'songkran'],
+  ['peppy-pepe', 'Peppy Pepe', 'Mariachi', 'Kevin MacLeod', 'https://incompetech.com', 'cinco'],
 ];
 
 describe('music catalog', () => {
-  it('has thirty-four distinct tracks with their CC BY credits', () => {
-    expect(MUSIC_TRACKS).toHaveLength(34);
-    expect(new Set(MUSIC_TRACKS.map((track) => track.id)).size).toBe(34);
+  it('has thirty-nine distinct tracks with their CC BY credits', () => {
+    expect(MUSIC_TRACKS).toHaveLength(39);
+    expect(new Set(MUSIC_TRACKS.map((track) => track.id)).size).toBe(39);
     expect(EVERYDAY_TRACK_IDS).toHaveLength(7);
     expect(HOLIDAY_TRACK_IDS).toEqual([...EXPECTED.slice(7), ...GUESTS].map(([id]) => id));
     for (const [id, title, genre, artist, site, holiday] of GUESTS) {

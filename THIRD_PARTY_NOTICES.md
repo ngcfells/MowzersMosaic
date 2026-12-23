@@ -45,7 +45,7 @@ Changes: the audio was converted from the original 320 kbps MP3 files to Opus
 original MP3 files are in the `music-mp3` branch of the public repository, and AAC
 copies (160 kbps, `.m4a`) in the `music-aac` branch.
 
-Twenty-four more tracks for the holidays, under the same license (CC BY 4.0):
+Twenty-nine more tracks for the holidays, under the same license (CC BY 4.0):
 
 - **Karibu Watu Wangu** by Patrick de Arteaga (<https://patrickdearteaga.com>), from <https://opengameart.org/content/karibu-watu-wangu>
 - **Kumasi Groove** © 2005 Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100183>
@@ -71,6 +71,11 @@ Twenty-four more tracks for the holidays, under the same license (CC BY 4.0):
 - **Del Rio Bravo** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900031>
 - **Vadodora** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400049>
 - **Cattails** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100743>
+- **DarxieLand** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600059>
+- **Desert City** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100564>
+- **Naraina** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400053>
+- **Journey To Ascend** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2200001>
+- **Peppy Pepe** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100115>
 
 Music: Karibu Watu Wangu by Patrick de Arteaga - https://patrickdearteaga.com
 Music: Kumasi Groove by Kevin MacLeod - https://incompetech.com
@@ -96,9 +101,14 @@ Music: Graveyard Shift by Kevin MacLeod - https://incompetech.com
 Music: Del Rio Bravo by Kevin MacLeod - https://incompetech.com
 Music: Vadodora by Kevin MacLeod - https://incompetech.com
 Music: Cattails by Kevin MacLeod - https://incompetech.com
+Music: DarxieLand by Kevin MacLeod - https://incompetech.com
+Music: Desert City by Kevin MacLeod - https://incompetech.com
+Music: Naraina by Kevin MacLeod - https://incompetech.com
+Music: Journey To Ascend by Kevin MacLeod - https://incompetech.com
+Music: Peppy Pepe by Kevin MacLeod - https://incompetech.com
 
 Changes: converted to Opus (about 80 kbps, `-opus.m4a`) from Ogg Vorbis and MP3, and renamed.
-There is Romance was also made 6 dB louder. MP3 copies are in the `music-mp3-seasons` branch, and AAC ones in `music-aac`, of the public repository.
+There is Romance and Peppy Pepe were also made 6 dB louder. MP3 copies are in the `music-mp3-seasons` branch, and AAC ones in `music-aac`, of the public repository.
 
 ## Sound effects
 

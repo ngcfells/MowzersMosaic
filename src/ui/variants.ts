@@ -69,6 +69,16 @@ export const SHUFFLE_VARIANTS = {
   rangoli: ['rangoli', 'lamps'],
   /** Thanksgiving. */
   clearing: ['clearing', 'turkey-trot'],
+  /** Mardi Gras. */
+  floats: ['float', 'beads'],
+  /** Nowruz. */
+  leaping: ['over-the-fire', 'goldfish'],
+  /** Holi. */
+  powder: ['powder', 'squirters'],
+  /** Songkran. */
+  'water-fight': ['buckets', 'elephant'],
+  /** Cinco de Mayo. */
+  pinata: ['pinata', 'dancers'],
 } as const satisfies Record<Exclude<PlayedShuffle, 'none'>, readonly string[]>;
 
 export const WIN_VARIANTS = {
@@ -125,6 +135,16 @@ export const WIN_VARIANTS = {
   diwali: ['lamps', 'rooftops', 'under-the-sea'],
   /** Thanksgiving. */
   thanksgiving: ['table', 'balloon-parade', 'under-the-sea'],
+  /** Mardi Gras. */
+  'mardi-gras': ['balcony', 'king-cake', 'under-the-sea'],
+  /** Nowruz. */
+  nowruz: ['haft-sin', 'garden', 'under-the-sea'],
+  /** Holi. */
+  holi: ['throng', 'powder-rainbow', 'under-the-sea'],
+  /** Songkran. */
+  songkran: ['water-arches', 'sand-towers', 'under-the-sea'],
+  /** Cinco de Mayo. */
+  cinco: ['puebla', 'mariachi', 'under-the-sea'],
 } as const satisfies Record<RandomWinEffect | 'reveal' | SeasonWin, readonly string[]>;
 
 export type ShuffleVariant<K extends keyof typeof SHUFFLE_VARIANTS> =

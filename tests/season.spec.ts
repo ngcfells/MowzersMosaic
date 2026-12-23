@@ -220,7 +220,7 @@ test('every season has its switch from the start, and one never on before plays 
   for (const { id } of SEASONS) await expect(page.locator(`#season-${id}-toggle`)).toBeVisible();
   await expect(page.locator('#season-list button')).toHaveCount(0);
   await expect(page.locator('#season-spring-2027-holidays')).toBeHidden();
-  await expect(page.locator('#season-spring-2027-help')).toHaveText('Valentine’s Day, Presidents’ Day, St. Patrick’s Day and Easter.');
+  await expect(page.locator('#season-spring-2027-help')).toHaveText('Valentine’s Day, Mardi Gras, Presidents’ Day, Holi, St. Patrick’s Day, Nowruz, Easter, Songkran and Cinco de Mayo.');
   await page.keyboard.press('Escape');
   // All of them are kept, a script and a style sheet each, with nothing switched on.
   await expect
@@ -245,7 +245,7 @@ test('every season has its switch from the start, and one never on before plays 
   for (const id of ['valentine', 'presidents', 'patrick', 'easter']) await expect(page.locator(`#pack-list [data-pack="${id}"]`)).toHaveCount(1);
   await page.keyboard.press('Escape');
   await page.locator('#new-puzzle-button').click();
-  await expect(page.locator('#paw-shuffle-layer').locator('.cupid, .river-boat, .gold-pot, .rolling-egg, .egg-cat').first()).toBeAttached({ timeout: 20_000 });
+  await expect(page.locator('#paw-shuffle-layer').locator('.season-pass, .season-spot, .cupid, .river-boat, .gold-pot, .rolling-egg, .egg-cat').first()).toBeAttached({ timeout: 20_000 });
   await context.setOffline(false);
 });
 

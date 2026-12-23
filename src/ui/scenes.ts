@@ -764,6 +764,13 @@ export function heldFrames(frames: readonly Keyframe[]): Keyframe[] {
  * once the sheet the layer is in is open, with the sheet's box; with null when the layer is in no sheet (a preview) or
  * the sheet is still shut after a second and a half. Never calls it once the layer is cleared or given to another effect.
  */
+/** Where an element is in a layer's own coordinates: the win layer starts under the menu bar, not at the top of the page. */
+export function onLayer(layer: HTMLElement, element: Element): DOMRect {
+  const from = layer.getBoundingClientRect();
+  const box = element.getBoundingClientRect();
+  return new DOMRect(box.x - from.x, box.y - from.y, box.width, box.height);
+}
+
 export function whenSheetOpens(layer: HTMLElement, then: (sheet: DOMRect | null) => void): void {
   const dialog = layer.closest('dialog');
   const variant = layer.dataset.variant;
@@ -774,7 +781,7 @@ export function whenSheetOpens(layer: HTMLElement, then: (sheet: DOMRect | null)
       requestAnimationFrame(check);
       return;
     }
-    then(dialog?.open ? dialog.getBoundingClientRect() : null);
+    then(dialog?.open ? onLayer(layer, dialog) : null);
   };
   check();
 }
