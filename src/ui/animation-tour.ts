@@ -38,16 +38,17 @@ const inOrder: readonly TourStop[] = [
 ];
 
 /**
- * Animations added since the review began go last, so the numbers given out so far still hold: the sneaky paw, then
- * the paw-print stamp.
+ * Animations added since the review began go last, in the order they were added, so the numbers given out so far still
+ * hold. A new one goes at the end of this list: one variant, or a whole kind.
  */
-const isLate = (stop: TourStop) =>
-  (stop.kind === 'paws' && stop.variant === 'sneak') || (stop.kind === 'stamp' && stop.variant === 'paw-print');
+const ADDED_LATER = ['paws:sneak', 'stamp:paw-print', 'drums', 'kwanzaa'];
+const laterPlace = (stop: TourStop) =>
+  ADDED_LATER.findIndex((name) => name === stop.kind || name === `${stop.kind}:${stop.variant}`);
 
 /** Every animation, in the order of variants.ts; its number is its place here, from 1. */
 export const TOUR: readonly TourStop[] = [
-  ...inOrder.filter((stop) => !isLate(stop)),
-  ...inOrder.filter(isLate),
+  ...inOrder.filter((stop) => laterPlace(stop) < 0),
+  ...inOrder.filter((stop) => laterPlace(stop) >= 0).sort((a, b) => laterPlace(a) - laterPlace(b)),
 ];
 
 const PAW = ['.........', '...#.#...', '.#.#.#.#.', '.#.....#.', '...###...', '..#####..', '..#####..', '.........'];

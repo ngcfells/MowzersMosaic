@@ -1,6 +1,6 @@
 # Seasons: Winter 2026 and Spring 2027 (design, 2026-12-22)
 
-Status: waiting for the owner's approval. Nothing is built.
+Status: approved by the owner 2026-12-22. Built so far: the pattern, Christmas, Kwanzaa.
 
 "Owner" marks what the owner asked for or decided. "Call" marks a choice made while writing this, open to correction.
 
@@ -86,7 +86,8 @@ Pictures, 10 x 16 and rated Relaxing like the other packs. Nine existing ones st
   winter hat.
 - **Christmas (10)**: the nine there are; Santa's sleigh.
 - **Hanukkah (8)**: menorah, dreidel, latkes in a pan, jelly doughnut, bag of coins, jug of oil, Star of David, candle.
-- **Kwanzaa (8)**: kinara, unity cup, ears of corn, basket of crops, woven mat, gift, djembe, Africa's outline.
+- **Kwanzaa (8)**, as built: red candle, unity cup, fruit basket, woven mat, djembe, storybook, Africa, mask. (Seven
+  candles do not fit in ten squares, so no kinara; Food has a corn cob already.)
 - **Yule (8)**: Yule log, holly, mistletoe, evergreen, rising sun, stag, wassail bowl, lantern.
 
 A picture that cannot be told at a glance in 160 squares is swapped for another of the same holiday (call). The rest of
@@ -108,6 +109,18 @@ Ready before February 14, 2027. St. Patrick's Day is March 17 and Easter is Marc
 
 Eight pictures each, 24 in all. Winter has a set for the season itself. Spring could too (rain, blossom, the track
 Rainbows), but the owner named three holidays, so it is left out unless asked for (call).
+
+### Ramadan and Eid: proposed, not decided
+
+The owner asked to check it (2026-12-22). Expected February 8 to March 9, 2027, with Eid al-Fitr on March 9 or 10,
+depending on the moon: inside Spring 2027. Proposal: a fourth holiday of the season, **Ramadan and Eid**.
+
+- New puzzle: **lanterns** drift up over the board and take tiles with them. Win: **the new moon** rises, and lanterns
+  light one by one. Colors: night blue, gold, green. Pictures: lantern, crescent moon, dates, teapot and glasses, and more.
+- Calm and kind: no Quran verses, no mosque as decoration, no joke about fasting, and no food in the animations.
+- Music: nothing fitting was found. The free "Arabian" tracks are film clichés, and some people keep from music in this
+  month. So it comes without a track of its own, and the everyday ones play.
+- It should be ready by February 8, the earliest date of the season.
 
 ## How it is built
 

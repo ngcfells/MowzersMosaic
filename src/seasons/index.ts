@@ -6,13 +6,13 @@
  * To add a holiday: its colors in ui/theme.ts, an entry here once its pictures, animations and music are all there, and
  * the rest in its season's folder. A player who had the season on before gets the new holiday checked.
  */
-import { CHRISTMAS_THEME, type Theme } from '../ui/theme';
+import { CHRISTMAS_THEME, KWANZAA_THEME, type Theme } from '../ui/theme';
 
 export type SeasonId = 'winter-2026';
-export type HolidayId = 'christmas';
+export type HolidayId = 'christmas' | 'kwanzaa';
 /** The new-puzzle animations and win effects that belong to a holiday; their variants are in ui/variants.ts. */
-export type SeasonShuffle = 'sleigh';
-export type SeasonWin = 'holiday';
+export type SeasonShuffle = 'sleigh' | 'drums';
+export type SeasonWin = 'holiday' | 'kwanzaa';
 
 export interface Holiday {
   id: HolidayId;
@@ -37,6 +37,7 @@ export const SEASONS: readonly Season[] = [
     name: 'Winter 2026',
     holidays: [
       { id: 'christmas', name: 'Christmas', theme: CHRISTMAS_THEME, shuffle: 'sleigh', win: 'holiday', pack: 'christmas' },
+      { id: 'kwanzaa', name: 'Kwanzaa', theme: KWANZAA_THEME, shuffle: 'drums', win: 'kwanzaa', pack: 'kwanzaa' },
     ],
   },
 ];

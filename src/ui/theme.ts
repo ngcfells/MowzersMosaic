@@ -293,6 +293,18 @@ export const CHRISTMAS_THEME: Theme = {
   numberColor: '#ffffff',
 };
 
+/** Kwanzaa: black, red and green, on cream with a little gold in it. */
+export const KWANZAA_THEME: Theme = {
+  page: '#faf0d9',
+  board: '#3f7a4d',
+  filled: '#1b1411',
+  clear: '#fffaec',
+  grid: '#faf0d9',
+  accent: '#a81c2a',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
 export interface NumberColors {
   filled: string;
   clear: string;

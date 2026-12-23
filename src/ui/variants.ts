@@ -29,6 +29,8 @@ export const SHUFFLE_VARIANTS = {
   sleigh: ['there-and-back', 'crossing', 'blizzard', 'reef-sleigh'],
   /** Last, so the animation tour's earlier numbers stay put. */
   toys: ['mouse', 'laser', 'ball'],
+  /** Kwanzaa. */
+  drums: ['pair', 'circle'],
 } as const satisfies Record<Exclude<PlayedShuffle, 'none'>, readonly string[]>;
 
 export const WIN_VARIANTS = {
@@ -45,6 +47,8 @@ export const WIN_VARIANTS = {
   /** Bubbles, fish and beams of light from the surface do the sparkling. */
   reef: ['crab', 'pearl', 'snail', 'crabs', 'crab-snail', 'pearl-snail', 'all-three'],
   holiday: ['there-and-back', 'ornaments', 'lights', 'reef-tree', 'reef-carols'],
+  /** Kwanzaa. */
+  kwanzaa: ['seven-candles', 'drum-circle'],
 } as const satisfies Record<RandomWinEffect | 'reveal' | SeasonWin, readonly string[]>;
 
 export type ShuffleVariant<K extends keyof typeof SHUFFLE_VARIANTS> =

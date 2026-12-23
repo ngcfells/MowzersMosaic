@@ -10,6 +10,7 @@ import {
   pinShuffle,
   pinWin,
 } from './helpers';
+import { TOUR } from '../src/ui/animation-tour';
 
 async function openGame(page: Page): Promise<void> {
   await page.goto('/');
@@ -1304,7 +1305,7 @@ test('the Christmas pack shows first while the holiday theme is on', async ({ pa
   await page.keyboard.press('Escape');
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
-  await expect(page.locator('#pack-list [data-pack]')).toHaveCount(12);
+  await expect(page.locator('#pack-list [data-pack]')).toHaveCount(13);
   await expect(page.locator('#pack-list [data-pack]').first()).toHaveAttribute('data-pack', 'christmas');
   await expect(page.locator('#pack-title')).toHaveText('Christmas');
 });
@@ -2124,7 +2125,11 @@ test('the animation tour numbers every animation and leaves the board alone', as
   const back = page.getByRole('button', { name: 'Previous animation' });
   await back.click();
   await back.click();
-  // Animations added after the holiday scenes go last: the paw-print stamp, and before it the sneaky paw.
+  await expect(title).toContainText(`#${TOUR.length} `);
+  // Animations go last in the order they were added. Back past those of the holidays are the first two: the paw-print
+  // stamp, and before it the sneaky paw.
+  const stamp = TOUR.findIndex((stop) => stop.variant === 'paw-print');
+  for (let stop = TOUR.length - 1; stop > stamp; stop -= 1) await back.click();
   await expect(title).toContainText('paw print');
   const preview = page.locator('.celebration-layer.is-preview');
   await expect(preview).toHaveAttribute('data-variant', 'paw-print');
@@ -2202,12 +2207,12 @@ test('the holiday theme adds colors, music and animations together', async ({
   await toggle.click();
   await expect(toggle).toBeChecked();
   // Beside the everyday music and animations, until the box for those is cleared.
-  await expect(tracks).toHaveCount(10);
+  await expect(tracks).toHaveCount(12);
   await expect(page.locator('#win-effect')).toBeEnabled();
   const standardToo = page.locator('#standard-too-toggle');
   await expect(standardToo).toBeChecked();
   await standardToo.click();
-  await expect(tracks).toHaveCount(3);
+  await expect(tracks).toHaveCount(5);
   await expect(page.locator('#music-track')).toContainText('Merry Christmas');
   await expect(page.locator('#win-effect')).toHaveValue('season');
   await expect(page.locator('#win-effect')).toBeDisabled();
@@ -2222,7 +2227,7 @@ test('the holiday theme adds colors, music and animations together', async ({
   const saved = await page.evaluate(
     () => JSON.parse(localStorage.getItem('mosaic-plus-settings-v1') ?? '{}').seasons,
   );
-  expect(saved).toEqual([{ id: 'winter-2026', on: ['christmas'], off: [] }]);
+  expect(saved).toEqual([{ id: 'winter-2026', on: ['kwanzaa', 'christmas'], off: [] }]);
 
   await toggle.click();
   await expect(toggle).not.toBeChecked();
@@ -2248,6 +2253,7 @@ test('with the holiday theme, standard animations play too unless the box is cle
   await page.locator('#shuffle-effect').selectOption('perch');
   await page.locator('#win-effect').selectOption('stamp');
   await page.locator('#season-winter-2026-toggle').click();
+  await page.locator('#holiday-kwanzaa-toggle').click();
   await expect(row).toBeVisible();
   // Both: the player's own choices stay, beside the holiday look.
   await expect(standardToo).toBeChecked();
@@ -2310,11 +2316,13 @@ test('colors rotate with each new puzzle, and go back when that is turned off', 
   expect(await pageColor()).toBe('#0b1220');
   await settings();
   await expect(page.locator('#preset-strip [data-preset="night"]')).toHaveAttribute('aria-pressed', 'true');
-  // With the holiday theme on, its colors come first and the presets follow.
+  // With a season on, the colors of its holidays come first and the presets follow.
   await page.locator('#season-winter-2026-toggle').click();
   await expect(page.locator('#rotate-colors-help')).toContainText('the holiday ones, then every preset');
   await done();
   expect(await pageColor()).toBe('#f7f1e3');
+  await newPuzzle();
+  await expect.poll(pageColor).toBe('#faf0d9');
   await newPuzzle();
   await expect.poll(pageColor).toBe('#f4efe4');
   await settings();
@@ -2337,6 +2345,9 @@ test('a holiday sleigh drops presents on the board through the snow', async ({ p
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
   await page.locator('#shuffle-effect').selectOption('season');
+  // Christmas alone, so its animation is the one that plays.
+  await openSettingsSection(page, 'settings-theme-title');
+  await page.locator('#holiday-kwanzaa-toggle').click();
   // The scene is described only with Describe animations on.
   await openSettingsSection(page, 'settings-access-title');
   await page.locator('#scene-captions-toggle').check();
@@ -2366,6 +2377,9 @@ test('under the sea for the holidays: presents on the board and a coral tree for
   await openSettingsSection(page, 'settings-play-title');
   // Choosing the sleigh turns the holiday theme on, with its holiday win, and nothing else.
   await page.locator('#shuffle-effect').selectOption('season');
+  // Christmas alone, so its animation is the one that plays.
+  await openSettingsSection(page, 'settings-theme-title');
+  await page.locator('#holiday-kwanzaa-toggle').click();
   await page.getByRole('button', { name: 'Done' }).click();
 
   await pinShuffle(page, 'sleigh', 'reef-sleigh');

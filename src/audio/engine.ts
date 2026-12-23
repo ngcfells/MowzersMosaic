@@ -28,7 +28,10 @@ export type SceneSound =
   | 'rotor'
   | 'rattle'
   | 'trumpet'
-  | 'theremin';
+  | 'theremin'
+  | 'drum-low'
+  | 'drum-slap'
+  | 'candle';
 
 /** The real recordings, trimmed to one call each. Credits: public/sounds/CREDITS.txt. */
 export const VOICE_FILES = {
@@ -404,6 +407,19 @@ export class AudioEngine {
       case 'thud': // something landing on the board
         this.glide(now, 0.2, 'sine', 170, 55, 0.22);
         this.noiseBurst(now, 0.16, 'lowpass', 700, 120, 0.2, 0.7, 0.004);
+        break;
+      case 'drum-low': // the middle of a djembe's skin
+        this.glide(now, 0.34, 'sine', 128, 62, 0.3);
+        this.noiseBurst(now, 0.05, 'lowpass', 900, 300, 0.1, 0.7, 0.002);
+        break;
+      case 'drum-slap': // its edge
+        this.glide(now, 0.1, 'triangle', 420, 270, 0.12);
+        this.noiseBurst(now, 0.07, 'bandpass', 1900, 1300, 0.12, 1.2, 0.002);
+        break;
+      case 'candle': // a candle catching light, and a soft bell for it
+        this.noiseBurst(now, 0.22, 'bandpass', 700, 1500, 0.035, 0.8, 0.06);
+        this.tone(659, now + 0.08, 0.7, 'sine', 0.05);
+        this.tone(988, now + 0.1, 0.6, 'sine', 0.022);
         break;
       case 'stomp': // a heavy footstep
         this.glide(now, 0.22, 'sine', 90, 38, 0.26);

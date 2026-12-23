@@ -317,6 +317,7 @@ const SHUFFLE_EFFECTS: Record<
   toys: { status: 'A cat is chasing a toy over the board…', drops: 0 },
   reef: { status: 'The board has sunk to the bottom of the sea…', drops: 0 },
   sleigh: { status: 'A sleigh is flying over, dropping presents on the board…', drops: 0 },
+  drums: { status: 'Two cats are playing djembes, and the tiles hop to the beat…', drops: 0 },
 };
 
 /** What a variant shows, where the effect's own line does not say it. Keyed "effect:variant". */
@@ -378,6 +379,7 @@ const VARIANT_STATUS: Record<string, string> = {
   'reef:pearl-snail': 'Under the sea, the snail cat and the pearl crab stop to chat as they pass…',
   'reef:all-three': 'Under the sea, the pearl crab leads the snail cat and a grumpy crab across the board…',
   'sleigh:reef-sleigh': 'Under the sea, two crabs lead the snail cat and its load of presents…',
+  'drums:circle': 'Three cats are drumming together, and the tiles hop to the beat…',
   'hotair:race': 'Hot-air balloons are racing up with the tiles…',
   'hotair:sandbags': 'Hot-air balloons are dropping sandbags on the tiles…',
   'biplanes:dogfight': 'Two biplanes are in a dogfight over the board…',

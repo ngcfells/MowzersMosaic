@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openAllSettingsSections } from './helpers';
+import { MUSIC_TRACKS } from '../src/audio/music';
+import { openAllSettingsSections, pinWin } from './helpers';
 
 /** A season is a piece of its own (src/seasons): fetched when it is on, and kept for offline play. */
 const PIECE = /assets\/season-winter-2026-[\w-]+\.js$/;
@@ -90,4 +91,85 @@ test('without its piece the game plays on, and a saved picture of the season sti
   await page.locator('#pack-list [data-pack="nature"]').click();
   await page.locator('#pack-next').click();
   await expect(page.locator('#level-tag')).toHaveText('Nature · 1', { timeout: 20_000 });
+});
+
+for (const [kept, dropped, name, color, actor] of [
+  ['kwanzaa', 'christmas', 'Kwanzaa', '#faf0d9', '.drummer'],
+  ['christmas', 'kwanzaa', 'Christmas', '#f7f1e3', '.sleigh, .reef-water'],
+] as const) {
+  test(`with only ${name} checked, nothing of the other holiday is met`, { tag: '@phone' }, async ({ page }) => {
+    test.setTimeout(90_000);
+    await openGame(page);
+    const settings = async () => {
+      await page.locator('#settings-button').click();
+      await openAllSettingsSections(page);
+    };
+    await settings();
+    await page.locator('#music-toggle').check();
+    await page.locator('#season-winter-2026-toggle').click();
+    await page.locator('#standard-too-toggle').uncheck();
+    // A track of the holiday about to go is on.
+    const own = (id: string) => MUSIC_TRACKS.filter((track) => track.holiday === id);
+    await page.locator('#music-track').selectOption(own(dropped)[0]!.id);
+    await expect(page.locator('#music-audio')).toHaveAttribute('src', own(dropped)[0]!.file);
+    await page.locator(`#holiday-${dropped}-toggle`).uncheck();
+    // The music moves on at once, and only this holiday's is offered.
+    await expect.poll(async () => own(kept).map(({ file }) => file).includes((await page.locator('#music-audio').getAttribute('src')) ?? '')).toBe(true);
+    expect(await page.locator('#music-track option').evaluateAll((list) => list.map((each) => (each as HTMLOptionElement).value))).toEqual(own(kept).map(({ id }) => id));
+    await expect(page.locator('.music-choice:visible')).toHaveCount(own(kept).length);
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--page').trim())).toBe(color);
+    await expect(page.locator('#holiday-theme-note')).toContainText(`${name} colors are on`);
+    await page.getByRole('button', { name: 'Done' }).click();
+
+    await page.locator('#menu-button').click();
+    await page.locator('#packs-button').click();
+    await expect(page.locator(`#pack-list [data-pack="${kept}"]`)).toHaveCount(1);
+    await expect(page.locator(`#pack-list [data-pack="${dropped}"]`)).toHaveCount(0);
+    await page.keyboard.press('Escape');
+
+    for (let turn = 0; turn < 2; turn += 1) {
+      await page.locator('#new-puzzle-button').click();
+      const layer = page.locator('#paw-shuffle-layer');
+      await expect(layer.locator(actor).first()).toBeAttached({ timeout: 20_000 });
+      await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 20_000 });
+    }
+
+    // It is remembered, and the last box unchecked turns the season off.
+    await page.reload();
+    await settings();
+    await expect(page.locator(`#holiday-${kept}-toggle`)).toBeChecked();
+    await expect(page.locator(`#holiday-${dropped}-toggle`)).not.toBeChecked();
+    await page.locator(`#holiday-${kept}-toggle`).uncheck();
+    await expect(page.locator('#season-winter-2026-toggle')).not.toBeChecked();
+    await expect(page.locator('#season-winter-2026-holidays')).toBeHidden();
+  });
+}
+
+test('a Kwanzaa picture is won with the candles, lit in order', async ({ page }) => {
+  test.setTimeout(120_000);
+  await openGame(page);
+  await turnWinterOn(page);
+  await page.locator('#menu-button').click();
+  await page.locator('#packs-button').click();
+  await page.locator('#pack-list [data-pack="kwanzaa"]').click();
+  await page.locator('#pack-next').click();
+  await expect(page.locator('#level-tag')).toHaveText('Kwanzaa · 1', { timeout: 15_000 });
+  await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 20_000 });
+  const solution: number[] = await page.evaluate(() => JSON.parse(localStorage.getItem('mosaic-plus-game-v1')!).puzzle.solution);
+  await pinWin(page, 'reveal', 'develop');
+  for (const [index, square] of solution.entries()) {
+    if (await page.locator('.celebration-layer.is-loose').count()) break;
+    const cell = page.locator(`.cell[data-index="${index}"]`);
+    for (let tries = 0; tries < 3; tries += 1) {
+      if ((await cell.getAttribute('aria-label'))?.includes(square === 1 ? ', filled' : ', clear')) break;
+      await cell.evaluate((element) => (element as HTMLElement).click());
+    }
+  }
+  const layer = page.locator('#celebration-layer');
+  await expect(layer).toHaveAttribute('data-effect', 'reveal');
+  await pinWin(page, 'kwanzaa', 'seven-candles');
+  await expect(layer).toHaveAttribute('data-variant', 'seven-candles', { timeout: 25_000 });
+  await expect(layer.locator('.kinara-flame')).toHaveCount(7);
+  await expect(layer.locator('.kinara-words strong')).toHaveText(['Umoja', 'Kujichagulia', 'Ujima', 'Ujamaa', 'Nia', 'Kuumba', 'Imani', 'Happy Kwanzaa!']);
+  await expect(layer.locator('.sheet-cat, .drummer')).toHaveCount(0);
 });

@@ -48,6 +48,34 @@ function shaneIvers(
   };
 }
 
+/** The branch with the MP3 files of the tracks that came with the seasons; music-mp3 stays as it is. */
+const SEASON_MP3_BASE = 'https://raw.githubusercontent.com/ngcfells/MowzersMosaic/music-mp3-seasons/music/';
+
+/** A track by somebody else, under CC BY 4.0 too. `file` is its name without the ending. */
+function guest(
+  id: string,
+  title: string,
+  genre: string,
+  duration: string,
+  holiday: HolidayId,
+  by: { artist: string; site: string; file: string; source: string },
+): MusicTrack {
+  return {
+    id,
+    title,
+    genre,
+    duration,
+    holiday,
+    file: `music/${by.file}.m4a`,
+    mp3Url: `${SEASON_MP3_BASE}${by.file}.mp3`,
+    artist: by.artist,
+    creditLine: `Music: ${title} by ${by.artist} - ${by.site}`,
+    sourceUrl: by.source,
+    license: 'CC BY 4.0',
+    licenseUrl: LICENSE_URL,
+  };
+}
+
 export const MUSIC_TRACKS: MusicTrack[] = [
   shaneIvers('happy-clappy-ukulele', 'Happy Clappy Ukulele', 'Ukulele', '3:09'),
   shaneIvers('the-cutest-bunny', 'The Cutest Bunny', 'Sweet', '2:53'),
@@ -60,6 +88,18 @@ export const MUSIC_TRACKS: MusicTrack[] = [
   shaneIvers('march-of-the-elves', 'March of The Elves', 'Christmas', '1:41', 'christmas'),
   // Goes to Winter itself once that is there.
   shaneIvers('frosty-forest', 'Frosty Forest', 'Winter', '2:51', 'christmas'),
+  guest('karibu-watu-wangu', 'Karibu Watu Wangu', 'African drums', '1:50', 'kwanzaa', {
+    artist: 'Patrick de Arteaga',
+    site: 'https://patrickdearteaga.com',
+    file: 'patrick-de-arteaga-karibu-watu-wangu',
+    source: 'https://opengameart.org/content/karibu-watu-wangu',
+  }),
+  guest('kumasi-groove', 'Kumasi Groove', 'West African percussion', '3:43', 'kwanzaa', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-kumasi-groove',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100183',
+  }),
 ];
 
 export const DEFAULT_MUSIC_TRACK_ID = 'rendezvous';

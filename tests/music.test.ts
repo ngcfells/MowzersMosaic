@@ -28,14 +28,33 @@ const EXPECTED = [
   ['frosty-forest', 'Frosty Forest', 'Winter'],
 ];
 
+/** Tracks by others, for the seasons: their MP3 copies are on a branch of their own. */
+const GUESTS = [
+  ['karibu-watu-wangu', 'Karibu Watu Wangu', 'African drums', 'Patrick de Arteaga', 'https://patrickdearteaga.com'],
+  ['kumasi-groove', 'Kumasi Groove', 'West African percussion', 'Kevin MacLeod', 'https://incompetech.com'],
+];
+
 describe('music catalog', () => {
-  it('has ten distinct tracks with their CC BY credits', () => {
-    expect(MUSIC_TRACKS).toHaveLength(10);
-    expect(new Set(MUSIC_TRACKS.map((track) => track.id)).size).toBe(10);
+  it('has twelve distinct tracks with their CC BY credits', () => {
+    expect(MUSIC_TRACKS).toHaveLength(12);
+    expect(new Set(MUSIC_TRACKS.map((track) => track.id)).size).toBe(12);
     expect(EVERYDAY_TRACK_IDS).toHaveLength(7);
-    expect(HOLIDAY_TRACK_IDS).toEqual(EXPECTED.slice(7).map(([id]) => id));
+    expect(HOLIDAY_TRACK_IDS).toEqual([...EXPECTED.slice(7), ...GUESTS].map(([id]) => id));
+    for (const [id, title, genre, artist, site] of GUESTS) {
+      const file = `${artist!.toLowerCase().replace(/ /g, '-')}-${id}`;
+      expect(MUSIC_TRACKS.find((track) => track.id === id)).toMatchObject({
+        title,
+        genre,
+        artist,
+        holiday: 'kwanzaa',
+        file: `music/${file}.m4a`,
+        mp3Url: `https://raw.githubusercontent.com/ngcfells/MowzersMosaic/music-mp3-seasons/music/${file}.mp3`,
+        license: 'CC BY 4.0',
+        creditLine: `Music: ${title} by ${artist} - ${site}`,
+      });
+    }
     expect(
-      MUSIC_TRACKS.map((track) => ({
+      MUSIC_TRACKS.slice(0, EXPECTED.length).map((track) => ({
         id: track.id,
         title: track.title,
         genre: track.genre,

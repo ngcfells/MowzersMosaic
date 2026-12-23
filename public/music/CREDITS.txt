@@ -45,3 +45,19 @@ Music: Streetlight Serenade by Shane Ivers - https://www.silvermansound.com
 Music: Merry Christmas by Shane Ivers - https://www.silvermansound.com
 Music: Frosty Forest by Shane Ivers - https://www.silvermansound.com
 Music: March of The Elves by Shane Ivers - https://www.silvermansound.com
+
+Two tracks for Kwanzaa, also CC BY 4.0
+--------------------------------------
+
+- Karibu Watu Wangu by Patrick de Arteaga, https://patrickdearteaga.com
+  https://opengameart.org/content/karibu-watu-wangu
+- Kumasi Groove (© 2005 Kevin MacLeod), https://incompetech.com
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100183
+
+Changes: converted to AAC (160 kbps, .m4a) from Ogg Vorbis and MP3, and renamed.
+MP3 copies are in the music-mp3-seasons branch of
+https://github.com/ngcfells/MowzersMosaic
+
+Attribution:
+Music: Karibu Watu Wangu by Patrick de Arteaga - https://patrickdearteaga.com
+Music: Kumasi Groove by Kevin MacLeod - https://incompetech.com

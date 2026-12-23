@@ -20,7 +20,7 @@ const ALL_ON = {
   shuffleEffect: 'fish',
   patterns: true,
   showZoomButtons: true,
-  seasons: [{ id: 'winter-2026', on: ['christmas'], off: [] }],
+  seasons: [{ id: 'winter-2026', on: ['kwanzaa', 'christmas'], off: [] }],
   music: true,
 };
 

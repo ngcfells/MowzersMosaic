@@ -160,7 +160,7 @@ describe('the sneaky paw', () => {
   });
 
   it('comes last in the tour but for the paw-print stamp, so the earlier numbers stay as they were', () => {
-    expect(TOUR).toHaveLength(131);
+    expect(TOUR).toHaveLength(135);
     expect(TOUR[129]).toMatchObject({ kind: 'paws', variant: 'sneak' });
     expect(TOUR[130]).toMatchObject({ when: 'win', kind: 'stamp', variant: 'paw-print' });
     // The stamps of before keep their numbers, and nothing else moved.

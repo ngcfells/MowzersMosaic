@@ -9,9 +9,12 @@ import { viewOf } from '../../ui/celebrations';
 import type { SeasonPiece } from '../load';
 import { planSleighScene, playHolidayWin, playSleighScene, sleighSoundCues } from './christmas';
 import { CHRISTMAS } from './christmas-pack';
+import { planDrumScene, playDrumScene, playDrumWin } from './drums';
+import { playKinara } from './kinara';
+import { KWANZAA } from './kwanzaa-pack';
 
 const winter: SeasonPiece = {
-  packs: [CHRISTMAS],
+  packs: [CHRISTMAS, KWANZAA],
   scenes: {
     sleigh: (context) => {
       const variant = context.variants.shuffle('sleigh');
@@ -22,6 +25,8 @@ const winter: SeasonPiece = {
       const plan = planSleighScene(context.stage, Math.random, variant);
       return ready(context, plan, playSleighScene, { sounds: sleighSoundCues(plan), bells: 1.5 });
     },
+    drums: (context) =>
+      ready(context, planDrumScene(context.stage, Math.random, context.variants.shuffle('drums')), playDrumScene),
   },
   wins: {
     holiday: (ctx, variant) => {
@@ -31,6 +36,10 @@ const winter: SeasonPiece = {
         playHolidayWin(ctx.layer, viewOf(ctx), Math.random, variant, ctx.audio);
       }
       ctx.audio.playSleighBells(2.2);
+    },
+    kwanzaa: (ctx, variant) => {
+      const play = variant === 'drum-circle' ? playDrumWin : playKinara;
+      play(ctx.layer, viewOf(ctx), (sound) => ctx.audio.playEffect(sound));
     },
   },
 };
