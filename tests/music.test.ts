@@ -59,12 +59,21 @@ const GUESTS = [
   ['naraina', 'Naraina', 'Sitar and drums', 'Kevin MacLeod', 'https://incompetech.com', 'holi'],
   ['journey-to-ascend', 'Journey To Ascend', 'East Asian flute', 'Kevin MacLeod', 'https://incompetech.com', 'songkran'],
   ['peppy-pepe', 'Peppy Pepe', 'Mariachi', 'Kevin MacLeod', 'https://incompetech.com', 'cinco'],
+  ['guzheng-city', 'Guzheng City', 'Guzheng', 'Kevin MacLeod', 'https://incompetech.com', 'dragon-boat'],
+  ['senbazuru', 'Senbazuru', 'Japanese', 'Kevin MacLeod', 'https://incompetech.com', 'tanabata'],
+  ['ishikari-lore', 'Ishikari Lore', 'Japanese flute', 'Kevin MacLeod', 'https://incompetech.com', 'obon'],
+  ['ripples', 'Ripples', 'Calm', 'Kevin MacLeod', 'https://incompetech.com', 'mid-autumn'],
+  ['enchanted-journey', 'Enchanted Journey', 'Calm', 'Kevin MacLeod', 'https://incompetech.com', 'loy-krathong'],
+  ['frozen-star', 'Frozen Star', 'Bells', 'Kevin MacLeod', 'https://incompetech.com', 'lucia'],
+  ['nu-flute', 'Nu Flute', 'Chinese flute', 'Kevin MacLeod', 'https://incompetech.com', 'lantern-festival'],
+  ['finding-movement', 'Finding Movement', 'Koto and strings', 'Kevin MacLeod', 'https://incompetech.com', 'hanami'],
+  ['mountain-emperor', 'Mountain Emperor', 'Taiko drums', 'Kevin MacLeod', 'https://incompetech.com', 'setsubun'],
 ];
 
 describe('music catalog', () => {
-  it('has thirty-nine distinct tracks with their CC BY credits', () => {
-    expect(MUSIC_TRACKS).toHaveLength(39);
-    expect(new Set(MUSIC_TRACKS.map((track) => track.id)).size).toBe(39);
+  it('has forty-eight distinct tracks with their CC BY credits', () => {
+    expect(MUSIC_TRACKS).toHaveLength(48);
+    expect(new Set(MUSIC_TRACKS.map((track) => track.id)).size).toBe(48);
     expect(EVERYDAY_TRACK_IDS).toHaveLength(7);
     expect(HOLIDAY_TRACK_IDS).toEqual([...EXPECTED.slice(7), ...GUESTS].map(([id]) => id));
     for (const [id, title, genre, artist, site, holiday] of GUESTS) {

@@ -540,7 +540,7 @@ test('the cat-coat theme presets have no WCAG A/AA axe issues', async ({ page })
 });
 
 test('the holiday themes have no WCAG A/AA axe issues', async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(420_000);
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-theme-title');

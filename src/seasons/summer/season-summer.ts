@@ -5,6 +5,12 @@
 import './summer.css';
 import { ready } from '../../ui/scene-list';
 import type { SeasonPiece } from '../load';
+import { planRace, playDragonSea, playFinish, playParcels, playRace } from './dragon-boat';
+import { DRAGON_BOAT } from './dragon-boat-pack';
+import { planObon, playDance, playObon, playObonRiver, playObonSea } from './obon';
+import { OBON } from './obon-pack';
+import { planWishes, playBamboo, playMeeting, playTanabataSea, playWishes } from './tanabata';
+import { TANABATA } from './tanabata-pack';
 import { planBeach, playBeach, playBeachSea, playSunset } from './beach';
 import { planBoxes, playBoxes, playCatDaySea, playPortrait, playTower } from './cat-day';
 import { CAT_DAY } from './cat-day-pack';
@@ -17,8 +23,11 @@ import { MIDSUMMER } from './midsummer-pack';
 import { SUMMER } from './summer-pack';
 
 const summer: SeasonPiece = {
-  packs: [SUMMER, JUNETEENTH, MIDSUMMER, INDEPENDENCE, CAT_DAY],
+  packs: [SUMMER, DRAGON_BOAT, JUNETEENTH, MIDSUMMER, INDEPENDENCE, TANABATA, CAT_DAY, OBON],
   scenes: {
+    'dragon-boats': (context) => ready(context, planRace(context.stage, Math.random, context.variants.shuffle('dragon-boats')), playRace),
+    wishes: (context) => ready(context, planWishes(context.stage, Math.random, context.variants.shuffle('wishes')), playWishes),
+    'river-lanterns': (context) => ready(context, planObon(context.stage, Math.random, context.variants.shuffle('river-lanterns')), playObon),
     beach: (context) => ready(context, planBeach(context.stage, Math.random, context.variants.shuffle('beach')), playBeach),
     'second-line': (context) => ready(context, planSecondLine(context.stage, Math.random, context.variants.shuffle('second-line')), playSecondLine),
     maypole: (context) => ready(context, planMaypole(context.stage, Math.random, context.variants.shuffle('maypole')), playMaypole),
@@ -26,6 +35,9 @@ const summer: SeasonPiece = {
     boxes: (context) => ready(context, planBoxes(context.stage, Math.random, context.variants.shuffle('boxes')), playBoxes),
   },
   wins: {
+    'dragon-boat': (ctx, variant) => ({ finish: playFinish, 'rice-parcels': playParcels, 'under-the-sea': playDragonSea })[variant](ctx),
+    tanabata: (ctx, variant) => ({ 'two-stars': playMeeting, bamboo: playBamboo, 'under-the-sea': playTanabataSea })[variant](ctx),
+    obon: (ctx, variant) => ({ river: playObonRiver, 'bon-dance': playDance, 'under-the-sea': playObonSea })[variant](ctx),
     summer: (ctx, variant) => ({ sunset: playSunset, 'under-the-sea': playBeachSea })[variant](ctx),
     juneteenth: (ctx, variant) => ({ horizon: playHorizon, cookout: playCookout, 'under-the-sea': playJuneSea })[variant](ctx),
     midsummer: (ctx, variant) => ({ 'midnight-sun': playMidnightSun, bonfire: playBonfire, 'under-the-sea': playMidsummerSea })[variant](ctx),

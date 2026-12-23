@@ -3337,8 +3337,27 @@ input[type='color']::-moz-color-swatch {
     inset 0 0 0 6px #fff;
 }
 
-.cell.hint-clue {
-  box-shadow: inset 0 0 0 3px var(--accent);
+/* The clues a hint comes from. The accent can be close to a filled square's color, so their numbers are bigger and bolder
+   too (TAF, 2026-12-23), and a thin ring inside the border has the number's own color, which stands out on its square
+   in every theme. The paw of Show me gives them the same look as it taps them. */
+.cell.hint-clue,
+.cell.paw-clue {
+  box-shadow:
+    inset 0 0 0 3px var(--accent),
+    inset 0 0 0 4px currentColor;
+}
+
+html .board .cell.hint-clue.hint-clue .cell-clue,
+html .board .cell.paw-clue.paw-clue .cell-clue {
+  opacity: 1;
+  font-weight: 700;
+  color: inherit;
+  -webkit-text-stroke: 0.035em currentColor;
+  transform: scale(1.32);
+}
+
+.cell-clue {
+  transition: transform 160ms ease-out;
 }
 
 /* Red marks the clue; green marks the squares it lets you act on. The dark ring
@@ -3354,7 +3373,8 @@ input[type='color']::-moz-color-swatch {
 .cell.hint-clue.hint-target {
   box-shadow:
     inset 0 0 0 4px #06210f,
-    inset 0 0 0 7px var(--accent);
+    inset 0 0 0 7px var(--accent),
+    inset 0 0 0 8px currentColor;
 }
 
 @keyframes hint-pulse {
@@ -3385,7 +3405,6 @@ html .board .cell.paw-waits.paw-waits .cell-clue {
 }
 
 .cell.paw-clue {
-  box-shadow: inset 0 0 0 3px var(--accent);
   animation: paw-tapped 260ms ease-out;
 }
 
@@ -3402,6 +3421,10 @@ html .board .cell.paw-waits.paw-waits .cell-clue {
 .reduce-motion .cell.hint-target,
 .reduce-motion .cell.is-mistake {
   animation: none;
+}
+
+.reduce-motion .cell-clue {
+  transition: none;
 }
 
 .daily-card {

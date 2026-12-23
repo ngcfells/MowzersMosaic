@@ -271,6 +271,60 @@ export const MUSIC_TRACKS: MusicTrack[] = [
     file: 'kevin-macleod-peppy-pepe',
     source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100115',
   }),
+  guest('guzheng-city', 'Guzheng City', 'Guzheng', '1:54', 'dragon-boat', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-guzheng-city',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2100001',
+  }),
+  guest('senbazuru', 'Senbazuru', 'Japanese', '1:34', 'tanabata', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-senbazuru',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100821',
+  }),
+  guest('ishikari-lore', 'Ishikari Lore', 'Japanese flute', '2:44', 'obon', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-ishikari-lore',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100192',
+  }),
+  guest('ripples', 'Ripples', 'Calm', '3:25', 'mid-autumn', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-ripples',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100691',
+  }),
+  guest('enchanted-journey', 'Enchanted Journey', 'Calm', '4:29', 'loy-krathong', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-enchanted-journey',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100799',
+  }),
+  guest('frozen-star', 'Frozen Star', 'Bells', '3:41', 'lucia', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-frozen-star',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100356',
+  }),
+  guest('nu-flute', 'Nu Flute', 'Chinese flute', '1:22', 'lantern-festival', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-nu-flute',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100680',
+  }),
+  guest('finding-movement', 'Finding Movement', 'Koto and strings', '1:56', 'hanami', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-finding-movement',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100693',
+  }),
+  guest('mountain-emperor', 'Mountain Emperor', 'Taiko drums', '3:20', 'setsubun', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-mountain-emperor',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700012',
+  }),
 ];
 
 export const DEFAULT_MUSIC_TRACK_ID = 'rendezvous';

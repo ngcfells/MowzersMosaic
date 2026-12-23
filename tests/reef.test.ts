@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { REEF_CAST, REEF_MS, REEF_SLEIGH_MS, SEA_FOLK, cheerPaths, planReefScene, planReefSleigh, treeRow, walk } from '../src/ui/reef';
+import { cheerPaths, facingAt, planReefScene, planReefSleigh, REEF_CAST, REEF_MS, REEF_SLEIGH_MS, SEA_FOLK, treeRow, turnsOf, walk } from '../src/ui/reef';
+import { pointAt } from '../src/ui/cat-scenes';
 import type { SceneStage } from '../src/ui/scenes';
 import { SHUFFLE_VARIANTS, WIN_VARIANTS } from '../src/ui/variants';
 
@@ -124,6 +125,34 @@ describe('the holiday tree', () => {
 });
 
 describe('three to cheer', () => {
+  it('turns the snail cat to face the way it goes, and leaves the crabs as they are', () => {
+    for (const cast of [['snail'], ['grumpy', 'snail', 'pearl'], ['pearl', 'snail'], ['grumpy', 'snail']] as const) {
+      const actors = cheerPaths(cast, { width: 900, height: 600 }, () => 0.3, 7000, false);
+      for (const actor of actors) {
+        const turns = turnsOf(actor);
+        if (actor.folk !== 'snail') {
+          expect(turns).toEqual([]);
+          continue;
+        }
+        // It leaves the way it came, so it turns once, and not for its sway.
+        expect(turns).toHaveLength(1);
+        for (let index = 1; index < actor.path.length; index += 1) {
+          const [from, to] = [actor.path[index - 1]!, actor.path[index]!];
+          if (Math.abs(to.x - from.x) < actor.width * 0.2) continue;
+          expect(facingAt(turns, actor.facing, (from.at + to.at) / 2)).toBeCloseTo(Math.sign(to.x - from.x), 5);
+        }
+      }
+      // A crab on its shell goes round with it.
+      const rider = actors.find(({ ridesOn }) => ridesOn !== null);
+      if (rider) {
+        const snail = actors[rider.ridesOn!]!;
+        const side = (time: number) => Math.sign(rider.path.filter(({ at }) => at <= time).at(-1)!.x - pointAt(snail.path, time).x);
+        expect(side(1000)).toBe(-snail.facing);
+        expect(side(turnsOf(snail)[0]!.at + 500)).toBe(snail.facing);
+      }
+    }
+  });
+
   it('keeps the crabs clear of the snail cat on any screen', () => {
     for (const width of [320, 390, 800, 1920]) {
       const cast = cheerPaths(['grumpy', 'snail', 'pearl'], { width, height: 600 }, () => 0.5, 7000, false);

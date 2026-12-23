@@ -18,7 +18,6 @@
 import type { SceneSound, SoundCue, VoiceCue } from '../audio/engine';
 import { clamp, lerp } from '../math';
 import { pointAt } from './cat-scenes';
-import { fishSvg, type FishShape } from './fish-tank';
 import { claimNearest } from './flight';
 import { scaleOf, animate, fixedBox, heldFrames, tileCopy, whenSheetOpens, type SceneStage } from './scenes';
 import type { Box, Size } from './sweep';
@@ -126,13 +125,51 @@ function heightOf(actor: { folk: SeaFolk; width: number }): number {
   return actor.width * SEA_FOLK[actor.folk].aspect;
 }
 
+/** How long the snail cat takes to turn round. */
+const TURN_MS = 260;
+
+export interface Turn {
+  /** The middle of the turn. */
+  at: number;
+  way: 1 | -1;
+}
+
+/**
+ * Where the snail cat turns round: whenever it goes back the way it came (owner, 2026-12-23). A sway in place is no turn. The
+ * crabs have none: they go sideways, as crabs do.
+ */
+export function turnsOf({ folk, path, width, facing }: Pick<SeaActor, 'folk' | 'path' | 'width' | 'facing'>): Turn[] {
+  const turns: Turn[] = [];
+  if (folk !== 'snail') return turns;
+  let way = facing;
+  for (let index = 1; index < path.length; index += 1) {
+    const from = path[index - 1]!;
+    const dx = path[index]!.x - from.x;
+    if (Math.abs(dx) < width * 0.2 || Math.sign(dx) === way) continue;
+    way = Math.sign(dx) as 1 | -1;
+    turns.push({ at: from.at, way });
+  }
+  return turns;
+}
+
+/** Which way it faces at a moment, 1 for right; in between while it turns. */
+export function facingAt(turns: readonly Turn[], facing: 1 | -1, time: number): number {
+  let now: number = facing;
+  for (const { at, way } of turns) {
+    const share = clamp((time - (at - TURN_MS / 2)) / TURN_MS, 0, 1);
+    now = lerp(now, way, share * share * (3 - 2 * share));
+  }
+  return now;
+}
+
 /** A rider sits on the snail cat's shell: its path follows the snail's, sampled. */
 function ridingPath(carrier: SeaActor, duration: number): TimedPoint[] {
   const path: TimedPoint[] = [];
   const height = heightOf(carrier);
+  const turns = turnsOf(carrier);
   for (let at = 0; at <= duration; at += 80) {
     const spot = pointAt(carrier.path, at);
-    path.push({ at, x: spot.x + (0.3 - 0.5) * carrier.width * carrier.facing, y: spot.y - height * 0.74 });
+    path.push({ at, x: spot.x + (0.3 - 0.5) * carrier.width * facingAt(turns, carrier.facing, at), y: spot.y - height * 0.74 });
   }
   return path;
 }
@@ -343,8 +380,8 @@ export function planReefSleigh(stage: SceneStage, random: Random = Math.random):
 
 /* ------------------------------------------------------------ drawing */
 
-const FISH_PAINTS = ['#e0a13b', '#df6f3c', '#3f8f86', '#4b76b5', '#d9668f', '#f2c94c'] as const;
-const FISH_SHAPES: readonly FishShape[] = ['classic', 'angel', 'puffer', 'slim'];
+/** The fish that swim by, painted like the sea folk and facing right: their width for a height of one. */
+const FISH: readonly { src: string; wide: number }[] = [280 / 113, 281 / 152, 279 / 154, 274 / 156, 268 / 207, 268 / 171].map((wide, index) => ({ src: `sprites/fish-${index + 1}.webp`, wide }));
 const CORAL_PAINTS = ['#e8748f', '#f19a5b', '#b66bd1', '#f2c14e', '#e45c6a'] as const;
 const PRESENT_PAINTS = ['#d23a3a', '#2e8b57', '#3b6fd1', '#e9b23d'] as const;
 
@@ -451,13 +488,17 @@ export function addSea(layer: HTMLElement, box: Box, duration: number, random: R
     animate(coral, [{ opacity: 0, transform: 'scale(0.3)' }, { opacity: 1, transform: 'scale(1)', offset: 0.1 }, { opacity: 1, transform: 'scale(1)', offset: 0.92 }, { opacity: 0, transform: 'scale(0.8)' }], 0, duration, 'ease-out');
   }
 
+  const first = Math.floor(random() * FISH.length);
   for (let index = 0; index < options.fish; index += 1) {
     const right = random() < 0.5;
     const size = clamp(width * (0.06 + random() * 0.06), 34, 110) * (options.scale ?? 1);
     const y = box.top + height * (0.12 + random() * 0.6);
-    const fish = fixedBox('reef-fish', right ? box.left - size : box.right + size, y, size, size * 0.53);
-    fish.style.setProperty('--fish', FISH_PAINTS[Math.floor(random() * FISH_PAINTS.length)]!);
-    fish.innerHTML = fishSvg(FISH_SHAPES[Math.floor(random() * FISH_SHAPES.length)]!);
+    // Each kind once before any comes again.
+    const { src, wide } = FISH[(first + index) % FISH.length]!;
+    // The tall ones are a little shorter, so that none looks a giant.
+    const long = size * clamp(0.62 + wide * 0.21, 0.86, 1.12);
+    const fish = fixedBox('reef-fish', right ? box.left - size : box.right + size, y, long, long / wide);
+    fish.innerHTML = `<img src="${src}" alt="" draggable="false">`;
     if (!right) fish.classList.add('is-flipped');
     layer.append(fish);
     const travel = (width + size * 2) * (right ? 1 : -1);
@@ -593,6 +634,13 @@ export function placeFolk(layer: HTMLElement, cast: SeaActor, duration: number):
   }
   animate(element, heldFrames(frames), 0, duration);
   gait(body, cast.folk, duration, cast.ridesOn !== null);
+  const face = body.querySelector('.reef-face');
+  const turns = turnsOf(cast);
+  if (face && turns.length > 0) {
+    const times = [0, ...turns.flatMap(({ at }) => [-0.5, -0.25, 0, 0.25, 0.5].map((share) => at + share * TURN_MS)), duration].filter((time) => time >= 0 && time <= duration);
+    const looks = SEA_FOLK[cast.folk].looks;
+    animate(face, times.map((time) => ({ offset: time / duration, transform: `scaleX(${(facingAt(turns, cast.facing, time) * looks).toFixed(3)})` })), 0, duration);
+  }
   return element;
 }
 

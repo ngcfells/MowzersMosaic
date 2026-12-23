@@ -525,8 +525,7 @@
 .yule-roll,
 .yule-tree,
 .yule-sun,
-.sea-log,
-.sea-log-arms {
+.sea-log {
   position: fixed;
   pointer-events: none;
 }
@@ -555,9 +554,7 @@
 
 .yule-cat > svg,
 .yule-log > svg,
-.yule-tree > svg,
-.sea-log > svg,
-.sea-log-arms > svg {
+.yule-tree > svg {
   display: block;
   width: 100%;
   overflow: visible;
@@ -618,13 +615,13 @@
   transform-origin: 50% 100%;
 }
 
-.anemone-arm {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
+.sea-log > img {
+  position: absolute;
+  display: block;
+  max-width: none;
 }
 
-.sea-log,
-.sea-log-arms {
+.sea-log {
   z-index: 4;
   transform-origin: 50% 100%;
 }
@@ -713,4 +710,115 @@
   z-index: 9;
   color: #fff3d6;
   background: #1b1411;
+}
+
+/* ---------- Saint Lucia's Day (lucia.ts) ---------- */
+
+.lucia-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.lucia-wand {
+  z-index: 8;
+}
+
+.lucia-spark {
+  border-radius: 50%;
+  background: #ffe08a;
+}
+
+.lucia-window {
+  overflow: hidden;
+  border: 9px solid #6b4a2c;
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  background:
+    linear-gradient(#6b4a2c, #6b4a2c) 50% 0 / 8px 100% no-repeat,
+    linear-gradient(#6b4a2c, #6b4a2c) 0 46% / 100% 8px no-repeat,
+    linear-gradient(#0c1a3a, #25406e);
+  box-sizing: border-box;
+}
+
+.lucia-window .season-fall {
+  position: absolute;
+  top: 0;
+}
+
+.lucia-snow {
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.lucia-tray {
+  border-radius: 4px 4px 14px 14px;
+  background: linear-gradient(#b8c2cf, #7f8b9c);
+}
+
+.season-scene.is-lucia {
+  background: linear-gradient(#4a3428, #7a5236 70%, #a8743f);
+}
+
+.season-scene.is-lucia-kitchen {
+  background: linear-gradient(#2a3a66, #5e6a96 60%, #c8a070);
+}
+
+.season-words.is-lucia-words {
+  z-index: 9;
+  color: #fff6dc;
+  background: #8a141c;
+}
+
+/* ---------- Lantern Festival (lantern-festival.ts) ---------- */
+
+.riddle-slip {
+  transform-origin: 30px 58px;
+}
+
+.riddle-hung {
+  transform-origin: 50% 0;
+}
+
+.riddle-lantern {
+  z-index: 8;
+}
+
+.rice-ball .season-fill {
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #ffffff, var(--ball) 55%, color-mix(in srgb, var(--ball) 78%, #8a5a3a));
+  box-shadow: 0 0 0 1.5px rgba(74, 12, 16, 0.45);
+}
+
+.season-scene.is-lantern-night {
+  background: linear-gradient(#141040, #43235e 58%, #a34a4a);
+}
+
+.season-words.is-lantern-words {
+  z-index: 9;
+  color: #fff0c8;
+  background: #7a1530;
+}
+
+/* ---------- Setsubun (setsubun.ts) ---------- */
+
+.setsubun-bean {
+  z-index: 8;
+}
+
+.setsubun-roll {
+  transform-origin: 30px 28px;
+}
+
+.season-scene.is-setsubun {
+  background: linear-gradient(#1c2348, #3f3f6e 58%, #8a5a5e);
+}
+
+.season-scene.is-rolls {
+  background: linear-gradient(#5e2a24, #a3563a 60%, #e0b078);
+}
+
+.season-words.is-setsubun-words {
+  z-index: 9;
+  color: #fff3d6;
+  background: #8a1c18;
 }

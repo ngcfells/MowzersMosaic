@@ -143,15 +143,49 @@ export function playSunReturns(layer: HTMLElement, view: Size, sound: PlaySound,
   });
 }
 
-/** An anemone's arms, 100 x 70: they sway like flames. */
-function anemone(): string {
-  const arms = Array.from({ length: 9 }, (_, index) => {
-    const x = 12 + index * 9.5;
-    const tall = 44 + (index % 3) * 9 - Math.abs(index - 4) * 4;
-    const color = ['#ff8a3c', '#ffc247', '#f2603f'][index % 3];
-    return `<path class="anemone-arm" d="M${x} 70 C${x - 6} ${70 - tall * 0.4} ${x + 6} ${70 - tall * 0.7} ${x} ${70 - tall}" fill="none" stroke="${color}" stroke-width="6.5" stroke-linecap="round"/>`;
-  }).join('');
-  return `<svg viewBox="0 0 100 70" aria-hidden="true" focusable="false">${arms}</svg>`;
+/** The painted log is this many pixels wide; everything of the fire is measured on it. */
+const LOG_WIDE = 640;
+const LOG_TALL = 318;
+/** The ground is at this height of its picture, and the anemone's foot has its middle here. */
+const LOG_GROUND = 303;
+const FOOT = { x: 316, left: 190, top: -40, wide: 252, tall: 154 } as const;
+/** The three arms: their size, and how far down their root is. */
+const ARMS = [{ wide: 70, tall: 336, root: 304 }, { wide: 94, tall: 329, root: 301 }, { wide: 76, tall: 326, root: 299 }] as const;
+/** The arms from the back to the front: which one, how far from the middle of the foot, how big, how it leans, and mirrored or not. */
+const FIRE: readonly [arm: number, dx: number, scale: number, lean: number, mirrored: boolean][] = [
+  [1, -80, 0.6, -31, true], [1, 80, 0.62, 30, false], [0, -42, 0.86, -12, false], [2, 44, 0.84, 13, true], [0, 0, 1, 1, true],
+  [2, -64, 0.66, -23, false], [2, 62, 0.68, 21, true], [1, -22, 0.74, -7, true], [1, 24, 0.72, 8, false], [0, 3, 0.52, 3, false],
+];
+/** From the ground to the tallest tip, for a log one wide. */
+const FIRE_TALL = 604 / LOG_WIDE;
+
+/** The Yule log of the sea, with an anemone for its fire: painted, as the sea folk are (owner, 2026-12-23). */
+function seaLog(wide: number): HTMLElement {
+  const k = wide / LOG_WIDE;
+  const box = document.createElement('div');
+  const picture = (name: string, left: number, top: number, width: number, height: number, className = '') => {
+    const image = document.createElement('img');
+    image.src = `sprites/${name}.webp`;
+    image.alt = '';
+    image.draggable = false;
+    image.className = className;
+    image.style.cssText = `left:${(left * k).toFixed(1)}px;top:${(top * k).toFixed(1)}px;width:${(width * k).toFixed(1)}px;height:${(height * k).toFixed(1)}px`;
+    box.append(image);
+    return image;
+  };
+  picture('yule-log', 0, 0, LOG_WIDE, LOG_TALL);
+  for (const [index, [arm, dx, scale, lean, mirrored]] of FIRE.entries()) {
+    const { wide: across, tall, root } = ARMS[arm]!;
+    // The roots are behind the rim of the foot, which curves.
+    const y = FOOT.top + 41 - 12 * (dx / 100) ** 2;
+    const image = picture(`anemone-arm-${arm + 1}`, FOOT.x + dx - (across * scale) / 2, y - root * scale, across * scale, tall * scale, 'anemone-arm');
+    image.style.transformOrigin = `50% ${((root / tall) * 100).toFixed(1)}%`;
+    const side = mirrored ? -1 : 1;
+    const sway = (turn: number, stretch: number) => ({ transform: `rotate(${(lean + turn).toFixed(1)}deg) scale(${side}, ${stretch})` });
+    animate(image, [sway(-6, 0.96), sway(6, 1.05), sway(-6, 0.96)], 0, 1100 + ((index * 131) % 520), 'ease-in-out', 8);
+  }
+  picture('anemone-foot', FOOT.left, FOOT.top, FOOT.wide, FOOT.tall);
+  return box;
 }
 
 export function playSeaLog(layer: HTMLElement, view: Size, sound: PlaySound, random: Random = Math.random): void {
@@ -161,18 +195,15 @@ export function playSeaLog(layer: HTMLElement, view: Size, sound: PlaySound, ran
     const cast = cheerPaths(['grumpy', 'snail', 'pearl'], sea, random, duration, false);
     const row = treeRow(sea, cast[0]!.width / SEA_FOLK[cast[0]!.folk].width);
     const ground = sea.height - 8;
-    const size = clamp(row.treeWidth * 0.58, 40, Math.max(40, sea.height * 0.34));
-    const log = fixedBox('sea-log', row.treeX, ground - size / 2, size, size);
-    const glow = fixedBox('season-glow', row.treeX, ground - size, size * 4, size * 3.4);
-    const arms = fixedBox('sea-log-arms', row.treeX - size * 0.1, ground - size * 1.2, size * 1.25, size * 0.875);
-    arms.innerHTML = anemone();
-    log.innerHTML = logSvg(26);
-    layer.append(glow, arms, log);
-    for (const element of [glow, arms, log]) {
+    // As wide as the room the others leave it, and no higher than the crabs' eyes will bear.
+    const wide = clamp(Math.min(row.treeWidth * 0.92, row.unit * 1.12), 54, Math.max(54, (sea.height * 0.62) / FIRE_TALL));
+    const tall = (wide * LOG_TALL) / LOG_WIDE;
+    const log = fixedBox('sea-log', row.treeX, ground + ((LOG_TALL - LOG_GROUND) * wide) / LOG_WIDE - tall / 2, wide, tall);
+    log.append(...seaLog(wide).childNodes);
+    const glow = fixedBox('season-glow', row.treeX, ground - wide * 0.62, wide * 2.4, wide * 2);
+    layer.append(glow, log);
+    for (const element of [glow, log]) {
       animate(element, [{ opacity: 0, transform: 'scale(0.5)' }, { opacity: 1, transform: 'none', offset: 0.09 }, { opacity: 1, transform: 'none', offset: 0.94 }, { opacity: 0, transform: 'none' }], 0, duration, 'ease-out');
-    }
-    for (const [index, arm] of [...arms.querySelectorAll('.anemone-arm')].entries()) {
-      animate(arm, [{ transform: 'skewX(-9deg) scaleY(0.94)' }, { transform: 'skewX(9deg) scaleY(1.08)' }, { transform: 'skewX(-9deg) scaleY(0.94)' }], 0, 900 + ((index * 131) % 420), 'ease-in-out', 9);
     }
     for (const one of cast) {
       one.width = row.unit * SEA_FOLK[one.folk].width;

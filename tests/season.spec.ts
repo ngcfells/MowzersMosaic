@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { MUSIC_TRACKS } from '../src/audio/music';
 import { TOUR } from '../src/ui/animation-tour';
 import { SEASONS, seasonOfPack, type SeasonId } from '../src/seasons';
-import { openAllSettingsSections, pinWin } from './helpers';
+import { openAllSettingsSections, pinShuffle, pinWin } from './helpers';
 
 /** A season is a piece of its own (src/seasons): fetched when it is on, and kept for offline play. */
 const PIECE = /assets\/season-winter-2026-[\w-]+\.js$/;
@@ -113,6 +113,9 @@ const HOLIDAYS = [
   ['kwanzaa', 'Kwanzaa', '#faf0d9', '.drummer'],
   ['yule', 'Yule', '#f3ead2', '.yule-roll'],
   ['chinese-new-year', 'Chinese New Year', '#fdf0e2', '.lion, .cracker-string'],
+  ['setsubun', 'Setsubun', '#fbf2e2', '.ogre-cat, .setsubun-bean'],
+  ['lucia', 'Saint Lucia’s Day', '#f4f3ee', '.lucia-row, .lucia-wand'],
+  ['lantern-festival', 'Lantern Festival', '#fdf1e0', '.lift-lantern, .riddle-lantern'],
 ] as const;
 for (const [kept, name, color, actor] of HOLIDAYS) {
   const others = HOLIDAYS.map(([id]) => id).filter((id) => id !== kept);
@@ -220,7 +223,7 @@ test('every season has its switch from the start, and one never on before plays 
   for (const { id } of SEASONS) await expect(page.locator(`#season-${id}-toggle`)).toBeVisible();
   await expect(page.locator('#season-list button')).toHaveCount(0);
   await expect(page.locator('#season-spring-2027-holidays')).toBeHidden();
-  await expect(page.locator('#season-spring-2027-help')).toHaveText('Valentine’s Day, Mardi Gras, Presidents’ Day, Holi, St. Patrick’s Day, Nowruz, Easter, Songkran and Cinco de Mayo.');
+  await expect(page.locator('#season-spring-2027-help')).toHaveText('Valentine’s Day, Mardi Gras, Presidents’ Day, Holi, St. Patrick’s Day, Nowruz, Hanami, Easter, Songkran and Cinco de Mayo.');
   await page.keyboard.press('Escape');
   // All of them are kept, a script and a style sheet each, with nothing switched on.
   await expect
@@ -312,6 +315,43 @@ test('Ramadan and Eid has a row of its own, last in the list, and leaves the sta
   await page.getByRole('button', { name: 'Done' }).click();
   await page.locator('#new-puzzle-button').click();
   await expect(page.locator('#paw-shuffle-layer .lantern').first()).toBeAttached({ timeout: 20_000 });
+});
+
+test('the Easter bunny has its egg in front of it all the way', async ({ page }) => {
+  await openGame(page);
+  await page.evaluate(() => {
+    const on = ['easter'];
+    const off = ['valentine', 'mardi-gras', 'presidents', 'holi', 'patrick', 'nowruz', 'hanami', 'songkran', 'cinco'];
+    const settings = JSON.parse(localStorage.getItem('mosaic-plus-settings-v1') ?? '{}');
+    localStorage.setItem('mosaic-plus-settings-v1', JSON.stringify({ ...settings, standardToo: false, seasons: [{ id: 'spring-2027', on, off }] }));
+  });
+  await page.reload();
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(1500);
+  await pinShuffle(page, 'eggs', 'bunny-hop');
+  await page.locator('#new-puzzle-button').click();
+  await expect(page.locator('.egg-bunny').first()).toBeAttached({ timeout: 20_000 });
+  // Each crossing at a third and at two thirds of its way.
+  const gaps = await page.evaluate(() => {
+    const layer = document.getElementById('paw-shuffle-layer')!;
+    const all = layer.getAnimations({ subtree: true });
+    for (const animation of all) animation.pause();
+    const bunnies = [...layer.querySelectorAll('.egg-bunny')];
+    const eggs = [...layer.querySelectorAll('.rolling-egg')];
+    return [1300, 2500, 3700, 4900, 6000, 7200].flatMap((time) => {
+      for (const animation of all) animation.currentTime = time;
+      const middle = (element: Element) => {
+        const box = element.getBoundingClientRect();
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2, wide: box.width };
+      };
+      return bunnies.map((bunny, index) => ({ time, bunny: middle(bunny), egg: middle(eggs[index]!), seen: Number(getComputedStyle(bunny).opacity) })).filter(({ seen }) => seen > 0.5);
+    });
+  });
+  expect(gaps.length).toBeGreaterThan(4);
+  for (const { bunny, egg } of gaps) {
+    expect(Math.abs(egg.x - bunny.x)).toBeLessThan(bunny.wide * 1.2);
+    expect(Math.abs(egg.y - bunny.y)).toBeLessThan(bunny.wide * 0.6);
+  }
 });
 
 test('who had Ramadan and Eid checked in Spring still has it', async ({ page }) => {

@@ -24,18 +24,20 @@ import {
 
 /** One pass over a single square, in milliseconds from the moment the paw starts: in, a press on it, and out. */
 export const HINT_PAW_TIMELINE = {
-  reachEnd: 170,
-  press: [170, 260],
-  leave: [290, 470],
-  duration: 470,
+  reachEnd: 320,
+  press: [320, 470],
+  leave: [510, 770],
+  duration: 770,
 } as const;
-/** From one square to the next: quick for a few, quicker for many, so that no pass is long. */
-const STEP_MS = [85, 190] as const;
-const ALL_STEPS_MS = 1000;
+/** From one square to the next: slow enough to follow, and quicker for many, so that no pass is long (owner, 2026-12-23). */
+const STEP_MS = [130, 280] as const;
+const ALL_STEPS_MS = 1700;
 /** The second tap of a tap-tap comes this long after the first. */
-const AGAIN_MS = 130;
+const AGAIN_MS = 200;
+/** After a tap-tap the paw draws back beside the clue and rests there, so that it can be read before anything changes. */
+export const REST_MS = 650;
 /** The paw is gone for this long between two passes. */
-export const PAUSE_MS = 170;
+export const PAUSE_MS = 380;
 
 /** The paw's box against one square of a Large board: the paw itself is a little narrower than its box. */
 const PAW_PER_BOARD = 0.115;
@@ -109,12 +111,12 @@ export function planHintPaw(options: HintPawOptions): HintPawPlan | null {
 
   const pressMs = t.press[1] - t.press[0];
   const held = pressMs + (presses - 1) * AGAIN_MS;
-  const step = clamp(ALL_STEPS_MS / spots.length, STEP_MS[0], STEP_MS[1]) + (presses - 1) * AGAIN_MS;
+  const step = clamp(ALL_STEPS_MS / spots.length, STEP_MS[0], STEP_MS[1]) + (presses - 1) * (AGAIN_MS + REST_MS * 0.6);
   // With many squares the paw brushes over them: the press is short, and most of the time it is on its way.
-  const down = spots.length > 1 ? Math.min(held, step * 0.55) : held;
+  const down = spots.length > 1 ? (presses === 2 ? step * 0.72 : Math.min(held, step * 0.55)) : held;
   const taps = spots.map(({ cell, x, y }, index): PawTap => ({ cell, x, y, at: t.reachEnd + index * step + pressMs / 2 }));
   const landed = taps.map((_, index) => t.reachEnd + index * step);
-  const leave = landed.at(-1)! + held + (t.leave[0] - t.press[1]);
+  const leave = landed.at(-1)! + held + (t.leave[0] - t.press[1]) + (presses - 1) * REST_MS;
   const duration = leave + (t.leave[1] - t.leave[0]);
 
   const thickness = clamp((board.right - board.left) * PAW_PER_BOARD * scale, 26 * scale, 84 * scale);
@@ -155,9 +157,10 @@ export function planHintPaw(options: HintPawOptions): HintPawPlan | null {
       const again = presses === 2 && since > AGAIN_MS ? since - AGAIN_MS : since;
       const span = Math.min(pressMs, spots.length > 1 && presses === 1 ? down : pressMs);
       const pressing = local > landed[0]! && again > 0 && again < span;
+      const back = presses === 2 ? smooth(ramp(since, held, held + 170)) * (1 - smooth(share)) * thickness * 1.05 : 0;
       const press = pressing ? Math.sin(Math.PI * (again / span)) * thickness * 0.1 : 0;
       return {
-        pivot: lerp(hidden, reach, inOut) + press - length,
+        pivot: lerp(hidden, reach - back, inOut) + press - length,
         swing: tilt * (1 - inOut),
         contact: pressing,
       };

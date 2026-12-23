@@ -581,6 +581,114 @@ export const CINCO_THEME: Theme = {
   numberColor: '#ffffff',
 };
 
+/** Dragon Boat Festival: jade, red and river blue. */
+export const DRAGON_BOAT_THEME: Theme = {
+  page: '#eef7ee',
+  board: '#2f8268',
+  filled: '#0c2820',
+  clear: '#fbfffb',
+  grid: '#eef7ee',
+  accent: '#b0261f',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Tanabata: night blue, silver and pink. */
+export const TANABATA_THEME: Theme = {
+  page: '#eef0fb',
+  board: '#5a64b0',
+  filled: '#121640',
+  clear: '#fcfdff',
+  grid: '#eef0fb',
+  accent: '#a82a66',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Obon: indigo, paper white and lantern orange. */
+export const OBON_THEME: Theme = {
+  page: '#f8f1e4',
+  board: '#6277b2',
+  filled: '#141c3a',
+  clear: '#fffdf6',
+  grid: '#f8f1e4',
+  accent: '#a8440c',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Mid-Autumn Festival: moon gold, night blue and jade. */
+export const MID_AUTUMN_THEME: Theme = {
+  page: '#fbf3dc',
+  board: '#a8741c',
+  filled: '#14224a',
+  clear: '#fffcf0',
+  grid: '#fbf3dc',
+  accent: '#24468a',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Loy Krathong: lotus pink, leaf green and night. */
+export const LOY_KRATHONG_THEME: Theme = {
+  page: '#fbeef4',
+  board: '#b8588a',
+  filled: '#1a1440',
+  clear: '#fffbfd',
+  grid: '#fbeef4',
+  accent: '#2a6b34',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Saint Lucia’s Day: white, candle gold and dark blue. */
+export const LUCIA_THEME: Theme = {
+  page: '#f4f3ee',
+  board: '#5f7fb2',
+  filled: '#10203e',
+  clear: '#ffffff',
+  grid: '#f4f3ee',
+  accent: '#a01a22',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Lantern Festival: night blue, lantern red and gold. */
+export const LANTERN_FESTIVAL_THEME: Theme = {
+  page: '#fdf1e0',
+  board: '#c2503c',
+  filled: '#1c1240',
+  clear: '#fffaf2',
+  grid: '#fdf1e0',
+  accent: '#3a2f86',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Hanami: cherry pink, leaf green and sky. */
+export const HANAMI_THEME: Theme = {
+  page: '#fdf1f5',
+  board: '#c76790',
+  filled: '#2a1230',
+  clear: '#fffcfd',
+  grid: '#fdf1f5',
+  accent: '#2c6e46',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Setsubun: ogre red, roasted bean and night blue. */
+export const SETSUBUN_THEME: Theme = {
+  page: '#fbf2e2',
+  board: '#bc5a3c',
+  filled: '#26120e',
+  clear: '#fffaf2',
+  grid: '#fbf2e2',
+  accent: '#28487e',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
 /** Kwanzaa: black, red and green, on cream with a little gold in it. */
 export const KWANZAA_THEME: Theme = {
   page: '#faf0d9',

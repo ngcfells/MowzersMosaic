@@ -45,7 +45,7 @@ Changes: the audio was converted from the original 320 kbps MP3 files to Opus
 original MP3 files are in the `music-mp3` branch of the public repository, and AAC
 copies (160 kbps, `.m4a`) in the `music-aac` branch.
 
-Twenty-nine more tracks for the holidays, under the same license (CC BY 4.0):
+Thirty-eight more tracks for the holidays, under the same license (CC BY 4.0):
 
 - **Karibu Watu Wangu** by Patrick de Arteaga (<https://patrickdearteaga.com>), from <https://opengameart.org/content/karibu-watu-wangu>
 - **Kumasi Groove** © 2005 Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100183>
@@ -76,6 +76,15 @@ Twenty-nine more tracks for the holidays, under the same license (CC BY 4.0):
 - **Naraina** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400053>
 - **Journey To Ascend** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2200001>
 - **Peppy Pepe** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100115>
+- **Guzheng City** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2100001>
+- **Senbazuru** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100821>
+- **Ishikari Lore** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100192>
+- **Ripples** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100691>
+- **Enchanted Journey** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100799>
+- **Frozen Star** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100356>
+- **Nu Flute** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100680>
+- **Finding Movement** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100693>
+- **Mountain Emperor** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700012>
 
 Music: Karibu Watu Wangu by Patrick de Arteaga - https://patrickdearteaga.com
 Music: Kumasi Groove by Kevin MacLeod - https://incompetech.com
@@ -106,9 +115,18 @@ Music: Desert City by Kevin MacLeod - https://incompetech.com
 Music: Naraina by Kevin MacLeod - https://incompetech.com
 Music: Journey To Ascend by Kevin MacLeod - https://incompetech.com
 Music: Peppy Pepe by Kevin MacLeod - https://incompetech.com
+Music: Guzheng City by Kevin MacLeod - https://incompetech.com
+Music: Senbazuru by Kevin MacLeod - https://incompetech.com
+Music: Ishikari Lore by Kevin MacLeod - https://incompetech.com
+Music: Ripples by Kevin MacLeod - https://incompetech.com
+Music: Enchanted Journey by Kevin MacLeod - https://incompetech.com
+Music: Frozen Star by Kevin MacLeod - https://incompetech.com
+Music: Nu Flute by Kevin MacLeod - https://incompetech.com
+Music: Finding Movement by Kevin MacLeod - https://incompetech.com
+Music: Mountain Emperor by Kevin MacLeod - https://incompetech.com
 
 Changes: converted to Opus (about 80 kbps, `-opus.m4a`) from Ogg Vorbis and MP3, and renamed.
-There is Romance and Peppy Pepe were also made 6 dB louder. MP3 copies are in the `music-mp3-seasons` branch, and AAC ones in `music-aac`, of the public repository.
+There is Romance and Peppy Pepe were also made 6 dB louder, and Frozen Star 14 dB. MP3 copies are in the `music-mp3-seasons` branch, and AAC ones in `music-aac`, of the public repository.
 
 ## Sound effects
 
@@ -149,7 +167,8 @@ Mowzer’s Mosaic.
 
 The sea folk pictures in `public/sprites/` (the grumpy crab, the pearl crab and
 the snail cat) were supplied by the owner of Mowzer’s Mosaic for the game, and are
-cut out of their backgrounds for the animations.
+cut out of their backgrounds for the animations. The other pictures there (the
+Yule log, the anemone and the fish) are original artwork made for the game.
 
 | File | Icon | Author |
 | --- | --- | --- |

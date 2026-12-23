@@ -2731,7 +2731,7 @@
 .reef-coral svg,
 .reef-tree svg,
 .reef-starfish svg,
-.reef-fish svg,
+.reef-fish img,
 .reef-present svg {
   display: block;
   width: 100%;
@@ -2747,7 +2747,7 @@
   z-index: 5;
 }
 
-.reef-fish.is-flipped svg {
+.reef-fish.is-flipped img {
   transform: scaleX(-1);
 }
 
@@ -3037,4 +3037,33 @@
 .sea-bead {
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+
+/* ---------- Lights on a river and in the sky (season-kit.ts) ---------- */
+
+.river-water {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background:
+    repeating-linear-gradient(transparent 0 15px, rgba(255, 226, 150, 0.09) 15px 17px),
+    linear-gradient(#1c2f5e, #0d1b3a);
+}
+
+.river-hills svg,
+.lantern-hills svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sky-lantern svg,
+.lift-lantern svg,
+.is-lamp-lit svg {
+  filter: drop-shadow(0 0 9px rgba(255, 186, 90, 0.75));
+}
+
+.lift-lantern {
+  z-index: 8;
 }

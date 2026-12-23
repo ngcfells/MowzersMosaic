@@ -485,6 +485,11 @@ test('Show me: the paw taps the clues, and each square changes as it comes down 
   await page.locator('#hint-button').click();
   const indexes = await page.locator('.cell.hint-target').evaluateAll((cells) => cells.map((cell) => Number((cell as HTMLElement).dataset.index)));
   const clue = await page.locator('.cell.hint-clue').first().getAttribute('data-index');
+  // Its number is bigger than the others, whatever the theme makes of the border.
+  await expect.poll(() => page.evaluate(() => {
+    const high = (cell: Element) => cell.querySelector('.cell-clue')!.getBoundingClientRect().height;
+    return high(document.querySelector('.cell.hint-clue')!) / high([...document.querySelectorAll('.cell:not(.hint-clue)')].find((cell) => cell.querySelector('.cell-clue')?.textContent)!);
+  })).toBeGreaterThan(1.25);
   await page.evaluate(() => {
     const seen: string[] = [];
     (window as unknown as { pawLog: string[] }).pawLog = seen;
@@ -502,7 +507,7 @@ test('Show me: the paw taps the clues, and each square changes as it comes down 
   // The marks are there at once; only their look waits for the paw.
   for (const index of indexes) await expect(page.locator(`.cell[data-index="${index}"]`)).not.toHaveClass(/is-unknown/);
   await expect(page.locator('.hint-paw')).toHaveCount(1);
-  await expect(page.locator('.cell.paw-waits, .cell.paw-tapped, .cell.paw-clue')).toHaveCount(0, { timeout: 8_000 });
+  await expect(page.locator('.cell.paw-waits, .cell.paw-tapped, .cell.paw-clue')).toHaveCount(0, { timeout: 15_000 });
   await expect(page.locator('.hint-paw')).toHaveCount(0);
   const log = await page.evaluate(() => (window as unknown as { pawLog: string[] }).pawLog);
   expect(log[0]).toBe(`paw-clue ${clue}`);
@@ -515,6 +520,51 @@ test('Show me: the paw taps the clues, and each square changes as it comes down 
   await page.keyboard.press('Shift');
   await expect(page.locator('.cell.paw-waits')).toHaveCount(0, { timeout: 300 });
   await expect(page.locator('.hint-paw')).toHaveCount(0, { timeout: 300 });
+});
+
+test('a hint that finishes the board shows all of it before the win', { tag: '@phone' }, async ({ page }) => {
+  await openGame(page);
+  // Everything but the squares around one clue, by hand.
+  await page.evaluate(() => {
+    const { puzzle } = JSON.parse(localStorage.getItem('mosaic-plus-game-v1')!) as { puzzle: SavedPuzzle & { clues: number[] } };
+    const { width, height, solution, clues } = puzzle;
+    const near = (index: number) => solution.map((_, other) => other).filter((other) => Math.abs((other % width) - (index % width)) <= 1 && Math.abs(Math.floor(other / width) - Math.floor(index / width)) <= 1);
+    const open = clues.findIndex((clue, index) => clue > 2 && index % width > 0 && index % width < width - 1 && index > width && index < width * (height - 1));
+    const left = new Set(near(open));
+    solution.forEach((square, index) => {
+      if (left.has(index)) return;
+      const cell = document.querySelector<HTMLElement>(`.cell[data-index="${index}"]`)!;
+      for (let tries = 0; tries < 3 && !cell.getAttribute('aria-label')!.includes(square ? ', filled' : ', clear'); tries += 1) cell.click();
+    });
+  });
+  const sheet = page.locator('#win-dialog');
+  const complete = () => page.evaluate(() => {
+    const { puzzle, cells } = JSON.parse(localStorage.getItem('mosaic-plus-game-v1')!) as { puzzle: SavedPuzzle & { clues: number[] }; cells: number[] };
+    const { width, clues } = puzzle;
+    // A clue is met when it has its filled squares and none around it is unknown.
+    return clues.every((clue, index) => {
+      if (clue < 0) return true;
+      const near = cells.filter((_, other) => Math.abs((other % width) - (index % width)) <= 1 && Math.abs(Math.floor(other / width) - Math.floor(index / width)) <= 1);
+      return !near.includes(0) && near.filter((state) => state === 1).length === clue;
+    });
+  });
+  let last = false;
+  for (let tries = 0; tries < 9 && !last; tries += 1) {
+    await expect(page.locator('.hint-paw')).toHaveCount(0, { timeout: 15_000 });
+    await page.locator('#hint-button').click();
+    await page.locator('#hint-show-button').click();
+    last = await complete();
+  }
+  expect(last).toBe(true);
+  // The paw is at work, and the win waits for it.
+  await expect(page.locator('.hint-paw')).toHaveCount(1);
+  await expect(sheet).toBeHidden();
+  await expect(page.locator('#celebration-layer > *')).toHaveCount(0);
+  await expect(page.locator('#hint-button')).toBeDisabled();
+  await expect(page.locator('.cell.paw-waits, .cell.paw-tapped, .cell.paw-clue')).toHaveCount(0, { timeout: 15_000 });
+  await expect(sheet).toBeHidden();
+  await expect(sheet).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('#win-title')).toHaveText('Puzzle complete');
 });
 
 test('in a timed game each new hint adds a minute, through a reload and into the score', async ({
@@ -1190,9 +1240,16 @@ test('the crabs eat the numbers and a wave ends the new-puzzle scene', async ({ 
   await page.locator('#scene-captions-toggle').check();
   await page.getByRole('button', { name: 'Done' }).click();
 
-  await pinShuffle(page, 'crab', 'pair');
-  await page.locator('#new-puzzle-button').click();
   const layer = page.locator('#paw-shuffle-layer');
+  // The crabs may happen on tiles without a number only: then another round.
+  for (let round = 0; round < 6; round += 1) {
+    await expect(layer).toBeHidden({ timeout: 20_000 });
+    await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 20_000 });
+    await pinShuffle(page, 'crab', 'pair');
+    await page.locator('#new-puzzle-button').click();
+    await expect(layer).toBeVisible({ timeout: 15_000 });
+    if ((await layer.locator('.crab-crumb').count()) > 0) break;
+  }
   await expect(layer).toBeVisible({ timeout: 15_000 });
   await expect(layer.locator('.crab.is-grumpy img')).toHaveCount(1);
   await expect(layer.locator('.crab.is-pearl img')).toHaveCount(1);

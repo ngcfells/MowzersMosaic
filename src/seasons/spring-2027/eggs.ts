@@ -18,7 +18,8 @@ import { BUNNY_EARS } from './hats';
 type Random = () => number;
 export type EggVariant = ShuffleVariant<'eggs'>;
 
-export const EGGS_MS = 6600;
+/** Slow enough to see what is painted on the eggs (owner, 2026-12-23). */
+export const EGGS_MS = 8600;
 export const MOST_TILES = 66;
 /** An egg's width for a height of one. */
 export const EGG_ASPECT = 40 / 52;
@@ -80,8 +81,8 @@ export function planEggs(stage: SceneStage, random: Random = Math.random, varian
     // Each cat has two to roll, and no two cats push at once.
     for (let turn = 0; turn < count * 2; turn += 1) {
       const cat = plan.cats[(count === 4 ? [0, 2, 1, 3] : [0, 2, 1])[turn % count]!]!;
-      const at = 900 + turn * (count === 4 ? 370 : 480);
-      const ms = 2300;
+      const at = 900 + turn * (count === 4 ? 480 : 620);
+      const ms = 3300;
       const start = cat.y + height * 0.3;
       const end = table.bottom + egg;
       const swing = (random() < 0.5 ? 1 : -1) * lane * 0.27;
@@ -92,7 +93,7 @@ export function planEggs(stage: SceneStage, random: Random = Math.random, varian
         return { x: x(along), y: lerp(start, end, along), at: at + ms * (0.3 * Math.sqrt(along) + 0.7 * along) };
       });
       cat.pushes.push(at);
-      plan.eggs.push({ design: design + turn, height: egg, path, turn: Math.sign(swing) * (360 * (end - start)) / (egg * 2.7) });
+      plan.eggs.push({ design: design + turn, height: egg, path, turn: Math.sign(swing) * (360 * (end - start)) / (egg * 4.6) });
       for (const [tile, spot] of stage.tiles.entries()) {
         const along = (spot.y - start) / (end - start);
         // The ones by the cats' feet go with the first egg.
@@ -105,15 +106,15 @@ export function planEggs(stage: SceneStage, random: Random = Math.random, varian
   } else {
     const lane = (bottom - top) / LANES;
     const width = Math.min(lane / (BUNNY_ASPECT * 1.28), across * 0.4);
-    const egg = width * 0.62;
+    const egg = width * 0.68;
     const first: 1 | -1 = random() < 0.5 ? 1 : -1;
     const coat = Math.floor(random() * BUNNY_COATS.length);
     const out = width * 1.35;
     for (let turn = 0; turn < LANES; turn += 1) {
       const way = (turn % 2 === 0 ? first : -first) as 1 | -1;
       const floor = top + lane * (turn + 1);
-      const enterAt = 150 + turn * 2000;
-      const exitAt = enterAt + 2350;
+      const enterAt = 150 + turn * 2350;
+      const exitAt = enterAt + 3600;
       const [from, to] = way === 1 ? [left - out, right + out] : [right + out, left - out];
       const hops = Math.max(4, Math.round(Math.abs(to - from) / (width * 1.05)));
       plan.bunnies.push({ way, from, to, enterAt, exitAt, floor, width, hops, coat });
@@ -123,7 +124,7 @@ export function planEggs(stage: SceneStage, random: Random = Math.random, varian
         const along = step / (hops * 2);
         return { x: lerp(from, to, along) + ahead + (step % 2 === 1 ? way * width * 0.1 : 0), y: floor - egg * 0.48, at: lerp(enterAt, exitAt, along) };
       });
-      plan.eggs.push({ design: design + turn, height: egg, path, turn: (way * 360 * Math.abs(to - from)) / (egg * 2.7) });
+      plan.eggs.push({ design: design + turn, height: egg, path, turn: (way * 360 * Math.abs(to - from)) / (egg * 5.4) });
       for (const [tile, { x, y }] of stage.tiles.entries()) {
         if (y > floor || y <= floor - lane || random() >= share) continue;
         const reached = (x - ahead - way * egg * 0.35 - from) / (to - from);
@@ -263,7 +264,8 @@ export function playEggs(layer: HTMLElement, plan: EggPlan, stage: SceneStage, c
     const start = path[0]!.at;
     const span = path.at(-1)!.at - start;
     animate(egg, path.map(({ x, y, at }) => ({ offset: clamp((at - start) / span, 0, 1), transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)` })), start, span);
-    animate(egg, [{ rotate: '0deg' }, { rotate: `${turn.toFixed(0)}deg` }], start, span);
+    // The drawing turns, not its box: `rotate` on the box would turn its way too, and the egg flew off the board.
+    animate(egg.firstElementChild!, [{ rotate: '0deg' }, { rotate: `${turn.toFixed(0)}deg` }], start, span);
     animate(egg, [{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.92 }, { opacity: 0 }], start, span);
   }
   for (const bunny of plan.bunnies) {

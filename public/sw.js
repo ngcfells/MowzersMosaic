@@ -37,6 +37,17 @@ const SHELL = [
   'sprites/grumpy-crab.webp',
   'sprites/pearl-crab.webp',
   'sprites/snail-cat.webp',
+  'sprites/yule-log.webp',
+  'sprites/anemone-foot.webp',
+  'sprites/anemone-arm-1.webp',
+  'sprites/anemone-arm-2.webp',
+  'sprites/anemone-arm-3.webp',
+  'sprites/fish-1.webp',
+  'sprites/fish-2.webp',
+  'sprites/fish-3.webp',
+  'sprites/fish-4.webp',
+  'sprites/fish-5.webp',
+  'sprites/fish-6.webp',
 ].map(at);
 
 const DOCS = [

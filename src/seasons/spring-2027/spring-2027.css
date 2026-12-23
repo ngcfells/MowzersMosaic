@@ -677,3 +677,56 @@
   height: 100%;
   overflow: visible;
 }
+
+/* ---------- Hanami (hanami.ts) ---------- */
+
+.dango-roll,
+.season-spot.hanami-petal {
+  z-index: 8;
+}
+
+.dango-turn {
+  transform-origin: 50% 50%;
+}
+
+.hanami-tree {
+  transform-origin: 50% 100%;
+}
+
+.hanami-grass {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: linear-gradient(#9fce7a, #6fa858);
+}
+
+.hanami-grass.is-dark {
+  background: linear-gradient(#2f3f4a, #1a2530);
+}
+
+.hanami-mat {
+  border: 2px solid #1f4f8a;
+  border-radius: 6px;
+  background: repeating-linear-gradient(90deg, #3f84c8 0 22px, #4a90d4 22px 44px);
+}
+
+.hanami-lamp {
+  border: 1.5px solid #6b1f2c;
+  border-radius: 42%;
+  background: radial-gradient(circle at 50% 60%, #fff6dc, #ffb0b8 78%);
+}
+
+.season-scene.is-hanami {
+  background: linear-gradient(#a8dcf2, #e8f4f0 60%, #d8ecc0);
+}
+
+.season-scene.is-hanami-night {
+  background: linear-gradient(#0f1538, #2c2a58 60%, #5a3a62);
+}
+
+.season-words.is-hanami-words {
+  z-index: 9;
+  color: #fff3f7;
+  background: #8a1f50;
+}

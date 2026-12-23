@@ -515,3 +515,99 @@ export function playUnderSea(ctx: CelebrationContext, look: SeaLook, random: Ran
 
 /** A hat for the sea folk from one that is made for the sitting cat: that one is 50 wide, with its brim at (25, 12). */
 export const seaHat = (hat: string): string => `<svg viewBox="0 0 60 52" aria-hidden="true" focusable="false"><g transform="translate(-2.5 24.5) scale(1.3)">${hat}</g></svg>`;
+
+/* ---------- Lights on a river and in the sky, which holidays of several seasons have ---------- */
+
+export const RIVER_MS = 8600;
+export const SKY_MS = 8400;
+
+export interface RiverPlan {
+  /** Where the water begins. */
+  shore: number;
+  /** The lights, the far ones first: where they float at first, how big, how far they go. */
+  lights: { x: number; y: number; size: number; drift: number; at: number }[];
+}
+
+/** Lights that float along a river at night: small and close together far off, big in front. */
+export function planRiver(view: Size, floor: number, random: Random): RiverPlan {
+  const room = roomUnder(floor);
+  const shore = floor - room * 0.56;
+  const lights: RiverPlan['lights'] = [];
+  for (let row = 0; row < 4; row += 1) {
+    const deep = row / 3;
+    const size = clamp(Math.min(room * 0.26, view.width * 0.2), 20, 92) * lerp(0.36, 1, deep);
+    const y = lerp(shore + size * 0.9, floor - size * 0.12, deep ** 1.2);
+    const count = Math.max(2, Math.round(view.width / (size * 2.3)));
+    for (let index = 0; index < count; index += 1) {
+      lights.push({ x: (view.width * (index + 0.5 + (random() - 0.5) * 0.36)) / count, y, size, drift: view.width * lerp(0.05, 0.13, deep), at: 400 + row * 260 + random() * 900 });
+    }
+  }
+  return { shore, lights };
+}
+
+export interface RiverLook {
+  look: string;
+  greeting: string;
+  words: string;
+  /** What floats, `wide` wide for a height of one. */
+  light: (index: number) => string;
+  wide: number;
+  sounds: readonly SoundCue[];
+  /** Anything on the far shore, before the lights. */
+  more?: (scene: HTMLElement, view: Size, plan: RiverPlan, room: number) => void;
+}
+
+export function playRiver(ctx: CelebrationContext, look: RiverLook, random: Random = Math.random): void {
+  openScene(ctx, `is-river ${look.look}`, RIVER_MS, (scene, view, floor) => {
+    const plan = planRiver(view, floor, random);
+    const water = document.createElement('div');
+    water.className = 'river-water';
+    water.style.height = `${(floor - plan.shore).toFixed(1)}px`;
+    scene.append(water);
+    look.more?.(scene, view, plan, roomUnder(floor));
+    for (const [index, { x, y, size, drift, at }] of plan.lights.entries()) {
+      const glow = fixedBox('season-glow river-glow', 0, y + size * 0.1, size * 2.6, size * 1.8);
+      scene.append(glow);
+      const light = stand(scene, 'river-light', 0, y, size * look.wide, size, look.light(index));
+      for (const part of [glow, light]) {
+        animate(part, [{ transform: `translateX(${(x - drift).toFixed(1)}px)` }, { transform: `translateX(${(x + drift).toFixed(1)}px)` }], 0, RIVER_MS);
+        animate(part, [{ opacity: 0 }, { opacity: part === glow ? 0.8 : 1 }], at, 900);
+      }
+      animate(light.firstElementChild!, [{ rotate: '-2.5deg', translate: '0 0' }, { rotate: '2.5deg', translate: '0 -3%' }, { rotate: '-2.5deg', translate: '0 0' }], 0, 2300 + (index % 5) * 210, 'ease-in-out', 4);
+    }
+    showWords(scene, WORDS_Y, look.greeting, '', 2200, RIVER_MS - 300, look.words);
+    return look.sounds;
+  });
+}
+
+/** A paper lantern that rises on its own warm air, 60 x 80. */
+export const skyLantern = (color = '#ffd9a0', edge = '#a85a1c'): string =>
+  svg('0 0 60 80', `<path d="M8 14 C8 2 52 2 52 14 L46 68 H14 Z" fill="${color}" stroke="${edge}" stroke-width="2.4" stroke-linejoin="round"/><path d="M18 8 L22 68 M42 8 L38 68" fill="none" stroke="${edge}" stroke-width="1.3" opacity="0.6"/><ellipse cx="30" cy="58" rx="13" ry="12" fill="#fff3b8" opacity="0.85"/><path d="M14 68 H46" stroke="${edge}" stroke-width="3.4" stroke-linecap="round"/><path d="M30 58 C34 64 35 68 30 73 C25 68 26 64 30 58 Z" fill="#ff9a2c"/>`);
+
+export interface LanternSkyPlan {
+  lanterns: { x: number; size: number; at: number; ms: number; sway: number }[];
+}
+
+export function planLanternSky(view: Size, floor: number, random: Random): LanternSkyPlan {
+  const room = roomUnder(floor);
+  const count = clamp(Math.round((view.width * room) / 9000), 14, 60);
+  return {
+    // The small ones, which are far off, first; the big ones pass in front.
+    lanterns: Array.from({ length: count }, (_, index) => {
+      const near = index / count;
+      return { x: view.width * (((index * 0.618) % 1) * 0.94 + 0.03), size: clamp(Math.min(room, view.width) * lerp(0.07, 0.2, near), 12, 84), at: random() * 4300, ms: lerp(5200, 3900, near), sway: (random() - 0.5) * view.width * 0.12 };
+    }),
+  };
+}
+
+/** Lanterns that rise over the whole page. */
+export function lanternSky(scene: HTMLElement, view: Size, floor: number, random: Random, lantern: (index: number) => string): void {
+  for (const [index, { x, size, at, ms, sway }] of planLanternSky(view, floor, random).lanterns.entries()) {
+    const box = fixedBox('season-prop sky-lantern', x, floor + size, size * 0.75, size);
+    box.innerHTML = lantern(index);
+    scene.append(box);
+    const climb = floor + size * 2.2;
+    animate(box, [0, 0.25, 0.5, 0.75, 1].map((share) => ({ transform: `translate(${(Math.sin(share * 6 + index) * sway * 0.4 + sway * share).toFixed(1)}px, ${(-climb * share).toFixed(1)}px) rotate(${(Math.sin(share * 7 + index) * 5).toFixed(1)}deg)` })), at, ms);
+    animate(box, [{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 1, offset: 0.9 }, { opacity: 0 }], at, ms);
+  }
+}

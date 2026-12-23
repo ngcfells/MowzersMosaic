@@ -313,3 +313,125 @@
   color: #fff6e6;
   background: #5b3417;
 }
+
+/* ---------- Dragon Boat Festival (dragon-boat.ts) ---------- */
+
+.race-drop {
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffff, #8fd8f5 50%, #3fa9dc);
+}
+
+.race-ring {
+  border: 3px solid #c8302c;
+  border-radius: 50%;
+}
+
+.race-water {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background:
+    repeating-linear-gradient(transparent 0 17px, rgba(255, 255, 255, 0.22) 17px 19px),
+    linear-gradient(#58b8c8, #1f7f96);
+}
+
+.parcel-steam {
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff, transparent 70%);
+}
+
+.season-scene.is-dragon-race {
+  background: linear-gradient(#bfe8f5, #eaf8ee 45%, #a8dcb8);
+}
+
+.season-scene.is-dragon-kitchen {
+  background: linear-gradient(#1f5a4a, #4f9a78 60%, #d8e0a0);
+}
+
+.season-words.is-dragon-boat {
+  z-index: 9;
+  color: #fff6dc;
+  background: #8a1f1c;
+}
+
+/* ---------- Tanabata (tanabata.ts) ---------- */
+
+.tanabata-wish,
+.tanabata-star {
+  z-index: 8;
+}
+
+.star-turn {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+.star-dust {
+  border-radius: 50%;
+  background: #fff6dc;
+  box-shadow: 0 0 4px 1px rgba(190, 214, 255, 0.6);
+}
+
+.magpie-wing {
+  transform-box: fill-box;
+  transform-origin: 40% 100%;
+}
+
+.tanabata-hung {
+  transform-origin: 50% 0;
+}
+
+.bamboo-stalk {
+  transform-origin: 50% 100%;
+}
+
+.season-scene.is-tanabata {
+  background: linear-gradient(#0c1440, #27306e 60%, #5a4a8e);
+}
+
+.season-words.is-tanabata {
+  z-index: 9;
+  color: #fff3c8;
+  background: #2c2f78;
+}
+
+/* ---------- Obon (obon.ts) ---------- */
+
+.dance-fan {
+  transform-origin: 38px 38px;
+}
+
+.tower-stick {
+  transform-origin: 74px 74px;
+}
+
+.bon-lamp {
+  border: 1.5px solid #6b2a1c;
+  border-radius: 45%;
+  background: radial-gradient(circle at 50% 60%, #fff6dc, var(--lamp) 75%);
+  box-shadow: 0 0 10px 2px rgba(255, 190, 110, 0.6);
+}
+
+.season-scene.is-obon {
+  background: linear-gradient(#0f1a44, #2f3f78 60%, #6b5a86);
+}
+
+.season-scene.is-bon-dance {
+  background: linear-gradient(#131a44, #3a3270 60%, #8a4a5e);
+}
+
+.season-words.is-obon-words {
+  z-index: 9;
+  color: #fff0d0;
+  background: #24305e;
+}
+
+.tanabata-wish svg,
+.race-drum svg,
+.race-boat svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}

@@ -111,6 +111,11 @@ const END =
   '<path d="M50 50 L78 70 M50 50 L38 84 M50 50 L20 40" stroke="#94642f" stroke-width="2" stroke-linecap="round"/>' +
   `<g transform="translate(50 27)">${HOLLY}</g>`;
 
+/** The feet of the cat from the side, as a share of its width. */
+const CAT_FEET = 0.585;
+/** Where a cat stands on the log, as shares of its size: halfway along it, a little down from its upper edge, which is its crown. */
+export const logTop = (back: number): { x: number; y: number } => ({ x: 0.5 - back / 200, y: (4 - (back * 0.42) / 2) / 100 + 0.09 });
+
 /** The whole log: its length runs back behind the end, with a ribbon round it. Used by the wins too, lying still. */
 export function logSvg(back: number): string {
   const length = (from: number, color: string, width: number) =>
@@ -173,13 +178,15 @@ export function playYuleLog(
     const catWide = size * 0.95;
     const pusher = part('yule-cat is-pushing', -catWide * 0.84 - (size * ROLL_BACK) / 100, size - catWide * 0.58, catWide, catSideSvg(paint));
     legs(pusher, enterAt, span);
-    if (rider !== null) {
-      const wide = size * 0.74;
-      const cat = part('yule-cat', size * 0.44 - wide / 2, -wide * 0.57, wide, catSideSvg(rider));
-      legs(cat, enterAt, span);
-      animate(cat, [{ rotate: '-5deg' }, { rotate: '6deg' }, { rotate: '-5deg' }], enterAt, span / 3, 'ease-in-out', 3);
-    }
     const log = part('yule-log', 0, 0, size, logSvg(ROLL_BACK));
+    if (rider !== null) {
+      // In the middle of the log's length, on the top of it: all four feet are seen (owner, 2026-12-23).
+      const wide = size * 0.74;
+      const { x, y } = logTop(ROLL_BACK);
+      const cat = part('yule-cat is-riding', x * size - wide / 2, y * size - wide * CAT_FEET, wide, catSideSvg(rider));
+      legs(cat, enterAt, span);
+      animate(cat, [{ rotate: '-4deg' }, { rotate: '5deg' }, { rotate: '-4deg' }], enterAt, span / 3, 'ease-in-out', 3);
+    }
     const end = log.querySelector('.log-end');
     // It turns just as far as it rolls.
     const turn = (Math.abs(to - from) / (size * 0.46)) * (180 / Math.PI);

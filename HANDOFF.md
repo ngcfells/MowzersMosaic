@@ -8,7 +8,7 @@
 
 - Plan: `docs/superpowers/specs/2026-12-23-summer-fall-design.md`. Order: Chinese New Year, Summer, Fall. **Approved, so build and
   deploy as you go.** Done so far: the names, the season of the day, Ramadan and Eid in a row of its own, Chinese New Year, Summer, Fall, and
-  an under-the-sea win for every holiday. Next: the added holidays below, once their music is approved.
+  an under-the-sea win for every holiday. All the added holidays below too.
 - **Asked for since, the same day:** an **under-the-sea** win for every holiday, that fits it (`playUnderSea` in `season-kit.ts`,
   variant `under-the-sea`; Christmas and Yule had theirs already; done, tour #221 to #229 for the older ones, in `winter-sea.ts`,
   `spring-sea.ts` and `ramadan-sea.ts`). And twelve more holidays: **Mardi Gras** and **Cinco de Mayo**,
@@ -76,8 +76,41 @@
   <https://www.aljazeera.com/news/2025/3/20/nowruz-2025-traditions-haft-sin-and-celebrations-of-the-persian-new-year>,
   <https://www.nationalgeographic.com/culture/article/facts-hindu-holi-festival>,
   <https://www.nationalgeographic.com/culture/article/songkran-new-year-water-fight> and <https://www.history.com/articles/cinco-de-mayo>.
-- **Still to build:** Summer: Dragon Boat Festival, Tanabata, Obon. Fall: Mid-Autumn Festival, Loy Krathong. Winter: Saint Lucia's Day, Lantern
-  Festival. Ideas, colors and tracks are in the design doc's table.
+- **The last seven** (done): Summer: Dragon Boat Festival, Tanabata, Obon (`dragon-boat.ts`, `tanabata.ts`, `obon.ts`). Fall: Mid-Autumn
+  Festival, Loy Krathong (`mid-autumn.ts`, `krathong.ts`). Winter: Saint Lucia's Day, Lantern Festival (`lucia.ts`, `lantern-festival.ts`).
+  Tour #255 to #289, `tests/world.test.ts`. Lights on a river and lanterns in the sky are in `season-kit.ts` (`playRiver`, `lanternSky`,
+  `skyLantern`), for Obon, Loy Krathong and the Lantern Festival. Obon has the care of Día de los Muertos: nothing is knocked over and
+  the sea folk have nothing on their heads. No Buddha images, no monks, and no writing in another language: wishes and riddles
+  are only lines and a question mark. Checked, through a search, against
+  <https://festival.si.edu/blog/2014/commemoration-and-competition-celebrating-dragon-boat-festival-in-china/>,
+  <https://www.nippon.com/en/features/jg00097/tanabata-star-festival.html>, <https://nippon.com/en/features/jg00098>,
+  <https://english.beijing.gov.cn/beijinginfo/culture/beijingfolklore/festivals/202110/t20211018_2514762.html>,
+  <https://en.wikipedia.org/wiki/Yi_Peng_festival>, <https://www.nordiskamuseet.se/en/traditions-celebrations/lucia/> and
+  <https://festival.si.edu/blog/2014/light-the-lantern-for-lantern-festival/>. From general knowledge, not in what the searches returned: the
+  tower of the Bon dance, incense pouches, and the greetings.
+- **Hanami and Setsubun** (done; the owner said yes to both and to their tracks, Finding Movement and Mountain Emperor):
+  `spring-2027/hanami.ts` and `winter-2026/setsubun.ts`, tour #290 to #299, `tests/japan.test.ts`. The ogres are cats in paper masks and nobody
+  is hurt. Checked, through a search, against <https://www.nippon.com/en/features/jg00010/> and <https://nippon.com/en/features/jg00013>.
+  **Every holiday asked for is built.**
+- **One press of Check for updates is enough** (owner, 2026-12-23). A changed `sw.js` waits with the files of the day it came; the old
+  `installUpdate` let it in and reloaded, so with two updates out the first press gave the older one. It now lets the worker in and
+  then refreshes the files, and `finishUpdate` goes on by itself when the page came back as something else. Tried with three
+  versions on a server of its own: before B, after C.
+- **The hint paw is slower and rests on the clue** (owner, 2026-12-23): `REST_MS`, `STEP_MS`, `PAUSE_MS` in `hint-paw.ts`. A hint that finishes the
+  board shows all of it first; the win comes half a second later (`winAfterPaw`), with the clock stopped.
+- **The clues of a hint are bigger and bolder** (TAF, 2026-12-23): `.hint-clue` and `.paw-clue` in `styles.css`, with a thin ring in the number's own
+  color inside the accent border, because the accent can be close to a filled square's color. No colors are compared.
+- **Never put `rotate` on a box that `transform: translate` moves far:** the move is turned too. The Easter eggs flew off the board from
+  the day they were made because of it (the owner saw no egg). Turn the drawing inside the box. `season.spec.ts` looks where the
+  bunny's egg is.
+- **The sea is painted** (owner, 2026-12-23; art by Fable): the Yule log and anemone of #147 (`seaLog` in `yule-wins.ts`: one log, one foot, ten
+  arms from three pictures) and the six fish of every sea scene (`FISH` in `reef.ts`, all drawn facing right) are pictures in
+  `public/sprites/`, kept offline by `sw.js`. The board's fish tank keeps its drawn fish.
+- **The snail cat faces the way it goes** (owner, 2026-12-23): `turnsOf` and `facingAt` in `reef.ts`; whoever rides it turns along.
+- **A cat on the Yule log stands on top** (owner, 2026-12-23): `logTop` in `yule-log.ts` is the middle of the log's length, and the cat is drawn over
+  the log, so all four feet show. The cats at the cookout (#179) stand behind the table and higher, so the food hides no face.
+- **With Fable, by the owner's wish, still being made:** #163
+  (the fiddler and every other cat that holds something: four limbs, not six), #164 (the bunny's near front leg).
 - **Save score** (TAF, 2026-12-23): once saved, "Score saved on this device." stands where the name and its button were, just as high, so
   nothing on the sheet or the board moves (`showScoreSaved` in `app.ts`).
 - The AAC and MP3 copies of all 13 approved tracks are on their branches already.

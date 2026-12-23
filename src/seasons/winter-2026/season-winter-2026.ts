@@ -7,6 +7,12 @@ import { planReefSleigh, playReefHoliday, playReefScene } from '../../ui/reef';
 import { ready } from '../../ui/scene-list';
 import { viewOf } from '../../ui/celebrations';
 import type { SeasonPiece } from '../load';
+import { planBeans, playBeans, playChase, playRolls, playSetsubunSea } from './setsubun';
+import { SETSUBUN } from './setsubun-pack';
+import { planRiddles, playBowl, playLanternSea, playLanternSky, playRiddles } from './lantern-festival';
+import { LANTERN_FESTIVAL } from './lantern-festival-pack';
+import { planLucia, playBuns, playCrown, playLucia, playLuciaSea } from './lucia';
+import { LUCIA } from './lucia-pack';
 import { planSleighScene, playHolidayWin, playSleighScene, sleighSoundCues } from './christmas';
 import { CHRISTMAS } from './christmas-pack';
 import { planDreidels, playDreidels, playGimel } from './dreidels';
@@ -26,8 +32,11 @@ import { YULE } from './yule-pack';
 import { playSeaLog, playSunReturns } from './yule-wins';
 
 const winter: SeasonPiece = {
-  packs: [WINTER, CHRISTMAS, HANUKKAH, KWANZAA, YULE, CHINESE_NEW_YEAR],
+  packs: [WINTER, LUCIA, CHRISTMAS, HANUKKAH, KWANZAA, YULE, SETSUBUN, CHINESE_NEW_YEAR, LANTERN_FESTIVAL],
   scenes: {
+    beans: (context) => ready(context, planBeans(context.stage, Math.random, context.variants.shuffle('beans')), playBeans),
+    'lucia-lights': (context) => ready(context, planLucia(context.stage, Math.random, context.variants.shuffle('lucia-lights')), playLucia),
+    riddles: (context) => ready(context, planRiddles(context.stage, Math.random, context.variants.shuffle('riddles')), playRiddles),
     snowballs: (context) =>
       ready(context, planSnowballs(context.stage, Math.random, context.variants.shuffle('snowballs')), playSnowballs),
     sleigh: (context) => {
@@ -48,6 +57,9 @@ const winter: SeasonPiece = {
       ready(context, planDrumScene(context.stage, Math.random, context.variants.shuffle('drums')), playDrumScene),
   },
   wins: {
+    setsubun: (ctx, variant) => ({ 'ogres-out': playChase, 'lucky-rolls': playRolls, 'under-the-sea': playSetsubunSea })[variant](ctx),
+    lucia: (ctx, variant) => ({ crown: playCrown, 'saffron-buns': playBuns, 'under-the-sea': playLuciaSea })[variant](ctx),
+    'lantern-festival': (ctx, variant) => ({ 'lantern-sky': playLanternSky, 'rice-balls': playBowl, 'under-the-sea': playLanternSea })[variant](ctx),
     winter: (ctx, variant) => {
       if (variant === 'under-the-sea') return playWinterSea(ctx);
       const play = variant === 'skating' ? playSkating : playNorthernLights;

@@ -139,20 +139,21 @@ export interface CookoutPlan {
   lights: { left: number; width: number; y: number; sag: number; count: number; size: number };
   grill: { x: number; height: number };
   table: { x: number; width: number; height: number };
-  cats: { x: number; height: number }[];
+  /** They sit up behind the table, so that their faces are over the food: `foot` is where they sit. */
+  cats: { x: number; height: number; foot: number }[];
 }
 
 export function planCookout(view: Size, floor: number): CookoutPlan {
   const room = roomUnder(floor);
   const height = clamp(Math.min(room * 0.6, view.width * 0.34), 50, 220);
   const table = { x: view.width * 0.64, width: Math.min(view.width * 0.62, height * 2.3), height: height * 0.5 };
-  const cat = height * 0.82;
+  const cat = Math.min(height * 0.82, room * 0.98 - table.width * 0.3 * 0.72);
   const count = clamp(Math.round(table.width / (cat * 0.95)), 2, 4);
   return {
     lights: { left: -8, width: view.width + 16, y: floor - room, sag: clamp(room * 0.12, 8, 60), count: clamp(Math.round(view.width / 46), 7, 24), size: clamp(room * 0.06, 9, 20) },
     grill: { x: Math.max(height * 0.42, view.width * 0.17), height },
     table,
-    cats: Array.from({ length: count }, (_, index) => ({ x: table.x + (index - (count - 1) / 2) * (table.width / count), height: cat })),
+    cats: Array.from({ length: count }, (_, index) => ({ x: table.x + (index - (count - 1) / 2) * (table.width / count), height: cat, foot: floor - table.width * 0.3 * 0.72 })),
   };
 }
 
@@ -184,9 +185,9 @@ export function playCookout(ctx: CelebrationContext, random: Random = Math.rando
       if (index % 4 === 0) sounds.push({ at, sound: 'candle' });
     }
     const paint = Math.floor(random() * CAT_FACES.length);
-    for (const [index, { x, height }] of plan.cats.entries()) {
-      const cat = stand(scene, 'june-cat', x, floor, height * SITTING, height, dressedCat(paint + 1 + index * 2, ''));
-      riseUp(cat, 700 + index * 170);
+    for (const [index, { x, height, foot }] of plan.cats.entries()) {
+      const cat = stand(scene, 'june-cat', x, foot, height * SITTING, height, dressedCat(paint + 1 + index * 2, ''));
+      riseUp(cat, 700 + index * 170, 600, (floor - foot) / height);
       animate(cat, [{ rotate: '0deg' }, { rotate: `${index % 2 === 0 ? 5 : -5}deg` }, { rotate: '0deg' }], 1700 + index * 200, 1300, 'ease-in-out', 4);
     }
     riseUp(stand(scene, 'june-table', table.x, floor, table.width, table.width * 0.3, TABLE), 300, 700, 0.3);

@@ -87,6 +87,7 @@ import {
   APP_BUILT_AT,
   APP_VERSION,
   checkForUpdate,
+  finishUpdate,
   installUpdate,
   updateNotice,
   versionLabel,
@@ -247,6 +248,8 @@ interface ActiveGeneration {
 
 /** How long a press must last to count as a hold (clear) rather than a tap (fill). */
 const TOUCH_LONG_PRESS_MS = 380;
+/** From the end of the paw to the win, when a hint finishes the board. */
+const WIN_AFTER_PAW_MS = 500;
 /** Taps this soon after a win are the last ones on the board. */
 const WIN_GRACE_MS = 1000;
 /** New puzzle pressed again this soon is a double click, not a question. */
@@ -372,6 +375,15 @@ const SHUFFLE_EFFECTS: Record<
   powder: { status: 'Clouds of color are bursting over the board…', drops: 0 },
   'water-fight': { status: 'Buckets of water are tipped over the board…', drops: 0 },
   pinata: { status: 'Piñatas are coming down over the board, and burst…', drops: 0 },
+  'dragon-boats': { status: 'Dragon boats are racing over the board…', drops: 0 },
+  wishes: { status: 'Wishes on strips of paper are rising with the tiles…', drops: 0 },
+  'river-lanterns': { status: 'Paper lanterns are floating by, and the tiles go with them…', drops: 0 },
+  'moon-rabbits': { status: 'Rabbits are going by with lanterns, and the tiles follow…', drops: 0 },
+  krathongs: { status: 'Baskets with candles are floating by, and the tiles rise…', drops: 0 },
+  riddles: { status: 'Sky lanterns are lifting the tiles…', drops: 0 },
+  'lucia-lights': { status: 'The Lucia procession is going by with its lights…', drops: 0 },
+  'blossom-wind': { status: 'A wind full of cherry petals takes the tiles along…', drops: 0 },
+  beans: { status: 'Handfuls of beans are hitting the board…', drops: 0 },
   drums: { status: 'Two cats are playing djembes, and the tiles hop to the beat…', drops: 0 },
 };
 
@@ -456,6 +468,15 @@ const VARIANT_STATUS: Record<string, string> = {
   'powder:squirters': 'Cats are running by with water squirters…',
   'water-fight:elephant': 'An elephant is spraying the tiles away…',
   'pinata:dancers': 'Dancers are going by, and the tiles dance along…',
+  'dragon-boats:drums': 'Great drums are beaten, and the tiles jump to them…',
+  'wishes:shooting-stars': 'Shooting stars are crossing the board…',
+  'river-lanterns:bon-dancers': 'Dancers are going round, and the tiles follow…',
+  'moon-rabbits:rolling-moon': 'The full moon is rolling over the board…',
+  'krathongs:sky-lanterns': 'Sky lanterns are carrying the tiles up…',
+  'riddles:riddle-lanterns': 'Lanterns with riddles come down, and take the tiles up…',
+  'lucia-lights:star-wands': 'Stars on wands are touching the tiles…',
+  'blossom-wind:rolling-dango': 'A great stick of dumplings is rolling over the board…',
+  'beans:ogre-run': 'A cat in an ogre’s mask is on the run, with beans after it…',
   'dreidels:kittens': 'Two kittens are batting dreidels to each other over the board…',
   'yulelog:two-logs': 'Cats are rolling Yule logs across the board from both sides…',
   'drums:circle': 'Three cats are drumming together, and the tiles hop to the beat…',
@@ -586,6 +607,8 @@ export class MosaicApp {
   private packRevealWait: Promise<boolean> | null = null;
   /** The win that plays: its number, when it began, and the timer that sees when it is over. */
   private celebrationRun = 0;
+  /** The timer of a win that waits for the hint's paw to have gone. */
+  private winWait = 0;
   private celebrationSince = 0;
   private celebrationWatch = 0;
   private previewTimer = 0;
@@ -2867,6 +2890,8 @@ export class MosaicApp {
     this.clearBoardSettle();
     this.cancelPrefetch();
     this.clearHintPaw();
+    window.clearTimeout(this.winWait);
+    this.winWait = 0;
     this.napWatch.reset();
     this.clearHint();
     this.clearSelection();
@@ -4647,9 +4672,37 @@ export class MosaicApp {
     this.hideHint();
     const before = new Map(hint.cells.map((index) => [index, this.game?.cells[index]]));
     const marked = this.applyHint(hint);
-    // A hint that finishes the board gets the win, not the paw.
-    if (marked && !this.winShown) this.showHintByPaw(hint, hint.cells.filter((index) => before.get(index) !== this.game?.cells[index]));
+    const game = this.game;
+    if (marked && game) {
+      const changed = hint.cells.filter((index) => before.get(index) !== game.cells[index]);
+      if (game.isComplete()) this.winAfterPaw(game, hint, changed);
+      else this.showHintByPaw(hint, changed);
+    }
     requestAnimationFrame(() => this.focusCell(hint.cell));
+  }
+
+  /**
+   * A hint that finishes the board: the paw shows all of it first, and the win comes half a second after it (owner,
+   * 2026-12-23). The clock stands still and the board takes no marks meanwhile. A press ends the paw as ever.
+   */
+  private winAfterPaw(game: GameState, hint: HintText, changed: readonly number[]): void {
+    const win = () => {
+      this.winWait = 0;
+      if (this.game !== game) return;
+      this.locked = false;
+      this.checkWin();
+    };
+    if (this.reducedMotion() || changed.length === 0) {
+      win();
+      return;
+    }
+    this.pauseSolveClock();
+    this.locked = true;
+    this.updateUndoRedo();
+    this.updateHintButton();
+    this.showHintByPaw(hint, changed, () => {
+      this.winWait = window.setTimeout(win, WIN_AFTER_PAW_MS);
+    });
   }
 
   /**
@@ -4657,7 +4710,7 @@ export class MosaicApp {
    * that are filled, then over those that are cleared. The marks are all there from the start; a square only looks as it
    * did until the paw is on it. Any press or key ends it at once, with every mark in view. Not with motion reduced.
    */
-  private showHintByPaw(hint: HintText, changed: readonly number[]): void {
+  private showHintByPaw(hint: HintText, changed: readonly number[], done: () => void = () => undefined): void {
     this.clearHintPaw();
     const game = this.game;
     if (!game || changed.length === 0 || this.reducedMotion()) return;
@@ -4687,11 +4740,13 @@ export class MosaicApp {
       document.removeEventListener('pointerdown', end, true);
       document.removeEventListener('keydown', end, true);
       for (const index of [...changed, ...clues]) cellOf(index)?.classList.remove('paw-waits', 'paw-tapped', 'paw-clue');
+      done();
     };
+    // At once, not with the next frame: a key pressed before that would go unheard.
+    document.addEventListener('pointerdown', end, { capture: true, passive: true });
+    document.addEventListener('keydown', end, { capture: true, passive: true });
     requestAnimationFrame(() => {
       if (left) return;
-      document.addEventListener('pointerdown', end, { capture: true, passive: true });
-      document.addEventListener('keydown', end, { capture: true, passive: true });
       // The hint panel has just closed and left the board more room: fit the board to it now, so the
       // paw comes down where the squares end up.
       this.boardZoom.fitBoard();
@@ -4774,7 +4829,7 @@ export class MosaicApp {
 
   /**
    * Mark every square the hint settles, as one Undo step. Not counted as player moves. False when
-   * nothing was marked.
+   * nothing was marked. The caller sees to the win.
    */
   private applyHint(hint: HintText): boolean {
     const game = this.game;
@@ -4799,7 +4854,6 @@ export class MosaicApp {
     this.announce(
       hint.cells.length === 1 ? 'Hint square marked.' : `${hint.cells.length} hint squares marked.`,
     );
-    this.checkWin();
     return true;
   }
 
@@ -6508,7 +6562,14 @@ export class MosaicApp {
       // Save the board first; the reload brings it back.
       this.persist();
       rememberBottomRoom();
-      await installUpdate();
+      await installUpdate(result.remote.version);
+    });
+    // One press is enough, whatever was waiting (owner, 2026-12-23): when the page came back as something else than the
+    // version it went for, it goes on by itself.
+    void finishUpdate(APP_VERSION, (version) => {
+      this.persist();
+      rememberBottomRoom();
+      return installUpdate(version);
     });
   }
 

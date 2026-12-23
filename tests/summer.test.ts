@@ -74,7 +74,9 @@ describe('the wins of Summer', () => {
       const cookout = planCookout(view, floor);
       expect(cookout.lights.y, label).toBeGreaterThanOrEqual(UNDER_WORDS);
       for (const cat of cookout.cats) {
-        fits(cat.height);
+        expect(cat.foot - cat.height, label).toBeGreaterThanOrEqual(UNDER_WORDS - 2);
+        // The table and what is on it reach to its chest at most.
+        expect(floor - cat.foot + cat.height * 0.5, label).toBeGreaterThan(cookout.table.width * 0.3);
         inside(cat.x, cat.height * 0.8);
       }
 

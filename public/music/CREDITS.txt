@@ -46,8 +46,8 @@ Music: Merry Christmas by Shane Ivers - https://www.silvermansound.com
 Music: Frosty Forest by Shane Ivers - https://www.silvermansound.com
 Music: March of The Elves by Shane Ivers - https://www.silvermansound.com
 
-Twenty-nine more tracks for the holidays, also CC BY 4.0
---------------------------------------------------------
+Thirty-eight more tracks for the holidays, also CC BY 4.0
+---------------------------------------------------------
 
 - Karibu Watu Wangu by Patrick de Arteaga, https://patrickdearteaga.com
   https://opengameart.org/content/karibu-watu-wangu
@@ -107,9 +107,27 @@ Twenty-nine more tracks for the holidays, also CC BY 4.0
   https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2200001
 - Peppy Pepe by Kevin MacLeod, https://incompetech.com
   https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100115
+- Guzheng City by Kevin MacLeod, https://incompetech.com
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2100001
+- Senbazuru by Kevin MacLeod, https://incompetech.com
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100821
+- Ishikari Lore by Kevin MacLeod, https://incompetech.com
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100192
+- Ripples by Kevin MacLeod, https://incompetech.com
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100691
+- Enchanted Journey by Kevin MacLeod, https://incompetech.com
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100799
+- Frozen Star by Kevin MacLeod, https://incompetech.com
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100356
+- Nu Flute by Kevin MacLeod, https://incompetech.com
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100680
+- Finding Movement by Kevin MacLeod, https://incompetech.com
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100693
+- Mountain Emperor by Kevin MacLeod, https://incompetech.com
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700012
 
 Changes: converted to Opus (about 80 kbps, -opus.m4a) from Ogg Vorbis and MP3, and renamed.
-There is Romance and Peppy Pepe were also made 6 dB louder.
+There is Romance and Peppy Pepe were also made 6 dB louder, and Frozen Star 14 dB.
 MP3 copies are in the music-mp3-seasons branch, and AAC copies (160 kbps, .m4a)
 of all the tracks in the music-aac branch, of
 https://github.com/ngcfells/MowzersMosaic
@@ -144,3 +162,12 @@ Music: Desert City by Kevin MacLeod - https://incompetech.com
 Music: Naraina by Kevin MacLeod - https://incompetech.com
 Music: Journey To Ascend by Kevin MacLeod - https://incompetech.com
 Music: Peppy Pepe by Kevin MacLeod - https://incompetech.com
+Music: Guzheng City by Kevin MacLeod - https://incompetech.com
+Music: Senbazuru by Kevin MacLeod - https://incompetech.com
+Music: Ishikari Lore by Kevin MacLeod - https://incompetech.com
+Music: Ripples by Kevin MacLeod - https://incompetech.com
+Music: Enchanted Journey by Kevin MacLeod - https://incompetech.com
+Music: Frozen Star by Kevin MacLeod - https://incompetech.com
+Music: Nu Flute by Kevin MacLeod - https://incompetech.com
+Music: Finding Movement by Kevin MacLeod - https://incompetech.com
+Music: Mountain Emperor by Kevin MacLeod - https://incompetech.com

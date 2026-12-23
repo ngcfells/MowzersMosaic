@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CAT_COATS } from '../src/ui/cat-arm';
 import { HELPER_ARMS, helperCat, pickHelperCat } from '../src/ui/helper-cat';
-import { HINT_PAW_TIMELINE, PAUSE_MS, planHintPaw, playHintPaw, playPawPasses, type HintPawPlan, type PawPass } from '../src/ui/hint-paw';
+import { HINT_PAW_TIMELINE, PAUSE_MS, REST_MS, planHintPaw, playHintPaw, playPawPasses, type HintPawPlan, type PawPass } from '../src/ui/hint-paw';
 import { CAT_FACES } from '../src/ui/pets';
 import { sceneScale } from '../src/ui/scenes';
 import type { Box } from '../src/ui/sweep';
@@ -81,11 +81,12 @@ describe('hint paw', () => {
     }
   });
 
-  it('is quick, starts and ends out of sight, and never shows its shoulder', () => {
+  it('is slow enough to follow, starts and ends out of sight, and never shows its shoulder', () => {
     const plan = planFor(DESKTOP, 4, 7);
     expect(plan.duration).toBe(HINT_PAW_TIMELINE.duration);
-    expect(plan.duration).toBeLessThanOrEqual(500);
-    expect(plan.taps[0]!.at).toBeLessThan(plan.duration / 2);
+    expect(plan.duration).toBeGreaterThanOrEqual(700);
+    expect(plan.duration).toBeLessThanOrEqual(900);
+    expect(plan.taps[0]!.at).toBeLessThan(plan.duration * 0.6);
     const tip = (time: number) => plan.actor.pose(time).pivot + plan.actor.length;
     expect(tip(0)).toBeLessThan(0);
     expect(tip(plan.duration)).toBeLessThan(0);
@@ -160,11 +161,11 @@ describe('a pass over several squares', () => {
     }
   });
 
-  it('stays quick, however many there are, and starts and ends out of sight', () => {
+  it('is never long, however many there are, and starts and ends out of sight', () => {
     const many = Array.from({ length: 9 }, (_, index) => [3 + (index % 3), 4 + Math.floor(index / 3)] as const);
     for (const list of [many.slice(0, 1), many.slice(0, 2), many.slice(0, 5), many]) {
       const plan = at(list);
-      expect(plan.duration).toBeLessThanOrEqual(1500);
+      expect(plan.duration).toBeLessThanOrEqual(2500);
       const tip = (time: number) => plan.actor.pose(time).pivot + plan.actor.length;
       expect(tip(0)).toBeLessThan(0);
       expect(tip(plan.duration)).toBeLessThan(0);
@@ -182,6 +183,17 @@ describe('a pass over several squares', () => {
       down = contact;
     }
     expect(presses).toBe(4);
+  });
+
+  it('draws back beside a clue after the tap-tap and rests there, so that it can be read', () => {
+    const plan = at([[4, 6]], 2);
+    const once = at([[4, 6]], 1);
+    expect(plan.duration - once.duration).toBeGreaterThanOrEqual(REST_MS);
+    // Half a second after the second tap it points at the clue from beside it, and does not cover its number.
+    const second = plan.taps[0]!.at + 200;
+    const away = plan.taps[0]!.x - PHONE.left - pawMiddle(plan, second + 500);
+    expect(away).toBeGreaterThan(plan.thickness * 0.95);
+    expect(away).toBeLessThan(plan.thickness * 1.2);
   });
 
   it('leaves out the squares that are not in view', () => {
@@ -219,15 +231,15 @@ describe('the passes of Show me', () => {
     return { log, stop };
   };
 
-  it('shows the clues, then what is filled, then what is cleared, and is over within four seconds', () => {
+  it('shows the clues, then what is filled, then what is cleared, and is over within eight seconds', () => {
     const { log } = run();
     expect(log).toEqual(['paw on 2']);
-    vi.advanceTimersByTime(4000);
+    vi.advanceTimersByTime(8000);
     expect(log.filter((line) => !line.startsWith('paw off'))).toEqual([
       'paw on 2', 'clue 23', 'clue 24', 'paw on 3', 'fill 33', 'fill 34', 'fill 35', 'paw on 1', 'clear 43', 'done',
     ]);
     expect(vi.getTimerCount()).toBe(0);
-    expect(PAUSE_MS).toBeGreaterThan(100);
+    expect(PAUSE_MS).toBeGreaterThan(300);
   });
 
   it('marks what the paw cannot reach without it, and goes on', () => {

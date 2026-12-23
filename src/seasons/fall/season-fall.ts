@@ -5,6 +5,10 @@
 import './fall.css';
 import { ready } from '../../ui/scene-list';
 import type { SeasonPiece } from '../load';
+import { planKrathongs, playKrathongRiver, playKrathongSea, playKrathongs, playPeng } from './krathong';
+import { LOY_KRATHONG } from './loy-krathong-pack';
+import { planRabbits, playMoonSea, playRabbits, playTea, playWalk } from './mid-autumn';
+import { MID_AUTUMN } from './mid-autumn-pack';
 import { planLeaves, playFallSea, playHarvest, playHedgehogs, playLeaves } from './autumn';
 import { planRangoli, playDiwaliSea, playLampRows, playRangoli, playRoofs } from './diwali';
 import { DIWALI } from './diwali-pack';
@@ -17,8 +21,10 @@ import { planClearing, playBalloons, playClearing, playTable, playThanksSea } fr
 import { THANKSGIVING } from './thanksgiving-pack';
 
 const fall: SeasonPiece = {
-  packs: [FALL, HALLOWEEN, MUERTOS, DIWALI, THANKSGIVING],
+  packs: [FALL, MID_AUTUMN, HALLOWEEN, MUERTOS, DIWALI, LOY_KRATHONG, THANKSGIVING],
   scenes: {
+    'moon-rabbits': (context) => ready(context, planRabbits(context.stage, Math.random, context.variants.shuffle('moon-rabbits')), playRabbits),
+    krathongs: (context) => ready(context, planKrathongs(context.stage, Math.random, context.variants.shuffle('krathongs')), playKrathongs),
     'leaf-pile': (context) => ready(context, planLeaves(context.stage, Math.random, context.variants.shuffle('leaf-pile')), playLeaves),
     'trick-or-treat': (context) => ready(context, planTreats(context.stage, Math.random, context.variants.shuffle('trick-or-treat')), playTreats),
     marigolds: (context) => ready(context, planMarigolds(context.stage, Math.random, context.variants.shuffle('marigolds')), playMarigolds),
@@ -26,6 +32,8 @@ const fall: SeasonPiece = {
     clearing: (context) => ready(context, planClearing(context.stage, Math.random, context.variants.shuffle('clearing')), playClearing),
   },
   wins: {
+    'mid-autumn': (ctx, variant) => ({ 'lantern-walk': playWalk, mooncakes: playTea, 'under-the-sea': playMoonSea })[variant](ctx),
+    'loy-krathong': (ctx, variant) => ({ 'river-of-lights': playKrathongRiver, 'lantern-sky': playPeng, 'under-the-sea': playKrathongSea })[variant](ctx),
     fall: (ctx, variant) => ({ 'harvest-moon': playHarvest, hedgehogs: playHedgehogs, 'under-the-sea': playFallSea })[variant](ctx),
     halloween: (ctx, variant) => ({ 'haunted-house': playHouse, 'costume-parade': playCostumes, 'under-the-sea': playHalloweenSea })[variant](ctx),
     muertos: (ctx, variant) => ({ ofrenda: playOfrenda, 'way-home': playPath, 'under-the-sea': playMuertosSea })[variant](ctx),

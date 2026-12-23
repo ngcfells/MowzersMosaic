@@ -79,6 +79,24 @@ export const SHUFFLE_VARIANTS = {
   'water-fight': ['buckets', 'elephant'],
   /** Cinco de Mayo. */
   pinata: ['pinata', 'dancers'],
+  /** Dragon Boat Festival. */
+  'dragon-boats': ['race', 'drums'],
+  /** Tanabata. */
+  wishes: ['paper-wishes', 'shooting-stars'],
+  /** Obon. */
+  'river-lanterns': ['floating-lanterns', 'bon-dancers'],
+  /** Mid-Autumn Festival. */
+  'moon-rabbits': ['rabbits', 'rolling-moon'],
+  /** Loy Krathong. */
+  krathongs: ['floating-baskets', 'sky-lanterns'],
+  /** Lantern Festival. */
+  riddles: ['sky-lanterns', 'riddle-lanterns'],
+  /** Saint Lucia’s Day. */
+  'lucia-lights': ['procession', 'star-wands'],
+  /** Hanami. */
+  'blossom-wind': ['petal-wind', 'rolling-dango'],
+  /** Setsubun. */
+  beans: ['bean-throw', 'ogre-run'],
 } as const satisfies Record<Exclude<PlayedShuffle, 'none'>, readonly string[]>;
 
 export const WIN_VARIANTS = {
@@ -145,6 +163,24 @@ export const WIN_VARIANTS = {
   songkran: ['water-arches', 'sand-towers', 'under-the-sea'],
   /** Cinco de Mayo. */
   cinco: ['puebla', 'mariachi', 'under-the-sea'],
+  /** Dragon Boat Festival. */
+  'dragon-boat': ['finish', 'rice-parcels', 'under-the-sea'],
+  /** Tanabata. */
+  tanabata: ['two-stars', 'bamboo', 'under-the-sea'],
+  /** Obon. */
+  obon: ['river', 'bon-dance', 'under-the-sea'],
+  /** Mid-Autumn Festival. */
+  'mid-autumn': ['lantern-walk', 'mooncakes', 'under-the-sea'],
+  /** Loy Krathong. */
+  'loy-krathong': ['river-of-lights', 'lantern-sky', 'under-the-sea'],
+  /** Lantern Festival. */
+  'lantern-festival': ['lantern-sky', 'rice-balls', 'under-the-sea'],
+  /** Saint Lucia’s Day. */
+  lucia: ['crown', 'saffron-buns', 'under-the-sea'],
+  /** Hanami. */
+  hanami: ['picnic', 'night-blossom', 'under-the-sea'],
+  /** Setsubun. */
+  setsubun: ['ogres-out', 'lucky-rolls', 'under-the-sea'],
 } as const satisfies Record<RandomWinEffect | 'reveal' | SeasonWin, readonly string[]>;
 
 export type ShuffleVariant<K extends keyof typeof SHUFFLE_VARIANTS> =

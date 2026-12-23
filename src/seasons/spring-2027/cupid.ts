@@ -258,7 +258,7 @@ export function playCupid(layer: HTMLElement, plan: CupidPlan, stage: SceneStage
       layer.append(copy);
       const turn = way * (place % 2 === 0 ? 9 : -7);
       animate(copy, [{ transform: 'none' }, { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)` }], hit, end - hit);
-      animate(copy, [{ rotate: '0deg' }, { rotate: `${turn}deg`, offset: 0.2 }, { rotate: `${turn / 2}deg` }], hit, end - hit, 'ease-out');
+      animate(copy.firstElementChild ?? copy, [{ rotate: '0deg' }, { rotate: `${turn}deg`, offset: 0.2 }, { rotate: `${turn / 2}deg` }], hit, end - hit, 'ease-out');
       animate(copy, [{ opacity: 1 }, { opacity: 0 }], end - ms * 0.14, ms * 0.14);
       if (place === 0 || place === tiles.length - 1) burst(layer, 'cupid-heart', { x: tile.x, y: tile.y - tile.size * 0.3 }, tile.size * 0.9, hit, 620, [0.2, 1, 1.5]);
     }

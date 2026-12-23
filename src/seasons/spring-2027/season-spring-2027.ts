@@ -5,6 +5,8 @@
 import './spring-2027.css';
 import { ready } from '../../ui/scene-list';
 import type { SeasonPiece } from '../load';
+import { planBlossom, playBlossom, playHanamiSea, playNight, playPicnic } from './hanami';
+import { HANAMI } from './hanami-pack';
 import { planPinata, playCincoSea, playMariachi, playPinata, playPuebla } from './cinco';
 import { CINCO } from './cinco-pack';
 import { planCrossing, playCrossing } from './crossing';
@@ -30,8 +32,9 @@ import { VALENTINE } from './valentine-pack';
 import { playRoses, playSweethearts } from './valentine-wins';
 
 const spring: SeasonPiece = {
-  packs: [VALENTINE, MARDI_GRAS, PRESIDENTS, HOLI, PATRICK, NOWRUZ, EASTER, SONGKRAN, CINCO],
+  packs: [VALENTINE, MARDI_GRAS, PRESIDENTS, HOLI, PATRICK, NOWRUZ, HANAMI, EASTER, SONGKRAN, CINCO],
   scenes: {
+    'blossom-wind': (context) => ready(context, planBlossom(context.stage, Math.random, context.variants.shuffle('blossom-wind')), playBlossom),
     cupid: (context) => ready(context, planCupid(context.stage, Math.random, context.variants.shuffle('cupid')), playCupid),
     crossing: (context) =>
       ready(context, planCrossing(context.stage, Math.random, context.variants.shuffle('crossing')), playCrossing),
@@ -44,6 +47,7 @@ const spring: SeasonPiece = {
     eggs: (context) => ready(context, planEggs(context.stage, Math.random, context.variants.shuffle('eggs')), playEggs),
   },
   wins: {
+    hanami: (ctx, variant) => ({ picnic: playPicnic, 'night-blossom': playNight, 'under-the-sea': playHanamiSea })[variant](ctx),
     valentine: (ctx, variant) => ({ roses: playRoses, sweethearts: playSweethearts, 'under-the-sea': playValentineSea })[variant](ctx),
     presidents: (ctx, variant) => ({ 'fife-and-drum': playBand, monument: playMonument, 'under-the-sea': playPresidentsSea })[variant](ctx),
     patrick: (ctx, variant) => ({ rainbow: playRainbow, jig: playJig, 'under-the-sea': playPatrickSea })[variant](ctx),

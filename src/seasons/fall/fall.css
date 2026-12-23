@@ -219,3 +219,73 @@
   color: #fff3dc;
   background: #7a2415;
 }
+
+/* ---------- Mid-Autumn Festival (mid-autumn.ts) ---------- */
+
+.rolling-moon {
+  z-index: 7;
+}
+
+.moon-turn {
+  transform-origin: 50% 50%;
+}
+
+.autumn-moon {
+  border-radius: 50%;
+  box-shadow: 0 0 70px 16px rgba(255, 226, 150, 0.42);
+}
+
+.autumn-hill {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: linear-gradient(#3f5a4a, #24382f);
+}
+
+.tea-table {
+  border-top: 5px solid #c8843a;
+  border-radius: 5px 5px 0 0;
+  background: linear-gradient(#8a4a24, #5e2f16);
+}
+
+.season-scene.is-mid-autumn {
+  background: linear-gradient(#10204a, #2f4a7a 60%, #7a7f9e);
+}
+
+.season-words.is-mid-autumn-words {
+  z-index: 9;
+  color: #fff3cc;
+  background: #7a3a10;
+}
+
+/* ---------- Loy Krathong (krathong.ts) ---------- */
+
+.krathong-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.krathong-moon {
+  border-radius: 50%;
+  background: radial-gradient(circle at 42% 40%, #fffbe6, #ffe9a8 70%, #f0cf7a);
+  box-shadow: 0 0 50px 12px rgba(255, 236, 170, 0.4);
+}
+
+.krathong-petal {
+  border-radius: 60% 60% 60% 10%;
+}
+
+.season-scene.is-krathong {
+  background: linear-gradient(#120f3c, #33276a 60%, #7a4a80);
+}
+
+.season-scene.is-yi-peng {
+  background: linear-gradient(#0f1238, #2f2560 55%, #8a4a5a);
+}
+
+.season-words.is-krathong-words {
+  z-index: 9;
+  color: #fff0d0;
+  background: #5a1f6b;
+}
