@@ -2324,6 +2324,16 @@ input[type='color']::-moz-color-swatch {
   cursor: pointer;
 }
 
+/* One theme's own music and animations, and nothing else: a choice inside the theme's switch above it. */
+.theme-only {
+  align-items: center;
+  margin-left: 4px;
+}
+
+.theme-only input[type='checkbox'] {
+  margin: 0;
+}
+
 .custom-choice input[type='checkbox']:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
@@ -3146,7 +3156,7 @@ input[type='color']::-moz-color-swatch {
 
 .hint-panel {
   display: flex;
-  align-items: flex-start;
+  align-items: stretch;
   justify-content: space-between;
   gap: 16px;
   margin: 0 0 14px;
@@ -3158,7 +3168,22 @@ input[type='color']::-moz-color-swatch {
 }
 
 .hint-copy {
+  flex: 1 1 auto;
   min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-soft) transparent;
+}
+
+/* More words below: the last line fades, so it is plain that they scroll. */
+.hint-copy.has-more {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+}
+
+.hint-copy:focus-visible {
+  outline-offset: -3px;
 }
 
 .hint-title {
@@ -3185,6 +3210,7 @@ input[type='color']::-moz-color-swatch {
 .hint-actions {
   display: flex;
   flex: none;
+  align-self: flex-start;
   flex-wrap: wrap;
   gap: 8px;
 }

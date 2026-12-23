@@ -1,7 +1,7 @@
 import type { PuzzlePack } from './types';
 
 /**
- * The Holiday 2026 pack: shown only while Holiday 2026 Theming is on.
+ * The Holiday 2026 pack: shown only while the holiday theme is on.
  * Twelve winter holiday pictures, each sixteen rows of ten squares.
  */
 export const HOLIDAY: PuzzlePack = {

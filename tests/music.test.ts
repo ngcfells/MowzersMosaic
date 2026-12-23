@@ -64,7 +64,7 @@ describe('music catalog', () => {
   });
 
 
-  it('queues holiday tracks only while Holiday 2026 Theming is on', () => {
+  it('queues holiday tracks only while the holiday theme is on', () => {
     const checked = ['le-croissant', 'merry-christmas', 'ding-dong'];
     // The theme on: holiday music only, or both with normal music switched on.
     expect(musicQueue(checked, true, false)).toEqual(['merry-christmas', 'ding-dong']);

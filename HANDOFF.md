@@ -30,11 +30,23 @@
   other payment methods. If a reviewer objects, take the webpage link out of the store build and keep Instagram.
 - **Suggested, not decided:** target audience 13 and up (younger brings in the Families rules).
 
-## Latest on 2026-12-22: normal, holiday, or both animations (owner)
+## Latest on 2026-12-22: a hint takes at most half of the room (owner's screenshot)
 
-- "Play normal animations too" under Holiday 2026 Theming (`everydayEffects`, off at first, shown only with the theme on).
-  Both on: `HOLIDAY_SHARE` (a third) of new puzzles and wins are the holiday's, the rest the player's own choice, whose
-  menus come back. `chooseWinEffect`, `chooseShuffleEffect` and `onlyHolidayEffects` in settings.ts. None stays None.
+- The hint panel and the board share the room between the two bars (`.hint-panel` in `layout.css`): what the hint needs, at
+  most half. Longer words scroll in `#hint-copy`, fading at the bottom while there is more; the buttons stay in sight.
+- The board is refitted before the hinted squares are brought into view, and the clues the hint names are brought in too.
+
+## Latest on 2026-12-22: one switch and one box for a holiday theme (owner)
+
+- **Holiday 2026 Theme and Music** (`holidayTheme`) adds festive colors, music and animations to the everyday ones. Under
+  it, only while it is on, the box **Play only this theme's music and animations** (`themeOnly`, unchecked at first)
+  leaves the everyday ones out. It replaced a switch for animations and one for music (`everydayEffects`,
+  `everydayMusic`), which stood in two sections.
+- Not only the theme: `HOLIDAY_SHARE` (a third) of new puzzles and wins are the holiday's and the rest the player's own
+  choice (None stays None); the music takes both lists, and starts on a holiday track when the theme is switched on.
+- **Meant to grow** (owner: St Patrick's, Easter, Valentine's): `themeOnly` is one setting for whichever theme is on. When a
+  second theme comes, `holidayTheme` becomes the name of the theme that is on; colors (`HOLIDAY_2026_THEME`), tracks
+  (`holiday` on a track), effects (`sleigh`, `holiday`) and the pack (`HOLIDAY_PACKS`) are what a theme brings.
 - How to play opens with a note that no board needs a guess (the owner's pick of words).
 
 ## Latest on 2026-12-22: loose tiles too small after a win (owner's screenshot)

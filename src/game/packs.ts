@@ -41,7 +41,7 @@ export const PUZZLE_PACKS: readonly PuzzlePack[] = [
   CATS,
 ];
 
-/** Packs that show only while Holiday 2026 Theming is on. */
+/** Packs that show only while the holiday theme is on. */
 export const HOLIDAY_PACKS: readonly PuzzlePack[] = [HOLIDAY];
 
 /** Every pack, shown or not: saved games and progress may name any of them. */

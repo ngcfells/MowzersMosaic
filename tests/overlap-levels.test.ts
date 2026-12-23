@@ -132,6 +132,8 @@ describe('a player who follows only hints', () => {
         const hint = findNextHint(game);
         expect(hint, 'a hint is always available on a solvable board').not.toBeNull();
         if (hint!.kind === 'overlap') kinds += 1;
+        // It never speaks of no squares at all.
+        expect(hint!.text).not.toMatch(/\b0 (more|unknown|squares)/);
         const filled = hint!.filledCells ? new Set(hint!.filledCells) : null;
         for (const cell of hint!.cells) {
           const wantFilled = filled ? filled.has(cell) : hint!.value === 1;

@@ -563,6 +563,47 @@ test('a hint uses a what-if step when no block alone proves a square', async ({ 
   expect(after.clues).toEqual(before.clues);
 });
 
+test('a long hint takes no more than half of the room, and scrolls', { tag: '@phone' }, async ({ page }) => {
+  await openGame(page);
+  await page.locator('#hint-button').click();
+  await expect(page.locator('#hint-panel')).toBeVisible();
+  const measure = () =>
+    page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      const copy = document.querySelector<HTMLElement>('#hint-copy')!;
+      return {
+        hint: box('#hint-panel').height,
+        board: box('.game-card').height,
+        buttons: box('#hint-close-button').bottom <= box('#hint-panel').bottom && box('#hint-close-button').height > 20,
+        scrolls: copy.scrollHeight > copy.clientHeight + 1,
+        more: copy.classList.contains('has-more'),
+        reach: copy.tabIndex,
+        bar: box('.toolbar').bottom <= window.innerHeight,
+      };
+    });
+  // A short one takes only what it needs.
+  const short = await measure();
+  expect(short.hint).toBeLessThanOrEqual(short.board);
+  expect(short.scrolls).toBe(false);
+  // A long one stops at half, keeps its buttons in sight and scrolls.
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.locator('#hint-text').evaluate((text) => {
+    text.textContent = 'Compare row 7, column 2 (a 6) with row 7, column 4 (a 4). They have one square between them. '.repeat(6);
+  });
+  await page.locator('#hint-copy').evaluate((copy) => copy.dispatchEvent(new Event('scroll')));
+  await page.waitForTimeout(200);
+  const long = await measure();
+  expect(long.scrolls).toBe(true);
+  expect(long.more).toBe(true);
+  expect(long.reach).toBe(0);
+  expect(long.buttons).toBe(true);
+  expect(long.bar).toBe(true);
+  expect(long.hint).toBeLessThanOrEqual(long.board);
+  await page.locator('#hint-copy').evaluate((copy) => copy.scrollTo(0, 9999));
+  await page.waitForTimeout(100);
+  expect((await measure()).more).toBe(false);
+});
+
 test('a hint keeps its square above the explanation', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
@@ -1196,7 +1237,7 @@ test('puzzle packs hide their pictures, play in order and reveal each one when s
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
   await expect(page.locator('#packs-dialog')).toBeVisible();
-  // The tests start with Holiday 2026 Theming off: only the everyday packs show.
+  // The tests start with the holiday theme off: only the everyday packs show.
   await expect(page.locator('#pack-list [data-pack]')).toHaveCount(11);
   await expect(page.locator('#pack-list [data-pack="holiday"]')).toHaveCount(0);
   await page.locator('#pack-list [data-pack="nature"]').click();
@@ -1255,7 +1296,7 @@ test('the menu: Restart first once a board is partly played, Share above Credits
   expect(first).toBe('restart-puzzle-button');
 });
 
-test('the Holiday pack shows first while Holiday 2026 Theming is on', async ({ page }) => {
+test('the Holiday pack shows first while the holiday theme is on', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
   await openAllSettingsSections(page);
@@ -2146,7 +2187,7 @@ test('the tile icon opens About, with a note, Exit game and Close', async ({ pag
   await expect(about).toBeFocused();
 });
 
-test('Holiday 2026 Theming turns on colors, music and holiday effects together', async ({
+test('the holiday theme adds colors, music and animations together', async ({
   page,
 }) => {
   await openGame(page);
@@ -2160,6 +2201,12 @@ test('Holiday 2026 Theming turns on colors, music and holiday effects together',
 
   await toggle.click();
   await expect(toggle).toBeChecked();
+  // Beside the everyday music and animations, until only the theme's own are asked for.
+  await expect(tracks).toHaveCount(14);
+  await expect(page.locator('#win-effect')).toBeEnabled();
+  const only = page.locator('#theme-only-toggle');
+  await expect(only).not.toBeChecked();
+  await only.click();
   await expect(tracks).toHaveCount(7);
   await expect(page.locator('#music-track')).toContainText('Merry Christmas');
   await expect(page.locator('#win-effect')).toHaveValue('holiday');
@@ -2191,21 +2238,19 @@ test('Holiday 2026 Theming turns on colors, music and holiday effects together',
   await expect(page.locator('#credits-dialog')).toContainText('March of The Elves');
 });
 
-test('with the holiday theme, normal animations can play too', { tag: '@phone' }, async ({ page }) => {
+test('with the holiday theme, everyday animations play too unless only the theme is asked for', { tag: '@phone' }, async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
   await openAllSettingsSections(page);
-  const row = page.locator('#everyday-effects-row');
-  const toggle = page.locator('#everyday-effects-toggle');
+  const row = page.locator('#theme-only-row');
+  const only = page.locator('#theme-only-toggle');
   await expect(row).toBeHidden();
   await page.locator('#shuffle-effect').selectOption('perch');
   await page.locator('#win-effect').selectOption('stamp');
   await page.locator('#holiday-theme-toggle').click();
   await expect(row).toBeVisible();
-  await expect(toggle).not.toBeChecked();
-  await expect(page.locator('#shuffle-effect')).toBeDisabled();
-  // Both: the player chooses the normal ones again, and the holiday look stays.
-  await toggle.click();
+  // Both: the player's own choices stay, beside the holiday look.
+  await expect(only).not.toBeChecked();
   await expect(page.locator('#shuffle-effect')).toBeEnabled();
   await expect(page.locator('#shuffle-effect')).toHaveValue('perch');
   await expect(page.locator('#win-effect')).toHaveValue('stamp');
@@ -2224,11 +2269,17 @@ test('with the holiday theme, normal animations can play too', { tag: '@phone' }
   };
   expect(await play(0.1)).toBe(2);
   expect(await play(0.6)).toBe(0);
-  // Remembered after a reload.
+  // Only the theme: always the sleigh, and remembered after a reload.
+  await page.locator('#settings-button').click();
+  await openAllSettingsSections(page);
+  await only.click();
+  await expect(page.locator('#shuffle-effect')).toBeDisabled();
+  await page.getByRole('button', { name: 'Done' }).click();
+  expect(await play(0.6)).toBe(2);
   await page.reload();
   await page.locator('#settings-button').click();
   await openAllSettingsSections(page);
-  await expect(toggle).toBeChecked();
+  await expect(only).toBeChecked();
 });
 
 test('a holiday sleigh drops presents on the board through the snow', async ({ page }) => {
@@ -2263,7 +2314,7 @@ test('under the sea for the holidays: presents on the board and a coral tree for
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
-  // The sleigh turns Holiday 2026 Theming on, with its holiday win.
+  // Choosing the sleigh turns the holiday theme on, with its holiday win, and nothing else.
   await page.locator('#shuffle-effect').selectOption('sleigh');
   await page.getByRole('button', { name: 'Done' }).click();
 

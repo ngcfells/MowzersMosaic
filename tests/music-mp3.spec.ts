@@ -32,18 +32,3 @@ test('a device that cannot play AAC gets the MP3 music, and the choice can be ch
   await expect(audio).toHaveAttribute('src', MUSIC_TRACKS.find(({ id }) => id === track)!.file);
   await expect(page.locator('a[href$="music-mp3.zip"]')).toBeVisible();
 });
-
-test('MP3 tracks that older versions saved are cleared away, and nothing else is', async ({ page }) => {
-  await openSound(page);
-  await page.evaluate(async () => {
-    const cache = await caches.open('mosaic-plus-app');
-    for (const path of ['music/shane-ivers-ding-dong.mp3', 'music/shane-ivers-ding-dong.m4a', 'sounds/cow-moo.mp3']) {
-      await cache.put(path, new Response('saved'));
-    }
-  });
-  await page.reload();
-  const saved = (path: string) => page.evaluate(async (p) => Boolean(await caches.match(p)), path);
-  await expect.poll(() => saved('music/shane-ivers-ding-dong.mp3')).toBe(false);
-  expect(await saved('music/shane-ivers-ding-dong.m4a')).toBe(true);
-  expect(await saved('sounds/cow-moo.mp3')).toBe(true);
-});

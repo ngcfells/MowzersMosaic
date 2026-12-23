@@ -73,7 +73,6 @@ test('music settings show every track, save choices and protect the last track',
 }) => {
   await openMusicSettings(page);
   await page.locator('#holiday-theme-toggle').check();
-  await page.locator('#everyday-music-toggle').check();
   await expect(page.locator('.music-choice:visible')).toHaveCount(MUSIC_TRACKS.length);
   await expect(page.locator('#music-track option')).toHaveCount(MUSIC_TRACKS.length);
   const defaultTrack = await page.locator('#music-track').inputValue();
@@ -121,10 +120,10 @@ test('music settings show every track, save choices and protect the last track',
   await expect(page.locator('#music-toggle')).not.toBeChecked();
 });
 
-test('holiday music needs the holiday theme, and normal music joins it only when asked', async ({ page }) => {
+test('holiday music needs the holiday theme, and plays beside the everyday tracks unless told otherwise', async ({ page }) => {
   await openMusicSettings(page);
   const holiday = page.locator('#holiday-theme-toggle');
-  const both = page.locator('#everyday-music-toggle');
+  const only = page.locator('#theme-only-toggle');
   const ids = () =>
     page.locator('#music-track option').evaluateAll((options) => options.map((each) => (each as HTMLOptionElement).value));
   const choices = () =>
@@ -136,34 +135,31 @@ test('holiday music needs the holiday theme, and normal music joins it only when
     expect(files).toContain(await page.locator('#music-audio').getAttribute('src'));
   };
 
-  // Theme off: everyday music only, and no switch to mix them.
+  // Theme off: everyday music only, and no box about the theme.
   await page.locator('#music-toggle').check();
   await expect(holiday).not.toBeChecked();
-  await expect(both).toBeHidden();
+  await expect(only).toBeHidden();
   await playing(EVERYDAY_TRACK_IDS);
 
-  // Theme on: holiday music only, until normal music is switched on.
+  // Theme on: both, starting with a holiday track.
   await holiday.check();
-  await expect(both).toBeVisible();
-  await expect(both).not.toBeChecked();
-  await playing(HOLIDAY_TRACK_IDS);
-  const before = await page.locator('#music-audio').getAttribute('src');
-  await both.check();
-  await playing(MUSIC_TRACKS.map((track) => track.id));
-  // The holiday track that was on carries on.
-  expect(await page.locator('#music-audio').getAttribute('src')).toBe(before);
+  await expect(only).toBeVisible();
+  await expect(only).not.toBeChecked();
+  await playing(MUSIC_TRACKS.map((each) => each.id));
+  const holidayFiles = MUSIC_TRACKS.filter((each) => each.holiday).map((each) => each.file);
+  const started = await page.locator('#music-audio').getAttribute('src');
+  expect(holidayFiles).toContain(started);
 
-  await page.reload();
-  await openMusicSettings(page);
-  await expect(both).toBeChecked();
-  await playing(MUSIC_TRACKS.map((track) => track.id));
-  await both.uncheck();
+  // Only the theme: holiday music alone, and the track that was on carries on.
+  await only.check();
   await playing(HOLIDAY_TRACK_IDS);
+  expect(await page.locator('#music-audio').getAttribute('src')).toBe(started);
+  await only.uncheck();
+  await playing(MUSIC_TRACKS.map((each) => each.id));
 
   // Theme off again: no holiday music.
-  await both.check();
   await holiday.uncheck();
-  await expect(both).toBeHidden();
+  await expect(only).toBeHidden();
   await playing(EVERYDAY_TRACK_IDS);
 });
 

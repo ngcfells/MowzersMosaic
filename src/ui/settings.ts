@@ -120,17 +120,17 @@ export function pickRandomShuffleEffect(
 /** How often the holiday animation comes up when the everyday ones play too: often enough to feel like the holidays. */
 export const HOLIDAY_SHARE = 1 / 3;
 
-/** Holiday 2026 Theming on, with nothing but holiday animations. */
-export const onlyHolidayEffects = (settings: Pick<Settings, 'holidayTheme' | 'everydayEffects'>): boolean =>
-  settings.holidayTheme && !settings.everydayEffects;
+/** The holiday theme on, with nothing but holiday animations. */
+export const onlyHolidayEffects = (settings: Pick<Settings, 'holidayTheme' | 'themeOnly'>): boolean =>
+  settings.holidayTheme && settings.themeOnly;
 
 /**
- * What to play from the player's own choice and the two holiday switches: that choice; the holiday animation alone; or,
- * with both switches on, the holiday one now and then among the player's own (owner, 2026-12-22). A choice of None
+ * What to play from the player's own choice and the holiday theme: that choice; the holiday animation alone; or,
+ * unless the theme is to play only its own, the holiday one now and then among the player's own (owner, 2026-12-22). A choice of None
  * stays None unless only holiday animations play.
  */
 function withHoliday<T extends string, H extends string>(
-  settings: Pick<Settings, 'holidayTheme' | 'everydayEffects'>,
+  settings: Pick<Settings, 'holidayTheme' | 'themeOnly'>,
   own: T,
   holiday: H,
   random: () => number,
@@ -142,7 +142,7 @@ function withHoliday<T extends string, H extends string>(
 
 /** The effect for a win; 'random' is already settled. */
 export function chooseWinEffect(
-  settings: Pick<Settings, 'holidayTheme' | 'everydayEffects' | 'winEffect'>,
+  settings: Pick<Settings, 'holidayTheme' | 'themeOnly' | 'winEffect'>,
   random: () => number = Math.random,
 ): Exclude<WinEffect, 'random'> {
   const effect = withHoliday(settings, settings.winEffect, 'holiday', random);
@@ -151,7 +151,7 @@ export function chooseWinEffect(
 
 /** The animation for a new puzzle; 'random' is already settled. */
 export function chooseShuffleEffect(
-  settings: Pick<Settings, 'holidayTheme' | 'everydayEffects' | 'shuffleEffect'>,
+  settings: Pick<Settings, 'holidayTheme' | 'themeOnly' | 'shuffleEffect'>,
   includeBoardGames: boolean,
   random: () => number = Math.random,
 ): Exclude<ShuffleEffect, 'random'> {
@@ -236,10 +236,8 @@ export interface Settings {
   musicTracks: string[];
   /** Turns on the Holiday 2026 palette, Christmas tracks and holiday effects. */
   holidayTheme: boolean;
-  /** With Holiday 2026 Theming on, play the everyday animations too, not only the holiday ones. */
-  everydayEffects: boolean;
-  /** With Holiday 2026 Theming on, play the everyday tracks too, not only the holiday ones. */
-  everydayMusic: boolean;
+  /** With a holiday theme on: only its own music and animations, none of the everyday ones. For every such theme. */
+  themeOnly: boolean;
   musicMode: MusicMode;
   /** Play the MP3 files from the web, for a device that cannot play the app's AAC ones. */
   musicMp3: boolean;
@@ -318,8 +316,7 @@ export function defaultSettings(random: () => number = Math.random): Settings {
       DEFAULT_MUSIC_TRACK_ID,
     musicTracks: [...DEFAULT_MUSIC_TRACK_IDS],
     holidayTheme: true,
-    everydayEffects: false,
-    everydayMusic: false,
+    themeOnly: false,
     musicMode: DEFAULT_MUSIC_MODE,
     musicMp3: false,
     musicVolume: 0.26,
@@ -391,10 +388,11 @@ export function sanitizeSettings(input: unknown): Settings {
     checkedTracks = normalizeMusicTrackIds([...checkedTracks, ...EVERYDAY_TRACK_IDS]);
   }
   const musicTracks = checkedTracks;
-  const everydayMusic = raw.everydayMusic === true;
-  const playableTracks = musicQueue(musicTracks, holidayTheme, everydayMusic);
+  const themeOnly = raw.themeOnly === true;
+  const playableTracks = musicQueue(musicTracks, holidayTheme, !themeOnly);
   const musicTrack = normalizeMusicTrackId(
-    raw.musicTrack ?? pickRandomTrack(playableTracks)?.id,
+    // A first start with the holiday theme on opens with one of its tracks.
+    raw.musicTrack ?? pickRandomTrack(holidayTheme ? HOLIDAY_TRACK_IDS : playableTracks)?.id,
     playableTracks,
   );
 
@@ -420,8 +418,7 @@ export function sanitizeSettings(input: unknown): Settings {
     musicTrack,
     musicTracks,
     holidayTheme,
-    everydayEffects: raw.everydayEffects === true,
-    everydayMusic,
+    themeOnly,
     musicMode: normalizeMusicMode(raw.musicMode),
     musicMp3: raw.musicMp3 === true,
     musicVolume: clampVolume(raw.musicVolume, defaults.musicVolume),

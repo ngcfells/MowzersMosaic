@@ -72,17 +72,20 @@ function explainOverlap(game: GameState, step: OverlapStep): HintText {
     step.tier === 2
       ? 'They have one square between them, but their blocks still overlap in a strip.'
       : 'Their blocks overlap.';
-  const clearText =
-    theirs > 0
-      ? `, and the ${theirs === 1 ? 'square' : `${theirs} squares`} only the second clue touches must be clear`
-      : '';
+  const theirSquares = `the ${theirs === 1 ? 'square' : `${theirs} squares`} only the second clue touches must be clear`;
+  // When the first clue has no squares of its own, both need the same count from the squares they share.
+  const reason =
+    own === 0
+      ? 'After the squares you have marked, both clues need the same number of filled squares, ' +
+        `and the second touches every unknown square of the first. So ${theirSquares}.`
+      : `After the squares you have marked, the first clue needs ${own} more filled ${squareWord(own)} than the second, ` +
+        `and it has exactly ${own} unknown ${squareWord(own)} that the second does not touch. ` +
+        `So ${own === 1 ? 'that square' : `those ${own} squares`} must be filled${theirs > 0 ? `, and ${theirSquares}` : ''}.`;
   const text =
     `Compare row ${first.row}, column ${first.column} (${article(clueFirst)} ${clueFirst}) with ` +
     `row ${second.row}, column ${second.column} (${article(clueSecond)} ${clueSecond}). ${gap} ` +
     `${step.shared.length} unknown ${squareWord(step.shared.length)} ${step.shared.length === 1 ? 'is' : 'are'} in both. ` +
-    `After the squares you have marked, the first clue needs ${own} more filled ${squareWord(own)} than the second, ` +
-    `and it has exactly ${own} unknown ${squareWord(own)} that the second does not touch. ` +
-    `So ${own === 1 ? 'that square' : `those ${own} squares`} must be filled${clearText}.`;
+    reason;
   const cells = [...step.filled, ...step.clear].sort((x, y) => x - y);
   return {
     title: `Row ${first.row}, column ${first.column} and row ${second.row}, column ${second.column} together`,

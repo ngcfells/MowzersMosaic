@@ -538,15 +538,15 @@ test('the cat-coat theme presets have no WCAG A/AA axe issues', async ({ page })
   }
 });
 
-test('Holiday 2026 Theming has no WCAG A/AA axe issues', async ({ page }) => {
+test('the holiday theme has no WCAG A/AA axe issues', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-theme-title');
   await page.locator('#holiday-theme-toggle').check();
-  await expect(page.locator('#everyday-effects-toggle')).toBeVisible();
-  await expectNoAxeViolations(page, 'settings with Holiday 2026 Theming');
+  await expect(page.locator('#theme-only-toggle')).toBeVisible();
+  await expectNoAxeViolations(page, 'settings with the holiday theme');
   await page.getByRole('button', { name: 'Done' }).click();
-  await expectNoAxeViolations(page, 'game with Holiday 2026 Theming');
+  await expectNoAxeViolations(page, 'game with the holiday theme');
 });
 
 test('status changes do not move the board at 320px with 200 percent text', async ({ page }) => {

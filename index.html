@@ -214,7 +214,7 @@
         </section>
 
         <section id="hint-panel" class="hint-panel" aria-labelledby="hint-title" hidden>
-          <div class="hint-copy">
+          <div id="hint-copy" class="hint-copy">
             <h2 id="hint-title" class="hint-title">Hint</h2>
             <p id="hint-text" class="hint-text"></p>
             <p id="hint-left" class="field-help"></p>
@@ -455,7 +455,7 @@
             <p class="field-help">
               Plays whenever a board is replaced: New puzzle, Start puzzle, the daily and Play Again.
               Each animation has several variants, and never shows the same one twice in a row.
-              Holiday 2026 Theming uses the sleigh, on its own or among these. Reduce Motion/Animations turns the
+              Holiday 2026 Theme and Music adds the sleigh. Reduce Motion/Animations turns the
               animation off.
             </p>
           </div>
@@ -564,10 +564,9 @@
           </p>
           <label class="switch-row" for="holiday-theme-toggle">
             <span class="switch-copy">
-              <span class="switch-title">Holiday 2026 Theming</span>
+              <span class="switch-title">Holiday 2026 Theme and Music</span>
               <span id="holiday-theme-help" class="switch-help">
-                Turns on festive colors, Christmas music, the holiday win effect and the sleigh
-                new-puzzle animation.
+                Adds festive colors, music, and animations.
               </span>
             </span>
             <input
@@ -577,23 +576,12 @@
               aria-describedby="holiday-theme-help"
             />
           </label>
-          <label id="everyday-effects-row" class="switch-row" for="everyday-effects-toggle" hidden>
-            <span class="switch-copy">
-              <span class="switch-title">Play normal animations too</span>
-              <span id="everyday-effects-help" class="switch-help">
-                Off: only holiday animations play. On: holiday and normal animations both play, for new
-                puzzles and wins.
-              </span>
-            </span>
-            <input
-              id="everyday-effects-toggle"
-              type="checkbox"
-              role="switch"
-              aria-describedby="everyday-effects-help"
-            />
+          <label id="theme-only-row" class="custom-choice theme-only" for="theme-only-toggle" hidden>
+            <input id="theme-only-toggle" type="checkbox" />
+            <span>Play only this theme’s music and animations</span>
           </label>
           <p id="holiday-theme-note" class="field-help" hidden>
-            Holiday colors are on. Turn off Holiday 2026 Theming to choose a theme.
+            Holiday colors are on. Turn off Holiday 2026 Theme and Music to choose other colors.
           </p>
           <div id="preset-strip" class="preset-strip" role="group" aria-label="Theme presets"></div>
           <button id="customize-theme-button" class="button secondary wide" type="button">
@@ -613,27 +601,11 @@
               </span>
               <span class="switch-help">
                 Light acoustic and jazz tracks by Shane Ivers. Christmas tracks play only while
-                Holiday 2026 Theming is on. Off by default. The music note in the top bar turns
-                music on or off at any time.
+                Holiday 2026 Theme and Music is on. Off by default. The music note in the top bar
+                turns music on or off at any time.
               </span>
             </span>
             <input id="music-toggle" type="checkbox" role="switch" />
-          </label>
-
-          <label id="everyday-music-row" class="switch-row" for="everyday-music-toggle" hidden>
-            <span class="switch-copy">
-              <span class="switch-title">Play normal music too</span>
-              <span id="everyday-music-help" class="switch-help">
-                Holiday 2026 Theming is on. Off: only holiday music plays. On: holiday and normal
-                music both play.
-              </span>
-            </span>
-            <input
-              id="everyday-music-toggle"
-              type="checkbox"
-              role="switch"
-              aria-describedby="everyday-music-help"
-            />
           </label>
 
           <div class="field volume-field">
@@ -1339,9 +1311,9 @@
           </p>
           <p>
             Each new puzzle animation and win effect has several variants, and Random lets the game pick one.
-            <strong>Holiday 2026 Theming</strong>, under Colors and theme, turns on the festive colors,
-            Christmas tracks and holiday effects together; <strong>Play normal animations too</strong> and
-            <strong>Play normal music too</strong> mix the everyday ones back in.
+            <strong>Holiday 2026 Theme and Music</strong>, under Colors and theme, adds festive colors, music
+            and animations to the everyday ones. Check
+            <strong>Play only this theme’s music and animations</strong> to hear and see nothing else.
           </p>
           <p>
             Tile marks are off by default; turn them on for a dot on filled squares and an × on clear

@@ -14,7 +14,7 @@ export interface MusicTrack {
   sourceUrl: string;
   license: string;
   licenseUrl: string;
-  /** A Christmas track: in the queue only while Holiday 2026 Theming is on. */
+  /** A Christmas track: in the queue only while the holiday theme is on. */
   holiday: boolean;
 }
 
@@ -78,7 +78,7 @@ export function isHolidayTrack(id: string): boolean {
 }
 
 /**
- * Whether a track may play at all: holiday tracks only while Holiday 2026 Theming is on, and
+ * Whether a track may play at all: holiday tracks only while the holiday theme is on, and
  * everyday tracks while it is off, or on with `everydayToo`.
  */
 export function canPlayTrack(id: string, holidayTheme: boolean, everydayToo: boolean): boolean {

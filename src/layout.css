@@ -351,9 +351,21 @@ main {
   margin: auto;
 }
 
-.hint-panel,
 .check-status {
   flex: none;
+}
+
+/* The hint and the board share the room between the top and the bottom bar: the hint takes what it needs, but never more
+   than half (owner, 2026-12-22), so the squares it speaks of stay in sight. Longer words scroll inside it. */
+.hint-panel {
+  /* A little under one share, for its own padding, which comes on top. */
+  flex: 0.85 1 0;
+  min-height: 0;
+  max-height: max-content;
+}
+
+.game-card:has(~ .hint-panel:not([hidden])) {
+  flex-basis: 0;
 }
 
 .toolbar {
