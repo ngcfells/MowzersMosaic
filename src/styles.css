@@ -1754,11 +1754,6 @@ output {
   background: var(--wash);
 }
 
-.preset-strip.is-disabled .preset-button {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 .preset-button[aria-pressed='true'] {
   border-color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);
@@ -2328,6 +2323,14 @@ input[type='color']::-moz-color-swatch {
   margin: 2px 0 0;
   accent-color: var(--accent);
   cursor: pointer;
+}
+
+.theme-own {
+  margin: 14px 0 8px;
+}
+
+#customize-theme-button {
+  margin-top: 14px;
 }
 
 /* The seasonal themes, and over them whether the standard music and animations play too. */

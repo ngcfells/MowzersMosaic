@@ -7,9 +7,10 @@
 import type { SoundCue } from '../../audio/engine';
 import { clamp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { CAT_FACES, catCoat } from '../../ui/pets';
+import { CAT_FACES, catCoat, type SitPose } from '../../ui/pets';
 import { animate, burst, fixedBox, showWords } from '../../ui/scenes';
 import type { Size } from '../../ui/sweep';
+import { bowFiddle, fiddler } from './fiddle';
 import { COIN_SVG, POT_SVG } from './gold';
 import { GREEN_HAT } from './hats';
 import { dressedCat, openScene } from '../../ui/season-kit';
@@ -146,17 +147,8 @@ export const shamrock = (fill: string) => {
   );
 };
 
-/** The fiddle under the chin, and the paw with the bow (`jig-bow`). Drawn over the sitting cat, 50 x 64. */
-function fiddle(paint: number): string {
-  const coat = catCoat(paint);
-  const arm = (d: string) => `<path d="${d}" fill="none" stroke="${coat.line}" stroke-width="7" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${coat.fur}" stroke-width="4.6" stroke-linecap="round"/>`;
-  return (
-    `${arm('M36 40 C44 42 49 39 51 35')}` +
-    '<g transform="translate(25 35.5) rotate(-12)" stroke="#3d1d0a" stroke-linejoin="round"><path d="M12 -1.5 H31 L34 -3 V3 L31 1.5 H12 Z" fill="#2b1a10" stroke-width="1"/>' +
-    '<path d="M-9 0 C-9 -7 -2 -7.5 1 -4.5 C4 -7 13 -6 13 0 C13 6 4 7 1 4.5 C-2 7.5 -9 7 -9 0 Z" fill="#b5602a" stroke-width="1.6"/><path d="M-6 0 H30" stroke="#f4e3c0" stroke-width="0.9"/><path d="M2 -2.8 V2.8" stroke-width="1.6"/></g>' +
-    `<g class="jig-bow">${arm('M14 41 C15 46 21 47 25 44')}<path d="M9 47 L42 24" stroke="#3d1d0a" stroke-width="2.2" stroke-linecap="round"/><path d="M11 48.5 L43 26" stroke="#fbf3df" stroke-width="1"/></g>`
-  );
-}
+/** The fiddle (fiddle.ts): the bow and the paw on it are the group `jig-bow`, the arm that moves it `jig-arm`. */
+const FIDDLE = { wood: '#b5602a', edge: '#3d1d0a', bow: 'jig-bow', arm: 'jig-arm' } as const;
 
 export function playJig(ctx: CelebrationContext, random: Random = Math.random): void {
   openScene(ctx, 'is-jig', JIG_MS, (scene, view, floor) => {
@@ -175,21 +167,22 @@ export function playJig(ctx: CelebrationContext, random: Random = Math.random): 
       animate(leaf, [{ transform: 'translate(0, -30px) rotate(0deg)', opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 1, offset: 0.86 }, { transform: `translate(${drift.toFixed(0)}px, ${(floor + 8).toFixed(0)}px) rotate(${turn.toFixed(0)}deg)`, opacity: 0 }], 500 + random() * 3400, 2800 + random() * 900);
     }
     const paint = Math.floor(random() * CAT_FACES.length);
-    const put = (x: number, coat: number, extra: string, at: number) => {
+    const put = (x: number, coat: number, extra: string, at: number, pose?: SitPose) => {
       const cat = fixedBox('jig-cat', x, floor - height / 2 + 1, height * CAT_ASPECT, height);
       const body = document.createElement('div');
       body.className = 'jig-body';
-      body.innerHTML = dressedCat(coat, extra);
+      body.innerHTML = dressedCat(coat, extra, 'happy', 'up', pose);
       cat.append(body);
       scene.append(cat);
       animate(cat, [{ transform: 'translateY(125%)' }, { transform: 'none' }], at, 500, 'ease-out');
       return body;
     };
-    const player = put(plan.fiddler, paint, GREEN_HAT + fiddle(paint), 200);
+    // The fiddler's front legs are its arms: one paw on the neck of the fiddle, one on the bow.
+    const playing = fiddler(catCoat(paint), FIDDLE);
+    const player = put(plan.fiddler, paint, GREEN_HAT + playing.over, 200, playing.pose);
     const beats = Math.floor((JIG_MS - 1200) / JIG_BEAT);
     animate(player, [{ rotate: '-3deg' }, { rotate: '3deg' }, { rotate: '-3deg' }], 700, JIG_BEAT * 2, 'ease-in-out', Math.ceil(beats / 2));
-    const bow = player.querySelector('.jig-bow');
-    if (bow) animate(bow, [{ transform: 'translate(-4px, 3px)' }, { transform: 'translate(5px, -3.500px)' }, { transform: 'translate(-4px, 3px)' }], 700, JIG_BEAT, 'ease-in-out', beats);
+    bowFiddle(player, FIDDLE, 700, JIG_BEAT, beats);
     for (const [index, { x, way }] of plan.dancers.entries()) {
       const dancer = put(x, paint + 2 + index * 2, GREEN_HAT, 350 + index * 120);
       const up = `${(-hop).toFixed(1)}px`;

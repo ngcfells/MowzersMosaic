@@ -7,7 +7,7 @@
 import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { CAT_FACES, catSideSvg } from '../../ui/pets';
+import { CAT_FACES, catCoat, catHold, catSideSvg, type FaceCoat, type SitPose } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
 import {
   GOING_MS, MOST_TILES, PLAN_MS, SITTING, WORDS_Y, boardOf, byTime, crossingPlan, dressedCat, firework, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, seaHat, stand, svg, trot,
@@ -76,13 +76,20 @@ const ROCKET = svg('0 0 30 80', '<path d="M15 44 V80" stroke="#8a5f36" stroke-wi
 /** A tall hat with red and white stripes and a blue band. */
 export const STRIPED_HAT =
   '<g stroke="#141b33" stroke-width="1.5" stroke-linejoin="round"><path d="M15 10 L13.5 -12 C20 -14 30 -14 36.5 -12 L35 10 Z" fill="#fff8ea"/><path d="M17.5 -13 L18.5 10 H22 L21.5 -13.5 Z M28.5 -13.5 L28 10 H31.5 L32.5 -13 Z" fill="#d1353c" stroke="none"/><path d="M14.8 2 C21 4.5 29 4.5 35.2 2 L35 10 H15 Z" fill="#2c4a9a"/><path d="M8.5 9 C17 13 33 13 41.5 9 C41.5 13.5 33 15.5 25 15.5 C17 15.5 8.5 13.5 8.5 9 Z" fill="#2c4a9a"/></g><path d="M20 7 h0.1 M25 7.6 h0.1 M30 7 h0.1" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>';
-const SPARKLER = '<path d="M40 38 L52 18" stroke="#6b6f78" stroke-width="1.8" stroke-linecap="round"/><g class="sparkler-star"><path d="M54 2 L55.5 11 L63 6 L58.5 14 L67 16 L58.5 18.5 L62 27 L55 21 L53 30 L51 21 L43 25 L48.5 17.5 L41 14 L49.5 12.5 L46 4 L52 10.5 Z" fill="#fff2b0" stroke="#ffb53d" stroke-width="1.2" stroke-linejoin="round"/></g>';
+/** A sparkler held up in one front paw. The other front leg stays on the ground. */
+const SPARKLER = (coat: FaceCoat) =>
+  catHold(
+    coat,
+    '<path d="M39.4 39 L52 18" stroke="#6b6f78" stroke-width="1.8" stroke-linecap="round"/><g class="sparkler-star"><path d="M54 2 L55.5 11 L63 6 L58.5 14 L67 16 L58.5 18.5 L62 27 L55 21 L53 30 L51 21 L43 25 L48.5 17.5 L41 14 L49.5 12.5 L46 4 L52 10.5 Z" fill="#fff2b0" stroke="#ffb53d" stroke-width="1.2" stroke-linejoin="round"/></g>',
+    [[1, [42.2, 34.2], [42.6, 43]]],
+  );
+const SPARKLER_POSE: SitPose = { front: 'left' };
 
 export function paradeSvg(paint: number): string {
   const wheel = (x: number) => `<g class="parade-wheel" style="transform-origin:${x}px 78px"><circle cx="${x}" cy="78" r="11" fill="#fff8ea" stroke="#141b33" stroke-width="2.4"/><path d="M${x - 11} 78 H${x + 11} M${x} 67 V89 M${x - 7.8} 70.2 L${x + 7.8} 85.8 M${x - 7.8} 85.8 L${x + 7.8} 70.2" stroke="#2c4a9a" stroke-width="2"/></g>`;
   return svg(
     '0 0 180 90',
-    `<svg x="24" y="-6" width="54" height="69" overflow="visible">${dressedCat(paint + 3, STRIPED_HAT + SPARKLER)}</svg>` +
+    `<svg x="24" y="-6" width="54" height="69" overflow="visible">${dressedCat(paint + 3, STRIPED_HAT + SPARKLER(catCoat(paint + 3)), 'happy', 'up', SPARKLER_POSE)}</svg>` +
       '<path d="M98 66 C110 62 116 58 124 56" fill="none" stroke="#141b33" stroke-width="3" stroke-linecap="round"/><path d="M6 46 H98 L94 70 H10 Z" fill="#d1353c" stroke="#141b33" stroke-width="2.4" stroke-linejoin="round"/><path d="M6 46 q11.5 14 23 0 q11.5 14 23 0 q11.5 14 23 0 q11.5 14 23 0" fill="#fff8ea" stroke="#141b33" stroke-width="1.8"/><path d="M12 46 q5.5 7 11 0 M35 46 q5.5 7 11 0 M58 46 q5.5 7 11 0 M81 46 q5.5 7 11 0" fill="#2c4a9a"/>' +
       wheel(26) + wheel(80) + `<svg x="98" y="40" width="82" height="49" overflow="visible">${catSideSvg(paint)}</svg>`,
   );
@@ -201,7 +208,7 @@ export function playPorch(ctx: CelebrationContext, random: Random = Math.random)
       scene.append(glow);
       const at = 1100 + index * 260;
       animate(glow, [{ opacity: 0 }, { opacity: 0.9 }], at, 500);
-      const cat = stand(scene, 'july-cat', x, foot, height * SITTING, height, dressedCat(paint + index, (index % 2 === 0 ? STRIPED_HAT : '') + SPARKLER));
+      const cat = stand(scene, 'july-cat', x, foot, height * SITTING, height, dressedCat(paint + index, (index % 2 === 0 ? STRIPED_HAT : '') + SPARKLER(catCoat(paint + index)), 'happy', 'up', SPARKLER_POSE));
       riseUp(cat, 300 + index * 140, 600, 0.3);
       animate(cat, [{ rotate: '0deg' }, { rotate: '4deg' }, { rotate: '-4deg' }, { rotate: '0deg' }], at, 1500, 'ease-in-out', 4);
       const star = cat.querySelector('.sparkler-star');

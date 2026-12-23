@@ -11,7 +11,7 @@ import { clamp, lerp } from '../math';
 import type { CelebrationContext } from './celebrations';
 import { claimNearest } from './flight';
 import { cheerPaths, placeFolk, seaOverView, type SeaActor, type SeaFolk } from './reef';
-import { catSitSvg } from './pets';
+import { catSitSvg, type SitPose } from './pets';
 import { animate, fixedBox, knockTile, showWords, suckTile, tileCopy, whenSheetOpens, type SceneStage } from './scenes';
 import type { Size } from './sweep';
 
@@ -352,9 +352,12 @@ export function firework(scene: HTMLElement, x: number, y: number, floor: number
   }
 }
 
-/** The sitting cat with something on or in front of it, 50 x 64. It may stand out of its box. */
-export const dressedCat = (paint: number, extra: string, mood: 'calm' | 'happy' | 'scared' = 'happy', ears: 'up' | 'flat' = 'up'): string =>
-  catSitSvg(paint, mood, ears).replace(/<\/svg>$/, `${extra}</svg>`);
+/**
+ * The sitting cat with something on or in front of it, 50 x 64. It may stand out of its box. One that holds something gets
+ * a `pose` without the front legs that hold it, and those legs as arms in `extra` (`catArm` in pets.ts): four limbs, never six.
+ */
+export const dressedCat = (paint: number, extra: string, mood: 'calm' | 'happy' | 'scared' = 'happy', ears: 'up' | 'flat' = 'up', pose?: SitPose): string =>
+  catSitSvg(paint, mood, ears, pose).replace(/<\/svg>$/, `${extra}</svg>`);
 /** Its width for a height of one. */
 export const SITTING = 50 / 64;
 
@@ -448,6 +451,17 @@ export const svg = (viewBox: string, body: string): string => `<svg viewBox="${v
 /** Walks a cat seen from the side: its legs, and a little up and down. */
 export function trot(box: Element, from: number, ms: number, step = 360): void {
   swing(box.querySelectorAll('.pet-leg'), from, ms, step);
+}
+
+/**
+ * Walks a sitting cat that has a `pose` (ui/pets.ts), as it sits: its hind paws, the `pet-foot` groups, come up in turn,
+ * one to a `step`, and the one that stands reaches down for the ground while the cat bobs.
+ */
+export function march(box: Element, from: number, ms: number, step = 420): void {
+  const [up, down] = [{ transform: 'translateY(-6px)' }, { transform: 'translateY(2.2px)' }];
+  for (const [index, foot] of [...box.querySelectorAll('.pet-foot')].entries()) {
+    animate(foot, [{ transform: 'none' }, index % 2 ? up : down, { transform: 'none' }, index % 2 ? down : up, { transform: 'none' }], from, step * 2, 'ease-in-out', Math.max(1, Math.ceil(ms / (step * 2))));
+  }
 }
 
 /* ---------- Under the sea, in every holiday ---------- */

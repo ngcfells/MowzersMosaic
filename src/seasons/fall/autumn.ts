@@ -7,10 +7,10 @@
 import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { CAT_FACES, catSideSvg } from '../../ui/pets';
+import { CAT_FACES, catArm, catCoat, catGrip, sitShoulder, type Spot } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
 import {
-  SITTING, WORDS_Y, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, stand, svg, swing, trot,
+  SITTING, WORDS_Y, crossingPlan, dressedCat, fall, march, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, stand, svg, swing,
   type Random, type ScenePlan,
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
@@ -31,10 +31,48 @@ export function planLeaves(stage: SceneStage, random: Random = Math.random, vari
   return crossingPlan(stage, random, variant, { aspect: RAKE_ASPECT, widest: 0.8, ms: 2600, every: 1900 }, ({ enterAt, exitAt }) => [0.2, 0.42, 0.64].map((share): SoundCue => ({ at: lerp(enterAt, exitAt, share), sound: 'gust' })), 0.42);
 }
 
+/**
+ * The rake in the sitting cat's own drawing (50 x 64). Its handle goes from over one hip, in front of the belly and well
+ * under the chin, down to the ground ahead, where the head stands on its tines. A paw holds it at each of two places.
+ */
+const RAKE_WAY = [0.965, 0.262] as const;
+const rakeAt = (far: number): Spot => [14 + RAKE_WAY[0] * far, 43 + RAKE_WAY[1] * far];
+const RAKE_PAWS = [rakeAt(0), rakeAt(25)] as const;
+/** The rake goes this far along its handle, to and fro. */
+const RAKE_STROKE = 2.6;
+
 const heapSpots: readonly [number, number, number, number][] = [[118, 60, 0, 20], [132, 50, 1, 60], [146, 58, 2, -30], [126, 40, 3, 100], [140, 36, 2, 10], [154, 46, 0, -70], [160, 62, 1, 40], [134, 62, 3, -10], [148, 28, 1, 150], [164, 52, 3, 80], [122, 50, 2, 200]];
+/**
+ * The cat sits up and rakes: both front paws are on the handle, and it has no front leg on the ground. Each arm is a
+ * `rake-arm` that turns at its shoulder, and the rake with the paws on it is the `rake-tool`.
+ */
 function rakeSvg(paint: number): string {
   const heap = heapSpots.map(([x, y, kind, turn]) => `<g transform="translate(${x - 14} ${y - 14}) rotate(${turn} 14 14)"><svg width="28" height="28" overflow="visible">${leaf(kind)}</svg></g>`).join('');
-  return svg('0 0 180 76', `<svg x="0" y="16" width="100" height="60" overflow="visible">${catSideSvg(paint)}</svg><path d="M78 40 L112 70" stroke="#3a2412" stroke-width="5" stroke-linecap="round"/><path d="M78 40 L112 70" stroke="#c89455" stroke-width="2.6" stroke-linecap="round"/><path d="M108 58 L106 75 M112 62 L112 76 M116 66 L119 76" stroke="#5b5f68" stroke-width="2.6" stroke-linecap="round"/><g class="leaf-heap">${heap}</g>`);
+  const coat = catCoat(paint);
+  const [top, neck] = [rakeAt(-9.5), rakeAt(47.4)];
+  const p = ([x, y]: Spot) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+  const elbows: readonly Spot[] = [[8.4, 39.6], [39.8, 42]];
+  const arm = (index: number, only: 'limb' | 'paw') => catArm(coat, sitShoulder(index ? 1 : -1), RAKE_PAWS[index]!, { elbow: elbows[index], only });
+  const limbs = [0, 1].map((index) => `<g class="rake-arm" style="transform-origin:${sitShoulder(index ? 1 : -1).join('px ')}px">${arm(index, 'limb')}</g>`).join('');
+  // The head: a fan of tines from the end of the handle, and the wire that holds them.
+  const head =
+    `<g transform="translate(${p(neck)}) rotate(15.2)" fill="none" stroke="#5b5f68" stroke-linecap="round"><path d="M0 0 L13.6 -7.4 M0 0 L15.2 -2.8 M0 0 L15.4 2 M0 0 L13.6 6.2" stroke-width="2.2"/><path d="M8 -4.4 Q10 -0.4 8 3.6" stroke-width="1.5"/></g>`;
+  const tool =
+    `<g class="rake-tool">${arm(0, 'paw')}${arm(1, 'paw')}<path d="M${p(top)} L${p(neck)}" stroke="#3a2412" stroke-width="5" stroke-linecap="round"/><path d="M${p(top)} L${p(neck)}" stroke="#c89455" stroke-width="2.6" stroke-linecap="round"/>` +
+    `${head}${[0, 1].map((index) => catGrip(coat, sitShoulder(index ? 1 : -1), RAKE_PAWS[index]!, { elbow: elbows[index] })).join('')}</g>`;
+  return svg('0 0 180 76', `<svg x="30" y="12" width="50" height="64" overflow="visible">${dressedCat(paint, limbs + tool, 'happy', 'up', { front: 'none' })}</svg><g class="leaf-heap">${heap}</g>`);
+}
+
+/** The rake goes to and fro along its handle, and each arm turns at its shoulder to stay with its paw. */
+function rake(box: Element, from: number, ms: number, times: number): void {
+  const ends = [-RAKE_STROKE, RAKE_STROKE];
+  const tool = box.querySelector('.rake-tool');
+  if (tool) animate(tool, [0, 1, 0].map((end) => ({ transform: `translate(${(RAKE_WAY[0] * ends[end]!).toFixed(2)}px, ${(RAKE_WAY[1] * ends[end]!).toFixed(2)}px)` })), from, ms, 'ease-in-out', times);
+  for (const [index, arm] of [...box.querySelectorAll('.rake-arm')].entries()) {
+    const [shoulder, paw] = [sitShoulder(index ? 1 : -1), RAKE_PAWS[index]!];
+    const lift = (far: number) => Math.atan2(paw[1] + RAKE_WAY[1] * far - shoulder[1], paw[0] + RAKE_WAY[0] * far - shoulder[0]);
+    animate(arm, [0, 1, 0].map((end) => ({ rotate: `${(((lift(ends[end]!) - lift(0)) * 180) / Math.PI).toFixed(2)}deg` })), from, ms, 'ease-in-out', times);
+  }
 }
 
 /** Five geese in a wedge. Their `goose-wing` groups beat. */
@@ -55,7 +93,9 @@ export function playLeaves(layer: HTMLElement, plan: LeafPlan, stage: SceneStage
       continue;
     }
     const cat = passBox(layer, pass, 'raker', rakeSvg(plan.paint));
-    trot(cat, pass.enterAt, span);
+    // It rakes as it goes, and its hind paws walk.
+    rake(cat, pass.enterAt, 640, Math.ceil(span / 640));
+    march(cat, pass.enterAt, span, 320);
     const heap = cat.querySelector('.leaf-heap');
     if (heap) animate(heap, [{ transform: 'none' }, { transform: 'translateY(-4px) rotate(2deg)' }, { transform: 'none' }], pass.enterAt, 300, 'ease-in-out', Math.ceil(span / 300));
   }

@@ -30,8 +30,6 @@ export interface Season {
   name: string;
   /** The months it belongs to, from 0: the season of the day is on at a first start. None for one that moves through the year. */
   months: readonly number[];
-  /** What its row says in place of its holidays. */
-  about?: string;
   /** In the order Settings lists them. The first one's colors show when the season is switched on. */
   holidays: readonly Holiday[];
 }
@@ -101,9 +99,9 @@ export const SEASONS: readonly Season[] = [
   },
   {
     id: 'ramadan',
-    name: 'Ramadan and Eid',
+    // For holidays that move through the year, or belong to no time of it (owner, 2026-12-23).
+    name: 'Non Season-Specific Holidays',
     months: [],
-    about: 'Lanterns, the new moon and Eid',
     holidays: [
       { id: 'ramadan', name: 'Ramadan and Eid', theme: RAMADAN_THEME, shuffle: 'lanterns', win: 'ramadan', pack: 'ramadan' },
     ],

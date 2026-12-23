@@ -2415,7 +2415,7 @@ test('the holiday theme adds colors, music and animations together', async ({
   await expect(page.locator('#shuffle-effect')).toHaveValue('season');
   await expect(page.locator('#shuffle-effect')).toBeDisabled();
   await expect(page.locator('#holiday-theme-note')).toBeVisible();
-  await expect(page.locator('#preset-strip .preset-button').first()).toBeDisabled();
+  await expect(page.locator('#preset-strip .preset-button').first()).toBeEnabled();
   const holidayPage = await page.evaluate(() =>
     getComputedStyle(document.documentElement).getPropertyValue('--page').trim(),
   );
@@ -2487,59 +2487,101 @@ test('with the holiday theme, standard animations play too unless the box is cle
   await expect(standardToo).not.toBeChecked();
 });
 
-test('colors rotate with each new puzzle, and go back when that is turned off', { tag: '@phone' }, async ({ page }) => {
+test('the colors of the seasons take turns with the player\u2019s own', { tag: '@phone' }, async ({ page }) => {
+  const christmas = WINTER.find(({ id }) => id === 'christmas')!.theme.page;
   await openGame(page);
   const settings = async () => {
     await page.locator('#settings-button').click();
     await openAllSettingsSections(page);
   };
   const done = () => page.getByRole('button', { name: 'Done' }).click();
-  const pageColor = () =>
-    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--page').trim());
+  const pageColor = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--page').trim());
   const newPuzzle = async () => {
     await page.locator('#new-puzzle-button').click();
     await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 20_000 });
   };
+  const night = page.locator('#preset-strip [data-preset="night"]');
   await settings();
   await page.locator('#shuffle-effect').selectOption('none');
-  await page.locator('#preset-strip [data-preset="paper"]').click();
-  await expect(page.locator('#rotate-colors-toggle')).not.toBeChecked();
-  await page.locator('#rotate-colors-toggle').click();
+  await night.click();
   await done();
-  expect(await pageColor()).toBe('#f4efe4');
+  // With no season on the choice stays.
+  await newPuzzle();
+  expect(await pageColor()).toBe('#0b1220');
+  await settings();
+  await page.locator('#season-winter-2026-toggle').click();
+  for (const id of NOT_CHRISTMAS) await page.locator(`#holiday-${id}-toggle`).click();
+  expect(await pageColor()).toBe(christmas);
+  // The player's own colors are still theirs to choose, and marked.
+  await expect(night).toBeEnabled();
+  await expect(night).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#customize-theme-button')).toBeEnabled();
+  await done();
   await newPuzzle();
   await expect.poll(pageColor).toBe('#0b1220');
   // The same board keeps its colors after a reload.
   await page.reload();
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
   expect(await pageColor()).toBe('#0b1220');
-  await settings();
-  await expect(page.locator('#preset-strip [data-preset="night"]')).toHaveAttribute('aria-pressed', 'true');
-  // With a season on, the colors of its holidays come first and the presets follow.
-  await page.locator('#season-winter-2026-toggle').click();
-  await expect(page.locator('#rotate-colors-help')).toContainText('the holiday ones, then every preset');
-  await done();
-  expect(await pageColor()).toBe('#e9f1f8');
   await newPuzzle();
-  // From the newest choice back.
-  for (const color of WINTER.slice(1).map(({ theme }) => theme.page).reverse()) {
-    await expect.poll(pageColor).toBe(color);
-    await newPuzzle();
-  }
-  await expect.poll(pageColor).toBe('#f4efe4');
+  await expect.poll(pageColor).toBe(christmas);
+  // Another choice shows at once, and the season stays on.
   await settings();
-  await page.locator('#standard-too-toggle').click();
-  expect(await pageColor()).toBe('#e9f1f8');
-  await page.locator('#season-winter-2026-toggle').click();
   await page.locator('#preset-strip [data-preset="garden"]').click();
-  await page.locator('#shuffle-effect').selectOption('none');
+  expect(await pageColor()).toBe('#eef3e8');
+  await expect(page.locator('#season-winter-2026-toggle')).toBeChecked();
+  // Only the season's things: only its colors.
+  await page.locator('#standard-too-toggle').click();
+  expect(await pageColor()).toBe(christmas);
   await done();
   await newPuzzle();
-  await expect.poll(pageColor).toBe('#eaf3f4');
-  // Off: the colors the player chose.
+  expect(await pageColor()).toBe(christmas);
+});
+
+test('Random everything! goes over every choice, and gives them back', { tag: '@phone' }, async ({ page }) => {
+  await openGame(page);
+  const settings = async () => {
+    await page.locator('#settings-button').click();
+    await openAllSettingsSections(page);
+  };
+  const done = () => page.getByRole('button', { name: 'Done' }).click();
+  const pageColor = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--page').trim());
   await settings();
-  await page.locator('#rotate-colors-toggle').click();
+  await page.locator('#shuffle-effect').selectOption('perch');
+  await page.locator('#win-effect').selectOption('stamp');
+  await page.locator('#music-mode').selectOption('loop');
+  await page.locator('#preset-strip [data-preset="garden"]').click();
+  const all = page.locator('#random-all-toggle');
+  await expect(all).not.toBeChecked();
+  await all.click();
+  // The rest of the section closes.
+  for (const id of ['season-list', 'standard-too-toggle', 'preset-strip', 'customize-theme-button', 'music-track-choices']) await expect(page.locator(`#${id}`)).toBeHidden();
+  for (const id of ['shuffle-effect', 'win-effect']) {
+    await expect(page.locator(`#${id}`)).toBeDisabled();
+    await expect(page.locator(`#${id}`)).toHaveValue('random');
+  }
+  await expect(page.locator('#music-mode')).toHaveValue('shuffle');
+  await expect(page.locator('#music-track option')).toHaveCount(MUSIC_TRACKS.length);
+  expect(await pageColor()).not.toBe('#eef3e8');
+  await done();
+  let last = await pageColor();
+  for (let turn = 0; turn < 3; turn += 1) {
+    await page.locator('#new-puzzle-button').click();
+    await expect(page.locator('#new-puzzle-button')).not.toHaveAttribute('aria-disabled', 'true', { timeout: 25_000 });
+    await expect.poll(pageColor, { timeout: 25_000 }).not.toBe(last);
+    last = await pageColor();
+  }
+  // It is remembered, and everything is as it was once it is off.
+  await page.reload();
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  expect(await pageColor()).toBe(last);
+  await settings();
+  await all.click();
   expect(await pageColor()).toBe('#eef3e8');
+  await expect(page.locator('#shuffle-effect')).toHaveValue('perch');
+  await expect(page.locator('#win-effect')).toHaveValue('stamp');
+  await expect(page.locator('#music-mode')).toHaveValue('loop');
+  await expect(page.locator('#season-list')).toBeVisible();
 });
 
 test('a holiday sleigh drops presents on the board through the snow', async ({ page }) => {

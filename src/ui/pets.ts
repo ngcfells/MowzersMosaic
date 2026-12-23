@@ -471,31 +471,48 @@ const SITTING_LEG: LegShape = {
   toes: 'm1.4 4v1.7m2.8 -1.7v1.7',
 };
 
+/** How the sitting cat holds its front legs, for one that carries or plays something. */
+export interface SitPose {
+  /**
+   * The front legs that stand on the ground, as we see them: both unless given. One that is
+   * left out is for the caller to draw as an arm (`catArm`), so the cat keeps four limbs.
+   */
+  front?: 'both' | 'left' | 'right' | 'none';
+  /** Shapes that go under the chin: over the chest and behind the face. */
+  under?: string;
+}
+
 /**
  * A cat sitting up and looking straight at us, tail curled round: 50 x 64, paws at the
  * bottom, haunches either side. Its right front leg (on our right) is the `pet-paw` group,
  * which swings up from the shoulder to swat sideways. `mood` is the face's: calm unless given;
- * `ears` 'flat' lays its ears back.
+ * `ears` 'flat' lays its ears back. With a `pose` the front legs can be left out, and each
+ * hind paw is a `pet-foot` group that can step.
  */
 export function catSitSvg(
   paint: number,
   mood: 'calm' | 'scared' | 'happy' = 'calm',
   ears: 'up' | 'flat' = 'up',
+  pose?: SitPose,
 ): string {
   const coat = catCoat(paint);
   const line = `stroke="${coat.line}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"`;
   const foot = coat.muzzle ?? coat.fur;
+  const step = (paw: string) => (pose ? `<g class="pet-foot">${paw}</g>` : paw);
   // A haunch and the hind paw in front of it, on our left (-1) or right (1).
   const haunch = (side: 1 | -1) => {
     const x = (dx: number) => n(25 + side * dx);
     return (
       `<path d="M${x(14)} 45.6 C${x(18.4)} 46 ${x(20.4)} 51 ${x(20)} 55.6 C${x(19.7)} 59.6 ${x(17)} 62.2 ${x(13)} 62.2 C${x(9)} 62.2 ${x(6.4)} 59.4 ${x(6.4)} 55 C${x(6.4)} 50.4 ${x(9.6)} 45.4 ${x(14)} 45.6 Z" fill="${coat.fur}" ${line}/>` +
       (coat.mark ? `<path d="M${x(18.4)} 51 L${x(14)} 51.8 M${x(18.8)} 56 L${x(14.2)} 56.2" stroke="${coat.mark}" stroke-width="2.4" stroke-linecap="round"/>` : '') +
-      `<ellipse cx="${x(13.4)}" cy="61.3" rx="4.2" ry="2.3" fill="${foot}" stroke="${coat.line}" stroke-width="1.4"/>` +
-      `<path d="M${x(12.1)} 61 v1.5 M${x(14.7)} 61 v1.5" fill="none" stroke="${coat.line}" stroke-width="0.8" stroke-linecap="round"/>`
+      step(
+        `<ellipse cx="${x(13.4)}" cy="61.3" rx="4.2" ry="2.3" fill="${foot}" stroke="${coat.line}" stroke-width="1.4"/>` +
+          `<path d="M${x(12.1)} 61 v1.5 M${x(14.7)} 61 v1.5" fill="none" stroke="${coat.line}" stroke-width="0.8" stroke-linecap="round"/>`,
+      )
     );
   };
   const leg = (x: number) => catLeg(SITTING_LEG, x, 39.6, coat, 1.6);
+  const front = pose?.front ?? 'both';
   return (
     '<svg viewBox="0 0 50 64" aria-hidden="true" focusable="false">' +
     `<path d="M38 60 C50 60 50 46 44 42" fill="none" stroke="${coat.line}" stroke-width="6" stroke-linecap="round"/>` +
@@ -503,13 +520,146 @@ export function catSitSvg(
     `<path d="M14 30 C8 40 6 52 9 60 C12 63 38 63 41 60 C44 52 42 40 36 30 Z" fill="${coat.fur}" ${line}/>` +
     haunch(-1) +
     haunch(1) +
-    leg(20.5) +
-    `<g class="pet-paw">${leg(29.5)}</g>` +
+    (front === 'both' || front === 'left' ? leg(20.5) : '') +
+    (front === 'both' || front === 'right' ? `<g class="pet-paw">${leg(29.5)}</g>` : '') +
     // The bib lies over the tops of the front legs.
     (coat.muzzle ? `<path d="M19 30.6 C17.6 37 20 45.4 25 50 C30 45.4 32.4 37 31 30.6 Z" fill="${coat.muzzle}"/>` : '') +
+    (pose?.under ?? '') +
     catFace(25, 20, 13, coat, mood, ears) +
     '</svg>'
   );
+}
+
+/** A place in a drawing: x and y. */
+export type Spot = readonly [number, number];
+
+/** Where a front leg of the sitting cat joins its chest, on our left (-1) or right (1). */
+export const sitShoulder = (side: 1 | -1): Spot => [25 + side * 8.6, 34.6];
+
+/** How an arm of the sitting cat looks. */
+export interface ArmLook {
+  /** Where the elbow is. It hangs a little under the line from shoulder to paw unless given. */
+  elbow?: Spot;
+  /** A sleeve down to the wrist in these colors. The paw stays fur. */
+  sleeve?: { fill: string; line: string };
+  /** Behind the body or what it holds: a shade darker, and outlined all round. */
+  far?: boolean;
+  /**
+   * Only the limb, or only the paw, for a paw that is drawn or moved apart from its arm (it
+   * goes with what it holds, and the limb follows from the shoulder). The limb then runs on
+   * under the paw, so the two stay joined when one moves a little against the other.
+   */
+  only?: 'limb' | 'paw';
+}
+
+/** The parts of one arm as path text: down one side, round the end, up the other and over the top; the paw, its toes, its far half. */
+function armShape(shoulder: Spot, paw: Spot, look: ArmLook) {
+  const [sx, sy] = shoulder;
+  const [px, py] = paw;
+  const reach = Math.hypot(px - sx, py - sy) || 1;
+  let [ex, ey] = look.elbow ?? [0, 0];
+  if (!look.elbow) {
+    // Under the line from shoulder to paw; outward when that line stands upright.
+    let [nx, ny] = [-(py - sy) / reach, (px - sx) / reach];
+    if (ny < -0.2 || (Math.abs(ny) <= 0.2 && nx * (sx - 25) < 0)) [nx, ny] = [-nx, -ny];
+    [ex, ey] = [(sx + px) / 2 + nx * reach * 0.2, (sy + py) / 2 + ny * reach * 0.2];
+  }
+  const unit = (x: number, y: number): Spot => {
+    const length = Math.hypot(x, y) || 1;
+    return [x / length, y / length];
+  };
+  const upper = unit(ex - sx, ey - sy);
+  const fore = unit(px - ex, py - ey);
+  const bend = unit(upper[0] + fore[0], upper[1] + fore[1]);
+  // Half the width at the shoulder, the elbow and the wrist (a sleeve is a little wider), and the paw's half length and width.
+  const wide = look.sleeve ? 0.3 : 0;
+  const [atShoulder, atElbow, atWrist, long, across] = [4 + wide, 3.3 + wide, 2.6 + wide, 4, 3.8];
+  // The limb ends where the paw's outline takes over; a sleeve a little before; a limb alone at the middle of the paw.
+  const heel = look.only === 'limb' ? (look.sleeve ? 2.2 : 0) : long * Math.sqrt(1 - (2.6 / across) ** 2) + (look.sleeve ? 0.9 : 0);
+  const wrist: Spot = [px - fore[0] * heel, py - fore[1] * heel];
+  const at = (from: Spot, way: Spot, side: number, far: number): Spot => [from[0] - way[1] * side * far, from[1] + way[0] * side * far];
+  const p = ([x, y]: Spot) => `${n(x)} ${n(y)}`;
+  // A curve that leaves and arrives along the limb. Short handles at the elbow keep the bend there.
+  const curve = (from: Spot, leave: Spot, to: Spot, arrive: Spot, first = 1, last = 1) => {
+    const third = Math.hypot(to[0] - from[0], to[1] - from[1]) / 3;
+    return `C${p([from[0] + leave[0] * third * first, from[1] + leave[1] * third * first])} ${p([to[0] - arrive[0] * third * last, to[1] - arrive[1] * third * last])} ${p(to)}`;
+  };
+  const back = (way: Spot): Spot => [-way[0], -way[1]];
+  const [a0, a1, a2] = [at(shoulder, upper, 1, atShoulder), at([ex, ey], bend, 1, atElbow), at(wrist, fore, 1, atWrist)];
+  const [b0, b1, b2] = [at(shoulder, upper, -1, atShoulder), at([ex, ey], bend, -1, atElbow), at(wrist, fore, -1, atWrist)];
+  const turn = n((Math.atan2(fore[1], fore[0]) * 180) / Math.PI);
+  const [heelA, heelB] = [1, -1].map((side) => p(at([px - fore[0] * long * 0.73, py - fore[1] * long * 0.73], fore, side, 2.6)));
+  return {
+    down: `M${p(a0)}${curve(a0, upper, a1, bend, 1, 0.55)}${curve(a1, bend, a2, fore, 0.55)}`,
+    // Round the paw; straight across the cuff of a sleeve; a round stub for a limb alone.
+    end: look.sleeve ? `L${p(b2)}` : look.only === 'limb' ? `A${atWrist} ${atWrist} 0 0 0 ${p(b2)}` : `A${long} ${across} ${turn} 1 0 ${p(b2)}`,
+    from: `M${p(b2)}`,
+    up: `${curve(b2, back(fore), b1, back(bend), 1, 0.55)}${curve(b1, back(bend), b0, back(upper), 0.55)}`,
+    top: `A${n(atShoulder)} ${n(atShoulder)} 0 0 0 ${p(a0)}z`,
+    paw: `<ellipse cx="${n(px)}" cy="${n(py)}" rx="${long}" ry="${across}" transform="rotate(${turn} ${n(px)} ${n(py)})"`,
+    // The paw's outline from one side of the wrist round the toes to the other.
+    round: `M${heelA}A${long} ${across} ${turn} 1 0 ${heelB}`,
+    toes: [-1.4, 1.4].map((side) => `M${p(at([px + fore[0] * 3.55, py + fore[1] * 3.55], fore, side, 1))}L${p(at([px + fore[0] * 1.7, py + fore[1] * 1.7], fore, side, 1))}`).join(''),
+    // The far half of the paw.
+    grip: `M${p(at([px, py], fore, 1, across))}A${long} ${across} ${turn} 0 0 ${p(at([px, py], fore, -1, across))}`,
+  };
+}
+
+/**
+ * A front leg of the sitting cat raised as an arm, to go with a `pose` that leaves that leg
+ * out: from the shoulder over the elbow to a round paw at `paw`, wider at the shoulder than at
+ * the wrist. Fur and outline of the coat, a sock where the coat has a muzzle color, and toes.
+ * Its top has no outline, so it runs into the chest (or the garment a sleeve belongs to) with
+ * no seam. Bare SVG shapes, for the 50 x 64 drawing. Draw what the paw holds over it, and
+ * `catGrip` over that, and the paw closes round it.
+ */
+export function catArm(coat: FaceCoat, shoulder: Spot, paw: Spot, look: ArmLook = {}): string {
+  const shape = armShape(shoulder, paw, look);
+  const shade = (color: string) => (look.far ? mixHex(color, coat.line, 0.22) : color);
+  const stroke = (line: string) => `fill="none" stroke="${line}" stroke-linecap="round" stroke-linejoin="round"`;
+  const sock = shade(coat.muzzle ?? coat.fur);
+  const toes = `<path d="${shape.toes}" ${stroke(coat.line)} stroke-width="0.72"/>`;
+  // The paw by itself: all its outline where it comes out of a sleeve, open at the wrist where it is bare.
+  const pawShapes = look.sleeve
+    ? `${shape.paw} fill="${sock}" stroke="${coat.line}" stroke-width="1.5"/>${toes}`
+    : `${shape.paw} fill="${sock}"/><path d="${shape.round}" ${stroke(coat.line)} stroke-width="1.6"/>${toes}`;
+  if (look.only === 'paw') return pawShapes;
+  const outline = `${shape.down}${shape.end}${shape.up}`;
+  // A limb alone has no line across its end, which lies under its paw.
+  const lines = look.only === 'limb' && !look.sleeve ? `${shape.down}${shape.from}${shape.up}` : outline;
+  if (look.sleeve) {
+    return (
+      (look.only === 'limb' ? '' : pawShapes) +
+      `<path d="${outline}${shape.top}" fill="${shade(look.sleeve.fill)}"/>` +
+      `<path d="${lines}${look.far ? shape.top : ''}" ${stroke(look.sleeve.line)} stroke-width="1.5"/>`
+    );
+  }
+  return (
+    `<path d="${outline}${shape.top}" fill="${shade(coat.fur)}"/>` +
+    (coat.muzzle && look.only !== 'limb' ? `${shape.paw} fill="${sock}"/>` : '') +
+    `<path d="${lines}${look.far && look.only !== 'limb' ? shape.top : ''}" ${stroke(coat.line)} stroke-width="1.6"/>` +
+    (look.only === 'limb' ? '' : toes)
+  );
+}
+
+/** The toes of the same arm alone, to draw over what the paw holds. */
+export function catGrip(coat: FaceCoat, shoulder: Spot, paw: Spot, look: ArmLook = {}): string {
+  const shape = armShape(shoulder, paw, look);
+  const fur = coat.muzzle ?? coat.fur;
+  return (
+    `<path d="${shape.grip}z" fill="${look.far ? mixHex(fur, coat.line, 0.22) : fur}"/>` +
+    `<path d="${shape.grip}" fill="none" stroke="${coat.line}" stroke-width="1.6" stroke-linecap="round"/>` +
+    `<path d="${shape.toes}" fill="none" stroke="${coat.line}" stroke-width="0.72" stroke-linecap="round"/>`
+  );
+}
+
+/** One arm of the sitting cat: the side its shoulder is on as we see it (-1 left, 1 right), the paw, and the elbow if it is not the usual one. */
+export type Reach = readonly [side: 1 | -1, paw: Spot, elbow?: Spot];
+
+/** Arms round what they hold: the arms, the thing, then the toes that close over it. */
+export function catHold(coat: FaceCoat, thing: string, arms: readonly Reach[], look: ArmLook = {}): string {
+  const each = (draw: typeof catArm) => arms.map(([side, paw, elbow]) => draw(coat, sitShoulder(side), paw, { ...look, elbow })).join('');
+  return each(catArm) + thing + each(catGrip);
 }
 
 /** A round robot vacuum seen from the side, with a little light and wheels: 100 x 34. */

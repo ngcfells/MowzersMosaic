@@ -13,7 +13,7 @@
 import type { SoundCue } from '../../audio/engine';
 import { clamp } from '../../math';
 import { flyShards } from '../../ui/shards';
-import { CAT_FACES, catCoat, catSitSvg } from '../../ui/pets';
+import { CAT_FACES, catArm, catCoat, catSitSvg, sitShoulder, type Spot } from '../../ui/pets';
 import { animate, fixedBox, scaleOf, tileCopy, whenSheetOpens, type SceneStage } from '../../ui/scenes';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -166,18 +166,26 @@ export function djembe(x: number, y: number): string {
   );
 }
 
-/** A cat at its drum, 50 x 78. The paws are groups of their own, `drum-paw`, that come down on the skin. */
+/**
+ * A cat at its drum, 50 x 78. Its front legs are the arms that drum, so it has none on the ground: the upper arm goes
+ * out beside the drum, and the forearm, a group of its own (`drum-paw`), turns at the elbow and brings the paw down on
+ * the skin.
+ */
 function drummerSvg(paint: number): string {
   const coat = catCoat(paint);
   // The sitting cat's own drawing, without its frame.
-  const cat = catSitSvg(paint, 'happy').replace(/^<svg[^>]*>|<\/svg>$/g, '');
-  const paw = (x: number) =>
-    `<g class="drum-paw"><path d="M${x < 25 ? x - 5 : x + 5} 33 L${x} 41" stroke="${coat.line}" stroke-width="8" stroke-linecap="round"/>` +
-    `<path d="M${x < 25 ? x - 5 : x + 5} 33 L${x} 41" stroke="${coat.fur}" stroke-width="5.4" stroke-linecap="round"/>` +
-    `<ellipse cx="${x}" cy="41.6" rx="4.4" ry="3" fill="${coat.muzzle ?? coat.fur}" stroke="${coat.line}" stroke-width="1.3"/></g>`;
+  const cat = catSitSvg(paint, 'happy', 'up', { front: 'none' }).replace(/^<svg[^>]*>|<\/svg>$/g, '');
+  const between = (from: Spot, to: Spot): Spot => [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
+  const arms = ([-1, 1] as const).map((side) => {
+    const [shoulder, elbow, paw]: Spot[] = [sitShoulder(side), [25 + side * 18.6, 42.6], [25 + side * 6.4, 39.4]];
+    return {
+      upper: catArm(coat, shoulder!, elbow!, { only: 'limb', elbow: between(shoulder!, elbow!) }),
+      fore: `<g class="drum-paw" style="transform-origin:${elbow![0]}px ${elbow![1]}px">${catArm(coat, elbow!, paw!, { elbow: between(elbow!, paw!) })}</g>`,
+    };
+  });
   return (
     '<svg viewBox="0 0 50 78" aria-hidden="true" focusable="false">' +
-    `<g class="drum-cat">${cat}</g>${djembe(8, 29)}${paw(18)}${paw(32)}</svg>`
+    `<g class="drum-cat">${cat}${arms.map((arm) => arm.upper).join('')}</g>${djembe(8, 29)}${arms.map((arm) => arm.fore).join('')}</svg>`
   );
 }
 
@@ -211,15 +219,17 @@ function drawDrummer(layer: HTMLElement, drummer: Drummer, duration: number): vo
     if (low || slaps % 2 === 1) strikes.right.push(when);
     if (!low) slaps += 1;
   }
-  for (const [paw, times] of [[left, strikes.left], [right, strikes.right]] as const) {
+  // A forearm turns up at its elbow: the one on our left against the clock, the other one with it.
+  for (const [paw, times, way] of [[left, strikes.left, -1], [right, strikes.right, 1]] as const) {
     if (!paw) continue;
-    const frames: Keyframe[] = [{ offset: 0, translate: '0 -5px' }];
+    const [up, high] = [`${way * 26}deg`, `${way * 40}deg`];
+    const frames: Keyframe[] = [{ offset: 0, rotate: up }];
     for (const [index, when] of times.entries()) {
       const next = times[index + 1] ?? Infinity;
-      frames.push({ offset: at(when - 70), translate: '0 -8px', easing: 'ease-in' }, { offset: at(when), translate: '0 0' });
-      if (next - when > 170) frames.push({ offset: at(when + 90), translate: '0 -5px' });
+      frames.push({ offset: at(when - 70), rotate: high, easing: 'ease-in' }, { offset: at(when), rotate: '0deg' });
+      if (next - when > 170) frames.push({ offset: at(when + 90), rotate: up });
     }
-    frames.push({ offset: 1, translate: '0 -5px' });
+    frames.push({ offset: 1, rotate: up });
     animate(paw, frames, 0, duration);
   }
   // The head nods on every other low beat.

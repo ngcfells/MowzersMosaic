@@ -9,6 +9,7 @@
  */
 import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
+import { mixHex } from '../../ui/contrast';
 import { CAT_FACES } from '../../ui/pets';
 import { animate, fixedBox, knockTile, scaleOf, type SceneStage } from '../../ui/scenes';
 import { dressedCat } from '../../ui/season-kit';
@@ -118,7 +119,7 @@ export function planEggs(stage: SceneStage, random: Random = Math.random, varian
       const [from, to] = way === 1 ? [left - out, right + out] : [right + out, left - out];
       const hops = Math.max(4, Math.round(Math.abs(to - from) / (width * 1.05)));
       plan.bunnies.push({ way, from, to, enterAt, exitAt, floor, width, hops, coat });
-      const ahead = way * width * 0.78;
+      const ahead = way * width * 0.7;
       // Pushed at the end of every hop, so it runs a little ahead and is caught up with.
       const path = Array.from({ length: hops * 2 + 1 }, (_, step) => {
         const along = step / (hops * 2);
@@ -191,24 +192,55 @@ export const BUNNY_COATS = [
   ['#a9a5a3', '#ececec', '#3d3a39'],
 ] as const;
 
-/** A bunny from the side, facing right, 100 x 90, on its feet. The `bunny-leg` groups kick out in a hop. */
-export function bunnySvg(coat: number, extra = ''): string {
+/**
+ * A bunny from the side, facing right, 100 x 90, on its feet, with all four legs: the near ones in full in front of the
+ * body, the far ones a shade darker behind it. The `bunny-leg` groups kick out in a hop.
+ *
+ * With `push` its front legs are arms held out to what it pushes, the `bunny-arm` groups: the near paw lies flat against
+ * the thing a little past the right edge of the box, and the far one reaches past its edge, where the thing covers it.
+ */
+export function bunnySvg(coat: number, extra = '', push = false): string {
   const [fur, pale, line] = BUNNY_COATS[coat % BUNNY_COATS.length]!;
+  const far = mixHex(fur, line, 0.22);
   const stroke = `stroke="${line}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
+  // A limb that turns about its joint, wherever its shape puts the middle of its box.
+  const joint = (x: number, y: number) => `style="transform-box:view-box;transform-origin:${x}px ${y}px"`;
+  // A near limb: its top has no line, so it runs into the body.
+  const near = (sides: string, top: string, toes = '') =>
+    `<path d="${sides}${top}Z" fill="${fur}"/><path d="${sides}" fill="none" ${stroke}/>${toes ? `<path d="${toes}" fill="none" ${stroke} stroke-width="1"/>` : ''}`;
+  const farFront = push
+    ? `<g class="bunny-arm is-far" ${joint(68, 58.5)}><path d="M66 54.6 C74 54.4 82 54.6 88 53 C93 51.6 98.6 49.6 102.6 48.7 C104.6 47.2 111 46.8 111 50 V54.4 C111 57.6 106 57.6 103.6 56 C98 58.6 92 60.6 86 61.2 C79 61.8 72 62.2 66 62.5 Z" fill="${far}" ${stroke}/></g>`
+    : `<g class="bunny-leg is-front"><path d="M64 65 C67 73 71 79.5 71 82.6 C71 87.8 83.4 87.8 83.4 83.8 C83.4 79.8 77.4 77.6 74.4 63 Z" fill="${far}" ${stroke}/></g>`;
+  const nearFront = push
+    ? `<g class="bunny-arm" ${joint(61, 63)}>${near(
+        'M59 58.2 C66 57.6 74 62.6 80.5 62.4 C86.5 62.2 92 59.4 96.6 57.8 C98.6 56.4 103.5 56 103.5 58.8 V63.4 C103.5 66.6 99 66.6 97.2 65 C92.5 67.6 87 70.8 81.4 70.8 C74 70.8 66 70.2 60.5 67.2',
+        'C55.5 66 55 59 59 58.2',
+        'M103.4 60.1 h-2.7 M103.4 62.5 h-2.7',
+      )}</g>`
+    : `<g class="bunny-leg is-front">${near(
+        'M70.2 60.6 C71.2 66 70.6 75 71.2 79.6 C75 80 77.6 82 77.6 84.6 C77.6 87.6 74.6 88.2 71 88.2 H66 C62.6 88.2 62 86 62.6 82.6 C63.4 77 59 70 57.5 63',
+        'C57.5 56.5 68.5 55.8 70.2 60.6',
+      )}</g>`;
   return (
     '<svg viewBox="0 0 100 90" aria-hidden="true" focusable="false">' +
     `<circle cx="12" cy="62" r="8.5" fill="${pale}" ${stroke}/>` +
     `<g class="bunny-ear"><path d="M66 29 C56 18 50 4 54 -3 C61 -3 71 12 74 26 Z" fill="${fur}" ${stroke}/></g>` +
+    // The far hind foot shows ahead of the near one, and kicks about the same hip.
+    `<g class="bunny-leg" ${joint(35.5, 57.3)}><path d="M44 80.4 H58.6 C63.6 80.4 63.6 88 58.6 88 H44 Z" fill="${far}" ${stroke}/></g>` +
+    farFront +
     `<path d="M14 66 C14 46 32 36 48 40 C58 42 66 50 70 60 C74 72 68 82 58 84 H28 C18 82 14 76 14 66 Z" fill="${fur}" ${stroke}/>` +
-    `<g class="bunny-leg is-front"><path d="M58 66 C60 74 62 80 62 83 C62 88 74 88 74 84 C74 80 69 78 68 64 Z" fill="${fur}" ${stroke}/></g>` +
-    `<path d="M58 56 C62 66 60 76 56 80 C66 78 72 70 70 58 Z" fill="${pale}"/>` +
+    // The pale chest shows under the arms; a leg that stands covers it.
+    (push ? `<path d="M58 56 C62 66 60 76 56 80 C66 78 72 70 70 58 Z" fill="${pale}"/>` : nearFront) +
     `<g class="bunny-leg"><path d="M22 70 C22 56 38 52 46 62 C50 68 48 76 42 80 H52 C57 80 57 88 52 88 H28 C22 88 22 78 22 70 Z" fill="${fur}" ${stroke}/></g>` +
     `<path d="M58 40 C58 28 68 22 78 24 C89 26 95 34 94 43 C93 52 84 56 74 55 C64 54 58 50 58 40 Z" fill="${fur}" ${stroke}/>` +
     `<path d="M80 45 C84 41 93 41 94 45 C93 51 86 54 80 52 Z" fill="${pale}"/>` +
     `<g class="bunny-ear"><path d="M73 27 C68 14 70 -2 77 -8 C84 -2 86 14 81 27 Z" fill="${fur}" ${stroke}/><path d="M75.5 22 C73 13 74 3 77 -2 C81 3 81.5 13 79 22 Z" fill="#f2a9b0"/></g>` +
     '<ellipse cx="82" cy="37" rx="2.6" ry="3.4" fill="#1d1512"/><circle cx="83" cy="35.8" r="1" fill="#ffffff"/>' +
     `<path d="M91.5 40 L96 41 L93 44.5 Z" fill="#e88a93" ${stroke} stroke-width="1"/><path d="M93 44.5 C92 48 89 48.5 87 47.5" fill="none" ${stroke} stroke-width="1.4"/>` +
-    `<path d="M88 44 L77 42 M88 46 L77 48" stroke="${line}" stroke-width="0.9" opacity="0.7"/>${extra}</svg>`
+    `<path d="M88 44 L77 42 M88 46 L77 48" stroke="${line}" stroke-width="0.9" opacity="0.7"/>` +
+    // The near arm lies over the chin.
+    (push ? nearFront : '') +
+    `${extra}</svg>`
   );
 }
 
@@ -231,6 +263,11 @@ export function hopAlong(bunny: HTMLElement, { from, to, way, enterAt, exitAt, h
   for (const leg of bunny.querySelectorAll('.bunny-leg')) {
     const kick = leg.classList.contains('is-front') ? -32 : 30;
     animate(leg, [{ rotate: '0deg' }, { rotate: `${kick}deg`, offset: 0.35 }, { rotate: `${-kick * 0.5}deg`, offset: 0.8 }, { rotate: '0deg' }], enterAt, beat, 'ease-in-out', hops);
+  }
+  // The arms of one that pushes: on the thing as it lands, down while it is in the air, and out again for the next push.
+  for (const arm of bunny.querySelectorAll('.bunny-arm')) {
+    const down = arm.classList.contains('is-far') ? 30 : 36;
+    animate(arm, [{ rotate: '0deg' }, { rotate: `${down}deg`, offset: 0.3 }, { rotate: `${down * 0.6}deg`, offset: 0.6 }, { rotate: '-5deg', offset: 0.86 }, { rotate: '0deg' }], enterAt, beat, 'ease-in-out', hops);
   }
   for (const ear of bunny.querySelectorAll('.bunny-ear')) animate(ear, [{ rotate: '0deg' }, { rotate: '-20deg', offset: 0.4 }, { rotate: '7deg', offset: 0.9 }, { rotate: '0deg' }], enterAt, beat, 'ease-in-out', hops);
 }
@@ -272,7 +309,8 @@ export function playEggs(layer: HTMLElement, plan: EggPlan, stage: SceneStage, c
     const { width, floor, coat, enterAt, exitAt } = bunny;
     const tall = width * BUNNY_ASPECT;
     const hopper = fixedBox('egg-bunny', 0, floor - tall / 2, width, tall);
-    hopper.innerHTML = bunnySvg(coat);
+    // It pushes the egg with both front paws.
+    hopper.innerHTML = bunnySvg(coat, '', true);
     layer.append(hopper);
     hopAlong(hopper, bunny);
     animate(hopper, [{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 1, offset: 0.9 }, { opacity: 0 }], enterAt, exitAt - enterAt);

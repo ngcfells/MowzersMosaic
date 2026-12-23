@@ -16,6 +16,7 @@ import {
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
+import { catCoat, catHold, type FaceCoat } from '../../ui/pets';
 
 export type WaterVariant = ShuffleVariant<'water-fight'>;
 export type WaterPlan = ScenePlan<WaterVariant>;
@@ -109,8 +110,13 @@ export function planArches(view: Size, floor: number): ArchesPlan {
   };
 }
 
-/** A water squirter in the paws of the sitting cat, to our right. */
-const SQUIRTER = '<g stroke="#1f4a6b" stroke-width="1.4" stroke-linejoin="round"><path d="M26 32 H46 C48 32 48 39 46 39 H36 L34 46 H29 L30 39 H26 Z" fill="#35b3d6"/><path d="M47 34 H54 V37 H47 Z" fill="#ff9a3c"/><path d="M29 26 H41 C43 26 43 32 41 32 H29 C27 32 27 26 29 26 Z" fill="#ffd05a"/></g>';
+/** A water squirter in the front paws of the sitting cat, to our right: one paw on its grip, the other under the barrel. */
+const SQUIRTER = (coat: FaceCoat) =>
+  catHold(
+    coat,
+    '<g stroke="#1f4a6b" stroke-width="1.4" stroke-linejoin="round"><path d="M26 32 H46 C48 32 48 39 46 39 H36 L34 46 H29 L30 39 H26 Z" fill="#35b3d6"/><path d="M47 34 H54 V37 H47 Z" fill="#ff9a3c"/><path d="M29 26 H41 C43 26 43 32 41 32 H29 C27 32 27 26 29 26 Z" fill="#ffd05a"/></g>',
+    [[-1, [31.6, 44], [19.6, 46.8]], [1, [43.4, 41.2], [39.6, 48.8]]],
+  );
 
 export function playArches(ctx: CelebrationContext, random: Random = Math.random): void {
   openScene(ctx, 'is-songkran', ARCHES_MS, (scene, view, floor) => {
@@ -122,7 +128,7 @@ export function playArches(ctx: CelebrationContext, random: Random = Math.random
     scene.append(rainbow);
     animate(rainbow, [{ opacity: 0 }, { opacity: 0.550 }], 1900, 1400);
     for (const [index, { x, height, side }] of cats.entries()) {
-      const cat = stand(scene, 'songkran-cat', x, floor, height * SITTING, height, `<div class="season-fill" style="transform:scaleX(${-side})">${dressedCat(paint + index * 3, SQUIRTER)}</div>`);
+      const cat = stand(scene, 'songkran-cat', x, floor, height * SITTING, height, `<div class="season-fill" style="transform:scaleX(${-side})">${dressedCat(paint + index * 3, SQUIRTER(catCoat(paint + index * 3)), 'happy', 'up', { front: 'none' })}</div>`);
       riseUp(cat, 200 + index * 160);
     }
     for (const [index, { x, y, far, high, way }] of arches.entries()) {

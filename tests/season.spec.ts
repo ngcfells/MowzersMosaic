@@ -316,13 +316,13 @@ test('the animation tour gets past a season that cannot be fetched, and plays on
   await expect(page.locator('#paw-shuffle-layer .cupid').first()).toBeAttached({ timeout: 15_000 });
 });
 
-test('Ramadan and Eid has a row of its own, last in the list, and leaves the standard music on', async ({ page }) => {
+test('the holidays of no season have a row of their own, last in the list, and leave the standard music on', async ({ page }) => {
   await openGame(page);
   await openThemes(page);
   const rows = await page.locator('#season-list > .switch-row:visible .switch-title').allTextContents();
   expect(rows).toHaveLength(SEASONS.length);
-  expect(rows.at(-1)).toBe('Ramadan and Eid');
-  await expect(page.locator('#season-ramadan-help')).toHaveText('Lanterns, the new moon and Eid.');
+  expect(rows.at(-1)).toBe('Non Season-Specific Holidays');
+  await expect(page.locator('#season-ramadan-help')).toHaveText('Ramadan and Eid.');
   const toggle = page.locator('#season-ramadan-toggle');
   await toggle.click();
   await expect(toggle).toBeChecked({ timeout: 15_000 });

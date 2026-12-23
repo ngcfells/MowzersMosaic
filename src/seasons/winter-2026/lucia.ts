@@ -16,6 +16,7 @@ import {
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
+import { catCoat, catHold, type FaceCoat } from '../../ui/pets';
 
 export type LuciaVariant = ShuffleVariant<'lucia-lights'>;
 export type LuciaPlan = ScenePlan<LuciaVariant>;
@@ -27,7 +28,14 @@ const CANDLES = [10, 17.5, 25, 32.5, 40] as const;
 const CROWN = `${CANDLES.map((x, index) => { const y = [6, 3, 2, 3, 6][index]!; return `<path d="M${x - 2} ${y} V${y - 12} H${x + 2} V${y} Z" fill="#fffaf0" stroke="#a8986a" stroke-width="0.9"/><path class="lucia-flame" d="M${x} ${y - 22} C${x + 3} ${y - 18} ${x + 3.6} ${y - 13} ${x} ${y - 12.5} C${x - 3.6} ${y - 13} ${x - 3} ${y - 18} ${x} ${y - 22} Z" fill="#ffb52e"/>`; }).join('')}<path d="M6 11 C14 3 36 3 44 11 C36 8 14 8 6 11 Z" fill="#2f8a3f" stroke="#14521f" stroke-width="1.3"/><g fill="#3fa050" stroke="#14521f" stroke-width="0.9">${[9, 16, 23, 30, 37, 42].map((x, index) => `<path d="M${x} ${[9, 6, 5, 5, 6.5, 9][index]!} l4 -4 l2 5 Z"/>`).join('')}</g><g fill="#d1242c"><circle cx="14" cy="8" r="1.5"/><circle cx="25" cy="6.5" r="1.5"/><circle cx="36" cy="8" r="1.5"/></g>`;
 const CONE = '<path d="M9 13 L25 -26 L41 13 C32 9 18 9 9 13 Z" fill="#ffffff" stroke="#7a86a3" stroke-width="1.6" stroke-linejoin="round"/><g fill="#f2b92e"><path d="M25 -10 l1.8 4 4.4 .4 -3.3 2.9 1 4.3 -3.9 -2.3 -3.9 2.3 1 -4.3 -3.3 -2.9 4.4 -.4 Z"/><path d="M17 4 l1 2.2 2.4 .2 -1.8 1.6 .5 2.3 -2.1 -1.2 -2.1 1.2 .5 -2.3 -1.8 -1.6 2.4 -.2 Z M33 4 l1 2.2 2.4 .2 -1.8 1.6 .5 2.3 -2.1 -1.2 -2.1 1.2 .5 -2.3 -1.8 -1.6 2.4 -.2 Z"/></g>';
 const TINSEL = '<path d="M8 13 C16 6 34 6 42 13" fill="none" stroke="#c9d3e3" stroke-width="4" stroke-dasharray="2 1.2"/><path d="M8 13 C16 6 34 6 42 13" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="1.5 2"/>';
-const HELD = '<path d="M23 34 H27 V48 H23 Z" fill="#fffaf0" stroke="#a8986a" stroke-width="1"/><path class="lucia-flame" d="M25 23 C28.5 28 29 33 25 33.5 C21 33 21.5 28 25 23 Z" fill="#ffb52e"/>';
+/** A candle in both front paws, which come out of the sleeves of the gown: for a cat with no front leg on the ground. */
+const HELD = (coat: FaceCoat) =>
+  catHold(
+    coat,
+    '<path d="M23 39 H27 V54 H23 Z" fill="#fffaf0" stroke="#a8986a" stroke-width="1"/><path class="lucia-flame" d="M25 28 C28.5 33 29 38 25 38.5 C21 38 21.5 33 25 28 Z" fill="#ffb52e"/>',
+    [[-1, [22.2, 49.6], [14.4, 47]], [1, [27.8, 49.6], [35.6, 47]]],
+    { sleeve: { fill: '#ffffff', line: '#7a86a3' } },
+  );
 const STAR = 'M30 4 L37.5 21 L56 23 L42 35 L46.5 53 L30 43.5 L13.5 53 L18 35 L4 23 L22.5 21 Z';
 /** A star on a stick, 60 x 110. */
 const WAND = svg('0 0 60 110', `<path d="M30 50 V108" stroke="#8a5a2c" stroke-width="4.6" stroke-linecap="round"/><path d="${STAR}" fill="#ffd75e" stroke="#8a5c10" stroke-width="2.4" stroke-linejoin="round"/><path d="M24 24 C26 20 28 16 30 13" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" fill="none"/>`);
@@ -59,9 +67,11 @@ export function playLucia(layer: HTMLElement, plan: LuciaPlan, stage: SceneStage
   }
   for (const pass of plan.passes) {
     const span = pass.exitAt - pass.enterAt;
-    const one = (x: number, extra: string, index: number) => `<g class="lucia-step"><svg x="${x}" y="32" width="50" height="64" overflow="visible">${dressedCat(plan.paint + index, extra)}</svg></g>`;
+    // One with a candle holds it in its front paws.
+    const one = (x: number, extra: string, index: number, candle = false) =>
+      `<g class="lucia-step"><svg x="${x}" y="32" width="50" height="64" overflow="visible">${dressedCat(plan.paint + index, extra + (candle ? HELD(catCoat(plan.paint + index)) : ''), 'happy', 'up', candle ? { front: 'none' } : undefined)}</svg></g>`;
     // Lucia goes first; what is drawn to our right leads.
-    const box = passBox(layer, pass, 'lucia-row', svg('0 0 210 96', one(2, gown(false) + CONE, 3) + one(54, gown(false) + TINSEL + HELD, 2) + one(106, gown(false) + TINSEL + HELD, 1) + one(158, gown(true) + CROWN, 0)));
+    const box = passBox(layer, pass, 'lucia-row', svg('0 0 210 96', one(2, gown(false) + CONE, 3) + one(54, gown(false) + TINSEL, 2, true) + one(106, gown(false) + TINSEL, 1, true) + one(158, gown(true) + CROWN, 0)));
     for (const [index, step] of [...box.querySelectorAll('.lucia-step')].entries()) animate(step, [{ transform: 'none' }, { transform: 'translateY(-3px)' }, { transform: 'none' }], pass.enterAt - index * 130, 560, 'ease-in-out', Math.ceil(span / 560) + 1);
     flicker(box, pass.enterAt, Math.ceil(span / 380));
   }
@@ -108,7 +118,7 @@ export function playCrown(ctx: CelebrationContext, random: Random = Math.random)
     scene.append(glow);
     animate(glow, [{ opacity: 0 }, { opacity: 1 }], lit[2]!, 2600);
     for (const [index, { x, height, at, cone }] of maids.entries()) {
-      const cat = stand(scene, 'lucia-maid', x, floor, height * SITTING, height, `<div class="season-fill">${dressedCat(paint + index + 1, gown(false) + (cone ? CONE : TINSEL + HELD))}</div>`);
+      const cat = stand(scene, 'lucia-maid', x, floor, height * SITTING, height, `<div class="season-fill">${dressedCat(paint + index + 1, gown(false) + (cone ? CONE : TINSEL + HELD(catCoat(paint + index + 1))), 'happy', 'up', cone ? undefined : { front: 'none' })}</div>`);
       riseUp(cat, at);
       flicker(cat, at, 18);
       animate(cat, [{ rotate: '-2deg' }, { rotate: '2deg' }, { rotate: '-2deg' }], at, 2300, 'ease-in-out', 4);

@@ -17,6 +17,8 @@ import {
   type SeasonOn,
   type SeasonShuffle,
   type SeasonWin,
+  SEASONS,
+  turnSeasonOn,
 } from '../seasons';
 import {
   DEFAULT_MUSIC_MODE,
@@ -33,6 +35,7 @@ import {
   pickRandomTrack,
   type MusicFormat,
   type MusicMode,
+  MUSIC_TRACKS,
 } from '../audio/music';
 import {
   DEFAULT_DIFFICULTY,
@@ -137,6 +140,26 @@ export function pickRandomShuffleEffect(
 export const HOLIDAY_SHARE = 1 / 3;
 
 type SeasonChoice = Pick<Settings, 'seasons' | 'standardToo'>;
+
+/** Every season with every holiday, for Random everything! */
+const ALL_SEASONS: SeasonOn[] = SEASONS.reduce<SeasonOn[]>((list, { id }) => turnSeasonOn(list, id), []);
+
+/**
+ * The settings as they play. Random everything! goes over the player's choices without changing them, so they are all
+ * there again when it is turned off (owner, 2026-12-23). Reduced motion, and music being on or off, stay the player's.
+ */
+export function playedSettings(settings: Settings): Settings {
+  if (!settings.randomAll) return settings;
+  return {
+    ...settings,
+    seasons: ALL_SEASONS,
+    standardToo: true,
+    winEffect: 'random',
+    shuffleEffect: 'random',
+    musicTracks: MUSIC_TRACKS.map(({ id }) => id),
+    musicMode: 'shuffle',
+  };
+}
 
 /** A season on, with nothing but its own animations. */
 export const onlySeasonEffects = (settings: SeasonChoice): boolean =>
@@ -338,9 +361,9 @@ export interface Settings {
   seasons: SeasonOn[];
   /** With any season on: the standard music and animations play too, beside what the seasons bring. */
   standardToo: boolean;
-  /** Each new puzzle gets the next set of colors. */
-  rotateColors: boolean;
-  /** The colors the rotation has reached: a preset, 'custom' or a holiday theme. Empty is the player's own choice. */
+  /** Random everything!: colors, animations and music come from all the game has, whatever else is chosen. */
+  randomAll: boolean;
+  /** The colors that show now: a preset, 'custom' or a holiday theme. Empty is the first of those that take turns. */
   rotatedTo: string;
   musicMode: MusicMode;
   /** Opus comes with the app; the others play from the web. */
@@ -422,7 +445,7 @@ export function defaultSettings(random: () => number = Math.random): Settings {
     musicTracks: [...DEFAULT_MUSIC_TRACK_IDS],
     seasons,
     standardToo: true,
-    rotateColors: false,
+    randomAll: false,
     rotatedTo: '',
     musicMode: DEFAULT_MUSIC_MODE,
     musicFormat: 'opus',
@@ -493,7 +516,8 @@ export function sanitizeSettings(input: unknown): Settings {
     musicTracks = normalizeMusicTrackIds([...musicTracks, ...EVERYDAY_TRACK_IDS]);
   }
   const standardToo = raw.standardToo !== false;
-  const playableTracks = musicQueue(musicTracks, holidays, standardToo);
+  const randomAll = raw.randomAll === true;
+  const playableTracks = randomAll ? MUSIC_TRACKS.map(({ id }) => id) : musicQueue(musicTracks, holidays, standardToo);
   const musicTrack = normalizeMusicTrackId(
     // A first start with a season on opens with one of its tracks.
     raw.musicTrack ?? pickRandomTrack(own.length > 0 ? own : playableTracks)?.id,
@@ -523,7 +547,7 @@ export function sanitizeSettings(input: unknown): Settings {
     musicTracks,
     seasons,
     standardToo,
-    rotateColors: raw.rotateColors === true,
+    randomAll,
     rotatedTo: typeof raw.rotatedTo === 'string' ? raw.rotatedTo : '',
     musicMode: normalizeMusicMode(raw.musicMode),
     musicFormat: normalizeMusicFormat(raw.musicFormat),

@@ -562,6 +562,17 @@
           <p class="section-copy">
             Choose a calm preset or make your own. Every color is checked for contrast.
           </p>
+          <label class="switch-row" for="random-all-toggle">
+            <span class="switch-copy">
+              <span class="switch-title">Random everything!</span>
+              <span id="random-all-help" class="switch-help">
+                Each new puzzle gets random colors, animations and music from all the game has, every season and holiday too.
+                Your own choices come back when you turn this off.
+              </span>
+            </span>
+            <input id="random-all-toggle" type="checkbox" role="switch" aria-describedby="random-all-help" />
+          </label>
+          <div id="theme-choices" class="theme-choices">
           <fieldset class="holiday-themes">
             <legend>Seasonal themes</legend>
             <label id="standard-too-row" class="custom-choice standard-too" for="standard-too-toggle">
@@ -570,26 +581,14 @@
             </label>
             <div id="season-list" class="season-list"></div>
           </fieldset>
-          <p id="holiday-theme-note" class="field-help" hidden>
-            Holiday colors are on. Turn off the seasonal themes to choose other colors.
-          </p>
-          <label class="switch-row" for="rotate-colors-toggle">
-            <span class="switch-copy">
-              <span class="switch-title">Rotate colors</span>
-              <span id="rotate-colors-help" class="switch-help">Each new puzzle gets the next color preset.</span>
-            </span>
-            <input
-              id="rotate-colors-toggle"
-              type="checkbox"
-              role="switch"
-              aria-describedby="rotate-colors-help"
-            />
-          </label>
+          <p id="holiday-theme-note" class="field-help" hidden></p>
+          <p class="field-label theme-own">Your own colors</p>
           <div id="preset-strip" class="preset-strip" role="group" aria-label="Theme presets"></div>
           <button id="customize-theme-button" class="button secondary wide" type="button">
             <span class="icon-slot" data-icon="palette"></span>
             Customize colors
           </button>
+          </div>
         </details>
 
         <details class="settings-section" aria-labelledby="settings-sound-title">
@@ -1327,8 +1326,8 @@
             <strong>Seasonal themes</strong>, under Colors and theme, add festive colors, music,
             animations and picture packs. Switch on the seasons you want, and check
             their holidays. All of them are free and play offline too. Uncheck <strong>Also play standard music and animations</strong> to hear and see
-            only what the theme brings. <strong>Rotate colors</strong> gives each new puzzle the next set
-            of colors.
+            only what the theme brings. Their colors take turns with your own, one with each new
+            puzzle. <strong>Random everything!</strong> picks colors, animations and music from all the game has, whatever else is chosen.
           </p>
           <p>
             Tile marks are off by default; turn them on for a dot on filled squares and an × on clear

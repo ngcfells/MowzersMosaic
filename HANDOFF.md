@@ -117,12 +117,23 @@
 - **The cats of Nowruz leap over the fire** (#235, owner, 2026-12-23): `leapingCat` and `leapsOf` in `nowruz.ts`. They run, duck, fly over it stretched out
   and land; a narrow board has fewer fires.
 - **The list of packs fills in** when a season's file arrives while it is open (`openPacks` in `app.ts`); a slow start left the pack out.
+- **Non Season-Specific Holidays** (owner, 2026-12-23) is the name of the last section of Seasonal themes; its id is still `ramadan`, and Ramadan and Eid
+  is the only holiday in it so far.
+- **Colors and seasons** (owner, 2026-12-23; replaces Rotate colors, which is gone): the player's own colors can always be chosen, also with a
+  season on. With one on, every checked holiday and the player's choice take turns, one with each new puzzle; with "Also play standard music
+  and animations" unchecked only the holidays do. `color-rotation.ts` has the rule; `rotatedTo` is what shows now.
+- **Random everything!** (`randomAll`, owner, 2026-12-23), first in Colors and theme: closes the rest of the section and takes colors, animations
+  and music from all there is, every season and holiday too. `playedSettings` in `settings.ts` lays it over the player's choices without changing
+  them; read `this.playing` in `app.ts` for what plays, `this.settings` for what was chosen. Reduced motion and music on or off stay the player's.
+  High Contrast in Accessibility turns it off, and the seasons too.
 - **Settings** (owner, 2026-12-23): Play begins with Puzzle, Tap action, High scores, Hints, Mistake help, Keep screen on and Pause the timer. "Also play
   standard music and animations" is the first line under Seasonal themes; it is grey and checked while no season is on, so nothing moves.
 - **The broomstick cat** (#202) leans as its stick does, with four paws on it.
-- **With Fable, by the owner's wish, still being made,** in this order: #163, #176, #196 and every other cat that holds something (four limbs, not
-  six; the rake not out of its face), #164 (the bunny's near front leg), #185 (sea animals that look like flowers), #190 (torpedoes
-  for rockets), #200 (corals and rocks like pumpkins), #205 (the same, and finer ghost jellies). What stands in the sea has to be the sea's.
+- **Cats that hold things have four limbs** (owner, 2026-12-23; drawn by Fable): `catHold`, `catArm` and the `pose` of `catSitSvg` in `pets.ts` leave out a front
+  leg and draw it as an arm with the paw round the thing; `march` in `season-kit.ts` steps the hind paws; `fiddle.ts` has the fiddler. Use these
+  for any new cat that holds something. Paddlers and rowers still have no arms.
+- **With Fable, by the owner's wish, still being made,** in this order: #185 (sea animals that look like flowers), #190 (torpedoes
+  for rockets), #200 (corals and rocks like pumpkins), #205 (the same, and finer ghost jellies), #220, #210, and then every other sea scene in one pass (Diwali's lanterns as jellies first). What stands in the sea has to be the sea's.
 - **Save score** (TAF, 2026-12-23): once saved, "Score saved on this device." stands where the name and its button were, just as high, so
   nothing on the sheet or the board moves (`showScoreSaved` in `app.ts`).
 - The AAC and MP3 copies of all 13 approved tracks are on their branches already.

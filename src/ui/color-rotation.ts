@@ -1,4 +1,4 @@
-import { activeHolidays, findHoliday } from '../seasons';
+import { SEASONS, activeHolidays, findHoliday } from '../seasons';
 import type { Settings } from './settings';
 import { THEME_PRESETS, themePresetId, type Theme } from './theme';
 
@@ -10,7 +10,7 @@ export interface ColorSet {
 
 export type ColorSettings = Pick<
   Settings,
-  'seasons' | 'standardToo' | 'rotateColors' | 'rotatedTo' | 'theme'
+  'seasons' | 'standardToo' | 'randomAll' | 'rotatedTo' | 'theme'
 >;
 
 /** The colors of every checked holiday, the newest choice first. */
@@ -21,34 +21,36 @@ function holidayColors(settings: ColorSettings): ColorSet[] {
     .map(({ id, theme }) => ({ id, theme }));
 }
 
-/** The colors without any rotation: those of the holiday checked last, or the player's own choice. */
-function chosenColors(settings: ColorSettings): ColorSet {
-  const [newest] = holidayColors(settings);
-  if (newest) return newest;
+/** The player's own choice: a preset, or a mix of their own. */
+export function ownColors(settings: Pick<Settings, 'theme'>): ColorSet {
   return { id: themePresetId(settings.theme), theme: settings.theme };
 }
 
 /**
- * What the colors rotate through, in order: the checked holidays, then every preset and the
- * player's own mix. With a season on, the standard ones take part only while `standardToo`.
+ * What the colors go through, one with each new puzzle (owner, 2026-12-23): the checked holidays and then the player's
+ * own choice, or only the holidays while the standard music and animations are off. With no season on it is the
+ * player's choice alone. Random everything! has every preset, every holiday and the player's own mix.
  */
 export function rotationColors(settings: ColorSettings): ColorSet[] {
+  const own = ownColors(settings);
+  if (settings.randomAll) {
+    const holidays = SEASONS.flatMap((season) => season.holidays).map(({ id, theme }) => ({ id, theme }));
+    return [...THEME_PRESETS, ...holidays, ...(own.id === 'custom' ? [own] : [])];
+  }
   const holidays = holidayColors(settings);
-  if (holidays.length > 0 && !settings.standardToo) return holidays;
-  const own = themePresetId(settings.theme) === 'custom' ? [{ id: 'custom', theme: settings.theme }] : [];
-  return [...holidays, ...THEME_PRESETS, ...own];
+  return holidays.length > 0 && !settings.standardToo ? holidays : [...holidays, own];
 }
 
-/** The colors on screen now. */
+/** The colors on screen now: those of the holiday checked last at first. */
 export function shownColors(settings: ColorSettings): ColorSet {
-  const chosen = chosenColors(settings);
-  if (!settings.rotateColors) return chosen;
-  return rotationColors(settings).find(({ id }) => id === settings.rotatedTo) ?? chosen;
+  const list = rotationColors(settings);
+  return list.find(({ id }) => id === settings.rotatedTo) ?? list[0]!;
 }
 
-/** The id of the colors for the next puzzle, back to the first after the last. */
-export function nextColors(settings: ColorSettings): string {
+/** The id of the colors for the next puzzle: the next in turn, or any others with Random everything! */
+export function nextColors(settings: ColorSettings, random: () => number = Math.random): string {
   const list = rotationColors(settings);
   const now = list.findIndex(({ id }) => id === shownColors(settings).id);
-  return list[(now + 1) % list.length]!.id;
+  const step = settings.randomAll ? 1 + Math.min(list.length - 2, Math.floor(random() * (list.length - 1))) : 1;
+  return list[(now + step) % list.length]!.id;
 }

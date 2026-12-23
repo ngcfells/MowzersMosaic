@@ -9,10 +9,10 @@
 import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { CAT_FACES } from '../../ui/pets';
+import { CAT_FACES, catArm, catCoat, catHold, sitShoulder, type ArmLook, type FaceCoat, type Reach, type SitPose } from '../../ui/pets';
 import { animate, burst, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
 import {
-  SITTING, WORDS_Y, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, seaHat, spotBox, spotPlan, stand, svg,
+  SITTING, WORDS_Y, crossingPlan, dressedCat, fall, march, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, seaHat, spotBox, spotPlan, stand, svg,
   type Random, type ScenePlan,
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
@@ -33,26 +33,68 @@ export function planSecondLine(stage: SceneStage, random: Random = Math.random, 
 }
 
 const BRASS = 'fill="#f0b93a" stroke="#6d480c" stroke-width="1.6" stroke-linejoin="round"';
-const arm = (d: string, color: string) => `<path d="${d}" fill="none" stroke="#1d1d2b" stroke-width="6.6" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${color}" stroke-width="4.2" stroke-linecap="round"/>`;
+const INK = '#1d1d2b';
+/** A band cat holds its horn or drum in its front legs, as arms in the sleeves of its jacket. Its hind paws march. */
+const MARCHING: SitPose = { front: 'none' };
+const sleeves = (color: string): ArmLook => ({ sleeve: { fill: color, line: INK } });
+const carry = (coat: FaceCoat, color: string, thing: string, arms: readonly Reach[]) => catHold(coat, thing, arms, sleeves(color));
+const tube = (d: string) => `<path d="${d}" fill="none" stroke="#6d480c" stroke-width="5" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#f0b93a" stroke-width="2.6" stroke-linecap="round"/>`;
 /** A band cap with a gold badge, and a sash. */
 const CAP = (color: string) =>
-  `<path d="M13 9 C13 -1 37 -1 37 9 L38 12 H12 Z" fill="${color}" stroke="#1d1d2b" stroke-width="1.5" stroke-linejoin="round"/><path d="M14 11 C20 8.5 36 8.5 43 13 C36 14.5 20 15 14 11 Z" fill="#1d1d2b"/><circle cx="25" cy="5.5" r="2.4" fill="#f0b93a"/>`;
-const VEST = (color: string) => `<path d="M14 33 C10 40 9 49 10 56 C18 59 32 59 40 56 C41 49 40 40 36 33 C30 36.5 20 36.5 14 33 Z" fill="${color}" stroke="#1d1d2b" stroke-width="1.5" stroke-linejoin="round"/><path d="M25 37 V57" stroke="#f0b93a" stroke-width="1.8" stroke-dasharray="1 4" stroke-linecap="round"/>`;
-const TRUMPET = `${VEST('#b3202c')}${CAP('#b3202c')}<g class="band-horn">${arm('M36 39 C43 40 44 34 42 30', '#b3202c')}<path d="M29 26 H52 L66 17 V37 L52 30 H29 Z" ${BRASS}/><path d="M36 30 V35 H47 V30" fill="none" stroke="#6d480c" stroke-width="1.8"/><path d="M38 26 V21 M42 26 V21 M46 26 V21" stroke="#6d480c" stroke-width="2" stroke-linecap="round"/></g>`;
-const TROMBONE = `${VEST('#1f3f8f')}${CAP('#1f3f8f')}<g class="band-horn">${arm('M36 40 C44 41 47 38 49 34', '#1f3f8f')}<path d="M28 27 H70 C75 27 75 34 70 34 H40" fill="none" stroke="#6d480c" stroke-width="5"/><path d="M28 27 H70 C75 27 75 34 70 34 H40" fill="none" stroke="#f0b93a" stroke-width="2.6"/><path d="M28 27 C20 27 18 20 24 18 H46 L58 9 V26 L46 21 H26" ${BRASS}/></g>`;
-const BASS_DRUM = `${VEST('#b3202c')}${CAP('#b3202c')}<g stroke="#1d1d2b" stroke-width="1.8"><circle cx="30" cy="47" r="16" fill="#fff8ea"/><circle cx="30" cy="47" r="16" fill="none" stroke="#1f3f8f" stroke-width="4"/></g><path d="M30 37 L32.6 44 L40 44.3 L34 48.8 L36.2 56 L30 51.8 L23.8 56 L26 48.8 L20 44.3 L27.4 44 Z" fill="#b3202c"/><g class="band-beat">${arm('M12 38 C4 42 6 48 11 48', '#b3202c')}<path d="M8 48 L16 47" stroke="#6b4522" stroke-width="2.6" stroke-linecap="round"/><circle cx="17" cy="47" r="4" fill="#fff8ea" stroke="#1d1d2b" stroke-width="1.4"/></g>`;
+  `<path d="M13 9 C13 -1 37 -1 37 9 L38 12 H12 Z" fill="${color}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/><path d="M14 11 C20 8.5 36 8.5 43 13 C36 14.5 20 15 14 11 Z" fill="${INK}"/><circle cx="25" cy="5.5" r="2.4" fill="#f0b93a"/>`;
+const VEST = (color: string) => `<path d="M14 33 C10 40 9 49 10 56 C18 59 32 59 40 56 C41 49 40 40 36 33 C30 36.5 20 36.5 14 33 Z" fill="${color}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/><path d="M25 37 V57" stroke="#f0b93a" stroke-width="1.8" stroke-dasharray="1 4" stroke-linecap="round"/>`;
+/** The trumpet at the mouth, a paw under it either side of the valves. */
+const TRUMPET = (coat: FaceCoat) =>
+  `${VEST('#b3202c')}${CAP('#b3202c')}<g class="band-horn">` +
+  carry(
+    coat,
+    '#b3202c',
+    `<path d="M36 30 V35 H47 V30" fill="none" stroke="#6d480c" stroke-width="1.8"/><path d="M29 26 H52 L66 17 V37 L52 30 H29 Z" ${BRASS}/><path d="M38 26 V21 M42 26 V21 M46 26 V21" stroke="#6d480c" stroke-width="2" stroke-linecap="round"/>`,
+    [[-1, [33.6, 31.6], [22.5, 42.5]], [1, [46.6, 31.8], [43.5, 41.5]]],
+  ) +
+  '</g>';
+/**
+ * The trombone, mouthpiece at the mouth: the slide runs out ahead, the tube comes back under the chin, goes round behind
+ * the head and ends in the bell beside it. One paw holds the tube under the chin, the other the bar of the slide.
+ */
+const TROMBONE_BELL = `<g class="band-horn">${tube('M30 33.6 H15.5 C6.5 33.6 6.5 17.5 15.5 17.5 H44')}<path d="M43 16 C48 16 52.5 14.6 57 9.6 V25.4 C52.5 20.4 48 19 43 19 Z" ${BRASS}/></g>`;
+const TROMBONE = (coat: FaceCoat) =>
+  `${VEST('#1f3f8f')}${CAP('#1f3f8f')}<g class="band-horn">` +
+  carry(coat, '#1f3f8f', tube('M30 33.6 H16.5'), [[-1, [23.4, 36], [11.5, 44.5]]]) +
+  carry(
+    coat,
+    '#1f3f8f',
+    `${tube('M28 27 H60 C65.6 27 65.6 33.6 60 33.6 H30')}<path d="M46.4 27 V33.6" stroke="#6d480c" stroke-width="2.2"/><path d="M29.6 25.4 L26.4 24.4 V29.6 L29.6 28.6 Z" ${BRASS}/>`,
+    [[1, [46.4, 30.4], [44, 41.5]]],
+  ) +
+  '</g>';
+/** The big drum in front of the belly: one arm round its rim, the other swings the beater from the shoulder. */
+const BASS_DRUM = (coat: FaceCoat) => {
+  const [paw, elbow, shoulder] = [[7.4, 46.2], [6.6, 38.4], sitShoulder(-1)] as const;
+  return (
+    `${VEST('#b3202c')}${CAP('#b3202c')}<g stroke="${INK}" stroke-width="1.8"><circle cx="27" cy="48" r="13.5" fill="#fff8ea"/><circle cx="27" cy="48" r="13.5" fill="none" stroke="#1f3f8f" stroke-width="3.6"/></g>` +
+    '<path d="M27 39.6 L29.2 45.5 L35.4 45.7 L30.4 49.5 L32.2 55.6 L27 52 L21.8 55.6 L23.6 49.5 L18.6 45.7 L24.8 45.5 Z" fill="#b3202c"/>' +
+    catArm(coat, sitShoulder(1), [39.8, 50.6], { ...sleeves('#b3202c'), elbow: [45, 42.6] }) +
+    `<g class="band-beat" style="transform-origin:${shoulder[0]}px ${shoulder[1]}px">` +
+    carry(coat, '#b3202c', `<path d="M6.4 42 L11.2 54.2" stroke="#6b4522" stroke-width="2.6" stroke-linecap="round"/><circle cx="11.8" cy="55.6" r="3.5" fill="#d8c39a" stroke="#6b4522" stroke-width="1.4"/>`, [[-1, paw, elbow]]) +
+    '</g>'
+  );
+};
 
 /** The band to our right: drum, trombone and trumpet. */
 export function bandSvg(paint: number): string {
-  const cat = (x: number, coat: number, kit: string, index: number) => `<g class="band-cat" style="--turn:${index}"><svg x="${x}" y="20" width="50" height="64" overflow="visible">${dressedCat(coat, kit)}</svg></g>`;
-  return svg('0 0 170 84', cat(0, paint, BASS_DRUM, 0) + cat(50, paint + 2, TROMBONE, 1) + cat(106, paint + 4, TRUMPET, 2));
+  const cat = (x: number, coat: number, kit: (coat: FaceCoat) => string, index: number, under = '') =>
+    `<g class="band-cat" style="--turn:${index}"><svg x="${x}" y="20" width="50" height="64" overflow="visible">${dressedCat(coat, kit(catCoat(coat)), 'happy', 'up', { ...MARCHING, under })}</svg></g>`;
+  return svg('0 0 170 84', cat(0, paint, BASS_DRUM, 0) + cat(50, paint + 2, TROMBONE, 1, TROMBONE_BELL) + cat(106, paint + 4, TRUMPET, 2));
 }
 
 export function playMusicians(box: Element, from: number, ms: number): void {
+  const steps = Math.ceil(ms / (BEAT * 2));
   for (const [index, cat] of [...box.querySelectorAll('.band-cat')].entries()) {
-    animate(cat, [{ transform: 'none' }, { transform: 'translateY(-7px) rotate(-3deg)' }, { transform: 'none' }, { transform: 'translateY(-7px) rotate(3deg)' }, { transform: 'none' }], from + index * 70, BEAT * 2, 'ease-in-out', Math.ceil(ms / (BEAT * 2)));
+    animate(cat, [{ transform: 'none' }, { transform: 'translateY(-7px) rotate(-3deg)' }, { transform: 'none' }, { transform: 'translateY(-7px) rotate(3deg)' }, { transform: 'none' }], from + index * 70, BEAT * 2, 'ease-in-out', steps);
+    march(cat, from + index * 70, ms, BEAT);
   }
-  for (const horn of box.querySelectorAll('.band-horn')) animate(horn, [{ rotate: '3deg' }, { rotate: '-9deg' }, { rotate: '3deg' }], from, BEAT * 2, 'ease-in-out', Math.ceil(ms / (BEAT * 2)));
+  for (const horn of box.querySelectorAll('.band-horn')) animate(horn, [{ rotate: '3deg' }, { rotate: '-9deg' }, { rotate: '3deg' }], from, BEAT * 2, 'ease-in-out', steps);
   for (const beat of box.querySelectorAll('.band-beat')) animate(beat, [{ rotate: '0deg' }, { rotate: '-26deg' }, { rotate: '0deg' }], from, BEAT, 'ease-in-out', Math.ceil(ms / BEAT));
 }
 

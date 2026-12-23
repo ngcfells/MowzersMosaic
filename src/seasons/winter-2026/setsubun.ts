@@ -16,6 +16,7 @@ import {
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
+import { catCoat, catHold, type FaceCoat } from '../../ui/pets';
 
 export type BeanVariant = ShuffleVariant<'beans'>;
 export type BeanPlan = ScenePlan<BeanVariant>;
@@ -112,8 +113,13 @@ export function planChase(view: Size, floor: number): ChasePlan {
 
 /** A house with paper doors that stand open, 180 x 200. */
 const HOUSE = svg('0 0 180 200', `<path d="M14 74 H166 V200 H14 Z" fill="#f3e6cc" stroke="#4a2c18" stroke-width="3"/><path d="M-6 78 C16 66 40 40 52 20 H128 C140 40 164 66 186 78 Z" fill="#4a5a78" stroke="#1f2a40" stroke-width="3" stroke-linejoin="round"/><path d="M12 66 C34 54 52 34 60 22 M168 66 C146 54 128 34 120 22 M36 70 C52 58 66 38 72 22 M144 70 C128 58 114 38 108 22 M64 74 C74 60 82 40 84 22 M116 74 C106 60 98 40 96 22" fill="none" stroke="#2f3c58" stroke-width="2.4"/><path d="M34 96 H146 V200 H34 Z" fill="#ffcf7a" stroke="#4a2c18" stroke-width="4"/><g><path d="M34 98 H58 V200 H34 Z M122 98 H146 V200 H122 Z" fill="#fffaf0" stroke="#4a2c18" stroke-width="2.6"/><path d="M46 98 V200 M134 98 V200 M34 124 H58 M34 150 H58 M34 176 H58 M122 124 H146 M122 150 H146 M122 176 H146" stroke="#4a2c18" stroke-width="1.6"/></g><path d="M10 190 H170 V200 H10 Z" fill="#8a5a34" stroke="#4a2c18" stroke-width="2.4"/>`);
-/** A square wooden cup of beans in the paws of the sitting cat. */
-const CUP = '<g stroke="#5e3a14" stroke-width="1.4" stroke-linejoin="round"><g fill="#e8c07a" stroke-width="0.9"><circle cx="19" cy="38" r="3"/><circle cx="25" cy="36.5" r="3"/><circle cx="31" cy="38" r="3"/><circle cx="22" cy="35.5" r="2.6"/><circle cx="28" cy="35.5" r="2.6"/></g><path d="M14 38 H36 L34 51 H16 Z" fill="#d9a866"/><path d="M15 44 H35" fill="none"/></g>';
+/** A square wooden cup of beans in the front paws of the sitting cat, one under each corner. */
+const CUP = (coat: FaceCoat) =>
+  catHold(
+    coat,
+    '<g stroke="#5e3a14" stroke-width="1.4" stroke-linejoin="round"><g fill="#e8c07a" stroke-width="0.9"><circle cx="19" cy="38" r="3"/><circle cx="25" cy="36.5" r="3"/><circle cx="31" cy="38" r="3"/><circle cx="22" cy="35.5" r="2.6"/><circle cx="28" cy="35.5" r="2.6"/></g><path d="M14 38 H36 L34 51 H16 Z" fill="#d9a866"/><path d="M15 44 H35" fill="none"/></g>',
+    [[-1, [16.6, 49.6], [9.6, 45.4]], [1, [33.4, 49.6], [40.4, 45.4]]],
+  );
 
 export function playChase(ctx: CelebrationContext, random: Random = Math.random): void {
   openScene(ctx, 'is-setsubun', CHASE_MS, (scene, view, floor) => {
@@ -140,7 +146,7 @@ export function playChase(ctx: CelebrationContext, random: Random = Math.random)
       sounds.push({ at: at + 700, sound: 'rattle' });
     }
     for (const [index, { x, height }] of throwers.entries()) {
-      const cat = stand(scene, 'setsubun-cat', x, floor - house.height * 0.045, height * SITTING, height, `<div class="season-fill">${dressedCat(paint + index, CUP)}</div>`);
+      const cat = stand(scene, 'setsubun-cat', x, floor - house.height * 0.045, height * SITTING, height, `<div class="season-fill">${dressedCat(paint + index, CUP(catCoat(paint + index)), 'happy', 'up', { front: 'none' })}</div>`);
       animate(cat, [{ opacity: 0, transform: 'translateY(20%)' }, { opacity: 1, transform: 'none' }], 700 + index * 160, 420, 'ease-out');
       animate(cat.firstElementChild!, [{ transform: 'none' }, { transform: 'rotate(-7deg)' }, { transform: 'rotate(9deg)' }, { transform: 'none' }], 1300 + index * 220, 520, 'ease-in-out', 8);
     }
@@ -166,8 +172,16 @@ export function planRolls(view: Size, floor: number, random: Random): RollsPlan 
   return { way: random() < 0.5 ? 1 : -1, cats: Array.from({ length: count }, (_, index) => ({ x: (view.width * (index + 0.5)) / count, height, at: 350 + index * 170 })) };
 }
 
-/** A whole roll in dark seaweed, held to the mouth and pointing to our right: it goes from its far end. */
-const ROLL = '<g class="setsubun-roll"><path d="M30 24 L62 17 L65 28 L32 34 Z" fill="#1f3a2a" stroke="#0a1a10" stroke-width="1.5" stroke-linejoin="round"/><ellipse cx="63.5" cy="22.5" rx="3.6" ry="5.9" transform="rotate(-12 63.5 22.5)" fill="#ffffff" stroke="#0a1a10" stroke-width="1.3"/><circle cx="63" cy="20.5" r="1.4" fill="#e0473a"/><circle cx="64.5" cy="23.5" r="1.4" fill="#f0b93a"/><circle cx="62.8" cy="25.5" r="1.3" fill="#4fa85a"/></g>';
+/**
+ * A whole roll in dark seaweed, held to the mouth in both front paws and pointing to our right: it goes from its far end.
+ * The paws are at the near end, so they have something to hold until the last bites.
+ */
+const ROLL = (coat: FaceCoat) =>
+  catHold(
+    coat,
+    '<g class="setsubun-roll"><path d="M30 24 L62 17 L65 28 L32 34 Z" fill="#1f3a2a" stroke="#0a1a10" stroke-width="1.5" stroke-linejoin="round"/><ellipse cx="63.5" cy="22.5" rx="3.6" ry="5.9" transform="rotate(-12 63.5 22.5)" fill="#ffffff" stroke="#0a1a10" stroke-width="1.3"/><circle cx="63" cy="20.5" r="1.4" fill="#e0473a"/><circle cx="64.5" cy="23.5" r="1.4" fill="#f0b93a"/><circle cx="62.8" cy="25.5" r="1.3" fill="#4fa85a"/></g>',
+    [[-1, [35, 33.4], [23.6, 42.6]], [1, [43.4, 31.8], [43.6, 41]]],
+  );
 
 export function playRolls(ctx: CelebrationContext, random: Random = Math.random): void {
   openScene(ctx, 'is-setsubun is-rolls', ROLLS_MS, (scene, view, floor) => {
@@ -176,7 +190,7 @@ export function playRolls(ctx: CelebrationContext, random: Random = Math.random)
     const sounds: SoundCue[] = [];
     const bites = 5;
     for (const [index, { x, height, at }] of cats.entries()) {
-      const cat = stand(scene, 'setsubun-cat', x, floor, height * SITTING, height, `<div class="season-fill" style="transform:scaleX(${way})">${dressedCat(paint + index, ROLL)}</div>`);
+      const cat = stand(scene, 'setsubun-cat', x, floor, height * SITTING, height, `<div class="season-fill" style="transform:scaleX(${way})">${dressedCat(paint + index, ROLL(catCoat(paint + index)), 'happy', 'up', { front: 'none' })}</div>`);
       riseUp(cat, at);
       const roll = cat.querySelector('.setsubun-roll');
       if (roll) {

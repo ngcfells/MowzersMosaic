@@ -8,12 +8,12 @@
 import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { CAT_FACES } from '../../ui/pets';
+import { CAT_FACES, catArm, catCoat, catGrip, catHold, sitShoulder, type FaceCoat, type Spot } from '../../ui/pets';
 import { animate, fixedBox, showWords } from '../../ui/scenes';
 import type { Size } from '../../ui/sweep';
 import { flagSvg } from './flag';
 import { STOVEPIPE, TRICORN } from './hats';
-import { dressedCat, openScene } from '../../ui/season-kit';
+import { dressedCat, march, openScene } from '../../ui/season-kit';
 
 type Random = () => number;
 
@@ -79,28 +79,47 @@ function buntingSvg({ swag, count, height }: BandPlan['bunting']): string {
   );
 }
 
-/** What a player has: 50 x 64 as the cat, and drawn over it. The parts that move are `band-stick` groups. */
-function kit(part: Player, flagOver: number): string {
-  const paw = (d: string) => `<path d="${d}" stroke="#33200f" stroke-width="6.6" stroke-linecap="round" fill="none"/><path d="${d}" stroke="#2f4378" stroke-width="4.4" stroke-linecap="round" fill="none"/>`;
+/**
+ * What a player has: 50 x 64 as the cat, and drawn over it. Its front legs are its arms, in the sleeves of the coat (the
+ * flag bearer keeps one on the ground). The parts that move are `band-stick` groups, each in its `band-arm`.
+ */
+function kit(part: Player, flagOver: number, fur: FaceCoat): string {
+  const sleeve = { fill: '#2f4378', line: '#141b33' };
   // A blue coat with buff facings, short enough to leave the paws free.
   const coat =
     '<path d="M14 33 C10 40 9 48 10 54 C18 57.5 32 57.5 40 54 C41 48 40 40 36 33 C30 36.5 20 36.5 14 33 Z" fill="#2f4378" stroke="#141b33" stroke-width="1.5" stroke-linejoin="round"/>' +
     '<path d="M20 35.4 L23.6 55.8 H26.4 L30 35.4 C27 36.2 23 36.2 20 35.4 Z" fill="#f0dfb8"/><path d="M18.5 41 h0.1 M18.9 46 h0.1 M19.4 51 h0.1 M31.5 41 h0.1 M31.1 46 h0.1 M30.6 51 h0.1" stroke="#e8bd4f" stroke-width="2.2" stroke-linecap="round"/>';
-  if (part === 'fife')
-    return `${coat}${TRICORN}<g class="band-fife">${paw('M38 38 C44 38 45 34 41 31')}${paw('M14 38 C18 37 22 35 27 31')}<path d="M21 28.6 L49 28.6" stroke="#33200f" stroke-width="3.6" stroke-linecap="round"/><path d="M21 28.6 L49 28.6" stroke="#c07f3c" stroke-width="1.9" stroke-linecap="round"/><path d="M29 28.5 h0.1 M34 28.5 h0.1 M39 28.5 h0.1 M44 28.5 h0.1" stroke="#33200f" stroke-width="1.3" stroke-linecap="round"/></g>`;
-  if (part === 'drum')
+  if (part === 'fife') {
+    const fife =
+      '<path d="M21 28.6 L49 28.6" stroke="#33200f" stroke-width="3.6" stroke-linecap="round"/><path d="M21 28.6 L49 28.6" stroke="#c07f3c" stroke-width="1.9" stroke-linecap="round"/><path d="M29 28.5 h0.1 M34 28.5 h0.1 M39 28.5 h0.1 M44 28.5 h0.1" stroke="#33200f" stroke-width="1.3" stroke-linecap="round"/>';
+    return `${coat}${TRICORN}<g class="band-fife">${catHold(fur, fife, [[-1, [31.5, 31.4], [21.5, 42.5]], [1, [43.5, 31.4], [44.5, 41]]], { sleeve })}</g>`;
+  }
+  if (part === 'drum') {
+    // An arm with a stick over the drum, elbow out. The stick turns in the paw.
+    const drummer = (side: 1 | -1) => {
+      const x = (dx: number) => 25 + side * dx;
+      const shoulder = sitShoulder(side);
+      const paw: Spot = [x(10.8), 39.2];
+      const look = { sleeve, elbow: [x(17.2), 41.8] as Spot };
+      return (
+        `<g class="band-arm" style="transform-origin:${shoulder[0]}px ${shoulder[1]}px">${catArm(fur, shoulder, paw, look)}` +
+        `<g class="band-stick${side > 0 ? ' is-right' : ''}" style="transform-origin:${paw[0]}px ${paw[1]}px"><path d="M${x(13.6)} 36.8 L${x(1.6)} 46.6" stroke="#7a4d22" stroke-width="2" stroke-linecap="round"/></g>` +
+        `${catGrip(fur, shoulder, paw, look)}</g>`
+      );
+    };
     return (
       `${coat}${TRICORN}<path d="M15 34 L34 45" stroke="#fbf6ea" stroke-width="3"/>` +
       '<g stroke="#33200f" stroke-width="1.5" stroke-linejoin="round"><path d="M10 45 V59 C10 63.5 40 63.5 40 59 V45 Z" fill="#b8332e"/><ellipse cx="25" cy="45" rx="15" ry="4" fill="#fdf8ea"/></g>' +
       '<path d="M10 58 L15 48.5 L20 61 L25 49.3 L30 61 L35 48.5 L40 58" fill="none" stroke="#fbf6ea" stroke-width="1.3" stroke-linejoin="round"/><path d="M10 47.5 C14 51.5 36 51.5 40 47.5 M10 58 C14 62 36 62 40 58" fill="none" stroke="#e8bd4f" stroke-width="2"/>' +
-      `<g class="band-stick">${paw('M12 37 C8 39 8 40 11 41')}<path d="M10 40.5 L22 44" stroke="#7a4d22" stroke-width="2" stroke-linecap="round"/></g>` +
-      `<g class="band-stick is-right">${paw('M38 37 C42 39 42 40 39 41')}<path d="M40 40.5 L28 44" stroke="#7a4d22" stroke-width="2" stroke-linecap="round"/></g>`
+      drummer(-1) +
+      drummer(1)
     );
+  }
   const top = -(flagOver * 64) + 2;
-  return (
-    `${coat}<path d="M43 60 V${top.toFixed(1)}" stroke="#33200f" stroke-width="3.2" stroke-linecap="round"/><path d="M43 60 V${top.toFixed(1)}" stroke="#c89455" stroke-width="1.5" stroke-linecap="round"/>` +
-    `<svg class="band-flag" x="4" y="${(top + 1).toFixed(1)}" width="39" height="26" overflow="visible">${flagSvg(true)}</svg>${TRICORN}${paw('M36 38 C42 40 43 40 43 37')}`
-  );
+  const flag =
+    `<path d="M43 60 V${top.toFixed(1)}" stroke="#33200f" stroke-width="3.2" stroke-linecap="round"/><path d="M43 60 V${top.toFixed(1)}" stroke="#c89455" stroke-width="1.5" stroke-linecap="round"/>` +
+    `<svg class="band-flag" x="4" y="${(top + 1).toFixed(1)}" width="39" height="26" overflow="visible">${flagSvg(true)}</svg>${TRICORN}`;
+  return coat + catHold(fur, flag, [[1, [43, 39.6], [38.4, 46.2]]], { sleeve });
 }
 
 export function playBand(ctx: CelebrationContext, random: Random = Math.random): void {
@@ -117,7 +136,7 @@ export function playBand(ctx: CelebrationContext, random: Random = Math.random):
       const body = document.createElement('div');
       body.className = 'band-body';
       // The flag stays behind the cat's face when there is no room over it.
-      body.innerHTML = dressedCat(paint, kit(part, plan.flagOver / height));
+      body.innerHTML = dressedCat(paint, kit(part, plan.flagOver / height, catCoat(paint)), 'happy', 'up', { front: part === 'flag' ? 'left' : 'none' });
       player.append(body);
       scene.append(player);
       const x = (share: number) => (lerp(plan.from, plan.to, share) - behind).toFixed(1);
@@ -137,10 +156,13 @@ export function playBand(ctx: CelebrationContext, random: Random = Math.random):
         'linear',
         Math.ceil(beats / 2),
       );
-      for (const [side, stick] of [...body.querySelectorAll('.band-stick')].entries()) {
-        const lift = side === 0 ? 34 : -34;
-        animate(stick, [{ rotate: '0deg' }, { rotate: `${lift}deg` }, { rotate: '0deg' }], 300 + side * (BEAT_MS / 2), BEAT_MS, 'ease-in-out', beats);
+      // A stick comes up from the wrist, and its arm lifts a little with it: one side, then the other.
+      for (const [name, lift] of [['.band-stick', 34], ['.band-arm', -7]] as const) {
+        for (const [side, piece] of [...body.querySelectorAll(name)].entries()) {
+          animate(piece, [{ rotate: '0deg' }, { rotate: `${side === 0 ? -lift : lift}deg` }, { rotate: '0deg' }], 300 + side * (BEAT_MS / 2), BEAT_MS, 'ease-in-out', beats);
+        }
       }
+      march(body, 300, beats * BEAT_MS, BEAT_MS);
       const flag = body.querySelector('.band-flag');
       if (flag) animate(flag, [{ transform: 'skewY(-4deg)' }, { transform: 'skewY(5deg)' }, { transform: 'skewY(-4deg)' }], 0, 700, 'ease-in-out', 12);
     }

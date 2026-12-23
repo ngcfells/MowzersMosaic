@@ -167,6 +167,7 @@ import {
   chooseShuffleEffect,
   chooseWinEffect,
   onlySeasonEffects,
+  playedSettings,
 } from './settings';
 import {
   SHUFFLE_DIRECTIONS,
@@ -200,7 +201,7 @@ import {
   type SeasonOn,
 } from '../seasons';
 import { isHolidayReady, isSeasonReady, keepAllOffline, loadSeason } from '../seasons/load';
-import { nextColors, rotationColors, shownColors } from './color-rotation';
+import { nextColors, ownColors, rotationColors, shownColors } from './color-rotation';
 
 /** The worker message that makes a board for these settings. */
 function workerRequest(params: GenerationParams, seed: number): PuzzleRequest {
@@ -274,9 +275,8 @@ function placeUnderBar(layer: HTMLElement): void {
 }
 
 /** What a season's row in Settings says: its holidays. */
-function seasonHelp({ about, holidays }: Season): string {
+function seasonHelp({ holidays }: Season): string {
   const names = holidays.map(({ name }) => name);
-  if (about) return `${about}.`;
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}.` : `${names[0]}.`;
 }
 
@@ -715,8 +715,8 @@ export class MosaicApp {
   private readonly shuffleEffectSelect = byId<HTMLSelectElement>('shuffle-effect');
   private readonly seasonList = byId<HTMLDivElement>('season-list');
   private readonly standardTooToggle = byId<HTMLInputElement>('standard-too-toggle');
-  private readonly rotateColorsToggle = byId<HTMLInputElement>('rotate-colors-toggle');
-  private readonly rotateColorsHelp = byId<HTMLSpanElement>('rotate-colors-help');
+  private readonly randomAllToggle = byId<HTMLInputElement>('random-all-toggle');
+  private readonly themeChoices = byId<HTMLDivElement>('theme-choices');
   private readonly holidayThemeNote = byId<HTMLParagraphElement>('holiday-theme-note');
   private readonly customizeThemeButton = byId<HTMLButtonElement>('customize-theme-button');
   private readonly presetStrip = byId<HTMLDivElement>('preset-strip');
@@ -932,16 +932,13 @@ export class MosaicApp {
     this.buildDifficultyList();
     this.buildTafLevels();
     this.themeEditor = new ThemeEditor({
-      savedTheme: () => shownColors(this.settings).theme,
+      savedTheme: () => this.settings.theme,
       openDialog: (dialog, focusSelector) => this.openDialog(dialog, focusSelector),
       announce: (message) => this.announce(message),
       save: (theme) => {
         this.settings.theme = cloneTheme(theme);
         this.settings.themePreset = themePresetId(theme);
-        this.settings.rotatedTo = '';
-        saveSettings(this.settings);
-        this.applyThemePreference();
-        this.syncPresetStrip();
+        this.showOwnColors();
       },
     });
     this.settings.musicFormat = this.musicPlayer.playableFormat(this.settings.musicFormat);
@@ -1033,7 +1030,7 @@ export class MosaicApp {
 
   /** Fetches the seasons that are on and not here yet. False when one could not be had. */
   private async fetchSeasons(): Promise<boolean> {
-    const missing = this.settings.seasons.filter(({ id }) => !isSeasonReady(id));
+    const missing = this.playing.seasons.filter(({ id }) => !isSeasonReady(id));
     const results = await Promise.all(missing.map(({ id }) => loadSeason(id)));
     return results.every(Boolean);
   }
@@ -1168,7 +1165,8 @@ export class MosaicApp {
   }
 
   private syncPresetStrip(): void {
-    const activeId = shownColors(this.settings).id;
+    // The player's own choice is marked, whichever colors show now.
+    const activeId = ownColors(this.settings).id;
     for (const button of this.presetStrip.querySelectorAll<HTMLButtonElement>(
       '[data-preset]',
     )) {
@@ -1343,22 +1341,21 @@ export class MosaicApp {
     byId('settings-credits-button').addEventListener('click', () => this.openCredits());
     byId('help-credits-button').addEventListener('click', () => this.openCredits());
     this.customizeThemeButton.addEventListener('click', () => {
-      if (this.settings.seasons.length === 0) this.themeEditor.open();
+      this.themeEditor.open();
     });
     byId('high-contrast-button').addEventListener('click', () => {
       // High Contrast is an accessibility escape hatch: it leaves holiday colors first.
-      // It stays, too: colors that rotate would take it away with the next puzzle.
+      // It stays, too: colors that take turns would take it away with the next puzzle.
+      if (this.settings.randomAll) this.setRandomAll(false);
       this.leaveSeasons();
-      this.settings.rotateColors = false;
       this.applyPreset('contrast');
-      this.syncHolidayThemeControls();
     });
     this.seasonList.addEventListener('change', (event) => this.onSeasonChange(event));
     this.standardTooToggle.addEventListener('change', () =>
       this.setStandardToo(this.standardTooToggle.checked),
     );
-    this.rotateColorsToggle.addEventListener('change', () =>
-      this.setRotateColors(this.rotateColorsToggle.checked),
+    this.randomAllToggle.addEventListener('change', () =>
+      this.setRandomAll(this.randomAllToggle.checked),
     );
 
     this.difficultyChip.addEventListener('click', () => this.openDifficulty());
@@ -1946,15 +1943,21 @@ export class MosaicApp {
   /** The seasons that are on, by name. */
   private seasonNames(): string {
     return SEASONS.filter(({ id }) => this.settings.seasons.some((each) => each.id === id))
-      .map(({ name }) => name)
+      // One holiday alone goes by its own name.
+      .map(({ name, holidays }) => (holidays.length === 1 ? holidays[0]!.name : name))
       .join(' and ');
   }
 
+  /** What plays now: the player's choices, or everything there is with Random everything! */
+  private get playing(): Settings {
+    return playedSettings(this.settings);
+  }
+
   private updateHelpPreferences(): void {
-    const season = this.seasonNames();
-    const own = WIN_EFFECT_LABELS[this.settings.winEffect];
-    if (onlySeasonEffects(this.settings)) this.helpWinEffect.textContent = season;
-    else if (season && this.settings.winEffect !== 'none')
+    const season = this.settings.randomAll ? '' : this.seasonNames();
+    const own = WIN_EFFECT_LABELS[this.playing.winEffect];
+    if (onlySeasonEffects(this.playing)) this.helpWinEffect.textContent = season;
+    else if (season && this.playing.winEffect !== 'none')
       this.helpWinEffect.textContent = `${own}, or ${season}`;
     else this.helpWinEffect.textContent = own;
     this.helpClueFeedback.textContent = CLUE_FEEDBACK_LABELS[this.settings.clueFeedback];
@@ -1966,11 +1969,11 @@ export class MosaicApp {
 
   /** The tracks music may play now: the checked ones that the seasons allow. */
   private queuedTracks(): string[] {
-    return musicQueue(this.settings.musicTracks, activeHolidays(this.settings.seasons), this.settings.standardToo);
+    return musicQueue(this.playing.musicTracks, activeHolidays(this.playing.seasons), this.playing.standardToo);
   }
 
   private canPlay(id: string): boolean {
-    return canPlayTrack(id, activeHolidays(this.settings.seasons), this.settings.standardToo);
+    return canPlayTrack(id, activeHolidays(this.playing.seasons), this.playing.standardToo);
   }
 
   /** With a season on: the standard music and animations beside its own, or only its own. */
@@ -2076,7 +2079,9 @@ export class MosaicApp {
     this.syncHeaderMusicButton();
     this.musicVolume.value = String(Math.round(this.settings.musicVolume * 100));
     this.musicVolumeOutput.value = `${this.musicVolume.value}%`;
-    this.musicModeSelect.value = this.settings.musicMode;
+    this.musicModeSelect.value = this.playing.musicMode;
+    this.musicModeSelect.disabled = this.settings.randomAll;
+    this.musicTrackChoices.hidden = this.settings.randomAll;
     this.musicFormatSelect.value = this.settings.musicFormat;
     for (const input of this.musicChoiceInputs()) {
       input.checked = this.settings.musicTracks.includes(input.value);
@@ -2087,7 +2092,7 @@ export class MosaicApp {
     this.musicPlayer.setFormat(this.settings.musicFormat);
     this.musicPlayer.setLibrary(this.queuedTracks(), this.settings.musicTrack);
     this.musicPlayer.setTrack(this.settings.musicTrack, false);
-    this.musicPlayer.setMode(this.settings.musicMode);
+    this.musicPlayer.setMode(this.playing.musicMode);
     this.renderMusicStatus();
   }
 
@@ -2270,26 +2275,37 @@ export class MosaicApp {
 
   private applyThemePreference(): void {
     applyTheme(shownColors(this.settings).theme);
-    document.documentElement.classList.toggle('holiday-theme', this.settings.seasons.length > 0);
+    document.documentElement.classList.toggle('holiday-theme', this.playing.seasons.length > 0);
   }
 
-  /** Off: back to the player's own colors, or the season's. */
-  private setRotateColors(on: boolean): void {
-    this.settings.rotateColors = on;
-    this.settings.rotatedTo = '';
+  /** The colors the player just chose show at once, and take their turn with the seasons from here. */
+  private showOwnColors(): void {
+    this.settings.rotatedTo = ownColors(this.settings).id;
     saveSettings(this.settings);
     this.applyThemePreference();
+    this.syncPresetStrip();
     this.syncHolidayThemeControls();
-    this.announce(on ? 'Colors rotate with each new puzzle.' : 'Colors stay the same.');
+  }
+
+  /** Random everything! goes over every choice of colors, animations and music, and gives them all back when it is off. */
+  private setRandomAll(on: boolean): void {
+    this.settings.randomAll = on;
+    this.settings.rotatedTo = on ? nextColors(this.settings) : '';
+    saveSettings(this.settings);
+    this.applyThemePreference();
+    this.syncSettingsControls();
+    if (this.settings.music) this.musicPlayer.unlock();
+    this.announce(on ? 'Random everything on: colors, animations and music.' : 'Random everything off. Your own choices are back.');
+    void this.fetchSeasons();
   }
 
   /** The next set of colors, for a new board. */
   private rotateColors(): void {
-    if (!this.settings.rotateColors) return;
+    if (rotationColors(this.settings).length < 2) return;
     this.settings.rotatedTo = nextColors(this.settings);
     saveSettings(this.settings);
     this.applyThemePreference();
-    this.syncPresetStrip();
+    this.syncHolidayThemeControls();
   }
 
   /**
@@ -2436,45 +2452,35 @@ export class MosaicApp {
       const entry = menu.querySelector('option[value="season"]');
       if (entry) entry.textContent = names;
     }
+    const { randomAll } = this.settings;
+    this.randomAllToggle.checked = randomAll;
+    this.themeChoices.hidden = randomAll;
     this.holidayThemeNote.hidden = !on;
-    const rotates = this.settings.rotateColors && rotationColors(this.settings).length > 1;
-    this.holidayThemeNote.textContent = `${rotates ? 'Holiday colors take turns.' : `${findHoliday(activeHolidays(seasons).at(-1) ?? '')?.name ?? 'Holiday'} colors are on.`} Turn off the seasonal themes to choose other colors.`;
-    this.rotateColorsToggle.checked = this.settings.rotateColors;
-    this.rotateColorsHelp.textContent = !on
-      ? 'Each new puzzle gets the next color preset.'
-      : this.settings.standardToo
-        ? 'Each new puzzle gets the next colors: the holiday ones, then every preset.'
-        : 'Holiday colors stay while standard music and animations are off.';
-    this.presetStrip.classList.toggle('is-disabled', on);
-    for (const button of this.presetStrip.querySelectorAll<HTMLButtonElement>('[data-preset]')) {
-      button.disabled = on;
-      if (on) button.setAttribute('aria-pressed', 'false');
-    }
-    if (!on) this.syncPresetStrip();
-    this.customizeThemeButton.disabled = on;
+    const shown = findHoliday(shownColors(this.settings).id)?.name;
+    this.holidayThemeNote.textContent = `${shown ? `${shown} colors are on.` : 'Your own colors are on.'} ${
+      !this.settings.standardToo
+        ? 'Your own choice below shows once the standard music and animations play too.'
+        : 'Each new puzzle gets the next: every holiday checked above, and your own choice below.'
+    }`;
+    this.syncPresetStrip();
     // Unless the theme plays only its own animations, the player's choices are the everyday ones beside them.
-    const only = onlySeasonEffects(this.settings);
+    const only = onlySeasonEffects(this.playing);
     // Always in its place, so the switches under it never move; with no season on, the standard ones are all there is.
     this.standardTooToggle.disabled = !on;
     this.standardTooToggle.checked = !on || this.settings.standardToo;
-    this.winEffectSelect.disabled = only;
-    this.shuffleEffectSelect.disabled = only;
-    this.winEffectSelect.value = only ? 'season' : this.settings.winEffect;
-    this.shuffleEffectSelect.value = only ? 'season' : this.settings.shuffleEffect;
-    document.documentElement.classList.toggle('holiday-theme', on);
+    this.winEffectSelect.disabled = only || randomAll;
+    this.shuffleEffectSelect.disabled = only || randomAll;
+    this.winEffectSelect.value = only ? 'season' : this.playing.winEffect;
+    this.shuffleEffectSelect.value = only ? 'season' : this.playing.shuffleEffect;
   }
 
   private applyPreset(id: string): void {
     const preset = THEME_PRESETS.find((candidate) => candidate.id === id);
     if (!preset) return;
-    this.leaveSeasons();
     this.settings.theme = cloneTheme(preset.theme);
     this.settings.themePreset = preset.id;
-    this.settings.rotatedTo = '';
-    saveSettings(this.settings);
-    applyTheme(this.settings.theme);
-    this.syncPresetStrip();
-    this.announce(`${preset.name} theme applied.`);
+    this.showOwnColors();
+    this.announce(`${preset.name} ${shownColors(this.settings).id === preset.id ? 'theme applied' : 'saved as your own colors'}.`);
   }
 
   private openSettings(): void {
@@ -3064,7 +3070,7 @@ export class MosaicApp {
     // A season that could not be fetched before may be there for the taking now.
     void this.fetchSeasons();
     const boardGamesFit = boardGameFits(puzzle.width, puzzle.height);
-    let kind = chooseShuffleEffect(this.settings, boardGamesFit, Math.random, isHolidayReady);
+    let kind = chooseShuffleEffect(this.playing, boardGamesFit, Math.random, isHolidayReady);
     // A board too small for the board game that was chosen gets an everyday animation.
     if (!boardGamesFit && (kind === 'checkers' || kind === 'chess')) kind = pickRandomShuffleEffect();
     if (!shuffle || !this.game || this.reducedMotion() || kind === 'none') {
@@ -3073,7 +3079,7 @@ export class MosaicApp {
       return;
     }
     // A game left half done for a new one: the mice laugh at that, now and then.
-    const abandoned = this.leftUnfinished && !onlySeasonEffects(this.settings);
+    const abandoned = this.leftUnfinished && !onlySeasonEffects(this.playing);
     this.leftUnfinished = false;
     this.clearShuffle();
     this.pendingShufflePuzzle = puzzle;
@@ -4796,7 +4802,7 @@ export class MosaicApp {
     const game = this.game;
     if (!game || game.isComplete() || this.locked || this.winShown) return false;
     if (this.reducedMotion()) return false;
-    if (!onlySeasonEffects(this.settings) && this.settings.shuffleEffect === 'none') return false;
+    if (!onlySeasonEffects(this.playing) && this.playing.shuffleEffect === 'none') return false;
     if (document.visibilityState !== 'visible' || this.hasOpenDialog()) return false;
     if (!this.overlay.hidden || !this.goodbyeScreen.hidden || !byId<HTMLElement>('tour').hidden) return false;
     if (this.pendingShufflePuzzle || this.previewLayer) return false;
@@ -5062,8 +5068,8 @@ export class MosaicApp {
       : 'Puzzle complete.';
     const randomResult =
       !game.puzzle.pack &&
-      !onlySeasonEffects(this.settings) &&
-      this.settings.winEffect === 'random' &&
+      !onlySeasonEffects(this.playing) &&
+      this.playing.winEffect === 'random' &&
       !this.reducedMotion()
         ? ` Random effect: ${WIN_EFFECT_LABELS[effect]}.`
         : '';
@@ -5093,7 +5099,7 @@ export class MosaicApp {
       });
       return;
     }
-    const delay = this.reducedMotion() || this.settings.winEffect === 'none' ? 0 : 420;
+    const delay = this.reducedMotion() || this.playing.winEffect === 'none' ? 0 : 420;
     window.setTimeout(() => {
       if (this.winShown && !this.winDialog.open) {
         this.showWinSheet();
@@ -5151,8 +5157,8 @@ export class MosaicApp {
       canvas.height = size;
       const context = canvas.getContext('2d');
       if (!context) return '';
-      // With colors that rotate, the picture keeps the ones it was solved in.
-      const theme = this.settings.rotateColors ? shownColors(this.settings).theme : this.settings.theme;
+      // The picture keeps the colors it was solved in.
+      const { theme } = shownColors(this.settings);
       context.fillStyle = theme.page;
       context.fillRect(0, 0, size, size);
       const padding = 10;
@@ -5257,13 +5263,13 @@ export class MosaicApp {
 
   private openPacks(): void {
     // The holiday pack leaves the menu when the holiday theme is turned off: fall back to the first pack shown.
-    const shown = shownPacks(activeHolidays(this.settings.seasons));
+    const shown = shownPacks(activeHolidays(this.playing.seasons));
     if (!shown.some((pack) => pack.id === this.selectedPackId)) this.selectedPackId = shown[0]?.id ?? 'nature';
     this.renderPackList();
     this.showPack(this.selectedPackId);
     this.openDialog(this.packsDialog, '#pack-list [data-pack]');
     // A season that is still on its way has its packs in the list as soon as it is here.
-    if (this.settings.seasons.every(({ id }) => isSeasonReady(id))) return;
+    if (this.playing.seasons.every(({ id }) => isSeasonReady(id))) return;
     void this.fetchSeasons().then(() => {
       if (!this.packsDialog.open) return;
       const at = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.pack : undefined;
@@ -5275,7 +5281,7 @@ export class MosaicApp {
   private renderPackList(): void {
     const saved = loadPackProgress();
     this.packList.replaceChildren();
-    const ofSeason = holidayPacks(activeHolidays(this.settings.seasons));
+    const ofSeason = holidayPacks(activeHolidays(this.playing.seasons));
     const heading = (text: string) => {
       const line = document.createElement('p');
       line.className = 'pack-heading';
@@ -5283,7 +5289,7 @@ export class MosaicApp {
       this.packList.append(line);
     };
     let season: string | null = null;
-    for (const pack of shownPacks(activeHolidays(this.settings.seasons))) {
+    for (const pack of shownPacks(activeHolidays(this.playing.seasons))) {
       // With a season's packs in front, each part says what it is.
       const part = SEASONS.find(({ id }) => id === seasonOfPack(pack.id))?.name ?? 'All year';
       if (ofSeason.length > 0 && part !== season) heading(part);
@@ -5489,9 +5495,9 @@ export class MosaicApp {
     this.celebrationLayer.replaceChildren();
     delete this.celebrationLayer.dataset.slow;
     if (this.game?.puzzle.pack) return this.buildPackCelebration();
-    const effect = chooseWinEffect(this.settings, Math.random, isHolidayReady);
+    const effect = chooseWinEffect(this.playing, Math.random, isHolidayReady);
     this.celebrationLayer.dataset.effect = effect;
-    if (!onlySeasonEffects(this.settings) && this.settings.winEffect === 'random') {
+    if (!onlySeasonEffects(this.playing) && this.playing.winEffect === 'random') {
       this.helpWinEffect.textContent = `${WIN_EFFECT_LABELS[effect]} (random)`;
     }
     this.celebrationLayer.removeAttribute('data-variant');

@@ -8,10 +8,10 @@
 import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { CAT_FACES, catSideSvg } from '../../ui/pets';
+import { CAT_FACES, catCoat, catHold } from '../../ui/pets';
 import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
 import {
-  SITTING, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotPlan, stand, svg, trot,
+  SITTING, crossingPlan, dressedCat, fall, march, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotPlan, stand, svg,
   type Random, type ScenePlan,
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
@@ -46,9 +46,14 @@ export function planPowder(stage: SceneStage, random: Random = Math.random, vari
   return spotPlan(stage, random, variant, { count: 14, per: 5, reach: 2.2, wait: 60 }, 'thud');
 }
 
-/** A cat with a brass squirter held out before it: 130 x 60, to our right. */
-const squirterCat = (paint: number): string =>
-  svg('0 0 130 60', `<svg x="0" y="0" width="100" height="60" overflow="visible">${catSideSvg(paint)}</svg><g stroke="#5e3f08" stroke-width="1.8" stroke-linejoin="round"><path d="M84 40 H112 V49 H84 Z" fill="#e0a93a"/><path d="M112 42 L122 43.5 V45.5 L112 47 Z" fill="#c98a1e"/><path d="M78 43 H84 V46 H78 Z M74 39 H78 V50 H74 Z" fill="#c98a1e"/><path d="M90 40 V49 M96 40 V49" fill="none"/></g>`);
+/** A cat that sits up with a brass squirter in both front paws, held out before it: 130 x 60, to our right. */
+const squirterCat = (paint: number): string => {
+  // The squirter where it always was in the picture, moved into the cat's own drawing: a paw on its handle, one on its barrel.
+  const squirter =
+    '<g transform="translate(-52 4)" stroke="#5e3f08" stroke-width="1.8" stroke-linejoin="round"><path d="M84 40 H112 V49 H84 Z" fill="#e0a93a"/><path d="M112 42 L122 43.5 V45.5 L112 47 Z" fill="#c98a1e"/><path d="M78 43 H84 V46 H78 Z M74 39 H78 V50 H74 Z" fill="#c98a1e"/><path d="M90 40 V49 M96 40 V49" fill="none"/></g>';
+  const held = catHold(catCoat(paint), squirter, [[-1, [23.6, 48.6], [12.4, 44.6]], [1, [41, 49.6], [42.6, 41.4]]]);
+  return svg('0 0 130 60', `<svg x="52" y="-4" width="50" height="64" overflow="visible">${dressedCat(paint, held, 'happy', 'up', { front: 'none' })}</svg>`);
+};
 
 export function playPowder(layer: HTMLElement, plan: PowderPlan, stage: SceneStage, cells: readonly HTMLElement[]): Set<HTMLElement> {
   const size = stage.tiles[0]?.size ?? 30;
@@ -61,7 +66,7 @@ export function playPowder(layer: HTMLElement, plan: PowderPlan, stage: SceneSta
   for (const [turn, pass] of plan.passes.entries()) {
     const span = pass.exitAt - pass.enterAt;
     const box = passBox(layer, pass, 'squirter-cat', squirterCat(plan.paint + turn), 3, 0.05);
-    trot(box, pass.enterAt, span, 230);
+    march(box, pass.enterAt, span, 230);
     // A jet of colored water ahead of it, drop after drop.
     for (let drop = 0; drop < 26; drop += 1) {
       const share = lerp(0.04, 0.8, drop / 25);

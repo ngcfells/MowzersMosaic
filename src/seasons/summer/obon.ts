@@ -16,6 +16,7 @@ import {
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
+import { catCoat, catHold, sitShoulder, type ArmLook } from '../../ui/pets';
 
 export type ObonVariant = ShuffleVariant<'river-lanterns'>;
 export type ObonPlan = ScenePlan<ObonVariant>;
@@ -35,14 +36,26 @@ export function planObon(stage: SceneStage, random: Random = Math.random, varian
   return crossingPlan(stage, random, variant, calm, ({ enterAt, exitAt }) => [0.25, 0.6].map((share): SoundCue => ({ at: lerp(enterAt, exitAt, share), sound: 'candle' })), 0.4);
 }
 
+const ROBES = [['#2c4a8a', '#e0566b'], ['#7a3a6b', '#ffd05a'], ['#2f7a6b', '#ff9a5a'], ['#b0483a', '#8fd3f0']] as const;
+/** An arm in the sleeve of the robe. */
+const robeSleeve = (index: number): ArmLook => ({ sleeve: { fill: ROBES[index % 4]![0], line: '#1b1630' } });
 /** A light cotton robe and its sash on the sitting cat. */
 const robe = (index: number): string => {
-  const [cloth, sash] = [['#2c4a8a', '#e0566b'], ['#7a3a6b', '#ffd05a'], ['#2f7a6b', '#ff9a5a'], ['#b0483a', '#8fd3f0']][index % 4]!;
+  const [cloth, sash] = ROBES[index % 4]!;
   return `<g stroke="#1b1630" stroke-width="1.3" stroke-linejoin="round"><path d="M14 31 C8 40 6 52 8 61 H42 C44 52 42 40 36 31 L25 42 Z" fill="${cloth}"/><path d="M14 31 L25 43 L36 31" fill="none" stroke="#fff6e6" stroke-width="2.6"/><path d="M9 45 C18 49 32 49 41 45 L42 51 C32 55 18 55 8 51 Z" fill="${sash}"/></g><g fill="#fff6e6"><circle cx="14" cy="57" r="1.7"/><circle cx="25" cy="58.5" r="1.7"/><circle cx="36" cy="57" r="1.7"/></g>`;
 };
-/** The dancer: robe, and a paw with a round fan in a group `dance-fan`. */
-const dancer = (paint: number, index: number): string =>
-  dressedCat(paint, `${robe(index)}<g class="dance-fan"><path d="M38 38 L48 22" stroke="#6b431c" stroke-width="2.4" stroke-linecap="round"/><circle cx="51" cy="14" r="10" fill="${['#ffffff', '#ffe3a0', '#ffd3e0', '#d3ecff'][index % 4]!}" stroke="#6b431c" stroke-width="1.6"/><path d="M46 12 C49 9 53 9 56 12 M46 17 C49 14 53 14 56 17" fill="none" stroke="#e0566b" stroke-width="1.7"/></g>`);
+/** The dancer: robe, and a round fan in one raised paw. That arm and the fan are the group `dance-fan`, which turns at the shoulder. */
+const dancer = (paint: number, index: number): string => {
+  const shoulder = sitShoulder(1);
+  const fan = `<path d="M40.6 34 L48 22" stroke="#6b431c" stroke-width="2.4" stroke-linecap="round"/><circle cx="51" cy="14" r="10" fill="${['#ffffff', '#ffe3a0', '#ffd3e0', '#d3ecff'][index % 4]!}" stroke="#6b431c" stroke-width="1.6"/><path d="M46 12 C49 9 53 9 56 12 M46 17 C49 14 53 14 56 17" fill="none" stroke="#e0566b" stroke-width="1.7"/>`;
+  return dressedCat(
+    paint,
+    `${robe(index)}<g class="dance-fan" style="transform-origin:${shoulder[0]}px ${shoulder[1]}px">${catHold(catCoat(paint), fan, [[1, [43, 30.4], [42.6, 40]]], robeSleeve(index))}</g>`,
+    'happy',
+    'up',
+    { front: 'left' },
+  );
+};
 
 function dance(box: Element, from: number, ms: number): void {
   for (const [index, fan] of [...box.querySelectorAll('.dance-fan')].entries()) animate(fan, [{ transform: 'rotate(-20deg)' }, { transform: 'rotate(24deg)' }, { transform: 'rotate(-20deg)' }], from - index * 120, 1100, 'ease-in-out', Math.ceil(ms / 1100) + 1);
@@ -112,7 +125,7 @@ export function planDance(view: Size, floor: number): DancePlan {
 
 /** The tower with its drummer: 124 x 200. */
 const TOWER = (paint: number): string =>
-  svg('0 0 124 200', `<g stroke="#3f1a14" stroke-width="2.6" stroke-linejoin="round"><path d="M20 34 L62 8 L104 34 Z" fill="#a8322c"/><path d="M26 34 V104 M98 34 V104" stroke="#6b431c" stroke-width="5"/><path d="M12 104 H112 V120 H12 Z" fill="#b9814a"/><path d="M18 120 V200 M106 120 V200" stroke="#6b431c" stroke-width="7"/><path d="M18 120 H106 V146 C92 154 78 146 62 154 C46 146 32 154 18 146 Z" fill="#ffffff"/></g>${Array.from({ length: 6 }, (_, index) => `<path d="M${18 + index * 14.7} 121 h7.350 v28 c-3 1 -5 0 -7.350 -1 Z" fill="#c8302c"/>`).join('')}<svg x="44" y="42" width="42" height="54" viewBox="0 0 50 64" overflow="visible">${dressedCat(paint, robe(0))}</svg><ellipse cx="44" cy="90" rx="17" ry="14" fill="#8a3f1c" stroke="#3f1a14" stroke-width="2.2"/><ellipse cx="50" cy="90" rx="9" ry="13" fill="#fff3d6" stroke="#3f1a14" stroke-width="2"/><g class="tower-stick"><path d="M74 74 L54 88" stroke="#e8c48a" stroke-width="3.6" stroke-linecap="round"/></g>`);
+  svg('0 0 124 200', `<g stroke="#3f1a14" stroke-width="2.6" stroke-linejoin="round"><path d="M20 34 L62 8 L104 34 Z" fill="#a8322c"/><path d="M26 34 V104 M98 34 V104" stroke="#6b431c" stroke-width="5"/><path d="M12 104 H112 V120 H12 Z" fill="#b9814a"/><path d="M18 120 V200 M106 120 V200" stroke="#6b431c" stroke-width="7"/><path d="M18 120 H106 V146 C92 154 78 146 62 154 C46 146 32 154 18 146 Z" fill="#ffffff"/></g>${Array.from({ length: 6 }, (_, index) => `<path d="M${18 + index * 14.7} 121 h7.350 v28 c-3 1 -5 0 -7.350 -1 Z" fill="#c8302c"/>`).join('')}<svg x="44" y="42" width="42" height="54" viewBox="0 0 50 64" overflow="visible">${dressedCat(paint, robe(0), 'happy', 'up', { front: 'left' })}</svg><ellipse cx="44" cy="90" rx="17" ry="14" fill="#8a3f1c" stroke="#3f1a14" stroke-width="2.2"/><ellipse cx="50" cy="90" rx="9" ry="13" fill="#fff3d6" stroke="#3f1a14" stroke-width="2"/><svg x="44" y="42" width="42" height="54" viewBox="0 0 50 64" overflow="visible"><g class="tower-stick" style="transform-origin:${sitShoulder(1)[0]}px ${sitShoulder(1)[1]}px">${catHold(catCoat(paint), '<path d="M35 42.6 L11.9 54.8" stroke="#e8c48a" stroke-width="4.2" stroke-linecap="round"/>', [[1, [31, 44.7], [39.2, 43.2]]], robeSleeve(0))}</g></svg>`);
 
 export function playDance(ctx: CelebrationContext, random: Random = Math.random): void {
   openScene(ctx, 'is-bon-dance', DANCE_MS, (scene, view, floor) => {
@@ -132,7 +145,8 @@ export function playDance(ctx: CelebrationContext, random: Random = Math.random)
     const stage = stand(scene, 'bon-tower', tower.x, floor, tower.width, tower.height, TOWER(paint + 4));
     riseUp(stage, 100, 800);
     const stick = stage.querySelector('.tower-stick');
-    if (stick) animate(stick, [{ transform: 'rotate(-26deg)' }, { transform: 'none' }, { transform: 'rotate(-26deg)' }], 1000, 600, 'ease-in', 11);
+    // The arm lifts the stick from the shoulder, and it comes down on the drum.
+    if (stick) animate(stick, [{ transform: 'rotate(22deg)' }, { transform: 'none' }, { transform: 'rotate(22deg)' }], 1000, 600, 'ease-in', 11);
     for (const [index, { x, foot, height, at }] of dancers.entries()) {
       const cat = stand(scene, 'bon-dancer', x, foot, height * SITTING, height, `<div class="season-fill">${dancer(paint + index, index)}</div>`);
       riseUp(cat, at);

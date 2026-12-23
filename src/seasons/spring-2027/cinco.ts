@@ -8,7 +8,8 @@
 import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { CAT_FACES } from '../../ui/pets';
+import { CAT_FACES, catArm, catCoat, catHold, sitShoulder, type ArmLook, type FaceCoat } from '../../ui/pets';
+import { bowFiddle, fiddler, type FiddlerLook } from './fiddle';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
 import {
   SITTING, WORDS_Y, crossingPlan, dressedCat, fall, firework, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotPlan, stand, svg,
@@ -167,9 +168,31 @@ export function planMariachi(view: Size, floor: number): MariachiPlan {
 
 /** A short black jacket with silver, and a bow in the colors of the flag. */
 const JACKET = '<path d="M15 31 C10 36 8 42 8 50 L18 51 L19 36 L25 44 L31 36 L32 51 L42 50 C42 42 40 36 35 31 C31 35 19 35 15 31 Z" fill="#1c1a24" stroke="#0b0a10" stroke-width="1.3" stroke-linejoin="round"/><g fill="#e3e8ee"><circle cx="12" cy="41" r="1.3"/><circle cx="11.5" cy="46" r="1.3"/><circle cx="38" cy="41" r="1.3"/><circle cx="38.5" cy="46" r="1.3"/></g><path d="M25 35 L15 30 V41 Z" fill="#1f8a4c" stroke="#0b0a10" stroke-width="1"/><path d="M25 35 L35 30 V41 Z" fill="#d1303a" stroke="#0b0a10" stroke-width="1"/><circle cx="25" cy="35.5" r="2.6" fill="#ffffff" stroke="#0b0a10" stroke-width="1"/>';
-const GUITAR = '<g class="cinco-play"><path d="M38 47 L62 33" stroke="#5e3410" stroke-width="4.4" stroke-linecap="round"/><path d="M60 30 L67 27 L69 32 L62 36 Z" fill="#3a200a"/><path d="M12 52 C10 44 18 40 24 43 C28 45 31 40 36 42 C42 45 41 53 36 56 C31 58 30 62 24 63 C16 64 12 60 12 52 Z" fill="#d98a3a" stroke="#5e3410" stroke-width="1.8"/><circle cx="29" cy="51" r="4" fill="#3a200a"/><path d="M18 57 L62 32" stroke="#fff6e6" stroke-width="0.9"/></g>';
-const HORN = '<g class="cinco-play"><path d="M30 27 H56 M34 27 C34 37 50 37 50 27" fill="none" stroke="#6d480c" stroke-width="5"/><path d="M30 27 H56 M34 27 C34 37 50 37 50 27" fill="none" stroke="#f0b93a" stroke-width="2.8"/><path d="M54 27 L68 17 V37 Z" fill="#f0b93a" stroke="#6d480c" stroke-width="1.6" stroke-linejoin="round"/><path d="M39 27 V21 M44 27 V21" stroke="#6d480c" stroke-width="2"/></g>';
-const VIOLIN = '<path d="M28 33 L52 26" stroke="#3a200a" stroke-width="3.4" stroke-linecap="round"/><path d="M10 38 C8 32 15 28 20 31 C23 33 24 30 28 30 C34 31 34 37 30 39 C27 41 27 43 22 45 C15 47 11 44 10 38 Z" fill="#b9541f" stroke="#4a1c08" stroke-width="1.6"/><g class="cinco-play"><path d="M18 20 L42 46" stroke="#4a2c10" stroke-width="2.2" stroke-linecap="round"/></g>';
+const SLEEVES: ArmLook = { sleeve: { fill: '#1c1a24', line: '#0b0a10' } };
+/** The guitar across the lap: one paw round its neck, and the other arm (`cinco-strum`) over the strings. */
+const GUITAR = (coat: FaceCoat) => {
+  const shoulder = sitShoulder(-1);
+  return (
+    catHold(
+      coat,
+      '<g class="cinco-play"><path d="M38 47 L62 33" stroke="#5e3410" stroke-width="4.4" stroke-linecap="round"/><path d="M60 30 L67 27 L69 32 L62 36 Z" fill="#3a200a"/><path d="M12 52 C10 44 18 40 24 43 C28 45 31 40 36 42 C42 45 41 53 36 56 C31 58 30 62 24 63 C16 64 12 60 12 52 Z" fill="#d98a3a" stroke="#5e3410" stroke-width="1.8"/><circle cx="29" cy="51" r="4" fill="#3a200a"/><path d="M18 57 L62 32" stroke="#fff6e6" stroke-width="0.9"/></g>',
+      [[1, [52.4, 39], [43.6, 46.4]]],
+      SLEEVES,
+    ) + `<g class="cinco-strum" style="transform-origin:${shoulder[0]}px ${shoulder[1]}px">${catArm(coat, shoulder, [25.6, 51.2], { ...SLEEVES, elbow: [12.8, 46.6] })}</g>`
+  );
+};
+/** The trumpet at the mouth, a paw under it either side. It turns about the mouth. */
+const HORN = (coat: FaceCoat) =>
+  '<g class="cinco-play" style="transform-box:view-box;transform-origin:30px 27px">' +
+  catHold(
+    coat,
+    '<path d="M30 27 H56 M34 27 C34 37 50 37 50 27" fill="none" stroke="#6d480c" stroke-width="5"/><path d="M30 27 H56 M34 27 C34 37 50 37 50 27" fill="none" stroke="#f0b93a" stroke-width="2.8"/><path d="M54 27 L68 17 V37 Z" fill="#f0b93a" stroke="#6d480c" stroke-width="1.6" stroke-linejoin="round"/><path d="M39 27 V21 M44 27 V21" stroke="#6d480c" stroke-width="2"/>',
+    [[-1, [35.4, 31.6], [22.5, 42.5]], [1, [48.4, 31.6], [44.5, 41.5]]],
+    SLEEVES,
+  ) +
+  '</g>';
+/** The violin and its bow come from fiddle.ts; the bow is its `cinco-play`. */
+const VIOLIN: FiddlerLook = { wood: '#b9541f', edge: '#4a1c08', bow: 'cinco-play', arm: 'cinco-arm', sleeve: SLEEVES.sleeve };
 
 export function playMariachi(ctx: CelebrationContext, random: Random = Math.random): void {
   openScene(ctx, 'is-cinco-night', MARIACHI_MS, (scene, view, floor) => {
@@ -185,12 +208,22 @@ export function playMariachi(ctx: CelebrationContext, random: Random = Math.rand
       animate(bulb, [{ opacity: 0.450 }, { opacity: 1 }, { opacity: 0.450 }], (index % 3) * 300, 900, 'ease-in-out', 9);
     }
     for (const [index, { x, height, at }] of players.entries()) {
-      const cat = stand(scene, 'cinco-player', x, floor, height * SITTING, height, `<div class="season-fill">${dressedCat(paint + index * 2, JACKET + [GUITAR, HORN, VIOLIN][index]!)}</div>`);
+      // Each plays with its front legs: none of them is on the ground. The fiddle goes under the chin, and the jacket with it.
+      const coat = catCoat(paint + index * 2);
+      const fiddle = index === 2 ? fiddler(coat, VIOLIN) : undefined;
+      const dressed =
+        fiddle
+          ? dressedCat(paint + index * 2, fiddle.over, 'happy', 'up', { ...fiddle.pose, under: JACKET + (fiddle.pose.under ?? '') })
+          : dressedCat(paint + index * 2, JACKET + [GUITAR, HORN][index]!(coat), 'happy', 'up', { front: 'none' });
+      const cat = stand(scene, 'cinco-player', x, floor, height * SITTING, height, `<div class="season-fill">${dressed}</div>`);
       riseUp(cat, at);
       animate(cat.firstElementChild!, [{ transform: 'none' }, { transform: 'translateY(-3%) rotate(-2.500deg)' }, { transform: 'none' }, { transform: 'translateY(-3%) rotate(2.500deg)' }, { transform: 'none' }], at + 700, 960, 'ease-in-out', 7);
       const played = cat.querySelector('.cinco-play');
-      const move = [['rotate(0deg)', 'rotate(-3deg)'], ['rotate(0deg)', 'rotate(-7deg)'], ['translate(-5px, -4px)', 'translate(5px, 4px)']][index]!;
-      if (played) animate(played, [{ transform: move[0] }, { transform: move[1] }, { transform: move[0] }], at + 700, 480, 'ease-in-out', 13);
+      const move = [['rotate(0deg)', 'rotate(-3deg)'], ['rotate(0deg)', 'rotate(-7deg)']][index];
+      if (played && move) animate(played, [{ transform: move[0] }, { transform: move[1] }, { transform: move[0] }], at + 700, 480, 'ease-in-out', 13);
+      else bowFiddle(cat, VIOLIN, at + 700, 480, 13);
+      const strum = cat.querySelector('.cinco-strum');
+      if (strum) animate(strum, [{ rotate: '-4deg' }, { rotate: '4deg' }, { rotate: '-4deg' }], at + 700, 240, 'ease-in-out', 26);
     }
     fall(scene, floor, random, { count: clamp(Math.round(view.width / 24), 14, 46), size: [5, 9], from: 1800, to: 5200, ms: 2500 }, (index) => ({ className: 'cinco-paper', color: BRIGHT[index % 6]! }));
     showWords(scene, WORDS_Y, GREETING, '', 1700, MARIACHI_MS - 300, 'is-cinco');
