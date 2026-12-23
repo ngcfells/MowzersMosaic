@@ -13,3 +13,16 @@ The tracks that came with the seasons of Mowzer’s Mosaic, for devices that can
 - Americana by Kevin MacLeod, https://incompetech.com
 - Galway by Kevin MacLeod, https://incompetech.com
 - Fiddles McGinty by Kevin MacLeod, https://incompetech.com
+- Shenyang by Kevin MacLeod, https://incompetech.com
+- Island Meet and Greet by Kevin MacLeod, https://incompetech.com
+- Fig Leaf Rag by Kevin MacLeod, https://incompetech.com
+- Minstrel Guild by Kevin MacLeod, https://incompetech.com
+- Waunobe March by Kevin MacLeod, https://incompetech.com
+- Fireflies and Stardust by Kevin MacLeod, https://incompetech.com
+- Hep Cats by Kevin MacLeod, https://incompetech.com
+- Autumn Day by Kevin MacLeod, https://incompetech.com
+- Monster Promenade by Kevin MacLeod, https://incompetech.com
+- Graveyard Shift by Kevin MacLeod, https://incompetech.com
+- Del Rio Bravo by Kevin MacLeod, https://incompetech.com
+- Vadodora by Kevin MacLeod, https://incompetech.com
+- Cattails by Kevin MacLeod, https://incompetech.com
