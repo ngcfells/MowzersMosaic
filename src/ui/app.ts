@@ -5262,6 +5262,14 @@ export class MosaicApp {
     this.renderPackList();
     this.showPack(this.selectedPackId);
     this.openDialog(this.packsDialog, '#pack-list [data-pack]');
+    // A season that is still on its way has its packs in the list as soon as it is here.
+    if (this.settings.seasons.every(({ id }) => isSeasonReady(id))) return;
+    void this.fetchSeasons().then(() => {
+      if (!this.packsDialog.open) return;
+      const at = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.pack : undefined;
+      this.renderPackList();
+      if (at) this.packList.querySelector<HTMLElement>(`[data-pack="${at}"]`)?.focus();
+    });
   }
 
   private renderPackList(): void {

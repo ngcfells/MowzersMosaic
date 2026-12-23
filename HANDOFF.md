@@ -109,8 +109,18 @@
 - **The snail cat faces the way it goes** (owner, 2026-12-23): `turnsOf` and `facingAt` in `reef.ts`; whoever rides it turns along.
 - **A cat on the Yule log stands on top** (owner, 2026-12-23): `logTop` in `yule-log.ts` is the middle of the log's length, and the cat is drawn over
   the log, so all four feet show. The cats at the cookout (#179) stand behind the table and higher, so the food hides no face.
-- **With Fable, by the owner's wish, still being made:** #163
-  (the fiddler and every other cat that holds something: four limbs, not six), #164 (the bunny's near front leg).
+- **Holidays of faith end without words** (owner, 2026-12-23: who knows it sees it, and nobody else is bothered; Christmas never had any): Hanukkah,
+  Kwanzaa, Ramadan, Eid, Easter, Saint Lucia, Diwali, Obon, Loy Krathong, Songkran, Yule, Día de los Muertos, Holi, Nowruz and Setsubun. The
+  others keep their greeting. What is part of a scene stays: the seven principles of the kinara, "Gimel: take all!".
+- **No ordinary cats under water** (owner, 2026-12-23): the snail cat, a cat-faced fish and their like only. In #195 the snail cat has the box.
+  `tests/season-rules.test.ts` holds both rules.
+- **The cats of Nowruz leap over the fire** (#235, owner, 2026-12-23): `leapingCat` and `leapsOf` in `nowruz.ts`. They run, duck, fly over it stretched out
+  and land; a narrow board has fewer fires.
+- **The list of packs fills in** when a season's file arrives while it is open (`openPacks` in `app.ts`); a slow start left the pack out.
+- **The broomstick cat** (#202) leans as its stick does, with four paws on it.
+- **With Fable, by the owner's wish, still being made,** in this order: #163, #176, #196 and every other cat that holds something (four limbs, not
+  six; the rake not out of its face), #164 (the bunny's near front leg), #185 (sea animals that look like flowers), #190 (torpedoes
+  for rockets), #200 (corals and rocks like pumpkins), #205 (the same, and finer ghost jellies). What stands in the sea has to be the sea's.
 - **Save score** (TAF, 2026-12-23): once saved, "Score saved on this device." stands where the name and its button were, just as high, so
   nothing on the sheet or the board moves (`showScoreSaved` in `app.ts`).
 - The AAC and MP3 copies of all 13 approved tracks are on their branches already.

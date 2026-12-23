@@ -469,9 +469,10 @@ export interface SeaProp {
 
 /** What makes the sea a holiday's: what its folk wear, what is on the sea floor and what drifts by. */
 export interface SeaLook {
-  greeting: string;
+  /** None for a holiday of a faith: who knows it sees it, and nobody else is greeted with it (owner, 2026-12-23). */
+  greeting?: string;
   /** The class of the words' colors. */
-  words: string;
+  words?: string;
   /** What the sea folk have on their heads, 60 x 52 with the brim at (30, 40). None where a hat would be a joke. */
   hat?: string;
   cast?: readonly SeaFolk[];
@@ -508,7 +509,7 @@ export function playUnderSea(ctx: CelebrationContext, look: SeaLook, random: Ran
       if (hat && look.hat) hat.innerHTML = look.hat;
     }
     look.more?.({ scene, view, floor, room, cast });
-    showWords(scene, WORDS_Y, look.greeting, '', 2000, SEA_MS - 300, look.words);
+    if (look.greeting) showWords(scene, WORDS_Y, look.greeting, '', 2000, SEA_MS - 300, look.words);
     return [{ at: 0, sound: 'splash' } as SoundCue, { at: 700, sound: 'bubble' } as SoundCue, { at: 4300, sound: 'bubble' } as SoundCue, ...(look.sounds ?? [])].sort((a, b) => a.at - b.at);
   });
 }
@@ -547,8 +548,6 @@ export function planRiver(view: Size, floor: number, random: Random): RiverPlan 
 
 export interface RiverLook {
   look: string;
-  greeting: string;
-  words: string;
   /** What floats, `wide` wide for a height of one. */
   light: (index: number) => string;
   wide: number;
@@ -575,7 +574,6 @@ export function playRiver(ctx: CelebrationContext, look: RiverLook, random: Rand
       }
       animate(light.firstElementChild!, [{ rotate: '-2.5deg', translate: '0 0' }, { rotate: '2.5deg', translate: '0 -3%' }, { rotate: '-2.5deg', translate: '0 0' }], 0, 2300 + (index % 5) * 210, 'ease-in-out', 4);
     }
-    showWords(scene, WORDS_Y, look.greeting, '', 2200, RIVER_MS - 300, look.words);
     return look.sounds;
   });
 }

@@ -9,9 +9,9 @@ import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES } from '../../ui/pets';
-import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
+import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
 import {
-  SITTING, WORDS_Y, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotBox, spotPlan, stand, svg, swing,
+  SITTING, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotBox, spotPlan, stand, svg, swing,
   type Random, type ScenePlan,
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
@@ -88,7 +88,6 @@ export function playWater(layer: HTMLElement, plan: WaterPlan, stage: SceneStage
 
 export const ARCHES_MS = 7600;
 export const SAND_MS = 8000;
-const GREETING = 'Happy Songkran!';
 
 export interface ArchesPlan {
   cats: { x: number; height: number; side: 1 | -1 }[];
@@ -142,7 +141,6 @@ export function playArches(ctx: CelebrationContext, random: Random = Math.random
       }
     }
     fall(scene, floor, random, { count: clamp(Math.round(view.width / 46), 8, 24), size: [12, 20], from: 1200, to: 4700, ms: 2900 }, () => ({ className: 'songkran-jasmine', html: JASMINE }));
-    showWords(scene, WORDS_Y, GREETING, '', 1700, ARCHES_MS - 300, 'is-songkran');
     return [900, 1500, 2200, 2900, 3600, 4300, 5000].map((at, index): SoundCue => ({ at, sound: index % 3 === 2 ? 'bubble' : 'splash' }));
   });
 }
@@ -194,15 +192,12 @@ export function playSand(ctx: CelebrationContext, random: Random = Math.random):
       }
     }
     fall(scene, floor, random, { count: clamp(Math.round(view.width / 40), 9, 28), size: [12, 20], from: 1500, to: 5000, ms: 3000 }, () => ({ className: 'songkran-jasmine', html: JASMINE }));
-    showWords(scene, WORDS_Y, GREETING, '', 2300, SAND_MS - 300, 'is-songkran');
     return sounds.sort((a, b) => a.at - b.at);
   });
 }
 
 export function playSongkranSea(ctx: CelebrationContext, random: Random = Math.random): void {
   playUnderSea(ctx, {
-    greeting: GREETING,
-    words: 'is-songkran',
     props: [{ html: SAND_TOWER, at: 0.13, height: 0.52, wide: 0.9 }, { html: BUCKET, at: 0.4, height: 0.17, wide: 1 }, { html: SAND_TOWER, at: 0.88, height: 0.44, wide: 0.9 }],
     drift: { count: 20, size: [13, 22], make: () => ({ className: 'songkran-jasmine', html: JASMINE }) },
     sounds: [{ at: 1600, sound: 'splash' }, { at: 2500, sound: 'splash' }, { at: 3400, sound: 'splash' }],

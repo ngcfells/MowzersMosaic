@@ -52,8 +52,7 @@ describe('the menorah', () => {
       const label = `${width}x${height}, sheet at ${floor}`;
       expect(plan.x - plan.width / 2, label).toBeGreaterThanOrEqual(0);
       expect(plan.top + plan.height, label).toBeCloseTo(floor, 5);
-      expect(plan.wordsY, label).toBeGreaterThanOrEqual(22);
-      expect(plan.wordsY + 22, label).toBeLessThanOrEqual(plan.top + 0.01);
+      expect(plan.top, label).toBeGreaterThanOrEqual(44);
     }
   });
 });

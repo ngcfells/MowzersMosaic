@@ -9,9 +9,9 @@ import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catSideSvg } from '../../ui/pets';
-import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
+import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
 import {
-  SITTING, WORDS_Y, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, seaHat, spotPlan, stand, svg, trot,
+  SITTING, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, seaHat, spotPlan, stand, svg, trot,
   type Random, type ScenePlan,
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
@@ -85,7 +85,6 @@ export function playBeans(layer: HTMLElement, plan: BeanPlan, stage: SceneStage,
 
 export const CHASE_MS = 8200;
 export const ROLLS_MS = 8200;
-const GREETING = 'Ogres out, good luck in!';
 
 export interface ChasePlan {
   house: { x: number; width: number; height: number };
@@ -150,7 +149,6 @@ export function playChase(ctx: CelebrationContext, random: Random = Math.random)
     scene.append(glow);
     animate(glow, [{ opacity: 0 }, { opacity: 1 }], last - 400, 900);
     sounds.push({ at: last - 200, sound: 'jingle' });
-    showWords(scene, WORDS_Y, GREETING, '', 3000, CHASE_MS - 300, 'is-setsubun-words');
     return sounds.sort((a, b) => a.at - b.at);
   });
 }
@@ -189,7 +187,6 @@ export function playRolls(ctx: CelebrationContext, random: Random = Math.random)
     }
     for (let bite = 0; bite < bites; bite += 1) sounds.push({ at: 2100 + (bite * 4300) / bites, sound: 'chomp' });
     fall(scene, floor, random, { count: clamp(Math.round(view.width / 30), 12, 40), size: [9, 15], from: 5000, to: 6000, ms: 1700 }, () => ({ className: 'setsubun-fall', html: BEAN }));
-    showWords(scene, WORDS_Y, GREETING, '', 2600, ROLLS_MS - 300, 'is-setsubun-words');
     return sounds;
   });
 }
@@ -201,8 +198,6 @@ const BEAN_BOX = svg('0 0 60 50', '<g fill="#e8c07a" stroke="#7a5218" stroke-wid
 export function playSetsubunSea(ctx: CelebrationContext, random: Random = Math.random): void {
   const hung = (index: number) => svg('-20 -26 40 46', mask(index));
   playUnderSea(ctx, {
-    greeting: GREETING,
-    words: 'is-setsubun-words',
     hat: seaHat(HORNS),
     props: [{ html: BEAN_BOX, at: 0.12, height: 0.2, wide: 1.2 }, { html: hung(0), at: 0.36, height: 0.24, wide: 40 / 46 }, { html: hung(1), at: 0.62, height: 0.22, wide: 40 / 46 }, { html: BEAN_BOX, at: 0.9, height: 0.17, wide: 1.2 }],
     drift: { count: 30, size: [9, 16], make: () => ({ className: 'setsubun-fall', html: BEAN }) },

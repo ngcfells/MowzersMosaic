@@ -9,9 +9,9 @@ import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES } from '../../ui/pets';
-import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
+import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
 import {
-  SITTING, WORDS_Y, crossingPlan, dressedCat, openScene, passBox, playHits, playRiver, playUnderSea, riseUp, roomUnder, stand, svg,
+  SITTING, crossingPlan, dressedCat, openScene, passBox, playHits, playRiver, playUnderSea, riseUp, roomUnder, stand, svg,
   type Random, type ScenePlan,
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
@@ -68,7 +68,6 @@ export function playObon(layer: HTMLElement, plan: ObonPlan, stage: SceneStage, 
 /* ---------- The wins ---------- */
 
 export const DANCE_MS = 8600;
-const GREETING = 'A peaceful Obon';
 
 /** Hills on the far shore. */
 const HILLS = (color: string) => `<svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0 20 V12 C10 4 18 6 26 12 C34 2 48 0 58 10 C66 4 76 4 84 11 C90 7 96 8 100 11 V20 Z" fill="${color}"/></svg>`;
@@ -76,8 +75,6 @@ const HILLS = (color: string) => `<svg viewBox="0 0 100 20" preserveAspectRatio=
 export function playObonRiver(ctx: CelebrationContext, random: Random = Math.random): void {
   playRiver(ctx, {
     look: 'is-obon',
-    greeting: GREETING,
-    words: 'is-obon-words',
     light: riverLantern,
     wide: 1,
     sounds: [600, 1500, 2600, 3700, 4800].map((at) => ({ at, sound: 'candle' as const })),
@@ -143,7 +140,6 @@ export function playDance(ctx: CelebrationContext, random: Random = Math.random)
       // All of them together: a step to one side, and back.
       animate(cat.firstElementChild!, [{ transform: 'none' }, { transform: 'translateX(9%) rotate(3deg)' }, { transform: 'none' }, { transform: 'translateX(-9%) rotate(-3deg)' }, { transform: 'none' }], 1300, 2400, 'ease-in-out', 3);
     }
-    showWords(scene, WORDS_Y, GREETING, '', 2200, DANCE_MS - 300, 'is-obon-words');
     return Array.from({ length: 11 }, (_, beat): SoundCue => ({ at: 1300 + beat * 600, sound: beat % 4 === 3 ? 'tok' : 'drum-low' }));
   });
 }
@@ -151,8 +147,6 @@ export function playDance(ctx: CelebrationContext, random: Random = Math.random)
 export function playObonSea(ctx: CelebrationContext, random: Random = Math.random): void {
   // The lanterns go by up at the surface; the sea folk look on, with nothing on their heads.
   playUnderSea(ctx, {
-    greeting: GREETING,
-    words: 'is-obon-words',
     props: [0.1, 0.3, 0.5, 0.7, 0.9].map((at, index) => ({ html: riverLantern(index), at, height: 0.17, wide: 1, up: 0.78 - (index % 2) * 0.04, className: 'is-lamp-lit' })),
     drift: { count: 20, size: [3, 6], up: true, make: () => ({ className: 'sea-spark', color: '#ffe3a0' }) },
     sounds: [1500, 2500, 3500].map((at) => ({ at, sound: 'candle' as const })),

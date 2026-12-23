@@ -10,7 +10,7 @@ import type { SoundCue } from '../../audio/engine';
 import { clamp } from '../../math';
 import { CAT_FACES, catSitSvg } from '../../ui/pets';
 import { SEA_FOLK, aboveSheet, cheerPaths, placeFolk, seaOverView, treeRow, walk } from '../../ui/reef';
-import { animate, fixedBox, lightFlame, showWords, whenSheetOpens } from '../../ui/scenes';
+import { animate, fixedBox, lightFlame, whenSheetOpens } from '../../ui/scenes';
 import type { Size } from '../../ui/sweep';
 import { logSvg } from './yule-log';
 
@@ -38,7 +38,6 @@ export interface SunPlan {
   log: { x: number; size: number };
   cat: { x: number; height: number };
   trees: { x: number; height: number }[];
-  wordsY: number;
 }
 
 export function planSunReturns(view: Size, floor: number, random: Random = Math.random): SunPlan {
@@ -59,7 +58,6 @@ export function planSunReturns(view: Size, floor: number, random: Random = Math.
     log: { x: view.width * 0.42, size: log },
     cat: { x: view.width * 0.42 - log * 1.55, height: log * 1.15 },
     trees,
-    wordsY: Math.max(34, floor * 0.2),
   };
 }
 
@@ -135,7 +133,6 @@ export function playSunReturns(layer: HTMLElement, view: Size, sound: PlaySound,
     watcher.innerHTML = catSitSvg(Math.floor(random() * CAT_FACES.length), 'happy');
     // It gets up to greet the sun.
     animate(watcher, [{ translate: '0 0', easing: 'ease-out' }, { translate: '0 -22%', easing: 'ease-in' }, { translate: '0 0' }], SUN_UP_AT, 520, 'linear', 2, 'none');
-    showWords(scene, plan.wordsY, 'Good Yule!', '', SUN_UP_AT - 300, SUN_RETURNS_MS - 400, 'is-yule');
     cue(layer, [
       ...[300, 1300, 2300, 3300, 4300].map((at): SoundCue => ({ at, sound: 'crackle' })),
       ...[DAWN_AT + 1200, SUN_UP_AT - 1100, SUN_UP_AT].map((at): SoundCue => ({ at, sound: 'candle' })),

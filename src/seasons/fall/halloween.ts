@@ -50,8 +50,9 @@ const PAIL = `<svg x="60" y="60" width="28" height="24" overflow="visible">${pum
 const doorSvg = (paint: number, index: number): string =>
   svg('0 0 90 96', `<path d="M10 96 V22 C10 4 80 4 80 22 V96 Z" fill="#ffd36b" stroke="#2c1a42" stroke-width="4"/><path d="M10 96 V22 C10 14 16 10 24 9 L24 88 Z" fill="#6b3f8c" stroke="#2c1a42" stroke-width="2.6" stroke-linejoin="round"/><circle cx="20" cy="54" r="2" fill="#ffe27a"/><path d="M4 90 H86 V96 H4 Z" fill="#4a3560" stroke="#2c1a42" stroke-width="2"/><g class="treat-guest"><svg x="22" y="28" width="50" height="64" overflow="visible">${costume(paint, index)}</svg>${PAIL}</g>`);
 
+/** The cat leans as the stick does, so that all four paws are on it (owner, 2026-12-23). */
 function broomSvg(paint: number): string {
-  return svg('0 0 150 90', `<path d="M36 66 L148 56" stroke="#2b1a10" stroke-width="6" stroke-linecap="round"/><path d="M36 66 L148 56" stroke="#a8743f" stroke-width="3.2" stroke-linecap="round"/><path d="M42 58 L2 50 C6 58 4 62 0 66 C6 70 4 76 4 84 L44 74 Z" fill="#d8a648" stroke="#5b3a10" stroke-width="2" stroke-linejoin="round"/><path d="M8 57 L38 63 M6 66 L38 67 M10 77 L38 71" stroke="#8a6320" stroke-width="1.6"/><path d="M40 57 L46 75" stroke="#b3202c" stroke-width="4"/><svg x="38" y="6" width="92" height="55" overflow="visible">${catSideSvg(paint)}</svg><svg x="91" y="6.5" width="38" height="49" overflow="visible" viewBox="6 0 38 49">${WITCH_HAT}</svg>`);
+  return svg('0 0 150 90', `<path d="M36 66 L148 56" stroke="#2b1a10" stroke-width="6" stroke-linecap="round"/><path d="M36 66 L148 56" stroke="#a8743f" stroke-width="3.2" stroke-linecap="round"/><path d="M42 58 L2 50 C6 58 4 62 0 66 C6 70 4 76 4 84 L44 74 Z" fill="#d8a648" stroke="#5b3a10" stroke-width="2" stroke-linejoin="round"/><path d="M8 57 L38 63 M6 66 L38 67 M10 77 L38 71" stroke="#8a6320" stroke-width="1.6"/><path d="M40 57 L46 75" stroke="#b3202c" stroke-width="4"/><g transform="translate(34 11.3) rotate(-5.1)"><svg width="92" height="55.2" overflow="visible">${catSideSvg(paint)}</svg><svg x="53" y="0.5" width="38" height="49" overflow="visible" viewBox="6 0 38 49">${WITCH_HAT}</svg></g>`);
 }
 
 export function playTreats(layer: HTMLElement, plan: TreatPlan, stage: SceneStage, cells: readonly HTMLElement[]): Set<HTMLElement> {
@@ -63,12 +64,8 @@ export function playTreats(layer: HTMLElement, plan: TreatPlan, stage: SceneStag
     if (guest) animate(guest, [{ transform: 'none' }, { transform: 'translateY(-6px)' }, { transform: 'none' }], at + 300, 380, 'ease-in-out', 4);
   }
   for (const [index, pass] of plan.passes.entries()) {
-    const broom = passBox(layer, pass, 'broom-cat', broomSvg(plan.paint + index), 2, 0.14);
-    // The legs hang still: it rides.
-    for (const [leg, turn] of [30, -30, 24, -24].entries()) {
-      const part = broom.querySelectorAll<SVGElement>('.pet-leg')[leg];
-      if (part) part.style.rotate = `${turn}deg`;
-    }
+    // The legs are still: it stands on the stick.
+    passBox(layer, pass, 'broom-cat', broomSvg(plan.paint + index), 2, 0.14);
   }
   return taken;
 }

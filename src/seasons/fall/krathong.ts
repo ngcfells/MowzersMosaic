@@ -10,9 +10,9 @@ import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catSitSvg } from '../../ui/pets';
-import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
+import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
 import {
-  SITTING, SKY_MS, WORDS_Y, crossingPlan, lanternSky, openScene, passBox, playHits, playRiver, playUnderSea, riseUp, roomUnder, skyLantern, spotPlan, stand, svg,
+  SITTING, SKY_MS, crossingPlan, lanternSky, openScene, passBox, playHits, playRiver, playUnderSea, riseUp, roomUnder, skyLantern, spotPlan, stand, svg,
   type Random, type ScenePlan,
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
@@ -70,13 +70,10 @@ export function playKrathongs(layer: HTMLElement, plan: KrathongPlan, stage: Sce
 
 /* ---------- The wins ---------- */
 
-const GREETING = 'Happy Loy Krathong!';
 
 export function playKrathongRiver(ctx: CelebrationContext, random: Random = Math.random): void {
   playRiver(ctx, {
     look: 'is-krathong',
-    greeting: GREETING,
-    words: 'is-krathong-words',
     light: krathong,
     wide: 80 / 70,
     sounds: [600, 1600, 2600, 3600, 4600].map((at, index) => ({ at, sound: index % 2 ? ('bubble' as const) : ('candle' as const) })),
@@ -125,7 +122,6 @@ export function playPeng(ctx: CelebrationContext, random: Random = Math.random):
       animate(cat, [{ rotate: '-3deg' }, { rotate: '3deg' }, { rotate: '-3deg' }], index * 200, 2600, 'ease-in-out', 3);
     }
     for (const [index, { x, width, height }] of roofs.entries()) riseUp(stand(scene, 'peng-house', x, floor, width, height, HOUSE), 60 + (index % 2) * 90, 420);
-    showWords(scene, WORDS_Y, GREETING, '', 2400, SKY_MS - 300, 'is-krathong-words');
     return [500, 1400, 2300, 3200, 4100].map((at): SoundCue => ({ at, sound: 'candle' }));
   });
 }
@@ -133,8 +129,6 @@ export function playPeng(ctx: CelebrationContext, random: Random = Math.random):
 export function playKrathongSea(ctx: CelebrationContext, random: Random = Math.random): void {
   // The baskets float on the surface, above the sea folk.
   playUnderSea(ctx, {
-    greeting: GREETING,
-    words: 'is-krathong-words',
     props: [0.1, 0.3, 0.5, 0.7, 0.9].map((at, index) => ({ html: krathong(index), at, height: 0.17, wide: 80 / 70, up: 0.78 - (index % 2) * 0.04, className: 'is-lamp-lit' })),
     drift: { count: 18, size: [8, 14], make: (index) => ({ className: 'krathong-petal', color: ['#f48ab8', '#ffffff', '#ff9a1f'][index % 3]! }) },
     sounds: [1500, 2500, 3500].map((at) => ({ at, sound: 'candle' as const })),

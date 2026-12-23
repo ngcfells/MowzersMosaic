@@ -8,7 +8,7 @@ import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catHeadSvg } from '../../ui/pets';
-import { animate, fixedBox, showWords } from '../../ui/scenes';
+import { animate, fixedBox } from '../../ui/scenes';
 import type { Size } from '../../ui/sweep';
 import { BUNNY_ASPECT, BUNNY_COATS, EGG_ASPECT, bunnySvg, eggSvg, hopAlong } from './eggs';
 import { BUNNY_EARS } from './hats';
@@ -20,15 +20,13 @@ export const HATCH_MS = 7800;
 export const FIRST_CRACK = 1300;
 export const CRACK_EVERY = 430;
 export const PARADE_MS = 8000;
-/** The words take this much height. */
-const WORDS = 44;
+/** So much is left free at the top. */
+const HEADROOM = 44;
 const CAT_ASPECT = 50 / 64;
 /** How much a pair of bunny ears stands over its cat, for a height of one. */
 export const EARS_OVER = 0.3;
-const GREETING = 'Happy Easter!';
 
 export interface HatchPlan {
-  wordsY: number;
   height: number;
   /** How far the top of an egg, and who was in it, go up. */
   rise: number;
@@ -36,8 +34,7 @@ export interface HatchPlan {
 }
 
 export function planHatching(view: Size, floor: number, random: Random = Math.random): HatchPlan {
-  const wordsY = WORDS / 2 + 4;
-  const room = floor - WORDS - 10;
+  const room = floor - HEADROOM - 10;
   const height = clamp(Math.min(room * 0.56, view.width * 0.3), 40, 170);
   const wide = height * EGG_ASPECT;
   const count = clamp(Math.floor((view.width * 0.96) / (wide * 1.22)), 3, 9);
@@ -50,7 +47,6 @@ export function planHatching(view: Size, floor: number, random: Random = Math.ra
   const turns = [...order.filter((index) => index % 2 === 0), ...order.filter((index) => index % 2 === 1), kitten];
   const every = Math.min(CRACK_EVERY, 2600 / count);
   return {
-    wordsY,
     height,
     rise: Math.min(room - height, height * 0.62),
     eggs: Array.from({ length: count }, (_, index) => ({ x: view.width / 2 + (index - (count - 1) / 2) * lane, design: design + index, opens: FIRST_CRACK + turns.indexOf(index) * every, kitten: index === kitten })),
@@ -118,14 +114,11 @@ export function playHatching(ctx: CelebrationContext, random: Random = Math.rand
       tuft.innerHTML = TUFT;
       scene.append(tuft);
     }
-    const open = Math.max(...plan.eggs.map(({ opens }) => opens));
-    showWords(scene, plan.wordsY, GREETING, '', Math.min(open + 300, HATCH_MS - 3300), HATCH_MS - 300, 'is-easter');
     return plan.eggs.flatMap(({ opens, kitten }): SoundCue[] => [{ at: opens, sound: 'tok' }, { at: opens + 260, sound: kitten ? 'squeak' : 'cheep' }]).sort((a, b) => a.at - b.at);
   });
 }
 
 export interface ParadePlan {
-  wordsY: number;
   bunny: { width: number; hops: number; from: number; to: number };
   /** Behind the bunny. */
   chicks: { behind: number; size: number }[];
@@ -134,8 +127,7 @@ export interface ParadePlan {
 }
 
 export function planParade(view: Size, floor: number, random: Random = Math.random): ParadePlan {
-  const wordsY = WORDS / 2 + 4;
-  const room = floor - WORDS - 10;
+  const room = floor - HEADROOM - 10;
   // A hop goes up by a quarter of its width, and the ears stand over the box.
   const width = clamp(Math.min(room / (BUNNY_ASPECT + 0.36), view.width * 0.34), 50, 190);
   const size = width * 0.36;
@@ -146,7 +138,6 @@ export function planParade(view: Size, floor: number, random: Random = Math.rand
   const to = view.width + cat.behind + catHeight * 0.6;
   const count = clamp(Math.round(view.width / 62), 5, 20);
   return {
-    wordsY,
     bunny: { width, from, to, hops: Math.max(5, Math.round((to - from) / (width * 1.15))) },
     chicks,
     cat,
@@ -202,7 +193,6 @@ export function playParade(ctx: CelebrationContext, random: Random = Math.random
     follow(last, cat.behind);
     // It hops along as best it can.
     animate(body, [{ transform: 'none', easing: 'ease-out' }, { transform: 'translateY(-7%) rotate(5deg)', offset: 0.45, easing: 'ease-in' }, { transform: 'none', offset: 0.85 }, { transform: 'scaleY(0.95)' , offset: 0.92 }, { transform: 'none' }], start, 520, 'linear', Math.ceil(span / 520));
-    showWords(scene, plan.wordsY, GREETING, '', 1700, PARADE_MS - 300, 'is-easter');
     return [
       ...Array.from({ length: bunny.hops - 1 }, (_, hop): SoundCue => ({ at: start + (span * (hop + 1)) / bunny.hops, sound: 'hop' })),
       ...[0.32, 0.5, 0.66, 0.8].map((share): SoundCue => ({ at: start + span * share, sound: 'cheep' })),

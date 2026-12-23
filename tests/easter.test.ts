@@ -85,7 +85,7 @@ describe('the wins of Easter', () => {
       const last = Math.max(...plan.eggs.map(({ opens }) => opens));
       expect(plan.eggs.find(({ kitten }) => kitten)!.opens).toBe(last);
       expect(last).toBeLessThan(HATCH_MS - 3000);
-      expect(floor - plan.height - plan.rise, label).toBeGreaterThanOrEqual(plan.wordsY + 22);
+      expect(floor - plan.height - plan.rise, label).toBeGreaterThanOrEqual(48);
       for (const { x } of plan.eggs) {
         expect(x - (plan.height * EGG_ASPECT) / 2, label).toBeGreaterThanOrEqual(0);
         expect(x + (plan.height * EGG_ASPECT) / 2, label).toBeLessThanOrEqual(width);
@@ -93,16 +93,16 @@ describe('the wins of Easter', () => {
     }
   });
 
-  it('lead the parade across the whole page, under the words', () => {
+  it('lead the parade across the whole page, with room above it', () => {
     for (const [width, height, floor] of PAGES) {
       const label = `${width}x${height}, sheet at ${floor}`;
-      const { bunny, cat, chicks, flowers, wordsY } = planParade({ width, height }, floor, mulberry32(2));
+      const { bunny, cat, chicks, flowers } = planParade({ width, height }, floor, mulberry32(2));
       expect(bunny.from + bunny.width / 2, label).toBeLessThanOrEqual(0);
       expect(bunny.to - cat.behind - cat.height * 0.4, label).toBeGreaterThanOrEqual(width);
-      expect(floor - bunny.width * (0.9 + 0.26 + 0.08), label).toBeGreaterThanOrEqual(wordsY + 22);
-      expect(floor - cat.height * (1 + EARS_OVER), label).toBeGreaterThanOrEqual(wordsY + 22);
+      expect(floor - bunny.width * (0.9 + 0.26 + 0.08), label).toBeGreaterThanOrEqual(48);
+      expect(floor - cat.height * (1 + EARS_OVER), label).toBeGreaterThanOrEqual(48);
       expect(chicks).toHaveLength(3);
-      for (const flower of flowers) expect(floor - flower.height, label).toBeGreaterThanOrEqual(wordsY + 22);
+      for (const flower of flowers) expect(floor - flower.height, label).toBeGreaterThanOrEqual(48);
     }
   });
 });

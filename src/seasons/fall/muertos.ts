@@ -10,9 +10,9 @@ import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES } from '../../ui/pets';
-import { animate, fixedBox, lightFlame, showWords, type SceneStage } from '../../ui/scenes';
+import { animate, fixedBox, lightFlame, type SceneStage } from '../../ui/scenes';
 import {
-  GOING_MS, PLAN_MS, SITTING, WORDS_Y, dressedCat, openScene, playHits, playUnderSea, riseUp, roomUnder, spotBox, spotPlan, stand, svg,
+  GOING_MS, PLAN_MS, SITTING, dressedCat, openScene, playHits, playUnderSea, riseUp, roomUnder, spotBox, spotPlan, stand, svg,
   type Random, type ScenePlan,
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
@@ -75,7 +75,6 @@ export function playMarigolds(layer: HTMLElement, plan: MarigoldPlan, stage: Sce
 export const OFRENDA_MS = 8200;
 export const FIRST_CANDLE = 1500;
 export const PATH_MS = 7800;
-const GREETING = 'Feliz Día de los Muertos';
 
 export interface OfrendaPlan {
   /** Three steps, the lowest first: how wide, and their top. */
@@ -168,8 +167,6 @@ export function playOfrenda(ctx: CelebrationContext): void {
     if (bread > 14) for (const side of [-1, 1]) stand(scene, 'ofrenda-bread', view.width / 2 + side * (steps[2]!.width / 2 + bread * 0.1 - offer.width * 0.13), steps[2]!.top, bread, bread * (side === -1 ? 36 / 70 : 34 / 26), side === -1 ? BREAD : WATER);
     // It is there from the start, whole: only the lights come one by one.
     for (const [index, { x, y, height, at }] of plan.candles.entries()) candleInto(scene, x, y, height, at, OFRENDA_MS, index);
-    const lit = plan.candles.at(-1)!.at;
-    showWords(scene, WORDS_Y, GREETING, '', lit + 200, OFRENDA_MS - 300, 'is-muertos');
     return plan.candles.map(({ at }): SoundCue => ({ at, sound: 'candle' }));
   });
 }
@@ -231,7 +228,6 @@ export function playPath(ctx: CelebrationContext, random: Random = Math.random):
       animate(butterfly, [{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.86 }, { opacity: 0 }], start, 3400);
       flutter(butterfly, PATH_MS, 300 + (index % 4) * 40);
     }
-    showWords(scene, WORDS_Y, GREETING, '', 2300, PATH_MS - 300, 'is-muertos');
     return plan.candles.map(({ at }): SoundCue => ({ at, sound: 'candle' }));
   });
 }
@@ -240,8 +236,6 @@ export function playPath(ctx: CelebrationContext, random: Random = Math.random):
 export function playMuertosSea(ctx: CelebrationContext, random: Random = Math.random): void {
   const bloom = (warm: boolean) => svg('0 0 40 90', `<path d="M20 30 C23 52 17 70 20 91" fill="none" stroke="#2f6b3a" stroke-width="3.6"/><svg width="40" height="40">${marigold(warm)}</svg>`);
   playUnderSea(ctx, {
-    greeting: GREETING,
-    words: 'is-muertos',
     props: [0.05, 0.17, 0.35, 0.64, 0.83, 0.95].map((at, index) => ({ html: bloom(index % 2 === 0), at, height: 0.27 + (index % 3) * 0.06, wide: 40 / 90 })),
     drift: { count: 26, size: [8, 14], make: (index) => ({ className: 'season-petal', color: ['#f79a1e', '#ffbf3a', '#e8790f'][index % 3]! }) },
     more: ({ scene, view, floor, room }) => {

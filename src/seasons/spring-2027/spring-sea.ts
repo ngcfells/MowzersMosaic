@@ -48,8 +48,6 @@ export function playPatrickSea(ctx: CelebrationContext, random: Random = Math.ra
 
 export function playEasterSea(ctx: CelebrationContext, random: Random = Math.random): void {
   playUnderSea(ctx, {
-    greeting: 'Happy Easter!',
-    words: 'is-easter',
     hat: seaHat(BUNNY_EARS),
     props: [0.05, 0.17, 0.36, 0.64, 0.82, 0.95].map((at, index) => ({ html: eggSvg(index), at, height: 0.2 + (index % 3) * 0.05, wide: 40 / 52 })),
     drift: { count: 22, size: [8, 14], make: (index) => ({ className: 'season-petal', color: ['#ffd9e6', '#fff3a8', '#cfc3f0', '#c7e8d2'][index % 4]! }) },

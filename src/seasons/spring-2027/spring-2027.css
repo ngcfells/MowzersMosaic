@@ -439,12 +439,6 @@
   transform-origin: 0 0;
 }
 
-.season-words.is-easter {
-  z-index: 9;
-  color: #fffbe6;
-  background: #4a3385;
-}
-
 /* ---------- Mardi Gras (mardi-gras.ts) ---------- */
 
 .mardi-throw {
@@ -545,12 +539,6 @@
   box-shadow: 0 0 60px 20px rgba(255, 226, 130, 0.55);
 }
 
-.season-words.is-nowruz {
-  z-index: 9;
-  color: #fff4da;
-  background: #0f4a5c;
-}
-
 /* ---------- Holi (holi.ts) ---------- */
 
 .holi-puff {
@@ -574,12 +562,6 @@
 
 .season-scene.is-holi {
   background: linear-gradient(#bfe4f5, #fdf3dc 70%, #f8d9a8);
-}
-
-.season-words.is-holi {
-  z-index: 9;
-  color: #ffffff;
-  background: #a3186a;
 }
 
 /* ---------- Songkran (songkran.ts) ---------- */
@@ -615,12 +597,6 @@
 .songkran-bow {
   border-radius: 999px 999px 0 0;
   background: radial-gradient(circle at 50% 100%, transparent 0 53%, #9a6fe0 54% 57%, #4f8fe8 58% 61%, #4fc07a 62% 65%, #ffe05a 66% 69%, #ff9a4a 70% 73%, #f0566b 74% 77%, transparent 78%) center bottom / 100% 100%;
-}
-
-.season-words.is-songkran {
-  z-index: 9;
-  color: #ffffff;
-  background: #0f5a80;
 }
 
 /* ---------- Cinco de Mayo (cinco.ts) ---------- */

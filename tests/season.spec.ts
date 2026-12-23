@@ -168,12 +168,13 @@ for (const [kept, name, color, actor] of HOLIDAYS) {
   });
 }
 
+// The holidays of a faith greet nobody with words (owner, 2026-12-23); the seven candles still say what each is for.
 const QUIET_WINS = [
-  ['kwanzaa', 'Kwanzaa', 'seven-candles', 7, ['Umoja', 'Kujichagulia', 'Ujima', 'Ujamaa', 'Nia', 'Kuumba', 'Imani', 'Happy Kwanzaa!']],
+  ['kwanzaa', 'Kwanzaa', 'seven-candles', 7, ['Umoja', 'Kujichagulia', 'Ujima', 'Ujamaa', 'Nia', 'Kuumba', 'Imani']],
   // The helper candle has a flame of its own.
-  ['hanukkah', 'Hanukkah', 'menorah', 9, ['Happy Hanukkah!']],
+  ['hanukkah', 'Hanukkah', 'menorah', 9, []],
   // Lanterns, whose flames are part of them.
-  ['ramadan', 'Ramadan and Eid', 'new-moon', 0, ['Ramadan Mubarak!']],
+  ['ramadan', 'Ramadan and Eid', 'new-moon', 0, []],
   ['valentine', 'Valentine’s Day', 'roses', 0, ['Happy Valentine’s Day!']],
 ] as const;
 for (const [id, name, variant, flames, words] of QUIET_WINS) test(`a ${name} picture is won with its own lights`, async ({ page }) => {
@@ -271,6 +272,25 @@ test('a season that cannot be downloaded says so in its row, and asks for an upd
   await context.unroute(SPRING);
   await toggle.check();
   await expect(help).toContainText('Valentine’s Day');
+});
+
+test('the packs of a season that comes late join the open list', async ({ page, context }) => {
+  let arrive = () => {};
+  const held = new Promise<void>((resolve) => (arrive = resolve));
+  await context.route(SPRING, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await openGame(page);
+  await openThemes(page);
+  await page.locator('#season-spring-2027-toggle').click();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.locator('#menu-button').click();
+  await page.locator('#packs-button').click();
+  await expect(page.locator('#pack-list [data-pack="nature"]')).toBeVisible();
+  await expect(page.locator('#pack-list [data-pack="easter"]')).toHaveCount(0);
+  arrive();
+  await expect(page.locator('#pack-list [data-pack="easter"]')).toHaveCount(1);
 });
 
 test('the animation tour gets past a season that cannot be fetched, and plays one that comes late', async ({ page, context }) => {

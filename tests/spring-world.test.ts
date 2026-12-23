@@ -3,7 +3,7 @@ import { mulberry32 } from '../src/game/random';
 import { planMariachi, planPinata, planPuebla } from '../src/seasons/spring-2027/cinco';
 import { planBands, planPowder, planThrong } from '../src/seasons/spring-2027/holi';
 import { planBalcony, planCake, planFloats } from '../src/seasons/spring-2027/mardi-gras';
-import { planGarden, planLeaps, planSeven } from '../src/seasons/spring-2027/nowruz';
+import { FIRE_TALL, LEAP_UP, leapsOf, planGarden, planLeaps, planSeven } from '../src/seasons/spring-2027/nowruz';
 import { planArches, planSand, planWater } from '../src/seasons/spring-2027/songkran';
 import { PAGES, UNDER_WORDS, holdsForTiles } from './scene-stages';
 
@@ -14,6 +14,20 @@ describe('the new-puzzle scenes of the spring holidays from around the world', (
     holdsForTiles(planPowder, ['powder', 'squirters'], mulberry32);
     holdsForTiles(planWater, ['buckets', 'elephant'], mulberry32);
     holdsForTiles(planPinata, ['pinata', 'dancers'], mulberry32);
+  });
+
+  it('lets the cats leap over the fires, with ground to run on in between', () => {
+    for (const [way, width] of [[440, 130], [900, 150], [1500, 160], [300, 120]] as const) {
+      const leaps = leapsOf({ from: 0, to: way, width });
+      expect(leaps.length).toBeGreaterThan(0);
+      for (const [index, { up, over, down }] of leaps.entries()) {
+        expect(up).toBeGreaterThan(index === 0 ? 0.02 : leaps[index - 1]!.down + 0.04);
+        expect(down).toBeLessThan(0.98);
+        // Its paws are over the flames, which flicker up by a seventh, for all of the fire's width.
+        const u = (width * 0.6 * FIRE_TALL * 0.5) / ((over - up) * way);
+        expect(LEAP_UP * (1 - u * u)).toBeGreaterThan(FIRE_TALL * 1.15 + 0.3);
+      }
+    }
   });
 });
 

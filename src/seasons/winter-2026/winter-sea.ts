@@ -30,8 +30,6 @@ const GOLD_COIN = svg('0 0 40 40', '<circle cx="20" cy="20" r="17.5" fill="#f2c1
 
 export function playHanukkahSea(ctx: CelebrationContext, random: Random = Math.random): void {
   playUnderSea(ctx, {
-    greeting: 'Happy Hanukkah!',
-    words: 'is-hanukkah',
     props: [
       { html: dreidel('nun', '#2f58b8'), at: 0.08, height: 0.3, wide: 60 / 92 },
       { html: dreidel('gimel', '#3c6bd0'), at: 0.36, height: 0.22, wide: 60 / 92 },
@@ -46,8 +44,6 @@ export function playHanukkahSea(ctx: CelebrationContext, random: Random = Math.r
 export function playKwanzaaSea(ctx: CelebrationContext, random: Random = Math.random): void {
   const drum = svg('0 0 34 48', djembe(0, 0));
   playUnderSea(ctx, {
-    greeting: 'Happy Kwanzaa!',
-    words: 'is-kwanzaa-sea',
     props: [
       { html: drum, at: 0.07, height: 0.34, wide: 34 / 48 },
       { html: drum, at: 0.36, height: 0.24, wide: 34 / 48 },

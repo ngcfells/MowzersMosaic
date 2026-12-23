@@ -9,9 +9,9 @@ import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catSideSvg } from '../../ui/pets';
-import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
+import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
 import {
-  SITTING, WORDS_Y, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotPlan, stand, svg, trot,
+  SITTING, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotPlan, stand, svg, trot,
   type Random, type ScenePlan,
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
@@ -85,7 +85,6 @@ export function playPowder(layer: HTMLElement, plan: PowderPlan, stage: SceneSta
 
 export const THRONG_MS = 7800;
 export const BANDS_MS = 7600;
-const GREETING = 'Holi Hai!';
 
 export interface ThrongPlan {
   cats: { x: number; height: number }[];
@@ -129,7 +128,6 @@ export function playThrong(ctx: CelebrationContext, random: Random = Math.random
       hit[cat]! += 2;
     }
     fall(scene, floor, random, { count: clamp(Math.round(view.width / 12), 28, 90), size: [4, 8], from: 1200, to: 5000, ms: 2300 }, (index) => ({ className: 'holi-grain', color: GULAL[index % 6]! }));
-    showWords(scene, WORDS_Y, GREETING, '', 1800, THRONG_MS - 300, 'is-holi');
     return [...bursts.filter((_, index) => index % 2 === 0).map(({ at }): SoundCue => ({ at, sound: 'thud' })), ...Array.from({ length: 12 }, (_, beat): SoundCue => ({ at: 700 + beat * 480, sound: beat % 3 === 0 ? 'drum-low' : 'drum-slap' }))].sort((a, b) => a.at - b.at);
   });
 }
@@ -175,15 +173,12 @@ export function playBands(ctx: CelebrationContext, random: Random = Math.random)
       animate(cat.firstElementChild!, [{ transform: 'none' }, { transform: 'translateY(-10%)' }, { transform: 'none' }], 2900 + index * 240, 560, 'ease-in-out', 6);
     }
     fall(scene, floor, random, { count: clamp(Math.round(view.width / 16), 20, 70), size: [4, 8], from: 2400, to: 5200, ms: 2200 }, (index) => ({ className: 'holi-grain', color: GULAL[index % 6]! }));
-    showWords(scene, WORDS_Y, GREETING, '', 2300, BANDS_MS - 300, 'is-holi');
     return [...bands.map(({ at }): SoundCue => ({ at, sound: 'gust' })), { at: 3000, sound: 'drum-low' }, { at: 3300, sound: 'drum-slap' }, { at: 3600, sound: 'drum-slap' }, { at: 3900, sound: 'drum-low' }];
   });
 }
 
 export function playHoliSea(ctx: CelebrationContext, random: Random = Math.random): void {
   playUnderSea(ctx, {
-    greeting: GREETING,
-    words: 'is-holi',
     drift: { count: 34, size: [6, 13], up: true, make: (index) => ({ className: 'holi-grain', color: GULAL[index % 6]! }) },
     sounds: [1300, 2000, 2700, 3400, 4100].map((at) => ({ at, sound: 'thud' as const })),
     // Powder clouds open in the water as ink does.

@@ -77,8 +77,8 @@ describe('the wins of Ramadan and Eid', () => {
     expect(MOON_AT).toBeLessThan(FIRST_LANTERN);
     for (const [width, height, floor] of PAGES) {
       const label = `${width}x${height}, sheet at ${floor}`;
-      const { moon, lanterns, wordsY } = planNewMoon({ width, height }, floor);
-      expect(moon.y - moon.size / 2, label).toBeGreaterThanOrEqual(wordsY + 22);
+      const { moon, lanterns } = planNewMoon({ width, height }, floor);
+      expect(moon.y - moon.size / 2, label).toBeGreaterThanOrEqual(48);
       expect(moon.y + moon.size / 2, label).toBeLessThan(floor);
       for (const lantern of lanterns) {
         expect(lantern.x - (lantern.height * LANTERN_ASPECT) / 2, label).toBeGreaterThanOrEqual(0);
@@ -90,14 +90,13 @@ describe('the wins of Ramadan and Eid', () => {
     }
   });
 
-  it('hang the lanterns of Eid above the words, and the words above the cats', () => {
+  it('hang the lanterns of Eid well above the cats', () => {
     expect(EID_MS).toBeGreaterThan(6000);
     for (const [width, height, floor] of PAGES) {
       const label = `${width}x${height}, sheet at ${floor}`;
-      const { string, wordsY, cats } = planEid({ width, height }, floor, mulberry32(3));
-      expect(string.y + string.sag + string.height, label).toBeLessThanOrEqual(wordsY - 22);
+      const { string, cats } = planEid({ width, height }, floor, mulberry32(3));
       for (const cat of cats) {
-        expect(floor - cat.height, label).toBeGreaterThanOrEqual(wordsY + 22);
+        expect(floor - cat.height, label).toBeGreaterThanOrEqual(string.y + string.sag + string.height + 44);
         expect(cat.x - cat.height * 0.4, label).toBeGreaterThan(0);
         expect(cat.x + cat.height * 0.4, label).toBeLessThan(width);
       }

@@ -124,7 +124,6 @@ export function playKinara(layer: HTMLElement, view: Size, sound: (name: SoundCu
         if (group.isConnected) sound('candle');
       }, at);
     }
-    showWords(group, plan.wordsY, 'Happy Kwanzaa!', '', FIRST_LIGHT + lit, KINARA_MS);
     animate(group, [{ opacity: 1 }, { opacity: 0 }], KINARA_MS - FADE_MS, FADE_MS, 'ease-in', 1, 'forwards');
   });
 }

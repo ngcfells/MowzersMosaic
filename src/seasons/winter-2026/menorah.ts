@@ -7,7 +7,7 @@
  */
 import type { SoundCue } from '../../audio/engine';
 import { clamp } from '../../math';
-import { animate, fixedBox, heldFrames, lightFlame, showWords, whenSheetOpens } from '../../ui/scenes';
+import { animate, fixedBox, heldFrames, lightFlame, whenSheetOpens } from '../../ui/scenes';
 import type { Size } from '../../ui/sweep';
 
 /** The eight, by their place from our left, in the order they are lit. */
@@ -27,7 +27,7 @@ const CANDLE = { width: 9, height: 34 };
 export const WICK_Y = 58;
 export const HELPER_WICK_Y = 34;
 /** The words take this much height above the flames. */
-const WORDS = 44;
+const HEADROOM = 44;
 
 /** Four on either side of the helper, which has the middle. */
 export const nightX = (place: number): number => 150 + (place < 4 ? place - 4 : place - 3) * GAP;
@@ -38,16 +38,15 @@ export interface MenorahPlan {
   top: number;
   width: number;
   height: number;
-  wordsY: number;
 }
 
 /** `floor` is the top of the win sheet, which it stands on. */
 export function planMenorah(view: Size, floor: number): MenorahPlan {
-  const room = floor - WORDS - 8;
+  const room = floor - HEADROOM - 8;
   const height = clamp(Math.min(room, (view.width * 0.9 * DRAWING.height) / DRAWING.width), 90, 310);
   const width = (height * DRAWING.width) / DRAWING.height;
-  const top = Math.max(WORDS + 4, floor - height);
-  return { x: view.width / 2, top, width, height, wordsY: Math.max(WORDS / 2 + 2, top - WORDS / 2) };
+  const top = Math.max(HEADROOM + 4, floor - height);
+  return { x: view.width / 2, top, width, height };
 }
 
 /** Where the helper candle is and how it leans, by its wick: it lights each candle with its flame at that candle's wick. */
@@ -147,7 +146,6 @@ export function playMenorah(layer: HTMLElement, view: Size, sound: (name: SoundC
     // Its flame burns upwards however it leans.
     animate(fire, heldFrames(way.map(({ at, turn }) => ({ offset: at / MENORAH_MS, rotate: `${-turn}deg`, easing: 'ease-in-out' }))), 0, MENORAH_MS);
     animate(helper, [{ opacity: 0 }, { opacity: 1 }], 0, 500, 'ease-out');
-    showWords(group, plan.wordsY, 'Happy Hanukkah!', '', HELPER_BACK + 100, MENORAH_MS, 'is-hanukkah');
     animate(group, [{ opacity: 1 }, { opacity: 0 }], MENORAH_MS - FADE_MS, FADE_MS, 'ease-in', 1, 'forwards');
   });
 }

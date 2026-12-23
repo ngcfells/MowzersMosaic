@@ -10,7 +10,7 @@ import type { SoundCue } from '../../audio/engine';
 import { clamp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catSitSvg } from '../../ui/pets';
-import { animate, fixedBox, showWords } from '../../ui/scenes';
+import { animate, fixedBox } from '../../ui/scenes';
 import type { Size } from '../../ui/sweep';
 import { LANTERN_ASPECT, lanternElement, lanternString } from './lanterns';
 import { openScene } from '../../ui/season-kit';
@@ -22,26 +22,23 @@ export const MOON_AT = 1100;
 export const FIRST_LANTERN = 2700;
 export const LANTERN_EVERY = 420;
 export const EID_MS = 7600;
-/** The words take this much height. */
-const WORDS = 44;
+/** So much is left free at the top. */
+const HEADROOM = 44;
 
 export interface NewMoonPlan {
-  wordsY: number;
   moon: { x: number; y: number; size: number };
   lanterns: { x: number; height: number }[];
 }
 
 /** `floor` is the top of the win sheet, which the lanterns stand on. */
 export function planNewMoon(view: Size, floor: number): NewMoonPlan {
-  const wordsY = Math.max(WORDS / 2 + 4, floor * 0.12);
-  const under = wordsY + WORDS / 2 + 6;
+  const under = Math.max(HEADROOM / 2 + 4, floor * 0.12) + HEADROOM / 2 + 6;
   const room = floor - under;
   const size = clamp(room * 0.42, 40, 150);
   const tallest = clamp(Math.min(room * 0.48, view.width * 0.24), 44, 190);
   const count = clamp(Math.round((view.width * 0.94) / (tallest * LANTERN_ASPECT * 1.7)), 3, 9);
   const lane = (view.width * 0.94) / count;
   return {
-    wordsY,
     moon: { x: view.width * 0.66, y: under + size / 2, size },
     lanterns: Array.from({ length: count }, (_, index) => ({
       x: view.width * 0.03 + lane * (index + 0.5),
@@ -86,14 +83,11 @@ export function playNewMoon(ctx: CelebrationContext, random: Random = Math.rando
       stand.append(lanternElement(height, index, FIRST_LANTERN + index * LANTERN_EVERY));
       scene.append(stand);
     }
-    const lit = FIRST_LANTERN + plan.lanterns.length * LANTERN_EVERY;
-    showWords(scene, plan.wordsY, 'Ramadan Mubarak!', '', Math.min(lit, NEW_MOON_MS - 2700), NEW_MOON_MS - 300, 'is-ramadan');
     return plan.lanterns.map((_, index): SoundCue => ({ at: FIRST_LANTERN + index * LANTERN_EVERY, sound: 'candle' }));
   });
 }
 
 export interface EidPlan {
-  wordsY: number;
   string: { left: number; width: number; y: number; sag: number; height: number; count: number; glass: number };
   cats: { x: number; height: number }[];
 }
@@ -104,9 +98,8 @@ export function planEid(view: Size, floor: number, random: Random = Math.random)
   const sag = clamp(floor * 0.07, 6, 40);
   const hangs = 4 + sag + height;
   // Low enough to be under the lanterns, and clear of the cats.
-  const tall = clamp(Math.min(floor - hangs - WORDS - 14, floor * 0.36, view.width * 0.24), 30, 150);
+  const tall = clamp(Math.min(floor - hangs - HEADROOM - 14, floor * 0.36, view.width * 0.24), 30, 150);
   return {
-    wordsY: hangs + WORDS / 2 + 4,
     string: { left: -6, width: view.width + 12, y: 2, sag, height, count, glass: Math.floor(random() * 5) },
     cats: [0.36, 0.64].map((share) => ({ x: view.width / 2 + (share - 0.5) * Math.min(view.width, tall * 6), height: tall })),
   };
@@ -148,7 +141,6 @@ export function playEid(ctx: CelebrationContext, random: Random = Math.random): 
       const lean = index === 0 ? 3 : -3;
       animate(cat, [{ rotate: '0deg' }, { rotate: `${lean}deg` }, { rotate: '0deg' }], 900, 1500, 'ease-in-out', 4);
     }
-    showWords(scene, plan.wordsY, 'Eid Mubarak!', '', 1900, EID_MS - 300, 'is-eid');
     return Array.from({ length: Math.ceil(string.count / 2) }, (_, index): SoundCue => ({ at: lit(index * 2), sound: 'candle' }));
   });
 }

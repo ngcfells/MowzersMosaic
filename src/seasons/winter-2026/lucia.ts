@@ -9,9 +9,9 @@ import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES } from '../../ui/pets';
-import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
+import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
 import {
-  SITTING, WORDS_Y, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, seaHat, spotBox, spotPlan, stand, svg,
+  SITTING, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, seaHat, spotBox, spotPlan, stand, svg,
   type Random, type ScenePlan,
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
@@ -72,7 +72,6 @@ export function playLucia(layer: HTMLElement, plan: LuciaPlan, stage: SceneStage
 
 export const CROWN_MS = 8400;
 export const BUNS_MS = 8000;
-const GREETING = 'Happy Saint Lucia’s Day!';
 
 export interface CrownPlan {
   lucia: { x: number; height: number };
@@ -120,7 +119,6 @@ export function playCrown(ctx: CelebrationContext, random: Random = Math.random)
       animate(flame, [{ opacity: 0, scale: '0.2' }, { opacity: 1, scale: '1.2', offset: 0.6 }, { opacity: 1, scale: '1' }], lit[index]!, 420, 'ease-out');
       animate(flame, [{ transform: 'none' }, { transform: 'scaleY(1.140) skewX(4deg)' }, { transform: 'none' }], lit[index]!, 460 + index * 40, 'ease-in-out', 12);
     }
-    showWords(scene, WORDS_Y, GREETING, '', 3700, CROWN_MS - 300, 'is-lucia-words');
     return lit.map((at): SoundCue => ({ at, sound: 'candle' })).sort((a, b) => a.at - b.at);
   });
 }
@@ -166,15 +164,12 @@ export function playBuns(ctx: CelebrationContext, random: Random = Math.random):
       animate(bake, [{ opacity: 0, transform: 'translateY(-120%)' }, { opacity: 1, offset: 0.35 }, { transform: 'scale(1.070, 0.9)', offset: 0.8 }, { opacity: 1, transform: 'none' }], at, 480, 'ease-in');
       sounds.push({ at: at + 370, sound: 'tok' });
     }
-    showWords(scene, WORDS_Y, GREETING, '', 2500, BUNS_MS - 300, 'is-lucia-words');
     return sounds;
   });
 }
 
 export function playLuciaSea(ctx: CelebrationContext, random: Random = Math.random): void {
   playUnderSea(ctx, {
-    greeting: GREETING,
-    words: 'is-lucia-words',
     hat: seaHat(CONE),
     props: [0.07, 0.36, 0.64, 0.93].map((at, index) => ({ html: WAND, at, height: 0.5 - (index % 2) * 0.1, wide: 60 / 110 })),
     drift: { count: 24, size: [9, 17], make: (index) => (index % 4 === 0 ? { className: 'sea-ginger', html: GINGER } : { className: 'sea-star', html: svg('0 0 60 60', `<path d="${STAR}" fill="#ffe9a8" stroke="#a8801c" stroke-width="2"/>`) }) },

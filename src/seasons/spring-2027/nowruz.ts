@@ -10,10 +10,10 @@ import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catSideSvg, catSitSvg } from '../../ui/pets';
-import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
+import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
 import {
-  SITTING, WORDS_Y, crossingPlan, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, stand, svg, swing,
-  type Random, type ScenePlan,
+  SITTING, crossingPlan, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, stand, svg, swing,
+  type Pass, type Random, type ScenePlan,
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -21,7 +21,6 @@ import type { ShuffleVariant } from '../../ui/variants';
 export type LeapVariant = ShuffleVariant<'leaping'>;
 export type LeapPlan = ScenePlan<LeapVariant>;
 
-const LEAPS = 3;
 
 /** A small fire on crossed sticks, 60 x 60. Its `leap-flame` groups flicker. */
 const FIRE = svg(
@@ -44,7 +43,69 @@ export function planLeaps(stage: SceneStage, random: Random = Math.random, varia
   if (variant === 'goldfish') {
     return crossingPlan(stage, random, variant, { aspect: 80 / 170, widest: 0.62, ms: 2900, every: 1750, order: 'sides' }, ({ enterAt, exitAt }) => [0.2, 0.5, 0.8].map((share): SoundCue => ({ at: lerp(enterAt, exitAt, share), sound: 'bubble' })), 0.42);
   }
-  return crossingPlan(stage, random, variant, { aspect: 0.6, widest: 0.42, fill: 0.62, ms: 2600, every: 1900 }, ({ enterAt, exitAt }) => Array.from({ length: LEAPS }, (_, leap): SoundCue => ({ at: lerp(enterAt, exitAt, leap / LEAPS + 0.04), sound: 'hop' })), 0.4);
+  return crossingPlan(stage, random, variant, { aspect: 0.6, widest: 0.42, fill: 0.62, ms: 2600, every: 1900 }, (pass) => leapsOf(pass).map(({ up }): SoundCue => ({ at: lerp(pass.enterAt, pass.exitAt, up), sound: 'hop' })), 0.4);
+}
+
+/** How high a cat goes over a fire, for a height of one; the fire is FIRE_TALL high. */
+export const LEAP_UP = 1.25;
+export const FIRE_TALL = 0.58;
+
+/** The moment each leap begins and ends, as shares of the way: the middle of it is over a fire. */
+export function leapsOf(pass: Pick<Pass, 'from' | 'to' | 'width'>): { up: number; over: number; down: number }[] {
+  const way = Math.max(1, Math.abs(pass.to - pass.from));
+  // A narrow board has fewer fires, so that there is ground to run on between them.
+  const count = clamp(Math.round(way / (pass.width * 2.6)), 1, 3);
+  // Long enough for the whole cat to be past the flames before it comes down.
+  const half = Math.min(0.4 / count, (pass.width * 1.08) / way);
+  return Array.from({ length: count }, (_, leap) => (leap + 0.5) / count).map((over) => ({ up: over - half, over, down: over + half }));
+}
+
+/** A cat that runs up to each fire, leaps right over it, stretched out, and runs on (owner, 2026-12-23). */
+function leapingCat(layer: HTMLElement, pass: Pass, paint: number): void {
+  const { way, from, to, enterAt, exitAt, floor, width, height } = pass;
+  const span = exitAt - enterAt;
+  const box = fixedBox('season-pass leaping-cat', 0, floor - height / 2, width, height);
+  box.innerHTML = catSideSvg(paint);
+  layer.append(box);
+  const leaps = leapsOf(pass);
+  const at = (share: number, up = 0, turn = 0, low = 1): Keyframe => ({
+    offset: share,
+    transform: `translate(${lerp(from, to, share).toFixed(1)}px, ${(-height * up).toFixed(1)}px) scaleX(${way}) rotate(${turn.toFixed(1)}deg) scaleY(${low})`,
+  });
+  const frames = [at(0)];
+  for (const { up, down } of leaps) {
+    // It ducks, springs, is level at the top, and lands on its front paws.
+    frames.push(at(up - (down - up) * 0.09), at(up, 0, 0, 0.84));
+    for (let step = 1; step < 10; step += 1) {
+      const u = step / 5 - 1;
+      frames.push(at(lerp(up, down, step / 10), LEAP_UP * (1 - u * u), 58 * u * (1 - u * u)));
+    }
+    frames.push(at(down, 0, 0, 0.88), at(down + (down - up) * 0.09));
+  }
+  frames.push(at(1));
+  animate(box, frames, enterAt, span);
+  animate(box, [{ opacity: 0 }, { opacity: 1, offset: 0.06 }, { opacity: 1, offset: 0.94 }, { opacity: 0 }], enterAt, span);
+  for (const [index, leg] of [...box.querySelectorAll('.pet-leg')].entries()) {
+    const hind = index % 2 === 0;
+    const near = index > 1 ? 1 : -1;
+    const turns: Keyframe[] = [];
+    const run = (start: number, end: number) => {
+      const steps = Math.max(1, Math.round(((end - start) * span) / 120));
+      for (let step = 0; step < steps; step += 1) turns.push({ offset: lerp(start, end, step / steps), rotate: `${(step % 2 === 0 ? 1 : -1) * (hind ? 1 : -1) * 26 + near * 5}deg`, easing: 'ease-in-out' });
+    };
+    let ground = 0;
+    for (const { up, down } of leaps) {
+      run(ground, up);
+      turns.push({ offset: up, rotate: `${hind ? 34 : -14}deg` });
+      // In the air the legs do not walk: the front ones reach ahead, the hind ones trail.
+      turns.push({ offset: lerp(up, down, 0.22), rotate: `${(hind ? 58 : -52) + near * 5}deg` }, { offset: lerp(up, down, 0.62), rotate: `${(hind ? 52 : -56) + near * 5}deg` });
+      turns.push({ offset: down, rotate: `${hind ? -12 : -8}deg` });
+      ground = Math.min(1, down + 0.002);
+    }
+    run(ground, 1);
+    turns.push({ offset: 1, rotate: '0deg' });
+    animate(leg, turns, enterAt, span);
+  }
 }
 
 function flicker(fire: Element, from: number, ms: number): void {
@@ -75,9 +136,9 @@ export function playLeaps(layer: HTMLElement, plan: LeapPlan, stage: SceneStage,
       continue;
     }
     // A fire under the top of every leap.
-    for (let leap = 0; leap < LEAPS; leap += 1) {
-      const x = lerp(pass.from, pass.to, (leap + 0.5) / LEAPS);
-      const size = pass.height * 0.62;
+    for (const { over } of leapsOf(pass)) {
+      const x = lerp(pass.from, pass.to, over);
+      const size = pass.height * FIRE_TALL;
       const fire = fixedBox('season-spot leap-fire', x, pass.floor - size / 2, size, size);
       fire.innerHTML = FIRE;
       layer.append(fire);
@@ -85,8 +146,7 @@ export function playLeaps(layer: HTMLElement, plan: LeapPlan, stage: SceneStage,
       animate(fire, [{ opacity: 0, transform: 'scale(0.3)' }, { opacity: 1, transform: 'none', offset: 0.12 }, { opacity: 1, transform: 'none', offset: 0.86 }, { opacity: 0, transform: 'scale(0.5)' }], from, span + 500);
       flicker(fire, from, span + 500);
     }
-    const box = passBox(layer, pass, 'leaping-cat', catSideSvg(plan.paint + turn), LEAPS, 0.95);
-    swing(box.querySelectorAll('.pet-leg'), pass.enterAt, span, 300, 30);
+    leapingCat(layer, pass, plan.paint + turn);
   }
   return taken;
 }
@@ -95,7 +155,6 @@ export function playLeaps(layer: HTMLElement, plan: LeapPlan, stage: SceneStage,
 
 export const TABLE_SEVEN_MS = 8800;
 export const GARDEN_MS = 7800;
-const GREETING = 'Nowruz Mubarak!';
 
 /** The seven things whose names begin with the letter sin, 60 x 60 each, standing on the lower edge. */
 const dish = (color: string, body: string) => `${body}<path d="M8 36 H52 C52 50 44 57 30 57 C16 57 8 50 8 36 Z" fill="${color}" stroke="#1f3a4a" stroke-width="2"/><path d="M12 42 C24 46 36 46 48 42" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.7"/>`;
@@ -182,7 +241,6 @@ export function playSeven(ctx: CelebrationContext, random: Random = Math.random)
       sounds.push({ at: at + 380, sound: 'pluck' });
     }
     fall(scene, floor, random, { count: clamp(Math.round(view.width / 40), 9, 26), size: [11, 20], from: 1200, to: 5600, ms: 3300 }, (index) => ({ className: 'nowruz-blossom', html: blossom(PINKS[index % 3]!) }));
-    showWords(scene, WORDS_Y, GREETING, '', 4300, TABLE_SEVEN_MS - 300, 'is-nowruz');
     return sounds.sort((a, b) => a.at - b.at);
   });
 }
@@ -237,15 +295,12 @@ export function playGarden(ctx: CelebrationContext, random: Random = Math.random
       if (index % 3 === 0) sounds.push({ at: at + 200, sound: 'pluck' });
     }
     fall(scene, floor, random, { count: clamp(Math.round(view.width / 30), 12, 36), size: [11, 20], from: 1400, to: 5000, ms: 3000 }, (index) => ({ className: 'nowruz-blossom', html: blossom(PINKS[index % 3]!) }));
-    showWords(scene, WORDS_Y, GREETING, '', 1900, GARDEN_MS - 300, 'is-nowruz');
     return sounds.sort((a, b) => a.at - b.at);
   });
 }
 
 export function playNowruzSea(ctx: CelebrationContext, random: Random = Math.random): void {
   playUnderSea(ctx, {
-    greeting: GREETING,
-    words: 'is-nowruz',
     props: [
       { html: TULIPS[0], at: 0.05, height: 0.42, wide: 0.4 }, { html: SABZEH, at: 0.2, height: 0.24, wide: 1 }, { html: TULIPS[1], at: 0.36, height: 0.38, wide: 0.4 },
       { html: TULIPS[2], at: 0.63, height: 0.4, wide: 0.4 }, { html: SIB, at: 0.8, height: 0.18, wide: 1 }, { html: TULIPS[0], at: 0.95, height: 0.36, wide: 0.4 },

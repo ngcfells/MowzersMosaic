@@ -10,9 +10,9 @@ import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES } from '../../ui/pets';
-import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
+import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
 import {
-  GOING_MS, MOST_TILES, PLAN_MS, SITTING, WORDS_Y, boardOf, byTime, dressedCat, firework, openScene, playHits, playUnderSea, roomUnder, stand, svg,
+  GOING_MS, MOST_TILES, PLAN_MS, SITTING, boardOf, byTime, dressedCat, firework, openScene, playHits, playUnderSea, roomUnder, stand, svg,
   type Random, type ScenePlan,
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
@@ -131,7 +131,6 @@ export function playRangoli(layer: HTMLElement, plan: RangoliPlan, stage: SceneS
 export const LAMPS_MS = 7800;
 export const FIRST_LAMP = 1100;
 export const ROOFS_MS = 7800;
-const GREETING = 'Happy Diwali!';
 
 export interface LampRowsPlan {
   lamps: { x: number; y: number; size: number; at: number }[];
@@ -192,8 +191,6 @@ export function playLampRows(ctx: CelebrationContext): void {
       animate(glow, [{ opacity: 0 }, { opacity: 0.85 }], at, 700);
       lightLamp(stand(scene, 'diwali-lamp', x, y, size, size * (44 / 60), DIYA), at, LAMPS_MS, index);
     }
-    const last = Math.max(...plan.lamps.map(({ at }) => at));
-    showWords(scene, WORDS_Y, GREETING, '', last + 200, LAMPS_MS - 300, 'is-diwali');
     return plan.lamps.map(({ at }): SoundCue => ({ at, sound: 'candle' }));
   });
 }
@@ -253,7 +250,6 @@ export function playRoofs(ctx: CelebrationContext, random: Random = Math.random)
         lamp += 1;
       }
     }
-    showWords(scene, WORDS_Y, GREETING, '', 1900, ROOFS_MS - 300, 'is-diwali');
     return plan.rockets.flatMap(({ at }): SoundCue[] => [{ at: at - 480, sound: 'whoosh' }, { at, sound: 'pop' }]);
   });
 }
@@ -264,8 +260,6 @@ const STAR_LANTERN = svg('0 0 60 84', '<path d="M30 -60 V6" stroke="#7a5a1c" str
 /** Lights and flowers in the water, and nothing on anybody's head. */
 export function playDiwaliSea(ctx: CelebrationContext, random: Random = Math.random): void {
   playUnderSea(ctx, {
-    greeting: GREETING,
-    words: 'is-diwali',
     props: [
       { html: STAR_LANTERN, at: 0.14, height: 0.34, wide: 60 / 84, up: 0.58, className: 'is-bright' },
       { html: STAR_LANTERN, at: 0.38, height: 0.27, wide: 60 / 84, up: 0.68, className: 'is-bright' },

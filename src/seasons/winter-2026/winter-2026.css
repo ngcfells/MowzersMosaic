@@ -356,11 +356,6 @@
   background: #14235c;
 }
 
-.season-words.is-yule {
-  color: #fff3d6;
-  background: #1e3a29;
-}
-
 /* ---------- Winter itself: the snowball fight (snowballs.ts), northern lights and skating (winter-wins.ts) ---------- */
 
 .snowball,
@@ -706,12 +701,6 @@
   background: #173a5e;
 }
 
-.season-words.is-kwanzaa-sea {
-  z-index: 9;
-  color: #fff3d6;
-  background: #1b1411;
-}
-
 /* ---------- Saint Lucia's Day (lucia.ts) ---------- */
 
 .lucia-flame {
@@ -763,12 +752,6 @@
   background: linear-gradient(#2a3a66, #5e6a96 60%, #c8a070);
 }
 
-.season-words.is-lucia-words {
-  z-index: 9;
-  color: #fff6dc;
-  background: #8a141c;
-}
-
 /* ---------- Lantern Festival (lantern-festival.ts) ---------- */
 
 .riddle-slip {
@@ -815,10 +798,4 @@
 
 .season-scene.is-rolls {
   background: linear-gradient(#5e2a24, #a3563a 60%, #e0b078);
-}
-
-.season-words.is-setsubun-words {
-  z-index: 9;
-  color: #fff3d6;
-  background: #8a1c18;
 }
