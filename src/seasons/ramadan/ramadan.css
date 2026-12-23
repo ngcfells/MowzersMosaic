@@ -1,0 +1,114 @@
+/* Ramadan and Eid: fetched with its piece (season-ramadan.ts). */
+
+/* ---------- Ramadan and Eid: lanterns (lanterns.ts), the new moon and Eid (moon-wins.ts) ---------- */
+
+.lantern-rise,
+.lantern-string,
+.lantern-stand,
+.moon-glow,
+.moon-crescent,
+.eid-cat {
+  position: fixed;
+  pointer-events: none;
+}
+
+.lantern-rise {
+  z-index: 6;
+}
+
+.lantern-string {
+  z-index: 5;
+}
+
+.lantern {
+  position: absolute;
+  transform-origin: 50% 5%;
+}
+
+.lantern-rise .lantern,
+.lantern-stand .lantern {
+  inset: 0;
+}
+
+.lantern svg,
+.moon-crescent svg,
+.eid-cat svg {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.lantern-cord {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.lantern-glow {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: 260%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--light) 60%, transparent), color-mix(in srgb, var(--light) 18%, transparent) 50%, transparent);
+  translate: -50% -50%;
+}
+
+.season-scene.is-dusk {
+  background: linear-gradient(#1b2a63, #4a4a86 45%, #c67a6b 82%, #f0b76c);
+}
+
+/* It stands on its foot. */
+.lantern-stand .lantern-tassel {
+  display: none;
+}
+
+.moon-night {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#070d2a, #101d4c 60%, #28386f);
+}
+
+.season-scene.is-eid {
+  background: linear-gradient(#17635c, #2f8f7c 45%, #a9cf9a 80%, #f6dc92);
+}
+
+.moon-star {
+  position: absolute;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.moon-glow {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 244, 205, 0.34), rgba(255, 244, 205, 0.1) 50%, transparent);
+}
+
+.eid-star {
+  position: absolute;
+  top: 0;
+  background: #ffd75e;
+  clip-path: polygon(50% 0, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0 50%, 36% 36%);
+}
+
+.eid-cat {
+  transform-origin: 50% 100%;
+}
+
+.season-words.is-ramadan,
+.season-words.is-eid {
+  z-index: 9;
+}
+
+.season-words.is-ramadan {
+  color: #fff3cf;
+  background: #14224f;
+}
+
+.season-words.is-eid {
+  color: #fff6d8;
+  background: #0f4640;
+}

@@ -70,5 +70,7 @@ export default defineConfig({
     include: ['tests/**/*.test.ts'],
     // A zone behind UTC, so the daily tests can tell the player's day from the UTC day.
     env: { TZ: 'America/New_York' },
+    // The slowest ones take four seconds, and longer while the machine has other work.
+    testTimeout: 20_000,
   },
 });

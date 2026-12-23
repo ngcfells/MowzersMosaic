@@ -389,6 +389,18 @@ export const EASTER_THEME: Theme = {
   numberColor: '#ffffff',
 };
 
+/** Chinese New Year: red and gold, with deep plum. */
+export const CHINESE_NEW_YEAR_THEME: Theme = {
+  page: '#fdf0e2',
+  board: '#c0392f',
+  filled: '#2e0a22',
+  clear: '#fffaf2',
+  grid: '#fdf0e2',
+  accent: '#a3141c',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
 /** Kwanzaa: black, red and green, on cream with a little gold in it. */
 export const KWANZAA_THEME: Theme = {
   page: '#faf0d9',

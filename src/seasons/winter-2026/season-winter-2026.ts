@@ -15,6 +15,8 @@ import { HANUKKAH } from './hanukkah-pack';
 import { playKinara } from './kinara';
 import { KWANZAA } from './kwanzaa-pack';
 import { playMenorah } from './menorah';
+import { CHINESE_NEW_YEAR } from './chinese-new-year-pack';
+import { planLions, playEnvelope, playFestival, playLions } from './lion';
 import { planSnowballs, playSnowballs } from './snowballs';
 import { WINTER } from './winter-pack';
 import { playNorthernLights, playSkating } from './winter-wins';
@@ -23,7 +25,7 @@ import { YULE } from './yule-pack';
 import { playSeaLog, playSunReturns } from './yule-wins';
 
 const winter: SeasonPiece = {
-  packs: [WINTER, CHRISTMAS, HANUKKAH, KWANZAA, YULE],
+  packs: [WINTER, CHRISTMAS, HANUKKAH, KWANZAA, YULE, CHINESE_NEW_YEAR],
   scenes: {
     snowballs: (context) =>
       ready(context, planSnowballs(context.stage, Math.random, context.variants.shuffle('snowballs')), playSnowballs),
@@ -40,6 +42,7 @@ const winter: SeasonPiece = {
       ready(context, planDreidels(context.stage, Math.random, context.variants.shuffle('dreidels')), playDreidels),
     yulelog: (context) =>
       ready(context, planYuleLog(context.stage, Math.random, context.variants.shuffle('yulelog')), playYuleLog),
+    lions: (context) => ready(context, planLions(context.stage, Math.random, context.variants.shuffle('lions')), playLions),
     drums: (context) =>
       ready(context, planDrumScene(context.stage, Math.random, context.variants.shuffle('drums')), playDrumScene),
   },
@@ -64,6 +67,7 @@ const winter: SeasonPiece = {
       const play = variant === 'sea-log' ? playSeaLog : playSunReturns;
       play(ctx.layer, viewOf(ctx), (sound) => ctx.audio.playEffect(sound));
     },
+    'chinese-new-year': (ctx, variant) => (variant === 'red-envelope' ? playEnvelope(ctx) : playFestival(ctx)),
     kwanzaa: (ctx, variant) => {
       const play = variant === 'drum-circle' ? playDrumWin : playKinara;
       play(ctx.layer, viewOf(ctx), (sound) => ctx.audio.playEffect(sound));

@@ -47,6 +47,8 @@ export const SHUFFLE_VARIANTS = {
   gold: ['one-pot', 'two-pots'],
   /** Easter. */
   eggs: ['bunny-hop', 'egg-roll'],
+  /** Chinese New Year. */
+  lions: ['lion-dance', 'firecrackers'],
 } as const satisfies Record<Exclude<PlayedShuffle, 'none'>, readonly string[]>;
 
 export const WIN_VARIANTS = {
@@ -81,6 +83,8 @@ export const WIN_VARIANTS = {
   patrick: ['rainbow', 'jig'],
   /** Easter. */
   easter: ['hatching', 'parade'],
+  /** Chinese New Year. */
+  'chinese-new-year': ['festival', 'red-envelope'],
 } as const satisfies Record<RandomWinEffect | 'reveal' | SeasonWin, readonly string[]>;
 
 export type ShuffleVariant<K extends keyof typeof SHUFFLE_VARIANTS> =

@@ -12,7 +12,7 @@ import { CAT_FACES, catSideSvg } from '../../ui/pets';
 import { animate, fixedBox, showWords } from '../../ui/scenes';
 import type { Size } from '../../ui/sweep';
 import { heartSvg } from './cupid';
-import { openScene } from './win-stage';
+import { openScene } from '../../ui/season-kit';
 
 type Random = () => number;
 

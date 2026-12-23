@@ -1,6 +1,6 @@
 # Seasons without years, Summer and Fall, and Chinese New Year (design, 2026-12-23)
 
-Status: **waiting for the owner's approval.** Only the names without years are built. The pattern is that of
+Status: **approved by the owner on 2026-12-23**, music included. HANDOFF.md says what is built. The pattern is that of
 `2026-12-22-seasons-design.md`; this says what is new.
 
 "Owner" marks what the owner asked for. "Call" marks a choice made while writing this, open to correction.

@@ -1,5 +1,4 @@
 /** Hats for the cats of this season. Each fits the sitting cat of ui/pets.ts, 50 x 64 with its face about (25, 20). */
-import { catSitSvg } from '../../ui/pets';
 
 const INK = '#141820';
 
@@ -28,6 +27,3 @@ export const BUNNY_EARS =
   '<g stroke="#6a5a55" stroke-width="1.5" stroke-linejoin="round"><path d="M17 8 C9 -4 9 -17 14 -19 C20 -18 23 -5 22 7 Z" fill="#fbf7f0"/><path d="M28 7 C27 -6 31 -17 37 -18 C41 -16 42 -10 40 -6 C38 -1 34 3 33 8 Z" fill="#fbf7f0"/></g>' +
   '<path d="M17.5 3 C13.5 -5 13 -12 14.6 -14.5 C18 -12 19.5 -4 19.6 3 Z" fill="#f2a9b0"/><path d="M30.5 3 C30.3 -5 33 -12 36.5 -13.5 C38 -9 34.5 -4 32.8 3 Z" fill="#f2a9b0"/>' +
   '<path d="M12.5 11 C17 5.5 33 5.5 37.5 11" fill="none" stroke="#7657b8" stroke-width="3" stroke-linecap="round"/>';
-
-/** The sitting cat with something on or in front of it. It may stand out of the box. */
-export const dressedCat = (paint: number, extra: string): string => catSitSvg(paint, 'happy').replace(/<\/svg>$/, `${extra}</svg>`);

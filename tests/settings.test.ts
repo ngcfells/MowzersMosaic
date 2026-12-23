@@ -1,5 +1,5 @@
 import { SEASONS, type SeasonOn } from '../src/seasons';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_MUSIC_TRACK_IDS,
   EVERYDAY_TRACK_IDS,
@@ -42,6 +42,14 @@ const EVERYDAY_SHUFFLES = [
 ];
 
 const WINTER: SeasonOn[] = [{ id: 'winter-2026', on: ['christmas'], off: [] }];
+
+// A first start depends on the time of year: here it is always December. Only Date is changed, not the timers.
+beforeAll(() => {
+  vi.setSystemTime(new Date(2026, 11, 20));
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 describe('first board', () => {
   it('starts on a Large board at the Relaxing level', () => {
@@ -430,5 +438,16 @@ describe('feedback settings', () => {
     // The season's animations come with its switch; they are not kept as a choice.
     expect(sanitizeSettings({ shuffleEffect: 'season', winEffect: 'season' })).toMatchObject({ shuffleEffect: 'random', winEffect: 'random' });
     expect(sanitizeSettings({ shuffleEffect: 4 }).shuffleEffect).toBe('random');
+  });
+});
+
+describe('the seasons a player has', () => {
+  it('are the one of the day at a first start, and Winter for everyone who saved settings before', () => {
+    expect(sanitizeSettings({})).toMatchObject({ ownSeasons: ['winter-2026'], seasons: [{ id: 'winter-2026' }] });
+    vi.setSystemTime(new Date(2027, 3, 20));
+    expect(sanitizeSettings({})).toMatchObject({ ownSeasons: ['spring-2027'], seasons: [{ id: 'spring-2027' }] });
+    expect(sanitizeSettings({ seasons: [] })).toMatchObject({ ownSeasons: ['winter-2026'], seasons: [] });
+    expect(sanitizeSettings({ seasons: [], addedSeasons: ['spring-2027'] } as never).ownSeasons).toEqual(['winter-2026', 'spring-2027']);
+    vi.setSystemTime(new Date(2026, 11, 20));
   });
 });

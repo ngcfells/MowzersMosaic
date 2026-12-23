@@ -41,12 +41,13 @@ const GUESTS = [
   ['americana', 'Americana', 'Country', 'Kevin MacLeod', 'https://incompetech.com', 'presidents'],
   ['galway', 'Galway', 'Celtic', 'Kevin MacLeod', 'https://incompetech.com', 'patrick'],
   ['fiddles-mcginty', 'Fiddles McGinty', 'Irish reel', 'Kevin MacLeod', 'https://incompetech.com', 'patrick'],
+  ['shenyang', 'Shenyang', 'Chinese folk', 'Kevin MacLeod', 'https://incompetech.com', 'chinese-new-year'],
 ];
 
 describe('music catalog', () => {
-  it('has twenty-one distinct tracks with their CC BY credits', () => {
-    expect(MUSIC_TRACKS).toHaveLength(21);
-    expect(new Set(MUSIC_TRACKS.map((track) => track.id)).size).toBe(21);
+  it('has twenty-two distinct tracks with their CC BY credits', () => {
+    expect(MUSIC_TRACKS).toHaveLength(22);
+    expect(new Set(MUSIC_TRACKS.map((track) => track.id)).size).toBe(22);
     expect(EVERYDAY_TRACK_IDS).toHaveLength(7);
     expect(HOLIDAY_TRACK_IDS).toEqual([...EXPECTED.slice(7), ...GUESTS].map(([id]) => id));
     for (const [id, title, genre, artist, site, holiday] of GUESTS) {

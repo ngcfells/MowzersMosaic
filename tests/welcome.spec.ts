@@ -1,3 +1,4 @@
+import { seasonOfMonth } from '../src/seasons';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -87,7 +88,10 @@ test('Settings opens from the welcome screen', async ({ page }) => {
   await expect(welcome).toBeHidden();
   await expect(page.locator('#settings-dialog')).toBeVisible();
   await expect(page.locator('#settings-title')).toHaveText('Settings');
-  await expect(page.locator('#season-winter-2026-toggle')).toBeChecked();
+  // A new player starts with the season of the day.
+  const season = seasonOfMonth(new Date().getMonth());
+  if (season) await expect(page.locator(`#season-${season}-toggle`)).toBeChecked();
+  await expect(page.locator('#season-list [data-season]:checked:not([data-holiday])')).toHaveCount(season ? 1 : 0);
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.locator('#settings-dialog')).toBeHidden();
 });

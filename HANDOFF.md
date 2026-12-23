@@ -4,12 +4,25 @@
 
 - Animation 21 (Crab feast, `hungry`) visits four or five tiles, not 8 to 14, at 600 ms a stop (was 460).
 
-## Seasons have no year; Summer, Fall and Chinese New Year are planned (owner, 2026-12-23)
+## Seasons have no year; Summer, Fall and Chinese New Year (owner approved all of it, music too, 2026-12-23)
 
-- Winter 2026 is **Winter** and Spring 2027 is **Spring**, everywhere the player looks. The ids, folders and file names keep the
-  years: saved settings and offline files go by them.
-- The plan, **waiting for the owner's approval**, music included: `docs/superpowers/specs/2026-12-23-summer-fall-design.md`. It
-  also moves Ramadan and Eid out of Spring to a row of its own, and replaces "Winter off after February 2027".
+- Plan: `docs/superpowers/specs/2026-12-23-summer-fall-design.md`. Order: Chinese New Year, Summer, Fall. **Approved, so build and
+  deploy as you go.** Done so far: the names, the season of the day, Ramadan and Eid in a row of its own, Chinese New Year.
+- The ids `winter-2026` and `spring-2027` keep their years: saved settings, folders and offline files go by them.
+- `src/seasons/index.ts`: each season has `months`. A first start has the season of the day on (`seasonOfMonth`), and that is then
+  the player's own (`settings.ownSeasons`, which replaced `addedSeasons`); the others have Add. Older saves have Winter for
+  their own. `inOrder` lists the present season first and Ramadan and Eid last.
+- **Ramadan and Eid** is `src/seasons/ramadan/`, a season of one holiday: its switch is all there is. Who had it checked in Spring
+  keeps it (`sanitizeSeasons`).
+- **`src/ui/season-kit.ts`** has what holidays share: crossings in lanes, spots, how tiles go, the stage of a win, falling
+  things, fireworks, the cat with a hat. The build makes it a file of its own; `public/sw.js` keeps it with every season. Any
+  other file that only seasons share would not be kept: check `dist/assets` after a build.
+- `tests/scene-stages.ts` has the boards, the pages and the rules every new-puzzle scene is held to (`holdsForTiles`).
+- **Chinese New Year** (done): `winter-2026/lion.ts` (new puzzle: `lion-dance`, `firecrackers`; win: `festival`, `red-envelope`),
+  tour #168 to #171, Shenyang. No animal of the year, no number and no Chinese writing in it. Customs checked (through a
+  search) against <https://www.westernunion.com/blog/en/chinese-new-year-traditions/> and
+  <https://www.horniman.ac.uk/story/celebrating-lunar-new-year>.
+- The AAC and MP3 copies of all 13 approved tracks are on their branches already.
 
 ## Music is Opus (owner, 2026-12-23: the smaller codec, even if older iPhones cannot play it)
 
@@ -33,9 +46,6 @@
 - **Add:** a season with `addOn` in `seasons/index.ts` shows Add until it is downloaded; `settings.addedSeasons` then keeps its
   switch, also while it is off. A failed download says so in the row.
 - **Ramadan and Eid has no track**, so with only Ramadan checked the standard music plays (`canPlayTrack`), and "Spring 2027 Music" is hidden.
-- **Shared by seasons:** code two seasons use must be in the main game (`showWords`, `lightFlame` in `ui/scenes.ts`, their styles in
-  `effects.css`), or the build makes a third file that is not kept offline. Check `dist/assets` after a build: one .js and one
-  .css for each season.
 - **Valentine's Day** (done): `cupid.ts` (new puzzle: `one-cupid`, `two-cupids`), `valentine-wins.ts` (`roses`, `sweethearts`),
   `valentine-pack.ts`, tour #152 to #155, There is Romance (USUAN1100044). That track is far quieter than the rest, so its AAC
   copy is 6 dB louder (`volume=6dB,alimiter=limit=0.89:level=false`), which the credits say. A bouquet could not be told at a

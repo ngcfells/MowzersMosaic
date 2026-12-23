@@ -11,9 +11,10 @@ import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import { CAT_FACES } from '../../ui/pets';
 import { animate, burst, fixedBox, tileCopy, type SceneStage } from '../../ui/scenes';
+import { dressedCat } from '../../ui/season-kit';
 import type { ShuffleVariant } from '../../ui/variants';
 import { flagSvg } from './flag';
-import { TRICORN, dressedCat } from './hats';
+import { TRICORN } from './hats';
 
 type Random = () => number;
 export type CrossingVariant = ShuffleVariant<'crossing'>;

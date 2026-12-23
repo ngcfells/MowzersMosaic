@@ -1,130 +1,5 @@
 /* Spring: fetched with the season (season-spring-2027.ts). */
 
-/* ---------- Ramadan and Eid: lanterns (lanterns.ts), the new moon and Eid (moon-wins.ts) ---------- */
-
-.lantern-rise,
-.lantern-string,
-.lantern-stand,
-.moon-glow,
-.moon-crescent,
-.eid-cat {
-  position: fixed;
-  pointer-events: none;
-}
-
-.lantern-rise {
-  z-index: 6;
-}
-
-.lantern-string {
-  z-index: 5;
-}
-
-.lantern {
-  position: absolute;
-  transform-origin: 50% 5%;
-}
-
-.lantern-rise .lantern,
-.lantern-stand .lantern {
-  inset: 0;
-}
-
-.lantern svg,
-.moon-crescent svg,
-.eid-cat svg {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.lantern-cord {
-  position: absolute;
-  inset: 0;
-  overflow: visible;
-}
-
-.lantern-glow {
-  position: absolute;
-  left: 50%;
-  top: 56%;
-  width: 260%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--light) 60%, transparent), color-mix(in srgb, var(--light) 18%, transparent) 50%, transparent);
-  translate: -50% -50%;
-}
-
-.spring-scene {
-  position: fixed;
-  inset: 0 0 auto;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.spring-scene.is-dusk {
-  background: linear-gradient(#1b2a63, #4a4a86 45%, #c67a6b 82%, #f0b76c);
-}
-
-/* The scene starts in the corner of the page, so its parts are where they would be on the page, but end at the win sheet. */
-.spring-scene > :not(.season-words) {
-  position: absolute;
-}
-
-/* It stands on its foot. */
-.lantern-stand .lantern-tassel {
-  display: none;
-}
-
-.moon-night {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(#070d2a, #101d4c 60%, #28386f);
-}
-
-.spring-scene.is-eid {
-  background: linear-gradient(#17635c, #2f8f7c 45%, #a9cf9a 80%, #f6dc92);
-}
-
-.moon-star {
-  position: absolute;
-  border-radius: 50%;
-  background: #ffffff;
-}
-
-.moon-glow {
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255, 244, 205, 0.34), rgba(255, 244, 205, 0.1) 50%, transparent);
-}
-
-.eid-star {
-  position: absolute;
-  top: 0;
-  background: #ffd75e;
-  clip-path: polygon(50% 0, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0 50%, 36% 36%);
-}
-
-.eid-cat {
-  transform-origin: 50% 100%;
-}
-
-.season-words.is-ramadan,
-.season-words.is-eid {
-  z-index: 9;
-}
-
-.season-words.is-ramadan {
-  color: #fff3cf;
-  background: #14224f;
-}
-
-.season-words.is-eid {
-  color: #fff6d8;
-  background: #0f4640;
-}
-
 /* ---------- Valentine's Day: Cupid's cat (cupid.ts), roses and sweethearts (valentine-wins.ts) ---------- */
 
 .cupid,
@@ -185,11 +60,11 @@
   left: 7%;
 }
 
-.spring-scene.is-roses {
+.season-scene.is-roses {
   background: linear-gradient(#fff0ee, #fbd3da 60%, #f0a7b8);
 }
 
-.spring-scene.is-sweethearts {
+.season-scene.is-sweethearts {
   background: linear-gradient(#5a1433, #a83a5f 55%, #f2a29c);
 }
 
@@ -336,11 +211,11 @@
   transform-origin: 38px 37px;
 }
 
-.spring-scene.is-band {
+.season-scene.is-band {
   background: linear-gradient(#8fb9dc, #cfe2ee 60%, #f4ead2);
 }
 
-.spring-scene.is-monument {
+.season-scene.is-monument {
   background: linear-gradient(#22356b, #6a5a97 40%, #e29a94 78%, #f7d3a4);
 }
 
@@ -421,11 +296,11 @@
   transform-origin: 30px 14px;
 }
 
-.spring-scene.is-rainbow {
+.season-scene.is-rainbow {
   background: linear-gradient(#7fb4dd, #c3e2f0 65%, #dcefcf);
 }
 
-.spring-scene.is-jig {
+.season-scene.is-jig {
   background: linear-gradient(#f7efcf, #dcebbf 60%, #a5cf96);
 }
 
@@ -519,11 +394,11 @@
   transform-origin: 50% 0;
 }
 
-.spring-scene.is-hatching {
+.season-scene.is-hatching {
   background: linear-gradient(#cfeaf6, #eef6d6 65%, #c9e6b4);
 }
 
-.spring-scene.is-parade {
+.season-scene.is-parade {
   background: linear-gradient(#bfe3f4, #f7f3cf 68%, #bfe0a6);
 }
 

@@ -12,8 +12,9 @@ import { clamp, lerp } from '../../math';
 import { claimNearest } from '../../ui/flight';
 import { CAT_FACES } from '../../ui/pets';
 import { animate, fixedBox, knockTile, scaleOf, type SceneStage } from '../../ui/scenes';
+import { dressedCat } from '../../ui/season-kit';
 import type { ShuffleVariant } from '../../ui/variants';
-import { GREEN_HAT, dressedCat } from './hats';
+import { GREEN_HAT } from './hats';
 
 type Random = () => number;
 export type GoldVariant = ShuffleVariant<'gold'>;

@@ -12,8 +12,8 @@ import { CAT_FACES } from '../../ui/pets';
 import { animate, fixedBox, showWords } from '../../ui/scenes';
 import type { Size } from '../../ui/sweep';
 import { flagSvg } from './flag';
-import { STOVEPIPE, TRICORN, dressedCat } from './hats';
-import { openScene } from './win-stage';
+import { STOVEPIPE, TRICORN } from './hats';
+import { dressedCat, openScene } from '../../ui/season-kit';
 
 type Random = () => number;
 

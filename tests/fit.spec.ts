@@ -1,3 +1,4 @@
+import { SEASONS } from '../src/seasons';
 import { expect, test, type Page } from '@playwright/test';
 import { clickMenuItem, openAllSettingsSections, openMenu, openPuzzleSize } from './helpers';
 
@@ -20,7 +21,7 @@ const ALL_ON = {
   shuffleEffect: 'fish',
   patterns: true,
   showZoomButtons: true,
-  seasons: [{ id: 'winter-2026', on: ['christmas', 'hanukkah', 'kwanzaa', 'yule', 'winter'], off: [] }],
+  seasons: [{ id: 'winter-2026', on: [...SEASONS[0]!.holidays.slice(1).map(({ id }) => id), 'winter'], off: [] }],
   music: true,
 };
 

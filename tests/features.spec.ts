@@ -1,3 +1,5 @@
+import { MUSIC_TRACKS } from '../src/audio/music';
+import { SEASONS } from '../src/seasons';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import {
@@ -11,6 +13,10 @@ import {
   pinWin,
 } from './helpers';
 import { TOUR } from '../src/ui/animation-tour';
+
+/** Winter's holidays as Settings lists them: Winter itself is the first, and its colors show when the season goes on. */
+const WINTER = SEASONS.find(({ id }) => id === 'winter-2026')!.holidays;
+const NOT_CHRISTMAS = WINTER.map(({ id }) => id).filter((id) => id !== 'christmas');
 
 async function openGame(page: Page): Promise<void> {
   await page.goto('/');
@@ -1305,7 +1311,7 @@ test('the packs of the season show first while it is on', async ({ page }) => {
   await page.keyboard.press('Escape');
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
-  await expect(page.locator('#pack-list [data-pack]')).toHaveCount(16);
+  await expect(page.locator('#pack-list [data-pack]')).toHaveCount(11 + WINTER.length);
   await expect(page.locator('#pack-list [data-pack]').first()).toHaveAttribute('data-pack', 'winter');
   await expect(page.locator('#pack-title')).toHaveText('Winter');
 });
@@ -2207,12 +2213,13 @@ test('the holiday theme adds colors, music and animations together', async ({
   await toggle.click();
   await expect(toggle).toBeChecked();
   // Beside the everyday music and animations, until the box for those is cleared.
-  await expect(tracks).toHaveCount(16);
+  const ofWinter = MUSIC_TRACKS.filter(({ holiday }) => WINTER.some(({ id }) => id === holiday)).length;
+  await expect(tracks).toHaveCount(7 + ofWinter);
   await expect(page.locator('#win-effect')).toBeEnabled();
   const standardToo = page.locator('#standard-too-toggle');
   await expect(standardToo).toBeChecked();
   await standardToo.click();
-  await expect(tracks).toHaveCount(9);
+  await expect(tracks).toHaveCount(ofWinter);
   await expect(page.locator('#music-track')).toContainText('Merry Christmas');
   await expect(page.locator('#win-effect')).toHaveValue('season');
   await expect(page.locator('#win-effect')).toBeDisabled();
@@ -2227,7 +2234,7 @@ test('the holiday theme adds colors, music and animations together', async ({
   const saved = await page.evaluate(
     () => JSON.parse(localStorage.getItem('mosaic-plus-settings-v1') ?? '{}').seasons,
   );
-  expect(saved).toEqual([{ id: 'winter-2026', on: ['christmas', 'hanukkah', 'kwanzaa', 'yule', 'winter'], off: [] }]);
+  expect(saved).toEqual([{ id: 'winter-2026', on: [...WINTER.slice(1).map(({ id }) => id), 'winter'], off: [] }]);
 
   await toggle.click();
   await expect(toggle).not.toBeChecked();
@@ -2253,7 +2260,7 @@ test('with the holiday theme, standard animations play too unless the box is cle
   await page.locator('#shuffle-effect').selectOption('perch');
   await page.locator('#win-effect').selectOption('stamp');
   await page.locator('#season-winter-2026-toggle').click();
-  for (const id of ['winter', 'hanukkah', 'kwanzaa', 'yule']) await page.locator(`#holiday-${id}-toggle`).click();
+  for (const id of NOT_CHRISTMAS) await page.locator(`#holiday-${id}-toggle`).click();
   await expect(row).toBeVisible();
   // Both: the player's own choices stay, beside the holiday look.
   await expect(standardToo).toBeChecked();
@@ -2323,7 +2330,7 @@ test('colors rotate with each new puzzle, and go back when that is turned off', 
   expect(await pageColor()).toBe('#e9f1f8');
   await newPuzzle();
   // From the newest choice back.
-  for (const color of ['#f3ead2', '#faf0d9', '#eef2fc', '#f7f1e3']) {
+  for (const color of WINTER.slice(1).map(({ theme }) => theme.page).reverse()) {
     await expect.poll(pageColor).toBe(color);
     await newPuzzle();
   }
@@ -2350,7 +2357,7 @@ test('a holiday sleigh drops presents on the board through the snow', async ({ p
   await page.locator('#shuffle-effect').selectOption('season');
   // Christmas alone, so its animation is the one that plays.
   await openSettingsSection(page, 'settings-theme-title');
-  for (const id of ['winter', 'hanukkah', 'kwanzaa', 'yule']) await page.locator(`#holiday-${id}-toggle`).click();
+  for (const id of NOT_CHRISTMAS) await page.locator(`#holiday-${id}-toggle`).click();
   // The scene is described only with Describe animations on.
   await openSettingsSection(page, 'settings-access-title');
   await page.locator('#scene-captions-toggle').check();
@@ -2382,7 +2389,7 @@ test('under the sea for the holidays: presents on the board and a coral tree for
   await page.locator('#shuffle-effect').selectOption('season');
   // Christmas alone, so its animation is the one that plays.
   await openSettingsSection(page, 'settings-theme-title');
-  for (const id of ['winter', 'hanukkah', 'kwanzaa', 'yule']) await page.locator(`#holiday-${id}-toggle`).click();
+  for (const id of NOT_CHRISTMAS) await page.locator(`#holiday-${id}-toggle`).click();
   await page.getByRole('button', { name: 'Done' }).click();
 
   await pinShuffle(page, 'sleigh', 'reef-sleigh');

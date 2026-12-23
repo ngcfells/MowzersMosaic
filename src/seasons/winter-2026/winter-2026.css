@@ -628,3 +628,75 @@
   z-index: 4;
   transform-origin: 50% 100%;
 }
+
+/* ---------- Chinese New Year: the lion, the firecrackers and the lanterns (lion.ts) ---------- */
+
+.lion-head {
+  transform-origin: 104px 60px;
+}
+
+.lion-leg {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+
+.cracker-string {
+  transform-origin: 50% 0;
+}
+
+.cracker-pair {
+  position: absolute;
+  inset-inline: 0;
+}
+
+.cracker-pair svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.cracker-spark {
+  z-index: 8;
+}
+
+.cracker-smoke {
+  position: fixed;
+  z-index: 5;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(240, 232, 224, 0.75), transparent);
+  pointer-events: none;
+}
+
+.season-scene.is-new-year {
+  background: linear-gradient(#1f0a26, #5a1030 55%, #b5302c);
+}
+
+.year-lantern {
+  transform-origin: 50% -30%;
+}
+
+.year-lantern svg,
+.year-envelope svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 10px rgba(255, 140, 70, 0.45));
+}
+
+.year-envelope {
+  transform-origin: 50% -200%;
+}
+
+.season-words.is-new-year {
+  z-index: 9;
+  color: #fff1cf;
+  background: #8c1319;
+}
+
+/* A scroll: gold rods at its ends. */
+.season-words.is-scroll {
+  border-inline: 6px solid #f6c945;
+  border-radius: 6px;
+}

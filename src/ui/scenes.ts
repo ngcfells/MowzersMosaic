@@ -1868,8 +1868,7 @@ export function mechSoundCues(plan: MechScenePlan): SoundCue[] {
   return cues.sort((a, b) => a.at - b.at);
 }
 
-/* What the wins of several seasons share: flames, and words on a card. It is here because a file that only seasons use would be a
-   piece of its own, which is not kept for offline play (seasons/load.ts). */
+/* What the wins of several seasons share: flames, and words on a card. More of it is in season-kit.ts. */
 export const FLAME_SVG =
   '<svg viewBox="0 0 20 34" aria-hidden="true" focusable="false">' +
   '<path d="M10 1 C11 9 18 14 18 23 C18 30 14.4 33 10 33 C5.6 33 2 30 2 23 C2 15 9 11 10 1 Z" fill="#f5a623"/>' +

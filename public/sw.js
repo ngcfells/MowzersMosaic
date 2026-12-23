@@ -106,10 +106,10 @@ async function precacheInto(cache) {
   );
 }
 
-/** The files of a season's piece (src/seasons/load.ts), found by name in the main script. */
+/** The files of a season's piece (src/seasons/load.ts), and what the seasons share, found by name in the main script. */
 function seasonFiles(script, base, id) {
   const names = script.match(/season-[A-Za-z0-9_-]+\.(?:js|css)/g) ?? [];
-  return [...new Set(names)].filter((name) => name.startsWith(`season-${id}-`)).map((name) => new URL(name, base).href);
+  return [...new Set(names)].filter((name) => name.startsWith(`season-${id}-`) || name.startsWith('season-kit-')).map((name) => new URL(name, base).href);
 }
 
 /** Saves a season for offline play. The main scripts are already in the cache. */
@@ -126,7 +126,7 @@ async function saveSeason(cache, id) {
 /** The seasons a cache holds. */
 async function savedSeasons(cache) {
   const ids = (await cache.keys()).map(({ url }) => /\/assets\/season-(.+)-[A-Za-z0-9_-]{8}\.js$/.exec(new URL(url).pathname)?.[1]);
-  return [...new Set(ids.filter(Boolean))];
+  return [...new Set(ids.filter((id) => id && id !== 'kit'))];
 }
 
 async function refreshCache() {

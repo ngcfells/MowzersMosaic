@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { MUSIC_TRACKS } from '../src/audio/music';
+import { SEASONS, seasonOfPack, type SeasonId } from '../src/seasons';
 import { openAllSettingsSections, pinWin } from './helpers';
 
 /** A season is a piece of its own (src/seasons): fetched when it is on, and kept for offline play. */
@@ -17,11 +18,12 @@ async function turnWinterOn(page: Page): Promise<void> {
   await page.keyboard.press('Escape');
 }
 
-async function addSpring(page: Page): Promise<void> {
+async function turnOn(page: Page, id: SeasonId): Promise<void> {
+  if (id === 'winter-2026') return turnWinterOn(page);
   await page.locator('#settings-button').click();
   await openAllSettingsSections(page);
-  await page.locator('#season-spring-2027-add').click();
-  await expect(page.locator('#season-spring-2027-toggle')).toBeChecked({ timeout: 15_000 });
+  await page.locator(`#season-${id}-add`).click();
+  await expect(page.locator(`#season-${id}-toggle`)).toBeChecked({ timeout: 15_000 });
   await page.keyboard.press('Escape');
 }
 
@@ -51,6 +53,8 @@ test('a season works offline once it was fetched, and a saved picture of it open
   await expect
     .poll(() => page.evaluate(async () => (await (await caches.open('mosaic-plus-app')).keys()).map(({ url }) => url).filter((url) => /season-winter-2026-.*\.(js|css)$/.test(url)).length), { timeout: 15_000 })
     .toBe(2);
+  // What all seasons share is a file of its own, and kept too.
+  await expect.poll(() => page.evaluate(async () => (await (await caches.open('mosaic-plus-app')).keys()).filter(({ url }) => /season-kit-.*\.js$/.test(url)).length)).toBe(1);
   await openChristmasPicture(page);
   await context.setOffline(true);
   await page.reload();
@@ -107,6 +111,7 @@ const HOLIDAYS = [
   ['hanukkah', 'Hanukkah', '#eef2fc', '.dreidel'],
   ['kwanzaa', 'Kwanzaa', '#faf0d9', '.drummer'],
   ['yule', 'Yule', '#f3ead2', '.yule-roll'],
+  ['chinese-new-year', 'Chinese New Year', '#fdf0e2', '.lion, .cracker-string'],
 ] as const;
 for (const [kept, name, color, actor] of HOLIDAYS) {
   const others = HOLIDAYS.map(([id]) => id).filter((id) => id !== kept);
@@ -170,7 +175,7 @@ const QUIET_WINS = [
 for (const [id, name, variant, flames, words] of QUIET_WINS) test(`a ${name} picture is won with its own lights`, async ({ page }) => {
   test.setTimeout(120_000);
   await openGame(page);
-  await (id === 'ramadan' || id === 'valentine' ? addSpring(page) : turnWinterOn(page));
+  await turnOn(page, seasonOfPack(id)!);
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
   await page.locator(`#pack-list [data-pack="${id}"]`).click();
@@ -217,26 +222,21 @@ test('Add downloads a season once, turns it on, and it plays offline', { tag: '@
   await openThemes(page);
   await expect(page.locator('#season-spring-2027-row')).toBeHidden();
   await expect(page.locator('#season-spring-2027-holidays')).toBeHidden();
-  await expect(page.locator('#season-spring-2027-add-help')).toHaveText('Ramadan and Eid, Valentine’s Day, Presidents’ Day, St. Patrick’s Day, Easter. Free.');
+  await expect(page.locator('#season-spring-2027-add-help')).toHaveText('Valentine’s Day, Presidents’ Day, St. Patrick’s Day, Easter. Free.');
   expect(pieces).toEqual([]);
   await page.locator('#season-spring-2027-add').click();
   const toggle = page.locator('#season-spring-2027-toggle');
   await expect(toggle).toBeChecked({ timeout: 15_000 });
   await expect(toggle).toBeFocused();
   await expect(page.locator('#season-spring-2027-add-row')).toBeHidden();
-  for (const id of ['ramadan', 'valentine', 'presidents', 'patrick', 'easter']) await expect(page.locator(`#holiday-${id}-toggle`)).toBeChecked();
+  for (const id of ['valentine', 'presidents', 'patrick', 'easter']) await expect(page.locator(`#holiday-${id}-toggle`)).toBeChecked();
   await expect(page.locator('#win-effect option[value="season"]')).toHaveText('Spring');
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--page').trim())).toBe('#e6f1ec');
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--page').trim())).toBe('#fcebee');
   expect(pieces).toHaveLength(1);
 
   await page.locator('#standard-too-toggle').uncheck();
   await expect(page.locator('#music-choice-there-is-romance')).toBeVisible();
   await expect(page.locator('#music-choice-le-croissant')).toBeHidden();
-  // With only Ramadan and Eid, which has no track of its own, the standard music is still offered.
-  for (const id of ['valentine', 'presidents', 'patrick', 'easter']) await page.locator(`#holiday-${id}-toggle`).uncheck();
-  await expect(page.locator('#season-spring-2027-music')).toBeHidden();
-  await expect(page.locator('#music-choice-le-croissant')).toBeVisible();
-
   // Off is not gone: the switch stays, also after a restart without a connection.
   await toggle.uncheck();
   await expect(page.locator('#season-spring-2027-row')).toBeVisible();
@@ -252,10 +252,10 @@ test('Add downloads a season once, turns it on, and it plays offline', { tag: '@
   await page.getByRole('button', { name: 'Done' }).click();
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
-  for (const id of ['ramadan', 'valentine', 'presidents', 'patrick', 'easter']) await expect(page.locator(`#pack-list [data-pack="${id}"]`)).toHaveCount(1);
+  for (const id of ['valentine', 'presidents', 'patrick', 'easter']) await expect(page.locator(`#pack-list [data-pack="${id}"]`)).toHaveCount(1);
   await page.keyboard.press('Escape');
   await page.locator('#new-puzzle-button').click();
-  await expect(page.locator('#paw-shuffle-layer').locator('.lantern, .cupid, .river-boat, .gold-pot, .rolling-egg').first()).toBeAttached({ timeout: 20_000 });
+  await expect(page.locator('#paw-shuffle-layer').locator('.cupid, .river-boat, .gold-pot, .rolling-egg, .egg-cat').first()).toBeAttached({ timeout: 20_000 });
   await context.setOffline(false);
 });
 
@@ -268,8 +268,47 @@ test('Add says so when a season cannot be downloaded, and works on the next try'
   await expect(page.locator('#season-spring-2027-add-help')).toContainText('could not be downloaded');
   await expect(add).toHaveText('Add');
   await expect(add).toBeFocused();
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mosaic-plus-settings-v1') ?? '{}').addedSeasons ?? [])).toEqual([]);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mosaic-plus-settings-v1') ?? '{}').ownSeasons ?? [])).not.toContain('spring-2027');
   await context.unroute(SPRING);
   await add.click();
   await expect(page.locator('#season-spring-2027-toggle')).toBeChecked({ timeout: 15_000 });
+});
+
+test('Ramadan and Eid has a row of its own, last in the list, and leaves the standard music on', async ({ page }) => {
+  await openGame(page);
+  await openThemes(page);
+  const rows = await page.locator('#season-list > .switch-row:visible .switch-title').allTextContents();
+  expect(rows).toHaveLength(SEASONS.length);
+  expect(rows.at(-1)).toBe('Ramadan and Eid');
+  await expect(page.locator('#season-ramadan-add-help')).toHaveText('Lanterns, the new moon and Eid. Free.');
+  await page.locator('#season-ramadan-add').click();
+  const toggle = page.locator('#season-ramadan-toggle');
+  await expect(toggle).toBeChecked({ timeout: 15_000 });
+  // It is one holiday: its switch is all there is.
+  await expect(page.locator('#season-ramadan-holidays')).toBeHidden();
+  await expect(page.locator('#holiday-theme-note')).toContainText('Ramadan and Eid colors are on');
+  await page.locator('#standard-too-toggle').uncheck();
+  await expect(page.locator('#season-ramadan-music')).toBeHidden();
+  await expect(page.locator('#music-choice-le-croissant')).toBeVisible();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.locator('#new-puzzle-button').click();
+  await expect(page.locator('#paw-shuffle-layer .lantern').first()).toBeAttached({ timeout: 20_000 });
+});
+
+test('who had Ramadan and Eid checked in Spring still has it', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('moved')) return;
+    localStorage.setItem('moved', '1');
+    localStorage.setItem('mosaic-plus-settings-v1', JSON.stringify({ seasons: [{ id: 'spring-2027', on: ['valentine', 'ramadan'], off: ['presidents', 'patrick', 'easter'] }], addedSeasons: ['spring-2027'] }));
+  });
+  await openGame(page);
+  await openThemes(page);
+  await expect(page.locator('#season-ramadan-toggle')).toBeChecked();
+  await expect(page.locator('#holiday-valentine-toggle')).toBeChecked();
+  await expect(page.locator('#season-winter-2026-row')).toBeVisible();
+  await page.locator('#season-ramadan-toggle').uncheck();
+  await page.reload();
+  await openThemes(page);
+  await expect(page.locator('#season-ramadan-toggle')).not.toBeChecked();
+  await expect(page.locator('#season-ramadan-row')).toBeVisible();
 });

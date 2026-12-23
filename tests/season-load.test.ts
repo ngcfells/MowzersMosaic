@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { SEASONS, type HolidayId, type SeasonId } from '../src/seasons';
 import { isHolidayReady, isSeasonReady, loadSeason, type SeasonPiece } from '../src/seasons/load';
+import ramadan from '../src/seasons/ramadan/season-ramadan';
 import spring from '../src/seasons/spring-2027/season-spring-2027';
 import winter from '../src/seasons/winter-2026/season-winter-2026';
 import { findPack, shownPacks, PUZZLE_PACKS } from '../src/game/packs';
@@ -10,7 +11,7 @@ const all = SEASONS[0]!.holidays.map(({ id }) => id);
 
 describe('a season’s piece', () => {
   it('has the pictures and animations of every holiday it lists', () => {
-    const pieces: Record<SeasonId, SeasonPiece> = { 'winter-2026': winter, 'spring-2027': spring };
+    const pieces: Record<SeasonId, SeasonPiece> = { 'winter-2026': winter, 'spring-2027': spring, ramadan };
     for (const { id, holidays } of SEASONS) {
       const piece = pieces[id];
       for (const holiday of holidays) {
@@ -25,7 +26,8 @@ describe('a season’s piece', () => {
   it('is tried again after it could not be fetched, and then fetched once', async () => {
     const [holiday] = SEASONS[0]!.holidays;
     const loader = vi.fn<() => Promise<{ default: SeasonPiece }>>().mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ default: winter });
-    const loaders = { 'winter-2026': loader, 'spring-2027': vi.fn<() => Promise<{ default: SeasonPiece }>>() };
+    const other = vi.fn<() => Promise<{ default: SeasonPiece }>>();
+    const loaders = { 'winter-2026': loader, 'spring-2027': other, ramadan: other };
     expect(await loadSeason('winter-2026', loaders)).toBe(false);
     expect(isSeasonReady('winter-2026')).toBe(false);
     expect(isHolidayReady(holiday!)).toBe(false);

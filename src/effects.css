@@ -2932,3 +2932,62 @@
 .season-words span {
   font-size: 15px;
 }
+
+/* ---------- What the holidays of several seasons share (season-kit.ts) ---------- */
+
+.season-scene {
+  position: fixed;
+  inset: 0 0 auto;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* A scene starts in the corner of the page, so its parts are where they would be on the page, but end at the win sheet. */
+.season-scene > :not(.season-words) {
+  position: absolute;
+}
+
+.season-pass,
+.season-spot {
+  position: fixed;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.season-prop,
+.season-cat {
+  transform-origin: 50% 100%;
+}
+
+.season-pass > svg,
+.season-spot > svg,
+.season-prop > svg,
+.season-fall > svg,
+.season-fill,
+.season-fill > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.season-fall {
+  top: 0;
+}
+
+.season-petal {
+  border-radius: 80% 10% 70% 20%;
+}
+
+.season-rocket {
+  border-radius: 2px;
+}
+
+.season-spark {
+  border-radius: 50%;
+}
+
+.season-flash {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--spark) 55%, transparent), transparent);
+}

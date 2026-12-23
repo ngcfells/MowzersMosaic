@@ -1,3 +1,4 @@
+import { SEASONS } from '../src/seasons';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import {
@@ -538,7 +539,8 @@ test('the cat-coat theme presets have no WCAG A/AA axe issues', async ({ page })
   }
 });
 
-test('the holiday theme has no WCAG A/AA axe issues', async ({ page }) => {
+test('the holiday themes have no WCAG A/AA axe issues', async ({ page }) => {
+  test.setTimeout(240_000);
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-theme-title');
@@ -547,29 +549,25 @@ test('the holiday theme has no WCAG A/AA axe issues', async ({ page }) => {
   await expectNoAxeViolations(page, 'settings with the holiday theme');
   await page.getByRole('button', { name: 'Done' }).click();
   await expectNoAxeViolations(page, 'game with the holiday theme');
-  // The colors of every other holiday: the one checked last shows.
-  for (const id of ['christmas', 'hanukkah', 'kwanzaa', 'yule']) {
+  // The colors of every other holiday, of the seasons that are added too: the one checked last shows.
+  for (const season of SEASONS) {
     await page.locator('#settings-button').click();
-    await page.locator(`#holiday-${id}-toggle`).uncheck();
-    await page.locator(`#holiday-${id}-toggle`).check();
-    await expectNoAxeViolations(page, `settings with ${id}`);
+    const toggle = page.locator(`#season-${season.id}-toggle`);
+    if (season.id !== 'winter-2026') {
+      await page.locator(`#season-${season.id}-add`).click();
+      await expect(toggle).toBeChecked({ timeout: 15_000 });
+    }
+    await expectNoAxeViolations(page, `settings with ${season.name}`);
     await page.getByRole('button', { name: 'Done' }).click();
-    await expectNoAxeViolations(page, `game with ${id}`);
-  }
-  // An add-on's row, and its colors once it is added.
-  await page.locator('#settings-button').click();
-  await page.locator('#season-spring-2027-add').click();
-  await expect(page.locator('#season-spring-2027-toggle')).toBeChecked({ timeout: 15_000 });
-  await expectNoAxeViolations(page, 'settings with ramadan');
-  await page.getByRole('button', { name: 'Done' }).click();
-  await expectNoAxeViolations(page, 'game with ramadan');
-  for (const id of ['valentine', 'presidents', 'patrick', 'easter']) {
-    await page.locator('#settings-button').click();
-    await page.locator(`#holiday-${id}-toggle`).uncheck();
-    await page.locator(`#holiday-${id}-toggle`).check();
-    await expectNoAxeViolations(page, `settings with ${id}`);
-    await page.getByRole('button', { name: 'Done' }).click();
-    await expectNoAxeViolations(page, `game with ${id}`);
+    for (const { id } of season.holidays) {
+      if (season.holidays.length > 1) {
+        await page.locator('#settings-button').click();
+        await page.locator(`#holiday-${id}-toggle`).uncheck();
+        await page.locator(`#holiday-${id}-toggle`).check();
+        await page.getByRole('button', { name: 'Done' }).click();
+      }
+      await expectNoAxeViolations(page, `game with ${id}`);
+    }
   }
 });
 

@@ -11,8 +11,8 @@ import { CAT_FACES, catHeadSvg } from '../../ui/pets';
 import { animate, fixedBox, showWords } from '../../ui/scenes';
 import type { Size } from '../../ui/sweep';
 import { BUNNY_ASPECT, BUNNY_COATS, EGG_ASPECT, bunnySvg, eggSvg, hopAlong } from './eggs';
-import { BUNNY_EARS, dressedCat } from './hats';
-import { openScene } from './win-stage';
+import { BUNNY_EARS } from './hats';
+import { dressedCat, openScene } from '../../ui/season-kit';
 
 type Random = () => number;
 

@@ -11,8 +11,9 @@ import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import { CAT_FACES } from '../../ui/pets';
 import { animate, fixedBox, knockTile, scaleOf, type SceneStage } from '../../ui/scenes';
+import { dressedCat } from '../../ui/season-kit';
 import type { ShuffleVariant } from '../../ui/variants';
-import { BUNNY_EARS, dressedCat } from './hats';
+import { BUNNY_EARS } from './hats';
 
 type Random = () => number;
 export type EggVariant = ShuffleVariant<'eggs'>;

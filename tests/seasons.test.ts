@@ -3,7 +3,11 @@ import {
   SEASONS,
   activeHolidays,
   findHoliday,
+  hasSeason,
+  inOrder,
+  sanitizeOwnSeasons,
   sanitizeSeasons,
+  seasonOfMonth,
   seasonOfPack,
   setHoliday,
   turnSeasonOff,
@@ -16,7 +20,7 @@ import { themeIsAccessible } from '../src/ui/theme';
 /** A season of three holidays, whatever the real one has at the moment. */
 const [A, B, C] = ['christmas', 'b', 'c'] as HolidayId[] as [HolidayId, HolidayId, HolidayId];
 const base = SEASONS[0]!.holidays[0]!;
-const THREE: Season[] = [{ id: 'winter-2026', name: 'Test', holidays: [A, B, C].map((id) => ({ ...base, id })) }];
+const THREE: Season[] = [{ id: 'winter-2026', name: 'Test', months: [11, 0, 1], holidays: [A, B, C].map((id) => ({ ...base, id })) }];
 const on = () => turnSeasonOn([], 'winter-2026', THREE);
 
 describe('seasons', () => {
@@ -53,7 +57,7 @@ describe('seasons', () => {
   });
 
   it('starts with the season on, and brings a holiday that is new since checked, but not on top', () => {
-    expect(activeHolidays(sanitizeSeasons(undefined, THREE))).toEqual([B, C, A]);
+    expect(activeHolidays(sanitizeSeasons(undefined, THREE, new Date(2026, 11, 20)))).toEqual([B, C, A]);
     expect(sanitizeSeasons([], THREE)).toEqual([]);
     const saved = [{ id: 'winter-2026', on: [A], off: [B] }];
     expect(sanitizeSeasons(saved, THREE)).toEqual([{ id: 'winter-2026', on: [C, A], off: [B] }]);
@@ -63,5 +67,58 @@ describe('seasons', () => {
     const odd = [null, 7, { id: 'gone', on: [A] }, { id: 'winter-2026', on: [A, A, 'x', B], off: [B, C, 5] }, { id: 'winter-2026', on: [C] }];
     expect(sanitizeSeasons(odd, THREE)).toEqual([{ id: 'winter-2026', on: [A], off: [B, C] }]);
     expect(sanitizeSeasons([{ id: 'winter-2026', on: [], off: [A, B, C] }], THREE)).toEqual([]);
+  });
+});
+
+describe('the seasons through the year', () => {
+  it('start a new player with the season of the day, and no month has two', () => {
+    for (let month = 0; month < 12; month += 1) {
+      expect(SEASONS.filter(({ months }) => months.includes(month)).length, String(month)).toBeLessThanOrEqual(1);
+      const first = seasonOfMonth(month);
+      const now = new Date(2027, month, 10);
+      expect(sanitizeSeasons(undefined, SEASONS, now).map(({ id }) => id)).toEqual(first ? [first] : []);
+      // Someone who has saved settings is not given another season as the year goes on.
+      expect(sanitizeSeasons([], SEASONS, now)).toEqual([]);
+    }
+    expect([11, 0, 1].map((month) => seasonOfMonth(month))).toEqual(['winter-2026', 'winter-2026', 'winter-2026']);
+    expect(seasonOfMonth(3)).toBe('spring-2027');
+  });
+
+  it('are listed from the present one on, and Ramadan and Eid, which moves, always last', () => {
+    for (let month = 0; month < 12; month += 1) {
+      const list = inOrder(month).map(({ id }) => id);
+      expect(list).toHaveLength(SEASONS.length);
+      expect(list.at(-1)).toBe('ramadan');
+      const first = seasonOfMonth(month);
+      if (first) expect(list[0]).toBe(first);
+    }
+    expect(inOrder(4)[0]!.id).toBe('spring-2027');
+    expect(inOrder(1)[1]!.id).toBe('spring-2027');
+  });
+
+  it('stay the player’s own while they are off, and older saves keep theirs', () => {
+    const spring = SEASONS.find(({ id }) => id === 'spring-2027')!;
+    expect(hasSeason(spring, ['winter-2026'], [])).toBe(false);
+    expect(hasSeason(spring, ['spring-2027'], [])).toBe(true);
+    expect(hasSeason(spring, [], turnSeasonOn([], 'spring-2027'))).toBe(true);
+    // Before the list everyone had Winter.
+    expect(sanitizeOwnSeasons(undefined, undefined, [])).toEqual(['winter-2026']);
+    expect(sanitizeOwnSeasons(undefined, ['spring-2027', 'nope', 7], [])).toEqual(['winter-2026', 'spring-2027']);
+    // Someone who started in spring has only that.
+    expect(sanitizeOwnSeasons(['spring-2027', 'spring-2027', 'nope'], undefined, [])).toEqual(['spring-2027']);
+    expect(sanitizeOwnSeasons([], undefined, turnSeasonOn([], 'ramadan'))).toEqual(['ramadan']);
+  });
+
+  it('keep Ramadan and Eid for who had it checked in Spring, and only for them', () => {
+    const had = sanitizeSeasons([{ id: 'spring-2027', on: ['ramadan', 'valentine'], off: ['easter'] }]);
+    expect(had.map(({ id }) => id)).toEqual(['spring-2027', 'ramadan']);
+    expect(had[1]).toEqual({ id: 'ramadan', on: ['ramadan'], off: [] });
+    expect(had[0]!.on).not.toContain('ramadan');
+    // Nothing else checked: Spring itself goes off.
+    const alone = [{ id: 'spring-2027', on: ['ramadan'], off: ['valentine', 'presidents', 'patrick', 'easter'] }];
+    expect(sanitizeSeasons(alone).map(({ id }) => id)).toEqual(['ramadan']);
+    expect(sanitizeSeasons([{ id: 'spring-2027', on: ['valentine'], off: ['ramadan'] }]).map(({ id }) => id)).toEqual(['spring-2027']);
+    // Once turned off it does not come back.
+    expect(sanitizeSeasons(sanitizeSeasons([{ id: 'spring-2027', on: ['valentine'], off: [] }])).map(({ id }) => id)).toEqual(['spring-2027']);
   });
 });

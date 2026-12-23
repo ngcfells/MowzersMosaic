@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { canPlayTrack, EVERYDAY_TRACK_IDS, musicQueue } from '../src/audio/music';
 import { mulberry32 } from '../src/game/random';
-import { SEASONS, hasSeason, turnSeasonOn } from '../src/seasons';
-import { LANTERNS_MS, LANTERN_ASPECT, MOST_TILES, STRING_DOWN_MS, STRING_UP_MS, litAt, planLanterns } from '../src/seasons/spring-2027/lanterns';
-import { EID_MS, FIRST_LANTERN, LANTERN_EVERY, MOON_AT, NEW_MOON_MS, planEid, planNewMoon } from '../src/seasons/spring-2027/moon-wins';
+import { LANTERNS_MS, LANTERN_ASPECT, MOST_TILES, STRING_DOWN_MS, STRING_UP_MS, litAt, planLanterns } from '../src/seasons/ramadan/lanterns';
+import { EID_MS, FIRST_LANTERN, LANTERN_EVERY, MOON_AT, NEW_MOON_MS, planEid, planNewMoon } from '../src/seasons/ramadan/moon-wins';
 import type { SceneStage } from '../src/ui/scenes';
-import { sanitizeSettings } from '../src/ui/settings';
 
 function stage(columns: number, rows: number, size: number, view: { width: number; height: number }): SceneStage {
   const left = (view.width - columns * size) / 2;
@@ -107,22 +105,7 @@ describe('the wins of Ramadan and Eid', () => {
   });
 });
 
-describe('an add-on season', () => {
-  const spring = SEASONS.find(({ id }) => id === 'spring-2027')!;
-
-  it('is the player’s once added, and stays so while it is off', () => {
-    expect(hasSeason(SEASONS[0]!, [], [])).toBe(true);
-    expect(hasSeason(spring, [], [])).toBe(false);
-    expect(hasSeason(spring, ['spring-2027'], [])).toBe(true);
-    expect(hasSeason(spring, [], turnSeasonOn([], 'spring-2027'))).toBe(true);
-  });
-
-  it('is not on or added at a first start, and what is saved is repaired', () => {
-    expect(sanitizeSettings({})).toMatchObject({ addedSeasons: [], seasons: [{ id: 'winter-2026' }] });
-    expect(sanitizeSettings({ addedSeasons: ['spring-2027', 'spring-2027', 'nope', 7] as never }).addedSeasons).toEqual(['spring-2027']);
-    expect(sanitizeSettings({ addedSeasons: 'spring-2027' as never }).addedSeasons).toEqual([]);
-  });
-
+describe('Ramadan and Eid', () => {
   it('without a track of its own leaves the standard music to play', () => {
     expect(musicQueue(EVERYDAY_TRACK_IDS, ['ramadan'], false)).toEqual(EVERYDAY_TRACK_IDS);
     expect(canPlayTrack('le-croissant', ['ramadan'], false)).toBe(true);

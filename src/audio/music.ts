@@ -163,6 +163,12 @@ export const MUSIC_TRACKS: MusicTrack[] = [
     file: 'kevin-macleod-fiddles-mcginty',
     source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400051',
   }),
+  guest('shenyang', 'Shenyang', 'Chinese folk', '2:31', 'chinese-new-year', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-shenyang',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600066',
+  }),
 ];
 
 export const DEFAULT_MUSIC_TRACK_ID = 'rendezvous';
