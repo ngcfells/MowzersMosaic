@@ -6,13 +6,13 @@
  * To add a holiday: its colors in ui/theme.ts, an entry here once its pictures, animations and music are all there, and
  * the rest in its season's folder. A player who had the season on before gets the new holiday checked.
  */
-import { CHRISTMAS_THEME, KWANZAA_THEME, WINTER_THEME, type Theme } from '../ui/theme';
+import { CHRISTMAS_THEME, HANUKKAH_THEME, KWANZAA_THEME, WINTER_THEME, YULE_THEME, type Theme } from '../ui/theme';
 
 export type SeasonId = 'winter-2026';
-export type HolidayId = 'winter' | 'christmas' | 'kwanzaa';
+export type HolidayId = 'winter' | 'christmas' | 'hanukkah' | 'kwanzaa' | 'yule';
 /** The new-puzzle animations and win effects that belong to a holiday; their variants are in ui/variants.ts. */
-export type SeasonShuffle = 'snowballs' | 'sleigh' | 'drums';
-export type SeasonWin = 'winter' | 'holiday' | 'kwanzaa';
+export type SeasonShuffle = 'snowballs' | 'sleigh' | 'dreidels' | 'drums' | 'yulelog';
+export type SeasonWin = 'winter' | 'holiday' | 'hanukkah' | 'kwanzaa' | 'yule';
 
 export interface Holiday {
   id: HolidayId;
@@ -38,7 +38,9 @@ export const SEASONS: readonly Season[] = [
     holidays: [
       { id: 'winter', name: 'Winter', theme: WINTER_THEME, shuffle: 'snowballs', win: 'winter', pack: 'winter' },
       { id: 'christmas', name: 'Christmas', theme: CHRISTMAS_THEME, shuffle: 'sleigh', win: 'holiday', pack: 'christmas' },
+      { id: 'hanukkah', name: 'Hanukkah', theme: HANUKKAH_THEME, shuffle: 'dreidels', win: 'hanukkah', pack: 'hanukkah' },
       { id: 'kwanzaa', name: 'Kwanzaa', theme: KWANZAA_THEME, shuffle: 'drums', win: 'kwanzaa', pack: 'kwanzaa' },
+      { id: 'yule', name: 'Yule', theme: YULE_THEME, shuffle: 'yulelog', win: 'yule', pack: 'yule' },
     ],
   },
 ];

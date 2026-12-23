@@ -41,7 +41,7 @@ const inOrder: readonly TourStop[] = [
  * Animations added since the review began go last, in the order they were added, so the numbers given out so far still
  * hold. A new one goes at the end of this list: one variant, or a whole kind.
  */
-const ADDED_LATER = ['paws:sneak', 'stamp:paw-print', 'drums', 'kwanzaa', 'snowballs', 'winter'];
+const ADDED_LATER = ['paws:sneak', 'stamp:paw-print', 'drums', 'kwanzaa', 'snowballs', 'winter', 'dreidels', 'hanukkah', 'yulelog', 'yule'];
 const laterPlace = (stop: TourStop) =>
   ADDED_LATER.findIndex((name) => name === stop.kind || name === `${stop.kind}:${stop.variant}`);
 

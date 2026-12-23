@@ -9,15 +9,21 @@ import { viewOf } from '../../ui/celebrations';
 import type { SeasonPiece } from '../load';
 import { planSleighScene, playHolidayWin, playSleighScene, sleighSoundCues } from './christmas';
 import { CHRISTMAS } from './christmas-pack';
+import { planDreidels, playDreidels, playGimel } from './dreidels';
 import { planDrumScene, playDrumScene, playDrumWin } from './drums';
+import { HANUKKAH } from './hanukkah-pack';
 import { playKinara } from './kinara';
 import { KWANZAA } from './kwanzaa-pack';
+import { playMenorah } from './menorah';
 import { planSnowballs, playSnowballs } from './snowballs';
 import { WINTER } from './winter-pack';
 import { playNorthernLights, playSkating } from './winter-wins';
+import { planYuleLog, playYuleLog } from './yule-log';
+import { YULE } from './yule-pack';
+import { playSeaLog, playSunReturns } from './yule-wins';
 
 const winter: SeasonPiece = {
-  packs: [WINTER, CHRISTMAS, KWANZAA],
+  packs: [WINTER, CHRISTMAS, HANUKKAH, KWANZAA, YULE],
   scenes: {
     snowballs: (context) =>
       ready(context, planSnowballs(context.stage, Math.random, context.variants.shuffle('snowballs')), playSnowballs),
@@ -30,6 +36,10 @@ const winter: SeasonPiece = {
       const plan = planSleighScene(context.stage, Math.random, variant);
       return ready(context, plan, playSleighScene, { sounds: sleighSoundCues(plan), bells: 1.5 });
     },
+    dreidels: (context) =>
+      ready(context, planDreidels(context.stage, Math.random, context.variants.shuffle('dreidels')), playDreidels),
+    yulelog: (context) =>
+      ready(context, planYuleLog(context.stage, Math.random, context.variants.shuffle('yulelog')), playYuleLog),
     drums: (context) =>
       ready(context, planDrumScene(context.stage, Math.random, context.variants.shuffle('drums')), playDrumScene),
   },
@@ -45,6 +55,14 @@ const winter: SeasonPiece = {
         playHolidayWin(ctx.layer, viewOf(ctx), Math.random, variant, ctx.audio);
       }
       ctx.audio.playSleighBells(2.2);
+    },
+    hanukkah: (ctx, variant) => {
+      const play = variant === 'gimel' ? playGimel : playMenorah;
+      play(ctx.layer, viewOf(ctx), (sound) => ctx.audio.playEffect(sound));
+    },
+    yule: (ctx, variant) => {
+      const play = variant === 'sea-log' ? playSeaLog : playSunReturns;
+      play(ctx.layer, viewOf(ctx), (sound) => ctx.audio.playEffect(sound));
     },
     kwanzaa: (ctx, variant) => {
       const play = variant === 'drum-circle' ? playDrumWin : playKinara;

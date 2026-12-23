@@ -96,7 +96,9 @@ test('without its piece the game plays on, and a saved picture of the season sti
 const HOLIDAYS = [
   ['winter', 'Winter', '#e9f1f8', '.snow-cat'],
   ['christmas', 'Christmas', '#f7f1e3', '.sleigh, .reef-water'],
+  ['hanukkah', 'Hanukkah', '#eef2fc', '.dreidel'],
   ['kwanzaa', 'Kwanzaa', '#faf0d9', '.drummer'],
+  ['yule', 'Yule', '#f3ead2', '.yule-roll'],
 ] as const;
 for (const [kept, name, color, actor] of HOLIDAYS) {
   const others = HOLIDAYS.map(([id]) => id).filter((id) => id !== kept);
@@ -149,15 +151,20 @@ for (const [kept, name, color, actor] of HOLIDAYS) {
   });
 }
 
-test('a Kwanzaa picture is won with the candles, lit in order', async ({ page }) => {
+const CANDLE_WINS = [
+  ['kwanzaa', 'Kwanzaa', 'seven-candles', 7, ['Umoja', 'Kujichagulia', 'Ujima', 'Ujamaa', 'Nia', 'Kuumba', 'Imani', 'Happy Kwanzaa!']],
+  // The helper candle has a flame of its own.
+  ['hanukkah', 'Hanukkah', 'menorah', 9, ['Happy Hanukkah!']],
+] as const;
+for (const [id, name, variant, flames, words] of CANDLE_WINS) test(`a ${name} picture is won with its candles`, async ({ page }) => {
   test.setTimeout(120_000);
   await openGame(page);
   await turnWinterOn(page);
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
-  await page.locator('#pack-list [data-pack="kwanzaa"]').click();
+  await page.locator(`#pack-list [data-pack="${id}"]`).click();
   await page.locator('#pack-next').click();
-  await expect(page.locator('#level-tag')).toHaveText('Kwanzaa · 1', { timeout: 15_000 });
+  await expect(page.locator('#level-tag')).toHaveText(`${name} · 1`, { timeout: 15_000 });
   await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 20_000 });
   const solution: number[] = await page.evaluate(() => JSON.parse(localStorage.getItem('mosaic-plus-game-v1')!).puzzle.solution);
   await pinWin(page, 'reveal', 'develop');
@@ -171,9 +178,9 @@ test('a Kwanzaa picture is won with the candles, lit in order', async ({ page })
   }
   const layer = page.locator('#celebration-layer');
   await expect(layer).toHaveAttribute('data-effect', 'reveal');
-  await pinWin(page, 'kwanzaa', 'seven-candles');
-  await expect(layer).toHaveAttribute('data-variant', 'seven-candles', { timeout: 25_000 });
-  await expect(layer.locator('.kinara-flame')).toHaveCount(7);
-  await expect(layer.locator('.kinara-words strong')).toHaveText(['Umoja', 'Kujichagulia', 'Ujima', 'Ujamaa', 'Nia', 'Kuumba', 'Imani', 'Happy Kwanzaa!']);
-  await expect(layer.locator('.sheet-cat, .drummer')).toHaveCount(0);
+  await pinWin(page, id, variant);
+  await expect(layer).toHaveAttribute('data-variant', variant, { timeout: 25_000 });
+  await expect(layer.locator('.season-flame')).toHaveCount(flames);
+  await expect(layer.locator('.season-words strong')).toHaveText([...words]);
+  await expect(layer.locator('.sheet-cat, .drummer, .dreidel-kitten')).toHaveCount(0);
 });

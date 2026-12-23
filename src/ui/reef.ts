@@ -580,7 +580,7 @@ export function gait(body: HTMLElement, folk: SeaFolk, duration: number, riding 
   }
 }
 
-function placeFolk(layer: HTMLElement, cast: SeaActor, duration: number): HTMLElement {
+export function placeFolk(layer: HTMLElement, cast: SeaActor, duration: number): HTMLElement {
   const { element, body, height } = seaFolkElement(cast);
   layer.append(element);
   const frames = cast.path.map((point) => ({
@@ -732,7 +732,7 @@ export function cheerPaths(cast: readonly SeaFolk[], view: Size, random: Random,
   return actors;
 }
 
-function seaOverView(layer: HTMLElement, view: Size, duration: number, random: Random, snow: boolean): void {
+export function seaOverView(layer: HTMLElement, view: Size, duration: number, random: Random, snow: boolean): void {
   addSea(layer, { left: 0, top: 0, right: view.width, bottom: view.height }, duration, random, {
     fish: clamp(Math.round(view.width / 220), 4, 8),
     bubbles: clamp(Math.round(view.width / 18), 30, 80),
@@ -746,7 +746,7 @@ function seaOverView(layer: HTMLElement, view: Size, duration: number, random: R
  * The win sheet opens a moment after the win: the sea waits for it, and fills the screen
  * above it, so the sea folk stand on the sheet's top edge instead of over its words.
  */
-function aboveSheet(layer: HTMLElement, view: Size, build: (sea: Size) => void): void {
+export function aboveSheet(layer: HTMLElement, view: Size, build: (sea: Size) => void): void {
   whenSheetOpens(layer, (sheet) => {
     const top = sheet ? sheet.top : view.height;
     build({ width: view.width, height: clamp(top - 4, view.height * 0.4, view.height) });

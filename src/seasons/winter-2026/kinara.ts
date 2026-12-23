@@ -9,6 +9,7 @@ import type { SoundCue } from '../../audio/engine';
 import { clamp } from '../../math';
 import { animate, fixedBox, whenSheetOpens } from '../../ui/scenes';
 import type { Size } from '../../ui/sweep';
+import { lightFlame, showWords } from './candles';
 
 export interface Candle {
   principle: string;
@@ -98,11 +99,6 @@ function kinaraSvg(): string {
   );
 }
 
-const FLAME_SVG =
-  '<svg viewBox="0 0 20 34" aria-hidden="true" focusable="false">' +
-  '<path d="M10 1 C11 9 18 14 18 23 C18 30 14.4 33 10 33 C5.6 33 2 30 2 23 C2 15 9 11 10 1 Z" fill="#f5a623"/>' +
-  '<path d="M10 13 C11 18 14.6 21 14.6 26 C14.6 30 12.6 32 10 32 C7.4 32 5.4 30 5.4 26 C5.4 21 9.4 19 10 13 Z" fill="#fff0b0"/></svg>';
-
 /** Draws it and lights the candles. `sound` plays a cue at once. */
 export function playKinara(layer: HTMLElement, view: Size, sound: (name: SoundCue['sound']) => void): void {
   whenSheetOpens(layer, (sheet) => {
@@ -111,7 +107,7 @@ export function playKinara(layer: HTMLElement, view: Size, sound: (name: SoundCu
     const group = document.createElement('div');
     group.className = 'kinara';
     layer.append(group);
-    const glow = fixedBox('kinara-glow', plan.x, plan.top + plan.height * 0.35, plan.width * 1.5, plan.height * 1.5);
+    const glow = fixedBox('season-glow', plan.x, plan.top + plan.height * 0.35, plan.width * 1.5, plan.height * 1.5);
     const stand = fixedBox('kinara-stand', plan.x, plan.top + plan.height / 2, plan.width, plan.height);
     stand.innerHTML = kinaraSvg();
     group.append(glow, stand);
@@ -119,44 +115,17 @@ export function playKinara(layer: HTMLElement, view: Size, sound: (name: SoundCu
     const lit = CANDLES.length * LIGHT_EVERY;
     animate(glow, [{ opacity: 0 }, { opacity: 1 }], FIRST_LIGHT, lit, 'ease-in');
 
-    const words = (principle: string, meaning: string, from: number, to: number) => {
-      const card = document.createElement('div');
-      card.className = 'kinara-words';
-      card.style.top = `${plan.wordsY.toFixed(1)}px`;
-      const name = document.createElement('strong');
-      name.textContent = principle;
-      card.append(name);
-      if (meaning) {
-        const line = document.createElement('span');
-        line.textContent = meaning;
-        card.append(line);
-      }
-      group.append(card);
-      const soft = Math.min(0.2, 140 / (to - from));
-      animate(card, [{ opacity: 0 }, { opacity: 1, offset: soft }, { opacity: 1, offset: 1 - soft }, { opacity: 0 }], from, to - from);
-    };
-
     for (const [index, { principle, meaning, place }] of CANDLES.entries()) {
       const at = FIRST_LIGHT + index * LIGHT_EVERY;
-      const flame = fixedBox('kinara-flame', plan.x + (candleX(place) - 130) * unit, plan.top + (candleFoot(place) - 80) * unit, 17 * unit, 29 * unit);
-      flame.innerHTML = FLAME_SVG;
+      const flame = fixedBox('season-flame', plan.x + (candleX(place) - 130) * unit, plan.top + (candleFoot(place) - 80) * unit, 17 * unit, 29 * unit);
       group.append(flame);
-      animate(flame, [{ opacity: 0, scale: '0.2' }, { opacity: 1, scale: '1.25', offset: 0.6 }, { opacity: 1, scale: '1' }], at, 420, 'ease-out');
-      // It flickers, each a little out of step with the others.
-      animate(
-        flame.firstElementChild!,
-        [{ transform: 'scaleY(1) skewX(0deg)' }, { transform: 'scaleY(1.07) skewX(2.5deg)' }, { transform: 'scaleY(0.95) skewX(-2deg)' }, { transform: 'scaleY(1) skewX(0deg)' }],
-        at,
-        620 + ((index * 97) % 240),
-        'ease-in-out',
-        Math.ceil((KINARA_MS - at) / 620),
-      );
-      words(principle, meaning, at, at + LIGHT_EVERY);
+      lightFlame(flame, at, KINARA_MS, index);
+      showWords(group, plan.wordsY, principle, meaning, at, at + LIGHT_EVERY);
       window.setTimeout(() => {
         if (group.isConnected) sound('candle');
       }, at);
     }
-    words('Happy Kwanzaa!', '', FIRST_LIGHT + lit, KINARA_MS);
+    showWords(group, plan.wordsY, 'Happy Kwanzaa!', '', FIRST_LIGHT + lit, KINARA_MS);
     animate(group, [{ opacity: 1 }, { opacity: 0 }], KINARA_MS - FADE_MS, FADE_MS, 'ease-in', 1, 'forwards');
   });
 }

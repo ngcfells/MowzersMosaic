@@ -4,7 +4,7 @@
 
 - Animation 21 (Crab feast, `hungry`) visits four or five tiles, not 8 to 14, at 600 ms a stop (was 460).
 
-## Seasons: Winter 2026 (approved by the owner 2026-12-22; Winter, Christmas and Kwanzaa are in)
+## Seasons: Winter 2026 (approved by the owner 2026-12-22; all five holidays are in)
 
 - Design: `docs/superpowers/specs/2026-12-22-seasons-design.md`. Plan: `docs/superpowers/plans/2026-12-22-winter-2026-and-kwanzaa.md`.
 - `src/seasons/index.ts` (always there): seasons, holidays, colors, which animation and pack is whose. `settings.seasons`
@@ -29,7 +29,18 @@
   the same target. Hold it for the first two calls only.
 - Tracks by others go through `guest()` in `music.ts`; their MP3 copies are on the branch `music-mp3-seasons`.
 - New animations: add them to `ADDED_LATER` in `animation-tour.ts`, at the end, so the numbers given out hold.
-- **Next:** Hanukkah and Yule, then Spring 2027 with Ramadan and Eid in it (owner, yes on 2026-12-22; ready by February 8). The menorah, too, has no room in ten squares (nine lights): swap that picture.
+- **Hanukkah** (the owner approved Lachaim): `dreidels.ts` (new puzzle: `three-tops`, `kittens`; win: `gimel`), `menorah.ts`
+  (win: `menorah`), `hanukkah-pack.ts`, tour #140 to #143. The menorah, like the kinara, is never a joke: no cat, nothing
+  touches it but its own helper candle, which stands higher, is lit first, lights the eight from our left to our right
+  (the newest first) and goes back. Letters: nun, gimel, hey, shin, drawn as strokes, so no font is needed. Checked
+  against <https://www.chabad.org/holidays/chanukah/article_cdo/aid/103868/jewish/How-to-Light-the-Menorah.htm>,
+  <https://www.myjewishlearning.com/article/hanukkah-candle-lighting-ceremony/>, <https://reformjudaism.org/beliefs-practices/prayers-blessings/hanukkah-blessings>
+  and <https://reformjudaism.org/learning/answers-jewish-questions/what-dreidel> (through a search). No picture of it: nine
+  lights do not fit in ten squares.
+- **Yule** (the owner approved both tracks): `yule-log.ts` (new puzzle: `there-and-back`, `two-logs`), `yule-wins.ts`
+  (`sun-returns`; `sea-log`, with the sea cast), `yule-pack.ts`, tour #144 to #147.
+- Flames and words of the candle scenes are shared: `candles.ts`.
+- **Next:** Spring 2027 with Ramadan and Eid in it (owner, yes on 2026-12-22; ready by February 8), with its Add button.
 - The menus' entry "Winter 2026" (`season`) is not a choice that is kept: it switches the season on and standard ones off.
 - The under-the-sea animations stay, and the sea cast may be used in any season and holiday (owner).
 

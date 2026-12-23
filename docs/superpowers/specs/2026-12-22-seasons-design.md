@@ -85,10 +85,12 @@ Pictures, 10 x 16 and rated Relaxing like the other packs. Nine existing ones st
 - **Winter (10)**, as built: snowman, mitten, snow globe (had them); polar bear, hot cocoa, fireplace, winter hat, igloo, snow
   shovel, cardinal. (Other packs have a snowflake, an ice skate and a penguin.)
 - **Christmas (10)**: the nine there are; Santa's sleigh.
-- **Hanukkah (8)**: menorah, dreidel, latkes in a pan, jelly doughnut, bag of coins, jug of oil, Star of David, candle.
+- **Hanukkah (8)**, as built: dreidel, frying pan (latkes), jug of oil, Star of David, jelly doughnut, bag of coins, grater,
+  chocolate coins. (Nine lights do not fit in ten squares, so no menorah; Christmas has a candle already.)
 - **Kwanzaa (8)**, as built: red candle, unity cup, fruit basket, woven mat, djembe, storybook, Africa, mask. (Seven
   candles do not fit in ten squares, so no kinara; Food has a corn cob already.)
-- **Yule (8)**: Yule log, holly, mistletoe, evergreen, rising sun, stag, wassail bowl, lantern.
+- **Yule (8)**, as built: Yule log, holly, stag, lantern, mistletoe, wassail bowl, straw goat, sunrise. (There are a pine
+  tree and a Christmas tree already.)
 
 A picture that cannot be told at a glance in 160 squares is swapped for another of the same holiday (call). The rest of
 Christmas, `worm-rock.ts` included, stays as it is.

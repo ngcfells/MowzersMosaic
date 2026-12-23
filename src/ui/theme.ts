@@ -305,6 +305,30 @@ export const WINTER_THEME: Theme = {
   numberColor: '#ffffff',
 };
 
+/** Hanukkah: deep blue and white, in a gold frame. */
+export const HANUKKAH_THEME: Theme = {
+  page: '#eef2fc',
+  board: '#a37a1c',
+  filled: '#152a75',
+  clear: '#ffffff',
+  grid: '#eef2fc',
+  accent: '#2447a8',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Yule: forest green and bark, on candle-lit cream. */
+export const YULE_THEME: Theme = {
+  page: '#f3ead2',
+  board: '#a0703f',
+  filled: '#163524',
+  clear: '#fffaf0',
+  grid: '#f3ead2',
+  accent: '#2a6239',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
 /** Kwanzaa: black, red and green, on cream with a little gold in it. */
 export const KWANZAA_THEME: Theme = {
   page: '#faf0d9',

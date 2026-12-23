@@ -212,6 +212,8 @@ export const WIN_EFFECT_LABELS: Record<WinEffect | SeasonWin, string> = {
   holiday: 'Christmas sleigh and snow',
   kwanzaa: 'Kwanzaa candles and drums',
   winter: 'Northern lights and skating',
+  hanukkah: 'Menorah and dreidel',
+  yule: 'Yule log and the sun',
   random: 'Random',
   none: 'No effect',
 };
@@ -240,6 +242,8 @@ export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect | SeasonShuffle, string
   sleigh: 'Christmas sleigh',
   drums: 'Kwanzaa drums',
   snowballs: 'Snowball fight',
+  dreidels: 'Dreidels',
+  yulelog: 'Yule log',
   random: 'Random',
   none: 'None',
 };

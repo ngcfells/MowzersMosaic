@@ -548,7 +548,7 @@ test('the holiday theme has no WCAG A/AA axe issues', async ({ page }) => {
   await page.getByRole('button', { name: 'Done' }).click();
   await expectNoAxeViolations(page, 'game with the holiday theme');
   // The colors of every other holiday: the one checked last shows.
-  for (const id of ['christmas', 'kwanzaa']) {
+  for (const id of ['christmas', 'hanukkah', 'kwanzaa', 'yule']) {
     await page.locator('#settings-button').click();
     await page.locator(`#holiday-${id}-toggle`).uncheck();
     await page.locator(`#holiday-${id}-toggle`).check();

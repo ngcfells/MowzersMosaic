@@ -33,7 +33,10 @@ export type SceneSound =
   | 'drum-slap'
   | 'candle'
   | 'snow'
-  | 'skate';
+  | 'skate'
+  | 'spin'
+  | 'tok'
+  | 'crackle';
 
 /** The real recordings, trimmed to one call each. Credits: public/sounds/CREDITS.txt. */
 export const VOICE_FILES = {
@@ -424,6 +427,20 @@ export class AudioEngine {
         break;
       case 'skate': // a blade over ice
         this.noiseBurst(now, 0.5, 'bandpass', 3200, 5200, 0.045, 1.6, 0.14);
+        break;
+      case 'spin': // a wooden top spinning: a soft whirr
+        this.noiseBurst(now, 1, 'bandpass', 620, 420, 0.05, 3, 0.18);
+        this.glide(now, 0.9, 'triangle', 170, 120, 0.02);
+        break;
+      case 'tok': // wood on wood
+        this.glide(now, 0.08, 'triangle', 640, 380, 0.14);
+        this.noiseBurst(now, 0.04, 'bandpass', 1500, 900, 0.08, 1.4, 0.002);
+        break;
+      case 'crackle': // a wood fire
+        for (const [at, pitch] of [[0, 2600], [0.13, 3400], [0.2, 2100], [0.41, 3000], [0.58, 2400]] as const) {
+          this.noiseBurst(now + at, 0.03, 'bandpass', pitch, pitch * 0.7, 0.07, 1.8, 0.001);
+        }
+        this.noiseBurst(now, 0.9, 'lowpass', 420, 260, 0.035, 0.7, 0.25);
         break;
       case 'candle': // a candle catching light, and a soft bell for it
         this.noiseBurst(now, 0.22, 'bandpass', 700, 1500, 0.035, 0.8, 0.06);

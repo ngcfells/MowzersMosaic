@@ -46,8 +46,8 @@ Music: Merry Christmas by Shane Ivers - https://www.silvermansound.com
 Music: Frosty Forest by Shane Ivers - https://www.silvermansound.com
 Music: March of The Elves by Shane Ivers - https://www.silvermansound.com
 
-Three more tracks for the holidays, also CC BY 4.0
---------------------------------------------------
+Six more tracks for the holidays, also CC BY 4.0
+------------------------------------------------
 
 - Karibu Watu Wangu by Patrick de Arteaga, https://patrickdearteaga.com
   https://opengameart.org/content/karibu-watu-wangu
@@ -55,6 +55,12 @@ Three more tracks for the holidays, also CC BY 4.0
   https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100183
 - Winter Chimes (© 2006 Kevin MacLeod), https://incompetech.com
   https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100009
+- Lachaim by Kevin MacLeod, https://incompetech.com
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100412
+- Deck the Halls B by Kevin MacLeod, https://incompetech.com
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100368
+- Folk Round by Kevin MacLeod, https://incompetech.com
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100357
 
 Changes: converted to AAC (160 kbps, .m4a) from Ogg Vorbis and MP3, and renamed.
 MP3 copies are in the music-mp3-seasons branch of
@@ -64,3 +70,6 @@ Attribution:
 Music: Karibu Watu Wangu by Patrick de Arteaga - https://patrickdearteaga.com
 Music: Kumasi Groove by Kevin MacLeod - https://incompetech.com
 Music: Winter Chimes by Kevin MacLeod - https://incompetech.com
+Music: Lachaim by Kevin MacLeod - https://incompetech.com
+Music: Deck the Halls B by Kevin MacLeod - https://incompetech.com
+Music: Folk Round by Kevin MacLeod - https://incompetech.com

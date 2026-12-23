@@ -93,6 +93,12 @@ export const MUSIC_TRACKS: MusicTrack[] = [
     file: 'kevin-macleod-winter-chimes',
     source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100009',
   }),
+  guest('lachaim', 'Lachaim', 'Klezmer', '3:31', 'hanukkah', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-lachaim',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100412',
+  }),
   guest('karibu-watu-wangu', 'Karibu Watu Wangu', 'African drums', '1:50', 'kwanzaa', {
     artist: 'Patrick de Arteaga',
     site: 'https://patrickdearteaga.com',
@@ -104,6 +110,18 @@ export const MUSIC_TRACKS: MusicTrack[] = [
     site: 'https://incompetech.com',
     file: 'kevin-macleod-kumasi-groove',
     source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100183',
+  }),
+  guest('deck-the-halls', 'Deck the Halls B', 'Yule carol', '4:25', 'yule', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-deck-the-halls',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100368',
+  }),
+  guest('folk-round', 'Folk Round', 'Folk', '3:04', 'yule', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-folk-round',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100357',
   }),
 ];
 
