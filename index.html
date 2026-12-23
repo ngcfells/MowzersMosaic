@@ -455,7 +455,7 @@
             <p class="field-help">
               Plays whenever a board is replaced: New puzzle, Start puzzle, the daily and Play Again.
               Each animation has several variants, and never shows the same one twice in a row.
-              The holiday themes, under Colors and theme, add their own. Reduce Motion/Animations turns the
+              The seasonal themes, under Colors and theme, add their own. Reduce Motion/Animations turns the
               animation off.
             </p>
           </div>
@@ -563,7 +563,7 @@
             Choose a calm preset or make your own. Every color is checked for contrast.
           </p>
           <fieldset class="holiday-themes">
-            <legend>Holiday themes</legend>
+            <legend>Seasonal themes</legend>
             <div id="season-list" class="season-list"></div>
             <label id="standard-too-row" class="custom-choice standard-too" for="standard-too-toggle" hidden>
               <input id="standard-too-toggle" type="checkbox" />
@@ -571,7 +571,7 @@
             </label>
           </fieldset>
           <p id="holiday-theme-note" class="field-help" hidden>
-            Holiday colors are on. Turn off the holiday themes to choose other colors.
+            Holiday colors are on. Turn off the seasonal themes to choose other colors.
           </p>
           <label class="switch-row" for="rotate-colors-toggle">
             <span class="switch-copy">
@@ -1213,7 +1213,7 @@
             <li>Tap or hold, then slide straight on into the next squares: they all get the same mark as the first square. One Undo takes back the whole stroke.</li>
             <li id="help-clue-step">A clue stays unmarked while any square in its 3 × 3 area is unknown. When all of them are filled or clear, a small check appears if the clue is met. An exclamation point means a failed clue: too many filled squares, or too few.</li>
             <li>When every clue is met, the last squares fill themselves in and the mosaic is complete.</li>
-            <li>Stuck? Press <strong>Hint</strong>. It explains the simplest block step first, then a what-if step if needed. If your marks leave no valid step, it asks you to check your marks. The clue has a red border and every square it settles flashes with a green border. Press <strong>Show me</strong> to mark all of those squares. Hints are unlimited.</li>
+            <li>Stuck? Press <strong>Hint</strong>. It explains the simplest block step first, then a what-if step if needed. If your marks leave no valid step, it asks you to check your marks. The clue has a red border and every square it settles flashes with a green border. Press <strong>Show me</strong> to mark all of those squares: a cat’s paw taps the clues, then the squares it fills, then those it clears. Hints are unlimited.</li>
           </ol>
         </section>
         <section>
@@ -1323,9 +1323,9 @@
           </p>
           <p>
             Each new puzzle animation and win effect has several variants, and Random lets the game pick one.
-            <strong>Holiday themes</strong>, under Colors and theme, add festive colors, music,
-            animations and picture packs. Check the holidays you want. A theme with an <strong>Add</strong> button is free: it is
-            downloaded once, and then plays offline too. Uncheck <strong>Also play standard music and animations</strong> to hear and see
+            <strong>Seasonal themes</strong>, under Colors and theme, add festive colors, music,
+            animations and picture packs. Switch on the seasons you want, and check
+            their holidays. All of them are free and play offline too. Uncheck <strong>Also play standard music and animations</strong> to hear and see
             only what the theme brings. <strong>Rotate colors</strong> gives each new puzzle the next set
             of colors.
           </p>
@@ -1604,6 +1604,7 @@
                   <button id="score-save-button" class="button primary" type="submit">
                     Save score
                   </button>
+                  <p id="score-saved" class="score-saved" tabindex="-1" hidden>Score saved on this device.</p>
                 </div>
                 <p id="score-status" class="field-help" role="status"></p>
               </form>
@@ -1851,6 +1852,17 @@
       <div class="dialog-actions">
         <button id="confirm-cancel" class="button secondary" type="button">Keep playing</button>
         <button id="confirm-ok" class="button primary" type="button">New puzzle</button>
+      </div>
+    </dialog>
+
+    <dialog id="busy-dialog" class="dialog dialog-small" aria-labelledby="busy-title" aria-describedby="busy-message">
+      <div class="dialog-body confirm-body busy-body">
+        <h2 id="busy-title">Your next puzzle is coming</h2>
+        <p id="busy-message">The game is working. As soon as this animation is over, the new puzzle is ready, and this message closes by itself.</p>
+        <div id="busy-spinner" class="busy-spinner" aria-hidden="true"></div>
+      </div>
+      <div class="dialog-actions">
+        <button id="busy-ok" class="button primary" type="button">OK</button>
       </div>
     </dialog>
 

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { MUSIC_TRACKS } from '../src/audio/music';
+import { TOUR } from '../src/ui/animation-tour';
 import { SEASONS, seasonOfPack, type SeasonId } from '../src/seasons';
 import { openAllSettingsSections, pinWin } from './helpers';
 
@@ -22,7 +23,7 @@ async function turnOn(page: Page, id: SeasonId): Promise<void> {
   if (id === 'winter-2026') return turnWinterOn(page);
   await page.locator('#settings-button').click();
   await openAllSettingsSections(page);
-  await page.locator(`#season-${id}-add`).click();
+  await page.locator(`#season-${id}-toggle`).click();
   await expect(page.locator(`#season-${id}-toggle`)).toBeChecked({ timeout: 15_000 });
   await page.keyboard.press('Escape');
 }
@@ -211,44 +212,33 @@ async function openThemes(page: Page): Promise<void> {
   await openAllSettingsSections(page);
 }
 
-test('Add downloads a season once, turns it on, and it plays offline', { tag: '@phone' }, async ({ page, context }) => {
+test('every season has its switch from the start, and one never on before plays offline', { tag: '@phone' }, async ({ page, context }) => {
   test.setTimeout(90_000);
-  const pieces: string[] = [];
-  page.on('request', (request) => {
-    if (SPRING.test(request.url())) pieces.push(request.url());
-  });
   await openGame(page);
   await page.evaluate(() => navigator.serviceWorker.ready);
   await openThemes(page);
-  await expect(page.locator('#season-spring-2027-row')).toBeHidden();
+  for (const { id } of SEASONS) await expect(page.locator(`#season-${id}-toggle`)).toBeVisible();
+  await expect(page.locator('#season-list button')).toHaveCount(0);
   await expect(page.locator('#season-spring-2027-holidays')).toBeHidden();
-  await expect(page.locator('#season-spring-2027-add-help')).toHaveText('Valentine’s Day, Presidents’ Day, St. Patrick’s Day, Easter. Free.');
-  expect(pieces).toEqual([]);
-  await page.locator('#season-spring-2027-add').click();
-  const toggle = page.locator('#season-spring-2027-toggle');
-  await expect(toggle).toBeChecked({ timeout: 15_000 });
-  await expect(toggle).toBeFocused();
-  await expect(page.locator('#season-spring-2027-add-row')).toBeHidden();
-  for (const id of ['valentine', 'presidents', 'patrick', 'easter']) await expect(page.locator(`#holiday-${id}-toggle`)).toBeChecked();
-  await expect(page.locator('#win-effect option[value="season"]')).toHaveText('Spring');
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--page').trim())).toBe('#fcebee');
-  expect(pieces).toHaveLength(1);
-
-  await page.locator('#standard-too-toggle').uncheck();
-  await expect(page.locator('#music-choice-there-is-romance')).toBeVisible();
-  await expect(page.locator('#music-choice-le-croissant')).toBeHidden();
-  // Off is not gone: the switch stays, also after a restart without a connection.
-  await toggle.uncheck();
-  await expect(page.locator('#season-spring-2027-row')).toBeVisible();
+  await expect(page.locator('#season-spring-2027-help')).toHaveText('Valentine’s Day, Presidents’ Day, St. Patrick’s Day and Easter.');
+  await page.keyboard.press('Escape');
+  // All of them are kept, a script and a style sheet each, with nothing switched on.
   await expect
-    .poll(() => page.evaluate(async () => (await (await caches.open('mosaic-plus-app')).keys()).filter(({ url }) => /season-spring-2027-.*\.(js|css)$/.test(url)).length), { timeout: 15_000 })
-    .toBe(2);
+    .poll(() => page.evaluate(async () => (await (await caches.open('mosaic-plus-app')).keys()).filter(({ url }) => /season-(?!kit).*\.(js|css)$/.test(url)).length), { timeout: 20_000 })
+    .toBe(SEASONS.length * 2);
   await context.setOffline(true);
   await page.reload();
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
   await openThemes(page);
-  await expect(page.locator('#season-spring-2027-add-row')).toBeHidden();
+  const toggle = page.locator('#season-spring-2027-toggle');
   await toggle.check();
+  await expect(toggle).toBeFocused();
+  for (const id of ['valentine', 'presidents', 'patrick', 'easter']) await expect(page.locator(`#holiday-${id}-toggle`)).toBeChecked();
+  await expect(page.locator('#win-effect option[value="season"]')).toContainText('Spring');
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--page').trim())).toBe('#fcebee');
+  await page.locator('#standard-too-toggle').uncheck();
+  await expect(page.locator('#music-choice-there-is-romance')).toBeVisible();
+  await expect(page.locator('#music-choice-le-croissant')).toBeHidden();
   await page.getByRole('button', { name: 'Done' }).click();
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
@@ -259,19 +249,48 @@ test('Add downloads a season once, turns it on, and it plays offline', { tag: '@
   await context.setOffline(false);
 });
 
-test('Add says so when a season cannot be downloaded, and works on the next try', async ({ page, context }) => {
-  await openGame(page);
+test('a season that cannot be downloaded says so in its row, and asks for an update when that is why', async ({ page, context }) => {
   await context.route(SPRING, (route) => route.abort());
+  let version = '';
+  await context.route('**/version.json*', async (route) => (version ? route.fulfill({ json: { version, builtAt: '2030-01-01T00:00:00.000Z' } }) : route.abort()));
+  await openGame(page);
   await openThemes(page);
-  const add = page.locator('#season-spring-2027-add');
-  await add.click();
-  await expect(page.locator('#season-spring-2027-add-help')).toContainText('could not be downloaded');
-  await expect(add).toHaveText('Add');
-  await expect(add).toBeFocused();
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mosaic-plus-settings-v1') ?? '{}').ownSeasons ?? [])).not.toContain('spring-2027');
+  const toggle = page.locator('#season-spring-2027-toggle');
+  const help = page.locator('#season-spring-2027-help');
+  await toggle.check();
+  await expect(help).toContainText('could not be downloaded');
+  await toggle.uncheck();
+  await expect(help).toContainText('Valentine’s Day');
+  version = 'newer01';
+  await toggle.check();
+  await expect(help).toContainText('needs the newest version of the game');
+  await toggle.uncheck();
   await context.unroute(SPRING);
-  await add.click();
-  await expect(page.locator('#season-spring-2027-toggle')).toBeChecked({ timeout: 15_000 });
+  await toggle.check();
+  await expect(help).toContainText('Valentine’s Day');
+});
+
+test('the animation tour gets past a season that cannot be fetched, and plays one that comes late', async ({ page, context }) => {
+  let blocked = true;
+  await context.route(SPRING, async (route) => (blocked ? route.abort() : route.continue()));
+  await page.addInitScript((place) => {
+    localStorage.setItem('mosaic-plus-developer-view-v1', 'true');
+    if (!localStorage.getItem('mosaic-plus-animation-tour')) localStorage.setItem('mosaic-plus-animation-tour', String(place));
+  }, TOUR.findIndex(({ kind }) => kind === 'cupid') + 1);
+  await openGame(page);
+  const title = page.locator('.animation-tour-title');
+  const back = page.getByRole('button', { name: 'Previous animation' });
+  const number = async () => Number(/#(\d+)/.exec(await title.innerText())![1]);
+  await page.getByRole('button', { name: 'Next animation' }).click();
+  await expect(title).toContainText('could not be downloaded');
+  const first = await number();
+  for (let step = 0; step < 3; step += 1) await back.click();
+  expect(await number()).toBe(first - 3);
+  // Now it can be had: the stop waits for it and then plays by itself.
+  blocked = false;
+  for (let step = 0; step < 3; step += 1) await page.getByRole('button', { name: 'Next animation' }).click();
+  await expect(title).toContainText('new puzzle');
+  await expect(page.locator('#paw-shuffle-layer .cupid').first()).toBeAttached({ timeout: 15_000 });
 });
 
 test('Ramadan and Eid has a row of its own, last in the list, and leaves the standard music on', async ({ page }) => {
@@ -280,9 +299,9 @@ test('Ramadan and Eid has a row of its own, last in the list, and leaves the sta
   const rows = await page.locator('#season-list > .switch-row:visible .switch-title').allTextContents();
   expect(rows).toHaveLength(SEASONS.length);
   expect(rows.at(-1)).toBe('Ramadan and Eid');
-  await expect(page.locator('#season-ramadan-add-help')).toHaveText('Lanterns, the new moon and Eid. Free.');
-  await page.locator('#season-ramadan-add').click();
+  await expect(page.locator('#season-ramadan-help')).toHaveText('Lanterns, the new moon and Eid.');
   const toggle = page.locator('#season-ramadan-toggle');
+  await toggle.click();
   await expect(toggle).toBeChecked({ timeout: 15_000 });
   // It is one holiday: its switch is all there is.
   await expect(page.locator('#season-ramadan-holidays')).toBeHidden();

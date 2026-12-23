@@ -137,7 +137,7 @@ export function planJig(view: Size, floor: number): JigPlan {
 }
 
 /** A shamrock, 40 x 44. */
-const shamrock = (fill: string) => {
+export const shamrock = (fill: string) => {
   const leaf = 'M20 21 C10 20 7 14 10 9 C12 5 18 5 20 10 C22 5 28 5 30 9 C33 14 30 20 20 21 Z';
   return (
     `<svg viewBox="0 0 40 44" aria-hidden="true" focusable="false"><path d="M20 21 C20 30 22 36 27 42" fill="none" stroke="#1d5a30" stroke-width="3" stroke-linecap="round"/><g fill="${fill}" stroke="#1d5a30" stroke-width="1.4" stroke-linejoin="round">` +

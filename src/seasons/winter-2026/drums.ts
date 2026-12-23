@@ -155,7 +155,7 @@ export function planDrumScene(stage: SceneStage, random: Random = Math.random, v
 }
 
 /** A djembe, 34 x 48: the skin at the top, ropes down the bowl, a woven band and the foot. */
-function djembe(x: number, y: number): string {
+export function djembe(x: number, y: number): string {
   return (
     `<g transform="translate(${x} ${y})" stroke="#3a2415" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">` +
     '<path d="M1.5 6 C2 19 9 25 12 30 C12.6 36 9 42 7 47 H27 C25 42 21.4 36 22 30 C25 25 32 19 32.5 6 Z" fill="#9a5a2c"/>' +

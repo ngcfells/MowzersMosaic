@@ -59,6 +59,16 @@ export const SHUFFLE_VARIANTS = {
   rockets: ['skyrockets', 'parade'],
   /** International Cat Day. */
   boxes: ['boxes', 'zoomies'],
+  /** Fall. */
+  'leaf-pile': ['leaf-pile', 'geese'],
+  /** Halloween. */
+  'trick-or-treat': ['trick-or-treat', 'broomsticks'],
+  /** Día de los Muertos. */
+  marigolds: ['marigolds', 'monarchs'],
+  /** Diwali. */
+  rangoli: ['rangoli', 'lamps'],
+  /** Thanksgiving. */
+  clearing: ['clearing', 'turkey-trot'],
 } as const satisfies Record<Exclude<PlayedShuffle, 'none'>, readonly string[]>;
 
 export const WIN_VARIANTS = {
@@ -76,25 +86,25 @@ export const WIN_VARIANTS = {
   reef: ['crab', 'pearl', 'snail', 'crabs', 'crab-snail', 'pearl-snail', 'all-three'],
   holiday: ['there-and-back', 'ornaments', 'lights', 'reef-tree', 'reef-carols'],
   /** Kwanzaa. */
-  kwanzaa: ['seven-candles', 'drum-circle'],
+  kwanzaa: ['seven-candles', 'drum-circle', 'under-the-sea'],
   /** Winter itself. */
-  winter: ['northern-lights', 'skating'],
+  winter: ['northern-lights', 'skating', 'under-the-sea'],
   /** Hanukkah. */
-  hanukkah: ['menorah', 'gimel'],
+  hanukkah: ['menorah', 'gimel', 'under-the-sea'],
   /** Yule. */
   yule: ['sun-returns', 'sea-log'],
   /** Ramadan and Eid. */
-  ramadan: ['new-moon', 'eid'],
+  ramadan: ['new-moon', 'eid', 'under-the-sea'],
   /** Valentine’s Day. */
-  valentine: ['roses', 'sweethearts'],
+  valentine: ['roses', 'sweethearts', 'under-the-sea'],
   /** Presidents’ Day. */
-  presidents: ['fife-and-drum', 'monument'],
+  presidents: ['fife-and-drum', 'monument', 'under-the-sea'],
   /** St. Patrick’s Day. */
-  patrick: ['rainbow', 'jig'],
+  patrick: ['rainbow', 'jig', 'under-the-sea'],
   /** Easter. */
-  easter: ['hatching', 'parade'],
+  easter: ['hatching', 'parade', 'under-the-sea'],
   /** Chinese New Year. */
-  'chinese-new-year': ['festival', 'red-envelope'],
+  'chinese-new-year': ['festival', 'red-envelope', 'under-the-sea'],
   /** Summer. */
   summer: ['sunset', 'under-the-sea'],
   /** Juneteenth. */
@@ -105,6 +115,16 @@ export const WIN_VARIANTS = {
   independence: ['liberty', 'porch', 'under-the-sea'],
   /** International Cat Day. */
   'cat-day': ['tower', 'portrait', 'under-the-sea'],
+  /** Fall. */
+  fall: ['harvest-moon', 'hedgehogs', 'under-the-sea'],
+  /** Halloween. */
+  halloween: ['haunted-house', 'costume-parade', 'under-the-sea'],
+  /** Día de los Muertos. */
+  muertos: ['ofrenda', 'way-home', 'under-the-sea'],
+  /** Diwali. */
+  diwali: ['lamps', 'rooftops', 'under-the-sea'],
+  /** Thanksgiving. */
+  thanksgiving: ['table', 'balloon-parade', 'under-the-sea'],
 } as const satisfies Record<RandomWinEffect | 'reveal' | SeasonWin, readonly string[]>;
 
 export type ShuffleVariant<K extends keyof typeof SHUFFLE_VARIANTS> =

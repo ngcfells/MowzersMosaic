@@ -41,9 +41,12 @@ const inOrder: readonly TourStop[] = [
  * Animations added since the review began go last, in the order they were added, so the numbers given out so far still
  * hold. A new one goes at the end of this list: one variant, or a whole kind.
  */
-const ADDED_LATER = ['paws:sneak', 'stamp:paw-print', 'drums', 'kwanzaa', 'snowballs', 'winter', 'dreidels', 'hanukkah', 'yulelog', 'yule', 'lanterns', 'ramadan', 'cupid', 'valentine', 'crossing', 'presidents', 'gold', 'patrick', 'eggs', 'easter', 'lions', 'chinese-new-year', 'beach', 'summer', 'second-line', 'juneteenth', 'maypole', 'midsummer', 'rockets', 'independence', 'boxes', 'cat-day'];
-const laterPlace = (stop: TourStop) =>
-  ADDED_LATER.findIndex((name) => name === stop.kind || name === `${stop.kind}:${stop.variant}`);
+const ADDED_LATER = ['paws:sneak', 'stamp:paw-print', 'drums', 'kwanzaa', 'snowballs', 'winter', 'dreidels', 'hanukkah', 'yulelog', 'yule', 'lanterns', 'ramadan', 'cupid', 'valentine', 'crossing', 'presidents', 'gold', 'patrick', 'eggs', 'easter', 'lions', 'chinese-new-year', 'beach', 'summer', 'second-line', 'juneteenth', 'maypole', 'midsummer', 'rockets', 'independence', 'boxes', 'cat-day', 'leaf-pile', 'fall', 'trick-or-treat', 'halloween', 'marigolds', 'muertos', 'rangoli', 'diwali', 'clearing', 'thanksgiving', 'winter:under-the-sea', 'hanukkah:under-the-sea', 'kwanzaa:under-the-sea', 'chinese-new-year:under-the-sea', 'valentine:under-the-sea', 'presidents:under-the-sea', 'patrick:under-the-sea', 'easter:under-the-sea', 'ramadan:under-the-sea'];
+const laterPlace = (stop: TourStop) => {
+  // A variant that is named itself goes by that, and not with its kind.
+  const own = ADDED_LATER.indexOf(`${stop.kind}:${stop.variant}`);
+  return own >= 0 ? own : ADDED_LATER.indexOf(stop.kind);
+};
 
 /** Every animation, in the order of variants.ts; its number is its place here, from 1. */
 export const TOUR: readonly TourStop[] = [
@@ -68,9 +71,15 @@ export const TOUR_PICTURE: Puzzle = {
 
 const PLACE_KEY = 'mosaic-plus-animation-tour';
 
+/** A stop that has to be fetched first: what to say meanwhile, and then null when it is here, or why it is not. */
+export interface TourWait {
+  text: string;
+  ready: Promise<string | null>;
+}
+
 interface TourHooks {
-  /** Plays a stop, and returns why not when it cannot. */
-  play: (stop: TourStop) => string | null;
+  /** Plays a stop, and returns why not when it cannot, or what it waits for. */
+  play: (stop: TourStop) => string | TourWait | null;
   stop: () => void;
 }
 
@@ -104,11 +113,15 @@ export function createAnimationTour(name: HTMLElement, hooks: TourHooks): Animat
     // Private browsing: the tour starts from the first one.
   }
 
+  let turns = 0;
   const go = (to: number) => {
+    turns += 1;
     const next = (to + TOUR.length) % TOUR.length;
     const stop = TOUR[next]!;
-    const refusal = hooks.play(stop);
-    if (refusal === null) {
+    const answer = hooks.play(stop);
+    const waits = typeof answer === 'object' && answer !== null;
+    // One that waits for its season is passed all the same, or the tour could never get by it (TAF, 2026-12-23).
+    if (answer === null || waits) {
       place = next;
       try {
         localStorage.setItem(PLACE_KEY, String(place));
@@ -116,6 +129,18 @@ export function createAnimationTour(name: HTMLElement, hooks: TourHooks): Animat
         // Not remembered, that is all.
       }
     }
+    show(waits ? answer.text : answer);
+    if (!waits) return;
+    const turn = ++turns;
+    void answer.ready.then((problem) => {
+      // Someone who went on, or closed the tour, is not called back.
+      if (turn !== turns || label.hidden) return;
+      if (problem === null) go(next);
+      else show(problem);
+    });
+  };
+
+  const show = (refusal: string | null) => {
     const shown = TOUR[place]!;
     const title = document.createElement('strong');
     title.textContent = `#${place + 1} ${shown.title}`;

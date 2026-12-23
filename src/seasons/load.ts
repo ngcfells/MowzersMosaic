@@ -20,6 +20,7 @@ const LOADERS: Loaders = {
   'winter-2026': () => import('./winter-2026/season-winter-2026'),
   'spring-2027': () => import('./spring-2027/season-spring-2027'),
   summer: () => import('./summer/season-summer'),
+  fall: () => import('./fall/season-fall'),
   ramadan: () => import('./ramadan/season-ramadan'),
 };
 
@@ -55,6 +56,14 @@ export function loadSeason(id: SeasonId, loaders: Loaders = LOADERS): Promise<bo
     });
   loading.set(id, attempt);
   return attempt;
+}
+
+/**
+ * Has the service worker keep every season, also those that are off: any of them can then be switched on at once, with no
+ * connection, and after the site has gone on to newer files. All together they are about a third of a megabyte.
+ */
+export function keepAllOffline(): void {
+  for (const { id } of SEASONS) keepOffline(id);
 }
 
 /** On a first visit the piece is fetched before the service worker is at work, so tell it what to keep. */

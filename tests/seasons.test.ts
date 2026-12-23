@@ -3,9 +3,7 @@ import {
   SEASONS,
   activeHolidays,
   findHoliday,
-  hasSeason,
   inOrder,
-  sanitizeOwnSeasons,
   sanitizeSeasons,
   seasonOfMonth,
   seasonOfPack,
@@ -94,19 +92,6 @@ describe('the seasons through the year', () => {
     }
     expect(inOrder(4)[0]!.id).toBe('spring-2027');
     expect(inOrder(1)[1]!.id).toBe('spring-2027');
-  });
-
-  it('stay the player’s own while they are off, and older saves keep theirs', () => {
-    const spring = SEASONS.find(({ id }) => id === 'spring-2027')!;
-    expect(hasSeason(spring, ['winter-2026'], [])).toBe(false);
-    expect(hasSeason(spring, ['spring-2027'], [])).toBe(true);
-    expect(hasSeason(spring, [], turnSeasonOn([], 'spring-2027'))).toBe(true);
-    // Before the list everyone had Winter.
-    expect(sanitizeOwnSeasons(undefined, undefined, [])).toEqual(['winter-2026']);
-    expect(sanitizeOwnSeasons(undefined, ['spring-2027', 'nope', 7], [])).toEqual(['winter-2026', 'spring-2027']);
-    // Someone who started in spring has only that.
-    expect(sanitizeOwnSeasons(['spring-2027', 'spring-2027', 'nope'], undefined, [])).toEqual(['spring-2027']);
-    expect(sanitizeOwnSeasons([], undefined, turnSeasonOn([], 'ramadan'))).toEqual(['ramadan']);
   });
 
   it('keep Ramadan and Eid for who had it checked in Spring, and only for them', () => {

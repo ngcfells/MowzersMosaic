@@ -112,3 +112,8 @@
   color: #fff6d8;
   background: #0f4640;
 }
+
+/* Lanterns under water: they glow. */
+.is-lamp svg {
+  filter: drop-shadow(0 0 14px rgba(255, 214, 130, 0.75));
+}

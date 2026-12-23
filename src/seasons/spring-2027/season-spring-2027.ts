@@ -15,6 +15,7 @@ import { PATRICK } from './patrick-pack';
 import { playJig, playRainbow } from './patrick-wins';
 import { PRESIDENTS } from './presidents-pack';
 import { playBand, playMonument } from './presidents-wins';
+import { playEasterSea, playPatrickSea, playPresidentsSea, playValentineSea } from './spring-sea';
 import { VALENTINE } from './valentine-pack';
 import { playRoses, playSweethearts } from './valentine-wins';
 
@@ -28,10 +29,10 @@ const spring: SeasonPiece = {
     eggs: (context) => ready(context, planEggs(context.stage, Math.random, context.variants.shuffle('eggs')), playEggs),
   },
   wins: {
-    valentine: (ctx, variant) => (variant === 'sweethearts' ? playSweethearts(ctx) : playRoses(ctx)),
-    presidents: (ctx, variant) => (variant === 'monument' ? playMonument(ctx) : playBand(ctx)),
-    patrick: (ctx, variant) => (variant === 'jig' ? playJig(ctx) : playRainbow(ctx)),
-    easter: (ctx, variant) => (variant === 'parade' ? playParade(ctx) : playHatching(ctx)),
+    valentine: (ctx, variant) => ({ roses: playRoses, sweethearts: playSweethearts, 'under-the-sea': playValentineSea })[variant](ctx),
+    presidents: (ctx, variant) => ({ 'fife-and-drum': playBand, monument: playMonument, 'under-the-sea': playPresidentsSea })[variant](ctx),
+    patrick: (ctx, variant) => ({ rainbow: playRainbow, jig: playJig, 'under-the-sea': playPatrickSea })[variant](ctx),
+    easter: (ctx, variant) => ({ hatching: playHatching, parade: playParade, 'under-the-sea': playEasterSea })[variant](ctx),
   },
 };
 

@@ -441,13 +441,14 @@ describe('feedback settings', () => {
   });
 });
 
-describe('the seasons a player has', () => {
-  it('are the one of the day at a first start, and Winter for everyone who saved settings before', () => {
-    expect(sanitizeSettings({})).toMatchObject({ ownSeasons: ['winter-2026'], seasons: [{ id: 'winter-2026' }] });
+describe('the seasons that are on', () => {
+  it('are the one of the day at a first start, and what was saved after that', () => {
+    expect(sanitizeSettings({})).toMatchObject({ seasons: [{ id: 'winter-2026' }] });
     vi.setSystemTime(new Date(2027, 3, 20));
-    expect(sanitizeSettings({})).toMatchObject({ ownSeasons: ['spring-2027'], seasons: [{ id: 'spring-2027' }] });
-    expect(sanitizeSettings({ seasons: [] })).toMatchObject({ ownSeasons: ['winter-2026'], seasons: [] });
-    expect(sanitizeSettings({ seasons: [], addedSeasons: ['spring-2027'] } as never).ownSeasons).toEqual(['winter-2026', 'spring-2027']);
+    expect(sanitizeSettings({})).toMatchObject({ seasons: [{ id: 'spring-2027' }] });
+    expect(sanitizeSettings({ seasons: [] }).seasons).toEqual([]);
+    // Older saves had a list of the seasons that were added; every season is there now.
+    expect(sanitizeSettings({ seasons: [], ownSeasons: ['spring-2027'] } as never)).not.toHaveProperty('ownSeasons');
     vi.setSystemTime(new Date(2026, 11, 20));
   });
 });

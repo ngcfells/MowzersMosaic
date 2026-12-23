@@ -148,6 +148,10 @@ the best there was and not a sure fit: Del Rio Bravo (its own author is not sure
 | Tanabata | July 7 | Summer | **Paper wishes** lift the tiles; or **stars** cross | The **two stars** meet over the Milky Way; or bamboo with wishes | night blue, silver, pink | Senbazuru |
 | Mid-Autumn Festival | September or October | Fall | **Rabbits** with lanterns; or the full moon rolls by | The **full moon** over a lantern walk; or mooncakes and tea | moon gold, night blue, jade | Ripples |
 | Loy Krathong | November | Fall | **Floating baskets** carry the tiles off; or sky lanterns | A **river of lights**; or lanterns over a pagoda | lotus pink, leaf green, night | Enchanted Journey |
+| Obon | July or August | Summer | **River lanterns** carry the tiles off; or **dancers** circle the board | **Lanterns on the river** at night; or the **Bon dance** round its tower | indigo, paper white, lantern orange | Ishikari Lore |
+| Lantern Festival | 15th day after Chinese New Year | Winter | **Sky lanterns** lift the tiles; or lanterns with **riddles** | A sky full of **lanterns**; or a bowl of tangyuan under them | night blue, lantern red, gold | Nu Flute |
+
+Obon is for the family's dead, so it has the care that Día de los Muertos has.
 
 Getting them right: Holi and Songkran are joyful, and wetting or coloring the cats is the point of both; no gods, no Buddha images, no
 monks. Mardi Gras stays with floats, beads, masks, music and cake. Cinco de Mayo marks the battle of Puebla in 1862: no sombrero, mustache

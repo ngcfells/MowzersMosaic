@@ -700,3 +700,17 @@
   border-inline: 6px solid #f6c945;
   border-radius: 6px;
 }
+
+/* ---------- Under the sea (winter-sea.ts) ---------- */
+
+.season-words.is-winter-sea {
+  z-index: 9;
+  color: #f2f9ff;
+  background: #173a5e;
+}
+
+.season-words.is-kwanzaa-sea {
+  z-index: 9;
+  color: #fff3d6;
+  background: #1b1411;
+}

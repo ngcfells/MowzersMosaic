@@ -7,19 +7,33 @@
 ## Seasons have no year; Summer, Fall and Chinese New Year (owner approved all of it, music too, 2026-12-23)
 
 - Plan: `docs/superpowers/specs/2026-12-23-summer-fall-design.md`. Order: Chinese New Year, Summer, Fall. **Approved, so build and
-  deploy as you go.** Done so far: the names, the season of the day, Ramadan and Eid in a row of its own, Chinese New Year, Summer.
+  deploy as you go.** Done so far: the names, the season of the day, Ramadan and Eid in a row of its own, Chinese New Year, Summer, Fall, and
+  an under-the-sea win for every holiday. Next: the added holidays below, once their music is approved.
 - **Asked for since, the same day:** an **under-the-sea** win for every holiday, that fits it (`playUnderSea` in `season-kit.ts`,
-  variant `under-the-sea`; Christmas and Yule had theirs already). And ten more holidays: **Mardi Gras** and **Cinco de Mayo**,
+  variant `under-the-sea`; Christmas and Yule had theirs already; done, tour #221 to #229 for the older ones, in `winter-sea.ts`,
+  `spring-sea.ts` and `ramadan-sea.ts`). And twelve more holidays: **Mardi Gras** and **Cinco de Mayo**,
   "the Thai water festival, the Indian color festival, other holidays like that too from around the world". The others were
-  picked here: Nowruz, Dragon Boat Festival, Tanabata, Mid-Autumn Festival, Loy Krathong, Saint Lucia's Day. Each goes in the season
+  picked here: Nowruz, Dragon Boat Festival, Tanabata, Mid-Autumn Festival, Loy Krathong, Saint Lucia's Day, and, when the owner asked for
+  Japanese ones and floating lanterns, Obon (river lanterns) and the Lantern Festival (sky lanterns). Offered, no answer yet: Hanami,
+  Setsubun. Each goes in the season
   it is kept in. **Their music is with the owner for approval; none of them goes live before that.** Day of the Dead is called
   **Día de los Muertos**.
 - Under the sea stays respectful: no menorah, kinara or ofrenda in the water, and no hats on the sea folk for Hanukkah, Kwanzaa,
-  Ramadan and Día de los Muertos.
+  Ramadan, Día de los Muertos and Diwali.
 - The ids `winter-2026` and `spring-2027` keep their years: saved settings, folders and offline files go by them.
-- `src/seasons/index.ts`: each season has `months`. A first start has the season of the day on (`seasonOfMonth`), and that is then
-  the player's own (`settings.ownSeasons`, which replaced `addedSeasons`); the others have Add. Older saves have Winter for
-  their own. `inOrder` lists the present season first and Ramadan and Eid last.
+- `src/seasons/index.ts`: each season has `months`. A first start has the season of the day on (`seasonOfMonth`). `inOrder` lists the
+  present season first and Ramadan and Eid last.
+- **Every season has its switch from the start; there is no Add button any more** (owner, 2026-12-23). The section is called
+  **Seasonal themes** (owner). `ownSeasons` and `addedSeasons` are gone from the settings. Four seconds after the start the service
+  worker is asked to keep every season (`keepAllOffline` in `load.ts`, a third of a megabyte in all).
+- **Old versions and season files:** the app stays on the version it has until Check for updates, so it can ask for season files that
+  a later release replaced. `scripts/keep-seasons.mjs`, run by the deploy, keeps those of the last 15 versions on the site
+  (`kept-seasons.json` lists them). When a file is gone all the same, the season's row and the animation tour ask for an update.
+- **"The screen locked up"** (TAF, 2026-12-23) was two things. The animation tour could not get past a season it could not fetch; it
+  does now, and plays it by itself when it comes late. And New puzzle was deaf while its animation played, 6 to 9 seconds; pressed
+  then, it now says that the next puzzle is coming (`setBusy`, `showBusy`, `#busy-dialog`), and the message closes by itself. It
+  is `aria-disabled` and not `disabled`, to take that press. An animation that throws no longer locks the board for good
+  (`showPuzzle`). Pressing back in the tour 200 times a second, with a processor four times slower, froze nothing.
 - **Ramadan and Eid** is `src/seasons/ramadan/`, a season of one holiday: its switch is all there is. Who had it checked in Spring
   keeps it (`sanitizeSeasons`).
 - **`src/ui/season-kit.ts`** has what holidays share: crossings in lanes, spots, how tiles go, the stage of a win, falling
@@ -35,6 +49,19 @@
   Summer pack); the star and the red food checked, through a search, against
   <https://news.wttw.com/2025/06/18/guide-what-juneteenth-holiday-and-how-celebrate-it> and
   <https://www.yahoo.com/lifestyle/significance-behind-juneteenth-flag-colors-194250207.html>.
+- **Fall** (done): `src/seasons/fall/`: `autumn.ts`, `halloween.ts`, `muertos.ts`, `diwali.ts`, `thanksgiving.ts`, `drawings.ts`, tour #196
+  to #220. Halloween and Día de los Muertos stay apart: nothing scary in the second, no cat on the ofrenda (a paw print is in its
+  frame), nothing knocked. Diwali: no gods, no Om; nothing touches a lit lamp and no cat walks on a rangoli. Thanksgiving: food and
+  a parade, no Pilgrims. Checked, through a search, against
+  <https://artsandculture.google.com/story/the-meaning-of-the-altar-uslatinomuseum/_QUBc67lRPvBIQ> (the ofrenda and the paper banners) and
+  <https://www.aljazeera.com/news/2023/11/11/diwali-2023-the-festival-of-lights-explained-through-rituals> (who keeps Diwali, lamps, rangoli). Marigolds,
+  monarchs and marigold garlands were not in what the search returned: they are from general knowledge.
+- **Show me: the paw taps the clues** (TAF's idea, 2026-12-23): `src/ui/hint-paw.ts` plans it (`planHintPaw`) and plays it. It tap-taps the
+  clues the hint comes from, leaves, passes over the squares that are filled, leaves, and passes over those that are cleared; each
+  square changes as it is tapped. The marks are in the game at once; only their look waits. Any press or key ends it, and there is
+  none with reduced motion.
+- **Save score** (TAF, 2026-12-23): once saved, "Score saved on this device." stands where the name and its button were, just as high, so
+  nothing on the sheet or the board moves (`showScoreSaved` in `app.ts`).
 - The AAC and MP3 copies of all 13 approved tracks are on their branches already.
 
 ## Music is Opus (owner, 2026-12-23: the smaller codec, even if older iPhones cannot play it)

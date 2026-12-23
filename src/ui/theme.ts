@@ -461,6 +461,66 @@ export const CAT_DAY_THEME: Theme = {
   numberColor: '#ffffff',
 };
 
+/** Fall: rust, gold and brown. */
+export const FALL_THEME: Theme = {
+  page: '#fbf0dc',
+  board: '#b8662c',
+  filled: '#2c1a10',
+  clear: '#fffaf0',
+  grid: '#fbf0dc',
+  accent: '#8a3a12',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Halloween: orange and night purple. */
+export const HALLOWEEN_THEME: Theme = {
+  page: '#fbeedd',
+  board: '#cc6d22',
+  filled: '#23123a',
+  clear: '#fffaf2',
+  grid: '#fbeedd',
+  accent: '#5b2d8c',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Día de los Muertos: marigold, magenta and turquoise. */
+export const MUERTOS_THEME: Theme = {
+  page: '#fdf2dc',
+  board: '#c8508a',
+  filled: '#2a1038',
+  clear: '#fffbf2',
+  grid: '#fdf2dc',
+  accent: '#0f6672',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Diwali: deep violet, gold and pink. */
+export const DIWALI_THEME: Theme = {
+  page: '#f8eef8',
+  board: '#9a62b8',
+  filled: '#250f3c',
+  clear: '#fffcff',
+  grid: '#f8eef8',
+  accent: '#a01f66',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Thanksgiving: cranberry, squash and cream. */
+export const THANKSGIVING_THEME: Theme = {
+  page: '#fcf1df',
+  board: '#b85a48',
+  filled: '#2e120e',
+  clear: '#fffaf0',
+  grid: '#fcf1df',
+  accent: '#8a2a1c',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
 /** Kwanzaa: black, red and green, on cream with a little gold in it. */
 export const KWANZAA_THEME: Theme = {
   page: '#faf0d9',

@@ -164,7 +164,7 @@ export const TAKEN_AT = 3300;
 const GREETING = 'Happy Chinese New Year!';
 
 /** A round red lantern with a gold cap and tassel, 60 x 84. */
-const LANTERN =
+export const LANTERN =
   `<svg viewBox="0 0 60 84" aria-hidden="true" focusable="false"><path d="M30 -30 V8" stroke="#6b4a12" stroke-width="2"/><g stroke="${LINE}" stroke-width="2" stroke-linejoin="round"><ellipse cx="30" cy="32" rx="27" ry="22" fill="#e02e2e"/><path d="M30 10 C20 18 20 46 30 54 M30 10 C40 18 40 46 30 54 M12 18 C6 26 6 38 12 46 M48 18 C54 26 54 38 48 46" fill="none" stroke="#a5161c" stroke-width="1.8"/><path d="M19 8 H41 V13 H19 Z M19 51 H41 V56 H19 Z" fill="${GOLD}"/></g>` +
   `<path d="M30 56 V64 M26 64 H34 M27 65 V82 M30 65 V84 M33 65 V82" stroke="${GOLD}" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="22" cy="26" rx="5" ry="9" fill="#ffd9a0" opacity="0.5"/></svg>`;
 
@@ -240,7 +240,9 @@ export function planEnvelope(view: Size, floor: number): EnvelopePlan {
   return { lion: { width, from: -width * 0.6, at }, envelope: { x: at + width * 0.28, y: floor - jump - height * 0.4, width: wide }, jump };
 }
 
-const ENVELOPE = `<svg viewBox="0 0 40 56" aria-hidden="true" focusable="false"><path d="M20 -2400 V2" stroke="#6b4a12" stroke-width="2"/><g stroke="${LINE}" stroke-width="2" stroke-linejoin="round"><path d="M3 2 H37 V54 H3 Z" fill="#e02e2e"/><path d="M3 2 H37 V12 C28 21 12 21 3 12 Z" fill="#c31f27"/><circle cx="20" cy="32" r="9" fill="${GOLD}"/></g><path d="M16.5 28.5 H23.5 V35.5 H16.5 Z" fill="none" stroke="${LINE}" stroke-width="1.8"/></svg>`;
+/** A red envelope with a coin on it, 40 x 56. */
+export const ENVELOPE_CARD = `<svg viewBox="0 0 40 56" aria-hidden="true" focusable="false"><g stroke="${LINE}" stroke-width="2" stroke-linejoin="round"><path d="M3 2 H37 V54 H3 Z" fill="#e02e2e"/><path d="M3 2 H37 V12 C28 21 12 21 3 12 Z" fill="#c31f27"/><circle cx="20" cy="32" r="9" fill="${GOLD}"/></g><path d="M16.5 28.5 H23.5 V35.5 H16.5 Z" fill="none" stroke="${LINE}" stroke-width="1.8"/></svg>`;
+const ENVELOPE = ENVELOPE_CARD.replace('focusable="false">', 'focusable="false"><path d="M20 -2400 V2" stroke="#6b4a12" stroke-width="2"/>');
 
 export function playEnvelope(ctx: CelebrationContext, random: Random = Math.random): void {
   openScene(ctx, 'is-new-year', ENVELOPE_MS, (scene, view, floor) => {

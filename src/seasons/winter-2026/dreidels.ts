@@ -173,7 +173,7 @@ export function planDreidels(stage: SceneStage, random: Random = Math.random, va
 }
 
 /** The letters, drawn as strokes in a face of 48 x 44, so they look the same whatever fonts a device has. */
-const LETTER_PATHS = {
+export const LETTER_PATHS = {
   nun: 'M20 11 H28 V32 H17',
   gimel: 'M19 11 H26 L28.5 33 M27 23 L18 33',
   hey: 'M14 11 H33 V33 M17 20 V33',

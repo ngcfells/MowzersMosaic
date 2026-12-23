@@ -76,7 +76,8 @@ button {
   cursor: pointer;
 }
 
-button:disabled {
+button:disabled,
+button[aria-disabled='true'] {
   cursor: not-allowed;
   opacity: 0.55;
 }
@@ -2329,7 +2330,7 @@ input[type='color']::-moz-color-swatch {
   cursor: pointer;
 }
 
-/* The holiday themes, and under them whether the standard music and animations play too. */
+/* The seasonal themes, and under them whether the standard music and animations play too. */
 .holiday-themes {
   min-width: 0;
   margin: 0;
@@ -2341,14 +2342,6 @@ input[type='color']::-moz-color-swatch {
   padding: 0;
   font-weight: 700;
   font-size: 1rem;
-}
-
-.season-add {
-  cursor: default;
-}
-
-.season-add .button {
-  flex: none;
 }
 
 .season-holidays {
@@ -2765,8 +2758,36 @@ input[type='color']::-moz-color-swatch {
   outline-offset: -4px;
 }
 
-.score-form-row:has(input:disabled) {
-  border-color: var(--line-strong);
+/* Saved: the words take the place of the name and its button, which stay in the row unseen and keep its height
+   (TAF, 2026-12-23). */
+.score-form-row > * {
+  grid-row: 1;
+}
+
+.score-form-row .button {
+  grid-column: 2;
+}
+
+.score-form-row input {
+  grid-column: 1;
+}
+
+.score-form-row .score-saved {
+  line-height: 1.2;
+  grid-column: 1 / -1;
+  align-self: center;
+  outline: none;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.score-form-row:has(.score-saved:not([hidden])) {
+  border-color: transparent;
+  background: none;
+}
+
+.score-form-row:has(.score-saved:not([hidden])) > :not(.score-saved) {
+  visibility: hidden;
 }
 
 .score-form-row input::placeholder {
@@ -2876,6 +2897,19 @@ input[type='color']::-moz-color-swatch {
 .confirm-body p {
   margin: 0;
   color: var(--ink-soft);
+}
+
+.busy-body {
+  text-align: center;
+}
+
+.busy-spinner {
+  height: 44px;
+  margin-top: 6px;
+}
+
+.busy-spinner svg {
+  height: 100%;
 }
 
 .pack-done-actions {
@@ -3318,6 +3352,42 @@ input[type='color']::-moz-color-swatch {
 @keyframes hint-pulse {
   50% {
     transform: scale(0.93);
+  }
+}
+
+/* Show me: a square the paw has yet to come to looks as it did, and each one answers its tap. */
+.cell.paw-waits {
+  background: var(--board);
+  color: var(--number-unknown);
+}
+
+/* Its number is not faded or warned about yet. */
+html .board .cell.paw-waits.paw-waits .cell-clue {
+  color: var(--number-unknown);
+  opacity: 1;
+}
+
+.cell.paw-waits::before,
+.cell.paw-waits .cell-state {
+  display: none;
+}
+
+.cell.paw-tapped {
+  animation: paw-tapped 260ms ease-out;
+}
+
+.cell.paw-clue {
+  box-shadow: inset 0 0 0 3px var(--accent);
+  animation: paw-tapped 260ms ease-out;
+}
+
+@keyframes paw-tapped {
+  35% {
+    transform: scale(0.82);
+  }
+
+  70% {
+    transform: scale(1.06);
   }
 }
 

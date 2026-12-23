@@ -20,6 +20,7 @@ import { planLions, playEnvelope, playFestival, playLions } from './lion';
 import { planSnowballs, playSnowballs } from './snowballs';
 import { WINTER } from './winter-pack';
 import { playNorthernLights, playSkating } from './winter-wins';
+import { playHanukkahSea, playKwanzaaSea, playNewYearSea, playWinterSea } from './winter-sea';
 import { planYuleLog, playYuleLog } from './yule-log';
 import { YULE } from './yule-pack';
 import { playSeaLog, playSunReturns } from './yule-wins';
@@ -48,6 +49,7 @@ const winter: SeasonPiece = {
   },
   wins: {
     winter: (ctx, variant) => {
+      if (variant === 'under-the-sea') return playWinterSea(ctx);
       const play = variant === 'skating' ? playSkating : playNorthernLights;
       play(ctx.layer, viewOf(ctx), (sound) => ctx.audio.playEffect(sound));
     },
@@ -60,6 +62,7 @@ const winter: SeasonPiece = {
       ctx.audio.playSleighBells(2.2);
     },
     hanukkah: (ctx, variant) => {
+      if (variant === 'under-the-sea') return playHanukkahSea(ctx);
       const play = variant === 'gimel' ? playGimel : playMenorah;
       play(ctx.layer, viewOf(ctx), (sound) => ctx.audio.playEffect(sound));
     },
@@ -67,8 +70,9 @@ const winter: SeasonPiece = {
       const play = variant === 'sea-log' ? playSeaLog : playSunReturns;
       play(ctx.layer, viewOf(ctx), (sound) => ctx.audio.playEffect(sound));
     },
-    'chinese-new-year': (ctx, variant) => (variant === 'red-envelope' ? playEnvelope(ctx) : playFestival(ctx)),
+    'chinese-new-year': (ctx, variant) => ({ festival: playFestival, 'red-envelope': playEnvelope, 'under-the-sea': playNewYearSea })[variant](ctx),
     kwanzaa: (ctx, variant) => {
+      if (variant === 'under-the-sea') return playKwanzaaSea(ctx);
       const play = variant === 'drum-circle' ? playDrumWin : playKinara;
       play(ctx.layer, viewOf(ctx), (sound) => ctx.audio.playEffect(sound));
     },

@@ -205,6 +205,42 @@ export const MUSIC_TRACKS: MusicTrack[] = [
     file: 'kevin-macleod-hep-cats',
     source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500022',
   }),
+  guest('autumn-day', 'Autumn Day', 'Acoustic', '3:05', 'fall', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-autumn-day',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100765',
+  }),
+  guest('monster-promenade', 'Monster Promenade', 'Carnival', '2:30', 'halloween', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-monster-promenade',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100478',
+  }),
+  guest('graveyard-shift', 'Graveyard Shift', 'Comic spooky', '3:17', 'halloween', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-graveyard-shift',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700044',
+  }),
+  guest('del-rio-bravo', 'Del Rio Bravo', 'Accordion and marimba', '3:24', 'muertos', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-del-rio-bravo',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900031',
+  }),
+  guest('vadodora', 'Vadodora', 'Sitar', '3:43', 'diwali', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-vadodora',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400049',
+  }),
+  guest('cattails', 'Cattails', 'Banjo and fiddle', '2:39', 'thanksgiving', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-cattails',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100743',
+  }),
 ];
 
 export const DEFAULT_MUSIC_TRACK_ID = 'rendezvous';

@@ -10,6 +10,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { keepSeasons } from './keep-seasons.mjs';
 
 const root = process.cwd();
 const dist = path.join(root, 'dist');
@@ -55,6 +56,14 @@ try {
   for (const entry of readdirSync(dist)) {
     cpSync(path.join(dist, entry), path.join(work, entry), { recursive: true });
   }
+  // Players stay on the version they have until Check for updates: the season files of recent versions stay up for them.
+  try {
+    run(['fetch', '--quiet', 'origin', '+gh-pages:refs/remotes/origin/gh-pages']);
+  } catch {
+    console.log('Could not fetch what is live; using the last copy here.');
+  }
+  const kept = keepSeasons({ root, site: work, live: 'origin/gh-pages', version });
+  console.log(`Kept ${kept.length} season files of earlier versions.`);
   // GitHub Pages runs Jekyll unless this file is present.
   writeFileSync(path.join(work, '.nojekyll'), '');
 

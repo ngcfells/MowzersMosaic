@@ -554,7 +554,7 @@ test('the holiday themes have no WCAG A/AA axe issues', async ({ page }) => {
     await page.locator('#settings-button').click();
     const toggle = page.locator(`#season-${season.id}-toggle`);
     if (season.id !== 'winter-2026') {
-      await page.locator(`#season-${season.id}-add`).click();
+      await toggle.click();
       await expect(toggle).toBeChecked({ timeout: 15_000 });
     }
     await expectNoAxeViolations(page, `settings with ${season.name}`);
@@ -719,9 +719,18 @@ test('speed score saves a name and stays on the device', async ({ page }) => {
   await expect(page.locator('#score-status')).toContainText('Enter a name');
   await expect(page.locator('#score-name')).toHaveAttribute('aria-invalid', 'true');
   await page.locator('#score-name').fill('Ada');
+  // The words take the place of the name and its button, and nothing below them moves.
+  const places = () => page.evaluate(() => ['.score-form-row', '#play-again-button', '#win-new-game-button', '#win-dialog'].map((id) => {
+    const { top, height } = document.querySelector(id)!.getBoundingClientRect();
+    return [Math.round(top), Math.round(height)];
+  }));
+  const before = await places();
   await page.locator('#score-save-button').click();
-  await expect(page.locator('#score-status')).toHaveText('Score saved on this device.');
-  await expect(page.locator('#score-name')).toBeDisabled();
+  await expect(page.locator('#score-saved')).toBeVisible();
+  await expect(page.locator('#score-saved')).toHaveText('Score saved on this device.');
+  await expect(page.locator('#score-name')).toBeHidden();
+  await expect(page.locator('#score-save-button')).toBeHidden();
+  expect(await places()).toEqual(before);
 
   await clickMenuItem(page, 'scores-button');
   await expect(page.locator('#scores-dialog')).toBeVisible();
@@ -890,13 +899,13 @@ test('a finished run can be scored after a reload', async ({ page }) => {
   await expect(page.locator('#score-form')).toBeVisible();
   await page.locator('#score-name').fill('Grace');
   await page.locator('#score-save-button').click();
-  await expect(page.locator('#score-status')).toHaveText('Score saved on this device.');
+  await expect(page.locator('#score-saved')).toBeVisible();
 
   await page.reload();
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('#win-dialog')).toBeVisible();
-  await expect(page.locator('#score-form')).toBeHidden();
-  await expect(page.locator('#win-score-note')).toHaveText('Score saved on this device.');
+  await expect(page.locator('#score-name')).toBeHidden();
+  await expect(page.locator('#score-saved')).toBeVisible();
   await clickMenuItem(page, 'scores-button');
   await expect(page.locator('#scores-content')).toContainText('Grace');
 });

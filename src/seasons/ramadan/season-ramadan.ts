@@ -8,6 +8,7 @@ import { ready } from '../../ui/scene-list';
 import type { SeasonPiece } from '../load';
 import { planLanterns, playLanterns } from './lanterns';
 import { playEid, playNewMoon } from './moon-wins';
+import { playRamadanSea } from './ramadan-sea';
 import { RAMADAN } from './ramadan-pack';
 
 const ramadan: SeasonPiece = {
@@ -17,7 +18,7 @@ const ramadan: SeasonPiece = {
       ready(context, planLanterns(context.stage, Math.random, context.variants.shuffle('lanterns')), playLanterns),
   },
   wins: {
-    ramadan: (ctx, variant) => (variant === 'eid' ? playEid(ctx) : playNewMoon(ctx)),
+    ramadan: (ctx, variant) => ({ 'new-moon': playNewMoon, eid: playEid, 'under-the-sea': playRamadanSea })[variant](ctx),
   },
 };
 

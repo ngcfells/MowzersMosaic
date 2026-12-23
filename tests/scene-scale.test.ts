@@ -50,7 +50,7 @@ function tileBox(stage: SceneStage, index: number): Box {
 /** Each planner, and the size of its main actor. */
 const ACTORS: Record<string, (stage: SceneStage) => number> = {
   'hint paw': (stage) =>
-    planHintPaw({ cell: tileBox(stage, 0), board: stage.table, table: stage.table, scale: scaleOf(stage) })!.thickness,
+    planHintPaw({ cells: [tileBox(stage, 0)], board: stage.table, table: stage.table, scale: scaleOf(stage) })!.thickness,
   // The cat that sleeps by a board left alone, in a frame with room to spare under the board.
   'nap cat': (stage) =>
     planCatNap({

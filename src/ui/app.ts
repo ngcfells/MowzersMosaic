@@ -120,7 +120,7 @@ import { Tour } from './tour';
 import { BoardZoom } from './board-zoom';
 import { ThemeEditor } from './theme-editor';
 import { rememberBottomRoom } from './bottom-room';
-import { TOUR_PICTURE, createAnimationTour, type AnimationTour, type TourStop } from './animation-tour';
+import { TOUR_PICTURE, createAnimationTour, type AnimationTour, type TourStop, type TourWait } from './animation-tour';
 import { DeveloperView } from './developer-view';
 import { planCatParade, playCatParade } from './cat-parade';
 import { playWinEffect, type CelebrationContext } from './celebrations';
@@ -136,7 +136,7 @@ import { hydrateIcons, setIcon } from './icons';
 import { fillQuietCats, pawStepsSvg } from './quiet-cats';
 import { checkFaceSvg, checkMood, type CheckMood } from './check-face';
 import { pickHelperCat } from './helper-cat';
-import { planHintPaw, playHintPaw } from './hint-paw';
+import { planHintPaw, playHintPaw, playPawPasses, type PawPass } from './hint-paw';
 import { NAP_IDLE_MS, NapWatch, planCatNap, playCatNap, type NapCat } from './cat-nap';
 import { hasSeenWelcome, markWelcomeSeen } from './welcome';
 import {
@@ -189,7 +189,6 @@ import {
   SEASONS,
   activeHolidays,
   findHoliday,
-  hasSeason,
   inOrder,
   setHoliday,
   turnSeasonOff,
@@ -199,7 +198,7 @@ import {
   type Season,
   type SeasonOn,
 } from '../seasons';
-import { isHolidayReady, isSeasonReady, loadSeason } from '../seasons/load';
+import { isHolidayReady, isSeasonReady, keepAllOffline, loadSeason } from '../seasons/load';
 import { nextColors, rotationColors, shownColors } from './color-rotation';
 
 /** The worker message that makes a board for these settings. */
@@ -248,8 +247,17 @@ interface ActiveGeneration {
 
 /** How long a press must last to count as a hold (clear) rather than a tap (fill). */
 const TOUCH_LONG_PRESS_MS = 380;
+/** New puzzle pressed again this soon is a double click, not a question. */
+const BUSY_GRACE_MS = 600;
 /** Pack wins play their effect this many times slower (owner, 2026-12-20). */
 const PACK_WIN_SLOWDOWN = 3;
+
+/** What a season's row in Settings says: its holidays. */
+function seasonHelp({ about, holidays }: Season): string {
+  const names = holidays.map(({ name }) => name);
+  if (about) return `${about}.`;
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}.` : `${names[0]}.`;
+}
 
 /**
  * Runs `run` with every timer it sets, and every timer those set in turn, waiting `factor` times as long. Only code that
@@ -336,6 +344,11 @@ const SHUFFLE_EFFECTS: Record<
   maypole: { status: 'Cats are dancing round a maypole, and its ribbons draw the tiles in…', drops: 0 },
   rockets: { status: 'Skyrockets are going up through the board…', drops: 0 },
   boxes: { status: 'Boxes are arriving, and every one has a cat in it…', drops: 0 },
+  'leaf-pile': { status: 'A cat is raking leaves over the board…', drops: 0 },
+  'trick-or-treat': { status: 'Cats in costume are at the door, and take the tiles for candy…', drops: 0 },
+  marigolds: { status: 'Marigolds are opening over the board, and their petals lift the tiles…', drops: 0 },
+  rangoli: { status: 'A rangoli is growing over the board, ring by ring…', drops: 0 },
+  clearing: { status: 'Cats are clearing the table, and the tiles go along…', drops: 0 },
   drums: { status: 'Two cats are playing djembes, and the tiles hop to the beat…', drops: 0 },
 };
 
@@ -410,6 +423,11 @@ const VARIANT_STATUS: Record<string, string> = {
   'maypole:fireflies': 'Fireflies are carrying the tiles off…',
   'rockets:parade': 'A small parade is going by, and the tiles go along…',
   'boxes:zoomies': 'The cats have the zoomies…',
+  'leaf-pile:geese': 'Geese are flying over, and the tiles go with them…',
+  'trick-or-treat:broomsticks': 'Cats are riding over the board on broomsticks…',
+  'marigolds:monarchs': 'Monarch butterflies are carrying the tiles off…',
+  'rangoli:lamps': 'Rows of lamps are lit over the board, and the tiles float up…',
+  'clearing:turkey-trot': 'A turkey is on the run over the board, with a cat after it…',
   'dreidels:kittens': 'Two kittens are batting dreidels to each other over the board…',
   'yulelog:two-logs': 'Cats are rolling Yule logs across the board from both sides…',
   'drums:circle': 'Three cats are drumming together, and the tiles hop to the beat…',
@@ -574,6 +592,10 @@ export class MosaicApp {
   private readonly undoButton = byId<HTMLButtonElement>('undo-button');
   private readonly redoButton = byId<HTMLButtonElement>('redo-button');
   private readonly newPuzzleButton = byId<HTMLButtonElement>('new-puzzle-button');
+  private readonly busyDialog = byId<HTMLDialogElement>('busy-dialog');
+  private readonly busyOk = byId<HTMLButtonElement>('busy-ok');
+  /** When the wait for the next board began, or 0. */
+  private busySince = 0;
   private readonly hintButton = byId<HTMLButtonElement>('hint-button');
   private readonly hintCost = byId<HTMLSpanElement>('hint-cost');
   private readonly checkCost = byId<HTMLSpanElement>('check-cost');
@@ -757,6 +779,7 @@ export class MosaicApp {
   private readonly scoreName = byId<HTMLInputElement>('score-name');
   private readonly scoreSaveButton = byId<HTMLButtonElement>('score-save-button');
   private readonly scoreStatus = byId<HTMLParagraphElement>('score-status');
+  private readonly scoreSavedNote = byId<HTMLParagraphElement>('score-saved');
   private readonly celebrationLayer = byId<HTMLDivElement>('celebration-layer');
   private readonly shuffleLayer = byId<HTMLDivElement>('paw-shuffle-layer');
   /** Where the helper cat is drawn: over the board, under the new-puzzle animations, and it takes no taps. */
@@ -837,6 +860,7 @@ export class MosaicApp {
 
     hydrateIcons();
     this.overlaySpinner.innerHTML = pawStepsSvg();
+    byId('busy-spinner').innerHTML = pawStepsSvg();
     applyTheme(shownColors(this.settings).theme);
     applyMotionPreference(this.settings);
     applyTextSize(this.settings);
@@ -941,6 +965,7 @@ export class MosaicApp {
    */
   private openFirstBoard(): void {
     const fetched = this.fetchSeasons();
+    window.setTimeout(keepAllOffline, 4000);
     const season = seasonOfPack(loadGame()?.puzzle.pack);
     if (!season || isSeasonReady(season)) {
       this.loadOrCreate();
@@ -1269,11 +1294,6 @@ export class MosaicApp {
       this.syncHolidayThemeControls();
     });
     this.seasonList.addEventListener('change', (event) => this.onSeasonChange(event));
-    this.seasonList.addEventListener('click', (event) => {
-      const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button[data-add-season]') : null;
-      const season = SEASONS.find(({ id }) => id === button?.dataset.addSeason);
-      if (button && season) void this.addSeason(season, button);
-    });
     this.standardTooToggle.addEventListener('change', () =>
       this.setStandardToo(this.standardTooToggle.checked),
     );
@@ -1282,7 +1302,11 @@ export class MosaicApp {
     );
 
     this.difficultyChip.addEventListener('click', () => this.openDifficulty());
-    this.newPuzzleButton.addEventListener('click', () => this.requestNewPuzzle());
+    this.newPuzzleButton.addEventListener('click', () => {
+      if (this.busySince > 0) this.showBusy();
+      else this.requestNewPuzzle();
+    });
+    this.busyOk.addEventListener('click', () => this.busyDialog.close());
     this.hintButton.addEventListener('click', () => this.showHint());
     this.hintCopy.addEventListener('scroll', () => this.markHintScroll(), { passive: true });
     this.hintShowButton.addEventListener('click', () => this.useHint());
@@ -1854,10 +1878,9 @@ export class MosaicApp {
     this.updateHintButton();
   }
 
-  /** The season that the effect menus turn on when none is: the first in the list that the player has. */
+  /** The season that the effect menus turn on when none is: the first in the list. */
   private nextSeason(): Season {
-    const seasons = inOrder(new Date().getMonth());
-    return seasons.find((season) => hasSeason(season, this.settings.ownSeasons, [])) ?? seasons[0]!;
+    return inOrder(new Date().getMonth())[0]!;
   }
 
   /** The seasons that are on, by name. */
@@ -2210,8 +2233,8 @@ export class MosaicApp {
   }
 
   /**
-   * One row in Settings for each season: its switch, and a box for each of its holidays while it is on. An add-on not
-   * added yet has a row with an Add button in its place.
+   * One row in Settings for each season: its switch, and a box for each of its holidays while it is on. All of them are
+   * there for everyone (owner, 2026-12-23).
    */
   private buildSeasonList(): void {
     this.seasonList.replaceChildren(
@@ -2227,7 +2250,7 @@ export class MosaicApp {
         const help = document.createElement('span');
         help.className = 'switch-help';
         help.id = `season-${season.id}-help`;
-        help.textContent = `Adds festive colors, ${holidayTrackIds(season.holidays.map(({ id }) => id)).length > 0 ? 'music' : 'pictures'}, and animations.`;
+        help.textContent = seasonHelp(season);
         copy.append(title, help);
         const toggle = document.createElement('input');
         toggle.type = 'checkbox';
@@ -2254,56 +2277,19 @@ export class MosaicApp {
           label.append(box, name);
           boxes.append(label);
         }
-        return [this.seasonAddRow(season), row, boxes];
+        return [row, boxes];
       }),
     );
   }
 
-  private seasonAddRow(season: Season): HTMLElement {
-    const row = document.createElement('div');
-    row.id = `season-${season.id}-add-row`;
-    row.className = 'switch-row season-add';
-    const copy = document.createElement('span');
-    copy.className = 'switch-copy';
-    const title = document.createElement('span');
-    title.className = 'switch-title';
-    title.textContent = season.name;
-    const help = document.createElement('span');
-    help.className = 'switch-help';
-    help.id = `season-${season.id}-add-help`;
-    help.textContent = `${season.about ?? season.holidays.map(({ name }) => name).join(', ')}. Free.`;
-    copy.append(title, help);
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.id = `season-${season.id}-add`;
-    button.className = 'button secondary small';
-    button.dataset.addSeason = season.id;
-    button.textContent = 'Add';
-    button.setAttribute('aria-label', `Add ${season.name}`);
-    button.setAttribute('aria-describedby', help.id);
-    row.append(copy, button);
-    return row;
-  }
-
-  /** Downloads an add-on season and turns it on. When that fails its row says so, and the button is there to try again. */
-  private async addSeason(season: Season, button: HTMLButtonElement): Promise<void> {
-    if (button.getAttribute('aria-disabled') === 'true') return;
-    // Not `disabled`, which would lose the focus.
-    button.setAttribute('aria-disabled', 'true');
-    button.textContent = 'Adding…';
-    const here = await loadSeason(season.id);
-    button.removeAttribute('aria-disabled');
-    button.textContent = 'Add';
-    if (!here) {
-      const message = `${season.name} could not be downloaded. Check your connection and try again.`;
-      byId(`season-${season.id}-add-help`).textContent = message;
-      this.announce(message);
-      return;
-    }
-    const focused = document.activeElement === button;
-    this.settings.ownSeasons = [...new Set([...this.settings.ownSeasons, season.id])];
-    this.setSeasons(turnSeasonOn(this.settings.seasons, season.id), `${season.name} added and on.`);
-    if (focused) byId(`season-${season.id}-toggle`).focus();
+  /**
+   * Why a season could not be fetched. The app stays on the version it has until Check for updates, and the site keeps
+   * the files of only so many versions (scripts/keep-seasons.mjs), so an old one may have to be updated first.
+   */
+  private async whyNoSeason({ name }: Season): Promise<string> {
+    const { status } = await checkForUpdate();
+    if (status === 'available') return `${name} needs the newest version of the game. Press Check for updates in Settings, then try again.`;
+    return `${name} could not be downloaded. Check your connection; it comes once you are online.`;
   }
 
   private onSeasonChange(event: Event): void {
@@ -2329,7 +2315,7 @@ export class MosaicApp {
 
   /** Every season off, for colors the player chose. */
   private leaveSeasons(): void {
-    if (this.settings.seasons.length > 0) this.setSeasons([], 'Holiday themes off.');
+    if (this.settings.seasons.length > 0) this.setSeasons([], 'Seasonal themes off.');
   }
 
   /** The season's entry in the effect menus: its animations and nothing else. */
@@ -2358,8 +2344,15 @@ export class MosaicApp {
     this.musicPlayer.setTrack(pickRandomTrack(fresh.length > 0 ? fresh : [this.settings.musicTrack])?.id ?? this.settings.musicTrack, false);
     if (this.settings.music) this.musicPlayer.unlock();
     this.announce(message);
-    void this.fetchSeasons().then((here) => {
-      if (!here) this.announce('The season’s pictures and animations could not be downloaded. They come once you are online.');
+    void this.fetchSeasons().then(async (here) => {
+      if (here) return;
+      // Its row says why, and stays that way until the next change.
+      for (const season of SEASONS) {
+        if (isSeasonReady(season.id) || !this.settings.seasons.some(({ id }) => id === season.id)) continue;
+        const problem = await this.whyNoSeason(season);
+        byId(`season-${season.id}-help`).textContent = problem;
+        this.announce(problem);
+      }
     });
   }
 
@@ -2375,9 +2368,7 @@ export class MosaicApp {
       const { id } = season;
       // One holiday alone is the row itself: no box for it.
       byId(`season-${id}-holidays`).hidden = season.holidays.length < 2 || !seasons.some((each) => each.id === id);
-      const has = hasSeason(season, this.settings.ownSeasons, seasons);
-      byId(`season-${id}-row`).hidden = !has;
-      byId(`season-${id}-add-row`).hidden = has;
+      byId(`season-${id}-help`).textContent = seasonHelp(season);
     }
     // The effect menus name what is on, or what choosing the entry would turn on.
     const names = this.seasonNames() || this.nextSeason().name;
@@ -2387,7 +2378,7 @@ export class MosaicApp {
     }
     this.holidayThemeNote.hidden = !on;
     const rotates = this.settings.rotateColors && rotationColors(this.settings).length > 1;
-    this.holidayThemeNote.textContent = `${rotates ? 'Holiday colors take turns.' : `${findHoliday(activeHolidays(seasons).at(-1) ?? '')?.name ?? 'Holiday'} colors are on.`} Turn off the holiday themes to choose other colors.`;
+    this.holidayThemeNote.textContent = `${rotates ? 'Holiday colors take turns.' : `${findHoliday(activeHolidays(seasons).at(-1) ?? '')?.name ?? 'Holiday'} colors are on.`} Turn off the seasonal themes to choose other colors.`;
     this.rotateColorsToggle.checked = this.settings.rotateColors;
     this.rotateColorsHelp.textContent = !on
       ? 'Each new puzzle gets the next color preset.'
@@ -2849,9 +2840,31 @@ export class MosaicApp {
     this.locked = true;
     this.winShown = false;
     this.board.setAttribute('aria-busy', 'true');
-    this.newPuzzleButton.disabled = true;
+    this.setBusy(true);
     this.undoButton.disabled = true;
     this.redoButton.disabled = true;
+  }
+
+  /**
+   * The next board is on its way. New puzzle looks switched off meanwhile but still takes presses, so that it can say what
+   * the wait is for: a button that is deaf for the length of an animation looked like a game that hung (TAF, 2026-12-23).
+   */
+  private setBusy(busy: boolean): void {
+    if (busy) {
+      this.busySince = performance.now();
+      this.newPuzzleButton.setAttribute('aria-disabled', 'true');
+      return;
+    }
+    this.busySince = 0;
+    this.newPuzzleButton.removeAttribute('aria-disabled');
+    if (this.busyDialog.open) this.busyDialog.close();
+  }
+
+  /** Says that the next board is coming. It goes away by itself when the board is there. */
+  private showBusy(): void {
+    // The second press of a double click means nothing, and a slow board says so itself, over the board.
+    if (this.busyDialog.open || !this.overlay.hidden || performance.now() - this.busySince < BUSY_GRACE_MS) return;
+    this.openDialog(this.busyDialog, '#busy-title');
   }
 
   private startNewPuzzle(
@@ -2963,7 +2976,7 @@ export class MosaicApp {
     this.rotateColors();
     this.overlay.hidden = true;
     this.board.setAttribute('aria-busy', 'false');
-    this.newPuzzleButton.disabled = false;
+    this.setBusy(false);
     this.overlayProgress.hidden = false;
     this.renderBoard();
     if (settle) this.startBoardSettle();
@@ -3013,7 +3026,14 @@ export class MosaicApp {
     // Tests can set window.mowzerMice to the chance they want (0 or 1).
     const miceChance = (window as { mowzerMice?: number }).mowzerMice ?? SNICKER_CHANCE;
     const laugh = abandoned && Math.random() < miceChance;
-    this.playShuffle(laugh ? 'snicker' : kind, () => this.commitNewPuzzle(puzzle, true));
+    try {
+      this.playShuffle(laugh ? 'snicker' : kind, () => this.commitNewPuzzle(puzzle, true));
+    } catch (error) {
+      // An animation that cannot play must never keep the board from coming: the game would be locked for good.
+      console.error('The new-puzzle animation could not play.', error);
+      this.clearShuffle();
+      this.commitNewPuzzle(puzzle, true);
+    }
   }
 
   /** Leaves the page's layout as much room at the bottom as the win sheet takes, or none once it is closed. */
@@ -3594,7 +3614,7 @@ export class MosaicApp {
     this.clearShuffle();
     this.overlay.hidden = true;
     this.board.setAttribute('aria-busy', 'false');
-    this.newPuzzleButton.disabled = false;
+    this.setBusy(false);
     this.overlayProgress.hidden = false;
     this.retryGenerationButton.hidden = true;
     this.locked = Boolean(this.game?.isComplete());
@@ -3632,7 +3652,7 @@ export class MosaicApp {
     this.clearShuffle();
     this.overlay.hidden = false;
     this.board.setAttribute('aria-busy', 'false');
-    this.newPuzzleButton.disabled = false;
+    this.setBusy(false);
     this.locked = Boolean(this.game?.isComplete());
     this.overlaySpinner.hidden = true;
     this.overlayTitle.textContent = title;
@@ -4506,6 +4526,7 @@ export class MosaicApp {
     this.hintLeft.textContent = '';
     this.currentHint = null;
     this.clearHintHighlights();
+    this.clearHintPaw();
     this.clearMistakeMark();
     if (!game || this.locked) return;
 
@@ -4586,39 +4607,79 @@ export class MosaicApp {
     if (!hint) return;
     this.chargedHintKey = '';
     this.hideHint();
+    const before = new Map(hint.cells.map((index) => [index, this.game?.cells[index]]));
     const marked = this.applyHint(hint);
-    requestAnimationFrame(() => {
-      this.focusCell(hint.cell);
-      // A hint that finishes the board gets the win, not the paw.
-      if (marked && !this.winShown) this.tapHintSquare(hint.cell);
-    });
+    // A hint that finishes the board gets the win, not the paw.
+    if (marked && !this.winShown) this.showHintByPaw(hint, hint.cells.filter((index) => before.get(index) !== this.game?.cells[index]));
+    requestAnimationFrame(() => this.focusCell(hint.cell));
   }
 
   /**
-   * A cat's paw reaches in from the edge of the board and taps the square a hint has just marked: once,
-   * quickly, drawn on a layer that takes no taps. Not with motion reduced.
+   * A cat's paw shows what a hint has just marked: it tap-taps the clues the hint comes from, then goes over the squares
+   * that are filled, then over those that are cleared. The marks are all there from the start; a square only looks as it
+   * did until the paw is on it. Any press or key ends it at once, with every mark in view. Not with motion reduced.
    */
-  private tapHintSquare(index: number): void {
+  private showHintByPaw(hint: HintText, changed: readonly number[]): void {
     this.clearHintPaw();
     const game = this.game;
-    const cell = this.cellElement(index);
-    if (!game || !cell || this.reducedMotion()) return;
-    // The hint panel has just closed and left the board more room: fit the board to it now, so the
-    // paw comes down where the square ends up.
-    this.boardZoom.fitBoard();
-    const plan = planHintPaw({
-      cell: cell.getBoundingClientRect(),
-      board: this.board.getBoundingClientRect(),
-      table: this.viewport.getBoundingClientRect(),
-      scale: sceneScale(game.puzzle.width),
-      coat: this.helper.arm,
+    if (!game || changed.length === 0 || this.reducedMotion()) return;
+    const cellOf = (index: number) => this.cellElement(index);
+    for (const index of changed) cellOf(index)?.classList.add('paw-waits');
+    const answer = (index: number, look: 'paw-tapped' | 'paw-clue') => {
+      const cell = cellOf(index);
+      // A clue may be on a square that changes too: that comes with its own tap, in the next pass.
+      if (look === 'paw-tapped') cell?.classList.remove('paw-waits', 'paw-clue');
+      cell?.classList.add(look);
+    };
+    const clues = [hint.clueIndex, hint.partnerIndex].filter((index): index is number => index !== undefined && index >= 0);
+    const passes: PawPass[] = [
+      { cells: clues, presses: 2 as const, onTap: (index: number) => answer(index, 'paw-clue') },
+      ...[CELL_FILLED, CELL_CLEAR].map((state) => ({
+        cells: changed.filter((index) => game.cells[index] === state),
+        presses: 1 as const,
+        onTap: (index: number) => answer(index, 'paw-tapped'),
+      })),
+    ].filter(({ cells }) => cells.length > 0);
+    const end = () => this.clearHintPaw();
+    let stop: (() => void) | null = null;
+    let left = false;
+    this.stopHintPaw = () => {
+      left = true;
+      stop?.();
+      document.removeEventListener('pointerdown', end, true);
+      document.removeEventListener('keydown', end, true);
+      for (const index of [...changed, ...clues]) cellOf(index)?.classList.remove('paw-waits', 'paw-tapped', 'paw-clue');
+    };
+    requestAnimationFrame(() => {
+      if (left) return;
+      document.addEventListener('pointerdown', end, { capture: true, passive: true });
+      document.addEventListener('keydown', end, { capture: true, passive: true });
+      // The hint panel has just closed and left the board more room: fit the board to it now, so the
+      // paw comes down where the squares end up.
+      this.boardZoom.fitBoard();
+      stop = playPawPasses(
+        passes,
+        ({ cells, presses }) =>
+          planHintPaw({
+            cells: cells.map((index) => cellOf(index)!.getBoundingClientRect()),
+            presses,
+            board: this.board.getBoundingClientRect(),
+            table: this.viewport.getBoundingClientRect(),
+            scale: sceneScale(game.puzzle.width),
+            coat: this.helper.arm,
+          }),
+        (plan) => playHintPaw(this.helperLayer, plan),
+        end,
+      );
+      // All of it out of view: it was over before it began.
+      if (left) stop();
     });
-    if (plan) this.stopHintPaw = playHintPaw(this.helperLayer, plan);
   }
 
   private clearHintPaw(): void {
-    this.stopHintPaw?.();
+    const stop = this.stopHintPaw;
     this.stopHintPaw = null;
+    stop?.();
   }
 
   /**
@@ -5445,16 +5506,19 @@ export class MosaicApp {
 
   /**
    * Animation tour: plays one animation over the board in play, which comes back as it was.
-   * Returns why not when it cannot.
+   * Returns why not when it cannot, or what it waits for.
    */
-  private previewAnimation(stop: TourStop): string | null {
-    if (!this.game || this.newPuzzleButton.disabled) return 'Wait for the new puzzle first.';
+  private previewAnimation(stop: TourStop): string | TourWait | null {
+    if (!this.game || this.busySince > 0) return 'Wait for the new puzzle first.';
     if (this.reducedMotion()) return 'Turn off Reduce Motion/Animations first.';
     // The tour shows every season's animations, whatever is on.
-    const waiting = SEASONS.filter(({ id }) => !isSeasonReady(id));
-    for (const { id } of waiting) void loadSeason(id);
-    if (waiting.some(({ holidays }) => holidays.some(({ shuffle, win }) => shuffle === stop.kind || win === stop.kind))) {
-      return 'Fetching the season. Try again in a moment.';
+    const season = SEASONS.find(({ holidays }) => holidays.some(({ shuffle, win }) => shuffle === stop.kind || win === stop.kind));
+    if (season && !isSeasonReady(season.id)) {
+      this.clearPreview();
+      return {
+        text: `Fetching ${season.name}…`,
+        ready: loadSeason(season.id).then((here) => (here ? null : this.whyNoSeason(season))),
+      };
     }
     this.clearPreview();
     this.clearBoardSettle();
@@ -5887,9 +5951,8 @@ export class MosaicApp {
     this.winTime.textContent = '—';
     this.scoreForm.hidden = true;
     this.scoreName.value = '';
-    this.scoreName.disabled = false;
+    this.showScoreSaved(false);
     this.scoreName.removeAttribute('aria-invalid');
-    this.scoreSaveButton.disabled = false;
     this.scoreStatus.textContent = '';
     this.winScoreNote.textContent = '';
     this.winScoreNote.hidden = true;
@@ -5974,22 +6037,28 @@ export class MosaicApp {
     const scores = loadScores();
     const qualifies = qualifiesForBoard(scores, board, timeMs);
     this.scoreForm.hidden = !qualifies;
-    this.scoreName.disabled = false;
-    this.scoreSaveButton.disabled = false;
     this.scoreName.removeAttribute('aria-invalid');
     this.scoreStatus.textContent = '';
     this.scoreName.value = qualifies ? loadHandle() : '';
-    // After a reload: the time is on the list already.
+    // After a reload the time may be on the list already.
+    this.showScoreSaved(this.scoreSaved);
     if (this.scoreSaved) {
-      this.scoreForm.hidden = true;
-      this.winScoreNote.hidden = false;
-      this.winScoreNote.textContent = 'Score saved on this device.';
+      this.scoreForm.hidden = false;
+      this.winScoreNote.hidden = true;
+      this.winScoreNote.textContent = '';
       return;
     }
     this.winScoreNote.hidden = qualifies;
     this.winScoreNote.textContent = qualifies
       ? ''
       : 'This time is outside the top 10 for this board. Only the fastest runs take a place.';
+  }
+
+  /** Once saved, the words stand where the name and its button were, just as high, so nothing moves (TAF, 2026-12-23). */
+  private showScoreSaved(saved: boolean): void {
+    this.scoreName.disabled = saved;
+    this.scoreSaveButton.disabled = saved;
+    this.scoreSavedNote.hidden = !saved;
   }
 
   private saveWinScore(): void {
@@ -6029,9 +6098,10 @@ export class MosaicApp {
     saveHandle(name);
     this.scoreSaved = true;
     this.scoreName.value = name;
-    this.scoreName.disabled = true;
-    this.scoreSaveButton.disabled = true;
-    this.scoreStatus.textContent = 'Score saved on this device.';
+    this.scoreStatus.textContent = '';
+    this.showScoreSaved(true);
+    // The button that had the focus is gone; the next Tab goes on from here.
+    this.scoreSavedNote.focus({ preventScroll: true });
     this.persist();
     this.announce(`Score saved for ${name}.`);
   }

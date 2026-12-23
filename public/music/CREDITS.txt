@@ -46,8 +46,8 @@ Music: Merry Christmas by Shane Ivers - https://www.silvermansound.com
 Music: Frosty Forest by Shane Ivers - https://www.silvermansound.com
 Music: March of The Elves by Shane Ivers - https://www.silvermansound.com
 
-Eighteen more tracks for the holidays, also CC BY 4.0
------------------------------------------------------
+Twenty-four more tracks for the holidays, also CC BY 4.0
+--------------------------------------------------------
 
 - Karibu Watu Wangu by Patrick de Arteaga, https://patrickdearteaga.com
   https://opengameart.org/content/karibu-watu-wangu
@@ -85,6 +85,18 @@ Eighteen more tracks for the holidays, also CC BY 4.0
   https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600061
 - Hep Cats by Kevin MacLeod, https://incompetech.com
   https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500022
+- Autumn Day by Kevin MacLeod, https://incompetech.com
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100765
+- Monster Promenade by Kevin MacLeod, https://incompetech.com
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100478
+- Graveyard Shift by Kevin MacLeod, https://incompetech.com
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700044
+- Del Rio Bravo by Kevin MacLeod, https://incompetech.com
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900031
+- Vadodora by Kevin MacLeod, https://incompetech.com
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400049
+- Cattails by Kevin MacLeod, https://incompetech.com
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100743
 
 Changes: converted to Opus (about 80 kbps, -opus.m4a) from Ogg Vorbis and MP3, and renamed.
 There is Romance was also made 6 dB louder.
@@ -111,3 +123,9 @@ Music: Minstrel Guild by Kevin MacLeod - https://incompetech.com
 Music: Waunobe March by Kevin MacLeod - https://incompetech.com
 Music: Fireflies and Stardust by Kevin MacLeod - https://incompetech.com
 Music: Hep Cats by Kevin MacLeod - https://incompetech.com
+Music: Autumn Day by Kevin MacLeod - https://incompetech.com
+Music: Monster Promenade by Kevin MacLeod - https://incompetech.com
+Music: Graveyard Shift by Kevin MacLeod - https://incompetech.com
+Music: Del Rio Bravo by Kevin MacLeod - https://incompetech.com
+Music: Vadodora by Kevin MacLeod - https://incompetech.com
+Music: Cattails by Kevin MacLeod - https://incompetech.com

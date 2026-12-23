@@ -6,14 +6,14 @@
  * To add a holiday: its colors in ui/theme.ts, an entry here once its pictures, animations and music are all there, and
  * the rest in its season's folder. A player who had the season on before gets the new holiday checked.
  */
-import { CAT_DAY_THEME, CHINESE_NEW_YEAR_THEME, CHRISTMAS_THEME, EASTER_THEME, HANUKKAH_THEME, INDEPENDENCE_THEME, JUNETEENTH_THEME, KWANZAA_THEME, MIDSUMMER_THEME, PATRICK_THEME, PRESIDENTS_THEME, RAMADAN_THEME, SUMMER_THEME, VALENTINE_THEME, WINTER_THEME, YULE_THEME, type Theme } from '../ui/theme';
+import { CAT_DAY_THEME, CHINESE_NEW_YEAR_THEME, CHRISTMAS_THEME, DIWALI_THEME, EASTER_THEME, FALL_THEME, HALLOWEEN_THEME, HANUKKAH_THEME, INDEPENDENCE_THEME, JUNETEENTH_THEME, KWANZAA_THEME, MIDSUMMER_THEME, MUERTOS_THEME, PATRICK_THEME, PRESIDENTS_THEME, RAMADAN_THEME, SUMMER_THEME, THANKSGIVING_THEME, VALENTINE_THEME, WINTER_THEME, YULE_THEME, type Theme } from '../ui/theme';
 
 /** The years are only in the ids, which saved settings and file names have: a season comes back every year. */
-export type SeasonId = 'winter-2026' | 'spring-2027' | 'summer' | 'ramadan';
-export type HolidayId = 'chinese-new-year' | 'winter' | 'christmas' | 'hanukkah' | 'kwanzaa' | 'yule' | 'ramadan' | 'valentine' | 'presidents' | 'patrick' | 'easter' | 'summer' | 'juneteenth' | 'midsummer' | 'independence' | 'cat-day';
+export type SeasonId = 'winter-2026' | 'spring-2027' | 'summer' | 'fall' | 'ramadan';
+export type HolidayId = 'chinese-new-year' | 'winter' | 'christmas' | 'hanukkah' | 'kwanzaa' | 'yule' | 'ramadan' | 'valentine' | 'presidents' | 'patrick' | 'easter' | 'summer' | 'juneteenth' | 'midsummer' | 'independence' | 'cat-day' | 'fall' | 'halloween' | 'muertos' | 'diwali' | 'thanksgiving';
 /** The new-puzzle animations and win effects that belong to a holiday; their variants are in ui/variants.ts. */
-export type SeasonShuffle = 'lions' | 'snowballs' | 'sleigh' | 'dreidels' | 'drums' | 'yulelog' | 'lanterns' | 'cupid' | 'crossing' | 'gold' | 'eggs' | 'beach' | 'second-line' | 'maypole' | 'rockets' | 'boxes';
-export type SeasonWin = 'chinese-new-year' | 'winter' | 'holiday' | 'hanukkah' | 'kwanzaa' | 'yule' | 'ramadan' | 'valentine' | 'presidents' | 'patrick' | 'easter' | 'summer' | 'juneteenth' | 'midsummer' | 'independence' | 'cat-day';
+export type SeasonShuffle = 'lions' | 'snowballs' | 'sleigh' | 'dreidels' | 'drums' | 'yulelog' | 'lanterns' | 'cupid' | 'crossing' | 'gold' | 'eggs' | 'beach' | 'second-line' | 'maypole' | 'rockets' | 'boxes' | 'leaf-pile' | 'trick-or-treat' | 'marigolds' | 'rangoli' | 'clearing';
+export type SeasonWin = 'chinese-new-year' | 'winter' | 'holiday' | 'hanukkah' | 'kwanzaa' | 'yule' | 'ramadan' | 'valentine' | 'presidents' | 'patrick' | 'easter' | 'summer' | 'juneteenth' | 'midsummer' | 'independence' | 'cat-day' | 'fall' | 'halloween' | 'muertos' | 'diwali' | 'thanksgiving';
 
 export interface Holiday {
   id: HolidayId;
@@ -30,7 +30,7 @@ export interface Season {
   name: string;
   /** The months it belongs to, from 0: the season of the day is on at a first start. None for one that moves through the year. */
   months: readonly number[];
-  /** What its Add row says in place of its holidays. */
+  /** What its row says in place of its holidays. */
   about?: string;
   /** In the order Settings lists them. The first one's colors show when the season is switched on. */
   holidays: readonly Holiday[];
@@ -71,6 +71,18 @@ export const SEASONS: readonly Season[] = [
       { id: 'midsummer', name: 'Midsummer', theme: MIDSUMMER_THEME, shuffle: 'maypole', win: 'midsummer', pack: 'midsummer' },
       { id: 'independence', name: 'Independence Day', theme: INDEPENDENCE_THEME, shuffle: 'rockets', win: 'independence', pack: 'independence' },
       { id: 'cat-day', name: 'International Cat Day', theme: CAT_DAY_THEME, shuffle: 'boxes', win: 'cat-day', pack: 'cat-day' },
+    ],
+  },
+  {
+    id: 'fall',
+    name: 'Fall',
+    months: [8, 9, 10],
+    holidays: [
+      { id: 'fall', name: 'Fall', theme: FALL_THEME, shuffle: 'leaf-pile', win: 'fall', pack: 'fall' },
+      { id: 'halloween', name: 'Halloween', theme: HALLOWEEN_THEME, shuffle: 'trick-or-treat', win: 'halloween', pack: 'halloween' },
+      { id: 'muertos', name: 'Día de los Muertos', theme: MUERTOS_THEME, shuffle: 'marigolds', win: 'muertos', pack: 'muertos' },
+      { id: 'diwali', name: 'Diwali', theme: DIWALI_THEME, shuffle: 'rangoli', win: 'diwali', pack: 'diwali' },
+      { id: 'thanksgiving', name: 'Thanksgiving', theme: THANKSGIVING_THEME, shuffle: 'clearing', win: 'thanksgiving', pack: 'thanksgiving' },
     ],
   },
   {
@@ -117,20 +129,6 @@ export function inOrder(month: number, seasons: readonly Season[] = SEASONS): Se
 /** The season that is on at a first start, if there is one for the month. */
 export function seasonOfMonth(month: number, seasons: readonly Season[] = SEASONS): SeasonId | undefined {
   return seasons.find(({ months }) => months.includes(month))?.id;
-}
-
-/** Whether the player has a season: the one they started with, one they added, or one that is on. */
-export function hasSeason({ id }: Season, own: readonly SeasonId[], list: SeasonsOn): boolean {
-  return own.includes(id) || list.some((each) => each.id === id);
-}
-
-/**
- * The seasons a player has, from what was saved. Before there was a list of them everyone had Winter, and
- * `addedSeasons` had the others.
- */
-export function sanitizeOwnSeasons(own: unknown, before: unknown, list: SeasonsOn): SeasonId[] {
-  const ids: unknown[] = Array.isArray(own) ? own : ['winter-2026', ...(Array.isArray(before) ? before : [])];
-  return SEASONS.map(({ id }) => id).filter((id) => ids.includes(id) || list.some((each) => each.id === id));
 }
 
 /** Every holiday checked now, the newest choice last. */

@@ -46,7 +46,10 @@ export type SceneSound =
   | 'fiddle'
   | 'hop'
   | 'cheep'
-  | 'horn';
+  | 'horn'
+  | 'honk'
+  | 'gobble'
+  | 'spook';
 
 /** The real recordings, trimmed to one call each. Credits: public/sounds/CREDITS.txt. */
 export const VOICE_FILES = {
@@ -466,6 +469,19 @@ export class AudioEngine {
       case 'hop': // soft feet on grass
         this.noiseBurst(now, 0.09, 'lowpass', 900, 240, 0.12, 0.7, 0.003);
         this.glide(now, 0.1, 'sine', 170, 95, 0.09);
+        break;
+      case 'honk': // a goose
+        for (const [at, from, to] of [[0, 420, 330], [0.2, 470, 360]] as const) {
+          this.glide(now + at, 0.15, 'sawtooth', from, to, 0.035);
+          this.glide(now + at, 0.15, 'square', from * 1.5, to * 1.5, 0.012);
+        }
+        break;
+      case 'gobble': // a turkey
+        for (let note = 0; note < 6; note += 1) this.glide(now + note * 0.07, 0.06, 'square', 620 - note * 45, 420 - note * 30, 0.022);
+        break;
+      case 'spook': // a ghost that means no harm
+        this.glide(now, 0.5, 'sine', 420, 620, 0.05, 6);
+        this.glide(now + 0.45, 0.7, 'sine', 620, 330, 0.045, 6);
         break;
       case 'horn': { // a brass band's short chord
         for (const [midi, level] of [[58, 0.03], [65, 0.026], [70, 0.026], [74, 0.02]] as const) {

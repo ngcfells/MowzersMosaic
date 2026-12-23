@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CAT_COATS } from '../src/ui/cat-arm';
 import { HELPER_ARMS, helperCat, pickHelperCat } from '../src/ui/helper-cat';
-import { HINT_PAW_TIMELINE, planHintPaw, playHintPaw, type HintPawPlan } from '../src/ui/hint-paw';
+import { HINT_PAW_TIMELINE, PAUSE_MS, planHintPaw, playHintPaw, playPawPasses, type HintPawPlan, type PawPass } from '../src/ui/hint-paw';
 import { CAT_FACES } from '../src/ui/pets';
 import { sceneScale } from '../src/ui/scenes';
 import type { Box } from '../src/ui/sweep';
@@ -32,7 +32,7 @@ function pawMiddle(plan: HintPawPlan, time: number): number {
 
 function planFor(table: Box, column: number, row: number, columns = 10, rows = 16, size = 34) {
   const { board, cell, scale } = layout(columns, rows, size, table);
-  const plan = planHintPaw({ cell: cell(column, row), board, table, scale });
+  const plan = planHintPaw({ cells: [cell(column, row)], board, table, scale });
   if (!plan) throw new Error('no plan');
   return plan;
 }
@@ -43,13 +43,13 @@ describe('hint paw', () => {
     expect(left.side).toBe('left');
     expect(left.actor.heading).toBe(0);
     expect(left.actor.edge.x).toBe(0);
-    expect(left.actor.edge.y).toBeCloseTo(left.tap.y - DESKTOP.top, 6);
+    expect(left.actor.edge.y).toBeCloseTo(left.taps[0]!.y - DESKTOP.top, 6);
 
     const right = planFor(DESKTOP, 7, 11);
     expect(right.side).toBe('right');
     expect(right.actor.heading).toBe(180);
     expect(right.actor.edge.x).toBe(DESKTOP.right - DESKTOP.left);
-    expect(right.actor.edge.y).toBeCloseTo(right.tap.y - DESKTOP.top, 6);
+    expect(right.actor.edge.y).toBeCloseTo(right.taps[0]!.y - DESKTOP.top, 6);
   });
 
   it('lands the middle of the paw on the middle of the square, and presses once', () => {
@@ -60,15 +60,15 @@ describe('hint paw', () => {
       [PHONE, 5, 0],
     ] as const) {
       const plan = planFor(table, column, row);
-      const wanted = plan.side === 'left' ? plan.tap.x - table.left : table.right - plan.tap.x;
+      const wanted = plan.side === 'left' ? plan.taps[0]!.x - table.left : table.right - plan.taps[0]!.x;
       // Down on the square when the reach ends and again when the press lets go; a little deeper between.
       expect(pawMiddle(plan, HINT_PAW_TIMELINE.reachEnd)).toBeCloseTo(wanted, 6);
       expect(pawMiddle(plan, HINT_PAW_TIMELINE.press[1])).toBeCloseTo(wanted, 6);
-      const deepest = pawMiddle(plan, plan.tapAt);
+      const deepest = pawMiddle(plan, plan.taps[0]!.at);
       expect(deepest).toBeGreaterThan(wanted);
       expect(deepest - wanted).toBeLessThanOrEqual(plan.thickness * 0.1 + 1e-6);
       // Straight along the row by then: no swing left.
-      expect(plan.actor.pose(plan.tapAt).swing).toBeCloseTo(0, 6);
+      expect(plan.actor.pose(plan.taps[0]!.at).swing).toBeCloseTo(0, 6);
 
       let presses = 0;
       let down = false;
@@ -85,7 +85,7 @@ describe('hint paw', () => {
     const plan = planFor(DESKTOP, 4, 7);
     expect(plan.duration).toBe(HINT_PAW_TIMELINE.duration);
     expect(plan.duration).toBeLessThanOrEqual(500);
-    expect(plan.tapAt).toBeLessThan(plan.duration / 2);
+    expect(plan.taps[0]!.at).toBeLessThan(plan.duration / 2);
     const tip = (time: number) => plan.actor.pose(time).pivot + plan.actor.length;
     expect(tip(0)).toBeLessThan(0);
     expect(tip(plan.duration)).toBeLessThan(0);
@@ -100,8 +100,8 @@ describe('hint paw', () => {
     for (const table of [PHONE, DESKTOP]) {
       const plan = planFor(table, 3, 3);
       expect(plan.clip).toEqual(table);
-      expect(plan.tap.x).toBeGreaterThan(plan.clip.left);
-      expect(plan.tap.x).toBeLessThan(plan.clip.right);
+      expect(plan.taps[0]!.x).toBeGreaterThan(plan.clip.left);
+      expect(plan.taps[0]!.x).toBeLessThan(plan.clip.right);
       // The arm lies along one row: it is about a square thick, so it stays clear of the frame's top and bottom.
       expect(plan.thickness).toBeLessThan(34 * 1.3);
     }
@@ -110,10 +110,10 @@ describe('hint paw', () => {
   it('is left out when the square is not in view', () => {
     const { board, cell, scale } = layout(10, 16, 80, PHONE);
     // A zoomed board runs past its frame: the first square is far outside it.
-    expect(planHintPaw({ cell: cell(0, 0), board, table: PHONE, scale })).toBeNull();
-    expect(planHintPaw({ cell: cell(5, 8), board, table: PHONE, scale })).not.toBeNull();
+    expect(planHintPaw({ cells: [cell(0, 0)], board, table: PHONE, scale })).toBeNull();
+    expect(planHintPaw({ cells: [cell(5, 8)], board, table: PHONE, scale })).not.toBeNull();
     const none: Box = { left: 0, top: 0, right: 0, bottom: 0 };
-    expect(planHintPaw({ cell: cell(5, 8), board, table: none, scale })).toBeNull();
+    expect(planHintPaw({ cells: [cell(5, 8)], board, table: none, scale })).toBeNull();
   });
 
   it('is about one square across at every board size', () => {
@@ -125,7 +125,7 @@ describe('hint paw', () => {
     ] as const) {
       const size = Math.floor(359 / columns);
       const { board, table, cell, scale } = layout(columns, rows, size, PHONE);
-      const plan = planHintPaw({ cell: cell(1, 1), board, table, scale })!;
+      const plan = planHintPaw({ cells: [cell(1, 1)], board, table, scale })!;
       expect(plan.thickness / size, `${columns}x${rows}`).toBeGreaterThan(columns === 6 ? 1 : 1.05);
       expect(plan.thickness / size, `${columns}x${rows}`).toBeLessThan(1.25);
     }
@@ -134,9 +134,118 @@ describe('hint paw', () => {
   it('wears the coat it is given', () => {
     const { board, cell, scale } = layout(10, 16, 34, PHONE);
     const coat = CAT_COATS.find((candidate) => candidate.id === 'tuxedo')!;
-    const plan = planHintPaw({ cell: cell(2, 2), board, table: PHONE, scale, coat })!;
+    const plan = planHintPaw({ cells: [cell(2, 2)], board, table: PHONE, scale, coat })!;
     expect(plan.actor.svg()).toContain('data-coat="tuxedo"');
     expect(plan.actor.svg()).toContain('aria-hidden="true"');
+  });
+});
+
+describe('a pass over several squares', () => {
+  const at = (list: readonly (readonly [number, number])[], presses: 1 | 2 = 1) => {
+    const { board, cell, scale } = layout(10, 16, 34, PHONE);
+    return planHintPaw({ cells: list.map(([column, row]) => cell(column, row)), presses, board, table: PHONE, scale })!;
+  };
+
+  it('taps each of them once, row by row, out along one and back along the next', () => {
+    const plan = at([[4, 6], [1, 5], [3, 5], [2, 6], [2, 5]]);
+    expect(plan.side).toBe('left');
+    expect(plan.taps.map(({ cell }) => cell)).toEqual([1, 4, 2, 0, 3]);
+    for (let tap = 1; tap < plan.taps.length; tap += 1) expect(plan.taps[tap]!.at).toBeGreaterThan(plan.taps[tap - 1]!.at + 80);
+    // The middle of the paw is on the square, along the row and down the board, as it lands there.
+    for (const { x, y, at: when } of plan.taps) {
+      const landed = when - (HINT_PAW_TIMELINE.press[1] - HINT_PAW_TIMELINE.press[0]) / 2;
+      expect(pawMiddle(plan, landed)).toBeCloseTo(x - PHONE.left, 0);
+      expect(plan.rows.find((row) => row.at === landed)!.down).toBeCloseTo(y - plan.taps[0]!.y, 6);
+      expect(plan.actor.pose(when).contact).toBe(true);
+    }
+  });
+
+  it('stays quick, however many there are, and starts and ends out of sight', () => {
+    const many = Array.from({ length: 9 }, (_, index) => [3 + (index % 3), 4 + Math.floor(index / 3)] as const);
+    for (const list of [many.slice(0, 1), many.slice(0, 2), many.slice(0, 5), many]) {
+      const plan = at(list);
+      expect(plan.duration).toBeLessThanOrEqual(1500);
+      const tip = (time: number) => plan.actor.pose(time).pivot + plan.actor.length;
+      expect(tip(0)).toBeLessThan(0);
+      expect(tip(plan.duration)).toBeLessThan(0);
+      for (let time = 0; time <= plan.duration; time += 10) expect(plan.actor.pose(time).pivot).toBeLessThan(-plan.thickness * 0.5);
+    }
+  });
+
+  it('tap-taps the clues: two presses on each', () => {
+    const plan = at([[4, 6], [6, 6]], 2);
+    let presses = 0;
+    let down = false;
+    for (let time = 0; time <= plan.duration; time += 2) {
+      const { contact } = plan.actor.pose(time);
+      if (contact && !down) presses += 1;
+      down = contact;
+    }
+    expect(presses).toBe(4);
+  });
+
+  it('leaves out the squares that are not in view', () => {
+    const { board, cell, scale } = layout(10, 16, 80, PHONE);
+    const plan = planHintPaw({ cells: [cell(0, 0), cell(5, 8), cell(9, 15)], board, table: PHONE, scale })!;
+    expect(plan.taps.map((tap) => tap.cell)).toEqual([1]);
+  });
+});
+
+describe('the passes of Show me', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const run = (hidden: readonly number[] = []) => {
+    const { board, cell, scale } = layout(10, 16, 34, PHONE);
+    const log: string[] = [];
+    const pass = (name: string, cells: number[], presses: 1 | 2): PawPass => ({ cells, presses, onTap: (index) => log.push(`${name}${index}`) });
+    const stop = playPawPasses(
+      [pass('clue ', [23, 24], 2), pass('fill ', [33, 34, 35], 1), pass('clear ', [43], 1)],
+      ({ cells, presses }) =>
+        planHintPaw({
+          cells: cells.map((index) => (hidden.includes(index) ? { left: -90, top: 0, right: -80, bottom: 10 } : cell(index % 10, Math.floor(index / 10)))),
+          presses, board, table: PHONE, scale,
+        }),
+      ({ taps }) => {
+        log.push(`paw on ${taps.length}`);
+        return () => log.push('paw off');
+      },
+      () => log.push('done'),
+    );
+    return { log, stop };
+  };
+
+  it('shows the clues, then what is filled, then what is cleared, and is over within four seconds', () => {
+    const { log } = run();
+    expect(log).toEqual(['paw on 2']);
+    vi.advanceTimersByTime(4000);
+    expect(log.filter((line) => !line.startsWith('paw off'))).toEqual([
+      'paw on 2', 'clue 23', 'clue 24', 'paw on 3', 'fill 33', 'fill 34', 'fill 35', 'paw on 1', 'clear 43', 'done',
+    ]);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(PAUSE_MS).toBeGreaterThan(100);
+  });
+
+  it('marks what the paw cannot reach without it, and goes on', () => {
+    const { log } = run([23, 24, 34]);
+    expect(log).toEqual(['clue 23', 'clue 24', 'fill 34', 'paw on 2']);
+    vi.runAllTimers();
+    expect(log.at(-1)).toBe('done');
+    expect(log).toContain('clear 43');
+  });
+
+  it('stops at once when the player goes on, and says so once', () => {
+    const { log, stop } = run();
+    vi.advanceTimersByTime(260);
+    stop();
+    stop();
+    expect(log.filter((line) => line === 'done')).toHaveLength(1);
+    expect(log).toContain('paw off');
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 
@@ -189,7 +298,8 @@ describe('hint paw on the page', () => {
     expect(box.style).toMatchObject({ left: '8.0px', top: '60.0px', width: '359.0px', height: '600.0px' });
     // The arm itself is inside the box, so the box clips it.
     expect(box.children).toHaveLength(1);
-    expect(box.children[0]!.className).toBe('sweep-actor cat-arm');
+    expect(box.children[0]!.className).toBe('hint-paw-rows');
+    expect(box.children[0]!.children[0]!.className).toBe('sweep-actor cat-arm');
 
     vi.advanceTimersByTime(plan.duration);
     expect(layer.children).toHaveLength(1);

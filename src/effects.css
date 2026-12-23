@@ -221,6 +221,12 @@
   pointer-events: none;
 }
 
+/* It goes from row to row with the paw in it. */
+.hint-paw-rows {
+  position: absolute;
+  inset: 0;
+}
+
 /* The cat that comes to sleep by a board left alone (src/ui/cat-nap.ts). Like the paw it is cut off at
    the board's frame, so it walks in from under the frame's edge. Its z's take the colour of the words. */
 .cat-nap {

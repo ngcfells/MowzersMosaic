@@ -120,6 +120,52 @@ test('Play Again reloads the exact same board with the new-puzzle animation', as
   await expect(page.locator('#win-dialog')).toBeHidden();
 });
 
+test('New puzzle pressed during its animation says that the next board is coming', { tag: '@phone' }, async ({ page }) => {
+  await openGame(page);
+  const button = page.locator('#new-puzzle-button');
+  const notice = page.locator('#busy-dialog');
+  const loose = page.locator('#paw-shuffle-layer');
+  // A double click is no question.
+  await button.dblclick();
+  await expect(loose).toBeVisible({ timeout: 20_000 });
+  await expect(notice).toBeHidden();
+  await page.waitForTimeout(900);
+  await button.click({ force: true });
+  await expect(notice).toBeVisible();
+  await expect(notice).toContainText('Your next puzzle is coming');
+  const box = (await notice.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  // It goes by itself with the board there, and the button works again.
+  await expect(notice).toBeHidden({ timeout: 20_000 });
+  await expect(button).toBeEnabled();
+  await expect(loose).toBeHidden();
+  // Closed by hand, it does not come back unasked.
+  await button.click();
+  await expect(loose).toBeVisible({ timeout: 20_000 });
+  await page.waitForTimeout(900);
+  await button.click({ force: true });
+  await page.locator('#busy-ok').click();
+  await expect(notice).toBeHidden();
+  await expect(button).toBeEnabled({ timeout: 20_000 });
+});
+
+test('an animation that breaks does not keep the next board away', async ({ page }) => {
+  await openGame(page);
+  const seed = () => page.evaluate(() => JSON.parse(localStorage.getItem('mosaic-plus-game-v1')!).puzzle.seed);
+  const before = await seed();
+  await page.evaluate(() => {
+    const layer = document.getElementById('paw-shuffle-layer')!;
+    layer.append = () => { throw new Error('broken'); };
+    layer.setAttribute = () => { throw new Error('broken'); };
+    Object.defineProperty(layer, 'dataset', { get: () => { throw new Error('broken'); } });
+  });
+  await page.locator('#new-puzzle-button').click();
+  await expect.poll(seed, { timeout: 20_000 }).not.toBe(before);
+  await expect(page.locator('#new-puzzle-button')).toBeEnabled();
+  await page.locator('.cell').nth(12).click();
+  await expect(page.locator('.cell').nth(12)).toHaveAttribute('aria-label', /filled|clear/);
+});
+
 test('the win sheet keeps its buttons in two columns', { tag: '@phone' }, async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
@@ -383,6 +429,43 @@ test('a hint explains a step and marks it, as often as you like', async ({ page 
     await page.locator('#hint-show-button').click();
   }
   await expect(page.locator('#hint-button')).toBeEnabled();
+});
+
+test('Show me: the paw taps the clues, and each square changes as it comes down on it', { tag: '@phone' }, async ({ page }) => {
+  await openGame(page);
+  await page.locator('#hint-button').click();
+  const indexes = await page.locator('.cell.hint-target').evaluateAll((cells) => cells.map((cell) => Number((cell as HTMLElement).dataset.index)));
+  const clue = await page.locator('.cell.hint-clue').first().getAttribute('data-index');
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    (window as unknown as { pawLog: string[] }).pawLog = seen;
+    new MutationObserver((changes) => {
+      for (const { target, oldValue } of changes) {
+        const cell = target as HTMLElement;
+        for (const name of ['paw-clue', 'paw-tapped']) {
+          const line = `${name} ${cell.dataset.index}`;
+          if (cell.classList.contains(name) && !oldValue?.includes(name) && !seen.includes(line)) seen.push(line);
+        }
+      }
+    }).observe(document.getElementById('board')!, { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+  });
+  await page.locator('#hint-show-button').click();
+  // The marks are there at once; only their look waits for the paw.
+  for (const index of indexes) await expect(page.locator(`.cell[data-index="${index}"]`)).not.toHaveClass(/is-unknown/);
+  await expect(page.locator('.hint-paw')).toHaveCount(1);
+  await expect(page.locator('.cell.paw-waits, .cell.paw-tapped, .cell.paw-clue')).toHaveCount(0, { timeout: 8_000 });
+  await expect(page.locator('.hint-paw')).toHaveCount(0);
+  const log = await page.evaluate(() => (window as unknown as { pawLog: string[] }).pawLog);
+  expect(log[0]).toBe(`paw-clue ${clue}`);
+  expect(log.filter((line) => line.startsWith('paw-tapped')).map((line) => Number(line.split(' ')[1])).sort((a, b) => a - b)).toEqual([...indexes].sort((a, b) => a - b));
+
+  // A press ends it at once, with every mark in view.
+  await page.locator('#hint-button').click();
+  await page.locator('#hint-show-button').click();
+  await expect(page.locator('.cell.paw-waits').first()).toBeAttached();
+  await page.keyboard.press('Shift');
+  await expect(page.locator('.cell.paw-waits')).toHaveCount(0, { timeout: 300 });
+  await expect(page.locator('.hint-paw')).toHaveCount(0, { timeout: 300 });
 });
 
 test('in a timed game each new hint adds a minute, through a reload and into the score', async ({
