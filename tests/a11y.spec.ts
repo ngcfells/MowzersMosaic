@@ -556,6 +556,13 @@ test('the holiday theme has no WCAG A/AA axe issues', async ({ page }) => {
     await page.getByRole('button', { name: 'Done' }).click();
     await expectNoAxeViolations(page, `game with ${id}`);
   }
+  // An add-on's row, and its colors once it is added.
+  await page.locator('#settings-button').click();
+  await page.locator('#season-spring-2027-add').click();
+  await expect(page.locator('#season-spring-2027-toggle')).toBeChecked({ timeout: 15_000 });
+  await expectNoAxeViolations(page, 'settings with ramadan');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expectNoAxeViolations(page, 'game with ramadan');
 });
 
 test('status changes do not move the board at 320px with 200 percent text', async ({ page }) => {

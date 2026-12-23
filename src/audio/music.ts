@@ -146,11 +146,12 @@ export function isHolidayTrack(id: string): boolean {
 
 /**
  * Whether a track may play at all: a holiday's tracks only while it is checked, and
- * standard tracks while no holiday is, or with `standardToo`.
+ * standard tracks while no holiday is, or with `standardToo`. They also play when no checked holiday has a track of its
+ * own (Ramadan and Eid).
  */
 export function canPlayTrack(id: string, holidays: readonly HolidayId[], standardToo: boolean): boolean {
   const holiday = findMusicTrack(id)?.holiday;
-  return holiday ? holidays.includes(holiday) : holidays.length === 0 || standardToo;
+  return holiday ? holidays.includes(holiday) : standardToo || holidayTrackIds(holidays).length === 0;
 }
 
 /**

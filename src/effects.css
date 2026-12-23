@@ -2877,3 +2877,58 @@
   width: 100%;
   height: 100%;
 }
+
+/* ---------- Flames and words in the wins of the seasons (scenes.ts, src/seasons) ---------- */
+
+.season-flame,
+.season-glow,
+.season-words {
+  position: fixed;
+  pointer-events: none;
+}
+
+.season-flame svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.season-flame {
+  opacity: 0;
+  transform-origin: 50% 100%;
+}
+
+.season-flame svg {
+  transform-origin: 50% 100%;
+}
+
+.season-glow {
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(closest-side, rgba(255, 205, 110, 0.5), rgba(255, 190, 90, 0.18) 55%, transparent);
+}
+
+.season-words {
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 4px 14px;
+  border-radius: 12px;
+  opacity: 0;
+  color: #fff6e0;
+  background: #2b1a10;
+  line-height: 1.2;
+  text-align: center;
+  translate: -50% -50%;
+}
+
+.season-words strong {
+  font-size: 18px;
+}
+
+.season-words span {
+  font-size: 15px;
+}

@@ -4,6 +4,26 @@
 
 - Animation 21 (Crab feast, `hungry`) visits four or five tiles, not 8 to 14, at 600 ms a stop (was 460).
 
+## Seasons: Spring 2027, under way (owner: "start the spring 2027 set", with Presidents' Day in it)
+
+- **Done:** the Add button, and **Ramadan and Eid** (`src/seasons/spring-2027/`: `lanterns.ts`, `moon-wins.ts`, `ramadan-pack.ts`),
+  tour #148 to #151. Calm on purpose: nothing is knocked, no mosque, verses, food or fasting jokes in the animations. The
+  crescent is the first evening's: lit on its right and from below, seen after sunset, no star in it. How the month begins, the
+  greetings and the lanterns were checked against
+  <https://www.aljazeera.com/news/2025/2/26/when-is-ramadan-2025-and-how-is-the-moon-sighted> and
+  <https://www.aljazeera.com/news//2025/2/28/ramadan-mubarak-2025-hear-greetings-in-different-languages-2> (through a search).
+- **Add:** a season with `addOn` in `seasons/index.ts` shows Add until it is downloaded; `settings.addedSeasons` then keeps its
+  switch, also while it is off. A failed download says so in the row.
+- **It has no track**, so with only Ramadan checked the standard music plays (`canPlayTrack`), and "Spring 2027 Music" is hidden.
+- **Shared by seasons:** code two seasons use must be in the main game (`showWords`, `lightFlame` in `ui/scenes.ts`, their styles in
+  `effects.css`), or the build makes a third file that is not kept offline. Check `dist/assets` after a build: one .js and one
+  .css for each season.
+- **Next, in this order:** Valentine's Day, Presidents' Day (February 15), St. Patrick's Day, Easter. Pictures, animations and colors
+  are in the design. **The owner has to approve the music first**; sent on 2026-12-22, all by Kevin MacLeod: There is Romance
+  (USUAN1100044), Fife and Drum (USUAN1600025), Americana (USUAN1200092), Galway (USUAN1700016), Fiddles McGinty
+  (USUAN1400051). From `https://incompetech.com/music/royalty-free/mp3-royaltyfree/<Title>.mp3`. Easter has The Cutest Bunny.
+- **Not built from the design:** Winter off for players who start after February 2027 (`sanitizeSeasons`).
+
 ## Seasons: Winter 2026 (approved by the owner 2026-12-22; all five holidays are in)
 
 - Design: `docs/superpowers/specs/2026-12-22-seasons-design.md`. Plan: `docs/superpowers/plans/2026-12-22-winter-2026-and-kwanzaa.md`.
@@ -39,20 +59,12 @@
   lights do not fit in ten squares.
 - **Yule** (the owner approved both tracks): `yule-log.ts` (new puzzle: `there-and-back`, `two-logs`), `yule-wins.ts`
   (`sun-returns`; `sea-log`, with the sea cast), `yule-pack.ts`, tour #144 to #147.
-- Flames and words of the candle scenes are shared: `candles.ts`.
-- **Next:** Spring 2027 with Ramadan and Eid in it (owner, yes on 2026-12-22; ready by February 8), with its Add button.
 - The menus' entry "Winter 2026" (`season`) is not a choice that is kept: it switches the season on and standard ones off.
 - The under-the-sea animations stay, and the sea cast may be used in any season and holiday (owner).
 
 ## Latest on 2026-12-22: the very hungry crab eats less (owner)
 
 - Animation 21 (Crab feast, `hungry`) visits four or five tiles, not 8 to 14, at 600 ms a stop (was 460).
-
-## Next: seasons, Winter 2026 and Spring 2027 (design waiting for the owner's approval)
-
-- `docs/superpowers/specs/2026-12-22-seasons-design.md`. Build nothing of it before the owner approves; then write the
-  plan (superpowers:writing-plans). Decided: a checkbox for each holiday, each season its own piece downloaded on Add,
-  the music picks.
 
 ## Latest on 2026-12-22: nothing kept for old games, and no memory leaks (owner: only we play it so far)
 

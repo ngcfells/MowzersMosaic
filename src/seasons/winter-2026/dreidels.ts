@@ -13,11 +13,10 @@
 import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import { CAT_FACES, catSitSvg } from '../../ui/pets';
-import { animate, fixedBox, knockTile, scaleOf, whenSheetOpens, type SceneStage } from '../../ui/scenes';
+import { animate, fixedBox, knockTile, scaleOf, type SceneStage, showWords, whenSheetOpens } from '../../ui/scenes';
 import { flyShards } from '../../ui/shards';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
-import { showWords } from './candles';
 
 type Random = () => number;
 export type DreidelVariant = ShuffleVariant<'dreidels'>;

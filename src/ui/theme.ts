@@ -329,6 +329,18 @@ export const YULE_THEME: Theme = {
   numberColor: '#ffffff',
 };
 
+/** Ramadan and Eid: night blue and green, with old gold. */
+export const RAMADAN_THEME: Theme = {
+  page: '#e6f1ec',
+  board: '#2f7d68',
+  filled: '#14224f',
+  clear: '#fffdf2',
+  grid: '#e6f1ec',
+  accent: '#7d5a00',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
 /** Kwanzaa: black, red and green, on cream with a little gold in it. */
 export const KWANZAA_THEME: Theme = {
   page: '#faf0d9',

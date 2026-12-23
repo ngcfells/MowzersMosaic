@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { SEASONS, type HolidayId } from '../src/seasons';
+import { SEASONS, type HolidayId, type SeasonId } from '../src/seasons';
 import { isHolidayReady, isSeasonReady, loadSeason, type SeasonPiece } from '../src/seasons/load';
+import spring from '../src/seasons/spring-2027/season-spring-2027';
 import winter from '../src/seasons/winter-2026/season-winter-2026';
 import { findPack, shownPacks, PUZZLE_PACKS } from '../src/game/packs';
 import { chooseShuffleEffect, chooseWinEffect } from '../src/ui/settings';
@@ -9,18 +10,22 @@ const all = SEASONS[0]!.holidays.map(({ id }) => id);
 
 describe('a season’s piece', () => {
   it('has the pictures and animations of every holiday it lists', () => {
-    for (const holiday of SEASONS[0]!.holidays) {
-      expect(winter.packs.map(({ id }) => id), holiday.id).toContain(holiday.pack);
-      expect(winter.scenes[holiday.shuffle], holiday.id).toBeTypeOf('function');
-      expect(winter.wins[holiday.win], holiday.id).toBeTypeOf('function');
+    const pieces: Record<SeasonId, SeasonPiece> = { 'winter-2026': winter, 'spring-2027': spring };
+    for (const { id, holidays } of SEASONS) {
+      const piece = pieces[id];
+      for (const holiday of holidays) {
+        expect(piece.packs.map((pack) => pack.id), holiday.id).toContain(holiday.pack);
+        expect(piece.scenes[holiday.shuffle], holiday.id).toBeTypeOf('function');
+        expect(piece.wins[holiday.win], holiday.id).toBeTypeOf('function');
+      }
+      expect(piece.packs).toHaveLength(holidays.length);
     }
-    expect(winter.packs).toHaveLength(SEASONS[0]!.holidays.length);
   });
 
   it('is tried again after it could not be fetched, and then fetched once', async () => {
     const [holiday] = SEASONS[0]!.holidays;
     const loader = vi.fn<() => Promise<{ default: SeasonPiece }>>().mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ default: winter });
-    const loaders = { 'winter-2026': loader };
+    const loaders = { 'winter-2026': loader, 'spring-2027': vi.fn<() => Promise<{ default: SeasonPiece }>>() };
     expect(await loadSeason('winter-2026', loaders)).toBe(false);
     expect(isSeasonReady('winter-2026')).toBe(false);
     expect(isHolidayReady(holiday!)).toBe(false);

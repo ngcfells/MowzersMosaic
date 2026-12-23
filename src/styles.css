@@ -2343,6 +2343,14 @@ input[type='color']::-moz-color-swatch {
   font-size: 1rem;
 }
 
+.season-add {
+  cursor: default;
+}
+
+.season-add .button {
+  flex: none;
+}
+
 .season-holidays {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));

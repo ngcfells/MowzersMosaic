@@ -1,6 +1,6 @@
 # Seasons: Winter 2026 and Spring 2027 (design, 2026-12-22)
 
-Status: approved by the owner 2026-12-22. Built so far: the pattern, Christmas, Kwanzaa, Winter.
+Status: approved by the owner 2026-12-22. Built so far: all of Winter 2026; the Add button, and Ramadan and Eid in Spring 2027.
 
 "Owner" marks what the owner asked for or decided. "Call" marks a choice made while writing this, open to correction.
 
@@ -14,7 +14,7 @@ and winter itself beside Christmas), and a pattern that later seasons follow, st
 1. Holiday 2026 is renamed **Winter 2026** and holds five holidays: Winter, Christmas, Hanukkah, Kwanzaa, Yule.
 2. Each has animations, pictures and music of its own. One or two tracks each; Christmas is cut from six to two.
 3. The player picks holidays inside a season with a checkbox each, all checked at first.
-4. **Spring 2027** (Valentine's Day, St. Patrick's Day, Easter) is a free add-on.
+4. **Spring 2027** (Ramadan and Eid, Valentine's Day, Presidents' Day, St. Patrick's Day, Easter) is a free add-on.
 5. A season is its own piece, downloaded when it is added and then playable offline.
 6. Kept from before: one box, "Also play standard music and animations", for all seasons; more than one season can be on;
    without rotation the colors are those switched on last.
@@ -49,7 +49,7 @@ Holiday themes
     [x] Winter     [x] Christmas   [x] Hanukkah
     [x] Kwanzaa    [x] Yule
   Spring 2027                              [Add]
-  Valentine's Day, St. Patrick's Day and Easter. Free.
+  Ramadan and Eid, Valentine's Day, ... Free.
 [x] Also play standard music and animations
 ```
 
@@ -99,29 +99,43 @@ Christmas, `worm-rock.ts` included, stays as it is.
 candles are placed and lit, the height of the helper candle, the letters on a dreidel, the order of the kinara's colors, and
 the spelling and order of the seven principles. Write the sources in the handoff.
 
-## Spring 2027 (outline; its pictures are listed when it is started)
+## Spring 2027
 
-Ready before February 14, 2027. St. Patrick's Day is March 17 and Easter is March 28.
+Ready before February 14, 2027. Presidents' Day is February 15, St. Patrick's Day is March 17 and Easter is March 28.
 
 | | New puzzle animation | Win animation | Colors | Music |
 |---|---|---|---|---|
 | Valentine's Day | **Cupid cat** shoots heart arrows that carry tiles away | **Bouquet**: roses open along the page | rose, blush, wine | There Is Romance |
+| Presidents' Day | **Crossing the river**: cats in three-cornered hats row across the board, and their bow wave pushes the tiles off | **Fife and drum**: a small band of cats marches along the page under red, white and blue bunting | navy, brick red, cream | Fife and Drum; Americana |
 | St. Patrick's Day | **Pot of gold** tips over and its coins roll the tiles off | **Rainbow** arcs over the page with a cat in a green hat at the end | shamrock, cream, gold | Galway; Fiddles McGinty |
 | Easter | **Egg hunt**: a bunny hops across and rolls painted eggs through the tiles | **Hatching**: eggs crack open, and chicks come out | pastel yellow, lilac, mint | The Cutest Bunny (stays a standard track too) |
 
-Eight pictures each, 24 in all. Winter has a set for the season itself. Spring could too (rain, blossom, the track
-Rainbows), but the owner named three holidays, so it is left out unless asked for (call).
+Presidents' Day was added by the owner on 2026-12-22. It stays with Washington and Lincoln and their time: no president
+since, no party, no slogans, and no likeness of anybody (call).
+
+Eight pictures each. No name may be used already in another pack; one that cannot be told at a glance is swapped (call).
+
+- **Ramadan and Eid**, as built: Ramadan lantern, night window, dates, coffee pot, tea glass, star tile, Eid envelope, gift bag.
+- **Valentine's Day**: heart, box of chocolates, love letter, ring, teddy bear, heart balloon, locket, bouquet.
+- **Presidents' Day**: stovepipe hat, three-cornered hat, White House, log cabin, flag, eagle, quill pen, Washington Monument.
+- **St. Patrick's Day**: shamrock, pot of gold, leprechaun hat, horseshoe, fiddle, buckled shoe, Celtic knot, sheep.
+- **Easter**: painted egg, egg basket, chick, lily, lamb, hot cross bun, butterfly, egg cup.
+
+Winter has a set for the season itself. Spring could too (rain, blossom, the track
+Rainbows), but the owner did not name it, so it is left out unless asked for (call).
 
 ### Ramadan and Eid (added by the owner, 2026-12-22)
  Expected February 8 to March 9, 2027, with Eid al-Fitr on March 9 or 10,
 depending on the moon: inside Spring 2027. A fourth holiday of the season, **Ramadan and Eid**.
 
 - New puzzle: **lanterns** drift up over the board and take tiles with them. Win: **the new moon** rises, and lanterns
-  light one by one. Colors: night blue, gold, green. Pictures: lantern, crescent moon, dates, teapot and glasses, and more.
+  light one by one. Colors: night blue, gold, green.
 - Calm and kind: no Quran verses, no mosque as decoration, no joke about fasting, and no food in the animations.
 - Music: nothing fitting was found. The free "Arabian" tracks are film clichés, and some people keep from music in this
   month. So it comes without a track of its own, and the everyday ones play.
 - It should be ready by February 8, the earliest date of the season.
+- As built: `lanterns.ts` (`rising`, `strings`) and `moon-wins.ts` (`new-moon`, "Ramadan Mubarak!"; `eid`, "Eid Mubarak!", with two
+  cats sitting by). When no checked holiday has a track of its own, the standard music plays even with the standard ones off.
 
 ## How it is built
 

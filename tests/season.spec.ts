@@ -17,6 +17,14 @@ async function turnWinterOn(page: Page): Promise<void> {
   await page.keyboard.press('Escape');
 }
 
+async function addSpring(page: Page): Promise<void> {
+  await page.locator('#settings-button').click();
+  await openAllSettingsSections(page);
+  await page.locator('#season-spring-2027-add').click();
+  await expect(page.locator('#season-spring-2027-toggle')).toBeChecked({ timeout: 15_000 });
+  await page.keyboard.press('Escape');
+}
+
 async function openChristmasPicture(page: Page): Promise<void> {
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
@@ -151,15 +159,17 @@ for (const [kept, name, color, actor] of HOLIDAYS) {
   });
 }
 
-const CANDLE_WINS = [
+const QUIET_WINS = [
   ['kwanzaa', 'Kwanzaa', 'seven-candles', 7, ['Umoja', 'Kujichagulia', 'Ujima', 'Ujamaa', 'Nia', 'Kuumba', 'Imani', 'Happy Kwanzaa!']],
   // The helper candle has a flame of its own.
   ['hanukkah', 'Hanukkah', 'menorah', 9, ['Happy Hanukkah!']],
+  // Lanterns, whose flames are part of them.
+  ['ramadan', 'Ramadan and Eid', 'new-moon', 0, ['Ramadan Mubarak!']],
 ] as const;
-for (const [id, name, variant, flames, words] of CANDLE_WINS) test(`a ${name} picture is won with its candles`, async ({ page }) => {
+for (const [id, name, variant, flames, words] of QUIET_WINS) test(`a ${name} picture is won with its own lights`, async ({ page }) => {
   test.setTimeout(120_000);
   await openGame(page);
-  await turnWinterOn(page);
+  await (id === 'ramadan' ? addSpring(page) : turnWinterOn(page));
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
   await page.locator(`#pack-list [data-pack="${id}"]`).click();
@@ -182,5 +192,79 @@ for (const [id, name, variant, flames, words] of CANDLE_WINS) test(`a ${name} pi
   await expect(layer).toHaveAttribute('data-variant', variant, { timeout: 25_000 });
   await expect(layer.locator('.season-flame')).toHaveCount(flames);
   await expect(layer.locator('.season-words strong')).toHaveText([...words]);
-  await expect(layer.locator('.sheet-cat, .drummer, .dreidel-kitten')).toHaveCount(0);
+  await expect(layer.locator('.sheet-cat, .drummer, .dreidel-kitten, .eid-cat')).toHaveCount(0);
+  if (id === 'ramadan') await expect(layer.locator('.lantern-stand')).not.toHaveCount(0);
+});
+
+/** An add-on season: an Add button first, a switch from then on. */
+const SPRING = /assets\/season-spring-2027-[\w-]+\.js$/;
+
+async function openThemes(page: Page): Promise<void> {
+  await page.locator('#settings-button').click();
+  await openAllSettingsSections(page);
+}
+
+test('Add downloads a season once, turns it on, and it plays offline', { tag: '@phone' }, async ({ page, context }) => {
+  test.setTimeout(90_000);
+  const pieces: string[] = [];
+  page.on('request', (request) => {
+    if (SPRING.test(request.url())) pieces.push(request.url());
+  });
+  await openGame(page);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await openThemes(page);
+  await expect(page.locator('#season-spring-2027-row')).toBeHidden();
+  await expect(page.locator('#season-spring-2027-holidays')).toBeHidden();
+  await expect(page.locator('#season-spring-2027-add-help')).toHaveText('Ramadan and Eid. Free.');
+  expect(pieces).toEqual([]);
+  await page.locator('#season-spring-2027-add').click();
+  const toggle = page.locator('#season-spring-2027-toggle');
+  await expect(toggle).toBeChecked({ timeout: 15_000 });
+  await expect(toggle).toBeFocused();
+  await expect(page.locator('#season-spring-2027-add-row')).toBeHidden();
+  await expect(page.locator('#holiday-ramadan-toggle')).toBeChecked();
+  await expect(page.locator('#win-effect option[value="season"]')).toHaveText('Spring 2027');
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--page').trim())).toBe('#e6f1ec');
+  expect(pieces).toHaveLength(1);
+
+  // With only this holiday, which has no track of its own, the standard music is still offered.
+  await page.locator('#standard-too-toggle').uncheck();
+  await expect(page.locator('#season-spring-2027-music')).toBeHidden();
+  await expect(page.locator('#music-choice-le-croissant')).toBeVisible();
+
+  // Off is not gone: the switch stays, also after a restart without a connection.
+  await toggle.uncheck();
+  await expect(page.locator('#season-spring-2027-row')).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(async () => (await (await caches.open('mosaic-plus-app')).keys()).filter(({ url }) => /season-spring-2027-.*\.(js|css)$/.test(url)).length), { timeout: 15_000 })
+    .toBe(2);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  await openThemes(page);
+  await expect(page.locator('#season-spring-2027-add-row')).toBeHidden();
+  await toggle.check();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.locator('#menu-button').click();
+  await page.locator('#packs-button').click();
+  await expect(page.locator('#pack-list [data-pack="ramadan"]')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await page.locator('#new-puzzle-button').click();
+  await expect(page.locator('#paw-shuffle-layer .lantern').first()).toBeAttached({ timeout: 20_000 });
+  await context.setOffline(false);
+});
+
+test('Add says so when a season cannot be downloaded, and works on the next try', async ({ page, context }) => {
+  await openGame(page);
+  await context.route(SPRING, (route) => route.abort());
+  await openThemes(page);
+  const add = page.locator('#season-spring-2027-add');
+  await add.click();
+  await expect(page.locator('#season-spring-2027-add-help')).toContainText('could not be downloaded');
+  await expect(add).toHaveText('Add');
+  await expect(add).toBeFocused();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mosaic-plus-settings-v1') ?? '{}').addedSeasons ?? [])).toEqual([]);
+  await context.unroute(SPRING);
+  await add.click();
+  await expect(page.locator('#season-spring-2027-toggle')).toBeChecked({ timeout: 15_000 });
 });

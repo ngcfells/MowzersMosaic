@@ -37,6 +37,8 @@ export const SHUFFLE_VARIANTS = {
   dreidels: ['three-tops', 'kittens'],
   /** Yule. */
   yulelog: ['there-and-back', 'two-logs'],
+  /** Ramadan and Eid. */
+  lanterns: ['rising', 'strings'],
 } as const satisfies Record<Exclude<PlayedShuffle, 'none'>, readonly string[]>;
 
 export const WIN_VARIANTS = {
@@ -61,6 +63,8 @@ export const WIN_VARIANTS = {
   hanukkah: ['menorah', 'gimel'],
   /** Yule. */
   yule: ['sun-returns', 'sea-log'],
+  /** Ramadan and Eid. */
+  ramadan: ['new-moon', 'eid'],
 } as const satisfies Record<RandomWinEffect | 'reveal' | SeasonWin, readonly string[]>;
 
 export type ShuffleVariant<K extends keyof typeof SHUFFLE_VARIANTS> =

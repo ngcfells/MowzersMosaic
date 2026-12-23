@@ -6,13 +6,13 @@
  * To add a holiday: its colors in ui/theme.ts, an entry here once its pictures, animations and music are all there, and
  * the rest in its season's folder. A player who had the season on before gets the new holiday checked.
  */
-import { CHRISTMAS_THEME, HANUKKAH_THEME, KWANZAA_THEME, WINTER_THEME, YULE_THEME, type Theme } from '../ui/theme';
+import { CHRISTMAS_THEME, HANUKKAH_THEME, KWANZAA_THEME, RAMADAN_THEME, WINTER_THEME, YULE_THEME, type Theme } from '../ui/theme';
 
-export type SeasonId = 'winter-2026';
-export type HolidayId = 'winter' | 'christmas' | 'hanukkah' | 'kwanzaa' | 'yule';
+export type SeasonId = 'winter-2026' | 'spring-2027';
+export type HolidayId = 'winter' | 'christmas' | 'hanukkah' | 'kwanzaa' | 'yule' | 'ramadan';
 /** The new-puzzle animations and win effects that belong to a holiday; their variants are in ui/variants.ts. */
-export type SeasonShuffle = 'snowballs' | 'sleigh' | 'dreidels' | 'drums' | 'yulelog';
-export type SeasonWin = 'winter' | 'holiday' | 'hanukkah' | 'kwanzaa' | 'yule';
+export type SeasonShuffle = 'snowballs' | 'sleigh' | 'dreidels' | 'drums' | 'yulelog' | 'lanterns';
+export type SeasonWin = 'winter' | 'holiday' | 'hanukkah' | 'kwanzaa' | 'yule' | 'ramadan';
 
 export interface Holiday {
   id: HolidayId;
@@ -27,6 +27,8 @@ export interface Holiday {
 export interface Season {
   id: SeasonId;
   name: string;
+  /** An add-on, free: Settings shows an Add button that downloads it, and its switch from then on. */
+  addOn?: true;
   /** In the order Settings lists them. The first one's colors show when the season is switched on. */
   holidays: readonly Holiday[];
 }
@@ -41,6 +43,14 @@ export const SEASONS: readonly Season[] = [
       { id: 'hanukkah', name: 'Hanukkah', theme: HANUKKAH_THEME, shuffle: 'dreidels', win: 'hanukkah', pack: 'hanukkah' },
       { id: 'kwanzaa', name: 'Kwanzaa', theme: KWANZAA_THEME, shuffle: 'drums', win: 'kwanzaa', pack: 'kwanzaa' },
       { id: 'yule', name: 'Yule', theme: YULE_THEME, shuffle: 'yulelog', win: 'yule', pack: 'yule' },
+    ],
+  },
+  {
+    id: 'spring-2027',
+    name: 'Spring 2027',
+    addOn: true,
+    holidays: [
+      { id: 'ramadan', name: 'Ramadan and Eid', theme: RAMADAN_THEME, shuffle: 'lanterns', win: 'ramadan', pack: 'ramadan' },
     ],
   },
 ];
@@ -64,6 +74,11 @@ export function findHoliday(id: string, seasons: readonly Season[] = SEASONS): H
 /** The season whose piece holds a picture pack, or null for an everyday pack. */
 export function seasonOfPack(pack: string | undefined): SeasonId | null {
   return SEASONS.find((season) => season.holidays.some((holiday) => holiday.pack === pack))?.id ?? null;
+}
+
+/** Whether the player has a season: a built-in one, one they added, or one that is on. */
+export function hasSeason(season: Season, added: readonly SeasonId[], list: SeasonsOn): boolean {
+  return !season.addOn || added.includes(season.id) || list.some(({ id }) => id === season.id);
 }
 
 /** Every holiday checked now, the newest choice last. */

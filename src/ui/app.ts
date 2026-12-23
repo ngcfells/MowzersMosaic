@@ -6,6 +6,7 @@ import {
   MUSIC_TRACKS,
   canPlayTrack,
   findMusicTrack,
+  EVERYDAY_TRACK_IDS,
   holidayTrackIds,
   isHolidayTrack,
   musicQueue,
@@ -187,11 +188,13 @@ import {
   SEASONS,
   activeHolidays,
   findHoliday,
+  hasSeason,
   setHoliday,
   turnSeasonOff,
   turnSeasonOn,
   seasonOfPack,
   type HolidayId,
+  type Season,
   type SeasonOn,
 } from '../seasons';
 import { isHolidayReady, isSeasonReady, loadSeason } from '../seasons/load';
@@ -320,6 +323,7 @@ const SHUFFLE_EFFECTS: Record<
   snowballs: { status: 'Cats behind snow walls are having a snowball fight over the board…', drops: 0 },
   dreidels: { status: 'Dreidels are spinning over the board and bumping the tiles off…', drops: 0 },
   yulelog: { status: 'Cats are rolling a Yule log across the board…', drops: 0 },
+  lanterns: { status: 'Lanterns are rising over the board and taking the tiles along…', drops: 0 },
   drums: { status: 'Two cats are playing djembes, and the tiles hop to the beat…', drops: 0 },
 };
 
@@ -383,6 +387,7 @@ const VARIANT_STATUS: Record<string, string> = {
   'reef:all-three': 'Under the sea, the pearl crab leads the snail cat and a grumpy crab across the board…',
   'sleigh:reef-sleigh': 'Under the sea, two crabs lead the snail cat and its load of presents…',
   'snowballs:three-forts': 'Three cats behind snow walls are having a snowball fight over the board…',
+  'lanterns:strings': 'Strings of lanterns are lit over the board, and lift the tiles away…',
   'dreidels:kittens': 'Two kittens are batting dreidels to each other over the board…',
   'yulelog:two-logs': 'Cats are rolling Yule logs across the board from both sides…',
   'drums:circle': 'Three cats are drumming together, and the tiles hop to the beat…',
@@ -1242,6 +1247,11 @@ export class MosaicApp {
       this.syncHolidayThemeControls();
     });
     this.seasonList.addEventListener('change', (event) => this.onSeasonChange(event));
+    this.seasonList.addEventListener('click', (event) => {
+      const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button[data-add-season]') : null;
+      const season = SEASONS.find(({ id }) => id === button?.dataset.addSeason);
+      if (button && season) void this.addSeason(season, button);
+    });
     this.standardTooToggle.addEventListener('change', () =>
       this.setStandardToo(this.standardTooToggle.checked),
     );
@@ -1821,10 +1831,15 @@ export class MosaicApp {
     this.updateHintButton();
   }
 
-  private updateHelpPreferences(): void {
-    const season = SEASONS.filter(({ id }) => this.settings.seasons.some((each) => each.id === id))
+  /** The seasons that are on, by name. */
+  private seasonNames(): string {
+    return SEASONS.filter(({ id }) => this.settings.seasons.some((each) => each.id === id))
       .map(({ name }) => name)
       .join(' and ');
+  }
+
+  private updateHelpPreferences(): void {
+    const season = this.seasonNames();
     const own = WIN_EFFECT_LABELS[this.settings.winEffect];
     if (onlySeasonEffects(this.settings)) this.helpWinEffect.textContent = season;
     else if (season && this.settings.winEffect !== 'none')
@@ -1970,9 +1985,10 @@ export class MosaicApp {
       const choice = input.closest<HTMLElement>('.music-choice');
       if (choice) choice.hidden = !this.canPlay(input.value);
     }
-    this.standardMusic.hidden = onlySeasonEffects(this.settings);
+    this.standardMusic.hidden = !EVERYDAY_TRACK_IDS.some((id) => this.canPlay(id));
     for (const group of this.seasonMusic.children as HTMLCollectionOf<HTMLElement>) {
-      group.hidden = !this.settings.seasons.some(({ id }) => group.id === `season-${id}-music`);
+      // A season whose checked holidays have no track of their own has nothing to list.
+      group.hidden = !group.querySelector('.music-choice:not([hidden])');
     }
     const queue = this.queuedTracks();
     const checked = MUSIC_TRACKS.filter((track) => queue.includes(track.id));
@@ -2163,12 +2179,16 @@ export class MosaicApp {
     this.syncPresetStrip();
   }
 
-  /** One row in Settings for each season: its switch, and a box for each of its holidays while it is on. */
+  /**
+   * One row in Settings for each season: its switch, and a box for each of its holidays while it is on. An add-on not
+   * added yet has a row with an Add button in its place.
+   */
   private buildSeasonList(): void {
     this.seasonList.replaceChildren(
       ...SEASONS.flatMap((season) => {
         const row = document.createElement('label');
         row.className = 'switch-row';
+        row.id = `season-${season.id}-row`;
         const copy = document.createElement('span');
         copy.className = 'switch-copy';
         const title = document.createElement('span');
@@ -2204,9 +2224,56 @@ export class MosaicApp {
           label.append(box, name);
           boxes.append(label);
         }
-        return [row, boxes];
+        return season.addOn ? [this.seasonAddRow(season), row, boxes] : [row, boxes];
       }),
     );
+  }
+
+  private seasonAddRow(season: Season): HTMLElement {
+    const row = document.createElement('div');
+    row.id = `season-${season.id}-add-row`;
+    row.className = 'switch-row season-add';
+    const copy = document.createElement('span');
+    copy.className = 'switch-copy';
+    const title = document.createElement('span');
+    title.className = 'switch-title';
+    title.textContent = season.name;
+    const help = document.createElement('span');
+    help.className = 'switch-help';
+    help.id = `season-${season.id}-add-help`;
+    help.textContent = `${season.holidays.map(({ name }) => name).join(', ')}. Free.`;
+    copy.append(title, help);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.id = `season-${season.id}-add`;
+    button.className = 'button secondary small';
+    button.dataset.addSeason = season.id;
+    button.textContent = 'Add';
+    button.setAttribute('aria-label', `Add ${season.name}`);
+    button.setAttribute('aria-describedby', help.id);
+    row.append(copy, button);
+    return row;
+  }
+
+  /** Downloads an add-on season and turns it on. When that fails its row says so, and the button is there to try again. */
+  private async addSeason(season: Season, button: HTMLButtonElement): Promise<void> {
+    if (button.getAttribute('aria-disabled') === 'true') return;
+    // Not `disabled`, which would lose the focus.
+    button.setAttribute('aria-disabled', 'true');
+    button.textContent = 'Adding…';
+    const here = await loadSeason(season.id);
+    button.removeAttribute('aria-disabled');
+    button.textContent = 'Add';
+    if (!here) {
+      const message = `${season.name} could not be downloaded. Check your connection and try again.`;
+      byId(`season-${season.id}-add-help`).textContent = message;
+      this.announce(message);
+      return;
+    }
+    const focused = document.activeElement === button;
+    this.settings.addedSeasons = [...new Set([...this.settings.addedSeasons, season.id])];
+    this.setSeasons(turnSeasonOn(this.settings.seasons, season.id), `${season.name} added and on.`);
+    if (focused) byId(`season-${season.id}-toggle`).focus();
   }
 
   private onSeasonChange(event: Event): void {
@@ -2274,9 +2341,18 @@ export class MosaicApp {
       const { holiday } = input.dataset;
       input.checked = holiday ? Boolean(season?.on.some((id) => id === holiday)) : Boolean(season);
     }
-    for (const { id, holidays } of SEASONS) {
-      // One holiday alone is the season itself: no box for it.
-      byId(`season-${id}-holidays`).hidden = holidays.length < 2 || !seasons.some((season) => season.id === id);
+    for (const season of SEASONS) {
+      const { id } = season;
+      byId(`season-${id}-holidays`).hidden = !seasons.some((each) => each.id === id);
+      const has = hasSeason(season, this.settings.addedSeasons, seasons);
+      byId(`season-${id}-row`).hidden = !has;
+      if (season.addOn) byId(`season-${id}-add-row`).hidden = has;
+    }
+    // The effect menus name what is on, or what choosing the entry would turn on.
+    const names = this.seasonNames() || SEASONS[0]!.name;
+    for (const menu of [this.winEffectSelect, this.shuffleEffectSelect]) {
+      const entry = menu.querySelector('option[value="season"]');
+      if (entry) entry.textContent = names;
     }
     this.holidayThemeNote.hidden = !on;
     const rotates = this.settings.rotateColors && rotationColors(this.settings).length > 1;

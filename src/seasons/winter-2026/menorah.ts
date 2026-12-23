@@ -7,9 +7,8 @@
  */
 import type { SoundCue } from '../../audio/engine';
 import { clamp } from '../../math';
-import { animate, fixedBox, heldFrames, whenSheetOpens } from '../../ui/scenes';
+import { animate, fixedBox, heldFrames, lightFlame, showWords, whenSheetOpens } from '../../ui/scenes';
 import type { Size } from '../../ui/sweep';
-import { lightFlame, showWords } from './candles';
 
 /** The eight, by their place from our left, in the order they are lit. */
 export const NIGHTS: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7];

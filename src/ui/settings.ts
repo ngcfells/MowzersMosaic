@@ -14,6 +14,8 @@ import {
   findHoliday,
   sanitizeSeasons,
   type Holiday,
+  SEASONS,
+  type SeasonId,
   type SeasonOn,
   type SeasonShuffle,
   type SeasonWin,
@@ -214,6 +216,7 @@ export const WIN_EFFECT_LABELS: Record<WinEffect | SeasonWin, string> = {
   winter: 'Northern lights and skating',
   hanukkah: 'Menorah and dreidel',
   yule: 'Yule log and the sun',
+  ramadan: 'New moon and lanterns',
   random: 'Random',
   none: 'No effect',
 };
@@ -244,6 +247,7 @@ export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect | SeasonShuffle, string
   snowballs: 'Snowball fight',
   dreidels: 'Dreidels',
   yulelog: 'Yule log',
+  lanterns: 'Lanterns',
   random: 'Random',
   none: 'None',
 };
@@ -274,6 +278,8 @@ export interface Settings {
   musicTracks: string[];
   /** The seasons that are on, with the holidays checked in each: their colors, music, animations and pictures. */
   seasons: SeasonOn[];
+  /** The add-on seasons the player has added. They stay added while switched off. */
+  addedSeasons: SeasonId[];
   /** With any season on: the standard music and animations play too, beside what the seasons bring. */
   standardToo: boolean;
   /** Each new puzzle gets the next set of colors. */
@@ -359,6 +365,7 @@ export function defaultSettings(random: () => number = Math.random): Settings {
       DEFAULT_MUSIC_TRACK_ID,
     musicTracks: [...DEFAULT_MUSIC_TRACK_IDS],
     seasons,
+    addedSeasons: [],
     standardToo: true,
     rotateColors: false,
     rotatedTo: '',
@@ -460,6 +467,7 @@ export function sanitizeSettings(input: unknown): Settings {
     musicTrack,
     musicTracks,
     seasons,
+    addedSeasons: SEASONS.map(({ id }) => id).filter((id) => Array.isArray(raw.addedSeasons) && raw.addedSeasons.includes(id)),
     standardToo,
     rotateColors: raw.rotateColors === true,
     rotatedTo: typeof raw.rotatedTo === 'string' ? raw.rotatedTo : '',

@@ -7,9 +7,8 @@
  */
 import type { SoundCue } from '../../audio/engine';
 import { clamp } from '../../math';
-import { animate, fixedBox, whenSheetOpens } from '../../ui/scenes';
+import { animate, fixedBox, lightFlame, showWords, whenSheetOpens } from '../../ui/scenes';
 import type { Size } from '../../ui/sweep';
-import { lightFlame, showWords } from './candles';
 
 export interface Candle {
   principle: string;

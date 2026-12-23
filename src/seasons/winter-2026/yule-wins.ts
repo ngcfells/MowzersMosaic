@@ -10,9 +10,8 @@ import type { SoundCue } from '../../audio/engine';
 import { clamp } from '../../math';
 import { CAT_FACES, catSitSvg } from '../../ui/pets';
 import { SEA_FOLK, aboveSheet, cheerPaths, placeFolk, seaOverView, treeRow, walk } from '../../ui/reef';
-import { animate, fixedBox, whenSheetOpens } from '../../ui/scenes';
+import { animate, fixedBox, lightFlame, showWords, whenSheetOpens } from '../../ui/scenes';
 import type { Size } from '../../ui/sweep';
-import { lightFlame, showWords } from './candles';
 import { logSvg } from './yule-log';
 
 type Random = () => number;
