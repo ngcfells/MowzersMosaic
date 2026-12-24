@@ -19,9 +19,8 @@ on phone and desktop, never moving and never heard.
    (`parked/may4/art/out/report-2.txt` has ideas). `fourth-art.ts`, the table of the pictures, is made by `parked/may4/make-art.py ROOT NAMES`.
    The owner's **draft thoughts** (dogs as troopers, mantis shrimp and cuttlefish as aliens) are at the end of
    `docs/superpowers/specs/2026-12-24-may-the-fourth-design.md`: talk them over first. Ask the owner again before a Play build has the set in it.
-2. **The Xenia (#294)** pulses stronger since the owner asked: `EXTRA` hands, `REACH` and `.xenia-dusk` in `src/ui/xenia.ts` and `spring-2027.css`.
-   Fable may have painted a version 3 with a stronger pulse of its own (`parked/xenia/REMAINING.md`). If it is better, bring it in by hand:
-   `parked/may4/wire-xenia.py ROOT again` writes `xenia.ts` anew and would drop those three.
+2. **The Xenia (#294)** is Fable's version 3, with the stronger pulse the owner asked for (34 hands; `REACH` in `src/ui/xenia.ts` opens them a
+   little wider still). A newer one goes in with `parked/may4/wire-xenia.py ROOT again` (`parked/xenia/REMAINING.md` has the painter's notes).
 3. Google Play waits for the owner's word.
 
 **Where the parked work is:** the LOCAL branch `may-the-fourth` (not pushed: it has paths of this machine in it; push it nowhere public). In its folder

@@ -118,6 +118,8 @@ const SHELL = [
   'sprites/sea/xenia-c-open.webp',
   'sprites/sea/xenia-d-closed.webp',
   'sprites/sea/xenia-d-open.webp',
+  'sprites/sea/xenia-e-closed.webp',
+  'sprites/sea/xenia-e-open.webp',
   'sprites/sea/xenia-stalks.webp',
   'sprites/sea/cowfish.webp',
   'sprites/sea/crown-midsummer.webp',
