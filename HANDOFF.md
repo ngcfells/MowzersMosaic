@@ -18,8 +18,8 @@ on phone and desktop, never moving and never heard.
 1. **May the Fourth is complete as designed.** Every picture is painted; `kitten-sit`, `paw-banner`, `angler` and `tavern-window` are not in a scene
    (`parked/may4/art/out/report-2.txt` has ideas). `fourth-art.ts`, the table of the pictures, is made by `parked/may4/make-art.py ROOT NAMES`.
    **In the works at Fable (owner, 2026-12-24, "go"):** (a) dogs as troopers and aliens of the sea: CHARACTERS ONLY, "no new scenes, just build the
-   characters for later use"; they come to `parked/may4/art/out/` (`report-3.txt`, `REMAINING.md`) and are not wired. (b) New eels for #320, larger
-   and plainly eels (owner: "I cannot tell that they are eels"): `parked/eels/`, to take the place of `eel-red` and `eel-blue` in `eelDuelHtml`.
+   characters for later use"; they come to `parked/may4/art/out/` (`report-3.txt`, `REMAINING.md`) and are not wired. The new, larger eels of #320 are in (first set;
+   a later one in `parked/eels/` may be finer, same sizes and names).
    Ask the owner again before a Play build has the set in it.
 2. **The Xenia (#294)** is Fable's version 3, with the stronger pulse the owner asked for (34 hands; `REACH` in `src/ui/xenia.ts` opens them a
    little wider still). A newer one goes in with `parked/may4/wire-xenia.py ROOT again` (`parked/xenia/REMAINING.md` has the painter's notes).

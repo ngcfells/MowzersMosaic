@@ -74,16 +74,18 @@ const walkerHtml = (): string => {
 };
 const STRIDE_MS = 1100;
 
-/** The Emperor and the princess fence with glowing eels, 1000 x 480. Each eel turns about the claw that holds it. */
+/**
+ * The Emperor and the princess fence with eels, 1000 x 600. The claws hold them near the tail, at (105, 82) of 605 x 147, so the crabs
+ * lie over them. Each eel has two poses, with its wave one way and the other: it wriggles (owner, 2026-12-24: large, and plainly eels).
+ */
 const eelDuelHtml = (): string => {
   const folk = (who: SeaFolk, x: number): string => {
     const { w, h } = FOURTH_ART[COSTUMES[who]];
-    return `<div class="fourth-figure" style="${artBox(x, 60, w, h, 1000, 480)}"><img class="fourth-art" src="${SEA_FOLK[who].src}" alt="" draggable="false" style="display:block;width:100%;height:100%"><div class="fourth-costume">${painted(COSTUMES[who])}</div></div>`;
+    return `<div class="fourth-figure" style="${artBox(x, 180, w, h, 1000, 600)}"><img class="fourth-art" src="${SEA_FOLK[who].src}" alt="" draggable="false" style="display:block;width:100%;height:100%"><div class="fourth-costume">${painted(COSTUMES[who])}</div></div>`;
   };
-  // The claw holds an eel at (39, 19) of its 377 x 38.
   const eel = (name: 'eel-red' | 'eel-blue', x: number, y: number): string =>
-    `<div class="fourth-eel" style="${artBox(x - 39, y - 19, 377, 38, 1000, 480)};transform-origin:10.3% 50%">${painted(name)}</div>`;
-  return `<div class="fourth-layers">${folk('grumpy', 0)}${folk('pearl', 617)}${eel('eel-red', 318, 262)}${eel('eel-blue', 662, 262)}</div>`;
+    `<div class="fourth-eel" style="${artBox(x - 105, y - 82, 605, 147, 1000, 600)};transform-origin:17.4% 55.8%"><div class="fourth-pose">${painted(name)}</div><div class="fourth-pose">${painted(`${name}-2`)}</div></div>`;
+  return `<div class="fourth-layers">${eel('eel-red', 325, 395)}${eel('eel-blue', 660, 400)}${folk('grumpy', 0)}${folk('pearl', 617)}</div>`;
 };
 
 /** A manta ray in a box of 353 x 275, its wings under its body. */
@@ -120,7 +122,7 @@ export function planSaga(stage: SceneStage, random: Random = Math.random, varian
     case 'cat-tree-walker':
       return crossingPlan(stage, random, variant, { aspect: 472 / 379, widest: 0.42, ms: 3000, every: 1700 }, beats(6, 0.08, 0.15, () => 'stomp'), 0.5);
     case 'eel-duel':
-      return crossingPlan(stage, random, variant, { aspect: 480 / 1000, widest: 0.68, ms: 3000, every: 1700 }, beats(5, 0.12, 0.17, (beat) => (beat % 2 ? 'bubble' : 'zap')), 0.5);
+      return crossingPlan(stage, random, variant, { aspect: 600 / 1000, widest: 0.8, ms: 3000, every: 1700 }, beats(5, 0.12, 0.17, (beat) => (beat % 2 ? 'bubble' : 'zap')), 0.5);
     case 'manta-squadron':
       return crossingPlan(stage, random, variant, { aspect: 520 / 900, widest: 0.66, ms: 2800, every: 1600 }, beats(4, 0.1, 0.2, (beat) => (beat % 2 ? 'pew' : 'whoosh')), 0.5);
     case 'paw-power':
@@ -194,8 +196,12 @@ export function playSaga(layer: HTMLElement, plan: SagaPlan, stage: SceneStage, 
         const swing = (eel: Element | undefined, look: string, turns: readonly number[]) => {
           if (eel) animate(eel, turns.map((each) => ({ transform: `${look} rotate(${each}deg)` })), pass.enterAt, 1100, 'ease-in-out', Math.ceil(span / 1100));
         };
-        swing(red, 'scaleX(1)', [-46, -30, -52, -34, -46]);
-        swing(blue, 'scaleX(-1)', [-34, -50, -32, -48, -34]);
+        swing(red, 'scaleX(1)', [-46, -30, -50, -34, -46]);
+        swing(blue, 'scaleX(-1)', [-34, -48, -32, -46, -34]);
+        for (const [index, pose] of [...box.querySelectorAll('.fourth-pose')].entries()) {
+          const [first, second] = index % 2 ? [0, 1] : [1, 0];
+          animate(pose, [{ opacity: first }, { opacity: first, offset: 0.35 }, { opacity: second, offset: 0.5 }, { opacity: second, offset: 0.85 }, { opacity: first }], pass.enterAt, 640, 'linear', Math.ceil(span / 640));
+        }
         for (const [index, one] of [...box.querySelectorAll('.fourth-figure')].entries()) animate(one, [{ transform: 'none' }, { transform: `rotate(${index ? -4 : 4}deg)` }, { transform: 'none' }], pass.enterAt, 550, 'ease-in-out', Math.ceil(span / 550));
         continue;
       }
@@ -565,8 +571,19 @@ export function planHall(view: Size, floor: number): HallPlan {
   };
 }
 
-/** A medal flies from one to another in an arc and stays there until the scene ends. */
-function giveMedal(scene: HTMLElement, from: Point, to: Point, tall: number, at: number): void {
+/** The place of the medal on the chest of the snail cat, in the 420 x 364 of its picture. */
+const CHEST = { x: 282, y: 186, w: 59, h: 104 };
+/** Where that is on the page, for a snail cat that stands at `x` on `foot` and faces us with its picture turned by `way`. */
+function snailChest(x: number, foot: number, width: number, way: 1 | -1): { spot: Point; tall: number } {
+  const unit = width / 420;
+  return { spot: { x: x + way * (CHEST.x + CHEST.w / 2 - 210) * unit, y: foot - (364 - CHEST.y - CHEST.h / 2) * unit }, tall: CHEST.h * unit };
+}
+
+/**
+ * A medal flies from one to another in an arc and stays there until the scene ends. The sea folk lie over all props and never keep
+ * quite still, so theirs is pinned on: when the flying medal lands on `wearer`, one in its own picture takes over.
+ */
+function giveMedal(scene: HTMLElement, from: Point, to: Point, tall: number, at: number, wearer: Element | null = null): void {
   const { w, h } = FOURTH_ART.medal;
   const medal = fixedBox('season-prop fourth-medal', to.x, to.y, (tall * w) / h, tall);
   medal.innerHTML = painted('medal');
@@ -578,6 +595,16 @@ function giveMedal(scene: HTMLElement, from: Point, to: Point, tall: number, at:
     { opacity: 1, transform: `translate(${(dx / 2).toFixed(0)}px, ${(Math.min(0, dy) - tall * 0.8).toFixed(0)}px) rotate(12deg)`, offset: 0.62 },
     { opacity: 1, transform: 'none' },
   ], at, 1200, 'ease-in-out');
+  const face = wearer?.querySelector('.reef-face');
+  if (!face) return;
+  medal.style.zIndex = '8';
+  const pinned = document.createElement('div');
+  pinned.className = 'fourth-pinned';
+  pinned.style.cssText = artBox(CHEST.x, CHEST.y, CHEST.w, CHEST.h, 420, 364);
+  pinned.innerHTML = painted('medal');
+  face.append(pinned);
+  animate(pinned, [{ opacity: 0 }, { opacity: 1 }], at + 1180, 20);
+  animate(medal, [{ opacity: 1 }, { opacity: 0 }], at + 1200, 60, 'linear', 1, 'forwards');
 }
 
 export function playHall(ctx: CelebrationContext, random: Random = Math.random): void {
@@ -593,10 +620,10 @@ export function playHall(ctx: CelebrationContext, random: Random = Math.random):
       riseUp(cat, 500 + index * 200, 650);
       chests.push({ spot: { x: x + height * 0.06, y: foot - height * 0.36 }, tall: height * 0.25 });
     }
-    standFolk(scene, 'snail', snail.x, foot, snail.width, -1, 900, HALL_MS);
-    chests.push({ spot: { x: snail.x - snail.width * 0.2, y: foot - snail.width * 0.27 }, tall: snail.width * 0.23 });
+    const master = standFolk(scene, 'snail', snail.x, foot, snail.width, -1, 900, HALL_MS);
+    chests.push(snailChest(snail.x, foot, snail.width, -1));
     const given = chests.map((_, index) => 2300 + index * 900);
-    for (const [index, { spot, tall }] of chests.entries()) giveMedal(scene, hand, spot, tall, given[index]!);
+    for (const [index, { spot, tall }] of chests.entries()) giveMedal(scene, hand, spot, tall, given[index]!, index === heroes.length ? master : null);
     fall(scene, floor, random, { count: clamp(Math.round(view.width / 14), 24, 80), size: [6, 11], from: 5000, to: 6800, ms: 2200 }, (index) => ({ className: 'fourth-fluff', color: ['#ffd23f', '#4f86d8', '#ffffff'][index % 3]! }));
     showWords(scene, WORDS_Y, GREETING, '', 1500, HALL_MS - 300, 'is-fourth-words');
     return [
@@ -618,24 +645,10 @@ export function playFourthSea(ctx: CelebrationContext, random: Random = Math.ran
       for (const { folk } of cast) dressFolk(scene.querySelector(`.reef-folk.is-${folk}`), folk);
       const [snail, pearl, emperor] = (['snail', 'pearl', 'grumpy'] as const).map((folk) => cast.find((one) => one.folk === folk));
       if (snail && pearl) {
-        // From the princess to the chest of the snail cat, where it stays while he does.
-        const spot = (one: SeaActor, across: number, up: number) => ({ x: one.path[1]!.x + one.facing * SEA_FOLK[one.folk].looks * across * one.width, y: one.path[1]!.y - one.width * SEA_FOLK[one.folk].aspect * up });
-        const from = spot(pearl, -0.3, 0.5);
-        const to = spot(snail, 0.2, 0.32);
-        const tall = clamp(snail.width * 0.25, 24, 80);
-        const { w, h } = FOURTH_ART.medal;
-        const medal = fixedBox('season-prop fourth-medal', to.x, to.y, (tall * w) / h, tall);
-        medal.innerHTML = painted('medal');
-        scene.append(medal);
-        const [dx, dy] = [from.x - to.x, from.y - to.y];
-        animate(medal, [
-          { opacity: 0, transform: `translate(${dx.toFixed(0)}px, ${dy.toFixed(0)}px) scale(0.4)` },
-          { opacity: 1, transform: `translate(${dx.toFixed(0)}px, ${dy.toFixed(0)}px)`, offset: 0.12 },
-          { opacity: 1, transform: `translate(${(dx / 2).toFixed(0)}px, ${(Math.min(0, dy) - tall * 1.1).toFixed(0)}px) rotate(12deg)`, offset: 0.32 },
-          { opacity: 1, transform: 'none', offset: 0.5 },
-          { opacity: 1, transform: 'none', offset: 0.93 },
-          { opacity: 0, transform: 'none' },
-        ], 2300, 3400, 'ease-in-out');
+        // From the princess to the chest of the snail cat, who wears it from then on.
+        const from = { x: pearl.path[1]!.x - pearl.facing * SEA_FOLK.pearl.looks * 0.3 * pearl.width, y: pearl.path[1]!.y - pearl.width * SEA_FOLK.pearl.aspect * 0.5 };
+        const { spot, tall } = snailChest(snail.path[1]!.x, snail.path[1]!.y, snail.width, snail.facing);
+        giveMedal(scene, from, spot, tall, 2800, scene.querySelector('.reef-folk.is-snail'));
       }
       if (emperor) {
         // He sulks under a small cloud of ink.

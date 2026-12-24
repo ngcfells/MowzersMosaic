@@ -745,6 +745,7 @@
   box-shadow: 0 0 8px 1px rgb(255 255 255 / 0.55);
 }
 
+.fourth-pose,
 .fourth-costume {
   position: absolute;
   inset: 0;
@@ -817,4 +818,13 @@
   z-index: 9;
   color: #ffe9a6;
   background: #101a44;
+}
+
+/* The cats stand in front of the sea folk (z-index 5) who are farther back, and wear their medals. */
+.season-scene > .fourth-actor {
+  z-index: 6;
+}
+
+.season-scene > .fourth-medal {
+  z-index: 7;
 }
