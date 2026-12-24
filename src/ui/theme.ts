@@ -413,6 +413,18 @@ export const SUMMER_THEME: Theme = {
   numberColor: '#ffffff',
 };
 
+/** Pride: violet and pink on a light page. */
+export const PRIDE_THEME: Theme = {
+  page: '#f8effc',
+  board: '#8a55b8',
+  filled: '#2c1248',
+  clear: '#fffaff',
+  grid: '#f8effc',
+  accent: '#a81b6c',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
 /** Juneteenth: red, deep blue and white. */
 export const JUNETEENTH_THEME: Theme = {
   page: '#f3f1f4',

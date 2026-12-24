@@ -10,7 +10,9 @@ import {
   pictureNumber,
   type PuzzlePack,
 } from '../src/game/packs';
+import fall from '../src/seasons/fall/season-fall';
 import spring from '../src/seasons/spring-2027/season-spring-2027';
+import summer from '../src/seasons/summer/season-summer';
 import winter from '../src/seasons/winter-2026/season-winter-2026';
 import { isRelaxing } from '../src/game/premium';
 import {
@@ -21,7 +23,7 @@ import {
 } from '../src/game/pack-progress';
 
 /** The everyday packs and those of the seasons (which packs show when is in season-load.test.ts). */
-const ALL_PACKS: readonly PuzzlePack[] = [...PUZZLE_PACKS, ...winter.packs, ...spring.packs];
+const ALL_PACKS: readonly PuzzlePack[] = [...PUZZLE_PACKS, ...winter.packs, ...spring.packs, ...summer.packs, ...fall.packs];
 
 const WIDTH = 10;
 const HEIGHT = 16;

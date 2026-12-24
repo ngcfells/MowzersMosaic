@@ -65,11 +65,11 @@ export function planCrowd(width: number, floor: number, front: number, rows: num
   });
 }
 
-export function playCrowd(scene: HTMLElement, rows: readonly CrowdRow[], paint: number, from: number, ms: number, flags: number): void {
+export function playCrowd(scene: HTMLElement, rows: readonly CrowdRow[], paint: number, from: number, ms: number, flags: number, draw: typeof townCat = townCat): void {
   let index = 0;
   for (const [row, { foot, height, xs }] of rows.entries()) {
     for (const [at, x] of xs.entries()) {
-      const cat = stand(scene, 'june-cat', x, foot, height * SITTING, height, townCat(paint + row * 3, index, index % flags === 1));
+      const cat = stand(scene, 'june-cat', x, foot, height * SITTING, height, draw(paint + row * 3, index, index % flags === 1));
       riseUp(cat, from + row * 140 + at * 45, 550, 0.9);
       // Everybody dances in time, each a little in its own way.
       const lean = (at % 2 === 0 ? 1 : -1) * (4 + (index % 3) * 2);

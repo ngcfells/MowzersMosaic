@@ -49,6 +49,11 @@
   Summer pack); the star and the red food checked, through a search, against
   <https://news.wttw.com/2025/06/18/guide-what-juneteenth-holiday-and-how-celebrate-it> and
   <https://www.yahoo.com/lifestyle/significance-behind-juneteenth-flag-colors-194250207.html>.
+- **Pride** (owner, 2026-12-23: "Add a Pride set... With an Ally flag"; the plan was approved with "Build it"): in Summer, between Dragon Boat and
+  Juneteenth. `pride.ts` (new puzzle: `march`, `giant-flag`; win: `parade`, `couples`, `under-the-sea`), `pride-flags.ts` (all nine
+  flags, the billowing one and those of seaweed), `pride-pack.ts`; tour #303 to #307. No slogans, no joke at anybody's cost; words on
+  the two land wins only. The Ally flag is in the first row of the march, on the float, over the middle cat of `couples` and under the
+  sea. Its track is Disco con Tutti (heard and approved by the owner, 2026-12-24). Design: `docs/superpowers/specs/2026-12-23-pride-design.md`.
 - **Fall** (done): `src/seasons/fall/`: `autumn.ts`, `halloween.ts`, `muertos.ts`, `diwali.ts`, `thanksgiving.ts`, `drawings.ts`, tour #196
   to #220. Halloween and Día de los Muertos stay apart: nothing scary in the second, no cat on the ofrenda (a paw print is in its
   frame), nothing knocked. Diwali: no gods, no Om; nothing touches a lit lamp and no cat walks on a rangoli. Thanksgiving: food and

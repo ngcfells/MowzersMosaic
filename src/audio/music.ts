@@ -175,6 +175,12 @@ export const MUSIC_TRACKS: MusicTrack[] = [
     file: 'kevin-macleod-island-meet-and-greet',
     source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2000004',
   }),
+  guest('disco-con-tutti', 'Disco con Tutti', 'Disco', '3:56', 'pride', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-disco-con-tutti',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200091',
+  }),
   guest('fig-leaf-rag', 'Fig Leaf Rag', 'Ragtime', '3:29', 'juneteenth', {
     artist: 'Kevin MacLeod',
     site: 'https://incompetech.com',

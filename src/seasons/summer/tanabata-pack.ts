@@ -4,7 +4,7 @@ import type { PuzzlePack } from '../../game/packs/types';
 export const TANABATA: PuzzlePack = {
   id: 'tanabata',
   name: 'Tanabata',
-  blurb: 'Hang a wish on the bamboo.',
+  blurb: 'Two stars, and a wish for each.',
   pictures: [
     {
       id: 'paper-wish',

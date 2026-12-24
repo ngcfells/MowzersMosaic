@@ -51,6 +51,8 @@ export const SHUFFLE_VARIANTS = {
   lions: ['lion-dance', 'firecrackers'],
   /** Summer. */
   beach: ['tide', 'beach-ball'],
+  /** Pride. */
+  'pride-march': ['march', 'giant-flag'],
   /** Juneteenth. */
   'second-line': ['brass-band', 'stars'],
   /** Midsummer. */
@@ -135,6 +137,8 @@ export const WIN_VARIANTS = {
   'chinese-new-year': ['festival', 'red-envelope', 'under-the-sea'],
   /** Summer. */
   summer: ['sunset', 'under-the-sea'],
+  /** Pride. */
+  pride: ['parade', 'couples', 'under-the-sea'],
   /** Juneteenth. */
   juneteenth: ['horizon', 'market', 'park-party', 'under-the-sea'],
   /** Midsummer. */

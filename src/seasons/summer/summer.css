@@ -167,6 +167,78 @@
   background: #7d101a;
 }
 
+/* ---------- Pride (pride.ts) ---------- */
+
+/* Three of the flag's four waves show; the picture in it moves on by one. */
+.pride-billow {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.pride-billow svg {
+  display: block;
+  width: 133.34%;
+  height: 100%;
+}
+
+.pride-giant,
+.pride-cords,
+.pride-puller {
+  position: absolute;
+  top: 0;
+  height: 100%;
+}
+
+.pride-giant {
+  left: 0;
+}
+
+.pride-cords {
+  left: 0;
+  width: 100%;
+}
+
+.pride-puller svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.season-scene.is-pride-parade {
+  background: linear-gradient(#a9d8ff, #f3dcff 60%, #ffe3f1);
+}
+
+.season-scene.is-pride-park {
+  background: linear-gradient(#8fc9f7, #e6e3ff 60%, #ffeef7);
+}
+
+.pride-street {
+  background: linear-gradient(#b9b2c6, #8f879f);
+  border-top: 4px solid #e9e4f1;
+}
+
+.pride-rider,
+.pride-lean {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.pride-weed {
+  transform-origin: 0 -150px;
+}
+
+.pride-slice {
+  transform-box: fill-box;
+}
+
+.season-words.is-pride {
+  z-index: 9;
+  color: #ffffff;
+  background: #5b1d86;
+}
+
 /* ---------- Midsummer (midsummer.ts) ---------- */
 
 .firefly {

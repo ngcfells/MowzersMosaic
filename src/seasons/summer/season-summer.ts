@@ -22,15 +22,18 @@ import { planSecondLine, playHorizon, playJuneSea, playSecondLine } from './june
 import { JUNETEENTH } from './juneteenth-pack';
 import { planMaypole, playBonfire, playMaypole, playMidnightSun, playMidsummerSea } from './midsummer';
 import { MIDSUMMER } from './midsummer-pack';
+import { planPrideMarch, playCouples, playPrideMarch, playPrideParade, playPrideSea } from './pride';
+import { PRIDE } from './pride-pack';
 import { SUMMER } from './summer-pack';
 
 const summer: SeasonPiece = {
-  packs: [SUMMER, DRAGON_BOAT, JUNETEENTH, MIDSUMMER, INDEPENDENCE, TANABATA, CAT_DAY, OBON],
+  packs: [SUMMER, DRAGON_BOAT, PRIDE, JUNETEENTH, MIDSUMMER, INDEPENDENCE, TANABATA, CAT_DAY, OBON],
   scenes: {
     'dragon-boats': (context) => ready(context, planRace(context.stage, Math.random, context.variants.shuffle('dragon-boats')), playRace),
     wishes: (context) => ready(context, planWishes(context.stage, Math.random, context.variants.shuffle('wishes')), playWishes),
     'river-lanterns': (context) => ready(context, planObon(context.stage, Math.random, context.variants.shuffle('river-lanterns')), playObon),
     beach: (context) => ready(context, planBeach(context.stage, Math.random, context.variants.shuffle('beach')), playBeach),
+    'pride-march': (context) => ready(context, planPrideMarch(context.stage, Math.random, context.variants.shuffle('pride-march')), playPrideMarch),
     'second-line': (context) => ready(context, planSecondLine(context.stage, Math.random, context.variants.shuffle('second-line')), playSecondLine),
     maypole: (context) => ready(context, planMaypole(context.stage, Math.random, context.variants.shuffle('maypole')), playMaypole),
     rockets: (context) => ready(context, planRockets(context.stage, Math.random, context.variants.shuffle('rockets')), playRockets),
@@ -41,6 +44,7 @@ const summer: SeasonPiece = {
     tanabata: (ctx, variant) => ({ 'two-stars': playMeeting, bamboo: playBamboo, 'under-the-sea': playTanabataSea })[variant](ctx),
     obon: (ctx, variant) => ({ river: playObonRiver, 'bon-dance': playDance, 'under-the-sea': playObonSea })[variant](ctx),
     summer: (ctx, variant) => ({ sunset: playSunset, 'under-the-sea': playBeachSea })[variant](ctx),
+    pride: (ctx, variant) => ({ parade: playPrideParade, couples: playCouples, 'under-the-sea': playPrideSea })[variant](ctx),
     juneteenth: (ctx, variant) => ({ horizon: playHorizon, market: playMarket, 'park-party': playParty, 'under-the-sea': playJuneSea })[variant](ctx),
     midsummer: (ctx, variant) => ({ 'midnight-sun': playMidnightSun, bonfire: playBonfire, cookout: playCookout, 'under-the-sea': playMidsummerSea })[variant](ctx),
     independence: (ctx, variant) => ({ liberty: playLiberty, porch: playPorch, 'under-the-sea': playJulySea })[variant](ctx),

@@ -7,12 +7,15 @@ import { planCookout } from '../src/seasons/summer/cookout';
 import { MARKET_MS, planMarket, planParty } from '../src/seasons/summer/june-fair';
 import { bandSvg, planHorizon, planSecondLine } from '../src/seasons/summer/juneteenth';
 import { planBonfire, planMaypole, planMidnight } from '../src/seasons/summer/midsummer';
+import { ALLY_OVER, COUPLE_WIDE, FLOAT_ASPECT, marchersSvg, planCouples, planPrideMarch, planPrideParade } from '../src/seasons/summer/pride';
+import { PRIDE_FLAGS } from '../src/seasons/summer/pride-flags';
 import { CAT_FACES } from '../src/ui/pets';
 import { PAGES, STAGES, UNDER_WORDS, holdsForTiles } from './scene-stages';
 
 describe('the new-puzzle scenes of Summer', () => {
   it('take each tile once, enough of them, and in time', () => {
     holdsForTiles(planBeach, ['tide', 'beach-ball'], mulberry32);
+    holdsForTiles(planPrideMarch, ['march', 'giant-flag'], mulberry32);
     holdsForTiles(planSecondLine, ['brass-band', 'stars'], mulberry32);
     holdsForTiles(planMaypole, ['maypole', 'fireflies'], mulberry32);
     holdsForTiles(planRockets, ['skyrockets', 'parade', 'kitten-wagon'], mulberry32);
@@ -45,6 +48,22 @@ describe('the new-puzzle scenes of Summer', () => {
       const { rockets } = planRockets(place, mulberry32(2), 'skyrockets');
       expect(new Set(rockets.map(({ x }) => Math.round(x))).size, name).toBe(rockets.length);
       for (const { from, to } of rockets) expect(from - to, name).toBeGreaterThan((place.board!.bottom - place.board!.top) * 0.6);
+    }
+  });
+
+  it('march with every flag of Pride, and the Ally flag in the first row', () => {
+    const rows = [0, 1, 2].map((row) => [...marchersSvg(1, row).matchAll(/data-flag="([\w-]+)"/g)].map(([, kind]) => kind));
+    expect(rows[0]).toContain('ally');
+    expect(rows.flat().sort()).toEqual([...PRIDE_FLAGS].sort());
+  });
+
+  it('cover the whole board with the giant flag', () => {
+    for (const [name, place] of Object.entries(STAGES)) {
+      const { passes } = planPrideMarch(place, mulberry32(2), 'giant-flag');
+      const board = place.board!;
+      expect(passes, name).toHaveLength(1);
+      expect(passes[0]!.height, name).toBeCloseTo(board.bottom - board.top, 0);
+      expect(passes[0]!.width / 1.3, name).toBeCloseTo(board.right - board.left, 0);
     }
   });
 
@@ -98,6 +117,17 @@ describe('the wins of Summer', () => {
         expect(floor - cat.foot + cat.height * 0.5, label).toBeGreaterThan(cookout.table.width * 0.3);
         inside(cat.x, cat.height * 0.8);
       }
+
+      const parade = planPrideParade(view, floor);
+      inside(parade.float.x, parade.float.width);
+      expect(parade.float.foot - parade.float.width * FLOAT_ASPECT, label).toBeGreaterThanOrEqual(UNDER_WORDS);
+      // Those in front do not hide who is on the float.
+      expect(parade.near.foot - parade.near.height, label).toBeGreaterThan(parade.float.foot - parade.float.width * FLOAT_ASPECT * 0.62);
+      const pride = planCouples(view, floor);
+      expect(pride.rainbow.y - pride.rainbow.radius, label).toBeGreaterThanOrEqual(UNDER_WORDS);
+      fits(pride.height, ALLY_OVER);
+      expect(pride.couples).toHaveLength(2);
+      for (const pair of pride.couples) inside(pair.x, pride.height * COUPLE_WIDE);
 
       const midnight = planMidnight(view, floor, mulberry32(3));
       expect(midnight.sun.high - midnight.sun.size / 2, label).toBeGreaterThanOrEqual(UNDER_WORDS);
