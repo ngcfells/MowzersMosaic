@@ -562,10 +562,12 @@
               <option value="24">The last 24</option>
               <option value="50">The last 50</option>
               <option value="100">The last 100</option>
+              <option value="500">The last 500</option>
+              <option value="1000">The last 1000</option>
+              <option value="0">All of them</option>
             </select>
             <p id="gallery-limit-help" class="field-help">
-              More take a little more room on this device, about half a megabyte for 100. With fewer, the oldest go at
-              your next win.
+              They are kept on this device, about 5 megabytes for 1000. With fewer, the oldest go at your next win.
             </p>
           </div>
         </details>
@@ -808,6 +810,20 @@
             All text meets WCAG 2.2 AA contrast. Zoom the board with a pinch on a touch
             screen, or with the zoom buttons.
           </p>
+        </details>
+
+        <details class="settings-section" aria-labelledby="settings-backup-title">
+          <summary><h3 id="settings-backup-title">Back up and restore</h3></summary>
+          <p class="section-copy">
+            Your game is saved on this device. A backup is one file with all of it: your board, scores, streak, packs,
+            mosaics and settings. Keep it where you like, or open it on another device to go on there.
+          </p>
+          <div class="inline-actions">
+            <button id="backup-button" class="button secondary small" type="button">Back up my game</button>
+            <button id="restore-button" class="button secondary small" type="button">Restore from a file</button>
+            <input id="restore-file" type="file" accept=".json,application/json" aria-label="Backup file" tabindex="-1" hidden />
+          </div>
+          <p id="backup-status" class="section-copy small-copy" role="status" aria-live="polite"></p>
         </details>
 
         <details class="settings-section" aria-labelledby="settings-app-title">
@@ -1294,9 +1310,17 @@
           <h3>Looking back</h3>
           <p>
             <strong>Your stats</strong> in the menu (☰) has your totals and your daily streak, and
-            <strong>Your mosaics</strong> keeps a small picture of each of your last 24 finished boards, newest first (keep up to 100 under Extras in Settings). For the board
+            <strong>Your mosaics</strong> keeps a small picture of each of your last 24 finished boards, newest first (or more, up to all of them: choose under Extras in Settings). For the board
             you are playing, press its difficulty in the bottom bar: <strong>This puzzle</strong> shows its size, your
             progress, the help you used and its seed.
+          </p>
+        </section>
+        <section>
+          <h3>Keep your game safe</h3>
+          <p>
+            Your game is saved on this device, and clearing the browser’s data removes it.
+            <strong>Back up and restore</strong> in Settings puts all of it in one file that you keep where you like.
+            Restore that file on another phone or computer to go on there.
           </p>
         </section>
         <section>
@@ -1795,6 +1819,7 @@
       <div class="dialog-body">
         <p id="gallery-description" class="field-help"></p>
         <div id="gallery-list" class="gallery-grid"></div>
+        <button id="gallery-more" class="button secondary" type="button" hidden>Show older</button>
         <p id="gallery-empty" class="field-help quiet-note">
           <span class="quiet-cat is-asleep" data-quiet-cat="asleep" aria-hidden="true"></span>
           <span>No finished mosaics yet. Complete a puzzle and it will appear here.</span>

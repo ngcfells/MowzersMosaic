@@ -46,6 +46,7 @@ export const SETTINGS_SECTIONS = [
   'settings-theme-title',
   'settings-sound-title',
   'settings-access-title',
+  'settings-backup-title',
   'settings-app-title',
 ] as const;
 

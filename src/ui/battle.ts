@@ -515,11 +515,12 @@ function drawShot(layer: HTMLElement, shot: BattleShot, size: number): void {
       const slope = (Math.atan2(dy - Math.cos(along * Math.PI) * Math.PI * arc, dx) * 180) / Math.PI;
       frames.push({
         offset: along,
-        visibility: step === 0 || step === 8 ? 'hidden' : 'visible',
         transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${slope.toFixed(1)}deg)`,
       });
     }
     animate(round, frames, shot.at, flight);
+    // There only while it flies.
+    animate(round, [{ opacity: 0 }, { opacity: 1, offset: 0.04 }, { opacity: 1, offset: 0.98 }, { opacity: 0 }], shot.at, flight);
   }
   const big = shot.kind === 'missile' || shot.kind === 'shell' || shot.hits >= 0;
   blastAt(layer, to.x, to.y, size * (big ? 2 : 1.2), shot.hitAt);

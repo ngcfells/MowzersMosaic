@@ -31,13 +31,14 @@ export interface GalleryStorage {
   removeItem?(key: string): void;
 }
 
-/**
- * How many finished boards the player may keep (owner, 2026-12-24). A picture is about 5 KB, 13 KB for the biggest boards,
- * so a hundred always fit under the cap below and leave the browser's room (about 5 MB) to the saved game.
- */
-export const GALLERY_LIMITS = [24, 50, 100] as const;
+/** How many finished boards the player may keep, 0 for all of them (owner, 2026-12-24). They are kept by mosaic-store.ts. */
+export const GALLERY_LIMITS = [24, 50, 100, 500, 1000, 0] as const;
 export type GalleryLimit = (typeof GALLERY_LIMITS)[number];
 export const DEFAULT_GALLERY_LIMIT: GalleryLimit = 24;
+/**
+ * The local store holds no more than this, where there is no database: a picture is about 5 KB, 13 KB for the biggest
+ * boards, so these fit under the cap below and leave the room (about 5 MB) to the saved game.
+ */
 export const MAX_GALLERY_ENTRIES = 100;
 export const MAX_THUMBNAIL_CHARS = 60_000;
 export const MAX_GALLERY_TOTAL_CHARS = 1_400_000;
@@ -67,7 +68,8 @@ function validThumbnail(value: unknown): string | null {
   return THUMBNAIL_PATTERN.test(value) ? value : null;
 }
 
-function normalizeEntry(value: unknown): GalleryEntry | null {
+/** A sound entry, or null: what is read back may be damaged, or come from a file. */
+export function cleanMosaic(value: unknown): GalleryEntry | null {
   if (!value || typeof value !== 'object') return null;
   const raw = value as Partial<GalleryEntry>;
   const id = cleanText(raw.id, MAX_ID_CHARS);
@@ -110,7 +112,7 @@ export function normalizeGallery(value: unknown): GalleryEntry[] {
   const entries: GalleryEntry[] = [];
 
   for (const raw of value) {
-    const entry = normalizeEntry(raw);
+    const entry = cleanMosaic(raw);
     if (!entry || seen.has(entry.id)) continue;
     seen.add(entry.id);
     entries.push(entry);
@@ -137,7 +139,7 @@ export function addGalleryEntry(
     ...candidate,
     completedAt: candidate.completedAt ?? now,
   };
-  const added = normalizeEntry(filled);
+  const added = cleanMosaic(filled);
   const current = normalizeGallery(entries);
   if (!added) return current;
   return normalizeGallery([...current.filter((entry) => entry.id !== added.id), added]);

@@ -68,6 +68,8 @@ const LAST_BITE = 4850;
 /** Out with the mouth opening, snap, and back again. */
 const REACH_MS = 250;
 const BACK_MS = 230;
+/** A marble or mouse is gone this soon after the bite: it shrinks away in the shut mouth. */
+const GULP_MS = 70;
 const HIPPO_ASPECT = 1.4;
 /**
  * In the marble games each of the four gets this many, and a few more get away. With 28 on the board nobody saw that they
@@ -341,34 +343,19 @@ export function playHippoScene(
     ball.dataset.color = String(marble.color);
     if (mouse) ball.innerHTML = clockworkMouseSvg(marble.color);
     layer.append(ball);
-    const span = last.at - first.at;
+    const span = last.at + GULP_MS - first.at;
     // A mouse turns to face where it is scurrying to, a quarter of the way in.
     let facing = 0;
-    animate(
-      ball,
-      marble.stops.map((stop, index) => {
-        const next = marble.stops[index + 1];
-        if (mouse && next) facing = heading(stop, next);
-        const turn = mouse ? ` rotate(${facing.toFixed(0)}deg)` : '';
-        return {
-          offset: clamp((stop.at - first.at) / span, 0, 1),
-          transform: `translate(${(stop.x - ballWidth / 2).toFixed(1)}px, ${(stop.y - ballHeight / 2).toFixed(1)}px)${turn}`,
-          easing: mouse ? 'linear' : 'ease-in-out',
-        };
-      }),
-      first.at,
-      span,
-    );
+    const place = (stop: Marble['stops'][number], scale: number) =>
+      `translate(${(stop.x - ballWidth / 2).toFixed(1)}px, ${(stop.y - ballHeight / 2).toFixed(1)}px) rotate(${facing.toFixed(0)}deg) scale(${scale})`;
+    const frames = marble.stops.map((stop, index): Keyframe => {
+      const next = marble.stops[index + 1];
+      if (mouse && next) facing = heading(stop, next);
+      return { offset: clamp((stop.at - first.at) / span, 0, 1), transform: place(stop, 1), easing: mouse ? 'linear' : 'ease-in-out' };
+    });
+    // Eaten: it goes with the same movement that brought it. As a step of its own it came seconds late (see vanishAt).
+    animate(ball, [...frames, { offset: 1, transform: place(last, 0) }], first.at, span);
     animate(ball, [{ opacity: 0 }, { opacity: 1 }], first.at - 120, 140);
-    animate(
-      ball,
-      [{ visibility: 'visible' }, { visibility: 'hidden' }],
-      last.at + 10,
-      1,
-      'linear',
-      1,
-      'forwards',
-    );
   }
   for (const hippo of plan.hippos) playHippo(layer, hippo, plan.duration);
   return taken;

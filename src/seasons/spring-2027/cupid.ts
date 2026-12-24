@@ -21,10 +21,19 @@ export const CUPID_MS = 6600;
 export const ON_ARROW = 5;
 /** A cat's height for a width of one. */
 const CAT_ASPECT = 0.6;
-/** Where the bow is, from the middle of the cat: along the way it faces, and down. Both for a width of one. */
-const BOW = { x: 0.42, y: 0.13 };
+/**
+ * The tip of the arrow on the string (BOW_SVG), from the middle of the cat: along the way it faces, and down; and the length
+ * of that arrow. All for a width of one.
+ */
+export const BOW = { x: 0.55, y: 0.07, arrow: 0.25 };
 /** How far the bow is drawn before the arrow goes. */
 const DRAW_MS = 260;
+/**
+ * The cat hangs still in the air this long before and after each shot, its bow on the row it shoots along. When it went on
+ * gliding and took any row near it, arrows came out from under it (owner, 2026-12-24).
+ */
+export const STILL_BEFORE = 130;
+export const STILL_AFTER = 120;
 
 export interface CupidStop {
   at: number;
@@ -95,44 +104,51 @@ export function planCupid(stage: SceneStage, random: Random = Math.random, varia
   const plan: CupidPlan = { variant, duration: CUPID_MS, cupids: [], arrows: [], sounds: [] };
 
   const shots = (from: number, to: number, count: number) => Array.from({ length: count }, (_, index) => lerp(from, to, index / (count - 1)));
+  const lines = [...new Set(stage.tiles.map(({ y }) => Math.round(y)))];
+  /** From row to row on one side, still for a moment at each shot. */
+  const alongRows = (x: number, way: 1 | -1, times: readonly number[], from: number, to: number): CupidStop[] =>
+    times.flatMap((at, index) => {
+      const bow = lerp(from, to, index / (times.length - 1)) + cat * BOW.y;
+      const row = lines.reduce((best, line) => (Math.abs(line - bow) < Math.abs(best - bow) ? line : best), lines[0] ?? bow);
+      const y = row - cat * BOW.y;
+      return [{ at: at - STILL_BEFORE, x, y, way }, { at: at + STILL_AFTER, x, y, way }];
+    });
   if (variant === 'two-cupids') {
+    const [mine, theirs] = [shots(1000, 5000, 7), shots(1290, 5290, 7)];
     plan.cupids.push(
       {
         paint,
         width: cat,
         path: [
           { at: 0, x: near - cat, y: away, way: 1 },
-          { at: 800, x: near, y: high, way: 1 },
-          { at: 5300, x: near, y: low, way: 1 },
+          ...alongRows(near, 1, mine, high, low),
           { at: 6400, x: near - cat, y: away, way: 1 },
         ],
-        shots: shots(1000, 5000, 7),
+        shots: mine,
       },
       {
         paint: paint + 3,
         width: cat,
         path: [
           { at: 100, x: far + cat, y: away, way: -1 },
-          { at: 1000, x: far, y: low, way: -1 },
-          { at: 5400, x: far, y: high, way: -1 },
+          ...alongRows(far, -1, theirs, low, high),
           { at: 6500, x: far + cat, y: away, way: -1 },
         ],
-        shots: shots(1290, 5290, 7),
+        shots: theirs,
       },
     );
   } else {
+    const [there, back] = [shots(900, 2780, 5), shots(3700, 5500, 5)];
     plan.cupids.push({
       paint,
       width: cat,
       path: [
         { at: 0, x: near - cat, y: away, way: 1 },
-        { at: 700, x: near, y: high, way: 1 },
-        { at: 2900, x: near, y: low, way: 1 },
-        { at: 3450, x: far, y: low, way: -1 },
-        { at: 5600, x: far, y: high, way: -1 },
+        ...alongRows(near, 1, there, high, low),
+        ...alongRows(far, -1, back, low, high),
         { at: 6400, x: far + cat, y: away, way: -1 },
       ],
-      shots: [...shots(900, 2780, 6), ...shots(3700, 5500, 6)],
+      shots: [...there, ...back],
     });
   }
 
@@ -147,12 +163,10 @@ export function planCupid(stage: SceneStage, random: Random = Math.random, varia
     if (plan.cupids.some((other, index) => index !== cupid && Math.abs(cupidAt(other.path, at + 300).y - y) < tall)) continue;
     const from = x + way * cat * BOW.x;
     const line = y + cat * BOW.y;
-    // The row the arrow is on, or the nearest that has tiles left ahead of it.
+    // The row its bow is on; with no tiles left ahead there, it does not shoot.
     const ahead = (list: readonly number[]) => list.filter((tile) => !taken.has(tile) && (stage.tiles[tile]!.x - from) * way > stage.tiles[tile]!.size * 0.7);
-    const row = [...rows.entries()]
-      .filter(([, list]) => ahead(list).length > 0)
-      .sort((a, b) => Math.abs(a[0] - line) - Math.abs(b[0] - line))[0];
-    if (!row || Math.abs(row[0] - line) > tall) continue;
+    const row = [...rows.entries()].find(([at]) => Math.abs(at - line) < 1);
+    if (!row || ahead(row[1]).length === 0) continue;
     const size = stage.tiles[row[1][0]!]!.size;
     const hits = ahead(row[1])
       .map((tile) => ({ tile, roll: random() }))
@@ -248,13 +262,13 @@ function cupidElement(cupid: Cupid): HTMLElement {
   for (const each of body.querySelectorAll('.cupid-wing')) {
     animate(each, [{ rotate: '14deg' }, { rotate: '-26deg' }, { rotate: '14deg' }], 0, 330, 'ease-in-out', Math.ceil(CUPID_MS / 330));
   }
-  animate(body, [{ translate: '0 -3%' }, { translate: '0 5%' }, { translate: '0 -3%' }], 0, 990, 'ease-in-out', Math.ceil(CUPID_MS / 990));
+  animate(body, [{ translate: '0 -2%' }, { translate: '0 2%' }, { translate: '0 -2%' }], 0, 990, 'ease-in-out', Math.ceil(CUPID_MS / 990));
   return box;
 }
 
 export function playCupid(layer: HTMLElement, plan: CupidPlan, stage: SceneStage, cells: readonly HTMLElement[]): Set<HTMLElement> {
   const taken = new Set<HTMLElement>();
-  for (const { at, ms, way, y, from, to, length, tiles } of plan.arrows) {
+  for (const { cupid, at, ms, way, y, from, to, length, tiles } of plan.arrows) {
     const end = at + ms;
     for (const [place, { tile: index, at: hit, dx, dy }] of tiles.entries()) {
       const tile = stage.tiles[index];
@@ -273,9 +287,13 @@ export function playCupid(layer: HTMLElement, plan: CupidPlan, stage: SceneStage
     const arrow = fixedBox('cupid-arrow', 0, 0, length, thick);
     arrow.innerHTML = arrowSvg(length, thick);
     layer.append(arrow);
-    const spot = (tip: number) => `translate(${(tip - way * (length / 2)).toFixed(1)}px, ${y.toFixed(1)}px) scaleX(${way})`;
-    animate(arrow, [{ transform: spot(from) }, { transform: spot(to) }], at, ms);
-    animate(arrow, [{ opacity: 0 }, { opacity: 1, offset: 0.04 }, { opacity: 1, offset: 0.86 }, { opacity: 0 }], at, ms);
+    const spot = (tip: number, size: number) => `translate(${(tip - way * size * (length / 2)).toFixed(1)}px, ${y.toFixed(1)}px) scale(${(way * size).toFixed(3)}, ${size.toFixed(3)})`;
+    // It leaves as the small arrow on the string, and grows as it goes: its feathers never start behind the bow.
+    const small = plan.cupids[cupid]!.width * BOW.arrow;
+    const grown = clamp((length - small) / Math.abs(to - from), 0.01, 0.9);
+    animate(arrow, [{ transform: spot(from, small / length) }, { offset: grown, transform: spot(lerp(from, to, grown), 1) }, { transform: spot(to, 1) }], at, ms);
+    animate(arrow, [{ opacity: 0 }, { opacity: 1 }], at, 1);
+    animate(arrow, [{ opacity: 1 }, { opacity: 0 }], at + ms * 0.86, ms * 0.14, 'linear', 1, 'forwards');
   }
   for (const cupid of plan.cupids) {
     const box = cupidElement(cupid);
@@ -288,8 +306,8 @@ export function playCupid(layer: HTMLElement, plan: CupidPlan, stage: SceneStage
       cupid.path.map(({ at, x, y }, index) => ({
         offset: offset(at),
         transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`,
-        // It comes and goes with a swing, and glides past the rows at one speed, where its arrows leave from.
-        easing: index === 0 ? 'ease-out' : index === cupid.path.length - 2 ? 'ease-in' : 'linear',
+        // It comes and goes with a swing, and darts from row to row.
+        easing: index === 0 ? 'ease-out' : index === cupid.path.length - 2 ? 'ease-in' : 'ease-in-out',
       })),
       first,
       last - first,

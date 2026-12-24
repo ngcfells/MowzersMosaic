@@ -154,6 +154,11 @@
   `bd2d229` a file called `sea-art-*.js` was not kept, so Fall and Summer failed offline. `season.spec.ts` now follows the imports of all saved scripts.
 - **Hungry cats with marbles or mice** (#47, #49; owner, 2026-12-23): 15 on the board in place of 28. Each cat gets three (`MARBLES_EACH`) and three get away
   over a corner at the end (`MARBLES_OVER`), so each bite is seen.
+  **Cupid's arrows leave from the bow** (owner, 2026-12-24): the cat hangs still at each shot with its bow on the row
+  (`alongRows` in `cupid.ts`), and the arrow starts as the small one on the string and grows as it goes.
+  **Never animate `visibility`** (owner, 2026-12-24: "when the cats eat the marbles or mice, they do not disappear"): Chrome and Safari
+  applied it seconds late, though a paused animation (as in our pictures) looked right. Things go by `transform`, `opacity` or
+  `vanishAt` in `scenes.ts`; `variants.test.ts` holds it, and a browser test plays the marbles as they run.
 - **Juneteenth is a big public celebration, with cats of every color** (owner, 2026-12-23): `june-fair.ts` has the street market (#179) and the party in the
   park (#300), `june-crowd.ts` the crowd and the Juneteenth flag, which the star over the horizon (#178) has too. The cookout went to Midsummer
   (#301, `cookout.ts`) and has no words. The sea scene is fine as it is. #179 is the only number that changed its scene.
@@ -272,8 +277,12 @@
 - Puzzle packs on a phone (up to 700 px): a drop-down (`#pack-select`, seasons as its groups) in place of the row that
   scrolled sideways; wider screens keep the side list, titled "Winter holidays" and "All-year packs" (owner, 2026-12-24).
 
-- Your mosaics keeps the last 24, 50 or 100 finished boards (`galleryLimit`, Extras in Settings; 24 by default); no more
-  than 100, as the browser's storage also holds the saved game (owner, 2026-12-24).
+- Your mosaics keeps the last 24 (default), 50, 100, 500, 1000 or all finished boards (`galleryLimit`, 0 for all; Extras in
+  Settings). They live in IndexedDB (`src/game/mosaic-store.ts`), and those of older versions move over at the first use;
+  without a database the local store holds the last 100, as before (owner, 2026-12-24).
+- **Back up and restore** in Settings: one JSON file with the whole game (`src/game/backup.ts`). A new saved key that belongs
+  to the player must be added to `BACKUP_KEYS`. A restore replaces everything and reloads the page. In the Android app
+  (Capacitor) a web download does not work: it will need the Filesystem and Share plugins there, and Android's own backup.
 
 ## Google Play submission: decided so far (owner, 2026-12-22; nothing built or submitted, wait for their word)
 

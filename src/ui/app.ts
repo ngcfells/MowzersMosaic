@@ -18,12 +18,10 @@ import { oneOf } from '../game/guards';
 import {
   DEFAULT_GALLERY_LIMIT,
   GALLERY_LIMITS,
-  addGalleryEntry,
-  clearGallery,
-  loadGallery,
-  saveGallery,
   type GalleryEntry,
 } from '../game/gallery';
+import { backupName, makeBackup, putSaved, readBackup, type Backup } from '../game/backup';
+import { addMosaic, clearMosaics, countMosaics, readMosaics, replaceMosaics } from '../game/mosaic-store';
 import { findHintChoices, hintKey, pickHint, type HintText } from '../game/hint';
 import { dailyLabel, dailySeed, readSharedPuzzle, shareUrl } from '../game/share';
 import {
@@ -561,6 +559,11 @@ interface RecentEdit {
   active: boolean;
 }
 
+/** How many finished mosaics the gallery draws at a time. */
+const GALLERY_PAGE = 60;
+/** Far more than thousands of mosaics take: a bigger file is no backup. */
+const MAX_BACKUP_BYTES = 200_000_000;
+
 export class MosaicApp {
   private settings: Settings;
   private readonly audio = new AudioEngine();
@@ -871,6 +874,13 @@ export class MosaicApp {
   private readonly sharePasteOpen = byId<HTMLButtonElement>('share-paste-open');
   private readonly sharePasteStatus = byId<HTMLParagraphElement>('share-paste-status');
   private readonly galleryButton = byId<HTMLButtonElement>('gallery-button');
+  private readonly galleryMore = byId<HTMLButtonElement>('gallery-more');
+  /** The last finished board on its way to the store: the gallery and the backup wait for it. */
+  private mosaicSaving: Promise<unknown> = Promise.resolve();
+  private readonly backupStatus = byId<HTMLParagraphElement>('backup-status');
+  private readonly restoreFile = byId<HTMLInputElement>('restore-file');
+  /** True once a backup is in place and the page is about to start again: nothing may be saved over it. */
+  private restoring = false;
   private readonly galleryDescription = byId<HTMLParagraphElement>('gallery-description');
   private readonly galleryDialog = byId<HTMLDialogElement>('gallery-dialog');
   private readonly galleryList = byId<HTMLDivElement>('gallery-list');
@@ -1404,7 +1414,15 @@ export class MosaicApp {
       const id = this.packNextButton.dataset.picture;
       if (id) this.startPackPicture(this.selectedPackId, id);
     });
-    this.galleryClearButton.addEventListener('click', () => this.confirmClearGallery());
+    this.galleryClearButton.addEventListener('click', () => void this.confirmClearGallery());
+    this.galleryMore.addEventListener('click', () => void this.showMoreMosaics());
+    byId('backup-button').addEventListener('click', () => void this.saveBackup());
+    byId('restore-button').addEventListener('click', () => this.restoreFile.click());
+    this.restoreFile.addEventListener('change', () => {
+      const file = this.restoreFile.files?.[0];
+      // Emptied, so that the same file can be chosen again.
+      if (file) void this.openBackup(file).finally(() => (this.restoreFile.value = ''));
+    });
     this.undoButton.addEventListener('click', () => this.undo());
     this.redoButton.addEventListener('click', () => this.redo());
 
@@ -1429,7 +1447,9 @@ export class MosaicApp {
     this.galleryLimitSelect.addEventListener('change', () => {
       this.settings.galleryLimit = oneOf(GALLERY_LIMITS, Number(this.galleryLimitSelect.value), DEFAULT_GALLERY_LIMIT);
       saveSettings(this.settings);
-      this.announce(`Your mosaics keeps the last ${this.settings.galleryLimit} finished boards.`);
+      const limit = this.settings.galleryLimit;
+      this.announce(`Your mosaics keeps ${limit ? `the last ${limit}` : 'all'} finished boards.`);
+      if (!limit || limit > DEFAULT_GALLERY_LIMIT) this.askToKeep();
     });
     this.clueFeedbackSelect.addEventListener('change', () => {
       this.settings.clueFeedback = normalizeClueFeedback(this.clueFeedbackSelect.value);
@@ -5243,7 +5263,8 @@ export class MosaicApp {
     const label = puzzle.daily
       ? `Daily · ${puzzle.daily}`
       : `${this.boardName(puzzle)} · ${puzzle.width} × ${puzzle.height}`;
-    const entries = addGalleryEntry(loadGallery(), {
+    // The oldest go only here, with a new win: a smaller number chosen by mistake can be put back before that.
+    this.mosaicSaving = addMosaic({
       id: `${puzzle.seed}-${puzzle.generatedAt}-${puzzle.width}x${puzzle.height}`,
       label,
       difficulty: puzzle.difficulty,
@@ -5251,69 +5272,184 @@ export class MosaicApp {
       height: puzzle.height,
       clueCount,
       timeMs: Math.max(1, Math.round(timeMs)),
+      completedAt: Date.now(),
       thumbnail,
+    }, this.settings.galleryLimit).then((saved) => {
+      if (!saved) this.announce('There was no room on this device to keep this mosaic.');
     });
-    // The oldest go only here, with a new win: a smaller number chosen by mistake can be put back before that.
-    saveGallery(entries.slice(0, this.settings.galleryLimit));
     return thumbnail;
   }
 
   private openGallery(): void {
-    this.renderGallery();
     this.openDialog(this.galleryDialog, '#gallery-title');
+    void this.renderGallery();
   }
 
-  /** The finished boards that Your mosaics shows: as many as the player chose to keep, newest first. */
-  private keptMosaics(): GalleryEntry[] {
-    return loadGallery().slice(0, this.settings.galleryLimit);
+  /** How many finished boards Your mosaics shows: those the player chose to keep. */
+  private async keptMosaics(): Promise<number> {
+    await this.mosaicSaving;
+    const count = await countMosaics();
+    const limit = this.settings.galleryLimit;
+    return limit ? Math.min(count, limit) : count;
   }
 
-  private renderGallery(): void {
-    const entries = this.keptMosaics();
-    this.galleryDescription.textContent =
-      `Your last ${this.settings.galleryLimit} finished boards, newest first. After that, each new one takes the place of the oldest. ` +
-      'Choose how many to keep under Extras in Settings.';
-    const fragment = document.createDocumentFragment();
-    for (const entry of entries) {
-      const figure = document.createElement('figure');
-      figure.className = 'gallery-item';
-      const image = document.createElement('img');
-      image.className = 'gallery-image';
-      image.src = entry.thumbnail;
-      image.alt = `Finished ${entry.width} by ${entry.height} mosaic. ${entry.label}.`;
-      image.loading = 'lazy';
-      const caption = document.createElement('figcaption');
-      caption.className = 'gallery-caption';
-      const label = document.createElement('span');
-      label.className = 'gallery-label';
-      label.textContent = entry.label;
-      const time = document.createElement('span');
-      time.className = 'gallery-time';
-      time.textContent = `${entry.clueCount} ${plural(entry.clueCount, 'clue', 'clues')} · ${formatScoreTime(entry.timeMs)}`;
-      caption.append(label, time);
-      figure.append(image, caption);
-      fragment.append(figure);
-    }
-    this.galleryList.replaceChildren(fragment);
-    this.galleryEmpty.hidden = entries.length > 0;
-    if (entries.length === 0) fillQuietCats(this.galleryEmpty);
-    this.galleryClearButton.disabled = entries.length === 0;
+  private async renderGallery(): Promise<void> {
+    const limit = this.settings.galleryLimit;
+    this.galleryDescription.textContent = limit
+      ? `Your last ${limit} finished boards, newest first. After that, each new one takes the place of the oldest. ` +
+        'Choose how many to keep under Extras in Settings.'
+      : 'All the boards you have finished since you chose to keep them all, newest first. Choose how many to keep under Extras in Settings.';
+    this.galleryMore.hidden = true;
+    const total = await this.keptMosaics();
+    const entries = await readMosaics(Math.min(GALLERY_PAGE, total));
+    this.galleryList.replaceChildren(...entries.map((entry) => this.mosaicFigure(entry)));
+    this.galleryEmpty.hidden = total > 0;
+    if (total === 0) fillQuietCats(this.galleryEmpty);
+    this.galleryClearButton.disabled = total === 0;
+    this.offerMoreMosaics(total);
   }
 
-  private confirmClearGallery(): void {
-    if (loadGallery().length === 0) return;
+  private offerMoreMosaics(total: number): void {
+    const left = total - this.galleryList.childElementCount;
+    this.galleryMore.hidden = left <= 0;
+    this.galleryMore.textContent = `Show ${Math.min(GALLERY_PAGE, left)} older`;
+  }
+
+  /** The next part of a long gallery, a page at a time: a thousand pictures at once would be slow on a phone. */
+  private async showMoreMosaics(): Promise<void> {
+    this.galleryMore.disabled = true;
+    const total = await this.keptMosaics();
+    const shown = this.galleryList.childElementCount;
+    const entries = await readMosaics(Math.min(GALLERY_PAGE, total - shown), shown);
+    const figures = entries.map((entry) => this.mosaicFigure(entry));
+    this.galleryList.append(...figures);
+    this.galleryMore.disabled = false;
+    this.offerMoreMosaics(entries.length > 0 ? total : 0);
+    // The button moves down or goes away: the focus goes to the first of the new ones.
+    const first = figures[0];
+    if (!first) return;
+    first.tabIndex = -1;
+    first.focus({ preventScroll: true });
+  }
+
+  private mosaicFigure(entry: GalleryEntry): HTMLElement {
+    const figure = document.createElement('figure');
+    figure.className = 'gallery-item';
+    const image = document.createElement('img');
+    image.className = 'gallery-image';
+    image.src = entry.thumbnail;
+    image.alt = `Finished ${entry.width} by ${entry.height} mosaic. ${entry.label}.`;
+    image.loading = 'lazy';
+    const caption = document.createElement('figcaption');
+    caption.className = 'gallery-caption';
+    const label = document.createElement('span');
+    label.className = 'gallery-label';
+    label.textContent = entry.label;
+    const time = document.createElement('span');
+    time.className = 'gallery-time';
+    time.textContent = `${entry.clueCount} ${plural(entry.clueCount, 'clue', 'clues')} · ${formatScoreTime(entry.timeMs)}`;
+    caption.append(label, time);
+    figure.append(image, caption);
+    return figure;
+  }
+
+  private async confirmClearGallery(): Promise<void> {
+    if ((await this.keptMosaics()) === 0) return;
     this.galleryDialog.close();
     this.showConfirm(
       () => {
-        clearGallery();
-        this.renderGallery();
-        this.openGallery();
-        this.announce('Gallery cleared.');
+        void clearMosaics().then((cleared) => {
+          this.openGallery();
+          this.announce(cleared ? 'Gallery cleared.' : 'The gallery could not be cleared.');
+        });
       },
       'Clear your mosaics?',
       'This removes every saved mosaic on this device. Your current board stays.',
       'Clear gallery',
     );
+  }
+
+  /** Asks the browser not to clear the game away when it wants room. It may say no; nothing is lost by asking. */
+  private askToKeep(): void {
+    void navigator.storage?.persist?.().catch(() => false);
+  }
+
+  private setBackupStatus(text: string): void {
+    this.backupStatus.textContent = text;
+    if (text) this.backupStatus.scrollIntoView({ block: 'nearest' });
+  }
+
+  /** The whole game as one file: through the share sheet on an iPhone or iPad ("Save to Files"), as a download elsewhere. */
+  private async saveBackup(): Promise<void> {
+    if (!this.persistPendingShuffle()) this.persist();
+    await this.mosaicSaving;
+    const mosaics = await readMosaics();
+    const file = new File([makeBackup(mosaics)], backupName(), { type: 'application/json' });
+    const said = `${mosaics.length} finished ${plural(mosaics.length, 'mosaic', 'mosaics')}`;
+    this.askToKeep();
+    if (this.isIos && navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file] });
+        this.setBackupStatus(`Backup made, with ${said}.`);
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') {
+          this.setBackupStatus('No backup was saved.');
+          return;
+        }
+        // The share sheet would not open: the download below is left.
+      }
+    }
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(file);
+    link.download = file.name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+    this.setBackupStatus(`Backup ${file.name} is in your downloads, with ${said}.`);
+  }
+
+  private async openBackup(file: File): Promise<void> {
+    let backup: ReturnType<typeof readBackup> = null;
+    try {
+      if (file.size <= MAX_BACKUP_BYTES) backup = readBackup(await file.text());
+    } catch {
+      backup = null;
+    }
+    if (backup === 'newer') {
+      this.setBackupStatus('A newer version of the game made this backup. Press Check for updates first, then restore it.');
+      return;
+    }
+    if (!backup) {
+      this.setBackupStatus('This file is not a backup of Mowzer’s Mosaic. Nothing has changed.');
+      return;
+    }
+    const found = backup;
+    const count = found.mosaics.length;
+    this.setBackupStatus('');
+    this.showConfirm(
+      () => void this.restoreBackup(found),
+      'Restore this backup?',
+      `It is from ${found.savedAt ? dailyLabel(new Date(found.savedAt)) : 'an unknown day'}, with ${count} finished ${plural(count, 'mosaic', 'mosaics')}. ` +
+        'It takes the place of everything the game has saved on this device: your board, scores, streak, packs, mosaics and settings.',
+      'Restore',
+      'Cancel',
+    );
+  }
+
+  private async restoreBackup(backup: Backup): Promise<void> {
+    await this.mosaicSaving;
+    this.restoring = true;
+    const undo = putSaved(backup.saved);
+    if (undo && (await replaceMosaics(backup.mosaics))) {
+      window.location.reload();
+      return;
+    }
+    undo?.();
+    this.restoring = false;
+    this.setBackupStatus('There was no room on this device for the backup. Nothing has changed.');
+    this.announce('The backup could not be restored. Nothing has changed.');
   }
 
   private openPacks(): void {
@@ -5827,7 +5963,7 @@ export class MosaicApp {
   }
 
   private persist(): void {
-    if (!this.game) return;
+    if (!this.game || this.restoring) return;
     const game = this.game;
     saveGame(
       game.puzzle,
@@ -5989,7 +6125,7 @@ export class MosaicApp {
 
   private persistPendingShuffle(): boolean {
     const pending = this.pendingShufflePuzzle;
-    if (!pending) return false;
+    if (!pending || this.restoring) return false;
     saveGame(
       pending,
       new Array<CellState>(pending.width * pending.height).fill(CELL_UNKNOWN),
@@ -6086,10 +6222,12 @@ export class MosaicApp {
     if (!this.settings.statsEnabled) return;
     this.renderStats();
     this.openDialog(this.statsDialog, '#stats-title');
+    void this.mosaicSaving.then(() => countMosaics()).then((count) => this.renderStats(count));
   }
 
-  private renderStats(): void {
-    const gallery = this.keptMosaics();
+  private renderStats(saved = 0): void {
+    const limit = this.settings.galleryLimit;
+    const kept = limit ? Math.min(saved, limit) : saved;
     const days = loadDailyDays();
     const scores = loadScores();
     const streak = dailyStreak(days);
@@ -6098,7 +6236,7 @@ export class MosaicApp {
       : 0;
     const tiles = [
       // The gallery keeps only the last ones, so this is not a count of every win.
-      { value: String(gallery.length), label: `saved ${plural(gallery.length, 'mosaic', 'mosaics')} (up to ${this.settings.galleryLimit})` },
+      { value: String(kept), label: `saved ${plural(kept, 'mosaic', 'mosaics')}${limit ? ` (up to ${limit})` : ''}` },
       { value: String(days.length), label: `daily ${plural(days.length, 'mosaic', 'mosaics')} solved` },
       { value: String(streak.current), label: 'day streak now' },
       { value: String(streak.best), label: 'best streak' },

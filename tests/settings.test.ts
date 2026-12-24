@@ -118,7 +118,8 @@ describe('bookmark icon', () => {
     expect(sanitizeSettings({ bookmarkIcon: 'flag' }).bookmarkIcon).toBe('flag');
     expect(sanitizeSettings({ bookmarkIcon: 'book' }).bookmarkIcon).toBe('bookmark');
     expect(sanitizeSettings({ galleryLimit: 100 }).galleryLimit).toBe(100);
-    expect(sanitizeSettings({ galleryLimit: 1000 }).galleryLimit).toBe(24);
+    expect(sanitizeSettings({ galleryLimit: 0 }).galleryLimit).toBe(0);
+    expect(sanitizeSettings({ galleryLimit: 7 }).galleryLimit).toBe(24);
   });
 });
 

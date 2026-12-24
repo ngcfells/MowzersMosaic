@@ -691,15 +691,7 @@ function beamRider(layer: HTMLElement, ufo: UfoPlan, stop: UfoStop, rider: UfoRi
     1,
     'forwards',
   );
-  animate(
-    element,
-    [{ visibility: 'visible' }, { visibility: 'hidden' }],
-    rider.at + RIDER_RISE_MS - 60,
-    1,
-    'linear',
-    1,
-    'forwards',
-  );
+  vanishAt(element, rider.at + RIDER_RISE_MS - 60);
   for (const [index, limb] of Array.from(element.querySelectorAll('.critter-limb, .cow-legs')).entries()) {
     const swing = index % 2 === 0 ? 14 : -14;
     animate(
@@ -738,9 +730,13 @@ export function tileCopy(cell: HTMLElement, tile: SceneTile): HTMLElement {
   return wrap;
 }
 
-/** Keeps an element out of sight until its moment comes. */
-export function appearAt(element: Element, time: number): void {
-  animate(element, [{ visibility: 'hidden' }, { visibility: 'visible' }], time, 1);
+/**
+ * Takes an element out of sight at its moment. Call it after the element's other animations of opacity.
+ * Never animate `visibility`: while everything else on the screen is drawn by the graphics chip alone, Chrome and Safari
+ * may apply it seconds late, and marbles that were eaten stayed on the board (owner, 2026-12-24).
+ */
+export function vanishAt(element: Element, time: number): void {
+  animate(element, [{ opacity: 1 }, { opacity: 0 }], time, 1, 'linear', 1, 'forwards');
 }
 
 /**
@@ -1353,7 +1349,7 @@ function playUfoBattle(
         'cubic-bezier(0.2, 0.6, 0.5, 1)',
       );
       animate(shell, [{ opacity: 0 }, { opacity: 1 }], 0, 1);
-      animate(shell, [{ visibility: 'visible' }, { visibility: 'hidden' }], shot.hitAt, 1);
+      vanishAt(shell, shot.hitAt);
       burst(layer, 'ufo-flak', shot.to, 38 * scaleOf(stage), shot.hitAt, 520, [0.2, 0.9, 1.5]);
       continue;
     }
@@ -1675,7 +1671,7 @@ export function playMechScene(
         'cubic-bezier(0.4, 0, 0.8, 1)',
       );
       animate(missile, [{ opacity: 0 }, { opacity: 1 }], shot.at, 1);
-      animate(missile, [{ visibility: 'visible' }, { visibility: 'hidden' }], shot.hitAt, 1);
+      vanishAt(missile, shot.hitAt);
     }
 
     // The blast where it lands.
@@ -1710,11 +1706,11 @@ export function playMechScene(
       const reach = tile.size * (0.8 + chip * 0.3);
       const piece = fixedBox('mech-chip', tile.x, tile.y, tile.size * 0.22, tile.size * 0.22);
       layer.append(piece);
-      appearAt(piece, shot.hitAt);
       animate(
         piece,
         [
-          { transform: 'translate(0, 0) rotate(0deg)', opacity: 1 },
+          { transform: 'translate(0, 0) rotate(0deg)', opacity: 0 },
+          { opacity: 1, offset: 0.02 },
           {
             transform: `translate(${(Math.cos(angle) * reach).toFixed(1)}px, ${(Math.sin(angle) * reach + tile.size * 0.6).toFixed(1)}px) rotate(${chip * 120 + 90}deg)`,
             opacity: 0,

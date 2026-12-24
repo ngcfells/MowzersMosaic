@@ -248,6 +248,15 @@ describe('herds', () => {
   });
 });
 
+describe('things that go away', () => {
+  it('never do so by an animation of visibility, which browsers apply seconds late', () => {
+    const sources = import.meta.glob('../src/**/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+    expect(Object.keys(sources).length).toBeGreaterThan(100);
+    expect(Object.keys(sources).filter((path) => /\bvisibility: '(visible|hidden)'/.test(sources[path]!))).toEqual([]);
+    expect(Object.keys(sources).filter((path) => /\bvisibility: [a-z]+ .*\?/.test(sources[path]!))).toEqual([]);
+  });
+});
+
 describe('hippos', () => {
   it('eat each tile once, and have time to open, bite and go back between lunges', () => {
     each(SHUFFLE_VARIANTS.hippos, (variant, place, random) => {

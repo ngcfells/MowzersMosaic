@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../src/game/random';
-import { CUPID_MS, ON_ARROW, cupidAt, planCupid } from '../src/seasons/spring-2027/cupid';
+import { BOW, CUPID_MS, ON_ARROW, STILL_AFTER, STILL_BEFORE, cupidAt, planCupid } from '../src/seasons/spring-2027/cupid';
 import {
   FIRST_ROSE,
   MET_AT,
@@ -71,8 +71,13 @@ describe('Cupid’s cat', () => {
           const cat = plan.cupids[cupid]!;
           const here = cupidAt(cat.path, at);
           expect(here.way).toBe(way);
-          expect(Math.abs(from - here.x)).toBeLessThan(cat.width / 2);
-          expect(Math.abs(y - here.y)).toBeLessThanOrEqual(cat.width * 0.75);
+          // The arrow leaves from the tip of the one on the string, and the cat hangs still until it is away.
+          expect(from).toBeCloseTo(here.x + way * cat.width * BOW.x, 3);
+          expect(Math.abs(y - (here.y + cat.width * BOW.y))).toBeLessThan(1);
+          for (const time of [at - STILL_BEFORE + 1, at + STILL_AFTER - 1]) {
+            const then = cupidAt(cat.path, time);
+            expect([then.x, then.y, then.way]).toEqual([expect.closeTo(here.x, 3), expect.closeTo(here.y, 3), way]);
+          }
           for (const [index, other] of plan.cupids.entries()) {
             if (index !== cupid) expect(Math.abs(cupidAt(other.path, at + 300).y - here.y)).toBeGreaterThanOrEqual(cat.width * 0.6);
           }

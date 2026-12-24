@@ -54,7 +54,7 @@ test('settings sections start folded and open again', async ({ page }) => {
   await page.locator('#settings-button').click();
   await expect(page.locator('#settings-dialog')).toBeVisible();
   const sections = page.locator('#settings-dialog details');
-  await expect(sections).toHaveCount(6);
+  await expect(sections).toHaveCount(7);
   for (const section of await sections.all()) {
     await expect(section).not.toHaveAttribute('open', /.*/);
   }
@@ -2137,7 +2137,6 @@ test('a finished mosaic appears in the gallery at phone width', async ({ page })
 
 test('the player chooses how many finished mosaics to keep', async ({ page }) => {
   await page.addInitScript(() => {
-    if (localStorage.getItem('mosaic-plus-gallery-v1')) return;
     const thumbnail = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
     const saved = Array.from({ length: 50 }, (_, index) => ({
       id: `old-${index}`, label: `Board ${index}`, difficulty: 'small', width: 6, height: 10, clueCount: 25, timeMs: 1000, completedAt: 1000 + index, thumbnail,
@@ -2171,6 +2170,8 @@ test('the player chooses how many finished mosaics to keep', async ({ page }) =>
   await expect(items).toHaveCount(50);
   await expect(items.first()).not.toContainText('Board');
   await expect(items.last()).toContainText('Board 1');
+  // The pictures of the older version have moved to the database, which has room for all.
+  expect(await page.evaluate(() => localStorage.getItem('mosaic-plus-gallery-v1'))).toBeNull();
 });
 
 test('the screen is kept on while playing and can be allowed to turn off', async ({ page }) => {
@@ -2836,6 +2837,24 @@ const NEW_SCENES = [
   { kind: 'joust', variant: 'unseated', actor: '.is-on-capybara', caption: 'capybaras' },
   { kind: 'joust', variant: 'vacuum-tourney', actor: '.is-on-vacuum', caption: 'robot vacuums' },
 ] as const;
+
+for (const variant of ['marbles', 'kitties'] as const) {
+  test(`what the hungry cats eat is gone while they still play (${variant})`, async ({ page }) => {
+    await openGame(page);
+    await page.locator('#settings-button').click();
+    await openSettingsSection(page, 'settings-play-title');
+    await page.locator('#shuffle-effect').selectOption('hippos');
+    await page.getByRole('button', { name: 'Done' }).click();
+    await pinShuffle(page, 'hippos', variant as never);
+    await page.locator('#new-puzzle-button').click();
+    const food = page.locator('.hippo-marble, .clockwork-mouse');
+    await expect(food).toHaveCount(15, { timeout: 15_000 });
+    // As it runs, not held: a dozen are eaten one by one, and three get away once the cats are done.
+    const left = () => food.evaluateAll((all) => (all.length ? all.filter((one) => one.getBoundingClientRect().width > 1).length : 99));
+    await expect.poll(left, { timeout: 5000, intervals: [100] }).toBeLessThan(10);
+    await expect.poll(left, { timeout: 5000, intervals: [50] }).toBe(3);
+  });
+}
 
 for (const scene of NEW_SCENES) {
   test(`the ${scene.kind} scene (${scene.variant}) plays and leaves a clean board`, async ({

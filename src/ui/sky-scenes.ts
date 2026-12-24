@@ -331,12 +331,12 @@ export function playHotAirScene(
     animate(
       element,
       [
-        { visibility: 'hidden', transform: 'translate(0, 0)', easing: 'cubic-bezier(0.45, 0, 0.9, 0.6)' },
-        { visibility: 'visible', transform: 'translate(0, 0)', offset: 0.01, easing: 'cubic-bezier(0.45, 0, 0.9, 0.6)' },
-        { visibility: 'visible', transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) rotate(${spin}deg)`, offset: 0.6 },
-        { visibility: 'visible', transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) rotate(${spin}deg) scale(1.25, 0.75)`, offset: 0.68 },
-        { visibility: 'visible', opacity: 1, transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) rotate(${spin}deg)`, offset: 0.8 },
-        { visibility: 'visible', opacity: 0, transform: `translate(${dx.toFixed(1)}px, ${(dy + size).toFixed(1)}px) rotate(${spin}deg) scale(0.8)` },
+        { opacity: 0, transform: 'translate(0, 0)', easing: 'cubic-bezier(0.45, 0, 0.9, 0.6)' },
+        { opacity: 1, transform: 'translate(0, 0)', offset: 0.01, easing: 'cubic-bezier(0.45, 0, 0.9, 0.6)' },
+        { opacity: 1, transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) rotate(${spin}deg)`, offset: 0.6 },
+        { opacity: 1, transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) rotate(${spin}deg) scale(1.25, 0.75)`, offset: 0.68 },
+        { opacity: 1, transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) rotate(${spin}deg)`, offset: 0.8 },
+        { opacity: 0, transform: `translate(${dx.toFixed(1)}px, ${(dy + size).toFixed(1)}px) rotate(${spin}deg) scale(0.8)` },
       ],
       bag.at,
       BAG_FALL_MS / 0.6,
