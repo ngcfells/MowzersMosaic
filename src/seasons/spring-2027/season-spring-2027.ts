@@ -14,7 +14,7 @@ import { planCupid, playCupid } from './cupid';
 import { EASTER } from './easter-pack';
 import { playHatching, playParade } from './easter-wins';
 import { planEggs, playEggs } from './eggs';
-import { planSaga, playFourthSea, playHall, playMoon, playSaga, playTavern, playThrone, playTwoSuns } from './fourth';
+import { planSaga, playFourthSea, playHall, playMoon, playSaga, playTavern, playThrone, playTwoSuns, playUrchin } from './fourth';
 import { FOURTH } from './fourth-pack';
 import { planGold, playGold } from './gold';
 import { planPowder, playBands, playHoliSea, playPowder, playThrong } from './holi';
@@ -59,7 +59,7 @@ const spring: SeasonPiece = {
     holi: (ctx, variant) => ({ throng: playThrong, 'powder-rainbow': playBands, 'under-the-sea': playHoliSea })[variant](ctx),
     songkran: (ctx, variant) => ({ 'water-arches': playArches, 'sand-towers': playSand, 'under-the-sea': playSongkranSea })[variant](ctx),
     fourth: (ctx, variant) =>
-      ({ 'yarn-moon': playMoon, tavern: playTavern, 'two-suns': playTwoSuns, 'throne-room': playThrone, medals: playHall, 'under-the-sea': playFourthSea })[variant](ctx),
+      ({ 'yarn-moon': playMoon, tavern: playTavern, 'two-suns': playTwoSuns, 'throne-room': playThrone, medals: playHall, 'under-the-sea': playFourthSea, 'urchin-moon': playUrchin })[variant](ctx),
     cinco: (ctx, variant) => ({ puebla: playPuebla, mariachi: playMariachi, 'under-the-sea': playCincoSea })[variant](ctx),
     easter: (ctx, variant) => ({ hatching: playHatching, parade: playParade, 'under-the-sea': playEasterSea })[variant](ctx),
   },

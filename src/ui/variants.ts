@@ -80,7 +80,7 @@ export const SHUFFLE_VARIANTS = {
   /** Songkran. */
   'water-fight': ['buckets', 'elephant'],
   /** May the Fourth: some of it on land, some under the sea. */
-  'space-saga': ['laser-duel', 'paw-power', 'dark-lightning', 'star-chase', 'butler-sweep', 'cat-tree-walker'],
+  'space-saga': ['laser-duel', 'paw-power', 'dark-lightning', 'star-chase', 'butler-sweep', 'cat-tree-walker', 'eel-duel', 'manta-squadron'],
   /** Cinco de Mayo. */
   pinata: ['pinata', 'dancers'],
   /** Dragon Boat Festival. */
@@ -168,7 +168,7 @@ export const WIN_VARIANTS = {
   /** Songkran. */
   songkran: ['water-arches', 'sand-towers', 'under-the-sea'],
   /** May the Fourth. */
-  fourth: ['yarn-moon', 'tavern', 'two-suns', 'throne-room', 'medals', 'under-the-sea'],
+  fourth: ['yarn-moon', 'tavern', 'two-suns', 'throne-room', 'medals', 'under-the-sea', 'urchin-moon'],
   /** Cinco de Mayo. */
   cinco: ['puebla', 'mariachi', 'under-the-sea'],
   /** Dragon Boat Festival. */

@@ -12,7 +12,7 @@
 import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { SEA_FOLK, placeFolk, type SeaActor, type SeaFolk } from '../../ui/reef';
+import { SEA_FOLK, addSea, placeFolk, type SeaActor, type SeaFolk } from '../../ui/reef';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
 import {
   WORDS_Y, boardOf, crossingPlan, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotPlan, stand,
@@ -74,6 +74,38 @@ const walkerHtml = (): string => {
 };
 const STRIDE_MS = 1100;
 
+/** The Emperor and the princess fence with glowing eels, 1000 x 480. Each eel turns about the claw that holds it. */
+const eelDuelHtml = (): string => {
+  const folk = (who: SeaFolk, x: number): string => {
+    const { w, h } = FOURTH_ART[COSTUMES[who]];
+    return `<div class="fourth-figure" style="${artBox(x, 60, w, h, 1000, 480)}"><img class="fourth-art" src="${SEA_FOLK[who].src}" alt="" draggable="false" style="display:block;width:100%;height:100%"><div class="fourth-costume">${painted(COSTUMES[who])}</div></div>`;
+  };
+  // The claw holds an eel at (39, 19) of its 377 x 38.
+  const eel = (name: 'eel-red' | 'eel-blue', x: number, y: number): string =>
+    `<div class="fourth-eel" style="${artBox(x - 39, y - 19, 377, 38, 1000, 480)};transform-origin:10.3% 50%">${painted(name)}</div>`;
+  return `<div class="fourth-layers">${folk('grumpy', 0)}${folk('pearl', 617)}${eel('eel-red', 318, 262)}${eel('eel-blue', 662, 262)}</div>`;
+};
+
+/** A manta ray in a box of 353 x 275, its wings under its body. */
+const mantaHtml = (): string => {
+  const wing = (name: 'manta-ship-wing-far' | 'manta-ship-wing-near'): string => {
+    const { w, h, offset = [0, 0], pivot = [0, 0] } = FOURTH_ART[name];
+    return `<div class="fourth-wing" style="${artBox(offset[0], offset[1] + 86, w, h, 353, 275)};transform-origin:${((pivot[0] / w) * 100).toFixed(1)}% ${((pivot[1] / h) * 100).toFixed(1)}%">${painted(name)}</div>`;
+  };
+  return `<div class="fourth-layers">${wing('manta-ship-wing-far')}${wing('manta-ship-wing-near')}<div style="${artBox(0, 86, 353, 72, 353, 275)}">${painted('manta-ship')}</div></div>`;
+};
+/** Three mantas in a wedge, 900 x 520. */
+const wedgeHtml = (): string =>
+  `<div class="fourth-layers">${([[500, 120], [210, 0], [130, 245]] as const).map(([x, y]) => `<div class="fourth-figure" style="${artBox(x, y, 353, 275, 900, 520)}">${mantaHtml()}</div>`).join('')}</div>`;
+
+/** The wings of mantas beat slowly, seen from above: they get shorter and longer. */
+function flap(root: Element, from: number, ms: number): void {
+  for (const [index, wing] of [...root.querySelectorAll('.fourth-wing')].entries()) {
+    const beat = 1100 + Math.floor(index / 2) * 90;
+    animate(wing, [{ transform: 'scaleY(1)' }, { transform: `scaleY(0.62) rotate(${index % 2 ? 7 : -7}deg)` }, { transform: 'scaleY(1)' }], from, beat, 'ease-in-out', Math.ceil(ms / beat));
+  }
+}
+
 const beats = (count: number, first: number, step: number, name: (beat: number) => SoundCue['sound']) => ({ enterAt, exitAt }: { enterAt: number; exitAt: number }): SoundCue[] =>
   Array.from({ length: count }, (_, beat) => ({ at: lerp(enterAt, exitAt, first + beat * step), sound: name(beat) }));
 
@@ -87,6 +119,10 @@ export function planSaga(stage: SceneStage, random: Random = Math.random, varian
       return crossingPlan(stage, random, variant, { aspect: 320 / 560, widest: 0.56, ms: 3000, every: 1700 }, beats(4, 0.12, 0.2, (beat) => (beat % 2 ? 'cheep' : 'whoosh')), 0.5);
     case 'cat-tree-walker':
       return crossingPlan(stage, random, variant, { aspect: 472 / 379, widest: 0.42, ms: 3000, every: 1700 }, beats(6, 0.08, 0.15, () => 'stomp'), 0.5);
+    case 'eel-duel':
+      return crossingPlan(stage, random, variant, { aspect: 480 / 1000, widest: 0.68, ms: 3000, every: 1700 }, beats(5, 0.12, 0.17, (beat) => (beat % 2 ? 'bubble' : 'zap')), 0.5);
+    case 'manta-squadron':
+      return crossingPlan(stage, random, variant, { aspect: 520 / 900, widest: 0.66, ms: 2800, every: 1600 }, beats(4, 0.1, 0.2, (beat) => (beat % 2 ? 'pew' : 'whoosh')), 0.5);
     case 'paw-power':
       return spotPlan(stage, random, variant, { count: 9, per: 8, reach: 2.7, first: 1000, wait: 350 }, 'theremin');
     default:
@@ -133,6 +169,7 @@ export function playSaga(layer: HTMLElement, plan: SagaPlan, stage: SceneStage, 
   const size = stage.tiles[0]?.size ?? 30;
   if (passes.length > 0) {
     const taken = playHits(layer, stage, cells, variant === 'butler-sweep' ? sweptHits(plan, stage) : plan.hits, variant === 'butler-sweep' ? 'gather' : 'toss');
+    if (variant === 'eel-duel' || variant === 'manta-squadron') addSea(layer, stage.table, plan.duration, Math.random, { fish: 0, bubbles: 14, beams: 4, depth: 0.9 });
     for (const [turn, pass] of passes.entries()) {
       const span = pass.exitAt - pass.enterAt;
       const kitten = KITTENS[(plan.paint + turn) % 2]!;
@@ -149,6 +186,23 @@ export function playSaga(layer: HTMLElement, plan: SagaPlan, stage: SceneStage, 
           const far = pass.way * pass.width * 0.8;
           animate(beam, [{ opacity: 0, transform: 'none' }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.8 }, { opacity: 0, transform: `translateX(${far.toFixed(0)}px)` }], pass.enterAt + share * span, 460);
         }
+        continue;
+      }
+      if (variant === 'eel-duel') {
+        const box = passBox(layer, pass, 'fourth-eels', eelDuelHtml(), 4, 0.04);
+        const [red, blue] = box.querySelectorAll('.fourth-eel');
+        const swing = (eel: Element | undefined, look: string, turns: readonly number[]) => {
+          if (eel) animate(eel, turns.map((each) => ({ transform: `${look} rotate(${each}deg)` })), pass.enterAt, 1100, 'ease-in-out', Math.ceil(span / 1100));
+        };
+        swing(red, 'scaleX(1)', [-46, -30, -52, -34, -46]);
+        swing(blue, 'scaleX(-1)', [-34, -50, -32, -48, -34]);
+        for (const [index, one] of [...box.querySelectorAll('.fourth-figure')].entries()) animate(one, [{ transform: 'none' }, { transform: `rotate(${index ? -4 : 4}deg)` }, { transform: 'none' }], pass.enterAt, 550, 'ease-in-out', Math.ceil(span / 550));
+        continue;
+      }
+      if (variant === 'manta-squadron') {
+        const box = passBox(layer, pass, 'fourth-mantas', wedgeHtml(), 1, 0.05);
+        flap(box, pass.enterAt, span);
+        for (const [index, manta] of [...box.querySelectorAll('.fourth-figure')].entries()) animate(manta, [{ transform: 'translateY(3%)' }, { transform: 'translateY(-4%)' }, { transform: 'translateY(3%)' }], pass.enterAt, 1300 + index * 140, 'ease-in-out', 3);
         continue;
       }
       if (variant === 'cat-tree-walker') {
@@ -594,6 +648,80 @@ export function playFourthSea(ctx: CelebrationContext, random: Random = Math.ran
     },
     sounds: [{ at: 1900, sound: 'trumpet' }, { at: 2250, sound: 'trumpet' }, { at: 2600, sound: 'trumpet' }, { at: 4000, sound: 'coin' }],
   }, random);
+}
+
+/** Manta rays and a nautilus against a moon base that is a sea urchin. Its spines fly off, and what is left is a great pearl. */
+export function playUrchin(ctx: CelebrationContext, random: Random = Math.random): void {
+  openScene(ctx, 'is-fourth', MOON_MS, (scene, view, floor) => {
+    const { moon, ships } = planMoon(view, floor);
+    const room = roomUnder(floor);
+    const { x, y, size } = moon;
+    backdrop(scene, view, floor, 'bg-deep');
+    const round = (name: 'urchin-moon' | 'pearl-moon', wide: number): HTMLElement => {
+      const ball = fixedBox('season-prop fourth-moon', x, y, wide, wide);
+      ball.innerHTML = painted(name);
+      scene.append(ball);
+      return ball;
+    };
+    // The pearl lies in the urchin, a little smaller, and shines when it is free.
+    const pearl = round('pearl-moon', size * 0.95);
+    animate(pearl, [{ opacity: 0 }, { opacity: 1 }], MOON_BREAKS, 500);
+    animate(pearl, [{ transform: 'scale(0.96)' }, { transform: 'scale(1.05)' }, { transform: 'scale(0.96)' }], MOON_BREAKS, 2000, 'ease-in-out', 3);
+    const urchin = round('urchin-moon', size);
+    animate(urchin, [
+      { transform: 'scale(0.86)', opacity: 0, offset: 0 },
+      { transform: 'none', opacity: 1, offset: 0.12 },
+      { transform: 'rotate(-5deg)', opacity: 1, offset: MOON_BREAKS / MOON_MS },
+      { transform: 'scale(1.06) rotate(-2deg)', opacity: 1, offset: (MOON_BREAKS + 250) / MOON_MS },
+      { transform: 'scale(1.14) rotate(4deg)', opacity: 0, offset: (MOON_BREAKS + 1300) / MOON_MS },
+      { transform: 'scale(1.14) rotate(4deg)', opacity: 0, offset: 1 },
+    ], 0, MOON_MS);
+    const spines = 18;
+    for (let index = 0; index < spines; index += 1) {
+      const long = size * 0.24;
+      const spine = fixedBox('season-prop fourth-spine', x, y, long, (long * FOURTH_ART['urchin-spine'].h) / FOURTH_ART['urchin-spine'].w);
+      spine.innerHTML = painted('urchin-spine');
+      scene.append(spine);
+      const turn = (index / spines) * 360 + random() * 12;
+      const go = (far: number) => `rotate(${turn.toFixed(0)}deg) translateX(${far.toFixed(0)}px)`;
+      animate(spine, [{ opacity: 0, transform: go(size * 0.42) }, { opacity: 1, transform: go(size * 0.5), offset: 0.1 }, { opacity: 1, transform: go(size * (0.85 + random() * 0.4)), offset: 0.7 }, { opacity: 0, transform: go(size * 1.4) }], MOON_BREAKS + random() * 250, 2100, 'ease-out');
+    }
+
+    for (const [index, { size: wide, at, y: line }] of ships.entries()) {
+      const nautilus = index === 1;
+      const w = nautilus ? FOURTH_ART['nautilus-ship'].w : 353;
+      const h = nautilus ? FOURTH_ART['nautilus-ship'].h : 275;
+      const craft = fixedBox('season-prop fourth-ship', 0, 0, wide * (nautilus ? 0.8 : 1.1), (wide * (nautilus ? 0.8 : 1.1) * h) / w);
+      craft.innerHTML = nautilus ? painted('nautilus-ship') : mantaHtml();
+      scene.append(craft);
+      flap(craft, 0, MOON_MS);
+      const way = index % 2 === 0 ? 1 : -1;
+      const [from, to] = way === 1 ? [-wide, view.width + wide] : [view.width + wide, -wide];
+      const back = view.width / 2 + (index - 1) * wide * 1.06;
+      const home = floor - room * (nautilus ? 0.2 : 0.3);
+      const spot = (px: number, py: number, facing: number, turn: number) => `translate(${px.toFixed(0)}px, ${py.toFixed(0)}px) scaleX(${facing}) rotate(${turn}deg)`;
+      animate(craft, [{ transform: spot(from, line + room * 0.1, way, -8) }, { transform: spot(lerp(from, to, 0.5), line, way, -2), offset: 0.5 }, { transform: spot(to, line - room * 0.12, way, -12) }], at, 2500, 'ease-in-out');
+      animate(craft, [{ transform: spot(-wide * (1.2 + index), home, 1, -6) }, { transform: spot(back, home, 1, 0) }], MOON_BREAKS + 1100 + index * 150, 1700, 'ease-out', 1, 'forwards');
+      for (let shot = 0; shot < 2; shot += 1) {
+        const bolt = fixedBox('season-prop fourth-shot', x, y, size * 0.16, 5);
+        bolt.style.background = ['#7fe3ff', '#ffd9a0', '#9dffcf'][index]!;
+        scene.append(bolt);
+        const dx = -way * size * (0.95 - shot * 0.2);
+        const dy = line - y;
+        const turn = (Math.atan2(-dy, -dx) * 180) / Math.PI;
+        const move = (share: number) => `translate(${(dx * share).toFixed(0)}px, ${(dy * share).toFixed(0)}px) rotate(${turn.toFixed(0)}deg)`;
+        animate(bolt, [{ opacity: 0, transform: move(1) }, { opacity: 1, offset: 0.15 }, { opacity: 1, transform: move(0.4), offset: 0.85 }, { opacity: 0, transform: move(0.3) }], at + 850 + shot * 260, 420);
+      }
+    }
+    fall(scene, floor, random, { count: clamp(Math.round(view.width / 18), 18, 60), size: [5, 10], from: 0, to: 4500, ms: 3800, up: true }, (index) => ({ className: 'sea-bead', color: ['#ffe9a8', '#9fd8ff', '#ffffff'][index % 3]! }));
+    showWords(scene, WORDS_Y, GREETING, '', MOON_BREAKS + 900, MOON_MS - 300, 'is-fourth-words');
+    return [
+      ...ships.flatMap(({ at }): SoundCue[] => [{ at, sound: 'whoosh' }, { at: at + 850, sound: 'pew' }, { at: at + 1110, sound: 'pew' }]),
+      { at: MOON_BREAKS, sound: 'boom' } as SoundCue,
+      { at: MOON_BREAKS + 500, sound: 'bubble' } as SoundCue,
+      { at: MOON_BREAKS + 1300, sound: 'theremin' } as SoundCue,
+    ].sort((a, b) => a.at - b.at);
+  });
 }
 
 /** For the tests: every picture that a scene here draws has its box in the table. */

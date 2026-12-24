@@ -4,24 +4,24 @@
 
 Released on 2026-12-24: black cat faces, ten recorded cat sounds, clear limbs, painted hats of the sea folk, beans from off the page
 (#296), viewing platform (#278), cats that ride on a Songkran elephant (#246), What a Wonderful Day in place of Merry Christmas (it has
-sung words), **May the Fourth with twelve animations (#308 to #319)**, and the pulsing Xenia of Hanami under the sea (#294).
+sung words), **May the Fourth with all fifteen animations (#308 to #322)**, and the pulsing Xenia of Hanami under the sea (#294).
 `git log` and version.json say which build is live.
 
 **First thing after the drive: the full browser tests.** The owner asked for these releases without them ("release all when done sans
 test"). The last full run, before the elephants, May the Fourth and the Xenia, had 318 passed and 4 failed: three checks did not know a track
 that is everyday and Christmas's own (`also`), one ran out of time on a busy machine. All four checks were corrected but NOT run again
-(`season.spec.ts`, `music.spec.ts`, `features.spec.ts`). The unit tests all passed (1632). #246 and #308 to #319 were seen as still moments
+(`season.spec.ts`, `music.spec.ts`, `features.spec.ts`). The unit tests all passed (1632). #246, #294 and #308 to #322 were seen as still moments
 on phone and desktop, never moving and never heard.
 
 **Open, in this order:**
 
-1. **May the Fourth, the rest:** `eel-duel`, `manta-squadron` (new puzzle) and `urchin-moon` (win) wait for their pictures;
-   Fable went on painting (`parked/may4/art/out/REMAINING.md`). `fourth.ts` has the scenes, `fourth-art.ts` the table of the pictures, made by
-   `parked/may4/make-art.py ROOT NAMES`. New ones go to the end of the tour (`ADDED_LATER`). The painted paw banner is not
-   in a scene yet. The owner's **draft thoughts** (dogs as troopers, mantis shrimp and cuttlefish as aliens) are at the end of
+1. **May the Fourth is complete as designed.** Every picture is painted; `kitten-sit`, `paw-banner`, `angler` and `tavern-window` are not in a scene
+   (`parked/may4/art/out/report-2.txt` has ideas). `fourth-art.ts`, the table of the pictures, is made by `parked/may4/make-art.py ROOT NAMES`.
+   The owner's **draft thoughts** (dogs as troopers, mantis shrimp and cuttlefish as aliens) are at the end of
    `docs/superpowers/specs/2026-12-24-may-the-fourth-design.md`: talk them over first. Ask the owner again before a Play build has the set in it.
-2. **The Xenia may get prettier:** the second version is in; its pulse is quiet, and the painter was asked for a stronger one
-   (`parked/xenia/REMAINING.md`). A newer delivery goes in with `parked/may4/wire-xenia.py ROOT again` (pictures, sizes and `src/ui/xenia.ts`).
+2. **The Xenia (#294)** pulses stronger since the owner asked: `EXTRA` hands, `REACH` and `.xenia-dusk` in `src/ui/xenia.ts` and `spring-2027.css`.
+   Fable may have painted a version 3 with a stronger pulse of its own (`parked/xenia/REMAINING.md`). If it is better, bring it in by hand:
+   `parked/may4/wire-xenia.py ROOT again` writes `xenia.ts` anew and would drop those three.
 3. Google Play waits for the owner's word.
 
 **Where the parked work is:** the LOCAL branch `may-the-fourth` (not pushed: it has paths of this machine in it; push it nowhere public). In its folder

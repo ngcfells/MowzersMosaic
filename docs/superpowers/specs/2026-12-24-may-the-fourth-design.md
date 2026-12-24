@@ -25,8 +25,7 @@ with kitties... undersea grumpy crab as the Emperor... pearl as Princess Leia".
   `medals` (the princess in a great hall); `under-the-sea` (medals under the sea, the Emperor sulks); `urchin-moon` (mantas and
   nautiluses against a moon base that is a sea urchin, with a pearl inside).
 - **First release:** the eleven whose pictures were painted by then: five for a new puzzle (`laser-duel`, `paw-power`, `dark-lightning`,
-  `star-chase`, `butler-sweep`) and six wins (all but `urchin-moon`). `cat-tree-walker` came the same day; the other three come when
-  their pictures are painted.
+  `star-chase`, `butler-sweep`) and six wins (all but `urchin-moon`). `cat-tree-walker` and the other three came the same day.
 - **Art:** painted by Fable at the level of the crabs and the snail cat, with backgrounds, as transparent or opaque WebP.
 - **Pictures:** twelve: hooded kitten, helmet cat, Emperor crab, princess crab, snail master, yarn moon, crossed laser
   swords, robot vacuum, star fighter, walking cat tree, two suns, medal. Checked for suggestive shapes like all others.

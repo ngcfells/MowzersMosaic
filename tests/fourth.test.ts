@@ -25,7 +25,7 @@ describe('the painted cast of May the Fourth', () => {
 
 describe('the new-puzzle scenes of May the Fourth', () => {
   it('take each tile once, enough of them, and in time', () => {
-    holdsForTiles(planSaga, ['laser-duel', 'paw-power', 'dark-lightning', 'star-chase', 'butler-sweep', 'cat-tree-walker'], mulberry32);
+    holdsForTiles(planSaga, ['laser-duel', 'paw-power', 'dark-lightning', 'star-chase', 'butler-sweep', 'cat-tree-walker', 'eel-duel', 'manta-squadron'], mulberry32);
   });
 
   it('draw most tiles into the butler', () => {
