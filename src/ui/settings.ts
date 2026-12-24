@@ -246,7 +246,7 @@ export const WIN_EFFECT_LABELS: Record<WinEffect | SeasonWin, string> = {
   easter: 'Eggs and parade',
   'chinese-new-year': 'New Year lanterns',
   summer: 'Summer sunset',
-  juneteenth: 'Juneteenth star',
+  juneteenth: 'Juneteenth celebration',
   midsummer: 'Midsummer night',
   independence: 'Fourth of July',
   'cat-day': 'Cat Day',

@@ -16,7 +16,9 @@ import { planBoxes, playBoxes, playCatDaySea, playPortrait, playTower } from './
 import { CAT_DAY } from './cat-day-pack';
 import { planRockets, playJulySea, playLiberty, playPorch, playRockets } from './independence';
 import { INDEPENDENCE } from './independence-pack';
-import { planSecondLine, playCookout, playHorizon, playJuneSea, playSecondLine } from './juneteenth';
+import { playCookout } from './cookout';
+import { playMarket, playParty } from './june-fair';
+import { planSecondLine, playHorizon, playJuneSea, playSecondLine } from './juneteenth';
 import { JUNETEENTH } from './juneteenth-pack';
 import { planMaypole, playBonfire, playMaypole, playMidnightSun, playMidsummerSea } from './midsummer';
 import { MIDSUMMER } from './midsummer-pack';
@@ -39,8 +41,8 @@ const summer: SeasonPiece = {
     tanabata: (ctx, variant) => ({ 'two-stars': playMeeting, bamboo: playBamboo, 'under-the-sea': playTanabataSea })[variant](ctx),
     obon: (ctx, variant) => ({ river: playObonRiver, 'bon-dance': playDance, 'under-the-sea': playObonSea })[variant](ctx),
     summer: (ctx, variant) => ({ sunset: playSunset, 'under-the-sea': playBeachSea })[variant](ctx),
-    juneteenth: (ctx, variant) => ({ horizon: playHorizon, cookout: playCookout, 'under-the-sea': playJuneSea })[variant](ctx),
-    midsummer: (ctx, variant) => ({ 'midnight-sun': playMidnightSun, bonfire: playBonfire, 'under-the-sea': playMidsummerSea })[variant](ctx),
+    juneteenth: (ctx, variant) => ({ horizon: playHorizon, market: playMarket, 'park-party': playParty, 'under-the-sea': playJuneSea })[variant](ctx),
+    midsummer: (ctx, variant) => ({ 'midnight-sun': playMidnightSun, bonfire: playBonfire, cookout: playCookout, 'under-the-sea': playMidsummerSea })[variant](ctx),
     independence: (ctx, variant) => ({ liberty: playLiberty, porch: playPorch, 'under-the-sea': playJulySea })[variant](ctx),
     'cat-day': (ctx, variant) => ({ tower: playTower, portrait: playPortrait, 'under-the-sea': playCatDaySea })[variant](ctx),
   },

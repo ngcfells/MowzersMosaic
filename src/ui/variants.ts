@@ -136,9 +136,9 @@ export const WIN_VARIANTS = {
   /** Summer. */
   summer: ['sunset', 'under-the-sea'],
   /** Juneteenth. */
-  juneteenth: ['horizon', 'cookout', 'under-the-sea'],
+  juneteenth: ['horizon', 'market', 'park-party', 'under-the-sea'],
   /** Midsummer. */
-  midsummer: ['midnight-sun', 'bonfire', 'under-the-sea'],
+  midsummer: ['midnight-sun', 'bonfire', 'cookout', 'under-the-sea'],
   /** Independence Day. */
   independence: ['liberty', 'porch', 'under-the-sea'],
   /** International Cat Day. */

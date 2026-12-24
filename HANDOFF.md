@@ -138,6 +138,9 @@
   `bd2d229` a file called `sea-art-*.js` was not kept, so Fall and Summer failed offline. `season.spec.ts` now follows the imports of all saved scripts.
 - **Hungry cats with marbles or mice** (#47, #49; owner, 2026-12-23): 15 on the board in place of 28. Each cat gets three (`MARBLES_EACH`) and three get away
   over a corner at the end (`MARBLES_OVER`), so each bite is seen.
+- **Juneteenth is a big public celebration, with cats of every color** (owner, 2026-12-23): `june-fair.ts` has the street market (#179) and the party in the
+  park (#300), `june-crowd.ts` the crowd and the Juneteenth flag, which the star over the horizon (#178) has too. The cookout went to Midsummer
+  (#301, `cookout.ts`) and has no words. The sea scene is fine as it is. #179 is the only number that changed its scene.
 - **Settled by the owner on 2026-12-23:** under the sea Setsubun keeps the horned cowfish and Obon the moon jellies. The Opus music plays fine on the
   owner's iPhone. Nothing is open for Fable. Google Play still waits for the owner's word.
 - **Every sea scene is painted now** (Fable, 2026-12-23): plants, flowers, food and lanterns became animals of the sea; what people made and what IS

@@ -119,6 +119,32 @@
   border-radius: 2px;
 }
 
+.season-scene.is-june-market {
+  background: linear-gradient(#8fd0f2, #d6eefb 55%, #cfe9c4 56%, #a9d59a);
+}
+
+.season-scene.is-june-party {
+  background: linear-gradient(#5fb4ea, #cfeafb 62%, #e9f6e2);
+}
+
+.june-street {
+  background: linear-gradient(#e9d6b4, #d9bd92);
+  border-top: 3px solid #b9986a;
+}
+
+.june-lawn {
+  background: linear-gradient(#79bd62, #4f9a48);
+  border-top: 3px solid #3d7f3a;
+}
+
+.june-wave {
+  transform-origin: 46px 36px;
+}
+
+.june-pennant {
+  transform-origin: 0 0;
+}
+
 .season-scene.is-cookout {
   background: linear-gradient(#20264f, #6b3f6b 55%, #e08a5a);
 }

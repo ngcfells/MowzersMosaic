@@ -3,7 +3,9 @@ import { mulberry32 } from '../src/game/random';
 import { planBeach, planSunset } from '../src/seasons/summer/beach';
 import { planBoxes, planPortrait, planTower } from '../src/seasons/summer/cat-day';
 import { planLiberty, planPorch, planRockets } from '../src/seasons/summer/independence';
-import { bandSvg, planCookout, planHorizon, planSecondLine } from '../src/seasons/summer/juneteenth';
+import { planCookout } from '../src/seasons/summer/cookout';
+import { MARKET_MS, planMarket, planParty } from '../src/seasons/summer/june-fair';
+import { bandSvg, planHorizon, planSecondLine } from '../src/seasons/summer/juneteenth';
 import { planBonfire, planMaypole, planMidnight } from '../src/seasons/summer/midsummer';
 import { CAT_FACES } from '../src/ui/pets';
 import { PAGES, STAGES, UNDER_WORDS, holdsForTiles } from './scene-stages';
@@ -68,9 +70,26 @@ describe('the wins of Summer', () => {
       expect(sunset.sun.to).toBeGreaterThan(sunset.sun.from);
       inside(sunset.cat.x, sunset.cat.height * 0.8);
 
-      const { star, cats: watchers } = planHorizon(view, floor);
+      const { star, crowd: watchers } = planHorizon(view, floor);
       expect(star.y - star.size / 2, label).toBeGreaterThanOrEqual(UNDER_WORDS);
-      for (const cat of watchers) inside(cat.x, cat.height * 0.8);
+      // The town is there, from one side of the page to the other, and nobody hides the star.
+      for (const row of watchers) {
+        expect(row.xs.length, label).toBeGreaterThanOrEqual(5);
+        expect(row.foot - row.height * 1.1, label).toBeGreaterThan(star.y);
+      }
+      const market = planMarket(view, floor);
+      expect(market.stalls.length, label).toBeGreaterThanOrEqual(2);
+      for (const stall of market.stalls) {
+        inside(stall.x, stall.width);
+        expect(stall.foot - (stall.width * 112) / 120, label).toBeGreaterThanOrEqual(UNDER_WORDS - 2);
+      }
+      expect(market.shoppers.length + market.lookers.xs.length + market.stalls.length, label).toBeGreaterThanOrEqual(10);
+      for (const { at, ms } of market.shoppers) expect(at + ms).toBeLessThan(MARKET_MS + 1200);
+      const party = planParty(view, floor);
+      expect(party.crowd.flatMap(({ xs }) => xs).length, label).toBeGreaterThanOrEqual(15);
+      inside(party.stage.x, party.stage.width);
+      // The band is seen over the heads.
+      expect(party.crowd[0]!.foot - party.crowd[0]!.height * 0.75, label).toBeGreaterThan(party.stage.foot - party.stage.width * 0.42);
       const cookout = planCookout(view, floor);
       expect(cookout.lights.y, label).toBeGreaterThanOrEqual(UNDER_WORDS);
       for (const cat of cookout.cats) {
