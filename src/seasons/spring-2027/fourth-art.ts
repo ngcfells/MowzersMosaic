@@ -86,6 +86,11 @@ const share = (value: number, of: number): string => `${((value / of) * 100).toF
 export const artBox = (x: number, y: number, w: number, h: number, wide: number, tall: number): string =>
   `position:absolute;left:${share(x, wide)};top:${share(y, tall)};width:${share(w, wide)};height:${share(h, tall)}`;
 
+/** What of a body lies over its arms: they come out from under the cape. In the pixels of the body. */
+const COVERS: Partial<Record<FourthArt, readonly (readonly [number, number])[]>> = {
+  'cat-helmet': [[163, 192], [307, 192], [307, 432], [150, 432]],
+};
+
 /** A figure with its arms on, and the beam of its laser pointer if it is lit. */
 export function armed(name: FourthArt, lit = false): string {
   const body = FOURTH_ART[name];
@@ -95,10 +100,11 @@ export function armed(name: FourthArt, lit = false): string {
   const [left, top] = arms.offset ?? [0, 0];
   const [px, py] = arms.pivot ?? [0, 0];
   const { beam } = arms;
+  const cover = COVERS[name];
   const light = lit && beam
     ? `<div class="fourth-beam" style="${artBox(beam.from[0], beam.from[1] - 5, BEAM, 10, arms.w, arms.h)};--beam:${beam.color};transform:rotate(${beam.angle}deg)"></div>`
     : '';
-  return `<div class="fourth-layers">${painted(name)}<div class="fourth-arm" style="${artBox(left, top, arms.w, arms.h, body.w, body.h)};transform-origin:${share(px, arms.w)} ${share(py, arms.h)}">${light}${painted(own)}</div></div>`;
+  return `<div class="fourth-layers">${painted(name)}<div class="fourth-arm" style="${artBox(left, top, arms.w, arms.h, body.w, body.h)};transform-origin:${share(px, arms.w)} ${share(py, arms.h)}">${light}${painted(own)}</div>${cover ? painted(name, `position:absolute;inset:0;clip-path:polygon(${cover.map(([x, y]) => `${share(x, body.w)} ${share(y, body.h)}`).join(',')})`) : ''}</div>`;
 }
 
 export interface Placed {

@@ -526,8 +526,9 @@ export function playThrone(ctx: CelebrationContext): void {
     riseUp(dark, 500, 700);
     // On a narrow page it stands before the Emperor, and its beam with it.
     dark.style.zIndex = '7';
-    // The beam stands nearly upright, clear of the Emperor's face.
-    swingArms(dark, 0, THRONE_MS, 3000, [27, 33, 27]);
+    // A short beam stays clear of the Emperor's face.
+    for (const beam of dark.querySelectorAll<HTMLElement>('.fourth-beam')) beam.style.width = `${(parseFloat(beam.style.width) * 0.62).toFixed(1)}%`;
+    swingArms(dark, 0, THRONE_MS, 3000, [3, 8, 3]);
     const small = figure(scene, 'kitten-bat', kitten.x, foot, kitten.height, { arms: true });
     riseUp(small, 900, 600);
     // He crackles as grandly as he can, and the kitten only wants to catch the sparks.
