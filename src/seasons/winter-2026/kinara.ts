@@ -1,13 +1,13 @@
 /**
  * Kwanzaa's win effect: the kinara stands on the win sheet and its seven candles are lit one by one, as on the seven
- * days, each with the name of its principle. It is shown with respect: no cat comes to it and nothing touches it.
+ * days. No words (owner, 2026-12-24). It is shown with respect: no cat comes to it and nothing touches it.
  *
  * The black candle, Umoja, is in the middle and is lit first. The three red ones are on its left and the three green
  * ones on its right. In the order of the principles red and green take turns, from the middle outwards.
  */
 import type { SoundCue } from '../../audio/engine';
 import { clamp } from '../../math';
-import { animate, fixedBox, lightFlame, showWords, whenSheetOpens } from '../../ui/scenes';
+import { animate, fixedBox, lightFlame, whenSheetOpens } from '../../ui/scenes';
 import type { Size } from '../../ui/sweep';
 
 export interface Candle {
@@ -37,9 +37,6 @@ const FADE_MS = 700;
 
 /** The drawing: 260 x 190, with the flames' room at the top. */
 const DRAWING = { width: 260, height: 190 };
-const FLAME_Y = 40;
-/** The words take this much height above the flames. */
-const WORDS = 54;
 
 export interface KinaraPlan {
   x: number;
@@ -47,17 +44,13 @@ export interface KinaraPlan {
   top: number;
   width: number;
   height: number;
-  /** The middle of the words, above the flames. */
-  wordsY: number;
 }
 
 /** `floor` is the top of the win sheet, which it stands on. */
 export function planKinara(view: Size, floor: number): KinaraPlan {
-  const room = floor - WORDS - 8;
-  const height = clamp(Math.min(room, (view.width * 0.86 * DRAWING.height) / DRAWING.width), 90, 300);
+  const height = clamp(Math.min(floor - 12, (view.width * 0.86 * DRAWING.height) / DRAWING.width), 90, 300);
   const width = (height * DRAWING.width) / DRAWING.height;
-  const top = Math.max(WORDS + 4, floor - height);
-  return { x: view.width / 2, top, width, height, wordsY: Math.max(WORDS / 2 + 2, top + (height * FLAME_Y) / DRAWING.height - height * 0.17 - WORDS / 2) };
+  return { x: view.width / 2, top: floor - height, width, height };
 }
 
 export function kinaraSounds(): SoundCue[] {
@@ -114,12 +107,11 @@ export function playKinara(layer: HTMLElement, view: Size, sound: (name: SoundCu
     const lit = CANDLES.length * LIGHT_EVERY;
     animate(glow, [{ opacity: 0 }, { opacity: 1 }], FIRST_LIGHT, lit, 'ease-in');
 
-    for (const [index, { principle, meaning, place }] of CANDLES.entries()) {
+    for (const [index, { place }] of CANDLES.entries()) {
       const at = FIRST_LIGHT + index * LIGHT_EVERY;
       const flame = fixedBox('season-flame', plan.x + (candleX(place) - 130) * unit, plan.top + (candleFoot(place) - 80) * unit, 17 * unit, 29 * unit);
       group.append(flame);
       lightFlame(flame, at, KINARA_MS, index);
-      showWords(group, plan.wordsY, principle, meaning, at, at + LIGHT_EVERY);
       window.setTimeout(() => {
         if (group.isConnected) sound('candle');
       }, at);

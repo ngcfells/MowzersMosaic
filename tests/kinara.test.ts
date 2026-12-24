@@ -30,15 +30,14 @@ describe('the kinara', () => {
     expect(KINARA_MS - (FIRST_LIGHT + 7 * LIGHT_EVERY)).toBeGreaterThanOrEqual(2000);
   });
 
-  it('stands on the win sheet, whole, with its words above the flames', () => {
+  it('stands on the win sheet, whole', () => {
     for (const [width, height, floor] of [[320, 640, 300], [390, 844, 420], [844, 390, 180], [1366, 768, 380], [1366, 768, 200]] as const) {
       const plan = planKinara({ width, height }, floor);
       const label = `${width}x${height}, sheet at ${floor}`;
       expect(plan.x - plan.width / 2, label).toBeGreaterThanOrEqual(0);
       expect(plan.x + plan.width / 2, label).toBeLessThanOrEqual(width);
       expect(plan.top + plan.height, label).toBeCloseTo(floor, 5);
-      expect(plan.wordsY, label).toBeGreaterThanOrEqual(27);
-      expect(plan.wordsY + 27, label).toBeLessThanOrEqual(plan.top + plan.height * 0.25);
+      expect(plan.top, label).toBeGreaterThanOrEqual(0);
     }
   });
 });

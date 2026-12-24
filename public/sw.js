@@ -50,6 +50,7 @@ const SHELL = [
   'sprites/fish-6.webp',
   'sprites/sea/anemone-plume.webp',
   'sprites/sea/anemone-tube-tall.webp',
+  'sprites/sea/ball-beach.webp',
   'sprites/sea/bead-ring.webp',
   'sprites/sea/bean.webp',
   'sprites/sea/bean-box.webp',

@@ -5,6 +5,7 @@
  */
 
 import { svgNumberFine as n } from '../math';
+import { lineOn } from './cat-looks';
 import { mixHex } from './contrast';
 
 const INK = '#2b2420';
@@ -46,10 +47,13 @@ export function dogCoat(paint: number): FaceCoat {
   return DOG_FACES[((paint % DOG_FACES.length) + DOG_FACES.length) % DOG_FACES.length]!;
 }
 
+/** Whiskers have the color of the outline, and are pale on a black cat. */
+export const whisker = (coat: FaceCoat): string => (lineOn(coat.fur) === lineOn('#000000') ? lineOn(coat.fur) : coat.line);
 
 /**
  * A cat's face looking at us, centred on (cx, cy) with head radius r: pointed ears, eyes,
- * a pink nose and whiskers. `mood` 'scared' gives wide eyes and an open mouth, 'happy'
+ * a pink nose and whiskers. Closed eyes, mouth and whiskers are pale on dark fur (`lineOn`), or a black cat has no face
+ * (owner, 2026-12-24); the mouth goes by the muzzle, so the tuxedo's stays dark on its white one. `mood` 'scared' gives wide eyes and an open mouth, 'happy'
  * closed, smiling eyes. `ears` 'flat' lays the ears out sideways and back, as a cat does at a
  * noise it does not like.
  */
@@ -72,7 +76,7 @@ export function catFace(
   const eyeY = -0.05;
   const eyes =
     mood === 'happy'
-      ? `<path d="M${p(-0.52, eyeY + 0.05)} Q${p(-0.34, eyeY - 0.18)} ${p(-0.16, eyeY + 0.05)} M${p(0.16, eyeY + 0.05)} Q${p(0.34, eyeY - 0.18)} ${p(0.52, eyeY + 0.05)}" fill="none" stroke="${INK}" stroke-width="${n(r * 0.11)}" stroke-linecap="round"/>`
+      ? `<path d="M${p(-0.52, eyeY + 0.05)} Q${p(-0.34, eyeY - 0.18)} ${p(-0.16, eyeY + 0.05)} M${p(0.16, eyeY + 0.05)} Q${p(0.34, eyeY - 0.18)} ${p(0.52, eyeY + 0.05)}" fill="none" stroke="${lineOn(coat.fur)}" stroke-width="${n(r * 0.11)}" stroke-linecap="round"/>`
       : mood === 'scared'
         ? `<circle cx="${n(cx - r * 0.36)}" cy="${n(cy + r * eyeY)}" r="${n(r * 0.24)}" fill="#fffbe8" stroke="${INK}" stroke-width="${n(r * 0.06)}"/>` +
           `<circle cx="${n(cx + r * 0.36)}" cy="${n(cy + r * eyeY)}" r="${n(r * 0.24)}" fill="#fffbe8" stroke="${INK}" stroke-width="${n(r * 0.06)}"/>` +
@@ -85,8 +89,8 @@ export function catFace(
   const mouth =
     mood === 'scared'
       ? `<ellipse cx="${n(cx)}" cy="${n(cy + r * 0.52)}" rx="${n(r * 0.14)}" ry="${n(r * 0.17)}" fill="#7a2320"/>`
-      : `<path d="M${p(-0.18, 0.42)} Q${p(-0.09, 0.52)} ${p(0, 0.4)} Q${p(0.09, 0.52)} ${p(0.18, 0.42)}" fill="none" stroke="${INK}" stroke-width="${n(r * 0.07)}" stroke-linecap="round"/>`;
-  const whiskers = `<path d="M${p(-0.3, 0.3)} L${p(-1.15, 0.18)} M${p(-0.3, 0.38)} L${p(-1.1, 0.46)} M${p(0.3, 0.3)} L${p(1.15, 0.18)} M${p(0.3, 0.38)} L${p(1.1, 0.46)}" stroke="${coat.line}" stroke-width="${n(r * 0.05)}" stroke-linecap="round" opacity="0.8"/>`;
+      : `<path d="M${p(-0.18, 0.42)} Q${p(-0.09, 0.52)} ${p(0, 0.4)} Q${p(0.09, 0.52)} ${p(0.18, 0.42)}" fill="none" stroke="${lineOn(coat.muzzle ?? coat.fur)}" stroke-width="${n(r * 0.07)}" stroke-linecap="round"/>`;
+  const whiskers = `<path d="M${p(-0.3, 0.3)} L${p(-1.15, 0.18)} M${p(-0.3, 0.38)} L${p(-1.1, 0.46)} M${p(0.3, 0.3)} L${p(1.15, 0.18)} M${p(0.3, 0.38)} L${p(1.1, 0.46)}" stroke="${whisker(coat)}" stroke-width="${n(r * 0.05)}" stroke-linecap="round" opacity="0.8"/>`;
   const muzzle = coat.muzzle
     ? `<ellipse cx="${n(cx)}" cy="${n(cy + r * 0.38)}" rx="${n(r * 0.48)}" ry="${n(r * 0.36)}" fill="${coat.muzzle}"/>`
     : '';
@@ -370,7 +374,9 @@ export function catTopSvg(paint: number): string {
     '<path d="M35 76 L35 42 C35 29 65 29 65 42 L65 76 Z" fill="#f08a9b"/>' +
     `<path d="M29 28 L33 13 L39 23 Z M61 23 L67 13 L71 28 Z" fill="#fffdf2" stroke="${coat.line}" stroke-width="1.4" stroke-linejoin="round"/>` +
     '<g class="hippo-snout">' +
-    `<path d="M26 25 L-6 14 M25 31 L-9 29 M26 37 L-6 43 M74 25 L106 14 M75 31 L109 29 M74 37 L106 43" stroke="${coat.line}" stroke-width="1.6" stroke-linecap="round"/>` +
+    `<path d="M26 25 L-6 14 M25 31 L-9 29 M26 37 L-6 43 M74 25 L106 14 M75 31 L109 29 M74 37 L106 43" stroke="${coat.line}" stroke-width="${whisker(coat) === coat.line ? 1.6 : 3}" stroke-linecap="round"/>` +
+    // A black cat's are pale, with a dark edge: they lie over dark tiles and light ones.
+    (whisker(coat) === coat.line ? '' : `<path d="M26 25 L-6 14 M25 31 L-9 29 M26 37 L-6 43 M74 25 L106 14 M75 31 L109 29 M74 37 L106 43" stroke="${whisker(coat)}" stroke-width="1.5" stroke-linecap="round"/>`) +
     `<path d="M11 86 L13 44 C14 18 32 6 50 6 C68 6 86 18 87 44 L89 86 Z" fill="${coat.fur}" ${stroke}/>` +
     `<ellipse cx="37" cy="27" rx="15" ry="14" fill="${pale}"/><ellipse cx="63" cy="27" rx="15" ry="14" fill="${pale}"/>` +
     `<path d="M41 10 C44 6 56 6 59 10 L50 20 Z" fill="#e88a93" stroke="${coat.line}" stroke-width="1.6" stroke-linejoin="round"/>` +

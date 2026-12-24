@@ -6,7 +6,7 @@
 
 import { svgNumberFine as n } from '../math';
 import { relativeLuminance } from './contrast';
-import type { FaceCoat } from './pets';
+import { whisker, type FaceCoat } from './pets';
 
 const INK = '#2b2420';
 const PALE = '#ece5d8';
@@ -57,7 +57,7 @@ export function catLookFace(cx: number, cy: number, r: number, coat: FaceCoat, l
     happy: `<path d="${smile}" ${fine(coat.muzzle ?? coat.fur, 0.08)}/>`,
     worried: `<path d="M${p(-0.16, 0.54)} Q${p(0, 0.42)} ${p(0.16, 0.54)}" ${fine(coat.muzzle ?? coat.fur, 0.08)}/>`,
   };
-  const whiskers = `<path d="M${p(-0.3, 0.3)} L${p(-1.15, 0.18)} M${p(-0.3, 0.38)} L${p(-1.1, 0.46)} M${p(0.3, 0.3)} L${p(1.15, 0.18)} M${p(0.3, 0.38)} L${p(1.1, 0.46)}" stroke="${coat.line}" stroke-width="${n(r * 0.05)}" stroke-linecap="round" opacity="0.8"/>`;
+  const whiskers = `<path d="M${p(-0.3, 0.3)} L${p(-1.15, 0.18)} M${p(-0.3, 0.38)} L${p(-1.1, 0.46)} M${p(0.3, 0.3)} L${p(1.15, 0.18)} M${p(0.3, 0.38)} L${p(1.1, 0.46)}" stroke="${whisker(coat)}" stroke-width="${n(r * 0.05)}" stroke-linecap="round" opacity="0.8"/>`;
   return (
     `<g class="pet-cat-face" data-look="${look}">${ear(-1)}${ear(1)}` +
     `<ellipse cx="${n(cx)}" cy="${n(cy)}" rx="${n(r)}" ry="${n(r * 0.9)}" fill="${coat.fur}" ${stroke}/>` +

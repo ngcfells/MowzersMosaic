@@ -14,6 +14,7 @@ import type { Size } from './sweep';
 const SIZES = {
   'anemone-plume': [164, 297],
   'anemone-tube-tall': [217, 294],
+  'ball-beach': [220, 220],
   'bead-ring': [140, 249],
   bean: [35, 28],
   'bean-box': [210, 147],

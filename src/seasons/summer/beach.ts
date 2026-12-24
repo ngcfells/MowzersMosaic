@@ -11,7 +11,7 @@ import type { CelebrationContext } from '../../ui/celebrations';
 import { claimNearest } from '../../ui/flight';
 import { CAT_FACES, catArm, catCoat, sitShoulder } from '../../ui/pets';
 import { animate, fixedBox, showWords, tileCopy, type SceneStage } from '../../ui/scenes';
-import { hangLanterns } from '../../ui/sea-art';
+import { hangLanterns, seaArt } from '../../ui/sea-art';
 import {
   GOING_MS, MOST_TILES, PLAN_MS, SITTING, WORDS_Y, boardOf, byTime, dressedCat, openScene, playHits, playUnderSea, riseUp, roomUnder, stand, svg,
   type Random, type ScenePlan,
@@ -294,7 +294,7 @@ export function playBeachSea(ctx: CelebrationContext, random: Random = Math.rand
       ], 0.01);
       const size = clamp(room * 0.17, 24, 70);
       const ball = fixedBox('sea-ball', 0, 0, size, size);
-      ball.innerHTML = BALL;
+      ball.innerHTML = seaArt('ball-beach');
       scene.append(ball);
       const spots = cast.map(({ path }) => path[Math.floor(path.length / 2)]!.x).sort((a, b) => a - b);
       const high = floor - Math.min(room * 0.72, cast[0]!.width * 1.75);

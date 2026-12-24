@@ -127,7 +127,7 @@
   the log, so all four feet show. The cats at the cookout (#179) stand behind the table and higher, so the food hides no face.
 - **Holidays of faith end without words** (owner, 2026-12-23: who knows it sees it, and nobody else is bothered; Christmas never had any): Hanukkah,
   Kwanzaa, Ramadan, Eid, Easter, Saint Lucia, Diwali, Obon, Loy Krathong, Songkran, Yule, Día de los Muertos, Holi, Nowruz and Setsubun. The
-  others keep their greeting. What is part of a scene stays: the seven principles of the kinara, "Gimel: take all!".
+  others keep their greeting. The names of the principles over the kinara went on 2026-12-24. "Gimel: take all!" stays.
 - **No ordinary cats under water** (owner, 2026-12-23): the snail cat, a cat-faced fish and their like only. In #195 the snail cat has the box.
   `tests/season-rules.test.ts` holds both rules.
 - **The cats of Nowruz leap over the fire** (#235, owner, 2026-12-23): `leapingCat` and `leapsOf` in `nowruz.ts`. They run, duck, fly over it stretched out

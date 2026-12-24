@@ -183,9 +183,9 @@ for (const [kept, name, color, actor] of HOLIDAYS) {
   });
 }
 
-// The holidays of a faith greet nobody with words (owner, 2026-12-23); the seven candles still say what each is for.
+// The holidays of a faith greet nobody with words (owner, 2026-12-23), and neither do the seven candles (2026-12-24).
 const QUIET_WINS = [
-  ['kwanzaa', 'Kwanzaa', 'seven-candles', 7, ['Umoja', 'Kujichagulia', 'Ujima', 'Ujamaa', 'Nia', 'Kuumba', 'Imani']],
+  ['kwanzaa', 'Kwanzaa', 'seven-candles', 7, []],
   // The helper candle has a flame of its own.
   ['hanukkah', 'Hanukkah', 'menorah', 9, []],
   // Lanterns, whose flames are part of them.
