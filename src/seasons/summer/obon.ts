@@ -11,7 +11,7 @@ import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES } from '../../ui/pets';
 import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
 import { hangLanterns } from '../../ui/sea-art';
-import {
+import { BEARING, waving,
   SITTING, crossingPlan, dressedCat, openScene, passBox, playHits, playRiver, playUnderSea, riseUp, roomUnder, stand, svg,
   type Random, type ScenePlan,
 } from '../../ui/season-kit';
@@ -45,16 +45,16 @@ const robe = (index: number): string => {
   const [cloth, sash] = ROBES[index % 4]!;
   return `<g stroke="#1b1630" stroke-width="1.3" stroke-linejoin="round"><path d="M14 31 C8 40 6 52 8 61 H42 C44 52 42 40 36 31 L25 42 Z" fill="${cloth}"/><path d="M14 31 L25 43 L36 31" fill="none" stroke="#fff6e6" stroke-width="2.6"/><path d="M9 45 C18 49 32 49 41 45 L42 51 C32 55 18 55 8 51 Z" fill="${sash}"/></g><g fill="#fff6e6"><circle cx="14" cy="57" r="1.7"/><circle cx="25" cy="58.5" r="1.7"/><circle cx="36" cy="57" r="1.7"/></g>`;
 };
-/** The dancer: robe, and a round fan in one raised paw. That arm and the fan are the group `dance-fan`, which turns at the shoulder. */
+/** The dancer: robe, one paw in the air, and a round fan in the other. That arm and the fan are the group `dance-fan`, which turns at the shoulder. */
 const dancer = (paint: number, index: number): string => {
   const shoulder = sitShoulder(1);
   const fan = `<path d="M40.6 34 L48 22" stroke="#6b431c" stroke-width="2.4" stroke-linecap="round"/><circle cx="51" cy="14" r="10" fill="${['#ffffff', '#ffe3a0', '#ffd3e0', '#d3ecff'][index % 4]!}" stroke="#6b431c" stroke-width="1.6"/><path d="M46 12 C49 9 53 9 56 12 M46 17 C49 14 53 14 56 17" fill="none" stroke="#e0566b" stroke-width="1.7"/>`;
   return dressedCat(
     paint,
-    `${robe(index)}<g class="dance-fan" style="transform-origin:${shoulder[0]}px ${shoulder[1]}px">${catHold(catCoat(paint), fan, [[1, [43, 30.4], [42.6, 40]]], robeSleeve(index))}</g>`,
+    `${robe(index)}${waving(catCoat(paint), robeSleeve(index))}<g class="dance-fan" style="transform-origin:${shoulder[0]}px ${shoulder[1]}px">${catHold(catCoat(paint), fan, [[1, [43, 30.4], [42.6, 40]]], robeSleeve(index))}</g>`,
     'happy',
     'up',
-    { front: 'left' },
+    BEARING,
   );
 };
 

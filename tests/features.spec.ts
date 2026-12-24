@@ -1,4 +1,4 @@
-import { MUSIC_TRACKS } from '../src/audio/music';
+import { EVERYDAY_TRACK_IDS, holidayTrackIds, MUSIC_TRACKS } from '../src/audio/music';
 import { SEASONS } from '../src/seasons';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
@@ -2342,6 +2342,8 @@ test('Developer View asks for its code, then shows every pack picture and gives 
 });
 
 test('the animation tour numbers every animation and leaves the board alone', async ({ page }) => {
+  // It steps back past every animation of the holidays, and there are more of them each time.
+  test.setTimeout(120_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   // The tour is part of Developer View.
@@ -2460,20 +2462,20 @@ test('the holiday theme adds colors, music and animations together', async ({
   const toggle = page.locator('#season-winter-2026-toggle');
   const tracks = page.locator('#music-track option');
   await expect(toggle).not.toBeChecked();
-  await expect(tracks).toHaveCount(7);
-  await expect(page.locator('#music-track')).not.toContainText('Merry Christmas');
+  await expect(tracks).toHaveCount(EVERYDAY_TRACK_IDS.length);
+  await expect(page.locator('#music-track')).not.toContainText('March of The Elves');
 
   await toggle.click();
   await expect(toggle).toBeChecked();
   // Beside the everyday music and animations, until the box for those is cleared.
   const ofWinter = MUSIC_TRACKS.filter(({ holiday }) => WINTER.some(({ id }) => id === holiday)).length;
-  await expect(tracks).toHaveCount(7 + ofWinter);
+  await expect(tracks).toHaveCount(EVERYDAY_TRACK_IDS.length + ofWinter);
   await expect(page.locator('#win-effect')).toBeEnabled();
   const standardToo = page.locator('#standard-too-toggle');
   await expect(standardToo).toBeChecked();
   await standardToo.click();
-  await expect(tracks).toHaveCount(ofWinter);
-  await expect(page.locator('#music-track')).toContainText('Merry Christmas');
+  await expect(tracks).toHaveCount(holidayTrackIds(WINTER.map(({ id }) => id)).length);
+  await expect(page.locator('#music-track')).toContainText('March of The Elves');
   await expect(page.locator('#win-effect')).toHaveValue('season');
   await expect(page.locator('#win-effect')).toBeDisabled();
   await expect(page.locator('#shuffle-effect')).toHaveValue('season');
@@ -2491,8 +2493,8 @@ test('the holiday theme adds colors, music and animations together', async ({
 
   await toggle.click();
   await expect(toggle).not.toBeChecked();
-  await expect(tracks).toHaveCount(7);
-  await expect(page.locator('#music-track')).not.toContainText('Merry Christmas');
+  await expect(tracks).toHaveCount(EVERYDAY_TRACK_IDS.length);
+  await expect(page.locator('#music-track')).not.toContainText('March of The Elves');
   await expect(page.locator('#win-effect')).toBeEnabled();
   await expect(page.locator('#shuffle-effect')).toBeEnabled();
   await expect(page.locator('#preset-strip .preset-button').first()).toBeEnabled();

@@ -1,7 +1,7 @@
 /** The crowd of Juneteenth: cats of every color in the colors of the day, some with the flag (owner, 2026-12-23). */
-import { catCoat, catHold } from '../../ui/pets';
+import { catCoat } from '../../ui/pets';
 import { animate } from '../../ui/scenes';
-import { SITTING, dressedCat, riseUp, stand } from '../../ui/season-kit';
+import { BEARING, SITTING, bearing, dressedCat, riseUp, stand } from '../../ui/season-kit';
 
 export const [RED, BLACK, GREEN, GOLD, BLUE, WHITE] = ['#c8232c', '#1d1d24', '#2f8a46', '#f0b93a', '#1f3f8f', '#fff8ea'] as const;
 export const INK = '#1d1d2b';
@@ -38,7 +38,7 @@ export function townCat(paint: number, index: number, flag = false): string {
   if (!flag) return dressedCat(paint + index, SHIRT(color, trim) + head);
   const coat = catCoat(paint + index);
   const pole = `<g class="june-wave"><path d="M46 45 V-13" stroke="#6b4522" stroke-width="2.4" stroke-linecap="round"/>${juneFlag(46.6, -13, 34)}</g>`;
-  return dressedCat(paint + index, SHIRT(color, trim) + head + catHold(coat, pole, [[1, [46, 35]]], { sleeve: { fill: color, line: INK } }), 'happy', 'up', { front: 'left' });
+  return dressedCat(paint + index, SHIRT(color, trim) + head + bearing(coat, pole), 'happy', 'up', BEARING);
 }
 
 export const wave = (scene: HTMLElement, ms: number): void => {

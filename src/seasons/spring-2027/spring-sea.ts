@@ -4,9 +4,8 @@
  * folk brought stays what it is, painted: the flags, the pots of gold and the coins.
  */
 import type { CelebrationContext } from '../../ui/celebrations';
-import { seaArt, seaDrift, seaGrowth, seaPile, seaThing, standStill, sway } from '../../ui/sea-art';
-import { playUnderSea, seaHat, svg, type Random } from '../../ui/season-kit';
-import { BUNNY_EARS, GREEN_HAT, TRICORN } from './hats';
+import { paintedHat, seaArt, seaDrift, seaGrowth, seaPile, seaThing, standStill, sway } from '../../ui/sea-art';
+import { playUnderSea, svg, type Random } from '../../ui/season-kit';
 
 /** Two hearts on springs, 60 x 52. */
 const HEART_BAND = svg('0 0 60 52', '<path d="M8 43 C16 33 44 33 52 43" fill="none" stroke="#7a1030" stroke-width="4" stroke-linecap="round"/><path d="M17 36 q-4 -4 1 -7 q-5 -3 -1 -7 M43 36 q4 -4 -1 -7 q5 -3 1 -7" fill="none" stroke="#9aa0ac" stroke-width="2"/><g fill="#e5325f" stroke="#7a1030" stroke-width="1.8" stroke-linejoin="round"><path d="M16 24 C6 17 4 12 6 8 C9 3 15 5 16 10 C17 5 23 3 26 8 C28 12 26 17 16 24 Z M44 24 C34 17 32 12 34 8 C37 3 43 5 44 10 C45 5 51 3 54 8 C56 12 54 17 44 24 Z"/></g>');
@@ -45,7 +44,7 @@ export function playPresidentsSea(ctx: CelebrationContext, random: Random = Math
   playUnderSea(ctx, {
     greeting: 'Happy Presidents’ Day!',
     words: 'is-presidents',
-    hat: seaHat(TRICORN),
+    hat: paintedHat('hat-tricorn'),
     // The flags are the sea folk's own, brought along: cloth on a wooden pole, each held by a stone and small corals.
     // They lean with the water. The one on the right is seen from its other side.
     more: ({ scene, view, floor, room }) => {
@@ -64,7 +63,7 @@ export function playPatrickSea(ctx: CelebrationContext, random: Random = Math.ra
   playUnderSea(ctx, {
     greeting: 'Happy St. Patrick’s Day!',
     words: 'is-patrick',
-    hat: seaHat(GREEN_HAT),
+    hat: paintedHat('hat-green'),
     // The pots of gold are sunken treasure: iron and coins, one of them up on stones. Coins sink slowly, and with them a
     // green weed of three round lobes, in place of the shamrocks.
     more: ({ scene, view, floor, room }) => {
@@ -77,7 +76,7 @@ export function playPatrickSea(ctx: CelebrationContext, random: Random = Math.ra
 
 export function playEasterSea(ctx: CelebrationContext, random: Random = Math.random): void {
   playUnderSea(ctx, {
-    hat: seaHat(BUNNY_EARS),
+    hat: paintedHat('hat-bunny'),
     // The eggs of the sea: a cowrie with its spots, the banded shell of an urchin, a sponge with its rings; each also in
     // another color. Three stand on stones, as eggs that somebody hid. In place of the petals, small jellies in soft colors drift.
     more: ({ scene, view, floor, room }) => {

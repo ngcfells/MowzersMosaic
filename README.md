@@ -160,7 +160,7 @@ A real TalkBack check needs a phone. That was not possible on this machine. It i
 
 The app manifest and service worker make the game installable and offline-capable. The current puzzle, settings and high scores stay in local storage on the device, and the finished mosaics in its database (IndexedDB), which has room for thousands. **Back up and restore** in Settings puts the whole game in one file, to keep or to open on another device. There are no accounts, ads, analytics, servers or external requests at runtime, with one exception: **Use the MP3 music** plays the MP3 files from GitHub.
 
-Most sound effects are generated with the Web Audio API. The animals and the yell are real recordings, all public domain or CC0 1.0, trimmed to one call each (see Sound effects). Background music plays from forty-nine local Opus files in `public/music/`: seven everyday tracks and three for Christmas and winter by Shane Ivers, and the rest for the other holidays by Patrick de Arteaga and Kevin MacLeod. **Winter** is the first of the **Holiday themes** in Settings, on at first: it applies a festive pine, cranberry and cream palette, and adds the Christmas tracks, the holiday win effect and the sleigh new-puzzle animation to the standard ones. Uncheck **Also play standard music and animations**, under the list, to leave the standard ones out. Turn it off to return to your saved theme and the standard music and effects. The service worker saves each track the first time it plays, so the first install stays small on a phone connection. After that, the track works offline. Music is off by default and starts only after you turn it on. You can check the tracks that random play may choose, loop the current track, or play a random checked track. Track, volume and playback choices stay on this device.
+Most sound effects are generated with the Web Audio API. The animals and the yell are real recordings, all public domain or CC0 1.0, trimmed to one call each (see Sound effects). Background music plays from forty-nine local Opus files in `public/music/`: eight everyday tracks and two for Christmas and winter by Shane Ivers, and the rest for the other holidays by Patrick de Arteaga and Kevin MacLeod. **Winter** is the first of the **Holiday themes** in Settings, on at first: it applies a festive pine, cranberry and cream palette, and adds the Christmas tracks, the holiday win effect and the sleigh new-puzzle animation to the standard ones. Uncheck **Also play standard music and animations**, under the list, to leave the standard ones out. Turn it off to return to your saved theme and the standard music and effects. The service worker saves each track the first time it plays, so the first install stays small on a phone connection. After that, the track works offline. Music is off by default and starts only after you turn it on. You can check the tracks that random play may choose, loop the current track, or play a random checked track. Track, volume and playback choices stay on this device.
 
 ## Music
 
@@ -173,7 +173,7 @@ Background music is by Shane Ivers (<https://www.silvermansound.com>), used unde
 - **Rendezvous** — Shane Ivers
 - **La Pompe du Trompe** — Shane Ivers
 - **Streetlight Serenade** — Shane Ivers
-- **Merry Christmas** — Shane Ivers (holiday)
+- **What a Wonderful Day** — Shane Ivers (every day, and Christmas)
 - **Frosty Forest** — Shane Ivers (holiday)
 - **March of The Elves** — Shane Ivers (holiday)
 - **Karibu Watu Wangu** — Patrick de Arteaga, <https://patrickdearteaga.com> (Kwanzaa)

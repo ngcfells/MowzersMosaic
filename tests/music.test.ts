@@ -23,7 +23,7 @@ const EXPECTED = [
   ['rendezvous', 'Rendezvous', 'Café jazz'],
   ['la-pompe-du-trompe', 'La Pompe du Trompe', 'Gypsy jazz'],
   ['streetlight-serenade', 'Streetlight Serenade', 'Smooth jazz'],
-  ['merry-christmas', 'Merry Christmas', 'Christmas'],
+  ['what-a-wonderful-day', 'What a Wonderful Day', 'Sunny'],
   ['march-of-the-elves', 'March of The Elves', 'Christmas'],
   ['frosty-forest', 'Frosty Forest', 'Winter'],
 ];
@@ -75,8 +75,8 @@ describe('music catalog', () => {
   it('has forty-nine distinct tracks with their CC BY credits', () => {
     expect(MUSIC_TRACKS).toHaveLength(49);
     expect(new Set(MUSIC_TRACKS.map((track) => track.id)).size).toBe(49);
-    expect(EVERYDAY_TRACK_IDS).toHaveLength(7);
-    expect(HOLIDAY_TRACK_IDS).toEqual([...EXPECTED.slice(7), ...GUESTS].map(([id]) => id));
+    expect(EVERYDAY_TRACK_IDS).toHaveLength(8);
+    expect(HOLIDAY_TRACK_IDS).toEqual([...EXPECTED.slice(8), ...GUESTS].map(([id]) => id));
     for (const [id, title, genre, artist, site, holiday] of GUESTS) {
       const file = `${artist!.toLowerCase().replace(/ /g, '-')}-${id}`;
       expect(MUSIC_TRACKS.find((track) => track.id === id)).toMatchObject({
@@ -120,16 +120,21 @@ describe('music catalog', () => {
 
 
   it('queues a holiday’s tracks only while it is checked', () => {
-    const checked = ['le-croissant', 'merry-christmas', 'march-of-the-elves'];
+    const checked = ['le-croissant', 'what-a-wonderful-day', 'march-of-the-elves'];
     // A holiday on: its music only, or the standard tracks too.
-    expect(musicQueue(checked, ['christmas'], false)).toEqual(['merry-christmas', 'march-of-the-elves']);
+    expect(musicQueue(checked, ['christmas'], false)).toEqual(['what-a-wonderful-day', 'march-of-the-elves']);
     expect(musicQueue(checked, ['christmas'], true)).toEqual(checked);
     // None on: never a holiday track, whatever the other box says.
-    expect(musicQueue(checked, [], false)).toEqual(['le-croissant']);
-    expect(musicQueue(checked, [], true)).toEqual(['le-croissant']);
+    expect(musicQueue(checked, [], false)).toEqual(['le-croissant', 'what-a-wonderful-day']);
+    expect(musicQueue(checked, [], true)).toEqual(['le-croissant', 'what-a-wonderful-day']);
     // Nothing checked that may play: every track that may.
-    expect(musicQueue(['merry-christmas'], [], false)).toEqual(EVERYDAY_TRACK_IDS);
+    expect(musicQueue(['march-of-the-elves'], [], false)).toEqual(EVERYDAY_TRACK_IDS);
     expect(musicQueue(['le-croissant'], ['christmas'], false)).toEqual(holidayTrackIds(['christmas']));
+  });
+
+  it('gives What a Wonderful Day to whoever had Merry Christmas checked', () => {
+    expect(normalizeMusicTrackIds(['le-croissant', 'merry-christmas'])).toEqual(['le-croissant', 'what-a-wonderful-day']);
+    expect(normalizeMusicTrackIds(['what-a-wonderful-day', 'merry-christmas'])).toEqual(['what-a-wonderful-day']);
   });
 
   it('never queues the track of a holiday that is not checked', () => {

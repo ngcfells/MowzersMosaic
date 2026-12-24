@@ -10,12 +10,12 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catSideSvg } from '../../ui/pets';
 import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
-import { artWide, glide, seaDrift, seaThing, standStill } from '../../ui/sea-art';
+import { artWide, glide, paintedHat, seaDrift, seaThing, standStill } from '../../ui/sea-art';
 import {
-  SITTING, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, seaHat, spotPlan, stand, svg, trot,
-  type Random, type ScenePlan,
+  SITTING, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotPlan, stand, svg, trot,
+  type Pass, type Random, type ScenePlan,
 } from '../../ui/season-kit';
-import type { Size } from '../../ui/sweep';
+import type { Point, Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
 import { catCoat, catHold, type FaceCoat } from '../../ui/pets';
 
@@ -51,6 +51,53 @@ function throwBean(layer: HTMLElement, from: { x: number; y: number }, to: { x: 
   ], at, ms);
 }
 
+export interface BeanThrow {
+  from: Point;
+  to: Point;
+  high: number;
+  at: number;
+  /** How long it is in the air. */
+  fly: number;
+}
+
+/**
+ * The beans after a cat that runs. Whoever throws them is off the page, on the side the cat came from, and stays there
+ * (owner, 2026-12-24: they came out of the air, from a place that ran along behind the cat). So the farther the cat has
+ * run, the longer and the higher they fly, and each is thrown early enough to come down where the cat is by then.
+ */
+export function beanThrows(pass: Pass, view: Size, count = 26): BeanThrow[] {
+  const { way, from, to, enterAt, exitAt, floor, width, height } = pass;
+  const source = way === 1 ? -height * 0.3 : view.width + height * 0.3;
+  return Array.from({ length: count }, (_, bean) => {
+    const share = lerp(0.2, 0.9, bean / (count - 1));
+    const target = { x: lerp(from, to, share) - way * width * (0.2 + (bean % 3) * 0.12), y: floor - height * lerp(0.25, 0.75, (bean % 5) / 4) };
+    const far = Math.abs(target.x - source);
+    const fly = clamp(300 + far * 0.5, 320, 800);
+    return {
+      from: { x: source, y: floor - height * lerp(0.3, 0.8, ((bean * 2) % 5) / 4) },
+      to: target,
+      high: height * 0.25 + Math.min(far * 0.16, height * 0.9),
+      at: Math.max(0, lerp(enterAt, exitAt, share) - fly),
+      fly,
+    };
+  });
+}
+
+/** One of those beans: it flies in a true arc, hits, and drops. */
+function throwFar(layer: HTMLElement, { from, to, high, at, fly }: BeanThrow, size: number): void {
+  const bean = fixedBox('season-spot setsubun-bean', from.x, from.y, size, size * 0.9);
+  bean.innerHTML = BEAN;
+  layer.append(bean);
+  const [dx, dy] = [to.x - from.x, to.y - from.y];
+  const ms = fly + 280;
+  const steps = 10;
+  const arc = Array.from({ length: steps + 1 }, (_, step) => {
+    const share = step / steps;
+    return { opacity: 1, transform: `translate(${(dx * share).toFixed(1)}px, ${(dy * share - high * 4 * share * (1 - share)).toFixed(1)}px) rotate(${Math.round(400 * share)}deg)`, offset: (share * fly) / ms };
+  });
+  animate(bean, [...arc, { opacity: 0, transform: `translate(${(dx - Math.sign(dx) * size * 2.2).toFixed(1)}px, ${(dy + size * 2.4).toFixed(1)}px) rotate(560deg)`, offset: 1 }], at, ms);
+}
+
 export function planBeans(stage: SceneStage, random: Random = Math.random, variant: BeanVariant = 'bean-throw'): BeanPlan {
   if (variant === 'ogre-run') {
     return crossingPlan(stage, random, variant, { aspect: 70 / 104, widest: 0.46, ms: 2100, every: 1900 }, ({ enterAt, exitAt }) => [0.12, 0.34, 0.56, 0.76].map((share, index): SoundCue => ({ at: lerp(enterAt, exitAt, share), sound: index % 2 ? 'rattle' : 'scuttle' })), 0.4);
@@ -73,12 +120,7 @@ export function playBeans(layer: HTMLElement, plan: BeanPlan, stage: SceneStage,
     const span = pass.exitAt - pass.enterAt;
     const box = passBox(layer, pass, 'ogre-cat', runner(plan.paint + turn, turn), 6, 0.09);
     trot(box, pass.enterAt, span, 170);
-    for (let bean = 0; bean < 26; bean += 1) {
-      const share = lerp(0.08, 0.86, bean / 25);
-      const at = pass.enterAt + share * span;
-      const hit = lerp(pass.from, pass.to, Math.min(1, share + 0.16));
-      throwBean(layer, { x: hit - pass.way * pass.width * 1.5, y: pass.floor - pass.height * 0.4 }, { x: hit - pass.way * pass.width * (0.2 + (bean % 3) * 0.12), y: pass.floor - pass.height * lerp(0.25, 0.75, (bean % 5) / 4) }, pass.height * 0.12, pass.height * 0.5, at, 640);
-    }
+    for (const bean of beanThrows(pass, stage.view)) throwFar(layer, bean, pass.height * 0.12);
   }
   return taken;
 }
@@ -206,12 +248,10 @@ export function playRolls(ctx: CelebrationContext, random: Random = Math.random)
   });
 }
 
-/** Two horns on a band, for the sea folk: brim at (25, 12), 50 wide. */
-const HORNS = '<g stroke="#7a5210" stroke-width="1.6" stroke-linejoin="round"><path d="M8 11 L6 -12 L20 6 Z M42 11 L44 -12 L30 6 Z" fill="#ffd75e"/><path d="M4 14 C12 2 38 2 46 14 C36 9 14 9 4 14 Z" fill="#2a1a14" stroke="#120a08"/></g>';
 
 export function playSetsubunSea(ctx: CelebrationContext, random: Random = Math.random): void {
   playUnderSea(ctx, {
-    hat: seaHat(HORNS),
+    hat: paintedHat('hat-horns'),
     // The ogres of the sea are cowfish: boxes of fish with two horns and a scowl, one red and one blue, where the masks
     // hung. The boxes of beans are the sea folk's own, and the beans they threw sink slowly.
     more: ({ scene, view, floor, room }) => {

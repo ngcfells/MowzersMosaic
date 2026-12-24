@@ -1,5 +1,34 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
+## START HERE: parked on 2026-12-24 about noon (the machine goes off for the Christmas drive)
+
+Released on 2026-12-24: black cat faces, ten recorded cat sounds, clear limbs, painted hats of the sea folk, beans from off the page
+(#296), viewing platform (#278), What a Wonderful Day in place of Merry Christmas (it has sung words). `git log` and version.json say
+which build is live. And cats that ride
+on a Songkran elephant (#246).
+
+**First thing after the drive: the full browser tests.** The owner asked for this release without them ("release all when done sans test"). The run
+just before it (without the elephants) had 318 passed and 4 failed: three checks did not know a track that is everyday and Christmas's own (`also`),
+one ran out of time on a busy machine. All four checks were corrected but NOT run again (`season.spec.ts`, `music.spec.ts`, `features.spec.ts`).
+#246 was seen as large drawings only, never moving.
+
+**Open, in this order:**
+
+1. **#294, Hanami under the sea: a pulsing Xenia** (owner: "make it much larger and fuller, and of the pulsing variety"). Fable paints it, to
+   take the place of `coral-blossom` in `playHanamiSea`: stalks as one picture, 22 to 30 polyps in front, each open and closed, that squeeze and
+   cross-fade in turn (transform and opacity only, about 2 s, no two neighbors together). It is a draft: see `parked/xenia/REMAINING.md`.
+2. **May the Fourth** (approved: `mosaic-may-the-fourth` in the memory, design in `docs/superpowers/specs/2026-12-24-may-the-fourth-design.md` on the
+   branch). Fable's cast, ships and backgrounds are mostly painted: see `parked/may4/art/out/REMAINING.md`. Still to do: `fourth.ts` with the scenes in Fable's art, `season-spring-2027.ts`, css, plan tests, README ("forty-nine"
+   tracks become fifty-one), this file. No film names, quotes, logos or music; the names only in the trademark notice. Ask the owner again before a
+   Play build has the set in it.
+3. Google Play waits for the owner's word.
+
+**Where the parked work is:** the LOCAL branch `may-the-fourth` (not pushed: it has paths of this machine in it; push it nowhere public). In its folder
+`parked/`: `may4/` (wire.py, first draft of the scenes, briefs, finished art and its sources), `xenia/`, and `tools/` (release.sh, look.sh, sheet.sh,
+limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new folder first). The branch starts from 99b8299 and main has
+moved on: take a fresh worktree from main and run `parked/may4/wire.py ROOT` there again rather than merging. Its anchors in the README, the notices and
+the music list may have shifted, and it must bring the root `THIRD_PARTY_NOTICES.md` level with the public one.
+
 ## Latest on 2026-12-22: the very hungry crab eats less (owner)
 
 - Animation 21 (Crab feast, `hungry`) visits four or five tiles, not 8 to 14, at 600 ms a stop (was 460).
@@ -163,10 +192,13 @@
   park (#300), `june-crowd.ts` the crowd and the Juneteenth flag, which the star over the horizon (#178) has too. The cookout went to Midsummer
   (#301, `cookout.ts`) and has no words. The sea scene is fine as it is. #179 is the only number that changed its scene.
 - **#302: a big cat pulls a wagon of kittens** (owner, 2026-12-23; `kitten-wagon` of `rockets`, `kittenWagonSvg` in `independence.ts`). The parade of #187 stays.
+- **Four limbs that can be counted** (owner, 2026-12-24): a sitting cat that holds something up takes the pose `BEARING` with `bearing()` or
+  `waving()` (`season-kit.ts`): two feet, two arms, no tail. Never an arm up with three paws on the ground (`flag-bearers.test.ts`).
+- **Thrown things come from somewhere real:** the beans of #296 start at one place off the page, behind the cat (`beanThrows`).
 - **Settled by the owner on 2026-12-23:** under the sea Setsubun keeps the horned cowfish and Obon the moon jellies. The Opus music plays fine on the
   owner's iPhone. Nothing is open for Fable. Google Play still waits for the owner's word.
 - **Every sea scene is painted now** (Fable, 2026-12-23): plants, flowers, food and lanterns became animals of the sea; what people made and what IS
-  the holiday (dreidels, drums, flags, envelopes, pots of gold) stayed and was painted. 77 pictures, 881 KB on disk, all offline. White plankton stars
+  the holiday (dreidels, drums, flags, envelopes, pots of gold) stayed and was painted. 88 pictures, 792 KB on disk, all offline; the ten hats of the sea folk are painted too (`paintedHat`). White plankton stars
   look like snow: only for winter. A yellow by `hue-rotate` from red needs `brightness(1.75)` or it is brown.
 - **Save score** (TAF, 2026-12-23): once saved, "Score saved on this device." stands where the name and its button were, just as high, so
   nothing on the sheet or the board moves (`showScoreSaved` in `app.ts`).
@@ -219,7 +251,8 @@
   wins. Until it is here: standard animations, or none when those are off.
 - Offline: the page tells the service worker (`SEASON`) what to keep, and an update brings the saved season along. Both
   find the files by the name `season-<id>-<hash>`, so keep the module's name. Tests: `season.spec.ts`, `season-load.test.ts`.
-- Christmas has Merry Christmas and March of The Elves. A holiday is listed only when it has animations, music and pictures.
+- Christmas has March of The Elves and What a Wonderful Day, which is an everyday track too (`also`). Merry Christmas, the same
+  recording with sung words, went on 2026-12-24 for the words. Its MP3 and AAC stay on their branches for older versions. A holiday is listed only when it has animations, music and pictures.
 - **Kwanzaa** (the owner has heard and approved both tracks): `drums.ts` (new puzzle: `pair`, `circle`; win: `drum-circle`),
   `kinara.ts` (win: `seven-candles`), `kwanzaa-pack.ts`, tour #132 to #135. The kinara is never a joke: no cat, nothing
   touches it. Black (Umoja) in the middle and lit first, red on its left, green on its right, taking turns outwards;

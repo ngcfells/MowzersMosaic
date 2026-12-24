@@ -10,9 +10,9 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catCoat, catHold, catSideSvg, type ArmLook, type Spot } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
-import { glide, glowSlowly, seaGlow, seaPile, standStill, type Glider } from '../../ui/sea-art';
-import {
-  SITTING, WORDS_Y, crossingPlan, dressedCat, openScene, passBox, playHits, playUnderSea, roomUnder, seaHat, spotBox, spotPlan, stand, svg,
+import { glide, type Glider, glowSlowly, paintedHat, seaGlow, seaPile, standStill } from '../../ui/sea-art';
+import { BEARING, waving,
+  SITTING, WORDS_Y, crossingPlan, dressedCat, openScene, passBox, playHits, playUnderSea, roomUnder, spotBox, spotPlan, stand, svg,
   type Random, type ScenePlan,
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
@@ -51,12 +51,12 @@ const PAIL_PAW: Spot = [48, 40.5];
 /** A pumpkin pail that hangs from that paw by its handle (`treat-pail`, to swing there). */
 const PAIL = `<g class="treat-pail" style="transform-origin:${PAIL_PAW[0]}px ${PAIL_PAW[1]}px"><path d="M39 50.5 C39 37.5 57 37.5 57 50.5" fill="none" stroke="#120a1c" stroke-width="1.8"/><svg x="37.5" y="46.5" width="21" height="17.5" overflow="visible">${pumpkin(true)}</svg></g>`;
 /**
- * The guest at a door: one of the costumes, and the pail hanging from the front paw on our right. That paw is an arm, so
- * the cat sits on three legs and has four limbs. The ghost's arm lifts its sheet, the vampire's has its sleeve.
+ * The guest at a door: one of the costumes, the pail hanging from the front paw on our right, and the other paw waving. The
+ * cat stands on its two hind paws. The ghost's arm lifts its sheet, the vampire's have their sleeves.
  */
 function guest(paint: number, index: number): string {
   const hold = (look: ArmLook = {}) => catHold(catCoat(paint), PAIL, [[1, PAIL_PAW]], look);
-  const sitting = (dress: string, look?: ArmLook) => dressedCat(paint, dress + hold(look), 'happy', 'up', { front: 'left' });
+  const sitting = (dress: string, look?: ArmLook) => dressedCat(paint, dress + waving(catCoat(paint), look) + hold(look), 'happy', 'up', BEARING);
   return [
     sitting(WITCH_HAT),
     GHOST.replace(/<\/svg>$/, `${hold({ sleeve: { fill: '#f6f5fb', line: '#77738c' } })}</svg>`),
@@ -251,7 +251,7 @@ export function playHalloweenSea(ctx: CelebrationContext, random: Random = Math.
   playUnderSea(ctx, {
     greeting: GREETING,
     words: 'is-halloween',
-    hat: seaHat(WITCH_HAT),
+    hat: paintedHat('hat-witch'),
     // The pumpkins of the sea, here with the faces that holes and hollows make, and sea light in them.
     more: ({ scene, view, floor, room }) => {
       const piles = standStill(scene, view, floor, room, [

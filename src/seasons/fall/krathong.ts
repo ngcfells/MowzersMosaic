@@ -4,7 +4,7 @@
  * and no monks.
  *
  * - New puzzle: baskets float over the board and the tiles rise with their light; or sky lanterns carry tiles up.
- * - Win: a river full of lights; or a sky full of lanterns over rooftops. And under the sea.
+ * - Win: a river full of lights; or a sky full of lanterns, seen from a platform over the rooftops. And under the sea.
  */
 import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
@@ -94,6 +94,8 @@ export function playKrathongRiver(ctx: CelebrationContext, random: Random = Math
 
 export interface PengPlan {
   roofs: { x: number; width: number; height: number }[];
+  /** A wooden deck on posts, higher than every roof: the cats sat on the spikes of the roofs before (owner, 2026-12-24). */
+  deck: { x: number; width: number; y: number };
   cats: { x: number; y: number; height: number }[];
 }
 
@@ -106,20 +108,57 @@ export function planPeng(view: Size, floor: number): PengPlan {
     return { x: view.width / 2 + (index - (count - 1) / 2) * width * 0.9, width: wide, height: (wide * 2) / 3 };
   });
   const cat = clamp(room * 0.22, 24, 86);
-  return { roofs, cats: roofs.filter(({ x }) => x > cat && x < view.width - cat).map(({ x, height }) => ({ x, y: floor - height * 0.94, height: cat })) };
+  const deck = { x: view.width / 2, width: Math.min(view.width * 0.8, room * 1.5), y: floor - Math.max(...roofs.map(({ height }) => height)) - cat * 0.24 };
+  const guests = clamp(Math.floor(deck.width / (cat * 1.25)), 2, 5);
+  const cats = Array.from({ length: guests }, (_, index) => ({ x: deck.x + ((index + 0.5) / guests - 0.5) * deck.width * 0.88, y: deck.y + cat * 0.03, height: cat }));
+  return { roofs, deck, cats };
 }
 
 /** A house of the north with a stepped roof and lit windows, 120 x 80. */
 const HOUSE = svg('0 0 120 80', '<path d="M14 46 H106 V80 H14 Z" fill="#3a2440"/><path d="M60 4 L112 44 L120 40 L116 50 H4 L0 40 L8 44 Z" fill="#241530"/><path d="M60 0 L60 8 M2 36 L6 44 M118 36 L114 44" stroke="#e0a93a" stroke-width="2.6" stroke-linecap="round"/><g fill="#ffc85a"><path d="M26 54 H40 V72 H26 Z M80 54 H94 V72 H80 Z"/><path d="M52 52 H68 V80 H52 Z"/></g><path d="M33 54 V72 M87 54 V72 M60 52 V80" stroke="#3a2440" stroke-width="2"/>');
 
+/** The platform, in pixels: `wide` and `tall` from the ground to the deck, with a rail behind the cats, which are `cat` high. */
+function platformSvg(wide: number, tall: number, cat: number): string {
+  const rail = cat * 0.46;
+  const thick = cat * 0.17;
+  const top = rail + cat * 0.3;
+  const line = (cat * 0.03).toFixed(1);
+  const bar = (x: number, y: number, width: number, height: number, fill: string) => `<path d="M${x.toFixed(1)} ${y.toFixed(1)} h${width.toFixed(1)} v${height.toFixed(1)} h${(-width).toFixed(1)} Z" fill="${fill}"/>`;
+  const every = (count: number, from: number, to: number, draw: (x: number) => string) => Array.from({ length: count }, (_, index) => draw(lerp(from, to, index / (count - 1)))).join('');
+  const post = cat * 0.12;
+  const legs = Math.max(3, Math.round(wide / (cat * 1.7)) + 1);
+  const step = (wide * 0.9) / (legs - 1);
+  const braces = Array.from({ length: legs - 1 }, (_, index) => {
+    const x = wide * 0.05 + index * step;
+    return `<path d="M${x.toFixed(1)} ${(top + thick).toFixed(1)} L${(x + step).toFixed(1)} ${(top + tall).toFixed(1)} M${(x + step).toFixed(1)} ${(top + thick).toFixed(1)} L${x.toFixed(1)} ${(top + tall).toFixed(1)}" fill="none" stroke="#5a3a3a" stroke-width="${(cat * 0.06).toFixed(1)}"/>`;
+  }).join('');
+  const lamp = (x: number) => `<g transform="translate(${x.toFixed(1)} ${(top - rail - cat * 0.13).toFixed(1)}) scale(${(cat / 64).toFixed(3)})"><circle r="15" fill="#ffc85a" opacity="0.28"/><path d="M-6 -6 C-9 -3 -9 5 -6 8 H6 C9 5 9 -3 6 -6 Z" fill="#ffd98a" stroke="#8a4a1c" stroke-width="1.6"/><path d="M-5 -8 H5 V-5 H-5 Z M-4 8 H4 V10.500 H-4 Z" fill="#8a4a1c"/></g>`;
+  return svg(
+    `0 0 ${wide.toFixed(1)} ${(top + tall).toFixed(1)}`,
+    `${braces}<g stroke="#2a1626" stroke-width="${line}" stroke-linejoin="round">` +
+      every(legs, wide * 0.05, wide * 0.95, (x) => bar(x - post / 2, top, post, tall, '#6b4440')) +
+      every(Math.max(6, Math.round(wide / (cat * 0.34))), wide * 0.03, wide * 0.97, (x) => bar(x - cat * 0.025, top - rail, cat * 0.05, rail, '#8a5a3c')) +
+      bar(wide * 0.02, top - rail - cat * 0.03, wide * 0.96, cat * 0.08, '#b27a4a') +
+      bar(wide * 0.01, top - rail - cat * 0.08, post, rail + cat * 0.08, '#b27a4a') +
+      bar(wide * 0.99 - post, top - rail - cat * 0.08, post, rail + cat * 0.08, '#b27a4a') +
+      bar(0, top, wide, thick, '#c08a56') +
+      `</g><path d="M${(wide * 0.01).toFixed(1)} ${(top + thick * 0.36).toFixed(1)} H${(wide * 0.99).toFixed(1)}" stroke="#e2b27c" stroke-width="${(cat * 0.03).toFixed(1)}"/>` +
+      lamp(wide * 0.01 + post / 2) + lamp(wide * 0.99 - post / 2),
+  );
+}
+
 export function playPeng(ctx: CelebrationContext, random: Random = Math.random): void {
   openScene(ctx, 'is-yi-peng', SKY_MS, (scene, view, floor) => {
-    const { roofs, cats } = planPeng(view, floor);
+    const { roofs, deck, cats } = planPeng(view, floor);
     const paint = Math.floor(random() * CAT_FACES.length);
     lanternSky(scene, view, floor, random, (index) => skyLantern(['#ffd9a0', '#ffe3b4', '#ffcf8a'][index % 3]!));
+    const tall = floor - deck.y;
+    const size = cats[0]!.height;
+    const over = size * 0.76;
+    riseUp(stand(scene, 'peng-deck', deck.x, floor, deck.width, tall + over, platformSvg(deck.width, tall, size)), 0, 480);
     for (const [index, { x, y, height }] of cats.entries()) {
       const cat = stand(scene, 'peng-cat', x, y, height * SITTING, height, catSitSvg(paint + index, 'happy'));
-      animate(cat, [{ opacity: 0 }, { opacity: 1 }], 200, 500);
+      animate(cat, [{ opacity: 0 }, { opacity: 1 }], 420 + index * 90, 400);
       animate(cat, [{ rotate: '-3deg' }, { rotate: '3deg' }, { rotate: '-3deg' }], index * 200, 2600, 'ease-in-out', 3);
     }
     for (const [index, { x, width, height }] of roofs.entries()) riseUp(stand(scene, 'peng-house', x, floor, width, height, HOUSE), 60 + (index % 2) * 90, 420);

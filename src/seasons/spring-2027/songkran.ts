@@ -2,7 +2,7 @@
  * Songkran, the Thai new year in the middle of April: water, first poured over the hands of the old ones and now all over the
  * street. No Buddha images and no monks in it, and the sand towers are never knocked over.
  *
- * - New puzzle: buckets of water are tipped over the board; or an elephant goes by and sprays the tiles away.
+ * - New puzzle: buckets of water are tipped over the board; or elephants go by and spray the tiles away, and cats ride on one of them.
  * - Win: arches of water between two cats, with a rainbow in them; or sand towers with paper flags. And under the sea.
  */
 import type { SoundCue } from '../../audio/engine';
@@ -12,12 +12,12 @@ import { CAT_FACES } from '../../ui/pets';
 import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
 import { seaDrift, seaPile, standStill } from '../../ui/sea-art';
 import {
-  SITTING, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotBox, spotPlan, stand, svg, swing,
+  BEARING, SITTING, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotBox, spotPlan, stand, svg, swing, waving,
   type Random, type ScenePlan,
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
-import { catCoat, catHold, type FaceCoat } from '../../ui/pets';
+import { catArm, catCoat, catHold, sitShoulder, type FaceCoat } from '../../ui/pets';
 
 export type WaterVariant = ShuffleVariant<'water-fight'>;
 export type WaterPlan = ScenePlan<WaterVariant>;
@@ -25,14 +25,42 @@ export type WaterPlan = ScenePlan<WaterVariant>;
 /** A bucket with water in it, 60 x 60. */
 const BUCKET = svg('0 0 60 60', '<path d="M8 16 C8 -4 52 -4 52 16" fill="none" stroke="#5a6470" stroke-width="3"/><path d="M8 16 H52 L46 56 H14 Z" fill="#f0668c" stroke="#7a1f3c" stroke-width="2.6" stroke-linejoin="round"/><ellipse cx="30" cy="16" rx="22" ry="5.5" fill="#8fd3f0" stroke="#7a1f3c" stroke-width="2.4"/><path d="M12 30 H48" stroke="#ffb8cc" stroke-width="3.6"/>');
 
+/** A water squirter in the front paws of the sitting cat, to our right: one paw on its grip, the other under the barrel. */
+const SQUIRTER = (coat: FaceCoat) =>
+  catHold(
+    coat,
+    '<g stroke="#1f4a6b" stroke-width="1.4" stroke-linejoin="round"><path d="M26 32 H46 C48 32 48 39 46 39 H36 L34 46 H29 L30 39 H26 Z" fill="#35b3d6"/><path d="M47 34 H54 V37 H47 Z" fill="#ff9a3c"/><path d="M29 26 H41 C43 26 43 32 41 32 H29 C27 32 27 26 29 26 Z" fill="#ffd05a"/></g>',
+    [[-1, [31.6, 44], [19.6, 46.8]], [1, [43.4, 41.2], [39.6, 48.8]]],
+  );
+
+/** Where the cats sit on the elephant's back, by how many they are: the middle of each and its seat. The first one is in front. */
+const SEATS = [[], [[54, 25]], [[66, 25], [42, 25]], [[73, 27], [52, 24], [31, 28]]] as const;
+export type Riders = 0 | 1 | 2 | 3;
+/** The cats on an elephant, 23 wide each: the one in front has a squirter, the others have their paws in the air. */
+const riders = (count: Riders, paint: number): string =>
+  SEATS[count].map(([x, seat], index) => {
+    const face = paint + index * 3;
+    const coat = catCoat(face);
+    const held = index === 0 ? SQUIRTER(coat) : waving(coat) + catArm(coat, sitShoulder(1), [46.6, 15], { elbow: [44, 29] });
+    return `<g class="elephant-rider" style="transform-origin:${x}px ${seat}px"><svg x="${x - 14}" y="${seat - 35.8}" width="28" height="35.8" viewBox="0 0 50 64" overflow="visible">${dressedCat(face, held, 'happy', 'up', BEARING)}</svg></g>`;
+  }).reverse().join('');
+
+/** Which of the elephants carries cats, and how many: always one of them (owner, 2026-12-24). */
+export function planRiders(elephants: number, random: Random = Math.random): Riders[] {
+  const chosen = Math.floor(random() * elephants);
+  const roll = random();
+  return Array.from({ length: elephants }, (_, index) => (index !== chosen ? 0 : roll < 0.4 ? 1 : roll < 0.75 ? 2 : 3));
+}
+
 /** An elephant to our right, 150 x 100, with a cloth and a garland: its `elephant-leg` groups walk and its `elephant-trunk` is up. */
 const ELEPHANT_ASPECT = 100 / 150;
 const LEG = (x: number, dark: boolean) => `<g class="elephant-leg"><path d="M${x} 62 H${x + 17} V94 C${x + 17} 98 ${x} 98 ${x} 94 Z" fill="${dark ? '#7f8a96' : '#9aa5b1'}" stroke="#3f4853" stroke-width="2.4"/><path d="M${x + 3} 94 h0.1 M${x + 8.5} 95 h0.1 M${x + 14} 94 h0.1" stroke="#f3ead6" stroke-width="3.6" stroke-linecap="round"/></g>`;
-const ELEPHANT = svg(
+export const elephantSvg = (cats: Riders = 0, paint = 0): string => svg(
   '0 0 150 100',
   `<path d="M12 44 C4 52 4 62 7 70" fill="none" stroke="#3f4853" stroke-width="4.6" stroke-linecap="round"/>${LEG(28, true)}${LEG(74, true)}` +
     `<path d="M10 52 C8 26 34 14 60 16 C84 17 96 26 98 44 C99 60 92 70 78 72 H30 C18 72 11 64 10 52 Z" fill="#9aa5b1" stroke="#3f4853" stroke-width="2.6"/>${LEG(16, false)}${LEG(62, false)}` +
     '<path d="M36 17 C44 15 60 15 70 18 L72 50 C60 55 46 55 34 50 Z" fill="#d1406b" stroke="#6b1230" stroke-width="2.2"/><path d="M35 44 C47 49 60 49 72 44 L72 50 C60 55 46 55 34 50 Z" fill="#ffd05a" stroke="#6b1230" stroke-width="1.6"/><g fill="#ffd05a"><circle cx="46" cy="30" r="2.6"/><circle cx="54" cy="36" r="2.6"/><circle cx="62" cy="30" r="2.6"/></g>' +
+    riders(cats, paint) +
     '<g class="elephant-trunk"><path d="M118 40 C134 42 140 32 138 20 C137 12 130 10 128 15" fill="none" stroke="#3f4853" stroke-width="15" stroke-linecap="round"/><path d="M118 40 C134 42 140 32 138 20 C137 12 130 10 128 15" fill="none" stroke="#9aa5b1" stroke-width="10.4" stroke-linecap="round"/></g>' +
     '<circle cx="108" cy="38" r="20" fill="#9aa5b1" stroke="#3f4853" stroke-width="2.6"/><path d="M98 24 C82 20 76 34 80 48 C84 58 96 58 101 48 Z" fill="#aeb8c3" stroke="#3f4853" stroke-width="2.4"/><path d="M94 30 C86 30 84 38 87 46" fill="none" stroke="#e3a9b4" stroke-width="4.6" stroke-linecap="round"/><circle cx="114" cy="33" r="2.8" fill="#20262d"/><circle cx="115" cy="32" r="0.9" fill="#ffffff"/><path d="M112 50 C116 53 121 52 123 49" fill="none" stroke="#3f4853" stroke-width="2.2" stroke-linecap="round"/><path d="M116 47 C122 52 128 54 134 52 C130 58 120 58 114 53 Z" fill="#fffaf0" stroke="#8a7a5a" stroke-width="1.6"/>' +
     `<g fill="#fffdf4" stroke="#b9a86a" stroke-width="0.9">${Array.from({ length: 8 }, (_, index) => `<circle cx="${90 + index * 3.6}" cy="${(58 + Math.sin((index / 7) * Math.PI) * 7).toFixed(1)}" r="3.2"/>`).join('')}</g>`,
@@ -71,9 +99,13 @@ export function playWater(layer: HTMLElement, plan: WaterPlan, stage: SceneStage
       drop(layer, x - side * size * 0.1, y - size * 0.8, size * (0.26 + (piece % 3) * 0.090), lean, size * lerp(1.6, 2.5, (piece % 4) / 3), size * 0.2, at + 420 + piece * 22, 640);
     }
   }
-  for (const pass of plan.passes) {
+  const cats = planRiders(plan.passes.length);
+  for (const [turn, pass] of plan.passes.entries()) {
     const span = pass.exitAt - pass.enterAt;
-    const box = passBox(layer, pass, 'songkran-elephant', ELEPHANT, 3, 0.012);
+    const box = passBox(layer, pass, 'songkran-elephant', elephantSvg(cats[turn], plan.paint), 3, 0.012);
+    for (const [seat, cat] of [...box.querySelectorAll('.elephant-rider')].entries()) {
+      animate(cat, [{ transform: 'rotate(-4deg)' }, { transform: 'translateY(-2px) rotate(0deg)' }, { transform: 'rotate(4deg)' }, { transform: 'translateY(-2px) rotate(0deg)' }, { transform: 'rotate(-4deg)' }], pass.enterAt - seat * 140, 1240, 'ease-in-out', Math.ceil(span / 1240) + 1);
+    }
     swing(box.querySelectorAll('.elephant-leg'), pass.enterAt, span, 620, 12);
     const trunk = box.querySelector('.elephant-trunk');
     if (trunk) animate(trunk, [{ rotate: '6deg' }, { rotate: '-9deg' }, { rotate: '6deg' }], pass.enterAt, 480, 'ease-in-out', Math.ceil(span / 480));
@@ -110,14 +142,6 @@ export function planArches(view: Size, floor: number): ArchesPlan {
     })),
   };
 }
-
-/** A water squirter in the front paws of the sitting cat, to our right: one paw on its grip, the other under the barrel. */
-const SQUIRTER = (coat: FaceCoat) =>
-  catHold(
-    coat,
-    '<g stroke="#1f4a6b" stroke-width="1.4" stroke-linejoin="round"><path d="M26 32 H46 C48 32 48 39 46 39 H36 L34 46 H29 L30 39 H26 Z" fill="#35b3d6"/><path d="M47 34 H54 V37 H47 Z" fill="#ff9a3c"/><path d="M29 26 H41 C43 26 43 32 41 32 H29 C27 32 27 26 29 26 Z" fill="#ffd05a"/></g>',
-    [[-1, [31.6, 44], [19.6, 46.8]], [1, [43.4, 41.2], [39.6, 48.8]]],
-  );
 
 export function playArches(ctx: CelebrationContext, random: Random = Math.random): void {
   openScene(ctx, 'is-songkran', ARCHES_MS, (scene, view, floor) => {

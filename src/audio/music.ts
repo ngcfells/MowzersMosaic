@@ -93,7 +93,8 @@ export const MUSIC_TRACKS: MusicTrack[] = [
   shaneIvers('rendezvous', 'Rendezvous', 'Café jazz', '2:09'),
   shaneIvers('la-pompe-du-trompe', 'La Pompe du Trompe', 'Gypsy jazz', '2:18'),
   shaneIvers('streetlight-serenade', 'Streetlight Serenade', 'Smooth jazz', '2:54'),
-  shaneIvers('merry-christmas', 'Merry Christmas', 'Christmas', '3:09', 'christmas'),
+  // The recording of Merry Christmas with other parts and without its words (that one went for the words; owner, 2026-12-24).
+  { ...shaneIvers('what-a-wonderful-day', 'What a Wonderful Day', 'Sunny', '3:09'), also: 'christmas', mp3Url: `${SEASON_MP3_BASE}shane-ivers-what-a-wonderful-day.mp3` },
   shaneIvers('march-of-the-elves', 'March of The Elves', 'Christmas', '1:41', 'christmas'),
   shaneIvers('frosty-forest', 'Frosty Forest', 'Winter', '2:51', 'winter'),
   guest('winter-chimes', 'Winter Chimes', 'Piano', '2:38', 'winter', {
@@ -378,9 +379,11 @@ export function normalizeMusicTrackIds(value: unknown): string[] {
   const seen = new Set<string>();
   const ids: string[] = [];
   for (const item of value) {
-    if (typeof item !== 'string' || seen.has(item) || !findMusicTrack(item)) continue;
-    seen.add(item);
-    ids.push(item);
+    // Whoever had Merry Christmas checked has the track that came in its place.
+    const id = item === 'merry-christmas' ? 'what-a-wonderful-day' : item;
+    if (typeof id !== 'string' || seen.has(id) || !findMusicTrack(id)) continue;
+    seen.add(id);
+    ids.push(id);
   }
   return ids.length > 0 ? ids : [...DEFAULT_MUSIC_TRACK_IDS];
 }

@@ -40,6 +40,16 @@ const SIZES = {
   'feather-rosette': [172, 162],
   'feather-star-perch': [184, 277],
   'flag-pole': [209, 310],
+  'hat-bunny': [192, 200],
+  'hat-cap': [188, 96],
+  'hat-cone': [184, 224],
+  'hat-green': [216, 144],
+  'hat-horns': [248, 172],
+  'hat-jester': [376, 224],
+  'hat-straw': [288, 192],
+  'hat-stripes': [200, 184],
+  'hat-tricorn': [240, 92],
+  'hat-witch': [240, 196],
   'heart-urchin': [106, 97],
   'jelly-blossom': [197, 202],
   'jelly-bone': [137, 292],
@@ -108,6 +118,28 @@ export const artSize = (name: SeaArt): readonly [number, number] => SIZES[name];
  */
 export const seaArt = (name: SeaArt, style = ''): string =>
   `<img class="sea-art" src="sprites/sea/${name}.webp" alt="" draggable="false" style="display:block;width:100%;height:100%;transform-origin:50% 100%;${style}">`;
+
+/** Where each painted hat lies in the hats' own box, 60 x 52 with the brim at (30, 40): left, top, width and height. Some reach out of it. */
+const HATS = {
+  'hat-bunny': [9, -6, 48, 50],
+  'hat-cap': [10, 23, 47, 24],
+  'hat-cone': [7, -12, 46, 56],
+  'hat-green': [3, 12, 54, 36],
+  'hat-horns': [-1, 4, 62, 43],
+  'hat-jester': [-17, -9, 94, 56],
+  'hat-straw': [-6, 8, 72, 48],
+  'hat-stripes': [5, 3, 50, 46],
+  'hat-tricorn': [0, 24, 60, 23],
+  'hat-witch': [0, 0, 60, 49],
+} satisfies Partial<Record<SeaArt, readonly [number, number, number, number]>>;
+export type SeaHat = keyof typeof HATS;
+export const SEA_HATS = Object.keys(HATS) as SeaHat[];
+
+/** A painted hat for the sea folk, as `hat` of a scene under the sea. The flat hats are for the drawn cats on land. */
+export function paintedHat(name: SeaHat): string {
+  const [left, top, width, height] = HATS[name];
+  return seaArt(name, `position:absolute;left:${share(left, 60)};top:${share(top, 52)};width:${share(width, 60)};height:${share(height, 52)}`);
+}
 
 const times = (ms: number): number => Math.ceil(SEA_MS / ms) + 1;
 

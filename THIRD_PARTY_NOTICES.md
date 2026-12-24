@@ -7,7 +7,7 @@ CC BY-SA 4.0 license for Mowzer’s Mosaic. Each keeps the license stated here.
 
 ## Music
 
-Ten tracks (seven everyday, three for the holidays) by **Shane Ivers** from Silverman Sound Studios (<https://www.silvermansound.com>):
+Ten tracks (eight everyday, two for the holidays) by **Shane Ivers** from Silverman Sound Studios (<https://www.silvermansound.com>):
 
 - Author: Shane Ivers
 - License: [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)
@@ -23,7 +23,7 @@ Tracks included:
 5. Rendezvous © 2016 Shane Ivers — <https://www.silvermansound.com/free-music/rendezvous>
 6. La Pompe du Trompe © 2016 Shane Ivers — <https://www.silvermansound.com/free-music/la-pompe-du-trompe>
 7. Streetlight Serenade © 2023 Shane Ivers — <https://www.silvermansound.com/free-music/streetlight-serenade>
-8. Merry Christmas © 2016 Shane Ivers — <https://www.silvermansound.com/free-music/merry-christmas>
+8. What a Wonderful Day © 2016 Shane Ivers — <https://www.silvermansound.com/free-music/what-a-wonderful-day>
 9. Frosty Forest © 2018 Shane Ivers — <https://www.silvermansound.com/free-music/frosty-forest>
 10. March of The Elves © 2025 Shane Ivers — <https://www.silvermansound.com/free-music/march-of-the-elves>
 
@@ -36,7 +36,7 @@ Music: Le Croissant by Shane Ivers - https://www.silvermansound.com
 Music: Rendezvous by Shane Ivers - https://www.silvermansound.com
 Music: La Pompe du Trompe by Shane Ivers - https://www.silvermansound.com
 Music: Streetlight Serenade by Shane Ivers - https://www.silvermansound.com
-Music: Merry Christmas by Shane Ivers - https://www.silvermansound.com
+Music: What a Wonderful Day by Shane Ivers - https://www.silvermansound.com
 Music: Frosty Forest by Shane Ivers - https://www.silvermansound.com
 Music: March of The Elves by Shane Ivers - https://www.silvermansound.com
 

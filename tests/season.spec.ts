@@ -146,7 +146,7 @@ for (const [kept, name, color, actor] of HOLIDAYS) {
     await page.locator('#season-winter-2026-toggle').click();
     await page.locator('#standard-too-toggle').uncheck();
     // A track of the holiday about to go is on.
-    const own = (id: string) => MUSIC_TRACKS.filter((track) => track.holiday === id);
+    const own = (id: string) => MUSIC_TRACKS.filter((track) => track.holiday === id || track.also === id);
     const [last] = own(others.at(-1)!);
     await page.locator('#music-track').selectOption(last!.id);
     await expect(page.locator('#music-audio')).toHaveAttribute('src', last!.file);

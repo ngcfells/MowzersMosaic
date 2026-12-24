@@ -11,7 +11,7 @@ import { clamp, lerp } from '../math';
 import type { CelebrationContext } from './celebrations';
 import { claimNearest } from './flight';
 import { cheerPaths, placeFolk, seaOverView, type SeaActor, type SeaFolk } from './reef';
-import { catSitSvg, type SitPose } from './pets';
+import { catArm, catHold, catSitSvg, sitShoulder, type ArmLook, type FaceCoat, type SitPose } from './pets';
 import { animate, fixedBox, knockTile, showWords, suckTile, tileCopy, whenSheetOpens, type SceneStage } from './scenes';
 import type { Size } from './sweep';
 
@@ -360,6 +360,14 @@ export function firework(scene: HTMLElement, x: number, y: number, floor: number
  */
 export const dressedCat = (paint: number, extra: string, mood: 'calm' | 'happy' | 'scared' = 'happy', ears: 'up' | 'flat' = 'up', pose?: SitPose): string =>
   catSitSvg(paint, mood, ears, pose).replace(/<\/svg>$/, `${extra}</svg>`);
+/**
+ * A cat that holds up a pole: one paw is on the pole and the other waves, and it stands on its two hind paws. A front paw
+ * left on the ground beside them, or the tail behind the arm, looks like a leg too many (owner, 2026-12-24).
+ */
+export const BEARING: SitPose = { front: 'none', tail: false };
+/** The free arm of such a cat, up in the air on our left. */
+export const waving = (coat: FaceCoat, look: ArmLook = {}): string => catArm(coat, sitShoulder(-1), [3.4, 15], { ...look, elbow: [6, 29] });
+export const bearing = (coat: FaceCoat, pole: string): string => waving(coat) + catHold(coat, pole, [[1, [46, 35]]]);
 /** Its width for a height of one. */
 export const SITTING = 50 / 64;
 
@@ -532,8 +540,6 @@ export function playUnderSea(ctx: CelebrationContext, look: SeaLook, random: Ran
   });
 }
 
-/** A hat for the sea folk from one that is made for the sitting cat: that one is 50 wide, with its brim at (25, 12). */
-export const seaHat = (hat: string): string => `<svg viewBox="0 0 60 52" aria-hidden="true" focusable="false"><g transform="translate(-2.5 24.5) scale(1.3)">${hat}</g></svg>`;
 
 /* ---------- Lights on a river and in the sky, which holidays of several seasons have ---------- */
 

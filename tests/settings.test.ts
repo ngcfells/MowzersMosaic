@@ -200,14 +200,14 @@ describe('music settings', () => {
 
   it('picks a random start track from the default list', () => {
     // The holiday theme is on by default, and starts with one of its own tracks.
-    expect(defaultSettings(() => 0).musicTrack).toBe(HOLIDAY_TRACK_IDS[0]);
+    expect(defaultSettings(() => 0).musicTrack).toBe(holidayTrackIds(SEASONS[0]!.holidays.map(({ id }) => id))[0]);
     expect(defaultSettings(() => 0.999).musicTrack).toBe(holidayTrackIds(SEASONS[0]!.holidays.map(({ id }) => id)).at(-1));
   });
 
   it('plays everyday music beside the holiday tracks, unless only the theme is to play', () => {
     const saved = { seasons: WINTER, musicTrack: 'le-croissant' };
     expect(sanitizeSettings(saved).musicTrack).toBe('le-croissant');
-    expect(HOLIDAY_TRACK_IDS).toContain(sanitizeSettings({ ...saved, standardToo: false }).musicTrack);
+    expect(holidayTrackIds(WINTER[0]!.on)).toContain(sanitizeSettings({ ...saved, standardToo: false }).musicTrack);
   });
 
   it('plays normal animations, holiday ones, or both', () => {

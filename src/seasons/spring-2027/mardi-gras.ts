@@ -11,9 +11,9 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catSitSvg } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
-import { artWide, glide, seaDrift, type Glider } from '../../ui/sea-art';
+import { artWide, glide, type Glider, paintedHat, seaDrift } from '../../ui/sea-art';
 import {
-  SITTING, WORDS_Y, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, seaHat, spotPlan, stand, svg,
+  SITTING, WORDS_Y, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotPlan, stand, svg,
   type Random, type ScenePlan,
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
@@ -260,7 +260,7 @@ export function playMardiSea(ctx: CelebrationContext, random: Random = Math.rand
   playUnderSea(ctx, {
     greeting: GREETING,
     words: 'is-mardi',
-    hat: seaHat(JESTER),
+    hat: paintedHat('hat-jester'),
     // The strands of beads of the sea are chains of salps: clear beads, each with a bright heart, that hold together in a
     // ring and drift. Five hang where the strands hung, in purple, green and gold. The doubloons are the sea folk's own.
     more: ({ scene, view, floor, room }) => {

@@ -11,7 +11,7 @@ import type { CelebrationContext } from '../../ui/celebrations';
 import { claimNearest } from '../../ui/flight';
 import { CAT_FACES, catArm, catCoat, sitShoulder } from '../../ui/pets';
 import { animate, fixedBox, showWords, tileCopy, type SceneStage } from '../../ui/scenes';
-import { hangLanterns, seaArt } from '../../ui/sea-art';
+import { hangLanterns, paintedHat, seaArt } from '../../ui/sea-art';
 import {
   GOING_MS, MOST_TILES, PLAN_MS, SITTING, WORDS_Y, boardOf, byTime, dressedCat, openScene, playHits, playUnderSea, riseUp, roomUnder, stand, svg,
   type Random, type ScenePlan,
@@ -276,14 +276,12 @@ export function playSunset(ctx: CelebrationContext, random: Random = Math.random
   });
 }
 
-/** A straw hat, 60 x 52 like the Santa hat it takes the place of. */
-const STRAW_HAT = '<svg viewBox="0 0 60 52" aria-hidden="true" focusable="false"><g stroke="#7c5722" stroke-width="2" stroke-linejoin="round"><path d="M14 40 C12 18 20 10 30 10 C40 10 48 18 46 40 Z" fill="#f0cd84"/><path d="M13.5 31 C22 36 38 36 46.5 31 L46.5 40 H13.5 Z" fill="#e8505b"/><path d="M-4 41 C8 34 14 38 30 38 C46 38 52 34 64 41 C58 50 44 52 30 52 C16 52 2 50 -4 41 Z" fill="#f6da9c"/></g><path d="M20 20 L24 26 M30 16 V24 M40 20 L36 26 M8 44 H18 M42 45 H52" stroke="#c99a4b" stroke-width="1.6" stroke-linecap="round"/></svg>';
 
 export function playBeachSea(ctx: CelebrationContext, random: Random = Math.random): void {
   playUnderSea(ctx, {
     greeting: GREETING,
     words: 'is-summer',
-    hat: STRAW_HAT,
+    hat: paintedHat('hat-straw'),
     sounds: [{ at: 2000, sound: 'squeak' }, { at: 3440, sound: 'squeak' }, { at: 4880, sound: 'squeak' }],
     // The parasols of the sea are big striped jellies: a wide bell, and the arms in one straight bundle down to the sand,
     // like the pole. One is red and white, one blue and white. And the sea folk keep a beach ball in the water.

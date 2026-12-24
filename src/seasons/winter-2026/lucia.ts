@@ -10,9 +10,9 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES } from '../../ui/pets';
 import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
-import { glowSlowly, seaDrift, seaGlow, seaPile } from '../../ui/sea-art';
+import { glowSlowly, paintedHat, seaDrift, seaGlow, seaPile } from '../../ui/sea-art';
 import {
-  SITTING, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, seaHat, spotBox, spotPlan, stand, svg,
+  SITTING, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotBox, spotPlan, stand, svg,
   type Random, type ScenePlan, type SeaProp,
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
@@ -193,7 +193,7 @@ function starOnPen(at: number, height: number): SeaProp {
 
 export function playLuciaSea(ctx: CelebrationContext, random: Random = Math.random): void {
   playUnderSea(ctx, {
-    hat: seaHat(CONE),
+    hat: paintedHat('hat-cone'),
     // Where the star wands stood, sea stars glow on sea pens. Where the stars and the ginger hearts fell, stars of
     // plankton and the heart-shaped shells of heart urchins sink slowly.
     props: [0.07, 0.36, 0.64, 0.93].map((at, index) => starOnPen(at, 0.52 - (index % 2) * 0.1)),

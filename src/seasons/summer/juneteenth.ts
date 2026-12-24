@@ -11,9 +11,9 @@ import { clamp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catArm, catCoat, catHold, sitShoulder, type ArmLook, type FaceCoat, type Reach, type SitPose } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
-import { artWide, glide, seaPile, standStill } from '../../ui/sea-art';
+import { artWide, glide, paintedHat, seaPile, standStill } from '../../ui/sea-art';
 import {
-  WORDS_Y, crossingPlan, dressedCat, fall, march, openScene, passBox, playHits, playUnderSea, roomUnder, seaHat, spotBox, spotPlan, svg,
+  WORDS_Y, crossingPlan, dressedCat, fall, march, openScene, passBox, playHits, playUnderSea, roomUnder, spotBox, spotPlan, svg,
   type Random, type ScenePlan,
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
@@ -177,7 +177,7 @@ export function playJuneSea(ctx: CelebrationContext, random: Random = Math.rando
   playUnderSea(ctx, {
     greeting: JUNE_GREETING,
     words: 'is-juneteenth',
-    hat: seaHat(CAP('#b3202c')),
+    hat: paintedHat('hat-cap'),
     // The drums are the sea folk's own: a parade drum with its star, each up on stones. The bursts of stars are feather
     // stars with their arms out all round, in red, white and blue, that swim slowly.
     more: ({ scene, view, floor, room }) => {

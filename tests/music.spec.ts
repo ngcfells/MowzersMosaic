@@ -155,13 +155,14 @@ test('holiday music needs the holiday theme, and plays beside the standard track
   await expect(page.locator('#standard-music')).toBeVisible();
   await expect(page.locator('#season-winter-2026-music')).toBeVisible();
   await playing(WITH_WINTER.map((each) => each.id));
-  const holidayFiles = WITH_WINTER.filter((each) => each.holiday).map((each) => each.file);
+  // An everyday track that one of these holidays has for its own as well counts too.
+  const holidayFiles = WITH_WINTER.filter((each) => WINTER_TRACK_IDS.includes(each.id)).map((each) => each.file);
   const started = await page.locator('#music-audio').getAttribute('src');
   expect(holidayFiles).toContain(started);
 
   // Only the theme: holiday music alone, and the track that was on carries on.
   await standardToo.uncheck();
-  await expect(page.locator('#standard-music')).toBeHidden();
+  await expect(page.locator('#standard-music')).toBeVisible();
   await playing(WINTER_TRACK_IDS);
   expect(await page.locator('#music-audio').getAttribute('src')).toBe(started);
   await standardToo.check();

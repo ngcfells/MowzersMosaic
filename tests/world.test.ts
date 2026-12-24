@@ -70,7 +70,13 @@ describe('their wins', () => {
       }
       const peng = planPeng(view, floor);
       expect(peng.cats.length, label).toBeGreaterThan(0);
-      for (const cat of peng.cats) top(cat.y - cat.height, 'cat on the roof');
+      for (const cat of peng.cats) {
+        top(cat.y - cat.height, 'cat on the platform');
+        inside(cat.x, cat.height * 0.78, 'cat on the platform');
+        expect(Math.abs(cat.x - peng.deck.x) + cat.height * 0.39, label).toBeLessThanOrEqual(peng.deck.width / 2 + 1);
+      }
+      // The deck is over every roof, so nobody sits on a spike.
+      for (const roof of peng.roofs) expect(floor - roof.height, label).toBeGreaterThan(peng.deck.y);
 
       const crown = planCrown(view, floor);
       top(floor - crown.lucia.height * 1.32, 'crown');
