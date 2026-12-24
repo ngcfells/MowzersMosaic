@@ -192,8 +192,8 @@ export function playSeaLog(layer: HTMLElement, view: Size, sound: PlaySound, ran
     const cast = cheerPaths(['grumpy', 'snail', 'pearl'], sea, random, duration, false);
     const row = treeRow(sea, cast[0]!.width / SEA_FOLK[cast[0]!.folk].width);
     const ground = sea.height - 8;
-    // As wide as the room the others leave it, and no higher than the crabs' eyes will bear.
-    const wide = clamp(Math.min(row.treeWidth * 0.92, row.unit * 1.12), 54, Math.max(54, (sea.height * 0.62) / FIRE_TALL));
+    // A good size (owner, 2026-12-23), within the room the others leave it, which is 0.76 of the width of a tree.
+    const wide = clamp(Math.min(row.treeWidth * 0.8, row.unit * 1.5), 54, Math.max(54, (sea.height * 0.72) / FIRE_TALL));
     const tall = (wide * LOG_TALL) / LOG_WIDE;
     const log = fixedBox('sea-log', row.treeX, ground + ((LOG_TALL - LOG_GROUND) * wide) / LOG_WIDE - tall / 2, wide, tall);
     log.append(...seaLog(wide).childNodes);

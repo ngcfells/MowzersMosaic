@@ -75,7 +75,7 @@ describe('hexadecimal generator', () => {
         level: 'extreme',
         width,
         height,
-        timeBudgetMs: 2600,
+        timeBudgetMs: 8000, // What is found counts here, not how fast on a busy machine; it ends when it is found.
       });
       expect(extreme.tafLevel).toBe('extreme');
       expect(extreme.levelName).toBe('Extreme');

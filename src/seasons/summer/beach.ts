@@ -9,7 +9,7 @@ import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { claimNearest } from '../../ui/flight';
-import { CAT_FACES } from '../../ui/pets';
+import { CAT_FACES, catArm, catCoat, sitShoulder } from '../../ui/pets';
 import { animate, fixedBox, showWords, tileCopy, type SceneStage } from '../../ui/scenes';
 import { hangLanterns } from '../../ui/sea-art';
 import {
@@ -95,8 +95,22 @@ export function planBeach(stage: SceneStage, random: Random = Math.random, varia
 
 const SHADES = '<g stroke="#15171c" stroke-width="1.5" stroke-linejoin="round"><path d="M13.5 16.5 H36.5 L35 23 C33 26 27.5 26 26.5 20 H23.5 C22.5 26 17 26 15 23 Z" fill="#20242e"/></g><path d="M16.5 18.3 L19 18.3 M29 18.3 L31.5 18.3" stroke="#9fb4d0" stroke-width="1.4" stroke-linecap="round"/>';
 const BALL = svg('0 0 60 60', '<g stroke="#2b3a55" stroke-width="2"><circle cx="30" cy="30" r="27" fill="#fffdf5"/><path d="M30 30 C20 22 20 8 30 3 C40 8 40 22 30 30 Z" fill="#e8505b"/><path d="M30 30 C41 25 54 31 55.6 40 C47 47 34 43 30 30 Z" fill="#2f8fc9"/><path d="M30 30 C26 43 13 47 4.4 40 C6 31 19 25 30 30 Z" fill="#f6c945"/><circle cx="30" cy="30" r="4" fill="#fffdf5"/></g><path d="M12 20 C15 14 19 11 23 9.5" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>');
-/** A swim ring round a cat's middle, over the sitting cat. */
-const RING = '<g stroke="#7a1f2a" stroke-width="1.5"><path d="M-3 48 C-3 38 12 35.5 25 35.5 C38 35.5 53 38 53 48 C53 58 38 61 25 61 C12 61 -3 58 -3 48 Z" fill="#fff7ee"/><path d="M-3 48 C-3 42 3 38.7 10 37 L14 45 L7 58 C1 56 -3 53 -3 48 Z M53 48 C53 42 47 38.7 40 37 L36 45 L43 58 C49 56 53 53 53 48 Z M20 46 H30 L32 61 H18 Z" fill="#e8505b"/></g>';
+/** The swim ring, on the sitting cat's 50 x 64, seen a little from above: all of it, and the half in front of the cat. */
+const RING_EDGE = 'fill="none" stroke="#7a1f2a" stroke-width="1.5" stroke-linecap="round"';
+const RING_BACK =
+  '<path fill-rule="evenodd" d="M-3 47 A28 12 0 1 1 53 47 A28 12 0 1 1 -3 47 Z M8 43.5 A17 6.5 0 1 0 42 43.5 A17 6.5 0 1 0 8 43.5 Z" fill="#f1e4d4"/><path d="M18.5 35.4 H31.5 L30 37.3 H20 Z M0 41 L6 37.6 L12 39.6 L8.6 42.4 Z M50 41 L44 37.6 L38 39.6 L41.4 42.4 Z" fill="#c9434e"/>' +
+  `<path d="M-3 47 A28 12 0 0 1 53 47 M8 43.5 A17 6.5 0 0 1 42 43.5" ${RING_EDGE}/>`;
+const RING_FRONT =
+  '<clipPath id="swim-ring-front"><path d="M-3 47 A28 12 0 0 0 53 47 L42 43.5 A17 6.5 0 0 1 8 43.5 Z"/></clipPath><g clip-path="url(#swim-ring-front)"><path d="M-4 40 H54 V60 H-4 Z" fill="#fff7ee"/><path d="M18.5 47 H31.5 L35 61 H15 Z M-5 47 L8 43 L12 48.4 L3 60 H-5 Z M55 47 L42 43 L38 48.4 L47 60 H55 Z" fill="#e8505b"/><path d="M0 53 C10 60.4 40 60.4 50 53 V62 H0 Z" fill="#7a1f2a" opacity="0.16"/></g>' +
+  `<path d="M-3 47 A28 12 0 0 0 53 47 M8 43.5 A17 6.5 0 0 0 42 43.5" ${RING_EDGE}/><path d="M4 51.4 C10 55 16 56.4 22 56.8" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity="0.75"/>`;
+
+/** A cat in its swim ring: the ring goes round it, its belly shows in the hole, and both paws lie on the ring (owner, 2026-12-23). */
+function ringCat(paint: number): string {
+  const coat = catCoat(paint);
+  const belly = `<ellipse cx="25" cy="42" rx="8.4" ry="8" fill="${coat.muzzle ?? '#ffffff'}" opacity="${coat.muzzle ? 1 : 0.42}"/>`;
+  const arms = ([-1, 1] as const).map((side) => catArm(coat, sitShoulder(side), [25 + side * 17.4, 48.6])).join('');
+  return dressedCat(paint, RING_FRONT + arms + SHADES, 'happy', 'up', { front: 'none', under: belly }).replace(/(<svg[^>]*>)/, `$1${RING_BACK}`);
+}
 
 function water(width: number, height: number): string {
   const row = (y: number, color: string) => `<path d="M-80 ${y} ${'q14 -11 28 0 t28 0 '.repeat(Math.ceil((width + 160) / 56))}V${height.toFixed(0)} H-80 Z" fill="${color}"/>`;
@@ -161,8 +175,8 @@ export function playBeach(layer: HTMLElement, plan: BeachPlan, stage: SceneStage
   const height = clamp(Math.min(box.width * 0.3, box.height * 0.22), 52, 130);
   const swimmer = document.createElement('div');
   swimmer.className = 'tide-cat';
-  swimmer.style.cssText = `width:${(height * SITTING).toFixed(1)}px;height:${height.toFixed(1)}px;top:${(-height * 0.62).toFixed(1)}px;left:${(box.width * (plan.paint % 2 === 0 ? 0.62 : 0.24)).toFixed(1)}px`;
-  swimmer.innerHTML = dressedCat(plan.paint, RING + SHADES);
+  swimmer.style.cssText = `width:${(height * SITTING).toFixed(1)}px;height:${height.toFixed(1)}px;top:${(-height * 0.74).toFixed(1)}px;left:${(box.width * (plan.paint % 2 === 0 ? 0.62 : 0.24)).toFixed(1)}px`;
+  swimmer.innerHTML = ringCat(plan.paint);
   wave.prepend(swimmer);
   animate(swimmer, [{ rotate: '-7deg', translate: '0 0' }, { rotate: '7deg', translate: `${(box.width * 0.05).toFixed(0)}px -6%` }, { rotate: '-7deg', translate: '0 0' }], 0, 1300, 'ease-in-out', 6);
   for (const { tile: index, at, way } of plan.hits) {
