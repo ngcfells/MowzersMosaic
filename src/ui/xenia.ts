@@ -1,7 +1,7 @@
 /**
  * A pulsing Xenia, the soft coral whose hands open and close all day long: the cherry tree of the sea (owner, 2026-12-24: "much
  * larger and fuller, and of the pulsing variety"). Painted by Fable. A still picture holds the rock, the stalks and the filling of
- * the crown; over it 26 polyps pulse, each in its own time. A polyp is a closed fist that always stays, and over it an open
+ * the crown; over it 26 painted polyps and the EXTRA ones pulse, each in its own time. A polyp is a closed fist that always stays, and over it an open
  * hand that folds into its wrist and fades, so that nothing can flash or leave a gap.
  */
 import { SEA_MS, type SeaProp } from './season-kit';
@@ -64,19 +64,27 @@ const PULSE: readonly (readonly [number, number, number])[] = [
 ];
 export const XENIA_PULSE_MS = 2000;
 
+/** More hands, seen from the front, all over the upper crown: that is what shows above the sea folk on a phone. */
+const EXTRA: typeof POLYPS = ([
+  [168, 128], [212, 118], [262, 126], [300, 152], [138, 168], [186, 164], [234, 160], [276, 188], [154, 208], [318, 200], [118, 206],
+] as const).map(([x, y], index) => ['d', x, y, 0.92, index * 47, (index * 0.382) % 1] as const);
+const HANDS = [...POLYPS, ...EXTRA];
+/** An open hand reaches this far past its painted size, so that the pulse is clear to see (owner, 2026-12-24: "the stronger pulse"). */
+const REACH = 1.36;
+
 const share = (value: number, of: number): string => `${((value / of) * 100).toFixed(2)}%`;
 
 /** `other` is the second one on a page: a little slower, and in another order. */
 export function xenia(at: number, height: number, other = false): SeaProp {
   const [wide, tall] = artSize('xenia-stalks');
-  const polyps = POLYPS.map(([kind, x, y, scale, turn]) => {
+  const polyps = HANDS.map(([kind, x, y, scale, turn]) => {
     const { size, foot, wrist } = KINDS[kind];
     const place = `left:${share(x - foot[0] * scale, wide)};top:${share(y - foot[1] * scale, tall)};width:${share(size[0] * scale, wide)};height:${share(size[1] * scale, tall)}`;
     const layer = 'position:absolute;inset:0;';
     return `<div style="position:absolute;${place};transform-origin:${share(foot[0], size[0])} ${share(foot[1], size[1])};transform:rotate(${turn}deg)">${seaArt(`xenia-${kind}-closed`, layer)}<div class="xenia-hand" style="${layer}transform-origin:${share(wrist[0], size[0])} ${share(wrist[1], size[1])}">${seaArt(`xenia-${kind}-open`)}</div></div>`;
   });
   return {
-    html: `<div style="position:relative;width:100%;height:100%">${seaArt('xenia-stalks', 'position:absolute;inset:0;')}${polyps.join('')}</div>`,
+    html: `<div style="position:relative;width:100%;height:100%">${seaArt('xenia-stalks', 'position:absolute;inset:0;')}<div class="xenia-dusk"></div>${polyps.join('')}</div>`,
     at,
     height,
     wide: wide / tall,
@@ -86,9 +94,9 @@ export function xenia(at: number, height: number, other = false): SeaProp {
     live: (element) => {
       const duration = XENIA_PULSE_MS * (other ? 1.1 : 1);
       for (const [index, hand] of [...element.querySelectorAll('.xenia-hand')].entries()) {
-        const [kind, , , , , phase] = POLYPS[index]!;
+        const [kind, , , , , phase] = HANDS[index]!;
         const [sx, sy] = KINDS[kind].squeeze;
-        const frames = PULSE.map(([offset, open, opacity]) => ({ offset, opacity, transform: `scale(${(sx + (1 - sx) * open).toFixed(3)}, ${(sy + (1 - sy) * open).toFixed(3)})` }));
+        const frames = PULSE.map(([offset, open, opacity]) => ({ offset, opacity, transform: `scale(${(sx + (REACH - sx) * open).toFixed(3)}, ${(sy + (REACH - sy) * open).toFixed(3)})` }));
         if (typeof hand.animate === 'function') hand.animate(frames, { duration, iterations: Math.ceil(SEA_MS / duration) + 1, iterationStart: other ? 1 - phase : phase, fill: 'both' });
       }
     },

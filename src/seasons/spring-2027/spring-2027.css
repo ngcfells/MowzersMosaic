@@ -818,3 +818,12 @@
   color: #ffe9a6;
   background: #101a44;
 }
+
+/* The filling of the Xenia's crown a little deeper, so that the hands that open stand out (xenia.ts). */
+.xenia-dusk {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(112 24 78 / 0.42) 44%, transparent 54%);
+  -webkit-mask: url('/sprites/sea/xenia-stalks.webp') 0 0 / 100% 100% no-repeat;
+  mask: url('/sprites/sea/xenia-stalks.webp') 0 0 / 100% 100% no-repeat;
+}
