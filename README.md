@@ -41,5 +41,7 @@ The tracks that came with the seasons of Mowzer’s Mosaic, for devices that can
 - Finding Movement by Kevin MacLeod, https://incompetech.com
 - Mountain Emperor by Kevin MacLeod, https://incompetech.com
 - Disco con Tutti by Kevin MacLeod, https://incompetech.com
+- What a Wonderful Day (© 2016 Shane Ivers), https://www.silvermansound.com
+  https://www.silvermansound.com/free-music/what-a-wonderful-day
 - Cortosis by Kevin MacLeod, https://incompetech.com
 - Space Jazz by Kevin MacLeod, https://incompetech.com
