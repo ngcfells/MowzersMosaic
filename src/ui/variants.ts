@@ -80,7 +80,7 @@ export const SHUFFLE_VARIANTS = {
   /** Songkran. */
   'water-fight': ['buckets', 'elephant'],
   /** May the Fourth: some of it on land, some under the sea. */
-  'space-saga': ['laser-duel', 'paw-power', 'dark-lightning', 'star-chase', 'butler-sweep'],
+  'space-saga': ['laser-duel', 'paw-power', 'dark-lightning', 'star-chase', 'butler-sweep', 'cat-tree-walker'],
   /** Cinco de Mayo. */
   pinata: ['pinata', 'dancers'],
   /** Dragon Boat Festival. */

@@ -4,7 +4,7 @@
  * sounds of theirs, and the costumes, ships and places are our own. The glowing swords are laser pointers, and the moon base is a
  * ball of yarn. The sea folk may be on land here; ordinary cats are never under water.
  *
- * - New puzzle: a kitten and a cat in a helmet cross laser pointers; the snail cat, a wise old master, lifts the tiles without
+ * - New puzzle: a cat tree on mechanical legs stomps over the board; a kitten and a cat in a helmet cross laser pointers; the snail cat, a wise old master, lifts the tiles without
  *   touching them; the crab in his hood throws lightning; star ships fly over; or a robot butler vacuums, with a kitten after it.
  * - Win: star ships against the yarn moon, which comes undone; a band in a far-off tavern; two suns over the dunes; the throne room,
  *   where a kitten is not impressed; medals in the great hall; and medals under the sea, while the Emperor sulks.
@@ -64,6 +64,16 @@ const squadronHtml = (): string => layout(700, 236, SHIPS.map((name, index): Pla
 /** The butler on its round and the kitten after it: 560 x 320. */
 const sweepHtml = (kitten: FourthArt): string => layout(560, 320, [{ name: kitten, x: 0, y: 0, scale: 0.79, arms: true }, { name: 'butler', x: 270, y: 105 }]);
 
+/** The walking cat tree, 379 x 472: its far legs, its near legs, and the tree on them. */
+const walkerHtml = (): string => {
+  const leg = (name: 'cat-tree-walker-leg-far' | 'cat-tree-walker-leg-near', x: number, y: number, step: 0 | 1): string => {
+    const { w, h, pivot = [0, 0] } = FOURTH_ART[name];
+    return `<div class="fourth-leg" data-step="${step}" style="${artBox(x, y, w, h, 379, 472)};transform-origin:${((pivot[0] / w) * 100).toFixed(1)}% ${((pivot[1] / h) * 100).toFixed(1)}%">${painted(name)}</div>`;
+  };
+  return `<div class="fourth-layers">${leg('cat-tree-walker-leg-far', 92, 269, 1)}${leg('cat-tree-walker-leg-far', 288, 269, 0)}${leg('cat-tree-walker-leg-near', 49, 270, 0)}${leg('cat-tree-walker-leg-near', 245, 270, 1)}<div class="fourth-tree" style="${artBox(0, 0, 379, 312, 379, 472)}">${painted('cat-tree-walker')}</div></div>`;
+};
+const STRIDE_MS = 1100;
+
 const beats = (count: number, first: number, step: number, name: (beat: number) => SoundCue['sound']) => ({ enterAt, exitAt }: { enterAt: number; exitAt: number }): SoundCue[] =>
   Array.from({ length: count }, (_, beat) => ({ at: lerp(enterAt, exitAt, first + beat * step), sound: name(beat) }));
 
@@ -75,6 +85,8 @@ export function planSaga(stage: SceneStage, random: Random = Math.random, varian
       return crossingPlan(stage, random, variant, { aspect: 236 / 700, widest: 0.86, ms: 2500, every: 1500 }, beats(5, 0.08, 0.16, (beat) => (beat ? 'pew' : 'whoosh')), 0.5);
     case 'butler-sweep':
       return crossingPlan(stage, random, variant, { aspect: 320 / 560, widest: 0.56, ms: 3000, every: 1700 }, beats(4, 0.12, 0.2, (beat) => (beat % 2 ? 'cheep' : 'whoosh')), 0.5);
+    case 'cat-tree-walker':
+      return crossingPlan(stage, random, variant, { aspect: 472 / 379, widest: 0.42, ms: 3000, every: 1700 }, beats(6, 0.08, 0.15, () => 'stomp'), 0.5);
     case 'paw-power':
       return spotPlan(stage, random, variant, { count: 9, per: 8, reach: 2.7, first: 1000, wait: 350 }, 'theremin');
     default:
@@ -137,6 +149,17 @@ export function playSaga(layer: HTMLElement, plan: SagaPlan, stage: SceneStage, 
           const far = pass.way * pass.width * 0.8;
           animate(beam, [{ opacity: 0, transform: 'none' }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.8 }, { opacity: 0, transform: `translateX(${far.toFixed(0)}px)` }], pass.enterAt + share * span, 460);
         }
+        continue;
+      }
+      if (variant === 'cat-tree-walker') {
+        const box = passBox(layer, pass, 'fourth-walker', walkerHtml(), 0);
+        const times = Math.ceil(span / STRIDE_MS) + 1;
+        for (const leg of box.querySelectorAll<HTMLElement>('.fourth-leg')) {
+          const lean = leg.dataset['step'] === '1' ? 17 : -17;
+          animate(leg, [{ transform: `rotate(${lean}deg)` }, { transform: `rotate(${-lean}deg)` }, { transform: `rotate(${lean}deg)` }], pass.enterAt, STRIDE_MS, 'ease-in-out', times);
+        }
+        // The tree is highest when the legs pass each other.
+        for (const tree of box.querySelectorAll('.fourth-tree')) animate(tree, [{ transform: 'translateY(2.5%) rotate(-1deg)' }, { transform: 'translateY(-1%)' }, { transform: 'translateY(2.5%) rotate(1deg)' }], pass.enterAt, STRIDE_MS / 2, 'ease-in-out', times * 2);
         continue;
       }
       if (variant === 'laser-duel') {
@@ -418,26 +441,34 @@ export function planThrone(view: Size, floor: number): ThronePlan {
   const unit = clamp(Math.min(room * 0.44, view.width * 0.36), 60, 250);
   const reach = Math.min(view.width * 0.34, unit * 1.5);
   return {
-    emperor: { x: view.width / 2, y: floor - Math.min(room * 0.13, 100), width: unit },
+    emperor: { x: view.width / 2, y: floor - Math.min(room * 0.17, 130), width: unit },
     guard: { x: view.width / 2 + reach, height: unit * 1.24 },
     kitten: { x: view.width / 2 - reach, height: unit * 0.92 },
   };
 }
 
-export function playThrone(ctx: CelebrationContext, random: Random = Math.random): void {
+export function playThrone(ctx: CelebrationContext): void {
   openScene(ctx, 'is-fourth', THRONE_MS, (scene, view, floor) => {
     const { emperor, guard, kitten } = planThrone(view, floor);
     backdrop(scene, view, floor, 'bg-throne');
     const { x, y, width } = emperor;
     const tall = width * SEA_FOLK.grumpy.aspect;
+    // His throne is a cat tree too, and he sits on its cushion.
+    const { w, h } = FOURTH_ART.throne;
+    const seat = width * 1.34;
+    const chair = fixedBox('season-prop fourth-throne', x, y + (seat / w) * 98 - (seat * h) / w / 2, seat, (seat * h) / w);
+    chair.innerHTML = painted('throne');
+    scene.append(chair);
+    animate(chair, [{ opacity: 0 }, { opacity: 1 }], 0, 500);
     standFolk(scene, 'grumpy', x, y, width, 1, 200, THRONE_MS);
     const foot = footOf(view, floor);
     const dark = figure(scene, 'cat-helmet', guard.x, foot, guard.height, { arms: true, beam: true });
     riseUp(dark, 500, 700);
     // On a narrow page it stands before the Emperor, and its beam with it.
     dark.style.zIndex = '7';
-    swingArms(dark, 1300, THRONE_MS - 1600, 3000, [0, 7, 0]);
-    const small = figure(scene, KITTENS[Math.floor(random() * 2)]!, kitten.x, foot, kitten.height, { arms: true });
+    // The beam stands nearly upright, clear of the Emperor's face.
+    swingArms(dark, 0, THRONE_MS, 3000, [27, 33, 27]);
+    const small = figure(scene, 'kitten-bat', kitten.x, foot, kitten.height, { arms: true });
     riseUp(small, 900, 600);
     // He crackles as grandly as he can, and the kitten only wants to catch the sparks.
     const strikes = [2300, 3300, 4300];
@@ -446,7 +477,7 @@ export function playThrone(ctx: CelebrationContext, random: Random = Math.random
       lightning(scene, { x: x + width * 0.3, y: y - tall * 0.42 }, { x: x + width * (0.5 + index * 0.05), y: y - tall * (1 + index * 0.08) }, width * 0.05, index + 9, at + 160);
       animate(small.firstElementChild!, [{ transform: 'none' }, { transform: 'translateY(-14%) rotate(5deg)' }, { transform: 'none' }], at + 180, 520, 'ease-in-out');
     }
-    for (const arm of small.querySelectorAll('.fourth-arm')) animate(arm, [{ transform: 'rotate(6deg)' }, { transform: 'rotate(-46deg)' }, { transform: 'rotate(6deg)' }], strikes[0]! + 100, 500, 'ease-in-out', 6);
+    for (const arm of small.querySelectorAll('.fourth-arm')) animate(arm, [{ transform: 'rotate(12deg)' }, { transform: 'rotate(-34deg)' }, { transform: 'rotate(12deg)' }], strikes[0]! + 100, 500, 'ease-in-out', 6);
     // In the end he sulks under a small cloud.
     const wide = width * 0.6;
     const cloud = fixedBox('season-prop fourth-cloud', x, y - tall * 1.02, wide, (wide * FOURTH_ART['storm-cloud'].h) / FOURTH_ART['storm-cloud'].w);

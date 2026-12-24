@@ -477,6 +477,7 @@ const VARIANT_STATUS: Record<string, string> = {
   'space-saga:paw-power': 'The wise snail cat is lifting the tiles without touching them…',
   'space-saga:dark-lightning': 'The grumpy crab is throwing lightning at the tiles…',
   'space-saga:star-chase': 'Small star ships are chasing over the board…',
+  'space-saga:cat-tree-walker': 'A cat tree on mechanical legs is stomping over the board…',
   'space-saga:butler-sweep': 'A robot butler is vacuuming up the tiles, with a kitten after it…',
   'pinata:dancers': 'Dancers are going by, and the tiles dance along…',
   'dragon-boats:drums': 'Great drums are beaten, and the tiles jump to them…',

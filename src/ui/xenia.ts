@@ -50,7 +50,7 @@ const POLYPS: readonly (readonly [Kind, number, number, number, number, number])
 
 /** One pulse: when, how far the hand is open, and how clear it is. */
 const PULSE: readonly (readonly [number, number, number])[] = [
-  [0, 0, 0],
+  [0, -0.12, 0],
   [0.05, 0.03, 1],
   [0.15, 0.34, 1],
   [0.28, 0.7, 1],
@@ -58,9 +58,9 @@ const PULSE: readonly (readonly [number, number, number])[] = [
   [0.54, 1, 1],
   [0.72, 0.97, 1],
   [0.78, 0.66, 1],
-  [0.84, 0.2, 0.9],
-  [0.89, 0, 0],
-  [1, 0, 0],
+  [0.84, 0.16, 0.9],
+  [0.89, -0.12, 0],
+  [1, -0.12, 0],
 ];
 export const XENIA_PULSE_MS = 2000;
 

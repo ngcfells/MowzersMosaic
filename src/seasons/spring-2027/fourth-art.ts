@@ -28,9 +28,14 @@ const TABLE = {
   butler: { w: 286, h: 215 },
   'cat-helmet': { w: 307, h: 432 },
   'cat-helmet-arms': { w: 213, h: 113, offset: [-32, 199], pivot: [185, 41], beam: { from: [9, 7], angle: -122.2, color: '#ff4a4a' } },
+  'cat-tree-walker': { w: 379, h: 312 },
+  'cat-tree-walker-leg-far': { w: 96, h: 204, offset: [92, 269], pivot: [48, 16] },
+  'cat-tree-walker-leg-near': { w: 95, h: 205, offset: [49, 270], pivot: [47, 17] },
   'folk-emperor': { w: 411, h: 420, offset: [0, 0] },
   'folk-master': { w: 420, h: 364, offset: [0, 0] },
   'folk-princess': { w: 383, h: 420, offset: [0, 0] },
+  'kitten-bat': { w: 256, h: 403 },
+  'kitten-bat-arm': { w: 149, h: 104, offset: [145, 153], pivot: [27, 76] },
   'kitten-robe': { w: 256, h: 403 },
   'kitten-robe-2': { w: 257, h: 403 },
   'kitten-robe-2-arms': { w: 167, h: 110, offset: [146, 183], pivot: [26, 46], beam: { from: [158, 6], angle: -58.3, color: '#4fb8ff' } },
@@ -42,6 +47,7 @@ const TABLE = {
   'storm-cloud': { w: 214, h: 156 },
   'sun-big': { w: 330, h: 330 },
   'sun-small': { w: 170, h: 170 },
+  throne: { w: 382, h: 430 },
   'yarn-moon': { w: 364, h: 352 },
 } satisfies Record<string, Piece>;
 
@@ -52,6 +58,7 @@ export const FOURTH_ART: Record<FourthArt, Piece> = TABLE;
 const ARMS: Partial<Record<FourthArt, FourthArt>> = {
   'band-fiddle': 'band-fiddle-bow',
   'cat-helmet': 'cat-helmet-arms',
+  'kitten-bat': 'kitten-bat-arm',
   'kitten-robe': 'kitten-robe-arms',
   'kitten-robe-2': 'kitten-robe-2-arms',
 };
