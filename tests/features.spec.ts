@@ -2,7 +2,7 @@ import { MUSIC_TRACKS } from '../src/audio/music';
 import { SEASONS } from '../src/seasons';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { clickMenuItem, clickSolution, expectMenuItem, openAllSettingsSections, openPuzzleSize, openSettingsSection, pinCat, pinShuffle, pinWin } from './helpers';
+import { choosePack, clickMenuItem, clickSolution, expectMenuItem, openAllSettingsSections, openPuzzleSize, openSettingsSection, pinCat, pinShuffle, pinWin } from './helpers';
 import { TOUR } from '../src/ui/animation-tour';
 
 /** Winter's holidays as Settings lists them: Winter itself is the first, and its colors show when the season goes on. */
@@ -1305,7 +1305,7 @@ test('a pack win plays the picture reveal three times as long, then opens the wi
   await page.getByRole('button', { name: 'Done' }).click();
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
-  await page.locator('#pack-list [data-pack="nature"]').click();
+  await choosePack(page, 'nature');
   await page.locator('#pack-next').click();
   await expect(page.locator('#level-tag')).toHaveText('Nature · 1', { timeout: 15_000 });
   await pinWin(page, 'reveal', 'develop');
@@ -1420,7 +1420,7 @@ test('puzzle packs hide their pictures, play in order and reveal each one when s
   // The tests start with the holiday theme off: only the everyday packs show.
   await expect(page.locator('#pack-list [data-pack]')).toHaveCount(11);
   await expect(page.locator('#pack-list [data-pack="christmas"]')).toHaveCount(0);
-  await page.locator('#pack-list [data-pack="nature"]').click();
+  await choosePack(page, 'nature');
   await expect(page.locator('#pack-title')).toHaveText('Nature');
   const tiles = page.locator('#pack-pictures .pack-picture');
   await expect(tiles).toHaveCount(12);
@@ -1450,7 +1450,7 @@ test('puzzle packs hide their pictures, play in order and reveal each one when s
 
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
-  await page.locator('#pack-list [data-pack="nature"]').click();
+  await choosePack(page, 'nature');
   await expect(tiles.first()).toHaveAttribute('data-solved', 'true');
   await expect(tiles.first().locator('.pack-mark-tile').first()).toBeAttached();
   await expect(page.locator('#pack-progress')).toHaveText('1 of 12 solved.');
@@ -1487,6 +1487,26 @@ test('the packs of the season show first while it is on', async ({ page }) => {
   await expect(page.locator('#pack-list [data-pack]')).toHaveCount(11 + WINTER.length);
   await expect(page.locator('#pack-list [data-pack]').first()).toHaveAttribute('data-pack', 'winter');
   await expect(page.locator('#pack-title')).toHaveText('Winter');
+  // The season's title must not look like a second Winter pack.
+  await expect(page.locator('#pack-list .pack-heading')).toHaveText(['Winter holidays', 'All-year packs']);
+
+  // On a phone the packs are a drop-down in the same groups, with nothing to scroll sideways.
+  await page.setViewportSize({ width: 375, height: 812 });
+  const select = page.getByLabel('Pack', { exact: true });
+  await expect(select).toBeVisible();
+  await expect(page.locator('#pack-list')).toBeHidden();
+  expect(await select.locator('optgroup').evaluateAll((groups) => groups.map((group) => (group as HTMLOptGroupElement).label))).toEqual([
+    'Winter holidays',
+    'All-year packs',
+  ]);
+  await expect(select.locator('option')).toHaveCount(11 + WINTER.length);
+  await expect(select).toHaveValue('winter');
+  await select.selectOption('lucia');
+  await expect(page.locator('#pack-title')).toHaveText('Saint Lucia’s Day');
+  await expect(page.locator('#pack-pictures .pack-picture')).toHaveCount(8);
+  // Back on a wide screen the list shows the same pack.
+  await page.setViewportSize({ width: 1280, height: 960 });
+  await expect(page.locator('#pack-list [data-pack="lucia"]')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('a Christmas pack win plays the picture reveal slowly, then the holiday win at normal speed', async ({ page }) => {
@@ -1498,7 +1518,7 @@ test('a Christmas pack win plays the picture reveal slowly, then the holiday win
   await page.keyboard.press('Escape');
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
-  await page.locator('#pack-list [data-pack="christmas"]').click();
+  await choosePack(page, 'christmas');
   await page.locator('#pack-next').click();
   await expect(page.locator('#level-tag')).toHaveText('Christmas · 1', { timeout: 15_000 });
   const rates = () =>
@@ -1527,7 +1547,7 @@ test('the last unsolved picture in a pack turns Next puzzle back into New puzzle
   await openGame(page);
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
-  await page.locator('#pack-list [data-pack="nature"]').click();
+  await choosePack(page, 'nature');
   const ids: string[] = await page.evaluate(() =>
     Array.from(document.querySelectorAll<HTMLElement>('#pack-pictures [data-picture]'), (tile) => tile.dataset.picture ?? ''),
   );
@@ -1535,8 +1555,8 @@ test('the last unsolved picture in a pack turns Next puzzle back into New puzzle
   await page.evaluate((rest) => {
     localStorage.setItem('mosaic-plus-pack-progress-v2', JSON.stringify(rest.map((id) => `nature/${id}`)));
   }, ids.slice(1));
-  await page.locator('#pack-list [data-pack="nature"]').click();
-  await page.locator('#pack-list [data-pack="nature"]').click();
+  await choosePack(page, 'nature');
+  await choosePack(page, 'nature');
   await expect(page.locator('#pack-progress')).toHaveText('11 of 12 solved.');
   await page.locator('#pack-next').click();
   await expect(page.locator('#level-tag')).toHaveText('Nature · 1', { timeout: 15_000 });
@@ -1574,15 +1594,15 @@ test('New puzzle after a finished pack asks what to play next before a regular g
   await openGame(page);
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
-  await page.locator('#pack-list [data-pack="nature"]').click();
+  await choosePack(page, 'nature');
   const ids: string[] = await page.evaluate(() =>
     Array.from(document.querySelectorAll<HTMLElement>('#pack-pictures [data-picture]'), (tile) => tile.dataset.picture ?? ''),
   );
   await page.evaluate((rest) => {
     localStorage.setItem('mosaic-plus-pack-progress-v2', JSON.stringify(rest.map((id) => `nature/${id}`)));
   }, ids.slice(1));
-  await page.locator('#pack-list [data-pack="nature"]').click();
-  await page.locator('#pack-list [data-pack="nature"]').click();
+  await choosePack(page, 'nature');
+  await choosePack(page, 'nature');
   await page.locator('#pack-next').click();
   await expect(page.locator('#level-tag')).toHaveText('Nature · 1', { timeout: 15_000 });
   await solveBoard(page);
@@ -1624,7 +1644,7 @@ test('an unfinished pack shows no pack notice on the win sheet', async ({ page }
   await openGame(page);
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
-  await page.locator('#pack-list [data-pack="nature"]').click();
+  await choosePack(page, 'nature');
   await page.locator('#pack-next').click();
   await expect(page.locator('#level-tag')).toHaveText('Nature · 1', { timeout: 15_000 });
   await solveBoard(page);
@@ -2106,10 +2126,51 @@ test('a finished mosaic appears in the gallery at phone width', async ({ page })
   await clickMenuItem(page, 'gallery-button');
   await expect(page.locator('#gallery-dialog')).toBeVisible();
   await expect(page.locator('.gallery-item')).toHaveCount(1);
+  // The limit is said on a phone too, where the windows leave their subtitles out.
+  await expect(page.locator('#gallery-description')).toBeVisible();
+  await expect(page.locator('#gallery-description')).toContainText('last 24 finished boards, newest first');
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
   expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
+});
+
+test('the player chooses how many finished mosaics to keep', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('mosaic-plus-gallery-v1')) return;
+    const thumbnail = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+    const saved = Array.from({ length: 50 }, (_, index) => ({
+      id: `old-${index}`, label: `Board ${index}`, difficulty: 'small', width: 6, height: 10, clueCount: 25, timeMs: 1000, completedAt: 1000 + index, thumbnail,
+    }));
+    localStorage.setItem('mosaic-plus-gallery-v1', JSON.stringify(saved));
+    const settings = JSON.parse(localStorage.getItem('mosaic-plus-settings-v1') ?? '{}');
+    localStorage.setItem('mosaic-plus-settings-v1', JSON.stringify({ ...settings, galleryLimit: 50 }));
+  });
+  await openGame(page);
+  const items = page.locator('.gallery-item');
+  const keep = async (count: string) => {
+    await page.locator('#settings-button').click();
+    await openSettingsSection(page, 'settings-extras-title');
+    await page.getByLabel('Finished mosaics to keep').selectOption(count);
+    await page.getByRole('button', { name: 'Done' }).click();
+  };
+  const open = () => clickMenuItem(page, 'gallery-button');
+  await open();
+  await expect(items).toHaveCount(50);
+  await expect(items.first()).toContainText('Board 49');
+  await expect(page.locator('#gallery-description')).toContainText('last 50 finished boards');
+  await page.keyboard.press('Escape');
+  // Fewer shows fewer, and nothing is lost before the next win.
+  await keep('24');
+  await open();
+  await expect(items).toHaveCount(24);
+  await page.keyboard.press('Escape');
+  await keep('50');
+  await solveBoard(page);
+  await open();
+  await expect(items).toHaveCount(50);
+  await expect(items.first()).not.toContainText('Board');
+  await expect(items.last()).toContainText('Board 1');
 });
 
 test('the screen is kept on while playing and can be allowed to turn off', async ({ page }) => {
@@ -2204,7 +2265,7 @@ test('Developer View asks for its code, then shows every pack picture and gives 
   };
   const openNature = async () => {
     await clickMenuItem(page, 'packs-button');
-    await page.locator('#pack-list [data-pack="nature"]').click();
+    await choosePack(page, 'nature');
   };
   const hidden = page.locator('#pack-pictures .pack-mark-blank');
   await expect(icon).not.toHaveAttribute('aria-label', 'Next animation');
@@ -2330,6 +2391,25 @@ test('the animation tour numbers every animation and leaves the board alone', as
   expect(errors).toEqual([]);
 });
 
+test('About and Credits wish Happy Holidays only in the holiday season', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-24T12:00:00-05:00'));
+  await openGame(page);
+  for (const [day, shown] of [['2026-12-24', true], ['2027-01-02', false], ['2027-07-04', false], ['2027-11-25', true]] as const) {
+    // The date is read at each opening, so a game left open follows the calendar.
+    await page.clock.setFixedTime(new Date(`${day}T12:00:00-05:00`));
+    await page.locator('#about-button').click();
+    const about = page.locator('#about-dialog');
+    await expect(about.locator('.about-signature')).toBeVisible();
+    await expect(about.locator('.about-greeting'), day).toBeVisible({ visible: shown });
+    await about.getByRole('button', { name: 'Close' }).click();
+    await clickMenuItem(page, 'credits-button');
+    const credits = page.locator('#credits-dialog');
+    await expect(credits.locator('.about-signature')).toBeVisible();
+    await expect(credits.locator('.about-greeting'), day).toBeVisible({ visible: shown });
+    await credits.getByRole('button', { name: 'Close', exact: true }).click();
+  }
+});
+
 test('the tile icon opens About, with a note, Exit game and Close', async ({ page }) => {
   await openGame(page);
   const about = page.locator('#about-button');
@@ -2343,7 +2423,6 @@ test('the tile icon opens About, with a note, Exit game and Close', async ({ pag
   await expect(dialog).toContainText('Who is Mowzer?');
   await expect(dialog.getByRole('link', { name: '@MountainMowzer' })).toHaveAttribute('href', 'https://www.instagram.com/mountainmowzer/');
   await expect(dialog.getByRole('link', { name: 'MountainMowzer.com' })).toHaveAttribute('href', 'https://mountainmowzer.com/');
-  await expect(dialog).toContainText('Happy Holidays!');
   await expect(dialog).toContainText('Chris Fells, 12/2026');
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])

@@ -15,6 +15,14 @@ export async function clickMenuItem(page: Page, id: string): Promise<void> {
   await page.locator(`#${id}`).click();
 }
 
+/** Picks a pack in the Puzzle packs window: from the drop-down on a phone, from the list elsewhere. */
+export async function choosePack(page: Page, id: string): Promise<void> {
+  await expect(page.locator('#packs-dialog')).toBeVisible();
+  const select = page.locator('#pack-select');
+  if (await select.isVisible()) await select.selectOption(id);
+  else await page.locator(`#pack-list [data-pack="${id}"]`).click();
+}
+
 /** Whether a menu item is offered (shown in the menu when it is open). */
 export async function expectMenuItem(locator: Locator, shown: boolean): Promise<void> {
   if (shown) await expect(locator).not.toHaveAttribute('hidden', /.*/);

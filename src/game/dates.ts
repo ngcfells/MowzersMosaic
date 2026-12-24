@@ -28,6 +28,17 @@ export function localDayKey(date: Date): string {
   return `${year}-${pad2(month)}-${pad2(day)}`;
 }
 
+/** The holiday season: Thanksgiving (the fourth Thursday of November) through New Year's Day, on the player's calendar. */
+export function isHolidaySeason(date: Date): boolean {
+  const month = date.getMonth();
+  const day = date.getDate();
+  if (month === 0) return day === 1;
+  if (month === 11) return true;
+  if (month !== 10) return false;
+  const firstWeekday = new Date(date.getFullYear(), 10, 1).getDay();
+  return day >= 22 + ((4 - firstWeekday + 7) % 7);
+}
+
 /** Local midnight of the day a label such as "13 December 2026" names, or null. */
 export function dateFromDayLabel(label: string): Date | null {
   const match = /^(\d{1,2}) ([A-Za-z]+) (\d{4})$/.exec(label.trim());

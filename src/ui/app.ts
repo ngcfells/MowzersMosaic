@@ -14,11 +14,15 @@ import {
   pickRandomTrack,
 } from '../audio/music';
 import { MusicPlayer, type MusicPlayerState } from '../audio/music-player';
+import { oneOf } from '../game/guards';
 import {
+  DEFAULT_GALLERY_LIMIT,
+  GALLERY_LIMITS,
   addGalleryEntry,
   clearGallery,
   loadGallery,
   saveGallery,
+  type GalleryEntry,
 } from '../game/gallery';
 import { findHintChoices, hintKey, pickHint, type HintText } from '../game/hint';
 import { dailyLabel, dailySeed, readSharedPuzzle, shareUrl } from '../game/share';
@@ -30,7 +34,7 @@ import {
   markDailyComplete,
 } from '../game/daily';
 import { DAILY_BOARD } from '../game/daily-frozen';
-import { dateFromDayLabel } from '../game/dates';
+import { dateFromDayLabel, isHolidaySeason } from '../game/dates';
 import {
   startPuzzleWorker,
   type PuzzleRequest,
@@ -513,7 +517,7 @@ type FeatureToggleKey =
 const FEATURE_TOGGLES: ReadonlyArray<{ id: string; key: FeatureToggleKey; label: string }> = [
   { id: 'hint-toggle', key: 'hintsEnabled', label: 'Hints' },
   { id: 'daily-toggle', key: 'dailyEnabled', label: 'Daily mosaic' },
-  { id: 'share-toggle', key: 'shareEnabled', label: 'Share links' },
+  { id: 'share-toggle', key: 'shareEnabled', label: 'Share puzzles' },
   { id: 'gallery-toggle', key: 'galleryEnabled', label: 'Save finished mosaics' },
   { id: 'keyboard-select-toggle', key: 'keyboardSelection', label: 'Keyboard block select' },
   { id: 'background-puzzle-toggle', key: 'backgroundPuzzle', label: 'Prepare the next puzzle' },
@@ -677,6 +681,7 @@ export class MosaicApp {
   private readonly expandHeaderButton = byId<HTMLButtonElement>('expand-header-button');
   private readonly bookmarkButton = byId<HTMLButtonElement>('bookmark-button');
   private readonly bookmarkIconSelect = byId<HTMLSelectElement>('bookmark-icon');
+  private readonly galleryLimitSelect = byId<HTMLSelectElement>('gallery-limit');
   private readonly bookmarkState = byId<HTMLSpanElement>('bookmark-state');
   private readonly bookmarkDialog = byId<HTMLDialogElement>('bookmark-dialog');
   private readonly aboutButton = byId<HTMLButtonElement>('about-button');
@@ -866,6 +871,7 @@ export class MosaicApp {
   private readonly sharePasteOpen = byId<HTMLButtonElement>('share-paste-open');
   private readonly sharePasteStatus = byId<HTMLParagraphElement>('share-paste-status');
   private readonly galleryButton = byId<HTMLButtonElement>('gallery-button');
+  private readonly galleryDescription = byId<HTMLParagraphElement>('gallery-description');
   private readonly galleryDialog = byId<HTMLDialogElement>('gallery-dialog');
   private readonly galleryList = byId<HTMLDivElement>('gallery-list');
   private readonly galleryEmpty = byId<HTMLParagraphElement>('gallery-empty');
@@ -873,6 +879,8 @@ export class MosaicApp {
   private readonly packsButton = byId<HTMLButtonElement>('packs-button');
   private readonly packsDialog = byId<HTMLDialogElement>('packs-dialog');
   private readonly packList = byId<HTMLDivElement>('pack-list');
+  /** The same packs as a drop-down, shown in place of the list on a phone. */
+  private readonly packSelect = byId<HTMLSelectElement>('pack-select');
   private readonly packTitle = byId<HTMLHeadingElement>('pack-title');
   private readonly packBlurb = byId<HTMLParagraphElement>('pack-blurb');
   private readonly packProgress = byId<HTMLElement>('pack-progress');
@@ -1248,6 +1256,7 @@ export class MosaicApp {
     this.settingsDialog.addEventListener('close', () => this.developerView.closeQuestion());
     this.aboutButton.addEventListener('click', () => {
       if (!this.developerView.isOn()) {
+        this.showGreeting(this.aboutDialog);
         this.openDialog(this.aboutDialog, '#about-title');
         return;
       }
@@ -1384,6 +1393,7 @@ export class MosaicApp {
       const button = target.closest<HTMLButtonElement>('[data-pack]');
       if (button?.dataset.pack) this.showPack(button.dataset.pack);
     });
+    this.packSelect.addEventListener('change', () => this.showPack(this.packSelect.value));
     this.packPictures.addEventListener('click', (event) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
@@ -1415,6 +1425,11 @@ export class MosaicApp {
       this.updateBookmarkIcon();
       saveSettings(this.settings);
       this.announce(`${BOOKMARK_ICON_LABELS[this.settings.bookmarkIcon]} bookmark icon selected.`);
+    });
+    this.galleryLimitSelect.addEventListener('change', () => {
+      this.settings.galleryLimit = oneOf(GALLERY_LIMITS, Number(this.galleryLimitSelect.value), DEFAULT_GALLERY_LIMIT);
+      saveSettings(this.settings);
+      this.announce(`Your mosaics keeps the last ${this.settings.galleryLimit} finished boards.`);
     });
     this.clueFeedbackSelect.addEventListener('change', () => {
       this.settings.clueFeedback = normalizeClueFeedback(this.clueFeedbackSelect.value);
@@ -1799,6 +1814,7 @@ export class MosaicApp {
   private syncSettingsControls(): void {
     this.tapSelect.value = this.settings.tapAction;
     this.bookmarkIconSelect.value = this.settings.bookmarkIcon;
+    this.galleryLimitSelect.value = String(this.settings.galleryLimit);
     this.updateBookmarkIcon();
     this.clueFeedbackSelect.value = this.settings.clueFeedback;
     this.patternToggle.checked = this.settings.patterns;
@@ -1854,6 +1870,7 @@ export class MosaicApp {
     this.statsButton.hidden = !settings.statsEnabled;
     if (!settings.statsEnabled && this.statsDialog.open) this.statsDialog.close();
     this.galleryButton.hidden = !settings.galleryEnabled;
+    this.galleryLimitSelect.disabled = !settings.galleryEnabled;
     if (!settings.galleryEnabled && this.galleryDialog.open) this.galleryDialog.close();
     if (!settings.keyboardSelection) this.clearSelection();
     if (!settings.backgroundPuzzle) this.cancelPrefetch();
@@ -2479,7 +2496,13 @@ export class MosaicApp {
     this.openDialog(this.settingsDialog, '#settings-title');
   }
 
+  /** "Happy Holidays!" in About and Credits shows only in the holiday season; the date is read at each opening. */
+  private showGreeting(dialog: HTMLDialogElement): void {
+    dialog.querySelector<HTMLElement>('.about-greeting')!.hidden = !isHolidaySeason(new Date());
+  }
+
   private openCredits(): void {
+    this.showGreeting(this.creditsDialog);
     this.openDialog(this.creditsDialog, '#credits-title');
   }
 
@@ -5230,7 +5253,8 @@ export class MosaicApp {
       timeMs: Math.max(1, Math.round(timeMs)),
       thumbnail,
     });
-    saveGallery(entries);
+    // The oldest go only here, with a new win: a smaller number chosen by mistake can be put back before that.
+    saveGallery(entries.slice(0, this.settings.galleryLimit));
     return thumbnail;
   }
 
@@ -5239,8 +5263,16 @@ export class MosaicApp {
     this.openDialog(this.galleryDialog, '#gallery-title');
   }
 
+  /** The finished boards that Your mosaics shows: as many as the player chose to keep, newest first. */
+  private keptMosaics(): GalleryEntry[] {
+    return loadGallery().slice(0, this.settings.galleryLimit);
+  }
+
   private renderGallery(): void {
-    const entries = loadGallery();
+    const entries = this.keptMosaics();
+    this.galleryDescription.textContent =
+      `Your last ${this.settings.galleryLimit} finished boards, newest first. After that, each new one takes the place of the oldest. ` +
+      'Choose how many to keep under Extras in Settings.';
     const fragment = document.createDocumentFragment();
     for (const entry of entries) {
       const figure = document.createElement('figure');
@@ -5290,7 +5322,9 @@ export class MosaicApp {
     if (!shown.some((pack) => pack.id === this.selectedPackId)) this.selectedPackId = shown[0]?.id ?? 'nature';
     this.renderPackList();
     this.showPack(this.selectedPackId);
-    this.openDialog(this.packsDialog, '#pack-list [data-pack]');
+    // On a phone the list is a drop-down; the focus waits on the title, so that no picker opens by itself.
+    const narrow = window.matchMedia('(max-width: 700px)').matches;
+    this.openDialog(this.packsDialog, narrow ? '#packs-title' : '#pack-list [data-pack]');
     // A season that is still on its way has its packs in the list as soon as it is here.
     if (this.playing.seasons.every(({ id }) => isSeasonReady(id))) return;
     void this.fetchSeasons().then(() => {
@@ -5304,17 +5338,24 @@ export class MosaicApp {
   private renderPackList(): void {
     const saved = loadPackProgress();
     this.packList.replaceChildren();
+    this.packSelect.replaceChildren();
+    let options: HTMLElement = this.packSelect;
     const ofSeason = holidayPacks(activeHolidays(this.playing.seasons));
     const heading = (text: string) => {
       const line = document.createElement('p');
       line.className = 'pack-heading';
       line.textContent = text;
       this.packList.append(line);
+      const group = document.createElement('optgroup');
+      group.label = text;
+      this.packSelect.append(group);
+      options = group;
     };
     let season: string | null = null;
     for (const pack of shownPacks(activeHolidays(this.playing.seasons))) {
-      // With a season's packs in front, each part says what it is.
-      const part = SEASONS.find(({ id }) => id === seasonOfPack(pack.id))?.name ?? 'All year';
+      // With a season's packs in front, each part says what it is: "Winter holidays", as Winter is also a pack's name.
+      const seasonName = SEASONS.find(({ id }) => id === seasonOfPack(pack.id))?.name;
+      const part = !seasonName ? 'All-year packs' : /holidays$/i.test(seasonName) ? seasonName : `${seasonName} holidays`;
       if (ofSeason.length > 0 && part !== season) heading(part);
       season = part;
       const done = countPackComplete(pack, saved);
@@ -5330,7 +5371,9 @@ export class MosaicApp {
       count.textContent = `${done}/${pack.pictures.length}`;
       button.append(name, count);
       this.packList.append(button);
+      options.append(new Option(`${pack.name} (${done}/${pack.pictures.length})`, pack.id));
     }
+    this.packSelect.value = this.selectedPackId;
   }
 
   private showPack(id: string): void {
@@ -5342,6 +5385,7 @@ export class MosaicApp {
     for (const button of this.packList.querySelectorAll<HTMLButtonElement>('[data-pack]')) {
       button.setAttribute('aria-pressed', String(button.dataset.pack === pack.id));
     }
+    this.packSelect.value = pack.id;
     this.packTitle.textContent = pack.name;
     this.packBlurb.textContent = pack.blurb;
     const total = pack.pictures.length;
@@ -6045,7 +6089,7 @@ export class MosaicApp {
   }
 
   private renderStats(): void {
-    const gallery = loadGallery();
+    const gallery = this.keptMosaics();
     const days = loadDailyDays();
     const scores = loadScores();
     const streak = dailyStreak(days);
@@ -6053,7 +6097,8 @@ export class MosaicApp {
       ? Math.min(...scores.map((entry) => entry.timeMs))
       : 0;
     const tiles = [
-      { value: String(gallery.length), label: `finished ${plural(gallery.length, 'mosaic', 'mosaics')}` },
+      // The gallery keeps only the last ones, so this is not a count of every win.
+      { value: String(gallery.length), label: `saved ${plural(gallery.length, 'mosaic', 'mosaics')} (up to ${this.settings.galleryLimit})` },
       { value: String(days.length), label: `daily ${plural(days.length, 'mosaic', 'mosaics')} solved` },
       { value: String(streak.current), label: 'day streak now' },
       { value: String(streak.best), label: 'best streak' },

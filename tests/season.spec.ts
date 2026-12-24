@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { MUSIC_TRACKS } from '../src/audio/music';
 import { TOUR } from '../src/ui/animation-tour';
 import { SEASONS, seasonOfPack, type SeasonId } from '../src/seasons';
-import { openAllSettingsSections, pinShuffle, pinWin } from './helpers';
+import { choosePack, openAllSettingsSections, pinShuffle, pinWin } from './helpers';
 
 /** A season is a piece of its own (src/seasons): fetched when it is on, and kept for offline play. */
 const PIECE = /assets\/season-winter-2026-[\w-]+\.js$/;
@@ -31,7 +31,7 @@ async function turnOn(page: Page, id: SeasonId): Promise<void> {
 async function openChristmasPicture(page: Page): Promise<void> {
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
-  await page.locator('#pack-list [data-pack="christmas"]').click();
+  await choosePack(page, 'christmas');
   await page.locator('#pack-next').click();
   await expect(page.locator('#level-tag')).toHaveText('Christmas · 1', { timeout: 15_000 });
 }
@@ -116,7 +116,7 @@ test('without its piece the game plays on, and a saved picture of the season sti
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
   await expect(page.locator('#pack-list [data-pack="christmas"]')).toHaveCount(0);
-  await page.locator('#pack-list [data-pack="nature"]').click();
+  await choosePack(page, 'nature');
   await page.locator('#pack-next').click();
   await expect(page.locator('#level-tag')).toHaveText('Nature · 1', { timeout: 20_000 });
 });
@@ -198,7 +198,7 @@ for (const [id, name, variant, flames, words] of QUIET_WINS) test(`a ${name} pic
   await turnOn(page, seasonOfPack(id)!);
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
-  await page.locator(`#pack-list [data-pack="${id}"]`).click();
+  await choosePack(page, id);
   await page.locator('#pack-next').click();
   await expect(page.locator('#level-tag')).toHaveText(`${name} · 1`, { timeout: 15_000 });
   await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 20_000 });
@@ -302,10 +302,11 @@ test('the packs of a season that comes late join the open list', async ({ page, 
   await page.getByRole('button', { name: 'Done' }).click();
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
-  await expect(page.locator('#pack-list [data-pack="nature"]')).toBeVisible();
+  await expect(page.locator('#pack-list [data-pack="nature"]')).toHaveCount(1);
   await expect(page.locator('#pack-list [data-pack="easter"]')).toHaveCount(0);
   arrive();
   await expect(page.locator('#pack-list [data-pack="easter"]')).toHaveCount(1);
+  await expect(page.locator('#pack-select option[value="easter"]')).toHaveCount(1);
 });
 
 test('the animation tour gets past a season that cannot be fetched, and plays one that comes late', async ({ page, context }) => {

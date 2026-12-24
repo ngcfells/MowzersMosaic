@@ -3562,11 +3562,23 @@ html .board .cell.paw-waits.paw-waits .cell-clue {
   gap: 6px;
 }
 
+/* A title over a season's packs: smaller than the packs and underlined, so that it does not look like one of them. */
 .pack-heading {
-  margin: 6px 0 0;
+  margin: 10px 0 0;
+  padding: 0 12px 4px;
+  border-bottom: 1px solid var(--line);
   color: var(--ink-soft);
+  font-size: 0.85rem;
   font-weight: 700;
-  white-space: nowrap;
+}
+
+.pack-heading:first-child {
+  margin-top: 0;
+}
+
+/* The drop-down takes the list's place on a phone. */
+.pack-select-field {
+  display: none;
 }
 
 .pack-choice {
@@ -3700,9 +3712,7 @@ html .board .cell.paw-waits.paw-waits .cell-clue {
 }
 
 @media (max-width: 700px) {
-  /* One column: a plain stack whose parts never shrink. As a grid, the
-     sideways-scrolling pack row could get a row of a few pixels in a full
-     dialog, and the detail below slid over the pack buttons. */
+  /* One column: a plain stack whose parts never shrink. */
   .pack-body {
     display: flex;
     flex-direction: column;
@@ -3714,22 +3724,13 @@ html .board .cell.paw-waits.paw-waits .cell-clue {
     min-width: 0;
   }
 
+  /* A drop-down in place of the list, which would be a long row to scroll sideways (owner, 2026-12-24). */
   .pack-list {
-    flex-direction: row;
-    padding-bottom: 4px;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
+    display: none;
   }
 
-  .pack-heading {
-    flex: none;
-    align-self: center;
-    margin: 0 4px;
-  }
-
-  .pack-choice {
-    flex: none;
-    white-space: nowrap;
+  .pack-select-field {
+    display: flex;
   }
 
   /* Room for the longest name of a solved picture without breaking a word. */

@@ -117,6 +117,8 @@ describe('bookmark icon', () => {
     expect(sanitizeSettings({ bookmarkIcon: 'star' }).bookmarkIcon).toBe('star');
     expect(sanitizeSettings({ bookmarkIcon: 'flag' }).bookmarkIcon).toBe('flag');
     expect(sanitizeSettings({ bookmarkIcon: 'book' }).bookmarkIcon).toBe('bookmark');
+    expect(sanitizeSettings({ galleryLimit: 100 }).galleryLimit).toBe(100);
+    expect(sanitizeSettings({ galleryLimit: 1000 }).galleryLimit).toBe(24);
   });
 });
 
@@ -187,7 +189,7 @@ describe('music settings', () => {
     expect(defaultSettings()).toMatchObject({
       tapAction: 'natural', highScores: true, hintsEnabled: true, mistakeCheck: true, keepScreenOn: true, pauseTimer: true,
       bookmarkIcon: 'bookmark', winEffect: 'random', shuffleEffect: 'random', keyboardSelection: true, backgroundPuzzle: true,
-      dailyEnabled: true, statsEnabled: true, shareEnabled: true, galleryEnabled: true, randomAll: false, standardToo: true,
+      dailyEnabled: true, statsEnabled: true, shareEnabled: true, galleryEnabled: true, galleryLimit: 24, randomAll: false, standardToo: true,
       music: true, musicVolume: 0.5, sound: true, soundVolume: 1, textSize: 100, patterns: false, tileMarks: false,
       sceneCaptions: false, clueFeedback: 'fade', showZoomButtons: false, lockedColors: '',
     });

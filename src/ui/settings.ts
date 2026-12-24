@@ -1,3 +1,4 @@
+import { DEFAULT_GALLERY_LIMIT, GALLERY_LIMITS, type GalleryLimit } from '../game/gallery';
 import { oneOf } from '../game/guards';
 import { clampUnit } from '../math';
 import { readJson, writeJson } from '../game/local-store';
@@ -352,6 +353,8 @@ export interface Settings {
   dailyEnabled: boolean;
   shareEnabled: boolean;
   galleryEnabled: boolean;
+  /** How many finished boards Your mosaics keeps. */
+  galleryLimit: GalleryLimit;
   keyboardSelection: boolean;
   backgroundPuzzle: boolean;
   shuffleEffect: ShuffleEffect;
@@ -445,6 +448,7 @@ export function defaultSettings(random: () => number = Math.random): Settings {
     dailyEnabled: true,
     shareEnabled: true,
     galleryEnabled: true,
+    galleryLimit: DEFAULT_GALLERY_LIMIT,
     keyboardSelection: true,
     backgroundPuzzle: true,
     shuffleEffect: 'random',
@@ -550,6 +554,7 @@ export function sanitizeSettings(input: unknown): Settings {
     dailyEnabled: raw.dailyEnabled !== false,
     shareEnabled: raw.shareEnabled !== false,
     galleryEnabled: raw.galleryEnabled !== false,
+    galleryLimit: oneOf(GALLERY_LIMITS, raw.galleryLimit, DEFAULT_GALLERY_LIMIT),
     keyboardSelection: raw.keyboardSelection !== false,
     backgroundPuzzle: raw.backgroundPuzzle !== false,
     shuffleEffect: normalizeShuffleEffect(raw.shuffleEffect),

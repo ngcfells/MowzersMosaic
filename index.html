@@ -542,7 +542,7 @@
 
           <label class="switch-row" for="share-toggle">
             <span class="switch-copy">
-              <span class="switch-title">Share links</span>
+              <span class="switch-title">Share puzzles</span>
               <span class="switch-help">Show Share this puzzle in the menu.</span>
             </span>
             <input id="share-toggle" type="checkbox" role="switch" />
@@ -551,10 +551,23 @@
           <label class="switch-row" for="gallery-toggle">
             <span class="switch-copy">
               <span class="switch-title">Save finished mosaics</span>
-              <span class="switch-help">Keep a small picture of each win in Your mosaics.</span>
+              <span class="switch-help">Keep a small picture of your latest wins in Your mosaics.</span>
             </span>
             <input id="gallery-toggle" type="checkbox" role="switch" />
           </label>
+
+          <div class="field">
+            <label for="gallery-limit">Finished mosaics to keep</label>
+            <select id="gallery-limit" aria-describedby="gallery-limit-help">
+              <option value="24">The last 24</option>
+              <option value="50">The last 50</option>
+              <option value="100">The last 100</option>
+            </select>
+            <p id="gallery-limit-help" class="field-help">
+              More take a little more room on this device, about half a megabyte for 100. With fewer, the oldest go at
+              your next win.
+            </p>
+          </div>
         </details>
 
         <details class="settings-section" aria-labelledby="settings-theme-title">
@@ -948,7 +961,7 @@
       <div class="dialog-body about-note">
         <p id="about-text">
           My wife really liked Mosaic, in Simon Tatham's Portable Puzzle Collection. Didi Kohen
-          contributed it, and Michal Shomer designed the colours. It follows Fill-a-Pix by Trevor
+          contributed it, and Michal Shomer designed the colors. It follows Fill-a-Pix by Trevor
           Truran and Conceptis Ltd. My wife wanted the ability to select harder levels and had some
           features she wanted to add, so this game is for her.
           We both hope you enjoy it as much as she does.
@@ -961,7 +974,7 @@
           or his webpage,
           <a href="https://mountainmowzer.com/" target="_blank" rel="noreferrer">MountainMowzer.com</a>.
         </p>
-        <p class="about-greeting">Happy Holidays!</p>
+        <p class="about-greeting" hidden>Happy Holidays!</p>
         <p class="about-signature">Chris Fells, 12/2026</p>
       </div>
       <div class="dialog-actions">
@@ -1281,7 +1294,7 @@
           <h3>Looking back</h3>
           <p>
             <strong>Your stats</strong> in the menu (☰) has your totals and your daily streak, and
-            <strong>Your mosaics</strong> keeps a small picture of each of your last 24 finished boards. For the board
+            <strong>Your mosaics</strong> keeps a small picture of each of your last 24 finished boards, newest first (keep up to 100 under Extras in Settings). For the board
             you are playing, press its difficulty in the bottom bar: <strong>This puzzle</strong> shows its size, your
             progress, the help you used and its seed.
           </p>
@@ -1301,8 +1314,8 @@
             <strong>Keep screen on</strong> (on by default), <strong>Pause the timer</strong>, the bookmark icon, the
             win effect, the new puzzle animation, <strong>Keyboard block select</strong> and
             <strong>Prepare the next puzzle</strong>, which builds the
-            next board while you play. <strong>Extras</strong> turns the daily mosaic, the stats page, share
-            links and saving finished mosaics on or off. <strong>Accessibility</strong> has text size, pattern
+            next board while you play. <strong>Extras</strong> turns the daily mosaic, the stats page,
+            sharing and saving finished mosaics on or off, and sets how many mosaics to keep. <strong>Accessibility</strong> has text size, pattern
             fills, tile marks, <strong>Describe animations</strong>, clue feedback and Reduce Motion/Animations.
           </p>
           <p>
@@ -1387,7 +1400,7 @@
           <h3 id="credits-about-title">About Mowzer’s Mosaic</h3>
           <p>
             My wife really liked Mosaic, in Simon Tatham's Portable Puzzle Collection. Didi Kohen
-            contributed it, and Michal Shomer designed the colours. It follows Fill-a-Pix by Trevor
+            contributed it, and Michal Shomer designed the colors. It follows Fill-a-Pix by Trevor
             Truran and Conceptis Ltd. My wife wanted the ability to select harder levels and had some
             features she wanted to add, so this game is for her.
             We both hope you enjoy it as much as she does.
@@ -1400,7 +1413,7 @@
             or his webpage,
             <a href="https://mountainmowzer.com/" target="_blank" rel="noreferrer">MountainMowzer.com</a>.
           </p>
-          <p class="about-greeting">Happy Holidays!</p>
+          <p class="about-greeting" hidden>Happy Holidays!</p>
           <p class="about-signature">Chris Fells, 12/2026</p>
         </section>
         <section>
@@ -1441,7 +1454,7 @@
               target="_blank"
               rel="noreferrer"
             >Simon Tatham's Portable Puzzle Collection</a
-            >, contributed by Didi Kohen with colour design by Michal Shomer. Fill-a-Pix, also
+            >, contributed by Didi Kohen with color design by Michal Shomer. Fill-a-Pix, also
             called Mosaic, was invented by Trevor Truran and developed by Conceptis Ltd.
             Mowzer’s Mosaic is an independent implementation inspired by their work. It is not
             affiliated with or endorsed by Simon Tatham, Didi Kohen, Michal Shomer, Trevor Truran,
@@ -1774,15 +1787,13 @@
       <div class="dialog-head">
         <div>
           <h2 id="gallery-title">Your mosaics</h2>
-          <p id="gallery-description" class="dialog-subtitle">
-            Finished boards saved on this device. The newest comes first.
-          </p>
         </div>
         <button class="icon-button close-button" type="button" data-close="gallery-dialog" aria-label="Close your mosaics">
           <span class="icon-slot" data-icon="close"></span>
         </button>
       </div>
       <div class="dialog-body">
+        <p id="gallery-description" class="field-help"></p>
         <div id="gallery-list" class="gallery-grid"></div>
         <p id="gallery-empty" class="field-help quiet-note">
           <span class="quiet-cat is-asleep" data-quiet-cat="asleep" aria-hidden="true"></span>
@@ -1813,6 +1824,10 @@
         </button>
       </div>
       <div class="dialog-body pack-body">
+        <div class="field pack-select-field">
+          <label for="pack-select">Pack</label>
+          <select id="pack-select"></select>
+        </div>
         <div id="pack-list" class="pack-list" role="group" aria-label="Puzzle packs"></div>
         <div class="pack-detail">
           <div class="pack-detail-head">

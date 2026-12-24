@@ -31,9 +31,16 @@ export interface GalleryStorage {
   removeItem?(key: string): void;
 }
 
-export const MAX_GALLERY_ENTRIES = 24;
+/**
+ * How many finished boards the player may keep (owner, 2026-12-24). A picture is about 5 KB, 13 KB for the biggest boards,
+ * so a hundred always fit under the cap below and leave the browser's room (about 5 MB) to the saved game.
+ */
+export const GALLERY_LIMITS = [24, 50, 100] as const;
+export type GalleryLimit = (typeof GALLERY_LIMITS)[number];
+export const DEFAULT_GALLERY_LIMIT: GalleryLimit = 24;
+export const MAX_GALLERY_ENTRIES = 100;
 export const MAX_THUMBNAIL_CHARS = 60_000;
-export const MAX_GALLERY_TOTAL_CHARS = 1_200_000;
+export const MAX_GALLERY_TOTAL_CHARS = 1_400_000;
 
 const MAX_LABEL_CHARS = 80;
 const MAX_ID_CHARS = 80;

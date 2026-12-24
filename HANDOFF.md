@@ -266,6 +266,14 @@
 - **Measured** (375 x 812, processor slowed 4 times): about 13 ms a move on Large, 15 ms at 30 x 30; under 2% busy at rest.
 - **Left:** `app.ts` is 6,000 lines. Splitting it is a job of its own, with no gain for players.
 - How to play is checked against the real names by `tests/help-text.test.ts`. Credits has "Made with AI" (owner's words).
+- "Happy Holidays!" in About and Credits shows only from Thanksgiving through New Year's Day (`isHolidaySeason` in
+  `src/game/dates.ts`, read at each opening); the note and the signature always stay (owner, 2026-12-24).
+
+- Puzzle packs on a phone (up to 700 px): a drop-down (`#pack-select`, seasons as its groups) in place of the row that
+  scrolled sideways; wider screens keep the side list, titled "Winter holidays" and "All-year packs" (owner, 2026-12-24).
+
+- Your mosaics keeps the last 24, 50 or 100 finished boards (`galleryLimit`, Extras in Settings; 24 by default); no more
+  than 100, as the browser's storage also holds the saved game (owner, 2026-12-24).
 
 ## Google Play submission: decided so far (owner, 2026-12-22; nothing built or submitted, wait for their word)
 
