@@ -1,13 +1,14 @@
 /**
  * Independence Day, July 4. Like Presidents' Day it keeps to the old times: no party, no slogan and nobody's likeness.
  *
- * - New puzzle: skyrockets go up through the board and take the tiles along; or a small-town parade goes by.
+ * - New puzzle: skyrockets go up through the board and take the tiles along; or a small-town parade goes by; or a big cat pulls
+ *   a wagon of kittens who celebrate.
  * - Win: fireworks over the Statue of Liberty; or cats on a porch with sparklers. And under the sea.
  */
 import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { CAT_FACES, catCoat, catHold, catSideSvg, type FaceCoat, type SitPose, type Spot } from '../../ui/pets';
+import { CAT_FACES, catArm, catCoat, catHold, catSideSvg, sitShoulder, type FaceCoat, type SitPose, type Spot } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
 import { seaArt } from '../../ui/sea-art';
 import {
@@ -36,12 +37,15 @@ export interface RocketPlan extends ScenePlan<RocketVariant> {
 const COLORS = ['#ff5b57', '#ffffff', '#6fa2ff', '#ffd75e'] as const;
 /** The parade: a cat that pulls a wagon with another in it, 180 x 90. */
 export const PARADE_ASPECT = 0.5;
+/** A big cat that pulls a wagon of kittens, 250 x 122. */
+export const KITTEN_WAGON_ASPECT = 122 / 250;
 
 export function planRockets(stage: SceneStage, random: Random = Math.random, variant: RocketVariant = 'skyrockets'): RocketPlan {
-  if (variant === 'parade') {
+  if (variant !== 'skyrockets') {
+    const kittens = variant === 'kitten-wagon';
     return {
-      ...crossingPlan(stage, random, variant, { aspect: PARADE_ASPECT, widest: 0.76, ms: 2700, every: 1850, start: 100 }, ({ enterAt, exitAt }) =>
-        Array.from({ length: 5 }, (_, beat): SoundCue => ({ at: lerp(enterAt + 300, exitAt - 300, beat / 4), sound: beat % 2 === 0 ? 'snare' : 'jingle' })), 0.5),
+      ...crossingPlan(stage, random, variant, { aspect: kittens ? KITTEN_WAGON_ASPECT : PARADE_ASPECT, widest: kittens ? 0.92 : 0.76, ms: kittens ? 3000 : 2700, every: 1850, start: 100 }, ({ enterAt, exitAt }) =>
+        Array.from({ length: 5 }, (_, beat): SoundCue => ({ at: lerp(enterAt + 300, exitAt - 300, beat / 4), sound: beat % 2 === 0 ? 'snare' : kittens ? 'squeak' : 'jingle' })), 0.5),
       rockets: [],
     };
   }
@@ -96,18 +100,52 @@ export function paradeSvg(paint: number): string {
   );
 }
 
+/** A small flag of stripes with a star, on its stick. */
+const LITTLE_FLAG =
+  '<path d="M44 44 V-6" stroke="#6b4522" stroke-width="2.6" stroke-linecap="round"/><g stroke="#141b33" stroke-width="1.6" stroke-linejoin="round"><path d="M44.6 -6 H76 V17 H44.6 Z" fill="#fff8ea"/></g><path d="M45.4 -1.4 H75.2 M45.4 8 H75.2 M45.4 14.4 H75.2" stroke="#d1353c" stroke-width="3.4"/><path d="M45 -5.4 H59 V7 H45 Z" fill="#2c4a9a"/><path d="M52 -3.4 L53.6 0 L57 0.4 L54.4 2.8 L55.2 6 L52 4.2 L48.8 6 L49.6 2.8 L47 0.4 L50.4 0 Z" fill="#ffffff"/>';
+const BOW = (color: string) => `<path d="M25 9 C17 1 11 5 14 11 C17 15 22 12 25 9 C28 12 33 15 36 11 C39 5 33 1 25 9 Z" fill="${color}" stroke="#141b33" stroke-width="1.5" stroke-linejoin="round"/><circle cx="25" cy="9" r="2.6" fill="#ffffff" stroke="#141b33" stroke-width="1.2"/>`;
+
+/** Three kittens that celebrate in a wagon, and the big cat in its striped hat that pulls them (owner, 2026-12-23). */
+export function kittenWagonSvg(paint: number): string {
+  const wheel = (x: number) => `<g class="parade-wheel" style="transform-origin:${x}px 106px"><circle cx="${x}" cy="106" r="14" fill="#fff8ea" stroke="#141b33" stroke-width="2.6"/><path d="M${x - 14} 106 H${x + 14} M${x} 92 V120 M${x - 9.9} 96.1 L${x + 9.9} 115.9 M${x - 9.9} 115.9 L${x + 9.9} 96.1" stroke="#2c4a9a" stroke-width="2.4"/><circle cx="${x}" cy="106" r="3.4" fill="#d1353c"/></g>`;
+  const balloon = (x: number, y: number, color: string) => `<path d="M8 74 Q${x - 4} ${y + 34} ${x} ${y + 15}" fill="none" stroke="#5c6270" stroke-width="1.3"/><path d="M${x} ${y - 14} C${x + 11} ${y - 14} ${x + 13} ${y - 4} ${x + 10} ${y + 4} C${x + 7} ${y + 11} ${x + 3} ${y + 14} ${x} ${y + 15} C${x - 3} ${y + 14} ${x - 7} ${y + 11} ${x - 10} ${y + 4} C${x - 13} ${y - 4} ${x - 11} ${y - 14} ${x} ${y - 14} Z" fill="${color}" stroke="#141b33" stroke-width="1.6"/><path d="M${x - 6} ${y - 7} q-2.4 3.4 -1.4 7" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity="0.8"/>`;
+  const kitten = (x: number, coat: number, inside: (coat: FaceCoat) => string, pose: SitPose) =>
+    `<g class="wagon-kitten"><svg x="${x}" y="35" width="38" height="48.6" viewBox="0 0 50 64" overflow="visible">${dressedCat(coat, inside(catCoat(coat)), 'happy', 'up', { ...pose, tail: false })}</svg></g>`;
+  // Both paws in the air.
+  const hooray = (coat: FaceCoat) => catArm(coat, sitShoulder(-1), [3.4, 15], { elbow: [6, 29] }) + catArm(coat, sitShoulder(1), [46.6, 15], { elbow: [44, 29] });
+  const riders = [
+    kitten(4, paint + 1, (coat) => BOW('#d1353c') + SPARKLER(coat), SPARKLER_POSE),
+    kitten(40, paint + 3, (coat) => BOW('#2c4a9a') + hooray(coat), { front: 'none' }),
+    kitten(74, paint + 5, (coat) => BOW('#ffd75e') + catHold(coat, LITTLE_FLAG, [[1, [44, 33]]]), SPARKLER_POSE),
+  ];
+  const swags = [0, 1, 2, 3, 4].map((index) => `<path d="M${4 + index * 22.4} 69 q11.2 17 22.4 0" fill="${index % 2 === 0 ? '#fff8ea' : '#2c4a9a'}" stroke="#141b33" stroke-width="1.8" stroke-linejoin="round"/>`).join('');
+  const puller = `<svg x="118" y="42" width="132" height="79.2" viewBox="0 0 100 60" overflow="visible">${catSideSvg(paint)}<path d="M59 21.6 C62.6 28 62.6 38 58.6 44" fill="none" stroke="#141b33" stroke-width="5"/><path d="M59 21.6 C62.6 28 62.6 38 58.6 44" fill="none" stroke="#d1353c" stroke-width="3"/><svg x="57.6" y="0" width="41.3" height="53.3" viewBox="6 0 38 49" overflow="visible">${STRIPED_HAT}</svg></svg>`;
+  return svg(
+    '0 0 250 122',
+    `<g class="wagon-balloons">${balloon(10, 20, '#d1353c')}${balloon(31, 13, '#fff8ea')}${balloon(-9, 34, '#2c4a9a')}</g>${[riders[2], riders[1], riders[0]].join('')}` +
+      `<path d="M2 69 H118 L112 98 H8 Z" fill="#d1353c" stroke="#141b33" stroke-width="2.6" stroke-linejoin="round"/>${swags}<path d="M0 67 H120" stroke="#141b33" stroke-width="5.4" stroke-linecap="round"/><path d="M0.6 67 H119.4" stroke="#ffd75e" stroke-width="2.8" stroke-linecap="round"/>` +
+      `${wheel(30)}${wheel(92)}${puller}<path d="M113 88 C140 90 172 88 196 80" fill="none" stroke="#141b33" stroke-width="3.2" stroke-linecap="round"/>`,
+  );
+}
+
 export function sparkle(root: ParentNode, from: number, ms: number): void {
   for (const star of root.querySelectorAll('.sparkler-star')) animate(star, [{ transform: 'rotate(0deg) scale(0.8)' }, { transform: 'rotate(24deg) scale(1.15)' }, { transform: 'rotate(48deg) scale(0.8)' }], from, 240, 'linear', Math.ceil(ms / 240));
 }
 
 export function playRockets(layer: HTMLElement, plan: RocketPlan, stage: SceneStage, cells: readonly HTMLElement[]): Set<HTMLElement> {
   const taken = playHits(layer, stage, cells, plan.hits, plan.variant === 'skyrockets' ? 'toss' : 'follow');
-  for (const pass of plan.passes) {
-    const box = passBox(layer, pass, 'july-parade', paradeSvg(plan.paint));
+  for (const [index, pass] of plan.passes.entries()) {
+    const kittens = plan.variant === 'kitten-wagon';
+    const box = passBox(layer, pass, 'july-parade', kittens ? kittenWagonSvg(plan.paint + index * 2) : paradeSvg(plan.paint));
     const span = pass.exitAt - pass.enterAt;
     trot(box, pass.enterAt, span);
     sparkle(box, pass.enterAt, span);
-    for (const wheel of box.querySelectorAll('.parade-wheel')) animate(wheel, [{ rotate: '0deg' }, { rotate: `${((Math.abs(pass.to - pass.from) / (pass.width * 0.061)) * 57.3).toFixed(0)}deg` }], pass.enterAt, span);
+    for (const [seat, kitten] of [...box.querySelectorAll('.wagon-kitten')].entries()) {
+      const lean = seat % 2 === 0 ? 7 : -7;
+      animate(kitten, [{ transform: 'none' }, { transform: `translateY(-9px) rotate(${lean}deg)` }, { transform: 'none' }, { transform: `translateY(-9px) rotate(${-lean}deg)` }, { transform: 'none' }], pass.enterAt + seat * 110, 620, 'ease-in-out', Math.ceil(span / 620));
+    }
+    for (const bunch of box.querySelectorAll('.wagon-balloons')) animate(bunch, [{ rotate: '-7deg' }, { rotate: '5deg' }, { rotate: '-7deg' }], pass.enterAt, 900, 'ease-in-out', Math.ceil(span / 900));
+    for (const wheel of box.querySelectorAll('.parade-wheel')) animate(wheel, [{ rotate: '0deg' }, { rotate: `${((Math.abs(pass.to - pass.from) / (pass.width * (kittens ? 0.056 : 0.061))) * 57.3).toFixed(0)}deg` }], pass.enterAt, span);
   }
   const width = clamp((stage.tiles[0]?.size ?? 30) * 0.8, 20, 44);
   for (const { x, from, to, at, ms, color } of plan.rockets) {

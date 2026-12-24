@@ -232,6 +232,15 @@
 
 /* ---------- Independence Day (independence.ts) ---------- */
 
+.wagon-kitten {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.wagon-balloons {
+  transform-origin: 8px 74px;
+}
+
 .july-rocket {
   z-index: 7;
 }

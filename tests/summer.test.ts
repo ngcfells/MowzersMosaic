@@ -15,7 +15,7 @@ describe('the new-puzzle scenes of Summer', () => {
     holdsForTiles(planBeach, ['tide', 'beach-ball'], mulberry32);
     holdsForTiles(planSecondLine, ['brass-band', 'stars'], mulberry32);
     holdsForTiles(planMaypole, ['maypole', 'fireflies'], mulberry32);
-    holdsForTiles(planRockets, ['skyrockets', 'parade'], mulberry32);
+    holdsForTiles(planRockets, ['skyrockets', 'parade', 'kitten-wagon'], mulberry32);
     holdsForTiles(planBoxes, ['boxes', 'zoomies'], mulberry32);
   });
 

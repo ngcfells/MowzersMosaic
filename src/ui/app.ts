@@ -457,6 +457,7 @@ const VARIANT_STATUS: Record<string, string> = {
   'second-line:stars': 'Stars are bursting over the board and lifting the tiles…',
   'maypole:fireflies': 'Fireflies are carrying the tiles off…',
   'rockets:parade': 'A small parade is going by, and the tiles go along…',
+  'rockets:kitten-wagon': 'A big cat is pulling a wagon of happy kittens over the board…',
   'boxes:zoomies': 'The cats have the zoomies…',
   'leaf-pile:geese': 'Geese are flying over, and the tiles go with them…',
   'trick-or-treat:broomsticks': 'Cats are riding over the board on broomsticks…',

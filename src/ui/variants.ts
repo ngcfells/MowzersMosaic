@@ -56,7 +56,7 @@ export const SHUFFLE_VARIANTS = {
   /** Midsummer. */
   maypole: ['maypole', 'fireflies'],
   /** Independence Day. */
-  rockets: ['skyrockets', 'parade'],
+  rockets: ['skyrockets', 'parade', 'kitten-wagon'],
   /** International Cat Day. */
   boxes: ['boxes', 'zoomies'],
   /** Fall. */
