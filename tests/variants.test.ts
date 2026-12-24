@@ -265,6 +265,21 @@ describe('hippos', () => {
         }
         expect(ready).toBeLessThanOrEqual(plan.duration - 420);
       }
+      if (variant === 'marbles' || variant === 'kitties') {
+        // Few enough to see each one eaten: a dozen, and three that get away over the edge once the cats are done.
+        const away = plan.marbles.filter(({ escapes }) => escapes);
+        expect(plan.marbles).toHaveLength(15);
+        expect(away).toHaveLength(3);
+        const box = place.board ?? place.table;
+        const lastBite = Math.max(...plan.hippos.flatMap(({ lunges }) => lunges.map(({ biteAt }) => biteAt)));
+        for (const { stops, size } of away) {
+          const end = stops.at(-1)!;
+          expect(end.at).toBeGreaterThan(lastBite);
+          expect(end.at).toBeLessThan(plan.duration);
+          expect(end.x < box.left - size || end.x > box.right + size).toBe(true);
+          expect(end.y < box.top - size || end.y > box.bottom + size).toBe(true);
+        }
+      }
       for (const marble of plan.marbles) {
         for (let stop = 1; stop < marble.stops.length; stop += 1) {
           expect(marble.stops[stop]!.at).toBeGreaterThan(marble.stops[stop - 1]!.at);

@@ -47,8 +47,10 @@ export interface Marble {
   tile: number;
   color: number;
   size: number;
-  /** Where it rolls, and when; the last place is the mouth that gets it. */
+  /** Where it rolls, and when; the last place is the mouth that gets it, or over the edge for one that gets away. */
   stops: { at: number; x: number; y: number }[];
+  /** Nobody gets it: it leaves between two cats once they are done. */
+  escapes: boolean;
 }
 
 export interface HippoPlan {
@@ -67,6 +69,12 @@ const LAST_BITE = 4850;
 const REACH_MS = 250;
 const BACK_MS = 230;
 const HIPPO_ASPECT = 1.4;
+/**
+ * In the marble games each of the four gets this many, and a few more get away. With 28 on the board nobody saw that they
+ * were eaten (owner, 2026-12-23).
+ */
+export const MARBLES_EACH = 3;
+export const MARBLES_OVER = 3;
 /** The middle of the mouth, as shares of the drawing's height from its top. */
 const MOUTH_AT = 0.25;
 
@@ -104,7 +112,7 @@ export function planHippoScene(
   const scale = scaleOf(stage);
   // Against the squares (sceneScale), but never so big that the hippos meet in the corners.
   const width = Math.min(short * (share + 0.15), clamp(short * share * scale, 70 * scale, (variant === 'giant' ? 340 : 230) * scale));
-  const bites = variant === 'giant' ? 8 : variant === 'two' ? 8 : 7;
+  const bites = marbleGame ? MARBLES_EACH : variant === 'giant' ? 8 : variant === 'two' ? 8 : 7;
   const perBite = variant === 'giant' ? 8 : variant === 'two' ? 5 : 3;
   const firstPaint = Math.floor(random() * CAT_FACES.length);
   const taken = new Set<number>();
@@ -130,6 +138,11 @@ export function planHippoScene(
     };
   });
 
+  /** Somewhere near the middle, where the marbles roll about. */
+  const spread = () => ({
+    x: middle.x + (random() - 0.5) * boardWidth * 0.55,
+    y: middle.y + (random() - 0.5) * boardHeight * 0.55,
+  });
   const total = bites * hippos.length;
   const gap = (LAST_BITE - FIRST_BITE) / Math.max(1, total - 1);
   for (let bite = 0; bite < total; bite += 1) {
@@ -156,10 +169,6 @@ export function planHippoScene(
       // The marbles roll about near the middle; a hippo gets each one where it ends up.
       taken.add(pick.index);
       const size = clamp(pick.tile.size * 0.72, 16 * scale, 34 * scale);
-      const spread = () => ({
-        x: middle.x + (random() - 0.5) * boardWidth * 0.55,
-        y: middle.y + (random() - 0.5) * boardHeight * 0.55,
-      });
       const end = {
         x: lerp(hippo.rest.x, middle.x, 0.45 + random() * 0.4) + ahead.y * (random() - 0.5) * wide * 0.3,
         y: lerp(hippo.rest.y, middle.y, 0.45 + random() * 0.4) + ahead.x * (random() - 0.5) * wide * 0.3,
@@ -170,7 +179,7 @@ export function planHippoScene(
         stops.push({ at: lerp(350, biteAt, roll / rolls), ...spread() });
       }
       stops.push({ at: biteAt, ...end });
-      marbles.push({ tile: pick.index, color: bite % 5, size, stops });
+      marbles.push({ tile: pick.index, color: bite % 5, size, stops, escapes: false });
       hippo.lunges.push({ biteAt, ...end, tiles: [] });
     } else {
       const reach = hippo.width * 0.42;
@@ -187,6 +196,21 @@ export function planHippoScene(
       hippo.lunges.push({ biteAt, x: pick.tile.x, y: pick.tile.y, tiles: eaten });
     }
     sounds.push({ at: biteAt, sound: 'chomp' });
+  }
+  if (marbleGame) {
+    // The lucky ones: they roll about with the others to the end, then away over a corner, where no cat is.
+    const free = tiles.map((_, index) => index).filter((index) => !taken.has(index));
+    const corner = Math.floor(random() * 4);
+    for (let index = 0; index < MARBLES_OVER && free.length > 0; index += 1) {
+      const [tile] = free.splice(Math.floor(random() * free.length), 1);
+      const from = tiles[tile!]!;
+      const size = clamp(from.size * 0.72, 16 * scale, 34 * scale);
+      const stops: Marble['stops'] = [{ at: 350, x: from.x, y: from.y }];
+      for (let at = 1000; at <= LAST_BITE; at += 640) stops.push({ at: at + index * 60, ...spread() });
+      const [right, down] = [(corner + index) % 4 < 2, (corner + index) % 2 === 0];
+      stops.push({ at: HIPPO_MS - 100, x: right ? box.right + size * 2 : box.left - size * 2, y: down ? box.bottom + size * 2 : box.top - size * 2 });
+      marbles.push({ tile: tile!, color: (total + index) % 5, size, stops, escapes: true });
+    }
   }
   return { variant, duration: HIPPO_MS, hippos, marbles, sounds };
 }
