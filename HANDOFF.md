@@ -55,6 +55,9 @@
   the two land wins only. The Ally flag is in the first row of the march, on the float, over the middle cat of `couples` and under the
   sea. Its track is Disco con Tutti (heard and approved by the owner, 2026-12-24). Design: `docs/superpowers/specs/2026-12-23-pride-design.md`.
   A picture that must be wider than its box needs `max-width: none`: the rule in `styles.css` for every picture made the giant flag jump.
+- **Pack pictures reviewed for suggestive shapes** (owner, 2026-12-24): all 435 looked at; nine redrawn and approved (Banana bunch, Crescent
+  boat, Wooden sandal, Hyacinth, Bowl of dates, House plant, Lotus, Dango skewer, Crossed paddles). Ids are unchanged. Look at every new
+  picture for this too: no lone upright rounded shaft, no oval with a slit.
 - **Fall** (done): `src/seasons/fall/`: `autumn.ts`, `halloween.ts`, `muertos.ts`, `diwali.ts`, `thanksgiving.ts`, `drawings.ts`, tour #196
   to #220. Halloween and Día de los Muertos stay apart: nothing scary in the second, no cat on the ofrenda (a paw print is in its
   frame), nothing knocked. Diwali: no gods, no Om; nothing touches a lit lamp and no cat walks on a rangoli. Thanksgiving: food and
