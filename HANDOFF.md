@@ -1,6 +1,6 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
-## START HERE: parked on 2026-12-24 about noon (the machine goes off for the Christmas drive)
+## START HERE: parked on 2026-12-24 about 13:00 (the machine is shut down for the Christmas drive; nothing is half done)
 
 Released on 2026-12-24: black cat faces, ten recorded cat sounds, clear limbs, painted hats of the sea folk, beans from off the page
 (#296), viewing platform (#278), cats that ride on a Songkran elephant (#246), What a Wonderful Day in place of Merry Christmas (it has
@@ -21,12 +21,12 @@ on phone and desktop, never moving and never heard.
 
 1. **May the Fourth is complete as designed.** Every picture is painted; `kitten-sit`, `paw-banner`, `angler` and `tavern-window` are not in a scene
    (`parked/may4/art/out/report-2.txt` has ideas). `fourth-art.ts`, the table of the pictures, is made by `parked/may4/make-art.py ROOT NAMES`.
-   **In the works at Fable (owner, 2026-12-24, "go"):** (a) dogs as troopers and aliens of the sea: CHARACTERS ONLY, "no new scenes, just build the
-   characters for later use"; they come to `parked/may4/art/out/` (`report-3.txt`, `REMAINING.md`) and are not wired. The final, larger eels of #320 are in
+   **ON HOLD (owner, 2026-12-24, "hold on dogs and aliens"):** dogs as troopers and aliens of the sea. Wait for the owner's word before going on.
+   When it comes: characters only, "no new scenes, just build the characters for later use". Only a first script exists,
+   `parked/may4/art/src/dog.py` (a beagle, second trial, not good enough yet; `REMAINING.md` there says what is left); nothing is wired. The final, larger eels of #320 are in
    (from `parked/eels/`; `make-art.py` would bring the OLD ones back, so copy the eels again after it).
-   (c) The paws of #315 and #308 are painted backwards (the toe lines are on the wrist side): the painter was asked to repaint `kitten-robe-arms`,
-   `kitten-robe-2-arms` and `cat-helmet-arms` first (`PAWS DONE` in its `REMAINING.md` says they are ready). Copy them into
-   `public/sprites/fourth/`, look at #308, #315, #316, #317, release.
+   The paws that hold a pointer (#308, #315, #316, #317) were painted backwards and are repainted, released and seen as still moments. Not looked at
+   for the same fault: the paws of the band (horn, fiddle, bow).
    Ask the owner again before a Play build has the set in it.
 2. **The Xenia (#294)** is Fable's version 3, with the stronger pulse the owner asked for (34 hands; `REACH` in `src/ui/xenia.ts` opens them a
    little wider still). A newer one goes in with `parked/may4/wire-xenia.py ROOT again` (`parked/xenia/REMAINING.md` has the painter's notes).
