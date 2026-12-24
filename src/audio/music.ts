@@ -272,6 +272,18 @@ export const MUSIC_TRACKS: MusicTrack[] = [
     file: 'kevin-macleod-journey-to-ascend',
     source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2200001',
   }),
+  guest('cortosis', 'Cortosis', 'Space adventure', '2:33', 'fourth', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-cortosis',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100815',
+  }),
+  guest('space-jazz', 'Space Jazz', 'Jazz', '6:10', 'fourth', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-space-jazz',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2100030',
+  }),
   guest('peppy-pepe', 'Peppy Pepe', 'Mariachi', '2:38', 'cinco', {
     artist: 'Kevin MacLeod',
     site: 'https://incompetech.com',

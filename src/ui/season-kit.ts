@@ -481,6 +481,10 @@ export function march(box: Element, from: number, ms: number, step = 420): void 
 export const SEA_MS = 7600;
 
 export interface SeaProp {
+  /** The most pixels it may be tall; 320 without it. */
+  tallest?: number;
+  /** The most of the page it may be wide, as a share; 0.34 without it. */
+  widest?: number;
   html: string;
   /** Where it stands, as a share of the page's width; its height as a share of the room; its width for a height of one. */
   at: number;

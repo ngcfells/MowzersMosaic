@@ -14,6 +14,8 @@ import { planCupid, playCupid } from './cupid';
 import { EASTER } from './easter-pack';
 import { playHatching, playParade } from './easter-wins';
 import { planEggs, playEggs } from './eggs';
+import { planSaga, playFourthSea, playHall, playMoon, playSaga, playTavern, playThrone, playTwoSuns } from './fourth';
+import { FOURTH } from './fourth-pack';
 import { planGold, playGold } from './gold';
 import { planPowder, playBands, playHoliSea, playPowder, playThrong } from './holi';
 import { HOLI } from './holi-pack';
@@ -32,7 +34,7 @@ import { VALENTINE } from './valentine-pack';
 import { playRoses, playSweethearts } from './valentine-wins';
 
 const spring: SeasonPiece = {
-  packs: [VALENTINE, MARDI_GRAS, PRESIDENTS, HOLI, PATRICK, NOWRUZ, HANAMI, EASTER, SONGKRAN, CINCO],
+  packs: [VALENTINE, MARDI_GRAS, PRESIDENTS, HOLI, PATRICK, NOWRUZ, HANAMI, EASTER, SONGKRAN, FOURTH, CINCO],
   scenes: {
     'blossom-wind': (context) => ready(context, planBlossom(context.stage, Math.random, context.variants.shuffle('blossom-wind')), playBlossom),
     cupid: (context) => ready(context, planCupid(context.stage, Math.random, context.variants.shuffle('cupid')), playCupid),
@@ -43,6 +45,7 @@ const spring: SeasonPiece = {
     leaping: (context) => ready(context, planLeaps(context.stage, Math.random, context.variants.shuffle('leaping')), playLeaps),
     powder: (context) => ready(context, planPowder(context.stage, Math.random, context.variants.shuffle('powder')), playPowder),
     'water-fight': (context) => ready(context, planWater(context.stage, Math.random, context.variants.shuffle('water-fight')), playWater),
+    'space-saga': (context) => ready(context, planSaga(context.stage, Math.random, context.variants.shuffle('space-saga')), playSaga),
     pinata: (context) => ready(context, planPinata(context.stage, Math.random, context.variants.shuffle('pinata')), playPinata),
     eggs: (context) => ready(context, planEggs(context.stage, Math.random, context.variants.shuffle('eggs')), playEggs),
   },
@@ -55,6 +58,8 @@ const spring: SeasonPiece = {
     nowruz: (ctx, variant) => ({ 'haft-sin': playSeven, garden: playGarden, 'under-the-sea': playNowruzSea })[variant](ctx),
     holi: (ctx, variant) => ({ throng: playThrong, 'powder-rainbow': playBands, 'under-the-sea': playHoliSea })[variant](ctx),
     songkran: (ctx, variant) => ({ 'water-arches': playArches, 'sand-towers': playSand, 'under-the-sea': playSongkranSea })[variant](ctx),
+    fourth: (ctx, variant) =>
+      ({ 'yarn-moon': playMoon, tavern: playTavern, 'two-suns': playTwoSuns, 'throne-room': playThrone, medals: playHall, 'under-the-sea': playFourthSea })[variant](ctx),
     cinco: (ctx, variant) => ({ puebla: playPuebla, mariachi: playMariachi, 'under-the-sea': playCincoSea })[variant](ctx),
     easter: (ctx, variant) => ({ hatching: playHatching, parade: playParade, 'under-the-sea': playEasterSea })[variant](ctx),
   },

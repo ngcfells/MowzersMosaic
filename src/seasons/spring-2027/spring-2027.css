@@ -706,3 +706,115 @@
   color: #fff3f7;
   background: #8a1f50;
 }
+
+/* ---------- May the Fourth (fourth.ts, fourth-art.ts) ---------- */
+
+.fourth-layers,
+.fourth-turn {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.fourth-figure,
+.fourth-turn {
+  transform-origin: 50% 100%;
+}
+
+.fourth-arm > .fourth-art,
+.fourth-figure > .fourth-art {
+  position: relative;
+}
+
+/* The light of a laser pointer: white inside, its color outside. */
+.fourth-beam {
+  border-radius: 99px;
+  background: linear-gradient(transparent, var(--beam) 22%, #ffffff 42% 58%, var(--beam) 78%, transparent);
+  box-shadow: 0 0 10px 2px var(--beam);
+  transform-origin: 0 50%;
+}
+
+.fourth-flame {
+  border-radius: 99px 0 0 99px;
+  background: linear-gradient(to left, #ffffff, var(--flame) 40%, transparent);
+  transform-origin: 100% 50%;
+}
+
+.fourth-shot {
+  border-radius: 99px;
+  box-shadow: 0 0 8px 1px rgb(255 255 255 / 0.55);
+}
+
+.fourth-costume {
+  position: absolute;
+  inset: 0;
+}
+
+.fourth-bolt {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+}
+
+.season-scene > .fourth-bolt {
+  z-index: 8;
+}
+
+.fourth-bolt svg,
+.fourth-thread svg {
+  display: block;
+  overflow: visible;
+}
+
+.fourth-thread {
+  inset: 0;
+}
+
+.fourth-ring {
+  border: 3px solid #b7f0c4;
+  border-radius: 50%;
+  box-shadow: 0 0 14px 3px rgb(120 230 160 / 0.55), inset 0 0 14px 3px rgb(120 230 160 / 0.45);
+}
+
+.fourth-moon {
+  transform-origin: 50% 50%;
+}
+
+.fourth-dusk {
+  background: linear-gradient(#5a3a7a, #ff9a5a 75%, #c8643a);
+}
+
+.fourth-sky {
+  overflow: hidden;
+}
+
+.fourth-sky > .fourth-sun {
+  position: absolute;
+}
+
+.fourth-fluff {
+  border-radius: 50%;
+}
+
+/* The deep in front of the plain water, and behind all that lives in it. */
+.is-under-sea > .fourth-backdrop {
+  z-index: 0;
+}
+
+.is-under-sea > .fourth-medal,
+.is-under-sea > .fourth-cloud {
+  z-index: 8;
+}
+
+.season-scene.is-fourth,
+.season-scene.is-fourth-tavern,
+.season-scene.is-fourth-hall {
+  background: #0b1026;
+}
+
+.season-words.is-fourth-words {
+  z-index: 9;
+  color: #ffe9a6;
+  background: #101a44;
+}

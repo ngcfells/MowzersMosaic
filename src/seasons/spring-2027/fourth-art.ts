@@ -1,0 +1,108 @@
+/**
+ * The painted cast of May the Fourth (Fable, 2026-12-24): the pictures of public/sprites/fourth, their sizes and how their parts fit.
+ * Arms are a picture of their own that turns about the shoulder. All numbers are pixels of the pictures.
+ */
+interface Piece {
+  w: number;
+  h: number;
+  /** Arms: where their picture lies on the body's, and the shoulder in their own. */
+  offset?: readonly [number, number];
+  pivot?: readonly [number, number];
+  /** The laser pointer in them: where its beam starts, and which way it goes. */
+  beam?: { from: readonly [number, number]; angle: number; color: string };
+  /** A ship: where its flame leaves it, to the left. */
+  flame?: readonly [number, number];
+}
+
+const TABLE = {
+  'band-fiddle': { w: 250, h: 311 },
+  'band-fiddle-bow': { w: 138, h: 143, offset: [66, 101], pivot: [16, 70] },
+  'band-horn': { w: 265, h: 311 },
+  'band-horn-2': { w: 268, h: 311 },
+  'bg-deep': { w: 1280, h: 720 },
+  'bg-dunes': { w: 1280, h: 720 },
+  'bg-hall': { w: 1280, h: 720 },
+  'bg-space': { w: 1280, h: 720 },
+  'bg-tavern': { w: 1280, h: 720 },
+  'bg-throne': { w: 1280, h: 720 },
+  butler: { w: 286, h: 215 },
+  'cat-helmet': { w: 307, h: 432 },
+  'cat-helmet-arms': { w: 213, h: 113, offset: [-32, 199], pivot: [185, 41], beam: { from: [9, 7], angle: -122.2, color: '#ff4a4a' } },
+  'folk-emperor': { w: 411, h: 420, offset: [0, 0] },
+  'folk-master': { w: 420, h: 364, offset: [0, 0] },
+  'folk-princess': { w: 383, h: 420, offset: [0, 0] },
+  'kitten-robe': { w: 256, h: 403 },
+  'kitten-robe-2': { w: 257, h: 403 },
+  'kitten-robe-2-arms': { w: 167, h: 110, offset: [146, 183], pivot: [26, 46], beam: { from: [158, 6], angle: -58.3, color: '#4fb8ff' } },
+  'kitten-robe-arms': { w: 168, h: 110, offset: [145, 183], pivot: [27, 46], beam: { from: [159, 6], angle: -58.3, color: '#4fb8ff' } },
+  medal: { w: 91, h: 160 },
+  'ship-1': { w: 205, h: 159, flame: [2, 102] },
+  'ship-2': { w: 207, h: 164, flame: [6, 102] },
+  'ship-3': { w: 205, h: 162, flame: [2, 102] },
+  'storm-cloud': { w: 214, h: 156 },
+  'sun-big': { w: 330, h: 330 },
+  'sun-small': { w: 170, h: 170 },
+  'yarn-moon': { w: 364, h: 352 },
+} satisfies Record<string, Piece>;
+
+export type FourthArt = keyof typeof TABLE;
+export const FOURTH_ART: Record<FourthArt, Piece> = TABLE;
+
+/** Whose arms are whose. */
+const ARMS: Partial<Record<FourthArt, FourthArt>> = {
+  'band-fiddle': 'band-fiddle-bow',
+  'cat-helmet': 'cat-helmet-arms',
+  'kitten-robe': 'kitten-robe-arms',
+  'kitten-robe-2': 'kitten-robe-2-arms',
+};
+
+/** How long a beam is, in pixels of the bodies' pictures. */
+const BEAM = 230;
+
+/** A picture that fills the box it is put in. */
+export const painted = (name: FourthArt, style = ''): string =>
+  `<img class="fourth-art" src="sprites/fourth/${name}.webp" alt="" draggable="false" style="display:block;width:100%;height:100%;${style}">`;
+
+const share = (value: number, of: number): string => `${((value / of) * 100).toFixed(2)}%`;
+/** The place of a box in a bigger one, in shares of it. */
+export const artBox = (x: number, y: number, w: number, h: number, wide: number, tall: number): string =>
+  `position:absolute;left:${share(x, wide)};top:${share(y, tall)};width:${share(w, wide)};height:${share(h, tall)}`;
+
+/** A figure with its arms on, and the beam of its laser pointer if it is lit. */
+export function armed(name: FourthArt, lit = false): string {
+  const body = FOURTH_ART[name];
+  const own = ARMS[name];
+  if (!own) return painted(name);
+  const arms = FOURTH_ART[own];
+  const [left, top] = arms.offset ?? [0, 0];
+  const [px, py] = arms.pivot ?? [0, 0];
+  const { beam } = arms;
+  const light = lit && beam
+    ? `<div class="fourth-beam" style="${artBox(beam.from[0], beam.from[1] - 5, BEAM, 10, arms.w, arms.h)};--beam:${beam.color};transform:rotate(${beam.angle}deg)"></div>`
+    : '';
+  return `<div class="fourth-layers">${painted(name)}<div class="fourth-arm" style="${artBox(left, top, arms.w, arms.h, body.w, body.h)};transform-origin:${share(px, arms.w)} ${share(py, arms.h)}">${light}${painted(own)}</div></div>`;
+}
+
+export interface Placed {
+  name: FourthArt;
+  x: number;
+  y: number;
+  scale?: number;
+  arms?: boolean;
+  beam?: boolean;
+  /** The color of a ship's flame. */
+  flame?: string;
+}
+
+/** Several figures in one box of `wide` by `tall`, each a `fourth-figure`. */
+export function layout(wide: number, tall: number, parts: readonly Placed[]): string {
+  return `<div class="fourth-layers">${parts
+    .map(({ name, x, y, scale = 1, arms = false, beam = false, flame }) => {
+      const piece = FOURTH_ART[name];
+      const fire = flame && piece.flame
+        ? `<div class="fourth-flame" style="${artBox(piece.flame[0] - 76, piece.flame[1] - 15, 84, 30, piece.w, piece.h)};--flame:${flame}"></div>`
+        : '';
+      return `<div class="fourth-figure" style="${artBox(x, y, piece.w * scale, piece.h * scale, wide, tall)}">${fire}${arms ? armed(name, beam) : painted(name)}</div>`;
+    })
+    .join('')}</div>`;
+}

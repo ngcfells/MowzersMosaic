@@ -3,31 +3,31 @@
 ## START HERE: parked on 2026-12-24 about noon (the machine goes off for the Christmas drive)
 
 Released on 2026-12-24: black cat faces, ten recorded cat sounds, clear limbs, painted hats of the sea folk, beans from off the page
-(#296), viewing platform (#278), What a Wonderful Day in place of Merry Christmas (it has sung words). `git log` and version.json say
-which build is live. And cats that ride
-on a Songkran elephant (#246).
+(#296), viewing platform (#278), cats that ride on a Songkran elephant (#246), What a Wonderful Day in place of Merry Christmas (it has
+sung words), **May the Fourth with eleven animations (#308 to #318)**, and the pulsing Xenia of Hanami under the sea (#294).
+`git log` and version.json say which build is live.
 
-**First thing after the drive: the full browser tests.** The owner asked for this release without them ("release all when done sans test"). The run
-just before it (without the elephants) had 318 passed and 4 failed: three checks did not know a track that is everyday and Christmas's own (`also`),
-one ran out of time on a busy machine. All four checks were corrected but NOT run again (`season.spec.ts`, `music.spec.ts`, `features.spec.ts`).
-#246 was seen as large drawings only, never moving.
+**First thing after the drive: the full browser tests.** The owner asked for these releases without them ("release all when done sans
+test"). The last full run, before the elephants, May the Fourth and the Xenia, had 318 passed and 4 failed: three checks did not know a track
+that is everyday and Christmas's own (`also`), one ran out of time on a busy machine. All four checks were corrected but NOT run again
+(`season.spec.ts`, `music.spec.ts`, `features.spec.ts`). The unit tests all passed (1632). #246 and #308 to #318 were seen as still moments
+on phone and desktop, never moving and never heard.
 
 **Open, in this order:**
 
-1. **#294, Hanami under the sea: a pulsing Xenia** (owner: "make it much larger and fuller, and of the pulsing variety"). Fable paints it, to
-   take the place of `coral-blossom` in `playHanamiSea`: stalks as one picture, 22 to 30 polyps in front, each open and closed, that squeeze and
-   cross-fade in turn (transform and opacity only, about 2 s, no two neighbors together). It is a draft: see `parked/xenia/REMAINING.md`.
-2. **May the Fourth** (approved: `mosaic-may-the-fourth` in the memory, design in `docs/superpowers/specs/2026-12-24-may-the-fourth-design.md` on the
-   branch). Fable's cast, ships and backgrounds are mostly painted: see `parked/may4/art/out/REMAINING.md`. Still to do: `fourth.ts` with the scenes in Fable's art, `season-spring-2027.ts`, css, plan tests, README ("forty-nine"
-   tracks become fifty-one), this file. No film names, quotes, logos or music; the names only in the trademark notice. Ask the owner again before a
-   Play build has the set in it.
+1. **May the Fourth, the rest:** `cat-tree-walker`, `eel-duel`, `manta-squadron` (new puzzle) and `urchin-moon` (win) wait for their pictures;
+   Fable went on painting (`parked/may4/art/out/REMAINING.md`). `fourth.ts` has the scenes, `fourth-art.ts` the table of the pictures, made by
+   `parked/may4/make-art.py ROOT NAMES`. New ones go to the end of the tour (`ADDED_LATER`). The painted throne and paw banner are not
+   in a scene yet. The owner's **draft thoughts** (dogs as troopers, mantis shrimp and cuttlefish as aliens) are at the end of
+   `docs/superpowers/specs/2026-12-24-may-the-fourth-design.md`: talk them over first. Ask the owner again before a Play build has the set in it.
+2. **The Xenia may get prettier:** the painter's own list is paler pink, no stems above the crown, more light and shade
+   (`parked/xenia/REMAINING.md`). A newer delivery goes in with `parked/may4/wire-xenia.py ROOT again` (pictures and sizes; if the polyps
+   moved, the table in `src/ui/xenia.ts` has to be made anew too).
 3. Google Play waits for the owner's word.
 
 **Where the parked work is:** the LOCAL branch `may-the-fourth` (not pushed: it has paths of this machine in it; push it nowhere public). In its folder
-`parked/`: `may4/` (wire.py, first draft of the scenes, briefs, finished art and its sources), `xenia/`, and `tools/` (release.sh, look.sh, sheet.sh,
-limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new folder first). The branch starts from 99b8299 and main has
-moved on: take a fresh worktree from main and run `parked/may4/wire.py ROOT` there again rather than merging. Its anchors in the README, the notices and
-the music list may have shifted, and it must bring the root `THIRD_PARTY_NOTICES.md` level with the public one.
+`parked/`: `may4/` (art and its sources, briefs, scripts), `xenia/`, and `tools/` (release.sh, release-quick.sh, look.sh, sheet.sh,
+limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new folder first). Take files out of it; do not merge it.
 
 ## Latest on 2026-12-22: the very hungry crab eats less (owner)
 

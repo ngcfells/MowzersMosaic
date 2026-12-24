@@ -5,6 +5,13 @@ Mowzer’s Mosaic itself is licensed under CC BY-SA 4.0. See [LICENSE](/LICENSE.
 The assets below are separate third-party works. They are not covered by the
 CC BY-SA 4.0 license for Mowzer’s Mosaic. Each keeps the license stated here.
 
+## May the Fourth
+
+The May the Fourth holiday in this game is an unofficial tribute by fans, with drawings, animations, pictures and music of its own.
+Star Wars and all names and characters from it are trademarks of Lucasfilm Ltd. (LucasArts, now Lucasfilm Games, is a part of it), a
+company of The Walt Disney Company. Mowzer’s Mosaic is not made, sponsored, approved or endorsed by Lucasfilm, LucasArts or Disney, and
+is not affiliated with them. Nothing here comes from their works.
+
 ## Music
 
 Ten tracks (eight everyday, two for the holidays) by **Shane Ivers** from Silverman Sound Studios (<https://www.silvermansound.com>):
@@ -45,7 +52,7 @@ Changes: the audio was converted from the original 320 kbps MP3 files to Opus
 original MP3 files are in the `music-mp3` branch of the public repository, and AAC
 copies (160 kbps, `.m4a`) in the `music-aac` branch.
 
-Thirty-eight more tracks for the holidays, under the same license (CC BY 4.0):
+Forty more tracks for the holidays, under the same license (CC BY 4.0):
 
 - **Karibu Watu Wangu** by Patrick de Arteaga (<https://patrickdearteaga.com>), from <https://opengameart.org/content/karibu-watu-wangu>
 - **Kumasi Groove** © 2005 Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100183>
@@ -76,6 +83,8 @@ Thirty-eight more tracks for the holidays, under the same license (CC BY 4.0):
 - **Desert City** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100564>
 - **Naraina** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400053>
 - **Journey To Ascend** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2200001>
+- **Cortosis** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100815>
+- **Space Jazz** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2100030>
 - **Peppy Pepe** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100115>
 - **Guzheng City** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2100001>
 - **Senbazuru** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100821>
@@ -116,6 +125,8 @@ Music: DarxieLand by Kevin MacLeod - https://incompetech.com
 Music: Desert City by Kevin MacLeod - https://incompetech.com
 Music: Naraina by Kevin MacLeod - https://incompetech.com
 Music: Journey To Ascend by Kevin MacLeod - https://incompetech.com
+Music: Cortosis by Kevin MacLeod - https://incompetech.com
+Music: Space Jazz by Kevin MacLeod - https://incompetech.com
 Music: Peppy Pepe by Kevin MacLeod - https://incompetech.com
 Music: Guzheng City by Kevin MacLeod - https://incompetech.com
 Music: Senbazuru by Kevin MacLeod - https://incompetech.com

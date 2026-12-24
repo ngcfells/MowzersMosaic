@@ -581,6 +581,18 @@ export const SONGKRAN_THEME: Theme = {
   numberColor: '#ffffff',
 };
 
+/** May the Fourth: laser blue and warm yellow on a dark page of stars. */
+export const FOURTH_THEME: Theme = {
+  page: '#0b1026',
+  board: '#4a6f9e',
+  filled: '#ffe9a6',
+  clear: '#050817',
+  grid: '#0b1026',
+  accent: '#7fc8ff',
+  numberMode: 'auto',
+  numberColor: '#000000',
+};
+
 /** Cinco de Mayo: green, white and red with bright pink. */
 export const CINCO_THEME: Theme = {
   page: '#fdf5e8',

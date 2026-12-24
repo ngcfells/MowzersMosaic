@@ -21,7 +21,6 @@ const SIZES = {
   'biscuit-pie': [217, 114],
   'blue-button': [102, 107],
   'coin-gold': [99, 99],
-  'coral-blossom': [249, 258],
   cowfish: [214, 150],
   dreidel: [131, 281],
   'drum-barrel': [186, 219],
@@ -100,6 +99,15 @@ const SIZES = {
   'toy-fish': [113, 254],
   'weed-clover': [79, 88],
   'weed-dulse': [158, 149],
+  'xenia-a-closed': [72, 79],
+  'xenia-a-open': [72, 79],
+  'xenia-b-closed': [72, 80],
+  'xenia-b-open': [72, 80],
+  'xenia-c-closed': [81, 75],
+  'xenia-c-open': [81, 75],
+  'xenia-d-closed': [81, 73],
+  'xenia-d-open': [81, 73],
+  'xenia-stalks': [431, 541],
 } as const;
 
 export type SeaArt = keyof typeof SIZES;
@@ -231,7 +239,6 @@ export function glowingGrowth(name: SeaArt, at: number, height: number, index: n
 /** Pictures that others can be piled on: where the next one sits and where its own foot is, as shares of its height. */
 const SEATS: Partial<Record<SeaArt, readonly [number, number]>> = {
   'biscuit-pie': [0.2, 0.947],
-  'coral-blossom': [0.3, 0.984],
   'drum-star': [0.1, 0.982],
   'egg-cowrie': [0.1, 0.964],
   'egg-sponge': [0.1, 0.964],
@@ -306,7 +313,7 @@ export function swayTop(pile: Element, lean = 1.6, ms = 3200): void {
  */
 export function standStill(scene: HTMLElement, view: Size, floor: number, room: number, props: readonly SeaProp[]): HTMLElement[] {
   return props.map((prop, index) => {
-    const height = Math.min(prop.height * room, (view.width * 0.34) / prop.wide, 320);
+    const height = Math.min(prop.height * room, (view.width * (prop.widest ?? 0.34)) / prop.wide, prop.tallest ?? 320);
     const foot = prop.up === undefined ? floor : floor - prop.up * room;
     const element = stand(scene, `sea-prop ${prop.className ?? ''}`, view.width * prop.at, foot, height * prop.wide, height, prop.html);
     animate(element, [{ opacity: 0, transform: 'scale(0.4)' }, { opacity: 1, transform: 'scale(1.05)', offset: 0.7 }, { opacity: 1, transform: 'none' }], 350 + index * 180, 700, 'ease-out');
