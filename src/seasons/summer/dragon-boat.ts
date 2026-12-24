@@ -75,10 +75,6 @@ function drummer(paint: number): { body: string; arms: string } {
   return { body: dressedCat(paint, '', 'happy', 'up', { front: 'none' }), arms: arms.join('') };
 }
 
-/**
- * A dragon boat to our right with a drummer and three paddlers, 220 x 84. `pull` makes the paddlers pull together and the
- * drummer beat the time.
- */
 /** Under the sea the crew are fish (owner, 2026-12-23: no ordinary cats there): which picture, and its width for a height of one. */
 const FISH_CREW = [[2, 1.85], [5, 1.29], [6, 1.57], [4, 1.76], [3, 1.81], [1, 2.48]] as const;
 const fishCrew = (look: number): string =>
@@ -89,6 +85,13 @@ const fishCrew = (look: number): string =>
     })
     .join('');
 
+/** The drummer's seat: a wooden box from under its paws down behind the boat's side, so that nothing shows between the two. */
+const DRUM_SEAT = `<path d="M22 46.5 H54 V60 H22 Z" fill="#b57a3f" stroke="${LINE}" stroke-width="1.8" stroke-linejoin="round"/><path d="M21 46 H55 V50 H21 Z" fill="#d9a566" stroke="${LINE}" stroke-width="1.6" stroke-linejoin="round"/>`;
+
+/**
+ * A dragon boat to our right with a drummer and three paddlers, 220 x 84. `pull` makes the paddlers pull together and the
+ * drummer beat the time.
+ */
 function boatSvg(paint: number, look = 0, underSea = false): string {
   const [hull, trim] = HULLS[look % 3]!;
   const seat = (x: number, inside: string) => `<svg x="${x - 4}" y="${CREW_TOP}" width="${50 * CREW}" height="${(64 * CREW).toFixed(2)}" viewBox="0 0 50 64" overflow="visible">${inside}</svg>`;
@@ -98,7 +101,7 @@ function boatSvg(paint: number, look = 0, underSea = false): string {
   const scales = Array.from({ length: 9 }, (_, index) => `<path d="M${32 + index * 15} 60 a7.5 7 0 0 0 15 0" fill="none" stroke="${trim}" stroke-width="2.2"/>`).join('');
   return svg(
     '0 0 220 84',
-    (underSea ? fishCrew(look) : `${crew.map(({ x, body }) => seat(x, body)).join('')}${stern(drum.body)}<path d="M44 40 H56 V54 H44 Z" fill="#c8302c" stroke="${LINE}" stroke-width="1.6"/><ellipse cx="50" cy="40" rx="6" ry="2.6" fill="#fff3d6" stroke="${LINE}" stroke-width="1.4"/>${stern(drum.arms)}`) +
+    (underSea ? fishCrew(look) : `${crew.map(({ x, body }) => seat(x, body)).join('')}${DRUM_SEAT}${stern(drum.body)}<path d="M44 40 H56 V54 H44 Z" fill="#c8302c" stroke="${LINE}" stroke-width="1.6"/><ellipse cx="50" cy="40" rx="6" ry="2.6" fill="#fff3d6" stroke="${LINE}" stroke-width="1.4"/>${stern(drum.arms)}`) +
       `<path d="M4 42 C10 56 18 54 30 54 H164 C176 54 178 46 180 38 L196 46 C194 64 182 74 164 74 H40 C20 74 8 62 4 42 Z" fill="${hull}" stroke="${LINE}" stroke-width="2.2" stroke-linejoin="round"/>${scales}<path d="M4 42 C-2 34 0 22 8 18 C8 26 14 28 12 36 C18 32 20 40 16 46 Z" fill="${trim}" stroke="${LINE}" stroke-width="1.8" stroke-linejoin="round"/>` +
       // The dragon's head at the bow.
       `<path d="M178 44 C174 26 182 14 196 14 C206 14 212 20 218 22 C220 27 216 31 210 31 C214 34 210 40 202 38 C198 42 196 48 196 52 Z" fill="${hull}" stroke="${LINE}" stroke-width="2.2" stroke-linejoin="round"/><path d="M186 16 C180 10 180 4 184 0 C186 6 192 8 194 13 Z M176 26 C168 24 166 18 168 12 C172 18 178 18 181 21 Z M176 36 C168 36 164 32 164 26 C170 30 174 28 178 30 Z" fill="${trim}" stroke="${LINE}" stroke-width="1.6" stroke-linejoin="round"/><path d="M202 38 C205 36 208 33 210 31 L218 30" fill="none" stroke="#fff6e6" stroke-width="2"/><circle cx="199" cy="22" r="4.4" fill="#ffffff" stroke="${LINE}" stroke-width="1.6"/><circle cx="200.5" cy="22" r="2" fill="${LINE}"/>` +

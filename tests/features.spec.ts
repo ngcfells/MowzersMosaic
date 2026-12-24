@@ -169,8 +169,16 @@ test('New puzzle pressed during its animation says that the next board is coming
   await button.click();
   await expect(loose).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(900);
-  await button.click({ force: true });
-  await page.locator('#busy-ok').click();
+  // In one go: the notice also goes by itself when the board is there, and a short animation can be over before a second trip.
+  const [came, stayed] = await page.evaluate(() => {
+    const dialog = document.getElementById('busy-dialog') as HTMLDialogElement;
+    document.getElementById('new-puzzle-button')!.click();
+    const open = dialog.open;
+    document.getElementById('busy-ok')!.click();
+    return [open, dialog.open];
+  });
+  expect(came).toBe(true);
+  expect(stayed).toBe(false);
   await expect(notice).toBeHidden();
   await expect(button).toBeEnabled({ timeout: 20_000 });
 });
