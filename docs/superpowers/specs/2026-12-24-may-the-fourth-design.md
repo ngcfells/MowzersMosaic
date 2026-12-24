@@ -36,7 +36,9 @@ with kitties... undersea grumpy crab as the Emperor... pearl as Princess Leia".
 - **Who gets it:** as with every added holiday, those who have something of Spring checked.
 - **Music:** goes live once the owner has heard and approved the track (Kevin MacLeod, CC BY 4.0).
 
-## Draft thoughts for later (owner, 2026-12-24; nothing decided or built)
+## Draft thoughts for later (owner, 2026-12-24)
+
+Later the same day the owner said go for the characters alone: "No new scenes just build the characters for later use." No scene is decided.
 
 "For more May the Fourth, we can add other creatures and aliens... Dogs as storm troopers? Mantis Shrimp, Cuttlefish, etc as aliens?"
 
