@@ -2879,3 +2879,27 @@ test('Play in Settings begins with what is used most', async ({ page }) => {
     'bookmark-icon', 'win-effect', 'shuffle-effect', 'keyboard-select-toggle', 'background-puzzle-toggle',
   ]);
 });
+
+test('the giant flag of Pride keeps its width while its waves run', { tag: '@phone' }, async ({ page }) => {
+  await openGame(page);
+  await page.evaluate((stop) => {
+    localStorage.setItem('mosaic-plus-developer-view-v1', 'true');
+    localStorage.setItem('mosaic-plus-animation-tour', String(stop));
+  }, TOUR.findIndex(({ kind, variant }) => kind === 'pride-march' && variant === 'giant-flag'));
+  await page.reload();
+  await expect(page.locator('.cell').first()).toBeVisible();
+  await page.locator('#about-button').click();
+  await expect(page.locator('.pride-billow svg')).toBeAttached({ timeout: 15_000 });
+  // The picture in the flag must reach past both of its ends at every moment of a wave, or the flag's front jumps.
+  const gaps = await page.evaluate(() => {
+    const flag = document.querySelector('.pride-billow')!;
+    const picture = flag.querySelector('svg')!;
+    for (const animation of document.getAnimations()) animation.pause();
+    return Array.from({ length: 23 }, (_, step) => {
+      for (const animation of picture.getAnimations()) animation.currentTime = 1500 + step * 50;
+      const [box, inside] = [flag.getBoundingClientRect(), picture.getBoundingClientRect()];
+      return Math.max(inside.left - box.left, box.right - inside.right);
+    });
+  });
+  expect(Math.max(...gaps)).toBeLessThan(1);
+});

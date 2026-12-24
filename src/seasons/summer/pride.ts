@@ -99,9 +99,9 @@ export function planPrideMarch(stage: SceneStage, random: Random = Math.random, 
   return crossingPlan(stage, random, variant, { aspect: MARCH_ASPECT, widest: 0.8, ms: 2800, every: 1800, start: 100 }, ({ enterAt }) => drums(enterAt + 400, 4));
 }
 
-/** The waves run along a flag that billows, one in `wave` ms. */
+/** The waves run back along a flag that billows, away from who pulls it: one wave in each `period`. */
 function runBillow(root: ParentNode, from: number, ms: number, period = 1100): void {
-  for (const flag of root.querySelectorAll('.pride-billow svg')) animate(flag, [{ transform: 'translateX(-25%)' }, { transform: 'translateX(0)' }], from, period, 'linear', Math.ceil(ms / period));
+  for (const flag of root.querySelectorAll('.pride-billow svg')) animate(flag, [{ transform: 'translateX(0)' }, { transform: 'translateX(-25%)' }], from, period, 'linear', Math.ceil(ms / period));
 }
 
 function giantFlag(paint: number, catHigh: number): string {

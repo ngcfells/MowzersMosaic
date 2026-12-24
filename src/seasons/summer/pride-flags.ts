@@ -38,8 +38,20 @@ export function allyLetter(): string {
   }).join('');
 }
 
-/** The five chevrons of the Progress flag, the outermost first; the last is the triangle at the pole. */
-const CHEVRONS = ['#17151c', '#784f17', '#5bcefa', '#f5a9b8', '#ffffff'] as const;
+/**
+ * The five chevrons of the Progress flag, the outermost first; the last is the triangle at the pole. Order, shape and colors
+ * as in the published drawing (checked 2026-12-24): <https://commons.wikimedia.org/wiki/File:LGBTQ%2B_rainbow_flag_Quasar_%22Progress%22_variant.svg>.
+ * Each is parallel to the last, 8 nearer to the pole, and as steep as the first: 47.7 along for 46.6 up.
+ */
+const CHEVRONS = ['#17151c', '#613915', '#74d7ee', '#ffafc8', '#ffffff'] as const;
+function chevron(color: string, index: number): string {
+  const tip = 47.7 - index * 7.95;
+  const half = (tip * 46.6) / 47.7;
+  // One that is higher than the flag is cut off by its top and its foot.
+  const cut = Math.max(0, tip * (1 - 31 / half));
+  const top = Math.max(0, 31 - half);
+  return `<path d="M0 ${n(top)} H${n(cut)} L${n(tip)} 31 L${n(cut)} ${n(62 - top)} H0 Z" fill="${color}"/>`;
+}
 
 function flagBody(kind: PrideFlag): string {
   const stripes = STRIPES[kind];
@@ -47,7 +59,7 @@ function flagBody(kind: PrideFlag): string {
   const bands = stripes.map((color, index) => `<path d="M0 ${n(index * high)} H100 V62 H0 Z" fill="${color}"/>`).join('');
   const more =
     kind === 'ally' ? allyLetter()
-    : kind === 'progress' ? CHEVRONS.map((color, index) => `<path d="M0 0 H${n(18 - index * 7.2 < 0 ? 0 : 18 - index * 7.2)} L${n(49 - index * 7.2)} 31 L${n(18 - index * 7.2 < 0 ? 0 : 18 - index * 7.2)} 62 H0 Z" fill="${color}"/>`).join('')
+    : kind === 'progress' ? CHEVRONS.map(chevron).join('')
     : '';
   return `${bands}${more}<path d="M1 1 H99 V61 H1 Z" fill="none" stroke="${FLAG_INK}" stroke-width="2.4" stroke-linejoin="round"/>`;
 }
@@ -66,7 +78,8 @@ export function billow(stripes: readonly string[]): string {
   const at = (index: number) => 5 + (90 * index) / stripes.length;
   const bands = stripes.map((color, index) => `<path d="M0 ${n(at(index))} ${wave(1)} V${n(at(index + 1))} q-25 7 -50 0 ${'t-50 0 '.repeat(7)}Z" fill="${color}" stroke="${color}" stroke-width="0.4"/>`).join('');
   const all = `M0 5 ${wave(1)} V95 q-25 7 -50 0 ${'t-50 0 '.repeat(7)}Z`;
-  const folds = '<defs><linearGradient id="pride-folds" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100" y2="12" spreadMethod="repeat"><stop offset="0" stop-color="#ffffff" stop-opacity="0.05"/><stop offset="0.25" stop-color="#ffffff" stop-opacity="0.3"/><stop offset="0.6" stop-color="#1a0a2a" stop-opacity="0.2"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.05"/></linearGradient></defs>';
+  // The folds lean, and still repeat after 100 along the flag, as the waves do: (98.6² + 11.75²) / 98.6 = 100.
+  const folds = '<defs><linearGradient id="pride-folds" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="98.6" y2="11.75" spreadMethod="repeat"><stop offset="0" stop-color="#ffffff" stop-opacity="0.05"/><stop offset="0.25" stop-color="#ffffff" stop-opacity="0.3"/><stop offset="0.6" stop-color="#1a0a2a" stop-opacity="0.2"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.05"/></linearGradient></defs>';
   return `<div class="pride-billow"><svg viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">${folds}${bands}<path d="${all}" fill="url(#pride-folds)"/></svg></div>`;
 }
 

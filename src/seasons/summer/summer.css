@@ -178,7 +178,9 @@
 
 .pride-billow svg {
   display: block;
-  width: 133.34%;
+  width: calc(400% / 3);
+  /* Or the rule for every picture holds it to the flag's own width, and the flag's front jumps with each wave. */
+  max-width: none;
   height: 100%;
 }
 

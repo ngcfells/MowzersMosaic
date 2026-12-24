@@ -8,7 +8,7 @@ import { MARKET_MS, planMarket, planParty } from '../src/seasons/summer/june-fai
 import { bandSvg, planHorizon, planSecondLine } from '../src/seasons/summer/juneteenth';
 import { planBonfire, planMaypole, planMidnight } from '../src/seasons/summer/midsummer';
 import { ALLY_OVER, COUPLE_WIDE, FLOAT_ASPECT, marchersSvg, planCouples, planPrideMarch, planPrideParade } from '../src/seasons/summer/pride';
-import { PRIDE_FLAGS } from '../src/seasons/summer/pride-flags';
+import { PRIDE_FLAGS, billow, prideFlag } from '../src/seasons/summer/pride-flags';
 import { CAT_FACES } from '../src/ui/pets';
 import { PAGES, STAGES, UNDER_WORDS, holdsForTiles } from './scene-stages';
 
@@ -55,6 +55,18 @@ describe('the new-puzzle scenes of Summer', () => {
     const rows = [0, 1, 2].map((row) => [...marchersSvg(1, row).matchAll(/data-flag="([\w-]+)"/g)].map(([, kind]) => kind));
     expect(rows[0]).toContain('ally');
     expect(rows.flat().sort()).toEqual([...PRIDE_FLAGS].sort());
+  });
+
+  it('have the Progress flag in the order it was drawn in: white at the pole, then pink, light blue, brown and black', () => {
+    const chevrons = [...prideFlag('progress', 0, 0, 100).matchAll(/L([\d.]+) 31 L[^"]*" fill="(#\w+)"/g)];
+    expect(chevrons.map(([, , color]) => color).reverse()).toEqual(['#ffffff', '#ffafc8', '#74d7ee', '#613915', '#17151c']);
+    const tips = chevrons.map(([, tip]) => Number(tip));
+    for (let index = 1; index < tips.length; index += 1) expect(tips[index - 1]! - tips[index]!).toBeCloseTo(8, 0);
+  });
+
+  it('have folds on the giant flag that repeat with its waves', () => {
+    const [, x, y] = /x2="([\d.]+)" y2="([\d.]+)" spreadMethod/.exec(billow(['#fff']))!.map(Number);
+    expect((x! * x! + y! * y!) / x!).toBeCloseTo(100, 1);
   });
 
   it('cover the whole board with the giant flag', () => {
