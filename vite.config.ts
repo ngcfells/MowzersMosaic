@@ -1,4 +1,6 @@
 import { execSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync } from 'node:fs';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
@@ -37,6 +39,24 @@ function versionStamp(): Plugin {
   };
 }
 
+/** A fingerprint of every file in public but the music, so that an update fetches only what changed (public/sw.js). */
+function fileList(): Plugin {
+  return {
+    name: 'mosaic-file-list',
+    apply: 'build',
+    generateBundle() {
+      const list: Record<string, string> = {};
+      const names = readdirSync('public', { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) => `${entry.parentPath}/${entry.name}`.replaceAll('\\', '/').replace(/^public\//, ''))
+        .filter((name) => name !== 'sw.js' && !name.endsWith('.m4a'))
+        .sort();
+      for (const name of names) list[name] = createHash('sha256').update(readFileSync(`public/${name}`)).digest('hex').slice(0, 12);
+      this.emitFile({ type: 'asset', fileName: 'files.json', source: JSON.stringify(list) });
+    },
+  };
+}
+
 /** Drops the page's indentation, which is about a quarter of its size. Line breaks stay. */
 function unindentPage(): Plugin {
   return {
@@ -53,7 +73,7 @@ export default defineConfig({
     'import.meta.env.VITE_APP_VERSION': JSON.stringify(APP_VERSION),
     'import.meta.env.VITE_APP_BUILT_AT': JSON.stringify(BUILT_AT),
   },
-  plugins: [versionStamp(), unindentPage()],
+  plugins: [versionStamp(), fileList(), unindentPage()],
   server: {
     host: '127.0.0.1',
     port: 5173,

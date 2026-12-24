@@ -7,10 +7,14 @@ Released on 2026-12-24: black cat faces, ten recorded cat sounds, clear limbs, p
 sung words), **May the Fourth with all fifteen animations (#308 to #322)**, the pulsing Xenia of Hanami under the sea (#294), and flags that the sea folk hold (#307).
 `git log` and version.json say which build is live.
 
+**Fast updates (2026-12-24):** the build writes `files.json` (a fingerprint of each file; plugin `fileList` in `vite.config.ts`) and `public/sw.js`
+fetches only files that differ from the saved list. About 2 s in a test with 120 ms per answer; it was all of the nearly 200 files before, twice when
+`sw.js` itself had changed. The browser tests for updates and offline play passed with it (28 passed, 1 skipped).
+
 **First thing after the drive: the full browser tests.** The owner asked for these releases without them ("release all when done sans
 test"). The last full run, before the elephants, May the Fourth and the Xenia, had 318 passed and 4 failed: three checks did not know a track
 that is everyday and Christmas's own (`also`), one ran out of time on a busy machine. All four checks were corrected but NOT run again
-(`season.spec.ts`, `music.spec.ts`, `features.spec.ts`). The unit tests all passed (1632). #246, #294, #307 and #308 to #322 were seen as still moments
+(`season.spec.ts`, `music.spec.ts`, `features.spec.ts`). The unit tests all passed (1634). #246, #294, #307 and #308 to #322 were seen as still moments
 on phone and desktop, never moving and never heard.
 
 **Open, in this order:**
@@ -18,8 +22,11 @@ on phone and desktop, never moving and never heard.
 1. **May the Fourth is complete as designed.** Every picture is painted; `kitten-sit`, `paw-banner`, `angler` and `tavern-window` are not in a scene
    (`parked/may4/art/out/report-2.txt` has ideas). `fourth-art.ts`, the table of the pictures, is made by `parked/may4/make-art.py ROOT NAMES`.
    **In the works at Fable (owner, 2026-12-24, "go"):** (a) dogs as troopers and aliens of the sea: CHARACTERS ONLY, "no new scenes, just build the
-   characters for later use"; they come to `parked/may4/art/out/` (`report-3.txt`, `REMAINING.md`) and are not wired. The new, larger eels of #320 are in (first set;
-   a later one in `parked/eels/` may be finer, same sizes and names).
+   characters for later use"; they come to `parked/may4/art/out/` (`report-3.txt`, `REMAINING.md`) and are not wired. The final, larger eels of #320 are in
+   (from `parked/eels/`; `make-art.py` would bring the OLD ones back, so copy the eels again after it).
+   (c) The paws of #315 and #308 are painted backwards (the toe lines are on the wrist side): the painter was asked to repaint `kitten-robe-arms`,
+   `kitten-robe-2-arms` and `cat-helmet-arms` first (`PAWS DONE` in its `REMAINING.md` says they are ready). Copy them into
+   `public/sprites/fourth/`, look at #308, #315, #316, #317, release.
    Ask the owner again before a Play build has the set in it.
 2. **The Xenia (#294)** is Fable's version 3, with the stronger pulse the owner asked for (34 hands; `REACH` in `src/ui/xenia.ts` opens them a
    little wider still). A newer one goes in with `parked/may4/wire-xenia.py ROOT again` (`parked/xenia/REMAINING.md` has the painter's notes).

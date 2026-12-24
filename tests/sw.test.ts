@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { createHash, webcrypto } from 'node:crypto';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, test } from 'vitest';
 
@@ -11,7 +12,7 @@ async function install(
   base = '/',
   serveFile: (path: string) => Response = () => new Response('ok'),
 ): Promise<string[]> {
-  const cached = new Set<string>();
+  const cached = new Map<string, Response>();
   const handlers = new Map<string, (event: unknown) => void>();
   const path = (url: string) => new URL(url, ORIGIN).pathname;
   const fetch = async (url: string) =>
@@ -20,19 +21,24 @@ async function install(
     async addAll(urls: string[]) {
       const responses = await Promise.all(urls.map(fetch));
       if (responses.some((response) => !response.ok)) throw new TypeError('Request failed');
-      urls.forEach((url) => cached.add(path(url)));
+      urls.forEach((url, index) => cached.set(path(url), responses[index]!));
     },
     async add(url: string) {
       await this.addAll([url]);
     },
-    async put(url: string) {
-      cached.add(path(url));
+    async put(url: string, response: Response) {
+      cached.set(path(url), response);
+    },
+    async match(url: string) {
+      return cached.get(path(url))?.clone();
     },
   };
 
   runInNewContext(source, {
     URL,
     Response,
+    crypto: webcrypto,
+    Uint8Array,
     fetch,
     caches: { open: async () => cache },
     self: {
@@ -46,7 +52,7 @@ async function install(
   let done: Promise<unknown> = Promise.resolve();
   handlers.get('install')?.({ waitUntil: (promise: Promise<unknown>) => (done = promise) });
   await done;
-  return [...cached];
+  return [...cached.keys()];
 }
 
 const audio = () => new Response('sound', { headers: { 'Content-Type': 'audio/mpeg' } });
@@ -98,6 +104,8 @@ function workerHarness(initial?: Map<string, Response>) {
   const path = (value: string | Request) =>
     new URL(typeof value === 'string' ? value : value.url, ORIGIN).pathname;
   let networkCalls = 0;
+  const asked: string[] = [];
+  const site = new Map<string, string>();
   let skipped = false;
   let freshHtml = '<p>new app</p>';
   const open = async (name: string) => {
@@ -130,6 +138,8 @@ function workerHarness(initial?: Map<string, Response>) {
   };
   const fetch = async (url: string) => {
     networkCalls += 1;
+    asked.push(path(url));
+    if (site.has(path(url))) return new Response(site.get(path(url)));
     if (path(url) === '/index.html') {
       return new Response(freshHtml, { headers: { 'Content-Type': 'text/html' } });
     }
@@ -156,6 +166,8 @@ function workerHarness(initial?: Map<string, Response>) {
   runInNewContext(source, {
     URL,
     Response,
+    crypto: webcrypto,
+    Uint8Array,
     Request,
     Headers,
     fetch,
@@ -173,6 +185,8 @@ function workerHarness(initial?: Map<string, Response>) {
   return {
     handlers,
     stores,
+    asked,
+    site,
     networkCalls: () => networkCalls,
     skipped: () => skipped,
     setFreshHtml: (html: string) => {
@@ -258,5 +272,46 @@ describe('service worker updates', () => {
     expect(entries.has('/music/shane-ivers-rendezvous-opus.m4a')).toBe(true);
     expect(entries.has('/music/shane-ivers-rendezvous.m4a')).toBe(false);
     expect(entries.has('/index.html')).toBe(true);
+  });
+
+  const update = async (harness: ReturnType<typeof workerHarness>) => {
+    let done: Promise<unknown> = Promise.resolve();
+    let reply: unknown = null;
+    harness.asked.length = 0;
+    harness.handlers.get('message')?.({ data: { type: 'UPDATE' }, ports: [{ postMessage: (value: unknown) => (reply = value) }], waitUntil: (promise: Promise<unknown>) => (done = promise) });
+    await done;
+    expect(reply).toEqual({ ok: true });
+  };
+  const mark = (text: string) => createHash('sha256').update(text).digest('hex').slice(0, 12);
+
+  test('an update fetches only the files that changed', async () => {
+    const files = [...source.matchAll(/^ {2}'([\w./-]+\.\w+)',$/gm)].map(([, name]) => name!).filter((name) => name !== 'index.html');
+    expect(files.length).toBeGreaterThan(150);
+    // The device has an app from before there was a list: its files are measured, not fetched again.
+    const harness = workerHarness(new Map([['/index.html', new Response('old')], ...files.map((name) => [`/${name}`, new Response('fresh asset')] as const)]));
+    const list = Object.fromEntries(files.map((name) => [name, mark('fresh asset')]));
+    harness.site.set('/files.json', JSON.stringify(list));
+    await update(harness);
+    expect([...harness.asked].sort()).toEqual(['/files.json', '/index.html']);
+
+    // One picture is painted anew.
+    list['icon.svg'] = mark('new icon');
+    harness.site.set('/files.json', JSON.stringify(list));
+    harness.site.set('/icon.svg', 'new icon');
+    await update(harness);
+    expect([...harness.asked].sort()).toEqual(['/files.json', '/icon.svg', '/index.html']);
+    const entries = harness.stores.get('mosaic-plus-app')!;
+    expect(await entries.get('/icon.svg')!.clone().text()).toBe('new icon');
+    expect(files.every((name) => entries.has(`/${name}`))).toBe(true);
+    await update(harness);
+    expect([...harness.asked].sort()).toEqual(['/files.json', '/index.html']);
+  });
+
+  test('a newer worker fetches nothing by itself on a device that has the app', async () => {
+    const harness = workerHarness(new Map([['/index.html', new Response('old app')]]));
+    let done: Promise<unknown> = Promise.resolve();
+    harness.handlers.get('install')?.({ waitUntil: (promise: Promise<unknown>) => (done = promise) });
+    await done;
+    expect(harness.networkCalls()).toBe(0);
   });
 });

@@ -214,60 +214,115 @@ const DOCS = [
 ].map(at);
 
 
-async function precacheInto(cache) {
-  await cache.addAll(SHELL);
-  // Keep the license and credit files offline when the host provides them.
-  await Promise.all(
-    DOCS.map(async (path) => {
-      try {
-        await cache.add(path);
-      } catch {
-        // A missing legal file must not block the app.
-      }
-    }),
-  );
+/** What the build says about its files: a fingerprint for each path (vite.config.ts). Empty when the site has no such list. */
+const LIST = at('files.json');
+const pathOf = (url) => url.slice(ROOT.href.length);
+
+async function siteList() {
+  try {
+    const response = await fetch(`${LIST}?t=${Date.now()}`, { cache: 'no-store' });
+    const list = response.ok ? await response.json() : null;
+    return list && typeof list === 'object' ? list : {};
+  } catch {
+    return {};
+  }
+}
+
+async function savedList(cache) {
+  try {
+    return (await (await cache.match(LIST))?.json()) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+async function fingerprint(response) {
+  const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', await response.arrayBuffer()));
+  return Array.from(sum.subarray(0, 6), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+/** Whether the live cache has this file as the site has it now. A copy from before there was a list is measured. */
+async function isSaved(live, url, mark, saved) {
+  if (!mark) return false;
+  const known = saved[pathOf(url)];
+  if (known && known !== mark) return false;
+  const response = await live.match(url);
+  if (!response) return false;
+  if (known) return true;
+  try {
+    return (await fingerprint(response)) === mark;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Brings the files of the site's version into `cache`, but for those that `live` has already: an update fetches what
+ * changed, and not 200 files each time (owner, 2026-12-24: it took 17 seconds). Returns every address the version uses.
+ */
+async function precacheInto(cache, live) {
+  const [list, saved] = await Promise.all([siteList(), savedList(live)]);
+  const wanted = new Set([ROOT.href, INDEX, LIST]);
+  const bring = async (url) => {
+    wanted.add(url);
+    const mark = list[pathOf(url)];
+    if (await isSaved(live, url, mark, saved)) return;
+    // The fingerprint in the address gets past every copy of the old file on the way.
+    const response = await (mark ? fetch(`${url}?v=${mark}`) : fetch(url, { cache: 'no-cache' }));
+    if (!response.ok) throw new Error(`Could not load ${url}: ${response.status}`);
+    await cache.put(url, response);
+  };
+  const page = (async () => {
+    const response = await fetch(INDEX, { cache: 'reload' });
+    if (!response.ok) throw new Error(`Could not load ${INDEX}: ${response.status}`);
+    return response;
+  })();
   // Music is not part of the first download. Each track is saved when the
   // player first plays it, so the install stays small on a phone connection.
-
-  const response = await fetch(INDEX, { cache: 'reload' });
-  if (!response.ok) throw new Error(`Could not load ${INDEX}: ${response.status}`);
+  const [response] = await Promise.all([
+    page,
+    ...SHELL.filter((url) => !wanted.has(url)).map(bring),
+    // Keep the license and credit files offline when the host provides them.
+    ...DOCS.map((url) =>
+      bring(url).catch(() => {
+        // A missing legal file must not block the app. It is asked for again next time.
+        delete list[pathOf(url)];
+      }),
+    ),
+  ]);
   const html = await response.clone().text();
-  await cache.put(INDEX, response);
 
-  // Vite writes asset links as "./assets/..." (relative build) or "/assets/...".
+  // Vite writes asset links as "./assets/..." (relative build) or "/assets/...". Their names change with what is in them.
   const assets = Array.from(
     html.matchAll(/(?:src|href)="((?:\.\/|\/)?assets\/[^"]+)"/g),
     (match) => match[1],
   )
     .filter(Boolean)
     .map((path) => (path.startsWith('/') ? new URL(path, self.location.origin).href : at(path)));
+  const bringAsset = async (url) => {
+    wanted.add(url);
+    if (!(await live.match(url))) await cache.add(url);
+  };
 
   await Promise.all(
     assets.map(async (url) => {
       try {
-        await cache.add(url);
+        await bringAsset(url);
+        if (!url.endsWith('.js')) return;
+        // Vite hashes the worker filename. It is referenced by the main bundle, not
+        // index.html, so read the bundle and keep that file for offline play.
+        const script = await ((await cache.match(url)) ?? (await live.match(url))).text();
+        for (const worker of script.matchAll(/puzzle\.worker-[A-Za-z0-9_-]+\.js/g)) await bringAsset(new URL(worker[0], url).href);
       } catch {
         // One missing asset should not stop the rest of the cache.
       }
     }),
   );
-
-  // Vite hashes the worker filename. It is referenced by the main bundle, not
-  // index.html, so read the bundle and keep that file for offline play.
-  await Promise.all(
-    assets
-      .filter((url) => url.endsWith('.js'))
-      .map(async (url) => {
-        try {
-          const script = await (await fetch(url)).text();
-          for (const worker of script.matchAll(/puzzle\.worker-[A-Za-z0-9_-]+\.js/g)) {
-            await cache.add(new URL(worker[0], url).href);
-          }
-        } catch {
-          // The worker is only needed when the player starts a new puzzle.
-        }
-      }),
-  );
+  // The page and the list come last: they say that all the others are there.
+  await cache.put(LIST, new Response(JSON.stringify(list), { headers: { 'Content-Type': 'application/json' } }));
+  await cache.put(ROOT.href, response.clone());
+  await cache.put(INDEX, response);
+  return wanted;
 }
 
 /** The files of a season's piece (src/seasons/load.ts), and what the seasons share, found by name in the main script. */
@@ -296,37 +351,54 @@ async function savedSeasons(cache) {
 async function refreshCache() {
   await caches.delete(NEXT_CACHE);
   const next = await caches.open(NEXT_CACHE);
+  const live = await caches.open(CACHE);
+  let wanted;
   try {
-    await precacheInto(next);
+    wanted = await precacheInto(next, live);
+    // A season the player has saved comes along in its new version, or it would be gone offline.
+    const ids = await savedSeasons(live);
+    for (const main of [...wanted].filter((url) => /\/assets\/index-[^/]+\.js$/.test(url))) {
+      const saved = (await next.match(main)) ?? (await live.match(main));
+      const script = saved ? await saved.text() : '';
+      for (const url of new Set(ids.flatMap((id) => seasonFiles(script, main, id)))) {
+        wanted.add(url);
+        if (!(await live.match(url))) await next.add(url);
+      }
+    }
   } catch (error) {
     await caches.delete(NEXT_CACHE);
     throw error;
   }
-  const live = await caches.open(CACHE);
-  // A season the player has saved comes along in its new version, or it would be gone offline.
-  for (const id of await savedSeasons(live)) await saveSeason(next, id);
-  const keys = await next.keys();
-  for (const request of keys) {
+  const move = async (request) => {
     const response = await next.match(request);
     if (response) await live.put(request, response);
-  }
+  };
+  const last = [LIST, ROOT.href, INDEX];
+  await Promise.all((await next.keys()).filter(({ url }) => !last.includes(url)).map(move));
+  for (const url of last) await move(url);
   // Drop files the new version no longer uses, such as the old version's
   // hashed bundles, so the cache does not grow with every update. Music
   // tracks are saved on first play, not at install, so they stay, but not
   // the AAC ones from before the music was Opus.
-  const fresh = new Set(keys.map((request) => request.url));
-  for (const request of await live.keys()) {
-    if (fresh.has(request.url)) continue;
-    const { pathname } = new URL(request.url);
-    if (pathname.startsWith(MUSIC_PATH) && (pathname.endsWith('-opus.m4a') || !pathname.endsWith('.m4a'))) continue;
-    await live.delete(request);
-  }
+  await Promise.all(
+    (await live.keys()).map(async (request) => {
+      if (wanted.has(request.url)) return;
+      const { pathname } = new URL(request.url);
+      if (pathname.startsWith(MUSIC_PATH) && (pathname.endsWith('-opus.m4a') || !pathname.endsWith('.m4a'))) return;
+      await live.delete(request);
+    }),
+  );
   await caches.delete(NEXT_CACHE);
 }
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => precacheInto(cache)),
+    (async () => {
+      const cache = await caches.open(CACHE);
+      // A newer worker on a device that has the app fetches nothing: the saved version stays whole until Check for updates.
+      if (await cache.match(INDEX)) return;
+      await precacheInto(cache, cache);
+    })(),
   );
 });
 

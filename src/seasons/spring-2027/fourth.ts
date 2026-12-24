@@ -709,7 +709,8 @@ export function playUrchin(ctx: CelebrationContext, random: Random = Math.random
       craft.innerHTML = nautilus ? painted('nautilus-ship') : mantaHtml();
       scene.append(craft);
       flap(craft, 0, MOON_MS);
-      const way = index % 2 === 0 ? 1 : -1;
+      // A nautilus swims backward, its shell first: it goes to our right each time, with its arms behind it (owner, 2026-12-24).
+      const way = index === 2 ? -1 : 1;
       const [from, to] = way === 1 ? [-wide, view.width + wide] : [view.width + wide, -wide];
       const back = view.width / 2 + (index - 1) * wide * 1.06;
       const home = floor - room * (nautilus ? 0.2 : 0.3);
