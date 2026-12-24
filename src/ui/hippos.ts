@@ -10,7 +10,7 @@
  *
  * The planner is pure, so the timing can be tested.
  */
-import type { SoundCue } from '../audio/engine';
+import type { SoundCue, VoiceCue } from '../audio/engine';
 import { clamp, lerp } from '../math';
 import { sceneActor } from './flight';
 import { CAT_FACES, catTopSvg, clockworkMouseSvg } from './pets';
@@ -59,6 +59,7 @@ export interface HippoPlan {
   hippos: Hippo[];
   marbles: Marble[];
   sounds: SoundCue[];
+  voices: VoiceCue[];
 }
 
 export const HIPPO_MS = 5600;
@@ -214,7 +215,9 @@ export function planHippoScene(
       marbles.push({ tile: tile!, color: (total + index) % 5, size, stops, escapes: true });
     }
   }
-  return { variant, duration: HIPPO_MS, hippos, marbles, sounds };
+  // Full, and glad of it.
+  const voices: VoiceCue[] = variant === 'kitties' ? [{ at: Math.max(...sounds.map(({ at }) => at)) + 320, voice: 'trill', rate: 1, level: 0.55 }] : [];
+  return { variant, duration: HIPPO_MS, hippos, marbles, sounds, voices };
 }
 
 /** Where the middle of the drawing goes for the mouth to be at a point. */

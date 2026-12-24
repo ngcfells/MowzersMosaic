@@ -4,7 +4,7 @@
  * - New puzzle: boxes are delivered, a cat sits in every one, and the tiles go in with it; or it is time for the zoomies.
  * - Win: a cat tower fills up; or a portrait of everyone. And under the sea.
  */
-import type { SoundCue } from '../../audio/engine';
+import type { SoundCue, VoiceCue } from '../../audio/engine';
 import { clamp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catHeadSvg, catSideSvg } from '../../ui/pets';
@@ -28,7 +28,12 @@ export function planBoxes(stage: SceneStage, random: Random = Math.random, varia
     ]);
   }
   const plan = spotPlan(stage, random, variant, { count: 8, per: 7, reach: 3.4, wait: 780, inward: true, first: 250 }, 'thud');
-  for (const { at } of plan.spots) plan.sounds.push({ at: at + 780, sound: 'squeak' });
+  // The cats take turns: one box creaks as its cat sits down, the cat in the next is heard.
+  plan.voices = [];
+  for (const [index, { at }] of plan.spots.entries()) {
+    if (index % 2 === 1) plan.sounds.push({ at: at + 780, sound: 'squeak' });
+    else plan.voices.push({ at: at + 780, voice: 'trill', rate: 0.96 + 0.04 * (index % 3), level: 0.45 });
+  }
   plan.sounds.sort((a, b) => a.at - b.at);
   return plan;
 }
@@ -119,7 +124,12 @@ export function playTower(ctx: CelebrationContext, random: Random = Math.random)
     }
     const last = shelves.at(-1)!.at;
     showWords(scene, WORDS_Y, GREETING, '', Math.min(last, TOWER_MS - 3400), TOWER_MS - 300, 'is-cat-day');
-    return shelves.map(({ at }, index): SoundCue => ({ at: at + 300, sound: index % 2 === 0 ? 'thud' : 'tok' }));
+    return [
+      ...shelves.map(({ at }, index): SoundCue => ({ at: at + 300, sound: index % 2 === 0 ? 'thud' : 'tok' })),
+      // The first one up calls the others, and the last is glad to be there.
+      { at: shelves[0]!.at + 450, voice: 'trill', rate: 1, level: 0.5 } as VoiceCue,
+      { at: last + 700, voice: 'meow', rate: 1, level: 0.5 } as VoiceCue,
+    ];
   });
 }
 
@@ -167,7 +177,7 @@ export function playPortrait(ctx: CelebrationContext, random: Random = Math.rand
     animate(flash, [{ opacity: 0 }, { opacity: 0.85, offset: 0.15 }, { opacity: 0 }], FLASH_AT, 600);
     animate(picture, [{ transform: 'none' }, { transform: 'rotate(-2deg)' }, { transform: 'rotate(1.200deg)' }, { transform: 'none' }], FLASH_AT + 650, 600, 'ease-out');
     showWords(scene, WORDS_Y, GREETING, '', FLASH_AT + 400, PORTRAIT_MS - 300, 'is-cat-day');
-    return [...sounds, { at: FLASH_AT, sound: 'shutter' } as SoundCue, { at: FLASH_AT + 650, sound: 'thud' } as SoundCue];
+    return [...sounds, { at: FLASH_AT, sound: 'shutter' } as SoundCue, { at: FLASH_AT + 650, sound: 'thud' } as SoundCue, { at: FLASH_AT + 1300, voice: 'meow', rate: 1, level: 0.5 } as VoiceCue];
   });
 }
 

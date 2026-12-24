@@ -130,8 +130,9 @@ export function playTable(ctx: CelebrationContext, random: Random = Math.random)
       animate(dish, [{ opacity: 0, transform: 'translateY(-60%)' }, { opacity: 1, transform: 'none', offset: 0.7 }, { transform: 'scale(1.060, 0.9)', offset: 0.85 }, { opacity: 1, transform: 'none' }], at, 480, 'ease-in');
       sounds.push({ at: at + 330, sound: 'thud' });
     }
-    showWords(scene, WORDS_Y, GREETING, '', plan.dishes.at(-1)!.at + 300, TABLE_MS - 300, 'is-thanks');
-    return sounds.sort((a, b) => a.at - b.at);
+    const served = plan.dishes.at(-1)!.at;
+    showWords(scene, WORDS_Y, GREETING, '', served + 300, TABLE_MS - 300, 'is-thanks');
+    return [...sounds.sort((a, b) => a.at - b.at), { at: served + 700, voice: 'meow', rate: 1, level: 0.5 }];
   });
 }
 

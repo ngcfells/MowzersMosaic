@@ -5,7 +5,7 @@
  *   a wagon of kittens who celebrate.
  * - Win: fireworks over the Statue of Liberty; or cats on a porch with sparklers. And under the sea.
  */
-import type { SoundCue } from '../../audio/engine';
+import type { SoundCue, VoiceCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catArm, catCoat, catHold, catSideSvg, sitShoulder, type FaceCoat, type SitPose, type Spot } from '../../ui/pets';
@@ -43,11 +43,11 @@ export const KITTEN_WAGON_ASPECT = 122 / 250;
 export function planRockets(stage: SceneStage, random: Random = Math.random, variant: RocketVariant = 'skyrockets'): RocketPlan {
   if (variant !== 'skyrockets') {
     const kittens = variant === 'kitten-wagon';
-    return {
-      ...crossingPlan(stage, random, variant, { aspect: kittens ? KITTEN_WAGON_ASPECT : PARADE_ASPECT, widest: kittens ? 0.92 : 0.76, ms: kittens ? 3000 : 2700, every: 1850, start: 100 }, ({ enterAt, exitAt }) =>
-        Array.from({ length: 5 }, (_, beat): SoundCue => ({ at: lerp(enterAt + 300, exitAt - 300, beat / 4), sound: beat % 2 === 0 ? 'snare' : kittens ? 'squeak' : 'jingle' })), 0.5),
-      rockets: [],
-    };
+    const parade = crossingPlan(stage, random, variant, { aspect: kittens ? KITTEN_WAGON_ASPECT : PARADE_ASPECT, widest: kittens ? 0.92 : 0.76, ms: kittens ? 3000 : 2700, every: 1850, start: 100 }, ({ enterAt, exitAt }) =>
+        Array.from({ length: 5 }, (_, beat): SoundCue => ({ at: lerp(enterAt + 300, exitAt - 300, beat / 4), sound: beat % 2 === 0 ? 'snare' : kittens ? 'squeak' : 'jingle' })), 0.5);
+    // A kitten is heard from each wagon that goes by.
+    const voices = kittens ? parade.passes.map(({ enterAt, exitAt }, index): VoiceCue => ({ at: lerp(enterAt, exitAt, 0.4), voice: 'kitten', rate: 1 + index * 0.05, level: 0.45 })) : [];
+    return { ...parade, voices, rockets: [] };
   }
   const box = boardOf(stage);
   const plan: RocketPlan = { variant, duration: PLAN_MS, paint: 0, passes: [], spots: [], hits: [], sounds: [], rockets: [] };

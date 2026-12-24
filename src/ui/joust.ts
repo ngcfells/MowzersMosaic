@@ -94,7 +94,7 @@ export function planJoustScene(
   const knocks: SceneKnock[] = [];
   const sucked: JoustPlan['sucked'] = [];
   const sounds: SoundCue[] = [{ at: 0, sound: 'trumpet' }];
-  const voices: VoiceCue[] = [{ at: 350, voice: 'cat', rate: 1.2 + random() * 0.15, level: 0.5 }];
+  const voices: VoiceCue[] = [{ at: 350, voice: 'trill', rate: 1 + random() * 0.1, level: 0.55 }];
   // Four different coats of arms, for as many knights as there can be.
   const arms = [...LIVERIES.keys()];
   const liveries = Array.from({ length: 4 }, () => arms.splice(Math.floor(random() * arms.length), 1)[0]!);

@@ -7,7 +7,7 @@
  * - Cats on the board: a cat strolls onto the board, sits down, looks right at you, and
  *   knocks the tiles beside it off the edge, one at a time. Then it moves on and does it again.
  *   One cat, two from opposite sides, or a cat with a kitten that copies everything it does
- *   and mews softly each time it sits down (the mew is made in the audio engine, not recorded).
+ *   and mews softly each time it sits down.
  * - Snickering mice: only when a game is abandoned for a new one, now and then. Clues swing
  *   open like little doors, and mice pop out and laugh at you before ducking back in.
  *
@@ -349,7 +349,7 @@ export function planPerchScene(
   if (variant === 'kitten') cats.push(stroll(fromLeft, row, 0.55, 220, firstPaint, size * 0.85));
   voices.push({ at: 1100, voice: 'purr', rate: 1, level: 0.6 });
   // The kitten mews each time it sits down beside its mother: a small voice, higher the second time.
-  if (variant === 'kitten') voices.push({ at: 1300, voice: 'mew', rate: 1.35, level: 0.45 }, { at: 3700, voice: 'mew', rate: 1.45, level: 0.4 });
+  if (variant === 'kitten') voices.push({ at: 1300, voice: 'kitten', rate: 1, level: 0.45 }, { at: 3700, voice: 'kitten', rate: 1.06, level: 0.4 });
   return { variant, duration: PERCH_MS, cats, sounds: sounds.sort((a, b) => a.at - b.at), voices };
 }
 

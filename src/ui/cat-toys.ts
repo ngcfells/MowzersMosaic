@@ -238,7 +238,8 @@ export function planToysScene(
     dash(stop, next, leave, index === stops.length - 1 ? leave + 800 : leave + DASH);
   }
   run(leaveAt(3) + 220, TOYS_MS - 150, end.x + ahead * size * 0.6, end.y + size * 0.14);
-  voices.push({ at: 500, voice: 'cat', rate: 1.25, level: 0.45 });
+  // It chatters at what runs from it, and trills at a ball.
+  voices.push(variant === 'ball' ? { at: 500, voice: 'trill', rate: 1, level: 0.55 } : { at: 500, voice: 'chitter', rate: 1, level: 0.7 });
   if (variant === 'ball') voices.push({ at: arriveAt(2), voice: 'purr', rate: 1, level: 0.5 });
 
   return {

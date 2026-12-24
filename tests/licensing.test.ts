@@ -56,6 +56,9 @@ describe('project licensing', () => {
 
   it('credits Fill-a-Pix and every third-party asset', async () => {
     const notices = await text('THIRD_PARTY_NOTICES.md');
+    // The game ships the same notices, with its own links to the two licenses.
+    const shipped = (await text('public/THIRD_PARTY_NOTICES.txt')).replace('(/LICENSE.txt)', '(LICENSE)').replace('(/NOTICE.txt)', '(NOTICE)');
+    expect(shipped.replaceAll('\r', '')).toBe(notices.replaceAll('\r', ''));
     for (const name of [
       'Trevor Truran',
       'Conceptis Ltd.',
@@ -81,7 +84,7 @@ describe('project licensing', () => {
     expect(musicCredits).toContain('CC BY 4.0');
 
     const soundCredits = await text('public/sounds/CREDITS.txt');
-    for (const name of ['spurioustransients', 'stephan', 'Wiehern.ogg', 'Bruno Auzet', 'Sunset Editorial', 'craigsmith', 'olehenriksen']) {
+    for (const name of ['spurioustransients', 'stephan', 'Wiehern.ogg', 'Bruno Auzet', 'Sunset Editorial', 'craigsmith', 'olehenriksen', 'alizardguy', 'steffcaffrey', 'MBPL', 'Sadiquecat', 'jsbarrett', 'dreamstobecome', 'Breviceps', 'fthgurdy', 'CatPhony']) {
       expect(soundCredits, name).toContain(name);
       expect(notices, name).toContain(name);
     }

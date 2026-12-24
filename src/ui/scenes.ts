@@ -120,7 +120,7 @@ const UFO_DWELL = 900;
 const UFO_COW_DWELL = 4200;
 const UFO_SECOND_LEAD = 220;
 
-export type RiderKind = Exclude<VoiceName, 'gallop' | 'purr' | 'snicker' | 'plane' | 'smack' | 'mew'>;
+export type RiderKind = Extract<VoiceName, 'cow' | 'goat' | 'horse' | 'person' | 'cat'>;
 
 /** Herds of one kind: each of the two saucers takes one to three of them, by chance. */
 export const HERD_KINDS: Partial<Record<UfoVariant, RiderKind>> = {
@@ -559,12 +559,12 @@ export function riderVoiceCues(plan: UfoScenePlan): VoiceCue[] {
     level: rider.kind === 'cat' ? 0.75 : 0.6,
   }));
   for (const stop of plan.ufos.flatMap((ufo) => ufo.stops)) {
-    if (stop.land !== null) calls.push({ at: landingTimes(stop).meow, voice: 'cat', rate: 1.2, level: 0.7 });
+    if (stop.land !== null) calls.push({ at: landingTimes(stop).meow, voice: 'meow', rate: 1, level: 0.6 });
   }
-  // A cat yowls again near the top, then purrs once it is aboard with the pilot.
+  // The cat yowls as it is lifted; near the top it sees who is there and is glad, and it purrs once it is aboard with the pilot.
   for (const rider of riders) {
     if (rider.kind !== 'cat') continue;
-    calls.push({ at: rider.at + 1500, voice: 'cat', rate: rider.rate * 1.08, level: 0.7 });
+    calls.push({ at: rider.at + 1500, voice: 'meow', rate: 1, level: 0.6 });
     calls.push({ at: kittyHello(rider) + 200, voice: 'purr', rate: 1, level: 0.8 });
   }
   return calls.sort((a, b) => a.at - b.at);

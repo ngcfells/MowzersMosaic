@@ -60,6 +60,7 @@ Thirty-eight more tracks for the holidays, under the same license (CC BY 4.0):
 - **Fiddles McGinty** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400051>
 - **Shenyang** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600066>
 - **Island Meet and Greet** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2000004>
+- **Disco con Tutti** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200091>
 - **Fig Leaf Rag** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100701>
 - **Minstrel Guild** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200098>
 - **Waunobe March** by Kevin MacLeod (<https://incompetech.com>), from <https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100016>
@@ -99,6 +100,7 @@ Music: Galway by Kevin MacLeod - https://incompetech.com
 Music: Fiddles McGinty by Kevin MacLeod - https://incompetech.com
 Music: Shenyang by Kevin MacLeod - https://incompetech.com
 Music: Island Meet and Greet by Kevin MacLeod - https://incompetech.com
+Music: Disco con Tutti by Kevin MacLeod - https://incompetech.com
 Music: Fig Leaf Rag by Kevin MacLeod - https://incompetech.com
 Music: Minstrel Guild by Kevin MacLeod - https://incompetech.com
 Music: Waunobe March by Kevin MacLeod - https://incompetech.com
@@ -130,7 +132,7 @@ There is Romance and Peppy Pepe were also made 6 dB louder, and Frozen Star 14 d
 
 ## Sound effects
 
-Ten recorded sounds, all in the public domain or under
+Twenty recorded sounds, all in the public domain or under
 [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/):
 
 | File | Recording | Author | License |
@@ -145,6 +147,16 @@ Ten recorded sounds, all in the public domain or under
 | `mice-snicker.mp3` | [Laughter(s)](https://commons.wikimedia.org/wiki/File:Laughter(s).ogg) | sagetyrtle, Wikimedia Commons | CC0 1.0 |
 | `biplane-engine.mp3` | [Stearman Biplane Flies By](https://freesound.org/s/437727/) | craigsmith, Freesound; University of Southern California library | CC0 1.0 |
 | `paw-smack.mp3` | [Hand Clap / High Five / Realistic Slap](https://freesound.org/s/771247/) | olehenriksen, Freesound | CC0 1.0 |
+| `cat-meow-1.mp3` | [Cat happy meow](https://freesound.org/people/alizardguy/sounds/668632/) | alizardguy, Freesound | CC0 1.0 |
+| `cat-meow-2.mp3` | [catwhirr.wav](https://freesound.org/people/steffcaffrey/sounds/415107/) | steffcaffrey, Freesound | CC0 1.0 |
+| `cat-meow-3.mp3` | [Cat meow 1](https://freesound.org/people/MBPL/sounds/668817/) | MBPL, Freesound | CC0 1.0 |
+| `cat-meow-4.mp3` | [Cat meow](https://freesound.org/people/Sadiquecat/sounds/689324/) | Sadiquecat, Freesound | CC0 1.0 |
+| `cat-meow-5.mp3` | [New Cat Meow 1](https://freesound.org/people/steffcaffrey/sounds/479272/) | steffcaffrey, Freesound | CC0 1.0 |
+| `cat-trill-1.mp3` | [Cat trilling](https://freesound.org/people/jsbarrett/sounds/200336/) | jsbarrett, Freesound | CC0 1.0 |
+| `cat-trill-2.mp3` | [catpurrchirp.m4a](https://freesound.org/people/dreamstobecome/sounds/535318/) | dreamstobecome, Freesound | CC0 1.0 |
+| `kitten-mew-1.mp3` | [Cute Kitten Meow](https://freesound.org/people/Breviceps/sounds/448084/) | Breviceps, Freesound | CC0 1.0 |
+| `kitten-mew-2.mp3` | [Cat meow 1](https://freesound.org/people/fthgurdy/sounds/528197/) | fthgurdy, Freesound | CC0 1.0 |
+| `cat-chitter.mp3` | [Loud chatter](https://freesound.org/people/CatPhony/sounds/850110/) | CatPhony, Freesound | CC0 1.0 |
 
 - Local license copy: `public/sounds/CC0-1.0.txt`
 - Local credits copy: `public/sounds/CREDITS.txt`

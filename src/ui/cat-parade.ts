@@ -108,13 +108,13 @@ export function planCatParade(room: CatRoom, random: Random): CatParadePlan | nu
     walk.goTo(walk.end(way).inside, pace, 4000);
     walk.leave(way, walk.now + 60_000);
     // Seven cats make a noise of seven, so only a few of them are heard. The first lands with a soft thump and a
-    // meow, the one in the middle and the last answer it, and the one in the middle purrs for them all.
+    // happy meow, the one in the middle and the last answer it with a trill, and the one in the middle purrs for them all.
     const heard = index === 0 || index === middle || index === count - 1;
     return {
       ...catAct(walk, PARADE_START + index * follow, 'pleased'),
       sounds: index === 0 ? [{ at: landed, sound: 'thud' as const }] : [],
       voices: [
-        ...(heard ? [{ at: landed + 80, voice: 'cat' as const, rate: 1 + 0.12 * (index % 3), level: 0.3 }] : []),
+        ...(heard ? [{ at: landed + 80, voice: index === 0 ? 'meow' as const : 'trill' as const, rate: 1 + 0.04 * (index % 3), level: 0.45 }] : []),
         ...(index === middle ? [{ at: sitAt + 80, voice: 'purr' as const, rate: 0.95, level: 0.5 }] : []),
       ],
     };

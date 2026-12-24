@@ -63,80 +63,37 @@ export const VOICE_FILES = {
   snicker: 'sounds/mice-snicker.mp3',
   plane: 'sounds/biplane-engine.mp3',
   smack: 'sounds/paw-smack.mp3',
+  meow1: 'sounds/cat-meow-1.mp3',
+  meow2: 'sounds/cat-meow-2.mp3',
+  meow3: 'sounds/cat-meow-3.mp3',
+  meow4: 'sounds/cat-meow-4.mp3',
+  meow5: 'sounds/cat-meow-5.mp3',
+  trill1: 'sounds/cat-trill-1.mp3',
+  trill2: 'sounds/cat-trill-2.mp3',
+  kitten1: 'sounds/kitten-mew-1.mp3',
+  kitten2: 'sounds/kitten-mew-2.mp3',
+  chitter: 'sounds/cat-chitter.mp3',
 } as const;
 export type RecordedVoiceName = keyof typeof VOICE_FILES;
 const VOICE_NAMES = Object.keys(VOICE_FILES) as RecordedVoiceName[];
 
-/** Voices made here from nothing, with no recording: the soft mew of a kitten or a gentle cat. */
-export const SYNTH_VOICES = ['mew'] as const;
-export type SynthVoiceName = (typeof SYNTH_VOICES)[number];
-
-export type VoiceName = RecordedVoiceName | SynthVoiceName;
-
-/** One resonance of the mew's mouth, in Hz: where it sits at the start, at the top and at the end. */
-export interface MewFormant {
-  from: number;
-  top: number;
-  to: number;
-  q: number;
-  level: number;
-}
-
-/** The mew as numbers: times in seconds from its start, pitches in Hz. */
-export interface MewShape {
-  seconds: number;
-  /** When the voice is fully in. */
-  fullAt: number;
-  /** When the pitch is highest and the mouth widest. */
-  topAt: number;
-  /** When the voice starts to die away. */
-  fadeAt: number;
-  /** The pitch at the start, at the top and at the end. */
-  pitch: readonly [number, number, number];
-  /** The mouth opening and closing: "m", "ee", "ew". */
-  formants: readonly MewFormant[];
-  /** The plain voice under the resonances, dulled above `cutoff`, so the note itself is heard. */
-  body: { cutoff: number; level: number };
-  /** Everything above this is dulled, so the mew is soft and not buzzy. */
-  soften: number;
-  /** The breath in it: noise around `from` Hz that falls to `to`, as a share of the voice. */
-  breath: { from: number; to: number; level: number };
-  /** The gain on the voice at level 1. What is heard is quieter: the resonances pass only part of it. */
-  peak: number;
-}
-
 /**
- * The shape of a soft mew. It rises a little and falls further, as the mouth opens and closes over it.
- * `rate` works as it does for a recording: above 1 the mew is higher and shorter (a kitten), below 1
- * lower and longer. A smaller cat's mouth is smaller too, but by less than its voice is higher.
- *
- * The numbers follow a real meow (the pleading cat in public/sounds): a voice near 600 to 750 Hz whose
- * own note is weak, with most of the sound in its second and third partials, between 1.2 and 2.4 kHz,
- * a second band near 3 kHz, and little above 4 kHz.
+ * Cats that have something to be glad about: each call is the next of its recordings, so that no two in a row are the same.
+ * `cat` in VOICE_FILES is a pleading cat, and is for one that is startled, falls or is carried off (owner, 2026-12-24).
  */
-export function mewShape(rate = 1): MewShape {
-  const quick = clamp(Number.isFinite(rate) ? rate : 1, 0.7, 1.8);
-  const mouth = Math.sqrt(quick);
-  const seconds = 0.5 / quick;
-  const top = 720 * quick;
-  return {
-    seconds,
-    fullAt: seconds * 0.18,
-    topAt: seconds * 0.38,
-    fadeAt: seconds * 0.62,
-    pitch: [top * 0.82, top, top * 0.7],
-    formants: [
-      { from: 1000 * mouth, top: 2000 * mouth, to: 1300 * mouth, q: 3, level: 1 },
-      { from: 2700 * mouth, top: 3300 * mouth, to: 2700 * mouth, q: 4.5, level: 0.5 },
-    ],
-    body: { cutoff: top * 1.3, level: 0.2 },
-    soften: 4200 * mouth,
-    breath: { from: 2600 * mouth, to: 1800 * mouth, level: 0.14 },
-    peak: 0.6,
-  };
-}
+export const VOICE_TURNS = {
+  /** Says hello, has won, or sees its food. */
+  meow: ['meow1', 'meow2', 'meow3', 'meow4', 'meow5'],
+  /** Pleased and at play. */
+  trill: ['trill1', 'trill2'],
+  /** A small one. */
+  kitten: ['kitten1', 'kitten2'],
+} as const satisfies Record<string, readonly RecordedVoiceName[]>;
+type TurnName = keyof typeof VOICE_TURNS;
 
-/** A recording, or a voice made here, at a moment of a scene, in ms from its start. */
+export type VoiceName = RecordedVoiceName | TurnName;
+
+/** A recording at a moment of a scene, in ms from its start. */
 export interface VoiceCue {
   at: number;
   voice: VoiceName;
@@ -720,20 +677,26 @@ export class AudioEngine {
     source.start(context.currentTime + 0.01);
   }
 
+  /** Which recording is next for a voice that has several. The first is any of them. */
+  private readonly voiceTurn = new Map<TurnName, number>();
+
+  private nextOf(name: TurnName): RecordedVoiceName {
+    const calls = VOICE_TURNS[name];
+    const turn = this.voiceTurn.get(name) ?? Math.floor(Math.random() * calls.length);
+    this.voiceTurn.set(name, (turn + 1) % calls.length);
+    return calls[turn % calls.length]!;
+  }
+
   /**
    * A real animal, rider or person. `rate` raises or lowers the voice, so a herd does not
    * sound like one animal repeated. A synthetic stand-in is used only when the recording
-   * cannot be loaded, so a missing file does not silence the scene. The mew has no recording
-   * at all: it is made here, and `rate` and `level` mean for it what they mean for the others.
+   * cannot be loaded, so a missing file does not silence the scene.
    */
-  playVoice(name: VoiceName, rate = 1, level = 0.8, force = false): void {
+  playVoice(voice: VoiceName, rate = 1, level = 0.8, force = false): void {
     const context = this.ensure();
     if (!context || !this.sfxGain) return;
     if (!this.sfxOn && !force) return;
-    if (name === 'mew') {
-      this.playMew(rate, level);
-      return;
-    }
+    const name = voice in VOICE_TURNS ? this.nextOf(voice as TurnName) : (voice as RecordedVoiceName);
     if (this.voiceBuffers.has(name)) {
       this.playRecording(name, rate, level, force);
       return;
@@ -742,75 +705,6 @@ export class AudioEngine {
       if (loaded) this.playRecording(name, rate, level, force);
       else this.playSynthVoice(name, rate, force);
     });
-  }
-
-  /**
-   * The soft mew of a kitten or a gentle cat, made here with no recording (`mewShape` has the
-   * numbers): one small voice whose pitch rises a little and falls further, heard through two
-   * resonances that open and close over it like a mouth saying "mew", with a little breath in it.
-   */
-  private playMew(rate: number, level: number): void {
-    const context = this.context;
-    const bus = this.sfxGain;
-    if (!context || !bus) return;
-    const shape = mewShape(rate);
-    const now = context.currentTime + 0.01;
-    const top = now + shape.topAt;
-    const end = now + shape.seconds;
-    const loud = Math.max(0.0002, shape.peak * level);
-
-    const voice = context.createOscillator();
-    voice.type = 'sawtooth';
-    voice.frequency.setValueAtTime(shape.pitch[0], now);
-    voice.frequency.exponentialRampToValueAtTime(shape.pitch[1], top);
-    voice.frequency.exponentialRampToValueAtTime(shape.pitch[2], end);
-
-    const mix = context.createGain();
-    for (const formant of shape.formants) {
-      const mouth = context.createBiquadFilter();
-      mouth.type = 'bandpass';
-      mouth.Q.value = formant.q;
-      mouth.frequency.setValueAtTime(formant.from, now);
-      mouth.frequency.exponentialRampToValueAtTime(formant.top, top);
-      mouth.frequency.exponentialRampToValueAtTime(formant.to, end);
-      const part = context.createGain();
-      part.gain.value = formant.level;
-      voice.connect(mouth);
-      mouth.connect(part);
-      part.connect(mix);
-    }
-    const body = context.createBiquadFilter();
-    body.type = 'lowpass';
-    body.Q.value = 0;
-    body.frequency.value = shape.body.cutoff;
-    const bodyPart = context.createGain();
-    bodyPart.gain.value = shape.body.level;
-    voice.connect(body);
-    body.connect(bodyPart);
-    bodyPart.connect(mix);
-
-    const soften = context.createBiquadFilter();
-    soften.type = 'lowpass';
-    soften.Q.value = 0;
-    soften.frequency.value = shape.soften;
-
-    // In gently, a little quieter as the mouth closes, then away: no click at either end.
-    const gain = context.createGain();
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(loud, now + shape.fullAt);
-    gain.gain.setValueAtTime(loud, top);
-    gain.gain.linearRampToValueAtTime(loud * 0.5, now + shape.fadeAt);
-    gain.gain.exponentialRampToValueAtTime(loud * 0.02, end - 0.03);
-    gain.gain.linearRampToValueAtTime(0.0001, end);
-    mix.connect(soften);
-    soften.connect(gain);
-    gain.connect(bus);
-
-    const breath = shape.breath;
-    this.noiseBurst(now, shape.seconds, 'bandpass', breath.from, breath.to, loud * breath.level, 0.8, shape.fullAt);
-
-    voice.start(now);
-    voice.stop(end + 0.05);
   }
 
   private readonly engines = new Set<() => void>();
@@ -894,6 +788,7 @@ export class AudioEngine {
     else if (name === 'horse') this.glide(now, 1.2, 'sawtooth', 1100 * rate, 420 * rate, 0.06, 12);
     else if (name === 'person') this.glide(now, 0.9, 'triangle', 900 * rate, 420 * rate, 0.12, 6);
     else if (name === 'cat') this.glide(now, 1.1, 'sawtooth', 620 * rate, 980 * rate, 0.06, 9);
+    else if (/^(meow|trill|kitten|chitter)/.test(name)) this.glide(now, 0.35, 'triangle', 620 * rate, 880 * rate, 0.05, 12);
     else if (name === 'purr') {
       for (let beat = 0; beat < 22; beat += 1) {
         this.noiseBurst(now + beat * 0.1, 0.08, 'lowpass', 180, 60, 0.12, 0.8, 0.01);

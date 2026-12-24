@@ -79,7 +79,72 @@ paw-smack.mp3
   License: CC0 1.0 Universal (public domain dedication)
   Trimmed to one slap of 0.45 seconds and made fuller.
 
-No recording: the soft mew
-  The soft mew of a kitten or a gentle cat is not a recording. The app makes it as it
-  plays (mewShape and playMew in src/audio/engine.ts), so it has no file, no source
-  and nothing to credit.
+cat-meow-1.mp3
+  Title: Cat happy meow
+  Author: alizardguy (Freesound)
+  Source: https://freesound.org/people/alizardguy/sounds/668632/
+  License: CC0 1.0 Universal (public domain dedication)
+  A happy meow. Cut to one call of 0.83 seconds.
+
+cat-meow-2.mp3
+  Title: catwhirr.wav
+  Author: steffcaffrey (Freesound)
+  Source: https://freesound.org/people/steffcaffrey/sounds/415107/
+  License: CC0 1.0 Universal (public domain dedication)
+  A cat that is happy to see its food. Cut to one call of 0.79 seconds.
+
+cat-meow-3.mp3
+  Title: Cat meow 1
+  Author: MBPL (Freesound)
+  Source: https://freesound.org/people/MBPL/sounds/668817/
+  License: CC0 1.0 Universal (public domain dedication)
+  A short meow. Cut to one call of 0.67 seconds.
+
+cat-meow-4.mp3
+  Title: Cat meow
+  Author: Sadiquecat (Freesound)
+  Source: https://freesound.org/people/Sadiquecat/sounds/689324/
+  License: CC0 1.0 Universal (public domain dedication)
+  A meow. Cut to one call of 0.80 seconds.
+
+cat-meow-5.mp3
+  Title: New Cat Meow 1
+  Author: steffcaffrey (Freesound)
+  Source: https://freesound.org/people/steffcaffrey/sounds/479272/
+  License: CC0 1.0 Universal (public domain dedication)
+  A meow. Cut to one call of 0.92 seconds.
+
+cat-trill-1.mp3
+  Title: Cat trilling
+  Author: jsbarrett (Freesound)
+  Source: https://freesound.org/people/jsbarrett/sounds/200336/
+  License: CC0 1.0 Universal (public domain dedication)
+  A short trill, one of several. Cut to one call of 0.43 seconds.
+
+cat-trill-2.mp3
+  Title: catpurrchirp.m4a
+  Author: dreamstobecome (Freesound)
+  Source: https://freesound.org/people/dreamstobecome/sounds/535318/
+  License: CC0 1.0 Universal (public domain dedication)
+  A happy chirp from a cat that purrs. Cut to one call of 0.53 seconds.
+
+kitten-mew-1.mp3
+  Title: Cute Kitten Meow
+  Author: Breviceps (Freesound)
+  Source: https://freesound.org/people/Breviceps/sounds/448084/
+  License: CC0 1.0 Universal (public domain dedication)
+  A kitten. Cut to one call of 0.60 seconds.
+
+kitten-mew-2.mp3
+  Title: Cat meow 1
+  Author: fthgurdy (Freesound)
+  Source: https://freesound.org/people/fthgurdy/sounds/528197/
+  License: CC0 1.0 Universal (public domain dedication)
+  A small, quiet meow. Cut to one call of 0.56 seconds.
+
+cat-chitter.mp3
+  Title: Loud chatter
+  Author: CatPhony (Freesound)
+  Source: https://freesound.org/people/CatPhony/sounds/850110/
+  License: CC0 1.0 Universal (public domain dedication)
+  The chatter of a cat that watches its prey. Cut to one call of 1.65 seconds.

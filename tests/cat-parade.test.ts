@@ -175,7 +175,7 @@ describe('the pack-complete parade', () => {
       const sounds = plan.cats.flatMap((cat) => cat.sounds);
       const voices = plan.cats.flatMap((cat) => cat.voices);
       expect(sounds.length).toBe(1);
-      expect(voices.filter((cue) => cue.voice === 'cat').length).toBe(3);
+      expect(voices.filter((cue) => cue.voice !== 'purr').map((cue) => cue.voice).sort()).toEqual(['meow', 'trill', 'trill']);
       expect(voices.filter((cue) => cue.voice === 'purr').length).toBe(1);
       expect(voices.find((cue) => cue.voice === 'purr')!.at).toBeGreaterThanOrEqual(plan.sitAt);
       for (const cat of plan.cats) {

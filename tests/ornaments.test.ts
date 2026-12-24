@@ -369,23 +369,19 @@ describe('the cat that comes to play with the ornaments', () => {
     expect(room.right).toBe(400);
   });
 
-  it('says what its temper says as it jumps up: a gentle cat mews softly, a wild one yowls', () => {
+  it('says what its temper says as it jumps up: a gentle cat trills softly, a wild one louder, and neither yowls', () => {
     const seen = new Set<string>();
     for (const { plan } of runs()) {
       seen.add(plan.temper);
-      const mews = plan.voices.filter((cue) => cue.voice === 'mew');
-      const arriving = plan.voices.filter((cue) => cue.voice === 'cat' && cue.at < plan.enterAt + 400);
+      const trills = plan.voices.filter((cue) => cue.voice === 'trill');
+      expect(plan.voices.some((cue) => cue.voice === 'cat' && cue.at < plan.enterAt + 400)).toBe(false);
       if (plan.temper === 'gentle') {
-        // One soft mew on the way up, in a grown cat's voice (the kitten's is higher), and never a yowl.
-        expect(mews).toHaveLength(1);
-        expect(mews[0]!.at).toBe(plan.enterAt + 120);
-        expect(mews[0]!.rate).toBeGreaterThanOrEqual(1);
-        expect(mews[0]!.rate).toBeLessThanOrEqual(1.25);
-        expect(mews[0]!.level).toBeLessThanOrEqual(0.5);
+        expect(trills).toHaveLength(1);
+        expect(trills[0]!.at).toBe(plan.enterAt + 120);
+        expect(trills[0]!.level).toBeLessThanOrEqual(0.4);
         expect(plan.voices.some((cue) => cue.voice === 'cat')).toBe(false);
       } else {
-        expect(mews).toHaveLength(0);
-        expect(arriving).toHaveLength(plan.temper === 'wild' ? 1 : 0);
+        expect(trills).toHaveLength(plan.temper === 'wild' ? 1 : 0);
       }
     }
     expect([...seen].sort()).toEqual([...CAT_TEMPERS].sort());

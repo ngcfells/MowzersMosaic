@@ -235,7 +235,7 @@ describe('herds', () => {
         const { duck, out, meow, back, seated } = landingTimes(landings[0]!);
         const order = [landings[0]!.start, duck, out, meow, back, seated, landings[0]!.end];
         expect(order).toEqual([...order].sort((a, b) => a - b));
-        expect(riderVoiceCues(plan)).toEqual([expect.objectContaining({ voice: 'cat', at: meow })]);
+        expect(riderVoiceCues(plan)).toEqual([expect.objectContaining({ voice: 'meow', at: meow })]);
       }
     }
     expect(cows).toBeLessThan(45);

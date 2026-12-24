@@ -409,8 +409,8 @@
   sheet, and a parade of all seven coats when a pack is finished (`cat-parade.ts`).
 - **Quiet places and helpers:** cats on the empty gallery and scores, paw prints while a board is built, a hint paw on
   Show me, a cat face beside the Check message, and an idle nap cat after 3 minutes (`cat-nap.ts`).
-- **Pack, sound, themes:** Cats pack (ten 10x16 pictures, last in the list), a soft mew made in the audio engine (no
-  file), and the Tabby, Tuxedo, Calico and Siamese colour themes.
+- **Pack, sound, themes:** Cats pack (ten 10x16 pictures, last in the list), a soft mew made in the audio engine
+  (recordings since 2026-12-24), and the Tabby, Tuxedo, Calico and Siamese colour themes.
 - **Test hooks:** `window.mowzerCat` (`pinCat` in `tests/helpers.ts`): true, false, or `{ comes, temper, coat, breaks,
   parade }`. `window.mowzerNapMs` shortens the nap wait. Pinned wins get no cat unless asked.
 - **Seen by eye** (desktop screenshots): balloons wild cat, ornaments playful cat, parade, paw-print stamp, nap cat,

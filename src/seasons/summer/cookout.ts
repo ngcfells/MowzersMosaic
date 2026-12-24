@@ -74,6 +74,7 @@ export function playCookout(ctx: CelebrationContext, random: Random = Math.rando
       burst(scene, 'june-smoke', { x: grill.x - grill.height * 0.12 + (random() - 0.5) * tall * 0.4, y: floor - tall * lerp(0.95, 1.5, random()) }, tall * 0.5, 1200 + puff * 650, 1500, [0.3, 0.8, 1.5]);
     }
     for (let at = 1100; at < COOKOUT_MS - 1500; at += 1500) sounds.push({ at, sound: 'crackle' });
-    return sounds.sort((a, b) => a.at - b.at);
+    // They smell what is on the grill.
+    return [...sounds.sort((a, b) => a.at - b.at), { at: 3100, voice: 'meow', rate: 1, level: 0.5 }, { at: 4700, voice: 'trill', rate: 1, level: 0.45 }];
   });
 }

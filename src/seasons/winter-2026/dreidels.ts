@@ -10,7 +10,7 @@
  * The planner is pure (tile centres and a random source in, timings out) so it can be tested. Reduced motion never gets
  * here: the app skips the shuffle.
  */
-import type { SoundCue } from '../../audio/engine';
+import type { SoundCue, VoiceCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import { CAT_FACES, catSitSvg } from '../../ui/pets';
 import { animate, fixedBox, knockTile, scaleOf, type SceneStage, showWords, whenSheetOpens } from '../../ui/scenes';
@@ -64,6 +64,7 @@ export interface DreidelPlan {
   kittens: Kitten[];
   hits: { tile: number; at: number; fromX: number }[];
   sounds: SoundCue[];
+  voices: VoiceCue[];
 }
 
 export function planDreidels(stage: SceneStage, random: Random = Math.random, variant: DreidelVariant = 'three-tops'): DreidelPlan {
@@ -169,7 +170,12 @@ export function planDreidels(stage: SceneStage, random: Random = Math.random, va
     ]),
     ...kittens.flatMap(({ bats }) => bats.map((at): SoundCue => ({ at, sound: 'tok' }))),
   ].sort((a, b) => a.at - b.at);
-  return { variant, duration: DREIDELS_MS, dreidels, kittens, hits, sounds };
+  // Each of the two is heard once, just after it has batted one.
+  const voices = kittens.flatMap(({ bats }, index): VoiceCue[] => {
+    const at = bats[index === 0 ? 0 : Math.floor(bats.length / 2)];
+    return at === undefined ? [] : [{ at: at + 160, voice: 'kitten', rate: 1 + index * 0.06, level: 0.45 }];
+  });
+  return { variant, duration: DREIDELS_MS, dreidels, kittens, hits, sounds, voices };
 }
 
 /** The letters, drawn as strokes in a face of 48 x 44, so they look the same whatever fonts a device has. */

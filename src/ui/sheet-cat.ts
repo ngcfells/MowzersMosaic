@@ -420,8 +420,8 @@ export function catWalk(room: CatRoom, ground: CatGround, who: CatIdentity): Cat
         size * 0.5 + below * 0.6,
       );
       if (temper !== 'gentle') sounds.push({ at: walk.now, sound: 'thud' });
-      if (temper === 'wild') voices.push({ at: at + 120, voice: 'cat', rate: 1.1 + (pep - 0.9), level: 0.4 });
-      if (temper === 'gentle') voices.push({ at: at + 120, voice: 'mew', rate: 1 + (pep - 0.9), level: 0.45 });
+      if (temper === 'wild') voices.push({ at: at + 120, voice: 'trill', rate: 1.04 + (pep - 0.9) * 0.5, level: 0.55 });
+      if (temper === 'gentle') voices.push({ at: at + 120, voice: 'trill', rate: 0.94 + (pep - 0.9) * 0.5, level: 0.35 });
       walk.now += 110;
       walk.put(walk.now, walk.here);
       return at;

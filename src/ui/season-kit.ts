@@ -6,7 +6,7 @@
  *
  * The planners are pure (tile centres and a random source in, timings out) so they can be tested.
  */
-import type { SoundCue } from '../audio/engine';
+import type { SoundCue, VoiceCue } from '../audio/engine';
 import { clamp, lerp } from '../math';
 import type { CelebrationContext } from './celebrations';
 import { claimNearest } from './flight';
@@ -226,13 +226,15 @@ export function swing(legs: Iterable<Element>, from: number, ms: number, step: n
 
 /* ---------- The wins ---------- */
 
-/** Plays sounds at their times, unless the win is over by then. */
-export function cue(layer: HTMLElement, cues: readonly SoundCue[], sound: (name: SoundCue['sound']) => void): void {
+/** Plays sounds at their times, unless the win is over by then. `voice` plays the recorded voices among them. */
+export function cue(layer: HTMLElement, cues: readonly (SoundCue | VoiceCue)[], sound: (name: SoundCue['sound']) => void, voice?: (cue: VoiceCue) => void): void {
   const variant = layer.dataset.variant;
-  for (const { at, sound: name } of cues) {
+  for (const each of cues) {
     window.setTimeout(() => {
-      if (layer.isConnected && layer.dataset.variant === variant) sound(name);
-    }, at);
+      if (!layer.isConnected || layer.dataset.variant !== variant) return;
+      if ('voice' in each) voice?.(each);
+      else sound(each.sound);
+    }, each.at);
   }
 }
 
@@ -241,7 +243,7 @@ export function openScene(
   ctx: CelebrationContext,
   look: string,
   ms: number,
-  build: (scene: HTMLElement, view: Size, floor: number) => readonly SoundCue[],
+  build: (scene: HTMLElement, view: Size, floor: number) => readonly (SoundCue | VoiceCue)[],
 ): void {
   const { layer } = ctx;
   const view = { width: layer.clientWidth || window.innerWidth, height: layer.clientHeight || window.innerHeight };
@@ -253,7 +255,7 @@ export function openScene(
     scene.style.height = `${(floor + 2).toFixed(1)}px`;
     layer.append(scene);
     animate(scene, [{ opacity: 0 }, { opacity: 1, offset: 0.07 }, { opacity: 1, offset: 0.93 }, { opacity: 0 }], 0, ms);
-    cue(layer, build(scene, view, floor), (name) => ctx.audio.playEffect(name));
+    cue(layer, build(scene, view, floor), (name) => ctx.audio.playEffect(name), ({ voice, rate, level }) => ctx.audio.playVoice(voice, rate, level));
   });
 }
 
@@ -380,6 +382,8 @@ export interface ScenePlan<V extends string> {
   spots: Spot[];
   hits: Hit[];
   sounds: SoundCue[];
+  /** Recorded voices, if anyone calls. */
+  voices?: VoiceCue[];
 }
 
 export const PLAN_MS = 6600;
