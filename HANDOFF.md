@@ -4,13 +4,13 @@
 
 Released on 2026-12-24: black cat faces, ten recorded cat sounds, clear limbs, painted hats of the sea folk, beans from off the page
 (#296), viewing platform (#278), cats that ride on a Songkran elephant (#246), What a Wonderful Day in place of Merry Christmas (it has
-sung words), **May the Fourth with all fifteen animations (#308 to #322)**, and the pulsing Xenia of Hanami under the sea (#294).
+sung words), **May the Fourth with all fifteen animations (#308 to #322)**, the pulsing Xenia of Hanami under the sea (#294), and flags that the sea folk hold (#307).
 `git log` and version.json say which build is live.
 
 **First thing after the drive: the full browser tests.** The owner asked for these releases without them ("release all when done sans
 test"). The last full run, before the elephants, May the Fourth and the Xenia, had 318 passed and 4 failed: three checks did not know a track
 that is everyday and Christmas's own (`also`), one ran out of time on a busy machine. All four checks were corrected but NOT run again
-(`season.spec.ts`, `music.spec.ts`, `features.spec.ts`). The unit tests all passed (1632). #246, #294 and #308 to #322 were seen as still moments
+(`season.spec.ts`, `music.spec.ts`, `features.spec.ts`). The unit tests all passed (1632). #246, #294, #307 and #308 to #322 were seen as still moments
 on phone and desktop, never moving and never heard.
 
 **Open, in this order:**

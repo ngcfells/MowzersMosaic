@@ -16,6 +16,7 @@ import {
   BEARING, WORDS_Y, bearing, boardOf, crossingPlan, dressedCat, fall, march, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, stand, svg, trot,
   type Random, type ScenePlan,
 } from '../../ui/season-kit';
+import { SEA_FOLK, type SeaFolk } from '../../ui/reef';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
 import { planCrowd, playCrowd, wave, type CrowdRow } from './june-crowd';
@@ -358,18 +359,37 @@ export function playCouples(ctx: CelebrationContext, random: Random = Math.rando
 
 /* ---------- Under the sea ---------- */
 
-/** A small flag of weed planted on the head, 60 x 52 with the brim at (30, 40). */
-const seaBearer = (kind: PrideFlag): string => `<svg viewBox="0 0 60 52" aria-hidden="true" focusable="false" style="overflow:visible">${weedPrideFlag(kind, 30, 42, 0.42)}</svg>`;
+/**
+ * How each of the sea folk holds a flag (owner, 2026-12-24: held, not on the head), in the pixels of its picture: where the pole goes
+ * through the claw or the paw, how it leans, which way the flag flies, and the part of the picture that lies over the pole again,
+ * so that claw or toes close about it. The pole goes `below` under the grip.
+ * The pearl crab's is `longer`: on a phone its flag would cover the face of the snail cat beside it.
+ */
+const GRIPS: Record<SeaFolk, { size: readonly [number, number]; at: readonly [number, number]; lean: number; way: 1 | -1; scale: number; below: number; longer: number; over: readonly (readonly [number, number])[] }> = {
+  grumpy: { size: [411, 420], at: [335, 235], lean: 12, way: 1, scale: 1.35, below: 34, longer: 0, over: [[266, 215], [305, 183], [350, 172], [382, 200], [376, 248], [332, 272], [300, 292], [268, 270]] },
+  pearl: { size: [383, 420], at: [46, 228], lean: -5, way: -1, scale: 1.35, below: 34, longer: 170, over: [[0, 202], [74, 202], [104, 232], [72, 270], [0, 256]] },
+  snail: { size: [420, 364], at: [394, 100], lean: 8, way: 1, scale: 1.2, below: 22, longer: 0, over: [[362, 50], [420, 50], [420, 84], [394, 80], [362, 90]] },
+};
+
+/** A flag of weed in the claw or the paw. */
+export function heldFlag(folk: SeaFolk, kind: PrideFlag): string {
+  const { size: [w, h], at: [x, y], lean, way, scale, below, longer, over } = GRIPS[folk];
+  const stick = (color: string, wide: number) => `<path d="M0 ${below} V${below - longer - 8}" stroke="${color}" stroke-width="${wide * scale}" stroke-linecap="round"/>`;
+  const shape = over.map(([px, py]) => `${((px / w) * 100).toFixed(1)}% ${((py / h) * 100).toFixed(1)}%`).join(',');
+  return (
+    `<svg viewBox="0 0 ${w} ${h}" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible" aria-hidden="true" focusable="false"><g transform="translate(${x} ${y}) rotate(${lean}) scale(${way} 1)">${longer ? stick('#1d1410', 9) + stick('#7a5a44', 4) : ''}${weedPrideFlag(kind, 0, below - longer, scale)}</g></svg>` +
+    `<img src="${SEA_FOLK[folk].src}" alt="" draggable="false" style="position:absolute;inset:0;filter:none;clip-path:polygon(${shape})">`
+  );
+}
 /** Hearts of the sea in the order of the rainbow, from a picture that is pink. */
 const HEART_COLORS = ['hue-rotate(20deg) saturate(1.9)', 'hue-rotate(52deg) saturate(1.8) brightness(1.15)', 'hue-rotate(85deg) saturate(1.7) brightness(1.55)', 'hue-rotate(160deg) saturate(1.5)', 'hue-rotate(240deg) saturate(1.6)', 'hue-rotate(300deg) saturate(1.5)'] as const;
 
 export function playPrideSea(ctx: CelebrationContext, random: Random = Math.random): void {
   const banner = (kind: PrideFlag, way: 1 | -1) => `<svg viewBox="0 0 187 294" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible" aria-hidden="true" focusable="false"><g transform="translate(93 22) scale(${way} 1)">${weedPrideFlag(kind, 0, 0, 1.7)}</g></svg>`;
   playUnderSea(ctx, {
-    hat: seaBearer('rainbow'),
-    // Flags woven of weed stand on stones, the sea folk have theirs, and jellies like hearts swim in the order of the rainbow.
-    more: ({ scene, view, floor, room }) => {
-      for (const [index, hat] of [...scene.querySelectorAll('.reef-hat')].entries()) hat.innerHTML = seaBearer((['bi', 'rainbow', 'trans'] as const)[index % 3]!);
+    // Flags woven of weed stand on stones, the sea folk hold theirs, and jellies like hearts swim in the order of the rainbow.
+    more: ({ scene, view, floor, room, cast }) => {
+      for (const [index, { folk }] of cast.entries()) scene.querySelector(`.reef-folk.is-${folk} .reef-face`)?.insertAdjacentHTML('beforeend', heldFlag(folk, (['bi', 'rainbow', 'trans'] as const)[index % 3]!));
       standStill(scene, view, floor, room, [
         seaPile([{ name: 'sea-pillar', over: banner('rainbow', 1) }], 0.1, 0.3),
         seaPile([{ name: 'sea-pillar', over: banner('ally', -1) }], 0.9, 0.3),
