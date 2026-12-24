@@ -1006,7 +1006,6 @@ test('what opens the puzzle menu says Choose puzzle, and what starts a board say
   await expect(page.locator('#settings-puzzle-button')).toHaveText('Choose puzzle');
   await expect(page.locator('#difficulty-button')).toContainText('Choose puzzle');
   await expect(page.locator('#new-puzzle-button')).toHaveText('New puzzle');
-  await expect(page.locator('#welcome-start')).toHaveText('New puzzle');
   // Only the puzzle menu itself says Start puzzle.
   await expect(page.locator('#start-puzzle-button')).toHaveText('Start puzzle');
   await page.locator('.cell[data-index="0"]').click();
@@ -1763,10 +1762,10 @@ test('on a phone the name takes two lines and every icon stays beside it', async
   }
 });
 
-test('the app icon stands in the top corner and on the welcome sheet', async ({ page }) => {
+test('the app icon stands in the top corner', async ({ page }) => {
   await openGame(page);
   const icons = page.locator('.brand-mark img');
-  await expect(icons).toHaveCount(2);
+  await expect(icons).toHaveCount(1);
   for (const icon of await icons.all()) {
     await expect(icon).toHaveAttribute('src', /icon\.svg/);
     expect(await icon.evaluate(async (img: HTMLImageElement) => {
@@ -2902,4 +2901,81 @@ test('the giant flag of Pride keeps its width while its waves run', { tag: '@pho
     });
   });
   expect(Math.max(...gaps)).toBeLessThan(1);
+});
+
+test('a locked color palette stays through new puzzles and themes, and a color choice takes its place', { tag: '@phone' }, async ({ page }) => {
+  await openGame(page);
+  const colors = () => page.evaluate(() => ['--page', '--board', '--filled', '--clear'].map((name) => document.documentElement.style.getPropertyValue(name)).join());
+  const lock = page.locator('#color-lock-toggle');
+  const settings = async () => {
+    await page.locator('#settings-button').click();
+    await openSettingsSection(page, 'settings-theme-title');
+  };
+  await settings();
+  await expect(lock).not.toBeChecked();
+  const before = await colors();
+  await lock.check();
+  await expect(page.locator('#color-lock-help')).toContainText('Locked: Paper colors.');
+  await page.locator('#season-fall-toggle').check();
+  expect(await colors()).toBe(before);
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.locator('#new-puzzle-button').click();
+  await expect(page.locator('#board')).toHaveAttribute('aria-busy', 'false', { timeout: 30_000 });
+  await page.reload();
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  expect(await colors()).toBe(before);
+  await settings();
+  await expect(lock).toBeChecked();
+  await page.locator('[data-preset="night"]').click();
+  const night = await colors();
+  expect(night).not.toBe(before);
+  await expect(page.locator('#color-lock-help')).toContainText('Locked: Night colors.');
+  // Unlocked, the colors stay until the next puzzle.
+  await lock.uncheck();
+  expect(await colors()).toBe(night);
+});
+
+test('the color key in How to play has the colors of the board', { tag: '@phone' }, async ({ page }) => {
+  await openGame(page);
+  await page.locator('.cell[data-index="0"]').click();
+  await page.locator('.cell[data-index="1"]').click({ button: 'right' });
+  const of = (selector: string) => page.locator(selector).first().evaluate((element) => getComputedStyle(element).backgroundColor);
+  await expect(page.locator('.cell.is-filled')).toHaveCount(1);
+  await expect(page.locator('.cell.is-clear')).toHaveCount(1);
+  await page.waitForTimeout(300);
+  await page.mouse.move(0, 0);
+  const board = [await of('.cell:not(.is-filled):not(.is-clear)'), await of('.cell.is-filled'), await of('.cell.is-clear')];
+  await page.locator('#help-button').click();
+  expect([await of('.legend-unknown'), await of('.legend-filled'), await of('.legend-clear')]).toEqual(board);
+});
+
+test('the daily and a pack picture share a seed that opens them', async ({ page }) => {
+  test.setTimeout(90_000);
+  await openGame(page);
+  const clues = () => page.evaluate(() => (JSON.parse(localStorage.getItem('mosaic-plus-game-v1')!).puzzle.clues as number[]).join());
+  const shared = async () => {
+    await clickMenuItem(page, 'share-button');
+    await expect(page.locator('#share-link-field')).toBeHidden();
+    return page.locator('#share-seed').inputValue();
+  };
+  const paste = async (seed: string) => {
+    await page.locator('#share-paste').fill(seed);
+    await page.locator('#share-paste-open').click();
+  };
+  const start = await clues();
+  await page.locator('#daily-header-button').click();
+  await expect.poll(clues, { timeout: 30_000 }).not.toBe(start);
+  const daily = await clues();
+  const seed = await shared();
+  expect(seed).toMatch(/^daily#\d{4}-\d\d-\d\d$/);
+  await paste('daily#2099-01-01');
+  await expect(page.locator('#share-paste-status')).toContainText('opens on 1 January 2099');
+  // A picture of a holiday that is not checked.
+  await paste('christmas#2');
+  await expect(page.locator('#difficulty-label')).toContainText('Christmas', { timeout: 30_000 });
+  expect(await shared()).toBe('christmas#2');
+  await paste('christmas#99');
+  await expect(page.locator('#share-paste-status')).toContainText('not right');
+  await paste(seed);
+  await expect.poll(clues, { timeout: 30_000 }).toBe(daily);
 });

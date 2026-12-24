@@ -2,9 +2,9 @@ import { browserStorage, writeText } from '../game/local-store';
 
 const WELCOME_KEY = 'mosaic-plus-welcome-v1';
 
-/** The welcome screen is shown once on a new device. */
+/** How to play opens by itself once on a new device. */
 export function hasSeenWelcome(): boolean {
-  // Without storage, do not show the same welcome on every open.
+  // Without storage, do not open it every time.
   const storage = browserStorage();
   if (!storage) return true;
   try {

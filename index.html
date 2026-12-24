@@ -344,7 +344,7 @@
           <div class="settings-puzzle-row">
             <div class="settings-puzzle-copy">
               <span class="field-label">Puzzle</span>
-              <span id="settings-puzzle-label" class="settings-puzzle-label">Large · Relaxing</span>
+              <span id="settings-puzzle-label" class="settings-puzzle-label">Medium · Relaxing</span>
             </div>
             <button
               id="settings-puzzle-button"
@@ -377,7 +377,7 @@
             <span class="switch-copy">
               <span class="switch-title">High scores</span>
               <span class="switch-help">
-                Off by default. Show the timer, High scores button and score form.
+                On by default. Show the timer, High scores button and score form.
                 Scores are saved on this device only.
               </span>
             </span>
@@ -396,7 +396,7 @@
             <span class="switch-copy">
               <span class="switch-title">Mistake help</span>
               <span class="switch-help">
-                Off by default. Adds a Check button that can highlight your first wrong square if there is one. With high scores on, each check adds 1 minute to your time.
+                On by default. Adds a Check button that can highlight your first wrong square if there is one. With high scores on, each check adds 1 minute to your time.
               </span>
             </span>
             <input id="mistake-check-toggle" type="checkbox" role="switch" />
@@ -559,6 +559,11 @@
 
         <details class="settings-section" aria-labelledby="settings-theme-title">
           <summary><h3 id="settings-theme-title">Colors and theme</h3></summary>
+          <label class="custom-choice color-lock" for="color-lock-toggle">
+            <input id="color-lock-toggle" type="checkbox" aria-describedby="color-lock-help" />
+            <span>Lock my color palette (do not adjust with themes)</span>
+          </label>
+          <p id="color-lock-help" class="field-help"></p>
           <p class="section-copy">
             Choose a calm preset or make your own. Every color is checked for contrast.
           </p>
@@ -602,7 +607,7 @@
               </span>
               <span class="switch-help">
                 Light acoustic and jazz tracks. Holiday tracks play only while
-                their holiday is on. Off by default. The music note in the top bar
+                their holiday is on. On by default. The music note in the top bar
                 turns music on or off at any time.
               </span>
             </span>
@@ -612,8 +617,8 @@
           <div class="field volume-field">
             <label for="music-volume">Music volume</label>
             <div class="range-row">
-              <input id="music-volume" type="range" min="0" max="100" step="1" value="26" />
-              <output id="music-volume-output" for="music-volume">26%</output>
+              <input id="music-volume" type="range" min="0" max="100" step="1" value="50" />
+              <output id="music-volume-output" for="music-volume">50%</output>
             </div>
           </div>
 
@@ -664,11 +669,11 @@
             <p class="field-help">
               To keep the music yourself, download the tracks
               <a href="https://github.com/ngcfells/MowzersMosaic/archive/refs/heads/music-aac.zip" target="_blank" rel="noreferrer">as AAC</a>
-              (about 171 MB), or as MP3:
+              (about 176 MB), or as MP3:
               <a href="https://github.com/ngcfells/MowzersMosaic/archive/refs/heads/music-mp3.zip" target="_blank" rel="noreferrer">the first ones</a>
-              (about 90 MB) and
+              (about 84 MB) and
               <a href="https://github.com/ngcfells/MowzersMosaic/archive/refs/heads/music-mp3-seasons.zip" target="_blank" rel="noreferrer">the newer holiday ones</a>
-              (about 243 MB).
+              (about 252 MB).
             </p>
             <p class="field-help">All music is CC BY 4.0. Artist and license details are in Credits.</p>
           </div>
@@ -687,8 +692,8 @@
           <div class="field volume-field">
             <label for="sound-volume">Sound volume</label>
             <div class="range-row">
-              <input id="sound-volume" type="range" min="0" max="100" step="1" value="48" />
-              <output id="sound-volume-output" for="sound-volume">48%</output>
+              <input id="sound-volume" type="range" min="0" max="100" step="1" value="100" />
+              <output id="sound-volume-output" for="sound-volume">100%</output>
             </div>
           </div>
 
@@ -759,7 +764,7 @@
             </select>
             <p class="field-help">
               Choose how met and failed clues look. With faded numbers, a clue fades to a muted
-              colour once every square around it is marked; a red border and a red number mean
+              color once every square around it is marked; a red border and a red number mean
               the marks around it do not add up.
             </p>
           </div>
@@ -1106,52 +1111,6 @@
     </dialog>
 
     <dialog
-      id="welcome-dialog"
-      class="dialog dialog-small welcome-dialog"
-      aria-labelledby="welcome-title"
-      aria-describedby="welcome-description"
-    >
-      <div class="welcome-head">
-        <span class="brand-mark welcome-mark" aria-hidden="true">
-          <img src="./icon.svg" alt="" draggable="false" />
-        </span>
-        <button
-          class="icon-button close-button"
-          type="button"
-          data-close="welcome-dialog"
-          aria-label="Close welcome"
-        >
-          <span class="icon-slot" data-icon="close"></span>
-        </button>
-      </div>
-      <div class="dialog-body welcome-body">
-        <div>
-          <p class="welcome-kicker">Welcome</p>
-          <h2 id="welcome-title" class="welcome-title">Mowzer’s Mosaic</h2>
-          <p id="welcome-description" class="welcome-lead">
-            A calm logic mosaic. Fill or clear every square.
-          </p>
-        </div>
-        <p class="welcome-copy">
-          Each number tells you how many filled squares sit in its 3 × 3 block. Start with
-          a fresh board, try the daily puzzle, or take a short tour of the controls.
-        </p>
-        <div class="welcome-actions">
-          <button id="welcome-start" class="button primary" type="button">New puzzle</button>
-          <div class="welcome-row">
-            <button id="welcome-daily" class="button secondary" type="button">Daily puzzle</button>
-            <button id="welcome-help" class="button secondary" type="button">How to play</button>
-          </div>
-          <button id="welcome-tour" class="button secondary welcome-tour" type="button">
-            <span>Take the tour</span>
-            <span aria-hidden="true">→</span>
-          </button>
-          <button id="welcome-settings" class="welcome-link" type="button">Settings</button>
-        </div>
-      </div>
-    </dialog>
-
-    <dialog
       id="help-dialog"
       class="dialog dialog-wide"
       aria-labelledby="help-title"
@@ -1204,6 +1163,7 @@
               Clear
             </span>
           </div>
+          <p class="field-help">These are the colors of your board now.</p>
         </section>
         <section>
           <h3>How to play</h3>
@@ -1222,7 +1182,9 @@
             difficulty (Relaxing, Thoughtful, Challenging, Extreme or Insane). <strong>New puzzle</strong> makes
             another like the one you are playing. <strong>Puzzle packs</strong> in the menu (☰) hold hidden
             pictures by theme, all at Relaxing; each one shows itself when you solve it, and
-            <strong>Next puzzle</strong> takes you through the pack.
+            <strong>Next puzzle</strong> takes you through the pack. Each holiday that is checked in the
+            seasonal themes has a pack of its own there. <strong>Restart this puzzle</strong>, also in the menu,
+            clears the board you are playing.
           </p>
         </section>
         <section>
@@ -1230,7 +1192,8 @@
           <p>
             One finger marks squares: tap to fill (tap again for clear, then unknown), press and hold to clear (hold again for filled, then unknown), and slide on to
             give the next squares the same mark. Two fingers move the board: spread or pinch
-            to zoom, and slide both fingers to move around a zoomed-in board. <strong>Tap action</strong> in
+            to zoom, and slide both fingers to move around a zoomed-in board. <strong>Zoom buttons</strong>, under
+            Accessibility in Settings, add buttons for it. <strong>Tap action</strong> in
             Settings changes what a tap does.
           </p>
         </section>
@@ -1239,7 +1202,7 @@
           <p>
             Click a square to fill it (click again for clear, then unknown), or right-click it to mark it clear (right-click again for filled, then unknown). Hold either button
             and drag to give the squares you pass the same mark. On a trackpad, a two-finger
-            click is a right-click.
+            click is a right-click. The <strong>Board zoom</strong> buttons under the board make the squares bigger.
           </p>
         </section>
         <section>
@@ -1279,7 +1242,7 @@
             marks every flashing green square, and one Undo takes them back. Press Hint again for a
             different one, when there is one. Use as many hints as you like. With
             High scores on, each new hint adds 1 minute to your time when you press Hint. When
-            <strong>Mistake help</strong> is on in Settings, the <strong>Check</strong>
+            <strong>Mistake help</strong> is on in Settings, as it is at first, the <strong>Check</strong>
             button flashes your first wrong square in red. With High scores on, each check
             adds 1 minute too; checking the same marks again is free. It never marks a square
             you have not touched.
@@ -1293,15 +1256,19 @@
             it, the calendar gets a check mark and turns gray until midnight. You can still
             open it again: the game asks first, then starts the same daily afresh. The
             finished screen offers Play daily again, Choose puzzle and New puzzle.
-            <strong>Share this puzzle</strong> in the menu (☰) copies a
-            link with the exact board. The link opens in a web browser and replaces the board
-            on that device.
+          </p>
+          <p>
+            <strong>Share this puzzle</strong> in the menu (☰) shows the seed of your board, to copy and send.
+            Paste a seed that someone sent you in the same place, or under <strong>Replay a seed</strong> in
+            Choose puzzle, and you get their board. The daily and pack pictures have short seeds, like
+            daily#2026-12-24 and cats#5. A board with a clue amount of your own has no seed: it gives a
+            link instead, which opens in a web browser and replaces the board on that device.
           </p>
         </section>
         <section>
           <h3>High scores</h3>
           <p>
-            High scores are off by default. When they are on, your time starts when you
+            High scores are on by default. While they are on, your time starts when you
             mark your first square. It stops when every clue is met, and pauses while the game is in the
             background unless you turn off <strong>Pause the timer</strong>. The fastest 10 times
             for each recent board are saved on this device. After a win, add a name or
@@ -1311,23 +1278,42 @@
           </p>
         </section>
         <section>
+          <h3>Looking back</h3>
+          <p>
+            <strong>Your stats</strong> in the menu (☰) has your totals and your daily streak, and
+            <strong>Your mosaics</strong> keeps a small picture of each of your last 24 finished boards. For the board
+            you are playing, press its difficulty in the bottom bar: <strong>This puzzle</strong> shows its size, your
+            progress, the help you used and its seed.
+          </p>
+        </section>
+        <section>
+          <h3>Music and sound</h3>
+          <p>
+            Music is on at first and starts with your first tap. The music note in the top bar turns it on or
+            off. <strong>Sound</strong> in Settings has the volumes, the tracks that may play and the switch for
+            sound effects.
+          </p>
+        </section>
+        <section>
           <h3>Make it comfortable</h3>
           <p>
-            <strong>Play</strong> in Settings has the tap action, hints, mistake help, the win effect, the new
-            puzzle animation, <strong>Keep screen on</strong> (on by default), high scores,
-            <strong>Keyboard block select</strong> and <strong>Prepare the next puzzle</strong>, which builds the
+            <strong>Play</strong> in Settings has the tap action, high scores, hints, mistake help,
+            <strong>Keep screen on</strong> (on by default), <strong>Pause the timer</strong>, the bookmark icon, the
+            win effect, the new puzzle animation, <strong>Keyboard block select</strong> and
+            <strong>Prepare the next puzzle</strong>, which builds the
             next board while you play. <strong>Extras</strong> turns the daily mosaic, the stats page, share
             links and saving finished mosaics on or off. <strong>Accessibility</strong> has text size, pattern
-            fills, tile marks, clue feedback and Reduce Motion/Animations.
+            fills, tile marks, <strong>Describe animations</strong>, clue feedback and Reduce Motion/Animations.
           </p>
           <p>
             Each new puzzle animation and win effect has several variants, and Random lets the game pick one.
             A tap below the menu bar, or any key, ends a win effect at once; a tap on a button also presses it.
             <strong>Seasonal themes</strong>, under Colors and theme, add festive colors, music,
-            animations and picture packs. Switch on the seasons you want, and check
-            their holidays. All of them are free and play offline too. Uncheck <strong>Also play standard music and animations</strong> to hear and see
-            only what the theme brings. Their colors take turns with your own, one with each new
-            puzzle. <strong>Random everything!</strong> picks colors, animations and music from all the game has, whatever else is chosen.
+            animations and picture packs. The season of the day is on when you first play. Switch on the seasons
+            you want, and check their holidays. All of them are free and play offline too. Uncheck <strong>Also play standard music and animations</strong> to hear and see
+            only what the theme brings. Every holiday has its own colors, and they take turns with yours, one with each new
+            puzzle. To keep one set of colors, check <strong>Lock my color palette</strong>.
+            <strong>Random everything!</strong> picks colors, animations and music from all the game has; locked colors stay.
           </p>
           <p>
             Tile marks are off by default; turn them on for a dot on filled squares and an × on clear
@@ -1351,7 +1337,8 @@
           <h3>Install or play offline</h3>
           <p>
             After the first visit online, this page saves itself and works without a
-            connection. You can also add it to your home screen or desktop.
+            connection. You can also add it to your home screen or desktop. The game stays as it is until you press
+            <strong>Check for updates</strong>, under About and updates in Settings.
           </p>
           <ul>
             <li>
@@ -1733,7 +1720,7 @@
         <div>
           <h2 id="share-title">Share this puzzle</h2>
           <p id="share-description" class="dialog-subtitle">
-            A seed rebuilds this exact board in Mowzer’s Mosaic on any device.
+            Anyone can play this exact board in Mowzer’s Mosaic, on any device.
           </p>
         </div>
         <button class="icon-button close-button" type="button" data-close="share-dialog" aria-label="Close share dialog">

@@ -2,15 +2,17 @@ import { seasonOfMonth } from '../src/seasons';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
-// The rest of the suite skips the first-visit welcome. This file tests it.
+// The rest of the suite skips the first visit, when How to play opens by itself. This file tests it.
 test.use({ storageState: { cookies: [], origins: [] } });
 
-async function openWelcome(page: Page) {
+async function openFirst(page: Page) {
   await page.goto('/');
-  const welcome = page.locator('#welcome-dialog');
-  await expect(welcome).toBeVisible({ timeout: 30_000 });
-  return welcome;
+  const help = page.locator('#help-dialog');
+  await expect(help).toBeVisible({ timeout: 30_000 });
+  return help;
 }
+
+const letsPlay = (page: Page) => page.locator('#help-dialog .dialog-actions [data-close="help-dialog"]').click();
 
 async function expectNoAxeViolations(page: Page, label: string): Promise<void> {
   const results = await new AxeBuilder({ page })
@@ -21,22 +23,54 @@ async function expectNoAxeViolations(page: Page, label: string): Promise<void> {
   );
 }
 
-test('the first open shows the welcome choices and has no axe issues', async ({ page }) => {
-  const welcome = await openWelcome(page);
-  await expect(page.locator('#welcome-title')).toHaveText(/Mosaic/);
-  await expect(page.locator('#welcome-start')).toBeVisible();
-  await expect(page.locator('#welcome-daily')).toHaveText('Daily puzzle');
-  await expect(page.locator('#welcome-help')).toHaveText('How to play');
-  await expect(page.locator('#welcome-tour')).toContainText('Take the tour');
-  await expect(page.locator('#welcome-settings')).toBeVisible();
-  await expectNoAxeViolations(page, 'welcome');
-  await expect(welcome).toBeVisible();
+test('the first open shows How to play, which has no axe issues and does not come back', async ({ page }) => {
+  const help = await openFirst(page);
+  await expect(page.locator('#help-title')).toHaveText('How to play');
+  await expect(page.locator('#tour-button')).toBeVisible();
+  await expectNoAxeViolations(page, 'first visit');
+  await letsPlay(page);
+  await expect(help).toBeHidden();
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  await page.reload();
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  await expect(help).toBeHidden();
+});
+
+test('the first board is Medium at Relaxing, in the colors that How to play showed', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#help-dialog')).toBeVisible({ timeout: 30_000 });
+  const key = () => page.locator('.legend-swatch').evaluateAll((all) => all.map((each) => getComputedStyle(each).backgroundColor));
+  const shown = await key();
+  await expect(page.locator('.cell')).toHaveCount(8 * 13, { timeout: 30_000 });
+  expect(await key()).toEqual(shown);
+  await letsPlay(page);
+  await page.mouse.move(0, 0);
+  await expect.poll(() => page.locator('.cell').last().evaluate((cell) => getComputedStyle(cell).backgroundColor)).toBe(shown[0]);
+  await expect(page.locator('#difficulty-label')).toHaveText(/Medium/);
+});
+
+test('a first game has the timer, Check, music and the season beside the standard music and animations', async ({ page }) => {
+  await openFirst(page);
+  await letsPlay(page);
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#check-button')).toBeVisible();
+  // The first tap lets the music play.
+  await expect
+    .poll(() => page.locator('#music-audio').evaluate((audio) => (audio as HTMLAudioElement).paused), { timeout: 15_000 })
+    .toBe(false);
+  await page.locator('#settings-button').click();
+  for (const id of ['high-scores', 'mistake-check', 'music', 'standard-too']) await expect(page.locator(`#${id}-toggle`)).toBeChecked();
+  await expect(page.locator('#music-volume')).toHaveValue('50');
+  await expect(page.locator('#sound-volume')).toHaveValue('100');
+  const season = seasonOfMonth(new Date().getMonth());
+  if (season) await expect(page.locator(`#season-${season}-toggle`)).toBeChecked();
+  await expect(page.locator('#season-list [data-season]:checked:not([data-holiday])')).toHaveCount(season ? 1 : 0);
 });
 
 test('the tour points at controls, moves on, and can be skipped', async ({ page }) => {
-  await openWelcome(page);
-  await page.locator('#welcome-tour').click();
-  await expect(page.locator('#welcome-dialog')).toBeHidden();
+  await openFirst(page);
+  await page.locator('#tour-button').click();
+  await expect(page.locator('#help-dialog')).toBeHidden();
   const tour = page.locator('#tour');
   await expect(tour).toBeVisible();
   await expect(page.locator('#tour-title')).toHaveText('A quick tour');
@@ -64,69 +98,11 @@ test('the tour points at controls, moves on, and can be skipped', async ({ page 
     .poll(() => page.evaluate(() => localStorage.getItem('mosaic-plus-welcome-v1')))
     .toBe('seen');
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
-});
 
-test('How to play opens from the welcome screen and does not return on reload', async ({
-  page,
-}) => {
-  const welcome = await openWelcome(page);
-  await page.locator('#welcome-help').click();
-  await expect(welcome).toBeHidden();
-  await expect(page.locator('#help-dialog')).toBeVisible();
-  await page.locator('#help-dialog .dialog-actions [data-close="help-dialog"]').click();
-  await expect(page.locator('#help-dialog')).toBeHidden();
-
-  await page.reload();
-  await expect(page.locator('#welcome-dialog')).toHaveCount(1);
-  await expect(page.locator('#welcome-dialog')).toBeHidden();
-  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
-});
-
-test('Settings opens from the welcome screen', async ({ page }) => {
-  const welcome = await openWelcome(page);
-  await page.locator('#welcome-settings').click();
-  await expect(welcome).toBeHidden();
-  await expect(page.locator('#settings-dialog')).toBeVisible();
-  await expect(page.locator('#settings-title')).toHaveText('Settings');
-  // A new player starts with the season of the day.
-  const season = seasonOfMonth(new Date().getMonth());
-  if (season) await expect(page.locator(`#season-${season}-toggle`)).toBeChecked();
-  await expect(page.locator('#season-list [data-season]:checked:not([data-holiday])')).toHaveCount(season ? 1 : 0);
-  await page.getByRole('button', { name: 'Done' }).click();
-  await expect(page.locator('#settings-dialog')).toBeHidden();
-});
-
-test('Daily puzzle starts the same dated board from the welcome screen', async ({ page }) => {
-  await openWelcome(page);
-  await page.locator('#welcome-daily').click();
-  await expect(page.locator('#welcome-dialog')).toBeHidden();
-  await expect(page.locator('#difficulty-label')).toHaveText('Daily · 10×16', {
-    timeout: 30_000,
-  });
-  await expect(page.locator('.cell')).toHaveCount(160);
-  const daily = await page.evaluate(() => {
-    const raw = localStorage.getItem('mosaic-plus-game-v1');
-    return raw ? JSON.parse(raw).puzzle.daily : null;
-  });
-  expect(daily).toBeTruthy();
-});
-
-test('How to play can show the tour again, and New puzzle closes the welcome', async ({
-  page,
-}) => {
-  const welcome = await openWelcome(page);
-  await page.locator('#welcome-start').click();
-  await expect(welcome).toBeHidden();
-  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('#generating-overlay')).toBeHidden();
-
+  // How to play has it again.
   await page.locator('#help-button').click();
-  await expect(page.locator('#help-dialog')).toBeVisible();
   await page.locator('#tour-button').click();
-  await expect(page.locator('#help-dialog')).toBeHidden();
-  await expect(page.locator('#tour')).toBeVisible();
+  await expect(tour).toBeVisible();
   await page.locator('#tour-skip').click();
-  await expect(page.locator('#tour')).toBeHidden();
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#win-dialog')).toBeHidden();
+  await expect(tour).toBeHidden();
 });

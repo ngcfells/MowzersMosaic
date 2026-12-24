@@ -367,6 +367,8 @@ export interface Settings {
   randomAll: boolean;
   /** The colors that show now: a preset, 'custom' or a holiday theme. Empty is the first of those that take turns. */
   rotatedTo: string;
+  /** The colors that stay, whatever the themes bring, by their id as in `rotatedTo`. Empty: not locked. */
+  lockedColors: string;
   musicMode: MusicMode;
   /** Opus comes with the app; the others play from the web. */
   musicFormat: MusicFormat;
@@ -420,6 +422,13 @@ function prefersReducedMotion(): boolean {
   );
 }
 
+/** The size of a new player's first board (owner, 2026-12-24). A saved size that cannot be read is still Large. */
+const FIRST_DIFFICULTY: DifficultyId = 'medium';
+
+/**
+ * How the game opens the first time (owner, 2026-12-24): with the timer, the Check button and music on, and the season of
+ * the day beside the standard music and animations. Who has played before keeps what was saved: `sanitizeSettings`.
+ */
 export function defaultSettings(random: () => number = Math.random): Settings {
   const seasons = sanitizeSeasons(undefined);
   return {
@@ -431,7 +440,7 @@ export function defaultSettings(random: () => number = Math.random): Settings {
     winEffect: 'random',
     tileMarks: false,
     sceneCaptions: false,
-    mistakeCheck: false,
+    mistakeCheck: true,
     hintsEnabled: true,
     dailyEnabled: true,
     shareEnabled: true,
@@ -439,8 +448,8 @@ export function defaultSettings(random: () => number = Math.random): Settings {
     keyboardSelection: true,
     backgroundPuzzle: true,
     shuffleEffect: 'random',
-    highScores: false,
-    music: false,
+    highScores: true,
+    music: true,
     musicTrack:
       pickRandomTrack(holidayTrackIds(activeHolidays(seasons)), undefined, random)?.id ??
       DEFAULT_MUSIC_TRACK_ID,
@@ -449,18 +458,19 @@ export function defaultSettings(random: () => number = Math.random): Settings {
     standardToo: true,
     randomAll: false,
     rotatedTo: '',
+    lockedColors: '',
     musicMode: DEFAULT_MUSIC_MODE,
     musicFormat: 'opus',
-    musicVolume: 0.26,
+    musicVolume: 0.5,
     sound: true,
-    soundVolume: 0.48,
+    soundVolume: 1,
     reduceMotion: prefersReducedMotion(),
     pauseTimer: true,
     statsEnabled: true,
     textSize: 100,
     keepScreenOn: true,
     showZoomButtons: false,
-    difficulty: DEFAULT_DIFFICULTY,
+    difficulty: FIRST_DIFFICULTY,
     level: DEFAULT_TAF_LEVEL,
     customWidth: 10,
     customHeight: 16,
@@ -551,6 +561,7 @@ export function sanitizeSettings(input: unknown): Settings {
     standardToo,
     randomAll,
     rotatedTo: typeof raw.rotatedTo === 'string' ? raw.rotatedTo : '',
+    lockedColors: typeof raw.lockedColors === 'string' ? raw.lockedColors : '',
     musicMode: normalizeMusicMode(raw.musicMode),
     musicFormat: normalizeMusicFormat(raw.musicFormat),
     musicVolume: clampVolume(raw.musicVolume, defaults.musicVolume),
@@ -641,14 +652,6 @@ export function levelParams(
     timeBudgetMs: timeBudgetFor(size.width, size.height),
     taf: { level },
   };
-}
-
-/** The first board on a new device: Large at the starting level. */
-export function initialPuzzleParams(): GenerationParams {
-  return levelParams(
-    boardSize({ difficulty: DEFAULT_DIFFICULTY, customWidth: 10, customHeight: 16 }),
-    DEFAULT_TAF_LEVEL,
-  );
 }
 
 export function generationParams(settings: Settings): GenerationParams {

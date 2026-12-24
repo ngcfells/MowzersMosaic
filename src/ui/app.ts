@@ -110,6 +110,7 @@ import {
   isTafLevel,
   type TafLevel,
 } from '../game/taf-levels';
+import { boardSeed, parseNamedSeed } from '../game/named-seeds';
 import { formatSeed, parseSeedText } from '../game/seeds';
 import { planCatArms, planSneakyPaw, showSmack } from './cat-arm';
 import { ScreenWake } from './wake-lock';
@@ -151,7 +152,6 @@ import {
   boardSize,
   difficultyLabel,
   generationParams,
-  initialPuzzleParams,
   levelParams,
   loadSettings,
   normalizeClueFeedback,
@@ -201,7 +201,7 @@ import {
   type SeasonOn,
 } from '../seasons';
 import { isHolidayReady, isSeasonReady, keepAllOffline, loadSeason } from '../seasons/load';
-import { nextColors, ownColors, rotationColors, shownColors } from './color-rotation';
+import { lockedColors, nextColors, ownColors, rotationColors, shownColors } from './color-rotation';
 
 /** The worker message that makes a board for these settings. */
 function workerRequest(params: GenerationParams, seed: number): PuzzleRequest {
@@ -318,6 +318,7 @@ const BOARD_TAP_SUPPRESS_MS = 450;
 const QUICK_CORRECTION_MS = 3000;
 /** Hints are unlimited. In a timed game each one adds this much to the time. */
 const HELP_PENALTY_MS = 60_000;
+const SEED_EXAMPLES = 'A seed looks like 10x16#3a7f5c1d9b2e4f60a8c6d2e4f0b1c3, daily#2026-12-24 or cats#5.';
 
 /**
  * How long the new-puzzle shuffle runs. The arms' timelines (cat-arm.ts)
@@ -718,6 +719,8 @@ export class MosaicApp {
   private readonly shuffleEffectSelect = byId<HTMLSelectElement>('shuffle-effect');
   private readonly seasonList = byId<HTMLDivElement>('season-list');
   private readonly standardTooToggle = byId<HTMLInputElement>('standard-too-toggle');
+  private readonly colorLockToggle = byId<HTMLInputElement>('color-lock-toggle');
+  private readonly colorLockHelp = byId<HTMLParagraphElement>('color-lock-help');
   private readonly randomAllToggle = byId<HTMLInputElement>('random-all-toggle');
   private readonly themeChoices = byId<HTMLDivElement>('theme-choices');
   private readonly holidayThemeNote = byId<HTMLParagraphElement>('holiday-theme-note');
@@ -788,24 +791,6 @@ export class MosaicApp {
   private readonly tafSeedStart = byId<HTMLButtonElement>('taf-seed-start');
   private firstRunCandidate = false;
 
-  private readonly welcomeDialog = byId<HTMLDialogElement>('welcome-dialog');
-  private readonly welcomeStart = byId<HTMLButtonElement>('welcome-start');
-  private readonly welcomeDaily = byId<HTMLButtonElement>('welcome-daily');
-  private readonly welcomeHelp = byId<HTMLButtonElement>('welcome-help');
-  private readonly welcomeTour = byId<HTMLButtonElement>('welcome-tour');
-  private readonly welcomeSettings = byId<HTMLButtonElement>('welcome-settings');
-  private readonly tour = new Tour({
-    beforeStart: () => {
-      this.finishWelcome();
-      this.appMenu.hidden = true;
-      this.menuButton.setAttribute('aria-expanded', 'false');
-    },
-    appShell: () => this.appShell(),
-    menuButton: () => this.menuButton,
-    fallbackFocus: () =>
-      this.settings.headerCollapsed ? this.expandHeaderButton : this.menuButton,
-    announce: (message) => this.announce(message),
-  });
   private readonly helpDialog = byId<HTMLDialogElement>('help-dialog');
   private readonly scoresButton = byId<HTMLButtonElement>('scores-button');
   private readonly scoresDialog = byId<HTMLDialogElement>('scores-dialog');
@@ -952,6 +937,19 @@ export class MosaicApp {
     this.wireEvents();
     this.setupAudioUnlock();
     this.setupInstallPrompt();
+    // The tour starts from its own button in How to play.
+    new Tour({
+      beforeStart: () => {
+        markWelcomeSeen();
+        this.appMenu.hidden = true;
+        this.menuButton.setAttribute('aria-expanded', 'false');
+      },
+      appShell: () => this.appShell(),
+      menuButton: () => this.menuButton,
+      fallbackFocus: () =>
+        this.settings.headerCollapsed ? this.expandHeaderButton : this.menuButton,
+      announce: (message) => this.announce(message),
+    });
     this.setupUpdateCheck();
     this.setupBookmark();
     this.setupCatNap();
@@ -1075,7 +1073,7 @@ export class MosaicApp {
     }
 
     this.firstRunCandidate = true;
-    this.startNewPuzzle(initialPuzzleParams(), false, false);
+    this.startNewPuzzle(generationParams(this.settings), false, false);
   }
 
   /** Put a saved board back on screen with its timer, stats, undo steps and bookmark. */
@@ -1127,21 +1125,11 @@ export class MosaicApp {
     this.renderSolveTimer();
   }
 
+  /** The first thing a new player sees is How to play (owner, 2026-12-24). */
   private maybeShowWelcome(): void {
-    if (this.firstRunCandidate && !hasSeenWelcome()) {
-      this.openDialog(this.welcomeDialog, '#welcome-start');
-    }
-  }
-
-  private finishWelcome(): void {
-    markWelcomeSeen();
-    if (this.welcomeDialog.open) this.welcomeDialog.close();
-  }
-
-  private focusAfterWelcome(): HTMLElement {
-    const focus = this.settings.headerCollapsed ? this.expandHeaderButton : this.menuButton;
-    focus.focus({ preventScroll: true });
-    return focus;
+    if (!this.firstRunCandidate || hasSeenWelcome()) return;
+    this.helpDialog.addEventListener('close', () => markWelcomeSeen(), { once: true });
+    this.openDialog(this.helpDialog, '#help-title');
   }
 
   private buildPresetStrip(): void {
@@ -1357,6 +1345,7 @@ export class MosaicApp {
     this.standardTooToggle.addEventListener('change', () =>
       this.setStandardToo(this.standardTooToggle.checked),
     );
+    this.colorLockToggle.addEventListener('change', () => this.setColorLock(this.colorLockToggle.checked));
     this.randomAllToggle.addEventListener('change', () =>
       this.setRandomAll(this.randomAllToggle.checked),
     );
@@ -1378,29 +1367,6 @@ export class MosaicApp {
     this.headerMusicButton.addEventListener('click', () =>
       this.setMusicEnabled(!this.settings.music),
     );
-    this.welcomeDialog.addEventListener('close', () => markWelcomeSeen());
-    this.welcomeStart.addEventListener('click', () => {
-      this.finishWelcome();
-      this.focusAfterWelcome();
-    });
-    this.welcomeDaily.addEventListener('click', () => {
-      this.finishWelcome();
-      this.startDailyPuzzle();
-    });
-    this.welcomeHelp.addEventListener('click', () => {
-      this.finishWelcome();
-      this.focusAfterWelcome();
-      this.openDialog(this.helpDialog, '#help-title');
-    });
-    this.welcomeSettings.addEventListener('click', () => {
-      this.finishWelcome();
-      this.focusAfterWelcome();
-      this.openSettings();
-    });
-    this.welcomeTour.addEventListener('click', () => {
-      this.finishWelcome();
-      this.tour.start();
-    });
     this.shareButton.addEventListener('click', () => this.openShare());
     this.copyShareButton.addEventListener('click', () => this.copyShareField(this.shareLink, 'link'));
     this.copySeedButton.addEventListener('click', () => this.copyShareField(this.shareSeed, 'seed'));
@@ -1883,7 +1849,6 @@ export class MosaicApp {
     if (!settings.hintsEnabled) this.hideHint();
     this.dailyButton.hidden = !settings.dailyEnabled;
     this.dailyHeaderButton.hidden = !settings.dailyEnabled;
-    this.welcomeDaily.hidden = !settings.dailyEnabled;
     this.shareButton.hidden = !settings.shareEnabled;
     if (!settings.shareEnabled && this.shareDialog.open) this.shareDialog.close();
     this.statsButton.hidden = !settings.statsEnabled;
@@ -2284,10 +2249,28 @@ export class MosaicApp {
   /** The colors the player just chose show at once, and take their turn with the seasons from here. */
   private showOwnColors(): void {
     this.settings.rotatedTo = ownColors(this.settings).id;
+    if (this.settings.lockedColors) this.settings.lockedColors = this.settings.rotatedTo;
     saveSettings(this.settings);
     this.applyThemePreference();
     this.syncPresetStrip();
     this.syncHolidayThemeControls();
+  }
+
+  /** Locks the colors that show now, or lets them take turns again from there. A color choice after that is the new lock. */
+  private setColorLock(on: boolean): void {
+    const { id } = shownColors(this.settings);
+    this.settings.rotatedTo = id;
+    this.settings.lockedColors = on ? id : '';
+    saveSettings(this.settings);
+    this.applyThemePreference();
+    this.syncHolidayThemeControls();
+    this.announce(on ? 'Color palette locked.' : 'Color palette unlocked. The themes change the colors again.');
+  }
+
+  /** The name of the colors on screen: a holiday's, a preset's, or the player's own mix. */
+  private shownColorsName(): string {
+    const { id } = shownColors(this.settings);
+    return findHoliday(id)?.name ?? THEME_PRESETS.find((preset) => preset.id === id)?.name ?? 'Your own';
   }
 
   /** Random everything! goes over every choice of colors, animations and music, and gives them all back when it is off. */
@@ -2458,7 +2441,12 @@ export class MosaicApp {
     const { randomAll } = this.settings;
     this.randomAllToggle.checked = randomAll;
     this.themeChoices.hidden = randomAll;
-    this.holidayThemeNote.hidden = !on;
+    const locked = lockedColors(this.settings) !== null;
+    this.colorLockToggle.checked = locked;
+    this.colorLockHelp.textContent = locked
+      ? `Locked: ${this.shownColorsName()} colors. Themes still bring their music, animations and pictures. Colors you choose yourself take their place.`
+      : 'Keeps the colors you see now for every puzzle. Themes still bring their music, animations and pictures.';
+    this.holidayThemeNote.hidden = !on || locked;
     const shown = findHoliday(shownColors(this.settings).id)?.name;
     this.holidayThemeNote.textContent = `${shown ? `${shown} colors are on.` : 'Your own colors are on.'} ${
       !this.settings.standardToo
@@ -2665,54 +2653,84 @@ export class MosaicApp {
       ...levelParams({ difficulty: presetIdForSize(width, height), width, height }, 'thoughtful'),
       taf: { level: 'thoughtful', seedText },
     };
-    const begin = () => this.startNewPuzzle(params);
-    this.difficultyDialog.close();
-    if (this.shouldConfirmNew()) {
-      this.showConfirm(
-        begin,
-        'Open this seed?',
-        'Your current progress will be lost.',
-        'Open board',
-      );
-    } else {
-      begin();
-    }
+    this.confirmOpen(() => this.startNewPuzzle(params));
   }
 
   private startTafSeed(): void {
-    const text = this.tafSeedInput.value.trim();
+    void this.openSeed(this.tafSeedInput, this.tafSeedStatus);
+  }
+
+  /** Opens the board of a seed that was typed or pasted: one of its size, a daily's date, or a picture of a pack. */
+  private async openSeed(input: HTMLInputElement, status: HTMLElement): Promise<void> {
+    const text = input.value.trim();
+    const close = () => {
+      this.shareDialog.close();
+      this.difficultyDialog.close();
+    };
     const parsed = parseSeedText(text);
-    if (!parsed) {
-      this.tafSeedStatus.textContent =
-        'That seed is not right. A seed is 30 hex characters, like 3a7f5c1d9b2e4f60a8c6d2e4f0b1c3.';
-      this.tafSeedInput.focus();
+    if (parsed) {
+      close();
+      this.startSeedPuzzle(formatSeed(parsed.width, parsed.height, parsed.seed, parsed.recipe), parsed.width, parsed.height);
       return;
     }
-    this.startSeedPuzzle(
-      formatSeed(parsed.width, parsed.height, parsed.seed, parsed.recipe),
-      parsed.width,
-      parsed.height,
-    );
+    const named = parseNamedSeed(text);
+    if (named?.kind === 'daily') {
+      const today = dailyCompleteKey();
+      const day = dailyCompleteKey(named.date);
+      if (day > today) {
+        status.textContent = `That daily mosaic opens on ${dailyLabel(named.date)}.`;
+        input.focus();
+        return;
+      }
+      close();
+      if (day === today) this.startDailyPuzzle();
+      else this.confirmOpen(() => this.startNewPuzzle(this.dailyParams(named.date)));
+      return;
+    }
+    if (named) {
+      const season = SEASONS.find(({ id }) => id === seasonOfPack(named.pack));
+      if (season && !isSeasonReady(season.id)) {
+        status.textContent = 'Getting that pack…';
+        if (!(await loadSeason(season.id))) {
+          status.textContent = await this.whyNoSeason(season);
+          return;
+        }
+      }
+      const picture = findPack(named.pack)?.pictures[named.number - 1];
+      if (picture) {
+        close();
+        this.startPackPicture(named.pack, picture.id);
+        return;
+      }
+    }
+    status.textContent = `That seed is not right. ${SEED_EXAMPLES}`;
+    input.focus();
+  }
+
+  private confirmOpen(begin: () => void): void {
+    if (this.shouldConfirmNew()) this.showConfirm(begin, 'Open this seed?', 'Your current progress will be lost.', 'Open board');
+    else begin();
   }
 
   /** Show the seed of the board in play, or a hint when there is none yet. */
   private syncTafSeedStatus(): void {
     const typed = this.tafSeedInput.value.trim();
-    const current = this.game?.puzzle.seedText ?? '';
-    if (typed && current && parseSeedText(typed)?.seed === parseSeedText(current)?.seed) {
+    const current = this.game ? boardSeed(this.game.puzzle) : '';
+    const same = typed.toLowerCase() === current || (parseSeedText(typed)?.seed ?? '-') === parseSeedText(current)?.seed;
+    if (typed && current && same) {
       this.tafSeedStatus.textContent =
         'This is the seed of the board in play. Open it again to play the same board.';
       return;
     }
     if (typed) {
-      this.tafSeedStatus.textContent = parseSeedText(typed)
+      this.tafSeedStatus.textContent = parseSeedText(typed) || parseNamedSeed(typed)
         ? 'Ready. Open this seed to play that exact board.'
-        : 'A seed is 30 hex characters, like 3a7f5c1d9b2e4f60a8c6d2e4f0b1c3.';
+        : SEED_EXAMPLES;
       return;
     }
     this.tafSeedStatus.textContent = current
       ? `This board's seed is ${current}. Paste it here any time to play it again.`
-      : 'Paste a 30 character seed to play that exact board.';
+      : 'Paste a seed to play that exact board.';
   }
 
   private requestNewPuzzle(pastPackDone = false): void {
@@ -2791,14 +2809,13 @@ export class MosaicApp {
     this.openDialog(this.confirmDialog, '#confirm-cancel');
   }
 
+  private dailyParams(date: Date): GenerationParams {
+    return { ...DAILY_BOARD, timeBudgetMs: 1600, seed: dailySeed(date), daily: dailyLabel(date) };
+  }
+
   private startDailyPuzzle(): void {
     const today = new Date();
-    const params: GenerationParams = {
-      ...DAILY_BOARD,
-      timeBudgetMs: 1600,
-      seed: dailySeed(today),
-      daily: dailyLabel(today),
-    };
+    const params = this.dailyParams(today);
     const begin = () => this.startNewPuzzle(params);
     this.difficultyDialog.close();
     const inProgress = this.shouldConfirmNew();
@@ -3040,12 +3057,14 @@ export class MosaicApp {
     this.clearMistakeMark();
     this.resetSolveTimer();
     this.resetScorePanel();
+    // The first board has the colors that show already: How to play may be open over it, and its color key is of this board.
+    const first = this.game === null;
     this.game = new GameState(puzzle);
     this.activeIndex = 0;
     this.boardZoom.reset();
     this.locked = false;
     this.winShown = false;
-    this.rotateColors();
+    if (!first) this.rotateColors();
     this.overlay.hidden = true;
     this.board.setAttribute('aria-busy', 'false');
     this.setBusy(false);
@@ -4546,7 +4565,8 @@ export class MosaicApp {
     if (!this.gameTimer.hidden) rows.push(['Time', this.gameTimerValue.textContent ?? '0:00']);
     rows.push(['Hints used', String(this.hintsUsed)]);
     rows.push(['Checks used', String(this.runStats.checksUsed)]);
-    if (puzzle.seedText) rows.push(['Seed', puzzle.seedText]);
+    const seed = boardSeed(puzzle);
+    if (seed) rows.push(['Seed', seed]);
     this.boardInfoList.replaceChildren(
       ...rows.map(([label, value]) => {
         const row = document.createElement('div');
@@ -5446,17 +5466,15 @@ export class MosaicApp {
     const { puzzle } = this.game;
     const base = `${window.location.origin}${window.location.pathname}`;
     this.shareLink.value = shareUrl(puzzle, base);
-    const seed = puzzle.seedText ?? '';
+    const seed = boardSeed(puzzle);
     this.shareSeed.value = seed;
-    // A board with a seed shares the seed; one without (the daily, a pack picture) keeps the link.
+    // Every board shares its seed; only one with the player's own clue amount, or that came by a link, has none.
     this.shareSeedField.hidden = !seed;
     this.shareLinkField.hidden = Boolean(seed);
     if (seed) this.shareStatus.textContent = 'Send this seed. Pasted below on another device, it opens this board.';
-    else if (puzzle.daily) this.shareStatus.textContent = 'The daily has no seed: everyone who opens it on the same date gets this board. The link carries a copy.';
-    else if (puzzle.pack) this.shareStatus.textContent = `Pack pictures have no seed: tell them ${this.packLabel(puzzle)}. The link carries a copy.`;
     else this.shareStatus.textContent = 'This board has no seed. The link carries a copy.';
     this.sharePaste.value = '';
-    this.sharePasteStatus.textContent = 'A seed looks like 10x16#3a7f5c1d9b2e4f60a8c6d2e4f0b1c3.';
+    this.sharePasteStatus.textContent = SEED_EXAMPLES;
     this.openDialog(this.shareDialog, '#share-title');
   }
 
@@ -5482,15 +5500,7 @@ export class MosaicApp {
 
   /** Open a seed someone sent: the same board they played. */
   private openPastedSeed(): void {
-    const parsed = parseSeedText(this.sharePaste.value.trim());
-    if (!parsed) {
-      this.sharePasteStatus.textContent =
-        'That seed is not right. A seed is 30 hex characters, like 3a7f5c1d9b2e4f60a8c6d2e4f0b1c3.';
-      this.sharePaste.focus();
-      return;
-    }
-    this.shareDialog.close();
-    this.startSeedPuzzle(formatSeed(parsed.width, parsed.height, parsed.seed, parsed.recipe), parsed.width, parsed.height);
+    void this.openSeed(this.sharePaste, this.sharePasteStatus);
   }
 
   private buildCelebration(): PlayedWin {

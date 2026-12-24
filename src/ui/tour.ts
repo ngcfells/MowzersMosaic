@@ -2,7 +2,7 @@ import { byId } from './dom';
 
 /** What the guided tour needs from the app around it. */
 export interface TourDeps {
-  /** Runs as the tour opens: close the welcome sheet and the menu. */
+  /** Runs as the tour opens: close the menu. */
   beforeStart(): void;
   /** The page behind the tour, made inert while it is open. */
   appShell(): HTMLElement | null;
@@ -91,6 +91,11 @@ export class Tour {
         selector: '#hint-button',
         title: 'Hint',
         text: 'Stuck? This explains the next step. Use it as often as you like; with high scores on, each hint adds a minute.',
+      },
+      {
+        selector: '#check-button',
+        title: 'Check',
+        text: 'Shows your first wrong square, if there is one. With high scores on, each check adds a minute.',
       },
       {
         selector: '.history-group',

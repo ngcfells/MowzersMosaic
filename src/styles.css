@@ -526,6 +526,7 @@ main {
   pointer-events: none;
 }
 
+.pattern-fills .legend-filled::before,
 .pattern-fills .cell.is-filled::before {
   background-image: radial-gradient(var(--pattern) 1px, transparent 1.2px);
   background-size: 6px 6px;
@@ -927,6 +928,16 @@ progress::-moz-progress-bar {
 
 .legend-filled {
   background: var(--filled);
+}
+
+.legend-filled {
+  position: relative;
+}
+
+.legend-filled::before {
+  content: '';
+  position: absolute;
+  inset: 0;
 }
 
 .legend-clear {
@@ -2355,6 +2366,7 @@ input[type='color']::-moz-color-swatch {
 }
 
 .season-holidays .custom-choice,
+.color-lock,
 .standard-too {
   align-items: center;
   margin-left: 4px;
@@ -2366,6 +2378,7 @@ input[type='color']::-moz-color-swatch {
 }
 
 .season-holidays input[type='checkbox'],
+.color-lock input[type='checkbox'],
 .standard-too input[type='checkbox'] {
   margin: 0;
 }
@@ -3782,97 +3795,6 @@ html .board .cell.paw-waits.paw-waits .cell-clue {
   }
 }
 
-/* First-visit welcome */
-.welcome-dialog {
-  width: min(92vw, 470px);
-}
-
-.welcome-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 18px 18px 0;
-}
-
-.welcome-mark {
-  width: 54px;
-  height: 54px;
-}
-
-.welcome-body {
-  gap: 16px;
-  padding: 8px 22px 22px;
-}
-
-.welcome-kicker {
-  margin: 0;
-  color: var(--accent);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
-
-.welcome-title {
-  margin: 2px 0 0;
-  font-size: 2rem;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-}
-
-.welcome-title:focus,
-.welcome-title:focus-visible {
-  outline: none;
-}
-
-.welcome-lead {
-  margin: 8px 0 0;
-  color: var(--ink-soft);
-  font-size: 1.05rem;
-}
-
-.welcome-copy {
-  margin: 0;
-  color: var(--ink-soft);
-}
-
-.welcome-actions {
-  display: grid;
-  gap: 10px;
-}
-
-.welcome-actions .button,
-.welcome-link {
-  width: 100%;
-}
-
-.welcome-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.welcome-tour {
-  justify-content: space-between;
-}
-
-.welcome-link {
-  min-height: 44px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--ink-soft);
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.welcome-link:hover {
-  background: var(--wash);
-}
-
 /* Guided tour */
 .tour {
   position: fixed;
@@ -4064,14 +3986,6 @@ html .board .cell.paw-waits.paw-waits .cell-clue {
 }
 
 @media (max-width: 430px) {
-  .welcome-body {
-    padding: 4px 16px 18px;
-  }
-
-  .welcome-title {
-    font-size: 1.8rem;
-  }
-
   .tour-card {
     width: calc(100vw - 20px);
     padding: 14px;

@@ -8,7 +8,7 @@ import { DEFAULT_THEME, CHRISTMAS_THEME, THEME_PRESETS } from '../src/ui/theme';
 const PRESETS = THEME_PRESETS.map(({ id }) => id);
 const HOLIDAYS = SEASONS.flatMap((season) => season.holidays).map(({ id }) => id);
 const WINTER: ColorSettings['seasons'] = [{ id: 'winter-2026', on: ['kwanzaa', 'christmas'], off: [] }];
-const base: ColorSettings = { seasons: [], standardToo: true, randomAll: false, rotatedTo: '', theme: DEFAULT_THEME };
+const base: ColorSettings = { seasons: [], standardToo: true, randomAll: false, rotatedTo: '', lockedColors: '', theme: DEFAULT_THEME };
 
 /** The colors of the next puzzles, one after another. */
 function turns(settings: ColorSettings, count: number, random?: () => number): string[] {
@@ -52,6 +52,24 @@ describe('the colors of each puzzle', () => {
       for (const [index, id] of seen.entries()) expect(id).not.toBe(index === 0 ? 'paper' : seen[index - 1]);
     }
     expect(rotationColors({ ...all, theme: { ...DEFAULT_THEME, accent: '#1c66a6' } }).at(-1)!.id).toBe('custom');
+  });
+});
+
+describe('locked colors', () => {
+  it('stay through every puzzle, season and Random everything!', () => {
+    const locked = { ...base, seasons: WINTER, rotatedTo: 'kwanzaa', lockedColors: 'kwanzaa' };
+    for (const settings of [locked, { ...locked, randomAll: true }, { ...locked, standardToo: false }, { ...locked, seasons: [] }]) {
+      expect(turns(settings, 3)).toEqual(['kwanzaa', 'kwanzaa', 'kwanzaa']);
+    }
+  });
+
+  it('can be a preset or the player\u2019s own mix, and fall back on the player\u2019s choice', () => {
+    expect(shownColors({ ...base, seasons: WINTER, lockedColors: 'night' }).id).toBe('night');
+    const own = { ...DEFAULT_THEME, accent: '#1c66a6' };
+    expect(shownColors({ ...base, seasons: WINTER, lockedColors: 'custom', theme: own }).theme).toEqual(own);
+    expect(shownColors({ ...base, seasons: WINTER, lockedColors: 'gone' }).id).toBe('paper');
+    expect(sanitizeSettings({}).lockedColors).toBe('');
+    expect(sanitizeSettings({ lockedColors: 'night' }).lockedColors).toBe('night');
   });
 });
 

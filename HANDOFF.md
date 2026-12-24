@@ -58,6 +58,13 @@
 - **Pack pictures reviewed for suggestive shapes** (owner, 2026-12-24): all 435 looked at; nine redrawn and approved (Banana bunch, Crescent
   boat, Wooden sandal, Hyacinth, Bowl of dates, House plant, Lotus, Dango skewer, Crossed paddles). Ids are unchanged. Look at every new
   picture for this too: no lone upright rounded shaft, no oval with a slit.
+- **First start** (owner, 2026-12-24): How to play opens by itself (the welcome window is gone), over a Medium board at Relaxing, with
+  High scores, Mistake help and music on, music at 50 %, sound at 100 %, and the season of the day beside the standard music and animations.
+  `defaultSettings()` is only for a first start; `sanitizeSettings()` keeps what a player had. The first board does not turn the colors on.
+- **Every board shares a seed** (owner, 2026-12-24): `named-seeds.ts` has `daily#<date>` and `<pack id>#<number>`, so pictures must keep their
+  places in a pack: add new ones at the end. Old links still open. A daily of a later day is refused.
+- **Lock my color palette** (owner, 2026-12-24): `lockedColors` in the settings holds the id of the colors to keep; `color-rotation.ts`
+  has them win over the seasons and Random everything!. A preset or mix chosen while locked becomes the locked one.
 - **Fall** (done): `src/seasons/fall/`: `autumn.ts`, `halloween.ts`, `muertos.ts`, `diwali.ts`, `thanksgiving.ts`, `drawings.ts`, tour #196
   to #220. Halloween and Día de los Muertos stay apart: nothing scary in the second, no cat on the ofrenda (a paw print is in its
   frame), nothing knocked. Diwali: no gods, no Om; nothing touches a lit lamp and no cat walks on a rangoli. Thanksgiving: food and

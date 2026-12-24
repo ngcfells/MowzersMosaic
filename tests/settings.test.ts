@@ -11,7 +11,6 @@ import {
   defaultSettings,
   difficultyLabel,
   generationParams,
-  initialPuzzleParams,
   normalizeTextSize,
   pickRandomShuffleEffect,
   TEXT_SIZES,
@@ -52,13 +51,11 @@ afterAll(() => {
 });
 
 describe('first board', () => {
-  it('starts on a Large board at the Relaxing level', () => {
-    expect(initialPuzzleParams()).toEqual({
-      width: 10,
-      height: 16,
-      clueRatio: 0.4,
-      difficulty: 'large',
-      timeBudgetMs: 12_000,
+  it('starts on a Medium board at the Relaxing level, and a size that cannot be read is Large', () => {
+    expect(generationParams(defaultSettings())).toMatchObject({
+      width: 8,
+      height: 13,
+      difficulty: 'medium',
       taf: { level: 'relaxing' },
     });
     expect(sanitizeSettings({}).difficulty).toBe('large');
@@ -183,7 +180,19 @@ describe('music settings', () => {
     expect(DEFAULT_MUSIC_TRACK_IDS).toContain(settings.musicTrack);
     expect(settings.musicTracks).toEqual(DEFAULT_MUSIC_TRACK_IDS);
     expect(settings.musicMode).toBe('shuffle');
-    expect(settings.musicVolume).toBeCloseTo(0.26);
+    expect(settings.musicVolume).toBeCloseTo(0.5);
+  });
+
+  it('opens the first time as the owner set it, and leaves who has played before alone', () => {
+    expect(defaultSettings()).toMatchObject({
+      tapAction: 'natural', highScores: true, hintsEnabled: true, mistakeCheck: true, keepScreenOn: true, pauseTimer: true,
+      bookmarkIcon: 'bookmark', winEffect: 'random', shuffleEffect: 'random', keyboardSelection: true, backgroundPuzzle: true,
+      dailyEnabled: true, statsEnabled: true, shareEnabled: true, galleryEnabled: true, randomAll: false, standardToo: true,
+      music: true, musicVolume: 0.5, sound: true, soundVolume: 1, textSize: 100, patterns: false, tileMarks: false,
+      sceneCaptions: false, clueFeedback: 'fade', showZoomButtons: false, lockedColors: '',
+    });
+    const before = { ...defaultSettings(), difficulty: 'large', highScores: false, mistakeCheck: false, music: false, musicVolume: 0.26, soundVolume: 0.48 } as const;
+    expect(sanitizeSettings(before)).toMatchObject({ difficulty: 'large', highScores: false, mistakeCheck: false, music: false, musicVolume: 0.26, soundVolume: 0.48 });
   });
 
   it('picks a random start track from the default list', () => {

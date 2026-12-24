@@ -351,10 +351,10 @@ test.describe('fits a phone on the first visit', () => {
   test.skip(({ isMobile }) => !isMobile, 'phone screens only');
   test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: 360, height: 640 } });
 
-  test('welcome', async ({ page }) => {
+  test('How to play', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('#welcome-dialog')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('#help-dialog')).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(400);
-    await expectFits(page, 'welcome', '#welcome-dialog');
+    await expectFits(page, 'first visit', '#help-dialog');
   });
 });
