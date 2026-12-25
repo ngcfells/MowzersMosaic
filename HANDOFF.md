@@ -7,6 +7,8 @@
   percentage in place of `max-content` is wrong: it counts the toolbar too, so a hint takes more than its half.
 - All browser tests ran in Chromium only, so none could see it. New Playwright project `iphone` (WebKit, 393 x 852) runs the
   features tests tagged `@iphone`. Tag any test of a layout that Safari may draw differently.
+- Live as `f1c0644`. The full browser tests that the earlier releases of the day skipped ran on it: 323 passed, 18 skipped, none
+  failed; 1634 unit tests passed. Not yet seen on a real iPhone.
 
 ## START HERE: parked on 2026-12-24 about 13:00 (the machine is shut down for the Christmas drive; nothing is half done)
 
@@ -19,7 +21,7 @@ sung words), **May the Fourth with all fifteen animations (#308 to #322)**, the 
 fetches only files that differ from the saved list. About 2 s in a test with 120 ms per answer; it was all of the nearly 200 files before, twice when
 `sw.js` itself had changed. The browser tests for updates and offline play passed with it (28 passed, 1 skipped).
 
-**First thing after the drive: the full browser tests.** The owner asked for these releases without them ("release all when done sans
+**The full browser tests: DONE on 2026-12-24 with `f1c0644` (see above).** Before that, the owner asked for these releases without them ("release all when done sans
 test"). The last full run, before the elephants, May the Fourth and the Xenia, had 318 passed and 4 failed: three checks did not know a track
 that is everyday and Christmas's own (`also`), one ran out of time on a busy machine. All four checks were corrected but NOT run again
 (`season.spec.ts`, `music.spec.ts`, `features.spec.ts`). The unit tests all passed (1634). #246, #294, #307 and #308 to #322 were seen as still moments
@@ -29,8 +31,9 @@ on phone and desktop, never moving and never heard.
 
 1. **May the Fourth is complete as designed.** Every picture is painted; `kitten-sit`, `paw-banner`, `angler` and `tavern-window` are not in a scene
    (`parked/may4/art/out/report-2.txt` has ideas). `fourth-art.ts`, the table of the pictures, is made by `parked/may4/make-art.py ROOT NAMES`.
-   **ON HOLD (owner, 2026-12-24, "hold on dogs and aliens"):** dogs as troopers and aliens of the sea. Wait for the owner's word before going on.
-   When it comes: characters only, "no new scenes, just build the characters for later use". Only a first script exists,
+   **The hold on dogs and aliens is lifted (owner, 2026-12-24, "go on the dogs and aliens"):** a Fable painter works on them in a copy of the parked
+   art, `C:/Users/chris/AppData/Local/Temp/claude/s/511157013999/scratchpad/paint/parked/may4/art` (its `out/REMAINING.md` says how far it is). Copy the result to
+   the branch `may-the-fourth`. Characters only, "no new scenes, just build the characters for later use". Only a first script exists,
    `parked/may4/art/src/dog.py` (a beagle, second trial, not good enough yet; `REMAINING.md` there says what is left); nothing is wired. The final, larger eels of #320 are in
    (from `parked/eels/`; `make-art.py` would bring the OLD ones back, so copy the eels again after it).
    The paws that hold a pointer (#308, #315, #316, #317) were painted backwards and are repainted, released and seen as still moments. Not looked at
