@@ -95,7 +95,7 @@ export class Tour {
       {
         selector: '#check-button',
         title: 'Check',
-        text: 'Shows your first wrong square, if there is one. With high scores on, each check adds a minute.',
+        text: 'Shows your first wrong square, if there is one, and can put it right. With high scores on, each check adds a minute.',
       },
       {
         selector: '.history-group',

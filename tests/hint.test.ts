@@ -5,7 +5,7 @@ import {
   CELL_UNKNOWN,
   GameState,
 } from '../src/game/state';
-import { findHintChoices, findNextHint, hintKey, pickHint } from '../src/game/hint';
+import { correctionStep, findHintChoices, findNextHint, hintKey, pickHint } from '../src/game/hint';
 import type { Puzzle } from '../src/game/types';
 
 function puzzle(
@@ -269,5 +269,49 @@ describe('random hints (owner, 2026-12-21)', () => {
     const choices = findHintChoices(twoZeros());
     const picks = new Set([0, 0.99].map((value) => pickHint(choices, new Set(), '', () => value)!.hint.clueIndex));
     expect(picks.size).toBe(2);
+  });
+});
+
+describe('a wrong mark put right', () => {
+  const board = (clue: number, solution: number[]) => {
+    const clues = emptyClues(9);
+    clues[4] = clue;
+    return new GameState(puzzle(3, 3, clues, solution));
+  };
+
+  it('clears a square filled by mistake, and names the clue it breaks', () => {
+    const state = board(1, [1, 0, 0, 0, 0, 0, 0, 0, 0]);
+    state.setCell(0, CELL_FILLED);
+    state.setCell(1, CELL_FILLED);
+    const step = correctionStep(state, 1);
+    expect(step).toMatchObject({ kind: 'correction', cell: 1, cells: [1], value: 0, clueIndex: 4 });
+    expect(step.text).toBe(
+      'Row 1, column 2 is wrong. It is filled, but it should be clear. The 1 in row 2, column 2 shows why.',
+    );
+  });
+
+  it('says so when the clue is on the wrong square itself', () => {
+    const state = board(0, emptyClues(9).map(() => 0));
+    state.setCell(4, CELL_FILLED);
+    expect(correctionStep(state, 4).text).toBe(
+      'Row 2, column 2 is wrong. It is filled, but it should be clear. Its own 0 shows why.',
+    );
+  });
+
+  it('fills a square cleared by mistake', () => {
+    const state = board(9, new Array<number>(9).fill(1));
+    state.setCell(8, CELL_CLEAR);
+    expect(correctionStep(state, 8)).toMatchObject({ value: 1, clueIndex: 4 });
+  });
+
+  it('names no clue when none is broken, or when this square alone does not mend it', () => {
+    const fine = board(2, [1, 1, 0, 0, 0, 0, 0, 0, 0]);
+    fine.setCell(8, CELL_FILLED);
+    expect(correctionStep(fine, 8).clueIndex).toBe(-1);
+    expect(correctionStep(fine, 8).text).not.toContain('shows why');
+    const two = board(0, emptyClues(9).map(() => 0));
+    two.setCell(0, CELL_FILLED);
+    two.setCell(1, CELL_FILLED);
+    expect(correctionStep(two, 0).clueIndex).toBe(-1);
   });
 });

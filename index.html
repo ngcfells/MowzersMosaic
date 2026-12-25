@@ -229,7 +229,10 @@
           </div>
         </section>
 
-        <p id="check-status" class="check-status" role="status" hidden></p>
+        <div id="check-status" class="check-status" hidden>
+          <p id="check-message" class="check-message" role="status"></p>
+          <button id="check-show-button" class="button primary small" type="button" hidden>Show me</button>
+        </div>
 
         <div class="toolbar" role="group" aria-label="Game controls">
           <div class="tool-group history-group" role="group" aria-label="History">
@@ -1272,7 +1275,8 @@
             different one, when there is one. Use as many hints as you like. With
             High scores on, each new hint adds 1 minute to your time when you press Hint. When
             <strong>Mistake help</strong> is on in Settings, as it is at first, the <strong>Check</strong>
-            button flashes your first wrong square in red. With High scores on, each check
+            button flashes your first wrong square in red, and its own <strong>Show me</strong> puts that
+            square right. With High scores on, each check
             adds 1 minute too; checking the same marks again is free. It never marks a square
             you have not touched.
           </p>

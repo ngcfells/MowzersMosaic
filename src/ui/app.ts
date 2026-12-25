@@ -22,7 +22,7 @@ import {
 } from '../game/gallery';
 import { backupName, makeBackup, putSaved, readBackup, type Backup } from '../game/backup';
 import { addMosaic, clearMosaics, countMosaics, readMosaics, replaceMosaics } from '../game/mosaic-store';
-import { findHintChoices, hintKey, pickHint, type HintText } from '../game/hint';
+import { correctionStep, findHintChoices, hintKey, pickHint, type HintText } from '../game/hint';
 import { dailyLabel, dailySeed, readSharedPuzzle, shareUrl } from '../game/share';
 import {
   dailyCompleteKey,
@@ -648,6 +648,8 @@ export class MosaicApp {
   private selectionAnchor: number | null = null;
   private readonly selection = new Set<number>();
   private mistakeIndex = -1;
+  /** What Show me does about the wrong square that Check has found. */
+  private correction: HintText | null = null;
   private prefetched: { key: string; puzzle: Puzzle } | null = null;
   private prefetchWorker: Worker | null = null;
   private prefetchTimer = 0;
@@ -681,7 +683,9 @@ export class MosaicApp {
   private readonly hintLeft = byId<HTMLParagraphElement>('hint-left');
   private readonly hintShowButton = byId<HTMLButtonElement>('hint-show-button');
   private readonly hintCloseButton = byId<HTMLButtonElement>('hint-close-button');
-  private readonly checkStatus = byId<HTMLParagraphElement>('check-status');
+  private readonly checkStatus = byId<HTMLDivElement>('check-status');
+  private readonly checkMessage = byId<HTMLParagraphElement>('check-message');
+  private readonly checkShowButton = byId<HTMLButtonElement>('check-show-button');
   private readonly boardTools = byId<HTMLDivElement>('board-tools');
   private readonly appHeader = byId<HTMLElement>('app-header');
   private readonly appMenu = byId<HTMLElement>('app-menu');
@@ -1389,6 +1393,10 @@ export class MosaicApp {
     this.hintCloseButton.addEventListener('click', () => this.hideHint());
     this.checkButton.addEventListener('click', () => this.checkMistakes());
     this.checkStatus.addEventListener('click', () => this.clearMistakeMark());
+    this.checkShowButton.addEventListener('click', (event) => {
+      event.stopPropagation();
+      this.useCorrection();
+    });
     this.dailyButton.addEventListener('click', () => this.startDailyPuzzle());
     this.dailyHeaderButton.addEventListener('click', () => this.startDailyPuzzle());
     this.headerMusicButton.addEventListener('click', () =>
@@ -4750,6 +4758,20 @@ export class MosaicApp {
     if (!hint) return;
     this.chargedHintKey = '';
     this.hideHint();
+    this.showStep(hint);
+  }
+
+  /** Show me beside a wrong mark that Check has found: that one square is put right, the way a hint is shown. */
+  private useCorrection(): void {
+    const step = this.correction;
+    if (!step || this.locked) return;
+    this.clearMistakeMark();
+    this.clearHintPaw();
+    this.showStep(step);
+  }
+
+  /** Marks what a step settles, and has the paw show it. */
+  private showStep(hint: HintText): void {
     const before = new Map(hint.cells.map((index) => [index, this.game?.cells[index]]));
     const marked = this.applyHint(hint);
     const game = this.game;
@@ -4795,11 +4817,24 @@ export class MosaicApp {
     const game = this.game;
     if (!game || changed.length === 0 || this.reducedMotion()) return;
     const cellOf = (index: number) => this.cellElement(index);
-    for (const index of changed) cellOf(index)?.classList.add('paw-waits');
+    const correcting = hint.kind === 'correction';
+    for (const index of changed) {
+      if (correcting) {
+        // A wrong mark goes on looking wrong until the paw is on it.
+        const wasFilled = hint.value === 0;
+        const cell = cellOf(index);
+        cell?.classList.toggle('is-filled', wasFilled);
+        cell?.classList.toggle('is-clear', !wasFilled);
+        cell?.classList.add('is-mistake');
+      } else cellOf(index)?.classList.add('paw-waits');
+    }
     const answer = (index: number, look: 'paw-tapped' | 'paw-clue') => {
       const cell = cellOf(index);
       // A clue may be on a square that changes too: that comes with its own tap, in the next pass.
-      if (look === 'paw-tapped') cell?.classList.remove('paw-waits', 'paw-clue');
+      if (look === 'paw-tapped') {
+        cell?.classList.remove('paw-waits', 'paw-clue');
+        if (correcting) this.renderCell(index);
+      }
       cell?.classList.add(look);
     };
     const clues = [hint.clueIndex, hint.partnerIndex].filter((index): index is number => index !== undefined && index >= 0);
@@ -4820,6 +4855,7 @@ export class MosaicApp {
       document.removeEventListener('pointerdown', end, true);
       document.removeEventListener('keydown', end, true);
       for (const index of [...changed, ...clues]) cellOf(index)?.classList.remove('paw-waits', 'paw-tapped', 'paw-clue');
+      if (correcting) for (const index of changed) this.renderCell(index);
       done();
     };
     // At once, not with the next frame: a key pressed before that would go unheard.
@@ -4931,6 +4967,10 @@ export class MosaicApp {
     this.updateUndoRedo();
     this.updateStatus();
     this.persist();
+    if (hint.kind === 'correction') {
+      this.announce(`Put right: ${this.cellLabel(hint.cell)}.`);
+      return true;
+    }
     this.announce(
       hint.cells.length === 1 ? 'Hint square marked.' : `${hint.cells.length} hint squares marked.`,
     );
@@ -5017,13 +5057,15 @@ export class MosaicApp {
 
     this.mistakeIndex = first;
     this.renderCell(first);
-    const width = game.puzzle.width;
-    const row = Math.floor(first / width) + 1;
-    const column = (first % width) + 1;
-    const actual = game.cellAt(first);
-    const wanted = game.puzzle.solution[first] === 1 ? 'filled' : 'clear';
-    const message = `Row ${row}, column ${column} is wrong. It is ${stateName(actual)}, but it should be ${wanted}.`;
-    this.showCheckStatus(message, checkMood({ marked: true, wrong: true, warnings: total.warnings }));
+    const step = correctionStep(game, first);
+    this.correction = step;
+    this.checkShowButton.hidden = false;
+    this.showCheckStatus(step.text, checkMood({ marked: true, wrong: true, warnings: total.warnings }));
+    const clue = step.clueIndex >= 0 ? this.cellElement(step.clueIndex) : null;
+    clue?.classList.add('hint-clue');
+    // The message has just taken its room: refit the board first, so the squares are looked for where they end up.
+    this.boardZoom.fitBoard();
+    if (clue) this.ensureCellVisible(clue);
     this.focusCell(first);
   }
 
@@ -5038,7 +5080,7 @@ export class MosaicApp {
     face.setAttribute('aria-hidden', 'true');
     face.innerHTML = checkFaceSvg(mood, this.helper.paint);
     this.checkStatus.hidden = false;
-    this.checkStatus.replaceChildren(face, message);
+    this.checkMessage.replaceChildren(face, message);
     this.checkButton.setAttribute('aria-expanded', 'true');
     this.announce(message);
   }
@@ -5047,9 +5089,12 @@ export class MosaicApp {
     if (this.mistakeIndex >= 0) {
       this.cellElement(this.mistakeIndex)?.classList.remove('is-mistake');
     }
+    if (this.correction) this.cellElement(this.correction.clueIndex)?.classList.remove('hint-clue');
+    this.correction = null;
     this.mistakeIndex = -1;
     this.checkStatus.hidden = true;
-    this.checkStatus.textContent = '';
+    this.checkShowButton.hidden = true;
+    this.checkMessage.textContent = '';
     this.checkButton.setAttribute('aria-expanded', 'false');
   }
 

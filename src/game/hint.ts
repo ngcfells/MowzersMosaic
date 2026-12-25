@@ -28,7 +28,7 @@ export interface HintText {
   value: 0 | 1;
   /** Number of squares this step fixes. */
   proved: number;
-  kind: 'met' | 'saturated' | 'trial' | 'overlap' | 'none';
+  kind: 'met' | 'saturated' | 'trial' | 'overlap' | 'correction' | 'none';
   /**
    * Only for an overlap step, which settles some squares filled and others clear: the filled ones. Every other
    * square in `cells` is clear. A step of any other kind settles all its squares to `value`.
@@ -148,6 +148,39 @@ export function findNextHint(
   }
   if (!step) return null;
   return explainForced(game, step);
+}
+
+/**
+ * A wrong mark put right, as a step that Show me can play like any hint (owner, 2026-12-24). When a clue beside it is broken
+ * now and no longer once this one square is right, that clue shows why; otherwise `clueIndex` is -1.
+ */
+export function correctionStep(game: GameState, cell: number): HintText {
+  const { width, solution } = game.puzzle;
+  const value: 0 | 1 = solution[cell] === 1 ? 1 : 0;
+  const now = game.cellAt(cell) === CELL_FILLED ? 'filled' : 'clear';
+  const clueIndex =
+    (game.neighborhoods[cell] ?? []).find((index) => {
+      const { clue, filled, unknown } = game.clueInfo(index);
+      if (clue < 0) return false;
+      const fits = (count: number) => count <= clue && count + unknown >= clue;
+      return !fits(filled) && fits(filled + (value === 1 ? 1 : -1));
+    }) ?? -1;
+  const target = place(cell, width);
+  const proof = place(clueIndex, width);
+  const number = game.puzzle.clues[clueIndex];
+  let why = '';
+  if (clueIndex === cell) why = ` Its own ${number} shows why.`;
+  else if (clueIndex >= 0) why = ` The ${number} in row ${proof.row}, column ${proof.column} shows why.`;
+  return {
+    title: `Row ${target.row}, column ${target.column} is wrong`,
+    text: `Row ${target.row}, column ${target.column} is wrong. It is ${now}, but it should be ${value === 1 ? 'filled' : 'clear'}.${why}`,
+    clueIndex,
+    cell,
+    cells: [cell],
+    value,
+    proved: 1,
+    kind: 'correction',
+  };
 }
 
 /**

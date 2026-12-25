@@ -1,5 +1,14 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
+## Latest on 2026-12-24: Show me beside a wrong mark (owner)
+
+- When Check finds a wrong mark, its message has a **Show me** button: the hint paw taps the clue that the mark breaks (when one clue
+  does show it), then the wrong square, which looks wrong until then and is right after it. One square a check, one Undo, no extra minute
+  (the check has cost one already), and it can win the board.
+- `correctionStep` in `src/game/hint.ts` makes it a hint step of the kind `correction`; `showStep` in `app.ts` plays hints and corrections alike.
+- `#check-status` is a box now, with the words in `#check-message` and the button `#check-show-button`.
+- Hint on a board with wrong marks still only says "Check your marks": it costs nothing, so it does not give the wrong square away.
+
 ## Latest on 2026-12-24: hints without words on iPhones (player's screenshots, iOS 27.3.1, home-screen app)
 
 - The hint panel showed only its buttons on phones with Safari's engine. In a flex column WebKit counts words that scroll as

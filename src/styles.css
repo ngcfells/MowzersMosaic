@@ -3324,6 +3324,19 @@ input[type='color']::-moz-color-swatch {
   cursor: pointer;
 }
 
+.check-message {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+}
+
+.check-status .button {
+  flex: none;
+}
+
 /* A tiny cat face beside the Check message (src/ui/check-face.ts): pleased when no mark is wrong, ears
    back when one is. One line of text tall, so the message's box is the height it always was. */
 .check-face {

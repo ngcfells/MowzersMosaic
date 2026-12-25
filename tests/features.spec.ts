@@ -905,6 +905,93 @@ test('mistake help points to the first wrong square', async ({ page }) => {
   await expect(page.locator('#check-button')).toHaveAttribute('aria-expanded', 'false');
 });
 
+test('Show me beside a wrong mark puts it right with the paw, as one undo', { tag: ['@phone', '@iphone'] }, async ({ page }) => {
+  await openGame(page);
+  const show = page.locator('#check-show-button');
+  // The first two squares that should be clear, both filled: one Show me mends one of them.
+  const [first, second] = await page.evaluate(() => {
+    const { solution } = JSON.parse(localStorage.getItem('mosaic-plus-game-v1')!).puzzle as { solution: number[] };
+    return solution.flatMap((value, index) => (value === 0 ? [index] : [])).slice(0, 2);
+  });
+  const cell = (index: number) => page.locator(`.cell[data-index="${index}"]`);
+  for (const index of [first!, second!]) {
+    await cell(index).focus();
+    await page.keyboard.press('f');
+  }
+  if (!(await page.locator('#check-button').isVisible())) {
+    await page.locator('#settings-button').click();
+    await openSettingsSection(page, 'settings-play-title');
+    await page.locator('#mistake-check-toggle').check();
+    await page.getByRole('button', { name: 'Done' }).click();
+  }
+  await page.locator('#check-button').click();
+  await expect(page.locator('#check-message')).toContainText('should be clear');
+  await expect(show).toBeVisible();
+  // Words, button and bottom bar all have their room.
+  const room = await page.evaluate(() => {
+    const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+    return {
+      inside: box('#check-show-button').right <= box('#check-status').right && box('#check-message').right <= box('#check-show-button').left,
+      words: box('#check-message').height,
+      bar: box('.toolbar').bottom <= window.innerHeight,
+      page: document.documentElement.scrollWidth <= window.innerWidth,
+    };
+  });
+  expect(room).toMatchObject({ inside: true, bar: true, page: true });
+  expect(room.words).toBeGreaterThan(15);
+
+  await show.click();
+  await expect(page.locator('#check-status')).toBeHidden();
+  // It goes on looking wrong until the paw is on it.
+  await expect(page.locator('.hint-paw')).toBeVisible();
+  await expect(cell(first!)).toHaveClass(/is-clear/);
+  await expect(page.locator('.hint-paw')).toHaveCount(0);
+  await expect(page.locator('.cell.is-mistake, .cell.hint-clue, .cell.paw-clue')).toHaveCount(0);
+  await expect(cell(second!)).toHaveClass(/is-filled/);
+
+  await page.locator('#undo-button').click();
+  await expect(cell(first!)).toHaveClass(/is-filled/);
+
+  // No Show me where nothing is wrong.
+  await page.locator('#undo-button').click();
+  await page.locator('#undo-button').click();
+  await page.locator('#check-button').click();
+  await expect(page.locator('#check-message')).toContainText('No marks to check yet');
+  await expect(show).toBeHidden();
+});
+
+test('a wrong last mark put right by Show me wins the board', async ({ page }) => {
+  await openGame(page);
+  const solution = await page.evaluate(
+    () => (JSON.parse(localStorage.getItem('mosaic-plus-game-v1')!).puzzle as { solution: number[] }).solution,
+  );
+  // Everything right but one square, which is the other way round.
+  await page.evaluate(() => {
+    const key = 'mosaic-plus-game-v1';
+    const saved = JSON.parse(localStorage.getItem(key)!);
+    saved.cells = (saved.puzzle.solution as number[]).map((value) => (value === 1 ? 1 : 2));
+    const last = (saved.puzzle.clues as number[]).findIndex((clue) => clue >= 0);
+    saved.cells[last] = saved.cells[last] === 1 ? 2 : 1;
+    sessionStorage.setItem('almost', JSON.stringify(saved));
+  });
+  await page.addInitScript(() => {
+    const almost = sessionStorage.getItem('almost');
+    if (almost) localStorage.setItem('mosaic-plus-game-v1', almost);
+  });
+  await page.reload();
+  await expect(page.locator('.cell')).toHaveCount(solution.length, { timeout: 30_000 });
+  if (!(await page.locator('#check-button').isVisible())) {
+    await page.locator('#settings-button').click();
+    await openSettingsSection(page, 'settings-play-title');
+    await page.locator('#mistake-check-toggle').check();
+    await page.getByRole('button', { name: 'Done' }).click();
+  }
+  await page.locator('#check-button').click();
+  await expect(page.locator('#check-message')).toContainText('shows why');
+  await page.locator('#check-show-button').click();
+  await expect(page.locator('#win-dialog')).toBeVisible({ timeout: 20_000 });
+});
+
 test('daily mosaic opens a dated 10 by 16 board', async ({ page }) => {
   await openGame(page);
   await openPuzzleSize(page);
