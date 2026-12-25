@@ -96,7 +96,7 @@
 
 ## The sixteen holidays, all built (owner, 2026-12-25)
 
-- **Built:** Memorial Day, Veterans Day, First Responders Day, Mother’s Day, Father’s Day, Labor Day, April Fools, Passover, Earth Day, Vesak, Rosh Hashanah, Eid al-Adha, Navratri, Chuseok, Día de los Tres Reyes, Boxing Day (above). Live: `6f4821f` has all up to Chuseok; the last two and the bigger wins come next.
+- **Built:** Memorial Day, Veterans Day, First Responders Day, Mother’s Day, Father’s Day, Labor Day, April Fools, Passover, Earth Day, Vesak, Rosh Hashanah, Eid al-Adha, Navratri, Chuseok, Día de los Tres Reyes, Boxing Day (above). Live: `4334f5d` has all sixteen and the bigger wins (full tests passed 2026-12-25; later commits are tests and this handoff only).
 
 - **Winter:** Boxing Day, Día de los Tres Reyes. **Spring:** Passover, April Fools, Earth Day, Vesak, Mother’s Day, Memorial Day. **Summer:** Father’s Day.
   **Fall:** Labor Day, Rosh Hashanah, Chuseok, Navratri, First Responders Day (October 28), Veterans Day. **No season:** Eid al-Adha.
