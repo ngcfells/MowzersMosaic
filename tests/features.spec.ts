@@ -2963,7 +2963,11 @@ test('the calendar, Start puzzle and a replayed seed all play the new-puzzle ani
   await expect(layer).toBeHidden({ timeout: 15_000 });
   await expect(page.locator('#difficulty-label')).toHaveText('Daily · 10×16');
 
+  // It opens on the daily while that is in play: a size takes the choice back.
   await openPuzzleSize(page);
+  await expect(page.locator('#daily-choice')).toBeChecked();
+  await page.locator('#size-field .choice-option').first().click();
+  await expect(page.locator('#daily-choice')).not.toBeChecked();
   await page.locator('#start-puzzle-button').click();
   await expect(page.locator('#difficulty-dialog')).toBeHidden();
   await expect(layer).toBeVisible({ timeout: 15_000 });

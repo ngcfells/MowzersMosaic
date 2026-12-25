@@ -16,7 +16,8 @@ for (const [width, height, textSize] of [
       localStorage.setItem('mosaic-plus-welcome-v1', 'seen');
     });
     await page.goto('/');
-    await expect(page.locator('.choice-option')).toHaveCount(10);
+    // Five sizes, five difficulties and the daily.
+    await expect(page.locator('.choice-option')).toHaveCount(11);
     const result = await page.evaluate((size) => {
       if (size) document.documentElement.style.fontSize = size;
       document.querySelector<HTMLDialogElement>('#difficulty-dialog')!.showModal();
