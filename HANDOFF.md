@@ -5,6 +5,11 @@
 - **Winter:** Boxing Day, Día de los Tres Reyes. **Spring:** Passover, April Fools, Earth Day, Vesak, Mother’s Day, Memorial Day. **Summer:** Father’s Day.
   **Fall:** Labor Day, Rosh Hashanah, Chuseok, Navratri, First Responders Day (October 28), Veterans Day. **No season:** Eid al-Adha.
 - **Memorial Day and Veterans Day say "Thank you for your service"** (owner’s words). Respectful: no joke, no party, no "Happy".
+  Memorial Day has a second line under it: **"We remember you"** (owner, 2026-12-25).
+- **Flags on those days are right** (owner, 2026-12-25), by the U.S. Flag Code (4 U.S.C. 7 and 8). Memorial Day: at half-staff until noon, then
+  raised to the top; a flag goes up to the peak for a moment before it is lowered to half-staff, and never starts from half-way. Veterans Day and
+  First Responders Day: at the top. The flag of today with fifty stars, the stars at the top by the pole; it never touches the ground, nothing lies on it, no cat
+  wears it, and no tile, petal or paper hits it. Small flags on sticks are not half-staffed. A test holds these for each scene with a pole.
 - **First Responders Day** thanks fire, police, emergency medical technicians and paramedics, paid and volunteer, in words too.
 - Rosh Hashanah, Passover, Eid al-Adha, Vesak, Navratri and Tres Reyes are holidays of faith: never a joke, and no greeting in words. No animal
   is led or offered in Eid al-Adha.
