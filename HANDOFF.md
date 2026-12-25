@@ -1,6 +1,18 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
-## Latest on 2026-12-25: the blur at the top of the iPhone app (owner's screenshots, iOS 27.3.1)
+## Latest on 2026-12-25: every win is a bigger show (owner)
+
+- "More pizzaz... on the same level as the new puzzle animations or more", and a little longer. All in `src/ui/win-show.ts`:
+  - **Opening** (`OPENING_MS`, before the win sheet opens): the tiles leap and flip in a wave from the last square played. Boards
+    of more than 420 squares only light up.
+  - **Scene:** each win as it was, and confetti, stars, fireworks, balloons and sparkles have more in them. A season scene stands
+    `FINALE_MS` less `FINALE_LEAD` longer.
+  - **Finale:** sunburst, jumping cats, two cannons in three salvos, rings, and fireworks where `fire` is set.
+- **A new win needs an entry in `WIN_SHOWS`** (shapes, colors, sounds). `calm` is for holidays of faith and for responders: glow
+  and slow lights, no bang, no jump. `still` is for Memorial Day and Veterans Day: only light. Sea variants get bubbles, pearls and
+  fish by themselves. Which holidays are quiet was Claude's choice; the owner has been told.
+- Reduced motion and "no win effect" skip it all, as before.
+## Also on 2026-12-25: the blur at the top of the iPhone app (owner's screenshots, iOS 27.3.1)
 
 - **Cause:** from iOS 26, a Home Screen app gets a blur over its top that reaches about 30 px below the clock's bar (WebKit bugs
   301994 and 329103, no switch for it). WebKit leaves it out where it finds a solid box fixed to the top edge, at least 90% wide
@@ -9,6 +21,7 @@
   where the blur ends. Only with the class `ios-app` (`src/ui/ios-app.ts`), upright, on Safari 26 or later.
 - **Not seen on a device by us.** If the owner says that the blur is gone, the 32 px can shrink to about 12 and the board gets the rest.
 - "Daily" lost the end of its y: the slanted letter leans out of a box that cuts. And no "clues…" any more: that count takes no dots.
+## Also on 2026-12-25: the daily is a choice like the others (owner)
 
 ## Also on 2026-12-25: the daily is a choice like the others (owner)
 

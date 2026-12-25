@@ -116,7 +116,7 @@ import { boardSeed, parseNamedSeed } from '../game/named-seeds';
 import { formatSeed, parseSeedText } from '../game/seeds';
 import { planCatArms, planSneakyPaw, showSmack } from './cat-arm';
 import { ScreenWake } from './wake-lock';
-import { type SceneStage, LARGE_COLUMNS, MOO_MS, fadeSmokeScreen, onLayer, sceneScale } from './scenes';
+import { type SceneStage, LARGE_COLUMNS, MOO_MS, fadeSmokeScreen, onLayer, sceneScale, whenSheetOpens } from './scenes';
 import { boardGameFits } from './board-games';
 import { type SceneKind, isSceneKind, planScene } from './scene-list';
 import { byId } from './dom';
@@ -128,6 +128,7 @@ import { TOUR_PICTURE, createAnimationTour, type AnimationTour, type TourStop, t
 import { DeveloperView } from './developer-view';
 import { planCatParade, playCatParade } from './cat-parade';
 import { playWinEffect, type CelebrationContext } from './celebrations';
+import { OPENING_MS, finaleAfter, playBoardWave, showOf } from './win-show';
 import { catHeadSvg } from './pets';
 import { catRoom, readCatPin } from './sheet-cat';
 import { pickWinGreeting, winDescription, type WinGreeting } from './win-greeting';
@@ -5284,7 +5285,7 @@ export class MosaicApp {
       });
       return;
     }
-    const delay = this.reducedMotion() || this.playing.winEffect === 'none' ? 0 : 420;
+    const delay = this.reducedMotion() || this.playing.winEffect === 'none' ? 0 : OPENING_MS;
     window.setTimeout(() => {
       if (this.winShown && !this.winDialog.open) {
         this.showWinSheet();
@@ -5815,8 +5816,12 @@ export class MosaicApp {
     this.celebrationLayer.removeAttribute('data-variant');
     if (this.reducedMotion() || effect === 'none') return effect;
     const variant = this.variants.win(effect);
-    this.celebrationLayer.dataset.variant = variant;
-    playWinEffect(effect, variant, this.celebrationContext());
+    const layer = this.celebrationLayer;
+    layer.dataset.variant = variant;
+    playBoardWave(this.cellElements, this.game?.puzzle.width ?? 0, this.activeIndex, showOf(effect, variant));
+    const ctx = this.celebrationContext();
+    // The board has its moment first. Then the win sheet opens, and the effect with it: what moves in a shut sheet is not seen.
+    whenSheetOpens(layer, () => playWinEffect(effect, variant, ctx));
     return effect;
   }
 
@@ -5920,6 +5925,9 @@ export class MosaicApp {
         layer.dataset.effect = holiday.win;
         layer.dataset.variant = own;
         playWinEffect(holiday.win, own, this.celebrationContext());
+      } else {
+        const { audio } = this.celebrationContext();
+        finaleAfter(layer, showOf('reveal', variant), (name) => audio.playEffect(name));
       }
       return true;
     });
@@ -6009,13 +6017,13 @@ export class MosaicApp {
     const variant = this.variants.win(stop.kind);
     layer.dataset.effect = stop.kind;
     layer.dataset.variant = variant;
-    playWinEffect(stop.kind, variant, {
-      layer,
-      audio: this.audio,
-      puzzle: TOUR_PICTURE,
-      sheetOpen: () => true,
-    });
-    this.previewTimer = window.setTimeout(() => this.clearPreview(), 11_000);
+    playBoardWave(this.cellElements, this.game.puzzle.width, this.activeIndex, showOf(stop.kind, variant));
+    const { kind } = stop;
+    window.setTimeout(() => {
+      if (!layer.isConnected) return;
+      playWinEffect(kind, variant, { layer, audio: this.audio, puzzle: TOUR_PICTURE, sheetOpen: () => true });
+    }, OPENING_MS);
+    this.previewTimer = window.setTimeout(() => this.clearPreview(), 16_500);
     return null;
   }
 

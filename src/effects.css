@@ -3093,3 +3093,43 @@
 .lift-lantern {
   z-index: 8;
 }
+
+/* ---------- The finale of every win (win-show.ts) ---------- */
+
+.win-finale {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.win-finale > * {
+  position: absolute;
+}
+
+.finale-glow {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 80%, white), color-mix(in srgb, var(--glow) 45%, transparent) 38%, transparent 78%);
+  opacity: 0;
+}
+
+/* Sunbeams that turn: soft, and only the edge of the wheel is empty. */
+.finale-rays {
+  border-radius: 50%;
+  background: repeating-conic-gradient(color-mix(in srgb, var(--glow) 75%, white) 0deg 9deg, transparent 13deg 26deg, color-mix(in srgb, var(--glow) 75%, white) 30deg);
+  -webkit-mask-image: radial-gradient(closest-side, black 25%, transparent 92%);
+  mask-image: radial-gradient(closest-side, black 25%, transparent 92%);
+  opacity: 0;
+}
+
+.finale-piece {
+  opacity: 0;
+  filter: drop-shadow(0 1px 1px rgba(20, 10, 30, 0.45));
+}
+
+.finale-piece svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

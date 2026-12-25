@@ -437,7 +437,7 @@ test('random win effect picks a visual effect and shows it in help', async ({ pa
   });
   await solveBoard(page);
   await expect(page.locator('#win-dialog')).toBeVisible();
-  await expect(page.locator('.confetti-piece')).toHaveCount(28);
+  expect(await page.locator('.confetti-piece').count()).toBeGreaterThanOrEqual(40);
   await expect(page.locator('.shooting-star')).toHaveCount(0);
   await expect(page.locator('#help-win-effect')).toHaveText('Confetti (random)');
   await expect(page.locator('#live-region')).toContainText('Random effect: Confetti');
@@ -465,7 +465,7 @@ test('feedback and win effect settings update help and the win celebration', asy
   await pinWin(page, 'stars', 'shower');
   await solveBoard(page);
   await expect(page.locator('#win-dialog')).toBeVisible();
-  await expect(page.locator('.shooting-star')).toHaveCount(14);
+  expect(await page.locator('.shooting-star').count()).toBeGreaterThanOrEqual(20);
   await expect(page.locator('.confetti-piece')).toHaveCount(0);
 
   await expect(page.locator('.cell.clue-met').first()).toBeVisible();

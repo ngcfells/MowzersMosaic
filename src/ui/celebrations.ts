@@ -21,6 +21,7 @@ import type { PlayedWin } from './settings';
 import { playAirShow, playHotAirWin, playSaucerDance } from './sky-shows';
 import type { Size } from './sweep';
 import type { WinVariant } from './variants';
+import { finaleAfter, showOf } from './win-show';
 
 /** What a win effect needs from the app. */
 export interface CelebrationContext {
@@ -82,7 +83,13 @@ export function playWinEffect<K extends PlayableWinEffect>(
 ): void {
   // The app asks for a season's effect only once its piece is here.
   const builders: Partial<Builders> = { ...BUILDERS, ...seasonWins };
+  const { layer, audio } = ctx;
+  // Before the effect, which names its scene by the layer.
+  layer.dataset.effect = effect;
+  layer.dataset.variant = variant;
   builders[effect]?.(ctx, variant);
+  // A pack picture's reveal has its finale on the win sheet, after it (app.ts).
+  if (!layer.classList.contains('is-loose')) finaleAfter(layer, showOf(effect, variant), (name) => audio.playEffect(name));
 }
 
 /**
@@ -97,8 +104,8 @@ function buildConfetti(ctx: CelebrationContext, variant: WinVariant<'confetti'>)
   }
   const colors = ['var(--accent)', 'var(--filled)', 'var(--board)', 'var(--ink)'];
   const streamers = variant === 'streamers';
-  const pieces = streamers ? 20 : 28;
   const view = viewOf(ctx);
+  const pieces = clamp(Math.round(view.width / (streamers ? 15 : 9)), streamers ? 26 : 44, streamers ? 48 : 80);
   const fall = view.height + 70;
   // What the cat needs to know of each piece, to find it in the air.
   const falling: FallingPiece[] = [];
@@ -110,7 +117,7 @@ function buildConfetti(ctx: CelebrationContext, variant: WinVariant<'confetti'>)
     const width = 8 + Math.random() * 6;
     // Spread across the width (not in clumps), each falling at its own pace.
     const across = (index + Math.random()) / pieces;
-    const delay = Math.random() * 1.6;
+    const delay = Math.random() * 2.6;
     piece.style.setProperty('--x', `${(across * 100).toFixed(1)}%`);
     piece.style.setProperty('--delay', `${delay.toFixed(2)}s`);
     const duration = clamp(fall / (110 + Math.random() * 90), 4.4, 9);
@@ -169,7 +176,7 @@ function fireConfettiCannons(ctx: CelebrationContext): void {
   const colors = ['var(--accent)', 'var(--filled)', 'var(--board)', '#f4b942', '#2a9d8f'];
   const width = ctx.layer.clientWidth || window.innerWidth;
   const height = ctx.layer.clientHeight || window.innerHeight;
-  const salvo = 22;
+  const salvo = 26;
   for (let index = 0; index < salvo * 4; index += 1) {
     const fromLeft = index % 2 === 0;
     const round = Math.floor(index / (salvo * 2));
@@ -210,7 +217,7 @@ function fireConfettiCannons(ctx: CelebrationContext): void {
  */
 function buildShootingStars(ctx: CelebrationContext, variant: 'shower' | 'crossing' | 'comet'): void {
   const width = ctx.layer.clientWidth || window.innerWidth;
-  for (let index = 0; index < 14; index += 1) {
+  for (let index = 0; index < 26; index += 1) {
     const star = document.createElement('span');
     star.className = 'shooting-star';
     star.style.setProperty('--x', `${(Math.random() * 70).toFixed(1)}%`);
@@ -218,7 +225,7 @@ function buildShootingStars(ctx: CelebrationContext, variant: 'shower' | 'crossi
     star.style.setProperty('--angle', `${(16 + Math.random() * 20).toFixed(1)}deg`);
     star.style.setProperty('--len', `${(90 + Math.random() * 110).toFixed(0)}px`);
     star.style.setProperty('--travel', `${(width * (0.35 + Math.random() * 0.3)).toFixed(0)}px`);
-    star.style.setProperty('--delay', `${(Math.random() * 2.8).toFixed(2)}s`);
+    star.style.setProperty('--delay', `${(Math.random() * 4.2).toFixed(2)}s`);
     star.style.setProperty('--duration', `${(2.2 + Math.random() * 1.6).toFixed(2)}s`);
     if (variant === 'crossing' && index % 2 === 1) {
       star.style.setProperty('--x', `${(30 + Math.random() * 70).toFixed(1)}%`);
@@ -257,10 +264,10 @@ function buildFireworks(ctx: CelebrationContext, variant: WinVariant<'fireworks'
   const width = ctx.layer.clientWidth || window.innerWidth;
   const height = ctx.layer.clientHeight || window.innerHeight;
   const radius =
-    clamp(Math.min(width, height) * 0.19, 84, 180) * (finale ? 0.7 : hearts || willow ? 1.15 : 1);
+    clamp(Math.min(width, height) * 0.24, 96, 230) * (finale ? 0.7 : hearts || willow ? 1.15 : 1);
   const rise = 0.8;
   const sparks = willow ? 26 : hearts ? 24 : finale ? 14 : 18;
-  const bursts = finale ? 10 : 4;
+  const bursts = finale ? 16 : 7;
   // When and where each one opens, for the cat that may be watching from the win sheet (cat-visits.ts).
   const bangs: FireworkBurst[] = [];
   for (let burstIndex = 0; burstIndex < bursts; burstIndex += 1) {
@@ -433,7 +440,7 @@ function buildBalloons(ctx: CelebrationContext, variant: WinVariant<'balloons'>)
     'color-mix(in srgb, var(--accent) 45%, #2a9d8f)',
     'color-mix(in srgb, var(--accent) 50%, #7b6fd0)',
   ];
-  const count = mixed ? 16 : 12;
+  const count = mixed ? 22 : 20;
   // What the cat needs to know of each balloon, to find it in the air (cat-visits.ts).
   const rising: RisingBalloon[] = [];
   const bunch: HTMLElement[] = [];
@@ -447,7 +454,7 @@ function buildBalloons(ctx: CelebrationContext, variant: WinVariant<'balloons'>)
     balloon.className = 'balloon';
     const left = ((index + 0.15 + Math.random() * 0.7) / count) * width;
     const drift = (Math.random() - 0.5) * 90;
-    const delay = Math.random() * (mixed ? 2200 : 450);
+    const delay = Math.random() * (mixed ? 2800 : 1800);
     const duration = (mixed ? 3000 : 2300) + Math.random() * 1100;
     rising.push({ left, size, delay, duration, rise: height + size * 2, drift });
     bunch.push(balloon);
@@ -494,25 +501,25 @@ const HEART_SKIN =
  */
 function buildSparkles(ctx: CelebrationContext, variant: 'twinkle' | 'halo' | 'sweep'): void {
   const colors = ['var(--accent)', 'var(--ink)', 'var(--board)', 'var(--filled)'];
-  for (let index = 0; index < 36; index += 1) {
+  for (let index = 0; index < 60; index += 1) {
     const sparkle = document.createElement('span');
     sparkle.className = 'soft-sparkle';
     sparkle.style.setProperty('--x', `${(4 + Math.random() * 92).toFixed(1)}%`);
     sparkle.style.setProperty('--y', `${(5 + Math.random() * 85).toFixed(1)}%`);
-    sparkle.style.setProperty('--delay', `${(Math.random() * 2.2).toFixed(2)}s`);
+    sparkle.style.setProperty('--delay', `${(Math.random() * 3.4).toFixed(2)}s`);
     sparkle.style.setProperty('--duration', `${(1.9 + Math.random() * 1.5).toFixed(2)}s`);
     if (variant === 'halo') {
       // Two rings, lit one sparkle after another in opposite directions.
       const inner = index % 3 === 0;
-      const angle = (index / 36) * Math.PI * 2;
+      const angle = (index / 60) * Math.PI * 2;
       const reach = inner ? 0.6 : 1;
       sparkle.style.setProperty('--x', `${(50 + Math.cos(angle) * 40 * reach).toFixed(1)}%`);
       sparkle.style.setProperty('--y', `${(40 + Math.sin(angle) * 30 * reach).toFixed(1)}%`);
-      const turn = index / 36;
+      const turn = index / 60;
       sparkle.style.setProperty('--delay', `${((inner ? 1 - turn : turn) * 1.8).toFixed(2)}s`);
       sparkle.style.setProperty('--duration', '1.80s');
     } else if (variant === 'sweep') {
-      const along = (index + Math.random()) / 36;
+      const along = (index + Math.random()) / 60;
       sparkle.style.setProperty('--x', `${(3 + along * 94).toFixed(1)}%`);
       sparkle.style.setProperty('--delay', `${(along * 2.2).toFixed(2)}s`);
       sparkle.style.setProperty('--duration', '1.60s');

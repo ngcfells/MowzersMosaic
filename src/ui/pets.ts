@@ -522,7 +522,7 @@ export function catSitSvg(
   const leg = (x: number) => catLeg(SITTING_LEG, x, 39.6, coat, 1.6);
   const front = pose?.front ?? 'both';
   return (
-    '<svg viewBox="0 0 50 64" aria-hidden="true" focusable="false">' +
+    '<svg class="cat-sit" viewBox="0 0 50 64" aria-hidden="true" focusable="false">' +
     (pose?.tail === false
       ? ''
       : `<path d="M38 60 C50 60 50 46 44 42" fill="none" stroke="${coat.line}" stroke-width="6" stroke-linecap="round"/>` +

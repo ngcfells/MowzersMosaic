@@ -14,7 +14,8 @@ describe('the sitting cat that holds something', () => {
     }
     // The drawings of every coat, mood and ear as they were before the pose came: a change here changes every sitting cat.
     // Taken again on 2026-12-24, when the two black coats got pale face lines; the other five were the same to the letter.
-    expect(createHash('sha256').update(all).digest('hex')).toBe('907cb57ce1701a580af2d30435412457036ed8c5116dae7995b9ad27ad52bc74');
+    // The class by which the finale of a win finds the cats (2026-12-25) is no part of the drawing.
+    expect(createHash('sha256').update(all.replaceAll(' class="cat-sit"', '')).digest('hex')).toBe('907cb57ce1701a580af2d30435412457036ed8c5116dae7995b9ad27ad52bc74');
     expect(all).not.toContain('pet-foot');
   });
 

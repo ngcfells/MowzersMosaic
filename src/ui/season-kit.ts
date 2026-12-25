@@ -14,6 +14,9 @@ import { cheerPaths, placeFolk, seaOverView, type SeaActor, type SeaFolk } from 
 import { catArm, catHold, catSitSvg, sitShoulder, type ArmLook, type FaceCoat, type SitPose } from './pets';
 import { animate, fixedBox, knockTile, showWords, suckTile, tileCopy, whenSheetOpens, type SceneStage } from './scenes';
 import type { Size } from './sweep';
+import { FINALE_LEAD, FINALE_MS, jumpCats, playFinale, showOf } from './win-show';
+
+export { firework } from './win-show';
 
 export type Random = () => number;
 type Point = { x: number; y: number };
@@ -254,9 +257,35 @@ export function openScene(
     // It ends at the win sheet.
     scene.style.height = `${(floor + 2).toFixed(1)}px`;
     layer.append(scene);
-    animate(scene, [{ opacity: 0 }, { opacity: 1, offset: 0.07 }, { opacity: 1, offset: 0.93 }, { opacity: 0 }], 0, ms);
+    // It stands on for the finale (win-show.ts), which begins just before the scene used to fade.
+    const whole = ms + FINALE_MS - FINALE_LEAD;
+    animate(scene, [{ opacity: 0 }, { opacity: 1, offset: 500 / whole }, { opacity: 1, offset: 1 - 600 / whole }, { opacity: 0 }], 0, whole);
     cue(layer, build(scene, view, floor), (name) => ctx.audio.playEffect(name), ({ voice, rate, level }) => ctx.audio.playVoice(voice, rate, level));
+    const show = showOf(layer.dataset.effect, layer.dataset.variant);
+    const last = ms - FINALE_LEAD;
+    keepWords(scene, last, whole - 300);
+    if (!show.calm) {
+      jumpCats(scene, last + 150);
+      animate(scene, [{ scale: '1' }, { scale: '1.035', offset: 0.12 }, { scale: '1' }], last, 900, 'ease-out');
+    }
+    playFinale(layer, view, floor, show, last, (name) => ctx.audio.playEffect(name));
   });
+}
+
+/** The greeting stays up through the finale, and comes forward for it. */
+function keepWords(scene: HTMLElement, last: number, until: number): void {
+  for (const card of scene.querySelectorAll<HTMLElement>('.season-words')) {
+    for (const showing of card.getAnimations()) {
+      const timing = showing.effect?.getTiming();
+      const from = Number(timing?.delay ?? 0);
+      // Words that go before the scene does were meant to.
+      if (from + Number(timing?.duration ?? 0) < last - 400) continue;
+      showing.cancel();
+      const long = until - from;
+      animate(card, [{ opacity: 0 }, { opacity: 1, offset: 140 / long }, { opacity: 1, offset: 1 - 300 / long }, { opacity: 0 }], from, long);
+      animate(card, [{ scale: '1' }, { scale: '1.16', offset: 0.4 }, { scale: '1.08' }], last, 700, 'ease-out');
+    }
+  }
 }
 
 /** The words of a win take this much height, and stand here. */
@@ -316,40 +345,6 @@ export function fall(scene: HTMLElement, floor: number, random: Random, rules: F
       ],
       lerp(from, to, random()),
       ms * lerp(0.9, 1.15, random()),
-    );
-  }
-}
-
-/** One firework: a rocket that climbs from `floor`, and a burst of sparks at `at`. */
-export function firework(scene: HTMLElement, x: number, y: number, floor: number, size: number, color: string, at: number): void {
-  const rocket = fixedBox('season-rocket', x, y, 3, 14);
-  rocket.style.background = color;
-  scene.append(rocket);
-  const climb = 520;
-  animate(rocket, [{ transform: `translateY(${(floor - y).toFixed(0)}px)`, opacity: 0 }, { opacity: 1, offset: 0.1 }, { transform: 'none', opacity: 1, offset: 0.98 }, { transform: 'none', opacity: 0 }], at - climb, climb, 'ease-out');
-  const flash = fixedBox('season-flash', x, y, size * 1.3, size * 1.3);
-  flash.style.setProperty('--spark', color);
-  scene.append(flash);
-  animate(flash, [{ opacity: 0, transform: 'scale(0.3)' }, { opacity: 0.8, transform: 'scale(1)', offset: 0.15 }, { opacity: 0, transform: 'scale(1.1)' }], at, 900, 'ease-out');
-  const rays = 14;
-  for (let ray = 0; ray < rays; ray += 1) {
-    const spark = fixedBox('season-spark', x, y, clamp(size * 0.06, 4, 10), clamp(size * 0.06, 4, 10));
-    spark.style.background = ray % 2 === 0 ? color : '#fff3c4';
-    scene.append(spark);
-    const turn = (ray / rays) * Math.PI * 2;
-    const far = (size / 2) * (ray % 2 === 0 ? 1 : 0.62);
-    const [dx, dy] = [Math.cos(turn) * far, Math.sin(turn) * far];
-    animate(
-      spark,
-      [
-        { transform: 'scale(0.4)', opacity: 0 },
-        { opacity: 1, offset: 0.04 },
-        { transform: `translate(${(dx * 0.9).toFixed(1)}px, ${(dy * 0.9).toFixed(1)}px)`, opacity: 1, offset: 0.45 },
-        { transform: `translate(${dx.toFixed(1)}px, ${(dy + size * 0.16).toFixed(1)}px) scale(0.5)`, opacity: 0 },
-      ],
-      at,
-      1250,
-      'cubic-bezier(0.1, 0.8, 0.4, 1)',
     );
   }
 }
