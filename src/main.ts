@@ -3,10 +3,12 @@ import './layout.css';
 import './effects.css';
 import { MosaicApp } from './ui/app';
 import { keepBottomRoom } from './ui/bottom-room';
+import { markIosApp } from './ui/ios-app';
 import { keepOwnVersion } from './ui/own-version';
 import { APP_VERSION } from './ui/updates';
 
 keepBottomRoom();
+markIosApp();
 const app = new MosaicApp();
 
 if (import.meta.env.PROD) {

@@ -1878,6 +1878,42 @@ test('the puzzle menu pairs any size with any level and remembers both', async (
   await expect(page.locator('#difficulty-label')).toHaveText('Custom 12×8 · 40% clues', { timeout: 30_000 });
 });
 
+test('from the Home Screen of an iPhone the page starts below the blur of iOS, under a solid strip', { tag: '@iphone' }, async ({ page }) => {
+  await openGame(page);
+  const strip = page.locator('.top-strip');
+  const header = page.locator('#app-header');
+  // In a browser tab nothing changes.
+  await expect(strip).toBeHidden();
+  expect((await header.boundingBox())!.y).toBeLessThan(12);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'standalone', { get: () => true });
+    Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 });
+  });
+  const { width, height } = page.viewportSize()!;
+  await page.setViewportSize({ width: Math.min(width, 393), height: 852 });
+  await openGame(page);
+  // What WebKit looks for: a solid box at the top edge, over the whole width, more than 10 px tall.
+  const box = (await strip.boundingBox())!;
+  expect(box).toMatchObject({ x: 0, y: 0, width: Math.min(width, 393) });
+  expect(box.height).toBeGreaterThanOrEqual(32);
+  await expect(strip).toHaveCSS('position', 'fixed');
+  expect(await strip.evaluate((element) => getComputedStyle(element).backgroundColor === getComputedStyle(document.body).backgroundColor)).toBe(true);
+  expect((await header.boundingBox())!.y).toBeGreaterThanOrEqual(32);
+  // The page is still one screen tall, with the buttons on it.
+  await expect(page.locator('#new-puzzle-button')).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+  await page.setViewportSize({ width, height });
+});
+
+test('the level name has room for its last letter, which leans', { tag: '@iphone' }, async ({ page }) => {
+  await openGame(page);
+  await page.locator('#daily-header-button').click();
+  const tag = page.locator('#level-tag');
+  await expect(tag).toHaveText('Daily', { timeout: 60_000 });
+  expect(await tag.evaluate((element) => parseFloat(getComputedStyle(element).paddingRight) / parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(0.2);
+  await expect(page.locator('#status-text')).toHaveCSS('display', 'block');
+});
+
 test('Choose puzzle opens on the daily while a daily is in play', async ({ page }) => {
   await openGame(page);
   await page.locator('#daily-header-button').click();
