@@ -11,6 +11,7 @@ async function openGame(page: Page): Promise<void> {
 
 async function expectNoAxeViolations(page: Page, label: string): Promise<void> {
   const results = await new AxeBuilder({ page })
+    .setLegacyMode(true)
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
   expect(results.violations, `${label}\n${JSON.stringify(results.violations, null, 2)}`).toEqual(
@@ -23,7 +24,16 @@ async function expectNoAxeViolations(page: Page, label: string): Promise<void> {
  * The squares of a board all look alike, so its first two rows stand for the rest.
  */
 async function expectContrast(page: Page, label: string): Promise<void> {
-  const results = await new AxeBuilder({ page }).withRules(['color-contrast']).exclude('.board-row:nth-child(n+3)').analyze();
+  // The colors of a theme fade in: read them once they are there.
+  await page.evaluate(() =>
+    Promise.allSettled(document.getAnimations().filter((one) => one instanceof CSSTransition).map((one) => one.finished)),
+  );
+  // Legacy mode only leaves out frames, of which the game has none, and the extra page opened to put them together.
+  const results = await new AxeBuilder({ page })
+    .setLegacyMode(true)
+    .withRules(['color-contrast'])
+    .exclude('.board-row:nth-child(n+3)')
+    .analyze();
   expect(results.passes, `${label}: colors were compared`).not.toEqual([]);
   expect(results.violations, `${label}\n${JSON.stringify(results.violations, null, 2)}`).toEqual([]);
 }
@@ -550,15 +560,22 @@ for (const season of SEASONS) test(`the colors of ${season.name} have no WCAG A/
   await expect(toggle).toBeChecked({ timeout: 15_000 });
   await expectContrast(page, `settings with ${season.name}`);
   await page.getByRole('button', { name: 'Done' }).click();
+  const colors = new Set<string>();
   for (const { id } of season.holidays) {
     if (season.holidays.length > 1) {
-      await page.locator('#settings-button').click();
-      await page.locator(`#holiday-${id}-toggle`).uncheck();
-      await page.locator(`#holiday-${id}-toggle`).check();
-      await page.getByRole('button', { name: 'Done' }).click();
+      // Off and on again, in one trip: the holiday checked last shows its colors.
+      await page.evaluate(async (toggle) => {
+        for (const button of ['#settings-button', toggle, toggle, '#settings-dialog [data-close="settings-dialog"]']) {
+          document.querySelector<HTMLElement>(button)!.click();
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        }
+      }, `#holiday-${id}-toggle`);
+      await expect(page.locator('#settings-dialog')).toBeHidden();
+      colors.add(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--page').trim() + getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()));
     }
     await expectContrast(page, `game with ${id}`);
   }
+  if (season.holidays.length > 1) expect(colors.size, 'every holiday showed its own colors').toBe(season.holidays.length);
 });
 
 test('status changes do not move the board at 320px with 200 percent text', async ({ page }) => {

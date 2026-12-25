@@ -15,7 +15,7 @@
 - **Browser tests** all start from `tests/fixtures.ts`: no offline copy (tag `@offline` for tests that need it), animations four times as fast (tag
   `@realtime` for tests about timing or something halfway through). Import `test` and `expect` from there, never from Playwright.
   Themes are checked for contrast only; names and roles have their full check once.
-  Five at a time (owner, 2026-12-25; `playwright.config.ts`), one queue, never fixed parts: 5 min 56 s beside another heavy job, where it was 10 to 20.
+  Five at a time (owner, 2026-12-25; `playwright.config.ts`), one queue, never fixed parts: 4 min 33 s for all 379 (5.4 min beside another heavy job), where it was 10 to 20 min.
 
 ## Also on 2026-12-25: a driver for the fire engine, and paws on the wheelbarrow (owner)
 
