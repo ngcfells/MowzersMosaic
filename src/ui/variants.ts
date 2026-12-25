@@ -103,6 +103,14 @@ export const SHUFFLE_VARIANTS = {
   beans: ['bean-throw', 'ogre-run'],
   /** New Year’s. */
   party: ['poppers', 'party-line'],
+  /** Rosh Hashanah. */
+  'sweet-year': ['apples', 'honeybees'],
+  /** Eid al-Adha. */
+  sharing: ['baskets', 'star-tiles'],
+  /** Navratri. */
+  garba: ['dandiya', 'lamp-pots'],
+  /** Chuseok. */
+  songpyeon: ['rice-cakes', 'hanbok'],
   /** April Fools. */
   pranks: ['paper-fish', 'jack-in-the-box'],
   /** Passover. */
@@ -219,6 +227,11 @@ export const WIN_VARIANTS = {
   setsubun: ['ogres-out', 'lucky-rolls', 'under-the-sea'],
   /** New Year’s. */
   'new-year': ['ball-drop', 'twelve-o-clock', 'under-the-sea'],
+  /** Rosh Hashanah, Eid al-Adha, Navratri and Chuseok. */
+  'rosh-hashanah': ['shofar', 'by-the-water', 'under-the-sea'],
+  'eid-al-adha': ['shared-table', 'white-tents', 'under-the-sea'],
+  navratri: ['dandiya-night', 'doll-steps', 'under-the-sea'],
+  chuseok: ['circle-dance', 'harvest-table', 'under-the-sea'],
   /** April Fools, Passover, Earth Day and Vesak. */
   april: ['present', 'topsy-turvy', 'under-the-sea'],
   passover: ['seder', 'open-door', 'under-the-sea'],

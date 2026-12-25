@@ -239,3 +239,50 @@
   border-radius: 50%;
   background: radial-gradient(closest-side, rgba(255, 255, 255, 0.8), transparent);
 }
+
+/* ---------- Eid al-Adha (eid-al-adha.ts) ---------- */
+
+.season-scene.is-adha-court {
+  background: linear-gradient(#d9bf8c, #f0dfb8);
+}
+
+.season-scene.is-adha-dusk {
+  background: linear-gradient(#7a86c0, #e0a08c 45%, #f6cf98 60%);
+}
+
+.adha-outer,
+.adha-middle,
+.adha-inner {
+  transform-origin: 50px 50px;
+}
+
+.adha-ground {
+  background: linear-gradient(#cfa868, #b98c4e);
+}
+
+.adha-cloth {
+  z-index: 1;
+}
+
+.adha-cloth i {
+  position: absolute;
+  inset: 0;
+  border: 2px solid #17303a;
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(#e8b84c 0 6%, #1f7a7c 6% 14%, #fbf6e8 14% 86%, #1f7a7c 86%);
+}
+
+.adha-dish {
+  z-index: 2;
+}
+
+.adha-night {
+  inset: 0;
+  opacity: 0;
+  background: linear-gradient(#141c48, #3a3f7a 50%, #7a5a86);
+}
+
+.adha-cat .season-fill {
+  transform-origin: 50% 100%;
+}

@@ -701,6 +701,54 @@ export const HANAMI_THEME: Theme = {
   numberColor: '#ffffff',
 };
 
+/** Rosh Hashanah: honey and red apples. */
+export const ROSH_HASHANAH_THEME: Theme = {
+  page: '#fdf3dc',
+  board: '#b5702c',
+  filled: '#36100f',
+  clear: '#fffdf6',
+  grid: '#fdf3dc',
+  accent: '#a01c2c',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Eid al-Adha: the blue-green and gold of a tiled court. */
+export const EID_AL_ADHA_THEME: Theme = {
+  page: '#f1f6ec',
+  board: '#3a8688',
+  filled: '#0c2630',
+  clear: '#fdfffb',
+  grid: '#f1f6ec',
+  accent: '#80520a',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Navratri: bright skirts and lamplight. */
+export const NAVRATRI_THEME: Theme = {
+  page: '#fff2e2',
+  board: '#c4468a',
+  filled: '#2c0a2a',
+  clear: '#fffdf8',
+  grid: '#fff2e2',
+  accent: '#9c4208',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Chuseok: celadon, and the red of a ribbon. */
+export const CHUSEOK_THEME: Theme = {
+  page: '#f6f3e6',
+  board: '#5a9484',
+  filled: '#14282a',
+  clear: '#fffef8',
+  grid: '#f6f3e6',
+  accent: '#a82c3a',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
 /** April Fools: a jester’s colors. */
 export const APRIL_THEME: Theme = {
   page: '#fff6dc',

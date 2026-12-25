@@ -36,6 +36,8 @@ function versionStamp(): Plugin {
         source: `${JSON.stringify({ version: APP_VERSION, builtAt: BUILT_AT })}\n`,
       });
     },
+    // The page itself knows its version too: see the first script in index.html.
+    transformIndexHtml: (html) => html.replace('__APP_VERSION__', APP_VERSION),
   };
 }
 

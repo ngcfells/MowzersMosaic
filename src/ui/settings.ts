@@ -273,6 +273,10 @@ export const WIN_EFFECT_LABELS: Record<WinEffect | SeasonWin, string> = {
   hanami: 'Under the blossom',
   setsubun: 'Ogres out',
   'new-year': 'Midnight',
+  'rosh-hashanah': 'Shofar at dawn',
+  'eid-al-adha': 'A shared table',
+  navratri: 'Dandiya night',
+  chuseok: 'Dance under the moon',
   april: 'A surprise present',
   passover: 'Seder table',
   'earth-day': 'Planting a hill',
@@ -349,6 +353,10 @@ export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect | SeasonShuffle, string
   'blossom-wind': 'Wind of petals',
   beans: 'Bean throwing',
   party: 'New Year’s party',
+  'sweet-year': 'Apples and honey',
+  sharing: 'Baskets for neighbors',
+  garba: 'Dandiya dancers',
+  songpyeon: 'Rice cakes',
   pranks: 'Paper fish',
   parting: 'The sea parts',
   growing: 'Seedlings',
@@ -380,7 +388,6 @@ export interface Settings {
   sceneCaptions: boolean;
   mistakeCheck: boolean;
   hintsEnabled: boolean;
-  dailyEnabled: boolean;
   shareEnabled: boolean;
   galleryEnabled: boolean;
   /** How many finished boards Your mosaics keeps. */
@@ -475,7 +482,6 @@ export function defaultSettings(random: () => number = Math.random): Settings {
     sceneCaptions: false,
     mistakeCheck: true,
     hintsEnabled: true,
-    dailyEnabled: true,
     shareEnabled: true,
     galleryEnabled: true,
     galleryLimit: DEFAULT_GALLERY_LIMIT,
@@ -581,7 +587,6 @@ export function sanitizeSettings(input: unknown): Settings {
     sceneCaptions: raw.sceneCaptions === true,
     mistakeCheck: raw.mistakeCheck === true,
     hintsEnabled: raw.hintsEnabled !== false,
-    dailyEnabled: raw.dailyEnabled !== false,
     shareEnabled: raw.shareEnabled !== false,
     galleryEnabled: raw.galleryEnabled !== false,
     galleryLimit: oneOf(GALLERY_LIMITS, raw.galleryLimit, DEFAULT_GALLERY_LIMIT),

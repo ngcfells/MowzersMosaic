@@ -281,7 +281,7 @@ async function isSaved(live, url, mark, saved) {
  * Brings the files of the site's version into `cache`, but for those that `live` has already: an update fetches what
  * changed, and not 200 files each time (owner, 2026-12-24: it took 17 seconds). Returns every address the version uses.
  */
-async function precacheInto(cache, live) {
+async function precacheInto(cache, live, own = null) {
   const [list, saved] = await Promise.all([siteList(), savedList(live)]);
   const wanted = new Set([ROOT.href, INDEX, LIST]);
   const bring = async (url) => {
@@ -294,6 +294,7 @@ async function precacheInto(cache, live) {
     await cache.put(url, response);
   };
   const page = (async () => {
+    if (own) return own;
     const response = await fetch(INDEX, { cache: 'reload' });
     if (!response.ok) throw new Error(`Could not load ${INDEX}: ${response.status}`);
     return response;
@@ -344,6 +345,23 @@ async function precacheInto(cache, live) {
   await cache.put(ROOT.href, response.clone());
   await cache.put(INDEX, response);
   return wanted;
+}
+
+/**
+ * The page of the version this device has, when the site has gone on since: a phone may have stopped the first save half-way,
+ * and what is saved now must be the version the player has, not the newest (src/ui/own-version.ts notes it).
+ */
+async function ownPage() {
+  try {
+    const note = await (await caches.open('mosaic-plus-own')).match(at('own-version'));
+    const version = note ? await note.text() : '';
+    if (!/^[0-9A-Za-z._-]{1,40}$/.test(version)) return null;
+    const response = await fetch(at(`version-${version}.html`), { cache: 'reload' });
+    // Some servers answer a missing file with their front page.
+    return response.ok && (await response.clone().text()).includes(`name="app-version" content="${version}"`) ? response : null;
+  } catch {
+    return null;
+  }
 }
 
 /** The files of a season's piece (src/seasons/load.ts), and what the seasons share, found by name in the main script. */
@@ -418,7 +436,7 @@ self.addEventListener('install', (event) => {
       const cache = await caches.open(CACHE);
       // A newer worker on a device that has the app fetches nothing: the saved version stays whole until Check for updates.
       if (await cache.match(INDEX)) return;
-      await precacheInto(cache, cache);
+      await precacheInto(cache, cache, await ownPage());
     })(),
   );
 });

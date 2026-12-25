@@ -56,14 +56,14 @@ try {
   for (const entry of readdirSync(dist)) {
     cpSync(path.join(dist, entry), path.join(work, entry), { recursive: true });
   }
-  // Players stay on the version they have until Check for updates: the season files of recent versions stay up for them.
+  // Players stay on the version they have until Check for updates: the pages and files of recent versions stay up for them.
   try {
     run(['fetch', '--quiet', 'origin', '+gh-pages:refs/remotes/origin/gh-pages']);
   } catch {
     console.log('Could not fetch what is live; using the last copy here.');
   }
   const kept = keepSeasons({ root, site: work, live: 'origin/gh-pages', version });
-  console.log(`Kept ${kept.length} season files of earlier versions.`);
+  console.log(`Kept ${kept.length} files of earlier versions.`);
   // GitHub Pages runs Jekyll unless this file is present.
   writeFileSync(path.join(work, '.nojekyll'), '');
 

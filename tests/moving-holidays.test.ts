@@ -34,7 +34,7 @@ describe('the holidays of no season', () => {
 
   it('are of more than one faith and of none, each with a pack and colors that can be read', () => {
     const row = SEASONS.find(({ id }) => id === 'ramadan')!;
-    expect(row.holidays.map(({ id }) => id)).toEqual(['ramadan', 'galungan', 'friday-13', 'birthday']);
+    expect(row.holidays.map(({ id }) => id)).toEqual(['ramadan', 'eid-al-adha', 'galungan', 'friday-13', 'birthday']);
     for (const { theme, name } of row.holidays) expect(themeIsAccessible(theme), name).toBe(true);
     for (const pack of [GALUNGAN, FRIDAY_13, BIRTHDAY]) expect(pack.pictures).toHaveLength(8);
   });

@@ -1,18 +1,26 @@
 /**
- * Keeps the season files of the versions before this one on the site.
+ * Keeps the versions before this one on the site: the page of each, its main files and its season files.
  *
  * The app stays on the version a player has until Check for updates, but it fetches a season's file only when the season
  * is added. If the site had just the newest files, everyone on an older version would find the old names gone and could
  * add no season (found by TAF, 2026-12-23). `kept-seasons.json` on the site lists what each version had, newest first.
+ *
+ * And a browser that has not saved the game, as an iPhone that was closed too early, loads it from the site each time: it gets
+ * `version-<version>.html` there, the page of the version it has (owner, 2026-12-25). index.html lists the pages there are.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-export const KEPT_VERSIONS = 15;
+/** With several releases on some days this is a few weeks. A device that is farther behind gets the newest. */
+export const KEPT_VERSIONS = 40;
 const LIST = 'kept-seasons.json';
 /** The other files a script needs, but for the main one, which every version has saved. */
 const importsOf = (script) => [...script.matchAll(/from\s*["']\.\/([A-Za-z0-9_.-]+\.js)["']/g)].map(([, name]) => name).filter((name) => !name.startsWith('index-'));
+const pageOf = (version) => `version-${version}.html`;
+/** The main script and style of a page, and the worker its script starts. */
+const mainOf = (html) => [...html.matchAll(/(?:src|href)="(?:\.\/|\/)?assets\/([^"]+)"/g)].map(([, name]) => name);
+const workersOf = (script) => [...new Set(script.match(/puzzle\.worker-[A-Za-z0-9_-]+\.js/g) ?? [])];
 const isSeason = (name) => /^season-[A-Za-z0-9_-]+\.(?:js|css)$/.test(name);
 
 /**
@@ -24,6 +32,16 @@ export function keepSeasons({ root, site, live, version, most = KEPT_VERSIONS })
   const assets = path.join(site, 'assets');
   mkdirSync(assets, { recursive: true });
   const now = { version, files: readdirSync(assets).filter(isSeason) };
+  const index = path.join(site, 'index.html');
+  const html = existsSync(index) ? readFileSync(index, 'utf8') : '';
+  // Only a page that knows its version can be gone back to.
+  if (html.includes(`name="app-version" content="${version}"`)) {
+    writeFileSync(path.join(site, pageOf(version)), html);
+    const main = mainOf(html).filter((name) => existsSync(path.join(assets, name)));
+    const workers = main.filter((name) => name.endsWith('.js')).flatMap((name) => workersOf(readFileSync(path.join(assets, name), 'utf8')));
+    now.files = [...new Set([...now.files, ...main, ...workers])];
+    now.page = true;
+  }
 
   let before = [];
   try {
@@ -36,10 +54,10 @@ export function keepSeasons({ root, site, live, version, most = KEPT_VERSIONS })
       // The first time there is no list: all that is there belongs to the version that is live.
       before = [{ version: read('version.json').version, files: names }];
     }
-    before = before.filter((each) => each.version !== version).map((each) => ({ version: each.version, files: each.files.filter((name) => all.includes(name)) }));
+    before = before.filter((each) => each.version !== version).map((each) => ({ ...each, files: each.files.filter((name) => all.includes(name)) }));
     // A season's script is no use without what it imports, whatever that is called.
     for (const each of before) {
-      const needed = each.files.filter((name) => name.endsWith('.js')).flatMap((name) => importsOf(git('show', `${live}:assets/${name}`).toString()));
+      const needed = each.files.filter((name) => name.endsWith('.js') && isSeason(name)).flatMap((name) => importsOf(git('show', `${live}:assets/${name}`).toString()));
       each.files = [...new Set([...each.files, ...needed.filter((name) => all.includes(name))])];
     }
   } catch {
@@ -55,6 +73,14 @@ export function keepSeasons({ root, site, live, version, most = KEPT_VERSIONS })
     writeFileSync(file, git('show', `${live}:assets/${name}`));
     brought.push(name);
   }
+  for (const each of list.slice(1).filter(({ page }) => page)) {
+    try {
+      writeFileSync(path.join(site, pageOf(each.version)), git('show', `${live}:${pageOf(each.version)}`));
+    } catch {
+      each.page = false;
+    }
+  }
+  if (now.page) writeFileSync(index, html.replace('name="kept-versions" content=""', `name="kept-versions" content="${list.filter(({ page }) => page).map((each) => each.version).join(' ')}"`));
   writeFileSync(path.join(site, LIST), JSON.stringify(list));
   return brought;
 }

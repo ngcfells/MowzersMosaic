@@ -5,6 +5,8 @@
 import './fall.css';
 import { ready } from '../../ui/scene-list';
 import type { SeasonPiece } from '../load';
+import { planSongpyeon, playChuseokSea, playDance, playPorch, playSongpyeon } from './chuseok';
+import { CHUSEOK } from './chuseok-pack';
 import { planKrathongs, playKrathongRiver, playKrathongSea, playKrathongs, playPeng } from './krathong';
 import { LOY_KRATHONG } from './loy-krathong-pack';
 import { planRabbits, playMoonSea, playRabbits, playTea, playWalk } from './mid-autumn';
@@ -19,6 +21,10 @@ import { planMarigolds, playMarigolds, playMuertosSea, playOfrenda, playPath } f
 import { MUERTOS } from './muertos-pack';
 import { planWork, playLaborSea, playLake, playTrades, playWork } from './labor';
 import { LABOR } from './labor-pack';
+import { planGarba, playDandiya, playDolls, playGarba, playNavratriSea } from './navratri';
+import { NAVRATRI } from './navratri-pack';
+import { planSweet, playRoshSea, playShofar, playSweet, playWater } from './rosh-hashanah';
+import { ROSH_HASHANAH } from './rosh-hashanah-pack';
 import { planRescue, playRescue, playRespondersSea, playStation, playTree } from './responders';
 import { RESPONDERS } from './responders-pack';
 import { planClearing, playBalloons, playClearing, playTable, playThanksSea } from './thanksgiving';
@@ -27,8 +33,11 @@ import { planRibbons, playColors, playHome, playRibbons, playVeteransSea } from 
 import { VETERANS } from './veterans-pack';
 
 const fall: SeasonPiece = {
-  packs: [FALL, LABOR, MID_AUTUMN, RESPONDERS, HALLOWEEN, MUERTOS, DIWALI, VETERANS, LOY_KRATHONG, THANKSGIVING],
+  packs: [FALL, LABOR, ROSH_HASHANAH, MID_AUTUMN, CHUSEOK, NAVRATRI, RESPONDERS, HALLOWEEN, MUERTOS, DIWALI, VETERANS, LOY_KRATHONG, THANKSGIVING],
   scenes: {
+    'sweet-year': (context) => ready(context, planSweet(context.stage, Math.random, context.variants.shuffle('sweet-year')), playSweet),
+    garba: (context) => ready(context, planGarba(context.stage, Math.random, context.variants.shuffle('garba')), playGarba),
+    songpyeon: (context) => ready(context, planSongpyeon(context.stage, Math.random, context.variants.shuffle('songpyeon')), playSongpyeon),
     'at-work': (context) => ready(context, planWork(context.stage, Math.random, context.variants.shuffle('at-work')), playWork),
     'to-the-rescue': (context) => ready(context, planRescue(context.stage, Math.random, context.variants.shuffle('to-the-rescue')), playRescue),
     'yellow-ribbon': (context) => ready(context, planRibbons(context.stage, Math.random, context.variants.shuffle('yellow-ribbon')), playRibbons),
@@ -41,6 +50,9 @@ const fall: SeasonPiece = {
     clearing: (context) => ready(context, planClearing(context.stage, Math.random, context.variants.shuffle('clearing')), playClearing),
   },
   wins: {
+    'rosh-hashanah': (ctx, variant) => ({ shofar: playShofar, 'by-the-water': playWater, 'under-the-sea': playRoshSea })[variant](ctx),
+    navratri: (ctx, variant) => ({ 'dandiya-night': playDandiya, 'doll-steps': playDolls, 'under-the-sea': playNavratriSea })[variant](ctx),
+    chuseok: (ctx, variant) => ({ 'circle-dance': playDance, 'harvest-table': playPorch, 'under-the-sea': playChuseokSea })[variant](ctx),
     labor: (ctx, variant) => ({ trades: playTrades, 'day-off': playLake, 'under-the-sea': playLaborSea })[variant](ctx),
     responders: (ctx, variant) => ({ 'kitten-rescue': playTree, station: playStation, 'under-the-sea': playRespondersSea })[variant](ctx),
     veterans: (ctx, variant) => ({ 'welcome-home': playHome, sunrise: playColors, 'under-the-sea': playVeteransSea })[variant](ctx),

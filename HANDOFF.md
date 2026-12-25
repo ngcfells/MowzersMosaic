@@ -1,9 +1,32 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
-## Latest on 2026-12-25: the keyboard help is folded on touch screens
+## Latest on 2026-12-25: the daily mosaic is always there (owner)
 
-- In How to play, **Keyboard** is a `<details>` (`#help-keyboard`, looks shared with the Settings sections). `app.ts` folds it at start when the main
-  pointer is a finger (`pointer: coarse`); with a mouse it is open. A tap opens it on a phone too (owner, 2026-12-25).
+- No switch for it in Settings any more (`dailyEnabled` is gone; an old saved one is ignored), and no text about it in How to play.
+
+## Earlier on 2026-12-25: no update by itself on iPhones (owner)
+
+- **Cause, seen in Safari's engine:** the service worker holds the version only once all of its 230 files are saved. Closed before that, the next
+  open saved the newest version and the one after showed it; a browser with no service worker loaded the newest every time.
+- **Fix:** the page notes its version (`src/ui/own-version.ts`); the first script of `index.html` goes to `version-<version>.html` when the site is
+  newer and nothing is saved; the worker's first save takes that page (`ownPage` in `sw.js`). `scripts/keep-seasons.mjs` keeps pages, main files
+  and season files of the last 40 versions (it was 15, season files only). Only Check for updates lets the version go (`letVersionGo`).
+- It holds from the first release that has it: a device without a saved copy gets that one by itself, for the last time. When iOS deletes all the
+  data of a site (Safari, not the Home Screen app, after weeks unused), the version goes with it, as the puzzles do.
+
+## Earlier on 2026-12-25: Rosh Hashanah, Eid al-Adha, Navratri and Chuseok
+
+- `rosh-hashanah.ts`, `navratri.ts`, `chuseok.ts` in `src/seasons/fall/`, `eid-al-adha.ts` in `src/seasons/ramadan/` (the row of no season); eight
+  pictures each; tour #393 to #412: `sweet-year`, `rosh-hashanah`, `sharing`, `eid-al-adha`, `garba`, `navratri`, `songpyeon`, `chuseok`.
+- Rosh Hashanah, Eid al-Adha and Navratri are holidays of faith: calm, no joke, no greeting in words. In Eid al-Adha no animal is led or offered,
+  the Kaaba is not drawn, and the moon is ten days old. In Navratri no goddess is drawn. Chuseok says "Happy Chuseok!".
+- Two new sounds, made by the game: `shofar` and `shofar-short`. No music of their own: the standard tracks play.
+
+## Earlier on 2026-12-25: the help for mouse and keyboard is folded on touch screens
+
+- In How to play, **Mouse and trackpad** and **Keyboard** are `<details>` (`#help-mouse`, `#help-keyboard`; looks shared with the Settings
+  sections). `app.ts` folds them at start when the main pointer is a finger (`pointer: coarse`); with a mouse they are open. A tap opens
+  them on a phone too (owner, 2026-12-25).
 
 ## Earlier on 2026-12-25: April Fools, Passover, Earth Day and Vesak
 
@@ -30,9 +53,9 @@
   of the cars come and go once a second, for eyes that cannot bear flashes; keep them slow.
 - **No music of their own:** the standard tracks play. A quiet piece for Memorial Day and Veterans Day needs the owner's ear first.
 
-## To build: six more of the sixteen holidays (owner, 2026-12-25)
+## To build: two more of the sixteen holidays (owner, 2026-12-25)
 
-- **Built:** Memorial Day, Veterans Day, First Responders Day, Mother’s Day, Father’s Day, Labor Day, April Fools, Passover, Earth Day, Vesak (above). Live: `f29a4f3` has the first three.
+- **Built:** Memorial Day, Veterans Day, First Responders Day, Mother’s Day, Father’s Day, Labor Day, April Fools, Passover, Earth Day, Vesak, Rosh Hashanah, Eid al-Adha, Navratri, Chuseok (above). Live: `efd6b2e` has the first ten (up to Vesak).
 
 - **Winter:** Boxing Day, Día de los Tres Reyes. **Spring:** Passover, April Fools, Earth Day, Vesak, Mother’s Day, Memorial Day. **Summer:** Father’s Day.
   **Fall:** Labor Day, Rosh Hashanah, Chuseok, Navratri, First Responders Day (October 28), Veterans Day. **No season:** Eid al-Adha.
@@ -47,7 +70,9 @@
   is led or offered in Eid al-Adha.
 - Offered and not chosen, so not built: Martin Luther King Jr. Day, Purim, Sukkot, Tết, Indigenous Peoples’ Day, Raksha Bandhan, Vaisakhi, Groundhog Day,
   Oktoberfest, Canada Day, Bastille Day.
-- New music only after the owner has heard it. Every picture is judged by its shape alone before it goes in.
+- New music only after the owner has heard it. Every picture is judged by its shape alone before it goes in: drawn large, without its name, looking at the
+  filled shape AND at the empty shape inside it (owner, 2026-12-25: one looked rude). Out for that reason: an upright rounded column in an opening, a rounded head
+  on a stem, an oval with a slit, a circle with a dot, two rounds above one, anything like a pair of legs.
 
 ## Latest on 2026-12-25: three more holidays of no season (owner: "get two or three others in there, so we are not segregating those")
 
@@ -184,7 +209,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   **Seasonal themes** (owner). `ownSeasons` and `addedSeasons` are gone from the settings. Four seconds after the start the service
   worker is asked to keep every season (`keepAllOffline` in `load.ts`, a third of a megabyte in all).
 - **Old versions and season files:** the app stays on the version it has until Check for updates, so it can ask for season files that
-  a later release replaced. `scripts/keep-seasons.mjs`, run by the deploy, keeps those of the last 15 versions on the site
+  a later release replaced. `scripts/keep-seasons.mjs`, run by the deploy, keeps those of the last 40 versions on the site
   (`kept-seasons.json` lists them). When a file is gone all the same, the season's row and the animation tour ask for an update.
 - **"The screen locked up"** (TAF, 2026-12-23) was two things. The animation tour could not get past a season it could not fetch; it
   does now, and plays it by itself when it comes late. And New puzzle was deaf while its animation played, 6 to 9 seconds; pressed

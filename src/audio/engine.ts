@@ -47,6 +47,8 @@ export type SceneSound =
   | 'hop'
   | 'cheep'
   | 'horn'
+  | 'shofar'
+  | 'shofar-short'
   | 'honk'
   | 'gobble'
   | 'spook';
@@ -447,6 +449,16 @@ export class AudioEngine {
         }
         break;
       }
+      case 'shofar': // a ram's horn: one long raw note that jumps up a fifth at its end
+        this.glide(now, 1.1, 'sawtooth', 226, 233, 0.03, 5);
+        this.tone(233, now, 1.1, 'triangle', 0.05);
+        this.glide(now + 1.05, 0.4, 'sawtooth', 330, 350, 0.03);
+        this.tone(349, now + 1.05, 0.4, 'triangle', 0.045);
+        break;
+      case 'shofar-short': // and a short one
+        this.glide(now, 0.38, 'sawtooth', 226, 340, 0.028);
+        this.tone(233, now, 0.34, 'triangle', 0.04);
+        break;
       case 'cheep': // a chick
         this.glide(now, 0.09, 'sine', 2900, 3900, 0.045);
         this.glide(now + 0.13, 0.11, 'sine', 3100, 4200, 0.045);

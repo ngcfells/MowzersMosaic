@@ -2057,14 +2057,13 @@ test('all optional extras can be turned off and on in Settings', async ({ page }
     const row = page.locator(`#${id}`).locator('xpath=ancestor::details');
     await expect(row.locator('#settings-play-title')).toHaveCount(1);
   }
-  const extrasOnly = ['daily-toggle', 'stats-toggle', 'share-toggle', 'gallery-toggle'];
+  const extrasOnly = ['stats-toggle', 'share-toggle', 'gallery-toggle'];
   for (const id of extrasOnly) {
     const row = page.locator(`#${id}`).locator('xpath=ancestor::details');
     await expect(row.locator('#settings-extras-title')).toHaveCount(1);
   }
   const toggles = [
     'hint-toggle',
-    'daily-toggle',
     'share-toggle',
     'gallery-toggle',
     'keyboard-select-toggle',
@@ -2077,11 +2076,13 @@ test('all optional extras can be turned off and on in Settings', async ({ page }
   await page.getByRole('button', { name: 'Done' }).click();
 
   await expect(page.locator('#hint-button')).toBeHidden();
-  await expect(page.locator('#daily-header-button')).toBeHidden();
+  // The daily mosaic has no switch: it is always there (owner, 2026-12-25).
+  await expect(page.locator('#daily-toggle')).toHaveCount(0);
+  await expect(page.locator('#daily-header-button')).toBeVisible();
   await expectMenuItem(page.locator('#share-button'), false);
   await expectMenuItem(page.locator('#gallery-button'), false);
   await openPuzzleSize(page);
-  await expect(page.locator('#daily-puzzle-button')).toBeHidden();
+  await expect(page.locator('#daily-puzzle-button')).toBeVisible();
   await page.locator('[data-close="difficulty-dialog"]').click();
 
   await page.locator('.cell[data-index="0"]').focus();

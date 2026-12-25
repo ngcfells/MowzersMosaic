@@ -204,6 +204,24 @@ describe('service worker updates', () => {
     expect(harness.skipped()).toBe(false);
   });
 
+  test('the first save is of the version the device has, not of a newer one on the site', async () => {
+    const run = async (page: string) => {
+      const harness = workerHarness();
+      harness.stores.set('mosaic-plus-own', new Map([['/own-version', new Response('aaaaaaa')]]));
+      harness.site.set('/version-aaaaaaa.html', page);
+      let done: Promise<unknown> = Promise.resolve();
+      harness.handlers.get('install')?.({ waitUntil: (promise: Promise<unknown>) => (done = promise) });
+      await done;
+      return harness.stores.get('mosaic-plus-app')!;
+    };
+    const own = await run('<meta name="app-version" content="aaaaaaa" /><script src="./assets/index-old.js"></script>');
+    expect(await own.get('/index.html')!.text()).toContain('index-old.js');
+    expect(await own.get('/')!.text()).toContain('index-old.js');
+    expect(own.has('/assets/index-old.js')).toBe(true);
+    // A server that answers with its front page instead.
+    expect(await (await run('<p>new app</p>')).get('/index.html')!.text()).toBe('<p>new app</p>');
+  });
+
   test('a normal open serves the saved page and does not fetch a newer one', async () => {
     const harness = workerHarness(
       new Map([

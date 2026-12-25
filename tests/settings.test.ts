@@ -190,7 +190,7 @@ describe('music settings', () => {
     expect(defaultSettings()).toMatchObject({
       tapAction: 'natural', highScores: true, hintsEnabled: true, mistakeCheck: true, keepScreenOn: true, pauseTimer: true,
       bookmarkIcon: 'bookmark', winEffect: 'random', shuffleEffect: 'random', keyboardSelection: true, backgroundPuzzle: true,
-      dailyEnabled: true, statsEnabled: true, shareEnabled: true, galleryEnabled: true, galleryLimit: 24, randomAll: false, standardToo: true,
+      statsEnabled: true, shareEnabled: true, galleryEnabled: true, galleryLimit: 24, randomAll: false, standardToo: true,
       music: true, musicVolume: 0.5, sound: true, soundVolume: 1, textSize: 100, patterns: false, tileMarks: false,
       sceneCaptions: false, clueFeedback: 'fade', showZoomButtons: false, lockedColors: '',
     });
@@ -396,7 +396,6 @@ describe('feedback settings', () => {
   it('keeps optional extras on unless they are turned off', () => {
     const defaults = sanitizeSettings({});
     expect(defaults.hintsEnabled).toBe(true);
-    expect(defaults.dailyEnabled).toBe(true);
     expect(defaults.shareEnabled).toBe(true);
     expect(defaults.galleryEnabled).toBe(true);
     expect(defaults.keyboardSelection).toBe(true);
@@ -407,6 +406,7 @@ describe('feedback settings', () => {
       hintsEnabled: false,
       // An old saved Logic score choice is ignored: the Logic score is gone (owner, 2026-12-21).
       ratingEnabled: false,
+      // So is the choice to have no daily mosaic: its button is always there (owner, 2026-12-25).
       dailyEnabled: false,
       shareEnabled: false,
       galleryEnabled: false,
@@ -414,7 +414,7 @@ describe('feedback settings', () => {
       backgroundPuzzle: false,
     });
     expect(off.hintsEnabled).toBe(false);
-    expect(off.dailyEnabled).toBe(false);
+    expect(off).not.toHaveProperty('dailyEnabled');
     expect(off.shareEnabled).toBe(false);
     expect(off.galleryEnabled).toBe(false);
     expect(off.keyboardSelection).toBe(false);

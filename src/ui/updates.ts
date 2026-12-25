@@ -1,3 +1,5 @@
+import { letVersionGo } from './own-version';
+
 /** The version this copy of the app was built as, stamped by vite.config.ts. */
 export const APP_VERSION: string = import.meta.env.VITE_APP_VERSION ?? 'dev';
 export const APP_BUILT_AT: string = import.meta.env.VITE_APP_BUILT_AT ?? '';
@@ -155,8 +157,14 @@ export async function installUpdate(
   timeoutMs = 20_000,
 ): Promise<void> {
   if (version) going({ version, tries: (going()?.tries ?? 0) + 1 });
-  if (!('serviceWorker' in navigator)) {
+  const leave = async () => {
+    // Past the browser's own copy of the page, which may be ten minutes old.
+    await atMost(fetch('./', { cache: 'reload' }).then((response) => response.text()), timeoutMs / 2);
+    await letVersionGo();
     reload();
+  };
+  if (!('serviceWorker' in navigator)) {
+    await leave();
     return;
   }
   let registration: ServiceWorkerRegistration | undefined;
@@ -166,7 +174,7 @@ export async function installUpdate(
     registration = undefined;
   }
   if (!registration) {
-    reload();
+    await leave();
     return;
   }
 
@@ -182,6 +190,7 @@ export async function installUpdate(
   }
   const worker = registration.active;
   if (worker) await refreshWorkerCache(worker, timeoutMs);
+  await letVersionGo();
   reload();
 }
 

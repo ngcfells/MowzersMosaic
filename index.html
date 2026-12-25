@@ -2,6 +2,32 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <meta name="app-version" content="__APP_VERSION__" />
+    <meta name="kept-versions" content="" />
+    <script>
+      // The device stays on the version it has until Check for updates, also where the browser could not save the game (iPhones
+      // stop that when the page is closed early). src/ui/own-version.ts notes the version; the site keeps the page of each.
+      (function () {
+        try {
+          var meta = function (name) { return document.querySelector('meta[name="' + name + '"]').content; };
+          var mine = meta('app-version');
+          var own = localStorage.getItem('mosaic-plus-version');
+          var old = /\/version-[^/]+\.html$/.test(location.pathname);
+          var rest = location.search + location.hash;
+          var saved = navigator.serviceWorker && navigator.serviceWorker.controller;
+          var go = '';
+          if (own && own !== mine && !saved) {
+            if (old) go = './';
+            else if (meta('kept-versions').split(' ').indexOf(own) >= 0) go = 'version-' + own + '.html';
+          }
+          // Once for each version, so that two pages can never send the player back and forth.
+          if (go && sessionStorage.getItem('mosaic-plus-sent') !== own + go) {
+            sessionStorage.setItem('mosaic-plus-sent', own + go);
+            location.replace(go + rest);
+          } else if (old) history.replaceState(null, '', './' + rest);
+        } catch (error) {}
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#f4efe4" />
     <meta name="application-name" content="Mowzer’s Mosaic" />
@@ -520,17 +546,6 @@
         <details class="settings-section" aria-labelledby="settings-extras-title">
           <summary><h3 id="settings-extras-title">Extras</h3></summary>
           <p class="section-copy">Choose what appears in the menu and on the win sheet. The game stays playable.</p>
-
-          <label class="switch-row" for="daily-toggle">
-            <span class="switch-copy">
-              <span class="switch-title">Daily mosaic</span>
-              <span class="switch-help">
-                Show today's board in the top bar and in Choose puzzle. It is built on this
-                device from today's date, so it works offline.
-              </span>
-            </span>
-            <input id="daily-toggle" type="checkbox" role="switch" />
-          </label>
 
           <label class="switch-row" for="stats-toggle">
             <span class="switch-copy">
@@ -1229,14 +1244,14 @@
             Settings changes what a tap does.
           </p>
         </section>
-        <section>
-          <h3>Mouse and trackpad</h3>
+        <details id="help-mouse" class="help-fold" open>
+          <summary><h3>Mouse and trackpad</h3></summary>
           <p>
             Click a square to fill it (click again for clear, then unknown), or right-click it to mark it clear (right-click again for filled, then unknown). Hold either button
             and drag to give the squares you pass the same mark. On a trackpad, a two-finger
             click is a right-click. The <strong>Board zoom</strong> buttons under the board make the squares bigger.
           </p>
-        </section>
+        </details>
         <section>
           <h3>Bookmark</h3>
           <p>
@@ -1282,14 +1297,7 @@
           </p>
         </section>
         <section>
-          <h3>Daily mosaic and sharing</h3>
-          <p>
-            <strong>Daily mosaic</strong> builds a 10 × 16 board from today's date. Open it
-            with the calendar button in the top bar, or from Choose puzzle. After you finish
-            it, the calendar gets a check mark and turns gray until midnight. You can still
-            open it again: the game asks first, then starts the same daily afresh. The
-            finished screen offers Play daily again, Choose puzzle and New puzzle.
-          </p>
+          <h3>Sharing</h3>
           <p>
             <strong>Share this puzzle</strong> in the menu (☰) shows the seed of your board, to copy and send.
             Paste a seed that someone sent you in the same place, or under <strong>Replay a seed</strong> in
@@ -1342,7 +1350,7 @@
             <strong>Keep screen on</strong> (on by default), <strong>Pause the timer</strong>, the bookmark icon, the
             win effect, the new puzzle animation, <strong>Keyboard block select</strong> and
             <strong>Prepare the next puzzle</strong>, which builds the
-            next board while you play. <strong>Extras</strong> turns the daily mosaic, the stats page,
+            next board while you play. <strong>Extras</strong> turns the stats page,
             sharing and saving finished mosaics on or off, and sets how many mosaics to keep. <strong>Accessibility</strong> has text size, pattern
             fills, tile marks, <strong>Describe animations</strong>, clue feedback and Reduce Motion/Animations.
           </p>

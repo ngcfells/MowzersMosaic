@@ -390,6 +390,10 @@ const SHUFFLE_EFFECTS: Record<
   'blossom-wind': { status: 'A wind full of cherry petals takes the tiles along…', drops: 0 },
   beans: { status: 'Handfuls of beans are hitting the board…', drops: 0 },
   party: { status: 'Party poppers are bursting over the board…', drops: 0 },
+  'sweet-year': { status: 'Honey is running over the apples, and the tiles lift away…', drops: 0 },
+  sharing: { status: 'Cats are bringing food to their neighbors, and the tiles follow…', drops: 0 },
+  garba: { status: 'Dancers are going by with their sticks, and the tiles follow…', drops: 0 },
+  songpyeon: { status: 'Rice cakes are popping up and tossing the tiles…', drops: 0 },
   pranks: { status: 'Somebody has a paper fish on their back, and the tiles follow…', drops: 0 },
   parting: { status: 'The sea is parting, and the tiles go with it…', drops: 0 },
   growing: { status: 'Seedlings are coming up all over the board…', drops: 0 },
@@ -505,6 +509,10 @@ const VARIANT_STATUS: Record<string, string> = {
   'lucia-lights:star-wands': 'Stars on wands are touching the tiles…',
   'blossom-wind:rolling-dango': 'A great stick of dumplings is rolling over the board…',
   'party:party-line': 'Cats in party hats are going by, blowing their horns…',
+  'sweet-year:honeybees': 'Honeybees are flying by, and the tiles follow…',
+  'sharing:star-tiles': 'Stars are opening on the board and lifting the tiles…',
+  'garba:lamp-pots': 'Lamp pots are lighting up and lifting the tiles…',
+  'songpyeon:hanbok': 'Cats are strolling by in hanbok, and the tiles follow…',
   'pranks:jack-in-the-box': 'Boxes are popping open and throwing the tiles…',
   'parting:to-the-table': 'The table is being laid, and the tiles follow…',
   'growing:bicycles': 'Cats are riding by on bicycles, and the tiles follow…',
@@ -542,7 +550,6 @@ const VARIANT_STATUS: Record<string, string> = {
 
 type FeatureToggleKey =
   | 'hintsEnabled'
-  | 'dailyEnabled'
   | 'shareEnabled'
   | 'galleryEnabled'
   | 'keyboardSelection'
@@ -550,7 +557,6 @@ type FeatureToggleKey =
 
 const FEATURE_TOGGLES: ReadonlyArray<{ id: string; key: FeatureToggleKey; label: string }> = [
   { id: 'hint-toggle', key: 'hintsEnabled', label: 'Hints' },
-  { id: 'daily-toggle', key: 'dailyEnabled', label: 'Daily mosaic' },
   { id: 'share-toggle', key: 'shareEnabled', label: 'Share puzzles' },
   { id: 'gallery-toggle', key: 'galleryEnabled', label: 'Save finished mosaics' },
   { id: 'keyboard-select-toggle', key: 'keyboardSelection', label: 'Keyboard block select' },
@@ -1384,8 +1390,9 @@ export class MosaicApp {
     this.scoresButton.addEventListener('click', () => this.openScores());
     this.statsButton.addEventListener('click', () => this.openStats());
     this.boardInfoButton.addEventListener('click', () => this.openBoardInfo());
-    // A phone has no keys to press: its keyboard help starts folded, and a tap opens it.
-    byId<HTMLDetailsElement>('help-keyboard').open = !window.matchMedia('(pointer: coarse)').matches;
+    // A phone has no mouse and no keys: the help for them starts folded there, and a tap opens it.
+    const byFinger = window.matchMedia('(pointer: coarse)').matches;
+    for (const id of ['help-mouse', 'help-keyboard']) byId<HTMLDetailsElement>(id).open = !byFinger;
     byId('help-button').addEventListener('click', () =>
       this.openDialog(this.helpDialog, '#help-title'),
     );
@@ -1929,8 +1936,6 @@ export class MosaicApp {
 
     this.hintButton.hidden = !settings.hintsEnabled;
     if (!settings.hintsEnabled) this.hideHint();
-    this.dailyButton.hidden = !settings.dailyEnabled;
-    this.dailyHeaderButton.hidden = !settings.dailyEnabled;
     this.shareButton.hidden = !settings.shareEnabled;
     if (!settings.shareEnabled && this.shareDialog.open) this.shareDialog.close();
     this.statsButton.hidden = !settings.statsEnabled;

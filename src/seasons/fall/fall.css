@@ -406,3 +406,173 @@
 .hammock {
   transform-origin: 130px 60px;
 }
+
+/* ---------- Rosh Hashanah (rosh-hashanah.ts) ---------- */
+
+.season-scene.is-rosh-dawn {
+  background: linear-gradient(#6f86b8, #f0b48c 55%, #ffe0a4);
+}
+
+.season-scene.is-rosh-water {
+  background: linear-gradient(#4a5a96, #b98aa6 45%, #f3b98a 62%);
+}
+
+.rosh-honey {
+  transform-origin: 35px 17px;
+}
+
+.rosh-wing {
+  transform-origin: 31px 19px;
+}
+
+.rosh-sun {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff8d8, #ffe08a 75%, #ffc65c);
+}
+
+.rosh-sunglow {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 244 200 / 0.85), transparent);
+}
+
+.rosh-hill {
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: linear-gradient(#c9a04e, #7f8a44);
+}
+
+.rosh-wave {
+  border: 3px solid #fffbe6;
+  border-radius: 50%;
+}
+
+.rosh-bank {
+  background: linear-gradient(#a8a04e, #7c7a3c);
+}
+
+.rosh-river {
+  background: linear-gradient(#d99a92, #5f7cae 35%, #35528a);
+}
+
+.rosh-ring {
+  border: 2px solid rgb(240 248 255 / 0.9);
+  border-radius: 50%;
+}
+
+.rosh-crumb {
+  z-index: 3;
+  border-radius: 45%;
+  background: #f3d7a0;
+  box-shadow: 0 0 0 1px #8a5a24;
+}
+
+.rosh-cat .season-fill {
+  transform-origin: 50% 100%;
+}
+
+/* ---------- Navratri (navratri.ts) ---------- */
+
+.season-scene.is-navratri-night {
+  background: linear-gradient(#2a1050, #6a1f6e 60%, #b0407a);
+}
+
+.season-scene.is-navratri-steps {
+  background: radial-gradient(circle at 50% 60%, #a8386a, #571a52 75%);
+}
+
+.garba-pot > svg {
+  position: relative;
+}
+
+.garba-shine {
+  position: absolute;
+  inset: -30%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 216 110 / 0.8), transparent);
+}
+
+.garba-wire svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.garba-bulb {
+  border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+  background: var(--night);
+  box-shadow: 0 0 9px 2px var(--night);
+}
+
+.garba-light {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--night), transparent);
+}
+
+.garba-stand {
+  border: 2px solid #3a1530;
+  border-radius: 6px 6px 0 0;
+  background: linear-gradient(#ffd23a 0 7%, #dc3440 7% 12%, #2f9a6a 12%);
+}
+
+.garba-dancer .season-fill {
+  transform-origin: 50% 100%;
+}
+
+.doll-step {
+  border: 2px solid #5a1a30;
+  border-bottom: 0;
+  background: linear-gradient(#ffd96a 0 5px, #c8283c 5px);
+}
+
+.doll-step.is-other {
+  background: linear-gradient(#ffd96a 0 5px, #e8e0f4 5px);
+}
+
+/* ---------- Chuseok (chuseok.ts) ---------- */
+
+.season-scene.is-chuseok-night {
+  background: linear-gradient(#18234e, #3f4a86 60%, #7a6a9a);
+}
+
+.season-scene.is-chuseok-evening {
+  background: linear-gradient(#35437c, #a8749a 55%, #f0ae86);
+}
+
+.season-words.is-chuseok {
+  z-index: 25;
+  color: #fff8e4;
+  background: #8a2436;
+}
+
+.chuseok-moon {
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 64% 34%, #f3dc9c 0 9%, transparent 10%),
+    radial-gradient(circle at 34% 60%, #f3dc9c 0 12%, transparent 13%),
+    radial-gradient(circle at 62% 70%, #f3dc9c 0 7%, transparent 8%),
+    #fff3c8;
+}
+
+.chuseok-field {
+  inset: auto 0 0;
+  background: linear-gradient(#5f7a4c, #3a5638);
+}
+
+.chuseok-yard {
+  inset: auto 0 0;
+  background: linear-gradient(#c8a878, #a48456);
+}
+
+.chuseok-tree {
+  transform-origin: 50% 100%;
+}
+
+.chuseok-dancer .season-fill,
+.chuseok-cat .season-fill {
+  transform-origin: 50% 100%;
+}
+
+.chuseok-table,
+.chuseok-cake {
+  z-index: 2;
+}
