@@ -7,6 +7,10 @@ import { planReefSleigh, playReefHoliday, playReefScene } from '../../ui/reef';
 import { ready } from '../../ui/scene-list';
 import { viewOf } from '../../ui/celebrations';
 import type { SeasonPiece } from '../load';
+import { planCrackers, playBoxingSea, playCrackers, playFort, playLeftovers } from './boxing-day';
+import { BOXING_DAY } from './boxing-day-pack';
+import { planStarRoad, playReyesSea, playRoad, playShoes, playStarRoad } from './tres-reyes';
+import { TRES_REYES } from './tres-reyes-pack';
 import { planParty, playClock, playDrop, playFirstNightSea, playParty } from './new-year';
 import { NEW_YEAR } from './new-year-pack';
 import { planBeans, playBeans, playChase, playRolls, playSetsubunSea } from './setsubun';
@@ -34,8 +38,10 @@ import { YULE } from './yule-pack';
 import { playSeaLog, playSunReturns } from './yule-wins';
 
 const winter: SeasonPiece = {
-  packs: [WINTER, LUCIA, CHRISTMAS, HANUKKAH, KWANZAA, YULE, NEW_YEAR, SETSUBUN, CHINESE_NEW_YEAR, LANTERN_FESTIVAL],
+  packs: [WINTER, LUCIA, CHRISTMAS, BOXING_DAY, HANUKKAH, KWANZAA, YULE, NEW_YEAR, TRES_REYES, SETSUBUN, CHINESE_NEW_YEAR, LANTERN_FESTIVAL],
   scenes: {
+    'star-road': (context) => ready(context, planStarRoad(context.stage, Math.random, context.variants.shuffle('star-road')), playStarRoad),
+    crackers: (context) => ready(context, planCrackers(context.stage, Math.random, context.variants.shuffle('crackers')), playCrackers),
     party: (context) => ready(context, planParty(context.stage, Math.random, context.variants.shuffle('party')), playParty),
     beans: (context) => ready(context, planBeans(context.stage, Math.random, context.variants.shuffle('beans')), playBeans),
     'lucia-lights': (context) => ready(context, planLucia(context.stage, Math.random, context.variants.shuffle('lucia-lights')), playLucia),
@@ -60,6 +66,8 @@ const winter: SeasonPiece = {
       ready(context, planDrumScene(context.stage, Math.random, context.variants.shuffle('drums')), playDrumScene),
   },
   wins: {
+    'tres-reyes': (ctx, variant) => ({ 'kings-road': playRoad, shoes: playShoes, 'under-the-sea': playReyesSea })[variant](ctx),
+    'boxing-day': (ctx, variant) => ({ 'box-fort': playFort, leftovers: playLeftovers, 'under-the-sea': playBoxingSea })[variant](ctx),
     'new-year': (ctx, variant) => ({ 'ball-drop': playDrop, 'twelve-o-clock': playClock, 'under-the-sea': playFirstNightSea })[variant](ctx),
     setsubun: (ctx, variant) => ({ 'ogres-out': playChase, 'lucky-rolls': playRolls, 'under-the-sea': playSetsubunSea })[variant](ctx),
     lucia: (ctx, variant) => ({ crown: playCrown, 'saffron-buns': playBuns, 'under-the-sea': playLuciaSea })[variant](ctx),

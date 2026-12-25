@@ -1,6 +1,13 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
-## Latest on 2026-12-25: every win is a bigger show (owner)
+## Latest on 2026-12-25: Día de los Tres Reyes and Boxing Day, the last two of the sixteen
+
+- `tres-reyes.ts` and `boxing-day.ts` in `src/seasons/winter-2026/`, eight pictures each; tour #413 to #422: `star-road`, `tres-reyes`, `crackers`,
+  `boxing-day`; `tests/winter-days.test.ts`. No music of their own: the standard tracks play.
+- Tres Reyes is a holiday of faith: calm, no joke, no greeting in words. The three are cats in crowns, as in the parades; no child, no stable.
+- Boxing Day says "Happy Boxing Day!". Its new puzzle is crackers, not cats in boxes: that is Cat Day's (`boxes`).
+
+## Also on 2026-12-25: every win is a bigger show (owner)
 
 - "More pizzaz... on the same level as the new puzzle animations or more", and a little longer. All in `src/ui/win-show.ts`:
   - **Opening** (`OPENING_MS`, before the win sheet opens): the tiles leap and flip in a wave from the last square played. Boards
@@ -12,6 +19,7 @@
   and slow lights, no bang, no jump. `still` is for Memorial Day and Veterans Day: only light. Sea variants get bubbles, pearls and
   fish by themselves. Which holidays are quiet was Claude's choice; the owner has been told.
 - Reduced motion and "no win effect" skip it all, as before.
+
 ## Also on 2026-12-25: the blur at the top of the iPhone app (owner's screenshots, iOS 27.3.1)
 
 - **Cause:** from iOS 26, a Home Screen app gets a blur over its top that reaches about 30 px below the clock's bar (WebKit bugs
@@ -21,7 +29,6 @@
   where the blur ends. Only with the class `ios-app` (`src/ui/ios-app.ts`), upright, on Safari 26 or later.
 - **Not seen on a device by us.** If the owner says that the blur is gone, the 32 px can shrink to about 12 and the board gets the rest.
 - "Daily" lost the end of its y: the slanted letter leans out of a box that cuts. And no "clues…" any more: that count takes no dots.
-## Also on 2026-12-25: the daily is a choice like the others (owner)
 
 ## Also on 2026-12-25: the daily is a choice like the others (owner)
 
@@ -87,9 +94,9 @@
   of the cars come and go once a second, for eyes that cannot bear flashes; keep them slow.
 - **No music of their own:** the standard tracks play. A quiet piece for Memorial Day and Veterans Day needs the owner's ear first.
 
-## To build: two more of the sixteen holidays (owner, 2026-12-25)
+## The sixteen holidays, all built (owner, 2026-12-25)
 
-- **Built:** Memorial Day, Veterans Day, First Responders Day, Mother’s Day, Father’s Day, Labor Day, April Fools, Passover, Earth Day, Vesak, Rosh Hashanah, Eid al-Adha, Navratri, Chuseok (above). Live: `efd6b2e` has the first ten (up to Vesak).
+- **Built:** Memorial Day, Veterans Day, First Responders Day, Mother’s Day, Father’s Day, Labor Day, April Fools, Passover, Earth Day, Vesak, Rosh Hashanah, Eid al-Adha, Navratri, Chuseok, Día de los Tres Reyes, Boxing Day (above). Live: `6f4821f` has all up to Chuseok; the last two and the bigger wins come next.
 
 - **Winter:** Boxing Day, Día de los Tres Reyes. **Spring:** Passover, April Fools, Earth Day, Vesak, Mother’s Day, Memorial Day. **Summer:** Father’s Day.
   **Fall:** Labor Day, Rosh Hashanah, Chuseok, Navratri, First Responders Day (October 28), Veterans Day. **No season:** Eid al-Adha.

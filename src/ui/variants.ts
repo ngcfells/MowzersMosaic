@@ -103,6 +103,10 @@ export const SHUFFLE_VARIANTS = {
   beans: ['bean-throw', 'ogre-run'],
   /** New Year’s. */
   party: ['poppers', 'party-line'],
+  /** Día de los Tres Reyes. */
+  'star-road': ['camels', 'guiding-stars'],
+  /** Boxing Day. */
+  crackers: ['crackers', 'sled-run'],
   /** Rosh Hashanah. */
   'sweet-year': ['apples', 'honeybees'],
   /** Eid al-Adha. */
@@ -227,6 +231,9 @@ export const WIN_VARIANTS = {
   setsubun: ['ogres-out', 'lucky-rolls', 'under-the-sea'],
   /** New Year’s. */
   'new-year': ['ball-drop', 'twelve-o-clock', 'under-the-sea'],
+  /** Día de los Tres Reyes and Boxing Day. */
+  'tres-reyes': ['kings-road', 'shoes', 'under-the-sea'],
+  'boxing-day': ['box-fort', 'leftovers', 'under-the-sea'],
   /** Rosh Hashanah, Eid al-Adha, Navratri and Chuseok. */
   'rosh-hashanah': ['shofar', 'by-the-water', 'under-the-sea'],
   'eid-al-adha': ['shared-table', 'white-tents', 'under-the-sea'],

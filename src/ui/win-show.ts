@@ -111,6 +111,8 @@ export const WIN_SHOWS: Record<RandomWinEffect | 'reveal' | SeasonWin, WinShow> 
   hanami: { shapes: ['petal', 'flower'], colors: ['#ffc4dc', '#ffffff', '#ff9fc6'] },
   setsubun: { shapes: ['dot', 'flower', 'star'], colors: ['#f2c879', '#e5404f', '#ffffff', '#5aa2ff'], sounds: ['drum-low'] },
   'new-year': { shapes: ['star', 'paper', 'spark'], colors: ['#ffd86b', '#ffffff', '#c7d2e8', '#ff9fc6'], fire: true, sounds: ['trumpet'] },
+  'tres-reyes': { calm: true, shapes: ['spark', 'star'], colors: ['#ffe27a', '#fff7dc', '#d9c2f4'] },
+  'boxing-day': { shapes: ['paper', 'star', 'dot'], colors: ['#d8374a', '#3f9a62', '#2f7fbf', '#f0b429', '#ffffff'], sounds: ['pop'] },
   'rosh-hashanah': { calm: true, shapes: ['spark', 'dot'], colors: ['#ffd77a', '#fff4d0', '#ffbf5a'] },
   'eid-al-adha': { calm: true, shapes: ['spark', 'star'], colors: ['#ffe39a', '#fff7dc', '#bfe6d2'] },
   navratri: { calm: true, shapes: ['spark', 'petal'], colors: ['#ffcf5e', '#ff9ac0', '#fff0c0'] },

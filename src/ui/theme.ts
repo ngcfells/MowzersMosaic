@@ -749,6 +749,30 @@ export const CHUSEOK_THEME: Theme = {
   numberColor: '#ffffff',
 };
 
+/** Día de los Tres Reyes: a purple night and the gold of a crown. */
+export const TRES_REYES_THEME: Theme = {
+  page: '#f5effb',
+  board: '#7560ac',
+  filled: '#1a1033',
+  clear: '#fffdf5',
+  grid: '#f5effb',
+  accent: '#7d5206',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Boxing Day: cardboard, and a green ribbon. */
+export const BOXING_DAY_THEME: Theme = {
+  page: '#f8f0e2',
+  board: '#a5774a',
+  filled: '#2c190d',
+  clear: '#fffdf8',
+  grid: '#f8f0e2',
+  accent: '#1f6a48',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
 /** April Fools: a jester’s colors. */
 export const APRIL_THEME: Theme = {
   page: '#fff6dc',

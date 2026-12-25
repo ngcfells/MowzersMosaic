@@ -18,7 +18,7 @@ describe('the wins of the seasons', () => {
   });
 
   it('greet nobody with the name of a holiday of faith', () => {
-    const names = /(Hanukkah|Kwanzaa|Galungan|Ramadan|Eid|Easter|Lucia’s Day|Diwali|Obon|Loy Krathong|Songkran|Yule|Holi|Nowruz|Passover|Pesach|Seder|Vesak|Wesak|Rosh Hashanah|Shana Tova|Navratri|Eid al-Adha)( Mubarak| Hai)?!|A peaceful|D[ií]a de los Muertos'|Ogres out/;
+    const names = /(Hanukkah|Kwanzaa|Galungan|Ramadan|Eid|Easter|Lucia’s Day|Diwali|Obon|Loy Krathong|Songkran|Yule|Holi|Nowruz|Passover|Pesach|Seder|Vesak|Wesak|Rosh Hashanah|Shana Tova|Navratri|Eid al-Adha|Tres Reyes|Epiphany)( Mubarak| Hai)?!|A peaceful|D[ií]a de los Muertos'|Ogres out/;
     // The pictures' own names are in the packs.
     for (const { name, text } of SOURCES) if (!name.endsWith('-pack.ts')) for (const line of text.split('\n')) if (/GREETING =|greeting:|showWords\(/.test(line)) expect(line, name).not.toMatch(names);
   });

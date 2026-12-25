@@ -146,6 +146,9 @@ and the Buddha is not drawn. April Fools: harmless jokes only. No music of their
 **Rosh Hashanah, Navratri, Chuseok** (Fall) and **Eid al-Adha** (no season) (owner, 2026-12-25, four more of sixteen). The first two and Eid al-Adha:
 calm, no joke, no words; no goddess is drawn, no animal is led or offered. No music of their own.
 
+**Día de los Tres Reyes** and **Boxing Day** (Winter) (owner, 2026-12-25, the last two of sixteen). The first is a holiday of faith: calm, no joke,
+no words. No music of their own.
+
 **Two or three more holidays of no season**, so that Ramadan and Eid does not stand alone in its row (picked, call): **Galungan** (Bali, every
 210 days, so it moves through the whole year too), **Friday the 13th** (lucky here: thirteen black cats) and **Birthday** (another day for
 everybody). Holidays that only shift within a season, like Easter, Diwali or Rosh Hashanah, stay with that season.
