@@ -27,7 +27,8 @@
   and taller than 10 px. Found by others on devices: <https://github.com/rexdotsh/ios-pwa-top-blur>.
 - **Fix:** `.top-strip` is that box, and `--safe-top` (use it, not `env(safe-area-inset-top)`) moves the page 32 px down, below
   where the blur ends. Only with the class `ios-app` (`src/ui/ios-app.ts`), upright, on Safari 26 or later.
-- **Not seen on a device by us.** If the owner says that the blur is gone, the 32 px can shrink to about 12 and the board gets the rest.
+- The owner saw on their iPhone that the blur is gone (2026-12-25), so the 32 px became 12 and the board got the rest. **If the blur comes back**, the
+  strip alone does not keep it away: put the 32 px back in `--safe-top` (`src/styles.css`).
 - "Daily" lost the end of its y: the slanted letter leans out of a box that cuts. And no "clues…" any more: that count takes no dots.
 
 ## Also on 2026-12-25: the daily is a choice like the others (owner)

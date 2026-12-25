@@ -65,7 +65,7 @@ body::before {
  * clock's bar (WebKit bugs 301994 and 329103). Two things against it (ios-app.ts sets the class):
  * - .top-strip, a solid box fixed to the top edge over the whole width and taller than 10 px: where WebKit finds one it
  *   paints the clock's bar in its color and leaves the blur out. Not hidden, not clear, and no backdrop-filter, or it does not count.
- * - the page starts below where the blur ends, for when it stays all the same.
+ * - the page starts a little below the bar. It was 32 px, where the blur ends; the owner saw no blur, so 12 will do.
  * anchor-name came to Safari in 26, as the blur did. Lying down, an iPhone has no clock and no blur.
  */
 .top-strip {
@@ -83,7 +83,7 @@ body::before {
 @supports (anchor-name: --top) {
   @media (orientation: portrait) {
     html.ios-app {
-      --safe-top: calc(env(safe-area-inset-top, 0px) + 32px);
+      --safe-top: calc(env(safe-area-inset-top, 0px) + 12px);
     }
 
     html.ios-app .top-strip {
