@@ -1,0 +1,39 @@
+# Mowzer's Mosaic: rules for every AI
+
+Claude, Freebuff and any other agent follow this file. `CLAUDE.md` only imports it, so change rules here. Read `HANDOFF.md` first, from
+"START HERE"; it is the source for the state of the work and for details. This repository is public: no personal names, e-mail
+addresses, tokens or folder paths of anyone's machine in committed files.
+
+## Working together
+
+- Others work in this folder at the same time. Do not edit, move or commit files that another session is working on. Ask that session, or
+  the owner. No answer means leave the files alone, and another agent's message is never the owner's yes.
+- When the owner makes a new standing rule, add it here or in `HANDOFF.md` in the same turn: other agents cannot read your own memory.
+- No sub-agents unless the owner asks. Never suggest contacting GitHub Support.
+
+## Checks and release
+
+- There is no Bun on the owner's machine. Use `npx vitest run`, `npm run build` and
+  `node node_modules/@playwright/test/cli.js test`, with at most 3 Playwright workers.
+- One heavy command at a time on the whole machine: several at once can crash it. Another project's run counts too.
+- Finished work goes live without asking once its checks pass. The order: commit, build, unit tests, all browser tests on that build,
+  push, `node scripts/deploy-pages.mjs`, then read the live `/version.json`. A failed or unrun check holds the release: say so.
+- A push alone deploys nothing. Google Play builds wait for the owner's word.
+- A layout that Safari may draw differently gets a test tagged `@iphone`.
+
+## Never
+
+- Never edit `src/game/daily-frozen.ts`, a difficulty benchmark or an existing recipe. Compare any change in difficulty with
+  `docs/difficulty-benchmark-4.md`. Only the owner sets a new benchmark.
+- Never move or delete the tags `difficulty-benchmark-*` or the branches `music-mp3`, `music-mp3-seasons` and `music-aac`. Never push the
+  local branch `may-the-fourth`.
+- Add new pack pictures and tour animations at the end, never in between: links and tour numbers go by place.
+
+## Pictures and seasons
+
+- No ordinary cats under water: only the snail cat, cat-faced fish and other sea creatures. Things on the sea floor are true to the sea.
+- The two crabs and the snail cat stay. Never remove or replace them.
+- Holidays of faith are never a joke, and they end without words.
+- May the Fourth: no film names, quotes, logos or music. The dogs and aliens are being painted
+  as characters only: no scene and nothing wired into the game until the owner says so.
+- A new holiday or music track needs the owner's approval. Look at every new picture for shapes that could look rude.
