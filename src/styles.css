@@ -3783,8 +3783,11 @@ html .board .cell.paw-waits.paw-waits .cell-clue {
 }
 
 @media (max-width: 560px) {
+  /* A grid, not a flex column: Safari counts words that scroll as no height at all in a flex column's
+     max-content (the panel's max-height in layout.css), so only the buttons were left. */
   .hint-panel {
-    flex-direction: column;
+    display: grid;
+    grid-template: minmax(0, auto) auto / minmax(0, 1fr);
   }
 
   .hint-actions {

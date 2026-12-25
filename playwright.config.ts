@@ -47,6 +47,17 @@ export default defineConfig({
         deviceScaleFactor: 1,
       },
     },
+    {
+      // The engine of every iPhone browser, for the tests tagged @iphone: it lays some things out differently.
+      name: 'iphone',
+      testMatch: '**/features.spec.ts',
+      grep: /@iphone/,
+      use: {
+        ...devices['iPhone 15'],
+        viewport: { width: 393, height: 852 },
+        deviceScaleFactor: 1,
+      },
+    },
   ],
   webServer: {
     command: 'bun run build && bun run preview',

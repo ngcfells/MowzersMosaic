@@ -1,5 +1,13 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
+## Latest on 2026-12-24: hints without words on iPhones (player's screenshots, iOS 27.3.1, home-screen app)
+
+- The hint panel showed only its buttons on phones with Safari's engine. In a flex column WebKit counts words that scroll as
+  no height at all in `max-content`, which is the panel's `max-height`. Up to 560 px the panel is a grid now (`styles.css`). A
+  percentage in place of `max-content` is wrong: it counts the toolbar too, so a hint takes more than its half.
+- All browser tests ran in Chromium only, so none could see it. New Playwright project `iphone` (WebKit, 393 x 852) runs the
+  features tests tagged `@iphone`. Tag any test of a layout that Safari may draw differently.
+
 ## START HERE: parked on 2026-12-24 about 13:00 (the machine is shut down for the Christmas drive; nothing is half done)
 
 Released on 2026-12-24: black cat faces, ten recorded cat sounds, clear limbs, painted hats of the sea folk, beans from off the page

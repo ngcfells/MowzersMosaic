@@ -737,7 +737,7 @@ test('a hint uses a what-if step when no block alone proves a square', async ({ 
   expect(after.clues).toEqual(before.clues);
 });
 
-test('a long hint takes no more than half of the room, and scrolls', { tag: '@phone' }, async ({ page }) => {
+test('a long hint takes no more than half of the room, and scrolls', { tag: ['@phone', '@iphone'] }, async ({ page }) => {
   await openGame(page);
   await page.locator('#hint-button').click();
   await expect(page.locator('#hint-panel')).toBeVisible();
@@ -749,6 +749,7 @@ test('a long hint takes no more than half of the room, and scrolls', { tag: '@ph
         hint: box('#hint-panel').height,
         board: box('.game-card').height,
         buttons: box('#hint-close-button').bottom <= box('#hint-panel').bottom && box('#hint-close-button').height > 20,
+        words: copy.clientHeight,
         scrolls: copy.scrollHeight > copy.clientHeight + 1,
         more: copy.classList.contains('has-more'),
         reach: copy.tabIndex,
@@ -758,6 +759,8 @@ test('a long hint takes no more than half of the room, and scrolls', { tag: '@ph
   // A short one takes only what it needs.
   const short = await measure();
   expect(short.hint).toBeLessThanOrEqual(short.board);
+  // Safari once gave the words no height at all, and only the buttons were left.
+  expect(short.words).toBeGreaterThan(40);
   expect(short.scrolls).toBe(false);
   // A long one stops at half, keeps its buttons in sight and scrolls.
   await page.setViewportSize({ width: 360, height: 640 });
@@ -767,6 +770,7 @@ test('a long hint takes no more than half of the room, and scrolls', { tag: '@ph
   await page.locator('#hint-copy').evaluate((copy) => copy.dispatchEvent(new Event('scroll')));
   await page.waitForTimeout(200);
   const long = await measure();
+  expect(long.words).toBeGreaterThan(40);
   expect(long.scrolls).toBe(true);
   expect(long.more).toBe(true);
   expect(long.reach).toBe(0);
