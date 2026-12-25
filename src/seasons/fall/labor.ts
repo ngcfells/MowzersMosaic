@@ -80,8 +80,7 @@ export function playWork(layer: HTMLElement, plan: WorkPlan, stage: SceneStage, 
       const spark = fixedBox('season-spot labor-spark', x, y, wide * 0.1, wide * 0.1);
       layer.append(spark);
       const turn = lerp(-2.9, -0.3, bit / 4) + index * 0.1;
-      animate(spark, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translate(${(Math.cos(turn) * wide * 0.8).toFixed(1)}px, ${(Math.sin(turn) * wide * 0.8).toFixed(1)}px) scale(0.4)` }], at + SWING_MS, 480, 'ease-out');
-      animate(spark, [{ visibility: 'hidden' }, { visibility: 'visible' }], at + SWING_MS - 1, 1);
+      animate(spark, [{ opacity: 0, transform: 'none' }, { opacity: 1, transform: 'none', offset: 0.03 }, { opacity: 0, transform: `translate(${(Math.cos(turn) * wide * 0.8).toFixed(1)}px, ${(Math.sin(turn) * wide * 0.8).toFixed(1)}px) scale(0.4)` }], at + SWING_MS, 480, 'ease-out');
     }
   }
   for (const [turn, pass] of plan.passes.entries()) {
