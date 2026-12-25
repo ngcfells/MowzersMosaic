@@ -1377,9 +1377,51 @@ dialog[open] {
   gap: 10px;
 }
 
-.developer-code-row input[type='text'] {
+.developer-code-field {
+  position: relative;
+  display: inline-flex;
+}
+
+/* The code never shows: a password field with its own dots made clear, and a # for each character over it. Phones show
+   the last character of a password for a moment, and that is clear too. */
+.developer-code-field input,
+.developer-hashes {
+  box-sizing: border-box;
   width: 6.5rem;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  font: 700 1.1rem/1.4 Consolas, Menlo, 'Roboto Mono', monospace;
   letter-spacing: 0.2em;
+}
+
+.developer-code-field input {
+  background: var(--page);
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: var(--ink);
+}
+
+.developer-code-field input::selection {
+  background: transparent;
+}
+
+.developer-hashes {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  border-color: transparent;
+  color: var(--ink);
+  pointer-events: none;
+}
+
+/* High contrast draws the dots of the field in its own color: they do the hiding there. */
+@media (forced-colors: active) {
+  .developer-hashes {
+    display: none;
+  }
 }
 
 /* The update result stands out: green for the latest build, amber while downloading. */
@@ -2191,6 +2233,31 @@ input[type='color']::-moz-color-swatch {
 .choice-option:has(input:disabled) {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+/* The side of Choose puzzle that is not picked, the daily or a size with a difficulty: gray, and
+   still open to a press. Color and not opacity, so the words stay readable. */
+.choice-option.is-set-aside,
+.is-set-aside .choice-option {
+  border-color: color-mix(in srgb, var(--line) 70%, transparent);
+  background: transparent;
+}
+
+.choice-option.is-set-aside :is(.choice-name, .choice-meta, .daily-card-date),
+.choice-group.is-set-aside :is(legend, .choice-name, .choice-meta) {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.choice-option.is-set-aside input[type='radio'],
+.is-set-aside .choice-option input[type='radio'] {
+  opacity: 0.5;
+}
+
+/* The hover wash is darker than the card, so the softer ink steps up to stay readable. */
+.choice-option.is-set-aside:hover :is(.choice-name, .choice-meta, .daily-card-date),
+.is-set-aside .choice-option:hover :is(.choice-name, .choice-meta) {
+  color: var(--ink);
 }
 
 .choice-option input[type='radio'] {
@@ -3468,39 +3535,9 @@ html .board .cell.paw-waits.paw-waits .cell-clue {
   transition: none;
 }
 
+/* The dialog scrolls when it is full: this card is not to be squeezed to make room. */
 .daily-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  width: 100%;
-  padding: 14px;
-  border: 2px solid color-mix(in srgb, var(--ink-soft) 40%, transparent);
-  border-radius: 14px;
-  background: var(--page);
-  color: var(--ink);
-  text-align: left;
-}
-
-.daily-card:hover {
-  background: var(--wash);
-}
-
-.daily-card[aria-current='true']::after {
-  content: '✓';
-  position: absolute;
-  top: 12px;
-  right: 14px;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--button-ink);
-  font-size: 1rem;
-  font-weight: 900;
-  line-height: 1;
+  flex: none;
 }
 
 .daily-card-top {
@@ -3508,26 +3545,11 @@ html .board .cell.paw-waits.paw-waits .cell-clue {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0 10px;
-  padding-right: 30px;
-}
-
-.daily-card-name {
-  font-size: 1.1rem;
-  font-weight: 700;
 }
 
 .daily-card-date {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-}
-
-.daily-card-help {
-  color: var(--ink-soft);
-}
-
-/* The hover wash is darker than the card, so the softer ink needs to step up to stay readable. */
-.daily-card:hover .daily-card-help {
-  color: var(--ink);
 }
 
 .text-input {
@@ -3962,19 +3984,6 @@ html .board .cell.paw-waits.paw-waits .cell-clue {
 
   .settings-section > * + * {
     margin-top: 10px;
-  }
-
-  .daily-card {
-    margin-bottom: 0;
-    padding: 10px 12px;
-  }
-
-  .daily-card-name {
-    font-size: 1rem;
-  }
-
-  .daily-card-date {
-    font-size: 0.95rem;
   }
 
   .choice-grid {

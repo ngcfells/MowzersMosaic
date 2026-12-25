@@ -1,6 +1,17 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
-## Latest on 2026-12-25: the daily mosaic is always there (owner)
+## Latest on 2026-12-25: the daily is a choice like the others (owner)
+
+- Choose puzzle: `#daily-choice` is a radio button in a `.choice-option` card. Picking it grays Size and Difficulty
+  (`.is-set-aside`), picking one of those grays the daily, and only **Start puzzle** starts a board. One button is on
+  at a time; a press on a gray one picks that side again. The gray is a color and not opacity, so the words keep their
+  contrast. The dialog opens on the daily while a daily is in play. The calendar button in the top bar still opens the
+  daily by itself.
+- **Developer View's code shows as hashes** (owner): a password field with clear text, and `#developer-hashes` over it.
+- Browser checks on another port than 4173 need their own copy of `tests/storage-state.json` with that port in it, or
+  the welcome screen covers the board and every press times out.
+
+## Also on 2026-12-25: the daily mosaic is always there (owner)
 
 - No switch for it in Settings any more (`dailyEnabled` is gone; an old saved one is ignored), and no text about it in How to play.
 
@@ -72,7 +83,7 @@
   Oktoberfest, Canada Day, Bastille Day.
 - New music only after the owner has heard it. Every picture is judged by its shape alone before it goes in: drawn large, without its name, looking at the
   filled shape AND at the empty shape inside it (owner, 2026-12-25: one looked rude). Out for that reason: an upright rounded column in an opening, a rounded head
-  on a stem, an oval with a slit, a circle with a dot, two rounds above one, anything like a pair of legs.
+  on a stem, an oval with a slit, a circle with a dot, two rounds above one, anything like a pair of legs. All packs were gone through this way on 2026-12-25; fifteen pictures were redrawn or replaced.
 
 ## Latest on 2026-12-25: three more holidays of no season (owner: "get two or three others in there, so we are not segregating those")
 
@@ -544,9 +555,10 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 
 ## Latest on 2026-12-22: Developer View (owner)
 
-- Settings, About and updates, under Check for updates: a "Developer View" box that asks for a four-digit code (2018).
+- Settings, About and updates, under Check for updates: a "Developer View" box that asks for a four-digit code.
   Kept in `mosaic-plus-developer-view-v1`; off again needs no code. All in `src/ui/developer-view.ts`; the owner will add
-  more to it: ask `this.developerView.isOn()` in app.ts. The code is in the page, so it is a latch, not a lock.
+  more to it: ask `this.developerView.isOn()` in app.ts. The page holds only a scrambled form of the code
+  (`DEVELOPER_HASH`; never write the code itself in this repo), but four digits can be tried out: a latch, not a lock.
 - So far it moves the animation tour onto the corner icon (About for everyone else) and shows every pack picture with
   its name. Solved counts stay the player's own.
 - **Google Play:** keep the row visible. Hiding it behind taps on the version was looked at and dropped: the Deceptive
@@ -771,8 +783,9 @@ First reported 2026-12-19; again 2026-12-20, after the update from `14c585b` to 
    ask which phone it is first; removing the app can delete its saves.
 3. **Google Play approval**, expected a few days after 2026-12-19. Android packaging is on hold until then (see Android below).
 
-The bookmark dialog (Set Bookmark, Go to Bookmark, Cancel) was asked for again from a screenshot of an older version; it has been
-in since `42ed7f1`, so nothing was changed.
+**The bookmark button** (owner, 2026-12-25): with none set it asks Start Over or Set Bookmark; once set, Start Over, Go to Bookmark or Set New
+Bookmark. Start Over is the same reset as Restart this puzzle (marks, undo, clock, hints, bookmark) and asks "Are you sure?" first. A new board has no
+bookmark; the one that earlier versions put on every empty board is read as none.
 
 **Screenshots from an older version:** a normal open keeps the saved version until Check for updates, so the owner may report things
 already fixed. Compare the screenshot with the release (the bookmark's size is a quick sign) before changing anything.

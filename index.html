@@ -275,7 +275,7 @@
               <span class="icon-slot bookmark-icon" data-icon="star" aria-hidden="true"></span>
               <span class="sr-only">Bookmark</span>
             </button>
-            <span id="bookmark-state" class="sr-only">On your bookmark.</span>
+            <span id="bookmark-state" class="sr-only">No bookmark yet.</span>
             <button id="redo-button" class="tool-button" type="button" aria-label="Redo" disabled>
               <svg class="history-arrow is-redo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 4.5 4.5 9.5l5 5M5 9.5h8.5c3.6 0 6 2.3 6 5.2s-2.4 4.8-5.6 4.8H9.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tool-text"> Redo</span>
             </button>
@@ -462,7 +462,7 @@
             </select>
             <p id="bookmark-icon-help" class="field-help">
               The icon between Undo and Redo. Its color shows where you are: the accent color
-              on the bookmark, your theme text color past it, and amber before it.
+              on the bookmark, your theme text color past it, and gray before it.
             </p>
           </div>
 
@@ -880,15 +880,18 @@
             <form id="developer-form" class="developer-form" novalidate hidden>
               <label for="developer-code">Enter the four-digit code</label>
               <div class="developer-code-row">
-                <input
-                  id="developer-code"
-                  type="text"
-                  inputmode="numeric"
-                  maxlength="4"
-                  autocomplete="off"
-                  enterkeyhint="done"
-                  aria-describedby="developer-status"
-                />
+                <span class="developer-code-field">
+                  <input
+                    id="developer-code"
+                    type="password"
+                    inputmode="numeric"
+                    maxlength="4"
+                    autocomplete="off"
+                    enterkeyhint="done"
+                    aria-describedby="developer-status"
+                  />
+                  <span id="developer-hashes" class="developer-hashes" aria-hidden="true"></span>
+                </span>
                 <button class="button secondary small" type="submit">Turn on</button>
               </div>
             </form>
@@ -1049,8 +1052,9 @@
         <p id="bookmark-text" class="section-copy"></p>
       </div>
       <div class="dialog-actions bookmark-actions">
+        <button id="bookmark-restart" class="button secondary" type="button">Start Over</button>
+        <button id="bookmark-go" class="button primary" type="button" hidden>Go to Bookmark</button>
         <button id="bookmark-set" class="button secondary" type="button">Set Bookmark</button>
-        <button id="bookmark-go" class="button primary" type="button">Go to Bookmark</button>
         <button class="button secondary" type="button" data-close="bookmark-dialog">Cancel</button>
       </div>
     </dialog>
@@ -1065,7 +1069,7 @@
         <div>
           <h2 id="difficulty-title">Choose puzzle</h2>
           <p id="difficulty-description" class="dialog-subtitle">
-            Pick a size and a difficulty, then start.
+            Pick the daily, or a size and a difficulty, then start.
           </p>
         </div>
         <button class="icon-button close-button" type="button" data-close="difficulty-dialog" aria-label="Close Choose puzzle">
@@ -1074,17 +1078,18 @@
       </div>
 
       <div class="dialog-body">
-        <button id="daily-puzzle-button" class="daily-card" type="button">
-          <span class="daily-card-top">
-            <span class="daily-card-name">Daily mosaic</span>
-            <span id="daily-date" class="daily-card-date"></span>
+        <label id="daily-card" class="choice-option daily-card" for="daily-choice">
+          <input id="daily-choice" type="radio" name="daily-choice" />
+          <span class="choice-text">
+            <span class="daily-card-top">
+              <span class="choice-name">Daily mosaic</span>
+              <span id="daily-date" class="daily-card-date"></span>
+            </span>
+            <span class="choice-meta daily-card-help">Today’s board, the same for everyone.</span>
           </span>
-          <span class="daily-card-help">
-            Today's 10 × 16 board for everyone. Starts right away.
-          </span>
-        </button>
+        </label>
 
-        <fieldset class="choice-group" aria-describedby="size-help">
+        <fieldset id="size-field" class="choice-group" aria-describedby="size-help">
           <legend>Size</legend>
           <p id="size-help" class="choice-help">How big the board is.</p>
           <div id="difficulty-preset-list" class="choice-grid"></div>
@@ -1121,7 +1126,7 @@
           </div>
         </fieldset>
 
-        <fieldset class="choice-group" aria-describedby="taf-level-help">
+        <fieldset id="level-field" class="choice-group" aria-describedby="taf-level-help">
           <legend>Difficulty</legend>
           <p id="taf-level-help" class="choice-help">
             How hard it is to solve, at any size.
@@ -1255,12 +1260,13 @@
         <section>
           <h3>Bookmark</h3>
           <p>
-            The icon between Undo and Redo saves one spot in your game. It starts on the empty
-            board and starts as a ribbon; Settings can change it to a star or a flag. While you
-            play it changes color: the accent color when you are on the bookmark, your theme
-            text color when you have played past it, and amber when you have undone back before
-            it. Press it to choose <strong>Set Bookmark</strong>, which saves the board you have now,
-            or <strong>Go to Bookmark</strong>, which takes you back to it. Undo brings you back.
+            The icon between Undo and Redo saves one spot in your game. Press it to choose
+            <strong>Start Over</strong>, which clears the whole board, the timer and your hints, or
+            <strong>Set Bookmark</strong>, which saves the board you have now. Once a bookmark is set,
+            <strong>Go to Bookmark</strong> takes you back to it (Undo brings your marks back) and
+            <strong>Set New Bookmark</strong> moves it. The icon changes color: the accent color when you
+            are on the bookmark, your theme text color when you have played past it, and gray when you
+            have undone back before it. It starts as a ribbon; Settings can change it to a star or a flag.
           </p>
         </section>
         <details id="help-keyboard" class="help-fold" open>

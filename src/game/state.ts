@@ -71,6 +71,7 @@ export class GameState {
   cells: CellState[];
   history: Move[][] = [];
   future: Move[][] = [];
+  /** None until the player sets one. */
   bookmark: Bookmark | null = null;
   private batch: Move[] | null = null;
 
@@ -86,11 +87,6 @@ export class GameState {
         }
       }
     }
-    // Until the player sets another bookmark, the beginning board is the bookmark.
-    this.bookmark = {
-      cells: new Array<CellState>(this.cells.length).fill(CELL_UNKNOWN),
-      depth: 0,
-    };
   }
 
   get size(): number {

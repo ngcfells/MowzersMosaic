@@ -350,7 +350,7 @@ test('the holidays of no season have a row of their own, last in the list, and l
   await expect(page.locator('#music-choice-le-croissant')).toBeVisible();
   await page.getByRole('button', { name: 'Done' }).click();
   await page.locator('#new-puzzle-button').click();
-  await expect(page.locator('#paw-shuffle-layer').locator('.lantern, .penjor, .procession, .black-cat, .horseshoe, .birthday-gift, .cake-parade').first()).toBeAttached({ timeout: 20_000 });
+  await expect(page.locator('#paw-shuffle-layer').locator('.lantern, .adha-star, .adha-neighbors, .penjor, .procession, .black-cat, .horseshoe, .birthday-gift, .cake-parade').first()).toBeAttached({ timeout: 20_000 });
 });
 
 test('the Easter bunny has its egg in front of it all the way', async ({ page }) => {

@@ -51,11 +51,11 @@ describe('tap fills, hold clears', () => {
 });
 
 describe('bookmark', () => {
-  it('starts on the beginning board and reads on, past and before the bookmark', () => {
+  it('starts with none, and reads on, past and before the bookmark once it is set', () => {
     const game = new GameState(puzzle());
-    expect(game.bookmarkPosition()).toBe('at');
+    expect(game.bookmarkPosition()).toBe('none');
     game.setCell(0, CELL_FILLED);
-    expect(game.bookmarkPosition()).toBe('past');
+    expect(game.bookmarkPosition()).toBe('none');
     game.setBookmark();
     expect(game.bookmarkPosition()).toBe('at');
 
@@ -71,17 +71,11 @@ describe('bookmark', () => {
     expect(game.bookmarkPosition()).toBe('past');
   });
 
-  it('returns to the empty beginning until the bookmark is moved', () => {
+  it('goes nowhere while none is set', () => {
     const game = new GameState(puzzle());
     game.setCell(0, CELL_FILLED);
-    game.setCell(1, CELL_CLEAR);
-    expect(game.bookmarkPosition()).toBe('past');
-    expect(game.restoreBookmark().sort()).toEqual([0, 1]);
-    expect(game.cellAt(0)).toBe(CELL_UNKNOWN);
-    expect(game.cellAt(1)).toBe(CELL_UNKNOWN);
-    expect(game.bookmarkPosition()).toBe('at');
-    game.undo();
-    expect(game.bookmarkPosition()).toBe('past');
+    expect(game.restoreBookmark()).toEqual([]);
+    expect(game.cellAt(0)).toBe(CELL_FILLED);
   });
 
   it('counts a different line of play from the same depth as past', () => {
@@ -161,9 +155,21 @@ describe('saved play history', () => {
     expect(again.bookmarkPosition()).toBe('at');
   });
 
+  it('reads the bookmark an earlier version put on the empty board as none', () => {
+    const game = new GameState(puzzle());
+    game.setCell(0, CELL_FILLED);
+    saveGame(game.puzzle, game.cells, 0, undefined, {
+      history: game.history,
+      future: game.future,
+      bookmark: { cells: new Array<0>(25).fill(0), depth: 0 },
+    });
+    expect(loadGame()!.play.bookmark).toBeNull();
+  });
+
   it('keeps a saved board with a phone preset difficulty', () => {
     const game = new GameState({ ...puzzle(), difficulty: 'large' });
     game.setCell(0, CELL_FILLED);
+    game.setBookmark();
     saveGame(game.puzzle, game.cells, 0, undefined, {
       history: game.history,
       future: game.future,
@@ -215,6 +221,7 @@ describe('saved play history', () => {
 
   it('keeps the newest steps and shifts the bookmark with them', () => {
     const game = new GameState(puzzle(30, 30));
+    game.setCell(899, CELL_CLEAR);
     game.setBookmark();
     for (let step = 0; step < MAX_SAVED_STEPS + 5; step += 1) {
       const index = step % 900;

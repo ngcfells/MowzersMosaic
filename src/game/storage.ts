@@ -206,5 +206,7 @@ function readBookmark(value: unknown, size: number): Bookmark | null {
   const { cells, depth } = value as Partial<Bookmark>;
   if (!Array.isArray(cells) || cells.length !== size || !cells.every(isCellState)) return null;
   if (typeof depth !== 'number' || !Number.isInteger(depth) || depth < 0) return null;
+  // Earlier versions put a bookmark on every empty board by themselves: the player has set none.
+  if (depth === 0 && cells.every((cell) => cell === 0)) return null;
   return { cells: cells.slice(), depth };
 }

@@ -647,6 +647,8 @@ export class MosaicApp {
   /** The size picked in the puzzle dialog: a preset or custom. */
   private selectedDifficulty: DifficultyId = 'large';
   private selectedLevel: TafLevel = DEFAULT_TAF_LEVEL;
+  /** Choose puzzle: the daily is picked, in place of a size and a difficulty. */
+  private dailyPicked = false;
   private customDraft = { width: 10, height: 16, cluePercent: 40, clueOverride: false };
   private resizeTimer = 0;
   private announceTimer = 0;
@@ -741,6 +743,7 @@ export class MosaicApp {
   private readonly bookmarkText = byId<HTMLParagraphElement>('bookmark-text');
   private readonly bookmarkSet = byId<HTMLButtonElement>('bookmark-set');
   private readonly bookmarkGo = byId<HTMLButtonElement>('bookmark-go');
+  private readonly bookmarkRestart = byId<HTMLButtonElement>('bookmark-restart');
   private dialogOpenedAt = 0;
   private readonly settingsPuzzleButton = byId<HTMLButtonElement>('settings-puzzle-button');
   private readonly settingsPuzzleLabel = byId<HTMLSpanElement>('settings-puzzle-label');
@@ -834,7 +837,10 @@ export class MosaicApp {
   private readonly customCluesInput = byId<HTMLInputElement>('custom-clues');
   private readonly customCluesOutput = byId<HTMLOutputElement>('custom-clues-output');
   private readonly difficultyNote = byId<HTMLParagraphElement>('difficulty-note');
-  private readonly dailyButton = byId<HTMLButtonElement>('daily-puzzle-button');
+  private readonly dailyCard = byId<HTMLLabelElement>('daily-card');
+  private readonly dailyChoice = byId<HTMLInputElement>('daily-choice');
+  private readonly sizeField = byId<HTMLFieldSetElement>('size-field');
+  private readonly levelField = byId<HTMLFieldSetElement>('level-field');
   private readonly dailyHeaderButton = byId<HTMLButtonElement>('daily-header-button');
   private readonly headerMusicButton = byId<HTMLButtonElement>('music-header-button');
   private readonly dailyDate = byId<HTMLSpanElement>('daily-date');
@@ -1304,6 +1310,7 @@ export class MosaicApp {
         toggle: byId<HTMLInputElement>('developer-toggle'),
         form: byId<HTMLFormElement>('developer-form'),
         code: byId<HTMLInputElement>('developer-code'),
+        hashes: byId<HTMLElement>('developer-hashes'),
         status: byId<HTMLElement>('developer-status'),
       },
       apply,
@@ -1434,7 +1441,10 @@ export class MosaicApp {
       event.stopPropagation();
       this.useCorrection();
     });
-    this.dailyButton.addEventListener('click', () => this.startDailyPuzzle());
+    this.dailyChoice.addEventListener('change', () => {
+      this.dailyPicked = true;
+      this.syncDifficultySelection();
+    });
     this.dailyHeaderButton.addEventListener('click', () => this.startDailyPuzzle());
     this.headerMusicButton.addEventListener('click', () =>
       this.setMusicEnabled(!this.settings.music),
@@ -1823,6 +1833,7 @@ export class MosaicApp {
       const difficulty = target.dataset.difficulty as DifficultyId | undefined;
       if (!difficulty) return;
       this.selectedDifficulty = difficulty;
+      this.dailyPicked = false;
       this.syncDifficultySelection();
     });
     const updateCustom = () => {
@@ -1844,6 +1855,7 @@ export class MosaicApp {
       const level = target.dataset.tafLevel;
       if (!isTafLevel(level) || target.disabled) return;
       this.selectedLevel = level;
+      this.dailyPicked = false;
       this.syncDifficultySelection();
     });
     this.tafSeedStart.addEventListener('click', () => this.startTafSeed());
@@ -2627,7 +2639,8 @@ export class MosaicApp {
   private openDifficulty(): void {
     const puzzle = this.game?.puzzle;
     // A board from the size list opens the dialog on its size and level. A
-    // daily, a picture or an older board opens it on the saved choice.
+    // picture or an older board opens it on the saved choice, and a daily on the daily.
+    this.dailyPicked = Boolean(puzzle?.daily);
     const fromList =
       puzzle && !puzzle.daily && !puzzle.pack && isTafLevel(puzzle.tafLevel) ? puzzle : null;
     const size = fromList ? presetIdForSize(fromList.width, fromList.height) : null;
@@ -2655,18 +2668,22 @@ export class MosaicApp {
   }
 
   private syncDifficultySelection(): void {
+    // Either the daily or a size with a difficulty: the side that is not picked is gray, with
+    // none of its buttons on, and stays open to a press that picks it.
+    const daily = this.dailyPicked;
+    this.dailyChoice.checked = daily;
+    this.dailyCard.classList.toggle('is-set-aside', !daily);
+    this.sizeField.classList.toggle('is-set-aside', daily);
+    this.levelField.classList.toggle('is-set-aside', daily);
     for (const input of this.difficultyPresetList.querySelectorAll<HTMLInputElement>(
       'input[data-difficulty]',
     )) {
-      input.checked = input.dataset.difficulty === this.selectedDifficulty;
+      input.checked = !daily && input.dataset.difficulty === this.selectedDifficulty;
     }
-    // The daily card is marked only while the board in play is a daily.
-    if (this.game?.puzzle.daily) this.dailyButton.setAttribute('aria-current', 'true');
-    else this.dailyButton.removeAttribute('aria-current');
 
     const custom = this.selectedDifficulty === 'custom';
     const override = this.usesClueOverride();
-    this.customDifficultyField.hidden = !custom;
+    this.customDifficultyField.hidden = daily || !custom;
     this.customClueToggle.checked = this.customDraft.clueOverride;
     this.customCluesInput.disabled = !override;
     this.customWidthOutput.value = String(this.customDraft.width);
@@ -2683,7 +2700,12 @@ export class MosaicApp {
       'input[data-taf-level]',
     )) {
       input.disabled = override;
-      input.checked = !override && input.dataset.tafLevel === this.selectedLevel;
+      input.checked = !daily && !override && input.dataset.tafLevel === this.selectedLevel;
+    }
+    this.startPuzzleButton.textContent = 'Start puzzle';
+    if (daily) {
+      this.difficultyNote.textContent = `Daily mosaic: a ${DAILY_BOARD.width} × ${DAILY_BOARD.height} board.`;
+      return;
     }
 
     // The summary uses the same words as the cards picked above it.
@@ -2703,7 +2725,6 @@ export class MosaicApp {
       blurb.textContent = TAF_LEVEL_BLURBS[this.selectedLevel];
       this.difficultyNote.append(blurb);
     }
-    this.startPuzzleButton.textContent = 'Start puzzle';
   }
 
   private saveCustomDraft(): void {
@@ -2714,8 +2735,12 @@ export class MosaicApp {
     saveSettings(this.settings);
   }
 
-  /** Start a board of the picked size and level, and keep both as the new default. */
+  /** Start the daily, or a board of the picked size and level, keeping both as the new default. */
   private startSelectedPuzzle(): void {
+    if (this.dailyPicked) {
+      this.startDailyPuzzle();
+      return;
+    }
     const nextSettings: Settings = {
       ...this.settings,
       theme: cloneTheme(this.settings.theme),
@@ -4428,7 +4453,7 @@ export class MosaicApp {
     this.bookmarkButton.title = text[position];
   }
 
-  /** However the icon is pressed, the same dialog offers to set the bookmark or go to it. */
+  /** However the icon is pressed, the same dialog asks: start over or set the bookmark; once one is set, also go to it. */
   private openBookmark(): void {
     this.finishKeyPaint();
     const game = this.game;
@@ -4437,11 +4462,13 @@ export class MosaicApp {
     const canGo = position === 'past' || position === 'before';
     this.bookmarkText.textContent =
       position === 'none'
-        ? 'Set Bookmark saves the board as it is now.'
+        ? 'Start Over clears the whole board, the timer and your hints. Set Bookmark saves the board as it is now.'
         : position === 'at'
-          ? 'You are on your bookmark. Make some marks, then set it again or come back to it.'
-          : 'Set Bookmark saves the board as it is now, in place of the old bookmark. Go to Bookmark takes the board back to the saved one; Undo brings your marks back.';
+          ? 'You are on your bookmark. Start Over clears the whole board, the timer, your hints and the bookmark.'
+          : 'Go to Bookmark takes the board back to the saved one; Undo brings your marks back. Set New Bookmark saves the board as it is now instead. Start Over clears the whole board, the timer, your hints and the bookmark.';
+    this.bookmarkGo.hidden = position === 'none';
     this.bookmarkGo.disabled = !canGo;
+    this.bookmarkSet.textContent = position === 'none' ? 'Set Bookmark' : 'Set New Bookmark';
     this.openDialog(this.bookmarkDialog, canGo ? '#bookmark-go' : '#bookmark-set');
   }
 
@@ -4494,6 +4521,10 @@ export class MosaicApp {
     button.addEventListener('click', () => this.openBookmark());
     this.bookmarkSet.addEventListener('click', () => this.setBookmarkHere());
     this.bookmarkGo.addEventListener('click', () => this.goToBookmark());
+    this.bookmarkRestart.addEventListener('click', () => {
+      this.bookmarkDialog.close();
+      if (this.game && !this.locked) this.askStartOver();
+    });
   }
 
   private setupHeaderAndMenu(): void {
@@ -6012,20 +6043,35 @@ export class MosaicApp {
       this.announce('Choose a puzzle first.');
       return;
     }
-    const restart = () => {
-      this.playAgain();
-      this.announce('Puzzle restarted from the beginning.');
-    };
     if (this.shouldConfirmNew()) {
       this.showConfirm(
-        restart,
+        () => this.restart(),
         'Restart this puzzle?',
         'Every mark, the timer and your hints start over on this same board.',
         'Restart',
       );
     } else {
-      restart();
+      this.restart();
     }
+  }
+
+  /** Start Over on the bookmark button: asks first, unless there is nothing to lose (owner, 2026-12-25). */
+  private askStartOver(): void {
+    if (!this.shouldConfirmNew() && !this.game?.bookmark) {
+      this.restart();
+      return;
+    }
+    this.showConfirm(
+      () => this.restart(),
+      'Start over?',
+      'Are you sure? Every mark, the timer, your hints and the bookmark go back to the beginning on this same board. Undo cannot bring them back.',
+      'Start Over',
+    );
+  }
+
+  private restart(): void {
+    this.playAgain();
+    this.announce('Puzzle restarted from the beginning.');
   }
 
   /** Start a new board of the same size and level, or after a daily those in the settings, with the animation. */

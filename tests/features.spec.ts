@@ -1,6 +1,7 @@
 import { EVERYDAY_TRACK_IDS, holidayTrackIds, MUSIC_TRACKS } from '../src/audio/music';
 import { SEASONS } from '../src/seasons';
 import AxeBuilder from '@axe-core/playwright';
+import { DEVELOPER_HASH } from '../src/ui/developer-view';
 import { expect, test, type Page } from '@playwright/test';
 import { choosePack, clickMenuItem, clickSolution, expectMenuItem, openAllSettingsSections, openPuzzleSize, openSettingsSection, pinCat, pinShuffle, pinWin } from './helpers';
 import { TOUR } from '../src/ui/animation-tour';
@@ -996,7 +997,28 @@ test('daily mosaic opens a dated 10 by 16 board', async ({ page }) => {
   await openGame(page);
   await openPuzzleSize(page);
   await expect(page.locator('#daily-date')).not.toBeEmpty();
-  await page.locator('#daily-puzzle-button').click();
+  // The daily is a choice like the others: nothing starts before Start puzzle (owner, 2026-12-25).
+  const dailyChoice = page.locator('#daily-choice');
+  const before = await readPuzzle(page);
+  await expect(dailyChoice).not.toBeChecked();
+  await expect(page.locator('#daily-card')).toHaveClass(/is-set-aside/);
+  await page.locator('#daily-card').click();
+  await expect(dailyChoice).toBeChecked();
+  await expect(page.locator('#daily-card')).not.toHaveClass(/is-set-aside/);
+  await expect(page.locator('#size-field')).toHaveClass(/is-set-aside/);
+  await expect(page.locator('#level-field')).toHaveClass(/is-set-aside/);
+  await expect(page.locator('#difficulty-dialog input[type="radio"]:checked')).toHaveCount(1);
+  await expect(page.locator('#difficulty-note')).toHaveText('Daily mosaic: a 10 × 16 board.');
+  // A difficulty takes the pick back, with the size it had.
+  await page.locator('[data-taf-level="thoughtful"]').click();
+  await expect(dailyChoice).not.toBeChecked();
+  await expect(page.locator('#daily-card')).toHaveClass(/is-set-aside/);
+  await expect(page.locator('#size-field')).not.toHaveClass(/is-set-aside/);
+  await expect(page.locator('[data-difficulty="large"]')).toBeChecked();
+  await page.locator('#daily-card').click();
+  await expect(page.locator('#difficulty-dialog')).toBeVisible();
+  expect((await readPuzzle(page)).seed).toBe(before.seed);
+  await page.locator('#start-puzzle-button').click();
   await expect(page.locator('#difficulty-dialog')).toBeHidden();
   await expect(page.locator('#difficulty-label')).toHaveText('Daily · 10×16', {
     timeout: 60_000,
@@ -1009,8 +1031,9 @@ test('daily mosaic opens a dated 10 by 16 board', async ({ page }) => {
   await expect(page.locator('#difficulty-label')).not.toContainText('Daily', { timeout: 30_000 });
   await expect(page.locator('.cell')).toHaveCount(160);
   await openPuzzleSize(page);
-  await expect(page.locator('#daily-puzzle-button')).not.toHaveAttribute('aria-current', 'true');
-  await page.locator('#daily-puzzle-button').click();
+  await expect(dailyChoice).not.toBeChecked();
+  await page.locator('#daily-card').click();
+  await page.locator('#start-puzzle-button').click();
   await expect(page.locator('#difficulty-label')).toHaveText('Daily · 10×16', { timeout: 60_000 });
   const dailyAgain = await readPuzzle(page);
   expect(dailyAgain.seed).toBe(daily.seed);
@@ -1018,7 +1041,8 @@ test('daily mosaic opens a dated 10 by 16 board', async ({ page }) => {
   expect(dailyAgain.solution).toEqual(daily.solution);
   await page.locator('.cell[data-index="0"]').click();
   await openPuzzleSize(page);
-  await page.locator('#daily-puzzle-button').click();
+  await expect(dailyChoice).toBeChecked();
+  await page.locator('#start-puzzle-button').click();
   await expect(page.locator('#confirm-dialog')).toBeVisible();
   await page.locator('#confirm-cancel').click();
 });
@@ -1172,10 +1196,16 @@ test('the bookmark is as tall as the Undo and Redo buttons, whichever picture it
   }
 });
 
-test('every way of pressing the bookmark offers to set it, go to it or cancel', async ({ page }) => {
+test('every way of pressing the bookmark asks to start over or set it, and to go to it once it is set', { tag: '@phone' }, async ({ page }) => {
   await openGame(page);
   const button = page.locator('#bookmark-button');
   const dialog = page.locator('#bookmark-dialog');
+  await expect(button).toHaveAttribute('data-position', 'none');
+  await page.locator('.cell[data-index="1"]').click();
+  await expect(button).toHaveAttribute('data-position', 'none');
+  await button.click();
+  await expect(dialog.getByRole('button')).toHaveText(['Start Over', 'Set Bookmark', 'Cancel']);
+  await dialog.getByRole('button', { name: 'Set Bookmark' }).click();
   await expect(button).toHaveAttribute('data-position', 'at');
   await button.click();
   await expect(page.locator('#bookmark-go')).toBeDisabled();
@@ -1202,7 +1232,7 @@ test('every way of pressing the bookmark offers to set it, go to it or cancel', 
   for (const [index, press] of presses.entries()) {
     await press();
     await expect(dialog, `press ${index}`).toBeVisible();
-    await expect(dialog.getByRole('button')).toHaveText(['Set Bookmark', 'Go to Bookmark', 'Cancel']);
+    await expect(dialog.getByRole('button')).toHaveText(['Start Over', 'Go to Bookmark', 'Set New Bookmark', 'Cancel']);
     await expect(page.locator('#bookmark-go')).toBeEnabled();
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog).toBeHidden();
@@ -1212,7 +1242,25 @@ test('every way of pressing the bookmark offers to set it, go to it or cancel', 
   await button.click();
   await page.locator('#bookmark-go').click();
   await expect(button).toHaveAttribute('data-position', 'at');
+  await expect(page.locator('.cell.is-unknown')).toHaveCount(159);
+
+  // Start Over: the same board, empty, with no bookmark and nothing to undo.
+  const clues = () => page.locator('.cell .cell-clue').allTextContents();
+  const before = await clues();
+  await button.click();
+  await dialog.getByRole('button', { name: 'Start Over' }).click();
+  await expect(dialog).toBeHidden();
+  const sure = page.locator('#confirm-dialog');
+  await expect(sure).toContainText('Are you sure?');
+  await sure.getByRole('button', { name: 'Keep playing' }).click();
+  await expect(page.locator('.cell.is-unknown')).toHaveCount(159);
+  await button.click();
+  await dialog.getByRole('button', { name: 'Start Over' }).click();
+  await sure.getByRole('button', { name: 'Start Over' }).click();
   await expect(page.locator('.cell.is-unknown')).toHaveCount(160);
+  await expect(button).toHaveAttribute('data-position', 'none');
+  await expect(page.locator('#undo-button')).toBeDisabled();
+  expect(await clues()).toEqual(before);
 });
 
 test('the bookmark turns gray when Undo goes back before it', async ({
@@ -1317,13 +1365,17 @@ test('the crabs eat the numbers and a wave ends the new-puzzle scene', async ({ 
 
   const layer = page.locator('#paw-shuffle-layer');
   // The crabs may happen on tiles without a number only: then another round.
-  for (let round = 0; round < 6; round += 1) {
+  test.setTimeout(150_000);
+  for (let round = 0; round < 7; round += 1) {
     await expect(layer).toBeHidden({ timeout: 20_000 });
     await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 20_000 });
-    await pinShuffle(page, 'crab', 'pair');
+    // No variant comes twice in a row, so another one goes between two tries with the pair.
+    const between = round % 2 === 1;
+    if (between) await pinShuffle(page, 'crab', 'grumpy', 'pair');
+    else await pinShuffle(page, 'crab', 'pair', round > 0 ? 'grumpy' : undefined);
     await page.locator('#new-puzzle-button').click();
     await expect(layer).toBeVisible({ timeout: 15_000 });
-    if ((await layer.locator('.crab-crumb').count()) > 0) break;
+    if (!between && (await layer.locator('.crab-crumb').count()) > 0) break;
   }
   await expect(layer).toBeVisible({ timeout: 15_000 });
   await expect(layer.locator('.crab.is-grumpy img')).toHaveCount(1);
@@ -1826,21 +1878,17 @@ test('the puzzle menu pairs any size with any level and remembers both', async (
   await expect(page.locator('#difficulty-label')).toHaveText('Custom 12×8 · 40% clues', { timeout: 30_000 });
 });
 
-test('the current daily card shows a check mark and no selected border', async ({ page }) => {
+test('Choose puzzle opens on the daily while a daily is in play', async ({ page }) => {
   await openGame(page);
   await page.locator('#daily-header-button').click();
   await expect(page.locator('#difficulty-label')).toHaveText('Daily · 10×16', {
     timeout: 60_000,
   });
   await openPuzzleSize(page);
-  const card = page.locator('#daily-puzzle-button');
-  await expect(card).toHaveAttribute('aria-current', 'true');
-  const style = await card.evaluate((element) => ({
-    shadow: getComputedStyle(element).boxShadow,
-    check: getComputedStyle(element, '::after').content,
-  }));
-  expect(style.shadow).toBe('none');
-  expect(style.check).toContain('✓');
+  await expect(page.locator('#daily-choice')).toBeChecked();
+  const card = page.locator('#daily-card');
+  expect(await card.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(0);
+  await expect(page.locator('#difficulty-dialog input[type="radio"]:checked')).toHaveCount(1);
 });
 
 test('on a phone the name takes two lines and every icon stays beside it', async ({ page }) => {
@@ -2082,7 +2130,7 @@ test('all optional extras can be turned off and on in Settings', async ({ page }
   await expectMenuItem(page.locator('#share-button'), false);
   await expectMenuItem(page.locator('#gallery-button'), false);
   await openPuzzleSize(page);
-  await expect(page.locator('#daily-puzzle-button')).toBeVisible();
+  await expect(page.locator('#daily-card')).toBeVisible();
   await page.locator('[data-close="difficulty-dialog"]').click();
 
   await page.locator('.cell[data-index="0"]').focus();
@@ -2102,7 +2150,7 @@ test('all optional extras can be turned off and on in Settings', async ({ page }
   await expectMenuItem(page.locator('#share-button'), true);
   await expectMenuItem(page.locator('#gallery-button'), true);
   await openPuzzleSize(page);
-  await expect(page.locator('#daily-puzzle-button')).toBeVisible();
+  await expect(page.locator('#daily-card')).toBeVisible();
 });
 
 test('the new puzzle animation can be turned off', async ({ page }) => {
@@ -2379,12 +2427,20 @@ test('Developer View asks for its code, then shows every pack picture and gives 
   await expect(code).toBeFocused();
   await expect(toggle).not.toBeChecked();
   await code.fill('1234');
+  // Only hashes show, never the code (owner, 2026-12-25).
+  await expect(code).toHaveAttribute('type', 'password');
+  await expect(code).toHaveCSS('color', 'rgba(0, 0, 0, 0)');
+  await expect(page.locator('#developer-hashes')).toHaveText('####');
   await code.press('Enter');
   await expect(status).toHaveText('That code is not right.');
   await expect(toggle).not.toBeChecked();
   const results = await new AxeBuilder({ page }).include('.developer-view').analyze();
   expect(results.violations).toEqual([]);
-  await code.fill('2018');
+  // The real code is written nowhere in this repo: here the scrambling gives the right result for any code.
+  await page.evaluate((hash) => {
+    crypto.subtle.deriveBits = async () => Uint8Array.from(hash.match(/../g)!, (pair) => parseInt(pair, 16)).buffer;
+  }, DEVELOPER_HASH);
+  await code.fill('4321');
   await page.getByRole('button', { name: 'Turn on' }).click();
   await expect(toggle).toBeChecked();
   await expect(code).toBeHidden();

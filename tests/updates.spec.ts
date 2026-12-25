@@ -93,8 +93,10 @@ test.describe('with a newer version on the site', () => {
     // Without a worker there is nothing to download first, so the page reloads at once.
     await reloaded;
 
-    await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
-    expect(await page.locator('.cell').allTextContents()).toEqual(clues);
+    // The version of this test never comes, so the update is tried a second time: another reload may be under way.
+    await expect(async () => {
+      expect(await page.locator('.cell').allTextContents()).toEqual(clues);
+    }).toPass({ timeout: 30_000 });
   });
 
   test('after an update the bottom buttons stay above the phone navigation buttons', async ({ page, isMobile }) => {

@@ -6,30 +6,44 @@
  *
  * Something new for it: ask `isOn()` where it is drawn, or act in the `changed` callback.
  *
- * The code keeps players from switching it on by accident. It is no secret: it is in the page for anyone who looks.
+ * The code keeps players from switching it on by accident. Only a scrambled form of it is here (owner, 2026-12-25): it
+ * cannot be read out of the page, but four digits can still be found by trying them all, so nothing private goes behind it.
  */
 import { readJson, writeJson } from '../game/local-store';
 
 const DEVELOPER_KEY = 'mosaic-plus-developer-view-v1';
-const DEVELOPER_CODE = '2018';
+/** PBKDF2 of the code. A new code: put its own result here. */
+export const DEVELOPER_HASH = 'fe226b5e11e669d813ffc4a6e7fdacb1c4c4cf5ac6b73d80c0c5bf10889d8437';
 
-export const isDeveloperCode = (text: string): boolean => text.trim() === DEVELOPER_CODE;
+export async function isDeveloperCode(text: string): Promise<boolean> {
+  const bytes = (value: string) => new TextEncoder().encode(value);
+  const key = await crypto.subtle.importKey('raw', bytes(text.trim()), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt: bytes('mosaic-developer-view'), iterations: 600_000 },
+    key,
+    256,
+  );
+  return [...new Uint8Array(bits)].map((byte) => byte.toString(16).padStart(2, '0')).join('') === DEVELOPER_HASH;
+}
 
 export interface DeveloperViewParts {
   toggle: HTMLInputElement;
   form: HTMLFormElement;
   code: HTMLInputElement;
+  /** Lies over the code and shows a # for each character: the code itself never shows (owner, 2026-12-25). */
+  hashes: HTMLElement;
   status: HTMLElement;
 }
 
 export class DeveloperView {
   private on = readJson(DEVELOPER_KEY) === true;
+  private checking = false;
 
   constructor(
     private readonly parts: DeveloperViewParts,
     private readonly changed: (on: boolean) => void,
   ) {
-    const { toggle, form, code, status } = parts;
+    const { toggle, form, code, hashes, status } = parts;
     toggle.checked = this.on;
     toggle.addEventListener('change', () => {
       if (this.on) {
@@ -46,22 +60,36 @@ export class DeveloperView {
       code.focus();
     });
     code.addEventListener('input', () => {
+      hashes.textContent = '#'.repeat(code.value.length);
       code.removeAttribute('aria-invalid');
       status.textContent = '';
     });
     form.addEventListener('submit', (event) => {
       event.preventDefault();
-      if (!isDeveloperCode(code.value)) {
-        code.setAttribute('aria-invalid', 'true');
-        status.textContent = 'That code is not right.';
-        code.select();
-        return;
-      }
-      this.closeQuestion();
-      this.set(true);
-      status.textContent = 'Developer View is on.';
-      toggle.focus();
+      void this.answer();
     });
+  }
+
+  private async answer(): Promise<void> {
+    const { toggle, form, code, status } = this.parts;
+    if (this.checking) return;
+    this.checking = true;
+    const typed = code.value;
+    // A browser that cannot check it says the code is not right.
+    const right = await isDeveloperCode(typed).catch(() => false);
+    this.checking = false;
+    // Put away or typed over in the meantime: that answer no longer counts.
+    if (form.hidden || code.value !== typed) return;
+    if (!right) {
+      code.setAttribute('aria-invalid', 'true');
+      status.textContent = 'That code is not right.';
+      code.select();
+      return;
+    }
+    this.closeQuestion();
+    this.set(true);
+    status.textContent = 'Developer View is on.';
+    toggle.focus();
   }
 
   isOn(): boolean {
@@ -70,9 +98,10 @@ export class DeveloperView {
 
   /** Puts the code question away, empty: when Settings closes, or the question is answered. */
   closeQuestion(): void {
-    const { form, code, status } = this.parts;
+    const { form, code, hashes, status } = this.parts;
     form.hidden = true;
     code.value = '';
+    hashes.textContent = '';
     code.removeAttribute('aria-invalid');
     status.textContent = '';
   }
