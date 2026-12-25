@@ -1,5 +1,14 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
+## State on 2026-12-24, evening: nothing is half done
+
+- Live: `27c8c3b` (read from the live version.json). Later commits on `main` are this handoff only.
+- Checked on that build: 1641 unit tests passed; full browser run 327 passed, 18 skipped, none failed (three shards at once with one
+  worker each, about 14 minutes; the machine managed that well).
+- Released today after the drive was planned: hints on iPhones, Show me beside a wrong mark, dogs and aliens by chance (all below).
+- **Nobody has checked yet:** the hint panel on a real iPhone, and the seven scenes with guests in motion.
+- **Waits for the owner:** other odds or touch-ups if wanted; the Google Play build (ask again before it has May the Fourth in it).
+
 ## Latest on 2026-12-24: dogs and aliens in May the Fourth, by chance (owner)
 
 - The owner: "roll with it, add them into the appropriate animations", then "using the same backgrounds make some percentage based
@@ -16,7 +25,8 @@
 | Urchin moon | the mantis shrimp breaks it 65, the ships alone 35 |
 
 - The odds are in `CASTS` of `src/seasons/spring-2027/fourth-casts.ts`; a test holds each scene to a hundred. For stills and tests set
-  `window.mowzerCast` to a cast (`'patrol'`, `'spy'`...) before the scene starts. The tour plays by the same dice.
+  `window.mowzerCast` to a cast (`'patrol'`, `'spy'`...) before the scene starts. The tour plays by the same dice:
+  #314, #315, #316, #318 and #322 are the wins, #319 and #321 the new-puzzle scenes; replay a number for its other casts.
 - Every cast was looked at as still moments on a phone and a desktop page, never moving and never on a real phone. On a phone the
   bulldog, the corgi and the mantis shrimp of the throne room are partly behind the cats in front.
 - Open: the owner may want other odds, or touch-ups of the cuttlefish and the octopus.
@@ -40,7 +50,7 @@
 - Live as `f1c0644`. The full browser tests that the earlier releases of the day skipped ran on it: 323 passed, 18 skipped, none
   failed; 1634 unit tests passed. Not yet seen on a real iPhone.
 
-## START HERE: parked on 2026-12-24 about 13:00 (the machine is shut down for the Christmas drive; nothing is half done)
+## Parked on 2026-12-24 about 13:00 (for the Christmas drive; the state at the top is newer)
 
 Released on 2026-12-24: black cat faces, ten recorded cat sounds, clear limbs, painted hats of the sea folk, beans from off the page
 (#296), viewing platform (#278), cats that ride on a Songkran elephant (#246), What a Wonderful Day in place of Merry Christmas (it has
