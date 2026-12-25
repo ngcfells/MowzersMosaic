@@ -4,7 +4,9 @@
  * sounds of theirs, and the costumes, ships and places are our own. The glowing swords are laser pointers, and the moon base is a
  * ball of yarn. The sea folk may be on land here; ordinary cats are never under water.
  *
- * - New puzzle: a cat tree on mechanical legs stomps over the board; a kitten and a cat in a helmet cross laser pointers; the snail cat, a wise old master, lifts the tiles without
+ * The dogs are troopers in white armor of our own: clumsy, with toys in their paws, and on land only. The aliens are animals of the sea.
+ *
+ * - New puzzle: a cat tree on mechanical legs stomps over the board, two dogs with it; a kitten and a cat in a helmet cross laser pointers; the snail cat, a wise old master, lifts the tiles without
  *   touching them; the crab in his hood throws lightning; star ships fly over; or a robot butler vacuums, with a kitten after it.
  * - Win: star ships against the yarn moon, which comes undone; a band in a far-off tavern; two suns over the dunes; the throne room,
  *   where a kitten is not impressed; medals in the great hall; and medals under the sea, while the Emperor sulks.
@@ -21,9 +23,11 @@ import {
 import type { Point, Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
 import { FOURTH_ART, armed, artBox, layout, painted, type FourthArt, type Placed } from './fourth-art';
+import { castOf, type CastOf } from './fourth-casts';
 
 export type SagaVariant = ShuffleVariant<'space-saga'>;
-export type SagaPlan = ScenePlan<SagaVariant>;
+/** `cast` is who comes along, in the scenes that roll for it: the size of the box depends on them. */
+export type SagaPlan = ScenePlan<SagaVariant> & { cast?: string };
 
 const GREETING = 'Happy May the Fourth!';
 const TRAILS = ['#ff7ab0', '#ffd23f', '#4fb8ff'] as const;
@@ -72,6 +76,14 @@ const walkerHtml = (): string => {
   };
   return `<div class="fourth-layers">${leg('cat-tree-walker-leg-far', 92, 269, 1)}${leg('cat-tree-walker-leg-far', 288, 269, 0)}${leg('cat-tree-walker-leg-near', 49, 270, 0)}${leg('cat-tree-walker-leg-near', 245, 270, 1)}<div class="fourth-tree" style="${artBox(0, 0, 379, 312, 379, 472)}">${painted('cat-tree-walker')}</div></div>`;
 };
+/** The tree with one dog behind it and one in front, 700 x 472. */
+const patrolHtml = (behind: FourthArt, front: FourthArt): string => {
+  const dog = (name: FourthArt, x: number, scale: number): string => {
+    const own = FOURTH_ART[name];
+    return `<div class="fourth-figure" style="${artBox(x, 472 - own.h * scale, own.w * scale, own.h * scale, 700, 472)}">${armed(name)}</div>`;
+  };
+  return `<div class="fourth-layers">${dog(behind, 6, 0.56)}<div style="${artBox(134, 0, 379, 472, 700, 472)}">${walkerHtml()}</div>${dog(front, 556, 0.6)}</div>`;
+};
 const STRIDE_MS = 1100;
 
 /**
@@ -96,9 +108,23 @@ const mantaHtml = (): string => {
   };
   return `<div class="fourth-layers">${wing('manta-ship-wing-far')}${wing('manta-ship-wing-near')}<div style="${artBox(0, 86, 353, 72, 353, 275)}">${painted('manta-ship')}</div></div>`;
 };
-/** Three mantas in a wedge, 900 x 520. */
-const wedgeHtml = (): string =>
-  `<div class="fourth-layers">${([[500, 120], [210, 0], [130, 245]] as const).map(([x, y]) => `<div class="fourth-figure" style="${artBox(x, y, 353, 275, 900, 520)}">${mantaHtml()}</div>`).join('')}</div>`;
+/** The cuttlefish in some of its skins, one over the other. They are one drawing, so it changes color where it is. */
+const cuttleHtml = (skins: readonly FourthArt[]): string => `<div class="fourth-layers">${skins.map((name) => `<div class="fourth-pose fourth-skin">${painted(name)}</div>`).join('')}</div>`;
+/** Its skins take turns, softly: each lies over the one before. */
+function changeSkins(root: Element, from: number, ms: number): void {
+  const skins = [...root.querySelectorAll('.fourth-skin')].slice(1);
+  for (const [index, skin] of skins.entries()) {
+    const shows = (index + 1) / (skins.length + 1);
+    animate(skin, [{ opacity: 0 }, { opacity: 0, offset: shows - 0.06 }, { opacity: 1, offset: shows + 0.06 }, { opacity: 1 }], from, ms);
+  }
+}
+/** Three mantas in a wedge, 900 x 520. With the cuttlefish after them it is 1180 x 520. */
+const wedgeHtml = (spied: boolean): string => {
+  const wide = spied ? 1180 : 900;
+  const mantas = ([[500, 120], [210, 0], [130, 245]] as const).map(([x, y]) => `<div class="fourth-figure" style="${artBox(x + wide - 900, y, 353, 275, wide, 520)}">${mantaHtml()}</div>`).join('');
+  const spy = spied ? `<div class="fourth-spy" style="${artBox(0, 130, 378, 261, wide, 520)}">${cuttleHtml(['cuttle-1', 'cuttle-2', 'cuttle-3'])}</div>` : '';
+  return `<div class="fourth-layers">${mantas}${spy}</div>`;
+};
 
 /** The wings of mantas beat slowly, seen from above: they get shorter and longer. */
 function flap(root: Element, from: number, ms: number): void {
@@ -111,6 +137,8 @@ function flap(root: Element, from: number, ms: number): void {
 const beats = (count: number, first: number, step: number, name: (beat: number) => SoundCue['sound']) => ({ enterAt, exitAt }: { enterAt: number; exitAt: number }): SoundCue[] =>
   Array.from({ length: count }, (_, beat) => ({ at: lerp(enterAt, exitAt, first + beat * step), sound: name(beat) }));
 
+const withCast = (cast: string, plan: (alone: boolean) => SagaPlan): SagaPlan => ({ ...plan(cast === 'alone'), cast });
+
 export function planSaga(stage: SceneStage, random: Random = Math.random, variant: SagaVariant = 'laser-duel'): SagaPlan {
   switch (variant) {
     case 'laser-duel':
@@ -120,11 +148,11 @@ export function planSaga(stage: SceneStage, random: Random = Math.random, varian
     case 'butler-sweep':
       return crossingPlan(stage, random, variant, { aspect: 320 / 560, widest: 0.56, ms: 3000, every: 1700 }, beats(4, 0.12, 0.2, (beat) => (beat % 2 ? 'cheep' : 'whoosh')), 0.5);
     case 'cat-tree-walker':
-      return crossingPlan(stage, random, variant, { aspect: 472 / 379, widest: 0.42, ms: 3000, every: 1700 }, beats(6, 0.08, 0.15, () => 'stomp'), 0.5);
+      return withCast(castOf(variant, random), (alone) => crossingPlan(stage, random, variant, { aspect: alone ? 472 / 379 : 472 / 700, widest: alone ? 0.42 : 0.76, ms: 3000, every: 1700 }, beats(6, 0.08, 0.15, () => 'stomp'), 0.5));
     case 'eel-duel':
       return crossingPlan(stage, random, variant, { aspect: 600 / 1000, widest: 0.8, ms: 3000, every: 1700 }, beats(5, 0.12, 0.17, (beat) => (beat % 2 ? 'bubble' : 'zap')), 0.5);
     case 'manta-squadron':
-      return crossingPlan(stage, random, variant, { aspect: 520 / 900, widest: 0.66, ms: 2800, every: 1600 }, beats(4, 0.1, 0.2, (beat) => (beat % 2 ? 'pew' : 'whoosh')), 0.5);
+      return withCast(castOf(variant, random), (alone) => crossingPlan(stage, random, variant, { aspect: alone ? 520 / 900 : 520 / 1180, widest: alone ? 0.66 : 0.86, ms: 2800, every: 1600 }, beats(4, 0.1, 0.2, (beat) => (beat % 2 ? 'pew' : 'whoosh')), 0.5));
     case 'paw-power':
       return spotPlan(stage, random, variant, { count: 9, per: 8, reach: 2.7, first: 1000, wait: 350 }, 'theremin');
     default:
@@ -206,13 +234,23 @@ export function playSaga(layer: HTMLElement, plan: SagaPlan, stage: SceneStage, 
         continue;
       }
       if (variant === 'manta-squadron') {
-        const box = passBox(layer, pass, 'fourth-mantas', wedgeHtml(), 1, 0.05);
+        const box = passBox(layer, pass, 'fourth-mantas', wedgeHtml(plan.cast !== 'alone'), 1, 0.05);
         flap(box, pass.enterAt, span);
+        const spy = box.querySelector('.fourth-spy');
+        if (spy) {
+          animate(spy, [{ transform: 'translateY(4%) rotate(2deg)' }, { transform: 'translateY(-5%) rotate(-2deg)' }, { transform: 'translateY(4%) rotate(2deg)' }], pass.enterAt, 1000, 'ease-in-out', Math.ceil(span / 1000));
+          changeSkins(spy, pass.enterAt + span * 0.1, span * 0.7);
+        }
         for (const [index, manta] of [...box.querySelectorAll('.fourth-figure')].entries()) animate(manta, [{ transform: 'translateY(3%)' }, { transform: 'translateY(-4%)' }, { transform: 'translateY(3%)' }], pass.enterAt, 1300 + index * 140, 'ease-in-out', 3);
         continue;
       }
       if (variant === 'cat-tree-walker') {
-        const box = passBox(layer, pass, 'fourth-walker', walkerHtml(), 0);
+        const box = passBox(layer, pass, 'fourth-walker', plan.cast === 'alone' ? walkerHtml() : plan.cast === 'captain-and-bulldog' ? patrolHtml('dog-bulldog', 'dog-captain') : patrolHtml('dog-corgi', 'dog-beagle'), 0);
+        for (const [index, dog] of [...box.querySelectorAll('.fourth-figure')].entries()) {
+          const step = 360 + index * 40;
+          animate(dog, [{ transform: 'rotate(-3deg)' }, { transform: 'translateY(-8%) rotate(2deg)' }, { transform: 'rotate(-3deg)' }], pass.enterAt, step, 'ease-in-out', Math.ceil(span / step));
+          swingArms(dog, pass.enterAt, span, step * 2, [-7, 9, -7]);
+        }
         const times = Math.ceil(span / STRIDE_MS) + 1;
         for (const leg of box.querySelectorAll<HTMLElement>('.fourth-leg')) {
           const lean = leg.dataset['step'] === '1' ? 17 : -17;
@@ -412,8 +450,33 @@ export function planTavern(view: Size, floor: number): TavernPlan {
   };
 }
 
-export function playTavern(ctx: CelebrationContext): void {
+const PUFFS_AT = 4200;
+
+/** The puffer fish about its middle: it comes, puffs up at `puffs`, stays cross for `cross` ms and is calm again. */
+function playPuffer(scene: HTMLElement, at: Point, wide: number, comes: number, puffs: number, cross: number, until: number): HTMLElement {
+  const fish = fixedBox('fourth-puffer', at.x, at.y, wide, wide);
+  const pose = (name: 'puffer' | 'puffer-puffed', middle: Point): string => {
+    const { w, h } = FOURTH_ART[name];
+    return `<div class="fourth-puff" style="${artBox(120 - middle.x, 120 - middle.y, w, h, 240, 240)}">${painted(name)}</div>`;
+  };
+  fish.innerHTML = `<div class="fourth-layers">${pose('puffer', { x: 134, y: 86 })}${pose('puffer-puffed', { x: 136, y: 126 })}</div>`;
+  scene.append(fish);
+  const [calm, puffed] = fish.querySelectorAll('.fourth-puff');
+  animate(fish, [{ opacity: 0 }, { opacity: 1 }], comes, 500);
+  animate(fish.firstElementChild!, [{ transform: 'translateY(4%)' }, { transform: 'translateY(-4%)' }, { transform: 'translateY(4%)' }], 0, 1500, 'ease-in-out', Math.ceil(until / 1500));
+  const part = (ms: number) => clamp(ms / until, 0, 1);
+  animate(calm!, [{ opacity: 1 }, { opacity: 1, offset: part(puffs + 60) }, { opacity: 0, offset: part(puffs + 120) }, { opacity: 0, offset: part(puffs + cross) }, { opacity: 1, offset: part(puffs + cross + 60) }, { opacity: 1 }], 0, until);
+  animate(puffed!, [
+    { opacity: 0, transform: 'scale(0.62)' }, { opacity: 0, transform: 'scale(0.62)', offset: part(puffs) }, { opacity: 1, transform: 'scale(0.8)', offset: part(puffs + 60) },
+    { opacity: 1, transform: 'scale(1.12)', offset: part(puffs + 220) }, { opacity: 1, transform: 'none', offset: part(puffs + 380) }, { opacity: 1, transform: 'none', offset: part(puffs + cross - 200) },
+    { opacity: 1, transform: 'scale(0.66)', offset: part(puffs + cross) }, { opacity: 0, transform: 'scale(0.62)', offset: part(puffs + cross + 80) }, { opacity: 0, transform: 'scale(0.62)' },
+  ], 0, until);
+  return fish;
+}
+
+export function playTavern(ctx: CelebrationContext, random: Random = Math.random): void {
   openScene(ctx, 'is-fourth-tavern', TAVERN_MS, (scene, view, floor) => {
+    const cast = castOf('tavern', random);
     const { players, butler } = planTavern(view, floor);
     const { scale, at: on } = onBackdrop(view, floor);
     // The glass of the painted window is open: the two suns go down behind it.
@@ -428,6 +491,49 @@ export function playTavern(ctx: CelebrationContext): void {
       animate(sun, [{ transform: 'none' }, { transform: `translateY(${sink}%)` }], 0, TAVERN_MS);
     }
     backdrop(scene, view, floor, 'bg-tavern');
+    // The bar is a wall for those behind it: they are cut off at its top.
+    const bar = on(640, 471);
+    const behind = fixedBox('fourth-sky fourth-behind', view.width / 2, bar.y / 2, view.width, bar.y);
+    scene.append(behind);
+    const guest = (parent: HTMLElement, name: FourthArt, x: number, y: number, wide: number, html = painted(name)): HTMLElement => {
+      const { w, h } = FOURTH_ART[name];
+      const spot = on(x, y);
+      const tall = (wide * h) / w;
+      const box = fixedBox('fourth-guest', spot.x, spot.y - (tall * scale) / 2, wide * scale, tall * scale);
+      box.innerHTML = `<div class="fourth-turn">${html}</div>`;
+      parent.append(box);
+      return box;
+    };
+    // A narrow page shows only the middle of the bar, so its guests move together.
+    const seen = view.width / 2 / scale;
+    const seats = { puffer: Math.max(432, 640 - seen + 50), seahorse: 0, keeper: Math.min(790, 640 + seen - 122) };
+    seats.seahorse = Math.max(535, seats.puffer + 84);
+    // The barkeeper comes up behind the bar and offers what it has in its arms.
+    const keeper = guest(behind, 'octo-barkeep', seats.keeper, 540, 236);
+    riseUp(keeper, 900, 900);
+    animate(keeper.firstElementChild!, [{ transform: 'rotate(-3deg)' }, { transform: 'translateY(-3%) rotate(3deg)' }, { transform: 'rotate(-3deg)' }], 0, 1680, 'ease-in-out', 6);
+    if (cast === 'guests') {
+      // The sea horse and the puffer fish are guests at the bar. A trumpet too near makes the puffer fish cross.
+      const sipper = guest(scene, 'seahorse', seats.seahorse, 478, 74);
+      animate(sipper, [{ opacity: 0, transform: 'translateY(-30%)' }, { opacity: 1, transform: 'none' }], 700, 700, 'ease-out');
+      animate(sipper.firstElementChild!, [{ transform: 'none' }, { transform: 'translateY(-3%) rotate(3deg)' }, { transform: 'none' }], 0, 1260, 'ease-in-out', 8);
+      playPuffer(scene, on(seats.puffer, 440), 92 * scale, 1000, PUFFS_AT, 2300, TAVERN_MS);
+    } else if (cast === 'spy') {
+      // The spy has business with the barkeeper, and changes its skin so that nobody knows it.
+      const spy = guest(behind, 'cuttle-1', Math.max(500, 640 - seen + 100), 500, 190, cuttleHtml(['cuttle-1', 'cuttle-3', 'cuttle-2']));
+      riseUp(spy, 1300, 1100);
+      animate(spy.firstElementChild!, [{ transform: 'rotate(-2deg)' }, { transform: 'translateY(-4%) rotate(2deg)' }, { transform: 'rotate(-2deg)' }], 0, 2100, 'ease-in-out', 5);
+      changeSkins(spy, 2600, 4800);
+    } else {
+      // Two troopers off duty, who nod to the music.
+      const first = Math.max(440, 640 - seen + 48);
+      for (const [index, name] of (['dog-beagle', 'dog-corgi'] as const).entries()) {
+        const dog = guest(behind, name, first + index * 100, 541, 100, armed(name));
+        riseUp(dog, 700 + index * 350, 800);
+        animate(dog.firstElementChild!, [{ transform: 'rotate(-2deg)' }, { transform: 'translateY(-3%) rotate(3deg)' }, { transform: 'rotate(-2deg)' }], index * 210, 840, 'ease-in-out', 10);
+        swingArms(dog, 1500, TAVERN_MS - 1800, 840, [-5, 7, -5]);
+      }
+    }
     const foot = footOf(view, floor);
     for (const [index, { name, x, height, at }] of players.entries()) {
       const cat = figure(scene, name, x, foot, height, { arms: name === 'band-fiddle' });
@@ -442,6 +548,7 @@ export function playTavern(ctx: CelebrationContext): void {
     return [
       ...Array.from({ length: 15 }, (_, beat): SoundCue => ({ at: 1200 + beat * 400, sound: beat % 4 === 2 ? 'fiddle' : beat % 2 === 0 ? 'trumpet' : 'tok' })),
       ...[2500, 4400, 6100].map((at): SoundCue => ({ at, sound: 'cheep' })),
+      ...(cast === 'guests' ? [{ at: PUFFS_AT + 40, sound: 'pop' } as SoundCue] : []),
     ].sort((a, b) => a.at - b.at);
   });
 }
@@ -458,9 +565,74 @@ export function planDunes(view: Size, floor: number): DunesPlan {
   return { kitten: { x: view.width / 2 - reach, height }, butler: { x: view.width / 2 + reach, height: height * 0.5 } };
 }
 
+/** The pointer is lit from 3600 on. */
+const SPY_SEEN = 4350;
+
+/** The dune nearest to us, along its crest, in the picture of the background. */
+const CREST = [[0, 586], [180, 579], [300, 581], [450, 591], [672, 586], [850, 590], [1060, 603], [1280, 601]] as const;
+/** How high the crest is at `x`. */
+function crestAt(x: number): number {
+  const next = clamp(CREST.findIndex(([each]) => each >= x), 1, CREST.length - 1);
+  const [[x0, y0], [x1, y1]] = [CREST[next - 1]!, CREST[next]!];
+  return lerp(y0, y1, clamp((x - x0) / (x1 - x0), 0, 1));
+}
+
+/** Four troopers march along behind the near dune, the captain in front, and do not see whom they are looking for. */
+function playPatrol(scene: HTMLElement, view: Size, floor: number): void {
+  const { scale, at: on } = onBackdrop(view, floor);
+  const ridge = fixedBox('fourth-sky', view.width / 2, floor / 2, view.width, floor);
+  ridge.style.clipPath = `polygon(0 0,100% 0,${[...CREST].reverse().map(([x, y]) => `${on(x, y).x.toFixed(1)}px ${on(x, y).y.toFixed(1)}px`).join(',')})`;
+  scene.append(ridge);
+  const seen = view.width / 2 / scale;
+  const [from, to] = [Math.max(0, 640 - seen) - 60, Math.min(1280, 640 + seen) + 60];
+  for (const [index, name] of (['dog-captain', 'dog-beagle', 'dog-corgi', 'dog-bulldog'] as const).entries()) {
+    const { w, h } = FOURTH_ART[name];
+    const wide = 64 * scale;
+    const tall = (wide * h) / w;
+    const dog = fixedBox('fourth-guest', 0, -tall / 2, wide, tall);
+    dog.innerHTML = `<div class="fourth-turn">${armed(name)}</div>`;
+    ridge.append(dog);
+    // Their feet are a little under the crest, all the way along it.
+    const steps = 12;
+    const path = Array.from({ length: steps + 1 }, (_, step) => {
+      const x = lerp(from, to, step / steps);
+      const spot = on(x, crestAt(x) + 26);
+      return { transform: `translate(${spot.x.toFixed(1)}px, ${spot.y.toFixed(1)}px)` };
+    });
+    const at = 1300 + index * 480;
+    animate(dog, path, at, 5200);
+    animate(dog.firstElementChild!, [{ transform: 'rotate(-3deg)' }, { transform: 'translateY(-7%) rotate(3deg)' }, { transform: 'rotate(-3deg)' }], at, 480, 'ease-in-out', 11);
+    swingArms(dog, at, 5200, 960, [-6, 8, -6]);
+  }
+}
+
+/** A spy in the color of the sand looks over a dune. When the pointer is lit it is seen, and leaves in a puff of ink. */
+function playSpy(scene: HTMLElement, view: Size, floor: number): void {
+  const { scale, at: on } = onBackdrop(view, floor);
+  const crest = on(672, 586);
+  const wide = 176 * scale;
+  const { w: cw, h: ch } = FOURTH_ART['cuttle-1'];
+  const dune = fixedBox('fourth-sky', view.width / 2, crest.y / 2, view.width, crest.y);
+  scene.append(dune);
+  const spy = fixedBox('fourth-guest', crest.x, crest.y - (wide * ch) / cw / 2 + wide * 0.29, wide, (wide * ch) / cw);
+  spy.innerHTML = painted('cuttle-1');
+  dune.append(spy);
+  const lasts = SPY_SEEN + 420 - 1500;
+  animate(spy, [
+    { transform: 'translate(-34%, 104%)' }, { transform: 'translate(-30%, 52%)', offset: 0.24 }, { transform: 'translate(-30%, 52%)', offset: 0.42 }, { transform: 'none', offset: 0.66 },
+    { transform: 'none', offset: (SPY_SEEN - 1500) / lasts }, { transform: 'translate(-26%, 104%)' },
+  ], 1500, lasts, 'ease-in-out');
+  const inky = wide * 0.62;
+  const puff = fixedBox('fourth-guest', crest.x + wide * 0.12, crest.y - wide * 0.16, inky, (inky * FOURTH_ART['ink-puff'].h) / FOURTH_ART['ink-puff'].w);
+  puff.innerHTML = painted('ink-puff');
+  scene.append(puff);
+  animate(puff, [{ opacity: 0, transform: 'scale(0.2)' }, { opacity: 1, transform: 'scale(1)', offset: 0.18 }, { opacity: 0.9, transform: 'translateY(-10%) scale(1.15)', offset: 0.55 }, { opacity: 0, transform: 'translateY(-30%) scale(1.4)' }], SPY_SEEN, 1900, 'ease-out');
+}
+
 export function playTwoSuns(ctx: CelebrationContext, random: Random = Math.random): void {
   openScene(ctx, 'is-fourth', SUNS_MS, (scene, view, floor) => {
     const { kitten, butler } = planDunes(view, floor);
+    const cast = castOf('two-suns', random);
     const { scale, at: on } = onBackdrop(view, floor);
     backdrop(scene, view, floor, 'bg-dunes');
     // The suns are cut off at the horizon, so they go down behind it.
@@ -474,6 +646,8 @@ export function playTwoSuns(ctx: CelebrationContext, random: Random = Math.rando
       sky.append(sun);
       animate(sun, [{ transform: 'translateY(-12%)' }, { transform: `translateY(${sink}%)` }], 0, SUNS_MS);
     }
+    if (cast === 'spy') playSpy(scene, view, floor);
+    if (cast === 'patrol') playPatrol(scene, view, floor);
     const foot = footOf(view, floor);
     const paint = Math.floor(random() * 2);
     const hero = figure(scene, KITTENS[paint]!, kitten.x, foot, kitten.height, { arms: true, beam: true });
@@ -486,7 +660,7 @@ export function playTwoSuns(ctx: CelebrationContext, random: Random = Math.rando
     animate(helper, [{ transform: `translateX(${(view.width * 0.6).toFixed(0)}px)` }, { transform: 'none' }], 700, 2100, 'ease-out');
     animate(helper.firstElementChild!, [{ transform: 'scaleX(-1)' }, { transform: 'scaleX(-1) translateY(-5%) rotate(-2deg)' }, { transform: 'scaleX(-1)' }], 4200, 460, 'ease-in-out', 3);
     showWords(scene, WORDS_Y, GREETING, '', 1700, SUNS_MS - 300, 'is-fourth-words');
-    return ([{ at: 500, sound: 'pluck' }, { at: 1500, sound: 'whoosh' }, { at: 2300, sound: 'pluck' }, { at: 3600, sound: 'zap' }, { at: 4250, sound: 'cheep' }, { at: 4720, sound: 'cheep' }, { at: 5600, sound: 'pluck' }] as SoundCue[]);
+    return ([{ at: 500, sound: 'pluck' }, { at: 1500, sound: 'whoosh' }, { at: 2300, sound: 'pluck' }, { at: 3600, sound: 'zap' }, { at: 4250, sound: 'cheep' }, ...(cast === 'spy' ? [{ at: SPY_SEEN + 60, sound: 'pop' }] : []), { at: 4720, sound: 'cheep' }, { at: 5600, sound: 'pluck' }] as SoundCue[]);
   });
 }
 
@@ -494,22 +668,34 @@ export interface ThronePlan {
   emperor: { x: number; y: number; width: number };
   guard: { x: number; height: number };
   kitten: { x: number; height: number };
+  /** Who stands on either side of the throne, on the same step: on our left and on our right. */
+  dogs: { name: FourthArt; x: number; height: number }[];
 }
 
-export function planThrone(view: Size, floor: number): ThronePlan {
+/** How tall they are beside the Emperor, in shares of his width. */
+const GUARDS = { 'dog-captain': 1.2, 'dog-beagle': 1.06, 'dog-corgi': 1, 'dog-bulldog': 1, mantis: 0.68 } as const;
+const THRONE_GUARDS: Record<CastOf<'throne-room'>, readonly (keyof typeof GUARDS)[]> = {
+  'captain-and-bulldog': ['dog-captain', 'dog-bulldog'],
+  'beagle-and-corgi': ['dog-beagle', 'dog-corgi'],
+  hunter: ['mantis', 'dog-captain'],
+  alone: [],
+};
+
+export function planThrone(view: Size, floor: number, cast: CastOf<'throne-room'> = 'captain-and-bulldog'): ThronePlan {
   const room = roomUnder(floor);
   const unit = clamp(Math.min(room * 0.44, view.width * 0.36), 60, 250);
-  const reach = Math.min(view.width * 0.34, unit * 1.5);
+  const reach = Math.min(view.width * 0.34, unit * 2);
   return {
     emperor: { x: view.width / 2, y: floor - Math.min(room * 0.17, 130), width: unit },
     guard: { x: view.width / 2 + reach, height: unit * 1.24 },
     kitten: { x: view.width / 2 - reach, height: unit * 0.92 },
+    dogs: THRONE_GUARDS[cast].map((name, index) => ({ name, x: view.width / 2 + (index ? 1 : -1) * unit * 0.98, height: unit * GUARDS[name] })),
   };
 }
 
-export function playThrone(ctx: CelebrationContext): void {
+export function playThrone(ctx: CelebrationContext, random: Random = Math.random): void {
   openScene(ctx, 'is-fourth', THRONE_MS, (scene, view, floor) => {
-    const { emperor, guard, kitten } = planThrone(view, floor);
+    const { emperor, guard, kitten, dogs } = planThrone(view, floor, castOf('throne-room', random));
     backdrop(scene, view, floor, 'bg-throne');
     const { x, y, width } = emperor;
     const tall = width * SEA_FOLK.grumpy.aspect;
@@ -533,6 +719,25 @@ export function playThrone(ctx: CelebrationContext): void {
     riseUp(small, 900, 600);
     // He crackles as grandly as he can, and the kitten only wants to catch the sparks.
     const strikes = [2300, 3300, 4300];
+    // Two troopers march in and stand guard, or a hunter for hire with the captain. Each spark makes them jump.
+    for (const [index, { name, x: post, height }] of dogs.entries()) {
+      const side = index ? 1 : -1;
+      const dog = figure(scene, name, post, y, height, { arms: true, mirrored: index === 1 });
+      dog.style.zIndex = '4';
+      if (name === 'mantis') {
+        dog.firstElementChild!.innerHTML = mantisHtml();
+        turnEyes(dog, 0, THRONE_MS);
+      }
+      const far = side * (view.width / 2 + height - Math.abs(post - x));
+      animate(dog, Array.from({ length: 9 }, (_, step) => ({ transform: `translate(${((far * (8 - step)) / 8).toFixed(0)}px, ${step % 2 ? -height * 0.05 : 0}px)` })), 300, 1500);
+      const jumps = document.createElement('div');
+      jumps.className = 'fourth-layers';
+      jumps.append(...dog.childNodes);
+      dog.append(jumps);
+      const until = strikes[2]! + 900;
+      animate(jumps, [{ transform: 'none', offset: 0 }, ...strikes.flatMap((at) => [{ transform: 'none', offset: (at + 60) / until }, { transform: `translateY(-7%) rotate(${side * 3}deg)`, offset: (at + 200) / until }, { transform: 'none', offset: (at + 400) / until }]), { transform: 'none', offset: 1 }], 0, until, 'linear');
+      swingArms(dog, 1800, THRONE_MS - 1800, 1400, index ? [0, -5, 0] : [-4, 5, -4]);
+    }
     for (const [index, at] of strikes.entries()) {
       lightning(scene, { x: x - width * 0.36, y: y - tall * 0.42 }, { x: kitten.x + kitten.height * (0.3 + index * 0.06), y: foot - kitten.height * (0.75 + (index % 2) * 0.22) }, width * 0.07, index + 3, at);
       lightning(scene, { x: x + width * 0.3, y: y - tall * 0.42 }, { x: x + width * (0.5 + index * 0.05), y: y - tall * (1 + index * 0.08) }, width * 0.05, index + 9, at + 160);
@@ -635,7 +840,51 @@ export function playHall(ctx: CelebrationContext, random: Random = Math.random):
   });
 }
 
+const SEA_SWIM_MS = 7200;
+
+const NIGHT_SPY_LEAVES = 4700;
+
+/** A puffer fish swims by, and the Emperor's ink makes it cross. */
+function playPasser(scene: HTMLElement, view: Size, floor: number): void {
+  const fish = clamp(Math.min(view.width * 0.2, roomUnder(floor) * 0.26), 40, 130);
+  const swimmer = playPuffer(scene, { x: view.width / 2, y: 0 }, fish, 900, 2300, 2600, SEA_SWIM_MS);
+  swimmer.style.top = `${(floor - roomUnder(floor) * 0.86).toFixed(1)}px`;
+  const swim = document.createElement('div');
+  swim.className = 'fourth-layers';
+  swim.append(...swimmer.childNodes);
+  swimmer.append(swim);
+  const off = view.width / 2 + fish;
+  animate(swim, [{ transform: `translateX(${(-off).toFixed(0)}px)` }, { transform: `translateX(${(-view.width * 0.08).toFixed(0)}px)`, offset: 0.34 }, { transform: `translateX(${(view.width * 0.06).toFixed(0)}px)`, offset: 0.72 }, { transform: `translateX(${off.toFixed(0)}px)` }], 700, 6100, 'ease-in-out');
+}
+
+/** The spy of the deep comes in from our left, puts on its night skin, and is off again behind a puff of ink. */
+function playNightSpy(scene: HTMLElement, view: Size, floor: number): void {
+  const room = roomUnder(floor);
+  const wide = clamp(Math.min(view.width * 0.34, room * 0.4), 60, 200);
+  const tall = (wide * FOURTH_ART['cuttle-1'].h) / FOURTH_ART['cuttle-1'].w;
+  const x = Math.max(wide * 0.56, view.width * 0.24);
+  const y = floor - room * 0.82;
+  const spy = fixedBox('fourth-puffer', x, y, wide, tall);
+  spy.innerHTML = cuttleHtml(['cuttle-1', 'cuttle-2']);
+  scene.append(spy);
+  const off = -(x + wide);
+  const [from, leaves, until] = [900, NIGHT_SPY_LEAVES, NIGHT_SPY_LEAVES + 700];
+  const part = (time: number) => (time - from) / (until - from);
+  // It swims with its arms in front, and flees the other way, body first, as they do.
+  animate(spy, [
+    { transform: `translate(${off.toFixed(0)}px, ${(tall * 0.2).toFixed(0)}px) rotate(-6deg)`, offset: 0 }, { transform: 'none', offset: part(2400) }, { transform: 'translateY(-5%) rotate(2deg)', offset: part(3000) },
+    { transform: 'none', offset: part(leaves) }, { transform: `translate(${off.toFixed(0)}px, ${(-tall * 0.2).toFixed(0)}px) rotate(5deg)`, offset: 1 },
+  ], from, until - from, 'linear');
+  changeSkins(spy, 2300, 1200);
+  const inky = wide * 0.6;
+  const puff = fixedBox('fourth-puffer', x + wide * 0.2, y, inky, (inky * FOURTH_ART['ink-puff'].h) / FOURTH_ART['ink-puff'].w);
+  puff.innerHTML = painted('ink-puff');
+  scene.append(puff);
+  animate(puff, [{ opacity: 0, transform: 'scale(0.2)' }, { opacity: 1, transform: 'scale(1)', offset: 0.18 }, { opacity: 0.9, transform: 'translateY(-10%) scale(1.15)', offset: 0.55 }, { opacity: 0, transform: 'translateY(-30%) scale(1.4)' }], leaves, 2200, 'ease-out');
+}
+
 export function playFourthSea(ctx: CelebrationContext, random: Random = Math.random): void {
+  const guest = castOf('under-the-sea', random);
   playUnderSea(ctx, {
     greeting: GREETING,
     words: 'is-fourth-words',
@@ -651,6 +900,8 @@ export function playFourthSea(ctx: CelebrationContext, random: Random = Math.ran
         const { spot, tall } = snailChest(snail.path[1]!.x, snail.path[1]!.y, snail.width, snail.facing);
         giveMedal(scene, from, spot, tall, 2800, scene.querySelector('.reef-folk.is-snail'));
       }
+      if (guest === 'puffer') playPasser(scene, view, floor);
+      if (guest === 'spy') playNightSpy(scene, view, floor);
       if (emperor) {
         // He sulks under a small cloud of ink.
         const wide = emperor.width * 0.62;
@@ -660,14 +911,70 @@ export function playFourthSea(ctx: CelebrationContext, random: Random = Math.ran
         animate(cloud, [{ opacity: 0, transform: 'scale(0.4)' }, { opacity: 1, transform: 'none', offset: 0.12 }, { opacity: 1, transform: 'translateY(-8%)', offset: 0.5 }, { opacity: 1, offset: 0.9 }, { opacity: 0 }], 1700, 4600, 'ease-out');
       }
     },
-    sounds: [{ at: 1900, sound: 'trumpet' }, { at: 2250, sound: 'trumpet' }, { at: 2600, sound: 'trumpet' }, { at: 4000, sound: 'coin' }],
+    sounds: [{ at: 1900, sound: 'trumpet' }, { at: 2250, sound: 'trumpet' }, { at: 2600, sound: 'trumpet' }, ...(guest === 'alone' ? [] : [{ at: guest === 'spy' ? NIGHT_SPY_LEAVES : 2350, sound: 'pop' } as SoundCue]), { at: 4000, sound: 'coin' }],
   }, random);
 }
 
-/** Manta rays and a nautilus against a moon base that is a sea urchin. Its spines fly off, and what is left is a great pearl. */
+/** The mantis shrimp, 343 x 270: its eyes turn on their own, and its arm has two pictures, folded and struck out. */
+const mantisHtml = (): string => {
+  const part = (name: 'mantis-eye-far' | 'mantis-eye-near' | 'mantis-arm' | 'mantis-arm-out'): string => {
+    const { w, h, offset = [0, 0], pivot = [0, 0] } = FOURTH_ART[name];
+    return `<div class="fourth-${name}" style="${artBox(offset[0], offset[1], w, h, 343, 270)};transform-origin:${((pivot[0] / w) * 100).toFixed(1)}% ${((pivot[1] / h) * 100).toFixed(1)}%${name === 'mantis-arm-out' ? ';opacity:0' : ''}">${painted(name)}</div>`;
+  };
+  return `<div class="fourth-layers"><div class="fourth-pose">${painted('mantis')}</div>${part('mantis-eye-far')}${part('mantis-eye-near')}${part('mantis-arm')}${part('mantis-arm-out')}</div>`;
+};
+/** Each eye looks about on its own. */
+function turnEyes(body: Element, from: number, ms: number): void {
+  const eye = (which: 'far' | 'near', turns: readonly number[], beat: number) => animate(body.querySelector(`.fourth-mantis-eye-${which}`)!, turns.map((turn) => ({ transform: `rotate(${turn}deg)` })), from, beat, 'ease-in-out', Math.ceil(ms / beat));
+  eye('far', [-20, 6, 14, -8, -20], 1700);
+  eye('near', [18, -10, 8, -20, 18], 1300);
+}
+/** Where the club is when it has struck, in the picture of the body. */
+const CLUB: Point = { x: 364, y: 97 };
+
+/** How wide the mantis shrimp is, and where its middle is when its club is on the shell of the urchin. */
+export function planMantis(view: Size, floor: number): { x: number; y: number; width: number } {
+  const { moon } = planMoon(view, floor);
+  const shell = moon.x - moon.size * 0.42;
+  // On a narrow page a little of its tail may be off the page.
+  const width = clamp(Math.min(moon.size * 0.9, (shell * 343) / CLUB.x + view.width * 0.05), 50, 260);
+  const unit = width / 343;
+  return { x: shell - (CLUB.x - 343 / 2) * unit, y: moon.y + moon.size * 0.08 - (CLUB.y - 135) * unit, width };
+}
+
+/** It swims up to the moon base, looks it over, strikes once at `at`, and swims off as if nothing had happened. */
+function playMantis(scene: HTMLElement, view: Size, floor: number, at: number): void {
+  const { x, y, width } = planMantis(view, floor);
+  const tall = (width * 270) / 343;
+  const body = fixedBox('season-prop fourth-mantis', x, y, width, tall);
+  body.innerHTML = mantisHtml();
+  scene.append(body);
+  const [from, to] = [at - 2300, at + 2600];
+  const part = (time: number) => (time - from) / (to - from);
+  const off = -(x + width);
+  animate(body, [
+    { transform: `translate(${off.toFixed(0)}px, ${(tall * 0.5).toFixed(0)}px) rotate(-10deg)`, offset: 0 },
+    { transform: `translate(${(-width * 0.12).toFixed(0)}px, 0) rotate(0deg)`, offset: part(at - 1000) },
+    { transform: `translate(${(-width * 0.18).toFixed(0)}px, 0) rotate(-3deg)`, offset: part(at - 90) },
+    { transform: 'none', offset: part(at) },
+    { transform: 'none', offset: part(at + 260) },
+    { transform: `translate(${(-width * 0.2).toFixed(0)}px, ${(tall * 0.06).toFixed(0)}px) rotate(3deg)`, offset: part(at + 900) },
+    { transform: `translate(${off.toFixed(0)}px, ${(tall * 0.7).toFixed(0)}px) rotate(-8deg)`, offset: 1 },
+  ], from, to - from);
+  turnEyes(body, from, to - from);
+  const out = (shown: 0 | 1) => [{ opacity: 1 - shown, offset: 0 }, { opacity: 1 - shown, offset: part(at - 40) }, { opacity: shown, offset: part(at - 20) }, { opacity: shown, offset: part(at + 300) }, { opacity: 1 - shown, offset: part(at + 340) }, { opacity: 1 - shown, offset: 1 }];
+  animate(body.querySelector('.fourth-mantis-arm')!, out(0), from, to - from);
+  animate(body.querySelector('.fourth-mantis-arm-out')!, out(1), from, to - from);
+}
+
+/**
+ * Manta rays and a nautilus against a moon base that is a sea urchin. Some of the time they only tickle it, and the punch of a mantis shrimp opens it. Its
+ * spines fly off, and what is left is a great pearl.
+ */
 export function playUrchin(ctx: CelebrationContext, random: Random = Math.random): void {
   openScene(ctx, 'is-fourth', MOON_MS, (scene, view, floor) => {
     const { moon, ships } = planMoon(view, floor);
+    const hunted = castOf('urchin-moon', random) === 'hunter';
     const room = roomUnder(floor);
     const { x, y, size } = moon;
     backdrop(scene, view, floor, 'bg-deep');
@@ -690,6 +997,7 @@ export function playUrchin(ctx: CelebrationContext, random: Random = Math.random
       { transform: 'scale(1.14) rotate(4deg)', opacity: 0, offset: (MOON_BREAKS + 1300) / MOON_MS },
       { transform: 'scale(1.14) rotate(4deg)', opacity: 0, offset: 1 },
     ], 0, MOON_MS);
+    if (hunted) playMantis(scene, view, floor, MOON_BREAKS);
     const spines = 18;
     for (let index = 0; index < spines; index += 1) {
       const long = size * 0.24;
@@ -732,6 +1040,7 @@ export function playUrchin(ctx: CelebrationContext, random: Random = Math.random
     showWords(scene, WORDS_Y, GREETING, '', MOON_BREAKS + 900, MOON_MS - 300, 'is-fourth-words');
     return [
       ...ships.flatMap(({ at }): SoundCue[] => [{ at, sound: 'whoosh' }, { at: at + 850, sound: 'pew' }, { at: at + 1110, sound: 'pew' }]),
+      ...(hunted ? [{ at: MOON_BREAKS - 60, sound: 'tok' } as SoundCue] : []),
       { at: MOON_BREAKS, sound: 'boom' } as SoundCue,
       { at: MOON_BREAKS + 500, sound: 'bubble' } as SoundCue,
       { at: MOON_BREAKS + 1300, sound: 'theremin' } as SoundCue,

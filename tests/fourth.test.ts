@@ -2,9 +2,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../src/game/random';
 import { FOURTH_ART, armed, type FourthArt } from '../src/seasons/spring-2027/fourth-art';
-import { onBackdrop, planDunes, planHall, planMoon, planSaga, planTavern, planThrone, sweptHits } from '../src/seasons/spring-2027/fourth';
+import { CASTS, castOf, pickCast, type CastScene } from '../src/seasons/spring-2027/fourth-casts';
+import { onBackdrop, planDunes, planHall, planMantis, planMoon, planSaga, planTavern, planThrone, sweptHits } from '../src/seasons/spring-2027/fourth';
 import { SEA_FOLK } from '../src/ui/reef';
-import { PAGES, UNDER_WORDS, holdsForTiles } from './scene-stages';
+import { PAGES, STAGES, UNDER_WORDS, holdsForTiles } from './scene-stages';
 
 describe('the painted cast of May the Fourth', () => {
   const folder = new URL('../public/sprites/fourth/', import.meta.url);
@@ -37,6 +38,40 @@ describe('the new-puzzle scenes of May the Fourth', () => {
   });
 });
 
+describe('who comes along on May the Fourth', () => {
+  const scenes = Object.keys(CASTS) as CastScene[];
+
+  it('has odds that add up to a hundred, and rolls that keep to them', () => {
+    for (const scene of scenes) {
+      const odds = Object.entries(CASTS[scene]) as [string, number][];
+      expect(odds.reduce((sum, [, each]) => sum + each, 0), scene).toBe(100);
+      const rolled = Array.from({ length: 100 }, (_, index) => pickCast(scene, (index + 0.5) / 100) as string);
+      for (const [name, each] of odds) expect(rolled.filter((one) => one === name), `${scene}, ${name}`).toHaveLength(each);
+      expect(pickCast(scene, 0), scene).toBe(odds[0]![0]);
+      expect(pickCast(scene, 1), scene).toBe(odds.at(-1)![0]);
+    }
+  });
+
+  it('obeys a pinned cast where the scene has it, and no other', () => {
+    const page = globalThis as { mowzerCast?: string };
+    try {
+      page.mowzerCast = 'patrol';
+      expect(castOf('two-suns', () => 0)).toBe('patrol');
+      expect(castOf('urchin-moon', () => 0)).toBe('hunter');
+    } finally {
+      delete page.mowzerCast;
+    }
+  });
+
+  it('gives a crossing the box of its cast', () => {
+    const shapes = new Set(Array.from({ length: 40 }, (_, seed) => {
+      const { cast, passes } = planSaga(STAGES.computer, mulberry32(seed), 'cat-tree-walker');
+      return `${cast === 'alone' ? 'alone' : 'dogs'} ${(passes[0]!.height / passes[0]!.width).toFixed(2)}`;
+    }));
+    expect([...shapes].sort()).toEqual(['alone 1.25', 'dogs 0.67']);
+  });
+});
+
 describe('the wins of May the Fourth', () => {
   it('fit under the words and on the page', () => {
     for (const [width, height, floor] of PAGES) {
@@ -63,6 +98,17 @@ describe('the wins of May the Fourth', () => {
       top(throne.emperor.y - throne.emperor.width * SEA_FOLK.grumpy.aspect, 'emperor');
       inside(throne.guard.x, throne.guard.height * 0.71, 'guard');
       inside(throne.kitten.x, throne.kitten.height * 0.64, 'kitten at the throne');
+      for (const cast of Object.keys(CASTS['throne-room']) as (keyof (typeof CASTS)['throne-room'])[]) {
+        const { dogs } = planThrone(view, floor, cast);
+        expect(dogs, cast).toHaveLength(cast === 'alone' ? 0 : 2);
+        for (const { name, x, height: tall } of dogs) {
+          top(throne.emperor.y - tall * 1.1, name);
+          inside(x, (tall * FOURTH_ART[name].w) / FOURTH_ART[name].h, name);
+        }
+      }
+      const mantis = planMantis(view, floor);
+      expect(mantis.x - mantis.width / 2, `mantis, ${label}`).toBeGreaterThanOrEqual(-width * 0.09);
+      expect(mantis.y + mantis.width * 0.4, `mantis, ${label}`).toBeLessThan(floor);
       const hall = planHall(view, floor);
       top(hall.princess.y - hall.princess.width * SEA_FOLK.pearl.aspect, 'princess');
       for (const hero of hall.heroes) inside(hero.x, hero.height * 0.64, 'hero');

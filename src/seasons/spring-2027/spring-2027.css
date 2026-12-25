@@ -798,6 +798,24 @@
   border-radius: 50%;
 }
 
+/* Guests of the tavern, the spy in the dunes and the puffer fish: behind the cats. */
+.fourth-behind {
+  z-index: 2;
+}
+
+.fourth-guest,
+.fourth-puffer {
+  z-index: 3;
+}
+
+.fourth-sky > .fourth-guest {
+  position: absolute;
+}
+
+.fourth-mantis {
+  z-index: 7;
+}
+
 /* The deep in front of the plain water, and behind all that lives in it. */
 .is-under-sea > .fourth-backdrop {
   z-index: 0;

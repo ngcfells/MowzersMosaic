@@ -34,6 +34,6 @@ addresses, tokens or folder paths of anyone's machine in committed files.
 - No ordinary cats under water: only the snail cat, cat-faced fish and other sea creatures. Things on the sea floor are true to the sea.
 - The two crabs and the snail cat stay. Never remove or replace them.
 - Holidays of faith are never a joke, and they end without words.
-- May the Fourth: no film names, quotes, logos or music. The dogs and aliens are being painted
-  as characters only: no scene and nothing wired into the game until the owner says so.
+- May the Fourth: no film names, quotes, logos or music. The dogs and aliens come into its existing scenes by chance
+  (odds in `src/seasons/spring-2027/fourth-casts.ts`); dogs are on land only. No new scene until the owner asks for one.
 - A new holiday or music track needs the owner's approval. Look at every new picture for shapes that could look rude.

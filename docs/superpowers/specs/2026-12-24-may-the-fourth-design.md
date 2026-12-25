@@ -50,3 +50,20 @@ Later the same day the owner said go for the characters alone: "No new scenes ju
   a nudibranch, an axolotl, a horseshoe crab as a small tank.
 - **Under the sea** the dogs stay away, as ordinary cats do; the sea aliens can be on land here, as the crabs and the snail cat can.
 - **To settle first:** which of them, on land or under the sea, and whether the dogs are only the clumsy other side or make friends.
+
+## The dogs and aliens in the scenes (owner, 2026-12-24)
+
+"Roll with it, add them into the appropriate animations", then: "using the same backgrounds make some percentage based alterations as
+to how they show." So there is no new scene and no new tour number: seven scenes keep their background and story, and each time the dice
+say who comes along. The odds are a first proposal, in `CASTS` of `src/seasons/spring-2027/fourth-casts.ts`.
+
+| Scene | Who comes along, out of 100 |
+|---|---|
+| Cat tree walker | beagle and corgi 45, captain and bulldog 30, nobody 25 |
+| Manta squadron | the cuttlefish spy 60, nobody 40 |
+| Tavern (the octopus always keeps the bar) | sea horse and puffer fish 45, the spy at the bar 30, beagle and corgi off duty 25 |
+| Two suns | the spy behind the dune 45, a patrol of four dogs 30, nobody 25 |
+| Throne room | captain and bulldog 40, beagle and corgi 25, mantis shrimp and captain 20, nobody 15 |
+| Under the sea | puffer fish 45, the spy 35, nobody 20 |
+| Urchin moon | the mantis shrimp breaks it 65, the ships alone 35 |
+

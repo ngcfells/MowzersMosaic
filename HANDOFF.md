@@ -1,5 +1,26 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
+## Latest on 2026-12-24: dogs and aliens in May the Fourth, by chance (owner)
+
+- The owner: "roll with it, add them into the appropriate animations", then "using the same backgrounds make some percentage based
+  alterations as to how they show". Read as chance: seven scenes keep their background, and the dice say who comes along.
+
+| Scene | Who comes along, out of 100 |
+|---|---|
+| Cat tree walker | beagle and corgi 45, captain and bulldog 30, nobody 25 |
+| Manta squadron | the cuttlefish spy 60, nobody 40 |
+| Tavern (the octopus always keeps the bar) | sea horse and puffer fish 45, the spy at the bar 30, beagle and corgi off duty 25 |
+| Two suns | the spy behind the dune 45, a patrol of four dogs 30, nobody 25 |
+| Throne room | captain and bulldog 40, beagle and corgi 25, mantis shrimp and captain 20, nobody 15 |
+| Under the sea | puffer fish 45, the spy 35, nobody 20 |
+| Urchin moon | the mantis shrimp breaks it 65, the ships alone 35 |
+
+- The odds are in `CASTS` of `src/seasons/spring-2027/fourth-casts.ts`; a test holds each scene to a hundred. For stills and tests set
+  `window.mowzerCast` to a cast (`'patrol'`, `'spy'`...) before the scene starts. The tour plays by the same dice.
+- Every cast was looked at as still moments on a phone and a desktop page, never moving and never on a real phone. On a phone the
+  bulldog, the corgi and the mantis shrimp of the throne room are partly behind the cats in front.
+- Open: the owner may want other odds, or touch-ups of the cuttlefish and the octopus.
+
 ## Latest on 2026-12-24: Show me beside a wrong mark (owner)
 
 - When Check finds a wrong mark, its message has a **Show me** button: the hint paw taps the clue that the mark breaks (when one clue
@@ -40,10 +61,8 @@ on phone and desktop, never moving and never heard.
 
 1. **May the Fourth is complete as designed.** Every picture is painted; `kitten-sit`, `paw-banner`, `angler` and `tavern-window` are not in a scene
    (`parked/may4/art/out/report-2.txt` has ideas). `fourth-art.ts`, the table of the pictures, is made by `parked/may4/make-art.py ROOT NAMES`.
-   **Dogs and aliens are painted (2026-12-24), as characters only; nothing is wired and no scene is decided.** 21 pictures, 245 KB, on the local
-   branch `may-the-fourth` in `parked/may4/art/out/` (`sheet-3.png`, `report-3.txt`, `anchors.json`): four dog troopers with arm layers, the mantis
-   shrimp with eyes and a striking arm of their own, the cuttlefish in three skins with an ink puff, an octopus barkeeper, a sea horse and a
-   puffer fish, calm and puffed up. The owner has not judged them yet. The final, larger eels of #320 are in
+   **Dogs and aliens are painted and in seven scenes (2026-12-24, see the top).** Their sources are on the local branch
+   `may-the-fourth` in `parked/may4/art/out/` (`sheet-3.png`, `report-3.txt`, `anchors.json`). The final, larger eels of #320 are in
    (from `parked/eels/`; `make-art.py` would bring the OLD ones back, so copy the eels again after it).
    The paws that hold a pointer (#308, #315, #316, #317) were painted backwards and are repainted, released and seen as still moments. Not looked at
    for the same fault: the paws of the band (horn, fiddle, bow).
