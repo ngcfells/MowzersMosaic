@@ -6,6 +6,9 @@
 - Tour #368 (Labor Day): the handles came out of the cats' faces. The cat now walks upright behind the wheelbarrow with a paw round each
   handle (`crewSvg` in `labor.ts`). A cat that pushes or carries stands up and holds the thing with `catHold`; the cat on all fours cannot.
 
+- Settings, Play, **Puzzle** shows the player's own size and difficulty, also while a daily or a picture is in play. The button in the top bar
+  still names the board in play.
+
 ## Also on 2026-12-25: Día de los Tres Reyes and Boxing Day, the last two of the sixteen
 
 - `tres-reyes.ts` and `boxing-day.ts` in `src/seasons/winter-2026/`, eight pictures each; tour #413 to #422: `star-road`, `tres-reyes`, `crackers`,

@@ -1917,6 +1917,14 @@ test('the level name has room for its last letter, which leans', { tag: '@iphone
   await expect(page.locator('#status-text')).toHaveCSS('display', 'block');
 });
 
+test('Settings keeps the size and difficulty of the player while a daily is in play', async ({ page }) => {
+  await openGame(page);
+  const own = await page.locator('#difficulty-label').textContent();
+  await page.locator('#daily-header-button').click();
+  await expect(page.locator('#difficulty-label')).toHaveText('Daily · 10×16', { timeout: 60_000 });
+  await expect(page.locator('#settings-puzzle-label')).toHaveText(own!);
+});
+
 test('Choose puzzle opens on the daily while a daily is in play', async ({ page }) => {
   await openGame(page);
   await page.locator('#daily-header-button').click();

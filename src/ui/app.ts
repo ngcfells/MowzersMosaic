@@ -4723,7 +4723,9 @@ export class MosaicApp {
     } else {
       this.difficultyChipLabel.textContent = difficultyLabel(this.settings);
     }
-    this.settingsPuzzleLabel.textContent = this.difficultyChipLabel.textContent;
+    // Settings has the player's own size and difficulty: the daily and the packs have buttons of their own (owner, 2026-12-25).
+    this.settingsPuzzleLabel.textContent =
+      puzzle?.daily || puzzle?.pictureName ? difficultyLabel(this.settings) : this.difficultyChipLabel.textContent;
   }
 
   private updateHintButton(): void {
