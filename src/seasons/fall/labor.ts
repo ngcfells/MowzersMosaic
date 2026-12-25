@@ -8,12 +8,12 @@
 import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { CAT_FACES, catArm, catCoat, catHeadSvg, catHold, catSideSvg, sitShoulder } from '../../ui/pets';
+import { CAT_FACES, catArm, catCoat, catHeadSvg, catHold, sitShoulder } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
 import { hangLanterns, paintedHat, seaPile, standStill } from '../../ui/sea-art';
 import {
   BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotBox, spotPlan, stand, svg,
-  trot, type Random, type ScenePlan,
+  march, type Random, type ScenePlan,
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -46,13 +46,19 @@ export const TRADES: readonly { hat: string; outfit: Outfit }[] = [
 /** The tallest of the hats stands this much over its cat, for a height of one. */
 export const HAT_OVER = 17 / 64;
 
-/** A cat in a hard hat with a wheelbarrow, to our right: 200 x 92. */
-export const CREW_ASPECT = 92 / 200;
+/** A cat in a hard hat that walks behind a wheelbarrow, to our right, both paws round its handles: 176 x 92. */
+export const CREW_ASPECT = 92 / 176;
+/** The handles, one beyond the other, as the cat's own drawing has them: from behind its paws to the barrow. */
+const handle = (y: number): string => `<path d="M41 ${y + 0.6} L84 ${y - 4}" stroke="${INK}" stroke-width="5.4" stroke-linecap="round"/><path d="M41 ${y + 0.6} L84 ${y - 4}" stroke="#a87444" stroke-width="2.8" stroke-linecap="round"/>`;
 function crewSvg(paint: number, color: string): string {
   const bricks = [[118, 30], [138, 30], [158, 30], [127, 19], [148, 19], [138, 8]].map(([x, y]) => `<path d="M${x} ${y} h19 v10 h-19 Z" fill="#c4583c" stroke="${INK}" stroke-width="1.6"/>`).join('');
+  const sleeve = { sleeve: { fill: VEST.fill, line: VEST.line } };
+  const far = catHold(catCoat(paint), handle(39.5), [[1, [49, 39.5], [42, 41]]], sleeve);
+  const near = catHold(catCoat(paint), handle(47), [[-1, [47, 47], [27, 49]]], sleeve);
+  const cat = dressedCat(paint, far + coatOf(VEST) + hardHat(color) + near, 'happy', 'up', BEARING);
   return svg(
-    '0 0 200 92',
-    `<svg x="0" y="25" width="110" height="66" viewBox="0 0 100 60">${catSideSvg(paint)}<g transform="translate(55 2.4) scale(0.92)">${hardHat(color)}</g></svg>${bricks}<g stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M88 52 L120 56 L168 70 M124 62 L130 88" fill="none" stroke="#6b4a2c" stroke-width="4.4"/><path d="M110 40 H188 L170 66 H124 Z" fill="#3f8f5c"/></g><g class="barrow-wheel" style="transform-origin:174px 78px"><circle cx="174" cy="78" r="12" fill="#2a2d34" stroke="#0e1016" stroke-width="2"/><circle cx="174" cy="78" r="5.6" fill="#cfd6df"/><path d="M164 78 H184 M174 68 V88" stroke="#cfd6df" stroke-width="2"/></g>`,
+    '24 0 176 92',
+    `${bricks}<svg x="32" y="20" width="54.7" height="70" viewBox="0 0 50 64" overflow="visible">${cat}</svg><g stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M120 60 L168 76 M124 62 L130 88" fill="none" stroke="#6b4a2c" stroke-width="4.4"/><path d="M110 40 H188 L170 66 H124 Z" fill="#3f8f5c"/></g><g class="barrow-wheel" style="transform-origin:174px 78px"><circle cx="174" cy="78" r="12" fill="#2a2d34" stroke="#0e1016" stroke-width="2"/><circle cx="174" cy="78" r="5.6" fill="#cfd6df"/><path d="M164 78 H184 M174 68 V88" stroke="#cfd6df" stroke-width="2"/></g>`,
   );
 }
 /** A hammer that strikes to our left, 80 x 80. It turns about the end of its handle. */
@@ -86,7 +92,7 @@ export function playWork(layer: HTMLElement, plan: WorkPlan, stage: SceneStage, 
   for (const [turn, pass] of plan.passes.entries()) {
     const span = pass.exitAt - pass.enterAt;
     const box = passBox(layer, pass, 'labor-crew', crewSvg(plan.paint + turn, ['#f3c22e', '#f4f6f9', '#ef7f34'][turn % 3]!));
-    trot(box, pass.enterAt, span, 400);
+    march(box, pass.enterAt, span, 400);
     animate(box.querySelector('.barrow-wheel')!, [{ rotate: '0deg' }, { rotate: '360deg' }], pass.enterAt, 720, 'linear', Math.ceil(span / 720));
   }
   return taken;

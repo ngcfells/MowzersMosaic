@@ -2,7 +2,7 @@
  * First Responders Day, October 28: thanks to firefighters, police officers, ambulance crews and those who answer the calls,
  * paid and volunteer.
  *
- * - New puzzle: a fire engine drives over the board; or an ambulance and a police car do.
+ * - New puzzle: a fire engine drives over the board, a dog or a cat at the wheel and a cat behind; or an ambulance and a police car do.
  * - Win: a firefighter brings a kitten down from a tree; or all of them come out in front of the station and are thanked.
  *   Under the sea red and blue jellies light up in turn.
  *
@@ -12,7 +12,7 @@
 import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { CAT_FACES, catArm, catCoat, sitShoulder } from '../../ui/pets';
+import { CAT_FACES, catArm, catCoat, dogCoat, dogFace, sitShoulder } from '../../ui/pets';
 import { animate, showWords, type SceneStage } from '../../ui/scenes';
 import { hangLanterns, paintedHat, seaGrowth } from '../../ui/sea-art';
 import {
@@ -39,15 +39,26 @@ const lamps = (x: number, y: number): string =>
 const driver = (x: number, y: number, size: number, paint: number, hat: string): string =>
   `<svg x="${x}" y="${y}" width="${size}" height="${((size * 46) / 50).toFixed(1)}" viewBox="0 -12 50 46" style="overflow:hidden">${dressedCat(paint, hat, 'happy')}</svg>`;
 
+/** A dog in the same place, in a turnout coat. */
+const dogDriver = (paint: number, hat: string): string => {
+  const { fill, line } = TURNOUT;
+  return `<svg viewBox="0 0 50 64" aria-hidden="true" focusable="false"><path d="M10 64 C8 44 14 32 25 32 C36 32 42 44 40 64 Z" fill="${fill}" stroke="${line}" stroke-width="1.8"/>${dogFace(25, 20, 13, dogCoat(paint))}${hat}</svg>`;
+};
+/** The engine's front window, where the driver sits. */
+const FRONT = 'M197 34 H213 C219 40 223 52 224 62 H197 Z';
+/** Who drives: a dog and a cat take turns. Behind the wheel, and never outside of the window. */
+const atTheWheel = (paint: number, turn: number): string =>
+  `<clipPath id="engine-front"><path d="${FRONT}"/></clipPath><g class="engine-driver" clip-path="url(#engine-front)"><svg x="193" y="32.6" width="32" height="29.4" viewBox="0 -12 50 46" style="overflow:hidden">${turn % 2 ? dressedCat(paint, FIRE_HELMET, 'happy') : dogDriver(paint, FIRE_HELMET)}</svg><path d="M212 63 L219 54" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/></g><path d="${FRONT}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
+
 /** All of them drive to our right. The engine is 240 x 116, the ambulance 200 x 116, the police car 200 x 92. */
 const ENGINE_ASPECT = 116 / 240;
 const VAN_ASPECT = 116 / 200;
-function engineSvg(paint: number): string {
+function engineSvg(paint: number, turn: number): string {
   const rungs = Array.from({ length: 12 }, (_, index) => `M${20 + index * 13} 20V30`).join('');
   return svg(
     '0 0 240 116',
-    `<g stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"><path d="M10 20 H172 M10 30 H172" fill="none" stroke="#8b939d" stroke-width="4"/><path d="${rungs}" stroke="#8b939d" stroke-width="3"/><path d="M8 38 H158 V96 H8 Z" fill="#cf2a2a"/><path d="M158 26 H214 C224 26 230 40 232 60 V96 H158 Z" fill="#cf2a2a"/><path d="M8 72 H232 V80 H8 Z" fill="#fff8ea"/><path d="M168 34 H196 V62 H168 Z M202 34 H213 C219 40 222 52 223 62 H202 Z" fill="#cfe8f5"/><path d="M18 45 H48 V66 H18 Z M54 45 H84 V66 H54 Z" fill="#e6ebf0"/><path d="M22 51 H44 M22 56 H44 M22 61 H44 M58 51 H80 M58 56 H80 M58 61 H80" stroke="#8b939d" stroke-width="1.8"/><circle cx="106" cy="55" r="10" fill="#e8c25a"/><circle cx="106" cy="55" r="4" fill="#cf2a2a"/><circle cx="137" cy="55" r="10" fill="#e8c25a"/><path d="M137 48 V62 M130 55 H144" stroke-width="1.8"/><path d="M4 90 H236 V99 H4 Z" fill="#8b939d"/><circle cx="228" cy="84" r="4.5" fill="#fff3c0"/></g>` +
-      `${driver(166, 32, 32, paint, FIRE_HELMET)}<path d="M168 34 H196 V62 H168 Z" fill="none" stroke="${INK}" stroke-width="2.2"/>${lamps(184, 26)}${wheel(48, 98, 17)}${wheel(190, 98, 17)}`,
+    `<g stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"><path d="M10 20 H172 M10 30 H172" fill="none" stroke="#8b939d" stroke-width="4"/><path d="${rungs}" stroke="#8b939d" stroke-width="3"/><path d="M8 38 H158 V96 H8 Z" fill="#cf2a2a"/><path d="M158 26 H214 C224 26 230 40 232 60 V96 H158 Z" fill="#cf2a2a"/><path d="M8 72 H232 V80 H8 Z" fill="#fff8ea"/><path d="M163 34 H191 V62 H163 Z M197 34 H213 C219 40 223 52 224 62 H197 Z" fill="#cfe8f5"/><path d="M18 45 H48 V66 H18 Z M54 45 H84 V66 H54 Z" fill="#e6ebf0"/><path d="M22 51 H44 M22 56 H44 M22 61 H44 M58 51 H80 M58 56 H80 M58 61 H80" stroke="#8b939d" stroke-width="1.8"/><circle cx="106" cy="55" r="10" fill="#e8c25a"/><circle cx="106" cy="55" r="4" fill="#cf2a2a"/><circle cx="137" cy="55" r="10" fill="#e8c25a"/><path d="M137 48 V62 M130 55 H144" stroke-width="1.8"/><path d="M4 90 H236 V99 H4 Z" fill="#8b939d"/><circle cx="228" cy="84" r="4.5" fill="#fff3c0"/></g>` +
+      `${driver(161, 32, 32, paint, FIRE_HELMET)}<path d="M163 34 H191 V62 H163 Z" fill="none" stroke="${INK}" stroke-width="2.2"/>${atTheWheel(paint + 3, turn)}${lamps(184, 26)}${wheel(48, 98, 17)}${wheel(190, 98, 17)}`,
   );
 }
 const HEARTBEAT = `<path d="M62 74 C40 60 40 44 51 42 C58 41 62 47 62 51 C62 47 66 41 73 42 C84 44 84 60 62 74 Z" fill="#d8394a" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/><path d="M46 57 H56 L59 51 L64 63 L67 57 H78" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
@@ -76,7 +87,7 @@ export function playRescue(layer: HTMLElement, plan: RescuePlan, stage: SceneSta
   for (const [turn, pass] of plan.passes.entries()) {
     const span = pass.exitAt - pass.enterAt;
     const paint = plan.paint + turn;
-    const drawing = plan.variant === 'fire-engine' ? engineSvg(paint) : turn === 1 ? policeSvg(paint) : ambulanceSvg(paint);
+    const drawing = plan.variant === 'fire-engine' ? engineSvg(paint, turn) : turn === 1 ? policeSvg(paint) : ambulanceSvg(paint);
     const box = passBox(layer, pass, 'rescue-car', `<div class="season-fill">${drawing}</div>`);
     animate(box.firstElementChild!, [{ transform: 'none' }, { transform: 'translateY(-1.6%)' }, { transform: 'none' }], pass.enterAt, 260, 'ease-in-out', Math.ceil(span / 260));
     for (const each of box.querySelectorAll('.rescue-wheel')) animate(each, [{ rotate: '0deg' }, { rotate: '360deg' }], pass.enterAt, 560, 'linear', Math.ceil(span / 560));

@@ -1,6 +1,12 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
-## Latest on 2026-12-25: Día de los Tres Reyes and Boxing Day, the last two of the sixteen
+## Latest on 2026-12-25: a driver for the fire engine, and paws on the wheelbarrow (owner)
+
+- Tour #353 (First Responders): a dog and a cat take turns in the driver's seat (`atTheWheel` in `responders.ts`), besides the cat of the crew.
+- Tour #368 (Labor Day): the handles came out of the cats' faces. The cat now walks upright behind the wheelbarrow with a paw round each
+  handle (`crewSvg` in `labor.ts`). A cat that pushes or carries stands up and holds the thing with `catHold`; the cat on all fours cannot.
+
+## Also on 2026-12-25: Día de los Tres Reyes and Boxing Day, the last two of the sixteen
 
 - `tres-reyes.ts` and `boxing-day.ts` in `src/seasons/winter-2026/`, eight pictures each; tour #413 to #422: `star-road`, `tres-reyes`, `crackers`,
   `boxing-day`; `tests/winter-days.test.ts`. No music of their own: the standard tracks play.
