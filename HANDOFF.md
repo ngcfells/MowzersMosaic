@@ -1,6 +1,11 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
-## Latest on 2026-12-25: April Fools, Passover, Earth Day and Vesak
+## Latest on 2026-12-25: the keyboard help is folded on touch screens
+
+- In How to play, **Keyboard** is a `<details>` (`#help-keyboard`, looks shared with the Settings sections). `app.ts` folds it at start when the main
+  pointer is a finger (`pointer: coarse`); with a mouse it is open. A tap opens it on a phone too (owner, 2026-12-25).
+
+## Earlier on 2026-12-25: April Fools, Passover, Earth Day and Vesak
 
 - All in Spring: `april.ts`, `passover.ts`, `earth-day.ts`, `vesak.ts` in `src/seasons/spring-2027/`; eight pictures each; tour #373 to #392:
   `pranks`, `april`, `parting`, `passover`, `growing`, `earth-day`, `vesak-lights`, `vesak`. No music of their own: the standard tracks play.

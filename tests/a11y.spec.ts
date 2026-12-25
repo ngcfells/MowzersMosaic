@@ -1231,6 +1231,13 @@ test('custom grid starts at 320px with 200 percent text', async ({ page }) => {
   expect(layout.cell).toBeGreaterThanOrEqual(24);
 });
 
+test('the keyboard help is open for a mouse and keys', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === 'phone', 'A phone starts with it folded: see the touch tests.');
+  await openGame(page);
+  await page.locator('#help-button').click();
+  await expect(page.locator('#help-keyboard .shortcut-list')).toBeVisible();
+});
+
 test.describe('touch input', () => {
   test.use({ hasTouch: true });
 
@@ -1598,6 +1605,19 @@ test.describe('touch input', () => {
     await page.getByRole('button', { name: 'Done' }).tap();
     await expect(controls).toBeHidden();
     await expect(page.locator('#board-tools')).toBeHidden();
+  });
+
+  test('the keyboard help is folded on a touch screen, and a tap opens it', async ({ page }) => {
+    await openGame(page);
+    await page.locator('#help-button').tap();
+    await expect(page.locator('#help-dialog')).toBeVisible();
+    const keys = page.locator('#help-keyboard .shortcut-list');
+    await expect(page.locator('#help-keyboard > summary')).toHaveText('Keyboard');
+    await expect(keys).toBeHidden();
+    await page.locator('#help-keyboard > summary').tap();
+    await expect(keys).toBeVisible();
+    await page.locator('#help-keyboard > summary').tap();
+    await expect(keys).toBeHidden();
   });
 
   test('dialogs stay inside a notched phone screen', async ({ page }) => {

@@ -1384,6 +1384,8 @@ export class MosaicApp {
     this.scoresButton.addEventListener('click', () => this.openScores());
     this.statsButton.addEventListener('click', () => this.openStats());
     this.boardInfoButton.addEventListener('click', () => this.openBoardInfo());
+    // A phone has no keys to press: its keyboard help starts folded, and a tap opens it.
+    byId<HTMLDetailsElement>('help-keyboard').open = !window.matchMedia('(pointer: coarse)').matches;
     byId('help-button').addEventListener('click', () =>
       this.openDialog(this.helpDialog, '#help-title'),
     );

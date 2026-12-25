@@ -119,7 +119,7 @@ High scores are on by default: they show the timer and score prompts. Turn them 
 
 Touch: tap or press and hold a square as above, then drag to mark more squares the same way. Pinch two fingers on the board to zoom, and slide two fingers to move a large board. Zoom buttons are off by default on touch screens. Turn on **Zoom buttons** in Settings to show them too. Devices without a touch screen always show the zoom buttons.
 
-Keyboard: arrow keys move, Home/End jump. Enter or Space does what a tap does, X what a hold does, F fills, C clears and Backspace resets; hold one of these keys and press arrows to mark a line. Shift with an arrow selects a block of squares for the same keys. B opens the bookmark choices. Ctrl+Z and Ctrl+Shift+Z undo and redo. Escape clears the block, or closes a dialog.
+Keyboard: arrow keys move, Home/End jump. Enter or Space does what a tap does, X what a hold does, F fills, C clears and Backspace resets; hold one of these keys and press arrows to mark a line. Shift with an arrow selects a block of squares for the same keys. B opens the bookmark choices. Ctrl+Z and Ctrl+Shift+Z undo and redo. Escape clears the block, or closes a dialog. In How to play, the list of keys starts folded on a phone or tablet; tap **Keyboard** to open it.
 
 ## Puzzle making
 

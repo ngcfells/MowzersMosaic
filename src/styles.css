@@ -1227,7 +1227,8 @@ dialog[open] {
   margin-top: 12px;
 }
 
-.settings-section > summary {
+.settings-section > summary,
+.help-fold > summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1238,11 +1239,13 @@ dialog[open] {
   cursor: pointer;
 }
 
-.settings-section > summary::-webkit-details-marker {
+.settings-section > summary::-webkit-details-marker,
+.help-fold > summary::-webkit-details-marker {
   display: none;
 }
 
-.settings-section > summary::after {
+.settings-section > summary::after,
+.help-fold > summary::after {
   content: '';
   flex: none;
   width: 0.55rem;
@@ -1254,22 +1257,26 @@ dialog[open] {
   transition: transform 0.2s ease;
 }
 
-.settings-section[open] > summary::after {
+.settings-section[open] > summary::after,
+.help-fold[open] > summary::after {
   transform: rotate(225deg);
 }
 
-.settings-section > summary:hover h3 {
+.settings-section > summary:hover h3,
+.help-fold > summary:hover h3 {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.settings-section > summary:focus-visible {
+.settings-section > summary:focus-visible,
+.help-fold > summary:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 4px;
   border-radius: 6px;
 }
 
-.reduce-motion .settings-section > summary::after {
+.reduce-motion .settings-section > summary::after,
+.reduce-motion .help-fold > summary::after {
   transition: none;
 }
 
