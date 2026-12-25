@@ -1,5 +1,17 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
+## To build: sixteen more holidays (owner, 2026-12-25)
+
+- **Winter:** Boxing Day, Día de los Tres Reyes. **Spring:** Passover, April Fools, Earth Day, Vesak, Mother’s Day, Memorial Day. **Summer:** Father’s Day.
+  **Fall:** Labor Day, Rosh Hashanah, Chuseok, Navratri, First Responders Day (October 28), Veterans Day. **No season:** Eid al-Adha.
+- **Memorial Day and Veterans Day say "Thank you for your service"** (owner’s words). Respectful: no joke, no party, no "Happy".
+- **First Responders Day** thanks fire, police, emergency medical technicians and paramedics, paid and volunteer, in words too.
+- Rosh Hashanah, Passover, Eid al-Adha, Vesak, Navratri and Tres Reyes are holidays of faith: never a joke, and no greeting in words. No animal
+  is led or offered in Eid al-Adha.
+- Offered and not chosen, so not built: Martin Luther King Jr. Day, Purim, Sukkot, Tết, Indigenous Peoples’ Day, Raksha Bandhan, Vaisakhi, Groundhog Day,
+  Oktoberfest, Canada Day, Bastille Day.
+- New music only after the owner has heard it. Every picture is judged by its shape alone before it goes in.
+
 ## Latest on 2026-12-25: three more holidays of no season (owner: "get two or three others in there, so we are not segregating those")
 
 - In the row Non Season-Specific Holidays beside Ramadan and Eid, all in `src/seasons/ramadan/` (id and folder keep that name for saved settings):
