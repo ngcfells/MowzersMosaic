@@ -1,6 +1,13 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
-## Latest on 2026-12-25: Mother’s Day, Father’s Day and Labor Day
+## Latest on 2026-12-25: April Fools, Passover, Earth Day and Vesak
+
+- All in Spring: `april.ts`, `passover.ts`, `earth-day.ts`, `vesak.ts` in `src/seasons/spring-2027/`; eight pictures each; tour #373 to #392:
+  `pranks`, `april`, `parting`, `passover`, `growing`, `earth-day`, `vesak-lights`, `vesak`. No music of their own: the standard tracks play.
+- Passover and Vesak are holidays of faith: calm, no joke, no greeting in words (`tests/season-rules.test.ts` has their names). The Buddha is not drawn.
+- April Fools has harmless jokes only. Its sea folk wear the hats of other holidays on purpose.
+
+## Earlier on 2026-12-25: Mother’s Day, Father’s Day and Labor Day
 
 - `spring-2027/mothers.ts`, `summer/fathers.ts`, `fall/labor.ts` in `src/seasons/`; eight pictures each; tour #358 to #372: `bouquets`, `mothers`,
   `paper-planes`, `fathers`, `at-work`, `labor`. No music of their own: the standard tracks play.
@@ -18,9 +25,9 @@
   of the cars come and go once a second, for eyes that cannot bear flashes; keep them slow.
 - **No music of their own:** the standard tracks play. A quiet piece for Memorial Day and Veterans Day needs the owner's ear first.
 
-## To build: ten more of the sixteen holidays (owner, 2026-12-25)
+## To build: six more of the sixteen holidays (owner, 2026-12-25)
 
-- **Built:** Memorial Day, Veterans Day, First Responders Day, Mother’s Day, Father’s Day, Labor Day (above). Live: `f29a4f3` has the first three.
+- **Built:** Memorial Day, Veterans Day, First Responders Day, Mother’s Day, Father’s Day, Labor Day, April Fools, Passover, Earth Day, Vesak (above). Live: `f29a4f3` has the first three.
 
 - **Winter:** Boxing Day, Día de los Tres Reyes. **Spring:** Passover, April Fools, Earth Day, Vesak, Mother’s Day, Memorial Day. **Summer:** Father’s Day.
   **Fall:** Labor Day, Rosh Hashanah, Chuseok, Navratri, First Responders Day (October 28), Veterans Day. **No season:** Eid al-Adha.

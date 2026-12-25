@@ -927,3 +927,283 @@
 .mothers-cat .season-fill {
   transform-origin: 50% 100%;
 }
+
+/* ---------- April Fools (april.ts) ---------- */
+
+.season-scene.is-april-present {
+  background: linear-gradient(#ffe08a, #ffc2d4 80%);
+}
+
+.season-scene.is-april-topsy {
+  background: repeating-linear-gradient(90deg, #cfeae6 0 28px, #dff3ee 28px 56px);
+}
+
+.season-words.is-april {
+  z-index: 9;
+  color: #fff9e6;
+  background: #46248a;
+}
+
+.april-bit {
+  border-radius: 2px;
+}
+
+.april-startled,
+.april-laughing {
+  position: absolute;
+  inset: 0;
+}
+
+.april-startled svg,
+.april-laughing svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.april-room {
+  transform-origin: 50% 50%;
+}
+
+.topsy-cat {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.paper-fish {
+  transform-origin: 44px 18px;
+}
+
+.jack {
+  transform-origin: 40px 78px;
+}
+
+.surprise {
+  transform-origin: 50px 172px;
+}
+
+.present-lid {
+  transform-origin: 50px 118px;
+}
+
+/* ---------- Passover (passover.ts) ---------- */
+
+.season-scene.is-passover-table {
+  background: radial-gradient(circle at 50% 70%, #d9a468, #a86a44 60%, #7a4634);
+}
+
+.season-scene.is-passover-door {
+  background: linear-gradient(#c98f5e, #e0b27c);
+}
+
+.passover-wall {
+  z-index: 7;
+}
+
+.passover-wall i {
+  position: absolute;
+  width: 15%;
+  aspect-ratio: 5 / 3;
+}
+
+.passover-wall i svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.passover-cloth i {
+  position: absolute;
+  inset: 0;
+  border: 2px solid #8b95ae;
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+  background: linear-gradient(#ffffff 0 22%, #dfe6f2 22% 26%, #f6f8fc 26% 72%, #5a83bd 72% 76%, #f6f8fc 76% 82%, #5a83bd 82% 84%, #f6f8fc 84%);
+}
+
+.passover-thing,
+.passover-candle,
+.is-passover-table .season-flame,
+.is-passover-table .season-glow {
+  z-index: 2;
+}
+
+.passover-floor {
+  inset: auto 0 0;
+  background: linear-gradient(#94603c, #7a4a2c);
+}
+
+.passover-doorway {
+  overflow: hidden;
+  border: 5px solid #6a3f26;
+  border-bottom: 0;
+  background: #1d2b5c;
+}
+
+.passover-doorway > b {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  border: 2px solid #3f2416;
+  background:
+    radial-gradient(circle at 88% 52%, #f0c860 0 4px, transparent 5px),
+    linear-gradient(90deg, transparent 14%, #6d432a 14% 16%, transparent 16% 84%, #6d432a 84% 86%, transparent 86%),
+    #8f5a38;
+}
+
+.passover-moonlight {
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(closest-side, #fff6d6, transparent);
+}
+
+.passover-stand i {
+  position: absolute;
+  inset: 0;
+  border: 2px solid #8b95ae;
+  border-bottom: 0;
+  border-radius: 5px 5px 0 0;
+  background: linear-gradient(#ffffff 0 70%, #5a83bd 70% 76%, #ffffff 76%);
+}
+
+.passover-cat .season-fill {
+  transform-origin: 50% 100%;
+}
+
+/* ---------- Earth Day (earth-day.ts) ---------- */
+
+.season-scene.is-earth-hill {
+  background: linear-gradient(#7fc4ec, #dff1f0 70%);
+}
+
+.season-scene.is-earth-space {
+  background: radial-gradient(circle at 50% 55%, #1f3470, #0a1230 75%);
+}
+
+.season-words.is-earth {
+  z-index: 9;
+  color: #f8fff2;
+  background: #1d5a3a;
+}
+
+.earth-ground {
+  inset: auto -8% 0;
+  overflow: hidden;
+  border-radius: 50% 50% 0 0 / 34px 34px 0 0;
+  background: #b08a5c;
+}
+
+.earth-ground.is-near {
+  background: #9a7448;
+}
+
+.earth-ground i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#8fcf6a, #5f9f48);
+}
+
+.earth-ground.is-far i {
+  background: #7fbf72;
+}
+
+.earth-sprout {
+  transform-origin: 30px 54px;
+}
+
+.earth-star {
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.earth-air {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(150 215 255 / 0.55) 70%, transparent);
+}
+
+.earth-globe {
+  transform-origin: 50% 50%;
+}
+
+.earth-rider {
+  position: absolute;
+  top: 0;
+  transform-origin: 50% 100%;
+}
+
+.earth-rider svg,
+.earth-world svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.earth-world {
+  position: absolute;
+}
+
+.earth-cat .season-fill {
+  transform-origin: 50% 100%;
+}
+
+/* ---------- Vesak (vesak.ts) ---------- */
+
+.season-scene.is-vesak-street {
+  background: linear-gradient(#1b1a4a, #3f2f72 60%, #8a4f86);
+}
+
+.season-scene.is-vesak-stupa {
+  background: linear-gradient(#18204c, #35397c 60%, #6a5596);
+}
+
+.vesak-ground {
+  inset: auto 0 0;
+  background: linear-gradient(#3d3a5e, #262445);
+}
+
+.vesak-moon {
+  border-radius: 50%;
+  background: radial-gradient(circle at 42% 40%, #fffdf0, #fbeec2 70%, #f0dca0);
+}
+
+.vesak-moonglow {
+  opacity: 0.8;
+}
+
+.vesak-cord {
+  background: #14122e;
+}
+
+.vesak-lantern .season-fill {
+  transform-origin: 50% 0;
+}
+
+.vesak-lotus > svg {
+  position: relative;
+}
+
+.vesak-lotus > .vesak-shine {
+  position: absolute;
+  inset: -45% -10% 5%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 224 140 / 0.7), transparent);
+}
+
+.vesak-lotus > u {
+  position: absolute;
+  z-index: 1;
+  top: 2%;
+  left: 41%;
+  width: 18%;
+  height: 46%;
+  opacity: 0;
+  transform-origin: 50% 100%;
+}
+
+.vesak-lotus > u svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-origin: 50% 100%;
+}

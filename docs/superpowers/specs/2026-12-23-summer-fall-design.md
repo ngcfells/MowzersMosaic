@@ -140,6 +140,9 @@ Code has it (half-staff until noon on Memorial Day, then at the top; at the top 
 **Mother’s Day, Father’s Day and Labor Day** (owner, 2026-12-25, the second three of sixteen): for everyone who mothers, fathers or works; Labor Day
 thanks them in words. No music of their own.
 
+**April Fools, Passover, Earth Day and Vesak** (owner, 2026-12-25, four more of sixteen), all in Spring. Passover and Vesak: calm, no joke, no words,
+and the Buddha is not drawn. April Fools: harmless jokes only. No music of their own.
+
 **Two or three more holidays of no season**, so that Ramadan and Eid does not stand alone in its row (picked, call): **Galungan** (Bali, every
 210 days, so it moves through the whole year too), **Friday the 13th** (lucky here: thirteen black cats) and **Birthday** (another day for
 everybody). Holidays that only shift within a season, like Easter, Diwali or Rosh Hashanah, stay with that season.

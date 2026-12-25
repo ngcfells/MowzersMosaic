@@ -240,7 +240,7 @@ test('every season has its switch from the start, and one never on before plays 
   for (const { id } of SEASONS) await expect(page.locator(`#season-${id}-toggle`)).toBeVisible();
   await expect(page.locator('#season-list button')).toHaveCount(0);
   await expect(page.locator('#season-spring-2027-holidays')).toBeHidden();
-  await expect(page.locator('#season-spring-2027-help')).toHaveText('Valentine’s Day, Mardi Gras, Presidents’ Day, Holi, St. Patrick’s Day, Nowruz, Hanami, Easter, Songkran, May the Fourth, Cinco de Mayo, Mother’s Day and Memorial Day.');
+  await expect(page.locator('#season-spring-2027-help')).toHaveText('Valentine’s Day, Mardi Gras, Presidents’ Day, Holi, St. Patrick’s Day, Nowruz, Hanami, April Fools, Passover, Easter, Songkran, Earth Day, May the Fourth, Cinco de Mayo, Mother’s Day, Vesak and Memorial Day.');
   await page.keyboard.press('Escape');
   // All of them are kept, a script and a style sheet each, with nothing switched on.
   await expect
@@ -357,7 +357,7 @@ test('the Easter bunny has its egg in front of it all the way', async ({ page })
   await openGame(page);
   await page.evaluate(() => {
     const on = ['easter'];
-    const off = ['valentine', 'mardi-gras', 'presidents', 'holi', 'patrick', 'nowruz', 'hanami', 'songkran', 'fourth', 'cinco', 'mothers', 'memorial'];
+    const off = ['valentine', 'mardi-gras', 'presidents', 'holi', 'patrick', 'nowruz', 'hanami', 'april', 'passover', 'songkran', 'earth-day', 'fourth', 'cinco', 'mothers', 'vesak', 'memorial'];
     const settings = JSON.parse(localStorage.getItem('mosaic-plus-settings-v1') ?? '{}');
     localStorage.setItem('mosaic-plus-settings-v1', JSON.stringify({ ...settings, standardToo: false, seasons: [{ id: 'spring-2027', on, off }] }));
   });

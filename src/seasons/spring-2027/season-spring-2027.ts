@@ -5,6 +5,8 @@
 import './spring-2027.css';
 import { ready } from '../../ui/scene-list';
 import type { SeasonPiece } from '../load';
+import { planPranks, playAprilSea, playPranks, playPresent, playTopsy } from './april';
+import { APRIL } from './april-pack';
 import { planBlossom, playBlossom, playHanamiSea, playNight, playPicnic } from './hanami';
 import { HANAMI } from './hanami-pack';
 import { planPinata, playCincoSea, playMariachi, playPinata, playPuebla } from './cinco';
@@ -14,6 +16,8 @@ import { planCupid, playCupid } from './cupid';
 import { EASTER } from './easter-pack';
 import { playHatching, playParade } from './easter-wins';
 import { planEggs, playEggs } from './eggs';
+import { planGrowing, playEarthSea, playGrowing, playPlanting, playTurning } from './earth-day';
+import { EARTH_DAY } from './earth-day-pack';
 import { planSaga, playFourthSea, playHall, playMoon, playSaga, playTavern, playThrone, playTwoSuns, playUrchin } from './fourth';
 import { FOURTH } from './fourth-pack';
 import { planGold, playGold } from './gold';
@@ -27,6 +31,8 @@ import { planFloats, playBalcony, playCake, playFloats, playMardiSea } from './m
 import { MARDI_GRAS } from './mardi-gras-pack';
 import { planLeaps, playGarden, playLeaps, playNowruzSea, playSeven } from './nowruz';
 import { NOWRUZ } from './nowruz-pack';
+import { planParting, playDoor, playParting, playPassoverSea, playSeder } from './passover';
+import { PASSOVER } from './passover-pack';
 import { PATRICK } from './patrick-pack';
 import { playJig, playRainbow } from './patrick-wins';
 import { PRESIDENTS } from './presidents-pack';
@@ -34,12 +40,18 @@ import { playBand, playMonument } from './presidents-wins';
 import { planWater, playArches, playSand, playSongkranSea, playWater } from './songkran';
 import { SONGKRAN } from './songkran-pack';
 import { playEasterSea, playPatrickSea, playPresidentsSea, playValentineSea } from './spring-sea';
+import { planVesakLights, playStreet, playStupa, playVesakLights, playVesakSea } from './vesak';
+import { VESAK } from './vesak-pack';
 import { VALENTINE } from './valentine-pack';
 import { playRoses, playSweethearts } from './valentine-wins';
 
 const spring: SeasonPiece = {
-  packs: [VALENTINE, MARDI_GRAS, PRESIDENTS, HOLI, PATRICK, NOWRUZ, HANAMI, EASTER, SONGKRAN, FOURTH, CINCO, MOTHERS, MEMORIAL],
+  packs: [VALENTINE, MARDI_GRAS, PRESIDENTS, HOLI, PATRICK, NOWRUZ, HANAMI, APRIL, PASSOVER, EASTER, SONGKRAN, EARTH_DAY, FOURTH, CINCO, MOTHERS, VESAK, MEMORIAL],
   scenes: {
+    pranks: (context) => ready(context, planPranks(context.stage, Math.random, context.variants.shuffle('pranks')), playPranks),
+    parting: (context) => ready(context, planParting(context.stage, Math.random, context.variants.shuffle('parting')), playParting),
+    growing: (context) => ready(context, planGrowing(context.stage, Math.random, context.variants.shuffle('growing')), playGrowing),
+    'vesak-lights': (context) => ready(context, planVesakLights(context.stage, Math.random, context.variants.shuffle('vesak-lights')), playVesakLights),
     bouquets: (context) => ready(context, planBouquets(context.stage, Math.random, context.variants.shuffle('bouquets')), playBouquets),
     remembrance: (context) => ready(context, planRemembrance(context.stage, Math.random, context.variants.shuffle('remembrance')), playRemembrance),
     'blossom-wind': (context) => ready(context, planBlossom(context.stage, Math.random, context.variants.shuffle('blossom-wind')), playBlossom),
@@ -56,6 +68,10 @@ const spring: SeasonPiece = {
     eggs: (context) => ready(context, planEggs(context.stage, Math.random, context.variants.shuffle('eggs')), playEggs),
   },
   wins: {
+    april: (ctx, variant) => ({ present: playPresent, 'topsy-turvy': playTopsy, 'under-the-sea': playAprilSea })[variant](ctx),
+    passover: (ctx, variant) => ({ seder: playSeder, 'open-door': playDoor, 'under-the-sea': playPassoverSea })[variant](ctx),
+    'earth-day': (ctx, variant) => ({ planting: playPlanting, turning: playTurning, 'under-the-sea': playEarthSea })[variant](ctx),
+    vesak: (ctx, variant) => ({ 'lantern-street': playStreet, stupa: playStupa, 'under-the-sea': playVesakSea })[variant](ctx),
     mothers: (ctx, variant) => ({ breakfast: playBreakfast, garden: playMothersGarden, 'under-the-sea': playMothersSea })[variant](ctx),
     memorial: (ctx, variant) => ({ noon: playNoon, dusk: playDusk, 'under-the-sea': playMemorialSea })[variant](ctx),
     hanami: (ctx, variant) => ({ picnic: playPicnic, 'night-blossom': playNight, 'under-the-sea': playHanamiSea })[variant](ctx),

@@ -701,6 +701,54 @@ export const HANAMI_THEME: Theme = {
   numberColor: '#ffffff',
 };
 
+/** April Fools: a jester’s colors. */
+export const APRIL_THEME: Theme = {
+  page: '#fff6dc',
+  board: '#7a62c4',
+  filled: '#22123f',
+  clear: '#fffef6',
+  grid: '#fff6dc',
+  accent: '#b3304a',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Passover: the blue of the sea and the white of the table. */
+export const PASSOVER_THEME: Theme = {
+  page: '#eef3fa',
+  board: '#4a78ae',
+  filled: '#141d3a',
+  clear: '#fffefa',
+  grid: '#eef3fa',
+  accent: '#7c1f3c',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Earth Day: leaf, soil and sky. */
+export const EARTH_DAY_THEME: Theme = {
+  page: '#ecf6e8',
+  board: '#4a8a52',
+  filled: '#10291c',
+  clear: '#fdfffa',
+  grid: '#ecf6e8',
+  accent: '#1f5f8c',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Vesak: lantern gold and lotus under a full moon. */
+export const VESAK_THEME: Theme = {
+  page: '#fdf4e2',
+  board: '#a8609a',
+  filled: '#2c1238',
+  clear: '#fffef8',
+  grid: '#fdf4e2',
+  accent: '#8a4a08',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
 /** Mother’s Day: peonies, lilac and new leaves. */
 export const MOTHERS_THEME: Theme = {
   page: '#fdeff3',

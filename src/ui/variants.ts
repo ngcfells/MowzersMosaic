@@ -103,6 +103,14 @@ export const SHUFFLE_VARIANTS = {
   beans: ['bean-throw', 'ogre-run'],
   /** New Year’s. */
   party: ['poppers', 'party-line'],
+  /** April Fools. */
+  pranks: ['paper-fish', 'jack-in-the-box'],
+  /** Passover. */
+  parting: ['sea', 'to-the-table'],
+  /** Earth Day. */
+  growing: ['seedlings', 'bicycles'],
+  /** Vesak. */
+  'vesak-lights': ['lotus-lamps', 'lantern-walk'],
   /** Mother’s Day. */
   bouquets: ['bouquets', 'kittens-in-tow'],
   /** Father’s Day. */
@@ -211,6 +219,11 @@ export const WIN_VARIANTS = {
   setsubun: ['ogres-out', 'lucky-rolls', 'under-the-sea'],
   /** New Year’s. */
   'new-year': ['ball-drop', 'twelve-o-clock', 'under-the-sea'],
+  /** April Fools, Passover, Earth Day and Vesak. */
+  april: ['present', 'topsy-turvy', 'under-the-sea'],
+  passover: ['seder', 'open-door', 'under-the-sea'],
+  'earth-day': ['planting', 'turning', 'under-the-sea'],
+  vesak: ['lantern-street', 'stupa', 'under-the-sea'],
   /** Mother’s Day, Father’s Day and Labor Day. */
   mothers: ['breakfast', 'garden', 'under-the-sea'],
   fathers: ['dock', 'camp', 'under-the-sea'],
