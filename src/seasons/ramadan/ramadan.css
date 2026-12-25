@@ -1,4 +1,4 @@
-/* Ramadan and Eid: fetched with its piece (season-ramadan.ts). */
+/* The holidays of no season: fetched with their piece (season-ramadan.ts). */
 
 /* ---------- Ramadan and Eid: lanterns (lanterns.ts), the new moon and Eid (moon-wins.ts) ---------- */
 
@@ -101,4 +101,141 @@
 /* Lanterns under water: they glow. */
 .is-lamp svg {
   filter: drop-shadow(0 0 14px rgba(255, 214, 130, 0.75));
+}
+
+/* ---------- Galungan (galungan.ts) ---------- */
+
+.season-scene.is-penjor-road {
+  background: linear-gradient(#f3a65a, #f8cf86 45%, #f6e8b4 75%);
+}
+
+.season-scene.is-temple-gate {
+  background: linear-gradient(#3a3568, #a0587a 55%, #f0a26a);
+}
+
+.gate-day {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#6fb3d6, #bfe0dc 50%, #ffe3a2);
+}
+
+.gate-sun {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff8d8, #ffe07a 70%, #ffc24a);
+}
+
+.penjor-ground {
+  inset: auto 0 0;
+  background: linear-gradient(#8fae52, #5f8a3a);
+}
+
+.penjor-lane {
+  background: linear-gradient(#cbb28a, #b3936a);
+  clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%);
+}
+
+.penjor .season-fill,
+.offering-cat .season-fill {
+  transform-origin: 50% 100%;
+}
+
+.penjor .season-fill {
+  transform-origin: 50% 50%;
+}
+
+.penjor-pendant {
+  transform-origin: 70px 24px;
+}
+
+/* ---------- Friday the 13th (friday-13.ts) ---------- */
+
+.season-scene.is-lucky-night {
+  background: linear-gradient(#1f3558, #41688c 60%, #7aa3ab);
+}
+
+.season-scene.is-lucky-day {
+  background: linear-gradient(#cfe6ea, #eef3d2 70%, #d6e2a4);
+}
+
+.season-words.is-lucky {
+  z-index: 9;
+  color: #f4fff0;
+  background: #17492c;
+}
+
+.lucky-moon {
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #fffbe2, #fbedb4 55%, #ecd58c);
+}
+
+.lucky-glow {
+  background: radial-gradient(closest-side, rgba(255, 246, 200, 0.55), rgba(255, 246, 200, 0.16) 60%, transparent);
+}
+
+.lucky-black-cat .season-fill,
+.lucky-top-cat .season-fill,
+.lucky-guest .season-fill {
+  transform-origin: 50% 100%;
+}
+
+.horseshoe {
+  z-index: 7;
+}
+
+/* ---------- Birthday (birthday.ts) ---------- */
+
+.season-scene.is-birthday-evening {
+  background: linear-gradient(#3b2a63, #7a3f7c 60%, #d47a8a);
+}
+
+.season-scene.is-birthday-room {
+  background: linear-gradient(#ffd9ea, #ffeec4 70%, #ffdba0);
+}
+
+.season-words.is-birthday {
+  z-index: 9;
+  color: #fff6fb;
+  background: #7a1f5c;
+}
+
+.birthday-dark {
+  inset: 0;
+  z-index: 8;
+  background: #17102b;
+}
+
+.birthday-dark i {
+  position: absolute;
+  bottom: 14%;
+  width: 9px;
+  height: 11px;
+  border-radius: 50%;
+  background: #ffe88a;
+}
+
+.birthday-bit {
+  z-index: 8;
+  border-radius: 2px;
+}
+
+.birthday-paper {
+  border-radius: 2px;
+}
+
+.birthday-gift {
+  z-index: 7;
+}
+
+.gift-lid {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.birthday-cat .season-fill {
+  transform-origin: 50% 100%;
+}
+
+.birthday-smoke {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.8), transparent);
 }

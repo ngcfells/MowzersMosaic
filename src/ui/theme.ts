@@ -701,6 +701,42 @@ export const HANAMI_THEME: Theme = {
   numberColor: '#ffffff',
 };
 
+/** Galungan: palm leaf, temple brick and the green of the rice fields. */
+export const GALUNGAN_THEME: Theme = {
+  page: '#f7f3d6',
+  board: '#5f7f34',
+  filled: '#4a1a12',
+  clear: '#fffdf0',
+  grid: '#f7f3d6',
+  accent: '#8a3b1f',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Friday the 13th: a black cat, moonlight and clover. */
+export const FRIDAY_13_THEME: Theme = {
+  page: '#e4ecf0',
+  board: '#54728a',
+  filled: '#17141f',
+  clear: '#fbfffb',
+  grid: '#e4ecf0',
+  accent: '#1f6a3a',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Birthday: icing, wrapping paper and a sky full of balloons. */
+export const BIRTHDAY_THEME: Theme = {
+  page: '#fdeef6',
+  board: '#8a5fc0',
+  filled: '#4a1242',
+  clear: '#fffdf8',
+  grid: '#fdeef6',
+  accent: '#a3246c',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
 /** New Year's: midnight blue, champagne and gold. */
 export const NEW_YEAR_THEME: Theme = {
   page: '#f8f1df',

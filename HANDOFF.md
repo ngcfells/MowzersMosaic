@@ -1,6 +1,18 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
-## Latest on 2026-12-25: New Year’s, a holiday of Winter (owner: "Start a New Year's set... we missed that somehow")
+## Latest on 2026-12-25: three more holidays of no season (owner: "get two or three others in there, so we are not segregating those")
+
+- In the row Non Season-Specific Holidays beside Ramadan and Eid, all in `src/seasons/ramadan/` (id and folder keep that name for saved settings):
+  **Galungan** (`galungan.ts`; Bali, every 210 days by the Pawukon calendar, so it goes through all the seasons as Ramadan does), **Friday the 13th**
+  (`friday-13.ts`; a lucky day, black cats bring luck; nothing from any film) and **Birthday** (`birthday.ts`; no date asked, no age). Eight pictures each.
+- Tour #328 to #342: `penjors`, `galungan`, `luck`, `friday-13`, `presents`, `birthday`. Galungan is a holiday of faith: calm, no joke, no greeting.
+- **No music of their own**, as Ramadan: the standard tracks play. A track for any of them needs the owner's word first.
+- Who has the row on gets the three new ones checked, as with every new holiday; the colors that show stay the same.
+- Every picture was judged by its shape alone, without its name, before it went in (owner: no suggestive pictures in the packs). In the New Year’s pack
+  the party popper was redrawn, a city skyline came in place of the party horn, and the firework lost its tail. Do this for every new pack.
+- Holidays that could still be added were listed for the owner on 2026-12-25; none is built without a yes.
+
+## Earlier on 2026-12-25: New Year’s, a holiday of Winter (owner: "Start a New Year's set... we missed that somehow")
 
 - `new-year.ts` and `new-year-pack.ts` in `src/seasons/winter-2026/`; id `new-year`, listed after Yule. No year number or date anywhere.
   In CSS and code `is-new-year` and `playNewYearSea` are **Chinese** New Year’s; this one has `is-first-night`, `is-midnight`, `is-ballroom`.
@@ -130,7 +142,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   then, it now says that the next puzzle is coming (`setBusy`, `showBusy`, `#busy-dialog`), and the message closes by itself. It
   is `aria-disabled` and not `disabled`, to take that press. An animation that throws no longer locks the board for good
   (`showPuzzle`). Pressing back in the tour 200 times a second, with a processor four times slower, froze nothing.
-- **Ramadan and Eid** is `src/seasons/ramadan/`, a season of one holiday: its switch is all there is. Who had it checked in Spring
+- **Ramadan and Eid** is `src/seasons/ramadan/`, the folder and the id of the holidays of no season (four of them since 2026-12-25). Who had it checked in Spring
   keeps it (`sanitizeSeasons`).
 - **`src/ui/season-kit.ts`** has what holidays share: crossings in lanes, spots, how tiles go, the stage of a win, falling
   things, fireworks, the cat with a hat. The build makes it a file of its own; `public/sw.js` keeps it with every season. Any
@@ -230,7 +242,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   and land; a narrow board has fewer fires.
 - **The list of packs fills in** when a season's file arrives while it is open (`openPacks` in `app.ts`); a slow start left the pack out.
 - **Non Season-Specific Holidays** (owner, 2026-12-23) is the name of the last section of Seasonal themes; its id is still `ramadan`, and Ramadan and Eid
-  is the only holiday in it so far.
+  was the only holiday in it until Galungan, Friday the 13th and Birthday joined it on 2026-12-25.
 - **Colors and seasons** (owner, 2026-12-23; replaces Rotate colors, which is gone): the player's own colors can always be chosen, also with a
   season on. With one on, every checked holiday and the player's choice take turns, one with each new puzzle; with "Also play standard music
   and animations" unchecked only the holidays do. `color-rotation.ts` has the rule; `rotatedTo` is what shows now.

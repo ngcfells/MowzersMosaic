@@ -103,6 +103,12 @@ export const SHUFFLE_VARIANTS = {
   beans: ['bean-throw', 'ogre-run'],
   /** New Year’s. */
   party: ['poppers', 'party-line'],
+  /** Galungan. */
+  penjors: ['springing-up', 'offerings'],
+  /** Friday the 13th. */
+  luck: ['black-cats', 'horseshoes'],
+  /** Birthday. */
+  presents: ['pop-open', 'cake-parade'],
 } as const satisfies Record<Exclude<PlayedShuffle, 'none'>, readonly string[]>;
 
 export const WIN_VARIANTS = {
@@ -193,6 +199,10 @@ export const WIN_VARIANTS = {
   setsubun: ['ogres-out', 'lucky-rolls', 'under-the-sea'],
   /** New Year’s. */
   'new-year': ['ball-drop', 'twelve-o-clock', 'under-the-sea'],
+  /** The holidays of no season. */
+  galungan: ['penjor-road', 'temple-gate', 'under-the-sea'],
+  'friday-13': ['thirteen-cats', 'under-the-ladder', 'under-the-sea'],
+  birthday: ['make-a-wish', 'surprise', 'under-the-sea'],
 } as const satisfies Record<RandomWinEffect | 'reveal' | SeasonWin, readonly string[]>;
 
 export type ShuffleVariant<K extends keyof typeof SHUFFLE_VARIANTS> =

@@ -339,19 +339,18 @@ test('the holidays of no season have a row of their own, last in the list, and l
   const rows = await page.locator('#season-list > .switch-row:visible .switch-title').allTextContents();
   expect(rows).toHaveLength(SEASONS.length);
   expect(rows.at(-1)).toBe('Non Season-Specific Holidays');
-  await expect(page.locator('#season-ramadan-help')).toHaveText('Ramadan and Eid.');
+  await expect(page.locator('#season-ramadan-help')).toHaveText('Ramadan and Eid, Galungan, Friday the 13th and Birthday.');
   const toggle = page.locator('#season-ramadan-toggle');
   await toggle.click();
   await expect(toggle).toBeChecked({ timeout: 15_000 });
-  // It is one holiday: its switch is all there is.
-  await expect(page.locator('#season-ramadan-holidays')).toBeHidden();
+  for (const id of ['ramadan', 'galungan', 'friday-13', 'birthday']) await expect(page.locator(`#holiday-${id}-toggle`)).toBeChecked();
   await expect(page.locator('#holiday-theme-note')).toContainText('Ramadan and Eid colors are on');
   await page.locator('#standard-too-toggle').uncheck();
   await expect(page.locator('#season-ramadan-music')).toBeHidden();
   await expect(page.locator('#music-choice-le-croissant')).toBeVisible();
   await page.getByRole('button', { name: 'Done' }).click();
   await page.locator('#new-puzzle-button').click();
-  await expect(page.locator('#paw-shuffle-layer .lantern').first()).toBeAttached({ timeout: 20_000 });
+  await expect(page.locator('#paw-shuffle-layer').locator('.lantern, .penjor, .procession, .black-cat, .horseshoe, .birthday-gift, .cake-parade').first()).toBeAttached({ timeout: 20_000 });
 });
 
 test('the Easter bunny has its egg in front of it all the way', async ({ page }) => {

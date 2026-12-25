@@ -97,7 +97,8 @@ describe('the seasons through the year', () => {
   it('keep Ramadan and Eid for who had it checked in Spring, and only for them', () => {
     const had = sanitizeSeasons([{ id: 'spring-2027', on: ['ramadan', 'valentine'], off: ['easter'] }]);
     expect(had.map(({ id }) => id)).toEqual(['spring-2027', 'ramadan']);
-    expect(had[1]).toEqual({ id: 'ramadan', on: ['ramadan'], off: [] });
+    // The others of its row come with it, and its colors show.
+    expect(had[1]).toEqual({ id: 'ramadan', on: ['galungan', 'friday-13', 'birthday', 'ramadan'], off: [] });
     expect(had[0]!.on).not.toContain('ramadan');
     // Nothing else checked: Spring itself goes off.
     const alone = [{ id: 'spring-2027', on: ['ramadan'], off: ['valentine', 'presidents', 'patrick', 'easter'] }];

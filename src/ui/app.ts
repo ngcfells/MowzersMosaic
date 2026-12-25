@@ -390,6 +390,9 @@ const SHUFFLE_EFFECTS: Record<
   'blossom-wind': { status: 'A wind full of cherry petals takes the tiles along…', drops: 0 },
   beans: { status: 'Handfuls of beans are hitting the board…', drops: 0 },
   party: { status: 'Party poppers are bursting over the board…', drops: 0 },
+  penjors: { status: 'Penjors are springing up over the board, and lift the tiles…', drops: 0 },
+  luck: { status: 'Black cats are crossing the board, and the tiles run after them…', drops: 0 },
+  presents: { status: 'Presents are popping open all over the board…', drops: 0 },
   drums: { status: 'Two cats are playing djembes, and the tiles hop to the beat…', drops: 0 },
 };
 
@@ -492,6 +495,9 @@ const VARIANT_STATUS: Record<string, string> = {
   'lucia-lights:star-wands': 'Stars on wands are touching the tiles…',
   'blossom-wind:rolling-dango': 'A great stick of dumplings is rolling over the board…',
   'party:party-line': 'Cats in party hats are going by, blowing their horns…',
+  'penjors:offerings': 'Offerings are being carried to the temple, and the tiles follow…',
+  'luck:horseshoes': 'Horseshoes are landing on the board…',
+  'presents:cake-parade': 'A birthday cake is being carried past, and the tiles follow…',
   'beans:ogre-run': 'A cat in an ogre’s mask is on the run, with beans after it…',
   'dreidels:kittens': 'Two kittens are batting dreidels to each other over the board…',
   'yulelog:two-logs': 'Cats are rolling Yule logs across the board from both sides…',

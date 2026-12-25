@@ -1,23 +1,36 @@
 /**
- * Ramadan and Eid: everything of it that is not needed at once. It has a row of its own, because it comes about eleven days
- * earlier every year and so goes through all the seasons. It is fetched on its own (../load.ts); nothing in the main
- * game may import from this folder.
+ * The holidays of no season: everything of them that is not needed at once. Ramadan and Eid comes about eleven days earlier
+ * every year and Galungan every 210 days, so both go through all the seasons; Friday the 13th and birthdays come when they
+ * come. They are fetched on their own (../load.ts); nothing in the main game may import from this folder. The folder and the
+ * row have the name of the first of them, which saved settings have.
  */
 import './ramadan.css';
 import { ready } from '../../ui/scene-list';
 import type { SeasonPiece } from '../load';
+import { planPresents, playBirthdaySea, playPresents, playSurprise, playWish } from './birthday';
+import { BIRTHDAY } from './birthday-pack';
+import { planLuck, playFence, playLadder, playLuck, playLuckySea } from './friday-13';
+import { FRIDAY_13 } from './friday-13-pack';
+import { planPenjors, playGalunganSea, playGate, playPenjors, playRoad } from './galungan';
+import { GALUNGAN } from './galungan-pack';
 import { planLanterns, playLanterns } from './lanterns';
 import { playEid, playNewMoon } from './moon-wins';
 import { playRamadanSea } from './ramadan-sea';
 import { RAMADAN } from './ramadan-pack';
 
 const ramadan: SeasonPiece = {
-  packs: [RAMADAN],
+  packs: [RAMADAN, GALUNGAN, FRIDAY_13, BIRTHDAY],
   scenes: {
+    penjors: (context) => ready(context, planPenjors(context.stage, Math.random, context.variants.shuffle('penjors')), playPenjors),
+    luck: (context) => ready(context, planLuck(context.stage, Math.random, context.variants.shuffle('luck')), playLuck),
+    presents: (context) => ready(context, planPresents(context.stage, Math.random, context.variants.shuffle('presents')), playPresents),
     lanterns: (context) =>
       ready(context, planLanterns(context.stage, Math.random, context.variants.shuffle('lanterns')), playLanterns),
   },
   wins: {
+    galungan: (ctx, variant) => ({ 'penjor-road': playRoad, 'temple-gate': playGate, 'under-the-sea': playGalunganSea })[variant](ctx),
+    'friday-13': (ctx, variant) => ({ 'thirteen-cats': playFence, 'under-the-ladder': playLadder, 'under-the-sea': playLuckySea })[variant](ctx),
+    birthday: (ctx, variant) => ({ 'make-a-wish': playWish, surprise: playSurprise, 'under-the-sea': playBirthdaySea })[variant](ctx),
     ramadan: (ctx, variant) => ({ 'new-moon': playNewMoon, eid: playEid, 'under-the-sea': playRamadanSea })[variant](ctx),
   },
 };

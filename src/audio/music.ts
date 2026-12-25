@@ -368,7 +368,7 @@ export function isHolidayTrack(id: string): boolean {
 /**
  * Whether a track may play at all: a holiday's tracks only while it is checked, and
  * standard tracks while no holiday is, or with `standardToo`. They also play when no checked holiday has a track of its
- * own (Ramadan and Eid).
+ * own (the holidays of no season).
  */
 export function canPlayTrack(id: string, holidays: readonly HolidayId[], standardToo: boolean): boolean {
   const own = holidayTrackIds(holidays);

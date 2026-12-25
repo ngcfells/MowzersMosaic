@@ -273,6 +273,9 @@ export const WIN_EFFECT_LABELS: Record<WinEffect | SeasonWin, string> = {
   hanami: 'Under the blossom',
   setsubun: 'Ogres out',
   'new-year': 'Midnight',
+  galungan: 'Road of penjors',
+  'friday-13': 'Thirteen black cats',
+  birthday: 'Birthday wish',
   random: 'Random',
   none: 'No effect',
 };
@@ -336,6 +339,9 @@ export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect | SeasonShuffle, string
   'blossom-wind': 'Wind of petals',
   beans: 'Bean throwing',
   party: 'New Year’s party',
+  penjors: 'Penjors',
+  luck: 'Black cats and horseshoes',
+  presents: 'Birthday presents',
   random: 'Random',
   none: 'None',
 };

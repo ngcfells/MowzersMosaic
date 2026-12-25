@@ -134,6 +134,10 @@ the best there was and not a sure fit: Del Rio Bravo (its own author is not sure
 **New Year's** (January 1), in Winter: party poppers, or a line of cats with party horns; a ball of yarn that comes down at midnight, or a
 ballroom clock and balloons; under the sea a pearl and feather stars. Midnight blue, champagne and gold. No year number (call).
 
+**Two or three more holidays of no season**, so that Ramadan and Eid does not stand alone in its row (picked, call): **Galungan** (Bali, every
+210 days, so it moves through the whole year too), **Friday the 13th** (lucky here: thirteen black cats) and **Birthday** (another day for
+everybody). Holidays that only shift within a season, like Easter, Diwali or Rosh Hashanah, stay with that season.
+
 ## Added by the owner on 2026-12-23, after approving the rest
 
 1. **Under the sea in every holiday**: a win of its own for each, with the crabs and the snail cat, that fits the holiday.
