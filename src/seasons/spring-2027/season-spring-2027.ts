@@ -19,6 +19,8 @@ import { FOURTH } from './fourth-pack';
 import { planGold, playGold } from './gold';
 import { planPowder, playBands, playHoliSea, playPowder, playThrong } from './holi';
 import { HOLI } from './holi-pack';
+import { planRemembrance, playDusk, playMemorialSea, playNoon, playRemembrance } from './memorial';
+import { MEMORIAL } from './memorial-pack';
 import { planFloats, playBalcony, playCake, playFloats, playMardiSea } from './mardi-gras';
 import { MARDI_GRAS } from './mardi-gras-pack';
 import { planLeaps, playGarden, playLeaps, playNowruzSea, playSeven } from './nowruz';
@@ -34,8 +36,9 @@ import { VALENTINE } from './valentine-pack';
 import { playRoses, playSweethearts } from './valentine-wins';
 
 const spring: SeasonPiece = {
-  packs: [VALENTINE, MARDI_GRAS, PRESIDENTS, HOLI, PATRICK, NOWRUZ, HANAMI, EASTER, SONGKRAN, FOURTH, CINCO],
+  packs: [VALENTINE, MARDI_GRAS, PRESIDENTS, HOLI, PATRICK, NOWRUZ, HANAMI, EASTER, SONGKRAN, FOURTH, CINCO, MEMORIAL],
   scenes: {
+    remembrance: (context) => ready(context, planRemembrance(context.stage, Math.random, context.variants.shuffle('remembrance')), playRemembrance),
     'blossom-wind': (context) => ready(context, planBlossom(context.stage, Math.random, context.variants.shuffle('blossom-wind')), playBlossom),
     cupid: (context) => ready(context, planCupid(context.stage, Math.random, context.variants.shuffle('cupid')), playCupid),
     crossing: (context) =>
@@ -50,6 +53,7 @@ const spring: SeasonPiece = {
     eggs: (context) => ready(context, planEggs(context.stage, Math.random, context.variants.shuffle('eggs')), playEggs),
   },
   wins: {
+    memorial: (ctx, variant) => ({ noon: playNoon, dusk: playDusk, 'under-the-sea': playMemorialSea })[variant](ctx),
     hanami: (ctx, variant) => ({ picnic: playPicnic, 'night-blossom': playNight, 'under-the-sea': playHanamiSea })[variant](ctx),
     valentine: (ctx, variant) => ({ roses: playRoses, sweethearts: playSweethearts, 'under-the-sea': playValentineSea })[variant](ctx),
     presidents: (ctx, variant) => ({ 'fife-and-drum': playBand, monument: playMonument, 'under-the-sea': playPresidentsSea })[variant](ctx),

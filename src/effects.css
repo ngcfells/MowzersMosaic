@@ -2988,6 +2988,32 @@
   top: 0;
 }
 
+.flag-pole i,
+.flag-pole b {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+}
+
+.flag-pole i {
+  inset: 6px auto 0 50%;
+  width: 5px;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(90deg, #8b939d, #f2f5f8 45%, #7d8590);
+}
+
+.flag-pole b {
+  top: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff3c0, #e0b13c 60%, #a87a1c);
+}
+
+.flag-on-pole .season-fill {
+  transform-origin: 0 50%;
+}
+
 .season-petal {
   border-radius: 80% 10% 70% 20%;
 }

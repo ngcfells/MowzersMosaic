@@ -846,3 +846,50 @@
 .season-scene > .fourth-medal {
   z-index: 7;
 }
+
+/* ---------- Memorial Day (memorial.ts) ---------- */
+
+.season-scene.is-memorial-morning {
+  background: linear-gradient(#8ea6bf, #c9cfd2 60%, #e8dcc4);
+}
+
+.memorial-noon {
+  inset: 0;
+  background: linear-gradient(#5b9bd0, #a9d3ea 60%, #e4f0e6);
+}
+
+.season-scene.is-memorial-dusk {
+  background: linear-gradient(#1c2347, #4a4270 45%, #a8657a);
+}
+
+.memorial-ground {
+  inset: auto 0 0;
+}
+
+.memorial-ground.is-day {
+  background: linear-gradient(#86a862, #5f8648);
+}
+
+.memorial-ground.is-dusk {
+  background: linear-gradient(#3b4a4a, #243430);
+}
+
+.season-words.is-memorial {
+  z-index: 9;
+  color: #fffaf0;
+  background: #4a1219;
+}
+
+.dove-wing {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.memorial-poppy .season-fill {
+  transform-origin: 50% 50%;
+}
+
+.noon-hour,
+.noon-minute {
+  transform-origin: 30px 30px;
+}

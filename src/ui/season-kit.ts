@@ -371,6 +371,14 @@ export const bearing = (coat: FaceCoat, pole: string): string => waving(coat) + 
 /** Its width for a height of one. */
 export const SITTING = 50 / 64;
 
+/** Cats side by side in the room between two places, as many as fit and at most `most`, near the end that `from` is. */
+export function lineUp(from: number, to: number, height: number, most: number): { x: number; height: number }[] {
+  const step = height * SITTING * 1.02;
+  const count = clamp(Math.floor(Math.abs(to - from) / step), 0, most);
+  const way = Math.sign(to - from);
+  return Array.from({ length: count }, (_, index) => ({ x: from + way * step * (index + 0.5), height }));
+}
+
 /* ---------- Whole plans ---------- */
 
 /** A place on the board where something happens. */
@@ -476,6 +484,64 @@ export function march(box: Element, from: number, ms: number, step = 420): void 
   }
 }
 
+/* ---------- The flag on its pole, which Memorial Day and Veterans Day have ---------- */
+
+/**
+ * The flag of the United States as it is now, 190 x 100: thirteen stripes, and fifty stars on a union that is at the top beside
+ * the pole. The pole is on our left. (Presidents' Day has the flag with thirteen stars, seasons/spring-2027/flag.ts.)
+ */
+export const STARS_AND_STRIPES = (() => {
+  const stripe = 100 / 13;
+  const [wide, tall] = [76, stripe * 7];
+  const star = (x: number, y: number) => {
+    const points = Array.from({ length: 10 }, (_, index) => {
+      const [turn, far] = [(index * Math.PI) / 5, index % 2 ? 1.18 : 3.08];
+      return `${(x + Math.sin(turn) * far).toFixed(2)} ${(y - Math.cos(turn) * far).toFixed(2)}`;
+    });
+    return `M${points.join('L')}Z`;
+  };
+  // Nine rows, of six stars and of five in turn.
+  const stars = Array.from({ length: 9 }, (_, row) => Array.from({ length: row % 2 ? 5 : 6 }, (_each, index) => star((wide / 12) * (index * 2 + (row % 2 ? 2 : 1)), (tall / 10) * (row + 1))).join('')).join('');
+  const red = Array.from({ length: 7 }, (_, index) => `M0 ${(index * 2 * stripe).toFixed(2)}h190v${stripe.toFixed(2)}h-190z`).join('');
+  return svg('0 0 190 100', `<path d="M0 0H190V100H0Z" fill="#ffffff"/><path d="${red}" fill="#b22234"/><path d="M0 0H${wide}V${tall.toFixed(2)}H0Z" fill="#3c3b6e"/><path class="flag-stars" d="${stars}" fill="#ffffff"/><path d="M0 0H190V100H0Z" fill="none" stroke="#2a2440" stroke-width="1.6"/>`);
+})();
+
+export interface FlagPole {
+  x: number;
+  /** What it stands on, and how tall it is. */
+  floor: number;
+  height: number;
+  flag: { width: number; height: number };
+}
+
+export function planFlagPole(x: number, floor: number, height: number, widest: number): FlagPole {
+  const width = Math.min(height * 0.4, widest);
+  return { x, floor, height, flag: { width, height: (width * 100) / 190 } };
+}
+
+/**
+ * Where the top of the flag is on the page. At the `peak` it is under the ball of the pole. At `half` staff its middle is
+ * half-way up the pole. `low` is where it is when it is hoisted: `clear` over the ground, which it never touches.
+ */
+export function flagTop({ floor, height, flag }: FlagPole, place: 'peak' | 'half' | 'low', clear = 0): number {
+  if (place === 'peak') return floor - height * 0.965;
+  if (place === 'half') return floor - height / 2 - flag.height / 2;
+  return floor - clear - flag.height;
+}
+
+/** The pole and the flag on it: at `from` on the page at first, and drawn up or down to `to` in the time given. */
+export function flagPole(scene: HTMLElement, pole: FlagPole, from: number, to: number, at: number, ms: number): HTMLElement {
+  const { x, floor, height, flag } = pole;
+  stand(scene, 'flag-pole', x, floor, 12, height, '<i></i><b></b>');
+  const box = fixedBox('season-prop flag-on-pole', x + 2 + flag.width / 2, to + flag.height / 2, flag.width, flag.height);
+  box.innerHTML = `<div class="season-fill">${STARS_AND_STRIPES}</div>`;
+  scene.append(box);
+  animate(box, [{ transform: `translateY(${(from - to).toFixed(1)}px)` }, { transform: 'none' }], at, ms, 'ease-in-out');
+  // It moves in a light wind, and stays fast at the pole.
+  animate(box.firstElementChild!, [{ transform: 'skewY(-2.5deg)' }, { transform: 'skewY(2.5deg) scaleX(0.965)' }, { transform: 'skewY(-2.5deg)' }], 0, 2100, 'ease-in-out', 6);
+  return box;
+}
+
 /* ---------- Under the sea, in every holiday ---------- */
 
 export const SEA_MS = 7600;
@@ -501,6 +567,8 @@ export interface SeaProp {
 export interface SeaLook {
   /** None for a holiday of a faith: who knows it sees it, and nobody else is greeted with it (owner, 2026-12-23). */
   greeting?: string;
+  /** A second line under it. */
+  line?: string;
   /** The class of the words' colors. */
   words?: string;
   /** What the sea folk have on their heads, 60 x 52 with the brim at (30, 40). None where a hat would be a joke. */
@@ -539,7 +607,7 @@ export function playUnderSea(ctx: CelebrationContext, look: SeaLook, random: Ran
       if (hat && look.hat) hat.innerHTML = look.hat;
     }
     look.more?.({ scene, view, floor, room, cast });
-    if (look.greeting) showWords(scene, WORDS_Y, look.greeting, '', 2000, SEA_MS - 300, look.words);
+    if (look.greeting) showWords(scene, WORDS_Y, look.greeting, look.line ?? '', 2000, SEA_MS - 300, look.words);
     return [{ at: 0, sound: 'splash' } as SoundCue, { at: 700, sound: 'bubble' } as SoundCue, { at: 4300, sound: 'bubble' } as SoundCue, ...(look.sounds ?? [])].sort((a, b) => a.at - b.at);
   });
 }

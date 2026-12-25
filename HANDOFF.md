@@ -1,6 +1,20 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
-## To build: sixteen more holidays (owner, 2026-12-25)
+## Latest on 2026-12-25: Memorial Day, Veterans Day and First Responders Day, the first three of the sixteen
+
+- **Memorial Day** (Spring; `src/seasons/spring-2027/memorial.ts`), **Veterans Day** and **First Responders Day** (Fall;
+  `src/seasons/fall/veterans.ts`, `responders.ts`; caps, coats and salutes in `caps.ts`). Eight pictures each.
+- Tour #343 to #357: `remembrance`, `memorial`, `yellow-ribbon`, `veterans`, `to-the-rescue`, `responders`.
+- **The flag** is `STARS_AND_STRIPES`, `planFlagPole`, `flagTop` and `flagPole` in `src/ui/season-kit.ts`: use these for any flag on a pole.
+  It is on a pole in two scenes only. Memorial Day at noon: half-staff until the clock says twelve, then up to the top. Veterans Day at sunrise:
+  hoisted from over the caps to the top. `tests/days-of-thanks.test.ts` holds stars, stripes, the places on the pole and that nothing reaches into it.
+- No red cross on the ambulance or anywhere in the scenes (it is the protected sign of the Red Cross): a heart with a heartbeat. The lamps
+  of the cars come and go once a second, for eyes that cannot bear flashes; keep them slow.
+- **No music of their own:** the standard tracks play. A quiet piece for Memorial Day and Veterans Day needs the owner's ear first.
+
+## To build: thirteen more of the sixteen holidays (owner, 2026-12-25)
+
+- **Built:** Memorial Day, Veterans Day, First Responders Day (above).
 
 - **Winter:** Boxing Day, Día de los Tres Reyes. **Spring:** Passover, April Fools, Earth Day, Vesak, Mother’s Day, Memorial Day. **Summer:** Father’s Day.
   **Fall:** Labor Day, Rosh Hashanah, Chuseok, Navratri, First Responders Day (October 28), Veterans Day. **No season:** Eid al-Adha.
@@ -457,7 +471,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 
 ## Latest on 2026-12-22: pack pictures checked for shapes that look rude (owner)
 
-- The owner looked through all 147 (`C:/Users/chris/Documents/mosaic-pack-review`, not in the repo). Changed: Toadstool
+- The owner looked through all 147. Changed: Toadstool
   (foot), Snow globe (a house, not a tree), Rainbow (low and wide), Thermometer became Icicles, Avocado became
   Hamburger. Judge every new picture by its silhouette alone, small and with no title.
 - Weakest: the snow globe (its house is a lump at thumbnail size) and the rainbow (a little like a Wi-Fi sign). The owner

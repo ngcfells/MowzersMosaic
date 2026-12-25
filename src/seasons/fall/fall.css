@@ -271,3 +271,80 @@
 .season-scene.is-yi-peng {
   background: linear-gradient(#0f1238, #2f2560 55%, #8a4a5a);
 }
+
+/* ---------- Veterans Day (veterans.ts) ---------- */
+
+.season-scene.is-veterans-home {
+  background: linear-gradient(#8fc0dc, #dcebe6 65%, #f6e7c0);
+}
+
+.season-scene.is-veterans-sunrise {
+  background: linear-gradient(#32406e, #a86a7c 60%, #f0a868);
+}
+
+.veterans-day {
+  inset: 0;
+  background: linear-gradient(#5a9fd4, #b5dcee 60%, #ffeac2);
+}
+
+.veterans-sun {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fffbe0, #ffe48c 70%, #ffcf58);
+}
+
+.veterans-lawn,
+.responders-lawn {
+  inset: auto 0 0;
+  background: linear-gradient(#93a852, #6d8a3c);
+}
+
+.season-words.is-veterans {
+  z-index: 9;
+  color: #fff8de;
+  background: #1f2c50;
+}
+
+.veterans-cat .season-fill,
+.veterans-soldier .season-fill,
+.rescue-cat .season-fill,
+.rescue-kitten .season-fill {
+  transform-origin: 50% 100%;
+}
+
+.ribbon-end {
+  transform-origin: 40px 36px;
+}
+
+.home-crown {
+  transform-origin: 80px 120px;
+}
+
+/* ---------- First Responders Day (responders.ts) ---------- */
+
+.season-scene.is-responders-day {
+  background: linear-gradient(#7fb8e0, #cfe6ee 65%, #f3ecd0);
+}
+
+.season-scene.is-responders-evening {
+  background: linear-gradient(#2c3a68, #7a6a96 60%, #e0a080);
+}
+
+.responders-street {
+  inset: auto 0 0;
+  background: #4c5260;
+}
+
+.season-words.is-responders {
+  z-index: 9;
+  color: #ffffff;
+  background: #8a1f22;
+}
+
+.rescue-climber .season-fill {
+  position: absolute;
+  inset: 0;
+}
+
+.climb-down {
+  opacity: 0;
+}

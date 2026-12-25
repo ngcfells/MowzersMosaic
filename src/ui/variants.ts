@@ -103,6 +103,12 @@ export const SHUFFLE_VARIANTS = {
   beans: ['bean-throw', 'ogre-run'],
   /** New Year’s. */
   party: ['poppers', 'party-line'],
+  /** Memorial Day. */
+  remembrance: ['poppies', 'doves'],
+  /** Veterans Day. */
+  'yellow-ribbon': ['ribbons', 'jeep'],
+  /** First Responders Day. */
+  'to-the-rescue': ['fire-engine', 'ambulance'],
   /** Galungan. */
   penjors: ['springing-up', 'offerings'],
   /** Friday the 13th. */
@@ -199,6 +205,10 @@ export const WIN_VARIANTS = {
   setsubun: ['ogres-out', 'lucky-rolls', 'under-the-sea'],
   /** New Year’s. */
   'new-year': ['ball-drop', 'twelve-o-clock', 'under-the-sea'],
+  /** Memorial Day, Veterans Day and First Responders Day. */
+  memorial: ['noon', 'dusk', 'under-the-sea'],
+  veterans: ['welcome-home', 'sunrise', 'under-the-sea'],
+  responders: ['kitten-rescue', 'station', 'under-the-sea'],
   /** The holidays of no season. */
   galungan: ['penjor-road', 'temple-gate', 'under-the-sea'],
   'friday-13': ['thirteen-cats', 'under-the-ladder', 'under-the-sea'],

@@ -701,6 +701,42 @@ export const HANAMI_THEME: Theme = {
   numberColor: '#ffffff',
 };
 
+/** Memorial Day: poppies, grass and stone. */
+export const MEMORIAL_THEME: Theme = {
+  page: '#f1eee4',
+  board: '#5f7a52',
+  filled: '#3a1116',
+  clear: '#fffdf6',
+  grid: '#f1eee4',
+  accent: '#a3202a',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Veterans Day: field green, navy and a yellow ribbon. */
+export const VETERANS_THEME: Theme = {
+  page: '#f5efd9',
+  board: '#6e7a50',
+  filled: '#1a2440',
+  clear: '#fffdf2',
+  grid: '#f5efd9',
+  accent: '#6e4c04',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** First Responders Day: engine red, police blue and white. */
+export const RESPONDERS_THEME: Theme = {
+  page: '#eaf0f7',
+  board: '#b8403a',
+  filled: '#131c38',
+  clear: '#ffffff',
+  grid: '#eaf0f7',
+  accent: '#1f4fa0',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
 /** Galungan: palm leaf, temple brick and the green of the rice fields. */
 export const GALUNGAN_THEME: Theme = {
   page: '#f7f3d6',

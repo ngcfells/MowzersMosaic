@@ -134,6 +134,9 @@ the best there was and not a sure fit: Del Rio Bravo (its own author is not sure
 **New Year's** (January 1), in Winter: party poppers, or a line of cats with party horns; a ball of yarn that comes down at midnight, or a
 ballroom clock and balloons; under the sea a pearl and feather stars. Midnight blue, champagne and gold. No year number (call).
 
+**Memorial Day, Veterans Day and First Responders Day** (owner, 2026-12-25, the first of sixteen): thanks in words, and the flag as the Flag
+Code has it (half-staff until noon on Memorial Day, then at the top; at the top on Veterans Day). First Responders Day thanks paid and volunteer alike.
+
 **Two or three more holidays of no season**, so that Ramadan and Eid does not stand alone in its row (picked, call): **Galungan** (Bali, every
 210 days, so it moves through the whole year too), **Friday the 13th** (lucky here: thirteen black cats) and **Birthday** (another day for
 everybody). Holidays that only shift within a season, like Easter, Diwali or Rosh Hashanah, stay with that season.
