@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 /** Text used to run out of the sides of its button in Choose puzzle on a computer. */
 for (const [width, height, textSize] of [

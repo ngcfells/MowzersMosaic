@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from './fixtures';
 import { SHUFFLE_VARIANTS, WIN_VARIANTS } from '../src/ui/variants';
 
 /** Share, Your mosaics, Credits, High scores and Puzzle size live in the ☰ menu. */

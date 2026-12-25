@@ -4,7 +4,8 @@
  *
  * While it is on, the icon in the top corner plays the next animation over the board in play,
  * which is put back as it was. A label over the game's name gives the animation's number, so it
- * can be talked about; it has buttons for the one before, playing it again, and closing.
+ * can be talked about; it has buttons for the one before, playing it again, and closing, a field
+ * to type a number in, and a list of all of them to scroll through (owner, 2026-12-25).
  *
  * To take it out for good: delete this file, its test and the `animation-tour` rules in layout.css, and
  * in app.ts everything marked "Animation tour" (the icon then opens About again).
@@ -68,6 +69,15 @@ export const TOUR_PICTURE: Puzzle = {
   generatedAt: 0,
   pictureName: 'Paw print',
 };
+
+const variantName = (stop: TourStop) => stop.variant.replace(/-/g, ' ');
+
+/** The place of a typed number (with or without its #), or null when there is no such animation. */
+export function placeOf(typed: string): number | null {
+  const number = /^\s*#?\s*(\d{1,4})\s*$/.exec(typed)?.[1];
+  const place = Number(number) - 1;
+  return number && TOUR[place] ? place : null;
+}
 
 const PLACE_KEY = 'mosaic-plus-animation-tour';
 
@@ -145,8 +155,9 @@ export function createAnimationTour(name: HTMLElement, hooks: TourHooks): Animat
     const title = document.createElement('strong');
     title.textContent = `#${place + 1} ${shown.title}`;
     const detail = document.createElement('span');
-    detail.textContent = refusal ?? `${shown.variant.replace(/-/g, ' ')} · ${shown.when} · ${TOUR.length} in all`;
+    detail.textContent = refusal ?? `${variantName(shown)} · ${shown.when} · ${TOUR.length} in all`;
     again.replaceChildren(title, detail);
+    list.value = String(place);
     label.hidden = false;
     const box = name.getBoundingClientRect();
     label.style.left = `${Math.max(0, box.left - 4).toFixed(0)}px`;
@@ -157,6 +168,42 @@ export function createAnimationTour(name: HTMLElement, hooks: TourHooks): Animat
   const again = button('', '', () => go(place));
   again.className = 'animation-tour-title';
   again.title = 'Play it again';
+
+  const form = document.createElement('form');
+  const field = document.createElement('input');
+  field.type = 'text';
+  field.inputMode = 'numeric';
+  field.enterKeyHint = 'go';
+  field.autocomplete = 'off';
+  field.maxLength = 5;
+  field.placeholder = 'No.';
+  field.setAttribute('aria-label', `Go to animation number, 1 to ${TOUR.length}`);
+  form.append(field);
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const to = placeOf(field.value);
+    if (to === null) {
+      show(`Type a number from 1 to ${TOUR.length}.`);
+      field.select();
+      return;
+    }
+    // The keyboard of a phone goes away, so that the animation can be seen.
+    field.value = '';
+    field.blur();
+    go(to);
+  });
+
+  const list = document.createElement('select');
+  list.title = 'All animations';
+  list.setAttribute('aria-label', 'All animations');
+  list.append(...TOUR.map((stop, index) => new Option(`${index + 1} · ${stop.title} · ${variantName(stop)}`, String(index))));
+  list.addEventListener('change', () => {
+    const to = Number(list.value);
+    list.blur();
+    go(to);
+  });
+  label.append(form, list);
+
   const close = () => {
     if (label.hidden) return;
     label.hidden = true;

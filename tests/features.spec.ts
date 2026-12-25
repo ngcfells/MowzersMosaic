@@ -2,7 +2,7 @@ import { EVERYDAY_TRACK_IDS, holidayTrackIds, MUSIC_TRACKS } from '../src/audio/
 import { SEASONS } from '../src/seasons';
 import AxeBuilder from '@axe-core/playwright';
 import { DEVELOPER_HASH } from '../src/ui/developer-view';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { choosePack, clickMenuItem, clickSolution, expectMenuItem, openAllSettingsSections, openPuzzleSize, openSettingsSection, pinCat, pinShuffle, pinWin } from './helpers';
 import { TOUR } from '../src/ui/animation-tour';
 
@@ -147,7 +147,7 @@ test('a win plays under the menu bar and over the buttons, until a tap or a key'
   await expect(page.locator('#win-dialog')).toBeVisible();
 });
 
-test('New puzzle pressed during its animation says that the next board is coming', { tag: '@phone' }, async ({ page }) => {
+test('New puzzle pressed during its animation says that the next board is coming', { tag: ['@phone', '@realtime'] }, async ({ page }) => {
   await openGame(page);
   const button = page.locator('#new-puzzle-button');
   const notice = page.locator('#busy-dialog');
@@ -466,7 +466,7 @@ test('a hint explains a step and marks it, as often as you like', async ({ page 
   await expect(page.locator('#hint-button')).toBeEnabled();
 });
 
-test('Show me: the paw taps the clues, and each square changes as it comes down on it', { tag: '@phone' }, async ({ page }) => {
+test('Show me: the paw taps the clues, and each square changes as it comes down on it', { tag: ['@phone', '@realtime'] }, async ({ page }) => {
   await openGame(page);
   await page.locator('#hint-button').click();
   const indexes = await page.locator('.cell.hint-target').evaluateAll((cells) => cells.map((cell) => Number((cell as HTMLElement).dataset.index)));
@@ -508,7 +508,7 @@ test('Show me: the paw taps the clues, and each square changes as it comes down 
   await expect(page.locator('.hint-paw')).toHaveCount(0, { timeout: 300 });
 });
 
-test('a hint that finishes the board shows all of it before the win', { tag: '@phone' }, async ({ page }) => {
+test('a hint that finishes the board shows all of it before the win', { tag: ['@phone', '@realtime'] }, async ({ page }) => {
   await openGame(page);
   // Everything but the squares around one clue, by hand.
   await page.evaluate(() => {
@@ -1433,7 +1433,7 @@ test('the picture reveal is not offered for ordinary wins and a saved choice of 
   await expect(page.locator('.reveal-print')).toHaveCount(0);
 });
 
-test('a pack win plays the picture reveal three times as long, then opens the win sheet', async ({ page }) => {
+test('a pack win plays the picture reveal three times as long, then opens the win sheet', { tag: '@realtime' }, async ({ page }) => {
   test.setTimeout(120_000);
   await openGame(page);
   const rates = () =>
@@ -2537,8 +2537,6 @@ test('Developer View asks for its code, then shows every pack picture and gives 
 });
 
 test('the animation tour numbers every animation and leaves the board alone', async ({ page }) => {
-  // It steps back past every animation of the holidays, and there are more of them each time.
-  test.setTimeout(120_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   // The tour is part of Developer View.
@@ -2567,7 +2565,8 @@ test('the animation tour numbers every animation and leaves the board alone', as
   // Animations go last in the order they were added. Back past those of the holidays are the first two: the paw-print
   // stamp, and before it the sneaky paw.
   const stamp = TOUR.findIndex((stop) => stop.variant === 'paw-print');
-  for (let stop = TOUR.length - 1; stop > stamp; stop -= 1) await back.click();
+  await page.getByLabel('All animations').selectOption(String(stamp + 1));
+  await back.click();
   await expect(title).toContainText('paw print');
   const preview = page.locator('.celebration-layer.is-preview');
   await expect(preview).toHaveAttribute('data-variant', 'paw-print');

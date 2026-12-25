@@ -62,9 +62,9 @@ export class BoardZoom {
     });
     viewport.addEventListener('pointerup', (event) => this.onPointerUp(event));
     viewport.addEventListener('pointercancel', (event) => this.onPointerCancel(event));
-    // Safari's own pinch would zoom the whole page instead of the board.
+    // Safari's own pinch would zoom the whole page, menus and all, instead of the board (owner, 2026-12-25: only the board).
     for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
-      viewport.addEventListener(
+      document.addEventListener(
         type,
         (event) => {
           if (deps.touchScreen) event.preventDefault();

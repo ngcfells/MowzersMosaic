@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { MUSIC_TRACKS } from '../src/audio/music';
 import { openSettingsSection } from './helpers';
 

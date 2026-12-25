@@ -130,6 +130,7 @@ import { planCatParade, playCatParade } from './cat-parade';
 import { playWinEffect, type CelebrationContext } from './celebrations';
 import { OPENING_MS, finaleAfter, playBoardWave, showOf } from './win-show';
 import { catHeadSvg } from './pets';
+import { boardBefore, catSteps, paceFor, playCat, playerSteps } from './cat-play';
 import { catRoom, readCatPin } from './sheet-cat';
 import { pickWinGreeting, winDescription, type WinGreeting } from './win-greeting';
 import { VariantPicker, type ShuffleVariant } from './variants';
@@ -895,6 +896,13 @@ export class MosaicApp {
   private readonly helper = pickHelperCat();
   /** Takes the paw that is tapping a hinted square away at once. */
   private stopHintPaw: (() => void) | null = null;
+  /** The board as the cat has it while it plays the finished one again (cat-play.ts): shown in place of the game's own. */
+  private catBoard: GameState | null = null;
+  private stopCatPlay: (() => void) | null = null;
+  private readonly watchReplay = byId<HTMLButtonElement>('win-replay-button');
+  private readonly watchSolve = byId<HTMLButtonElement>('win-cat-solve-button');
+  private readonly watchProgress = byId<HTMLSpanElement>('win-watch-progress');
+  private readonly watchStop = byId<HTMLButtonElement>('win-watch-stop');
   /** The helper cat while it is by the board: coming in, asleep, or on its way out. */
   private napCat: NapCat | null = null;
   /** Sends the helper cat to sleep by a board left alone, and wakes it at the next tap or key. */
@@ -1052,6 +1060,8 @@ export class MosaicApp {
     if ('ResizeObserver' in window) new ResizeObserver(makeWinRoom).observe(this.winDialog);
     const collapse = byId<HTMLButtonElement>('win-collapse');
     const setCollapsed = (collapsed: boolean) => {
+      this.endCatPlay();
+      this.watchReplay.hidden = !this.game?.trail.length;
       this.winDialog.classList.toggle('is-collapsed', collapsed);
       collapse.setAttribute('aria-expanded', String(!collapsed));
       collapse.textContent = collapsed ? '▴ Show report' : '▾ See the mosaic';
@@ -1062,12 +1072,21 @@ export class MosaicApp {
       this.viewport.scrollIntoView({ block: 'start', inline: 'nearest' });
     });
     this.winDialog.addEventListener('close', () => setCollapsed(false));
+    this.watchReplay.addEventListener('click', () => this.startCatPlay('replay'));
+    this.watchSolve.addEventListener('click', () => this.startCatPlay('solve'));
+    this.watchStop.addEventListener('click', () => {
+      this.endCatPlay();
+      this.watchSolve.focus({ preventScroll: true });
+    });
     this.syncSettingsControls();
     this.musicPlayer.setEnabled(this.settings.music);
     this.openFirstBoard();
     this.maybeShowWelcome();
     this.boardZoom.updateButtons();
     window.setInterval(() => this.renderSolveTimer(), 500);
+    const clockWatch = new MutationObserver(() => this.syncSolveClock());
+    for (const dialog of document.querySelectorAll('dialog')) clockWatch.observe(dialog, { attributes: true, attributeFilter: ['open'] });
+    clockWatch.observe(byId('tour'), { attributes: true, attributeFilter: ['hidden'] });
     // A page left open overnight, or woken from the background, moves the daily on to the new day.
     window.setInterval(() => this.refreshDailyIfNewDay(), 60_000);
     window.addEventListener('focus', () => this.refreshDailyIfNewDay());
@@ -1157,6 +1176,7 @@ export class MosaicApp {
     this.game = new GameState(saved.puzzle, saved.cells);
     this.game.history = saved.play.history;
     this.game.future = saved.play.future;
+    this.game.trail = saved.play.trail ?? saved.play.history.slice();
     if (saved.play.bookmark) this.game.bookmark = saved.play.bookmark;
     this.activeIndex = 0;
     this.boardZoom.reset();
@@ -1621,11 +1641,11 @@ export class MosaicApp {
     });
     this.pauseTimerToggle.addEventListener('change', () => {
       this.settings.pauseTimer = this.pauseTimerToggle.checked;
-      if (!this.settings.pauseTimer) this.startSolveClock();
+      this.syncSolveClock();
       saveSettings(this.settings);
       this.announce(
         this.settings.pauseTimer
-          ? 'The timer pauses while the app is hidden.'
+          ? 'The timer pauses while the app is hidden or a window is open.'
           : 'The timer keeps running while the app is hidden.',
       );
     });
@@ -3909,6 +3929,7 @@ export class MosaicApp {
   }
 
   private renderBoard(): void {
+    this.endCatPlay();
     const game = this.game;
     if (!game) return;
     const { width, height, clues } = game.puzzle;
@@ -3961,7 +3982,7 @@ export class MosaicApp {
   }
 
   private renderCell(index: number): void {
-    const game = this.game;
+    const game = this.catBoard ?? this.game;
     if (!game) return;
     const cell = this.cellElement(index);
     if (!cell) return;
@@ -4001,7 +4022,7 @@ export class MosaicApp {
   }
 
   private cellLabel(index: number): string {
-    const game = this.game;
+    const game = this.catBoard ?? this.game;
     if (!game) return '';
     const width = game.puzzle.width;
     const x = index % width;
@@ -4956,6 +4977,86 @@ export class MosaicApp {
       // All of it out of view: it was over before it began.
       if (left) stop();
     });
+  }
+
+  /**
+   * The cat plays the finished board over: the player's own game move for move, or one it reasons out itself (owner,
+   * 2026-12-25). Only the look of the squares changes; the finished board is back when it ends or is stopped.
+   */
+  private startCatPlay(kind: 'replay' | 'solve'): void {
+    const game = this.game;
+    if (!game?.isComplete() || !this.winDialog.open) return;
+    this.endCatPlay();
+    const { puzzle, trail } = game;
+    const mine = kind === 'replay';
+    const total = mine ? trail.reduce((sum, { length }) => sum + length, 0) : game.size;
+    const shown = new GameState(puzzle, mine ? boardBefore(game.cells, trail) : undefined);
+    this.catBoard = shown;
+    this.updateAllCells();
+    this.boardZoom.reset();
+    this.boardZoom.fitBoard();
+    this.boardZoom.updateButtons();
+    const pace = paceFor(total, !mine);
+    let count = 0;
+    let clues: readonly number[] = [];
+    const unmark = () => {
+      for (const index of clues) this.cellElement(index)?.classList.remove('paw-clue');
+      clues = [];
+    };
+    const tell = () => {
+      this.watchProgress.textContent = mine ? `Move ${count} of ${total}` : `Square ${count} of ${total}`;
+    };
+    const watching = (on: boolean) => {
+      this.watchReplay.hidden = on || trail.length === 0;
+      this.watchSolve.hidden = on;
+      this.watchProgress.hidden = !on;
+      this.watchStop.hidden = !on;
+    };
+    tell();
+    watching(true);
+    this.watchStop.focus({ preventScroll: true });
+    this.announce(mine ? 'The cat replays your moves.' : 'The cat solves the board.');
+    this.stopCatPlay = playCat({
+      layer: this.helperLayer,
+      steps: mine ? playerSteps(trail) : catSteps(puzzle),
+      pace,
+      coat: this.helper.arm,
+      table: () => this.viewport.getBoundingClientRect(),
+      board: () => this.board.getBoundingClientRect(),
+      cell: (index) => this.cellElement(index)?.getBoundingClientRect() ?? null,
+      scale: sceneScale(puzzle.width),
+      paws: !this.reducedMotion(),
+      onStep: (step) => {
+        unmark();
+        clues = step.clues;
+        for (const index of clues) this.cellElement(index)?.classList.add('paw-clue');
+      },
+      onMove: (index, to) => {
+        count += 1;
+        shown.setCell(index, to, false);
+        this.renderAffectedMany([index]);
+        const cell = this.cellElement(index);
+        cell?.classList.remove('paw-tapped');
+        // The class comes back a frame later, or a square tapped twice would not move the second time.
+        if (cell && !this.reducedMotion()) requestAnimationFrame(() => cell.classList.toggle('paw-tapped', this.catBoard === shown));
+        if (pace.move >= 80) this.playCellSound(to);
+        tell();
+      },
+      onEnd: () => {
+        this.stopCatPlay = null;
+        this.catBoard = null;
+        unmark();
+        for (const cell of this.cellElements) cell.classList.remove('paw-tapped');
+        this.updateAllCells();
+        const focused = document.activeElement === this.watchStop;
+        watching(false);
+        if (focused) this.watchSolve.focus({ preventScroll: true });
+      },
+    });
+  }
+
+  private endCatPlay(): void {
+    this.stopCatPlay?.();
   }
 
   private clearHintPaw(): void {
@@ -6124,7 +6225,7 @@ export class MosaicApp {
         mistakes: this.runStats.mistakes,
         moves: this.runStats.moves,
       },
-      { history: game.history, future: game.future, bookmark: game.bookmark },
+      { history: game.history, future: game.future, bookmark: game.bookmark, trail: game.trail },
     );
   }
 
@@ -6294,11 +6395,23 @@ export class MosaicApp {
       this.solveClockStartedAt !== null ||
       !this.game ||
       this.locked ||
-      document.visibilityState === 'hidden'
+      document.visibilityState === 'hidden' ||
+      this.clockWaits()
     ) {
       return;
     }
     this.solveClockStartedAt = performance.now();
+  }
+
+  /** With Pause the timer on, Settings or any other window over the board stops the clock (owner, 2026-12-25). */
+  private clockWaits(): boolean {
+    return this.settings.pauseTimer && (this.hasOpenDialog() || !byId<HTMLElement>('tour').hidden);
+  }
+
+  private syncSolveClock(): void {
+    if (this.clockWaits()) this.pauseSolveClock();
+    else if (this.game && !this.game.isComplete()) this.startSolveClock();
+    this.renderSolveTimer();
   }
 
   private pauseSolveClock(): void {

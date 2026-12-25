@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { clickMenuItem, openSettingsSection } from './helpers';
 import {
   EVERYDAY_TRACK_IDS,
@@ -233,7 +233,7 @@ test('play random uses only checked tracks and starts real audio', async ({ page
   await expect(page.locator('#music-now-playing')).toHaveText('Music is off.');
 });
 
-test('a track is saved when it plays and works offline', async ({ page, context }) => {
+test('a track is saved when it plays and works offline', { tag: '@offline' }, async ({ page, context }) => {
   await openMusicSettings(page);
   await page.evaluate(async () => {
     if ('serviceWorker' in navigator) await navigator.serviceWorker.ready;

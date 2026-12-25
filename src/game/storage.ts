@@ -16,6 +16,7 @@ interface SavedGame {
   history?: Move[][];
   future?: Move[][];
   bookmark?: Bookmark | null;
+  trail?: number[][];
 }
 
 /** Undo and redo steps and the bookmark, kept with the board so a reload keeps them. */
@@ -23,10 +24,14 @@ export interface SavedPlayHistory {
   history: Move[][];
   future: Move[][];
   bookmark: Bookmark | null;
+  /** Everything that happened, undos too. Missing from boards saved before 2026-12-25. */
+  trail?: Move[][];
 }
 
 /** The most undo steps kept in storage; older ones are dropped. */
 export const MAX_SAVED_STEPS = 1000;
+/** The most steps kept for the cat to play back. */
+export const MAX_SAVED_TRAIL = 3000;
 
 export interface SavedRunState {
   scoreSaved: boolean;
@@ -105,6 +110,7 @@ export function saveGame(
               play.bookmark.depth - Math.max(0, play.history.length - MAX_SAVED_STEPS),
             ),
           },
+          ...(play.trail ? { trail: packTrail(play.trail) } : {}),
         }
       : {}),
   };
@@ -155,6 +161,8 @@ export function loadGame(): {
       future: readSteps(parsed.future, size),
       bookmark: readBookmark(parsed.bookmark, size),
     };
+    const trail = readTrail(parsed.trail, size);
+    if (trail) play.trail = trail;
     return {
       puzzle: parsed.puzzle,
       cells,
@@ -173,6 +181,27 @@ export function loadGame(): {
 
 function isCellState(value: unknown): value is CellState {
   return value === 0 || value === 1 || value === 2;
+}
+
+/** One number for each move, because it is saved with every one of them. */
+function packTrail(trail: readonly Move[][]): number[][] {
+  return trail.slice(-MAX_SAVED_TRAIL).map((step) => step.map(({ index, from, to }) => index * 9 + from * 3 + to));
+}
+
+function readTrail(value: unknown, size: number): Move[][] | null {
+  if (!Array.isArray(value)) return null;
+  const trail: Move[][] = [];
+  for (const step of value.slice(-MAX_SAVED_TRAIL)) {
+    if (!Array.isArray(step) || !step.every((move) => Number.isInteger(move) && move >= 0 && move < size * 9)) return null;
+    trail.push(
+      (step as number[]).map((move) => ({
+        index: Math.floor(move / 9),
+        from: (Math.floor(move / 3) % 3) as CellState,
+        to: (move % 3) as CellState,
+      })),
+    );
+  }
+  return trail;
 }
 
 /** Saved undo steps, or none at all if any step is damaged. */

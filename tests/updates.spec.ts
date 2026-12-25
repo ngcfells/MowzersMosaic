@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { openSettingsSection } from './helpers';
 
 async function openSettings(page: Page): Promise<void> {
@@ -19,7 +19,7 @@ test('check for updates says when this is the latest version', async ({ page }) 
   await expect(page.locator('#update-button')).toBeEnabled();
 });
 
-test('with the service worker, Check for updates refreshes the saved copy and keeps the puzzle', async ({ page }) => {
+test('with the service worker, Check for updates refreshes the saved copy and keeps the puzzle', { tag: '@offline' }, async ({ page }) => {
   await openSettings(page);
   await page.evaluate(async () => {
     if ('serviceWorker' in navigator) await navigator.serviceWorker.ready;

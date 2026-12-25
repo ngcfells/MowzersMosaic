@@ -71,6 +71,8 @@ export class GameState {
   cells: CellState[];
   history: Move[][] = [];
   future: Move[][] = [];
+  /** Everything that happened, undos and redos too, in order: what the cat plays back. */
+  trail: Move[][] = [];
   /** None until the player sets one. */
   bookmark: Bookmark | null = null;
   private batch: Move[] | null = null;
@@ -120,6 +122,7 @@ export class GameState {
       if (this.batch) this.batch.push(move);
       else {
         this.history.push([move]);
+        this.trail.push([move]);
         this.future = [];
       }
     }
@@ -138,6 +141,7 @@ export class GameState {
     this.batch = null;
     if (!batch || batch.length === 0) return false;
     this.history.push(batch);
+    this.trail.push(batch);
     this.future = [];
     return true;
   }
@@ -156,6 +160,7 @@ export class GameState {
       if (move) this.cells[move.index] = move.from;
     }
     this.future.push(moves);
+    this.trail.push(moves.map(({ index, from, to }) => ({ index, from: to, to: from })).reverse());
     return moves;
   }
 
@@ -164,6 +169,7 @@ export class GameState {
     if (!moves || moves.length === 0) return null;
     for (const move of moves) this.cells[move.index] = move.to;
     this.history.push(moves);
+    this.trail.push(moves);
     return moves;
   }
 
@@ -201,6 +207,7 @@ export class GameState {
     if (moves.length === 0) return [];
     if (this.batch) this.endBatch();
     this.history.push(moves);
+    this.trail.push(moves);
     this.future = [];
     // The depth stays as set: the board now matches, so it reads "on the
     // bookmark", and undoing the restore reads "past" again, as it should.

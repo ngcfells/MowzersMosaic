@@ -1,6 +1,6 @@
 import { SEASONS } from '../src/seasons';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { clickMenuItem, clickSolution, expectMenuItem, openAllSettingsSections, openPuzzleSize, openSettingsSection, pinShuffle, pinWin } from './helpers';
 
 async function openGame(page: Page): Promise<void> {
@@ -16,6 +16,16 @@ async function expectNoAxeViolations(page: Page, label: string): Promise<void> {
   expect(results.violations, `${label}\n${JSON.stringify(results.violations, null, 2)}`).toEqual(
     [],
   );
+}
+
+/**
+ * For a theme: only its colors differ from the theme before, and names, roles and sizes have their full check elsewhere.
+ * The squares of a board all look alike, so its first two rows stand for the rest.
+ */
+async function expectContrast(page: Page, label: string): Promise<void> {
+  const results = await new AxeBuilder({ page }).withRules(['color-contrast']).exclude('.board-row:nth-child(n+3)').analyze();
+  expect(results.passes, `${label}: colors were compared`).not.toEqual([]);
+  expect(results.violations, `${label}\n${JSON.stringify(results.violations, null, 2)}`).toEqual([]);
 }
 
 async function solveBoard(page: Page): Promise<void> {
@@ -306,7 +316,7 @@ test('mouse drag gives every square the mark the first square just got', async (
   }
 });
 
-test('New puzzle sends paws from a random side and reveals the next board', async ({ page }) => {
+test('New puzzle sends paws from a random side and reveals the next board', { tag: '@realtime' }, async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
@@ -500,7 +510,7 @@ test('green and blue theme presets have no WCAG A/AA axe issues', async ({ page 
       'true',
     );
     await page.getByRole('button', { name: 'Done' }).click();
-    await expectNoAxeViolations(page, `${id} theme`);
+    await expectContrast(page, `${id} theme`);
   }
 });
 
@@ -515,12 +525,11 @@ test('the cat-coat theme presets have no WCAG A/AA axe issues', async ({ page })
       'true',
     );
     await page.getByRole('button', { name: 'Done' }).click();
-    await expectNoAxeViolations(page, `${id} theme`);
+    await expectContrast(page, `${id} theme`);
   }
 });
 
-test('the holiday themes have no WCAG A/AA axe issues', async ({ page }) => {
-  test.setTimeout(420_000);
+test('the holiday theme has no WCAG A/AA axe issues', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-theme-title');
@@ -529,25 +538,26 @@ test('the holiday themes have no WCAG A/AA axe issues', async ({ page }) => {
   await expectNoAxeViolations(page, 'settings with the holiday theme');
   await page.getByRole('button', { name: 'Done' }).click();
   await expectNoAxeViolations(page, 'game with the holiday theme');
-  // The colors of every other holiday, of the seasons that are added too: the one checked last shows.
-  for (const season of SEASONS) {
-    await page.locator('#settings-button').click();
-    const toggle = page.locator(`#season-${season.id}-toggle`);
-    if (season.id !== 'winter-2026') {
-      await toggle.click();
-      await expect(toggle).toBeChecked({ timeout: 15_000 });
+});
+
+// The colors of every holiday: the one checked last shows.
+for (const season of SEASONS) test(`the colors of ${season.name} have no WCAG A/AA axe issues`, async ({ page }) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-theme-title');
+  const toggle = page.locator(`#season-${season.id}-toggle`);
+  await toggle.click();
+  await expect(toggle).toBeChecked({ timeout: 15_000 });
+  await expectContrast(page, `settings with ${season.name}`);
+  await page.getByRole('button', { name: 'Done' }).click();
+  for (const { id } of season.holidays) {
+    if (season.holidays.length > 1) {
+      await page.locator('#settings-button').click();
+      await page.locator(`#holiday-${id}-toggle`).uncheck();
+      await page.locator(`#holiday-${id}-toggle`).check();
+      await page.getByRole('button', { name: 'Done' }).click();
     }
-    await expectNoAxeViolations(page, `settings with ${season.name}`);
-    await page.getByRole('button', { name: 'Done' }).click();
-    for (const { id } of season.holidays) {
-      if (season.holidays.length > 1) {
-        await page.locator('#settings-button').click();
-        await page.locator(`#holiday-${id}-toggle`).uncheck();
-        await page.locator(`#holiday-${id}-toggle`).check();
-        await page.getByRole('button', { name: 'Done' }).click();
-      }
-      await expectNoAxeViolations(page, `game with ${id}`);
-    }
+    await expectContrast(page, `game with ${id}`);
   }
 });
 
@@ -934,7 +944,7 @@ test('keyboard play and save and resume work', async ({ page }) => {
   await expect(page.locator('#game-timer')).toBeVisible();
 });
 
-test('offline reload and a new puzzle work after the first visit', async ({
+test('offline reload and a new puzzle work after the first visit', { tag: '@offline' }, async ({
   page,
   context,
 }) => {
@@ -965,7 +975,7 @@ test('offline reload and a new puzzle work after the first visit', async ({
   await context.setOffline(false);
 });
 
-test('PWA manifest, offline status and iPhone install help', async ({ page }) => {
+test('PWA manifest, offline status and iPhone install help', { tag: '@offline' }, async ({ page }) => {
   await openGame(page);
   const manifest = await page.evaluate(async () => {
     const response = await fetch('/manifest.webmanifest');

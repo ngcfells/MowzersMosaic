@@ -1,6 +1,6 @@
 import { seasonOfMonth } from '../src/seasons';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 
 // The rest of the suite skips the first visit, when How to play opens by itself. This file tests it.
 test.use({ storageState: { cookies: [], origins: [] } });

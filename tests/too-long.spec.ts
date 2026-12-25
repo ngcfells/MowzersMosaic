@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 test('a board that takes too long says so, and Try again makes one', async ({ page }) => {
   // Until `boardsInTime` is set, the puzzle worker answers as it does when its time runs out.

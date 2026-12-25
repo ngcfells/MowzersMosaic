@@ -1,6 +1,20 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
-## Latest on 2026-12-25: a driver for the fire engine, and paws on the wheelbarrow (owner)
+## Latest on 2026-12-25: the cat plays your game, the clock waits, only the board zooms, and browser tests are quick (owner)
+
+- **The cat plays the finished board** (`src/ui/cat-play.ts`; `startCatPlay` in `app.ts`), from **See the mosaic** on the win sheet: **Replay my
+  moves** shows the player's own game with every undo, redo and wrong mark, and **Watch the cat solve** reasons it out clue by clue with the hint
+  engine. Two paws, one from each side of the frame. It draws a second `GameState` (`catBoard`); the finished board itself never changes.
+- `GameState.trail` has everything that happened, saved with the board (`trail` in `storage.ts`, 3000 steps at most). Boards saved before this
+  have only their undo steps, so their replay leaves out what was undone.
+- **The clock stands still** while Settings, any other window or the tour of the game is open (`clockWaits`), if **Pause the timer** is on.
+- **Two fingers zoom the board and nothing else:** `touch-action` on `html`, and Safari's gestures are refused on the whole page.
+- **Developer View:** the bar of the animation tour has a field to type a number in and a list of all animations.
+- **Browser tests** all start from `tests/fixtures.ts`: no offline copy (tag `@offline` for tests that need it), animations four times as fast (tag
+  `@realtime` for tests about timing or something halfway through). Import `test` and `expect` from there, never from Playwright.
+  Themes are checked for contrast only; names and roles have their full check once.
+
+## Also on 2026-12-25: a driver for the fire engine, and paws on the wheelbarrow (owner)
 
 - Tour #353 (First Responders): a dog and a cat take turns in the driver's seat (`atTheWheel` in `responders.ts`), besides the cat of the crew.
 - Tour #368 (Labor Day): the handles came out of the cats' faces. The cat now walks upright behind the wheelbarrow with a paw round each

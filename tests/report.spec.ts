@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 
 async function openGame(page: Page): Promise<void> {
   await page.goto('/');
@@ -36,7 +36,8 @@ test('the win report drops away to show the whole mosaic', async ({ page }) => {
   await page.locator('#win-collapse').click();
   await expect(page.locator('#play-again-button')).toBeHidden();
   const sheet = await page.locator('#win-dialog').boundingBox();
-  expect(sheet?.height).toBeLessThan(80);
+  // A row to fold it out, and one with what the cat can play.
+  expect(sheet?.height).toBeLessThan(120);
   await page.locator('#win-collapse').click();
   await expect(page.locator('#play-again-button')).toBeVisible();
 });

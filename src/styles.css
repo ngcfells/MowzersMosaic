@@ -35,6 +35,8 @@ html {
   font-size: 100%;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* Two fingers zoom the board and nothing else, or a menu grows out of view (owner, 2026-12-25). Scrolling stays. */
+  touch-action: pan-x pan-y;
 }
 
 body {
@@ -2627,7 +2629,61 @@ input[type='color']::-moz-color-swatch {
 }
 
 .win-dialog.is-collapsed {
-  width: min(94vw, 240px);
+  width: min(94vw, 430px);
+}
+
+/* Under See the mosaic: the cat plays the board over (cat-play.ts). One row, so that the board above keeps its size. */
+.win-watch {
+  display: none;
+}
+
+.win-dialog.is-collapsed .win-watch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 10px 10px;
+}
+
+.win-watch .button {
+  flex: 1 1 0;
+  min-height: 44px;
+  padding: 4px 8px;
+  font-size: 0.9rem;
+  line-height: 1.15;
+}
+
+.win-watch .button[hidden] {
+  display: none;
+}
+
+.win-watch-progress {
+  flex: 1 1 0;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.cat-play {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 18px;
+  pointer-events: none;
+}
+
+.cat-play-paw {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  will-change: transform;
+}
+
+.cat-play-paw svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 
 .win-dialog.is-collapsed .win-content {

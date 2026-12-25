@@ -1,8 +1,8 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { MUSIC_TRACKS } from '../src/audio/music';
 import { TOUR } from '../src/ui/animation-tour';
 import { SEASONS, seasonOfPack, type SeasonId } from '../src/seasons';
-import { choosePack, openAllSettingsSections, pinShuffle, pinWin } from './helpers';
+import { choosePack, clickSolution, openAllSettingsSections, pinShuffle, pinWin } from './helpers';
 
 /** A season is a piece of its own (src/seasons): fetched when it is on, and kept for offline play. */
 const PIECE = /assets\/season-winter-2026-[\w-]+\.js$/;
@@ -47,7 +47,7 @@ test('a season is fetched only when it is on', async ({ page }) => {
   await expect.poll(() => pieces.length).toBe(1);
 });
 
-test('a season works offline once it was fetched, and a saved picture of it opens by name', async ({ page, context }) => {
+test('a season works offline once it was fetched, and a saved picture of it opens by name', { tag: '@offline' }, async ({ page, context }) => {
   await openGame(page);
   await page.evaluate(() => navigator.serviceWorker.ready);
   await turnWinterOn(page);
@@ -78,7 +78,7 @@ test('a season works offline once it was fetched, and a saved picture of it open
   await context.setOffline(false);
 });
 
-test('an update keeps a saved season', async ({ page }) => {
+test('an update keeps a saved season', { tag: '@offline' }, async ({ page }) => {
   await openGame(page);
   await page.evaluate(() => navigator.serviceWorker.ready);
   await turnWinterOn(page);
@@ -101,7 +101,7 @@ test('an update keeps a saved season', async ({ page }) => {
   expect(await saved()).toEqual(names);
 });
 
-test('without its piece the game plays on, and a saved picture of the season still opens', async ({ page, context }) => {
+test('without its piece the game plays on, and a saved picture of the season still opens', { tag: '@offline' }, async ({ page, context }) => {
   await openGame(page);
   await turnWinterOn(page);
   await openChristmasPicture(page);
@@ -210,14 +210,7 @@ for (const [id, name, variant, flames, words] of QUIET_WINS) test(`a ${name} pic
   await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 20_000 });
   const solution: number[] = await page.evaluate(() => JSON.parse(localStorage.getItem('mosaic-plus-game-v1')!).puzzle.solution);
   await pinWin(page, 'reveal', 'develop');
-  for (const [index, square] of solution.entries()) {
-    if (await page.locator('.celebration-layer.is-loose').count()) break;
-    const cell = page.locator(`.cell[data-index="${index}"]`);
-    for (let tries = 0; tries < 3; tries += 1) {
-      if ((await cell.getAttribute('aria-label'))?.includes(square === 1 ? ', filled' : ', clear')) break;
-      await cell.evaluate((element) => (element as HTMLElement).click());
-    }
-  }
+  await clickSolution(page, solution);
   const layer = page.locator('#celebration-layer');
   await expect(layer).toHaveAttribute('data-effect', 'reveal');
   await pinWin(page, id, variant);
@@ -237,7 +230,7 @@ async function openThemes(page: Page): Promise<void> {
   await openAllSettingsSections(page);
 }
 
-test('every season has its switch from the start, and one never on before plays offline', { tag: '@phone' }, async ({ page, context }) => {
+test('every season has its switch from the start, and one never on before plays offline', { tag: ['@phone', '@offline'] }, async ({ page, context }) => {
   test.setTimeout(90_000);
   await openGame(page);
   await page.evaluate(() => navigator.serviceWorker.ready);
