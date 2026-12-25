@@ -122,11 +122,13 @@ test.describe('with a newer version on the site', () => {
     await reportButtons(48);
     await openSettings(page);
     expect(await lowest()).toBeLessThanOrEqual(top);
+    // Once: a version that never comes has the game load itself again, and the page would be measured halfway.
     await page.route('**/version.json*', (route) =>
       route.fulfill({
         contentType: 'application/json',
         body: JSON.stringify({ version: 'fffffff', builtAt: '2030-01-01T00:00:00Z' }),
       }),
+      { times: 1 },
     );
     const reloaded = page.waitForEvent('load');
     await page.locator('#update-button').click();

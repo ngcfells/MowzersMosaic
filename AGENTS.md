@@ -14,7 +14,7 @@ addresses, tokens or folder paths of anyone's machine in committed files.
 ## Checks and release
 
 - There is no Bun on the owner's machine. Use `npx vitest run`, `npm run build` and
-  `node node_modules/@playwright/test/cli.js test`, with at most 3 Playwright workers.
+  `node node_modules/@playwright/test/cli.js test`, with at most 5 Playwright workers (owner, 2026-12-25), and 3 when the heat monitor warns.
 - One heavy command at a time on the whole machine: several at once can crash it. Another project's run counts too.
 - Finished work goes live without asking once its checks pass. The order: commit, build, unit tests, all browser tests on that build,
   push, `node scripts/deploy-pages.mjs`, then read the live `/version.json`. A failed or unrun check holds the release: say so.

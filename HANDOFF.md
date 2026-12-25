@@ -10,9 +10,12 @@
 - **The clock stands still** while Settings, any other window or the tour of the game is open (`clockWaits`), if **Pause the timer** is on.
 - **Two fingers zoom the board and nothing else:** `touch-action` on `html`, and Safari's gestures are refused on the whole page.
 - **Developer View:** the bar of the animation tour has a field to type a number in and a list of all animations.
+- **Hint puts a wrong mark right first** (`firstWrongMark`, the same search as Check, also with Mistake help off), before any next step. It counts
+  as a hint. "Check your marks" is left only for a board where no mark is wrong and yet no step is found.
 - **Browser tests** all start from `tests/fixtures.ts`: no offline copy (tag `@offline` for tests that need it), animations four times as fast (tag
   `@realtime` for tests about timing or something halfway through). Import `test` and `expect` from there, never from Playwright.
   Themes are checked for contrast only; names and roles have their full check once.
+  Five at a time (owner, 2026-12-25; `playwright.config.ts`), one queue, never fixed parts: 5 min 56 s beside another heavy job, where it was 10 to 20.
 
 ## Also on 2026-12-25: a driver for the fire engine, and paws on the wheelbarrow (owner)
 
@@ -671,7 +674,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 - **Open:** Cats pack sits last, off-screen in the phone pack row; weakest pictures Cat face, Clockwork mouse, Cat loaf.
   The nap cat needs free room beside the board, so a Large board on a phone rarely gets one.
 
-## Latest on 2026-12-21: browser tests in 7 to 9 minutes
+## Earlier, 2026-12-21: browser tests in 7 to 9 minutes (quicker since 2026-12-25, see the top)
 
 - 3 workers, `fullyParallel`, phone project only for layout files; features tests run at phone size only when tagged
   `@phone`. The old 30 minutes came from running one test at a time.

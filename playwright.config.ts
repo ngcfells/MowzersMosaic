@@ -5,7 +5,7 @@ export default defineConfig({
   testMatch: '**/*.spec.ts',
   // Every test opens its own page with its own storage, so tests spread across workers.
   fullyParallel: true,
-  workers: 3, // 8 to 12 min for the full run; 1 worker takes about 30. Raise only when the heat guard is ok.
+  workers: 5, // The most the owner allows (2026-12-25). Use --workers=3 when the heat monitor warns.
   timeout: 60_000,
   expect: { timeout: 10_000 },
   reporter: [['list']],

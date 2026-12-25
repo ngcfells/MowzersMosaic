@@ -188,6 +188,7 @@ export function correctionStep(game: GameState, cell: number): HintText {
  * some of its squares are marked by hand.
  */
 export function hintKey(hint: HintText): string {
+  if (hint.kind === 'correction') return `wrong:${hint.cell}:${hint.value}`;
   const part = hint.kind === 'trial' ? hint.cell : hint.kind === 'overlap' ? `with${hint.partnerIndex}` : 'all';
   return `${hint.clueIndex}:${part}:${hint.value}`;
 }

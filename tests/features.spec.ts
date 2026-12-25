@@ -613,7 +613,7 @@ test('in a timed game each new hint adds a minute, through a reload and into the
   expect(saved).toBeLessThan(240_000);
 });
 
-test('a hint asks to check marks when the marks leave no valid step', async ({ page }) => {
+test('a hint puts a wrong mark right first, and leads on after that', async ({ page }) => {
   await page.addInitScript(() => {
     if (localStorage.getItem('mosaic-plus-welcome-v1') === null) {
       localStorage.setItem('mosaic-plus-welcome-v1', 'seen');
@@ -669,14 +669,32 @@ test('a hint asks to check marks when the marks leave no valid step', async ({ p
 
   await hintButton.click();
   await expect(page.locator('#hint-panel')).toBeVisible();
-  await expect(page.locator('#hint-title')).toHaveText('Check your marks');
-  await expect(page.locator('#hint-text')).toContainText('Check for a wrong mark');
-  await expect(page.locator('#hint-show-button')).toBeHidden();
+  await expect(page.locator('#hint-title')).toHaveText('Row 2, column 2 is wrong');
+  await expect(page.locator('#hint-text')).toContainText('It is filled, but it should be clear.');
+  await expect(page.locator('.cell.is-mistake')).toHaveAttribute('data-index', '6');
   await expect(page.locator('.cell.hint-target')).toHaveCount(0);
   const after = await readPuzzle(page);
   expect(after.seed).toBe(before.seed);
   expect(after.clues).toEqual(before.clues);
   await expect(hintButton).toBeEnabled();
+
+  // Closed, the red goes with it.
+  await page.locator('#hint-close-button').click();
+  await expect(page.locator('.cell.is-mistake')).toHaveCount(0);
+
+  // A second wrong mark that breaks no clue yet. Show me puts right one after the other; only then does a hint lead on.
+  await page.locator('.cell[data-index="24"]').focus();
+  await page.keyboard.press('f');
+  for (const [index, name] of [[6, 'Row 2, column 2'], [24, 'Row 5, column 5']] as const) {
+    await hintButton.click();
+    await expect(page.locator('#hint-title')).toHaveText(`${name} is wrong`);
+    await page.locator('#hint-show-button').click();
+    await expect(page.locator(`.cell[data-index="${index}"]`)).toHaveAttribute('aria-label', /, clear/);
+    await expect(page.locator('.cell.is-mistake')).toHaveCount(0);
+  }
+  await hintButton.click();
+  await expect(page.locator('#hint-title')).not.toContainText('is wrong');
+  await expect(page.locator('.cell.hint-target').first()).toBeVisible();
 });
 
 test('a hint uses a what-if step when no block alone proves a square', async ({ page }) => {

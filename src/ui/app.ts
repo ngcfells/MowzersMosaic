@@ -4782,7 +4782,9 @@ export class MosaicApp {
       return;
     }
 
-    if (game.clueTotals().warnings > 0) {
+    // A wrong mark comes first, found the way Check finds it: a step on top of one could be wrong too (owner, 2026-12-25).
+    const wrong = this.firstWrongMark(game);
+    if (wrong < 0 && game.clueTotals().warnings > 0) {
       this.showCheckMarksHint();
       return;
     }
@@ -4794,7 +4796,10 @@ export class MosaicApp {
       this.shownHints.clear();
       this.shownHintsBoard = board;
     }
-    const picked = pickHint(findHintChoices(game), this.shownHints, this.chargedHintKey);
+    const picked =
+      wrong >= 0
+        ? { hint: correctionStep(game, wrong), restart: false }
+        : pickHint(findHintChoices(game), this.shownHints, this.chargedHintKey);
     if (!picked) {
       this.showCheckMarksHint();
       return;
@@ -4822,7 +4827,10 @@ export class MosaicApp {
     if (hint.clueIndex >= 0) this.cellElement(hint.clueIndex)?.classList.add('hint-clue');
     if (hint.partnerIndex !== undefined) this.cellElement(hint.partnerIndex)?.classList.add('hint-clue');
     const targets = hint.cells.map((index) => this.cellElement(index));
-    for (const target of targets) target?.classList.add('hint-target');
+    if (wrong >= 0) {
+      this.mistakeIndex = wrong;
+      this.renderCell(wrong);
+    } else for (const target of targets) target?.classList.add('hint-target');
     this.focusHintPanel();
     // The explanation takes the lower part of the screen. Bring the square
     // into the board viewport above it, not behind it. Last square first, so the
@@ -5152,6 +5160,7 @@ export class MosaicApp {
   }
 
   private hideHint(): void {
+    if (this.currentHint?.kind === 'correction') this.clearMistakeMark();
     this.hintPanel.hidden = true;
     this.currentHint = null;
     this.hintShowButton.hidden = true;
@@ -5187,6 +5196,12 @@ export class MosaicApp {
     this.hintCopy.classList.toggle('has-more', scrollTop + clientHeight < scrollHeight - 2);
   }
 
+  private firstWrongMark(game: GameState): number {
+    return game.cells.findIndex(
+      (cell, index) => cell !== CELL_UNKNOWN && cell !== (game.puzzle.solution[index] === 1 ? CELL_FILLED : CELL_CLEAR),
+    );
+  }
+
   private checkMistakes(): void {
     const game = this.game;
     if (!game || this.locked) return;
@@ -5209,17 +5224,7 @@ export class MosaicApp {
       this.renderSolveTimer();
     }
     const total = game.clueTotals();
-    let first = -1;
-    for (let index = 0; index < game.size; index += 1) {
-      const cell = game.cellAt(index);
-      if (cell === CELL_UNKNOWN) continue;
-      const wanted = game.puzzle.solution[index] === 1 ? CELL_FILLED : CELL_CLEAR;
-      if (cell !== wanted) {
-        first = index;
-        break;
-      }
-    }
-
+    const first = this.firstWrongMark(game);
     if (first < 0) {
       const message =
         total.warnings > 0

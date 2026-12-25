@@ -154,7 +154,14 @@ for (const [kept, name, color, actor] of HOLIDAYS) {
     const [last] = own(others.at(-1)!);
     await page.locator('#music-track').selectOption(last!.id);
     await expect(page.locator('#music-audio')).toHaveAttribute('src', last!.file);
-    for (const id of others) await page.locator(`#holiday-${id}-toggle`).uncheck();
+    // In one trip, a click for each; the last box of the test is unchecked by hand.
+    await page.evaluate(async (ids) => {
+      for (const id of ids) {
+        document.getElementById(`holiday-${id}-toggle`)!.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+    }, others);
+    for (const id of others) await expect(page.locator(`#holiday-${id}-toggle`)).not.toBeChecked();
     // The music moves on at once, and only this holiday's is offered; with none of its own, the standard tracks are.
     const none = own(kept).length === 0;
     if (none) await expect.poll(async () => MUSIC_TRACKS.filter(({ holiday }) => !holiday).map(({ file }) => file).includes((await page.locator('#music-audio').getAttribute('src')) ?? '')).toBe(true);

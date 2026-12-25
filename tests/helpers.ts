@@ -61,9 +61,14 @@ export async function openSettingsSection(page: Page, id: string): Promise<void>
   await expect(details).toHaveAttribute('open', /.*/);
 }
 
-/** Opens every Settings section for checks that are not about folding. */
+/** Opens every Settings section for checks that are not about folding, in one trip: seven real clicks take over a second. */
 export async function openAllSettingsSections(page: Page): Promise<void> {
-  for (const id of SETTINGS_SECTIONS) await openSettingsSection(page, id);
+  const missing = await page.locator('#settings-dialog').evaluate((dialog, ids) => {
+    const folded = ids.map((id) => dialog.querySelector(`#${id}`)?.closest('details'));
+    for (const details of folded) if (details && !details.open) details.querySelector('summary')!.click();
+    return ids.filter((_, index) => !folded[index]?.open);
+  }, SETTINGS_SECTIONS);
+  expect(missing, 'sections that did not open').toEqual([]);
 }
 
 /**
