@@ -121,7 +121,10 @@ test('without its piece the game plays on, and a saved picture of the season sti
   await expect(page.locator('#level-tag')).toHaveText('Nature · 1', { timeout: 20_000 });
 });
 
+// Those with no music of their own are not last: a track of the last one is on at first.
 const HOLIDAYS = [
+  ['boxing-day', 'Boxing Day', '#f8f0e2', '.boxing-cracker, .boxing-sled'],
+  ['tres-reyes', 'Día de los Tres Reyes', '#f5effb', '.tres-camel, .tres-star'],
   ['winter', 'Winter', '#e9f1f8', '.snow-cat'],
   ['christmas', 'Christmas', '#f7f1e3', '.sleigh, .reef-water'],
   ['hanukkah', 'Hanukkah', '#eef2fc', '.dreidel'],
@@ -152,10 +155,12 @@ for (const [kept, name, color, actor] of HOLIDAYS) {
     await page.locator('#music-track').selectOption(last!.id);
     await expect(page.locator('#music-audio')).toHaveAttribute('src', last!.file);
     for (const id of others) await page.locator(`#holiday-${id}-toggle`).uncheck();
-    // The music moves on at once, and only this holiday's is offered.
-    await expect.poll(async () => own(kept).map(({ file }) => file).includes((await page.locator('#music-audio').getAttribute('src')) ?? '')).toBe(true);
-    expect(await page.locator('#music-track option').evaluateAll((list) => list.map((each) => (each as HTMLOptionElement).value))).toEqual(own(kept).map(({ id }) => id));
-    await expect(page.locator('.music-choice:visible')).toHaveCount(own(kept).length);
+    // The music moves on at once, and only this holiday's is offered; with none of its own, the standard tracks are.
+    const none = own(kept).length === 0;
+    if (none) await expect.poll(async () => MUSIC_TRACKS.filter(({ holiday }) => !holiday).map(({ file }) => file).includes((await page.locator('#music-audio').getAttribute('src')) ?? '')).toBe(true);
+    else await expect.poll(async () => own(kept).map(({ file }) => file).includes((await page.locator('#music-audio').getAttribute('src')) ?? '')).toBe(true);
+    if (!none) expect(await page.locator('#music-track option').evaluateAll((list) => list.map((each) => (each as HTMLOptionElement).value))).toEqual(own(kept).map(({ id }) => id));
+    if (!none) await expect(page.locator('.music-choice:visible')).toHaveCount(own(kept).length);
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--page').trim())).toBe(color);
     await expect(page.locator('#holiday-theme-note')).toContainText(`${name} colors are on`);
     await page.getByRole('button', { name: 'Done' }).click();
