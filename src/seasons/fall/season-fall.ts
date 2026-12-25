@@ -17,6 +17,8 @@ import { planTreats, playCostumes, playHalloweenSea, playHouse, playTreats } fro
 import { HALLOWEEN } from './halloween-pack';
 import { planMarigolds, playMarigolds, playMuertosSea, playOfrenda, playPath } from './muertos';
 import { MUERTOS } from './muertos-pack';
+import { planWork, playLaborSea, playLake, playTrades, playWork } from './labor';
+import { LABOR } from './labor-pack';
 import { planRescue, playRescue, playRespondersSea, playStation, playTree } from './responders';
 import { RESPONDERS } from './responders-pack';
 import { planClearing, playBalloons, playClearing, playTable, playThanksSea } from './thanksgiving';
@@ -25,8 +27,9 @@ import { planRibbons, playColors, playHome, playRibbons, playVeteransSea } from 
 import { VETERANS } from './veterans-pack';
 
 const fall: SeasonPiece = {
-  packs: [FALL, MID_AUTUMN, RESPONDERS, HALLOWEEN, MUERTOS, DIWALI, VETERANS, LOY_KRATHONG, THANKSGIVING],
+  packs: [FALL, LABOR, MID_AUTUMN, RESPONDERS, HALLOWEEN, MUERTOS, DIWALI, VETERANS, LOY_KRATHONG, THANKSGIVING],
   scenes: {
+    'at-work': (context) => ready(context, planWork(context.stage, Math.random, context.variants.shuffle('at-work')), playWork),
     'to-the-rescue': (context) => ready(context, planRescue(context.stage, Math.random, context.variants.shuffle('to-the-rescue')), playRescue),
     'yellow-ribbon': (context) => ready(context, planRibbons(context.stage, Math.random, context.variants.shuffle('yellow-ribbon')), playRibbons),
     'moon-rabbits': (context) => ready(context, planRabbits(context.stage, Math.random, context.variants.shuffle('moon-rabbits')), playRabbits),
@@ -38,6 +41,7 @@ const fall: SeasonPiece = {
     clearing: (context) => ready(context, planClearing(context.stage, Math.random, context.variants.shuffle('clearing')), playClearing),
   },
   wins: {
+    labor: (ctx, variant) => ({ trades: playTrades, 'day-off': playLake, 'under-the-sea': playLaborSea })[variant](ctx),
     responders: (ctx, variant) => ({ 'kitten-rescue': playTree, station: playStation, 'under-the-sea': playRespondersSea })[variant](ctx),
     veterans: (ctx, variant) => ({ 'welcome-home': playHome, sunrise: playColors, 'under-the-sea': playVeteransSea })[variant](ctx),
     'mid-autumn': (ctx, variant) => ({ 'lantern-walk': playWalk, mooncakes: playTea, 'under-the-sea': playMoonSea })[variant](ctx),

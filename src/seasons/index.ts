@@ -6,14 +6,14 @@
  * To add a holiday: its colors in ui/theme.ts, an entry here once its pictures, animations and music are all there, and
  * the rest in its season's folder. A player who had the season on before gets the new holiday checked.
  */
-import { BIRTHDAY_THEME, CAT_DAY_THEME, CHINESE_NEW_YEAR_THEME, CHRISTMAS_THEME, CINCO_THEME, DIWALI_THEME, DRAGON_BOAT_THEME, EASTER_THEME, FALL_THEME, FOURTH_THEME, FRIDAY_13_THEME, GALUNGAN_THEME, HALLOWEEN_THEME, HANAMI_THEME, HANUKKAH_THEME, HOLI_THEME, INDEPENDENCE_THEME, JUNETEENTH_THEME, KWANZAA_THEME, LANTERN_FESTIVAL_THEME, LOY_KRATHONG_THEME, LUCIA_THEME, MARDI_GRAS_THEME, MEMORIAL_THEME, MIDSUMMER_THEME, MID_AUTUMN_THEME, MUERTOS_THEME, NEW_YEAR_THEME, NOWRUZ_THEME, OBON_THEME, PATRICK_THEME, PRESIDENTS_THEME, PRIDE_THEME, RAMADAN_THEME, RESPONDERS_THEME, SETSUBUN_THEME, SONGKRAN_THEME, SUMMER_THEME, TANABATA_THEME, THANKSGIVING_THEME, VALENTINE_THEME, VETERANS_THEME, WINTER_THEME, YULE_THEME, type Theme } from '../ui/theme';
+import { BIRTHDAY_THEME, CAT_DAY_THEME, CHINESE_NEW_YEAR_THEME, CHRISTMAS_THEME, CINCO_THEME, DIWALI_THEME, DRAGON_BOAT_THEME, EASTER_THEME, FALL_THEME, FATHERS_THEME, FOURTH_THEME, FRIDAY_13_THEME, GALUNGAN_THEME, HALLOWEEN_THEME, HANAMI_THEME, HANUKKAH_THEME, HOLI_THEME, INDEPENDENCE_THEME, JUNETEENTH_THEME, KWANZAA_THEME, LABOR_THEME, LANTERN_FESTIVAL_THEME, LOY_KRATHONG_THEME, LUCIA_THEME, MARDI_GRAS_THEME, MEMORIAL_THEME, MIDSUMMER_THEME, MID_AUTUMN_THEME, MOTHERS_THEME, MUERTOS_THEME, NEW_YEAR_THEME, NOWRUZ_THEME, OBON_THEME, PATRICK_THEME, PRESIDENTS_THEME, PRIDE_THEME, RAMADAN_THEME, RESPONDERS_THEME, SETSUBUN_THEME, SONGKRAN_THEME, SUMMER_THEME, TANABATA_THEME, THANKSGIVING_THEME, VALENTINE_THEME, VETERANS_THEME, WINTER_THEME, YULE_THEME, type Theme } from '../ui/theme';
 
 /** The years are only in the ids, which saved settings and file names have: a season comes back every year. */
 export type SeasonId = 'winter-2026' | 'spring-2027' | 'summer' | 'fall' | 'ramadan';
-export type HolidayId = 'memorial' | 'veterans' | 'responders' | 'galungan' | 'friday-13' | 'birthday' | 'new-year' | 'fourth' | 'chinese-new-year' | 'winter' | 'christmas' | 'hanukkah' | 'kwanzaa' | 'yule' | 'ramadan' | 'valentine' | 'presidents' | 'patrick' | 'easter' | 'summer' | 'pride' | 'juneteenth' | 'midsummer' | 'independence' | 'cat-day' | 'fall' | 'halloween' | 'muertos' | 'diwali' | 'thanksgiving' | 'mardi-gras' | 'nowruz' | 'holi' | 'songkran' | 'cinco' | 'dragon-boat' | 'tanabata' | 'obon' | 'mid-autumn' | 'loy-krathong' | 'lucia' | 'lantern-festival' | 'hanami' | 'setsubun';
+export type HolidayId = 'mothers' | 'fathers' | 'labor' | 'memorial' | 'veterans' | 'responders' | 'galungan' | 'friday-13' | 'birthday' | 'new-year' | 'fourth' | 'chinese-new-year' | 'winter' | 'christmas' | 'hanukkah' | 'kwanzaa' | 'yule' | 'ramadan' | 'valentine' | 'presidents' | 'patrick' | 'easter' | 'summer' | 'pride' | 'juneteenth' | 'midsummer' | 'independence' | 'cat-day' | 'fall' | 'halloween' | 'muertos' | 'diwali' | 'thanksgiving' | 'mardi-gras' | 'nowruz' | 'holi' | 'songkran' | 'cinco' | 'dragon-boat' | 'tanabata' | 'obon' | 'mid-autumn' | 'loy-krathong' | 'lucia' | 'lantern-festival' | 'hanami' | 'setsubun';
 /** The new-puzzle animations and win effects that belong to a holiday; their variants are in ui/variants.ts. */
-export type SeasonShuffle = 'remembrance' | 'yellow-ribbon' | 'to-the-rescue' | 'penjors' | 'luck' | 'presents' | 'party' | 'space-saga' | 'lions' | 'snowballs' | 'sleigh' | 'dreidels' | 'drums' | 'yulelog' | 'lanterns' | 'cupid' | 'crossing' | 'gold' | 'eggs' | 'beach' | 'pride-march' | 'second-line' | 'maypole' | 'rockets' | 'boxes' | 'leaf-pile' | 'trick-or-treat' | 'marigolds' | 'rangoli' | 'clearing' | 'floats' | 'leaping' | 'powder' | 'water-fight' | 'pinata' | 'dragon-boats' | 'wishes' | 'river-lanterns' | 'moon-rabbits' | 'krathongs' | 'lucia-lights' | 'riddles' | 'blossom-wind' | 'beans';
-export type SeasonWin = 'memorial' | 'veterans' | 'responders' | 'galungan' | 'friday-13' | 'birthday' | 'new-year' | 'fourth' | 'chinese-new-year' | 'winter' | 'holiday' | 'hanukkah' | 'kwanzaa' | 'yule' | 'ramadan' | 'valentine' | 'presidents' | 'patrick' | 'easter' | 'summer' | 'pride' | 'juneteenth' | 'midsummer' | 'independence' | 'cat-day' | 'fall' | 'halloween' | 'muertos' | 'diwali' | 'thanksgiving' | 'mardi-gras' | 'nowruz' | 'holi' | 'songkran' | 'cinco' | 'dragon-boat' | 'tanabata' | 'obon' | 'mid-autumn' | 'loy-krathong' | 'lucia' | 'lantern-festival' | 'hanami' | 'setsubun';
+export type SeasonShuffle = 'bouquets' | 'paper-planes' | 'at-work' | 'remembrance' | 'yellow-ribbon' | 'to-the-rescue' | 'penjors' | 'luck' | 'presents' | 'party' | 'space-saga' | 'lions' | 'snowballs' | 'sleigh' | 'dreidels' | 'drums' | 'yulelog' | 'lanterns' | 'cupid' | 'crossing' | 'gold' | 'eggs' | 'beach' | 'pride-march' | 'second-line' | 'maypole' | 'rockets' | 'boxes' | 'leaf-pile' | 'trick-or-treat' | 'marigolds' | 'rangoli' | 'clearing' | 'floats' | 'leaping' | 'powder' | 'water-fight' | 'pinata' | 'dragon-boats' | 'wishes' | 'river-lanterns' | 'moon-rabbits' | 'krathongs' | 'lucia-lights' | 'riddles' | 'blossom-wind' | 'beans';
+export type SeasonWin = 'mothers' | 'fathers' | 'labor' | 'memorial' | 'veterans' | 'responders' | 'galungan' | 'friday-13' | 'birthday' | 'new-year' | 'fourth' | 'chinese-new-year' | 'winter' | 'holiday' | 'hanukkah' | 'kwanzaa' | 'yule' | 'ramadan' | 'valentine' | 'presidents' | 'patrick' | 'easter' | 'summer' | 'pride' | 'juneteenth' | 'midsummer' | 'independence' | 'cat-day' | 'fall' | 'halloween' | 'muertos' | 'diwali' | 'thanksgiving' | 'mardi-gras' | 'nowruz' | 'holi' | 'songkran' | 'cinco' | 'dragon-boat' | 'tanabata' | 'obon' | 'mid-autumn' | 'loy-krathong' | 'lucia' | 'lantern-festival' | 'hanami' | 'setsubun';
 
 export interface Holiday {
   id: HolidayId;
@@ -68,6 +68,7 @@ export const SEASONS: readonly Season[] = [
       { id: 'songkran', name: 'Songkran', theme: SONGKRAN_THEME, shuffle: 'water-fight', win: 'songkran', pack: 'songkran' },
       { id: 'fourth', name: 'May the Fourth', theme: FOURTH_THEME, shuffle: 'space-saga', win: 'fourth', pack: 'fourth' },
       { id: 'cinco', name: 'Cinco de Mayo', theme: CINCO_THEME, shuffle: 'pinata', win: 'cinco', pack: 'cinco' },
+      { id: 'mothers', name: 'Mother’s Day', theme: MOTHERS_THEME, shuffle: 'bouquets', win: 'mothers', pack: 'mothers' },
       { id: 'memorial', name: 'Memorial Day', theme: MEMORIAL_THEME, shuffle: 'remembrance', win: 'memorial', pack: 'memorial' },
     ],
   },
@@ -80,6 +81,7 @@ export const SEASONS: readonly Season[] = [
       { id: 'dragon-boat', name: 'Dragon Boat Festival', theme: DRAGON_BOAT_THEME, shuffle: 'dragon-boats', win: 'dragon-boat', pack: 'dragon-boat' },
       { id: 'pride', name: 'Pride', theme: PRIDE_THEME, shuffle: 'pride-march', win: 'pride', pack: 'pride' },
       { id: 'juneteenth', name: 'Juneteenth', theme: JUNETEENTH_THEME, shuffle: 'second-line', win: 'juneteenth', pack: 'juneteenth' },
+      { id: 'fathers', name: 'Father’s Day', theme: FATHERS_THEME, shuffle: 'paper-planes', win: 'fathers', pack: 'fathers' },
       { id: 'midsummer', name: 'Midsummer', theme: MIDSUMMER_THEME, shuffle: 'maypole', win: 'midsummer', pack: 'midsummer' },
       { id: 'independence', name: 'Independence Day', theme: INDEPENDENCE_THEME, shuffle: 'rockets', win: 'independence', pack: 'independence' },
       { id: 'tanabata', name: 'Tanabata', theme: TANABATA_THEME, shuffle: 'wishes', win: 'tanabata', pack: 'tanabata' },
@@ -93,6 +95,7 @@ export const SEASONS: readonly Season[] = [
     months: [8, 9, 10],
     holidays: [
       { id: 'fall', name: 'Fall', theme: FALL_THEME, shuffle: 'leaf-pile', win: 'fall', pack: 'fall' },
+      { id: 'labor', name: 'Labor Day', theme: LABOR_THEME, shuffle: 'at-work', win: 'labor', pack: 'labor' },
       { id: 'mid-autumn', name: 'Mid-Autumn Festival', theme: MID_AUTUMN_THEME, shuffle: 'moon-rabbits', win: 'mid-autumn', pack: 'mid-autumn' },
       { id: 'responders', name: 'First Responders Day', theme: RESPONDERS_THEME, shuffle: 'to-the-rescue', win: 'responders', pack: 'responders' },
       { id: 'halloween', name: 'Halloween', theme: HALLOWEEN_THEME, shuffle: 'trick-or-treat', win: 'halloween', pack: 'halloween' },

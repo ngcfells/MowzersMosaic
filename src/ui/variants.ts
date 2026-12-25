@@ -103,6 +103,12 @@ export const SHUFFLE_VARIANTS = {
   beans: ['bean-throw', 'ogre-run'],
   /** New Year’s. */
   party: ['poppers', 'party-line'],
+  /** Mother’s Day. */
+  bouquets: ['bouquets', 'kittens-in-tow'],
+  /** Father’s Day. */
+  'paper-planes': ['paper-planes', 'piggyback'],
+  /** Labor Day. */
+  'at-work': ['crew', 'hammers'],
   /** Memorial Day. */
   remembrance: ['poppies', 'doves'],
   /** Veterans Day. */
@@ -205,6 +211,10 @@ export const WIN_VARIANTS = {
   setsubun: ['ogres-out', 'lucky-rolls', 'under-the-sea'],
   /** New Year’s. */
   'new-year': ['ball-drop', 'twelve-o-clock', 'under-the-sea'],
+  /** Mother’s Day, Father’s Day and Labor Day. */
+  mothers: ['breakfast', 'garden', 'under-the-sea'],
+  fathers: ['dock', 'camp', 'under-the-sea'],
+  labor: ['trades', 'day-off', 'under-the-sea'],
   /** Memorial Day, Veterans Day and First Responders Day. */
   memorial: ['noon', 'dusk', 'under-the-sea'],
   veterans: ['welcome-home', 'sunrise', 'under-the-sea'],

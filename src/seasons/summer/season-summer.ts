@@ -7,6 +7,8 @@ import { ready } from '../../ui/scene-list';
 import type { SeasonPiece } from '../load';
 import { planRace, playDragonSea, playFinish, playParcels, playRace } from './dragon-boat';
 import { DRAGON_BOAT } from './dragon-boat-pack';
+import { planPlanes, playCamp, playDock, playFathersSea, playPlanes } from './fathers';
+import { FATHERS } from './fathers-pack';
 import { planObon, playDance, playObon, playObonRiver, playObonSea } from './obon';
 import { OBON } from './obon-pack';
 import { planWishes, playBamboo, playMeeting, playTanabataSea, playWishes } from './tanabata';
@@ -27,8 +29,9 @@ import { PRIDE } from './pride-pack';
 import { SUMMER } from './summer-pack';
 
 const summer: SeasonPiece = {
-  packs: [SUMMER, DRAGON_BOAT, PRIDE, JUNETEENTH, MIDSUMMER, INDEPENDENCE, TANABATA, CAT_DAY, OBON],
+  packs: [SUMMER, DRAGON_BOAT, PRIDE, JUNETEENTH, FATHERS, MIDSUMMER, INDEPENDENCE, TANABATA, CAT_DAY, OBON],
   scenes: {
+    'paper-planes': (context) => ready(context, planPlanes(context.stage, Math.random, context.variants.shuffle('paper-planes')), playPlanes),
     'dragon-boats': (context) => ready(context, planRace(context.stage, Math.random, context.variants.shuffle('dragon-boats')), playRace),
     wishes: (context) => ready(context, planWishes(context.stage, Math.random, context.variants.shuffle('wishes')), playWishes),
     'river-lanterns': (context) => ready(context, planObon(context.stage, Math.random, context.variants.shuffle('river-lanterns')), playObon),
@@ -40,6 +43,7 @@ const summer: SeasonPiece = {
     boxes: (context) => ready(context, planBoxes(context.stage, Math.random, context.variants.shuffle('boxes')), playBoxes),
   },
   wins: {
+    fathers: (ctx, variant) => ({ dock: playDock, camp: playCamp, 'under-the-sea': playFathersSea })[variant](ctx),
     'dragon-boat': (ctx, variant) => ({ finish: playFinish, 'rice-parcels': playParcels, 'under-the-sea': playDragonSea })[variant](ctx),
     tanabata: (ctx, variant) => ({ 'two-stars': playMeeting, bamboo: playBamboo, 'under-the-sea': playTanabataSea })[variant](ctx),
     obon: (ctx, variant) => ({ river: playObonRiver, 'bon-dance': playDance, 'under-the-sea': playObonSea })[variant](ctx),

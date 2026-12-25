@@ -348,3 +348,61 @@
 .climb-down {
   opacity: 0;
 }
+
+/* ---------- Labor Day (labor.ts) ---------- */
+
+.season-scene.is-labor-site {
+  background: linear-gradient(#86bfe6, #d3e8f0 65%, #f7ecd0);
+}
+
+.season-scene.is-labor-lake {
+  background: linear-gradient(#f0a060, #f9cf8c 45%, #f7e4bc);
+}
+
+.labor-street {
+  inset: auto 0 0;
+  background: #b59a72;
+}
+
+.labor-water {
+  inset: auto 0 0;
+  background: linear-gradient(#f3c48a, #6fa8b4 40%, #4a8a9c);
+}
+
+.labor-shore {
+  inset: auto 0 0;
+  background: linear-gradient(#9cb25c, #74903e);
+}
+
+.labor-sun {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff3c4, #ffd070 75%, #ffb84c);
+}
+
+.labor-spark {
+  z-index: 8;
+  border-radius: 50%;
+  background: #ffd257;
+}
+
+.season-words.is-labor {
+  z-index: 9;
+  color: #fffbea;
+  background: #1f3a66;
+}
+
+.labor-cat .season-fill {
+  transform-origin: 50% 100%;
+}
+
+.labor-hammer {
+  transform-origin: 68px 68px;
+}
+
+.crane-load {
+  transform-origin: 98px 26px;
+}
+
+.hammock {
+  transform-origin: 130px 60px;
+}

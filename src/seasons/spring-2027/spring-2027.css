@@ -893,3 +893,37 @@
 .noon-minute {
   transform-origin: 30px 30px;
 }
+
+/* ---------- Mother’s Day (mothers.ts) ---------- */
+
+.season-scene.is-mothers-morning {
+  background: linear-gradient(#ffe3b8, #ffd3dc 70%);
+}
+
+.season-scene.is-mothers-garden {
+  background: linear-gradient(#9fd6f0, #e4f4ea 65%, #fdeec8);
+}
+
+.mothers-floor {
+  inset: auto 0 0;
+  background: linear-gradient(#c08a5c, #a06c42);
+}
+
+.mothers-lawn {
+  inset: auto 0 0;
+  background: linear-gradient(#a5cf78, #76ab52);
+}
+
+.season-words.is-mothers {
+  z-index: 9;
+  color: #fff7fa;
+  background: #7c1f4e;
+}
+
+.bouquet-heads {
+  transform-origin: 40px 62px;
+}
+
+.mothers-cat .season-fill {
+  transform-origin: 50% 100%;
+}

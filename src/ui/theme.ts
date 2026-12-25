@@ -701,6 +701,42 @@ export const HANAMI_THEME: Theme = {
   numberColor: '#ffffff',
 };
 
+/** Mother’s Day: peonies, lilac and new leaves. */
+export const MOTHERS_THEME: Theme = {
+  page: '#fdeff3',
+  board: '#b0567f',
+  filled: '#3b1230',
+  clear: '#fffdfb',
+  grid: '#fdeff3',
+  accent: '#a02a62',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Father’s Day: lake water, pine and a warm fire. */
+export const FATHERS_THEME: Theme = {
+  page: '#eaf2f0',
+  board: '#3f7f88',
+  filled: '#10252f',
+  clear: '#fdfffc',
+  grid: '#eaf2f0',
+  accent: '#a3440f',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
+/** Labor Day: hard-hat yellow, denim and brick. */
+export const LABOR_THEME: Theme = {
+  page: '#fbf3dc',
+  board: '#4f74a8',
+  filled: '#15213a',
+  clear: '#fffef8',
+  grid: '#fbf3dc',
+  accent: '#9c3a1c',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
 /** Memorial Day: poppies, grass and stone. */
 export const MEMORIAL_THEME: Theme = {
   page: '#f1eee4',

@@ -1,6 +1,12 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
-## Latest on 2026-12-25: Memorial Day, Veterans Day and First Responders Day, the first three of the sixteen
+## Latest on 2026-12-25: Mother’s Day, Father’s Day and Labor Day
+
+- `spring-2027/mothers.ts`, `summer/fathers.ts`, `fall/labor.ts` in `src/seasons/`; eight pictures each; tour #358 to #372: `bouquets`, `mothers`,
+  `paper-planes`, `fathers`, `at-work`, `labor`. No music of their own: the standard tracks play.
+- The blurbs are for everyone who mothers, fathers or works. Hats and coats of the trades are in `labor.ts`, on the coats of `caps.ts`.
+
+## Earlier on 2026-12-25: Memorial Day, Veterans Day and First Responders Day, the first three of the sixteen
 
 - **Memorial Day** (Spring; `src/seasons/spring-2027/memorial.ts`), **Veterans Day** and **First Responders Day** (Fall;
   `src/seasons/fall/veterans.ts`, `responders.ts`; caps, coats and salutes in `caps.ts`). Eight pictures each.
@@ -12,9 +18,9 @@
   of the cars come and go once a second, for eyes that cannot bear flashes; keep them slow.
 - **No music of their own:** the standard tracks play. A quiet piece for Memorial Day and Veterans Day needs the owner's ear first.
 
-## To build: thirteen more of the sixteen holidays (owner, 2026-12-25)
+## To build: ten more of the sixteen holidays (owner, 2026-12-25)
 
-- **Built:** Memorial Day, Veterans Day, First Responders Day (above).
+- **Built:** Memorial Day, Veterans Day, First Responders Day, Mother’s Day, Father’s Day, Labor Day (above). Live: `f29a4f3` has the first three.
 
 - **Winter:** Boxing Day, Día de los Tres Reyes. **Spring:** Passover, April Fools, Earth Day, Vesak, Mother’s Day, Memorial Day. **Summer:** Father’s Day.
   **Fall:** Labor Day, Rosh Hashanah, Chuseok, Navratri, First Responders Day (October 28), Veterans Day. **No season:** Eid al-Adha.
