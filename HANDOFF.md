@@ -41,8 +41,7 @@ on phone and desktop, never moving and never heard.
 1. **May the Fourth is complete as designed.** Every picture is painted; `kitten-sit`, `paw-banner`, `angler` and `tavern-window` are not in a scene
    (`parked/may4/art/out/report-2.txt` has ideas). `fourth-art.ts`, the table of the pictures, is made by `parked/may4/make-art.py ROOT NAMES`.
    **The hold on dogs and aliens is lifted (owner, 2026-12-24, "go on the dogs and aliens"):** a Fable painter works on them in a copy of the parked
-   art, `C:/Users/chris/AppData/Local/Temp/claude/s/511157013999/scratchpad/paint/parked/may4/art` (its `out/REMAINING.md` says how far it is). Copy the result to
-   the branch `may-the-fourth`. Characters only, "no new scenes, just build the characters for later use". Only a first script exists,
+   art outside the repo (its `out/REMAINING.md` says how far it is). The result goes to the branch `may-the-fourth`. Characters only, "no new scenes, just build the characters for later use". Only a first script exists,
    `parked/may4/art/src/dog.py` (a beagle, second trial, not good enough yet; `REMAINING.md` there says what is left); nothing is wired. The final, larger eels of #320 are in
    (from `parked/eels/`; `make-art.py` would bring the OLD ones back, so copy the eels again after it).
    The paws that hold a pointer (#308, #315, #316, #317) were painted backwards and are repainted, released and seen as still moments. Not looked at
