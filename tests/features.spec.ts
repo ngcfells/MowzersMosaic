@@ -1899,9 +1899,9 @@ test('from the Home Screen of an iPhone the page starts a little below the clock
   await expect(strip).toHaveCSS('position', 'fixed');
   expect(await strip.evaluate((element) => getComputedStyle(element).backgroundColor === getComputedStyle(document.body).backgroundColor)).toBe(true);
   const { y } = (await header.boundingBox())!;
-  expect(y).toBeGreaterThanOrEqual(12);
+  expect(y).toBeGreaterThanOrEqual(22);
   // And no more than that: the board needs the room.
-  expect(y).toBeLessThanOrEqual(20);
+  expect(y).toBeLessThanOrEqual(30);
   // The page is still one screen tall, with the buttons on it.
   await expect(page.locator('#new-puzzle-button')).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);

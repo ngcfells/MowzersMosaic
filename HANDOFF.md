@@ -34,10 +34,11 @@
 - **Cause:** from iOS 26, a Home Screen app gets a blur over its top that reaches about 30 px below the clock's bar (WebKit bugs
   301994 and 329103, no switch for it). WebKit leaves it out where it finds a solid box fixed to the top edge, at least 90% wide
   and taller than 10 px. Found by others on devices: <https://github.com/rexdotsh/ios-pwa-top-blur>.
-- **Fix:** `.top-strip` is that box, and `--safe-top` (use it, not `env(safe-area-inset-top)`) moves the page 32 px down, below
+- **Fix:** `.top-strip` is that box, and `--safe-top` (use it, not `env(safe-area-inset-top)`) moves the page down (32 px at first), below
   where the blur ends. Only with the class `ios-app` (`src/ui/ios-app.ts`), upright, on Safari 26 or later.
-- The owner saw on their iPhone that the blur is gone (2026-12-25), so the 32 px became 12 and the board got the rest. **If the blur comes back**, the
-  strip alone does not keep it away: put the 32 px back in `--safe-top` (`src/styles.css`).
+- **Seen by the owner on their iPhone (2026-12-25):** 32 px, no blur; 12 px, blur back by a decent amount, so the strip alone
+  does not keep it away. Now 22 px, half of it given back; not seen on an iPhone yet. If any blur is left: 32 px in `--safe-top`
+  (`src/styles.css`).
 - "Daily" lost the end of its y: the slanted letter leans out of a box that cuts. And no "clues…" any more: that count takes no dots.
 
 ## Also on 2026-12-25: the daily is a choice like the others (owner)
@@ -106,7 +107,7 @@
 
 ## The sixteen holidays, all built (owner, 2026-12-25)
 
-- **Built:** Memorial Day, Veterans Day, First Responders Day, Mother’s Day, Father’s Day, Labor Day, April Fools, Passover, Earth Day, Vesak, Rosh Hashanah, Eid al-Adha, Navratri, Chuseok, Día de los Tres Reyes, Boxing Day (above). Live: `4334f5d` has all sixteen and the bigger wins (full tests passed 2026-12-25; later commits are tests and this handoff only).
+- **Built:** Memorial Day, Veterans Day, First Responders Day, Mother’s Day, Father’s Day, Labor Day, April Fools, Passover, Earth Day, Vesak, Rosh Hashanah, Eid al-Adha, Navratri, Chuseok, Día de los Tres Reyes, Boxing Day (above). All sixteen and the bigger wins are live since 2026-12-25; `/version.json` on the site says which commit is.
 
 - **Winter:** Boxing Day, Día de los Tres Reyes. **Spring:** Passover, April Fools, Earth Day, Vesak, Mother’s Day, Memorial Day. **Summer:** Father’s Day.
   **Fall:** Labor Day, Rosh Hashanah, Chuseok, Navratri, First Responders Day (October 28), Veterans Day. **No season:** Eid al-Adha.
