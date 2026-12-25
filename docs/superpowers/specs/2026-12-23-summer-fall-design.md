@@ -129,6 +129,11 @@ the best there was and not a sure fit: Del Rio Bravo (its own author is not sure
 | Vadodora | 3:43 | Diwali | USUAN1400049 |
 | Cattails | 2:39 | Thanksgiving | USUAN1100743 |
 
+## Added by the owner on 2026-12-25
+
+**New Year's** (January 1), in Winter: party poppers, or a line of cats with party horns; a ball of yarn that comes down at midnight, or a
+ballroom clock and balloons; under the sea a pearl and feather stars. Midnight blue, champagne and gold. No year number (call).
+
 ## Added by the owner on 2026-12-23, after approving the rest
 
 1. **Under the sea in every holiday**: a win of its own for each, with the crabs and the snail cat, that fits the holiday.

@@ -389,6 +389,7 @@ const SHUFFLE_EFFECTS: Record<
   'lucia-lights': { status: 'The Lucia procession is going by with its lights…', drops: 0 },
   'blossom-wind': { status: 'A wind full of cherry petals takes the tiles along…', drops: 0 },
   beans: { status: 'Handfuls of beans are hitting the board…', drops: 0 },
+  party: { status: 'Party poppers are bursting over the board…', drops: 0 },
   drums: { status: 'Two cats are playing djembes, and the tiles hop to the beat…', drops: 0 },
 };
 
@@ -490,6 +491,7 @@ const VARIANT_STATUS: Record<string, string> = {
   'riddles:riddle-lanterns': 'Lanterns with riddles come down, and take the tiles up…',
   'lucia-lights:star-wands': 'Stars on wands are touching the tiles…',
   'blossom-wind:rolling-dango': 'A great stick of dumplings is rolling over the board…',
+  'party:party-line': 'Cats in party hats are going by, blowing their horns…',
   'beans:ogre-run': 'A cat in an ogre’s mask is on the run, with beans after it…',
   'dreidels:kittens': 'Two kittens are batting dreidels to each other over the board…',
   'yulelog:two-logs': 'Cats are rolling Yule logs across the board from both sides…',

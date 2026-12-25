@@ -272,6 +272,7 @@ export const WIN_EFFECT_LABELS: Record<WinEffect | SeasonWin, string> = {
   lucia: 'Crown of candles',
   hanami: 'Under the blossom',
   setsubun: 'Ogres out',
+  'new-year': 'Midnight',
   random: 'Random',
   none: 'No effect',
 };
@@ -334,6 +335,7 @@ export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect | SeasonShuffle, string
   'lucia-lights': 'Lucia procession',
   'blossom-wind': 'Wind of petals',
   beans: 'Bean throwing',
+  party: 'New Year’s party',
   random: 'Random',
   none: 'None',
 };

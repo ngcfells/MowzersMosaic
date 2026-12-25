@@ -799,3 +799,57 @@
 .season-scene.is-rolls {
   background: linear-gradient(#5e2a24, #a3563a 60%, #e0b078);
 }
+
+/* ---------- New Year's (new-year.ts); .is-new-year is Chinese New Year's ---------- */
+
+.season-scene.is-midnight {
+  background: linear-gradient(#0a0d2c, #241f57 60%, #57407a);
+}
+
+.season-scene.is-ballroom {
+  background: linear-gradient(#2a1440, #6e3155 58%, #c98a4e);
+}
+
+.season-words.is-first-night {
+  z-index: 9;
+  color: #fff3cf;
+  background: #1c2050;
+}
+
+.party-popper {
+  z-index: 7;
+}
+
+.party-bit {
+  z-index: 8;
+  border-radius: 2px;
+}
+
+.party-paper {
+  border-radius: 2px;
+}
+
+.party-horn {
+  transform-origin: 38px 24px;
+}
+
+.party-cat {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.midnight-cat .season-fill {
+  transform-origin: 50% 100%;
+}
+
+.midnight-hand {
+  transform-origin: 100px 100px;
+}
+
+.midnight-bead {
+  position: absolute;
+  width: 9%;
+  height: 9%;
+  margin: -4.5%;
+  border-radius: 50%;
+}

@@ -701,6 +701,18 @@ export const HANAMI_THEME: Theme = {
   numberColor: '#ffffff',
 };
 
+/** New Year's: midnight blue, champagne and gold. */
+export const NEW_YEAR_THEME: Theme = {
+  page: '#f8f1df',
+  board: '#666bb0',
+  filled: '#14112a',
+  clear: '#fffdf5',
+  grid: '#f8f1df',
+  accent: '#80570a',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
 /** Setsubun: ogre red, roasted bean and night blue. */
 export const SETSUBUN_THEME: Theme = {
   page: '#fbf2e2',

@@ -1,5 +1,16 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
+## Latest on 2026-12-25: New Year’s, a holiday of Winter (owner: "Start a New Year's set... we missed that somehow")
+
+- `new-year.ts` and `new-year-pack.ts` in `src/seasons/winter-2026/`; id `new-year`, listed after Yule. No year number or date anywhere.
+  In CSS and code `is-new-year` and `playNewYearSea` are **Chinese** New Year’s; this one has `is-first-night`, `is-midnight`, `is-ballroom`.
+- New puzzle (`party`): #323 party poppers, #324 a line of cats in party hats with party horns. Win (`new-year`): #325 a glittering ball
+  of yarn comes down its pole with three, two, one; #326 a ballroom clock strikes twelve and balloons fall (the glasses have milk in
+  them); #327 under the sea a great pearl sinks and feather stars open as fireworks. Eight pictures.
+- **Music:** La Pompe du Trompe, a standard track, is its own as well (`also`), so no new track was needed. Proposed, NOT in the game
+  until the owner has heard and approved it: In Your Arms by Kevin MacLeod, 2:49, a slow big band piece, ISRC USUAN1500042.
+- Seen as still moments on a phone and a desktop page, never moving, never heard and never on a real phone.
+
 ## State on 2026-12-24, evening: nothing is half done
 
 - Live: `27c8c3b` (read from the live version.json). Later commits on `main` are this handoff only.

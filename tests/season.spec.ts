@@ -128,6 +128,7 @@ const HOLIDAYS = [
   ['kwanzaa', 'Kwanzaa', '#faf0d9', '.drummer'],
   ['yule', 'Yule', '#f3ead2', '.yule-roll'],
   ['chinese-new-year', 'Chinese New Year', '#fdf0e2', '.lion, .cracker-string'],
+  ['new-year', 'New Year’s', '#f8f1df', '.party-popper, .party-line'],
   ['setsubun', 'Setsubun', '#fbf2e2', '.ogre-cat, .setsubun-bean'],
   ['lucia', 'Saint Lucia’s Day', '#f4f3ee', '.lucia-row, .lucia-wand'],
   ['lantern-festival', 'Lantern Festival', '#fdf1e0', '.lift-lantern, .riddle-lantern'],

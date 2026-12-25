@@ -207,7 +207,8 @@ describe('music settings', () => {
   it('plays everyday music beside the holiday tracks, unless only the theme is to play', () => {
     const saved = { seasons: WINTER, musicTrack: 'le-croissant' };
     expect(sanitizeSettings(saved).musicTrack).toBe('le-croissant');
-    expect(holidayTrackIds(WINTER[0]!.on)).toContain(sanitizeSettings({ ...saved, standardToo: false }).musicTrack);
+    // The other holidays of the season are new to this player, and come checked.
+    expect(holidayTrackIds(SEASONS[0]!.holidays.map(({ id }) => id))).toContain(sanitizeSettings({ ...saved, standardToo: false }).musicTrack);
   });
 
   it('plays normal animations, holiday ones, or both', () => {

@@ -101,6 +101,8 @@ export const SHUFFLE_VARIANTS = {
   'blossom-wind': ['petal-wind', 'rolling-dango'],
   /** Setsubun. */
   beans: ['bean-throw', 'ogre-run'],
+  /** New Year’s. */
+  party: ['poppers', 'party-line'],
 } as const satisfies Record<Exclude<PlayedShuffle, 'none'>, readonly string[]>;
 
 export const WIN_VARIANTS = {
@@ -189,6 +191,8 @@ export const WIN_VARIANTS = {
   hanami: ['picnic', 'night-blossom', 'under-the-sea'],
   /** Setsubun. */
   setsubun: ['ogres-out', 'lucky-rolls', 'under-the-sea'],
+  /** New Year’s. */
+  'new-year': ['ball-drop', 'twelve-o-clock', 'under-the-sea'],
 } as const satisfies Record<RandomWinEffect | 'reveal' | SeasonWin, readonly string[]>;
 
 export type ShuffleVariant<K extends keyof typeof SHUFFLE_VARIANTS> =
