@@ -3040,7 +3040,7 @@ test('a check in a timed game adds one minute, once for the same marks', async (
 
   // Nothing marked yet: nothing to check, and no charge.
   await check.click();
-  await expect(page.locator('#check-status')).toHaveText('No marks to check yet.');
+  await expect(page.locator('#check-message')).toHaveText('No marks to check yet.');
   await check.click();
   await expect(page.locator('#game-timer-value')).toHaveText(/^0:/);
 
