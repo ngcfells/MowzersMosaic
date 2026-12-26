@@ -344,6 +344,25 @@ export const MUSIC_TRACKS: MusicTrack[] = [
     file: 'kevin-macleod-mountain-emperor',
     source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700012',
   }),
+  guest('in-your-arms', 'In Your Arms', 'Big band', '2:49', 'new-year', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-in-your-arms',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500042',
+  }),
+  guest('with-regards', 'With Regards', 'Quiet brass', '2:58', 'memorial', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-with-regards',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100822',
+  }),
+  // Quieter than the other tracks as it comes; the Opus and AAC copies are 5 dB louder.
+  guest('crossing-the-divide', 'Crossing the Divide', 'Americana', '3:13', 'veterans', {
+    artist: 'Kevin MacLeod',
+    site: 'https://incompetech.com',
+    file: 'kevin-macleod-crossing-the-divide',
+    source: 'https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400034',
+  }),
 ];
 
 export const DEFAULT_MUSIC_TRACK_ID = 'rendezvous';
@@ -351,6 +370,15 @@ export const DEFAULT_MUSIC_MODE: MusicMode = 'shuffle';
 export const DEFAULT_MUSIC_TRACK_IDS = MUSIC_TRACKS.map((track) => track.id);
 export const HOLIDAY_TRACK_IDS = MUSIC_TRACKS.filter((track) => track.holiday).map((t) => t.id);
 export const EVERYDAY_TRACK_IDS = MUSIC_TRACKS.filter((track) => !track.holiday).map((t) => t.id);
+
+/** Tracks for holidays the game already had, from when settings did not yet say which tracks a player has met. */
+const FIRST_NEWCOMERS = ['in-your-arms', 'with-regards', 'crossing-the-divide'];
+
+/** The tracks that are new to a player: they come checked, once. `met` is what their settings say they know. */
+export function newcomerTrackIds(met: unknown): string[] {
+  if (!Array.isArray(met)) return [...FIRST_NEWCOMERS];
+  return DEFAULT_MUSIC_TRACK_IDS.filter((id) => !met.includes(id));
+}
 
 export function findMusicTrack(id: string | null | undefined): MusicTrack | undefined {
   return MUSIC_TRACKS.find((track) => track.id === id);

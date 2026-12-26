@@ -30,6 +30,7 @@ import {
   holidayTrackIds,
   isHolidayTrack,
   musicQueue,
+  newcomerTrackIds,
   normalizeMusicFormat,
   normalizeMusicMode,
   normalizeMusicTrackId,
@@ -424,6 +425,8 @@ export interface Settings {
   music: boolean;
   musicTrack: string;
   musicTracks: string[];
+  /** Every track the player has had in the list: one that is not here is new, and comes checked. */
+  tracksMet: string[];
   /** The seasons that are on, with the holidays checked in each: their colors, music, animations and pictures. */
   seasons: SeasonOn[];
   /** With any season on: the standard music and animations play too, beside what the seasons bring. */
@@ -519,6 +522,7 @@ export function defaultSettings(random: () => number = Math.random): Settings {
       pickRandomTrack(holidayTrackIds(activeHolidays(seasons)), undefined, random)?.id ??
       DEFAULT_MUSIC_TRACK_ID,
     musicTracks: [...DEFAULT_MUSIC_TRACK_IDS],
+    tracksMet: [...DEFAULT_MUSIC_TRACK_IDS],
     seasons,
     standardToo: true,
     randomAll: false,
@@ -586,7 +590,7 @@ export function sanitizeSettings(input: unknown): Settings {
   const holidays = activeHolidays(seasons);
   // A holiday's tracks are in the one list; what is checked in the season filters them in or out. Each side that may
   // play needs a track, or there is nothing to hear.
-  let musicTracks = normalizeMusicTrackIds(raw.musicTracks);
+  let musicTracks = normalizeMusicTrackIds([...normalizeMusicTrackIds(raw.musicTracks), ...newcomerTrackIds(raw.tracksMet)]);
   const own = holidayTrackIds(holidays);
   if (own.length > 0 && !musicTracks.some((id) => own.includes(id))) {
     musicTracks = normalizeMusicTrackIds([...musicTracks, ...own]);
@@ -624,6 +628,7 @@ export function sanitizeSettings(input: unknown): Settings {
     music: raw.music === true,
     musicTrack,
     musicTracks,
+    tracksMet: [...DEFAULT_MUSIC_TRACK_IDS],
     seasons,
     standardToo,
     randomAll,

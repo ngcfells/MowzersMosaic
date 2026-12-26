@@ -244,6 +244,7 @@ describe('music settings', () => {
     const settings = sanitizeSettings({
       musicTrack: 'le-croissant',
       musicTracks: ['le-croissant', 'streetlight-serenade'],
+      tracksMet: DEFAULT_MUSIC_TRACK_IDS,
       seasons: [],
       musicMode: 'loop',
       musicVolume: 4,
@@ -258,12 +259,26 @@ describe('music settings', () => {
     const settings = sanitizeSettings({
       musicTrack: 'rendezvous',
       musicTracks: ['le-croissant', 'streetlight-serenade'],
+      tracksMet: DEFAULT_MUSIC_TRACK_IDS,
       seasons: [],
       musicMode: 'unknown',
     });
     expect(settings.musicTrack).toBe('le-croissant');
     expect(settings.musicTracks).toEqual(['le-croissant', 'streetlight-serenade']);
     expect(settings.musicMode).toBe('shuffle');
+  });
+
+  it('checks a song that is new to the player once, and then leaves it as they want it', () => {
+    const three = ['in-your-arms', 'with-regards', 'crossing-the-divide'];
+    // Saved before settings said which tracks a player has met.
+    const first = sanitizeSettings({ musicTracks: ['le-croissant', 'galway'] });
+    expect(first.musicTracks).toEqual(expect.arrayContaining(['le-croissant', 'galway', ...three]));
+    expect(first.musicTracks).not.toContain('rendezvous');
+    const unchecked = sanitizeSettings({ ...first, musicTracks: ['le-croissant', 'galway', 'la-pompe-du-trompe', 'cortosis'] });
+    expect(three.some((id) => unchecked.musicTracks.includes(id))).toBe(false);
+    // Any track added later on comes the same way.
+    const later = sanitizeSettings({ ...unchecked, tracksMet: DEFAULT_MUSIC_TRACK_IDS.filter((id) => id !== 'space-jazz') });
+    expect(later.musicTracks).toContain('space-jazz');
   });
 
   it('repairs empty or unknown track lists', () => {

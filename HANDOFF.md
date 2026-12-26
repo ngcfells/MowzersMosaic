@@ -1,6 +1,14 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
-## Latest on 2026-12-26: whole cats play the board, real marches, all holidays in the menus, Fleas Navipaws (owner)
+## Latest on 2026-12-26, later: three more songs, and new songs come checked (owner: "add the three songs")
+
+- **In Your Arms** (New Year’s), **With Regards** (Memorial Day) and **Crossing the Divide** (Veterans Day), all by Kevin MacLeod: 54 tracks now. La Pompe
+  du Trompe stays with New Year’s too. Crossing the Divide is 5 dB louder in the Opus and AAC copies.
+- **A new song comes checked, once, for people who already play** (`tracksMet` in settings, `newcomerTrackIds` in `music.ts`). Before, a
+  song added to a holiday the game already had stayed unchecked for them. A new track needs nothing more than its line in `MUSIC_TRACKS`.
+- **The iPhone blur is settled** (owner, 2026-12-26): at 22 px it is "99% gone and good enough". Leave `--safe-top` as it is.
+
+## Earlier on 2026-12-26: whole cats play the board, real marches, all holidays in the menus, Fleas Navipaws (owner)
 
 - **Whole cats play the finished board** (`src/ui/cat-play.ts`), no longer two paws: two to four of them (`crewFor`) leap from square to square,
   and a square changes as one lands on it. On boards of several hundred squares a square may change with no cat on it.
@@ -66,7 +74,7 @@
 - **Fix:** `.top-strip` is that box, and `--safe-top` (use it, not `env(safe-area-inset-top)`) moves the page down (32 px at first), below
   where the blur ends. Only with the class `ios-app` (`src/ui/ios-app.ts`), upright, on Safari 26 or later.
 - **Seen by the owner on their iPhone (2026-12-25):** 32 px, no blur; 12 px, blur back by a decent amount, so the strip alone
-  does not keep it away. Now 22 px, half of it given back; not seen on an iPhone yet. If any blur is left: 32 px in `--safe-top`
+  does not keep it away. Now 22 px, half of it given back: good enough (owner, 2026-12-26). It is `--safe-top`
   (`src/styles.css`).
 - "Daily" lost the end of its y: the slanted letter leans out of a box that cuts. And no "clues…" any more: that count takes no dots.
 
@@ -174,8 +182,8 @@
 - New puzzle (`party`): #323 party poppers, #324 a line of cats in party hats with party horns. Win (`new-year`): #325 a glittering ball
   of yarn comes down its pole with three, two, one; #326 a ballroom clock strikes twelve and balloons fall (the glasses have milk in
   them); #327 under the sea a great pearl sinks and feather stars open as fireworks. Eight pictures.
-- **Music:** La Pompe du Trompe, a standard track, is its own as well (`also`), so no new track was needed. Proposed, NOT in the game
-  until the owner has heard and approved it: In Your Arms by Kevin MacLeod, 2:49, a slow big band piece, ISRC USUAN1500042.
+- **Music:** La Pompe du Trompe, a standard track, is its own as well (`also`), and since 2026-12-26 In Your Arms
+  by Kevin MacLeod, 2:49, a slow big band piece.
 - Seen as still moments on a phone and a desktop page, never moving, never heard and never on a real phone.
 
 ## State on 2026-12-24, evening: nothing is half done

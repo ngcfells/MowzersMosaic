@@ -71,12 +71,15 @@ const GUESTS = [
   ['nu-flute', 'Nu Flute', 'Chinese flute', 'Kevin MacLeod', 'https://incompetech.com', 'lantern-festival'],
   ['finding-movement', 'Finding Movement', 'Koto and strings', 'Kevin MacLeod', 'https://incompetech.com', 'hanami'],
   ['mountain-emperor', 'Mountain Emperor', 'Taiko drums', 'Kevin MacLeod', 'https://incompetech.com', 'setsubun'],
+  ['in-your-arms', 'In Your Arms', 'Big band', 'Kevin MacLeod', 'https://incompetech.com', 'new-year'],
+  ['with-regards', 'With Regards', 'Quiet brass', 'Kevin MacLeod', 'https://incompetech.com', 'memorial'],
+  ['crossing-the-divide', 'Crossing the Divide', 'Americana', 'Kevin MacLeod', 'https://incompetech.com', 'veterans'],
 ];
 
 describe('music catalog', () => {
-  it('has fifty-one distinct tracks with their CC BY credits', () => {
-    expect(MUSIC_TRACKS).toHaveLength(51);
-    expect(new Set(MUSIC_TRACKS.map((track) => track.id)).size).toBe(51);
+  it('has fifty-four distinct tracks with their CC BY credits', () => {
+    expect(MUSIC_TRACKS).toHaveLength(54);
+    expect(new Set(MUSIC_TRACKS.map((track) => track.id)).size).toBe(54);
     expect(EVERYDAY_TRACK_IDS).toHaveLength(8);
     expect(HOLIDAY_TRACK_IDS).toEqual([...EXPECTED.slice(8), ...GUESTS].map(([id]) => id));
     for (const [id, title, genre, artist, site, holiday] of GUESTS) {
