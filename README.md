@@ -45,3 +45,6 @@ The tracks that came with the seasons of Mowzer’s Mosaic, for devices that can
   https://www.silvermansound.com/free-music/what-a-wonderful-day
 - Cortosis by Kevin MacLeod, https://incompetech.com
 - Space Jazz by Kevin MacLeod, https://incompetech.com
+- In Your Arms by Kevin MacLeod, https://incompetech.com
+- With Regards by Kevin MacLeod, https://incompetech.com
+- Crossing the Divide by Kevin MacLeod, https://incompetech.com
