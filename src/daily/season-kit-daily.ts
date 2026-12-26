@@ -154,6 +154,15 @@ export class Board extends Cues {
   }
 }
 
+/** Something that hides a tile's own square: frost, chocolate, a pancake. It goes along with the tile. */
+export function cover(tile: Tile, css: string, html = ''): HTMLElement {
+  const over = document.createElement('div');
+  over.style.cssText = `position:absolute;inset:0;z-index:5;${css}`;
+  over.innerHTML = html;
+  tile.el.append(over);
+  return over;
+}
+
 /** The page of a win, from the top bar down to the win sheet. */
 export class Page extends Cues {
   readonly width: number;
