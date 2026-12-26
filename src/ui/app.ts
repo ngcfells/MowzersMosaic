@@ -1381,7 +1381,7 @@ export class MosaicApp {
       }
       tour ??= createAnimationTour(document.querySelector<HTMLElement>('.brand-copy')!, {
         play: (stop) => this.previewAnimation(stop),
-        playDay: (month, date) => this.previewDay(month, date),
+        playDay: (month, date, year) => this.previewDay(month, date, year),
         stop: () => this.clearPreview(),
       });
       tour.next();
@@ -6077,12 +6077,14 @@ export class MosaicApp {
    * Developer View: a date typed in the bar of the animation tour plays that day's new-puzzle scene over the board in play,
    * and then its win. It is the next such date, for the days that move.
    */
-  private previewDay(month: number, date: number): string | TourWait | null {
+  private previewDay(month: number, date: number, year?: number): string | TourWait | null {
     if (!this.game || this.busySince > 0) return 'Wait for the new puzzle first.';
     if (this.reducedMotion()) return 'Turn off Reduce Motion/Animations first.';
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const day = Array.from({ length: 9 }, (_, later) => new Date(now.getFullYear() + later, month - 1, date)).find((each) => each.getMonth() === month - 1 && each.getDate() === date && each >= today);
+    const days = Array.from({ length: year ? 1 : 12 }, (_, later) => new Date((year ?? now.getFullYear()) + later, month - 1, date)).filter((each) => each.getMonth() === month - 1 && each.getDate() === date && (year || each >= today));
+    // Without a year it is the date's own day, not a holiday that happens to fall on it next time.
+    const day = days.find((each) => /^\d/.test(specialOf(each).key)) ?? days[0];
     if (!day) return 'There is no such date.';
     const special = specialOf(day);
     if (!sceneOf(special.key)) {

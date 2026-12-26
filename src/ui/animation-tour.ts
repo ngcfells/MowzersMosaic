@@ -90,8 +90,8 @@ export interface TourWait {
 interface TourHooks {
   /** Plays a stop, and returns why not when it cannot, or what it waits for. */
   play: (stop: TourStop) => string | TourWait | null;
-  /** Plays a date's daily special (src/daily), typed as 2/27 or 02-27, month first. */
-  playDay: (month: number, date: number) => string | TourWait | null;
+  /** Plays a date's daily special (src/daily), typed as 2/27 or 02-27, month first; a year before it (2027-02-27) gives that date's holiday that moves. */
+  playDay: (month: number, date: number, year?: number) => string | TourWait | null;
   stop: () => void;
 }
 
@@ -177,34 +177,34 @@ export function createAnimationTour(name: HTMLElement, hooks: TourHooks): Animat
   field.inputMode = 'numeric';
   field.enterKeyHint = 'go';
   field.autocomplete = 'off';
-  field.maxLength = 5;
+  field.maxLength = 10;
   field.placeholder = 'No.';
   field.title = 'A number, or a date such as 2/27 for that day’s daily special';
   field.setAttribute('aria-label', `Go to animation number, 1 to ${TOUR.length}, or a date such as 2/27`);
   form.append(field);
-  const goDay = (month: number, date: number) => {
+  const goDay = (month: number, date: number, year?: number) => {
     const turn = ++turns;
-    const answer = hooks.playDay(month, date);
+    const answer = hooks.playDay(month, date, year);
     const waits = typeof answer === 'object' && answer !== null;
     const title = document.createElement('strong');
-    title.textContent = `Daily ${month}/${date}`;
+    title.textContent = `Daily ${year ? `${year}/` : ''}${month}/${date}`;
     const detail = document.createElement('span');
     detail.textContent = waits ? answer.text : (answer ?? 'New puzzle, then win');
     again.replaceChildren(title, detail);
     if (!waits) return;
     void answer.ready.then((problem) => {
       if (turn !== turns || label.hidden) return;
-      if (problem === null) goDay(month, date);
+      if (problem === null) goDay(month, date, year);
       else detail.textContent = problem;
     });
   };
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    const [, month, date] = /^\s*(\d{1,2})[-/.](\d{1,2})\s*$/.exec(field.value) ?? [];
+    const [, year, month, date] = /^\s*(?:(\d{4})[-/.])?(\d{1,2})[-/.](\d{1,2})\s*$/.exec(field.value) ?? [];
     if (month && date) {
       field.value = '';
       field.blur();
-      goDay(Number(month), Number(date));
+      goDay(Number(month), Number(date), year ? Number(year) : undefined);
       return;
     }
     const to = placeOf(field.value);

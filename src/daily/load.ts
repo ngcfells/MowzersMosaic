@@ -13,6 +13,7 @@ type Loaders = Readonly<Record<string, () => Promise<{ default: DailyPiece }>>>;
 const LOADERS: Loaders = {
   '01': () => import('./01/season-daily-01'),
   '12': () => import('./12/season-daily-12'),
+  moving: () => import('./moving/season-daily-moving'),
 };
 
 const loading = new Map<string, Promise<boolean>>();

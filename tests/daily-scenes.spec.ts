@@ -5,7 +5,15 @@ import { expect, test, type Page } from './fixtures';
 import { clickSolution } from './helpers';
 
 const PIECES = readdirSync('src/daily', { withFileTypes: true }).filter((entry) => entry.isDirectory()).map(({ name }) => name);
-const daysIn = (piece: string) => readdirSync(`src/daily/${piece}`).filter((name) => /^\d\d-\d\d\.ts$/.test(name)).map((name) => name.slice(0, -3));
+const daysIn = (piece: string) => readdirSync(`src/daily/${piece}`).filter((name) => !name.startsWith('season-')).map((name) => name.slice(0, -3));
+
+/** The next date that has this day, by its key: MM-DD, or the name of a day that moves. */
+function dateOf(key: string): Date {
+  for (let day = new Date(); ; day = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1)) {
+    if (specialOf(day).key === key) return day;
+    if (day.getFullYear() > 2040) throw new Error(`${key} never comes`);
+  }
+}
 
 /** Animations end when `__finish` says so, not after the seconds they take: a year of them would take an hour. */
 async function holdTimers(page: Page): Promise<void> {
@@ -32,7 +40,8 @@ for (const piece of PIECES) {
       const wrong: string[] = [];
       page.on('pageerror', (error) => wrong.push(error.message));
       page.on('console', (message) => {
-        if (message.type() === 'error') wrong.push(message.text());
+        // The browser only warns about a place that is no number, and the thing then stands in the corner.
+        if (message.type() === 'error' || message.text().includes('Invalid keyframe')) wrong.push(message.text());
       });
       await holdTimers(page);
       await page.addInitScript(() => localStorage.setItem('mosaic-plus-developer-view-v1', 'true'));
@@ -47,7 +56,8 @@ for (const piece of PIECES) {
       });
       const width = page.viewportSize()!.width;
       for (const day of some) {
-        await field.fill(day.replace('-', '/'));
+        const date = dateOf(day);
+        await field.fill(/^\d/.test(day) ? day.replace('-', '/') : `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`);
         await field.press('Enter');
         await expect(layer, day).toHaveAttribute('data-variant', `daily-${day}`);
         // Every square of the board is part of it, and the day is named within the page.
@@ -63,10 +73,7 @@ for (const piece of PIECES) {
           await expect(win.locator('.season-scene')).toBeAttached({ timeout: 100 });
         }).toPass({ intervals: [20], timeout: 10_000 });
         await expect(win, day).toHaveAttribute('data-variant', `daily-${day}`);
-        const now = new Date();
-        const [month, date] = day.split('-').map(Number) as [number, number];
-        let special = specialOf(new Date(now.getFullYear(), month - 1, date));
-        if (special.key !== day) special = specialOf(new Date(now.getFullYear() + 1, month - 1, date));
+        const special = specialOf(date);
         const words = win.locator('.season-words.is-daily strong');
         if (winWords(special)) await expect(words, day).toHaveText(winWords(special));
         else await expect(words, day).toHaveCount(0);

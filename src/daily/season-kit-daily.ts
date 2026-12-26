@@ -222,6 +222,29 @@ export const sideSvg = catSideSvg;
 export const reach = (fur: string, line: string, long = 120): string =>
   svg(`0 0 40 ${long}`, `<path d="M9 ${long} V24 C9 6 31 6 31 24 V${long} Z" fill="${fur}" stroke="${line}" stroke-width="2.4"/><path d="M15 10 V20 M20 8 V19 M25 10 V20" stroke="${line}" stroke-width="1.8" stroke-linecap="round"/>`);
 
+/** The coat of a wild cat: its fur, outline, spots or stripes, and the pale of its muzzle. */
+export interface WildCoat {
+  fur: string;
+  line: string;
+  mark: string;
+  pale: string;
+}
+
+/** A wild cat's face, 60 x 54, with round ears; `marks` is drawn on its brow and cheeks. */
+export const wildFace = ({ fur, line, mark, pale }: WildCoat, marks = '', awake = true): string => {
+  const edge = `stroke="${line}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
+  return (
+    `<circle cx="13" cy="12" r="9" fill="${fur}" ${edge}/><circle cx="47" cy="12" r="9" fill="${fur}" ${edge}/><circle cx="13" cy="13" r="4.4" fill="${mark}"/><circle cx="47" cy="13" r="4.4" fill="${mark}"/>` +
+    `<path d="M30 5 C48 5 57 16 56 29 C55 43 44 52 30 52 C16 52 5 43 4 29 C3 16 12 5 30 5 Z" fill="${fur}" ${edge}/>` +
+    `<path d="M30 29 C40 29 46 36 44 42 C42 49 36 51 30 51 C24 51 18 49 16 42 C14 36 20 29 30 29 Z" fill="${pale}"/>` +
+    `<path d="M22 9 L25 17 M38 9 L35 17 M30 7 V15 M7 26 L14 28 M53 26 L46 28 M7 34 L14 34 M53 34 L46 34" stroke="${mark}" stroke-width="2.6" stroke-linecap="round"/>${marks}` +
+    (awake
+      ? `<ellipse cx="19" cy="25" rx="5" ry="5.4" fill="#f3d36b" ${edge}/><ellipse cx="41" cy="25" rx="5" ry="5.4" fill="#f3d36b" ${edge}/><circle cx="19" cy="25" r="2.6" fill="#17120f"/><circle cx="41" cy="25" r="2.6" fill="#17120f"/><circle cx="20" cy="24" r="0.9" fill="#fff"/><circle cx="42" cy="24" r="0.9" fill="#fff"/>`
+      : `<path d="M14 26 q5 4 10 0 M36 26 q5 4 10 0" fill="none" ${edge}/>`) +
+    `<path d="M25.5 34 H34.5 L30 39 Z" fill="#c9737a" stroke="${line}" stroke-width="1.4" stroke-linejoin="round"/><path d="M30 39 V42 M30 42 Q26 46 23 43 M30 42 Q34 46 37 43" fill="none" stroke="${line}" stroke-width="1.7" stroke-linecap="round"/><path d="M14 39 L1 37 M14 43 L2 45 M46 39 L59 37 M46 43 L58 45" stroke="${line}" stroke-width="0.9" stroke-linecap="round" opacity="0.7"/>`
+  );
+};
+
 /** Soft hills along the bottom, as wide as the page. */
 export const hills = (color: string, second: string): string =>
   `<svg viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 C60 20 120 30 190 58 C250 82 320 20 400 44 V100 H0 Z" fill="${second}"/><path d="M0 84 C80 50 150 62 220 80 C290 96 350 66 400 74 V100 H0 Z" fill="${color}"/></svg>`;

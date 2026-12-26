@@ -1,18 +1,21 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
-## Latest on 2026-12-26, evening: daily specials, the first two weeks (owner: "approved and do it")
+## Latest on 2026-12-26, evening: daily specials, to the end of January (owner: "approved and do it")
 
 - **Every Daily Puzzle gets its own new-puzzle and win animation for what its day is, and the day is named** on a card over the board and on the
   win sheet. Only dailies have them. Design: `docs/superpowers/specs/2026-12-26-daily-specials-design.md`; plan beside it in `plans`.
-- **Drawn so far: December 27 to January 9.** All 366 dates and 29 moving days have a name, a sentence and two stories in `docs/daily/*.txt`. A date
-  that is not drawn yet has its name and the usual animations. **Go on in calendar order, from January 10**, always well ahead of the date.
+- **Drawn so far: December 27 to January 31, and Galungan** (January 13, 2027). All 366 dates and 29 moving days have a name, a sentence and two stories in `docs/daily/*.txt`. A date
+  that is not drawn yet has its name and the usual animations. **Go on in calendar order, from February 1**, always well ahead of the date;
+  the next that move are Lunar New Year, Ramadan and Mardi Gras, all early in February 2027.
 - **A new day:** write `src/daily/<mm>/<mm-dd>.ts` (a `DayScene`: `reload`, `win`, `show`) from its two stories, and name it in
   `season-daily-<mm>.ts` beside it. A new month needs its line in `LOADERS` (`src/daily/load.ts`). Moving days go in `src/daily/moving/`.
   After a change of a list: `node scripts/daily-days.mjs`.
 - **The parts box** is `src/daily/season-kit-daily.ts`: `track` moves anything through poses, `Board` has the tiles as pieces, `Page` is the win.
   Drawings and movements are shared, a story never is. One `track` per element. What waits for its turn off to the side is seen on a wide page:
-  start it with `o: 0`. An arm must reach past the page's edge (`reach` takes a length).
-- **To look at a day:** Developer View, press the icon, and type a date such as `1/7` in the field of the animation bar.
+  start it with `o: 0`. What is laid over a tile (`tile.el.append`) needs `z-index:5`, or the square hides it. A drawing stretched over the page
+  (`preserveAspectRatio="none"`) needs more waves or bumps on a wide page than on a phone. `wildFace` draws the wild cats. An arm must reach past the page's edge (`reach` takes a length).
+- **To look at a day:** Developer View, press the icon, and type a date such as `1/7` in the field of the animation bar. That is the date's own day; with the
+  year (`2027-1-13`) it is what that very date has, which is how to see a day that moves.
 - Tests: `daily-special.test.ts` (lists, which day, loading) and `daily-scenes.spec.ts` (plays every drawn day; it finds new ones by itself).
 - Holi after 2033 and Navratri after 2030 are reckoned, not looked up (`GIVEN` in the script).
 - Still to do: the other dates, Christmas (its win is Fleas Navipaws, with a new-puzzle scene of its own), Festivus in the Non-Seasonal holidays.
