@@ -86,6 +86,6 @@ const day: DayScene = {
     p.say('gust', 300);
     p.say('jingle', 1200, 5600);
   }],
-  show: { shapes: ['petal', 'flower', 'leaf'], colors: ['#fffaf0', '#ffd45c', '#a8b84a', '#e8d27a'] },
+  show: { calm: true, shapes: ['petal', 'flower', 'leaf'], colors: ['#fffaf0', '#ffd45c', '#a8b84a', '#e8d27a'] },
 };
 export default day;
