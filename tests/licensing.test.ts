@@ -84,7 +84,7 @@ describe('project licensing', () => {
     expect(musicCredits).toContain('CC BY 4.0');
 
     const soundCredits = await text('public/sounds/CREDITS.txt');
-    for (const name of ['spurioustransients', 'stephan', 'Wiehern.ogg', 'Bruno Auzet', 'Sunset Editorial', 'craigsmith', 'olehenriksen', 'alizardguy', 'steffcaffrey', 'MBPL', 'Sadiquecat', 'jsbarrett', 'dreamstobecome', 'Breviceps', 'fthgurdy', 'CatPhony']) {
+    for (const name of ['spurioustransients', 'stephan', 'Wiehern.ogg', 'Bruno Auzet', 'Sunset Editorial', 'craigsmith', 'olehenriksen', 'alizardguy', 'steffcaffrey', 'MBPL', 'Sadiquecat', 'jsbarrett', 'dreamstobecome', 'Breviceps', 'fthgurdy', 'CatPhony', 'Waunobe March', 'Kevin MacLeod']) {
       expect(soundCredits, name).toContain(name);
       expect(notices, name).toContain(name);
     }

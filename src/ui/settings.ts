@@ -15,6 +15,7 @@ import {
   findHoliday,
   sanitizeSeasons,
   type Holiday,
+  type SeasonId,
   type SeasonOn,
   type SeasonShuffle,
   type SeasonWin,
@@ -101,9 +102,10 @@ export type ActiveShuffleEffect = (typeof RANDOM_BOARD_SHUFFLE_EFFECTS)[number];
 /** Every win effect a setting may hold. */
 /** The picture reveal plays only on pack pictures (owner, 2026-12-21): it is no setting and never a random pick. */
 export const WIN_EFFECTS = [...RANDOM_WIN_EFFECTS, 'reveal', 'season', 'random', 'none'] as const;
-export type WinEffect = (typeof WIN_EFFECTS)[number];
+/** A holiday's own may be chosen for every day too (owner, 2026-12-26). */
+export type WinEffect = (typeof WIN_EFFECTS)[number] | SeasonWin;
 /** What can really play: 'random' and 'season' are settled first. */
-export type PlayedWin = Exclude<WinEffect, 'random' | 'season'> | SeasonWin;
+export type PlayedWin = Exclude<WinEffect, 'random' | 'season'>;
 
 /** Every shuffle effect a setting may hold. */
 export const SHUFFLE_EFFECTS = [
@@ -112,9 +114,25 @@ export const SHUFFLE_EFFECTS = [
   'random',
   'none',
 ] as const;
-export type ShuffleEffect = (typeof SHUFFLE_EFFECTS)[number];
+export type ShuffleEffect = (typeof SHUFFLE_EFFECTS)[number] | SeasonShuffle;
 /** What can really play: 'random' and 'season' are settled first. */
-export type PlayedShuffle = Exclude<ShuffleEffect, 'random' | 'season'> | SeasonShuffle;
+export type PlayedShuffle = Exclude<ShuffleEffect, 'random' | 'season'>;
+
+const HOLIDAYS = SEASONS.flatMap(({ holidays }) => holidays);
+const HOLIDAY_WINS: readonly SeasonWin[] = HOLIDAYS.map(({ win }) => win);
+const HOLIDAY_SHUFFLES: readonly SeasonShuffle[] = HOLIDAYS.map(({ shuffle }) => shuffle);
+const isHolidayWin = (effect: string): effect is SeasonWin => (HOLIDAY_WINS as readonly string[]).includes(effect);
+const isHolidayShuffle = (effect: string): effect is SeasonShuffle => (HOLIDAY_SHUFFLES as readonly string[]).includes(effect);
+
+/** The seasons whose animations the player chose by name, which have to be fetched though the season may be off. */
+export function seasonsOfEffects({ winEffect, shuffleEffect }: Pick<Settings, 'winEffect' | 'shuffleEffect'>): SeasonId[] {
+  return SEASONS.filter(({ holidays }) => holidays.some(({ win, shuffle }) => win === winEffect || shuffle === shuffleEffect)).map(({ id }) => id);
+}
+
+/** An animation in the menus: the holiday it belongs to, and its own name. */
+export function holidayEffectLabel({ name }: Holiday, label: string): string {
+  return label.includes(name) ? label : `${name}: ${label}`;
+}
 
 function pickRandomItem<T>(items: readonly T[], fallback: T, random: () => number): T {
   const index = Math.min(items.length - 1, Math.max(0, Math.floor(random() * items.length)));
@@ -196,7 +214,9 @@ export function chooseWinEffect(
   // Only the season's own, and it is not here yet: nothing plays, rather than what the player turned off.
   if (onlySeasonEffects(settings)) return 'none';
   const effect = settings.winEffect;
-  return effect === 'random' || effect === 'season' ? pickRandomWinEffect(random) : effect;
+  // One that was chosen by name and could not be fetched yet: an everyday one in its place.
+  const away = HOLIDAYS.some((each) => each.win === effect && !ready(each));
+  return effect === 'random' || effect === 'season' || away ? pickRandomWinEffect(random) : effect;
 }
 
 /** The animation for a new puzzle. */
@@ -210,7 +230,8 @@ export function chooseShuffleEffect(
   if (holiday) return holiday.shuffle;
   if (onlySeasonEffects(settings)) return 'none';
   const effect = settings.shuffleEffect;
-  return effect === 'random' || effect === 'season' ? pickRandomShuffleEffect(random, includeBoardGames) : effect;
+  const away = HOLIDAYS.some((each) => each.shuffle === effect && !ready(each));
+  return effect === 'random' || effect === 'season' || away ? pickRandomShuffleEffect(random, includeBoardGames) : effect;
 }
 
 export const BOOKMARK_ICON_LABELS: Record<BookmarkIcon, string> = {
@@ -224,7 +245,7 @@ export const CLUE_FEEDBACK_LABELS: Record<ClueFeedback, string> = {
   fade: 'Faded numbers and red warnings',
 };
 
-export const WIN_EFFECT_LABELS: Record<WinEffect | SeasonWin, string> = {
+export const WIN_EFFECT_LABELS: Record<WinEffect, string> = {
   confetti: 'Confetti',
   stars: 'Stars and sparkles',
   fireworks: 'Fireworks',
@@ -296,7 +317,7 @@ export const WIN_EFFECT_LABELS: Record<WinEffect | SeasonWin, string> = {
   none: 'No effect',
 };
 
-export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect | SeasonShuffle, string> = {
+export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect, string> = {
   paws: 'Cat arms',
   gust: 'Leaf gust',
   fish: 'Fish tank',
@@ -539,6 +560,7 @@ export function normalizeClueFeedback(value: unknown): ClueFeedback {
 export function normalizeWinEffect(value: unknown): WinEffect {
   // The picture reveal is for pack pictures only, and the season's own come with its switch: neither is a choice to keep.
   if (value === 'reveal' || value === 'season') return 'random';
+  if (typeof value === 'string' && isHolidayWin(value)) return value;
   return oneOf(WIN_EFFECTS, value, 'random');
 }
 
@@ -546,6 +568,7 @@ export function normalizeWinEffect(value: unknown): WinEffect {
 export function normalizeShuffleEffect(value: unknown): ShuffleEffect {
   // The season's own come with its switch: no choice to keep.
   if (value === 'season') return 'random';
+  if (typeof value === 'string' && isHolidayShuffle(value)) return value;
   return oneOf(SHUFFLE_EFFECTS, value, 'random');
 }
 

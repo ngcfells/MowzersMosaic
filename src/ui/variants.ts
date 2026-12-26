@@ -156,7 +156,7 @@ export const WIN_VARIANTS = {
   airshow: ['loops', 'heart', 'banner'],
   /** Bubbles, fish and beams of light from the surface do the sparkling. */
   reef: ['crab', 'pearl', 'snail', 'crabs', 'crab-snail', 'pearl-snail', 'all-three'],
-  holiday: ['there-and-back', 'ornaments', 'lights', 'reef-tree', 'reef-carols'],
+  holiday: ['there-and-back', 'ornaments', 'lights', 'reef-tree', 'reef-carols', 'fleas-navipaws'],
   /** Kwanzaa. */
   kwanzaa: ['seven-candles', 'drum-circle', 'under-the-sea'],
   /** Winter itself. */

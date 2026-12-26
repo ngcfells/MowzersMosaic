@@ -18,6 +18,9 @@ import {
   sanitizeSettings,
   chooseShuffleEffect,
   chooseWinEffect,
+  RANDOM_SHUFFLE_EFFECTS,
+  RANDOM_WIN_EFFECTS,
+  seasonsOfEffects,
 } from '../src/ui/settings';
 
 const EVERYDAY_SHUFFLES = [
@@ -448,6 +451,17 @@ describe('feedback settings', () => {
       expect(sanitizeSettings({ shuffleEffect: effect }).shuffleEffect).toBe(effect);
     }
     expect(sanitizeSettings({ shuffleEffect: 'loud' }).shuffleEffect).toBe('random');
+    // Any holiday's own may be chosen, on any day, with its season off too (owner, 2026-12-26).
+    for (const { win, shuffle } of SEASONS.flatMap(({ holidays }) => holidays)) {
+      const chosen = sanitizeSettings({ seasons: [], winEffect: win, shuffleEffect: shuffle });
+      expect(chosen).toMatchObject({ winEffect: win, shuffleEffect: shuffle });
+      expect(chooseWinEffect(chosen)).toBe(win);
+      expect(chooseShuffleEffect(chosen, false)).toBe(shuffle);
+      expect(seasonsOfEffects(chosen)).toHaveLength(1);
+      // Not here yet: an everyday one plays.
+      expect(RANDOM_WIN_EFFECTS).toContain(chooseWinEffect(chosen, Math.random, () => false));
+      expect(RANDOM_SHUFFLE_EFFECTS).toContain(chooseShuffleEffect(chosen, false, Math.random, () => false));
+    }
     // The season's animations come with its switch; they are not kept as a choice.
     expect(sanitizeSettings({ shuffleEffect: 'season', winEffect: 'season' })).toMatchObject({ shuffleEffect: 'random', winEffect: 'random' });
     expect(sanitizeSettings({ shuffleEffect: 4 }).shuffleEffect).toBe('random');

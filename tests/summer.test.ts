@@ -22,6 +22,20 @@ describe('the new-puzzle scenes of Summer', () => {
     holdsForTiles(planBoxes, ['boxes', 'zoomies'], mulberry32);
   });
 
+  it('has the brass band play its march from the first pass to the last, and nothing over it', () => {
+    for (const place of Object.values(STAGES)) {
+      const { engines, passes, sounds } = planSecondLine(place, mulberry32(2), 'brass-band');
+      expect(sounds).toEqual([]);
+      const [tune, ...more] = engines!;
+      expect(more).toEqual([]);
+      expect(tune).toMatchObject({ tune: 'brassBand', at: Math.min(...passes.map(({ enterAt }) => enterAt)) });
+      expect(tune!.at + tune!.duration).toBeCloseTo(Math.max(...passes.map(({ exitAt }) => exitAt)), 0);
+      expect(tune!.levels.at(-1)).toBe(0);
+      expect(tune!.levels).toHaveLength(tune!.rates.length);
+      expect(planSecondLine(place, mulberry32(2), 'stars').engines).toBeUndefined();
+    }
+  });
+
   it('have a tide that comes farther up each time', () => {
     for (const place of Object.values(STAGES)) {
       const { tides } = planBeach(place, mulberry32(2), 'tide');

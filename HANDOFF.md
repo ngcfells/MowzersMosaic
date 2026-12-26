@@ -1,10 +1,22 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
-## Latest on 2026-12-25: the cat plays your game, the clock waits, only the board zooms, and browser tests are quick (owner)
+## Latest on 2026-12-26: whole cats play the board, real marches, all holidays in the menus, Fleas Navipaws (owner)
+
+- **Whole cats play the finished board** (`src/ui/cat-play.ts`), no longer two paws: two to four of them (`crewFor`) leap from square to square,
+  and a square changes as one lands on it. On boards of several hundred squares a square may change with no cat on it.
+- **The daily has a check mark** in Choose puzzle (`#daily-done`) once today's is solved, with the one on the calendar.
+- **Both animation menus list every holiday's own**, by season (`addHolidayEffects` in `app.ts`, from `SEASONS`): a new holiday is there by itself.
+  One that is chosen plays on any day, its season on or off; its piece is fetched then (`seasonsOfEffects`). Until it is here an everyday one plays.
+- **Real marches for the bands:** `tuneCue` in `engine.ts` plays a cut of Waunobe March (Juneteenth: the brass band and the party in the park) or
+  of Fife and Drum (Presidents' Day), both already in the game's music. The cats step to its beat (`TUNE_BEATS`), and the background music stands
+  still meanwhile (`MusicPlayer.setWaiting`; an iPhone has no volume to turn down). It follows the sound effects switch.
+- **Fleas Navipaws!**, a Christmas win (`src/seasons/winter-2026/fleas.ts`; `holiday:fleas-navipaws`, tour #423).
+
+## Earlier on 2026-12-25: the cat plays your game, the clock waits, only the board zooms, and browser tests are quick (owner)
 
 - **The cat plays the finished board** (`src/ui/cat-play.ts`; `startCatPlay` in `app.ts`), from **See the mosaic** on the win sheet: **Replay my
   moves** shows the player's own game with every undo, redo and wrong mark, and **Watch the cat solve** reasons it out clue by clue with the hint
-  engine. Two paws, one from each side of the frame. It draws a second `GameState` (`catBoard`); the finished board itself never changes.
+  engine. It draws a second `GameState` (`catBoard`); the finished board itself never changes.
 - `GameState.trail` has everything that happened, saved with the board (`trail` in `storage.ts`, 3000 steps at most). Boards saved before this
   have only their undo steps, so their replay leaves out what was undone.
 - **The clock stands still** while Settings, any other window or the tour of the game is open (`clockWaits`), if **Pause the timer** is on.

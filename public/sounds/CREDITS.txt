@@ -1,7 +1,7 @@
 Recorded sounds in Mowzer’s Mosaic
 ==============================
 
-Every recording is free to use without conditions. They were trimmed, levelled,
+Every recording but the two marches at the end is free to use without conditions. They were trimmed, levelled,
 faded in and out, and converted to mono MP3 for this app, and the app plays them
 a little higher or lower each time.
 License text (CC0 1.0): https://creativecommons.org/publicdomain/zero/1.0/
@@ -148,3 +148,20 @@ cat-chitter.mp3
   Source: https://freesound.org/people/CatPhony/sounds/850110/
   License: CC0 1.0 Universal (public domain dedication)
   The chatter of a cat that watches its prey. Cut to one call of 1.65 seconds.
+
+Two marches, cut from the game's own background music (CC BY 4.0)
+-----------------------------------------------------------------
+
+marching-band.mp3
+  Title: Waunobe March
+  Author: Kevin MacLeod, https://incompetech.com
+  Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100016
+  License: Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+  Changes: the first 9.6 seconds, levelled, faded out, and converted to mono MP3.
+
+fife-and-drum.mp3
+  Title: Fife and Drum
+  Author: Kevin MacLeod, https://incompetech.com
+  Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600025
+  License: Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+  Changes: 9.2 seconds from near its start, levelled, faded out, and converted to mono MP3.

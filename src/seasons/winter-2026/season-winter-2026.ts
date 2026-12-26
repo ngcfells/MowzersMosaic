@@ -21,6 +21,7 @@ import { planLucia, playBuns, playCrown, playLucia, playLuciaSea } from './lucia
 import { LUCIA } from './lucia-pack';
 import { planSleighScene, playHolidayWin, playSleighScene, sleighSoundCues } from './christmas';
 import { CHRISTMAS } from './christmas-pack';
+import { playFleas } from './fleas';
 import { planDreidels, playDreidels, playGimel } from './dreidels';
 import { planDrumScene, playDrumScene, playDrumWin } from './drums';
 import { HANUKKAH } from './hanukkah-pack';
@@ -78,7 +79,8 @@ const winter: SeasonPiece = {
       play(ctx.layer, viewOf(ctx), (sound) => ctx.audio.playEffect(sound));
     },
     holiday: (ctx, variant) => {
-      if (variant === 'reef-tree' || variant === 'reef-carols') {
+      if (variant === 'fleas-navipaws') playFleas(ctx);
+      else if (variant === 'reef-tree' || variant === 'reef-carols') {
         playReefHoliday(ctx.layer, viewOf(ctx), (sound) => ctx.audio.playEffect(sound), Math.random, variant);
       } else {
         playHolidayWin(ctx.layer, viewOf(ctx), Math.random, variant, ctx.audio);

@@ -28,6 +28,7 @@ export class MusicPlayer {
   private enabled = false;
   private unlocked = false;
   private hidden = false;
+  private waiting = false;
   private blocked = false;
   private error = false;
   private volume = 0.26;
@@ -73,6 +74,14 @@ export class MusicPlayer {
       blocked: this.blocked,
       error: this.error,
     };
+  }
+
+  /** Stands still while a band in an animation plays its own tune, and goes on from there. (An iPhone has no volume to turn down.) */
+  setWaiting(waiting: boolean): void {
+    if (this.waiting === waiting) return;
+    this.waiting = waiting;
+    if (waiting) this.audio.pause();
+    else if (this.enabled) this.maybePlay();
   }
 
   isUnlocked(): boolean {
@@ -179,7 +188,7 @@ export class MusicPlayer {
   }
 
   private maybePlay(): void {
-    if (!this.enabled || this.hidden) {
+    if (!this.enabled || this.hidden || this.waiting) {
       this.emit();
       return;
     }

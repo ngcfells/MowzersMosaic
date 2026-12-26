@@ -29,6 +29,8 @@ interface TilePlan {
   duration: number;
   hits: Hit[];
   sounds: readonly { at: number }[];
+  /** A tune, for a scene with a band. */
+  engines?: readonly { at: number }[];
 }
 
 /** Every tile goes once, enough of them go, all of them in time; the same source gives the same plan. */
@@ -37,7 +39,7 @@ export function holdsForTiles<V extends string>(plan: (stage: SceneStage, random
     for (const [name, place] of Object.entries(STAGES)) {
       for (let seed = 1; seed < 10; seed += 1) {
         const label = `${variant} ${name} ${seed}`;
-        const { hits, duration, sounds } = plan(place, source(seed), variant);
+        const { hits, duration, sounds: made, engines = [] } = plan(place, source(seed), variant);
         const tiles = hits.map(({ tile }) => tile);
         expect(new Set(tiles).size, label).toBe(tiles.length);
         expect(tiles.length, label).toBeGreaterThan(18);
@@ -46,6 +48,7 @@ export function holdsForTiles<V extends string>(plan: (stage: SceneStage, random
           expect(at, label).toBeGreaterThanOrEqual(0);
           expect(at + GOING_MS, label).toBeLessThanOrEqual(duration + 1);
         }
+        const sounds = [...made, ...engines];
         expect(sounds.length, label).toBeGreaterThan(0);
         for (const { at } of sounds) expect(at, label).toBeLessThanOrEqual(duration);
       }

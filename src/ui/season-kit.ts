@@ -6,7 +6,7 @@
  *
  * The planners are pure (tile centres and a random source in, timings out) so they can be tested.
  */
-import type { SoundCue, VoiceCue } from '../audio/engine';
+import { tuneCue, type SoundCue, type TuneName, type VoiceCue } from '../audio/engine';
 import { clamp, lerp } from '../math';
 import type { CelebrationContext } from './celebrations';
 import { claimNearest } from './flight';
@@ -270,6 +270,13 @@ export function openScene(
     }
     playFinale(layer, view, floor, show, last, (name) => ctx.audio.playEffect(name));
   });
+}
+
+/** A band in a win plays its tune, unless the scene has been taken away by then. */
+export function playTune(ctx: CelebrationContext, scene: HTMLElement, tune: TuneName, at: number, ms: number): void {
+  window.setTimeout(() => {
+    if (scene.isConnected) ctx.audio.playEngine(tuneCue(tune, at, ms));
+  }, at);
 }
 
 /** The greeting stays up through the finale, and comes forward for it. */

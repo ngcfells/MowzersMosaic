@@ -36,7 +36,9 @@ test('from See the mosaic the cat replays the moves of the player, or solves the
   const progress = page.locator('#win-watch-progress');
   await page.locator('#win-replay-button').click();
   await expect(progress).toContainText(`of ${total}`);
-  await expect(page.locator('.cat-play-paw')).toHaveCount(2);
+  // Whole cats, and a square changes where one lands.
+  expect(await page.locator('.cat-play-cat').count()).toBeGreaterThanOrEqual(2);
+  await expect(page.locator('.cat-play-cat.is-leaping').first()).toBeVisible();
   await expect.poll(() => states(page).then((now) => now.replaceAll('u', '').length)).toBeGreaterThan(3);
   expect(await states(page)).toContain('u');
   // The buttons change in place: the board keeps its size.

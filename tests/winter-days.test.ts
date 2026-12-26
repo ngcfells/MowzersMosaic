@@ -7,6 +7,7 @@ import { BOXING_DAY } from '../src/seasons/winter-2026/boxing-day-pack';
 import { planRoad, planShoes, planStarRoad } from '../src/seasons/winter-2026/tres-reyes';
 import { TRES_REYES } from '../src/seasons/winter-2026/tres-reyes-pack';
 import { themeIsAccessible } from '../src/ui/theme';
+import { FLEAS_MS, SANTA_OVER, planFleas } from '../src/seasons/winter-2026/fleas';
 import { PAGES, UNDER_WORDS, holdsForTiles } from './scene-stages';
 
 /** The checks of one page: under the words, and between its sides. */
@@ -89,6 +90,31 @@ describe('Día de los Tres Reyes and Boxing Day', () => {
       }
       for (const dish of dishes) expect(table.top - dish.height * 0.76, `the dishes hide no face, ${label}`).toBeGreaterThan(cats[0]!.foot - cats[0]!.height * 0.48);
       for (const { at } of crackers) expect(at).toBeLessThan(6500);
+    }
+  });
+});
+
+describe('Fleas Navipaws', () => {
+  it('has every cat, hat and flea under the words and on the page', () => {
+    for (const [width, height, floor] of PAGES) {
+      const label = `${width}x${height}, sheet at ${floor}`;
+      const { cats, flea, fleas, high } = planFleas({ width, height }, floor);
+      expect(cats.length, label).toBeGreaterThanOrEqual(3);
+      for (const cat of cats) {
+        expect(cat.x - cat.height * 0.4, label).toBeGreaterThanOrEqual(-1);
+        expect(cat.x + cat.height * 0.4, label).toBeLessThanOrEqual(width + 1);
+        expect(floor - cat.height * (1 + SANTA_OVER), label).toBeGreaterThanOrEqual(UNDER_WORDS);
+      }
+      const ways = new Set<number>();
+      for (const { hops, way } of fleas) {
+        ways.add(way);
+        expect(Math.min(...hops.map(({ y }) => y)) - high - flea * 0.9, label).toBeGreaterThanOrEqual(UNDER_WORDS - 6);
+        expect(Math.min(hops[0]!.x, hops.at(-1)!.x), label).toBeLessThanOrEqual(-flea);
+        expect(Math.max(hops[0]!.x, hops.at(-1)!.x), label).toBeGreaterThanOrEqual(width + flea);
+        for (let hop = 1; hop < hops.length; hop += 1) expect(hops[hop]!.at).toBeGreaterThan(hops[hop - 1]!.at);
+      }
+      expect(ways.size).toBe(2);
+      expect(fleas[0]!.hops.at(-1)!.at).toBeLessThan(FLEAS_MS);
     }
   });
 });

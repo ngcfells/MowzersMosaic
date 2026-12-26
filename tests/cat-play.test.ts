@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { generateHexPuzzle } from '../src/game/hex-generator';
 import { CELL_CLEAR, CELL_FILLED, CELL_UNKNOWN, GameState, type CellState } from '../src/game/state';
-import { boardBefore, catSteps, paceFor, playerSteps } from '../src/ui/cat-play';
+import { boardBefore, catSteps, crewFor, leapFor, paceFor, playerSteps } from '../src/ui/cat-play';
 import { TOUR, placeOf } from '../src/ui/animation-tour';
 
 const puzzle = generateHexPuzzle({ width: 6, height: 6, seed: 7, clueRatio: 0.5, difficulty: 'custom' });
@@ -77,6 +77,19 @@ describe('the cat plays the finished board', () => {
       expect(squares * move + (squares / 2.5) * think).toBeLessThanOrEqual(80_000);
     }
   });
+});
+
+it('there are cats enough for the pace, and a leap lasts long enough to be seen', () => {
+  for (const thinking of [true, false]) {
+    for (const squares of [25, 60, 104, 160, 228]) {
+      const pace = paceFor(squares, thinking);
+      expect(crewFor(pace)).toBeGreaterThanOrEqual(2);
+      expect(leapFor(pace)).toBeGreaterThanOrEqual(260);
+      // No cat is needed again before it has landed.
+      expect(leapFor(pace)).toBeLessThanOrEqual(pace.move * 0.65 * crewFor(pace));
+    }
+    expect(crewFor(paceFor(900, thinking))).toBe(4);
+  }
 });
 
 it('the animation tour takes a typed number, and only one there is', () => {

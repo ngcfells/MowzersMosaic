@@ -169,6 +169,9 @@ Twenty recorded sounds, all in the public domain or under
 | `kitten-mew-2.mp3` | [Cat meow 1](https://freesound.org/people/fthgurdy/sounds/528197/) | fthgurdy, Freesound | CC0 1.0 |
 | `cat-chitter.mp3` | [Loud chatter](https://freesound.org/people/CatPhony/sounds/850110/) | CatPhony, Freesound | CC0 1.0 |
 
+Two more, `marching-band.mp3` and `fife-and-drum.mp3`, are cuts of about nine seconds from **Waunobe March** and
+**Fife and Drum** by Kevin MacLeod (CC BY 4.0, credited under the music above): levelled, faded out, and converted to mono MP3.
+
 - Local license copy: `public/sounds/CC0-1.0.txt`
 - Local credits copy: `public/sounds/CREDITS.txt`
 

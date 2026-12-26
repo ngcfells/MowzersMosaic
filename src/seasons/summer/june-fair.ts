@@ -12,7 +12,7 @@ import { clamp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catSideSvg } from '../../ui/pets';
 import { animate, showWords } from '../../ui/scenes';
-import { SITTING, WORDS_Y, fall, openScene, riseUp, roomUnder, stand, svg, trot, type Random } from '../../ui/season-kit';
+import { SITTING, WORDS_Y, fall, openScene, playTune, riseUp, roomUnder, stand, svg, trot, type Random } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import { BLACK, BLUE, GOLD, GREEN, INK, RED, WHITE, planCrowd, playCrowd, starPath, townCat, wave, type CrowdRow } from './june-crowd';
 import { BAND_ASPECT, JUNE_GREETING, bandSvg, playMusicians } from './juneteenth';
@@ -227,6 +227,7 @@ export function playParty(ctx: CelebrationContext, random: Random = Math.random)
     fall(scene, floor, random, { count: clamp(Math.round(view.width / 20), 18, 52), size: [6, 11], from: 1500, to: 5400, ms: 2900 }, (index) => ({ className: 'june-paper', color: [RED, GOLD, GREEN, WHITE, BLUE][index % 5]! }));
     wave(scene, PARTY_MS);
     showWords(scene, WORDS_Y, JUNE_GREETING, '', 2300, PARTY_MS - 300, 'is-juneteenth');
-    return Array.from({ length: 17 }, (_, beat): SoundCue => ({ at: 800 + beat * 420, sound: beat % 4 === 1 ? 'horn' : beat % 2 === 0 ? 'drum-low' : 'snare' }));
+    playTune(ctx, scene, 'brassBand', 400, PARTY_MS - 700);
+    return [];
   });
 }

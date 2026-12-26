@@ -421,12 +421,15 @@ test.describe('the daily follows the player’s own midnight', () => {
     const calendar = page.locator('#daily-header-button');
     await expect(calendar).toHaveClass(/is-complete/);
     await expect(page.locator('#daily-date')).toHaveText('14 December 2026');
+    // The check mark of Choose puzzle goes with the calendar's (owner, 2026-12-26).
+    expect(await page.locator('#daily-done').getAttribute('hidden')).toBeNull();
 
     // The page stays open overnight; the check mark and date move on by themselves.
     await page.clock.fastForward('11:00:00');
     await expect(calendar).not.toHaveClass(/is-complete/);
     await expect(calendar).toHaveAttribute('aria-label', 'Daily mosaic');
     await expect(page.locator('#daily-date')).toHaveText('15 December 2026');
+    expect(await page.locator('#daily-done').getAttribute('hidden')).not.toBeNull();
   });
 });
 
@@ -1009,6 +1012,28 @@ test('a wrong last mark put right by Show me wins the board', async ({ page }) =
   await expect(page.locator('#check-message')).toContainText('shows why');
   await page.locator('#check-show-button').click();
   await expect(page.locator('#win-dialog')).toBeVisible({ timeout: 20_000 });
+});
+
+test('a holiday’s animation can be chosen on any day, with its season off', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('mosaic-plus-settings-v1')) localStorage.setItem('mosaic-plus-settings-v1', JSON.stringify({ seasons: [], sound: false, reduceMotion: false }));
+  });
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await openAllSettingsSections(page);
+  for (const { holidays } of SEASONS) {
+    for (const { win, shuffle } of holidays) {
+      await expect(page.locator(`#win-effect optgroup option[value="${win}"]`)).toHaveCount(1);
+      await expect(page.locator(`#shuffle-effect optgroup option[value="${shuffle}"]`)).toHaveCount(1);
+    }
+  }
+  const fetched = page.waitForResponse((response) => /season-summer-.*\.js/.test(response.url()));
+  await page.locator('#shuffle-effect').selectOption('second-line');
+  await fetched;
+  await page.locator('#settings-dialog [data-close]').first().click();
+  await page.locator('#new-puzzle-button').click();
+  // The band goes by, or stars burst: only this holiday has them.
+  await expect(page.locator('#paw-shuffle-layer :is(.second-line, .june-star)').first()).toBeAttached({ timeout: 15_000 });
 });
 
 test('daily mosaic opens a dated 10 by 16 board', async ({ page }) => {
@@ -2307,6 +2332,14 @@ test('mech battle wrecks the board and smoke clears to the new one', async ({ pa
   await page.getByRole('button', { name: 'Done' }).click();
   const seedBefore = await readSeed();
 
+  // At the quick rate the smoke is gone in 0.4 s, and two looks of `expect` are 0.5 s apart: note it as it comes.
+  await page.evaluate(() => {
+    new MutationObserver((_, observer) => {
+      if (!document.querySelector('.smoke-screen')) return;
+      document.documentElement.dataset.smokeSeen = 'yes';
+      observer.disconnect();
+    }).observe(document.body, { childList: true, subtree: true });
+  });
   await pinShuffle(page, 'mechs', 'duel');
   await page.locator('#new-puzzle-button').click();
   const layer = page.locator('#paw-shuffle-layer');
@@ -2316,7 +2349,7 @@ test('mech battle wrecks the board and smoke clears to the new one', async ({ pa
   await expect(layer.locator('.smoke-puff').first()).toBeAttached();
 
   // The fight ends under the smoke; the new board is in place while it thins out.
-  await expect(page.locator('.smoke-screen')).toHaveCount(1, { timeout: 10_000 });
+  await expect(page.locator('html')).toHaveAttribute('data-smoke-seen', 'yes', { timeout: 10_000 });
   await expect(layer).toBeHidden();
   await expect.poll(readSeed).not.toBe(seedBefore);
   await expect(page.locator('.smoke-screen')).toHaveCount(0, { timeout: 5_000 });

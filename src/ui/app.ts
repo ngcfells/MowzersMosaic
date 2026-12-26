@@ -170,6 +170,8 @@ import {
   type PlayedWin,
   chooseShuffleEffect,
   chooseWinEffect,
+  holidayEffectLabel,
+  seasonsOfEffects,
   onlySeasonEffects,
   playedSettings,
 } from './settings';
@@ -850,6 +852,7 @@ export class MosaicApp {
   private readonly dailyHeaderButton = byId<HTMLButtonElement>('daily-header-button');
   private readonly headerMusicButton = byId<HTMLButtonElement>('music-header-button');
   private readonly dailyDate = byId<HTMLSpanElement>('daily-date');
+  private readonly dailyDone = byId<HTMLSpanElement>('daily-done');
   private readonly startPuzzleButton = byId<HTMLButtonElement>('start-puzzle-button');
   private readonly tafLevelList = byId<HTMLDivElement>('taf-level-list');
   private readonly tafSeedInput = byId<HTMLInputElement>('taf-seed');
@@ -996,9 +999,11 @@ export class MosaicApp {
     this.musicPlayer = new MusicPlayer(this.musicAudio, (state) =>
       this.onMusicStateChange(state),
     );
+    this.audio.onTune = (playing) => this.musicPlayer.setWaiting(playing);
     this.audio.setSfxEnabled(this.settings.sound);
     this.audio.setSfxVolume(this.settings.soundVolume);
 
+    this.addHolidayEffects();
     this.buildPresetStrip();
     this.buildDifficultyList();
     this.buildTafLevels();
@@ -1123,11 +1128,32 @@ export class MosaicApp {
     void own.then(() => this.refreshNewPuzzleLabels());
   }
 
-  /** Fetches the seasons that are on and not here yet. False when one could not be had. */
+  /** Fetches the seasons that are on, or whose animations were chosen, and that are not here yet. False when one could not be had. */
   private async fetchSeasons(): Promise<boolean> {
-    const missing = this.playing.seasons.filter(({ id }) => !isSeasonReady(id));
-    const results = await Promise.all(missing.map(({ id }) => loadSeason(id)));
+    const wanted = new Set([...this.playing.seasons.map(({ id }) => id), ...seasonsOfEffects(this.playing)]);
+    const results = await Promise.all([...wanted].filter((id) => !isSeasonReady(id)).map((id) => loadSeason(id)));
     return results.every(Boolean);
+  }
+
+  /** The animations of the holidays, by season, under the everyday ones in both menus (owner, 2026-12-26). */
+  private addHolidayEffects(): void {
+    for (const { name, holidays } of SEASONS) {
+      const group = (options: HTMLOptionElement[]) => {
+        const element = document.createElement('optgroup');
+        element.label = name;
+        element.append(...options);
+        return element;
+      };
+      this.winEffectSelect.append(group(holidays.map((holiday) => new Option(holidayEffectLabel(holiday, WIN_EFFECT_LABELS[holiday.win]), holiday.win))));
+      this.shuffleEffectSelect.append(group(holidays.map((holiday) => new Option(holidayEffectLabel(holiday, SHUFFLE_EFFECT_LABELS[holiday.shuffle]), holiday.shuffle))));
+    }
+  }
+
+  /** A holiday's animation was chosen: its season is fetched, and the player is told when that cannot be. */
+  private async fetchChosenEffect(): Promise<void> {
+    if (await this.fetchSeasons()) return;
+    const season = SEASONS.find(({ id }) => !isSeasonReady(id) && seasonsOfEffects(this.settings).includes(id));
+    if (season) this.announce(await this.whyNoSeason(season));
   }
 
   private loadOrCreate(): void {
@@ -1585,6 +1611,7 @@ export class MosaicApp {
       this.updateHelpPreferences();
       saveSettings(this.settings);
       this.announce(`${WIN_EFFECT_LABELS[this.settings.winEffect]} selected for a win.`);
+      void this.fetchChosenEffect();
     });
     this.shuffleEffectSelect.addEventListener('change', () => {
       if (this.shuffleEffectSelect.value === 'season') {
@@ -1597,6 +1624,7 @@ export class MosaicApp {
       this.announce(
         `${SHUFFLE_EFFECT_LABELS[this.settings.shuffleEffect]} selected for a new puzzle.`,
       );
+      void this.fetchChosenEffect();
     });
     for (const { input, key, label } of this.featureToggles) {
       input.addEventListener('change', () => {
@@ -1998,6 +2026,7 @@ export class MosaicApp {
   private updateDailyHeaderState(): void {
     this.dailyDayShown = dailyCompleteKey();
     const complete = isDailyComplete();
+    this.dailyDone.hidden = !complete;
     this.dailyHeaderButton.classList.toggle('is-complete', complete);
     this.dailyHeaderButton.setAttribute(
       'aria-label',
@@ -5024,16 +5053,16 @@ export class MosaicApp {
     watching(true);
     this.watchStop.focus({ preventScroll: true });
     this.announce(mine ? 'The cat replays your moves.' : 'The cat solves the board.');
+    if (!this.reducedMotion()) this.audio.playVoice('trill', 1, 0.4);
     this.stopCatPlay = playCat({
       layer: this.helperLayer,
       steps: mine ? playerSteps(trail) : catSteps(puzzle),
       pace,
-      coat: this.helper.arm,
+      paint: this.helper.paint,
       table: () => this.viewport.getBoundingClientRect(),
-      board: () => this.board.getBoundingClientRect(),
       cell: (index) => this.cellElement(index)?.getBoundingClientRect() ?? null,
       scale: sceneScale(puzzle.width),
-      paws: !this.reducedMotion(),
+      cats: !this.reducedMotion(),
       onStep: (step) => {
         unmark();
         clues = step.clues;

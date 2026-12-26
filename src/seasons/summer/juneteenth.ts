@@ -2,11 +2,11 @@
  * Juneteenth, June 19: the end of slavery, and a celebration with music, food and family. Never a joke, and nothing here shows
  * slavery.
  *
- * - New puzzle: a brass band goes by and the tiles dance off after it; or stars burst over the board and lift the tiles.
+ * - New puzzle: a brass band goes by, playing a march, and the tiles dance off after it; or stars burst over the board and lift the tiles.
  * - Win: the star of Texas in a burst over the horizon, which stands for a new beginning, with the whole town looking on. The
  *   market and the party in the park are in june-fair.ts.
  */
-import type { SoundCue } from '../../audio/engine';
+import { TUNE_BEATS, tuneCue, type EngineCue, type SoundCue } from '../../audio/engine';
 import { clamp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catArm, catCoat, catHold, sitShoulder, type ArmLook, type FaceCoat, type Reach, type SitPose } from '../../ui/pets';
@@ -21,17 +21,20 @@ import type { ShuffleVariant } from '../../ui/variants';
 import { planCrowd, playCrowd, wave, type CrowdRow } from './june-crowd';
 
 export type SecondLineVariant = ShuffleVariant<'second-line'>;
-export type SecondLinePlan = ScenePlan<SecondLineVariant>;
+export type SecondLinePlan = ScenePlan<SecondLineVariant> & { engines?: EngineCue[] };
 
-const BEAT = 420;
+/** They step to the march they play. */
+const BEAT = TUNE_BEATS.brassBand;
 /** The band, three cats side by side: 170 x 84. */
 export const BAND_ASPECT = 84 / 170;
 
 export function planSecondLine(stage: SceneStage, random: Random = Math.random, variant: SecondLineVariant = 'brass-band'): SecondLinePlan {
   if (variant === 'stars') return spotPlan(stage, random, variant, { count: 15, per: 4, reach: 2.4, wait: 120 }, 'pluck');
-  return crossingPlan(stage, random, variant, { aspect: BAND_ASPECT, widest: 0.74, ms: 2700, every: 1850, start: 100 }, ({ enterAt, exitAt }) =>
-    Array.from({ length: Math.floor((exitAt - enterAt - 400) / BEAT) }, (_, beat): SoundCue => ({ at: enterAt + 400 + beat * BEAT, sound: beat % 4 === 1 ? 'horn' : beat % 2 === 0 ? 'drum-low' : 'snare' })),
-  );
+  const plan = crossingPlan(stage, random, variant, { aspect: BAND_ASPECT, widest: 0.74, ms: 2700, every: 1850, start: 100 }, () => []);
+  // The march goes on from the first of the band to the last.
+  const from = Math.min(...plan.passes.map(({ enterAt }) => enterAt));
+  const to = Math.max(...plan.passes.map(({ exitAt }) => exitAt));
+  return { ...plan, engines: plan.passes.length > 0 ? [tuneCue('brassBand', from, to - from)] : [] };
 }
 
 const BRASS = 'fill="#f0b93a" stroke="#6d480c" stroke-width="1.6" stroke-linejoin="round"';

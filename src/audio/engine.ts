@@ -75,6 +75,9 @@ export const VOICE_FILES = {
   kitten1: 'sounds/kitten-mew-1.mp3',
   kitten2: 'sounds/kitten-mew-2.mp3',
   chitter: 'sounds/cat-chitter.mp3',
+  // Two marches, cut from the game's own music (see `tuneCue`).
+  brassBand: 'sounds/marching-band.mp3',
+  fifeAndDrum: 'sounds/fife-and-drum.mp3',
 } as const;
 export type RecordedVoiceName = keyof typeof VOICE_FILES;
 const VOICE_NAMES = Object.keys(VOICE_FILES) as RecordedVoiceName[];
@@ -104,11 +107,18 @@ export interface VoiceCue {
   level: number;
 }
 
+/** Real music for a scene with a band in it (owner, 2026-12-26). Each starts on a beat; the beats are this many ms apart. */
+export const TUNE_BEATS = { brassBand: 534, fifeAndDrum: 569 } as const;
+export type TuneName = keyof typeof TUNE_BEATS;
+/** The cuts are a little longer than this. */
+export const LONGEST_TUNE = 8900;
+
 /**
  * One plane's engine for as long as it flies: the engine recording, looped, with its pitch,
- * level and place from left (-1) to right (1) given at even steps over `duration` ms.
+ * level and place from left (-1) to right (1) given at even steps over `duration` ms. With a `tune` it is that instead.
  */
 export interface EngineCue {
+  tune?: TuneName;
   at: number;
   duration: number;
   rates: readonly number[];
@@ -118,6 +128,14 @@ export interface EngineCue {
 
 /** The part of the engine recording that repeats without a seam, in seconds. */
 const ENGINE_LOOP = { start: 0.15, end: 0.15 + 2.68395 };
+
+/** A tune from `at` on for `duration` ms: it comes up quickly and goes softly. */
+export function tuneCue(tune: TuneName, at: number, duration: number): EngineCue {
+  const long = Math.min(duration, LONGEST_TUNE);
+  const steps = 32;
+  const even = (value: (ms: number) => number) => Array.from({ length: steps }, (_, step) => value((step / (steps - 1)) * long));
+  return { tune, at, duration: long, rates: even(() => 1), levels: even((ms) => 0.95 * clamp(Math.min((ms + 150) / 300, (long - ms) / 700), 0, 1)), pans: even(() => 0) };
+}
 
 /** A sound at a moment of a scene, in ms from its start. */
 export interface SoundCue {
@@ -720,21 +738,26 @@ export class AudioEngine {
   }
 
   private readonly engines = new Set<() => void>();
+  /** Told when a tune begins and when none plays any more: the background music waits meanwhile. */
+  onTune: (playing: boolean) => void = () => undefined;
+  private tunes = 0;
   private engineRound = 0;
 
   /** A plane's engine from now until its cue ends, or until `stopEngines`. */
   playEngine(cue: EngineCue): void {
     const context = this.ensure();
     if (!context || !this.sfxOn) return;
+    // Nothing to hear: the background music need not wait for it.
+    if (cue.tune && this.sfxLevel === 0) return;
     const round = this.engineRound;
     const asked = performance.now();
-    void this.loadVoice(context, 'plane').then((loaded) => {
+    void this.loadVoice(context, cue.tune ?? 'plane').then((loaded) => {
       if (loaded && round === this.engineRound) this.startEngine(context, cue, performance.now() - asked);
     });
   }
 
   private startEngine(context: AudioContext, cue: EngineCue, late: number): void {
-    const buffer = this.voiceBuffers.get('plane');
+    const buffer = this.voiceBuffers.get(cue.tune ?? 'plane');
     const left = cue.duration - late;
     if (!buffer || !this.sfxGain || left < 200) return;
     // A recording that was slow to load joins the plane where it is by now.
@@ -746,9 +769,11 @@ export class AudioEngine {
 
     const source = context.createBufferSource();
     source.buffer = buffer;
-    source.loop = true;
-    source.loopStart = ENGINE_LOOP.start;
-    source.loopEnd = ENGINE_LOOP.end;
+    if (!cue.tune) {
+      source.loop = true;
+      source.loopStart = ENGINE_LOOP.start;
+      source.loopEnd = ENGINE_LOOP.end;
+    }
     const gain = context.createGain();
     const cut = context.createGain();
     follow(source.playbackRate, cue.rates);
@@ -771,8 +796,10 @@ export class AudioEngine {
     source.onended = () => {
       this.engines.delete(stop);
       cut.disconnect();
+      if (cue.tune && --this.tunes === 0) this.onTune(false);
     };
-    source.start(now, ENGINE_LOOP.start);
+    if (cue.tune && ++this.tunes === 1) this.onTune(true);
+    source.start(now, cue.tune ? late / 1000 : ENGINE_LOOP.start);
     source.stop(now + seconds);
   }
 
