@@ -8,10 +8,11 @@
   song added to a holiday the game already had stayed unchecked for them. A new track needs nothing more than its line in `MUSIC_TRACKS`.
 - **The iPhone blur is settled** (owner, 2026-12-26): at 22 px it is "99% gone and good enough". Leave `--safe-top` as it is.
 
-## Earlier on 2026-12-26: whole cats play the board, real marches, all holidays in the menus, Fleas Navipaws (owner)
+## Earlier on 2026-12-26: whole cats solve the board, real marches, all holidays in the menus, Fleas Navipaws (owner)
 
-- **Whole cats play the finished board** (`src/ui/cat-play.ts`), no longer two paws: two to four of them (`crewFor`) leap from square to square,
-  and a square changes as one lands on it. On boards of several hundred squares a square may change with no cat on it.
+- **Replay my moves is the paw's; Watch the cat solve is for whole cats** (`src/ui/cat-play.ts`, `who`; owner: "we somehow lost the paw on the
+  replay of my moves"). One cat on a small board, two on the others (`crewFor`), never more; they leap from square to square, and a square
+  changes as one lands on it. On boards of several hundred squares a square may change with no cat on it.
 - **The daily has a check mark** in Choose puzzle (`#daily-done`) once today's is solved, with the one on the calendar.
 - **Both animation menus list every holiday's own**, by season (`addHolidayEffects` in `app.ts`, from `SEASONS`): a new holiday is there by itself.
   One that is chosen plays on any day, its season on or off; its piece is fetched then (`seasonsOfEffects`). Until it is here an everyday one plays.

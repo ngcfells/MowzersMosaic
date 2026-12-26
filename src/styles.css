@@ -2669,6 +2669,13 @@ input[type='color']::-moz-color-swatch {
   pointer-events: none;
 }
 
+/* The paws come out from under the frame's edge. */
+.cat-play.has-paws {
+  overflow: hidden;
+  border-radius: 18px;
+}
+
+.cat-play-paw,
 .cat-play-cat {
   position: absolute;
   top: 0;
@@ -2718,6 +2725,7 @@ input[type='color']::-moz-color-swatch {
   transform: rotate(38deg);
 }
 
+.cat-play-paw svg,
 .cat-play-cat svg {
   display: block;
   width: 100%;

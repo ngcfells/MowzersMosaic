@@ -5053,16 +5053,18 @@ export class MosaicApp {
     watching(true);
     this.watchStop.focus({ preventScroll: true });
     this.announce(mine ? 'The cat replays your moves.' : 'The cat solves the board.');
-    if (!this.reducedMotion()) this.audio.playVoice('trill', 1, 0.4);
+    if (!mine && !this.reducedMotion()) this.audio.playVoice('trill', 1, 0.4);
     this.stopCatPlay = playCat({
       layer: this.helperLayer,
       steps: mine ? playerSteps(trail) : catSteps(puzzle),
       pace,
+      who: this.reducedMotion() ? null : mine ? 'paws' : 'cats',
+      coat: this.helper.arm,
       paint: this.helper.paint,
       table: () => this.viewport.getBoundingClientRect(),
+      board: () => this.board.getBoundingClientRect(),
       cell: (index) => this.cellElement(index)?.getBoundingClientRect() ?? null,
       scale: sceneScale(puzzle.width),
-      cats: !this.reducedMotion(),
       onStep: (step) => {
         unmark();
         clues = step.clues;

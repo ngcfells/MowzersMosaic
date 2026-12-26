@@ -2,14 +2,15 @@
  * The cat plays the finished board (owner, 2026-12-25), from See the mosaic on the win sheet: either the player's own game,
  * move for move with every undo in it, or a game of its own, reasoned out clue by clue the way the hints are.
  *
- * Whole cats do it (owner, 2026-12-26; it was two paws at first): two to four of them leap from square to square, and a
- * square changes as a cat lands on it. The faster the game, the more cats, so that each has time to be seen in the air.
+ * The player's own moves are a paw's, as in Show me; its own game the cat plays in person (owner, 2026-12-26): one cat, or two
+ * on a bigger board, leap from square to square, and a square changes as one lands on it.
  * Nothing here changes the game: the app shows a second GameState while this runs.
  */
 
 import { findHintChoices } from '../game/hint';
 import { CELL_CLEAR, CELL_FILLED, CELL_UNKNOWN, GameState, type CellState, type Move } from '../game/state';
 import type { Puzzle } from '../game/types';
+import { CAT_COATS, catArmSvg, type CatCoat } from './cat-arm';
 import { CAT_FACES, catSideSvg, catSitSvg } from './pets';
 import { type Box, clamp } from './sweep';
 
@@ -66,12 +67,13 @@ export function* catSteps(puzzle: Puzzle): Generator<PlayStep, void, void> {
 
 /** Slow enough to follow on a small board, and never much over a minute on a big one. */
 export function paceFor(moves: number, thinking: boolean): PlayPace {
-  const move = clamp((thinking ? 30_000 : 40_000) / Math.max(1, moves), 45, 230);
+  // The cats of a game of their own are only one or two: they get more time for a leap.
+  const move = clamp(40_000 / Math.max(1, moves), 45, thinking ? 460 : 230);
   return { move, think: thinking ? clamp(60_000 / Math.max(1, moves), 90, 420) : move * 0.5 };
 }
 
-/** How many cats a game at this pace takes. */
-export const crewFor = ({ move }: PlayPace): number => (move >= 200 ? 2 : move >= 140 ? 3 : 4);
+/** One cat on a small board, two on the others. */
+export const crewFor = ({ move }: PlayPace): number => (move >= 460 ? 1 : 2);
 
 /** How long a leap lasts: a little less than it takes until the same cat is needed again. */
 export const leapFor = (pace: PlayPace): number => clamp(pace.move * STROKE * crewFor(pace) * 0.95, 150, 420);
@@ -86,14 +88,17 @@ export interface CatPlayOptions {
   layer: HTMLElement;
   steps: Iterable<PlayStep>;
   pace: PlayPace;
-  /** The coat of the first cat (CAT_FACES); the others have coats of their own. */
+  /** Paws, whole cats, or nobody (motion reduced): then the squares change by themselves. */
+  who: 'paws' | 'cats' | null;
+  /** The coat of the paws. */
+  coat: CatCoat | undefined;
+  /** The coat of the first cat (CAT_FACES); a second has one of its own. */
   paint: number;
-  /** The board's frame on screen: the cats come in over its edges. */
+  /** The board's frame on screen: paws and cats come in over its edges. */
   table: () => Box;
+  board: () => Box;
   cell: (index: number) => Box | null;
   scale: number;
-  /** Without them (motion reduced) the squares change by themselves. */
-  cats: boolean;
   onStep: (step: PlayStep) => void;
   onMove: (index: number, to: CellState) => void;
   onEnd: () => void;
@@ -181,6 +186,138 @@ class Leaper {
   }
 }
 
+/** A paw from one side of the frame. The one whose turn it is not waits at the edge. */
+class Paw {
+  private readonly element = document.createElement('span');
+  private readonly length: number;
+  private at: string;
+  private away = true;
+
+  constructor(
+    box: HTMLElement,
+    private readonly side: 'left' | 'right',
+    private readonly thickness: number,
+    private readonly tableWidth: number,
+    y: number,
+    coat: CatCoat,
+  ) {
+    this.length = Math.round(tableWidth + thickness * 2);
+    this.element.className = 'cat-play-paw';
+    this.element.dataset.side = side;
+    this.element.style.width = `${this.length}px`;
+    this.element.style.height = `${thickness}px`;
+    this.element.innerHTML = catArmSvg({ thickness, length: this.length, unit: thickness / 100 }, coat);
+    this.at = this.place(this.hiddenX(), y);
+    this.element.style.transform = this.at;
+    box.append(this.element);
+  }
+
+  private hiddenX(): number {
+    return this.side === 'left' ? -this.thickness : this.tableWidth + this.thickness;
+  }
+
+  /** The middle of the paw at a point of the frame. */
+  private place(x: number, y: number, size = 1): string {
+    const tip = this.thickness * 0.5;
+    const left = this.side === 'left' ? x + tip - this.length : x - tip;
+    const flip = this.side === 'left' ? 1 : -1;
+    return `translate(${left.toFixed(1)}px, ${(y - this.thickness / 2).toFixed(1)}px) scale(${flip * size}, ${size})`;
+  }
+
+  /** Over to a square, and down on it at the end. */
+  tap(x: number, y: number, ms: number): void {
+    this.go(this.place(x, y), ms, this.place(x, y - this.thickness * 0.12, 1.05));
+    this.away = false;
+  }
+
+  rest(y: number, ms: number): void {
+    if (this.away) return;
+    this.away = true;
+    this.go(this.place(this.hiddenX(), y), ms);
+  }
+
+  private go(to: string, ms: number, over?: string): void {
+    const from = this.at;
+    this.at = to;
+    this.element.style.transform = to;
+    if (typeof this.element.animate !== 'function') return;
+    this.element.animate(
+      [{ transform: from }, ...(over ? [{ transform: over, offset: 0.75 }] : []), { transform: to }],
+      { duration: Math.max(1, ms), easing: 'ease-in-out' },
+    );
+  }
+}
+
+/** Who plays: `send` starts for a square and says how long until it is touched; `end` leaves, and says how long that takes. */
+interface Players {
+  send: (cell: Box, table: Box, ms: number) => number;
+  end: () => number;
+  gone: () => void;
+}
+
+/** Two paws, one from each side, so that neither covers more than half of a row. */
+function twoPaws(box: HTMLElement, frame: Box, board: Box, scale: number, coat: CatCoat): Players {
+  const thickness = clamp((board.right - board.left) * 0.115 * scale, 26, 84 * Math.max(1, scale));
+  const middle = (frame.bottom - frame.top) / 2;
+  const make = (side: 'left' | 'right') => new Paw(box, side, thickness, frame.right - frame.left, middle, coat);
+  const [left, right] = [make('left'), make('right')];
+  return {
+    send(cell, table, ms) {
+      const x = (cell.left + cell.right) / 2 - table.left;
+      const y = (cell.top + cell.bottom) / 2 - table.top;
+      const mine = x < (table.right - table.left) / 2;
+      (mine ? left : right).tap(x, y, ms * 0.8);
+      (mine ? right : left).rest(y, 240);
+      return ms * 0.8;
+    },
+    end() {
+      left.rest(middle, 260);
+      right.rest(middle, 260);
+      return 300;
+    },
+    gone: () => undefined,
+  };
+}
+
+/** One or two whole cats, in from the sides. */
+function leapingCats(box: HTMLElement, frame: Box, square: Box | null, options: CatPlayOptions, after: (ms: number, run: () => void) => void): Players {
+  const wide = frame.right - frame.left;
+  const size = clamp((square ? square.right - square.left : 40) * 1.35, 34, 88 * Math.max(1, options.scale));
+  const air = leapFor(options.pace);
+  const cats = Array.from({ length: crewFor(options.pace) }, (_, index) => {
+    const side = index % 2 === 0 ? -1 : 1;
+    return new Leaper(box, (options.paint + index * 3) % CAT_FACES.length, size, side, { x: side === 1 ? wide + size : -size, y: (frame.bottom - frame.top) * (0.4 + index * 0.15) });
+  });
+  return {
+    // The nearest cat with time for it goes. On a very big board there may be none: the square then changes by itself.
+    send(cell, table) {
+      const now = performance.now();
+      const x = (cell.left + cell.right) / 2 - table.left;
+      // On the upper half of the square, so that its new look shows under the paws.
+      const y = cell.top + (cell.bottom - cell.top) * 0.55 - table.top;
+      const cat = cats.filter(({ freeAt }) => freeAt <= now).sort((a, b) => a.far(x, y) - b.far(x, y))[0];
+      if (cat) {
+        cat.freeAt = now + air;
+        cat.leap(x, y, air);
+      }
+      return air;
+    },
+    end() {
+      after(air + 80, () => {
+        for (const [index, cat] of cats.entries()) cat.cheer(index * 60);
+      });
+      after(air + 80 + JOY_MS, () => {
+        const table = options.table();
+        for (const cat of cats) cat.leave(table.right - table.left);
+      });
+      return air + 80 + JOY_MS + OUT_MS;
+    },
+    gone() {
+      for (const cat of cats) cat.gone();
+    },
+  };
+}
+
 /** Plays the steps. The function returned stops it at once; `onEnd` is called either way, once. */
 export function playCat(options: CatPlayOptions): () => void {
   const { layer, pace, onStep, onMove, onEnd } = options;
@@ -195,29 +332,8 @@ export function playCat(options: CatPlayOptions): () => void {
     box.style.height = `${(table.bottom - table.top).toFixed(1)}px`;
   };
   lay(frame);
-  const wide = frame.right - frame.left;
-  const square = options.cell(0);
-  const size = clamp((square ? square.right - square.left : 40) * 1.35, 34, 88 * Math.max(1, options.scale));
-  const cats = options.cats
-    ? Array.from({ length: crewFor(pace) }, (_, index) => {
-        const side = index % 2 === 0 ? -1 : 1;
-        // Three coats on each time, which goes round all seven.
-        return new Leaper(box, (options.paint + index * 3) % CAT_FACES.length, size, side, { x: side === 1 ? wide + size : -size, y: (frame.bottom - frame.top) * (0.4 + index * 0.15) });
-      })
-    : [];
-  const air = cats.length > 0 ? leapFor(pace) : 0;
-  if (cats.length > 0) layer.append(box);
 
   const timers = new Set<ReturnType<typeof setTimeout>>();
-  let over = false;
-  const finish = () => {
-    if (over) return;
-    over = true;
-    for (const timer of timers) clearTimeout(timer);
-    for (const cat of cats) cat.gone();
-    box.remove();
-    onEnd();
-  };
   const after = (ms: number, run: () => void) => {
     const timer = setTimeout(() => {
       timers.delete(timer);
@@ -225,21 +341,21 @@ export function playCat(options: CatPlayOptions): () => void {
     }, ms);
     timers.add(timer);
   };
-  /** The nearest cat with time for it goes. On a very big board there may be none: the square then changes by itself. */
-  const send = (index: number) => {
-    const cell = options.cell(index);
-    if (!cell) return;
-    const now = performance.now();
-    // Read anew each time: the window may have changed size.
-    const table = options.table();
-    lay(table);
-    const x = (cell.left + cell.right) / 2 - table.left;
-    // On the upper half of the square, so that its new look shows under the paws.
-    const y = cell.top + (cell.bottom - cell.top) * 0.55 - table.top;
-    const cat = cats.filter(({ freeAt }) => freeAt <= now).sort((a, b) => a.far(x, y) - b.far(x, y))[0];
-    if (!cat) return;
-    cat.freeAt = now + air;
-    cat.leap(x, y, air);
+  let players: Players | null = null;
+  if (options.who === 'paws') {
+    box.classList.add('has-paws');
+    players = twoPaws(box, frame, options.board(), options.scale, options.coat ?? CAT_COATS[0]!);
+  } else if (options.who === 'cats') players = leapingCats(box, frame, options.cell(0), options, after);
+  if (players) layer.append(box);
+
+  let over = false;
+  const finish = () => {
+    if (over) return;
+    over = true;
+    for (const timer of timers) clearTimeout(timer);
+    players?.gone();
+    box.remove();
+    onEnd();
   };
   const move = (step: PlayStep, at: number) => {
     const next = step.moves[at];
@@ -247,26 +363,23 @@ export function playCat(options: CatPlayOptions): () => void {
       think();
       return;
     }
-    if (cats.length > 0) send(next.index);
-    after(air, () => onMove(next.index, next.to));
-    // A stroke of the finger is one step: the cats run along it.
-    after(at === step.moves.length - 1 ? pace.move : pace.move * STROKE, () => move(step, at + 1));
+    // A stroke of the finger is one step: the paw or the cats run along it.
+    const ms = at === 0 ? pace.move : pace.move * STROKE;
+    const cell = players && options.cell(next.index);
+    let touch = 0;
+    if (players && cell) {
+      // Read anew each time: the window may have changed size.
+      const table = options.table();
+      lay(table);
+      touch = players.send(cell, table, ms);
+    }
+    after(touch, () => onMove(next.index, next.to));
+    after(ms, () => move(step, at + 1));
   };
   const think = () => {
     const { value, done } = steps.next();
     if (done || !value) {
-      if (cats.length === 0) {
-        after(300, finish);
-        return;
-      }
-      after(air + 80, () => {
-        for (const [index, cat] of cats.entries()) cat.cheer(index * 60);
-      });
-      after(air + 80 + JOY_MS, () => {
-        const table = options.table();
-        for (const cat of cats) cat.leave(table.right - table.left);
-      });
-      after(air + 80 + JOY_MS + OUT_MS, finish);
+      after(players?.end() ?? 300, finish);
       return;
     }
     onStep(value);

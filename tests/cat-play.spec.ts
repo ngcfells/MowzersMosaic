@@ -36,9 +36,9 @@ test('from See the mosaic the cat replays the moves of the player, or solves the
   const progress = page.locator('#win-watch-progress');
   await page.locator('#win-replay-button').click();
   await expect(progress).toContainText(`of ${total}`);
-  // Whole cats, and a square changes where one lands.
-  expect(await page.locator('.cat-play-cat').count()).toBeGreaterThanOrEqual(2);
-  await expect(page.locator('.cat-play-cat.is-leaping').first()).toBeVisible();
+  // The player's own moves are the paw's, from either side.
+  await expect(page.locator('.cat-play-paw')).toHaveCount(2);
+  await expect(page.locator('.cat-play-cat')).toHaveCount(0);
   await expect.poll(() => states(page).then((now) => now.replaceAll('u', '').length)).toBeGreaterThan(3);
   expect(await states(page)).toContain('u');
   // The buttons change in place: the board keeps its size.
@@ -51,6 +51,10 @@ test('from See the mosaic the cat replays the moves of the player, or solves the
 
   await page.locator('#win-cat-solve-button').click();
   await expect(progress).toContainText(`of ${puzzle.solution.length}`);
+  // The cat's own game is played by whole cats, one or two, and a square changes where one lands.
+  await expect(page.locator('.cat-play-paw')).toHaveCount(0);
+  expect([1, 2]).toContain(await page.locator('.cat-play-cat').count());
+  await expect(page.locator('.cat-play-cat.is-leaping').first()).toBeVisible();
   await expect(page.locator('.cell.paw-clue').first()).toBeVisible();
   await expect.poll(() => states(page).then((now) => now.replaceAll('u', '').length)).toBeGreaterThan(3);
   // Back to the report: the cat is gone and the mosaic is whole.
