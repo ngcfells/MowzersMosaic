@@ -69,7 +69,7 @@ test('a season works offline once it was fetched, and a saved picture of it open
       return gone;
     });
   // Every season is kept a few seconds after the start.
-  await expect.poll(() => page.evaluate(async () => (await (await caches.open('mosaic-plus-app')).keys()).filter(({ url }) => /\/season-(?!kit).*\.js$/.test(url)).length), { timeout: 20_000 }).toBe(SEASONS.length);
+  await expect.poll(() => page.evaluate(async () => (await (await caches.open('mosaic-plus-app')).keys()).filter(({ url }) => /\/season-(?!kit|daily).*\.js$/.test(url)).length), { timeout: 20_000 }).toBe(SEASONS.length);
   await expect.poll(missing).toEqual([]);
   await openChristmasPicture(page);
   await context.setOffline(true);
@@ -249,7 +249,7 @@ test('every season has its switch from the start, and one never on before plays 
   await page.keyboard.press('Escape');
   // All of them are kept, a script and a style sheet each, with nothing switched on.
   await expect
-    .poll(() => page.evaluate(async () => (await (await caches.open('mosaic-plus-app')).keys()).filter(({ url }) => /season-(?!kit).*\.(js|css)$/.test(url)).length), { timeout: 20_000 })
+    .poll(() => page.evaluate(async () => (await (await caches.open('mosaic-plus-app')).keys()).filter(({ url }) => /season-(?!kit|daily).*\.(js|css)$/.test(url)).length), { timeout: 20_000 })
     .toBe(SEASONS.length * 2);
   await context.setOffline(true);
   await page.reload();

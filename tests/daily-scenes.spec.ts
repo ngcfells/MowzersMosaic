@@ -139,6 +139,19 @@ test.describe('a daily', () => {
   });
 });
 
+test('a daily has its own animations offline too', { tag: '@offline' }, async ({ page, context }) => {
+  await page.clock.setFixedTime(NOON);
+  await page.goto('/');
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 60_000 });
+  const kept = () => page.evaluate(async () => (await (await caches.open('mosaic-plus-app')).keys()).filter(({ url }) => /season-daily-01.*\.js$/.test(url)).length);
+  await expect.poll(kept, { timeout: 20_000 }).toBe(1);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  await page.locator('#daily-header-button').click();
+  await expect(page.locator('#paw-shuffle-layer')).toHaveAttribute('data-variant', 'daily-01-03', { timeout: 30_000 });
+});
+
 test('the longest name of a day fits the smallest phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.clock.setFixedTime(new Date('2027-03-03T12:00:00'));
