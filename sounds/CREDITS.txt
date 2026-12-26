@@ -1,0 +1,167 @@
+Recorded sounds in Mowzer’s Mosaic
+==============================
+
+Every recording but the two marches at the end is free to use without conditions. They were trimmed, levelled,
+faded in and out, and converted to mono MP3 for this app, and the app plays them
+a little higher or lower each time.
+License text (CC0 1.0): https://creativecommons.org/publicdomain/zero/1.0/
+Local license copy: sounds/CC0-1.0.txt
+
+cow-moo.mp3
+  Title: Cow moo #2
+  Author: spurioustransients
+  Source: https://freesound.org/people/spurioustransients/sounds/513558/
+  License: CC0 1.0 Universal (public domain dedication)
+  A loud, close moo from a cow in Pembrokeshire, Wales. Trimmed to 1.3 seconds.
+
+goat-bleat.mp3
+  Title: Herd of goats bleating
+  Author: stephan (PDSounds.org record 161)
+  Source: https://commons.wikimedia.org/wiki/File:Herd_of_goats_bleating.ogg
+  License: public domain, released by the author
+  Trimmed to one bleat of 1.15 seconds.
+
+horse-neigh.mp3
+  Title: Wiehern.ogg
+  Author: Hü (Wikimedia Commons)
+  Source: https://commons.wikimedia.org/wiki/File:Wiehern.ogg
+  License: public domain, released by the author
+  Trimmed to 1.95 seconds and made louder.
+
+horses-gallop.mp3
+  Title: Six Horses Galloping By
+  Author: Bruno Auzet, Freesound Community
+  Source: https://commons.wikimedia.org/wiki/File:Six_Horses_Galloping_By.ogg
+  License: CC0 1.0 Universal (public domain dedication)
+  Trimmed to 3.6 seconds as the horses pass.
+
+person-yell.mp3
+  Title: Man eaten by alligator; screams (the "Wilhelm scream")
+  Performer: Sheb Wooley
+  Archive: Sunset Editorial sound effects library, University of Southern California
+  Source: https://commons.wikimedia.org/wiki/File:VOXScrm_Man_eaten_by_alligator;_screams_(Wilhelm_CS_USC).wav
+  License: CC0 1.0 Universal (public domain dedication)
+  Trimmed to one yell of 1.35 seconds.
+
+cat-yowl.mp3
+  Title: Meow of a pleading cat
+  Author: Heismark (Wikimedia Commons)
+  Source: https://commons.wikimedia.org/wiki/File:Meow_of_a_pleading_cat.oga
+  License: public domain, released by the author
+  Trimmed to one meow of 1.24 seconds; the app plays it lower, as a frightened yowl.
+
+cat-purr.mp3
+  Title: Purring cat
+  Author: Mysid (Wikimedia Commons)
+  Source: https://commons.wikimedia.org/wiki/File:Purring_cat.oga
+  License: public domain, released by the author
+  Trimmed to 2.5 seconds of purring.
+
+mice-snicker.mp3
+  Title: Laughter(s)
+  Author: sagetyrtle (Wikimedia Commons)
+  Source: https://commons.wikimedia.org/wiki/File:Laughter(s).ogg
+  License: CC0 1.0 Universal (public domain dedication)
+  One burst of laughter, sped up and raised to a mouse-sized snicker of 0.86 seconds.
+
+biplane-engine.mp3
+  Title: G02-04-Stearman Biplane Flies By
+  Author: craigsmith (Freesound), from the University of Southern California sound library
+  Source: https://freesound.org/s/437727/
+  License: CC0 1.0 Universal (public domain dedication)
+  2.7 seconds of steady engine, evened out and made to repeat without a seam. The app raises
+  and lowers the pitch as each plane rolls, dives and flies by.
+
+paw-smack.mp3
+  Title: Hand Clap / High Five / Realistic Slap Sound Effect
+  Author: olehenriksen (Freesound)
+  Source: https://freesound.org/s/771247/
+  License: CC0 1.0 Universal (public domain dedication)
+  Trimmed to one slap of 0.45 seconds and made fuller.
+
+cat-meow-1.mp3
+  Title: Cat happy meow
+  Author: alizardguy (Freesound)
+  Source: https://freesound.org/people/alizardguy/sounds/668632/
+  License: CC0 1.0 Universal (public domain dedication)
+  A happy meow. Cut to one call of 0.83 seconds.
+
+cat-meow-2.mp3
+  Title: catwhirr.wav
+  Author: steffcaffrey (Freesound)
+  Source: https://freesound.org/people/steffcaffrey/sounds/415107/
+  License: CC0 1.0 Universal (public domain dedication)
+  A cat that is happy to see its food. Cut to one call of 0.79 seconds.
+
+cat-meow-3.mp3
+  Title: Cat meow 1
+  Author: MBPL (Freesound)
+  Source: https://freesound.org/people/MBPL/sounds/668817/
+  License: CC0 1.0 Universal (public domain dedication)
+  A short meow. Cut to one call of 0.67 seconds.
+
+cat-meow-4.mp3
+  Title: Cat meow
+  Author: Sadiquecat (Freesound)
+  Source: https://freesound.org/people/Sadiquecat/sounds/689324/
+  License: CC0 1.0 Universal (public domain dedication)
+  A meow. Cut to one call of 0.80 seconds.
+
+cat-meow-5.mp3
+  Title: New Cat Meow 1
+  Author: steffcaffrey (Freesound)
+  Source: https://freesound.org/people/steffcaffrey/sounds/479272/
+  License: CC0 1.0 Universal (public domain dedication)
+  A meow. Cut to one call of 0.92 seconds.
+
+cat-trill-1.mp3
+  Title: Cat trilling
+  Author: jsbarrett (Freesound)
+  Source: https://freesound.org/people/jsbarrett/sounds/200336/
+  License: CC0 1.0 Universal (public domain dedication)
+  A short trill, one of several. Cut to one call of 0.43 seconds.
+
+cat-trill-2.mp3
+  Title: catpurrchirp.m4a
+  Author: dreamstobecome (Freesound)
+  Source: https://freesound.org/people/dreamstobecome/sounds/535318/
+  License: CC0 1.0 Universal (public domain dedication)
+  A happy chirp from a cat that purrs. Cut to one call of 0.53 seconds.
+
+kitten-mew-1.mp3
+  Title: Cute Kitten Meow
+  Author: Breviceps (Freesound)
+  Source: https://freesound.org/people/Breviceps/sounds/448084/
+  License: CC0 1.0 Universal (public domain dedication)
+  A kitten. Cut to one call of 0.60 seconds.
+
+kitten-mew-2.mp3
+  Title: Cat meow 1
+  Author: fthgurdy (Freesound)
+  Source: https://freesound.org/people/fthgurdy/sounds/528197/
+  License: CC0 1.0 Universal (public domain dedication)
+  A small, quiet meow. Cut to one call of 0.56 seconds.
+
+cat-chitter.mp3
+  Title: Loud chatter
+  Author: CatPhony (Freesound)
+  Source: https://freesound.org/people/CatPhony/sounds/850110/
+  License: CC0 1.0 Universal (public domain dedication)
+  The chatter of a cat that watches its prey. Cut to one call of 1.65 seconds.
+
+Two marches, cut from the game's own background music (CC BY 4.0)
+-----------------------------------------------------------------
+
+marching-band.mp3
+  Title: Waunobe March
+  Author: Kevin MacLeod, https://incompetech.com
+  Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100016
+  License: Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+  Changes: the first 9.6 seconds, levelled, faded out, and converted to mono MP3.
+
+fife-and-drum.mp3
+  Title: Fife and Drum
+  Author: Kevin MacLeod, https://incompetech.com
+  Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600025
+  License: Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+  Changes: 9.2 seconds from near its start, levelled, faded out, and converted to mono MP3.

@@ -1,0 +1,10 @@
+Mowzer’s Mosaic
+Copyright © 2026 Chris Fells
+
+Original code, text and artwork in this project are licensed under the
+Creative Commons Attribution-ShareAlike 4.0 International License.
+The full license text is in the LICENSE file:
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Third-party assets are not covered by that license. Their attribution and
+licenses are in /THIRD_PARTY_NOTICES.txt.
