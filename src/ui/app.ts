@@ -128,7 +128,7 @@ import { TOUR_PICTURE, createAnimationTour, type AnimationTour, type TourStop, t
 import { DeveloperView } from './developer-view';
 import { planCatParade, playCatParade } from './cat-parade';
 import { playWinEffect, type CelebrationContext } from './celebrations';
-import { OPENING_MS, finaleAfter, playBoardWave, showOf } from './win-show';
+import { DAY_WIN, OPENING_MS, finaleAfter, playBoardWave, setDayShow, showOf } from './win-show';
 import { catHeadSvg } from './pets';
 import { boardBefore, catSteps, paceFor, playCat, playerSteps } from './cat-play';
 import { catRoom, readCatPin } from './sheet-cat';
@@ -207,6 +207,8 @@ import {
   type SeasonOn,
 } from '../seasons';
 import { isHolidayReady, isSeasonReady, keepAllOffline, loadSeason } from '../seasons/load';
+import { dayWords, sheetWords, specialOf, winWords, type Special } from '../daily';
+import { keepDailyOffline, loadDaily, sceneOf } from '../daily/load';
 import { lockedColors, nextColors, ownColors, rotationColors, shownColors } from './color-rotation';
 
 /** The worker message that makes a board for these settings. */
@@ -1117,6 +1119,9 @@ export class MosaicApp {
   private openFirstBoard(): void {
     const fetched = this.fetchSeasons();
     window.setTimeout(keepAllOffline, 4000);
+    // Today's special, so that it is here when the daily is opened, or won.
+    void this.fetchSpecial(dateFromDayLabel(loadGame()?.puzzle.daily ?? '') ?? new Date());
+    window.setTimeout(keepDailyOffline, 6000);
     const season = seasonOfPack(loadGame()?.puzzle.pack);
     if (!season || isSeasonReady(season)) {
       this.loadOrCreate();
@@ -1376,6 +1381,7 @@ export class MosaicApp {
       }
       tour ??= createAnimationTour(document.querySelector<HTMLElement>('.brand-copy')!, {
         play: (stop) => this.previewAnimation(stop),
+        playDay: (month, date) => this.previewDay(month, date),
         stop: () => this.clearPreview(),
       });
       tour.next();
@@ -2983,6 +2989,7 @@ export class MosaicApp {
   }
 
   private dailyParams(date: Date): GenerationParams {
+    void this.fetchSpecial(date);
     return { ...DAILY_BOARD, timeBudgetMs: 1600, seed: dailySeed(date), daily: dailyLabel(date) };
   }
 
@@ -3274,7 +3281,9 @@ export class MosaicApp {
       return;
     }
     // A game left half done for a new one: the mice laugh at that, now and then.
-    const abandoned = this.leftUnfinished && !onlySeasonEffects(this.playing);
+    if (this.lastParams?.daily) puzzle.daily = this.lastParams.daily;
+    const day = this.specialOfPuzzle(puzzle);
+    const abandoned = this.leftUnfinished && !onlySeasonEffects(this.playing) && !day;
     this.leftUnfinished = false;
     this.clearShuffle();
     this.pendingShufflePuzzle = puzzle;
@@ -3291,7 +3300,9 @@ export class MosaicApp {
     const miceChance = (window as { mowzerMice?: number }).mowzerMice ?? SNICKER_CHANCE;
     const laugh = abandoned && Math.random() < miceChance;
     try {
-      this.playShuffle(laugh ? 'snicker' : kind, () => this.commitNewPuzzle(puzzle, true));
+      const finish = () => this.commitNewPuzzle(puzzle, true);
+      if (!day || !this.playDayShuffle(day, finish)) this.playShuffle(laugh ? 'snicker' : kind, finish);
+      if (day) this.nameDay(day, puzzle.daily ?? '');
     } catch (error) {
       // An animation that cannot play must never keep the board from coming: the game would be locked for good.
       console.error('The new-puzzle animation could not play.', error);
@@ -3389,6 +3400,69 @@ export class MosaicApp {
     }, total);
   }
 
+  /** Fetches the scenes of a date's daily special (src/daily), so that they are here when they are wanted. */
+  private fetchSpecial(date: Date): Promise<boolean> {
+    return loadDaily(specialOf(date).piece);
+  }
+
+  /** The special of a daily, by the date it was made for. Other boards have none. */
+  private specialOfPuzzle(puzzle: Puzzle | null | undefined): Special | null {
+    const date = puzzle?.daily ? dateFromDayLabel(puzzle.daily) : null;
+    return date ? specialOf(date) : null;
+  }
+
+  /** Plays the day's own new-puzzle scene. False when it is not here, or cannot play: an everyday one plays then. */
+  private playDayShuffle(day: Special, finish: () => void): boolean {
+    const here = sceneOf(day.key);
+    if (!here) return false;
+    const token = this.generationToken;
+    this.makeWinRoom();
+    this.boardZoom.fitBoard();
+    const view: Size = { width: document.documentElement.clientWidth || window.innerWidth, height: document.documentElement.clientHeight || window.innerHeight };
+    const { cells, stage } = this.sceneStage(view, true);
+    if (cells.length === 0) return false;
+    const [duration, play] = here.scene.reload;
+    try {
+      const board = new here.kit.Board(this.shuffleLayer, stage, cells);
+      play(board);
+      for (const cue of board.cues) {
+        if ('voice' in cue) this.playVoices([cue], token);
+        else this.playCues([cue], token);
+      }
+    } catch (error) {
+      console.error('The daily special could not play.', error);
+      this.shuffleLayer.replaceChildren();
+      return false;
+    }
+    this.shuffleLayer.dataset.variant = `daily-${day.key}`;
+    for (const cell of cells) cell.classList.add('is-knocked');
+    this.board.style.setProperty('--shuffle-total', `${duration}ms`);
+    this.board.classList.add('is-shuffling');
+    this.shuffleLayer.hidden = false;
+    this.shuffleTimer = window.setTimeout(() => {
+      if (token !== this.generationToken) return;
+      this.clearShuffle();
+      finish();
+    }, duration);
+    return true;
+  }
+
+  /** The day's name over the board while the new puzzle comes, so that players learn what day it is (owner, 2026-12-26). */
+  private nameDay(day: Special, label: string): void {
+    const { over, title, under } = dayWords(day, label === dailyLabel(new Date()), label);
+    const card = document.createElement('div');
+    card.className = 'daily-name';
+    for (const [tag, text] of [['span', over], ['strong', title], ['span', under]] as const) {
+      if (!text) continue;
+      const line = document.createElement(tag);
+      line.textContent = text;
+      card.append(line);
+    }
+    card.style.top = `${(Math.max(0, this.viewport.getBoundingClientRect().top) + 8).toFixed(0)}px`;
+    this.shuffleLayer.append(card);
+    this.announce(`${over} ${title}. ${under}`.trim());
+  }
+
   /** Marks the layer with the variant in play and describes it when captions are on. */
   private nameVariant(kind: keyof typeof SHUFFLE_EFFECTS | 'snicker', variant: string, cow = false): void {
     this.shuffleLayer.dataset.variant = variant;
@@ -3408,38 +3482,8 @@ export class MosaicApp {
     view: Size,
     finish: () => void,
   ): void {
-    const rect = this.viewport.getBoundingClientRect();
-    const table: Box = {
-      left: Math.max(0, rect.left),
-      top: Math.max(0, rect.top),
-      right: Math.min(view.width, rect.right),
-      bottom: Math.min(view.height, rect.bottom),
-    };
-    // Whole tiles on screen; the tile with the keyboard focus stays put.
-    const cells: HTMLElement[] = [];
-    const tiles: SceneStage['tiles'] = [];
-    for (const cell of this.board.querySelectorAll<HTMLElement>('.cell')) {
-      if (cell.dataset.index === String(this.activeIndex)) continue;
-      const box = cell.getBoundingClientRect();
-      if (
-        box.width < 8 ||
-        box.left < table.left ||
-        box.right > table.right ||
-        box.top < table.top ||
-        box.bottom > table.bottom
-      ) {
-        continue;
-      }
-      cells.push(cell);
-      tiles.push({ x: box.left + box.width / 2, y: box.top + box.height / 2, size: box.width });
-    }
-    const stage: SceneStage = {
-      table,
-      tiles,
-      view,
-      board: this.visibleBoardBox(table),
-      scale: sceneScale(this.game?.puzzle.width ?? LARGE_COLUMNS),
-    };
+    const { cells, stage } = this.sceneStage(view);
+    const { table } = stage;
     this.shuffleLayer.dataset.direction = 'left';
     const run = planScene(kind, { layer: this.shuffleLayer, stage, cells, variants: this.variants });
     const cowAt = run.cowAt ?? null;
@@ -3485,6 +3529,33 @@ export class MosaicApp {
         });
       }
     }, duration);
+  }
+
+  /** The tiles that a scene has to play with: those that are whole on the screen. */
+  private sceneStage(view: Size, all = false): { cells: HTMLElement[]; stage: SceneStage } {
+    const rect = this.viewport.getBoundingClientRect();
+    const table: Box = {
+      left: Math.max(0, rect.left),
+      top: Math.max(0, rect.top),
+      right: Math.min(view.width, rect.right),
+      bottom: Math.min(view.height, rect.bottom),
+    };
+    const cells: HTMLElement[] = [];
+    const tiles: SceneStage['tiles'] = [];
+    for (const cell of this.board.querySelectorAll<HTMLElement>('.cell')) {
+      // The tile with the keyboard focus stays put, unless the whole board goes.
+      if (!all && cell.dataset.index === String(this.activeIndex)) continue;
+      const box = cell.getBoundingClientRect();
+      if (
+        box.width < 8 ||
+        (all ? box.right <= table.left || box.left >= table.right || box.bottom <= table.top || box.top >= table.bottom : box.left < table.left || box.right > table.right || box.top < table.top || box.bottom > table.bottom)
+      ) {
+        continue;
+      }
+      cells.push(cell);
+      tiles.push({ x: box.left + box.width / 2, y: box.top + box.height / 2, size: box.width });
+    }
+    return { cells, stage: { table, tiles, view, board: this.visibleBoardBox(table), scale: sceneScale(this.game?.puzzle.width ?? LARGE_COLUMNS) } };
   }
 
   /** Plays a scene's sounds on time, unless a newer puzzle has taken over by then. */
@@ -5397,6 +5468,7 @@ export class MosaicApp {
       : 'Puzzle complete.';
     const randomResult =
       !game.puzzle.pack &&
+      this.celebrationLayer.dataset.effect !== DAY_WIN &&
       !onlySeasonEffects(this.playing) &&
       this.playing.winEffect === 'random' &&
       !this.reducedMotion()
@@ -5457,7 +5529,9 @@ export class MosaicApp {
     this.winGreeting = greeting;
     const head = catHeadSvg(greeting.coat, 'happy');
     for (const cat of this.winCats) cat.innerHTML = head;
-    this.winDescription.textContent = winDescription(greeting);
+    const day = this.specialOfPuzzle(this.game?.puzzle);
+    // The day is named here too, also with the effects off (owner, 2026-12-26).
+    this.winDescription.textContent = day ? `You cleared the mosaic. ${sheetWords(day)}` : winDescription(greeting);
   }
 
   /** A finished board in play is always on its win sheet: brings it back when a new board did not come after all. */
@@ -5951,6 +6025,7 @@ export class MosaicApp {
     this.celebrationLayer.replaceChildren();
     delete this.celebrationLayer.dataset.slow;
     if (this.game?.puzzle.pack) return this.buildPackCelebration();
+    if (this.playDayWinScene()) return 'none';
     const effect = chooseWinEffect(this.playing, Math.random, isHolidayReady);
     this.celebrationLayer.dataset.effect = effect;
     if (!onlySeasonEffects(this.playing) && this.playing.winEffect === 'random') {
@@ -5966,6 +6041,76 @@ export class MosaicApp {
     // The board has its moment first. Then the win sheet opens, and the effect with it: what moves in a shut sheet is not seen.
     whenSheetOpens(layer, () => playWinEffect(effect, variant, ctx));
     return effect;
+  }
+
+  /** A daily's win is its day's own (src/daily). False when that is not here, or the effects are off. */
+  private playDayWinScene(): boolean {
+    const day = this.specialOfPuzzle(this.game?.puzzle);
+    if (!day || !sceneOf(day.key) || this.reducedMotion() || this.playing.winEffect === 'none') return false;
+    const layer = this.celebrationLayer;
+    this.markDayWin(layer, day);
+    const ctx = this.celebrationContext();
+    whenSheetOpens(layer, () => this.playDayWin(day, ctx));
+    return true;
+  }
+
+  /** The solved board has its moment, in the colors of the day. */
+  private markDayWin(layer: HTMLElement, day: Special): void {
+    const here = sceneOf(day.key);
+    if (!here) return;
+    setDayShow(here.scene.show);
+    layer.dataset.effect = DAY_WIN;
+    layer.dataset.variant = `daily-${day.key}`;
+    playBoardWave(this.cellElements, this.game?.puzzle.width ?? 0, this.activeIndex, here.scene.show);
+  }
+
+  private playDayWin(day: Special, ctx: CelebrationContext): void {
+    const here = sceneOf(day.key);
+    try {
+      here?.kit.playDayWin(ctx, here.scene, winWords(day), day.date);
+    } catch (error) {
+      console.error('The daily special could not play.', error);
+    }
+  }
+
+  /**
+   * Developer View: a date typed in the bar of the animation tour plays that day's new-puzzle scene over the board in play,
+   * and then its win. It is the next such date, for the days that move.
+   */
+  private previewDay(month: number, date: number): string | TourWait | null {
+    if (!this.game || this.busySince > 0) return 'Wait for the new puzzle first.';
+    if (this.reducedMotion()) return 'Turn off Reduce Motion/Animations first.';
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const day = Array.from({ length: 9 }, (_, later) => new Date(now.getFullYear() + later, month - 1, date)).find((each) => each.getMonth() === month - 1 && each.getDate() === date && each >= today);
+    if (!day) return 'There is no such date.';
+    const special = specialOf(day);
+    if (!sceneOf(special.key)) {
+      this.clearPreview();
+      return { text: `Fetching ${special.name}…`, ready: this.fetchSpecial(day).then(() => (sceneOf(special.key) ? null : `${special.name} is not drawn yet.`)) };
+    }
+    this.clearPreview();
+    this.clearBoardSettle();
+    const win = () => {
+      this.startBoardSettle();
+      const layer = document.createElement('div');
+      layer.className = 'celebration-layer is-preview';
+      layer.setAttribute('aria-hidden', 'true');
+      placeUnderBar(layer);
+      document.body.append(layer);
+      this.previewLayer = layer;
+      this.previewTimer = window.setTimeout(() => {
+        if (!layer.isConnected) return;
+        this.markDayWin(layer, special);
+        window.setTimeout(() => {
+          if (layer.isConnected) this.playDayWin(special, { layer, audio: this.audio, puzzle: TOUR_PICTURE, sheetOpen: () => true });
+        }, OPENING_MS);
+        this.previewTimer = window.setTimeout(() => this.clearPreview(), 18_000);
+      }, 900);
+    };
+    if (!this.playDayShuffle(special, win)) return `${special.name} could not play.`;
+    this.nameDay(special, dailyLabel(day));
+    return null;
   }
 
   private celebrationContext(): CelebrationContext {

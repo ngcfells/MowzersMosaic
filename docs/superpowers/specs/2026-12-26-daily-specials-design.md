@@ -1,6 +1,6 @@
 # Daily specials: a day for every daily
 
-Status: waiting for the owner's approval. Nothing is built yet.
+Status: approved by the owner on 2026-12-26.
 
 ## What and why
 
@@ -116,7 +116,7 @@ table for 2027 to 2036; past its end, the date's own day plays.
 
 ## Order of work
 
-1. **The story list:** both scenes of all 366 dates and the moving days, one line each, in `docs/daily-specials.md`. It is compared line
+1. **The story list:** both scenes of all 366 dates and the moving days, one line each, in `docs/daily/*.txt`. It is compared line
    by line with the test above before any drawing starts. The owner can read it and strike or change anything.
 2. **The frame and the first two weeks:** naming, picking the day, monthly pieces, offline, Developer View. Live once checks pass.
 3. **The rest in calendar order,** each batch live before its dates come round. If a date is not ready, the usual animation plays and

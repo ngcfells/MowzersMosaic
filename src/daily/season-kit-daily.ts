@@ -1,0 +1,229 @@
+/**
+ * The parts box of the daily specials: the board as pieces that can be moved, the page of a win, and one way to move
+ * anything (`track`). Each day's file has only its own story and its own drawings.
+ *
+ * Drawings, movement and sounds are shared; a story never is: no two days are the same scene with different actors (owner).
+ * The build makes this a file of its own, season-kit-daily-<hash>.js, which the service worker keeps by its name.
+ */
+import type { SceneSound, SoundCue, VoiceCue, VoiceName } from '../audio/engine';
+import type { CelebrationContext } from '../ui/celebrations';
+import { animate, fixedBox, showWords, tileCopy, type SceneStage } from '../ui/scenes';
+import { SITTING, WORDS_Y, boardOf, openScene, svg, type BoardBox } from '../ui/season-kit';
+import { catHeadSvg, catSideSvg, catSitSvg } from '../ui/pets';
+import type { Size } from '../ui/sweep';
+import type { WinShow } from '../ui/win-show';
+
+export { svg };
+
+/** Where something is at a moment. What is left out stays as it was. */
+export interface Pose {
+  x?: number;
+  y?: number;
+  /** Degrees. */
+  r?: number;
+  s?: number;
+  sx?: number;
+  sy?: number;
+  o?: number;
+  /** Turned about the upright axis, or about the level one, in degrees. */
+  ry?: number;
+  rx?: number;
+}
+export type Key = readonly [at: number, pose: Pose, easing?: string];
+
+const START: Required<Pose> = { x: 0, y: 0, r: 0, s: 1, sx: 1, sy: 1, o: 1, ry: 0, rx: 0 };
+
+/**
+ * Moves an element through poses at given moments (ms from the start of the scene), as one animation: it stands in the
+ * first pose before, and stays in the last. An easing is for the way to the next pose.
+ */
+export function track(element: Element, keys: readonly Key[]): void {
+  const first = keys[0]![0];
+  const span = Math.max(1, keys.at(-1)![0] - first);
+  const now = { ...START };
+  const turns = keys.some(([, pose]) => pose.ry !== undefined || pose.rx !== undefined);
+  const frames = keys.map(([at, pose, easing]): Keyframe => {
+    Object.assign(now, pose);
+    const { x, y, r, s, sx, sy, o, ry, rx } = now;
+    return {
+      offset: Math.min(1, Math.max(0, (at - first) / span)),
+      transform: `${turns ? 'perspective(900px) ' : ''}translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)${turns ? ` rotateY(${ry}deg) rotateX(${rx}deg)` : ''} rotate(${r.toFixed(1)}deg) scale(${(s * sx).toFixed(3)}, ${(s * sy).toFixed(3)})`,
+      opacity: o,
+      ...(easing ? { easing } : {}),
+    };
+  });
+  animate(element, frames, first, span);
+}
+
+/** Rocks something to and fro about a point of it, from `at` for `ms`. For a part that `track` does not move. */
+export function sway(element: Element, at: number, ms: number, far = 6, beat = 700): void {
+  animate(element, [{ rotate: `${-far}deg` }, { rotate: `${far}deg` }, { rotate: `${-far}deg` }], at, beat, 'ease-in-out', Math.max(1, Math.round(ms / beat)));
+}
+
+export const OUT = 'cubic-bezier(0.2, 0.7, 0.3, 1)';
+export const IN = 'cubic-bezier(0.6, 0, 0.9, 0.5)';
+export const SOFT = 'ease-in-out';
+
+/** One piece of the board: a tile, or on a big board a block of them. */
+export interface Tile {
+  x: number;
+  y: number;
+  row: number;
+  col: number;
+  /** From the middle of the board. */
+  dx: number;
+  dy: number;
+  size: number;
+  el: HTMLElement;
+}
+
+/** More pieces than this stutter on a phone: a bigger board moves in blocks. */
+const MOST_PIECES = 240;
+
+/** From one tile to the next, with the gap between them. */
+function pitchOf(tiles: readonly { x: number; y: number }[]): number | null {
+  const [first] = tiles;
+  if (!first) return null;
+  const row = tiles.filter(({ y }) => Math.abs(y - first.y) < 1).map(({ x }) => x);
+  return row.length > 1 ? (Math.max(...row) - Math.min(...row)) / (row.length - 1) : null;
+}
+
+class Cues {
+  readonly cues: (SoundCue | VoiceCue)[] = [];
+  say(sound: SceneSound, ...times: number[]): void {
+    for (const at of times) this.cues.push({ at, sound });
+  }
+  voice(voice: VoiceName, at: number, rate = 1, level = 0.5): void {
+    this.cues.push({ at, voice, rate, level });
+  }
+}
+
+/** The board of a new-puzzle scene. All of its tiles are pieces that can be moved with `track`. */
+export class Board extends Cues {
+  readonly box: BoardBox;
+  readonly tiles: Tile[] = [];
+  readonly rows: number;
+  readonly cols: number;
+  /** The size of a piece. */
+  readonly size: number;
+  readonly mid: { x: number; y: number };
+  readonly view: Size;
+
+  constructor(readonly layer: HTMLElement, readonly stage: SceneStage, cells: readonly HTMLElement[], readonly random: () => number = Math.random) {
+    super();
+    this.box = boardOf(stage);
+    this.view = stage.view;
+    this.mid = { x: (this.box.left + this.box.right) / 2, y: (this.box.top + this.box.bottom) / 2 };
+    const one = pitchOf(stage.tiles) ?? stage.tiles[0]?.size ?? 30;
+    let block = 1;
+    while (stage.tiles.length / (block * block) > MOST_PIECES) block += 1;
+    this.size = one * block;
+    const left = Math.min(...stage.tiles.map(({ x }) => x)) - one / 2;
+    const top = Math.min(...stage.tiles.map(({ y }) => y)) - one / 2;
+    const pieces = new Map<string, Tile>();
+    for (const [index, tile] of stage.tiles.entries()) {
+      const [col, row] = [Math.floor((tile.x - left) / this.size + 0.01), Math.floor((tile.y - top) / this.size + 0.01)];
+      const key = `${row} ${col}`;
+      let piece = pieces.get(key);
+      if (!piece) {
+        const [x, y] = [left + (col + 0.5) * this.size, top + (row + 0.5) * this.size];
+        const el = fixedBox('daily-tile', x, y, this.size, this.size);
+        piece = { x, y, row, col, dx: x - this.mid.x, dy: y - this.mid.y, size: this.size, el };
+        pieces.set(key, piece);
+        this.tiles.push(piece);
+        layer.append(el);
+      }
+      const copy = tileCopy(cells[index]!, tile);
+      copy.classList.add('is-in-block');
+      copy.style.left = `${(tile.x - tile.size / 2 - (piece.x - this.size / 2)).toFixed(1)}px`;
+      copy.style.top = `${(tile.y - tile.size / 2 - (piece.y - this.size / 2)).toFixed(1)}px`;
+      piece.el.append(copy);
+    }
+    this.tiles.sort((a, b) => a.row - b.row || a.col - b.col);
+    this.rows = 1 + Math.max(0, ...this.tiles.map(({ row }) => row));
+    this.cols = 1 + Math.max(0, ...this.tiles.map(({ col }) => col));
+  }
+
+  /** A drawing, its middle at x and y of the page, over the tiles (or under them). */
+  prop(html: string, x: number, y: number, width: number, height = width, under = false): HTMLElement {
+    const box = fixedBox('daily-prop', x, y, width, height);
+    box.innerHTML = html;
+    if (under) this.layer.prepend(box);
+    else this.layer.append(box);
+    return box;
+  }
+}
+
+/** The page of a win, from the top bar down to the win sheet. */
+export class Page extends Cues {
+  readonly width: number;
+  /** The height under the words. */
+  readonly room: number;
+
+  constructor(readonly scene: HTMLElement, view: Size, readonly floor: number, readonly ms: number, readonly date: Date, readonly random: () => number = Math.random) {
+    super();
+    this.width = view.width;
+    this.room = floor - WORDS_Y * 2;
+  }
+
+  /** A background over the whole page; a second one can come up over it. */
+  sky(background: string, at = 0, ms = 500): HTMLElement {
+    const sky = document.createElement('div');
+    sky.className = 'daily-sky';
+    sky.style.background = background;
+    this.scene.append(sky);
+    if (at > 0) track(sky, [[at, { o: 0 }], [at + ms, { o: 1 }]]);
+    return sky;
+  }
+
+  /** A drawing that stands with its foot at `foot` (the win sheet, unless given), its middle at x. */
+  prop(html: string, x: number, width: number, height = width, foot = this.floor): HTMLElement {
+    const box = fixedBox('season-prop daily-prop', x, foot - height / 2 + 1, width, height);
+    box.innerHTML = html;
+    this.scene.append(box);
+    return box;
+  }
+
+  /** A cat that sits, with something on or in front of it (`extra`, drawn on the cat's own 50 x 64). */
+  cat(paint: number, x: number, height: number, foot = this.floor, extra = '', mood: 'calm' | 'happy' | 'scared' = 'happy'): HTMLElement {
+    return this.prop(catSitSvg(paint, mood).replace(/<\/svg>$/, `${extra}</svg>`), x, height * SITTING, height, foot);
+  }
+
+  words(title: string, at = 700): void {
+    if (title) showWords(this.scene, WORDS_Y, title, '', at, this.ms - 300, 'is-daily');
+  }
+}
+
+export interface DayScene {
+  /** The new-puzzle scene: how long it takes, and what happens. */
+  reload: readonly [ms: number, play: (board: Board) => void];
+  win: readonly [ms: number, play: (page: Page) => void];
+  /** What the finale of the win flies with. */
+  show: WinShow;
+}
+export type DailyPiece = Readonly<Record<string, DayScene>>;
+
+/** Plays a day's win on the win sheet's layer. */
+export function playDayWin(ctx: CelebrationContext, { win: [ms, play] }: DayScene, title: string, date: Date): void {
+  openScene(ctx, 'is-daily', ms, (scene, view, floor) => {
+    const page = new Page(scene, view, floor, ms, date);
+    play(page);
+    page.words(title);
+    return page.cues;
+  });
+}
+
+/* ---------- Drawings that many days use ---------- */
+
+export const headSvg = catHeadSvg;
+export const sideSvg = catSideSvg;
+
+/** A cat's paw and arm that reaches up, 40 wide and `long`; the paw is at the top. Its far end must be off the page. */
+export const reach = (fur: string, line: string, long = 120): string =>
+  svg(`0 0 40 ${long}`, `<path d="M9 ${long} V24 C9 6 31 6 31 24 V${long} Z" fill="${fur}" stroke="${line}" stroke-width="2.4"/><path d="M15 10 V20 M20 8 V19 M25 10 V20" stroke="${line}" stroke-width="1.8" stroke-linecap="round"/>`);
+
+/** Soft hills along the bottom, as wide as the page. */
+export const hills = (color: string, second: string): string =>
+  `<svg viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 C60 20 120 30 190 58 C250 82 320 20 400 44 V100 H0 Z" fill="${second}"/><path d="M0 84 C80 50 150 62 220 80 C290 96 350 66 400 74 V100 H0 Z" fill="${color}"/></svg>`;
+
+export const range = <T>(count: number, make: (index: number) => T): T[] => Array.from({ length: count }, (_, index) => make(index));

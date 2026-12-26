@@ -134,8 +134,17 @@ export const WIN_SHOWS: Record<RandomWinEffect | 'reveal' | SeasonWin, WinShow> 
 
 const isShow = (effect: string | undefined): effect is keyof typeof WIN_SHOWS => effect !== undefined && Object.hasOwn(WIN_SHOWS, effect);
 
+/** The show of the daily special in play (src/daily), which is not in the list above. */
+let dayShow: WinShow | null = null;
+export function setDayShow(show: WinShow): void {
+  dayShow = show;
+}
+/** What the win layer is marked with while a daily special plays. */
+export const DAY_WIN = 'daily';
+
 /** The show of a win. In the sea it is the sea's, in the holiday's mood. */
 export function showOf(effect: string | undefined, variant: string | undefined): WinShow {
+  if (effect === DAY_WIN && dayShow) return dayShow;
   const show = isShow(effect) ? WIN_SHOWS[effect] : WIN_SHOWS.confetti;
   const sea = variant === 'under-the-sea' || variant === 'urchin-moon' || variant === 'sea-log' || variant?.startsWith('reef-');
   if (!sea) return show;
