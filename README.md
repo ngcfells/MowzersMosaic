@@ -9,5 +9,5 @@ game code.
 
 The tracks are by Shane Ivers, <https://www.silvermansound.com>, Kevin MacLeod, <https://incompetech.com>, and Patrick de
 Arteaga, <https://patrickdearteaga.com>, under CC BY 4.0. See `music/CREDITS.txt` and `music/CC-BY-4.0.txt`. They were
-converted to AAC and renamed, and There is Romance was made 6 dB louder. The MP3 files are in the branches `music-mp3` and
+converted to AAC and renamed, and a few quiet ones were made louder (`music/CREDITS.txt` says which). The MP3 files are in the branches `music-mp3` and
 `music-mp3-seasons`.
