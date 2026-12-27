@@ -10,15 +10,14 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catCoat, catHold, catSideSvg, type ArmLook, type Spot } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
-import { glide, type Glider, glowSlowly, paintedHat, seaGlow, seaPile, standStill } from '../../ui/sea-art';
 import { BEARING, waving,
-  SITTING, WORDS_Y, crossingPlan, dressedCat, openScene, passBox, playHits, playUnderSea, roomUnder, spotBox, spotPlan, stand, svg,
-  type Random, type ScenePlan,
+  SITTING, WORDS_Y, crossingPlan, dressedCat, openScene, passBox, playHits, roomUnder, spotBox, spotPlan, stand, svg,
+  type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
 import { pumpkin } from './drawings';
-import { faced } from './fall-sea';
+import { } from './fall-sea';
 
 export type TreatVariant = ShuffleVariant<'trick-or-treat'>;
 export type TreatPlan = ScenePlan<TreatVariant>;
@@ -96,7 +95,7 @@ export function playTreats(layer: HTMLElement, plan: TreatPlan, stage: SceneStag
 
 export const HOUSE_MS = 7800;
 export const COSTUME_MS = 8000;
-const GREETING = 'Happy Halloween!';
+export const HALLOWEEN_GREETING = 'Happy Halloween!';
 
 export interface HousePlan {
   house: { x: number; width: number; height: number };
@@ -165,7 +164,7 @@ export function playHouse(ctx: CelebrationContext, random: Random = Math.random)
       animate(lamp, [{ transform: 'scale(0)' }, { transform: 'scale(1.1)', offset: 0.7 }, { transform: 'none' }], 700 + index * 160, 450, 'ease-out');
       animate(lamp.querySelector('.pumpkin-face')!, [{ opacity: 1 }, { opacity: 0.65 }, { opacity: 1 }], index * 170, 620, 'ease-in-out', 13);
     }
-    showWords(scene, WORDS_Y, GREETING, '', 2500, HOUSE_MS - 300, 'is-halloween');
+    showWords(scene, WORDS_Y, HALLOWEEN_GREETING, '', 2500, HOUSE_MS - 300, 'is-halloween');
     return [...windows.map(({ at }, index): SoundCue => ({ at, sound: index % 3 === 2 ? 'spook' : 'tok' })), { at: 500, sound: 'spook' } as SoundCue].sort((a, b) => a.at - b.at);
   });
 }
@@ -205,64 +204,7 @@ export function playCostumes(ctx: CelebrationContext, random: Random = Math.rand
       const lamp = stand(scene, 'halloween-pumpkin', ((index + 0.5) / count) * view.width, floor, small * 1.2, small, pumpkin(true));
       animate(lamp, [{ transform: 'scale(0)' }, { transform: 'scale(1.1)', offset: 0.7 }, { transform: 'none' }], 200 + index * 90, 450, 'ease-out');
     }
-    showWords(scene, WORDS_Y, GREETING, '', 1700, COSTUME_MS - 300, 'is-halloween');
+    showWords(scene, WORDS_Y, HALLOWEEN_GREETING, '', 1700, COSTUME_MS - 300, 'is-halloween');
     return Array.from({ length: 8 }, (_, index): SoundCue => ({ at: 700 + index * 820, sound: index % 3 === 0 ? 'spook' : 'tok' }));
   });
-}
-
-/**
- * The jellies that could be ghosts: a ghost with its face in the bell, a skull, and a bony one with ribs. Each has its
- * height (a share of the room), and the color of its own light.
- */
-const SPOOKS = [
-  ['jelly-ghost', 0.3, '226 214 255'],
-  ['jelly-skull', 0.24, '196 255 204'],
-  ['jelly-bone', 0.27, '232 196 255'],
-] as const;
-
-/** They rise slowly, each with the stroke of its bell: three big ones near, the others smaller and farther off. */
-function ghostJellies(scene: HTMLElement, view: Size, floor: number, room: number, random: Random): void {
-  const count = clamp(Math.round(view.width / 190), 4, 7);
-  const gliders: Glider[] = [];
-  for (let index = 0; index < count; index += 1) {
-    const [name, tall] = SPOOKS[index % SPOOKS.length]!;
-    // Spread over the width, the big ones not side by side.
-    const place = ((index * 3) % count) + 0.5 + (random() - 0.5) * 0.5;
-    gliders.push({
-      name,
-      x: view.width * clamp(place / count, 0.1, 0.9),
-      y: floor - room * lerp(0.46, 0.78, random()),
-      size: clamp(room * tall, 60, 230) * (index < 3 ? 1 : 0.6),
-      dx: (random() - 0.5) * 50,
-      dy: -room * lerp(0.08, 0.17, random()),
-      pulse: 1750 + (index % 3) * 240 + random() * 200,
-      at: 250 + index * 220,
-      style: 'position:relative',
-    });
-  }
-  for (const [index, box] of glide(scene, gliders).entries()) {
-    // Its light lies round the bell, behind the picture.
-    box.insertAdjacentHTML('afterbegin', seaGlow(SPOOKS[index % SPOOKS.length]![2], 'left:-28%;top:-14%;width:156%;height:66%', 0.42));
-    glowSlowly(box, 3000 + index * 260);
-  }
-}
-
-export function playHalloweenSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    greeting: GREETING,
-    words: 'is-halloween',
-    hat: paintedHat('hat-witch'),
-    // The pumpkins of the sea, here with the faces that holes and hollows make, and sea light in them.
-    more: ({ scene, view, floor, room }) => {
-      const piles = standStill(scene, view, floor, room, [
-        seaPile([{ name: 'sea-pillar', scale: 0.66 }, faced('pumpkin-sponge', 0.92)], 0.1, 0.46),
-        seaPile([faced('pumpkin-brain'), faced('pumpkin-urchin', 0.66)], 0.37, 0.36),
-        seaPile([{ name: 'pumpkin-cups', scale: 0.92 }, faced('pumpkin-sponge', 0.66)], 0.65, 0.38),
-        seaPile([{ name: 'sea-pillar', scale: 0.86 }, faced('pumpkin-urchin', 0.95)], 0.9, 0.5),
-      ]);
-      for (const pile of piles) glowSlowly(pile);
-      ghostJellies(scene, view, floor, room, random);
-    },
-    sounds: [{ at: 1300, sound: 'spook' }, { at: 3600, sound: 'spook' }],
-  }, random);
 }

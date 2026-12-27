@@ -10,10 +10,9 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catArm, catCoat, catHeadSvg, catHold, sitShoulder } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
-import { hangLanterns, paintedHat, seaPile, standStill } from '../../ui/sea-art';
 import {
-  BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotBox, spotPlan, stand, svg,
-  march, type Random, type ScenePlan,
+  BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, openScene, passBox, playHits, riseUp, roomUnder, spotBox, spotPlan, stand, svg,
+  march, type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -22,7 +21,7 @@ import { VEST, coatOf, crewCap, wave, type Outfit } from './caps';
 export type WorkVariant = ShuffleVariant<'at-work'>;
 export type WorkPlan = ScenePlan<WorkVariant>;
 
-const GREETING = 'Happy Labor Day!';
+export const LABOR_GREETING = 'Happy Labor Day!';
 const INK = '#1c222b';
 
 /** What the trades wear on their heads, for the sitting cat of 50 x 64. */
@@ -149,7 +148,7 @@ export function playTrades(ctx: CelebrationContext, random: Random = Math.random
       riseUp(cat, crew[index]!.at, 560, HAT_OVER);
       animate(cat.firstElementChild!, [{ transform: 'none' }, { transform: `translateY(-5%) rotate(${index % 2 ? 2.5 : -2.5}deg)` }, { transform: 'none' }], 3200 + index * 120, 760, 'ease-in-out', 6);
     }
-    showWords(scene, WORDS_Y, GREETING, 'Thank you for all you do', 2900, TRADES_MS - 200, 'is-labor');
+    showWords(scene, WORDS_Y, LABOR_GREETING, 'Thank you for all you do', 2900, TRADES_MS - 200, 'is-labor');
     return [...crew.map(({ at }, index): SoundCue => ({ at, sound: index % 2 ? 'hop' : 'clank' })), { at: 2900, sound: 'horn' }];
   });
 }
@@ -214,25 +213,7 @@ export function playLake(ctx: CelebrationContext, random: Random = Math.random):
       riseUp(cat, at, 600);
       animate(cat.firstElementChild!, [{ transform: 'rotate(-1.6deg)' }, { transform: 'rotate(1.6deg)' }, { transform: 'rotate(-1.6deg)' }], 1300, 2100 + index * 110, 'ease-in-out', 4);
     }
-    showWords(scene, WORDS_Y, GREETING, 'Time to put your paws up', 2300, LAKE_MS - 200, 'is-labor');
+    showWords(scene, WORDS_Y, LABOR_GREETING, 'Time to put your paws up', 2300, LAKE_MS - 200, 'is-labor');
     return [{ at: 300, sound: 'gust' }, { at: 2300, sound: 'pluck' }, { at: 2800, sound: 'pluck' }, { at: 4600, sound: 'gust' }];
   });
-}
-
-/* ---------- Under the sea ---------- */
-
-export function playLaborSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    greeting: GREETING,
-    line: 'Thank you for all you do',
-    words: 'is-labor',
-    // The painted cap in the yellow of a hard hat.
-    hat: `<div style="position:absolute;inset:0;filter:hue-rotate(48deg) brightness(1.7)">${paintedHat('hat-cap')}</div>`,
-    // The sea folk build towers of stone and shell.
-    more: ({ scene, view, floor, room }) => {
-      hangLanterns(scene, view, floor, room, ([[0.3, 0.68], [0.7, 0.68]] as const).map(([at, up]) => ({ name: 'jelly-lantern' as const, at, up, height: 0.19, light: '255 206 110' })));
-      standStill(scene, view, floor, room, [seaPile([{ name: 'sea-pillar' }, { name: 'shell-open', scale: 0.7 }], 0.12, 0.56), seaPile([{ name: 'sea-pillar', scale: 0.8 }, { name: 'sand-dollar', scale: 0.8 }], 0.9, 0.46)]);
-    },
-    sounds: [{ at: 1500, sound: 'clank' }, { at: 2300, sound: 'clank' }],
-  }, random);
 }

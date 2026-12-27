@@ -11,10 +11,9 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catSitSvg } from '../../ui/pets';
 import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
-import { hangLanterns, seaDrift } from '../../ui/sea-art';
 import {
-  SITTING, SKY_MS, crossingPlan, lanternSky, openScene, passBox, playHits, playRiver, playUnderSea, riseUp, roomUnder, skyLantern, spotPlan, stand, svg,
-  type Random, type ScenePlan,
+  SITTING, SKY_MS, crossingPlan, lanternSky, openScene, passBox, playHits, playRiver, riseUp, roomUnder, skyLantern, spotPlan, stand, svg,
+  type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -70,7 +69,6 @@ export function playKrathongs(layer: HTMLElement, plan: KrathongPlan, stage: Sce
 }
 
 /* ---------- The wins ---------- */
-
 
 export function playKrathongRiver(ctx: CelebrationContext, random: Random = Math.random): void {
   playRiver(ctx, {
@@ -164,23 +162,4 @@ export function playPeng(ctx: CelebrationContext, random: Random = Math.random):
     for (const [index, { x, width, height }] of roofs.entries()) riseUp(stand(scene, 'peng-house', x, floor, width, height, HOUSE), 60 + (index % 2) * 90, 420);
     return [500, 1400, 2300, 3200, 4100].map((at): SoundCue => ({ at, sound: 'candle' }));
   });
-}
-
-/** The blossom jelly is painted pink; white, violet and rose come from it, as the lotus of the baskets had them. */
-const BLOSSOM_TINTS = ['', 'filter:saturate(0.25) brightness(1.18)', 'filter:hue-rotate(-52deg)', 'filter:hue-rotate(14deg) saturate(1.1)'] as const;
-
-export function playKrathongSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  // Where the baskets floated, jellies like lotus blossoms glow near the surface, above the sea folk: they lie bell down
-  // with their frilled arms up. Where the petals fell, small jellies drift in the petals' colors.
-  playUnderSea(ctx, {
-    more: ({ scene, view, floor, room }) => {
-      hangLanterns(scene, view, floor, room, [0.1, 0.3, 0.5, 0.7, 0.9].map((at, index) => ({ name: 'jelly-blossom', at, up: 0.74 - (index % 2) * 0.05, height: 0.18, light: '255 226 150', style: BLOSSOM_TINTS[index % BLOSSOM_TINTS.length]! })), 0.015);
-      seaDrift(scene, view, floor, room, random, [
-        { name: 'jelly-gold', pulse: 2100, style: 'filter:hue-rotate(-64deg) saturate(1.1)' },
-        { name: 'jelly-gold', pulse: 2400, style: 'filter:saturate(0.15) brightness(1.35)' },
-        { name: 'jelly-gold', pulse: 1900 },
-      ], { count: 11, size: [0.04, 0.065], band: [0.3, 0.7], sink: [-0.03, 0.05] });
-    },
-    sounds: [1500, 2500, 3500].map((at) => ({ at, sound: 'candle' as const })),
-  }, random);
 }

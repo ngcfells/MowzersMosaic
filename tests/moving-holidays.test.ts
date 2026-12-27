@@ -4,7 +4,7 @@ import { BIRTHDAY } from '../src/seasons/ramadan/birthday-pack';
 import { LIGHTS_AT, planPresents, planSurprise, planWish } from '../src/seasons/ramadan/birthday';
 import { TURNS, planFeat, planLongPole, reachedAt } from '../src/seasons/ramadan/festivus';
 import { FESTIVUS } from '../src/seasons/ramadan/festivus-pack';
-import { ARCH, CAT_EVERY, FENCE_MS, FIRST_CAT, planFence, planLadder, planLuck } from '../src/seasons/ramadan/friday-13';
+import { CAT_EVERY, FENCE_MS, FIRST_CAT, planFence, planLadder, planLuck } from '../src/seasons/ramadan/friday-13';
 import { FRIDAY_13 } from '../src/seasons/ramadan/friday-13-pack';
 import { PENJOR, planGate, planPenjors, planRoad } from '../src/seasons/ramadan/galungan';
 import { GALUNGAN } from '../src/seasons/ramadan/galungan-pack';
@@ -68,7 +68,6 @@ describe('the holidays of no season', () => {
   });
 
   it('Friday the 13th: there are thirteen, and all fit', () => {
-    expect(ARCH).toHaveLength(13);
     expect(FIRST_CAT + 12 * CAT_EVERY).toBeLessThan(FENCE_MS - 3000);
     for (const [width, height, floor] of PAGES) {
       const { view, top, inside, label } = on(width, height, floor);

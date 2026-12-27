@@ -10,9 +10,8 @@ import { tuneCue, type SoundCue, type TuneName, type VoiceCue } from '../audio/e
 import { clamp, lerp } from '../math';
 import type { CelebrationContext } from './celebrations';
 import { claimNearest } from './flight';
-import { cheerPaths, placeFolk, seaOverView, type SeaActor, type SeaFolk } from './reef';
 import { catArm, catHold, catSitSvg, sitShoulder, type ArmLook, type FaceCoat, type SitPose } from './pets';
-import { animate, fixedBox, knockTile, showWords, suckTile, tileCopy, whenSheetOpens, type SceneStage } from './scenes';
+import { animate, fixedBox, knockTile, suckTile, tileCopy, whenSheetOpens, type SceneStage } from './scenes';
 import type { Size } from './sweep';
 import { FINALE_LEAD, FINALE_MS, jumpCats, playFinale, showOf } from './win-show';
 
@@ -564,56 +563,6 @@ export interface SeaProp {
   /** Added once it is there: a flame, a spin. */
   live?: (element: HTMLElement) => void;
 }
-
-/** What makes the sea a holiday's: what its folk wear, what is on the sea floor and what drifts by. */
-export interface SeaLook {
-  /** None for a holiday of a faith: who knows it sees it, and nobody else is greeted with it (owner, 2026-12-23). */
-  greeting?: string;
-  /** A second line under it. */
-  line?: string;
-  /** The class of the words' colors. */
-  words?: string;
-  /** What the sea folk have on their heads, 60 x 52 with the brim at (30, 40). None where a hat would be a joke. */
-  hat?: string;
-  cast?: readonly SeaFolk[];
-  props?: readonly SeaProp[];
-  drift?: { count: number; size: readonly [number, number]; up?: boolean; make: (index: number) => { className: string; html?: string; color?: string } };
-  sounds?: readonly SoundCue[];
-  /** Anything more, once the cast is there. */
-  more?: (sea: { scene: HTMLElement; view: Size; floor: number; room: number; cast: readonly SeaActor[] }) => void;
-}
-
-/** The sea fills the page down to the win sheet, and the sea folk keep the holiday there: two crabs and a snail cat. */
-export function playUnderSea(ctx: CelebrationContext, look: SeaLook, random: Random = Math.random): void {
-  openScene(ctx, 'is-under-sea', SEA_MS, (scene, view, floor) => {
-    const sea = { width: view.width, height: floor - 2 };
-    const room = roomUnder(floor);
-    seaOverView(scene, sea, SEA_MS, random, false);
-    for (const [index, prop] of (look.props ?? []).entries()) {
-      // A narrow page has small ones, so that the folk are not hidden.
-      const height = Math.min(prop.height * room, (view.width * 0.34) / prop.wide, 320);
-      const foot = prop.up === undefined ? floor : floor - prop.up * room;
-      const element = stand(scene, `sea-prop ${prop.className ?? ''}`, view.width * prop.at, foot, height * prop.wide, height, prop.html);
-      animate(element, [{ opacity: 0, transform: 'scale(0.4)' }, { opacity: 1, transform: 'scale(1.05)', offset: 0.7 }, { opacity: 1, transform: 'none' }], 350 + index * 180, 700, 'ease-out');
-      animate(element, [{ rotate: '-2.5deg' }, { rotate: '2.5deg' }, { rotate: '-2.5deg' }], 0, 2200 + index * 230, 'ease-in-out', 4);
-      prop.live?.(element);
-    }
-    if (look.drift) {
-      const { count, size, up, make } = look.drift;
-      // In water everything takes its time.
-      fall(scene, floor, random, { count: clamp(Math.round((count * view.width) / 700), Math.ceil(count * 0.5), count * 2), size, from: 500, to: 3600, ms: 3400, up: up ?? false, drift: 40, turn: 200 }, make);
-    }
-    const cast = cheerPaths(look.cast ?? ['grumpy', 'snail', 'pearl'], sea, random, SEA_MS, look.hat !== undefined);
-    for (const actor of cast) {
-      const hat = placeFolk(scene, actor, SEA_MS).querySelector('.reef-hat');
-      if (hat && look.hat) hat.innerHTML = look.hat;
-    }
-    look.more?.({ scene, view, floor, room, cast });
-    if (look.greeting) showWords(scene, WORDS_Y, look.greeting, look.line ?? '', 2000, SEA_MS - 300, look.words);
-    return [{ at: 0, sound: 'splash' } as SoundCue, { at: 700, sound: 'bubble' } as SoundCue, { at: 4300, sound: 'bubble' } as SoundCue, ...(look.sounds ?? [])].sort((a, b) => a.at - b.at);
-  });
-}
-
 
 /* ---------- Lights on a river and in the sky, which holidays of several seasons have ---------- */
 

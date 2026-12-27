@@ -12,10 +12,9 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catCoat, catHold } from '../../ui/pets';
 import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
-import { hangLanterns, seaGrowth, seaPile, standStill } from '../../ui/sea-art';
 import {
-  BEARING, SITTING, crossingPlan, dressedCat, march, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotBox, spotPlan, stand, svg,
-  type Random, type ScenePlan,
+  BEARING, SITTING, crossingPlan, dressedCat, march, openScene, passBox, playHits, riseUp, roomUnder, spotBox, spotPlan, stand, svg,
+  type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -196,18 +195,4 @@ export function playTents(ctx: CelebrationContext, random: Random = Math.random)
     for (const [index, { x, height }] of cats.entries()) riseUp(stand(scene, 'adha-cat', x, floor, height * SITTING, height, dressedCat(paint + index, '', 'calm')), 300 + index * 190, 900);
     return [1300, 2300, 3300, 4300].map((at): SoundCue => ({ at, sound: 'candle' })).concat([{ at: 5600, sound: 'pluck' }, { at: 6500, sound: 'pluck' }]);
   });
-}
-
-/* ---------- Under the sea ---------- */
-
-export function playAdhaSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    props: [seaGrowth('sea-lily', 0.28, 0.5, 0, 'filter:hue-rotate(120deg) saturate(0.8)'), seaGrowth('sea-lily', 0.72, 0.5, 1, 'filter:hue-rotate(120deg) saturate(0.8)')],
-    more: ({ scene, view, floor, room }) => {
-      hangLanterns(scene, view, floor, room, [0.18, 0.39, 0.61, 0.82].map((at, index) => ({ name: 'jelly-lantern' as const, at, up: 0.6 + (index % 3 ? 0.06 : 0), height: 0.2, light: index % 2 ? '180 240 225' : '255 220 140', style: index % 2 ? 'filter:hue-rotate(140deg) brightness(1.1);' : 'filter:hue-rotate(28deg) brightness(1.1);' })));
-      // Tables of coral, laid with shells: food for all who come.
-      standStill(scene, view, floor, room, [seaPile([{ name: 'table-coral' }, { name: 'shell-bowl', scale: 0.42 }], 0.1, 0.42), seaPile([{ name: 'table-coral' }, { name: 'sand-dollar', scale: 0.7 }], 0.9, 0.42)]);
-    },
-    sounds: [1500, 2900, 4300].map((at) => ({ at, sound: 'candle' as const })),
-  }, random);
 }

@@ -9,15 +9,14 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catHeadSvg, catSideSvg } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
-import { seaPile, standStill } from '../../ui/sea-art';
 import {
-  SITTING, WORDS_Y, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, stand, svg, swing, trot,
-  type Random, type ScenePlan,
+  SITTING, WORDS_Y, crossingPlan, dressedCat, fall, openScene, passBox, playHits, riseUp, roomUnder, stand, svg, swing, trot,
+  type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
 import { pumpkin } from './drawings';
-import { driftFallSea } from './fall-sea';
+import { } from './fall-sea';
 
 export type ClearingVariant = ShuffleVariant<'clearing'>;
 export type ClearingPlan = ScenePlan<ClearingVariant>;
@@ -75,7 +74,7 @@ export function playClearing(layer: HTMLElement, plan: ClearingPlan, stage: Scen
 
 export const TABLE_MS = 7800;
 export const BALLOONS_MS = 8200;
-const GREETING = 'Happy Thanksgiving!';
+export const THANKS_GREETING = 'Happy Thanksgiving!';
 
 export interface TablePlan {
   table: { width: number; height: number };
@@ -131,7 +130,7 @@ export function playTable(ctx: CelebrationContext, random: Random = Math.random)
       sounds.push({ at: at + 330, sound: 'thud' });
     }
     const served = plan.dishes.at(-1)!.at;
-    showWords(scene, WORDS_Y, GREETING, '', served + 300, TABLE_MS - 300, 'is-thanks');
+    showWords(scene, WORDS_Y, THANKS_GREETING, '', served + 300, TABLE_MS - 300, 'is-thanks');
     return [...sounds.sort((a, b) => a.at - b.at), { at: served + 700, voice: 'meow', rate: 1, level: 0.5 }];
   });
 }
@@ -188,30 +187,10 @@ export function playBalloons(ctx: CelebrationContext, random: Random = Math.rand
       }
     }
     fall(scene, floor, random, { count: clamp(Math.round(view.width / 24), 16, 50), size: [5, 9], from: 600, to: 4700, ms: 2900 }, (index) => ({ className: 'parade-paper', color: ['#e08a2c', '#a83c2c', '#fff3d6', '#5d8a3a'][index % 4]! }));
-    showWords(scene, WORDS_Y, GREETING, '', 1700, BALLOONS_MS - 300, 'is-thanks');
+    showWords(scene, WORDS_Y, THANKS_GREETING, '', 1700, BALLOONS_MS - 300, 'is-thanks');
     return Array.from({ length: 12 }, (_, beat): SoundCue => ({ at: 600 + beat * 520, sound: beat % 4 === 1 ? 'horn' : 'snare' }));
   });
 }
 
 /** A cook's hat, 60 x 52, for the sea folk. */
-const COOK_HAT = svg('0 0 60 52', '<path d="M12 30 C-2 26 0 6 16 8 C20 -4 40 -4 44 8 C60 6 62 26 48 30 L47 44 H13 Z" fill="#ffffff" stroke="#8f98a8" stroke-width="2" stroke-linejoin="round"/><path d="M13 36 H47 M22 30 V20 M30 30 V18 M38 30 V20" fill="none" stroke="#c3cad6" stroke-width="2" stroke-linecap="round"/>');
-
-export function playThanksSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    greeting: GREETING,
-    words: 'is-thanks',
-    hat: COOK_HAT,
-    // A table of the sea. The pie is a sea biscuit on a table coral, the bowl an empty shell heaped with sea grapes, round
-    // sponges and weed: nothing on it is an animal. Both stand on stones, so that they show over the heads of the sea folk.
-    more: ({ scene, view, floor, room }) => {
-      standStill(scene, view, floor, room, [
-        seaPile([{ name: 'pumpkin-cups' }, { name: 'pumpkin-urchin', scale: 0.72 }, { name: 'pumpkin-anemone', scale: 0.44 }], 0.08, 0.42),
-        seaPile([{ name: 'sea-pillar', scale: 0.62 }, { name: 'table-coral' }, { name: 'biscuit-pie', scale: 0.8 }], 0.34, 0.5),
-        seaPile([{ name: 'sea-pillar', scale: 0.8 }, { name: 'shell-bowl' }], 0.68, 0.5),
-        seaPile([{ name: 'pumpkin-brain' }, { name: 'pumpkin-sponge', scale: 0.64 }], 0.93, 0.38),
-      ]);
-      driftFallSea(scene, view, floor, room, random, 1);
-    },
-    sounds: [{ at: 1900, sound: 'thud' }, { at: 3300, sound: 'thud' }],
-  }, random);
-}
+export const COOK_HAT = svg('0 0 60 52', '<path d="M12 30 C-2 26 0 6 16 8 C20 -4 40 -4 44 8 C60 6 62 26 48 30 L47 44 H13 Z" fill="#ffffff" stroke="#8f98a8" stroke-width="2" stroke-linejoin="round"/><path d="M13 36 H47 M22 30 V20 M30 30 V18 M38 30 V20" fill="none" stroke="#c3cad6" stroke-width="2" stroke-linecap="round"/>');

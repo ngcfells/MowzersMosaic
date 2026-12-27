@@ -13,11 +13,10 @@ import { clamp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catCoat, catHeadSvg, catHold, type FaceCoat, type Reach } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
-import { seaDrift, seaGrowth, seaThing } from '../../ui/sea-art';
 import {
-  GOING_MS, MOST_TILES, PLAN_MS, SITTING, WORDS_Y, boardOf, byTime, dressedCat, openScene, playHits, playUnderSea, riseUp, roomUnder, spotBox, spotPlan, stand,
+  GOING_MS, MOST_TILES, PLAN_MS, SITTING, WORDS_Y, boardOf, byTime, dressedCat, openScene, playHits, riseUp, roomUnder, spotBox, spotPlan, stand,
   svg, waving,
-  type Hit, type Random, type ScenePlan,
+  type Hit, type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -25,7 +24,7 @@ import type { ShuffleVariant } from '../../ui/variants';
 export type LongPoleVariant = ShuffleVariant<'long-pole'>;
 
 const LINE = '#2c3038';
-const GREETING = 'Happy Festivus!';
+export const FESTIVUS_GREETING = 'Happy Festivus!';
 /** Bare metal, with its light across it. */
 const metal = (way: string): string => `linear-gradient(${way}, #8c959f, #f6fafc 36%, #aeb8c2 70%, #77818c)`;
 
@@ -310,7 +309,7 @@ export function playFeat(ctx: CelebrationContext, random: Random = Math.random):
       { at: LIFT_AT + LIFT_MS, transform: 'none', opacity: 1 }, { at: FEAT_MS, transform: 'none', opacity: 1 },
     ]);
 
-    showWords(scene, WORDS_Y, GREETING, '', LIFT_AT + 400, FEAT_MS - 300, 'is-festivus');
+    showWords(scene, WORDS_Y, FESTIVUS_GREETING, '', LIFT_AT + 400, FEAT_MS - 300, 'is-festivus');
     return [
       { at: FIRST_AT + 700, voice: 'meow3', rate: 0.7, level: 0.5 }, { at: FIRST_AT + 1300, sound: 'clank' }, { at: FIRST_AT + 2150, sound: 'thud' },
       { at: SECOND_AT + 600, voice: 'meow4', rate: 0.65, level: 0.5 }, { at: SECOND_AT + 1200, sound: 'clank' }, { at: SECOND_AT + 1950, sound: 'thud' },
@@ -319,17 +318,5 @@ export function playFeat(ctx: CelebrationContext, random: Random = Math.random):
   });
 }
 
-/* ---------- Under the sea ---------- */
-
-export function playFestivusSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    greeting: GREETING,
-    words: 'is-festivus',
-    hat: `<path d="M8 33 C20 25 40 25 52 33 L52 45 C40 37 20 37 8 45 Z" fill="${BANDS[0]}" stroke="${LINE}" stroke-width="2.400" stroke-linejoin="round"/><path d="M9 39 C20 31 40 31 51 39" fill="none" stroke="#ffffff" stroke-width="2.600"/>`,
-    props: [seaGrowth('sea-fan', 0.12, 0.32, 0), seaThing('sea-pillar', 0.5, 0.62), seaGrowth('seagrass-tuft', 0.88, 0.36, 1)],
-    more: ({ scene, view, floor, room }) => {
-      seaDrift(scene, view, floor, room, random, [{ name: 'sand-dollar' }, { name: 'plankton-star' }], { count: 10, size: [0.05, 0.08], band: [0.5, 0.92], turn: 40 });
-    },
-    sounds: [{ at: 1700, sound: 'clank' }, { at: 3100, sound: 'jingle' }],
-  }, random);
-}
+/** The band about the head for the feats of strength under the sea, 60 x 52. */
+export const HEADBAND = `<svg viewBox="0 0 60 52" style="display:block;width:100%;height:100%;overflow:visible" aria-hidden="true"><path d="M8 33 C20 25 40 25 52 33 L52 45 C40 37 20 37 8 45 Z" fill="${BANDS[0]}" stroke="${LINE}" stroke-width="2.400" stroke-linejoin="round"/><path d="M9 39 C20 31 40 31 51 39" fill="none" stroke="#ffffff" stroke-width="2.600"/></svg>`;

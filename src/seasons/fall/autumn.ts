@@ -9,15 +9,14 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catArm, catCoat, catGrip, sitShoulder, type Spot } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
-import { seaPile, standStill } from '../../ui/sea-art';
 import {
-  SITTING, WORDS_Y, crossingPlan, dressedCat, fall, march, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, stand, svg, swing,
-  type Random, type ScenePlan,
+  SITTING, WORDS_Y, crossingPlan, dressedCat, fall, march, openScene, passBox, playHits, riseUp, roomUnder, stand, svg, swing,
+  type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
 import { leaf, pumpkin } from './drawings';
-import { driftFallSea } from './fall-sea';
+import { } from './fall-sea';
 
 export type LeafVariant = ShuffleVariant<'leaf-pile'>;
 export type LeafPlan = ScenePlan<LeafVariant>;
@@ -108,7 +107,7 @@ export function playLeaves(layer: HTMLElement, plan: LeafPlan, stage: SceneStage
 
 export const HARVEST_MS = 7800;
 export const HEDGEHOG_MS = 7800;
-const GREETING = 'Happy fall!';
+export const FALL_GREETING = 'Happy fall!';
 
 export interface HarvestPlan {
   moon: { x: number; y: number; size: number };
@@ -154,7 +153,7 @@ export function playHarvest(ctx: CelebrationContext, random: Random = Math.rando
     riseUp(sitter, 900);
     animate(sitter, [{ rotate: '0deg' }, { rotate: '4deg' }, { rotate: '0deg' }], 1900, 2100, 'ease-in-out', 3);
     fall(scene, floor, random, { count: clamp(Math.round(view.width / 40), 9, 30), size: [12, 22], from: 900, to: 4300, ms: 3100, drift: 110 }, (index) => ({ className: 'fall-leaf', html: leaf(index) }));
-    showWords(scene, WORDS_Y, GREETING, '', 2300, HARVEST_MS - 300, 'is-fall');
+    showWords(scene, WORDS_Y, FALL_GREETING, '', 2300, HARVEST_MS - 300, 'is-fall');
     return [{ at: 700, sound: 'gust' }, { at: 2700, sound: 'honk' }, { at: 3700, sound: 'honk' }, { at: 5000, sound: 'gust' }];
   });
 }
@@ -199,29 +198,10 @@ export function playHedgehogs(ctx: CelebrationContext, random: Random = Math.ran
       piece.style.rotate = `${(random() * 360).toFixed(0)}deg`;
     }
     fall(scene, floor, random, { count: plan.leaves, size: [14, 26], from: 200, to: 4300, ms: 3000, drift: 120 }, (index) => ({ className: 'fall-leaf', html: leaf(index) }));
-    showWords(scene, WORDS_Y, GREETING, '', 1700, HEDGEHOG_MS - 300, 'is-fall');
+    showWords(scene, WORDS_Y, FALL_GREETING, '', 1700, HEDGEHOG_MS - 300, 'is-fall');
     return [300, 1500, 2700, 3900, 5100].map((at, index): SoundCue => ({ at, sound: index % 2 === 0 ? 'gust' : 'scuttle' }));
   });
 }
 
 /** A knitted hat with a bobble, 60 x 52, for the sea folk. */
-const BOBBLE_HAT = svg('0 0 60 52', '<g stroke="#6b1f14" stroke-width="2" stroke-linejoin="round"><path d="M9 38 C9 14 51 14 51 38 Z" fill="#e08a2c"/><path d="M6 34 H54 V44 H6 Z" fill="#c8502e"/><circle cx="30" cy="13" r="7" fill="#f3d9a4"/></g><path d="M15 29 L20 24 L25 29 L30 24 L35 29 L40 24 L45 29" fill="none" stroke="#fff0cf" stroke-width="2.4" stroke-linejoin="round"/><path d="M13 36 V42 M21 36 V42 M29 36 V42 M37 36 V42 M45 36 V42" stroke="#8a2f18" stroke-width="2"/>');
-
-export function playFallSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    greeting: GREETING,
-    words: 'is-fall',
-    hat: BOBBLE_HAT,
-    // Pumpkins of the sea, piled as they are at a door in fall, and weed in fall colors in place of the leaves.
-    more: ({ scene, view, floor, room }) => {
-      standStill(scene, view, floor, room, [
-        seaPile([{ name: 'pumpkin-brain' }, { name: 'pumpkin-sponge', scale: 0.72 }, { name: 'pumpkin-urchin', scale: 0.58 }], 0.11, 0.5),
-        seaPile([{ name: 'sea-pillar', scale: 0.75 }, { name: 'pumpkin-anemone', scale: 0.85 }], 0.37, 0.42),
-        seaPile([{ name: 'sea-pillar', scale: 0.5 }, { name: 'pumpkin-sponge', scale: 0.8 }], 0.66, 0.36),
-        seaPile([{ name: 'pumpkin-cups', scale: 1.05 }, { name: 'pumpkin-brain', scale: 0.62 }, { name: 'pumpkin-urchin', scale: 0.5 }], 0.9, 0.46),
-      ]);
-      driftFallSea(scene, view, floor, room, random);
-    },
-    sounds: [{ at: 1500, sound: 'gust' }, { at: 4000, sound: 'gust' }],
-  }, random);
-}
+export const BOBBLE_HAT = svg('0 0 60 52', '<g stroke="#6b1f14" stroke-width="2" stroke-linejoin="round"><path d="M9 38 C9 14 51 14 51 38 Z" fill="#e08a2c"/><path d="M6 34 H54 V44 H6 Z" fill="#c8502e"/><circle cx="30" cy="13" r="7" fill="#f3d9a4"/></g><path d="M15 29 L20 24 L25 29 L30 24 L35 29 L40 24 L45 29" fill="none" stroke="#fff0cf" stroke-width="2.4" stroke-linejoin="round"/><path d="M13 36 V42 M21 36 V42 M29 36 V42 M37 36 V42 M45 36 V42" stroke="#8a2f18" stroke-width="2"/>');

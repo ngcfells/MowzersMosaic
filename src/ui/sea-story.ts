@@ -166,10 +166,9 @@ export class Sea {
     return standStill(this.scene, this.view, this.floor, this.room, props);
   }
 
-  /** Ground that is not flat: `height` gives its height (a share of the room) for each share of the width. */
-  land(height: (share: number) => number, fill: string, edge: string, z = 4): void {
+  /** Ground that is not flat: `height` gives its height (a share of the room) for each share of the width. Sharp edges need more `steps`. */
+  land(height: (share: number) => number, fill: string, edge: string, z = 4, steps = 60): void {
     const tall = this.room;
-    const steps = 60;
     const line = Array.from({ length: steps + 1 }, (_, step) => `${((step / steps) * this.width).toFixed(1)} ${(tall * (1 - height(step / steps))).toFixed(1)}`).join(' L');
     const box = fixedBox('season-prop sea-prop', this.width / 2, this.floor - tall / 2, this.width, tall);
     box.style.zIndex = String(z);
@@ -205,6 +204,14 @@ export class Sea {
       const wide = size * lerp(0.16, 0.42, this.random());
       this.add(`<i style="position:absolute;inset:0;border-radius:50%;background:${color}"></i>`, wide, wide, 'middle', 7)
         .go([at - 1, { x, y, s: 0.4, o: 0 }], [at, { o: 0.9 }, 'ease-out'], [at + 800, { x: x + Math.cos(angle) * far, y: y + Math.sin(angle) * far, s: 1.3, o: 0 }]);
+    }
+  }
+
+  /** Takes the weed and coral of the sea floor away between two shares of the width: a road, a stage. */
+  clear(from: number, to: number): void {
+    for (const plant of this.scene.querySelectorAll<HTMLElement>('.reef-weed, .reef-coral')) {
+      const middle = (parseFloat(plant.style.left) + parseFloat(plant.style.width) / 2) / this.width;
+      if (middle > from && middle < to) plant.remove();
     }
   }
 

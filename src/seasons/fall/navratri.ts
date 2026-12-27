@@ -11,10 +11,9 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catArm, catCoat, catGrip, sitShoulder } from '../../ui/pets';
 import { animate, fixedBox, lightFlame, type SceneStage } from '../../ui/scenes';
-import { hangLanterns, seaGrowth } from '../../ui/sea-art';
 import {
-  BEARING, SITTING, crossingPlan, dressedCat, lineUp, march, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotBox, spotPlan, stand, svg,
-  type Random, type ScenePlan,
+  BEARING, SITTING, crossingPlan, dressedCat, lineUp, march, openScene, passBox, playHits, riseUp, roomUnder, spotBox, spotPlan, stand, svg,
+  type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -241,22 +240,4 @@ export function playDolls(ctx: CelebrationContext, random: Random = Math.random)
     }
     return lamps.map(({ at }): SoundCue => ({ at, sound: 'candle' })).concat([{ at: 6700, sound: 'pluck' }, { at: 7300, sound: 'pluck' }]);
   });
-}
-
-/* ---------- Under the sea ---------- */
-
-export function playNavratriSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    props: [seaGrowth('rose-anemone', 0.1, 0.5, 0), seaGrowth('sea-lily', 0.3, 0.46, 1, 'filter:hue-rotate(-20deg) saturate(1.3)'), seaGrowth('sea-lily', 0.7, 0.46, 2, 'filter:hue-rotate(40deg) saturate(1.3)'), seaGrowth('rose-anemone', 0.9, 0.5, 3, 'filter:hue-rotate(60deg)')],
-    more: ({ scene, view, floor, room }) => {
-      // Nine lantern jellies, one for each night, in a bow over the sea floor.
-      const turns = [30, 100, 180, 14, 0, -18, 210, -34, 270];
-      const lights = ['255 206 90', '150 240 150', '200 210 230', '255 170 90', '255 245 230', '255 130 130', '130 170 255', '255 160 200', '210 150 255'];
-      hangLanterns(scene, view, floor, room, turns.map((turn, index) => ({
-        name: 'jelly-lantern' as const, at: 0.08 + index * 0.105, up: 0.5 + Math.sin((index / 8) * Math.PI) * 0.16, height: 0.17, light: lights[index]!,
-        style: index === 2 ? 'filter:saturate(0.15) brightness(1.1);' : index === 4 ? 'filter:saturate(0.2) brightness(1.6);' : `filter:hue-rotate(${turn}deg) brightness(1.1);`,
-      })));
-    },
-    sounds: Array.from({ length: 9 }, (_, index) => ({ at: 1100 + index * 420, sound: 'candle' as const })),
-  }, random);
 }

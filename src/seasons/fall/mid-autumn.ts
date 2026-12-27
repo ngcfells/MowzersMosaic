@@ -10,10 +10,9 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catSideSvg, catSitSvg } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
-import { hangLanterns, seaDrift, type Lantern } from '../../ui/sea-art';
 import {
-  SITTING, WORDS_Y, crossingPlan, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, stand, svg, trot,
-  type Random, type ScenePlan,
+  SITTING, WORDS_Y, crossingPlan, openScene, passBox, playHits, riseUp, roomUnder, stand, svg, trot,
+  type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -70,7 +69,7 @@ export function playRabbits(layer: HTMLElement, plan: RabbitPlan, stage: SceneSt
 
 export const WALK_MS = 8600;
 export const TEA_MS = 8000;
-const GREETING = 'Happy Mid-Autumn Festival!';
+export const MOON_GREETING = 'Happy Mid-Autumn Festival!';
 
 export interface WalkPlan {
   moon: { x: number; y: number; size: number };
@@ -118,7 +117,7 @@ export function playWalk(ctx: CelebrationContext, random: Random = Math.random):
       const lamp = walker.querySelector('.rabbit-lamp');
       if (lamp) animate(lamp, [{ rotate: '-10deg' }, { rotate: '10deg' }, { rotate: '-10deg' }], start, 900 + index * 70, 'ease-in-out', 9);
     }
-    showWords(scene, WORDS_Y, GREETING, '', 2300, WALK_MS - 300, 'is-mid-autumn-words');
+    showWords(scene, WORDS_Y, MOON_GREETING, '', 2300, WALK_MS - 300, 'is-mid-autumn-words');
     return [1500, 2400, 3300, 4200, 5100].map((at, index): SoundCue => ({ at, sound: index % 2 ? 'hop' : 'pluck' }));
   });
 }
@@ -174,33 +173,7 @@ export function playTea(ctx: CelebrationContext, random: Random = Math.random): 
       animate(thing, [{ opacity: 0, transform: 'translateY(-70%)' }, { opacity: 1, offset: 0.35 }, { transform: 'scale(1.060, 0.920)', offset: 0.8 }, { opacity: 1, transform: 'none' }], at, 460, 'ease-in');
       sounds.push({ at: at + 340, sound: kind === 'cake' ? 'tok' : 'thud' });
     }
-    showWords(scene, WORDS_Y, GREETING, '', 2600, TEA_MS - 300, 'is-mid-autumn-words');
+    showWords(scene, WORDS_Y, MOON_GREETING, '', 2600, TEA_MS - 300, 'is-mid-autumn-words');
     return sounds.sort((a, b) => a.at - b.at);
   });
-}
-
-/** The lantern jelly is painted red; amber, pink and green come from it, as the round lanterns had them. Each with the color of its light. */
-const LANTERN_JELLIES = [
-  ['', '255 190 150'],
-  ['filter:hue-rotate(28deg) saturate(1.1) brightness(1.1)', '255 220 130'],
-  ['filter:hue-rotate(-32deg) brightness(1.12)', '255 170 200'],
-  ['filter:hue-rotate(95deg) brightness(1.05)', '190 255 170'],
-] as const;
-
-export function playMoonSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    greeting: GREETING,
-    words: 'is-mid-autumn-words',
-    // The moon of the sea is a great pale moon jelly, seen from above; the lanterns are small round jellies with a light of
-    // their own; and where the mooncakes fell, sand dollars sink slowly: round, patterned, with a fluted edge.
-    more: ({ scene, view, floor, room }) => {
-      // The sand dollars first, so that they sink behind the lights.
-      seaDrift(scene, view, floor, room, random, [{ name: 'sand-dollar' }], { count: 9, size: [0.055, 0.08], band: [0.2, 0.66], sink: [0.05, 0.16], turn: 24 });
-      hangLanterns(scene, view, floor, room, [
-        ...[0.08, 0.25, 0.75, 0.92].map((at, index): Lantern => ({ name: 'jelly-lantern', at, up: 0.56 - (index % 2) * 0.07, height: 0.27, light: LANTERN_JELLIES[index]![1], style: LANTERN_JELLIES[index]![0] })),
-        { name: 'jelly-moon', at: 0.5, up: 0.54, height: 0.37, light: '255 246 214', round: true },
-      ]);
-    },
-    sounds: [1700, 2200, 2700, 3200].map((at) => ({ at, sound: 'pluck' as const })),
-  }, random);
 }

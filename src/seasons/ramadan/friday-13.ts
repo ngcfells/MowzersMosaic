@@ -12,10 +12,9 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catCoat, catHold, catSideSvg } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
-import { glide, seaDrift, seaGlow, seaGrowth } from '../../ui/sea-art';
 import {
-  BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotBox, spotPlan, stand, svg,
-  trot, waving, type Random, type ScenePlan,
+  BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, fall, openScene, passBox, playHits, riseUp, roomUnder, spotBox, spotPlan, stand, svg,
+  trot, waving, type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -24,8 +23,8 @@ export type LuckVariant = ShuffleVariant<'luck'>;
 export type LuckPlan = ScenePlan<LuckVariant>;
 
 const LINE = '#15131f';
-const THIRTEEN = 13;
-const GREETING = 'Lucky thirteen!';
+export const THIRTEEN = 13;
+export const LUCKY_GREETING = 'Lucky thirteen!';
 /** The black coat. */
 const BLACK = CAT_FACES.findIndex(({ fur }) => fur === '#2e2c2a');
 /** Every coat that is not dark, for the others beside a black cat. */
@@ -133,7 +132,7 @@ export function playFence(ctx: CelebrationContext, random: Random = Math.random)
     stand(scene, 'lucky-fence', view.width / 2, floor, view.width, fence, fenceSvg(view.width, fence));
     for (let index = above; index < cats.length; index += 1) seat(index);
     fall(scene, floor, random, { count: clamp(Math.round(view.width / 34), 10, 40), size: [14, 24], from: ALL_HERE, to: ALL_HERE + 1100, ms: 2300, turn: 220 }, luck);
-    showWords(scene, WORDS_Y, GREETING, '', ALL_HERE + 100, FENCE_MS - 300, 'is-lucky');
+    showWords(scene, WORDS_Y, LUCKY_GREETING, '', ALL_HERE + 100, FENCE_MS - 300, 'is-lucky');
     return [...cats.map((_, index): SoundCue => ({ at: FIRST_CAT + index * CAT_EVERY, sound: 'pluck' })), { at: ALL_HERE + 100, sound: 'jingle' }];
   });
 }
@@ -208,29 +207,4 @@ export function playLadder(ctx: CelebrationContext, random: Random = Math.random
     showWords(scene, WORDS_Y, 'Lucky you!', '', middle, LADDER_MS - 300, 'is-lucky');
     return [...[0.1, 0.24, 0.38].map((share): SoundCue => ({ at: from + ms * share, sound: 'hop' })), { at: middle, sound: 'jingle' }, { at: middle + 1500, sound: 'jingle' }];
   });
-}
-
-/* ---------- Under the sea ---------- */
-
-/** Where the thirteen are: shares of the width, and of the room over the floor. They make an arch, the seventh at its top. */
-export const ARCH = Array.from({ length: THIRTEEN }, (_, index) => {
-  const turn = Math.PI * (index / (THIRTEEN - 1));
-  return [0.5 - Math.cos(turn) * 0.44, 0.44 + Math.sin(turn) * 0.42] as const;
-});
-const FIRST_LIGHT = 900;
-const LIGHT_EVERY = 230;
-
-export function playLuckySea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    greeting: GREETING,
-    words: 'is-lucky',
-    props: [seaGrowth('weed-dulse', 0.12, 0.34, 0, 'filter:hue-rotate(110deg)'), seaGrowth('seagrass-tuft', 0.5, 0.36, 1), seaGrowth('weed-dulse', 0.88, 0.34, 2, 'filter:hue-rotate(110deg)')],
-    more: ({ scene, view, floor, room }) => {
-      const size = clamp(Math.min(room * 0.15, view.width * 0.1), 18, 70);
-      const boxes = glide(scene, ARCH.map(([at, up], index) => ({ name: 'jelly-gold', x: view.width * at, y: floor - room * up, size, dx: index % 2 ? 5 : -5, dy: -room * 0.02, pulse: 2300 + (index % 3) * 260, at: FIRST_LIGHT + index * LIGHT_EVERY, style: 'position:relative' }) as const));
-      for (const box of boxes) box.insertAdjacentHTML('afterbegin', seaGlow('255 226 120', 'left:-60%;top:-45%;width:220%;height:190%', 0.55));
-      seaDrift(scene, view, floor, room, random, [{ name: 'weed-clover' }], { count: 13, size: [0.05, 0.08], band: [0.3, 0.8], sink: [0.02, 0.1], turn: 40 });
-    },
-    sounds: Array.from({ length: THIRTEEN }, (_, index) => ({ at: FIRST_LIGHT + index * LIGHT_EVERY, sound: index % 3 === 0 ? ('pluck' as const) : ('bubble' as const) })),
-  }, random);
 }

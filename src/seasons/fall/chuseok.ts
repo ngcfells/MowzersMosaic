@@ -10,10 +10,9 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catArm, catCoat, sitShoulder } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
-import { hangLanterns, seaDrift, seaGrowth } from '../../ui/sea-art';
 import {
-  BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, lineUp, march, openScene, passBox, playHits, playUnderSea, roomUnder, spotBox, spotPlan,
-  stand, svg, type Random, type ScenePlan,
+  BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, lineUp, march, openScene, passBox, playHits, roomUnder, spotBox, spotPlan,
+  stand, svg, type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -22,7 +21,7 @@ export type SongpyeonVariant = ShuffleVariant<'songpyeon'>;
 export type SongpyeonPlan = ScenePlan<SongpyeonVariant>;
 
 const LINE = '#3a2030';
-const GREETING = 'Happy Chuseok!';
+export const CHUSEOK_GREETING = 'Happy Chuseok!';
 
 /* ---------- What they wear and eat ---------- */
 
@@ -148,7 +147,7 @@ export function playDance(ctx: CelebrationContext, random: Random = Math.random)
       animate(box, [{ opacity: 0 }, { opacity: 1 }], 150 + index * 60, 500);
       animate(box.firstElementChild!, [{ transform: 'none' }, { transform: 'translateY(-7%) rotate(3deg)' }, { transform: 'none' }, { transform: 'translateY(-7%) rotate(-3deg)' }, { transform: 'none' }], 300, 1040, 'ease-in-out', 8);
     }
-    showWords(scene, WORDS_Y, GREETING, '', 2300, DANCE_MS - 300, 'is-chuseok');
+    showWords(scene, WORDS_Y, CHUSEOK_GREETING, '', 2300, DANCE_MS - 300, 'is-chuseok');
     return Array.from({ length: 15 }, (_, beat): SoundCue => ({ at: 600 + beat * 520, sound: beat % 4 === 0 ? 'drum-low' : beat % 4 === 2 ? 'drum-slap' : 'hop' }));
   });
 }
@@ -224,23 +223,7 @@ export function playPorch(ctx: CelebrationContext, random: Random = Math.random)
       const from = index % 2 ? 1 : -1;
       animate(one, [{ opacity: 0, transform: `translate(${(from * table.width * 0.7).toFixed(1)}px, ${(-width * 0.9).toFixed(1)}px)`, easing: 'ease-in' }, { opacity: 1, offset: 0.3 }, { opacity: 1, transform: 'none' }], at, 620);
     }
-    showWords(scene, WORDS_Y, GREETING, '', 2300, PORCH_MS - 300, 'is-chuseok');
+    showWords(scene, WORDS_Y, CHUSEOK_GREETING, '', 2300, PORCH_MS - 300, 'is-chuseok');
     return cakes.map(({ at }): SoundCue => ({ at: at + 560, sound: 'pop' }));
   });
-}
-
-/* ---------- Under the sea ---------- */
-
-export function playChuseokSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    greeting: GREETING,
-    words: 'is-chuseok',
-    props: [seaGrowth('rose-anemone', 0.1, 0.5, 0), seaGrowth('sea-lily', 0.29, 0.46, 1), seaGrowth('sea-lily', 0.71, 0.5, 2), seaGrowth('rose-anemone', 0.9, 0.5, 3)],
-    more: ({ scene, view, floor, room }) => {
-      hangLanterns(scene, view, floor, room, [{ name: 'jelly-moon', at: 0.5, up: 0.6, height: 0.34, light: '255 240 200', round: true }]);
-      // Jellies with wide skirts dance round it.
-      seaDrift(scene, view, floor, room, random, [{ name: 'jelly-blossom', pulse: 2400 }], { count: 6, size: [0.08, 0.12], band: [0.42, 0.6], light: '255 214 230' });
-    },
-    sounds: [1400, 1920, 2440, 2960, 3480, 4000].map((at, index) => ({ at, sound: index % 2 ? 'drum-slap' as const : 'drum-low' as const })),
-  }, random);
 }

@@ -14,10 +14,9 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catArm, catCoat, dogCoat, dogFace, sitShoulder } from '../../ui/pets';
 import { animate, showWords, type SceneStage } from '../../ui/scenes';
-import { hangLanterns, paintedHat, seaGrowth } from '../../ui/sea-art';
 import {
-  BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, stand, svg, type Random,
-  type ScenePlan,
+  BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, openScene, passBox, playHits, riseUp, roomUnder, stand, svg, type Random,
+  type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -26,7 +25,7 @@ import { CAP_OVER, FIRE_HELMET, HEADSET, MEDIC, POLICE, TURNOUT, VEST, coatOf, c
 export type RescueVariant = ShuffleVariant<'to-the-rescue'>;
 export type RescuePlan = ScenePlan<RescueVariant>;
 
-const THANKS = 'Thank you, first responders!';
+export const RESPONDER_THANKS = 'Thank you, first responders!';
 const INK = '#1b1f2a';
 /** One lamp takes this long to come and go. */
 export const LAMP_MS = 1100;
@@ -215,7 +214,7 @@ export function playTree(ctx: CelebrationContext, random: Random = Math.random):
     animate(waits.firstElementChild!, [{ transform: 'rotate(-3deg)' }, { transform: 'rotate(3deg)' }, { transform: 'rotate(-3deg)' }], 0, 620, 'ease-in-out', Math.ceil(UP_AT / 620));
     const [dx, dy] = [ladder.x - kitten.x, floor - climber.up - climber.height * (8 / 64) - kitten.foot];
     animate(waits, [{ transform: 'none', opacity: 1 }, { transform: `translate(${(dx * 0.5).toFixed(1)}px, ${(Math.min(dy, 0) - kitten.height * 0.4).toFixed(1)}px)`, opacity: 1, offset: 0.5 }, { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`, opacity: 1, offset: 0.99 }, { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`, opacity: 0 }], UP_AT + 250, DOWN_AT - 330 - UP_AT - 250, 'ease-in-out');
-    showWords(scene, WORDS_Y, THANKS, '', DOWN_AT + DOWN_MS + 150, TREE_MS - 200, 'is-responders');
+    showWords(scene, WORDS_Y, RESPONDER_THANKS, '', DOWN_AT + DOWN_MS + 150, TREE_MS - 200, 'is-responders');
     return [...Array.from({ length: 5 }, (_, index): SoundCue => ({ at: 1400 + index * 400, sound: 'tok' })), { at: UP_AT + 300, sound: 'hop' }, ...Array.from({ length: 5 }, (_, index): SoundCue => ({ at: DOWN_AT + 100 + index * 400, sound: 'tok' })), { at: DOWN_AT + DOWN_MS + 100, sound: 'trumpet' }];
   });
 }
@@ -262,23 +261,7 @@ export function playStation(ctx: CelebrationContext, random: Random = Math.rando
       riseUp(cat, at, 560, CAP_OVER);
       animate(cat.firstElementChild!, [{ transform: 'none' }, { transform: `translateY(-5%) rotate(${index % 2 ? 2.5 : -2.5}deg)` }, { transform: 'none' }], 3400 + index * 120, 760, 'ease-in-out', 6);
     }
-    showWords(scene, WORDS_Y, THANKS, 'Paid and volunteer, day and night', 3100, STATION_MS - 200, 'is-responders');
+    showWords(scene, WORDS_Y, RESPONDER_THANKS, 'Paid and volunteer, day and night', 3100, STATION_MS - 200, 'is-responders');
     return [...crew.map(({ at }): SoundCue => ({ at, sound: 'hop' })), { at: 3100, sound: 'trumpet' }];
   });
-}
-
-/* ---------- Under the sea ---------- */
-
-export function playRespondersSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    greeting: THANKS,
-    words: 'is-responders',
-    hat: paintedHat('hat-cap'),
-    props: [seaGrowth('sea-lily', 0.12, 0.52, 1, 'filter:hue-rotate(-14deg) saturate(1.5)'), seaGrowth('sea-lily', 0.88, 0.52, 3, 'filter:hue-rotate(200deg) saturate(1.3)')],
-    // Moon jellies in place of the lamps, red and blue.
-    more: ({ scene, view, floor, room }) => {
-      hangLanterns(scene, view, floor, room, ([[0.18, 0.6], [0.4, 0.7], [0.62, 0.6], [0.84, 0.7]] as const).map(([at, up], index) => ({ name: 'jelly-moon' as const, at, up, height: 0.18, round: true, light: index % 2 ? '110 160 255' : '255 110 100', style: index % 2 ? 'filter:brightness(0.66) sepia(1) saturate(6) hue-rotate(178deg);' : 'filter:brightness(0.62) sepia(1) saturate(7) hue-rotate(-58deg);' })));
-    },
-    sounds: [{ at: 1900, sound: 'horn' }],
-  }, random);
 }

@@ -11,10 +11,9 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catArm, catCoat, sitShoulder } from '../../ui/pets';
 import { animate, fixedBox, lightFlame, showWords, vanishAt, type SceneStage } from '../../ui/scenes';
-import { featherDusters, paintedHat, seaDrift, seaGrowth, seaThing } from '../../ui/sea-art';
 import {
-  SITTING, WORDS_Y, crossingPlan, dressedCat, fall, march, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotBox, spotPlan, stand, svg,
-  waving, type Random, type ScenePlan,
+  SITTING, WORDS_Y, crossingPlan, dressedCat, fall, march, openScene, passBox, playHits, riseUp, roomUnder, spotBox, spotPlan, stand, svg,
+  waving, type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -22,7 +21,7 @@ import type { ShuffleVariant } from '../../ui/variants';
 export type GiftVariant = ShuffleVariant<'presents'>;
 export type GiftPlan = ScenePlan<GiftVariant>;
 
-const GREETING = 'Happy birthday!';
+export const BIRTHDAY_GREETING = 'Happy birthday!';
 const LINE = '#4a1f45';
 const COLORS = ['#ff7eb0', '#ffd257', '#5cc7ee', '#8bd97a', '#b795ff', '#ff9f5c'] as const;
 const pick = (index: number): string => COLORS[index % COLORS.length]!;
@@ -171,7 +170,7 @@ export function playWish(ctx: CelebrationContext, random: Random = Math.random):
     }
     fall(scene, floor, random, { count: clamp(Math.round(view.width / 13), 26, 90), size: [6, 11], from: WISH_AT + 400, to: WISH_AT + 1900, ms: 2000 }, paper);
     showWords(scene, WORDS_Y, 'Make a wish!', '', 2900, WISH_AT - 100, 'is-birthday');
-    showWords(scene, WORDS_Y, GREETING, '', WISH_AT + 300, WISH_MS - 300, 'is-birthday');
+    showWords(scene, WORDS_Y, BIRTHDAY_GREETING, '', WISH_AT + 300, WISH_MS - 300, 'is-birthday');
     return [...WICKS.map((_, index): SoundCue => ({ at: 1100 + index * 380, sound: 'candle' })), { at: WISH_AT - 260, sound: 'gust' }, { at: WISH_AT + 350, sound: 'jingle' }, { at: WISH_AT + 1500, sound: 'pop' }];
   });
 }
@@ -232,29 +231,7 @@ export function playSurprise(ctx: CelebrationContext, random: Random = Math.rand
     // Eyes in the dark, that blink once.
     for (const eye of dark.children) animate(eye, [{ transform: 'none' }, { transform: 'none', offset: 0.44 }, { transform: 'scaleY(0.1)', offset: 0.5 }, { transform: 'none', offset: 0.56 }, { transform: 'none' }], 200, 1300);
     showWords(scene, WORDS_Y, 'Surprise!', '', LIGHTS_AT + 120, LIGHTS_AT + 2300, 'is-birthday');
-    showWords(scene, WORDS_Y, GREETING, '', LIGHTS_AT + 2400, SURPRISE_MS - 300, 'is-birthday');
+    showWords(scene, WORDS_Y, BIRTHDAY_GREETING, '', LIGHTS_AT + 2400, SURPRISE_MS - 300, 'is-birthday');
     return [{ at: LIGHTS_AT - 80, sound: 'tok' }, { at: LIGHTS_AT + 60, sound: 'trumpet' }, { at: LIGHTS_AT + 300, sound: 'pop' }, { at: LIGHTS_AT + 1100, sound: 'pop' }, { at: LIGHTS_AT + 2400, sound: 'jingle' }];
   });
-}
-
-/* ---------- Under the sea ---------- */
-
-export function playBirthdaySea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    greeting: GREETING,
-    words: 'is-birthday',
-    hat: paintedHat('hat-cone'),
-    props: [
-      seaGrowth('anemone-tube-tall', 0.12, 0.5, 0),
-      featherDusters(0.33, 0.52, 2600),
-      featherDusters(0.67, 0.52, 3100),
-      seaThing('biscuit-pie', 0.5, 0.3),
-      seaGrowth('anemone-tube-tall', 0.88, 0.5, 3, 'filter:hue-rotate(150deg)'),
-    ],
-    // Round jellies rise where balloons would.
-    more: ({ scene, view, floor, room }) => {
-      seaDrift(scene, view, floor, room, random, [{ name: 'jelly-gold', pulse: 2200 }, { name: 'jelly-heart', pulse: 2500 }, { name: 'jelly-flowerhat', pulse: 2800 }], { count: 13, size: [0.09, 0.15], band: [0.45, 0.85], sink: [-0.16, -0.08] });
-    },
-    sounds: [{ at: 2000, sound: 'jingle' }, { at: 2700, sound: 'bubble' }, { at: 5200, sound: 'bubble' }],
-  }, random);
 }

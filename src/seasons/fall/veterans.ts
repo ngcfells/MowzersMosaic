@@ -13,10 +13,9 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catCoat } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
-import { hangLanterns, paintedHat, seaGrowth } from '../../ui/sea-art';
 import {
-  BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, flagPole, flagTop, lineUp, march, openScene, passBox, planFlagPole, playHits, playUnderSea,
-  roomUnder, spotBox, spotPlan, stand, svg, type FlagPole, type Random, type ScenePlan,
+  BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, flagPole, flagTop, lineUp, march, openScene, passBox, planFlagPole, playHits,
+  roomUnder, spotBox, spotPlan, stand, svg, type FlagPole, type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -25,7 +24,7 @@ import { CAP_OVER, FIELD_CAP, OLIVE, SAILOR_CAP, coatOf, pawOnHeart, peakedCap, 
 export type RibbonVariant = ShuffleVariant<'yellow-ribbon'>;
 export type RibbonPlan = ScenePlan<RibbonVariant>;
 
-const THANKS = 'Thank you for your service';
+export const VETERAN_THANKS = 'Thank you for your service';
 const INK = '#2a2410';
 /** Caps of every branch, one after the other. */
 const CAPS = [FIELD_CAP, SAILOR_CAP, sideCap('#33456f', '#c9d3e6'), peakedCap('#f7f7f4', '#f7f7f4'), sideCap('#6f7a4a', '#e0c878'), peakedCap('#26355c', '#1a2440')] as const;
@@ -161,7 +160,7 @@ export function playHome(ctx: CelebrationContext, random: Random = Math.random):
       animate(heart, [{ opacity: 0, transform: 'scale(0.3)' }, { opacity: 1, transform: 'none', offset: 0.25 }, { opacity: 0, transform: `translateY(${(-room * 0.26).toFixed(0)}px)` }], HOME_AT + 200 + index * 260, 1900, 'ease-out');
     }
     showWords(scene, WORDS_Y, 'Welcome home!', '', HOME_AT - 200, HOME_AT + 1900, 'is-veterans');
-    showWords(scene, WORDS_Y, THANKS, '', HOME_AT + 2000, HOME_MS - 200, 'is-veterans');
+    showWords(scene, WORDS_Y, VETERAN_THANKS, '', HOME_AT + 2000, HOME_MS - 200, 'is-veterans');
     return [{ at: HOME_AT, sound: 'pluck' }, { at: HOME_AT + 350, sound: 'pluck' }, { at: HOME_AT + 700, sound: 'pluck' }, { at: HOME_AT + 2000, sound: 'candle' }];
   });
 }
@@ -210,23 +209,7 @@ export function playColors(ctx: CelebrationContext, random: Random = Math.random
       const guest = index % 4 === 3;
       stand(scene, 'veterans-cat', x, floor, height * SITTING, height, dressedCat(paint + index, guest ? pawOnHeart(coat) : capOf(index) + salute(coat), 'calm', 'up', BEARING));
     }
-    showWords(scene, WORDS_Y, THANKS, '', HOIST_AT + HOIST_MS + 200, COLORS_MS - 200, 'is-veterans');
+    showWords(scene, WORDS_Y, VETERAN_THANKS, '', HOIST_AT + HOIST_MS + 200, COLORS_MS - 200, 'is-veterans');
     return [{ at: HOIST_AT - 200, sound: 'trumpet' }, { at: HOIST_AT + HOIST_MS, sound: 'candle' }];
   });
-}
-
-/* ---------- Under the sea ---------- */
-
-export function playVeteransSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    greeting: THANKS,
-    words: 'is-veterans',
-    // The painted cap in blue.
-    hat: `<div style="position:absolute;inset:0;filter:hue-rotate(222deg)">${paintedHat('hat-cap')}</div>`,
-    props: [seaGrowth('sea-lily', 0.12, 0.54, 0, 'filter:hue-rotate(32deg) saturate(1.4) brightness(1.15)'), seaGrowth('sea-lily', 0.88, 0.54, 2, 'filter:hue-rotate(32deg) saturate(1.4) brightness(1.15)')],
-    more: ({ scene, view, floor, room }) => {
-      hangLanterns(scene, view, floor, room, ([[0.2, 0.66], [0.4, 0.56], [0.6, 0.66], [0.8, 0.56]] as const).map(([at, up]) => ({ name: 'jelly-star' as const, at, up, height: 0.2, light: '255 214 120' })));
-    },
-    sounds: [{ at: 1900, sound: 'pluck' }, { at: 2400, sound: 'pluck' }, { at: 2900, sound: 'pluck' }],
-  }, random);
 }

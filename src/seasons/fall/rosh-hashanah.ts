@@ -11,10 +11,9 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catCoat, catHold } from '../../ui/pets';
 import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
-import { hangLanterns, seaDrift, seaGrowth, seaPile, standStill } from '../../ui/sea-art';
 import {
-  BEARING, SITTING, crossingPlan, dressedCat, lineUp, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotBox, spotPlan, stand, svg,
-  type Random, type ScenePlan,
+  BEARING, SITTING, crossingPlan, dressedCat, lineUp, openScene, passBox, playHits, riseUp, roomUnder, spotBox, spotPlan, stand, svg,
+  type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -217,19 +216,4 @@ export function playWater(ctx: CelebrationContext, random: Random = Math.random)
     }
     return [{ at: 700, sound: 'oar' }, ...[2300, 4000, 5700].map((at): SoundCue => ({ at, sound: 'bubble' })), { at: 7000, sound: 'pluck' }] as SoundCue[];
   });
-}
-
-/* ---------- Under the sea ---------- */
-
-export function playRoshSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    props: [seaGrowth('sea-lily', 0.27, 0.48, 0, 'filter:hue-rotate(20deg) saturate(1.2)'), seaGrowth('sea-lily', 0.73, 0.52, 1, 'filter:hue-rotate(20deg) saturate(1.2)')],
-    more: ({ scene, view, floor, room }) => {
-      hangLanterns(scene, view, floor, room, [{ name: 'jelly-moon', at: 0.5, up: 0.66, height: 0.24, light: '255 236 190', round: true }]);
-      // Honey-colored jellies are the bees of the sea; the tables of coral are laid with round loaves of sand dollar.
-      seaDrift(scene, view, floor, room, random, [{ name: 'jelly-gold', pulse: 2300 }], { count: 6, size: [0.06, 0.1], band: [0.42, 0.62], light: '255 206 110' });
-      standStill(scene, view, floor, room, [seaPile([{ name: 'table-coral' }, { name: 'sand-dollar', scale: 0.7 }], 0.1, 0.4), seaPile([{ name: 'table-coral' }, { name: 'shell-bowl', scale: 0.42 }], 0.9, 0.4)]);
-    },
-    sounds: [1500, 3100].map((at) => ({ at, sound: 'pluck' as const })),
-  }, random);
 }

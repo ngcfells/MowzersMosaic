@@ -11,10 +11,10 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES } from '../../ui/pets';
 import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
-import { hangLanterns, seaDrift, type Lantern } from '../../ui/sea-art';
+import { } from '../../ui/sea-art';
 import {
-  GOING_MS, MOST_TILES, PLAN_MS, SITTING, boardOf, byTime, dressedCat, firework, openScene, playHits, playUnderSea, roomUnder, stand,
-  type Random, type ScenePlan,
+  GOING_MS, MOST_TILES, PLAN_MS, SITTING, boardOf, byTime, dressedCat, firework, openScene, playHits, roomUnder, stand,
+  type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -256,25 +256,3 @@ export function playRoofs(ctx: CelebrationContext, random: Random = Math.random)
 }
 
 /** A paper lantern in the shape of a star, 60 x 84, hung in the water. */
-/**
- * The star lanterns of the sea: jellies whose bells are stars of eight points, in gold, magenta and orange, each with a
- * light of its own. They hang where the paper stars hung.
- */
-const STAR_JELLIES: readonly Lantern[] = [
-  { name: 'jelly-star', at: 0.14, up: 0.56, height: 0.36, light: '255 214 120' },
-  { name: 'jelly-star', at: 0.38, up: 0.66, height: 0.29, light: '255 150 200', style: 'filter:hue-rotate(-62deg) saturate(1.15)' },
-  { name: 'jelly-star', at: 0.64, up: 0.64, height: 0.29, light: '255 180 110', style: 'filter:hue-rotate(-18deg) saturate(1.2)' },
-  { name: 'jelly-star', at: 0.87, up: 0.55, height: 0.36, light: '255 170 170', style: 'filter:hue-rotate(-40deg) saturate(1.1)' },
-];
-
-export function playDiwaliSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    // Where the marigolds fell, small gold jellies drift, each with a faint light.
-    more: ({ scene, view, floor, room }) => {
-      hangLanterns(scene, view, floor, room, STAR_JELLIES);
-      seaDrift(scene, view, floor, room, random, [{ name: 'jelly-gold', pulse: 2000 }, { name: 'jelly-gold', pulse: 2300, style: 'filter:hue-rotate(-14deg) saturate(1.2)' }], { count: 13, band: [0.3, 0.9], light: '255 206 110' });
-    },
-    sounds: [1700, 2400, 3100, 3800, 4500].map((at) => ({ at, sound: 'candle' as const })),
-  }, random);
-}
-

@@ -13,10 +13,9 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catArm, catCoat, sitShoulder } from '../../ui/pets';
 import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
-import { seaDrift, seaGrowth } from '../../ui/sea-art';
 import {
-  SITTING, crossingPlan, dressedCat, fall, march, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotBox, spotPlan, stand, svg,
-  type Random, type ScenePlan,
+  SITTING, crossingPlan, dressedCat, fall, march, openScene, passBox, playHits, riseUp, roomUnder, spotBox, spotPlan, stand, svg,
+  type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -240,23 +239,4 @@ export function playGate(ctx: CelebrationContext, random: Random = Math.random):
     fall(scene, floor, random, { count: clamp(Math.round(view.width / 50), 8, 26), size: [13, 21], from: 2600, to: 5000, ms: 3200, drift: 60, turn: 260 }, petals);
     return [{ at: 700, sound: 'jingle' }, ...cats.filter((_, index) => index % 2 === 0).map(({ at }): SoundCue => ({ at, sound: 'pluck' })), { at: 3600, sound: 'jingle' }, { at: 5200, sound: 'jingle' }].sort((a, b) => a.at - b.at) as SoundCue[];
   });
-}
-
-/* ---------- Under the sea ---------- */
-
-export function playGalunganSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    props: [
-      seaGrowth('sea-pen', 0.1, 0.8, 0, 'filter:hue-rotate(20deg) brightness(1.15)'),
-      seaGrowth('sea-pen', 0.9, 0.8, 1, 'filter:hue-rotate(20deg) brightness(1.15)'),
-      seaGrowth('marigold-anemone', 0.3, 0.5, 2),
-      seaGrowth('sea-pen', 0.5, 0.62, 3, 'filter:hue-rotate(35deg) brightness(1.2)'),
-      seaGrowth('marigold-star', 0.7, 0.5, 4),
-    ],
-    // Small jellies the color of palm leaf, in the place of the flowers that fall on land.
-    more: ({ scene, view, floor, room }) => {
-      seaDrift(scene, view, floor, room, random, [{ name: 'jelly-gold', pulse: 2400 }], { count: 12, size: [0.05, 0.09], band: [0.5, 0.92], light: '255 226 140' });
-    },
-    sounds: [1500, 2900, 4300].map((at) => ({ at, sound: 'jingle' as const })),
-  }, random);
 }
