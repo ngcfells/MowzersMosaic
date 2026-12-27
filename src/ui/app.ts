@@ -1029,7 +1029,7 @@ export class MosaicApp {
     this.setupInstallPrompt();
     new Tutorial({
       open: (dialog) => this.openDialog(dialog, '#tutorial-title'),
-      coat: () => this.helper.arm,
+      cat: () => this.helper,
       still: () => this.reducedMotion(),
       sound: (state) => this.playCellSound(state),
     });

@@ -126,7 +126,7 @@ export function tilePage({ tiles: count, hold, lines, ask }: TilePageOptions): T
           board: { left: 0, top: 0, right: squares[0]!.width * SMALL.width, bottom: squares[0]!.height * SMALL.height },
           table: stage.getBoundingClientRect(),
           scale: sceneScale(SMALL.width),
-          coat: game.coat(),
+          coat: game.cat().arm,
           // The words are at the left of a phone on its side.
           side: 'right' as const,
         };

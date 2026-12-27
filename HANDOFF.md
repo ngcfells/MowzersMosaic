@@ -448,7 +448,8 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   High Contrast in Accessibility turns it off, and the seasons too.
 - **Quick Interactive Tutorial** (owner, 2026-12-27; `src/ui/tutorial.ts`): full screen, title and X at the top, Previous, Show me again and Next at the bottom, six pages
   and more later. **Do not get ahead of the owner**: fill a page only when told what is on it, and go on only when the owner is happy with the one before.
-  Page 1: the goal and how to win, with no animation (so Previous and Show me again are gray).
+  Page 1 (owner, 2026-12-27; `src/ui/tutorial-welcome.ts`): what the game is, in the owner's words, a cat asleep (the player's helper cat) and one button, "Let's get
+  started!". The cat wakes, stretches and leaps off the right side, then page 2 comes; at once with motion reduced. No Previous, Show me again or Next there (`ownButton`).
   Page 2: one tile the size of a Small board's square, in the theme's colors; its three lines fade in one by one, the helper cat's paw taps it filled, clear and unknown
   and leaves, then "Your Turn". A page with `task` shows Next plain and without its color until the player has done it, then in color and bold.
   Page 3: the same tile with touch and hold: clear, filled, unknown. A hold is a finger that stays, the right button of a mouse or X. 

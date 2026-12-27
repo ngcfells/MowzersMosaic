@@ -4243,6 +4243,48 @@ dialog.tutorial-dialog {
   color: var(--ink-soft);
 }
 
+/* Page 1 (tutorial-welcome.ts): the words, the cat, and the page's own button. The cat leaps out at our right, so nothing may scroll there. */
+.tutorial-stage:has(.tutorial-cat) {
+  overflow-x: hidden;
+}
+
+.tutorial-page.is-welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+}
+
+.tutorial-cat {
+  position: relative;
+  flex: none;
+  width: min(60vw, 240px, 45dvh);
+  aspect-ratio: 5 / 3;
+  color: var(--ink-soft);
+}
+
+.tutorial-cat > * {
+  position: absolute;
+  inset: 0;
+}
+
+.tutorial-cat-awake {
+  z-index: 1;
+  transform-origin: 50% 100%;
+}
+
+.tutorial-cat svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.tutorial-cat .pet-leg {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+
 /* The pages with tiles (tutorial-tiles.ts): one or five in the middle, what it is above it, the lines at the top and "Your Turn" under it. */
 .tutorial-page.is-tile {
   display: grid;
@@ -4448,6 +4490,29 @@ dialog.tutorial-dialog {
 
 .tutorial-fade.is-shown {
   opacity: 1;
+}
+
+/* A phone on its side: the words at our left, the cat over its button at our right. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .tutorial-page.is-welcome {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 16px 28px;
+    max-width: 46rem;
+  }
+
+  .tutorial-page.is-welcome > .tutorial-intro {
+    grid-row: 1 / 3;
+  }
+
+  .tutorial-page.is-welcome > .tutorial-cat {
+    align-self: end;
+    justify-self: center;
+  }
+
+  .tutorial-page.is-welcome > .tutorial-start {
+    align-self: start;
+  }
 }
 
 /* A phone on its side: the lines at our left, the tile in the middle, "Your Turn" at our right. */

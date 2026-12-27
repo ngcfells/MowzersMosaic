@@ -70,6 +70,12 @@ test('a first game has the timer, Check, music and the season beside the standar
   await expect(page.locator('#season-list [data-season]:checked:not([data-holiday])')).toHaveCount(season ? 1 : 0);
 });
 
+/** Page 1 has a button of its own: the cat wakes and leaps away, and page 2 comes. */
+async function startTutorial(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Let’s get started!' }).click();
+  await expect(page.locator('#tutorial-step')).toHaveText('Page 2 of 6');
+}
+
 test('the tutorial fills the screen, goes through its pages, and gives How to play back', { tag: '@phone' }, async ({ page }) => {
   const help = await openFirst(page);
   const button = page.getByRole('button', { name: 'Quick Interactive Tutorial' });
@@ -79,6 +85,34 @@ test('the tutorial fills the screen, goes through its pages, and gives How to pl
   const [box, view] = [await tutorial.boundingBox(), page.viewportSize()!];
   expect(box).toEqual({ x: 0, y: 0, width: view.width, height: view.height });
   const [previous, again, next] = ['Previous', 'Show me again', 'Next'].map((name) => tutorial.getByRole('button', { name, exact: true })) as [Locator, Locator, Locator];
+  // The first page says what the game is, beside a cat asleep. It has one button of its own and none at the bottom.
+  const start = tutorial.getByRole('button', { name: 'Let’s get started!' });
+  const cat = tutorial.getByRole('img', { name: 'A cat, fast asleep' });
+  for (const width of [view.width, 320]) {
+    await page.setViewportSize({ width, height: view.height });
+    for (const part of [tutorial.getByText('Mowzer’s Mosaic is a puzzle game.'), tutorial.getByText('The goal is to solve all the puzzle ‘clues’'), cat, start]) {
+      await expect(part).toBeInViewport({ ratio: 1 });
+    }
+  }
+  await page.setViewportSize(view);
+  for (const button of [previous, again, next]) await expect(button).toBeHidden();
+  await expectNoAxeViolations(page, 'tutorial, page 1');
+  // It wakes and leaps off at our right, and nothing scrolls after it. A second press changes nothing.
+  await start.click();
+  const awake = tutorial.locator('.tutorial-cat-awake');
+  await expect(awake).toHaveCount(1);
+  await start.click();
+  await expect(awake).toHaveCount(1);
+  await expect(page.locator('#tutorial-step')).toHaveText('Page 1 of 6');
+  expect(await page.locator('#tutorial-stage').evaluate((stage) => {
+    const leaper = stage.querySelector('.tutorial-cat-awake')!;
+    const [leap] = leaper.getAnimations() as [Animation];
+    leap.pause();
+    leap.currentTime = Number(leap.effect!.getComputedTiming().endTime);
+    return leaper.getBoundingClientRect().left >= stage.getBoundingClientRect().right && stage.scrollLeft === 0;
+  })).toBe(true);
+  await expect(page.locator('#tutorial-step')).toHaveText('Page 2 of 6');
+  await expect(next).toBeFocused();
   // All three are in one row at the bottom, side by side, on a narrow phone too.
   for (const width of [view.width, 320]) {
     await page.setViewportSize({ width, height: view.height });
@@ -89,12 +123,13 @@ test('the tutorial fills the screen, goes through its pages, and gives How to pl
     expect(right.x).toBeGreaterThan(middle.x + middle.width);
   }
   await page.setViewportSize(view);
-  // The first page says what the goal is and how to win. Nothing moves on it, so there is nothing to show again.
-  for (const name of ['The goal', 'How to win']) await expect(tutorial.getByRole('heading', { name })).toBeInViewport();
-  await expect(previous).toBeDisabled();
-  await expect(again).toBeDisabled();
-  await expectNoAxeViolations(page, 'tutorial, page 1');
-  for (let at = 1; at <= 6; at += 1) {
+  // Back on the first page the cat is asleep again, and the keyboard is on its button.
+  await previous.click();
+  await expect(cat).toBeVisible();
+  await expect(tutorial.locator('.tutorial-cat-awake')).toHaveCount(0);
+  await expect(start).toBeFocused();
+  await startTutorial(page);
+  for (let at = 2; at <= 6; at += 1) {
     await expect(page.locator('#tutorial-step')).toHaveText(`Page ${at} of 6`);
     if (at < 6) await next.click();
   }
@@ -117,13 +152,21 @@ test('the tutorial fills the screen, goes through its pages, and gives How to pl
   await expect(page.locator('#tutorial-step')).toHaveText('Page 1 of 6');
 });
 
+test('with motion reduced the first page of the tutorial goes on at once', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openFirst(page);
+  await page.locator('#tutorial-button').click();
+  await page.getByRole('button', { name: 'Let’s get started!' }).click();
+  await expect(page.locator('#tutorial-step')).toHaveText('Page 2 of 6', { timeout: 500 });
+});
+
 test('the back button goes to the page before in the tutorial, and leaves it from the first', { tag: '@phone' }, async ({ page }) => {
   const help = await openFirst(page);
   const tutorial = page.locator('#tutorial-dialog');
   const step = page.locator('#tutorial-step');
   const next = tutorial.getByRole('button', { name: 'Next', exact: true });
   await page.locator('#tutorial-button').click();
-  await next.click();
+  await startTutorial(page);
   await next.click();
   await expect(step).toHaveText('Page 3 of 6');
   // How to play is still under it, and does not take the back button for itself.
@@ -143,8 +186,7 @@ test('the back button goes to the page before in the tutorial, and leaves it fro
   await expect(help).not.toHaveAttribute('closedby');
   // Escape leaves from any page, closes only the tutorial, and leaves no page of it behind.
   await page.locator('#tutorial-button').click();
-  await next.click();
-  await expect(step).toHaveText('Page 2 of 6');
+  await startTutorial(page);
   await page.keyboard.press('Escape');
   await expect(tutorial).toBeHidden();
   await expect(help).toBeVisible();
@@ -156,8 +198,8 @@ test('page 2 of the tutorial shows a tile, taps it with the paw, and gives the p
   await page.locator('#tutorial-button').click();
   const tutorial = page.locator('#tutorial-dialog');
   const next = tutorial.getByRole('button', { name: 'Next', exact: true });
-  const colored = await next.evaluate((button) => getComputedStyle(button).backgroundColor);
-  await next.click();
+  const colored = await page.locator('#tutorial-next').evaluate((button) => getComputedStyle(button).backgroundColor);
+  await startTutorial(page);
   await expect(next).not.toHaveCSS('background-color', colored);
   const [tile, word, turn] = ['.cell', '.tutorial-state', '.tutorial-turn'].map((name) => tutorial.locator(name)) as [Locator, Locator, Locator];
   await expect(word).toHaveText('Unknown');
@@ -207,7 +249,7 @@ test('page 3 of the tutorial teaches touch and hold', { tag: '@phone' }, async (
   await page.locator('#tutorial-button').click();
   const tutorial = page.locator('#tutorial-dialog');
   const next = tutorial.getByRole('button', { name: 'Next', exact: true });
-  await next.click();
+  await startTutorial(page);
   await next.click();
   const [tile, word, turn] = ['.cell', '.tutorial-state', '.tutorial-turn'].map((name) => tutorial.locator(name)) as [Locator, Locator, Locator];
   await expect(word).toHaveText('Unknown');
@@ -251,7 +293,8 @@ for (const [at, hold, states] of [
     await page.locator('#tutorial-button').click();
     const tutorial = page.locator('#tutorial-dialog');
     const next = tutorial.getByRole('button', { name: 'Next', exact: true });
-    for (let step = 1; step < at; step += 1) await next.click();
+    await startTutorial(page);
+    for (let step = 2; step < at; step += 1) await next.click();
     const [tiles, word, turn] = ['.cell', '.tutorial-state', '.tutorial-turn'].map((name) => tutorial.locator(name)) as [Locator, Locator, Locator];
     const all = async (state: string) => {
       for (let tile = 0; tile < 5; tile += 1) await expect(tiles.nth(tile)).toHaveAccessibleName(`Tile ${tile + 1}, ${state.toLowerCase()}`);
