@@ -38,6 +38,8 @@ addresses, tokens or folder paths of anyone's machine in committed files.
 
 - No ordinary cats under water: only the snail cat, cat-faced fish and other sea creatures. Things on the sea floor are true to the sea.
 - The two crabs and the snail cat stay. Never remove or replace them.
+- **Sea folk are painted in the style of the grumpy crab, the pearl crab and the snail cat** (owner, 2026-12-27; `public/sprites/*.webp`): the same family,
+  whoever or whatever paints them. Put a new picture beside those three before it goes in.
 - Holidays of faith are never a joke, and they end without words.
 - May the Fourth: no film names, quotes, logos or music. The dogs and aliens come into its existing scenes by chance
   (odds in `src/seasons/spring-2027/fourth-casts.ts`); dogs are on land only. No new scene until the owner asks for one.
