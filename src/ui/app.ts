@@ -336,6 +336,10 @@ const SHUFFLE_MS = 2600;
 /** How long the new board takes to settle in: the longest tile delay plus its animation. */
 const SETTLE_MS = 1500;
 
+/** Starting the same puzzle over: the board fades out, and in again from the start. */
+const FADE_OUT_MS = 350;
+const FADE_IN_MS = 450;
+
 const SHUFFLE_EFFECTS: Record<
   Exclude<PlayedShuffle, 'none'>,
   { status: string; drops: number }
@@ -666,6 +670,8 @@ export class MosaicApp {
   private announceTimer = 0;
   private shuffleTimer = 0;
   private settleTimer = 0;
+  /** The board as it fades, when the same puzzle starts over. */
+  private boardFade: Animation | null = null;
   private pendingShufflePuzzle: Puzzle | null = null;
   /** Animation tour: the layer a win plays on, and when it is cleared away. */
   private previewLayer: HTMLElement | null = null;
@@ -3096,6 +3102,7 @@ export class MosaicApp {
     this.finishMultiSelect();
     this.clearPreview();
     this.clearBoardSettle();
+    this.clearBoardFade();
     this.cancelPrefetch();
     this.clearHintPaw();
     window.clearTimeout(this.winWait);
@@ -3225,7 +3232,8 @@ export class MosaicApp {
     this.showPuzzle(puzzle, shuffle);
   }
 
-  private commitNewPuzzle(puzzle: Puzzle, settle = false): void {
+  /** Puts a board in play from its start. `sameAgain` is the board that was in play: it is not announced as new, and keeps its colors. */
+  private commitNewPuzzle(puzzle: Puzzle, settle = false, sameAgain = false): void {
     if (this.lastParams?.daily) puzzle.daily = this.lastParams.daily;
     this.hideSceneCaption();
     this.pendingShufflePuzzle = null;
@@ -3246,7 +3254,7 @@ export class MosaicApp {
     this.boardZoom.reset();
     this.locked = false;
     this.winShown = false;
-    if (!first) this.rotateColors();
+    if (!first && !sameAgain) this.rotateColors();
     this.overlay.hidden = true;
     this.board.setAttribute('aria-busy', 'false');
     this.setBusy(false);
@@ -3263,7 +3271,9 @@ export class MosaicApp {
     this.schedulePrefetch();
     const clueCount = puzzle.clues.filter((clue) => clue >= 0).length;
     this.announce(
-      `New ${this.boardName(puzzle)} puzzle, ${puzzle.width} by ${puzzle.height}, with ${clueCount} ${plural(clueCount, 'clue', 'clues')}.`,
+      sameAgain
+        ? 'Puzzle restarted from the beginning.'
+        : `New ${this.boardName(puzzle)} puzzle, ${puzzle.width} by ${puzzle.height}, with ${clueCount} ${plural(clueCount, 'clue', 'clues')}.`,
     );
     if (this.focusAfterGeneration) {
       requestAnimationFrame(() => this.focusCell(this.activeIndex));
@@ -3877,6 +3887,11 @@ export class MosaicApp {
     }, SETTLE_MS);
   }
 
+  private clearBoardFade(): void {
+    this.boardFade?.cancel();
+    this.boardFade = null;
+  }
+
   private clearBoardSettle(): void {
     window.clearTimeout(this.settleTimer);
     this.settleTimer = 0;
@@ -3903,6 +3918,7 @@ export class MosaicApp {
   }
 
   private clearShuffle(): void {
+    this.clearBoardFade();
     this.hideSceneCaption();
     window.clearTimeout(this.shuffleTimer);
     this.smokeScreen?.remove();
@@ -6335,8 +6351,8 @@ export class MosaicApp {
 
   /**
    * Start the board in play over: every mark, the undo history, the bookmark,
-   * the clock, hints and mistakes go back to the start, and the board is drawn
-   * fresh with the new-board animation. Asks first when there is progress.
+   * the clock, hints and mistakes go back to the start. The board fades out and
+   * in again. Asks first when there is progress.
    */
   private requestRestart(): void {
     if (!this.game) {
@@ -6369,9 +6385,26 @@ export class MosaicApp {
     );
   }
 
+  /** The same puzzle from its start: no new-puzzle animation, the board only fades out and in again (owner, 2026-12-27). */
   private restart(): void {
-    this.playAgain();
-    this.announce('Puzzle restarted from the beginning.');
+    const puzzle = this.game?.puzzle;
+    if (!puzzle) return;
+    this.prepareForNewBoard();
+    this.clearShuffle();
+    if (this.lastParams?.daily || puzzle.pack) this.lastParams = null;
+    if (this.reducedMotion()) {
+      this.commitNewPuzzle(puzzle, false, true);
+      return;
+    }
+    const token = this.generationToken;
+    this.pendingShufflePuzzle = puzzle;
+    this.boardFade = this.board.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_OUT_MS, easing: 'ease-in', fill: 'forwards' });
+    this.shuffleTimer = window.setTimeout(() => {
+      if (token !== this.generationToken) return;
+      this.clearShuffle();
+      this.commitNewPuzzle(puzzle, false, true);
+      this.boardFade = this.board.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_IN_MS, easing: 'ease-out' });
+    }, FADE_OUT_MS);
   }
 
   /** Start a new board of the same size and level, or after a daily those in the settings, with the animation. */

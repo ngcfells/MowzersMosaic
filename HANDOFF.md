@@ -895,7 +895,8 @@ First reported 2026-12-19; again 2026-12-20, after the update from `14c585b` to 
 3. **Google Play approval**, expected a few days after 2026-12-19. Android packaging is on hold until then (see Android below).
 
 **The bookmark button** (owner, 2026-12-25): with none set it asks Start Over or Set Bookmark; once set, Start Over, Go to Bookmark or Set New
-Bookmark. Start Over is the same reset as Restart this puzzle (marks, undo, clock, hints, bookmark) and asks "Are you sure?" first. A new board has no
+Bookmark. Start Over is the same reset as Restart this puzzle (marks, undo, clock, hints, bookmark) and asks "Are you sure?" first. Neither plays a new-puzzle
+animation: the board fades out and in again, in the same colors (owner, 2026-12-27; `restart` in `app.ts`). Play Again on the win sheet still animates. A new board has no
 bookmark; the one that earlier versions put on every empty board is read as none.
 
 **Screenshots from an older version:** a normal open keeps the saved version until Check for updates, so the owner may report things

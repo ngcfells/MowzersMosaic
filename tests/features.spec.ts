@@ -2131,7 +2131,19 @@ test('Restart this puzzle starts the same board over after asking', async ({ pag
   await page.locator('#confirm-cancel').click();
   expect((await saved()).marked).toBeGreaterThan(0);
 
-  // Restart clears every mark, gives the hints back and keeps the same clues.
+  // Restart clears every mark, gives the hints back and keeps the same clues. The board only fades: no new-puzzle animation.
+  await page.evaluate(() => {
+    const board = document.querySelector<HTMLElement>('#board')!;
+    const layer = document.querySelector<HTMLElement>('#paw-shuffle-layer')!;
+    const seen = { lowest: 1, animated: false };
+    (window as unknown as { seen: typeof seen }).seen = seen;
+    const look = () => {
+      seen.lowest = Math.min(seen.lowest, Number(getComputedStyle(board).opacity));
+      if (!layer.hidden || board.matches('.is-shuffling, .is-settling')) seen.animated = true;
+      requestAnimationFrame(look);
+    };
+    look();
+  });
   await clickMenuItem(page, 'restart-puzzle-button');
   await page.locator('#confirm-ok').click();
   await expect(page.locator('#new-puzzle-button')).toBeEnabled({ timeout: 30_000 });
@@ -2141,6 +2153,21 @@ test('Restart this puzzle starts the same board over after asking', async ({ pag
     await page.evaluate(() => JSON.parse(localStorage.getItem('mosaic-plus-game-v1')!).hintsUsed),
   ).toBe(0);
   await expect(page.locator('.cell[aria-label*="filled"]')).toHaveCount(0);
+  await expect(page.locator('#board')).toHaveCSS('opacity', '1');
+  const seen = await page.evaluate(() => (window as unknown as { seen: { lowest: number; animated: boolean } }).seen);
+  expect(seen.animated).toBe(false);
+  expect(seen.lowest).toBeLessThan(0.5);
+});
+
+test('another puzzle asked for while the board fades is not left unseen', async ({ page }) => {
+  await openGame(page);
+  await page.locator('.cell').first().click();
+  await clickMenuItem(page, 'restart-puzzle-button');
+  await page.locator('#confirm-ok').click();
+  await page.locator('#new-puzzle-button').dispatchEvent('click');
+  await expect(page.locator('#new-puzzle-button')).not.toHaveAttribute('aria-disabled', 'true', { timeout: 30_000 });
+  await expect(page.locator('#board')).toHaveCSS('opacity', '1');
+  await expect(page.locator('#board')).toHaveAttribute('aria-busy', 'false');
 });
 
 test('a shared link asks before replacing a board in progress', async ({ page }) => {
@@ -2833,6 +2860,13 @@ test('the colors of the seasons take turns with the player\u2019s own', { tag: '
   // The same board keeps its colors after a reload.
   await page.reload();
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  expect(await pageColor()).toBe('#0b1220');
+  // And when it starts over.
+  await page.locator('.cell').first().click();
+  await expect(page.locator('.cell.is-unknown')).toHaveCount(159);
+  await clickMenuItem(page, 'restart-puzzle-button');
+  await page.locator('#confirm-ok').click();
+  await expect(page.locator('.cell.is-unknown')).toHaveCount(160);
   expect(await pageColor()).toBe('#0b1220');
   await newPuzzle();
   await expect.poll(pageColor).toBe(christmas);
