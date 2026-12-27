@@ -13,8 +13,9 @@ export { expect, type Locator, type Page } from '@playwright/test';
 const QUICK = 4;
 
 function quicken(times: number): void {
-  // Shorter timers are for fingers (a double tap, a press and hold), longer ones only give up on something.
-  const [shortest, longest] = [600, 9_999];
+  // Shorter timers are for fingers (a double tap, a press and hold), longer ones only give up on something. The longest
+  // scenes (the grumpy crab with its catfish) take a little over ten seconds.
+  const [shortest, longest] = [600, 14_999];
   const real = window.setTimeout.bind(window);
   window.setTimeout = ((handler: TimerHandler, delay = 0, ...rest: unknown[]) =>
     real(handler, delay >= shortest && delay <= longest ? delay / times : delay, ...rest)) as typeof window.setTimeout;

@@ -8,11 +8,13 @@ import galungan from './galungan';
 import holi from './holi';
 import lanternFestival from './lantern-festival';
 import mardiGras from './mardi-gras';
+import memorialDay from './memorial-day';
 import mothersDay from './mothers-day';
 import passover from './passover';
 import presidentsDay from './presidents-day';
 import ramadan from './ramadan';
 import saveTheFloridaPanther from './save-the-florida-panther';
+import vesak from './vesak';
 
 const days: DailyPiece = {
   'chinese-new-year': chineseNewYear,
@@ -23,10 +25,12 @@ const days: DailyPiece = {
   holi,
   'lantern-festival': lanternFestival,
   'mardi-gras': mardiGras,
+  'memorial-day': memorialDay,
   'mothers-day': mothersDay,
   passover,
   'presidents-day': presidentsDay,
   ramadan,
   'save-the-florida-panther': saveTheFloridaPanther,
+  vesak,
 };
 export default days;
