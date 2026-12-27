@@ -17,6 +17,7 @@ const LOADERS: Loaders = {
   '04': () => import('./04/season-daily-04'),
   '05': () => import('./05/season-daily-05'),
   '06': () => import('./06/season-daily-06'),
+  '07': () => import('./07/season-daily-07'),
   '12': () => import('./12/season-daily-12'),
   moving: () => import('./moving/season-daily-moving'),
 };

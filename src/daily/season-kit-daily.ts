@@ -284,3 +284,10 @@ export const hills = (color: string, second: string): string =>
   `<svg viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 C60 20 120 30 190 58 C250 82 320 20 400 44 V100 H0 Z" fill="${second}"/><path d="M0 84 C80 50 150 62 220 80 C290 96 350 66 400 74 V100 H0 Z" fill="${color}"/></svg>`;
 
 export const range = <T>(count: number, make: (index: number) => T): T[] => Array.from({ length: count }, (_, index) => make(index));
+
+/** A cat with all four paws spread, seen from behind (60 x 84): it climbs up something, or falls on it. */
+export function backCat(paint: number): string {
+  const { fur, line, mark } = catCoat(paint);
+  const limbs = 'M22 36 L9 17 M38 36 L51 17 M22 60 L9 72 M38 60 L51 72';
+  return svg('0 0 60 84', `<path d="M30 66 C28 78 40 74 41 82" fill="none" stroke="${line}" stroke-width="7" stroke-linecap="round"/><path d="M30 66 C28 78 40 74 41 82" fill="none" stroke="${fur}" stroke-width="3.600" stroke-linecap="round"/><path d="${limbs}" stroke="${line}" stroke-width="12" stroke-linecap="round"/><path d="${limbs}" stroke="${fur}" stroke-width="7.600" stroke-linecap="round"/><path d="M30 28 C42 28 45 42 45 52 C45 64 39 70 30 70 C21 70 15 64 15 52 C15 42 18 28 30 28 Z" fill="${fur}" stroke="${line}" stroke-width="2.400"/>${mark ? `<path d="M23 44 q7 4 14 0 M21 52 q9 5 18 0 M23 60 q7 4 14 0" fill="none" stroke="${mark}" stroke-width="3" stroke-linecap="round"/>` : ''}<path d="M18 17 L16 2 L28 9 H32 L44 2 L42 17 C45 28 38 35 30 35 C22 35 15 28 18 17 Z" fill="${fur}" stroke="${line}" stroke-width="2.400" stroke-linejoin="round"/>${mark ? `<path d="M30 12 V20 M24 14 L25 20 M36 14 L35 20" stroke="${mark}" stroke-width="2.600" stroke-linecap="round"/>` : ''}`);
+}
