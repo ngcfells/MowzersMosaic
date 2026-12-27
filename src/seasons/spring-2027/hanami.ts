@@ -10,11 +10,10 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catSitSvg } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
-import { seaDrift, seaPile, standStill } from '../../ui/sea-art';
-import { xenia } from '../../ui/xenia';
+import { } from '../../ui/xenia';
 import {
-  SITTING, WORDS_Y, crossingPlan, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, stand, svg,
-  type Random, type ScenePlan,
+  SITTING, WORDS_Y, crossingPlan, fall, openScene, passBox, playHits, riseUp, roomUnder, stand, svg,
+  type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -25,7 +24,7 @@ export type BlossomPlan = ScenePlan<BlossomVariant>;
 
 const PINKS = ['#ffd3e0', '#ffb9cf', '#fff1f5', '#ff9ebd'] as const;
 /** One petal with the notch that cherry petals have, 20 x 20. */
-const petal = (index: number): string => svg('0 0 20 20', `<path d="M10 19 C2 14 1 6 6 1 L10 5 L14 1 C19 6 18 14 10 19 Z" fill="${PINKS[index % 4]!}" stroke="#c8557f" stroke-width="0.9"/>`);
+export const petal = (index: number): string => svg('0 0 20 20', `<path d="M10 19 C2 14 1 6 6 1 L10 5 L14 1 C19 6 18 14 10 19 Z" fill="${PINKS[index % 4]!}" stroke="#c8557f" stroke-width="0.9"/>`);
 
 /** Three dumplings on a stick, 150 x 50: pink, white and green. */
 const DANGO = svg('0 0 150 50', '<path d="M4 25 H146" stroke="#8a5a2c" stroke-width="5" stroke-linecap="round"/><g stroke="#5e4a3a" stroke-width="2.2"><circle cx="34" cy="25" r="21" fill="#a8cf7a"/><circle cx="75" cy="25" r="21" fill="#fffaf2"/><circle cx="116" cy="25" r="21" fill="#ff9ebd"/></g><g fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" opacity="0.750"><path d="M22 17 C25 12 29 10 33 9 M104 17 C107 12 111 10 115 9"/></g><path d="M63 17 C66 12 70 10 74 9" fill="none" stroke="#e3d6c4" stroke-width="3" stroke-linecap="round"/>');
@@ -175,26 +174,4 @@ export function playNight(ctx: CelebrationContext, random: Random = Math.random)
     showWords(scene, WORDS_Y, GREETING, '', 2600, NIGHT_MS - 300, 'is-hanami-words');
     return plan.lamps.filter((_, index) => index % 3 === 0).map(({ at }): SoundCue => ({ at, sound: 'candle' }));
   });
-}
-
-export function playHanamiSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    greeting: GREETING,
-    words: 'is-hanami-words',
-    // The cherry trees of the sea are two great pulsing Xenias, whose pink hands open and close all over the crown. The lunch is a shell heaped with sea grapes, sponges and
-    // weed; and where the petals fell, small pink jellies drift.
-    more: ({ scene, view, floor, room }) => {
-      seaDrift(scene, view, floor, room, random, [
-        { name: 'jelly-gold', pulse: 2000, style: 'filter:hue-rotate(-58deg) saturate(0.8) brightness(1.15)' },
-        { name: 'jelly-gold', pulse: 2300, style: 'filter:hue-rotate(-66deg) saturate(0.5) brightness(1.3)' },
-        { name: 'jelly-gold', pulse: 1800, style: 'filter:hue-rotate(-50deg) brightness(1.05)' },
-      ], { count: 16, size: [0.035, 0.06], band: [0.36, 0.94], sink: [-0.02, 0.08] });
-      standStill(scene, view, floor, room, [
-        xenia(0.14, 0.74),
-        seaPile([{ name: 'sea-pillar', scale: 0.58 }, { name: 'shell-bowl', scale: 0.9 }], 0.5, 0.42),
-        xenia(0.86, 0.68, true),
-      ]);
-    },
-    sounds: [1700, 2300, 2900, 3500].map((at) => ({ at, sound: 'pluck' as const })),
-  }, random);
 }

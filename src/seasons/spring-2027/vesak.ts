@@ -11,10 +11,9 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catCoat } from '../../ui/pets';
 import { animate, fixedBox, lightFlame, type SceneStage } from '../../ui/scenes';
-import { hangLanterns, seaDrift, seaGrowth } from '../../ui/sea-art';
 import {
-  BEARING, SITTING, bearing, crossingPlan, dressedCat, march, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotBox, spotPlan, stand,
-  svg, type Random, type ScenePlan,
+  BEARING, SITTING, bearing, crossingPlan, dressedCat, march, openScene, passBox, playHits, riseUp, roomUnder, spotBox, spotPlan, stand,
+  svg, type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -209,22 +208,4 @@ export function playStupa(ctx: CelebrationContext, random: Random = Math.random)
     }
     return lamps.slice(0, 6).map(({ at }): SoundCue => ({ at, sound: 'candle' })).concat([{ at: 5200, sound: 'pluck' }, { at: 6200, sound: 'pluck' }]);
   });
-}
-
-/* ---------- Under the sea ---------- */
-
-export function playVesakSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    props: [seaGrowth('rose-anemone', 0.1, 0.5, 0), seaGrowth('sea-lily', 0.3, 0.46, 1, 'filter:hue-rotate(-30deg) brightness(1.15)'), seaGrowth('sea-lily', 0.7, 0.46, 2, 'filter:hue-rotate(-30deg) brightness(1.15)'), seaGrowth('rose-anemone', 0.9, 0.5, 3)],
-    more: ({ scene, view, floor, room }) => {
-      hangLanterns(scene, view, floor, room, [
-        { name: 'jelly-moon', at: 0.5, up: 0.7, height: 0.26, light: '255 244 214', round: true },
-        { name: 'jelly-lantern', at: 0.2, up: 0.64, height: 0.22, light: '255 206 110' },
-        { name: 'jelly-lantern', at: 0.8, up: 0.64, height: 0.22, light: '255 206 110', style: 'filter:hue-rotate(20deg) brightness(1.15);' },
-      ]);
-      // Lotus jellies, as lotus flowers are laid before a stupa.
-      seaDrift(scene, view, floor, room, random, [{ name: 'jelly-blossom', pulse: 2700 }], { count: 5, size: [0.07, 0.11], band: [0.46, 0.62], light: '255 214 230' });
-    },
-    sounds: [1500, 2900, 4300].map((at) => ({ at, sound: 'candle' as const })),
-  }, random);
 }

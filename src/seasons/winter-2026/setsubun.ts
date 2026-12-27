@@ -10,9 +10,8 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catSideSvg } from '../../ui/pets';
 import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
-import { artWide, glide, paintedHat, seaDrift, seaThing, standStill } from '../../ui/sea-art';
 import {
-  SITTING, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotPlan, stand, svg, trot,
+  SITTING, crossingPlan, dressedCat, fall, openScene, passBox, playHits, riseUp, roomUnder, spotPlan, stand, svg, trot,
   type Pass, type Random, type ScenePlan,
 } from '../../ui/season-kit';
 import type { Point, Size } from '../../ui/sweep';
@@ -246,24 +245,4 @@ export function playRolls(ctx: CelebrationContext, random: Random = Math.random)
     fall(scene, floor, random, { count: clamp(Math.round(view.width / 30), 12, 40), size: [9, 15], from: 5000, to: 6000, ms: 1700 }, () => ({ className: 'setsubun-fall', html: BEAN }));
     return sounds;
   });
-}
-
-
-export function playSetsubunSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    hat: paintedHat('hat-horns'),
-    // The ogres of the sea are cowfish: boxes of fish with two horns and a scowl, one red and one blue, where the masks
-    // hung. The boxes of beans are the sea folk's own, and the beans they threw sink slowly.
-    more: ({ scene, view, floor, room }) => {
-      standStill(scene, view, floor, room, [seaThing('bean-box', 0.12, 0.2), seaThing('bean-box', 0.9, 0.17)]);
-      seaDrift(scene, view, floor, room, random, [{ name: 'bean' }], { count: 22, size: [0.024, 0.036], band: [0.3, 0.92], sink: [0.08, 0.24], turn: 70 });
-      const size = Math.min(room * 0.2, (view.width * 0.3) / artWide('cowfish'));
-      // The picture looks to the left: the red one is turned, so that the two look at each other.
-      glide(scene, [
-        { name: 'cowfish', x: view.width * 0.3, y: floor - room * 0.56, size, dx: view.width * 0.04, dy: -8, at: 500, style: 'transform:scaleX(-1)' },
-        { name: 'cowfish', x: view.width * 0.7, y: floor - room * 0.5, size: size * 0.9, dx: -view.width * 0.04, dy: 6, at: 800, style: 'filter:hue-rotate(215deg) saturate(1.1)' },
-      ]);
-    },
-    sounds: [1500, 2100, 2700, 3300, 3900].map((at) => ({ at, sound: 'rattle' as const })),
-  }, random);
 }

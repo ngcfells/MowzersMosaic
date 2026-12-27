@@ -10,10 +10,9 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES } from '../../ui/pets';
 import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
-import { glowSlowly, paintedHat, seaDrift, seaGlow, seaPile } from '../../ui/sea-art';
 import {
-  SITTING, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotBox, spotPlan, stand, svg,
-  type Random, type ScenePlan, type SeaProp,
+  SITTING, crossingPlan, dressedCat, fall, openScene, passBox, playHits, riseUp, roomUnder, spotBox, spotPlan, stand, svg,
+  type Random, type ScenePlan,
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -177,30 +176,4 @@ export function playBuns(ctx: CelebrationContext, random: Random = Math.random):
     }
     return sounds;
   });
-}
-
-/**
- * The star wand of the sea: a sea star that glows, on the tip of a slender pale sea pen. The star's own light lies over
- * it and comes and goes slowly.
- */
-function starOnPen(at: number, height: number): SeaProp {
-  const light = seaGlow('255 232 150', 'left:-30%;top:-30%;width:160%;height:160%', 0.45);
-  return {
-    ...seaPile([{ name: 'sea-pen', style: 'filter:saturate(0.25) brightness(1.35)' }, { name: 'sea-star', scale: 0.62, shift: 0.15, over: light }], at, height),
-    live: (element) => glowSlowly(element, 3000),
-  };
-}
-
-export function playLuciaSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    hat: paintedHat('hat-cone'),
-    // Where the star wands stood, sea stars glow on sea pens. Where the stars and the ginger hearts fell, stars of
-    // plankton and the heart-shaped shells of heart urchins sink slowly.
-    props: [0.07, 0.36, 0.64, 0.93].map((at, index) => starOnPen(at, 0.52 - (index % 2) * 0.1)),
-    more: ({ scene, view, floor, room }) => {
-      const gold = 'filter:sepia(1) saturate(2.6) brightness(1.04)';
-      seaDrift(scene, view, floor, room, random, [{ name: 'heart-urchin' }, { name: 'plankton-star', style: gold }, { name: 'plankton-star', style: gold }, { name: 'plankton-star' }], { count: 18, size: [0.04, 0.07], band: [0.4, 0.95], sink: [0.05, 0.18], turn: 26 });
-    },
-    sounds: [1700, 2300, 2900, 3500].map((at) => ({ at, sound: 'jingle' as const })),
-  }, random);
 }

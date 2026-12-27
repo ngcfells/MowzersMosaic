@@ -13,10 +13,9 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catArm, catCoat, sitShoulder } from '../../ui/pets';
 import { animate, fixedBox, lightFlame, showWords, type SceneStage } from '../../ui/scenes';
-import { hangLanterns, seaGrowth } from '../../ui/sea-art';
 import {
-  BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, flagPole, flagTop, lineUp, openScene, passBox, planFlagPole, playHits, playUnderSea, roomUnder, spotBox,
-  spotPlan, stand, svg, type FlagPole, type Random, type ScenePlan,
+  BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, flagPole, flagTop, lineUp, openScene, passBox, planFlagPole, playHits, roomUnder, spotBox,
+  spotPlan, stand, svg, type FlagPole, type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -232,25 +231,4 @@ export function playDusk(ctx: CelebrationContext, random: Random = Math.random):
     showWords(scene, WORDS_Y, THANKS, REMEMBER, 3300, DUSK_MS - 200, 'is-memorial');
     return [500, 1350, 2200, 3000].map((at): SoundCue => ({ at, sound: 'candle' }));
   });
-}
-
-/* ---------- Under the sea ---------- */
-
-export function playMemorialSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    greeting: THANKS,
-    line: REMEMBER,
-    words: 'is-memorial',
-    // No hats, and red sea lilies in place of poppies.
-    props: [
-      seaGrowth('sea-lily', 0.1, 0.56, 0, 'filter:hue-rotate(-14deg) saturate(1.5)'),
-      seaGrowth('sea-lily', 0.3, 0.42, 1, 'filter:hue-rotate(-14deg) saturate(1.5)'),
-      seaGrowth('sea-lily', 0.7, 0.44, 2, 'filter:hue-rotate(-14deg) saturate(1.5)'),
-      seaGrowth('sea-lily', 0.9, 0.58, 3, 'filter:hue-rotate(-14deg) saturate(1.5)'),
-    ],
-    more: ({ scene, view, floor, room }) => {
-      hangLanterns(scene, view, floor, room, ([[0.2, 0.62], [0.42, 0.7], [0.62, 0.62], [0.82, 0.7]] as const).map(([at, up]) => ({ name: 'jelly-moon' as const, at, up, height: 0.17, light: '255 246 214', round: true })));
-    },
-    sounds: [{ at: 1500, sound: 'candle' }, { at: 2600, sound: 'candle' }],
-  }, random);
 }

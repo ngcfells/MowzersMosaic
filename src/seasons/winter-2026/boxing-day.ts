@@ -10,9 +10,8 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catHeadSvg } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
-import { seaDrift, seaGrowth } from '../../ui/sea-art';
 import {
-  SITTING, WORDS_Y, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, roomUnder, spotBox, spotPlan, stand, svg,
+  SITTING, WORDS_Y, crossingPlan, dressedCat, fall, openScene, passBox, playHits, roomUnder, spotBox, spotPlan, stand, svg,
   type Random, type ScenePlan,
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
@@ -249,19 +248,4 @@ export function playLeftovers(ctx: CelebrationContext, random: Random = Math.ran
     showWords(scene, WORDS_Y, GREETING, '', 2600, LEFTOVERS_MS - 300, 'is-boxing');
     return crackers.map(({ at }): SoundCue => ({ at, sound: 'pop' })).concat(crackers.map(({ at }): SoundCue => ({ at: at + 40, sound: 'crackle' }))).sort((a, b) => a.at - b.at);
   });
-}
-
-/* ---------- Under the sea ---------- */
-
-export function playBoxingSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    greeting: GREETING,
-    words: 'is-boxing',
-    hat: '<path d="M10 42 L7 14 L18 26 L24 8 L30 24 L36 8 L42 26 L53 14 L50 42 C38 47 22 47 10 42 Z" fill="#d8374a" stroke="#4a2e18" stroke-width="2.6" stroke-linejoin="round"/><path d="M11 36 C22 41 38 41 49 36" fill="none" stroke="#ffd98a" stroke-width="2.6"/>',
-    props: [seaGrowth('biscuit-pie', 0.1, 0.2, 0), seaGrowth('snow-sponge', 0.28, 0.4, 1), seaGrowth('snow-sponge', 0.72, 0.42, 2), seaGrowth('biscuit-pie', 0.9, 0.22, 3)],
-    more: ({ scene, view, floor, room }) => {
-      seaDrift(scene, view, floor, room, random, [{ name: 'plankton-star' }, { name: 'shell-candy' }], { count: 12, size: [0.05, 0.09], band: [0.5, 0.92], turn: 40 });
-    },
-    sounds: [{ at: 1500, sound: 'pop' }, { at: 2300, sound: 'pop' }, { at: 3100, sound: 'pop' }],
-  }, random);
 }

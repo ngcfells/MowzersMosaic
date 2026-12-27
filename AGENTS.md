@@ -38,4 +38,7 @@ addresses, tokens or folder paths of anyone's machine in committed files.
   (odds in `src/seasons/spring-2027/fourth-casts.ts`); dogs are on land only. No new scene until the owner asks for one.
 - Daily specials (owner, 2026-12-26): only on Daily Puzzles, the day named on screen, a cat day before anything else. Reuse drawings,
   movement and sounds, but never the same scene with different actors. Design: `docs/superpowers/specs/2026-12-26-daily-specials-design.md`.
+- Under the sea (owner, 2026-12-27): each win there has a story of its own, never the same scene with other sprites. The stories are listed in
+  `docs/superpowers/specs/2026-12-27-sea-stories-design.md`. New sea animals are painted by Fable, or by the local drawing model if it does as
+  well and the graphics card is free.
 - A new holiday or music track needs the owner's approval. Look at every new picture for shapes that could look rude.

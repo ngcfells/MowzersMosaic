@@ -10,10 +10,10 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catCoat, catHold } from '../../ui/pets';
 import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
-import { seaGrowth } from '../../ui/sea-art';
+import { } from '../../ui/sea-art';
 import {
-  SITTING, crossingPlan, dressedCat, fall, march, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotPlan, stand, svg,
-  type Random, type ScenePlan,
+  SITTING, crossingPlan, dressedCat, fall, march, openScene, passBox, playHits, riseUp, roomUnder, spotPlan, stand, svg,
+  type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -181,24 +181,4 @@ export function playBands(ctx: CelebrationContext, random: Random = Math.random)
     fall(scene, floor, random, { count: clamp(Math.round(view.width / 16), 20, 70), size: [4, 8], from: 2400, to: 5200, ms: 2200 }, (index) => ({ className: 'holi-grain', color: GULAL[index % 6]! }));
     return [...bands.map(({ at }): SoundCue => ({ at, sound: 'gust' })), { at: 3000, sound: 'drum-low' }, { at: 3300, sound: 'drum-slap' }, { at: 3600, sound: 'drum-slap' }, { at: 3900, sound: 'drum-low' }];
   });
-}
-
-/** The tube sponge is painted red: the turns that give it the other colors of the powder. */
-const SPONGE_TINTS = ['filter:hue-rotate(-32deg) saturate(1.1)', 'filter:hue-rotate(48deg) saturate(1.25) brightness(1.75)', 'filter:hue-rotate(200deg) brightness(1.1)', 'filter:hue-rotate(115deg)', 'filter:hue-rotate(-95deg) brightness(1.1)'] as const;
-
-export function playHoliSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    // Sponges of every color stand on the sea floor, and the colors come from them: clouds of colored plankton.
-    props: [0.07, 0.29, 0.52, 0.74, 0.94].map((at, index) => seaGrowth('sponge-tulip', at, 0.4 - (index % 2) * 0.07, index, SPONGE_TINTS[index]!)),
-    drift: { count: 34, size: [6, 13], up: true, make: (index) => ({ className: 'holi-grain', color: GULAL[index % 6]! }) },
-    sounds: [1300, 2000, 2700, 3400, 4100].map((at) => ({ at, sound: 'thud' as const })),
-    // The clouds open in the water as ink does.
-    more: ({ scene, view, room, floor }) => {
-      const count = clamp(Math.round(view.width / 130), 5, 11);
-      for (let index = 0; index < count; index += 1) {
-        const size = Math.min(room * 0.5, view.width * 0.42);
-        cloud(scene, (view.width * (((index * 3) % count) + 0.5)) / count, floor - room * lerp(0.3, 0.75, random()), size, GULAL[index % 6]!, 1200 + index * (3400 / count), 2600, 'season-prop holi-ink');
-      }
-    },
-  }, random);
 }

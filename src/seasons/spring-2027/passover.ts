@@ -12,10 +12,9 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catCoat, catHold } from '../../ui/pets';
 import { animate, fixedBox, lightFlame, type SceneStage } from '../../ui/scenes';
-import { hangLanterns, seaGrowth, seaPile, standStill } from '../../ui/sea-art';
 import {
-  BEARING, GOING_MS, MOST_TILES, PLAN_MS, SITTING, boardOf, byTime, crossingPlan, dressedCat, lineUp, march, openScene, passBox, playHits, playUnderSea,
-  riseUp, roomUnder, stand, svg, type Hit, type Random, type ScenePlan,
+  BEARING, GOING_MS, MOST_TILES, PLAN_MS, SITTING, boardOf, byTime, crossingPlan, dressedCat, lineUp, march, openScene, passBox, playHits,
+  riseUp, roomUnder, stand, svg, type Hit, type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -221,18 +220,4 @@ export function playDoor(ctx: CelebrationContext, random: Random = Math.random):
     }
     return [{ at: 500, sound: 'candle' }, { at: 1700, sound: 'gust' }, { at: 4200, sound: 'pluck' }, { at: 5400, sound: 'pluck' }];
   });
-}
-
-/* ---------- Under the sea ---------- */
-
-export function playPassoverSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    props: [seaGrowth('sea-lily', 0.28, 0.5, 0, 'filter:saturate(0.5) brightness(1.3)'), seaGrowth('sea-lily', 0.72, 0.54, 1, 'filter:saturate(0.5) brightness(1.3)')],
-    more: ({ scene, view, floor, room }) => {
-      // The moon jelly is the full moon; the tables of coral are laid with shells.
-      hangLanterns(scene, view, floor, room, [{ name: 'jelly-moon', at: 0.5, up: 0.66, height: 0.28, light: '236 240 255', round: true }]);
-      standStill(scene, view, floor, room, [seaPile([{ name: 'table-coral' }, { name: 'shell-bowl', scale: 0.42 }], 0.1, 0.42), seaPile([{ name: 'table-coral' }, { name: 'sand-dollar', scale: 0.7 }], 0.9, 0.42)]);
-    },
-    sounds: [1500, 3100].map((at) => ({ at, sound: 'pluck' as const })),
-  }, random);
 }

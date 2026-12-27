@@ -10,10 +10,10 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catArm, catCoat, catHold, sitShoulder } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
-import { seaGrowth } from '../../ui/sea-art';
+import { } from '../../ui/sea-art';
 import {
-  BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotBox, spotPlan, stand, svg,
-  type Random, type ScenePlan,
+  BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, openScene, passBox, playHits, riseUp, roomUnder, spotBox, spotPlan, stand, svg,
+  type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -196,17 +196,4 @@ export function playTurning(ctx: CelebrationContext, random: Random = Math.rando
     showWords(scene, WORDS_Y, GREETING, WORDS_LINE, 2400, TURNING_MS - 200, 'is-earth');
     return [{ at: 200, sound: 'whoosh' }, { at: 1300, sound: 'pluck' }, { at: 2500, sound: 'jingle' }, { at: 4200, sound: 'pluck' }];
   });
-}
-
-/* ---------- Under the sea ---------- */
-
-export function playEarthSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    greeting: GREETING,
-    line: 'The sea is our home too',
-    words: 'is-earth',
-    // A reef that grows back, one kind after another.
-    props: [seaGrowth('sponge-tulip', 0.08, 0.5, 0), seaGrowth('table-coral', 0.24, 0.3, 1), seaGrowth('anemone-tube-tall', 0.38, 0.44, 2), seaGrowth('sea-lily', 0.62, 0.5, 3, 'filter:hue-rotate(60deg)'), seaGrowth('table-coral', 0.77, 0.3, 4, 'filter:hue-rotate(-50deg)'), seaGrowth('rose-anemone', 0.92, 0.5, 5)],
-    sounds: [700, 1100, 1500, 1900].map((at) => ({ at, sound: 'pluck' as const })),
-  }, random);
 }

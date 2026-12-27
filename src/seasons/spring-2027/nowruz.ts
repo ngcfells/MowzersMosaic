@@ -11,17 +11,15 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catSideSvg, catSitSvg } from '../../ui/pets';
 import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
-import { seaDrift, seaGrowth, seaPile, standStill } from '../../ui/sea-art';
 import {
-  SITTING, crossingPlan, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, stand, svg, swing,
-  type Pass, type Random, type ScenePlan,
+  SITTING, crossingPlan, fall, openScene, passBox, playHits, riseUp, roomUnder, stand, svg, swing,
+  type Pass, type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
 
 export type LeapVariant = ShuffleVariant<'leaping'>;
 export type LeapPlan = ScenePlan<LeapVariant>;
-
 
 /** A small fire on crossed sticks, 60 x 60. Its `leap-flame` groups flicker. */
 const FIRE = svg(
@@ -298,29 +296,4 @@ export function playGarden(ctx: CelebrationContext, random: Random = Math.random
     fall(scene, floor, random, { count: clamp(Math.round(view.width / 30), 12, 36), size: [11, 20], from: 1400, to: 5000, ms: 3000 }, (index) => ({ className: 'nowruz-blossom', html: blossom(PINKS[index % 3]!) }));
     return sounds.sort((a, b) => a.at - b.at);
   });
-}
-
-export function playNowruzSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    // The tulips of the sea are tube sponges on their stalks, with cups of three points, in red, yellow and pink.
-    props: [
-      seaGrowth('sponge-tulip', 0.05, 0.46, 0),
-      seaGrowth('sponge-tulip', 0.36, 0.42, 2, 'filter:hue-rotate(48deg) saturate(1.25) brightness(1.75)'),
-      seaGrowth('sponge-tulip', 0.63, 0.44, 3, 'filter:hue-rotate(-28deg) saturate(0.85) brightness(1.2)'),
-      seaGrowth('sponge-tulip', 0.95, 0.4, 5),
-    ],
-    // The sprouts are a tuft of sea grass with its red ribbon, the apple a round red anemone that has closed up; both stand
-    // on stones. Where the blossom fell, small pink jellies drift.
-    more: ({ scene, view, floor, room }) => {
-      seaDrift(scene, view, floor, room, random, [
-        { name: 'jelly-gold', pulse: 2000, style: 'filter:hue-rotate(-58deg) saturate(0.8) brightness(1.15)' },
-        { name: 'jelly-gold', pulse: 2300, style: 'filter:hue-rotate(-66deg) saturate(0.5) brightness(1.3)' },
-      ], { count: 12, size: [0.04, 0.065], band: [0.42, 0.9], sink: [-0.03, 0.06] });
-      standStill(scene, view, floor, room, [
-        seaPile([{ name: 'sea-pillar', scale: 0.5 }, { name: 'seagrass-tuft' }], 0.2, 0.4),
-        seaPile([{ name: 'sea-pillar', scale: 0.6 }, { name: 'pumpkin-anemone', scale: 0.8, style: 'filter:hue-rotate(-20deg) saturate(1.25)' }], 0.8, 0.38),
-      ]);
-    },
-    sounds: [1800, 2300, 2800, 3300].map((at) => ({ at, sound: 'pluck' as const })),
-  }, random);
 }

@@ -9,10 +9,9 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catArm, catCoat, catHold, catSideSvg, sitShoulder } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
-import { seaDrift, seaGrowth } from '../../ui/sea-art';
 import {
-  BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, march, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotBox, spotPlan, stand,
-  svg, trot, type Random, type ScenePlan,
+  BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, march, openScene, passBox, playHits, riseUp, roomUnder, spotBox, spotPlan, stand,
+  svg, trot, type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -215,19 +214,4 @@ export function playMothersGarden(ctx: CelebrationContext, random: Random = Math
     showWords(scene, WORDS_Y, GREETING, '', 3800, GARDEN_MS - 300, 'is-mothers');
     return [500, 1000, 1500, 2000, 2500].map((at): SoundCue => ({ at, sound: 'pluck' })).concat([{ at: 3950, sound: 'jingle' }]);
   });
-}
-
-/* ---------- Under the sea ---------- */
-
-export function playMothersSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    greeting: GREETING,
-    words: 'is-mothers',
-    // Anemones and sea lilies are the bouquets here.
-    props: [seaGrowth('sea-lily', 0.1, 0.54, 0), seaGrowth('anemone-plume', 0.3, 0.46, 1), seaGrowth('sea-lily', 0.7, 0.5, 2, 'filter:hue-rotate(250deg)'), seaGrowth('anemone-plume', 0.9, 0.52, 3, 'filter:hue-rotate(-40deg)')],
-    more: ({ scene, view, floor, room }) => {
-      seaDrift(scene, view, floor, room, random, [{ name: 'jelly-heart', pulse: 2300 }, { name: 'jelly-blossom', pulse: 2600 }], { count: 11, size: [0.09, 0.16], band: [0.5, 0.86], sink: [-0.12, -0.04] });
-    },
-    sounds: [{ at: 1900, sound: 'pluck' }, { at: 2400, sound: 'pluck' }, { at: 2900, sound: 'jingle' }],
-  }, random);
 }

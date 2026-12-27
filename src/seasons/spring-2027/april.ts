@@ -11,10 +11,9 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catArm, catCoat, catHeadSvg, catSideSvg, sitShoulder } from '../../ui/pets';
 import { animate, showWords, type SceneStage } from '../../ui/scenes';
-import { paintedHat, seaPile, standStill } from '../../ui/sea-art';
 import {
-  BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, fall, lineUp, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotBox, spotPlan,
-  stand, svg, trot, type Random, type ScenePlan,
+  BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, fall, lineUp, openScene, passBox, playHits, riseUp, roomUnder, spotBox, spotPlan,
+  stand, svg, trot, type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -175,22 +174,4 @@ export function playTopsy(ctx: CelebrationContext, random: Random = Math.random)
     showWords(scene, WORDS_Y, GREETING, '', TURN_AT + 1500, TOPSY_MS - 300, 'is-april');
     return [{ at: 1200, sound: 'squeak' }, { at: TURN_AT, sound: 'whoosh' }, { at: TURN_AT + 1350, sound: 'thud' }, { at: TURN_AT + 1700, sound: 'pop' }];
   });
-}
-
-/* ---------- Under the sea ---------- */
-
-export function playAprilSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    greeting: GREETING,
-    line: 'Those are the wrong hats!',
-    words: 'is-april',
-    hat: paintedHat('hat-bunny'),
-    more: ({ scene, view, floor, room }) => {
-      // One has come for Easter, one for Halloween and one for Saint Patrick's Day, with pumpkins and eggs.
-      const wrong = [paintedHat('hat-bunny'), paintedHat('hat-witch'), paintedHat('hat-green')];
-      for (const [index, hat] of [...scene.querySelectorAll('.reef-hat')].entries()) hat.innerHTML = wrong[index % wrong.length]!;
-      standStill(scene, view, floor, room, [seaPile([{ name: 'sea-pillar', scale: 0.7 }, { name: 'pumpkin-brain', scale: 0.7 }, { name: 'egg-cowrie', scale: 0.7 }], 0.12, 0.56), seaPile([{ name: 'pumpkin-sponge', scale: 0.9 }, { name: 'egg-urchin' }, { name: 'pumpkin-urchin', scale: 0.5 }], 0.89, 0.5)]);
-    },
-    sounds: [{ at: 1700, sound: 'squeak' }, { at: 2500, sound: 'pop' }],
-  }, random);
 }

@@ -11,10 +11,9 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catSitSvg } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
-import { artWide, glide, type Glider, paintedHat, seaDrift } from '../../ui/sea-art';
 import {
-  SITTING, WORDS_Y, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotPlan, stand, svg,
-  type Random, type ScenePlan,
+  SITTING, WORDS_Y, crossingPlan, dressedCat, fall, openScene, passBox, playHits, riseUp, roomUnder, spotPlan, stand, svg,
+  type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -250,33 +249,4 @@ export function playCake(ctx: CelebrationContext, random: Random = Math.random):
     showWords(scene, WORDS_Y, GREETING, '', 3000, CAKE_MS - 300, 'is-mardi');
     return sounds.sort((a, b) => a.at - b.at);
   });
-}
-
-
-/** The ring of beads is painted gold; purple and green come from it: the three colors of the day. */
-const BEAD_TINTS = ['filter:hue-rotate(-140deg) saturate(1.25)', 'filter:hue-rotate(78deg) saturate(1.1)', ''] as const;
-
-export function playMardiSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    greeting: GREETING,
-    words: 'is-mardi',
-    hat: paintedHat('hat-jester'),
-    // The strands of beads of the sea are chains of salps: clear beads, each with a bright heart, that hold together in a
-    // ring and drift. Five hang where the strands hung, in purple, green and gold. The doubloons are the sea folk's own.
-    more: ({ scene, view, floor, room }) => {
-      seaDrift(scene, view, floor, room, random, BEAD_TINTS.map((style) => ({ name: 'coin-gold' as const, style })), { count: 14, size: [0.045, 0.07], band: [0.2, 0.62], sink: [0.05, 0.2], turn: 30 });
-      const size = Math.min(room * 0.36, (view.width * 0.19) / artWide('bead-ring'));
-      glide(scene, [0.1, 0.3, 0.5, 0.7, 0.9].map((at, index): Glider => ({
-        name: 'bead-ring',
-        x: view.width * at,
-        y: floor - room * (0.7 - (index % 2) * 0.07),
-        size,
-        dx: index % 2 === 0 ? -8 : 8,
-        dy: -room * 0.02,
-        at: 300 + index * 170,
-        style: BEAD_TINTS[index % BEAD_TINTS.length]!,
-      })));
-    },
-    sounds: [1800, 2200, 2600, 3400, 3800].map((at, index) => ({ at, sound: index % 2 === 0 ? ('horn' as const) : ('snare' as const) })),
-  }, random);
 }

@@ -10,9 +10,8 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catCoat, catHold } from '../../ui/pets';
 import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
-import { hangLanterns, seaDrift, seaGrowth } from '../../ui/sea-art';
 import {
-  BEARING, SITTING, crossingPlan, dressedCat, openScene, passBox, playHits, playUnderSea, roomUnder, spotBox, spotPlan, stand, svg, swing,
+  BEARING, SITTING, crossingPlan, dressedCat, openScene, passBox, playHits, roomUnder, spotBox, spotPlan, stand, svg, swing,
   type Random, type ScenePlan,
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
@@ -265,17 +264,4 @@ export function playShoes(ctx: CelebrationContext, random: Random = Math.random)
     }
     return [...[700, 1900, 3100].map((at): SoundCue => ({ at, sound: 'jingle' })), ...shoes.map(({ at }): SoundCue => ({ at: at + 200, sound: 'candle' }))];
   });
-}
-
-/* ---------- Under the sea ---------- */
-
-export function playReyesSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    props: [seaGrowth('sea-pillar', 0.1, 0.5, 0), seaGrowth('shell-open', 0.3, 0.26, 1), seaGrowth('shell-open', 0.7, 0.26, 2), seaGrowth('sea-pillar', 0.9, 0.46, 3)],
-    more: ({ scene, view, floor, room }) => {
-      hangLanterns(scene, view, floor, room, [{ name: 'jelly-star', at: 0.5, up: 0.58, height: 0.36, light: '255 226 130' }]);
-      seaDrift(scene, view, floor, room, random, [{ name: 'plankton-star' }], { count: 12, size: [0.04, 0.07], band: [0.5, 0.92], light: '255 232 160' });
-    },
-    sounds: [{ at: 2000, sound: 'candle' }, { at: 3400, sound: 'candle' }],
-  }, random);
 }

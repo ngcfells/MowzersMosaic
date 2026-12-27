@@ -11,9 +11,8 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catCoat, catHold, type FaceCoat } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
-import { artWide, paintedHat, seaArt, seaDrift } from '../../ui/sea-art';
 import {
-  BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, fall, firework, march, openScene, passBox, playHits, playUnderSea, riseUp,
+  BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, fall, firework, march, openScene, passBox, playHits, riseUp,
   roomUnder, spotBox, spotPlan, stand, svg, waving, type Random, type ScenePlan,
 } from '../../ui/season-kit';
 import type { Point, Size } from '../../ui/sweep';
@@ -291,41 +290,4 @@ export function playClock(ctx: CelebrationContext, random: Random = Math.random)
       ...[1500, 1950, 2500, 3100].map((at): SoundCue => ({ at: TWELVE + at, sound: 'pop' })),
     ].sort((a, b) => a.at - b.at);
   });
-}
-
-/* ---------- Under the sea ---------- */
-
-const PEARL_LANDS = 3400;
-
-export function playFirstNightSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    greeting: GREETING,
-    words: 'is-first-night',
-    hat: paintedHat('hat-cone'),
-    // The ball of the sea is a great pearl that sinks on its own. When it is down, feather stars open wide above it, slowly, as
-    // fireworks do up there, and plankton glows between them.
-    more: ({ scene, view, floor, room }) => {
-      const size = clamp(Math.min(room * 0.24, view.width * 0.2), 34, 130);
-      const [from, to] = [floor - room + size * 0.5, floor - room * 0.52];
-      const glow = fixedBox('season-glow', view.width / 2, to, size * 3, size * 3);
-      scene.append(glow);
-      animate(glow, [{ opacity: 0 }, { opacity: 0.9 }], PEARL_LANDS - 200, 1200);
-      const pearl = fixedBox('season-prop sea-prop', view.width / 2, to, size, size);
-      pearl.innerHTML = '<img class="sea-art" src="sprites/fourth/pearl-moon.webp" alt="" draggable="false" style="display:block;width:100%;height:100%">';
-      scene.append(pearl);
-      animate(pearl, [{ opacity: 0 }, { opacity: 1 }], 200, 700);
-      animate(pearl, [{ transform: `translateY(${(from - to).toFixed(1)}px)` }, { transform: `translate(${(size * 0.14).toFixed(1)}px, ${((from - to) * 0.6).toFixed(1)}px)`, offset: 0.4 }, { transform: `translate(${(-size * 0.1).toFixed(1)}px, ${((from - to) * 0.25).toFixed(1)}px)`, offset: 0.75 }, { transform: 'none' }], 400, PEARL_LANDS - 400, 'ease-in-out');
-      const wide = clamp(Math.min(room * 0.34, view.width * 0.27), 44, 190);
-      const tints = ['', 'filter:hue-rotate(45deg) saturate(1.3) brightness(1.5)', 'filter:hue-rotate(200deg) brightness(1.4)', 'filter:hue-rotate(290deg) brightness(1.3)', 'filter:hue-rotate(130deg) brightness(1.3)'];
-      for (const [index, [x, y]] of ([[0.18, 0.82], [0.82, 0.78], [0.17, 0.46], [0.83, 0.44], [0.5, 0.86]] as const).entries()) {
-        const star = fixedBox('season-prop sea-prop', view.width * x, floor - room * y, wide * artWide('feather-rosette'), wide);
-        star.innerHTML = seaArt('feather-rosette', `transform-origin:50% 50%;${tints[index % tints.length]!}`);
-        scene.append(star);
-        const at = PEARL_LANDS + index * 420;
-        animate(star, [{ opacity: 0, transform: 'scale(0.1) rotate(-50deg)' }, { opacity: 1, transform: 'scale(1.06) rotate(0deg)', offset: 0.45 }, { opacity: 1, transform: 'scale(1) rotate(6deg)' }], at, 1700, 'ease-out');
-      }
-      seaDrift(scene, view, floor, room, random, [{ name: 'plankton-star' }], { count: 14, size: [0.03, 0.05], band: [0.36, 0.9], light: '255 214 130' });
-    },
-    sounds: [{ at: 1200, sound: 'bubble' }, { at: PEARL_LANDS, sound: 'jingle' }, ...[300, 1100, 1900].map((at) => ({ at: PEARL_LANDS + at, sound: 'bubble' as const }))],
-  }, random);
 }

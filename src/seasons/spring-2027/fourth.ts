@@ -17,10 +17,12 @@ import type { CelebrationContext } from '../../ui/celebrations';
 import { SEA_FOLK, addSea, placeFolk, type SeaActor, type SeaFolk } from '../../ui/reef';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
 import {
-  WORDS_Y, boardOf, crossingPlan, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotPlan, stand,
+  WORDS_Y, boardOf, crossingPlan, fall, openScene, passBox, playHits, riseUp, roomUnder, spotPlan, stand,
   type Hit, type Random, type ScenePlan,
 } from '../../ui/season-kit';
+import { playSeaStory } from '../../ui/sea-story';
 import type { Point, Size } from '../../ui/sweep';
+import { OUT, SOFT } from '../../ui/track';
 import type { ShuffleVariant } from '../../ui/variants';
 import { FOURTH_ART, armed, artBox, layout, painted, type FourthArt, type Placed } from './fourth-art';
 import { castOf, type CastOf } from './fourth-casts';
@@ -883,35 +885,42 @@ function playNightSpy(scene: HTMLElement, view: Size, floor: number): void {
   animate(puff, [{ opacity: 0, transform: 'scale(0.2)' }, { opacity: 1, transform: 'scale(1)', offset: 0.18 }, { opacity: 0.9, transform: 'translateY(-10%) scale(1.15)', offset: 0.55 }, { opacity: 0, transform: 'translateY(-30%) scale(1.4)' }], leaves, 2200, 'ease-out');
 }
 
+/** The Emperor is sure that the medal is for him. It is not. */
 export function playFourthSea(ctx: CelebrationContext, random: Random = Math.random): void {
   const guest = castOf('under-the-sea', random);
-  playUnderSea(ctx, {
-    greeting: GREETING,
-    words: 'is-fourth-words',
+  playSeaStory(ctx, { greeting: GREETING, words: 'is-fourth-words', wordsAt: 5200 }, (sea) => {
+    const { scene, view, floor } = sea;
+    backdrop(scene, view, floor, 'bg-deep').classList.add('is-deep');
     // Stars of the deep: small lights that rise.
-    drift: { count: 26, size: [5, 10], up: true, make: (index) => ({ className: 'sea-bead', color: ['#ffe9a8', '#9fd8ff', '#ffffff'][index % 3]! }) },
-    more: ({ scene, view, floor, cast }) => {
-      backdrop(scene, view, floor, 'bg-deep').classList.add('is-deep');
-      for (const { folk } of cast) dressFolk(scene.querySelector(`.reef-folk.is-${folk}`), folk);
-      const [snail, pearl, emperor] = (['snail', 'pearl', 'grumpy'] as const).map((folk) => cast.find((one) => one.folk === folk));
-      if (snail && pearl) {
-        // From the princess to the chest of the snail cat, who wears it from then on.
-        const from = { x: pearl.path[1]!.x - pearl.facing * SEA_FOLK.pearl.looks * 0.3 * pearl.width, y: pearl.path[1]!.y - pearl.width * SEA_FOLK.pearl.aspect * 0.5 };
-        const { spot, tall } = snailChest(snail.path[1]!.x, snail.path[1]!.y, snail.width, snail.facing);
-        giveMedal(scene, from, spot, tall, 2800, scene.querySelector('.reef-folk.is-snail'));
-      }
-      if (guest === 'puffer') playPasser(scene, view, floor);
-      if (guest === 'spy') playNightSpy(scene, view, floor);
-      if (emperor) {
-        // He sulks under a small cloud of ink.
-        const wide = emperor.width * 0.62;
-        const cloud = fixedBox('season-prop fourth-cloud', clamp(emperor.path[1]!.x, wide / 2, view.width - wide / 2), emperor.path[1]!.y - emperor.width * 1.3, wide, (wide * FOURTH_ART['storm-cloud'].h) / FOURTH_ART['storm-cloud'].w);
-        cloud.innerHTML = painted('storm-cloud');
-        scene.append(cloud);
-        animate(cloud, [{ opacity: 0, transform: 'scale(0.4)' }, { opacity: 1, transform: 'none', offset: 0.12 }, { opacity: 1, transform: 'translateY(-8%)', offset: 0.5 }, { opacity: 1, offset: 0.9 }, { opacity: 0 }], 1700, 4600, 'ease-out');
-      }
-    },
-    sounds: [{ at: 1900, sound: 'trumpet' }, { at: 2250, sound: 'trumpet' }, { at: 2600, sound: 'trumpet' }, ...(guest === 'alone' ? [] : [{ at: guest === 'spy' ? NIGHT_SPY_LEAVES : 2350, sound: 'pop' } as SoundCue]), { at: 4000, sound: 'coin' }],
+    for (let index = 0; index < 26; index += 1) {
+      const from = index * 190;
+      sea.light(lerp(9, 20, random()), ['255 233 168', '159 216 255', '255 255 255'][index % 3]!, 0.95, 4)
+        .go([from, { x: sea.x((((index * 11) % 26) + random()) / 26), y: floor, o: 0 }], [from + 500, { o: 1 }], [from + 3600, { y: sea.y(lerp(0.6, 1, random())), o: 0 }]);
+    }
+    const [emperor, pearl, snail] = [sea.folk('grumpy', 0.9, 6), sea.folk('pearl', 0.82, 7), sea.folk('snail', 0.8, 6)];
+    for (const who of [emperor, pearl, snail]) dressFolk(who.box, who.folk!);
+    const spots = { emperor: 0.5, pearl: 0.8, snail: 0.17 };
+    const [passes, given] = [2300, 3300];
+    // He is there first, in the middle, and makes himself tall. She comes with the medal, and goes on past him.
+    emperor.go([200, { x: -sea.unit, y: floor }], [1300, { x: sea.x(spots.emperor) }, OUT], [1500, {}], [1800, { sy: 1.1, sx: 0.96 }, OUT], [given + 500, {}], [given + 900, { sy: 0.9, sx: 1.05 }, SOFT], [given + 1500, {}], [given + 2300, { x: sea.x(0.83), sx: 1, sy: 0.96 }, SOFT], [8000, {}]);
+    emperor.face(1, given + 1000).walk(200, 1100).walk(given + 1500, 800);
+    snail.go([500, { x: -sea.unit, y: floor }], [2300, { x: sea.x(spots.snail) }, OUT], [8000, {}]).face(1).walk(500, 1700).breathe();
+    pearl.go([1100, { x: sea.width + sea.unit, y: floor }], [passes, { x: sea.x(spots.pearl) }, OUT], [passes + 250, {}], [given, { x: sea.x(0.52), y: floor + 2 }, SOFT], [8000, {}]);
+    pearl.face(-1).walk(1100, 2100).hop(given + 1300, 3, 10);
+    snail.hop(given + 1300, 4, 12);
+    const { spot, tall } = snailChest(sea.x(spots.snail), floor, snail.width, 1);
+    giveMedal(scene, { x: sea.x(0.52) - pearl.width * 0.3, y: floor - pearl.height * 0.5 }, spot, tall, given + 100, snail.box);
+    if (guest === 'puffer') playPasser(scene, view, floor);
+    if (guest === 'spy') playNightSpy(scene, view, floor);
+    // Then he sulks under a small cloud of ink of his own.
+    const wide = emperor.width * 0.62;
+    const ink = sea.add(painted('storm-cloud'), wide, (wide * FOURTH_ART['storm-cloud'].h) / FOURTH_ART['storm-cloud'].w, 'middle', 8);
+    const over = floor - emperor.height * 1.35;
+    ink.go([given + 800, { x: sea.x(spots.emperor), y: over, s: 0.3, o: 0 }], [given + 1300, { s: 1, o: 1 }, OUT], [given + 1500, {}], [given + 2400, { x: sea.x(0.83) }, SOFT], [8000, {}]);
+    ink.does([{ transform: 'none' }, { transform: 'translateY(-8%) scale(1.04, 0.96)' }, { transform: 'none' }], given + 1300, 1100, 4, 'ease-in-out');
+    sea.say('trumpet', 1400, 1750, 2100);
+    if (guest !== 'alone') sea.say('pop', guest === 'spy' ? NIGHT_SPY_LEAVES : 2350);
+    sea.say('coin', given + 1250);
   }, random);
 }
 
