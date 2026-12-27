@@ -160,7 +160,60 @@ test('with motion reduced the first page of the tutorial goes on at once', async
   await expect(page.locator('#tutorial-step')).toHaveText('Page 2 of 10', { timeout: 500 });
 });
 
-test('the back button goes to the page before in the tutorial, and leaves it from the first', { tag: '@phone' }, async ({ page }) => {
+test('the back button of a browser that tells of it goes to the page before, and nothing goes into the history', { tag: '@phone' }, async ({ page }) => {
+  // What Android does with its back button: it asks the last watcher to close.
+  await page.addInitScript(() => {
+    const open: EventTarget[] = [];
+    class Watcher extends EventTarget {
+      onclose: (() => void) | null = null;
+      constructor() {
+        super();
+        open.push(this);
+      }
+      destroy(): void {
+        if (open.includes(this)) open.splice(open.indexOf(this), 1);
+      }
+      close(): void {
+        this.destroy();
+        this.onclose?.();
+      }
+    }
+    Object.assign(window, { CloseWatcher: Watcher, pressBack: () => (open.at(-1) as Watcher | undefined)?.close(), watching: () => open.length });
+  });
+  const back = () => page.evaluate(() => (window as unknown as { pressBack(): void }).pressBack());
+  const watching = () => page.evaluate(() => (window as unknown as { watching(): number }).watching());
+  const help = await openFirst(page);
+  const tutorial = page.locator('#tutorial-dialog');
+  const step = page.locator('#tutorial-step');
+  const next = tutorial.getByRole('button', { name: 'Next', exact: true });
+  // An installed game closes its own window only while its history is this short.
+  const length = await page.evaluate(() => history.length);
+  await page.locator('#tutorial-button').click();
+  await startTutorial(page);
+  await next.click();
+  await expect(step).toHaveText('Page 3 of 10');
+  await back();
+  await expect(step).toHaveText('Page 2 of 10');
+  await next.click();
+  await tutorial.getByRole('button', { name: 'Previous', exact: true }).click();
+  await expect(step).toHaveText('Page 2 of 10');
+  await back();
+  await expect(step).toHaveText('Page 1 of 10');
+  await back();
+  await expect(tutorial).toBeHidden();
+  await expect(help).toBeVisible();
+  // Escape leaves from any page, and no watcher stays behind.
+  await page.locator('#tutorial-button').click();
+  await startTutorial(page);
+  await page.keyboard.press('Escape');
+  await expect(tutorial).toBeHidden();
+  await expect(help).toBeVisible();
+  expect(await watching()).toBe(0);
+  expect(await page.evaluate(() => history.length)).toBe(length);
+});
+
+test('without that the back button goes to the page before in the tutorial, and leaves it from the first', { tag: '@phone' }, async ({ page }) => {
+  await page.addInitScript(() => Reflect.deleteProperty(window, 'CloseWatcher'));
   const help = await openFirst(page);
   const tutorial = page.locator('#tutorial-dialog');
   const step = page.locator('#tutorial-step');
@@ -204,7 +257,7 @@ interface Shown {
   /** The words over the tiles, one after the other, and those of the bursts. */
   words: string[];
   bursts: string[];
-  /** A burst was over the tiles or the words, or partly out of view. */
+  /** A burst was over the tiles or the words, too far from the tiles, or partly out of view. */
   covered: boolean;
 }
 
@@ -229,7 +282,10 @@ async function record({ box }: Half): Promise<() => Promise<Shown>> {
           return left + 4 < rect.right && right - 4 > rect.left && top + 4 < rect.bottom && bottom - 4 > rect.top;
         };
         const view = stage.getBoundingClientRect();
-        if (over(tiles) || over(lines) || left < view.left || right > view.right || bottom > view.bottom) seen.covered = true;
+        // It is there for the paw: beside the tile, or right over the row.
+        const row = tiles.getBoundingClientRect();
+        const near = Math.abs(bottom - row.top) < 8 || (Math.abs(right - row.left) < 8 && top < row.bottom && bottom > row.top);
+        if (!near || over(tiles) || over(lines) || (word.textContent && over(word)) || left < view.left || right > view.right || bottom > view.bottom) seen.covered = true;
       }
     }).observe(part.parentElement!, { childList: true, subtree: true });
     return seen;
@@ -248,7 +304,7 @@ async function holdTile({ tiles, word }: Half, state: string, hasTouch: boolean)
 
 const GO_ROUND = { tap: ['Filled', 'Clear', 'Unknown'], hold: ['Clear', 'Filled', 'Unknown'] } as const;
 
-test('page 2 of the tutorial teaches the tap, and then the hold under it', { tag: '@phone' }, async ({ page, hasTouch }) => {
+test('page 2 of the tutorial teaches the touch, and then the touch-hold under it', { tag: '@phone' }, async ({ page, hasTouch }) => {
   test.slow();
   await openFirst(page);
   await page.locator('#tutorial-button').click();
@@ -256,7 +312,7 @@ test('page 2 of the tutorial teaches the tap, and then the hold under it', { tag
   const next = tutorial.getByRole('button', { name: 'Next', exact: true });
   const colored = await page.locator('#tutorial-next').evaluate((button) => getComputedStyle(button).backgroundColor);
   await startTutorial(page);
-  const [tap, hold] = [half(page, 'Tap'), half(page, 'Tap and hold')];
+  const [tap, hold] = [half(page, 'Touch'), half(page, 'Touch-hold')];
   await expect(next).not.toHaveCSS('background-color', colored);
   await expect(next).toHaveCSS('font-weight', '400');
   await expect(tap.word).toHaveText('Unknown');
@@ -272,8 +328,8 @@ test('page 2 of the tutorial teaches the tap, and then the hold under it', { tag
   expect(words.y).toBeGreaterThan(tile.y + tile.height);
   await expect(tutorial.locator('.hint-paw')).toBeAttached();
   await expect(tap.turn).toContainText('Your Turn', { timeout: 15_000 });
-  expect(await tapShown()).toEqual({ words: [...GO_ROUND.tap], bursts: ['tap!', 'tap!', 'tap!'], covered: false });
-  await expect(tap.turn).toContainText('Tap the tile. Do it 3 times.');
+  expect(await tapShown()).toEqual({ words: [...GO_ROUND.tap], bursts: ['touch!', 'touch!', 'touch!'], covered: false });
+  await expect(tap.turn).toContainText('Touch the tile. Do it 3 times.');
   await expect(tutorial.locator('.hint-paw')).toHaveCount(0);
   await expect(tap.turn).toHaveCSS('opacity', '1');
   await expect(tap.lines).toHaveCSS('opacity', '0');
@@ -284,20 +340,20 @@ test('page 2 of the tutorial teaches the tap, and then the hold under it', { tag
     await expect(tap.word).toHaveText(state);
   }
   await expect(tutorial.locator('.tutorial-check.is-big')).toBeAttached();
-  await expect(tap.turn).toHaveText('Tap the tile.');
+  await expect(tap.turn).toHaveText('Touch the tile.');
 
   const holdShown = await record(hold);
   // The lower half comes, all of it in view with the upper one, and nothing in the upper one has moved.
   await expect(hold.box).toBeVisible();
   await expect(next).toHaveCSS('font-weight', '400');
-  await expect(hold.lines).toHaveText('Touch and hold to jump to the next type.');
+  await expect(hold.lines).toHaveText('Touch-hold to jump to the next type.');
   expect((await tap.tiles.boundingBox())!).toEqual(tile);
   for (const part of [tap.tiles, tap.turn, hold.tiles, hold.lines]) await expect(part).toBeInViewport({ ratio: 1 });
   // The upper tile still answers while the cat shows the lower one.
   await tap.tiles.click();
   await expect(tap.word).toHaveText('Filled');
-  await expect(hold.turn).toContainText('Tap and hold the tile. Do it 3 times.', { timeout: 20_000 });
-  expect(await holdShown()).toEqual({ words: [...GO_ROUND.hold], bursts: ['tap+hold!', 'tap+hold!', 'tap+hold!'], covered: false });
+  await expect(hold.turn).toContainText('Touch-hold the tile. Do it 3 times.', { timeout: 20_000 });
+  expect(await holdShown()).toEqual({ words: [...GO_ROUND.hold], bursts: ['touch-hold!', 'touch-hold!', 'touch-hold!'], covered: false });
   await expect(tap.word).toHaveText('Filled');
   await expect(hold.turn).toHaveCSS('opacity', '1');
   await expectNoAxeViolations(page, 'tutorial, page 2, both halves');
@@ -328,7 +384,7 @@ test('Show me again brings the cat to the half that is played, and to both when 
   const tutorial = page.locator('#tutorial-dialog');
   const again = tutorial.getByRole('button', { name: 'Show me again' });
   await startTutorial(page);
-  const [tap, hold] = [half(page, 'Tap'), half(page, 'Tap and hold')];
+  const [tap, hold] = [half(page, 'Touch'), half(page, 'Touch-hold')];
   // In the first half: the words are there at once, and only the cat comes.
   await again.click();
   expect(await tap.lines.locator('p').evaluateAll((all) => all.every((line) => line.classList.contains('is-shown')))).toBe(true);
@@ -349,7 +405,7 @@ test('Show me again brings the cat to the half that is played, and to both when 
   await again.click();
   await expect(tap.turn).toHaveText('');
   await expect(tap.word).toHaveText('Unknown');
-  await expect(hold.turn).toHaveText('Tap and hold the tile.');
+  await expect(hold.turn).toHaveText('Touch-hold the tile.');
   await expect(tap.turn).toContainText('Your Turn', { timeout: 15_000 });
   await expect(hold.turn).toHaveText('');
   await expect(hold.turn).toContainText('Your Turn', { timeout: 15_000 });
@@ -364,7 +420,7 @@ test('page 3 of the tutorial teaches the slide, and then the slide after a hold'
   const next = tutorial.getByRole('button', { name: 'Next', exact: true });
   await startTutorial(page);
   await next.click();
-  const [slide, hold] = [half(page, 'Slide'), half(page, 'Hold and slide')];
+  const [slide, hold] = [half(page, 'Touch+slide'), half(page, 'Touch-hold... slide')];
   for (const [part, isHold, states] of [[slide, false, GO_ROUND.tap], [hold, true, GO_ROUND.hold]] as const) {
     const { box, tiles, word, lines, turn } = part;
     const all = async (state: string) => {
@@ -373,9 +429,9 @@ test('page 3 of the tutorial teaches the slide, and then the slide after a hold'
     const shown = await record(part);
     await expect(box).toBeVisible();
     await expect(tiles).toHaveCount(5);
-    await expect(lines).toHaveText(`You can mark many tiles at once by “${isHold ? 'touch-hold and slide' : 'touch-slide'}”!`);
+    await expect(lines).toHaveText(`You can mark many tiles at once by “${isHold ? 'touch-hold... slide' : 'touch+slide'}”!`);
     await expect(turn).toContainText('Your Turn', { timeout: 25_000 });
-    expect(await shown()).toEqual({ words: [...states], bursts: Array(3).fill(isHold ? 'tap+hold...slide!' : 'tap...slide!'), covered: false });
+    expect(await shown()).toEqual({ words: [...states], bursts: Array(3).fill(isHold ? 'touch-hold... slide!' : 'touch+slide!'), covered: false });
     await expect(turn).toHaveCSS('opacity', '1');
     await expectNoAxeViolations(page, `tutorial, page 3, ${isHold ? 'lower' : 'upper'} half`);
 
@@ -432,7 +488,7 @@ test('both halves of the tile pages fit a small phone, upright and on its side',
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.locator('#tutorial-button').click();
   await startTutorial(page);
-  for (const names of [['Tap', 'Tap and hold'], ['Slide', 'Hold and slide']] as const) {
+  for (const names of [['Touch', 'Touch-hold'], ['Touch+slide', 'Touch-hold... slide']] as const) {
     const [upper, lower] = names.map((name) => half(page, name)) as [Half, Half];
     // As it looks when both are there, with all of their words.
     await lower.box.evaluate((box) => box.classList.add('is-begun'));

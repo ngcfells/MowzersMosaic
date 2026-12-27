@@ -1,6 +1,6 @@
 /** What the pages of the tutorial share (tutorial-tiles.ts, tutorial-board.ts): their pace, the comic bursts, the check marks and the player's strokes. */
 import { CELL_CLEAR, CELL_FILLED, type CellState } from '../game/state';
-import { lerp } from '../math';
+import { clamp, lerp } from '../math';
 import { BOARD_DRAG_TOLERANCE, TOUCH_LONG_PRESS_MS } from './press';
 
 export const STATE_NAMES: Record<CellState, string> = { 0: 'Unknown', 1: 'Filled', 2: 'Clear' };
@@ -24,7 +24,7 @@ export function paintTile(tile: HTMLElement, state: CellState): void {
 }
 
 /** The little jump of a tile that the paw has touched. */
-export function tapTile(tile: HTMLElement): void {
+export function jumpTile(tile: HTMLElement): void {
   tile.classList.remove('paw-tapped');
   void tile.offsetWidth;
   tile.classList.add('paw-tapped');
@@ -57,12 +57,29 @@ export class Timers {
   }
 }
 
-/** A burst out of a comic strip that says what the paw does. `then` waits for the slide, if there is one. `place` gives its corner on the screen for its size. */
-export function comicBurst(layer: HTMLElement, first: string, then: string, place: (width: number, height: number) => { left: number; top: number }): HTMLElement {
+/**
+ * What a burst says, in the owner's words (2026-12-27): one motion is one word, "touch+slide!". Of two motions the first is there
+ * alone, "touch-hold", and "... slide!" comes as the paw begins to slide.
+ */
+const burstHtml = (hold: boolean, slides: boolean): string => {
+  if (!slides) return hold ? 'touch-<br>hold!' : 'touch!';
+  return hold ? 'touch-hold<span class="tutorial-burst-slide">... slide!</span>' : 'touch+slide!';
+};
+
+/** Where a burst goes by itself: right over the tile that the paw touches first, between these two sides. */
+export function aboveTouch(tile: DOMRect, sides: DOMRect): (width: number, height: number) => { left: number; top: number } {
+  return (width, height) => ({
+    left: clamp((tile.left + tile.right - width) / 2, sides.left, Math.max(sides.left, sides.right - width)),
+    top: Math.max(2, tile.top - height),
+  });
+}
+
+/** A burst out of a comic strip that says what the paw does. `place` gives its corner on the screen for its size. */
+export function comicBurst(layer: HTMLElement, hold: boolean, slides: boolean, place: (width: number, height: number) => { left: number; top: number }): HTMLElement {
   for (const old of layer.querySelectorAll('.tutorial-burst')) old.remove();
   const burst = document.createElement('div');
-  burst.className = 'tutorial-burst';
-  burst.innerHTML = `<span>${first}<span class="${then === '!' ? '' : 'tutorial-burst-slide'}">${then}</span></span>`;
+  burst.className = `tutorial-burst${slides ? ' is-long' : ''}`;
+  burst.innerHTML = `<span>${burstHtml(hold, slides)}</span>`;
   layer.append(burst);
   const [width, height] = [burst.offsetWidth, burst.offsetHeight];
   const spikes = 26;

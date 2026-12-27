@@ -2708,20 +2708,16 @@ test('the tile icon opens About, with a note, Exit game and Close', async ({ pag
   await expect(dialog).toBeHidden();
   await expect(about).toBeFocused();
 
-  // Exit game: the browser keeps the tab open, so the goodbye screen says the game is saved.
+  // Exit game closes the window, with no page in between.
   await page.evaluate(() => {
-    window.close = () => {};
+    window.close = () => document.body.setAttribute('data-closed', '');
   });
   await about.click();
   await dialog.getByRole('button', { name: 'Exit game' }).click();
-  const goodbye = page.locator('#goodbye-screen');
-  await expect(goodbye).toBeVisible();
-  await expect(goodbye).toContainText('saved');
-  await expect(page.locator('.app-shell')).toHaveAttribute('inert', '');
-  await goodbye.getByRole('button', { name: 'Back to the game' }).click();
-  await expect(goodbye).toBeHidden();
-  await expect(page.locator('.app-shell')).not.toHaveAttribute('inert', '');
-  await expect(about).toBeFocused();
+  await expect(page.locator('body[data-closed]')).toBeAttached();
+  // A tab that the browser keeps open leaves the game, which is saved.
+  await expect(page).toHaveURL('about:blank');
+  await openGame(page);
 });
 
 test('the holiday theme adds colors, music and animations together', async ({

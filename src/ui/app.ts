@@ -749,8 +749,6 @@ export class MosaicApp {
   private readonly aboutButton = byId<HTMLButtonElement>('about-button');
   private readonly aboutDialog = byId<HTMLDialogElement>('about-dialog');
   private readonly aboutExit = byId<HTMLButtonElement>('about-exit');
-  private readonly goodbyeScreen = byId<HTMLElement>('goodbye-screen');
-  private readonly goodbyeBack = byId<HTMLButtonElement>('goodbye-back');
   private readonly bookmarkText = byId<HTMLParagraphElement>('bookmark-text');
   private readonly bookmarkSet = byId<HTMLButtonElement>('bookmark-set');
   private readonly bookmarkGo = byId<HTMLButtonElement>('bookmark-go');
@@ -1427,17 +1425,8 @@ export class MosaicApp {
 
     this.wireDeveloperView();
     this.aboutExit.addEventListener('click', () => this.exitGame());
-    this.goodbyeBack.addEventListener('click', () => this.leaveGoodbye());
-    this.goodbyeScreen.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        this.leaveGoodbye();
-      } else if (event.key === 'Tab') {
-        // The only control on the screen keeps the focus.
-        event.preventDefault();
-        this.goodbyeBack.focus();
-      }
-    });
+    // A game on the Home Screen of an iPhone cannot close itself: it is swiped away, as every app there.
+    this.aboutExit.hidden = this.isIos && this.isStandalone;
 
     document.addEventListener('pointerup', (event) => this.stopCelebration(event.target), { capture: true });
     document.addEventListener('keydown', (event) => {
@@ -2661,30 +2650,23 @@ export class MosaicApp {
   }
 
   /**
-   * Saves the game, stops the music and lets the screen sleep, then closes the window.
-   * Browsers only let a page close a window it opened itself (an installed app's window
-   * is usually one), so when it stays open a goodbye screen says the game is saved.
+   * Saves the game and closes the window, with no page in between (owner, 2026-12-27). A browser closes a window only when its
+   * history has one entry, as an installed game's has (tutorial.ts keeps it so). A tab that must stay open leaves the game.
    */
   private exitGame(): void {
     if (!this.persistPendingShuffle()) this.persist();
-    this.aboutDialog.close();
-    this.musicPlayer.setEnabled(false);
-    this.screenWake.setEnabled(false);
     window.close();
     window.setTimeout(() => {
       if (window.closed) return;
-      this.appShell()?.setAttribute('inert', '');
-      this.goodbyeScreen.hidden = false;
-      document.getElementById('goodbye-title')?.focus({ preventScroll: true });
+      if (this.isStandalone) {
+        // Nowhere to go from here, and an empty window would still be there when the game is opened again.
+        this.aboutExit.disabled = true;
+        this.aboutExit.textContent = 'Swipe the game away to close it';
+        return;
+      }
+      this.aboutDialog.close();
+      window.location.assign('about:blank');
     }, 250);
-  }
-
-  private leaveGoodbye(): void {
-    this.goodbyeScreen.hidden = true;
-    this.appShell()?.removeAttribute('inert');
-    this.musicPlayer.setEnabled(this.settings.music);
-    this.screenWake.setEnabled(this.settings.keepScreenOn);
-    this.aboutButton.focus({ preventScroll: true });
   }
 
   private appShell(): HTMLElement | null {
@@ -5201,7 +5183,7 @@ export class MosaicApp {
     if (this.reducedMotion()) return false;
     if (!onlySeasonEffects(this.playing) && this.playing.shuffleEffect === 'none') return false;
     if (document.visibilityState !== 'visible' || this.hasOpenDialog()) return false;
-    if (!this.overlay.hidden || !this.goodbyeScreen.hidden || !byId<HTMLElement>('tour').hidden) return false;
+    if (!this.overlay.hidden || !byId<HTMLElement>('tour').hidden) return false;
     if (this.pendingShufflePuzzle || this.previewLayer) return false;
     return !this.board.classList.contains('is-shuffling') && !this.board.classList.contains('is-settling');
   }

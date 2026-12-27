@@ -9,7 +9,7 @@ import { CELL_CLEAR, CELL_FILLED, CELL_UNKNOWN, desiredStateForHold, desiredStat
 import { planHintPaw, planSlidePaw, playHintPaw } from './hint-paw';
 import { sceneScale } from './scenes';
 import type { TutorialGame, TutorialPage } from './tutorial';
-import { FIRST_LINE_AT, LINE_EVERY, PAW_AFTER, PAW_AGAIN_AT, PAW_HOLDS, STATE_NAMES, TURN_AFTER, Timers, checkMark, comicBurst, listenForStrokes, paintTile, tapTile } from './tutorial-kit';
+import { FIRST_LINE_AT, LINE_EVERY, PAW_AFTER, PAW_AGAIN_AT, PAW_HOLDS, STATE_NAMES, TURN_AFTER, Timers, aboveTouch, checkMark, comicBurst, jumpTile, listenForStrokes, paintTile } from './tutorial-kit';
 
 export const TRAINING_BOARD = {
   seed: '6x6#a9ee10ef6e7292e61f82a788d08a6a',
@@ -47,25 +47,25 @@ export const LESSONS: readonly Lesson[] = [
     clue: at(4, 3),
     state: CELL_FILLED,
     lines: ['This clue is ‘9’. That means all 9 of the tiles in its area must be ‘filled’.'],
-    ask: 'Fill all 9 tiles. Tap them, or touch and slide.',
+    ask: 'Fill all 9 tiles. Touch them, or touch+slide.',
   },
   {
     clue: at(1, 6),
     state: CELL_CLEAR,
     lines: ['This clue is ‘0’. That means none of the tiles in its area are ‘filled’. All of them must be ‘clear’.'],
-    ask: 'Clear all 4 tiles. Tap and hold them, or touch-hold and slide.',
+    ask: 'Clear all 4 tiles. Touch-hold them, or touch-hold... slide.',
   },
   {
     clue: at(1, 1),
     state: CELL_FILLED,
     lines: ['This clue is ‘4’. It is in a corner, so there are only 4 tiles in its area. All 4 must be ‘filled’.'],
-    ask: 'Fill all 4 tiles. Tap them, or touch and slide.',
+    ask: 'Fill all 4 tiles. Touch them, or touch+slide.',
   },
   {
     clue: at(6, 5),
     state: CELL_FILLED,
     lines: ['This clue is ‘6’. It is on an edge, so there are only 6 tiles in its area. All 6 must be ‘filled’.', 'One of them is ‘filled’ already.'],
-    ask: 'Fill the other 5 tiles. Tap them, or touch and slide.',
+    ask: 'Fill the other 5 tiles. Touch them, or touch+slide.',
   },
   {
     clue: at(6, 4),
@@ -216,14 +216,6 @@ class LessonPage {
     this.showing.after(showLines(this.sheet, this.showing, again), () => this.sendCat());
   }
 
-  /** Where a burst goes: on the part of the board that is out of focus, over the area or under it. */
-  private readonly offTheArea = (width: number, height: number): { left: number; top: number } => {
-    const board = this.board.getBoundingClientRect();
-    const [first, last] = [this.tiles[0]!, this.tiles.at(-1)!].map((tile) => tile.getBoundingClientRect()) as [DOMRect, DOMRect];
-    const [over, under] = [first.top - board.top, board.bottom - last.bottom];
-    const left = Math.min(Math.max((first.left + last.right - width) / 2, board.left), board.right - width);
-    return { left, top: over > under ? first.top - 8 - height : last.bottom + 8 };
-  };
 
   /** The paw goes along each row of the area over the tiles that are still to be done: with a tap, or with a hold where they become clear. */
   private sendCat(): void {
@@ -253,8 +245,8 @@ class LessonPage {
       const [first, last] = [Math.min(...times), Math.max(...times)];
       const down = Math.max(0, first - (hold ? PAW_HOLDS * 0.65 : 60));
       after(start + down, () => {
-        const burst = comicBurst(marks, hold ? 'tap+hold' : 'tap', slides ? '...slide!' : '!', this.offTheArea);
-        if (slides) after(hold ? PAW_HOLDS : 150, () => burst.classList.add('is-sliding'));
+        const burst = comicBurst(marks, hold, slides, aboveTouch(cells[0]!, this.board.getBoundingClientRect()));
+        if (slides) after(PAW_HOLDS, () => burst.classList.add('is-sliding'));
         after(last - down + 750, () => burst.classList.add('is-gone'));
         after(last - down + 1150, () => burst.remove());
       });
@@ -262,7 +254,7 @@ class LessonPage {
         after(start + times[place]!, () => {
           this.mark(index, state);
           game.sound(state);
-          tapTile(tiles[index]!);
+          jumpTile(tiles[index]!);
         });
       }
       from += (plan?.duration ?? 1400) - PAW_LEAVES;

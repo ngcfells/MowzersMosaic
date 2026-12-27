@@ -763,41 +763,6 @@ main {
   font-style: italic;
 }
 
-/* Shown when Exit game cannot close the window itself. */
-.goodbye-screen {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: var(--page);
-  color: var(--ink);
-}
-
-.goodbye-screen[hidden] {
-  display: none;
-}
-
-.goodbye-card {
-  max-width: 28rem;
-  text-align: center;
-}
-
-.goodbye-card h2 {
-  margin: 0 0 0.6em;
-  font-size: 1.6rem;
-}
-
-.goodbye-card h2:focus {
-  outline: none;
-}
-
-.goodbye-card p {
-  margin: 0 0 1.4em;
-  line-height: 1.5;
-}
-
 /* Describe animations: a caption over the top of the board, above the animation
    layer. It wraps to fit inside the board's frame instead of taking a row. */
 .scene-caption {

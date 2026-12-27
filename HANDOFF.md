@@ -460,19 +460,24 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   side. The upper one stays there to play with, so that the two ways can be compared. The words fade in under the tiles, and "Your Turn" comes in their place.
   Page 2: one tile the size of a Small board's square, in the theme's colors. Upper half: the helper cat's paw taps it filled, clear and unknown and leaves, then "Your Turn".
   Lower half: the same with touch and hold: clear, filled, unknown. A hold is a finger that stays, the right button of a mouse or X.
-  Page 3: five tiles in a row. Upper half "touch-slide", lower half touch, hold and slide; a part is done after sliding along the whole row three times.
+  Page 3: five tiles in a row. Upper half "touch+slide", lower half "touch-hold... slide"; a part is done after sliding along the whole row three times.
   A page with `task` shows Next plain and without its color until the player has done both parts, then in color and bold. The pages come from `tilePage` in
   `src/ui/tutorial-tiles.ts` (a `Part` is one half); the tiles take strokes as the board does (finger, mouse buttons, Space, Enter or X with the arrows).
-  **What the owner asked for on these pages** (2026-12-27): a comic burst by the paw says what it does ("tap!", "tap+hold!", "tap+hold...slide!") and fades, in the tutorial
+  **What the owner asked for on these pages** (2026-12-27): a comic burst by the paw says what it does ("touch!", "touch-hold!", "touch+slide!", "touch-hold... slide!") and fades, in the tutorial
   only; under "Your Turn" a line says what to do; the tiles do all that squares do in the game, whatever the page is about, and only what it asks counts; a green check
   flashes for each action done right and a big one for each full set of three, again every time; Next has no color before that.
+  **The words for the hand** (owner, 2026-12-27): the tutorial says "touch", never "tap". One motion is one word, "touch+slide"; of two motions "touch-hold" comes first, and
+  "... slide" is added as the paw begins to slide. The bursts are always close to where the paw first touches, right over it when in doubt, never under the words.
   Pages 4 to 10 (owner, 2026-12-27; `src/ui/tutorial-board.ts`): the board of the Training Seed `6x6#a9ee10ef6e7292e61f82a788d08a6a`, always in the same place with the
   words under it. Page 4: all the clues are lit and flash slowly. Page 5: only the 9 is lit, and all but its area is gray and out of focus. Neither answers to a press.
   Pages 6 to 10 are `LESSONS`: the 9, the 0, the corner 4, the last 6 on the edge, then the other 6. The cat does the area row by row, it goes back to how it was, and the
   player does it; only the tiles of the area answer, and any way of getting them right counts. A later page has the earlier areas done on its board. The last page has no
   Next yet: wait for the owner's words on what follows (the 7, the 5s, the 8, the 3 and the other 4s are still open). The parts that the tile pages and the board pages
   share are in `src/ui/tutorial-kit.ts`.
-  **The back button of a phone is Previous** (owner, 2026-12-27) and leaves the tutorial only from page 1. Each page is an entry in the browser's history. The dialogs have
+  **The back button of a phone is Previous** (owner, 2026-12-27) and leaves the tutorial only from page 1. Each page has a `CloseWatcher`; only a browser without one
+  (Safari, Firefox) gets an entry in its history for each page. **Exit game exits at once** (owner, 2026-12-27; no page in between), and Android closes the window of an
+  installed game only while its history has one entry: never push entries there. A browser's tab that may not be closed goes to an empty page; on an iPhone's Home Screen
+  there is no Exit game, for no app can close itself there. The dialogs have
   `closedby="none"` meanwhile, or Android would close a dialog in place of going back; Escape is handled by the tutorial itself.
   **Show me again** plays only the cat (owner, 2026-12-27): the words are there from the start then, and fade in only when a page is opened. It shows the half that the
   player is at, and when both are done the one and then the other.

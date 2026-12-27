@@ -11,7 +11,7 @@ import { clamp } from '../math';
 import { planHintPaw, planSlidePaw, playHintPaw } from './hint-paw';
 import { sceneScale } from './scenes';
 import type { TutorialGame, TutorialPage } from './tutorial';
-import { FIRST_LINE_AT, LINE_EVERY, PAW_AFTER, PAW_AGAIN_AT, PAW_HOLDS, STATE_NAMES, TURN_AFTER, Timers, checkMark, comicBurst, listenForStrokes, paintTile, tapTile, type Strokes } from './tutorial-kit';
+import { FIRST_LINE_AT, LINE_EVERY, PAW_AFTER, PAW_AGAIN_AT, PAW_HOLDS, STATE_NAMES, TURN_AFTER, Timers, aboveTouch, checkMark, comicBurst, jumpTile, listenForStrokes, paintTile, type Strokes } from './tutorial-kit';
 
 /** The Small board: a tile is as big as one of its squares would be here. */
 const SMALL = DIFFICULTY_PRESETS.find(({ id }) => id === 'small')!;
@@ -120,6 +120,8 @@ class Part {
   private readonly showing = new Timers();
   private readonly playing = new Timers();
   private playersTurn = false;
+  /** The word over the tiles makes room for a burst while the cat slides. */
+  private wordless = false;
   private times = 0;
 
   constructor(readonly box: HTMLElement, private readonly part: TilePart, private readonly stage: HTMLElement, sheet: HTMLElement, private readonly game: TutorialGame) {
@@ -141,13 +143,18 @@ class Part {
   }
 
   private mark(index: number, state: CellState): void {
-    const { count, states } = this;
+    const { count } = this;
     const tile = this.tiles[index]!;
-    states[index] = state;
+    this.states[index] = state;
     paintTile(tile, state);
     tile.setAttribute('aria-label', `Tile${count === 1 ? '' : ` ${index + 1}`}, ${STATE_NAMES[state].toLowerCase()}`);
-    // A row that is mixed has no name, until all its tiles are of one kind again (owner, 2026-12-27).
-    const name = states.every((each) => each === state) ? STATE_NAMES[state] : '';
+    this.nameTiles();
+  }
+
+  /** A row that is mixed has no name, until all its tiles are of one kind again (owner, 2026-12-27). */
+  private nameTiles(): void {
+    const [state] = this.states as [CellState];
+    const name = !this.wordless && this.states.every((each) => each === state) ? STATE_NAMES[state] : '';
     if (this.word.textContent !== name) this.word.textContent = name;
   }
 
@@ -162,6 +169,7 @@ class Part {
     this.marks.replaceChildren();
     this.begun = true;
     this.playersTurn = false;
+    this.wordless = false;
     this.times = 0;
     this.box.classList.add('is-begun');
     this.lines.classList.remove('is-gone');
@@ -209,16 +217,27 @@ class Part {
       const last = taps.length ? Math.max(...times) : first;
       const down = Math.max(0, first - (hold ? PAW_HOLDS * 0.65 : 60));
       after(down, () => {
-        const burst = comicBurst(marks, hold ? 'tap+hold' : 'tap', count > 1 ? '...slide!' : '!', this.besideTiles);
-        if (count > 1) after(hold ? PAW_HOLDS : 150, () => burst.classList.add('is-sliding'));
-        after(last - down + (hold && count === 1 ? 600 : 750), () => burst.classList.add('is-gone'));
-        after(last - down + 1150, () => burst.remove());
+        const slides = count > 1;
+        const start = taps[0]?.cell ?? 0;
+        const burst = comicBurst(marks, hold, slides, slides ? aboveTouch(squares[start % count]!, this.box.getBoundingClientRect()) : this.besideTile);
+        if (slides) {
+          // It is where the word is: that comes back, with the new name, when the burst has gone.
+          this.wordless = true;
+          this.nameTiles();
+          after(PAW_HOLDS, () => burst.classList.add('is-sliding'));
+          after(last - down + 650, () => {
+            this.wordless = false;
+            this.nameTiles();
+          });
+        }
+        after(last - down + (slides ? 300 : hold ? 600 : 750), () => burst.classList.add('is-gone'));
+        after(last - down + (slides ? 650 : 1150), () => burst.remove());
       });
       for (const index of tiles.keys()) {
         after(taps.find(({ cell }) => cell === turnNr * count + index)?.at ?? first, () => {
           this.mark(index, state);
           game.sound(state);
-          tapTile(tiles[index]!);
+          jumpTile(tiles[index]!);
         });
       }
     }
@@ -233,12 +252,10 @@ class Part {
     });
   }
 
-  /** Where a burst goes. The paw comes from our right and the words are under the tiles, so it is at the left of them; under the words where a row leaves no room. */
-  private readonly besideTiles = (width: number, height: number): { left: number; top: number } => {
-    const [tiles, words, room] = [this.row, this.lines, this.box].map((each) => each.getBoundingClientRect()) as [DOMRect, DOMRect, DOMRect];
-    const left = tiles.left - 6 - width;
-    if (left >= room.left) return { left, top: (tiles.top + tiles.bottom - height) / 2 };
-    return { left: clamp((tiles.left + tiles.right - width) / 2, room.left, Math.max(room.left, room.right - width)), top: words.bottom + 4 };
+  /** Where a burst goes for a single tile: at its left, for the paw comes from our right and over the tile is its name. */
+  private readonly besideTile = (width: number, height: number): { left: number; top: number } => {
+    const [tile, room] = [this.row, this.box].map((each) => each.getBoundingClientRect()) as [DOMRect, DOMRect];
+    return { left: Math.max(room.left, tile.left - 4 - width), top: (tile.top + tile.bottom - height) / 2 };
   };
 
   /** The player's strokes. What the part asks is one press of its kind on the tile, or one along the whole row. */

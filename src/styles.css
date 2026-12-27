@@ -4410,10 +4410,16 @@ dialog.tutorial-dialog {
   font-style: italic;
   font-weight: 700;
   line-height: 1;
+  text-align: center;
   white-space: nowrap;
   transform: rotate(-5deg);
   transition: opacity 350ms ease;
   animation: tutorial-pop 220ms ease-out;
+}
+
+/* More of the star at both ends of a long word. */
+.tutorial-burst.is-long {
+  padding-inline: 38px;
 }
 
 .tutorial-burst svg {
@@ -4583,6 +4589,10 @@ dialog.tutorial-dialog {
   .tutorial-burst {
     padding: 14px 20px;
     font-size: 1.15rem;
+  }
+
+  .tutorial-burst.is-long {
+    padding-inline: 32px;
   }
 }
 

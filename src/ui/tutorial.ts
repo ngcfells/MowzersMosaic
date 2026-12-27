@@ -37,33 +37,33 @@ export interface PlayingPage {
   stop(): void;
 }
 
-const TAPS = tilePage(1, [
+const TOUCHES = tilePage(1, [
   {
     hold: false,
-    name: 'Tap',
+    name: 'Touch',
     lines: ['This is a tile.', 'It is unknown right now.', 'We need to change it to “filled” or “clear”.'],
-    ask: 'Tap the tile.',
+    ask: 'Touch the tile.',
   },
-  { hold: true, name: 'Tap and hold', lines: ['Touch and hold to jump to the next type.'], ask: 'Tap and hold the tile.' },
+  { hold: true, name: 'Touch-hold', lines: ['Touch-hold to jump to the next type.'], ask: 'Touch-hold the tile.' },
 ]);
 
 const SLIDES = tilePage(5, [
   {
     hold: false,
-    name: 'Slide',
-    lines: ['You can mark many tiles at once by <span class="tutorial-term">“touch-slide”!</span>'],
+    name: 'Touch+slide',
+    lines: ['You can mark many tiles at once by <span class="tutorial-term">“touch+slide”!</span>'],
     ask: 'Touch any tile, then slide to all the others.',
   },
   {
     hold: true,
-    name: 'Hold and slide',
-    lines: ['You can mark many tiles at once by <span class="tutorial-term">“touch-hold and slide”!</span>'],
-    ask: 'Tap and hold any tile, then slide to all the others.',
+    name: 'Touch-hold... slide',
+    lines: ['You can mark many tiles at once by <span class="tutorial-term">“touch-hold... slide”!</span>'],
+    ask: 'Touch-hold any tile, then slide to all the others.',
   },
 ]);
 
 /** null: a page that has nothing on it yet. Add a page with one more entry. */
-const PAGES: readonly (TutorialPage | null)[] = [WELCOME, TAPS, SLIDES, ...BOARD_PAGES];
+const PAGES: readonly (TutorialPage | null)[] = [WELCOME, TOUCHES, SLIDES, ...BOARD_PAGES];
 
 /** What an entry of the browser's history says when it is a page of the tutorial. */
 interface PageEntry {
@@ -72,9 +72,19 @@ interface PageEntry {
 
 const entryPage = (state: unknown): number | undefined => (state as PageEntry | null)?.tutorialPage;
 
+/** The browser tells it that the back button was pressed, and nothing goes into the history. Not in Safari and Firefox yet. */
+interface BackWatcher {
+  onclose: (() => void) | null;
+  close(): void;
+  destroy(): void;
+}
+
+const { CloseWatcher: Watcher } = window as unknown as { CloseWatcher?: new () => BackWatcher };
+
 /**
- * Every page is an entry in the browser's history, so that the back button of a phone goes to the page before, as Previous
- * does (owner, 2026-12-27). Back on the first page leaves the tutorial.
+ * The back button of a phone goes to the page before, as Previous does (owner, 2026-12-27). Back on the first page leaves the
+ * tutorial. Every page has a CloseWatcher for that. Where there is none, every page is an entry in the browser's history; an
+ * installed game with entries there may not close its own window any more, and then Exit game would not work.
  */
 export class Tutorial {
   private readonly dialog = byId<HTMLDialogElement>('tutorial-dialog');
@@ -90,6 +100,8 @@ export class Tutorial {
   /** The dialogs under the tutorial. The back button would close one of them in place of going back. */
   private under: HTMLDialogElement[] = [];
   private playing: PlayingPage | undefined;
+  /** One for each page up to this one. The back button closes the last. */
+  private watchers: BackWatcher[] = [];
   /** The pages whose task is done since the tutorial was opened. */
   private readonly completed = new Set<number>();
 
@@ -126,6 +138,8 @@ export class Tutorial {
       this.clear();
       for (const dialog of this.under) dialog.removeAttribute('closedby');
       this.under = [];
+      for (const watcher of this.watchers) watcher.destroy();
+      this.watchers = [];
       this.dropEntries();
     });
     // Loaded anew in the middle of the tutorial: it is closed now.
@@ -140,11 +154,27 @@ export class Tutorial {
 
   private goTo(index: number): void {
     if (PAGES[index] === undefined) return;
-    window.history.pushState({ tutorialPage: index } satisfies PageEntry, '');
+    if (Watcher) this.watch(new Watcher(), index);
+    else window.history.pushState({ tutorialPage: index } satisfies PageEntry, '');
     this.show(index);
   }
 
+  private watch(watcher: BackWatcher, index: number): void {
+    this.watchers.push(watcher);
+    watcher.onclose = () => {
+      this.watchers = this.watchers.filter((other) => other !== watcher);
+      if (!this.dialog.open) return;
+      if (index === 0) this.dialog.close();
+      else this.show(index - 1);
+    };
+  }
+
   private back(): void {
+    const watcher = this.watchers.at(-1);
+    if (watcher) {
+      watcher.close();
+      return;
+    }
     if (this.goingBack) return;
     this.goingBack = true;
     window.history.back();
