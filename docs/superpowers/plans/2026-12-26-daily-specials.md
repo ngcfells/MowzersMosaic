@@ -72,7 +72,7 @@ every scene that exists and fails on an error); look at pictures of the batch si
 
 ### Task 5: Festivus in the holiday groups
 
-- [ ] Two animations of its own in the Non-Seasonal group, after the rules for a new holiday in `HANDOFF.md`, different from the daily's.
+- [x] Two animations of its own in the Non-Seasonal group, after the rules for a new holiday in `HANDOFF.md`, different from the daily's.
 
 ### Task 6: hand over
 

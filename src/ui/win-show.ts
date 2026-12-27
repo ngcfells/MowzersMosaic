@@ -129,6 +129,7 @@ export const WIN_SHOWS: Record<RandomWinEffect | 'reveal' | SeasonWin, WinShow> 
   responders: { calm: true, shapes: ['heart', 'spark'], colors: ['#ff9aa8', '#fff1c9', '#ffffff'] },
   galungan: { calm: true, shapes: ['petal', 'spark'], colors: ['#ffe39a', '#ffffff', '#ffc27a'] },
   'friday-13': { shapes: ['paw', 'clover', 'star'], colors: ['#b06cff', '#ffcf3f', '#9be564', '#ffffff'], sounds: ['spook'] },
+ festivus: { shapes: ['spark', 'star', 'paw'], colors: ['#f6fafc', '#aeb8c2', '#c8434e', '#e8a92c'], sounds: ['clank'] },
   birthday: { shapes: ['paper', 'star', 'heart'], colors: PARTY, fire: true, sounds: ['trumpet'] },
 };
 

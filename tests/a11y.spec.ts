@@ -485,7 +485,7 @@ test('feedback and win effect settings update help and the win celebration', asy
   await pinWin(page, 'stars', 'shower');
   await solveBoard(page);
   await expect(page.locator('#win-dialog')).toBeVisible();
-  expect(await page.locator('.shooting-star').count()).toBeGreaterThanOrEqual(20);
+  await expect.poll(() => page.locator('.shooting-star').count()).toBeGreaterThanOrEqual(20);
   await expect(page.locator('.confetti-piece')).toHaveCount(0);
 
   await expect(page.locator('.cell.clue-met').first()).toBeVisible();

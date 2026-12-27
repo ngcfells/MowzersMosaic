@@ -139,6 +139,8 @@ export const SHUFFLE_VARIANTS = {
   penjors: ['springing-up', 'offerings'],
   /** Friday the 13th. */
   luck: ['black-cats', 'horseshoes'],
+  /** Festivus. */
+  'long-pole': ['mind-the-pole', 'warm-up'],
   /** Birthday. */
   presents: ['pop-open', 'cake-parade'],
 } as const satisfies Record<Exclude<PlayedShuffle, 'none'>, readonly string[]>;
@@ -255,6 +257,7 @@ export const WIN_VARIANTS = {
   /** The holidays of no season. */
   galungan: ['penjor-road', 'temple-gate', 'under-the-sea'],
   'friday-13': ['thirteen-cats', 'under-the-ladder', 'under-the-sea'],
+  festivus: ['feat-of-strength', 'under-the-sea'],
   birthday: ['make-a-wish', 'surprise', 'under-the-sea'],
 } as const satisfies Record<RandomWinEffect | 'reveal' | SeasonWin, readonly string[]>;
 

@@ -917,6 +917,18 @@ export const FRIDAY_13_THEME: Theme = {
   numberColor: '#ffffff',
 };
 
+/** Festivus: bare metal, and a plain room in the evening. */
+export const FESTIVUS_THEME: Theme = {
+  page: '#e9eef0',
+  board: '#5f7d88',
+  filled: '#1d262c',
+  clear: '#fcfefe',
+  grid: '#e9eef0',
+  accent: '#a5303b',
+  numberMode: 'auto',
+  numberColor: '#ffffff',
+};
+
 /** Birthday: icing, wrapping paper and a sky full of balloons. */
 export const BIRTHDAY_THEME: Theme = {
   page: '#fdeef6',

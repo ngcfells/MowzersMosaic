@@ -2,13 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../src/game/random';
 import { BIRTHDAY } from '../src/seasons/ramadan/birthday-pack';
 import { LIGHTS_AT, planPresents, planSurprise, planWish } from '../src/seasons/ramadan/birthday';
+import { TURNS, planFeat, planLongPole, reachedAt } from '../src/seasons/ramadan/festivus';
+import { FESTIVUS } from '../src/seasons/ramadan/festivus-pack';
 import { ARCH, CAT_EVERY, FENCE_MS, FIRST_CAT, planFence, planLadder, planLuck } from '../src/seasons/ramadan/friday-13';
 import { FRIDAY_13 } from '../src/seasons/ramadan/friday-13-pack';
 import { PENJOR, planGate, planPenjors, planRoad } from '../src/seasons/ramadan/galungan';
 import { GALUNGAN } from '../src/seasons/ramadan/galungan-pack';
 import { SEASONS } from '../src/seasons';
 import { themeIsAccessible } from '../src/ui/theme';
-import { PAGES, UNDER_WORDS, holdsForTiles } from './scene-stages';
+import { PAGES, STAGES, UNDER_WORDS, holdsForTiles } from './scene-stages';
 
 /** The checks of one page: under the words, and between its sides. */
 function on(width: number, height: number, floor: number) {
@@ -29,14 +31,15 @@ describe('the holidays of no season', () => {
   it('take each tile once, enough of them, and in time', () => {
     holdsForTiles(planPenjors, ['springing-up', 'offerings'], mulberry32);
     holdsForTiles(planLuck, ['black-cats', 'horseshoes'], mulberry32);
+    holdsForTiles(planLongPole, ['mind-the-pole', 'warm-up'], mulberry32);
     holdsForTiles(planPresents, ['pop-open', 'cake-parade'], mulberry32);
   });
 
   it('are of more than one faith and of none, each with a pack and colors that can be read', () => {
     const row = SEASONS.find(({ id }) => id === 'ramadan')!;
-    expect(row.holidays.map(({ id }) => id)).toEqual(['ramadan', 'eid-al-adha', 'galungan', 'friday-13', 'birthday']);
+    expect(row.holidays.map(({ id }) => id)).toEqual(['ramadan', 'eid-al-adha', 'galungan', 'friday-13', 'festivus', 'birthday']);
     for (const { theme, name } of row.holidays) expect(themeIsAccessible(theme), name).toBe(true);
-    for (const pack of [GALUNGAN, FRIDAY_13, BIRTHDAY]) expect(pack.pictures).toHaveLength(8);
+    for (const pack of [GALUNGAN, FRIDAY_13, FESTIVUS, BIRTHDAY]) expect(pack.pictures).toHaveLength(8);
   });
 
   it('Galungan: the road and the gate fit under the words', () => {
@@ -85,6 +88,39 @@ describe('the holidays of no season', () => {
       // The umbrella reaches out on our right.
       inside(guests[1]!.x + guests[1]!.height * 0.33, guests[1]!.height, 'umbrella');
       top(floor - guests[1]!.height * (1 + 33 / 64), 'umbrella');
+    }
+  });
+
+  it('Festivus: the pole goes over every tile it takes, and only the kitten gets it over its head', () => {
+    for (let seed = 1; seed < 6; seed += 1) {
+      const { hits, middle, pole, callers } = planLongPole(STAGES.phone, mulberry32(seed));
+      for (const { tile, at } of hits) {
+        const { x, y } = STAGES.phone.tiles[tile]!;
+        expect(Math.hypot(x - middle.x, y - middle.y)).toBeLessThanOrEqual(pole / 2);
+        expect(TURNS.some((turn) => at >= turn.at && at <= turn.at + turn.ms), `${tile} goes at ${at}`).toBe(true);
+      }
+      // Whoever calls is down before the pole is there.
+      for (const [index, { x, y, until }] of callers.entries()) {
+        const angle = ((Math.atan2(x - middle.x, middle.y - y) * 180) / Math.PI + 360) % 360;
+        expect(until, `caller ${index}`).toBeLessThan(reachedAt(Math.min(index, 2), angle));
+      }
+    }
+    expect(reachedAt(0, 90)).toBe(TURNS[0].at + TURNS[0].ms / 2);
+    expect(reachedAt(1, 45)).toBeGreaterThan(reachedAt(1, 135));
+    for (const [width, height, floor] of PAGES) {
+      const { view, top, inside, label } = on(width, height, floor);
+      const { pole, riders, strong, kitten, stools, heads } = planFeat(view, floor);
+      expect(riders.length, label).toBeGreaterThanOrEqual(4);
+      expect(strong.height, label).toBeGreaterThan(kitten.height * 1.4);
+      inside(pole.x, pole.width, 'pole');
+      for (const rider of riders) {
+        inside(rider.x, rider.height * CAT, 'rider');
+        // They jump on it in the finale.
+        top(floor - pole.up - pole.thick - rider.height * 1.2, 'rider');
+        expect(Math.abs(rider.x - pole.x) + rider.height * CAT * 0.5, label).toBeLessThanOrEqual(pole.width / 2 + 2);
+      }
+      for (const stool of stools) inside(stool.x, stool.width, 'stool');
+      for (const head of heads) expect(head.width, `heads under the pole, ${label}`).toBeLessThan(pole.up);
     }
   });
 

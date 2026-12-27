@@ -414,6 +414,7 @@ const SHUFFLE_EFFECTS: Record<
   'to-the-rescue': { status: 'A fire engine is driving over the board…', drops: 0 },
   penjors: { status: 'Penjors are springing up over the board, and lift the tiles…', drops: 0 },
   luck: { status: 'Black cats are crossing the board, and the tiles run after them…', drops: 0 },
+  'long-pole': { status: 'A cat with a long pole is turning round, and the tiles are in the way…', drops: 0 },
   presents: { status: 'Presents are popping open all over the board…', drops: 0 },
   drums: { status: 'Two cats are playing djembes, and the tiles hop to the beat…', drops: 0 },
 };
@@ -535,6 +536,7 @@ const VARIANT_STATUS: Record<string, string> = {
   'to-the-rescue:ambulance': 'An ambulance and a police car are driving over the board…',
   'penjors:offerings': 'Offerings are being carried to the temple, and the tiles follow…',
   'luck:horseshoes': 'Horseshoes are landing on the board…',
+  'long-pole:warm-up': 'Cats in sweatbands are warming up, and the tiles are thrown high…',
   'presents:cake-parade': 'A birthday cake is being carried past, and the tiles follow…',
   'beans:ogre-run': 'A cat in an ogre’s mask is on the run, with beans after it…',
   'dreidels:kittens': 'Two kittens are batting dreidels to each other over the board…',

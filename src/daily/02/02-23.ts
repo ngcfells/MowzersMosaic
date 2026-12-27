@@ -1,59 +1,64 @@
-/** Dog Biscuit Appreciation Day: a dog buries the tiles and has no idea where; a biscuit machine jams, shudders, and then makes up for it. */
-import { IN, OUT, SOFT, cover, dogSide, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { dogCoat, dogFace } from '../../ui/pets';
+/** Dog Biscuit Appreciation Day: one biscuit on the nose and a boardful around it, wait, wait, and then all of it is gone in a breath; a biscuit machine jams, shudders, and then makes up for it. */
+import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { catCoat, catHold, catSitSvg, dogCoat, dogFace } from '../../ui/pets';
 
 const BISCUIT = '<path d="M12 18 C4 18 2 28 9 31 C4 36 10 44 17 39 C19 37 20 35 21 33 H39 C40 35 41 37 43 39 C50 44 56 36 51 31 C58 28 56 18 48 18 C44 14 38 18 39 24 H21 C22 18 16 14 12 18 Z" fill="#d9a05c" stroke="#7a4a1c" stroke-width="2.6" stroke-linejoin="round"/><path d="M26 28 h1 M33 28 h1 M13 27 h1 M46 27 h1" stroke="#7a4a1c" stroke-width="2.6" stroke-linecap="round"/>';
 
 const day: DayScene = {
   reload: [5600, (b) => {
-    const { left, top, width, height } = b.box;
-    const lawn = b.prop('', b.mid.x, b.mid.y, width, height, true);
-    lawn.style.cssText += ';border-radius:6px;background:repeating-linear-gradient(115deg, #7ab35a 0 26px, #84bd63 26px 52px)';
-    track(lawn, [[250, { o: 0 }], [700, { o: 1 }], [4900, {}, SOFT], [5400, { o: 0 }]]);
-    const spots = [[0.26, 0.24], [0.74, 0.36], [0.28, 0.55], [0.72, 0.72], [0.3, 0.88], [0.72, 0.1]].map(([x, y], index) => ({ x: left + x! * width, y: top + y! * height, at: 1000 + index * 560 }));
-    const digs = 400;
+    const { width, height, bottom } = b.box;
+    // Every square is a biscuit. One of them is on a nose, and somebody has said: wait.
+    const [sits, says, okay, last] = [500, 1000, 3700, 4650];
+    const tall = Math.min(height * 0.500, width * 0.720);
+    const x = b.mid.x - width * 0.130;
+    const foot = Math.min(b.view.height - tall * 0.080, bottom + tall * 0.060);
+    const y = foot - tall / 2;
+    const mouth = { x, y: foot - tall * 0.560 };
     for (const tile of b.tiles) {
-      const spot = spots.reduce((one, two) => (Math.hypot(two.x - tile.x, two.y - tile.y) < Math.hypot(one.x - tile.x, one.y - tile.y) ? two : one));
+      const own = b.random();
       const biscuit = cover(tile, 'inset:-8%', `<svg viewBox="0 0 60 56" aria-hidden="true">${BISCUIT}</svg>`);
-      const turn = 250 + b.random() * 450;
+      const turn = 200 + own * 450;
       track(biscuit, [[turn, { s: 0 }, OUT], [turn + 240, { s: 1 }]]);
       for (const cell of tile.el.querySelectorAll('.is-in-block')) track(cell, [[turn + 40, { o: 1 }], [turn + 220, { o: 0 }]]);
-      const far = Math.hypot(spot.x - tile.x, spot.y - tile.y) / Math.hypot(width, height);
-      const at = spot.at + 60 + far * 520;
-      track(tile.el, [[at, { r: 0 }, OUT], [at + 130, { y: -b.size * 0.7, r: 50 }, IN], [at + 340, { x: spot.x - tile.x, y: spot.y - tile.y, s: 0.4, r: 240 }], [at + 350, { o: 0 }]]);
+      // The tail thumps on the floor, harder and harder. Then the whole board goes in one breath.
+      const far = Math.hypot(mouth.x - tile.x, mouth.y - tile.y) / Math.hypot(width, height);
+      const at = okay + 120 + far * 480 + own * 60;
+      track(tile.el, [...range(9, (beat): Key[] => [[1400 + beat * 250, { y: 0 }, OUT], [1460 + beat * 250, { y: -b.size * 0.018 * (beat + 1), r: (own - 0.500) * beat * 1.200 }, IN], [1530 + beat * 250, { y: 0, r: 0 }]]).flat(), [at, { x: 0, y: 0, s: 1 }, IN], [at + 260, { x: mouth.x - tile.x, y: mouth.y - tile.y, s: 0.240, r: 200 }], [at + 261, { o: 0 }]]);
     }
-    const size = Math.min(width * 0.52, 210);
-    const mound = width * 0.34;
-    for (const { x, y, at } of spots) {
-      const heap = b.prop(svg('0 0 100 50', '<path d="M2 48 C10 20 28 6 48 6 C72 6 90 22 98 48 Z" fill="#8a5c38" stroke="#4a2e18" stroke-width="3" stroke-linejoin="round"/><path d="M22 34 l6 -5 M46 20 l7 3 M66 36 l6 -5 M40 40 h7" stroke="#b98658" stroke-width="3" stroke-linecap="round"/>'), x, y + mound * 0.12, mound, mound * 0.5);
-      heap.style.transformOrigin = '50% 100%';
-      track(heap, [[at + 80, { s: 0 }, OUT], [at + digs, { s: 1 }], [4900, {}, IN], [5300, { sy: 0, o: 0 }]]);
-      range(6, (index) => {
-        const clod = b.prop('', x, y, 9 + (index % 3) * 3);
-        clod.style.cssText += ';border-radius:40%;background:#6b4526';
-        const from = at + 40 + index * 45;
-        track(clod, [[from, { o: 0 }], [from + 10, { o: 1 }, OUT], [from + 180, { x: -(18 + index * 9), y: -(30 + (index % 3) * 16) }, IN], [from + 420, { x: -(34 + index * 15), y: 12 }], [from + 430, { o: 0 }]]);
-      });
-      b.say('scuttle', at + 60);
-    }
-    const dog = b.prop(dogSide(0), b.mid.x, b.mid.y, size, size * 0.6);
-    const place = ({ x, y }: { x: number; y: number }) => ({ x: x - b.mid.x - size * 0.3, y: y - b.mid.y - size * 0.2 });
-    let facing = 1;
-    const keys: Key[] = [[500, { x: -b.view.width, ...{ y: place(spots[0]!).y } }, OUT]];
-    for (const [index, spot] of spots.entries()) {
-      const here = place(spot);
-      const flip = index % 2 ? -1 : 1;
-      const x = flip > 0 ? here.x : here.x + size * 0.6;
-      if (flip !== facing) keys.push([spot.at - 150, { sx: facing }], [spot.at - 149, { sx: flip }]);
-      facing = flip;
-      keys.push([spot.at, { x, y: here.y, r: 0 }], ...range(4, (beat): Key => [spot.at + 70 + beat * 70, { r: flip * (beat % 2 ? 16 : 8), y: here.y + (beat % 2 ? 5 : 0) }]), [spot.at + 360, { r: 0 }, SOFT]);
-    }
-    // So. Where was it?
-    const end = spots.at(-1)!.at + 440;
-    keys.push(...range(6, (beat): Key[] => [[end + beat * 130, { sx: beat % 2 ? 1 : -1, x: 0, y: beat % 2 ? -size * 0.1 : 0 }], [end + beat * 130 + 129, {}]]).flat(), [end + 860, { sx: 1, y: 0 }, IN], [end + 1500, { x: b.view.width }]);
-    track(dog, keys);
-    b.say('hop', end, end + 260, end + 520);
-    b.say('squeak', end + 700);
+    const coat = dogCoat(0);
+    const s = `stroke="${coat.line}" stroke-width="2.600" stroke-linejoin="round" stroke-linecap="round"`;
+    // It sits up straight: a chest, four paws, and a tail that is not good at waiting.
+    const BODY = `<path d="M32 50 C18 70 14 96 20 112 H80 C86 96 82 70 68 50 Z" fill="${coat.fur}" ${s}/><path d="M22 90 C8 92 8 114 22 116 H36 C38 104 34 92 22 90 Z M78 90 C92 92 92 114 78 116 H64 C62 104 66 92 78 90 Z" fill="${coat.fur}" ${s}/><path d="M38 72 V108 C36 118 50 118 49 108 V80 M62 72 V108 C64 118 50 118 51 108 V80" fill="${coat.fur}" ${s}/><path d="M34 58 C44 66 56 66 66 58" fill="none" stroke="#5cb0a8" stroke-width="6" stroke-linecap="round"/>`;
+    const GULP = '<path d="M36 47 C40 41 60 41 64 47 C66 62 58 68 50 68 C42 68 34 62 36 47 Z" fill="#7c2c34" stroke="#3a1a14" stroke-width="2.400"/><path d="M42 60 C46 54 54 54 58 60 C56 66 44 66 42 60 Z" fill="#f08a94"/>';
+    const TONGUE = '<path d="M45 52 C44 64 56 64 55 52 Z" fill="#f08a94" stroke="#8c3a44" stroke-width="1.800" stroke-linejoin="round"/>';
+    const dog = (extra: string) => { const el = b.prop(svg('0 0 100 120', `${BODY}${dogFace(50, 36, 24, coat)}${extra}`), x, y, tall * 0.833, tall); el.style.zIndex = '8'; return el; };
+    const tail = b.prop(svg('0 0 60 40', `<path d="M4 34 C26 38 46 26 50 6" fill="none" stroke="${coat.line}" stroke-width="13" stroke-linecap="round"/><path d="M4 34 C26 38 46 26 50 6" fill="none" stroke="${coat.fur}" stroke-width="8" stroke-linecap="round"/>`), x + tall * 0.460, foot - tall * 0.150, tall * 0.400, tall * 0.267);
+    tail.style.zIndex = '7';
+    tail.style.transformOrigin = '6% 85%';
+    const away = b.view.height - foot + tall * 1.300;
+    const come: Key[] = [[sits - 300, { y: away, o: 1 }, OUT], [sits + 150, { y: 0 }]];
+    const go: Key[] = [[5150, { y: 0 }, IN], [5550, { y: away }]];
+    track(tail, [...come, ...range(9, (beat): Key[] => [[1400 + beat * 250, { r: 0 }, OUT], [1460 + beat * 250, { r: -10 - beat * 5 }, IN], [1530 + beat * 250, { r: 12 }]]).flat(), [okay, { r: 0 }], ...range(9, (beat): Key => [okay + 150 + beat * 130, { r: beat % 2 ? 14 : -40 }]), ...go]);
+    const [waits, gulps, licks] = [dog(''), dog(GULP), dog(TONGUE)];
+    track(waits, [...come, ...range(22, (beat): Key => [1500 + beat * 98, { x: (beat % 2 ? 1 : -1) * beat * 0.140 }]), [okay, { x: 0, o: 1 }], [okay + 1, { o: 0 }]]);
+    track(gulps, [[okay, { o: 0 }], [okay + 1, { o: 1 }, OUT], [okay + 120, { s: 1.120 }], ...range(7, (beat): Key => [okay + 200 + beat * 90, { s: beat % 2 ? 1.160 : 1.080 }]), [last, { s: 1.140, o: 1 }], [last + 1, { o: 0 }]]);
+    track(licks, [[last, { o: 0, sy: 1 }], [last + 1, { o: 1 }, OUT], [last + 130, { sx: 1.100, sy: 0.920 }, SOFT], [last + 300, { sx: 1, sy: 1 }], ...go]);
+    // This one it has kept for the end.
+    const crumb = b.prop(svg('0 0 60 56', BISCUIT), x, foot - tall * 0.638, tall * 0.200, tall * 0.187);
+    crumb.style.zIndex = '9';
+    crumb.style.transformOrigin = '50% 50%';
+    track(crumb, [...come, ...range(22, (beat): Key => [1500 + beat * 98, { r: (beat % 2 ? 1 : -1) * beat * 0.340 }]), [okay, { r: 0 }, OUT], [okay + 420, { y: -tall * 0.750, r: 400 }, IN], [last - 20, { y: tall * 0.120, r: 720, s: 0.700 }], [last - 10, { s: 0 }]]);
+    // The one who said it holds up a paw, and takes it down.
+    const small = tall * 0.720;
+    const keeper = (arm: boolean) => { const el = b.prop(catSitSvg(3, arm ? 'calm' : 'happy', 'up', { front: arm ? 'left' : 'both' }).replace(/<\/svg>$/, `${arm ? catHold(catCoat(3), '', [[1, [45, 9]]]) : ''}</svg>`), b.mid.x + width * 0.330, foot - small / 2, small * 0.780, small); el.style.zIndex = '8'; return el; };
+    const [stops, lets] = [keeper(true), keeper(false)];
+    track(stops, [[sits - 100, { y: away }, OUT], [sits + 350, { y: 0, r: 0 }], [says, { r: 0 }, SOFT], [says + 160, { r: -5 }, SOFT], [says + 340, { r: 0 }], [okay - 1, { o: 1 }], [okay, { o: 0 }]]);
+    track(lets, [[okay - 1, { o: 0 }], [okay, { o: 1 }, OUT], [okay + 120, { sy: 0.900 }, SOFT], [okay + 280, { sy: 1 }], ...go]);
+    b.voice('meow1', says, 0.900, 0.400);
+    b.say('tok', ...range(9, (beat) => 1530 + beat * 250));
+    b.voice('trill1', okay - 60, 1, 0.500);
+    b.say('whoosh', okay + 120);
+    b.say('chomp', okay + 400, okay + 640, last);
   }],
   win: [9000, (p) => {
     p.sky('linear-gradient(#ffe9c4, #f3c99a)');

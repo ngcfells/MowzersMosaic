@@ -4,8 +4,12 @@
 
 - **Every Daily Puzzle gets its own new-puzzle and win animation for what its day is, and the day is named** on a card over the board and on the
   win sheet. Only dailies have them. Design: `docs/superpowers/specs/2026-12-26-daily-specials-design.md`; plan beside it in `plans`.
-- **Everything is drawn: all 366 dates and all the days that move.** The names, sentences and stories are in `docs/daily/*.txt`. What is left:
-  Festivus as a holiday of no season with two animations of its own (not those of the daily), and one more reading of all stories side by side for repeats.
+- **Everything is drawn: all 366 dates and all the days that move.** The names, sentences and stories are in `docs/daily/*.txt`. Nothing is left open.
+- **Festivus is a holiday of no season** (`src/seasons/ramadan/festivus.ts`, `festivus-pack.ts` with eight pictures), with other animations than its daily:
+  tour #424 `mind-the-pole`, #425 `warm-up`, #426 `feat-of-strength`, #427 `under-the-sea`. No name, quote or music of any show, and no music track of its own.
+- **All stories were read side by side for repeats.** Two were too close to another day and have new ones: the new puzzle of 02-23 and the win of 05-15.
+- **The browser test of the shooting stars (`a11y.spec.ts`) now waits for them:** it counted once, too early, and failed now and then.
+- **To look at stops of the animation tour:** build, then `node shots/stops.mjs 424 425` (the script is on this machine only, `shots/` is not in git).
 - The browser tests quicken every timer under 15 s (`tests/fixtures.ts`): the grumpy crab can last just over 10 s, and with the old limit of 10 s
   one test failed now and then. A key time in `track` must never be earlier than the one before it, or the whole scene does not play.
 - **A new day:** write `src/daily/<mm>/<mm-dd>.ts` (a `DayScene`: `reload`, `win`, `show`) from its two stories, then run
@@ -26,7 +30,7 @@
   year (`2027-1-13`) it is what that very date has, which is how to see a day that moves.
 - Tests: `daily-special.test.ts` (lists, which day, loading) and `daily-scenes.spec.ts` (plays every drawn day; it finds new ones by itself).
 - Holi after 2033 and Navratri after 2030 are reckoned, not looked up (`GIVEN` in the script).
-- Still to do: Festivus in the Non-Seasonal holidays. (Christmas is done: its win is Fleas Navipaws, with a new-puzzle scene of its own.)
+- Christmas: its win is Fleas Navipaws, with a new-puzzle scene of its own.
 
 ## Earlier on 2026-12-26: three more songs, and new songs come checked (owner: "add the three songs")
 
