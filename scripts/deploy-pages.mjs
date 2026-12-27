@@ -72,6 +72,10 @@ try {
   // The files that are live already are in this repository (fetched above). Git may look there, so that it sends only what is new.
   const objects = path.resolve(root, run(['rev-parse', '--git-path', 'objects']).toString().trim());
   writeFileSync(path.join(work, '.git', 'objects', 'info', 'alternates'), `${objects.replaceAll('\\', '/')}\n`);
+  // A commit without a parent makes git send the whole site (111 MB), also when the other side has it. In a repository that is marked
+  // shallow it leaves out what the live commit holds. That commit has no parent, so the mark changes nothing else.
+  const live = run(['rev-parse', 'refs/remotes/origin/gh-pages']).toString().trim();
+  writeFileSync(path.join(work, '.git', 'shallow'), `${live}\n`);
   git(['checkout', '-q', '-b', 'gh-pages']);
   git(['add', '-A']);
   git(['commit', '-q', '-m', `Deploy ${version}`]);
