@@ -451,13 +451,14 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   them; read `this.playing` in `app.ts` for what plays, `this.settings` for what was chosen. Reduced motion and music on or off stay the player's.
   High Contrast in Accessibility turns it off, and the seasons too.
 - **Upright only** (owner, 2026-12-27): the game does not turn with a phone or tablet, and there is no setting for it. The manifest says `portrait`, and `src/ui/upright.ts` locks
-  the screen of a copy that is installed already. A web page may not lock the screen in a browser's tab, nor on an iPhone; it still turns there, so the sideways layouts stay.
+  the screen of a copy that is installed already. A web page may not lock the screen in a browser's tab, nor on an iPhone; it still turns there,
+  and that is the player's own choice (owner, 2026-12-27): no notice that asks to turn the phone back, and no layouts or tests made for a phone on its side.
 - **Quick Interactive Tutorial** (owner, 2026-12-27; `src/ui/tutorial.ts`): full screen, title and X at the top, Previous, Show me again and Next at the bottom, ten pages
   and more later. **Do not get ahead of the owner**: fill a page only when told what is on it, and go on only when the owner is happy with the one before.
   Page 1 (owner, 2026-12-27; `src/ui/tutorial-welcome.ts`): what the game is, in the owner's words, a cat asleep (the player's helper cat) and one button, "Let's get
   started!". The cat wakes, stretches and leaps off the right side, then page 2 comes; at once with motion reduced. No Previous, Show me again or Next there (`ownButton`).
-  Pages 2 and 3 have two parts each (owner, 2026-12-27): one in the upper half, and when that is done the next one in the lower half; on a phone on its side they are side by
-  side. The upper one stays there to play with, so that the two ways can be compared. The words fade in under the tiles, and "Your Turn" comes in their place.
+  Pages 2 and 3 have two parts each (owner, 2026-12-27): one in the upper half, and when that is done the next one in the lower half.
+  The upper one stays there to play with, so that the two ways can be compared. The words fade in under the tiles, and "Your Turn" comes in their place.
   Page 2: one tile the size of a Small board's square, in the theme's colors. Upper half: the helper cat's paw taps it filled, clear and unknown and leaves, then "Your Turn".
   Lower half: the same with touch and hold: clear, filled, unknown. A hold is a finger that stays, the right button of a mouse or X.
   Page 3: five tiles in a row. Upper half "touch+slide", lower half "touch-hold... slide"; a part is done after sliding along the whole row three times.

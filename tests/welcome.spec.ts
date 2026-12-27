@@ -482,7 +482,7 @@ test('page 3 of the tutorial teaches the slide, and then the slide after a hold'
   await expect(slide.word).toHaveText('Filled');
 });
 
-test('both halves of the tile pages fit a small phone, upright and on its side', async ({ page }) => {
+test('both halves of the tile pages fit a small phone', async ({ page }) => {
   test.slow();
   await openFirst(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -492,7 +492,7 @@ test('both halves of the tile pages fit a small phone, upright and on its side',
     const [upper, lower] = names.map((name) => half(page, name)) as [Half, Half];
     // As it looks when both are there, with all of their words.
     await lower.box.evaluate((box) => box.classList.add('is-begun'));
-    for (const [width, height] of [[320, 568], [360, 640], [667, 375]] as const) {
+    for (const [width, height] of [[320, 568], [360, 640]] as const) {
       await page.setViewportSize({ width, height });
       for (const { tiles, lines } of [upper, lower]) {
         await expect(tiles.first()).toBeInViewport({ ratio: 1 });

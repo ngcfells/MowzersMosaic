@@ -4530,29 +4530,6 @@ dialog.tutorial-dialog {
   opacity: 1;
 }
 
-/* A phone on its side: the words at our left, the cat over its button at our right. */
-@media (max-height: 480px) and (orientation: landscape) {
-  .tutorial-page.is-welcome {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 16px 28px;
-    max-width: 46rem;
-  }
-
-  .tutorial-page.is-welcome > .tutorial-intro {
-    grid-row: 1 / 3;
-  }
-
-  .tutorial-page.is-welcome > .tutorial-cat {
-    align-self: end;
-    justify-self: center;
-  }
-
-  .tutorial-page.is-welcome > .tutorial-start {
-    align-self: start;
-  }
-}
-
 /* A small phone: closer together, so that both halves are in view. */
 @media (max-height: 660px) {
   .tutorial-stage:has(.tutorial-part) {
@@ -4593,25 +4570,6 @@ dialog.tutorial-dialog {
 
   .tutorial-burst.is-long {
     padding-inline: 32px;
-  }
-}
-
-/* A phone on its side: the two parts are side by side. */
-@media (max-height: 480px) and (orientation: landscape) {
-  .tutorial-page.is-tile {
-    grid-template-rows: auto;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    max-width: none;
-  }
-
-  .tutorial-part {
-    padding: 0 10px;
-  }
-
-  .tutorial-part + .tutorial-part {
-    padding-top: 0;
-    border-top: 0;
-    border-left: 1px solid var(--line-strong);
   }
 }
 
@@ -4736,33 +4694,6 @@ dialog.tutorial-dialog {
   from {
     opacity: 1;
     filter: grayscale(0) blur(0);
-  }
-}
-
-/* A phone on its side: the words at our left, the board at our right, where the paw comes from. */
-@media (max-height: 480px) and (orientation: landscape) {
-  .tutorial-stage:has(.tutorial-board) {
-    padding-block: 4px;
-  }
-
-  .tutorial-page.has-board {
-    flex-direction: row-reverse;
-    justify-content: center;
-    gap: 28px;
-    width: 100%;
-    line-height: 1.3;
-  }
-
-  .tutorial-page.has-board .tutorial-words {
-    flex: 1;
-    align-self: center;
-    margin-top: 0;
-  }
-
-  .tutorial-board {
-    --cell: clamp(24px, (100dvh - 190px) / 6, 60px);
-    flex: none;
-    margin: 0;
   }
 }
 
