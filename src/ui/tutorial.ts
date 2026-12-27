@@ -26,7 +26,7 @@ export interface TutorialPage {
   task?: true;
   /** The page has a button of its own, and none at the bottom. `done` goes on to the next page. */
   ownButton?: true;
-  /** The page's animation, if it has one. `done`: the player has done what the page asks, or has had the time to read it. */
+  /** The page's animation, if it has one. `done`: the player has done what the page asks. */
   play?(sheet: HTMLElement, game: TutorialGame, done: () => void): PlayingPage;
 }
 

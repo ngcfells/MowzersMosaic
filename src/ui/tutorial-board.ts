@@ -9,7 +9,7 @@ import { CELL_CLEAR, CELL_FILLED, CELL_UNKNOWN, desiredStateForHold, desiredStat
 import { planHintPaw, planPathPaw, playHintPaw } from './hint-paw';
 import { sceneScale } from './scenes';
 import type { TutorialGame, TutorialPage } from './tutorial';
-import { FIRST_LINE_AT, LINE_EVERY, PAW_AGAIN_AT, PAW_HOLDS, STATE_NAMES, TURN_AFTER, Timers, aboveTouch, checkMark, comicBurst, jumpTile, listenForStrokes, paintTile, readingTime } from './tutorial-kit';
+import { FIRST_LINE_AT, PAW_AGAIN_AT, PAW_HOLDS, STATE_NAMES, TURN_AFTER, Timers, aboveTouch, checkMark, comicBurst, jumpTile, listenForStrokes, paintTile, readingTime } from './tutorial-kit';
 
 export const TRAINING_BOARD = {
   seed: '6x6#a9ee10ef6e7292e61f82a788d08a6a',
@@ -19,6 +19,8 @@ export const TRAINING_BOARD = {
   clues: ['454..0', '......', '.7.54.', '4.9...', '..8...', '3..66.'],
 };
 const { width: WIDTH, height: HEIGHT } = TRAINING_BOARD;
+/** From when one text can have been read to the next one, under it. */
+const NEXT_TEXT_AFTER = 1000;
 const CLUES = [...TRAINING_BOARD.clues.join('')];
 
 /** The squares of a clue's area, row by row, and how many are in one row of it. */
@@ -51,6 +53,8 @@ export interface Lesson {
   clue: number;
   /** What all of the area becomes: every clue of the lessons is all or nothing. */
   state: CellState;
+  /** What clues are, before the lesson itself (owner, 2026-12-27): with the first all numbers glow, and with the next only this clue. */
+  before?: readonly string[];
   lines: readonly string[];
   /** What the player is to do, under "Your Turn". */
   ask: string;
@@ -63,6 +67,7 @@ export const LESSONS: readonly Lesson[] = [
   {
     clue: at(4, 3),
     state: CELL_FILLED,
+    before: ['These numbers are ‘clues’. They tell you how many tiles in their area should be ‘filled’.', 'Each clue tells you how many tiles should be filled in its area.'],
     lines: ['This clue is ‘9’. That means all 9 of the tiles in its area must be ‘filled’.'],
     ask: 'Fill all 9 tiles. Touch them, or touch+slide.',
   },
@@ -99,68 +104,31 @@ export function boardAfter(count: number): CellState[] {
   return states;
 }
 
-interface BoardLook {
-  /** The board of a lesson: how many are done before it. */
-  done?: number;
-  /** All numbers are lit and come and go slowly. */
-  flashing?: true;
-  /** Only this clue and its area are plain to see; the rest is gray and out of focus. */
-  clue?: number;
-  /** The area is there to press. */
-  live?: true;
-}
-
-function boardHtml({ done = 0, flashing, clue, live }: BoardLook): string {
+function boardHtml(clue: number, done: number, flashing: boolean): string {
   const states = boardAfter(done);
-  const area = new Set(clue === undefined ? [] : areaOf(clue).squares);
+  const area = new Set(areaOf(clue).squares);
   const cell = (index: number) => {
     const number = CLUES[index] === '.' ? '' : CLUES[index]!;
     const state = states[index]!;
     const look = `cell${state === CELL_FILLED ? ' is-filled' : state === CELL_CLEAR ? ' is-clear' : ''}${area.has(index) ? ' is-area' : ''}${index === clue ? ' is-the-clue' : ''}`;
     const inside = `<span class="cell-clue">${number}</span>`;
-    return live && area.has(index)
-      ? `<button class="${look}" type="button" data-square="${index}">${inside}</button>`
-      : `<div class="${look}"${live ? ' aria-hidden="true"' : ''}>${inside}</div>`;
+    return area.has(index) ? `<button class="${look}" type="button" data-square="${index}">${inside}</button>` : `<div class="${look}" aria-hidden="true">${inside}</div>`;
   };
-  const label = clue === undefined ? `A board of ${WIDTH} by ${HEIGHT} tiles with numbers on it` : `The board. The clue ${CLUES[clue]} and the tiles around it stand out`;
   const rows = Array.from({ length: HEIGHT }, (_, row) => `<div class="board-row">${Array.from({ length: WIDTH }, (_, column) => cell(row * WIDTH + column)).join('')}</div>`).join('');
-  return `<div class="tutorial-board board${flashing ? ' is-flashing' : ''}${clue === undefined ? '' : ' is-focused'}" role="${live ? 'group' : 'img'}" aria-label="${label}" style="--cols: ${WIDTH}">${rows}</div>`;
+  return `<div class="tutorial-board board ${flashing ? 'is-flashing' : 'is-focused'}" role="group" aria-label="The board. The clue ${CLUES[clue]} and the tiles around it stand out" style="--cols: ${WIDTH}">${rows}</div>`;
 }
 
-const pageHtml = (look: BoardLook, lines: readonly string[]): string => `
-  ${boardHtml(look)}
+const pageHtml = ({ clue, before = [], lines }: Lesson, nr: number): string => `
+  ${boardHtml(clue, nr, before.length > 0)}
   <div class="tutorial-words">
-    <div class="tutorial-lines">${lines.map((line) => `<p class="tutorial-fade">${line}</p>`).join('')}</div>
+    <div class="tutorial-lines">${[...before, ...lines].map((line) => `<p class="tutorial-fade">${line}</p>`).join('')}</div>
     <div class="tutorial-turn tutorial-fade" role="status"></div>
   </div>`;
-
-function showLines(sheet: HTMLElement, { after }: Timers, again: boolean): number {
-  const lines = [...sheet.querySelectorAll('.tutorial-lines p')];
-  for (const [index, line] of lines.entries()) {
-    if (again) line.classList.add('is-shown');
-    else after(FIRST_LINE_AT + index * LINE_EVERY, () => line.classList.add('is-shown'));
-  }
-  // The cat waits until all of it can have been read (owner, 2026-12-27).
-  return again ? PAW_AGAIN_AT : FIRST_LINE_AT + readingTime(lines.map((line) => line.textContent).join(' '));
-}
-
-/** A page to read: the board does not answer. It is done when there was time to read it. */
-function readPage(look: BoardLook, ...lines: string[]): TutorialPage {
-  return {
-    html: pageHtml(look, lines),
-    play(sheet, _game, done) {
-      sheet.classList.add('has-board');
-      const timers = new Timers();
-      timers.after(showLines(sheet, timers, false), done);
-      return { stop: () => timers.stop() };
-    },
-  };
-}
 
 function lessonPage(lesson: Lesson, nr: number): TutorialPage {
   return {
     task: true,
-    html: pageHtml({ done: nr, clue: lesson.clue, live: true }, lesson.lines),
+    html: pageHtml(lesson, nr),
     play(sheet, game, done) {
       sheet.classList.add('has-board');
       const page = new LessonPage(sheet, lesson, boardAfter(nr), game, done);
@@ -183,6 +151,8 @@ class LessonPage {
   private readonly showing = new Timers();
   private readonly playing = new Timers();
   private playersTurn = false;
+  /** Which text is the last one there. */
+  private told = 0;
   /** The area is done: a check mark only when it was undone in between. */
   private complete = false;
 
@@ -227,13 +197,43 @@ class LessonPage {
     this.turn.classList.remove('is-shown');
     this.turn.replaceChildren();
     this.reset();
-    this.showing.after(showLines(this.sheet, this.showing, again), () => this.sendCat());
+    if (!again) {
+      this.showing.after(FIRST_LINE_AT, () => this.tell(0));
+      return;
+    }
+    for (const line of this.lines.children) line.classList.add('is-shown');
+    this.told = this.lines.children.length;
+    this.focus();
+    this.showing.after(PAW_AGAIN_AT, () => this.sendCat());
   }
 
-  /** The words and the cat go at once, and it is the player's turn. */
+  /** One text more, and the next when there was time to read it. After the last one the cat comes (owner, 2026-12-27). */
+  private tell(nr: number): void {
+    const { after } = this.showing;
+    const line = this.lines.children[nr]!;
+    const before = this.lesson.before?.length ?? 0;
+    this.told = nr;
+    line.classList.add('is-shown');
+    if (nr > 0 || !before) this.focus();
+    const read = readingTime(line.textContent);
+    if (nr === this.lines.children.length - 1) after(read, () => this.sendCat());
+    else after(read + (nr < before ? NEXT_TEXT_AFTER : 0), () => this.tell(nr + 1));
+  }
+
+  /** Only the clue and its area are plain to see. */
+  private focus(): void {
+    this.board.classList.remove('is-flashing');
+    this.board.classList.add('is-focused');
+  }
+
+  /** The words and the cat go at once, and it is the player's turn. While it is still told what clues are, the next text comes at once. */
   skip(): void {
     if (this.playersTurn) return;
     this.showing.stop();
+    if (this.told < (this.lesson.before?.length ?? 0)) {
+      this.tell(this.lines.children[this.told]!.classList.contains('is-shown') ? this.told + 1 : this.told);
+      return;
+    }
     this.layer.replaceChildren();
     this.marks.replaceChildren();
     for (const tile of this.tiles) tile.classList.remove('paw-tapped');
@@ -322,10 +322,4 @@ class LessonPage {
   }
 }
 
-const NINE = LESSONS[0]!.clue;
-
-export const BOARD_PAGES: readonly TutorialPage[] = [
-  readPage({ flashing: true }, 'These numbers are ‘clues’. They tell you how many tiles in their area should be ‘filled’.'),
-  readPage({ clue: NINE }, 'Each clue tells you how many tiles should be filled in its area.'),
-  ...LESSONS.map(lessonPage),
-];
+export const BOARD_PAGES: readonly TutorialPage[] = LESSONS.map(lessonPage);

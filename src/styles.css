@@ -4584,6 +4584,19 @@ dialog.tutorial-dialog {
   max-width: 30rem;
 }
 
+/* Three texts under the board on a very short phone. */
+@media (max-height: 620px) {
+  .tutorial-page.has-board .tutorial-lines:has(p:nth-child(3)) {
+    font-size: 0.88rem;
+    line-height: 1.2;
+  }
+
+  .tutorial-page.has-board .tutorial-lines p:nth-child(2):nth-last-child(2),
+  .tutorial-page.has-board .tutorial-lines p:nth-child(3) {
+    margin-top: 4px;
+  }
+}
+
 .tutorial-board {
   /* Room for the title, the buttons and four lines of words. */
   --cell: clamp(24px, min((100vw - 60px) / 6, (100dvh - 330px) / 6), 84px);
