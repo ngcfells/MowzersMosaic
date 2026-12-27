@@ -105,22 +105,28 @@ function hopAlong(scene: HTMLElement, { hops, way }: FleasPlan['fleas'][number],
   animate(box, frames, first.at, long);
 }
 
+/** The cats, their hats and the fleas, without the words: also the Daily Puzzle's win on December 25 (src/daily/12/12-25.ts). */
+export function drawFleas(scene: HTMLElement, view: Size, floor: number, random: Random = Math.random): (SoundCue | VoiceCue)[] {
+  const plan = planFleas(view, floor);
+  addSnow(scene, { width: view.width, height: floor }, FLEAS_MS + 2600, clamp(Math.round(view.width / 14), 26, 70), random);
+  const paint = Math.floor(random() * CAT_FACES.length);
+  for (const [index, { x, height, side }] of plan.cats.entries()) {
+    const coat = catCoat(paint + index * 3);
+    const cat = stand(scene, 'flea-cat', x, floor, height * SITTING, height, dressedCat(paint + index * 3, SANTA_HAT + scratching(coat, side), 'happy', 'up', { front: side === 1 ? 'left' : 'right' }));
+    const paw = cat.querySelector('.flea-scratch');
+    if (paw) animate(paw, [{ rotate: `${side * 5}deg` }, { rotate: `${side * -9}deg` }, { rotate: `${side * 5}deg` }], 900 + index * 180, 190, 'ease-in-out', 46);
+    animate(cat, [{ transform: 'rotate(0deg)' }, { transform: `rotate(${side * 2.6}deg)` }, { transform: 'rotate(0deg)' }], 900 + index * 180, 380, 'ease-in-out', 23);
+  }
+  for (const flea of plan.fleas) hopAlong(scene, flea, plan.flea, plan.high);
+  const landings = plan.fleas.slice(0, 2).flatMap(({ hops }) => hops.slice(1, -1).map(({ at }): SoundCue => ({ at, sound: 'jingle' })));
+  const cues: (SoundCue | VoiceCue)[] = [...landings, { at: 1100, sound: 'scuttle' }, { at: 2900, sound: 'scuttle' }, { at: 4700, sound: 'scuttle' }, { at: 1600, voice: 'meow', rate: 1, level: 0.5 }, { at: 5200, voice: 'trill', rate: 1, level: 0.5 }];
+  return cues.sort((a, b) => a.at - b.at);
+}
+
 export function playFleas(ctx: CelebrationContext, random: Random = Math.random): void {
   openScene(ctx, 'is-fleas', FLEAS_MS, (scene, view, floor) => {
-    const plan = planFleas(view, floor);
-    addSnow(scene, { width: view.width, height: floor }, FLEAS_MS + 2600, clamp(Math.round(view.width / 14), 26, 70), random);
-    const paint = Math.floor(random() * CAT_FACES.length);
-    for (const [index, { x, height, side }] of plan.cats.entries()) {
-      const coat = catCoat(paint + index * 3);
-      const cat = stand(scene, 'flea-cat', x, floor, height * SITTING, height, dressedCat(paint + index * 3, SANTA_HAT + scratching(coat, side), 'happy', 'up', { front: side === 1 ? 'left' : 'right' }));
-      const paw = cat.querySelector('.flea-scratch');
-      if (paw) animate(paw, [{ rotate: `${side * 5}deg` }, { rotate: `${side * -9}deg` }, { rotate: `${side * 5}deg` }], 900 + index * 180, 190, 'ease-in-out', 46);
-      animate(cat, [{ transform: 'rotate(0deg)' }, { transform: `rotate(${side * 2.6}deg)` }, { transform: 'rotate(0deg)' }], 900 + index * 180, 380, 'ease-in-out', 23);
-    }
-    for (const flea of plan.fleas) hopAlong(scene, flea, plan.flea, plan.high);
+    const cues = drawFleas(scene, view, floor, random);
     showWords(scene, WORDS_Y, FLEAS_GREETING, '', 1500, FLEAS_MS - 300, 'is-christmas');
-    const landings = plan.fleas.slice(0, 2).flatMap(({ hops }) => hops.slice(1, -1).map(({ at }): SoundCue => ({ at, sound: 'jingle' })));
-    const cues: (SoundCue | VoiceCue)[] = [...landings, { at: 1100, sound: 'scuttle' }, { at: 2900, sound: 'scuttle' }, { at: 4700, sound: 'scuttle' }, { at: 1600, voice: 'meow', rate: 1, level: 0.5 }, { at: 5200, voice: 'trill', rate: 1, level: 0.5 }];
-    return cues.sort((a, b) => a.at - b.at);
+    return cues;
   });
 }

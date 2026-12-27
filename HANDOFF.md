@@ -1,11 +1,11 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
-## Latest on 2026-12-27, night: daily specials, to November 30 (owner: "approved and do it")
+## Latest on 2026-12-27, night: daily specials, all 366 dates (owner: "approved and do it")
 
 - **Every Daily Puzzle gets its own new-puzzle and win animation for what its day is, and the day is named** on a card over the board and on the
   win sheet. Only dailies have them. Design: `docs/superpowers/specs/2026-12-26-daily-specials-design.md`; plan beside it in `plans`.
-- **Drawn so far: December 27 to November 30, and Galungan, Lunar New Year, Ramadan, Mardi Gras, Presidents’ Day, the Lantern Festival, Eid al-Fitr, Save the Florida Panther Day, Holi, Easter, Passover, Mother’s Day, Vesak, Eid al-Adha, Memorial Day, the Dragon Boat Festival and Father’s Day.** All 366 dates and 29 moving days have a name, a sentence and two stories in `docs/daily/*.txt`. A date
-  that is not drawn yet has its name and the usual animations. **Go on in calendar order, from December 1 (to the 26th), then the moving days of the fall**, always well ahead of the date;
+- **Drawn so far: all 366 dates, and Galungan, Lunar New Year, Ramadan, Mardi Gras, Presidents’ Day, the Lantern Festival, Eid al-Fitr, Save the Florida Panther Day, Holi, Easter, Passover, Mother’s Day, Vesak, Eid al-Adha, Memorial Day, the Dragon Boat Festival and Father’s Day.** All 366 dates and 29 moving days have a name, a sentence and two stories in `docs/daily/*.txt`. A date
+  that is not drawn yet has its name and the usual animations. **All dates are drawn; go on with the moving days that are left, those of the fall first**, always well ahead of the date;
   the next that move are Friday the 13th and Labor Day; stories in `docs/daily/5-moving.txt`. The browser tests quicken every
   timer under 15 s (`tests/fixtures.ts`): the grumpy crab can last just over 10 s, and with the old limit of 10 s one test failed now and then.
   December has its line in `LOADERS` already. A key time in `track` must never be earlier than the one before it, or the whole scene does not play.
