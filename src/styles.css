@@ -4285,43 +4285,81 @@ dialog.tutorial-dialog {
   transform-origin: 50% 0;
 }
 
-/* The pages with tiles (tutorial-tiles.ts): one or five in the middle, what it is above it, the lines at the top and "Your Turn" under it. */
+/* The pages with tiles (tutorial-tiles.ts): two parts, each with what the tiles are over them and the words under them. The lower one waits. */
 .tutorial-page.is-tile {
   display: grid;
   flex: 1 0 auto;
-  grid-template-rows: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
-  justify-items: center;
+  grid-template-rows: 1fr 1fr;
   width: 100%;
   text-align: center;
 }
 
-.tutorial-page.is-tile > * {
-  grid-column: 1;
+.tutorial-part {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 4px 0;
+}
+
+.tutorial-part + .tutorial-part {
+  padding-top: 14px;
+  border-top: 1px solid var(--line-strong);
+}
+
+.tutorial-part:not(.is-begun) {
+  visibility: hidden;
+}
+
+.tutorial-part.is-begun {
+  animation: tutorial-part 500ms ease-out;
+}
+
+@keyframes tutorial-part {
+  from {
+    opacity: 0;
+  }
+}
+
+.tutorial-term {
+  white-space: nowrap;
+}
+
+/* "Your Turn" comes where the lines were. */
+.tutorial-words {
+  display: grid;
+  align-items: start;
+  margin-top: 12px;
+  text-wrap: balance;
+}
+
+.tutorial-words > * {
+  grid-area: 1 / 1;
 }
 
 .tutorial-lines {
-  grid-row: 1;
-  /* Room for the word above the tile. */
-  padding-bottom: 3.6rem;
+  transition: opacity 400ms ease;
 }
 
-.tutorial-lines p:first-child {
+.tutorial-lines.is-gone {
+  opacity: 0;
+}
+
+.tutorial-page .tutorial-lines p:first-child {
   margin-top: 0;
 }
 
 .tutorial-page .tutorial-state {
-  grid-row: 1;
-  align-self: end;
   /* Its line stays while it has no word. */
   min-height: 1lh;
-  margin: 0 0 10px;
+  margin: 0 0 6px;
   font-size: 1.5rem;
   font-weight: 700;
+  line-height: 1.3;
 }
 
 .tutorial-tile {
   display: flex;
-  grid-row: 2;
   gap: 2px;
   padding: 2px;
   border-radius: 5px;
@@ -4341,20 +4379,14 @@ dialog.tutorial-dialog {
   opacity: 1;
 }
 
-.tutorial-page .tutorial-turn {
-  grid-row: 3;
-  min-height: 5.5rem;
-  margin: 14px 0 0;
-}
-
-.tutorial-turn p {
+.tutorial-page .tutorial-turn p {
   max-width: 24rem;
-  margin: 2px 0 0;
+  margin: 2px auto 0;
 }
 
-.tutorial-turn .tutorial-turn-title {
-  margin: 0;
-  font-size: 1.5rem;
+.tutorial-page .tutorial-turn .tutorial-turn-title {
+  margin-top: 0;
+  font-size: 1.35rem;
   font-weight: 700;
 }
 
@@ -4371,7 +4403,7 @@ dialog.tutorial-dialog {
   position: absolute;
   display: grid;
   place-items: center;
-  padding: 24px 34px;
+  padding: 20px 24px;
   color: var(--button-ink);
   font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', var(--font-sans);
   font-size: 1.35rem;
@@ -4515,42 +4547,65 @@ dialog.tutorial-dialog {
   }
 }
 
-/* A phone on its side: the lines at our left, the tile in the middle, "Your Turn" at our right. */
-@media (max-height: 480px) and (orientation: landscape) {
+/* A small phone: closer together, so that both halves are in view. */
+@media (max-height: 660px) {
+  .tutorial-stage:has(.tutorial-part) {
+    padding-block: 6px;
+  }
+
   .tutorial-page.is-tile {
-    /* The tile at the top: the burst and the check mark need the room under it. */
-    grid-template-rows: auto auto 1fr;
-    grid-template-columns: minmax(0, 1fr) minmax(7rem, auto) minmax(0, 1fr);
-    align-items: center;
-    max-width: none;
-    column-gap: 12px;
+    font-size: 1rem;
+    line-height: 1.3;
   }
 
-  .tutorial-page.is-tile > .tutorial-lines {
-    grid-row: 1 / -1;
-    padding-bottom: 0;
+  .tutorial-page.is-tile p {
+    margin-top: 0.3em;
   }
 
-  .tutorial-page.is-tile > .tutorial-state {
-    grid-row: 1;
-    grid-column: 2;
-    margin-bottom: 4px;
-    line-height: 1.2;
+  .tutorial-page .tutorial-state,
+  .tutorial-page .tutorial-turn .tutorial-turn-title {
+    margin-top: 0;
+    font-size: 1.2rem;
   }
 
-  .tutorial-page.is-tile > .tutorial-tile {
-    grid-row: 2;
-    grid-column: 2;
+  .tutorial-page .tutorial-state {
+    margin-bottom: 3px;
   }
 
-  .tutorial-page.is-tile > .tutorial-turn {
-    grid-row: 1 / -1;
-    grid-column: 3;
-    margin: 0;
+  .tutorial-words {
+    margin-top: 7px;
+  }
+
+  .tutorial-part + .tutorial-part {
+    padding-top: 6px;
+  }
+
+  .tutorial-burst {
+    padding: 14px 20px;
+    font-size: 1.15rem;
   }
 }
 
-/* The board of page 6 (tutorial-board.ts), as big as there is room for. */
+/* A phone on its side: the two parts are side by side. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .tutorial-page.is-tile {
+    grid-template-rows: auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    max-width: none;
+  }
+
+  .tutorial-part {
+    padding: 0 10px;
+  }
+
+  .tutorial-part + .tutorial-part {
+    padding-top: 0;
+    border-top: 0;
+    border-left: 1px solid var(--line-strong);
+  }
+}
+
+/* The board of page 4 (tutorial-board.ts), as big as there is room for. */
 .tutorial-board {
   --cell: clamp(24px, min((100vw - 60px) / 6, (100dvh - 190px) / 6), 84px);
   pointer-events: none;

@@ -26,43 +26,44 @@ export interface TutorialPage {
   task?: true;
   /** The page has a button of its own, and none at the bottom. `done` goes on to the next page. */
   ownButton?: true;
-  /**
-   * The page's animation, if it has one. `again`: Show me again was pressed, so the words are there from the start and only
-   * the cat comes (owner, 2026-12-27). What it gives back is called when the page goes: stop timers there.
-   */
-  play?(sheet: HTMLElement, game: TutorialGame, done: () => void, again: boolean): () => void;
+  /** The page's animation, if it has one. `done`: the player has done what the page asks. */
+  play?(sheet: HTMLElement, game: TutorialGame, done: () => void): PlayingPage;
 }
 
-const TAP_A_TILE = tilePage({
-  tiles: 1,
-  hold: false,
-  lines: ['This is a tile.', 'It is unknown right now.', 'We need to change it to “filled” or “clear”.'],
-  ask: 'Tap the tile. Do it 3 times.',
-});
+export interface PlayingPage {
+  /** Show me again was pressed: only the cat comes, the words stay (owner, 2026-12-27). */
+  again?(): void;
+  /** The page goes: stop timers here. */
+  stop(): void;
+}
 
-const HOLD_A_TILE = tilePage({
-  tiles: 1,
-  hold: true,
-  lines: ['Touch and hold to jump to the next type.'],
-  ask: 'Tap and hold the tile. Do it 3 times.',
-});
+const TAPS = tilePage(1, [
+  {
+    hold: false,
+    name: 'Tap',
+    lines: ['This is a tile.', 'It is unknown right now.', 'We need to change it to “filled” or “clear”.'],
+    ask: 'Tap the tile.',
+  },
+  { hold: true, name: 'Tap and hold', lines: ['Touch and hold to jump to the next type.'], ask: 'Tap and hold the tile.' },
+]);
 
-const SLIDE = tilePage({
-  tiles: 5,
-  hold: false,
-  lines: ['You can mark many tiles at once by “touch-slide”!'],
-  ask: 'Touch any tile, then slide to all the others. Do it 3 times.',
-});
-
-const HOLD_AND_SLIDE = tilePage({
-  tiles: 5,
-  hold: true,
-  lines: ['You can mark many tiles at once by “touch-hold and slide”!'],
-  ask: 'Tap and hold any tile, then slide to all the others. Do it 3 times.',
-});
+const SLIDES = tilePage(5, [
+  {
+    hold: false,
+    name: 'Slide',
+    lines: ['You can mark many tiles at once by <span class="tutorial-term">“touch-slide”!</span>'],
+    ask: 'Touch any tile, then slide to all the others.',
+  },
+  {
+    hold: true,
+    name: 'Hold and slide',
+    lines: ['You can mark many tiles at once by <span class="tutorial-term">“touch-hold and slide”!</span>'],
+    ask: 'Tap and hold any tile, then slide to all the others.',
+  },
+]);
 
 /** null: a page that has nothing on it yet. Add a page with one more entry. */
-const PAGES: readonly (TutorialPage | null)[] = [WELCOME, TAP_A_TILE, HOLD_A_TILE, SLIDE, HOLD_AND_SLIDE, TRAINING_PAGE];
+const PAGES: readonly (TutorialPage | null)[] = [WELCOME, TAPS, SLIDES, TRAINING_PAGE];
 
 /** What an entry of the browser's history says when it is a page of the tutorial. */
 interface PageEntry {
@@ -88,7 +89,7 @@ export class Tutorial {
   private goingBack = false;
   /** The dialogs under the tutorial. The back button would close one of them in place of going back. */
   private under: HTMLDialogElement[] = [];
-  private leave: (() => void) | undefined;
+  private playing: PlayingPage | undefined;
   /** The pages whose task is done since the tutorial was opened. */
   private readonly completed = new Set<number>();
 
@@ -101,7 +102,7 @@ export class Tutorial {
       this.goTo(0);
     });
     this.previous.addEventListener('click', () => this.back());
-    this.again.addEventListener('click', () => this.show(this.index, true));
+    this.again.addEventListener('click', () => this.playing?.again?.());
     this.next.addEventListener('click', () => this.goTo(this.index + 1));
     // The dialog has closedby="none", which leaves the back button to the history, and Escape to us.
     this.dialog.addEventListener('keydown', (event) => {
@@ -150,13 +151,13 @@ export class Tutorial {
   }
 
   private clear(): void {
-    this.leave?.();
-    this.leave = undefined;
+    this.playing?.stop();
+    this.playing = undefined;
     this.stage.replaceChildren();
   }
 
   /** Shows a page from its beginning, also the one that is there now. */
-  private show(index: number, again = false): void {
+  private show(index: number): void {
     const page = PAGES[index];
     if (page === undefined) return;
     this.clear();
@@ -180,7 +181,7 @@ export class Tutorial {
       // A button that has just gone gray gives the focus to the one that goes the other way.
       (this.next.disabled ? this.previous : this.next).focus({ preventScroll: true });
     }
-    this.leave = page?.play?.(sheet, this.game, () => {
+    this.playing = page?.play?.(sheet, this.game, () => {
       if (page.ownButton) {
         this.goTo(index + 1);
         return;
@@ -189,6 +190,6 @@ export class Tutorial {
       if (!this.next.classList.contains('is-waiting')) return;
       this.next.classList.remove('is-waiting');
       this.next.classList.add('is-done');
-    }, again);
+    });
   }
 }

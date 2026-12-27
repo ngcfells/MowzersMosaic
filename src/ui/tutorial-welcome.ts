@@ -89,6 +89,6 @@ export const WELCOME: TutorialPage = {
       const wait = game.still() ? 0 : wakeCat(bed, sheet.parentElement!, paint);
       timer = window.setTimeout(done, wait);
     });
-    return () => window.clearTimeout(timer);
+    return { stop: () => window.clearTimeout(timer) };
   },
 };

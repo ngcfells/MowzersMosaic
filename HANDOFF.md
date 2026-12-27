@@ -450,24 +450,26 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   and music from all there is, every season and holiday too. `playedSettings` in `settings.ts` lays it over the player's choices without changing
   them; read `this.playing` in `app.ts` for what plays, `this.settings` for what was chosen. Reduced motion and music on or off stay the player's.
   High Contrast in Accessibility turns it off, and the seasons too.
-- **Quick Interactive Tutorial** (owner, 2026-12-27; `src/ui/tutorial.ts`): full screen, title and X at the top, Previous, Show me again and Next at the bottom, six pages
+- **Quick Interactive Tutorial** (owner, 2026-12-27; `src/ui/tutorial.ts`): full screen, title and X at the top, Previous, Show me again and Next at the bottom, four pages
   and more later. **Do not get ahead of the owner**: fill a page only when told what is on it, and go on only when the owner is happy with the one before.
   Page 1 (owner, 2026-12-27; `src/ui/tutorial-welcome.ts`): what the game is, in the owner's words, a cat asleep (the player's helper cat) and one button, "Let's get
   started!". The cat wakes, stretches and leaps off the right side, then page 2 comes; at once with motion reduced. No Previous, Show me again or Next there (`ownButton`).
-  Page 2: one tile the size of a Small board's square, in the theme's colors; its three lines fade in one by one, the helper cat's paw taps it filled, clear and unknown
-  and leaves, then "Your Turn". A page with `task` shows Next plain and without its color until the player has done it, then in color and bold.
-  Page 3: the same tile with touch and hold: clear, filled, unknown. A hold is a finger that stays, the right button of a mouse or X. 
-  Page 4: five tiles in a row and "touch-slide": the paw slides from the left to the right and makes them filled, clear and unknown. Page 5: the same with touch, hold
-  and slide. The player is done after sliding along the whole row three times. Pages 2 to 5 come from `tilePage` in `src/ui/tutorial-tiles.ts`; the
-  tiles take strokes as the board does (finger, mouse buttons, Space, Enter or X with the arrows).
+  Pages 2 and 3 have two parts each (owner, 2026-12-27): one in the upper half, and when that is done the next one in the lower half; on a phone on its side they are side by
+  side. The upper one stays there to play with, so that the two ways can be compared. The words fade in under the tiles, and "Your Turn" comes in their place.
+  Page 2: one tile the size of a Small board's square, in the theme's colors. Upper half: the helper cat's paw taps it filled, clear and unknown and leaves, then "Your Turn".
+  Lower half: the same with touch and hold: clear, filled, unknown. A hold is a finger that stays, the right button of a mouse or X.
+  Page 3: five tiles in a row. Upper half "touch-slide", lower half touch, hold and slide; a part is done after sliding along the whole row three times.
+  A page with `task` shows Next plain and without its color until the player has done both parts, then in color and bold. The pages come from `tilePage` in
+  `src/ui/tutorial-tiles.ts` (a `Part` is one half); the tiles take strokes as the board does (finger, mouse buttons, Space, Enter or X with the arrows).
   **What the owner asked for on these pages** (2026-12-27): a comic burst by the paw says what it does ("tap!", "tap+hold!", "tap+hold...slide!") and fades, in the tutorial
   only; under "Your Turn" a line says what to do; the tiles do all that squares do in the game, whatever the page is about, and only what it asks counts; a green check
   flashes for each action done right and a big one for each full set of three, again every time; Next has no color before that.
-  Page 6: the board of the Training Seed `6x6#a9ee10ef6e7292e61f82a788d08a6a` (the owner's choice for now), in `src/ui/tutorial-board.ts`. The tutorial on that board begins
+  Page 4: the board of the Training Seed `6x6#a9ee10ef6e7292e61f82a788d08a6a` (the owner's choice for now), in `src/ui/tutorial-board.ts`. The tutorial on that board begins
   here; so far the page only shows it, and it does not answer. Wait for the owner's words.
   **The back button of a phone is Previous** (owner, 2026-12-27) and leaves the tutorial only from page 1. Each page is an entry in the browser's history. The dialogs have
   `closedby="none"` meanwhile, or Android would close a dialog in place of going back; Escape is handled by the tutorial itself.
-  **Show me again** plays only the cat (owner, 2026-12-27): the words are there from the start then, and fade in only when a page is opened.
+  **Show me again** plays only the cat (owner, 2026-12-27): the words are there from the start then, and fade in only when a page is opened. It shows the half that the
+  player is at, and when both are done the one and then the other.
   The cat's three slides go left to right, then from the middle to the left and back to the right, then right to left (`SLIDE_WAYS`; owner, 2026-12-27): any way works.
   The word over a row of tiles is there only while all of them are of one kind (owner, 2026-12-27).
   **Mobile first** (owner, 2026-12-27): the words are for touch only, with nothing about a mouse, until the mobile tutorial is finished. A computer then gets a tutorial of

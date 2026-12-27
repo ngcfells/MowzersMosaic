@@ -1,5 +1,5 @@
 /**
- * The board of the tutorial (tutorial.ts), from page 6 on: one of the Training Seeds of docs/training-seeds.md, the
+ * The board of the tutorial (tutorial.ts), from page 4 on: one of the Training Seeds of docs/training-seeds.md, the
  * owner's choice (2026-12-27). Its clues are written out, so that it is there at once and the board maker stays in its
  * worker; tests/training-board.test.ts makes the board from the seed and compares them.
  */
