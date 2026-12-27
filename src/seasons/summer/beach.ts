@@ -11,10 +11,9 @@ import type { CelebrationContext } from '../../ui/celebrations';
 import { claimNearest } from '../../ui/flight';
 import { CAT_FACES, catArm, catCoat, sitShoulder } from '../../ui/pets';
 import { animate, fixedBox, showWords, tileCopy, type SceneStage } from '../../ui/scenes';
-import { hangLanterns, paintedHat, seaArt } from '../../ui/sea-art';
 import {
-  GOING_MS, MOST_TILES, PLAN_MS, SITTING, WORDS_Y, boardOf, byTime, dressedCat, openScene, playHits, playUnderSea, riseUp, roomUnder, stand, svg,
-  type Random, type ScenePlan,
+  GOING_MS, MOST_TILES, PLAN_MS, SITTING, WORDS_Y, boardOf, byTime, dressedCat, openScene, playHits, riseUp, roomUnder, stand, svg,
+  type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -274,44 +273,4 @@ export function playSunset(ctx: CelebrationContext, random: Random = Math.random
     showWords(scene, WORDS_Y, GREETING, '', 2200, SUNSET_MS - 300, 'is-summer');
     return [{ at: 500, sound: 'splash' }, { at: 2900, sound: 'splash' }, { at: 5200, sound: 'splash' }];
   });
-}
-
-
-export function playBeachSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    greeting: GREETING,
-    words: 'is-summer',
-    hat: paintedHat('hat-straw'),
-    sounds: [{ at: 2000, sound: 'squeak' }, { at: 3440, sound: 'squeak' }, { at: 4880, sound: 'squeak' }],
-    // The parasols of the sea are big striped jellies: a wide bell, and the arms in one straight bundle down to the sand,
-    // like the pole. One is red and white, one blue and white. And the sea folk keep a beach ball in the water.
-    more: ({ scene, view, floor, room, cast }) => {
-      hangLanterns(scene, view, floor, room, [
-        { name: 'jelly-parasol', at: 0.13, up: 0.03, height: 0.7, light: '255 240 224' },
-        { name: 'jelly-parasol', at: 0.87, up: 0.03, height: 0.56, light: '224 240 255', style: 'filter:hue-rotate(215deg)' },
-      ], 0.01);
-      const size = clamp(room * 0.17, 24, 70);
-      const ball = fixedBox('sea-ball', 0, 0, size, size);
-      ball.innerHTML = seaArt('ball-beach');
-      scene.append(ball);
-      const spots = cast.map(({ path }) => path[Math.floor(path.length / 2)]!.x).sort((a, b) => a - b);
-      const high = floor - Math.min(room * 0.72, cast[0]!.width * 1.75);
-      const low = floor - Math.min(room * 0.5, cast[0]!.width * 1.15);
-      const order = [0, 1, 2, 1, 0, 1, 2];
-      const start = 2000;
-      const span = 720 * (order.length - 1);
-      const at = (x: number, y: number, turn: number, easing: string): Keyframe => ({ transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${turn}deg)`, easing });
-      animate(
-        ball,
-        order.flatMap((place, index) => {
-          const x = spots[place]!;
-          const next = spots[order[index + 1] ?? place]!;
-          return index < order.length - 1 ? [at(x, low, index * 150, 'ease-out'), at((x + next) / 2, high, index * 150 + 75, 'ease-in')] : [at(x, low, index * 150, 'linear')];
-        }),
-        start,
-        span,
-      );
-      animate(ball, [{ opacity: 0 }, { opacity: 1, offset: 0.05 }, { opacity: 1, offset: 0.95 }, { opacity: 0 }], start - 200, span + 400);
-    },
-  }, random);
 }

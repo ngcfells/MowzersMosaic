@@ -9,10 +9,9 @@ import { clamp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catHeadSvg, catSideSvg } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
-import { artWide, glide } from '../../ui/sea-art';
 import {
-  SITTING, WORDS_Y, crossingPlan, dressedCat, openScene, passBox, playHits, playUnderSea, roomUnder, spotPlan, stand, svg, trot,
-  type Random, type ScenePlan,
+  SITTING, WORDS_Y, crossingPlan, dressedCat, openScene, passBox, playHits, roomUnder, spotPlan, stand, svg, trot,
+  type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -181,32 +180,6 @@ export function playPortrait(ctx: CelebrationContext, random: Random = Math.rand
   });
 }
 
-/** Ears on a band, for the crabs who would be cats for a day. The snail cat has its own. */
-const EARS = svg('0 0 60 52', '<path d="M8 42 C16 32 44 32 52 42" fill="none" stroke="#3a3836" stroke-width="4" stroke-linecap="round"/><g stroke="#6b3a16" stroke-width="2" stroke-linejoin="round"><path d="M9 38 L12 14 L27 32 Z M51 38 L48 14 L33 32 Z" fill="#e8964a"/></g><path d="M13 33 L14.5 21 L22 31 Z M47 33 L45.5 21 L38 31 Z" fill="#f2a9b0"/>');
-
-/** A box as wide as the snail cat, 110 x 87 around its picture of 100 x 87: what is behind it, and what is before it. */
-const SNAIL_BOX_BACK = svg('0 0 110 87', `<path d="M12 56 L1 42 L36 45 L42 56 Z M98 56 L109 42 L74 45 L68 56 Z" fill="#e2b77c" stroke="${LINE}" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 55 H102 V70 H8 Z" fill="#8c5f33" stroke="${LINE}" stroke-width="1.8"/>`);
-const SNAIL_BOX_FRONT = svg('0 0 110 87', `<path d="M6 60 H104 L100 88 H10 Z" fill="#d3a263" stroke="${LINE}" stroke-width="2" stroke-linejoin="round"/><path d="M8 64 H102" stroke="#e8c48f" stroke-width="1.6"/><path d="M48 60 H62 V73 L58.5 71 L55 73.5 L51.5 71 L48 73 Z" fill="#efd9a8" stroke="${LINE}" stroke-width="1.1"/><g fill="${LINE}" opacity="0.75"><circle cx="77" cy="73" r="1.9"/><circle cx="82" cy="71.4" r="1.9"/><circle cx="87" cy="73" r="1.9"/><path d="M78 80 C78 75 86 75 86 80 C86 82.6 78 82.6 78 80 Z"/></g>`);
-
-/** The cat in the box is the snail cat (owner, 2026-12-23), and it takes the box along. */
-export function playCatDaySea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    greeting: GREETING,
-    words: 'is-cat-day',
-    hat: EARS,
-    // The toy fish are cat toys, and stay: felt fish with a button eye and a little bell, each on a string under its cork
-    // float. They bob in the water.
-    more: ({ scene, view, floor, room }) => {
-      const size = Math.min(room * 0.36, (view.width * 0.24) / artWide('toy-fish'));
-      glide(scene, [
-        { name: 'toy-fish', x: view.width * 0.3, y: floor - room * 0.74, size, dx: 8, dy: 6, at: 500 },
-        { name: 'toy-fish', x: view.width * 0.74, y: floor - room * 0.78, size: size * 0.86, dx: -8, dy: 8, at: 800, style: 'filter:hue-rotate(150deg)' },
-      ]);
-      // The snail is a cat all the year round, and needs no ears.
-      scene.querySelector('.is-snail .reef-hat')?.remove();
-      const face = scene.querySelector('.is-snail .reef-face');
-      for (const [side, html] of [['afterbegin', SNAIL_BOX_BACK], ['beforeend', SNAIL_BOX_FRONT]] as const) face?.insertAdjacentHTML(side, `<div class="snail-box">${html}</div>`);
-    },
-  }, random);
-}
-
+/** The cat in the box is the snail cat (owner, 2026-12-23). The box is 110 x 87 around its picture of 100 x 87: the half behind it, and the half before it. */
+export const SNAIL_BOX_BACK = svg('0 0 110 87', `<path d="M12 56 L1 42 L36 45 L42 56 Z M98 56 L109 42 L74 45 L68 56 Z" fill="#e2b77c" stroke="${LINE}" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 55 H102 V70 H8 Z" fill="#8c5f33" stroke="${LINE}" stroke-width="1.8"/>`);
+export const SNAIL_BOX_FRONT = svg('0 0 110 87', `<path d="M6 60 H104 L100 88 H10 Z" fill="#d3a263" stroke="${LINE}" stroke-width="2" stroke-linejoin="round"/><path d="M8 64 H102" stroke="#e8c48f" stroke-width="1.6"/><path d="M48 60 H62 V73 L58.5 71 L55 73.5 L51.5 71 L48 73 Z" fill="#efd9a8" stroke="${LINE}" stroke-width="1.1"/><g fill="${LINE}" opacity="0.75"><circle cx="77" cy="73" r="1.9"/><circle cx="82" cy="71.4" r="1.9"/><circle cx="87" cy="73" r="1.9"/><path d="M78 80 C78 75 86 75 86 80 C86 82.6 78 82.6 78 80 Z"/></g>`);

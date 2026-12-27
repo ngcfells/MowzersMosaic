@@ -11,10 +11,9 @@ import { clamp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catArm, catCoat, catHold, sitShoulder, type ArmLook, type FaceCoat, type Reach, type SitPose } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
-import { artWide, glide, paintedHat, seaPile, standStill } from '../../ui/sea-art';
 import {
-  WORDS_Y, crossingPlan, dressedCat, fall, march, openScene, passBox, playHits, playUnderSea, roomUnder, spotBox, spotPlan, svg,
-  type Random, type ScenePlan,
+  WORDS_Y, crossingPlan, dressedCat, fall, march, openScene, passBox, playHits, roomUnder, spotBox, spotPlan, svg,
+  type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -174,28 +173,4 @@ export function playHorizon(ctx: CelebrationContext, random: Random = Math.rando
     showWords(scene, WORDS_Y, JUNE_GREETING, '', 2300, HORIZON_MS - 300, 'is-juneteenth');
     return [700, 1100, 1500, 1900].map((at): SoundCue => ({ at, sound: 'pluck' })).concat([{ at: 2300, sound: 'horn' }]);
   });
-}
-
-export function playJuneSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    greeting: JUNE_GREETING,
-    words: 'is-juneteenth',
-    hat: paintedHat('hat-cap'),
-    // The drums are the sea folk's own: a parade drum with its star, each up on stones. The bursts of stars are feather
-    // stars with their arms out all round, in red, white and blue, that swim slowly.
-    more: ({ scene, view, floor, room }) => {
-      standStill(scene, view, floor, room, [
-        seaPile([{ name: 'sea-pillar', scale: 0.5 }, { name: 'drum-star' }], 0.11, 0.48),
-        seaPile([{ name: 'sea-pillar', scale: 0.36 }, { name: 'drum-star', scale: 0.86 }], 0.91, 0.38),
-      ]);
-      const size = Math.min(room * 0.26, (view.width * 0.28) / artWide('feather-rosette'));
-      glide(scene, [
-        { name: 'feather-rosette', x: view.width * 0.25, y: floor - room * 0.74, size, dx: 12, dy: -8, at: 500 },
-        { name: 'feather-rosette', x: view.width * 0.5, y: floor - room * 0.6, size: size * 0.8, dx: -8, dy: -12, at: 700, style: 'filter:saturate(0) brightness(2.7) contrast(0.8)' },
-        { name: 'feather-rosette', x: view.width * 0.76, y: floor - room * 0.78, size, dx: -12, dy: -6, at: 900, style: 'filter:hue-rotate(225deg) brightness(1.1)' },
-      ]);
-    },
-    drift: { count: 24, size: [7, 13], up: true, make: (index) => ({ className: 'sea-bead', color: ['#ffffff', '#f0b93a', '#e8505b'][index % 3]! }) },
-    sounds: [1900, 2320, 2740, 3160, 3580, 4000, 4420, 4840].map((at, index) => ({ at, sound: index % 4 === 0 ? 'horn' : index % 2 === 0 ? 'drum-low' : 'snare' })),
-  }, random);
 }

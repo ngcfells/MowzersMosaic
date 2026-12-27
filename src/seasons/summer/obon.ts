@@ -10,10 +10,10 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES } from '../../ui/pets';
 import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
-import { hangLanterns } from '../../ui/sea-art';
+import { } from '../../ui/sea-art';
 import { BEARING, waving,
-  SITTING, crossingPlan, dressedCat, openScene, passBox, playHits, playRiver, playUnderSea, riseUp, roomUnder, stand, svg,
-  type Random, type ScenePlan,
+  SITTING, crossingPlan, dressedCat, openScene, passBox, playHits, playRiver, riseUp, roomUnder, stand, svg,
+  type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -157,16 +157,4 @@ export function playDance(ctx: CelebrationContext, random: Random = Math.random)
     }
     return Array.from({ length: 11 }, (_, beat): SoundCue => ({ at: 1300 + beat * 600, sound: beat % 4 === 3 ? 'tok' : 'drum-low' }));
   });
-}
-
-export function playObonSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  // Where the lanterns went by up at the surface, moon jellies glow, pale as paper, seen from below. The sea folk look on,
-  // with nothing on their heads.
-  playUnderSea(ctx, {
-    more: ({ scene, view, floor, room }) => {
-      hangLanterns(scene, view, floor, room, [0.1, 0.3, 0.5, 0.7, 0.9].map((at, index) => ({ name: 'jelly-moon', at, up: 0.76 - (index % 2) * 0.05, height: 0.17, light: '255 236 190', style: 'filter:sepia(0.3)', round: true })), 0.01);
-    },
-    drift: { count: 20, size: [3, 6], up: true, make: () => ({ className: 'sea-spark', color: '#ffe3a0' }) },
-    sounds: [1500, 2500, 3500].map((at) => ({ at, sound: 'candle' as const })),
-  }, random);
 }

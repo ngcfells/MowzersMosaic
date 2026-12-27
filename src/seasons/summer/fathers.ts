@@ -10,10 +10,9 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catArm, catCoat, catHold, catSideSvg, sitShoulder } from '../../ui/pets';
 import { animate, fixedBox, lightFlame, showWords, type SceneStage } from '../../ui/scenes';
-import { hangLanterns, paintedHat, seaGrowth } from '../../ui/sea-art';
 import {
-  BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, stand, svg, trot, type Random,
-  type ScenePlan,
+  BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, openScene, passBox, playHits, riseUp, roomUnder, stand, svg, trot, type Random,
+  type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -233,20 +232,4 @@ export function playCamp(ctx: CelebrationContext, random: Random = Math.random):
     showWords(scene, WORDS_Y, GREETING, '', 2600, CAMP_MS - 300, 'is-fathers');
     return [200, 1500, 2900, 4300, 5700, 7100].map((at): SoundCue => ({ at, sound: 'crackle' }));
   });
-}
-
-/* ---------- Under the sea ---------- */
-
-export function playFathersSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    greeting: GREETING,
-    words: 'is-fathers',
-    hat: `<div style="position:absolute;inset:0;filter:hue-rotate(120deg) saturate(0.8)">${paintedHat('hat-cap')}</div>`,
-    // Green weed like the shore of a lake, and lantern jellies as at a camp.
-    props: [seaGrowth('weed-dulse', 0.1, 0.36, 0, 'filter:hue-rotate(110deg)'), seaGrowth('sea-lily', 0.24, 0.5, 1, 'filter:hue-rotate(20deg)'), seaGrowth('sea-lily', 0.78, 0.54, 2, 'filter:hue-rotate(20deg)'), seaGrowth('weed-dulse', 0.92, 0.38, 3, 'filter:hue-rotate(110deg)')],
-    more: ({ scene, view, floor, room }) => {
-      hangLanterns(scene, view, floor, room, ([[0.2, 0.64], [0.5, 0.7], [0.8, 0.64]] as const).map(([at, up]) => ({ name: 'jelly-lantern' as const, at, up, height: 0.2, light: '255 206 110' })));
-    },
-    sounds: [{ at: 1900, sound: 'twang' }, { at: 2700, sound: 'bubble' }],
-  }, random);
 }

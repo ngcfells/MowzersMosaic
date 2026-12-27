@@ -9,10 +9,9 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catArm, catBentArm, catCoat, catGrip, elbowOf, heldFrames, sitShoulder, strokeSwings, type HeldArm, type Spot } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
-import { rockGently, seaDrift, seaPile, seaThing, standStill } from '../../ui/sea-art';
 import {
-  SITTING, WORDS_Y, crossingPlan, dressedCat, fall, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, spotBox, spotPlan, stand, svg,
-  type Random, type ScenePlan,
+  SITTING, WORDS_Y, crossingPlan, dressedCat, fall, openScene, passBox, playHits, riseUp, roomUnder, spotBox, spotPlan, stand, svg,
+  type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -276,33 +275,4 @@ export function playParcels(ctx: CelebrationContext, random: Random = Math.rando
     showWords(scene, WORDS_Y, GREETING, '', 2300, PARCELS_MS - 300, 'is-dragon-boat');
     return sounds.sort((a, b) => a.at - b.at);
   });
-}
-
-export function playDragonSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playUnderSea(ctx, {
-    greeting: GREETING,
-    words: 'is-dragon-boat',
-    sounds: [1500, 1900, 2300, 2700, 3100, 3500].map((at) => ({ at, sound: 'drum-low' as const })),
-    // The drums are the sea folk's own: red barrels with a skin and gold studs, each on a stone. The rice parcels of the
-    // sea are three-cornered shells wrapped in weed and tied; two lie on stones, and more sink slowly.
-    // The boats race by over their heads, with fish aboard.
-    more: ({ scene, view, floor, room }) => {
-      seaDrift(scene, view, floor, room, random, [{ name: 'shell-parcel' }], { count: 9, size: [0.05, 0.075], band: [0.25, 0.62], sink: [0.05, 0.18], turn: 26 });
-      const stands = standStill(scene, view, floor, room, [
-        seaThing('drum-barrel', 0.12, 0.32),
-        seaPile([{ name: 'sea-pillar', scale: 0.5 }, { name: 'shell-parcel' }], 0.36, 0.4),
-        seaPile([{ name: 'sea-pillar', scale: 0.4 }, { name: 'shell-parcel', scale: 0.9 }], 0.64, 0.34),
-        seaThing('drum-barrel', 0.9, 0.27),
-      ]);
-      rockGently(stands[0]!, 1, 3000);
-      rockGently(stands[3]!, 1, 3300);
-      const wide = clamp(view.width * 0.36, 90, 300);
-      for (const index of [0, 1]) {
-        const boat = fixedBox('season-prop race-boat', 0, floor - room + wide * 0.2 + index * wide * 0.12, wide, wide * BOAT_ASPECT);
-        boat.innerHTML = boatSvg(0, index, true);
-        scene.append(boat);
-        animate(boat, [{ transform: `translateX(${-wide}px)` }, { transform: `translateX(${(view.width + wide).toFixed(0)}px)` }], 900 + index * 900, 4300);
-      }
-    },
-  }, random);
 }

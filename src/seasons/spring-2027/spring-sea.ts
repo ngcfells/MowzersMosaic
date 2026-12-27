@@ -6,7 +6,7 @@
 import { lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { SEA_FOLK } from '../../ui/reef';
-import { paintedHat, seaArt, seaDrift, seaGlow, seaGrowth, seaThing, type SeaArt } from '../../ui/sea-art';
+import { paintedHat, seaArt, seaDrift, seaGlow, seaGrowth, type SeaArt } from '../../ui/sea-art';
 import type { Random } from '../../ui/season-kit';
 import { playSeaStory, type Actor } from '../../ui/sea-story';
 import { IN, OUT, SOFT, type Key } from '../../ui/track';
@@ -228,7 +228,7 @@ export function playEasterSea(ctx: CelebrationContext, random: Random = Math.ran
     ).swim(760);
     pearl.hop(opens + 500, 3, 14);
     sea.bubbles(nest.x, nest.y - big * 0.6, opens, 6, 9);
-    sea.stand(seaThing('seagrass-tuft', 0.98, 0.24));
+    sea.stand(seaGrowth('sea-fan', 0.98, 0.24));
     sea.say('rattle', knocks, knocks + 420);
     sea.say('cheep', opens + 200, opens + 900);
   }, random);

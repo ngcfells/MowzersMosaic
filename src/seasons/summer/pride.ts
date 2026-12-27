@@ -11,10 +11,9 @@ import { clamp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catArm, catCoat, catSideSvg, sitShoulder, type FaceCoat } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
-import { glide, seaPile, standStill } from '../../ui/sea-art';
 import {
-  BEARING, WORDS_Y, bearing, boardOf, crossingPlan, dressedCat, fall, march, openScene, passBox, playHits, playUnderSea, riseUp, roomUnder, stand, svg, trot,
-  type Random, type ScenePlan,
+  BEARING, WORDS_Y, bearing, boardOf, crossingPlan, dressedCat, fall, march, openScene, passBox, playHits, riseUp, roomUnder, stand, svg, trot,
+  type Random, type ScenePlan
 } from '../../ui/season-kit';
 import { SEA_FOLK, type SeaFolk } from '../../ui/reef';
 import type { Size } from '../../ui/sweep';
@@ -357,8 +356,6 @@ export function playCouples(ctx: CelebrationContext, random: Random = Math.rando
   });
 }
 
-/* ---------- Under the sea ---------- */
-
 /**
  * How each of the sea folk holds a flag (owner, 2026-12-24: held, not on the head), in the pixels of its picture: where the pole goes
  * through the claw or the paw, how it leans, which way the flag flies, and the part of the picture that lies over the pole again,
@@ -380,28 +377,4 @@ export function heldFlag(folk: SeaFolk, kind: PrideFlag): string {
     `<svg viewBox="0 0 ${w} ${h}" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible" aria-hidden="true" focusable="false"><g transform="translate(${x} ${y}) rotate(${lean}) scale(${way} 1)">${longer ? stick('#1d1410', 9) + stick('#7a5a44', 4) : ''}${weedPrideFlag(kind, 0, below - longer, scale)}</g></svg>` +
     `<img src="${SEA_FOLK[folk].src}" alt="" draggable="false" style="position:absolute;inset:0;filter:none;clip-path:polygon(${shape})">`
   );
-}
-/** Hearts of the sea in the order of the rainbow, from a picture that is pink. */
-const HEART_COLORS = ['hue-rotate(20deg) saturate(1.9)', 'hue-rotate(52deg) saturate(1.8) brightness(1.15)', 'hue-rotate(85deg) saturate(1.7) brightness(1.55)', 'hue-rotate(160deg) saturate(1.5)', 'hue-rotate(240deg) saturate(1.6)', 'hue-rotate(300deg) saturate(1.5)'] as const;
-
-export function playPrideSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  const banner = (kind: PrideFlag, way: 1 | -1) => `<svg viewBox="0 0 187 294" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible" aria-hidden="true" focusable="false"><g transform="translate(93 22) scale(${way} 1)">${weedPrideFlag(kind, 0, 0, 1.7)}</g></svg>`;
-  playUnderSea(ctx, {
-    // Flags woven of weed stand on stones, the sea folk hold theirs, and jellies like hearts swim in the order of the rainbow.
-    more: ({ scene, view, floor, room, cast }) => {
-      for (const [index, { folk }] of cast.entries()) scene.querySelector(`.reef-folk.is-${folk} .reef-face`)?.insertAdjacentHTML('beforeend', heldFlag(folk, (['bi', 'rainbow', 'trans'] as const)[index % 3]!));
-      standStill(scene, view, floor, room, [
-        seaPile([{ name: 'sea-pillar', over: banner('rainbow', 1) }], 0.1, 0.3),
-        seaPile([{ name: 'sea-pillar', over: banner('ally', -1) }], 0.9, 0.3),
-      ]);
-      for (const [index, flag] of [...scene.querySelectorAll('.pride-weed')].entries()) animate(flag, [{ transform: 'skewY(-4deg) scaleX(1)' }, { transform: 'skewY(5deg) scaleX(0.94)' }, { transform: 'skewY(-4deg) scaleX(1)' }], 0, 2300 + (index % 4) * 170, 'ease-in-out', 4);
-      const size = clamp(Math.min(room * 0.17, view.width * 0.12), 24, 90);
-      glide(scene, HEART_COLORS.map((style, index) => {
-        const share = (index + 0.5) / 6;
-        return { name: 'jelly-heart' as const, x: view.width * (0.24 + share * 0.52), y: floor - room * (0.62 + Math.sin(share * Math.PI) * 0.2), size, dx: 0, dy: -room * 0.05, pulse: 2300 + index * 90, at: 500 + index * 200, style: `filter:${style}` };
-      }));
-    },
-    drift: { count: 24, size: [6, 11], up: true, make: (index) => ({ className: 'sea-bead', color: RAINBOW[index % 6]! }) },
-    sounds: [1900, 2320, 2740, 3160, 3580, 4000].map((at) => ({ at, sound: 'pluck' as const })),
-  }, random);
 }

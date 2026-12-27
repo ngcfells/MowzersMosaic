@@ -134,6 +134,8 @@ const SHELL = [
   'sprites/sea/bean-box.webp',
   'sprites/sea/biscuit-pie.webp',
   'sprites/sea/blue-button.webp',
+  'sprites/sea/catfish-black.webp',
+  'sprites/sea/catfish.webp',
   'sprites/sea/clam-asleep.webp',
   'sprites/sea/coin-gold.webp',
   'sprites/sea/conch.webp',
@@ -169,6 +171,7 @@ const SHELL = [
   'sprites/sea/feather-rosette.webp',
   'sprites/sea/feather-star-perch.webp',
   'sprites/sea/flag-pole.webp',
+  'sprites/sea/garden-eel.webp',
   'sprites/sea/hat-bunny.webp',
   'sprites/sea/hat-cap.webp',
   'sprites/sea/hat-cone.webp',
@@ -228,6 +231,7 @@ const SHELL = [
   'sprites/sea/shell-parcel.webp',
   'sprites/sea/shell-top.webp',
   'sprites/sea/shell-whelk.webp',
+  'sprites/sea/shrimp.webp',
   'sprites/sea/snow-sponge.webp',
   'sprites/sea/sponge-tulip.webp',
   'sprites/sea/table-coral.webp',
@@ -239,6 +243,7 @@ const SHELL = [
   'sprites/sea/turtle.webp',
   'sprites/sea/weed-clover.webp',
   'sprites/sea/weed-dulse.webp',
+  'sprites/sea/whale.webp',
 ].map(at);
 
 const DOCS = [

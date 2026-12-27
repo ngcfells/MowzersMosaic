@@ -322,8 +322,8 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   Setsubun. Each goes in the season
   it is kept in. **Their music is settled (below).** Day of the Dead is called
   **Día de los Muertos**.
-- **The wins under the sea are stories now** (owner, 2026-12-27; `src/ui/sea-story.ts`, movement in `src/ui/track.ts`): winter (10, `winter-sea.ts`) and
-  spring (17, `spring-sea.ts`, `fair-sea.ts`, `calm-sea.ts` and `fourth.ts`) are done. Still to do as the design lists them: summer (10), fall (13)
+- **The wins under the sea are stories now** (owner, 2026-12-27; `src/ui/sea-story.ts`, movement in `src/ui/track.ts`): winter (10, `winter-sea.ts`),
+  spring (17, `spring-sea.ts`, `fair-sea.ts`, `calm-sea.ts` and `fourth.ts`) and summer (10, `summer-sea.ts` and `night-sea.ts`) are done. Still to do as the design lists them: fall (13)
   and the holidays of no season (6), which play the old way with `playUnderSea`; take that out when the last one is done.
   `tests/sea-stories.spec.ts` plays them all. To look at one: `node shots/stops.mjs <tour number>` after a build (that script is only on this machine).
 - Under the sea stays respectful: no menorah, kinara or ofrenda in the water, and no hats on the sea folk for Hanukkah, Kwanzaa,
