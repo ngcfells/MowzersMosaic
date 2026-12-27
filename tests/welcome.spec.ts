@@ -477,8 +477,9 @@ test('a press while the cat shows sends it away, and counts as the player’s', 
   await expect(half(page, 'Touch+slide').turn).toHaveText('');
   await expect(tutorial.locator('.hint-paw')).toBeAttached({ timeout: 2500 });
   // On the board: the first tile of the area, in the middle of the slide of the cat.
-  for (let at = 3; at < 6; at += 1) await page.locator('#tutorial-next').click();
-  await expect(step).toHaveText('Page 6 of 8');
+  await page.locator('#tutorial-next').click();
+  await expect(step).toHaveText('Page 4 of 8');
+  for (let press = 0; press < 2; press += 1) await tutorial.locator('.tutorial-lines').click();
   const tiles = tutorial.locator('.tutorial-board button');
   const filled = tutorial.locator('.tutorial-board button.is-filled');
   await page.waitForFunction(() => document.querySelectorAll('.tutorial-board button.is-filled').length >= 3, undefined, { timeout: 20_000 });
