@@ -70,6 +70,42 @@ test('a first game has the timer, Check, music and the season beside the standar
   await expect(page.locator('#season-list [data-season]:checked:not([data-holiday])')).toHaveCount(season ? 1 : 0);
 });
 
+interface Done {
+  /** What there was when the task of the page was done: its number, and Next, the words and the big check mark. */
+  step: string;
+  weight: string;
+  color: string;
+  words: string;
+  check: boolean;
+}
+
+/**
+ * Writes down each time that a page is done. The next page comes a second after it, a quarter of that here, so looking for it
+ * could be too late. `again`: presses Show me again there and then, that often.
+ */
+async function recordDone(page: Page, again = 0): Promise<() => Promise<Done[]>> {
+  const done = await page.locator('#tutorial-next').evaluateHandle((next, times) => {
+    const seen: Done[] = [];
+    let left = times;
+    new MutationObserver(() => {
+      if (!next.classList.contains('is-done')) return;
+      const stage = document.querySelector('#tutorial-stage')!;
+      const { fontWeight, backgroundColor } = getComputedStyle(next);
+      seen.push({
+        step: document.querySelector('#tutorial-step')!.textContent!,
+        weight: fontWeight,
+        color: backgroundColor,
+        words: [...stage.querySelectorAll('.tutorial-turn')].at(-1)!.textContent!,
+        check: Boolean(stage.querySelector('.tutorial-check.is-big')),
+      });
+      if (left > 0) document.querySelector<HTMLElement>('#tutorial-again')!.click();
+      left -= 1;
+    }).observe(next, { attributeFilter: ['class'] });
+    return seen;
+  }, again);
+  return () => done.evaluate((seen) => seen);
+}
+
 /** Page 1 has a button of its own: the cat wakes and leaps away, and page 2 comes. */
 async function startTutorial(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Let’s get started!' }).click();
@@ -305,6 +341,21 @@ async function holdTile({ tiles, word }: Half, state: string, hasTouch: boolean)
   if (hasTouch) await tile.dispatchEvent('pointerup', { pointerType: 'touch', button: 0 });
 }
 
+/** The last hold of a page: the page may be gone before one could look at the tile. */
+async function finishHold({ tiles }: Half, hasTouch: boolean): Promise<void> {
+  const tile = tiles.first();
+  if (!hasTouch) {
+    await tile.click({ button: 'right' });
+    return;
+  }
+  await tile.evaluate(async (cell) => {
+    const event = (type: string) => cell.dispatchEvent(new PointerEvent(type, { pointerType: 'touch', button: 0, bubbles: true }));
+    event('pointerdown');
+    await new Promise((go) => setTimeout(go, 590));
+    event('pointerup');
+  });
+}
+
 const GO_ROUND = { tap: ['Filled', 'Clear', 'Unknown'], hold: ['Clear', 'Filled', 'Unknown'] } as const;
 
 test('page 2 of the tutorial teaches the touch, and then the touch-hold under it', { tag: '@phone' }, async ({ page, hasTouch }) => {
@@ -321,11 +372,10 @@ test('page 2 of the tutorial teaches the touch, and then the touch-hold under it
   await expect(tap.word).toHaveText('Unknown');
   await expect(hold.box).toBeHidden();
   const tapShown = await record(tap);
-  // The tile does not answer before it is the player's turn. The words come under it, line by line, and then the paw.
-  await tap.tiles.dispatchEvent('click');
-  await expect(tap.word).toHaveText('Unknown');
+  // The words come under it, line by line, and then the paw.
   const lines = tap.lines.locator('p');
   await expect(lines.nth(0)).toHaveClass(/is-shown/);
+  await expect(lines.nth(1)).toHaveText('It is “unknown” right now.');
   await expect(lines.nth(2)).toHaveClass(/is-shown/);
   const [tile, words] = [(await tap.tiles.boundingBox())!, (await tap.lines.boundingBox())!];
   expect(words.y).toBeGreaterThan(tile.y + tile.height);
@@ -352,7 +402,7 @@ test('page 2 of the tutorial teaches the touch, and then the touch-hold under it
   await expect(hold.lines).toHaveText('Touch-hold to jump to the next type.');
   expect((await tap.tiles.boundingBox())!).toEqual(tile);
   for (const part of [tap.tiles, tap.turn, hold.tiles, hold.lines]) await expect(part).toBeInViewport({ ratio: 1 });
-  // The upper tile still answers while the cat shows the lower one.
+  // The upper tile still answers while the cat shows the lower one, and that does not send the cat away.
   await tap.tiles.click();
   await expect(tap.word).toHaveText('Filled');
   await expect(hold.turn).toContainText('Touch-hold the tile. Do it 3 times.', { timeout: 20_000 });
@@ -367,17 +417,76 @@ test('page 2 of the tutorial teaches the touch, and then the touch-hold under it
     await expect(hold.word).toHaveText(state);
   }
   await expect(tutorial.locator('.tutorial-check')).toHaveCount(0);
-  for (const state of GO_ROUND.hold) {
-    await expect(next).toHaveCSS('font-weight', '400');
-    await holdTile(hold, state, hasTouch);
-  }
-  await expect(next).toHaveCSS('font-weight', '700');
-  await expect(next).toHaveCSS('background-color', colored);
-  // Both are there to play with, by the keyboard too.
   await tap.tiles.click();
   await expect(tap.word).toHaveText('Clear');
+  const done = await recordDone(page);
+  // By the keyboard too.
   await hold.tiles.press('x');
   await expect(hold.word).toHaveText('Clear');
+  await holdTile(hold, 'Filled', hasTouch);
+  await expect(next).toHaveCSS('font-weight', '400');
+  await finishHold(hold, hasTouch);
+  // The next page comes by itself.
+  await expect(page.locator('#tutorial-step')).toHaveText('Page 3 of 10');
+  expect(await done()).toEqual([{ step: 'Page 2 of 10', weight: '700', color: expect.any(String), words: 'Touch-hold the tile.', check: true }]);
+  // Back again nothing on it is done yet, and it stays.
+  await tutorial.getByRole('button', { name: 'Previous', exact: true }).click();
+  await expect(page.locator('#tutorial-step')).toHaveText('Page 2 of 10');
+  await expect(next).toHaveCSS('font-weight', '400');
+  await expect(half(page, 'Touch-hold').box).toBeHidden();
+  await expect(half(page, 'Touch').turn).toContainText('Your Turn', { timeout: 15_000 });
+  await expect(page.locator('#tutorial-step')).toHaveText('Page 2 of 10');
+});
+
+test('a press while the cat shows sends it away, and counts as the player’s', { tag: '@phone' }, async ({ page, hasTouch }) => {
+  test.slow();
+  await openFirst(page);
+  await page.locator('#tutorial-button').click();
+  const tutorial = page.locator('#tutorial-dialog');
+  const step = page.locator('#tutorial-step');
+  await startTutorial(page);
+  const nothingShows = async () => {
+    expect(await tutorial.locator('.hint-paw, .tutorial-burst').count()).toBe(0);
+  };
+  // On a tile, before the cat is there: one of three.
+  const [tap, hold] = [half(page, 'Touch'), half(page, 'Touch-hold')];
+  await tap.tiles.click();
+  await expect(tap.word).toHaveText('Filled');
+  await expect(tap.turn).toContainText('Your Turn');
+  await tap.tiles.click();
+  await tap.tiles.click();
+  await expect(tap.praise).toHaveText('Well done!');
+  // Beside the tile, when the paw is on it.
+  await expect(hold.box).toBeVisible();
+  await tutorial.locator('.hint-paw').waitFor({ state: 'attached', timeout: 15_000 });
+  await hold.lines.dispatchEvent('pointerdown', { pointerType: 'touch', button: 0 });
+  await nothingShows();
+  await expect(hold.word).toHaveText('Unknown');
+  await expect(hold.turn).toContainText('Your Turn');
+  // The cat does not come back.
+  await page.waitForTimeout(1200);
+  await nothingShows();
+  await expect(hold.word).toHaveText('Unknown');
+  for (const state of GO_ROUND.hold.slice(0, 2)) await holdTile(hold, state, hasTouch);
+  await finishHold(hold, hasTouch);
+  await expect(step).toHaveText('Page 3 of 10');
+  // The buttons around the page are no such press.
+  await page.locator('#tutorial-step').click();
+  await expect(half(page, 'Touch+slide').turn).toContainText('Your Turn');
+  await page.locator('#tutorial-again').click();
+  await expect(half(page, 'Touch+slide').turn).toHaveText('');
+  await expect(tutorial.locator('.hint-paw')).toBeAttached({ timeout: 2500 });
+  // On the board: the first tile of the area, in the middle of the slide of the cat.
+  for (let at = 3; at < 6; at += 1) await page.locator('#tutorial-next').click();
+  await expect(step).toHaveText('Page 6 of 10');
+  const tiles = tutorial.locator('.tutorial-board button');
+  const filled = tutorial.locator('.tutorial-board button.is-filled');
+  await page.waitForFunction(() => document.querySelectorAll('.tutorial-board button.is-filled').length >= 3, undefined, { timeout: 20_000 });
+  await tiles.nth(8).click();
+  await nothingShows();
+  await expect(filled).toHaveCount(1);
+  await expect(tiles.nth(8)).toHaveClass(/is-filled/);
+  await expect(tutorial.locator('.tutorial-turn')).toContainText('Your Turn');
 });
 
 test('Show me again brings the cat to the half that is played, and to both when they are done', { tag: '@phone' }, async ({ page, hasTouch }) => {
@@ -402,10 +511,10 @@ test('Show me again brings the cat to the half that is played, and to both when 
   await expect(tap.word).toHaveText('Filled');
   await expect(hold.turn).toContainText('Your Turn', { timeout: 15_000 });
   await expect(tap.word).toHaveText('Filled');
-  for (const state of GO_ROUND.hold) await holdTile(hold, state, hasTouch);
-  await expect(tutorial.locator('#tutorial-next')).toHaveCSS('font-weight', '700');
-  // Both are done: the one, and then the other. What was done stays done.
-  await again.click();
+  const done = await recordDone(page, 1);
+  for (const state of GO_ROUND.hold.slice(0, 2)) await holdTile(hold, state, hasTouch);
+  // Both are done, and it is pressed before the next page comes: the one, and then the other, and the page stays.
+  await finishHold(hold, hasTouch);
   await expect(tap.turn).toHaveText('');
   await expect(tap.word).toHaveText('Unknown');
   await expect(hold.turn).toHaveText('Touch-hold the tile.');
@@ -413,6 +522,16 @@ test('Show me again brings the cat to the half that is played, and to both when 
   await expect(hold.turn).toHaveText('');
   await expect(hold.turn).toContainText('Your Turn', { timeout: 15_000 });
   await expect(tutorial.locator('#tutorial-next')).toHaveCSS('font-weight', '700');
+  await expect(page.locator('#tutorial-step')).toHaveText('Page 2 of 10');
+  expect(await done()).toHaveLength(1);
+  // Done anew, it goes on.
+  for (const state of GO_ROUND.hold) {
+    if (state === 'Unknown') await finishHold(hold, hasTouch);
+    else await holdTile(hold, state, hasTouch);
+  }
+  await expect(page.locator('#tutorial-step')).toHaveText('Page 2 of 10');
+  for (let time = 0; time < 3; time += 1) await tap.tiles.click();
+  await expect(page.locator('#tutorial-step')).toHaveText('Page 3 of 10');
 });
 
 test('page 3 of the tutorial teaches the slide, and then the slide after a hold', { tag: '@phone' }, async ({ page, hasTouch }) => {
@@ -454,7 +573,21 @@ test('page 3 of the tutorial teaches the slide, and then the slide after a hold'
     const middle = { x: (from.x + to.x) / 2, y: from.y };
     // As the cat does it: to the right, from the middle to both ends, and to the left. Any way counts.
     const ways = [[from, to], [middle, from, to], [to, from]] as const;
+    const keys = async () => {
+      // The mark key held, and the arrows.
+      await tiles.first().focus();
+      await page.keyboard.down(isHold ? 'x' : ' ');
+      for (let tile = 1; tile < 5; tile += 1) await page.keyboard.press('ArrowRight');
+      await page.keyboard.up(isHold ? 'x' : ' ');
+      await all(states[0]);
+    };
+    const done = await recordDone(page);
     for (const [nr, state] of states.entries()) {
+      // In the lower half the keys do the first of the three: after the last one the page is gone.
+      if (isHold && nr === 0) {
+        await keys();
+        continue;
+      }
       await expect(next).toHaveCSS('font-weight', '400');
       const [start, ...others] = ways[nr]!;
       const under = [0, 2, 4][nr]!;
@@ -472,17 +605,13 @@ test('page 3 of the tutorial teaches the slide, and then the slide after a hold'
         for (const { x, y } of others) await page.mouse.move(x, y, { steps: 6 });
         await page.mouse.up({ button });
       }
-      await all(state);
+      if (!isHold || nr < 2) await all(state);
     }
-    // With the keys: the mark key held, and the arrows.
-    await tiles.first().focus();
-    await page.keyboard.down(isHold ? 'x' : ' ');
-    for (let tile = 1; tile < 5; tile += 1) await page.keyboard.press('ArrowRight');
-    await page.keyboard.up(isHold ? 'x' : ' ');
-    await all(states[0]);
+    if (isHold) {
+      await expect(page.locator('#tutorial-step')).toHaveText('Page 4 of 10');
+      expect(await done()).toMatchObject([{ step: 'Page 3 of 10', weight: '700', check: true }]);
+    } else await keys();
   }
-  await expect(next).toHaveCSS('font-weight', '700');
-  await expect(slide.word).toHaveText('Filled');
 });
 
 test('both halves of the tile pages fit a small phone', async ({ page }) => {
@@ -520,7 +649,8 @@ async function tutorialPage(page: Page, at: number): Promise<Locator> {
   return page.locator('#tutorial-dialog');
 }
 
-test('pages 4 and 5 of the tutorial show the clues and the area of one, and do not answer', { tag: '@phone' }, async ({ page }) => {
+test('pages 4 and 5 of the tutorial show the clues and the area of one, do not answer, and go on when they have been read', { tag: ['@phone', '@realtime'] }, async ({ page }) => {
+  test.slow();
   const tutorial = await tutorialPage(page, 4);
   const board = tutorial.locator('.tutorial-board');
   const next = page.locator('#tutorial-next');
@@ -548,8 +678,14 @@ test('pages 4 and 5 of the tutorial show the clues and the area of one, and do n
   await expect(board.locator('.is-filled, .is-clear, button')).toHaveCount(0);
   await expectNoAxeViolations(page, 'tutorial, page 4');
 
+  // In time to read it, and a second: about seven of them from when it came.
+  const came = Date.now();
+  await page.locator('#tutorial-previous').click();
   await next.click();
-  await expect(tutorial.locator('.tutorial-lines')).toHaveText('Each clue tells you how many tiles are filled in its area.');
+  await expect(page.locator('#tutorial-step')).toHaveText('Page 4 of 10');
+  await expect(page.locator('#tutorial-step')).toHaveText('Page 5 of 10', { timeout: 12_000 });
+  expect(Date.now() - came).toBeGreaterThan(6500);
+  await expect(tutorial.locator('.tutorial-lines')).toHaveText('Each clue tells you how many tiles should be filled in its area.');
   // The same board in the same place: nothing flashes, and only the 9 and the tiles around it are plain to see.
   expect((await board.boundingBox())!).toEqual(place);
   await expect(board.locator('.is-the-clue')).toHaveText('9');
@@ -559,7 +695,7 @@ test('pages 4 and 5 of the tutorial show the clues and the area of one, and do n
   expect(await board.locator('.cell-clue').evaluateAll((clues) => clues.flatMap((clue) => clue.getAnimations({ subtree: true })).length)).toBe(0);
   await board.locator('.is-the-clue').click();
   await expect(board.locator('.is-filled, .is-clear, button')).toHaveCount(0);
-  await expectNoAxeViolations(page, 'tutorial, page 5');
+  await expect(page.locator('#tutorial-step')).toHaveText('Page 6 of 10', { timeout: 12_000 });
 });
 
 for (const { at, clue, tiles: count, across, words, state, already } of [
@@ -583,9 +719,6 @@ for (const { at, clue, tiles: count, across, words, state, already } of [
     await expect(tiles).toHaveCount(count);
     await expect(is).toHaveCount(already);
     await expect(tutorial.locator('.tutorial-lines')).toContainText(words);
-    // The board does not answer while the cat is at it.
-    await tiles.first().dispatchEvent('click');
-    await expect(is).toHaveCount(already);
     // The cat does all of it, and then the tiles are as they were.
     // In every frame: `expect` looks twice a second, and the area is done for no longer than that when the timers run fast.
     await pawComes();
@@ -602,6 +735,12 @@ for (const { at, clue, tiles: count, across, words, state, already } of [
       return { x: left + width / 2, y: top + height / 2 };
     }));
     const order = middles.map((_, index) => index).sort((one, other) => Math.floor(one / across) - Math.floor(other / across) || (Math.floor(one / across) % 2 ? other - one : one - other));
+    // With the keys the arrows go down and stay in the area.
+    await tiles.first().press('ArrowDown');
+    await expect(tiles.nth(across)).toBeFocused();
+    await tiles.nth(across).press('ArrowLeft');
+    await expect(tiles.nth(across)).toBeFocused();
+    const done = await recordDone(page);
     const todo = await tiles.evaluateAll((all, name) => all.map((tile) => !tile.classList.contains(name)), `is-${state}`);
     const start = order.findIndex((index) => todo[index]);
     const way = order.slice(start);
@@ -619,17 +758,17 @@ for (const { at, clue, tiles: count, across, words, state, already } of [
       for (const index of way) await page.mouse.move(middles[index]!.x, middles[index]!.y, { steps: 3 });
       await page.mouse.up({ button });
     }
+    if (at < 10) {
+      await expect(page.locator('#tutorial-step')).toHaveText(`Page ${at + 1} of 10`);
+      expect(await done()).toMatchObject([{ step: `Page ${at} of 10`, weight: '700', words: 'Well done!', check: true }]);
+      return;
+    }
+    // The last page stays, and there one can go on playing.
     await expect(is).toHaveCount(count);
     await expect(turn).toHaveText('Well done!');
     await expect(tutorial.locator('.tutorial-check.is-big')).toBeAttached();
-    if (at < 10) await expect(page.locator('#tutorial-next')).toHaveCSS('font-weight', '700');
-    // With the keys: a tile undone, and the arrows go down and stay in the area.
     await tiles.first().press('x');
     await expect(is).toHaveCount(count - 1);
-    await tiles.first().press('ArrowDown');
-    await expect(tiles.nth(across)).toBeFocused();
-    await tiles.nth(across).press('ArrowLeft');
-    await expect(tiles.nth(across)).toBeFocused();
     // Show me again begins it anew, with only the cat.
     await page.locator('#tutorial-again').click();
     await expect(is).toHaveCount(already);
@@ -661,8 +800,7 @@ test('any mix of touches, slides and corrections does an area of the tutorial', 
   // As in the game: a touch takes the wrong mark off, and the next one fills.
   await tiles.nth(6).click();
   await tiles.nth(6).click();
-  await expect(tutorial.locator('.tutorial-board button.is-filled')).toHaveCount(9);
-  await expect(turn).toHaveText('Well done!');
+  await expect(page.locator('#tutorial-step')).toHaveText('Page 7 of 10');
 });
 
 test('the board and its words fit a small phone', async ({ page }) => {

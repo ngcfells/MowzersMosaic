@@ -26,13 +26,15 @@ export interface TutorialPage {
   task?: true;
   /** The page has a button of its own, and none at the bottom. `done` goes on to the next page. */
   ownButton?: true;
-  /** The page's animation, if it has one. `done`: the player has done what the page asks. */
+  /** The page's animation, if it has one. `done`: the player has done what the page asks, or has had the time to read it. */
   play?(sheet: HTMLElement, game: TutorialGame, done: () => void): PlayingPage;
 }
 
 export interface PlayingPage {
   /** Show me again was pressed: only the cat comes, the words stay (owner, 2026-12-27). */
   again?(): void;
+  /** The player pressed here while the cat was showing: it goes at once, and that press is the player's already (owner, 2026-12-27). */
+  skip?(target: Element): void;
   /** The page goes: stop timers here. */
   stop(): void;
 }
@@ -41,7 +43,7 @@ const TOUCHES = tilePage(1, [
   {
     hold: false,
     name: 'Touch',
-    lines: ['This is a tile.', 'It is unknown right now.', 'We need to change it to “filled” or “clear”.'],
+    lines: ['This is a tile.', 'It is “unknown” right now.', 'We need to change it to “filled” or “clear”.'],
     ask: 'Touch the tile.',
   },
   { hold: true, name: 'Touch-hold', lines: ['Touch-hold to jump to the next type.'], ask: 'Touch-hold the tile.' },
@@ -61,6 +63,9 @@ const SLIDES = tilePage(5, [
     ask: 'Touch-hold any tile, then slide to all the others.',
   },
 ]);
+
+/** From the last thing done on a page to the next page, which comes by itself (owner, 2026-12-27). */
+const NEXT_PAGE_AFTER = 1000;
 
 /** null: a page that has nothing on it yet. Add a page with one more entry. */
 const PAGES: readonly (TutorialPage | null)[] = [WELCOME, TOUCHES, SLIDES, ...BOARD_PAGES];
@@ -83,7 +88,8 @@ const { CloseWatcher: Watcher } = window as unknown as { CloseWatcher?: new () =
 
 /**
  * The back button of a phone goes to the page before, as Previous does (owner, 2026-12-27). Back on the first page leaves the
- * tutorial. Every page has a CloseWatcher for that. Where there is none, every page is an entry in the browser's history; an
+ * tutorial. A CloseWatcher does that: one at a time, a new one after each step back, because a browser closes watchers together
+ * that came without a press of the player, and pages come by themselves too. Where there is none, every page is an entry in the browser's history; an
  * installed game with entries there may not close its own window any more, and then Exit game would not work.
  */
 export class Tutorial {
@@ -100,21 +106,24 @@ export class Tutorial {
   /** The dialogs under the tutorial. The back button would close one of them in place of going back. */
   private under: HTMLDialogElement[] = [];
   private playing: PlayingPage | undefined;
-  /** One for each page up to this one. The back button closes the last. */
-  private watchers: BackWatcher[] = [];
-  /** The pages whose task is done since the tutorial was opened. */
-  private readonly completed = new Set<number>();
+  private watcher: BackWatcher | undefined;
+  /** On its way to the next page by itself. */
+  private advance = 0;
 
   constructor(private readonly game: TutorialGame) {
     byId('tutorial-button').addEventListener('click', () => {
-      this.completed.clear();
       this.under = [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].filter((dialog) => !dialog.hasAttribute('closedby'));
       for (const dialog of this.under) dialog.setAttribute('closedby', 'none');
       this.game.open(this.dialog);
+      this.watch();
       this.goTo(0);
     });
     this.previous.addEventListener('click', () => this.back());
-    this.again.addEventListener('click', () => this.playing?.again?.());
+    this.again.addEventListener('click', () => {
+      clearTimeout(this.advance);
+      this.playing?.again?.();
+    });
+    for (const type of ['pointerdown', 'keydown', 'click'] as const) this.dialog.addEventListener(type, (event) => this.skip(event), true);
     this.next.addEventListener('click', () => this.goTo(this.index + 1));
     // The dialog has closedby="none", which leaves the back button to the history, and Escape to us.
     this.dialog.addEventListener('keydown', (event) => {
@@ -138,8 +147,8 @@ export class Tutorial {
       this.clear();
       for (const dialog of this.under) dialog.removeAttribute('closedby');
       this.under = [];
-      for (const watcher of this.watchers) watcher.destroy();
-      this.watchers = [];
+      this.watcher?.destroy();
+      this.watcher = undefined;
       this.dropEntries();
     });
     // Loaded anew in the middle of the tutorial: it is closed now.
@@ -154,25 +163,36 @@ export class Tutorial {
 
   private goTo(index: number): void {
     if (PAGES[index] === undefined) return;
-    if (Watcher) this.watch(new Watcher(), index);
-    else window.history.pushState({ tutorialPage: index } satisfies PageEntry, '');
+    if (!Watcher) window.history.pushState({ tutorialPage: index } satisfies PageEntry, '');
     this.show(index);
   }
 
-  private watch(watcher: BackWatcher, index: number): void {
-    this.watchers.push(watcher);
-    watcher.onclose = () => {
-      this.watchers = this.watchers.filter((other) => other !== watcher);
+  private watch(): void {
+    if (!Watcher) return;
+    this.watcher = new Watcher();
+    this.watcher.onclose = () => {
+      this.watcher = undefined;
       if (!this.dialog.open) return;
-      if (index === 0) this.dialog.close();
-      else this.show(index - 1);
+      this.back();
+      if (this.dialog.open) this.watch();
     };
   }
 
+  /** Before the page has the press itself, so that a press on a tile counts at once. The buttons around the page are no such press. */
+  private skip(event: PointerEvent | KeyboardEvent | MouseEvent): void {
+    const target = event.target as Element;
+    if (target.closest('button') && !this.stage.contains(target)) return;
+    if (event instanceof KeyboardEvent) {
+      const marks = [' ', 'enter', 'x'].includes(event.key.toLowerCase()) && !event.ctrlKey && !event.metaKey && !event.altKey;
+      if (!marks || !target.closest('.cell')) return;
+    } else if (event.type === 'click' && event.detail !== 0) return; // Only a screen reader's: any other had its pointerdown.
+    this.playing?.skip?.(target);
+  }
+
   private back(): void {
-    const watcher = this.watchers.at(-1);
-    if (watcher) {
-      watcher.close();
+    if (Watcher) {
+      if (this.index === 0) this.dialog.close();
+      else this.show(this.index - 1);
       return;
     }
     if (this.goingBack) return;
@@ -181,12 +201,13 @@ export class Tutorial {
   }
 
   private clear(): void {
+    clearTimeout(this.advance);
     this.playing?.stop();
     this.playing = undefined;
     this.stage.replaceChildren();
   }
 
-  /** Shows a page from its beginning, also the one that is there now. */
+  /** Shows a page from its beginning, also one that was done before: nothing on it is done yet, or it would go on at once. */
   private show(index: number): void {
     const page = PAGES[index];
     if (page === undefined) return;
@@ -198,7 +219,7 @@ export class Tutorial {
     this.actions.hidden = Boolean(page?.ownButton);
     this.next.disabled = index === PAGES.length - 1;
     this.next.classList.remove('is-done');
-    this.next.classList.toggle('is-waiting', Boolean(page?.task) && !this.completed.has(index));
+    this.next.classList.toggle('is-waiting', Boolean(page?.task));
     const sheet = document.createElement('div');
     sheet.className = 'tutorial-page';
     sheet.innerHTML = page?.html ?? '<p class="tutorial-empty">This page is still being made.</p>';
@@ -209,7 +230,8 @@ export class Tutorial {
         this.goTo(index + 1);
         return;
       }
-      this.completed.add(index);
+      clearTimeout(this.advance);
+      this.advance = window.setTimeout(() => this.goTo(index + 1), NEXT_PAGE_AFTER);
       if (!this.next.classList.contains('is-waiting')) return;
       this.next.classList.remove('is-waiting');
       this.next.classList.add('is-done');

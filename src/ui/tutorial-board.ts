@@ -9,7 +9,7 @@ import { CELL_CLEAR, CELL_FILLED, CELL_UNKNOWN, desiredStateForHold, desiredStat
 import { planHintPaw, planPathPaw, playHintPaw } from './hint-paw';
 import { sceneScale } from './scenes';
 import type { TutorialGame, TutorialPage } from './tutorial';
-import { FIRST_LINE_AT, LINE_EVERY, PAW_AFTER, PAW_AGAIN_AT, PAW_HOLDS, STATE_NAMES, TURN_AFTER, Timers, aboveTouch, checkMark, comicBurst, jumpTile, listenForStrokes, paintTile } from './tutorial-kit';
+import { FIRST_LINE_AT, LINE_EVERY, PAW_AGAIN_AT, PAW_HOLDS, STATE_NAMES, TURN_AFTER, Timers, aboveTouch, checkMark, comicBurst, jumpTile, listenForStrokes, paintTile, readingTime } from './tutorial-kit';
 
 export const TRAINING_BOARD = {
   seed: '6x6#a9ee10ef6e7292e61f82a788d08a6a',
@@ -69,7 +69,7 @@ export const LESSONS: readonly Lesson[] = [
   {
     clue: at(1, 6),
     state: CELL_CLEAR,
-    lines: ['This clue is ‘0’. That means none of the tiles in its area are ‘filled’. All of them must be ‘clear’.'],
+    lines: ['This clue is ‘0’. That means none of the tiles in its area should be ‘filled’. All of them must be ‘clear’.'],
     ask: 'Clear all 4 tiles. Touch-hold them, or touch-hold... slide.',
   },
   {
@@ -119,7 +119,7 @@ function boardHtml({ done = 0, flashing, clue, live }: BoardLook): string {
     const look = `cell${state === CELL_FILLED ? ' is-filled' : state === CELL_CLEAR ? ' is-clear' : ''}${area.has(index) ? ' is-area' : ''}${index === clue ? ' is-the-clue' : ''}`;
     const inside = `<span class="cell-clue">${number}</span>`;
     return live && area.has(index)
-      ? `<button class="${look}" type="button" aria-disabled="true" data-square="${index}">${inside}</button>`
+      ? `<button class="${look}" type="button" data-square="${index}">${inside}</button>`
       : `<div class="${look}"${live ? ' aria-hidden="true"' : ''}>${inside}</div>`;
   };
   const label = clue === undefined ? `A board of ${WIDTH} by ${HEIGHT} tiles with numbers on it` : `The board. The clue ${CLUES[clue]} and the tiles around it stand out`;
@@ -140,17 +140,18 @@ function showLines(sheet: HTMLElement, { after }: Timers, again: boolean): numbe
     if (again) line.classList.add('is-shown');
     else after(FIRST_LINE_AT + index * LINE_EVERY, () => line.classList.add('is-shown'));
   }
-  return again ? PAW_AGAIN_AT : FIRST_LINE_AT + (lines.length - 1) * LINE_EVERY + PAW_AFTER;
+  // The cat waits until all of it can have been read (owner, 2026-12-27).
+  return again ? PAW_AGAIN_AT : FIRST_LINE_AT + readingTime(lines.map((line) => line.textContent).join(' '));
 }
 
-/** A page to read: the board does not answer. */
+/** A page to read: the board does not answer. It is done when there was time to read it. */
 function readPage(look: BoardLook, ...lines: string[]): TutorialPage {
   return {
     html: pageHtml(look, lines),
-    play(sheet) {
+    play(sheet, _game, done) {
       sheet.classList.add('has-board');
       const timers = new Timers();
-      showLines(sheet, timers, false);
+      timers.after(showLines(sheet, timers, false), done);
       return { stop: () => timers.stop() };
     },
   };
@@ -164,7 +165,7 @@ function lessonPage(lesson: Lesson, nr: number): TutorialPage {
       sheet.classList.add('has-board');
       const page = new LessonPage(sheet, lesson, boardAfter(nr), game, done);
       page.show(false);
-      return { again: () => page.show(true), stop: () => page.stop() };
+      return { again: () => page.show(true), skip: () => page.skip(), stop: () => page.stop() };
     },
   };
 }
@@ -225,9 +226,26 @@ class LessonPage {
     this.lines.classList.remove('is-gone');
     this.turn.classList.remove('is-shown');
     this.turn.replaceChildren();
-    for (const tile of this.tiles) tile.setAttribute('aria-disabled', 'true');
     this.reset();
     this.showing.after(showLines(this.sheet, this.showing, again), () => this.sendCat());
+  }
+
+  /** The words and the cat go at once, and it is the player's turn. */
+  skip(): void {
+    if (this.playersTurn) return;
+    this.showing.stop();
+    this.layer.replaceChildren();
+    this.marks.replaceChildren();
+    for (const tile of this.tiles) tile.classList.remove('paw-tapped');
+    this.giveTurn();
+  }
+
+  private giveTurn(): void {
+    this.reset();
+    this.playersTurn = true;
+    this.lines.classList.add('is-gone');
+    this.turn.innerHTML = `<p class="tutorial-turn-title">Your Turn</p><p>${this.lesson.ask}</p>`;
+    this.turn.classList.add('is-shown');
   }
 
 
@@ -270,14 +288,7 @@ class LessonPage {
         jumpTile(tiles[index]!);
       });
     }
-    after((plan?.duration ?? 1400) + TURN_AFTER, () => {
-      this.reset();
-      this.playersTurn = true;
-      for (const tile of tiles) tile.setAttribute('aria-disabled', 'false');
-      this.lines.classList.add('is-gone');
-      this.turn.innerHTML = `<p class="tutorial-turn-title">Your Turn</p><p>${this.lesson.ask}</p>`;
-      this.turn.classList.add('is-shown');
-    });
+    after((plan?.duration ?? 1400) + TURN_AFTER, () => this.giveTurn());
   }
 
   /** The tiles of the area answer as in the game. It is done when all of them are right, whatever way they got there. */
@@ -315,6 +326,6 @@ const NINE = LESSONS[0]!.clue;
 
 export const BOARD_PAGES: readonly TutorialPage[] = [
   readPage({ flashing: true }, 'These numbers are ‘clues’. They tell you how many tiles in their area should be ‘filled’.'),
-  readPage({ clue: NINE }, 'Each clue tells you how many tiles are filled in its area.'),
+  readPage({ clue: NINE }, 'Each clue tells you how many tiles should be filled in its area.'),
   ...LESSONS.map(lessonPage),
 ];

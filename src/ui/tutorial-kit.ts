@@ -30,6 +30,9 @@ export function jumpTile(tile: HTMLElement): void {
   tile.classList.add('paw-tapped');
 }
 
+/** How long it takes to read this, in ms: about 180 words a minute, slower than most people read (owner, 2026-12-27). */
+export const readingTime = (text: string): number => text.trim().split(/\s+/).length * 330;
+
 export type After = (ms: number, run: () => void) => number;
 
 /** What a player's hand does to the tiles: a stroke begins on one, may go on to others, and ends. */

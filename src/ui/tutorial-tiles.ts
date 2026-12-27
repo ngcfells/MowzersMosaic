@@ -44,7 +44,7 @@ const TIMES = 3;
 const partHtml = (count: number, { name, lines }: TilePart): string => `
   <section class="tutorial-part" role="group" aria-label="${name}">
     <p class="tutorial-state" role="status"></p>
-    <div class="tutorial-tile">${'<button class="cell" type="button" aria-disabled="true"></button>'.repeat(count)}</div>
+    <div class="tutorial-tile">${'<button class="cell" type="button"></button>'.repeat(count)}</div>
     <div class="tutorial-words">
       <div class="tutorial-lines">${lines.map((line) => `<p class="tutorial-fade">${line}</p>`).join('')}</div>
       <div class="tutorial-turn tutorial-fade" role="status"></div>
@@ -75,23 +75,29 @@ export function tilePage(count: 1 | 5, parts: readonly [TilePart, TilePart]): Tu
 
       const waits = new Timers();
       const [first, second] = [...sheet.querySelectorAll<HTMLElement>('.tutorial-part')].map((box, index) => new Part(box, parts[index]!, stage, sheet, game)) as [Part, Part];
-      let both = false;
-      first.whenDone = () => {
+      first.whenDone = second.whenDone = () => {
+        if (second.begun) {
+          if (first.finished && second.finished) done();
+          return;
+        }
         waits.after(NEXT_PART_AFTER, () => {
           second.box.scrollIntoView({ block: 'nearest' });
           second.show(false);
         });
       };
-      second.whenDone = () => {
-        both = true;
-        done();
-      };
       first.show(false);
       return {
-        // The part that the player is at; when both are done, the one and then the other.
+        // The part that the player is at; when both are done, the one and then the other, and both are to be done anew.
         again() {
-          if (both) first.show(true, () => second.show(true));
-          else (second.begun ? second : first).show(true);
+          waits.stop();
+          if (!second.begun) first.show(true);
+          else if (first.finished && !second.finished) second.show(true);
+          else first.show(true, () => second.show(true));
+        },
+        // The tiles of the half that is the player's already are there to play with: that leaves the cat in the other one alone.
+        skip(target) {
+          const cats = [first, second].find((part) => part.showsCat);
+          if (cats && ![first, second].some((part) => part.answers(target))) cats.skip();
         },
         stop() {
           turned.disconnect();
@@ -107,6 +113,10 @@ class Part {
   /** Called once, when the player has done it. */
   whenDone: () => void = () => {};
   begun = false;
+  /** The player has done it since it was last shown. */
+  finished = false;
+  /** From the first word to "Your Turn". */
+  showsCat = false;
   private readonly count: number;
   private readonly tiles: HTMLButtonElement[];
   private readonly row: HTMLElement;
@@ -120,6 +130,7 @@ class Part {
   private readonly showing = new Timers();
   private readonly playing = new Timers();
   private playersTurn = false;
+  private onTurn: (() => void) | undefined;
   /** The word over the tiles makes room for a burst while the cat slides. */
   private wordless = false;
   private times = 0;
@@ -167,29 +178,55 @@ class Part {
     this.stop();
     this.layer.replaceChildren();
     this.marks.replaceChildren();
-    this.begun = true;
-    this.playersTurn = false;
+    this.begun = this.showsCat = true;
+    this.playersTurn = this.finished = false;
+    this.onTurn = then;
     this.wordless = false;
     this.times = 0;
     this.box.classList.add('is-begun');
     this.lines.classList.remove('is-gone');
     this.turn.classList.remove('is-shown');
     this.turn.replaceChildren();
-    for (const [index, tile] of tiles.entries()) {
-      tile.setAttribute('aria-disabled', 'true');
-      this.mark(index, CELL_UNKNOWN);
-    }
+    for (const index of tiles.keys()) this.mark(index, CELL_UNKNOWN);
     const lines = [...this.lines.children];
     for (const [index, line] of lines.entries()) {
       if (again) line.classList.add('is-shown');
       else showing.after(FIRST_LINE_AT + index * LINE_EVERY, () => line.classList.add('is-shown'));
     }
-    showing.after(again ? PAW_AGAIN_AT : FIRST_LINE_AT + (lines.length - 1) * LINE_EVERY + PAW_AFTER, () => this.sendCat(then));
+    showing.after(again ? PAW_AGAIN_AT : FIRST_LINE_AT + (lines.length - 1) * LINE_EVERY + PAW_AFTER, () => this.sendCat());
   }
 
-  private sendCat(then?: () => void): void {
+  /** Is it the player's, and one of its tiles? */
+  answers(target: Element): boolean {
+    return this.playersTurn && this.row.contains(target);
+  }
+
+  /** The words and the cat go at once, the tiles are as they were, and it is the player's turn. */
+  skip(): void {
+    this.showing.stop();
+    this.layer.replaceChildren();
+    this.marks.replaceChildren();
+    this.wordless = false;
+    for (const [index, tile] of this.tiles.entries()) {
+      tile.classList.remove('paw-tapped');
+      this.mark(index, CELL_UNKNOWN);
+    }
+    this.giveTurn();
+  }
+
+  private giveTurn(): void {
+    this.showsCat = false;
+    this.playersTurn = true;
+    // It takes the place of the lines.
+    this.lines.classList.add('is-gone');
+    this.turn.innerHTML = `<p class="tutorial-turn-title">Your Turn</p><p>${this.part.ask} Do it ${TIMES} times.</p>`;
+    this.turn.classList.add('is-shown');
+    this.onTurn?.();
+  }
+
+  private sendCat(): void {
     const { count, game, marks, showing, stage, tiles } = this;
-    const { hold, ask } = this.part;
+    const { hold } = this.part;
     const { after } = showing;
     /** Once round, from unknown. */
     const round: readonly CellState[] = hold ? [CELL_CLEAR, CELL_FILLED, CELL_UNKNOWN] : [CELL_FILLED, CELL_CLEAR, CELL_UNKNOWN];
@@ -245,15 +282,7 @@ class Part {
         });
       }
     }
-    after((plan?.duration ?? round.length * every) + TURN_AFTER, () => {
-      this.playersTurn = true;
-      for (const tile of tiles) tile.setAttribute('aria-disabled', 'false');
-      // It takes the place of the lines.
-      this.lines.classList.add('is-gone');
-      this.turn.innerHTML = `<p class="tutorial-turn-title">Your Turn</p><p>${ask} Do it ${TIMES} times.</p>`;
-      this.turn.classList.add('is-shown');
-      then?.();
-    });
+    after((plan?.duration ?? round.length * every) + TURN_AFTER, () => this.giveTurn());
   }
 
   /** Where a burst goes for a single tile: at its left, for the paw comes from our right and over the tile is its name. */
@@ -267,7 +296,6 @@ class Part {
     const { hold, ask } = this.part;
     let target: CellState = CELL_UNKNOWN;
     let held = false;
-    let finished = false;
     const touched = new Set<number>();
     const mark = (index: number) => {
       touched.add(index);
@@ -297,8 +325,8 @@ class Part {
         if (!all) return;
         this.times = 0;
         this.turn.innerHTML = `<p>${ask}</p>`;
-        if (finished) return;
-        finished = true;
+        if (this.finished) return;
+        this.finished = true;
         this.whenDone();
       },
     };

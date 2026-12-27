@@ -1,8 +1,8 @@
 # Mowzer’s Mosaic: handoff (newest first; start with the next section)
 
-## START HERE: state on 2026-12-27, afternoon (before a reboot of the machine)
+## START HERE: state on 2026-12-27, evening
 
-**Live: `cdf7344`.** Nothing is half done, nothing is uncommitted, and no process has to be started again. To see what is live: `version.json` on the site.
+To see what is live: `version.json` on the site.
 
 **The work in hand is the mobile tutorial** (`src/ui/tutorial*.ts`; its rules are further down, under "The words for the hand" and what follows). The owner goes through it page by
 page on a phone and sends screenshots; do not get ahead of them. Tutorial changes ship as soon as they are ready; all other work is background and must not hold them up.
@@ -16,7 +16,10 @@ runs one after the other. What to do, in `scripts/affected.mjs` and `scripts/rel
 - A failed test costs a whole new release. Before a release, run a new or changed test a few times with 5 workers: the timers run four times as fast, so whatever is seen for under
   2 s in the game must be looked for in every frame (`page.waitForFunction`), not with `expect`.
 
-Done today, all of it live:
+Done today:
+- A press sends the cat away at once and counts; pages go on by themselves one second after they are done; the cat on the board pages waits until the words can have been read;
+  "should be" on pages 5 and 7, quotes around “unknown” on page 2.
+- To clean up with the next change of `src/styles.css` (not alone, it runs the long tests): the `[aria-disabled='true']` rules of `.tutorial-tile .cell` and `.tutorial-board .cell` have no use any more.
 - Page 4: only the numbers glow gold and flash, with a slight halo; the one clue in focus on the later pages has the same glow, steady. No spot or ring behind a clue.
 - Pages 6 to 9: the cat does an area in one touch and one unbroken slide, around the outside and into the middle last (`wayOver`, `planPathPaw`). The player may do it in any way that
   ends right (`any mix of touches, slides and corrections` in `welcome.spec.ts`). Page 10 has one tile left: one touch.
@@ -515,7 +518,11 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   player does it; only the tiles of the area answer, and any way of getting them right counts. A later page has the earlier areas done on its board. The last page has no
   Next yet: wait for the owner's words on what follows (the 7, the 5s, the 8, the 3 and the other 4s are still open). The parts that the tile pages and the board pages
   share are in `src/ui/tutorial-kit.ts`.
-  **The back button of a phone is Previous** (owner, 2026-12-27) and leaves the tutorial only from page 1. Each page has a `CloseWatcher`; only a browser without one
+  **The player need not wait for the cat** (owner, 2026-12-27): a press anywhere on the page while the words or the cat are at it sends them away at once and is the player's
+  own first press already (`skip`). Only the half of a page that is done already may be played with without that. **Pages go on by themselves** one second after they are done;
+  page 1 has its button, and page 10 is the last. A page without a task is done when there was time to read it (`readingTime`, 180 words a minute), and on the board pages the cat
+  waits that long too. A page begins anew each time it opens, also after Previous.
+  **The back button of a phone is Previous** (owner, 2026-12-27) and leaves the tutorial only from page 1. One `CloseWatcher` does it, a new one after each step back, because pages come without a press and a browser would close several at once; only a browser without one
   (Safari, Firefox) gets an entry in its history for each page. **Exit game exits at once** (owner, 2026-12-27; no page in between), and Android closes the window of an
   installed game only while its history has one entry: never push entries there. A browser's tab that may not be closed goes to an empty page; on an iPhone's Home Screen
   there is no Exit game, for no app can close itself there. The dialogs have
