@@ -142,7 +142,7 @@ import { hydrateIcons, setIcon } from './icons';
 import { fillQuietCats, pawStepsSvg } from './quiet-cats';
 import { checkFaceSvg, checkMood, type CheckMood } from './check-face';
 import { pickHelperCat } from './helper-cat';
-import { TOUCH_LONG_PRESS_MS } from './press';
+import { BOARD_DRAG_TOLERANCE, TOUCH_LONG_PRESS_MS } from './press';
 import { planHintPaw, playHintPaw, playPawPasses, type PawPass } from './hint-paw';
 import { NAP_IDLE_MS, NapWatch, planCatNap, playCatNap, type NapCat } from './cat-nap';
 import { hasSeenWelcome, markWelcomeSeen } from './welcome';
@@ -314,7 +314,6 @@ const DIALOG_SETTLE_MS = 500;
 
 /** A computer: its main pointer is a mouse or a trackpad. A phone with a pen is none, and a laptop with a touch screen is one. */
 const COMPUTER_SCREEN = '(hover: hover) and (pointer: fine)';
-const BOARD_DRAG_TOLERANCE = 7;
 const BOARD_TAP_SUPPRESS_MS = 450;
 // A quick fix or undo of a wrong mark does not count as a mistake in the run's stats.
 const QUICK_CORRECTION_MS = 3000;

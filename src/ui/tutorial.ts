@@ -5,6 +5,7 @@
 import type { CellState } from '../game/state';
 import type { CatCoat } from './cat-arm';
 import { byId } from './dom';
+import { TRAINING_PAGE } from './tutorial-board';
 import { tilePage } from './tutorial-tiles';
 
 /** What the pages need from the game. */
@@ -20,7 +21,7 @@ export interface TutorialGame {
 
 export interface TutorialPage {
   html: string;
-  /** The player has something to do on this page: Next is in plain type until it is done, and then in bold. */
+  /** The player has something to do on this page: Next is plain until it is done, and then takes its color and bold type. */
   task?: true;
   /** The page's animation, if it has one: Show me again plays it anew. What it gives back is called when the page goes: stop timers there. */
   play?(sheet: HTMLElement, game: TutorialGame, done: () => void): () => void;
@@ -40,25 +41,44 @@ const TAP_A_TILE = tilePage({
   tiles: 1,
   hold: false,
   lines: ['This is a tile.', 'It is unknown right now.', 'We need to change it to “filled” or “clear”.'],
+  ask: 'Tap the tile. Do it 3 times.',
 });
 
 const HOLD_A_TILE = tilePage({
   tiles: 1,
   hold: true,
   lines: ['Touch and hold to jump to the next type.'],
+  ask: 'Tap and hold the tile. Do it 3 times.',
 });
 
-const SLIDE = tilePage({ tiles: 5, hold: false, lines: ['You can mark many tiles at once by “touch-slide”!'] });
+const SLIDE = tilePage({
+  tiles: 5,
+  hold: false,
+  lines: ['You can mark many tiles at once by “touch-slide”!'],
+  ask: 'Touch the first tile, then slide to the other tiles. Do it 3 times.',
+});
 
 const HOLD_AND_SLIDE = tilePage({
   tiles: 5,
   hold: true,
   lines: ['You can mark many tiles at once by “touch-hold and slide”!'],
+  ask: 'Tap and hold the first tile, then slide to the other tiles. Do it 3 times.',
 });
 
 /** null: a page that has nothing on it yet. Add a page with one more entry. */
-const PAGES: readonly (TutorialPage | null)[] = [THE_GOAL, TAP_A_TILE, HOLD_A_TILE, SLIDE, HOLD_AND_SLIDE];
+const PAGES: readonly (TutorialPage | null)[] = [THE_GOAL, TAP_A_TILE, HOLD_A_TILE, SLIDE, HOLD_AND_SLIDE, TRAINING_PAGE];
 
+/** What an entry of the browser's history says when it is a page of the tutorial. */
+interface PageEntry {
+  tutorialPage: number;
+}
+
+const entryPage = (state: unknown): number | undefined => (state as PageEntry | null)?.tutorialPage;
+
+/**
+ * Every page is an entry in the browser's history, so that the back button of a phone goes to the page before, as Previous
+ * does (owner, 2026-12-27). Back on the first page leaves the tutorial.
+ */
 export class Tutorial {
   private readonly dialog = byId<HTMLDialogElement>('tutorial-dialog');
   private readonly step = byId<HTMLParagraphElement>('tutorial-step');
@@ -67,6 +87,10 @@ export class Tutorial {
   private readonly again = byId<HTMLButtonElement>('tutorial-again');
   private readonly next = byId<HTMLButtonElement>('tutorial-next');
   private index = 0;
+  /** On its way to the page before: a second press must not go back twice. */
+  private goingBack = false;
+  /** The dialogs under the tutorial. The back button would close one of them in place of going back. */
+  private under: HTMLDialogElement[] = [];
   private leave: (() => void) | undefined;
   /** The pages whose task is done since the tutorial was opened. */
   private readonly completed = new Set<number>();
@@ -74,13 +98,58 @@ export class Tutorial {
   constructor(private readonly game: TutorialGame) {
     byId('tutorial-button').addEventListener('click', () => {
       this.completed.clear();
+      this.under = [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].filter((dialog) => !dialog.hasAttribute('closedby'));
+      for (const dialog of this.under) dialog.setAttribute('closedby', 'none');
       this.game.open(this.dialog);
-      this.show(0);
+      this.goTo(0);
     });
-    this.previous.addEventListener('click', () => this.show(this.index - 1));
+    this.previous.addEventListener('click', () => this.back());
     this.again.addEventListener('click', () => this.show(this.index));
-    this.next.addEventListener('click', () => this.show(this.index + 1));
-    this.dialog.addEventListener('close', () => this.clear());
+    this.next.addEventListener('click', () => this.goTo(this.index + 1));
+    // The dialog has closedby="none", which leaves the back button to the history, and Escape to us.
+    this.dialog.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      this.dialog.close();
+    });
+    // A browser that does not know closedby asks here first when the back button is pressed.
+    this.dialog.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      this.back();
+    });
+    window.addEventListener('popstate', ({ state }) => {
+      this.goingBack = false;
+      if (!this.dialog.open) return;
+      const page = entryPage(state);
+      if (page === undefined) this.dialog.close();
+      else this.show(page);
+    });
+    this.dialog.addEventListener('close', () => {
+      this.clear();
+      for (const dialog of this.under) dialog.removeAttribute('closedby');
+      this.under = [];
+      this.dropEntries();
+    });
+    // Loaded anew in the middle of the tutorial: it is closed now.
+    this.dropEntries();
+  }
+
+  /** Takes the pages out of the way of the back button, when the tutorial is closed. */
+  private dropEntries(): void {
+    const page = entryPage(window.history.state);
+    if (page !== undefined) window.history.go(-(page + 1));
+  }
+
+  private goTo(index: number): void {
+    if (PAGES[index] === undefined) return;
+    window.history.pushState({ tutorialPage: index } satisfies PageEntry, '');
+    this.show(index);
+  }
+
+  private back(): void {
+    if (this.goingBack) return;
+    this.goingBack = true;
+    window.history.back();
   }
 
   private clear(): void {
@@ -99,6 +168,7 @@ export class Tutorial {
     this.previous.disabled = index === 0;
     this.again.disabled = !page?.play;
     this.next.disabled = index === PAGES.length - 1;
+    this.next.classList.remove('is-done');
     this.next.classList.toggle('is-waiting', Boolean(page?.task) && !this.completed.has(index));
     // A button that has just gone gray gives the focus to the one that goes the other way.
     if (document.activeElement === document.body || (document.activeElement as HTMLButtonElement | null)?.disabled) {
@@ -111,7 +181,9 @@ export class Tutorial {
     this.stage.scrollTop = 0;
     this.leave = page?.play?.(sheet, this.game, () => {
       this.completed.add(index);
+      if (!this.next.classList.contains('is-waiting')) return;
       this.next.classList.remove('is-waiting');
+      this.next.classList.add('is-done');
     });
   }
 }

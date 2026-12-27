@@ -94,22 +94,61 @@ test('the tutorial fills the screen, goes through its pages, and gives How to pl
   await expect(previous).toBeDisabled();
   await expect(again).toBeDisabled();
   await expectNoAxeViolations(page, 'tutorial, page 1');
-  for (let at = 1; at <= 5; at += 1) {
-    await expect(page.locator('#tutorial-step')).toHaveText(`Page ${at} of 5`);
-    if (at < 5) await next.click();
+  for (let at = 1; at <= 6; at += 1) {
+    await expect(page.locator('#tutorial-step')).toHaveText(`Page ${at} of 6`);
+    if (at < 6) await next.click();
   }
+  // The Training Seed's board, all of it in view.
+  const board = tutorial.locator('.tutorial-board');
+  await expect(board.locator('.cell')).toHaveCount(36);
+  await expect(board.locator('.cell').first()).toHaveText('4');
+  await expect(board).toBeInViewport({ ratio: 1 });
   await expect(next).toBeDisabled();
   await expect(previous).toBeFocused();
   await expectNoAxeViolations(page, 'tutorial');
   await previous.click();
-  await expect(page.locator('#tutorial-step')).toHaveText('Page 4 of 5');
+  await expect(page.locator('#tutorial-step')).toHaveText('Page 5 of 6');
   await tutorial.getByRole('button', { name: 'Exit the tutorial' }).click();
   await expect(tutorial).toBeHidden();
   await expect(help).toBeVisible();
   await expect(button).toBeFocused();
   // It opens at its first page again.
   await button.click();
-  await expect(page.locator('#tutorial-step')).toHaveText('Page 1 of 5');
+  await expect(page.locator('#tutorial-step')).toHaveText('Page 1 of 6');
+});
+
+test('the back button goes to the page before in the tutorial, and leaves it from the first', { tag: '@phone' }, async ({ page }) => {
+  const help = await openFirst(page);
+  const tutorial = page.locator('#tutorial-dialog');
+  const step = page.locator('#tutorial-step');
+  const next = tutorial.getByRole('button', { name: 'Next', exact: true });
+  await page.locator('#tutorial-button').click();
+  await next.click();
+  await next.click();
+  await expect(step).toHaveText('Page 3 of 6');
+  // How to play is still under it, and does not take the back button for itself.
+  await expect(help).toHaveAttribute('closedby', 'none');
+  await page.evaluate(() => history.back());
+  await expect(step).toHaveText('Page 2 of 6');
+  // Previous and Next are in step with it.
+  await next.click();
+  await tutorial.getByRole('button', { name: 'Previous', exact: true }).click();
+  await expect(step).toHaveText('Page 2 of 6');
+  await page.evaluate(() => history.back());
+  await expect(step).toHaveText('Page 1 of 6');
+  await expect(tutorial).toBeVisible();
+  await page.evaluate(() => history.back());
+  await expect(tutorial).toBeHidden();
+  await expect(help).toBeVisible();
+  await expect(help).not.toHaveAttribute('closedby');
+  // Escape leaves from any page, closes only the tutorial, and leaves no page of it behind.
+  await page.locator('#tutorial-button').click();
+  await next.click();
+  await expect(step).toHaveText('Page 2 of 6');
+  await page.keyboard.press('Escape');
+  await expect(tutorial).toBeHidden();
+  await expect(help).toBeVisible();
+  await expect.poll(() => page.evaluate(() => history.state)).toBeNull();
 });
 
 test('page 2 of the tutorial shows a tile, taps it with the paw, and gives the player a turn', { tag: '@phone' }, async ({ page }) => {
@@ -117,7 +156,9 @@ test('page 2 of the tutorial shows a tile, taps it with the paw, and gives the p
   await page.locator('#tutorial-button').click();
   const tutorial = page.locator('#tutorial-dialog');
   const next = tutorial.getByRole('button', { name: 'Next', exact: true });
+  const colored = await next.evaluate((button) => getComputedStyle(button).backgroundColor);
   await next.click();
+  await expect(next).not.toHaveCSS('background-color', colored);
   const [tile, word, turn] = ['.cell', '.tutorial-state', '.tutorial-turn'].map((name) => tutorial.locator(name)) as [Locator, Locator, Locator];
   await expect(word).toHaveText('Unknown');
   await expect(next).toHaveCSS('font-weight', '400');
@@ -132,8 +173,10 @@ test('page 2 of the tutorial shows a tile, taps it with the paw, and gives the p
   await expect(lines.nth(0)).toHaveClass(/is-shown/);
   await expect(lines.nth(2)).toHaveClass(/is-shown/);
   await expect(tutorial.locator('.hint-paw')).toBeAttached();
+  await expect(tutorial.locator('.tutorial-burst')).toHaveText('tap!');
   for (const state of ['Filled', 'Clear', 'Unknown']) await expect(word).toHaveText(state);
-  await expect(turn).toHaveText('Your Turn');
+  await expect(turn).toContainText('Your Turn');
+  await expect(turn).toContainText('Tap the tile. Do it 3 times.');
   await expect(tutorial.locator('.hint-paw')).toHaveCount(0);
   await expect(turn).toHaveCSS('opacity', '1');
   await expectNoAxeViolations(page, 'tutorial, page 2');
@@ -144,6 +187,13 @@ test('page 2 of the tutorial shows a tile, taps it with the paw, and gives the p
     await expect(word).toHaveText(state);
   }
   await expect(next).toHaveCSS('font-weight', '700');
+  // A check for each, and a big one for the set. Next takes its color.
+  await expect(tutorial.locator('.tutorial-check.is-big')).toBeAttached();
+  await expect(next).toHaveCSS('background-color', colored);
+  await expect(tutorial.locator('.tutorial-check')).toHaveCount(0);
+  // Once round again: the big check again.
+  for (let time = 0; time < 3; time += 1) await tile.click();
+  await expect(tutorial.locator('.tutorial-check.is-big')).toBeAttached();
   // Show me again plays it from the start; what was done stays done.
   await tutorial.getByRole('button', { name: 'Show me again' }).click();
   await expect(turn).toHaveText('');
@@ -162,13 +212,17 @@ test('page 3 of the tutorial teaches touch and hold', { tag: '@phone' }, async (
   await expect(next).toHaveCSS('font-weight', '400');
   await expect(tutorial.locator('.tutorial-lines')).toHaveText('Touch and hold to jump to the next type.');
   await expect(tutorial.locator('.hint-paw')).toBeAttached();
+  await expect(tutorial.locator('.tutorial-burst')).toHaveText('tap+hold!');
   for (const state of ['Clear', 'Filled', 'Unknown']) await expect(word).toHaveText(state);
-  await expect(turn).toHaveText('Your Turn');
+  await expect(turn).toContainText('Your Turn');
   await expect(turn).toHaveCSS('opacity', '1');
   await expectNoAxeViolations(page, 'tutorial, page 3');
-  // A tap is not a hold.
-  await tile.click();
-  await expect(word).toHaveText('Unknown');
+  // A tap does what it does in the game, and is not what this page asks.
+  for (const state of ['Filled', 'Clear', 'Unknown']) {
+    await tile.click();
+    await expect(word).toHaveText(state);
+  }
+  await expect(tutorial.locator('.tutorial-check')).toHaveCount(0);
   for (const state of ['Clear', 'Filled', 'Unknown']) {
     await expect(next).toHaveCSS('font-weight', '400');
     if (hasTouch) {
@@ -203,16 +257,21 @@ for (const [at, hold, states] of [
     await expect(tiles).toHaveCount(5);
     await expect(tutorial.locator('.tutorial-lines')).toHaveText(`You can mark many tiles at once by “${hold ? 'touch-hold and slide' : 'touch-slide'}”!`);
     await expect(tutorial.locator('.hint-paw')).toBeAttached();
+    await expect(tutorial.locator('.tutorial-burst')).toHaveText(hold ? 'tap+hold...slide!' : 'tap...slide!');
     for (const state of states) {
       await expect(word).toHaveText(state);
       await all(state);
     }
-    await expect(turn).toHaveText('Your Turn');
+    await expect(turn).toContainText('Your Turn');
     await expect(turn).toHaveCSS('opacity', '1');
     await expectNoAxeViolations(page, `tutorial, page ${at}`);
 
     const boxes = await Promise.all([0, 4].map(async (tile) => (await tiles.nth(tile).boundingBox())!));
     const [from, to] = boxes.map(({ x, y, width, height }) => ({ x: x + width / 2, y: y + height / 2 })) as [{ x: number; y: number }, { x: number; y: number }];
+    // Tapped one by one they are marked, as in the game, but that is no slide.
+    for (let time = 0; time < 3; time += 1) for (let tile = 0; tile < 5; tile += 1) await tiles.nth(tile).click();
+    await all('Unknown');
+    await expect(tutorial.locator('.tutorial-check')).toHaveCount(0);
     for (const state of states) {
       await expect(next).toHaveCSS('font-weight', '400');
       if (hasTouch) {

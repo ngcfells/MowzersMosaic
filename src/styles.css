@@ -4299,10 +4299,144 @@ dialog.tutorial-dialog {
 
 .tutorial-page .tutorial-turn {
   grid-row: 3;
-  min-height: 1.5em;
+  min-height: 5.5rem;
   margin: 14px 0 0;
+}
+
+.tutorial-turn p {
+  max-width: 24rem;
+  margin: 2px 0 0;
+}
+
+.tutorial-turn .tutorial-turn-title {
+  margin: 0;
   font-size: 1.5rem;
   font-weight: 700;
+}
+
+/* Over the whole screen: the comic bursts beside the paw, and the check marks. */
+.tutorial-marks {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.tutorial-burst {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 24px 34px;
+  color: var(--button-ink);
+  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', var(--font-sans);
+  font-size: 1.35rem;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  transform: rotate(-5deg);
+  transition: opacity 350ms ease;
+  animation: tutorial-pop 220ms ease-out;
+}
+
+.tutorial-burst svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  fill: var(--accent);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.tutorial-burst > span {
+  position: relative;
+}
+
+.tutorial-burst-slide {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.tutorial-burst.is-sliding .tutorial-burst-slide {
+  opacity: 1;
+}
+
+.tutorial-burst.is-gone {
+  opacity: 0;
+}
+
+@keyframes tutorial-pop {
+  from {
+    transform: rotate(-14deg) scale(0.3);
+  }
+
+  65% {
+    transform: rotate(-3deg) scale(1.14);
+  }
+
+  to {
+    transform: rotate(-5deg) scale(1);
+  }
+}
+
+.tutorial-check {
+  position: absolute;
+  animation: tutorial-check 1000ms ease-out both;
+}
+
+.tutorial-check.is-big {
+  animation-duration: 1900ms;
+}
+
+/* Green in every theme, with a white ring that keeps it clear of the tiles. */
+.tutorial-check circle {
+  fill: #15803d;
+  stroke: #fff;
+  stroke-width: 3;
+}
+
+.tutorial-check path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@keyframes tutorial-check {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+
+  15% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+
+  25%,
+  70% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+/* With motion reduced it is simply there, and then gone. */
+.reduce-motion .tutorial-check {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutorial-check {
+    animation: none;
+  }
 }
 
 .tutorial-fade {
@@ -4317,7 +4451,8 @@ dialog.tutorial-dialog {
 /* A phone on its side: the lines at our left, the tile in the middle, "Your Turn" at our right. */
 @media (max-height: 480px) and (orientation: landscape) {
   .tutorial-page.is-tile {
-    grid-template-rows: 1fr auto auto 1fr;
+    /* The tile at the top: the burst and the check mark need the room under it. */
+    grid-template-rows: auto auto 1fr;
     grid-template-columns: minmax(0, 1fr) minmax(7rem, auto) minmax(0, 1fr);
     align-items: center;
     max-width: none;
@@ -4330,12 +4465,14 @@ dialog.tutorial-dialog {
   }
 
   .tutorial-page.is-tile > .tutorial-state {
-    grid-row: 2;
+    grid-row: 1;
     grid-column: 2;
+    margin-bottom: 4px;
+    line-height: 1.2;
   }
 
   .tutorial-page.is-tile > .tutorial-tile {
-    grid-row: 3;
+    grid-row: 2;
     grid-column: 2;
   }
 
@@ -4346,9 +4483,43 @@ dialog.tutorial-dialog {
   }
 }
 
-/* Next, while the page still waits for the player. */
+/* The board of page 6 (tutorial-board.ts), as big as there is room for. */
+.tutorial-board {
+  --cell: clamp(24px, min((100vw - 60px) / 6, (100dvh - 190px) / 6), 84px);
+  pointer-events: none;
+}
+
+.tutorial-page:has(> .tutorial-board) {
+  max-width: none;
+  margin: auto;
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+  .tutorial-stage:has(.tutorial-board) {
+    padding-block: 4px;
+  }
+}
+
+/* Next, while the page still waits for the player: as plain as the others. Then it takes its color, with a little jump. */
 .tutorial-actions .button.is-waiting {
+  border-color: var(--line-strong);
+  background: var(--page);
+  color: var(--ink);
   font-weight: 400;
+}
+
+.tutorial-actions .button.is-done {
+  animation: tutorial-next 600ms ease-out;
+}
+
+@keyframes tutorial-next {
+  35% {
+    transform: scale(1.16);
+  }
+
+  65% {
+    transform: scale(0.97);
+  }
 }
 
 /* Back at our left, on at our right, once more between them. */

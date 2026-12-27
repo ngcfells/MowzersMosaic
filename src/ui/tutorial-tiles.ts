@@ -1,13 +1,14 @@
 /**
  * The tutorial's pages with tiles on them (tutorial.ts): the words fade in, the cat's paw shows what to do, and then it is
  * the player's turn to do the same. One tile for a tap and for a hold, five in a row for the slides (owner, 2026-12-27).
- * The tiles answer as the squares of the board do, to a finger, a mouse and the keys.
+ * The tiles answer as the squares of the board do, to every kind of press, so that a player who does something else than
+ * the page asks sees what it does in the game. Only what the page asks counts for the page.
  */
 import { CELL_CLEAR, CELL_FILLED, CELL_UNKNOWN, desiredStateForHold, desiredStateForTap, type CellState } from '../game/state';
 import { DIFFICULTY_PRESETS } from '../game/types';
 import { clamp } from '../math';
 import { planHintPaw, planSlidePaw, playHintPaw } from './hint-paw';
-import { TOUCH_LONG_PRESS_MS } from './press';
+import { BOARD_DRAG_TOLERANCE, TOUCH_LONG_PRESS_MS } from './press';
 import { sceneScale } from './scenes';
 import type { TutorialPage } from './tutorial';
 
@@ -34,7 +35,8 @@ type After = (ms: number, run: () => void) => number;
 interface Strokes {
   /** It is the player's turn. */
   ready(): boolean;
-  begin(tile: number): void;
+  /** `hold`: a press and hold, in place of a tap. */
+  begin(tile: number, hold: boolean): void;
   mark(tile: number): void;
   end(): void;
 }
@@ -42,14 +44,18 @@ interface Strokes {
 export interface TilePageOptions {
   /** One, or a row to slide along. */
   tiles: 1 | 5;
-  /** The tiles answer to a hold in place of a tap. */
+  /** The page is about a press and hold, in place of a tap. */
   hold: boolean;
   /** One paragraph each. */
   lines: readonly string[];
+  /** What the player is to do, under "Your Turn". */
+  ask: string;
 }
 
-export function tilePage({ tiles: count, hold, lines }: TilePageOptions): TutorialPage {
-  const nextState = hold ? desiredStateForHold : desiredStateForTap;
+/** The page is done when the player has done what it asks this often: once round the three states. */
+const TIMES = 3;
+
+export function tilePage({ tiles: count, hold, lines, ask }: TilePageOptions): TutorialPage {
   /** Once round, from unknown. */
   const round: readonly CellState[] = hold ? [CELL_CLEAR, CELL_FILLED, CELL_UNKNOWN] : [CELL_FILLED, CELL_CLEAR, CELL_UNKNOWN];
   return {
@@ -58,7 +64,8 @@ export function tilePage({ tiles: count, hold, lines }: TilePageOptions): Tutori
       <div class="tutorial-lines">${lines.map((line) => `<p class="tutorial-fade">${line}</p>`).join('')}</div>
       <p class="tutorial-state" role="status"></p>
       <div class="tutorial-tile" role="group" aria-label="${count === 1 ? 'Tile' : 'Tiles'}">${'<button class="cell" type="button" aria-disabled="true"></button>'.repeat(count)}</div>
-      <p class="tutorial-turn tutorial-fade" role="status"></p>`,
+      <div class="tutorial-turn tutorial-fade" role="status"></div>
+      <p class="tutorial-praise sr-only" role="status"></p>`,
     play(sheet, game, done) {
       sheet.classList.add('is-tile');
       const stage = sheet.parentElement!;
@@ -97,7 +104,10 @@ export function tilePage({ tiles: count, hold, lines }: TilePageOptions): Tutori
       const layer = document.createElement('div');
       layer.className = 'cat-helper-layer';
       layer.setAttribute('aria-hidden', 'true');
-      sheet.append(layer);
+      const marks = document.createElement('div');
+      marks.className = 'tutorial-marks';
+      marks.setAttribute('aria-hidden', 'true');
+      sheet.append(layer, marks);
       let playersTurn = false;
       after(FIRST_LINE_AT + (lines.length - 1) * LINE_EVERY + PAW_AFTER, () => {
         const squares = tiles.map((tile) => tile.getBoundingClientRect());
@@ -117,6 +127,16 @@ export function tilePage({ tiles: count, hold, lines }: TilePageOptions): Tutori
         // Scrolled out of view, or motion reduced: the tiles change at the same pace without the paw.
         if (plan && !game.still()) playHintPaw(layer, plan);
         for (const [turnNr, state] of round.entries()) {
+          // In words what the paw does, from the moment it is down until it is done.
+          const first = plan?.taps[turnNr * count]?.at ?? turnNr * every;
+          const last = plan?.taps[(turnNr + 1) * count - 1]?.at ?? first;
+          const down = Math.max(0, first - (hold ? PAW_HOLDS * 0.65 : 60));
+          after(down, () => {
+            const burst = comicBurst(marks, hold ? 'tap+hold' : 'tap', count > 1 ? '...slide!' : '!', row.getBoundingClientRect(), stage.getBoundingClientRect());
+            if (count > 1) after(hold ? PAW_HOLDS : 150, () => burst.classList.add('is-sliding'));
+            after(last - down + (hold && count === 1 ? 600 : 750), () => burst.classList.add('is-gone'));
+            after(last - down + 1150, () => burst.remove());
+          });
           for (const index of tiles.keys()) {
             after(plan?.taps[turnNr * count + index]?.at ?? turnNr * every, () => {
               show(index, state);
@@ -131,21 +151,23 @@ export function tilePage({ tiles: count, hold, lines }: TilePageOptions): Tutori
         after((plan?.duration ?? round.length * every) + TURN_AFTER, () => {
           playersTurn = true;
           for (const tile of tiles) tile.setAttribute('aria-disabled', 'false');
-          turn.textContent = 'Your Turn';
+          turn.innerHTML = `<p class="tutorial-turn-title">Your Turn</p><p>${ask}</p>`;
           turn.classList.add('is-shown');
         });
       });
 
-      // The player's strokes. The page is done when all the tiles have been once round, in the paw's order.
+      // The player's strokes. What the page asks is one press of its kind on the tile, or one along the whole row.
+      const praise = sheet.querySelector<HTMLElement>('.tutorial-praise')!;
       let target: CellState = CELL_UNKNOWN;
-      let reached = 0;
-      let slid = count === 1;
+      let held = false;
+      let times = 0;
       const touched = new Set<number>();
       const strokes: Strokes = {
         ready: () => playersTurn,
-        begin(index) {
+        begin(index, isHold) {
           touched.clear();
-          target = nextState(states[index]!);
+          held = isHold;
+          target = (isHold ? desiredStateForHold : desiredStateForTap)(states[index]!);
           this.mark(index);
         },
         mark(index) {
@@ -155,15 +177,17 @@ export function tilePage({ tiles: count, hold, lines }: TilePageOptions): Tutori
           game.sound(target);
         },
         end() {
-          // A row is for sliding: tapping its tiles one by one is not it.
-          if (touched.size > 1) slid = true;
-          if (!slid || states.some((state) => state !== round[reached])) return;
-          slid = count === 1;
-          reached = (reached + 1) % round.length;
-          if (reached === 0) done();
+          if (held !== hold || touched.size < count) return;
+          times += 1;
+          const all = times === TIMES;
+          checkMark(marks, all, row.getBoundingClientRect(), stage.getBoundingClientRect(), after);
+          praise.textContent = all ? 'Well done!' : `Correct, ${times} of ${TIMES}`;
+          if (!all) return;
+          times = 0;
+          done();
         },
       };
-      listenForStrokes(row, tiles, hold, strokes, after);
+      listenForStrokes(row, tiles, strokes, after);
       return () => {
         for (const timer of timers) clearTimeout(timer);
       };
@@ -171,13 +195,53 @@ export function tilePage({ tiles: count, hold, lines }: TilePageOptions): Tutori
   };
 }
 
+/** A burst out of a comic strip under the tiles, that says what the paw does. `then` waits for the slide, if there is one. */
+function comicBurst(layer: HTMLElement, first: string, then: string, tiles: DOMRect, stage: DOMRect): HTMLElement {
+  const burst = document.createElement('div');
+  burst.className = 'tutorial-burst';
+  burst.innerHTML = `<span>${first}<span class="${then === '!' ? '' : 'tutorial-burst-slide'}">${then}</span></span>`;
+  layer.append(burst);
+  const [width, height] = [burst.offsetWidth, burst.offsetHeight];
+  const spikes = 26;
+  const points = Array.from({ length: spikes }, (_, index) => {
+    const angle = (index / spikes) * 2 * Math.PI;
+    // Every other point is in; the ones that are out are not all as long.
+    const reach = index % 2 === 1 ? 0.76 : index % 4 === 0 ? 0.98 : 0.9;
+    return `${(width / 2 + (width / 2) * reach * Math.cos(angle)).toFixed(1)},${(height / 2 + (height / 2) * reach * Math.sin(angle)).toFixed(1)}`;
+  });
+  burst.insertAdjacentHTML('afterbegin', `<svg width="${width}" height="${height}"><polygon points="${points.join(' ')}"/></svg>`);
+  const left = clamp((tiles.left + tiles.right - width) / 2, stage.left + 4, Math.max(stage.left + 4, stage.right - width - 4));
+  const top = clamp(tiles.bottom + 14, stage.top, Math.max(stage.top, stage.bottom - height - 4));
+  burst.style.left = `${left.toFixed(1)}px`;
+  burst.style.top = `${top.toFixed(1)}px`;
+  return burst;
+}
+
+/** A green check mark beside what was just done well; a big one when it was the last of the set. */
+function checkMark(layer: HTMLElement, big: boolean, tiles: DOMRect, stage: DOMRect, after: After): void {
+  for (const old of layer.querySelectorAll('.tutorial-check')) old.remove();
+  // The words are beside the tiles on a phone on its side, so the check goes under them there.
+  const sideways = window.matchMedia('(max-height: 480px) and (orientation: landscape)').matches;
+  const size = big ? (sideways ? 76 : 92) : 48;
+  const check = document.createElement('div');
+  check.className = `tutorial-check${big ? ' is-big' : ''}`;
+  check.innerHTML = `<svg viewBox="0 0 48 48" width="${size}" height="${size}"><circle cx="24" cy="24" r="21.5"/><path d="M13.5 25 L21 32.5 L35 17"/></svg>`;
+  // At the right of the tiles; over their end where a row leaves no room.
+  const left = sideways ? (tiles.left + tiles.right - size) / 2 : Math.min(tiles.right + 10, stage.right - size - 6);
+  const top = sideways ? tiles.bottom + 6 : (tiles.top + tiles.bottom - size) / 2;
+  check.style.left = `${left.toFixed(1)}px`;
+  check.style.top = `${clamp(top, stage.top, Math.max(stage.top, stage.bottom - size)).toFixed(1)}px`;
+  layer.append(check);
+  after(big ? 1900 : 1000, () => check.remove());
+}
+
 /**
  * Presses as the board takes them: a tap, or a finger that stays for a hold, and straight on into the next tiles, which
  * all get what the first one got. With a mouse the left button taps and the right one holds. With the keys Space or Enter
  * taps and X holds, and the arrows take a key that is held on along the row.
  */
-function listenForStrokes(row: HTMLElement, tiles: readonly HTMLElement[], hold: boolean, strokes: Strokes, after: After): void {
-  let live: { id: number; first: number; last: number; begun: boolean } | null = null;
+function listenForStrokes(row: HTMLElement, tiles: readonly HTMLElement[], strokes: Strokes, after: After): void {
+  let live: { id: number; first: number; last: number; x: number; y: number; begun: boolean } | null = null;
   let timer = 0;
   let key: string | null = null;
 
@@ -188,33 +252,34 @@ function listenForStrokes(row: HTMLElement, tiles: readonly HTMLElement[], hold:
     if (y < boxes[0]!.top - reach || y > boxes[0]!.bottom + reach) return -1;
     return boxes.findIndex(({ left, right }) => x >= left && x <= right);
   };
-  const begin = () => {
+  const begin = (hold: boolean) => {
     if (!live) return;
+    clearTimeout(timer);
     live.begun = true;
-    strokes.begin(live.first);
+    strokes.begin(live.first, hold);
   };
 
   row.addEventListener('contextmenu', (event) => event.preventDefault());
   row.addEventListener('pointerdown', (event) => {
     if (!strokes.ready() || live) return;
     const mouse = event.pointerType === 'mouse';
-    if (mouse && event.button !== (hold ? 2 : 0)) return;
+    if (mouse && event.button !== 0 && event.button !== 2) return;
     const index = tiles.findIndex((tile) => tile === event.target);
     if (index < 0) return;
-    live = { id: event.pointerId, first: index, last: index, begun: false };
+    live = { id: event.pointerId, first: index, last: index, x: event.clientX, y: event.clientY, begun: false };
     try {
       row.setPointerCapture(event.pointerId);
     } catch {
       // A pointer can end before it is captured.
     }
-    if (!hold) return;
     if (mouse) {
-      begin();
+      // The right button holds at once. The left one waits to see a click or a drag.
+      if (event.button === 2) begin(true);
       return;
     }
     timer = after(TOUCH_LONG_PRESS_MS, () => {
       navigator.vibrate?.(12);
-      begin();
+      begin(true);
     });
   });
   row.addEventListener('pointermove', (event) => {
@@ -222,13 +287,9 @@ function listenForStrokes(row: HTMLElement, tiles: readonly HTMLElement[], hold:
     const index = tileAt(event.clientX, event.clientY);
     if (index < 0 || index === live.last) return;
     if (!live.begun) {
-      if (hold) {
-        // Off before the hold: on the board that is the other slide.
-        clearTimeout(timer);
-        live = null;
-        return;
-      }
-      begin();
+      // On to the next tile before it was a hold: the slide of a tap.
+      if (Math.hypot(event.clientX - live.x, event.clientY - live.y) <= BOARD_DRAG_TOLERANCE) return;
+      begin(false);
     }
     // A quick finger skips tiles: those between are taken too.
     const step = Math.sign(index - live.last);
@@ -240,7 +301,7 @@ function listenForStrokes(row: HTMLElement, tiles: readonly HTMLElement[], hold:
   const letGo = (event: PointerEvent) => {
     if (live?.id !== event.pointerId) return;
     clearTimeout(timer);
-    if (!live.begun && !hold && event.type === 'pointerup') begin();
+    if (!live.begun && event.type === 'pointerup') begin(false);
     const { begun } = live;
     live = null;
     if (begun) strokes.end();
@@ -250,12 +311,12 @@ function listenForStrokes(row: HTMLElement, tiles: readonly HTMLElement[], hold:
   // A screen reader clicks without a pointer.
   row.addEventListener('click', (event) => {
     const index = tiles.findIndex((tile) => tile === event.target);
-    if (event.detail !== 0 || hold || index < 0 || !strokes.ready()) return;
-    strokes.begin(index);
+    if (event.detail !== 0 || index < 0 || !strokes.ready()) return;
+    strokes.begin(index, false);
     strokes.end();
   });
 
-  const marks = hold ? ['x'] : [' ', 'enter'];
+  const marks = [' ', 'enter', 'x'];
   row.addEventListener('keydown', (event) => {
     const index = tiles.findIndex((tile) => tile === event.target);
     if (index < 0 || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -264,7 +325,7 @@ function listenForStrokes(row: HTMLElement, tiles: readonly HTMLElement[], hold:
       event.preventDefault();
       if (event.repeat || key || !strokes.ready()) return;
       key = pressed;
-      strokes.begin(index);
+      strokes.begin(index, pressed === 'x');
       return;
     }
     const to = index + (pressed === 'arrowright' ? 1 : pressed === 'arrowleft' ? -1 : 0);
