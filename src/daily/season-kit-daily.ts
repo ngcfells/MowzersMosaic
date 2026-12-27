@@ -199,7 +199,10 @@ export class Page extends Cues {
   }
 
   words(title: string, at = 700): void {
-    if (title) showWords(this.scene, WORDS_Y, title, '', at, this.ms - 300, 'is-daily');
+    if (!title) return;
+    showWords(this.scene, WORDS_Y, title, '', at, this.ms - 300, 'is-daily');
+    // Over everything, also over what a scene has put in front with a z-index of its own.
+    (this.scene.lastElementChild as HTMLElement).style.zIndex = '9';
   }
 }
 

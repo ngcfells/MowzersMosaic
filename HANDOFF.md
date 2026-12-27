@@ -1,12 +1,12 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
-## Latest on 2026-12-26, evening: daily specials, to May 31 (owner: "approved and do it")
+## Latest on 2026-12-26, evening: daily specials, to June 30 (owner: "approved and do it")
 
 - **Every Daily Puzzle gets its own new-puzzle and win animation for what its day is, and the day is named** on a card over the board and on the
   win sheet. Only dailies have them. Design: `docs/superpowers/specs/2026-12-26-daily-specials-design.md`; plan beside it in `plans`.
-- **Drawn so far: December 27 to May 31, and Galungan, Lunar New Year, Ramadan, Mardi Gras, Presidents’ Day, the Lantern Festival, Eid al-Fitr, Save the Florida Panther Day, Holi, Easter, Passover, Mother’s Day, Vesak, Eid al-Adha and Memorial Day.** All 366 dates and 29 moving days have a name, a sentence and two stories in `docs/daily/*.txt`. A date
-  that is not drawn yet has its name and the usual animations. **Go on in calendar order, from June 1**, always well ahead of the date;
-  the next that moves is the Dragon Boat Festival, then Father’s Day; stories in `docs/daily/5-moving.txt`. The browser tests quicken every
+- **Drawn so far: December 27 to June 30, and Galungan, Lunar New Year, Ramadan, Mardi Gras, Presidents’ Day, the Lantern Festival, Eid al-Fitr, Save the Florida Panther Day, Holi, Easter, Passover, Mother’s Day, Vesak, Eid al-Adha, Memorial Day, the Dragon Boat Festival and Father’s Day.** All 366 dates and 29 moving days have a name, a sentence and two stories in `docs/daily/*.txt`. A date
+  that is not drawn yet has its name and the usual animations. **Go on in calendar order, from July 1**, always well ahead of the date;
+  the next that move are Friday the 13th and Labor Day; stories in `docs/daily/5-moving.txt`. The browser tests quicken every
   timer under 15 s (`tests/fixtures.ts`): the grumpy crab can last just over 10 s, and with the old limit of 10 s one test failed now and then.
   May needs its line in `LOADERS`. A key time in `track` must never be earlier than the one before it, or the whole scene does not play.
 - **A new day:** write `src/daily/<mm>/<mm-dd>.ts` (a `DayScene`: `reload`, `win`, `show`) from its two stories, then run
