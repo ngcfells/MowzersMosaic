@@ -31,6 +31,12 @@ const PAW_HOLDS = 1000;
 /** From the moment the paw has gone to "Your Turn". */
 const TURN_AFTER = 700;
 
+/**
+ * The cat's three slides: from the left to the right, from the middle to the left and then to the right, and from the right to
+ * the left, so that the player sees that any way works (owner, 2026-12-27).
+ */
+const SLIDE_WAYS = [[0, 4], [2, 0, 4], [4, 0]] as const;
+
 type After = (ms: number, run: () => void) => number;
 
 /** What a player's hand does to the tiles: a stroke begins on one, may go on to others, and ends. */
@@ -128,13 +134,14 @@ export function tilePage({ tiles: count, hold, lines, ask }: TilePageOptions): T
         const plan =
           count === 1
             ? planHintPaw({ ...paw, cells: round.map(() => squares[0]!), every, hold: hold ? PAW_HOLDS : undefined })
-            : planSlidePaw({ ...paw, cells: squares, times: round.length, hold: hold ? PAW_HOLDS : 0 });
+            : planSlidePaw({ ...paw, cells: squares, ways: SLIDE_WAYS, hold: hold ? PAW_HOLDS : 0 });
         // Scrolled out of view, or motion reduced: the tiles change at the same pace without the paw.
         if (plan && !game.still()) playHintPaw(layer, plan);
         for (const [turnNr, state] of round.entries()) {
           // In words what the paw does, from the moment it is down until it is done.
-          const first = plan?.taps[turnNr * count]?.at ?? turnNr * every;
-          const last = plan?.taps[(turnNr + 1) * count - 1]?.at ?? first;
+          const taps = plan?.taps.slice(turnNr * count, (turnNr + 1) * count) ?? [];
+          const first = taps[0]?.at ?? turnNr * every;
+          const last = taps.at(-1)?.at ?? first;
           const down = Math.max(0, first - (hold ? PAW_HOLDS * 0.65 : 60));
           after(down, () => {
             const burst = comicBurst(marks, hold ? 'tap+hold' : 'tap', count > 1 ? '...slide!' : '!', row.getBoundingClientRect(), stage.getBoundingClientRect());
@@ -143,7 +150,7 @@ export function tilePage({ tiles: count, hold, lines, ask }: TilePageOptions): T
             after(last - down + 1150, () => burst.remove());
           });
           for (const index of tiles.keys()) {
-            after(plan?.taps[turnNr * count + index]?.at ?? turnNr * every, () => {
+            after(taps.find(({ cell }) => cell === turnNr * count + index)?.at ?? first, () => {
               show(index, state);
               game.sound(state);
               const tile = tiles[index]!;

@@ -80,8 +80,9 @@ describe('hint paw', () => {
     const { board, cell, scale } = layout(6, 10, 48, PHONE);
     const cells = [0, 1, 2, 3, 4].map((column) => cell(column, 4));
     for (const hold of [0, 1000]) {
-      const plan = planSlidePaw({ cells, side: 'right', times: 3, hold, board, table: PHONE, scale })!;
-      expect(plan.taps.map(({ cell: nr }) => nr)).toEqual([...Array(15).keys()]);
+      const plan = planSlidePaw({ cells, side: 'right', ways: [[0, 4], [2, 0, 4], [4, 0]], hold, board, table: PHONE, scale })!;
+      // Left to right; from the middle to the left and on to the right; right to left.
+      expect(plan.taps.map(({ cell: nr }) => nr)).toEqual([0, 1, 2, 3, 4, 7, 6, 5, 8, 9, 14, 13, 12, 11, 10]);
       for (const [index, { at, x }] of plan.taps.entries()) {
         if (index > 0) expect(at).toBeGreaterThan(plan.taps[index - 1]!.at);
         expect(plan.actor.pose(at).contact).toBe(true);

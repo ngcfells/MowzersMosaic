@@ -212,65 +212,87 @@ function armOf({ side, table, y, thickness, length, duration, coat, pose }: {
   };
 }
 
-/** A slide along a row, in ms: the way in, a touch, the slide itself, off the row, a pause there, and back to its start. */
+/** A slide along a row, in ms: the way in, a touch, once along the whole row, off the row, a pause there, and back to where the next one starts. */
 export const SLIDE_PAW = { reach: 420, touch: 120, slide: 1100, lift: 260, pause: 1100, back: 520, leave: 300 } as const;
 
 export interface SlidePawOptions extends Pick<HintPawOptions, 'board' | 'table' | 'scale' | 'coat'> {
   /** The row, from the left to the right. The paw comes from the right, so that what it has slid over can be seen. */
   cells: readonly Box[];
   side: 'right';
-  /** How often it slides along the row. */
-  times: number;
+  /** One slide each: the squares it goes to with the paw down, by their place in the row. [2, 0, 4] starts in the middle, goes left and then right. */
+  ways: readonly (readonly number[])[];
   /** It stays this long on the first square, in ms, before it slides; 0: it slides at once. */
   hold: number;
 }
 
-/** Plans a paw that slides along a row, each time from the left to the right. `taps` has every square of the first slide, then of the next. */
-export function planSlidePaw({ cells, side, times, hold, board, table, scale, coat = CAT_COATS[0]! }: SlidePawOptions): HintPawPlan | null {
+/** Plans a paw that slides along a row, once for each of `ways`. `taps` has every square of the first slide, in the order it comes over them, then of the next. */
+export function planSlidePaw({ cells, side, ways, hold, board, table, scale, coat = CAT_COATS[0]! }: SlidePawOptions): HintPawPlan | null {
   const t = SLIDE_PAW;
   const spots = cells.map(({ left, right, top, bottom }) => ({ x: (left + right) / 2, y: (top + bottom) / 2 }));
   const [first, last] = [spots[0], spots.at(-1)];
   if (!first || !last || first.x < table.left || last.x > table.right || first.y < table.top || first.y > table.bottom) return null;
 
   const thickness = clamp((board.right - board.left) * PAW_PER_BOARD * scale, 26 * scale, 84 * scale);
-  const reachTo = (x: number) => table.right - x + thickness * PAW_MIDDLE;
-  const [start, end] = [reachTo(first.x), reachTo(last.x)];
+  const most = spots.length - 1;
+  /** How far the arm is out when the paw is at this place of the row, which may be between two squares. */
+  const reachTo = (place: number) => table.right - lerp(first.x, last.x, place / most) + thickness * PAW_MIDDLE;
   const beside = table.right - cells.at(-1)!.right - thickness * 0.12;
   const hidden = -(thickness * 0.2 + 14);
   const touch = hold || t.touch;
-  const each = touch + t.slide + t.lift + t.pause + t.back;
-  const landed = Array.from({ length: times }, (_, index) => t.reach + index * each);
-  const leave = landed.at(-1)! + touch + t.slide + t.lift + t.pause * 0.6;
+  /** One square of the way, in ms. */
+  const step = t.slide / most;
+  let clock: number = t.reach;
+  const slides = ways.map((way) => {
+    const at = clock;
+    let gone = 0;
+    const legs = way.slice(1).map((to, index) => {
+      const leg = { from: way[index]!, to, start: gone, long: Math.abs(to - way[index]!) };
+      gone += leg.long;
+      return leg;
+    });
+    const slid = touch + gone * step;
+    // The further it is from the end of the row, the longer it takes to get off it.
+    const lifted = slid + t.lift * (2 - way.at(-1)! / most);
+    clock = at + lifted + t.pause + t.back;
+    return { at, start: way[0]!, end: way.at(-1)!, legs, slid, lifted, over: lifted + t.pause + t.back };
+  });
+  const final = slides.at(-1)!;
+  const leave = final.at + final.lifted + t.pause * 0.6;
   const duration = leave + t.leave;
 
-  const taps = landed.flatMap((at, time) =>
-    spots.map(({ x, y }, index): PawTap => ({
-      cell: time * spots.length + index,
-      x,
-      y,
-      // The first as the board has it: at once, or while it is held. The others as the paw comes over their edge.
-      at: at + (index === 0 ? (hold ? hold * 0.65 : touch / 2) : touch + (t.slide * (index - 0.5)) / (spots.length - 1)),
-    })),
+  const taps = slides.flatMap(({ at, start, legs }, time) =>
+    spots
+      .map(({ x, y }, index): PawTap => {
+        // The first as the board has it: at once, or while it is held. The others as the paw comes over their edge.
+        const leg = legs.find(({ from, to }) => index >= Math.min(from, to) && index <= Math.max(from, to));
+        const way = leg ? leg.start + Math.abs(index - leg.from) - 0.5 : 0;
+        return { cell: time * spots.length + index, x, y, at: at + (index === start ? (hold ? hold * 0.65 : touch / 2) : touch + way * step) };
+      })
+      .sort((one, other) => one.at - other.at),
   );
+  const length = Math.round(reachTo(0) + thickness * 0.9 + 40);
   const actor = armOf({
     side,
     table,
     y: first.y,
     thickness,
-    length: Math.round(start + thickness * 0.9 + 40),
+    length,
     duration,
     coat,
     pose: (local) => {
       const inOut = easeOutCubic(ramp(local, 0, t.reach)) * (1 - easeInCubic(ramp(local, leave, duration)));
-      const time = clamp(Math.floor((local - t.reach) / each), 0, times - 1);
-      const since = local - landed[time]!;
-      const slid = touch + t.slide;
-      let reach = lerp(start, end, ramp(since, touch, slid));
-      reach = lerp(reach, beside, smooth(ramp(since, slid + 60, slid + t.lift)));
-      if (time < times - 1) reach = lerp(reach, start, smooth(ramp(since, each - t.back, each)));
+      const nr = Math.max(0, slides.filter(({ at }) => local >= at).length - 1);
+      const { at, start, legs, slid, lifted, over, end } = slides[nr]!;
+      const since = local - at;
+      const gone = Math.max(0, since - touch) / step;
+      const leg = legs.filter((one) => gone >= one.start).at(-1);
+      let reach = reachTo(since >= slid ? end : leg ? lerp(leg.from, leg.to, Math.min(1, (gone - leg.start) / leg.long)) : start);
+      reach = lerp(reach, beside, smooth(ramp(since, slid + 60, lifted)));
+      const next = slides[nr + 1];
+      if (next) reach = lerp(reach, reachTo(next.start), smooth(ramp(since, over - t.back, over)));
       const contact = since > 0 && since < slid + 60;
       const press = Math.min(ramp(since, 0, 90), 1 - ramp(since, slid, slid + 60)) * thickness * 0.1;
-      return { pivot: lerp(hidden, reach, inOut) + press - Math.round(start + thickness * 0.9 + 40), swing: 4 * (1 - inOut), contact };
+      return { pivot: lerp(hidden, reach, inOut) + press - length, swing: 4 * (1 - inOut), contact };
     },
   });
   return {

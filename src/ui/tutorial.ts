@@ -58,14 +58,14 @@ const SLIDE = tilePage({
   tiles: 5,
   hold: false,
   lines: ['You can mark many tiles at once by “touch-slide”!'],
-  ask: 'Touch the first tile, then slide to the other tiles. Do it 3 times.',
+  ask: 'Touch any tile, then slide to all the others. Do it 3 times.',
 });
 
 const HOLD_AND_SLIDE = tilePage({
   tiles: 5,
   hold: true,
   lines: ['You can mark many tiles at once by “touch-hold and slide”!'],
-  ask: 'Tap and hold the first tile, then slide to the other tiles. Do it 3 times.',
+  ask: 'Tap and hold any tile, then slide to all the others. Do it 3 times.',
 });
 
 /** null: a page that has nothing on it yet. Add a page with one more entry. */

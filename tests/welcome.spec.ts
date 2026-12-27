@@ -280,20 +280,25 @@ for (const [at, hold, states] of [
     for (let time = 1; time < 3; time += 1) for (let tile = 0; tile < 5; tile += 1) await tiles.nth(tile).click();
     await all('Unknown');
     await expect(tutorial.locator('.tutorial-check')).toHaveCount(0);
-    for (const state of states) {
+    const middle = { x: (from.x + to.x) / 2, y: from.y };
+    // As the cat does it: to the right, from the middle to both ends, and to the left. Any way counts.
+    const ways = [[from, to], [middle, from, to], [to, from]] as const;
+    for (const [nr, state] of states.entries()) {
       await expect(next).toHaveCSS('font-weight', '400');
+      const [start, ...others] = ways[nr]!;
+      const under = [0, 2, 4][nr]!;
       if (hasTouch) {
         const finger = (type: string, { x, y }: { x: number; y: number }) =>
-          tiles.first().dispatchEvent(type, { pointerType: 'touch', pointerId: 7, button: 0, clientX: x, clientY: y, bubbles: true });
-        await finger('pointerdown', from);
-        if (hold) await expect(tiles.first()).toHaveAccessibleName(`Tile 1, ${state.toLowerCase()}`);
-        await finger('pointermove', to);
-        await finger('pointerup', to);
+          tiles.nth(under).dispatchEvent(type, { pointerType: 'touch', pointerId: 7, button: 0, clientX: x, clientY: y, bubbles: true });
+        await finger('pointerdown', start);
+        if (hold) await expect(tiles.nth(under)).toHaveAccessibleName(`Tile ${under + 1}, ${state.toLowerCase()}`);
+        for (const other of others) await finger('pointermove', other);
+        await finger('pointerup', others.at(-1)!);
       } else {
         const button = hold ? 'right' : 'left';
-        await page.mouse.move(from.x, from.y);
+        await page.mouse.move(start.x, start.y);
         await page.mouse.down({ button });
-        await page.mouse.move(to.x, to.y, { steps: 6 });
+        for (const { x, y } of others) await page.mouse.move(x, y, { steps: 6 });
         await page.mouse.up({ button });
       }
       await all(state);
