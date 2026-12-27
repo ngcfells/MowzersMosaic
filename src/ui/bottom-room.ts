@@ -27,7 +27,7 @@ export function keptBottom(before: BottomRoom, width: number, height: number): n
 }
 
 /** Only an installed app: in a browser tab the height also changes with the address bar. */
-function isInstalled(): boolean {
+export function runsInstalled(): boolean {
   return ['standalone', 'fullscreen', 'minimal-ui'].some(
     (mode) => window.matchMedia(`(display-mode: ${mode})`).matches,
   );
@@ -35,7 +35,7 @@ function isInstalled(): boolean {
 
 /** Call just before the reload of an update. */
 export function rememberBottomRoom(): void {
-  if (!isInstalled()) return;
+  if (!runsInstalled()) return;
   const probe = document.createElement('div');
   probe.style.cssText = 'position:fixed;visibility:hidden;padding-bottom:var(--safe-bottom)';
   document.body.append(probe);

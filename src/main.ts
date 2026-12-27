@@ -6,9 +6,11 @@ import { keepBottomRoom } from './ui/bottom-room';
 import { markIosApp } from './ui/ios-app';
 import { keepOwnVersion } from './ui/own-version';
 import { APP_VERSION } from './ui/updates';
+import { keepUpright } from './ui/upright';
 
 keepBottomRoom();
 markIosApp();
+keepUpright();
 const app = new MosaicApp();
 
 if (import.meta.env.PROD) {

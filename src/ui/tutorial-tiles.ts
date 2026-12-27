@@ -9,28 +9,15 @@ import { CELL_CLEAR, CELL_FILLED, CELL_UNKNOWN, desiredStateForHold, desiredStat
 import { DIFFICULTY_PRESETS } from '../game/types';
 import { clamp } from '../math';
 import { planHintPaw, planSlidePaw, playHintPaw } from './hint-paw';
-import { BOARD_DRAG_TOLERANCE, TOUCH_LONG_PRESS_MS } from './press';
 import { sceneScale } from './scenes';
 import type { TutorialGame, TutorialPage } from './tutorial';
+import { FIRST_LINE_AT, LINE_EVERY, PAW_AFTER, PAW_AGAIN_AT, PAW_HOLDS, STATE_NAMES, TURN_AFTER, Timers, checkMark, comicBurst, listenForStrokes, paintTile, tapTile, type Strokes } from './tutorial-kit';
 
 /** The Small board: a tile is as big as one of its squares would be here. */
 const SMALL = DIFFICULTY_PRESETS.find(({ id }) => id === 'small')!;
-const STATE_NAMES: Record<CellState, string> = { 0: 'Unknown', 1: 'Filled', 2: 'Clear' };
-
-/** In ms from the start of the page: the first line of words, and from one line to the next. */
-const FIRST_LINE_AT = 900;
-const LINE_EVERY = 1600;
-/** From the last line to the paw, so that it can be read. */
-const PAW_AFTER = 2200;
-/** From Show me again to the paw: the words are there already. */
-const PAW_AGAIN_AT = 500;
 /** From one touch of the paw to the next on a single tile. */
 const TAP_EVERY = 1900;
 const HOLD_EVERY = 2500;
-/** How long the paw holds a tile, longer than a player must so that it can be seen. */
-const PAW_HOLDS = 1000;
-/** From the moment the paw has gone to "Your Turn". */
-const TURN_AFTER = 700;
 /** From the last thing done in the upper half to the part in the lower one: the big check mark is seen first. */
 const NEXT_PART_AFTER = 1300;
 
@@ -39,18 +26,6 @@ const NEXT_PART_AFTER = 1300;
  * the left, so that the player sees that any way works (owner, 2026-12-27).
  */
 const SLIDE_WAYS = [[0, 4], [2, 0, 4], [4, 0]] as const;
-
-type After = (ms: number, run: () => void) => number;
-
-/** What a player's hand does to the tiles: a stroke begins on one, may go on to others, and ends. */
-interface Strokes {
-  /** It is the player's turn. */
-  ready(): boolean;
-  /** `hold`: a press and hold, in place of a tap. */
-  begin(tile: number, hold: boolean): void;
-  mark(tile: number): void;
-  end(): void;
-}
 
 export interface TilePart {
   /** The page is about a press and hold, in place of a tap. */
@@ -127,21 +102,6 @@ export function tilePage(count: 1 | 5, parts: readonly [TilePart, TilePart]): Tu
   };
 }
 
-class Timers {
-  private readonly ids = new Set<number>();
-
-  readonly after: After = (ms, run) => {
-    const timer = window.setTimeout(run, ms);
-    this.ids.add(timer);
-    return timer;
-  };
-
-  stop(): void {
-    for (const timer of this.ids) clearTimeout(timer);
-    this.ids.clear();
-  }
-}
-
 /** One half of a page: its tiles, its words, the cat that shows it and what the player does there. */
 class Part {
   /** Called once, when the player has done it. */
@@ -184,8 +144,7 @@ class Part {
     const { count, states } = this;
     const tile = this.tiles[index]!;
     states[index] = state;
-    tile.classList.toggle('is-filled', state === CELL_FILLED);
-    tile.classList.toggle('is-clear', state === CELL_CLEAR);
+    paintTile(tile, state);
     tile.setAttribute('aria-label', `Tile${count === 1 ? '' : ` ${index + 1}`}, ${STATE_NAMES[state].toLowerCase()}`);
     // A row that is mixed has no name, until all its tiles are of one kind again (owner, 2026-12-27).
     const name = states.every((each) => each === state) ? STATE_NAMES[state] : '';
@@ -221,7 +180,7 @@ class Part {
   }
 
   private sendCat(then?: () => void): void {
-    const { count, game, marks, row, showing, stage, tiles } = this;
+    const { count, game, marks, showing, stage, tiles } = this;
     const { hold, ask } = this.part;
     const { after } = showing;
     /** Once round, from unknown. */
@@ -250,7 +209,7 @@ class Part {
       const last = taps.length ? Math.max(...times) : first;
       const down = Math.max(0, first - (hold ? PAW_HOLDS * 0.65 : 60));
       after(down, () => {
-        const burst = comicBurst(marks, hold ? 'tap+hold' : 'tap', count > 1 ? '...slide!' : '!', row, this.lines, this.box);
+        const burst = comicBurst(marks, hold ? 'tap+hold' : 'tap', count > 1 ? '...slide!' : '!', this.besideTiles);
         if (count > 1) after(hold ? PAW_HOLDS : 150, () => burst.classList.add('is-sliding'));
         after(last - down + (hold && count === 1 ? 600 : 750), () => burst.classList.add('is-gone'));
         after(last - down + 1150, () => burst.remove());
@@ -259,10 +218,7 @@ class Part {
         after(taps.find(({ cell }) => cell === turnNr * count + index)?.at ?? first, () => {
           this.mark(index, state);
           game.sound(state);
-          const tile = tiles[index]!;
-          tile.classList.remove('paw-tapped');
-          void tile.offsetWidth;
-          tile.classList.add('paw-tapped');
+          tapTile(tiles[index]!);
         });
       }
     }
@@ -276,6 +232,14 @@ class Part {
       then?.();
     });
   }
+
+  /** Where a burst goes. The paw comes from our right and the words are under the tiles, so it is at the left of them; under the words where a row leaves no room. */
+  private readonly besideTiles = (width: number, height: number): { left: number; top: number } => {
+    const [tiles, words, room] = [this.row, this.lines, this.box].map((each) => each.getBoundingClientRect()) as [DOMRect, DOMRect, DOMRect];
+    const left = tiles.left - 6 - width;
+    if (left >= room.left) return { left, top: (tiles.top + tiles.bottom - height) / 2 };
+    return { left: clamp((tiles.left + tiles.right - width) / 2, room.left, Math.max(room.left, room.right - width)), top: words.bottom + 4 };
+  };
 
   /** The player's strokes. What the part asks is one press of its kind on the tile, or one along the whole row. */
   private strokes(praise: HTMLElement): Strokes {
@@ -304,7 +268,10 @@ class Part {
         if (!this.playersTurn || held !== hold || touched.size < this.count) return;
         this.times += 1;
         const all = this.times === TIMES;
-        checkMark(this.marks, all, this.row.getBoundingClientRect(), this.box.getBoundingClientRect(), this.playing.after);
+        const [tiles, room] = [this.row.getBoundingClientRect(), this.box.getBoundingClientRect()];
+        // On a small screen a very big one would cover the words. At the right of the tiles; over their end where a row leaves no room.
+        const size = all ? (room.height < 240 ? 60 : 92) : 48;
+        checkMark(this.marks, all, size, { left: Math.min(tiles.right + 10, room.right - size - 6), top: (tiles.top + tiles.bottom - size) / 2 }, this.playing.after);
         praise.textContent = all ? 'Well done!' : `Correct, ${this.times} of ${TIMES}`;
         if (!all) return;
         this.times = 0;
@@ -315,157 +282,4 @@ class Part {
       },
     };
   }
-}
-
-/**
- * A burst out of a comic strip that says what the paw does. `then` waits for the slide, if there is one. The paw comes from our
- * right and the words are under the tiles, so it goes to the left of them; under the words where a row leaves no room.
- */
-function comicBurst(layer: HTMLElement, first: string, then: string, row: HTMLElement, lines: HTMLElement, part: HTMLElement): HTMLElement {
-  const [tiles, words, room] = [row, lines, part].map((each) => each.getBoundingClientRect()) as [DOMRect, DOMRect, DOMRect];
-  for (const old of layer.querySelectorAll('.tutorial-burst')) old.remove();
-  const burst = document.createElement('div');
-  burst.className = 'tutorial-burst';
-  burst.innerHTML = `<span>${first}<span class="${then === '!' ? '' : 'tutorial-burst-slide'}">${then}</span></span>`;
-  layer.append(burst);
-  const [width, height] = [burst.offsetWidth, burst.offsetHeight];
-  const spikes = 26;
-  const points = Array.from({ length: spikes }, (_, index) => {
-    const angle = (index / spikes) * 2 * Math.PI;
-    // Every other point is in; the ones that are out are not all as long.
-    const reach = index % 2 === 1 ? 0.76 : index % 4 === 0 ? 0.98 : 0.9;
-    return `${(width / 2 + (width / 2) * reach * Math.cos(angle)).toFixed(1)},${(height / 2 + (height / 2) * reach * Math.sin(angle)).toFixed(1)}`;
-  });
-  burst.insertAdjacentHTML('afterbegin', `<svg width="${width}" height="${height}"><polygon points="${points.join(' ')}"/></svg>`);
-  const beside = tiles.left - 6 - width;
-  const fits = beside >= room.left;
-  const left = fits ? beside : clamp((tiles.left + tiles.right - width) / 2, room.left, Math.max(room.left, room.right - width));
-  const top = fits ? (tiles.top + tiles.bottom - height) / 2 : words.bottom + 4;
-  burst.style.left = `${left.toFixed(1)}px`;
-  burst.style.top = `${top.toFixed(1)}px`;
-  return burst;
-}
-
-/** A green check mark beside what was just done well; a big one when it was the last of the set. */
-function checkMark(layer: HTMLElement, big: boolean, tiles: DOMRect, room: DOMRect, after: After): void {
-  for (const old of layer.querySelectorAll('.tutorial-check')) old.remove();
-  // On a small screen a very big one would cover the words.
-  const size = big ? (room.height < 240 ? 60 : 92) : 48;
-  const check = document.createElement('div');
-  check.className = `tutorial-check${big ? ' is-big' : ''}`;
-  check.innerHTML = `<svg viewBox="0 0 48 48" width="${size}" height="${size}"><circle cx="24" cy="24" r="21.5"/><path d="M13.5 25 L21 32.5 L35 17"/></svg>`;
-  // At the right of the tiles; over their end where a row leaves no room.
-  check.style.left = `${Math.min(tiles.right + 10, room.right - size - 6).toFixed(1)}px`;
-  check.style.top = `${((tiles.top + tiles.bottom - size) / 2).toFixed(1)}px`;
-  layer.append(check);
-  after(big ? 1900 : 1000, () => check.remove());
-}
-
-/**
- * Presses as the board takes them: a tap, or a finger that stays for a hold, and straight on into the next tiles, which
- * all get what the first one got. With a mouse the left button taps and the right one holds. With the keys Space or Enter
- * taps and X holds, and the arrows take a key that is held on along the row.
- */
-function listenForStrokes(row: HTMLElement, tiles: readonly HTMLElement[], strokes: Strokes, after: After): void {
-  let live: { id: number; first: number; last: number; x: number; y: number; begun: boolean } | null = null;
-  let timer = 0;
-  let key: string | null = null;
-
-  /** The tile under a point. A finger may stray a tile's height from the row. */
-  const tileAt = (x: number, y: number): number => {
-    const boxes = tiles.map((tile) => tile.getBoundingClientRect());
-    const reach = boxes[0]!.height;
-    if (y < boxes[0]!.top - reach || y > boxes[0]!.bottom + reach) return -1;
-    return boxes.findIndex(({ left, right }) => x >= left && x <= right);
-  };
-  const begin = (hold: boolean) => {
-    if (!live) return;
-    clearTimeout(timer);
-    live.begun = true;
-    strokes.begin(live.first, hold);
-  };
-
-  row.addEventListener('contextmenu', (event) => event.preventDefault());
-  row.addEventListener('pointerdown', (event) => {
-    if (!strokes.ready() || live) return;
-    const mouse = event.pointerType === 'mouse';
-    if (mouse && event.button !== 0 && event.button !== 2) return;
-    const index = tiles.findIndex((tile) => tile === event.target);
-    if (index < 0) return;
-    live = { id: event.pointerId, first: index, last: index, x: event.clientX, y: event.clientY, begun: false };
-    try {
-      row.setPointerCapture(event.pointerId);
-    } catch {
-      // A pointer can end before it is captured.
-    }
-    if (mouse) {
-      // The right button holds at once. The left one waits to see a click or a drag.
-      if (event.button === 2) begin(true);
-      return;
-    }
-    timer = after(TOUCH_LONG_PRESS_MS, () => {
-      navigator.vibrate?.(12);
-      begin(true);
-    });
-  });
-  row.addEventListener('pointermove', (event) => {
-    if (live?.id !== event.pointerId) return;
-    const index = tileAt(event.clientX, event.clientY);
-    if (index < 0 || index === live.last) return;
-    if (!live.begun) {
-      // On to the next tile before it was a hold: the slide of a tap.
-      if (Math.hypot(event.clientX - live.x, event.clientY - live.y) <= BOARD_DRAG_TOLERANCE) return;
-      begin(false);
-    }
-    // A quick finger skips tiles: those between are taken too.
-    const step = Math.sign(index - live.last);
-    while (live.last !== index) {
-      live.last += step;
-      strokes.mark(live.last);
-    }
-  });
-  const letGo = (event: PointerEvent) => {
-    if (live?.id !== event.pointerId) return;
-    clearTimeout(timer);
-    if (!live.begun && event.type === 'pointerup') begin(false);
-    const { begun } = live;
-    live = null;
-    if (begun) strokes.end();
-  };
-  row.addEventListener('pointerup', letGo);
-  row.addEventListener('pointercancel', letGo);
-  // A screen reader clicks without a pointer.
-  row.addEventListener('click', (event) => {
-    const index = tiles.findIndex((tile) => tile === event.target);
-    if (event.detail !== 0 || index < 0 || !strokes.ready()) return;
-    strokes.begin(index, false);
-    strokes.end();
-  });
-
-  const marks = [' ', 'enter', 'x'];
-  row.addEventListener('keydown', (event) => {
-    const index = tiles.findIndex((tile) => tile === event.target);
-    if (index < 0 || event.ctrlKey || event.metaKey || event.altKey) return;
-    const pressed = event.key.toLowerCase();
-    if (marks.includes(pressed)) {
-      event.preventDefault();
-      if (event.repeat || key || !strokes.ready()) return;
-      key = pressed;
-      strokes.begin(index, pressed === 'x');
-      return;
-    }
-    const to = index + (pressed === 'arrowright' ? 1 : pressed === 'arrowleft' ? -1 : 0);
-    if (to === index || !tiles[to]) return;
-    event.preventDefault();
-    tiles[to].focus();
-    if (key) strokes.mark(to);
-  });
-  row.addEventListener('keyup', (event) => {
-    const pressed = event.key.toLowerCase();
-    // Firefox clicks a button when Space comes up.
-    if (marks.includes(pressed)) event.preventDefault();
-    if (pressed !== key) return;
-    key = null;
-    strokes.end();
-  });
 }

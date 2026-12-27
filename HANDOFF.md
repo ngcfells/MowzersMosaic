@@ -450,7 +450,9 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   and music from all there is, every season and holiday too. `playedSettings` in `settings.ts` lays it over the player's choices without changing
   them; read `this.playing` in `app.ts` for what plays, `this.settings` for what was chosen. Reduced motion and music on or off stay the player's.
   High Contrast in Accessibility turns it off, and the seasons too.
-- **Quick Interactive Tutorial** (owner, 2026-12-27; `src/ui/tutorial.ts`): full screen, title and X at the top, Previous, Show me again and Next at the bottom, four pages
+- **Upright only** (owner, 2026-12-27): the game does not turn with a phone or tablet, and there is no setting for it. The manifest says `portrait`, and `src/ui/upright.ts` locks
+  the screen of a copy that is installed already. A web page may not lock the screen in a browser's tab, nor on an iPhone; it still turns there, so the sideways layouts stay.
+- **Quick Interactive Tutorial** (owner, 2026-12-27; `src/ui/tutorial.ts`): full screen, title and X at the top, Previous, Show me again and Next at the bottom, ten pages
   and more later. **Do not get ahead of the owner**: fill a page only when told what is on it, and go on only when the owner is happy with the one before.
   Page 1 (owner, 2026-12-27; `src/ui/tutorial-welcome.ts`): what the game is, in the owner's words, a cat asleep (the player's helper cat) and one button, "Let's get
   started!". The cat wakes, stretches and leaps off the right side, then page 2 comes; at once with motion reduced. No Previous, Show me again or Next there (`ownButton`).
@@ -464,8 +466,12 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   **What the owner asked for on these pages** (2026-12-27): a comic burst by the paw says what it does ("tap!", "tap+hold!", "tap+hold...slide!") and fades, in the tutorial
   only; under "Your Turn" a line says what to do; the tiles do all that squares do in the game, whatever the page is about, and only what it asks counts; a green check
   flashes for each action done right and a big one for each full set of three, again every time; Next has no color before that.
-  Page 4: the board of the Training Seed `6x6#a9ee10ef6e7292e61f82a788d08a6a` (the owner's choice for now), in `src/ui/tutorial-board.ts`. The tutorial on that board begins
-  here; so far the page only shows it, and it does not answer. Wait for the owner's words.
+  Pages 4 to 10 (owner, 2026-12-27; `src/ui/tutorial-board.ts`): the board of the Training Seed `6x6#a9ee10ef6e7292e61f82a788d08a6a`, always in the same place with the
+  words under it. Page 4: all the clues are lit and flash slowly. Page 5: only the 9 is lit, and all but its area is gray and out of focus. Neither answers to a press.
+  Pages 6 to 10 are `LESSONS`: the 9, the 0, the corner 4, the last 6 on the edge, then the other 6. The cat does the area row by row, it goes back to how it was, and the
+  player does it; only the tiles of the area answer, and any way of getting them right counts. A later page has the earlier areas done on its board. The last page has no
+  Next yet: wait for the owner's words on what follows (the 7, the 5s, the 8, the 3 and the other 4s are still open). The parts that the tile pages and the board pages
+  share are in `src/ui/tutorial-kit.ts`.
   **The back button of a phone is Previous** (owner, 2026-12-27) and leaves the tutorial only from page 1. Each page is an entry in the browser's history. The dialogs have
   `closedby="none"` meanwhile, or Android would close a dialog in place of going back; Escape is handled by the tutorial itself.
   **Show me again** plays only the cat (owner, 2026-12-27): the words are there from the start then, and fade in only when a page is opened. It shows the half that the

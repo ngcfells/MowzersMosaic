@@ -8,7 +8,7 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "any",
+  "orientation": "portrait",
   "background_color": "#f4efe4",
   "theme_color": "#f4efe4",
   "categories": ["games", "puzzle"],

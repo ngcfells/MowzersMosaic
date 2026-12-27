@@ -5,7 +5,7 @@
 import type { CellState } from '../game/state';
 import { byId } from './dom';
 import type { HelperCat } from './helper-cat';
-import { TRAINING_PAGE } from './tutorial-board';
+import { BOARD_PAGES } from './tutorial-board';
 import { tilePage } from './tutorial-tiles';
 import { WELCOME } from './tutorial-welcome';
 
@@ -63,7 +63,7 @@ const SLIDES = tilePage(5, [
 ]);
 
 /** null: a page that has nothing on it yet. Add a page with one more entry. */
-const PAGES: readonly (TutorialPage | null)[] = [WELCOME, TAPS, SLIDES, TRAINING_PAGE];
+const PAGES: readonly (TutorialPage | null)[] = [WELCOME, TAPS, SLIDES, ...BOARD_PAGES];
 
 /** What an entry of the browser's history says when it is a page of the tutorial. */
 interface PageEntry {
@@ -166,7 +166,6 @@ export class Tutorial {
     // The focus was on a button that goes: at the bottom, or on the page before.
     const moveFocus = document.activeElement === document.body || this.actions.contains(document.activeElement);
     this.actions.hidden = Boolean(page?.ownButton);
-    this.again.disabled = !page?.play;
     this.next.disabled = index === PAGES.length - 1;
     this.next.classList.remove('is-done');
     this.next.classList.toggle('is-waiting', Boolean(page?.task) && !this.completed.has(index));
@@ -175,12 +174,6 @@ export class Tutorial {
     sheet.innerHTML = page?.html ?? '<p class="tutorial-empty">This page is still being made.</p>';
     this.stage.append(sheet);
     this.stage.scrollTop = 0;
-    if (page?.ownButton) {
-      if (moveFocus) sheet.querySelector('button')?.focus({ preventScroll: true });
-    } else if (document.activeElement === document.body || (document.activeElement as HTMLButtonElement | null)?.disabled) {
-      // A button that has just gone gray gives the focus to the one that goes the other way.
-      (this.next.disabled ? this.previous : this.next).focus({ preventScroll: true });
-    }
     this.playing = page?.play?.(sheet, this.game, () => {
       if (page.ownButton) {
         this.goTo(index + 1);
@@ -191,5 +184,12 @@ export class Tutorial {
       this.next.classList.remove('is-waiting');
       this.next.classList.add('is-done');
     });
+    this.again.disabled = !this.playing?.again;
+    if (page?.ownButton) {
+      if (moveFocus) sheet.querySelector('button')?.focus({ preventScroll: true });
+    } else if (document.activeElement === document.body || (document.activeElement as HTMLButtonElement | null)?.disabled) {
+      // A button that has just gone gray gives the focus to the one that goes the other way.
+      (this.next.disabled ? this.previous : this.next).focus({ preventScroll: true });
+    }
   }
 }
