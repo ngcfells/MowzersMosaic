@@ -268,6 +268,14 @@ export const wildFace = ({ fur, line, mark, pale }: WildCoat, marks = '', awake 
   );
 };
 
+/** A wild cat from the side, 130 x 70, on its way to the right; `spots` is drawn on its body, `marks` on its brow and cheeks. */
+export const wildSide = (coat: WildCoat, spots = '', marks = ''): string => {
+  const edge = `stroke="${coat.line}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
+  const leg = (x: number, far = false) => `<path d="M${x} 36 C${x - 1} 48 ${x + 2} 54 ${x + 1} 64 C${x + 1} 69 ${x + 13} 69 ${x + 12} 64 C${x + 11} 54 ${x + 14} 48 ${x + 14} 36 Z" fill="${coat.fur}" ${edge}${far ? ' style="filter:brightness(0.86)"' : ''}/>`;
+  const tail = 'M22 32 C6 32 8 54 -8 54 C-14 54 -16 49 -13 45';
+  return svg('0 0 130 70', `<path d="${tail}" fill="none" stroke="${coat.line}" stroke-width="8" stroke-linecap="round"/><path d="${tail}" fill="none" stroke="${coat.fur}" stroke-width="5" stroke-linecap="round"/>${leg(34, true)}${leg(84, true)}<path d="M18 36 C17 21 36 23 56 24 C76 25 96 19 100 32 C103 45 88 49 62 48 C36 50 19 51 18 36 Z" fill="${coat.fur}" ${edge}/><path d="M40 47 C54 49.5 72 49.5 84 46 C72 43 54 43 40 47 Z" fill="${coat.pale}"/>${leg(22)}${leg(76)}${spots}<g transform="translate(84 -2) scale(0.66)">${wildFace(coat, marks)}</g>`);
+};
+
 /** Soft hills along the bottom, as wide as the page. */
 export const hills = (color: string, second: string): string =>
   `<svg viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 C60 20 120 30 190 58 C250 82 320 20 400 44 V100 H0 Z" fill="${second}"/><path d="M0 84 C80 50 150 62 220 80 C290 96 350 66 400 74 V100 H0 Z" fill="${color}"/></svg>`;

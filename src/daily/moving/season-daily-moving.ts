@@ -7,6 +7,7 @@ import lanternFestival from './lantern-festival';
 import mardiGras from './mardi-gras';
 import presidentsDay from './presidents-day';
 import ramadan from './ramadan';
+import saveTheFloridaPanther from './save-the-florida-panther';
 
 const days: DailyPiece = {
   'chinese-new-year': chineseNewYear,
@@ -16,5 +17,6 @@ const days: DailyPiece = {
   'mardi-gras': mardiGras,
   'presidents-day': presidentsDay,
   ramadan,
+  'save-the-florida-panther': saveTheFloridaPanther,
 };
 export default days;
