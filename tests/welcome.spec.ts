@@ -89,7 +89,11 @@ test('the tutorial fills the screen, goes through its pages, and gives How to pl
     expect(right.x).toBeGreaterThan(middle.x + middle.width);
   }
   await page.setViewportSize(view);
+  // The first page says what the goal is and how to win. Nothing moves on it, so there is nothing to show again.
+  for (const name of ['The goal', 'How to win']) await expect(tutorial.getByRole('heading', { name })).toBeInViewport();
   await expect(previous).toBeDisabled();
+  await expect(again).toBeDisabled();
+  await expectNoAxeViolations(page, 'tutorial, page 1');
   for (let at = 1; at <= 5; at += 1) {
     await expect(page.locator('#tutorial-step')).toHaveText(`Page ${at} of 5`);
     if (at < 5) await next.click();

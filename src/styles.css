@@ -4219,7 +4219,26 @@ dialog.tutorial-dialog {
   justify-content: safe center;
 }
 
-.tutorial-empty {
+.tutorial-page {
+  max-width: 34rem;
+  font-size: 1.15rem;
+  line-height: 1.5;
+}
+
+.tutorial-page h3 {
+  margin: 1.6em 0 0;
+  font-size: 1.35rem;
+}
+
+.tutorial-page h3:first-child {
+  margin-top: 0;
+}
+
+.tutorial-page p {
+  margin: 0.6em 0 0;
+}
+
+.tutorial-page .tutorial-empty {
   margin: 0;
   color: var(--ink-soft);
 }
@@ -4237,5 +4256,15 @@ dialog.tutorial-dialog {
   .tutorial-actions .button {
     padding: 0 8px;
     font-size: 0.95rem;
+  }
+
+  .tutorial-page {
+    font-size: 1.05rem;
+    line-height: 1.35;
+  }
+
+  .tutorial-page h3 {
+    margin-top: 1em;
+    font-size: 1.2rem;
   }
 }

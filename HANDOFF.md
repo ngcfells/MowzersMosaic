@@ -448,6 +448,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   High Contrast in Accessibility turns it off, and the seasons too.
 - **Quick Interactive Tutorial** (owner, 2026-12-27; `src/ui/tutorial.ts`): full screen, title and X at the top, Previous, Show me again and Next at the bottom, five pages
   and more later. **Do not get ahead of the owner**: fill a page only when told what is on it, and go on only when the owner is happy with the one before.
+  Page 1: the goal and how to win, with no animation (so Previous and Show me again are gray).
 - **Settings** (owner, 2026-12-23): Play begins with Puzzle, High scores, Hints, Mistake help, Keep screen on and Pause the timer. There is no Tap action
   (owner, 2026-12-27): a tap fills and a hold clears. What needs a mouse or keys goes in **Computer**, which shows on a computer only (`COMPUTER_SCREEN`). "Also play
   standard music and animations" is the first line under Seasonal themes; it is grey and checked while no season is on, so nothing moves.
