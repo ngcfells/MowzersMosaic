@@ -255,12 +255,14 @@ class LessonPage {
     const times = way.map((_, place) => plan?.taps.find(({ cell }) => cell === place)?.at ?? place * 160);
     const [first, last] = [Math.min(...times), Math.max(...times)];
     const down = Math.max(0, first - (hold ? PAW_HOLDS * 0.65 : 60));
+    let burst: HTMLElement | undefined;
+    // All from the start of the cat, not one from another: they stay in order on a phone that falters.
     after(down, () => {
-      const burst = comicBurst(marks, hold, slides, aboveTouch(cells[0]!, this.board.getBoundingClientRect()));
-      if (slides) after(PAW_HOLDS, () => burst.classList.add('is-sliding'));
-      after(last - down + 750, () => burst.classList.add('is-gone'));
-      after(last - down + 1150, () => burst.remove());
+      burst = comicBurst(marks, hold, slides, aboveTouch(cells[0]!, this.board.getBoundingClientRect()));
     });
+    if (slides) after(down + PAW_HOLDS, () => burst?.classList.add('is-sliding'));
+    after(last + 750, () => burst?.classList.add('is-gone'));
+    after(last + 1150, () => burst?.remove());
     for (const [place, index] of way.entries()) {
       after(times[place]!, () => {
         this.mark(index, state);

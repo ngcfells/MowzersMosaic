@@ -587,8 +587,9 @@ for (const { at, clue, tiles: count, across, words, state, already } of [
     await tiles.first().dispatchEvent('click');
     await expect(is).toHaveCount(already);
     // The cat does all of it, and then the tiles are as they were.
+    // In every frame: `expect` looks twice a second, and the area is done for no longer than that when the timers run fast.
     await pawComes();
-    await expect(is).toHaveCount(count, { timeout: 20_000 });
+    await page.waitForFunction(([name, all]) => document.querySelectorAll(`.tutorial-board button.is-${name}`).length === all, [state, count] as const, { timeout: 20_000 });
     await expect(turn).toContainText('Your Turn', { timeout: 10_000 });
     await expect(is).toHaveCount(already);
     await expect(tutorial.locator('.tutorial-check')).toHaveCount(0);

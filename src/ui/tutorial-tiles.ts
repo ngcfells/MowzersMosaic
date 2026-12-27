@@ -216,23 +216,27 @@ class Part {
       const first = taps.length ? Math.min(...times) : turnNr * every;
       const last = taps.length ? Math.max(...times) : first;
       const down = Math.max(0, first - (hold ? PAW_HOLDS * 0.65 : 60));
+      const slides = count > 1;
+      const start = taps[0]?.cell ?? 0;
+      let burst: HTMLElement | undefined;
+      // All from the start of the cat, not one from another: they stay in order on a phone that falters.
       after(down, () => {
-        const slides = count > 1;
-        const start = taps[0]?.cell ?? 0;
-        const burst = comicBurst(marks, hold, slides, slides ? aboveTouch(squares[start % count]!, this.box.getBoundingClientRect()) : this.besideTile);
+        burst = comicBurst(marks, hold, slides, slides ? aboveTouch(squares[start % count]!, this.box.getBoundingClientRect()) : this.besideTile);
         if (slides) {
           // It is where the word is: that comes back, with the new name, when the burst has gone.
           this.wordless = true;
           this.nameTiles();
-          after(PAW_HOLDS, () => burst.classList.add('is-sliding'));
-          after(last - down + 650, () => {
-            this.wordless = false;
-            this.nameTiles();
-          });
         }
-        after(last - down + (slides ? 300 : hold ? 600 : 750), () => burst.classList.add('is-gone'));
-        after(last - down + (slides ? 650 : 1150), () => burst.remove());
       });
+      if (slides) {
+        after(down + PAW_HOLDS, () => burst?.classList.add('is-sliding'));
+        after(last + 650, () => {
+          this.wordless = false;
+          this.nameTiles();
+        });
+      }
+      after(last + (slides ? 300 : hold ? 600 : 750), () => burst?.classList.add('is-gone'));
+      after(last + (slides ? 650 : 1150), () => burst?.remove());
       for (const index of tiles.keys()) {
         after(taps.find(({ cell }) => cell === turnNr * count + index)?.at ?? first, () => {
           this.mark(index, state);
