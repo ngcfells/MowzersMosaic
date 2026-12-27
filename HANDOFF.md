@@ -1,4 +1,44 @@
-# Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
+# Mowzer’s Mosaic: handoff (newest first; start with the next section)
+
+## START HERE: state on 2026-12-27, afternoon (before a reboot of the machine)
+
+**Live: `cdf7344`.** Nothing is half done, nothing is uncommitted, and no process has to be started again. To see what is live: `version.json` on the site.
+
+**The work in hand is the mobile tutorial** (`src/ui/tutorial*.ts`; its rules are further down, under "The words for the hand" and what follows). The owner goes through it page by
+page on a phone and sends screenshots; do not get ahead of them. Tutorial changes ship as soon as they are ready; all other work is background and must not hold them up.
+
+**First job: make a release of a tutorial change take 2 to 3 minutes** (owner, 2026-12-27: "why is it taking so long"). What is slow, measured on `cdf7344`: 230 s of checks in three
+runs one after the other. What to do, in `scripts/affected.mjs` and `scripts/release.sh`:
+- A change of `src/styles.css` runs `fit`, every `axe` test and the core tests. Look at which rules changed: only `.tutorial-` ones need only the tutorial's tests.
+- A test that is named by its line (`welcome.spec.ts:573`) runs again by its words: run each test once.
+- The three runs come one after the other. One run of all of it fills the workers better.
+- Upload while the tests run, to a branch that Pages does not serve, and move `gh-pages` to it only when they have passed.
+- A failed test costs a whole new release. Before a release, run a new or changed test a few times with 5 workers: the timers run four times as fast, so whatever is seen for under
+  2 s in the game must be looked for in every frame (`page.waitForFunction`), not with `expect`.
+
+Done today, all of it live:
+- Page 4: only the numbers glow gold and flash, with a slight halo; the one clue in focus on the later pages has the same glow, steady. No spot or ring behind a clue.
+- Pages 6 to 9: the cat does an area in one touch and one unbroken slide, around the outside and into the middle last (`wayOver`, `planPathPaw`). The player may do it in any way that
+  ends right (`any mix of touches, slides and corrections` in `welcome.spec.ts`). Page 10 has one tile left: one touch.
+- "Touch" in place of "tap", bursts right by the paw, Exit game exits at once, nothing special for phones held sideways, all 56 sea stories drawn.
+- **Releases are quick now:** commit, then `bash scripts/release.sh "tutorial"`. Scripts alone took 2.5 minutes, a tutorial change 5 to 6 minutes, which is still too long (see the first job). An upload sends only what is new
+  (1 to 2 MB in place of 111 MB: `.git/shallow` in `deploy-pages.mjs`), and a connection that drops for a moment is tried again. About a minute of it is GitHub itself.
+
+**Waiting for the owner:**
+1. What comes after page 10 of the tutorial (the 7, the 5s, the 8, the 3 and the other 4s are open).
+2. Whether Exit game closes the installed game on a real phone: open the tutorial, back once, leave it, then Exit game.
+3. Whether the text of How to play outside the tutorial should say "touch" as well.
+4. Whether Play again on the win sheet should just fade, as Start over does.
+
+**Background, when nothing above is open:**
+- Clean up after the review: unused `drawnBoxes`, `swayTop`, `kinaraSounds`, CSS `.krathong-petal` and `.sea-ghost`, sea-art helpers and sprites that nothing uses, drawings that are
+  there twice, `share()`, and the timer at the end of the shuffle. Look for uses of each before it goes.
+- Try whether the image model on this machine paints sea characters as well as Fable does, when the graphics card is free.
+
+**On hold:** the computer tutorial (local branch `computer-tutorial`, not pushed) until the mobile one is finished; it is then made from the mobile one.
+
+**To look at tutorial pages:** build with `--outDir shots/dist --emptyOutDir`, serve that folder with `vite preview --port 4191 --strictPort`, then `node shots/tut.mjs 375 812` (every burst) or
+`node shots/film.mjs` (the paw's motion on pages 6, 7 and 9). These scripts are on this machine only; `shots/` is not in git. Stop the preview afterwards.
 
 ## Latest on 2026-12-27, night: daily specials, all dates and all moving days (owner: "approved and do it")
 
@@ -987,7 +1027,7 @@ were set on easier boards.
 
 - Commit, push and deploy only when the owner says so. Small batches: fix and test one item, then ship.
 - Release order that worked: commit, `npm run build` (the version label is the commit), all unit tests, all browser tests on that
-  build (after any layout change run `fit.spec.ts` first, it takes about two minutes), `git push origin main`, `node scripts/deploy-pages.mjs`, then read `/version.json` until it changes. About 16 minutes.
+  build (after any layout change run `fit.spec.ts` first, it takes about two minutes), `git push origin main`, `node scripts/deploy-pages.mjs`, then read `/version.json` until it changes. About 16 minutes. (Old way; now `bash scripts/release.sh`.)
   The deploy script refuses uncommitted changes, so commit a change to this file too. Do not edit `src` while it builds.
 - Work natively, no sub-agents unless the owner asks, one heavy job at a time. Port 5173 may be another project's server.
 - Never touch `src/game/daily-frozen.ts`, the `music-mp3` branch, or the tags `difficulty-benchmark-1` and `-2`.
@@ -1018,7 +1058,7 @@ both push URLs).
 Deploy: `bun run deploy` from `main` with every change committed and pushed runs the unit tests,
 builds the site and force-pushes one commit to `gh-pages`. The repo has no deploy workflow; GitHub's
 Pages builder publishes the branch. No Bun on this machine: `npx vitest run`, `npm run build`, then
-`node scripts/deploy-pages.mjs`. Build AFTER the commit: the version label is stamped at build time, and the script does not build.
+(Old way; now `bash scripts/release.sh`.) `node scripts/deploy-pages.mjs`. Build AFTER the commit: the version label is stamped at build time, and the script does not build.
 
 Check: `node node_modules/typescript/bin/tsc --noEmit`, `npx vitest run` (about 380, 20 to 90 s; runs in
 TZ=America/New_York), `npm run build` then `node node_modules/@playwright/test/cli.js test --reporter=line` (3 workers, fully parallel, 247 run: desktop everything, phone only fit/layout files plus features tests tagged @phone; about 9 min,
@@ -1333,7 +1373,7 @@ daily effect of the midnight change needs nothing.
   - Shared helpers: difficulty list, storage, dates, hashes, seeds, solver steps, math, worker protocol.
     app.ts lost the win effects (src/ui/celebrations.ts), the tour (src/ui/tour.ts), board zoom and pinch
     (src/ui/board-zoom.ts) and the custom colors dialog (src/ui/theme-editor.ts); about 5200 lines remain.
-  - No Bun on this machine: deploy is `npx vitest run`, `npm run build`, then `node scripts/deploy-pages.mjs`.
+  - (Old way; now `bash scripts/release.sh`.) No Bun on this machine: deploy is `npx vitest run`, `npm run build`, then `node scripts/deploy-pages.mjs`.
   - Three browser tests were stale since 0d9a8fb (Large preset is the default first board; Random may pick
     checkers or chess; the crab scene takes about 11 s): updated, plus a test for the shared-link prompt.
 - Pushed and deployed 3c479b9. Pages serves the `gh-pages` branch (build 39ef37b, success; live
