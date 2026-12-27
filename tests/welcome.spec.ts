@@ -528,6 +528,17 @@ test('pages 4 and 5 of the tutorial show the clues and the area of one, and do n
   const flashes = await board.locator('.cell-clue').evaluateAll((clues) => clues.filter((clue) => clue.textContent).map((clue) => clue.getAnimations({ subtree: true }).map(({ effect }) => Number(effect!.getComputedTiming().duration))));
   expect(flashes).toHaveLength(13);
   for (const flash of flashes) expect(Math.min(...flash)).toBeGreaterThan(2000);
+  // Only the number glows: a spot or a ring behind it looks as if clues get circled later (owner, 2026-12-27).
+  const looks = await board.locator('.cell-clue').first().evaluate((clue) => {
+    for (const flash of clue.getAnimations()) {
+      flash.pause();
+      flash.currentTime = 1100;
+    }
+    const look = { color: getComputedStyle(clue).color, halo: getComputedStyle(clue).textShadow, spot: getComputedStyle(clue, '::before').content };
+    for (const flash of clue.getAnimations()) flash.play();
+    return look;
+  });
+  expect(looks).toEqual({ color: 'rgb(255, 227, 110)', halo: expect.stringContaining('rgb(255, 216, 77)'), spot: 'none' });
   await expect(page.locator('#tutorial-again')).toBeDisabled();
   await expect(next).toHaveCSS('font-weight', '700');
   const place = (await board.boundingBox())!;

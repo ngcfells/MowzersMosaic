@@ -470,7 +470,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   **The words for the hand** (owner, 2026-12-27): the tutorial says "touch", never "tap". One motion is one word, "touch+slide"; of two motions "touch-hold" comes first, and
   "... slide" is added as the paw begins to slide. The bursts are always close to where the paw first touches, right over it when in doubt, never under the words.
   Pages 4 to 10 (owner, 2026-12-27; `src/ui/tutorial-board.ts`): the board of the Training Seed `6x6#a9ee10ef6e7292e61f82a788d08a6a`, always in the same place with the
-  words under it. Page 4: all the clues are lit and flash slowly. Page 5: only the 9 is lit, and all but its area is gray and out of focus. Neither answers to a press.
+  words under it. Page 4: the numbers of all the clues glow gold with a slight halo and flash slowly; never a spot or ring behind a clue, which looks as if clues get circled later (owner, 2026-12-27). Page 5: only the 9 glows, and all but its area is gray and out of focus. Neither answers to a press.
   Pages 6 to 10 are `LESSONS`: the 9, the 0, the corner 4, the last 6 on the edge, then the other 6. The cat does the area row by row, it goes back to how it was, and the
   player does it; only the tiles of the area answer, and any way of getting them right counts. A later page has the earlier areas done on its board. The last page has no
   Next yet: wait for the owner's words on what follows (the 7, the 5s, the 8, the 3 and the other 4s are still open). The parts that the tile pages and the board pages

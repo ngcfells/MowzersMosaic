@@ -4606,79 +4606,48 @@ dialog.tutorial-dialog {
   filter: none;
 }
 
-/* A lit number: a round spot behind it, gold with a dark ring, so that it stands out in every theme. */
-.tutorial-board .cell-clue {
-  isolation: isolate;
+/* A lit number: only the number itself glows, with a slight halo around it. No spot or ring: that looks as if clues get circled
+   later (owner, 2026-12-27). The dark edge keeps the gold plain to see on the tiles of every theme. */
+.tutorial-board {
+  --clue-edge: 0 0 calc(var(--cell) * 0.03) #1c1c1c, 0 0 calc(var(--cell) * 0.05) #1c1c1c;
+  --clue-halo: 0 0 calc(var(--cell) * 0.14) #ffd84d, 0 0 calc(var(--cell) * 0.3) #ffc21a;
 }
 
-.tutorial-board .cell-clue:not(:empty)::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  z-index: -1;
-  width: calc(var(--cell) * 0.74);
-  height: calc(var(--cell) * 0.74);
-  margin: calc(var(--cell) * -0.37) 0 0 calc(var(--cell) * -0.37);
-  border-radius: 50%;
-  background: #ffd84d;
-  box-shadow: 0 0 0 max(1.5px, calc(var(--cell) * 0.04)) #1c1c1c;
-  opacity: 0;
-  transition: opacity 500ms ease;
-}
-
-.tutorial-board.is-flashing .cell-clue,
 .tutorial-board .is-the-clue .cell-clue {
-  color: #1c1c1c;
+  text-shadow: var(--clue-halo);
 }
 
-.tutorial-board.is-flashing .cell-clue::before,
-.tutorial-board .is-the-clue .cell-clue::before {
-  opacity: 1;
+.tutorial-board .is-the-clue:not(.is-filled, .is-clear) .cell-clue {
+  color: #ffe36e;
+  text-shadow: var(--clue-edge), var(--clue-halo);
 }
 
 .tutorial-board.is-flashing .cell-clue {
-  animation: tutorial-clue 2.6s ease-in-out infinite;
-}
-
-.tutorial-board.is-flashing .cell-clue::before {
-  animation: tutorial-clue-spot 2.6s ease-in-out infinite;
+  color: #ffe36e;
+  text-shadow: var(--clue-edge), var(--clue-halo);
+  animation: tutorial-clue 2.2s ease-in-out infinite;
 }
 
 @keyframes tutorial-clue {
   0%,
   100% {
     color: var(--number-unknown);
-    transform: none;
+    text-shadow: 0 0 0 transparent, 0 0 0 transparent, 0 0 0 transparent, 0 0 0 transparent;
   }
 
-  35%,
-  65% {
-    color: #1c1c1c;
-    transform: scale(1.18);
-  }
-}
-
-@keyframes tutorial-clue-spot {
-  0%,
-  100% {
-    opacity: 0;
-  }
-
-  35%,
-  65% {
-    opacity: 1;
+  40%,
+  60% {
+    color: #ffe36e;
+    text-shadow: var(--clue-edge), var(--clue-halo);
   }
 }
 
-.reduce-motion .tutorial-board.is-flashing .cell-clue,
-.reduce-motion .tutorial-board.is-flashing .cell-clue::before {
+.reduce-motion .tutorial-board.is-flashing .cell-clue {
   animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tutorial-board.is-flashing .cell-clue,
-  .tutorial-board.is-flashing .cell-clue::before {
+  .tutorial-board.is-flashing .cell-clue {
     animation: none;
   }
 }
