@@ -4270,6 +4270,8 @@ dialog.tutorial-dialog {
 .tutorial-page .tutorial-state {
   grid-row: 1;
   align-self: end;
+  /* Its line stays while it has no word. */
+  min-height: 1lh;
   margin: 0 0 10px;
   font-size: 1.5rem;
   font-weight: 700;

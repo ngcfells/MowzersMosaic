@@ -23,8 +23,11 @@ export interface TutorialPage {
   html: string;
   /** The player has something to do on this page: Next is plain until it is done, and then takes its color and bold type. */
   task?: true;
-  /** The page's animation, if it has one: Show me again plays it anew. What it gives back is called when the page goes: stop timers there. */
-  play?(sheet: HTMLElement, game: TutorialGame, done: () => void): () => void;
+  /**
+   * The page's animation, if it has one. `again`: Show me again was pressed, so the words are there from the start and only
+   * the cat comes (owner, 2026-12-27). What it gives back is called when the page goes: stop timers there.
+   */
+  play?(sheet: HTMLElement, game: TutorialGame, done: () => void, again: boolean): () => void;
 }
 
 const THE_GOAL: TutorialPage = {
@@ -104,7 +107,7 @@ export class Tutorial {
       this.goTo(0);
     });
     this.previous.addEventListener('click', () => this.back());
-    this.again.addEventListener('click', () => this.show(this.index));
+    this.again.addEventListener('click', () => this.show(this.index, true));
     this.next.addEventListener('click', () => this.goTo(this.index + 1));
     // The dialog has closedby="none", which leaves the back button to the history, and Escape to us.
     this.dialog.addEventListener('keydown', (event) => {
@@ -159,7 +162,7 @@ export class Tutorial {
   }
 
   /** Shows a page from its beginning, also the one that is there now. */
-  private show(index: number): void {
+  private show(index: number, again = false): void {
     const page = PAGES[index];
     if (page === undefined) return;
     this.clear();
@@ -184,6 +187,6 @@ export class Tutorial {
       if (!this.next.classList.contains('is-waiting')) return;
       this.next.classList.remove('is-waiting');
       this.next.classList.add('is-done');
-    });
+    }, again);
   }
 }

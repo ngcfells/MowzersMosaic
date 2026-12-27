@@ -194,9 +194,11 @@ test('page 2 of the tutorial shows a tile, taps it with the paw, and gives the p
   // Once round again: the big check again.
   for (let time = 0; time < 3; time += 1) await tile.click();
   await expect(tutorial.locator('.tutorial-check.is-big')).toBeAttached();
-  // Show me again plays it from the start; what was done stays done.
+  // Show me again brings only the cat: the words stay where they are. What was done stays done.
   await tutorial.getByRole('button', { name: 'Show me again' }).click();
+  expect(await lines.evaluateAll((all) => all.map((line) => getComputedStyle(line).opacity))).toEqual(['1', '1', '1']);
   await expect(turn).toHaveText('');
+  await expect(tutorial.locator('.hint-paw')).toBeAttached({ timeout: 2500 });
   await expect(next).toHaveCSS('font-weight', '700');
 });
 
@@ -269,7 +271,13 @@ for (const [at, hold, states] of [
     const boxes = await Promise.all([0, 4].map(async (tile) => (await tiles.nth(tile).boundingBox())!));
     const [from, to] = boxes.map(({ x, y, width, height }) => ({ x: x + width / 2, y: y + height / 2 })) as [{ x: number; y: number }, { x: number; y: number }];
     // Tapped one by one they are marked, as in the game, but that is no slide.
-    for (let time = 0; time < 3; time += 1) for (let tile = 0; tile < 5; tile += 1) await tiles.nth(tile).click();
+    // While they are mixed there is no word over them, and nothing moves.
+    await tiles.first().click();
+    await expect(word).toHaveText('');
+    expect((await tiles.first().boundingBox())!.y).toBe(boxes[0]!.y);
+    for (let tile = 1; tile < 5; tile += 1) await tiles.nth(tile).click();
+    await expect(word).toHaveText('Filled');
+    for (let time = 1; time < 3; time += 1) for (let tile = 0; tile < 5; tile += 1) await tiles.nth(tile).click();
     await all('Unknown');
     await expect(tutorial.locator('.tutorial-check')).toHaveCount(0);
     for (const state of states) {

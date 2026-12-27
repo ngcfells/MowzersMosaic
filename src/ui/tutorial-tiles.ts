@@ -21,6 +21,8 @@ const FIRST_LINE_AT = 900;
 const LINE_EVERY = 1600;
 /** From the last line to the paw, so that it can be read. */
 const PAW_AFTER = 2200;
+/** From Show me again to the paw: the words are there already. */
+const PAW_AGAIN_AT = 500;
 /** From one touch of the paw to the next on a single tile. */
 const TAP_EVERY = 1900;
 const HOLD_EVERY = 2500;
@@ -66,7 +68,7 @@ export function tilePage({ tiles: count, hold, lines, ask }: TilePageOptions): T
       <div class="tutorial-tile" role="group" aria-label="${count === 1 ? 'Tile' : 'Tiles'}">${'<button class="cell" type="button" aria-disabled="true"></button>'.repeat(count)}</div>
       <div class="tutorial-turn tutorial-fade" role="status"></div>
       <p class="tutorial-praise sr-only" role="status"></p>`,
-    play(sheet, game, done) {
+    play(sheet, game, done, again) {
       sheet.classList.add('is-tile');
       const stage = sheet.parentElement!;
       const row = sheet.querySelector<HTMLElement>('.tutorial-tile')!;
@@ -87,7 +89,9 @@ export function tilePage({ tiles: count, hold, lines, ask }: TilePageOptions): T
         tile.classList.toggle('is-filled', state === CELL_FILLED);
         tile.classList.toggle('is-clear', state === CELL_CLEAR);
         tile.setAttribute('aria-label', `Tile${count === 1 ? '' : ` ${index + 1}`}, ${STATE_NAMES[state].toLowerCase()}`);
-        if (word.textContent !== STATE_NAMES[state]) word.textContent = STATE_NAMES[state];
+        // A row that is mixed has no name, until all its tiles are of one kind again (owner, 2026-12-27).
+        const name = states.every((each) => each === state) ? STATE_NAMES[state] : '';
+        if (word.textContent !== name) word.textContent = name;
       };
       for (const index of tiles.keys()) show(index, CELL_UNKNOWN);
 
@@ -98,7 +102,8 @@ export function tilePage({ tiles: count, hold, lines, ask }: TilePageOptions): T
         return timer;
       };
       for (const [index, line] of [...sheet.querySelectorAll('.tutorial-lines p')].entries()) {
-        after(FIRST_LINE_AT + index * LINE_EVERY, () => line.classList.add('is-shown'));
+        if (again) line.classList.replace('tutorial-fade', 'is-shown');
+        else after(FIRST_LINE_AT + index * LINE_EVERY, () => line.classList.add('is-shown'));
       }
 
       const layer = document.createElement('div');
@@ -109,7 +114,7 @@ export function tilePage({ tiles: count, hold, lines, ask }: TilePageOptions): T
       marks.setAttribute('aria-hidden', 'true');
       sheet.append(layer, marks);
       let playersTurn = false;
-      after(FIRST_LINE_AT + (lines.length - 1) * LINE_EVERY + PAW_AFTER, () => {
+      after(again ? PAW_AGAIN_AT : FIRST_LINE_AT + (lines.length - 1) * LINE_EVERY + PAW_AFTER, () => {
         const squares = tiles.map((tile) => tile.getBoundingClientRect());
         const paw = {
           board: { left: 0, top: 0, right: squares[0]!.width * SMALL.width, bottom: squares[0]!.height * SMALL.height },

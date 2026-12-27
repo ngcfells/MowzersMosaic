@@ -462,6 +462,8 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   here; so far the page only shows it, and it does not answer. Wait for the owner's words.
   **The back button of a phone is Previous** (owner, 2026-12-27) and leaves the tutorial only from page 1. Each page is an entry in the browser's history. The dialogs have
   `closedby="none"` meanwhile, or Android would close a dialog in place of going back; Escape is handled by the tutorial itself.
+  **Show me again** plays only the cat (owner, 2026-12-27): the words are there from the start then, and fade in only when a page is opened.
+  The word over a row of tiles is there only while all of them are of one kind (owner, 2026-12-27).
   **Mobile first** (owner, 2026-12-27): the words are for touch only, with nothing about a mouse, until the mobile tutorial is finished. A computer then gets a tutorial of
   its own, based on the mobile one. A first draft of it (seven pages, mouse and keyboard) is paused on the local branch `computer-tutorial`; two of its tests need work: they
   look for a button or key that is lit for only 270 ms, and the keyboard test must not run on the phone project. Do not go on with it before the owner says so.
