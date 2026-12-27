@@ -208,7 +208,8 @@ test('the back button of a browser that tells of it goes to the page before, and
   await page.keyboard.press('Escape');
   await expect(tutorial).toBeHidden();
   await expect(help).toBeVisible();
-  expect(await watching()).toBe(0);
+  // The dialog says that it has closed a moment after it is gone.
+  await expect.poll(watching).toBe(0);
   expect(await page.evaluate(() => history.length)).toBe(length);
 });
 
