@@ -4373,12 +4373,6 @@ dialog.tutorial-dialog {
   touch-action: none;
 }
 
-/* It waits for its turn, but it is what the page shows: never dimmed. */
-.tutorial-tile .cell[aria-disabled='true'] {
-  cursor: default;
-  opacity: 1;
-}
-
 .tutorial-page .tutorial-turn p {
   max-width: 24rem;
   margin: 2px auto 0;
@@ -4599,8 +4593,7 @@ dialog.tutorial-dialog {
   touch-action: none;
 }
 
-.tutorial-board .cell:not(button),
-.tutorial-board .cell[aria-disabled='true'] {
+.tutorial-board .cell:not(button) {
   cursor: default;
   opacity: 1;
   filter: none;

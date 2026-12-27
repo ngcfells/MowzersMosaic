@@ -7,25 +7,20 @@ To see what is live: `version.json` on the site.
 **The work in hand is the mobile tutorial** (`src/ui/tutorial*.ts`; its rules are further down, under "The words for the hand" and what follows). The owner goes through it page by
 page on a phone and sends screenshots; do not get ahead of them. Tutorial changes ship as soon as they are ready; all other work is background and must not hold them up.
 
-**First job: make a release of a tutorial change take 2 to 3 minutes** (owner, 2026-12-27: "why is it taking so long"). What is slow, measured on `cdf7344`: 230 s of checks in three
-runs one after the other. What to do, in `scripts/affected.mjs` and `scripts/release.sh`:
-- A change of `src/styles.css` runs `fit`, every `axe` test and the core tests. Look at which rules changed: only `.tutorial-` ones need only the tutorial's tests.
-- A test that is named by its line (`welcome.spec.ts:573`) runs again by its words: run each test once.
-- The three runs come one after the other. One run of all of it fills the workers better.
-- Upload while the tests run, to a branch that Pages does not serve, and move `gh-pages` to it only when they have passed.
-- A failed test costs a whole new release. Before a release, run a new or changed test a few times with 5 workers: the timers run four times as fast, so whatever is seen for under
-  2 s in the game must be looked for in every frame (`page.waitForFunction`), not with `expect`.
+**Releases** (owner, 2026-12-27: "why is it taking so long"): commit, then `bash scripts/release.sh`. One run of Playwright plays everything that is needed, each test once;
+a style change that only touches rules with `.tutorial-` in their names plays the tutorial's tests alone; the site goes up to the branch `pages-next` while the tests run, and becomes
+`gh-pages` when they have passed. A failed test costs a whole new release: before one, run a new or changed test a few times with 5 workers, with no painting model running beside it
+(a browser page crashed that way). The timers run four times as fast, so whatever is seen for under 2 s in the game must be looked for in every frame (`page.waitForFunction`), not with
+`expect`.
 
 Done today:
 - A press sends the cat away at once and counts; pages go on by themselves one second after they are done; the cat on the board pages waits until the words can have been read;
   "should be" on pages 5 and 7, quotes around “unknown” on page 2.
-- To clean up with the next change of `src/styles.css` (not alone, it runs the long tests): the `[aria-disabled='true']` rules of `.tutorial-tile .cell` and `.tutorial-board .cell` have no use any more.
 - Page 4: only the numbers glow gold and flash, with a slight halo; the one clue in focus on the later pages has the same glow, steady. No spot or ring behind a clue.
 - Pages 6 to 9: the cat does an area in one touch and one unbroken slide, around the outside and into the middle last (`wayOver`, `planPathPaw`). The player may do it in any way that
   ends right (`any mix of touches, slides and corrections` in `welcome.spec.ts`). Page 10 has one tile left: one touch.
 - "Touch" in place of "tap", bursts right by the paw, Exit game exits at once, nothing special for phones held sideways, all 56 sea stories drawn.
-- **Releases are quick now:** commit, then `bash scripts/release.sh "tutorial"`. Scripts alone took 2.5 minutes, a tutorial change 5 to 6 minutes, which is still too long (see the first job). An upload sends only what is new
-  (1 to 2 MB in place of 111 MB: `.git/shallow` in `deploy-pages.mjs`), and a connection that drops for a moment is tried again. About a minute of it is GitHub itself.
+- An upload sends only what is new (1 to 2 MB in place of 111 MB: `.git/shallow` in `deploy-pages.mjs`), and a connection that drops for a moment is tried again.
 
 **Waiting for the owner:**
 1. What comes after page 10 of the tutorial (the 7, the 5s, the 8, the 3 and the other 4s are open).

@@ -3,6 +3,8 @@
 # Checks the last commit of main, pushes it, publishes it, and waits until a device can get it. It works in a copy of its own, so this
 # folder may hold unfinished work meanwhile. Browser tests: only those that the changes since the live version could have affected
 # (scripts/affected.mjs; owner, 2026-12-27). In Git Bash on Windows.
+# All of it stands in braces: bash then reads it whole before it begins, and an edit during a release does no harm.
+{
 SITE=https://ngcfells.github.io/MowzersMosaic/
 ROOT=$(git rev-parse --show-toplevel) || exit 9
 COPY=${MOSAIC_RELEASE:-$(cygpath -m "${TEMP:-/tmp}")/mosaic-release}
@@ -14,7 +16,7 @@ again() { for try in 1 2 3; do "$@" && return 0; [ $try = 3 ] || { say "try $try
 
 [ -e /tmp/freebuff-test.lock/owner ] && { echo "another heavy command has the lock"; exit 7; }
 mkdir "$COPY-running" 2>/dev/null || { echo "a release is running already ($COPY-running)"; exit 10; }
-trap 'kill $SERVER 2>/dev/null; rmdir "$COPY-running"' EXIT
+trap 'kill $SERVER 2>/dev/null; wait $UPLOAD; rmdir "$COPY-running"' EXIT
 curl -s -o /dev/null http://127.0.0.1:4173/ && { echo "port 4173 is in use"; exit 8; }
 
 if [ ! -d "$COPY" ]; then
@@ -38,19 +40,16 @@ npx vitest run --maxWorkers=3 > "$LOGS/unit.log" 2>&1 & UNIT=$!
 node node_modules/vite/bin/vite.js build > "$LOGS/build.log" 2>&1 || { tail -5 "$LOGS/build.log"; exit 2; }
 say "built"
 
+# It goes to a branch of its own meanwhile, which no player sees. When all is well, only that branch has to become the live one.
+node scripts/deploy-pages.mjs --upload > "$LOGS/upload.log" 2>&1 & UPLOAD=$!
+
 node scripts/affected.mjs "$LIVE" "$@" > "$LOGS/affected.txt" || exit 2
 if [ -s "$LOGS/affected.txt" ]; then
   node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4173 --strictPort > "$LOGS/preview.log" 2>&1 & SERVER=$!
   for _ in $(seq 1 40); do curl -s -o /dev/null http://127.0.0.1:4173/ && break; sleep 0.25; done
-  NR=0
-  # The files, a tab, and what to grep for.
-  while IFS= read -r line; do
-    FILES=${line%%$'\t'*}; WORDS=${line#*$'\t'}; NR=$((NR + 1))
-    # shellcheck disable=SC2086
-    node node_modules/@playwright/test/cli.js test $FILES ${WORDS:+-g "$WORDS"} --workers="${WORKERS:-5}" --reporter=line > "$LOGS/browser-$NR.log" 2>&1 < /dev/null || FAILED=1
-    say "browser tests: ${FILES:-by name}: $(grep -aE '^ +[0-9]+ (passed|failed|flaky)' "$LOGS/browser-$NR.log" | tr -s ' \n' ' ')"
-    grep -aE '^  +[0-9]+\) ' "$LOGS/browser-$NR.log" | sort -u
-  done < "$LOGS/affected.txt"
+  node node_modules/@playwright/test/cli.js test -g "$(cat "$LOGS/affected.txt")" --workers="${WORKERS:-5}" --reporter=line > "$LOGS/browser.log" 2>&1 < /dev/null || FAILED=1
+  say "browser tests: $(grep -aE '^ +[0-9]+ (passed|failed|flaky)' "$LOGS/browser.log" | tr -s ' \n' ' ')"
+  grep -aE '^  +[0-9]+\) ' "$LOGS/browser.log" | sort -u
   kill $SERVER
 fi
 wait $TYPES || { tail -20 "$LOGS/types.log"; FAILED=1; }
@@ -64,6 +63,10 @@ again git push -q origin main 2> "$LOGS/push.log" || { cat "$LOGS/push.log"; ech
 again git fetch -q origin main; [ "$(git rev-parse origin/main)" = "$HEAD" ] || { cat "$LOGS/push.log"; echo "the push did not arrive"; exit 5; }
 again git -C "$ROOT" fetch -q origin main
 say "pushed"
-again node scripts/deploy-pages.mjs > "$LOGS/deploy.log" 2>&1 || { tail -8 "$LOGS/deploy.log"; exit 6; }
+wait $UPLOAD || again node scripts/deploy-pages.mjs --upload > "$LOGS/upload.log" 2>&1 || { tail -8 "$LOGS/upload.log"; exit 6; }
+say "uploaded"
+again node scripts/deploy-pages.mjs --live > "$LOGS/deploy.log" 2>&1 || { tail -8 "$LOGS/deploy.log"; exit 6; }
 say "published; waiting for the site"
 node scripts/live.mjs "$SITE" dist && say "done"
+exit
+}

@@ -1,7 +1,7 @@
 /**
  * Which browser tests a change could have affected (owner, 2026-12-27: what a change cannot have touched is not tested again, and a
- * change is live within minutes). `node scripts/affected.mjs <what is live> [words of more tests]` prints one line for each run of
- * Playwright: the spec files, and what to grep for. The unit tests pick for themselves: `npx vitest run --changed <what is live>`.
+ * change is live within minutes). `node scripts/affected.mjs <what is live> [words of more tests]` prints what Playwright has to grep
+ * for, or nothing when no browser test is needed.
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -30,7 +30,7 @@ const AREAS = [
   { files: /\.md$|^docs\/|^\.github\/|^scripts\/|\.test\.ts$|^LICENSE|^NOTICE/, runs: [] },
   { files: /^tests\/.*\.spec\.ts/, runs: 'itself' },
   { files: /^src\/daily\//, runs: [spec('daily-scenes')] },
-  { files: /^src\/ui\/tutorial/, runs: [{ file: spec('welcome'), grep: ['tutorial', 'Show me again', 'small phone'] }] },
+  { files: /^src\/ui\/tutorial|^tutorial\.css$/, runs: [{ file: spec('welcome'), grep: ['tutorial', 'Show me again', 'small phone'] }] },
   { files: /^src\/ui\/(tour|welcome)\.ts$/, runs: [spec('welcome')] },
   { files: /^src\/ui\/(sea-|track)|-sea\.ts$|^public\/sprites\/sea\//, runs: [spec('sea-stories')] },
   { files: /^src\/seasons\/|^src\/ui\/(season-kit|scene-list|scenes|variants)/, runs: [spec('season'), spec('sea-stories')] },
@@ -48,31 +48,39 @@ const AREAS = [
   { files: /^tests\/|^package|^vite|^playwright|^tsconfig|lock/, runs: [core] },
 ];
 
-/** `changed`: paths of files. Gives back the runs, without repeats: `{ files, grep }`. */
+/**
+ * `changed`: paths of files, or `tests/x.spec.ts:words of a title`. Gives back what to grep for, '' for nothing. All of it is one grep,
+ * so that one run of Playwright plays it and no test comes twice. Playwright looks for it in "project file title".
+ */
 export function affected(changed, more = []) {
   const files = new Set();
   const words = new Set(more);
-  /** Some tests of one file, unless all of it is played anyway. */
   const parts = new Map();
-  for (const file of changed) {
-    const area = AREAS.find((each) => each.files.test(file));
-    const runs = !area ? [core] : area.runs === 'itself' ? [file] : area.runs;
+  const some = (file, titles) => parts.set(file, new Set([...(parts.get(file) ?? []), ...titles]));
+  for (const each of changed) {
+    const [file, title] = each.split(/(?<=\.spec\.ts):/);
+    const area = AREAS.find(({ files }) => files.test(file));
+    const runs = !area ? [core] : area.runs !== 'itself' ? area.runs : title ? [{ file, grep: [title] }] : [file];
     for (const run of runs) {
       if (typeof run === 'string') files.add(run);
-      else if (run.file) parts.set(run.file, new Set([...(parts.get(run.file) ?? []), ...run.grep]));
+      else if (run.file) some(run.file, run.grep);
       else for (const word of run.grep) words.add(word);
     }
   }
-  for (const file of [...files]) if (files.has(file.replace(/:\d+$/, '')) && /:\d+$/.test(file)) files.delete(file);
+  const named = (file) => `${plain(file.replace('tests/', ''))} `;
   return [
-    ...(files.size ? [{ files: [...files].sort(), grep: '' }] : []),
-    ...[...parts].filter(([file]) => !files.has(file)).map(([file, some]) => ({ files: [file], grep: [...some].join('|') })),
-    ...(words.size ? [{ files: [], grep: [...words].join('|') }] : []),
-  ];
+    ...[...files].sort().map(named),
+    // Some tests of one file, unless all of it is played anyway.
+    ...[...parts].filter(([file]) => !files.has(file)).map(([file, titles]) => `${named(file)}.*(${[...titles].join('|')})`),
+    ...words,
+  ].join('|');
 }
 
+/** For a regular expression, as it stands. */
+const plain = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 /**
- * The tests of a spec file that these lines (counted from 1) are in, as `file:line` for Playwright. The whole file when one of the
+ * The tests of a spec file that these lines (counted from 1) are in, as `file:title` for `affected`. The whole file when one of the
  * lines is in none of its tests: a helper serves them all.
  */
 export function testsAt(file, text, lines) {
@@ -85,20 +93,33 @@ export function testsAt(file, text, lines) {
     if (/^(?:for|test\.describe)\b/.test(all[top] ?? '')) for (let at = top; at < line; at += 1) if (/^\s+test\(/.test(all[at])) test = at;
     // Between two tests there is nothing to play.
     if (test < 0 && !(all[line - 1] ?? '').trim()) continue;
-    if (test < 0) return [file];
-    found.add(`${file}:${test + 1}`);
+    const title = test < 0 ? undefined : /^\s*test\((['"`])(.+?)\1,/.exec(all[test])?.[2];
+    if (!title) return [file];
+    // What a title counts or names is not known here: anything fits.
+    found.add(`${file}:${title.split(/\$\{[^}]*\}/).map(plain).join('.*')}`);
   }
   return [...found];
+}
+
+/** A style sheet without its notes and without what is the tutorial's alone. When that is the same as before, only the tutorial changed. */
+export function withoutTutorial(css) {
+  let rest = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ');
+  rest = rest.replace(/@keyframes tutorial-[\w-]+ \{(?: ?[^{}]+\{[^{}]*\})* ?\}/g, '');
+  rest = rest.replace(/([^{};]+)\{[^{}]*\}/g, (rule, names) => (names.split(',').every((name) => name.includes('.tutorial-')) ? '' : rule));
+  // A media query that has nothing left in it.
+  return rest.replace(/@media[^{}]+\{\s*\}/g, '').replace(/\s+/g, ' ');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [live, ...more] = process.argv.slice(2);
   const changed = execFileSync('git', ['diff', '--name-only', '--diff-filter=ACMR', live, 'HEAD']).toString().split('\n').filter(Boolean);
+  const before = (file) => execFileSync('git', ['show', `${live}:${file}`], { maxBuffer: 1 << 26 }).toString();
   const parts = changed.flatMap((file) => {
+    if (file === 'src/styles.css' && withoutTutorial(before(file)) === withoutTutorial(readFileSync(file, 'utf8'))) return ['tutorial.css'];
     if (!/^tests\/.*\.spec\.ts$/.test(file)) return [file];
     const hunks = execFileSync('git', ['diff', '-U0', live, 'HEAD', '--', file]).toString().matchAll(/^@@ -\S+ \+(\d+)(?:,(\d+))? @@/gm);
     const lines = [...hunks].flatMap(([, from, count = '1']) => Array.from({ length: Math.max(1, Number(count)) }, (_, index) => Number(from) + index));
     return testsAt(file, readFileSync(file, 'utf8'), lines);
   });
-  for (const { files, grep } of affected(parts, more)) console.log([files.join(' '), grep].join('\t'));
+  process.stdout.write(affected(parts, more));
 }

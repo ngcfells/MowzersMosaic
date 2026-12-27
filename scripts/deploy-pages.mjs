@@ -1,3 +1,8 @@
+/**
+ * Publishes dist on GitHub Pages. In two steps, so that the first can run while the tests do (owner, 2026-12-27: a release must be quick):
+ * `--upload` sends the site to the branch `pages-next`, which no player sees; `--live` makes that the live one, which takes seconds.
+ * Without a word it does both.
+ */
 import { execFileSync } from 'node:child_process';
 import {
   cpSync,
@@ -37,53 +42,68 @@ if (changes.length > 0) {
   throw new Error(`Commit your changes before deploying:\n${changes.join('\n')}`);
 }
 
-run(['fetch', '--quiet', 'origin', 'main']);
-const head = run(['rev-parse', 'HEAD']).toString().trim();
-const remoteHead = run(['rev-parse', 'origin/main']).toString().trim();
-if (head !== remoteHead) throw new Error('Push main before deploying.');
+/** Kept in this repository between the steps: what was uploaded, and what was live then. */
+const NEXT = 'refs/pages/next';
+const BEFORE = 'refs/pages/before';
+const quiet = { env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } };
 
 const version = JSON.parse(readFileSync(path.join(dist, 'version.json'), 'utf8')).version;
 const remote = run(['remote', 'get-url', 'origin']).toString().trim();
 
-rmSync(work, { recursive: true, force: true });
-mkdirSync(work, { recursive: true });
+if (!process.argv.includes('--live')) upload();
+if (!process.argv.includes('--upload')) goLive();
+
+function goLive() {
+  run(['fetch', '--quiet', 'origin', 'main']);
+  if (run(['rev-parse', 'HEAD']).toString() !== run(['rev-parse', 'origin/main']).toString()) throw new Error('Push main before deploying.');
+  const what = run(['log', '-1', '--format=%s', NEXT]).toString().trim();
+  if (what !== `Deploy ${version}`) throw new Error(`Uploaded is "${what}", and this is ${version}.`);
+  // Not when somebody else published since the upload: the files of that version would be gone.
+  const before = run(['rev-parse', BEFORE]).toString().trim();
+  run(['push', '--quiet', '--atomic', `--force-with-lease=gh-pages:${before}`, 'origin', `+${NEXT}:refs/heads/gh-pages`, ':refs/heads/pages-next'], { stdio: 'inherit', ...quiet });
+  console.log(`${version} is on gh-pages. Pages will publish it shortly.`);
+}
 
 function git(args, options = {}) {
   return execFileSync('git', args, { cwd: work, stdio: 'inherit', ...options });
 }
 
-try {
-  for (const entry of readdirSync(dist)) {
-    cpSync(path.join(dist, entry), path.join(work, entry), { recursive: true });
-  }
-  // Players stay on the version they have until Check for updates: the pages and files of recent versions stay up for them.
+function upload() {
   try {
-    run(['fetch', '--quiet', 'origin', '+gh-pages:refs/remotes/origin/gh-pages']);
-  } catch {
-    console.log('Could not fetch what is live; using the last copy here.');
-  }
-  const kept = keepSeasons({ root, site: work, live: 'origin/gh-pages', version });
-  console.log(`Kept ${kept.length} files of earlier versions.`);
-  // GitHub Pages runs Jekyll unless this file is present.
-  writeFileSync(path.join(work, '.nojekyll'), '');
+    rmSync(work, { recursive: true, force: true });
+    mkdirSync(work, { recursive: true });
+    for (const entry of readdirSync(dist)) {
+      cpSync(path.join(dist, entry), path.join(work, entry), { recursive: true });
+    }
+    // Players stay on the version they have until Check for updates: the pages and files of recent versions stay up for them.
+    try {
+      run(['fetch', '--quiet', 'origin', '+gh-pages:refs/remotes/origin/gh-pages']);
+    } catch {
+      console.log('Could not fetch what is live; using the last copy here.');
+    }
+    const kept = keepSeasons({ root, site: work, live: 'origin/gh-pages', version });
+    console.log(`Kept ${kept.length} files of earlier versions.`);
+    // GitHub Pages runs Jekyll unless this file is present.
+    writeFileSync(path.join(work, '.nojekyll'), '');
 
-  // One commit per deploy keeps the published branch small.
-  git(['init', '-q']);
-  // The files that are live already are in this repository (fetched above). Git may look there, so that it sends only what is new.
-  const objects = path.resolve(root, run(['rev-parse', '--git-path', 'objects']).toString().trim());
-  writeFileSync(path.join(work, '.git', 'objects', 'info', 'alternates'), `${objects.replaceAll('\\', '/')}\n`);
-  // A commit without a parent makes git send the whole site (111 MB), also when the other side has it. In a repository that is marked
-  // shallow it leaves out what the live commit holds. That commit has no parent, so the mark changes nothing else.
-  const live = run(['rev-parse', 'refs/remotes/origin/gh-pages']).toString().trim();
-  writeFileSync(path.join(work, '.git', 'shallow'), `${live}\n`);
-  git(['checkout', '-q', '-b', 'gh-pages']);
-  git(['add', '-A']);
-  git(['commit', '-q', '-m', `Deploy ${version}`]);
-  git(['remote', 'add', 'origin', remote]);
-  git(['push', '--progress', '--force', 'origin', 'gh-pages'], {
-    env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
-  });
-  console.log(`Pushed ${version} to gh-pages. Pages will publish it shortly.`);
-} finally {
-  rmSync(work, { recursive: true, force: true });
+    // One commit per deploy keeps the published branch small.
+    git(['init', '-q']);
+    // The files that are live already are in this repository (fetched above). Git may look there, so that it sends only what is new.
+    const objects = path.resolve(root, run(['rev-parse', '--git-path', 'objects']).toString().trim());
+    writeFileSync(path.join(work, '.git', 'objects', 'info', 'alternates'), `${objects.replaceAll('\\', '/')}\n`);
+    // A commit without a parent makes git send the whole site (111 MB), also when the other side has it. In a repository that is marked
+    // shallow it leaves out what the live commit holds. That commit has no parent, so the mark changes nothing else.
+    const live = run(['rev-parse', 'refs/remotes/origin/gh-pages']).toString().trim();
+    writeFileSync(path.join(work, '.git', 'shallow'), `${live}\n`);
+    git(['checkout', '-q', '-b', 'gh-pages']);
+    git(['add', '-A']);
+    git(['commit', '-q', '-m', `Deploy ${version}`]);
+    git(['remote', 'add', 'origin', remote]);
+    git(['push', '--progress', '--force', 'origin', 'gh-pages:refs/heads/pages-next'], quiet);
+    run(['fetch', '--quiet', work, `+gh-pages:${NEXT}`]);
+    run(['update-ref', BEFORE, live]);
+    console.log(`Uploaded ${version}.`);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
 }
