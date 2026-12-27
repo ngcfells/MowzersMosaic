@@ -42,11 +42,10 @@ const TAP_A_TILE = tilePage({
   lines: ['This is a tile.', 'It is unknown right now.', 'We need to change it to “filled” or “clear”.'],
 });
 
-/** A mouse has no hold on the board: its right button does the same, so a computer says that too. */
 const HOLD_A_TILE = tilePage({
   tiles: 1,
   hold: true,
-  lines: ['Touch and hold to jump to the next type.<span class="tutorial-mouse"> With a mouse, right-click.</span>'],
+  lines: ['Touch and hold to jump to the next type.'],
 });
 
 const SLIDE = tilePage({ tiles: 5, hold: false, lines: ['You can mark many tiles at once by “touch-slide”!'] });
@@ -54,7 +53,7 @@ const SLIDE = tilePage({ tiles: 5, hold: false, lines: ['You can mark many tiles
 const HOLD_AND_SLIDE = tilePage({
   tiles: 5,
   hold: true,
-  lines: ['You can mark many tiles at once by “touch-hold and slide”!<span class="tutorial-mouse"> With a mouse, hold the right button and slide.</span>'],
+  lines: ['You can mark many tiles at once by “touch-hold and slide”!'],
 });
 
 /** null: a page that has nothing on it yet. Add a page with one more entry. */

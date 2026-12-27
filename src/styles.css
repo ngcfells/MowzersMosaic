@@ -4346,17 +4346,6 @@ dialog.tutorial-dialog {
   }
 }
 
-/* Only where there is a mouse, as COMPUTER_SCREEN in app.ts has it. */
-.tutorial-mouse {
-  display: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .tutorial-mouse {
-    display: inline;
-  }
-}
-
 /* Next, while the page still waits for the player. */
 .tutorial-actions .button.is-waiting {
   font-weight: 400;

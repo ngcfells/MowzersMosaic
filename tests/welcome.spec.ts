@@ -160,7 +160,7 @@ test('page 3 of the tutorial teaches touch and hold', { tag: '@phone' }, async (
   const [tile, word, turn] = ['.cell', '.tutorial-state', '.tutorial-turn'].map((name) => tutorial.locator(name)) as [Locator, Locator, Locator];
   await expect(word).toHaveText('Unknown');
   await expect(next).toHaveCSS('font-weight', '400');
-  await expect(tutorial.locator('.tutorial-lines')).toContainText('Touch and hold to jump to the next type.');
+  await expect(tutorial.locator('.tutorial-lines')).toHaveText('Touch and hold to jump to the next type.');
   await expect(tutorial.locator('.hint-paw')).toBeAttached();
   for (const state of ['Clear', 'Filled', 'Unknown']) await expect(word).toHaveText(state);
   await expect(turn).toHaveText('Your Turn');
@@ -201,7 +201,7 @@ for (const [at, hold, states] of [
       for (let tile = 0; tile < 5; tile += 1) await expect(tiles.nth(tile)).toHaveAccessibleName(`Tile ${tile + 1}, ${state.toLowerCase()}`);
     };
     await expect(tiles).toHaveCount(5);
-    await expect(tutorial.locator('.tutorial-lines')).toContainText(hold ? 'touch-hold and slide' : 'touch-slide');
+    await expect(tutorial.locator('.tutorial-lines')).toHaveText(`You can mark many tiles at once by “${hold ? 'touch-hold and slide' : 'touch-slide'}”!`);
     await expect(tutorial.locator('.hint-paw')).toBeAttached();
     for (const state of states) {
       await expect(word).toHaveText(state);

@@ -452,10 +452,14 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   Page 2: one tile the size of a Small board's square, in the theme's colors; its three lines fade in one by one, the helper cat's paw taps it filled, clear and unknown
   and leaves, then "Your Turn". A page with `task` shows Next in plain type until the player has done it (here: once round), then in bold.
   Page 3: the same tile with touch and hold: clear, filled, unknown. It answers only to a hold, as the board knows one: a finger that stays, the right button of a mouse
-  (a computer gets a few words more for that) or X. 
+  or X. 
   Page 4: five tiles in a row and "touch-slide": the paw slides from the left to the right and makes them filled, clear and unknown. Page 5: the same with touch, hold
   and slide. The player is done when the whole row has been once round in that order, by sliding. Pages 2 to 5 come from `tilePage` in `src/ui/tutorial-tiles.ts`; the
   tiles take strokes as the board does (finger, mouse buttons, Space, Enter or X with the arrows).
+  **Mobile first** (owner, 2026-12-27): the words are for touch only, with nothing about a mouse, until the mobile tutorial is finished. A computer then gets a tutorial of
+  its own, based on the mobile one. A first draft of it (seven pages, mouse and keyboard) is paused on the local branch `computer-tutorial`; two of its tests need work: they
+  look for a button or key that is lit for only 270 ms, and the keyboard test must not run on the phone project. Do not go on with it before the owner says so.
+  `docs/training-seeds.md` has ten 6x6 boards for training pages, the owner's "Training Seeds".
 - **Settings** (owner, 2026-12-23): Play begins with Puzzle, High scores, Hints, Mistake help, Keep screen on and Pause the timer. There is no Tap action
   (owner, 2026-12-27): a tap fills and a hold clears. What needs a mouse or keys goes in **Computer**, which shows on a computer only (`COMPUTER_SCREEN`). "Also play
   standard music and animations" is the first line under Seasonal themes; it is grey and checked while no season is on, so nothing moves.
