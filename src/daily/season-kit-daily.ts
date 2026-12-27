@@ -9,7 +9,7 @@ import type { SceneSound, SoundCue, VoiceCue, VoiceName } from '../audio/engine'
 import type { CelebrationContext } from '../ui/celebrations';
 import { animate, fixedBox, showWords, tileCopy, type SceneStage } from '../ui/scenes';
 import { SITTING, WORDS_Y, boardOf, openScene, svg, type BoardBox } from '../ui/season-kit';
-import { catHeadSvg, catSideSvg, catSitSvg } from '../ui/pets';
+import { catCoat, catHeadSvg, catSideSvg, catSitSvg, dogCoat, dogFace } from '../ui/pets';
 import type { Size } from '../ui/sweep';
 import type { WinShow } from '../ui/win-show';
 
@@ -226,6 +226,20 @@ export function playDayWin(ctx: CelebrationContext, { win: [ms, play] }: DayScen
 
 export const headSvg = catHeadSvg;
 export const sideSvg = catSideSvg;
+
+/** A cat rolled up asleep, 80 x 40. */
+export const curledCat = (paint: number): string => {
+  const { fur, line, mark } = catCoat(paint);
+  const edge = `stroke="${line}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
+  return svg('0 0 80 40', `<path d="M8 38 C2 16 24 4 46 6 C68 8 78 24 72 38 Z" fill="${fur}" ${edge}/>${mark ? `<path d="M34 7 l2 9 M44 6 l1 9 M54 8 l-1 9" stroke="${mark}" stroke-width="3" stroke-linecap="round"/>` : ''}<path d="M10 24 L8 12 L18 18 H26 L35 12 L34 25 C36 38 8 38 10 24 Z" fill="${fur}" ${edge}/><path d="M14 27 q3 2.6 6 0 M24 27 q3 2.6 6 0" fill="none" ${edge}/><path d="M72 36 C60 42 44 40 36 36" fill="none" stroke="${line}" stroke-width="8" stroke-linecap="round"/><path d="M72 36 C60 42 44 40 36 36" fill="none" stroke="${fur}" stroke-width="4.6" stroke-linecap="round"/>`);
+};
+/** A dog from the side, 100 x 60, as `sideSvg` is a cat. */
+export const dogSide = (paint: number): string => {
+  const coat = dogCoat(paint);
+  const line = `stroke="${coat.line}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
+  const leg = (x: number) => `<path d="M${x} 36 V55 C${x} 59 ${x + 9} 59 ${x + 9} 55 V36 Z" fill="${coat.fur}" ${line}/>`;
+  return svg('0 0 100 60', `<path d="M18 30 C8 28 6 18 10 12" fill="none" stroke="${coat.line}" stroke-width="7" stroke-linecap="round"/><path d="M18 30 C8 28 6 18 10 12" fill="none" stroke="${coat.fur}" stroke-width="4" stroke-linecap="round"/>${leg(20)}${leg(58)}<path d="M14 32 C14 20 30 19 46 20 C62 21 72 24 72 33 C72 43 62 45 46 45 C26 45 14 43 14 32 Z" fill="${coat.fur}" ${line}/>${leg(28)}${leg(50)}${dogFace(78, 21, 13, coat)}`);
+};
 
 /** A cat's paw and arm that reaches up, 40 wide and `long`; the paw is at the top. Its far end must be off the page. */
 export const reach = (fur: string, line: string, long = 120): string =>

@@ -2,13 +2,17 @@
 import type { DailyPiece } from '../season-kit-daily';
 import chineseNewYear from './chinese-new-year';
 import galungan from './galungan';
+import lanternFestival from './lantern-festival';
 import mardiGras from './mardi-gras';
+import presidentsDay from './presidents-day';
 import ramadan from './ramadan';
 
 const days: DailyPiece = {
   'chinese-new-year': chineseNewYear,
   galungan,
+  'lantern-festival': lanternFestival,
   'mardi-gras': mardiGras,
+  'presidents-day': presidentsDay,
   ramadan,
 };
 export default days;
