@@ -43,11 +43,35 @@ export function keepSeasons({ root, site, live, version, most = KEPT_VERSIONS })
     now.page = true;
   }
 
+  /** Files of what is live, all read by one git: one for each file took minutes on Windows. */
+  const contents = new Map();
+  const load = (files) => {
+    const wanted = [...new Set(files)].filter((file) => !contents.has(file));
+    if (!wanted.length) return;
+    const out = execFileSync('git', ['cat-file', '--batch'], { cwd: root, input: wanted.map((file) => `${live}:${file}\n`).join(''), maxBuffer: 1 << 30, stdio: ['pipe', 'pipe', 'ignore'] });
+    let at = 0;
+    for (const file of wanted) {
+      const end = out.indexOf(10, at);
+      const [, kind, size] = out.subarray(at, end).toString().split(' ');
+      at = end + 1;
+      // "<name> missing" has nothing after it.
+      if (kind !== 'blob') continue;
+      contents.set(file, out.subarray(at, at + Number(size)));
+      at += Number(size) + 1;
+    }
+  };
+  const content = (file) => {
+    load([file]);
+    const found = contents.get(file);
+    if (!found) throw new Error(`${file} is not in ${live}`);
+    return found;
+  };
+
   let before = [];
   try {
     const all = git('ls-tree', '--name-only', live, 'assets/').toString().split('\n').map((name) => path.posix.basename(name.trim()));
     const names = all.filter(isSeason);
-    const read = (file) => JSON.parse(git('show', `${live}:${file}`).toString());
+    const read = (file) => JSON.parse(content(file).toString());
     try {
       before = read(LIST);
     } catch {
@@ -55,9 +79,10 @@ export function keepSeasons({ root, site, live, version, most = KEPT_VERSIONS })
       before = [{ version: read('version.json').version, files: names }];
     }
     before = before.filter((each) => each.version !== version).map((each) => ({ ...each, files: each.files.filter((name) => all.includes(name)) }));
+    load(before.flatMap(({ version: old, files, page }) => [...files.map((name) => `assets/${name}`), ...(page ? [pageOf(old)] : [])]));
     // A season's script is no use without what it imports, whatever that is called.
     for (const each of before) {
-      const needed = each.files.filter((name) => name.endsWith('.js') && isSeason(name)).flatMap((name) => importsOf(git('show', `${live}:assets/${name}`).toString()));
+      const needed = each.files.filter((name) => name.endsWith('.js') && isSeason(name)).flatMap((name) => importsOf(content(`assets/${name}`).toString()));
       each.files = [...new Set([...each.files, ...needed.filter((name) => all.includes(name))])];
     }
   } catch {
@@ -70,12 +95,12 @@ export function keepSeasons({ root, site, live, version, most = KEPT_VERSIONS })
   for (const name of new Set(list.flatMap(({ files }) => files))) {
     const file = path.join(assets, name);
     if (existsSync(file)) continue;
-    writeFileSync(file, git('show', `${live}:assets/${name}`));
+    writeFileSync(file, content(`assets/${name}`));
     brought.push(name);
   }
   for (const each of list.slice(1).filter(({ page }) => page)) {
     try {
-      writeFileSync(path.join(site, pageOf(each.version)), git('show', `${live}:${pageOf(each.version)}`));
+      writeFileSync(path.join(site, pageOf(each.version)), content(pageOf(each.version)));
     } catch {
       each.page = false;
     }

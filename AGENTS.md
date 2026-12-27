@@ -16,8 +16,13 @@ addresses, tokens or folder paths of anyone's machine in committed files.
 - There is no Bun on the owner's machine. Use `npx vitest run`, `npm run build` and
   `node node_modules/@playwright/test/cli.js test`, with at most 5 Playwright workers (owner, 2026-12-25), and 3 when the heat monitor warns.
 - One heavy command at a time on the whole machine: several at once can crash it. Another project's run counts too.
-- Finished work goes live without asking once its checks pass. The order: commit, build, unit tests, all browser tests on that build,
-  push, `node scripts/deploy-pages.mjs`, then read the live `/version.json`. A failed or unrun check holds the release: say so.
+- Finished work goes live without asking once its checks pass: commit, then `bash scripts/release.sh`, which checks the commit, pushes,
+  publishes and waits for the site. A failed check holds the release: say so.
+- **Test only what a change could have affected** (owner, 2026-12-27): a change should be live within minutes, not a quarter of an hour.
+  `scripts/affected.mjs` picks the browser tests by the files that changed; keep its list right when a part of the game or a spec file is new.
+  Name more tests by hand where you know better: `bash scripts/release.sh "words of a test title"`. All of them only when the owner asks.
+- **Never say that something is live before a device can get it** (owner, 2026-12-27): `scripts/live.mjs` fetches what a phone fetches and
+  prints `LIVE`. Tested, pushed or published is not live.
 - A push alone deploys nothing. Google Play builds wait for the owner's word.
 - A layout that Safari may draw differently gets a test tagged `@iphone`.
 

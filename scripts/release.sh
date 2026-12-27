@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# bash scripts/release.sh [words of more tests]
+# Checks the last commit of main, pushes it, publishes it, and waits until a device can get it. It works in a copy of its own, so this
+# folder may hold unfinished work meanwhile. Browser tests: only those that the changes since the live version could have affected
+# (scripts/affected.mjs; owner, 2026-12-27). In Git Bash on Windows.
+SITE=https://ngcfells.github.io/MowzersMosaic/
+ROOT=$(git rev-parse --show-toplevel) || exit 9
+COPY=${MOSAIC_RELEASE:-$(cygpath -m "${TEMP:-/tmp}")/mosaic-release}
+LOGS=$COPY-logs
+mkdir -p "$LOGS"
+say() { echo "[$SECONDS s] $*"; }
+
+[ -e /tmp/freebuff-test.lock/owner ] && { echo "another heavy command has the lock"; exit 7; }
+mkdir "$COPY-running" 2>/dev/null || { echo "a release is running already ($COPY-running)"; exit 10; }
+trap 'kill $SERVER 2>/dev/null; rmdir "$COPY-running"' EXIT
+curl -s -o /dev/null http://127.0.0.1:4173/ && { echo "port 4173 is in use"; exit 8; }
+
+if [ ! -d "$COPY" ]; then
+  git clone -q --no-checkout "$ROOT" "$COPY" || exit 9
+  git -C "$COPY" remote set-url origin "$(git -C "$ROOT" remote get-url origin)"
+  for url in $(git -C "$ROOT" remote get-url --push --all origin); do git -C "$COPY" remote set-url --add --push origin "$url"; done
+  echo node_modules >> "$COPY/.git/info/exclude"
+  powershell.exe -NoProfile -Command "New-Item -ItemType Junction -Path '$COPY/node_modules' -Target '$ROOT/node_modules' | Out-Null"
+fi
+cd "$COPY" || exit 9
+git fetch -q "$ROOT" main && git checkout -q -B main FETCH_HEAD || exit 9
+[ -z "$(git status --porcelain)" ] || { echo "the copy is not clean"; git status --short | head; exit 9; }
+HEAD=$(git rev-parse HEAD)
+LIVE=$(curl -s "${SITE}version.json?t=$RANDOM" | sed -E 's/.*"version":"([0-9a-f]+)".*/\1/')
+git cat-file -e "$LIVE^{commit}" 2>/dev/null || { echo "cannot tell what is live: $LIVE"; exit 9; }
+say "from $LIVE to ${HEAD:0:7}"
+
+# What does not depend on each other runs side by side.
+node node_modules/typescript/bin/tsc --noEmit > "$LOGS/types.log" 2>&1 & TYPES=$!
+npx vitest run --maxWorkers=3 > "$LOGS/unit.log" 2>&1 & UNIT=$!
+node node_modules/vite/bin/vite.js build > "$LOGS/build.log" 2>&1 || { tail -5 "$LOGS/build.log"; exit 2; }
+say "built"
+
+node scripts/affected.mjs "$LIVE" "$@" > "$LOGS/affected.txt" || exit 2
+if [ -s "$LOGS/affected.txt" ]; then
+  node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4173 --strictPort > "$LOGS/preview.log" 2>&1 & SERVER=$!
+  for _ in $(seq 1 40); do curl -s -o /dev/null http://127.0.0.1:4173/ && break; sleep 0.25; done
+  NR=0
+  # The files, a tab, and what to grep for.
+  while IFS= read -r line; do
+    FILES=${line%%$'\t'*}; WORDS=${line#*$'\t'}; NR=$((NR + 1))
+    # shellcheck disable=SC2086
+    node node_modules/@playwright/test/cli.js test $FILES ${WORDS:+-g "$WORDS"} --workers="${WORKERS:-5}" --reporter=line > "$LOGS/browser-$NR.log" 2>&1 < /dev/null || FAILED=1
+    say "browser tests: ${FILES:-by name}: $(grep -aE '^ +[0-9]+ (passed|failed|flaky)' "$LOGS/browser-$NR.log" | tr -s ' \n' ' ')"
+    grep -aE '^  +[0-9]+\) ' "$LOGS/browser-$NR.log" | sort -u
+  done < "$LOGS/affected.txt"
+  kill $SERVER
+fi
+wait $TYPES || { tail -20 "$LOGS/types.log"; FAILED=1; }
+wait $UNIT || FAILED=1
+say "unit tests: $(grep -aE 'Tests |FAIL' "$LOGS/unit.log" | tr -s ' \n' ' ')"
+[ -z "$FAILED" ] || { echo "a check failed: nothing goes out"; exit 3; }
+
+# Only forward: what is out there must be in what goes out.
+git fetch -q origin main && git merge-base --is-ancestor origin/main "$HEAD" || { echo "origin has something that this commit has not"; exit 4; }
+git push -q origin main 2> "$LOGS/push.log"
+git fetch -q origin main; [ "$(git rev-parse origin/main)" = "$HEAD" ] || { cat "$LOGS/push.log"; echo "the push did not arrive"; exit 5; }
+grep -aE 'error|rejected|fatal' "$LOGS/push.log"
+git -C "$ROOT" fetch -q origin
+say "pushed"
+node scripts/deploy-pages.mjs > "$LOGS/deploy.log" 2>&1 || { tail -8 "$LOGS/deploy.log"; exit 6; }
+say "published; waiting for the site"
+node scripts/live.mjs "$SITE" dist && say "done"
