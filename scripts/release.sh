@@ -9,6 +9,8 @@ COPY=${MOSAIC_RELEASE:-$(cygpath -m "${TEMP:-/tmp}")/mosaic-release}
 LOGS=$COPY-logs
 mkdir -p "$LOGS"
 say() { echo "[$SECONDS s] $*"; }
+# Three tries, for a connection that drops for a moment.
+again() { for try in 1 2 3; do "$@" && return 0; [ $try = 3 ] || { say "try $try failed: $1 $2"; sleep 10; }; done; return 1; }
 
 [ -e /tmp/freebuff-test.lock/owner ] && { echo "another heavy command has the lock"; exit 7; }
 mkdir "$COPY-running" 2>/dev/null || { echo "a release is running already ($COPY-running)"; exit 10; }
@@ -57,12 +59,11 @@ say "unit tests: $(grep -aE 'Tests |FAIL' "$LOGS/unit.log" | tr -s ' \n' ' ')"
 [ -z "$FAILED" ] || { echo "a check failed: nothing goes out"; exit 3; }
 
 # Only forward: what is out there must be in what goes out.
-git fetch -q origin main && git merge-base --is-ancestor origin/main "$HEAD" || { echo "origin has something that this commit has not"; exit 4; }
-git push -q origin main 2> "$LOGS/push.log"
-git fetch -q origin main; [ "$(git rev-parse origin/main)" = "$HEAD" ] || { cat "$LOGS/push.log"; echo "the push did not arrive"; exit 5; }
-grep -aE 'error|rejected|fatal' "$LOGS/push.log"
-git -C "$ROOT" fetch -q origin
+again git fetch -q origin main && git merge-base --is-ancestor origin/main "$HEAD" || { echo "origin has something that this commit has not"; exit 4; }
+again git push -q origin main 2> "$LOGS/push.log" || { cat "$LOGS/push.log"; echo "the push did not get through"; exit 5; }
+again git fetch -q origin main; [ "$(git rev-parse origin/main)" = "$HEAD" ] || { cat "$LOGS/push.log"; echo "the push did not arrive"; exit 5; }
+again git -C "$ROOT" fetch -q origin main
 say "pushed"
-node scripts/deploy-pages.mjs > "$LOGS/deploy.log" 2>&1 || { tail -8 "$LOGS/deploy.log"; exit 6; }
+again node scripts/deploy-pages.mjs > "$LOGS/deploy.log" 2>&1 || { tail -8 "$LOGS/deploy.log"; exit 6; }
 say "published; waiting for the site"
 node scripts/live.mjs "$SITE" dist && say "done"
