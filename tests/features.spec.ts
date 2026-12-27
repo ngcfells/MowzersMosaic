@@ -2857,6 +2857,8 @@ test('Random everything! goes over every choice, and gives them back', { tag: '@
   };
   const done = () => page.getByRole('button', { name: 'Done' }).click();
   const pageColor = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--page').trim());
+  // Some holidays share a page color; no two themes share all of these.
+  const colors = () => page.evaluate(() => ['--page', '--board', '--filled', '--clear', '--accent'].map((name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()).join(' '));
   await settings();
   await page.locator('#shuffle-effect').selectOption('perch');
   await page.locator('#win-effect').selectOption('stamp');
@@ -2875,17 +2877,17 @@ test('Random everything! goes over every choice, and gives them back', { tag: '@
   await expect(page.locator('#music-track option')).toHaveCount(MUSIC_TRACKS.length);
   expect(await pageColor()).not.toBe('#eef3e8');
   await done();
-  let last = await pageColor();
+  let last = await colors();
   for (let turn = 0; turn < 3; turn += 1) {
     await page.locator('#new-puzzle-button').click();
     await expect(page.locator('#new-puzzle-button')).not.toHaveAttribute('aria-disabled', 'true', { timeout: 25_000 });
-    await expect.poll(pageColor, { timeout: 25_000 }).not.toBe(last);
-    last = await pageColor();
+    await expect.poll(colors, { timeout: 25_000 }).not.toBe(last);
+    last = await colors();
   }
   // It is remembered, and everything is as it was once it is off.
   await page.reload();
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
-  expect(await pageColor()).toBe(last);
+  expect(await colors()).toBe(last);
   await settings();
   await all.click();
   expect(await pageColor()).toBe('#eef3e8');
