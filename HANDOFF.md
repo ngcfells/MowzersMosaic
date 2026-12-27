@@ -1,12 +1,13 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
-## Latest on 2026-12-26, evening: daily specials, to the end of February (owner: "approved and do it")
+## Latest on 2026-12-26, evening: daily specials, to March 10 (owner: "approved and do it")
 
 - **Every Daily Puzzle gets its own new-puzzle and win animation for what its day is, and the day is named** on a card over the board and on the
   win sheet. Only dailies have them. Design: `docs/superpowers/specs/2026-12-26-daily-specials-design.md`; plan beside it in `plans`.
-- **Drawn so far: December 27 to February 29, and Galungan, Lunar New Year, Ramadan, Mardi Gras, Presidents’ Day and the Lantern Festival.** All 366 dates and 29 moving days have a name, a sentence and two stories in `docs/daily/*.txt`. A date
-  that is not drawn yet has its name and the usual animations. **Go on in calendar order, from March 1**, always well ahead of the date;
-  the next that move are those of March 2027 (`docs/daily/5-moving.txt`). March needs its line in `LOADERS`.
+- **Drawn so far: December 27 to March 10, and Galungan, Lunar New Year, Ramadan, Mardi Gras, Presidents’ Day, the Lantern Festival and Eid al-Fitr.** All 366 dates and 29 moving days have a name, a sentence and two stories in `docs/daily/*.txt`. A date
+  that is not drawn yet has its name and the usual animations. **Go on in calendar order, from March 11**, always well ahead of the date;
+  the next that move are Save the Florida Panther Day (March 20, 2027), Holi (March 22) and Easter (March 28); stories in `docs/daily/5-moving.txt`.
+  April needs its line in `LOADERS`. A key time in `track` must never be earlier than the one before it, or the whole scene does not play.
 - **A new day:** write `src/daily/<mm>/<mm-dd>.ts` (a `DayScene`: `reload`, `win`, `show`) from its two stories, and name it in
   `season-daily-<mm>.ts` beside it. A new month needs its line in `LOADERS` (`src/daily/load.ts`). Moving days go in `src/daily/moving/`.
   After a change of a list: `node scripts/daily-days.mjs`.
