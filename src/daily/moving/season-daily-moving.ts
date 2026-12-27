@@ -2,11 +2,13 @@
 import type { DailyPiece } from '../season-kit-daily';
 import chineseNewYear from './chinese-new-year';
 import easter from './easter';
+import eidAlAdha from './eid-al-adha';
 import eidAlFitr from './eid-al-fitr';
 import galungan from './galungan';
 import holi from './holi';
 import lanternFestival from './lantern-festival';
 import mardiGras from './mardi-gras';
+import mothersDay from './mothers-day';
 import passover from './passover';
 import presidentsDay from './presidents-day';
 import ramadan from './ramadan';
@@ -15,11 +17,13 @@ import saveTheFloridaPanther from './save-the-florida-panther';
 const days: DailyPiece = {
   'chinese-new-year': chineseNewYear,
   easter,
+  'eid-al-adha': eidAlAdha,
   'eid-al-fitr': eidAlFitr,
   galungan,
   holi,
   'lantern-festival': lanternFestival,
   'mardi-gras': mardiGras,
+  'mothers-day': mothersDay,
   passover,
   'presidents-day': presidentsDay,
   ramadan,
