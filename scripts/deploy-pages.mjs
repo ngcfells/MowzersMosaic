@@ -76,7 +76,7 @@ try {
   git(['add', '-A']);
   git(['commit', '-q', '-m', `Deploy ${version}`]);
   git(['remote', 'add', 'origin', remote]);
-  git(['push', '-q', '--force', 'origin', 'gh-pages'], {
+  git(['push', '--progress', '--force', 'origin', 'gh-pages'], {
     env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
   });
   console.log(`Pushed ${version} to gh-pages. Pages will publish it shortly.`);
