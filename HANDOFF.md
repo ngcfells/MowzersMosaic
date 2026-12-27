@@ -449,6 +449,13 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 - **Quick Interactive Tutorial** (owner, 2026-12-27; `src/ui/tutorial.ts`): full screen, title and X at the top, Previous, Show me again and Next at the bottom, five pages
   and more later. **Do not get ahead of the owner**: fill a page only when told what is on it, and go on only when the owner is happy with the one before.
   Page 1: the goal and how to win, with no animation (so Previous and Show me again are gray).
+  Page 2: one tile the size of a Small board's square, in the theme's colors; its three lines fade in one by one, the helper cat's paw taps it filled, clear and unknown
+  and leaves, then "Your Turn". A page with `task` shows Next in plain type until the player has done it (here: once round), then in bold.
+  Page 3: the same tile with touch and hold: clear, filled, unknown. It answers only to a hold, as the board knows one: a finger that stays, the right button of a mouse
+  (a computer gets a few words more for that) or X. 
+  Page 4: five tiles in a row and "touch-slide": the paw slides from the left to the right and makes them filled, clear and unknown. Page 5: the same with touch, hold
+  and slide. The player is done when the whole row has been once round in that order, by sliding. Pages 2 to 5 come from `tilePage` in `src/ui/tutorial-tiles.ts`; the
+  tiles take strokes as the board does (finger, mouse buttons, Space, Enter or X with the arrows).
 - **Settings** (owner, 2026-12-23): Play begins with Puzzle, High scores, Hints, Mistake help, Keep screen on and Pause the timer. There is no Tap action
   (owner, 2026-12-27): a tap fills and a hold clears. What needs a mouse or keys goes in **Computer**, which shows on a computer only (`COMPUTER_SCREEN`). "Also play
   standard music and animations" is the first line under Seasonal themes; it is grey and checked while no season is on, so nothing moves.

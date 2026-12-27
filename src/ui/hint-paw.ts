@@ -44,11 +44,19 @@ const PAW_PER_BOARD = 0.115;
 /** How far from the end of the arm the middle of the paw is, as a share of the arm's thickness. */
 const PAW_MIDDLE = 0.5;
 
+const smooth = (share: number) => share * share * (3 - 2 * share);
+
 export interface HintPawOptions {
   /** The squares to tap, on screen. */
   cells: readonly Box[];
   /** Two for a tap-tap. */
   presses?: 1 | 2;
+  /** From one tap to the next, in ms, for a paw that shows something slowly: it draws back beside the square between taps. */
+  every?: number;
+  /** Touch and hold: the paw stays down this long, in ms, and the square answers before it lets go. */
+  hold?: number;
+  /** The side of the frame it comes from. Left out, the one nearer the squares. */
+  side?: 'left' | 'right';
   /** The whole board, on screen: the paw is sized against it. */
   board: Box;
   /** The board's frame on screen (its viewport). The paw comes out from under its edge and stays inside it. */
@@ -89,7 +97,7 @@ export interface HintPawPlan {
  * else would only mislead. Null when none is in view.
  */
 export function planHintPaw(options: HintPawOptions): HintPawPlan | null {
-  const { cells, presses = 1, board, table, scale } = options;
+  const { cells, presses = 1, every, hold, board, table, scale } = options;
   const t = HINT_PAW_TIMELINE;
   if (!(table.right > table.left && table.bottom > table.top)) return null;
   const spots = cells
@@ -98,7 +106,7 @@ export function planHintPaw(options: HintPawOptions): HintPawPlan | null {
   if (spots.length === 0) return null;
 
   const middle = spots.reduce((sum, { x }) => sum + x, 0) / spots.length;
-  const side = middle - table.left <= table.right - middle ? 'left' : 'right';
+  const side = options.side ?? (middle - table.left <= table.right - middle ? 'left' : 'right');
   // Row by row from the top: out along the first, back along the next.
   const rowOf = ({ y, height }: { y: number; height: number }) => Math.round(y / Math.max(1, height));
   const rowsUsed = [...new Set(spots.map(rowOf))].sort((a, b) => a - b);
@@ -109,14 +117,15 @@ export function planHintPaw(options: HintPawOptions): HintPawPlan | null {
     return (a.x - b.x) * out * (rowsUsed.indexOf(rowA) % 2 === 0 ? 1 : -1);
   });
 
-  const pressMs = t.press[1] - t.press[0];
+  const pressMs = hold ?? t.press[1] - t.press[0];
   const held = pressMs + (presses - 1) * AGAIN_MS;
-  const step = clamp(ALL_STEPS_MS / spots.length, STEP_MS[0], STEP_MS[1]) + (presses - 1) * (AGAIN_MS + REST_MS * 0.6);
+  const step = every ?? clamp(ALL_STEPS_MS / spots.length, STEP_MS[0], STEP_MS[1]) + (presses - 1) * (AGAIN_MS + REST_MS * 0.6);
   // With many squares the paw brushes over them: the press is short, and most of the time it is on its way.
-  const down = spots.length > 1 ? (presses === 2 ? step * 0.72 : Math.min(held, step * 0.55)) : held;
-  const taps = spots.map(({ cell, x, y }, index): PawTap => ({ cell, x, y, at: t.reachEnd + index * step + pressMs / 2 }));
+  const drawsBack = presses === 2 || every !== undefined;
+  const down = spots.length > 1 ? (drawsBack ? step * 0.72 : Math.min(held, step * 0.55)) : held;
+  const taps = spots.map(({ cell, x, y }, index): PawTap => ({ cell, x, y, at: t.reachEnd + index * step + pressMs * (hold ? 0.65 : 0.5) }));
   const landed = taps.map((_, index) => t.reachEnd + index * step);
-  const leave = landed.at(-1)! + held + (t.leave[0] - t.press[1]) + (presses - 1) * REST_MS;
+  const leave = landed.at(-1)! + held + (t.leave[0] - t.press[1]) + (drawsBack ? REST_MS : 0);
   const duration = leave + (t.leave[1] - t.leave[0]);
 
   const thickness = clamp((board.right - board.left) * PAW_PER_BOARD * scale, 26 * scale, 84 * scale);
@@ -136,19 +145,14 @@ export function planHintPaw(options: HintPawOptions): HintPawPlan | null {
     if (index === landed.length - 1) return { index, share: 0 };
     return { index, share: ramp(local, landed[index]! + down, landed[index + 1]!) };
   };
-  const smooth = (share: number) => share * share * (3 - 2 * share);
-
-  const actor: SweepActor = {
-    kind: 'cat-arm',
-    start: 0,
-    duration,
-    length,
+  const actor = armOf({
+    side,
+    table,
+    y: first.y,
     thickness,
-    edge: { x: side === 'left' ? 0 : table.right - table.left, y: first.y - table.top },
-    heading: side === 'left' ? 0 : 180,
-    mirror: false,
-    refSpeed: 600,
-    halfWidth: (distance: number) => (distance >= length - thickness * 1.05 ? thickness * 0.46 : thickness * 0.33),
+    length,
+    duration,
+    coat,
     pose: (local: number) => {
       const inOut = easeOutCubic(ramp(local, 0, t.reachEnd)) * (1 - easeInCubic(ramp(local, leave, duration)));
       const { index, share } = between(local);
@@ -157,16 +161,16 @@ export function planHintPaw(options: HintPawOptions): HintPawPlan | null {
       const again = presses === 2 && since > AGAIN_MS ? since - AGAIN_MS : since;
       const span = Math.min(pressMs, spots.length > 1 && presses === 1 ? down : pressMs);
       const pressing = local > landed[0]! && again > 0 && again < span;
-      const back = presses === 2 ? smooth(ramp(since, held, held + 170)) * (1 - smooth(share)) * thickness * 1.05 : 0;
-      const press = pressing ? Math.sin(Math.PI * (again / span)) * thickness * 0.1 : 0;
+      const back = drawsBack ? smooth(ramp(since, held, held + 170)) * (1 - smooth(share)) * thickness * 1.05 : 0;
+      const weight = hold ? Math.min(ramp(again, 0, 90), 1 - ramp(again, span - 90, span)) : Math.sin(Math.PI * (again / span));
+      const press = pressing ? weight * thickness * 0.1 : 0;
       return {
         pivot: lerp(hidden, reach - back, inOut) + press - length,
         swing: tilt * (1 - inOut),
         contact: pressing,
       };
     },
-    svg: () => catArmSvg({ thickness, length, unit: thickness / 100 }, coat),
-  };
+  });
   return {
     clip: { left: table.left, top: table.top, right: table.right, bottom: table.bottom },
     side,
@@ -178,6 +182,105 @@ export function planHintPaw(options: HintPawOptions): HintPawPlan | null {
       { at: landed[index]!, down: y - first.y },
       { at: index === taps.length - 1 ? duration : landed[index]! + down, down: y - first.y },
     ]),
+  };
+}
+
+/** An arm that comes out at one side of the frame, on the row of `y`. */
+function armOf({ side, table, y, thickness, length, duration, coat, pose }: {
+  side: 'left' | 'right';
+  table: Box;
+  y: number;
+  thickness: number;
+  length: number;
+  duration: number;
+  coat: CatCoat;
+  pose: SweepActor['pose'];
+}): SweepActor {
+  return {
+    kind: 'cat-arm',
+    start: 0,
+    duration,
+    length,
+    thickness,
+    edge: { x: side === 'left' ? 0 : table.right - table.left, y: y - table.top },
+    heading: side === 'left' ? 0 : 180,
+    mirror: false,
+    refSpeed: 600,
+    halfWidth: (distance: number) => (distance >= length - thickness * 1.05 ? thickness * 0.46 : thickness * 0.33),
+    pose,
+    svg: () => catArmSvg({ thickness, length, unit: thickness / 100 }, coat),
+  };
+}
+
+/** A slide along a row, in ms: the way in, a touch, the slide itself, off the row, a pause there, and back to its start. */
+export const SLIDE_PAW = { reach: 420, touch: 120, slide: 1100, lift: 260, pause: 1100, back: 520, leave: 300 } as const;
+
+export interface SlidePawOptions extends Pick<HintPawOptions, 'board' | 'table' | 'scale' | 'coat'> {
+  /** The row, from the left to the right. The paw comes from the right, so that what it has slid over can be seen. */
+  cells: readonly Box[];
+  side: 'right';
+  /** How often it slides along the row. */
+  times: number;
+  /** It stays this long on the first square, in ms, before it slides; 0: it slides at once. */
+  hold: number;
+}
+
+/** Plans a paw that slides along a row, each time from the left to the right. `taps` has every square of the first slide, then of the next. */
+export function planSlidePaw({ cells, side, times, hold, board, table, scale, coat = CAT_COATS[0]! }: SlidePawOptions): HintPawPlan | null {
+  const t = SLIDE_PAW;
+  const spots = cells.map(({ left, right, top, bottom }) => ({ x: (left + right) / 2, y: (top + bottom) / 2 }));
+  const [first, last] = [spots[0], spots.at(-1)];
+  if (!first || !last || first.x < table.left || last.x > table.right || first.y < table.top || first.y > table.bottom) return null;
+
+  const thickness = clamp((board.right - board.left) * PAW_PER_BOARD * scale, 26 * scale, 84 * scale);
+  const reachTo = (x: number) => table.right - x + thickness * PAW_MIDDLE;
+  const [start, end] = [reachTo(first.x), reachTo(last.x)];
+  const beside = table.right - cells.at(-1)!.right - thickness * 0.12;
+  const hidden = -(thickness * 0.2 + 14);
+  const touch = hold || t.touch;
+  const each = touch + t.slide + t.lift + t.pause + t.back;
+  const landed = Array.from({ length: times }, (_, index) => t.reach + index * each);
+  const leave = landed.at(-1)! + touch + t.slide + t.lift + t.pause * 0.6;
+  const duration = leave + t.leave;
+
+  const taps = landed.flatMap((at, time) =>
+    spots.map(({ x, y }, index): PawTap => ({
+      cell: time * spots.length + index,
+      x,
+      y,
+      // The first as the board has it: at once, or while it is held. The others as the paw comes over their edge.
+      at: at + (index === 0 ? (hold ? hold * 0.65 : touch / 2) : touch + (t.slide * (index - 0.5)) / (spots.length - 1)),
+    })),
+  );
+  const actor = armOf({
+    side,
+    table,
+    y: first.y,
+    thickness,
+    length: Math.round(start + thickness * 0.9 + 40),
+    duration,
+    coat,
+    pose: (local) => {
+      const inOut = easeOutCubic(ramp(local, 0, t.reach)) * (1 - easeInCubic(ramp(local, leave, duration)));
+      const time = clamp(Math.floor((local - t.reach) / each), 0, times - 1);
+      const since = local - landed[time]!;
+      const slid = touch + t.slide;
+      let reach = lerp(start, end, ramp(since, touch, slid));
+      reach = lerp(reach, beside, smooth(ramp(since, slid + 60, slid + t.lift)));
+      if (time < times - 1) reach = lerp(reach, start, smooth(ramp(since, each - t.back, each)));
+      const contact = since > 0 && since < slid + 60;
+      const press = Math.min(ramp(since, 0, 90), 1 - ramp(since, slid, slid + 60)) * thickness * 0.1;
+      return { pivot: lerp(hidden, reach, inOut) + press - Math.round(start + thickness * 0.9 + 40), swing: 4 * (1 - inOut), contact };
+    },
+  });
+  return {
+    clip: { left: table.left, top: table.top, right: table.right, bottom: table.bottom },
+    side,
+    thickness,
+    taps,
+    duration,
+    actor,
+    rows: [{ at: duration, down: 0 }],
   };
 }
 

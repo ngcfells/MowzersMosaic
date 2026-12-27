@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CAT_COATS } from '../src/ui/cat-arm';
 import { HELPER_ARMS, helperCat, pickHelperCat } from '../src/ui/helper-cat';
-import { HINT_PAW_TIMELINE, PAUSE_MS, REST_MS, planHintPaw, playHintPaw, playPawPasses, type HintPawPlan, type PawPass } from '../src/ui/hint-paw';
+import { HINT_PAW_TIMELINE, PAUSE_MS, REST_MS, planHintPaw, planSlidePaw, playHintPaw, playPawPasses, type HintPawPlan, type PawPass } from '../src/ui/hint-paw';
 import { CAT_FACES } from '../src/ui/pets';
 import { sceneScale } from '../src/ui/scenes';
 import type { Box } from '../src/ui/sweep';
@@ -50,6 +50,51 @@ describe('hint paw', () => {
     expect(right.actor.heading).toBe(180);
     expect(right.actor.edge.x).toBe(DESKTOP.right - DESKTOP.left);
     expect(right.actor.edge.y).toBeCloseTo(right.taps[0]!.y - DESKTOP.top, 6);
+  });
+
+  it('shows something slowly: it touches the square, draws back so that it can be seen, and holds when asked', () => {
+    const { board, cell, scale } = layout(6, 10, 48, PHONE);
+    const square = cell(2, 4);
+    for (const hold of [undefined, 1000]) {
+      const every = 2500;
+      const plan = planHintPaw({ cells: [square, square, square], every, hold, side: 'right', board, table: PHONE, scale })!;
+      expect(plan.side).toBe('right');
+      const wanted = PHONE.right - plan.taps[0]!.x;
+      for (const [index, { at }] of plan.taps.entries()) {
+        const landed = HINT_PAW_TIMELINE.reachEnd + index * every;
+        expect(plan.actor.pose(at).contact).toBe(true);
+        expect(pawMiddle(plan, at)).toBeGreaterThan(wanted);
+        // The square answers while a holding paw is still down.
+        if (hold) expect(plan.actor.pose(landed + hold - 20).contact).toBe(true);
+        // Then the end of the paw is off the square.
+        const drawn = landed + (hold ?? 150) + 200;
+        expect(plan.actor.pose(drawn).contact).toBe(false);
+        expect(pawMiddle(plan, drawn) + plan.thickness * 0.5).toBeLessThan(wanted - 48 / 2);
+      }
+      expect(plan.taps[2]!.at - plan.taps[1]!.at).toBe(every);
+      expect(pawMiddle(plan, plan.duration)).toBeLessThan(0);
+    }
+  });
+
+  it('slides along a row from the left to the right, as often as asked, and leaves the row in sight between', () => {
+    const { board, cell, scale } = layout(6, 10, 48, PHONE);
+    const cells = [0, 1, 2, 3, 4].map((column) => cell(column, 4));
+    for (const hold of [0, 1000]) {
+      const plan = planSlidePaw({ cells, side: 'right', times: 3, hold, board, table: PHONE, scale })!;
+      expect(plan.taps.map(({ cell: nr }) => nr)).toEqual([...Array(15).keys()]);
+      for (const [index, { at, x }] of plan.taps.entries()) {
+        if (index > 0) expect(at).toBeGreaterThan(plan.taps[index - 1]!.at);
+        expect(plan.actor.pose(at).contact).toBe(true);
+        // On the square, or just over its edge.
+        expect(Math.abs(pawMiddle(plan, at) - (PHONE.right - x))).toBeLessThan(48 / 2 + plan.thickness * 0.1 + 1);
+      }
+      for (const time of [5, 10]) {
+        const seen = plan.taps[time - 1]!.at + 700;
+        expect(plan.actor.pose(seen).contact).toBe(false);
+        expect(pawMiddle(plan, seen) + plan.thickness * 0.5).toBeLessThan(PHONE.right - cells[4]!.right + 1);
+      }
+      expect(pawMiddle(plan, plan.duration)).toBeLessThan(0);
+    }
   });
 
   it('lands the middle of the paw on the middle of the square, and presses once', () => {

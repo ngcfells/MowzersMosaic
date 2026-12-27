@@ -142,6 +142,7 @@ import { hydrateIcons, setIcon } from './icons';
 import { fillQuietCats, pawStepsSvg } from './quiet-cats';
 import { checkFaceSvg, checkMood, type CheckMood } from './check-face';
 import { pickHelperCat } from './helper-cat';
+import { TOUCH_LONG_PRESS_MS } from './press';
 import { planHintPaw, playHintPaw, playPawPasses, type PawPass } from './hint-paw';
 import { NAP_IDLE_MS, NapWatch, planCatNap, playCatNap, type NapCat } from './cat-nap';
 import { hasSeenWelcome, markWelcomeSeen } from './welcome';
@@ -255,8 +256,6 @@ interface ActiveGeneration {
   timeout: number;
 }
 
-/** How long a press must last to count as a hold (clear) rather than a tap (fill). */
-const TOUCH_LONG_PRESS_MS = 380;
 /** From the end of the paw to the win, when a hint finishes the board. */
 const WIN_AFTER_PAW_MS = 500;
 /** Taps this soon after a win are the last ones on the board. */
@@ -1029,7 +1028,12 @@ export class MosaicApp {
     this.wireEvents();
     this.setupAudioUnlock();
     this.setupInstallPrompt();
-    new Tutorial((dialog) => this.openDialog(dialog, '#tutorial-title'));
+    new Tutorial({
+      open: (dialog) => this.openDialog(dialog, '#tutorial-title'),
+      coat: () => this.helper.arm,
+      still: () => this.reducedMotion(),
+      sound: (state) => this.playCellSound(state),
+    });
     // The tour starts from its own button in How to play.
     new Tour({
       beforeStart: () => {
