@@ -6,7 +6,7 @@
  * compares them, and holds the lessons against its solution.
  */
 import { CELL_CLEAR, CELL_FILLED, CELL_UNKNOWN, desiredStateForHold, desiredStateForTap, type CellState } from '../game/state';
-import { planHintPaw, planSlidePaw, playHintPaw } from './hint-paw';
+import { planHintPaw, planPathPaw, playHintPaw } from './hint-paw';
 import { sceneScale } from './scenes';
 import type { TutorialGame, TutorialPage } from './tutorial';
 import { FIRST_LINE_AT, LINE_EVERY, PAW_AFTER, PAW_AGAIN_AT, PAW_HOLDS, STATE_NAMES, TURN_AFTER, Timers, aboveTouch, checkMark, comicBurst, jumpTile, listenForStrokes, paintTile } from './tutorial-kit';
@@ -27,6 +27,23 @@ export function areaOf(clue: number): { squares: number[]; across: number } {
   const columns = [x - 1, x, x + 1].filter((column) => column >= 0 && column < WIDTH);
   const rows = [y - 1, y, y + 1].filter((row) => row >= 0 && row < HEIGHT);
   return { squares: rows.flatMap((row) => columns.map((column) => row * WIDTH + column)), across: columns.length };
+}
+
+/**
+ * The way of the paw over the tiles of an area that are still to be done (owner, 2026-12-27): one touch and one slide, around the
+ * outside like the hand of a clock, and into the middle last. The places are those of `areaOf`. It begins after a tile that is
+ * done already, so that nothing on the way is skipped.
+ */
+export function wayOver(count: number, across: number, isDone: (index: number) => boolean): number[] {
+  const down = count / across;
+  const outside: number[] = [];
+  for (let column = 0; column < across; column += 1) outside.push(column);
+  for (let row = 1; row < down; row += 1) outside.push(row * across + across - 1);
+  for (let column = across - 2; column >= 0; column -= 1) outside.push((down - 1) * across + column);
+  for (let row = down - 2; row > 0; row -= 1) outside.push(row * across);
+  const start = Math.max(0, outside.findIndex((index, place) => !isDone(index) && isDone(outside.at(place - 1)!)));
+  const middle = Array.from({ length: count }, (_, index) => index).filter((index) => !outside.includes(index));
+  return [...outside.slice(start), ...outside.slice(0, start), ...middle].filter((index) => !isDone(index));
 }
 
 export interface Lesson {
@@ -139,9 +156,6 @@ function readPage(look: BoardLook, ...lines: string[]): TutorialPage {
   };
 }
 
-/** From the first touch of a tap to the next one that the cat makes, in a slide that is over. */
-const PAW_LEAVES = 300;
-
 function lessonPage(lesson: Lesson, nr: number): TutorialPage {
   return {
     task: true,
@@ -217,7 +231,7 @@ class LessonPage {
   }
 
 
-  /** The paw goes along each row of the area over the tiles that are still to be done: with a tap, or with a hold where they become clear. */
+  /** The paw does all of the area in one motion: with a touch, or with a hold where the tiles become clear. */
   private sendCat(): void {
     const { across, game, layer, marks, squares, tiles } = this;
     const { after } = this.showing;
@@ -225,41 +239,36 @@ class LessonPage {
     const hold = state === CELL_CLEAR;
     const boxes = tiles.map((tile) => tile.getBoundingClientRect());
     const size = boxes[0]!;
+    const way = wayOver(squares.length, across, (index) => this.states[index] === state);
+    const cells = way.map((index) => boxes[index]!);
+    const slides = cells.length > 1;
     const paw = {
+      cells,
       board: { left: 0, top: 0, right: size.width * WIDTH, bottom: size.height * HEIGHT },
       table: this.sheet.parentElement!.getBoundingClientRect(),
       scale: sceneScale(WIDTH),
       coat: game.cat().arm,
       side: 'right' as const,
     };
-    let from = 0;
-    for (let row = 0; row < squares.length; row += across) {
-      const todo = squares.map((_, index) => index).slice(row, row + across).filter((index) => this.states[index] !== state);
-      if (!todo.length) continue;
-      const cells = todo.map((index) => boxes[index]!);
-      const slides = cells.length > 1;
-      const plan = slides ? planSlidePaw({ ...paw, cells, ways: [[0, cells.length - 1]], hold: hold ? PAW_HOLDS : 0 }) : planHintPaw({ ...paw, cells, every: 1200 });
-      const start = from;
-      if (plan && !game.still()) after(start, () => playHintPaw(layer, plan));
-      const times = todo.map((_, place) => plan?.taps.find(({ cell }) => cell === place)?.at ?? place * 160);
-      const [first, last] = [Math.min(...times), Math.max(...times)];
-      const down = Math.max(0, first - (hold ? PAW_HOLDS * 0.65 : 60));
-      after(start + down, () => {
-        const burst = comicBurst(marks, hold, slides, aboveTouch(cells[0]!, this.board.getBoundingClientRect()));
-        if (slides) after(PAW_HOLDS, () => burst.classList.add('is-sliding'));
-        after(last - down + 750, () => burst.classList.add('is-gone'));
-        after(last - down + 1150, () => burst.remove());
+    const plan = slides ? planPathPaw({ ...paw, hold: hold ? PAW_HOLDS : 0 }) : planHintPaw({ ...paw, every: 1200 });
+    if (plan && !game.still()) playHintPaw(layer, plan);
+    const times = way.map((_, place) => plan?.taps.find(({ cell }) => cell === place)?.at ?? place * 160);
+    const [first, last] = [Math.min(...times), Math.max(...times)];
+    const down = Math.max(0, first - (hold ? PAW_HOLDS * 0.65 : 60));
+    after(down, () => {
+      const burst = comicBurst(marks, hold, slides, aboveTouch(cells[0]!, this.board.getBoundingClientRect()));
+      if (slides) after(PAW_HOLDS, () => burst.classList.add('is-sliding'));
+      after(last - down + 750, () => burst.classList.add('is-gone'));
+      after(last - down + 1150, () => burst.remove());
+    });
+    for (const [place, index] of way.entries()) {
+      after(times[place]!, () => {
+        this.mark(index, state);
+        game.sound(state);
+        jumpTile(tiles[index]!);
       });
-      for (const [place, index] of todo.entries()) {
-        after(start + times[place]!, () => {
-          this.mark(index, state);
-          game.sound(state);
-          jumpTile(tiles[index]!);
-        });
-      }
-      from += (plan?.duration ?? 1400) - PAW_LEAVES;
     }
-    after(from + PAW_LEAVES + TURN_AFTER, () => {
+    after((plan?.duration ?? 1400) + TURN_AFTER, () => {
       this.reset();
       this.playersTurn = true;
       for (const tile of tiles) tile.setAttribute('aria-disabled', 'false');

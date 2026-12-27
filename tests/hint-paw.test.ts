@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CAT_COATS } from '../src/ui/cat-arm';
 import { HELPER_ARMS, helperCat, pickHelperCat } from '../src/ui/helper-cat';
-import { HINT_PAW_TIMELINE, PAUSE_MS, REST_MS, planHintPaw, planSlidePaw, playHintPaw, playPawPasses, type HintPawPlan, type PawPass } from '../src/ui/hint-paw';
+import { HINT_PAW_TIMELINE, PAUSE_MS, REST_MS, planHintPaw, planPathPaw, planSlidePaw, playHintPaw, playPawPasses, type HintPawPlan, type PawPass } from '../src/ui/hint-paw';
 import { CAT_FACES } from '../src/ui/pets';
 import { sceneScale } from '../src/ui/scenes';
 import type { Box } from '../src/ui/sweep';
@@ -94,6 +94,35 @@ describe('hint paw', () => {
         expect(plan.actor.pose(seen).contact).toBe(false);
         expect(pawMiddle(plan, seen) + plan.thickness * 0.5).toBeLessThan(PHONE.right - cells[4]!.right + 1);
       }
+      expect(pawMiddle(plan, plan.duration)).toBeLessThan(0);
+    }
+  });
+
+  it('slides over a block of squares in one motion, with one press, around the outside and into the middle', () => {
+    const { board, cell, scale } = layout(6, 10, 48, PHONE);
+    const cells = [[1, 3], [2, 3], [3, 3], [3, 4], [3, 5], [2, 5], [1, 5], [1, 4], [2, 4]].map(([column, row]) => cell(column!, row!));
+    for (const hold of [0, 1000]) {
+      const plan = planPathPaw({ cells, side: 'right', hold, board, table: PHONE, scale })!;
+      expect(plan.taps.map(({ cell: nr }) => nr)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+      const downAt = (time: number) => {
+        const next = plan.rows.findIndex(({ at }) => at >= time);
+        const [one, two] = [plan.rows[Math.max(0, next - 1)]!, plan.rows[next]!];
+        return two.at === one.at ? two.down : one.down + ((two.down - one.down) * (time - one.at)) / (two.at - one.at);
+      };
+      for (const { at, x, y } of plan.taps) {
+        expect(Math.abs(pawMiddle(plan, at) - (PHONE.right - x))).toBeLessThan(48 / 2 + plan.thickness * 0.1 + 6);
+        expect(Math.abs(downAt(Math.max(at, plan.rows[0]!.at)) - (y - plan.taps[0]!.y))).toBeLessThan(48 / 2 + 6);
+      }
+      // Never up between the first square and the last, and never a jump.
+      let presses = 0;
+      let last = false;
+      for (let time = 0; time <= plan.duration; time += 5) {
+        const { contact } = plan.actor.pose(time);
+        if (contact && !last) presses += 1;
+        if (contact && time > plan.rows[0]!.at + 5) expect(Math.hypot(pawMiddle(plan, time) - pawMiddle(plan, time - 5), downAt(time) - downAt(time - 5))).toBeLessThan(2.5);
+        last = contact;
+      }
+      expect(presses).toBe(1);
       expect(pawMiddle(plan, plan.duration)).toBeLessThan(0);
     }
   });

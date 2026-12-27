@@ -90,6 +90,8 @@ export interface HintPawPlan {
   actor: SweepActor;
   /** How far down from there it is, over time: it changes rows between taps. */
   rows: { at: number; down: number }[];
+  /** `rows` has every step of the way: it goes evenly from one to the next, not with a stop at each. */
+  even?: true;
 }
 
 /**
@@ -306,6 +308,77 @@ export function planSlidePaw({ cells, side, ways, hold, board, table, scale, coa
   };
 }
 
+/** A slide over a block of squares, in ms: from one square to the next, off the last one, and a pause there. */
+export const PATH_PAW = { step: 330, lift: 320, pause: 700 } as const;
+
+export interface PathPawOptions extends Omit<SlidePawOptions, 'ways'> {
+  /** In the order that the paw comes over them, each beside the one before. */
+  cells: readonly Box[];
+}
+
+/** Plans a paw that goes down once, on the first square, and slides over all of the others in one motion, up and down too, before it lifts. */
+export function planPathPaw({ cells, side, hold, board, table, scale, coat = CAT_COATS[0]! }: PathPawOptions): HintPawPlan | null {
+  const [t, own] = [SLIDE_PAW, PATH_PAW];
+  const spots = cells.map(({ left, right, top, bottom }) => ({ x: (left + right) / 2, y: (top + bottom) / 2 }));
+  if (!spots.length || spots.some(({ x, y }) => x < table.left || x > table.right || y < table.top || y > table.bottom)) return null;
+
+  const thickness = clamp((board.right - board.left) * PAW_PER_BOARD * scale, 26 * scale, 84 * scale);
+  const most = spots.length - 1;
+  const reachTo = (x: number) => table.right - x + thickness * PAW_MIDDLE;
+  const beside = table.right - Math.max(...cells.map(({ right }) => right)) - thickness * 0.12;
+  const hidden = -(thickness * 0.2 + 14);
+  const down = t.reach + (hold || t.touch);
+  const slid = down + most * own.step;
+  const lifted = slid + 60 + own.lift;
+  const leave = lifted + own.pause;
+  const duration = leave + t.leave;
+
+  /** Where the middle of the paw is on its way. It takes the corners round, as a hand does: the mean of a short piece of the way. */
+  const placeAt = (local: number) => {
+    const gone = clamp((local - down) / own.step, 0, most);
+    const near = [-0.3, -0.15, 0, 0.15, 0.3].map((off) => {
+      const place = clamp(gone + off, 0, most);
+      const from = Math.min(Math.floor(place), Math.max(0, most - 1));
+      const [one, two] = [spots[from]!, spots[Math.min(from + 1, most)]!];
+      return { x: lerp(one.x, two.x, place - from), y: lerp(one.y, two.y, place - from) };
+    });
+    const mean = (of: (spot: { x: number; y: number }) => number) => near.reduce((sum, spot) => sum + of(spot), 0) / near.length;
+    return { x: mean(({ x }) => x), y: mean(({ y }) => y) };
+  };
+
+  const first = spots[0]!;
+  const length = Math.round(reachTo(Math.min(...spots.map(({ x }) => x))) + thickness * 0.9 + 40);
+  const actor = armOf({
+    side,
+    table,
+    y: first.y,
+    thickness,
+    length,
+    duration,
+    coat,
+    pose: (local) => {
+      const inOut = easeOutCubic(ramp(local, 0, t.reach)) * (1 - easeInCubic(ramp(local, leave, duration)));
+      const reach = lerp(reachTo(local <= down ? first.x : placeAt(local).x), beside, smooth(ramp(local, slid + 60, lifted)));
+      const press = Math.min(ramp(local, t.reach, t.reach + 90), 1 - ramp(local, slid, slid + 60)) * thickness * 0.1;
+      return { pivot: lerp(hidden, reach, inOut) + press - length, swing: 4 * (1 - inOut), contact: local > t.reach && local < slid + 60 };
+    },
+  });
+  const rows = [{ at: down, down: 0 }];
+  for (let at = down + 30; at < slid; at += 30) rows.push({ at, down: placeAt(at).y - first.y });
+  rows.push({ at: slid, down: spots[most]!.y - first.y }, { at: duration, down: spots[most]!.y - first.y });
+  return {
+    clip: { left: table.left, top: table.top, right: table.right, bottom: table.bottom },
+    side,
+    thickness,
+    // The first as the board has it: at once, or while it is held. The others as the paw comes over their edge.
+    taps: spots.map(({ x, y }, cell) => ({ cell, x, y, at: cell ? down + (cell - 0.5) * own.step : t.reach + (hold ? hold * 0.65 : t.touch / 2) })),
+    duration,
+    actor,
+    rows,
+    even: true,
+  };
+}
+
 /**
  * Shows one pass on `layer` (a layer fixed over the whole screen that takes no pointer events). The paw takes itself away
  * when it has gone, whatever the player does meanwhile; the function returned takes it away at once.
@@ -325,7 +398,7 @@ export function playHintPaw(layer: HTMLElement, plan: HintPawPlan): () => void {
   layer.append(box);
   if (plan.rows.some(({ down }) => down !== 0) && typeof rows.animate === 'function') {
     rows.animate(
-      [{ at: 0, down: 0 }, ...plan.rows].map(({ at, down }) => ({ offset: clamp(at / plan.duration, 0, 1), transform: `translateY(${down.toFixed(1)}px)`, easing: 'ease-in-out' })),
+      [{ at: 0, down: 0 }, ...plan.rows].map(({ at, down }) => ({ offset: clamp(at / plan.duration, 0, 1), transform: `translateY(${down.toFixed(1)}px)`, easing: plan.even ? 'linear' : 'ease-in-out' })),
       { duration: plan.duration, fill: 'both' },
     );
   }

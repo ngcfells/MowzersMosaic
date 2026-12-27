@@ -98,19 +98,21 @@ test('the tutorial fills the screen, goes through its pages, and gives How to pl
   for (const button of [previous, again, next]) await expect(button).toBeHidden();
   await expectNoAxeViolations(page, 'tutorial, page 1');
   // It wakes and leaps off at our right, and nothing scrolls after it. A second press changes nothing.
-  await start.click();
-  const awake = tutorial.locator('.tutorial-cat-awake');
-  await expect(awake).toHaveCount(1);
-  await start.click();
-  await expect(awake).toHaveCount(1);
-  await expect(page.locator('#tutorial-step')).toHaveText('Page 1 of 10');
-  expect(await page.locator('#tutorial-stage').evaluate((stage) => {
-    const leaper = stage.querySelector('.tutorial-cat-awake')!;
-    const [leap] = leaper.getAnimations() as [Animation];
+  // All of it in one go: on a busy machine the next page is there before a second press of the mouse is.
+  const leap = await start.evaluate((button: HTMLElement) => {
+    button.focus();
+    button.click();
+    button.click();
+    const stage = document.querySelector('#tutorial-stage')!;
+    const cats = [...stage.querySelectorAll('.tutorial-cat-awake')];
+    const step = document.querySelector('#tutorial-step')!.textContent;
+    const [leap] = cats[0]!.getAnimations() as [Animation];
     leap.pause();
     leap.currentTime = Number(leap.effect!.getComputedTiming().endTime);
-    return leaper.getBoundingClientRect().left >= stage.getBoundingClientRect().right && stage.scrollLeft === 0;
-  })).toBe(true);
+    const gone = cats[0]!.getBoundingClientRect().left >= stage.getBoundingClientRect().right;
+    return { cats: cats.length, step, gone, scrolled: stage.scrollLeft };
+  });
+  expect(leap).toEqual({ cats: 1, step: 'Page 1 of 10', gone: true, scrolled: 0 });
   await expect(page.locator('#tutorial-step')).toHaveText('Page 2 of 10');
   await expect(next).toBeFocused();
   // All three are in one row at the bottom, side by side, on a narrow phone too.
@@ -634,6 +636,33 @@ for (const { at, clue, tiles: count, across, words, state, already } of [
     await pawComes();
   });
 }
+
+test('any mix of touches, slides and corrections does an area of the tutorial', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const tutorial = await tutorialPage(page, 6);
+  const tiles = tutorial.locator('.tutorial-board button');
+  const turn = tutorial.locator('.tutorial-turn');
+  await expect(turn).toContainText('Your Turn', { timeout: 20_000 });
+  // The middle first, then one by one, one of them wrong, and a slide up the right side.
+  for (const index of [4, 0, 7, 3, 1]) await tiles.nth(index).click();
+  await tiles.nth(6).press('x');
+  await expect(tiles.nth(6)).toHaveClass(/is-clear/);
+  const spots = await tiles.evaluateAll((all) => all.map((tile) => {
+    const { left, top, width, height } = tile.getBoundingClientRect();
+    return { x: left + width / 2, y: top + height / 2 };
+  }));
+  await page.mouse.move(spots[8]!.x, spots[8]!.y);
+  await page.mouse.down();
+  await page.mouse.move(spots[2]!.x, spots[2]!.y, { steps: 4 });
+  await page.mouse.up();
+  await expect(tutorial.locator('.tutorial-board button.is-filled')).toHaveCount(8);
+  await expect(turn).toContainText('Your Turn');
+  // As in the game: a touch takes the wrong mark off, and the next one fills.
+  await tiles.nth(6).click();
+  await tiles.nth(6).click();
+  await expect(tutorial.locator('.tutorial-board button.is-filled')).toHaveCount(9);
+  await expect(turn).toHaveText('Well done!');
+});
 
 test('the board and its words fit a small phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
