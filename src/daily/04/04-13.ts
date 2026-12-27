@@ -96,7 +96,7 @@ const day: DayScene = {
       const coat = catCoat(paint);
       const goal = x + side * size * 0.88;
       const from = side * (w * 0.5);
-      const young = p.prop(catSitSvg(paint, 'happy').replace(/<\/svg>$/, `${garland}</svg>`), goal, small * 0.78, small, p.floor - h * 0.05);
+      const young = p.prop(catSitSvg(paint, 'happy', 'up', {}).replace(/<\/svg>$/, `${garland}</svg>`), goal, small * 0.78, small, p.floor - h * 0.05);
       const steps = 8;
       const there = start + 1300;
       track(young, [[start, { x: from }], ...range(steps, (one): Key => [start + ((one + 1) / steps) * 1300, { x: from * (1 - (one + 1) / steps), y: one % 2 ? 0 : -h * 0.012 }]), [there + 150, { r: 0 }, SOFT], [there + 550, { r: -side * 15 }], [there + 850, {}, SOFT], [there + 1200, { r: 0 }]]);
@@ -105,6 +105,7 @@ const day: DayScene = {
       const pour = there + 1500;
       const off = pour + 1500;
       track(arm, [[there + 1200, { o: 0, y: small * 0.1 }], [there + 1300, { o: 1 }, OUT], [there + 1450, { y: 0 }], [off + 200, {}, SOFT], [off + 500, { o: 0, y: small * 0.1 }]]);
+      track(young.querySelector(side < 0 ? '.pet-paw' : '.pet-leg-left')!, [[there + 1290, { o: 1 }], [there + 1300, { o: 0 }], [off + 400, {}], [off + 500, { o: 1 }]]);
       const cup = arm.querySelector<SVGGElement>('.cup')!;
       cup.style.transformOrigin = '56px 4px';
       cup.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(42deg)' }], { delay: pour - 50, duration: 260, fill: 'both', easing: SOFT });

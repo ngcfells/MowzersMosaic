@@ -13,7 +13,7 @@ const WEAR = [
   '<path d="M8 11 C8 -5 42 -5 42 11 Z" fill="#f0c43a" stroke="#7a5a14" stroke-width="1.6"/><path d="M5 11 H45" stroke="#7a5a14" stroke-width="3" stroke-linecap="round"/><path d="M25 -1 V9" stroke="#7a5a14" stroke-width="2"/>',
   '<path d="M9 13 C4 -6 46 -6 41 13 C32 5 18 5 9 13 Z" fill="#e0506b" stroke="#7a1c34" stroke-width="1.6"/><circle cx="37" cy="1" r="5" fill="#f3a53a" stroke="#7a1c34" stroke-width="1.4"/><path d="M14 33 q11 7 22 0" fill="none" stroke="#ffd45c" stroke-width="3" stroke-dasharray="0.1 3.6" stroke-linecap="round"/>',
 ];
-const sitter = (index: number): string => catSitSvg([0, 3, 1, 5, 2][index]!, 'happy').replace(/<\/svg>$/, `${WEAR[index]}</svg>`);
+const sitter = (index: number): string => catSitSvg([0, 3, 1, 5, 2][index]!, 'happy', 'up', {}).replace(/<\/svg>$/, `${WEAR[index]}</svg>`);
 
 const day: DayScene = {
   reload: [5500, (b) => {
@@ -82,6 +82,8 @@ const day: DayScene = {
       arms.style.cssText = 'position:absolute;left:4%;top:-16%;width:92%;height:62%;z-index:-1';
       arms.innerHTML = `<svg viewBox="0 0 50 40" aria-hidden="true"><path d="M9 38 L6 4 M41 38 L44 4" stroke="#2c2a36" stroke-width="8" stroke-linecap="round"/><path d="M9 38 L6 4 M41 38 L44 4" stroke="${['#e8964a', '#2f2d33', '#b1b0ab', '#fbf6ee'][index]}" stroke-width="5" stroke-linecap="round"/></svg>`;
       cat.append(arms);
+      // The front legs are the arms now: four limbs, as before.
+      for (const leg of cat.querySelectorAll('.pet-paw, .pet-leg-left')) track(leg, [[under + 859, { o: 1 }], [under + 860, { o: 0 }]]);
       track(arms, [[under + 850, { sy: 0, o: 0 }], [under + 860, { o: 1 }, OUT], [under + 1100, { sy: 1 }]]);
       arms.style.transformOrigin = '50% 100%';
       p.say('hop', at);

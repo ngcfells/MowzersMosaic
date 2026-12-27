@@ -495,7 +495,7 @@ export interface SitPose {
  * bottom, haunches either side. Its right front leg (on our right) is the `pet-paw` group,
  * which swings up from the shoulder to swat sideways. `mood` is the face's: calm unless given;
  * `ears` 'flat' lays its ears back. With a `pose` the front legs can be left out, and each
- * hind paw is a `pet-foot` group that can step.
+ * hind paw is a `pet-foot` group that can step and its left front leg a `pet-leg-left` group.
  */
 export function catSitSvg(
   paint: number,
@@ -530,7 +530,7 @@ export function catSitSvg(
     `<path d="M14 30 C8 40 6 52 9 60 C12 63 38 63 41 60 C44 52 42 40 36 30 Z" fill="${coat.fur}" ${line}/>` +
     haunch(-1) +
     haunch(1) +
-    (front === 'both' || front === 'left' ? leg(20.5) : '') +
+    (front === 'both' || front === 'left' ? (pose ? `<g class="pet-leg-left">${leg(20.5)}</g>` : leg(20.5)) : '') +
     (front === 'both' || front === 'right' ? `<g class="pet-paw">${leg(29.5)}</g>` : '') +
     // The bib lies over the tops of the front legs.
     (coat.muzzle ? `<path d="M19 30.6 C17.6 37 20 45.4 25 50 C30 45.4 32.4 37 31 30.6 Z" fill="${coat.muzzle}"/>` : '') +

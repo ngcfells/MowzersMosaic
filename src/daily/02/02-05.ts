@@ -29,7 +29,7 @@ const day: DayScene = {
         const drip = cover(tile, `inset:auto 30% -${(20 + b.random() * 40).toFixed(0)}% 30%;height:50%;background:${BROWN};border-radius:0 0 50% 50%`);
         drip.style.transformOrigin = '50% 0';
         track(drip, [[at + 690, { sy: 0, o: 0 }], [at + 700, { o: 1 }], [at + 1200, { sy: 1 }]]);
-        const nudge = (way > 0 ? tile.col : b.cols - tile.col) * 6;
+        const nudge = ((way > 0 ? tile.col : b.cols - tile.col) / b.cols) * 66;
         track(tile.el, [[at + 90 + nudge, {}], [at + 130 + nudge, { x: way * 3 }], [at + 190 + nudge, { x: 0 }], ...ride]);
       }
       const long = width * 1.7;

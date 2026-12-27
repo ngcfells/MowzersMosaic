@@ -7,6 +7,7 @@ import galungan from './galungan';
 import holi from './holi';
 import lanternFestival from './lantern-festival';
 import mardiGras from './mardi-gras';
+import passover from './passover';
 import presidentsDay from './presidents-day';
 import ramadan from './ramadan';
 import saveTheFloridaPanther from './save-the-florida-panther';
@@ -19,6 +20,7 @@ const days: DailyPiece = {
   holi,
   'lantern-festival': lanternFestival,
   'mardi-gras': mardiGras,
+  passover,
   'presidents-day': presidentsDay,
   ramadan,
   'save-the-florida-panther': saveTheFloridaPanther,

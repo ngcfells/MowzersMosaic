@@ -79,7 +79,7 @@ const day: DayScene = {
       const coat = catCoat(paint);
       const x = mid + side * (wide / 2 + size * 0.26);
       const arm = `<path d="M${side < 0 ? 36 : 14} 40 L${side < 0 ? 52 : -2} 44" stroke="${coat.line}" stroke-width="9" stroke-linecap="round"/><path d="M${side < 0 ? 36 : 14} 40 L${side < 0 ? 52 : -2} 44" stroke="${coat.fur}" stroke-width="5.600" stroke-linecap="round"/>`;
-      const kitten = p.prop(catSitSvg(paint, 'calm', 'flat').replace(/<\/svg>$/, `${arm}</svg>`), x, size * 0.78, size, foot);
+      const kitten = p.prop(catSitSvg(paint, 'calm', 'flat', { front: side < 0 ? 'left' : 'right' }).replace(/<\/svg>$/, `${arm}</svg>`), x, size * 0.78, size, foot);
       const flung = side * w * (phone ? 0.03 : 0.08);
       track(kitten, [[200, { x: side * w * 0.5 }, OUT], [grab, { x: 0 }], ...tugs.map((at, one): Key => [at + 160, { x: (one % 2 ? 1 : -1) * w * 0.035, r: side * (8 + ((one % 2 ? 1 : -1) === side ? 9 : -4)) }, SOFT]), [tear - 60, { x: side * w * 0.015, r: side * 20 }], [tear, {}, OUT], [tear + 260, { x: flung, r: side * 80, y: 0 }], [tear + 700, {}, SOFT], [tear + 1000, { r: 0 }], [tear + 1010, { o: 1 }], [tear + 1020, { o: 0 }]]);
       // They look at the halves, and at each other.
