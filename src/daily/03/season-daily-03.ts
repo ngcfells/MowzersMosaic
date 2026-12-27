@@ -20,6 +20,17 @@ import d17 from './03-17';
 import d18 from './03-18';
 import d19 from './03-19';
 import d20 from './03-20';
+import d21 from './03-21';
+import d22 from './03-22';
+import d23 from './03-23';
+import d24 from './03-24';
+import d25 from './03-25';
+import d26 from './03-26';
+import d27 from './03-27';
+import d28 from './03-28';
+import d29 from './03-29';
+import d30 from './03-30';
+import d31 from './03-31';
 
 const days: DailyPiece = {
   '03-01': d01,
@@ -42,5 +53,16 @@ const days: DailyPiece = {
   '03-18': d18,
   '03-19': d19,
   '03-20': d20,
+  '03-21': d21,
+  '03-22': d22,
+  '03-23': d23,
+  '03-24': d24,
+  '03-25': d25,
+  '03-26': d26,
+  '03-27': d27,
+  '03-28': d28,
+  '03-29': d29,
+  '03-30': d30,
+  '03-31': d31,
 };
 export default days;

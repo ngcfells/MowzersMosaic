@@ -1,12 +1,12 @@
 # Mowzer’s Mosaic: handoff (2026-12-22, latest: twelve pictures a pack, pack-done question, cats everywhere, faster browser tests, benchmark 4, random hints, scenes sized to the squares, packs done, no Logic score)
 
-## Latest on 2026-12-26, evening: daily specials, to March 10 (owner: "approved and do it")
+## Latest on 2026-12-26, evening: daily specials, to March 31 (owner: "approved and do it")
 
 - **Every Daily Puzzle gets its own new-puzzle and win animation for what its day is, and the day is named** on a card over the board and on the
   win sheet. Only dailies have them. Design: `docs/superpowers/specs/2026-12-26-daily-specials-design.md`; plan beside it in `plans`.
-- **Drawn so far: December 27 to March 10, and Galungan, Lunar New Year, Ramadan, Mardi Gras, Presidents’ Day, the Lantern Festival and Eid al-Fitr.** All 366 dates and 29 moving days have a name, a sentence and two stories in `docs/daily/*.txt`. A date
-  that is not drawn yet has its name and the usual animations. **Go on in calendar order, from March 11**, always well ahead of the date;
-  the next that move are Save the Florida Panther Day (March 20, 2027), Holi (March 22) and Easter (March 28); stories in `docs/daily/5-moving.txt`.
+- **Drawn so far: December 27 to March 31, and Galungan, Lunar New Year, Ramadan, Mardi Gras, Presidents’ Day, the Lantern Festival, Eid al-Fitr, Save the Florida Panther Day, Holi and Easter.** All 366 dates and 29 moving days have a name, a sentence and two stories in `docs/daily/*.txt`. A date
+  that is not drawn yet has its name and the usual animations. **Go on in calendar order, from April 1**, always well ahead of the date;
+  the next that moves is Passover (April 22, 2027); stories in `docs/daily/5-moving.txt`.
   April needs its line in `LOADERS`. A key time in `track` must never be earlier than the one before it, or the whole scene does not play.
 - **A new day:** write `src/daily/<mm>/<mm-dd>.ts` (a `DayScene`: `reload`, `win`, `show`) from its two stories, then run
   `node scripts/daily-pieces.mjs`: it writes the lists (`season-daily-<mm>.ts`) anew. A new month needs its line in `LOADERS` (`src/daily/load.ts`). Moving days go in `src/daily/moving/`.
@@ -14,8 +14,8 @@
 - **The parts box** is `src/daily/season-kit-daily.ts`: `track` moves anything through poses, `Board` has the tiles as pieces, `Page` is the win.
   Drawings and movements are shared, a story never is. One `track` per element. What waits for its turn off to the side is seen on a wide page:
   start it with `o: 0`. Tiles and props are on layer 3, later ones over earlier ones: a `zIndex` below 3 puts a prop behind the tiles. What hides a tile's own square is a `cover(tile, css, html)`. A line that draws itself (`pathLength`) must not also be `non-scaling-stroke`: it breaks on a wide page. A drawing stretched over the page
-  (`preserveAspectRatio="none"`) needs more waves or bumps on a wide page than on a phone. `wildFace` draws the wild cats. An arm must reach past the page's edge (`reach` takes a length).
-- **To look at new days before a release:** build, then `node scripts/daily-shots.mjs 03-11 2027-03-22` (a day that moves needs its year). It serves
+  (`preserveAspectRatio="none"`) needs more waves or bumps on a wide page than on a phone. `wildFace` draws the wild cats, `wildSide` one that walks. A copy of a tile (`cloneNode`) needs `position: absolute` on its squares. An arm must reach past the page's edge (`reach` takes a length).
+- **To look at new days before a release:** build, then `node scripts/daily-shots.mjs 04-01 2028-03-11` (a day that moves needs its year). It serves
   `dist/` itself and puts contact sheets, phone and wide, and every frame in `shots/daily/` (not in git). It ends with an error if a scene does not play.
 - **To look at a day in the game:** Developer View, press the icon, and type a date such as `1/7` in the field of the animation bar. That is the date's own day; with the
   year (`2027-1-13`) it is what that very date has, which is how to see a day that moves.
