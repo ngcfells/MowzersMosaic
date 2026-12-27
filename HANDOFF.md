@@ -8,7 +8,7 @@
 - **Festivus is a holiday of no season** (`src/seasons/ramadan/festivus.ts`, `festivus-pack.ts` with eight pictures), with other animations than its daily:
   tour #424 `mind-the-pole`, #425 `warm-up`, #426 `feat-of-strength`, #427 `under-the-sea`. No name, quote or music of any show, and no music track of its own.
 - **All stories were read side by side for repeats.** Two were too close to another day and have new ones: the new puzzle of 02-23 and the win of 05-15.
-- **The browser test of the shooting stars (`a11y.spec.ts`) now waits for them:** it counted once, too early, and failed now and then.
+- **The browser test of the shooting stars (`a11y.spec.ts`) now waits for them:** it counted once, too early, and failed now and then. The same for the long hint in `features.spec.ts`.
 - **To look at stops of the animation tour:** build, then `node shots/stops.mjs 424 425` (the script is on this machine only, `shots/` is not in git).
 - The browser tests quicken every timer under 15 s (`tests/fixtures.ts`): the grumpy crab can last just over 10 s, and with the old limit of 10 s
   one test failed now and then. A key time in `track` must never be earlier than the one before it, or the whole scene does not play.

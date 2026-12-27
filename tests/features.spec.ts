@@ -800,8 +800,8 @@ test('a long hint takes no more than half of the room, and scrolls', { tag: ['@p
   expect(long.bar).toBe(true);
   expect(long.hint).toBeLessThanOrEqual(long.board);
   await page.locator('#hint-copy').evaluate((copy) => copy.scrollTo(0, 9999));
-  await page.waitForTimeout(100);
-  expect((await measure()).more).toBe(false);
+  // The scroll event comes with the next frame, which a busy machine draws late.
+  await expect.poll(async () => (await measure()).more).toBe(false);
 });
 
 test('a hint keeps its square above the explanation', async ({ page }) => {
