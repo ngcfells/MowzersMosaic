@@ -4,7 +4,7 @@ import {
   CELL_CLEAR,
   CELL_FILLED,
   CELL_UNKNOWN,
-  GameState,
+  GameState, desiredStateForTap,
 } from '../src/game/state';
 import type { Puzzle } from '../src/game/types';
 
@@ -20,9 +20,9 @@ describe('game state', () => {
   it('cycles cells and supports undo and redo', () => {
     const state = new GameState(puzzle);
     expect(state.cellAt(0)).toBe(CELL_UNKNOWN);
-    expect(state.tap(0, 'cycle')).toBe(true);
+    expect(state.setCell(0, desiredStateForTap(state.cellAt(0)))).toBe(true);
     expect(state.cellAt(0)).toBe(CELL_FILLED);
-    expect(state.tap(0, 'cycle')).toBe(true);
+    expect(state.setCell(0, desiredStateForTap(state.cellAt(0)))).toBe(true);
     expect(state.cellAt(0)).toBe(CELL_CLEAR);
     expect(state.undo()).not.toBeNull();
     expect(state.cellAt(0)).toBe(CELL_FILLED);

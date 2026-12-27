@@ -69,7 +69,6 @@ import {
   type BookmarkPosition,
   type CellState,
   type Move,
-  type TapAction,
 } from '../game/state';
 import {
   addScore,
@@ -121,6 +120,7 @@ import { boardGameFits } from './board-games';
 import { type SceneKind, isSceneKind, planScene } from './scene-list';
 import { byId } from './dom';
 import { Tour } from './tour';
+import { Tutorial } from './tutorial';
 import { BoardZoom } from './board-zoom';
 import { ThemeEditor } from './theme-editor';
 import { rememberBottomRoom } from './bottom-room';
@@ -313,13 +313,8 @@ const BOOKMARK_HOLD_MS = 550;
 /** The second half of a double-click must not close the dialog the first half opened. */
 const DIALOG_SETTLE_MS = 500;
 
-const TAP_ACTION_NAMES: Record<TapAction, string> = {
-  natural: 'tap fills, hold clears',
-  cycle: 'cycle',
-  fill: 'fill',
-  clear: 'clear',
-  erase: 'erase',
-};
+/** A computer: its main pointer is a mouse or a trackpad. A phone with a pen is none, and a laptop with a touch screen is one. */
+const COMPUTER_SCREEN = '(hover: hover) and (pointer: fine)';
 const BOARD_DRAG_TOLERANCE = 7;
 const BOARD_TAP_SUPPRESS_MS = 450;
 // A quick fix or undo of a wrong mark does not count as a mistake in the run's stats.
@@ -780,7 +775,6 @@ export class MosaicApp {
   private readonly retryGenerationButton = byId<HTMLButtonElement>('retry-generation');
 
   private readonly settingsDialog = byId<HTMLDialogElement>('settings-dialog');
-  private readonly tapSelect = byId<HTMLSelectElement>('tap-action');
   private readonly clueFeedbackSelect = byId<HTMLSelectElement>('clue-feedback');
   private readonly patternToggle = byId<HTMLInputElement>('pattern-toggle');
   private readonly tileMarksToggle = byId<HTMLInputElement>('tile-marks-toggle');
@@ -1035,6 +1029,7 @@ export class MosaicApp {
     this.wireEvents();
     this.setupAudioUnlock();
     this.setupInstallPrompt();
+    new Tutorial((dialog) => this.openDialog(dialog, '#tutorial-title'));
     // The tour starts from its own button in How to play.
     new Tour({
       beforeStart: () => {
@@ -1462,9 +1457,15 @@ export class MosaicApp {
     this.scoresButton.addEventListener('click', () => this.openScores());
     this.statsButton.addEventListener('click', () => this.openStats());
     this.boardInfoButton.addEventListener('click', () => this.openBoardInfo());
-    // A phone has no mouse and no keys: the help for them starts folded there, and a tap opens it.
-    const byFinger = window.matchMedia('(pointer: coarse)').matches;
-    for (const id of ['help-mouse', 'help-keyboard']) byId<HTMLDetailsElement>(id).open = !byFinger;
+    // A phone has no mouse and no keys: Settings leaves out what is for them, and the help for them starts folded there.
+    const computer = window.matchMedia(COMPUTER_SCREEN);
+    const showComputer = () => {
+      byId('settings-computer').hidden = !computer.matches;
+    };
+    showComputer();
+    // A tablet can be given a mouse, or lose it, while the game is open.
+    computer.addEventListener('change', showComputer);
+    for (const id of ['help-mouse', 'help-keyboard']) byId<HTMLDetailsElement>(id).open = computer.matches;
     byId('help-button').addEventListener('click', () =>
       this.openDialog(this.helpDialog, '#help-title'),
     );
@@ -1561,9 +1562,6 @@ export class MosaicApp {
       if (button?.dataset.preset) this.applyPreset(button.dataset.preset);
     });
 
-    this.tapSelect.addEventListener('change', () => {
-      this.setTapAction(this.tapSelect.value as TapAction);
-    });
     this.bookmarkIconSelect.addEventListener('change', () => {
       const choice = this.bookmarkIconSelect.value as BookmarkIcon;
       this.settings.bookmarkIcon =
@@ -1964,7 +1962,6 @@ export class MosaicApp {
   }
 
   private syncSettingsControls(): void {
-    this.tapSelect.value = this.settings.tapAction;
     this.bookmarkIconSelect.value = this.settings.bookmarkIcon;
     this.galleryLimitSelect.value = String(this.settings.galleryLimit);
     this.updateBookmarkIcon();
@@ -1980,7 +1977,6 @@ export class MosaicApp {
     this.soundVolumeOutput.value = `${this.soundVolume.value}%`;
     this.motionToggle.checked = this.settings.reduceMotion;
     this.updateSoundIcon();
-    this.syncToolbar();
     this.syncPresetStrip();
     this.applyGameClasses();
     this.applyZoomControlsPreference();
@@ -2395,18 +2391,6 @@ export class MosaicApp {
     document.documentElement.classList.toggle('tile-marks', this.settings.tileMarks);
     document.documentElement.classList.toggle('clue-fade', this.settings.clueFeedback === 'fade');
     applyMotionPreference(this.settings);
-  }
-
-  private syncToolbar(): void {
-    this.tapSelect.value = this.settings.tapAction;
-
-  }
-
-  private setTapAction(action: TapAction): void {
-    this.settings.tapAction = action;
-    saveSettings(this.settings);
-    this.syncToolbar();
-    this.announce(`Tap action: ${TAP_ACTION_NAMES[action]}.`);
   }
 
   private applyThemePreference(): void {
@@ -4322,9 +4306,7 @@ export class MosaicApp {
 
     const current = game.cellAt(pending.index);
     const target =
-      kind === 'hold'
-        ? desiredStateForHold(current, this.settings.tapAction)
-        : desiredStateForTap(current, this.settings.tapAction);
+      kind === 'hold' ? desiredStateForHold(current) : desiredStateForTap(current);
     // A short buzz tells a touch player the hold registered.
     if (kind === 'hold' && pending.pointerType !== 'mouse') navigator.vibrate?.(12);
     game.beginBatch();
@@ -4483,7 +4465,7 @@ export class MosaicApp {
   private tapCell(index: number): void {
     const game = this.game;
     if (!game || this.locked) return;
-    const next = desiredStateForTap(game.cellAt(index), this.settings.tapAction);
+    const next = desiredStateForTap(game.cellAt(index));
     this.applyCell(index, next);
   }
 
@@ -5433,7 +5415,7 @@ export class MosaicApp {
     }
   }
 
-  private applySelectionAction(action: TapAction): void {
+  private markSelection(next: CellState): void {
     const game = this.game;
     if (!game || this.locked) return;
     const indices =
@@ -5441,22 +5423,19 @@ export class MosaicApp {
     game.beginBatch();
     let changed = 0;
     let last = this.activeIndex;
-    let lastState: CellState = CELL_UNKNOWN;
     for (const index of indices) {
       const before = game.cellAt(index);
-      const next = desiredStateForTap(before, action);
       if (next === before) continue;
       if (game.setCell(index, next)) {
         this.recordPlayerMove(index, before, next);
         changed += 1;
         last = index;
-        lastState = next;
       }
     }
     if (!game.endBatch() || changed === 0) return;
     this.ensureSolveTimerStarted();
     this.setActiveIndex(last);
-    this.playCellSound(lastState);
+    this.playCellSound(next);
     this.renderAffectedMany(indices);
     this.clearSelection();
     this.clearMistakeMark();
@@ -7057,31 +7036,28 @@ export class MosaicApp {
       return;
     }
 
-    // Each mark key: its result for one square, or its action for a selected block.
+    // Each mark key: its result for one square, and for a selected block.
     let mark: CellState | null = null;
-    let blockAction: TapAction | null = null;
+    let blockMark: CellState | null = null;
     const current = this.game.cellAt(index);
     if (event.key === 'Enter' || event.key === ' ') {
-      mark = desiredStateForTap(current, this.settings.tapAction);
-      blockAction = this.settings.tapAction === 'natural' ? 'fill' : this.settings.tapAction;
+      mark = desiredStateForTap(current);
+      blockMark = CELL_FILLED;
     } else if (key === 'x') {
-      mark = desiredStateForHold(current, this.settings.tapAction);
-      blockAction = 'clear';
+      mark = desiredStateForHold(current);
+      blockMark = CELL_CLEAR;
     } else if (key === 'f') {
-      mark = CELL_FILLED;
-      blockAction = 'fill';
+      mark = blockMark = CELL_FILLED;
     } else if (key === 'c') {
-      mark = CELL_CLEAR;
-      blockAction = 'clear';
+      mark = blockMark = CELL_CLEAR;
     } else if (event.key === 'Backspace' || event.key === 'Delete') {
-      mark = CELL_UNKNOWN;
-      blockAction = 'erase';
+      mark = blockMark = CELL_UNKNOWN;
     }
-    if (mark === null || blockAction === null) return;
+    if (mark === null || blockMark === null) return;
     event.preventDefault();
     if (event.repeat) return;
     if (this.selection.size > 0) {
-      this.applySelectionAction(blockAction);
+      this.markSelection(blockMark);
       return;
     }
     // Hold the key and press arrows to paint the same mark, as one undo step.

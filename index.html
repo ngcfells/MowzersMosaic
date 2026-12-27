@@ -388,21 +388,6 @@
             </button>
           </div>
 
-          <div class="field">
-            <label for="tap-action">Tap action</label>
-            <select id="tap-action" aria-describedby="tap-action-help">
-              <option value="natural">Tap fills, press and hold clears</option>
-              <option value="cycle">Cycle: unknown, filled, clear</option>
-              <option value="fill">Fill squares</option>
-              <option value="clear">Clear squares</option>
-              <option value="erase">Erase marks</option>
-            </select>
-            <p id="tap-action-help" class="field-help">
-              Drag from a square to give the next squares the same mark. With a mouse, the
-              left button fills and the right button clears.
-            </p>
-          </div>
-
           <label class="switch-row" for="high-scores-toggle">
             <span class="switch-copy">
               <span class="switch-title">High scores</span>
@@ -524,16 +509,6 @@
             </p>
           </div>
 
-          <label class="switch-row" for="keyboard-select-toggle">
-            <span class="switch-copy">
-              <span class="switch-title">Keyboard block select</span>
-              <span class="switch-help">
-                Let Shift and the arrow keys select a block of squares.
-              </span>
-            </span>
-            <input id="keyboard-select-toggle" type="checkbox" role="switch" />
-          </label>
-
           <label class="switch-row" for="background-puzzle-toggle">
             <span class="switch-copy">
               <span class="switch-title">Prepare the next puzzle</span>
@@ -542,6 +517,25 @@
               </span>
             </span>
             <input id="background-puzzle-toggle" type="checkbox" role="switch" />
+          </label>
+        </details>
+
+        <!-- Everything that needs a mouse or keys goes here: it shows on a computer only (computerScreen in app.ts). -->
+        <details id="settings-computer" class="settings-section" aria-labelledby="settings-computer-title" hidden>
+          <summary><h3 id="settings-computer-title">Computer</h3></summary>
+          <p class="section-copy">
+            With a mouse, the left button fills and the right button clears. Hold either and drag to give the next
+            squares the same mark. All the keys are in How to play.
+          </p>
+
+          <label class="switch-row" for="keyboard-select-toggle">
+            <span class="switch-copy">
+              <span class="switch-title">Keyboard block select</span>
+              <span class="switch-help">
+                Let Shift and the arrow keys select a block of squares.
+              </span>
+            </span>
+            <input id="keyboard-select-toggle" type="checkbox" role="switch" />
           </label>
         </details>
 
@@ -1188,6 +1182,7 @@
         aria-label="How to play details"
         tabindex="0"
       >
+        <button id="tutorial-button" class="button primary help-tutorial" type="button" aria-haspopup="dialog">Quick Interactive Tutorial</button>
         <p id="help-description" class="help-promise">
           <strong>You’ll never be forced to guess.</strong> If you seem stuck between two choices, the
           answer is on the board somewhere. Every board is crafted with care to be solvable by pure
@@ -1250,8 +1245,7 @@
             One finger marks squares: tap to fill (tap again for clear, then unknown), press and hold to clear (hold again for filled, then unknown), and slide on to
             give the next squares the same mark. Two fingers move the board: spread or pinch
             to zoom, and slide both fingers to move around a zoomed-in board. <strong>Zoom buttons</strong>, under
-            Accessibility in Settings, add buttons for it. <strong>Tap action</strong> in
-            Settings changes what a tap does.
+            Accessibility in Settings, add buttons for it.
           </p>
         </section>
         <details id="help-mouse" class="help-fold" open>
@@ -1357,11 +1351,10 @@
         <section>
           <h3>Make it comfortable</h3>
           <p>
-            <strong>Play</strong> in Settings has the tap action, high scores, hints, mistake help,
+            <strong>Play</strong> in Settings has high scores, hints, mistake help,
             <strong>Keep screen on</strong> (on by default), <strong>Pause the timer</strong>, the bookmark icon, the
-            win effect, the new puzzle animation, <strong>Keyboard block select</strong> and
-            <strong>Prepare the next puzzle</strong>, which builds the
-            next board while you play. <strong>Extras</strong> turns the stats page,
+            win effect, the new puzzle animation and <strong>Prepare the next puzzle</strong>, which builds the
+            next board while you play. On a computer, <strong>Computer</strong> has <strong>Keyboard block select</strong>. <strong>Extras</strong> turns the stats page,
             sharing and saving finished mosaics on or off, and sets how many mosaics to keep. <strong>Accessibility</strong> has text size, pattern
             fills, tile marks, <strong>Describe animations</strong>, clue feedback and Reduce Motion/Animations.
           </p>
@@ -1423,6 +1416,24 @@
       <div class="dialog-actions">
         <button id="help-credits-button" class="button secondary" type="button">Credits</button>
         <button class="button primary" type="button" data-close="help-dialog">Let’s play</button>
+      </div>
+    </dialog>
+
+    <dialog id="tutorial-dialog" class="dialog tutorial-dialog" aria-labelledby="tutorial-title" aria-describedby="tutorial-step">
+      <div class="dialog-head">
+        <div>
+          <h2 id="tutorial-title">Quick Interactive Tutorial</h2>
+          <p id="tutorial-step" class="dialog-subtitle" role="status">Page 1 of 5</p>
+        </div>
+        <button class="icon-button close-button" type="button" data-close="tutorial-dialog" aria-label="Exit the tutorial">
+          <span class="icon-slot" data-icon="close"></span>
+        </button>
+      </div>
+      <div id="tutorial-stage" class="dialog-body tutorial-stage" role="region" aria-label="Tutorial page" tabindex="0"></div>
+      <div class="dialog-actions tutorial-actions">
+        <button id="tutorial-previous" class="button secondary" type="button">Previous</button>
+        <button id="tutorial-again" class="button secondary" type="button">Show me again</button>
+        <button id="tutorial-next" class="button primary" type="button">Next</button>
       </div>
     </dialog>
 

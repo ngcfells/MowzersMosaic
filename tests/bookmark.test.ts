@@ -27,26 +27,19 @@ function puzzle(width = 5, height = 5): Puzzle {
 
 describe('tap fills, hold clears', () => {
   it('a tap fills, a tap on filled clears, a tap on clear goes back to unknown', () => {
-    expect(desiredStateForTap(CELL_UNKNOWN, 'natural')).toBe(CELL_FILLED);
-    expect(desiredStateForTap(CELL_FILLED, 'natural')).toBe(CELL_CLEAR);
-    expect(desiredStateForTap(CELL_CLEAR, 'natural')).toBe(CELL_UNKNOWN);
+    expect(desiredStateForTap(CELL_UNKNOWN)).toBe(CELL_FILLED);
+    expect(desiredStateForTap(CELL_FILLED)).toBe(CELL_CLEAR);
+    expect(desiredStateForTap(CELL_CLEAR)).toBe(CELL_UNKNOWN);
   });
 
   it('a hold steps the other way: unknown to clear, clear to filled, filled to unknown', () => {
-    expect(desiredStateForHold(CELL_UNKNOWN, 'natural')).toBe(CELL_CLEAR);
-    expect(desiredStateForHold(CELL_CLEAR, 'natural')).toBe(CELL_FILLED);
-    expect(desiredStateForHold(CELL_FILLED, 'natural')).toBe(CELL_UNKNOWN);
+    expect(desiredStateForHold(CELL_UNKNOWN)).toBe(CELL_CLEAR);
+    expect(desiredStateForHold(CELL_CLEAR)).toBe(CELL_FILLED);
+    expect(desiredStateForHold(CELL_FILLED)).toBe(CELL_UNKNOWN);
   });
 
-  it('other tap actions treat a hold like a tap', () => {
-    expect(desiredStateForHold(CELL_UNKNOWN, 'fill')).toBe(CELL_FILLED);
-    expect(desiredStateForHold(CELL_UNKNOWN, 'cycle')).toBe(CELL_FILLED);
-  });
-
-  it('keeps the chosen tap action, and starts on tap fills, hold clears', () => {
-    expect(sanitizeSettings({}).tapAction).toBe('natural');
-    expect(sanitizeSettings({ tapAction: 'fill' }).tapAction).toBe('fill');
-    expect(sanitizeSettings({ tapAction: 'cycle' }).tapAction).toBe('cycle');
+  it('is the only way: a tap action chosen before the setting went is dropped', () => {
+    expect(sanitizeSettings({ tapAction: 'erase' })).not.toHaveProperty('tapAction');
   });
 });
 

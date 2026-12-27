@@ -1203,6 +1203,10 @@ dialog[open] {
   line-height: 1.4;
 }
 
+.help-tutorial {
+  align-self: flex-start;
+}
+
 .dialog-subtitle {
   margin: 4px 0 0;
   color: var(--ink-soft);
@@ -4190,5 +4194,48 @@ html .board .cell.paw-waits.paw-waits .cell-clue {
 
   .tour-actions .button {
     padding: 0 10px;
+  }
+}
+
+/* The tutorial takes the whole screen; what is behind it is not seen. */
+dialog.tutorial-dialog {
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: var(--safe-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  border: 0;
+  border-radius: 0;
+}
+
+.tutorial-dialog .dialog-subtitle {
+  display: block;
+}
+
+.tutorial-stage {
+  align-items: center;
+  justify-content: safe center;
+}
+
+.tutorial-empty {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+/* Back at our left, on at our right, once more between them. */
+.tutorial-dialog .tutorial-actions {
+  justify-content: space-between;
+}
+
+@media (max-width: 430px) {
+  .tutorial-dialog .tutorial-actions {
+    gap: 6px;
+  }
+
+  .tutorial-actions .button {
+    padding: 0 8px;
+    font-size: 0.95rem;
   }
 }

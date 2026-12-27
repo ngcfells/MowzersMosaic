@@ -55,7 +55,7 @@ test('settings sections start folded and open again', async ({ page }) => {
   await page.locator('#settings-button').click();
   await expect(page.locator('#settings-dialog')).toBeVisible();
   const sections = page.locator('#settings-dialog details');
-  await expect(sections).toHaveCount(7);
+  await expect(sections).toHaveCount(8);
   for (const section of await sections.all()) {
     await expect(section).not.toHaveAttribute('open', /.*/);
   }
@@ -63,7 +63,6 @@ test('settings sections start folded and open again', async ({ page }) => {
   const play = page.locator('#settings-dialog summary', { hasText: 'Play' });
   await play.click();
   await expect(page.locator('#hint-toggle')).toBeVisible();
-  await expect(page.locator('#keyboard-select-toggle')).toBeVisible();
   await expect(page.locator('#background-puzzle-toggle')).toBeVisible();
   await play.click();
   await expect(page.locator('#hint-toggle')).toBeHidden();
@@ -2216,8 +2215,9 @@ test('all optional extras can be turned off and on in Settings', async ({ page }
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
+  await openSettingsSection(page, 'settings-computer-title');
   await openSettingsSection(page, 'settings-extras-title');
-  const playOnly = ['hint-toggle', 'keyboard-select-toggle', 'background-puzzle-toggle'];
+  const playOnly = ['hint-toggle', 'background-puzzle-toggle'];
   for (const id of playOnly) {
     const row = page.locator(`#${id}`).locator('xpath=ancestor::details');
     await expect(row.locator('#settings-play-title')).toHaveCount(1);
@@ -2506,7 +2506,6 @@ test('Play holds the play controls, and Accessibility starts closed', async ({
     'shuffle-effect',
     'screen-on-toggle',
     'hint-toggle',
-    'keyboard-select-toggle',
     'background-puzzle-toggle',
   ]) {
     await expect(play.locator(`#${id}`)).toBeVisible();
@@ -3259,9 +3258,23 @@ test('Play in Settings begins with what is used most', async ({ page }) => {
   // The owner's order, 2026-12-23.
   const ids = await page.locator('.settings-section:has(#settings-play-title) :is(#settings-puzzle-button, select, input)').evaluateAll((list) => list.map(({ id }) => id));
   expect(ids).toEqual([
-    'settings-puzzle-button', 'tap-action', 'high-scores-toggle', 'hint-toggle', 'mistake-check-toggle', 'screen-on-toggle', 'pause-timer-toggle',
-    'bookmark-icon', 'win-effect', 'shuffle-effect', 'keyboard-select-toggle', 'background-puzzle-toggle',
+    'settings-puzzle-button', 'high-scores-toggle', 'hint-toggle', 'mistake-check-toggle', 'screen-on-toggle', 'pause-timer-toggle',
+    'bookmark-icon', 'win-effect', 'shuffle-effect', 'background-puzzle-toggle',
   ]);
+});
+
+test('what needs a mouse or keys has a section of its own in Settings, on a computer only', { tag: '@phone' }, async ({ page, isMobile }) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  const section = page.locator('#settings-computer');
+  await expect(section.locator('input')).toHaveCount(1);
+  await expect(page.locator('#tap-action')).toHaveCount(0);
+  if (isMobile) {
+    await expect(section).toBeHidden();
+    return;
+  }
+  await openSettingsSection(page, 'settings-computer-title');
+  await expect(section.locator('#keyboard-select-toggle')).toBeVisible();
 });
 
 test('the giant flag of Pride keeps its width while its waves run', { tag: '@phone' }, async ({ page }) => {

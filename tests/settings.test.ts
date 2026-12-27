@@ -191,7 +191,7 @@ describe('music settings', () => {
 
   it('opens the first time as the owner set it, and leaves who has played before alone', () => {
     expect(defaultSettings()).toMatchObject({
-      tapAction: 'natural', highScores: true, hintsEnabled: true, mistakeCheck: true, keepScreenOn: true, pauseTimer: true,
+      highScores: true, hintsEnabled: true, mistakeCheck: true, keepScreenOn: true, pauseTimer: true,
       bookmarkIcon: 'bookmark', winEffect: 'random', shuffleEffect: 'random', keyboardSelection: true, backgroundPuzzle: true,
       statsEnabled: true, shareEnabled: true, galleryEnabled: true, galleryLimit: 24, randomAll: false, standardToo: true,
       music: true, musicVolume: 0.5, sound: true, soundVolume: 1, textSize: 100, patterns: false, tileMarks: false,

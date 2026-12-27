@@ -42,6 +42,7 @@ export async function openPuzzleSize(page: Page): Promise<void> {
 
 export const SETTINGS_SECTIONS = [
   'settings-play-title',
+  'settings-computer-title',
   'settings-extras-title',
   'settings-theme-title',
   'settings-sound-title',

@@ -3,7 +3,6 @@ import { oneOf } from '../game/guards';
 import { clampUnit } from '../math';
 import { readJson, writeJson } from '../game/local-store';
 import { boardTitle } from '../game/board-title';
-import { TAP_ACTIONS, type TapAction } from '../game/state';
 import {
   DEFAULT_TAF_LEVEL,
   isTafLevel,
@@ -403,7 +402,6 @@ export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect, string> = {
 };
 
 export interface Settings {
-  tapAction: TapAction;
   /** The top bar is folded away for more board room. */
   headerCollapsed: boolean;
   /** The icon between Undo and Redo. */
@@ -502,7 +500,6 @@ const FIRST_DIFFICULTY: DifficultyId = 'medium';
 export function defaultSettings(random: () => number = Math.random): Settings {
   const seasons = sanitizeSeasons(undefined);
   return {
-    tapAction: 'natural',
     headerCollapsed: false,
     bookmarkIcon: 'bookmark',
     patterns: false,
@@ -610,7 +607,6 @@ export function sanitizeSettings(input: unknown): Settings {
   );
 
   return {
-    tapAction: oneOf(TAP_ACTIONS, raw.tapAction, defaults.tapAction),
     headerCollapsed: raw.headerCollapsed === true,
     bookmarkIcon: oneOf(BOOKMARK_ICONS, raw.bookmarkIcon, 'bookmark'),
     patterns: raw.patterns === true,

@@ -1,5 +1,6 @@
 import { seasonOfMonth } from '../src/seasons';
 import AxeBuilder from '@axe-core/playwright';
+import type { Locator } from '@playwright/test';
 import { expect, test, type Page } from './fixtures';
 
 // The rest of the suite skips the first visit, when How to play opens by itself. This file tests it.
@@ -11,6 +12,8 @@ async function openFirst(page: Page) {
   await expect(help).toBeVisible({ timeout: 30_000 });
   return help;
 }
+
+type Box = { x: number; y: number; width: number; height: number };
 
 const letsPlay = (page: Page) => page.locator('#help-dialog .dialog-actions [data-close="help-dialog"]').click();
 
@@ -65,6 +68,44 @@ test('a first game has the timer, Check, music and the season beside the standar
   const season = seasonOfMonth(new Date().getMonth());
   if (season) await expect(page.locator(`#season-${season}-toggle`)).toBeChecked();
   await expect(page.locator('#season-list [data-season]:checked:not([data-holiday])')).toHaveCount(season ? 1 : 0);
+});
+
+test('the tutorial fills the screen, goes through its pages, and gives How to play back', { tag: '@phone' }, async ({ page }) => {
+  const help = await openFirst(page);
+  const button = page.getByRole('button', { name: 'Quick Interactive Tutorial' });
+  await button.click();
+  const tutorial = page.locator('#tutorial-dialog');
+  await expect(tutorial).toBeVisible();
+  const [box, view] = [await tutorial.boundingBox(), page.viewportSize()!];
+  expect(box).toEqual({ x: 0, y: 0, width: view.width, height: view.height });
+  const [previous, again, next] = ['Previous', 'Show me again', 'Next'].map((name) => tutorial.getByRole('button', { name, exact: true })) as [Locator, Locator, Locator];
+  // All three are in one row at the bottom, side by side, on a narrow phone too.
+  for (const width of [view.width, 320]) {
+    await page.setViewportSize({ width, height: view.height });
+    const [left, middle, right] = await Promise.all([previous, again, next].map(async (each) => (await each.boundingBox())!)) as [Box, Box, Box];
+    expect(left.y).toBeGreaterThan(view.height * 0.8);
+    expect([middle.y, right.y]).toEqual([left.y, left.y]);
+    expect(middle.x).toBeGreaterThan(left.x + left.width);
+    expect(right.x).toBeGreaterThan(middle.x + middle.width);
+  }
+  await page.setViewportSize(view);
+  await expect(previous).toBeDisabled();
+  for (let at = 1; at <= 5; at += 1) {
+    await expect(page.locator('#tutorial-step')).toHaveText(`Page ${at} of 5`);
+    if (at < 5) await next.click();
+  }
+  await expect(next).toBeDisabled();
+  await expect(previous).toBeFocused();
+  await expectNoAxeViolations(page, 'tutorial');
+  await previous.click();
+  await expect(page.locator('#tutorial-step')).toHaveText('Page 4 of 5');
+  await tutorial.getByRole('button', { name: 'Exit the tutorial' }).click();
+  await expect(tutorial).toBeHidden();
+  await expect(help).toBeVisible();
+  await expect(button).toBeFocused();
+  // It opens at its first page again.
+  await button.click();
+  await expect(page.locator('#tutorial-step')).toHaveText('Page 1 of 5');
 });
 
 test('the tour points at controls, moves on, and can be skipped', async ({ page }) => {

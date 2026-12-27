@@ -69,6 +69,9 @@ try {
 
   // One commit per deploy keeps the published branch small.
   git(['init', '-q']);
+  // The files that are live already are in this repository (fetched above). Git may look there, so that it sends only what is new.
+  const objects = path.resolve(root, run(['rev-parse', '--git-path', 'objects']).toString().trim());
+  writeFileSync(path.join(work, '.git', 'objects', 'info', 'alternates'), `${objects.replaceAll('\\', '/')}\n`);
   git(['checkout', '-q', '-b', 'gh-pages']);
   git(['add', '-A']);
   git(['commit', '-q', '-m', `Deploy ${version}`]);

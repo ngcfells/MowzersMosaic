@@ -3,9 +3,6 @@ import type { Puzzle } from './types';
 
 export type CellState = 0 | 1 | 2;
 export type ClueStatus = 'none' | 'open' | 'met' | 'warning';
-/** natural: a tap fills, a press and hold clears (the classic fill-a-pix touch rule). */
-export const TAP_ACTIONS = ['natural', 'cycle', 'fill', 'clear', 'erase'] as const;
-export type TapAction = (typeof TAP_ACTIONS)[number];
 export type BookmarkPosition = 'none' | 'at' | 'past' | 'before';
 
 export interface Bookmark {
@@ -39,30 +36,14 @@ export function stateName(state: CellState): string {
   return 'unknown';
 }
 
-export function desiredStateForTap(current: CellState, action: TapAction): CellState {
-  switch (action) {
-    case 'fill':
-      return CELL_FILLED;
-    case 'clear':
-      return CELL_CLEAR;
-    case 'erase':
-      return CELL_UNKNOWN;
-    // A tap steps unknown -> filled -> clear -> unknown; a hold jumps to clear.
-    case 'natural':
-    case 'cycle':
-    default:
-      return ((current + 1) % 3) as CellState;
-  }
+/** What a tap does: unknown -> filled -> clear -> unknown. */
+export function desiredStateForTap(current: CellState): CellState {
+  return ((current + 1) % 3) as CellState;
 }
 
-/**
- * What a press and hold does. In the natural mode it marks the square clear
- * (or un-marks a clear square); the other modes treat a hold like a tap.
- */
-export function desiredStateForHold(current: CellState, action: TapAction): CellState {
-  // The tap cycle run backwards: unknown -> clear -> filled -> unknown.
-  if (action === 'natural') return ((current + 2) % 3) as CellState;
-  return desiredStateForTap(current, action);
+/** What a press and hold does, the tap's steps backwards: unknown -> clear -> filled -> unknown. */
+export function desiredStateForHold(current: CellState): CellState {
+  return ((current + 2) % 3) as CellState;
 }
 
 export class GameState {
@@ -144,12 +125,6 @@ export class GameState {
     this.trail.push(batch);
     this.future = [];
     return true;
-  }
-
-  tap(index: number, action: TapAction): boolean {
-    const current = this.cellAt(index);
-    const next = desiredStateForTap(current, action);
-    return this.setCell(index, next);
   }
 
   undo(): Move[] | null {
