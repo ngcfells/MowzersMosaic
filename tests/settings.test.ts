@@ -195,7 +195,7 @@ describe('music settings', () => {
       bookmarkIcon: 'bookmark', winEffect: 'random', shuffleEffect: 'random', keyboardSelection: true,
       statsEnabled: true, shareEnabled: true, galleryEnabled: true, galleryLimit: 24, randomAll: false, standardToo: true,
       music: false, musicVolume: 0.5, sound: true, soundVolume: 1, textSize: 100, patterns: false, tileMarks: false,
-      sceneCaptions: false, clueFeedback: 'fade', showZoomButtons: false, lockedColors: '',
+      sceneCaptions: false, clueFeedback: 'fade', showZoomButtons: false, lockedColors: 'paper',
     });
     const before = { ...defaultSettings(), difficulty: 'large', highScores: false, mistakeCheck: false, music: false, musicVolume: 0.26, soundVolume: 0.48 } as const;
     expect(sanitizeSettings(before)).toMatchObject({ difficulty: 'large', highScores: false, mistakeCheck: false, music: false, musicVolume: 0.26, soundVolume: 0.48 });

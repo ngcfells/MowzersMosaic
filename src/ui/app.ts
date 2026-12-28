@@ -794,7 +794,9 @@ export class MosaicApp {
   private readonly themeChoices = byId<HTMLDivElement>('theme-choices');
   private readonly holidayThemeNote = byId<HTMLParagraphElement>('holiday-theme-note');
   private readonly customizeThemeButton = byId<HTMLButtonElement>('customize-theme-button');
-  private readonly presetStrip = byId<HTMLDivElement>('preset-strip');
+  /** The standard palettes: in Settings, and on the first page of a new player. */
+  private readonly presetStrips = [byId<HTMLDivElement>('preset-strip'), byId<HTMLDivElement>('first-presets')];
+  private readonly firstDialog = byId<HTMLDialogElement>('first-dialog');
   private readonly musicToggle = byId<HTMLInputElement>('music-toggle');
   private readonly musicVolume = byId<HTMLInputElement>('music-volume');
   private readonly musicVolumeOutput = byId<HTMLOutputElement>('music-volume-output');
@@ -1007,7 +1009,7 @@ export class MosaicApp {
     this.audio.setSfxVolume(this.settings.soundVolume);
 
     this.addHolidayEffects();
-    this.buildPresetStrip();
+    this.buildPresetStrips();
     this.buildDifficultyList();
     this.buildTafLevels();
     this.themeEditor = new ThemeEditor({
@@ -1273,14 +1275,30 @@ export class MosaicApp {
     this.renderSolveTimer();
   }
 
-  /** The first thing a new player sees is the tutorial (owner, 2026-12-27). It does not come by itself again once it was left. */
+  /**
+   * The first thing a new player sees is a page with the music and the colors (owner, 2026-12-28), and then the tutorial (owner,
+   * 2026-12-27). They do not come by themselves again once the tutorial was left.
+   */
   private maybeShowWelcome(): void {
     if (!this.firstRunCandidate || hasSeenWelcome()) return;
-    this.tutorial.start();
+    this.openDialog(this.firstDialog, '#first-title');
   }
 
-  private buildPresetStrip(): void {
-    this.presetStrip.replaceChildren();
+  private wireFirstPage(): void {
+    // The tutorial comes over this page before it goes, so that the game does not show in between.
+    byId('first-next').addEventListener('click', () => {
+      this.tutorial.start();
+      this.firstDialog.close();
+    });
+    byId('first-music').addEventListener('click', () => this.setMusicEnabled(!this.settings.music));
+    // Only for a browser that does not know closedby: Escape and the back button are no way out.
+    this.firstDialog.addEventListener('cancel', (event) => event.preventDefault());
+    this.firstDialog.addEventListener('close', () => {
+      if (!byId<HTMLDialogElement>('tutorial-dialog').open) this.tutorial.start();
+    });
+  }
+
+  private buildPresetStrips(): void {
     const activeId = themePresetId(this.settings.theme);
     for (const preset of THEME_PRESETS) {
       const button = document.createElement('button');
@@ -1298,16 +1316,14 @@ export class MosaicApp {
         </span>
         <span class="preset-name">${preset.name}</span>
       `;
-      this.presetStrip.append(button);
+      for (const [nr, strip] of this.presetStrips.entries()) strip.append(nr ? button.cloneNode(true) : button);
     }
   }
 
   private syncPresetStrip(): void {
     // The player's own choice is marked, whichever colors show now.
     const activeId = ownColors(this.settings).id;
-    for (const button of this.presetStrip.querySelectorAll<HTMLButtonElement>(
-      '[data-preset]',
-    )) {
+    for (const button of this.presetStrips.flatMap((strip) => [...strip.querySelectorAll<HTMLButtonElement>('[data-preset]')])) {
       button.setAttribute('aria-pressed', String(button.dataset.preset === activeId));
     }
   }
@@ -1412,8 +1428,8 @@ export class MosaicApp {
     const dialogs = Array.from(document.querySelectorAll<HTMLDialogElement>('dialog'));
     for (const dialog of dialogs) {
       dialog.addEventListener('click', (event) => {
-        // The win sheet stays until another puzzle starts.
-        if (event.target !== dialog || dialog === this.winDialog) return;
+        // The win sheet stays until another puzzle starts, and the first page until Next.
+        if (event.target !== dialog || dialog === this.winDialog || dialog === this.firstDialog) return;
         if (performance.now() - this.dialogOpenedAt > DIALOG_SETTLE_MS) dialog.close();
       });
       dialog.addEventListener('close', () => {
@@ -1440,6 +1456,7 @@ export class MosaicApp {
     }
 
     this.wireDeveloperView();
+    this.wireFirstPage();
     this.aboutExit.addEventListener('click', () => this.exitGame());
     // The name does what the icon beside it does, which is the button for keys and screen readers.
     document.querySelector<HTMLElement>('.brand-copy')!.addEventListener('click', () => this.aboutButton.click());
@@ -1575,7 +1592,7 @@ export class MosaicApp {
     this.undoButton.addEventListener('click', () => this.undo());
     this.redoButton.addEventListener('click', () => this.redo());
 
-    this.presetStrip.addEventListener('click', (event) => {
+    for (const strip of this.presetStrips) strip.addEventListener('click', (event) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
       const button = target.closest<HTMLButtonElement>('[data-preset]');
@@ -2340,7 +2357,8 @@ export class MosaicApp {
 
   private syncHeaderMusicButton(): void {
     const on = this.settings.music;
-    this.headerMusicButton.setAttribute('aria-pressed', String(on));
+    for (const button of [this.headerMusicButton, byId('first-music-button')]) button.setAttribute('aria-pressed', String(on));
+    byId('first-music-state').textContent = on ? 'Music on' : 'Music off';
     this.headerMusicButton.title = on ? 'Turn music off' : 'Turn music on';
   }
 

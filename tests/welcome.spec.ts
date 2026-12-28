@@ -10,8 +10,16 @@ import { expect, test, type Page } from './fixtures';
 // `data-page` numbers every screen of the tutorial. The player sees fewer: the lessons after the first count as one page.
 test.use({ storageState: { cookies: [], origins: [] } });
 
+/** The very first page: music and colors, and then the tutorial. */
+async function passFirstPage(page: Page) {
+  await expect(page.locator('#first-dialog')).toBeVisible({ timeout: 30_000 });
+  await page.locator('#first-next').click();
+  await expect(page.locator('#first-dialog')).toBeHidden();
+}
+
 async function openGame(page: Page) {
   await page.goto('/');
+  await passFirstPage(page);
   const tutorial = page.locator('#tutorial-dialog');
   await expect(tutorial).toBeVisible({ timeout: 30_000 });
   await page.locator('[data-close="tutorial-dialog"]').click();
@@ -43,6 +51,7 @@ async function expectNoAxeViolations(page: Page, label: string): Promise<void> {
 
 test('the first open starts the tutorial, which does not come back by itself', { tag: '@phone' }, async ({ page }) => {
   await page.goto('/');
+  await passFirstPage(page);
   const tutorial = page.locator('#tutorial-dialog');
   await expect(tutorial).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('#tutorial-step')).toHaveText('Page 1 of 6');
@@ -54,6 +63,54 @@ test('the first open starts the tutorial, which does not come back by itself', {
   await page.reload();
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
   await expect(tutorial).toBeHidden();
+  await expect(page.locator('#first-dialog')).toBeHidden();
+});
+
+test('the very first page has the music and the colors, and only Next leads on', { tag: '@phone' }, async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto('/');
+  const first = page.locator('#first-dialog');
+  await expect(first).toBeVisible({ timeout: 30_000 });
+  await expect(first.locator('h2')).toHaveText('You can change these settings and more in the settings menu.');
+  await expect(first.locator('[data-close]')).toHaveCount(0);
+  await expectNoAxeViolations(page, 'first page');
+  // Every palette of Settings is there, all in view, in no more than two thirds of the page.
+  const presets = first.locator('[data-preset]');
+  await expect(presets).toHaveCount(await page.locator('#preset-strip [data-preset]').count());
+  for (const size of [{ width: 320, height: 568 }, { width: 360, height: 640 }]) {
+    await page.setViewportSize(size);
+    await expect(presets.first()).toBeInViewport({ ratio: 1 });
+    await expect(presets.last()).toBeInViewport({ ratio: 1 });
+    expect((await page.locator('#first-presets').boundingBox())!.height).toBeLessThanOrEqual((size.height * 2) / 3);
+  }
+
+  for (let press = 0; press < 3; press += 1) await page.keyboard.press('Escape');
+  await page.mouse.click(2, 2);
+  await expect(first).toBeVisible();
+  await expect(page.locator('#tutorial-dialog')).toBeHidden();
+
+  // Music is off at first. The switch and the colors are those of Settings.
+  const music = first.getByRole('button', { name: 'Music' });
+  await expect(music).toHaveAttribute('aria-pressed', 'false');
+  await music.click();
+  await expect(music).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#first-music-state')).toHaveText('Music on');
+  await page.locator('#first-music-state').click();
+  await expect(music).toHaveAttribute('aria-pressed', 'false');
+  await first.locator('[data-preset="ocean"]').click();
+  await expect(first.locator('[data-preset="ocean"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(first.locator('[aria-pressed="true"]')).toHaveCount(1);
+
+  await page.locator('#first-next').click();
+  await expect(first).toBeHidden();
+  await expect(page.locator('#tutorial-step')).toHaveText('Page 1 of 6');
+  await page.locator('[data-close="tutorial-dialog"]').click();
+  await page.locator('#settings-button').click();
+  await expect(page.locator('#preset-strip [data-preset="ocean"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#music-toggle')).not.toBeChecked();
+  // The palette is locked, so no season takes its place on the next boards.
+  await expect(page.locator('#color-lock-toggle')).toBeChecked();
+  await expect(page.locator('#color-lock-help')).toContainText('Locked: Ocean colors.');
 });
 
 test('How to play has no axe issues', async ({ page }) => {

@@ -522,7 +522,8 @@ export function defaultSettings(random: () => number = Math.random): Settings {
     standardToo: true,
     randomAll: false,
     rotatedTo: '',
-    lockedColors: '',
+    // The palette that a new player picks on the first page stays, whatever the seasons bring (owner, 2026-12-28).
+    lockedColors: 'paper',
     musicMode: DEFAULT_MUSIC_MODE,
     musicFormat: 'opus',
     musicVolume: 0.5,

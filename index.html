@@ -1364,6 +1364,24 @@
       </div>
     </dialog>
 
+    <!-- Before the tutorial, on the first opening only. No way out but Next (owner, 2026-12-28). -->
+    <dialog id="first-dialog" class="dialog tutorial-dialog" closedby="none" aria-labelledby="first-title">
+      <div class="dialog-body first-body">
+        <h2 id="first-title">You can change these settings and more in the settings menu.</h2>
+        <div id="first-music" class="first-music">
+          <button id="first-music-button" class="icon-button music-button" type="button" aria-label="Music" aria-pressed="false">
+            <span class="icon-slot" data-icon="music"></span>
+          </button>
+          <span id="first-music-state" aria-hidden="true">Music off</span>
+        </div>
+        <p id="first-colors-title" class="first-colors-title">Pick your favorite color palette...</p>
+        <div id="first-presets" class="preset-strip is-tight" role="group" aria-labelledby="first-colors-title"></div>
+      </div>
+      <div class="dialog-actions">
+        <button id="first-next" class="button primary" type="button">Next</button>
+      </div>
+    </dialog>
+
     <dialog id="tutorial-dialog" class="dialog tutorial-dialog" closedby="none" aria-labelledby="tutorial-title" aria-describedby="tutorial-step">
       <div class="dialog-head">
         <div>

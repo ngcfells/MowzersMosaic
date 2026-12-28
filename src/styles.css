@@ -1849,6 +1849,61 @@ output {
   gap: 8px;
 }
 
+/* The first page of a new player: all of them in about half of a phone's screen. */
+.preset-strip.is-tight {
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 5px;
+}
+
+.is-tight .preset-button {
+  gap: 2px;
+  min-height: 44px;
+  padding: 4px;
+  border-radius: 9px;
+}
+
+.is-tight .preset-swatches {
+  height: 15px;
+  border-radius: 4px;
+}
+
+.is-tight .preset-name {
+  font-size: 0.85rem;
+  line-height: 1.15;
+}
+
+.first-body {
+  gap: 14px;
+  width: 100%;
+  max-width: 34rem;
+  margin: 0 auto;
+}
+
+.first-body h2,
+.first-colors-title {
+  margin: 0;
+  font-size: 1.2rem;
+  line-height: 1.3;
+}
+
+.first-colors-title {
+  font-size: 1.1rem;
+}
+
+/* Only the start of the page for a screen reader: nothing to press. */
+#first-title:focus {
+  outline: none;
+}
+
+.first-music {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  align-self: flex-start;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
 .preset-button {
   display: flex;
   flex-direction: column;

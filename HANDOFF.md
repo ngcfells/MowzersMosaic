@@ -415,6 +415,9 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 - **Pack pictures reviewed for suggestive shapes** (owner, 2026-12-24): all 435 looked at; nine redrawn and approved (Banana bunch, Crescent
   boat, Wooden sandal, Hyacinth, Bowl of dates, House plant, Lotus, Dango skewer, Crossed paddles). Ids are unchanged. Look at every new
   picture for this too: no lone upright rounded shaft, no oval with a slit.
+- **First page** (owner, 2026-12-28): before the tutorial, on the first opening only, `#first-dialog` has the music switch and the standard palettes, closer together
+  than in Settings so that all are in view. No X, and Escape does nothing: only Next leads on (`wireFirstPage` in `app.ts`). It is no page of the tutorial and is not counted.
+  The palette lock is on for a new player (`lockedColors: 'paper'` in `defaultSettings()`), so the palette picked there stays; who has played before keeps what was saved.
 - **First start** (owner, 2026-12-24): the tutorial opens by itself (owner, 2026-12-27; before that How to play), over a Medium board at Relaxing, with
   High scores and Mistake help on, music off (owner, 2026-12-27; also no music while the tutorial is open, whatever the setting: `setWaiting(true, 'tutorial')`), music at 50 %, sound at 100 %, and the season of the day beside the standard music and animations.
   `defaultSettings()` is only for a first start; `sanitizeSettings()` keeps what a player had. The first board does not turn the colors on.

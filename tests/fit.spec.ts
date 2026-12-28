@@ -352,6 +352,10 @@ test.describe('fits a phone on the first visit', () => {
 
   test('the tutorial, and How to play', async ({ page }) => {
     await page.goto('/');
+    await expect(page.locator('#first-dialog')).toBeVisible({ timeout: 30_000 });
+    await page.waitForTimeout(400);
+    await expectFits(page, 'first page', '#first-dialog');
+    await page.locator('#first-next').click();
     await expect(page.locator('#tutorial-dialog')).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(400);
     await expectFits(page, 'first visit', '#tutorial-dialog');
