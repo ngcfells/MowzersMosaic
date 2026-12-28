@@ -1962,7 +1962,7 @@ export class MosaicApp {
     this.tafSeedInput.addEventListener('input', () => this.syncTafSeedStatus());
 
 
-    this.playAgainButton.addEventListener('click', () => this.playAgain());
+    this.playAgainButton.addEventListener('click', () => this.restart());
     this.winNewGameButton.addEventListener('click', () => this.newGame());
     // These open over the win sheet, which is still there if the player changes their mind.
     this.winChooseLayoutButton.addEventListener('click', () => this.openDifficulty());
@@ -2398,7 +2398,7 @@ export class MosaicApp {
           ? 'This track could not play. Choose another track, or another music format.'
           : `This track could not play. The ${this.settings.musicFormat.toUpperCase()} music needs an internet connection.`;
     } else if (state.blocked || !this.musicPlayer.isUnlocked()) {
-      message = 'Music is on. Tap or press a key to start.';
+      message = 'Music is on. Touch the screen or press a key to start.';
     } else if (state.playing && track) {
       message = `Now playing: ${track.title} · ${track.genre}.`;
     } else if (track) {
@@ -6451,13 +6451,6 @@ export class MosaicApp {
     this.previewLayer = null;
   }
 
-  /** Reload the exact same board, with the new-puzzle animation. */
-  private playAgain(): void {
-    const puzzle = this.game?.puzzle;
-    if (!puzzle) return;
-    this.startFromPuzzle(puzzle);
-  }
-
   /**
    * Start the board in play over: every mark, the undo history, the bookmark,
    * the clock, hints and mistakes go back to the start. The board fades out and
@@ -6494,7 +6487,7 @@ export class MosaicApp {
     );
   }
 
-  /** The same puzzle from its start: no new-puzzle animation, the board only fades out and in again (owner, 2026-12-27). */
+  /** The same puzzle from its start: no new-puzzle animation, the board only fades out and in again (owner, 2026-12-27; Play Again too, 2026-12-28). */
   private restart(): void {
     const puzzle = this.game?.puzzle;
     if (!puzzle) return;
@@ -7280,7 +7273,7 @@ export class MosaicApp {
 
     if (this.isIos) {
       this.installHelp.textContent =
-        'On iPhone or iPad, open this page in Safari. Tap Share, then Add to Home Screen.';
+        'On iPhone or iPad, open this page in Safari. Touch Share, then Add to Home Screen.';
       this.installButton.hidden = true;
       return;
     }

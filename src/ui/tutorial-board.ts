@@ -7,9 +7,9 @@ import { CELL_UNKNOWN, desiredStateForHold, desiredStateForTap, type CellState, 
 import { planHintPaw, planPathPaw, playHintPaw } from './hint-paw';
 import { sceneScale } from './scenes';
 import type { PlayingPage, TutorialGame, TutorialPage } from './tutorial';
-import { FIRST_LINE_AT, PAW_AGAIN_AT, PAW_HOLDS, STATE_NAMES, TURN_AFTER, Timers, aboveTouch, checkMark, comicBurst, jumpTile, listenForStrokes, paintTile, readingTime } from './tutorial-kit';
+import { FIRST_LINE_AT, PAW_AGAIN_AT, PAW_HOLDS, STATE_NAMES, TURN_AFTER, Timers, aboveTouch, besideHand, checkMark, comicBurst, jumpTile, listenForStrokes, paintTile, readingTime, tellReader } from './tutorial-kit';
 import { LESSON_BOARD, TRAINING_BOARDS, type TrainingBoard } from './tutorial-seeds';
-import { HEIGHT, LESSONS, WIDTH, areaOf, boardAfter, firstWrong, gameOf, isHold, nextStep, rightState, strokesOf, type Step } from './tutorial-steps';
+import { ABOUT_CLUES, HEIGHT, LESSONS, WIDTH, areaOf, boardAfter, firstWrong, gameOf, isHold, nextStep, rightState, strokesOf, type Step } from './tutorial-steps';
 
 /** From when one text can have been read to the next one, under it. */
 const NEXT_TEXT_AFTER = 1000;
@@ -171,12 +171,12 @@ abstract class BoardPage implements PlayingPage {
     after(from - NEXT_STROKE_AFTER + TURN_AFTER, then);
   }
 
-  /** A big green check mark over the area of a clue. */
+  /** A big green check mark by the area of a clue. */
   protected praise(clue: number): void {
     const area = areaOf(clue).squares.map((square) => this.squares[square]!.getBoundingClientRect());
     const [first, last] = [area[0]!, area.at(-1)!];
     const size = 92;
-    checkMark(this.marks, true, size, { left: (first.left + last.right - size) / 2, top: (first.top + last.bottom - size) / 2 }, this.playing.after);
+    checkMark(this.marks, true, size, besideHand({ left: first.left, right: last.right - 28, top: first.top }, this.sheet.parentElement!.getBoundingClientRect(), size, true), this.playing.after);
   }
 
   /** The board is solved: the win animation of the game, over all of the screen, and then `then`. A press ends it. */
@@ -218,10 +218,60 @@ abstract class BoardPage implements PlayingPage {
   }
 }
 
+/** What clues are, one text after another, on the lesson board as it is at the start. There is nothing to mark here, and no cat. */
+class CluesPage extends BoardPage {
+  /** Which text is the last one there; -1 is none yet. */
+  private told = -1;
+  /** The player has pressed after the last text. */
+  private leaving = false;
+
+  constructor(sheet: HTMLElement, app: TutorialGame, private readonly done: (stay?: boolean) => void) {
+    super(sheet, LESSON_BOARD, gameOf(LESSON_BOARD), app);
+    this.begin(FIRST_LINE_AT);
+  }
+
+  private begin(wait: number): void {
+    this.showing.stop();
+    this.told = -1;
+    this.leaving = false;
+    this.setLines(ABOUT_CLUES);
+    this.focus();
+    this.board.classList.add('is-flashing');
+    this.showing.after(wait, () => this.tell());
+  }
+
+  again(): void {
+    this.begin(PAW_AGAIN_AT);
+  }
+
+  /** The next text, and the one after it when there was time to read this one. After the last one Next takes its color, and waits. */
+  private tell(): void {
+    this.showing.stop();
+    this.told += 1;
+    const line = this.lines.children[this.told]!;
+    line.classList.add('is-shown');
+    tellReader(line.textContent);
+    if (this.told > 0) this.focus(LESSONS[0]!.clue);
+    const time = readingTime(line.textContent);
+    if (this.told < ABOUT_CLUES.length - 1) this.showing.after(time + NEXT_TEXT_AFTER, () => this.tell());
+    else this.showing.after(time, () => this.done(true));
+  }
+
+  /** A press brings the next text at once, and after the last one the next page. */
+  protected skipCat(): void {
+    if (this.told < ABOUT_CLUES.length - 1) {
+      this.tell();
+      return;
+    }
+    if (this.leaving) return;
+    this.leaving = true;
+    this.showing.stop();
+    this.done();
+  }
+}
+
 /** One step of the lesson board: the words, the cat, and then the same by the player. */
 class LessonPage extends BoardPage {
-  /** Which text is the last one there. */
-  private told = 0;
   /** The area is done: a check mark only when it was undone in between. */
   private complete = false;
 
@@ -230,9 +280,8 @@ class LessonPage extends BoardPage {
     const { squares, across } = areaOf(step.clue);
     this.listen(squares, across, { ended: (last) => this.check(last) });
     this.reset();
-    this.setLines([...(step.before ?? []), ...step.lines]);
-    if (step.before) this.board.classList.add('is-flashing');
-    else this.focus(step.clue);
+    this.setLines(step.lines);
+    this.focus(step.clue);
     this.showing.after(FIRST_LINE_AT, () => this.tell(0));
   }
 
@@ -247,10 +296,8 @@ class LessonPage extends BoardPage {
   again(): void {
     this.playing.stop();
     this.reset();
-    this.setLines([...(this.step.before ?? []), ...this.step.lines]);
+    this.setLines(this.step.lines);
     for (const line of this.lines.children) line.classList.add('is-shown');
-    this.told = this.lines.children.length;
-    this.focus(this.step.clue);
     this.showing.after(PAW_AGAIN_AT, () => this.sendCat(this.step, () => this.giveTurn()));
   }
 
@@ -258,22 +305,15 @@ class LessonPage extends BoardPage {
   private tell(nr: number): void {
     const { after } = this.showing;
     const line = this.lines.children[nr]!;
-    const before = this.step.before?.length ?? 0;
-    this.told = nr;
     line.classList.add('is-shown');
-    if (nr > 0 || !before) this.focus(this.step.clue);
+    tellReader(line.textContent);
     const read = readingTime(line.textContent);
     if (nr === this.lines.children.length - 1) after(read, () => this.sendCat(this.step, () => this.giveTurn()));
-    else after(read + (nr < before ? NEXT_TEXT_AFTER : 0), () => this.tell(nr + 1));
+    else after(read, () => this.tell(nr + 1));
   }
 
-  /** The words and the cat go at once, and it is the player's turn. While it is still told what clues are, the next text comes at once. */
+  /** The words and the cat go at once, and it is the player's turn. */
   protected skipCat(): void {
-    if (this.told < (this.step.before?.length ?? 0)) {
-      this.showing.stop();
-      this.tell(this.lines.children[this.told]!.classList.contains('is-shown') ? this.told + 1 : this.told);
-      return;
-    }
     this.giveTurn();
   }
 
@@ -343,6 +383,7 @@ class PracticePage extends BoardPage {
     this.playersTurn = false;
     this.focus(step.clue);
     this.setLines(step.lines);
+    tellReader(step.lines.join(' '));
     const { after } = this.showing;
     after(50, () => {
       for (const line of this.lines.children) line.classList.add('is-shown');
@@ -373,13 +414,19 @@ class PracticePage extends BoardPage {
   }
 }
 
-/** The first tells what clues are. The others solve the rest of the board, and count as one page (owner, 2026-12-27). */
-export const BOARD_PAGES: readonly TutorialPage[] = LESSONS.map((step, nr) => ({
+const CLUES_PAGE: TutorialPage = {
   task: true,
+  html: pageHtml(LESSON_BOARD, new Set()),
+  play: (sheet, app, done) => new CluesPage(sheet, app, done),
+};
+
+/** What clues are, then the lesson of the 9, and the others, which solve the rest of the board and count as one page (owner, 2026-12-28). */
+export const BOARD_PAGES: readonly TutorialPage[] = [CLUES_PAGE, ...LESSONS.map((step, nr) => ({
+  task: true as const,
   ...(nr > 1 && { samePage: true as const }),
   html: pageHtml(LESSON_BOARD, new Set(areaOf(step.clue).squares)),
-  play: (sheet, app, done) => new LessonPage(sheet, step, nr, app, done),
-}));
+  play: (sheet: HTMLElement, app: TutorialGame, done: () => void) => new LessonPage(sheet, step, nr, app, done),
+}))];
 
 /** The boards that are still to come, each once before one comes again. */
 let boardsLeft: TrainingBoard[] = [];

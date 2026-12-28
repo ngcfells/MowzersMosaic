@@ -11,7 +11,7 @@ import { clamp } from '../math';
 import { planHintPaw, planSlidePaw, playHintPaw } from './hint-paw';
 import { sceneScale } from './scenes';
 import type { TutorialGame, TutorialPage } from './tutorial';
-import { FIRST_LINE_AT, LINE_EVERY, PAW_AFTER, PAW_AGAIN_AT, PAW_HOLDS, STATE_NAMES, TURN_AFTER, Timers, aboveTouch, checkMark, comicBurst, jumpTile, listenForStrokes, paintTile, type Strokes } from './tutorial-kit';
+import { FIRST_LINE_AT, LINE_EVERY, PAW_AFTER, PAW_AGAIN_AT, PAW_HOLDS, STATE_NAMES, TURN_AFTER, Timers, aboveTouch, besideHand, checkMark, comicBurst, jumpTile, listenForStrokes, paintTile, tellReader, type Strokes } from './tutorial-kit';
 
 /** The Small board: a tile is as big as one of its squares would be here. */
 const SMALL = DIFFICULTY_PRESETS.find(({ id }) => id === 'small')!;
@@ -36,10 +36,14 @@ export interface TilePart {
   lines: readonly string[];
   /** What the player is to do, under "Your Turn". It stays when that is done, to tell the two halves apart. */
   ask: string;
+  /** For a player who does it the other half's way again and again (owner, 2026-12-28). */
+  tip?: string;
 }
 
 /** A part is done when the player has done what it asks this often: once round the three states. */
 const TIMES = 3;
+/** After this many strokes of the other kind, one after another, the part's tip comes. */
+const TIP_AFTER = 2;
 
 const partHtml = (count: number, { name, lines }: TilePart): string => `
   <section class="tutorial-part" role="group" aria-label="${name}">
@@ -134,6 +138,8 @@ class Part {
   /** The word over the tiles makes room for a burst while the cat slides. */
   private wordless = false;
   private times = 0;
+  /** Strokes of the other kind since the last right one. */
+  private wrongWay = 0;
 
   constructor(readonly box: HTMLElement, private readonly part: TilePart, private readonly stage: HTMLElement, sheet: HTMLElement, private readonly game: TutorialGame) {
     const find = (name: string) => box.querySelector<HTMLElement>(name)!;
@@ -182,13 +188,14 @@ class Part {
     this.playersTurn = this.finished = false;
     this.onTurn = then;
     this.wordless = false;
-    this.times = 0;
+    this.times = this.wrongWay = 0;
     this.box.classList.add('is-begun');
     this.lines.classList.remove('is-gone');
     this.turn.classList.remove('is-shown');
     this.turn.replaceChildren();
     for (const index of tiles.keys()) this.mark(index, CELL_UNKNOWN);
     const lines = [...this.lines.children];
+    tellReader(lines.map((line) => line.textContent).join(' '));
     for (const [index, line] of lines.entries()) {
       if (again) line.classList.add('is-shown');
       else showing.after(FIRST_LINE_AT + index * LINE_EVERY, () => line.classList.add('is-shown'));
@@ -291,6 +298,16 @@ class Part {
     return { left: Math.max(room.left, tile.left - 4 - width), top: (tile.top + tile.bottom - height) / 2 };
   };
 
+  /** It stays until the player has done it right once. */
+  private didOtherWay(): void {
+    this.wrongWay += 1;
+    const { tip } = this.part;
+    if (!tip || this.finished || this.wrongWay < TIP_AFTER || this.turn.querySelector('.tutorial-tip')) return;
+    this.turn.insertAdjacentHTML('beforeend', `<p class="tutorial-tip">${tip}</p>`);
+    // With very large text it is under the edge of the screen.
+    this.turn.lastElementChild!.scrollIntoView({ block: 'nearest' });
+  }
+
   /** The player's strokes. What the part asks is one press of its kind on the tile, or one along the whole row. */
   private strokes(praise: HTMLElement): Strokes {
     const { hold, ask } = this.part;
@@ -314,13 +331,17 @@ class Part {
       mark,
       end: () => {
         // Show me again can come in the middle of a stroke.
-        if (!this.playersTurn || held !== hold || touched.size < this.count) return;
+        if (!this.playersTurn) return;
+        // A tile of a row that is touched alone is no slide, and no mistake.
+        if (held !== hold && (this.count === 1 || touched.size > 1)) this.didOtherWay();
+        if (held !== hold || touched.size < this.count) return;
+        this.wrongWay = 0;
+        this.turn.querySelector('.tutorial-tip')?.remove();
         this.times += 1;
         const all = this.times === TIMES;
-        const [tiles, room] = [this.row.getBoundingClientRect(), this.box.getBoundingClientRect()];
-        // On a small screen a very big one would cover the words. At the right of the tiles; over their end where a row leaves no room.
-        const size = all ? (room.height < 240 ? 60 : 92) : 48;
-        checkMark(this.marks, all, size, { left: Math.min(tiles.right + 10, room.right - size - 6), top: (tiles.top + tiles.bottom - size) / 2 }, this.playing.after);
+        // On a small screen a very big one would cover the words, and the end of a row.
+        const size = all ? (this.count > 1 || this.box.getBoundingClientRect().height < 240 ? 60 : 92) : 48;
+        checkMark(this.marks, all, size, besideHand(this.row.getBoundingClientRect(), this.stage.getBoundingClientRect(), size), this.playing.after);
         praise.textContent = all ? 'Well done!' : `Correct, ${this.times} of ${TIMES}`;
         if (!all) return;
         this.times = 0;

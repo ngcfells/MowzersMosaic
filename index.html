@@ -1161,11 +1161,11 @@
         <section>
           <h3>How to play</h3>
           <ol>
-            <li>Tap a tile to fill it. Tap a filled tile to mark it clear, and tap a clear tile to make it unknown again. Press and hold goes the other way: unknown to clear, clear to filled, filled to unknown.</li>
-            <li>Tap or hold, then slide straight on into the next tiles: all of those tiles get the same mark as the first tile. One Undo takes back the whole stroke.</li>
+            <li>Touch a tile to fill it. Touch a filled tile to mark it clear, and touch a clear tile to make it unknown again. Touch-hold goes the other way: unknown to clear, clear to filled, filled to unknown.</li>
+            <li>Touch+slide, or touch-hold... slide, marks many tiles at once: all of those tiles get the same mark as the first tile. One Undo takes back the whole stroke.</li>
             <li id="help-clue-step">A clue stays unmarked while any tile in its 3 × 3 area is unknown. When all the tiles in that area are filled or clear, a small check appears if the clue is met. An exclamation point means a failed clue: too many filled tiles, or too few.</li>
             <li>When every clue is met, the last tiles fill themselves in and the mosaic is complete.</li>
-            <li>Stuck? Press <strong>Hint</strong>. The hint explains the simplest step first, then a what-if step if needed. If one of your marks is wrong, the hint shows that mark first, and <strong>Show me</strong> puts that mark right. The clue has a red border and every unknown tile that the clue settles flashes with a green border. Press <strong>Show me</strong> to mark all of those tiles: a cat’s paw taps the clues, then the tiles to fill, then the tiles to clear. Hints are unlimited.</li>
+            <li>Stuck? Press <strong>Hint</strong>. The hint explains the simplest step first, then a what-if step if needed. If one of your marks is wrong, the hint shows that mark first, and <strong>Show me</strong> puts that mark right. The clue has a red border and every unknown tile that the clue settles flashes with a green border. Press <strong>Show me</strong> to mark all of those tiles: a cat’s paw touches the clues, then the tiles to fill, then the tiles to clear. Hints are unlimited.</li>
           </ol>
         </section>
         <section>
@@ -1183,7 +1183,7 @@
         <section>
           <h3>Touch screens</h3>
           <p>
-            One finger marks tiles: tap to fill (tap again for clear, then unknown), press and hold to clear (hold again for filled, then unknown), and slide on to
+            One finger marks tiles: touch to fill (touch again for clear, then unknown), touch-hold to clear (touch-hold again for filled, then unknown), and slide on to
             give the next tiles the same mark. Two fingers move the board: spread or pinch
             to zoom, and slide both fingers to move around a zoomed-in board. <strong>Zoom buttons</strong>, under
             Accessibility in Settings, add buttons for it.
@@ -1276,7 +1276,7 @@
           </p>
           <p>
             Each new puzzle animation and win effect has several variants, and Random lets the game pick one.
-            A tap below the menu bar ends a win effect at once; a tap on a button also presses it.
+            A touch below the menu bar ends a win effect at once; a touch on a button also presses it.
             <strong>Seasonal themes</strong>, under Colors and theme, add festive colors, music,
             animations and picture packs. The season of the day is on when you first play. Switch on the seasons
             you want, and check their holidays. All of them are free and play offline too. Uncheck <strong>Also play standard music and animations</strong> to hear and see
@@ -1317,7 +1317,7 @@
               <strong>Install app</strong> or <strong>Add to Home screen</strong>.
             </li>
             <li>
-              <strong>iPhone or iPad:</strong> In Safari, tap <strong>Share</strong>, then
+              <strong>iPhone or iPad:</strong> In Safari, touch <strong>Share</strong>, then
               <strong>Add to Home Screen</strong>.
             </li>
           </ul>
@@ -1334,8 +1334,8 @@
           <h4>Keyboard</h4>
           <dl class="shortcut-list">
             <div><dt>Arrow keys</dt><dd>Move around the board</dd></div>
-            <div><dt>Space or Enter</dt><dd>Tap the tile: unknown, filled, clear, unknown</dd></div>
-            <div><dt>X</dt><dd>Hold the tile: unknown, clear, filled, unknown</dd></div>
+            <div><dt>Space or Enter</dt><dd>Same as a click: unknown, filled, clear, unknown</dd></div>
+            <div><dt>X</dt><dd>Same as a right-click: unknown, clear, filled, unknown</dd></div>
             <div><dt>Hold Space, X, F or C + Arrow keys</dt><dd>Paint the same mark as you move, like a drag</dd></div>
             <div><dt>Shift + Arrow keys</dt><dd>Select a block of tiles</dd></div>
             <div><dt>F / C</dt><dd>Fill or clear the tile or block</dd></div>
@@ -1386,13 +1386,14 @@
       <div class="dialog-head">
         <div>
           <h2 id="tutorial-title">Quick Interactive Tutorial</h2>
-          <p id="tutorial-step" class="dialog-subtitle" role="status" data-page="1">Page 1 of 6</p>
+          <p id="tutorial-step" class="dialog-subtitle" role="status" data-page="1">Page 1 of 7</p>
         </div>
         <button class="icon-button close-button" type="button" data-close="tutorial-dialog" aria-label="Exit the tutorial">
           <span class="icon-slot" data-icon="close"></span>
         </button>
       </div>
       <div id="tutorial-stage" class="dialog-body tutorial-stage" role="region" aria-label="Tutorial page" tabindex="0"></div>
+      <p id="tutorial-says" class="sr-only" role="status"></p>
       <div class="dialog-actions tutorial-actions">
         <button id="tutorial-previous" class="button secondary" type="button">Previous</button>
         <button id="tutorial-again" class="button secondary" type="button">Show me again</button>

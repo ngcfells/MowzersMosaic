@@ -74,7 +74,7 @@ test('settings sections start folded and open again', async ({ page }) => {
   await expect(page.locator('#clue-feedback')).toBeVisible();
 });
 
-test('Play Again reloads the exact same board with the new-puzzle animation', async ({ page }) => {
+test('Play Again fades to the exact same board, with no new-puzzle animation', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
@@ -82,10 +82,16 @@ test('Play Again reloads the exact same board with the new-puzzle animation', as
   await page.getByRole('button', { name: 'Done' }).click();
   const before = await readPuzzle(page);
   await solveBoard(page);
+  const shuffled = await page.evaluateHandle(() => {
+    const seen = { any: false };
+    new MutationObserver(() => {
+      if (document.querySelector('.is-shuffling')) seen.any = true;
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    return seen;
+  });
   await page.locator('#play-again-button').click();
-  await expect(page.locator('#paw-shuffle-layer')).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('#board')).toHaveClass(/is-shuffling/);
-  await expect(page.locator('#paw-shuffle-layer')).toBeHidden({ timeout: 15_000 });
+  await expect(page.locator('#board')).toHaveAttribute('aria-busy', 'false', { timeout: 15_000 });
+  expect((await shuffled.jsonValue()).any).toBe(false);
   const after = await readPuzzle(page);
   expect(after.width).toBe(before.width);
   expect(after.height).toBe(before.height);
@@ -290,7 +296,7 @@ test('after a win the animation plays on the board as it is drawn, not as the wi
   // The board is smaller while the win sheet is open. A scene with loose tiles, and the cat arms, which knock their own.
   for (const [kind, loose, button] of [
     ['perch', '.scene-tile', '#win-new-game-button'],
-    ['paws', '.paw-falling-tile', '#play-again-button'],
+    ['paws', '.paw-falling-tile', '#win-new-game-button'],
   ] as const) {
     await page.locator('#settings-button').click();
     await openSettingsSection(page, 'settings-play-title');

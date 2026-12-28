@@ -8,6 +8,7 @@ import { byId } from './dom';
 import type { HelperCat } from './helper-cat';
 import { BOARD_PAGES, PRACTICE } from './tutorial-board';
 import { NEXT_WAYS } from './tutorial-end';
+import { tellReader } from './tutorial-kit';
 import { tilePage } from './tutorial-tiles';
 import { WELCOME } from './tutorial-welcome';
 
@@ -45,8 +46,8 @@ export interface TutorialPage {
   samePage?: true;
   /** What the button in the place of Next says when it leads back to the page before, as the page does by itself when it is done. */
   exit?: string;
-  /** The page's animation, if it has one. `done`: the player has done what the page asks. */
-  play?(sheet: HTMLElement, game: TutorialGame, done: () => void): PlayingPage;
+  /** The page's animation, if it has one. `done`: the player has done what the page asks. `stay`: the next page waits for Next, for nobody is to read against a clock. */
+  play?(sheet: HTMLElement, game: TutorialGame, done: (stay?: boolean) => void): PlayingPage;
 }
 
 export interface PlayingPage {
@@ -66,8 +67,15 @@ const TOUCHES = tilePage(1, [
     name: 'Touch',
     lines: ['This is a tile.', 'This tile is “unknown” right now.', 'We need to change this tile to “filled” or “clear”.'],
     ask: 'Touch the tile.',
+    tip: 'Try lifting your finger a little more quickly.',
   },
-  { hold: true, name: 'Touch-hold', lines: ['Touch-hold to jump to the next type.'], ask: 'Touch-hold the tile.' },
+  {
+    hold: true,
+    name: 'Touch-hold',
+    lines: ['Touch-hold to jump to the next type.'],
+    ask: 'Touch-hold the tile.',
+    tip: 'Keep your finger on the tile until the color changes.',
+  },
 ]);
 
 const SLIDES = tilePage(5, [
@@ -76,12 +84,14 @@ const SLIDES = tilePage(5, [
     name: 'Touch+slide',
     lines: ['You can mark many tiles at once by <span class="tutorial-term">“touch+slide”!</span>'],
     ask: 'Touch any tile, then slide to all the others.',
+    tip: 'Try moving a little more quickly from touch to slide.',
   },
   {
     hold: true,
     name: 'Touch-hold... slide',
     lines: ['You can mark many tiles at once by <span class="tutorial-term">“touch-hold... slide”!</span>'],
     ask: 'Touch-hold any tile, then slide to all the others.',
+    tip: 'Pause a moment after touch to change the color before you slide.',
   },
 ]);
 
@@ -265,13 +275,14 @@ export class Tutorial {
     sheet.innerHTML = page?.html ?? '<p class="tutorial-empty">This page is still being made.</p>';
     this.stage.append(sheet);
     this.stage.scrollTop = 0;
-    this.playing = page?.play?.(sheet, this.game, () => {
+    if (page?.ownButton) tellReader([...sheet.querySelectorAll('p')].map((line) => line.textContent).join(' '));
+    this.playing = page?.play?.(sheet, this.game, (stay = false) => {
       if (page.ownButton) {
         this.goTo(index + 1);
         return;
       }
       clearTimeout(this.advance);
-      this.advance = window.setTimeout(() => (page.exit ? this.back() : this.goTo(index + 1)), NEXT_PAGE_AFTER);
+      if (!stay) this.advance = window.setTimeout(() => (page.exit ? this.back() : this.goTo(index + 1)), NEXT_PAGE_AFTER);
       if (!this.next.classList.contains('is-waiting')) return;
       this.next.classList.remove('is-waiting');
       this.next.classList.add('is-done');

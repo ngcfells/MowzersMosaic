@@ -33,8 +33,6 @@ Done today:
 
 **Waiting for the owner:**
 1. A look at pages 9 to 17 and at another tutorial puzzle, on a phone.
-2. Whether the text of How to play outside the tutorial should say "touch" as well.
-3. Whether Play again on the win sheet should just fade, as Start over does.
 
 **Background, when nothing above is open:**
 - Sea pictures that no scene shows yet, kept for later days (about 130 kB): ball-beach, drum-star, duster-fan, envelope-red, feather-star-perch, hat-bunny, hat-horns, hat-tricorn, heart-urchin, jelly-bone, jelly-pinata, jelly-skull, shell-parcel.
@@ -419,6 +417,10 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   Its order (owner, 2026-12-28): the top bar from left to right, the puzzle board, then what is under it, with a step for the puzzle's details (`#board-info-button`) and one for the timer.
 - **The tutorial's tiles and boards have a gray edge** outside the grid's own (owner, 2026-12-28; `--tile-edge` in `theme.ts`): 3 to 1 against the page in every palette, for a clear
   tile was nearly the color of the page. An outline, so it takes no room.
+- **Since 2026-12-28 the tutorial has 18 screens and the player sees 7 pages**: what clues are is screen 4, the 9 is screen 5, and every later screen that this file names is one further on.
+- **Notes on pages 2 and 3** (owner, 2026-12-28; `tip` in `tutorial.ts`): who does the other half's way twice, a hold for a touch or a touch for a hold, gets a short note until it is done right once.
+- **Check marks go up and to the right of the tiles** (owner, 2026-12-28; `besideHand`): a right hand hides what is beside or under the finger. At the right edge of a board they go to the left.
+- **Accessibility of the tutorial** (owner, 2026-12-28): borders of tiles and buttons 3 to 1 in every palette (`theme.test.ts`), the words read to screen readers as they come (`tellReader`), no page to read goes on by itself.
 - **First page** (owner, 2026-12-28): before the tutorial, on the first opening only, `#first-dialog` has the music switch and the standard palettes, closer together
   than in Settings so that all are in view. No X, and Escape does nothing: only Next leads on (`wireFirstPage` in `app.ts`). It is no page of the tutorial and is not counted.
   The palette lock is on for a new player (`lockedColors: 'paper'` in `defaultSettings()`), so the palette picked there stays; who has played before keeps what was saved.
@@ -522,10 +524,10 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   **What the owner asked for on these pages** (2026-12-27): a comic burst by the paw says what it does ("touch!", "touch-hold!", "touch+slide!", "touch-hold... slide!") and fades, in the tutorial
   only; under "Your Turn" a line says what to do; the tiles do all that squares do in the game, whatever the page is about, and only what it asks counts; a green check
   flashes for each action done right and a big one for each full set of three, again every time; Next has no color before that.
-  **The words for the hand** (owner, 2026-12-27): the tutorial says "touch", never "tap". One motion is one word, "touch+slide"; of two motions "touch-hold" comes first, and
+  **The words for the hand** (owner, 2026-12-27, and in every text a player reads since 2026-12-28): "touch", never "tap"; "touch-hold", never "press and hold". One motion is one word, "touch+slide"; of two motions "touch-hold" comes first, and
   "... slide" is added as the paw begins to slide. The bursts are always close to where the paw first touches, right over it when in doubt, never under the words.
   Pages 4 to 16 (owner, 2026-12-27; `src/ui/tutorial-board.ts`, the steps in `src/ui/tutorial-steps.ts`): the board of the Training Seed `6x6#a9ee10ef6e7292e61f82a788d08a6a`, always in the same place with the
-  words under it. Page 4 tells first what clues are (`before`), in three texts that come one under another, each when the one over it can have been read and a second more (owner, 2026-12-27: one page in place of three). With the first, the numbers of all the clues glow gold with a slight halo and flash slowly; never a spot or ring behind a clue, which looks as if clues get circled later (owner, 2026-12-27). With the second, only the 9 glows, and all but its area is gray and out of focus. A press meanwhile brings the next text, and marks nothing.
+  words under it. Page 4 tells what clues are (`ABOUT_CLUES`, `CluesPage`), in two texts that come one under another, and waits for Next; the 9 is page 5 (owner, 2026-12-28). With the first, the numbers of all the clues glow gold with a slight halo and flash slowly; never a spot or ring behind a clue, which looks as if clues get circled later (owner, 2026-12-27). With the second, only the 9 glows, and all but its area is gray and out of focus. A press meanwhile brings the next text, and marks nothing.
   All of them are `LESSONS`: the 9, the 0, the corner 4, the last 6 on the edge, then the other 6, in the owner's words; from there `nextStep` works out what the game's hint would show, up to the last tile. The cat does all of the area in one touch and one unbroken slide, around the outside and into the middle last (owner, 2026-12-27; `strokesOf`, `planPathPaw`); it goes back to how it was, and the
   player does it; only the tiles of the area answer, and any way of getting them right counts. A later page has the earlier areas done on its board. The last lesson
   ends with a win animation of the game (`playTutorialWin`: the player's own choice of win, over the dialog; a press ends it), and a second later page 17 comes.
@@ -1003,7 +1005,7 @@ First reported 2026-12-19; again 2026-12-20, after the update from `14c585b` to 
 
 **The bookmark button** (owner, 2026-12-25): with none set it asks Start Over or Set Bookmark; once set, Start Over, Go to Bookmark or Set New
 Bookmark. Start Over is the same reset as Restart this puzzle (marks, undo, clock, hints, bookmark) and asks "Are you sure?" first. Neither plays a new-puzzle
-animation: the board fades out and in again, in the same colors (owner, 2026-12-27; `restart` in `app.ts`). Play Again on the win sheet still animates. A new board has no
+animation: the board fades out and in again, in the same colors (owner, 2026-12-27; `restart` in `app.ts`). Play Again on the win sheet does the same (owner, 2026-12-28). A new board has no
 bookmark; the one that earlier versions put on every empty board is read as none.
 
 **Screenshots from an older version:** a normal open keeps the saved version until Check for updates, so the owner may report things

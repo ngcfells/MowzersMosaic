@@ -53,8 +53,6 @@ export interface Step {
   cells: readonly number[];
   /** A wrong mark that is put right. */
   correction?: true;
-  /** What clues are, before the first lesson itself (owner, 2026-12-27): with the first all numbers glow, and with the next only this clue. */
-  before?: readonly string[];
   lines: readonly string[];
   /** What the player is to do, under "Your Turn". */
   ask: string;
@@ -175,12 +173,14 @@ export function nextStep(game: GameState): Step | undefined {
 
 const at = (row: number, column: number): number => (row - 1) * WIDTH + column - 1;
 
+/** What clues are, on a page before the lessons (owner, 2026-12-28): with the first text all numbers glow, and with the next only the first lesson's clue. */
+export const ABOUT_CLUES: readonly string[] = ['These numbers are ‘clues’. They tell you how many tiles in their area should be ‘filled’.', 'The area includes the surrounding tiles and the tile the clue is on.'];
+
 /** The owner's own lessons: each is all or nothing. */
 const FIRST: readonly Omit<Step, 'cells'>[] = [
   {
     clue: at(4, 3),
     state: CELL_FILLED,
-    before: ['These numbers are ‘clues’. They tell you how many tiles in their area should be ‘filled’.', 'The area includes the surrounding tiles and the tile the clue is on.'],
     lines: ['This clue is ‘9’. That means all 9 of the tiles in its area must be ‘filled’.'],
     ask: fill(9),
   },

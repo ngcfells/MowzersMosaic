@@ -527,8 +527,11 @@ main {
     box-shadow 120ms ease;
 }
 
-.cell:hover {
-  filter: brightness(1.055);
+/* Only where something hovers: on a phone the tile that was touched last would stay lighter than the others. */
+@media (hover: hover) {
+  .cell:hover {
+    filter: brightness(1.055);
+  }
 }
 
 .board.is-multi-selecting,
@@ -4446,6 +4449,13 @@ dialog.tutorial-dialog {
   outline-offset: 1px;
 }
 
+/* And one on each tile: a clear tile is nearly the color of the lines around it in every palette (1.1 to 1). */
+.tutorial-tile .cell,
+.tutorial-board .cell {
+  outline: 1px solid var(--tile-edge);
+  outline-offset: -1px;
+}
+
 /* A finger that slides along the row does not scroll the page. */
 .tutorial-tile,
 .tutorial-tile .cell {
@@ -4464,6 +4474,40 @@ dialog.tutorial-dialog {
 }
 
 /* Over the whole screen: the comic bursts beside the paw, and the check marks. */
+/* A note for who slides the other half's way. */
+.tutorial-page .tutorial-turn .tutorial-tip {
+  width: fit-content;
+  margin-top: 6px;
+  padding: 4px 12px;
+  border: 2px solid var(--accent);
+  border-radius: 12px;
+  background: var(--wash);
+  font-weight: 700;
+  animation: tutorial-pop 220ms ease-out;
+}
+
+/* On a short phone it takes the place of "Your Turn". */
+@media (max-height: 680px) {
+  .tutorial-turn:has(.tutorial-tip) .tutorial-turn-title {
+    display: none;
+  }
+
+  .tutorial-page .tutorial-turn .tutorial-tip {
+    margin-top: 2px;
+    padding: 1px 10px;
+  }
+}
+
+.reduce-motion .tutorial-page .tutorial-turn .tutorial-tip {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutorial-page .tutorial-turn .tutorial-tip {
+    animation: none;
+  }
+}
+
 .tutorial-marks {
   position: fixed;
   inset: 0;
@@ -4663,19 +4707,6 @@ dialog.tutorial-dialog {
   max-width: 30rem;
 }
 
-/* Three texts under the board on a very short phone. */
-@media (max-height: 620px) {
-  .tutorial-page.has-board .tutorial-lines:has(p:nth-child(3)) {
-    font-size: 0.88rem;
-    line-height: 1.2;
-  }
-
-  .tutorial-page.has-board .tutorial-lines p:nth-child(2):nth-last-child(2),
-  .tutorial-page.has-board .tutorial-lines p:nth-child(3) {
-    margin-top: 4px;
-  }
-}
-
 .tutorial-board {
   /* Room for the title, the buttons and four lines of words. */
   --cell: clamp(24px, min((100vw - 60px) / 6, (100dvh - 330px) / 6), 84px);
@@ -4701,6 +4732,9 @@ dialog.tutorial-dialog {
 /* The same gold on unknown, filled and clear tiles (owner, 2026-12-27). */
 .tutorial-board .is-the-clue .cell-clue {
   color: #ffe36e;
+  /* A dark line around the number: gold alone cannot be read on a clear tile. */
+  -webkit-text-stroke: max(2px, calc(var(--cell) * 0.055)) #1c1c1c;
+  paint-order: stroke fill;
   text-shadow: var(--clue-edge), var(--clue-halo);
 }
 

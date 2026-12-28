@@ -12,10 +12,19 @@ const VAGUE = /\b(they|them|both must|it must|it should|it is (filled|clear|‘)
 const SQUARE = /\bsquares?\b/i;
 /** What is around a clue is its area (owner, 2026-12-27). A block is what the Shift key selects. */
 const BLOCK = /\bblocks?\b/i;
+/** A finger touches and touch-holds (owner, 2026-12-28). */
+const TAP = /\b(tap(s|ped|ping)?|press and hold|long press)\b/i;
 
 describe('texts on what to do', () => {
   it('say tile, never square, on the page', () => {
     expect(readFileSync('index.html', 'utf8')).not.toMatch(SQUARE);
+  });
+
+  it('say touch, never tap, on the page and in the README', () => {
+    for (const file of ['index.html', 'README.md']) {
+      const lines = readFileSync(file, 'utf8').split('\n').filter((line) => TAP.test(line));
+      expect(lines.map((line) => line.slice(0, 200)), file).toEqual([]);
+    }
   });
 
   it('name the unknown tiles again in the tutorial', () => {

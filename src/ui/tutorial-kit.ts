@@ -1,6 +1,7 @@
 /** What the pages of the tutorial share (tutorial-tiles.ts, tutorial-board.ts): their pace, the comic bursts, the check marks and the player's strokes. */
 import { CELL_CLEAR, CELL_FILLED, type CellState } from '../game/state';
 import { clamp, lerp } from '../math';
+import { byId } from './dom';
 import { BOARD_DRAG_TOLERANCE, TOUCH_LONG_PRESS_MS } from './press';
 
 export const STATE_NAMES: Record<CellState, string> = { 0: 'Unknown', 1: 'Filled', 2: 'Clear' };
@@ -16,6 +17,13 @@ export const PAW_AGAIN_AT = 500;
 export const PAW_HOLDS = 1000;
 /** From the moment the paw has gone to "Your Turn". */
 export const TURN_AFTER = 700;
+
+/** Reads the words of a page to a screen reader as they come: nobody has pressed anything then, and the focus stays where it is. */
+export function tellReader(text: string): void {
+  const says = byId('tutorial-says');
+  // The same words again are read again.
+  says.textContent = says.textContent === text ? `${text}\u00a0` : text;
+}
 
 /** Shows a tile in this state. */
 export function paintTile(tile: HTMLElement, state: CellState): void {
@@ -97,6 +105,19 @@ export function comicBurst(layer: HTMLElement, hold: boolean, slides: boolean, p
   burst.style.left = `${left.toFixed(1)}px`;
   burst.style.top = `${top.toFixed(1)}px`;
   return burst;
+}
+
+/**
+ * Where a check mark of this size goes for the tiles between these sides: up and to the right of them, for the finger and the hand under
+ * it hide what is beside or below (owner, 2026-12-28). Where the right has no room, `other` says whether it goes to the left of them.
+ */
+export function besideHand(tiles: { left: number; right: number; top: number }, room: DOMRect, size: number, other = false): { left: number; top: number } {
+  const most = room.right - size - 6;
+  const right = tiles.right + 28;
+  return {
+    left: other && right > most && tiles.left - size > room.left ? tiles.left - size : Math.min(right, most),
+    top: Math.max(room.top + 4, tiles.top + 12 - size),
+  };
 }
 
 /** A green check mark for what was just done well; a big one when it was the last of the set. */

@@ -23,7 +23,10 @@ describe('themes', () => {
     const own = Object.entries(themeModule).flatMap(([name, value]) => (name.endsWith('_THEME') ? [value as Theme] : []));
     expect(own.length).toBeGreaterThan(50);
     for (const theme of [...own, ...THEME_PRESETS.map((preset) => preset.theme)]) {
-      expect(contrastRatio(themeVariables(theme)['--tile-edge']!, theme.page), theme.page).toBeGreaterThanOrEqual(3);
+      const { '--tile-edge': edge, '--line-strong': line } = themeVariables(theme) as { '--tile-edge': string; '--line-strong': string };
+      for (const under of [theme.page, theme.grid, theme.clear]) expect(contrastRatio(edge, under), `${theme.page} on ${under}`).toBeGreaterThanOrEqual(3);
+      // The border of a button too.
+      expect(contrastRatio(line, theme.page), theme.page).toBeGreaterThanOrEqual(3);
     }
   });
 

@@ -1226,7 +1226,7 @@ export function themeVariables(input: Theme): Record<string, string> {
     '--focus-gap': theme.page,
     '--pattern': numbers.filled,
     '--line': mixHex(theme.page, ink, 0.18),
-    '--line-strong': mixHex(theme.page, ink, 0.42),
+    '--line-strong': ensureContrast(mixHex(theme.page, ink, 0.42), [theme.page], 3),
     '--wash': mixHex(theme.page, ink, 0.045),
     '--tile-edge': ensureContrast(mixHex(theme.page, ink, 0.5), [theme.page], 3),
   };
