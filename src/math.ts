@@ -23,3 +23,6 @@ export function svgNumberFine(value: number): string {
 export function svgNumber(value: number): string {
   return String(Math.round(value * 10) / 10);
 }
+
+/** A length as a share of another, for CSS: "12.50%". */
+export const share = (value: number, of: number): string => `${((value / of) * 100).toFixed(2)}%`;

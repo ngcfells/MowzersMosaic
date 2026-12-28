@@ -12,7 +12,7 @@
  *
  * Planners are pure (a random source in, places and timings out) so they can be tested.
  */
-import { clamp, lerp, svgNumber as n } from '../math';
+import { clamp, lerp, share, svgNumber as n } from '../math';
 import { animate, heldFrames } from './scenes';
 
 type Random = () => number;
@@ -767,11 +767,6 @@ export function buildStarfish(star: HTMLElement, trip: StarTrip): void {
 const TWINKLE_SVG =
   '<svg viewBox="-10 -10 20 20" aria-hidden="true" focusable="false">' +
   '<path d="M0 -10 Q1.3 -1.3 10 0 Q1.3 1.3 0 10 Q-1.3 1.3 -10 0 Q-1.3 -1.3 0 -10 Z" fill="#fffbe6"/></svg>';
-
-/** A place in the rock's units as a share of its box, for CSS. */
-function share(value: number, of: number): string {
-  return `${((value / of) * 100).toFixed(2)}%`;
-}
 
 /**
  * Fills the tree's box with the rock and its worms and sets them going. The worms are laid over

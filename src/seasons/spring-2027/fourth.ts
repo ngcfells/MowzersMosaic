@@ -1056,6 +1056,3 @@ export function playUrchin(ctx: CelebrationContext, random: Random = Math.random
     ].sort((a, b) => a.at - b.at);
   });
 }
-
-/** For the tests: every picture that a scene here draws has its box in the table. */
-export const drawnBoxes = (): string => [duelHtml('kitten-robe'), squadronHtml(), sweepHtml('kitten-robe-2'), artBox(0, 0, 10, 10, 100, 100)].join('');

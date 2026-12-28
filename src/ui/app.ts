@@ -3461,11 +3461,16 @@ export class MosaicApp {
       this.playCues([150, 700, 1250].map((at) => ({ at, sound: 'swish' as const })), token);
     }
 
+    this.endShuffleAfter(total, token, finish);
+  }
+
+  /** When the animation is over: takes it off the screen and goes on, unless another board was asked for meanwhile. */
+  private endShuffleAfter(ms: number, token: number, then: () => void): void {
     this.shuffleTimer = window.setTimeout(() => {
       if (token !== this.generationToken) return;
       this.clearShuffle();
-      finish();
-    }, total);
+      then();
+    }, ms);
   }
 
   /** Fetches the scenes of a date's daily special (src/daily), so that they are here when they are wanted. */
@@ -3507,11 +3512,7 @@ export class MosaicApp {
     this.board.style.setProperty('--shuffle-total', `${duration}ms`);
     this.board.classList.add('is-shuffling');
     this.shuffleLayer.hidden = false;
-    this.shuffleTimer = window.setTimeout(() => {
-      if (token !== this.generationToken) return;
-      this.clearShuffle();
-      finish();
-    }, duration);
+    this.endShuffleAfter(duration, token, finish);
     return true;
   }
 
@@ -3580,9 +3581,7 @@ export class MosaicApp {
     this.board.classList.add('is-shuffling');
     this.shuffleLayer.hidden = false;
 
-    this.shuffleTimer = window.setTimeout(() => {
-      if (token !== this.generationToken) return;
-      this.clearShuffle();
+    this.endShuffleAfter(duration, token, () => {
       finish();
       // The smoke the fight ended with is swapped, in the same frame, for one that thins out
       // over the new board (which may be a different size from the old one).
@@ -3596,7 +3595,7 @@ export class MosaicApp {
           bottom: Math.max(before.bottom, after.bottom),
         });
       }
-    }, duration);
+    });
   }
 
   /** The tiles that a scene has to play with: those that are whole on the screen. */
@@ -6509,12 +6508,10 @@ export class MosaicApp {
     const token = this.generationToken;
     this.pendingShufflePuzzle = puzzle;
     this.boardFade = this.board.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_OUT_MS, easing: 'ease-in', fill: 'forwards' });
-    this.shuffleTimer = window.setTimeout(() => {
-      if (token !== this.generationToken) return;
-      this.clearShuffle();
+    this.endShuffleAfter(FADE_OUT_MS, token, () => {
       this.commitNewPuzzle(puzzle, false, true);
       this.boardFade = this.board.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_IN_MS, easing: 'ease-out' });
-    }, FADE_OUT_MS);
+    });
   }
 
   /** Start a new board of the same size and level, or after a daily those in the settings, with the animation. */

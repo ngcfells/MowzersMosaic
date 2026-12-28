@@ -74,10 +74,6 @@
   transform-origin: 50% 40%;
 }
 
-.sea-ghost {
-  opacity: 0.9;
-}
-
 .season-words.is-halloween {
   z-index: 9;
   color: #ffe9c2;
@@ -258,10 +254,6 @@
   border-radius: 50%;
   background: radial-gradient(circle at 42% 40%, #fffbe6, #ffe9a8 70%, #f0cf7a);
   box-shadow: 0 0 50px 12px rgba(255, 236, 170, 0.4);
-}
-
-.krathong-petal {
-  border-radius: 60% 60% 60% 10%;
 }
 
 .season-scene.is-krathong {

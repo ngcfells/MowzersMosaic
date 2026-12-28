@@ -2,6 +2,7 @@
  * The painted cast of May the Fourth (Fable, 2026-12-24): the pictures of public/sprites/fourth, their sizes and how their parts fit.
  * Arms are a picture of their own that turns about the shoulder. All numbers are pixels of the pictures.
  */
+import { share } from '../../math';
 interface Piece {
   w: number;
   h: number;
@@ -106,7 +107,6 @@ const BEAM = 230;
 export const painted = (name: FourthArt, style = ''): string =>
   `<img class="fourth-art" src="sprites/fourth/${name}.webp" alt="" draggable="false" style="display:block;width:100%;height:100%;${style}">`;
 
-const share = (value: number, of: number): string => `${((value / of) * 100).toFixed(2)}%`;
 /** The place of a box in a bigger one, in shares of it. */
 export const artBox = (x: number, y: number, w: number, h: number, wide: number, tall: number): string =>
   `position:absolute;left:${share(x, wide)};top:${share(y, tall)};width:${share(w, wide)};height:${share(h, tall)}`;

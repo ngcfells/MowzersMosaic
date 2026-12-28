@@ -4,6 +4,7 @@
  * the crown; over it 34 polyps pulse, each in its own time. A polyp is a closed fist that always stays, and over it an open
  * hand that folds into its wrist and fades, so that nothing can flash or leave a gap.
  */
+import { share } from '../math';
 import { SEA_MS, type SeaProp } from './season-kit';
 import { artSize, seaArt } from './sea-art';
 
@@ -75,8 +76,6 @@ export const XENIA_PULSE_MS = 2000;
 
 /** An open hand reaches a little past its painted size, so that the pulse is clear to see on a phone. */
 const REACH = 1.1;
-
-const share = (value: number, of: number): string => `${((value / of) * 100).toFixed(2)}%`;
 
 /** `other` is the second one on a page: a little slower, and in another order. */
 export function xenia(at: number, height: number, other = false): SeaProp {

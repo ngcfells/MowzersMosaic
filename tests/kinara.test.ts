@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CANDLES, FIRST_LIGHT, KINARA_MS, LIGHT_EVERY, kinaraSounds, planKinara } from '../src/seasons/winter-2026/kinara';
+import { CANDLES, FIRST_LIGHT, KINARA_MS, LIGHT_EVERY, planKinara } from '../src/seasons/winter-2026/kinara';
 
 describe('the kinara', () => {
   it('has its seven candles in the right places, lit in the order of the seven principles', () => {
@@ -25,8 +25,7 @@ describe('the kinara', () => {
   });
 
   it('gives every candle its moment, and lets all seven burn before it goes', () => {
-    expect(kinaraSounds()).toHaveLength(7);
-    expect(kinaraSounds().at(-1)!.at).toBe(FIRST_LIGHT + 6 * LIGHT_EVERY);
+    expect(CANDLES).toHaveLength(7);
     expect(KINARA_MS - (FIRST_LIGHT + 7 * LIGHT_EVERY)).toBeGreaterThanOrEqual(2000);
   });
 

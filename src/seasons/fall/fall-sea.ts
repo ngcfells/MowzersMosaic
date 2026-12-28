@@ -6,6 +6,7 @@
  * are at a door, or stand on a pillar of stones, so that they show over the heads of the sea folk on a narrow page.
  * In place of leaves, blades of kelp and fronds of red weed sink slowly, and a leafy seadragon or two goes by.
  */
+import { share } from '../../math';
 import { artSize, seaArt, seaGlow, type PilePart } from '../../ui/sea-art';
 import type { } from '../../ui/season-kit';
 import type { } from '../../ui/sweep';
@@ -19,8 +20,6 @@ const FACES = {
   'pumpkin-brain': ['face-brain', 30, 89, 214, 118, '125 255 214'],
   'pumpkin-urchin': ['face-urchin', 27, 56, 140, 82, '217 184 255'],
 } as const;
-
-const share = (value: number, of: number): string => `${((value / of) * 100).toFixed(2)}%`;
 
 /**
  * A pumpkin of the sea with a face, as a part of a pile (`seaPile`): eyes and a grin that nature made, and sea light in them.

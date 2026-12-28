@@ -3,7 +3,7 @@
  * Yule have theirs in christmas.ts and yule-wins.ts. On the holidays of a faith nobody wears a hat and nothing is a joke; there
  * is no menorah and no kinara in the water.
  */
-import { clamp, lerp } from '../../math';
+import { clamp, lerp, share } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { artSize, artWide, seaArt, seaDrift, seaGlow, seaGrowth, seaThing } from '../../ui/sea-art';
 import { svg, type Random } from '../../ui/season-kit';
@@ -73,7 +73,6 @@ const LETTERS = ['nun', 'gimel', 'hey', 'shin'] as const;
 function dreidelHtml(): string {
   const [wide, tall] = artSize('dreidel');
   const [left, top, faceWide, faceTall] = DREIDEL_FACE;
-  const share = (value: number, of: number) => `${((value / of) * 100).toFixed(2)}%`;
   const letter = (name: (typeof LETTERS)[number]) =>
     `<svg class="sea-letter" viewBox="0 0 48 48" preserveAspectRatio="none" aria-hidden="true" style="position:absolute;left:${share(left, wide)};top:${share(top, tall)};width:${share(faceWide, wide)};height:${share(faceTall, tall)};overflow:visible"><path d="${LETTER_PATHS[name]}" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   return seaArt('dreidel', 'clip-path:polygon(0 0,100% 0,100% 72%,56% 82.5%,44% 82.5%,0 72%)') + LETTERS.map(letter).join('');

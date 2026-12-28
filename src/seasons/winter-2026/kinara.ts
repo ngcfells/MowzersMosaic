@@ -53,10 +53,6 @@ export function planKinara(view: Size, floor: number): KinaraPlan {
   return { x: view.width / 2, top: floor - height, width, height };
 }
 
-export function kinaraSounds(): SoundCue[] {
-  return CANDLES.map((_, index) => ({ at: FIRST_LIGHT + index * LIGHT_EVERY, sound: 'candle' as const }));
-}
-
 const WAX = { black: ['#2b2724', '#55504b'], red: ['#c01f2e', '#e8606a'], green: ['#1f7a3d', '#58b077'] } as const;
 const candleX = (place: number) => 130 + place * 34;
 /** The holder steps up to the middle, so the candles do too. */

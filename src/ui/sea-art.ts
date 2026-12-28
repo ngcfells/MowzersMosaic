@@ -5,7 +5,7 @@
  * What grows on the sea floor sways from its foot. What drifts glides slowly, and a jelly pulses as it goes.
  * Nothing here flashes: every change takes a second or more.
  */
-import { clamp, lerp } from '../math';
+import { clamp, lerp, share } from '../math';
 import { animate, fixedBox } from './scenes';
 import { SEA_MS, stand, type SeaProp } from './season-kit';
 import type { Size } from './sweep';
@@ -197,53 +197,8 @@ export function seaGrowth(name: SeaArt, at: number, height: number, index = 0, s
   return { html: seaArt(name, style), at, height, wide: artWide(name), live: (element) => sway(element, 2.5 + (index % 3), 2300 + index * 310) };
 }
 
-/**
- * Feather duster worms: three long tubes on a stone, each with a crown of fine rays. A crown pulls into its tube in a blink,
- * as the worms do when a shadow passes, and opens again slowly. One crown is painted; the others are the same in another color.
- */
-export function featherDusters(at: number, height: number, first = 2300): SeaProp {
-  // A box with room for the crowns, 222 x 303: the tubes' picture lies at (22, 64) in it. Each crown: where its foot is on the tubes' picture, its size, its color.
-  const [boxWide, boxTall, left, top] = [222, 303, 22, 64];
-  const crowns = [[32.3, 98, 0.72, 'hue-rotate(-46deg)'], [140.5, 60, 0.78, 'hue-rotate(205deg)'], [85, 12, 0.95, 'none']] as const;
-  const place = (left: number, top: number, wide: number, tall: number) =>
-    `position:absolute;left:${((left / boxWide) * 100).toFixed(2)}%;top:${((top / boxTall) * 100).toFixed(2)}%;width:${((wide / boxWide) * 100).toFixed(2)}%;height:${((tall / boxTall) * 100).toFixed(2)}%`;
-  const picture = (name: SeaArt, className: string, style: string) => `<img class="${className}" src="sprites/sea/${name}.webp" alt="" draggable="false" style="${style}">`;
-  const html =
-    '<div style="position:relative;width:100%;height:100%">' +
-    picture('duster-tubes-tall', 'sea-tubes', place(left, top, 168, 239)) +
-    // The foot of the crown's picture is at (75, 79) of 151 x 87.
-    crowns.map(([x, y, scale, filter]) => picture('duster-fan', 'sea-fan', `${place(left + x - 75 * scale, top + y - 79 * scale, 151 * scale, 87 * scale)};transform-origin:49.7% 91%;filter:${filter}`)).join('') +
-    '</div>';
-  return {
-    html,
-    at,
-    height,
-    wide: boxWide / boxTall,
-    live: (element) => {
-      const shut = 'scale(0.14, 0.2)';
-      for (const [index, crown] of [...element.querySelectorAll('.sea-fan')].entries()) {
-        animate(crown, [{ transform: shut }, { transform: 'none' }], 500 + index * 200, 900, 'ease-out');
-        animate(
-          crown,
-          [{ transform: 'none', offset: 0 }, { transform: shut, offset: 0.06 }, { transform: shut, offset: 0.3 }, { transform: 'scale(1.04)', offset: 0.85 }, { transform: 'none', offset: 1 }],
-          first + index * 1250,
-          2300,
-          'ease-in-out',
-          1,
-          'none',
-        );
-      }
-    },
-  };
-}
-
 /** A picture that stands on the sea floor as it is: where (a share of the width) and how tall (a share of the room). */
 export const seaThing = (name: SeaArt, at: number, height: number, style = ''): SeaProp => ({ html: seaArt(name, style), at, height, wide: artWide(name) });
-
-/** What the sea folk brought and stood on the sea floor gives with the water: it rocks a little about its foot. */
-export function rockGently(element: Element, lean = 1.3, ms = 3200): void {
-  animate(element, [{ rotate: `${-lean}deg` }, { rotate: `${lean}deg` }, { rotate: `${-lean}deg` }], 0, ms, 'ease-in-out', times(ms));
-}
 
 /**
  * Something that grows on the sea floor and gives a soft light of its own, as many animals of the sea do. `head` is where
@@ -302,8 +257,6 @@ export interface PilePart {
   over?: string;
 }
 
-const share = (value: number, of: number): string => `${((value / of) * 100).toFixed(2)}%`;
-
 /**
  * Things piled one on the other, the first at the bottom, as pumpkins are piled at a door: each sits where the one under it
  * has its top, a little sunk in. A pillar of stones at the bottom lifts a small thing over the heads of the sea folk.
@@ -327,14 +280,6 @@ export function seaPile(parts: readonly PilePart[], at: number, height: number):
     })
     .join('');
   return { html: `<div style="position:relative;width:100%;height:100%">${html}</div>`, at, height, wide: boxWide / boxTall };
-}
-
-/** What stands on top of a pile and grows there leans with the water, from its own foot; the stones under it do not. */
-export function swayTop(pile: Element, lean = 1.6, ms = 3200): void {
-  const top = [...pile.querySelectorAll('.sea-art')].at(-1);
-  if (!top) return;
-  const lean1 = `skewX(${(-lean).toFixed(1)}deg)`;
-  animate(top, [{ transform: lean1 }, { transform: `skewX(${lean.toFixed(1)}deg)` }, { transform: lean1 }], 0, ms, 'ease-in-out', times(ms));
 }
 
 /**
@@ -422,41 +367,6 @@ export function glowSlowly(element: Element, ms = 3200): void {
   }
 }
 
-export interface Lantern {
-  name: SeaArt;
-  /** Where it hangs: a share of the width. Its lower end is `up` over the floor and it is `height` tall, as shares of the room. */
-  at: number;
-  up: number;
-  height: number;
-  /** The color of its own light ("255 214 120"), and a tint for the picture. */
-  light: string;
-  style?: string;
-  /** Seen from above, as the moon jelly: it draws itself in and opens, and has no stroke of the bell. */
-  round?: boolean;
-}
-
-/**
- * Jellies that hang in the water where lanterns would hang in the air. Each keeps its place, rises a little with the
- * slow stroke of its bell, and has a light of its own that comes and goes. Gives the boxes back, in the order given.
- */
-export function hangLanterns(scene: HTMLElement, view: Size, floor: number, room: number, lanterns: readonly Lantern[], rise = 0.03): HTMLElement[] {
-  const boxes = glide(
-    scene,
-    lanterns.map(({ name, at, up, height, style = '', round = false }, index): Glider => {
-      // A narrow page has small ones, as the sea kit's own props are.
-      const size = Math.min(height * room, (view.width * 0.34) / artWide(name), 320);
-      const beat = round ? { breathe: 3400 + (index % 3) * 300 } : { pulse: 2300 + (index % 3) * 280 };
-      return { name, x: view.width * at, y: floor - up * room - size / 2, size, dx: index % 2 === 0 ? -6 : 6, dy: -room * rise, ...beat, at: 300 + index * 170, style: `position:relative;${round ? 'transform-origin:50% 50%;' : ''}${style}` };
-    }),
-  );
-  for (const [index, box] of boxes.entries()) {
-    const { light, round = false } = lanterns[index]!;
-    box.insertAdjacentHTML('afterbegin', seaGlow(light, round ? 'left:-22%;top:-22%;width:144%;height:144%' : 'left:-34%;top:-18%;width:168%;height:80%', 0.5));
-    glowSlowly(box, 3200 + index * 260);
-  }
-  return boxes;
-}
-
 export interface DriftKind {
   name: SeaArt;
   style?: string;
@@ -510,39 +420,4 @@ export function seaDrift(scene: HTMLElement, view: Size, floor: number, room: nu
     }
   }
   return boxes;
-}
-
-export interface Hung {
-  name: SeaArt;
-  /** Where it hangs, a share of the width, and how long it is, a share of the room. */
-  at: number;
-  height: number;
-  style?: string;
-  /** It hangs upside down: what grows up from a foot hangs by that foot. */
-  flip?: boolean;
-}
-
-/**
- * A strand of kelp across the page at `y`, and things that hang from it by their upper ends and sway slowly, as a garland.
- * Gives the boxes of the hung things back.
- */
-export function hangFromKelp(scene: HTMLElement, view: Size, y: number, room: number, things: readonly Hung[]): HTMLElement[] {
-  const thick = clamp(room * 0.05, 14, 30);
-  // The stalk of the kelp lies at 28% of its picture's height.
-  const cord = y + thick * 0.28;
-  const strand = fixedBox('season-prop sea-prop', view.width / 2, y + thick / 2, view.width + 4, thick);
-  strand.style.background = 'url("sprites/sea/kelp-strand.webp") left top / auto 100% repeat-x';
-  scene.append(strand);
-  animate(strand, [{ opacity: 0 }, { opacity: 1 }], 100, 500);
-  return things.map(({ name, at, height, style = '', flip = false }, index) => {
-    const tall = Math.min(height * room, (view.width * 0.3) / artWide(name));
-    const box = fixedBox('season-prop sea-prop', view.width * at, cord + tall / 2, tall * artWide(name), tall);
-    box.style.transformOrigin = '50% 0';
-    box.innerHTML = seaArt(name, `${flip ? 'transform:scaleY(-1);transform-origin:50% 50%;' : ''}${style}`);
-    scene.append(box);
-    animate(box, [{ opacity: 0, transform: 'translateY(-40%)' }, { opacity: 1, transform: 'none' }], 150 + index * 60, 500, 'ease-out');
-    const beat = 3000 + (index % 3) * 350;
-    animate(box, [{ rotate: '-4deg' }, { rotate: '4deg' }, { rotate: '-4deg' }], index * 130, beat, 'ease-in-out', times(beat));
-    return box;
-  });
 }

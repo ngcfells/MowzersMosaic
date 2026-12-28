@@ -37,8 +37,7 @@ Done today:
 3. Whether Play again on the win sheet should just fade, as Start over does.
 
 **Background, when nothing above is open:**
-- Clean up after the review: unused `drawnBoxes`, `swayTop`, `kinaraSounds`, CSS `.krathong-petal` and `.sea-ghost`, sea-art helpers and sprites that nothing uses, drawings that are
-  there twice, `share()`, and the timer at the end of the shuffle. Look for uses of each before it goes.
+- Sea pictures that no scene shows yet, kept for later days (about 130 kB): ball-beach, drum-star, duster-fan, envelope-red, feather-star-perch, hat-bunny, hat-horns, hat-tricorn, heart-urchin, jelly-bone, jelly-pinata, jelly-skull, shell-parcel.
 - The image model on this machine paints sea characters well enough, from a rough sketch or an earlier picture as its reference and one or two at a time (the card gets hot). The owner
   has approved a puffer, a turtle, a seahorse and a hermit crab in the style of the crab family. The hermit crab has no shell on purpose, for its scenes give it one, and a face of its own:
   like the grumpy crab's is fine, the same is not. An octopus and a catfish are approved too. **All six are in the game** and were looked at in their 21 scenes;
