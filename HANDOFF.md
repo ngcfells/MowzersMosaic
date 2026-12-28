@@ -520,6 +520,8 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   ends with a win animation of the game (`playTutorialWin`: the player's own choice of win, over the dialog; a press ends it), and a second later page 17 comes.
   Page 17 (owner, 2026-12-27; `src/ui/tutorial-end.ts`): another tutorial puzzle, the tour, a puzzle, size and difficulty, About, Credits. The last two open over the tutorial.
   "Get started with a puzzle" opens a small Relaxing board with no animation (owner, 2026-12-27) and leaves the saved size and difficulty alone; a partly played board is asked about first, as always.
+  **The back button leads from each of these back to page 17** (owner, 2026-12-27). Size and difficulty, About and Credits open over it. The tour and a puzzle leave it (`leaveTutorial` in
+  `app.ts`), and a watcher (`src/ui/back-button.ts`) opens page 17 again, also after the tour is over, until the player starts another board. The board in play stays as it is. Browsers without `CloseWatcher` do not do this for the tour and a puzzle.
   **Another tutorial puzzle** (owner, 2026-12-27; `PRACTICE`): one of the other nine boards of `src/ui/tutorial-seeds.ts`, each once before one comes again. All tiles answer. The cat shows
   the next step only when nothing was marked for five seconds after "Do you see the next move?", always worked out from the board as it is, and a wrong mark is put right first. After the win it goes back to page 17. The parts that the tile pages and the board pages
   share are in `src/ui/tutorial-kit.ts`.

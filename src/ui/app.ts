@@ -119,6 +119,7 @@ import { type SceneStage, LARGE_COLUMNS, MOO_MS, fadeSmokeScreen, onLayer, scene
 import { boardGameFits } from './board-games';
 import { type SceneKind, isSceneKind, planScene } from './scene-list';
 import { byId } from './dom';
+import { Watcher, type BackWatcher } from './back-button';
 import { Tour } from './tour';
 import { Tutorial, type WayOn } from './tutorial';
 import { BoardZoom } from './board-zoom';
@@ -702,6 +703,9 @@ export class MosaicApp {
   private prefetched: { key: string; puzzle: Puzzle } | null = null;
   private prefetchWorker: Worker | null = null;
   private prefetchTimer = 0;
+  private readonly tutorial: Tutorial;
+  /** Waits for the back button after the player went on from the last page of the tutorial. */
+  private backToTutorial: BackWatcher | undefined;
   private readonly dialogReturnFocus = new WeakMap<HTMLDialogElement, HTMLElement>();
 
   private readonly board = byId<HTMLDivElement>('board');
@@ -1025,10 +1029,17 @@ export class MosaicApp {
     this.buildMusicCredits();
     this.wireDialogs();
     this.wireEvents();
+    // Escape is no back button: on the board it must not open the tutorial again.
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && this.backToTutorial && !document.querySelector('dialog:modal')) event.preventDefault();
+    });
     this.setupAudioUnlock();
     this.setupInstallPrompt();
-    new Tutorial({
-      open: (dialog) => this.openDialog(dialog, '#tutorial-title'),
+    this.tutorial = new Tutorial({
+      open: (dialog) => {
+        this.forgetTutorial();
+        this.openDialog(dialog, '#tutorial-title');
+      },
       cat: () => this.helper,
       still: () => this.reducedMotion(),
       sound: (state) => this.playCellSound(state),
@@ -1957,7 +1968,11 @@ export class MosaicApp {
       this.openDifficulty();
     });
     byId('pack-done-cancel').addEventListener('click', () => this.packDoneDialog.close());
-    this.confirmCancel.addEventListener('click', () => this.confirmDialog.close());
+    this.confirmCancel.addEventListener('click', () => {
+      this.confirmDialog.close();
+      // Keep playing, asked from the last page of the tutorial: to the board.
+      if (byId<HTMLDialogElement>('tutorial-dialog').open) this.leaveTutorial();
+    });
     byId('confirm-ok').addEventListener('click', () => {
       const action = this.pendingAction;
       this.pendingAction = null;
@@ -2647,23 +2662,43 @@ export class MosaicApp {
     this.openDialog(this.aboutDialog, '#about-title');
   }
 
-  /** The last page of the tutorial (tutorial-end.ts). About and Credits come over it; the others leave it, and How to play under it. */
+  /**
+   * The last page of the tutorial (tutorial-end.ts). The back button leads from each of its ways back to it (owner, 2026-12-27). What opens
+   * over it does so by itself; the tour and a puzzle leave it (`leaveTutorial`).
+   */
   private goOnFromTutorial(way: WayOn): void {
     if (way === 'about') this.openAbout();
     else if (way === 'credits') this.openCredits();
-    else {
-      byId<HTMLDialogElement>('tutorial-dialog').close();
-      this.helpDialog.close();
-      if (way === 'tour') byId('tour-button').click();
-      else if (way === 'choose') this.openDifficulty();
-      else {
-        // A small Relaxing board, there at once, with no animation. The saved size and difficulty stay (owner, 2026-12-27).
-        const { id, width, height } = DIFFICULTY_PRESETS.find((preset) => preset.id === 'small')!;
-        const begin = () => this.startNewPuzzle(levelParams({ difficulty: id, width, height }, 'relaxing'), true, false);
-        if (this.shouldConfirmNew()) this.showConfirm(begin);
-        else begin();
-      }
+    else if (way === 'choose') this.openDifficulty();
+    else if (way === 'tour') {
+      this.leaveTutorial();
+      byId('tour-button').click();
+    } else {
+      // A small Relaxing board, there at once, with no animation. The saved size and difficulty stay (owner, 2026-12-27).
+      const { id, width, height } = DIFFICULTY_PRESETS.find((preset) => preset.id === 'small')!;
+      const begin = () => this.startNewPuzzle(levelParams({ difficulty: id, width, height }, 'relaxing'), true, false);
+      if (this.shouldConfirmNew()) this.showConfirm(begin);
+      else begin();
     }
+  }
+
+  /** Closes the tutorial, and How to play under it, for the board. The next press of the back button opens its last page again. */
+  private leaveTutorial(): void {
+    byId<HTMLDialogElement>('tutorial-dialog').close();
+    this.helpDialog.close();
+    this.forgetTutorial();
+    if (!Watcher) return;
+    this.backToTutorial = new Watcher();
+    this.backToTutorial.onclose = () => {
+      this.backToTutorial = undefined;
+      if (!byId('tour').hidden) byId('tour-skip').click();
+      this.tutorial.openAtEnd();
+    };
+  }
+
+  private forgetTutorial(): void {
+    this.backToTutorial?.destroy();
+    this.backToTutorial = undefined;
   }
 
   private openCredits(): void {
@@ -3104,6 +3139,9 @@ export class MosaicApp {
    * lock the board until the new one is shown.
    */
   private prepareForNewBoard(): void {
+    // A board that the last page of the tutorial led to. Any later one is the player's own way on.
+    if (byId<HTMLDialogElement>('tutorial-dialog').open) this.leaveTutorial();
+    else this.forgetTutorial();
     this.leftUnfinished = this.shouldConfirmNew();
     this.cancelPendingBoardPress();
     this.finishMultiSelect();

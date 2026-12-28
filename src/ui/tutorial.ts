@@ -3,6 +3,7 @@
  * The pages are filled one at a time, each when the owner is happy with the one before it (owner, 2026-12-27).
  */
 import type { CellState } from '../game/state';
+import { Watcher, type BackWatcher } from './back-button';
 import { byId } from './dom';
 import type { HelperCat } from './helper-cat';
 import { BOARD_PAGES, PRACTICE } from './tutorial-board';
@@ -92,15 +93,6 @@ interface PageEntry {
 
 const entryPage = (state: unknown): number | undefined => (state as PageEntry | null)?.tutorialPage;
 
-/** The browser tells it that the back button was pressed, and nothing goes into the history. Not in Safari and Firefox yet. */
-interface BackWatcher {
-  onclose: (() => void) | null;
-  close(): void;
-  destroy(): void;
-}
-
-const { CloseWatcher: Watcher } = window as unknown as { CloseWatcher?: new () => BackWatcher };
-
 /**
  * The back button of a phone goes to the page before, as Previous does (owner, 2026-12-27). Back on the first page leaves the
  * tutorial. A CloseWatcher does that: one at a time, a new one after each step back, because a browser closes watchers together
@@ -126,13 +118,7 @@ export class Tutorial {
   private advance = 0;
 
   constructor(private readonly game: TutorialGame) {
-    byId('tutorial-button').addEventListener('click', () => {
-      this.under = [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].filter((dialog) => !dialog.hasAttribute('closedby'));
-      for (const dialog of this.under) dialog.setAttribute('closedby', 'none');
-      this.game.open(this.dialog);
-      this.watch();
-      this.goTo(0);
-    });
+    byId('tutorial-button').addEventListener('click', () => this.open(0));
     this.previous.addEventListener('click', () => this.back());
     this.again.addEventListener('click', () => {
       clearTimeout(this.advance);
@@ -159,15 +145,35 @@ export class Tutorial {
       else this.show(page);
     });
     this.dialog.addEventListener('close', () => {
-      this.clear();
-      for (const dialog of this.under) dialog.removeAttribute('closedby');
-      this.under = [];
-      this.watcher?.destroy();
-      this.watcher = undefined;
+      // The event comes a moment later: the back button may have opened it again already.
+      if (this.dialog.open) return;
+      this.tidy();
       this.dropEntries();
     });
     // Loaded anew in the middle of the tutorial: it is closed now.
     this.dropEntries();
+  }
+
+  /** At the page that asks what to do next: the player went on from there and came back. */
+  openAtEnd(): void {
+    if (!this.dialog.open) this.open(PAGES.indexOf(NEXT_WAYS));
+  }
+
+  private tidy(): void {
+    this.clear();
+    for (const dialog of this.under) dialog.removeAttribute('closedby');
+    this.under = [];
+    this.watcher?.destroy();
+    this.watcher = undefined;
+  }
+
+  private open(index: number): void {
+    this.tidy();
+    this.under = [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].filter((dialog) => !dialog.hasAttribute('closedby'));
+    for (const dialog of this.under) dialog.setAttribute('closedby', 'none');
+    this.game.open(this.dialog);
+    this.watch();
+    this.goTo(index);
   }
 
   /** Takes the pages out of the way of the back button, when the tutorial is closed. */

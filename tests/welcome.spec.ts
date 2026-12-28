@@ -200,8 +200,8 @@ test('with motion reduced the first page of the tutorial goes on at once', async
   await expect(page.locator('#tutorial-step')).toHaveText('Page 2 of 17', { timeout: 500 });
 });
 
-test('the back button of a browser that tells of it goes to the page before, and nothing goes into the history', { tag: '@phone' }, async ({ page }) => {
-  // What Android does with its back button: it asks the last watcher to close.
+/** What Android does with its back button: it asks the last watcher to close. Before the game is opened. */
+async function backButton(page: Page) {
   await page.addInitScript(() => {
     const open: EventTarget[] = [];
     class Watcher extends EventTarget {
@@ -222,6 +222,11 @@ test('the back button of a browser that tells of it goes to the page before, and
   });
   const back = () => page.evaluate(() => (window as unknown as { pressBack(): void }).pressBack());
   const watching = () => page.evaluate(() => (window as unknown as { watching(): number }).watching());
+  return { back, watching };
+}
+
+test('the back button of a browser that tells of it goes to the page before, and nothing goes into the history', { tag: '@phone' }, async ({ page }) => {
+  const { back, watching } = await backButton(page);
   const help = await openFirst(page);
   const tutorial = page.locator('#tutorial-dialog');
   const step = page.locator('#tutorial-step');
@@ -845,9 +850,9 @@ test('the last page of the tutorial leads to the tour, a puzzle, the sizes, Abou
   await open();
   await way('Choose puzzle size and difficulty').click();
   await expect(page.locator('#difficulty-dialog')).toBeVisible();
-  for (const dialog of [tutorial, help]) await expect(dialog).toBeHidden();
   await page.locator('#difficulty-dialog [data-close]').first().click();
-  await open();
+  await expect(page.locator('#difficulty-dialog')).toBeHidden();
+  await expect(page.locator('#tutorial-step')).toHaveText('Page 17 of 17');
   await page.evaluate(() => {
     const seen = Object.assign(window, { shuffled: false, boards: 0 });
     new MutationObserver((changes) => {
@@ -881,6 +886,59 @@ test('the last page of the tutorial leads to the tour, a puzzle, the sizes, Abou
   await confirm.getByRole('button', { name: 'New puzzle' }).click();
   await expect(marked).toHaveCount(0, { timeout: 30_000 });
   await expect(cells).toHaveCount(small.width * small.height);
+});
+
+test('the back button returns to the last page of the tutorial from the tour, a puzzle and the sizes', { tag: '@phone' }, async ({ page }) => {
+  test.slow();
+  const { back, watching } = await backButton(page);
+  const tutorial = await tutorialPage(page, 17);
+  const step = page.locator('#tutorial-step');
+  const way = (name: string) => tutorial.getByRole('button', { name, exact: true }).click();
+  const returns = async () => {
+    await back();
+    await expect(tutorial).toBeVisible();
+    await expect(step).toHaveText('Page 17 of 17');
+  };
+  const tour = page.locator('#tour');
+  await way('Tour the puzzle screen and options');
+  await expect(tutorial).toBeHidden();
+  await page.locator('#tour-next').click();
+  await returns();
+  await expect(tour).toBeHidden();
+  // Also from the board after the tour, where Escape is no back button.
+  await way('Tour the puzzle screen and options');
+  await page.locator('#tour-skip').click();
+  await page.keyboard.press('Escape');
+  await expect(tutorial).toBeHidden();
+  await returns();
+  // From the puzzle, which is still there as it was.
+  await way('Get started with a puzzle');
+  await expect(tutorial).toBeHidden();
+  await expect(page.locator('#board')).toHaveAttribute('aria-busy', 'false', { timeout: 30_000 });
+  await page.locator('#board .cell').first().click();
+  const marked = page.locator('#board .is-filled, #board .is-clear');
+  await expect(marked).toHaveCount(1);
+  await returns();
+  await expect(marked).toHaveCount(1);
+  // Asked about the board in play, Keep playing goes to it.
+  await way('Get started with a puzzle');
+  await page.locator('#confirm-cancel').click();
+  await expect(tutorial).toBeHidden();
+  await expect(marked).toHaveCount(1);
+  await returns();
+  // A puzzle of another size leaves the tutorial, and the back button leads back.
+  await way('Choose puzzle size and difficulty');
+  await page.locator('#start-puzzle-button').click();
+  await page.locator('#confirm-ok').click();
+  await expect(tutorial).toBeHidden();
+  await expect(marked).toHaveCount(0, { timeout: 30_000 });
+  await returns();
+  // From there it is Previous again. When the player leaves the tutorial, the back button is the browser's own.
+  await back();
+  await expect(step).toHaveText('Page 16 of 17');
+  await page.keyboard.press('Escape');
+  await expect(tutorial).toBeHidden();
+  await expect.poll(watching).toBe(0);
 });
 
 test('in another tutorial puzzle the cat waits five seconds and helps from where the player is', { tag: ['@phone', '@realtime'] }, async ({ page }) => {
