@@ -57,6 +57,7 @@ export interface CatCoat {
   /** Lines between the toes, drawn over the paw. */
   toeLine: string;
   stripe?: string;
+  /** The colour of the socks; a tabby may have them too. */
   sock?: string;
   patches?: [string, string];
 }
@@ -155,9 +156,9 @@ export function catArmSvg(shape: ArmShape, coat: CatCoat = CAT_COATS[1]!): strin
     })
     .join('');
 
-  // White socks (a tuxedo) or dark points (a Siamese): the paw and the wrist.
+  // White socks (a tuxedo, the tabby with white) or dark points (a Siamese): the paw and the wrist.
   const sock =
-    coat.pattern === 'socks'
+    coat.sock
       ? polygon([
           [x(-150), 50 - half(-150)],
           [x(-60), 50 - half(-60)],

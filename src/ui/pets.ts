@@ -5,6 +5,7 @@
  */
 
 import { svgNumberFine as n } from '../math';
+import { tabbyCollar, tabbyFace, tabbyTail, type TabbyMarks } from './tabby-marks';
 import { lineOn } from './cat-looks';
 import { mixHex } from './contrast';
 
@@ -17,6 +18,8 @@ export interface FaceCoat {
   muzzle?: string;
   /** A second colour: a cat's ear and brow patch, a dog's ears. */
   mark?: string;
+  /** A brown tabby's stripes and white, in place of `mark` (first-cat.ts). */
+  tabby?: TabbyMarks;
 }
 
 /** Cats: ginger, grey, black, tuxedo, cream, calico, siamese. */
@@ -39,7 +42,9 @@ export const DOG_FACES: readonly FaceCoat[] = [
   { fur: '#8f939a', line: '#34373b', muzzle: '#c9ccd1', mark: '#5c6066' },
 ];
 
-export function catCoat(paint: number): FaceCoat {
+/** The coat of that number, or the coat itself. */
+export function catCoat(paint: number | FaceCoat): FaceCoat {
+  if (typeof paint !== 'number') return paint;
   return CAT_FACES[((paint % CAT_FACES.length) + CAT_FACES.length) % CAT_FACES.length]!;
 }
 
@@ -91,7 +96,9 @@ export function catFace(
       ? `<ellipse cx="${n(cx)}" cy="${n(cy + r * 0.52)}" rx="${n(r * 0.14)}" ry="${n(r * 0.17)}" fill="#7a2320"/>`
       : `<path d="M${p(-0.18, 0.42)} Q${p(-0.09, 0.52)} ${p(0, 0.4)} Q${p(0.09, 0.52)} ${p(0.18, 0.42)}" fill="none" stroke="${lineOn(coat.muzzle ?? coat.fur)}" stroke-width="${n(r * 0.07)}" stroke-linecap="round"/>`;
   const whiskers = `<path d="M${p(-0.3, 0.3)} L${p(-1.15, 0.18)} M${p(-0.3, 0.38)} L${p(-1.1, 0.46)} M${p(0.3, 0.3)} L${p(1.15, 0.18)} M${p(0.3, 0.38)} L${p(1.1, 0.46)}" stroke="${whisker(coat)}" stroke-width="${n(r * 0.05)}" stroke-linecap="round" opacity="0.8"/>`;
-  const muzzle = coat.muzzle
+  const muzzle = coat.tabby
+    ? tabbyFace(cx, cy, r, coat.tabby)
+    : coat.muzzle
     ? `<ellipse cx="${n(cx)}" cy="${n(cy + r * 0.38)}" rx="${n(r * 0.48)}" ry="${n(r * 0.36)}" fill="${coat.muzzle}"/>`
     : '';
   const patch = coat.mark
@@ -317,24 +324,35 @@ const HIND_LEG: LegShape = {
  * ones the other get a bounding run, hind legs together and front legs together; a walk pairs
  * the first with the last. The last one is the paw that bats.
  */
-export function catSideSvg(paint: number): string {
+export function catSideSvg(paint: number | FaceCoat): string {
   const coat = catCoat(paint);
+  const { tabby } = coat;
+  // A tabby with white has white front legs and stripes on its thighs.
+  const front: FaceCoat = tabby ? { ...coat, fur: tabby.white } : coat;
+  const hind: FaceCoat = tabby ? { ...coat, mark: tabby.stripe } : coat;
   const line = `stroke="${coat.line}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
   const leg = (shape: LegShape, x: number, y: number, far = false) =>
-    `<g class="pet-leg">${catLeg(shape, x, y, coat, 2, far)}</g>`;
+    `<g class="pet-leg">${catLeg(shape, x, y, shape === FRONT_LEG ? front : hind, 2, far)}</g>`;
   const head = catFace(78, 22, 12, coat);
+  const tail = 'M20 32 C6 30 4 14 12 6';
   return (
     '<svg viewBox="0 0 100 60" aria-hidden="true" focusable="false">' +
-    `<path class="pet-tail" d="M20 32 C6 30 4 14 12 6" fill="none" stroke="${coat.line}" stroke-width="7" stroke-linecap="round"/>` +
-    `<path class="pet-tail" d="M20 32 C6 30 4 14 12 6" fill="none" stroke="${coat.fur}" stroke-width="4.4" stroke-linecap="round"/>` +
+    `<path class="pet-tail" d="${tail}" fill="none" stroke="${coat.line}" stroke-width="7" stroke-linecap="round"/>` +
+    `<path class="pet-tail" d="${tail}" fill="none" stroke="${coat.fur}" stroke-width="4.4" stroke-linecap="round"/>` +
+    (tabby ? tabbyTail(tail, 4.4, tabby, 'pet-tail') : '') +
     leg(HIND_LEG, 35, 32.7, true) +
     leg(FRONT_LEG, 67, 36, true) +
     `<path d="M16 32 C16 22 30 20 46 21 C60 22 70 24 72 32 C72 42 64 44 46 44 C28 44 16 42 16 32 Z" fill="${coat.fur}" ${line}/>` +
     (coat.mark ? `<path d="M36 22 L40 30 M46 21 L49 30 M56 22 L58 30" stroke="${coat.mark}" stroke-width="3" stroke-linecap="round"/>` : '') +
+    (tabby
+      ? `<path d="M24 24.4 Q22 30 24 36 M30 22.8 Q28 30 30 37 M36 22.2 Q34.4 29 36 36 M42 22 Q40.6 29 42 35.4 M48 22.2 Q47 28 48.4 34.4 M54 22.8 Q53.2 28 54.6 33 M60 23.6 Q59.4 27 60.6 31" fill="none" stroke="${tabby.stripe}" stroke-width="2" stroke-linecap="round"/>` +
+        `<path d="M71 30 C71.4 40 64 43 46 43 C41 43 38 42.9 35 42.6 C46 41.6 56 40.4 60 36 C62.6 33 63 30 65 26 Z" fill="${tabby.white}"/>`
+      : '') +
     // A bib down the front of the chest.
-    (coat.muzzle ? `<path d="M71 31 L71 34 C70.6 37.4 68.8 39.6 65.4 40.8 C64.4 38 64.6 34 66 31 Z" fill="${coat.muzzle}"/>` : '') +
+    (coat.muzzle && !tabby ? `<path d="M71 31 L71 34 C70.6 37.4 68.8 39.6 65.4 40.8 C64.4 38 64.6 34 66 31 Z" fill="${coat.muzzle}"/>` : '') +
     leg(HIND_LEG, 27.5, 32.7) +
     leg(FRONT_LEG, 62, 36) +
+    (tabby ? tabbyCollar('M66.6 27.4 C68 32.4 72 34.6 77.4 34.4', 73.6, 36.8, coat.line, tabby) : '') +
     head +
     '</svg>'
   );

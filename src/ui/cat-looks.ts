@@ -7,6 +7,7 @@
 import { svgNumberFine as n } from '../math';
 import { relativeLuminance } from './contrast';
 import { whisker, type FaceCoat } from './pets';
+import { tabbyFace } from './tabby-marks';
 
 const INK = '#2b2420';
 const PALE = '#ece5d8';
@@ -62,7 +63,9 @@ export function catLookFace(cx: number, cy: number, r: number, coat: FaceCoat, l
     `<g class="pet-cat-face" data-look="${look}">${ear(-1)}${ear(1)}` +
     `<ellipse cx="${n(cx)}" cy="${n(cy)}" rx="${n(r)}" ry="${n(r * 0.9)}" fill="${coat.fur}" ${stroke}/>` +
     (coat.mark ? `<path d="M${p(-0.2, -0.95)} Q${p(0, -0.6)} ${p(0.2, -0.95)} Z" fill="${coat.mark}"/>` : '') +
-    (coat.muzzle
+    (coat.tabby
+      ? tabbyFace(cx, cy, r, coat.tabby)
+      : coat.muzzle
       ? `<ellipse cx="${n(cx)}" cy="${n(cy + r * 0.38)}" rx="${n(r * 0.48)}" ry="${n(r * 0.36)}" fill="${coat.muzzle}"/>`
       : '') +
     eyes[look] +

@@ -142,6 +142,7 @@ import { playFishTank, planFishTank } from './fish-tank';
 import { hydrateIcons, setIcon } from './icons';
 import { fillQuietCats, pawStepsSvg } from './quiet-cats';
 import { checkFaceSvg, checkMood, type CheckMood } from './check-face';
+import { FIRST_CAT } from './first-cat';
 import { pickHelperCat } from './helper-cat';
 import { BOARD_DRAG_TOLERANCE, TOUCH_LONG_PRESS_MS } from './press';
 import { CatHint, isSimple } from './cat-hint';
@@ -1063,7 +1064,7 @@ export class MosaicApp {
         this.musicPlayer.setWaiting(false, 'tutorial');
         markWelcomeSeen();
       },
-      cat: () => this.helper,
+      cat: () => FIRST_CAT,
       still: () => this.reducedMotion(),
       sound: (state) => this.playCellSound(state),
       win: (cells, width, from, done) => this.playTutorialWin(cells, width, from, done),

@@ -2,7 +2,7 @@
  * Page 1 of the tutorial (owner, 2026-12-27): what the game is, a cat asleep, and one button. At a press of it the cat wakes,
  * stretches, and leaps off the right side of the screen; then comes page 2.
  */
-import { catSideSvg } from './pets';
+import { catSideSvg, type FaceCoat } from './pets';
 import { catAsleepSvg } from './quiet-cats';
 import { clamp } from './sweep';
 import type { TutorialPage } from './tutorial';
@@ -19,7 +19,7 @@ const pose = (facing: number, long = 1, high = 1, x = 0, y = 0, tilt = 0) =>
   `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${tilt.toFixed(1)}deg) scale(${(facing * long).toFixed(3)}, ${high})`;
 
 /** Wakes the cat in `bed` and sends it past the right edge of `stage`. Gives back how long that takes, in ms. */
-function wakeCat(bed: HTMLElement, stage: HTMLElement, paint: number): number {
+function wakeCat(bed: HTMLElement, stage: HTMLElement, paint: number | FaceCoat): number {
   const { left, top, width, height } = bed.getBoundingClientRect();
   const room = stage.getBoundingClientRect();
   const sleeper = bed.firstElementChild!;

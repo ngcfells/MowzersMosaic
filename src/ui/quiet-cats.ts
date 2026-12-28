@@ -6,7 +6,8 @@
  */
 
 import { catLookFace } from './cat-looks';
-import { CAT_FACES, CREW_BADGES, catCoat, catSitSvg } from './pets';
+import { CAT_FACES, CREW_BADGES, catCoat, catSitSvg, type FaceCoat } from './pets';
+import { tabbyCollar, tabbyTail } from './tabby-marks';
 
 /** The sitting cat's tail in pets.ts: both of its strokes get a class here, so the tip can swish. */
 const SIT_TAIL = 'd="M38 60 C50 60 50 46 44 42"';
@@ -20,8 +21,9 @@ const zed = (x: number, y: number, size: number, width: number) =>
  * the bottom edge. The `cat-breath` group is its back, which rises and falls; the `cat-z` letters drift
  * off one after the other. The letters take the colour of the words around them.
  */
-export function catAsleepSvg(paint: number): string {
+export function catAsleepSvg(paint: number | FaceCoat): string {
   const coat = catCoat(paint);
+  const { tabby } = coat;
   const line = `stroke="${coat.line}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
   const foot = coat.muzzle ?? coat.fur;
   const paw = (x: number, y: number) =>
@@ -35,10 +37,15 @@ export function catAsleepSvg(paint: number): string {
     (coat.mark
       ? `<path d="M48 16.6 C47 22 48 26.6 50 31 M59.6 16.6 C59 22 60 26.6 62 31 M70.6 19 C70.6 24 71.6 27.6 73.6 31.6 M80.6 24.6 C81 28 82 30.6 84 33.4" fill="none" stroke="${coat.mark}" stroke-width="3.2" stroke-linecap="round"/>`
       : '') +
+    (tabby
+      ? `<path d="M42 17.4 Q38 21 38 25 M49 16.4 Q45.6 23 48 31 M56 16.4 Q53 24 55.6 34 M63 17.4 Q60.4 26 63 37 M70 19.6 Q68 27 69.6 36.4 M76.6 22.8 Q75 29 77 36 M82.6 27 Q81.6 31 83.6 37 M88 33 Q87 37 88.4 41 M55 40 Q56 44 55.6 48 M62 42 Q63 45 62 49 M74 44 Q78 42.6 82 44 M72.6 48.6 Q77 47 82 48.4" fill="none" stroke="${tabby.stripe}" stroke-width="2.2" stroke-linecap="round"/>` +
+        `<path d="M42 26 C52 30 55 44 50 52 L24 52 Z" fill="${tabby.white}"/>`
+      : '') +
     `<path d="M67 53 C67 43.6 74 38.6 83 40" fill="none" stroke="${coat.line}" stroke-width="1.6" stroke-linecap="round"/>` +
     '</g>' +
     `<path d="${tail}" fill="none" stroke="${coat.line}" stroke-width="7" stroke-linecap="round"/>` +
     `<path d="${tail}" fill="none" stroke="${coat.fur}" stroke-width="4.6" stroke-linecap="round"/>` +
+    (tabby ? tabbyTail(tail, 4.6, tabby) + tabbyCollar('M45 40 C44.4 46 40.6 50 35 51.4', 45, 47.6, coat.line, tabby) : '') +
     catLookFace(30, 38.5, 14, coat, 'asleep') +
     paw(22.5, 52.6) +
     paw(36.5, 53) +

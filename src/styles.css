@@ -1941,7 +1941,8 @@ output {
   }
 
   .first-body .first-music {
-    margin-bottom: 7px;
+    margin-bottom: 10px;
+    padding-bottom: 16px;
   }
 
   .first-body .preset-button {
@@ -1957,16 +1958,33 @@ output {
   }
 }
 
+/* The smallest phones, with nothing to spare. */
+@media (max-height: 610px) {
+  .first-body h2 {
+    margin-bottom: 7px;
+  }
+
+  .first-body .first-music {
+    margin-bottom: 3px;
+    padding-bottom: 9px;
+  }
+}
+
 /* Only the start of the page for a screen reader: nothing to press. */
 #first-title:focus {
   outline: none;
 }
 
+/* A line between the music and the palettes, like the one over the button (owner, 2026-12-28). */
 .first-music {
   display: flex;
   align-items: center;
+  align-self: stretch;
+  justify-content: center;
   gap: 12px;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line);
   font-size: 1.1rem;
 }
 
