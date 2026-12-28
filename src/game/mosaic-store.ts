@@ -1,3 +1,4 @@
+import { startedEmpty } from './local-store';
 import { MAX_GALLERY_ENTRIES, addGalleryEntry, cleanMosaic, clearGallery, loadGallery, saveGallery, type GalleryEntry } from './gallery';
 
 /**
@@ -14,6 +15,8 @@ const OPEN_TIMEOUT_MS = 4000;
 let opened: Promise<IDBDatabase | null> | null = null;
 
 function connect(): Promise<IDBDatabase | null> {
+  // The mosaics of the device are left alone too: gallery.ts keeps the new ones for as long as the page is there.
+  if (startedEmpty()) return Promise.resolve(null);
   return new Promise((resolve) => {
     let request: IDBOpenDBRequest;
     try {

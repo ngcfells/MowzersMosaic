@@ -3,12 +3,24 @@
  * that is missing, full or blocked: reads give null and writes report false,
  * so the game stays playable either way.
  */
+import { PageStorage } from './first-time';
 
 export type TextStorage = Pick<Storage, 'getItem' | 'setItem'> &
   Partial<Pick<Storage, 'removeItem'>>;
 
+/** In place of the browser's store while the game is to act as on its first time (first-time.ts). */
+let empty: PageStorage | null = null;
+
+/** Call before anything is read. The saves of the device stay as they are. */
+export function startEmpty(): void {
+  empty = new PageStorage();
+}
+
+export const startedEmpty = (): boolean => empty !== null;
+
 /** The page's local store, or null where there is none or it is blocked. */
 export function browserStorage(): Storage | null {
+  if (empty) return empty;
   try {
     return typeof localStorage === 'undefined' ? null : localStorage;
   } catch {

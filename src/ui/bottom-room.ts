@@ -28,6 +28,8 @@ export function keptBottom(before: BottomRoom, width: number, height: number): n
 
 /** Only an installed app: in a browser tab the height also changes with the address bar. */
 export function runsInstalled(): boolean {
+  // An iPhone has a word of its own for it, too.
+  if ((navigator as Navigator & { standalone?: boolean }).standalone === true) return true;
   return ['standalone', 'fullscreen', 'minimal-ui'].some(
     (mode) => window.matchMedia(`(display-mode: ${mode})`).matches,
   );

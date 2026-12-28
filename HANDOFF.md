@@ -4,6 +4,10 @@
 
 To see what is live: `version.json` on the site.
 
+**TESTING MODE IS ON** (owner, 2026-12-28, "only for testing, so we will go back to the normal way of operation afterward"): each time the installed game opens, it is as on the
+very first time. It works with an empty memory; the saves of the device are not read and not changed. A browser's tab is as ever. When the owner says so, and in any case before the Play
+Store: set `FIRST_TIME_AT_EACH_OPENING` in `src/game/first-time.ts` to false (the tests in `tests/first-time.*` then skip themselves).
+
 **The work in hand is the mobile tutorial** (`src/ui/tutorial*.ts`; its rules are further down, under "The words for the hand" and what follows). The owner goes through it page by
 page on a phone and sends screenshots; do not get ahead of them. Tutorial changes ship as soon as they are ready; all other work is background and must not hold them up.
 

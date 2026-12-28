@@ -1,8 +1,10 @@
 import './styles.css';
 import './layout.css';
 import './effects.css';
+import { FIRST_TIME_AT_EACH_OPENING } from './game/first-time';
+import { startEmpty } from './game/local-store';
 import { MosaicApp } from './ui/app';
-import { keepBottomRoom } from './ui/bottom-room';
+import { keepBottomRoom, runsInstalled } from './ui/bottom-room';
 import { markIosApp } from './ui/ios-app';
 import { keepOwnVersion } from './ui/own-version';
 import { APP_VERSION } from './ui/updates';
@@ -11,6 +13,7 @@ import { keepUpright } from './ui/upright';
 keepBottomRoom();
 markIosApp();
 keepUpright();
+if (FIRST_TIME_AT_EACH_OPENING && runsInstalled()) startEmpty();
 const app = new MosaicApp();
 
 if (import.meta.env.PROD) {
