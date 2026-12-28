@@ -2121,8 +2121,8 @@ export class MosaicApp {
     this.helpClueFeedback.textContent = CLUE_FEEDBACK_LABELS[this.settings.clueFeedback];
     this.helpClueStep.textContent =
       this.settings.clueFeedback === 'fade'
-        ? 'A clue number stays unfaded while any square in its 3 × 3 area is unknown. When all of them are filled or clear, the number fades if the clue is met. A red border means a failed clue: too many filled squares, or too few.'
-        : 'A clue stays unmarked while any square in its 3 × 3 area is unknown. When all of them are filled or clear, a small check appears if the clue is met. An exclamation point means a failed clue: too many filled squares, or too few.';
+        ? 'A clue number stays unfaded while any square in its 3 × 3 area is unknown. When all the squares in that area are filled or clear, the number fades if the clue is met. A red border means a failed clue: too many filled squares, or too few.'
+        : 'A clue stays unmarked while any square in its 3 × 3 area is unknown. When all the squares in that area are filled or clear, a small check appears if the clue is met. An exclamation point means a failed clue: too many filled squares, or too few.';
   }
 
   /** The tracks music may play now: the checked ones that the seasons allow. */

@@ -70,21 +70,21 @@ function explainOverlap(game: GameState, step: OverlapStep): HintText {
   const theirs = step.clear.length;
   const gap =
     step.tier === 2
-      ? 'They have one square between them, but their blocks still overlap in a strip.'
-      : 'Their blocks overlap.';
-  const theirSquares = `the ${theirs === 1 ? 'square' : `${theirs} squares`} only the second clue touches must be clear`;
+      ? 'The two clues have one square between them, but their blocks still overlap in a strip.'
+      : 'The blocks of the two clues overlap.';
+  const theirSquares = `the ${theirs === 1 ? 'unknown square' : `${theirs} unknown squares`} that only the second clue touches must be clear`;
   // When the first clue has no squares of its own, both need the same count from the squares they share.
   const reason =
     own === 0
       ? 'After the squares you have marked, both clues need the same number of filled squares, ' +
-        `and the second touches every unknown square of the first. So ${theirSquares}.`
-      : `After the squares you have marked, the first clue needs ${own} more filled ${squareWord(own)} than the second, ` +
-        `and it has exactly ${own} unknown ${squareWord(own)} that the second does not touch. ` +
-        `So ${own === 1 ? 'that square' : `those ${own} squares`} must be filled${theirs > 0 ? `, and ${theirSquares}` : ''}.`;
+        `and the second clue touches every unknown square around the first clue. So ${theirSquares}.`
+      : `After the squares you have marked, the first clue needs ${own} more filled ${squareWord(own)} than the second clue, ` +
+        `and there ${own === 1 ? 'is' : 'are'} exactly ${own} unknown ${squareWord(own)} around the first clue that the second clue does not touch. ` +
+        `So ${own === 1 ? 'that unknown square' : `those ${own} unknown squares`} must be filled${theirs > 0 ? `, and ${theirSquares}` : ''}.`;
   const text =
     `Compare row ${first.row}, column ${first.column} (${article(clueFirst)} ${clueFirst}) with ` +
     `row ${second.row}, column ${second.column} (${article(clueSecond)} ${clueSecond}). ${gap} ` +
-    `${step.shared.length} unknown ${squareWord(step.shared.length)} ${step.shared.length === 1 ? 'is' : 'are'} in both. ` +
+    `${step.shared.length} unknown ${squareWord(step.shared.length)} ${step.shared.length === 1 ? 'is' : 'are'} in both blocks. ` +
     reason;
   const cells = [...step.filled, ...step.clear].sort((x, y) => x - y);
   return {
@@ -169,11 +169,11 @@ export function correctionStep(game: GameState, cell: number): HintText {
   const proof = place(clueIndex, width);
   const number = game.puzzle.clues[clueIndex];
   let why = '';
-  if (clueIndex === cell) why = ` Its own ${number} shows why.`;
+  if (clueIndex === cell) why = ` The ${number} in that square shows why.`;
   else if (clueIndex >= 0) why = ` The ${number} in row ${proof.row}, column ${proof.column} shows why.`;
   return {
     title: `Row ${target.row}, column ${target.column} is wrong`,
-    text: `Row ${target.row}, column ${target.column} is wrong. It is ${now}, but it should be ${value === 1 ? 'filled' : 'clear'}.${why}`,
+    text: `Row ${target.row}, column ${target.column} is wrong. That square is ${now}, but that square should be ${value === 1 ? 'filled' : 'clear'}.${why}`,
     clueIndex,
     cell,
     cells: [cell],
@@ -295,7 +295,7 @@ function explainForced(game: GameState, step: ForcedStep): HintText {
           : `Row ${proofPlace.row}, column ${proofPlace.column} would then have at most ${remaining} filled ${remaining === 1 ? 'square' : 'squares'} around it, but its clue needs ${proof.clue}.`;
       return {
         title,
-        text: `What if it were ${opposite}? ${why} So row ${target.row}, column ${target.column} must be ${forced}.`,
+        text: `What if row ${target.row}, column ${target.column} were ${opposite}? ${why} So row ${target.row}, column ${target.column} must be ${forced}.`,
         clueIndex: proof.clueIndex,
         cell: step.cell,
         cells,
@@ -306,7 +306,7 @@ function explainForced(game: GameState, step: ForcedStep): HintText {
     }
     return {
       title,
-      text: `What if it were ${opposite}? A nearby clue can no longer be met. So row ${target.row}, column ${target.column} must be ${forced}.`,
+      text: `What if row ${target.row}, column ${target.column} were ${opposite}? A nearby clue can no longer be met. So row ${target.row}, column ${target.column} must be ${forced}.`,
       clueIndex: -1,
       cell: step.cell,
       cells,
@@ -324,11 +324,11 @@ function explainForced(game: GameState, step: ForcedStep): HintText {
     const info = game.clueInfo(step.clueIndex);
     const filledText =
       info.filled === 0
-        ? 'None are filled yet'
-        : `${info.filled} ${info.filled === 1 ? 'is filled' : 'are filled'}`;
+        ? 'None of the squares are filled yet'
+        : `${info.filled} ${info.filled === 1 ? 'square is filled' : 'squares are filled'}`;
     return {
       title,
-      text: `Row ${here.row}, column ${here.column} has ${article(clue)} ${clue}. That block can hold only ${clue} filled squares. ${filledText} and ${info.unknown} ${info.unknown === 1 ? 'is' : 'are'} unknown, so every unknown square in the block must be filled.`,
+      text: `Row ${here.row}, column ${here.column} has ${article(clue)} ${clue}. That block can hold only ${clue} filled squares. ${filledText} and ${info.unknown} ${info.unknown === 1 ? 'square is unknown, so the unknown square' : `squares are unknown, so the ${info.unknown} unknown squares`} in the block must be filled.`,
       clueIndex: step.clueIndex,
       cell: step.cell,
       cells,
@@ -342,7 +342,7 @@ function explainForced(game: GameState, step: ForcedStep): HintText {
     const count = Math.max(1, proved);
     return {
       title,
-      text: `A 0 means no square around it is filled. So the ${count === 1 ? 'square' : `${count} squares`} still unknown around row ${here.row}, column ${here.column} must be clear.`,
+      text: `A 0 means that no square around the 0 is filled. So the ${count === 1 ? 'unknown square' : `${count} unknown squares`} around row ${here.row}, column ${here.column} must be clear.`,
       clueIndex: step.clueIndex,
       cell: step.cell,
       cells,
@@ -355,7 +355,7 @@ function explainForced(game: GameState, step: ForcedStep): HintText {
   const count = Math.max(1, proved);
   return {
     title,
-    text: `Row ${here.row}, column ${here.column} has ${article(clue)} ${clue}. It already has ${clue} filled ${clue === 1 ? 'square' : 'squares'} around it, so the other unknown squares must be clear.`,
+    text: `Row ${here.row}, column ${here.column} has ${article(clue)} ${clue}. That clue already has ${clue} filled ${clue === 1 ? 'square' : 'squares'} in its block, so the ${count === 1 ? 'unknown square' : `${count} unknown squares`} in that block must be clear.`,
     clueIndex: step.clueIndex,
     cell: step.cell,
     cells,

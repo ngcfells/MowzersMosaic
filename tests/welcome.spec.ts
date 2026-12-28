@@ -414,7 +414,7 @@ test('page 2 of the tutorial teaches the touch, and then the touch-hold under it
   // The words come under it, line by line, and then the paw.
   const lines = tap.lines.locator('p');
   await expect(lines.nth(0)).toHaveClass(/is-shown/);
-  await expect(lines.nth(1)).toHaveText('It is “unknown” right now.');
+  await expect(lines.nth(1)).toHaveText('This tile is “unknown” right now.');
   await expect(lines.nth(2)).toHaveClass(/is-shown/);
   const [tile, words] = [(await tap.tiles.boundingBox())!, (await tap.lines.boundingBox())!];
   expect(words.y).toBeGreaterThan(tile.y + tile.height);
@@ -750,9 +750,9 @@ test('page 4 of the tutorial tells what clues are, one text after another, befor
 
 for (const { at, clue, tiles: count, across, words, state, already } of [
   { at: 4, clue: '9', tiles: 9, across: 3, words: 'This clue is ‘9’. That means all 9 of the tiles in its area must be ‘filled’.', state: 'filled', already: 0 },
-  { at: 5, clue: '0', tiles: 4, across: 2, words: 'All of them must be ‘clear’.', state: 'clear', already: 0 },
-  { at: 6, clue: '4', tiles: 4, across: 2, words: 'It is in a corner, so there are only 4 tiles in its area.', state: 'filled', already: 0 },
-  { at: 7, clue: '6', tiles: 6, across: 3, words: 'It is on an edge, so there are only 6 tiles in its area.', state: 'filled', already: 1 },
+  { at: 5, clue: '0', tiles: 4, across: 2, words: 'The 4 ‘unknown’ tiles must be ‘clear’.', state: 'clear', already: 0 },
+  { at: 6, clue: '4', tiles: 4, across: 2, words: 'This clue is ‘4’ and is in a corner, so there are only 4 tiles in its area.', state: 'filled', already: 0 },
+  { at: 7, clue: '6', tiles: 6, across: 3, words: 'This clue is ‘6’ and is on an edge, so there are only 6 tiles in its area.', state: 'filled', already: 1 },
   { at: 8, clue: '6', tiles: 6, across: 3, words: 'Here is the other ‘6’ on the edge.', state: 'filled', already: 5 },
 ] as const) {
   // With one tile left the cat is too quick to be seen when the timers run fast.

@@ -69,7 +69,7 @@ describe('next-step hint', () => {
     expect(hint!.value).toBe(1);
     expect(hint!.proved).toBe(6);
     expect(hint!.text).toContain('That block can hold only 6 filled squares');
-    expect(hint!.text).toContain('None are filled yet');
+    expect(hint!.text).toContain('None of the squares are filled yet');
     expect(hint!.text).toContain('must be filled');
   });
 
@@ -84,7 +84,7 @@ describe('next-step hint', () => {
     expect(hint!.kind).toBe('met');
     expect(hint!.value).toBe(0);
     expect(hint!.proved).toBe(9);
-    expect(hint!.text).toContain('A 0 means no square around it is filled');
+    expect(hint!.text).toContain('A 0 means that no square around the 0 is filled');
     expect(hint!.text).toContain('must be clear');
   });
 
@@ -119,7 +119,7 @@ describe('next-step hint', () => {
     expect(hint).not.toBeNull();
     expect(hint!.kind).toBe('trial');
     expect(hint!.clueIndex).toBeGreaterThanOrEqual(0);
-    expect(hint!.text).toMatch(/^What if it were (clear|filled)\? Row \d, column \d would then/);
+    expect(hint!.text).toMatch(/^What if row \d, column \d were (clear|filled)\? Row \d, column \d would then/);
     expect(hint!.text).toContain('So row');
     expect(hint!.text).not.toContain('No clue forces a square on its own');
   });
@@ -177,7 +177,7 @@ describe('next-step hint', () => {
     expect(hint).not.toBeNull();
     expect(hint!.kind).toBe('met');
     expect(hint!.clueIndex).toBe(24);
-    expect(hint!.text).toContain('A 0 means no square around it is filled');
+    expect(hint!.text).toContain('A 0 means that no square around the 0 is filled');
   });
 
   it('picks the block with the fewest unknown squares for a direct step', () => {
@@ -286,7 +286,7 @@ describe('a wrong mark put right', () => {
     const step = correctionStep(state, 1);
     expect(step).toMatchObject({ kind: 'correction', cell: 1, cells: [1], value: 0, clueIndex: 4 });
     expect(step.text).toBe(
-      'Row 1, column 2 is wrong. It is filled, but it should be clear. The 1 in row 2, column 2 shows why.',
+      'Row 1, column 2 is wrong. That square is filled, but that square should be clear. The 1 in row 2, column 2 shows why.',
     );
   });
 
@@ -294,7 +294,7 @@ describe('a wrong mark put right', () => {
     const state = board(0, emptyClues(9).map(() => 0));
     state.setCell(4, CELL_FILLED);
     expect(correctionStep(state, 4).text).toBe(
-      'Row 2, column 2 is wrong. It is filled, but it should be clear. Its own 0 shows why.',
+      'Row 2, column 2 is wrong. That square is filled, but that square should be clear. The 0 in that square shows why.',
     );
   });
 

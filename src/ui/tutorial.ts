@@ -64,7 +64,7 @@ const TOUCHES = tilePage(1, [
   {
     hold: false,
     name: 'Touch',
-    lines: ['This is a tile.', 'It is “unknown” right now.', 'We need to change it to “filled” or “clear”.'],
+    lines: ['This is a tile.', 'This tile is “unknown” right now.', 'We need to change this tile to “filled” or “clear”.'],
     ask: 'Touch the tile.',
   },
   { hold: true, name: 'Touch-hold', lines: ['Touch-hold to jump to the next type.'], ask: 'Touch-hold the tile.' },

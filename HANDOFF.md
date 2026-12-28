@@ -20,6 +20,7 @@ Done today:
 - Pages 9 to 16 solve the rest of the board as the hint would, with a win animation at the end; page 17 asks what to do next; "Play another tutorial puzzle" gives one of the other
   Training Seeds, with the cat's help after five seconds. The tutorial has 17 screens; the player sees 6 pages, for screens 5 to 16 count as one (`samePage`; owner, 2026-12-27).
   In this file and in the tests (`data-page`) a page number is that of the screen.
+- **Name the unknown tiles again** (owner, 2026-12-27): in the tutorial, the hints and How to play, say "the ‘unknown’ tile must be ‘filled’", never "it", "both", "they" or "them" for tiles, though it repeats.
 - Page 4: only the numbers glow gold and flash, with a slight halo; the one clue in focus on the later pages has the same glow, steady, and the number is the same gold on unknown, filled and clear tiles. No spot or ring behind a clue.
 - Pages 4 to 7: the cat does an area in one touch and one unbroken slide, around the outside and into the middle last (`strokesOf`, `planPathPaw`). The player may do it in any way that
   ends right (`any mix of touches, slides and corrections` in `welcome.spec.ts`). Page 8 has one tile left: one touch.

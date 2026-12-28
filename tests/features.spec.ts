@@ -842,7 +842,7 @@ test('a hint keeps its square above the explanation', async ({ page }) => {
 
   await page.locator('#hint-button').click();
   await expect(page.locator('#hint-title')).toHaveText('Row 13, column 5 has a 0');
-  await expect(page.locator('#hint-text')).toContainText('A 0 means no square around it is filled');
+  await expect(page.locator('#hint-text')).toContainText('A 0 means that no square around the 0 is filled');
   // The only hint there is, shown again: the same one, and free.
   await page.locator('#hint-close-button').click();
   await page.locator('#hint-button').click();

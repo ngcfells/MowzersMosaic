@@ -126,6 +126,11 @@ export const isHold = ({ state, correction }: Step): boolean => (correction ? st
 /** "1 tile is", "3 tiles are". */
 const tilesAre = (count: number): string => (count === 1 ? '1 tile in its area is' : `${count} tiles in its area are`);
 
+/** "The ‘unknown’ tile", "The 3 ‘unknown’ tiles": named each time, never "it", "both" or "they" (owner, 2026-12-27). */
+const theUnknown = (count: number): string => (count === 1 ? 'The ‘unknown’ tile' : `The ${count} ‘unknown’ tiles`);
+const fill = (count: number): string => (count === 1 ? 'Fill the ‘unknown’ tile.' : `Fill the ${count} ‘unknown’ tiles. Touch, or touch+slide.`);
+const clear = (count: number): string => (count === 1 ? 'Clear the ‘unknown’ tile. Touch-hold.' : `Clear the ${count} ‘unknown’ tiles. Touch-hold, or touch-hold... slide.`);
+
 function wordsFor(game: GameState, hint: HintText): Pick<Step, 'lines' | 'ask'> {
   const clue = game.puzzle.clues[hint.clueIndex]!;
   const { filled, total } = game.clueInfo(hint.clueIndex);
@@ -136,15 +141,15 @@ function wordsFor(game: GameState, hint: HintText): Pick<Step, 'lines' | 'ask'> 
     const why = all
       ? clue === 9
         ? 'That means all 9 of the tiles in its area must be ‘filled’.'
-        : `There are only ${total} tiles in its area, so all of them must be ‘filled’.`
-      : `${filled ? `${tilesAre(filled)} ‘filled’ already, and only` : 'Only'} ${filled ? `${count} ${one ? 'is' : 'are'}` : tilesAre(count)} still ‘unknown’. ${one ? 'It' : count === 2 ? 'Both' : 'All of them'} must be ‘filled’.`;
-    return { lines: [`This clue is ‘${clue}’. ${why}`], ask: one ? 'Fill the last tile.' : `Fill the ${count} tiles. Touch them, or touch+slide.` };
+        : `There are only ${total} tiles in its area, so all ${total} tiles must be ‘filled’.`
+      : `${filled ? `${tilesAre(filled)} ‘filled’ already, and only` : 'Only'} ${filled ? `${count} ${one ? 'tile is' : 'tiles are'}` : tilesAre(count)} still ‘unknown’. ${theUnknown(count)} must be ‘filled’.`;
+    return { lines: [`This clue is ‘${clue}’. ${why}`], ask: fill(count) };
   }
-  const rest = one ? 'The other tile must be ‘clear’.' : `The other ${count} tiles must be ‘clear’.`;
+  const rest = `${theUnknown(count)} must be ‘clear’.`;
   const why = clue
-    ? `${tilesAre(clue)} ‘filled’ already, and that is all it needs. ${rest}`
-    : `That means none of the tiles in its area should be ‘filled’. ${all ? 'All of them must be ‘clear’.' : rest}`;
-  return { lines: [`This clue is ‘${clue}’. ${why}`], ask: one ? 'Clear the last tile. Touch-hold it.' : `Clear the ${count} tiles. Touch-hold them, or touch-hold... slide.` };
+    ? `${tilesAre(clue)} ‘filled’ already, and that is all this clue needs. ${rest}`
+    : `That means none of the tiles in its area should be ‘filled’. ${rest}`;
+  return { lines: [`This clue is ‘${clue}’. ${why}`], ask: clear(count) };
 }
 
 /** What to do next on this board: a wrong mark first, then the clue that settles the most tiles. undefined: nothing is left. */
@@ -154,13 +159,13 @@ export function nextStep(game: GameState): Step | undefined {
     const { clueIndex } = correctionStep(game, wrong);
     const state = rightState(game, wrong);
     const name = state === CELL_FILLED ? 'filled' : 'clear';
-    const why = clueIndex >= 0 ? `This clue is ‘${game.puzzle.clues[clueIndex]}’. It does not fit any more: one` : 'One';
+    const why = clueIndex >= 0 ? `This clue is ‘${game.puzzle.clues[clueIndex]}’. The marks in its area do not fit this clue: one` : 'One';
     return {
       clue: clueIndex >= 0 ? clueIndex : wrong,
       state,
       cells: [wrong],
       correction: true,
-      lines: [`${why} tile here is not right. It should be ‘${name}’.`],
+      lines: [`${why} tile here is not right. That tile should be ‘${name}’.`],
       ask: state === CELL_FILLED ? 'Touch-hold that tile to make it ‘filled’.' : 'Touch that tile to make it ‘clear’.',
     };
   }
@@ -177,31 +182,31 @@ const FIRST: readonly Omit<Step, 'cells'>[] = [
     state: CELL_FILLED,
     before: ['These numbers are ‘clues’. They tell you how many tiles in their area should be ‘filled’.', 'Each clue tells you how many tiles should be filled in its area.'],
     lines: ['This clue is ‘9’. That means all 9 of the tiles in its area must be ‘filled’.'],
-    ask: 'Fill all 9 tiles. Touch them, or touch+slide.',
+    ask: fill(9),
   },
   {
     clue: at(1, 6),
     state: CELL_CLEAR,
-    lines: ['This clue is ‘0’. That means none of the tiles in its area should be ‘filled’. All of them must be ‘clear’.'],
-    ask: 'Clear all 4 tiles. Touch-hold them, or touch-hold... slide.',
+    lines: ['This clue is ‘0’. That means none of the tiles in its area should be ‘filled’. The 4 ‘unknown’ tiles must be ‘clear’.'],
+    ask: clear(4),
   },
   {
     clue: at(1, 1),
     state: CELL_FILLED,
-    lines: ['This clue is ‘4’. It is in a corner, so there are only 4 tiles in its area. All 4 must be ‘filled’.'],
-    ask: 'Fill all 4 tiles. Touch them, or touch+slide.',
+    lines: ['This clue is ‘4’ and is in a corner, so there are only 4 tiles in its area. The 4 ‘unknown’ tiles must be ‘filled’.'],
+    ask: fill(4),
   },
   {
     clue: at(6, 5),
     state: CELL_FILLED,
-    lines: ['This clue is ‘6’. It is on an edge, so there are only 6 tiles in its area. All 6 must be ‘filled’.', 'One of them is ‘filled’ already.'],
-    ask: 'Fill the other 5 tiles. Touch them, or touch+slide.',
+    lines: ['This clue is ‘6’ and is on an edge, so there are only 6 tiles in its area. All 6 tiles must be ‘filled’.', '1 tile is ‘filled’ already. The 5 ‘unknown’ tiles must be ‘filled’ too.'],
+    ask: fill(5),
   },
   {
     clue: at(6, 4),
     state: CELL_FILLED,
-    lines: ['Here is the other ‘6’ on the edge. 5 of the 6 tiles in its area are ‘filled’ already.'],
-    ask: 'Fill the last tile.',
+    lines: ['Here is the other ‘6’ on the edge. 5 of the 6 tiles in its area are ‘filled’ already. The ‘unknown’ tile must be ‘filled’ too.'],
+    ask: fill(1),
   },
 ];
 
