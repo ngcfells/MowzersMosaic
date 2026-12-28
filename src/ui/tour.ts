@@ -68,6 +68,7 @@ export class Tour {
     if (!this.overlay.hidden) return;
     this.deps.beforeStart();
 
+    // The top bar from left to right, the board, and then what is under it (owner, 2026-12-28).
     const candidates: Array<{ selector: string; title: string; text: string }> = [
       {
         selector: '#difficulty-button',
@@ -85,26 +86,6 @@ export class Tour {
         text: 'Open the same 10 × 16 board that everyone gets each day. Your game makes the board from the date, so a new daily never needs an update or a download.',
       },
       {
-        selector: '#hint-button',
-        title: 'Hint',
-        text: 'Stuck? The cats can show you a move. Use it as often as you like. (With high scores on, each hint adds a minute to your time.)',
-      },
-      {
-        selector: '#check-button',
-        title: 'Check',
-        text: 'Shows your first wrong tile, if there is one, and can put that tile right. With high scores on, each check adds a minute.',
-      },
-      {
-        selector: '.history-group',
-        title: 'Undo and bookmark',
-        text: 'Undo a mark, or save a place on the board to come back to.',
-      },
-      {
-        selector: '#new-puzzle-button',
-        title: 'New puzzle',
-        text: 'Start a fresh board at the same size and difficulty.',
-      },
-      {
         selector: '#help-button',
         title: 'How to play',
         text: 'The full rules, touch and mouse controls, and keyboard shortcuts.',
@@ -117,7 +98,42 @@ export class Tour {
       {
         selector: '#menu-button',
         title: 'Menu',
-        text: 'Open the puzzle packs, see your stats and finished mosaics, share a puzzle, or hide the top bar.',
+        text: 'Restart or choose a puzzle, open the puzzle packs, see your high scores, stats and mosaics, share the puzzle, read the credits, or hide the top bar.',
+      },
+      {
+        selector: '#board',
+        title: 'Puzzle board',
+        text: 'This is the puzzle board area. Number ‘clues’ tell you how many tiles in their area need to be filled.',
+      },
+      {
+        selector: '#hint-button',
+        title: 'Hint',
+        text: 'Stuck? The cats can show you a move. Use it as often as you like. (With high scores on, each hint adds a minute to your time.)',
+      },
+      {
+        selector: '#check-button',
+        title: 'Check',
+        text: 'Shows your first wrong tile, if there is one, and can put that tile right. With high scores on, each check adds a minute.',
+      },
+      {
+        selector: '#board-info-button',
+        title: 'About this puzzle',
+        text: 'The difficulty, and how many clues are met so far. Touch or click here to see more information about the current puzzle.',
+      },
+      {
+        selector: '#game-timer',
+        title: 'Timer',
+        text: 'Your time on this puzzle. It pauses any time you are off the puzzle page. To turn the timer off, turn off High scores in Settings.',
+      },
+      {
+        selector: '.history-group',
+        title: 'Undo and bookmark',
+        text: 'Undo a mark, or save a place on the board to come back to.',
+      },
+      {
+        selector: '#new-puzzle-button',
+        title: 'New puzzle',
+        text: 'Start a fresh board at the same size and difficulty.',
       },
     ];
     this.steps = [

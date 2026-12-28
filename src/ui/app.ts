@@ -4789,6 +4789,7 @@ export class MosaicApp {
     this.hintButton.hidden = !on && !this.settings.hintsEnabled;
     this.checkButton.hidden = !on && !this.settings.mistakeCheck;
     this.updateHintButton();
+    this.renderSolveTimer();
     // Not gray on a finished board. The page takes no presses meanwhile.
     if (on) for (const button of [this.hintButton, this.checkButton]) button.disabled = false;
   }
@@ -6786,9 +6787,9 @@ export class MosaicApp {
   }
 
   private renderSolveTimer(): void {
-    // The timer shows exactly when High scores are on. It appears with the board at 0:00 and starts
+    // The timer shows when High scores are on, and in the tour. It appears with the board at 0:00 and starts
     // counting at the first move.
-    this.gameTimer.hidden = !this.settings.highScores || !this.game;
+    this.gameTimer.hidden = !(this.settings.highScores || this.touring) || !this.game;
     if (this.gameTimer.hidden) {
       this.gameTimerValue.textContent = '0:00';
       this.gameTimer.setAttribute('aria-label', 'Solve time');

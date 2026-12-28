@@ -897,6 +897,7 @@ test('the tour has every button on a finished board, and gives the screen back a
   await openSettingsSection(page, 'settings-play-title');
   await page.locator('#hint-toggle').uncheck();
   await page.locator('#mistake-check-toggle').uncheck();
+  await page.locator('#high-scores-toggle').uncheck();
   await page.getByRole('button', { name: 'Done' }).click();
   await solveBoard(page);
   await expect(page.locator('#win-dialog')).toBeVisible();
@@ -910,12 +911,15 @@ test('the tour has every button on a finished board, and gives the screen back a
     if ((await page.locator('#tour-next').textContent()) === 'Finish') break;
     await page.locator('#tour-next').click();
   }
-  for (const title of ['Music', 'Daily mosaic', 'Hint', 'Check', 'Undo and bookmark', 'New puzzle', 'How to play', 'Settings', 'Menu']) expect(seen).toContain(title);
+  // The top bar first, then the board, then what is under it (owner, 2026-12-28).
+  expect(seen.filter((title) => title !== 'Size and difficulty')).toEqual([
+    'A quick tour', 'Music', 'Daily mosaic', 'How to play', 'Settings', 'Menu', 'Puzzle board', 'Hint', 'Check', 'About this puzzle', 'Timer', 'Undo and bookmark', 'New puzzle',
+  ]);
   await page.locator('#tour-next').click();
   await expect(page.locator('#tour')).toBeHidden();
   await expect(page.locator('#win-dialog')).toBeVisible();
   await expect(page.locator('.toolbar')).toBeHidden();
-  for (const id of ['hint-button', 'check-button']) await expect(page.locator(`#${id}`)).toHaveAttribute('hidden', /.*/);
+  for (const id of ['hint-button', 'check-button', 'game-timer']) await expect(page.locator(`#${id}`)).toHaveAttribute('hidden', /.*/);
 
   // With the top bar hidden: there for the tour, and hidden again after it.
   await page.evaluate(() => document.querySelector<HTMLElement>('#collapse-header-button')!.click());
