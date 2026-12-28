@@ -423,7 +423,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 - **Notes on pages 2 and 3** (owner, 2026-12-28; `tip` in `tutorial.ts`): who does the other half's way twice, a hold for a touch or a touch for a hold, gets a short note until it is done right once.
 - **Check marks go up and to the right of the tiles** (owner, 2026-12-28; `besideHand`): a right hand hides what is beside or under the finger. At the right edge of a board they go to the left.
 - **Accessibility of the tutorial** (owner, 2026-12-28): borders of tiles and buttons 3 to 1 in every palette (`theme.test.ts`), the words read to screen readers as they come (`tellReader`).
-  Page 4 goes on by itself when its texts can have been read (`readingTime`, 180 words a minute): 5.3 seconds for the first, 6.3 for the second (owner, 2026-12-28); Previous and Show me again bring the words back.
+  Page 4 goes on by itself when its texts can have been read (`readingTime`, 180 words a minute): 5.3 seconds for the first, 7.8 for the second (owner, 2026-12-28); Previous and Show me again bring the words back.
   Only the very edge of a tile group or board has the gray edge, never the single tiles (owner, 2026-12-28): the rules do not ask for more.
 - **Simple hints look like the tutorial** (owner, 2026-12-28; `src/ui/cat-hint.ts`, `hint-fade.ts`, `cat-strokes.ts`): one clue and its area (`isSimple`) glows, the rest is gray and out of focus, and the cat marks the tiles, with no
   "Your Turn". The board does not move and the hint panel stays shut: Show me again, More and Close lie over Hint, Check and the time. A press outside the area, Escape or any other button ends it; the marks stay.

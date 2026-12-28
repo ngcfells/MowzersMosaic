@@ -1035,7 +1035,7 @@ test('the tour has every button on a finished board, and gives the screen back a
   }
   // The top bar first, then the board, then what is under it (owner, 2026-12-28).
   expect(seen.filter((title) => title !== 'Size and difficulty')).toEqual([
-    'A quick tour', 'Game icon and title', 'Music', 'Daily mosaic', 'How to play', 'Settings', 'Menu', 'Puzzle board', 'Hint', 'Check', 'About this puzzle', 'Timer', 'Undo and bookmark', 'New puzzle',
+    'A quick tour', 'Game icon and title', 'Music', 'Daily mosaic', 'How to play', 'Settings', 'Menu', 'Puzzle board', 'Hint', 'Check', 'About this puzzle', 'Timer', 'Undo/Redo and Bookmark', 'New puzzle',
   ]);
   await page.locator('#tour-next').click();
   await expect(page.locator('#tour')).toBeHidden();

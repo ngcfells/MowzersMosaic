@@ -181,7 +181,7 @@ export function nextStep(game: GameState): Step | undefined {
 const at = (row: number, column: number): number => (row - 1) * WIDTH + column - 1;
 
 /** What clues are, on a page before the lessons (owner, 2026-12-28): with the first text all numbers glow, and with the next only the first lesson's clue. */
-export const ABOUT_CLUES: readonly string[] = ['These numbers are ‘clues’. They tell you how many tiles in their area should be ‘filled’.', 'The area includes the surrounding tiles and the tile the clue is on.'];
+export const ABOUT_CLUES: readonly string[] = ['These numbers are ‘clues’. They tell you how many tiles in their area should be ‘filled’.', 'Their area includes the surrounding tiles and the tile the clue is on.'];
 
 /** The owner's own lessons: each is all or nothing. */
 const FIRST: readonly Omit<Step, 'cells'>[] = [

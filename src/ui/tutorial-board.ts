@@ -13,7 +13,7 @@ import { LESSON_BOARD, TRAINING_BOARDS, type TrainingBoard } from './tutorial-se
 import { ABOUT_CLUES, HEIGHT, LESSONS, WIDTH, areaOf, boardAfter, firstWrong, gameOf, isHold, nextStep, rightState, strokesOf, type Step } from './tutorial-steps';
 
 /** The last text on what clues are stays this much longer than it takes to read (owner, 2026-12-28); then the page is done. */
-const LAST_TEXT_LONGER = 1000;
+const LAST_TEXT_LONGER = 2500;
 /** From the start of a lesson to its text. */
 const LESSON_LINE_AT = 400;
 

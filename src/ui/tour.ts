@@ -118,7 +118,7 @@ export class Tour {
       {
         selector: '#check-button',
         title: 'Check',
-        text: 'Shows your first wrong tile, if there is one, and can put that tile right. With high scores on, each check adds a minute.',
+        text: 'Shows your first wrong tile, if there is one, and can put that tile right. (With high scores on, each check adds a minute.)',
       },
       {
         selector: '#board-info-button',
@@ -132,8 +132,8 @@ export class Tour {
       },
       {
         selector: '.history-group',
-        title: 'Undo and bookmark',
-        text: 'Undo a mark, save a place on the board to come back to, or restart this puzzle from the beginning.',
+        title: 'Undo/Redo and Bookmark',
+        text: 'Undo/Redo a mark. Set a bookmark to come back to, or restart the puzzle from the beginning.',
       },
       {
         selector: '#new-puzzle-button',
