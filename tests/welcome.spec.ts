@@ -428,6 +428,40 @@ test('the X of any page but the last goes to the last one, also in another tutor
   await expect(page.locator('#tutorial-dialog')).toBeVisible();
 });
 
+for (const kind of ['with', 'without'] as const) test(`the back button leads from page 1 of the tutorial to the very first page, ${kind} a CloseWatcher`, { tag: '@phone' }, async ({ page }) => {
+  const watcher = kind === 'with' ? await backButton(page) : undefined;
+  if (!watcher) await page.addInitScript(() => Reflect.deleteProperty(window, 'CloseWatcher'));
+  const back = () => watcher?.back() ?? page.evaluate(() => history.back());
+  await page.goto('/');
+  const first = page.locator('#first-dialog');
+  const tutorial = page.locator('#tutorial-dialog');
+  const step = page.locator('#tutorial-step');
+  await expect(first).toBeVisible({ timeout: 30_000 });
+  await page.locator('#first-music-button').click();
+  await page.locator('#first-dialog .preset-button').nth(1).click();
+  // Twice, for the way back must not wear out.
+  for (let round = 0; round < 2; round += 1) {
+    await page.locator('#first-next').click();
+    await expect(step).toHaveAttribute('data-page', '1');
+    await expect(first).toBeHidden();
+    await startTutorial(page);
+    await back();
+    await expect(step).toHaveAttribute('data-page', '1');
+    await back();
+    await expect(tutorial).toBeHidden();
+    await expect(first).toBeVisible();
+    // It stays, and what was chosen stays too.
+    await page.waitForTimeout(300);
+    await expect(first).toBeVisible();
+    await expect(page.locator('#first-music-button')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#first-dialog .preset-button').nth(1)).toHaveAttribute('aria-pressed', 'true');
+  }
+  // And from there on as ever.
+  await passFirstPage(page);
+  await exitTutorial(page);
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+});
+
 test('without that the back button goes to the page before in the tutorial, and leaves it from the first', { tag: '@phone' }, async ({ page }) => {
   await page.addInitScript(() => Reflect.deleteProperty(window, 'CloseWatcher'));
   const help = await openFirst(page);

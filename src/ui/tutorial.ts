@@ -30,6 +30,8 @@ export interface TutorialGame {
    */
   win(cells: readonly HTMLElement[], width: number, from: number, done: () => void): () => void;
   goOn(way: WayOn): void;
+  /** Back from page 1, before the tutorial closes: shows the very first page again for who came from it. */
+  backToStart(): void;
   /** The tutorial has closed, whatever way. */
   closed(): void;
 }
@@ -112,8 +114,8 @@ const entryPage = (state: unknown): number | undefined => (state as PageEntry | 
 
 /**
  * The back button of a phone goes to the page before, as Previous does (owner, 2026-12-27); only in another tutorial puzzle Previous
- * takes back a move first, and the back button leaves at once. Back on the first page leaves the
- * tutorial. A CloseWatcher does that: one at a time, a new one after each step back, because a browser closes watchers together
+ * takes back a move first, and the back button leaves at once. Back on page 1 leaves the
+ * tutorial, to the very first page for who came from it (owner, 2026-12-28). A CloseWatcher does that: one at a time, a new one after each step back, because a browser closes watchers together
  * that came without a press of the player, and pages come by themselves too. Where there is none, every page is an entry in the browser's history; an
  * installed game with entries there may not close its own window any more, and then Exit game would not work.
  */
@@ -166,7 +168,7 @@ export class Tutorial {
       this.goingBack = false;
       if (!this.dialog.open) return;
       const page = entryPage(state);
-      if (page === undefined) this.dialog.close();
+      if (page === undefined) this.exitAtStart();
       else this.show(page);
     });
     this.dialog.addEventListener('close', () => {
@@ -258,13 +260,18 @@ export class Tutorial {
 
   private back(): void {
     if (Watcher) {
-      if (this.index === 0) this.dialog.close();
+      if (this.index === 0) this.exitAtStart();
       else this.show(this.index - 1);
       return;
     }
     if (this.goingBack) return;
     this.goingBack = true;
     window.history.back();
+  }
+
+  private exitAtStart(): void {
+    this.game.backToStart();
+    this.dialog.close();
   }
 
   private clear(): void {

@@ -1076,7 +1076,13 @@ export class MosaicApp {
         this.musicPlayer.setWaiting(!this.fromFirstPage, 'tutorial');
         this.openDialog(dialog, '#tutorial-title');
       },
+      // The first page opens over the tutorial before that goes, so that the game does not show in between.
+      backToStart: () => {
+        if (this.fromFirstPage) this.openDialog(this.firstDialog, '#first-title');
+      },
       closed: () => {
+        // Back at the first page: the tutorial is still to come.
+        if (this.firstDialog.open) return;
         this.setNoSeasonsYet(false);
         this.musicPlayer.setWaiting(false, 'tutorial');
         markWelcomeSeen();
@@ -1344,7 +1350,8 @@ export class MosaicApp {
     // Only for a browser that does not know closedby: Escape and the back button are no way out.
     this.firstDialog.addEventListener('cancel', (event) => event.preventDefault());
     this.firstDialog.addEventListener('close', () => {
-      if (!byId<HTMLDialogElement>('tutorial-dialog').open) startTutorial();
+      // The event comes a moment later: the back button may have opened it again already.
+      if (!this.firstDialog.open && !byId<HTMLDialogElement>('tutorial-dialog').open) startTutorial();
     });
   }
 
