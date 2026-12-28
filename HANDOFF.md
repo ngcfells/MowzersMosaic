@@ -22,6 +22,7 @@ Done today:
   In this file and in the tests (`data-page`) a page number is that of the screen.
 - **Name the unknown tiles again** (owner, 2026-12-27): in the tutorial, the hints and How to play, say "the ‘unknown’ tile must be ‘filled’", never "it", "both", "they" or "them" for tiles, though it repeats.
 - **Texts leave out the obvious** (owner, 2026-12-27): no "on by default" or "off by default", and nothing a player can see for themselves. Ask the owner before a change of text that is not clear-cut.
+- **A number on the board is a "clue" or a "clue number"** (owner, 2026-12-27), never just "the number" or "a 6": "a clue of 6".
 - **"Tile", never "square"** (owner, 2026-12-27), in every text a player reads: page, hints, tour, themes, announcements, README. Names in the code may still say square.
 - Page 4: only the numbers glow gold and flash, with a slight halo; the one clue in focus on the later pages has the same glow, steady, and the number is the same gold on unknown, filled and clear tiles. No spot or ring behind a clue.
 - Pages 4 to 7: the cat does an area in one touch and one unbroken slide, around the outside and into the middle last (`strokesOf`, `planPathPaw`). The player may do it in any way that

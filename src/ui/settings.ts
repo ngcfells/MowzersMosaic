@@ -242,7 +242,7 @@ export const BOOKMARK_ICON_LABELS: Record<BookmarkIcon, string> = {
 
 export const CLUE_FEEDBACK_LABELS: Record<ClueFeedback, string> = {
   marks: 'Check marks and exclamation points',
-  fade: 'Faded numbers and red warnings',
+  fade: 'Faded clue numbers and red warnings',
 };
 
 export const WIN_EFFECT_LABELS: Record<WinEffect, string> = {

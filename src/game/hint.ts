@@ -38,10 +38,6 @@ export interface HintText {
   partnerIndex?: number;
 }
 
-function article(value: number): string {
-  return value === 8 ? 'an' : 'a';
-}
-
 function place(index: number, width: number): { row: number; column: number } {
   return {
     row: Math.floor(index / width) + 1,
@@ -82,8 +78,8 @@ function explainOverlap(game: GameState, step: OverlapStep): HintText {
         `and there ${own === 1 ? 'is' : 'are'} exactly ${own} unknown ${squareWord(own)} around the first clue that the second clue does not touch. ` +
         `So ${own === 1 ? 'that unknown tile' : `those ${own} unknown tiles`} must be filled${theirs > 0 ? `, and ${theirSquares}` : ''}.`;
   const text =
-    `Compare row ${first.row}, column ${first.column} (${article(clueFirst)} ${clueFirst}) with ` +
-    `row ${second.row}, column ${second.column} (${article(clueSecond)} ${clueSecond}). ${gap} ` +
+    `Compare row ${first.row}, column ${first.column} (clue ${clueFirst}) with ` +
+    `row ${second.row}, column ${second.column} (clue ${clueSecond}). ${gap} ` +
     `${step.shared.length} unknown ${squareWord(step.shared.length)} ${step.shared.length === 1 ? 'is' : 'are'} in both blocks. ` +
     reason;
   const cells = [...step.filled, ...step.clear].sort((x, y) => x - y);
@@ -169,8 +165,8 @@ export function correctionStep(game: GameState, cell: number): HintText {
   const proof = place(clueIndex, width);
   const number = game.puzzle.clues[clueIndex];
   let why = '';
-  if (clueIndex === cell) why = ` The ${number} in that tile shows why.`;
-  else if (clueIndex >= 0) why = ` The ${number} in row ${proof.row}, column ${proof.column} shows why.`;
+  if (clueIndex === cell) why = ` The clue of ${number} in that tile shows why.`;
+  else if (clueIndex >= 0) why = ` The clue of ${number} in row ${proof.row}, column ${proof.column} shows why.`;
   return {
     title: `Row ${target.row}, column ${target.column} is wrong`,
     text: `Row ${target.row}, column ${target.column} is wrong. That tile is ${now}, but that tile should be ${value === 1 ? 'filled' : 'clear'}.${why}`,
@@ -318,7 +314,7 @@ function explainForced(game: GameState, step: ForcedStep): HintText {
 
   const clue = game.puzzle.clues[step.clueIndex] ?? 0;
   const here = place(step.clueIndex, width);
-  const title = `Row ${here.row}, column ${here.column} has ${article(clue)} ${clue}`;
+  const title = `Row ${here.row}, column ${here.column} has a clue of ${clue}`;
 
   if (step.kind === 'saturated') {
     const info = game.clueInfo(step.clueIndex);
@@ -328,7 +324,7 @@ function explainForced(game: GameState, step: ForcedStep): HintText {
         : `${info.filled} ${info.filled === 1 ? 'tile is filled' : 'tiles are filled'}`;
     return {
       title,
-      text: `Row ${here.row}, column ${here.column} has ${article(clue)} ${clue}. That block can hold only ${clue} filled tiles. ${filledText} and ${info.unknown} ${info.unknown === 1 ? 'tile is unknown, so the unknown tile' : `tiles are unknown, so the ${info.unknown} unknown tiles`} in the block must be filled.`,
+      text: `Row ${here.row}, column ${here.column} has a clue of ${clue}. That block can hold only ${clue} filled tiles. ${filledText} and ${info.unknown} ${info.unknown === 1 ? 'tile is unknown, so the unknown tile' : `tiles are unknown, so the ${info.unknown} unknown tiles`} in the block must be filled.`,
       clueIndex: step.clueIndex,
       cell: step.cell,
       cells,
@@ -342,7 +338,7 @@ function explainForced(game: GameState, step: ForcedStep): HintText {
     const count = Math.max(1, proved);
     return {
       title,
-      text: `A 0 means that no tile around the 0 is filled. So the ${count === 1 ? 'unknown tile' : `${count} unknown tiles`} around row ${here.row}, column ${here.column} must be clear.`,
+      text: `A clue of 0 means that no tile around the clue is filled. So the ${count === 1 ? 'unknown tile' : `${count} unknown tiles`} around row ${here.row}, column ${here.column} must be clear.`,
       clueIndex: step.clueIndex,
       cell: step.cell,
       cells,
@@ -355,7 +351,7 @@ function explainForced(game: GameState, step: ForcedStep): HintText {
   const count = Math.max(1, proved);
   return {
     title,
-    text: `Row ${here.row}, column ${here.column} has ${article(clue)} ${clue}. That clue already has ${clue} filled ${clue === 1 ? 'tile' : 'tiles'} in its block, so the ${count === 1 ? 'unknown tile' : `${count} unknown tiles`} in that block must be clear.`,
+    text: `Row ${here.row}, column ${here.column} has a clue of ${clue}. That clue already has ${clue} filled ${clue === 1 ? 'tile' : 'tiles'} in its block, so the ${count === 1 ? 'unknown tile' : `${count} unknown tiles`} in that block must be clear.`,
     clueIndex: step.clueIndex,
     cell: step.cell,
     cells,

@@ -475,7 +475,7 @@ test('feedback and win effect settings update help and the win celebration', asy
 
   await page.locator('#help-button').click();
   await expect(page.locator('#help-clue-feedback')).toHaveText(
-    'Faded numbers and red warnings',
+    'Faded clue numbers and red warnings',
   );
   await expect(page.locator('#help-clue-step')).toContainText('number fades');
   await expect(page.locator('#help-win-effect')).toHaveText('Stars and sparkles');

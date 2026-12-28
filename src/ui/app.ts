@@ -344,7 +344,7 @@ const SHUFFLE_EFFECTS: Record<
   gust: { status: 'A gust of wind is blowing the leaves and tiles across the board…', drops: 2 },
   fish: { status: 'Fish are swimming across the board and nudging the tiles away…', drops: 4 },
   robot: { status: 'A robot arm is stacking the tiles into a neat pile…', drops: 0 },
-  crab: { status: 'The grumpy crab is eating the numbers and tossing the empty tiles away…', drops: 0 },
+  crab: { status: 'The grumpy crab is eating the clue numbers and tossing the empty tiles away…', drops: 0 },
   ufo: { status: 'Flying saucers are beaming the tiles up…', drops: 0 },
   mechs: { status: 'Two mechs are fighting over the board…', drops: 0 },
   checkers: { status: 'Two sides are playing checkers on the board…', drops: 0 },
@@ -446,9 +446,9 @@ const VARIANT_STATUS: Record<string, string> = {
   'fish:chase': 'A shark is chasing small fish across the board…',
   'robot:line': 'A robot arm is setting the tiles down in a line…',
   'robot:toss': 'A robot arm is lifting tiles and dropping them off the board…',
-  'crab:pearl': 'The pearl crab is eating the numbers and tossing the empty tiles away…',
-  'crab:pair': 'The grumpy crab and the pearl crab are eating the numbers and tossing the empty tiles away…',
-  'crab:hungry': 'A very hungry crab is rushing to eat the numbers…',
+  'crab:pearl': 'The pearl crab is eating the clue numbers and tossing the empty tiles away…',
+  'crab:pair': 'The grumpy crab and the pearl crab are eating the clue numbers and tossing the empty tiles away…',
+  'crab:hungry': 'A very hungry crab is rushing to eat the clue numbers…',
   'mechs:lasers': 'Two mechs are fighting over the board with lasers…',
   'mechs:missiles': 'Two mechs are firing missiles over the board…',
   'mechs:drop-in': 'Two mechs have dropped in and are fighting over the board…',
@@ -2107,7 +2107,7 @@ export class MosaicApp {
     this.helpClueFeedback.textContent = CLUE_FEEDBACK_LABELS[this.settings.clueFeedback];
     this.helpClueStep.textContent =
       this.settings.clueFeedback === 'fade'
-        ? 'A clue number stays unfaded while any tile in its 3 × 3 area is unknown. When all the tiles in that area are filled or clear, the number fades if the clue is met. A red border means a failed clue: too many filled tiles, or too few.'
+        ? 'A clue number stays unfaded while any tile in its 3 × 3 area is unknown. When all the tiles in that area are filled or clear, the clue number fades if the clue is met. A red border means a failed clue: too many filled tiles, or too few.'
         : 'A clue stays unmarked while any tile in its 3 × 3 area is unknown. When all the tiles in that area are filled or clear, a small check appears if the clue is met. An exclamation point means a failed clue: too many filled tiles, or too few.';
   }
 
@@ -5381,7 +5381,7 @@ export class MosaicApp {
     if (first < 0) {
       const message =
         total.warnings > 0
-          ? 'No wrong marks found. A clue still needs attention, so check the numbers with a warning.'
+          ? 'No wrong marks found. A clue still needs attention, so check the clue numbers with a warning.'
           : 'No wrong marks in the tiles you have marked.';
       this.showCheckStatus(message, checkMood({ marked: true, wrong: false, warnings: total.warnings }));
       return;

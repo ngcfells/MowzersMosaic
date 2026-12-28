@@ -754,11 +754,11 @@
             <label for="clue-feedback">Clue feedback</label>
             <select id="clue-feedback">
               <option value="marks">Check marks and exclamation points</option>
-              <option value="fade">Faded numbers and red warnings</option>
+              <option value="fade">Faded clue numbers and red warnings</option>
             </select>
             <p class="field-help">
-              With faded numbers, a clue fades to a muted
-              color once every tile around it is marked; a red border and a red number mean
+              With faded clue numbers, a clue fades to a muted
+              color once every tile around it is marked; a red border and a red clue number mean
               the marks around it do not add up.
             </p>
           </div>
@@ -906,10 +906,10 @@
           </label>
           <label class="radio-row">
             <input type="radio" name="number-mode" value="custom" />
-            <span>Custom number color</span>
+            <span>Custom clue number color</span>
           </label>
           <div id="custom-number-row" class="color-row nested" hidden>
-            <label for="theme-number">Number color</label>
+            <label for="theme-number">Clue number color</label>
             <div class="color-controls">
               <input id="theme-number" type="color" value="#ffffff" />
               <input
@@ -919,7 +919,7 @@
                 value="#ffffff"
                 maxlength="7"
                 spellcheck="false"
-                aria-label="Number color hex value"
+                aria-label="Clue number color hex value"
               />
             </div>
           </div>
@@ -1136,8 +1136,8 @@
         <section>
           <h3>The goal</h3>
           <p>
-            Fill every tile with either a filled mark or a clear mark. Each number tells you
-            how many filled tiles are in the 3 × 3 block around it. The number tile itself
+            Fill every tile with either a filled mark or a clear mark. Each clue number tells you
+            how many filled tiles are in the 3 × 3 block around the clue. The tile the clue is on
             counts too.
           </p>
           <div class="legend" aria-label="Legend">
