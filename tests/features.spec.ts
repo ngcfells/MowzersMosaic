@@ -476,7 +476,7 @@ test('a simple hint is shown on the board as in the tutorial, and nothing moves'
     }).observe(document.body, { childList: true, subtree: true });
   });
   await hint.click();
-  await expect(bar.getByRole('button')).toHaveText(['Show me again', 'More', 'Close']);
+  await expect(bar.getByRole('button')).toHaveText(['Show me again', 'More...', 'Close']);
   await expect(page.locator('#hint-panel')).toBeHidden();
   await expect(page.locator('#game-timer')).toBeHidden();
   expect(await places()).toEqual(before);

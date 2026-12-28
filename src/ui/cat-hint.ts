@@ -1,6 +1,6 @@
 /**
  * A simple hint, shown as the tutorial shows a move (owner, 2026-12-28): the clue glows, all but its area is gray and out of focus,
- * and the cat marks the tiles. The board does not move: three buttons lie over Hint, Check and the time meanwhile. "More" has the
+ * and the cat marks the tiles. The board does not move: three buttons lie over Hint, Check and the time meanwhile. "More..." has the
  * explanation in words (the hint panel in app.ts), which a hint that compares two clues opens at once.
  */
 import type { HintText } from '../game/hint';
@@ -14,7 +14,7 @@ import { Timers, jumpTile } from './tutorial-kit';
 import { strokesOf } from './tutorial-steps';
 
 /** From the press on Hint to the cat: time to see which clue it is. */
-const CAT_AFTER = 900;
+const CAT_AFTER = 1600;
 /** From Show me again to the cat. */
 const CAT_AGAIN_AFTER = 400;
 
