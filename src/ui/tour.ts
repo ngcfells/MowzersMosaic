@@ -93,7 +93,7 @@ export class Tour {
       {
         selector: '#help-button',
         title: 'How to play',
-        text: 'The full rules, touch and mouse controls, and keyboard shortcuts.',
+        text: 'Quick Interactive Tutorial, the full rules, touch and mouse controls, and keyboard shortcuts.',
       },
       {
         selector: '#settings-button',
