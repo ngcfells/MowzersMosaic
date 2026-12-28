@@ -429,15 +429,11 @@
 
           <div class="field">
             <label for="bookmark-icon">Bookmark icon</label>
-            <select id="bookmark-icon" aria-describedby="bookmark-icon-help">
+            <select id="bookmark-icon">
               <option value="bookmark">Ribbon</option>
               <option value="star">Star</option>
               <option value="flag">Flag</option>
             </select>
-            <p id="bookmark-icon-help" class="field-help">
-              The icon between Undo and Redo. Its color shows where you are: the accent color
-              on the bookmark, your theme text color past it, and gray before it.
-            </p>
           </div>
 
           <div class="field">
@@ -456,10 +452,7 @@
               <option value="none">No effect</option>
             </select>
             <p class="field-help">
-              The effect shows after a win. Each effect has several
-              variants, and never shows the same one twice in a row. Random picks one of the everyday effects.
-              The holiday effects are listed by season, and you can choose one on any day.
-              Reduce Motion/Animations turns it off.
+              Random picks one of the everyday effects. You can choose a holiday effect on any day.
             </p>
           </div>
 
@@ -490,10 +483,7 @@
               <option value="none">None</option>
             </select>
             <p class="field-help">
-              Plays whenever a board is replaced: New puzzle, Start puzzle, the daily and Play Again.
-              Each animation has several variants, and never shows the same one twice in a row.
-              The seasonal themes, under Colors and theme, add their own. Reduce Motion/Animations turns the
-              animation off.
+              Plays when a new board starts. The seasonal themes add their own.
             </p>
           </div>
         </details>
@@ -519,7 +509,7 @@
 
         <details class="settings-section" aria-labelledby="settings-extras-title">
           <summary><h3 id="settings-extras-title">Extras</h3></summary>
-          <p class="section-copy">Choose what appears in the menu and on the win sheet. The game stays playable.</p>
+          <p class="section-copy">Choose what appears in the menu and on the win sheet.</p>
 
           <label class="switch-row" for="stats-toggle">
             <span class="switch-copy">
@@ -572,7 +562,7 @@
           </label>
           <p id="color-lock-help" class="field-help"></p>
           <p class="section-copy">
-            Choose a calm preset or make your own. Every color is checked for contrast.
+            Choose a calm preset or make your own.
           </p>
           <label class="switch-row" for="random-all-toggle">
             <span class="switch-copy">
@@ -691,7 +681,6 @@
                 <span class="icon-slot inline-icon" data-icon="sound"></span>
                 Sound effects
               </span>
-              <span class="switch-help">Gentle taps, a win fanfare and real animals.</span>
             </span>
             <input id="sound-toggle" type="checkbox" role="switch" />
           </label>
@@ -729,9 +718,7 @@
               <option value="200">Maximum (200%)</option>
             </select>
             <p class="field-help">
-              Sizes the words and buttons around the board. Standard follows your device's text
-              size. Clue numbers are always large and grow with the tiles; use zoom for bigger
-              numbers.
+              Changes the words and buttons around the board. Clue numbers grow with the tiles.
             </p>
           </div>
 
@@ -770,7 +757,7 @@
               <option value="fade">Faded numbers and red warnings</option>
             </select>
             <p class="field-help">
-              Choose how met and failed clues look. With faded numbers, a clue fades to a muted
+              With faded numbers, a clue fades to a muted
               color once every tile around it is marked; a red border and a red number mean
               the marks around it do not add up.
             </p>
@@ -798,10 +785,6 @@
           <button id="high-contrast-button" class="button secondary wide" type="button">
             Use High Contrast theme
           </button>
-          <p class="section-copy small-copy">
-            All text meets WCAG 2.2 AA contrast. Zoom the board with a pinch on a touch
-            screen, or with the zoom buttons.
-          </p>
         </details>
 
         <details class="settings-section" aria-labelledby="settings-backup-title">
@@ -821,7 +804,7 @@
         <details class="settings-section" aria-labelledby="settings-app-title">
           <summary><h3 id="settings-app-title">About and updates</h3></summary>
           <p class="section-copy small-copy">
-            Your puzzle and settings stay on this device. There is no account and no server.
+            There is no account and no server.
             Updates are checked only when you press Check for updates.
           </p>
           <p id="install-status" class="section-copy small-copy" role="status">
