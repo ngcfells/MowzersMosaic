@@ -222,10 +222,10 @@ abstract class BoardPage implements PlayingPage {
 class CluesPage extends BoardPage {
   /** Which text is the last one there; -1 is none yet. */
   private told = -1;
-  /** The player has pressed after the last text. */
+  /** The next page is on its way. */
   private leaving = false;
 
-  constructor(sheet: HTMLElement, app: TutorialGame, private readonly done: (stay?: boolean) => void) {
+  constructor(sheet: HTMLElement, app: TutorialGame, private readonly done: () => void) {
     super(sheet, LESSON_BOARD, gameOf(LESSON_BOARD), app);
     this.begin(FIRST_LINE_AT);
   }
@@ -244,7 +244,7 @@ class CluesPage extends BoardPage {
     this.begin(PAW_AGAIN_AT);
   }
 
-  /** The next text, and the one after it when there was time to read this one. After the last one Next takes its color, and waits. */
+  /** The next text, and the one after it when there was time to read this one. After the last one the next page comes (owner, 2026-12-28). */
   private tell(): void {
     this.showing.stop();
     this.told += 1;
@@ -254,7 +254,7 @@ class CluesPage extends BoardPage {
     if (this.told > 0) this.focus(LESSONS[0]!.clue);
     const time = readingTime(line.textContent);
     if (this.told < ABOUT_CLUES.length - 1) this.showing.after(time + NEXT_TEXT_AFTER, () => this.tell());
-    else this.showing.after(time, () => this.done(true));
+    else this.showing.after(time, () => this.leave());
   }
 
   /** A press brings the next text at once, and after the last one the next page. */
@@ -263,6 +263,10 @@ class CluesPage extends BoardPage {
       this.tell();
       return;
     }
+    this.leave();
+  }
+
+  private leave(): void {
     if (this.leaving) return;
     this.leaving = true;
     this.showing.stop();

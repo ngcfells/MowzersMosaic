@@ -15,7 +15,19 @@ const BLOCK = /\bblocks?\b/i;
 /** A finger touches and touch-holds (owner, 2026-12-28). */
 const TAP = /\b(tap(s|ped|ping)?|press and hold|long press)\b/i;
 
+/** A clue has tiles in its area; only a finger touches them (owner, 2026-12-28). */
+const TOUCH = /\btouch/i;
+/** Colors are a color palette; themes are the seasonal ones (owner, 2026-12-28). */
+const COLOR_THEME = /\b(theme editor|theme presets?|contrast theme|theme (text )?colou?rs?)\b/i;
+
 describe('texts on what to do', () => {
+  it('call the colors a color palette, never a theme', () => {
+    for (const file of ['index.html', 'README.md']) {
+      const text = readFileSync(file, 'utf8').replace('name="theme-color"', '');
+      expect(text.match(COLOR_THEME)?.[0], file).toBeUndefined();
+    }
+  });
+
   it('say tile, never square, on the page', () => {
     expect(readFileSync('index.html', 'utf8')).not.toMatch(SQUARE);
   });
@@ -61,6 +73,7 @@ describe('texts on what to do', () => {
         expect(text).not.toMatch(VAGUE);
         expect(text).not.toMatch(SQUARE);
         expect(text).not.toMatch(BLOCK);
+        expect(text).not.toMatch(TOUCH);
       }
     }
   });

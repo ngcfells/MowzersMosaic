@@ -118,7 +118,7 @@ export class Tour {
       {
         selector: '#board-info-button',
         title: 'About this puzzle',
-        text: 'The difficulty, and how many clues are met so far. Touch or click here to see more information about the current puzzle.',
+        text: 'The difficulty, and how many clues are met so far. Press here to see more information about the current puzzle.',
       },
       {
         selector: '#game-timer',

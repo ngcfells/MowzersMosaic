@@ -786,15 +786,11 @@ test('page 4 of the tutorial tells what clues are, one text after another, and t
   await expect(board.locator('.is-area').first()).toHaveCSS('filter', 'none');
   expect(await board.locator('.cell-clue').evaluateAll((clues) => clues.flatMap((clue) => clue.getAnimations({ subtree: true })).length)).toBe(0);
   await expect(page.locator('#tutorial-says')).toHaveText('The area includes the surrounding tiles and the tile the clue is on.');
-  // When that can have been read too, Next takes its color and waits: nobody has to read against a clock. The lesson of the 9 has a page
+  // When that can have been read too, the next page comes by itself (owner, 2026-12-28). The lesson of the 9 has a page
   // of its own (owner, 2026-12-28), with the board in the same place.
   const step = page.locator('#tutorial-step');
   const next = page.locator('#tutorial-next');
   await expect(next).toHaveClass(/is-waiting/);
-  await expect(next).toHaveClass(/is-done/, { timeout: 12_000 });
-  await page.waitForTimeout(1500);
-  await expect(step).toHaveAttribute('data-page', '4');
-  await next.click();
   await expect(step).toHaveAttribute('data-page', '5', { timeout: 12_000 });
   await expect(texts).toHaveText(['This clue is ‘9’. That means all 9 of the tiles in its area must be ‘filled’.']);
   expect((await board.boundingBox())!).toEqual(place);

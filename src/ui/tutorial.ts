@@ -46,8 +46,8 @@ export interface TutorialPage {
   samePage?: true;
   /** What the button in the place of Next says when it leads back to the page before, as the page does by itself when it is done. */
   exit?: string;
-  /** The page's animation, if it has one. `done`: the player has done what the page asks. `stay`: the next page waits for Next, for nobody is to read against a clock. */
-  play?(sheet: HTMLElement, game: TutorialGame, done: (stay?: boolean) => void): PlayingPage;
+  /** The page's animation, if it has one. `done`: the player has done what the page asks. */
+  play?(sheet: HTMLElement, game: TutorialGame, done: () => void): PlayingPage;
 }
 
 export interface PlayingPage {
@@ -276,13 +276,13 @@ export class Tutorial {
     this.stage.append(sheet);
     this.stage.scrollTop = 0;
     if (page?.ownButton) tellReader([...sheet.querySelectorAll('p')].map((line) => line.textContent).join(' '));
-    this.playing = page?.play?.(sheet, this.game, (stay = false) => {
+    this.playing = page?.play?.(sheet, this.game, () => {
       if (page.ownButton) {
         this.goTo(index + 1);
         return;
       }
       clearTimeout(this.advance);
-      if (!stay) this.advance = window.setTimeout(() => (page.exit ? this.back() : this.goTo(index + 1)), NEXT_PAGE_AFTER);
+      this.advance = window.setTimeout(() => (page.exit ? this.back() : this.goTo(index + 1)), NEXT_PAGE_AFTER);
       if (!this.next.classList.contains('is-waiting')) return;
       this.next.classList.remove('is-waiting');
       this.next.classList.add('is-done');

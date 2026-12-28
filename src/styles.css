@@ -4449,13 +4449,6 @@ dialog.tutorial-dialog {
   outline-offset: 1px;
 }
 
-/* And one on each tile: a clear tile is nearly the color of the lines around it in every palette (1.1 to 1). */
-.tutorial-tile .cell,
-.tutorial-board .cell {
-  outline: 1px solid var(--tile-edge);
-  outline-offset: -1px;
-}
-
 /* A finger that slides along the row does not scroll the page. */
 .tutorial-tile,
 .tutorial-tile .cell {

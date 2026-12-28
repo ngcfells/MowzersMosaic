@@ -2633,7 +2633,7 @@ export class MosaicApp {
       : 'Keeps the colors you see now for every puzzle. Themes still bring their music, animations and pictures.';
     this.holidayThemeNote.hidden = !on || locked;
     const shown = findHoliday(shownColors(this.settings).id)?.name;
-    this.holidayThemeNote.textContent = `${shown ? `${shown} colors are on.` : 'Your own colors are on.'} ${
+    this.holidayThemeNote.textContent = `${shown ? `${shown} colors are on.` : 'Your own color palette is on.'} ${
       !this.settings.standardToo
         ? 'Your own choice below shows once the standard music and animations play too.'
         : 'Each new puzzle gets the next: every holiday checked above, and your own choice below.'
@@ -2656,7 +2656,7 @@ export class MosaicApp {
     this.settings.theme = cloneTheme(preset.theme);
     this.settings.themePreset = preset.id;
     this.showOwnColors();
-    this.announce(`${preset.name} ${shownColors(this.settings).id === preset.id ? 'theme applied' : 'saved as your own colors'}.`);
+    this.announce(`${preset.name} ${shownColors(this.settings).id === preset.id ? 'color palette applied' : 'saved as your own color palette'}.`);
   }
 
   private openSettings(): void {
@@ -7273,7 +7273,7 @@ export class MosaicApp {
 
     if (this.isIos) {
       this.installHelp.textContent =
-        'On iPhone or iPad, open this page in Safari. Touch Share, then Add to Home Screen.';
+        'On iPhone or iPad, open this page in Safari. Press Share, then Add to Home Screen.';
       this.installButton.hidden = true;
       return;
     }

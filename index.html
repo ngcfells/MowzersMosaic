@@ -555,14 +555,14 @@
         </details>
 
         <details class="settings-section" aria-labelledby="settings-theme-title">
-          <summary><h3 id="settings-theme-title">Colors and theme</h3></summary>
+          <summary><h3 id="settings-theme-title">Color palette and themes</h3></summary>
           <label class="custom-choice color-lock" for="color-lock-toggle">
             <input id="color-lock-toggle" type="checkbox" aria-describedby="color-lock-help" />
             <span>Lock my color palette (do not adjust with themes)</span>
           </label>
           <p id="color-lock-help" class="field-help"></p>
           <p class="section-copy">
-            Choose a calm preset or make your own.
+            Choose a color palette or make your own.
           </p>
           <label class="switch-row" for="random-all-toggle">
             <span class="switch-copy">
@@ -584,11 +584,11 @@
             <div id="season-list" class="season-list"></div>
           </fieldset>
           <p id="holiday-theme-note" class="field-help" hidden></p>
-          <p class="field-label theme-own">Your own colors</p>
-          <div id="preset-strip" class="preset-strip" role="group" aria-label="Theme presets"></div>
+          <p class="field-label theme-own">Your color palette</p>
+          <div id="preset-strip" class="preset-strip" role="group" aria-label="Color palettes"></div>
           <button id="customize-theme-button" class="button secondary wide" type="button">
             <span class="icon-slot" data-icon="palette"></span>
-            Customize colors
+            Customize color palette
           </button>
           </div>
         </details>
@@ -783,7 +783,7 @@
           </label>
 
           <button id="high-contrast-button" class="button secondary wide" type="button">
-            Use High Contrast theme
+            Use High Contrast color palette
           </button>
         </details>
 
@@ -870,12 +870,12 @@
     >
       <div class="dialog-head">
         <div>
-          <h2 id="theme-title">Make your mosaic</h2>
+          <h2 id="theme-title">Make your color palette</h2>
           <p id="theme-description" class="dialog-subtitle">
             Pick colors. The game checks every important pair.
           </p>
         </div>
-        <button class="icon-button close-button" type="button" data-close="theme-dialog" aria-label="Close theme editor">
+        <button class="icon-button close-button" type="button" data-close="theme-dialog" aria-label="Close color palette editor">
           <span class="icon-slot" data-icon="close"></span>
         </button>
       </div>
@@ -1197,7 +1197,7 @@
             <strong>Set Bookmark</strong>, which saves the board you have now. Once a bookmark is set,
             <strong>Go to Bookmark</strong> takes you back to it (Undo brings your marks back) and
             <strong>Set New Bookmark</strong> moves it. The icon changes color: the accent color when you
-            are on the bookmark, your theme text color when you have played past it, and gray when you
+            are on the bookmark, the text color of your color palette when you have played past it, and gray when you
             have undone back before it. It starts as a ribbon; Settings can change it to a star or a flag.
           </p>
         </section>
@@ -1245,7 +1245,7 @@
           <p>
             <strong>Your stats</strong> in the menu (☰) has your totals and your daily streak, and
             <strong>Your mosaics</strong> keeps a small picture of each of your last 24 finished boards, newest first (or more, up to all of them: choose under Extras in Settings). For the board
-            you are playing, press its difficulty in the bottom bar: <strong>This puzzle</strong> shows its size, your
+            you are playing, press its difficulty in the bottom bar: <strong>About this puzzle</strong> shows its size, your
             progress, the help you used and its seed.
           </p>
         </section>
@@ -1276,8 +1276,8 @@
           </p>
           <p>
             Each new puzzle animation and win effect has several variants, and Random lets the game pick one.
-            A touch below the menu bar ends a win effect at once; a touch on a button also presses it.
-            <strong>Seasonal themes</strong>, under Colors and theme, add festive colors, music,
+            Touch below the menu bar to end a win effect at once. If you press a button, the button works too.
+            <strong>Seasonal themes</strong>, under Color palette and themes, add festive colors, music,
             animations and picture packs. The season of the day is on when you first play. Switch on the seasons
             you want, and check their holidays. All of them are free and play offline too. Uncheck <strong>Also play standard music and animations</strong> to hear and see
             only what the theme brings. Every holiday has its own colors, and they take turns with yours, one with each new
@@ -1287,8 +1287,8 @@
           <p>
             Tile marks add a dot on filled tiles and an × on clear
             tiles. Clues currently use
-            <strong id="help-clue-feedback">Check marks and exclamation points</strong>. The theme
-            editor checks the contrast of your colors and marks each pair as
+            <strong id="help-clue-feedback">Check marks and exclamation points</strong>. The color
+            palette editor checks the contrast of your colors and marks each pair as
             <strong>Clear</strong> or <strong>Not clear</strong>. The tile icon beside the name opens a
             note about the game and an Exit game button.
           </p>
@@ -1317,7 +1317,7 @@
               <strong>Install app</strong> or <strong>Add to Home screen</strong>.
             </li>
             <li>
-              <strong>iPhone or iPad:</strong> In Safari, touch <strong>Share</strong>, then
+              <strong>iPhone or iPad:</strong> In Safari, press <strong>Share</strong>, then
               <strong>Add to Home Screen</strong>.
             </li>
           </ul>
@@ -1718,7 +1718,7 @@
       aria-labelledby="board-info-title"
     >
       <div class="dialog-head">
-        <h2 id="board-info-title">This puzzle</h2>
+        <h2 id="board-info-title">About this puzzle</h2>
         <button
           class="icon-button close-button"
           type="button"

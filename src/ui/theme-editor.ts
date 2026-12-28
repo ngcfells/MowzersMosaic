@@ -289,20 +289,20 @@ export class ThemeEditor {
   private resetColors(): void {
     this.draft = cloneTheme(this.origin);
     this.render();
-    this.deps.announce('Colors reset to the saved theme.');
+    this.deps.announce('Colors reset to the saved color palette.');
   }
 
   private save(): void {
     const normalized = normalizeTheme(this.draft);
     if (!themeIsAccessible(normalized)) {
       this.renderContrast();
-      this.deps.announce('This theme still has a low-contrast pair.');
+      this.deps.announce('This color palette still has a low-contrast pair.');
       return;
     }
     this.deps.save(normalized);
     this.origin = cloneTheme(normalized);
     this.dialog.close();
-    this.deps.announce('Theme saved.');
+    this.deps.announce('Color palette saved.');
   }
 
 

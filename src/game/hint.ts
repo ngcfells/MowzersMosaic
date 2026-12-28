@@ -68,14 +68,14 @@ function explainOverlap(game: GameState, step: OverlapStep): HintText {
     step.tier === 2
       ? 'The two clues have one tile between them, but their areas still overlap in a strip.'
       : 'The areas of the two clues overlap.';
-  const theirSquares = `the ${theirs === 1 ? 'unknown tile' : `${theirs} unknown tiles`} that only the second clue touches must be clear`;
+  const theirSquares = `the ${theirs === 1 ? 'unknown tile' : `${theirs} unknown tiles`} that only the second clue has in its area must be clear`;
   // When the first clue has no squares of its own, both need the same count from the squares they share.
   const reason =
     own === 0
       ? 'After the tiles you have marked, both clues need the same number of filled tiles, ' +
-        `and the second clue touches every unknown tile around the first clue. So ${theirSquares}.`
+        `and the second clue has every unknown tile around the first clue in its area. So ${theirSquares}.`
       : `After the tiles you have marked, the first clue needs ${own} more filled ${squareWord(own)} than the second clue, ` +
-        `and there ${own === 1 ? 'is' : 'are'} exactly ${own} unknown ${squareWord(own)} around the first clue that the second clue does not touch. ` +
+        `and there ${own === 1 ? 'is' : 'are'} exactly ${own} unknown ${squareWord(own)} around the first clue that the second clue does not have in its area. ` +
         `So ${own === 1 ? 'that unknown tile' : `those ${own} unknown tiles`} must be filled${theirs > 0 ? `, and ${theirSquares}` : ''}.`;
   const text =
     `Compare row ${first.row}, column ${first.column} (clue ${clueFirst}) with ` +
