@@ -417,6 +417,8 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 - **The tour shows the screen as it is in play** (owner, 2026-12-28; `setTouring` in `app.ts`): on a finished board, with the top bar hidden or with Hint or Check switched off,
   everything it speaks of is there while it runs, and the screen is as it was afterwards.
   Its order (owner, 2026-12-28): the top bar from left to right, the puzzle board, then what is under it, with a step for the puzzle's details (`#board-info-button`) and one for the timer.
+- **The tutorial's tiles and boards have a gray edge** outside the grid's own (owner, 2026-12-28; `--tile-edge` in `theme.ts`): 3 to 1 against the page in every palette, for a clear
+  tile was nearly the color of the page. An outline, so it takes no room.
 - **First page** (owner, 2026-12-28): before the tutorial, on the first opening only, `#first-dialog` has the music switch and the standard palettes, closer together
   than in Settings so that all are in view. No X, and Escape does nothing: only Next leads on (`wireFirstPage` in `app.ts`). It is no page of the tutorial and is not counted.
   The palette lock is on for a new player (`lockedColors: 'paper'` in `defaultSettings()`), so the palette picked there stays; who has played before keeps what was saved.

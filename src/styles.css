@@ -4438,6 +4438,14 @@ dialog.tutorial-dialog {
   box-shadow: 0 0 0 1px var(--grid);
 }
 
+/* A gray edge around the grid's own: a clear tile is nearly the color of the page in many palettes (owner, 2026-12-28).
+   An outline, so that it takes no room and stays in a device's high contrast mode. */
+.tutorial-tile,
+.tutorial-board {
+  outline: 2px solid var(--tile-edge);
+  outline-offset: 1px;
+}
+
 /* A finger that slides along the row does not scroll the page. */
 .tutorial-tile,
 .tutorial-tile .cell {

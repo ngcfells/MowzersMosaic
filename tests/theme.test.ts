@@ -13,10 +13,20 @@ import {
   themePresetId,
   themeVariables,
   warningBackground,
+  type Theme,
 } from '../src/ui/theme';
+import * as themeModule from '../src/ui/theme';
 import { contrastRatio, hexToHsl, hexToRgb, relativeLuminance } from '../src/ui/contrast';
 
 describe('themes', () => {
+  it('sets the tiles of the tutorial off from the page, in every palette', () => {
+    const own = Object.entries(themeModule).flatMap(([name, value]) => (name.endsWith('_THEME') ? [value as Theme] : []));
+    expect(own.length).toBeGreaterThan(50);
+    for (const theme of [...own, ...THEME_PRESETS.map((preset) => preset.theme)]) {
+      expect(contrastRatio(themeVariables(theme)['--tile-edge']!, theme.page), theme.page).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   it('lists sixteen presets, each with its own id, name and colours', () => {
     expect(THEME_PRESETS.map((preset) => preset.id)).toEqual([
       'paper',

@@ -1228,6 +1228,7 @@ export function themeVariables(input: Theme): Record<string, string> {
     '--line': mixHex(theme.page, ink, 0.18),
     '--line-strong': mixHex(theme.page, ink, 0.42),
     '--wash': mixHex(theme.page, ink, 0.045),
+    '--tile-edge': ensureContrast(mixHex(theme.page, ink, 0.5), [theme.page], 3),
   };
 }
 
