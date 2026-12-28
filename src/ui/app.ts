@@ -817,7 +817,6 @@ export class MosaicApp {
   private readonly soundVolumeOutput = byId<HTMLOutputElement>('sound-volume-output');
   private readonly winEffectSelect = byId<HTMLSelectElement>('win-effect');
   private readonly highScoresToggle = byId<HTMLInputElement>('high-scores-toggle');
-  private readonly pauseTimerToggle = byId<HTMLInputElement>('pause-timer-toggle');
   private readonly statsToggle = byId<HTMLInputElement>('stats-toggle');
   private readonly statsButton = byId<HTMLButtonElement>('stats-button');
   private readonly statsDialog = byId<HTMLDialogElement>('stats-dialog');
@@ -1123,14 +1122,14 @@ export class MosaicApp {
     window.setInterval(() => this.refreshDailyIfNewDay(), 60_000);
     window.addEventListener('focus', () => this.refreshDailyIfNewDay());
     window.addEventListener('pageshow', () => this.refreshDailyIfNewDay());
-    // With Pause the timer on, time away from the app does not count towards the solve.
+    // Time away from the app does not count towards the solve.
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') {
-        if (this.settings.pauseTimer) this.pauseSolveClock();
+        this.pauseSolveClock();
         return;
       }
       this.refreshDailyIfNewDay();
-      if (this.settings.pauseTimer && this.solveTimerStarted && !this.locked) {
+      if (this.solveTimerStarted && !this.locked) {
         this.startSolveClock();
       }
       this.renderSolveTimer();
@@ -1702,16 +1701,6 @@ export class MosaicApp {
           : 'Motion and animations on.',
       );
     });
-    this.pauseTimerToggle.addEventListener('change', () => {
-      this.settings.pauseTimer = this.pauseTimerToggle.checked;
-      this.syncSolveClock();
-      saveSettings(this.settings);
-      this.announce(
-        this.settings.pauseTimer
-          ? 'The timer pauses while the app is hidden or a window is open.'
-          : 'The timer keeps running while the app is hidden.',
-      );
-    });
     this.statsToggle.addEventListener('change', () => {
       this.settings.statsEnabled = this.statsToggle.checked;
       saveSettings(this.settings);
@@ -2028,7 +2017,6 @@ export class MosaicApp {
     this.shuffleEffectSelect.value = settings.shuffleEffect;
     this.textSizeSelect.value = String(settings.textSize);
     this.screenOnToggle.checked = settings.keepScreenOn;
-    this.pauseTimerToggle.checked = settings.pauseTimer;
     this.statsToggle.checked = settings.statsEnabled;
     if (!this.screenWake.supported) {
       this.screenOnToggle.disabled = true;
@@ -6705,9 +6693,9 @@ export class MosaicApp {
     this.solveClockStartedAt = performance.now();
   }
 
-  /** With Pause the timer on, Settings or any other window over the board stops the clock (owner, 2026-12-25). */
+  /** Settings or any other window over the board stops the clock (owner, 2026-12-25). */
   private clockWaits(): boolean {
-    return this.settings.pauseTimer && (this.hasOpenDialog() || !byId<HTMLElement>('tour').hidden);
+    return this.hasOpenDialog() || !byId<HTMLElement>('tour').hidden;
   }
 
   private syncSolveClock(): void {

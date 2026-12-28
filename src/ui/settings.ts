@@ -444,8 +444,6 @@ export interface Settings {
   sound: boolean;
   soundVolume: number;
   reduceMotion: boolean;
-  /** The solve timer stops while the app is hidden, so a break does not count. */
-  pauseTimer: boolean;
   /** The stats page is on by default. */
   statsEnabled: boolean;
   /** Size of the app's text, in percent of the browser's own size. */
@@ -533,7 +531,6 @@ export function defaultSettings(random: () => number = Math.random): Settings {
     sound: true,
     soundVolume: 1,
     reduceMotion: prefersReducedMotion(),
-    pauseTimer: true,
     statsEnabled: true,
     textSize: 100,
     keepScreenOn: true,
@@ -639,7 +636,6 @@ export function sanitizeSettings(input: unknown): Settings {
     soundVolume: clampVolume(raw.soundVolume, defaults.soundVolume),
     reduceMotion:
       typeof raw.reduceMotion === 'boolean' ? raw.reduceMotion : defaults.reduceMotion,
-    pauseTimer: raw.pauseTimer !== false,
     statsEnabled: raw.statsEnabled !== false,
     textSize: normalizeTextSize(raw.textSize),
     keepScreenOn: raw.keepScreenOn !== false,

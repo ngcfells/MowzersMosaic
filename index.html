@@ -427,17 +427,6 @@
             <input id="screen-on-toggle" type="checkbox" role="switch" aria-describedby="screen-on-help" />
           </label>
 
-          <label class="switch-row" for="pause-timer-toggle">
-            <span class="switch-copy">
-              <span class="switch-title">Pause the timer</span>
-              <span class="switch-help">
-                On by default. The solve timer stops while the app is hidden or in the
-                background, and while Settings or another window is over the board.
-              </span>
-            </span>
-            <input id="pause-timer-toggle" type="checkbox" role="switch" />
-          </label>
-
           <div class="field">
             <label for="bookmark-icon">Bookmark icon</label>
             <select id="bookmark-icon" aria-describedby="bookmark-icon-help">
@@ -1272,7 +1261,7 @@
           <p>
             High scores are on by default. While they are on, your time starts when you
             mark your first tile. It stops when every clue is met, and pauses while the game is in the
-            background unless you turn off <strong>Pause the timer</strong>. The fastest 10 times
+            background or a window is open over the board. The fastest 10 times
             for each recent board are saved on this device. After a win, add a name or
             handle to the list. The result stays on screen, after a reload too, until you start
             another puzzle. You can turn High scores off in Settings. Saved scores stay on this device. There is no account
@@ -1308,7 +1297,7 @@
           <h3>Make it comfortable</h3>
           <p>
             <strong>Play</strong> in Settings has high scores, hints, mistake help,
-            <strong>Keep screen on</strong> (on by default), <strong>Pause the timer</strong>, the bookmark icon, the
+            <strong>Keep screen on</strong> (on by default), the bookmark icon, the
             win effect, the new puzzle animation and <strong>Prepare the next puzzle</strong>, which builds the
             next board while you play. <strong>Extras</strong> turns the stats page,
             sharing and saving finished mosaics on or off, and sets how many mosaics to keep. <strong>Accessibility</strong> has text size, pattern

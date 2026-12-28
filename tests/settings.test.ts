@@ -191,7 +191,7 @@ describe('music settings', () => {
 
   it('opens the first time as the owner set it, and leaves who has played before alone', () => {
     expect(defaultSettings()).toMatchObject({
-      highScores: true, hintsEnabled: true, mistakeCheck: true, keepScreenOn: true, pauseTimer: true,
+      highScores: true, hintsEnabled: true, mistakeCheck: true, keepScreenOn: true,
       bookmarkIcon: 'bookmark', winEffect: 'random', shuffleEffect: 'random', keyboardSelection: true, backgroundPuzzle: true,
       statsEnabled: true, shareEnabled: true, galleryEnabled: true, galleryLimit: 24, randomAll: false, standardToo: true,
       music: false, musicVolume: 0.5, sound: true, soundVolume: 1, textSize: 100, patterns: false, tileMarks: false,
@@ -343,11 +343,11 @@ describe('feedback settings', () => {
     expect(sanitizeSettings({ shuffleEffect: 'tiles' }).shuffleEffect).toBe('random');
   });
 
-  it('pauses the timer by default and turns the stats page on', () => {
+  it('has no choice about the timer any more, and turns the stats page on', () => {
     const defaults = sanitizeSettings({});
-    expect(defaults.pauseTimer).toBe(true);
     expect(defaults.statsEnabled).toBe(true);
-    expect(sanitizeSettings({ pauseTimer: false }).pauseTimer).toBe(false);
+    // It always waits (owner, 2026-12-27), whatever an earlier version saved.
+    expect(sanitizeSettings({ pauseTimer: false })).not.toHaveProperty('pauseTimer');
     expect(sanitizeSettings({ statsEnabled: false }).statsEnabled).toBe(false);
     expect(sanitizeSettings({ statsEnabled: true }).statsEnabled).toBe(true);
     expect('clueColors' in defaults).toBe(false);

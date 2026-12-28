@@ -1585,7 +1585,6 @@ test('the timer shows while playing exactly when High scores are on', async ({ p
   await openSettingsSection(page, 'settings-play-title');
   await expect(page.locator('#hide-timer-toggle')).toHaveCount(0);
   await page.locator('#high-scores-toggle').check();
-  await expect(page.locator('#pause-timer-toggle')).toBeChecked();
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.locator('#game-timer')).toBeVisible();
 
@@ -3271,7 +3270,7 @@ test('Play in Settings begins with what is used most', async ({ page }) => {
   // The owner's order, 2026-12-23.
   const ids = await page.locator('.settings-section:has(#settings-play-title) :is(#settings-puzzle-button, select, input)').evaluateAll((list) => list.map(({ id }) => id));
   expect(ids).toEqual([
-    'settings-puzzle-button', 'high-scores-toggle', 'hint-toggle', 'mistake-check-toggle', 'screen-on-toggle', 'pause-timer-toggle',
+    'settings-puzzle-button', 'high-scores-toggle', 'hint-toggle', 'mistake-check-toggle', 'screen-on-toggle',
     'bookmark-icon', 'win-effect', 'shuffle-effect', 'background-puzzle-toggle',
   ]);
 });
