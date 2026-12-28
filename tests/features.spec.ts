@@ -2,6 +2,7 @@ import { EVERYDAY_TRACK_IDS, holidayTrackIds, MUSIC_TRACKS } from '../src/audio/
 import { SEASONS } from '../src/seasons';
 import AxeBuilder from '@axe-core/playwright';
 import { DEVELOPER_HASH } from '../src/ui/developer-view';
+import { backButton } from './back-button';
 import { expect, test, type Page } from './fixtures';
 import { choosePack, clickMenuItem, clickSolution, expectMenuItem, openAllSettingsSections, openPuzzleSize, openSettingsSection, pinCat, pinShuffle, pinWin } from './helpers';
 import { TOUR } from '../src/ui/animation-tour';
@@ -458,6 +459,62 @@ async function takeHint(page: Page): Promise<void> {
 }
 
 const markedTiles = (page: Page) => page.locator('#board > .board-row').locator('.cell.is-filled, .cell.is-clear');
+
+test('the back button of a phone is Undo while there is something to undo', { tag: '@phone' }, async ({ page }) => {
+  const { back, watching } = await backButton(page);
+  await openGame(page);
+  const marked = markedTiles(page);
+  const undo = page.locator('#undo-button');
+  const length = await page.evaluate(() => history.length);
+  // Nothing to undo: the back button is the browser's own, and leaves the game.
+  expect(await watching()).toBe(0);
+  // It closes a hint, whose marks stay, and then takes them back as one step.
+  await page.locator('#hint-button').click();
+  await expect(marked).not.toHaveCount(0);
+  await back();
+  await expect(page.locator('#hint-bar')).toBeHidden();
+  await expect(marked).not.toHaveCount(0);
+  await back();
+  await expect(marked).toHaveCount(0);
+  expect(await watching()).toBe(0);
+  for (const index of [0, 1, 2]) await page.locator(`#board .cell[data-index="${index}"]`).click();
+  await expect(marked).toHaveCount(3);
+  expect(await watching()).toBe(1);
+  await back();
+  await expect(marked).toHaveCount(2);
+  // Under a dialog no watcher waits, and when it is gone there is one again.
+  await page.locator('#settings-button').click();
+  await expect(page.locator('#settings-dialog')).toBeVisible();
+  expect(await watching()).toBe(0);
+  await page.locator('#settings-dialog').getByRole('button', { name: 'Done' }).click();
+  await expect.poll(watching).toBe(1);
+  // What is open over the board closes first, and nothing is undone by that.
+  await page.locator('#menu-button').click();
+  await expect(page.locator('#app-menu')).toBeVisible();
+  await back();
+  await expect(page.locator('#app-menu')).toBeHidden();
+  await expect(marked).toHaveCount(2);
+  // One press, one step, down to the empty board.
+  await back();
+  await expect(marked).toHaveCount(1);
+  await back();
+  await expect(marked).toHaveCount(0);
+  await expect(undo).toBeDisabled();
+  expect(await watching()).toBe(0);
+  // Redo brings something to undo.
+  await page.locator('#redo-button').click();
+  await expect(marked).toHaveCount(1);
+  expect(await watching()).toBe(1);
+  expect(await page.evaluate(() => history.length)).toBe(length);
+});
+
+test('Escape undoes nothing, though a browser takes it for the back button', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#board .cell').first().click();
+  for (let press = 0; press < 2; press += 1) await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  await expect(markedTiles(page)).toHaveCount(1);
+});
 
 test('a simple hint is shown on the board as in the tutorial, and nothing moves', { tag: '@phone' }, async ({ page }) => {
   await openGame(page);

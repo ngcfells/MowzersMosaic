@@ -80,8 +80,11 @@ describe('music catalog', () => {
   it('has fifty-four distinct tracks with their CC BY credits', () => {
     expect(MUSIC_TRACKS).toHaveLength(54);
     expect(new Set(MUSIC_TRACKS.map((track) => track.id)).size).toBe(54);
-    expect(EVERYDAY_TRACK_IDS).toHaveLength(8);
-    expect(HOLIDAY_TRACK_IDS).toEqual([...EXPECTED.slice(8), ...GUESTS].map(([id]) => id));
+    expect(EVERYDAY_TRACK_IDS).toHaveLength(7);
+    // A Christmas song (owner, 2026-12-28).
+    expect(EVERYDAY_TRACK_IDS).not.toContain('what-a-wonderful-day');
+    expect(holidayTrackIds(['christmas'])).toEqual(['what-a-wonderful-day', 'march-of-the-elves']);
+    expect(HOLIDAY_TRACK_IDS).toEqual([...EXPECTED.slice(7), ...GUESTS].map(([id]) => id));
     for (const [id, title, genre, artist, site, holiday] of GUESTS) {
       const file = `${artist!.toLowerCase().replace(/ /g, '-')}-${id}`;
       expect(MUSIC_TRACKS.find((track) => track.id === id)).toMatchObject({
@@ -130,8 +133,8 @@ describe('music catalog', () => {
     expect(musicQueue(checked, ['christmas'], false)).toEqual(['what-a-wonderful-day', 'march-of-the-elves']);
     expect(musicQueue(checked, ['christmas'], true)).toEqual(checked);
     // None on: never a holiday track, whatever the other box says.
-    expect(musicQueue(checked, [], false)).toEqual(['le-croissant', 'what-a-wonderful-day']);
-    expect(musicQueue(checked, [], true)).toEqual(['le-croissant', 'what-a-wonderful-day']);
+    expect(musicQueue(checked, [], false)).toEqual(['le-croissant']);
+    expect(musicQueue(checked, [], true)).toEqual(['le-croissant']);
     // Nothing checked that may play: every track that may.
     expect(musicQueue(['march-of-the-elves'], [], false)).toEqual(EVERYDAY_TRACK_IDS);
     expect(musicQueue(['le-croissant'], ['christmas'], false)).toEqual(holidayTrackIds(['christmas']));

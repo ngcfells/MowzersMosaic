@@ -94,7 +94,8 @@ export const MUSIC_TRACKS: MusicTrack[] = [
   { ...shaneIvers('la-pompe-du-trompe', 'La Pompe du Trompe', 'Gypsy jazz', '2:18'), also: 'new-year' },
   shaneIvers('streetlight-serenade', 'Streetlight Serenade', 'Smooth jazz', '2:54'),
   // The recording of Merry Christmas with other parts and without its words (that one went for the words; owner, 2026-12-24).
-  { ...shaneIvers('what-a-wonderful-day', 'What a Wonderful Day', 'Sunny', '3:09'), also: 'christmas', mp3Url: `${SEASON_MP3_BASE}shane-ivers-what-a-wonderful-day.mp3` },
+  // A Christmas song, so it is no standard track (owner, 2026-12-28).
+  { ...shaneIvers('what-a-wonderful-day', 'What a Wonderful Day', 'Sunny', '3:09', 'christmas'), mp3Url: `${SEASON_MP3_BASE}shane-ivers-what-a-wonderful-day.mp3` },
   shaneIvers('march-of-the-elves', 'March of The Elves', 'Christmas', '1:41', 'christmas'),
   shaneIvers('frosty-forest', 'Frosty Forest', 'Winter', '2:51', 'winter'),
   guest('winter-chimes', 'Winter Chimes', 'Piano', '2:38', 'winter', {

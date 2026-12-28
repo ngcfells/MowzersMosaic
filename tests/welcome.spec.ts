@@ -5,6 +5,7 @@ import { LESSONS, gameOf, nextStep, rightState, strokesOf } from '../src/ui/tuto
 import { DIFFICULTY_PRESETS } from '../src/game/types';
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator } from '@playwright/test';
+import { backButton } from './back-button';
 import { expect, test, type Page } from './fixtures';
 
 // The rest of the suite skips the first visit, when the tutorial opens by itself. This file tests it.
@@ -344,31 +345,6 @@ test('with motion reduced the first page of the tutorial goes on at once', async
   await page.getByRole('button', { name: 'Let’s get started!' }).click();
   await expect(page.locator('#tutorial-step')).toHaveAttribute('data-page', '2', { timeout: 500 });
 });
-
-/** What Android does with its back button: it asks the last watcher to close. Before the game is opened. */
-async function backButton(page: Page) {
-  await page.addInitScript(() => {
-    const open: EventTarget[] = [];
-    class Watcher extends EventTarget {
-      onclose: (() => void) | null = null;
-      constructor() {
-        super();
-        open.push(this);
-      }
-      destroy(): void {
-        if (open.includes(this)) open.splice(open.indexOf(this), 1);
-      }
-      close(): void {
-        this.destroy();
-        this.onclose?.();
-      }
-    }
-    Object.assign(window, { CloseWatcher: Watcher, pressBack: () => (open.at(-1) as Watcher | undefined)?.close(), watching: () => open.length });
-  });
-  const back = () => page.evaluate(() => (window as unknown as { pressBack(): void }).pressBack());
-  const watching = () => page.evaluate(() => (window as unknown as { watching(): number }).watching());
-  return { back, watching };
-}
 
 test('the back button of a browser that tells of it goes to the page before, and nothing goes into the history', { tag: '@phone' }, async ({ page }) => {
   const { back, watching } = await backButton(page);
@@ -1114,14 +1090,23 @@ test('the back button returns to the last page of the tutorial from the tour, a 
   await page.locator('#board .cell').first().click();
   const marked = page.locator('#board .is-filled, #board .is-clear');
   await expect(marked).toHaveCount(1);
+  // Undo comes first (owner, 2026-12-28), and with nothing left to undo it leads to the tutorial.
+  await back();
+  await expect(marked).toHaveCount(0);
+  await expect(tutorial).toBeHidden();
   await returns();
-  await expect(marked).toHaveCount(1);
   // Asked about the board in play, Keep playing goes to it.
+  const markUnder = () => page.locator('#redo-button').evaluate((redo) => (redo as HTMLElement).click());
+  await markUnder();
+  await expect(marked).toHaveCount(1);
   await way('Get started with a puzzle');
   await page.locator('#confirm-cancel').click();
   await expect(tutorial).toBeHidden();
   await expect(marked).toHaveCount(1);
+  await back();
+  await expect(marked).toHaveCount(0);
   await returns();
+  await markUnder();
   // A puzzle of another size leaves the tutorial, and the back button leads back.
   await way('Choose puzzle size and difficulty');
   await page.locator('#start-puzzle-button').click();

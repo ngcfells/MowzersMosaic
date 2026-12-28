@@ -707,8 +707,10 @@ export class MosaicApp {
   private prefetchWorker: Worker | null = null;
   private prefetchTimer = 0;
   private readonly tutorial: Tutorial;
-  /** Waits for the back button after the player went on from the last page of the tutorial. */
-  private backToTutorial: BackWatcher | undefined;
+  /** Waits for the back button of a phone over the board in play (`syncBack`). */
+  private backWatcher: BackWatcher | undefined;
+  /** The player went on from the last page of the tutorial, and the back button leads to it again. */
+  private backToTutorial = false;
   private readonly dialogReturnFocus = new WeakMap<HTMLDialogElement, HTMLElement>();
 
   private readonly board = byId<HTMLDivElement>('board');
@@ -1051,9 +1053,11 @@ export class MosaicApp {
     this.buildMusicCredits();
     this.wireDialogs();
     this.wireEvents();
-    // Escape is no back button: on the board it must not open the tutorial again.
+    // A dialog that closes gives the back button back to the board.
+    document.addEventListener('close', () => this.syncBack(), true);
+    // Escape is no back button: on the board it must not undo, or open the tutorial again.
     window.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && this.backToTutorial && !document.querySelector('dialog:modal')) event.preventDefault();
+      if (event.key === 'Escape' && this.backWatcher && !document.querySelector('dialog:modal')) event.preventDefault();
     });
     this.setupAudioUnlock();
     this.setupInstallPrompt();
@@ -2745,19 +2749,48 @@ export class MosaicApp {
   private leaveTutorial(): void {
     byId<HTMLDialogElement>('tutorial-dialog').close();
     this.helpDialog.close();
-    this.forgetTutorial();
-    if (!Watcher) return;
-    this.backToTutorial = new Watcher();
-    this.backToTutorial.onclose = () => {
-      this.backToTutorial = undefined;
-      if (!byId('tour').hidden) byId('tour-close').click();
-      this.tutorial.openAtEnd();
-    };
+    this.backToTutorial = true;
+    this.syncBack();
   }
 
   private forgetTutorial(): void {
-    this.backToTutorial?.destroy();
-    this.backToTutorial = undefined;
+    this.backToTutorial = false;
+    this.syncBack();
+  }
+
+  /**
+   * The back button of a phone is Undo while there is something to undo (owner, 2026-12-28), and then leads to the tutorial for who
+   * came from it. With neither it is the browser's own. One watcher does all of it, and none waits under a dialog, which has its own:
+   * a browser may close two at one press.
+   */
+  private syncBack(): void {
+    const wanted = !document.querySelector('dialog:modal') && (this.backToTutorial || !this.undoButton.disabled);
+    if (!wanted) {
+      this.backWatcher?.destroy();
+      this.backWatcher = undefined;
+      return;
+    }
+    if (!Watcher || this.backWatcher) return;
+    this.backWatcher = new Watcher();
+    this.backWatcher.onclose = () => {
+      this.backWatcher = undefined;
+      this.goBack();
+      this.syncBack();
+    };
+  }
+
+  /** What lies over the board goes first. */
+  private goBack(): void {
+    const touring = !byId('tour').hidden;
+    if (touring) byId('tour-close').click();
+    if (touring && !this.backToTutorial) return;
+    if (!touring) {
+      if (!this.appMenu.hidden) return this.menuButton.click();
+      if (!byId('hint-bar').hidden) return this.catHint.close();
+      if (!this.hintPanel.hidden) return this.closeHintPanel();
+      if (!this.undoButton.disabled) return this.undo();
+    }
+    if (this.backToTutorial) this.tutorial.openAtEnd();
   }
 
   private openCredits(): void {
@@ -2774,6 +2807,7 @@ export class MosaicApp {
     if (!dialog.open) {
       if (dialog === this.winDialog) dialog.show();
       else dialog.showModal();
+      this.syncBack();
     }
     const target = dialog.querySelector<HTMLElement>(focusSelector) ?? dialog;
     if (target !== dialog && !target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
@@ -3224,6 +3258,7 @@ export class MosaicApp {
     this.setBusy(true);
     this.undoButton.disabled = true;
     this.redoButton.disabled = true;
+    this.syncBack();
   }
 
   /**
@@ -4671,6 +4706,7 @@ export class MosaicApp {
     this.undoButton.disabled = locked || !this.game?.canUndo();
     this.redoButton.disabled = locked || !this.game?.canRedo();
     this.updateBookmarkButton();
+    this.syncBack();
   }
 
   /** The chosen icon is a ribbon, star or flag; the CSS gives it the state colour. */

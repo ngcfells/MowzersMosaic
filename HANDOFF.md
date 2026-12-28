@@ -436,6 +436,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 - **The paw rests on the last tile of a slide** before it moves off (owner, 2026-12-28; `SLIDE_PAW.rest`), and pauses beside the board as before: without the rest the way off looked like part of the slide.
 - **Words in every text a player reads** (owner, 2026-12-28): "press" for buttons, "touch" for tiles; a clue "has in its area", never "touches", a tile; "color palette" for colors, "theme" only for
   the seasonal ones; "About this puzzle" for the window that the bottom bar opens and for its step in the tour. `plain-words.test.ts` guards some of these.
+- **The back button of a phone is Undo** during a puzzle, while there is something to undo (owner, 2026-12-28; `syncBack` in `app.ts`): one press, one step. The menu, a hint and the tour close first. With nothing left to undo it leads to the tutorial for who came from it, and else leaves the game as in any app. Only where the browser has `CloseWatcher` (Chrome on Android); an iPhone has no back button. Escape on a computer undoes nothing.
 - **First page** (owner, 2026-12-28): before the tutorial, on the first opening only, `#first-dialog` has the music switch and the standard palettes, closer together
   than in Settings so that all are in view. No X, and Escape does nothing: only Next leads on (`wireFirstPage` in `app.ts`). It is no page of the tutorial and is not counted.
   The palette lock is on for a new player (`lockedColors: 'paper'` in `defaultSettings()`), so the palette picked there stays; who has played before keeps what was saved.
@@ -553,7 +554,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   Page 17 (owner, 2026-12-27; `src/ui/tutorial-end.ts`): another tutorial puzzle, the tour, a puzzle, size and difficulty, About, Credits. The last two open over the tutorial.
   "Get started with a puzzle" opens a small Relaxing board with no animation (owner, 2026-12-27) and leaves the saved size and difficulty alone; a partly played board is asked about first, as always.
   **The back button leads from each of these back to page 17** (owner, 2026-12-27). Size and difficulty, About and Credits open over it. The tour and a puzzle leave it (`leaveTutorial` in
-  `app.ts`), and a watcher (`src/ui/back-button.ts`) opens page 17 again, also after the tour is over, until the player starts another board. The board in play stays as it is. Browsers without `CloseWatcher` do not do this for the tour and a puzzle.
+  `app.ts`), and the back button, after it has undone the moves, opens page 17 again, also after the tour is over, until the player starts another board. The board in play stays as it is. Browsers without `CloseWatcher` do not do this for the tour and a puzzle.
   **Another tutorial puzzle** (owner, 2026-12-27; `PRACTICE`): one of the other nine boards of `src/ui/tutorial-seeds.ts`, each once before one comes again. All tiles answer. The cat shows
   the next step only when nothing was marked for a while after "Do you see the next move?" (see the pace below), always worked out from the board as it is, and a wrong mark is put right first. Previous takes back the last move there, a touch or a whole slide (owner, 2026-12-27), and goes to page 17 only when nothing is marked; Exit puzzle, in the place of Next, and the back button of a phone go there at once. After the win it goes back to page 17. The parts that the tile pages and the board pages
   share are in `src/ui/tutorial-kit.ts`.
@@ -656,7 +657,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   wins. Until it is here: standard animations, or none when those are off.
 - Offline: the page tells the service worker (`SEASON`) what to keep, and an update brings the saved season along. Both
   find the files by the name `season-<id>-<hash>`, so keep the module's name. Tests: `season.spec.ts`, `season-load.test.ts`.
-- Christmas has March of The Elves and What a Wonderful Day, which is an everyday track too (`also`). Merry Christmas, the same
+- Christmas has March of The Elves and What a Wonderful Day, a Christmas song and since 2026-12-28 no standard track (owner). Merry Christmas, the same
   recording with sung words, went on 2026-12-24 for the words. Its MP3 and AAC stay on their branches for older versions. A holiday is listed only when it has animations, music and pictures.
 - **Kwanzaa** (the owner has heard and approved both tracks): `drums.ts` (new puzzle: `pair`, `circle`; win: `drum-circle`),
   `kinara.ts` (win: `seven-candles`), `kwanzaa-pack.ts`, tour #132 to #135. The kinara is never a joke: no cat, nothing
