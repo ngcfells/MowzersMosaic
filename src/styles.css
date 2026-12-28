@@ -4814,6 +4814,30 @@ html .board .cell.hint-lit.is-clear:not(.paw-waits) .cell-clue,
   height: var(--cell);
 }
 
+/* The buttons that are not of the hint are as gray as the board (owner, 2026-12-28). They still work: a press ends the hint. */
+.toolbar.has-hint-bar > :not(.hint-bar) {
+  opacity: 0.45;
+  filter: grayscale(1) blur(1.5px);
+  animation: tutorial-unfocus 900ms ease-out;
+}
+
+/* Clear again for who comes to one with the keyboard or a mouse. */
+.toolbar.has-hint-bar > :not(.hint-bar):is(:focus-visible, :has(:focus-visible)) {
+  opacity: 1;
+  filter: none;
+}
+
+@media (hover: hover) {
+  .toolbar.has-hint-bar > :not(.hint-bar):hover {
+    opacity: 1;
+    filter: none;
+  }
+}
+
+.reduce-motion .toolbar.has-hint-bar > :not(.hint-bar) {
+  animation: none;
+}
+
 html .board .cell.is-faded.is-faded {
   opacity: 0;
   transition: none;

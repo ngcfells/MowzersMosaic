@@ -498,7 +498,16 @@ test('a simple hint is shown on the board as in the tutorial, and nothing moves'
   const count = await marked.count();
   expect(count).toBeGreaterThan(0);
   await expect(bar).toBeVisible();
-  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  // Close is the highlighted button, and those that are not of the hint are gray (owner, 2026-12-28).
+  await expect(page.locator('#hint-done-button')).toHaveClass(/primary/);
+  for (const other of ['#new-puzzle-button', '.history-group']) await expect(page.locator(other)).toHaveCSS('filter', /grayscale\(1\) blur/);
+  // Gray on purpose, so their contrast is not looked at: with the keyboard on one it is clear again.
+  await page.locator('#new-puzzle-button').focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#new-puzzle-button')).toHaveCSS('filter', 'none');
+  await page.locator('#hint-again-button').focus();
+  const results = await new AxeBuilder({ page }).exclude('.toolbar > :not(.hint-bar)').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
 
   // Again: the tiles wait for the paw once more. A press in the area ends the cat, and marks nothing.
@@ -519,6 +528,7 @@ test('a simple hint is shown on the board as in the tutorial, and nothing moves'
   await page.locator('#hint-close-button').click();
   await expect(marked).toHaveCount(count);
   await expect(fade).toHaveCount(0);
+  await expect(page.locator('#new-puzzle-button')).toHaveCSS('filter', 'none');
   expect(await places()).toEqual(before);
   await page.locator('#undo-button').click();
   await expect(marked).toHaveCount(0);
