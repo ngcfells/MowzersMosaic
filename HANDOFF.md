@@ -495,7 +495,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   versions on a server of its own: before B, after C.
 - **The hint paw is slower and rests on the clue** (owner, 2026-12-23): `REST_MS`, `STEP_MS`, `PAUSE_MS` in `hint-paw.ts`. A hint that finishes the
   board shows all of it first; the win comes half a second later (`winAfterPaw`), with the clock stopped.
-- **The first page** says "Welcome to Mowzer's Mosaic" and has Music with On and Off side by side, the one that holds filled and bold (owner, 2026-12-28). All palettes stay in view at 320 x 568.
+- **The first page** (owner, 2026-12-28), all centered: the game icon, "Welcome to Mowzer's Mosaic" large, "Music off or on?" where off and on are buttons and the one that holds is filled and bold, then the music icon, the palettes, and last the line on the settings menu. All palettes stay in view at 320 x 568 (four in a row on phones).
 - **The clues of the tutorial's boards turn gray and red as in the game** (owner, 2026-12-28; `showClue` in `tutorial-board.ts`, `clueStatus` in `state.ts`), by what is on the screen, so also while the cat marks.
 - **A finger that is down as the clue lights up** in another tutorial puzzle is a move of the player (`takeTurn`; owner, 2026-12-28): without it the cat was sent away, the move was not looked at, and the page stood still.
 - **The rings of a hint are thinner on small tiles**, and a clue that is a tile to act on too has no ring in the color of its number: it ran into the number (owner, 2026-12-28).

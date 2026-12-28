@@ -72,7 +72,7 @@ test('the very first page has the music and the colors, and only Next leads on',
   const first = page.locator('#first-dialog');
   await expect(first).toBeVisible({ timeout: 30_000 });
   await expect(first.locator('h2')).toHaveText('Welcome to Mowzer’s Mosaic');
-  await expect(first.locator('p').first()).toHaveText('You can change these settings and more in the settings menu.');
+  await expect(first.locator('p').last()).toHaveText('You can change these settings and more in the settings menu.');
   await expect(first.locator('[data-close]')).toHaveCount(0);
   await expectNoAxeViolations(page, 'first page');
   // Every palette of Settings is there, all in view, in no more than two thirds of the page.
@@ -91,8 +91,8 @@ test('the very first page has the music and the colors, and only Next leads on',
   await expect(page.locator('#tutorial-dialog')).toBeHidden();
 
   // Music is off at first. The switch and the colors are those of Settings.
-  const music = first.getByRole('group', { name: 'Music' });
-  const [on, off] = ['On', 'Off'].map((name) => music.getByRole('button', { name, exact: true })) as [Locator, Locator];
+  const music = first.getByRole('group', { name: 'Music off or on?' });
+  const [on, off] = ['on', 'off'].map((name) => music.getByRole('button', { name, exact: true })) as [Locator, Locator];
   const chosen = async (one: Locator, other: Locator) => {
     await expect(one).toHaveAttribute('aria-pressed', 'true');
     await expect(one).toHaveCSS('font-weight', '700');
@@ -106,6 +106,13 @@ test('the very first page has the music and the colors, and only Next leads on',
   await chosen(on, off);
   await expectNoAxeViolations(page, 'first page with music on');
   await off.click();
+  await chosen(off, on);
+  // The icon after them is the switch of the top bar.
+  const icon = music.getByRole('button', { name: 'Music' });
+  await icon.click();
+  await chosen(on, off);
+  await expect(icon).toHaveAttribute('aria-pressed', 'true');
+  await icon.click();
   await chosen(off, on);
   await first.locator('[data-preset="ocean"]').click();
   await expect(first.locator('[data-preset="ocean"]')).toHaveAttribute('aria-pressed', 'true');

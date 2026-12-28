@@ -1375,15 +1375,21 @@
     <!-- Before the tutorial, on the first opening only. No way out but Next (owner, 2026-12-28). -->
     <dialog id="first-dialog" class="dialog tutorial-dialog" closedby="none" aria-labelledby="first-title">
       <div class="dialog-body first-body">
-        <h2 id="first-title">Welcome to Mowzer’s Mosaic</h2>
-        <p>You can change these settings and more in the settings menu.</p>
-        <div class="first-music" role="group" aria-labelledby="first-music-title">
-          <span id="first-music-title" class="first-music-title">Music</span>
-          <button id="first-music-on" class="first-choice" type="button" aria-pressed="false">On</button>
-          <button id="first-music-off" class="first-choice" type="button" aria-pressed="true">Off</button>
+        <img class="first-icon" src="./icon.svg" alt="" draggable="false" />
+        <h2 id="first-title">Welcome to <span>Mowzer’s Mosaic</span></h2>
+        <div class="first-music" role="group" aria-label="Music off or on?">
+          <span>Music</span>
+          <button id="first-music-off" class="first-choice" type="button" aria-pressed="true">off</button>
+          <span>or</span>
+          <button id="first-music-on" class="first-choice" type="button" aria-pressed="false">on</button>
+          <span>?</span>
+          <button id="first-music-button" class="icon-button music-button" type="button" aria-label="Music" aria-pressed="false">
+            <span class="icon-slot" data-icon="music"></span>
+          </button>
         </div>
         <p id="first-colors-title" class="first-colors-title">Pick your favorite color palette...</p>
         <div id="first-presets" class="preset-strip is-tight" role="group" aria-labelledby="first-colors-title"></div>
+        <p>You can change these settings and more in the settings menu.</p>
       </div>
       <div class="dialog-actions">
         <button id="first-next" class="button primary" type="button">Next</button>
