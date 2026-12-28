@@ -1038,7 +1038,13 @@ export class MosaicApp {
     this.tutorial = new Tutorial({
       open: (dialog) => {
         this.forgetTutorial();
+        // No music while it is open (owner, 2026-12-27). It goes on afterwards if the player has it on.
+        this.musicPlayer.setWaiting(true, 'tutorial');
         this.openDialog(dialog, '#tutorial-title');
+      },
+      closed: () => {
+        this.musicPlayer.setWaiting(false, 'tutorial');
+        markWelcomeSeen();
       },
       cat: () => this.helper,
       still: () => this.reducedMotion(),
@@ -1270,11 +1276,10 @@ export class MosaicApp {
     this.renderSolveTimer();
   }
 
-  /** The first thing a new player sees is How to play (owner, 2026-12-24). */
+  /** The first thing a new player sees is the tutorial (owner, 2026-12-27). It does not come by itself again once it was left. */
   private maybeShowWelcome(): void {
     if (!this.firstRunCandidate || hasSeenWelcome()) return;
-    this.helpDialog.addEventListener('close', () => markWelcomeSeen(), { once: true });
-    this.openDialog(this.helpDialog, '#help-title');
+    this.tutorial.start();
   }
 
   private buildPresetStrip(): void {

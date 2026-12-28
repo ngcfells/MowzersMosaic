@@ -6,13 +6,25 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Locator } from '@playwright/test';
 import { expect, test, type Page } from './fixtures';
 
-// The rest of the suite skips the first visit, when How to play opens by itself. This file tests it.
+// The rest of the suite skips the first visit, when the tutorial opens by itself. This file tests it.
+// `data-page` numbers every screen of the tutorial. The player sees fewer: the lessons after the first count as one page.
 test.use({ storageState: { cookies: [], origins: [] } });
 
-async function openFirst(page: Page) {
+async function openGame(page: Page) {
   await page.goto('/');
+  const tutorial = page.locator('#tutorial-dialog');
+  await expect(tutorial).toBeVisible({ timeout: 30_000 });
+  await page.locator('[data-close="tutorial-dialog"]').click();
+  await expect(tutorial).toBeHidden();
+  await expect.poll(() => page.evaluate(() => history.state)).toBeNull();
+}
+
+/** With How to play open. */
+async function openFirst(page: Page) {
+  await openGame(page);
   const help = page.locator('#help-dialog');
-  await expect(help).toBeVisible({ timeout: 30_000 });
+  await page.locator('#help-button').click();
+  await expect(help).toBeVisible();
   return help;
 }
 
@@ -29,22 +41,43 @@ async function expectNoAxeViolations(page: Page, label: string): Promise<void> {
   );
 }
 
-test('the first open shows How to play, which has no axe issues and does not come back', async ({ page }) => {
-  const help = await openFirst(page);
-  await expect(page.locator('#help-title')).toHaveText('How to play');
-  await expect(page.locator('#tour-button')).toBeVisible();
-  await expectNoAxeViolations(page, 'first visit');
-  await letsPlay(page);
-  await expect(help).toBeHidden();
+test('the first open starts the tutorial, which does not come back by itself', { tag: '@phone' }, async ({ page }) => {
+  await page.goto('/');
+  const tutorial = page.locator('#tutorial-dialog');
+  await expect(tutorial).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#tutorial-step')).toHaveText('Page 1 of 6');
+  await expect(page.locator('#help-dialog')).toBeHidden();
+  await page.locator('[data-close="tutorial-dialog"]').click();
+  await expect(tutorial).toBeHidden();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
   await page.reload();
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
-  await expect(help).toBeHidden();
+  await expect(tutorial).toBeHidden();
+});
+
+test('How to play has no axe issues', async ({ page }) => {
+  await openFirst(page);
+  await expect(page.locator('#help-title')).toHaveText('How to play');
+  await expect(page.locator('#tour-button')).toBeVisible();
+  await expectNoAxeViolations(page, 'How to play');
+});
+
+test('the music stops while the tutorial is open, and goes on after it', async ({ page }) => {
+  await openGame(page);
+  const paused = () => page.locator('#music-audio').evaluate((audio) => (audio as HTMLAudioElement).paused);
+  await page.locator('#music-header-button').click();
+  await expect.poll(paused, { timeout: 15_000 }).toBe(false);
+  await page.locator('#help-button').click();
+  await page.locator('#tutorial-button').click();
+  await startTutorial(page);
+  expect(await paused()).toBe(true);
+  await page.locator('[data-close="tutorial-dialog"]').click();
+  await expect.poll(paused).toBe(false);
 });
 
 test('the first board is Medium at Relaxing, in the colors that How to play showed', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.locator('#help-dialog')).toBeVisible({ timeout: 30_000 });
+  await openFirst(page);
   const key = () => page.locator('.legend-swatch').evaluateAll((all) => all.map((each) => getComputedStyle(each).backgroundColor));
   const shown = await key();
   await expect(page.locator('.cell')).toHaveCount(8 * 13, { timeout: 30_000 });
@@ -55,17 +88,14 @@ test('the first board is Medium at Relaxing, in the colors that How to play show
   await expect(page.locator('#difficulty-label')).toHaveText(/Medium/);
 });
 
-test('a first game has the timer, Check, music and the season beside the standard music and animations', async ({ page }) => {
+test('a first game has the timer, Check, no music, and the season beside the standard music and animations', async ({ page }) => {
   await openFirst(page);
   await letsPlay(page);
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('#check-button')).toBeVisible();
-  // The first tap lets the music play.
-  await expect
-    .poll(() => page.locator('#music-audio').evaluate((audio) => (audio as HTMLAudioElement).paused), { timeout: 15_000 })
-    .toBe(false);
   await page.locator('#settings-button').click();
-  for (const id of ['high-scores', 'mistake-check', 'music', 'standard-too']) await expect(page.locator(`#${id}-toggle`)).toBeChecked();
+  for (const id of ['high-scores', 'mistake-check', 'standard-too']) await expect(page.locator(`#${id}-toggle`)).toBeChecked();
+  await expect(page.locator('#music-toggle')).not.toBeChecked();
   await expect(page.locator('#music-volume')).toHaveValue('50');
   await expect(page.locator('#sound-volume')).toHaveValue('100');
   const season = seasonOfMonth(new Date().getMonth());
@@ -95,7 +125,7 @@ async function recordDone(page: Page, again = 0): Promise<() => Promise<Done[]>>
       const stage = document.querySelector('#tutorial-stage')!;
       const { fontWeight, backgroundColor } = getComputedStyle(next);
       seen.push({
-        step: document.querySelector('#tutorial-step')!.textContent!,
+        step: document.querySelector<HTMLElement>('#tutorial-step')!.dataset.page!,
         weight: fontWeight,
         color: backgroundColor,
         words: [...stage.querySelectorAll('.tutorial-turn')].at(-1)!.textContent!,
@@ -112,7 +142,7 @@ async function recordDone(page: Page, again = 0): Promise<() => Promise<Done[]>>
 /** Page 1 has a button of its own: the cat wakes and leaps away, and page 2 comes. */
 async function startTutorial(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Let’s get started!' }).click();
-  await expect(page.locator('#tutorial-step')).toHaveText('Page 2 of 17');
+  await expect(page.locator('#tutorial-step')).toHaveAttribute('data-page', '2');
 }
 
 test('the tutorial fills the screen, goes through its pages, and gives How to play back', { tag: '@phone' }, async ({ page }) => {
@@ -144,15 +174,15 @@ test('the tutorial fills the screen, goes through its pages, and gives How to pl
     button.click();
     const stage = document.querySelector('#tutorial-stage')!;
     const cats = [...stage.querySelectorAll('.tutorial-cat-awake')];
-    const step = document.querySelector('#tutorial-step')!.textContent;
+    const step = document.querySelector<HTMLElement>('#tutorial-step')!.dataset.page;
     const [leap] = cats[0]!.getAnimations() as [Animation];
     leap.pause();
     leap.currentTime = Number(leap.effect!.getComputedTiming().endTime);
     const gone = cats[0]!.getBoundingClientRect().left >= stage.getBoundingClientRect().right;
     return { cats: cats.length, step, gone, scrolled: stage.scrollLeft };
   });
-  expect(leap).toEqual({ cats: 1, step: 'Page 1 of 17', gone: true, scrolled: 0 });
-  await expect(page.locator('#tutorial-step')).toHaveText('Page 2 of 17');
+  expect(leap).toEqual({ cats: 1, step: '1', gone: true, scrolled: 0 });
+  await expect(page.locator('#tutorial-step')).toHaveAttribute('data-page', '2');
   await expect(next).toBeFocused();
   // All three are in one row at the bottom, side by side, on a narrow phone too.
   for (const width of [view.width, 320]) {
@@ -171,7 +201,9 @@ test('the tutorial fills the screen, goes through its pages, and gives How to pl
   await expect(start).toBeFocused();
   await startTutorial(page);
   for (let at = 2; at <= 16; at += 1) {
-    await expect(page.locator('#tutorial-step')).toHaveText(`Page ${at} of 17`);
+    await expect(page.locator('#tutorial-step')).toHaveAttribute('data-page', String(at));
+    // The rest of the board counts as one page (owner, 2026-12-27).
+    await expect(page.locator('#tutorial-step')).toHaveText(`Page ${Math.min(at, 5)} of 6`);
     if (at < 16) await next.click();
   }
   // The Training Seed's board, all of it in view.
@@ -182,14 +214,14 @@ test('the tutorial fills the screen, goes through its pages, and gives How to pl
   await expect(next).toBeFocused();
   await expectNoAxeViolations(page, 'tutorial');
   await previous.click();
-  await expect(page.locator('#tutorial-step')).toHaveText('Page 15 of 17');
+  await expect(page.locator('#tutorial-step')).toHaveAttribute('data-page', '15');
   await tutorial.getByRole('button', { name: 'Exit the tutorial' }).click();
   await expect(tutorial).toBeHidden();
   await expect(help).toBeVisible();
   await expect(button).toBeFocused();
   // It opens at its first page again.
   await button.click();
-  await expect(page.locator('#tutorial-step')).toHaveText('Page 1 of 17');
+  await expect(page.locator('#tutorial-step')).toHaveAttribute('data-page', '1');
 });
 
 test('with motion reduced the first page of the tutorial goes on at once', async ({ page }) => {
@@ -197,7 +229,7 @@ test('with motion reduced the first page of the tutorial goes on at once', async
   await openFirst(page);
   await page.locator('#tutorial-button').click();
   await page.getByRole('button', { name: 'Let’s get started!' }).click();
-  await expect(page.locator('#tutorial-step')).toHaveText('Page 2 of 17', { timeout: 500 });
+  await expect(page.locator('#tutorial-step')).toHaveAttribute('data-page', '2', { timeout: 500 });
 });
 
 /** What Android does with its back button: it asks the last watcher to close. Before the game is opened. */
@@ -236,14 +268,14 @@ test('the back button of a browser that tells of it goes to the page before, and
   await page.locator('#tutorial-button').click();
   await startTutorial(page);
   await next.click();
-  await expect(step).toHaveText('Page 3 of 17');
+  await expect(step).toHaveAttribute('data-page', '3');
   await back();
-  await expect(step).toHaveText('Page 2 of 17');
+  await expect(step).toHaveAttribute('data-page', '2');
   await next.click();
   await tutorial.getByRole('button', { name: 'Previous', exact: true }).click();
-  await expect(step).toHaveText('Page 2 of 17');
+  await expect(step).toHaveAttribute('data-page', '2');
   await back();
-  await expect(step).toHaveText('Page 1 of 17');
+  await expect(step).toHaveAttribute('data-page', '1');
   await back();
   await expect(tutorial).toBeHidden();
   await expect(help).toBeVisible();
@@ -267,17 +299,17 @@ test('without that the back button goes to the page before in the tutorial, and 
   await page.locator('#tutorial-button').click();
   await startTutorial(page);
   await next.click();
-  await expect(step).toHaveText('Page 3 of 17');
+  await expect(step).toHaveAttribute('data-page', '3');
   // How to play is still under it, and does not take the back button for itself.
   await expect(help).toHaveAttribute('closedby', 'none');
   await page.evaluate(() => history.back());
-  await expect(step).toHaveText('Page 2 of 17');
+  await expect(step).toHaveAttribute('data-page', '2');
   // Previous and Next are in step with it.
   await next.click();
   await tutorial.getByRole('button', { name: 'Previous', exact: true }).click();
-  await expect(step).toHaveText('Page 2 of 17');
+  await expect(step).toHaveAttribute('data-page', '2');
   await page.evaluate(() => history.back());
-  await expect(step).toHaveText('Page 1 of 17');
+  await expect(step).toHaveAttribute('data-page', '1');
   await expect(tutorial).toBeVisible();
   await page.evaluate(() => history.back());
   await expect(tutorial).toBeHidden();
@@ -434,15 +466,15 @@ test('page 2 of the tutorial teaches the touch, and then the touch-hold under it
   await expect(next).toHaveCSS('font-weight', '400');
   await finishHold(hold, hasTouch);
   // The next page comes by itself.
-  await expect(page.locator('#tutorial-step')).toHaveText('Page 3 of 17');
-  expect(await done()).toEqual([{ step: 'Page 2 of 17', weight: '700', color: expect.any(String), words: 'Touch-hold the tile.', check: true }]);
+  await expect(page.locator('#tutorial-step')).toHaveAttribute('data-page', '3');
+  expect(await done()).toEqual([{ step: '2', weight: '700', color: expect.any(String), words: 'Touch-hold the tile.', check: true }]);
   // Back again nothing on it is done yet, and it stays.
   await tutorial.getByRole('button', { name: 'Previous', exact: true }).click();
-  await expect(page.locator('#tutorial-step')).toHaveText('Page 2 of 17');
+  await expect(page.locator('#tutorial-step')).toHaveAttribute('data-page', '2');
   await expect(next).toHaveCSS('font-weight', '400');
   await expect(half(page, 'Touch-hold').box).toBeHidden();
   await expect(half(page, 'Touch').turn).toContainText('Your Turn', { timeout: 15_000 });
-  await expect(page.locator('#tutorial-step')).toHaveText('Page 2 of 17');
+  await expect(page.locator('#tutorial-step')).toHaveAttribute('data-page', '2');
 });
 
 test('a press while the cat shows sends it away, and counts as the player’s', { tag: '@phone' }, async ({ page, hasTouch }) => {
@@ -476,7 +508,7 @@ test('a press while the cat shows sends it away, and counts as the player’s', 
   await expect(hold.word).toHaveText('Unknown');
   for (const state of GO_ROUND.hold.slice(0, 2)) await holdTile(hold, state, hasTouch);
   await finishHold(hold, hasTouch);
-  await expect(step).toHaveText('Page 3 of 17');
+  await expect(step).toHaveAttribute('data-page', '3');
   // The buttons around the page are no such press.
   await page.locator('#tutorial-step').click();
   await expect(half(page, 'Touch+slide').turn).toContainText('Your Turn');
@@ -485,7 +517,7 @@ test('a press while the cat shows sends it away, and counts as the player’s', 
   await expect(tutorial.locator('.hint-paw')).toBeAttached({ timeout: 2500 });
   // On the board: the first tile of the area, in the middle of the slide of the cat.
   await page.locator('#tutorial-next').click();
-  await expect(step).toHaveText('Page 4 of 17');
+  await expect(step).toHaveAttribute('data-page', '4');
   for (let press = 0; press < 2; press += 1) await tutorial.locator('.tutorial-lines').click();
   const tiles = tutorial.locator('.tutorial-board button');
   const filled = tutorial.locator('.tutorial-board button.is-filled');
@@ -530,16 +562,16 @@ test('Show me again brings the cat to the half that is played, and to both when 
   await expect(hold.turn).toHaveText('');
   await expect(hold.turn).toContainText('Your Turn', { timeout: 15_000 });
   await expect(tutorial.locator('#tutorial-next')).toHaveCSS('font-weight', '700');
-  await expect(page.locator('#tutorial-step')).toHaveText('Page 2 of 17');
+  await expect(page.locator('#tutorial-step')).toHaveAttribute('data-page', '2');
   expect(await done()).toHaveLength(1);
   // Done anew, it goes on.
   for (const state of GO_ROUND.hold) {
     if (state === 'Unknown') await finishHold(hold, hasTouch);
     else await holdTile(hold, state, hasTouch);
   }
-  await expect(page.locator('#tutorial-step')).toHaveText('Page 2 of 17');
+  await expect(page.locator('#tutorial-step')).toHaveAttribute('data-page', '2');
   for (let time = 0; time < 3; time += 1) await tap.tiles.click();
-  await expect(page.locator('#tutorial-step')).toHaveText('Page 3 of 17');
+  await expect(page.locator('#tutorial-step')).toHaveAttribute('data-page', '3');
 });
 
 test('page 3 of the tutorial teaches the slide, and then the slide after a hold', { tag: '@phone' }, async ({ page, hasTouch }) => {
@@ -616,8 +648,8 @@ test('page 3 of the tutorial teaches the slide, and then the slide after a hold'
       if (!isHold || nr < 2) await all(state);
     }
     if (isHold) {
-      await expect(page.locator('#tutorial-step')).toHaveText('Page 4 of 17');
-      expect(await done()).toMatchObject([{ step: 'Page 3 of 17', weight: '700', check: true }]);
+      await expect(page.locator('#tutorial-step')).toHaveAttribute('data-page', '4');
+      expect(await done()).toMatchObject([{ step: '3', weight: '700', check: true }]);
     } else await keys();
   }
 });
@@ -653,7 +685,7 @@ async function tutorialPage(page: Page, at: number): Promise<Locator> {
   await startTutorial(page);
   const next = page.locator('#tutorial-next');
   for (let here = 2; here < at; here += 1) await next.click();
-  await expect(page.locator('#tutorial-step')).toHaveText(`Page ${at} of 17`);
+  await expect(page.locator('#tutorial-step')).toHaveAttribute('data-page', String(at));
   return page.locator('#tutorial-dialog');
 }
 
@@ -694,7 +726,7 @@ test('page 4 of the tutorial tells what clues are, one text after another, befor
   await expect(texts).toHaveCount(3, { timeout: 12_000 });
   await expect(texts.last()).toContainText('This clue is ‘9’.');
   await expect(tutorial.locator('.hint-paw')).toHaveCount(0);
-  await expect(page.locator('#tutorial-step')).toHaveText('Page 4 of 17');
+  await expect(page.locator('#tutorial-step')).toHaveAttribute('data-page', '4');
 
   // Who presses while clues are explained gets the next text at once, and no tile is marked by that. After the last it is the player's turn.
   await page.locator('#tutorial-previous').click();
@@ -778,8 +810,8 @@ for (const { at, clue, tiles: count, across, words, state, already } of [
       for (const index of way) await page.mouse.move(middles[index]!.x, middles[index]!.y, { steps: 3 });
       await page.mouse.up({ button });
     }
-    await expect(page.locator('#tutorial-step')).toHaveText(`Page ${at + 1} of 17`);
-    expect(await done()).toMatchObject([{ step: `Page ${at} of 17`, weight: '700', words: 'Well done!', check: true }]);
+    await expect(page.locator('#tutorial-step')).toHaveAttribute('data-page', String(at + 1));
+    expect(await done()).toMatchObject([{ step: String(at), weight: '700', words: 'Well done!', check: true }]);
   });
 }
 
@@ -800,7 +832,7 @@ test('the last lessons solve the board, the win animation plays over it, and the
   for (const [nr, lesson] of LESSONS.entries()) {
     const at = nr + 4;
     if (at < 9) continue;
-    await expect(step).toHaveText(`Page ${at} of 17`);
+    await expect(step).toHaveAttribute('data-page', String(at));
     await expect(tutorial.locator('.is-the-clue')).toHaveAttribute('data-square', String(lesson.clue));
     // The same gold on an unknown, a filled and a clear tile (owner, 2026-12-27).
     await expect(tutorial.locator('.is-the-clue .cell-clue')).toHaveCSS('color', 'rgb(255, 227, 110)');
@@ -812,7 +844,7 @@ test('the last lessons solve the board, the win animation plays over it, and the
   }
   expect(await (await solved).jsonValue()).toEqual({ shown: true, says: 'You solved it!', focused: false });
   // It ends by itself, and a second later the last page comes.
-  await expect(step).toHaveText('Page 17 of 17', { timeout: 30_000 });
+  await expect(step).toHaveAttribute('data-page', '17', { timeout: 30_000 });
   await expect(page.locator('.celebration-layer.is-over-dialog')).toHaveCount(0);
   await expect(tutorial.locator('.tutorial-ways button')).toHaveText([
     'Play another tutorial puzzle', 'Tour the puzzle screen and options', 'Get started with a puzzle', 'Choose puzzle size and difficulty', 'More about Mowzer’s Mosaic', 'Credits',
@@ -835,7 +867,7 @@ test('the last page of the tutorial leads to the tour, a puzzle, the sizes, Abou
     await expect(page.locator(dialog)).toBeVisible();
     await page.locator(`${dialog} [data-close]`).first().click();
     await expect(page.locator(dialog)).toBeHidden();
-    await expect(page.locator('#tutorial-step')).toHaveText('Page 17 of 17');
+    await expect(page.locator('#tutorial-step')).toHaveAttribute('data-page', '17');
     await expect(way(name)).toBeVisible();
   }
   const open = async () => {
@@ -854,7 +886,7 @@ test('the last page of the tutorial leads to the tour, a puzzle, the sizes, Abou
   await expect(page.locator('#difficulty-dialog')).toBeVisible();
   await page.locator('#difficulty-dialog [data-close]').first().click();
   await expect(page.locator('#difficulty-dialog')).toBeHidden();
-  await expect(page.locator('#tutorial-step')).toHaveText('Page 17 of 17');
+  await expect(page.locator('#tutorial-step')).toHaveAttribute('data-page', '17');
   await page.evaluate(() => {
     const seen = Object.assign(window, { shuffled: false, boards: 0 });
     new MutationObserver((changes) => {
@@ -899,7 +931,7 @@ test('the back button returns to the last page of the tutorial from the tour, a 
   const returns = async () => {
     await back();
     await expect(tutorial).toBeVisible();
-    await expect(step).toHaveText('Page 17 of 17');
+    await expect(step).toHaveAttribute('data-page', '17');
   };
   const tour = page.locator('#tour');
   await way('Tour the puzzle screen and options');
@@ -937,7 +969,7 @@ test('the back button returns to the last page of the tutorial from the tour, a 
   await returns();
   // From there it is Previous again. When the player leaves the tutorial, the back button is the browser's own.
   await back();
-  await expect(step).toHaveText('Page 16 of 17');
+  await expect(step).toHaveAttribute('data-page', '16');
   await page.keyboard.press('Escape');
   await expect(tutorial).toBeHidden();
   await expect.poll(watching).toBe(0);
@@ -989,7 +1021,7 @@ test('in another tutorial puzzle the cat waits five seconds and helps from where
   await page.waitForFunction(() => document.querySelector('.celebration-layer.is-over-dialog')?.childElementCount, undefined, { timeout: 10_000 });
   await lines.click();
   await expect(page.locator('.celebration-layer.is-over-dialog')).toHaveCount(0);
-  await expect(step).toHaveText('Page 17 of 17', { timeout: 5000 });
+  await expect(step).toHaveAttribute('data-page', '17', { timeout: 5000 });
   // Another one. Previous takes back one move at a time, and leaves it when there is none.
   await tutorial.getByRole('button', { name: 'Play another tutorial puzzle' }).click();
   await expect(step).toHaveText('Another tutorial puzzle');
@@ -1014,7 +1046,18 @@ test('in another tutorial puzzle the cat waits five seconds and helps from where
   await expect(clue).toHaveCount(0);
   await expect(step).toHaveText('Another tutorial puzzle');
   await previous.click();
-  await expect(step).toHaveText('Page 17 of 17');
+  await expect(step).toHaveAttribute('data-page', '17');
+  await expect(step).toHaveText('Page 6 of 6');
+  // In the place of Next, Exit puzzle leaves it at once, whatever is marked.
+  await tutorial.getByRole('button', { name: 'Play another tutorial puzzle' }).click();
+  await markTile(tutorial, 0, 1);
+  const exit = tutorial.getByRole('button', { name: 'Exit puzzle' });
+  await expect(tutorial.getByRole('button', { name: 'Next', exact: true })).toHaveCount(0);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expect(exit).toBeInViewport({ ratio: 1 });
+  expect((await exit.boundingBox())!.y).toBe((await previous.boundingBox())!.y);
+  await exit.click();
+  await expect(step).toHaveAttribute('data-page', '17');
 });
 
 test('any mix of touches, slides and corrections does an area of the tutorial', async ({ page }) => {
@@ -1040,7 +1083,7 @@ test('any mix of touches, slides and corrections does an area of the tutorial', 
   // As in the game: a touch takes the wrong mark off, and the next one fills.
   await tiles.nth(6).click();
   await tiles.nth(6).click();
-  await expect(page.locator('#tutorial-step')).toHaveText('Page 5 of 17');
+  await expect(page.locator('#tutorial-step')).toHaveAttribute('data-page', '5');
 });
 
 test('the board and its words fit a small phone', async ({ page }) => {

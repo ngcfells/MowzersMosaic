@@ -18,7 +18,8 @@ Done today:
   "should be" in the texts on what a clue tells, quotes around “unknown” on page 2.
 - What clues are and the lesson of the 9 are one page now (page 4): its texts come one under another.
 - Pages 9 to 16 solve the rest of the board as the hint would, with a win animation at the end; page 17 asks what to do next; "Play another tutorial puzzle" gives one of the other
-  Training Seeds, with the cat's help after five seconds. The tutorial has 17 pages.
+  Training Seeds, with the cat's help after five seconds. The tutorial has 17 screens; the player sees 6 pages, for screens 5 to 16 count as one (`samePage`; owner, 2026-12-27).
+  In this file and in the tests (`data-page`) a page number is that of the screen.
 - Page 4: only the numbers glow gold and flash, with a slight halo; the one clue in focus on the later pages has the same glow, steady, and the number is the same gold on unknown, filled and clear tiles. No spot or ring behind a clue.
 - Pages 4 to 7: the cat does an area in one touch and one unbroken slide, around the outside and into the middle last (`strokesOf`, `planPathPaw`). The player may do it in any way that
   ends right (`any mix of touches, slides and corrections` in `welcome.spec.ts`). Page 8 has one tile left: one touch.
@@ -411,8 +412,8 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 - **Pack pictures reviewed for suggestive shapes** (owner, 2026-12-24): all 435 looked at; nine redrawn and approved (Banana bunch, Crescent
   boat, Wooden sandal, Hyacinth, Bowl of dates, House plant, Lotus, Dango skewer, Crossed paddles). Ids are unchanged. Look at every new
   picture for this too: no lone upright rounded shaft, no oval with a slit.
-- **First start** (owner, 2026-12-24): How to play opens by itself (the welcome window is gone), over a Medium board at Relaxing, with
-  High scores, Mistake help and music on, music at 50 %, sound at 100 %, and the season of the day beside the standard music and animations.
+- **First start** (owner, 2026-12-24): the tutorial opens by itself (owner, 2026-12-27; before that How to play), over a Medium board at Relaxing, with
+  High scores and Mistake help on, music off (owner, 2026-12-27; also no music while the tutorial is open, whatever the setting: `setWaiting(true, 'tutorial')`), music at 50 %, sound at 100 %, and the season of the day beside the standard music and animations.
   `defaultSettings()` is only for a first start; `sanitizeSettings()` keeps what a player had. The first board does not turn the colors on.
 - **Every board shares a seed** (owner, 2026-12-24): `named-seeds.ts` has `daily#<date>` and `<pack id>#<number>`, so pictures must keep their
   places in a pack: add new ones at the end. Old links still open. A daily of a later day is refused.
@@ -523,7 +524,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   **The back button leads from each of these back to page 17** (owner, 2026-12-27). Size and difficulty, About and Credits open over it. The tour and a puzzle leave it (`leaveTutorial` in
   `app.ts`), and a watcher (`src/ui/back-button.ts`) opens page 17 again, also after the tour is over, until the player starts another board. The board in play stays as it is. Browsers without `CloseWatcher` do not do this for the tour and a puzzle.
   **Another tutorial puzzle** (owner, 2026-12-27; `PRACTICE`): one of the other nine boards of `src/ui/tutorial-seeds.ts`, each once before one comes again. All tiles answer. The cat shows
-  the next step only when nothing was marked for five seconds after "Do you see the next move?", always worked out from the board as it is, and a wrong mark is put right first. Previous takes back the last move there, a touch or a whole slide (owner, 2026-12-27), and goes to page 17 only when nothing is marked; the back button of a phone goes to page 17 at once. After the win it goes back to page 17. The parts that the tile pages and the board pages
+  the next step only when nothing was marked for five seconds after "Do you see the next move?", always worked out from the board as it is, and a wrong mark is put right first. Previous takes back the last move there, a touch or a whole slide (owner, 2026-12-27), and goes to page 17 only when nothing is marked; Exit puzzle, in the place of Next, and the back button of a phone go there at once. After the win it goes back to page 17. The parts that the tile pages and the board pages
   share are in `src/ui/tutorial-kit.ts`.
   **The player need not wait for the cat** (owner, 2026-12-27): a press anywhere on the page while the words or the cat are at it sends them away at once and is the player's
   own first press already (`skip`). Only the half of a page that is done already may be played with without that. **Pages go on by themselves** one second after they are done;

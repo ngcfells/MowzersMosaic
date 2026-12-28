@@ -2,7 +2,7 @@ import { browserStorage, writeText } from '../game/local-store';
 
 const WELCOME_KEY = 'mosaic-plus-welcome-v1';
 
-/** How to play opens by itself once on a new device. */
+/** The tutorial opens by itself once on a new device. */
 export function hasSeenWelcome(): boolean {
   // Without storage, do not open it every time.
   const storage = browserStorage();

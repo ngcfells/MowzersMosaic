@@ -29,6 +29,8 @@ export interface TutorialGame {
    */
   win(cells: readonly HTMLElement[], width: number, from: number, done: () => void): () => void;
   goOn(way: WayOn): void;
+  /** The tutorial has closed, whatever way. */
+  closed(): void;
 }
 
 export interface TutorialPage {
@@ -39,8 +41,10 @@ export interface TutorialPage {
   ownButton?: true;
   /** In place of "Page 3 of 9": it is not one of the pages that follow each other. */
   title?: string;
-  /** When it is done it goes back to the page before. */
-  goesBack?: true;
+  /** It counts as one page with the one before it. */
+  samePage?: true;
+  /** What the button in the place of Next says when it leads back to the page before, as the page does by itself when it is done. */
+  exit?: string;
   /** The page's animation, if it has one. `done`: the player has done what the page asks. */
   play?(sheet: HTMLElement, game: TutorialGame, done: () => void): PlayingPage;
 }
@@ -86,7 +90,8 @@ const NEXT_PAGE_AFTER = 1000;
 
 /** null: a page that has nothing on it yet. Add a page with one more entry. */
 const PAGES: readonly (TutorialPage | null)[] = [WELCOME, TOUCHES, SLIDES, ...BOARD_PAGES, NEXT_WAYS, PRACTICE];
-const COUNTED = PAGES.filter((page) => !page?.title).length;
+/** The number that the player sees for the page at `index`. */
+const numberOf = (index: number): number => PAGES.slice(0, index + 1).filter((page) => !page?.title && !page?.samePage).length;
 
 /** What an entry of the browser's history says when it is a page of the tutorial. */
 interface PageEntry {
@@ -121,7 +126,7 @@ export class Tutorial {
   private advance = 0;
 
   constructor(private readonly game: TutorialGame) {
-    byId('tutorial-button').addEventListener('click', () => this.open(0));
+    byId('tutorial-button').addEventListener('click', () => this.start());
     this.previous.addEventListener('click', () => {
       if (!this.playing?.undo?.()) this.back();
     });
@@ -130,7 +135,7 @@ export class Tutorial {
       this.playing?.again?.();
     });
     for (const type of ['pointerdown', 'keydown', 'click'] as const) this.dialog.addEventListener(type, (event) => this.skip(event), true);
-    this.next.addEventListener('click', () => this.goTo(this.index + 1));
+    this.next.addEventListener('click', () => (PAGES[this.index]?.exit ? this.back() : this.goTo(this.index + 1)));
     // The dialog has closedby="none", which leaves the back button to the history, and Escape to us.
     this.dialog.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
@@ -154,9 +159,15 @@ export class Tutorial {
       if (this.dialog.open) return;
       this.tidy();
       this.dropEntries();
+      this.game.closed();
     });
     // Loaded anew in the middle of the tutorial: it is closed now.
     this.dropEntries();
+  }
+
+  /** From its first page. */
+  start(): void {
+    this.open(0);
   }
 
   /** At the page that asks what to do next: the player went on from there and came back. */
@@ -239,11 +250,14 @@ export class Tutorial {
     if (page === undefined) return;
     this.clear();
     this.index = index;
-    this.step.textContent = page?.title ?? `Page ${index + 1} of ${COUNTED}`;
+    this.step.textContent = page?.title ?? `Page ${numberOf(index)} of ${numberOf(PAGES.length - 1)}`;
+    this.step.dataset.page = String(index + 1);
     // The focus was on a button that goes: at the bottom, or on the page before.
     const moveFocus = document.activeElement === document.body || this.actions.contains(document.activeElement);
     this.actions.hidden = Boolean(page?.ownButton);
-    this.next.disabled = index === PAGES.length - 1;
+    this.next.textContent = page?.exit ?? 'Next';
+    this.next.classList.toggle('primary', !page?.exit);
+    this.next.classList.toggle('secondary', Boolean(page?.exit));
     this.next.classList.remove('is-done');
     this.next.classList.toggle('is-waiting', Boolean(page?.task));
     const sheet = document.createElement('div');
@@ -257,7 +271,7 @@ export class Tutorial {
         return;
       }
       clearTimeout(this.advance);
-      this.advance = window.setTimeout(() => (page.goesBack ? this.back() : this.goTo(index + 1)), NEXT_PAGE_AFTER);
+      this.advance = window.setTimeout(() => (page.exit ? this.back() : this.goTo(index + 1)), NEXT_PAGE_AFTER);
       if (!this.next.classList.contains('is-waiting')) return;
       this.next.classList.remove('is-waiting');
       this.next.classList.add('is-done');
@@ -266,8 +280,7 @@ export class Tutorial {
     if (page?.ownButton) {
       if (moveFocus) sheet.querySelector('button')?.focus({ preventScroll: true });
     } else if (document.activeElement === document.body || (document.activeElement as HTMLButtonElement | null)?.disabled) {
-      // A button that has just gone gray gives the focus to the one that goes the other way.
-      (this.next.disabled ? this.previous : this.next).focus({ preventScroll: true });
+      this.next.focus({ preventScroll: true });
     }
   }
 }

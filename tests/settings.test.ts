@@ -194,7 +194,7 @@ describe('music settings', () => {
       highScores: true, hintsEnabled: true, mistakeCheck: true, keepScreenOn: true, pauseTimer: true,
       bookmarkIcon: 'bookmark', winEffect: 'random', shuffleEffect: 'random', keyboardSelection: true, backgroundPuzzle: true,
       statsEnabled: true, shareEnabled: true, galleryEnabled: true, galleryLimit: 24, randomAll: false, standardToo: true,
-      music: true, musicVolume: 0.5, sound: true, soundVolume: 1, textSize: 100, patterns: false, tileMarks: false,
+      music: false, musicVolume: 0.5, sound: true, soundVolume: 1, textSize: 100, patterns: false, tileMarks: false,
       sceneCaptions: false, clueFeedback: 'fade', showZoomButtons: false, lockedColors: '',
     });
     const before = { ...defaultSettings(), difficulty: 'large', highScores: false, mistakeCheck: false, music: false, musicVolume: 0.26, soundVolume: 0.48 } as const;

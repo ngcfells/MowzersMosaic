@@ -4253,6 +4253,7 @@ dialog.tutorial-dialog {
   flex-direction: column;
   align-items: center;
   gap: 28px;
+  font-size: 1.3rem;
 }
 
 .tutorial-cat {
@@ -4736,8 +4737,26 @@ dialog.tutorial-dialog {
     line-height: 1.35;
   }
 
+  .tutorial-page.is-welcome {
+    font-size: 1.2rem;
+  }
+
   .tutorial-page h3 {
     margin-top: 1em;
     font-size: 1.2rem;
+  }
+}
+
+/* Previous, Show me again and Exit puzzle in one row on the narrowest phones too. */
+@media (max-width: 359px) {
+  .tutorial-dialog .tutorial-actions {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .tutorial-actions .button {
+    padding: 0 5px;
+    font-size: 0.85rem;
+    white-space: nowrap;
   }
 }

@@ -494,8 +494,8 @@ function prefersReducedMotion(): boolean {
 const FIRST_DIFFICULTY: DifficultyId = 'medium';
 
 /**
- * How the game opens the first time (owner, 2026-12-24): with the timer, the Check button and music on, and the season of
- * the day beside the standard music and animations. Who has played before keeps what was saved: `sanitizeSettings`.
+ * How the game opens the first time (owner, 2026-12-24): with the timer and the Check button on, music off (owner, 2026-12-27), and the
+ * season of the day beside the standard music and animations. Who has played before keeps what was saved: `sanitizeSettings`.
  */
 export function defaultSettings(random: () => number = Math.random): Settings {
   const seasons = sanitizeSeasons(undefined);
@@ -516,7 +516,7 @@ export function defaultSettings(random: () => number = Math.random): Settings {
     backgroundPuzzle: true,
     shuffleEffect: 'random',
     highScores: true,
-    music: true,
+    music: false,
     musicTrack:
       pickRandomTrack(holidayTrackIds(activeHolidays(seasons)), undefined, random)?.id ??
       DEFAULT_MUSIC_TRACK_ID,

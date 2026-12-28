@@ -350,10 +350,14 @@ test.describe('fits a phone on the first visit', () => {
   test.skip(({ isMobile }) => !isMobile, 'phone screens only');
   test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: 360, height: 640 } });
 
-  test('How to play', async ({ page }) => {
+  test('the tutorial, and How to play', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('#help-dialog')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('#tutorial-dialog')).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(400);
-    await expectFits(page, 'first visit', '#help-dialog');
+    await expectFits(page, 'first visit', '#tutorial-dialog');
+    await page.locator('[data-close="tutorial-dialog"]').click();
+    await page.locator('#help-button').click();
+    await page.waitForTimeout(400);
+    await expectFits(page, 'How to play', '#help-dialog');
   });
 });

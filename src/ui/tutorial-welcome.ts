@@ -71,7 +71,7 @@ function wakeCat(bed: HTMLElement, stage: HTMLElement, paint: number): number {
 export const WELCOME: TutorialPage = {
   html: `
     <div class="tutorial-intro">
-      <p>Mowzer’s Mosaic is a puzzle game. It can go from simply counting tile clues on “Relaxing” to stretching your logic skills on harder settings.</p>
+      <p><strong>Mowzer’s Mosaic</strong> is a puzzle game. It can go from simply counting tile clues on “Relaxing” to stretching your logic skills on harder settings.</p>
       <p>The goal is to solve all the puzzle ‘clues’ so that the surrounding area meets the filled number of tiles.</p>
     </div>
     <div class="tutorial-cat" role="img" aria-label="A cat, fast asleep"></div>

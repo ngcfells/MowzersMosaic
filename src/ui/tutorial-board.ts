@@ -373,8 +373,10 @@ class PracticePage extends BoardPage {
   }
 }
 
+/** The first tells what clues are. The others solve the rest of the board, and count as one page (owner, 2026-12-27). */
 export const BOARD_PAGES: readonly TutorialPage[] = LESSONS.map((step, nr) => ({
   task: true,
+  ...(nr > 1 && { samePage: true as const }),
   html: pageHtml(LESSON_BOARD, new Set(areaOf(step.clue).squares)),
   play: (sheet, app, done) => new LessonPage(sheet, step, nr, app, done),
 }));
@@ -384,9 +386,8 @@ let boardsLeft: TrainingBoard[] = [];
 
 /** Another Training Seed, from the last page of the tutorial and back to it. */
 export const PRACTICE: TutorialPage = {
-  task: true,
   title: 'Another tutorial puzzle',
-  goesBack: true,
+  exit: 'Exit puzzle',
   html: '',
   play(sheet, app, done) {
     if (!boardsLeft.length) boardsLeft = TRAINING_BOARDS.filter((board) => board !== LESSON_BOARD);
