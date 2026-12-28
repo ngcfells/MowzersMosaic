@@ -1,325 +1,385 @@
 /**
- * The tutorial's pages with a board on them (tutorial.ts), from page 4 on (owner, 2026-12-27): what the clues are, what the area
- * of a clue is, and then one clue after the other: the cat shows its area done, and the player does the same.
- * The board is one of the Training Seeds of docs/training-seeds.md, the owner's choice. Its clues are written out, so that it is
- * there at once and the board maker stays in its worker; tests/training-board.test.ts makes the board from the seed and
- * compares them, and holds the lessons against its solution.
+ * The pages of the tutorial with a board (owner, 2026-12-27). The lessons solve one Training Seed together: on each page the cat shows
+ * a step (tutorial-steps.ts), and then the player does it. After the last one another Training Seed can be played (`PRACTICE`): there
+ * all of the board is the player's, and the cat helps with the next step when nothing has been marked for a while.
  */
-import { CELL_CLEAR, CELL_FILLED, CELL_UNKNOWN, desiredStateForHold, desiredStateForTap, type CellState } from '../game/state';
+import { CELL_UNKNOWN, desiredStateForHold, desiredStateForTap, type CellState, type GameState } from '../game/state';
 import { planHintPaw, planPathPaw, playHintPaw } from './hint-paw';
 import { sceneScale } from './scenes';
-import type { TutorialGame, TutorialPage } from './tutorial';
+import type { PlayingPage, TutorialGame, TutorialPage } from './tutorial';
 import { FIRST_LINE_AT, PAW_AGAIN_AT, PAW_HOLDS, STATE_NAMES, TURN_AFTER, Timers, aboveTouch, checkMark, comicBurst, jumpTile, listenForStrokes, paintTile, readingTime } from './tutorial-kit';
+import { LESSON_BOARD, TRAINING_BOARDS, type TrainingBoard } from './tutorial-seeds';
+import { HEIGHT, LESSONS, WIDTH, areaOf, boardAfter, firstWrong, gameOf, isHold, nextStep, rightState, strokesOf, type Step } from './tutorial-steps';
 
-export const TRAINING_BOARD = {
-  seed: '6x6#a9ee10ef6e7292e61f82a788d08a6a',
-  width: 6,
-  height: 6,
-  /** Row by row; a dot is a square without a number. */
-  clues: ['454..0', '......', '.7.54.', '4.9...', '..8...', '3..66.'],
-};
-const { width: WIDTH, height: HEIGHT } = TRAINING_BOARD;
 /** From when one text can have been read to the next one, under it. */
 const NEXT_TEXT_AFTER = 1000;
-const CLUES = [...TRAINING_BOARD.clues.join('')];
+/** The player may go on alone for so long before the cat shows the next step (owner, 2026-12-27). */
+const HELP_AFTER = 3000;
+/** Between two strokes of the paw in one step. */
+const NEXT_STROKE_AFTER = 250;
 
-/** The squares of a clue's area, row by row, and how many are in one row of it. */
-export function areaOf(clue: number): { squares: number[]; across: number } {
-  const [x, y] = [clue % WIDTH, Math.floor(clue / WIDTH)];
-  const columns = [x - 1, x, x + 1].filter((column) => column >= 0 && column < WIDTH);
-  const rows = [y - 1, y, y + 1].filter((row) => row >= 0 && row < HEIGHT);
-  return { squares: rows.flatMap((row) => columns.map((column) => row * WIDTH + column)), across: columns.length };
-}
+const cluesOf = ({ clues }: TrainingBoard): string[] => [...clues.replaceAll(' ', '')];
 
-/**
- * The way of the paw over the tiles of an area that are still to be done (owner, 2026-12-27): one touch and one slide, around the
- * outside like the hand of a clock, and into the middle last. The places are those of `areaOf`. It begins after a tile that is
- * done already, so that nothing on the way is skipped.
- */
-export function wayOver(count: number, across: number, isDone: (index: number) => boolean): number[] {
-  const down = count / across;
-  const outside: number[] = [];
-  for (let column = 0; column < across; column += 1) outside.push(column);
-  for (let row = 1; row < down; row += 1) outside.push(row * across + across - 1);
-  for (let column = across - 2; column >= 0; column -= 1) outside.push((down - 1) * across + column);
-  for (let row = down - 2; row > 0; row -= 1) outside.push(row * across);
-  const start = Math.max(0, outside.findIndex((index, place) => !isDone(index) && isDone(outside.at(place - 1)!)));
-  const middle = Array.from({ length: count }, (_, index) => index).filter((index) => !outside.includes(index));
-  return [...outside.slice(start), ...outside.slice(0, start), ...middle].filter((index) => !isDone(index));
-}
-
-export interface Lesson {
-  /** The square of its clue. */
-  clue: number;
-  /** What all of the area becomes: every clue of the lessons is all or nothing. */
-  state: CellState;
-  /** What clues are, before the lesson itself (owner, 2026-12-27): with the first all numbers glow, and with the next only this clue. */
-  before?: readonly string[];
-  lines: readonly string[];
-  /** What the player is to do, under "Your Turn". */
-  ask: string;
-}
-
-const at = (row: number, column: number): number => (row - 1) * WIDTH + column - 1;
-
-/** In the order of the pages. What the ones before have settled is on the board already. */
-export const LESSONS: readonly Lesson[] = [
-  {
-    clue: at(4, 3),
-    state: CELL_FILLED,
-    before: ['These numbers are ‘clues’. They tell you how many tiles in their area should be ‘filled’.', 'Each clue tells you how many tiles should be filled in its area.'],
-    lines: ['This clue is ‘9’. That means all 9 of the tiles in its area must be ‘filled’.'],
-    ask: 'Fill all 9 tiles. Touch them, or touch+slide.',
-  },
-  {
-    clue: at(1, 6),
-    state: CELL_CLEAR,
-    lines: ['This clue is ‘0’. That means none of the tiles in its area should be ‘filled’. All of them must be ‘clear’.'],
-    ask: 'Clear all 4 tiles. Touch-hold them, or touch-hold... slide.',
-  },
-  {
-    clue: at(1, 1),
-    state: CELL_FILLED,
-    lines: ['This clue is ‘4’. It is in a corner, so there are only 4 tiles in its area. All 4 must be ‘filled’.'],
-    ask: 'Fill all 4 tiles. Touch them, or touch+slide.',
-  },
-  {
-    clue: at(6, 5),
-    state: CELL_FILLED,
-    lines: ['This clue is ‘6’. It is on an edge, so there are only 6 tiles in its area. All 6 must be ‘filled’.', 'One of them is ‘filled’ already.'],
-    ask: 'Fill the other 5 tiles. Touch them, or touch+slide.',
-  },
-  {
-    clue: at(6, 4),
-    state: CELL_FILLED,
-    lines: ['Here is the other ‘6’ on the edge. 5 of the 6 tiles in its area are ‘filled’ already.'],
-    ask: 'Fill the last tile.',
-  },
-];
-
-/** The board when the first `count` lessons are done. */
-export function boardAfter(count: number): CellState[] {
-  const states = CLUES.map((): CellState => CELL_UNKNOWN);
-  for (const { clue, state } of LESSONS.slice(0, count)) for (const square of areaOf(clue).squares) states[square] = state;
-  return states;
-}
-
-function boardHtml(clue: number, done: number, flashing: boolean): string {
-  const states = boardAfter(done);
-  const area = new Set(areaOf(clue).squares);
-  const cell = (index: number) => {
-    const number = CLUES[index] === '.' ? '' : CLUES[index]!;
-    const state = states[index]!;
-    const look = `cell${state === CELL_FILLED ? ' is-filled' : state === CELL_CLEAR ? ' is-clear' : ''}${area.has(index) ? ' is-area' : ''}${index === clue ? ' is-the-clue' : ''}`;
-    const inside = `<span class="cell-clue">${number}</span>`;
-    return area.has(index) ? `<button class="${look}" type="button" data-square="${index}">${inside}</button>` : `<div class="${look}" aria-hidden="true">${inside}</div>`;
+/** `live`: the squares that can be pressed. */
+function boardHtml(board: TrainingBoard, live: ReadonlySet<number>): string {
+  const cell = (clue: string, square: number) => {
+    const inside = `<span class="cell-clue">${clue === '.' ? '' : clue}</span>`;
+    return live.has(square) ? `<button class="cell" type="button" data-square="${square}">${inside}</button>` : `<div class="cell" aria-hidden="true">${inside}</div>`;
   };
-  const rows = Array.from({ length: HEIGHT }, (_, row) => `<div class="board-row">${Array.from({ length: WIDTH }, (_, column) => cell(row * WIDTH + column)).join('')}</div>`).join('');
-  return `<div class="tutorial-board board ${flashing ? 'is-flashing' : 'is-focused'}" role="group" aria-label="The board. The clue ${CLUES[clue]} and the tiles around it stand out" style="--cols: ${WIDTH}">${rows}</div>`;
+  const cells = cluesOf(board).map(cell);
+  const rows = Array.from({ length: HEIGHT }, (_, row) => `<div class="board-row">${cells.slice(row * WIDTH, (row + 1) * WIDTH).join('')}</div>`).join('');
+  return `<div class="tutorial-board board" role="group" aria-label="The board" style="--cols: ${WIDTH}">${rows}</div>`;
 }
 
-const pageHtml = ({ clue, before = [], lines }: Lesson, nr: number): string => `
-  ${boardHtml(clue, nr, before.length > 0)}
+const pageHtml = (board: TrainingBoard, live: ReadonlySet<number>): string => `
+  ${boardHtml(board, live)}
   <div class="tutorial-words">
-    <div class="tutorial-lines">${[...before, ...lines].map((line) => `<p class="tutorial-fade">${line}</p>`).join('')}</div>
+    <div class="tutorial-lines"></div>
     <div class="tutorial-turn tutorial-fade" role="status"></div>
   </div>`;
 
-function lessonPage(lesson: Lesson, nr: number): TutorialPage {
-  return {
-    task: true,
-    html: pageHtml(lesson, nr),
-    play(sheet, game, done) {
-      sheet.classList.add('has-board');
-      const page = new LessonPage(sheet, lesson, boardAfter(nr), game, done);
-      page.show(false);
-      return { again: () => page.show(true), skip: () => page.skip(), stop: () => page.stop() };
-    },
-  };
-}
+const everySquare = Array.from({ length: WIDTH * HEIGHT }, (_, square) => square);
 
-class LessonPage {
-  private readonly squares: readonly number[];
-  private readonly across: number;
-  private readonly tiles: HTMLButtonElement[];
-  private readonly states: CellState[];
+/** What a page with a board has: its squares, the words under it, the cat, and the player's strokes. */
+abstract class BoardPage implements PlayingPage {
+  protected readonly squares: HTMLElement[];
+  protected readonly board: HTMLElement;
+  protected readonly lines: HTMLElement;
+  protected readonly turn: HTMLElement;
   private readonly layer = document.createElement('div');
   private readonly marks = document.createElement('div');
-  private readonly board: HTMLElement;
-  private readonly lines: HTMLElement;
-  private readonly turn: HTMLElement;
-  private readonly showing = new Timers();
-  private readonly playing = new Timers();
-  private playersTurn = false;
+  /** The words and the cat. */
+  protected readonly showing = new Timers();
+  /** The player. */
+  protected readonly playing = new Timers();
+  protected playersTurn = false;
+  private endWin: (() => void) | undefined;
+  private gone = false;
+
+  constructor(private readonly sheet: HTMLElement, protected readonly puzzle: TrainingBoard, protected readonly game: GameState, protected readonly app: TutorialGame) {
+    sheet.classList.add('has-board');
+    [this.board, this.lines, this.turn] = ['.tutorial-board', '.tutorial-lines', '.tutorial-turn'].map((name) => sheet.querySelector<HTMLElement>(name)!) as [HTMLElement, HTMLElement, HTMLElement];
+    this.squares = [...this.board.querySelectorAll<HTMLElement>('.cell')];
+    this.layer.className = 'cat-helper-layer';
+    this.marks.className = 'tutorial-marks';
+    for (const layer of [this.layer, this.marks]) layer.setAttribute('aria-hidden', 'true');
+    sheet.append(this.layer, this.marks);
+    this.paintAll();
+  }
+
+  abstract again(): void;
+  protected abstract skipCat(): void;
+
+  skip(): void {
+    if (this.endWin) this.endWin();
+    else if (!this.playersTurn) this.skipCat();
+  }
+
+  stop(): void {
+    this.gone = true;
+    this.showing.stop();
+    this.playing.stop();
+    this.endWin?.();
+  }
+
+  protected paint(square: number, state: CellState): void {
+    const tile = this.squares[square]!;
+    paintTile(tile, state);
+    if (tile.tagName !== 'BUTTON') return;
+    const clue = this.game.puzzle.clues[square]!;
+    tile.setAttribute('aria-label', `Row ${Math.floor(square / WIDTH) + 1}, column ${(square % WIDTH) + 1}, ${STATE_NAMES[state].toLowerCase()}${clue < 0 ? '' : `, clue ${clue}`}`);
+  }
+
+  protected paintAll(): void {
+    for (const square of everySquare) this.paint(square, this.game.cells[square]!);
+  }
+
+  /** Only this clue and its area are plain to see, the rest is gray and out of focus; without one, all of the board is as ever. */
+  protected focus(clue?: number): void {
+    const area = new Set(clue === undefined ? [] : areaOf(clue).squares);
+    this.board.classList.remove('is-flashing');
+    this.board.classList.toggle('is-focused', clue !== undefined);
+    this.board.setAttribute('aria-label', clue === undefined ? 'The board' : `The board. The clue ${cluesOf(this.puzzle)[clue]} and the tiles around it stand out`);
+    for (const [square, tile] of this.squares.entries()) {
+      tile.classList.toggle('is-area', area.has(square));
+      tile.classList.toggle('is-the-clue', square === clue);
+    }
+  }
+
+  protected setLines(lines: readonly string[]): void {
+    this.lines.innerHTML = lines.map((line) => `<p class="tutorial-fade">${line}</p>`).join('');
+    this.lines.classList.remove('is-gone');
+    this.turn.classList.remove('is-shown');
+    this.turn.replaceChildren();
+  }
+
+  /** In the place of the lines. */
+  protected say(title: string, text = ''): void {
+    this.lines.classList.add('is-gone');
+    this.turn.innerHTML = `<p class="tutorial-turn-title">${title}</p>${text && `<p>${text}</p>`}`;
+    this.turn.classList.add('is-shown');
+  }
+
+  protected clearCat(): void {
+    this.showing.stop();
+    this.layer.replaceChildren();
+    this.marks.replaceChildren();
+    for (const tile of this.squares) tile.classList.remove('paw-tapped');
+    this.paintAll();
+  }
+
+  /** The paw does all of the step: with a touch, or with a hold where the tiles become clear. The board is not changed, only its look. */
+  protected sendCat(step: Step, then: () => void): void {
+    const { app, layer, marks, squares } = this;
+    const { after } = this.showing;
+    const hold = isHold(step);
+    const size = squares[0]!.getBoundingClientRect();
+    const shared = {
+      board: { left: 0, top: 0, right: size.width * WIDTH, bottom: size.height * HEIGHT },
+      table: this.sheet.parentElement!.getBoundingClientRect(),
+      scale: sceneScale(WIDTH),
+      coat: app.cat().arm,
+      side: 'right' as const,
+    };
+    let from = 0;
+    for (const way of strokesOf(step, this.game.cells)) {
+      const cells = way.map((square) => squares[square]!.getBoundingClientRect());
+      const slides = cells.length > 1;
+      const plan = slides ? planPathPaw({ ...shared, cells, hold: hold ? PAW_HOLDS : 0 }) : planHintPaw({ ...shared, cells, ...(hold ? { hold: PAW_HOLDS } : { every: 1200 }) });
+      const times = way.map((_, place) => from + (plan?.taps.find(({ cell }) => cell === place)?.at ?? place * 160));
+      const [first, last] = [Math.min(...times), Math.max(...times)];
+      const down = Math.max(from, first - (hold ? PAW_HOLDS * 0.65 : 60));
+      let burst: HTMLElement | undefined;
+      // All from the start of the cat, not one from another: they stay in order on a phone that falters.
+      if (plan && !app.still()) after(from, () => playHintPaw(layer, plan));
+      after(down, () => {
+        burst = comicBurst(marks, hold, slides, aboveTouch(cells[0]!, this.board.getBoundingClientRect()));
+      });
+      if (slides) after(down + PAW_HOLDS, () => burst?.classList.add('is-sliding'));
+      after(last + 750, () => burst?.classList.add('is-gone'));
+      after(last + 1150, () => burst?.remove());
+      for (const [place, square] of way.entries()) {
+        if (!step.cells.includes(square)) continue;
+        after(times[place]!, () => {
+          this.paint(square, step.state);
+          app.sound(step.state);
+          jumpTile(squares[square]!);
+        });
+      }
+      from += (plan?.duration ?? 1400) + NEXT_STROKE_AFTER;
+    }
+    after(from - NEXT_STROKE_AFTER + TURN_AFTER, then);
+  }
+
+  /** A big green check mark over the area of a clue. */
+  protected praise(clue: number): void {
+    const area = areaOf(clue).squares.map((square) => this.squares[square]!.getBoundingClientRect());
+    const [first, last] = [area[0]!, area.at(-1)!];
+    const size = 92;
+    checkMark(this.marks, true, size, { left: (first.left + last.right - size) / 2, top: (first.top + last.bottom - size) / 2 }, this.playing.after);
+  }
+
+  /** The board is solved: the win animation of the game, over all of the screen, and then `then`. A press ends it. */
+  protected win(from: number, then: () => void): void {
+    this.playersTurn = false;
+    this.focus();
+    this.paintAll();
+    this.say('You solved it!');
+    this.endWin = this.app.win(this.squares, WIDTH, from, () => {
+      this.endWin = undefined;
+      if (!this.gone) then();
+    });
+  }
+
+  /** The player's strokes on `live`, a block of the board. `ended`: a stroke is over. */
+  protected listen(live: readonly number[], across: number, { began, ended }: { began?: () => void; ended: (last: number) => void }): void {
+    let target: CellState = CELL_UNKNOWN;
+    let last = 0;
+    const mark = (index: number) => {
+      last = live[index]!;
+      if (!this.game.setCell(last, target)) return;
+      this.paint(last, target);
+      this.app.sound(target);
+    };
+    listenForStrokes(this.board, live.map((square) => this.squares[square]!), {
+      ready: () => this.playersTurn,
+      begin: (index, held) => {
+        began?.();
+        target = (held ? desiredStateForHold : desiredStateForTap)(this.game.cells[live[index]!]!);
+        mark(index);
+      },
+      mark,
+      end: () => {
+        if (this.playersTurn) ended(last);
+      },
+    }, this.playing.after, across);
+  }
+}
+
+/** One step of the lesson board: the words, the cat, and then the same by the player. */
+class LessonPage extends BoardPage {
   /** Which text is the last one there. */
   private told = 0;
   /** The area is done: a check mark only when it was undone in between. */
   private complete = false;
 
-  constructor(private readonly sheet: HTMLElement, private readonly lesson: Lesson, private readonly before: readonly CellState[], private readonly game: TutorialGame, private readonly done: () => void) {
-    ({ squares: this.squares, across: this.across } = areaOf(lesson.clue));
-    [this.board, this.lines, this.turn] = ['.tutorial-board', '.tutorial-lines', '.tutorial-turn'].map((name) => sheet.querySelector<HTMLElement>(name)!) as [HTMLElement, HTMLElement, HTMLElement];
-    this.tiles = [...this.board.querySelectorAll<HTMLButtonElement>('button')];
-    this.states = this.squares.map((square) => before[square]!);
-    this.layer.className = 'cat-helper-layer';
-    this.marks.className = 'tutorial-marks';
-    for (const layer of [this.layer, this.marks]) layer.setAttribute('aria-hidden', 'true');
-    sheet.append(this.layer, this.marks);
-    this.listen();
-  }
-
-  stop(): void {
-    this.showing.stop();
-    this.playing.stop();
-  }
-
-  private mark(index: number, state: CellState): void {
-    this.states[index] = state;
-    const [tile, square] = [this.tiles[index]!, this.squares[index]!];
-    paintTile(tile, state);
-    const clue = CLUES[square] === '.' ? '' : `, clue ${CLUES[square]}`;
-    tile.setAttribute('aria-label', `Row ${Math.floor(square / WIDTH) + 1}, column ${(square % WIDTH) + 1}, ${STATE_NAMES[state].toLowerCase()}${clue}`);
-  }
-
-  /** The area as the lessons before have left it. */
-  private reset(): void {
-    for (const [index, square] of this.squares.entries()) this.mark(index, this.before[square]!);
-  }
-
-  /** From its beginning. `again`: the words are there already, and only the cat comes. */
-  show(again: boolean): void {
-    this.stop();
-    this.layer.replaceChildren();
-    this.marks.replaceChildren();
-    this.playersTurn = false;
-    this.complete = false;
-    this.lines.classList.remove('is-gone');
-    this.turn.classList.remove('is-shown');
-    this.turn.replaceChildren();
+  constructor(sheet: HTMLElement, private readonly step: Step, private readonly nr: number, app: TutorialGame, private readonly done: () => void) {
+    super(sheet, LESSON_BOARD, gameOf(LESSON_BOARD, boardAfter(nr)), app);
+    const { squares, across } = areaOf(step.clue);
+    this.listen(squares, across, { ended: (last) => this.check(last) });
     this.reset();
-    if (!again) {
-      this.showing.after(FIRST_LINE_AT, () => this.tell(0));
-      return;
-    }
+    this.setLines([...(step.before ?? []), ...step.lines]);
+    if (step.before) this.board.classList.add('is-flashing');
+    else this.focus(step.clue);
+    this.showing.after(FIRST_LINE_AT, () => this.tell(0));
+  }
+
+  /** The board as the lessons before have left it. */
+  private reset(): void {
+    for (const [square, state] of boardAfter(this.nr).entries()) this.game.setCell(square, state);
+    this.playersTurn = this.complete = false;
+    this.clearCat();
+  }
+
+  /** The words are there already, and only the cat comes. */
+  again(): void {
+    this.playing.stop();
+    this.reset();
+    this.setLines([...(this.step.before ?? []), ...this.step.lines]);
     for (const line of this.lines.children) line.classList.add('is-shown');
     this.told = this.lines.children.length;
-    this.focus();
-    this.showing.after(PAW_AGAIN_AT, () => this.sendCat());
+    this.focus(this.step.clue);
+    this.showing.after(PAW_AGAIN_AT, () => this.sendCat(this.step, () => this.giveTurn()));
   }
 
   /** One text more, and the next when there was time to read it. After the last one the cat comes (owner, 2026-12-27). */
   private tell(nr: number): void {
     const { after } = this.showing;
     const line = this.lines.children[nr]!;
-    const before = this.lesson.before?.length ?? 0;
+    const before = this.step.before?.length ?? 0;
     this.told = nr;
     line.classList.add('is-shown');
-    if (nr > 0 || !before) this.focus();
+    if (nr > 0 || !before) this.focus(this.step.clue);
     const read = readingTime(line.textContent);
-    if (nr === this.lines.children.length - 1) after(read, () => this.sendCat());
+    if (nr === this.lines.children.length - 1) after(read, () => this.sendCat(this.step, () => this.giveTurn()));
     else after(read + (nr < before ? NEXT_TEXT_AFTER : 0), () => this.tell(nr + 1));
   }
 
-  /** Only the clue and its area are plain to see. */
-  private focus(): void {
-    this.board.classList.remove('is-flashing');
-    this.board.classList.add('is-focused');
-  }
-
   /** The words and the cat go at once, and it is the player's turn. While it is still told what clues are, the next text comes at once. */
-  skip(): void {
-    if (this.playersTurn) return;
-    this.showing.stop();
-    if (this.told < (this.lesson.before?.length ?? 0)) {
+  protected skipCat(): void {
+    if (this.told < (this.step.before?.length ?? 0)) {
+      this.showing.stop();
       this.tell(this.lines.children[this.told]!.classList.contains('is-shown') ? this.told + 1 : this.told);
       return;
     }
-    this.layer.replaceChildren();
-    this.marks.replaceChildren();
-    for (const tile of this.tiles) tile.classList.remove('paw-tapped');
     this.giveTurn();
   }
 
   private giveTurn(): void {
     this.reset();
     this.playersTurn = true;
-    this.lines.classList.add('is-gone');
-    this.turn.innerHTML = `<p class="tutorial-turn-title">Your Turn</p><p>${this.lesson.ask}</p>`;
-    this.turn.classList.add('is-shown');
+    this.say('Your Turn', this.step.ask);
   }
 
-
-  /** The paw does all of the area in one motion: with a touch, or with a hold where the tiles become clear. */
-  private sendCat(): void {
-    const { across, game, layer, marks, squares, tiles } = this;
-    const { after } = this.showing;
-    const { state } = this.lesson;
-    const hold = state === CELL_CLEAR;
-    const boxes = tiles.map((tile) => tile.getBoundingClientRect());
-    const size = boxes[0]!;
-    const way = wayOver(squares.length, across, (index) => this.states[index] === state);
-    const cells = way.map((index) => boxes[index]!);
-    const slides = cells.length > 1;
-    const paw = {
-      cells,
-      board: { left: 0, top: 0, right: size.width * WIDTH, bottom: size.height * HEIGHT },
-      table: this.sheet.parentElement!.getBoundingClientRect(),
-      scale: sceneScale(WIDTH),
-      coat: game.cat().arm,
-      side: 'right' as const,
-    };
-    const plan = slides ? planPathPaw({ ...paw, hold: hold ? PAW_HOLDS : 0 }) : planHintPaw({ ...paw, every: 1200 });
-    if (plan && !game.still()) playHintPaw(layer, plan);
-    const times = way.map((_, place) => plan?.taps.find(({ cell }) => cell === place)?.at ?? place * 160);
-    const [first, last] = [Math.min(...times), Math.max(...times)];
-    const down = Math.max(0, first - (hold ? PAW_HOLDS * 0.65 : 60));
-    let burst: HTMLElement | undefined;
-    // All from the start of the cat, not one from another: they stay in order on a phone that falters.
-    after(down, () => {
-      burst = comicBurst(marks, hold, slides, aboveTouch(cells[0]!, this.board.getBoundingClientRect()));
-    });
-    if (slides) after(down + PAW_HOLDS, () => burst?.classList.add('is-sliding'));
-    after(last + 750, () => burst?.classList.add('is-gone'));
-    after(last + 1150, () => burst?.remove());
-    for (const [place, index] of way.entries()) {
-      after(times[place]!, () => {
-        this.mark(index, state);
-        game.sound(state);
-        jumpTile(tiles[index]!);
-      });
+  /** It is done when all of the area is right, whatever way it got there. */
+  private check(last: number): void {
+    const right = areaOf(this.step.clue).squares.every((square) => this.game.cells[square] === boardAfter(this.nr + 1)[square]);
+    if (right && !this.complete) {
+      if (this.nr === LESSONS.length - 1) {
+        this.win(last, this.done);
+        return;
+      }
+      this.praise(this.step.clue);
+      this.say('Well done!');
+      this.done();
     }
-    after((plan?.duration ?? 1400) + TURN_AFTER, () => this.giveTurn());
-  }
-
-  /** The tiles of the area answer as in the game. It is done when all of them are right, whatever way they got there. */
-  private listen(): void {
-    let target: CellState = CELL_UNKNOWN;
-    const mark = (index: number) => {
-      if (this.states[index] === target) return;
-      this.mark(index, target);
-      this.game.sound(target);
-    };
-    listenForStrokes(this.board, this.tiles, {
-      ready: () => this.playersTurn,
-      begin: (index, isHold) => {
-        target = (isHold ? desiredStateForHold : desiredStateForTap)(this.states[index]!);
-        mark(index);
-      },
-      mark,
-      end: () => {
-        if (!this.playersTurn) return;
-        const right = this.states.every((state) => state === this.lesson.state);
-        if (right && !this.complete) {
-          const [first, last] = [this.tiles[0]!, this.tiles.at(-1)!].map((tile) => tile.getBoundingClientRect()) as [DOMRect, DOMRect];
-          const size = 92;
-          checkMark(this.marks, true, size, { left: (first.left + last.right - size) / 2, top: (first.top + last.bottom - size) / 2 }, this.playing.after);
-          this.turn.innerHTML = '<p class="tutorial-turn-title">Well done!</p>';
-          this.done();
-        }
-        this.complete = right;
-      },
-    }, this.playing.after, this.across);
+    this.complete = right;
   }
 }
 
-export const BOARD_PAGES: readonly TutorialPage[] = LESSONS.map(lessonPage);
+/** A whole board for the player. The cat shows the next step only when nothing was marked for a while, and always from the board as it is then. */
+class PracticePage extends BoardPage {
+  /** What the cat shows, or the player is to do. None while the player goes on alone. */
+  private step: Step | undefined;
+
+  constructor(sheet: HTMLElement, puzzle: TrainingBoard, app: TutorialGame, private readonly done: () => void) {
+    super(sheet, puzzle, gameOf(puzzle), app);
+    this.listen(everySquare, WIDTH, { began: () => this.showing.stop(), ended: (last) => this.check(last) });
+    this.waitForPlayer('Here is a new puzzle!');
+  }
+
+  /** Show me again: the step that is there once more, or the next one at once. */
+  again(): void {
+    this.playing.stop();
+    this.clearCat();
+    if (this.step) this.setLines(this.step.lines);
+    this.help(true);
+  }
+
+  private waitForPlayer(title: string): void {
+    this.step = undefined;
+    this.playersTurn = true;
+    this.focus();
+    this.say(title, 'Do you see the next move?');
+    this.showing.after(HELP_AFTER, () => this.help(false));
+  }
+
+  private help(quick: boolean): void {
+    const step = nextStep(this.game);
+    if (!step) return;
+    this.step = step;
+    this.playersTurn = false;
+    this.focus(step.clue);
+    this.setLines(step.lines);
+    const { after } = this.showing;
+    after(50, () => {
+      for (const line of this.lines.children) line.classList.add('is-shown');
+    });
+    after(quick ? PAW_AGAIN_AT : readingTime(step.lines.join(' ')), () => this.sendCat(step, () => this.skipCat()));
+  }
+
+  protected skipCat(): void {
+    this.clearCat();
+    this.playersTurn = true;
+    this.say('Your Turn', this.step!.ask);
+  }
+
+  private check(last: number): void {
+    const { game, step } = this;
+    if (game.isComplete()) {
+      this.showing.stop();
+      game.fillUnknown();
+      this.win(last, this.done);
+    } else if (!step) this.waitForPlayer('Your Turn');
+    else if (step.cells.every((square) => game.cells[square] === rightState(game, square))) {
+      this.praise(step.clue);
+      this.waitForPlayer('Well done!');
+    } else if (firstWrong(game) >= 0) {
+      // Put right by the player, or by the next step.
+      this.showing.after(HELP_AFTER, () => this.help(false));
+    }
+  }
+}
+
+export const BOARD_PAGES: readonly TutorialPage[] = LESSONS.map((step, nr) => ({
+  task: true,
+  html: pageHtml(LESSON_BOARD, new Set(areaOf(step.clue).squares)),
+  play: (sheet, app, done) => new LessonPage(sheet, step, nr, app, done),
+}));
+
+/** The boards that are still to come, each once before one comes again. */
+let boardsLeft: TrainingBoard[] = [];
+
+/** Another Training Seed, from the last page of the tutorial and back to it. */
+export const PRACTICE: TutorialPage = {
+  task: true,
+  title: 'Another tutorial puzzle',
+  goesBack: true,
+  html: '',
+  play(sheet, app, done) {
+    if (!boardsLeft.length) boardsLeft = TRAINING_BOARDS.filter((board) => board !== LESSON_BOARD);
+    const [puzzle] = boardsLeft.splice(Math.floor(Math.random() * boardsLeft.length), 1) as [TrainingBoard];
+    sheet.innerHTML = pageHtml(puzzle, new Set(everySquare));
+    return new PracticePage(sheet, puzzle, app, done);
+  },
+};

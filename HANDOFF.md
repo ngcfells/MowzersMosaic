@@ -16,15 +16,17 @@ a style change that only touches rules with `.tutorial-` in their names plays th
 Done today:
 - A press sends the cat away at once and counts; pages go on by themselves one second after they are done; the cat on the board pages waits until the words can have been read;
   "should be" in the texts on what a clue tells, quotes around “unknown” on page 2.
-- What clues are and the lesson of the 9 are one page now (page 4): its texts come one under another. The tutorial has 8 pages.
+- What clues are and the lesson of the 9 are one page now (page 4): its texts come one under another.
+- Pages 9 to 16 solve the rest of the board as the hint would, with a win animation at the end; page 17 asks what to do next; "Play another tutorial puzzle" gives one of the other
+  Training Seeds, with the cat's help after three seconds. The tutorial has 17 pages.
 - Page 4: only the numbers glow gold and flash, with a slight halo; the one clue in focus on the later pages has the same glow, steady. No spot or ring behind a clue.
-- Pages 4 to 7: the cat does an area in one touch and one unbroken slide, around the outside and into the middle last (`wayOver`, `planPathPaw`). The player may do it in any way that
+- Pages 4 to 7: the cat does an area in one touch and one unbroken slide, around the outside and into the middle last (`strokesOf`, `planPathPaw`). The player may do it in any way that
   ends right (`any mix of touches, slides and corrections` in `welcome.spec.ts`). Page 8 has one tile left: one touch.
 - "Touch" in place of "tap", bursts right by the paw, Exit game exits at once, nothing special for phones held sideways, all 56 sea stories drawn.
 - An upload sends only what is new (1 to 2 MB in place of 111 MB: `.git/shallow` in `deploy-pages.mjs`), and a connection that drops for a moment is tried again.
 
 **Waiting for the owner:**
-1. What comes after page 8 of the tutorial (the 7, the 5s, the 8, the 3 and the other 4s are open).
+1. A look at pages 9 to 17 and at another tutorial puzzle, on a phone.
 2. Whether Exit game closes the installed game on a real phone: open the tutorial, back once, leave it, then Exit game.
 3. Whether the text of How to play outside the tutorial should say "touch" as well.
 4. Whether Play again on the win sheet should just fade, as Start over does.
@@ -37,7 +39,7 @@ Done today:
 **On hold:** the computer tutorial (local branch `computer-tutorial`, not pushed) until the mobile one is finished; it is then made from the mobile one.
 
 **To look at tutorial pages:** build with `--outDir shots/dist --emptyOutDir`, serve that folder with `vite preview --port 4191 --strictPort`, then `node shots/tut.mjs 375 812` (every burst) or
-`node shots/film.mjs` (the paw's motion on the pages of the 9, the 0 and the first 6; look at its page numbers first, there are 8 pages now). These scripts are on this machine only; `shots/` is not in git. Stop the preview afterwards.
+`node shots/film.mjs` (the paw's motion on the pages of the 9, the 0 and the first 6; look at its page numbers first, there are 17 pages now); `node shots/solve.mjs` has pages 9 to 17 and another puzzle. These scripts are on this machine only; `shots/` is not in git. Stop the preview afterwards.
 
 ## Latest on 2026-12-27, night: daily specials, all dates and all moving days (owner: "approved and do it")
 
@@ -492,8 +494,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 - **Upright only** (owner, 2026-12-27): the game does not turn with a phone or tablet, and there is no setting for it. The manifest says `portrait`, and `src/ui/upright.ts` locks
   the screen of a copy that is installed already. A web page may not lock the screen in a browser's tab, nor on an iPhone; it still turns there,
   and that is the player's own choice (owner, 2026-12-27): no notice that asks to turn the phone back, and no layouts or tests made for a phone on its side.
-- **Quick Interactive Tutorial** (owner, 2026-12-27; `src/ui/tutorial.ts`): full screen, title and X at the top, Previous, Show me again and Next at the bottom, ten pages
-  and more later. **Do not get ahead of the owner**: fill a page only when told what is on it, and go on only when the owner is happy with the one before.
+- **Quick Interactive Tutorial** (owner, 2026-12-27; `src/ui/tutorial.ts`): full screen, title and X at the top, Previous, Show me again and Next at the bottom, 17 pages. **Do not get ahead of the owner**: fill a page only when told what is on it, and go on only when the owner is happy with the one before.
   Page 1 (owner, 2026-12-27; `src/ui/tutorial-welcome.ts`): what the game is, in the owner's words, a cat asleep (the player's helper cat) and one button, "Let's get
   started!". The cat wakes, stretches and leaps off the right side, then page 2 comes; at once with motion reduced. No Previous, Show me again or Next there (`ownButton`).
   Pages 2 and 3 have two parts each (owner, 2026-12-27): one in the upper half, and when that is done the next one in the lower half.
@@ -508,15 +509,18 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   flashes for each action done right and a big one for each full set of three, again every time; Next has no color before that.
   **The words for the hand** (owner, 2026-12-27): the tutorial says "touch", never "tap". One motion is one word, "touch+slide"; of two motions "touch-hold" comes first, and
   "... slide" is added as the paw begins to slide. The bursts are always close to where the paw first touches, right over it when in doubt, never under the words.
-  Pages 4 to 8 (owner, 2026-12-27; `src/ui/tutorial-board.ts`): the board of the Training Seed `6x6#a9ee10ef6e7292e61f82a788d08a6a`, always in the same place with the
+  Pages 4 to 16 (owner, 2026-12-27; `src/ui/tutorial-board.ts`, the steps in `src/ui/tutorial-steps.ts`): the board of the Training Seed `6x6#a9ee10ef6e7292e61f82a788d08a6a`, always in the same place with the
   words under it. Page 4 tells first what clues are (`before`), in three texts that come one under another, each when the one over it can have been read and a second more (owner, 2026-12-27: one page in place of three). With the first, the numbers of all the clues glow gold with a slight halo and flash slowly; never a spot or ring behind a clue, which looks as if clues get circled later (owner, 2026-12-27). With the second, only the 9 glows, and all but its area is gray and out of focus. A press meanwhile brings the next text, and marks nothing.
-  All of them are `LESSONS`: the 9, the 0, the corner 4, the last 6 on the edge, then the other 6. The cat does all of the area in one touch and one unbroken slide, around the outside and into the middle last (owner, 2026-12-27; `wayOver`, `planPathPaw`); it goes back to how it was, and the
-  player does it; only the tiles of the area answer, and any way of getting them right counts. A later page has the earlier areas done on its board. The last page has no
-  Next yet: wait for the owner's words on what follows (the 7, the 5s, the 8, the 3 and the other 4s are still open). The parts that the tile pages and the board pages
+  All of them are `LESSONS`: the 9, the 0, the corner 4, the last 6 on the edge, then the other 6, in the owner's words; from there `nextStep` works out what the game's hint would show, up to the last tile. The cat does all of the area in one touch and one unbroken slide, around the outside and into the middle last (owner, 2026-12-27; `strokesOf`, `planPathPaw`); it goes back to how it was, and the
+  player does it; only the tiles of the area answer, and any way of getting them right counts. A later page has the earlier areas done on its board. The last lesson
+  ends with a win animation of the game (`playTutorialWin`: the player's own choice of win, over the dialog; a press ends it), and a second later page 17 comes.
+  Page 17 (owner, 2026-12-27; `src/ui/tutorial-end.ts`): another tutorial puzzle, the tour, a puzzle, size and difficulty, About, Credits. The last two open over the tutorial.
+  **Another tutorial puzzle** (owner, 2026-12-27; `PRACTICE`): one of the other nine boards of `src/ui/tutorial-seeds.ts`, each once before one comes again. All tiles answer. The cat shows
+  the next step only when nothing was marked for three seconds, always worked out from the board as it is, and a wrong mark is put right first. After the win it goes back to page 17. The parts that the tile pages and the board pages
   share are in `src/ui/tutorial-kit.ts`.
   **The player need not wait for the cat** (owner, 2026-12-27): a press anywhere on the page while the words or the cat are at it sends them away at once and is the player's
   own first press already (`skip`). Only the half of a page that is done already may be played with without that. **Pages go on by themselves** one second after they are done;
-  page 1 has its button, and page 8 is the last. On the board pages the cat waits until there was time to read the text (`readingTime`, 180 words a minute). A page begins anew each time it opens, also after Previous.
+  pages 1 and 17 have buttons of their own. On the board pages the cat waits until there was time to read the text (`readingTime`, 180 words a minute). A page begins anew each time it opens, also after Previous.
   **The back button of a phone is Previous** (owner, 2026-12-27) and leaves the tutorial only from page 1. One `CloseWatcher` does it, a new one after each step back, because pages come without a press and a browser would close several at once; only a browser without one
   (Safari, Firefox) gets an entry in its history for each page. **Exit game exits at once** (owner, 2026-12-27; no page in between), and Android closes the window of an
   installed game only while its history has one entry: never push entries there. A browser's tab that may not be closed goes to an empty page; on an iPhone's Home Screen

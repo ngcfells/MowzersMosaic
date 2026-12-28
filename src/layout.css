@@ -792,6 +792,19 @@ main {
   display: none;
 }
 
+/* A win in the tutorial plays over its dialog, as a popover without the looks of one. */
+.celebration-layer.is-over-dialog {
+  width: auto;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
 /* ---- Animation tour (src/ui/animation-tour.ts): the number over the name ---- */
 .celebration-layer.is-preview,
 .celebration-layer.is-loose {

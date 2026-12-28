@@ -120,15 +120,15 @@ import { boardGameFits } from './board-games';
 import { type SceneKind, isSceneKind, planScene } from './scene-list';
 import { byId } from './dom';
 import { Tour } from './tour';
-import { Tutorial } from './tutorial';
+import { Tutorial, type WayOn } from './tutorial';
 import { BoardZoom } from './board-zoom';
 import { ThemeEditor } from './theme-editor';
 import { rememberBottomRoom } from './bottom-room';
 import { TOUR_PICTURE, createAnimationTour, type AnimationTour, type TourStop, type TourWait } from './animation-tour';
 import { DeveloperView } from './developer-view';
 import { planCatParade, playCatParade } from './cat-parade';
-import { playWinEffect, type CelebrationContext } from './celebrations';
-import { DAY_WIN, OPENING_MS, finaleAfter, playBoardWave, setDayShow, showOf } from './win-show';
+import { playWinEffect, type CelebrationContext, type PlayableWinEffect } from './celebrations';
+import { DAY_WIN, FINALE_MS, OPENING_MS, finaleAfter, playBoardWave, setDayShow, showOf } from './win-show';
 import { catHeadSvg } from './pets';
 import { boardBefore, catSteps, paceFor, playCat, playerSteps } from './cat-play';
 import { catRoom, readCatPin } from './sheet-cat';
@@ -317,6 +317,8 @@ const COMPUTER_SCREEN = '(hover: hover) and (pointer: fine)';
 const BOARD_TAP_SUPPRESS_MS = 450;
 // A quick fix or undo of a wrong mark does not count as a mistake in the run's stats.
 const QUICK_CORRECTION_MS = 3000;
+/** No win in the tutorial holds up its next page for longer. */
+const TUTORIAL_WIN_MOST_MS = 14_000;
 /** Hints are unlimited. In a timed game each one adds this much to the time. */
 const HELP_PENALTY_MS = 60_000;
 const SEED_EXAMPLES = 'A seed looks like 10x16#3a7f5c1d9b2e4f60a8c6d2e4f0b1c3, daily#2026-12-24 or cats#5.';
@@ -1030,6 +1032,8 @@ export class MosaicApp {
       cat: () => this.helper,
       still: () => this.reducedMotion(),
       sound: (state) => this.playCellSound(state),
+      win: (cells, width, from, done) => this.playTutorialWin(cells, width, from, done),
+      goOn: (way) => this.goOnFromTutorial(way),
     });
     // The tour starts from its own button in How to play.
     new Tour({
@@ -1379,8 +1383,7 @@ export class MosaicApp {
     this.settingsDialog.addEventListener('close', () => this.developerView.closeQuestion());
     this.aboutButton.addEventListener('click', () => {
       if (!this.developerView.isOn()) {
-        this.showGreeting(this.aboutDialog);
-        this.openDialog(this.aboutDialog, '#about-title');
+        this.openAbout();
         return;
       }
       tour ??= createAnimationTour(document.querySelector<HTMLElement>('.brand-copy')!, {
@@ -2626,6 +2629,25 @@ export class MosaicApp {
   /** "Happy Holidays!" in About and Credits shows only in the holiday season; the date is read at each opening. */
   private showGreeting(dialog: HTMLDialogElement): void {
     dialog.querySelector<HTMLElement>('.about-greeting')!.hidden = !isHolidaySeason(new Date());
+  }
+
+  private openAbout(): void {
+    this.showGreeting(this.aboutDialog);
+    this.openDialog(this.aboutDialog, '#about-title');
+  }
+
+  /** The last page of the tutorial (tutorial-end.ts). About and Credits come over it; the others leave it, and How to play under it. */
+  private goOnFromTutorial(way: WayOn): void {
+    if (way === 'about') this.openAbout();
+    else if (way === 'credits') this.openCredits();
+    else {
+      byId<HTMLDialogElement>('tutorial-dialog').close();
+      this.helpDialog.close();
+      if (way === 'tour') byId('tour-button').click();
+      else if (way === 'choose') this.openDifficulty();
+      // The board in play is there. One that is solved already is no start.
+      else if (this.game?.isComplete()) byId('new-puzzle-button').click();
+    }
   }
 
   private openCredits(): void {
@@ -6282,21 +6304,59 @@ export class MosaicApp {
     }
     const layer = document.createElement('div');
     layer.className = 'celebration-layer is-preview';
-    layer.setAttribute('aria-hidden', 'true');
     placeUnderBar(layer);
-    document.body.append(layer);
     this.previewLayer = layer;
-    const variant = this.variants.win(stop.kind);
-    layer.dataset.effect = stop.kind;
+    this.playWinOn(layer, stop.kind, this.cellElements, this.game.puzzle.width, this.activeIndex);
+    this.previewTimer = window.setTimeout(() => this.clearPreview(), 16_500);
+    return null;
+  }
+
+  /** A win without a win sheet: the wave over the board, and then the effect on a layer of its own. */
+  private playWinOn(layer: HTMLElement, kind: PlayableWinEffect, cells: readonly HTMLElement[], width: number, from: number): void {
+    layer.setAttribute('aria-hidden', 'true');
+    document.body.append(layer);
+    const variant = this.variants.win(kind);
+    layer.dataset.effect = kind;
     layer.dataset.variant = variant;
-    playBoardWave(this.cellElements, this.game.puzzle.width, this.activeIndex, showOf(stop.kind, variant));
-    const { kind } = stop;
+    playBoardWave(cells, width, from, showOf(kind, variant));
     window.setTimeout(() => {
       if (!layer.isConnected) return;
       playWinEffect(kind, variant, { layer, audio: this.audio, puzzle: TOUR_PICTURE, sheetOpen: () => true });
     }, OPENING_MS);
-    this.previewTimer = window.setTimeout(() => this.clearPreview(), 16_500);
-    return null;
+  }
+
+  /** The player's own win effect for a board of the tutorial. It is over when nothing on it moves any more. */
+  private playTutorialWin(cells: readonly HTMLElement[], width: number, from: number, done: () => void): () => void {
+    const layer = document.createElement('div');
+    let timer = 0;
+    let over = false;
+    const end = () => {
+      if (over) return;
+      over = true;
+      window.clearTimeout(timer);
+      layer.remove();
+      done();
+    };
+    this.audio.playWin();
+    const kind = chooseWinEffect(this.playing, Math.random, isHolidayReady);
+    if (this.reducedMotion() || kind === 'none') {
+      timer = window.setTimeout(end, 1000);
+      return end;
+    }
+    layer.className = 'celebration-layer is-over-dialog';
+    // Over the dialog of the tutorial, and not in it: an effect in a dialog plays above its top edge, as on the win sheet.
+    layer.popover = 'manual';
+    this.playWinOn(layer, kind, cells, width, from);
+    layer.showPopover?.();
+    const began = performance.now();
+    const look = () => {
+      const lasted = performance.now() - began;
+      const moves = layer.getAnimations({ subtree: true }).some(({ playState, effect }) => playState === 'running' && Number.isFinite(Number(effect?.getComputedTiming().endTime)));
+      if (lasted > TUTORIAL_WIN_MOST_MS || (lasted > OPENING_MS + FINALE_MS && !moves)) end();
+      else timer = window.setTimeout(look, 250);
+    };
+    look();
+    return end;
   }
 
   private clearPreview(): void {

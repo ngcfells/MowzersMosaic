@@ -4672,6 +4672,25 @@ dialog.tutorial-dialog {
   }
 }
 
+/* The last page: what to do next. */
+.tutorial-page.is-ways .tutorial-ways-title {
+  margin: 0 0 18px;
+  font-size: 1.3rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.tutorial-page.is-ways .tutorial-ways {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 24rem);
+  margin: 0 auto;
+}
+
+.tutorial-page.is-ways .tutorial-ways .button {
+  width: 100%;
+}
+
 /* Next, while the page still waits for the player: as plain as the others. Then it takes its color, with a little jump. */
 .tutorial-actions .button.is-waiting {
   border-color: var(--line-strong);

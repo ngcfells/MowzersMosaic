@@ -1,37 +1,93 @@
 import { expect, test } from 'vitest';
 import { replayPremiumBoard } from '../src/game/premium';
-import { LESSONS, TRAINING_BOARD, areaOf, boardAfter, wayOver } from '../src/ui/tutorial-board';
+import type { CellState } from '../src/game/state';
+import { LESSON_BOARD, TRAINING_BOARDS } from '../src/ui/tutorial-seeds';
+import { HEIGHT, LESSONS, WIDTH, areaOf, boardAfter, gameOf, isHold, nextStep, rightState, strokesOf, type Step } from '../src/ui/tutorial-steps';
 
-test('the board of the tutorial is the one its seed makes', () => {
-  const { puzzle } = replayPremiumBoard(TRAINING_BOARD.seed);
-  expect([puzzle.width, puzzle.height]).toEqual([TRAINING_BOARD.width, TRAINING_BOARD.height]);
-  expect(TRAINING_BOARD.clues.join('')).toBe(puzzle.clues.map((clue) => (clue < 0 ? '.' : clue)).join(''));
-});
+const flat = (text: string) => text.replaceAll(' ', '');
+const beside = (one: number, other: number) => Math.abs((one % WIDTH) - (other % WIDTH)) + Math.abs(Math.floor(one / WIDTH) - Math.floor(other / WIDTH)) === 1;
 
-test('each lesson of the tutorial fills or clears all of the area of its clue, as the solution has it', () => {
-  const { puzzle } = replayPremiumBoard(TRAINING_BOARD.seed);
-  expect(LESSONS.map(({ clue }) => puzzle.clues[clue])).toEqual([9, 0, 4, 6, 6]);
-  for (const { clue, state } of LESSONS) {
-    const { squares, across } = areaOf(clue);
-    expect(squares.length % across).toBe(0);
-    expect(puzzle.clues[clue]).toBe(state === 1 ? squares.length : 0);
-    for (const square of squares) expect(puzzle.solution[square]).toBe(state === 1 ? 1 : 0);
+/** The paw does all of the step, from a square to one beside it, and touches nothing that must stay as it is. */
+function expectGoodStrokes(step: Step, states: readonly CellState[]): void {
+  const strokes = strokesOf(step, states);
+  for (const stroke of strokes) {
+    for (const [place, square] of stroke.entries()) {
+      expect(step.cells.includes(square) || states[square] === step.state).toBe(true);
+      if (place) expect(beside(square, stroke[place - 1]!)).toBe(true);
+    }
   }
-  // What the words of the two sixes say is there already.
-  const filled = (lesson: number) => areaOf(LESSONS[lesson]!.clue).squares.filter((square) => boardAfter(lesson)[square] === 1).length;
-  expect([filled(3), filled(4)]).toEqual([1, 5]);
+  expect(step.cells.every((square) => strokes.flat().includes(square))).toBe(true);
+}
+
+test('the boards of the tutorial are the ones their seeds make', () => {
+  expect(new Set(TRAINING_BOARDS.map(({ seed }) => seed)).size).toBe(10);
+  for (const { seed, clues, solution } of TRAINING_BOARDS) {
+    const { puzzle } = replayPremiumBoard(seed);
+    expect([puzzle.width, puzzle.height]).toEqual([WIDTH, HEIGHT]);
+    expect(flat(clues)).toBe(puzzle.clues.map((clue) => (clue < 0 ? '.' : clue)).join(''));
+    expect(flat(solution)).toBe([...puzzle.solution].map((square) => (square === 1 ? '#' : '-')).join(''));
+  }
 });
 
-test('the paw goes over what is left of an area in one motion, from a tile to one beside it, and the middle comes last', () => {
-  expect(wayOver(9, 3, () => false)).toEqual([0, 1, 2, 5, 8, 7, 6, 3, 4]);
-  for (const [nr, { clue, state }] of LESSONS.entries()) {
-    const { squares, across } = areaOf(clue);
+test('the lessons solve all of their board, first as the owner has it and then as the hint does', () => {
+  const game = gameOf(LESSON_BOARD);
+  expect(LESSONS.map(({ clue }) => game.puzzle.clues[clue])).toEqual([9, 0, 4, 6, 6, 8, 3, 4, 7, 5, 4, 5, 4]);
+  for (const [nr, step] of LESSONS.entries()) {
     const before = boardAfter(nr);
-    const way = wayOver(squares.length, across, (index) => before[squares[index]!] === state);
-    expect([...way].sort((one, other) => one - other)).toEqual(squares.map((_, index) => index).filter((index) => before[squares[index]!] !== state));
-    for (const [place, index] of way.slice(1).entries()) {
-      const from = way[place]!;
-      expect(Math.abs((index % across) - (from % across)) + Math.abs(Math.floor(index / across) - Math.floor(from / across))).toBe(1);
+    expect(step.cells.length).toBeGreaterThan(0);
+    for (const square of step.cells) {
+      expect(before[square]).toBe(0);
+      expect(step.state).toBe(rightState(game, square));
+    }
+    // After it all of the area is done: that is what the page waits for.
+    expect(areaOf(step.clue).squares.every((square) => boardAfter(nr + 1)[square] === rightState(game, square))).toBe(true);
+    expectGoodStrokes(step, before);
+  }
+  expect(boardAfter(LESSONS.length).every((state, square) => state === rightState(game, square))).toBe(true);
+});
+
+test('over the nine the paw goes around the outside in one motion, and the middle comes last', () => {
+  const { squares } = areaOf(LESSONS[0]!.clue);
+  expect(strokesOf(LESSONS[0]!, boardAfter(0))).toEqual([[0, 1, 2, 5, 8, 7, 6, 3, 4].map((place) => squares[place]!)]);
+});
+
+test('every board can be solved with the steps alone, and from wherever the player has gone', () => {
+  for (const board of TRAINING_BOARDS) {
+    // As the cat does it, and with marks of the player's own in between.
+    for (const own of [0, 1, 3]) {
+      const game = gameOf(board);
+      let steps = 0;
+      for (let step = nextStep(game); step; step = nextStep(game)) {
+        expect(step.lines.length).toBeGreaterThan(0);
+        expectGoodStrokes(step, game.cells);
+        for (const square of step.cells) {
+          expect(step.state).toBe(rightState(game, square));
+          game.setCell(square, step.state);
+        }
+        for (let extra = 0; extra < own; extra += 1) {
+          const square = (steps * 7 + extra * 11) % (WIDTH * HEIGHT);
+          game.setCell(square, rightState(game, square));
+        }
+        steps += 1;
+        expect(steps).toBeLessThan(40);
+      }
+      expect(game.cells.every((state, square) => state === rightState(game, square))).toBe(true);
+    }
+  }
+});
+
+test('a wrong mark is put right before anything else', () => {
+  for (const board of TRAINING_BOARDS) {
+    for (let square = 0; square < WIDTH * HEIGHT; square += 1) {
+      const game = gameOf(board);
+      const right = rightState(game, square);
+      game.setCell(square, right === 1 ? 2 : 1);
+      const step = nextStep(game)!;
+      expect(step).toMatchObject({ correction: true, cells: [square], state: right });
+      // In the game a hold on a clear tile fills it, and a touch on a filled one clears it.
+      expect(isHold(step)).toBe(right === 1);
+      expect(areaOf(step.clue).squares).toContain(square);
+      expect(strokesOf(step, game.cells)).toEqual([[square]]);
     }
   }
 });

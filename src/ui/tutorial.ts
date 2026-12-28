@@ -5,9 +5,13 @@
 import type { CellState } from '../game/state';
 import { byId } from './dom';
 import type { HelperCat } from './helper-cat';
-import { BOARD_PAGES } from './tutorial-board';
+import { BOARD_PAGES, PRACTICE } from './tutorial-board';
+import { NEXT_WAYS } from './tutorial-end';
 import { tilePage } from './tutorial-tiles';
 import { WELCOME } from './tutorial-welcome';
+
+/** Where the last page leads: out of the tutorial, or to a page over it. */
+export type WayOn = 'tour' | 'puzzle' | 'choose' | 'about' | 'credits';
 
 /** What the pages need from the game. */
 export interface TutorialGame {
@@ -18,6 +22,12 @@ export interface TutorialGame {
   still(): boolean;
   /** The sound of a square that takes this state. */
   sound(state: CellState): void;
+  /**
+   * The game's win animation over the whole screen, for a board that was just solved with the square `from`. `done` comes once, when it is
+   * over. What it gives back ends it at once.
+   */
+  win(cells: readonly HTMLElement[], width: number, from: number, done: () => void): () => void;
+  goOn(way: WayOn): void;
 }
 
 export interface TutorialPage {
@@ -26,6 +36,10 @@ export interface TutorialPage {
   task?: true;
   /** The page has a button of its own, and none at the bottom. `done` goes on to the next page. */
   ownButton?: true;
+  /** In place of "Page 3 of 9": it is not one of the pages that follow each other. */
+  title?: string;
+  /** When it is done it goes back to the page before. */
+  goesBack?: true;
   /** The page's animation, if it has one. `done`: the player has done what the page asks. */
   play?(sheet: HTMLElement, game: TutorialGame, done: () => void): PlayingPage;
 }
@@ -68,7 +82,8 @@ const SLIDES = tilePage(5, [
 const NEXT_PAGE_AFTER = 1000;
 
 /** null: a page that has nothing on it yet. Add a page with one more entry. */
-const PAGES: readonly (TutorialPage | null)[] = [WELCOME, TOUCHES, SLIDES, ...BOARD_PAGES];
+const PAGES: readonly (TutorialPage | null)[] = [WELCOME, TOUCHES, SLIDES, ...BOARD_PAGES, NEXT_WAYS, PRACTICE];
+const COUNTED = PAGES.filter((page) => !page?.title).length;
 
 /** What an entry of the browser's history says when it is a page of the tutorial. */
 interface PageEntry {
@@ -213,7 +228,7 @@ export class Tutorial {
     if (page === undefined) return;
     this.clear();
     this.index = index;
-    this.step.textContent = `Page ${index + 1} of ${PAGES.length}`;
+    this.step.textContent = page?.title ?? `Page ${index + 1} of ${COUNTED}`;
     // The focus was on a button that goes: at the bottom, or on the page before.
     const moveFocus = document.activeElement === document.body || this.actions.contains(document.activeElement);
     this.actions.hidden = Boolean(page?.ownButton);
@@ -231,7 +246,7 @@ export class Tutorial {
         return;
       }
       clearTimeout(this.advance);
-      this.advance = window.setTimeout(() => this.goTo(index + 1), NEXT_PAGE_AFTER);
+      this.advance = window.setTimeout(() => (page.goesBack ? this.back() : this.goTo(index + 1)), NEXT_PAGE_AFTER);
       if (!this.next.classList.contains('is-waiting')) return;
       this.next.classList.remove('is-waiting');
       this.next.classList.add('is-done');
