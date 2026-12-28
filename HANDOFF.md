@@ -18,7 +18,7 @@ Done today:
   "should be" in the texts on what a clue tells, quotes around “unknown” on page 2.
 - What clues are and the lesson of the 9 are one page now (page 4): its texts come one under another.
 - Pages 9 to 16 solve the rest of the board as the hint would, with a win animation at the end; page 17 asks what to do next; "Play another tutorial puzzle" gives one of the other
-  Training Seeds, with the cat's help after three seconds. The tutorial has 17 pages.
+  Training Seeds, with the cat's help after five seconds. The tutorial has 17 pages.
 - Page 4: only the numbers glow gold and flash, with a slight halo; the one clue in focus on the later pages has the same glow, steady. No spot or ring behind a clue.
 - Pages 4 to 7: the cat does an area in one touch and one unbroken slide, around the outside and into the middle last (`strokesOf`, `planPathPaw`). The player may do it in any way that
   ends right (`any mix of touches, slides and corrections` in `welcome.spec.ts`). Page 8 has one tile left: one touch.
@@ -34,7 +34,9 @@ Done today:
 **Background, when nothing above is open:**
 - Clean up after the review: unused `drawnBoxes`, `swayTop`, `kinaraSounds`, CSS `.krathong-petal` and `.sea-ghost`, sea-art helpers and sprites that nothing uses, drawings that are
   there twice, `share()`, and the timer at the end of the shuffle. Look for uses of each before it goes.
-- Try whether the image model on this machine paints sea characters as well as Fable does, when the graphics card is free.
+- The image model on this machine paints sea characters well enough, from a rough sketch or an earlier picture as its reference and one or two at a time (the card gets hot). The owner
+  has approved a puffer, a turtle, a seahorse and a hermit crab in the style of the crab family. The hermit crab has no shell on purpose, for its scenes give it one, and a face of its own:
+  like the grumpy crab's is fine, the same is not. The pictures wait in `shots/sea-new/` (this machine only). None is in the game yet; an octopus and a catfish wait for a yes.
 
 **On hold:** the computer tutorial (local branch `computer-tutorial`, not pushed) until the mobile one is finished; it is then made from the mobile one.
 
@@ -516,7 +518,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   ends with a win animation of the game (`playTutorialWin`: the player's own choice of win, over the dialog; a press ends it), and a second later page 17 comes.
   Page 17 (owner, 2026-12-27; `src/ui/tutorial-end.ts`): another tutorial puzzle, the tour, a puzzle, size and difficulty, About, Credits. The last two open over the tutorial.
   **Another tutorial puzzle** (owner, 2026-12-27; `PRACTICE`): one of the other nine boards of `src/ui/tutorial-seeds.ts`, each once before one comes again. All tiles answer. The cat shows
-  the next step only when nothing was marked for three seconds, always worked out from the board as it is, and a wrong mark is put right first. After the win it goes back to page 17. The parts that the tile pages and the board pages
+  the next step only when nothing was marked for five seconds after "Do you see the next move?", always worked out from the board as it is, and a wrong mark is put right first. After the win it goes back to page 17. The parts that the tile pages and the board pages
   share are in `src/ui/tutorial-kit.ts`.
   **The player need not wait for the cat** (owner, 2026-12-27): a press anywhere on the page while the words or the cat are at it sends them away at once and is the player's
   own first press already (`skip`). Only the half of a page that is done already may be played with without that. **Pages go on by themselves** one second after they are done;

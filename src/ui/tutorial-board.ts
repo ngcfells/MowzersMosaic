@@ -13,8 +13,8 @@ import { HEIGHT, LESSONS, WIDTH, areaOf, boardAfter, firstWrong, gameOf, isHold,
 
 /** From when one text can have been read to the next one, under it. */
 const NEXT_TEXT_AFTER = 1000;
-/** The player may go on alone for so long before the cat shows the next step (owner, 2026-12-27). */
-const HELP_AFTER = 3000;
+/** From "Do you see the next move?" to the cat, when nothing is marked (owner, 2026-12-27). */
+const HELP_AFTER = 5000;
 /** Between two strokes of the paw in one step. */
 const NEXT_STROKE_AFTER = 250;
 

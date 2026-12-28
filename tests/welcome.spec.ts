@@ -853,7 +853,7 @@ test('the last page of the tutorial leads to the tour, a puzzle, the sizes, Abou
   await expect(page.locator('#board .cell').first()).toBeVisible({ timeout: 30_000 });
 });
 
-test('in another tutorial puzzle the cat waits three seconds and helps from where the player is', { tag: ['@phone', '@realtime'] }, async ({ page }) => {
+test('in another tutorial puzzle the cat waits five seconds and helps from where the player is', { tag: ['@phone', '@realtime'] }, async ({ page }) => {
   test.slow();
   const tutorial = await tutorialPage(page, 17);
   await tutorial.getByRole('button', { name: 'Play another tutorial puzzle' }).click();
@@ -868,9 +868,9 @@ test('in another tutorial puzzle the cat waits three seconds and helps from wher
     game.setCell(square, state);
   };
   const [lines, turn, clue] = [tutorial.locator('.tutorial-lines'), tutorial.locator('.tutorial-turn'), tutorial.locator('.is-the-clue')];
-  // Nothing is marked: after three seconds the cat shows the first step.
+  // Nothing is marked: after five seconds the cat shows the first step.
   await expect(clue).toHaveAttribute('data-square', String(nextStep(game)!.clue), { timeout: 10_000 });
-  expect(Date.now() - began).toBeGreaterThan(2500);
+  expect(Date.now() - began).toBeGreaterThan(4500);
   await expect(lines).toHaveText(nextStep(game)!.lines[0]!);
   await page.waitForFunction(() => document.querySelector('#tutorial-dialog .hint-paw'), undefined, { timeout: 20_000 });
   await lines.click();
