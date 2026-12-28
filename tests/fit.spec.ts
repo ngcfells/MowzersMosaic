@@ -259,6 +259,11 @@ for (const viewport of VIEWPORTS) {
         // A hint, then a mark, then Restart's question.
         if (await page.locator('#hint-button').isVisible()) {
           await page.locator('#hint-button').click();
+          // The buttons of a simple hint, and the words behind More.
+          if (await page.locator('#hint-bar').isVisible()) {
+            await expectFits(page, 'hint buttons');
+            await page.locator('#hint-more-button').click();
+          }
           await expect(page.locator('#hint-panel')).toBeVisible();
           await expectFits(page, 'hint panel');
           await page.locator('#hint-show-button').click();

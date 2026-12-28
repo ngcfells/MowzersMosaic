@@ -437,10 +437,123 @@ test.describe('the daily follows the player’s own midnight', () => {
   });
 });
 
-test('a hint explains a step and marks it, as often as you like', async ({ page }) => {
-  await openGame(page);
+/** Opens the words of a hint: behind More when one clue settles it, at once when clues are compared. */
+async function openHintWords(page: Page): Promise<void> {
   await page.locator('#hint-button').click();
+  const more = page.locator('#hint-more-button');
+  if (await more.isVisible()) await more.click();
   await expect(page.locator('#hint-panel')).toBeVisible();
+}
+
+/** Presses Hint, and Close when the cat has marked the tiles. */
+async function takeHint(page: Page): Promise<void> {
+  await page.locator('#hint-button').click();
+  const show = page.locator('#hint-show-button');
+  if (await show.isVisible()) {
+    await show.click();
+    return;
+  }
+  await expect(page.locator('#undo-button')).toBeEnabled();
+  await expect(page.locator('.hint-paw, .cell.paw-waits').first()).toBeAttached();
+  await page.locator('#hint-done-button').click();
+}
+
+const markedTiles = (page: Page) => page.locator('#board > .board-row').locator('.cell.is-filled, .cell.is-clear');
+
+test('a simple hint is shown on the board as in the tutorial, and nothing moves', { tag: '@phone' }, async ({ page }) => {
+  await openGame(page);
+  const places = () => page.evaluate(() => ['#board', '.toolbar', '#new-puzzle-button', '#undo-button'].map((id) => {
+    const { left, top, width, height } = document.querySelector(id)!.getBoundingClientRect();
+    return [left, top, width, height].map(Math.round);
+  }));
+  const before = await places();
+  const [hint, bar, fade, marked] = [page.locator('#hint-button'), page.locator('#hint-bar'), page.locator('#board .is-faded'), markedTiles(page)];
+  await hint.click();
+  await expect(bar.getByRole('button')).toHaveText(['Show me again', 'More', 'Close']);
+  await expect(page.locator('#hint-panel')).toBeHidden();
+  await expect(page.locator('#game-timer')).toBeHidden();
+  expect(await places()).toEqual(before);
+  // One clue glows, and all but its area is under the fade.
+  const lit = page.locator('.cell.hint-lit');
+  await expect(lit).toHaveCount(1);
+  await expect(lit.locator('.cell-clue')).toHaveCSS('color', 'rgb(255, 227, 110)');
+  const clear = await page.locator('#board > .board-row .cell:not(.is-faded)').evaluateAll((cells) => cells.map((cell) => Number((cell as HTMLElement).dataset.index)));
+  await expect(page.locator('.hint-fade')).toHaveCSS('filter', /grayscale\(1\) blur/);
+  const { width } = await readPuzzle(page);
+  const clue = Number(await lit.getAttribute('data-index'));
+  const height = (await page.locator('#board > .board-row .cell').count()) / width;
+  const area = Array.from({ length: width * height }, (_, index) => index).filter((index) => Math.abs((index % width) - (clue % width)) <= 1 && Math.abs(Math.floor(index / width) - Math.floor(clue / width)) <= 1);
+  expect(clear).toEqual(area);
+
+  // The cat marks them, and what it did stays in view.
+  await expect(page.locator('.hint-paw')).toHaveCount(1);
+  await expect(page.locator('.hint-paw, .cell.paw-waits')).toHaveCount(0, { timeout: 20_000 });
+  const count = await marked.count();
+  expect(count).toBeGreaterThan(0);
+  await expect(bar).toBeVisible();
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
+
+  // Again: the tiles wait for the paw once more. A press in the area ends the cat, and marks nothing.
+  await page.locator('#hint-again-button').click();
+  await expect(page.locator('.cell.paw-waits')).toHaveCount(count);
+  await lit.click();
+  await expect(page.locator('.hint-paw, .cell.paw-waits')).toHaveCount(0);
+  await expect(bar).toBeVisible();
+  await expect(marked).toHaveCount(count);
+
+  // More: the words, with the tiles unknown as the words say. Close puts the marks back, and still as one Undo.
+  await page.locator('#hint-more-button').click();
+  await expect(bar).toBeHidden();
+  await expect(page.locator('#hint-panel')).toBeVisible();
+  await expect(page.locator('.cell.hint-target')).toHaveCount(count);
+  await expect(marked).toHaveCount(0);
+  await expect(fade.first()).toBeAttached();
+  await page.locator('#hint-close-button').click();
+  await expect(marked).toHaveCount(count);
+  await expect(fade).toHaveCount(0);
+  expect(await places()).toEqual(before);
+  await page.locator('#undo-button').click();
+  await expect(marked).toHaveCount(0);
+  await expect(page.locator('#undo-button')).toBeDisabled();
+});
+
+test('a simple hint ends with a press outside the area, Escape or any other button', { tag: '@phone' }, async ({ page }) => {
+  await openGame(page);
+  const [hint, bar, marked] = [page.locator('#hint-button'), page.locator('#hint-bar'), markedTiles(page)];
+  // On a faded tile: that tile is not marked.
+  await hint.click();
+  await expect(page.locator('.hint-paw')).toHaveCount(1);
+  const count = await marked.count();
+  await page.locator('#board .is-faded').last().click();
+  await expect(bar).toBeHidden();
+  await expect(page.locator('.hint-fade, .is-faded, .hint-lit, .hint-paw, .paw-waits')).toHaveCount(0);
+  await expect(marked).toHaveCount(count);
+  await expect(hint).toBeVisible();
+  // Undo does what it says, too: it takes back all of the hint.
+  await hint.click();
+  await expect(page.locator('.hint-paw')).toHaveCount(1);
+  expect(await marked.count()).toBeGreaterThan(count);
+  await page.locator('#undo-button').click();
+  await expect(bar).toBeHidden();
+  await expect(marked).toHaveCount(count);
+  // Before the cat has set off nothing is marked.
+  await hint.click();
+  await page.keyboard.press('Escape');
+  await expect(bar).toBeHidden();
+  await expect(hint).toBeFocused();
+  await page.waitForTimeout(1000);
+  await expect(marked).toHaveCount(count);
+  // Another window opens over the board as it is.
+  await hint.click();
+  await page.locator('#settings-button').click();
+  await expect(bar).toBeHidden();
+  await expect(page.locator('#settings-dialog')).toBeVisible();
+});
+
+test('the words of a hint explain a step and mark it, as often as you like', async ({ page }) => {
+  await openGame(page);
+  await openHintWords(page);
   await expect(page.locator('#hint-title')).not.toHaveText('Hint');
   await expect(page.locator('.cell.hint-clue')).toHaveCount(1);
   // Every square the clue settles is marked, and Show me does them all.
@@ -466,16 +579,13 @@ test('a hint explains a step and marks it, as often as you like', async ({ page 
     await expect(page.locator(`.cell[data-index="${index}"]`)).toHaveClass(/is-unknown/);
   }
 
-  for (let used = 0; used < 6; used += 1) {
-    await page.locator('#hint-button').click();
-    await page.locator('#hint-show-button').click();
-  }
+  for (let used = 0; used < 6; used += 1) await takeHint(page);
   await expect(page.locator('#hint-button')).toBeEnabled();
 });
 
 test('Show me: the paw taps the clues, and each square changes as it comes down on it', { tag: ['@phone', '@realtime'] }, async ({ page }) => {
   await openGame(page);
-  await page.locator('#hint-button').click();
+  await openHintWords(page);
   const indexes = await page.locator('.cell.hint-target').evaluateAll((cells) => cells.map((cell) => Number((cell as HTMLElement).dataset.index)));
   const clue = await page.locator('.cell.hint-clue').first().getAttribute('data-index');
   // Its number is bigger than the others, whatever the theme makes of the border.
@@ -507,7 +617,7 @@ test('Show me: the paw taps the clues, and each square changes as it comes down 
   expect(log.filter((line) => line.startsWith('paw-tapped')).map((line) => Number(line.split(' ')[1])).sort((a, b) => a - b)).toEqual([...indexes].sort((a, b) => a - b));
 
   // A press ends it at once, with every mark in view.
-  await page.locator('#hint-button').click();
+  await openHintWords(page);
   await page.locator('#hint-show-button').click();
   await expect(page.locator('.cell.paw-waits').first()).toBeAttached();
   await page.keyboard.press('Shift');
@@ -544,8 +654,9 @@ test('a hint that finishes the board shows all of it before the win', { tag: ['@
   let last = false;
   for (let tries = 0; tries < 9 && !last; tries += 1) {
     await expect(page.locator('.hint-paw')).toHaveCount(0, { timeout: 15_000 });
+    if (tries > 0) await page.locator('#hint-done-button').click();
     await page.locator('#hint-button').click();
-    await page.locator('#hint-show-button').click();
+    await expect(page.locator('.hint-paw')).toHaveCount(1);
     last = await complete();
   }
   expect(last).toBe(true);
@@ -572,8 +683,7 @@ test('in a timed game each new hint adds a minute, through a reload and into the
 
   await openGame(page);
   // A hint taken before high scores are on still counts once a time is kept.
-  await page.locator('#hint-button').click();
-  await page.locator('#hint-show-button').click();
+  await takeHint(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
   await page.locator('#high-scores-toggle').check();
@@ -584,7 +694,7 @@ test('in a timed game each new hint adds a minute, through a reload and into the
   expect(start).toBeGreaterThanOrEqual(60);
   expect(start).toBeLessThan(120);
 
-  await page.locator('#hint-button').click();
+  await openHintWords(page);
   await expect(page.locator('#hint-left')).toContainText('adds 1 minute');
   expect(await hintsUsed()).toBe(2);
   expect(await seconds()).toBeGreaterThanOrEqual(120);
@@ -593,7 +703,7 @@ test('in a timed game each new hint adds a minute, through a reload and into the
   // Pressing Hint again offers a different hint, which is a new hint (owner, 2026-12-21).
   const firstTitle = await page.locator('#hint-title').innerText();
   await page.locator('#hint-close-button').click();
-  await page.locator('#hint-button').click();
+  await openHintWords(page);
   await expect(page.locator('#hint-title')).not.toHaveText(firstTitle);
   expect(await hintsUsed()).toBe(3);
   expect(await seconds()).toBeGreaterThanOrEqual(180);
@@ -699,7 +809,7 @@ test('a hint puts a wrong mark right first, and leads on after that', async ({ p
     await expect(page.locator(`.cell[data-index="${index}"]`)).toHaveAttribute('aria-label', /, clear/);
     await expect(page.locator('.cell.is-mistake')).toHaveCount(0);
   }
-  await hintButton.click();
+  await openHintWords(page);
   await expect(page.locator('#hint-title')).not.toContainText('is wrong');
   await expect(page.locator('.cell.hint-target').first()).toBeVisible();
 });
@@ -765,8 +875,7 @@ test('a hint uses a what-if step when no block alone proves a square', async ({ 
 
 test('a long hint takes no more than half of the room, and scrolls', { tag: ['@phone', '@iphone'] }, async ({ page }) => {
   await openGame(page);
-  await page.locator('#hint-button').click();
-  await expect(page.locator('#hint-panel')).toBeVisible();
+  await openHintWords(page);
   const measure = () =>
     page.evaluate(() => {
       const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
@@ -845,12 +954,12 @@ test('a hint keeps its square above the explanation', async ({ page }) => {
   await expect(page.locator('.cell')).toHaveCount(160, { timeout: 30_000 });
   await expect(page.locator('#generating-overlay')).toBeHidden();
 
-  await page.locator('#hint-button').click();
+  await openHintWords(page);
   await expect(page.locator('#hint-title')).toHaveText('Row 13, column 5 has a clue of 0');
   await expect(page.locator('#hint-text')).toContainText('A clue of 0 means that no tile around the clue is filled');
   // The only hint there is, shown again: the same one, and free.
   await page.locator('#hint-close-button').click();
-  await page.locator('#hint-button').click();
+  await openHintWords(page);
   await expect(page.locator('#hint-title')).toHaveText('Row 13, column 5 has a clue of 0');
   expect(
     await page.evaluate(() => JSON.parse(localStorage.getItem('mosaic-plus-game-v1')!).hintsUsed),

@@ -36,12 +36,19 @@ export const rightState = ({ puzzle }: GameState, square: number): CellState => 
 /** The first square that is marked wrong, or -1. */
 export const firstWrong = (game: GameState): number => game.cells.findIndex((state, square) => state !== CELL_UNKNOWN && state !== rightState(game, square));
 
+/** How many squares a board has across and down; the tutorial's own unless it is said. */
+export interface Grid {
+  width: number;
+  height: number;
+}
+const GRID: Grid = { width: WIDTH, height: HEIGHT };
+
 /** The squares of a clue's area, row by row, and how many are in one row of it. */
-export function areaOf(clue: number): { squares: number[]; across: number } {
-  const [x, y] = [clue % WIDTH, Math.floor(clue / WIDTH)];
-  const columns = [x - 1, x, x + 1].filter((column) => column >= 0 && column < WIDTH);
-  const rows = [y - 1, y, y + 1].filter((row) => row >= 0 && row < HEIGHT);
-  return { squares: rows.flatMap((row) => columns.map((column) => row * WIDTH + column)), across: columns.length };
+export function areaOf(clue: number, { width, height } = GRID): { squares: number[]; across: number } {
+  const [x, y] = [clue % width, Math.floor(clue / width)];
+  const columns = [x - 1, x, x + 1].filter((column) => column >= 0 && column < width);
+  const rows = [y - 1, y, y + 1].filter((row) => row >= 0 && row < height);
+  return { squares: rows.flatMap((row) => columns.map((column) => row * width + column)), across: columns.length };
 }
 
 export interface Step {
@@ -58,11 +65,11 @@ export interface Step {
   ask: string;
 }
 
-const beside = (one: number, other: number): boolean => Math.abs((one % WIDTH) - (other % WIDTH)) + Math.abs(Math.floor(one / WIDTH) - Math.floor(other / WIDTH)) === 1;
+const beside = (one: number, other: number, { width }: Grid): boolean => Math.abs((one % width) - (other % width)) + Math.abs(Math.floor(one / width) - Math.floor(other / width)) === 1;
 
 /** Over all of an area: around the outside like the hand of a clock, and into the middle last (owner, 2026-12-27). */
-function roundOf(clue: number): { outside: number[]; middle: number[] } {
-  const { squares, across } = areaOf(clue);
+function roundOf(clue: number, grid: Grid): { outside: number[]; middle: number[] } {
+  const { squares, across } = areaOf(clue, grid);
   const down = squares.length / across;
   const outside: number[] = [];
   for (let column = 0; column < across; column += 1) outside.push(column);
@@ -73,7 +80,7 @@ function roundOf(clue: number): { outside: number[]; middle: number[] } {
 }
 
 /** The shortest way over all of `todo`, from a square to one beside it, that stays on `free`. */
-function shortestWay(todo: readonly number[], free: ReadonlySet<number>): number[] {
+function shortestWay(todo: readonly number[], free: ReadonlySet<number>, grid: Grid): number[] {
   const all = 2 ** todo.length - 1;
   const bit = (square: number) => (todo.includes(square) ? 2 ** todo.indexOf(square) : 0);
   let ways = todo.map((square) => ({ way: [square], done: bit(square) }));
@@ -82,7 +89,7 @@ function shortestWay(todo: readonly number[], free: ReadonlySet<number>): number
     const found = ways.find(({ done }) => done === all);
     if (found) return found.way;
     ways = ways.flatMap(({ way, done }) =>
-      [...free].filter((square) => beside(square, way.at(-1)!)).flatMap((square) => {
+      [...free].filter((square) => beside(square, way.at(-1)!, grid)).flatMap((square) => {
         const next = { way: [...way, square], done: done | bit(square) };
         const key = `${square} ${next.done}`;
         if (seen.has(key)) return [];
@@ -98,21 +105,21 @@ function shortestWay(todo: readonly number[], free: ReadonlySet<number>): number
  * The strokes of the paw for a step: one touch and one slide wherever that can be (owner, 2026-12-27). It may go over a square that
  * has the state already, never over one that must stay as it is; what cannot be reached that way gets a stroke of its own.
  */
-export function strokesOf(step: Step, states: readonly CellState[]): number[][] {
-  const { outside, middle } = roundOf(step.clue);
+export function strokesOf(step: Pick<Step, 'clue' | 'state' | 'cells'>, states: readonly CellState[], grid = GRID): number[][] {
+  const { outside, middle } = roundOf(step.clue, grid);
   const isTodo = (square: number) => step.cells.includes(square);
   // It begins after a square that is done already, so that nothing on the way is skipped.
   const start = Math.max(0, outside.findIndex((square, place) => isTodo(square) && !isTodo(outside.at(place - 1)!)));
   const round = [...outside.slice(start), ...outside.slice(0, start), ...middle].filter(isTodo);
-  if (round.length === step.cells.length && round.slice(1).every((square, place) => beside(square, round[place]!))) return [round];
+  if (round.length === step.cells.length && round.slice(1).every((square, place) => beside(square, round[place]!, grid))) return [round];
 
-  const free = new Set([...step.cells, ...areaOf(step.clue).squares.filter((square) => states[square] === step.state)]);
+  const free = new Set([...step.cells, ...areaOf(step.clue, grid).squares.filter((square) => states[square] === step.state)]);
   const strokes: number[][] = [];
   let left = [...step.cells];
   while (left.length) {
     const reached = new Set([left[0]!]);
-    for (const from of reached) for (const square of free) if (beside(from, square)) reached.add(square);
-    strokes.push(shortestWay(left.filter((square) => reached.has(square)), reached));
+    for (const from of reached) for (const square of free) if (beside(from, square, grid)) reached.add(square);
+    strokes.push(shortestWay(left.filter((square) => reached.has(square)), reached, grid));
     left = left.filter((square) => !reached.has(square));
   }
   return strokes;

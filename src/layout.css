@@ -392,6 +392,31 @@ main {
   padding: 2px;
 }
 
+/* The buttons of a simple hint lie over Hint, Check, the clue count and the time, which keep their room, so that the board
+   does not move (owner, 2026-12-28; cat-hint.ts). */
+.hint-bar {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.hint-bar[hidden] {
+  display: none;
+}
+
+.hint-bar .button {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.toolbar.has-hint-bar > .help-group,
+.toolbar.has-hint-bar > .play-status {
+  display: none;
+}
+
 /* ---- Bookmark icon between Undo and Redo ---- */
 
 .bookmark-button {
@@ -570,6 +595,17 @@ main {
 
   .toolbar > .play-status {
     grid-area: status;
+  }
+
+  .toolbar > .hint-bar {
+    grid-area: help / help / status / status;
+    z-index: 1;
+  }
+
+  .toolbar.has-hint-bar > .help-group,
+  .toolbar.has-hint-bar > .play-status {
+    display: flex;
+    visibility: hidden;
   }
 
   /* Room for the level name and both lines of the count, always: on a phone the last line was cut off (owner, 2026-12-28). */

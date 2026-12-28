@@ -139,6 +139,14 @@ export class GameState {
     return moves;
   }
 
+  /** Takes the last move back as if it had never been made: nothing to redo, and no trace in the game's own trail. */
+  takeBack(): Move[] {
+    const moves = this.history.pop() ?? [];
+    for (const { index, from } of [...moves].reverse()) this.cells[index] = from;
+    if (moves.length) this.trail.pop();
+    return moves;
+  }
+
   redo(): Move[] | null {
     const moves = this.future.pop();
     if (!moves || moves.length === 0) return null;

@@ -4,7 +4,7 @@
  * all of the board is the player's, and the cat helps with the next step when nothing has been marked for a while.
  */
 import { CELL_UNKNOWN, desiredStateForHold, desiredStateForTap, type CellState, type GameState } from '../game/state';
-import { planHintPaw, planPathPaw, playHintPaw } from './hint-paw';
+import { playStrokes } from './cat-strokes';
 import { sceneScale } from './scenes';
 import type { PlayingPage, TutorialGame, TutorialPage } from './tutorial';
 import { FIRST_LINE_AT, PAW_AGAIN_AT, PAW_HOLDS, STATE_NAMES, TURN_AFTER, Timers, aboveTouch, besideHand, checkMark, comicBurst, jumpTile, listenForStrokes, paintTile, readingTime, tellReader } from './tutorial-kit';
@@ -16,8 +16,6 @@ import { ABOUT_CLUES, HEIGHT, LESSONS, WIDTH, areaOf, boardAfter, firstWrong, ga
 const LAST_TEXT_LONGER = 1000;
 /** From the start of a lesson to its text. */
 const LESSON_LINE_AT = 400;
-/** Between two strokes of the paw in one step. */
-const NEXT_STROKE_AFTER = 250;
 
 const cluesOf = ({ clues }: TrainingBoard): string[] => [...clues.replaceAll(' ', '')];
 
@@ -135,41 +133,37 @@ abstract class BoardPage implements PlayingPage {
     const { after } = this.showing;
     const hold = isHold(step);
     const size = squares[0]!.getBoundingClientRect();
-    const shared = {
+    const { ends } = playStrokes({
+      ways: strokesOf(step, this.game.cells),
+      boxOf: (square) => squares[square]!.getBoundingClientRect(),
+      hold,
+      layer,
+      still: app.still(),
+      after,
       board: { left: 0, top: 0, right: size.width * WIDTH, bottom: size.height * HEIGHT },
       table: this.sheet.parentElement!.getBoundingClientRect(),
       scale: sceneScale(WIDTH),
       coat: app.cat().arm,
-      side: 'right' as const,
-    };
-    let from = 0;
-    for (const way of strokesOf(step, this.game.cells)) {
-      const cells = way.map((square) => squares[square]!.getBoundingClientRect());
-      const slides = cells.length > 1;
-      const plan = slides ? planPathPaw({ ...shared, cells, hold: hold ? PAW_HOLDS : 0 }) : planHintPaw({ ...shared, cells, ...(hold ? { hold: PAW_HOLDS } : { every: 1200 }) });
-      const times = way.map((_, place) => from + (plan?.taps.find(({ cell }) => cell === place)?.at ?? place * 160));
-      const [first, last] = [Math.min(...times), Math.max(...times)];
-      const down = Math.max(from, first - (hold ? PAW_HOLDS * 0.65 : 60));
-      let burst: HTMLElement | undefined;
-      // All from the start of the cat, not one from another: they stay in order on a phone that falters.
-      if (plan && !app.still()) after(from, () => playHintPaw(layer, plan));
-      after(down, () => {
-        burst = comicBurst(marks, hold, slides, aboveTouch(cells[0]!, this.board.getBoundingClientRect()));
-      });
-      if (slides) after(down + PAW_HOLDS, () => burst?.classList.add('is-sliding'));
-      after(last + 750, () => burst?.classList.add('is-gone'));
-      after(last + 1150, () => burst?.remove());
-      for (const [place, square] of way.entries()) {
-        if (!step.cells.includes(square)) continue;
-        after(times[place]!, () => {
-          this.paint(square, step.state);
-          app.sound(step.state);
-          jumpTile(squares[square]!);
+      side: 'right',
+      onStroke: (way, down, last) => {
+        const slides = way.length > 1;
+        const start = squares[way[0]!]!.getBoundingClientRect();
+        let burst: HTMLElement | undefined;
+        after(down, () => {
+          burst = comicBurst(marks, hold, slides, aboveTouch(start, this.board.getBoundingClientRect()));
         });
-      }
-      from += (plan?.duration ?? 1400) + NEXT_STROKE_AFTER;
-    }
-    after(from - NEXT_STROKE_AFTER + TURN_AFTER, then);
+        if (slides) after(down + PAW_HOLDS, () => burst?.classList.add('is-sliding'));
+        after(last + 750, () => burst?.classList.add('is-gone'));
+        after(last + 1150, () => burst?.remove());
+      },
+      onTile: (square) => {
+        if (!step.cells.includes(square)) return;
+        this.paint(square, step.state);
+        app.sound(step.state);
+        jumpTile(squares[square]!);
+      },
+    });
+    after(ends + TURN_AFTER, then);
   }
 
   /** A big green check mark by the area of a clue. */

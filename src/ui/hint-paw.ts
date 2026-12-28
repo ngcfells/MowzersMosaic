@@ -312,7 +312,8 @@ export function planSlidePaw({ cells, side, ways, hold, board, table, scale, coa
 /** A slide over a block of squares, in ms: from one square to the next, then (after `SLIDE_PAW.rest` on the last one) off the board, and a pause there. */
 export const PATH_PAW = { step: 330, lift: 320, pause: 700 } as const;
 
-export interface PathPawOptions extends Omit<SlidePawOptions, 'ways'> {
+export interface PathPawOptions extends Omit<SlidePawOptions, 'ways' | 'side'> {
+  side: 'left' | 'right';
   /** In the order that the paw comes over them, each beside the one before. */
   cells: readonly Box[];
 }
@@ -325,8 +326,10 @@ export function planPathPaw({ cells, side, hold, board, table, scale, coat = CAT
 
   const thickness = clamp((board.right - board.left) * PAW_PER_BOARD * scale, 26 * scale, 84 * scale);
   const most = spots.length - 1;
-  const reachTo = (x: number) => table.right - x + thickness * PAW_MIDDLE;
-  const beside = table.right - Math.max(...cells.map(({ right }) => right)) - thickness * 0.12;
+  /** From the edge that the arm comes out at. */
+  const into = (x: number) => (side === 'left' ? x - table.left : table.right - x);
+  const reachTo = (x: number) => into(x) + thickness * PAW_MIDDLE;
+  const beside = Math.min(...cells.flatMap(({ left, right }) => [into(left), into(right)])) - thickness * 0.12;
   const hidden = -(thickness * 0.2 + 14);
   const down = t.reach + (hold || t.touch);
   // The paw rests where the slide ends, still down: the way off is no part of the slide (owner, 2026-12-28).
@@ -349,7 +352,7 @@ export function planPathPaw({ cells, side, hold, board, table, scale, coat = CAT
   };
 
   const first = spots[0]!;
-  const length = Math.round(reachTo(Math.min(...spots.map(({ x }) => x))) + thickness * 0.9 + 40);
+  const length = Math.round(Math.max(...spots.map(({ x }) => reachTo(x))) + thickness * 0.9 + 40);
   const actor = armOf({
     side,
     table,

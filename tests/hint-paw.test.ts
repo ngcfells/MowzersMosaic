@@ -139,6 +139,16 @@ describe('hint paw', () => {
     }
   });
 
+  it('slides over a block from the left as from the right', () => {
+    const { board, cell, scale } = layout(6, 10, 48, PHONE);
+    const [left, right] = (['left', 'right'] as const).map((side) => {
+      const cells = [[1, 3], [2, 3], [2, 4], [1, 4]].map(([column, row]) => cell(side === 'left' ? column! : 5 - column!, row!));
+      return planPathPaw({ cells, side, hold: 0, board, table: PHONE, scale })!;
+    });
+    expect(left!.duration).toBe(right!.duration);
+    for (let time = 0; time <= left!.duration; time += 50) expect(pawMiddle(left!, time)).toBeCloseTo(pawMiddle(right!, time), 3);
+  });
+
   it('lands the middle of the paw on the middle of the square, and presses once', () => {
     for (const [table, column, row] of [
       [DESKTOP, 0, 0],

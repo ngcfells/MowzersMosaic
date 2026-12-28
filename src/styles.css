@@ -4728,13 +4728,15 @@ dialog.tutorial-dialog {
 
 /* A lit number: only the number itself glows, with a slight halo around it. No spot or ring: that looks as if clues get circled
    later (owner, 2026-12-27). The dark edge keeps the gold plain to see on the tiles of every theme. */
-.tutorial-board {
+.board {
   --clue-edge: 0 0 calc(var(--cell) * 0.03) #1c1c1c, 0 0 calc(var(--cell) * 0.05) #1c1c1c;
   --clue-halo: 0 0 calc(var(--cell) * 0.14) #ffd84d, 0 0 calc(var(--cell) * 0.3) #ffc21a;
 }
 
 /* The same gold on unknown, filled and clear tiles (owner, 2026-12-27). */
+html .board .cell.hint-lit.hint-lit .cell-clue,
 .tutorial-board .is-the-clue .cell-clue {
+  opacity: 1;
   color: #ffe36e;
   /* A dark line around the number: gold alone cannot be read on a clear tile. */
   -webkit-text-stroke: max(2px, calc(var(--cell) * 0.055)) #1c1c1c;
@@ -4743,6 +4745,7 @@ dialog.tutorial-dialog {
 }
 
 /* A light tile swallows a light halo: a firmer edge, and a deeper gold around it. */
+html .board .cell.hint-lit.is-clear:not(.paw-waits) .cell-clue,
 .tutorial-board .is-the-clue.is-clear .cell-clue {
   --clue-edge: 0 0 calc(var(--cell) * 0.03) #1c1c1c, 0 0 calc(var(--cell) * 0.04) #1c1c1c, 0 0 calc(var(--cell) * 0.06) #1c1c1c;
   --clue-halo: 0 0 calc(var(--cell) * 0.16) #f5a800, 0 0 calc(var(--cell) * 0.32) #f5a800;
@@ -4779,10 +4782,41 @@ dialog.tutorial-dialog {
 }
 
 /* One clue and its area: all the rest is gray and out of focus (owner, 2026-12-27). */
+.hint-fade,
 .tutorial-board.is-focused .cell:not(.is-area) {
   opacity: 0.4;
   filter: grayscale(1) blur(calc(var(--cell) * 0.045));
   animation: tutorial-unfocus 900ms ease-out;
+}
+
+/* For a hint on the board in play (hint-fade.ts): a copy of the board has the filter, and the tiles under it are clear. */
+.board:has(> .hint-fade) {
+  position: relative;
+}
+
+.hint-fade {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cell-gap);
+  padding: var(--cell-gap);
+  pointer-events: none;
+}
+
+.hint-fade.is-at-once,
+.reduce-motion .hint-fade {
+  animation: none;
+}
+
+.hint-hole {
+  height: var(--cell);
+}
+
+html .board .cell.is-faded.is-faded {
+  opacity: 0;
+  transition: none;
 }
 
 @keyframes tutorial-unfocus {

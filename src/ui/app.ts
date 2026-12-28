@@ -144,6 +144,8 @@ import { fillQuietCats, pawStepsSvg } from './quiet-cats';
 import { checkFaceSvg, checkMood, type CheckMood } from './check-face';
 import { pickHelperCat } from './helper-cat';
 import { BOARD_DRAG_TOLERANCE, TOUCH_LONG_PRESS_MS } from './press';
+import { CatHint, isSimple } from './cat-hint';
+import { clearFade, fadeAllBut } from './hint-fade';
 import { planHintPaw, playHintPaw, playPawPasses, type PawPass } from './hint-paw';
 import { NAP_IDLE_MS, NapWatch, planCatNap, playCatNap, type NapCat } from './cat-nap';
 import { hasSeenWelcome, markWelcomeSeen } from './welcome';
@@ -698,6 +700,8 @@ export class MosaicApp {
   private mistakeIndex = -1;
   /** What Show me does about the wrong square that Check has found. */
   private correction: HintText | null = null;
+  /** The hint whose marks More took back, so that its words fit the board: Close puts them there again. */
+  private takenBack: HintText | null = null;
   private prefetched: { key: string; puzzle: Puzzle } | null = null;
   private prefetchWorker: Worker | null = null;
   private prefetchTimer = 0;
@@ -903,6 +907,19 @@ export class MosaicApp {
   private readonly helperLayer = byId<HTMLDivElement>('cat-helper-layer');
   /** The cat that helps out until the page is closed. */
   private readonly helper = pickHelperCat();
+  private readonly catHint = new CatHint({
+    game: () => this.game,
+    tile: (square) => this.cellElement(square),
+    showTile: (tile) => this.ensureCellVisible(tile),
+    still: () => this.reducedMotion(),
+    coat: () => this.helper.arm,
+    sound: (state) => this.playCellSound(state),
+    announce: (message) => this.announce(message),
+    mark: (hint) => this.markByCat(hint),
+    onAgain: () => window.clearTimeout(this.winWait),
+    onShown: () => this.winAfterCat(),
+    onMore: (hint, marked) => this.explainHint(hint, marked),
+  });
   /** Takes the paw that is tapping a hinted square away at once. */
   private stopHintPaw: (() => void) | null = null;
   /** The board as the cat has it while it plays the finished one again (cat-play.ts): shown in place of the game's own. */
@@ -1541,7 +1558,7 @@ export class MosaicApp {
     this.hintButton.addEventListener('click', () => this.showHint());
     this.hintCopy.addEventListener('scroll', () => this.markHintScroll(), { passive: true });
     this.hintShowButton.addEventListener('click', () => this.useHint());
-    this.hintCloseButton.addEventListener('click', () => this.hideHint());
+    this.hintCloseButton.addEventListener('click', () => this.closeHintPanel());
     this.checkButton.addEventListener('click', () => this.checkMistakes());
     this.checkStatus.addEventListener('click', () => this.clearMistakeMark());
     this.checkShowButton.addEventListener('click', (event) => {
@@ -4959,16 +4976,13 @@ export class MosaicApp {
 
   private showHint(): void {
     const game = this.game;
-    this.hintPanel.hidden = false;
-    this.hintShowButton.hidden = true;
-    this.hintLeft.textContent = '';
-    this.currentHint = null;
-    this.clearHintHighlights();
+    this.hideHint();
     this.clearHintPaw();
     this.clearMistakeMark();
     if (!game || this.locked) return;
 
     if (game.isComplete()) {
+      this.hintPanel.hidden = false;
       this.hintTitle.textContent = 'Puzzle complete';
       this.hintText.textContent = 'Every clue is met. Start a new puzzle when you are ready.';
       this.focusHintPanel();
@@ -5009,6 +5023,14 @@ export class MosaicApp {
       this.persist();
       this.renderSolveTimer();
     }
+    // One clue and its area: the cat shows it on the board. The words are behind More (owner, 2026-12-28).
+    if (isSimple(hint)) this.catHint.start(hint);
+    else this.openHint(hint);
+  }
+
+  /** The hint in words, with the clues and the tiles that it speaks of plain to see. */
+  private openHint(hint: HintText): void {
+    this.hintPanel.hidden = false;
     this.currentHint = hint;
     this.hintTitle.textContent = hint.title;
     this.hintText.textContent = hint.text;
@@ -5020,10 +5042,11 @@ export class MosaicApp {
     if (hint.clueIndex >= 0) this.cellElement(hint.clueIndex)?.classList.add('hint-clue');
     if (hint.partnerIndex !== undefined) this.cellElement(hint.partnerIndex)?.classList.add('hint-clue');
     const targets = hint.cells.map((index) => this.cellElement(index));
-    if (wrong >= 0) {
-      this.mistakeIndex = wrong;
-      this.renderCell(wrong);
+    if (hint.kind === 'correction') {
+      this.mistakeIndex = hint.cell;
+      this.renderCell(hint.cell);
     } else for (const target of targets) target?.classList.add('hint-target');
+    this.fadeForHint(hint);
     this.focusHintPanel();
     // The explanation takes the lower part of the screen. Bring the square
     // into the board viewport above it, not behind it. Last square first, so the
@@ -5034,6 +5057,70 @@ export class MosaicApp {
       if (cell) this.ensureCellVisible(cell);
     }
     for (const target of targets.reverse()) if (target) this.ensureCellVisible(target);
+  }
+
+  /** What a hint does not speak of is gray and out of focus: all but the areas of its clues, and its tiles. */
+  private fadeForHint(hint: HintText, atOnce = false): void {
+    const game = this.game;
+    if (!game) return;
+    const areas = [hint.clueIndex, hint.partnerIndex ?? -1].filter((clue) => clue >= 0).flatMap((clue) => [clue, ...(game.neighborhoods[clue] ?? [])]);
+    fadeAllBut(this.board, [...areas, ...hint.cells], atOnce);
+  }
+
+  /** The cat of a simple hint sets off: the tiles are marked now, and it shows them one by one. */
+  private markByCat(hint: HintText): boolean {
+    if (!this.applyHint(hint, true)) return false;
+    this.chargedHintKey = '';
+    if (this.game?.isComplete()) {
+      this.pauseSolveClock();
+      this.locked = true;
+      this.updateUndoRedo();
+      this.updateHintButton();
+    }
+    return true;
+  }
+
+  /** A simple hint that finishes the board: the win comes half a second after the cat, as in `winAfterPaw`. */
+  private winAfterCat(): void {
+    const game = this.game;
+    if (!this.locked || !game?.isComplete()) return;
+    window.clearTimeout(this.winWait);
+    this.winWait = window.setTimeout(() => {
+      this.winWait = 0;
+      if (this.game !== game) return;
+      this.locked = false;
+      this.hideHint();
+      this.checkWin();
+    }, WIN_AFTER_PAW_MS);
+  }
+
+  /** More: the same hint in words. Its marks are off the board meanwhile, for the words speak of unknown tiles. */
+  private explainHint(hint: HintText, marked: boolean): void {
+    const game = this.game;
+    if (!game) return;
+    if (marked) {
+      window.clearTimeout(this.winWait);
+      this.winWait = 0;
+      this.locked = false;
+      this.startSolveClock();
+      const moves = game.takeBack();
+      this.renderAffectedMany(moves.map(({ index }) => index));
+      this.updateUndoRedo();
+      this.updateHintButton();
+      this.updateStatus();
+      this.persist();
+      this.chargedHintKey = hintKey(hint);
+      this.takenBack = hint;
+    }
+    this.openHint(hint);
+  }
+
+  /** Close beside the words. What the cat had marked is there again, unless the player has gone on alone. */
+  private closeHintPanel(): void {
+    const hint = this.takenBack;
+    this.hideHint();
+    if (!hint?.cells.every((index) => this.game?.cells[index] === CELL_UNKNOWN)) return;
+    if (this.applyHint(hint) && this.game?.isComplete()) this.checkWin();
   }
 
   private showCheckMarksHint(): void {
@@ -5054,6 +5141,8 @@ export class MosaicApp {
     this.chargedHintKey = '';
     this.hideHint();
     this.showStep(hint);
+    // Still so while the paw is at it.
+    if (this.stopHintPaw) this.fadeForHint(hint, true);
   }
 
   /** Show me beside a wrong mark that Check has found: that one square is put right, the way a hint is shown. */
@@ -5151,6 +5240,7 @@ export class MosaicApp {
       document.removeEventListener('keydown', end, true);
       for (const index of [...changed, ...clues]) cellOf(index)?.classList.remove('paw-waits', 'paw-tapped', 'paw-clue');
       if (correcting) for (const index of changed) this.renderCell(index);
+      clearFade(this.board);
       done();
     };
     // At once, not with the next frame: a key pressed before that would go unheard.
@@ -5266,6 +5356,7 @@ export class MosaicApp {
     const stop = this.stopHintPaw;
     this.stopHintPaw = null;
     stop?.();
+    this.catHint.close();
   }
 
   /**
@@ -5322,9 +5413,9 @@ export class MosaicApp {
 
   /**
    * Mark every square the hint settles, as one Undo step. Not counted as player moves. False when
-   * nothing was marked. The caller sees to the win.
+   * nothing was marked. The caller sees to the win. `quiet`: the cat makes the sounds, and the words were read already.
    */
-  private applyHint(hint: HintText): boolean {
+  private applyHint(hint: HintText, quiet = false): boolean {
     const game = this.game;
     if (!game || this.locked) return false;
     const next = hint.value === 1 ? CELL_FILLED : CELL_CLEAR;
@@ -5339,11 +5430,12 @@ export class MosaicApp {
     this.clearSelection();
     this.ensureSolveTimerStarted();
     this.setActiveIndex(hint.cell);
-    this.playCellSound(next);
+    if (!quiet) this.playCellSound(next);
     this.renderAffectedMany(hint.cells);
     this.updateUndoRedo();
     this.updateStatus();
     this.persist();
+    if (quiet) return true;
     if (hint.kind === 'correction') {
       this.announce(`Put right: ${this.cellLabel(hint.cell)}.`);
       return true;
@@ -5355,6 +5447,8 @@ export class MosaicApp {
   }
 
   private hideHint(): void {
+    this.catHint.close();
+    this.takenBack = null;
     if (this.currentHint?.kind === 'correction') this.clearMistakeMark();
     this.hintPanel.hidden = true;
     this.currentHint = null;
@@ -5371,6 +5465,7 @@ export class MosaicApp {
     for (const cell of this.board.querySelectorAll<HTMLElement>('.hint-clue, .hint-target')) {
       cell.classList.remove('hint-clue', 'hint-target');
     }
+    clearFade(this.board);
   }
 
   private focusHintPanel(): void {
