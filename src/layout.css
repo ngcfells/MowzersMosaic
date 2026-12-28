@@ -271,6 +271,10 @@ body {
   border-color: var(--accent);
 }
 
+.help-tour .button {
+  text-wrap: balance;
+}
+
 .help-tour {
   display: flex;
   flex-wrap: wrap;
