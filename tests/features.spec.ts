@@ -672,7 +672,7 @@ test('a hint puts a wrong mark right first, and leads on after that', async ({ p
   await hintButton.click();
   await expect(page.locator('#hint-panel')).toBeVisible();
   await expect(page.locator('#hint-title')).toHaveText('Row 2, column 2 is wrong');
-  await expect(page.locator('#hint-text')).toContainText('It is filled, but it should be clear.');
+  await expect(page.locator('#hint-text')).toContainText('That square is filled, but that square should be clear.');
   await expect(page.locator('.cell.is-mistake')).toHaveAttribute('data-index', '6');
   await expect(page.locator('.cell.hint-target')).toHaveCount(0);
   const after = await readPuzzle(page);
