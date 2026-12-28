@@ -1807,8 +1807,7 @@ test('the menu: Restart first once a board is partly played, Share above Credits
   await expect(page.locator('#collapse-header-button')).toHaveAttribute('aria-pressed', 'false');
   await page.keyboard.press('Escape');
 
-  await page.locator('#hint-button').click();
-  await page.locator('#hint-show-button').click();
+  await takeHint(page);
   await page.locator('#menu-button').click();
   await expect(page.locator('#restart-puzzle-button')).toBeVisible();
   const first = await page.locator('#app-menu .menu-item:not([hidden])').first().getAttribute('id');
@@ -2274,8 +2273,7 @@ test('Restart this puzzle starts the same board over after asking', async ({ pag
   const before = await saved();
   // Let the hint place its own mark: clicked squares may be wrong on a random
   // board, and then the hint asks to check marks instead of spending one.
-  await page.locator('#hint-button').click();
-  await page.locator('#hint-show-button').click();
+  await takeHint(page);
   await expect.poll(async () => (await saved()).marked).toBeGreaterThan(0);
 
   // Keep playing leaves the board as it was.
