@@ -1228,14 +1228,6 @@
             Accessibility in Settings, add buttons for it.
           </p>
         </section>
-        <details id="help-mouse" class="help-fold" open>
-          <summary><h3>Mouse and trackpad</h3></summary>
-          <p>
-            Click a tile to fill it (click again for clear, then unknown), or right-click it to mark it clear (right-click again for filled, then unknown). Hold either button
-            and drag to give the tiles you pass the same mark. On a trackpad, a two-finger
-            click is a right-click. The <strong>Board zoom</strong> buttons under the board make the tiles bigger.
-          </p>
-        </details>
         <section>
           <h3>Bookmark</h3>
           <p>
@@ -1248,22 +1240,6 @@
             have undone back before it. It starts as a ribbon; Settings can change it to a star or a flag.
           </p>
         </section>
-        <details id="help-keyboard" class="help-fold" open>
-          <summary><h3>Keyboard</h3></summary>
-          <dl class="shortcut-list">
-            <div><dt>Arrow keys</dt><dd>Move around the board</dd></div>
-            <div><dt>Space or Enter</dt><dd>Tap the tile: unknown, filled, clear, unknown</dd></div>
-            <div><dt>X</dt><dd>Hold the tile: unknown, clear, filled, unknown</dd></div>
-            <div><dt>Hold Space, X, F or C + Arrow keys</dt><dd>Paint the same mark as you move, like a drag</dd></div>
-            <div><dt>Shift + Arrow keys</dt><dd>Select a block of tiles</dd></div>
-            <div><dt>F / C</dt><dd>Fill or clear the tile or block</dd></div>
-            <div><dt>Backspace</dt><dd>Reset the tile or block</dd></div>
-            <div><dt>B</dt><dd>Set the bookmark, or go to it</dd></div>
-            <div><dt>Ctrl + Z</dt><dd>Undo</dd></div>
-            <div><dt>Ctrl + Shift + Z</dt><dd>Redo</dd></div>
-            <div><dt>Escape</dt><dd>Close a dialog or the menu</dd></div>
-          </dl>
-        </details>
         <section>
           <h3>Hints and mistakes</h3>
           <p>
@@ -1334,13 +1310,13 @@
             <strong>Play</strong> in Settings has high scores, hints, mistake help,
             <strong>Keep screen on</strong> (on by default), <strong>Pause the timer</strong>, the bookmark icon, the
             win effect, the new puzzle animation and <strong>Prepare the next puzzle</strong>, which builds the
-            next board while you play. On a computer, <strong>Computer</strong> has <strong>Keyboard block select</strong>. <strong>Extras</strong> turns the stats page,
+            next board while you play. <strong>Extras</strong> turns the stats page,
             sharing and saving finished mosaics on or off, and sets how many mosaics to keep. <strong>Accessibility</strong> has text size, pattern
             fills, tile marks, <strong>Describe animations</strong>, clue feedback and Reduce Motion/Animations.
           </p>
           <p>
             Each new puzzle animation and win effect has several variants, and Random lets the game pick one.
-            A tap below the menu bar, or any key, ends a win effect at once; a tap on a button also presses it.
+            A tap below the menu bar ends a win effect at once; a tap on a button also presses it.
             <strong>Seasonal themes</strong>, under Colors and theme, add festive colors, music,
             animations and picture packs. The season of the day is on when you first play. Switch on the seasons
             you want, and check their holidays. All of them are free and play offline too. Uncheck <strong>Also play standard music and animations</strong> to hear and see
@@ -1372,7 +1348,7 @@
           <h3>Install or play offline</h3>
           <p>
             After the first visit online, this page saves itself and works without a
-            connection. You can also add it to your home screen or desktop. The game stays as it is until you press
+            connection. You can also add it to your home screen. The game stays as it is until you press
             <strong>Check for updates</strong>, under About and updates in Settings.
           </p>
           <ul>
@@ -1384,13 +1360,42 @@
               <strong>iPhone or iPad:</strong> In Safari, tap <strong>Share</strong>, then
               <strong>Add to Home Screen</strong>.
             </li>
-            <li>
-              <strong>Computer:</strong> In Chrome or Edge, use the install icon in the
-              address bar or the browser menu. On a Mac, Safari 17 or later can use
-              <strong>File &gt; Add to Dock</strong>. In other browsers, bookmark the page.
-            </li>
           </ul>
         </section>
+        <!-- Everything that is not for a phone or a touch screen goes here, last and folded (owner, 2026-12-27). -->
+        <details id="help-computer" class="help-fold">
+          <summary><h3>Computer/desktop</h3></summary>
+          <h4>Mouse and trackpad</h4>
+          <p>
+            Click a tile to fill it (click again for clear, then unknown), or right-click it to mark it clear (right-click again for filled, then unknown). Hold either button
+            and drag to give the tiles you pass the same mark. On a trackpad, a two-finger
+            click is a right-click. The <strong>Board zoom</strong> buttons under the board make the tiles bigger.
+          </p>
+          <h4>Keyboard</h4>
+          <dl class="shortcut-list">
+            <div><dt>Arrow keys</dt><dd>Move around the board</dd></div>
+            <div><dt>Space or Enter</dt><dd>Tap the tile: unknown, filled, clear, unknown</dd></div>
+            <div><dt>X</dt><dd>Hold the tile: unknown, clear, filled, unknown</dd></div>
+            <div><dt>Hold Space, X, F or C + Arrow keys</dt><dd>Paint the same mark as you move, like a drag</dd></div>
+            <div><dt>Shift + Arrow keys</dt><dd>Select a block of tiles</dd></div>
+            <div><dt>F / C</dt><dd>Fill or clear the tile or block</dd></div>
+            <div><dt>Backspace</dt><dd>Reset the tile or block</dd></div>
+            <div><dt>B</dt><dd>Set the bookmark, or go to it</dd></div>
+            <div><dt>Ctrl + Z</dt><dd>Undo</dd></div>
+            <div><dt>Ctrl + Shift + Z</dt><dd>Redo</dd></div>
+            <div><dt>Any key</dt><dd>End a win effect</dd></div>
+            <div><dt>Escape</dt><dd>Close a dialog or the menu</dd></div>
+          </dl>
+          <h4>Settings</h4>
+          <p>
+            On a computer, Settings has one more section, <strong>Computer</strong>, with <strong>Keyboard block select</strong>.
+          </p>
+          <h4>Install</h4>
+          <p>
+            In Chrome or Edge, use the install icon in the address bar or the browser menu. On a Mac, Safari 17 or later can use
+            <strong>File &gt; Add to Dock</strong>. In other browsers, bookmark the page.
+          </p>
+        </details>
       </div>
 
       <div class="dialog-actions">

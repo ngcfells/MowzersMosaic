@@ -2555,6 +2555,12 @@ input[type='color']::-moz-color-swatch {
   font-size: 1rem;
 }
 
+.help-body h4 {
+  margin: 14px 0 6px;
+  font-size: 1rem;
+  line-height: 1.25;
+}
+
 .shortcut-list {
   display: flex;
   flex-direction: column;

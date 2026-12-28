@@ -193,9 +193,8 @@ Done today:
 
 ## Earlier on 2026-12-25: the help for mouse and keyboard is folded on touch screens
 
-- In How to play, **Mouse and trackpad** and **Keyboard** are `<details>` (`#help-mouse`, `#help-keyboard`; looks shared with the Settings
-  sections). `app.ts` folds them at start when the main pointer is a finger (`pointer: coarse`); with a mouse they are open. A tap opens
-  them on a phone too (owner, 2026-12-25).
+- Replaced on 2026-12-27 (owner): all that is not for a phone or a touch screen (mouse, trackpad, keys, the Computer settings, installing on a computer) is in one
+  `<details id="help-computer">`, "Computer/desktop", the last part of How to play, folded everywhere. Add nothing for a computer to the parts above it.
 
 ## Earlier on 2026-12-25: April Fools, Passover, Earth Day and Vesak
 

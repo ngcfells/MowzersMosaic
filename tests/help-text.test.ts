@@ -22,7 +22,7 @@ describe('How to play', () => {
     // Not names of the game's own: opening words, sample values, and what browsers call their menus.
     const other = new Set([
       'You’ll never be forced to guess.', 'Install app', 'Add to Home screen', 'Add to Home Screen', 'Share',
-      'File &gt; Add to Dock', 'Android:', 'iPhone or iPad:', 'Computer:',
+      'File &gt; Add to Dock', 'Android:', 'iPhone or iPad:',
     ]);
     const named = [...help.matchAll(/<strong(?: id="([^"]*)")?>([^<]*)<\/strong>/g)]
       .filter(([, id]) => !id)

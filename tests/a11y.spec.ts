@@ -1258,12 +1258,19 @@ test('custom grid starts at 320px with 200 percent text', async ({ page }) => {
   expect(layout.cell).toBeGreaterThanOrEqual(24);
 });
 
-test('the help for mouse and keyboard is open where there are both', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name === 'phone', 'A phone starts with it folded: see the touch tests.');
+test('the help for a computer is last in How to play, folded, and shows its text when it opens', { tag: '@phone' }, async ({ page }) => {
   await openGame(page);
   await page.locator('#help-button').click();
-  await expect(page.locator('#help-mouse p')).toBeVisible();
-  await expect(page.locator('#help-keyboard .shortcut-list')).toBeVisible();
+  const help = page.locator('#help-computer');
+  expect(await help.evaluate((element) => element.nextElementSibling)).toBeNull();
+  await expect(help.locator('summary')).toHaveText('Computer/desktop');
+  await expect(help.locator('.shortcut-list')).toBeHidden();
+  await help.locator('summary').click();
+  await expect(help.locator('h4').first()).toHaveText('Mouse and trackpad');
+  await expect(help.locator('p').first()).toBeInViewport();
+  await expect(help.locator('.shortcut-list')).toBeVisible();
+  await help.locator('summary').click();
+  await expect(help.locator('.shortcut-list')).toBeHidden();
 });
 
 test.describe('touch input', () => {
@@ -1633,22 +1640,6 @@ test.describe('touch input', () => {
     await page.getByRole('button', { name: 'Done' }).tap();
     await expect(controls).toBeHidden();
     await expect(page.locator('#board-tools')).toBeHidden();
-  });
-
-  test('the help for mouse and keyboard is folded on a touch screen, and a tap opens it', async ({ page }) => {
-    await openGame(page);
-    await page.locator('#help-button').tap();
-    await expect(page.locator('#help-dialog')).toBeVisible();
-    for (const [id, title, inside] of [['help-mouse', 'Mouse and trackpad', 'p'], ['help-keyboard', 'Keyboard', '.shortcut-list']]) {
-      const summary = page.locator(`#${id} > summary`);
-      const text = page.locator(`#${id} ${inside}`);
-      await expect(summary).toHaveText(title!);
-      await expect(text).toBeHidden();
-      await summary.tap();
-      await expect(text).toBeVisible();
-      await summary.tap();
-      await expect(text).toBeHidden();
-    }
   });
 
   test('dialogs stay inside a notched phone screen', async ({ page }) => {

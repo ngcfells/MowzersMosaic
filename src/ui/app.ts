@@ -1476,7 +1476,7 @@ export class MosaicApp {
     this.scoresButton.addEventListener('click', () => this.openScores());
     this.statsButton.addEventListener('click', () => this.openStats());
     this.boardInfoButton.addEventListener('click', () => this.openBoardInfo());
-    // A phone has no mouse and no keys: Settings leaves out what is for them, and the help for them starts folded there.
+    // A phone has no mouse and no keys: Settings leaves out what is for them.
     const computer = window.matchMedia(COMPUTER_SCREEN);
     const showComputer = () => {
       byId('settings-computer').hidden = !computer.matches;
@@ -1484,7 +1484,11 @@ export class MosaicApp {
     showComputer();
     // A tablet can be given a mouse, or lose it, while the game is open.
     computer.addEventListener('change', showComputer);
-    for (const id of ['help-mouse', 'help-keyboard']) byId<HTMLDetailsElement>(id).open = computer.matches;
+    // The help for a computer is the last thing on its page: opened there, it would show nothing until the player scrolls.
+    const computerHelp = byId<HTMLDetailsElement>('help-computer');
+    computerHelp.addEventListener('toggle', () => {
+      if (computerHelp.open) computerHelp.scrollIntoView({ block: 'start' });
+    });
     byId('help-button').addEventListener('click', () =>
       this.openDialog(this.helpDialog, '#help-title'),
     );
