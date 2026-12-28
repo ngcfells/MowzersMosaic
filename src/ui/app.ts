@@ -564,15 +564,13 @@ type FeatureToggleKey =
   | 'hintsEnabled'
   | 'shareEnabled'
   | 'galleryEnabled'
-  | 'keyboardSelection'
-  | 'backgroundPuzzle';
+  | 'keyboardSelection';
 
 const FEATURE_TOGGLES: ReadonlyArray<{ id: string; key: FeatureToggleKey; label: string }> = [
   { id: 'hint-toggle', key: 'hintsEnabled', label: 'Hints' },
   { id: 'share-toggle', key: 'shareEnabled', label: 'Share puzzles' },
   { id: 'gallery-toggle', key: 'galleryEnabled', label: 'Save finished mosaics' },
   { id: 'keyboard-select-toggle', key: 'keyboardSelection', label: 'Keyboard block select' },
-  { id: 'background-puzzle-toggle', key: 'backgroundPuzzle', label: 'Prepare the next puzzle' },
 ];
 
 interface PendingBoardPress {
@@ -2034,7 +2032,6 @@ export class MosaicApp {
     this.galleryLimitSelect.disabled = !settings.galleryEnabled;
     if (!settings.galleryEnabled && this.galleryDialog.open) this.galleryDialog.close();
     if (!settings.keyboardSelection) this.clearSelection();
-    if (!settings.backgroundPuzzle) this.cancelPrefetch();
   }
 
   private updateDailyButton(): void {
@@ -3089,7 +3086,6 @@ export class MosaicApp {
 
   private schedulePrefetch(): void {
     this.cancelPrefetch();
-    if (!this.settings.backgroundPuzzle) return;
     const params = this.lastParams;
     if (!params || params.daily || params.taf?.seedText || !this.game) return;
     const key = this.paramsKey(params);

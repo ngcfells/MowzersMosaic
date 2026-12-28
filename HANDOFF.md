@@ -542,7 +542,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   its own, based on the mobile one. A first draft of it (seven pages, mouse and keyboard) is paused on the local branch `computer-tutorial`; two of its tests need work: they
   look for a button or key that is lit for only 270 ms, and the keyboard test must not run on the phone project. Do not go on with it before the owner says so.
   `docs/training-seeds.md` has ten 6x6 boards for training pages, the owner's "Training Seeds".
-- **Settings** (owner, 2026-12-23): Play begins with Puzzle, High scores, Hints, Mistake help and Keep screen on. There is no Tap action
+- **Settings** (owner, 2026-12-23): Play begins with Puzzle, High scores, Hints, Mistake help and Keep screen on. The next puzzle is always prepared while one is played: that switch is gone too (owner, 2026-12-27). There is no Tap action
   (owner, 2026-12-27): a tap fills and a hold clears. What needs a mouse or keys goes in **Computer**, which shows on a computer only (`COMPUTER_SCREEN`). "Also play
   standard music and animations" is the first line under Seasonal themes; it is grey and checked while no season is on, so nothing moves.
 - **The broomstick cat** (#202) leans as its stick does, with four paws on it.

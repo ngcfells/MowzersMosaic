@@ -419,7 +419,6 @@ export interface Settings {
   /** How many finished boards Your mosaics keeps. */
   galleryLimit: GalleryLimit;
   keyboardSelection: boolean;
-  backgroundPuzzle: boolean;
   shuffleEffect: ShuffleEffect;
   highScores: boolean;
   music: boolean;
@@ -511,7 +510,6 @@ export function defaultSettings(random: () => number = Math.random): Settings {
     galleryEnabled: true,
     galleryLimit: DEFAULT_GALLERY_LIMIT,
     keyboardSelection: true,
-    backgroundPuzzle: true,
     shuffleEffect: 'random',
     highScores: true,
     music: false,
@@ -617,7 +615,6 @@ export function sanitizeSettings(input: unknown): Settings {
     galleryEnabled: raw.galleryEnabled !== false,
     galleryLimit: oneOf(GALLERY_LIMITS, raw.galleryLimit, DEFAULT_GALLERY_LIMIT),
     keyboardSelection: raw.keyboardSelection !== false,
-    backgroundPuzzle: raw.backgroundPuzzle !== false,
     shuffleEffect: normalizeShuffleEffect(raw.shuffleEffect),
     highScores: raw.highScores === true,
     music: raw.music === true,

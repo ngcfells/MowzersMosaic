@@ -192,7 +192,7 @@ describe('music settings', () => {
   it('opens the first time as the owner set it, and leaves who has played before alone', () => {
     expect(defaultSettings()).toMatchObject({
       highScores: true, hintsEnabled: true, mistakeCheck: true, keepScreenOn: true,
-      bookmarkIcon: 'bookmark', winEffect: 'random', shuffleEffect: 'random', keyboardSelection: true, backgroundPuzzle: true,
+      bookmarkIcon: 'bookmark', winEffect: 'random', shuffleEffect: 'random', keyboardSelection: true,
       statsEnabled: true, shareEnabled: true, galleryEnabled: true, galleryLimit: 24, randomAll: false, standardToo: true,
       music: false, musicVolume: 0.5, sound: true, soundVolume: 1, textSize: 100, patterns: false, tileMarks: false,
       sceneCaptions: false, clueFeedback: 'fade', showZoomButtons: false, lockedColors: '',
@@ -417,7 +417,6 @@ describe('feedback settings', () => {
     expect(defaults.shareEnabled).toBe(true);
     expect(defaults.galleryEnabled).toBe(true);
     expect(defaults.keyboardSelection).toBe(true);
-    expect(defaults.backgroundPuzzle).toBe(true);
     expect(defaults.shuffleEffect).toBe('random');
 
     const off = sanitizeSettings({
@@ -429,6 +428,7 @@ describe('feedback settings', () => {
       shareEnabled: false,
       galleryEnabled: false,
       keyboardSelection: false,
+      // The next puzzle is always prepared (owner, 2026-12-27).
       backgroundPuzzle: false,
     });
     expect(off.hintsEnabled).toBe(false);
@@ -436,7 +436,7 @@ describe('feedback settings', () => {
     expect(off.shareEnabled).toBe(false);
     expect(off.galleryEnabled).toBe(false);
     expect(off.keyboardSelection).toBe(false);
-    expect(off.backgroundPuzzle).toBe(false);
+    expect(off).not.toHaveProperty('backgroundPuzzle');
   });
 
   it('accepts every new puzzle animation and repairs other values', () => {

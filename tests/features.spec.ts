@@ -63,7 +63,6 @@ test('settings sections start folded and open again', async ({ page }) => {
   const play = page.locator('#settings-dialog summary', { hasText: 'Play' });
   await play.click();
   await expect(page.locator('#hint-toggle')).toBeVisible();
-  await expect(page.locator('#background-puzzle-toggle')).toBeVisible();
   await play.click();
   await expect(page.locator('#hint-toggle')).toBeHidden();
 
@@ -2216,7 +2215,7 @@ test('all optional extras can be turned off and on in Settings', async ({ page }
   await openSettingsSection(page, 'settings-play-title');
   await openSettingsSection(page, 'settings-computer-title');
   await openSettingsSection(page, 'settings-extras-title');
-  const playOnly = ['hint-toggle', 'background-puzzle-toggle'];
+  const playOnly = ['hint-toggle'];
   for (const id of playOnly) {
     const row = page.locator(`#${id}`).locator('xpath=ancestor::details');
     await expect(row.locator('#settings-play-title')).toHaveCount(1);
@@ -2231,7 +2230,6 @@ test('all optional extras can be turned off and on in Settings', async ({ page }
     'share-toggle',
     'gallery-toggle',
     'keyboard-select-toggle',
-    'background-puzzle-toggle',
   ];
   for (const id of toggles) {
     await expect(page.locator(`#${id}`)).toBeChecked();
@@ -2505,7 +2503,6 @@ test('Play holds the play controls, and Accessibility starts closed', async ({
     'shuffle-effect',
     'screen-on-toggle',
     'hint-toggle',
-    'background-puzzle-toggle',
   ]) {
     await expect(play.locator(`#${id}`)).toBeVisible();
     await expect(access.locator(`#${id}`)).toHaveCount(0);
@@ -3271,7 +3268,7 @@ test('Play in Settings begins with what is used most', async ({ page }) => {
   const ids = await page.locator('.settings-section:has(#settings-play-title) :is(#settings-puzzle-button, select, input)').evaluateAll((list) => list.map(({ id }) => id));
   expect(ids).toEqual([
     'settings-puzzle-button', 'high-scores-toggle', 'hint-toggle', 'mistake-check-toggle', 'screen-on-toggle',
-    'bookmark-icon', 'win-effect', 'shuffle-effect', 'background-puzzle-toggle',
+    'bookmark-icon', 'win-effect', 'shuffle-effect',
   ]);
 });
 
