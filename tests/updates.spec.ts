@@ -1,8 +1,17 @@
 import { expect, test, type Page } from './fixtures';
 import { openSettingsSection } from './helpers';
+import { FIRST_TIME_AT_EACH_OPENING } from '../src/game/first-time';
 
-async function openSettings(page: Page): Promise<void> {
+async function openSettings(page: Page, installed = false): Promise<void> {
   await page.goto('/');
+  if (installed && FIRST_TIME_AT_EACH_OPENING) {
+    // The installed game opens as on its first time: over the first page, and the X twice.
+    await page.locator('#first-next').click({ timeout: 30_000 });
+    await page.locator('#tutorial-close').click();
+    await expect(page.locator('#tutorial-step')).toHaveText('Page 7 of 7');
+    await page.locator('#tutorial-close').click();
+    await expect(page.locator('#tutorial-dialog')).toBeHidden();
+  }
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('#generating-overlay')).toBeHidden();
   await page.locator('#settings-button').click();
@@ -120,7 +129,7 @@ test.describe('with a newer version on the site', () => {
       );
     const top = 812 - 48;
     await reportButtons(48);
-    await openSettings(page);
+    await openSettings(page, true);
     expect(await lowest()).toBeLessThanOrEqual(top);
     // Once: a version that never comes has the game load itself again, and the page would be measured halfway.
     await page.route('**/version.json*', (route) =>
