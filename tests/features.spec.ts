@@ -2720,7 +2720,7 @@ test('the tile icon opens About, with a note, Exit game and Close', async ({ pag
   await openGame(page);
 });
 
-test('the title and the skip link add no page to the history, so that Exit game can close the window', async ({ page }) => {
+test('the name opens About, and neither it nor the skip link adds a page to the history, so that Exit game can close the window', async ({ page }) => {
   await openGame(page);
   const before = await page.evaluate(() => history.length);
   await page.locator('.skip-link').focus();
@@ -2728,7 +2728,12 @@ test('the title and the skip link add no page to the history, so that Exit game 
   expect(await page.evaluate(() => document.activeElement?.closest('#board') !== null)).toBe(true);
   await page.evaluate(() => document.body.setAttribute('data-old', ''));
   await page.locator('.brand-copy').click();
-  await expect(page.locator('body:not([data-old]) #board .cell').first()).toBeVisible({ timeout: 30_000 });
+  const about = page.locator('#about-dialog');
+  await expect(about).toBeVisible();
+  await about.getByRole('button', { name: 'Close' }).click();
+  await expect(about).toBeHidden();
+  // The same page as before: the name never loads the game again.
+  await expect(page.locator('body[data-old]')).toBeAttached();
   expect(await page.evaluate(() => history.length)).toBe(before);
 });
 

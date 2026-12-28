@@ -1444,12 +1444,9 @@ export class MosaicApp {
 
     this.wireDeveloperView();
     this.aboutExit.addEventListener('click', () => this.exitGame());
-    // Exit game can close the window only while its history has one entry. These two links would add one.
-    document.querySelector<HTMLAnchorElement>('.brand-copy')!.addEventListener('click', (event) => {
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      event.preventDefault();
-      window.location.replace('./');
-    });
+    // The name does what the icon beside it does, which is the button for keys and screen readers.
+    document.querySelector<HTMLElement>('.brand-copy')!.addEventListener('click', () => this.aboutButton.click());
+    // Exit game can close the window only while its history has one entry. A followed link would add one.
     document.querySelector<HTMLAnchorElement>('.skip-link')!.addEventListener('click', (event) => {
       event.preventDefault();
       byId('board').focus();

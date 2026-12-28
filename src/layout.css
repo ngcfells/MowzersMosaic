@@ -711,7 +711,7 @@ main {
   display: none;
 }
 
-/* ---- The icon beside the name opens About; the name is the home link ---- */
+/* ---- The icon and the name beside it open About ---- */
 .brand {
   display: flex;
   align-items: center;
@@ -738,7 +738,8 @@ main {
 
 .brand-copy {
   color: var(--ink);
-  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
 }
 
 .about-note p {
