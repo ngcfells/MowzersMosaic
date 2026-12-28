@@ -11,6 +11,7 @@ import {
   normalizeMusicTrackIds,
   pickRandomTrack,
 } from '../src/audio/music';
+import { loudnessOf } from '../src/audio/music-player';
 import { SEASONS } from '../src/seasons';
 
 const LICENSE_URL = 'https://creativecommons.org/licenses/by/4.0/';
@@ -126,6 +127,12 @@ describe('music catalog', () => {
     );
   });
 
+
+  it('plays its own tracks a little louder in the middle of the slider, and never past the end', () => {
+    expect([0, 0.5, 1].map((place) => loudnessOf(place, 'opus'))).toEqual([0, 0.75, 1]);
+    expect(loudnessOf(0.5, 'aac')).toBe(0.5);
+    for (let place = 0; place < 1; place += 0.01) expect(loudnessOf(place + 0.01, 'opus')).toBeGreaterThan(loudnessOf(place, 'opus'));
+  });
 
   it('queues a holiday’s tracks only while it is checked', () => {
     const checked = ['le-croissant', 'what-a-wonderful-day', 'march-of-the-elves'];

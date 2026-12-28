@@ -440,7 +440,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 - **First page** (owner, 2026-12-28): before the tutorial, on the first opening only, `#first-dialog` has the music switch and the standard palettes, closer together
   than in Settings so that all are in view. No X, and Escape does nothing: only Next leads on (`wireFirstPage` in `app.ts`). It is no page of the tutorial and is not counted.
   The palette lock is on for a new player (`lockedColors: 'paper'` in `defaultSettings()`), so the palette picked there stays; who has played before keeps what was saved.
-- **First start** (owner, 2026-12-24): the tutorial opens by itself (owner, 2026-12-27; before that How to play), over a Medium board at Relaxing, with
+- **First start** (owner, 2026-12-24): the tutorial opens by itself (owner, 2026-12-27; before that How to play), over a small board at Relaxing (owner, 2026-12-28; New puzzle still makes a Medium one), with
   High scores and Mistake help on, music off (owner, 2026-12-27; no music while the tutorial is open from How to play: `setWaiting(true, 'tutorial')`; but music turned on on the first page plays on through the tutorial, owner, 2026-12-28: `fromFirstPage`, from the standard pack only and with no season on, since nobody has chosen one yet: `noSeasonsYet`), music at 50 %, sound at 100 %, and the season of the day beside the standard music and animations.
   `defaultSettings()` is only for a first start; `sanitizeSettings()` keeps what a player had. The first board does not turn the colors on.
 - **Every board shares a seed** (owner, 2026-12-24): `named-seeds.ts` has `daily#<date>` and `<pack id>#<number>`, so pictures must keep their
@@ -467,8 +467,8 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 - **Spring's added holidays** (done): Mardi Gras, Nowruz, Holi, Songkran, Cinco de Mayo in `src/seasons/spring-2027/` (`mardi-gras.ts`,
   `nowruz.ts`, `holi.ts`, `songkran.ts`, `cinco.ts`), tour #230 to #254, `tests/spring-world.test.ts`. The owner left the choice of music to
   the model ("chose 1 track each and go with it"): DarxieLand and Peppy Pepe, and the one proposed for each of the others. All
-  twelve are on the music branches already, and as Opus in the scratchpad (`music/world-new`) until their holiday is built; Peppy Pepe is 6 dB
-  louder and Frozen Star 14 dB, which the credits must say. A new holiday joins a season only for players who have something of that
+  twelve are on the music branches already, and as Opus in the scratchpad (`music/world-new`) until their holiday is built; Peppy Pepe was 6 dB
+  louder and Frozen Star 14 dB (since 2026-12-28 every track is at one loudness, and the credits say that instead). A new holiday joins a season only for players who have something of that
   season checked (`sanitizeSeasons`). Checked, through a search, against
   <https://www.history.com/articles/from-king-cake-to-zulu-coconuts-the-history-of-6-mardi-gras-traditions>,
   <https://www.aljazeera.com/news/2025/3/20/nowruz-2025-traditions-haft-sin-and-celebrations-of-the-persian-new-year>,
@@ -496,7 +496,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   versions on a server of its own: before B, after C.
 - **The hint paw is slower and rests on the clue** (owner, 2026-12-23): `REST_MS`, `STEP_MS`, `PAUSE_MS` in `hint-paw.ts`. A hint that finishes the
   board shows all of it first; the win comes half a second later (`winAfterPaw`), with the clock stopped.
-- **The first page** (owner, 2026-12-28), all centered: the game icon, "Welcome to Mowzer's Mosaic" large, "Turn music off/on" with the one that holds in bold, beside the one music button (struck through while off), the palettes, all of one height, and last the line on the settings menu. All palettes stay in view at 320 x 568 (four in a row on phones).
+- **The first page** (owner, 2026-12-28), all centered: the game icon, "Welcome to Mowzer's Mosaic" large, "Turn music off/on" with what a press does in bold ("off" while music plays; music starts with Streetlight Serenade), beside the one music button (struck through while off), the palettes, all of one height, and last the line on the settings menu. All palettes stay in view at 320 x 568 (four in a row on phones).
 - **The clues of the tutorial's boards turn gray and red as in the game** (owner, 2026-12-28; `showClue` in `tutorial-board.ts`, `clueStatus` in `state.ts`), by what is on the screen, so also while the cat marks.
 - **A finger that is down as the clue lights up** in another tutorial puzzle is a move of the player (`takeTurn`; owner, 2026-12-28): without it the cat was sent away, the move was not looked at, and the page stood still.
 - **The rings of a hint are thinner on small tiles**, and a clue that is a tile to act on too has no ring in the color of its number: it ran into the number (owner, 2026-12-28).
@@ -531,7 +531,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 - **Upright only** (owner, 2026-12-27): the game does not turn with a phone or tablet, and there is no setting for it. The manifest says `portrait`, and `src/ui/upright.ts` locks
   the screen of a copy that is installed already. A web page may not lock the screen in a browser's tab, nor on an iPhone; it still turns there,
   and that is the player's own choice (owner, 2026-12-27): no notice that asks to turn the phone back, and no layouts or tests made for a phone on its side.
-- **Quick Interactive Tutorial** (owner, 2026-12-27; `src/ui/tutorial.ts`): full screen, title and X at the top, Previous, Show me again and Next at the bottom, 17 pages. Its button is in the head of How to play, which does not scroll (owner, 2026-12-27). **Do not get ahead of the owner**: fill a page only when told what is on it, and go on only when the owner is happy with the one before.
+- **Quick Interactive Tutorial** (owner, 2026-12-27; `src/ui/tutorial.ts`): full screen, title and X at the top, Previous, Show me again and Next at the bottom, 17 pages. Its button is in the head of How to play, which does not scroll (owner, 2026-12-27). The X goes to the last page from any other, and from the last to the board (owner, 2026-12-28). **Do not get ahead of the owner**: fill a page only when told what is on it, and go on only when the owner is happy with the one before.
   Page 1 (owner, 2026-12-27; `src/ui/tutorial-welcome.ts`): what the game is, in the owner's words, a cat asleep (since 2026-12-28 always `FIRST_CAT` of `src/ui/first-cat.ts`, a brown tabby with white, asked for by the owner; its paw does the showing on the later tutorial pages, and games keep the helper cat) and one button, "Let's get
   started!". The cat wakes, stretches and leaps off the right side, then page 2 comes; at once with motion reduced. No Previous, Show me again or Next there (`ownButton`).
   Pages 2 and 3 have two parts each (owner, 2026-12-27): one in the upper half, and when that is done the next one in the lower half.
@@ -616,6 +616,8 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   Opus in it from iOS 17 (<https://developer.apple.com/forums/thread/722399>), and because GitHub Pages serves .m4a as audio.
 - Always encode from the original MP3 (branches `music-mp3`, `music-mp3-seasons`), never from the AAC:
   `ffmpeg -i X.mp3 -map 0:a -map_metadata -1 -metadata title=... -metadata artist=... -c:a libopus -b:a 64k -vbr on -ar 48000 -movflags +faststart -f mp4 X-opus.m4a`
+- **All tracks are equally loud** (owner, 2026-12-28, who found Mountain Emperor much quieter than Streetlight Serenade): `node scripts/level-music.mjs <folder with the MP3s> [words of a name]` makes the Opus copy from the MP3 at -13 LUFS; they were from -22.5 to -8.2. At the level of Streetlight Serenade (-8.7) the quiet pieces would be squashed; the player is louder instead (`loudnessOf`). When files change, raise `MUSIC_VERSION` in `sw.js`, or devices keep the ones they saved. The AAC and MP3 copies are not levelled.
+- **Press and hold on the music note** goes to the next song while music is on (owner, 2026-12-28; `wireMusicButton`).
 - **A new track needs three copies:** Opus in `public/music/`, AAC (160k) on the branch `music-aac`, MP3 on `music-mp3-seasons`.
 - **Music format** in Settings (`musicFormat`: opus, aac, mp3) replaced Use the MP3 music. A device that cannot play Opus goes to AAC,
   and to MP3 when it cannot play that either (`playableFormat`). AAC and MP3 play from GitHub, so not offline.

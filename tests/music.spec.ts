@@ -39,7 +39,7 @@ test('the header music button turns music on and off and shows a slash when off'
 
   await button.click();
   await expect(button).toHaveAttribute('aria-pressed', 'true');
-  await expect(button).toHaveAttribute('title', 'Turn music off');
+  await expect(button).toHaveAttribute('title', 'Turn music off (press and hold for next song)');
   await expect
     .poll(() => icon.evaluate((element) => getComputedStyle(element, '::after').transform))
     .toBe('none');
@@ -123,6 +123,28 @@ test('music settings show every track of what is on, save choices and protect th
   await expect(page.locator('#music-volume')).toHaveValue('55');
   await expect(page.locator('#music-volume-output')).toHaveText('55%');
   await expect(page.locator('#music-toggle')).not.toBeChecked();
+});
+
+test('press and hold on the music note goes to the next song, and a short press still turns the music off', { tag: '@phone' }, async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  const button = page.locator('#music-header-button');
+  const track = () => page.locator('#music-track').inputValue();
+  // With the music off a long press is a press.
+  await button.click({ delay: 900 });
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  for (let hold = 0; hold < 3; hold += 1) {
+    const before = await track();
+    await button.click({ delay: 900 });
+    await expect.poll(track).not.toBe(before);
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => page.locator('#music-audio').evaluate((audio) => (audio as HTMLAudioElement).paused), { timeout: 15_000 }).toBe(false);
+  }
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  // From the keyboard as ever.
+  await button.press('Enter');
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('holiday music needs the holiday theme, and plays beside the standard tracks unless told otherwise', async ({ page }) => {
@@ -243,7 +265,7 @@ test('a track is saved when it plays and works offline', { tag: '@offline' }, as
   });
 
   const before = await page.evaluate(async (files) => {
-    return Promise.all(files.map(async (file) => (await caches.match(file))?.status ?? 0));
+    return Promise.all(files.map(async (file) => (await caches.match(file, { ignoreSearch: true }))?.status ?? 0));
   }, MUSIC_TRACKS.map((track) => track.file));
   expect(before).toEqual(MUSIC_TRACKS.map(() => 0));
 
@@ -265,7 +287,7 @@ test('a track is saved when it plays and works offline', { tag: '@offline' }, as
   await expect
     .poll(
       () =>
-        page.evaluate(async (path) => (await caches.match(path))?.status ?? 0, file),
+        page.evaluate(async (path) => (await caches.match(path, { ignoreSearch: true }))?.status ?? 0, file),
       { timeout: 10_000 },
     )
     .toBe(200);

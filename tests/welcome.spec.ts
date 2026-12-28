@@ -19,12 +19,21 @@ async function passFirstPage(page: Page) {
   await expect(page.locator('#first-dialog')).toBeHidden();
 }
 
+/** The X goes to the last page, and from there to the board (owner, 2026-12-28). */
+async function exitTutorial(page: Page) {
+  const close = page.locator('#tutorial-close');
+  await close.click();
+  await expect(page.locator('#tutorial-step')).toHaveText('Page 7 of 7');
+  await close.click();
+  await expect(page.locator('#tutorial-dialog')).toBeHidden();
+}
+
 async function openGame(page: Page) {
   await page.goto('/');
   await passFirstPage(page);
   const tutorial = page.locator('#tutorial-dialog');
   await expect(tutorial).toBeVisible({ timeout: 30_000 });
-  await page.locator('[data-close="tutorial-dialog"]').click();
+  await exitTutorial(page);
   await expect(tutorial).toBeHidden();
   await expect.poll(() => page.evaluate(() => history.state)).toBeNull();
 }
@@ -58,7 +67,7 @@ test('the first open starts the tutorial, which does not come back by itself', {
   await expect(tutorial).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('#tutorial-step')).toHaveText('Page 1 of 7');
   await expect(page.locator('#help-dialog')).toBeHidden();
-  await page.locator('[data-close="tutorial-dialog"]').click();
+  await exitTutorial(page);
   await expect(tutorial).toBeHidden();
   await expect(page.locator('dialog[open]')).toHaveCount(0);
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
@@ -96,14 +105,14 @@ test('the very first page has the music and the colors, and only Next leads on',
   await expect(page.locator('#tutorial-dialog')).toBeHidden();
 
   // Music is off at first. The switch and the colors are those of Settings.
-  // One button. In "Turn music off/on" the one that holds is bold, and the note is struck through while it is off (owner, 2026-12-28).
+  // One button. In "Turn music off/on" what a press does is bold, and the note is struck through while it is off (owner, 2026-12-28).
   const music = first.getByRole('button', { name: 'Music' });
   await expect(music).toHaveCount(1);
-  await expect(first.locator('.first-music')).toHaveText('Turn music off/on');
+  await expect(first.locator('.first-music')).toHaveText(/^\s*Turn music off\/on\s*\(press and hold for next song\)\s*$/);
   const state = async (on: boolean) => {
     await expect(music).toHaveAttribute('aria-pressed', String(on));
-    await expect(page.locator('#first-music-on')).toHaveCSS('font-weight', on ? '700' : '400');
-    await expect(page.locator('#first-music-off')).toHaveCSS('font-weight', on ? '400' : '700');
+    await expect(page.locator('#first-music-on')).toHaveCSS('font-weight', on ? '400' : '700');
+    await expect(page.locator('#first-music-off')).toHaveCSS('font-weight', on ? '700' : '400');
     expect(await music.locator('.icon-slot').evaluate((icon) => getComputedStyle(icon, '::after').content !== 'none')).toBe(!on);
   };
   await state(false);
@@ -122,7 +131,7 @@ test('the very first page has the music and the colors, and only Next leads on',
   await page.locator('#first-next').click();
   await expect(first).toBeHidden();
   await expect(page.locator('#tutorial-step')).toHaveText('Page 1 of 7');
-  await page.locator('[data-close="tutorial-dialog"]').click();
+  await exitTutorial(page);
   await page.locator('#settings-button').click();
   await expect(page.locator('#preset-strip [data-preset="ocean"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#music-toggle')).not.toBeChecked();
@@ -151,7 +160,7 @@ test('the music stops while the tutorial is open, and goes on after it', async (
   await page.locator('#tutorial-button').click();
   await startTutorial(page);
   expect(await paused()).toBe(true);
-  await page.locator('[data-close="tutorial-dialog"]').click();
+  await exitTutorial(page);
   await expect.poll(paused).toBe(false);
 });
 
@@ -168,6 +177,14 @@ test('music turned on on the first page plays on in the tutorial, but not when H
   await page.locator('#first-music-button').click();
   await expect.poll(paused, { timeout: 15_000 }).toBe(false);
   await standard();
+  expect(await track()).toBe('streetlight-serenade');
+  // Press and hold goes to the next song, and the music stays on; the press that ends it does not turn it off.
+  await expect(page.locator('#first-music-hold')).toHaveText('(press and hold for next song)');
+  await page.locator('#first-music-button').click({ delay: 900 });
+  await expect.poll(track).not.toBe('streetlight-serenade');
+  await expect(page.locator('#first-music-button')).toHaveAttribute('aria-pressed', 'true');
+  await standard();
+  await expect.poll(paused, { timeout: 15_000 }).toBe(false);
   // One track follows another, and still none of a season.
   for (let next = 0; next < 6; next += 1) {
     const before = await track();
@@ -182,7 +199,7 @@ test('music turned on on the first page plays on in the tutorial, but not when H
   await page.locator('.tutorial-start').click();
   await expect(page.locator('#tutorial-step')).toHaveAttribute('data-page', '2');
   expect(await paused()).toBe(false);
-  await page.locator('[data-close="tutorial-dialog"]').click();
+  await exitTutorial(page);
   expect(await paused()).toBe(false);
   await page.locator('#help-button').click();
   await page.locator('#tutorial-button').click();
@@ -190,16 +207,16 @@ test('music turned on on the first page plays on in the tutorial, but not when H
   expect(await paused()).toBe(true);
 });
 
-test('the first board is Medium at Relaxing, in the colors that How to play showed', async ({ page }) => {
+test('the first board is Small at Relaxing, in the colors that How to play showed', async ({ page }) => {
   await openFirst(page);
   const key = () => page.locator('.legend-swatch').evaluateAll((all) => all.map((each) => getComputedStyle(each).backgroundColor));
   const shown = await key();
-  await expect(page.locator('.cell')).toHaveCount(8 * 13, { timeout: 30_000 });
+  await expect(page.locator('.cell')).toHaveCount(6 * 10, { timeout: 30_000 });
   expect(await key()).toEqual(shown);
   await letsPlay(page);
   await page.mouse.move(0, 0);
   await expect.poll(() => page.locator('.cell').last().evaluate((cell) => getComputedStyle(cell).backgroundColor)).toBe(shown[0]);
-  await expect(page.locator('#difficulty-label')).toHaveText(/Medium/);
+  await expect(page.locator('#difficulty-label')).toHaveText(/Small/);
 });
 
 test('a first game has the timer, Check, no music, and the season beside the standard music and animations', async ({ page }) => {
@@ -329,11 +346,16 @@ test('the tutorial fills the screen, goes through its pages, and gives How to pl
   await expectNoAxeViolations(page, 'tutorial');
   await previous.click();
   await expect(page.locator('#tutorial-step')).toHaveAttribute('data-page', '16');
+  // The X goes to the last page, Previous from there to the one before, and the X of the last page to the board, not to How to play.
+  await tutorial.getByRole('button', { name: 'Skip to the last page of the tutorial' }).click();
+  await expect(page.locator('#tutorial-step')).toHaveText('Page 7 of 7');
+  await expect(tutorial.locator('.tutorial-ways')).toBeVisible();
   await tutorial.getByRole('button', { name: 'Exit the tutorial' }).click();
   await expect(tutorial).toBeHidden();
-  await expect(help).toBeVisible();
-  await expect(button).toBeFocused();
+  await expect(help).toBeHidden();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
   // It opens at its first page again.
+  await page.locator('#help-button').click();
   await button.click();
   await expect(page.locator('#tutorial-step')).toHaveAttribute('data-page', '1');
 });
@@ -377,6 +399,33 @@ test('the back button of a browser that tells of it goes to the page before, and
   // The dialog says that it has closed a moment after it is gone.
   await expect.poll(watching).toBe(0);
   expect(await page.evaluate(() => history.length)).toBe(length);
+});
+
+test('the X of any page but the last goes to the last one, also in another tutorial puzzle, and the back button leads on from there', { tag: '@phone' }, async ({ page }) => {
+  await page.addInitScript(() => Reflect.deleteProperty(window, 'CloseWatcher'));
+  await openFirst(page);
+  const close = page.locator('#tutorial-close');
+  const step = page.locator('#tutorial-step');
+  await page.locator('#tutorial-button').click();
+  await startTutorial(page);
+  await close.click();
+  await expect(step).toHaveAttribute('data-page', '18');
+  await page.evaluate(() => history.back());
+  await expect(step).toHaveAttribute('data-page', '17');
+  await close.click();
+  await page.getByRole('button', { name: 'Play another tutorial puzzle' }).click();
+  await expect(step).toHaveText('Another tutorial puzzle');
+  await close.click();
+  await expect(step).toHaveAttribute('data-page', '18');
+  await close.click();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => history.state)).toBeNull();
+  // A quick two presses do not skip the last page.
+  await page.locator('#help-button').click();
+  await page.locator('#tutorial-button').click();
+  await close.dblclick();
+  await expect(step).toHaveAttribute('data-page', '18');
+  await expect(page.locator('#tutorial-dialog')).toBeVisible();
 });
 
 test('without that the back button goes to the page before in the tutorial, and leaves it from the first', { tag: '@phone' }, async ({ page }) => {

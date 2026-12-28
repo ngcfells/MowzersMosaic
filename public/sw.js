@@ -445,12 +445,12 @@ async function refreshCache() {
   // Drop files the new version no longer uses, such as the old version's
   // hashed bundles, so the cache does not grow with every update. Music
   // tracks are saved on first play, not at install, so they stay, but not
-  // the AAC ones from before the music was Opus.
+  // those from before the tracks were changed (MUSIC_VERSION).
   await Promise.all(
     (await live.keys()).map(async (request) => {
       if (wanted.has(request.url)) return;
-      const { pathname } = new URL(request.url);
-      if (pathname.startsWith(MUSIC_PATH) && (pathname.endsWith('-opus.m4a') || !pathname.endsWith('.m4a'))) return;
+      const { pathname, search } = new URL(request.url);
+      if (pathname.startsWith(MUSIC_PATH) && (search === MUSIC_VERSION || !pathname.endsWith('.m4a'))) return;
       await live.delete(request);
     }),
   );
@@ -500,11 +500,13 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// A new number when the tracks themselves change, or a device keeps what it has saved. 2: all of them equally loud.
+const MUSIC_VERSION = '?v=2';
 const musicDownloads = new Map();
 
 function musicCacheKey(url) {
   const parsed = new URL(url);
-  return `${parsed.origin}${parsed.pathname}`;
+  return `${parsed.origin}${parsed.pathname}${MUSIC_VERSION}`;
 }
 
 async function downloadMusic(key, cache) {

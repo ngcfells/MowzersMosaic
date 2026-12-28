@@ -34,7 +34,8 @@ describe('texts on what to do', () => {
 
   it('say touch, never tap, on the page and in the README', () => {
     for (const file of ['index.html', 'README.md']) {
-      const lines = readFileSync(file, 'utf8').split('\n').filter((line) => TAP.test(line));
+      // A button is pressed, and held: the owner's words for the music note (2026-12-28).
+      const lines = readFileSync(file, 'utf8').replaceAll('(press and hold for next song)', '').split('\n').filter((line) => TAP.test(line));
       expect(lines.map((line) => line.slice(0, 200)), file).toEqual([]);
     }
   });

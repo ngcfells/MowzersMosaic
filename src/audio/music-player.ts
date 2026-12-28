@@ -16,6 +16,12 @@ export interface MusicPlayerState {
   error: boolean;
 }
 
+/**
+ * How loud the player is for a place of the volume slider. All of the app's own tracks are equally loud, and about 4 dB under the loudest
+ * there was (scripts/level-music.mjs): this makes up for it in the middle of the slider. The files from the web are as their makers left them.
+ */
+export const loudnessOf = (volume: number, format: MusicFormat): number => (format === 'opus' ? volume * (2 - volume) : volume);
+
 export type MusicStateListener = (state: MusicPlayerState) => void;
 
 const clampVolume = (value: number): number => clampUnit(value);
@@ -42,7 +48,7 @@ export class MusicPlayer {
     this.hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
     this.audio.preload = 'none';
     this.audio.loop = false;
-    this.audio.volume = this.volume;
+    this.audio.volume = loudnessOf(this.volume, this.format);
 
     this.audio.addEventListener('play', () => {
       this.error = false;
@@ -97,7 +103,7 @@ export class MusicPlayer {
 
   setVolume(value: number): void {
     this.volume = clampVolume(value);
-    this.audio.volume = this.volume;
+    this.audio.volume = loudnessOf(this.volume, this.format);
   }
 
   /** `wanted` when this device says it can play the Opus files the app comes with; otherwise a format that it can. */
@@ -111,6 +117,7 @@ export class MusicPlayer {
   setFormat(format: MusicFormat): void {
     if (this.format === format) return;
     this.format = format;
+    this.audio.volume = loudnessOf(this.volume, format);
     this.error = false;
     this.loadSource();
     this.maybePlay();

@@ -1269,7 +1269,7 @@
           <h3>Music and sound</h3>
           <p>
             The music note in the top bar turns the music on or
-            off. <strong>Sound</strong> in Settings has the volumes, the tracks that may play and the switch for
+            off (press and hold for next song). <strong>Sound</strong> in Settings has the volumes, the tracks that may play and the switch for
             sound effects.
           </p>
         </section>
@@ -1379,9 +1379,10 @@
         <h2 id="first-title">Welcome to <span>Mowzer’s Mosaic</span></h2>
         <div class="first-music">
           <span aria-hidden="true">Turn music <span id="first-music-off">off</span>/<span id="first-music-on">on</span></span>
-          <button id="first-music-button" class="icon-button music-button" type="button" aria-label="Music" aria-pressed="false">
+          <button id="first-music-button" class="icon-button music-button" type="button" aria-label="Music" aria-describedby="first-music-hold" aria-pressed="false">
             <span class="icon-slot" data-icon="music"></span>
           </button>
+          <span id="first-music-hold" class="first-music-hold">(press and hold for next song)</span>
         </div>
         <p id="first-colors-title" class="first-colors-title">Pick your favorite color palette...</p>
         <div id="first-presets" class="preset-strip is-tight" role="group" aria-labelledby="first-colors-title"></div>
@@ -1398,7 +1399,7 @@
           <h2 id="tutorial-title">Quick Interactive Tutorial</h2>
           <p id="tutorial-step" class="dialog-subtitle" role="status" data-page="1">Page 1 of 7</p>
         </div>
-        <button class="icon-button close-button" type="button" data-close="tutorial-dialog" aria-label="Exit the tutorial">
+        <button id="tutorial-close" class="icon-button close-button" type="button" aria-label="Exit the tutorial">
           <span class="icon-slot" data-icon="close"></span>
         </button>
       </div>
@@ -1593,7 +1594,7 @@
             <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
               Creative Commons Attribution 4.0 (CC BY 4.0)
             </a>
-            license. The tracks were converted to Opus and the files renamed. Four quiet ones were made louder; nothing else was changed.
+            license. The tracks were converted to Opus and made equally loud, and the files renamed; nothing else was changed.
             The license text is also
             <a href="./music/CC-BY-4.0.txt" target="_blank" rel="noreferrer">available offline</a>.
           </p>

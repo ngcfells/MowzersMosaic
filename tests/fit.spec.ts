@@ -364,7 +364,11 @@ test.describe('fits a phone on the first visit', () => {
     await expect(page.locator('#tutorial-dialog')).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(400);
     await expectFits(page, 'first visit', '#tutorial-dialog');
-    await page.locator('[data-close="tutorial-dialog"]').click();
+    // The X goes to the last page first.
+    for (let press = 0; press < 2; press += 1) {
+      await page.locator('#tutorial-close').click();
+      await page.waitForTimeout(700);
+    }
     await page.locator('#help-button').click();
     await page.waitForTimeout(400);
     await expectFits(page, 'How to play', '#help-dialog');

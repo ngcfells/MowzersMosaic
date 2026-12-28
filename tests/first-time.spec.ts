@@ -29,7 +29,9 @@ for (const kind of ['app', 'iPhone'] as const) test(`while testing, the installe
   expect(before).toEqual(SAVED);
   // Something to remember, for a page that would.
   await page.locator('#first-next').click();
-  await page.locator('[data-close=tutorial-dialog]').click();
+  await page.locator('#tutorial-close').click();
+  await expect(page.locator('#tutorial-step')).toHaveText('Page 7 of 7');
+  await page.locator('#tutorial-close').click();
   await expect(page.locator('#first-dialog, #tutorial-dialog').filter({ visible: true })).toHaveCount(0);
   await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach((dialog) => (dialog as HTMLDialogElement).close()));
   await page.locator('#hint-button').click();

@@ -125,6 +125,7 @@ export class Tutorial {
   private readonly previous = byId<HTMLButtonElement>('tutorial-previous');
   private readonly again = byId<HTMLButtonElement>('tutorial-again');
   private readonly next = byId<HTMLButtonElement>('tutorial-next');
+  private readonly closeButton = byId<HTMLButtonElement>('tutorial-close');
   private index = 0;
   /** On its way to the page before: a second press must not go back twice. */
   private goingBack = false;
@@ -146,6 +147,10 @@ export class Tutorial {
     });
     for (const type of ['pointerdown', 'keydown', 'click'] as const) this.dialog.addEventListener(type, (event) => this.skip(event), true);
     this.next.addEventListener('click', () => (PAGES[this.index]?.exit ? this.back() : this.goTo(this.index + 1)));
+    this.closeButton.addEventListener('click', ({ detail }) => {
+      // The second press of a quick two is not meant for the last page.
+      if (detail < 2) this.leave();
+    });
     // The dialog has closedby="none", which leaves the back button to the history, and Escape to us.
     this.dialog.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
@@ -214,6 +219,21 @@ export class Tutorial {
     this.show(index);
   }
 
+  /** The X: to the page that asks what to do next, and from there to the board, not to How to play (owner, 2026-12-28). */
+  private leave(): void {
+    const end = PAGES.indexOf(NEXT_WAYS);
+    if (this.index === end) {
+      const { under } = this;
+      this.dialog.close();
+      for (const dialog of under) dialog.close();
+    } else if (this.index > end) this.back();
+    else {
+      // Every page is an entry where the back button goes by the history.
+      if (!Watcher) for (let page = this.index + 1; page < end; page += 1) window.history.pushState({ tutorialPage: page } satisfies PageEntry, '');
+      this.goTo(end);
+    }
+  }
+
   private watch(): void {
     if (!Watcher) return;
     this.watcher = new Watcher();
@@ -262,6 +282,7 @@ export class Tutorial {
     this.index = index;
     this.step.textContent = page?.title ?? `Page ${numberOf(index)} of ${numberOf(PAGES.length - 1)}`;
     this.step.dataset.page = String(index + 1);
+    this.closeButton.setAttribute('aria-label', page === NEXT_WAYS ? 'Exit the tutorial' : 'Skip to the last page of the tutorial');
     // The focus was on a button that goes: at the bottom, or on the page before.
     const moveFocus = document.activeElement === document.body || this.actions.contains(document.activeElement);
     this.actions.hidden = Boolean(page?.ownButton);

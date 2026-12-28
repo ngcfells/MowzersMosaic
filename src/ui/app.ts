@@ -312,7 +312,7 @@ function withSlowTimers(factor: number, run: () => void): void {
   }
 }
 /** A bookmark press this long opens its dialog without waiting for the release. */
-const BOOKMARK_HOLD_MS = 550;
+const BUTTON_HOLD_MS = 550;
 /** The second half of a double-click must not close the dialog the first half opened. */
 const DIALOG_SETTLE_MS = 500;
 
@@ -618,6 +618,12 @@ interface RecentEdit {
 const GALLERY_PAGE = 60;
 /** Far more than thousands of mosaics take: a bigger file is no backup. */
 const MAX_BACKUP_BYTES = 200_000_000;
+
+/** The board for who has just learned the game. */
+const smallRelaxing = () => {
+  const { id, width, height } = DIFFICULTY_PRESETS.find((preset) => preset.id === 'small')!;
+  return levelParams({ difficulty: id, width, height }, 'relaxing');
+};
 
 export class MosaicApp {
   private settings: Settings;
@@ -1254,7 +1260,8 @@ export class MosaicApp {
     }
 
     this.firstRunCandidate = true;
-    this.startNewPuzzle(generationParams(this.settings), false, false);
+    // Who comes from the tutorial for the first time finds a small Relaxing board (owner, 2026-12-28).
+    this.startNewPuzzle(hasSeenWelcome() ? generationParams(this.settings) : smallRelaxing(), false, false);
   }
 
   /** Put a saved board back on screen with its timer, stats, undo steps and bookmark. */
@@ -1314,6 +1321,8 @@ export class MosaicApp {
   private maybeShowWelcome(): void {
     if (!this.firstRunCandidate || hasSeenWelcome()) return;
     this.setNoSeasonsYet(true);
+    // The first music that a new player hears (owner, 2026-12-28).
+    this.musicPlayer.setTrack('streetlight-serenade', false);
     this.openDialog(this.firstDialog, '#first-title');
   }
 
@@ -1331,7 +1340,7 @@ export class MosaicApp {
       startTutorial();
       this.firstDialog.close();
     });
-    byId('first-music-button').addEventListener('click', () => this.setMusicEnabled(!this.settings.music));
+    this.wireMusicButton(byId<HTMLButtonElement>('first-music-button'));
     // Only for a browser that does not know closedby: Escape and the back button are no way out.
     this.firstDialog.addEventListener('cancel', (event) => event.preventDefault());
     this.firstDialog.addEventListener('close', () => {
@@ -1591,9 +1600,7 @@ export class MosaicApp {
       this.syncDifficultySelection();
     });
     this.dailyHeaderButton.addEventListener('click', () => this.startDailyPuzzle());
-    this.headerMusicButton.addEventListener('click', () =>
-      this.setMusicEnabled(!this.settings.music),
-    );
+    this.wireMusicButton(this.headerMusicButton);
     this.shareButton.addEventListener('click', () => this.openShare());
     this.copyShareButton.addEventListener('click', () => this.copyShareField(this.shareLink, 'link'));
     this.copySeedButton.addEventListener('click', () => this.copyShareField(this.shareSeed, 'seed'));
@@ -2370,6 +2377,34 @@ export class MosaicApp {
     );
   }
 
+  /** A press turns the music on or off. While it is on, press and hold goes to the next song (owner, 2026-12-28). */
+  private wireMusicButton(button: HTMLButtonElement): void {
+    let timer = 0;
+    let held = false;
+    const letGo = () => window.clearTimeout(timer);
+    button.addEventListener('pointerdown', (event) => {
+      letGo();
+      held = false;
+      if (event.button !== 0 || !this.settings.music) return;
+      timer = window.setTimeout(() => {
+        held = true;
+        navigator.vibrate?.(12);
+        this.playRandomMusic();
+      }, BUTTON_HOLD_MS);
+    });
+    for (const name of ['pointerup', 'pointercancel', 'pointerleave'] as const) button.addEventListener(name, letGo);
+    // The menu of the browser would come up under the finger.
+    button.addEventListener('contextmenu', (event) => event.preventDefault());
+    button.addEventListener('click', (event) => {
+      // The end of a hold. A key has no hold (`detail` 0).
+      if (held && event.detail !== 0) {
+        held = false;
+        return;
+      }
+      this.setMusicEnabled(!this.settings.music);
+    });
+  }
+
   private playRandomMusic(): void {
     const track = pickRandomTrack(this.queuedTracks(), this.settings.musicTrack);
     if (!track) {
@@ -2411,9 +2446,9 @@ export class MosaicApp {
   private syncHeaderMusicButton(): void {
     const on = this.settings.music;
     for (const button of [this.headerMusicButton, byId('first-music-button')]) button.setAttribute('aria-pressed', String(on));
-    byId('first-music-on').classList.toggle('is-chosen', on);
-    byId('first-music-off').classList.toggle('is-chosen', !on);
-    this.headerMusicButton.title = on ? 'Turn music off' : 'Turn music on';
+    byId('first-music-on').classList.toggle('is-chosen', !on);
+    byId('first-music-off').classList.toggle('is-chosen', on);
+    this.headerMusicButton.title = on ? 'Turn music off (press and hold for next song)' : 'Turn music on';
   }
 
   private onMusicStateChange(state: MusicPlayerState): void {
@@ -2738,8 +2773,7 @@ export class MosaicApp {
       byId('tour-button').click();
     } else {
       // A small Relaxing board, there at once, with no animation. The saved size and difficulty stay (owner, 2026-12-27).
-      const { id, width, height } = DIFFICULTY_PRESETS.find((preset) => preset.id === 'small')!;
-      const begin = () => this.startNewPuzzle(levelParams({ difficulty: id, width, height }, 'relaxing'), true, false);
+      const begin = () => this.startNewPuzzle(smallRelaxing(), true, false);
       if (this.shouldConfirmNew()) this.showConfirm(begin);
       else begin();
     }
@@ -4789,7 +4823,7 @@ export class MosaicApp {
       this.bookmarkHoldTimer = window.setTimeout(() => {
         navigator.vibrate?.(12);
         this.openBookmark();
-      }, BOOKMARK_HOLD_MS);
+      }, BUTTON_HOLD_MS);
     });
     for (const name of ['pointerup', 'pointercancel', 'pointerleave'] as const) {
       button.addEventListener(name, clearHold);

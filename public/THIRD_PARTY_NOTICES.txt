@@ -145,7 +145,7 @@ Music: With Regards by Kevin MacLeod - https://incompetech.com
 Music: Crossing the Divide by Kevin MacLeod - https://incompetech.com
 
 Changes: converted to Opus (about 80 kbps, `-opus.m4a`) from Ogg Vorbis and MP3, and renamed.
-There is Romance and Peppy Pepe were also made 6 dB louder, Crossing the Divide 5 dB, and Frozen Star 14 dB. MP3 copies are in the `music-mp3-seasons` branch, and AAC ones in `music-aac`, of the public repository.
+All of the music, the tracks by Shane Ivers too, was also brought to one loudness (-13 LUFS), the quiet tracks up and the loud ones down. MP3 copies are in the `music-mp3-seasons` branch, and AAC ones in `music-aac`, of the public repository.
 
 ## Sound effects
 

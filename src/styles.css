@@ -311,6 +311,14 @@ a {
   position: relative;
 }
 
+/* It can be held. */
+.music-button {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
 .music-button[aria-pressed='false'] .icon-slot::after {
   content: '';
   position: absolute;
@@ -1970,6 +1978,25 @@ output {
   }
 }
 
+@media (max-height: 580px) {
+  #first-dialog .first-body {
+    padding-block: 7px;
+  }
+
+  .first-icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .first-body h2 {
+    margin-bottom: 2px;
+  }
+
+  .first-body .preset-button {
+    padding-block: 2px;
+  }
+}
+
 /* Only the start of the page for a screen reader: nothing to press. */
 #first-title:focus {
   outline: none;
@@ -1980,15 +2007,23 @@ output {
   display: flex;
   align-items: center;
   align-self: stretch;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 12px;
+  gap: 5px 12px;
   margin-bottom: 12px;
   padding-bottom: 22px;
   border-bottom: 1px solid var(--line);
   font-size: 1.1rem;
 }
 
-/* The one that holds is bold (owner, 2026-12-28). */
+/* Under the switch, on a line of its own. */
+.first-music-hold {
+  flex-basis: 100%;
+  font-size: 0.9rem;
+  line-height: 1.2;
+}
+
+/* What a press does is bold: "off" while music plays (owner, 2026-12-28). */
 .first-music .is-chosen {
   font-weight: 700;
 }
