@@ -422,7 +422,7 @@ button.game-timer {
 /* Easier to hit than it is high. */
 button.game-timer::after {
   position: absolute;
-  inset: -6px -4px;
+  inset: -6px 0;
   content: '';
 }
 
