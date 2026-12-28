@@ -802,6 +802,8 @@ test('the last lessons solve the board, the win animation plays over it, and the
     if (at < 9) continue;
     await expect(step).toHaveText(`Page ${at} of 17`);
     await expect(tutorial.locator('.is-the-clue')).toHaveAttribute('data-square', String(lesson.clue));
+    // The same gold on an unknown, a filled and a clear tile (owner, 2026-12-27).
+    await expect(tutorial.locator('.is-the-clue .cell-clue')).toHaveCSS('color', 'rgb(255, 227, 110)');
     await expect(words).toContainText(lesson.lines[0]!);
     // A press sends the cat away.
     await words.click();

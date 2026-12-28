@@ -4619,13 +4619,16 @@ dialog.tutorial-dialog {
   --clue-halo: 0 0 calc(var(--cell) * 0.14) #ffd84d, 0 0 calc(var(--cell) * 0.3) #ffc21a;
 }
 
+/* The same gold on unknown, filled and clear tiles (owner, 2026-12-27). */
 .tutorial-board .is-the-clue .cell-clue {
-  text-shadow: var(--clue-halo);
-}
-
-.tutorial-board .is-the-clue:not(.is-filled, .is-clear) .cell-clue {
   color: #ffe36e;
   text-shadow: var(--clue-edge), var(--clue-halo);
+}
+
+/* A light tile swallows a light halo: a firmer edge, and a deeper gold around it. */
+.tutorial-board .is-the-clue.is-clear .cell-clue {
+  --clue-edge: 0 0 calc(var(--cell) * 0.03) #1c1c1c, 0 0 calc(var(--cell) * 0.04) #1c1c1c, 0 0 calc(var(--cell) * 0.06) #1c1c1c;
+  --clue-halo: 0 0 calc(var(--cell) * 0.16) #f5a800, 0 0 calc(var(--cell) * 0.32) #f5a800;
 }
 
 .tutorial-board.is-flashing .cell-clue {
