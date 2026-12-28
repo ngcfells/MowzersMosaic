@@ -27,7 +27,7 @@ Done today:
 
 **Waiting for the owner:**
 1. A look at pages 9 to 17 and at another tutorial puzzle, on a phone.
-2. Whether Exit game closes the installed game on a real phone: open the tutorial, back once, leave it, then Exit game.
+2. Whether Exit game closes the installed game on a real phone. A window that ran the tutorial of an earlier version may still have its history: swipe it away once, then try.
 3. Whether the text of How to play outside the tutorial should say "touch" as well.
 4. Whether Play again on the win sheet should just fade, as Start over does.
 
@@ -36,7 +36,9 @@ Done today:
   there twice, `share()`, and the timer at the end of the shuffle. Look for uses of each before it goes.
 - The image model on this machine paints sea characters well enough, from a rough sketch or an earlier picture as its reference and one or two at a time (the card gets hot). The owner
   has approved a puffer, a turtle, a seahorse and a hermit crab in the style of the crab family. The hermit crab has no shell on purpose, for its scenes give it one, and a face of its own:
-  like the grumpy crab's is fine, the same is not. The pictures wait in `shots/sea-new/` (this machine only). None is in the game yet; an octopus and a catfish wait for a yes.
+  like the grumpy crab's is fine, the same is not. An octopus and a catfish are approved too. **All six are in the game** and were looked at in their 21 scenes;
+  the originals are in `shots/sea-new/` (this machine only). In `src/ui/sea-art.ts` the hermit crab has free room over it for its shells, `turtle-body` is the turtle without its near
+  flipper, for a scene that paddles it (`turtle-flipper`), and `octo-rock` has the octopus's own eyes. The shrimp, cowfish, ray and clam are still in the older style.
 
 **On hold:** the computer tutorial (local branch `computer-tutorial`, not pushed) until the mobile one is finished; it is then made from the mobile one.
 
@@ -517,6 +519,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   player does it; only the tiles of the area answer, and any way of getting them right counts. A later page has the earlier areas done on its board. The last lesson
   ends with a win animation of the game (`playTutorialWin`: the player's own choice of win, over the dialog; a press ends it), and a second later page 17 comes.
   Page 17 (owner, 2026-12-27; `src/ui/tutorial-end.ts`): another tutorial puzzle, the tour, a puzzle, size and difficulty, About, Credits. The last two open over the tutorial.
+  "Get started with a puzzle" opens a small Relaxing board with no animation (owner, 2026-12-27) and leaves the saved size and difficulty alone; a partly played board is asked about first, as always.
   **Another tutorial puzzle** (owner, 2026-12-27; `PRACTICE`): one of the other nine boards of `src/ui/tutorial-seeds.ts`, each once before one comes again. All tiles answer. The cat shows
   the next step only when nothing was marked for five seconds after "Do you see the next move?", always worked out from the board as it is, and a wrong mark is put right first. After the win it goes back to page 17. The parts that the tile pages and the board pages
   share are in `src/ui/tutorial-kit.ts`.
@@ -525,7 +528,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   pages 1 and 17 have buttons of their own. On the board pages the cat waits until there was time to read the text (`readingTime`, 180 words a minute). A page begins anew each time it opens, also after Previous.
   **The back button of a phone is Previous** (owner, 2026-12-27) and leaves the tutorial only from page 1. One `CloseWatcher` does it, a new one after each step back, because pages come without a press and a browser would close several at once; only a browser without one
   (Safari, Firefox) gets an entry in its history for each page. **Exit game exits at once** (owner, 2026-12-27; no page in between), and Android closes the window of an
-  installed game only while its history has one entry: never push entries there. A browser's tab that may not be closed goes to an empty page; on an iPhone's Home Screen
+  installed game only while its history has one entry: never push entries there. A plain link adds one too, so the title replaces the page and the skip link only moves the focus (`app.ts`). A browser's tab that may not be closed goes to an empty page; on an iPhone's Home Screen
   there is no Exit game, for no app can close itself there. The dialogs have
   `closedby="none"` meanwhile, or Android would close a dialog in place of going back; Escape is handled by the tutorial itself.
   **Show me again** plays only the cat (owner, 2026-12-27): the words are there from the start then, and fade in only when a page is opened. It shows the half that the

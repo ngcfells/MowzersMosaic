@@ -203,8 +203,8 @@ export function playMardiSea(ctx: CelebrationContext, random: Random = Math.rand
       who.face(1).hop(1400 + index * 260, 11, 9, 520);
     }
     sea.art('shell-float', high, 'middle', '', 5).go(...way(0, 0));
-    const turtle = sea.art('turtle', (long * 0.46) / artWide('turtle'), 'middle', '', 6);
-    turtle.wear(`<div class="turtle-arm" style="position:absolute;inset:0;transform-origin:65.3% 40.5%">${seaArt('turtle-flipper')}</div>`);
+    const turtle = sea.art('turtle-body', (long * 0.46) / artWide('turtle-body'), 'middle', '', 6);
+    turtle.wear(`<div class="turtle-arm" style="position:absolute;inset:0;transform-origin:52.6% 47%">${seaArt('turtle-flipper')}</div>`);
     // The rope from its shell to the ring of the float.
     const rope = long * 0.2;
     sea.add(svg('0 0 100 20', '<path d="M2 16 C30 20 70 10 98 4" fill="none" stroke="#6b4a22" stroke-width="5" stroke-linecap="round"/><path d="M2 16 C30 20 70 10 98 4" fill="none" stroke="#d9b36c" stroke-width="2.6" stroke-linecap="round"/>'), rope, rope * 0.2).go(...way(long * 0.56, high * 0.2));

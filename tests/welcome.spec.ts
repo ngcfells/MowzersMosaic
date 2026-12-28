@@ -1,6 +1,7 @@
 import { seasonOfMonth } from '../src/seasons';
 import { TRAINING_BOARDS } from '../src/ui/tutorial-seeds';
 import { LESSONS, gameOf, nextStep, rightState } from '../src/ui/tutorial-steps';
+import { DIFFICULTY_PRESETS } from '../src/game/types';
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator } from '@playwright/test';
 import { expect, test, type Page } from './fixtures';
@@ -847,10 +848,39 @@ test('the last page of the tutorial leads to the tour, a puzzle, the sizes, Abou
   for (const dialog of [tutorial, help]) await expect(dialog).toBeHidden();
   await page.locator('#difficulty-dialog [data-close]').first().click();
   await open();
+  await page.evaluate(() => {
+    const seen = Object.assign(window, { shuffled: false, boards: 0 });
+    new MutationObserver((changes) => {
+      if (document.querySelector('.is-shuffling')) seen.shuffled = true;
+      if (changes.some(({ type, target }) => type === 'childList' && (target as Element).id === 'board')) seen.boards += 1;
+    }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+  });
   await way('Get started with a puzzle').click();
   for (const dialog of [tutorial, help]) await expect(dialog).toBeHidden();
+  // A small Relaxing board comes, with no animation before it.
+  const small = DIFFICULTY_PRESETS.find(({ id }) => id === 'small')!;
+  const cells = page.locator('#board .cell');
   await expect(page.locator('dialog[open]')).toHaveCount(0);
-  await expect(page.locator('#board .cell').first()).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => page.evaluate(() => (window as unknown as { boards: number }).boards), { timeout: 30_000 }).toBeGreaterThan(0);
+  await expect(cells).toHaveCount(small.width * small.height);
+  await expect(page.getByText('Relaxing', { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { shuffled?: boolean }).shuffled ?? false)).toBe(false);
+  // A board that is partly played is asked about first.
+  await cells.first().click();
+  const marked = page.locator('#board .is-filled, #board .is-clear');
+  await expect(marked).toHaveCount(1);
+  const confirm = page.locator('#confirm-dialog');
+  await open();
+  await way('Get started with a puzzle').click();
+  await expect(confirm).toContainText('Start a new puzzle?');
+  await confirm.getByRole('button', { name: 'Keep playing' }).click();
+  await expect(confirm).toBeHidden();
+  await expect(marked).toHaveCount(1);
+  await open();
+  await way('Get started with a puzzle').click();
+  await confirm.getByRole('button', { name: 'New puzzle' }).click();
+  await expect(marked).toHaveCount(0, { timeout: 30_000 });
+  await expect(cells).toHaveCount(small.width * small.height);
 });
 
 test('in another tutorial puzzle the cat waits five seconds and helps from where the player is', { tag: ['@phone', '@realtime'] }, async ({ page }) => {

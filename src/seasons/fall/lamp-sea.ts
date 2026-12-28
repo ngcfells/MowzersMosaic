@@ -142,7 +142,7 @@ export function playRespondersSea(ctx: CelebrationContext, random: Random = Math
     cutter.face(1).go([comes + 400, { x: -sea.unit, y: sea.floor }], [cuts - 200, { x: near }, OUT], [9400, {}]).walk(comes + 400, cuts - comes - 700);
     cutter.does([{ transform: 'none' }, { transform: 'translate(7%, -3%) rotate(9deg)' }, { transform: 'none' }], cuts - 100, 260, 5);
     const lifter = sea.art('turtle', sea.size(0.24, artWide('turtle'), 0.4), 'middle', '', 7);
-    lifter.wear(`<div style="position:absolute;left:72%;top:-30%;width:30%;height:${(30 * artWide('turtle') * (52 / 60)).toFixed(1)}%;transform:rotate(8deg)">${cap}</div>`);
+    lifter.wear(`<div style="position:absolute;left:72%;top:-14%;width:30%;height:${(30 * artWide('turtle') * (52 / 60)).toFixed(1)}%;transform:rotate(8deg)">${cap}</div>`);
     lifter.face(1).swim(1200).go([comes + 700, { x: -sea.unit, y: sea.y(0.86) }], [cuts + 500, { x: at.x - lifter.width * 0.62, y: at.y - long * 0.2 }, SOFT], [free, {}, OUT], [free + 500, { y: at.y - sea.room * 0.22, r: -8 }, SOFT], [free + 1300, { x: sea.x(0.2), y: sea.y(0.88), r: 0 }], [9400, {}]);
     for (const [index, who] of [cutter, lamp].entries()) who.hop(free + 700 + index * 130, 4, 12);
     sea.say('horn', comes);

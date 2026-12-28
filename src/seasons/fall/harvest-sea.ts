@@ -327,7 +327,7 @@ export function playThanksSea(ctx: CelebrationContext, random: Random = Math.ran
     const guests = [
       { make: () => sea.folk('grumpy', 0.86 * unit, 6, COOK_HAT), food: 'biscuit-pie' as const, high: 0.46, at: 0.14, then: 0.105, looks: 1 as const },
       { make: () => sea.folk('pearl', 0.84 * unit, 6), food: 'pumpkin-brain' as const, high: 0.62, at: 0.86, then: 0.895, looks: -1 as const },
-      { make: () => sea.art('hermit', sea.unit * 0.92 * unit, 'foot', '', 6), food: 'shell-bowl' as const, high: 0.8, at: 0.385, then: 0.3, looks: 1 as const },
+      { make: () => sea.art('hermit', sea.unit * 1.16 * unit, 'foot', '', 6), food: 'shell-bowl' as const, high: 0.56, at: 0.385, then: 0.3, looks: 1 as const },
       { make: () => sea.folk('snail', 0.7 * unit, 6), food: 'sand-dollar' as const, high: 0.42, at: 0.62, then: 0.7, looks: -1 as const },
     ];
     for (const [index, { make, food, high, at, then, looks }] of guests.entries()) {

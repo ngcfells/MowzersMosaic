@@ -243,6 +243,7 @@ const SHELL = [
   'sprites/sea/torpedo-cradle.webp',
   'sprites/sea/torpedo-prop.webp',
   'sprites/sea/toy-fish.webp',
+  'sprites/sea/turtle-body.webp',
   'sprites/sea/turtle-flipper.webp',
   'sprites/sea/turtle.webp',
   'sprites/sea/weed-clover.webp',

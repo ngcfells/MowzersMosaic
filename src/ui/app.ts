@@ -1428,6 +1428,17 @@ export class MosaicApp {
 
     this.wireDeveloperView();
     this.aboutExit.addEventListener('click', () => this.exitGame());
+    // Exit game can close the window only while its history has one entry. These two links would add one.
+    document.querySelector<HTMLAnchorElement>('.brand-copy')!.addEventListener('click', (event) => {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      window.location.replace('./');
+    });
+    document.querySelector<HTMLAnchorElement>('.skip-link')!.addEventListener('click', (event) => {
+      event.preventDefault();
+      byId('board').focus();
+      byId('board').scrollIntoView();
+    });
     // A game on the Home Screen of an iPhone cannot close itself: it is swiped away, as every app there.
     this.aboutExit.hidden = this.isIos && this.isStandalone;
 
@@ -2645,8 +2656,13 @@ export class MosaicApp {
       this.helpDialog.close();
       if (way === 'tour') byId('tour-button').click();
       else if (way === 'choose') this.openDifficulty();
-      // The board in play is there. One that is solved already is no start.
-      else if (this.game?.isComplete()) byId('new-puzzle-button').click();
+      else {
+        // A small Relaxing board, there at once, with no animation. The saved size and difficulty stay (owner, 2026-12-27).
+        const { id, width, height } = DIFFICULTY_PRESETS.find((preset) => preset.id === 'small')!;
+        const begin = () => this.startNewPuzzle(levelParams({ difficulty: id, width, height }, 'relaxing'), true, false);
+        if (this.shouldConfirmNew()) this.showConfirm(begin);
+        else begin();
+      }
     }
   }
 

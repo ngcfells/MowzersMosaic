@@ -5,7 +5,7 @@
 import { lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { animate } from '../../ui/scenes';
-import { artWide, seaArt, seaGrowth } from '../../ui/sea-art';
+import { artWide, seaGrowth } from '../../ui/sea-art';
 import { svg, type Random } from '../../ui/season-kit';
 import { playSeaStory, type Actor } from '../../ui/sea-story';
 import { IN, OUT, SOFT, type Key } from '../../ui/track';
@@ -405,7 +405,6 @@ export function playMemorialSea(ctx: CelebrationContext, random: Random = Math.r
     // One after the other: it comes, bows its head, and stays. Nobody hurries and nobody plays.
     const long = sea.unit * 0.9;
     const turtle = sea.art('turtle', long / artWide('turtle'), 'middle', '', 5);
-    turtle.wear(`<div style="position:absolute;inset:0">${seaArt('turtle-flipper')}</div>`);
     const guests: { who: Actor; from: number; x: number; y: number; way: 1 | -1; bow: number }[] = [
       { who: sea.folk('grumpy', 0.76), from: 1500, x: 0.2, y: sea.floor, way: 1, bow: 7 },
       { who: turtle, from: 2100, x: 0.2, y: sea.y(0.52), way: 1, bow: 9 },

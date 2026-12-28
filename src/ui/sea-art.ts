@@ -10,7 +10,10 @@ import { animate, fixedBox } from './scenes';
 import { SEA_MS, stand, type SeaProp } from './season-kit';
 import type { Size } from './sweep';
 
-/** Width and height of each picture, in its own pixels. */
+/**
+ * Width and height of each picture, in its own pixels. The hermit crab has free room over it, so that it stands in the shells as it should.
+ * `turtle-body` is the turtle without its near flipper, and `turtle-flipper` that flipper, for a scene where it paddles.
+ */
 const SIZES = {
   'anemone-plume': [164, 297],
   'anemone-tube-tall': [217, 294],
@@ -20,8 +23,8 @@ const SIZES = {
   'bean-box': [210, 147],
   'biscuit-pie': [217, 114],
   'blue-button': [102, 107],
-  catfish: [301, 212],
-  'catfish-black': [301, 214],
+  catfish: [305, 210],
+  'catfish-black': [305, 212],
   'clam-asleep': [301, 220],
   'coin-gold': [99, 99],
   conch: [305, 201],
@@ -79,11 +82,11 @@ const SIZES = {
   'marigold-worms': [189, 286],
   nudibranch: [153, 66],
   'octo-rock': [305, 212],
-  octopus: [305, 250],
+  octopus: [305, 254],
   'plankton-star': [81, 91],
   'pot-gold': [228, 187],
-  'puffer-plain': [242, 154],
-  'puffer-round': [254, 234],
+  'puffer-plain': [290, 139],
+  'puffer-round': [300, 242],
   'pumpkin-anemone': [172, 167],
   'pumpkin-brain': [275, 207],
   'pumpkin-cups': [222, 173],
@@ -101,7 +104,7 @@ const SIZES = {
   'sea-star': [176, 169],
   seadragon: [251, 158],
   'seagrass-tuft': [166, 206],
-  'seahorse-plain': [158, 304],
+  'seahorse-plain': [178, 303],
   'shell-bowl': [245, 214],
   'shell-candy': [77, 89],
   'shell-float': [421, 243],
@@ -118,8 +121,9 @@ const SIZES = {
   'torpedo-cradle': [132, 262],
   'torpedo-prop': [93, 48],
   'toy-fish': [113, 254],
-  turtle: [305, 172],
-  'turtle-flipper': [305, 172],
+  turtle: [305, 190],
+  'turtle-body': [305, 190],
+  'turtle-flipper': [305, 190],
   'weed-clover': [79, 88],
   'weed-dulse': [158, 149],
   whale: [641, 257],
