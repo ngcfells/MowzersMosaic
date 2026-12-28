@@ -8,13 +8,14 @@ import { planHintPaw, planPathPaw, playHintPaw } from './hint-paw';
 import { sceneScale } from './scenes';
 import type { PlayingPage, TutorialGame, TutorialPage } from './tutorial';
 import { FIRST_LINE_AT, PAW_AGAIN_AT, PAW_HOLDS, STATE_NAMES, TURN_AFTER, Timers, aboveTouch, besideHand, checkMark, comicBurst, jumpTile, listenForStrokes, paintTile, readingTime, tellReader } from './tutorial-kit';
+import { ALONE_FOR, helpAfter, helpCatAfter, lessonCatAfter, nextLineAfter } from './tutorial-pace';
 import { LESSON_BOARD, TRAINING_BOARDS, type TrainingBoard } from './tutorial-seeds';
 import { ABOUT_CLUES, HEIGHT, LESSONS, WIDTH, areaOf, boardAfter, firstWrong, gameOf, isHold, nextStep, rightState, strokesOf, type Step } from './tutorial-steps';
 
 /** The last text on what clues are stays this much longer than it takes to read (owner, 2026-12-28); then the page is done. */
 const LAST_TEXT_LONGER = 1000;
-/** From "Do you see the next move?" to the cat, when nothing is marked (owner, 2026-12-27). */
-const HELP_AFTER = 5000;
+/** From the start of a lesson to its text. */
+const LESSON_LINE_AT = 400;
 /** Between two strokes of the paw in one step. */
 const NEXT_STROKE_AFTER = 250;
 
@@ -286,7 +287,7 @@ class LessonPage extends BoardPage {
     this.reset();
     this.setLines(step.lines);
     this.focus(step.clue);
-    this.showing.after(FIRST_LINE_AT, () => this.tell(0));
+    this.showing.after(LESSON_LINE_AT, () => this.tell(0));
   }
 
   /** The board as the lessons before have left it. */
@@ -305,15 +306,15 @@ class LessonPage extends BoardPage {
     this.showing.after(PAW_AGAIN_AT, () => this.sendCat(this.step, () => this.giveTurn()));
   }
 
-  /** One text more, and the next when there was time to read it. After the last one the cat comes (owner, 2026-12-27). */
+  /** One text more, and the next when there was time to read it. After the last one the cat comes, later with each lesson (owner, 2026-12-28). */
   private tell(nr: number): void {
     const { after } = this.showing;
     const line = this.lines.children[nr]!;
     line.classList.add('is-shown');
     tellReader(line.textContent);
-    const read = readingTime(line.textContent);
-    if (nr === this.lines.children.length - 1) after(read, () => this.sendCat(this.step, () => this.giveTurn()));
-    else after(read, () => this.tell(nr + 1));
+    const text = line.textContent;
+    if (nr === this.lines.children.length - 1) after(lessonCatAfter(text, this.nr / (LESSONS.length - 1)), () => this.sendCat(this.step, () => this.giveTurn()));
+    else after(nextLineAfter(text), () => this.tell(nr + 1));
   }
 
   /** The words and the cat go at once, and it is the player's turn. */
@@ -372,12 +373,17 @@ class PracticePage extends BoardPage {
     return true;
   }
 
-  private waitForPlayer(title: string): void {
+  /** How much of the board is marked: the more, the longer the player has to find a move alone. */
+  private get share(): number {
+    return this.game.cells.filter((state) => state !== CELL_UNKNOWN).length / this.game.cells.length;
+  }
+
+  private waitForPlayer(title: string, atLeast = 0): void {
     this.step = undefined;
     this.playersTurn = true;
     this.focus();
     this.say(title, 'Do you see the next move?');
-    this.showing.after(HELP_AFTER, () => this.help(false));
+    this.showing.after(Math.max(atLeast, helpAfter(this.share)), () => this.help(false));
   }
 
   private help(quick: boolean): void {
@@ -392,7 +398,7 @@ class PracticePage extends BoardPage {
     after(50, () => {
       for (const line of this.lines.children) line.classList.add('is-shown');
     });
-    after(quick ? PAW_AGAIN_AT : readingTime(step.lines.join(' ')), () => this.sendCat(step, () => this.skipCat()));
+    after(quick ? PAW_AGAIN_AT : helpCatAfter(step.lines.join(' '), this.share), () => this.sendCat(step, () => this.skipCat()));
   }
 
   protected skipCat(): void {
@@ -407,13 +413,13 @@ class PracticePage extends BoardPage {
       this.showing.stop();
       game.fillUnknown();
       this.win(last, this.done);
-    } else if (!step) this.waitForPlayer('Your Turn');
+    } else if (!step) this.waitForPlayer('Your Turn', ALONE_FOR);
     else if (step.cells.every((square) => game.cells[square] === rightState(game, square))) {
       this.praise(step.clue);
       this.waitForPlayer('Well done!');
     } else if (firstWrong(game) >= 0) {
       // Put right by the player, or by the next step.
-      this.showing.after(HELP_AFTER, () => this.help(false));
+      this.showing.after(ALONE_FOR, () => this.help(false));
     }
   }
 }
