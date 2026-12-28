@@ -126,7 +126,7 @@ export class Tour {
     this.steps = [
       {
         title: 'A quick tour',
-        text: 'This is your mosaic. Mark every tile filled or clear. The next steps point out the main controls.',
+        text: 'This tour will explain the buttons and options on the puzzle screen.',
       },
       ...candidates.filter(({ selector }) => {
         const element = document.querySelector<HTMLElement>(selector);
