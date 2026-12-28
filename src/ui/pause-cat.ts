@@ -1,0 +1,245 @@
+/**
+ * The pause (owner, 2026-12-28): a press on the timer stops the clock and fades the puzzle out, and a cat naps in its place, as
+ * large as the one on page 1 of the tutorial. Every 10 to 20 seconds it does something small, and sleeps on. With motion reduced it
+ * only sleeps.
+ */
+import { catArm, catCoat, catSideSvg, catSitSvg, jingleBallSvg, type FaceCoat } from './pets';
+import { catAsleepSvg } from './quiet-cats';
+import { clamp } from './sweep';
+
+/** From the start of one thing it does to the start of the next, in ms, with at least so much sleep between them. */
+export const PAUSE_WAIT = { least: 10_000, most: 20_000, sleep: 4_000 } as const;
+
+/** How long it takes to get up, and to lie down again. */
+const RISE = 300;
+const SETTLE = 420;
+
+export const PAUSE_ACTS = ['yawn', 'scratch', 'stretch', 'lick', 'ball', 'stroll', 'dream', 'turn', 'peek'] as const;
+export type PauseAct = (typeof PAUSE_ACTS)[number];
+
+/** All of them in a random order, and then again, never one twice in a row. */
+export function* actOrder(random: () => number = Math.random): Generator<PauseAct, never, void> {
+  let last: PauseAct | undefined;
+  for (;;) {
+    const bag: PauseAct[] = [...PAUSE_ACTS];
+    while (bag.length > 0) {
+      const from = bag.length === PAUSE_ACTS.length ? bag.filter((act) => act !== last) : bag;
+      const act = from[Math.min(from.length - 1, Math.floor(random() * from.length))]!;
+      bag.splice(bag.indexOf(act), 1);
+      last = act;
+      yield act;
+    }
+  }
+}
+
+/** How long it sleeps after something that took `took` ms. */
+export function sleepAfter(took: number, random: () => number = Math.random): number {
+  const { least, most, sleep } = PAUSE_WAIT;
+  return Math.max(sleep, least + (most - least) * random() - took);
+}
+
+/** One swing there and back, by so many degrees. */
+const swayFrames = (turn: number): Keyframe[] => [-turn, turn, -turn].map((angle) => ({ rotate: `${angle}deg`, easing: 'ease-in-out' }));
+
+export interface PauseCatOptions {
+  /** Motion is reduced: it only sleeps. */
+  still: boolean;
+  /** For tests: a wait of its own, and one thing that it does each time. */
+  wait?: number;
+  act?: PauseAct;
+}
+
+/** The sitting cat with one limb of its own, over its face. */
+function sitter(coat: FaceCoat, paint: number, what: 'scratch' | 'lick'): string {
+  const draw = (svg: string, over: string) => svg.replace(/<\/svg>$/, `${over}</svg>`);
+  if (what === 'scratch') return draw(catSitSvg(paint, 'happy', 'up', {}), `<g class="pause-limb">${catArm(coat, [38, 55], [39, 15], { elbow: [49, 38] })}</g>`);
+  return draw(
+    catSitSvg(paint, 'happy', 'up', { front: 'left' }),
+    '<path class="pause-tongue" d="M23.4 26 C23.2 30.4 27.4 30.4 27.2 26 Z" fill="#ef8f9b" stroke="#a84f5b" stroke-width="0.7"/>' +
+      `<g class="pause-limb">${catArm(coat, [33.6, 35.6], [27.6, 31.4], { elbow: [37.4, 43] })}</g>`,
+  );
+}
+
+/** Puts the cat to sleep in `stage`. Gives back what takes it away. */
+export function playPauseCat(stage: HTMLElement, paint: number, options: PauseCatOptions): () => void {
+  const coat = catCoat(paint);
+  const cat = document.createElement('div');
+  cat.className = 'pause-cat';
+  cat.dataset.act = '';
+  cat.innerHTML =
+    `<div class="pause-sleeper">${catAsleepSvg(paint, ['asleep', 'yawn', 'peek', 'drowsy'])}</div>` +
+    `<div class="pause-walker">${catSideSvg(paint)}</div>` +
+    `<div class="pause-sitter" data-sit="scratch">${sitter(coat, paint, 'scratch')}</div>` +
+    `<div class="pause-sitter" data-sit="lick">${sitter(coat, paint, 'lick')}</div>` +
+    `<div class="pause-ball">${jingleBallSvg(1)}</div>`;
+  stage.append(cat);
+  const part = (name: string) => cat.querySelector<HTMLElement>(name)!;
+  const [sleeper, walker, ball] = [part('.pause-sleeper'), part('.pause-walker'), part('.pause-ball')];
+  // The hind paw that scratches is off the ground.
+  cat.querySelectorAll('[data-sit="scratch"] .pet-foot')[1]?.remove();
+
+  let timer = 0;
+  let running: Animation[] = [];
+  const play = (target: Element | null, frames: Keyframe[], duration: number, delay = 0, iterations = 1) => {
+    if (target) running.push(target.animate(frames, { duration, delay, iterations, fill: iterations === 1 ? 'both' : 'none' }));
+  };
+
+  /** The cat asleep gives way to another drawing of it, and comes back at the end. */
+  const awake = (pose: HTMLElement, total: number) => {
+    play(sleeper, [{ opacity: 1 }, { opacity: 0, offset: RISE / total }, { opacity: 0, offset: 1 - SETTLE / total }, { opacity: 1 }], total);
+    play(pose, [{ opacity: 0 }, { opacity: 1, offset: (RISE * 0.7) / total }, { opacity: 1, offset: 1 - (SETTLE * 0.7) / total }, { opacity: 0 }], total);
+  };
+  /** Another face of the cat asleep, from `from` to `to`. The letters of its sleep go meanwhile. */
+  const look = (name: string, from: number, to: number, total: number) => {
+    const at = (ms: number) => clamp(ms / total, 0, 1);
+    const swap = (on: number, off: number): Keyframe[] => [
+      { opacity: off },
+      { opacity: off, offset: at(from) },
+      { opacity: on, offset: at(from + 120) },
+      { opacity: on, offset: at(to) },
+      { opacity: off, offset: at(to + 160) },
+      { opacity: off },
+    ];
+    play(sleeper.querySelector(`.nap-look[data-look="${name}"]`), swap(1, 0), total);
+    play(sleeper.querySelector('.nap-look[data-look="asleep"]'), swap(0, 1), total);
+    play(sleeper.querySelector('.cat-zzz'), swap(0, 1), total);
+  };
+  const legs = (from: number, duration: number, stride = 480) => {
+    for (const [index, leg] of [...walker.querySelectorAll('.pet-leg')].entries()) {
+      play(leg, swayFrames(index === 0 || index === 3 ? 22 : -22), stride, from, Math.max(1, Math.round(duration / stride)));
+    }
+  };
+  const stand = (facing: number, x = 0, long = 1, high = 1) => `translateX(${x.toFixed(1)}px) scale(${(facing * long).toFixed(3)}, ${high})`;
+  const head = '.nap-head';
+
+  const acts: Record<PauseAct, () => number> = {
+    yawn() {
+      const total = 3400;
+      look('yawn', 300, 2700, total);
+      const mouth = sleeper.querySelector('.cat-yawn');
+      play(mouth, [{ transform: 'scale(0.35, 0.1)' }, { transform: 'scale(0.35, 0.1)', offset: 0.12, easing: 'ease-in-out' }, { transform: 'scale(1)', offset: 0.4 }, { transform: 'scale(1)', offset: 0.62, easing: 'ease-in-out' }, { transform: 'scale(0.35, 0.1)', offset: 0.8 }, { transform: 'scale(0.35, 0.1)' }], total);
+      play(sleeper.querySelector(head), [{ transform: 'none' }, { transform: 'none', offset: 0.1, easing: 'ease-in-out' }, { transform: 'translateY(-3.4px) rotate(-9deg)', offset: 0.42 }, { transform: 'translateY(-3.4px) rotate(-9deg)', offset: 0.64, easing: 'ease-in-out' }, { transform: 'none', offset: 0.88 }, { transform: 'none' }], total);
+      return total;
+    },
+    peek() {
+      const total = 3600;
+      look('peek', 400, 2700, total);
+      play(sleeper.querySelector(head), [{ transform: 'none' }, { transform: 'none', offset: 0.1, easing: 'ease-in-out' }, { transform: 'translateY(-2px) rotate(5deg)', offset: 0.24 }, { transform: 'translateY(-2px) rotate(5deg)', offset: 0.7, easing: 'ease-in-out' }, { transform: 'none', offset: 0.9 }, { transform: 'none' }], total);
+      return total;
+    },
+    dream() {
+      const total = 3200;
+      for (const [index, paw] of [...sleeper.querySelectorAll('.nap-paw')].entries()) {
+        for (const start of [200, 1700]) play(paw, [{ transform: 'none' }, { transform: `translate(${index === 0 ? -2.4 : 2.4}px, -1.2px)`, easing: 'ease-in-out' }, { transform: 'none' }], 230, start + index * 115, 4);
+      }
+      play(sleeper.querySelector(head), swayFrames(1.6), 400, 300, 2);
+      play(sleeper.querySelector(head), swayFrames(1.6), 400, 1800, 2);
+      return total;
+    },
+    scratch() {
+      const total = 4300;
+      const pose = part('[data-sit="scratch"]');
+      awake(pose, total);
+      const itch = [700, 2300];
+      for (const start of itch) play(pose.querySelector('.pause-limb'), swayFrames(5), 150, start, 8);
+      play(pose.querySelector('.pet-cat-face'), [{ rotate: '0deg' }, { rotate: '11deg', offset: 0.14, easing: 'ease-in-out' }, { rotate: '11deg', offset: 0.84, easing: 'ease-in-out' }, { rotate: '0deg' }], total);
+      return total;
+    },
+    lick() {
+      const total = 4700;
+      const pose = part('[data-sit="lick"]');
+      awake(pose, total);
+      const [start, each, times] = [600, 560, 6];
+      play(pose.querySelector('.pause-limb'), [{ transform: 'translateY(1.4px)', easing: 'ease-in-out' }, { transform: 'translateY(-1.2px)', easing: 'ease-in-out' }, { transform: 'translateY(1.4px)' }], each, start, times);
+      play(pose.querySelector('.pause-tongue'), [{ transform: 'scaleY(0.1)' }, { transform: 'scaleY(1)', offset: 0.35 }, { transform: 'scaleY(1)', offset: 0.6 }, { transform: 'scaleY(0.1)' }], each, start, times);
+      play(pose.querySelector('.pet-cat-face'), [{ rotate: '0deg', easing: 'ease-in-out' }, { rotate: '5deg', easing: 'ease-in-out' }, { rotate: '0deg' }], each, start, times);
+      return total;
+    },
+    stretch() {
+      const total = 3600;
+      awake(walker, total);
+      play(walker, [{ transform: stand(-1, 0, 1.04, 0.8), easing: 'ease-out' }, { transform: stand(-1), offset: 0.1 }, { transform: stand(-1), offset: 0.16, easing: 'ease-in-out' }, { transform: stand(-1, 0, 1.14, 0.94), offset: 0.4 }, { transform: stand(-1, 0, 1.14, 0.94), offset: 0.62, easing: 'ease-in-out' }, { transform: stand(-1), offset: 0.8 }, { transform: stand(-1), offset: 0.88 }, { transform: stand(-1, 0, 1.04, 0.8) }], total);
+      // Down in front, with the forelegs far out.
+      const bow = (turn: string): Keyframe[] => [{ rotate: '0deg' }, { rotate: '0deg', offset: 0.16, easing: 'ease-in-out' }, { rotate: turn, offset: 0.4 }, { rotate: turn, offset: 0.62, easing: 'ease-in-out' }, { rotate: '0deg', offset: 0.8 }, { rotate: '0deg' }];
+      play(walker.querySelector('svg'), bow('13deg'), total);
+      for (const [index, leg] of [...walker.querySelectorAll('.pet-leg')].entries()) play(leg, bow(index % 2 === 0 ? '-13deg' : '-66deg'), total);
+      return total;
+    },
+    turn() {
+      const total = 3400;
+      awake(walker, total);
+      const ways = [-1, -1, 1, 1, -1, -1, 1, 1, -1, -1];
+      play(walker, ways.map((way, index) => ({ transform: index === 0 || index === ways.length - 1 ? stand(way, 0, 1.04, 0.8) : stand(way), easing: 'ease-in-out' })), total);
+      legs(RISE, total - RISE - SETTLE, 420);
+      return total;
+    },
+    stroll() {
+      const box = cat.getBoundingClientRect();
+      const room = stage.getBoundingClientRect();
+      const way = Math.random() < 0.5 ? -1 : 1;
+      const far = way * ((way < 0 ? box.right - room.left : room.right - box.left) + box.width * 0.1);
+      const walk = Math.round(clamp((Math.abs(far) / (box.width * 0.75)) * 1000, 1200, 4200));
+      const [turn, away] = [240, 2600];
+      const total = RISE + turn + walk + away + walk + turn + SETTLE;
+      awake(walker, total);
+      let time = 0;
+      const frames: Keyframe[] = [{ transform: stand(-1, 0, 1.04, 0.8), offset: 0 }];
+      const then = (ms: number, transform: string) => frames.push({ transform, offset: Math.min(1, (time += ms) / total) });
+      then(RISE, stand(-1));
+      then(turn, stand(way));
+      then(walk, stand(way, far));
+      then(away / 2, stand(way, far));
+      then(0, stand(-way, far));
+      then(away / 2, stand(-way, far));
+      then(walk, stand(-way));
+      then(turn, stand(-1));
+      then(SETTLE, stand(-1, 0, 1.04, 0.8));
+      play(walker, frames, total);
+      legs(RISE + turn, walk);
+      legs(RISE + turn + walk + away, walk);
+      return total;
+    },
+    ball() {
+      const box = cat.getBoundingClientRect();
+      const far = -(box.left - stage.getBoundingClientRect().left + box.width * 0.2);
+      const roll = Math.round(clamp((-far / (box.width * 0.3)) * 1000, 1000, 2600));
+      const [pat, hit] = [roll + 700, roll + 2000];
+      const total = hit + 2400;
+      const at = (ms: number) => ms / total;
+      // In from the left, a push that only rocks it, and one that sends it off.
+      const nudge = -box.width * 0.05;
+      const where = (x: number) => `translateX(${x.toFixed(1)}px) rotate(${((x / (box.width * 0.07)) * 57.3).toFixed(0)}deg)`;
+      play(ball, [{ transform: where(far), easing: 'ease-out' }, { transform: where(0), offset: at(roll) }, { transform: where(0), offset: at(pat + 190), easing: 'ease-out' }, { transform: where(nudge), offset: at(pat + 420), easing: 'ease-in-out' }, { transform: where(0), offset: at(pat + 900) }, { transform: where(0), offset: at(hit + 190), easing: 'ease-out' }, { transform: where(far), offset: at(hit + 1500) }, { transform: where(far) }], total);
+      play(ball, [{ opacity: 1 }, { opacity: 1 }], total);
+      look('drowsy', roll - 200, hit + 1300, total);
+      const up = '48deg';
+      const arm = sleeper.querySelector('.nap-arm');
+      play(arm, [{ rotate: '0deg', opacity: 0 }, { rotate: '0deg', opacity: 0, offset: at(pat - 420) }, { rotate: '0deg', opacity: 1, offset: at(pat - 380), easing: 'ease-in-out' }, { rotate: up, opacity: 1, offset: at(pat), easing: 'ease-in' }, { rotate: '0deg', opacity: 1, offset: at(pat + 190) }, { rotate: '0deg', opacity: 1, offset: at(hit - 380), easing: 'ease-in-out' }, { rotate: up, opacity: 1, offset: at(hit), easing: 'ease-in' }, { rotate: '-4deg', opacity: 1, offset: at(hit + 190) }, { rotate: '0deg', opacity: 1, offset: at(hit + 900) }, { rotate: '0deg', opacity: 0, offset: at(hit + 960) }, { rotate: '0deg', opacity: 0 }], total);
+      play(sleeper.querySelector('.nap-paw'), [{ opacity: 1 }, { opacity: 1, offset: at(pat - 420) }, { opacity: 0, offset: at(pat - 380) }, { opacity: 0, offset: at(hit + 900) }, { opacity: 1, offset: at(hit + 960) }, { opacity: 1 }], total);
+      return total;
+    },
+  };
+
+  const order = actOrder();
+  const sleepOn = (ms: number) => {
+    timer = window.setTimeout(() => {
+      const act = options.act ?? order.next().value;
+      cat.dataset.act = act;
+      const took = acts[act]();
+      timer = window.setTimeout(() => {
+        for (const animation of running) animation.cancel();
+        running = [];
+        cat.dataset.act = '';
+        sleepOn(options.wait ?? sleepAfter(took));
+      }, took + 20);
+    }, ms);
+  };
+  if (!options.still) sleepOn(options.wait ?? sleepAfter(0));
+
+  return () => {
+    window.clearTimeout(timer);
+    for (const animation of running) animation.cancel();
+    running = [];
+    cat.remove();
+  };
+}

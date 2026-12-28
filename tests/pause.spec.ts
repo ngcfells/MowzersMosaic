@@ -1,0 +1,97 @@
+import AxeBuilder from '@axe-core/playwright';
+import { backButton } from './back-button';
+import { expect, test, type Page } from './fixtures';
+
+/** What the cat does in a test, and after how long. */
+async function open(page: Page, own: { wait?: number; act?: string } = {}): Promise<void> {
+  await page.addInitScript((pause) => {
+    Object.assign(window, { mowzerPause: pause });
+    // The timer shows with High scores on.
+    const key = 'mosaic-plus-settings-v1';
+    localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) ?? '{}'), highScores: true }));
+  }, own);
+  await page.goto('/');
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#generating-overlay')).toBeHidden();
+}
+
+const timer = (page: Page) => page.locator('#game-timer');
+const pause = (page: Page) => page.locator('#pause-dialog');
+const marks = (page: Page) => page.locator('.cell').evaluateAll((cells) => cells.map((cell) => cell.className).join());
+
+test('a press on the time stops the clock, and a cat naps in place of the puzzle until the next press', { tag: ['@phone', '@realtime'] }, async ({ page }) => {
+  await open(page);
+  await page.locator('.cell').first().click();
+  await expect(page.locator('#game-timer-value')).toHaveText('0:01', { timeout: 5000 });
+  const before = await marks(page);
+  await timer(page).click();
+  await expect(pause(page)).toBeVisible();
+  await expect(page.locator('#board')).toHaveCSS('opacity', '0');
+  await expect(page.locator('.pause-cat')).toBeInViewport({ ratio: 1 });
+  // The cat is as wide as on page 1 of the tutorial, and lies where the puzzle was.
+  const [cat, board, view] = [(await page.locator('.pause-cat').boundingBox())!, (await page.locator('#board-viewport').boundingBox())!, page.viewportSize()!];
+  expect(cat.width).toBeCloseTo(Math.min(view.width * 0.6, 240, view.height * 0.45), 0);
+  expect(cat.y).toBeGreaterThan(board.y);
+  expect(cat.y + cat.height).toBeLessThan(board.y + board.height);
+  const shown = await page.locator('#game-timer-value').textContent();
+  await page.waitForTimeout(2300);
+  await expect(page.locator('#game-timer-value')).toHaveText(shown!);
+  // A press where a tile was goes on with the puzzle, and marks nothing.
+  await page.mouse.click(board.x + board.width / 2, board.y + board.height / 2);
+  await expect(pause(page)).toBeHidden();
+  await expect(page.locator('#board')).toHaveCSS('opacity', '1');
+  await expect(page.locator('.pause-cat')).toHaveCount(0);
+  expect(await marks(page)).toBe(before);
+  await expect(page.locator('#game-timer-value')).not.toHaveText(shown!, { timeout: 3000 });
+});
+
+test('the pause ends with the back button, Escape, and a press on the time, and it takes no undo', { tag: '@phone' }, async ({ page }) => {
+  const { watching } = await backButton(page);
+  await open(page);
+  await page.locator('.cell').first().click();
+  await expect.poll(watching).toBe(1);
+  // From the keyboard too.
+  await timer(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(pause(page)).toBeVisible();
+  // The browser has the back button for the dialog: ours waits.
+  await expect.poll(watching).toBe(0);
+  await page.keyboard.press('Escape');
+  await expect(pause(page)).toBeHidden();
+  await expect(page.locator('#undo-button')).toBeEnabled();
+  await timer(page).click();
+  await expect(pause(page)).toBeVisible();
+  await page.waitForTimeout(600);
+  const at = (await timer(page).boundingBox())!;
+  await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+  await expect(pause(page)).toBeHidden();
+});
+
+test('the napping cat does each of its things, and sleeps on', { tag: '@phone' }, async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', ({ message }) => errors.push(message));
+  await open(page, { wait: 60 });
+  await timer(page).click();
+  const cat = page.locator('.pause-cat');
+  const seen = new Set<string>();
+  await expect.poll(async () => {
+    const act = await cat.getAttribute('data-act');
+    if (act) seen.add(act);
+    return seen.size;
+  }, { timeout: 40_000, intervals: [100] }).toBe(9);
+  await page.locator('#pause-continue').click();
+  await expect(cat).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('with motion reduced the cat only sleeps, and the pause has no accessibility faults', { tag: '@phone' }, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, { wait: 50 });
+  await timer(page).click();
+  await expect(page.locator('.pause-cat')).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(page.locator('.pause-cat')).toHaveAttribute('data-act', '');
+  await expect(page.getByRole('button', { name: 'Continue the puzzle' })).toBeFocused();
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(violations).toEqual([]);
+});

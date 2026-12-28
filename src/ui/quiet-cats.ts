@@ -5,8 +5,8 @@
  * With motion reduced they are still pictures (the styles see to that). Original artwork, as SVG strings.
  */
 
-import { catLookFace } from './cat-looks';
-import { CAT_FACES, CREW_BADGES, catCoat, catSitSvg, type FaceCoat } from './pets';
+import { catLookFace, type CatLook } from './cat-looks';
+import { CAT_FACES, CREW_BADGES, catArm, catCoat, catSitSvg, type FaceCoat } from './pets';
 import { tabbyCollar, tabbyTail } from './tabby-marks';
 
 /** The sitting cat's tail in pets.ts: both of its strokes get a class here, so the tip can swish. */
@@ -20,8 +20,11 @@ const zed = (x: number, y: number, size: number, width: number) =>
  * A cat curled up fast asleep, head on its paws and tail wrapped round to the front: 100 x 60, lying on
  * the bottom edge. The `cat-breath` group is its back, which rises and falls; the `cat-z` letters drift
  * off one after the other. The letters take the colour of the words around them.
+ *
+ * With `looks`, for a cat that stirs (pause-cat.ts): one `nap-look` for each, all in the `nap-head` group, the paws as
+ * `nap-paw`, and a foreleg stretched out to the left as `nap-arm`, in place of the first paw. The styles hide all but the cat asleep.
  */
-export function catAsleepSvg(paint: number | FaceCoat): string {
+export function catAsleepSvg(paint: number | FaceCoat, looks?: readonly CatLook[]): string {
   const coat = catCoat(paint);
   const { tabby } = coat;
   const line = `stroke="${coat.line}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
@@ -46,9 +49,11 @@ export function catAsleepSvg(paint: number | FaceCoat): string {
     `<path d="${tail}" fill="none" stroke="${coat.line}" stroke-width="7" stroke-linecap="round"/>` +
     `<path d="${tail}" fill="none" stroke="${coat.fur}" stroke-width="4.6" stroke-linecap="round"/>` +
     (tabby ? tabbyTail(tail, 4.6, tabby) + tabbyCollar('M45 40 C44.4 46 40.6 50 35 51.4', 45, 47.6, coat.line, tabby) : '') +
-    catLookFace(30, 38.5, 14, coat, 'asleep') +
-    paw(22.5, 52.6) +
-    paw(36.5, 53) +
+    (looks
+      ? `<g class="nap-arm">${catArm(coat, [27, 51], [11, 54], { elbow: [19, 54.6] })}</g>` +
+        `<g class="nap-head">${looks.map((look) => `<g class="nap-look" data-look="${look}">${catLookFace(30, 38.5, 14, coat, look)}</g>`).join('')}</g>` +
+        `<g class="nap-paw">${paw(22.5, 52.6)}</g><g class="nap-paw">${paw(36.5, 53)}</g>`
+      : catLookFace(30, 38.5, 14, coat, 'asleep') + paw(22.5, 52.6) + paw(36.5, 53)) +
     '<g class="cat-zzz" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">' +
     zed(32, 11, 4.6, 1.6) +
     zed(21.6, 5.4, 6, 1.9) +

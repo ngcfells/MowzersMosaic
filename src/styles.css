@@ -413,6 +413,26 @@ main {
   white-space: nowrap;
 }
 
+button.game-timer {
+  position: relative;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Easier to hit than it is high. */
+button.game-timer::after {
+  position: absolute;
+  inset: -6px -4px;
+  content: '';
+}
+
+/* A finished puzzle has nothing to pause. */
+button.game-timer:disabled {
+  color: var(--ink);
+  cursor: default;
+  opacity: 1;
+}
+
 .game-timer-label {
   font-weight: 700;
   font-size: 0.72rem;
@@ -4460,6 +4480,144 @@ dialog.tutorial-dialog {
   align-items: center;
   gap: 28px;
   font-size: 1.3rem;
+}
+
+/* The pause (pause-cat.ts): the puzzle goes, and a cat naps in its place, inside the frame of the board. */
+.board-viewport .board {
+  transition: opacity 500ms ease;
+}
+
+.board-viewport.is-paused .board {
+  opacity: 0;
+}
+
+.pause-dialog {
+  position: fixed;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-soft);
+}
+
+.pause-dialog::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+
+.pause-stage {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.pause-cat {
+  --wide: min(60vw, 240px, 45dvh, 100cqw);
+  position: absolute;
+  top: calc(56% - var(--wide) * 0.3);
+  left: calc(50% - var(--wide) / 2);
+  width: var(--wide);
+  aspect-ratio: 5 / 3;
+  pointer-events: none;
+  animation: pause-cat-in 600ms ease 250ms both;
+}
+
+@keyframes pause-cat-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.pause-cat svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.pause-sleeper,
+.pause-walker {
+  position: absolute;
+  inset: 0;
+}
+
+.pause-walker,
+.pause-sitter,
+.pause-ball {
+  opacity: 0;
+}
+
+.pause-walker {
+  transform-origin: 50% 100%;
+}
+
+.pause-walker svg {
+  transform-origin: 30% 100%;
+}
+
+.pause-walker .pet-leg {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+
+.pause-sitter {
+  position: absolute;
+  bottom: 0;
+  left: 20%;
+  width: 50%;
+  aspect-ratio: 50 / 64;
+}
+
+.pause-ball {
+  position: absolute;
+  bottom: 0;
+  left: -6%;
+  width: 14%;
+  aspect-ratio: 1;
+}
+
+.pause-sleeper .nap-look:not([data-look='asleep']),
+.pause-sleeper .nap-arm {
+  opacity: 0;
+}
+
+.pause-sleeper .nap-head {
+  transform-origin: 34px 50px;
+}
+
+.pause-sleeper .nap-arm {
+  transform-origin: 27px 51px;
+}
+
+.pause-sleeper .cat-yawn {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+
+.pause-sitter .pet-cat-face {
+  transform-origin: 25px 31px;
+}
+
+.pause-sitter[data-sit='scratch'] .pause-limb {
+  transform-origin: 38px 55px;
+}
+
+.pause-tongue {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
 }
 
 .tutorial-cat {

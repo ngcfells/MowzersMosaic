@@ -143,6 +143,7 @@ import { hydrateIcons, setIcon } from './icons';
 import { fillQuietCats, pawStepsSvg } from './quiet-cats';
 import { checkFaceSvg, checkMood, type CheckMood } from './check-face';
 import { FIRST_CAT } from './first-cat';
+import { playPauseCat, type PauseCatOptions } from './pause-cat';
 import { pickHelperCat } from './helper-cat';
 import { BOARD_DRAG_TOLERANCE, TOUCH_LONG_PRESS_MS } from './press';
 import { CatHint, isSimple } from './cat-hint';
@@ -852,7 +853,9 @@ export class MosaicApp {
   private readonly installHelp = byId<HTMLParagraphElement>('install-help');
   private readonly updateCheckButton = byId<HTMLButtonElement>('update-button');
   private readonly updateCheckStatus = byId<HTMLParagraphElement>('update-status');
-  private readonly gameTimer = byId<HTMLSpanElement>('game-timer');
+  private readonly gameTimer = byId<HTMLButtonElement>('game-timer');
+  private readonly pauseDialog = byId<HTMLDialogElement>('pause-dialog');
+  private stopPauseCat: (() => void) | null = null;
   private readonly gameTimerValue = byId<HTMLSpanElement>('game-timer-value');
 
 
@@ -1067,6 +1070,7 @@ export class MosaicApp {
     });
     this.setupAudioUnlock();
     this.setupInstallPrompt();
+    this.wirePause();
     this.tutorial = new Tutorial({
       open: (dialog) => {
         this.forgetTutorial();
@@ -6911,6 +6915,41 @@ export class MosaicApp {
     this.renderSolveTimer();
   }
 
+  private wirePause(): void {
+    this.gameTimer.addEventListener('click', () => this.openPause());
+    byId('pause-continue').addEventListener('click', () => this.pauseDialog.close());
+    this.pauseDialog.addEventListener('close', () => {
+      if (this.pauseDialog.open) return;
+      this.stopPauseCat?.();
+      this.stopPauseCat = null;
+      this.viewport.classList.remove('is-paused');
+    });
+    window.addEventListener('resize', () => this.placePause());
+  }
+
+  /**
+   * A press on the time (owner, 2026-12-28): the clock waits, as under any dialog, the puzzle fades out, and a cat naps in its place
+   * until the next press anywhere. The dialog lies over the board alone, and keeps every press and key from the puzzle.
+   */
+  private openPause(): void {
+    if (!this.game || this.locked || this.touring || !this.overlay.hidden || this.pendingShufflePuzzle || this.hasOpenDialog()) return;
+    if (!this.hintPanel.hidden) this.closeHintPanel();
+    this.clearNap();
+    this.placePause();
+    this.viewport.classList.add('is-paused');
+    // Tests can set window.mowzerPause: a short wait, and what the cat does.
+    const own = (window as { mowzerPause?: Partial<PauseCatOptions> }).mowzerPause;
+    this.stopPauseCat?.();
+    this.stopPauseCat = playPauseCat(byId('pause-continue'), this.helper.paint, { still: this.reducedMotion(), ...own });
+    this.openDialog(this.pauseDialog, '#pause-continue');
+  }
+
+  /** Over the board's frame, as far as that is on the screen. */
+  private placePause(): void {
+    const { left, top, width, height } = this.viewport.getBoundingClientRect();
+    Object.assign(this.pauseDialog.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
+  }
+
   private startSolveClock(): void {
     if (
       !this.solveTimerStarted ||
@@ -6984,6 +7023,7 @@ export class MosaicApp {
     // The timer shows when High scores are on, and in the tour. It appears with the board at 0:00 and starts
     // counting at the first move.
     this.gameTimer.hidden = !(this.settings.highScores || this.touring) || !this.game;
+    this.gameTimer.disabled = this.locked;
     if (this.gameTimer.hidden) {
       this.gameTimerValue.textContent = '0:00';
       this.gameTimer.setAttribute('aria-label', 'Solve time');
@@ -6994,7 +7034,7 @@ export class MosaicApp {
         ? this.finalTimeMs
         : this.currentSolveElapsedMs() + this.helpPenaltyMs();
     const value = formatScoreTime(elapsed, false);
-    const label = `Solve time ${value}`;
+    const label = `Solve time ${value}, pause`;
     if (this.gameTimer.getAttribute('aria-label') === label) return;
     this.gameTimerValue.textContent = value;
     this.gameTimer.setAttribute('aria-label', label);

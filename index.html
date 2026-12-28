@@ -316,17 +316,17 @@
               <span id="level-tag" class="level-tag" hidden></span>
               <span id="status-text" class="status-text">Building your first mosaic…</span>
             </button>
-            <span
+            <button
               id="game-timer"
               class="game-timer"
-              role="timer"
-              aria-live="off"
+              type="button"
+              aria-haspopup="dialog"
               aria-label="Solve time"
               hidden
             >
               <span class="game-timer-label">Time</span>
               <span id="game-timer-value">0:00</span>
-            </span>
+            </button>
           </div>
 
           <div id="board-tools" class="board-tools">
@@ -1373,6 +1373,10 @@
     </dialog>
 
     <!-- Before the tutorial, on the first opening only. No way out but Next (owner, 2026-12-28). -->
+    <dialog id="pause-dialog" class="pause-dialog" aria-label="Paused">
+      <button id="pause-continue" class="pause-stage" type="button" aria-label="Continue the puzzle"></button>
+    </dialog>
+
     <dialog id="first-dialog" class="dialog tutorial-dialog" closedby="none" aria-labelledby="first-title">
       <div class="dialog-body first-body">
         <img class="first-icon" src="./icon.svg" alt="" draggable="false" />
