@@ -572,6 +572,15 @@ main {
     grid-area: status;
   }
 
+  /* Room for the level name and both lines of the count, always: on a phone the last line was cut off (owner, 2026-12-28). */
+  .play-status .status-left {
+    min-height: max(44px, calc(3.06rem + 3px));
+  }
+
+  .play-status .status-left > * {
+    flex: none;
+  }
+
   .toolbar > #new-puzzle-button {
     grid-area: new;
   }
