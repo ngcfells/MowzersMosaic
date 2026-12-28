@@ -1085,7 +1085,7 @@ test('the back button returns to the last page of the tutorial from the tour, a 
   await expect.poll(watching).toBe(0);
 });
 
-test('in another tutorial puzzle the cat helps soon at first, later with each move, and from where the player is', { tag: ['@phone', '@realtime'] }, async ({ page }) => {
+test('in another tutorial puzzle the cat helps at the pace the first one ended with, later with each move, and from where the player is', { tag: ['@phone', '@realtime'] }, async ({ page }) => {
   test.slow();
   const tutorial = await tutorialPage(page, 18);
   await tutorial.getByRole('button', { name: 'Play another tutorial puzzle' }).click();
@@ -1100,11 +1100,11 @@ test('in another tutorial puzzle the cat helps soon at first, later with each mo
     game.setCell(square, state);
   };
   const [lines, turn, clue] = [tutorial.locator('.tutorial-lines'), tutorial.locator('.tutorial-turn'), tutorial.locator('.is-the-clue')];
-  // Nothing is marked: after two seconds the cat shows the first step.
+  // Nothing is marked: after three seconds the cat shows the first step.
   await expect(clue).toHaveAttribute('data-square', String(nextStep(game)!.clue), { timeout: 10_000 });
   const waited = Date.now() - began;
-  expect(waited).toBeGreaterThan(1500);
-  expect(waited).toBeLessThan(4500);
+  expect(waited).toBeGreaterThan(2500);
+  expect(waited).toBeLessThan(5500);
   await expect(lines).toHaveText(nextStep(game)!.lines[0]!);
   await page.waitForFunction(() => document.querySelector('#tutorial-dialog .hint-paw'), undefined, { timeout: 20_000 });
   await lines.click();

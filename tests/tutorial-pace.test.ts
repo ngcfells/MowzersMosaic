@@ -16,8 +16,9 @@ describe('the pace of the cat in the tutorial (owner, 2026-12-28)', () => {
     }
   });
 
-  it('gives more time to find each move in another puzzle, and a little more before the cat', () => {
-    expect([0, 0.5, 1].map(helpAfter)).toEqual([2000, 4500, 7000]);
-    expect([0, 0.5, 1].map((share) => helpCatAfter('one two', share))).toEqual([500, 1250, 2000]);
+  it('starts another puzzle at the pace the lessons end with, and gives more time with each move', () => {
+    expect([0, 0.5, 1].map(helpAfter)).toEqual([3000, 5500, 8000]);
+    expect([0, 0.5, 1].map((share) => helpCatAfter('one two', share))).toEqual([3500, 4250, 5000]);
+    expect(helpCatAfter('one two', 0)).toBe(lessonCatAfter('one two', 1));
   });
 });
