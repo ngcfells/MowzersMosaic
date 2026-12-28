@@ -1311,11 +1311,6 @@ export class MosaicApp {
       this.firstDialog.close();
     });
     byId('first-music-button').addEventListener('click', () => this.setMusicEnabled(!this.settings.music));
-    for (const on of [true, false]) {
-      byId(on ? 'first-music-on' : 'first-music-off').addEventListener('click', () => {
-        if (this.settings.music !== on) this.setMusicEnabled(on);
-      });
-    }
     // Only for a browser that does not know closedby: Escape and the back button are no way out.
     this.firstDialog.addEventListener('cancel', (event) => event.preventDefault());
     this.firstDialog.addEventListener('close', () => {
@@ -2383,8 +2378,9 @@ export class MosaicApp {
 
   private syncHeaderMusicButton(): void {
     const on = this.settings.music;
-    for (const button of [this.headerMusicButton, byId('first-music-button'), byId('first-music-on')]) button.setAttribute('aria-pressed', String(on));
-    byId('first-music-off').setAttribute('aria-pressed', String(!on));
+    for (const button of [this.headerMusicButton, byId('first-music-button')]) button.setAttribute('aria-pressed', String(on));
+    byId('first-music-on').classList.toggle('is-chosen', on);
+    byId('first-music-off').classList.toggle('is-chosen', !on);
     this.headerMusicButton.title = on ? 'Turn music off' : 'Turn music on';
   }
 

@@ -82,6 +82,9 @@ test('the very first page has the music and the colors, and only Next leads on',
     await page.setViewportSize(size);
     await expect(presets.first()).toBeInViewport({ ratio: 1 });
     await expect(presets.last()).toBeInViewport({ ratio: 1 });
+    // And the last line under them, with nothing to scroll.
+    await expect(first.locator('p').last()).toBeInViewport({ ratio: 1 });
+    expect(await first.locator('.dialog-body').evaluate((body) => body.scrollHeight - body.clientHeight)).toBeLessThanOrEqual(0);
     expect((await page.locator('#first-presets').boundingBox())!.height).toBeLessThanOrEqual((size.height * 2) / 3);
   }
 
@@ -91,29 +94,25 @@ test('the very first page has the music and the colors, and only Next leads on',
   await expect(page.locator('#tutorial-dialog')).toBeHidden();
 
   // Music is off at first. The switch and the colors are those of Settings.
-  const music = first.getByRole('group', { name: 'Music off or on?' });
-  const [on, off] = ['on', 'off'].map((name) => music.getByRole('button', { name, exact: true })) as [Locator, Locator];
-  const chosen = async (one: Locator, other: Locator) => {
-    await expect(one).toHaveAttribute('aria-pressed', 'true');
-    await expect(one).toHaveCSS('font-weight', '700');
-    await expect(other).toHaveAttribute('aria-pressed', 'false');
-    await expect(other).toHaveCSS('font-weight', '400');
+  // One button. In "Turn music off/on" the one that holds is bold, and the note is struck through while it is off (owner, 2026-12-28).
+  const music = first.getByRole('button', { name: 'Music' });
+  await expect(music).toHaveCount(1);
+  await expect(first.locator('.first-music')).toHaveText('Turn music off/on');
+  const state = async (on: boolean) => {
+    await expect(music).toHaveAttribute('aria-pressed', String(on));
+    await expect(page.locator('#first-music-on')).toHaveCSS('font-weight', on ? '700' : '400');
+    await expect(page.locator('#first-music-off')).toHaveCSS('font-weight', on ? '400' : '700');
+    expect(await music.locator('.icon-slot').evaluate((icon) => getComputedStyle(icon, '::after').content !== 'none')).toBe(!on);
   };
-  await chosen(off, on);
-  await off.click();
-  await chosen(off, on);
-  await on.click();
-  await chosen(on, off);
+  await state(false);
+  await music.click();
+  await state(true);
   await expectNoAxeViolations(page, 'first page with music on');
-  await off.click();
-  await chosen(off, on);
-  // The icon after them is the switch of the top bar.
-  const icon = music.getByRole('button', { name: 'Music' });
-  await icon.click();
-  await chosen(on, off);
-  await expect(icon).toHaveAttribute('aria-pressed', 'true');
-  await icon.click();
-  await chosen(off, on);
+  await music.click();
+  await state(false);
+  // All palettes are as high as the highest.
+  const heights = await presets.evaluateAll((all) => all.map((each) => Math.round(each.getBoundingClientRect().height)));
+  expect(new Set(heights).size, heights.join()).toBe(1);
   await first.locator('[data-preset="ocean"]').click();
   await expect(first.locator('[data-preset="ocean"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(first.locator('[data-preset][aria-pressed="true"]')).toHaveCount(1);
