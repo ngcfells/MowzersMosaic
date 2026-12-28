@@ -753,7 +753,7 @@ for (const { at, clue, tiles: count, across, words, state, already } of [
   { at: 5, clue: '0', tiles: 4, across: 2, words: 'The 4 ‘unknown’ tiles must be ‘clear’.', state: 'clear', already: 0 },
   { at: 6, clue: '4', tiles: 4, across: 2, words: 'This clue is ‘4’ and is in a corner, so there are only 4 tiles in its area.', state: 'filled', already: 0 },
   { at: 7, clue: '6', tiles: 6, across: 3, words: 'This clue is ‘6’ and is on an edge, so there are only 6 tiles in its area.', state: 'filled', already: 1 },
-  { at: 8, clue: '6', tiles: 6, across: 3, words: 'Here is the other ‘6’ on the edge.', state: 'filled', already: 5 },
+  { at: 8, clue: '6', tiles: 6, across: 3, words: 'Here is another ‘6’ on the edge.', state: 'filled', already: 5 },
 ] as const) {
   // With one tile left the cat is too quick to be seen when the timers run fast.
   test(`page ${at} of the tutorial does the area of the ${clue}`, { tag: already === 5 ? ['@phone', '@realtime'] : '@phone' }, async ({ page, hasTouch }) => {

@@ -205,7 +205,7 @@ const FIRST: readonly Omit<Step, 'cells'>[] = [
   {
     clue: at(6, 4),
     state: CELL_FILLED,
-    lines: ['Here is the other ‘6’ on the edge. 5 of the 6 tiles in its area are ‘filled’ already. The ‘unknown’ tile must be ‘filled’ too.'],
+    lines: ['Here is another ‘6’ on the edge. 5 of the 6 tiles in its area are ‘filled’ already. The ‘unknown’ tile must be ‘filled’ too.'],
     ask: fill(1),
   },
 ];
