@@ -11,8 +11,8 @@ import { FIRST_LINE_AT, PAW_AGAIN_AT, PAW_HOLDS, STATE_NAMES, TURN_AFTER, Timers
 import { LESSON_BOARD, TRAINING_BOARDS, type TrainingBoard } from './tutorial-seeds';
 import { ABOUT_CLUES, HEIGHT, LESSONS, WIDTH, areaOf, boardAfter, firstWrong, gameOf, isHold, nextStep, rightState, strokesOf, type Step } from './tutorial-steps';
 
-/** From when one text can have been read to the next one, under it. */
-const NEXT_TEXT_AFTER = 1000;
+/** The last text on what clues are stays this much longer than it takes to read (owner, 2026-12-28); then the page is done. */
+const LAST_TEXT_LONGER = 1000;
 /** From "Do you see the next move?" to the cat, when nothing is marked (owner, 2026-12-27). */
 const HELP_AFTER = 5000;
 /** Between two strokes of the paw in one step. */
@@ -253,8 +253,8 @@ class CluesPage extends BoardPage {
     tellReader(line.textContent);
     if (this.told > 0) this.focus(LESSONS[0]!.clue);
     const time = readingTime(line.textContent);
-    if (this.told < ABOUT_CLUES.length - 1) this.showing.after(time + NEXT_TEXT_AFTER, () => this.tell());
-    else this.showing.after(time, () => this.leave());
+    if (this.told < ABOUT_CLUES.length - 1) this.showing.after(time, () => this.tell());
+    else this.showing.after(time + LAST_TEXT_LONGER, () => this.leave());
   }
 
   /** A press brings the next text at once, and after the last one the next page. */

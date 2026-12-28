@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CAT_COATS } from '../src/ui/cat-arm';
 import { HELPER_ARMS, helperCat, pickHelperCat } from '../src/ui/helper-cat';
-import { HINT_PAW_TIMELINE, PAUSE_MS, REST_MS, planHintPaw, planPathPaw, planSlidePaw, playHintPaw, playPawPasses, type HintPawPlan, type PawPass } from '../src/ui/hint-paw';
+import { HINT_PAW_TIMELINE, PAUSE_MS, REST_MS, SLIDE_PAW, planHintPaw, planPathPaw, planSlidePaw, playHintPaw, playPawPasses, type HintPawPlan, type PawPass } from '../src/ui/hint-paw';
 import { CAT_FACES } from '../src/ui/pets';
 import { sceneScale } from '../src/ui/scenes';
 import type { Box } from '../src/ui/sweep';
@@ -90,7 +90,13 @@ describe('hint paw', () => {
         expect(Math.abs(pawMiddle(plan, at) - (PHONE.right - x))).toBeLessThan(48 / 2 + plan.thickness * 0.1 + 1);
       }
       for (const time of [5, 10]) {
-        const seen = plan.taps[time - 1]!.at + 700;
+        // It rests on the last tile before it goes.
+        const end = plan.taps[time - 1]!;
+        for (const later of [200, SLIDE_PAW.rest]) {
+          expect(plan.actor.pose(end.at + later).contact).toBe(true);
+          expect(Math.abs(pawMiddle(plan, end.at + later) - (PHONE.right - end.x))).toBeLessThan(48 / 2);
+        }
+        const seen = end.at + SLIDE_PAW.rest + 700;
         expect(plan.actor.pose(seen).contact).toBe(false);
         expect(pawMiddle(plan, seen) + plan.thickness * 0.5).toBeLessThan(PHONE.right - cells[4]!.right + 1);
       }
@@ -112,6 +118,12 @@ describe('hint paw', () => {
       for (const { at, x, y } of plan.taps) {
         expect(Math.abs(pawMiddle(plan, at) - (PHONE.right - x))).toBeLessThan(48 / 2 + plan.thickness * 0.1 + 6);
         expect(Math.abs(downAt(Math.max(at, plan.rows[0]!.at)) - (y - plan.taps[0]!.y))).toBeLessThan(48 / 2 + 6);
+      }
+      // It rests on the last square before it goes.
+      const end = plan.taps.at(-1)!;
+      for (const later of [200, SLIDE_PAW.rest]) {
+        expect(plan.actor.pose(end.at + later).contact).toBe(true);
+        expect(Math.abs(pawMiddle(plan, end.at + later) - (PHONE.right - end.x))).toBeLessThan(48 / 2);
       }
       // Never up between the first square and the last, and never a jump.
       let presses = 0;

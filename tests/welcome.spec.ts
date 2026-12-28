@@ -777,21 +777,23 @@ test('page 4 of the tutorial tells what clues are, one text after another, and t
   await expect(board.locator('.cell').first()).toHaveCSS('filter', 'none');
   const place = (await board.boundingBox())!;
 
-  // In time to read it, and a second: the next text under it. Nothing flashes, and only the 9 and the tiles around it are plain to see.
+  // In time to read it: the next text under it. Nothing flashes, and only the 9 and the tiles around it are plain to see.
   await expect(texts).toHaveCount(2, { timeout: 12_000 });
-  expect(Date.now() - first).toBeGreaterThan(5000);
+  const second = Date.now();
+  expect(second - first).toBeGreaterThan(4000);
   await expect(texts.last()).toHaveText('The area includes the surrounding tiles and the tile the clue is on.');
   expect((await board.boundingBox())!).toEqual(place);
   await expect(board.locator('.cell').first()).toHaveCSS('filter', /grayscale\(1\) blur/);
   await expect(board.locator('.is-area').first()).toHaveCSS('filter', 'none');
   expect(await board.locator('.cell-clue').evaluateAll((clues) => clues.flatMap((clue) => clue.getAnimations({ subtree: true })).length)).toBe(0);
   await expect(page.locator('#tutorial-says')).toHaveText('The area includes the surrounding tiles and the tile the clue is on.');
-  // When that can have been read too, the next page comes by itself (owner, 2026-12-28). The lesson of the 9 has a page
+  // When that can have been read too, with more time than the first had, the next page comes by itself (owner, 2026-12-28). The lesson of the 9 has a page
   // of its own (owner, 2026-12-28), with the board in the same place.
   const step = page.locator('#tutorial-step');
   const next = page.locator('#tutorial-next');
   await expect(next).toHaveClass(/is-waiting/);
   await expect(step).toHaveAttribute('data-page', '5', { timeout: 12_000 });
+  expect(Date.now() - second).toBeGreaterThan(5900);
   await expect(texts).toHaveText(['This clue is ‘9’. That means all 9 of the tiles in its area must be ‘filled’.']);
   expect((await board.boundingBox())!).toEqual(place);
   await expect(tutorial.locator('.hint-paw')).toHaveCount(0);

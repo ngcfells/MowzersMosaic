@@ -421,8 +421,9 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 - **Notes on pages 2 and 3** (owner, 2026-12-28; `tip` in `tutorial.ts`): who does the other half's way twice, a hold for a touch or a touch for a hold, gets a short note until it is done right once.
 - **Check marks go up and to the right of the tiles** (owner, 2026-12-28; `besideHand`): a right hand hides what is beside or under the finger. At the right edge of a board they go to the left.
 - **Accessibility of the tutorial** (owner, 2026-12-28): borders of tiles and buttons 3 to 1 in every palette (`theme.test.ts`), the words read to screen readers as they come (`tellReader`).
-  Page 4 goes on by itself after the time to read its last text (`readingTime`, 180 words a minute) and a second (owner, 2026-12-28); Previous and Show me again bring the words back.
+  Page 4 goes on by itself when its texts can have been read (`readingTime`, 180 words a minute): 5.3 seconds for the first, 6.3 for the second (owner, 2026-12-28); Previous and Show me again bring the words back.
   Only the very edge of a tile group or board has the gray edge, never the single tiles (owner, 2026-12-28): the rules do not ask for more.
+- **The paw rests on the last tile of a slide** before it moves off (owner, 2026-12-28; `SLIDE_PAW.rest`), and pauses beside the board as before: without the rest the way off looked like part of the slide.
 - **Words in every text a player reads** (owner, 2026-12-28): "press" for buttons, "touch" for tiles; a clue "has in its area", never "touches", a tile; "color palette" for colors, "theme" only for
   the seasonal ones; "About this puzzle" for the window that the bottom bar opens and for its step in the tour. `plain-words.test.ts` guards some of these.
 - **First page** (owner, 2026-12-28): before the tutorial, on the first opening only, `#first-dialog` has the music switch and the standard palettes, closer together

@@ -214,8 +214,8 @@ function armOf({ side, table, y, thickness, length, duration, coat, pose }: {
   };
 }
 
-/** A slide along a row, in ms: the way in, a touch, once along the whole row, off the row, a pause there, and back to where the next one starts. */
-export const SLIDE_PAW = { reach: 420, touch: 120, slide: 1100, lift: 260, pause: 1100, back: 520, leave: 300 } as const;
+/** A slide along a row, in ms: the way in, a touch, once along the whole row, a rest on its last tile, off the row, a pause there, and back to where the next one starts. */
+export const SLIDE_PAW = { reach: 420, touch: 120, slide: 1100, rest: 450, lift: 260, pause: 1100, back: 520, leave: 300 } as const;
 
 export interface SlidePawOptions extends Pick<HintPawOptions, 'board' | 'table' | 'scale' | 'coat'> {
   /** The row, from the left to the right. The paw comes from the right, so that what it has slid over can be seen. */
@@ -252,7 +252,8 @@ export function planSlidePaw({ cells, side, ways, hold, board, table, scale, coa
       gone += leg.long;
       return leg;
     });
-    const slid = touch + gone * step;
+    // The paw rests where the slide ends, still down: the way off is no part of the slide (owner, 2026-12-28).
+    const slid = touch + gone * step + t.rest;
     // The further it is from the end of the row, the longer it takes to get off it.
     const lifted = slid + t.lift * (2 - way.at(-1)! / most);
     clock = at + lifted + t.pause + t.back;
@@ -308,7 +309,7 @@ export function planSlidePaw({ cells, side, ways, hold, board, table, scale, coa
   };
 }
 
-/** A slide over a block of squares, in ms: from one square to the next, off the last one, and a pause there. */
+/** A slide over a block of squares, in ms: from one square to the next, then (after `SLIDE_PAW.rest` on the last one) off the board, and a pause there. */
 export const PATH_PAW = { step: 330, lift: 320, pause: 700 } as const;
 
 export interface PathPawOptions extends Omit<SlidePawOptions, 'ways'> {
@@ -328,7 +329,8 @@ export function planPathPaw({ cells, side, hold, board, table, scale, coat = CAT
   const beside = table.right - Math.max(...cells.map(({ right }) => right)) - thickness * 0.12;
   const hidden = -(thickness * 0.2 + 14);
   const down = t.reach + (hold || t.touch);
-  const slid = down + most * own.step;
+  // The paw rests where the slide ends, still down: the way off is no part of the slide (owner, 2026-12-28).
+  const slid = down + most * own.step + t.rest;
   const lifted = slid + 60 + own.lift;
   const leave = lifted + own.pause;
   const duration = leave + t.leave;
