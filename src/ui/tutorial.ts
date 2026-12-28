@@ -50,6 +50,8 @@ export interface PlayingPage {
   again?(): void;
   /** The player pressed here while the cat was showing: it goes at once, and that press is the player's already (owner, 2026-12-27). */
   skip?(target: Element): void;
+  /** Previous takes the player's last move back. False when there is none: then it goes to the page before. */
+  undo?(): boolean;
   /** The page goes: stop timers here. */
   stop(): void;
 }
@@ -94,7 +96,8 @@ interface PageEntry {
 const entryPage = (state: unknown): number | undefined => (state as PageEntry | null)?.tutorialPage;
 
 /**
- * The back button of a phone goes to the page before, as Previous does (owner, 2026-12-27). Back on the first page leaves the
+ * The back button of a phone goes to the page before, as Previous does (owner, 2026-12-27); only in another tutorial puzzle Previous
+ * takes back a move first, and the back button leaves at once. Back on the first page leaves the
  * tutorial. A CloseWatcher does that: one at a time, a new one after each step back, because a browser closes watchers together
  * that came without a press of the player, and pages come by themselves too. Where there is none, every page is an entry in the browser's history; an
  * installed game with entries there may not close its own window any more, and then Exit game would not work.
@@ -119,7 +122,9 @@ export class Tutorial {
 
   constructor(private readonly game: TutorialGame) {
     byId('tutorial-button').addEventListener('click', () => this.open(0));
-    this.previous.addEventListener('click', () => this.back());
+    this.previous.addEventListener('click', () => {
+      if (!this.playing?.undo?.()) this.back();
+    });
     this.again.addEventListener('click', () => {
       clearTimeout(this.advance);
       this.playing?.again?.();

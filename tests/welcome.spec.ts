@@ -990,11 +990,30 @@ test('in another tutorial puzzle the cat waits five seconds and helps from where
   await lines.click();
   await expect(page.locator('.celebration-layer.is-over-dialog')).toHaveCount(0);
   await expect(step).toHaveText('Page 17 of 17', { timeout: 5000 });
-  // Another one, and Previous leaves it.
+  // Another one. Previous takes back one move at a time, and leaves it when there is none.
   await tutorial.getByRole('button', { name: 'Play another tutorial puzzle' }).click();
   await expect(step).toHaveText('Another tutorial puzzle');
   expect(await tutorial.locator('.tutorial-board .cell').evaluateAll((cells) => cells.map((cell) => cell.textContent || '.').join(''))).not.toBe(clues);
-  await page.locator('#tutorial-previous').click();
+  const previous = page.locator('#tutorial-previous');
+  const marked = tutorial.locator('.tutorial-board').locator('.is-filled, .is-clear');
+  await markTile(tutorial, 0, 1);
+  // A slide is one move.
+  const [from, to] = await Promise.all([6, 8].map(async (square) => (await tutorial.locator(`button[data-square="${square}"]`).boundingBox())!));
+  await page.mouse.move(from!.x + from!.width / 2, from!.y + from!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to!.x + to!.width / 2, to!.y + to!.height / 2, { steps: 12 });
+  await page.mouse.up();
+  await expect(marked).toHaveCount(4);
+  await previous.click();
+  await expect(marked).toHaveCount(1);
+  await expect(turn).toContainText('Do you see the next move?');
+  // Also while the cat helps.
+  await expect(clue).toHaveCount(1, { timeout: 10_000 });
+  await previous.click();
+  await expect(marked).toHaveCount(0);
+  await expect(clue).toHaveCount(0);
+  await expect(step).toHaveText('Another tutorial puzzle');
+  await previous.click();
   await expect(step).toHaveText('Page 17 of 17');
 });
 

@@ -205,11 +205,13 @@ abstract class BoardPage implements PlayingPage {
       ready: () => this.playersTurn,
       begin: (index, held) => {
         began?.();
+        this.game.beginBatch();
         target = (held ? desiredStateForHold : desiredStateForTap)(this.game.cells[live[index]!]!);
         mark(index);
       },
       mark,
       end: () => {
+        this.game.endBatch();
         if (this.playersTurn) ended(last);
       },
     }, this.playing.after, across);
@@ -314,6 +316,16 @@ class PracticePage extends BoardPage {
     this.clearCat();
     if (this.step) this.setLines(this.step.lines);
     this.help(true);
+  }
+
+  /** Previous: one move back, which is a touch or a whole slide (owner, 2026-12-27). */
+  undo(): boolean {
+    this.game.endBatch();
+    if (this.game.isComplete() || !this.game.undo()) return false;
+    this.playing.stop();
+    this.clearCat();
+    this.waitForPlayer('Your Turn');
+    return true;
   }
 
   private waitForPlayer(title: string): void {
