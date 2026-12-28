@@ -1,6 +1,6 @@
 import { seasonOfMonth } from '../src/seasons';
 import { TRAINING_BOARDS } from '../src/ui/tutorial-seeds';
-import { LESSONS, gameOf, nextStep, rightState } from '../src/ui/tutorial-steps';
+import { LESSONS, gameOf, nextStep, rightState, strokesOf } from '../src/ui/tutorial-steps';
 import { DIFFICULTY_PRESETS } from '../src/game/types';
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator } from '@playwright/test';
@@ -1170,6 +1170,61 @@ test('in another tutorial puzzle the cat helps at the pace the first one ended w
   expect((await exit.boundingBox())!.y).toBe((await previous.boundingBox())!.y);
   await exit.click();
   await expect(step).toHaveAttribute('data-page', '18');
+});
+
+test('in another tutorial puzzle a move that is under way as the clue lights up counts, and the page goes on', { tag: '@phone' }, async ({ page }) => {
+  const tutorial = await tutorialPage(page, 18);
+  await tutorial.getByRole('button', { name: 'Play another tutorial puzzle' }).click();
+  await expect(page.locator('#tutorial-step')).toHaveText('Another tutorial puzzle');
+  const clues = await tutorial.locator('.tutorial-board .cell').evaluateAll((cells) => cells.map((cell) => cell.textContent || '.').join(''));
+  const game = gameOf(TRAINING_BOARDS.find((each) => each.clues.replaceAll(' ', '') === clues)!);
+  // Up to a step that is done with one touch or slide.
+  let step = nextStep(game)!;
+  while (strokesOf(step, game.cells).length > 1) {
+    for (const square of step.cells) {
+      await markTile(tutorial, square, step.state);
+      game.setCell(square, step.state);
+    }
+    step = nextStep(game)!;
+  }
+  const way = strokesOf(step, game.cells)[0]!;
+  // The finger is down before the clue lights up, and is a touch or a hold only after that. The test says when it has held long enough.
+  await page.evaluate(() => {
+    const set = window.setTimeout;
+    window.setTimeout = ((run: () => void, ms?: number, ...rest: unknown[]) => {
+      if (ms !== 380) return set(run, ms, ...rest);
+      (window as unknown as { held: () => void }).held = run;
+      return 0;
+    }) as typeof window.setTimeout;
+  });
+  const finger = (type: string, square: number) => tutorial.locator(`button[data-square="${square}"]`).evaluate((tile, name) => {
+    const { left, top, width, height } = tile.getBoundingClientRect();
+    tile.dispatchEvent(new PointerEvent(name, { pointerId: 7, pointerType: 'touch', clientX: left + width / 2, clientY: top + height / 2, bubbles: true }));
+  }, type);
+  await finger('pointerdown', way[0]!);
+  await expect(tutorial.locator('.is-the-clue')).toHaveAttribute('data-square', String(step.clue), { timeout: 10_000 });
+  if (step.state === 2) await page.evaluate(() => (window as unknown as { held: () => void }).held());
+  for (const square of way.slice(1)) await finger('pointermove', square);
+  await finger('pointerup', way.at(-1)!);
+  for (const square of step.cells) await expect(tutorial.locator(`button[data-square="${square}"]`)).toHaveClass(step.state === 1 ? /is-filled/ : /is-clear/);
+  await expect(tutorial.locator('.tutorial-turn')).toContainText('Well done!');
+  await expect(tutorial.locator('.is-the-clue')).toHaveCount(0);
+  // As in the game, each clue turns gray when its area is done (owner, 2026-12-28).
+  const met = () => tutorial.locator('.tutorial-board .cell.clue-met').evaluateAll((cells) => cells.map((cell) => Number((cell as HTMLElement).dataset.square)));
+  const done = () => game.puzzle.clues.flatMap((_, square) => (game.clueInfo(square).status === 'met' ? [square] : []));
+  for (const square of step.cells) game.setCell(square, step.state);
+  expect(done()).toContain(step.clue);
+  expect(await met()).toEqual(done());
+  const clue = tutorial.locator(`button[data-square="${step.clue}"]`);
+  await expect(clue).toHaveAttribute('aria-label', /, met$/);
+  await expect(clue.locator('.cell-clue')).toHaveCSS('font-weight', '400');
+  // The next clue comes as ever.
+  await expect(tutorial.locator('.is-the-clue')).toHaveAttribute('data-square', String(nextStep(game)!.clue), { timeout: 10_000 });
+  // And one turns red when a tile in its area is wrong.
+  await tutorial.locator('.tutorial-lines').click();
+  await markTile(tutorial, step.cells[0]!, step.state);
+  await expect(clue).toHaveClass(/clue-warning/);
+  await expect(clue).toHaveAttribute('aria-label', /, cannot be met$/);
 });
 
 test('any mix of touches, slides and corrections does an area of the tutorial', async ({ page }) => {

@@ -3669,8 +3669,8 @@ input[type='color']::-moz-color-swatch {
 .cell.hint-clue,
 .cell.paw-clue {
   box-shadow:
-    inset 0 0 0 3px var(--accent),
-    inset 0 0 0 4px currentColor;
+    inset 0 0 0 min(3px, var(--cell) * 0.09) var(--accent),
+    inset 0 0 0 min(4px, var(--cell) * 0.12) currentColor;
 }
 
 html .board .cell.hint-clue.hint-clue .cell-clue,
@@ -3689,18 +3689,19 @@ html .board .cell.paw-clue.paw-clue .cell-clue {
 /* Red marks the clue; green marks the squares it lets you act on. The dark ring
    keeps the green clear of light and green squares in every theme. */
 .cell.hint-target {
-  outline: 3px solid #35f06a;
-  outline-offset: -3px;
-  box-shadow: inset 0 0 0 5px #06210f;
+  --edge: min(3px, var(--cell) * 0.09);
+  outline: var(--edge) solid #35f06a;
+  outline-offset: calc(var(--edge) * -1);
+  box-shadow: inset 0 0 0 calc(var(--edge) * 1.6) #06210f;
   animation: hint-pulse 1.2s ease-in-out infinite;
 }
 
-/* The clue's own square may be one to act on: green outside, red inside. */
+/* The clue's own square may be one to act on: green outside, red inside. No ring in the color of the number as well: on a small
+   tile it ran into the number (owner, 2026-12-28). */
 .cell.hint-clue.hint-target {
   box-shadow:
-    inset 0 0 0 4px #06210f,
-    inset 0 0 0 7px var(--accent),
-    inset 0 0 0 8px currentColor;
+    inset 0 0 0 calc(var(--edge) * 1.3) #06210f,
+    inset 0 0 0 calc(var(--edge) * 2.2) var(--accent);
 }
 
 @keyframes hint-pulse {
@@ -4735,7 +4736,7 @@ dialog.tutorial-dialog {
 
 /* The same gold on unknown, filled and clear tiles (owner, 2026-12-27). */
 html .board .cell.hint-lit.hint-lit .cell-clue,
-.tutorial-board .is-the-clue .cell-clue {
+html .tutorial-board.board .cell.is-the-clue.is-the-clue .cell-clue {
   opacity: 1;
   color: #ffe36e;
   /* A dark line around the number: gold alone cannot be read on a clear tile. */

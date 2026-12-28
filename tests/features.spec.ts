@@ -511,8 +511,12 @@ test('a simple hint is shown on the board as in the tutorial, and nothing moves'
   expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
 
   // Again: the tiles wait for the paw once more. A press in the area ends the cat, and marks nothing.
+  await page.evaluate(() => document.querySelector('.hint-fade')!.classList.add('was-there'));
   await page.locator('#hint-again-button').click();
   await expect(page.locator('.cell.paw-waits')).toHaveCount(count);
+  // From the start: the board fades anew (owner, 2026-12-28).
+  await expect(page.locator('.hint-fade')).toHaveCount(1);
+  await expect(page.locator('.hint-fade.was-there')).toHaveCount(0);
   await lit.click();
   await expect(page.locator('.hint-paw, .cell.paw-waits')).toHaveCount(0);
   await expect(bar).toBeVisible();

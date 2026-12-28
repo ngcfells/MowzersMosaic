@@ -3,7 +3,7 @@
  * a step (tutorial-steps.ts), and then the player does it. After the last one another Training Seed can be played (`PRACTICE`): there
  * all of the board is the player's, and the cat helps with the next step when nothing has been marked for a while.
  */
-import { CELL_UNKNOWN, desiredStateForHold, desiredStateForTap, type CellState, type GameState } from '../game/state';
+import { CELL_FILLED, CELL_UNKNOWN, clueStatus, desiredStateForHold, desiredStateForTap, type CellState, type GameState } from '../game/state';
 import { playStrokes } from './cat-strokes';
 import { sceneScale } from './scenes';
 import type { PlayingPage, TutorialGame, TutorialPage } from './tutorial';
@@ -47,6 +47,8 @@ abstract class BoardPage implements PlayingPage {
   protected readonly turn: HTMLElement;
   private readonly layer = document.createElement('div');
   private readonly marks = document.createElement('div');
+  /** The tiles as they are on the screen: the cat changes only their look. */
+  private readonly shown: CellState[] = [];
   /** The words and the cat. */
   protected readonly showing = new Timers();
   /** The player. */
@@ -82,11 +84,23 @@ abstract class BoardPage implements PlayingPage {
   }
 
   protected paint(square: number, state: CellState): void {
+    paintTile(this.squares[square]!, state);
+    this.shown[square] = state;
+    for (const near of areaOf(square).squares) this.showClue(near);
+  }
+
+  /** As in the game (owner, 2026-12-28): a clue turns gray when its area is done, and red when it cannot be met. By what is on the screen, so also for the cat. */
+  private showClue(square: number): void {
     const tile = this.squares[square]!;
-    paintTile(tile, state);
-    if (tile.tagName !== 'BUTTON') return;
     const clue = this.game.puzzle.clues[square]!;
-    tile.setAttribute('aria-label', `Row ${Math.floor(square / WIDTH) + 1}, column ${(square % WIDTH) + 1}, ${STATE_NAMES[state].toLowerCase()}${clue < 0 ? '' : `, clue ${clue}`}`);
+    const area = areaOf(square).squares.map((near) => this.shown[near] ?? CELL_UNKNOWN);
+    const count = (state: CellState) => area.filter((each) => each === state).length;
+    const status = clue < 0 ? 'none' : clueStatus(clue, count(CELL_FILLED), count(CELL_UNKNOWN));
+    tile.classList.toggle('clue-met', status === 'met');
+    tile.classList.toggle('clue-warning', status === 'warning');
+    if (tile.tagName !== 'BUTTON') return;
+    const says = { none: '', open: `, clue ${clue}`, met: `, clue ${clue}, met`, warning: `, clue ${clue}, cannot be met` }[status];
+    tile.setAttribute('aria-label', `Row ${Math.floor(square / WIDTH) + 1}, column ${(square % WIDTH) + 1}, ${STATE_NAMES[this.shown[square] ?? CELL_UNKNOWN].toLowerCase()}${says}`);
   }
 
   protected paintAll(): void {
@@ -345,8 +359,17 @@ class PracticePage extends BoardPage {
 
   constructor(sheet: HTMLElement, puzzle: TrainingBoard, app: TutorialGame, private readonly done: () => void) {
     super(sheet, puzzle, gameOf(puzzle), app);
-    this.listen(everySquare, WIDTH, { began: () => this.showing.stop(), ended: (last) => this.check(last) });
+    this.listen(everySquare, WIDTH, { began: () => this.takeTurn(), ended: (last) => this.check(last) });
     this.waitForPlayer('Here is a new puzzle!');
+  }
+
+  /**
+   * A finger that was down already when the clue lit up is a touch, a hold or a slide only now: it is the player's turn all the same.
+   * Without this the cat was sent away, the move was not looked at, and the page stood still (owner, 2026-12-28).
+   */
+  private takeTurn(): void {
+    if (this.playersTurn) this.showing.stop();
+    else if (this.step) this.skipCat();
   }
 
   /** Show me again: the step that is there once more, or the next one at once. */

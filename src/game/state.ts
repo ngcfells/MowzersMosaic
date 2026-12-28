@@ -36,6 +36,13 @@ export function stateName(state: CellState): string {
   return 'unknown';
 }
 
+/** Met when all of its area is marked and fits, a warning when it cannot be met any more. */
+export function clueStatus(clue: number, filled: number, unknown: number): ClueStatus {
+  if (filled > clue) return 'warning';
+  if (unknown > 0) return 'open';
+  return filled === clue ? 'met' : 'warning';
+}
+
 /** What a tap does: unknown -> filled -> clear -> unknown. */
 export function desiredStateForTap(current: CellState): CellState {
   return ((current + 1) % 3) as CellState;
@@ -219,12 +226,7 @@ export class GameState {
       else if (value === CELL_UNKNOWN) unknown += 1;
     }
 
-    let status: ClueStatus = 'open';
-    if (filled > clue) {
-      status = 'warning';
-    } else if (unknown === 0) {
-      status = filled === clue ? 'met' : 'warning';
-    }
+    const status = clueStatus(clue, filled, unknown);
     return {
       clue,
       filled,

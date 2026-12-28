@@ -15,8 +15,6 @@ import { strokesOf } from './tutorial-steps';
 
 /** From the press on Hint to the cat: time to see which clue it is. */
 const CAT_AFTER = 1600;
-/** From Show me again to the cat. */
-const CAT_AGAIN_AFTER = 400;
 
 export interface CatHintDeps {
   game(): GameState | null;
@@ -53,7 +51,7 @@ export class CatHint {
   private stopPaws: () => void = () => undefined;
 
   constructor(private readonly deps: CatHintDeps) {
-    this.againButton.addEventListener('click', () => this.play(CAT_AGAIN_AFTER));
+    this.againButton.addEventListener('click', () => this.play());
     byId('hint-more-button').addEventListener('click', () => {
       const { hint, marked } = this;
       if (!hint) return;
@@ -98,7 +96,6 @@ export class CatHint {
       const tile = this.deps.tile(square);
       if (tile) this.deps.showTile(tile);
     }
-    fadeAllBut(this.board, [...area, hint.clueIndex]);
     this.deps.tile(hint.clueIndex)?.classList.add('hint-lit');
     // As wide as what it covers: on a computer the buttons beside it stay where they are.
     const covered = [...this.toolbar.querySelectorAll(':scope > .help-group, :scope > .play-status')].map((each) => each.getBoundingClientRect());
@@ -108,7 +105,7 @@ export class CatHint {
     this.toolbar.classList.add('has-hint-bar');
     this.againButton.focus({ preventScroll: true });
     this.deps.announce(hint.text);
-    this.play(CAT_AFTER);
+    this.play();
   }
 
   /** Ends it, with every mark in view that the cat has set off to make. */
@@ -121,14 +118,18 @@ export class CatHint {
     if (focused) byId('hint-button').focus({ preventScroll: true });
   }
 
-  private play(wait: number): void {
+  /** From the start, also for Show me again (owner, 2026-12-28): all of the board is plain and fades but for the area, and then the cat comes. */
+  private play(): void {
+    const { hint } = this;
+    if (!hint) return;
     this.stopCat();
+    fadeAllBut(this.board, [...(this.deps.game()?.neighborhoods[hint.clueIndex] ?? []), hint.clueIndex]);
     this.playing = true;
     if (this.marked) {
       this.deps.onAgain();
       this.look(true);
     }
-    this.timers.after(wait, () => this.sendCat());
+    this.timers.after(CAT_AFTER, () => this.sendCat());
   }
 
   private sendCat(): void {
