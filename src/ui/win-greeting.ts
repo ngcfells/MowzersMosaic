@@ -14,7 +14,7 @@ export const WIN_LINES = [
   'Take a quiet bow.',
   'The cats are impressed.',
   'That deserves a purr.',
-  'Every square in its place.',
+  'Every tile in its place.',
   'Tidy work, from the first clue to the last.',
   'Somewhere a cat is proud of you.',
 ] as const;

@@ -672,7 +672,7 @@ test('a hint puts a wrong mark right first, and leads on after that', async ({ p
   await hintButton.click();
   await expect(page.locator('#hint-panel')).toBeVisible();
   await expect(page.locator('#hint-title')).toHaveText('Row 2, column 2 is wrong');
-  await expect(page.locator('#hint-text')).toContainText('That square is filled, but that square should be clear.');
+  await expect(page.locator('#hint-text')).toContainText('That tile is filled, but that tile should be clear.');
   await expect(page.locator('.cell.is-mistake')).toHaveAttribute('data-index', '6');
   await expect(page.locator('.cell.hint-target')).toHaveCount(0);
   const after = await readPuzzle(page);
@@ -786,7 +786,7 @@ test('a long hint takes no more than half of the room, and scrolls', { tag: ['@p
   // A long one stops at half, keeps its buttons in sight and scrolls.
   await page.setViewportSize({ width: 360, height: 640 });
   await page.locator('#hint-text').evaluate((text) => {
-    text.textContent = 'Compare row 7, column 2 (a 6) with row 7, column 4 (a 4). They have one square between them. '.repeat(6);
+    text.textContent = 'Compare row 7, column 2 (a 6) with row 7, column 4 (a 4). They have one tile between them. '.repeat(6);
   });
   await page.locator('#hint-copy').evaluate((copy) => copy.dispatchEvent(new Event('scroll')));
   await page.waitForTimeout(200);
@@ -842,7 +842,7 @@ test('a hint keeps its square above the explanation', async ({ page }) => {
 
   await page.locator('#hint-button').click();
   await expect(page.locator('#hint-title')).toHaveText('Row 13, column 5 has a 0');
-  await expect(page.locator('#hint-text')).toContainText('A 0 means that no square around the 0 is filled');
+  await expect(page.locator('#hint-text')).toContainText('A 0 means that no tile around the 0 is filled');
   // The only hint there is, shown again: the same one, and free.
   await page.locator('#hint-close-button').click();
   await page.locator('#hint-button').click();
@@ -877,7 +877,7 @@ test('shift and arrow selects a block and one undo removes it', async ({ page })
   await page.keyboard.press('Shift+ArrowRight');
   await page.keyboard.press('Shift+ArrowDown');
   await expect(page.locator('.cell.is-selected')).toHaveCount(4);
-  await expect(page.locator('#live-region')).toContainText('4 squares selected');
+  await expect(page.locator('#live-region')).toContainText('4 tiles selected');
 
   await page.keyboard.press('f');
   for (const index of [0, 1, 10, 11]) {

@@ -21,17 +21,17 @@ Done today:
   Training Seeds, with the cat's help after five seconds. The tutorial has 17 screens; the player sees 6 pages, for screens 5 to 16 count as one (`samePage`; owner, 2026-12-27).
   In this file and in the tests (`data-page`) a page number is that of the screen.
 - **Name the unknown tiles again** (owner, 2026-12-27): in the tutorial, the hints and How to play, say "the ‘unknown’ tile must be ‘filled’", never "it", "both", "they" or "them" for tiles, though it repeats.
+- **"Tile", never "square"** (owner, 2026-12-27), in every text a player reads: page, hints, tour, themes, announcements, README. Names in the code may still say square.
 - Page 4: only the numbers glow gold and flash, with a slight halo; the one clue in focus on the later pages has the same glow, steady, and the number is the same gold on unknown, filled and clear tiles. No spot or ring behind a clue.
 - Pages 4 to 7: the cat does an area in one touch and one unbroken slide, around the outside and into the middle last (`strokesOf`, `planPathPaw`). The player may do it in any way that
   ends right (`any mix of touches, slides and corrections` in `welcome.spec.ts`). Page 8 has one tile left: one touch.
-- "Touch" in place of "tap", bursts right by the paw, Exit game exits at once, nothing special for phones held sideways, all 56 sea stories drawn.
+- "Touch" in place of "tap", bursts right by the paw, Exit game exits at once and closes the installed game (the owner saw it on a phone, 2026-12-27), nothing special for phones held sideways, all 56 sea stories drawn.
 - An upload sends only what is new (1 to 2 MB in place of 111 MB: `.git/shallow` in `deploy-pages.mjs`), and a connection that drops for a moment is tried again.
 
 **Waiting for the owner:**
 1. A look at pages 9 to 17 and at another tutorial puzzle, on a phone.
-2. Whether Exit game closes the installed game on a real phone. A window that ran the tutorial of an earlier version may still have its history: swipe it away once, then try.
-3. Whether the text of How to play outside the tutorial should say "touch" as well.
-4. Whether Play again on the win sheet should just fade, as Start over does.
+2. Whether the text of How to play outside the tutorial should say "touch" as well.
+3. Whether Play again on the win sheet should just fade, as Start over does.
 
 **Background, when nothing above is open:**
 - Clean up after the review: unused `drawnBoxes`, `swayTop`, `kinaraSounds`, CSS `.krathong-petal` and `.sea-ghost`, sea-art helpers and sprites that nothing uses, drawings that are

@@ -673,7 +673,7 @@ test('a clue shows no mark until its whole 3 × 3 area is identified', async ({ 
   await expect(clueCell).not.toHaveClass(/clue-met/);
   await expect(clueCell).not.toHaveClass(/clue-warning/);
   await expect(clueCell.locator('.cell-badge')).toHaveText('');
-  await expect(clueCell).toHaveAttribute('aria-label', /waiting for \d+ unknown square/);
+  await expect(clueCell).toHaveAttribute('aria-label', /waiting for \d+ unknown tile/);
 
   for (const index of target.neighbors.slice(target.clue)) {
     await setState(index, 'clear');

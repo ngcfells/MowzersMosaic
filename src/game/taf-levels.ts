@@ -12,11 +12,11 @@ export const TAF_LEVEL_NAMES: Record<TafLevel, string> = {
 };
 
 export const TAF_LEVEL_BLURBS: Record<TafLevel, string> = {
-  relaxing: 'Many squares follow from one clue alone.',
+  relaxing: 'Many tiles follow from one clue alone.',
   thoughtful: 'One or two steps need two neighbouring clues compared.',
   challenging: 'Three or four steps need two neighbouring clues compared.',
-  extreme: 'One step needs clues compared across a gap of one square, and others may need neighbouring clues compared.',
-  insane: 'Two steps need clues compared across a gap of one square, and others may need neighbouring clues compared.',
+  extreme: 'One step needs clues compared across a gap of one tile, and others may need neighbouring clues compared.',
+  insane: 'Two steps need clues compared across a gap of one tile, and others may need neighbouring clues compared.',
 };
 
 /**

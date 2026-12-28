@@ -95,7 +95,7 @@ export class Tour {
       {
         selector: '#check-button',
         title: 'Check',
-        text: 'Shows your first wrong square, if there is one, and can put that square right. With high scores on, each check adds a minute.',
+        text: 'Shows your first wrong tile, if there is one, and can put that tile right. With high scores on, each check adds a minute.',
       },
       {
         selector: '.history-group',
@@ -126,7 +126,7 @@ export class Tour {
     this.steps = [
       {
         title: 'A quick tour',
-        text: 'This is your mosaic. Mark every square filled or clear. The next steps point out the main controls.',
+        text: 'This is your mosaic. Mark every tile filled or clear. The next steps point out the main controls.',
       },
       ...candidates.filter(({ selector }) => {
         const element = document.querySelector<HTMLElement>(selector);

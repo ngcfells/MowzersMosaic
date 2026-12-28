@@ -2121,8 +2121,8 @@ export class MosaicApp {
     this.helpClueFeedback.textContent = CLUE_FEEDBACK_LABELS[this.settings.clueFeedback];
     this.helpClueStep.textContent =
       this.settings.clueFeedback === 'fade'
-        ? 'A clue number stays unfaded while any square in its 3 × 3 area is unknown. When all the squares in that area are filled or clear, the number fades if the clue is met. A red border means a failed clue: too many filled squares, or too few.'
-        : 'A clue stays unmarked while any square in its 3 × 3 area is unknown. When all the squares in that area are filled or clear, a small check appears if the clue is met. An exclamation point means a failed clue: too many filled squares, or too few.';
+        ? 'A clue number stays unfaded while any tile in its 3 × 3 area is unknown. When all the tiles in that area are filled or clear, the number fades if the clue is met. A red border means a failed clue: too many filled tiles, or too few.'
+        : 'A clue stays unmarked while any tile in its 3 × 3 area is unknown. When all the tiles in that area are filled or clear, a small check appears if the clue is met. An exclamation point means a failed clue: too many filled tiles, or too few.';
   }
 
   /** The tracks music may play now: the checked ones that the seasons allow. */
@@ -4202,7 +4202,7 @@ export class MosaicApp {
       label += `, clue ${info.clue}`;
       if (!info.active) {
         // The clue has no visible mark yet. Say why, without showing one.
-        label += `, waiting for ${info.unknown} ${plural(info.unknown, 'unknown square', 'unknown squares')}`;
+        label += `, waiting for ${info.unknown} ${plural(info.unknown, 'unknown tile', 'unknown tiles')}`;
       } else if (info.status === 'met') label += ', met';
       else label += ', cannot be met';
     }
@@ -4510,7 +4510,7 @@ export class MosaicApp {
   }
 
   private multiSelectLabel(target: CellState, count: number): string {
-    const squares = plural(count, 'square', 'squares');
+    const squares = plural(count, 'tile', 'tiles');
     if (target === CELL_FILLED) return `Filled ${count} ${squares}.`;
     if (target === CELL_CLEAR) return `Marked ${count} ${squares} clear.`;
     return `Erased ${count} ${squares}.`;
@@ -4609,7 +4609,7 @@ export class MosaicApp {
     this.announce(
       moves.length === 1
         ? `${label}. ${this.cellLabel(last.index)}`
-        : `${label}. ${moves.length} squares.`,
+        : `${label}. ${moves.length} tiles.`,
     );
     if (!undoing) this.checkWin();
   }
@@ -4688,7 +4688,7 @@ export class MosaicApp {
     this.updateUndoRedo();
     this.updateStatus();
     this.persist();
-    this.announce(`Back at your bookmark. ${changed.length} ${plural(changed.length, 'square', 'squares')} changed.`);
+    this.announce(`Back at your bookmark. ${changed.length} ${plural(changed.length, 'tile', 'tiles')} changed.`);
     this.checkWin();
   }
 
@@ -4878,7 +4878,7 @@ export class MosaicApp {
     }
     rows.push(['Clues met', share(met, total)]);
     if (warnings > 0) rows.push(['Clues to fix', String(warnings)]);
-    rows.push(['Squares marked', share(marked, squares)]);
+    rows.push(['Tiles marked', share(marked, squares)]);
     if (!this.gameTimer.hidden) rows.push(['Time', this.gameTimerValue.textContent ?? '0:00']);
     rows.push(['Hints used', String(this.hintsUsed)]);
     rows.push(['Checks used', String(this.runStats.checksUsed)]);
@@ -5017,7 +5017,7 @@ export class MosaicApp {
     this.clearHintHighlights();
     this.hintTitle.textContent = 'Check your marks';
     this.hintText.textContent =
-      'No clue can prove a square from these marks. Check for a wrong mark, or undo a move.';
+      'No clue can prove a tile from these marks. Check for a wrong mark, or undo a move.';
     this.focusHintPanel();
   }
 
@@ -5178,7 +5178,7 @@ export class MosaicApp {
       clues = [];
     };
     const tell = () => {
-      this.watchProgress.textContent = mine ? `Move ${count} of ${total}` : `Square ${count} of ${total}`;
+      this.watchProgress.textContent = mine ? `Move ${count} of ${total}` : `Tile ${count} of ${total}`;
     };
     const watching = (on: boolean) => {
       this.watchReplay.hidden = on || trail.length === 0;
@@ -5322,7 +5322,7 @@ export class MosaicApp {
       return true;
     }
     this.announce(
-      hint.cells.length === 1 ? 'Hint square marked.' : `${hint.cells.length} hint squares marked.`,
+      hint.cells.length === 1 ? 'Hint tile marked.' : `${hint.cells.length} hint tiles marked.`,
     );
     return true;
   }
@@ -5397,7 +5397,7 @@ export class MosaicApp {
       const message =
         total.warnings > 0
           ? 'No wrong marks found. A clue still needs attention, so check the numbers with a warning.'
-          : 'No wrong marks in the squares you have marked.';
+          : 'No wrong marks in the tiles you have marked.';
       this.showCheckStatus(message, checkMood({ marked: true, wrong: false, warnings: total.warnings }));
       return;
     }
@@ -5469,7 +5469,7 @@ export class MosaicApp {
     target?.focus({ preventScroll: true });
     if (target) this.ensureCellVisible(target);
     const count = this.selection.size;
-    this.announce(`${count} ${plural(count, 'square', 'squares')} selected.`);
+    this.announce(`${count} ${plural(count, 'tile', 'tiles')} selected.`);
   }
 
   private clearSelection(): void {
@@ -5508,7 +5508,7 @@ export class MosaicApp {
     this.updateUndoRedo();
     this.updateStatus();
     this.persist();
-    this.announce(changed === 1 ? this.cellLabel(last) : `Changed ${changed} squares.`);
+    this.announce(changed === 1 ? this.cellLabel(last) : `Changed ${changed} tiles.`);
     this.checkWin();
   }
 

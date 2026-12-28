@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { correctionStep, findHintChoices, findNextHint } from '../src/game/hint';
 import { CELL_CLEAR, CELL_FILLED, CELL_UNKNOWN } from '../src/game/state';
@@ -7,7 +8,14 @@ import { LESSONS, gameOf, nextStep, rightState } from '../src/ui/tutorial-steps'
 /** Words that leave open which tiles are meant (owner, 2026-12-27). "Its area" and "around it" are of the clue that was just named. */
 const VAGUE = /\b(they|them|both must|it must|it should|it is (filled|clear|‘)|all of them|the others|the rest)\b/i;
 
+/** One word for them all: a tile (owner, 2026-12-27). */
+const SQUARE = /\bsquares?\b/i;
+
 describe('texts on what to do', () => {
+  it('say tile, never square, on the page', () => {
+    expect(readFileSync('index.html', 'utf8')).not.toMatch(SQUARE);
+  });
+
   it('name the unknown tiles again in the tutorial', () => {
     const steps = [...LESSONS];
     for (const board of TRAINING_BOARDS) {
@@ -26,7 +34,7 @@ describe('texts on what to do', () => {
     }
   });
 
-  it('name the squares again in the hints', () => {
+  it('name the tiles again in the hints', () => {
     for (const board of TRAINING_BOARDS) {
       const game = gameOf(board);
       const texts: string[] = [];
@@ -38,7 +46,10 @@ describe('texts on what to do', () => {
       }
       game.setCell(0, rightState(game, 0) === CELL_FILLED ? CELL_CLEAR : CELL_FILLED);
       texts.push(correctionStep(game, 0).text);
-      for (const text of texts) expect(text).not.toMatch(VAGUE);
+      for (const text of texts) {
+        expect(text).not.toMatch(VAGUE);
+        expect(text).not.toMatch(SQUARE);
+      }
     }
   });
 });

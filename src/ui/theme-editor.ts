@@ -38,9 +38,9 @@ interface ColorRole {
 
 const COLOR_ROLES: ColorRole[] = [
   { field: 'page', label: 'Page background' },
-  { field: 'board', label: 'Unknown squares' },
-  { field: 'filled', label: 'Filled squares' },
-  { field: 'clear', label: 'Clear squares' },
+  { field: 'board', label: 'Unknown tiles' },
+  { field: 'filled', label: 'Filled tiles' },
+  { field: 'clear', label: 'Clear tiles' },
   { field: 'grid', label: 'Grid lines' },
   { field: 'accent', label: 'Accent buttons' },
 ];
