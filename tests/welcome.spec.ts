@@ -26,6 +26,8 @@ async function exitTutorial(page: Page) {
   await expect(page.locator('#tutorial-step')).toHaveText('Page 7 of 7');
   await close.click();
   await expect(page.locator('#tutorial-dialog')).toBeHidden();
+  // It is noted a moment after the dialog is gone.
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('mosaic-plus-welcome-v1'))).toBe('seen');
 }
 
 async function openGame(page: Page) {
@@ -75,6 +77,30 @@ test('the first open starts the tutorial, which does not come back by itself', {
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
   await expect(tutorial).toBeHidden();
   await expect(page.locator('#first-dialog')).toBeHidden();
+});
+
+test('the first page comes again at each opening until the tutorial was left', { tag: '@phone' }, async ({ page }) => {
+  const first = page.locator('#first-dialog');
+  const step = page.locator('#tutorial-step');
+  await page.goto('/');
+  await expect(first).toBeVisible({ timeout: 30_000 });
+  await page.locator('#first-dialog .preset-button').nth(1).click();
+  // Closed on the first page.
+  await page.reload();
+  await expect(first).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#first-dialog .preset-button').nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await passFirstPage(page);
+  await startTutorial(page);
+  await expect(step).toHaveAttribute('data-page', '2');
+  // Closed in the middle of the tutorial.
+  await page.reload();
+  await expect(first).toBeVisible({ timeout: 30_000 });
+  await passFirstPage(page);
+  await expect(step).toHaveAttribute('data-page', '1');
+  await exitTutorial(page);
+  await page.reload();
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
 });
 
 test('the very first page has the music and the colors, and only Next leads on', { tag: '@phone' }, async ({ page }) => {

@@ -149,7 +149,7 @@ import { CatHint, isSimple } from './cat-hint';
 import { clearFade, fadeAllBut } from './hint-fade';
 import { planHintPaw, playHintPaw, playPawPasses, type PawPass } from './hint-paw';
 import { NAP_IDLE_MS, NapWatch, planCatNap, playCatNap, type NapCat } from './cat-nap';
-import { hasSeenWelcome, markWelcomeSeen } from './welcome';
+import { hasBegunWelcome, hasSeenWelcome, markWelcomeBegun, markWelcomeSeen } from './welcome';
 import {
   BOOKMARK_ICON_LABELS,
   CLUE_FEEDBACK_LABELS,
@@ -1262,6 +1262,7 @@ export class MosaicApp {
 
     if (saved) {
       this.restoreSavedGame(saved);
+      this.firstRunCandidate = hasBegunWelcome();
       return;
     }
 
@@ -1322,13 +1323,14 @@ export class MosaicApp {
 
   /**
    * The first thing a new player sees is a page with the music and the colors (owner, 2026-12-28), and then the tutorial (owner,
-   * 2026-12-27). They do not come by themselves again once the tutorial was left.
+   * 2026-12-27). They come at each opening until the tutorial was left (owner, 2026-12-28), and then not by themselves again.
    */
   private maybeShowWelcome(): void {
     if (!this.firstRunCandidate || hasSeenWelcome()) return;
     this.setNoSeasonsYet(true);
     // The first music that a new player hears (owner, 2026-12-28).
-    this.musicPlayer.setTrack('streetlight-serenade', false);
+    if (!hasBegunWelcome()) this.musicPlayer.setTrack('streetlight-serenade', false);
+    markWelcomeBegun();
     this.openDialog(this.firstDialog, '#first-title');
   }
 

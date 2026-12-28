@@ -14,6 +14,19 @@ export function hasSeenWelcome(): boolean {
   }
 }
 
+/** The first page was shown, and the tutorial was not left yet: it comes again at the next opening (owner, 2026-12-28). */
+export function hasBegunWelcome(): boolean {
+  try {
+    return browserStorage()?.getItem(WELCOME_KEY) === 'begun';
+  } catch {
+    return false;
+  }
+}
+
+export function markWelcomeBegun(): void {
+  writeText(WELCOME_KEY, 'begun');
+}
+
 export function markWelcomeSeen(): void {
   // The game still works when storage is disabled.
   writeText(WELCOME_KEY, 'seen');
