@@ -85,7 +85,7 @@ export class Tour {
       {
         selector: '#daily-header-button',
         title: 'Daily mosaic',
-        text: 'Open the same 10 × 16 board that everyone gets each day.',
+        text: 'Open the same 10 × 16 board that everyone gets each day. Your game makes the board from the date, so a new daily never needs an update or a download.',
       },
       {
         selector: '#hint-button',
