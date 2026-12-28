@@ -68,7 +68,7 @@ describe('next-step hint', () => {
     expect(hint!.kind).toBe('saturated');
     expect(hint!.value).toBe(1);
     expect(hint!.proved).toBe(6);
-    expect(hint!.text).toContain('That block can hold only 6 filled tiles');
+    expect(hint!.text).toContain('The area around that clue can hold only 6 filled tiles');
     expect(hint!.text).toContain('None of the tiles are filled yet');
     expect(hint!.text).toContain('must be filled');
   });

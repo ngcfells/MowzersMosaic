@@ -10,6 +10,8 @@ const VAGUE = /\b(they|them|both must|it must|it should|it is (filled|clear|‘)
 
 /** One word for them all: a tile (owner, 2026-12-27). */
 const SQUARE = /\bsquares?\b/i;
+/** What is around a clue is its area (owner, 2026-12-27). A block is what the Shift key selects. */
+const BLOCK = /\bblocks?\b/i;
 
 describe('texts on what to do', () => {
   it('say tile, never square, on the page', () => {
@@ -49,6 +51,7 @@ describe('texts on what to do', () => {
       for (const text of texts) {
         expect(text).not.toMatch(VAGUE);
         expect(text).not.toMatch(SQUARE);
+        expect(text).not.toMatch(BLOCK);
       }
     }
   });
