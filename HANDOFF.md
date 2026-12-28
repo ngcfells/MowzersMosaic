@@ -500,7 +500,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 - **Upright only** (owner, 2026-12-27): the game does not turn with a phone or tablet, and there is no setting for it. The manifest says `portrait`, and `src/ui/upright.ts` locks
   the screen of a copy that is installed already. A web page may not lock the screen in a browser's tab, nor on an iPhone; it still turns there,
   and that is the player's own choice (owner, 2026-12-27): no notice that asks to turn the phone back, and no layouts or tests made for a phone on its side.
-- **Quick Interactive Tutorial** (owner, 2026-12-27; `src/ui/tutorial.ts`): full screen, title and X at the top, Previous, Show me again and Next at the bottom, 17 pages. **Do not get ahead of the owner**: fill a page only when told what is on it, and go on only when the owner is happy with the one before.
+- **Quick Interactive Tutorial** (owner, 2026-12-27; `src/ui/tutorial.ts`): full screen, title and X at the top, Previous, Show me again and Next at the bottom, 17 pages. Its button is in the head of How to play, which does not scroll (owner, 2026-12-27). **Do not get ahead of the owner**: fill a page only when told what is on it, and go on only when the owner is happy with the one before.
   Page 1 (owner, 2026-12-27; `src/ui/tutorial-welcome.ts`): what the game is, in the owner's words, a cat asleep (the player's helper cat) and one button, "Let's get
   started!". The cat wakes, stretches and leaps off the right side, then page 2 comes; at once with motion reduced. No Previous, Show me again or Next there (`ownButton`).
   Pages 2 and 3 have two parts each (owner, 2026-12-27): one in the upper half, and when that is done the next one in the lower half.

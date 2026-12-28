@@ -61,6 +61,10 @@ test('How to play has no axe issues', async ({ page }) => {
   await expect(page.locator('#help-title')).toHaveText('How to play');
   await expect(page.locator('#tour-button')).toBeVisible();
   await expectNoAxeViolations(page, 'How to play');
+  // The tutorial's button is over the part that scrolls, always in view (owner, 2026-12-27).
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.locator('.help-body').evaluate((body) => body.scrollTo(0, body.scrollHeight));
+  await expect(page.locator('#tutorial-button')).toBeInViewport({ ratio: 1 });
 });
 
 test('the music stops while the tutorial is open, and goes on after it', async ({ page }) => {

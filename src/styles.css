@@ -1203,8 +1203,17 @@ dialog[open] {
   line-height: 1.4;
 }
 
+/* Under the title of How to play, beside the X: in one line on the narrowest phones too. */
 .help-tutorial {
-  align-self: flex-start;
+  margin-top: 10px;
+  white-space: nowrap;
+}
+
+@media (max-width: 359px) {
+  .help-tutorial {
+    padding: 0 10px;
+    font-size: 0.9rem;
+  }
 }
 
 .dialog-subtitle {
