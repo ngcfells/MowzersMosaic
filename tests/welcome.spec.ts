@@ -718,7 +718,7 @@ test('page 4 of the tutorial tells what clues are, one text after another, befor
   // In time to read it, and a second: the next text under it. Nothing flashes, and only the 9 and the tiles around it are plain to see.
   await expect(texts).toHaveCount(2, { timeout: 12_000 });
   expect(Date.now() - first).toBeGreaterThan(5000);
-  await expect(texts.last()).toHaveText('Each clue tells you how many tiles should be filled in its area.');
+  await expect(texts.last()).toHaveText('The area includes the surrounding tiles and the tile the clue is on.');
   expect((await board.boundingBox())!).toEqual(place);
   await expect(board.locator('.cell').first()).toHaveCSS('filter', /grayscale\(1\) blur/);
   await expect(board.locator('.is-area').first()).toHaveCSS('filter', 'none');

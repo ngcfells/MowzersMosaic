@@ -180,7 +180,7 @@ const FIRST: readonly Omit<Step, 'cells'>[] = [
   {
     clue: at(4, 3),
     state: CELL_FILLED,
-    before: ['These numbers are ‘clues’. They tell you how many tiles in their area should be ‘filled’.', 'Each clue tells you how many tiles should be filled in its area.'],
+    before: ['These numbers are ‘clues’. They tell you how many tiles in their area should be ‘filled’.', 'The area includes the surrounding tiles and the tile the clue is on.'],
     lines: ['This clue is ‘9’. That means all 9 of the tiles in its area must be ‘filled’.'],
     ask: fill(9),
   },
