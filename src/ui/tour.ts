@@ -28,7 +28,7 @@ export class Tour {
   private readonly arrow = byId<HTMLSpanElement>('tour-arrow');
   private readonly back = byId<HTMLButtonElement>('tour-back');
   private readonly next = byId<HTMLButtonElement>('tour-next');
-  private readonly skip = byId<HTMLButtonElement>('tour-skip');
+  private readonly close = byId<HTMLButtonElement>('tour-close');
   private steps: Array<{ selector?: string; title: string; text: string }> = [];
   private index = 0;
   private returnFocus: HTMLElement | null = null;
@@ -41,7 +41,7 @@ export class Tour {
       return;
     }
     if (event.key !== 'Tab') return;
-    const focusable = [this.skip, this.back, this.next].filter(
+    const focusable = [this.close, this.back, this.next].filter(
       (button) => !button.disabled && button.getClientRects().length > 0,
     );
     if (focusable.length === 0) return;
@@ -70,6 +70,11 @@ export class Tour {
 
     // The top bar from left to right, the board, and then what is under it (owner, 2026-12-28).
     const candidates: Array<{ selector: string; title: string; text: string }> = [
+      {
+        selector: '.brand',
+        title: 'Game icon and title',
+        text: 'About Mowzer’s Mosaic, Exit Game, View Credits.',
+      },
       {
         selector: '#difficulty-button',
         title: 'Size and difficulty',
@@ -128,7 +133,7 @@ export class Tour {
       {
         selector: '.history-group',
         title: 'Undo and bookmark',
-        text: 'Undo a mark, or save a place on the board to come back to.',
+        text: 'Undo a mark, save a place on the board to come back to, or restart this puzzle from the beginning.',
       },
       {
         selector: '#new-puzzle-button',
@@ -274,7 +279,7 @@ export class Tour {
       if (page?.open) page.close();
       this.start(this.deps.menuButton());
     });
-    this.skip.addEventListener('click', () => this.end());
+    this.close.addEventListener('click', () => this.end());
     this.back.addEventListener('click', () => this.goToStep(this.index - 1));
     this.next.addEventListener('click', () => {
       if (this.index >= this.steps.length - 1) this.end();

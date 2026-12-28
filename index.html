@@ -973,6 +973,7 @@
       </div>
       <div class="dialog-actions">
         <button id="about-exit" class="button secondary" type="button">Exit game</button>
+        <button id="about-credits" class="button secondary" type="button">Credits</button>
         <button class="button primary" type="button" data-close="about-dialog">Close</button>
       </div>
     </dialog>
@@ -1943,17 +1944,17 @@
         aria-describedby="tour-text"
         tabindex="-1"
       >
+        <button id="tour-close" class="icon-button tour-close" type="button" aria-label="Close tour">
+          <span class="icon-slot" data-icon="close"></span>
+        </button>
         <div class="tour-copy" aria-live="polite">
           <p id="tour-step" class="tour-step"></p>
           <h2 id="tour-title" class="tour-title"></h2>
           <p id="tour-text" class="tour-text"></p>
         </div>
         <div class="tour-actions">
-          <button id="tour-skip" class="button ghost small" type="button">Skip</button>
-          <div class="tour-buttons">
-            <button id="tour-back" class="button secondary small" type="button">Back</button>
-            <button id="tour-next" class="button primary small" type="button">Next</button>
-          </div>
+          <button id="tour-back" class="button secondary small" type="button">Back</button>
+          <button id="tour-next" class="button primary small" type="button">Next</button>
         </div>
         <span id="tour-arrow" class="tour-arrow" aria-hidden="true" hidden></span>
       </section>

@@ -285,7 +285,7 @@ for (const viewport of VIEWPORTS) {
           if (!(await next.isVisible())) break;
           await next.click();
         }
-        if (await page.locator('#tour').isVisible()) await page.locator('#tour-skip').click();
+        if (await page.locator('#tour').isVisible()) await page.locator('#tour-close').click();
 
         // A new-puzzle animation, described in a caption when that is on: the longest
         // description stays inside the board's frame.

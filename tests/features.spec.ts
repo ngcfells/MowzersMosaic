@@ -919,7 +919,7 @@ test('the tour has every button on a finished board, and gives the screen back a
   }
   // The top bar first, then the board, then what is under it (owner, 2026-12-28).
   expect(seen.filter((title) => title !== 'Size and difficulty')).toEqual([
-    'A quick tour', 'Music', 'Daily mosaic', 'How to play', 'Settings', 'Menu', 'Puzzle board', 'Hint', 'Check', 'About this puzzle', 'Timer', 'Undo and bookmark', 'New puzzle',
+    'A quick tour', 'Game icon and title', 'Music', 'Daily mosaic', 'How to play', 'Settings', 'Menu', 'Puzzle board', 'Hint', 'Check', 'About this puzzle', 'Timer', 'Undo and bookmark', 'New puzzle',
   ]);
   await page.locator('#tour-next').click();
   await expect(page.locator('#tour')).toBeHidden();
@@ -932,7 +932,7 @@ test('the tour has every button on a finished board, and gives the screen back a
   await expect(page.locator('#app-header')).toBeHidden();
   await page.evaluate(() => document.querySelector<HTMLElement>('#tour-button')!.click());
   await expect(page.locator('#app-header')).toBeVisible();
-  await page.locator('#tour-skip').click();
+  await page.locator('#tour-close').click();
   await expect(page.locator('#app-header')).toBeHidden();
   await expect(page.locator('#expand-header-button')).toBeFocused();
 });
@@ -2727,7 +2727,7 @@ test('About and Credits wish Happy Holidays only in the holiday season', async (
   }
 });
 
-test('the tile icon opens About, with a note, Exit game and Close', async ({ page }) => {
+test('the tile icon opens About, with a note, Exit game, Credits and Close', async ({ page }) => {
   await openGame(page);
   const about = page.locator('#about-button');
   await about.click();
@@ -2745,6 +2745,14 @@ test('the tile icon opens About, with a note, Exit game and Close', async ({ pag
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
   expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
+
+  // The credits open over it, and closing them leads back.
+  await dialog.getByRole('button', { name: 'Credits' }).click();
+  const credits = page.locator('#credits-dialog');
+  await expect(credits).toBeVisible();
+  await credits.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(credits).toBeHidden();
+  await expect(dialog).toBeVisible();
 
   // Close returns to the icon.
   await dialog.getByRole('button', { name: 'Close' }).click();

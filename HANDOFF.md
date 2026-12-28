@@ -415,6 +415,8 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 - **The tour shows the screen as it is in play** (owner, 2026-12-28; `setTouring` in `app.ts`): on a finished board, with the top bar hidden or with Hint or Check switched off,
   everything it speaks of is there while it runs, and the screen is as it was afterwards.
   Its order (owner, 2026-12-28): the top bar from left to right, the puzzle board, then what is under it, with a step for the puzzle's details (`#board-info-button`) and one for the timer.
+  An X in the corner of its card leaves it, on every step; there is no Skip (owner, 2026-12-28).
+  Its second step is the game icon and title, in the owner's words; About got a Credits button for it.
 - **The tutorial's tiles and boards have a gray edge** outside the grid's own (owner, 2026-12-28; `--tile-edge` in `theme.ts`): 3 to 1 against the page in every palette, for a clear
   tile was nearly the color of the page. An outline, so it takes no room.
 - **Since 2026-12-28 the tutorial has 18 screens and the player sees 7 pages**: what clues are is screen 4, the 9 is screen 5, and every later screen that this file names is one further on.

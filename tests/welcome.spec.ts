@@ -990,7 +990,7 @@ test('the last page of the tutorial leads to the tour, a puzzle, the sizes, Abou
   await way('Tour the puzzle screen and options').click();
   await expect(page.locator('#tour-title')).toHaveText('A quick tour');
   for (const dialog of [tutorial, help]) await expect(dialog).toBeHidden();
-  await page.locator('#tour-skip').click();
+  await page.locator('#tour-close').click();
   await open();
   await way('Choose puzzle size and difficulty').click();
   await expect(page.locator('#difficulty-dialog')).toBeVisible();
@@ -1051,7 +1051,7 @@ test('the back button returns to the last page of the tutorial from the tour, a 
   await expect(tour).toBeHidden();
   // Also from the board after the tour, where Escape is no back button.
   await way('Tour the puzzle screen and options');
-  await page.locator('#tour-skip').click();
+  await page.locator('#tour-close').click();
   await page.keyboard.press('Escape');
   await expect(tutorial).toBeHidden();
   await returns();
@@ -1210,7 +1210,7 @@ test('the board and its words fit a small phone', async ({ page }) => {
   }
 });
 
-test('the tour points at controls, moves on, and can be skipped', async ({ page }) => {
+test('the tour points at controls, moves on, and has an X to leave it', async ({ page }) => {
   await openFirst(page);
   await page.locator('#tour-button').click();
   await expect(page.locator('#help-dialog')).toBeHidden();
@@ -1220,6 +1220,12 @@ test('the tour points at controls, moves on, and can be skipped', async ({ page 
   await expect(page.locator('#tour-step')).toHaveText(/Step 1 of \d+/);
   await expect(page.locator('#tour-arrow')).toBeHidden();
   await expect(page.locator('#tour-back')).toBeDisabled();
+  // An X in the corner leaves it, and no Skip (owner, 2026-12-28).
+  await expect(tour.getByRole('button')).toHaveCount(3);
+  const [card, close] = await Promise.all(['#tour-card', '#tour-close'].map(async (id) => (await page.locator(id).boundingBox())!));
+  expect(close!.width).toBeGreaterThanOrEqual(44);
+  expect(card!.x + card!.width - close!.x - close!.width).toBeLessThan(20);
+  expect(close!.y - card!.y).toBeLessThan(20);
   await expectNoAxeViolations(page, 'tour');
 
   await page.locator('#tour-next').click();
@@ -1235,7 +1241,7 @@ test('the tour points at controls, moves on, and can be skipped', async ({ page 
   expect(spot.width).toBeGreaterThan(10);
   expect(spot.height).toBeGreaterThan(10);
 
-  await page.locator('#tour-skip').click();
+  await page.locator('#tour-close').click();
   await expect(tour).toBeHidden();
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('mosaic-plus-welcome-v1')))
@@ -1246,6 +1252,6 @@ test('the tour points at controls, moves on, and can be skipped', async ({ page 
   await page.locator('#help-button').click();
   await page.locator('#tour-button').click();
   await expect(tour).toBeVisible();
-  await page.locator('#tour-skip').click();
+  await page.locator('#tour-close').click();
   await expect(tour).toBeHidden();
 });

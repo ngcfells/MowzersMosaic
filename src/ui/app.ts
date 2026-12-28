@@ -1510,6 +1510,7 @@ export class MosaicApp {
       this.openDialog(this.helpDialog, '#help-title'),
     );
     byId('credits-button').addEventListener('click', () => this.openCredits());
+    byId('about-credits').addEventListener('click', () => this.openCredits());
     byId('settings-credits-button').addEventListener('click', () => this.openCredits());
     byId('help-credits-button').addEventListener('click', () => this.openCredits());
     this.customizeThemeButton.addEventListener('click', () => {
@@ -2703,7 +2704,7 @@ export class MosaicApp {
     this.backToTutorial = new Watcher();
     this.backToTutorial.onclose = () => {
       this.backToTutorial = undefined;
-      if (!byId('tour').hidden) byId('tour-skip').click();
+      if (!byId('tour').hidden) byId('tour-close').click();
       this.tutorial.openAtEnd();
     };
   }

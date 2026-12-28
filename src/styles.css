@@ -4118,9 +4118,21 @@ html .board .cell.paw-waits.paw-waits .cell-clue {
   box-shadow: 0 22px 60px rgba(0, 0, 0, 0.32);
 }
 
+/* In the corner, beside the step and the title, which leave it room. */
+.tour-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
 .tour-copy {
   display: grid;
   gap: 6px;
+}
+
+.tour-step,
+.tour-title {
+  padding-right: 48px;
 }
 
 .tour-step {
@@ -4145,15 +4157,9 @@ html .board .cell.paw-waits.paw-waits .cell-clue {
 
 .tour-actions {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 8px;
   margin-top: 14px;
-}
-
-.tour-buttons {
-  display: flex;
-  gap: 8px;
 }
 
 .tour-arrow {
@@ -4263,6 +4269,11 @@ html .board .cell.paw-waits.paw-waits .cell-clue {
 
   .tour-title {
     font-size: 1.2rem;
+  }
+
+  /* The three buttons of About stay in one row. */
+  .about-dialog .dialog-actions .button {
+    padding: 0 8px;
   }
 
   .tour-actions .button {
