@@ -415,6 +415,8 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 - **Pack pictures reviewed for suggestive shapes** (owner, 2026-12-24): all 435 looked at; nine redrawn and approved (Banana bunch, Crescent
   boat, Wooden sandal, Hyacinth, Bowl of dates, House plant, Lotus, Dango skewer, Crossed paddles). Ids are unchanged. Look at every new
   picture for this too: no lone upright rounded shaft, no oval with a slit.
+- **The tour shows the screen as it is in play** (owner, 2026-12-28; `setTouring` in `app.ts`): on a finished board, with the top bar hidden or with Hint or Check switched off,
+  everything it speaks of is there while it runs, and the screen is as it was afterwards.
 - **First page** (owner, 2026-12-28): before the tutorial, on the first opening only, `#first-dialog` has the music switch and the standard palettes, closer together
   than in Settings so that all are in view. No X, and Escape does nothing: only Next leads on (`wireFirstPage` in `app.ts`). It is no page of the tutorial and is not counted.
   The palette lock is on for a new player (`lockedColors: 'paper'` in `defaultSettings()`), so the palette picked there stays; who has played before keeps what was saved.

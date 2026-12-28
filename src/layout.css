@@ -709,6 +709,11 @@ main {
   padding-bottom: calc(var(--win-room, 0px) + 8px);
 }
 
+/* The tour shows the screen as it is in play (setTouring in app.ts). */
+.touring .win-dialog {
+  display: none;
+}
+
 /* The sheet has its own Play Again; the zoom row and toolbar step aside meanwhile. */
 .win-showing .board-tools,
 .win-showing .toolbar {

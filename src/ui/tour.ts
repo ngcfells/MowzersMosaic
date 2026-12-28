@@ -2,8 +2,10 @@ import { byId } from './dom';
 
 /** What the guided tour needs from the app around it. */
 export interface TourDeps {
-  /** Runs as the tour opens: close the menu. */
+  /** Runs as the tour opens: close the menu, and show the screen as it is in play, with every button. */
   beforeStart(): void;
+  /** The tour is over: the screen as it was. */
+  afterEnd(): void;
   /** The page behind the tour, made inert while it is open. */
   appShell(): HTMLElement | null;
   /** The menu button: focus returns there when the tour closes. */
@@ -68,11 +70,6 @@ export class Tour {
 
     const candidates: Array<{ selector: string; title: string; text: string }> = [
       {
-        selector: '#expand-header-button',
-        title: 'Show the top bar',
-        text: 'Bring back the top bar when you want the header controls.',
-      },
-      {
         selector: '#difficulty-button',
         title: 'Size and difficulty',
         text: 'Open this to choose a size, from Small to Custom, and a difficulty, from Relaxing to Insane.',
@@ -90,7 +87,7 @@ export class Tour {
       {
         selector: '#hint-button',
         title: 'Hint',
-        text: 'Stuck? This explains the next step. Use it as often as you like; with high scores on, each hint adds a minute.',
+        text: 'Stuck? The cats can show you a move. Use it as often as you like. (With high scores on, each hint adds a minute to your time.)',
       },
       {
         selector: '#check-button',
@@ -242,6 +239,7 @@ export class Tour {
     window.removeEventListener('resize', this.onViewportChange);
     window.removeEventListener('scroll', this.onViewportChange, true);
     document.removeEventListener('keydown', this.onKey, true);
+    this.deps.afterEnd();
     const focus = this.returnFocus;
     this.returnFocus = null;
     const fallback = this.deps.fallbackFocus();

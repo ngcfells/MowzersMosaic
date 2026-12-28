@@ -890,6 +890,43 @@ test('shift and arrow selects a block and one undo removes it', async ({ page })
   }
 });
 
+test('the tour has every button on a finished board, and gives the screen back as it was', { tag: '@phone' }, async ({ page }) => {
+  await openGame(page);
+  // Everything that can hide a button: the win sheet, Hint and Check switched off, the top bar hidden.
+  await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
+  await page.locator('#hint-toggle').uncheck();
+  await page.locator('#mistake-check-toggle').uncheck();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await solveBoard(page);
+  await expect(page.locator('#win-dialog')).toBeVisible();
+  await page.locator('#help-button').click();
+  await page.locator('#tour-button').click();
+  const seen: string[] = [];
+  for (;;) {
+    seen.push((await page.locator('#tour-title').textContent())!);
+    if (seen.length > 1) await expect(page.locator('#tour-spotlight')).toBeVisible();
+    await expect(page.locator('#win-dialog')).toBeHidden();
+    if ((await page.locator('#tour-next').textContent()) === 'Finish') break;
+    await page.locator('#tour-next').click();
+  }
+  for (const title of ['Music', 'Daily mosaic', 'Hint', 'Check', 'Undo and bookmark', 'New puzzle', 'How to play', 'Settings', 'Menu']) expect(seen).toContain(title);
+  await page.locator('#tour-next').click();
+  await expect(page.locator('#tour')).toBeHidden();
+  await expect(page.locator('#win-dialog')).toBeVisible();
+  await expect(page.locator('.toolbar')).toBeHidden();
+  for (const id of ['hint-button', 'check-button']) await expect(page.locator(`#${id}`)).toHaveAttribute('hidden', /.*/);
+
+  // With the top bar hidden: there for the tour, and hidden again after it.
+  await page.evaluate(() => document.querySelector<HTMLElement>('#collapse-header-button')!.click());
+  await expect(page.locator('#app-header')).toBeHidden();
+  await page.evaluate(() => document.querySelector<HTMLElement>('#tour-button')!.click());
+  await expect(page.locator('#app-header')).toBeVisible();
+  await page.locator('#tour-skip').click();
+  await expect(page.locator('#app-header')).toBeHidden();
+  await expect(page.locator('#expand-header-button')).toBeFocused();
+});
+
 test('mistake help points to the first wrong square', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
@@ -3333,7 +3370,7 @@ test('a locked color palette stays through new puzzles and themes, and a color c
   expect(await colors()).toBe(before);
   await settings();
   await expect(lock).toBeChecked();
-  await page.locator('[data-preset="night"]').click();
+  await page.locator('#preset-strip [data-preset="night"]').click();
   const night = await colors();
   expect(night).not.toBe(before);
   await expect(page.locator('#color-lock-help')).toContainText('Locked: Night colors.');

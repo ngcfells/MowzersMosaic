@@ -864,6 +864,7 @@ export class MosaicApp {
   private readonly tafSeedStatus = byId<HTMLParagraphElement>('taf-seed-status');
   private readonly tafSeedStart = byId<HTMLButtonElement>('taf-seed-start');
   private firstRunCandidate = false;
+  private touring = false;
 
   private readonly helpDialog = byId<HTMLDialogElement>('help-dialog');
   private readonly scoresButton = byId<HTMLButtonElement>('scores-button');
@@ -1057,7 +1058,9 @@ export class MosaicApp {
         markWelcomeSeen();
         this.appMenu.hidden = true;
         this.menuButton.setAttribute('aria-expanded', 'false');
+        this.setTouring(true);
       },
+      afterEnd: () => this.setTouring(false),
       appShell: () => this.appShell(),
       menuButton: () => this.menuButton,
       fallbackFocus: () =>
@@ -3378,7 +3381,7 @@ export class MosaicApp {
 
   /** Leaves the page's layout as much room at the bottom as the win sheet takes, or none once it is closed. */
   private makeWinRoom(): void {
-    const open = this.winDialog.open;
+    const open = this.winDialog.open && !this.touring;
     const root = document.documentElement;
     root.classList.toggle('win-showing', open);
     const height = open ? this.winDialog.getBoundingClientRect().height : 0;
@@ -4770,9 +4773,29 @@ export class MosaicApp {
     this.announce(collapsed ? 'Top bar hidden.' : 'Top bar shown.');
   }
 
+  /**
+   * The tour shows the screen as it is in play, with every button that it speaks of (owner, 2026-12-28): no win sheet, no hint, the top
+   * bar in place, and Hint and Check also when they are switched off. All of it is back as it was when the tour ends.
+   */
+  private setTouring(on: boolean): void {
+    if (on) {
+      this.endCatPlay();
+      this.hideHint();
+    }
+    this.touring = on;
+    document.documentElement.classList.toggle('touring', on);
+    this.makeWinRoom();
+    this.applyHeaderCollapsed();
+    this.hintButton.hidden = !on && !this.settings.hintsEnabled;
+    this.checkButton.hidden = !on && !this.settings.mistakeCheck;
+    this.updateHintButton();
+    // Not gray on a finished board. The page takes no presses meanwhile.
+    if (on) for (const button of [this.hintButton, this.checkButton]) button.disabled = false;
+  }
+
   /** Folding the top bar away gives its room to the board. */
   private applyHeaderCollapsed(): void {
-    const collapsed = this.settings.headerCollapsed;
+    const collapsed = this.settings.headerCollapsed && !this.touring;
     this.appHeader.hidden = collapsed;
     this.expandHeaderButton.hidden = !collapsed;
     this.collapseHeaderButton.setAttribute('aria-pressed', String(collapsed));
