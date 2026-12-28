@@ -1,6 +1,6 @@
 /**
- * A simple hint, shown as the tutorial shows a move (owner, 2026-12-28): the clue glows, all but its area is gray and out of focus,
- * and the cat marks the tiles. The board does not move: three buttons lie over Hint, Check and the time meanwhile. "More..." has the
+ * A simple hint, shown as the tutorial shows a move (owner, 2026-12-28): the paw tap-taps the clue, which wiggles and glows; the paw
+ * leaves, and all but the area of the clue is gray and out of focus; and the cat marks the tiles. The board does not move: three buttons lie over Hint, Check and the time meanwhile. "More..." has the
  * explanation in words (the hint panel in app.ts), which a hint that compares two clues opens at once.
  */
 import type { HintText } from '../game/hint';
@@ -9,11 +9,14 @@ import type { CatCoat } from './cat-arm';
 import { playStrokes } from './cat-strokes';
 import { byId } from './dom';
 import { clearFade, fadeAllBut } from './hint-fade';
+import { HINT_PAW_TIMELINE, planHintPaw, playHintPaw } from './hint-paw';
 import { sceneScale } from './scenes';
 import { Timers, jumpTile } from './tutorial-kit';
 import { strokesOf } from './tutorial-steps';
 
-/** From the press on Hint to the cat: time to see which clue it is. */
+/** From the press on Hint to the paw that points at the clue. */
+const POINT_AFTER = 700;
+/** From the moment the area stands out to the cat that marks it: time to look at it. */
 const CAT_AFTER = 1600;
 
 export interface CatHintDeps {
@@ -46,6 +49,8 @@ export class CatHint {
   private readonly timers = new Timers();
   private hint: HintText | null = null;
   private marked = false;
+  /** The clue and its area. */
+  private area: ReadonlySet<number> = new Set();
   /** The cat is on its way, or at it. */
   private playing = false;
   private stopPaws: () => void = () => undefined;
@@ -68,7 +73,8 @@ export class CatHint {
         if (!this.hint) return;
         event.stopPropagation();
         event.preventDefault();
-        if (event.target instanceof Element && event.target.closest('.cell:not(.is-faded)')) this.finish();
+        const tile = event.target instanceof Element ? event.target.closest<HTMLElement>('.cell') : null;
+        if (tile && this.area.has(Number(tile.dataset.index))) this.finish();
         else this.close();
       }, true);
     }
@@ -90,13 +96,12 @@ export class CatHint {
     this.close();
     this.hint = hint;
     this.marked = false;
-    const area = game.neighborhoods[hint.clueIndex] ?? [];
+    this.area = new Set([...(game.neighborhoods[hint.clueIndex] ?? []), hint.clueIndex]);
     // Only a board that is zoomed in moves, and only when the area is out of sight.
-    for (const square of [...area, hint.clueIndex]) {
+    for (const square of this.area) {
       const tile = this.deps.tile(square);
       if (tile) this.deps.showTile(tile);
     }
-    this.deps.tile(hint.clueIndex)?.classList.add('hint-lit');
     // As wide as what it covers: on a computer the buttons beside it stay where they are.
     const covered = [...this.toolbar.querySelectorAll(':scope > .help-group, :scope > .play-status')].map((each) => each.getBoundingClientRect());
     this.bar.style.flexBasis = `${Math.max(...covered.map(({ right }) => right)) - Math.min(...covered.map(({ left }) => left))}px`;
@@ -118,18 +123,61 @@ export class CatHint {
     if (focused) byId('hint-button').focus({ preventScroll: true });
   }
 
-  /** From the start, also for Show me again (owner, 2026-12-28): all of the board is plain and fades but for the area, and then the cat comes. */
+  /** From the start, also for Show me again (owner, 2026-12-28): all of the board is plain, and the paw comes to point at the clue. */
   private play(): void {
     const { hint } = this;
     if (!hint) return;
     this.stopCat();
-    fadeAllBut(this.board, [...(this.deps.game()?.neighborhoods[hint.clueIndex] ?? []), hint.clueIndex]);
+    clearFade(this.board);
+    this.deps.tile(hint.clueIndex)?.classList.remove('hint-lit');
     this.playing = true;
     if (this.marked) {
       this.deps.onAgain();
       this.look(true);
     }
+    this.timers.after(POINT_AFTER, () => this.point(hint));
+  }
+
+  /** "Look at this clue" (owner, 2026-12-28): two taps on it, as in the hint in words; it wiggles, and has a ring while the paw is there. */
+  private point(hint: HintText): void {
+    const { deps } = this;
+    const game = deps.game();
+    const clue = deps.tile(hint.clueIndex);
+    const plan = game && clue && !deps.still()
+      ? planHintPaw({
+          cells: [clue.getBoundingClientRect()],
+          presses: 2,
+          board: this.board.getBoundingClientRect(),
+          table: this.viewport.getBoundingClientRect(),
+          scale: sceneScale(game.puzzle.width),
+          coat: deps.coat(),
+        })
+      : null;
+    if (!plan) {
+      this.showArea(hint);
+      return;
+    }
+    this.stopPaws = playHintPaw(byId('cat-helper-layer'), plan);
+    const { at } = plan.taps[0]!;
+    const leaves = plan.duration - (HINT_PAW_TIMELINE.duration - HINT_PAW_TIMELINE.leave[0]);
+    this.timers.after(at, () => {
+      clue!.classList.add('hint-lit', 'paw-clue');
+      // One from the other: the area never comes before the taps.
+      this.timers.after(leaves - at, () => this.showArea(hint));
+    });
+  }
+
+  /** The paw leaves: the clue keeps its glow, and all but its area fades. */
+  private showArea(hint: HintText): void {
+    this.light(hint);
     this.timers.after(CAT_AFTER, () => this.sendCat());
+  }
+
+  private light(hint: HintText): void {
+    const clue = this.deps.tile(hint.clueIndex);
+    clue?.classList.remove('paw-clue');
+    clue?.classList.add('hint-lit');
+    fadeAllBut(this.board, this.area);
   }
 
   private sendCat(): void {
@@ -172,8 +220,11 @@ export class CatHint {
 
   /** The cat has gone; what it has shown stays in view until the player closes it. */
   private finish(): void {
-    if (!this.playing || !this.marked) return;
+    const { hint } = this;
+    if (!hint || !this.playing || !this.marked) return;
     this.stopCat();
+    // Shown again, and cut short while the paw was at the clue.
+    if (!this.board.querySelector(':scope > .hint-fade')) this.light(hint);
     this.deps.onShown();
   }
 
@@ -182,6 +233,7 @@ export class CatHint {
     this.stopPaws();
     this.stopPaws = () => undefined;
     this.playing = false;
+    for (const tile of this.board.querySelectorAll('.paw-clue')) tile.classList.remove('paw-clue');
     this.look(false);
   }
 

@@ -802,6 +802,10 @@ export class MosaicApp {
   /** The standard palettes: in Settings, and on the first page of a new player. */
   private readonly presetStrips = [byId<HTMLDivElement>('preset-strip'), byId<HTMLDivElement>('first-presets')];
   private readonly firstDialog = byId<HTMLDialogElement>('first-dialog');
+  /** The tutorial was reached from the first page, not from How to play. */
+  private fromFirstPage = false;
+  /** On the first page and in the tutorial after it: the player has chosen no season yet, so none plays (owner, 2026-12-28). */
+  private noSeasonsYet = false;
   private readonly musicToggle = byId<HTMLInputElement>('music-toggle');
   private readonly musicVolume = byId<HTMLInputElement>('music-volume');
   private readonly musicVolumeOutput = byId<HTMLOutputElement>('music-volume-output');
@@ -1056,11 +1060,14 @@ export class MosaicApp {
     this.tutorial = new Tutorial({
       open: (dialog) => {
         this.forgetTutorial();
-        // No music while it is open (owner, 2026-12-27). It goes on afterwards if the player has it on.
-        this.musicPlayer.setWaiting(true, 'tutorial');
+        // No music while it is open (owner, 2026-12-27), and it goes on afterwards if the player has it on. But music turned on
+        // on the first page plays on (owner, 2026-12-28).
+        this.setNoSeasonsYet(this.fromFirstPage);
+        this.musicPlayer.setWaiting(!this.fromFirstPage, 'tutorial');
         this.openDialog(dialog, '#tutorial-title');
       },
       closed: () => {
+        this.setNoSeasonsYet(false);
         this.musicPlayer.setWaiting(false, 'tutorial');
         markWelcomeSeen();
       },
@@ -1302,20 +1309,29 @@ export class MosaicApp {
    */
   private maybeShowWelcome(): void {
     if (!this.firstRunCandidate || hasSeenWelcome()) return;
+    this.setNoSeasonsYet(true);
     this.openDialog(this.firstDialog, '#first-title');
   }
 
   private wireFirstPage(): void {
+    // Before the tutorial has its own listener on that button.
+    byId('tutorial-button').addEventListener('click', () => {
+      this.fromFirstPage = false;
+    });
     // The tutorial comes over this page before it goes, so that the game does not show in between.
-    byId('first-next').addEventListener('click', () => {
+    const startTutorial = () => {
+      this.fromFirstPage = true;
       this.tutorial.start();
+    };
+    byId('first-next').addEventListener('click', () => {
+      startTutorial();
       this.firstDialog.close();
     });
     byId('first-music-button').addEventListener('click', () => this.setMusicEnabled(!this.settings.music));
     // Only for a browser that does not know closedby: Escape and the back button are no way out.
     this.firstDialog.addEventListener('cancel', (event) => event.preventDefault());
     this.firstDialog.addEventListener('close', () => {
-      if (!byId<HTMLDialogElement>('tutorial-dialog').open) this.tutorial.start();
+      if (!byId<HTMLDialogElement>('tutorial-dialog').open) startTutorial();
     });
   }
 
@@ -2133,7 +2149,18 @@ export class MosaicApp {
 
   /** What plays now: the player's choices, or everything there is with Random everything! */
   private get playing(): Settings {
-    return playedSettings(this.settings);
+    const played = playedSettings(this.settings);
+    return this.noSeasonsYet ? { ...played, seasons: [] } : played;
+  }
+
+  private setNoSeasonsYet(on: boolean): void {
+    if (this.noSeasonsYet === on) return;
+    this.noSeasonsYet = on;
+    const queue = this.queuedTracks();
+    const stays = queue.includes(this.musicPlayer.getState().trackId);
+    this.musicPlayer.setLibrary(queue, this.settings.musicTrack);
+    // A track of a season gives way to any of the others, and that one plays on if music is on.
+    if (!stays) this.musicPlayer.setTrack(pickRandomTrack(queue)?.id ?? '', true);
   }
 
   private updateHelpPreferences(): void {

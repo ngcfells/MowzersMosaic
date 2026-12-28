@@ -469,19 +469,22 @@ test('a simple hint is shown on the board as in the tutorial, and nothing moves'
   const [hint, bar, fade, marked] = [page.locator('#hint-button'), page.locator('#hint-bar'), page.locator('#board .is-faded'), markedTiles(page)];
   // The cat is quick on the clock of the tests: its visit is recorded, or a busy computer looks when it has gone.
   await page.evaluate(() => {
-    new MutationObserver((_, watch) => {
-      if (!document.querySelector('.hint-paw')) return;
-      document.body.dataset.catCame = 'yes';
-      watch.disconnect();
-    }).observe(document.body, { childList: true, subtree: true });
+    const seen: string[] = [];
+    const steps = { paw: '.hint-paw', clue: '.cell.paw-clue.hint-lit', area: '.hint-fade', marks: '.cell.paw-waits' };
+    new MutationObserver(() => {
+      for (const [name, look] of Object.entries(steps)) if (!seen.includes(name) && document.querySelector(look)) seen.push(name);
+      document.body.dataset.hintSteps = seen.join(' ');
+    }).observe(document.querySelector('.app') ?? document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   });
   await hint.click();
   await expect(bar.getByRole('button')).toHaveText(['Show me again', 'More...', 'Close']);
   await expect(page.locator('#hint-panel')).toBeHidden();
   await expect(page.locator('#game-timer')).toBeHidden();
   expect(await places()).toEqual(before);
-  // One clue glows, and all but its area is under the fade.
-  const lit = page.locator('.cell.hint-lit');
+  // One clue glows, and once the paw has pointed at it, all but its area is under the fade.
+  const lit = page.locator('#board > .board-row .cell.hint-lit');
+  await expect(page.locator('.hint-fade')).toHaveCount(1);
+  await expect(page.locator('.cell.paw-clue')).toHaveCount(0);
   await expect(lit).toHaveCount(1);
   await expect(lit.locator('.cell-clue')).toHaveCSS('color', 'rgb(255, 227, 110)');
   const clear = await page.locator('#board > .board-row .cell:not(.is-faded)').evaluateAll((cells) => cells.map((cell) => Number((cell as HTMLElement).dataset.index)));
@@ -493,7 +496,8 @@ test('a simple hint is shown on the board as in the tutorial, and nothing moves'
   expect(clear).toEqual(area);
 
   // The cat marks them, and what it did stays in view.
-  await expect(page.locator('body')).toHaveAttribute('data-cat-came', 'yes');
+  // Look at this clue; the paw leaves and its area stands out; then the tiles (owner, 2026-12-28).
+  await expect(page.locator('body')).toHaveAttribute('data-hint-steps', 'paw clue area marks');
   await expect(page.locator('.hint-paw, .cell.paw-waits')).toHaveCount(0, { timeout: 20_000 });
   const count = await marked.count();
   expect(count).toBeGreaterThan(0);
@@ -544,7 +548,7 @@ test('a simple hint ends with a press outside the area, Escape or any other butt
   const [hint, bar, marked] = [page.locator('#hint-button'), page.locator('#hint-bar'), markedTiles(page)];
   // On a faded tile: that tile is not marked.
   await hint.click();
-  await expect(page.locator('.hint-paw')).toHaveCount(1);
+  await expect(marked).not.toHaveCount(0);
   const count = await marked.count();
   await page.locator('#board .is-faded').last().click();
   await expect(bar).toBeHidden();
@@ -553,8 +557,7 @@ test('a simple hint ends with a press outside the area, Escape or any other butt
   await expect(hint).toBeVisible();
   // Undo does what it says, too: it takes back all of the hint.
   await hint.click();
-  await expect(page.locator('.hint-paw')).toHaveCount(1);
-  expect(await marked.count()).toBeGreaterThan(count);
+  await expect(marked).not.toHaveCount(count);
   await page.locator('#undo-button').click();
   await expect(bar).toBeHidden();
   await expect(marked).toHaveCount(count);
@@ -565,6 +568,14 @@ test('a simple hint ends with a press outside the area, Escape or any other butt
   await expect(hint).toBeFocused();
   await page.waitForTimeout(1000);
   await expect(marked).toHaveCount(count);
+  // While the paw points at the clue, before anything is faded, a tile outside its area ends it too.
+  await hint.click();
+  const lit = page.locator('#board > .board-row .cell.hint-lit');
+  const clue = Number(await lit.getAttribute('data-index'));
+  const { width } = await readPuzzle(page);
+  await page.locator(`#board > .board-row .cell[data-index="${clue % width < width / 2 ? width - 1 : 0}"]`).click();
+  await expect(bar).toBeHidden();
+  await expect(page.locator('.hint-fade, .hint-lit, .paw-clue, .hint-paw')).toHaveCount(0);
   // Another window opens over the board as it is.
   await hint.click();
   await page.locator('#settings-button').click();
@@ -674,10 +685,11 @@ test('a hint that finishes the board shows all of it before the win', { tag: ['@
   });
   let last = false;
   for (let tries = 0; tries < 9 && !last; tries += 1) {
-    await expect(page.locator('.hint-paw')).toHaveCount(0, { timeout: 15_000 });
+    await expect(page.locator('.hint-paw, .cell.paw-waits')).toHaveCount(0, { timeout: 15_000 });
     if (tries > 0) await page.locator('#hint-done-button').click();
     await page.locator('#hint-button').click();
-    await expect(page.locator('.hint-paw')).toHaveCount(1);
+    // The paw has been at the clue, and sets off to mark.
+    await expect(page.locator('.cell.paw-waits')).not.toHaveCount(0);
     last = await complete();
   }
   expect(last).toBe(true);

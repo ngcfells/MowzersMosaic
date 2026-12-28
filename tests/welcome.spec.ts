@@ -1,3 +1,4 @@
+import { EVERYDAY_TRACK_IDS, findMusicTrack } from '../src/audio/music';
 import { seasonOfMonth } from '../src/seasons';
 import { TRAINING_BOARDS } from '../src/ui/tutorial-seeds';
 import { LESSONS, gameOf, nextStep, rightState, strokesOf } from '../src/ui/tutorial-steps';
@@ -151,6 +152,41 @@ test('the music stops while the tutorial is open, and goes on after it', async (
   expect(await paused()).toBe(true);
   await page.locator('[data-close="tutorial-dialog"]').click();
   await expect.poll(paused).toBe(false);
+});
+
+test('music turned on on the first page plays on in the tutorial, but not when How to play opens it', { tag: '@phone' }, async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#first-dialog')).toBeVisible({ timeout: 30_000 });
+  const paused = () => page.locator('#music-audio').evaluate((audio) => (audio as HTMLAudioElement).paused);
+  // Of the standard music only: the player has chosen no season yet (owner, 2026-12-28).
+  const track = () => page.locator('#music-track').inputValue();
+  const standard = async () => {
+    expect(EVERYDAY_TRACK_IDS).toContain(await track());
+    expect(await page.locator('#music-audio').getAttribute('src')).toBe(findMusicTrack(await track())!.file);
+  };
+  await page.locator('#first-music-button').click();
+  await expect.poll(paused, { timeout: 15_000 }).toBe(false);
+  await standard();
+  // One track follows another, and still none of a season.
+  for (let next = 0; next < 6; next += 1) {
+    const before = await track();
+    await page.locator('#music-audio').evaluate((audio) => audio.dispatchEvent(new Event('ended')));
+    await expect.poll(track).not.toBe(before);
+    await standard();
+  }
+  await page.locator('#first-next').click();
+  await expect(page.locator('#tutorial-step')).toHaveText('Page 1 of 7');
+  expect(await paused()).toBe(false);
+  await standard();
+  await page.locator('.tutorial-start').click();
+  await expect(page.locator('#tutorial-step')).toHaveAttribute('data-page', '2');
+  expect(await paused()).toBe(false);
+  await page.locator('[data-close="tutorial-dialog"]').click();
+  expect(await paused()).toBe(false);
+  await page.locator('#help-button').click();
+  await page.locator('#tutorial-button').click();
+  await expect(page.locator('#tutorial-dialog')).toBeVisible();
+  expect(await paused()).toBe(true);
 });
 
 test('the first board is Medium at Relaxing, in the colors that How to play showed', async ({ page }) => {
