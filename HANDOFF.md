@@ -18,7 +18,7 @@ a style change that only touches rules with `.tutorial-` in their names plays th
 `expect`.
 
 Done on 2026-12-29 (owner):
-- **The game has title music of its own:** it has the name of the game, Mowzer’s Mosaic and Mowzer’s Mosaic 2, and in the seasons Mowzer’s Mosaic Summer and Mowzer’s Mosaic Summer 2 and so on (owner, 2026-12-29; the ids stay `main-title`, `alternate-title`, `summer-title`... and the files keep the old names inside; `ours()` in `music.ts`), made on this machine with ACE Music V1 Flash. Who has played before gets the title tracks in place of what they had.
+- **The game has title music of its own:** it has the name of the game, Mowzer’s Mosaic and Mowzer’s Mosaic 2, and in the seasons Mowzer’s Mosaic Summer and Mowzer’s Mosaic Summer 2 and so on (owner, 2026-12-29; the ids and file names stay `main-title`, `alternate-title`, `summer-title`...; the notices, the credits and the tags in the files have the new titles; `ours()` in `music.ts`), made on this machine with ACE Music V1 Flash. Who has played before gets the title tracks in place of what they had.
 - **How the music plays** (owner's rules, 2026-12-29): the game opens with the title music ready, and nothing plays until the music is on. It stops for a win and for a new puzzle
   animation (`hush` in `music-player.ts`), stays quiet on the win sheet, and fades in with the next puzzle (`fadeIn`): another track at random, which loops until that puzzle ends or
   the player changes it. Press and hold plays another track at random. The pick is among the standard tracks and those of the seasons that are on, but for what the player
