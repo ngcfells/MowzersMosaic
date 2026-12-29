@@ -3574,7 +3574,7 @@ test('a locked color palette stays through new puzzles and themes, and a color c
   await expect(lock).not.toBeChecked();
   const before = await colors();
   await lock.check();
-  await expect(page.locator('#color-lock-help')).toContainText('Locked: Paper colors.');
+  await expect(page.locator('#color-lock-help')).toContainText('Locked: Tabby colors.');
   await page.locator('#season-fall-toggle').check();
   expect(await colors()).toBe(before);
   await page.getByRole('button', { name: 'Done' }).click();

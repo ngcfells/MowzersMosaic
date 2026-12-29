@@ -15,7 +15,7 @@ async function render(target, size, maskable) {
     deviceScaleFactor: 1,
   });
   const innerSize = maskable ? Math.round(size * 0.72) : size;
-  const html = `<!doctype html><html><body style="margin:0;width:${size}px;height:${size}px;display:grid;place-items:center;background:#f4efe4;overflow:hidden">
+  const html = `<!doctype html><html><body style="margin:0;width:${size}px;height:${size}px;display:grid;place-items:center;background:#efe2c6;overflow:hidden">
     <div style="width:${innerSize}px;height:${innerSize}px">${source}</div>
   </body></html>`;
   await page.setContent(html, { waitUntil: 'load' });

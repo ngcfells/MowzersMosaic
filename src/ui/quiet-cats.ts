@@ -10,6 +10,9 @@ import { CAT_FACES, CREW_BADGES, catArm, catCoat, catSitSvg, type FaceCoat } fro
 import { svgNumberFine as n } from '../math';
 import { tabbyCollar, tabbyTail } from './tabby-marks';
 
+/** How many drawings of its tail a cat that stirs has: the first lies still, in the last the tip is up. */
+export const NAP_TAILS = 7;
+
 /** The sitting cat's tail in pets.ts: both of its strokes get a class here, so the tip can swish. */
 const SIT_TAIL = 'd="M38 60 C50 60 50 46 44 42"';
 
@@ -33,7 +36,7 @@ const LIE = 'translate(13 7.8) scale(0.87)';
  * off one after the other. The letters take the colour of the words around them.
  *
  * With `looks`, for a cat that stirs (pause-cat.ts): one `nap-look` for each, all in the `nap-head` group, the paws as
- * `nap-paw`, and a foreleg stretched out to the left as `nap-arm`, in place of the first paw. The styles hide all but the cat asleep.
+ * `nap-paw`, its tail in `NAP_TAILS` drawings (`nap-tail`), one shown at a time, and a foreleg stretched out to the left as `nap-arm`, in place of the first paw. The styles hide all but the cat asleep.
  */
 export function catAsleepSvg(paint: number | FaceCoat, looks?: readonly CatLook[]): string {
   const coat = catCoat(paint);
@@ -43,7 +46,15 @@ export function catAsleepSvg(paint: number | FaceCoat, looks?: readonly CatLook[
   const paw = (x: number, y: number) =>
     `<ellipse cx="${x}" cy="${y}" rx="6.2" ry="3.4" fill="${foot}" stroke="${coat.line}" stroke-width="1.5"/>` +
     `<path d="M${x - 1.6} ${y - 0.4} v2.4 M${x + 1.6} ${y - 0.4} v2.4" fill="none" stroke="${coat.line}" stroke-width="0.8" stroke-linecap="round"/>`;
-  const tail = slim('M90 44 C97 56 78 56.4 62 54.4 C56 53.6 51 53.6 47 55');
+  /** The tail, its tip raised by `up`, from 0, on the ground, to 1. */
+  const tailAt = (up: number) => {
+    const to = (still: number, raised: number) => n(still + (raised - still) * up);
+    return slim(`M90 44 C97 56 78 56.4 62 54.4 C${to(56, 54)} ${to(53.6, 53.4)} ${to(51, 47)} ${to(53.6, 48)} ${to(47, 54)} ${to(55, 40)}`);
+  };
+  const tail = (path: string) =>
+    `<path d="${path}" fill="none" stroke="${coat.line}" stroke-width="7" stroke-linecap="round"/>` +
+    `<path d="${path}" fill="none" stroke="${coat.fur}" stroke-width="4.6" stroke-linecap="round"/>` +
+    (tabby ? tabbyTail(path, 4.6, tabby) : '');
   return (
     '<svg viewBox="0 0 100 60" aria-hidden="true" focusable="false">' +
     `<g transform="${LIE}">` +
@@ -58,9 +69,10 @@ export function catAsleepSvg(paint: number | FaceCoat, looks?: readonly CatLook[
       : '') +
     `<path d="${slim('M67 53 C67 43.6 74 38.6 83 40')}" fill="none" stroke="${coat.line}" stroke-width="1.6" stroke-linecap="round"/>` +
     '</g>' +
-    `<path d="${tail}" fill="none" stroke="${coat.line}" stroke-width="7" stroke-linecap="round"/>` +
-    `<path d="${tail}" fill="none" stroke="${coat.fur}" stroke-width="4.6" stroke-linecap="round"/>` +
-    (tabby ? tabbyTail(tail, 4.6, tabby) + tabbyCollar('M45 40 C44.4 46 40.6 50 35 51.4', 45, 47.6, coat.line, tabby) : '') +
+    (looks
+      ? Array.from({ length: NAP_TAILS }, (_, step) => `<g class="nap-tail"${step ? ' opacity="0"' : ''}>${tail(tailAt(step / (NAP_TAILS - 1)))}</g>`).join('')
+      : tail(tailAt(0))) +
+    (tabby ? tabbyCollar('M45 40 C44.4 46 40.6 50 35 51.4', 45, 47.6, coat.line, tabby) : '') +
     (looks
       ? `<g class="nap-arm"><g transform="translate(28 47.5) scale(1.35)">${catArm(coat, [0, 0], [-14.5, 2.5], { elbow: [-8, 3.2] })}</g></g>` +
         `<g class="nap-head">${looks.map((look) => `<g class="nap-look" data-look="${look}">${catLookFace(30, 38.5, 14, coat, look)}</g>`).join('')}</g>` +

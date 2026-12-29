@@ -1,4 +1,4 @@
-/** Animation Day: a slotted drum spins, and the tiles seen through it gallop off; a cat is drawn, redrawn and redrawn, and between two sheets it scratches its ear. */
+/** Animation Day: a slotted drum spins, and the tiles seen through it gallop off; a cat is drawn, redrawn and redrawn, and between two sheets it makes faces at the one who draws. */
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 
 const L = '#34303c';
@@ -59,12 +59,12 @@ const day: DayScene = {
     const pen = (d: string, wide = 2.600) => `<path class="pen" pathLength="100" d="${d}" fill="none" stroke="${L}" stroke-width="${wide}" stroke-linecap="round" stroke-linejoin="round"/>`;
     const fill = (tone: string, light: string) => `<g class="paint"><path d="${TAILS[0]}" fill="none" stroke="${tone}" stroke-width="6" stroke-linecap="round"/><path d="${BODY} Z" fill="${tone}"/><path d="M30 26 L28 6 L42 17 Z M58 17 L72 6 L70 26 Z" fill="${tone}"/><path d="${HEAD}" fill="${tone}"/><path d="M50 40 C42 42 38 48 42 53 C46 56 54 56 58 53 C62 48 58 42 50 40 Z M50 60 C42 66 42 78 50 82 C58 78 58 66 50 60 Z" fill="${light}"/><path d="M44 17 l2 7 M50 15 v8 M56 17 l-2 7 M25 78 l8 2 M24 88 l8 1 M75 78 l-8 2 M76 88 l-8 1" stroke="#b4602c" stroke-width="3" stroke-linecap="round"/></g>`;
     const POSE = (tail: 0 | 1, eyes: 'open' | 'shut') => [HEAD, EARS, BODY, FRONT, TAILS[tail]!, FACE[eyes], MOUTH].map((d) => pen(d)).join('');
-    // The sheet nobody drew: head over, one hind foot at the ear, and very happy about it.
-    const SCRATCH = (up: number) => `<g transform="rotate(16 50 56) translate(2 2)">${pen(HEAD)}${pen(EARS)}${pen(FACE.shut)}${pen(MOUTH)}</g>${pen('M36 58 C26 68 20 86 22 104 H70 C74 96 74 84 70 74')}${pen('M42 78 L41 104 h9 V84')}${pen(TAILS[0]!)}<g transform="rotate(${up} 72 92)">${pen('M66 98 C78 100 90 90 90 74 L86 44 C85 37 77 38 78 45 L79 70 C74 74 70 76 66 78')}</g>${pen(`M${88 - up / 4} 24 l6 -5 M${91 - up / 4} 32 l8 -1`)}`;
+    // The sheet nobody drew: the tongue out, and the head from one side to the other. The head hides the top of the body.
+    const SILLY = (side: 1 | -1) => `${[BODY, FRONT, TAILS[side === 1 ? 0 : 1]!].map((d) => pen(d)).join('')}<g transform="rotate(${side * 11} 50 54)"><path d="${HEAD}" fill="#fffdf4"/>${pen(HEAD)}${pen(EARS)}${pen(FACE.shut)}<path d="M46 48 C45 59 55 59 54 48 Z" fill="#f08c9c" stroke="${L}" stroke-width="2" stroke-linejoin="round"/>${pen(MOUTH)}</g>${pen(side === 1 ? 'M84 14 l6 -5 M88 23 l8 -2' : 'M16 14 l-6 -5 M12 23 l-8 -2')}`;
     const vb = '-6 -4 116 116';
     const paper = (inner: string, z: number, number: string) => { const el = p.prop(`<svg viewBox="0 0 200 196" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%" aria-hidden="true"><path d="M2 2 H198 V194 H2 Z" fill="#fffdf4" stroke="${L}" stroke-width="2.400" vector-effect="non-scaling-stroke"/></svg><svg viewBox="0 0 200 30" style="position:absolute;left:0;top:1%;width:100%;height:14%" aria-hidden="true"><circle cx="100" cy="15" r="6" fill="${L}"/><path d="M42 11 h22 v8 h-22 Z M136 11 h22 v8 h-22 Z" fill="${L}"/><text x="184" y="22" text-anchor="middle" font-family="Georgia, serif" font-size="15" fill="#8c8494">${number}</text></svg><svg viewBox="${vb}" style="position:absolute;left:0;top:13%;width:100%;height:84%" aria-hidden="true">${inner}</svg>`, mid, pw, ph, foot); el.style.zIndex = String(z); el.style.transformOrigin = '50% 0'; return el; };
     const [A, B] = [POSE(0, 'open'), POSE(1, 'open')];
-    const underC = [paper(SCRATCH(-6), 3, '3½'), paper(SCRATCH(9), 3, '3½')];
+    const underC = [paper(SILLY(-1), 3, '3½'), paper(SILLY(1), 3, '3½')];
     const final = paper(`${fill('#f09c4c', '#fff4dc')}${POSE(0, 'shut')}`, 4, '24');
     const sheets = [paper(A, 10, '1'), paper(B, 9, '2'), paper(A, 8, '3')];
     const loops = 8;
@@ -81,9 +81,9 @@ const day: DayScene = {
     // The last of them is lifted a little, to check; and once more, faster.
     const extra = paper(A, 8, '11');
     track(extra, [[0, { o: 0 }], [caught - 300, { o: 0 }], [caught - 299, { o: 1, sy: 1 }], [caught, { sy: 1 }, SOFT], [caught + 250, { sy: 0.160, y: -h * 0.010 }], [caught + 850, { sy: 0.160 }, IN], [caught + 950, { sy: 1, y: 0 }], [again, { sy: 1 }, OUT], [again + 100, { sy: 0.160, y: -h * 0.010 }], [again + 600, { sy: 0.160 }, IN], [again + 700, { sy: 1, y: 0 }], [color - 250, { sy: 1 }, IN], [color, { sy: 0.060 }], [color + 1, { o: 0 }]]);
-    const scratches: Key[][] = [[[0, { o: 0 }]], [[0, { o: 0 }]]];
-    for (const [from, till] of [[caught, caught + 950], [again, again + 700]] as const) for (const one of range(Math.floor((till - from) / 170), (index) => index)) { const at = from + one * 170; scratches[one % 2]!.push([at, { o: 0 }], [at + 1, { o: 1 }], [Math.min(till, at + 170), { o: 1 }], [Math.min(till, at + 170) + 1, { o: 0 }]); }
-    for (const [one, el] of underC.entries()) { el.style.zIndex = '6'; track(el, scratches[one]!); }
+    const faces: Key[][] = [[[0, { o: 0 }]], [[0, { o: 0 }]]];
+    for (const [from, till] of [[caught, caught + 950], [again, again + 700]] as const) for (const one of range(Math.floor((till - from) / 170), (index) => index)) { const at = from + one * 170; faces[one % 2]!.push([at, { o: 0 }], [at + 1, { o: 1 }], [Math.min(till, at + 170), { o: 1 }], [Math.min(till, at + 170) + 1, { o: 0 }]); }
+    for (const [one, el] of underC.entries()) { el.style.zIndex = '6'; track(el, faces[one]!); }
     track(final, [[color - 300, { o: 0 }], [color - 299, { o: 1 }]]);
     final.querySelector('.paint')!.animate([{ opacity: 0 }, { opacity: 1 }], { delay: color + 50, duration: 500, fill: 'both' });
     // The hand that draws has fur on it as well. It draws what it knows.

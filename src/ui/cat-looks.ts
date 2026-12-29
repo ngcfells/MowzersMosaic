@@ -16,8 +16,9 @@ const PALE = '#ece5d8';
  * 'asleep': eyes shut in two low curves. 'happy': eyes shut in two smiles, drawn so that they show on a
  * black cat too. 'worried': ears laid back and out to the sides, wide eyes, brows up in the middle and
  * a small frown. 'yawn': eyes shut, and the mouth wide open (`cat-yawn`). 'peek': asleep but for one eye. 'drowsy': both eyes half open.
+ * 'blep': asleep with the tip of the tongue out (`cat-blep`). 'awake': eyes wide open (`cat-wide`), with pupils that can look about (`cat-pupils`).
  */
-export type CatLook = 'asleep' | 'happy' | 'worried' | 'yawn' | 'peek' | 'drowsy';
+export type CatLook = 'asleep' | 'happy' | 'worried' | 'yawn' | 'peek' | 'drowsy' | 'blep' | 'awake';
 
 
 /** A line drawn on fur of this colour: dark, or pale on a black cat, where a dark line would be lost. */
@@ -50,8 +51,16 @@ export function catLookFace(cx: number, cy: number, r: number, coat: FaceCoat, l
     `<path d="M${p(side * 0.35 - 0.18, -0.02)} Q${p(side * 0.35 - 0.16, 0.2)} ${p(side * 0.35, 0.2)} Q${p(side * 0.35 + 0.16, 0.2)} ${p(side * 0.35 + 0.18, -0.02)} Z" fill="#c9d64a"/>` +
     `<path d="M${p(side * 0.35 - 0.06, 0)} L${p(side * 0.35, 0.17)} L${p(side * 0.35 + 0.06, 0)} Z" fill="${INK}"/>` +
     `<path d="M${p(side * 0.35 - 0.22, 0)} L${p(side * 0.35 + 0.22, 0)}" ${fine(coat.fur, 0.1)}/>`;
+  const openEye = (side: 1 | -1) =>
+    `<ellipse cx="${n(cx + side * r * 0.36)}" cy="${n(cy - r * 0.04)}" rx="${n(r * 0.23)}" ry="${n(r * 0.26)}" fill="#c9d64a" stroke="${lineOn(coat.fur)}" stroke-width="${n(r * 0.07)}"/>`;
+  const pupil = (side: 1 | -1) =>
+    `<ellipse cx="${n(cx + side * r * 0.36)}" cy="${n(cy - r * 0.04)}" rx="${n(r * 0.11)}" ry="${n(r * 0.18)}" fill="${INK}"/>` +
+    `<circle cx="${n(cx + side * r * 0.36 + r * 0.04)}" cy="${n(cy - r * 0.13)}" r="${n(r * 0.04)}" fill="#fff"/>`;
+  const asleep = `<path d="${shut(-1)} ${shut(1)}" ${fine(coat.fur, 0.11)}/>`;
   const eyes: Record<CatLook, string> = {
-    asleep: `<path d="M${p(-0.54, -0.02)} Q${p(-0.35, 0.2)} ${p(-0.16, -0.02)} M${p(0.16, -0.02)} Q${p(0.35, 0.2)} ${p(0.54, -0.02)}" ${fine(coat.fur, 0.11)}/>`,
+    asleep,
+    blep: asleep,
+    awake: `<g class="cat-wide">${openEye(-1)}${openEye(1)}<g class="cat-pupils">${pupil(-1)}${pupil(1)}</g></g>`,
     yawn: `<path d="M${p(-0.56, 0.02)} L${p(-0.18, -0.06)} M${p(0.18, -0.06)} L${p(0.56, 0.02)}" ${fine(coat.fur, 0.11)}/>`,
     peek: `<path d="${shut(-1)}" ${fine(coat.fur, 0.11)}/>${halfEye(1)}`,
     drowsy: halfEye(-1) + halfEye(1),
@@ -67,6 +76,10 @@ export function catLookFace(cx: number, cy: number, r: number, coat: FaceCoat, l
     asleep: calm,
     peek: calm,
     drowsy: calm,
+    awake: calm,
+    // Under the line of the mouth, so that it comes out of it.
+    blep:
+      `<path class="cat-blep" d="M${p(-0.11, 0.43)} C${p(-0.15, 0.76)} ${p(0.15, 0.76)} ${p(0.11, 0.43)} Z" fill="#ef8f9b" stroke="#a84f5b" stroke-width="${n(r * 0.05)}"/>` + calm,
     yawn:
       `<g class="cat-yawn"><path d="M${p(-0.28, 0.4)} Q${p(0, 0.3)} ${p(0.28, 0.4)} Q${p(0.34, 0.92)} ${p(0, 0.94)} Q${p(-0.34, 0.92)} ${p(-0.28, 0.4)} Z" fill="#7a2320" stroke="${coat.line}" stroke-width="${n(r * 0.06)}"/>` +
       `<path d="M${p(-0.17, 0.84)} Q${p(0, 0.56)} ${p(0.17, 0.84)} Q${p(0, 0.94)} ${p(-0.17, 0.84)} Z" fill="#ef8f9b"/>` +

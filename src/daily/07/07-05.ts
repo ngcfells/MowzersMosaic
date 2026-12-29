@@ -1,4 +1,4 @@
-/** Mechanical Pencil Day: click, and a column moves up one, click, until the leads fall out of the top; a blueprint is drawn of a cat, front, side and top, with measurements, and it scratches. */
+/** Mechanical Pencil Day: click, and a column moves up one, click, until the leads fall out of the top; a blueprint is drawn of a cat, front, side and top, with measurements, and its tail slaps one of them off the sheet. */
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 
 const day: DayScene = {
@@ -62,11 +62,13 @@ const day: DayScene = {
     // Where the views stand: on a tall page two above and one below, on a wide one in a row.
     const spots = phone ? { front: [-w * 0.230, 0.440], side: [w * 0.240, 0.470], top: [-w * 0.130, 0.090] } : { front: [-h * 0.560, 0.180], side: [h * 0.040, 0.240], top: [h * 0.620, 0.240] };
     // Front: ears, head, eyes, whiskers, body, paws, tail.
-    const body = ['M13 13 L11 2 L20 8 C23 7 27 7 30 8 L39 2 L37 13', 'M13 13 C10 24 16 33 25 33 C34 33 40 24 37 13', 'M17 32 C8 40 6 52 9 60 C14 63 36 63 41 60 C44 52 42 40 33 32', 'M19 44 V60 M31 44 V60 M20 60 q-3 2 -6 0 M36 60 q-3 2 -6 0', 'M41 58 C52 56 50 44 46 42'];
-    const face = ['M19 18 v3 M31 18 v3', 'M23.500 24 h3 l-1.500 1.800 Z M25 26 q-2.500 3 -4.500 1 M25 26 q2.500 3 4.500 1', 'M14 23 L4 21 M14 26 L4 28 M36 23 L46 21 M36 26 L46 28'];
+    const body = ['M13 13 L11 2 L20 8 C23 7 27 7 30 8 L39 2 L37 13', 'M13 13 C10 24 16 33 25 33 C34 33 40 24 37 13', 'M17 32 C8 40 6 52 9 60 C14 63 36 63 41 60 C44 52 42 40 33 32', 'M19 44 V60 M31 44 V60 M20 60 q-3 2 -6 0 M36 60 q-3 2 -6 0'];
+    const tail = 'M41 58 C52 56 50 44 46 42';
+    const eyes = 'M19 18 v3 M31 18 v3';
+    const face = ['M23.500 24 h3 l-1.500 1.800 Z M25 26 q-2.500 3 -4.500 1 M25 26 q2.500 3 4.500 1', 'M14 23 L4 21 M14 26 L4 28 M36 23 L46 21 M36 26 L46 28'];
     const measure = ['M-4 2 V62 M-7 2 h6 M-7 62 h6 M-6 5 l2 -3 l2 3 M-6 59 l2 3 l2 -3', 'M9 69 H41 M9 66 v6 M41 66 v6 M12 67 l-3 2 l3 2 M38 67 l3 2 l-3 2'];
     const label = (x: number, y: number, words: string, at: number, size = 5) => `<text class="say" data-at="${at}" x="${x}" y="${y}" font-family="ui-monospace, monospace" font-weight="700" font-size="${size}" text-anchor="middle" fill="#ffe88c">${words}</text>`;
-    const front = p.prop(`<svg viewBox="-12 -4 74 84" aria-hidden="true" overflow="visible">${strokes([...body, ...face], 500, 2000)}${strokes(measure, 5000, 500, 0.900)}${label(-9, 34, '64', 5400)}${label(25, 77, '32', 5500)}</svg>`, mid + spots.front[0]!, tall * 0.880, tall, p.floor - h * spots.front[1]!);
+    const front = p.prop(`<svg viewBox="-12 -4 74 84" aria-hidden="true" overflow="visible">${strokes([...body, ...face], 500, 1600)}<g class="eyes" style="transform-origin:25px 19.500px">${strokes([eyes], 2100, 150)}</g><g class="tail" style="transform-origin:41px 58px">${strokes([tail], 2250, 200)}</g>${strokes([measure[0]!], 5000, 250, 0.900)}${label(-9, 34, '64', 5400)}<g class="wide" style="transform-origin:9px 69px">${strokes([measure[1]!], 5250, 250, 0.900)}${label(25, 77, '32', 5500)}</g></svg>`, mid + spots.front[0]!, tall * 0.880, tall, p.floor - h * spots.front[1]!);
     // Side: walking to the right, which it had not agreed to.
     const flank = ['M70 22 L72 10 L79 16 C84 15 88 16 91 18 L96 12 L97 24 C100 32 94 38 86 38 C78 38 72 34 70 26', 'M72 32 C60 28 40 28 24 30 C14 32 14 42 18 48', 'M18 46 L16 64 h7 L27 50 C40 54 52 54 62 50 L64 64 h7 L72 48 C76 44 78 40 78 37', 'M16 36 C4 32 6 18 2 12', 'M88 25 v3 M96 30 l-3 1 M88 34 q3 1 5 -1'];
     const side = p.prop(`<svg viewBox="-4 0 108 84" aria-hidden="true" overflow="visible">${strokes(flank, 2300, 1300, 1.700)}${strokes(['M2 72 H97 M2 69 v6 M97 69 v6 M6 70 l-4 2 l4 2 M93 70 l4 2 l-4 2'], 5500, 350, 1.200)}${label(50, 82, '95 + tail', 5800, 7)}</svg>`, mid + spots.side[0]!, tall * (phone ? 0.780 : 0.860), tall * (phone ? 0.607 : 0.669), p.floor - h * spots.side[1]!);
@@ -89,21 +91,19 @@ const day: DayScene = {
     wander(spots.top, 3750, 4800, 0.140, 0.700);
     path.push([5050, near(spots.front, -0.400, 0.850)], [5350, near(spots.front, -0.400, 0.200)], [5550, near(spots.side, -0.300, 0.080)], [5850, near(spots.side, 0.350, 0.080)], [6100, near(spots.top, 0.200, 0.500)], [6300, {}, IN], [6900, { x: w + size, y: p.floor + size }]);
     track(pencil, path);
-    // Then it lifts one hind leg, looks as if nobody were there, and scratches.
-    const [wakes, itches] = [6900, 7300];
-    const leg = p.prop('<svg viewBox="-12 -4 74 84" aria-hidden="true" overflow="visible"><g class="hind" style="transform-origin:38px 56px"><path d="M40 60 C46 48 46 38 42 30 C40 26 36 28 37 33 C38 42 34 50 30 58" fill="#2458a0" stroke="#f0f8ff" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round"/></g></svg>', mid + spots.front[0]!, tall * 0.880, tall, p.floor - h * spots.front[1]!);
-    track(leg, [[itches, { o: 0 }], [itches + 80, { o: 1 }], [9100, { o: 1 }], [9200, { o: 0 }]]);
-    leg.querySelector('.hind')!.animate([{ transform: 'rotate(-9deg)' }, { transform: 'rotate(7deg)' }, { transform: 'rotate(-9deg)' }], { delay: itches, duration: 130, iterations: 14 });
-    track(front, [[wakes, { r: 0 }, SOFT], [itches, { r: -9 }, SOFT], ...range(14, (one): Key => [itches + 100 + one * 120, { r: one % 2 ? -11 : -7 }, SOFT]), [9250, { r: 0 }]]);
-    for (const one of range(9, (each) => each)) {
-      const fluff = p.prop(`<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10 C6 2 14 4 17 9" ${line} stroke-width="2.600"/></svg>`, mid + spots.front[0]! + tall * 0.180, h * 0.030, h * 0.030, p.floor - h * spots.front[1]! - tall * 0.600);
-      const at = itches + 150 + one * 180;
-      track(fluff, [[at, { o: 0 }], [at + 20, { o: 1 }, OUT], [at + 700, { x: h * (0.080 + (one % 3) * 0.040), y: -h * 0.060 + (one % 2) * h * 0.050, r: 200, o: 1 }, IN], [at + 1000, { y: h * 0.100, o: 0 }]]);
-    }
-    for (const thing of [side, plan]) track(thing, [[8000, { r: 0 }, SOFT], [8250, { r: -4 }, SOFT], [8500, { r: 3 }, SOFT], [8750, { r: 0 }]]);
+    // Then its tail finds the measurement under it: one slap, one more, and that lies on the floor. Nobody saw a thing.
+    const [wakes, slap, again] = [6900, 7350, 7850];
+    const turns = (name: string, total: number, from: number, steps: readonly (readonly [number, string, string?])[]) =>
+      front.querySelector(name)!.animate(steps.map(([at, transform, easing]) => ({ transform, offset: at / total, ...(easing ? { easing } : {}) })), { delay: from, duration: total, fill: 'both' });
+    turns('.tail', 2200, wakes, [[0, 'rotate(0deg)', SOFT], [250, 'rotate(-14deg)', IN], [slap - wakes, 'rotate(124deg)', OUT], [slap - wakes + 220, 'rotate(40deg)', IN], [again - wakes, 'rotate(130deg)', OUT], [again - wakes + 450, 'rotate(20deg)', SOFT], [again - wakes + 800, 'rotate(-10deg)', SOFT], [2200, 'rotate(0deg)']]);
+    turns('.wide', 1700, slap, [[0, 'none', OUT], [70, 'translateY(3px) rotate(5deg)', SOFT], [230, 'translateY(1px) rotate(2deg)'], [again - slap, 'translateY(1px) rotate(2deg)', IN], [again - slap + 300, 'translateY(12px) rotate(38deg)', IN], [1700, 'translateY(130px) rotate(96deg)']]);
+    front.querySelector('.wide')!.animate([{ opacity: 1 }, { opacity: 0 }], { delay: again + 650, duration: 350, fill: 'forwards' });
+    turns('.eyes', 1000, again + 550, [[0, 'none'], [80, 'scaleY(0.1)'], [160, 'none'], [420, 'none'], [500, 'scaleY(0.1)'], [580, 'none'], [1000, 'none']]);
+    for (const thing of [side, plan]) track(thing, [[8500, { r: 0 }, SOFT], [8750, { r: -4 }, SOFT], [9000, { r: 3 }, SOFT], [9250, { r: 0 }]]);
     p.say('tok', 300, 420, 2480, 3680, 4950);
     p.say('squeak', 900, 1700, 2900, 4100);
-    p.say('scuttle', itches, itches + 500, itches + 1000);
+    p.say('tok', slap, again);
+    p.say('clank', again + 800);
     p.voice('meow3', wakes + 100);
     p.voice('purr', 9100);
   }],

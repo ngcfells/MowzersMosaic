@@ -5,8 +5,8 @@
  */
 import { inTurn } from './helper-cat';
 import { catArm, catCoat, catSideSvg, catSitSvg, jingleBallSvg, type FaceCoat } from './pets';
-import { WASH, type Pose } from './pause-poses';
-import { catAsleepSvg } from './quiet-cats';
+import { SOFT, WASH, course, seen, type Moment, type Pose } from './pause-poses';
+import { NAP_TAILS, catAsleepSvg } from './quiet-cats';
 import { RIBBON } from './ribbon-pose';
 import { clamp } from './sweep';
 
@@ -17,7 +17,7 @@ export const PAUSE_WAIT = { least: 10_000, most: 20_000, sleep: 4_000 } as const
 const RISE = 300;
 const SETTLE = 420;
 
-export const PAUSE_ACTS = ['yawn', 'stretch', 'lick', 'ball', 'stroll', 'dream', 'turn', 'peek', 'wash', 'ribbon'] as const;
+export const PAUSE_ACTS = ['yawn', 'stretch', 'lick', 'ball', 'stroll', 'dream', 'turn', 'peek', 'wash', 'ribbon', 'blep', 'flick', 'glance', 'shake', 'mouse'] as const;
 export type PauseAct = (typeof PAUSE_ACTS)[number];
 
 /** How long it sleeps after something that took `took` ms. */
@@ -40,6 +40,16 @@ export interface PauseCatOptions {
 /** The things that it does as another drawing, with moves of its own. */
 const POSES = { wash: WASH, ribbon: RIBBON } as const satisfies Partial<Record<PauseAct, Pose>>;
 
+/** A toy mouse of felt on wheels, seen from the side, on its way to the right: 48 x 26, its wheels on the bottom edge. */
+const TOY_MOUSE =
+  '<svg viewBox="0 0 48 26" aria-hidden="true" focusable="false"><g stroke="#4a4f57" stroke-linecap="round" stroke-linejoin="round">' +
+  '<path d="M12 17 C5 18 6 9 1 11" fill="none" stroke="#b5574d" stroke-width="1.8"/>' +
+  '<path d="M11 21 C8 9 20 4 29 7 C37 9.500 43 15 46 19 C46 21 45 21.500 43 21.500 H13 Z" fill="#aeb6c2" stroke-width="1.6"/>' +
+  '<path d="M17 11 l3 2 M21 8.500 l3 2" stroke="#e08a2c" stroke-width="1.500"/>' +
+  '<circle cx="29" cy="8" r="5" fill="#aeb6c2" stroke-width="1.500"/><circle cx="29" cy="8" r="2.600" fill="#e9a3ad" stroke="none"/>' +
+  '<circle cx="37.500" cy="14.500" r="1.500" fill="#1d1b19" stroke="none"/><circle cx="46" cy="19" r="1.700" fill="#d8707e" stroke="none"/>' +
+  '<circle cx="19" cy="22" r="3.200" fill="#d9574c" stroke-width="1.400"/><circle cx="36" cy="22" r="3.200" fill="#d9574c" stroke-width="1.400"/></g></svg>';
+
 /** The sitting cat with one paw at its mouth. */
 function licking(coat: FaceCoat, paint: number): string {
   return catSitSvg(paint, 'happy', 'up', { front: 'left' }).replace(
@@ -56,11 +66,11 @@ export function playPauseCat(stage: HTMLElement, paint: number, options: PauseCa
   cat.className = 'pause-cat';
   cat.dataset.act = '';
   cat.innerHTML =
-    `<div class="pause-sleeper">${catAsleepSvg(paint, ['asleep', 'yawn', 'peek', 'drowsy'])}</div>` +
+    `<div class="pause-sleeper">${catAsleepSvg(paint, ['asleep', 'yawn', 'peek', 'drowsy', 'blep', 'awake'])}</div>` +
     `<div class="pause-walker">${catSideSvg(paint)}</div>` +
     `<div class="pause-sitter">${licking(coat, paint)}</div>` +
     Object.entries(POSES).map(([act, pose]) => `<div class="pause-pose" data-pose="${act}">${pose.svg(paint)}</div>`).join('') +
-    `<div class="pause-ball">${jingleBallSvg(1)}</div>`;
+    `<div class="pause-ball">${jingleBallSvg(1)}</div><div class="pause-mouse">${TOY_MOUSE}</div>`;
   stage.append(cat);
   const part = (name: string) => cat.querySelector<HTMLElement>(name)!;
   const [sleeper, walker, ball] = [part('.pause-sleeper'), part('.pause-walker'), part('.pause-ball')];
@@ -71,6 +81,7 @@ export function playPauseCat(stage: HTMLElement, paint: number, options: PauseCa
     if (target) running.push(target.animate(frames, { duration, delay, iterations, fill: iterations === 1 ? 'both' : 'none' }));
   };
 
+  const head = '.nap-head';
   /** The cat asleep gives way to another drawing of it, and comes back at the end. */
   const awake = (pose: HTMLElement, total: number) => {
     play(sleeper, [{ opacity: 1 }, { opacity: 0, offset: RISE / total }, { opacity: 0, offset: 1 - SETTLE / total }, { opacity: 1 }], total);
@@ -92,13 +103,28 @@ export function playPauseCat(stage: HTMLElement, paint: number, options: PauseCa
     play(sleeper.querySelector('.nap-look[data-look="asleep"]'), [{ opacity: 1 }, { opacity: 1, offset: at(from + 120) }, { opacity: 0, offset: at(from + 120) }, { opacity: 0, offset: at(to) }, { opacity: 1, offset: at(to) }, { opacity: 1 }], total);
     play(sleeper.querySelector('.cat-zzz'), swap(0, 1), total);
   };
+  /** Wakes with its eyes wide open at `from`, looks to one side and then to the other (-1 is left), and shuts them again. Gives back when. */
+  const lookAbout = (from: number, first: -1 | 1): number => {
+    const [turn, stay] = [200, 750];
+    const [one, other] = [from + 520, from + 520 + turn + stay];
+    const back = other + turn + 80 + stay;
+    const shut = back + turn + 450;
+    const total = shut + 700;
+    look('awake', from, shut + 60, total);
+    const lids = (open: number): Keyframe => ({ transform: `scaleY(${open})` });
+    play(sleeper.querySelector('.cat-wide'), course(total, [[0, 0.1], [from + 60, 0.1, 'ease-out'], [from + 230, 1], [shut - 360, 1, SOFT], [shut, 0.1], [total, 0.1]], lids), total);
+    const sides: Moment<number>[] = [[0, 0], [one, 0, SOFT], [one + turn, first], [other, first, SOFT], [other + turn + 80, -first], [back, -first, SOFT], [back + turn, 0], [total, 0]];
+    play(sleeper.querySelector('.cat-pupils'), course(total, sides, (side) => ({ transform: `translateX(${side * 1.5}px)` })), total);
+    // The head comes along a little.
+    play(sleeper.querySelector(head), course(total, sides, (side) => ({ transform: `translateX(${side * 1.2}px) rotate(${side * 3}deg)` })), total);
+    return total;
+  };
   const legs = (from: number, duration: number, stride = 480) => {
     for (const [index, leg] of [...walker.querySelectorAll('.pet-leg')].entries()) {
       play(leg, swayFrames(index === 0 || index === 3 ? 22 : -22), stride, from, Math.max(1, Math.round(duration / stride)));
     }
   };
   const stand = (facing: number, x = 0, long = 1, high = 1) => `translateX(${x.toFixed(1)}px) scale(${(facing * long).toFixed(3)}, ${high})`;
-  const head = '.nap-head';
   const posed = (act: keyof typeof POSES) => {
     const pose = part(`[data-pose="${act}"]`);
     const total = POSES[act].move(pose, play);
@@ -137,6 +163,62 @@ export function playPauseCat(stage: HTMLElement, paint: number, options: PauseCa
     },
     wash: () => posed('wash'),
     ribbon: () => posed('ribbon'),
+    blep() {
+      const total = 5200;
+      const [out, away] = [500, 4500];
+      look('blep', out - 200, away + 60, total);
+      // Out, a little lick at nothing halfway, and in again.
+      const long: Moment<number>[] = [[0, 0.1], [out, 0.1, SOFT], [out + 320, 1, SOFT], [2500, 1, SOFT], [2640, 0.72, SOFT], [2800, 1], [away - 280, 1, SOFT], [away, 0.1], [total, 0.1]];
+      play(sleeper.querySelector('.cat-blep'), course(total, long, (by) => ({ transform: `scaleY(${by})` })), total);
+      return total;
+    },
+    flick() {
+      const total = 3400;
+      const [up, top] = [150, NAP_TAILS - 1];
+      /** Which drawing of the tail shows from when: up and down again at each of these, the last two in a row. */
+      const shown: [at: number, step: number][] = [[0, 0]];
+      for (const [at, high] of [[400, top], [1150, top - 2], [2050, top], [2400, top]] as const) {
+        for (let step = 1; step <= high; step += 1) shown.push([at + (step * up) / high, step]);
+        for (let step = high - 1; step >= 0; step -= 1) shown.push([at + up + 50 + ((high - step) * up) / high, step]);
+      }
+      for (const [index, tail] of [...sleeper.querySelectorAll('.nap-tail')].entries()) {
+        const moments: Moment<number>[] = [[0, index ? 0 : 1]];
+        shown.forEach(([at, step], turn) => {
+          if (step !== index) return;
+          if (at > 0) moments.push([at, 0], [at, 1]);
+          const until = shown[turn + 1]?.[0];
+          if (until !== undefined) moments.push([until, 1], [until, 0]);
+        });
+        moments.push([total, index ? 0 : 1]);
+        play(tail, course(total, moments, seen), total);
+      }
+      return total;
+    },
+    glance: () => lookAbout(300, -1),
+    shake() {
+      const total = 2400;
+      const [from, beat, beats] = [500, 95, 11];
+      const moments: Moment<readonly [lift: number, turn: number]>[] = [[0, [0, 0]], [from - 220, [0, 0], SOFT], [from, [-2.4, 0], SOFT]];
+      for (let one = 1; one <= beats; one += 1) moments.push([from + one * beat, [-2.4, (one % 2 ? 11 : -11) * Math.min(1, (beats + 1 - one) / 5)], SOFT]);
+      const end = from + (beats + 1) * beat;
+      moments.push([end, [-2.4, 0], SOFT], [end + 380, [0, 0]], [total, [0, 0]]);
+      play(sleeper.querySelector(head), course(total, moments, ([lift, by]) => ({ transform: `translate(${(by * 0.14).toFixed(2)}px, ${lift}px) rotate(${by.toFixed(1)}deg)` })), total);
+      play(sleeper.querySelector('.cat-zzz'), course(total, [[0, 1], [from - 220, 1], [from - 100, 0], [end + 380, 0], [end + 540, 1], [total, 1]], seen), total);
+      return total;
+    },
+    mouse() {
+      const mouse = part('.pause-mouse');
+      const [toy, room] = [mouse.getBoundingClientRect(), stage.getBoundingClientRect()];
+      const [left, right] = [room.left - toy.right - 4, room.right - toy.left + 4];
+      const [start, run] = [500, 850];
+      // It has gone by before the cat wakes, and that looks first where it went.
+      const total = lookAbout(start + run + 150, 1);
+      const hops = 8;
+      const way: Moment<number>[] = [[0, 0], [start, 0], ...Array.from({ length: hops }, (_, hop): Moment<number> => [start + ((hop + 1) * run) / hops, (hop + 1) / hops]), [total, 1]];
+      play(mouse, course(total, way, (done) => ({ transform: `translate(${(left + (right - left) * done).toFixed(1)}px, ${Math.round(done * hops) % 2 ? -toy.height * 0.12 : 0}px) rotate(${Math.round(done * hops) % 2 ? -4 : 2}deg)` })), total);
+      play(mouse, [{ opacity: 1 }, { opacity: 1 }], total);
+      return total;
+    },
     lick() {
       const total = 4700;
       const pose = part('.pause-sitter');

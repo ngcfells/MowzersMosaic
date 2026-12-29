@@ -4571,7 +4571,8 @@ dialog.tutorial-dialog {
 .pause-walker,
 .pause-pose,
 .pause-sitter,
-.pause-ball {
+.pause-ball,
+.pause-mouse {
   opacity: 0;
 }
 
@@ -4604,6 +4605,15 @@ dialog.tutorial-dialog {
   aspect-ratio: 1;
 }
 
+/* On the floor in front of the cat. */
+.pause-mouse {
+  position: absolute;
+  bottom: -9%;
+  left: 40%;
+  width: 21%;
+  aspect-ratio: 48 / 26;
+}
+
 .pause-sleeper .nap-look:not([data-look='asleep']),
 .pause-sleeper .nap-arm {
   opacity: 0;
@@ -4617,6 +4627,12 @@ dialog.tutorial-dialog {
   transform-origin: 28px 47.5px;
 }
 
+.pause-sleeper .cat-wide {
+  transform-box: fill-box;
+  transform-origin: 50% 60%;
+}
+
+.pause-sleeper .cat-blep,
 .pause-sleeper .cat-yawn {
   transform-box: fill-box;
   transform-origin: 50% 0;

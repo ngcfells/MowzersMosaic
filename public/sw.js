@@ -600,7 +600,7 @@ async function musicResponse(request) {
 
 function offlinePage() {
   return new Response(
-    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Mowzer’s Mosaic</title><body style="font-family:system-ui;padding:2rem;background:#f4efe4;color:#171512"><h1>Mowzer’s Mosaic is offline</h1><p>Open the app once while online, then this page will be ready without a connection.</p></body></html>',
+    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Mowzer’s Mosaic</title><body style="font-family:system-ui;padding:2rem;background:#efe2c6;color:#2a1b0e"><h1>Mowzer’s Mosaic is offline</h1><p>Open the app once while online, then this page will be ready without a connection.</p></body></html>',
     { headers: { 'Content-Type': 'text/html; charset=utf-8' } },
   );
 }

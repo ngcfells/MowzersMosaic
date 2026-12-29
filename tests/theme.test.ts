@@ -32,22 +32,22 @@ describe('themes', () => {
 
   it('lists sixteen presets, each with its own id, name and colours', () => {
     expect(THEME_PRESETS.map((preset) => preset.id)).toEqual([
-      'paper',
-      'night',
-      'contrast',
-      'garden',
-      'ocean',
-      'meadow',
-      'green-t',
-      'pine',
-      'nord',
-      'fjord',
-      'tide',
-      'reef',
       'tabby',
       'tuxedo',
       'calico',
       'siamese',
+      'green-t',
+      'garden',
+      'meadow',
+      'pine',
+      'ocean',
+      'tide',
+      'reef',
+      'nord',
+      'fjord',
+      'paper',
+      'night',
+      'contrast',
     ]);
     expect(new Set(THEME_PRESETS.map((preset) => preset.name)).size).toBe(THEME_PRESETS.length);
     // A saved theme is matched to its preset by its colours, so no two presets may share them.

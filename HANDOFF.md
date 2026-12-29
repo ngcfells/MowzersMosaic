@@ -17,7 +17,12 @@ a style change that only touches rules with `.tutorial-` in their names plays th
 (a browser page crashed that way). The timers run four times as fast, so whatever is seen for under 2 s in the game must be looked for in every frame (`page.waitForFunction`), not with
 `expect`.
 
-Done on 2026-12-28: the pause with the napping cat and its ten things (see "A press on the time pauses"), another cat each time everywhere but in the tutorial, and the first page as the
+Done on 2026-12-29 (owner):
+- **Tabby is what a new player starts with**, and the palettes stand in the order the owner numbered (`THEME_PRESETS`, the one list for the first page and Settings). The game icon has the colors of Tabby.
+  Who has played before keeps their own palette.
+- Five more things for the pause cat. No cat scratches its head with a hind foot any more: Mechanical Pencil Day (07-05) and Animation Day (10-28) have other jokes instead.
+
+Done on 2026-12-28: the pause with the napping cat and its things (see "A press on the time pauses"), another cat each time everywhere but in the tutorial, and the first page as the
 owner wants it. Nothing is half done.
 
 Done on 2026-12-27:
@@ -39,7 +44,7 @@ Done on 2026-12-27:
 - An upload sends only what is new (1 to 2 MB in place of 111 MB: `.git/shallow` in `deploy-pages.mjs`), and a connection that drops for a moment is tried again.
 
 **Waiting for the owner:**
-1. On the phones: the pace of the hints, the music through the tutorial on an iPhone, the back button on Android, and the ten things of the pause cat.
+1. On the phones: the pace of the hints, the music through the tutorial on an iPhone, the back button on Android, and the fifteen things of the pause cat.
 2. Whether the back button should stop at the empty board instead of leaving the puzzle.
 3. Whether The Cutest Bunny, Outdoors in Summer and La Pompe du Trompe should play only with their themes.
 4. The word that testing is over (testing mode off, see above). After the phones comes the computer tutorial, made from what is final there (local branch `computer-tutorial`, on hold).
@@ -442,12 +447,12 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 - **The paw rests on the last tile of a slide** before it moves off (owner, 2026-12-28; `SLIDE_PAW.rest`), and pauses beside the board as before: without the rest the way off looked like part of the slide.
 - **Words in every text a player reads** (owner, 2026-12-28): "press" for buttons, "touch" for tiles; a clue "has in its area", never "touches", a tile; "color palette" for colors, "theme" only for
   the seasonal ones; "About this puzzle" for the window that the bottom bar opens and for its step in the tour. `plain-words.test.ts` guards some of these.
-- **A press on the time pauses** (owner, 2026-12-28; `openPause` in `app.ts`, `src/ui/pause-cat.ts`): the clock stops, the puzzle fades out, and a cat naps in its place, as large as on page 1 of the tutorial, until the next press anywhere (or Escape, or the back button). All buttons and texts but the time are gray meanwhile. It is half an Easter egg: the only word of it is the line in italics under the Timer step of the screen tour, "Press to activate Paws Pause" (`aside` in `tour.ts`). Add no other text about it. Its poses are checked against real cats: a paw washes its own side of the face. **It does not scratch its head with a hind foot** (owner, 2026-12-29: taken out for good after several tries; do not draw it again). `#pause-dialog` is a modal dialog with no color of its own over the board's frame, so the clock, the keys and the back button do as under any dialog. Every 10 to 20 seconds the cat does one of ten things (`PAUSE_ACTS`; the washing of the face is a drawing of its own, `src/ui/pause-poses.ts`, and so is the teasing with a ribbon, `src/ui/ribbon-pose.ts`: the eyes go full on black, and **the pink ribbon belongs only to the brown tabby**, his absolute favorite; the other cats have other colors, wherever a ribbon is drawn), each once before any comes again. With motion reduced it only sleeps. No timer (High scores off), no pause. Tests set `window.mowzerPause = { wait, act }`.
+- **A press on the time pauses** (owner, 2026-12-28; `openPause` in `app.ts`, `src/ui/pause-cat.ts`): the clock stops, the puzzle fades out, and a cat naps in its place, as large as on page 1 of the tutorial, until the next press anywhere (or Escape, or the back button). All buttons and texts but the time are gray meanwhile. It is half an Easter egg: the only word of it is the line in italics under the Timer step of the screen tour, "Press to activate Paws Pause" (`aside` in `tour.ts`). Add no other text about it. Its poses are checked against real cats: a paw washes its own side of the face. **It does not scratch its head with a hind foot** (owner, 2026-12-29: taken out for good after several tries; do not draw it again). `#pause-dialog` is a modal dialog with no color of its own over the board's frame, so the clock, the keys and the back button do as under any dialog. Every 10 to 20 seconds the cat does one of fifteen things (`PAUSE_ACTS`; since 2026-12-29 also a blep, a flick of the tail, a look left and right, a shake of the head, and a toy mouse that zooms by; the washing of the face is a drawing of its own, `src/ui/pause-poses.ts`, and so is the teasing with a ribbon, `src/ui/ribbon-pose.ts`: the eyes go full on black, and **the pink ribbon belongs only to the brown tabby**, his absolute favorite; the other cats have other colors, wherever a ribbon is drawn), each once before any comes again. With motion reduced it only sleeps. No timer (High scores off), no pause. Tests set `window.mowzerPause = { wait, act }`.
 - **Another cat each time** (owner, 2026-12-28; `helperCats` in `helper-cat.ts`, `nextHelper` in `app.ts`): each hint, check, replay, nap beside the board and pause has another cat, and all eight come before any comes again. Within one hint it stays the same. The brown tabby of the tutorial is the eighth of `CAT_FACES`, and so in every scene that picks a cat. The tutorial has only that one, also in the win animations there (`allowOnlyCat`). The sleeping cat (`catAsleepSvg`) has the measure of the same cat standing and sitting: keep it so.
 - **The back button of a phone is Undo** during a puzzle, while there is something to undo (owner, 2026-12-28; `syncBack` in `app.ts`): one press, one step. The menu, a hint and the tour close first. With nothing left to undo it leads to the tutorial for who came from it, and else leaves the game as in any app. Only where the browser has `CloseWatcher` (Chrome on Android); an iPhone has no back button. Escape on a computer undoes nothing.
 - **First page** (owner, 2026-12-28): before the tutorial, at each opening until the tutorial was finished or left (`hasBegunWelcome`), `#first-dialog` has the music switch and the standard palettes, closer together
   than in Settings so that all are in view. No X, and Escape does nothing: only Next leads on (`wireFirstPage` in `app.ts`). It is no page of the tutorial and is not counted.
-  The palette lock is on for a new player (`lockedColors: 'paper'` in `defaultSettings()`), so the palette picked there stays; who has played before keeps what was saved.
+  The palette lock is on for a new player (`lockedColors: 'tabby'` in `defaultSettings()`), so the palette picked there stays; who has played before keeps what was saved.
 - **First start** (owner, 2026-12-24): the tutorial opens by itself (owner, 2026-12-27; before that How to play), over a small board at Relaxing (owner, 2026-12-28; New puzzle still makes a Medium one), with
   High scores and Mistake help on, music off (owner, 2026-12-27; no music while the tutorial is open from How to play: `setWaiting(true, 'tutorial')`; but music turned on on the first page plays on through the tutorial, owner, 2026-12-28: `fromFirstPage`, from the standard pack only and with no season on, since nobody has chosen one yet: `noSeasonsYet`), music at 50 %, sound at 100 %, and the season of the day beside the standard music and animations.
   `defaultSettings()` is only for a first start; `sanitizeSettings()` keeps what a player had. The first board does not turn the colors on.
@@ -1191,7 +1196,7 @@ A Bash hook rejects heredocs containing an apostrophe: write files with the Writ
   removing a variant shifts the ones after it. While it is on, the icon does not open About (nor its Exit game). The
   file's header says how to take it out.
 - **Icon**: the corner and the welcome sheet show `icon.svg` itself, not four plain tiles. The tab, home-screen and manifest
-  links carry `?v=2` so devices fetch the new picture. Do not rename the icon files: `sw.js` in installed copies lists
+  links carry `?v=3` (Tabby colors since 2026-12-29) so devices fetch the new picture. Do not rename the icon files: `sw.js` in installed copies lists
   them, and a missing one makes Check for updates fail. After another icon change, raise the number.
 - **Android**: the owner's Play developer account is waiting for approval; testers come after that.
 

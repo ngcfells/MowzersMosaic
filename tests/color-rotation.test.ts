@@ -24,21 +24,21 @@ function turns(settings: ColorSettings, count: number, random?: () => number): s
 
 describe('the colors of each puzzle', () => {
   it('are the chosen ones while no season is on', () => {
-    expect(shownColors(base).id).toBe('paper');
-    expect(shownColors({ ...base, rotatedTo: 'night' }).id).toBe('paper');
-    expect(turns(base, 3)).toEqual(['paper', 'paper', 'paper']);
+    expect(shownColors(base).id).toBe('tabby');
+    expect(shownColors({ ...base, rotatedTo: 'night' }).id).toBe('tabby');
+    expect(turns(base, 3)).toEqual(['tabby', 'tabby', 'tabby']);
   });
 
   it('take turns between every checked holiday and the player\u2019s own choice', () => {
     const holiday = { ...base, seasons: WINTER };
     expect(shownColors(holiday).theme).toBe(CHRISTMAS_THEME);
-    expect(turns(holiday, 4)).toEqual(['kwanzaa', 'paper', 'christmas', 'kwanzaa']);
+    expect(turns(holiday, 4)).toEqual(['kwanzaa', 'tabby', 'christmas', 'kwanzaa']);
     const own = { ...DEFAULT_THEME, accent: '#1c66a6' };
     expect(turns({ ...holiday, theme: own }, 3)).toEqual(['kwanzaa', 'custom', 'christmas']);
   });
 
   it('are the holidays\u2019 alone when only the season\u2019s things play', () => {
-    const only = { ...base, seasons: WINTER, standardToo: false, rotatedTo: 'paper' };
+    const only = { ...base, seasons: WINTER, standardToo: false, rotatedTo: 'tabby' };
     expect(shownColors(only).id).toBe('christmas');
     expect(turns(only, 3)).toEqual(['kwanzaa', 'christmas', 'kwanzaa']);
   });
@@ -49,7 +49,7 @@ describe('the colors of each puzzle', () => {
     expect(new Set([...PRESETS, ...HOLIDAYS]).size).toBe(PRESETS.length + HOLIDAYS.length);
     for (const roll of [0, 0.3, 0.77, 0.9999]) {
       const seen = turns(all, 12, () => roll);
-      for (const [index, id] of seen.entries()) expect(id).not.toBe(index === 0 ? 'paper' : seen[index - 1]);
+      for (const [index, id] of seen.entries()) expect(id).not.toBe(index === 0 ? 'tabby' : seen[index - 1]);
     }
     expect(rotationColors({ ...all, theme: { ...DEFAULT_THEME, accent: '#1c66a6' } }).at(-1)!.id).toBe('custom');
   });
@@ -67,7 +67,7 @@ describe('locked colors', () => {
     expect(shownColors({ ...base, seasons: WINTER, lockedColors: 'night' }).id).toBe('night');
     const own = { ...DEFAULT_THEME, accent: '#1c66a6' };
     expect(shownColors({ ...base, seasons: WINTER, lockedColors: 'custom', theme: own }).theme).toEqual(own);
-    expect(shownColors({ ...base, seasons: WINTER, lockedColors: 'gone' }).id).toBe('paper');
+    expect(shownColors({ ...base, seasons: WINTER, lockedColors: 'gone' }).id).toBe('tabby');
     expect(sanitizeSettings({}).lockedColors).toBe('');
     expect(sanitizeSettings({ lockedColors: 'night' }).lockedColors).toBe('night');
   });

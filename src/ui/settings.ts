@@ -523,7 +523,7 @@ export function defaultSettings(random: () => number = Math.random): Settings {
     randomAll: false,
     rotatedTo: '',
     // The palette that a new player picks on the first page stays, whatever the seasons bring (owner, 2026-12-28).
-    lockedColors: 'paper',
+    lockedColors: 'tabby',
     musicMode: DEFAULT_MUSIC_MODE,
     musicFormat: 'opus',
     musicVolume: 0.5,
@@ -541,7 +541,7 @@ export function defaultSettings(random: () => number = Math.random): Settings {
     customCluePercent: 40,
     customClueOverride: false,
     theme: { ...DEFAULT_THEME },
-    themePreset: 'paper',
+    themePreset: 'tabby',
   };
 }
 
