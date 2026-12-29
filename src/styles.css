@@ -1394,6 +1394,12 @@ dialog[open] {
   line-height: 1.25;
 }
 
+/* A part of Sound and music, not a section of its own. */
+#settings-format-title {
+  font-size: 1rem;
+  font-weight: 400;
+}
+
 .section-copy {
   margin: 0;
   color: var(--ink-soft);

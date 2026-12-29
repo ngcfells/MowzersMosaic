@@ -670,7 +670,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 - **The cat has round shoulders** (`SIT_BODY` in `pets.ts`: every sitting cat) **and a round lower left corner where it lies** (`NAP_BODY` in `quiet-cats.ts`: asleep, and with its ribbon), for the moves that show them (owner, 2026-12-29).
 - A track made for the game is made equally loud from its own WAV, not with `level-music.mjs`, whose limiter does not know that it loops.
 - **A new track needs three copies:** Opus in `public/music/`, AAC (160k) on the branch `music-aac`, MP3 on `music-mp3-seasons`.
-- **Music format** in Settings is folded at the very end of **Sound and music** (owner, 2026-12-29: almost no one will look at it; `musicFormat`: opus, aac, mp3) replaced Use the MP3 music. A device that cannot play Opus goes to AAC,
+- **Music format** in Settings is folded at the very end of **Sound and music**, its heading smaller and not bold so that it does not look like a section of its own (owner, 2026-12-29: almost no one will look at it; `musicFormat`: opus, aac, mp3) replaced Use the MP3 music. A device that cannot play Opus goes to AAC,
   and to MP3 when it cannot play that either (`playableFormat`). AAC and MP3 play from GitHub, so not offline.
 - The service worker drops the AAC files that older versions saved at an update (`refreshCache` in `sw.js`).
 
