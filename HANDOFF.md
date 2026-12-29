@@ -26,6 +26,7 @@ Done on 2026-12-29 (owner):
   tracks of a holiday (`holiday`, `also`, `canPlayTrack`) stay for them. What older notes below say about tracks by Shane Ivers, Kevin MacLeod and Patrick de Arteaga is history; never
   touch their branches, older copies of the game play from them. A new track goes in only after the owner has heard it. Next come both titles for Spring, Summer,
   Fall and Winter with instruments of the season; the owner sees the list of instruments before anything is made. A version a fourth lower exists and is **not to ship** for now.
+- **Every track made with Flash gets its score written too** (owner, 2026-12-29), kept beside the recording to refer to later; how is in the README of the music lab.
 - **A file that loops starts and ends in a quiet moment just before a note**, for a browser leaves 10 to 50 ms of silence between two rounds.
 - **Tabby is what a new player starts with**, and the palettes stand in the order the owner numbered (`THEME_PRESETS`, the one list for the first page and Settings). The game icon has the colors of Tabby.
   Who has played before keeps their own palette.
@@ -520,7 +521,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   versions on a server of its own: before B, after C.
 - **The hint paw is slower and rests on the clue** (owner, 2026-12-23): `REST_MS`, `STEP_MS`, `PAUSE_MS` in `hint-paw.ts`. A hint that finishes the
   board shows all of it first; the win comes half a second later (`winAfterPaw`), with the clock stopped.
-- **The first page** (owner, 2026-12-28), all centered: the game icon, "Welcome to Mowzer's Mosaic" large, "Turn music off/on" with what a press does in bold ("off" while music plays; music starts with Main Title), beside the one music button (struck through while off), the palettes, all of one height, and last the line on the settings menu. All palettes stay in view at 320 x 568 (four in a row on phones).
+- **The first page** (owner, 2026-12-28), all centered: the game icon, "Welcome to Mowzer's Mosaic" large, three lines on music ("Music On / Off", in bold "Press and hold to change music.", "(More music options available in settings.)"; they never change; owner, 2026-12-29) with the one music button to the right of them all (struck through while off; music starts with Main Title), the palettes, all of one height, and last the line on the settings menu. All palettes stay in view at 320 x 568 (four in a row on phones).
 - **The clues of the tutorial's boards turn gray and red as in the game** (owner, 2026-12-28; `showClue` in `tutorial-board.ts`, `clueStatus` in `state.ts`), by what is on the screen, so also while the cat marks.
 - **A finger that is down as the clue lights up** in another tutorial puzzle is a move of the player (`takeTurn`; owner, 2026-12-28): without it the cat was sent away, the move was not looked at, and the page stood still.
 - **The rings of a hint are thinner on small tiles**, and a clue that is a tile to act on too has no ring in the color of its number: it ran into the number (owner, 2026-12-28).
@@ -641,7 +642,8 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 - Always encode from the original MP3 (branches `music-mp3`, `music-mp3-seasons`), never from the AAC:
   `ffmpeg -i X.mp3 -map 0:a -map_metadata -1 -metadata title=... -metadata artist=... -c:a libopus -b:a 64k -vbr on -ar 48000 -movflags +faststart -f mp4 X-opus.m4a`
 - **All tracks are equally loud** (owner, 2026-12-28, who found Mountain Emperor much quieter than Streetlight Serenade): `node scripts/level-music.mjs <folder with the MP3s> [words of a name]` makes the Opus copy from the MP3 at -13 LUFS; they were from -22.5 to -8.2. At the level of Streetlight Serenade (-8.7) the quiet pieces would be squashed; the player is louder instead (`loudnessOf`). When files change, raise `MUSIC_VERSION` in `sw.js`, or devices keep the ones they saved. The AAC and MP3 copies are not levelled.
-- **Press and hold on the music note** goes to the next song while music is on (owner, 2026-12-28; `wireMusicButton`).
+- **Press and hold on the music note** goes to the next song while music is on (owner, 2026-12-28; `wireMusicButton`). Both music buttons are 52 px wide, for a small triangle after the note that says there is more to it than on and off; the first page, the tour and How to play say it in bold (owner, 2026-12-29).
+- **The cat has round shoulders** (`SIT_BODY` in `pets.ts`: every sitting cat) **and a round lower left corner where it lies** (`NAP_BODY` in `quiet-cats.ts`: asleep, and with its ribbon), for the moves that show them (owner, 2026-12-29).
 - A track made for the game is made equally loud from its own WAV, not with `level-music.mjs`, whose limiter does not know that it loops.
 - **A new track needs three copies:** Opus in `public/music/`, AAC (160k) on the branch `music-aac`, MP3 on `music-mp3-seasons`.
 - **Music format** in Settings (`musicFormat`: opus, aac, mp3) replaced Use the MP3 music. A device that cannot play Opus goes to AAC,

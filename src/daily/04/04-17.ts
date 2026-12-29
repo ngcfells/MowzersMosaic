@@ -1,11 +1,11 @@
 /** Tortoiseshell Cat Appreciation Day: patches of black and orange swap places over the board until they have made a cat that walks away; a quilt is sewn from scraps, shaken out, and it stretches and yawns. */
 import { OUT, SOFT, cover, range, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catSitSvg } from '../../ui/pets';
+import { SIT_BODY, catSitSvg } from '../../ui/pets';
 
 const [BLACK, RED, CREAM] = ['#2c2422', '#e08a3c', '#f3d8a8'];
 /** Patches over the cat that sits (50 x 64): only inside its body and face. */
 const TORTIE = (id: string) =>
-  `<defs><clipPath id="${id}"><path d="M14 30 C8 40 6 52 9 60 C12 63 38 63 41 60 C44 52 42 40 36 30 Z"/><ellipse cx="25" cy="20" rx="12.500" ry="11.200"/></clipPath></defs><g clip-path="url(#${id})"><path d="M10 34 C16 30 22 36 18 42 C14 48 8 44 10 34 Z M30 46 C38 42 44 50 38 56 C32 60 26 52 30 46 Z M16 52 C22 50 24 58 18 62 L10 62 Z M25 8 H40 V20 C34 24 28 20 25 21 Z" fill="${RED}"/><path d="M24 38 C28 36 32 40 28 44 C24 46 20 42 24 38 Z M32 34 C36 32 40 36 37 40 Z M13 14 C17 12 20 16 17 19 C14 20 11 17 13 14 Z M26 56 l5 -1 1 5 -6 1 Z" fill="${CREAM}"/></g>`;
+  `<defs><clipPath id="${id}"><path d="${SIT_BODY}"/><ellipse cx="25" cy="20" rx="12.500" ry="11.200"/></clipPath></defs><g clip-path="url(#${id})"><path d="M10 34 C16 30 22 36 18 42 C14 48 8 44 10 34 Z M30 46 C38 42 44 50 38 56 C32 60 26 52 30 46 Z M16 52 C22 50 24 58 18 62 L10 62 Z M25 8 H40 V20 C34 24 28 20 25 21 Z" fill="${RED}"/><path d="M24 38 C28 36 32 40 28 44 C24 46 20 42 24 38 Z M32 34 C36 32 40 36 37 40 Z M13 14 C17 12 20 16 17 19 C14 20 11 17 13 14 Z M26 56 l5 -1 1 5 -6 1 Z" fill="${CREAM}"/></g>`;
 const FACE = '<ellipse cx="20.600" cy="19.400" rx="2.200" ry="2.600" fill="#c9d64a"/><ellipse cx="29.400" cy="19.400" rx="2.200" ry="2.600" fill="#c9d64a"/><ellipse cx="20.600" cy="19.400" rx="0.900" ry="2.200" fill="#17120f"/><ellipse cx="29.400" cy="19.400" rx="0.900" ry="2.200" fill="#17120f"/><path d="M23.700 22.900 H26.300 L25 24.400 Z" fill="#e88a93"/><path d="M22.700 25.500 Q23.800 26.800 25 25.200 Q26.200 26.800 27.300 25.500" fill="none" stroke="#fff3e0" stroke-width="1" stroke-linecap="round"/>';
 const tortie = (id: string) => catSitSvg(2, 'calm').replace(/<\/svg>$/, `${TORTIE(id)}${FACE}</svg>`);
 

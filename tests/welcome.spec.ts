@@ -131,14 +131,15 @@ test('the very first page has the music and the colors, and only Next leads on',
   await expect(page.locator('#tutorial-dialog')).toBeHidden();
 
   // Music is off at first. The switch and the colors are those of Settings.
-  // One button. In "Turn music off/on" what a press does is bold, and the note is struck through while it is off (owner, 2026-12-28).
+  // One button, to the right of three lines that never change; the note is struck through while it is off (owner, 2026-12-29).
   const music = first.getByRole('button', { name: 'Music' });
   await expect(music).toHaveCount(1);
-  await expect(first.locator('.first-music')).toHaveText(/^\s*Turn music off\/on\s*\(press and hold for next song\)\s*$/);
+  await expect(first.locator('.first-music')).toHaveText(/^\s*Music On \/ Off\s*Press and hold to change music\.\s*\(More music options available in settings\.\)\s*$/);
+  await expect(page.locator('#first-music-hold')).toHaveCSS('font-weight', '700');
+  const [words, note] = [(await first.locator('.first-music-words').boundingBox())!, (await music.boundingBox())!];
+  expect(note.x).toBeGreaterThanOrEqual(words.x + words.width);
   const state = async (on: boolean) => {
     await expect(music).toHaveAttribute('aria-pressed', String(on));
-    await expect(page.locator('#first-music-on')).toHaveCSS('font-weight', on ? '400' : '700');
-    await expect(page.locator('#first-music-off')).toHaveCSS('font-weight', on ? '700' : '400');
     expect(await music.locator('.icon-slot').evaluate((icon) => getComputedStyle(icon, '::after').content !== 'none')).toBe(!on);
   };
   await state(false);
@@ -206,7 +207,7 @@ test('music turned on on the first page plays on in the tutorial, but not when H
   expect(await track()).toBe('main-title');
   await expect(page.locator('#music-audio')).toHaveJSProperty('loop', true);
   // Press and hold goes to the next song, and the music stays on; the press that ends it does not turn it off.
-  await expect(page.locator('#first-music-hold')).toHaveText('(press and hold for next song)');
+  await expect(page.locator('#first-music-hold')).toHaveText('Press and hold to change music.');
   await page.locator('#first-music-button').click({ delay: 900 });
   await expect.poll(track).toBe('alternate-title');
   await expect(page.locator('#first-music-button')).toHaveAttribute('aria-pressed', 'true');

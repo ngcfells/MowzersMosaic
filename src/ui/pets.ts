@@ -521,6 +521,10 @@ const SITTING_LEG: LegShape = {
   toes: 'm1.4 4v1.7m2.8 -1.7v1.7',
 };
 
+/** The body of the sitting cat. Its shoulders are round, for when the head bows and shows them (owner, 2026-12-29). */
+export const SIT_BODY =
+  'M25 26.5 C17 26.5 13 31 10.9 36.2 C7.4 44.6 6.6 53.6 9 60 C12 63 38 63 41 60 C43.4 53.6 42.6 44.6 39.1 36.2 C37 31 33 26.5 25 26.5 Z';
+
 /** How the sitting cat holds its front legs, for one that carries or plays something. */
 export interface SitPose {
   /**
@@ -574,7 +578,7 @@ export function catSitSvg(
       : `<path d="M38 60 C50 60 50 46 44 42" fill="none" stroke="${coat.line}" stroke-width="6" stroke-linecap="round"/>` +
         `<path d="M38 60 C50 60 50 46 44 42" fill="none" stroke="${coat.fur}" stroke-width="3.8" stroke-linecap="round"/>` +
         (tabby ? tabbyTail('M38 60 C50 60 50 46 44 42', 3.8, tabby) : '')) +
-    `<path d="M14 30 C8 40 6 52 9 60 C12 63 38 63 41 60 C44 52 42 40 36 30 Z" fill="${coat.fur}" ${line}/>` +
+    `<path d="${SIT_BODY}" fill="${coat.fur}" ${line}/>` +
     (tabby ? `<path d="M12.6 35.6 Q15 35.8 16.8 37.4 M10.6 40.4 Q13.4 40.6 15.6 42.4 M37.4 35.6 Q35 35.8 33.2 37.4 M39.4 40.4 Q36.6 40.6 34.4 42.4" fill="none" stroke="${tabby.stripe}" stroke-width="1.9" stroke-linecap="round"/>` : '') +
     haunch(-1) +
     haunch(1) +

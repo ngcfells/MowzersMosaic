@@ -1112,6 +1112,8 @@ test('the tour has every button on a finished board, and gives the screen back a
   for (;;) {
     seen.push((await page.locator('#tour-title').textContent())!);
     if (seen.length > 1) await expect(page.locator('#tour-spotlight')).toBeVisible();
+    // In bold, as the button does more than on and off (owner, 2026-12-29).
+    if (seen.at(-1) === 'Music') await expect(page.locator('#tour strong', { hasText: 'Press and hold to change music.' })).toBeVisible();
     await expect(page.locator('#win-dialog')).toBeHidden();
     if ((await page.locator('#tour-next').textContent()) === 'Finish') break;
     await page.locator('#tour-next').click();

@@ -30,7 +30,7 @@ test('the header music button turns music on and off and shows a slash when off'
 
   await button.click();
   await expect(button).toHaveAttribute('aria-pressed', 'true');
-  await expect(button).toHaveAttribute('title', 'Turn music off (press and hold for next song)');
+  await expect(button).toHaveAttribute('title', 'Turn music off. Press and hold to change music.');
   await expect
     .poll(() => icon.evaluate((element) => getComputedStyle(element, '::after').transform))
     .toBe('none');

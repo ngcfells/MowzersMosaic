@@ -108,6 +108,7 @@
             title="Turn music on"
           >
             <span class="icon-slot" data-icon="music"></span>
+            <svg class="music-next" viewBox="0 0 7 12" aria-hidden="true" focusable="false"><path d="M1 1.6v8.8L6 6Z" /></svg>
           </button>
           <button
             id="daily-header-button"
@@ -1258,7 +1259,7 @@
           <h3>Music and sound</h3>
           <p>
             The music note in the top bar turns the music on or
-            off (press and hold for next song). <strong>Sound</strong> in Settings has the volumes, the tracks that may play and the switch for
+            off. <strong>Press and hold to change music.</strong> <strong>Sound</strong> in Settings has the volumes, the tracks that may play and the switch for
             sound effects.
           </p>
         </section>
@@ -1371,11 +1372,15 @@
         <img class="first-icon" src="./icon.svg" alt="" draggable="false" />
         <h2 id="first-title">Welcome to <span>Mowzer’s Mosaic</span></h2>
         <div class="first-music">
-          <span aria-hidden="true">Turn music <span id="first-music-off">off</span>/<span id="first-music-on">on</span></span>
+          <div class="first-music-words">
+            <span>Music On / Off</span>
+            <strong id="first-music-hold">Press and hold to change music.</strong>
+            <span class="first-music-more">(More music options available in settings.)</span>
+          </div>
           <button id="first-music-button" class="icon-button music-button" type="button" aria-label="Music" aria-describedby="first-music-hold" aria-pressed="false">
             <span class="icon-slot" data-icon="music"></span>
+            <svg class="music-next" viewBox="0 0 7 12" aria-hidden="true" focusable="false"><path d="M1 1.6v8.8L6 6Z" /></svg>
           </button>
-          <span id="first-music-hold" class="first-music-hold">(press and hold for next song)</span>
         </div>
         <p id="first-colors-title" class="first-colors-title">Pick your favorite color palette...</p>
         <div id="first-presets" class="preset-strip is-tight" role="group" aria-labelledby="first-colors-title"></div>

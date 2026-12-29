@@ -93,6 +93,18 @@ body {
   height: 22px;
 }
 
+/* The music note has a triangle beside it, so its button is a little wider (owner, 2026-12-29). */
+.header-actions .icon-button.music-button {
+  gap: 2px;
+  width: 52px;
+  min-width: 52px;
+}
+
+.header-actions .music-button .music-next {
+  width: 7px;
+  height: 12px;
+}
+
 .toolbar .tool-button {
   white-space: nowrap;
 }
@@ -666,8 +678,15 @@ main {
   }
 }
 
+/* Room for the wider music button on one line. */
+@media (max-width: 380px) {
+  .app-header {
+    column-gap: 4px;
+  }
+}
+
 /* The narrowest phones: slightly narrower icon buttons keep the top bar on one line. */
-@media (max-width: 350px) {
+@media (max-width: 359px) {
   .status-fix {
     display: none;
   }
@@ -679,6 +698,11 @@ main {
   .header-actions .icon-button {
     width: 38px;
     min-width: 38px;
+  }
+
+  .header-actions .icon-button.music-button {
+    width: 45px;
+    min-width: 45px;
   }
 }
 
@@ -947,4 +971,9 @@ main {
 
 .animation-tour-title span {
   font-size: 0.8rem;
+}
+
+/* What is bold in the tour stands out from the softer words round it. */
+#tour strong {
+  color: var(--ink);
 }

@@ -2491,9 +2491,7 @@ export class MosaicApp {
   private syncHeaderMusicButton(): void {
     const on = this.settings.music;
     for (const button of [this.headerMusicButton, byId('first-music-button')]) button.setAttribute('aria-pressed', String(on));
-    byId('first-music-on').classList.toggle('is-chosen', !on);
-    byId('first-music-off').classList.toggle('is-chosen', on);
-    this.headerMusicButton.title = on ? 'Turn music off (press and hold for next song)' : 'Turn music on';
+    this.headerMusicButton.title = on ? 'Turn music off. Press and hold to change music.' : 'Turn music on';
   }
 
   private onMusicStateChange(state: MusicPlayerState): void {

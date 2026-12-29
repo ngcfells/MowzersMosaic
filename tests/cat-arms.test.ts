@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { armTurns, catArm, catBentArm, catCoat, catHold, catSitSvg, elbowOf, heldFrames, sitShoulder, strokeSwings, swung, type Spot } from '../src/ui/pets';
+import { SIT_BODY, armTurns, catArm, catBentArm, catCoat, catHold, catSitSvg, elbowOf, heldFrames, sitShoulder, strokeSwings, swung, type Spot } from '../src/ui/pets';
 
 const count = (text: string, part: string) => text.split(part).length - 1;
 
@@ -16,7 +16,10 @@ describe('the sitting cat that holds something', () => {
     // The drawings of every coat, mood and ear as they were before the pose came: a change here changes every sitting cat.
     // Taken again on 2026-12-24, when the two black coats got pale face lines; the other five were the same to the letter.
     // The class by which the finale of a win finds the cats (2026-12-25) is no part of the drawing.
-    expect(createHash('sha256').update(all.replaceAll(' class="cat-sit"', '')).digest('hex')).toBe('907cb57ce1701a580af2d30435412457036ed8c5116dae7995b9ad27ad52bc74');
+    // Its shoulders are round since 2026-12-29: with the body it had before, all of it is still the same to the letter.
+    expect(count(all, SIT_BODY)).toBe(7 * 3 * 2);
+    const before = all.replaceAll(SIT_BODY, 'M14 30 C8 40 6 52 9 60 C12 63 38 63 41 60 C44 52 42 40 36 30 Z');
+    expect(createHash('sha256').update(before.replaceAll(' class="cat-sit"', '')).digest('hex')).toBe('907cb57ce1701a580af2d30435412457036ed8c5116dae7995b9ad27ad52bc74');
     expect(all).not.toContain('pet-foot');
   });
 

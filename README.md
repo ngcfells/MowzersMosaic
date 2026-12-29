@@ -176,7 +176,7 @@ Most sound effects are generated with the Web Audio API. The animals and the yel
 
 ## Music
 
-**Main Title** and **Alternate Title** were made for the game with ACE Music V1 Flash, an AI music model, and are CC BY-SA 4.0 like the game. The game starts with Main Title, which loops (press and hold for next song), and Settings has the choice of tracks. A device that cannot play Opus gets AAC or MP3 copies from the branches [`music-aac`](https://github.com/ngcfells/MowzersMosaic/tree/music-aac) and [`music-mp3-seasons`](https://github.com/ngcfells/MowzersMosaic/tree/music-mp3-seasons). More music is being made: [docs/music-to-make.md](docs/music-to-make.md).
+**Main Title** and **Alternate Title** were made for the game with ACE Music V1 Flash, an AI music model, and are CC BY-SA 4.0 like the game. The game starts with Main Title, which loops, and Settings has the choice of tracks. Press and hold to change music. A device that cannot play Opus gets AAC or MP3 copies from the branches [`music-aac`](https://github.com/ngcfells/MowzersMosaic/tree/music-aac) and [`music-mp3-seasons`](https://github.com/ngcfells/MowzersMosaic/tree/music-mp3-seasons). More music is being made: [docs/music-to-make.md](docs/music-to-make.md).
 
 ## Sound effects
 
