@@ -87,7 +87,8 @@ export function playPauseCat(stage: HTMLElement, paint: number, options: PauseCa
       { opacity: off },
     ];
     play(sleeper.querySelector(`.nap-look[data-look="${name}"]`), swap(1, 0), total);
-    play(sleeper.querySelector('.nap-look[data-look="asleep"]'), swap(0, 1), total);
+    // The face asleep stays under the other until that is all there, or the body would show through the head.
+    play(sleeper.querySelector('.nap-look[data-look="asleep"]'), [{ opacity: 1 }, { opacity: 1, offset: at(from + 120) }, { opacity: 0, offset: at(from + 120) }, { opacity: 0, offset: at(to) }, { opacity: 1, offset: at(to) }, { opacity: 1 }], total);
     play(sleeper.querySelector('.cat-zzz'), swap(0, 1), total);
   };
   const legs = (from: number, duration: number, stride = 480) => {

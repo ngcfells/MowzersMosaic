@@ -4491,6 +4491,18 @@ dialog.tutorial-dialog {
   opacity: 0;
 }
 
+/* A press anywhere ends the pause, so all but the time is gray meanwhile (owner, 2026-12-28). */
+.app-shell:has(.board-viewport:is(.is-paused, .is-resuming)) :is(.app-header > *, .toolbar > :not(.play-status), .play-status > :not(.game-timer)) {
+  transition:
+    opacity 500ms ease,
+    filter 500ms ease;
+}
+
+.app-shell:has(.board-viewport.is-paused) :is(.app-header > *, .toolbar > :not(.play-status), .play-status > :not(.game-timer)) {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+
 .pause-dialog {
   position: fixed;
   max-width: none;
@@ -4585,7 +4597,7 @@ dialog.tutorial-dialog {
 .pause-ball {
   position: absolute;
   bottom: 0;
-  left: 6%;
+  left: 2%;
   width: 13%;
   aspect-ratio: 1;
 }
@@ -4600,7 +4612,7 @@ dialog.tutorial-dialog {
 }
 
 .pause-sleeper .nap-arm {
-  transform-origin: 27px 51px;
+  transform-origin: 28px 47.5px;
 }
 
 .pause-sleeper .cat-yawn {

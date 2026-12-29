@@ -21,7 +21,10 @@ const zed = (x: number, y: number, size: number, width: number) =>
 const slim = (path: string): string =>
   path.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x: string, y: string) => `${n(13 + (Number(x) - 13) * 0.82)} ${n(53 + (Number(y) - 53) * 0.86)}`);
 
-/** All of it then has the measure of that cat, head for head, and lies in the middle of the box. */
+/**
+ * All of it then has the measure of that cat, head for head, and lies in the middle of the box. The front of the body stays behind
+ * the head: no shoulder shows beside the face (owner, 2026-12-28).
+ */
 const LIE = 'translate(13 7.8) scale(0.87)';
 
 /**
@@ -45,7 +48,7 @@ export function catAsleepSvg(paint: number | FaceCoat, looks?: readonly CatLook[
     '<svg viewBox="0 0 100 60" aria-hidden="true" focusable="false">' +
     `<g transform="${LIE}">` +
     '<g class="cat-breath">' +
-    `<path d="${slim('M13 53 C5 39 17 18 46 15.5 C73 13 95 27 93 44.5 C93 50 89.5 53 84 53')} Z" fill="${coat.fur}" ${line}/>` +
+    `<path d="M20 53 C16 40 21 22 40.1 20.8 ${slim('C73 13 95 27 93 44.5 C93 50 89.5 53 84 53')} Z" fill="${coat.fur}" ${line}/>` +
     (coat.mark
       ? `<path d="${slim('M48 16.6 C47 22 48 26.6 50 31 M59.6 16.6 C59 22 60 26.6 62 31 M70.6 19 C70.6 24 71.6 27.6 73.6 31.6 M80.6 24.6 C81 28 82 30.6 84 33.4')}" fill="none" stroke="${coat.mark}" stroke-width="3.2" stroke-linecap="round"/>`
       : '') +
@@ -59,7 +62,7 @@ export function catAsleepSvg(paint: number | FaceCoat, looks?: readonly CatLook[
     `<path d="${tail}" fill="none" stroke="${coat.fur}" stroke-width="4.6" stroke-linecap="round"/>` +
     (tabby ? tabbyTail(tail, 4.6, tabby) + tabbyCollar('M45 40 C44.4 46 40.6 50 35 51.4', 45, 47.6, coat.line, tabby) : '') +
     (looks
-      ? `<g class="nap-arm">${catArm(coat, [27, 51], [11, 54], { elbow: [19, 54.6] })}</g>` +
+      ? `<g class="nap-arm"><g transform="translate(28 47.5) scale(1.35)">${catArm(coat, [0, 0], [-14.5, 2.5], { elbow: [-8, 3.2] })}</g></g>` +
         `<g class="nap-head">${looks.map((look) => `<g class="nap-look" data-look="${look}">${catLookFace(30, 38.5, 14, coat, look)}</g>`).join('')}</g>` +
         `<g class="nap-paw">${paw(22.5, 52.6)}</g><g class="nap-paw">${paw(36.5, 53)}</g>`
       : catLookFace(30, 38.5, 14, coat, 'asleep') + paw(22.5, 52.6) + paw(36.5, 53)) +

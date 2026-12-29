@@ -6933,7 +6933,9 @@ export class MosaicApp {
       if (this.pauseDialog.open) return;
       this.stopPauseCat?.();
       this.stopPauseCat = null;
-      this.viewport.classList.remove('is-paused');
+      if (!this.viewport.classList.replace('is-paused', 'is-resuming')) return;
+      // As long as the buttons take to have their color again.
+      window.setTimeout(() => this.viewport.classList.remove('is-resuming'), 550);
     });
     window.addEventListener('resize', () => this.placePause());
   }

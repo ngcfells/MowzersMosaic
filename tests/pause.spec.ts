@@ -28,6 +28,14 @@ test('a press on the time stops the clock, and a cat naps in place of the puzzle
   await expect(pause(page)).toBeVisible();
   await expect(page.locator('#board')).toHaveCSS('opacity', '0');
   await expect(page.locator('.pause-cat')).toBeInViewport({ ratio: 1 });
+  // All but the time is gray.
+  const others = page.locator('.header-actions, .brand, .help-group, .history-group, .status-left, #new-puzzle-button');
+  await expect(others).toHaveCount(6);
+  for (const one of await others.all()) await expect(one).toHaveCSS('filter', 'grayscale(1)');
+  for (const one of ['.toolbar', '.play-status', '#game-timer']) {
+    await expect(page.locator(one)).toHaveCSS('filter', 'none');
+    await expect(page.locator(one)).toHaveCSS('opacity', '1');
+  }
   // The cat is as wide as on page 1 of the tutorial, and lies where the puzzle was.
   const [cat, board, view] = [(await page.locator('.pause-cat').boundingBox())!, (await page.locator('#board-viewport').boundingBox())!, page.viewportSize()!];
   expect(cat.width).toBeCloseTo(Math.min(view.width * 0.69, 276, view.height * 0.52), 0);
@@ -40,6 +48,7 @@ test('a press on the time stops the clock, and a cat naps in place of the puzzle
   await page.mouse.click(board.x + board.width / 2, board.y + board.height / 2);
   await expect(pause(page)).toBeHidden();
   await expect(page.locator('#board')).toHaveCSS('opacity', '1');
+  for (const one of await others.all()) await expect(one).toHaveCSS('filter', 'none');
   await expect(page.locator('.pause-cat')).toHaveCount(0);
   expect(await marks(page)).toBe(before);
   await expect(page.locator('#game-timer-value')).not.toHaveText(shown!, { timeout: 3000 });
