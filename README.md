@@ -57,3 +57,9 @@ Spring Title, Spring Alternate Title, Summer Title, Summer Alternate Title, Fall
 
 Fireside Nap, Window Seat, Lazy Afternoon, Quiet Paws, Quiet Paws, Low, Quiet Paws on Guitar and Quiet Paws on Guitar, Low were made for Mowzer’s Mosaic with ACE Music V1 Flash, an AI music model, and are under CC BY-SA 4.0
 (https://creativecommons.org/licenses/by-sa/4.0/), as the game.
+
+Fall Alternate Title and Winter Title were made for Mowzer’s Mosaic with ACE Music V1 Flash, an AI music model, and are under CC BY-SA 4.0
+(https://creativecommons.org/licenses/by-sa/4.0/), as the game.
+
+To use any of the music made for Mowzer’s Mosaic, credit Mowzer’s Mosaic and link to https://mountainmowzer.com, name the license, say what you
+changed, and share your version under the same license.
