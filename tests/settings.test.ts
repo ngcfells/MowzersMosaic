@@ -182,7 +182,7 @@ describe('music settings', () => {
     expect(settings.music).toBe(false);
     expect(settings.musicTrack).toBe('main-title');
     expect(settings.musicTracks).toEqual(DEFAULT_MUSIC_TRACK_IDS);
-    expect(settings.musicMode).toBe('loop');
+    expect(settings).toMatchObject({ newMusicEach: true, allMusic: false });
     expect(settings.musicVolume).toBeCloseTo(0.5);
   });
 
@@ -198,16 +198,22 @@ describe('music settings', () => {
     expect(sanitizeSettings(before)).toMatchObject({ difficulty: 'large', highScores: false, mistakeCheck: false, music: false, musicVolume: 0.26, soundVolume: 0.48 });
   });
 
-  it('starts with the title music, looping, whatever the season, and keeps what a player had', () => {
-    expect(defaultSettings()).toMatchObject({ musicTrack: 'main-title', musicMode: 'loop' });
-    expect(sanitizeSettings({ seasons: WINTER })).toMatchObject({ musicTrack: 'main-title', musicMode: 'loop' });
-    expect(sanitizeSettings({ musicTrack: 'alternate-title', musicMode: 'shuffle' })).toMatchObject({ musicTrack: 'alternate-title', musicMode: 'shuffle' });
+  it('starts with the title music, whatever the season, and keeps what a player had', () => {
+    expect(defaultSettings()).toMatchObject({ musicTrack: 'main-title' });
+    expect(sanitizeSettings({ seasons: WINTER })).toMatchObject({ musicTrack: 'main-title' });
+    expect(sanitizeSettings({ musicTrack: 'alternate-title', newMusicEach: false })).toMatchObject({ musicTrack: 'alternate-title', newMusicEach: false });
+    // Who had chosen how a track ends, before that went, gets new music with each puzzle.
+    expect(sanitizeSettings({ musicMode: 'loop' } as never)).toMatchObject({ newMusicEach: true });
+    // A track of another season stays with all music, and gives way without.
+    const winter = { seasons: [], musicTrack: 'winter-title', musicTracks: ['winter-title'], tracksMet: DEFAULT_MUSIC_TRACK_IDS };
+    expect(sanitizeSettings({ ...winter, allMusic: true })).toMatchObject({ musicTrack: 'winter-title', musicTracks: ['winter-title'] });
+    expect(sanitizeSettings(winter)).toMatchObject({ musicTrack: 'main-title' });
   });
 
   it('gives who had the music from before the title music in its place (owner, 2026-12-29)', () => {
     for (const standardToo of [true, false]) {
-      const saved = { seasons: WINTER, standardToo, music: true, musicMode: 'shuffle', musicTrack: 'le-croissant', musicTracks: ['le-croissant', 'galway'], tracksMet: ['le-croissant', 'galway', 'rendezvous'] } as const;
-      expect(sanitizeSettings(saved as never)).toMatchObject({ music: true, musicMode: 'shuffle', musicTrack: standardToo ? 'main-title' : 'winter-alternate-title', musicTracks: DEFAULT_MUSIC_TRACK_IDS });
+      const saved = { seasons: WINTER, standardToo, music: true, musicTrack: 'le-croissant', musicTracks: ['le-croissant', 'galway'], tracksMet: ['le-croissant', 'galway', 'rendezvous'] } as const;
+      expect(sanitizeSettings(saved as never)).toMatchObject({ music: true, musicTrack: standardToo ? 'main-title' : 'winter-title', musicTracks: DEFAULT_MUSIC_TRACK_IDS });
     }
   });
 
@@ -238,13 +244,13 @@ describe('music settings', () => {
   });
 
   it('keeps a checked current track and clamps the volume', () => {
-    const settings = sanitizeSettings({ musicTrack: 'alternate-title', musicTracks: ['alternate-title'], tracksMet: DEFAULT_MUSIC_TRACK_IDS, seasons: [], musicMode: 'shuffle', musicVolume: 4 });
-    expect(settings).toMatchObject({ musicTrack: 'alternate-title', musicTracks: ['alternate-title'], musicMode: 'shuffle', musicVolume: 1 });
+    const settings = sanitizeSettings({ musicTrack: 'alternate-title', musicTracks: ['alternate-title'], tracksMet: DEFAULT_MUSIC_TRACK_IDS, seasons: [], musicVolume: 4 });
+    expect(settings).toMatchObject({ musicTrack: 'alternate-title', musicTracks: ['alternate-title'], musicVolume: 1 });
   });
 
   it('moves an unchecked current track to a checked one', () => {
-    const settings = sanitizeSettings({ musicTrack: 'main-title', musicTracks: ['alternate-title'], tracksMet: DEFAULT_MUSIC_TRACK_IDS, seasons: [], musicMode: 'unknown' });
-    expect(settings).toMatchObject({ musicTrack: 'alternate-title', musicTracks: ['alternate-title'], musicMode: 'loop' });
+    const settings = sanitizeSettings({ musicTrack: 'main-title', musicTracks: ['alternate-title'], tracksMet: DEFAULT_MUSIC_TRACK_IDS, seasons: [] });
+    expect(settings).toMatchObject({ musicTrack: 'alternate-title', musicTracks: ['alternate-title'] });
   });
 
   it('checks a song that is new to the player once, and then leaves it as they want it', () => {
@@ -255,7 +261,7 @@ describe('music settings', () => {
     // The title music of the season is no exception, unless only the season's music may play.
     const left = { ...first, seasons: WINTER, musicTracks: ['main-title'] };
     expect(sanitizeSettings(left).musicTracks).toEqual(['main-title']);
-    expect(sanitizeSettings({ ...left, standardToo: false }).musicTracks).toEqual(['main-title', 'winter-alternate-title']);
+    expect(sanitizeSettings({ ...left, standardToo: false }).musicTracks).toEqual(['main-title', 'winter-title', 'winter-alternate-title', 'fireside-nap', 'window-seat']);
     // Saved before settings said which tracks a player has met.
     expect(sanitizeSettings({ musicTracks: ['main-title'] }).musicTracks).toEqual(DEFAULT_MUSIC_TRACK_IDS);
   });

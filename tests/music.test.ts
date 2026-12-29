@@ -9,7 +9,6 @@ import {
   canPlayTrack,
   musicQueue,
   nextTrack,
-  normalizeMusicMode,
   normalizeMusicTrackId,
   normalizeMusicTrackIds,
   pickRandomTrack,
@@ -57,7 +56,7 @@ describe('music catalog', () => {
   it('queues a holiday’s tracks only while it is checked', () => withStandIn(() => {
     const checked = ['main-title', 'stand-in'];
     // A holiday on: its music only, or the standard tracks too.
-    expect(holidayTrackIds(['christmas'])).toEqual(['winter-alternate-title', 'stand-in']);
+    expect(holidayTrackIds(['christmas'])).toEqual(['winter-title', 'winter-alternate-title', 'fireside-nap', 'window-seat', 'stand-in']);
     expect(musicQueue(checked, ['christmas'], false)).toEqual(['stand-in']);
     expect(musicQueue(checked, ['christmas'], true)).toEqual(checked);
     // None on: never a holiday track, whatever the other box says.
@@ -65,7 +64,7 @@ describe('music catalog', () => {
     expect(musicQueue(checked, [], true)).toEqual(['main-title']);
     // Nothing checked that may play: every track that may.
     expect(musicQueue(['stand-in'], [], false)).toEqual(EVERYDAY_TRACK_IDS);
-    expect(musicQueue(['main-title'], ['christmas'], false)).toEqual(['winter-alternate-title', 'stand-in']);
+    expect(musicQueue(['main-title'], ['christmas'], false)).toEqual(['winter-title', 'winter-alternate-title', 'fireside-nap', 'window-seat', 'stand-in']);
     // Another holiday, without a track of its own, leaves the standard music to play.
     expect(musicQueue(checked, ['ramadan'], false)).toEqual(['main-title']);
     expect(canPlayTrack('main-title', ['ramadan'], false)).toBe(true);
@@ -75,10 +74,10 @@ describe('music catalog', () => {
   it('has title music for each season, which plays while any of its holidays is checked', () => {
     const of = (id: string) => MUSIC_TRACKS.filter((track) => seasonOfTrack(track) === id).map((track) => track.id);
     expect(Object.fromEntries(SEASONS.map(({ id }) => [id, of(id)]))).toEqual({
-      'winter-2026': ['winter-alternate-title'],
+      'winter-2026': ['winter-title', 'winter-alternate-title', 'fireside-nap', 'window-seat'],
       'spring-2027': ['spring-title', 'spring-alternate-title'],
-      summer: ['summer-title', 'summer-alternate-title'],
-      fall: ['fall-title'],
+      summer: ['summer-title', 'summer-alternate-title', 'lazy-afternoon'],
+      fall: ['fall-title', 'fall-alternate-title'],
       ramadan: [],
     });
     const all = MUSIC_TRACKS.map(({ id }) => id);
@@ -89,6 +88,9 @@ describe('music catalog', () => {
       }
     }
     expect(musicQueue(all, [], true)).toEqual(EVERYDAY_TRACK_IDS);
+    // With all music, every season's, but for what the player unchecked.
+    expect(musicQueue(all, [], true, true)).toEqual(all);
+    expect(musicQueue(['alternate-title', 'winter-title'], ['ramadan'], false, true)).toEqual(['alternate-title', 'winter-title']);
   });
 
   it('never queues the track of a holiday that is not checked', () => withStandIn(() => {
@@ -111,9 +113,6 @@ describe('music catalog', () => {
     expect(normalizeMusicTrackId('main-title', ['main-title', 'alternate-title'])).toBe(
       'main-title',
     );
-    expect(normalizeMusicMode('loop')).toBe('loop');
-    expect(normalizeMusicMode('shuffle')).toBe('shuffle');
-    expect(normalizeMusicMode('other')).toBe('loop');
   });
 
   it('goes from one checked track to the next in the order of the list, and round', () => withStandIn(() => {

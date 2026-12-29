@@ -7,9 +7,7 @@ import {
   MUSIC_TRACKS,
   canPlayTrack,
   findMusicTrack,
-  EVERYDAY_TRACK_IDS,
   holidayTrackIds,
-  seasonOfTrack,
   isHolidayTrack,
   musicQueue,
   nextTrack,
@@ -820,15 +818,13 @@ export class MosaicApp {
   private fromFirstPage = false;
   /** On the first page and in the tutorial after it: the player has chosen no season yet, so none plays (owner, 2026-12-28). */
   private noSeasonsYet = false;
-  private readonly musicToggle = byId<HTMLInputElement>('music-toggle');
+  private readonly settingsMusicButton = byId<HTMLButtonElement>('settings-music-button');
   private readonly musicVolume = byId<HTMLInputElement>('music-volume');
   private readonly musicVolumeOutput = byId<HTMLOutputElement>('music-volume-output');
-  private readonly musicTrackSelect = byId<HTMLSelectElement>('music-track');
-  private readonly musicModeSelect = byId<HTMLSelectElement>('music-mode');
-  private readonly musicTrackChoices = byId<HTMLDivElement>('music-track-choices');
-  private readonly standardMusic = byId<HTMLFieldSetElement>('standard-music');
-  private readonly standardMusicList = byId<HTMLDivElement>('standard-music-list');
-  private readonly seasonMusic = byId<HTMLDivElement>('season-music');
+  private readonly musicEachToggle = byId<HTMLInputElement>('music-each-toggle');
+  private readonly musicAllToggle = byId<HTMLInputElement>('music-all-toggle');
+  private readonly musicTrackChoices = byId<HTMLDetailsElement>('music-track-choices');
+  private readonly musicTrackList = byId<HTMLDivElement>('music-track-list');
   private readonly musicFormatSelect = byId<HTMLSelectElement>('music-format');
   private readonly musicRandomButton = byId<HTMLButtonElement>('music-random-button');
   private readonly musicNowPlaying = byId<HTMLParagraphElement>('music-now-playing');
@@ -1820,36 +1816,19 @@ export class MosaicApp {
       );
     });
 
-    this.musicToggle.addEventListener('change', () =>
-      this.setMusicEnabled(this.musicToggle.checked),
-    );
+    this.wireMusicButton(this.settingsMusicButton);
     this.musicVolume.addEventListener('input', () => {
       this.settings.musicVolume = Number(this.musicVolume.value) / 100;
       this.musicVolumeOutput.value = `${this.musicVolume.value}%`;
       this.musicPlayer.setVolume(this.settings.musicVolume);
       saveSettings(this.settings);
     });
-    this.musicTrackSelect.addEventListener('change', () => {
-      const track = findMusicTrack(this.musicTrackSelect.value);
-      if (!track || !this.queuedTracks().includes(track.id)) return;
-      this.settings.musicTrack = track.id;
+    this.musicEachToggle.addEventListener('change', () => {
+      this.settings.newMusicEach = this.musicEachToggle.checked;
       saveSettings(this.settings);
-      this.musicPlayer.setTrack(track.id, false);
-      this.musicPlayer.unlock();
-      this.announce(`${track.title} selected.`);
-      this.renderMusicStatus();
+      this.announce(this.settings.newMusicEach ? 'Each puzzle starts new music.' : 'The same music plays on.');
     });
-    this.musicModeSelect.addEventListener('change', () => {
-      this.settings.musicMode = this.musicModeSelect.value === 'loop' ? 'loop' : 'shuffle';
-      saveSettings(this.settings);
-      this.musicPlayer.setMode(this.settings.musicMode);
-      this.announce(
-        this.settings.musicMode === 'loop'
-          ? 'The current track will loop.'
-          : 'A random checked track will play when one ends.',
-      );
-      this.renderMusicStatus();
-    });
+    this.musicAllToggle.addEventListener('change', () => this.setAllMusic(this.musicAllToggle.checked));
     this.musicTrackChoices.addEventListener('change', (event) =>
       this.onMusicChoiceChange(event),
     );
@@ -2199,7 +2178,7 @@ export class MosaicApp {
   /** What plays now: the player's choices, or everything there is with Random everything! */
   private get playing(): Settings {
     const played = playedSettings(this.settings);
-    return this.noSeasonsYet ? { ...played, seasons: [] } : played;
+    return this.noSeasonsYet ? { ...played, seasons: [], allMusic: false } : played;
   }
 
   private setNoSeasonsYet(on: boolean): void {
@@ -2228,11 +2207,11 @@ export class MosaicApp {
 
   /** The tracks music may play now: the checked ones that the seasons allow. */
   private queuedTracks(): string[] {
-    return musicQueue(this.playing.musicTracks, activeHolidays(this.playing.seasons), this.playing.standardToo);
+    return musicQueue(this.playing.musicTracks, activeHolidays(this.playing.seasons), this.playing.standardToo, this.playing.allMusic);
   }
 
   private canPlay(id: string): boolean {
-    return canPlayTrack(id, activeHolidays(this.playing.seasons), this.playing.standardToo);
+    return canPlayTrack(id, activeHolidays(this.playing.seasons), this.playing.standardToo, this.playing.allMusic);
   }
 
   /** With a season on: the standard music and animations beside its own, or only its own. */
@@ -2255,6 +2234,17 @@ export class MosaicApp {
     this.announce(too ? 'Season and standard music and animations play.' : 'Only the season’s music and animations play.');
   }
 
+  /** Every track of the game may play, or those of the seasons that are on and the standard ones. */
+  private setAllMusic(all: boolean): void {
+    this.settings.allMusic = all;
+    // With none of what may play now checked, all of it is.
+    if (!this.settings.musicTracks.some((id) => this.canPlay(id))) this.settings.musicTracks = [...this.settings.musicTracks, ...this.queuedTracks()];
+    this.syncMusicControls();
+    saveSettings(this.settings);
+    if (this.settings.music) this.musicPlayer.unlock();
+    this.announce(all ? 'All music plays.' : 'The music of your themes plays.');
+  }
+
   private checkEverydayTracks(): void {
     this.settings.musicTracks = MUSIC_TRACKS.filter(
       (track) => !isHolidayTrack(track.id) || this.settings.musicTracks.includes(track.id),
@@ -2262,20 +2252,7 @@ export class MosaicApp {
   }
 
   private buildMusicControls(): void {
-    const standard = document.createDocumentFragment();
-    const lists = new Map(
-      SEASONS.map((season) => {
-        const group = document.createElement('fieldset');
-        group.id = `season-${season.id}-music`;
-        group.className = 'music-choices';
-        const legend = document.createElement('legend');
-        legend.textContent = `${season.name} Music`;
-        const list = document.createElement('div');
-        list.className = 'music-choice-list';
-        group.append(legend, list);
-        return [season.id, { group, list }] as const;
-      }),
-    );
+    const list = document.createDocumentFragment();
     for (const track of MUSIC_TRACKS) {
       const label = document.createElement('label');
       label.className = 'music-choice';
@@ -2296,11 +2273,9 @@ export class MosaicApp {
       detail.textContent = `${track.duration} · ${track.artist}`;
       copy.append(title, detail);
       label.append(input, copy);
-      const season = seasonOfTrack(track);
-      ((season && lists.get(season)?.list) ?? standard).append(label);
+      list.append(label);
     }
-    this.standardMusicList.replaceChildren(standard);
-    this.seasonMusic.replaceChildren(...[...lists.values()].map(({ group }) => group));
+    this.musicTrackList.replaceChildren(list);
     this.syncMusicTrackOptions();
   }
 
@@ -2320,7 +2295,7 @@ export class MosaicApp {
       source.href = track.sourceUrl;
       source.target = '_blank';
       source.rel = 'noreferrer';
-      source.textContent = 'Source';
+      source.textContent = 'MountainMowzer.com';
       const license = document.createElement('a');
       license.href = track.licenseUrl;
       license.target = '_blank';
@@ -2334,12 +2309,12 @@ export class MosaicApp {
   }
 
   private syncMusicControls(): void {
-    this.musicToggle.checked = this.settings.music;
     this.syncHeaderMusicButton();
     this.musicVolume.value = String(Math.round(this.settings.musicVolume * 100));
     this.musicVolumeOutput.value = `${this.musicVolume.value}%`;
-    this.musicModeSelect.value = this.playing.musicMode;
-    this.musicModeSelect.disabled = this.settings.randomAll;
+    this.musicEachToggle.checked = this.playing.newMusicEach;
+    this.musicAllToggle.checked = this.playing.allMusic;
+    for (const toggle of [this.musicEachToggle, this.musicAllToggle]) toggle.disabled = this.settings.randomAll;
     this.musicTrackChoices.hidden = this.settings.randomAll;
     this.musicFormatSelect.value = this.settings.musicFormat;
     for (const input of this.musicChoiceInputs()) {
@@ -2351,7 +2326,6 @@ export class MosaicApp {
     this.musicPlayer.setFormat(this.settings.musicFormat);
     this.musicPlayer.setLibrary(this.queuedTracks(), this.settings.musicTrack);
     this.musicPlayer.setTrack(this.settings.musicTrack, false);
-    this.musicPlayer.setMode(this.playing.musicMode);
     this.renderMusicStatus();
   }
 
@@ -2361,27 +2335,11 @@ export class MosaicApp {
       const choice = input.closest<HTMLElement>('.music-choice');
       if (choice) choice.hidden = !this.canPlay(input.value);
     }
-    this.standardMusic.hidden = !EVERYDAY_TRACK_IDS.some((id) => this.canPlay(id));
-    for (const group of this.seasonMusic.children as HTMLCollectionOf<HTMLElement>) {
-      // A season whose checked holidays have no track of their own has nothing to list.
-      group.hidden = !group.querySelector('.music-choice:not([hidden])');
-    }
     const queue = this.queuedTracks();
-    const checked = MUSIC_TRACKS.filter((track) => queue.includes(track.id));
-    const options = checked.map((track) => {
-      const option = document.createElement('option');
-      option.value = track.id;
-      option.textContent = `${track.title} · ${track.genre}`;
-      return option;
-    });
-    this.musicTrackSelect.replaceChildren(...options);
-
-    if (!checked.some((track) => track.id === this.settings.musicTrack)) {
-      this.settings.musicTrack = checked[0]?.id ?? MUSIC_TRACKS[0]?.id ?? '';
+    if (!queue.includes(this.settings.musicTrack)) {
+      this.settings.musicTrack = MUSIC_TRACKS.find(({ id }) => queue.includes(id))!.id;
       saveSettings(this.settings);
     }
-    this.musicTrackSelect.value = this.settings.musicTrack;
-    this.musicTrackSelect.disabled = options.length === 0;
   }
 
   private onMusicChoiceChange(event: Event): void {
@@ -2410,8 +2368,8 @@ export class MosaicApp {
     this.renderMusicStatus();
     this.announce(
       target.checked
-        ? `${track?.title ?? 'Track'} added to random play.`
-        : `${track?.title ?? 'Track'} removed from random play.`,
+        ? `${track?.title ?? 'The track'} plays again.`
+        : `${track?.title ?? 'The track'} does not play any more.`,
     );
   }
 
@@ -2452,9 +2410,18 @@ export class MosaicApp {
     button.animate([{ ...lit, offset: 0 }, { ...lit, offset: 0.4 }, {}], { duration: 1500, easing: 'ease-out', id: 'song-changed' });
   }
 
-  /** The next song: the one after this in the list while a track loops, any other while they play at random. */
+  /** The next song of the list, so that a few holds go through all of them. */
   private playNextMusic(): void {
-    this.playMusic(this.playing.musicMode === 'loop' ? nextTrack(this.queuedTracks(), this.settings.musicTrack) : this.randomTrack());
+    this.playMusic(nextTrack(this.queuedTracks(), this.settings.musicTrack));
+  }
+
+  /** Another track for a new puzzle, unless the player wants to keep the one that plays (owner, 2026-12-29). */
+  private newMusicForPuzzle(): void {
+    const track = this.settings.music && this.playing.newMusicEach ? this.randomTrack() : null;
+    if (!track) return;
+    this.settings.musicTrack = track.id;
+    saveSettings(this.settings);
+    this.musicPlayer.setTrack(track.id, true);
   }
 
   private randomTrack(): MusicTrack | null {
@@ -2470,13 +2437,11 @@ export class MosaicApp {
     this.settings.music = true;
     this.settings.musicTrack = track.id;
     saveSettings(this.settings);
-    this.musicToggle.checked = true;
     this.syncHeaderMusicButton();
     this.musicPlayer.setLibrary(this.queuedTracks(), this.settings.musicTrack);
     this.musicPlayer.setTrack(track.id, false);
     this.musicPlayer.setEnabled(true);
     this.musicPlayer.unlock();
-    this.musicTrackSelect.value = track.id;
     this.renderMusicStatus();
     this.announce(`Playing ${track.title}.`);
   }
@@ -2484,7 +2449,6 @@ export class MosaicApp {
   /** One switch for music, from Settings or the music icon in the top bar. */
   private setMusicEnabled(on: boolean): void {
     this.settings.music = on;
-    this.musicToggle.checked = on;
     saveSettings(this.settings);
     this.musicPlayer.setEnabled(on);
     if (on) {
@@ -2500,7 +2464,7 @@ export class MosaicApp {
 
   private syncHeaderMusicButton(): void {
     const on = this.settings.music;
-    for (const button of [this.headerMusicButton, byId('first-music-button')]) button.setAttribute('aria-pressed', String(on));
+    for (const button of [this.headerMusicButton, this.settingsMusicButton, byId('first-music-button')]) button.setAttribute('aria-pressed', String(on));
     this.headerMusicButton.title = on ? 'Turn music off. Press and hold to change music.' : 'Turn music on';
   }
 
@@ -2513,10 +2477,6 @@ export class MosaicApp {
       this.settings.musicTrack = state.trackId;
       saveSettings(this.settings);
     }
-    const hasOption = Array.from(this.musicTrackSelect.options).some(
-      (option) => option.value === state.trackId,
-    );
-    if (hasOption) this.musicTrackSelect.value = state.trackId;
     this.renderMusicStatus(state);
   }
 
@@ -2534,7 +2494,7 @@ export class MosaicApp {
     } else if (state.error) {
       message =
         this.settings.musicFormat === 'opus'
-          ? 'This track could not play. Choose another track, or another music format.'
+          ? 'This track could not play. Press and hold for another, or choose another music format.'
           : `This track could not play. The ${this.settings.musicFormat.toUpperCase()} music needs an internet connection.`;
     } else if (state.blocked || !this.musicPlayer.isUnlocked()) {
       message = 'Music is on. Touch the screen or press a key to start.';
@@ -2543,7 +2503,7 @@ export class MosaicApp {
     } else if (track) {
       message = `Ready: ${track.title}.`;
     } else {
-      message = 'Choose a track to start.';
+      message = 'Music is on.';
     }
     if (this.musicNowPlaying.textContent !== message) {
       this.musicNowPlaying.textContent = message;
@@ -3479,7 +3439,10 @@ export class MosaicApp {
     this.boardZoom.reset();
     this.locked = false;
     this.winShown = false;
-    if (!first && !sameAgain) this.rotateColors();
+    if (!first && !sameAgain) {
+      this.rotateColors();
+      this.newMusicForPuzzle();
+    }
     this.overlay.hidden = true;
     this.board.setAttribute('aria-busy', 'false');
     this.setBusy(false);

@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from './fixtures';
+import { MUSIC_TRACKS } from '../src/audio/music';
 import { SHUFFLE_VARIANTS, WIN_VARIANTS } from '../src/ui/variants';
 
 /** Share, Your mosaics, Credits, High scores and Puzzle size live in the ☰ menu. */
@@ -46,6 +47,7 @@ export const SETTINGS_SECTIONS = [
   'settings-extras-title',
   'settings-theme-title',
   'settings-sound-title',
+  'settings-format-title',
   'settings-access-title',
   'settings-backup-title',
   'settings-app-title',
@@ -57,15 +59,33 @@ export async function openSettingsSection(page: Page, id: string): Promise<void>
     has: page.locator(`#${id}`),
   });
   if ((await details.getAttribute('open')) === null) {
-    await details.locator('summary').click();
+    await details.locator(':scope > summary').click();
   }
   await expect(details).toHaveAttribute('open', /.*/);
 }
+
+/** Opens the list of tracks, inside Sound. */
+export async function openSelectTracks(page: Page): Promise<void> {
+  await openSettingsSection(page, 'settings-sound-title');
+  await page.locator('#music-track-choices > summary').click();
+  await expect(page.locator('#music-track-list')).toBeVisible();
+}
+
+/** The track that plays, or would with the music on. */
+export async function currentTrack(page: Page): Promise<string> {
+  const src = await page.locator('#music-audio').getAttribute('src');
+  return MUSIC_TRACKS.find(({ file, aacUrl, mp3Url }) => [file, aacUrl, mp3Url].includes(src ?? ''))?.id ?? '';
+}
+
+/** The tracks that Select Tracks lists now, whether it is open or not. */
+export const listedTracks = (page: Page): Promise<string[]> =>
+  page.locator('.music-choice:not([hidden]) input').evaluateAll((list) => list.map((each) => (each as HTMLInputElement).value));
 
 /** Opens every Settings section for checks that are not about folding, in one trip: seven real clicks take over a second. */
 export async function openAllSettingsSections(page: Page): Promise<void> {
   const missing = await page.locator('#settings-dialog').evaluate((dialog, ids) => {
     const folded = ids.map((id) => dialog.querySelector(`#${id}`)?.closest('details'));
+    dialog.querySelector<HTMLDetailsElement>('#music-track-choices')!.open = true;
     for (const details of folded) if (details && !details.open) details.querySelector('summary')!.click();
     return ids.filter((_, index) => !folded[index]?.open);
   }, SETTINGS_SECTIONS);

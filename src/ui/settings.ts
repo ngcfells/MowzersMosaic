@@ -22,7 +22,6 @@ import {
   turnSeasonOn,
 } from '../seasons';
 import {
-  DEFAULT_MUSIC_MODE,
   DEFAULT_MUSIC_TRACK_ID,
   DEFAULT_MUSIC_TRACK_IDS,
   EVERYDAY_TRACK_IDS,
@@ -31,12 +30,10 @@ import {
   musicQueue,
   newcomerTrackIds,
   normalizeMusicFormat,
-  normalizeMusicMode,
   normalizeMusicTrackId,
   normalizeMusicTrackIds,
   pickRandomTrack,
   type MusicFormat,
-  type MusicMode,
   MUSIC_TRACKS,
 } from '../audio/music';
 import {
@@ -176,7 +173,8 @@ export function playedSettings(settings: Settings): Settings {
     winEffect: 'random',
     shuffleEffect: 'random',
     musicTracks: MUSIC_TRACKS.map(({ id }) => id),
-    musicMode: 'shuffle',
+    newMusicEach: true,
+    allMusic: true,
   };
 }
 
@@ -436,7 +434,10 @@ export interface Settings {
   rotatedTo: string;
   /** The colors that stay, whatever the themes bring, by their id as in `rotatedTo`. Empty: not locked. */
   lockedColors: string;
-  musicMode: MusicMode;
+  /** Another track with each new puzzle. */
+  newMusicEach: boolean;
+  /** Every track of the game may play, whatever the season. */
+  allMusic: boolean;
   /** Opus comes with the app; the others play from the web. */
   musicFormat: MusicFormat;
   musicVolume: number;
@@ -522,7 +523,8 @@ export function defaultSettings(): Settings {
     rotatedTo: '',
     // The palette that a new player picks on the first page stays, whatever the seasons bring (owner, 2026-12-28).
     lockedColors: 'tabby',
-    musicMode: DEFAULT_MUSIC_MODE,
+    newMusicEach: true,
+    allMusic: false,
     musicFormat: 'opus',
     musicVolume: 0.5,
     sound: true,
@@ -585,15 +587,16 @@ export function sanitizeSettings(input: unknown): Settings {
   // may play one of them is needed, or there is nothing to hear; beside the standard ones they stay as the player left them.
   let musicTracks = normalizeMusicTrackIds([...normalizeMusicTrackIds(raw.musicTracks), ...newcomerTrackIds(raw.tracksMet)]);
   const own = holidayTrackIds(holidays);
-  if (raw.standardToo === false && own.length > 0 && !musicTracks.some((id) => own.includes(id))) {
+  const allMusic = raw.allMusic === true;
+  if (!allMusic && raw.standardToo === false && own.length > 0 && !musicTracks.some((id) => own.includes(id))) {
     musicTracks = normalizeMusicTrackIds([...musicTracks, ...own]);
   }
-  if (holidays.length === 0 && musicTracks.every(isHolidayTrack)) {
+  if (!allMusic && holidays.length === 0 && musicTracks.every(isHolidayTrack)) {
     musicTracks = normalizeMusicTrackIds([...musicTracks, ...EVERYDAY_TRACK_IDS]);
   }
   const standardToo = raw.standardToo !== false;
   const randomAll = raw.randomAll === true;
-  const playableTracks = randomAll ? MUSIC_TRACKS.map(({ id }) => id) : musicQueue(musicTracks, holidays, standardToo);
+  const playableTracks = randomAll ? MUSIC_TRACKS.map(({ id }) => id) : musicQueue(musicTracks, holidays, standardToo, allMusic);
   const musicTrack = normalizeMusicTrackId(
     // Nothing chosen yet: the title music, or a track of the season where only those play.
     raw.musicTrack ?? (playableTracks.includes(DEFAULT_MUSIC_TRACK_ID) ? DEFAULT_MUSIC_TRACK_ID : pickRandomTrack(playableTracks)?.id),
@@ -625,7 +628,8 @@ export function sanitizeSettings(input: unknown): Settings {
     randomAll,
     rotatedTo: typeof raw.rotatedTo === 'string' ? raw.rotatedTo : '',
     lockedColors: typeof raw.lockedColors === 'string' ? raw.lockedColors : '',
-    musicMode: normalizeMusicMode(raw.musicMode),
+    newMusicEach: raw.newMusicEach !== false,
+    allMusic,
     musicFormat: normalizeMusicFormat(raw.musicFormat),
     musicVolume: clampVolume(raw.musicVolume, defaults.musicVolume),
     sound: raw.sound !== false,

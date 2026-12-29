@@ -76,12 +76,12 @@ describe('locked colors', () => {
 describe('Random everything!', () => {
   it('is off at first, and changes nothing the player chose', () => {
     expect(sanitizeSettings({}).randomAll).toBe(false);
-    const mine = sanitizeSettings({ seasons: [], winEffect: 'none', shuffleEffect: 'none', musicMode: 'loop' });
+    const mine = sanitizeSettings({ seasons: [], winEffect: 'none', shuffleEffect: 'none', newMusicEach: false });
     expect(playedSettings(mine)).toBe(mine);
     const before = structuredClone(mine);
     const played = playedSettings({ ...mine, randomAll: true });
     expect(activeHolidays(played.seasons).sort()).toEqual([...HOLIDAYS].sort());
-    expect(played).toMatchObject({ winEffect: 'random', shuffleEffect: 'random', musicMode: 'shuffle', standardToo: true });
+    expect(played).toMatchObject({ winEffect: 'random', shuffleEffect: 'random', newMusicEach: true, allMusic: true, standardToo: true });
     expect(played.musicTracks).toHaveLength(MUSIC_TRACKS.length);
     expect(mine).toEqual(before);
   });

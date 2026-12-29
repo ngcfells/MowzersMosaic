@@ -18,18 +18,21 @@ a style change that only touches rules with `.tutorial-` in their names plays th
 `expect`.
 
 Done on 2026-12-29 (owner):
-- **The game has title music of its own:** Main Title and Alternate Title (`ours()` in `music.ts`), made on this machine with ACE Music V1 Flash. A new player starts with Main Title and it
-  loops; press and hold on the note goes to the next track of the list, or to a random one while "Play a random checked track" is on. Who has played before keeps the
-  choice of random play, and gets the title tracks in place of what they had.
+- **The game has title music of its own:** Main Title and Alternate Title (`ours()` in `music.ts`), made on this machine with ACE Music V1 Flash. A new player starts with Main Title;
+  press and hold on the note goes to the next track of the list. Who has played before gets the title tracks in place of what they had.
+- **Music in Settings** (owner, 2026-12-29): the music button, the volume, "Start new music for each puzzle" (`newMusicEach`, on), "Play all available music, including other seasons
+  and themes" (`allMusic`, off), and the folded list "Select Tracks" with only what may play now, to uncheck what one does not like. Every track loops until the next puzzle.
+  With the music off a new puzzle changes nothing, so the first music a player hears stays Main Title. The choice of a track and "When a track ends" are gone.
 - **All licensed music is out of the game** (owner, 2026-12-29), the two marches inside animations too. `docs/music-to-make.md` lists every track with where and why it played, what is
   still to make, and the music the game makes itself, which stays and is marked for review. The seasons have no tracks until theirs are made: the title music plays. The rules for
   tracks of a holiday (`holiday`, `also`, `canPlayTrack`) stay for them. What older notes below say about tracks by Shane Ivers, Kevin MacLeod and Patrick de Arteaga is history; never
   touch their branches, older copies of the game play from them. A new track goes in only after the owner has heard it. Next come both titles for Spring, Summer,
   Fall and Winter with instruments of the season; the owner sees the list of instruments before anything is made. A version a fourth lower exists and is **not to ship** for now.
-- **The seasons have title music** (owner's marks, 2026-12-29: 4 or 5 of 5 goes in): Spring both, Summer both, Fall Title, Winter Alternate Title. `season` on a track in `music.ts`: it plays
-  while any holiday of that season is checked, as Spring has no holiday of its own name. The first Winter Title and Fall Alternate Title had 2 ("swap the felt piano", "too electronic") and are redone in
-  the music lab (`gen_seasons_2.ps1`); the French horn stays, the felt piano goes. They go in after the owner has heard them.
-- **Seven more standard tracks** (owner, 2026-12-29: all that Flash had made but the version a fourth lower): Fireside Nap, Window Seat, Lazy Afternoon, and Quiet Paws in four versions. They belong to no season.
+- **The seasons have title music** (owner's marks, 2026-12-29: 4 or 5 of 5 goes in): both titles of all four seasons. `season` on a track in `music.ts`: it plays
+  while any holiday of that season is checked, as Spring has no holiday of its own name. No sleigh bells in the winter music, not even real ones: they sound
+  forced (owner). WI1-c is stored in the music lab and not to ship.
+- **Four more tracks** (owner, 2026-12-29): Fireside Nap and Window Seat belong to Winter, Lazy Afternoon to Summer, and Quiet Paws is a standard track, on low piano only.
+  Its other three versions are pulled from the game. **Music never goes to the app before the owner has had a preview listen** (rule in `AGENTS.md`).
 - **Nine more ideas of the owner** are in the music lab (`ideas.json`): fairies in a spring garden, dew, beach with a hint of calypso, slow tango, falling leaves, a party with a hint of spooky, ice crystals,
   snow by the fire, a family gathering. They go in after the owner has heard them.
 - **Every track made with Flash gets its score written too** (owner, 2026-12-29), kept beside the recording to refer to later; how is in the README of the music lab.
@@ -648,12 +651,12 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 - Always encode from the original MP3 (branches `music-mp3`, `music-mp3-seasons`), never from the AAC:
   `ffmpeg -i X.mp3 -map 0:a -map_metadata -1 -metadata title=... -metadata artist=... -c:a libopus -b:a 64k -vbr on -ar 48000 -movflags +faststart -f mp4 X-opus.m4a`
 - **All tracks are equally loud** (owner, 2026-12-28, who found Mountain Emperor much quieter than Streetlight Serenade): `node scripts/level-music.mjs <folder with the MP3s> [words of a name]` makes the Opus copy from the MP3 at -13 LUFS; they were from -22.5 to -8.2. At the level of Streetlight Serenade (-8.7) the quiet pieces would be squashed; the player is louder instead (`loudnessOf`). When files change, raise `MUSIC_VERSION` in `sw.js`, or devices keep the ones they saved. The AAC and MP3 copies are not levelled.
-- **Press and hold on the music note** goes to the next song while music is on (owner, 2026-12-28; `wireMusicButton`). When the song has changed the button takes the color of the main buttons and fades back (owner, 2026-12-29; `showSongChanged`). Both music buttons are 52 px wide, for a small triangle after the note that says there is more to it than on and off; the first page, the tour and How to play say it in bold (owner, 2026-12-29).
+- **Press and hold on the music note** goes to the next song while music is on (owner, 2026-12-28; `wireMusicButton`). When the song has changed the button takes the color of the main buttons and fades back (owner, 2026-12-29; `showSongChanged`). Sound in Settings starts with the same words and button as the first page, in place of a switch (owner, 2026-12-29). Both music buttons are 52 px wide, for a small triangle after the note that says there is more to it than on and off; the first page, the tour and How to play say it in bold (owner, 2026-12-29).
 - **A tail grows out of its body: nothing closes it off at its base** (owner, 2026-12-29, for all cats). `tailRoot` (a tail behind the body) and `tailOnBody` (one that lies on it) in `tabby-marks.ts`; use them for every new cat with a tail.
 - **The cat has round shoulders** (`SIT_BODY` in `pets.ts`: every sitting cat) **and a round lower left corner where it lies** (`NAP_BODY` in `quiet-cats.ts`: asleep, and with its ribbon), for the moves that show them (owner, 2026-12-29).
 - A track made for the game is made equally loud from its own WAV, not with `level-music.mjs`, whose limiter does not know that it loops.
 - **A new track needs three copies:** Opus in `public/music/`, AAC (160k) on the branch `music-aac`, MP3 on `music-mp3-seasons`.
-- **Music format** in Settings (`musicFormat`: opus, aac, mp3) replaced Use the MP3 music. A device that cannot play Opus goes to AAC,
+- **Music format** in Settings, a folded section of its own right under Sound (owner, 2026-12-29: almost no one will look at it; `musicFormat`: opus, aac, mp3) replaced Use the MP3 music. A device that cannot play Opus goes to AAC,
   and to MP3 when it cannot play that either (`playableFormat`). AAC and MP3 play from GitHub, so not offline.
 - The service worker drops the AAC files that older versions saved at an update (`refreshCache` in `sw.js`).
 

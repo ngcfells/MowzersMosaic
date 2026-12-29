@@ -48,4 +48,7 @@ addresses, tokens or folder paths of anyone's machine in committed files.
 - Under the sea (owner, 2026-12-27): each win there has a story of its own, never the same scene with other sprites. The stories are listed in
   `docs/superpowers/specs/2026-12-27-sea-stories-design.md`. New sea animals are painted by Fable, or by the local drawing model if it does as
   well and the graphics card is free.
-- A new holiday or music track needs the owner's approval. Look at every new picture for shapes that could look rude.
+- No samples in the music we create, not even public domain or CC0 ones (owner, 2026-12-29). A sample may be fed to the model so that it learns how
+  to do something itself, but must not be heard in the track. The music is unlicensed or under our own license, never something we have to credit someone else for.
+- Our music is CC BY-SA 4.0, and who uses it must credit Mowzer’s Mosaic with a link to https://mountainmowzer.com (owner, 2026-12-29). `for_game.py` in the music lab writes that into every file.
+- Always give the owner a preview listen before any music goes to the app: new, remade or moved in from the music lab (owner, 2026-12-29). A new holiday or music track needs the owner's approval. Look at every new picture for shapes that could look rude.

@@ -74,6 +74,9 @@ describe('project licensing', () => {
     // The music is the game's own (owner, 2026-12-29).
     const musicCredits = await text('public/music/CREDITS.txt');
     expect(musicCredits).toContain('CC BY-SA 4.0');
+    // Who uses the music credits the game with a link (owner, 2026-12-29).
+    expect(musicCredits).toContain('credit Mowzer’s Mosaic and link to https://mountainmowzer.com');
+    for (const { file } of MUSIC_TRACKS) expect((await readFile(path.join(root, 'public', file))).includes('credit Mowzer’s Mosaic and link to https://mountainmowzer.com'), file).toBe(true);
     for (const { title } of MUSIC_TRACKS) expect(musicCredits).toContain(title);
     for (const file of [musicCredits, notices, await text('index.html'), await text('public/sounds/CREDITS.txt')]) {
       for (const name of ['Shane Ivers', 'Kevin MacLeod', 'Patrick de Arteaga']) expect(file).not.toContain(name);

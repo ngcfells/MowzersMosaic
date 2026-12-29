@@ -10,6 +10,7 @@ async function openSound(page: Page): Promise<void> {
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-sound-title');
+  await openSettingsSection(page, 'settings-format-title');
 }
 
 /** `unplayable` is a part of the types this device cannot play. Nothing leaves this machine: the tests do not depend on GitHub. */
@@ -26,12 +27,11 @@ test('a device that cannot play Opus gets the AAC music, and the choice can be c
   const format = page.locator('#music-format');
   const audio = page.locator('#music-audio');
   const track = MUSIC_TRACKS[0]!;
-  await page.locator('#music-track').selectOption(track.id);
   await expect(format).toHaveValue('aac');
   expect(track.aacUrl).toBe(`${WEB}music-aac/music/${track.file.slice(6).replace('-opus', '')}`);
   await expect(audio).toHaveAttribute('src', track.aacUrl);
 
-  await page.locator('#music-toggle').check();
+  await page.locator('#settings-music-button').click();
   await expect(page.locator('#music-now-playing')).toContainText('The AAC music needs an internet connection');
 
   await format.selectOption('mp3');
@@ -44,6 +44,21 @@ test('a device that can play neither Opus nor AAC gets the MP3 music', async ({ 
   await openOn(page, 'mp4');
   await expect(page.locator('#music-format')).toHaveValue('mp3');
   await expect(page.locator('#music-audio')).toHaveAttribute('src', /music-mp3-seasons\/music\/.+\.mp3$/);
+});
+
+test('the music format is a folded section of its own right under Sound', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('mosaic-plus-welcome-v1', 'seen'));
+  await page.goto('/');
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  await page.locator('#settings-button').click();
+  const titles = await page.locator('.settings-section > summary').allTextContents();
+  const names = titles.map((title) => title.trim());
+  expect(names[names.indexOf('Sound') + 1]).toBe('Music format');
+  await openSettingsSection(page, 'settings-sound-title');
+  await expect(page.locator('#music-now-playing')).toBeVisible();
+  await expect(page.locator('#music-format')).toBeHidden();
+  await openSettingsSection(page, 'settings-format-title');
+  await expect(page.getByRole('combobox', { name: 'Music format' })).toBeVisible();
 });
 
 test('the chosen format is kept', async ({ page }) => {

@@ -2,7 +2,7 @@ import { expect, test, type Page } from './fixtures';
 import { EVERYDAY_TRACK_IDS, holidayTrackIds } from '../src/audio/music';
 import { TOUR } from '../src/ui/animation-tour';
 import { SEASONS, seasonOfPack, type SeasonId } from '../src/seasons';
-import { choosePack, clickSolution, openAllSettingsSections, pinShuffle, pinWin } from './helpers';
+import { choosePack, clickSolution, currentTrack, listedTracks, openAllSettingsSections, pinShuffle, pinWin } from './helpers';
 
 /** A season is a piece of its own (src/seasons): fetched when it is on, and kept for offline play. */
 const PIECE = /assets\/season-winter-2026-[\w-]+\.js$/;
@@ -145,7 +145,7 @@ for (const [kept, name, color, actor] of HOLIDAYS) {
       await openAllSettingsSections(page);
     };
     await settings();
-    await page.locator('#music-toggle').check();
+    await page.locator('#settings-music-button').click();
     await page.locator('#season-winter-2026-toggle').click();
     await page.locator('#standard-too-toggle').uncheck();
     // In one trip, a click for each; the last box of the test is unchecked by hand.
@@ -159,8 +159,8 @@ for (const [kept, name, color, actor] of HOLIDAYS) {
     // Only this holiday's music and the title music of its season are offered; with neither, the standard tracks are.
     const own = holidayTrackIds([kept]);
     const offered = own.length > 0 ? own : EVERYDAY_TRACK_IDS;
-    await expect.poll(() => page.locator('#music-track option').evaluateAll((list) => list.map((each) => (each as HTMLOptionElement).value))).toEqual(offered);
-    expect(offered).toContain(await page.locator('#music-track').inputValue());
+    await expect.poll(() => listedTracks(page)).toEqual(offered);
+    expect(offered).toContain(await currentTrack(page));
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--page').trim())).toBe(color);
     await expect(page.locator('#holiday-theme-note')).toContainText(`${name} colors are on`);
     await page.getByRole('button', { name: 'Done' }).click();
@@ -342,7 +342,6 @@ test('the holidays of no season have a row of their own, last in the list, and l
   for (const id of ['ramadan', 'eid-al-adha', 'galungan', 'friday-13', 'festivus', 'birthday']) await expect(page.locator(`#holiday-${id}-toggle`)).toBeChecked();
   await expect(page.locator('#holiday-theme-note')).toContainText('Ramadan and Eid colors are on');
   await page.locator('#standard-too-toggle').uncheck();
-  await expect(page.locator('#season-ramadan-music')).toBeHidden();
   await expect(page.locator('#music-choice-main-title')).toBeVisible();
   await page.getByRole('button', { name: 'Done' }).click();
   await page.locator('#new-puzzle-button').click();

@@ -1771,32 +1771,8 @@ input[type='text'][aria-invalid='true'] {
   color: var(--ink);
 }
 
-.music-select-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.music-choices {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.music-choices legend {
-  padding: 0;
-  font-weight: 700;
-  font-size: 1rem;
-}
-
-.music-choice-groups {
-  display: grid;
-  gap: 12px;
-}
-
-.music-choice-groups .field-help {
-  margin: 0;
+.track-fold .field-help {
+  margin: 8px 0 0;
 }
 
 .music-choice-list {
@@ -1874,12 +1850,6 @@ input[type='range'] {
   min-height: 44px;
   margin: 0;
   accent-color: var(--accent);
-}
-
-@media (max-width: 620px) {
-  .music-select-row {
-    grid-template-columns: 1fr;
-  }
 }
 
 output {
@@ -1980,6 +1950,14 @@ output {
   .first-body .first-music-more {
     font-size: 0.74rem;
   }
+
+  .first-music.settings-music {
+    gap: 5px;
+  }
+
+  .first-music.settings-music strong {
+    font-size: 0.76rem;
+  }
 }
 
 @media (max-height: 680px) {
@@ -2063,6 +2041,13 @@ output {
   padding-bottom: 22px;
   border-bottom: 1px solid var(--line);
   font-size: 1.1rem;
+}
+
+/* The same at the top of Sound in Settings, in place of a switch (owner, 2026-12-29). */
+.settings-music {
+  margin: 4px 0 14px;
+  padding-bottom: 16px;
+  text-align: center;
 }
 
 /* Three lines, with the button to the right of them all (owner, 2026-12-29). */

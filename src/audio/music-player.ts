@@ -1,11 +1,8 @@
 import { clampUnit } from '../math';
 import {
   findMusicTrack,
-  normalizeMusicMode,
   normalizeMusicTrackIds,
-  pickRandomTrack,
   type MusicFormat,
-  type MusicMode,
   type MusicTrack,
 } from './music';
 
@@ -29,7 +26,6 @@ const clampVolume = (value: number): number => clampUnit(value);
 export class MusicPlayer {
   private trackIds: string[] = [];
   private currentId = '';
-  private mode: MusicMode = 'shuffle';
   private format: MusicFormat = 'opus';
   private enabled = false;
   private unlocked = false;
@@ -47,7 +43,8 @@ export class MusicPlayer {
     this.listener = listener;
     this.hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
     this.audio.preload = 'none';
-    this.audio.loop = false;
+    // Every track is made to loop; another comes with a new puzzle or by hand (owner, 2026-12-29).
+    this.audio.loop = true;
     this.audio.volume = loudnessOf(this.volume, this.format);
 
     this.audio.addEventListener('play', () => {
@@ -56,7 +53,6 @@ export class MusicPlayer {
       this.emit();
     });
     this.audio.addEventListener('pause', () => this.emit());
-    this.audio.addEventListener('ended', () => this.handleEnded());
     this.audio.addEventListener('error', () => {
       this.error = true;
       this.blocked = false;
@@ -144,12 +140,6 @@ export class MusicPlayer {
     return true;
   }
 
-  setMode(mode: MusicMode): void {
-    this.mode = normalizeMusicMode(mode);
-    this.audio.loop = this.mode === 'loop';
-    this.emit();
-  }
-
   setEnabled(enabled: boolean): void {
     if (this.enabled === enabled) {
       if (enabled) this.maybePlay();
@@ -191,7 +181,6 @@ export class MusicPlayer {
     if (!track) return;
     const address = this.address(track);
     if (this.source() !== address) this.audio.src = address;
-    this.audio.loop = this.mode === 'loop';
   }
 
   private maybePlay(): void {
@@ -213,7 +202,6 @@ export class MusicPlayer {
       return;
     }
 
-    this.audio.loop = this.mode === 'loop';
     try {
       const promise = this.audio.play();
       if (promise) {
@@ -238,26 +226,6 @@ export class MusicPlayer {
       this.error = true;
       this.emit();
     }
-  }
-
-  private handleEnded(): void {
-    if (!this.enabled || this.hidden) {
-      this.emit();
-      return;
-    }
-    if (this.mode === 'shuffle') {
-      const next = pickRandomTrack(this.trackIds, this.currentId);
-      if (next) {
-        const sameTrack = next.id === this.currentId;
-        this.currentId = next.id;
-        this.loadSource();
-        if (sameTrack) this.audio.currentTime = 0;
-        this.maybePlay();
-        return;
-      }
-    }
-    this.audio.currentTime = 0;
-    this.maybePlay();
   }
 
   private emit(): void {

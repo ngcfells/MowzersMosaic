@@ -1,6 +1,5 @@
 import { SEASONS, type HolidayId, type SeasonId } from '../seasons';
 
-export type MusicMode = 'loop' | 'shuffle';
 /** Opus comes with the app. AAC and MP3 play from GitHub, for a device that cannot play Opus, or by choice. */
 export type MusicFormat = 'opus' | 'aac' | 'mp3';
 
@@ -22,7 +21,7 @@ export interface MusicTrack {
   licenseUrl: string;
   /** The holiday it belongs to: it plays only while that one is checked. None for a standard track. */
   holiday?: HolidayId;
-  /** The season whose title music it is: it plays while any holiday of that season is checked. */
+  /** The season whose music it is: it plays while any holiday of that season is checked. */
   season?: SeasonId;
   /** A standard track that a holiday has for its own as well. */
   also?: HolidayId;
@@ -45,7 +44,8 @@ function ours(id: string, title: string, genre: string, duration: string, season
     mp3Url: `${MP3_BASE}mowzers-mosaic-${id}.mp3`,
     artist: 'Mowzer’s Mosaic',
     creditLine: `Music: ${title}, made for Mowzer’s Mosaic with ACE Music V1 Flash`,
-    sourceUrl: 'https://github.com/ngcfells/MowzersMosaic',
+    // Who uses the music credits Mowzer’s Mosaic and links here (owner, 2026-12-29).
+    sourceUrl: 'https://mountainmowzer.com/',
     license: 'CC BY-SA 4.0',
     licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
   };
@@ -56,26 +56,24 @@ export const MUSIC_TRACKS: MusicTrack[] = [
   // The title music of the game, and the same with its tune an octave lower (owner, 2026-12-29).
   ours('main-title', 'Main Title', 'Guitar and clarinet', '2:13'),
   ours('alternate-title', 'Alternate Title', 'Low guitar and clarinet', '2:13'),
-  // The others that the same model made (owner, 2026-12-29): for every day, of no season.
-  ours('fireside-nap', 'Fireside Nap', 'Piano and strings', '2:07'),
-  ours('window-seat', 'Window Seat', 'Piano and cello', '2:07'),
-  ours('lazy-afternoon', 'Lazy Afternoon', 'Guitar and clarinet', '2:13'),
-  ours('quiet-paws', 'Quiet Paws', 'Piano and soft strings', '2:07'),
-  ours('quiet-paws-low', 'Quiet Paws, Low', 'Low piano and soft strings', '2:03'),
-  ours('quiet-paws-guitar', 'Quiet Paws on Guitar', 'Guitar and clarinet', '2:07'),
-  ours('quiet-paws-guitar-low', 'Quiet Paws on Guitar, Low', 'Low guitar and clarinet', '2:07'),
+  // Of its four versions only the low piano is in the game (owner, 2026-12-29).
+  ours('quiet-paws-low', 'Quiet Paws', 'Low piano and soft strings', '2:03'),
   // The same tune with instruments of each season (heard and approved by the owner, 2026-12-29).
   ours('spring-title', 'Spring Title', 'Guitar and harp', '2:13', 'spring-2027'),
   ours('spring-alternate-title', 'Spring Alternate Title', 'Guitar and cello', '2:13', 'spring-2027'),
-  ours('summer-title', 'Summer Title', 'Ukulele and electric piano', '2:13', 'summer'),
-  ours('summer-alternate-title', 'Summer Alternate Title', 'Jazz guitar and organ', '2:13', 'summer'),
+  ours('summer-title', 'Summer Title', 'Saxophone and ukulele', '2:13', 'summer'),
+  ours('summer-alternate-title', 'Summer Alternate Title', 'Flugelhorn and jazz guitar', '2:13', 'summer'),
+  ours('lazy-afternoon', 'Lazy Afternoon', 'Guitar and clarinet', '2:13', 'summer'),
   ours('fall-title', 'Fall Title', 'Clarinet and guitar', '2:13', 'fall'),
+  ours('fall-alternate-title', 'Fall Alternate Title', 'Bassoon and French horn', '2:13', 'fall'),
+  ours('winter-title', 'Winter Title', 'French horn and piano', '2:14', 'winter-2026'),
   ours('winter-alternate-title', 'Winter Alternate Title', 'Guitar and cello', '2:13', 'winter-2026'),
+  ours('fireside-nap', 'Fireside Nap', 'Piano and strings', '2:07', 'winter-2026'),
+  ours('window-seat', 'Window Seat', 'Piano and cello', '2:07', 'winter-2026'),
 ];
 
-/** A new player starts with the title music, over and over (owner, 2026-12-29). */
+/** A new player starts with the title music (owner, 2026-12-29). */
 export const DEFAULT_MUSIC_TRACK_ID = 'main-title';
-export const DEFAULT_MUSIC_MODE: MusicMode = 'loop';
 export const DEFAULT_MUSIC_TRACK_IDS = MUSIC_TRACKS.map((track) => track.id);
 export const EVERYDAY_TRACK_IDS = MUSIC_TRACKS.filter((track) => !track.holiday && !track.season).map((t) => t.id);
 
@@ -108,9 +106,10 @@ export function isHolidayTrack(id: string): boolean {
 /**
  * Whether a track may play at all: a holiday's tracks only while it is checked, and
  * standard tracks while no holiday is, or with `standardToo`. They also play when no checked holiday has a track of its
- * own (the holidays of no season).
+ * own (the holidays of no season). With `all`, every track of the game may.
  */
-export function canPlayTrack(id: string, holidays: readonly HolidayId[], standardToo: boolean): boolean {
+export function canPlayTrack(id: string, holidays: readonly HolidayId[], standardToo: boolean, all = false): boolean {
+  if (all) return true;
   const own = holidayTrackIds(holidays);
   return own.includes(id) || (!isHolidayTrack(id) && (standardToo || own.length === 0));
 }
@@ -119,8 +118,8 @@ export function canPlayTrack(id: string, holidays: readonly HolidayId[], standar
  * The tracks music may play: the checked ones among those `canPlayTrack` allows. Never empty:
  * with none of them checked it is every track of the checked holidays, or every standard one without any.
  */
-export function musicQueue(checkedIds: string[], holidays: readonly HolidayId[], standardToo: boolean): string[] {
-  const queue = normalizeMusicTrackIds(checkedIds).filter((id) => canPlayTrack(id, holidays, standardToo));
+export function musicQueue(checkedIds: string[], holidays: readonly HolidayId[], standardToo: boolean, all = false): string[] {
+  const queue = normalizeMusicTrackIds(checkedIds).filter((id) => canPlayTrack(id, holidays, standardToo, all));
   if (queue.length > 0) return queue;
   const own = holidayTrackIds(holidays);
   return own.length > 0 ? own : [...EVERYDAY_TRACK_IDS];
@@ -148,10 +147,6 @@ export function normalizeMusicTrackId(value: unknown, trackIds: string[]): strin
 
 export function normalizeMusicFormat(value: unknown): MusicFormat {
   return value === 'aac' || value === 'mp3' ? value : 'opus';
-}
-
-export function normalizeMusicMode(value: unknown): MusicMode {
-  return value === 'loop' ? 'loop' : value === 'shuffle' ? 'shuffle' : DEFAULT_MUSIC_MODE;
 }
 
 /** The track after `currentId` among `trackIds`, in the order of the list in Settings, and the first after the last. */

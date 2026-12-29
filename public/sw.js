@@ -498,8 +498,8 @@ self.addEventListener('activate', (event) => {
 });
 
 // A new number when the tracks themselves change, or a device keeps what it has saved. 2: all of them equally loud. 3: only music made
-// for the game; what a device has saved of the tracks before goes.
-const MUSIC_VERSION = '?v=3';
+// for the game; what a device has saved of the tracks before goes. 4: other takes of both titles of summer.
+const MUSIC_VERSION = '?v=4';
 const musicDownloads = new Map();
 
 function musicCacheKey(url) {

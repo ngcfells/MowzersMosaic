@@ -7,6 +7,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Locator } from '@playwright/test';
 import { backButton } from './back-button';
 import { expect, test, type Page } from './fixtures';
+import { currentTrack } from './helpers';
 
 // The rest of the suite skips the first visit, when the tutorial opens by itself. This file tests it.
 // `data-page` numbers every screen of the tutorial. The player sees fewer: the lessons after the first count as one page.
@@ -161,7 +162,7 @@ test('the very first page has the music and the colors, and only Next leads on',
   await exitTutorial(page);
   await page.locator('#settings-button').click();
   await expect(page.locator('#preset-strip [data-preset="ocean"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#music-toggle')).not.toBeChecked();
+  await expect(page.locator('#settings-music-button')).toHaveAttribute('aria-pressed', 'false');
   // The palette is locked, so no season takes its place on the next boards.
   await expect(page.locator('#color-lock-toggle')).toBeChecked();
   await expect(page.locator('#color-lock-help')).toContainText('Locked: Ocean colors.');
@@ -196,7 +197,7 @@ test('music turned on on the first page plays on in the tutorial, but not when H
   await expect(page.locator('#first-dialog')).toBeVisible({ timeout: 30_000 });
   const paused = () => page.locator('#music-audio').evaluate((audio) => (audio as HTMLAudioElement).paused);
   // Of the standard music only: the player has chosen no season yet (owner, 2026-12-28).
-  const track = () => page.locator('#music-track').inputValue();
+  const track = () => currentTrack(page);
   const standard = async () => {
     expect(EVERYDAY_TRACK_IDS).toContain(await track());
     expect(await page.locator('#music-audio').getAttribute('src')).toBe(findMusicTrack(await track())!.file);
@@ -254,7 +255,7 @@ test('a first game has the timer, Check, no music, and the season beside the sta
   await expect(page.locator('#check-button')).toBeVisible();
   await page.locator('#settings-button').click();
   for (const id of ['high-scores', 'mistake-check', 'standard-too']) await expect(page.locator(`#${id}-toggle`)).toBeChecked();
-  await expect(page.locator('#music-toggle')).not.toBeChecked();
+  await expect(page.locator('#settings-music-button')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('#music-volume')).toHaveValue('50');
   await expect(page.locator('#sound-volume')).toHaveValue('100');
   const season = seasonOfMonth(new Date().getMonth());

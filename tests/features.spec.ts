@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { DEVELOPER_HASH } from '../src/ui/developer-view';
 import { backButton } from './back-button';
 import { expect, test, type Page } from './fixtures';
-import { choosePack, clickMenuItem, clickSolution, expectMenuItem, openAllSettingsSections, openPuzzleSize, openSettingsSection, pinCat, pinShuffle, pinWin } from './helpers';
+import { choosePack, clickMenuItem, clickSolution, expectMenuItem, listedTracks, openAllSettingsSections, openPuzzleSize, openSettingsSection, pinCat, pinShuffle, pinWin } from './helpers';
 import { TOUR } from '../src/ui/animation-tour';
 
 /** Winter's holidays as Settings lists them: Winter itself is the first, and its colors show when the season goes on. */
@@ -56,7 +56,8 @@ test('settings sections start folded and open again', async ({ page }) => {
   await page.locator('#settings-button').click();
   await expect(page.locator('#settings-dialog')).toBeVisible();
   const sections = page.locator('#settings-dialog details');
-  await expect(sections).toHaveCount(8);
+  // Nine sections, and Select Tracks inside Sound.
+  await expect(sections).toHaveCount(10);
   for (const section of await sections.all()) {
     await expect(section).not.toHaveAttribute('open', /.*/);
   }
@@ -2994,7 +2995,7 @@ test('the holiday theme adds colors and animations together', async ({
   await page.locator('#settings-button').click();
   await openAllSettingsSections(page);
   const toggle = page.locator('#season-winter-2026-toggle');
-  const tracks = page.locator('#music-track option');
+  const tracks = page.locator('.music-choice:not([hidden])');
   await expect(toggle).not.toBeChecked();
   await expect(tracks).toHaveCount(EVERYDAY_TRACK_IDS.length);
 
@@ -3155,7 +3156,7 @@ test('Random everything! goes over every choice, and gives them back', { tag: '@
   await settings();
   await page.locator('#shuffle-effect').selectOption('perch');
   await page.locator('#win-effect').selectOption('stamp');
-  await page.locator('#music-mode').selectOption('loop');
+  await page.locator('#music-each-toggle').uncheck();
   await page.locator('#preset-strip [data-preset="garden"]').click();
   const all = page.locator('#random-all-toggle');
   await expect(all).not.toBeChecked();
@@ -3166,8 +3167,11 @@ test('Random everything! goes over every choice, and gives them back', { tag: '@
     await expect(page.locator(`#${id}`)).toBeDisabled();
     await expect(page.locator(`#${id}`)).toHaveValue('random');
   }
-  await expect(page.locator('#music-mode')).toHaveValue('shuffle');
-  await expect(page.locator('#music-track option')).toHaveCount(MUSIC_TRACKS.length);
+  for (const id of ['music-each-toggle', 'music-all-toggle']) {
+    await expect(page.locator(`#${id}`)).toBeChecked();
+    await expect(page.locator(`#${id}`)).toBeDisabled();
+  }
+  expect(await listedTracks(page)).toEqual(MUSIC_TRACKS.map(({ id }) => id));
   expect(await pageColor()).not.toBe('#eef3e8');
   await done();
   let last = await colors();
@@ -3186,7 +3190,10 @@ test('Random everything! goes over every choice, and gives them back', { tag: '@
   expect(await pageColor()).toBe('#eef3e8');
   await expect(page.locator('#shuffle-effect')).toHaveValue('perch');
   await expect(page.locator('#win-effect')).toHaveValue('stamp');
-  await expect(page.locator('#music-mode')).toHaveValue('loop');
+  for (const id of ['music-each-toggle', 'music-all-toggle']) {
+    await expect(page.locator(`#${id}`)).not.toBeChecked();
+    await expect(page.locator(`#${id}`)).toBeEnabled();
+  }
   await expect(page.locator('#season-list')).toBeVisible();
 });
 

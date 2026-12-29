@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './fixtures';
-import { clickMenuItem, openSettingsSection } from './helpers';
+import { clickMenuItem, currentTrack, listedTracks, openSelectTracks, openSettingsSection } from './helpers';
 import { EVERYDAY_TRACK_IDS, MUSIC_TRACKS } from '../src/audio/music';
 
 async function openMusicSettings(page: Page): Promise<void> {
@@ -66,14 +66,18 @@ test('the header music button turns music on and off and shows a slash when off'
 
 test('music settings show every track, save choices and protect the last track', async ({ page }) => {
   await openMusicSettings(page);
+  // The list is folded up until it is wanted (owner, 2026-12-29).
+  await expect(page.locator('#music-track-choices > summary')).toHaveText('Select Tracks');
+  await expect(page.locator('.music-choice:visible')).toHaveCount(0);
+  await openSelectTracks(page);
   await expect(page.locator('.music-choice:visible')).toHaveCount(EVERYDAY_TRACK_IDS.length);
-  await expect(page.locator('#music-track option')).toHaveCount(EVERYDAY_TRACK_IDS.length);
-  await expect(page.locator('#music-track')).toHaveValue('main-title');
-  await expect(page.locator('#music-toggle')).not.toBeChecked();
-  await expect(page.locator('#music-mode')).toHaveValue('loop');
+  expect(await currentTrack(page)).toBe('main-title');
+  await expect(page.locator('#settings-music-button')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('checkbox', { name: 'Start new music for each puzzle' })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Play all available music, including other seasons and themes' })).not.toBeChecked();
   for (const track of MUSIC_TRACKS) await expect(page.locator(`#music-choice-${track.id}`)).toBeChecked();
 
-  await page.locator('#music-mode').selectOption('shuffle');
+  await page.locator('#music-each-toggle').uncheck();
   await page.locator('#music-volume').evaluate((element) => {
     const input = element as HTMLInputElement;
     input.value = '55';
@@ -81,8 +85,7 @@ test('music settings show every track, save choices and protect the last track',
   });
   // The one that is on goes, and another takes its place; the last one stays.
   for (const id of EVERYDAY_TRACK_IDS) if (id !== 'alternate-title') await page.locator(`#music-choice-${id}`).uncheck();
-  await expect(page.locator('#music-track')).toHaveValue('alternate-title');
-  await expect(page.locator('#music-track option')).toHaveCount(1);
+  expect(await currentTrack(page)).toBe('alternate-title');
   await page.locator('#music-choice-alternate-title').click();
   await expect(page.locator('#music-choice-alternate-title')).toBeChecked();
   await expect(page.locator('#live-region')).toHaveText('Keep at least one track checked.');
@@ -92,22 +95,22 @@ test('music settings show every track, save choices and protect the last track',
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
   await page.locator('#settings-button').click();
   await expect(page.locator('#settings-dialog')).toBeVisible();
-  await openSettingsSection(page, 'settings-sound-title');
+  await openSelectTracks(page);
 
   await expect(page.locator('#music-choice-alternate-title')).toBeChecked();
   await expect(page.locator('#music-choice-main-title')).not.toBeChecked();
-  await expect(page.locator('#music-track')).toHaveValue('alternate-title');
-  await expect(page.locator('#music-mode')).toHaveValue('shuffle');
+  expect(await currentTrack(page)).toBe('alternate-title');
+  await expect(page.locator('#music-each-toggle')).not.toBeChecked();
   await expect(page.locator('#music-volume')).toHaveValue('55');
   await expect(page.locator('#music-volume-output')).toHaveText('55%');
-  await expect(page.locator('#music-toggle')).not.toBeChecked();
+  await expect(page.locator('#settings-music-button')).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('press and hold on the music note goes to the next song, and a short press still turns the music off', { tag: '@phone' }, async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
   const button = page.locator('#music-header-button');
-  const track = () => page.locator('#music-track').inputValue();
+  const track = () => currentTrack(page);
   // With the music off a long press is a press. The title music loops, and its alternate is next (owner, 2026-12-29).
   await button.click({ delay: 900 });
   await expect(button).toHaveAttribute('aria-pressed', 'true');
@@ -170,40 +173,58 @@ test('the music button lights up when a hold has changed the song, and fades bac
   await expect.poll(colors).toEqual(plain);
 });
 
+test('Sound in Settings starts with the music button of the first page', { tag: '@phone' }, async ({ page }) => {
+  await openMusicSettings(page);
+  const block = page.locator('.settings-music');
+  await expect(block).toHaveText(/^\s*Music On \/ Off\s*Press and hold to change music\.\s*\(More music options below\.\)\s*$/);
+  const button = page.locator('#settings-music-button');
+  const [words, note] = [(await block.locator('.first-music-words').boundingBox())!, (await button.boundingBox())!];
+  expect(note.x).toBeGreaterThanOrEqual(words.x + words.width);
+  expect(await page.locator('#settings-dialog').evaluate((dialog) => dialog.scrollWidth - dialog.clientWidth)).toBeLessThanOrEqual(0);
+  expect((await page.locator('#settings-music-hold').boundingBox())!.height, 'one line').toBeLessThan(24);
+  // It is the same switch as the note in the top bar.
+  await button.click();
+  for (const id of ['settings-music-button', 'music-header-button']) await expect(page.locator(`#${id}`)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#music-now-playing')).toContainText('Now playing: Main Title', { timeout: 15_000 });
+  // Held, it goes to the next track.
+  await button.click({ delay: 900 });
+  await expect.poll(() => currentTrack(page)).toBe('alternate-title');
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await button.click();
+  for (const id of ['settings-music-button', 'music-header-button']) await expect(page.locator(`#${id}`)).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#music-now-playing')).toHaveText('Music is off.');
+});
+
 test('a season brings its title music, which plays beside the standard tracks or alone', async ({ page }) => {
   await openMusicSettings(page);
-  await page.locator('#music-toggle').check();
+  await page.locator('#settings-music-button').click();
   const audio = page.locator('#music-audio');
   const offered = async (ids: string[]) => {
-    await expect.poll(() => page.locator('#music-track option').evaluateAll((list) => list.map((each) => (each as HTMLOptionElement).value))).toEqual(ids);
+    await expect.poll(() => listedTracks(page)).toEqual(ids);
     await expect.poll(() => audio.evaluate((element) => (element as HTMLAudioElement).paused), { timeout: 15_000 }).toBe(false);
   };
   const file = (id: string) => MUSIC_TRACKS.find((track) => track.id === id)!.file;
   await offered(EVERYDAY_TRACK_IDS);
   await expect(audio).toHaveAttribute('src', file('main-title'));
-  await expect(page.locator('#season-winter-2026-music')).toBeHidden();
   // The season just switched on is heard at once.
+  const winter = ['winter-title', 'winter-alternate-title', 'fireside-nap', 'window-seat'];
   await page.locator('#season-winter-2026-toggle').check();
-  await offered([...EVERYDAY_TRACK_IDS, 'winter-alternate-title']);
-  await expect(audio).toHaveAttribute('src', file('winter-alternate-title'));
-  await expect(page.locator('#season-winter-2026-music')).toBeVisible();
+  await offered([...EVERYDAY_TRACK_IDS, ...winter]);
+  expect(winter.map(file)).toContain(await audio.getAttribute('src'));
   await page.locator('#standard-too-toggle').uncheck();
-  await offered(['winter-alternate-title']);
-  await expect(page.locator('#standard-music')).toBeHidden();
+  await offered(winter);
   await page.locator('#season-winter-2026-toggle').uncheck();
   await offered(EVERYDAY_TRACK_IDS);
 });
 
 test('a season without music of its own leaves the title music on, and it plays on through the switch', async ({ page }) => {
   await openMusicSettings(page);
-  await page.locator('#music-toggle').check();
+  await page.locator('#settings-music-button').click();
   const audio = page.locator('#music-audio');
   const playing = async () => {
     await expect(audio).toHaveAttribute('src', MUSIC_TRACKS[0]!.file);
     await expect.poll(() => audio.evaluate((element) => (element as HTMLAudioElement).paused), { timeout: 15_000 }).toBe(false);
-    await expect(page.locator('#music-track option')).toHaveCount(EVERYDAY_TRACK_IDS.length);
-    await expect(page.locator('#standard-music')).toBeVisible();
-    await expect(page.locator('#season-ramadan-music')).toBeHidden();
+    expect(await listedTracks(page)).toEqual(EVERYDAY_TRACK_IDS);
   };
   await playing();
   await page.locator('#season-ramadan-toggle').check();
@@ -215,10 +236,53 @@ test('a season without music of its own leaves the title music on, and it plays 
 test('someone who had the music from before gets the title music', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('mosaic-plus-settings-v1', JSON.stringify({ seasons: [], music: false, musicMode: 'shuffle', musicTrack: 'galway', musicTracks: ['galway', 'le-croissant'], tracksMet: ['galway', 'le-croissant'] })));
   await openMusicSettings(page);
-  await expect(page.locator('#music-track')).toHaveValue('main-title');
-  await expect(page.locator('#music-mode')).toHaveValue('shuffle');
-  await page.locator('#music-toggle').check();
+  expect(await currentTrack(page)).toBe('main-title');
+  await expect(page.locator('#music-each-toggle')).toBeChecked();
+  await page.locator('#settings-music-button').click();
   await expect(page.locator('#music-now-playing')).toContainText('Now playing: Main Title', { timeout: 15_000 });
+});
+
+test('each puzzle starts new music, unless the player wants the same to play on', async ({ page }) => {
+  await openMusicSettings(page);
+  const done = () => page.getByRole('button', { name: 'Done' }).click();
+  const newPuzzle = async () => {
+    await page.locator('#new-puzzle-button').click();
+    await expect(page.locator('#new-puzzle-button')).toHaveAttribute('aria-disabled', 'true');
+    await expect(page.locator('#new-puzzle-button')).not.toHaveAttribute('aria-disabled', 'true', { timeout: 25_000 });
+  };
+  // With the music off the title music waits for the player.
+  await done();
+  await newPuzzle();
+  expect(await currentTrack(page)).toBe('main-title');
+  await page.locator('#music-header-button').click();
+  await newPuzzle();
+  await expect.poll(() => currentTrack(page)).not.toBe('main-title');
+  expect(EVERYDAY_TRACK_IDS).toContain(await currentTrack(page));
+  await expect.poll(() => page.locator('#music-audio').evaluate((audio) => (audio as HTMLAudioElement).paused), { timeout: 15_000 }).toBe(false);
+  await page.locator('#settings-button').click();
+  await page.locator('#music-each-toggle').uncheck();
+  await done();
+  const kept = await currentTrack(page);
+  await newPuzzle();
+  expect(await currentTrack(page)).toBe(kept);
+});
+
+test('all available music brings every season to the list, and one the player does not like stays out', async ({ page }) => {
+  await openMusicSettings(page);
+  await openSelectTracks(page);
+  expect(await listedTracks(page)).toEqual(EVERYDAY_TRACK_IDS);
+  await page.locator('#music-all-toggle').check();
+  expect(await listedTracks(page)).toEqual(MUSIC_TRACKS.map(({ id }) => id));
+  await page.locator('#music-choice-winter-title').uncheck();
+  // Only a track of a season is left checked: it plays, and with the box cleared the everyday ones are back.
+  for (const { id } of MUSIC_TRACKS) if (id !== 'fall-title') await page.locator(`#music-choice-${id}`).uncheck();
+  await expect.poll(() => currentTrack(page)).toBe('fall-title');
+  await page.locator('#music-all-toggle').uncheck();
+  expect(await listedTracks(page)).toEqual(EVERYDAY_TRACK_IDS);
+  for (const id of EVERYDAY_TRACK_IDS) await expect(page.locator(`#music-choice-${id}`)).toBeChecked();
+  expect(EVERYDAY_TRACK_IDS).toContain(await currentTrack(page));
+  await page.locator('#music-all-toggle').check();
+  await expect(page.locator('#music-choice-winter-title')).not.toBeChecked();
 });
 
 test('play random uses only checked tracks and starts real audio', async ({ page }) => {
@@ -226,8 +290,9 @@ test('play random uses only checked tracks and starts real audio', async ({ page
   const file = (id: string) => MUSIC_TRACKS.find((track) => track.id === id)!.file;
 
   await page.locator('#music-random-button').click();
-  await expect(page.locator('#music-toggle')).toBeChecked();
-  const selected = await page.locator('#music-track').inputValue();
+  await expect(page.locator('#settings-music-button')).toHaveAttribute('aria-pressed', 'true');
+  const selected = await currentTrack(page);
+  expect(EVERYDAY_TRACK_IDS).toContain(selected);
   await expect(page.locator('#music-audio')).toHaveAttribute('src', file(selected));
   await expect(page.locator('#music-now-playing')).toContainText('Now playing');
   await expect
@@ -241,29 +306,7 @@ test('play random uses only checked tracks and starts real audio', async ({ page
     .toBeGreaterThan(0);
 
   await expect(page.locator('#music-audio')).toHaveJSProperty('loop', true);
-  await page.locator('#music-mode').selectOption('shuffle');
-  await page.locator('#music-mode').selectOption('loop');
-  await expect
-    .poll(() =>
-      page.locator('#music-audio').evaluate((element) => (element as HTMLAudioElement).loop),
-    )
-    .toBe(true);
-  await page.locator('#music-mode').selectOption('shuffle');
-  await expect
-    .poll(() =>
-      page.locator('#music-audio').evaluate((element) => (element as HTMLAudioElement).loop),
-    )
-    .toBe(false);
-
-  const firstTrack = await page.locator('#music-track').inputValue();
-  await page.locator('#music-audio').evaluate((element) => {
-    element.dispatchEvent(new Event('ended'));
-  });
-  await expect(page.locator('#music-track')).not.toHaveValue(firstTrack);
-  const nextTrack = await page.locator('#music-track').inputValue();
-  await expect(page.locator('#music-audio')).toHaveAttribute('src', file(nextTrack));
-
-  await page.locator('#music-toggle').uncheck();
+  await page.locator('#settings-music-button').click();
   await expect(page.locator('#music-now-playing')).toHaveText('Music is off.');
 });
 
@@ -281,7 +324,7 @@ test('a track is saved when it plays and works offline', { tag: '@offline' }, as
   }, MUSIC_TRACKS.map((track) => track.file));
   expect(before).toEqual(MUSIC_TRACKS.map(() => 0));
 
-  await page.locator('#music-toggle').check();
+  await page.locator('#settings-music-button').click();
   await expect(page.locator('#music-now-playing')).toContainText('Now playing');
   await expect
     .poll(
@@ -293,7 +336,7 @@ test('a track is saved when it plays and works offline', { tag: '@offline' }, as
     )
     .toBeGreaterThan(0);
 
-  const track = await page.locator('#music-track').inputValue();
+  const track = await currentTrack(page);
   const file = MUSIC_TRACKS.find((candidate) => candidate.id === track)?.file ?? '';
   expect(file).not.toBe('');
   await expect

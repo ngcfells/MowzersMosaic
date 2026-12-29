@@ -31,9 +31,9 @@ Each played only while its holiday was checked. The seasons themselves come firs
 | Status | For | Was | Kind | Length | By | Note |
 | --- | --- | --- | --- | --- | --- | --- |
 | **done** | Spring (the season) | none | | | | Spring Title, Spring Alternate Title |
-| **done** | Summer | see below | | | | Summer Title, Summer Alternate Title. Takes with the saxophone and the flugelhorn more in front are being tried |
-| half | Fall | see below | | | | Fall Title is in. The alternate is redone: it sounded electronic |
-| half | Winter | see below | | | | Winter Alternate Title is in. The main one is redone: French horn stays, another piano; perhaps with brighter sleigh bells |
+| **done** | Summer | see below | | | | Summer Title (with the saxophone truly in front), Summer Alternate Title (with the flugelhorn truly in front) |
+| **done** | Fall | see below | | | | Fall Title, Fall Alternate Title |
+| **done** | Winter | see below | | | | Winter Title, Winter Alternate Title. No sleigh bells: they sounded forced |
 | to make | Winter | Frosty Forest | Winter | 2:51 | Shane Ivers |  |
 | to make | Winter | Winter Chimes | Piano | 2:38 | Kevin MacLeod |  |
 | to make | Saint Lucia’s Day | Frozen Star | Bells | 3:41 | Kevin MacLeod |  |
@@ -101,7 +101,8 @@ The code that played them (`tuneCue`, `TUNE_BEATS`, `playTune`, `onTune`) came w
 
 | Status | What | Where |
 | --- | --- | --- |
-| approved | Fireside Nap, Window Seat, Lazy Afternoon (4 of 5 each), Quiet Paws in four versions | `public/music/`; standard tracks, all that the model had made but the version a fourth lower (owner, 2026-12-29) |
+| approved | Fireside Nap, Window Seat (Winter), Lazy Afternoon (Summer), Quiet Paws on low piano (standard) | `public/music/` (owner, 2026-12-29) |
+| pulled | the other three versions of Quiet Paws | stored in the music lab, `keep/b/`, and on the music branches; not to ship (owner, 2026-12-29) |
 | approved | Main Title, Alternate Title, Spring Title, Spring Alternate Title, Summer Title, Summer Alternate Title, Fall Title, Winter Alternate Title | `public/music/`; heard and approved by the owner on 2026-12-29 |
 | **review** | The fanfare for a finished puzzle, with high notes at its end | `playWin` in `src/audio/engine.ts` |
 | **review** | The saucers' dance tune (theremin, 12 notes) | `theremin` in `src/audio/engine.ts` |
