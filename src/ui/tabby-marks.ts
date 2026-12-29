@@ -17,8 +17,6 @@ export interface TabbyMarks {
   own?: {
     /** The fur round his eyes. */
     pale: string;
-    /** The rim of his dark tag. */
-    rim: string;
   };
 }
 
@@ -79,17 +77,27 @@ export function tabbyTail(path: string, width: number, marks: TabbyMarks, name =
   );
 }
 
-/** The collar along `path`, under the chin, with its tag at (x, y). */
-export function tabbyCollar(path: string, x: number, y: number, line: string, marks: TabbyMarks): string {
+/** The collar along `path`, under the chin. */
+export function tabbyBand(path: string, line: string, marks: TabbyMarks): string {
   if (!marks.collar) return '';
   return (
     `<path d="${path}" fill="none" stroke="${line}" stroke-width="4.4" stroke-linecap="round"/>` +
-    `<path d="${path}" fill="none" stroke="${marks.collar}" stroke-width="3" stroke-linecap="round"/>` +
-    (marks.own
-      ? `<circle cx="${x}" cy="${y}" r="2.1" fill="${marks.tag}" stroke="${marks.own.rim}" stroke-width="0.6"/>`
-      : `<circle cx="${x}" cy="${y}" r="1.7" fill="${marks.tag}" stroke="${line}" stroke-width="0.8"/>`)
+    `<path d="${path}" fill="none" stroke="${marks.collar}" stroke-width="3" stroke-linecap="round"/>`
   );
 }
+
+/** The silver tag on its ring. It always hangs straight down from (x, y) on the collar's lower edge (owner, 2026-12-29). */
+export function tabbyTag(x: number, y: number, line: string, marks: TabbyMarks): string {
+  if (!marks.tag) return '';
+  return (
+    `<circle cx="${n(x)}" cy="${n(y + 0.3)}" r="0.8" fill="none" stroke="${line}" stroke-width="0.7"/>` +
+    `<circle cx="${n(x)}" cy="${n(y + 2.8)}" r="1.9" fill="${marks.tag}" stroke="${line}" stroke-width="0.8"/>`
+  );
+}
+
+/** The collar with its tag. */
+export const tabbyCollar = (path: string, x: number, y: number, line: string, marks: TabbyMarks): string =>
+  tabbyBand(path, line, marks) + tabbyTag(x, y, line, marks);
 
 /**
  * A tail grows out of its body: nothing closes it off at its base (owner, 2026-12-29). For a tail that is drawn before the body, along

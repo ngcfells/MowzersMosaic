@@ -8,8 +8,8 @@ import { catLookFace } from './cat-looks';
 import { mixHex } from './contrast';
 import { SOFT, course, origin, seen, turn, type Moment, type Pose } from './pause-poses';
 import { MOWZER, CAT_FACES, armTurns, catArm, catCoat, catFace, legCoat, type FaceCoat, type Spot } from './pets';
-import { napBib, NAP_BODY } from './quiet-cats';
-import { broken, tabbyCollar, tabbyTail, tailOnBody } from './tabby-marks';
+import { napBack, napBib, NAP_BODY } from './quiet-cats';
+import { broken, tabbyBand, tabbyTag, tabbyTail, tailOnBody } from './tabby-marks';
 
 /* ---------- Places and angles ---------- */
 
@@ -111,6 +111,8 @@ const inBox = ([x, y]: Spot): Spot => [LIE.x + x * LIE.scale, LIE.y + y * LIE.sc
 
 const LYING_HEAD: Spot = [30, 38.5];
 const LYING_NECK: Spot = [34, 50];
+/** Where the tag hangs from the collar. */
+const TAG_RING: Spot = [44, 47];
 /** Its batting foreleg, as large as the sleeping cat's: where the shoulder is, how much larger, and the leg from there. */
 const BAT = { at: [28, 47.5], scale: 1.35 } as const satisfies { at: Spot; scale: number };
 const BAT_ARM = { shoulder: [0, 0], elbow: [-6, 1.3], paw: [-12.6, 2.2] } as const satisfies Record<string, Spot>;
@@ -185,6 +187,7 @@ function lyingCat(paint: number): string {
     LIE_GROUP +
     `<g class="pose-body" ${origin([30, 53])}>` +
     `<path d="${NAP_BODY}" fill="${coat.fur}" ${line}/>` +
+    napBack(coat) +
     (coat.mark
       ? `<path d="${slim('M48 16.6 C47 22 48 26.6 50 31 M59.6 16.6 C59 22 60 26.6 62 31 M70.6 19 C70.6 24 71.6 27.6 73.6 31.6 M80.6 24.6 C81 28 82 30.6 84 33.4')}" fill="none" stroke="${coat.mark}" stroke-width="3.2" stroke-linecap="round"/>`
       : '') +
@@ -203,7 +206,8 @@ function lyingCat(paint: number): string {
     arm(leg.under) +
     `<g class="pose-head" ${origin(LYING_NECK)}>` +
     // The collar goes with the head, and ends under the chin, so that neither end shows when the head is up.
-    (tabby ? tabbyCollar('M45 40 C44.4 46 40.6 50 35 51.4 C32.6 52 30.6 51 29.6 48.4', 45, 47.6, coat.line, tabby) : '') +
+    (tabby ? tabbyBand('M45 40 C44.4 46 40.6 50 35 51.4 C32.6 52 30.6 51 29.6 48.4', coat.line, tabby) : '') +
+    `<g class="pose-tag" ${origin(TAG_RING)}>${tabby ? tabbyTag(...TAG_RING, coat.line, tabby) : ''}</g>` +
     catFace(x, y, r, coat) +
     huntingEye(x - r * 0.34, y - r * 0.05, r, coat.eyes) +
     huntingEye(x + r * 0.34, y - r * 0.05, r, coat.eyes) +
@@ -473,6 +477,8 @@ export const RIBBON: Pose = {
       return { x: up * (-1.3 + aside * 0.25), y: up * (-9 + below * 0.13), lean: up * aside * 1.2, lookX: clamp(aside * 0.08, -0.5, 0.5) - 0.25, lookY: clamp(below * 0.03, -0.5, 0.5) };
     });
     play(root.querySelector('.pose-head'), dense(head, ({ x, y, lean }) => ({ transform: `translate(${n(x)}px, ${n(y)}px) rotate(${n(lean)}deg)` })), total);
+    // The tag hangs straight down, however the head leans.
+    play(root.querySelector('.pose-tag'), dense(head, ({ lean }) => ({ transform: `rotate(${n(-lean)}deg)` })), total);
 
     // The eyes go black when it sees the ribbon, and calm again when it has it.
     const hunt: Moment<number>[] = [[0, 0], [620, 0, SOFT], [920, 1], [5900, 1, SOFT], [6200, 0], [total, 0]];

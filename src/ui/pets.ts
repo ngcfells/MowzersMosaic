@@ -51,7 +51,7 @@ export const CAT_FACES: readonly FaceCoat[] = [
     nose: '#d0705f',
     ears: '#dba894',
     legs: '#fbf8f2',
-    tabby: { stripe: '#382e27', white: '#fbf8f2', bridge: '#a87d54', collar: '#2f55c4', tag: '#26282e', own: { pale: '#c9b08c', rim: '#d5d8dc' } },
+    tabby: { stripe: '#382e27', white: '#fbf8f2', bridge: '#a87d54', collar: '#2f55c4', tag: '#d5d8dc', own: { pale: '#c9b08c' } },
   },
   // Mowzer as he was drawn before, without the collar: a cat of its own (owner, 2026-12-29).
   { fur: '#9b866d', line: '#33291f', muzzle: '#fbf8f2', tabby: { stripe: '#41372f', white: '#fbf8f2', bridge: '#e6bd9c' } },
@@ -280,7 +280,7 @@ export function catRiderSvg(paint: number): string {
     (coat.tabby
       ? tabbyTail('M28 36 C38 34 40 22 36 14', 3.2, coat.tabby) +
         `<path d="M12.2 29.4 L15 30.4 M12.2 34 L14.6 34.6 M12.4 38.4 L15 38.4 M27.8 29.4 L25 30.4 M27.8 34 L25.4 34.6 M27.6 38.4 L25 38.4" fill="none" stroke="${coat.tabby.stripe}" stroke-width="1.6" stroke-linecap="round"/>` +
-        tabbyCollar('M13.6 21 C16 25 24 25 26.4 21', 20, 25.4, coat.line, coat.tabby)
+        tabbyCollar('M13.6 21 C16 25 24 25 26.4 21', 20, 25.2, coat.line, coat.tabby)
       : '') +
     catFace(20, 13, 10, coat, 'scared') +
     '</svg>'
@@ -397,7 +397,7 @@ export function catSideSvg(paint: number | FaceCoat): string {
     (coat.muzzle && !tabby ? `<path d="M71 31 L71 34 C70.6 37.4 68.8 39.6 65.4 40.8 C64.4 38 64.6 34 66 31 Z" fill="${coat.muzzle}"/>` : '') +
     leg(HIND_LEG, 27.5, 32.7) +
     leg(FRONT_LEG, 62, 36) +
-    (tabby ? tabbyCollar('M66.6 27.4 C68 32.4 72 34.6 77.4 34.4', 73.6, 36.8, coat.line, tabby) : '') +
+    (tabby ? tabbyCollar('M66.6 27.4 C68 32.4 72 34.6 77.4 34.4', 74.4, 35.6, coat.line, tabby) : '') +
     head +
     '</svg>'
   );
@@ -607,7 +607,7 @@ export function catSitSvg(
     (front === 'both' || front === 'right' ? `<g class="pet-paw">${leg(29.5)}</g>` : '') +
     // The bib lies over the tops of the front legs.
     (coat.muzzle ? `<path d="M19 30.6 C17.6 37 20 45.4 25 50 C30 45.4 32.4 37 31 30.6 Z" fill="${coat.muzzle}"/>` : '') +
-    (tabby ? tabbyCollar('M15.6 30.4 C19 35 31 35 34.4 30.4', 25, 35.8, coat.line, tabby) : '') +
+    (tabby ? tabbyCollar('M15.6 30.4 C19 35 31 35 34.4 30.4', 25, 35, coat.line, tabby) : '') +
     (pose?.under ?? '') +
     catFace(25, 20, 13, coat, mood, ears) +
     '</svg>'

@@ -30,6 +30,9 @@ export const NAP_BODY = `M27 53 C21.6 53 19.1 50.6 18.7 45.6 C18.3 34.1 24.4 21.
 export const NAP_BIB = 'M42 27 C50 31 52 44 48 52 L27 52 Z';
 /** Mowzer has all of his chest white, over to the side he looks to, which shows when his head goes up. */
 const WIDE_BIB = 'M42 27 C50 31 52 44 48 52 L27 52 C22.4 52 20 50 19.7 45.6 C19.5 41 20.4 37 22 34 Z';
+/** The dark streak down Mowzer's back, as he has it when he stands (owner, 2026-12-29): along the upper edge of the body, and thinner toward the tail. */
+export const napBack = ({ tabby }: FaceCoat): string =>
+  tabby?.own ? `<path d="M28.5 24.4 C31.6 22.2 35.4 21.1 40.1 20.8 ${slim('C73 13 95 27 93 44.5 C89.6 32.4 74 19.4 46 20.8')} C36 25.6 32 25.6 28.5 24.4 Z" fill="${tabby.stripe}"/>` : '';
 export const napBib = (coat: FaceCoat): string => (coat.legs ? WIDE_BIB : NAP_BIB);
 
 /**
@@ -67,6 +70,7 @@ export function catAsleepSvg(paint: number | FaceCoat, looks?: readonly CatLook[
     `<g transform="${LIE}">` +
     '<g class="cat-breath">' +
     `<path d="${NAP_BODY}" fill="${coat.fur}" ${line}/>` +
+    napBack(coat) +
     (coat.mark
       ? `<path d="${slim('M48 16.6 C47 22 48 26.6 50 31 M59.6 16.6 C59 22 60 26.6 62 31 M70.6 19 C70.6 24 71.6 27.6 73.6 31.6 M80.6 24.6 C81 28 82 30.6 84 33.4')}" fill="none" stroke="${coat.mark}" stroke-width="3.2" stroke-linecap="round"/>`
       : '') +
@@ -79,7 +83,7 @@ export function catAsleepSvg(paint: number | FaceCoat, looks?: readonly CatLook[
     (looks
       ? Array.from({ length: NAP_TAILS }, (_, step) => `<g class="nap-tail"${step ? ' opacity="0"' : ''}>${tail(tailAt(step / (NAP_TAILS - 1)))}</g>`).join('')
       : tail(tailAt(0))) +
-    (tabby ? tabbyCollar('M45 40 C44.4 46 40.6 50 35 51.4', 45, 47.6, coat.line, tabby) : '') +
+    (tabby ? tabbyCollar('M45 40 C44.4 46 40.6 50 35 51.4', 44, 47, coat.line, tabby) : '') +
     (looks
       ? `<g class="nap-arm"><g transform="translate(28 47.5) scale(1.35)">${catArm(coat, [0, 0], [-14.5, 2.5], { elbow: [-8, 3.2] })}</g></g>` +
         `<g class="nap-head">${looks.map((look) => `<g class="nap-look" data-look="${look}">${catLookFace(30, 38.5, 14, coat, look)}</g>`).join('')}</g>` +

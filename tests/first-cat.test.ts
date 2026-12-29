@@ -3,6 +3,7 @@ import { CAT_COATS, catArmSvg } from '../src/ui/cat-arm';
 import { FIRST_CAT } from '../src/ui/first-cat';
 import { MOWZER, CAT_FACES, allowOnlyCat, catCoat, catRiderSvg, catSideSvg, catSitSvg, catTopSvg } from '../src/ui/pets';
 import { catAsleepSvg } from '../src/ui/quiet-cats';
+import { RIBBON } from '../src/ui/ribbon-pose';
 
 const count = (text: string, part: string) => text.split(part).length - 1;
 const coat = CAT_FACES[MOWZER]!;
@@ -37,6 +38,18 @@ describe('the first cat', () => {
       expect(svg).not.toMatch(/NaN|undefined|object/);
     }
     expect(count(catSideSvg(coat), 'class="pet-leg"')).toBe(4);
+  });
+
+  it('has a silver tag that hangs straight down from its ring, and the dark streak on his back when he lies', () => {
+    expect(marks.tag).toBe('#d5d8dc');
+    for (const svg of [catSitSvg(MOWZER), catRiderSvg(MOWZER), catSideSvg(MOWZER), catAsleepSvg(MOWZER), RIBBON.svg(MOWZER)]) {
+      const [, ringX, ringY, tagX, tagY] = svg.match(/<circle cx="([\d.]+)" cy="([\d.]+)" r="0.8"[^>]*\/><circle cx="([\d.]+)" cy="([\d.]+)" r="1.9" fill="#d5d8dc"/)!.map(Number);
+      expect(tagX).toBe(ringX);
+      expect(tagY!).toBeGreaterThan(ringY!);
+    }
+    for (const paint of CAT_FACES.keys()) {
+      for (const svg of [catAsleepSvg(paint), RIBBON.svg(paint)]) expect(svg.includes('<path d="M28.5 24.4'), `coat ${paint}`).toBe(paint === MOWZER);
+    }
   });
 
   it('has a striped arm that ends in a white paw', () => {
