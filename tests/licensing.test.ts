@@ -25,7 +25,6 @@ describe('project licensing', () => {
 
     const publicNotices = await text('public/THIRD_PARTY_NOTICES.txt');
     expect(publicNotices).toContain('Trevor Truran');
-    expect(publicNotices).toContain('Shane Ivers');
     expect(publicNotices).toContain('[LICENSE](/LICENSE.txt)');
     expect(publicNotices).toContain(
       'The bookmark ribbon (`src/assets/icons/bookmark.svg`) is original artwork for',
@@ -39,7 +38,6 @@ describe('project licensing', () => {
       'LICENSE.txt',
       'NOTICE.txt',
       'THIRD_PARTY_NOTICES.txt',
-      'music/CC-BY-4.0.txt',
       'music/CREDITS.txt',
       'sounds/CC0-1.0.txt',
       'sounds/CREDITS.txt',
@@ -62,9 +60,6 @@ describe('project licensing', () => {
     for (const name of [
       'Trevor Truran',
       'Conceptis Ltd.',
-      'Shane Ivers',
-      'silvermansound.com',
-      'CC BY 4.0',
       'Delapouite',
       'Lorc',
       'Skoll',
@@ -76,15 +71,16 @@ describe('project licensing', () => {
       expect(notices, name).toContain(name);
     }
 
-    const musicLicense = await text('public/music/CC-BY-4.0.txt');
-    expect(musicLicense).toContain('Attribution 4.0 International');
-
+    // The music is the game's own (owner, 2026-12-29).
     const musicCredits = await text('public/music/CREDITS.txt');
-    expect(musicCredits).toContain('Shane Ivers');
-    expect(musicCredits).toContain('CC BY 4.0');
+    expect(musicCredits).toContain('CC BY-SA 4.0');
+    for (const { title } of MUSIC_TRACKS) expect(musicCredits).toContain(title);
+    for (const file of [musicCredits, notices, await text('index.html'), await text('public/sounds/CREDITS.txt')]) {
+      for (const name of ['Shane Ivers', 'Kevin MacLeod', 'Patrick de Arteaga']) expect(file).not.toContain(name);
+    }
 
     const soundCredits = await text('public/sounds/CREDITS.txt');
-    for (const name of ['spurioustransients', 'stephan', 'Wiehern.ogg', 'Bruno Auzet', 'Sunset Editorial', 'craigsmith', 'olehenriksen', 'alizardguy', 'steffcaffrey', 'MBPL', 'Sadiquecat', 'jsbarrett', 'dreamstobecome', 'Breviceps', 'fthgurdy', 'CatPhony', 'Waunobe March', 'Kevin MacLeod']) {
+    for (const name of ['spurioustransients', 'stephan', 'Wiehern.ogg', 'Bruno Auzet', 'Sunset Editorial', 'craigsmith', 'olehenriksen', 'alizardguy', 'steffcaffrey', 'MBPL', 'Sadiquecat', 'jsbarrett', 'dreamstobecome', 'Breviceps', 'fthgurdy', 'CatPhony']) {
       expect(soundCredits, name).toContain(name);
       expect(notices, name).toContain(name);
     }

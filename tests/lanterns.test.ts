@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { canPlayTrack, EVERYDAY_TRACK_IDS, musicQueue } from '../src/audio/music';
 import { mulberry32 } from '../src/game/random';
 import { LANTERNS_MS, LANTERN_ASPECT, MOST_TILES, STRING_DOWN_MS, STRING_UP_MS, litAt, planLanterns } from '../src/seasons/ramadan/lanterns';
 import { EID_MS, FIRST_LANTERN, LANTERN_EVERY, MOON_AT, NEW_MOON_MS, planEid, planNewMoon } from '../src/seasons/ramadan/moon-wins';
@@ -101,14 +100,5 @@ describe('the wins of Ramadan and Eid', () => {
         expect(cat.x + cat.height * 0.4, label).toBeLessThan(width);
       }
     }
-  });
-});
-
-describe('Ramadan and Eid', () => {
-  it('without a track of its own leaves the standard music to play', () => {
-    expect(musicQueue(EVERYDAY_TRACK_IDS, ['ramadan'], false)).toEqual(EVERYDAY_TRACK_IDS);
-    expect(canPlayTrack('le-croissant', ['ramadan'], false)).toBe(true);
-    // Beside a holiday that has tracks, only those play.
-    expect(canPlayTrack('le-croissant', ['ramadan', 'winter'], false)).toBe(false);
   });
 });

@@ -6,7 +6,7 @@ A calm, accessible fill-a-pix puzzle. Mark every tile filled or clear, meet the 
 
 Original code, text and artwork in Mowzer’s Mosaic are © 2026 Chris Fells and licensed under [Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)](https://creativecommons.org/licenses/by-sa/4.0/). The full license is in [LICENSE](LICENSE).
 
-Third-party assets keep their own licenses. The music, icons and font are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Third-party assets keep their own licenses. The icons, sounds and font are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Run it
 
@@ -172,65 +172,11 @@ A real TalkBack check needs a phone. That was not possible on this machine. It i
 
 The app manifest and service worker make the game installable and offline-capable. The current puzzle, settings and high scores stay in local storage on the device, and the finished mosaics in its database (IndexedDB), which has room for thousands. **Back up and restore** in Settings puts the whole game in one file, to keep or to open on another device. There are no accounts, ads, analytics, servers or external requests at runtime, with one exception: **Use the MP3 music** plays the MP3 files from GitHub.
 
-Most sound effects are generated with the Web Audio API. The animals and the yell are real recordings, all public domain or CC0 1.0, trimmed to one call each (see Sound effects). Background music plays from fifty-four local Opus files in `public/music/`: eight everyday tracks and two for Christmas and winter by Shane Ivers, and the rest for the other holidays by Patrick de Arteaga and Kevin MacLeod. **Winter** is the first of the **Holiday themes** in Settings, on at first: it applies a festive pine, cranberry and cream palette, and adds the Christmas tracks, the holiday win effect and the sleigh new-puzzle animation to the standard ones. Uncheck **Also play standard music and animations**, under the list, to leave the standard ones out. Turn it off to return to your saved theme and the standard music and effects. The service worker saves each track the first time it plays, so the first install stays small on a phone connection. After that, the track works offline. Music is off by default and starts only after you turn it on. You can check the tracks that random play may choose, loop the current track, or play a random checked track. Track, volume and playback choices stay on this device.
+Most sound effects are generated with the Web Audio API. The animals and the yell are real recordings, all public domain or CC0 1.0, trimmed to one call each (see Sound effects). Background music plays from local Opus files in `public/music/`, made for the game. **Winter** is the first of the **Holiday themes** in Settings, on at first: it applies a festive pine, cranberry and cream palette, and adds the Christmas tracks, the holiday win effect and the sleigh new-puzzle animation to the standard ones. Uncheck **Also play standard music and animations**, under the list, to leave the standard ones out. Turn it off to return to your saved theme and the standard music and effects. The service worker saves each track the first time it plays, so the first install stays small on a phone connection. After that, the track works offline. Music is off by default and starts only after you turn it on. You can check the tracks that random play may choose, loop the current track, or play a random checked track. Track, volume and playback choices stay on this device.
 
 ## Music
 
-Background music is by Shane Ivers (<https://www.silvermansound.com>), used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The audio was converted from the original MP3 files to Opus (about 80 kbps, in `-opus.m4a` files), about a fifth of their size, and the files were renamed. AAC copies are in the [`music-aac` branch](https://github.com/ngcfells/MowzersMosaic/tree/music-aac), and the MP3 files in [`music-mp3`](https://github.com/ngcfells/MowzersMosaic/tree/music-mp3) and [`music-mp3-seasons`](https://github.com/ngcfells/MowzersMosaic/tree/music-mp3-seasons). A device that cannot play Opus, such as an iPhone before iOS 17, uses the AAC ones on its own, from the web; any player can choose either with **Music format** in Settings, or download them all from there.
-
-- **Happy Clappy Ukulele** — Shane Ivers
-- **The Cutest Bunny** — Shane Ivers
-- **Outdoors in Summer** — Shane Ivers
-- **Le Croissant** — Shane Ivers
-- **Rendezvous** — Shane Ivers
-- **La Pompe du Trompe** — Shane Ivers
-- **Streetlight Serenade** — Shane Ivers
-- **What a Wonderful Day** — Shane Ivers (every day, and Christmas)
-- **Frosty Forest** — Shane Ivers (holiday)
-- **March of The Elves** — Shane Ivers (holiday)
-- **Karibu Watu Wangu** — Patrick de Arteaga, <https://patrickdearteaga.com> (Kwanzaa)
-- **Kumasi Groove** — Kevin MacLeod, <https://incompetech.com> (Kwanzaa)
-- **Winter Chimes** — Kevin MacLeod, <https://incompetech.com> (Winter)
-- **Lachaim** — Kevin MacLeod, <https://incompetech.com> (Hanukkah)
-- **Deck the Halls B**, **Folk Round** — Kevin MacLeod, <https://incompetech.com> (Yule)
-- **There is Romance** — Kevin MacLeod, <https://incompetech.com> (Valentine’s Day)
-- **Fife and Drum**, **Americana** — Kevin MacLeod, <https://incompetech.com> (Presidents’ Day)
-- **Galway**, **Fiddles McGinty** — Kevin MacLeod, <https://incompetech.com> (St. Patrick’s Day)
-- **Shenyang** — Kevin MacLeod, <https://incompetech.com> (Chinese New Year)
-- **Island Meet and Greet** — Kevin MacLeod, <https://incompetech.com> (Summer)
-- **Disco con Tutti** — Kevin MacLeod, <https://incompetech.com> (Pride)
-- **Fig Leaf Rag** — Kevin MacLeod, <https://incompetech.com> (Juneteenth)
-- **Minstrel Guild** — Kevin MacLeod, <https://incompetech.com> (Midsummer)
-- **Waunobe March** — Kevin MacLeod, <https://incompetech.com> (Independence Day)
-- **Fireflies and Stardust** — Kevin MacLeod, <https://incompetech.com> (Independence Day)
-- **Hep Cats** — Kevin MacLeod, <https://incompetech.com> (International Cat Day)
-- **Autumn Day** — Kevin MacLeod, <https://incompetech.com> (Fall)
-- **Monster Promenade** — Kevin MacLeod, <https://incompetech.com> (Halloween)
-- **Graveyard Shift** — Kevin MacLeod, <https://incompetech.com> (Halloween)
-- **Del Rio Bravo** — Kevin MacLeod, <https://incompetech.com> (Día de los Muertos)
-- **Vadodora** — Kevin MacLeod, <https://incompetech.com> (Diwali)
-- **Cattails** — Kevin MacLeod, <https://incompetech.com> (Thanksgiving)
-- **DarxieLand** — Kevin MacLeod, <https://incompetech.com> (Mardi Gras)
-- **Desert City** — Kevin MacLeod, <https://incompetech.com> (Nowruz)
-- **Naraina** — Kevin MacLeod, <https://incompetech.com> (Holi)
-- **Journey To Ascend** — Kevin MacLeod, <https://incompetech.com> (Songkran)
-- **Cortosis** — Kevin MacLeod, <https://incompetech.com> (May the Fourth)
-- **Space Jazz** — Kevin MacLeod, <https://incompetech.com> (May the Fourth)
-- **Peppy Pepe** — Kevin MacLeod, <https://incompetech.com> (Cinco de Mayo)
-- **Guzheng City** — Kevin MacLeod, <https://incompetech.com> (Dragon Boat Festival)
-- **Senbazuru** — Kevin MacLeod, <https://incompetech.com> (Tanabata)
-- **Ishikari Lore** — Kevin MacLeod, <https://incompetech.com> (Obon)
-- **Ripples** — Kevin MacLeod, <https://incompetech.com> (Mid-Autumn Festival)
-- **Enchanted Journey** — Kevin MacLeod, <https://incompetech.com> (Loy Krathong)
-- **Frozen Star** — Kevin MacLeod, <https://incompetech.com> (Saint Lucia’s Day)
-- **Nu Flute** — Kevin MacLeod, <https://incompetech.com> (Lantern Festival)
-- **Finding Movement** — Kevin MacLeod, <https://incompetech.com> (Hanami)
-- **Mountain Emperor** — Kevin MacLeod, <https://incompetech.com> (Setsubun)
-- **In Your Arms** — Kevin MacLeod, <https://incompetech.com> (New Year’s)
-- **With Regards** — Kevin MacLeod, <https://incompetech.com> (Memorial Day)
-- **Crossing the Divide** — Kevin MacLeod, <https://incompetech.com> (Veterans Day)
-
-Attribution: Music by Shane Ivers - <https://www.silvermansound.com> (CC BY 4.0). The license text is in `public/music/CC-BY-4.0.txt`, and the sources and per-track credits are in `public/music/CREDITS.txt`.
+**Main Title** and **Alternate Title** were made for the game with ACE Music V1 Flash, an AI music model, and are CC BY-SA 4.0 like the game. The game starts with Main Title, which loops (press and hold for next song), and Settings has the choice of tracks. A device that cannot play Opus gets AAC or MP3 copies from the branches [`music-aac`](https://github.com/ngcfells/MowzersMosaic/tree/music-aac) and [`music-mp3-seasons`](https://github.com/ngcfells/MowzersMosaic/tree/music-mp3-seasons). More music is being made: [docs/music-to-make.md](docs/music-to-make.md).
 
 ## Sound effects
 
@@ -251,7 +197,7 @@ Atkinson Hyperlegible is by the Braille Institute of America, used under the SIL
 
 ## Made with AI
 
-AI, through agentic engineering, was used in creating this app and its assets. The music, the recorded sounds, the icons and the fonts are by the people credited above.
+AI, through agentic engineering, was used in creating this app and its assets. The music was made with an AI music model. The recorded sounds, the icons and the fonts are by the people credited above.
 
 ## Inspiration
 

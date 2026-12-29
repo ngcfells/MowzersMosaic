@@ -22,17 +22,12 @@ describe('the new-puzzle scenes of Summer', () => {
     holdsForTiles(planBoxes, ['boxes', 'zoomies'], mulberry32);
   });
 
-  it('has the brass band play its march from the first pass to the last, and nothing over it', () => {
+  it('has the brass band play while it goes by', () => {
     for (const place of Object.values(STAGES)) {
-      const { engines, passes, sounds } = planSecondLine(place, mulberry32(2), 'brass-band');
-      expect(sounds).toEqual([]);
-      const [tune, ...more] = engines!;
-      expect(more).toEqual([]);
-      expect(tune).toMatchObject({ tune: 'brassBand', at: Math.min(...passes.map(({ enterAt }) => enterAt)) });
-      expect(tune!.at + tune!.duration).toBeCloseTo(Math.max(...passes.map(({ exitAt }) => exitAt)), 0);
-      expect(tune!.levels.at(-1)).toBe(0);
-      expect(tune!.levels).toHaveLength(tune!.rates.length);
-      expect(planSecondLine(place, mulberry32(2), 'stars').engines).toBeUndefined();
+      const { passes, sounds } = planSecondLine(place, mulberry32(2), 'brass-band');
+      expect(new Set(sounds.map((cue) => 'sound' in cue && cue.sound))).toEqual(new Set(['drum-low', 'horn', 'snare']));
+      expect(Math.min(...sounds.map(({ at }) => at))).toBeGreaterThan(Math.min(...passes.map(({ enterAt }) => enterAt)));
+      expect(Math.max(...sounds.map(({ at }) => at))).toBeLessThan(Math.max(...passes.map(({ exitAt }) => exitAt)));
     }
   });
 

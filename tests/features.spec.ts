@@ -2985,7 +2985,7 @@ test('the name opens About, and neither it nor the skip link adds a page to the 
   expect(await page.evaluate(() => history.length)).toBe(before);
 });
 
-test('the holiday theme adds colors, music and animations together', async ({
+test('the holiday theme adds colors and animations together', async ({
   page,
 }) => {
   await openGame(page);
@@ -2995,7 +2995,6 @@ test('the holiday theme adds colors, music and animations together', async ({
   const tracks = page.locator('#music-track option');
   await expect(toggle).not.toBeChecked();
   await expect(tracks).toHaveCount(EVERYDAY_TRACK_IDS.length);
-  await expect(page.locator('#music-track')).not.toContainText('March of The Elves');
 
   await toggle.click();
   await expect(toggle).toBeChecked();
@@ -3006,8 +3005,7 @@ test('the holiday theme adds colors, music and animations together', async ({
   const standardToo = page.locator('#standard-too-toggle');
   await expect(standardToo).toBeChecked();
   await standardToo.click();
-  await expect(tracks).toHaveCount(holidayTrackIds(WINTER.map(({ id }) => id)).length);
-  await expect(page.locator('#music-track')).toContainText('March of The Elves');
+  await expect(tracks).toHaveCount(holidayTrackIds(WINTER.map(({ id }) => id)).length || EVERYDAY_TRACK_IDS.length);
   await expect(page.locator('#win-effect')).toHaveValue('season');
   await expect(page.locator('#win-effect')).toBeDisabled();
   await expect(page.locator('#shuffle-effect')).toHaveValue('season');
@@ -3026,7 +3024,6 @@ test('the holiday theme adds colors, music and animations together', async ({
   await toggle.click();
   await expect(toggle).not.toBeChecked();
   await expect(tracks).toHaveCount(EVERYDAY_TRACK_IDS.length);
-  await expect(page.locator('#music-track')).not.toContainText('March of The Elves');
   await expect(page.locator('#win-effect')).toBeEnabled();
   await expect(page.locator('#shuffle-effect')).toBeEnabled();
   await expect(page.locator('#preset-strip .preset-button').first()).toBeEnabled();
@@ -3034,7 +3031,7 @@ test('the holiday theme adds colors, music and animations together', async ({
   // Credits list every track, the holiday ones too.
   await page.getByRole('button', { name: 'Done' }).click();
   await clickMenuItem(page, 'credits-button');
-  await expect(page.locator('#credits-dialog')).toContainText('March of The Elves');
+  await expect(page.locator('#credits-dialog')).toContainText(MUSIC_TRACKS.at(-1)!.title);
 });
 
 test('with the holiday theme, standard animations play too unless the box is cleared', { tag: '@phone' }, async ({ page }) => {

@@ -2,9 +2,6 @@ import { SEASONS, type SeasonOn } from '../src/seasons';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_MUSIC_TRACK_IDS,
-  EVERYDAY_TRACK_IDS,
-  HOLIDAY_TRACK_IDS,
-  holidayTrackIds,
   MUSIC_TRACKS,
 } from '../src/audio/music';
 import {
@@ -183,9 +180,9 @@ describe('music settings', () => {
   it('defaults to all tracks checked, calm and no autoplay', () => {
     const settings = sanitizeSettings({});
     expect(settings.music).toBe(false);
-    expect(DEFAULT_MUSIC_TRACK_IDS).toContain(settings.musicTrack);
+    expect(settings.musicTrack).toBe('main-title');
     expect(settings.musicTracks).toEqual(DEFAULT_MUSIC_TRACK_IDS);
-    expect(settings.musicMode).toBe('shuffle');
+    expect(settings.musicMode).toBe('loop');
     expect(settings.musicVolume).toBeCloseTo(0.5);
   });
 
@@ -201,17 +198,17 @@ describe('music settings', () => {
     expect(sanitizeSettings(before)).toMatchObject({ difficulty: 'large', highScores: false, mistakeCheck: false, music: false, musicVolume: 0.26, soundVolume: 0.48 });
   });
 
-  it('picks a random start track from the default list', () => {
-    // The holiday theme is on by default, and starts with one of its own tracks.
-    expect(defaultSettings(() => 0).musicTrack).toBe(holidayTrackIds(SEASONS[0]!.holidays.map(({ id }) => id))[0]);
-    expect(defaultSettings(() => 0.999).musicTrack).toBe(holidayTrackIds(SEASONS[0]!.holidays.map(({ id }) => id)).at(-1));
+  it('starts with the title music, looping, whatever the season, and keeps what a player had', () => {
+    expect(defaultSettings()).toMatchObject({ musicTrack: 'main-title', musicMode: 'loop' });
+    expect(sanitizeSettings({ seasons: WINTER })).toMatchObject({ musicTrack: 'main-title', musicMode: 'loop' });
+    expect(sanitizeSettings({ musicTrack: 'alternate-title', musicMode: 'shuffle' })).toMatchObject({ musicTrack: 'alternate-title', musicMode: 'shuffle' });
   });
 
-  it('plays everyday music beside the holiday tracks, unless only the theme is to play', () => {
-    const saved = { seasons: WINTER, musicTrack: 'le-croissant' };
-    expect(sanitizeSettings(saved).musicTrack).toBe('le-croissant');
-    // The other holidays of the season are new to this player, and come checked.
-    expect(holidayTrackIds(SEASONS[0]!.holidays.map(({ id }) => id))).toContain(sanitizeSettings({ ...saved, standardToo: false }).musicTrack);
+  it('gives who had the music from before the title music in its place (owner, 2026-12-29)', () => {
+    for (const standardToo of [true, false]) {
+      const saved = { seasons: WINTER, standardToo, music: true, musicMode: 'shuffle', musicTrack: 'le-croissant', musicTracks: ['le-croissant', 'galway'], tracksMet: ['le-croissant', 'galway', 'rendezvous'] } as const;
+      expect(sanitizeSettings(saved as never)).toMatchObject({ music: true, musicMode: 'shuffle', musicTrack: 'main-title', musicTracks: DEFAULT_MUSIC_TRACK_IDS });
+    }
   });
 
   it('plays normal animations, holiday ones, or both', () => {
@@ -241,44 +238,22 @@ describe('music settings', () => {
   });
 
   it('keeps a checked current track and clamps the volume', () => {
-    const settings = sanitizeSettings({
-      musicTrack: 'le-croissant',
-      musicTracks: ['le-croissant', 'streetlight-serenade'],
-      tracksMet: DEFAULT_MUSIC_TRACK_IDS,
-      seasons: [],
-      musicMode: 'loop',
-      musicVolume: 4,
-    });
-    expect(settings.musicTrack).toBe('le-croissant');
-    expect(settings.musicTracks).toEqual(['le-croissant', 'streetlight-serenade']);
-    expect(settings.musicMode).toBe('loop');
-    expect(settings.musicVolume).toBe(1);
+    const settings = sanitizeSettings({ musicTrack: 'alternate-title', musicTracks: ['alternate-title'], tracksMet: DEFAULT_MUSIC_TRACK_IDS, seasons: [], musicMode: 'shuffle', musicVolume: 4 });
+    expect(settings).toMatchObject({ musicTrack: 'alternate-title', musicTracks: ['alternate-title'], musicMode: 'shuffle', musicVolume: 1 });
   });
 
   it('moves an unchecked current track to a checked one', () => {
-    const settings = sanitizeSettings({
-      musicTrack: 'rendezvous',
-      musicTracks: ['le-croissant', 'streetlight-serenade'],
-      tracksMet: DEFAULT_MUSIC_TRACK_IDS,
-      seasons: [],
-      musicMode: 'unknown',
-    });
-    expect(settings.musicTrack).toBe('le-croissant');
-    expect(settings.musicTracks).toEqual(['le-croissant', 'streetlight-serenade']);
-    expect(settings.musicMode).toBe('shuffle');
+    const settings = sanitizeSettings({ musicTrack: 'main-title', musicTracks: ['alternate-title'], tracksMet: DEFAULT_MUSIC_TRACK_IDS, seasons: [], musicMode: 'unknown' });
+    expect(settings).toMatchObject({ musicTrack: 'alternate-title', musicTracks: ['alternate-title'], musicMode: 'loop' });
   });
 
   it('checks a song that is new to the player once, and then leaves it as they want it', () => {
-    const three = ['in-your-arms', 'with-regards', 'crossing-the-divide'];
+    const met = DEFAULT_MUSIC_TRACK_IDS.filter((id) => id !== 'alternate-title');
+    const first = sanitizeSettings({ musicTracks: ['main-title'], tracksMet: met });
+    expect(first.musicTracks).toEqual(['main-title', 'alternate-title']);
+    expect(sanitizeSettings({ ...first, musicTracks: ['main-title'] }).musicTracks).toEqual(['main-title']);
     // Saved before settings said which tracks a player has met.
-    const first = sanitizeSettings({ musicTracks: ['le-croissant', 'galway'] });
-    expect(first.musicTracks).toEqual(expect.arrayContaining(['le-croissant', 'galway', ...three]));
-    expect(first.musicTracks).not.toContain('rendezvous');
-    const unchecked = sanitizeSettings({ ...first, musicTracks: ['le-croissant', 'galway', 'la-pompe-du-trompe', 'cortosis'] });
-    expect(three.some((id) => unchecked.musicTracks.includes(id))).toBe(false);
-    // Any track added later on comes the same way.
-    const later = sanitizeSettings({ ...unchecked, tracksMet: DEFAULT_MUSIC_TRACK_IDS.filter((id) => id !== 'space-jazz') });
-    expect(later.musicTracks).toContain('space-jazz');
+    expect(sanitizeSettings({ musicTracks: ['main-title'] }).musicTracks).toEqual(DEFAULT_MUSIC_TRACK_IDS);
   });
 
   it('repairs empty or unknown track lists', () => {
@@ -286,17 +261,6 @@ describe('music settings', () => {
     expect(settings.musicTracks).toEqual(MUSIC_TRACKS.map((track) => track.id));
   });
 
-  it('restores regular tracks when holiday music is off and none is checked', () => {
-    const settings = sanitizeSettings({
-      seasons: [],
-      musicTracks: [...HOLIDAY_TRACK_IDS],
-      musicTrack: HOLIDAY_TRACK_IDS[0],
-    });
-    expect(settings.musicTracks).toEqual(
-      expect.arrayContaining([...HOLIDAY_TRACK_IDS, ...EVERYDAY_TRACK_IDS]),
-    );
-    expect(EVERYDAY_TRACK_IDS).toContain(settings.musicTrack);
-  });
 
 });
 

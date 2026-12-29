@@ -38,13 +38,12 @@ test('a device that cannot play Opus gets the AAC music, and the choice can be c
   await expect(audio).toHaveAttribute('src', track.mp3Url);
   await format.selectOption('opus');
   await expect(audio).toHaveAttribute('src', track.file);
-  for (const branch of ['music-aac', 'music-mp3', 'music-mp3-seasons']) await expect(page.locator(`a[href$="/${branch}.zip"]`)).toBeVisible();
 });
 
 test('a device that can play neither Opus nor AAC gets the MP3 music', async ({ page }) => {
   await openOn(page, 'mp4');
   await expect(page.locator('#music-format')).toHaveValue('mp3');
-  await expect(page.locator('#music-audio')).toHaveAttribute('src', /music-mp3(-seasons)?\/music\/.+\.mp3$/);
+  await expect(page.locator('#music-audio')).toHaveAttribute('src', /music-mp3-seasons\/music\/.+\.mp3$/);
 });
 
 test('the chosen format is kept', async ({ page }) => {

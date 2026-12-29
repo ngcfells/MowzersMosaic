@@ -65,7 +65,7 @@ describe('service worker install', () => {
     expect(paths).toContain('/index.html');
     expect(paths).toContain('/LICENSE.txt');
     expect(paths).toContain('/NOTICE.txt');
-    expect(paths).toContain('/music/CC-BY-4.0.txt');
+    expect(paths).toContain('/music/CREDITS.txt');
   });
 
   test('does not download the music at install', async () => {
@@ -132,7 +132,9 @@ function workerHarness(initial?: Map<string, Response>) {
         return [...entries.keys()].map((entry) => new Request(`${ORIGIN}${entry}`));
       },
       async delete(request: string | Request) {
-        return entries.delete(path(request));
+        // As in a browser, the same path with another ?v= is another entry.
+        const { pathname, search } = new URL(typeof request === 'string' ? request : request.url, ORIGIN);
+        return entries.delete(pathname + search);
       },
     };
   };
@@ -273,7 +275,8 @@ describe('service worker updates', () => {
         ['/assets/puzzle.worker-OLD.js', new Response('old worker')],
         ['/music/shane-ivers-rendezvous.m4a', new Response('old track')],
         ['/music/shane-ivers-rendezvous-opus.m4a', new Response('track of another loudness')],
-        ['/music/shane-ivers-rendezvous-opus.m4a?v=2', new Response('track')],
+        ['/music/shane-ivers-rendezvous-opus.m4a?v=2', new Response('track the game no longer has')],
+        ['/music/mowzers-mosaic-main-title-opus.m4a?v=3', new Response('track')],
       ]),
     );
     harness.setFreshHtml('<script src="./assets/index-new.js"></script>');
@@ -288,7 +291,8 @@ describe('service worker updates', () => {
     expect(entries.has('/assets/index-new.js')).toBe(true);
     expect(entries.has('/assets/index-old.js')).toBe(false);
     expect(entries.has('/assets/puzzle.worker-OLD.js')).toBe(false);
-    expect(entries.has('/music/shane-ivers-rendezvous-opus.m4a?v=2')).toBe(true);
+    expect(entries.has('/music/mowzers-mosaic-main-title-opus.m4a?v=3')).toBe(true);
+    expect(entries.has('/music/shane-ivers-rendezvous-opus.m4a?v=2')).toBe(false);
     expect(entries.has('/music/shane-ivers-rendezvous-opus.m4a')).toBe(false);
     expect(entries.has('/music/shane-ivers-rendezvous.m4a')).toBe(false);
     expect(entries.has('/index.html')).toBe(true);

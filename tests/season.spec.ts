@@ -121,7 +121,6 @@ test('without its piece the game plays on, and a saved picture of the season sti
   await expect(page.locator('#level-tag')).toHaveText('Nature · 1', { timeout: 20_000 });
 });
 
-// Those with no music of their own are not last: a track of the last one is on at first.
 const HOLIDAYS = [
   ['boxing-day', 'Boxing Day', '#f8f0e2', '.boxing-cracker, .boxing-sled'],
   ['tres-reyes', 'Día de los Tres Reyes', '#f5effb', '.tres-camel, .tres-star'],
@@ -149,11 +148,6 @@ for (const [kept, name, color, actor] of HOLIDAYS) {
     await page.locator('#music-toggle').check();
     await page.locator('#season-winter-2026-toggle').click();
     await page.locator('#standard-too-toggle').uncheck();
-    // A track of the holiday about to go is on.
-    const own = (id: string) => MUSIC_TRACKS.filter((track) => track.holiday === id || track.also === id);
-    const [last] = own(others.at(-1)!);
-    await page.locator('#music-track').selectOption(last!.id);
-    await expect(page.locator('#music-audio')).toHaveAttribute('src', last!.file);
     // In one trip, a click for each; the last box of the test is unchecked by hand.
     await page.evaluate(async (ids) => {
       for (const id of ids) {
@@ -162,12 +156,11 @@ for (const [kept, name, color, actor] of HOLIDAYS) {
       }
     }, others);
     for (const id of others) await expect(page.locator(`#holiday-${id}-toggle`)).not.toBeChecked();
-    // The music moves on at once, and only this holiday's is offered; with none of its own, the standard tracks are.
-    const none = own(kept).length === 0;
-    if (none) await expect.poll(async () => MUSIC_TRACKS.filter(({ holiday }) => !holiday).map(({ file }) => file).includes((await page.locator('#music-audio').getAttribute('src')) ?? '')).toBe(true);
-    else await expect.poll(async () => own(kept).map(({ file }) => file).includes((await page.locator('#music-audio').getAttribute('src')) ?? '')).toBe(true);
-    if (!none) expect(await page.locator('#music-track option').evaluateAll((list) => list.map((each) => (each as HTMLOptionElement).value))).toEqual(own(kept).map(({ id }) => id));
-    if (!none) await expect(page.locator('.music-choice:visible')).toHaveCount(own(kept).length);
+    // Only this holiday's music is offered; with none of its own, the standard tracks are.
+    const own = MUSIC_TRACKS.filter((track) => track.holiday === kept || track.also === kept);
+    const offered = (own.length > 0 ? own : MUSIC_TRACKS.filter(({ holiday }) => !holiday)).map(({ id }) => id);
+    await expect.poll(() => page.locator('#music-track option').evaluateAll((list) => list.map((each) => (each as HTMLOptionElement).value))).toEqual(offered);
+    expect(offered).toContain(await page.locator('#music-track').inputValue());
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--page').trim())).toBe(color);
     await expect(page.locator('#holiday-theme-note')).toContainText(`${name} colors are on`);
     await page.getByRole('button', { name: 'Done' }).click();
@@ -262,8 +255,6 @@ test('every season has its switch from the start, and one never on before plays 
   await expect(page.locator('#win-effect option[value="season"]')).toContainText('Spring');
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--page').trim())).toBe('#fcebee');
   await page.locator('#standard-too-toggle').uncheck();
-  await expect(page.locator('#music-choice-there-is-romance')).toBeVisible();
-  await expect(page.locator('#music-choice-le-croissant')).toBeHidden();
   await page.getByRole('button', { name: 'Done' }).click();
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
@@ -352,7 +343,7 @@ test('the holidays of no season have a row of their own, last in the list, and l
   await expect(page.locator('#holiday-theme-note')).toContainText('Ramadan and Eid colors are on');
   await page.locator('#standard-too-toggle').uncheck();
   await expect(page.locator('#season-ramadan-music')).toBeHidden();
-  await expect(page.locator('#music-choice-le-croissant')).toBeVisible();
+  await expect(page.locator('#music-choice-main-title')).toBeVisible();
   await page.getByRole('button', { name: 'Done' }).click();
   await page.locator('#new-puzzle-button').click();
   await expect(page.locator('#paw-shuffle-layer').locator('.lantern, .adha-star, .adha-neighbors, .penjor, .procession, .black-cat, .horseshoe, .pole-bearer, .warm-up, .birthday-gift, .cake-parade').first()).toBeAttached({ timeout: 20_000 });

@@ -3,6 +3,7 @@ import { clamp } from '../math';
 import { plural } from '../game/text';
 import { boardTitle, difficultyTitle } from '../game/board-title';
 import {
+  DEFAULT_MUSIC_TRACK_ID,
   MUSIC_TRACKS,
   canPlayTrack,
   findMusicTrack,
@@ -10,8 +11,10 @@ import {
   holidayTrackIds,
   isHolidayTrack,
   musicQueue,
+  nextTrack,
   normalizeMusicFormat,
   pickRandomTrack,
+  type MusicTrack,
 } from '../audio/music';
 import { MusicPlayer, type MusicPlayerState } from '../audio/music-player';
 import { oneOf } from '../game/guards';
@@ -1058,7 +1061,6 @@ export class MosaicApp {
     this.musicPlayer = new MusicPlayer(this.musicAudio, (state) =>
       this.onMusicStateChange(state),
     );
-    this.audio.onTune = (playing) => this.musicPlayer.setWaiting(playing);
     this.audio.setSfxEnabled(this.settings.sound);
     this.audio.setSfxVolume(this.settings.soundVolume);
 
@@ -1097,7 +1099,7 @@ export class MosaicApp {
         // No music while it is open (owner, 2026-12-27), and it goes on afterwards if the player has it on. But music turned on
         // on the first page plays on (owner, 2026-12-28).
         this.setNoSeasonsYet(this.fromFirstPage);
-        this.musicPlayer.setWaiting(!this.fromFirstPage, 'tutorial');
+        this.musicPlayer.setWaiting(!this.fromFirstPage);
         this.openDialog(dialog, '#tutorial-title');
         allowOnlyCat(BROWN_TABBY);
       },
@@ -1110,7 +1112,7 @@ export class MosaicApp {
         // Back at the first page: the tutorial is still to come.
         if (this.firstDialog.open) return;
         this.setNoSeasonsYet(false);
-        this.musicPlayer.setWaiting(false, 'tutorial');
+        this.musicPlayer.setWaiting(false);
         markWelcomeSeen();
       },
       cat: () => FIRST_CAT,
@@ -1354,8 +1356,8 @@ export class MosaicApp {
   private maybeShowWelcome(): void {
     if (!this.firstRunCandidate || hasSeenWelcome()) return;
     this.setNoSeasonsYet(true);
-    // The first music that a new player hears (owner, 2026-12-28).
-    if (!hasBegunWelcome()) this.musicPlayer.setTrack('streetlight-serenade', false);
+    // The first music that a new player hears is the title music (owner, 2026-12-29).
+    if (!hasBegunWelcome()) this.musicPlayer.setTrack(DEFAULT_MUSIC_TRACK_ID, false);
     markWelcomeBegun();
     this.openDialog(this.firstDialog, '#first-title');
   }
@@ -1850,7 +1852,7 @@ export class MosaicApp {
     this.musicTrackChoices.addEventListener('change', (event) =>
       this.onMusicChoiceChange(event),
     );
-    this.musicRandomButton.addEventListener('click', () => this.playRandomMusic());
+    this.musicRandomButton.addEventListener('click', () => this.playMusic(this.randomTrack()));
     this.musicFormatSelect.addEventListener('change', () => {
       const format = normalizeMusicFormat(this.musicFormatSelect.value);
       this.settings.musicFormat = format;
@@ -2424,7 +2426,7 @@ export class MosaicApp {
       timer = window.setTimeout(() => {
         held = true;
         navigator.vibrate?.(12);
-        this.playRandomMusic();
+        this.playNextMusic();
       }, BUTTON_HOLD_MS);
     });
     for (const name of ['pointerup', 'pointercancel', 'pointerleave'] as const) button.addEventListener(name, letGo);
@@ -2440,8 +2442,16 @@ export class MosaicApp {
     });
   }
 
-  private playRandomMusic(): void {
-    const track = pickRandomTrack(this.queuedTracks(), this.settings.musicTrack);
+  /** The next song: the one after this in the list while a track loops, any other while they play at random. */
+  private playNextMusic(): void {
+    this.playMusic(this.playing.musicMode === 'loop' ? nextTrack(this.queuedTracks(), this.settings.musicTrack) : this.randomTrack());
+  }
+
+  private randomTrack(): MusicTrack | null {
+    return pickRandomTrack(this.queuedTracks(), this.settings.musicTrack);
+  }
+
+  private playMusic(track: MusicTrack | null): void {
     if (!track) {
       this.announce('Keep at least one track checked.');
       return;

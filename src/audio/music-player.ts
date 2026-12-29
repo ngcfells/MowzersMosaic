@@ -34,7 +34,7 @@ export class MusicPlayer {
   private enabled = false;
   private unlocked = false;
   private hidden = false;
-  private readonly waitingFor = new Set<string>();
+  private waiting = false;
   private blocked = false;
   private error = false;
   private volume = 0.26;
@@ -82,19 +82,12 @@ export class MusicPlayer {
     };
   }
 
-  /**
-   * Stands still while a band in an animation plays its own tune, or while the tutorial is open, and goes on from there when neither does.
-   * (An iPhone has no volume to turn down.)
-   */
-  setWaiting(waiting: boolean, reason: 'tune' | 'tutorial' = 'tune'): void {
-    if (this.waitingFor.has(reason) === waiting) return;
-    if (waiting) {
-      this.waitingFor.add(reason);
-      this.audio.pause();
-      return;
-    }
-    this.waitingFor.delete(reason);
-    if (this.enabled) this.maybePlay();
+  /** Stands still while the tutorial is open, and goes on from there. (An iPhone has no volume to turn down.) */
+  setWaiting(waiting: boolean): void {
+    if (this.waiting === waiting) return;
+    this.waiting = waiting;
+    if (waiting) this.audio.pause();
+    else if (this.enabled) this.maybePlay();
   }
 
   isUnlocked(): boolean {
@@ -202,7 +195,7 @@ export class MusicPlayer {
   }
 
   private maybePlay(): void {
-    if (!this.enabled || this.hidden || this.waitingFor.size > 0) {
+    if (!this.enabled || this.hidden || this.waiting) {
       this.emit();
       return;
     }

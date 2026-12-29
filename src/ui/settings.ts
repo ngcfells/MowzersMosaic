@@ -494,7 +494,7 @@ const FIRST_DIFFICULTY: DifficultyId = 'medium';
  * How the game opens the first time (owner, 2026-12-24): with the timer and the Check button on, music off (owner, 2026-12-27), and the
  * season of the day beside the standard music and animations. Who has played before keeps what was saved: `sanitizeSettings`.
  */
-export function defaultSettings(random: () => number = Math.random): Settings {
+export function defaultSettings(): Settings {
   const seasons = sanitizeSeasons(undefined);
   return {
     headerCollapsed: false,
@@ -513,9 +513,7 @@ export function defaultSettings(random: () => number = Math.random): Settings {
     shuffleEffect: 'random',
     highScores: true,
     music: false,
-    musicTrack:
-      pickRandomTrack(holidayTrackIds(activeHolidays(seasons)), undefined, random)?.id ??
-      DEFAULT_MUSIC_TRACK_ID,
+    musicTrack: DEFAULT_MUSIC_TRACK_ID,
     musicTracks: [...DEFAULT_MUSIC_TRACK_IDS],
     tracksMet: [...DEFAULT_MUSIC_TRACK_IDS],
     seasons,
@@ -597,8 +595,8 @@ export function sanitizeSettings(input: unknown): Settings {
   const randomAll = raw.randomAll === true;
   const playableTracks = randomAll ? MUSIC_TRACKS.map(({ id }) => id) : musicQueue(musicTracks, holidays, standardToo);
   const musicTrack = normalizeMusicTrackId(
-    // A first start with a season on opens with one of its tracks.
-    raw.musicTrack ?? pickRandomTrack(own.length > 0 ? own : playableTracks)?.id,
+    // Nothing chosen yet: the title music, or a track of the season where only those play.
+    raw.musicTrack ?? (playableTracks.includes(DEFAULT_MUSIC_TRACK_ID) ? DEFAULT_MUSIC_TRACK_ID : pickRandomTrack(playableTracks)?.id),
     playableTracks,
   );
 

@@ -86,9 +86,7 @@ describe('Random everything!', () => {
     expect(mine).toEqual(before);
   });
 
-  it('keeps the track that plays over a restart, of whichever holiday it is', () => {
-    const track = MUSIC_TRACKS.find(({ holiday }) => holiday === 'halloween')!.id;
-    expect(sanitizeSettings({ seasons: [], randomAll: true, musicTrack: track }).musicTrack).toBe(track);
-    expect(sanitizeSettings({ seasons: [], musicTrack: track }).musicTrack).not.toBe(track);
+  it('keeps the track that plays over a restart', () => {
+    expect(sanitizeSettings({ seasons: [], randomAll: true, musicTrack: 'alternate-title' }).musicTrack).toBe('alternate-title');
   });
 });

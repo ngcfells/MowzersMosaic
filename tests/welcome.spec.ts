@@ -203,18 +203,19 @@ test('music turned on on the first page plays on in the tutorial, but not when H
   await page.locator('#first-music-button').click();
   await expect.poll(paused, { timeout: 15_000 }).toBe(false);
   await standard();
-  expect(await track()).toBe('streetlight-serenade');
+  expect(await track()).toBe('main-title');
+  await expect(page.locator('#music-audio')).toHaveJSProperty('loop', true);
   // Press and hold goes to the next song, and the music stays on; the press that ends it does not turn it off.
   await expect(page.locator('#first-music-hold')).toHaveText('(press and hold for next song)');
   await page.locator('#first-music-button').click({ delay: 900 });
-  await expect.poll(track).not.toBe('streetlight-serenade');
+  await expect.poll(track).toBe('alternate-title');
   await expect(page.locator('#first-music-button')).toHaveAttribute('aria-pressed', 'true');
   await standard();
   await expect.poll(paused, { timeout: 15_000 }).toBe(false);
   // One track follows another, and still none of a season.
   for (let next = 0; next < 6; next += 1) {
     const before = await track();
-    await page.locator('#music-audio').evaluate((audio) => audio.dispatchEvent(new Event('ended')));
+    await page.locator('#first-music-button').click({ delay: 900 });
     await expect.poll(track).not.toBe(before);
     await standard();
   }

@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { canPlayTrack, holidayTrackIds, musicQueue, DEFAULT_MUSIC_TRACK_IDS } from '../src/audio/music';
 import { mulberry32 } from '../src/game/random';
 import { EGGS_MS, EGG_ASPECT, MOST_TILES, eggSvg, planEggs } from '../src/seasons/spring-2027/eggs';
 import { EARS_OVER, HATCH_MS, planHatching, planParade } from '../src/seasons/spring-2027/easter-wins';
@@ -104,15 +103,5 @@ describe('the wins of Easter', () => {
       expect(chicks).toHaveLength(3);
       for (const flower of flowers) expect(floor - flower.height, label).toBeGreaterThanOrEqual(48);
     }
-  });
-});
-
-describe('The Cutest Bunny', () => {
-  it('is a standard track that plays for Easter too', () => {
-    expect(holidayTrackIds(['easter'])).toEqual(['the-cutest-bunny']);
-    expect(musicQueue(DEFAULT_MUSIC_TRACK_IDS, ['easter'], false)).toEqual(['the-cutest-bunny']);
-    expect(canPlayTrack('le-croissant', ['easter'], false)).toBe(false);
-    expect(canPlayTrack('the-cutest-bunny', ['valentine'], false)).toBe(false);
-    expect(canPlayTrack('the-cutest-bunny', [], false)).toBe(true);
   });
 });

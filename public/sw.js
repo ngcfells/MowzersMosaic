@@ -44,8 +44,6 @@ const SHELL = [
   'sounds/kitten-mew-1.mp3',
   'sounds/kitten-mew-2.mp3',
   'sounds/cat-chitter.mp3',
-  'sounds/marching-band.mp3',
-  'sounds/fife-and-drum.mp3',
   'sprites/grumpy-crab.webp',
   'sprites/pearl-crab.webp',
   'sprites/snail-cat.webp',
@@ -255,7 +253,6 @@ const DOCS = [
   'LICENSE.txt',
   'NOTICE.txt',
   'THIRD_PARTY_NOTICES.txt',
-  'music/CC-BY-4.0.txt',
   'music/CREDITS.txt',
   'sounds/CC0-1.0.txt',
   'sounds/CREDITS.txt',
@@ -500,8 +497,9 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// A new number when the tracks themselves change, or a device keeps what it has saved. 2: all of them equally loud.
-const MUSIC_VERSION = '?v=2';
+// A new number when the tracks themselves change, or a device keeps what it has saved. 2: all of them equally loud. 3: only music made
+// for the game; what a device has saved of the tracks before goes.
+const MUSIC_VERSION = '?v=3';
 const musicDownloads = new Map();
 
 function musicCacheKey(url) {
