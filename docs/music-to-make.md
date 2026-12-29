@@ -102,7 +102,7 @@ The code that played them (`tuneCue`, `TUNE_BEATS`, `playTune`, `onTune`) came w
 | Status | What | Where |
 | --- | --- | --- |
 | approved | Fireside Nap, Window Seat (Winter), Lazy Afternoon (Summer), Quiet Paws on low piano (standard) | `public/music/` (owner, 2026-12-29) |
-| approved | Fairies Waking Up, Spring Morning, Morning Dew, Forest Path | `public/music/`, for Spring (owner, 2026-12-29) |
+| approved | Fairies Waking Up, Spring Morning, Morning Dew, Forest Path, Snailcat Garden | `public/music/`, for Spring (owner, 2026-12-29) |
 | approved | Tropical Beach, Exploring the Ocean, Italian Sunset, Summer Bells | `public/music/`, for Summer (owner, 2026-12-29) |
 | approved | Sweeping the Path, Autumn Night, A Hint of Spooky, Leaves Falling | `public/music/`, for Fall (owner, 2026-12-29) |
 | approved | Snowfall by the Fire, Warm Living Room, Country Winter, Holiday Shopping | `public/music/`, for Winter (owner, 2026-12-29) |

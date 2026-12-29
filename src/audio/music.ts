@@ -65,6 +65,7 @@ export const MUSIC_TRACKS: MusicTrack[] = [
   ours('spring-morning', 'Spring Morning', 'Harp and alto flute', '2:13', 'spring-2027'),
   ours('morning-dew', 'Morning Dew', 'Guitar and clarinet', '2:09', 'spring-2027'),
   ours('forest-path', 'Forest Path', 'Guitar and clarinet', '2:21', 'spring-2027'),
+  ours('snailcat-garden', 'Snailcat Garden', 'Harp and alto flute', '2:24', 'spring-2027'),
   ours('summer-title', 'Mowzer’s Mosaic Summer', 'Saxophone and ukulele', '2:13', 'summer'),
   ours('summer-alternate-title', 'Mowzer’s Mosaic Summer 2', 'Flugelhorn and jazz guitar', '2:13', 'summer'),
   ours('lazy-afternoon', 'Lazy Afternoon', 'Guitar and clarinet', '2:13', 'summer'),

@@ -78,7 +78,7 @@ describe('music catalog', () => {
     const of = (id: string) => MUSIC_TRACKS.filter((track) => seasonOfTrack(track) === id).map((track) => track.id);
     expect(Object.fromEntries(SEASONS.map(({ id }) => [id, of(id)]))).toEqual({
       'winter-2026': ['winter-title', 'winter-alternate-title', 'fireside-nap', 'window-seat', 'snowfall-by-the-fire', 'warm-living-room', 'country-winter', 'holiday-shopping'],
-      'spring-2027': ['spring-title', 'spring-alternate-title', 'fairies-waking-up', 'spring-morning', 'morning-dew', 'forest-path'],
+      'spring-2027': ['spring-title', 'spring-alternate-title', 'fairies-waking-up', 'spring-morning', 'morning-dew', 'forest-path', 'snailcat-garden'],
       summer: ['summer-title', 'summer-alternate-title', 'lazy-afternoon', 'tropical-beach', 'exploring-the-ocean', 'italian-sunset', 'summer-bells'],
       fall: ['fall-title', 'fall-alternate-title', 'sweeping-the-path', 'autumn-night', 'a-hint-of-spooky', 'leaves-falling'],
       ramadan: [],

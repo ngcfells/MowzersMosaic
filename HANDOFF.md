@@ -42,6 +42,9 @@ Done on 2026-12-29 (owner):
   set, truly all bells, sounded electronic (2, 2, 2), and the owner dropped the idea on 2026-12-29: no more bell versions, and no training for them.
 - **Four more tracks** (owner, 2026-12-29): Fireside Nap and Window Seat belong to Winter, Lazy Afternoon to Summer, and Quiet Paws is a standard track, on low piano only.
   Its other three versions are pulled from the game. **Music never goes to the app before the owner has had a preview listen** (rule in `AGENTS.md`).
+- **Snailcat Garden** (owner, 2026-12-29: 5 of 5) is in Spring: harp and alto flute, from the ice castle takes. For Winter an ice castle track with French horn is approved (N17a) and gets a few soft wind chime sweeps first.
+- **Every new track is compared with known tunes** before it goes in (owner, 2026-12-29): `compare_ours.py` in the music lab, against 86,000 popular, folk and classical pieces on this machine. All tracks so far share only common scales and
+  broken chords with them, no more than the same tunes played backward do. It lowers the risk; it is no legal clearance, and a song that is not in the collections is not found.
 - **Nine more ideas of the owner** are in the music lab (`ideas.json`): fairies in a spring garden, dew, beach with a hint of calypso, slow tango, falling leaves, a party with a hint of spooky, ice crystals,
   snow by the fire, a family gathering. They go in after the owner has heard them.
 - **Every track made with Flash gets its score written too** (owner, 2026-12-29), kept beside the recording to refer to later; how is in the README of the music lab.
