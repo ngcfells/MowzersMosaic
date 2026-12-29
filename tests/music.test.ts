@@ -5,6 +5,7 @@ import {
   MUSIC_TRACKS,
   EVERYDAY_TRACK_IDS,
   holidayTrackIds,
+  seasonOfTrack,
   canPlayTrack,
   musicQueue,
   nextTrack,
@@ -56,7 +57,7 @@ describe('music catalog', () => {
   it('queues a holiday’s tracks only while it is checked', () => withStandIn(() => {
     const checked = ['main-title', 'stand-in'];
     // A holiday on: its music only, or the standard tracks too.
-    expect(holidayTrackIds(['christmas'])).toEqual(['stand-in']);
+    expect(holidayTrackIds(['christmas'])).toEqual(['winter-alternate-title', 'stand-in']);
     expect(musicQueue(checked, ['christmas'], false)).toEqual(['stand-in']);
     expect(musicQueue(checked, ['christmas'], true)).toEqual(checked);
     // None on: never a holiday track, whatever the other box says.
@@ -64,12 +65,31 @@ describe('music catalog', () => {
     expect(musicQueue(checked, [], true)).toEqual(['main-title']);
     // Nothing checked that may play: every track that may.
     expect(musicQueue(['stand-in'], [], false)).toEqual(EVERYDAY_TRACK_IDS);
-    expect(musicQueue(['main-title'], ['christmas'], false)).toEqual(['stand-in']);
+    expect(musicQueue(['main-title'], ['christmas'], false)).toEqual(['winter-alternate-title', 'stand-in']);
     // Another holiday, without a track of its own, leaves the standard music to play.
     expect(musicQueue(checked, ['ramadan'], false)).toEqual(['main-title']);
     expect(canPlayTrack('main-title', ['ramadan'], false)).toBe(true);
     expect(canPlayTrack('main-title', ['ramadan', 'christmas'], false)).toBe(false);
   }));
+
+  it('has title music for each season, which plays while any of its holidays is checked', () => {
+    const of = (id: string) => MUSIC_TRACKS.filter((track) => seasonOfTrack(track) === id).map((track) => track.id);
+    expect(Object.fromEntries(SEASONS.map(({ id }) => [id, of(id)]))).toEqual({
+      'winter-2026': ['winter-alternate-title'],
+      'spring-2027': ['spring-title', 'spring-alternate-title'],
+      summer: ['summer-title', 'summer-alternate-title'],
+      fall: ['fall-title'],
+      ramadan: [],
+    });
+    const all = MUSIC_TRACKS.map(({ id }) => id);
+    for (const season of SEASONS) {
+      for (const { id } of season.holidays) {
+        expect(musicQueue(all, [id], false), id).toEqual(of(season.id).length ? of(season.id) : EVERYDAY_TRACK_IDS);
+        expect(musicQueue(all, [id], true), id).toEqual([...EVERYDAY_TRACK_IDS, ...of(season.id)]);
+      }
+    }
+    expect(musicQueue(all, [], true)).toEqual(EVERYDAY_TRACK_IDS);
+  });
 
   it('never queues the track of a holiday that is not checked', () => withStandIn(() => {
     for (const track of MUSIC_TRACKS.filter((each) => each.holiday)) {

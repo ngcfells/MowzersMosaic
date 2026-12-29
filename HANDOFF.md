@@ -26,6 +26,9 @@ Done on 2026-12-29 (owner):
   tracks of a holiday (`holiday`, `also`, `canPlayTrack`) stay for them. What older notes below say about tracks by Shane Ivers, Kevin MacLeod and Patrick de Arteaga is history; never
   touch their branches, older copies of the game play from them. A new track goes in only after the owner has heard it. Next come both titles for Spring, Summer,
   Fall and Winter with instruments of the season; the owner sees the list of instruments before anything is made. A version a fourth lower exists and is **not to ship** for now.
+- **The seasons have title music** (owner's marks, 2026-12-29: 4 or 5 of 5 goes in): Spring both, Summer both, Fall Title, Winter Alternate Title. `season` on a track in `music.ts`: it plays
+  while any holiday of that season is checked, as Spring has no holiday of its own name. The first Winter Title and Fall Alternate Title had 2 ("swap the felt piano", "too electronic") and are redone in
+  the music lab (`gen_seasons_2.ps1`); the French horn stays, the felt piano goes. They go in after the owner has heard them.
 - **Every track made with Flash gets its score written too** (owner, 2026-12-29), kept beside the recording to refer to later; how is in the README of the music lab.
 - **A file that loops starts and ends in a quiet moment just before a note**, for a browser leaves 10 to 50 ms of silence between two rounds.
 - **Tabby is what a new player starts with**, and the palettes stand in the order the owner numbered (`THEME_PRESETS`, the one list for the first page and Settings). The game icon has the colors of Tabby.

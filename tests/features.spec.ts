@@ -3001,7 +3001,7 @@ test('the holiday theme adds colors and animations together', async ({
   await toggle.click();
   await expect(toggle).toBeChecked();
   // Beside the everyday music and animations, until the box for those is cleared.
-  const ofWinter = MUSIC_TRACKS.filter(({ holiday }) => WINTER.some(({ id }) => id === holiday)).length;
+  const ofWinter = holidayTrackIds(WINTER.map(({ id }) => id)).length;
   await expect(tracks).toHaveCount(EVERYDAY_TRACK_IDS.length + ofWinter);
   await expect(page.locator('#win-effect')).toBeEnabled();
   const standardToo = page.locator('#standard-too-toggle');

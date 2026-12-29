@@ -581,11 +581,11 @@ export function sanitizeSettings(input: unknown): Settings {
   const safeTheme = themeIsAccessible(proposedTheme) ? proposedTheme : { ...DEFAULT_THEME };
   const seasons = sanitizeSeasons(raw.seasons);
   const holidays = activeHolidays(seasons);
-  // A holiday's tracks are in the one list; what is checked in the season filters them in or out. Each side that may
-  // play needs a track, or there is nothing to hear.
+  // A holiday's tracks are in the one list; what is checked in the season filters them in or out. Where only the season's
+  // may play one of them is needed, or there is nothing to hear; beside the standard ones they stay as the player left them.
   let musicTracks = normalizeMusicTrackIds([...normalizeMusicTrackIds(raw.musicTracks), ...newcomerTrackIds(raw.tracksMet)]);
   const own = holidayTrackIds(holidays);
-  if (own.length > 0 && !musicTracks.some((id) => own.includes(id))) {
+  if (raw.standardToo === false && own.length > 0 && !musicTracks.some((id) => own.includes(id))) {
     musicTracks = normalizeMusicTrackIds([...musicTracks, ...own]);
   }
   if (holidays.length === 0 && musicTracks.every(isHolidayTrack)) {

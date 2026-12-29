@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './fixtures';
-import { MUSIC_TRACKS } from '../src/audio/music';
+import { EVERYDAY_TRACK_IDS, holidayTrackIds } from '../src/audio/music';
 import { TOUR } from '../src/ui/animation-tour';
 import { SEASONS, seasonOfPack, type SeasonId } from '../src/seasons';
 import { choosePack, clickSolution, openAllSettingsSections, pinShuffle, pinWin } from './helpers';
@@ -156,9 +156,9 @@ for (const [kept, name, color, actor] of HOLIDAYS) {
       }
     }, others);
     for (const id of others) await expect(page.locator(`#holiday-${id}-toggle`)).not.toBeChecked();
-    // Only this holiday's music is offered; with none of its own, the standard tracks are.
-    const own = MUSIC_TRACKS.filter((track) => track.holiday === kept || track.also === kept);
-    const offered = (own.length > 0 ? own : MUSIC_TRACKS.filter(({ holiday }) => !holiday)).map(({ id }) => id);
+    // Only this holiday's music and the title music of its season are offered; with neither, the standard tracks are.
+    const own = holidayTrackIds([kept]);
+    const offered = own.length > 0 ? own : EVERYDAY_TRACK_IDS;
     await expect.poll(() => page.locator('#music-track option').evaluateAll((list) => list.map((each) => (each as HTMLOptionElement).value))).toEqual(offered);
     expect(offered).toContain(await page.locator('#music-track').inputValue());
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--page').trim())).toBe(color);

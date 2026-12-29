@@ -14,7 +14,8 @@ is not affiliated with them. Nothing here comes from their works.
 
 ## Music
 
-Main Title and Alternate Title are no third-party works: they were made for Mowzer’s Mosaic with ACE Music V1 Flash, an AI music model, and
+Main Title and Alternate Title, and the same music for the seasons (Spring Title, Spring Alternate Title, Summer Title, Summer Alternate Title, Fall Title and Winter Alternate Title),
+are no third-party works: they were made for Mowzer’s Mosaic with ACE Music V1 Flash, an AI music model, and
 have the CC BY-SA 4.0 license of the game.
 
 ## Sound effects

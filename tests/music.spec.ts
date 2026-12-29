@@ -1,6 +1,6 @@
 import { expect, test, type Page } from './fixtures';
 import { clickMenuItem, openSettingsSection } from './helpers';
-import { MUSIC_TRACKS } from '../src/audio/music';
+import { EVERYDAY_TRACK_IDS, MUSIC_TRACKS } from '../src/audio/music';
 
 async function openMusicSettings(page: Page): Promise<void> {
   await page.goto('/');
@@ -66,8 +66,8 @@ test('the header music button turns music on and off and shows a slash when off'
 
 test('music settings show every track, save choices and protect the last track', async ({ page }) => {
   await openMusicSettings(page);
-  await expect(page.locator('.music-choice:visible')).toHaveCount(MUSIC_TRACKS.length);
-  await expect(page.locator('#music-track option')).toHaveCount(MUSIC_TRACKS.length);
+  await expect(page.locator('.music-choice:visible')).toHaveCount(EVERYDAY_TRACK_IDS.length);
+  await expect(page.locator('#music-track option')).toHaveCount(EVERYDAY_TRACK_IDS.length);
   await expect(page.locator('#music-track')).toHaveValue('main-title');
   await expect(page.locator('#music-toggle')).not.toBeChecked();
   await expect(page.locator('#music-mode')).toHaveValue('loop');
@@ -80,7 +80,7 @@ test('music settings show every track, save choices and protect the last track',
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
   // The one that is on goes, and another takes its place; the last one stays.
-  for (const track of MUSIC_TRACKS) if (track.id !== 'alternate-title') await page.locator(`#music-choice-${track.id}`).uncheck();
+  for (const id of EVERYDAY_TRACK_IDS) if (id !== 'alternate-title') await page.locator(`#music-choice-${id}`).uncheck();
   await expect(page.locator('#music-track')).toHaveValue('alternate-title');
   await expect(page.locator('#music-track option')).toHaveCount(1);
   await page.locator('#music-choice-alternate-title').click();
@@ -128,6 +128,30 @@ test('press and hold on the music note goes to the next song, and a short press 
   await expect(button).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('a season brings its title music, which plays beside the standard tracks or alone', async ({ page }) => {
+  await openMusicSettings(page);
+  await page.locator('#music-toggle').check();
+  const audio = page.locator('#music-audio');
+  const offered = async (ids: string[]) => {
+    await expect.poll(() => page.locator('#music-track option').evaluateAll((list) => list.map((each) => (each as HTMLOptionElement).value))).toEqual(ids);
+    await expect.poll(() => audio.evaluate((element) => (element as HTMLAudioElement).paused), { timeout: 15_000 }).toBe(false);
+  };
+  const file = (id: string) => MUSIC_TRACKS.find((track) => track.id === id)!.file;
+  await offered(EVERYDAY_TRACK_IDS);
+  await expect(audio).toHaveAttribute('src', file('main-title'));
+  await expect(page.locator('#season-winter-2026-music')).toBeHidden();
+  // The season just switched on is heard at once.
+  await page.locator('#season-winter-2026-toggle').check();
+  await offered([...EVERYDAY_TRACK_IDS, 'winter-alternate-title']);
+  await expect(audio).toHaveAttribute('src', file('winter-alternate-title'));
+  await expect(page.locator('#season-winter-2026-music')).toBeVisible();
+  await page.locator('#standard-too-toggle').uncheck();
+  await offered(['winter-alternate-title']);
+  await expect(page.locator('#standard-music')).toBeHidden();
+  await page.locator('#season-winter-2026-toggle').uncheck();
+  await offered(EVERYDAY_TRACK_IDS);
+});
+
 test('a season without music of its own leaves the title music on, and it plays on through the switch', async ({ page }) => {
   await openMusicSettings(page);
   await page.locator('#music-toggle').check();
@@ -135,12 +159,12 @@ test('a season without music of its own leaves the title music on, and it plays 
   const playing = async () => {
     await expect(audio).toHaveAttribute('src', MUSIC_TRACKS[0]!.file);
     await expect.poll(() => audio.evaluate((element) => (element as HTMLAudioElement).paused), { timeout: 15_000 }).toBe(false);
-    await expect(page.locator('#music-track option')).toHaveCount(MUSIC_TRACKS.length);
+    await expect(page.locator('#music-track option')).toHaveCount(EVERYDAY_TRACK_IDS.length);
     await expect(page.locator('#standard-music')).toBeVisible();
-    await expect(page.locator('#season-winter-2026-music')).toBeHidden();
+    await expect(page.locator('#season-ramadan-music')).toBeHidden();
   };
   await playing();
-  await page.locator('#season-winter-2026-toggle').check();
+  await page.locator('#season-ramadan-toggle').check();
   await playing();
   await page.locator('#standard-too-toggle').uncheck();
   await playing();
@@ -278,7 +302,7 @@ test('credits, artists, licenses and local music files are present', async ({ pa
   await expect(page.locator('#music-credit-list li')).toHaveCount(MUSIC_TRACKS.length);
 
   for (const track of MUSIC_TRACKS) {
-    const item = page.locator('#music-credit-list li').filter({ hasText: track.title });
+    const item = page.locator('#music-credit-list li').filter({ hasText: `Music: ${track.title}, made` });
     await expect(item).toContainText(track.artist);
     await expect(item).toContainText(track.creditLine);
     await expect(item.locator(`a[href="${track.sourceUrl}"]`)).toBeVisible();

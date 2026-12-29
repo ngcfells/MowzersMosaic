@@ -207,7 +207,7 @@ describe('music settings', () => {
   it('gives who had the music from before the title music in its place (owner, 2026-12-29)', () => {
     for (const standardToo of [true, false]) {
       const saved = { seasons: WINTER, standardToo, music: true, musicMode: 'shuffle', musicTrack: 'le-croissant', musicTracks: ['le-croissant', 'galway'], tracksMet: ['le-croissant', 'galway', 'rendezvous'] } as const;
-      expect(sanitizeSettings(saved as never)).toMatchObject({ music: true, musicMode: 'shuffle', musicTrack: 'main-title', musicTracks: DEFAULT_MUSIC_TRACK_IDS });
+      expect(sanitizeSettings(saved as never)).toMatchObject({ music: true, musicMode: 'shuffle', musicTrack: standardToo ? 'main-title' : 'winter-alternate-title', musicTracks: DEFAULT_MUSIC_TRACK_IDS });
     }
   });
 
@@ -252,6 +252,10 @@ describe('music settings', () => {
     const first = sanitizeSettings({ musicTracks: ['main-title'], tracksMet: met });
     expect(first.musicTracks).toEqual(['main-title', 'alternate-title']);
     expect(sanitizeSettings({ ...first, musicTracks: ['main-title'] }).musicTracks).toEqual(['main-title']);
+    // The title music of the season is no exception, unless only the season's music may play.
+    const left = { ...first, seasons: WINTER, musicTracks: ['main-title'] };
+    expect(sanitizeSettings(left).musicTracks).toEqual(['main-title']);
+    expect(sanitizeSettings({ ...left, standardToo: false }).musicTracks).toEqual(['main-title', 'winter-alternate-title']);
     // Saved before settings said which tracks a player has met.
     expect(sanitizeSettings({ musicTracks: ['main-title'] }).musicTracks).toEqual(DEFAULT_MUSIC_TRACK_IDS);
   });

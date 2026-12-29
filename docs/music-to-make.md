@@ -1,7 +1,7 @@
 # Music to make
 
 On 2026-12-29 the owner had all licensed music taken out of the game, to be replaced by music made for it. The game has only its own title music now
-(Main Title and Alternate Title). This is what it had, where, and why, so that each place can get music of its own; and the music that the game makes
+(Main Title and Alternate Title, and the same for the seasons). This is what it had, where, and why, so that each place can get music of its own; and the music that the game makes
 itself, which stays and is **marked for review**.
 
 What the owner wants: soft, calm, clean, in a low register, with a clear melody, 2 to 3 minutes that loop without a seam. No vocals, no high tingy tones (bells,
@@ -30,10 +30,10 @@ Each played only while its holiday was checked. The seasons themselves come firs
 
 | Status | For | Was | Kind | Length | By | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| to make | Spring (the season) | none | | | | Main and alternate title with instruments of spring |
-| to make | Summer | see below | | | | Main and alternate title with instruments of summer |
-| to make | Fall | see below | | | | Main and alternate title with instruments of fall |
-| to make | Winter | see below | | | | Main and alternate title with instruments of winter |
+| **done** | Spring (the season) | none | | | | Spring Title, Spring Alternate Title |
+| **done** | Summer | see below | | | | Summer Title, Summer Alternate Title. Takes with the saxophone and the flugelhorn more in front are being tried |
+| half | Fall | see below | | | | Fall Title is in. The alternate is redone: it sounded electronic |
+| half | Winter | see below | | | | Winter Alternate Title is in. The main one is redone: French horn stays, another piano; perhaps with brighter sleigh bells |
 | to make | Winter | Frosty Forest | Winter | 2:51 | Shane Ivers |  |
 | to make | Winter | Winter Chimes | Piano | 2:38 | Kevin MacLeod |  |
 | to make | Saint Lucia’s Day | Frozen Star | Bells | 3:41 | Kevin MacLeod |  |
@@ -101,7 +101,7 @@ The code that played them (`tuneCue`, `TUNE_BEATS`, `playTune`, `onTune`) came w
 
 | Status | What | Where |
 | --- | --- | --- |
-| approved | Main Title, Alternate Title | `public/music/`; heard and approved by the owner on 2026-12-29 |
+| approved | Main Title, Alternate Title, Spring Title, Spring Alternate Title, Summer Title, Summer Alternate Title, Fall Title, Winter Alternate Title | `public/music/`; heard and approved by the owner on 2026-12-29 |
 | **review** | The fanfare for a finished puzzle, with high notes at its end | `playWin` in `src/audio/engine.ts` |
 | **review** | The saucers' dance tune (theremin, 12 notes) | `theremin` in `src/audio/engine.ts` |
 | **review** | The instruments that the scenes play: harp string (`pluck`), fiddle, horn, trumpet, fife, twang, snare, two drums, shofar | `src/audio/engine.ts` |

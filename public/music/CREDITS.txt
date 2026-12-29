@@ -5,6 +5,10 @@ Made for Mowzer’s Mosaic:
 
 - Main Title
 - Alternate Title (the same, with its tune an octave lower)
+- Spring Title, Spring Alternate Title (the same music with instruments of the season, as the next ones)
+- Summer Title, Summer Alternate Title
+- Fall Title
+- Winter Alternate Title
 
 Made in December 2026 with ACE Music V1 Flash, an AI music model, on our own computer.
 License: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0), as the game

@@ -9,6 +9,7 @@ import {
   findMusicTrack,
   EVERYDAY_TRACK_IDS,
   holidayTrackIds,
+  seasonOfTrack,
   isHolidayTrack,
   musicQueue,
   nextTrack,
@@ -2256,7 +2257,7 @@ export class MosaicApp {
 
   private checkEverydayTracks(): void {
     this.settings.musicTracks = MUSIC_TRACKS.filter(
-      (track) => !track.holiday || this.settings.musicTracks.includes(track.id),
+      (track) => !isHolidayTrack(track.id) || this.settings.musicTracks.includes(track.id),
     ).map((track) => track.id);
   }
 
@@ -2295,8 +2296,8 @@ export class MosaicApp {
       detail.textContent = `${track.duration} · ${track.artist}`;
       copy.append(title, detail);
       label.append(input, copy);
-      const season = SEASONS.find((each) => each.holidays.some(({ id }) => id === track.holiday));
-      ((season && lists.get(season.id)?.list) ?? standard).append(label);
+      const season = seasonOfTrack(track);
+      ((season && lists.get(season)?.list) ?? standard).append(label);
     }
     this.standardMusicList.replaceChildren(standard);
     this.seasonMusic.replaceChildren(...[...lists.values()].map(({ group }) => group));

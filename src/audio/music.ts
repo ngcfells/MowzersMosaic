@@ -1,4 +1,4 @@
-import type { HolidayId } from '../seasons';
+import { SEASONS, type HolidayId, type SeasonId } from '../seasons';
 
 export type MusicMode = 'loop' | 'shuffle';
 /** Opus comes with the app. AAC and MP3 play from GitHub, for a device that cannot play Opus, or by choice. */
@@ -22,6 +22,8 @@ export interface MusicTrack {
   licenseUrl: string;
   /** The holiday it belongs to: it plays only while that one is checked. None for a standard track. */
   holiday?: HolidayId;
+  /** The season whose title music it is: it plays while any holiday of that season is checked. */
+  season?: SeasonId;
   /** A standard track that a holiday has for its own as well. */
   also?: HolidayId;
 }
@@ -31,8 +33,9 @@ const AAC_BASE = 'https://raw.githubusercontent.com/ngcfells/MowzersMosaic/music
 const MP3_BASE = 'https://raw.githubusercontent.com/ngcfells/MowzersMosaic/music-mp3-seasons/music/';
 
 /** A track made for this game, under its own license. */
-function ours(id: string, title: string, genre: string, duration: string): MusicTrack {
+function ours(id: string, title: string, genre: string, duration: string, season?: SeasonId): MusicTrack {
   return {
+    ...(season && { season }),
     id,
     title,
     genre,
@@ -53,14 +56,20 @@ export const MUSIC_TRACKS: MusicTrack[] = [
   // The title music of the game, and the same with its tune an octave lower (owner, 2026-12-29).
   ours('main-title', 'Main Title', 'Guitar and clarinet', '2:13'),
   ours('alternate-title', 'Alternate Title', 'Low guitar and clarinet', '2:13'),
+  // The same tune with instruments of each season (heard and approved by the owner, 2026-12-29).
+  ours('spring-title', 'Spring Title', 'Guitar and harp', '2:13', 'spring-2027'),
+  ours('spring-alternate-title', 'Spring Alternate Title', 'Guitar and cello', '2:13', 'spring-2027'),
+  ours('summer-title', 'Summer Title', 'Ukulele and electric piano', '2:13', 'summer'),
+  ours('summer-alternate-title', 'Summer Alternate Title', 'Jazz guitar and organ', '2:13', 'summer'),
+  ours('fall-title', 'Fall Title', 'Clarinet and guitar', '2:13', 'fall'),
+  ours('winter-alternate-title', 'Winter Alternate Title', 'Guitar and cello', '2:13', 'winter-2026'),
 ];
 
 /** A new player starts with the title music, over and over (owner, 2026-12-29). */
 export const DEFAULT_MUSIC_TRACK_ID = 'main-title';
 export const DEFAULT_MUSIC_MODE: MusicMode = 'loop';
 export const DEFAULT_MUSIC_TRACK_IDS = MUSIC_TRACKS.map((track) => track.id);
-export const HOLIDAY_TRACK_IDS = MUSIC_TRACKS.filter((track) => track.holiday).map((t) => t.id);
-export const EVERYDAY_TRACK_IDS = MUSIC_TRACKS.filter((track) => !track.holiday).map((t) => t.id);
+export const EVERYDAY_TRACK_IDS = MUSIC_TRACKS.filter((track) => !track.holiday && !track.season).map((t) => t.id);
 
 /** The tracks that are new to a player: they come checked, once. `met` is what their settings say they know. */
 export function newcomerTrackIds(met: unknown): string[] {
@@ -72,13 +81,20 @@ export function findMusicTrack(id: string | null | undefined): MusicTrack | unde
   return MUSIC_TRACKS.find((track) => track.id === id);
 }
 
-/** The tracks of these holidays, with the standard ones they have for their own as well. */
+/** The season a track belongs to, by itself or by its holiday. */
+export function seasonOfTrack({ holiday, season }: MusicTrack): SeasonId | undefined {
+  return season ?? SEASONS.find((each) => each.holidays.some(({ id }) => id === holiday))?.id;
+}
+
+/** The tracks of these holidays, with the title music of their seasons and the standard ones they have for their own as well. */
 export function holidayTrackIds(holidays: readonly HolidayId[]): string[] {
-  return MUSIC_TRACKS.filter(({ holiday, also }) => [holiday, also].some((id) => id && holidays.includes(id))).map((track) => track.id);
+  const seasons = SEASONS.filter((season) => season.holidays.some(({ id }) => holidays.includes(id))).map(({ id }) => id);
+  return MUSIC_TRACKS.filter(({ holiday, season, also }) => (season && seasons.includes(season)) || [holiday, also].some((id) => id && holidays.includes(id))).map((track) => track.id);
 }
 
 export function isHolidayTrack(id: string): boolean {
-  return Boolean(findMusicTrack(id)?.holiday);
+  const track = findMusicTrack(id);
+  return Boolean(track?.holiday ?? track?.season);
 }
 
 /**
