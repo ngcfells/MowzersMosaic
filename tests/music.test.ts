@@ -30,7 +30,11 @@ const withStandIn = (check: () => void) => {
 
 describe('music catalog', () => {
   it('has only music made for the game, the title music first', () => {
-    expect(MUSIC_TRACKS.slice(0, 2).map(({ id, title }) => [id, title])).toEqual([['main-title', 'Main Title'], ['alternate-title', 'Alternate Title']]);
+    expect(MUSIC_TRACKS.slice(0, 2).map(({ id, title }) => [id, title])).toEqual([['main-title', 'Mowzer’s Mosaic'], ['alternate-title', 'Mowzer’s Mosaic 2']]);
+    for (const season of ['Spring', 'Summer', 'Fall', 'Winter']) {
+      const named = (part: string) => MUSIC_TRACKS.find(({ id }) => id === `${season.toLowerCase()}-${part}`)!.title;
+      expect([named('title'), named('alternate-title')]).toEqual([`Mowzer’s Mosaic ${season}`, `Mowzer’s Mosaic ${season} 2`]);
+    }
     expect(EVERYDAY_TRACK_IDS).toEqual(expect.arrayContaining(['main-title', 'alternate-title']));
     expect(new Set(MUSIC_TRACKS.map(({ id }) => id)).size).toBe(MUSIC_TRACKS.length);
     for (const track of MUSIC_TRACKS) {

@@ -176,7 +176,7 @@ Most sound effects are generated with the Web Audio API. The animals and the yel
 
 ## Music
 
-**Main Title** and **Alternate Title**, and the same music with instruments of each season, were made for the game with ACE Music V1 Flash, an AI music model, and are CC BY-SA 4.0 like the game: to use the music, credit Mowzer’s Mosaic and link to https://mountainmowzer.com. The game starts with Main Title, which loops, and Settings has the choice of tracks. The title music of a season plays while any holiday of that season is checked. Press and hold to change music. A device that cannot play Opus gets AAC or MP3 copies from the branches [`music-aac`](https://github.com/ngcfells/MowzersMosaic/tree/music-aac) and [`music-mp3-seasons`](https://github.com/ngcfells/MowzersMosaic/tree/music-mp3-seasons). More music is being made: [docs/music-to-make.md](docs/music-to-make.md).
+**Mowzer’s Mosaic** and **Mowzer’s Mosaic 2**, and the same music with instruments of each season, were made for the game with ACE Music V1 Flash, an AI music model, and are CC BY-SA 4.0 like the game: to use the music, credit Mowzer’s Mosaic and link to https://mountainmowzer.com. The game starts with the title music, which loops, and Settings has the choice of tracks. The title music of a season plays while any holiday of that season is checked. Press and hold to change music. A device that cannot play Opus gets AAC or MP3 copies from the branches [`music-aac`](https://github.com/ngcfells/MowzersMosaic/tree/music-aac) and [`music-mp3-seasons`](https://github.com/ngcfells/MowzersMosaic/tree/music-mp3-seasons). More music is being made: [docs/music-to-make.md](docs/music-to-make.md).
 
 ## Sound effects
 

@@ -18,8 +18,8 @@ a style change that only touches rules with `.tutorial-` in their names plays th
 `expect`.
 
 Done on 2026-12-29 (owner):
-- **The game has title music of its own:** Main Title and Alternate Title (`ours()` in `music.ts`), made on this machine with ACE Music V1 Flash. Who has played before gets the title tracks in place of what they had.
-- **How the music plays** (owner's rules, 2026-12-29): the game opens with Main Title ready, and nothing plays until the music is on. It stops for a win and for a new puzzle
+- **The game has title music of its own:** it has the name of the game, Mowzer’s Mosaic and Mowzer’s Mosaic 2, and in the seasons Mowzer’s Mosaic Summer and Mowzer’s Mosaic Summer 2 and so on (owner, 2026-12-29; the ids stay `main-title`, `alternate-title`, `summer-title`... and the files keep the old names inside; `ours()` in `music.ts`), made on this machine with ACE Music V1 Flash. Who has played before gets the title tracks in place of what they had.
+- **How the music plays** (owner's rules, 2026-12-29): the game opens with the title music ready, and nothing plays until the music is on. It stops for a win and for a new puzzle
   animation (`hush` in `music-player.ts`), stays quiet on the win sheet, and fades in with the next puzzle (`fadeIn`): another track at random, which loops until that puzzle ends or
   the player changes it. Press and hold plays another track at random. The pick is among the standard tracks and those of the seasons that are on, but for what the player
   unchecked. A press of the music button always wins over the quiet.
@@ -27,7 +27,7 @@ Done on 2026-12-29 (owner):
   the next puzzle. The season of the day gives its place to the next one, with all its holidays; who turned it off gets no other, and seasons the player turned on stay.
 - **Music in Settings** (owner, 2026-12-29): the music button, the volume, "Start new music for each puzzle" (`newMusicEach`, on), "Play all available music, including other seasons
   and themes" (`allMusic`, off), and the folded list "Select Tracks" with only what may play now, to uncheck what one does not like. Every track loops until the next puzzle.
-  With the music off a new puzzle changes nothing, so the first music a player hears stays Main Title. New music should not lean on the clarinet alone: other instruments too (owner). The choice of a track and "When a track ends" are gone.
+  With the music off a new puzzle changes nothing, so the first music a player hears stays the title music. New music should not lean on the clarinet alone: other instruments too (owner). The choice of a track and "When a track ends" are gone.
 - **All licensed music is out of the game** (owner, 2026-12-29), the two marches inside animations too. `docs/music-to-make.md` lists every track with where and why it played, what is
   still to make, and the music the game makes itself, which stays and is marked for review. The seasons have no tracks until theirs are made: the title music plays. The rules for
   tracks of a holiday (`holiday`, `also`, `canPlayTrack`) stay for them. What older notes below say about tracks by Shane Ivers, Kevin MacLeod and Patrick de Arteaga is history; never
@@ -38,7 +38,7 @@ Done on 2026-12-29 (owner):
   forced (owner). WI1-c is stored in the music lab and not to ship.
 - **Fifteen tracks from nine ideas of the owner** (heard and marked, 2026-12-29). Spring: Fairies Waking Up, Spring Morning, Morning Dew, Forest Path. Summer: Tropical Beach, Exploring the Ocean, Italian Sunset (2.5 dB quieter, as asked).
   Fall: Sweeping the Path, Autumn Night, A Hint of Spooky, Leaves Falling. Winter: Snowfall by the Fire, Warm Living Room, Country Winter, Holiday Shopping. Names that the owner did not give: Fairies Waking Up, Morning Dew, Tropical Beach, Sweeping the Path,
-  A Hint of Spooky, Snowfall by the Fire, Warm Living Room. Summer also has Summer Bells, the Main Title by a bell choir (4). A second
+  A Hint of Spooky, Snowfall by the Fire, Warm Living Room. Summer also has Summer Bells, the title music by a bell choir (4). A second
   set, truly all bells, sounded electronic (2, 2, 2), and the owner dropped the idea on 2026-12-29: no more bell versions, and no training for them.
 - **Four more tracks** (owner, 2026-12-29): Fireside Nap and Window Seat belong to Winter, Lazy Afternoon to Summer, and Quiet Paws is a standard track, on low piano only.
   Its other three versions are pulled from the game. **Music never goes to the app before the owner has had a preview listen** (rule in `AGENTS.md`).
@@ -541,7 +541,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   versions on a server of its own: before B, after C.
 - **The hint paw is slower and rests on the clue** (owner, 2026-12-23): `REST_MS`, `STEP_MS`, `PAUSE_MS` in `hint-paw.ts`. A hint that finishes the
   board shows all of it first; the win comes half a second later (`winAfterPaw`), with the clock stopped.
-- **The first page** (owner, 2026-12-28), all centered: the game icon, "Welcome to Mowzer's Mosaic" large, three lines on music ("Music On / Off", in bold "Press and hold to change music.", "(More music options available in settings.)"; they never change; owner, 2026-12-29) with the one music button to the right of them all (struck through while off; music starts with Main Title), the palettes, all of one height, and last the line on the settings menu. All palettes stay in view at 320 x 568 (four in a row on phones).
+- **The first page** (owner, 2026-12-28), all centered: the game icon, "Welcome to Mowzer's Mosaic" large, three lines on music ("Music On / Off", in bold "Press and hold to change music.", "(More music options available in settings.)"; they never change; owner, 2026-12-29) with the one music button to the right of them all (struck through while off; music starts with Mowzer’s Mosaic), the palettes, all of one height, and last the line on the settings menu. All palettes stay in view at 320 x 568 (four in a row on phones).
 - **The clues of the tutorial's boards turn gray and red as in the game** (owner, 2026-12-28; `showClue` in `tutorial-board.ts`, `clueStatus` in `state.ts`), by what is on the screen, so also while the cat marks.
 - **A finger that is down as the clue lights up** in another tutorial puzzle is a move of the player (`takeTurn`; owner, 2026-12-28): without it the cat was sent away, the move was not looked at, and the page stood still.
 - **The rings of a hint are thinner on small tiles**, and a clue that is a tile to act on too has no ring in the color of its number: it ran into the number (owner, 2026-12-28).

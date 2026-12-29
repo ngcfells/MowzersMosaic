@@ -2288,7 +2288,8 @@ export class MosaicApp {
       const item = document.createElement('li');
       const title = document.createElement('strong');
       title.textContent = track.title;
-      item.append(title, document.createTextNode(` — ${track.artist}`));
+      item.append(title);
+      if (track.artist !== track.title) item.append(` — ${track.artist}`);
       const line = document.createElement('span');
       line.className = 'music-credit-line';
       line.textContent = track.creditLine;

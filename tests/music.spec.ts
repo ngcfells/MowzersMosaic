@@ -185,7 +185,7 @@ test('Sound in Settings starts with the music button of the first page', { tag: 
   // It is the same switch as the note in the top bar.
   await button.click();
   for (const id of ['settings-music-button', 'music-header-button']) await expect(page.locator(`#${id}`)).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#music-now-playing')).toContainText('Now playing: Main Title', { timeout: 15_000 });
+  await expect(page.locator('#music-now-playing')).toContainText('Now playing: Mowzer’s Mosaic · ', { timeout: 15_000 });
   // Held, it goes to another track.
   await button.click({ delay: 900 });
   await expect.poll(() => currentTrack(page)).not.toBe('main-title');
@@ -239,7 +239,7 @@ test('someone who had the music from before gets the title music', async ({ page
   expect(await currentTrack(page)).toBe('main-title');
   await expect(page.locator('#music-each-toggle')).toBeChecked();
   await page.locator('#settings-music-button').click();
-  await expect(page.locator('#music-now-playing')).toContainText('Now playing: Main Title', { timeout: 15_000 });
+  await expect(page.locator('#music-now-playing')).toContainText('Now playing: Mowzer’s Mosaic · ', { timeout: 15_000 });
 });
 
 test('each puzzle starts new music, unless the player wants the same to play on', async ({ page }) => {
