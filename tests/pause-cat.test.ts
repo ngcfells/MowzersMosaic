@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { helperCats, inTurn } from '../src/ui/helper-cat';
 import { PAUSE_ACTS, PAUSE_WAIT, sleepAfter } from '../src/ui/pause-cat';
 import { WASH } from '../src/ui/pause-poses';
-import { BROWN_TABBY, CAT_FACES } from '../src/ui/pets';
+import { MOWZER, CAT_FACES } from '../src/ui/pets';
 import { RIBBON, ribbonColor } from '../src/ui/ribbon-pose';
 
 describe('the cat of the pause', () => {
@@ -17,15 +17,15 @@ describe('the cat of the pause', () => {
     }
   });
 
-  it('is another cat each time, and all eight come before any comes again', () => {
+  it('is another cat each time, and all nine come before any comes again', () => {
     const cats = helperCats();
     const paints = Array.from({ length: 40 }, () => cats.next().value.paint);
-    expect(CAT_FACES).toHaveLength(8);
-    for (let round = 0; round < 5; round += 1) expect(new Set(paints.slice(round * 8, round * 8 + 8)).size).toBe(8);
+    expect(CAT_FACES).toHaveLength(9);
+    for (let round = 0; round < 4; round += 1) expect(new Set(paints.slice(round * 9, round * 9 + 9)).size).toBe(9);
     paints.forEach((paint, index) => expect(paint).not.toBe(paints[index + 1]));
   });
 
-  it('washes and is teased in all eight coats, whole at the start and at the end', () => {
+  it('washes and is teased in all nine coats, whole at the start and at the end', () => {
     for (const pose of [WASH, RIBBON]) {
       const drawn = CAT_FACES.map((_, paint) => pose.svg(paint));
       expect(new Set(drawn).size).toBe(CAT_FACES.length);
@@ -51,13 +51,13 @@ describe('the cat of the pause', () => {
     }
   });
 
-  it('has a ribbon of its own, and only the one of the brown tabby is pink', () => {
+  it('has a ribbon of its own, and only Mowzer’s is pink', () => {
     const ribbons = CAT_FACES.map((_, paint) => ribbonColor(paint).fill);
     expect(new Set(ribbons).size).toBe(CAT_FACES.length);
     ribbons.forEach((fill, paint) => {
       const [red, green, blue] = [1, 3, 5].map((at) => Number.parseInt(fill.slice(at, at + 2), 16)) as [number, number, number];
       // Pink: red leads, and blue is over green.
-      expect(red > 200 && blue > green, `coat ${paint}`).toBe(paint === BROWN_TABBY);
+      expect(red > 200 && blue > green, `coat ${paint}`).toBe(paint === MOWZER);
     });
   });
 

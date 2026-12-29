@@ -1,39 +1,39 @@
 import { describe, expect, it } from 'vitest';
 import { CAT_COATS, catArmSvg } from '../src/ui/cat-arm';
 import { FIRST_CAT } from '../src/ui/first-cat';
-import { BROWN_TABBY, CAT_FACES, allowOnlyCat, catCoat, catRiderSvg, catSideSvg, catSitSvg, catTopSvg } from '../src/ui/pets';
+import { MOWZER, CAT_FACES, allowOnlyCat, catCoat, catRiderSvg, catSideSvg, catSitSvg, catTopSvg } from '../src/ui/pets';
 import { catAsleepSvg } from '../src/ui/quiet-cats';
 
 const count = (text: string, part: string) => text.split(part).length - 1;
-const coat = CAT_FACES[BROWN_TABBY]!;
+const coat = CAT_FACES[MOWZER]!;
 const marks = coat.tabby!;
 
 describe('the first cat', () => {
-  it('is one of the eight, and the only one with those marks', () => {
-    expect(FIRST_CAT.paint).toBe(BROWN_TABBY);
+  it('is Mowzer, and the only one with his own marks and a collar', () => {
+    expect(FIRST_CAT.paint).toBe(MOWZER);
     expect(CAT_COATS).toContain(FIRST_CAT.arm);
-    expect(FIRST_CAT.arm).toMatchObject({ id: 'brown-tabby', fur: coat.fur, line: coat.line, stripe: marks.stripe, sock: marks.white });
-    expect(CAT_FACES.filter((other) => other.tabby)).toEqual([coat]);
+    expect(FIRST_CAT.arm).toMatchObject({ id: 'mowzer', fur: coat.fur, line: coat.line, stripe: marks.stripe, sock: marks.white });
+    expect(CAT_FACES.filter((other) => other.tabby?.own || other.tabby?.collar)).toEqual([coat]);
     expect(catCoat(coat)).toBe(coat);
   });
 
   it('is the only cat while the tutorial is open', () => {
-    allowOnlyCat(BROWN_TABBY);
+    allowOnlyCat(MOWZER);
     for (const paint of CAT_FACES.keys()) expect(catCoat(paint)).toBe(coat);
     allowOnlyCat(null);
     for (const [paint, own] of CAT_FACES.entries()) expect(catCoat(paint)).toBe(own);
   });
 
   it('has its stripes in every pose, and its collar where the neck shows', () => {
-    for (const svg of [catSitSvg(BROWN_TABBY), catRiderSvg(BROWN_TABBY), catTopSvg(BROWN_TABBY)]) expect(svg).toContain(marks.stripe);
-    for (const svg of [catSitSvg(BROWN_TABBY), catRiderSvg(BROWN_TABBY)]) expect(svg).toContain(marks.collar);
+    for (const svg of [catSitSvg(MOWZER), catRiderSvg(MOWZER), catTopSvg(MOWZER)]) expect(svg).toContain(marks.stripe);
+    for (const svg of [catSitSvg(MOWZER), catRiderSvg(MOWZER)]) expect(svg).toContain(marks.collar);
   });
 
   it('has the same fur, stripes, white and blue collar asleep and awake', () => {
-    for (const svg of [catAsleepSvg(BROWN_TABBY), catSideSvg(BROWN_TABBY)]) {
+    for (const svg of [catAsleepSvg(MOWZER), catSideSvg(MOWZER)]) {
       for (const color of [coat.fur, marks.stripe, marks.white, marks.collar, marks.tag]) expect(svg).toContain(color);
       // The rings of its tail, and the dark tip.
-      expect([count(svg, 'stroke-dasharray="5 7.5"'), count(svg, 'stroke-dasharray="17 200"')]).toEqual([1, 1]);
+      expect([count(svg, 'stroke-dasharray="7.5 5"'), count(svg, 'stroke-dasharray="26 200"')]).toEqual([1, 1]);
       expect(svg).not.toMatch(/NaN|undefined|object/);
     }
     expect(count(catSideSvg(coat), 'class="pet-leg"')).toBe(4);
@@ -46,7 +46,13 @@ describe('the first cat', () => {
     expect(svg).toMatch(/<g class="cat-sock"><polygon/);
   });
 
-  it('leaves the other cats without a collar or rings', () => {
-    for (const paint of CAT_FACES.keys()) if (paint !== BROWN_TABBY) expect(catAsleepSvg(paint) + catSideSvg(paint)).not.toMatch(/stroke-dasharray="(5 7.5|17 200)"/);
+  it('leaves the other cats without a collar, and has one other tabby with rings', () => {
+    for (const [paint, other] of CAT_FACES.entries()) {
+      if (paint === MOWZER) continue;
+      const drawn = catAsleepSvg(paint) + catSideSvg(paint) + catSitSvg(paint) + catRiderSvg(paint);
+      expect(drawn).not.toContain(marks.collar);
+      expect(drawn).not.toMatch(/undefined|stroke-dasharray="(7.5 5|26 200)"/);
+      expect(/stroke-dasharray="(5 7.5|17 200)"/.test(drawn), `coat ${paint}`).toBe(other.tabby !== undefined);
+    }
   });
 });

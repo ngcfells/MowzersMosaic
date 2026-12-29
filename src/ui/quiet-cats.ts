@@ -8,7 +8,7 @@
 import { catLookFace, type CatLook } from './cat-looks';
 import { CAT_FACES, CREW_BADGES, catArm, catCoat, catSitSvg, type FaceCoat } from './pets';
 import { svgNumberFine as n } from '../math';
-import { tabbyCollar, tabbyTail, tailOnBody } from './tabby-marks';
+import { broken, tabbyCollar, tabbyTail, tailOnBody } from './tabby-marks';
 
 /** How many drawings of its tail a cat that stirs has: the first lies still, in the last the tip is up. */
 export const NAP_TAILS = 7;
@@ -28,6 +28,9 @@ const slim = (path: string): string =>
 export const NAP_BODY = `M27 53 C21.6 53 19.1 50.6 18.7 45.6 C18.3 34.1 24.4 21.8 40.1 20.8 ${slim('C73 13 95 27 93 44.5 C93 50 89.5 53 84 53')} Z`;
 /** The white of the tabby's chest on that body. */
 export const NAP_BIB = 'M42 27 C50 31 52 44 48 52 L27 52 Z';
+/** Mowzer has all of his chest white, over to the side he looks to, which shows when his head goes up. */
+const WIDE_BIB = 'M42 27 C50 31 52 44 48 52 L27 52 C22.4 52 20 50 19.7 45.6 C19.5 41 20.4 37 22 34 Z';
+export const napBib = (coat: FaceCoat): string => (coat.legs ? WIDE_BIB : NAP_BIB);
 
 /**
  * All of it then has the measure of that cat, head for head, and lies in the middle of the box. The front of the body stays behind
@@ -68,8 +71,8 @@ export function catAsleepSvg(paint: number | FaceCoat, looks?: readonly CatLook[
       ? `<path d="${slim('M48 16.6 C47 22 48 26.6 50 31 M59.6 16.6 C59 22 60 26.6 62 31 M70.6 19 C70.6 24 71.6 27.6 73.6 31.6 M80.6 24.6 C81 28 82 30.6 84 33.4')}" fill="none" stroke="${coat.mark}" stroke-width="3.2" stroke-linecap="round"/>`
       : '') +
     (tabby
-      ? `<path d="${slim('M42 17.4 Q38 21 38 25 M49 16.4 Q45.6 23 48 31 M56 16.4 Q53 24 55.6 34 M63 17.4 Q60.4 26 63 37 M70 19.6 Q68 27 69.6 36.4 M76.6 22.8 Q75 29 77 36 M82.6 27 Q81.6 31 83.6 37 M88 33 Q87 37 88.4 41 M55 40 Q56 44 55.6 48 M62 42 Q63 45 62 49 M74 44 Q78 42.6 82 44 M72.6 48.6 Q77 47 82 48.4')}" fill="none" stroke="${tabby.stripe}" stroke-width="2.2" stroke-linecap="round"/>` +
-        `<path d="${NAP_BIB}" fill="${tabby.white}"/>`
+      ? `<path d="${slim('M42 17.4 Q38 21 38 25 M49 16.4 Q45.6 23 48 31 M56 16.4 Q53 24 55.6 34 M63 17.4 Q60.4 26 63 37 M70 19.6 Q68 27 69.6 36.4 M76.6 22.8 Q75 29 77 36 M82.6 27 Q81.6 31 83.6 37 M88 33 Q87 37 88.4 41 M55 40 Q56 44 55.6 48 M62 42 Q63 45 62 49 M74 44 Q78 42.6 82 44 M72.6 48.6 Q77 47 82 48.4')}" fill="none" stroke="${tabby.stripe}" stroke-width="2.2" stroke-linecap="round"${broken(tabby)}/>` +
+        `<path d="${napBib(coat)}" fill="${tabby.white}"/>`
       : '') +
     `<path d="${slim('M67 53 C67 43.6 74 38.6 83 40')}" fill="none" stroke="${coat.line}" stroke-width="1.6" stroke-linecap="round"/>` +
     '</g>' +

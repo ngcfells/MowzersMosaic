@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { REMIND_STEP_MS, REMIND_TIMES, RemindWatch, planMouseRun } from '../src/ui/hint-remind';
 import { CAT_COATS } from '../src/ui/cat-arm';
-import { BROWN_TABBY, CAT_FACES, catSideSvg, catSitSvg } from '../src/ui/pets';
+import { MOWZER, CAT_FACES, catSideSvg, catSitSvg } from '../src/ui/pets';
 import { catAsleepSvg } from '../src/ui/quiet-cats';
 import { TOY_MOUSE, WIND_UP_MOUSE } from '../src/ui/toy-mouse';
 
@@ -95,13 +95,13 @@ describe('the way of the mouse', () => {
 });
 
 describe('Mowzer', () => {
-  it('is the only large cat with a collar, and a little browner than he was', () => {
-    const { fur, tabby } = CAT_FACES[BROWN_TABBY]!;
-    expect(fur).toBe('#9b866d');
-    expect(CAT_COATS.find(({ id }) => id === 'brown-tabby')!.fur).toBe(fur);
+  it('is the only large cat with a collar, and has the fur of the photos', () => {
+    const { fur, tabby } = CAT_FACES[MOWZER]!;
+    expect(fur).toBe('#8f7a63');
+    expect(CAT_COATS.find(({ id }) => id === 'mowzer')!.fur).toBe(fur);
     for (const paint of CAT_FACES.keys()) {
       for (const cat of [catAsleepSvg(paint), catSitSvg(paint), catSideSvg(paint)]) {
-        expect(cat.includes(tabby!.collar), `coat ${paint}`).toBe(paint === BROWN_TABBY);
+        expect(cat.includes(tabby!.collar!), `coat ${paint}`).toBe(paint === MOWZER);
       }
     }
   });

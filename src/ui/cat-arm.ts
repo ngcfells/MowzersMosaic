@@ -59,6 +59,8 @@ export interface CatCoat {
   stripe?: string;
   /** The colour of the socks; a tabby may have them too. */
   sock?: string;
+  /** The socks go up most of the leg. */
+  long?: boolean;
   patches?: [string, string];
 }
 
@@ -72,6 +74,7 @@ export const CAT_COATS: readonly CatCoat[] = [
   { id: 'calico', pattern: 'patches', fur: '#fbf7ef', patches: ['#de8a3d', '#2f2b28'], line: '#5d4231', toeLine: '#8f7a68' },
   { id: 'tortoiseshell', pattern: 'patches', fur: '#3a2a22', patches: ['#c8702c', '#7c4b29'], line: '#1b130f', toeLine: '#9a7a62' },
   { id: 'siamese', pattern: 'socks', fur: '#efe3cf', sock: '#5b4334', line: '#45322a', toeLine: '#c7b199' },
+  { id: 'mowzer', pattern: 'tabby', fur: '#8f7a63', stripe: '#382e27', sock: '#fbf8f2', long: true, line: '#2d241c', toeLine: '#8d7c66' },
   { id: 'brown-tabby', pattern: 'tabby', fur: '#9b866d', stripe: '#41372f', sock: '#fbf8f2', line: '#33291f', toeLine: '#8d7c66' },
 ];
 
@@ -158,13 +161,14 @@ export function catArmSvg(shape: ArmShape, coat: CatCoat = CAT_COATS[1]!): strin
     .join('');
 
   // White socks (a tuxedo, the tabby with white) or dark points (a Siamese): the paw and the wrist.
+  const top = coat.long ? -324 : -150;
   const sock =
     coat.sock
       ? polygon([
-          [x(-150), 50 - half(-150)],
+          [x(top), 50 - half(top)],
           [x(-60), 50 - half(-60)],
           [x(-60), 50 + half(-60)],
-          [x(-150 - 12), 50 + half(-150 - 12)],
+          [x(top - 12), 50 + half(top - 12)],
         ]) +
         mitt +
         toes

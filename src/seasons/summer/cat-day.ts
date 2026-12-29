@@ -142,7 +142,7 @@ export function planPortrait(view: Size, floor: number): PortraitPlan {
   const room = roomUnder(floor);
   const height = Math.min(room * 0.96, view.width * 0.7, 420);
   const width = Math.min(view.width * 0.94, height * 1.75);
-  const cat = Math.min(height * 0.5, width / 3.9);
+  const cat = Math.min(height * 0.5, width / 4.6);
   const back = Math.floor(CAT_FACES.length / 2);
   const front = CAT_FACES.length - back;
   const row = (count: number, y: number) => Array.from({ length: count }, (_, index) => ({ x: width / 2 + (index - (count - 1) / 2) * cat * 0.92, y, height: cat }));
@@ -160,7 +160,7 @@ export function playPortrait(ctx: CelebrationContext, random: Random = Math.rand
       cat.innerHTML = dressedCat(shift + index, '', index === 1 ? 'calm' : 'happy');
       picture.append(cat);
       const side = x < frame.width / 2 ? -1 : 1;
-      const at = 500 + index * 300;
+      const at = 500 + index * 260;
       animate(cat, [{ transform: `translateX(${(side * frame.width).toFixed(0)}px)` }, { transform: 'none' }], at, 700, 'ease-out');
       // They fidget until the flash, and then hold still.
       animate(cat, [{ rotate: '0deg' }, { rotate: `${side * 6}deg` }, { rotate: `${-side * 4}deg` }, { rotate: '0deg' }], at + 700, (FLASH_AT - at - 750) / 2, 'ease-in-out', 2);

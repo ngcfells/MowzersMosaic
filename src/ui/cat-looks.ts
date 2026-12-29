@@ -6,7 +6,7 @@
 
 import { svgNumberFine as n } from '../math';
 import { relativeLuminance } from './contrast';
-import { whisker, type FaceCoat } from './pets';
+import { EYE_GREEN, whisker, type FaceCoat } from './pets';
 import { tabbyFace } from './tabby-marks';
 
 const INK = '#2b2420';
@@ -39,20 +39,20 @@ export function catLookFace(cx: number, cy: number, r: number, coat: FaceCoat, l
   const ear = (side: 1 | -1) =>
     look === 'worried'
       ? `<path d="M${p(side * 0.98, -0.1)} L${p(side * 1.5, -0.56)} L${p(side * 0.44, -0.8)} Z" fill="${earFill(side)}" ${stroke}/>` +
-        `<path d="M${p(side * 0.96, -0.32)} L${p(side * 1.28, -0.54)} L${p(side * 0.64, -0.7)} Z" fill="#f2a9b0"/>`
+        `<path d="M${p(side * 0.96, -0.32)} L${p(side * 1.28, -0.54)} L${p(side * 0.64, -0.7)} Z" fill="${coat.ears ?? '#f2a9b0'}"/>`
       : `<path d="M${p(side * 0.92, -0.2)} L${p(side * 0.78, -1.25)} L${p(side * 0.18, -0.82)} Z" fill="${earFill(side)}" ${stroke}/>` +
-        `<path d="M${p(side * 0.74, -0.42)} L${p(side * 0.7, -1.0)} L${p(side * 0.36, -0.78)} Z" fill="#f2a9b0"/>`;
+        `<path d="M${p(side * 0.74, -0.42)} L${p(side * 0.7, -1.0)} L${p(side * 0.36, -0.78)} Z" fill="${coat.ears ?? '#f2a9b0'}"/>`;
   const wideEye = (side: 1 | -1) =>
     `<circle cx="${n(cx + side * r * 0.36)}" cy="${n(cy - r * 0.02)}" r="${n(r * 0.22)}" fill="#fffbe8" stroke="${INK}" stroke-width="${n(r * 0.06)}"/>` +
     `<circle cx="${n(cx + side * r * 0.36)}" cy="${n(cy + r * 0.02)}" r="${n(r * 0.09)}" fill="${INK}"/>`;
   const shut = (side: 1 | -1) => `M${p(side * 0.54, -0.02)} Q${p(side * 0.35, 0.2)} ${p(side * 0.16, -0.02)}`;
   // The lower half of an eye, under a heavy lid.
   const halfEye = (side: 1 | -1) =>
-    `<path d="M${p(side * 0.35 - 0.18, -0.02)} Q${p(side * 0.35 - 0.16, 0.2)} ${p(side * 0.35, 0.2)} Q${p(side * 0.35 + 0.16, 0.2)} ${p(side * 0.35 + 0.18, -0.02)} Z" fill="#c9d64a"/>` +
+    `<path d="M${p(side * 0.35 - 0.18, -0.02)} Q${p(side * 0.35 - 0.16, 0.2)} ${p(side * 0.35, 0.2)} Q${p(side * 0.35 + 0.16, 0.2)} ${p(side * 0.35 + 0.18, -0.02)} Z" fill="${coat.eyes ?? EYE_GREEN}"/>` +
     `<path d="M${p(side * 0.35 - 0.06, 0)} L${p(side * 0.35, 0.17)} L${p(side * 0.35 + 0.06, 0)} Z" fill="${INK}"/>` +
     `<path d="M${p(side * 0.35 - 0.22, 0)} L${p(side * 0.35 + 0.22, 0)}" ${fine(coat.fur, 0.1)}/>`;
   const openEye = (side: 1 | -1) =>
-    `<ellipse cx="${n(cx + side * r * 0.36)}" cy="${n(cy - r * 0.04)}" rx="${n(r * 0.23)}" ry="${n(r * 0.26)}" fill="#c9d64a" stroke="${lineOn(coat.fur)}" stroke-width="${n(r * 0.07)}"/>`;
+    `<ellipse cx="${n(cx + side * r * 0.36)}" cy="${n(cy - r * 0.04)}" rx="${n(r * 0.23)}" ry="${n(r * 0.26)}" fill="${coat.eyes ?? EYE_GREEN}" stroke="${lineOn(coat.fur)}" stroke-width="${n(r * 0.07)}"/>`;
   const pupil = (side: 1 | -1) =>
     `<ellipse cx="${n(cx + side * r * 0.36)}" cy="${n(cy - r * 0.04)}" rx="${n(r * 0.11)}" ry="${n(r * 0.18)}" fill="${INK}"/>` +
     `<circle cx="${n(cx + side * r * 0.36 + r * 0.04)}" cy="${n(cy - r * 0.13)}" r="${n(r * 0.04)}" fill="#fff"/>`;
@@ -98,7 +98,7 @@ export function catLookFace(cx: number, cy: number, r: number, coat: FaceCoat, l
       ? `<ellipse cx="${n(cx)}" cy="${n(cy + r * 0.38)}" rx="${n(r * 0.48)}" ry="${n(r * 0.36)}" fill="${coat.muzzle}"/>`
       : '') +
     eyes[look] +
-    `<path d="M${p(-0.1, 0.22)} L${p(0.1, 0.22)} L${p(0, 0.34)} Z" fill="#e88a93"/>` +
+    `<path d="M${p(-0.1, 0.22)} L${p(0.1, 0.22)} L${p(0, 0.34)} Z" fill="${coat.nose ?? '#e88a93'}"${coat.nose ? ` stroke="${coat.line}" stroke-width="${n(r * 0.035)}" stroke-linejoin="round"` : ''}/>` +
     mouths[look] +
     whiskers +
     '</g>'

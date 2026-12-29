@@ -4,6 +4,6 @@
  * else it is one of the eight.
  */
 import { helperCat } from './helper-cat';
-import { BROWN_TABBY } from './pets';
+import { MOWZER } from './pets';
 
-export const FIRST_CAT = helperCat(BROWN_TABBY);
+export const FIRST_CAT = helperCat(MOWZER);

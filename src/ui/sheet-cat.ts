@@ -2,7 +2,7 @@
  * The cat that comes to a win. It jumps up onto the win sheet, plays with whatever the win effect has put in the air,
  * and goes again. This module is what every such cat shares:
  *
- * - who it is: one of the eight coats in pets.ts and one of three tempers, gentle, playful or wild (pickCat);
+ * - who it is: one of the nine coats in pets.ts and one of three tempers, gentle, playful or wild (pickCat);
  * - where it stands: the top edge of the win sheet, or the bottom of the view when there is no sheet (catRoom,
  *   catGround);
  * - how it moves there (catWalk): in over an end of the sheet, about on it, up to something with a paw raised;
@@ -107,7 +107,7 @@ export interface CatPin {
   /** false keeps the cat away; anything else brings it, where there is room for one. */
   comes?: boolean;
   temper?: CatTemper;
-  /** Its coat: a place in CAT_FACES, 0 to 7 (ginger, grey, black, tuxedo, cream, calico, siamese, brown tabby). */
+  /** Its coat: a place in CAT_FACES, 0 to 8 (ginger, grey, black, tuxedo, cream, calico, siamese, Mowzer, brown tabby). */
   coat?: number;
   /**
    * Whether it means to break something or come to a rough end: a ball knocked down, a balloon popped, a bolt from

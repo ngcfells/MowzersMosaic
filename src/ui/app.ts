@@ -131,7 +131,7 @@ import { DeveloperView } from './developer-view';
 import { planCatParade, playCatParade } from './cat-parade';
 import { playWinEffect, type CelebrationContext, type PlayableWinEffect } from './celebrations';
 import { DAY_WIN, FINALE_MS, OPENING_MS, finaleAfter, playBoardWave, setDayShow, showOf } from './win-show';
-import { BROWN_TABBY, allowOnlyCat, catHeadSvg } from './pets';
+import { MOWZER, allowOnlyCat, catHeadSvg } from './pets';
 import { boardBefore, catSteps, paceFor, playCat, playerSteps } from './cat-play';
 import { catRoom, readCatPin } from './sheet-cat';
 import { pickWinGreeting, winDescription, type WinGreeting } from './win-greeting';
@@ -1101,7 +1101,7 @@ export class MosaicApp {
         this.setNoSeasonsYet(this.fromFirstPage);
         this.musicPlayer.setWaiting(!this.fromFirstPage);
         this.openDialog(dialog, '#tutorial-title');
-        allowOnlyCat(BROWN_TABBY);
+        allowOnlyCat(MOWZER);
       },
       // The first page opens over the tutorial before that goes, so that the game does not show in between.
       backToStart: () => {

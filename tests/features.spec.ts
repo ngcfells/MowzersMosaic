@@ -1795,7 +1795,7 @@ test('window.mowzerCat with parade brings the parade of coats to a win that fini
   await pinCat(page, { comes: false, parade: true });
   await solveBoard(page);
   await expect(page.locator('#win-dialog')).toBeVisible();
-  await expect(page.locator('#celebration-layer .parade-cat.is-side')).toHaveCount(8);
+  await expect(page.locator('#celebration-layer .parade-cat.is-side')).toHaveCount(9);
   await expect(page.locator('#celebration-layer .sheet-cat:not(.parade-cat)')).toHaveCount(0);
 });
 
@@ -1998,8 +1998,8 @@ test('the last unsolved picture in a pack turns Next puzzle back into New puzzle
   // The finished pack: its notice and the ways on, beside the usual buttons.
   await expect(page.locator('#win-dialog')).toHaveAttribute('open', '', { timeout: 20_000 });
   await expect(page.locator('#win-pack-done')).toHaveText('Nature pack complete!');
-  // And the parade: a cat in each of the eight coats, on the sheet's layer.
-  await expect(page.locator('#celebration-layer .parade-cat.is-side')).toHaveCount(8);
+  // And the parade: a cat in each of the nine coats, on the sheet's layer.
+  await expect(page.locator('#celebration-layer .parade-cat.is-side')).toHaveCount(9);
   await expect(page.locator('#win-other-pack-button')).toBeVisible();
   await expect(page.locator('#win-pack-again-button')).toBeVisible();
   await expect(page.locator('#win-choose-layout-button')).toBeVisible();

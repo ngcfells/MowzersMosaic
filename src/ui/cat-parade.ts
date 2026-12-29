@@ -54,7 +54,7 @@ export interface CatParadePlan {
 }
 
 /**
- * All eight cats across the win sheet. Null when the sheet has no room for them side by side, or stands too high up the
+ * All nine cats across the win sheet. Null when the sheet has no room for them side by side, or stands too high up the
  * view for a cat to stand on it.
  */
 export function planCatParade(room: CatRoom, random: Random): CatParadePlan | null {
@@ -107,7 +107,7 @@ export function planCatParade(room: CatRoom, random: Random): CatParadePlan | nu
     walk.face(way);
     walk.goTo(walk.end(way).inside, pace, 4000);
     walk.leave(way, walk.now + 60_000);
-    // Eight cats make a noise of eight, so only a few of them are heard. The first lands with a soft thump and a
+    // Nine cats make a noise of nine, so only a few of them are heard. The first lands with a soft thump and a
     // happy meow, the one in the middle and the last answer it with a trill, and the one in the middle purrs for them all.
     const heard = index === 0 || index === middle || index === count - 1;
     return {

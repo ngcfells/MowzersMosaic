@@ -7,9 +7,9 @@ import { svgNumberFine as n } from '../math';
 import { catLookFace } from './cat-looks';
 import { mixHex } from './contrast';
 import { SOFT, course, origin, seen, turn, type Moment, type Pose } from './pause-poses';
-import { BROWN_TABBY, CAT_FACES, armTurns, catArm, catCoat, catFace, type FaceCoat, type Spot } from './pets';
-import { NAP_BIB, NAP_BODY } from './quiet-cats';
-import { tabbyCollar, tabbyTail, tailOnBody } from './tabby-marks';
+import { MOWZER, CAT_FACES, armTurns, catArm, catCoat, catFace, legCoat, type FaceCoat, type Spot } from './pets';
+import { napBib, NAP_BODY } from './quiet-cats';
+import { broken, tabbyCollar, tabbyTail, tailOnBody } from './tabby-marks';
 
 /* ---------- Places and angles ---------- */
 
@@ -37,9 +37,9 @@ interface RibbonColor {
   line: string;
 }
 
-/** The pink ribbon is the brown tabby's, and nobody else's. */
+/** The pink ribbon is Mowzer's, and nobody else's. */
 const PINK: RibbonColor = { fill: '#f4a3bd', shade: '#dc7c9d', line: '#8c3a57' };
-/** The other coats' ribbons, by coat: blue, violet, yellow, orange, teal, green, indigo. Each shows against its own fur. */
+/** The other coats' ribbons, by coat: blue, violet, yellow, orange, teal, green, indigo, red. Each shows against its own fur. */
 const OTHER_RIBBONS: readonly RibbonColor[] = [
   { fill: '#63a9e6', shade: '#3d83c6', line: '#1f4a7a' },
   { fill: '#a787dc', shade: '#8263bd', line: '#47307a' },
@@ -48,12 +48,13 @@ const OTHER_RIBBONS: readonly RibbonColor[] = [
   { fill: '#3fb8ad', shade: '#23968c', line: '#0f554f' },
   { fill: '#72c056', shade: '#4e9f37', line: '#275a18' },
   { fill: '#7183ea', shade: '#5062c9', line: '#283578' },
+  { fill: '#e2604c', shade: '#c24331', line: '#6e2015' },
 ];
 
 /** The colors of the ribbon that belongs to the cat with this coat. */
 export function ribbonColor(paint: number): RibbonColor {
   const coat = CAT_FACES.indexOf(catCoat(paint));
-  return coat === BROWN_TABBY ? PINK : OTHER_RIBBONS[Math.max(coat, 0) % OTHER_RIBBONS.length]!;
+  return coat === MOWZER ? PINK : OTHER_RIBBONS[(coat > MOWZER ? coat - 1 : Math.max(coat, 0)) % OTHER_RIBBONS.length]!;
 }
 
 /** The ribbon is a row of short pieces, each lying over the end of the one before: so it bends everywhere, and passes over itself.
@@ -135,11 +136,11 @@ function battingLeg(coat: FaceCoat): { under: string; over: string } {
   const between: Spot = [elbow[0] * 0.3, elbow[1] * 0.3];
   const upper = (shapes: string) => `<g class="pose-upper" ${origin(shoulder)}>${shapes}</g>`;
   return {
-    under: upper(way(shoulder, elbow, coat.line, 7.8, 'butt') + way(shoulder, elbow, coat.fur, 5.2, 'butt')),
+    under: upper(way(shoulder, elbow, coat.line, 7.8, 'butt') + way(shoulder, elbow, legCoat(coat).fur, 5.2, 'butt')),
     over: upper(
-      `<g class="pose-fore" ${origin(elbow)}>${way(elbow, paw, coat.line, 7.6, 'round')}${way(elbow, paw, coat.fur, 5, 'round')}` +
+      `<g class="pose-fore" ${origin(elbow)}>${way(elbow, paw, coat.line, 7.6, 'round')}${way(elbow, paw, legCoat(coat).fur, 5, 'round')}` +
         `${catArm(coat, elbow, paw, { only: 'paw', elbow: [(elbow[0] + paw[0]) / 2, (elbow[1] + paw[1]) / 2] })}</g>` +
-        way(between, elbow, coat.fur, 5, 'round'),
+        way(between, elbow, legCoat(coat).fur, 5, 'round'),
     ),
   };
 }
@@ -151,10 +152,10 @@ const RIM = 0.28;
  * One eye of the calm face again, to lie over it: the eye (`pose-eye`) can grow, its pupil (`pose-pupil`) can grow until it fills
  * the eye, and two glints (`pose-glint`) can come and wander.
  */
-function huntingEye(x: number, y: number, r: number): string {
+function huntingEye(x: number, y: number, r: number, green = EYE_GREEN): string {
   return (
     `<g class="pose-eye" ${origin([x, y])}>` +
-    `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(r * 0.15)}" ry="${n(r * 0.2)}" fill="${EYE_GREEN}"/>` +
+    `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(r * 0.15)}" ry="${n(r * 0.2)}" fill="${green}"/>` +
     `<ellipse class="pose-pupil" cx="${n(x)}" cy="${n(y)}" rx="${n(r * 0.06)}" ry="${n(r * 0.17)}" fill="${INK}" ${origin([x, y])}/>` +
     `<g class="pose-glint" opacity="0"><circle cx="${n(x - r * 0.05)}" cy="${n(y - r * 0.075)}" r="${n(r * 0.046)}" fill="#fff"/>` +
     `<circle cx="${n(x + r * 0.05)}" cy="${n(y + r * 0.07)}" r="${n(r * 0.024)}" fill="#fff"/></g></g>`
@@ -188,8 +189,8 @@ function lyingCat(paint: number): string {
       ? `<path d="${slim('M48 16.6 C47 22 48 26.6 50 31 M59.6 16.6 C59 22 60 26.6 62 31 M70.6 19 C70.6 24 71.6 27.6 73.6 31.6 M80.6 24.6 C81 28 82 30.6 84 33.4')}" fill="none" stroke="${coat.mark}" stroke-width="3.2" stroke-linecap="round"/>`
       : '') +
     (tabby
-      ? `<path d="${slim('M42 17.4 Q38 21 38 25 M49 16.4 Q45.6 23 48 31 M56 16.4 Q53 24 55.6 34 M63 17.4 Q60.4 26 63 37 M70 19.6 Q68 27 69.6 36.4 M76.6 22.8 Q75 29 77 36 M82.6 27 Q81.6 31 83.6 37 M88 33 Q87 37 88.4 41 M55 40 Q56 44 55.6 48 M62 42 Q63 45 62 49 M74 44 Q78 42.6 82 44 M72.6 48.6 Q77 47 82 48.4')}" fill="none" stroke="${tabby.stripe}" stroke-width="2.2" stroke-linecap="round"/>` +
-        `<path d="${NAP_BIB}" fill="${tabby.white}"/>`
+      ? `<path d="${slim('M42 17.4 Q38 21 38 25 M49 16.4 Q45.6 23 48 31 M56 16.4 Q53 24 55.6 34 M63 17.4 Q60.4 26 63 37 M70 19.6 Q68 27 69.6 36.4 M76.6 22.8 Q75 29 77 36 M82.6 27 Q81.6 31 83.6 37 M88 33 Q87 37 88.4 41 M55 40 Q56 44 55.6 48 M62 42 Q63 45 62 49 M74 44 Q78 42.6 82 44 M72.6 48.6 Q77 47 82 48.4')}" fill="none" stroke="${tabby.stripe}" stroke-width="2.2" stroke-linecap="round"${broken(tabby)}/>` +
+        `<path d="${napBib(coat)}" fill="${tabby.white}"/>`
       : '') +
     `<path d="${slim('M67 53 C67 43.6 74 38.6 83 40')}" fill="none" stroke="${coat.line}" stroke-width="1.6" stroke-linecap="round"/>` +
     tailOnBody(tail, 7, 4.6, coat.line, coat.fur) +
@@ -204,8 +205,8 @@ function lyingCat(paint: number): string {
     // The collar goes with the head, and ends under the chin, so that neither end shows when the head is up.
     (tabby ? tabbyCollar('M45 40 C44.4 46 40.6 50 35 51.4 C32.6 52 30.6 51 29.6 48.4', 45, 47.6, coat.line, tabby) : '') +
     catFace(x, y, r, coat) +
-    huntingEye(x - r * 0.34, y - r * 0.05, r) +
-    huntingEye(x + r * 0.34, y - r * 0.05, r) +
+    huntingEye(x - r * 0.34, y - r * 0.05, r, coat.eyes) +
+    huntingEye(x + r * 0.34, y - r * 0.05, r, coat.eyes) +
     `<g class="pose-look-drowsy" opacity="0">${catLookFace(x, y, r, coat, 'drowsy')}</g>` +
     `<g class="pose-look-asleep">${catLookFace(x, y, r, coat, 'asleep')}</g>` +
     '</g>' +
