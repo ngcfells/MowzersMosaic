@@ -2427,7 +2427,9 @@ export class MosaicApp {
       timer = window.setTimeout(() => {
         held = true;
         navigator.vibrate?.(12);
+        const before = this.settings.musicTrack;
         this.playNextMusic();
+        if (this.settings.musicTrack !== before) this.showSongChanged(button);
       }, BUTTON_HOLD_MS);
     });
     for (const name of ['pointerup', 'pointercancel', 'pointerleave'] as const) button.addEventListener(name, letGo);
@@ -2441,6 +2443,13 @@ export class MosaicApp {
       }
       this.setMusicEnabled(!this.settings.music);
     });
+  }
+
+  /** The button takes the color of the main buttons and fades back: another song plays, for who cannot hear it well (owner, 2026-12-29). Only color, so it shows with less motion too. */
+  private showSongChanged(button: HTMLButtonElement): void {
+    for (const old of button.getAnimations()) if (old.id === 'song-changed') old.cancel();
+    const lit = { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--button-ink)' };
+    button.animate([{ ...lit, offset: 0 }, { ...lit, offset: 0.4 }, {}], { duration: 1500, easing: 'ease-out', id: 'song-changed' });
   }
 
   /** The next song: the one after this in the list while a track loops, any other while they play at random. */

@@ -95,7 +95,7 @@ body {
 
 /* The music note has a triangle beside it, so its button is a little wider (owner, 2026-12-29). */
 .header-actions .icon-button.music-button {
-  gap: 2px;
+  gap: 6px;
   width: 52px;
   min-width: 52px;
 }
@@ -701,8 +701,24 @@ main {
   }
 
   .header-actions .icon-button.music-button {
+    gap: 4px;
     width: 45px;
     min-width: 45px;
+  }
+
+  /* A little smaller, or there is no room for a gap between them. */
+  .header-actions .music-button .icon-slot svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .header-actions .icon-button.music-button .music-next {
+    width: 6px;
+    height: 10.5px;
+  }
+
+  .header-actions .music-button .icon-slot::after {
+    width: 23px;
   }
 }
 

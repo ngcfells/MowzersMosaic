@@ -101,6 +101,7 @@ The code that played them (`tuneCue`, `TUNE_BEATS`, `playTune`, `onTune`) came w
 
 | Status | What | Where |
 | --- | --- | --- |
+| approved | Fireside Nap, Window Seat, Lazy Afternoon (4 of 5 each), Quiet Paws in four versions | `public/music/`; standard tracks, all that the model had made but the version a fourth lower (owner, 2026-12-29) |
 | approved | Main Title, Alternate Title, Spring Title, Spring Alternate Title, Summer Title, Summer Alternate Title, Fall Title, Winter Alternate Title | `public/music/`; heard and approved by the owner on 2026-12-29 |
 | **review** | The fanfare for a finished puzzle, with high notes at its end | `playWin` in `src/audio/engine.ts` |
 | **review** | The saucers' dance tune (theremin, 12 notes) | `theremin` in `src/audio/engine.ts` |

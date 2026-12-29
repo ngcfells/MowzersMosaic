@@ -56,6 +56,14 @@ export const MUSIC_TRACKS: MusicTrack[] = [
   // The title music of the game, and the same with its tune an octave lower (owner, 2026-12-29).
   ours('main-title', 'Main Title', 'Guitar and clarinet', '2:13'),
   ours('alternate-title', 'Alternate Title', 'Low guitar and clarinet', '2:13'),
+  // The others that the same model made (owner, 2026-12-29): for every day, of no season.
+  ours('fireside-nap', 'Fireside Nap', 'Piano and strings', '2:07'),
+  ours('window-seat', 'Window Seat', 'Piano and cello', '2:07'),
+  ours('lazy-afternoon', 'Lazy Afternoon', 'Guitar and clarinet', '2:13'),
+  ours('quiet-paws', 'Quiet Paws', 'Piano and soft strings', '2:07'),
+  ours('quiet-paws-low', 'Quiet Paws, Low', 'Low piano and soft strings', '2:03'),
+  ours('quiet-paws-guitar', 'Quiet Paws on Guitar', 'Guitar and clarinet', '2:07'),
+  ours('quiet-paws-guitar-low', 'Quiet Paws on Guitar, Low', 'Low guitar and clarinet', '2:07'),
   // The same tune with instruments of each season (heard and approved by the owner, 2026-12-29).
   ours('spring-title', 'Spring Title', 'Guitar and harp', '2:13', 'spring-2027'),
   ours('spring-alternate-title', 'Spring Alternate Title', 'Guitar and cello', '2:13', 'spring-2027'),

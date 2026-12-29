@@ -313,7 +313,7 @@ a {
 
 /* A little wider than the others, for the triangle that says there is more to it: the next track (owner, 2026-12-29). */
 .music-button {
-  gap: 3px;
+  gap: 6px;
   width: 52px;
   min-width: 52px;
 }

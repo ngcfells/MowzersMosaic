@@ -128,6 +128,48 @@ test('press and hold on the music note goes to the next song, and a short press 
   await expect(button).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('the music button lights up when a hold has changed the song, and fades back', { tag: '@phone' }, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  const button = page.locator('#music-header-button');
+  const lit = () => button.evaluate((element) => element.getAnimations().filter(({ id }) => id === 'song-changed').length);
+  const colors = () => button.evaluate((element) => {
+    const { backgroundColor, color } = getComputedStyle(element);
+    return [backgroundColor, color];
+  });
+  // Turning it on is no other song.
+  await button.click({ delay: 900 });
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  expect(await lit()).toBe(0);
+  await page.locator('#board').hover();
+  const plain = await colors();
+  await button.hover();
+  await page.mouse.down();
+  // Caught in the frame it shows, and held still: animations run fast in a test.
+  await page.waitForFunction(() => {
+    const [shown] = document.getElementById('music-header-button')!.getAnimations().filter(({ id }) => id === 'song-changed');
+    if (!shown) return false;
+    shown.pause();
+    shown.currentTime = 100;
+    return true;
+  });
+  await page.mouse.up();
+  const [accent, ink] = await page.evaluate(() => {
+    const probe = document.createElement('i');
+    probe.style.cssText = 'background:var(--accent);color:var(--button-ink)';
+    document.body.append(probe);
+    const { backgroundColor, color } = getComputedStyle(probe);
+    probe.remove();
+    return [backgroundColor, color];
+  });
+  expect(await colors()).toEqual([accent, ink]);
+  await button.evaluate((element) => element.getAnimations().forEach((each) => each.finish()));
+  await page.locator('#board').hover();
+  await expect.poll(lit).toBe(0);
+  await expect.poll(colors).toEqual(plain);
+});
+
 test('a season brings its title music, which plays beside the standard tracks or alone', async ({ page }) => {
   await openMusicSettings(page);
   await page.locator('#music-toggle').check();
