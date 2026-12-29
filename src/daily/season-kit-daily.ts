@@ -11,7 +11,7 @@ import { animate, fixedBox, showWords, tileCopy, type SceneStage } from '../ui/s
 import { SITTING, WORDS_Y, boardOf, openScene, svg, type BoardBox } from '../ui/season-kit';
 import { catCoat, catHeadSvg, catSideSvg, catSitSvg, dogCoat, dogFace } from '../ui/pets';
 import type { Size } from '../ui/sweep';
-import { tailRoot } from '../ui/tabby-marks';
+import { tailOnBody, tailRoot } from '../ui/tabby-marks';
 import { track } from '../ui/track';
 import type { WinShow } from '../ui/win-show';
 
@@ -194,7 +194,7 @@ export const sideSvg = catSideSvg;
 export const curledCat = (paint: number): string => {
   const { fur, line, mark } = catCoat(paint);
   const edge = `stroke="${line}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
-  return svg('0 0 80 40', `<path d="M8 38 C2 16 24 4 46 6 C68 8 78 24 72 38 Z" fill="${fur}" ${edge}/>${mark ? `<path d="M34 7 l2 9 M44 6 l1 9 M54 8 l-1 9" stroke="${mark}" stroke-width="3" stroke-linecap="round"/>` : ''}<path d="M10 24 L8 12 L18 18 H26 L35 12 L34 25 C36 38 8 38 10 24 Z" fill="${fur}" ${edge}/><path d="M14 27 q3 2.6 6 0 M24 27 q3 2.6 6 0" fill="none" ${edge}/><path d="M72 36 C60 42 44 40 36 36" fill="none" stroke="${line}" stroke-width="8" stroke-linecap="round"/><path d="M72 36 C60 42 44 40 36 36" fill="none" stroke="${fur}" stroke-width="4.6" stroke-linecap="round"/>`);
+  return svg('0 0 80 40', `<path d="M8 38 C2 16 24 4 46 6 C63.6 7.6 73.5 18.2 73.7 29.5 L66 38 Z" fill="${fur}" ${edge}/>${mark ? `<path d="M34 7 l2 9 M44 6 l1 9 M54 8 l-1 9" stroke="${mark}" stroke-width="3" stroke-linecap="round"/>` : ''}<path d="M10 24 L8 12 L18 18 H26 L35 12 L34 25 C36 38 8 38 10 24 Z" fill="${fur}" ${edge}/><path d="M14 27 q3 2.6 6 0 M24 27 q3 2.6 6 0" fill="none" ${edge}/>${tailOnBody('M70.5 29.5 C70.5 40 50 41 36 36', 8, 4.6, line, fur)}`);
 };
 /** A dog from the side, 100 x 60, as `sideSvg` is a cat. */
 export const dogSide = (paint: number): string => {
@@ -231,12 +231,13 @@ export const wildFace = ({ fur, line, mark, pale }: WildCoat, marks = '', awake 
   );
 };
 
-/** A wild cat from the side, 130 x 70, on its way to the right; `spots` is drawn on its body, `marks` on its brow and cheeks. */
-export const wildSide = (coat: WildCoat, spots = '', marks = ''): string => {
+const WILD_TAIL = 'M22 32 C6 32 8 54 -8 54 C-14 54 -16 49 -13 45';
+/** A wild cat from the side, 130 x 70, on its way to the right; `spots` is drawn on its body, `marks` on its brow and cheeks, `root` where its tail grows out of it. */
+export const wildSide = (coat: WildCoat, spots = '', marks = '', root = tailRoot(WILD_TAIL, 5, coat.fur, 16)): string => {
   const edge = `stroke="${coat.line}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
   const leg = (x: number, far = false) => `<path d="M${x} 36 C${x - 1} 48 ${x + 2} 54 ${x + 1} 64 C${x + 1} 69 ${x + 13} 69 ${x + 12} 64 C${x + 11} 54 ${x + 14} 48 ${x + 14} 36 Z" fill="${coat.fur}" ${edge}${far ? ' style="filter:brightness(0.86)"' : ''}/>`;
-  const tail = 'M22 32 C6 32 8 54 -8 54 C-14 54 -16 49 -13 45';
-  return svg('0 0 130 70', `<path d="${tail}" fill="none" stroke="${coat.line}" stroke-width="8" stroke-linecap="round"/><path d="${tail}" fill="none" stroke="${coat.fur}" stroke-width="5" stroke-linecap="round"/>${leg(34, true)}${leg(84, true)}<path d="M18 36 C17 21 36 23 56 24 C76 25 96 19 100 32 C103 45 88 49 62 48 C36 50 19 51 18 36 Z" fill="${coat.fur}" ${edge}/>${tailRoot(tail, 5, coat.fur, 16)}<path d="M40 47 C54 49.5 72 49.5 84 46 C72 43 54 43 40 47 Z" fill="${coat.pale}"/>${leg(22)}${leg(76)}${spots}<g transform="translate(84 -2) scale(0.66)">${wildFace(coat, marks)}</g>`);
+  const tail = WILD_TAIL;
+  return svg('0 0 130 70', `<path d="${tail}" fill="none" stroke="${coat.line}" stroke-width="8" stroke-linecap="round"/><path d="${tail}" fill="none" stroke="${coat.fur}" stroke-width="5" stroke-linecap="round"/>${leg(34, true)}${leg(84, true)}<path d="M18 36 C17 21 36 23 56 24 C76 25 96 19 100 32 C103 45 88 49 62 48 C36 50 19 51 18 36 Z" fill="${coat.fur}" ${edge}/>${root}<path d="M40 47 C54 49.5 72 49.5 84 46 C72 43 54 43 40 47 Z" fill="${coat.pale}"/>${leg(22)}${leg(76)}${spots}<g transform="translate(84 -2) scale(0.66)">${wildFace(coat, marks)}</g>`);
 };
 
 /** Soft hills along the bottom, as wide as the page. */

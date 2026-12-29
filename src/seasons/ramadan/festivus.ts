@@ -9,6 +9,7 @@
  *   plain pillar, and everybody wears a sweatband.
  */
 import type { SoundCue, VoiceCue } from '../../audio/engine';
+import { tailRoot } from '../../ui/tabby-marks';
 import { clamp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catCoat, catHeadSvg, catHold, type FaceCoat, type Reach } from '../../ui/pets';
@@ -124,6 +125,7 @@ function fromAbove({ fur, line, mark, muzzle }: FaceCoat): string {
     `${paw(12, 40)}${paw(48, 38)}${paw(48, 72)}${paw(12, 70)}` +
       `<path ${tail} stroke="${line}" stroke-width="8.600"/><path ${tail} stroke="${fur}" stroke-width="5"/>` +
       `<path d="M16 38 C10 52 10 72 20 79 C26 82 34 82 40 79 C50 72 50 52 44 38 Z" fill="${fur}" ${s}/>` +
+      tailRoot('M30 76 C30 92 46 80 48 93', 5, fur, 31) +
       (mark ? `<path d="M22 50 C27 53 33 53 38 50 M19 60 C26 64 34 64 41 60 M21 70 C27 73 33 73 39 70" fill="none" stroke="${mark}" stroke-width="3.400" stroke-linecap="round"/>` : '') +
       `<path ${collar} stroke="${LINE}" stroke-width="6.400"/><path ${collar} stroke="#c8434e" stroke-width="3.800"/>` +
       `<path d="M13 20 L6 38 L25 34 Z M47 20 L54 38 L35 34 Z" fill="${mark ?? fur}" ${s}/>` +

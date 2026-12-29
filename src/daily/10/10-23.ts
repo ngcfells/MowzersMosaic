@@ -1,5 +1,6 @@
 /** Snow Leopard Day: the mountain lets go, and the board slides down in one white sheet; a long tail is a scarf, a pillow and a rudder, as its owner leaps from peak to peak. */
 import { IN, OUT, SOFT, cover, range, svg, track, wildFace, wildSide, type DayScene, type Key, type WildCoat } from '../season-kit-daily';
+import { tailOnBody, tailRoot } from '../../ui/tabby-marks';
 
 const COAT: WildCoat = { fur: '#e4e4ec', line: '#34384c', mark: '#6c7088', pale: '#fff' };
 const L = COAT.line;
@@ -7,8 +8,8 @@ const S = `stroke="${L}" stroke-width="3" stroke-linejoin="round" stroke-linecap
 const rosette = (x: number, y: number, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})" fill="none" stroke="${COAT.mark}" stroke-width="2.200" stroke-linecap="round"><path d="M-4 1 C-4 -4 3 -5 4 -1 M3.500 2 C2 5 -2 5 -3 3.500"/></g>`;
 const SPOTS = [[30, 32], [41, 30], [52, 33], [63, 30], [74, 33], [36, 41], [48, 42], [60, 41], [72, 41], [85, 31]].map(([x, y]) => rosette(x!, y!)).join('');
 /** The tail: as long as the rest of it, and as thick as a leg; its rings, and the dark tip. */
-const tailOf = (d: string, tip: string) => `<path d="${d}" fill="none" stroke="${L}" stroke-width="17" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${COAT.fur}" stroke-width="12.500" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${COAT.mark}" stroke-width="12" stroke-dasharray="4 11"/><path d="${tip}" fill="none" stroke="${L}" stroke-width="13" stroke-linecap="round"/>`;
-const leopard = (tail: string) => wildSide(COAT, SPOTS).replace(/<path d="M22 32 C6[^>]*>/g, '').replace(/(<svg[^>]*>)/, `$1${tail}`).replace('<svg ', '<svg overflow="visible" ');
+const tailOf = (d: string, tip: string) => `${tailOnBody(d, 17, 12.5, L, COAT.fur, 0)}<path d="${d}" fill="none" stroke="${COAT.mark}" stroke-width="12" stroke-dasharray="4 11"/><path d="${tip}" fill="none" stroke="${L}" stroke-width="13" stroke-linecap="round"/>`;
+const leopard = (tail: string) => wildSide(COAT, SPOTS, '', tailRoot(tail.match(/ d="([^"]+)"/)![1]!, 12.5, COAT.fur, 14)).replace(/<path d="M22 32 C6[^>]*>/g, '').replace(/(<svg[^>]*>)/, `$1${tail}`).replace('<svg ', '<svg overflow="visible" ');
 
 const day: DayScene = {
   reload: [5600, (b) => {

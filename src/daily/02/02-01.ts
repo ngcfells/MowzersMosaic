@@ -1,12 +1,13 @@
 /** Fishing Cat Day: a paw taps the water, and at each tap some of the tiles bite; the moon that is scooped out of the river is a fish. */
 import { IN, OUT, SOFT, range, reach, svg, sway, track, wildFace, type DayScene, type Key, type WildCoat } from '../season-kit-daily';
+import { tailRoot } from '../../ui/tabby-marks';
 
 const COAT: WildCoat = { fur: '#a79a80', line: '#3b3224', mark: '#2a2218', pale: '#f3ead6' };
 const LINE = `stroke="${COAT.line}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"`;
 const RING = svg('0 0 100 60', '<ellipse cx="50" cy="30" rx="48" ry="28" fill="none" stroke="#e8f8ff" stroke-width="3"/><ellipse cx="50" cy="30" rx="32" ry="18" fill="none" stroke="#e8f8ff" stroke-width="2.4" opacity="0.7"/>');
 const FISH = (body: string, dark: string): string => `<path d="M8 30 C22 6 58 4 74 26 L94 10 C90 24 90 36 94 50 L74 34 C58 56 22 54 8 30 Z" fill="${body}" stroke="${dark}" stroke-width="3" stroke-linejoin="round"/><circle cx="24" cy="26" r="3.6" fill="${dark}"/><path d="M38 18 C43 26 43 34 38 42 M50 17 q6 5 0 10 M50 31 q6 5 0 10 M62 22 q5 5 0 12" fill="none" stroke="${dark}" stroke-width="2.4" stroke-linecap="round"/>`;
 /** The cat along the branch, 170 x 90; its arm hangs down apart from it. */
-const LYING = `<path d="M150 40 C176 44 178 70 160 78" fill="none" stroke="${COAT.line}" stroke-width="13" stroke-linecap="round"/><path d="M150 40 C176 44 178 70 160 78" fill="none" stroke="${COAT.fur}" stroke-width="8" stroke-linecap="round"/><path d="M165 48 l8 -4 M169 60 l9 1 M164 72 l6 6" stroke="${COAT.mark}" stroke-width="3.4"/><path d="M30 60 C34 28 80 16 118 22 C148 26 160 44 154 62 C130 72 60 72 30 60 Z" fill="${COAT.fur}" ${LINE}/>${range(16, (index) => `<ellipse cx="${66 + ((index * 29) % 78)}" cy="${32 + ((index * 17) % 28)}" rx="4.6" ry="2.4" fill="${COAT.mark}"/>`).join('')}<path d="M116 62 C112 46 130 40 142 48 C152 56 148 68 136 70 C126 71 118 70 116 62 Z" fill="${COAT.fur}" ${LINE}/><g transform="translate(0 8)">${wildFace(COAT)}</g>`;
+const LYING = `<path d="M150 40 C176 44 178 70 160 78" fill="none" stroke="${COAT.line}" stroke-width="13" stroke-linecap="round"/><path d="M150 40 C176 44 178 70 160 78" fill="none" stroke="${COAT.fur}" stroke-width="8" stroke-linecap="round"/><path d="M165 48 l8 -4 M169 60 l9 1 M164 72 l6 6" stroke="${COAT.mark}" stroke-width="3.4"/><path d="M30 60 C34 28 80 16 118 22 C148 26 160 44 154 62 C130 72 60 72 30 60 Z" fill="${COAT.fur}" ${LINE}/>${tailRoot('M143 40 L150 40 C176 44 178 70 160 78', 8, COAT.fur, 21)}${range(16, (index) => `<ellipse cx="${66 + ((index * 29) % 78)}" cy="${32 + ((index * 17) % 28)}" rx="4.6" ry="2.4" fill="${COAT.mark}"/>`).join('')}<path d="M116 62 C112 46 130 40 142 48 C152 56 148 68 136 70 C126 71 118 70 116 62 Z" fill="${COAT.fur}" ${LINE}/><g transform="translate(0 8)">${wildFace(COAT)}</g>`;
 
 const day: DayScene = {
   reload: [5000, (b) => {

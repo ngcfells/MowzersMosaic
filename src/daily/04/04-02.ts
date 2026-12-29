@@ -1,10 +1,11 @@
 /** Children's Book Day: the board is a page that lifts, and its tiles walk off into the picture on the next one; an ugly gray kitten swims past its reflection, which has known all along. */
 import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { tailRoot } from '../../ui/tabby-marks';
 import { catFace } from '../../ui/pets';
 
 /** A cat that swims, only what is above the water, 100 x 60: the water is at 50. */
 const swimmer = (fur: string, line: string, face: string, extra = '') =>
-  `<path d="M14 50 C10 34 6 26 14 14" fill="none" stroke="${line}" stroke-width="9" stroke-linecap="round"/><path d="M14 50 C10 34 6 26 14 14" fill="none" stroke="${fur}" stroke-width="6" stroke-linecap="round"/><path d="M10 50 C18 34 44 32 62 38 L78 50 Z" fill="${fur}" stroke="${line}" stroke-width="2" stroke-linejoin="round"/>${extra}${face}`;
+  `<path d="M14 50 C10 34 6 26 14 14" fill="none" stroke="${line}" stroke-width="9"/><circle cx="14" cy="14" r="4.5" fill="${line}"/><path d="M14 50 C10 34 6 26 14 14" fill="none" stroke="${fur}" stroke-width="6"/><circle cx="14" cy="14" r="3" fill="${fur}"/><path d="M10 50 C18 34 44 32 62 38 L78 50 Z" fill="${fur}" stroke="${line}" stroke-width="2" stroke-linejoin="round"/>${tailRoot('M14 50 C10 34 6 26 14 14', 6, fur, 22)}${extra}${face}`;
 
 const day: DayScene = {
   reload: [5600, (b) => {

@@ -1,5 +1,6 @@
 /** Techies Day: the board hangs, spins its wheel, is turned off, and on; a cat crawls behind a desk of cables, unplugs one, and a city goes dark and says sorry. */
 import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { tailRoot } from '../../ui/tabby-marks';
 import { catCoat, catSitSvg } from '../../ui/pets';
 
 const L = '#20283c';
@@ -111,7 +112,7 @@ const day: DayScene = {
     // In front it goes in. There is a tail. It moves as a tail does when something is about to happen.
     const coat = catCoat(0);
     const size = h * (phone ? 0.400 : 0.420);
-    const rear = p.prop(svg('0 0 100 80', `<path d="M70 26 C86 18 90 4 80 -10 C74 -20 82 -30 90 -26" class="tail" fill="none" stroke="${coat.line}" stroke-width="12" stroke-linecap="round" style="transform-origin:70px 26px"/><path d="M70 26 C86 18 90 4 80 -10 C74 -20 82 -30 90 -26" class="tail" fill="none" stroke="${coat.fur}" stroke-width="7.600" stroke-linecap="round" style="transform-origin:70px 26px"/><path d="M6 60 C4 38 24 20 50 20 C78 20 92 40 88 66 L86 76 H12 Z" fill="${coat.fur}" stroke="${coat.line}" stroke-width="3" stroke-linejoin="round"/><path d="M36 21 l-3 14 M50 19 v15 M64 21 l3 14" stroke="${coat.mark ?? coat.line}" stroke-width="5" stroke-linecap="round"/><path d="M58 78 C54 64 64 56 76 58 C90 60 94 70 90 78 Z" fill="${coat.fur}" stroke="${coat.line}" stroke-width="3" stroke-linejoin="round"/>`).replace('<svg ', '<svg overflow="visible" '), mid - dw * 0.090, size * 0.740, size * 0.590, p.floor - h * 0.030);
+    const rear = p.prop(svg('0 0 100 80', `<path d="M70 26 C86 18 90 4 80 -10 C74 -20 82 -30 90 -26" class="tail" fill="none" stroke="${coat.line}" stroke-width="12" stroke-linecap="round" style="transform-origin:70px 26px"/><path d="M70 26 C86 18 90 4 80 -10 C74 -20 82 -30 90 -26" class="tail" fill="none" stroke="${coat.fur}" stroke-width="7.600" stroke-linecap="round" style="transform-origin:70px 26px"/><path d="M6 60 C4 38 24 20 50 20 C78 20 92 40 88 66 L86 76 H12 Z" fill="${coat.fur}" stroke="${coat.line}" stroke-width="3" stroke-linejoin="round"/>${tailRoot('M66 31 L70 26 C86 18 90 4 80 -10 C74 -20 82 -30 90 -26', 7.6, coat.fur, 18, 'class="tail" style="transform-origin:70px 26px"')}<path d="M36 21 l-3 14 M50 19 v15 M64 21 l3 14" stroke="${coat.mark ?? coat.line}" stroke-width="5" stroke-linecap="round"/><path d="M58 78 C54 64 64 56 76 58 C90 60 94 70 90 78 Z" fill="${coat.fur}" stroke="${coat.line}" stroke-width="3" stroke-linejoin="round"/>`).replace('<svg ', '<svg overflow="visible" '), mid - dw * 0.090, size * 0.740, size * 0.590, p.floor - h * 0.030);
     rear.style.zIndex = '3';
     for (const tail of rear.querySelectorAll('.tail')) tail.animate([{ transform: 'rotate(-14deg)' }, { transform: 'rotate(16deg)' }], { delay: crawls, duration: 330, iterations: 18, direction: 'alternate', easing: 'ease-in-out' });
     const out = 4500;

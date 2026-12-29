@@ -1,5 +1,6 @@
 /** Caracal Day: one great leap goes up past the board, and the tiles are swatted out of the air one after another; two tufted ears are all that shows above the grass, and they talk to each other in signs. */
 import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { tailRoot } from '../../ui/tabby-marks';
 
 const FUR = '#d8945c';
 const LINE = '#4a2810';
@@ -16,7 +17,7 @@ const day: DayScene = {
     // Stretched to its whole length, belly to us, and one paw is always busy.
     const arm = (side: 1 | -1) => `<g class="${side < 0 ? 'one' : 'two'}" style="transform-origin:${50 + side * 13}px 74px"><path d="M${50 + side * 13} 76 C${50 + side * 30} 62 ${50 + side * 34} 40 ${50 + side * 32} 18" fill="none" stroke="${LINE}" stroke-width="18" stroke-linecap="round"/><path d="M${50 + side * 13} 76 C${50 + side * 30} 62 ${50 + side * 34} 40 ${50 + side * 32} 18" fill="none" stroke="${FUR}" stroke-width="13.500" stroke-linecap="round"/><path d="M${50 + side * 32 - 4} 13 v7 M${50 + side * 32} 11 v8 M${50 + side * 32 + 4} 13 v7" stroke="${LINE}" stroke-width="1.700" stroke-linecap="round"/></g>`;
     const leg = (side: 1 | -1) => `<path d="M${50 + side * 11} 132 C${50 + side * 26} 146 ${50 + side * 18} 166 ${50 + side * 22} 184" fill="none" stroke="${LINE}" stroke-width="18" stroke-linecap="round"/><path d="M${50 + side * 11} 132 C${50 + side * 26} 146 ${50 + side * 18} 166 ${50 + side * 22} 184" fill="none" stroke="${FUR}" stroke-width="13.500" stroke-linecap="round"/>`;
-    const cat = b.prop(svg('0 0 100 190', `<path d="M50 140 C46 160 60 168 52 184" fill="none" stroke="${LINE}" stroke-width="10" stroke-linecap="round"/><path d="M50 140 C46 160 60 168 52 184" fill="none" stroke="${FUR}" stroke-width="6" stroke-linecap="round"/>${leg(-1)}${leg(1)}<path d="M34 68 C28 96 30 128 38 146 C44 152 56 152 62 146 C70 128 72 96 66 68 Z" fill="${FUR}" ${edge}/><path d="M42 74 C38 98 40 124 45 140 C48 144 52 144 55 140 C60 124 62 98 58 74 Z" fill="#fff0dc"/>${arm(-1)}${arm(1)}<g transform="translate(18 30) scale(0.800)"><g transform="translate(8 -34) rotate(-16 20 86) scale(0.720)">${EAR}</g><g transform="translate(43 -34) rotate(16 20 86) scale(0.720)">${EAR}</g>${FACE}</g>`), 0, 0, wide, tall);
+    const cat = b.prop(svg('0 0 100 190', `<path d="M50 140 C46 160 60 168 52 184" fill="none" stroke="${LINE}" stroke-width="10" stroke-linecap="round"/><path d="M50 140 C46 160 60 168 52 184" fill="none" stroke="${FUR}" stroke-width="6" stroke-linecap="round"/>${leg(-1)}${leg(1)}<path d="M34 68 C28 96 30 128 38 146 C44 152 56 152 62 146 C70 128 72 96 66 68 Z" fill="${FUR}" ${edge}/>${tailRoot('M50 140 C46 160 60 168 52 184', 6, FUR, 31)}<path d="M42 74 C38 98 40 124 45 140 C48 144 52 144 55 140 C60 124 62 98 58 74 Z" fill="#fff0dc"/>${arm(-1)}${arm(1)}<g transform="translate(18 30) scale(0.800)"><g transform="translate(8 -34) rotate(-16 20 86) scale(0.720)">${EAR}</g><g transform="translate(43 -34) rotate(16 20 86) scale(0.720)">${EAR}</g>${FACE}</g>`), 0, 0, wide, tall);
     cat.style.zIndex = '7';
     const [start, end] = [500, 4300];
     const from = b.view.height + tall * 0.6;

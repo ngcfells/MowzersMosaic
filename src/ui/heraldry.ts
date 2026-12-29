@@ -4,7 +4,7 @@
  * SVG strings.
  */
 import { CREW_BADGES } from './pets';
-import { tailOnBody } from './tabby-marks';
+import { tailOnBody, tailRoot } from './tabby-marks';
 
 const INK = '#2b2420';
 
@@ -545,6 +545,7 @@ function lionRampant(gold: string, blue: string): string {
     claws(21.8, 51.7, 6) +
     // Body: deep chest, a narrow waist, strong haunch.
     `<path d="M45 45 C41 49 40.6 55 43 59 C46 62.6 50 66 52 70 C53 73 52 76 52 79 C51 86 54 92 60 93.6 C66 95 72 91 73 84 C73.6 78 71 73 67.6 68.6 C64.6 64.6 63 58 61 52 C59 46 55 42 50 42 Z" fill="${gold}" ${LINE}/>` +
+    tailRoot('M65 87 C74 89 80 81 79 71 C78 63 70 58 71 50 C72 44 78 41 77.6 34', 3.2, gold, 15) +
     `<path d="M58.6 75.6 C55.6 80 56 86.6 59.6 90.4 M46 52.6 C49.6 52.6 52.6 55 53.6 58.6" ${FINE}/>` +
     // The near hind leg, standing.
     `<path d="M57 86 C54 90 51 94 47.6 96.8 L40.4 98.8 C37.6 99.6 36.6 102.4 38.4 105 L53 105 C54.6 103.4 55.6 101.6 56.4 99.8 C60 98 65 95.6 67.6 91 Z" fill="${gold}" ${LINE}/>` +

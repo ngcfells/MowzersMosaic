@@ -6,6 +6,7 @@
  *   lake. And under the sea.
  */
 import type { SoundCue } from '../../audio/engine';
+import { tailRoot } from '../../ui/tabby-marks';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catArm, catCoat, catHeadSvg, catHold, sitShoulder } from '../../ui/pets';
@@ -181,7 +182,7 @@ function hammockSvg(paint: number): string {
   return svg(
     '0 0 260 150',
     `<g stroke="#2a2416" stroke-width="2.2" stroke-linejoin="round">${pine(36)}${pine(224)}</g>${hung(50, 92, 24, hardHat('#f3c22e'))}${hung(210, 90, -22, CHEF_HAT)}${hung(212, 116, -18, STRAW_HAT)}` +
-      `<g class="hammock"><path d="M42 82 L78 96 M218 82 L182 96" stroke="#4a3a24" stroke-width="2.4"/><path d="M166 104 C178 96 186 100 192 112" fill="none" stroke="${coat.line}" stroke-width="7" stroke-linecap="round"/><path d="M166 104 C178 96 186 100 192 112" fill="none" stroke="${coat.fur}" stroke-width="4.4" stroke-linecap="round"/><path d="M90 106 C96 88 156 86 172 104 L166 124 H98 Z" fill="${coat.fur}" stroke="${coat.line}" stroke-width="2"/><svg x="76" y="68" width="48" height="41.6" viewBox="0 0 30 26">${catHeadSvg(paint, 'happy')}</svg>` +
+      `<g class="hammock"><path d="M42 82 L78 96 M218 82 L182 96" stroke="#4a3a24" stroke-width="2.4"/><path d="M166 104 C178 96 186 100 192 112" fill="none" stroke="${coat.line}" stroke-width="7" stroke-linecap="round"/><path d="M166 104 C178 96 186 100 192 112" fill="none" stroke="${coat.fur}" stroke-width="4.4" stroke-linecap="round"/><path d="M90 106 C96 88 156 86 172 104 L166 124 H98 Z" fill="${coat.fur}" stroke="${coat.line}" stroke-width="2"/>${tailRoot('M166 104 C178 96 186 100 192 112', 4.4, coat.fur, 22)}<svg x="76" y="68" width="48" height="41.6" viewBox="0 0 30 26">${catHeadSvg(paint, 'happy')}</svg>` +
       `<path d="M74 94 C96 112 164 112 186 94 C184 126 158 138 130 138 C102 138 76 126 74 94 Z" fill="#f4ead2" stroke="#2a2416" stroke-width="2.2" stroke-linejoin="round"/><path d="M80 111 C104 126 156 126 180 111 M92 127 C112 135 148 135 168 127" fill="none" stroke="#c2543c" stroke-width="4"/><ellipse cx="146" cy="101" rx="7" ry="5.4" fill="${coat.muzzle ?? coat.fur}" stroke="${coat.line}" stroke-width="1.8"/></g>`,
   );
 }

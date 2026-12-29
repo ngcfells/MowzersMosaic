@@ -59,14 +59,14 @@ export const tailRoot = (path: string, width: number, fur: string, share = 21, m
 
 /**
  * The same for a tail that lies on the body, starting at its edge along the body's own outline: both strokes start without a round
- * end, and only the side of the tail that is on the body gets one, `side` of the way (1 is right of it, -1 left).
+ * end, and only the side of the tail that is on the body gets one, `side` of the way (1 is right of it, -1 left, 0 both, where it starts further in).
  */
-export function tailOnBody(path: string, wide: number, width: number, line: string, fur: string, side: 1 | -1 = 1): string {
+export function tailOnBody(path: string, wide: number, width: number, line: string, fur: string, side: 1 | -1 | 0 = 1): string {
   const at = path.match(/-?[\d.]+/g)!.map(Number);
   const [x, y, toX, toY] = at as [number, number, number, number];
   const [tipX, tipY] = at.slice(-2) as [number, number];
   const long = Math.hypot(toX - x, toY - y);
-  const [off, thick] = [(side * (wide + width)) / 4, (wide - width) / 2];
+  const [off, thick] = [(wide + width) / 4, (wide - width) / 2];
   const stroke = (color: string, by: number) =>
     `<path d="${path}" fill="none" stroke="${color}" stroke-width="${by}"/><circle cx="${tipX}" cy="${tipY}" r="${n(by / 2)}" fill="${color}"/>`;
   return (
@@ -74,6 +74,8 @@ export function tailOnBody(path: string, wide: number, width: number, line: stri
     stroke(fur, width) +
     // A little of the fur goes back over the start, or a hair of the outline would show there.
     `<path d="M${n(x - (0.7 * (toX - x)) / long)} ${n(y - (0.7 * (toY - y)) / long)}L${n(x + (0.7 * (toX - x)) / long)} ${n(y + (0.7 * (toY - y)) / long)}" stroke="${fur}" stroke-width="${width}"/>` +
-    `<circle cx="${n(x - (off * (toY - y)) / long)}" cy="${n(y + (off * (toX - x)) / long)}" r="${n(thick / 2)}" fill="${line}"/>`
+    (side ? [side] : [1, -1])
+      .map((one) => `<circle cx="${n(x - (one * off * (toY - y)) / long)}" cy="${n(y + (one * off * (toX - x)) / long)}" r="${n(thick / 2)}" fill="${line}"/>`)
+      .join('')
   );
 }

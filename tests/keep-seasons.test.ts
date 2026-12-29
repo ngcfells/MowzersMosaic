@@ -18,13 +18,16 @@ function folder(version: string, files: string[]): string {
   return site;
 }
 function publish(site: string): void {
-  const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.invalid', ...args], { cwd: site, stdio: 'ignore' });
-  git('init', '-q');
+  // Nothing of the machine's own settings, and no upkeep: each start of git is slow on Windows when all tests run.
+  const env = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: path.join(base, 'no-config') };
+  const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.invalid', '-c', 'gc.auto=0', '-c', 'maintenance.auto=false', ...args], { cwd: site, stdio: 'ignore', env });
+  git('init', '-q', '--template=');
   git('add', '-A');
   git('commit', '-q', '-m', 'x');
 }
 
-describe('the season files of earlier versions', () => {
+// What is checked is what the site keeps, not how fast git starts.
+describe('the season files of earlier versions', { timeout: 90_000 }, () => {
   it('stay with what they import, whatever that is called', () => {
     const before = folder('w0', ['season-fall-00000000.js', 'sea-art-00000000.js', 'other-00000000.js', 'index-00000000.js']);
     writeFileSync(path.join(before, 'assets', 'season-fall-00000000.js'), 'import{a}from"./index-00000000.js";import{b}from"./sea-art-00000000.js";');
