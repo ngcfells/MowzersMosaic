@@ -12,7 +12,9 @@ import {
 import {
   activeHolidays,
   findHoliday,
+  followTheYear,
   sanitizeSeasons,
+  seasonOfMonth,
   type Holiday,
   type SeasonId,
   type SeasonOn,
@@ -426,6 +428,8 @@ export interface Settings {
   tracksMet: string[];
   /** The seasons that are on, with the holidays checked in each: their colors, music, animations and pictures. */
   seasons: SeasonOn[];
+  /** The season of the day when the seasons last followed the date (`followTheYear`). */
+  seasonOfDay: SeasonId;
   /** With any season on: the standard music and animations play too, beside what the seasons bring. */
   standardToo: boolean;
   /** Random everything!: colors, animations and music come from all the game has, whatever else is chosen. */
@@ -497,6 +501,7 @@ const FIRST_DIFFICULTY: DifficultyId = 'medium';
  */
 export function defaultSettings(): Settings {
   const seasons = sanitizeSeasons(undefined);
+  const seasonOfDay = seasonOfMonth(new Date().getMonth())!;
   return {
     headerCollapsed: false,
     bookmarkIcon: 'bookmark',
@@ -518,6 +523,7 @@ export function defaultSettings(): Settings {
     musicTracks: [...DEFAULT_MUSIC_TRACK_IDS],
     tracksMet: [...DEFAULT_MUSIC_TRACK_IDS],
     seasons,
+    seasonOfDay,
     standardToo: true,
     randomAll: false,
     rotatedTo: '',
@@ -581,7 +587,11 @@ export function sanitizeSettings(input: unknown): Settings {
     ? normalizeTheme(raw.theme as Theme)
     : { ...defaults.theme };
   const safeTheme = themeIsAccessible(proposedTheme) ? proposedTheme : { ...DEFAULT_THEME };
-  const seasons = sanitizeSeasons(raw.seasons);
+  const seasonOfDay = seasonOfMonth(new Date().getMonth())!;
+  // Saves from before 2026-12-29 do not say: until then it was Winter for everyone.
+  const seasons = Array.isArray(raw.seasons)
+    ? followTheYear(sanitizeSeasons(raw.seasons), raw.seasonOfDay ?? 'winter-2026', seasonOfDay)
+    : sanitizeSeasons(undefined);
   const holidays = activeHolidays(seasons);
   // A holiday's tracks are in the one list; what is checked in the season filters them in or out. Where only the season's
   // may play one of them is needed, or there is nothing to hear; beside the standard ones they stay as the player left them.
@@ -624,6 +634,7 @@ export function sanitizeSettings(input: unknown): Settings {
     musicTracks,
     tracksMet: [...DEFAULT_MUSIC_TRACK_IDS],
     seasons,
+    seasonOfDay,
     standardToo,
     randomAll,
     rotatedTo: typeof raw.rotatedTo === 'string' ? raw.rotatedTo : '',

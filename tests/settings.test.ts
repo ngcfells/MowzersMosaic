@@ -1,8 +1,9 @@
-import { SEASONS, type SeasonOn } from '../src/seasons';
+import { activeHolidays, SEASONS, type SeasonOn } from '../src/seasons';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_MUSIC_TRACK_IDS,
   MUSIC_TRACKS,
+  musicQueue,
 } from '../src/audio/music';
 import {
   defaultSettings,
@@ -459,10 +460,18 @@ describe('feedback settings', () => {
 
 describe('the seasons that are on', () => {
   it('are the one of the day at a first start, and what was saved after that', () => {
-    expect(sanitizeSettings({})).toMatchObject({ seasons: [{ id: 'winter-2026' }] });
+    const winter = sanitizeSettings({});
+    const musicOf = ({ musicTracks, seasons }: typeof winter) => musicQueue(musicTracks, activeHolidays(seasons), true);
+    expect(winter).toMatchObject({ seasons: [{ id: 'winter-2026' }] });
     vi.setSystemTime(new Date(2027, 3, 20));
     expect(sanitizeSettings({})).toMatchObject({ seasons: [{ id: 'spring-2027' }] });
     expect(sanitizeSettings({ seasons: [] }).seasons).toEqual([]);
+    // The season of the day goes on with the date, for older saves too, and its music with it.
+    const { seasonOfDay, ...older } = winter;
+    expect(seasonOfDay).toBe('winter-2026');
+    for (const saved of [winter, older]) expect(sanitizeSettings({ ...saved, musicTrack: 'winter-title' })).toMatchObject({ seasons: [{ id: 'spring-2027' }], seasonOfDay: 'spring-2027' });
+    expect(musicOf(sanitizeSettings(winter))).toContain('spring-title');
+    expect(musicOf(sanitizeSettings(winter))).not.toContain('winter-title');
     // Older saves had a list of the seasons that were added; every season is there now.
     expect(sanitizeSettings({ seasons: [], ownSeasons: ['spring-2027'] } as never)).not.toHaveProperty('ownSeasons');
     vi.setSystemTime(new Date(2026, 11, 20));

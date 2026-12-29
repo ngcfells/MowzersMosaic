@@ -4,6 +4,7 @@ import {
   activeHolidays,
   findHoliday,
   inOrder,
+  followTheYear,
   sanitizeSeasons,
   seasonOfMonth,
   seasonOfPack,
@@ -75,11 +76,28 @@ describe('the seasons through the year', () => {
       const first = seasonOfMonth(month);
       const now = new Date(2027, month, 10);
       expect(sanitizeSeasons(undefined, SEASONS, now).map(({ id }) => id)).toEqual(first ? [first] : []);
-      // Someone who has saved settings is not given another season as the year goes on.
+      // Someone who has turned every season off is not given another as the year goes on.
       expect(sanitizeSeasons([], SEASONS, now)).toEqual([]);
     }
     expect([11, 0, 1].map((month) => seasonOfMonth(month))).toEqual(['winter-2026', 'winter-2026', 'winter-2026']);
     expect(seasonOfMonth(3)).toBe('spring-2027');
+  });
+
+  it('go on by the date: the season of the day gives its place to the next, and the player’s own choices stay', () => {
+    const ids = (list: readonly { id: string }[]) => list.map(({ id }) => id);
+    const on = (...list: ('winter-2026' | 'spring-2027' | 'summer' | 'ramadan')[]) => list.reduce((all, id) => turnSeasonOn(all, id), [] as ReturnType<typeof turnSeasonOn>);
+    const spring = followTheYear(on('winter-2026'), 'winter-2026', 'spring-2027');
+    expect(spring).toEqual(on('spring-2027'));
+    expect(ids(followTheYear(on('ramadan', 'winter-2026', 'summer'), 'winter-2026', 'spring-2027'))).toEqual(['ramadan', 'spring-2027', 'summer']);
+    // On already: it stays as the player has it, and the one that is over goes.
+    const some = setHoliday(on('winter-2026', 'spring-2027'), 'spring-2027', 'easter', false);
+    expect(followTheYear(some, 'winter-2026', 'spring-2027')).toEqual(some.slice(1));
+    // Turned off, or another one chosen in its place: nothing comes by itself.
+    expect(followTheYear([], 'winter-2026', 'spring-2027')).toEqual([]);
+    expect(ids(followTheYear(on('summer'), 'winter-2026', 'spring-2027'))).toEqual(['summer']);
+    // The same season: what is unchecked stays unchecked.
+    const less = setHoliday(on('winter-2026'), 'winter-2026', 'yule', false);
+    expect(followTheYear(less, 'winter-2026', 'winter-2026')).toEqual(less);
   });
 
   it('are listed from the present one on, and Ramadan and Eid, which moves, always last', () => {

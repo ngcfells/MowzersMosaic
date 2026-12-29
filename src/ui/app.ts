@@ -10,7 +10,6 @@ import {
   holidayTrackIds,
   isHolidayTrack,
   musicQueue,
-  nextTrack,
   normalizeMusicFormat,
   pickRandomTrack,
   type MusicTrack,
@@ -183,6 +182,7 @@ import {
   seasonsOfEffects,
   onlySeasonEffects,
   playedSettings,
+  sanitizeSettings,
 } from './settings';
 import {
   SHUFFLE_DIRECTIONS,
@@ -214,6 +214,7 @@ import {
   type HolidayId,
   type Season,
   type SeasonOn,
+  seasonOfMonth,
 } from '../seasons';
 import { isHolidayReady, isSeasonReady, keepAllOffline, loadSeason } from '../seasons/load';
 import { dayWords, sheetWords, specialOf, winWords, type Special } from '../daily';
@@ -1076,6 +1077,8 @@ export class MosaicApp {
       },
     });
     this.settings.musicFormat = this.musicPlayer.playableFormat(this.settings.musicFormat);
+    // The game opens with its title music, which waits until the music is on (owner, 2026-12-29).
+    if (this.queuedTracks().includes(DEFAULT_MUSIC_TRACK_ID)) this.settings.musicTrack = DEFAULT_MUSIC_TRACK_ID;
     this.buildSeasonList();
     this.buildMusicControls();
     this.buildMusicCredits();
@@ -2373,7 +2376,7 @@ export class MosaicApp {
     );
   }
 
-  /** A press turns the music on or off. While it is on, press and hold goes to the next song (owner, 2026-12-28). */
+  /** A press turns the music on or off. While it is on, press and hold goes to another song, at random (owner, 2026-12-29). */
   private wireMusicButton(button: HTMLButtonElement): void {
     let timer = 0;
     let held = false;
@@ -2386,7 +2389,7 @@ export class MosaicApp {
         held = true;
         navigator.vibrate?.(12);
         const before = this.settings.musicTrack;
-        this.playNextMusic();
+        this.playMusic(this.randomTrack());
         if (this.settings.musicTrack !== before) this.showSongChanged(button);
       }, BUTTON_HOLD_MS);
     });
@@ -2410,18 +2413,19 @@ export class MosaicApp {
     button.animate([{ ...lit, offset: 0 }, { ...lit, offset: 0.4 }, {}], { duration: 1500, easing: 'ease-out', id: 'song-changed' });
   }
 
-  /** The next song of the list, so that a few holds go through all of them. */
-  private playNextMusic(): void {
-    this.playMusic(nextTrack(this.queuedTracks(), this.settings.musicTrack));
-  }
 
-  /** Another track for a new puzzle, unless the player wants to keep the one that plays (owner, 2026-12-29). */
+  /** The music comes back with a new puzzle, with another track unless the player wants to keep the one there was (owner, 2026-12-29). */
   private newMusicForPuzzle(): void {
-    const track = this.settings.music && this.playing.newMusicEach ? this.randomTrack() : null;
-    if (!track) return;
-    this.settings.musicTrack = track.id;
-    saveSettings(this.settings);
-    this.musicPlayer.setTrack(track.id, true);
+    if (!this.settings.music) {
+      this.musicPlayer.wake();
+      return;
+    }
+    const track = this.playing.newMusicEach ? this.randomTrack() : null;
+    if (track) {
+      this.settings.musicTrack = track.id;
+      saveSettings(this.settings);
+    } else if (!this.musicPlayer.isHushed()) return;
+    this.musicPlayer.fadeIn(this.settings.musicTrack);
   }
 
   private randomTrack(): MusicTrack | null {
@@ -2437,6 +2441,7 @@ export class MosaicApp {
     this.settings.music = true;
     this.settings.musicTrack = track.id;
     saveSettings(this.settings);
+    this.musicPlayer.wake();
     this.syncHeaderMusicButton();
     this.musicPlayer.setLibrary(this.queuedTracks(), this.settings.musicTrack);
     this.musicPlayer.setTrack(track.id, false);
@@ -2450,6 +2455,7 @@ export class MosaicApp {
   private setMusicEnabled(on: boolean): void {
     this.settings.music = on;
     saveSettings(this.settings);
+    if (on) this.musicPlayer.wake();
     this.musicPlayer.setEnabled(on);
     if (on) {
       this.musicPlayer.unlock();
@@ -3418,6 +3424,20 @@ export class MosaicApp {
   }
 
   /** Puts a board in play from its start. `sameAgain` is the board that was in play: it is not announced as new, and keeps its colors. */
+  /** A game left open into another season goes on to it with the next puzzle; an opening does so by itself (`sanitizeSettings`). */
+  private followTheYear(): void {
+    const today = seasonOfMonth(new Date().getMonth())!;
+    if (today === this.settings.seasonOfDay) return;
+    this.settings = sanitizeSettings(this.settings);
+    saveSettings(this.settings);
+    this.buildSeasonList();
+    this.applyThemePreference();
+    this.syncSettingsControls();
+    this.musicPlayer.setLibrary(this.queuedTracks(), this.settings.musicTrack);
+    this.musicPlayer.setTrack(this.settings.musicTrack, true);
+    void this.fetchSeasons();
+  }
+
   private commitNewPuzzle(puzzle: Puzzle, settle = false, sameAgain = false): void {
     if (this.lastParams?.daily) puzzle.daily = this.lastParams.daily;
     this.hideSceneCaption();
@@ -3440,9 +3460,11 @@ export class MosaicApp {
     this.locked = false;
     this.winShown = false;
     if (!first && !sameAgain) {
+      this.followTheYear();
       this.rotateColors();
-      this.newMusicForPuzzle();
     }
+    // A board started over in the middle keeps its music; one played again after a win gets new music too.
+    if (!first && (!sameAgain || this.musicPlayer.isHushed())) this.newMusicForPuzzle();
     this.overlay.hidden = true;
     this.board.setAttribute('aria-busy', 'false');
     this.setBusy(false);
@@ -3480,6 +3502,8 @@ export class MosaicApp {
       this.commitNewPuzzle(puzzle, shuffle && !this.game && kind !== 'none');
       return;
     }
+    // No music during the animation: it fades in with the puzzle (owner, 2026-12-29).
+    this.musicPlayer.hush();
     // A game left half done for a new one: the mice laugh at that, now and then.
     if (this.lastParams?.daily) puzzle.daily = this.lastParams.daily;
     const day = this.specialOfPuzzle(puzzle);
@@ -4148,6 +4172,11 @@ export class MosaicApp {
     this.activeGeneration = null;
   }
 
+  /** Back on the board there was: its music comes back too, unless that board is won. */
+  private musicAfterCancel(): void {
+    if (this.musicPlayer.isHushed() && !this.locked) this.musicPlayer.fadeIn();
+  }
+
   private cancelGeneration(announce = true): void {
     this.generationToken += 1;
     this.clearGeneration();
@@ -4158,6 +4187,7 @@ export class MosaicApp {
     this.overlayProgress.hidden = false;
     this.retryGenerationButton.hidden = true;
     this.locked = Boolean(this.game?.isComplete());
+    this.musicAfterCancel();
     if (this.game) {
       if (this.solveTimerStarted && !this.game.isComplete()) this.startSolveClock();
       this.updateStatus();
@@ -4194,6 +4224,7 @@ export class MosaicApp {
     this.board.setAttribute('aria-busy', 'false');
     this.setBusy(false);
     this.locked = Boolean(this.game?.isComplete());
+    this.musicAfterCancel();
     this.overlaySpinner.hidden = true;
     this.overlayTitle.textContent = title;
     this.overlayDetail.textContent = detail;
@@ -5790,6 +5821,7 @@ export class MosaicApp {
     this.updateUndoRedo();
     this.updateStatus();
     this.persist();
+    this.musicPlayer.hush();
     this.audio.playWin();
     const effect = this.buildCelebration();
     const result = this.settings.highScores
@@ -6655,11 +6687,13 @@ export class MosaicApp {
     const layer = document.createElement('div');
     let timer = 0;
     let over = false;
+    const hushed = this.musicPlayer.hush();
     const end = () => {
       if (over) return;
       over = true;
       window.clearTimeout(timer);
       layer.remove();
+      if (hushed) this.musicPlayer.fadeIn();
       done();
     };
     this.audio.playWin();

@@ -21,6 +21,10 @@ export const loudnessOf = (volume: number, format: MusicFormat): number => (form
 
 export type MusicStateListener = (state: MusicPlayerState) => void;
 
+/** The music goes quickly for a win or a new puzzle animation, and comes gently with the puzzle (owner, 2026-12-29). */
+const FADE_OUT_MS = 500;
+const FADE_IN_MS = 2500;
+
 const clampVolume = (value: number): number => clampUnit(value);
 
 export class MusicPlayer {
@@ -31,6 +35,10 @@ export class MusicPlayer {
   private unlocked = false;
   private hidden = false;
   private waiting = false;
+  private hushed = false;
+  /** How far a fade is, 0 to 1. An iPhone keeps its volume whatever a page says: there the music stops and starts at once. */
+  private faded = 1;
+  private fadeTimer = 0;
   private blocked = false;
   private error = false;
   private volume = 0.26;
@@ -86,13 +94,67 @@ export class MusicPlayer {
     else if (this.enabled) this.maybePlay();
   }
 
+  /** Quiet for a win or a new puzzle animation, whatever else asks for music, until `fadeIn` or `wake`. False if it was already. */
+  hush(): boolean {
+    if (this.hushed) return false;
+    this.hushed = true;
+    if (this.audio.paused) this.stopFade();
+    else this.fade(0, FADE_OUT_MS, () => this.audio.pause());
+    return true;
+  }
+
+  isHushed(): boolean {
+    return this.hushed;
+  }
+
+  /** Plays on, or plays another track, from silence up. */
+  fadeIn(trackId = this.currentId): void {
+    this.hushed = false;
+    this.stopFade();
+    this.faded = 0;
+    this.applyVolume();
+    this.setTrack(trackId, true);
+    this.fade(1, FADE_IN_MS);
+  }
+
+  /** The player asked for music: no more quiet, and no fade. */
+  wake(): void {
+    this.hushed = false;
+    this.stopFade();
+    this.faded = 1;
+    this.applyVolume();
+  }
+
+  private fade(to: number, ms: number, done?: () => void): void {
+    this.stopFade();
+    const from = this.faded;
+    const began = performance.now();
+    this.fadeTimer = window.setInterval(() => {
+      const part = Math.min(1, (performance.now() - began) / ms);
+      this.faded = from + (to - from) * part;
+      this.applyVolume();
+      if (part < 1) return;
+      this.stopFade();
+      done?.();
+    }, 40);
+  }
+
+  private stopFade(): void {
+    window.clearInterval(this.fadeTimer);
+    this.fadeTimer = 0;
+  }
+
+  private applyVolume(): void {
+    this.audio.volume = loudnessOf(this.volume, this.format) * this.faded;
+  }
+
   isUnlocked(): boolean {
     return this.unlocked;
   }
 
   setVolume(value: number): void {
     this.volume = clampVolume(value);
-    this.audio.volume = loudnessOf(this.volume, this.format);
+    this.applyVolume();
   }
 
   /** `wanted` when this device says it can play the Opus files the app comes with; otherwise a format that it can. */
@@ -106,7 +168,7 @@ export class MusicPlayer {
   setFormat(format: MusicFormat): void {
     if (this.format === format) return;
     this.format = format;
-    this.audio.volume = loudnessOf(this.volume, format);
+    this.applyVolume();
     this.error = false;
     this.loadSource();
     this.maybePlay();
@@ -184,7 +246,7 @@ export class MusicPlayer {
   }
 
   private maybePlay(): void {
-    if (!this.enabled || this.hidden || this.waiting) {
+    if (!this.enabled || this.hidden || this.waiting || this.hushed) {
       this.emit();
       return;
     }

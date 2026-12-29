@@ -2,6 +2,7 @@ import { expect, test, type Page } from './fixtures';
 import { EVERYDAY_TRACK_IDS, holidayTrackIds } from '../src/audio/music';
 import { TOUR } from '../src/ui/animation-tour';
 import { SEASONS, seasonOfPack, type SeasonId } from '../src/seasons';
+import { SHUFFLE_VARIANTS } from '../src/ui/variants';
 import { choosePack, clickSolution, currentTrack, listedTracks, openAllSettingsSections, pinShuffle, pinWin } from './helpers';
 
 /** A season is a piece of its own (src/seasons): fetched when it is on, and kept for offline play. */
@@ -190,6 +191,22 @@ for (const [kept, name, color, actor] of HOLIDAYS) {
 }
 
 // The holidays of a faith greet nobody with words (owner, 2026-12-23), and neither do the seven candles (2026-12-24).
+test('a game left open into the next season goes on to it with the next puzzle, and an opening does so at once', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-02-28T12:00:00'));
+  await openGame(page);
+  await turnWinterOn(page);
+  const seasons = () => page.evaluate(() => JSON.parse(localStorage.getItem('mosaic-plus-settings-v1') ?? 'null')?.seasons.map(({ id }: { id: string }) => id));
+  await page.clock.setFixedTime(new Date('2027-03-01T08:00:00'));
+  await page.locator('#new-puzzle-button').click();
+  await expect.poll(seasons, { timeout: 30_000 }).toEqual(['spring-2027']);
+  await page.clock.setFixedTime(new Date('2027-06-01T08:00:00'));
+  await page.reload();
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  await page.locator('#settings-button').click();
+  await expect(page.locator('#season-summer-toggle')).toBeChecked();
+  await expect(page.locator('#season-spring-2027-toggle')).not.toBeChecked();
+});
+
 const QUIET_WINS = [
   ['kwanzaa', 'Kwanzaa', 'seven-candles', 7, []],
   // The helper candle has a flame of its own.
@@ -261,7 +278,9 @@ test('every season has its switch from the start, and one never on before plays 
   for (const id of ['valentine', 'presidents', 'patrick', 'easter']) await expect(page.locator(`#pack-list [data-pack="${id}"]`)).toHaveCount(1);
   await page.keyboard.press('Escape');
   await page.locator('#new-puzzle-button').click();
-  await expect(page.locator('#paw-shuffle-layer').locator('.season-pass, .season-spot, .cupid, .river-boat, .gold-pot, .rolling-egg, .egg-cat').first()).toBeAttached({ timeout: 20_000 });
+  // Any of the season's animations, whichever comes up.
+  const variants = SEASONS.find(({ id }) => id === 'spring-2027')!.holidays.flatMap(({ shuffle }) => [...SHUFFLE_VARIANTS[shuffle]]);
+  await expect(page.locator('#paw-shuffle-layer')).toHaveAttribute('data-variant', new RegExp(`^(${variants.join('|')})$`), { timeout: 20_000 });
   await context.setOffline(false);
 });
 

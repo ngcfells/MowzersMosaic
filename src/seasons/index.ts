@@ -201,6 +201,17 @@ export function setHoliday(list: SeasonsOn, id: SeasonId, holiday: HolidayId, ch
   return list.map((season) => (season.id === id ? next : season));
 }
 
+/**
+ * The year goes on by the date of the device, as the daily does (owner, 2026-12-29): the season that was of the day gives
+ * its place to the one of today. A player who had turned it off gets no other, and seasons they turned on themselves stay.
+ */
+export function followTheYear(list: SeasonsOn, was: SeasonId | undefined, today: SeasonId | undefined, seasons: readonly Season[] = SEASONS): SeasonOn[] {
+  const next = seasons.find(({ id }) => id === today);
+  if (!next || was === today) return [...list];
+  const there = list.some(({ id }) => id === today);
+  return list.flatMap((season) => (season.id !== was ? [season] : there ? [] : [allOf(next)]));
+}
+
 /** Repairs what was saved. Anything that is no list is a first start: the season of the day is on. */
 export function sanitizeSeasons(raw: unknown, seasons: readonly Season[] = SEASONS, now = new Date()): SeasonOn[] {
   if (!Array.isArray(raw)) {

@@ -18,11 +18,16 @@ a style change that only touches rules with `.tutorial-` in their names plays th
 `expect`.
 
 Done on 2026-12-29 (owner):
-- **The game has title music of its own:** Main Title and Alternate Title (`ours()` in `music.ts`), made on this machine with ACE Music V1 Flash. A new player starts with Main Title;
-  press and hold on the note goes to the next track of the list. Who has played before gets the title tracks in place of what they had.
+- **The game has title music of its own:** Main Title and Alternate Title (`ours()` in `music.ts`), made on this machine with ACE Music V1 Flash. Who has played before gets the title tracks in place of what they had.
+- **How the music plays** (owner's rules, 2026-12-29): the game opens with Main Title ready, and nothing plays until the music is on. It stops for a win and for a new puzzle
+  animation (`hush` in `music-player.ts`), stays quiet on the win sheet, and fades in with the next puzzle (`fadeIn`): another track at random, which loops until that puzzle ends or
+  the player changes it. Press and hold plays another track at random. The pick is among the standard tracks and those of the seasons that are on, but for what the player
+  unchecked. A press of the music button always wins over the quiet.
+- **The season goes on by the date of the device** (owner, 2026-12-29), as the daily does: `followTheYear` in `src/seasons/index.ts`, at each opening and, in a game left open, with
+  the next puzzle. The season of the day gives its place to the next one, with all its holidays; who turned it off gets no other, and seasons the player turned on stay.
 - **Music in Settings** (owner, 2026-12-29): the music button, the volume, "Start new music for each puzzle" (`newMusicEach`, on), "Play all available music, including other seasons
   and themes" (`allMusic`, off), and the folded list "Select Tracks" with only what may play now, to uncheck what one does not like. Every track loops until the next puzzle.
-  With the music off a new puzzle changes nothing, so the first music a player hears stays Main Title. The choice of a track and "When a track ends" are gone.
+  With the music off a new puzzle changes nothing, so the first music a player hears stays Main Title. New music should not lean on the clarinet alone: other instruments too (owner). The choice of a track and "When a track ends" are gone.
 - **All licensed music is out of the game** (owner, 2026-12-29), the two marches inside animations too. `docs/music-to-make.md` lists every track with where and why it played, what is
   still to make, and the music the game makes itself, which stays and is marked for review. The seasons have no tracks until theirs are made: the title music plays. The rules for
   tracks of a holiday (`holiday`, `also`, `canPlayTrack`) stay for them. What older notes below say about tracks by Shane Ivers, Kevin MacLeod and Patrick de Arteaga is history; never

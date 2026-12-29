@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './fixtures';
-import { clickMenuItem, currentTrack, listedTracks, openSelectTracks, openSettingsSection } from './helpers';
+import { clickMenuItem, clickSolution, currentTrack, listedTracks, openSelectTracks, openSettingsSection } from './helpers';
 import { EVERYDAY_TRACK_IDS, holidayTrackIds, MUSIC_TRACKS } from '../src/audio/music';
 
 async function openMusicSettings(page: Page): Promise<void> {
@@ -106,12 +106,12 @@ test('music settings show every track, save choices and protect the last track',
   await expect(page.locator('#settings-music-button')).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('press and hold on the music note goes to the next song, and a short press still turns the music off', { tag: '@phone' }, async ({ page }) => {
+test('press and hold on the music note goes to another song, and a short press still turns the music off', { tag: '@phone' }, async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
   const button = page.locator('#music-header-button');
   const track = () => currentTrack(page);
-  // With the music off a long press is a press. The title music loops, and its alternate is next (owner, 2026-12-29).
+  // With the music off a long press is a press. The title music waits there and loops (owner, 2026-12-29).
   await button.click({ delay: 900 });
   await expect(button).toHaveAttribute('aria-pressed', 'true');
   expect(await track()).toBe('main-title');
@@ -120,7 +120,7 @@ test('press and hold on the music note goes to the next song, and a short press 
     const before = await track();
     await button.click({ delay: 900 });
     await expect.poll(track).not.toBe(before);
-    if (hold === 0) expect(await track()).toBe('alternate-title');
+    expect(EVERYDAY_TRACK_IDS).toContain(await track());
     await expect(button).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(() => page.locator('#music-audio').evaluate((audio) => (audio as HTMLAudioElement).paused), { timeout: 15_000 }).toBe(false);
   }
@@ -186,9 +186,9 @@ test('Sound in Settings starts with the music button of the first page', { tag: 
   await button.click();
   for (const id of ['settings-music-button', 'music-header-button']) await expect(page.locator(`#${id}`)).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#music-now-playing')).toContainText('Now playing: Main Title', { timeout: 15_000 });
-  // Held, it goes to the next track.
+  // Held, it goes to another track.
   await button.click({ delay: 900 });
-  await expect.poll(() => currentTrack(page)).toBe('alternate-title');
+  await expect.poll(() => currentTrack(page)).not.toBe('main-title');
   await expect(button).toHaveAttribute('aria-pressed', 'true');
   await button.click();
   for (const id of ['settings-music-button', 'music-header-button']) await expect(page.locator(`#${id}`)).toHaveAttribute('aria-pressed', 'false');
@@ -265,6 +265,43 @@ test('each puzzle starts new music, unless the player wants the same to play on'
   const kept = await currentTrack(page);
   await newPuzzle();
   expect(await currentTrack(page)).toBe(kept);
+});
+
+test('the music stops for the animation of a new puzzle and for a win, and fades in with the next puzzle', { tag: '@phone' }, async ({ page }) => {
+  await openMusicSettings(page);
+  await openSettingsSection(page, 'settings-play-title');
+  await page.locator('#shuffle-effect').selectOption('perch');
+  await page.locator('#win-effect').selectOption('stamp');
+  await page.getByRole('button', { name: 'Done' }).click();
+  const audio = page.locator('#music-audio');
+  const paused = () => audio.evaluate((element) => (element as HTMLAudioElement).paused);
+  const volume = () => audio.evaluate((element) => (element as HTMLAudioElement).volume);
+  await page.locator('#music-header-button').click();
+  await expect.poll(paused, { timeout: 15_000 }).toBe(false);
+  const full = await volume();
+  await page.locator('#new-puzzle-button').click();
+  // Caught in the frame: quiet while the animation plays, and then low with the new board.
+  await page.waitForFunction(() => document.querySelector('#board')!.classList.contains('is-shuffling') && document.querySelector<HTMLAudioElement>('#music-audio')!.paused, null, { timeout: 25_000 });
+  const low = await page.waitForFunction((most) => {
+    const music = document.querySelector<HTMLAudioElement>('#music-audio')!;
+    return !music.paused && music.volume < most * 0.9 && !document.querySelector('#board')!.classList.contains('is-shuffling') ? 'low' : '';
+  }, full, { timeout: 25_000 });
+  expect(await low.jsonValue()).toBe('low');
+  await expect.poll(volume, { timeout: 15_000 }).toBeCloseTo(full, 2);
+  const second = await currentTrack(page);
+  expect(second).not.toBe('main-title');
+  // The win: quiet, also on its sheet, until the board is played again.
+  await clickSolution(page, await page.evaluate(() => JSON.parse(localStorage.getItem('mosaic-plus-game-v1')!).puzzle.solution));
+  await expect(page.locator('#win-dialog')).toBeVisible({ timeout: 25_000 });
+  await expect.poll(paused).toBe(true);
+  await expect(page.locator('#music-header-button')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#win-dialog').getByRole('button', { name: 'Play Again' }).click();
+  await expect.poll(paused, { timeout: 25_000 }).toBe(false);
+  await expect.poll(() => currentTrack(page)).not.toBe(second);
+  // Opened again, the game has its title music.
+  await page.reload();
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  expect(await currentTrack(page)).toBe('main-title');
 });
 
 test('all available music brings every season to the list, and one the player does not like stays out', async ({ page }) => {

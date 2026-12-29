@@ -8,7 +8,6 @@ import {
   seasonOfTrack,
   canPlayTrack,
   musicQueue,
-  nextTrack,
   normalizeMusicTrackId,
   normalizeMusicTrackIds,
   pickRandomTrack,
@@ -114,18 +113,6 @@ describe('music catalog', () => {
       'main-title',
     );
   });
-
-  it('goes from one checked track to the next in the order of the list, and round', () => withStandIn(() => {
-    // As it is saved, a track that was new to the player is last.
-    const checked = ['stand-in', 'main-title', 'alternate-title'];
-    const round = ['main-title'];
-    for (let step = 0; step < 3; step += 1) round.push(nextTrack(checked, round.at(-1)!)!.id);
-    expect(round).toEqual(['main-title', 'alternate-title', 'stand-in', 'main-title']);
-    // From one that is not checked, on from its place; a lone track is its own next.
-    expect(nextTrack(['main-title', 'stand-in'], 'alternate-title')?.id).toBe('stand-in');
-    expect(nextTrack(['main-title'], 'main-title')?.id).toBe('main-title');
-    expect(nextTrack([], 'main-title')).toBeNull();
-  }));
 
   it('picks random tracks only from the checked list', () => {
     expect(pickRandomTrack(['main-title', 'alternate-title'], 'main-title', () => 0)?.id).toBe(

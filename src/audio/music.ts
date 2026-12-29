@@ -165,13 +165,6 @@ export function normalizeMusicFormat(value: unknown): MusicFormat {
   return value === 'aac' || value === 'mp3' ? value : 'opus';
 }
 
-/** The track after `currentId` among `trackIds`, in the order of the list in Settings, and the first after the last. */
-export function nextTrack(trackIds: readonly string[], currentId: string): MusicTrack | null {
-  const order = MUSIC_TRACKS.filter(({ id }) => id === currentId || trackIds.includes(id));
-  const next = order[(order.findIndex(({ id }) => id === currentId) + 1) % order.length];
-  return next && trackIds.includes(next.id) ? next : null;
-}
-
 export function pickRandomTrack(
   trackIds: string[],
   excludeId?: string,

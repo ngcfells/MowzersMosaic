@@ -210,7 +210,7 @@ test('music turned on on the first page plays on in the tutorial, but not when H
   // Press and hold goes to the next song, and the music stays on; the press that ends it does not turn it off.
   await expect(page.locator('#first-music-hold')).toHaveText('Press and hold to change music.');
   await page.locator('#first-music-button').click({ delay: 900 });
-  await expect.poll(track).toBe('alternate-title');
+  await expect.poll(track).not.toBe('main-title');
   await expect(page.locator('#first-music-button')).toHaveAttribute('aria-pressed', 'true');
   await standard();
   await expect.poll(paused, { timeout: 15_000 }).toBe(false);
