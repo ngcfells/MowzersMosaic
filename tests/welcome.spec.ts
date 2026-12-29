@@ -135,7 +135,7 @@ test('the very first page has the music and the colors, and only Next leads on',
   // One button, to the right of three lines that never change; the note is struck through while it is off (owner, 2026-12-29).
   const music = first.getByRole('button', { name: 'Music' });
   await expect(music).toHaveCount(1);
-  await expect(first.locator('.first-music')).toHaveText(/^\s*Music On \/ Off\s*Press and hold to change music\.\s*\(More music options available in settings\.\)\s*$/);
+  await expect(first.locator('.first-music')).toHaveText(/^\s*Music On \/ Off\s*Press and hold for next track\.\s*\(More music options available in settings\.\)\s*$/);
   await expect(page.locator('#first-music-hold')).toHaveCSS('font-weight', '700');
   const [words, note] = [(await first.locator('.first-music-words').boundingBox())!, (await music.boundingBox())!];
   expect(note.x).toBeGreaterThanOrEqual(words.x + words.width);
@@ -208,7 +208,7 @@ test('music turned on on the first page plays on in the tutorial, but not when H
   expect(await track()).toBe('main-title');
   await expect(page.locator('#music-audio')).toHaveJSProperty('loop', true);
   // Press and hold goes to the next song, and the music stays on; the press that ends it does not turn it off.
-  await expect(page.locator('#first-music-hold')).toHaveText('Press and hold to change music.');
+  await expect(page.locator('#first-music-hold')).toHaveText('Press and hold for next track.');
   await page.locator('#first-music-button').click({ delay: 900 });
   await expect.poll(track).not.toBe('main-title');
   await expect(page.locator('#first-music-button')).toHaveAttribute('aria-pressed', 'true');

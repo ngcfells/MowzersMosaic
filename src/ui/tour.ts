@@ -84,7 +84,7 @@ export class Tour {
         selector: '#music-header-button',
         title: 'Music',
         text: 'Turn music on or off. A line through the note means music is off.',
-        strong: 'Press and hold to change music.',
+        strong: 'Press and hold for next track.',
       },
       {
         selector: '#daily-header-button',

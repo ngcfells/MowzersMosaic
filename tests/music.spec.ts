@@ -30,7 +30,7 @@ test('the header music button turns music on and off and shows a slash when off'
 
   await button.click();
   await expect(button).toHaveAttribute('aria-pressed', 'true');
-  await expect(button).toHaveAttribute('title', 'Turn music off. Press and hold to change music.');
+  await expect(button).toHaveAttribute('title', 'Turn music off. Press and hold for next track.');
   await expect
     .poll(() => icon.evaluate((element) => getComputedStyle(element, '::after').transform))
     .toBe('none');
@@ -176,7 +176,7 @@ test('the music button lights up when a hold has changed the song, and fades bac
 test('Sound and music in Settings starts with the music button of the first page', { tag: '@phone' }, async ({ page }) => {
   await openMusicSettings(page);
   const block = page.locator('.settings-music');
-  await expect(block).toHaveText(/^\s*Music On \/ Off\s*Press and hold to change music\.\s*\(More music options below\.\)\s*$/);
+  await expect(block).toHaveText(/^\s*Music On \/ Off\s*Press and hold for next track\.\s*\(More music options below\.\)\s*$/);
   const button = page.locator('#settings-music-button');
   const [words, note] = [(await block.locator('.first-music-words').boundingBox())!, (await button.boundingBox())!];
   expect(note.x).toBeGreaterThanOrEqual(words.x + words.width);
