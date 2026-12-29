@@ -14,3 +14,6 @@ converted to AAC and renamed, and a few quiet ones were made louder (`music/CRED
 
 Main Title and Alternate Title were made for Mowzer’s Mosaic with ACE Music V1 Flash, an AI music model, and are under CC BY-SA 4.0
 (https://creativecommons.org/licenses/by-sa/4.0/), as the game. Since December 2026 the game plays only music of its own; the other tracks here are for older copies of it.
+
+Spring Title, Spring Alternate Title, Summer Title, Summer Alternate Title, Fall Title and Winter Alternate Title were made for Mowzer’s Mosaic with ACE Music V1 Flash, an AI music model, and are under CC BY-SA 4.0
+(https://creativecommons.org/licenses/by-sa/4.0/), as the game.
