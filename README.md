@@ -11,3 +11,6 @@ The tracks are by Shane Ivers, <https://www.silvermansound.com>, Kevin MacLeod, 
 Arteaga, <https://patrickdearteaga.com>, under CC BY 4.0. See `music/CREDITS.txt` and `music/CC-BY-4.0.txt`. They were
 converted to AAC and renamed, and a few quiet ones were made louder (`music/CREDITS.txt` says which). The MP3 files are in the branches `music-mp3` and
 `music-mp3-seasons`.
+
+Main Title and Alternate Title were made for Mowzer’s Mosaic with ACE Music V1 Flash, an AI music model, and are under CC BY-SA 4.0
+(https://creativecommons.org/licenses/by-sa/4.0/), as the game. Since December 2026 the game plays only music of its own; the other tracks here are for older copies of it.
