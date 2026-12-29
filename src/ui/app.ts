@@ -1786,11 +1786,15 @@ export class MosaicApp {
       this.announce(this.settings.keepScreenOn ? 'Screen stays on.' : 'Screen may turn off.');
     });
     this.textSizeSelect.addEventListener('change', () => {
-      this.settings.textSize = normalizeTextSize(Number(this.textSizeSelect.value));
+      this.settings.textSize = this.textSizeSelect.value === 'device' ? 'device' : normalizeTextSize(Number(this.textSizeSelect.value));
       applyTextSize(this.settings);
       saveSettings(this.settings);
       this.boardZoom.fitBoard();
-      this.announce(`Text size ${this.settings.textSize}%.`);
+      this.announce(this.settings.textSize === 'device' ? 'Text size as on your device.' : `Text size ${this.settings.textSize}%.`);
+    });
+    // The player may have been in the settings of the device meanwhile.
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && applyTextSize(this.settings)) this.boardZoom.fitBoard();
     });
     this.motionToggle.addEventListener('change', () => {
       this.settings.reduceMotion = this.motionToggle.checked;

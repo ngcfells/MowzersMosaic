@@ -192,7 +192,7 @@ describe('music settings', () => {
       highScores: true, hintsEnabled: true, mistakeCheck: true, keepScreenOn: true,
       bookmarkIcon: 'bookmark', winEffect: 'random', shuffleEffect: 'random', keyboardSelection: true,
       statsEnabled: true, shareEnabled: true, galleryEnabled: true, galleryLimit: 24, randomAll: false, standardToo: true,
-      music: false, musicVolume: 0.5, sound: true, soundVolume: 1, textSize: 100, patterns: false, tileMarks: false,
+      music: false, musicVolume: 0.5, sound: true, soundVolume: 1, textSize: 'device', textSizeMet: true, patterns: false, tileMarks: false,
       sceneCaptions: false, clueFeedback: 'fade', showZoomButtons: false, lockedColors: 'tabby',
     });
     const before = { ...defaultSettings(), difficulty: 'large', highScores: false, mistakeCheck: false, music: false, musicVolume: 0.26, soundVolume: 0.48 } as const;
@@ -359,12 +359,16 @@ describe('feedback settings', () => {
 
   it('keeps the text size on the offered steps', () => {
     expect(TEXT_SIZES).toEqual([85, 100, 115, 130, 150, 175, 200]);
-    expect(sanitizeSettings({}).textSize).toBe(100);
+    expect(sanitizeSettings({}).textSize).toBe('device');
+    expect(sanitizeSettings({ textSize: 'device' }).textSize).toBe('device');
+    // Standard was what everyone had before the device could decide; chosen since, it stays.
+    expect(sanitizeSettings({ textSize: 100 }).textSize).toBe('device');
+    expect(sanitizeSettings({ textSize: 100, textSizeMet: true }).textSize).toBe(100);
     expect(sanitizeSettings({ textSize: 150 }).textSize).toBe(150);
     expect(normalizeTextSize(140)).toBe(130);
     expect(normalizeTextSize(400)).toBe(200);
     expect(normalizeTextSize(10)).toBe(85);
-    expect(normalizeTextSize('big')).toBe(100);
+    expect(normalizeTextSize('big')).toBe('device');
   });
 
   it('picks only an everyday effect for random new puzzles', () => {

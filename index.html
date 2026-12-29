@@ -29,6 +29,8 @@
       })();
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Chrome: 1rem grows with the text size of the device. iPhones: `appleTextScale` in src/ui/settings.ts. -->
+    <meta name="text-scale" content="scale" />
     <meta name="theme-color" content="#efe2c6" />
     <meta name="application-name" content="Mowzer’s Mosaic" />
     <meta name="author" content="Chris Fells" />
@@ -700,6 +702,7 @@
           <div class="field">
             <label for="text-size">Text size</label>
             <select id="text-size">
+              <option value="device">Same as my device</option>
               <option value="85">Small (85%)</option>
               <option value="100">Standard (100%)</option>
               <option value="115">Large (115%)</option>

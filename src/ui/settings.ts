@@ -452,6 +452,8 @@ export interface Settings {
   statsEnabled: boolean;
   /** Size of the app's text, in percent of the browser's own size. */
   textSize: TextSize;
+  /** Saved since 'device' is a choice. Before that, 100 was only what everyone had, and it follows the device now. */
+  textSizeMet: boolean;
   /** Hold a screen wake lock while the game is open, so the screen does not time out. */
   keepScreenOn: boolean;
   showZoomButtons: boolean;
@@ -470,14 +472,14 @@ export interface Settings {
 
 const SETTINGS_KEY = 'mosaic-plus-settings-v1';
 
-/** The text sizes offered in Settings, in percent. 100 follows the browser. */
+/** The text sizes offered in Settings, in percent of the standard 16 px, beside 'device': as large as the player has it on their device (owner, 2026-12-29). */
 export const TEXT_SIZES = [85, 100, 115, 130, 150, 175, 200] as const;
-export type TextSize = (typeof TEXT_SIZES)[number];
+export type TextSize = (typeof TEXT_SIZES)[number] | 'device';
 
-/** A saved size that is not on the list snaps to the nearest one; anything else is 100. */
+/** A saved size that is not on the list snaps to the nearest one; anything else follows the device. */
 export function normalizeTextSize(value: unknown): TextSize {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return 100;
-  let best: TextSize = 100;
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 'device';
+  let best: (typeof TEXT_SIZES)[number] = 100;
   for (const size of TEXT_SIZES) {
     if (Math.abs(size - value) < Math.abs(best - value)) best = size;
   }
@@ -537,7 +539,8 @@ export function defaultSettings(): Settings {
     soundVolume: 1,
     reduceMotion: prefersReducedMotion(),
     statsEnabled: true,
-    textSize: 100,
+    textSize: 'device',
+    textSizeMet: true,
     keepScreenOn: true,
     showZoomButtons: false,
     difficulty: FIRST_DIFFICULTY,
@@ -648,7 +651,8 @@ export function sanitizeSettings(input: unknown): Settings {
     reduceMotion:
       typeof raw.reduceMotion === 'boolean' ? raw.reduceMotion : defaults.reduceMotion,
     statsEnabled: raw.statsEnabled !== false,
-    textSize: normalizeTextSize(raw.textSize),
+    textSize: raw.textSize === 100 && raw.textSizeMet !== true ? 'device' : normalizeTextSize(raw.textSize),
+    textSizeMet: true,
     keepScreenOn: raw.keepScreenOn !== false,
     showZoomButtons: raw.showZoomButtons === true,
     difficulty,
@@ -759,10 +763,34 @@ export function applyMotionPreference(settings: Settings): void {
   document.documentElement.classList.toggle('reduce-motion', settings.reduceMotion);
 }
 
-/** Scales every rem-sized piece of the app. 100% leaves the browser's own size alone. */
-export function applyTextSize(settings: Settings): void {
+const STANDARD_TEXT = 16;
+const LARGEST_TEXT = (STANDARD_TEXT * TEXT_SIZES[TEXT_SIZES.length - 1]!) / 100;
+/** What iPhones and iPads give -apple-system-body at their standard text size. */
+const APPLE_BODY = 17;
+
+/** How much larger than standard the text of an iPhone or iPad is set, or null elsewhere: a page finds it only in Apple's own font names. */
+function appleTextScale(): number | null {
+  if (!CSS.supports('font', '-apple-system-body') || !CSS.supports('-webkit-touch-callout', 'none')) return null;
+  const probe = document.createElement('span');
+  probe.className = 'device-text-probe';
+  probe.style.cssText = 'position: absolute; visibility: hidden; font: -apple-system-body';
+  document.documentElement.append(probe);
+  const size = Number.parseFloat(getComputedStyle(probe).fontSize);
+  probe.remove();
+  return size > 0 ? size / APPLE_BODY : null;
+}
+
+/**
+ * Scales every rem-sized piece of the app; true if that changed anything. A size chosen here is that size on every device:
+ * in pixels, because percent would come on top of the size of the device. Without one, Chrome and computers bring the size
+ * of the device by themselves (`text-scale` in index.html, and the rule for html in styles.css).
+ */
+export function applyTextSize(settings: Settings): boolean {
   const root = document.documentElement;
-  if (settings.textSize === 100) root.style.removeProperty('font-size');
-  else root.style.fontSize = `${settings.textSize}%`;
+  const before = getComputedStyle(root).fontSize;
+  const scale = settings.textSize === 'device' ? appleTextScale() : settings.textSize / 100;
+  if (scale === null) root.style.removeProperty('font-size');
+  else root.style.fontSize = `${Math.min(LARGEST_TEXT, STANDARD_TEXT * scale)}px`;
   root.dataset.textSize = String(settings.textSize);
+  return getComputedStyle(root).fontSize !== before;
 }

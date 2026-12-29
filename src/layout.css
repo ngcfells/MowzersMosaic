@@ -622,7 +622,35 @@ main {
 
   /* Room for the level name and both lines of the count, always: on a phone the last line was cut off (owner, 2026-12-28). */
   .play-status .status-left {
-    min-height: max(44px, calc(3.06rem + 3px));
+    min-height: max(44px, calc(3.6 * var(--bar-small) + 3px));
+  }
+
+  /* The bar is as wide as the phone: its words grow with the text size only as far as they fit. */
+  .toolbar {
+    --bar-text: min(1rem, 5.4vw);
+    --bar-small: min(0.85rem, 4.3vw);
+  }
+
+  .toolbar .tool-button,
+  .toolbar #new-puzzle-button {
+    font-size: var(--bar-text);
+  }
+
+  .play-status .level-tag,
+  .play-status .status-text {
+    font-size: var(--bar-small);
+  }
+
+  .play-status .game-timer {
+    font-size: min(1rem, 5vw);
+  }
+
+  .play-status .game-timer-label {
+    font-size: min(0.72rem, 3.6vw);
+  }
+
+  .toolbar .hint-cost {
+    font-size: min(0.8rem, 4vw);
   }
 
   .play-status .status-left > * {

@@ -32,7 +32,8 @@
 }
 
 html {
-  font-size: 100%;
+  /* The text size of the device, up to the largest that Settings has. */
+  font-size: min(100%, 32px);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   /* Two fingers zoom the board and nothing else, or a menu grows out of view (owner, 2026-12-25). Scrolling stays. */
@@ -1869,13 +1870,13 @@ output {
 
 .preset-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(max(110px, 6.2rem), 1fr));
   gap: 8px;
 }
 
 /* The first page of a new player: all of them in about half of a phone's screen. */
 .preset-strip.is-tight {
-  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(84px, 4.2rem), 1fr));
   /* All as high as the one with the longest name (owner, 2026-12-28). */
   grid-auto-rows: 1fr;
   gap: 5px;
@@ -1922,7 +1923,8 @@ output {
 
 .first-body h2 {
   margin-bottom: 20px;
-  font-size: 1.75rem;
+  /* The name stays on one line, also with very large text. */
+  font-size: min(1.75rem, 11vw);
   line-height: 1.15;
 }
 
@@ -1937,7 +1939,8 @@ output {
 /* All of the colors in view on the smallest phone too. */
 @media (max-width: 400px) {
   .first-body .preset-strip {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    /* Four in a row; fewer once the text is too large for their names. */
+    grid-template-columns: repeat(auto-fill, minmax(max(21%, 3.7rem), 1fr));
   }
 
   .first-body .preset-name {
@@ -1979,7 +1982,7 @@ output {
 
   .first-body h2 {
     margin-bottom: 14px;
-    font-size: 1.55rem;
+    font-size: min(1.55rem, 11vw);
   }
 
   .first-body .first-music {
