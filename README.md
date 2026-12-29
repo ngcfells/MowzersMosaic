@@ -49,16 +49,16 @@ The tracks that came with the seasons of Mowzer’s Mosaic, for devices that can
 - With Regards by Kevin MacLeod, https://incompetech.com
 - Crossing the Divide by Kevin MacLeod, https://incompetech.com
 
-Main Title and Alternate Title were made for Mowzer’s Mosaic with ACE Music V1 Flash, an AI music model, and are under CC BY-SA 4.0
+Mowzer’s Mosaic and Mowzer’s Mosaic 2 were made for Mowzer’s Mosaic with ACE Music V1 Flash, an AI music model, and are under CC BY-SA 4.0
 (https://creativecommons.org/licenses/by-sa/4.0/), as the game. Since December 2026 the game plays only music of its own; the other tracks here are for older copies of it.
 
-Spring Title, Spring Alternate Title, Summer Title, Summer Alternate Title, Fall Title and Winter Alternate Title were made for Mowzer’s Mosaic with ACE Music V1 Flash, an AI music model, and are under CC BY-SA 4.0
+Mowzer’s Mosaic Spring, Mowzer’s Mosaic Spring 2, Mowzer’s Mosaic Summer, Mowzer’s Mosaic Summer 2, Mowzer’s Mosaic Fall and Mowzer’s Mosaic Winter 2 were made for Mowzer’s Mosaic with ACE Music V1 Flash, an AI music model, and are under CC BY-SA 4.0
 (https://creativecommons.org/licenses/by-sa/4.0/), as the game.
 
 Fireside Nap, Window Seat, Lazy Afternoon, Quiet Paws, Quiet Paws, Low, Quiet Paws on Guitar and Quiet Paws on Guitar, Low were made for Mowzer’s Mosaic with ACE Music V1 Flash, an AI music model, and are under CC BY-SA 4.0
 (https://creativecommons.org/licenses/by-sa/4.0/), as the game.
 
-Fall Alternate Title and Winter Title were made for Mowzer’s Mosaic with ACE Music V1 Flash, an AI music model, and are under CC BY-SA 4.0
+Mowzer’s Mosaic Fall 2 and Mowzer’s Mosaic Winter were made for Mowzer’s Mosaic with ACE Music V1 Flash, an AI music model, and are under CC BY-SA 4.0
 (https://creativecommons.org/licenses/by-sa/4.0/), as the game.
 
 To use any of the music made for Mowzer’s Mosaic, credit Mowzer’s Mosaic and link to https://mountainmowzer.com, name the license, say what you
