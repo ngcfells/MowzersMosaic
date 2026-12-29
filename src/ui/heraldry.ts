@@ -4,6 +4,7 @@
  * SVG strings.
  */
 import { CREW_BADGES } from './pets';
+import { tailOnBody } from './tabby-marks';
 
 const INK = '#2b2420';
 
@@ -625,7 +626,7 @@ function sleepingTabby(fur: string): string {
     `<path d="M46.6 53 C45.6 58 46 62 47.6 66 M55.6 52.4 C55 57.6 55.6 62 57 66 M64 54 C64 58.6 65 62 67 65.6 M72 58.4 C72.4 61.6 73.4 64 75.4 66.6" fill="none" stroke="${stripe}" stroke-width="2.6" stroke-linecap="round"/>` +
     `<path d="M61 80 C61 72 67 67 75 68" ${FINE}/>` +
     // Tail, wrapped round to the front.
-    cord('M78 73 C83 84 70 87.6 58 85.4 C53 84.6 49 84.6 46 86', fur, 4.6) +
+    tailOnBody('M78 73 C83 84 70 87.6 58 85.4 C53 84.6 49 84.6 46 86', 6.8, 4.6, INK, fur) +
     `<path d="M78.6 78 L74.6 80 M71.6 83.6 L70.4 87.6 M63.6 83.4 L63 87.6" fill="none" stroke="${stripe}" stroke-width="2" stroke-linecap="round"/>` +
     // Head on its paws: ears up, eyes shut.
     `<path d="M24.6 64 L24 53 L33 59.4 Z M40 59 L48.4 52.6 L48.6 64 Z" fill="${fur}" ${LINE}/>` +

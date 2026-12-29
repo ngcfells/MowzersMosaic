@@ -8,7 +8,7 @@
 import { catLookFace, type CatLook } from './cat-looks';
 import { CAT_FACES, CREW_BADGES, catArm, catCoat, catSitSvg, type FaceCoat } from './pets';
 import { svgNumberFine as n } from '../math';
-import { tabbyCollar, tabbyTail } from './tabby-marks';
+import { tabbyCollar, tabbyTail, tailOnBody } from './tabby-marks';
 
 /** How many drawings of its tail a cat that stirs has: the first lies still, in the last the tip is up. */
 export const NAP_TAILS = 7;
@@ -57,8 +57,7 @@ export function catAsleepSvg(paint: number | FaceCoat, looks?: readonly CatLook[
     return slim(`M90 44 C97 56 78 56.4 62 54.4 C${to(56, 54)} ${to(53.6, 53.4)} ${to(51, 47)} ${to(53.6, 48)} ${to(47, 54)} ${to(55, 40)}`);
   };
   const tail = (path: string) =>
-    `<path d="${path}" fill="none" stroke="${coat.line}" stroke-width="7" stroke-linecap="round"/>` +
-    `<path d="${path}" fill="none" stroke="${coat.fur}" stroke-width="4.6" stroke-linecap="round"/>` +
+    tailOnBody(path, 7, 4.6, coat.line, coat.fur) +
     (tabby ? tabbyTail(path, 4.6, tabby) : '');
   return (
     '<svg viewBox="0 0 100 60" aria-hidden="true" focusable="false">' +

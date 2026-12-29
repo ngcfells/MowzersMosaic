@@ -33,7 +33,7 @@ describe('the first cat', () => {
     for (const svg of [catAsleepSvg(BROWN_TABBY), catSideSvg(BROWN_TABBY)]) {
       for (const color of [coat.fur, marks.stripe, marks.white, marks.collar, marks.tag]) expect(svg).toContain(color);
       // The rings of its tail, and the dark tip.
-      expect(count(svg, 'pathLength="100"')).toBe(2);
+      expect([count(svg, 'stroke-dasharray="5 7.5"'), count(svg, 'stroke-dasharray="17 200"')]).toEqual([1, 1]);
       expect(svg).not.toMatch(/NaN|undefined|object/);
     }
     expect(count(catSideSvg(coat), 'class="pet-leg"')).toBe(4);
@@ -47,6 +47,6 @@ describe('the first cat', () => {
   });
 
   it('leaves the other cats without a collar or rings', () => {
-    for (const paint of CAT_FACES.keys()) if (paint !== BROWN_TABBY) expect(catAsleepSvg(paint) + catSideSvg(paint)).not.toContain('pathLength');
+    for (const paint of CAT_FACES.keys()) if (paint !== BROWN_TABBY) expect(catAsleepSvg(paint) + catSideSvg(paint)).not.toMatch(/stroke-dasharray="(5 7.5|17 200)"/);
   });
 });

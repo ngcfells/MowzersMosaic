@@ -48,3 +48,32 @@ export function tabbyCollar(path: string, x: number, y: number, line: string, ma
     `<circle cx="${x}" cy="${y}" r="1.7" fill="${marks.tag}" stroke="${line}" stroke-width="0.8"/>`
   );
 }
+
+/**
+ * A tail grows out of its body: nothing closes it off at its base (owner, 2026-12-29). For a tail that is drawn before the body, along
+ * `path` from the body to its tip: the start of its fur once more, to lie over the body's outline. `share` is how much of the tail
+ * that is, in percent; it has to end outside the body. The same classes and style as the tail's own let it move along.
+ */
+export const tailRoot = (path: string, width: number, fur: string, share = 21, more = ''): string =>
+  `<path ${more ? `${more} ` : ''}d="${path}" pathLength="100" fill="none" stroke="${fur}" stroke-width="${width}" stroke-dasharray="${share} 200"/>`;
+
+/**
+ * The same for a tail that lies on the body, starting at its edge along the body's own outline: both strokes start without a round
+ * end, and only the side of the tail that is on the body gets one, `side` of the way (1 is right of it, -1 left).
+ */
+export function tailOnBody(path: string, wide: number, width: number, line: string, fur: string, side: 1 | -1 = 1): string {
+  const at = path.match(/-?[\d.]+/g)!.map(Number);
+  const [x, y, toX, toY] = at as [number, number, number, number];
+  const [tipX, tipY] = at.slice(-2) as [number, number];
+  const long = Math.hypot(toX - x, toY - y);
+  const [off, thick] = [(side * (wide + width)) / 4, (wide - width) / 2];
+  const stroke = (color: string, by: number) =>
+    `<path d="${path}" fill="none" stroke="${color}" stroke-width="${by}"/><circle cx="${tipX}" cy="${tipY}" r="${n(by / 2)}" fill="${color}"/>`;
+  return (
+    stroke(line, wide) +
+    stroke(fur, width) +
+    // A little of the fur goes back over the start, or a hair of the outline would show there.
+    `<path d="M${n(x - (0.7 * (toX - x)) / long)} ${n(y - (0.7 * (toY - y)) / long)}L${n(x + (0.7 * (toX - x)) / long)} ${n(y + (0.7 * (toY - y)) / long)}" stroke="${fur}" stroke-width="${width}"/>` +
+    `<circle cx="${n(x - (off * (toY - y)) / long)}" cy="${n(y + (off * (toX - x)) / long)}" r="${n(thick / 2)}" fill="${line}"/>`
+  );
+}

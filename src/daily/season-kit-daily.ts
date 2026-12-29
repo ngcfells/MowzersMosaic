@@ -11,6 +11,7 @@ import { animate, fixedBox, showWords, tileCopy, type SceneStage } from '../ui/s
 import { SITTING, WORDS_Y, boardOf, openScene, svg, type BoardBox } from '../ui/season-kit';
 import { catCoat, catHeadSvg, catSideSvg, catSitSvg, dogCoat, dogFace } from '../ui/pets';
 import type { Size } from '../ui/sweep';
+import { tailRoot } from '../ui/tabby-marks';
 import { track } from '../ui/track';
 import type { WinShow } from '../ui/win-show';
 
@@ -235,7 +236,7 @@ export const wildSide = (coat: WildCoat, spots = '', marks = ''): string => {
   const edge = `stroke="${coat.line}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
   const leg = (x: number, far = false) => `<path d="M${x} 36 C${x - 1} 48 ${x + 2} 54 ${x + 1} 64 C${x + 1} 69 ${x + 13} 69 ${x + 12} 64 C${x + 11} 54 ${x + 14} 48 ${x + 14} 36 Z" fill="${coat.fur}" ${edge}${far ? ' style="filter:brightness(0.86)"' : ''}/>`;
   const tail = 'M22 32 C6 32 8 54 -8 54 C-14 54 -16 49 -13 45';
-  return svg('0 0 130 70', `<path d="${tail}" fill="none" stroke="${coat.line}" stroke-width="8" stroke-linecap="round"/><path d="${tail}" fill="none" stroke="${coat.fur}" stroke-width="5" stroke-linecap="round"/>${leg(34, true)}${leg(84, true)}<path d="M18 36 C17 21 36 23 56 24 C76 25 96 19 100 32 C103 45 88 49 62 48 C36 50 19 51 18 36 Z" fill="${coat.fur}" ${edge}/><path d="M40 47 C54 49.5 72 49.5 84 46 C72 43 54 43 40 47 Z" fill="${coat.pale}"/>${leg(22)}${leg(76)}${spots}<g transform="translate(84 -2) scale(0.66)">${wildFace(coat, marks)}</g>`);
+  return svg('0 0 130 70', `<path d="${tail}" fill="none" stroke="${coat.line}" stroke-width="8" stroke-linecap="round"/><path d="${tail}" fill="none" stroke="${coat.fur}" stroke-width="5" stroke-linecap="round"/>${leg(34, true)}${leg(84, true)}<path d="M18 36 C17 21 36 23 56 24 C76 25 96 19 100 32 C103 45 88 49 62 48 C36 50 19 51 18 36 Z" fill="${coat.fur}" ${edge}/>${tailRoot(tail, 5, coat.fur, 16)}<path d="M40 47 C54 49.5 72 49.5 84 46 C72 43 54 43 40 47 Z" fill="${coat.pale}"/>${leg(22)}${leg(76)}${spots}<g transform="translate(84 -2) scale(0.66)">${wildFace(coat, marks)}</g>`);
 };
 
 /** Soft hills along the bottom, as wide as the page. */
@@ -248,5 +249,5 @@ export const range = <T>(count: number, make: (index: number) => T): T[] => Arra
 export function backCat(paint: number): string {
   const { fur, line, mark } = catCoat(paint);
   const limbs = 'M22 36 L9 17 M38 36 L51 17 M22 60 L9 72 M38 60 L51 72';
-  return svg('0 0 60 84', `<path d="M30 66 C28 78 40 74 41 82" fill="none" stroke="${line}" stroke-width="7" stroke-linecap="round"/><path d="M30 66 C28 78 40 74 41 82" fill="none" stroke="${fur}" stroke-width="3.600" stroke-linecap="round"/><path d="${limbs}" stroke="${line}" stroke-width="12" stroke-linecap="round"/><path d="${limbs}" stroke="${fur}" stroke-width="7.600" stroke-linecap="round"/><path d="M30 28 C42 28 45 42 45 52 C45 64 39 70 30 70 C21 70 15 64 15 52 C15 42 18 28 30 28 Z" fill="${fur}" stroke="${line}" stroke-width="2.400"/>${mark ? `<path d="M23 44 q7 4 14 0 M21 52 q9 5 18 0 M23 60 q7 4 14 0" fill="none" stroke="${mark}" stroke-width="3" stroke-linecap="round"/>` : ''}<path d="M18 17 L16 2 L28 9 H32 L44 2 L42 17 C45 28 38 35 30 35 C22 35 15 28 18 17 Z" fill="${fur}" stroke="${line}" stroke-width="2.400" stroke-linejoin="round"/>${mark ? `<path d="M30 12 V20 M24 14 L25 20 M36 14 L35 20" stroke="${mark}" stroke-width="2.600" stroke-linecap="round"/>` : ''}`);
+  return svg('0 0 60 84', `<path d="M30 66 C28 78 40 74 41 82" fill="none" stroke="${line}" stroke-width="7" stroke-linecap="round"/><path d="M30 66 C28 78 40 74 41 82" fill="none" stroke="${fur}" stroke-width="3.600" stroke-linecap="round"/><path d="${limbs}" stroke="${line}" stroke-width="12" stroke-linecap="round"/><path d="${limbs}" stroke="${fur}" stroke-width="7.600" stroke-linecap="round"/><path d="M30 28 C42 28 45 42 45 52 C45 64 39 70 30 70 C21 70 15 64 15 52 C15 42 18 28 30 28 Z" fill="${fur}" stroke="${line}" stroke-width="2.400"/>${tailRoot('M30 66 C28 78 40 74 41 82', 3.6, fur, 40)}${mark ? `<path d="M23 44 q7 4 14 0 M21 52 q9 5 18 0 M23 60 q7 4 14 0" fill="none" stroke="${mark}" stroke-width="3" stroke-linecap="round"/>` : ''}<path d="M18 17 L16 2 L28 9 H32 L44 2 L42 17 C45 28 38 35 30 35 C22 35 15 28 18 17 Z" fill="${fur}" stroke="${line}" stroke-width="2.400" stroke-linejoin="round"/>${mark ? `<path d="M30 12 V20 M24 14 L25 20 M36 14 L35 20" stroke="${mark}" stroke-width="2.600" stroke-linecap="round"/>` : ''}`);
 }

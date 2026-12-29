@@ -9,7 +9,7 @@ import { mixHex } from './contrast';
 import { SOFT, course, origin, seen, turn, type Moment, type Pose } from './pause-poses';
 import { BROWN_TABBY, CAT_FACES, armTurns, catArm, catCoat, catFace, type FaceCoat, type Spot } from './pets';
 import { NAP_BIB, NAP_BODY } from './quiet-cats';
-import { tabbyCollar, tabbyTail } from './tabby-marks';
+import { tabbyCollar, tabbyTail, tailOnBody } from './tabby-marks';
 
 /* ---------- Places and angles ---------- */
 
@@ -192,8 +192,7 @@ function lyingCat(paint: number): string {
         `<path d="${NAP_BIB}" fill="${tabby.white}"/>`
       : '') +
     `<path d="${slim('M67 53 C67 43.6 74 38.6 83 40')}" fill="none" stroke="${coat.line}" stroke-width="1.6" stroke-linecap="round"/>` +
-    `<path d="${tail}" fill="none" stroke="${coat.line}" stroke-width="7" stroke-linecap="round"/>` +
-    `<path d="${tail}" fill="none" stroke="${coat.fur}" stroke-width="4.6" stroke-linecap="round"/>` +
+    tailOnBody(tail, 7, 4.6, coat.line, coat.fur) +
     (tabby ? tabbyTail(tail, 4.6, tabby) : '') +
     '</g></g>' +
     '<g class="pose-ribbon" opacity="0">' +
