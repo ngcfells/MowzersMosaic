@@ -26,7 +26,7 @@ describe('cat coats', () => {
       const stripes = svg.match(/<g class="cat-stripe">(.*?)<\/g>/)?.[1] ?? '';
       expect(stripes.length > 0).toBe(coat.pattern === 'tabby');
       const sock = svg.match(/<g class="cat-sock">(.*?)<\/g>/)?.[1] ?? '';
-      expect(sock.length > 0).toBe(coat.pattern === 'socks');
+      expect(sock.length > 0).toBe(coat.sock !== undefined);
       expect(svg.includes('clip-path=')).toBe(coat.pattern === 'patches');
     }
   });

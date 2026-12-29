@@ -1,13 +1,14 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { CAT_FACES, armTurns, catArm, catBentArm, catCoat, catHold, catSitSvg, elbowOf, heldFrames, sitShoulder, strokeSwings, swung, type Spot } from '../src/ui/pets';
+import { armTurns, catArm, catBentArm, catCoat, catHold, catSitSvg, elbowOf, heldFrames, sitShoulder, strokeSwings, swung, type Spot } from '../src/ui/pets';
 
 const count = (text: string, part: string) => text.split(part).length - 1;
 
 describe('the sitting cat that holds something', () => {
   it('is the cat it always was when no pose is given', () => {
     let all = '';
-    for (let paint = 0; paint < CAT_FACES.length; paint += 1) {
+    // The brown tabby came later (2026-12-28), and changed none of the seven before it.
+    for (let paint = 0; paint < 7; paint += 1) {
       for (const mood of ['calm', 'scared', 'happy'] as const) {
         for (const ears of ['up', 'flat'] as const) all += catSitSvg(paint, mood, ears);
       }

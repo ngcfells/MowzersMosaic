@@ -130,7 +130,7 @@ import { DeveloperView } from './developer-view';
 import { planCatParade, playCatParade } from './cat-parade';
 import { playWinEffect, type CelebrationContext, type PlayableWinEffect } from './celebrations';
 import { DAY_WIN, FINALE_MS, OPENING_MS, finaleAfter, playBoardWave, setDayShow, showOf } from './win-show';
-import { catHeadSvg } from './pets';
+import { BROWN_TABBY, allowOnlyCat, catHeadSvg } from './pets';
 import { boardBefore, catSteps, paceFor, playCat, playerSteps } from './cat-play';
 import { catRoom, readCatPin } from './sheet-cat';
 import { pickWinGreeting, winDescription, type WinGreeting } from './win-greeting';
@@ -144,7 +144,7 @@ import { fillQuietCats, pawStepsSvg } from './quiet-cats';
 import { checkFaceSvg, checkMood, type CheckMood } from './check-face';
 import { FIRST_CAT } from './first-cat';
 import { playPauseCat, type PauseCatOptions } from './pause-cat';
-import { pickHelperCat } from './helper-cat';
+import { helperCats } from './helper-cat';
 import { BOARD_DRAG_TOLERANCE, TOUCH_LONG_PRESS_MS } from './press';
 import { CatHint, isSimple } from './cat-hint';
 import { clearFade, fadeAllBut } from './hint-fade';
@@ -921,8 +921,9 @@ export class MosaicApp {
   private readonly shuffleLayer = byId<HTMLDivElement>('paw-shuffle-layer');
   /** Where the helper cat is drawn: over the board, under the new-puzzle animations, and it takes no taps. */
   private readonly helperLayer = byId<HTMLDivElement>('cat-helper-layer');
-  /** The cat that helps out until the page is closed. */
-  private readonly helper = pickHelperCat();
+  /** The cat that helps out: another one each time (`nextHelper`). */
+  private readonly helpers = helperCats();
+  private helper = this.helpers.next().value;
   private readonly catHint = new CatHint({
     game: () => this.game,
     tile: (square) => this.cellElement(square),
@@ -1079,12 +1080,14 @@ export class MosaicApp {
         this.setNoSeasonsYet(this.fromFirstPage);
         this.musicPlayer.setWaiting(!this.fromFirstPage, 'tutorial');
         this.openDialog(dialog, '#tutorial-title');
+        allowOnlyCat(BROWN_TABBY);
       },
       // The first page opens over the tutorial before that goes, so that the game does not show in between.
       backToStart: () => {
         if (this.fromFirstPage) this.openDialog(this.firstDialog, '#first-title');
       },
       closed: () => {
+        allowOnlyCat(null);
         // Back at the first page: the tutorial is still to come.
         if (this.firstDialog.open) return;
         this.setNoSeasonsYet(false);
@@ -5124,6 +5127,7 @@ export class MosaicApp {
       return;
     }
     const { hint } = picked;
+    this.nextHelper();
     if (picked.restart) this.shownHints.clear();
     const key = hintKey(hint);
     this.shownHints.add(key);
@@ -5420,6 +5424,7 @@ export class MosaicApp {
     this.watchStop.focus({ preventScroll: true });
     this.announce(mine ? 'The cat replays your moves.' : 'The cat solves the board.');
     if (!mine && !this.reducedMotion()) this.audio.playVoice('trill', 1, 0.4);
+    this.nextHelper();
     this.stopCatPlay = playCat({
       layer: this.helperLayer,
       steps: mine ? playerSteps(trail) : catSteps(puzzle),
@@ -5514,8 +5519,13 @@ export class MosaicApp {
       scale: sceneScale(game.puzzle.width),
     });
     if (!plan) return false;
+    this.nextHelper();
     this.napCat = playCatNap(this.helperLayer, plan, this.helper.paint);
     return true;
+  }
+
+  private nextHelper(): void {
+    this.helper = this.helpers.next().value;
   }
 
   private clearNap(): void {
@@ -5655,6 +5665,7 @@ export class MosaicApp {
    * face beside them (pleased, calm, or ears back) is decoration.
    */
   private showCheckStatus(message: string, mood: CheckMood): void {
+    this.nextHelper();
     const face = document.createElement('span');
     face.className = 'check-face';
     face.dataset.mood = mood;
@@ -6940,6 +6951,7 @@ export class MosaicApp {
     // Tests can set window.mowzerPause: a short wait, and what the cat does.
     const own = (window as { mowzerPause?: Partial<PauseCatOptions> }).mowzerPause;
     this.stopPauseCat?.();
+    this.nextHelper();
     this.stopPauseCat = playPauseCat(byId('pause-continue'), this.helper.paint, { still: this.reducedMotion(), ...own });
     this.openDialog(this.pauseDialog, '#pause-continue');
   }

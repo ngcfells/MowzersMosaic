@@ -143,7 +143,7 @@ export function planPortrait(view: Size, floor: number): PortraitPlan {
   const height = Math.min(room * 0.96, view.width * 0.7, 420);
   const width = Math.min(view.width * 0.94, height * 1.75);
   const cat = Math.min(height * 0.5, width / 3.9);
-  const back = 3;
+  const back = Math.floor(CAT_FACES.length / 2);
   const front = CAT_FACES.length - back;
   const row = (count: number, y: number) => Array.from({ length: count }, (_, index) => ({ x: width / 2 + (index - (count - 1) / 2) * cat * 0.92, y, height: cat }));
   return { frame: { width, height }, cats: [...row(back, height * 0.62), ...row(front, height * 0.93)] };

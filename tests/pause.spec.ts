@@ -30,7 +30,7 @@ test('a press on the time stops the clock, and a cat naps in place of the puzzle
   await expect(page.locator('.pause-cat')).toBeInViewport({ ratio: 1 });
   // The cat is as wide as on page 1 of the tutorial, and lies where the puzzle was.
   const [cat, board, view] = [(await page.locator('.pause-cat').boundingBox())!, (await page.locator('#board-viewport').boundingBox())!, page.viewportSize()!];
-  expect(cat.width).toBeCloseTo(Math.min(view.width * 0.6, 240, view.height * 0.45), 0);
+  expect(cat.width).toBeCloseTo(Math.min(view.width * 0.69, 276, view.height * 0.52), 0);
   expect(cat.y).toBeGreaterThan(board.y);
   expect(cat.y + cat.height).toBeLessThan(board.y + board.height);
   const shown = await page.locator('#game-timer-value').textContent();

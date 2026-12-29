@@ -1,8 +1,9 @@
 /**
  * The pause (owner, 2026-12-28): a press on the timer stops the clock and fades the puzzle out, and a cat naps in its place, as
- * large as the one on page 1 of the tutorial. Every 10 to 20 seconds it does something small, and sleeps on. With motion reduced it
+ * large as the one on page 1 of the tutorial, another one each time. Every 10 to 20 seconds it does something small, and sleeps on. With motion reduced it
  * only sleeps.
  */
+import { inTurn } from './helper-cat';
 import { catArm, catCoat, catSideSvg, catSitSvg, jingleBallSvg, type FaceCoat } from './pets';
 import { catAsleepSvg } from './quiet-cats';
 import { clamp } from './sweep';
@@ -16,21 +17,6 @@ const SETTLE = 420;
 
 export const PAUSE_ACTS = ['yawn', 'scratch', 'stretch', 'lick', 'ball', 'stroll', 'dream', 'turn', 'peek'] as const;
 export type PauseAct = (typeof PAUSE_ACTS)[number];
-
-/** All of them in a random order, and then again, never one twice in a row. */
-export function* actOrder(random: () => number = Math.random): Generator<PauseAct, never, void> {
-  let last: PauseAct | undefined;
-  for (;;) {
-    const bag: PauseAct[] = [...PAUSE_ACTS];
-    while (bag.length > 0) {
-      const from = bag.length === PAUSE_ACTS.length ? bag.filter((act) => act !== last) : bag;
-      const act = from[Math.min(from.length - 1, Math.floor(random() * from.length))]!;
-      bag.splice(bag.indexOf(act), 1);
-      last = act;
-      yield act;
-    }
-  }
-}
 
 /** How long it sleeps after something that took `took` ms. */
 export function sleepAfter(took: number, random: () => number = Math.random): number {
@@ -220,7 +206,7 @@ export function playPauseCat(stage: HTMLElement, paint: number, options: PauseCa
     },
   };
 
-  const order = actOrder();
+  const order = inTurn(PAUSE_ACTS);
   const sleepOn = (ms: number) => {
     timer = window.setTimeout(() => {
       const act = options.act ?? order.next().value;

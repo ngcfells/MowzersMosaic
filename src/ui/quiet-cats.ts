@@ -7,6 +7,7 @@
 
 import { catLookFace, type CatLook } from './cat-looks';
 import { CAT_FACES, CREW_BADGES, catArm, catCoat, catSitSvg, type FaceCoat } from './pets';
+import { svgNumberFine as n } from '../math';
 import { tabbyCollar, tabbyTail } from './tabby-marks';
 
 /** The sitting cat's tail in pets.ts: both of its strokes get a class here, so the tip can swish. */
@@ -15,6 +16,13 @@ const SIT_TAIL = 'd="M38 60 C50 60 50 46 44 42"';
 /** A "z" drawn in the corner of a box `size` wide, its top left at (x, y). */
 const zed = (x: number, y: number, size: number, width: number) =>
   `<path class="cat-z" d="M${x} ${y} h${size} l${-size} ${size} h${size}" stroke-width="${width}"/>`;
+
+/** The body of the sleeping cat as it was first drawn is too large for the cat that stands and sits in pets.ts: this makes it slimmer. */
+const slim = (path: string): string =>
+  path.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x: string, y: string) => `${n(13 + (Number(x) - 13) * 0.82)} ${n(53 + (Number(y) - 53) * 0.86)}`);
+
+/** All of it then has the measure of that cat, head for head, and lies in the middle of the box. */
+const LIE = 'translate(13 7.8) scale(0.87)';
 
 /**
  * A cat curled up fast asleep, head on its paws and tail wrapped round to the front: 100 x 60, lying on
@@ -32,19 +40,20 @@ export function catAsleepSvg(paint: number | FaceCoat, looks?: readonly CatLook[
   const paw = (x: number, y: number) =>
     `<ellipse cx="${x}" cy="${y}" rx="6.2" ry="3.4" fill="${foot}" stroke="${coat.line}" stroke-width="1.5"/>` +
     `<path d="M${x - 1.6} ${y - 0.4} v2.4 M${x + 1.6} ${y - 0.4} v2.4" fill="none" stroke="${coat.line}" stroke-width="0.8" stroke-linecap="round"/>`;
-  const tail = 'M90 44 C97 56 78 56.4 62 54.4 C56 53.6 51 53.6 47 55';
+  const tail = slim('M90 44 C97 56 78 56.4 62 54.4 C56 53.6 51 53.6 47 55');
   return (
     '<svg viewBox="0 0 100 60" aria-hidden="true" focusable="false">' +
+    `<g transform="${LIE}">` +
     '<g class="cat-breath">' +
-    `<path d="M13 53 C5 39 17 18 46 15.5 C73 13 95 27 93 44.5 C93 50 89.5 53 84 53 Z" fill="${coat.fur}" ${line}/>` +
+    `<path d="${slim('M13 53 C5 39 17 18 46 15.5 C73 13 95 27 93 44.5 C93 50 89.5 53 84 53')} Z" fill="${coat.fur}" ${line}/>` +
     (coat.mark
-      ? `<path d="M48 16.6 C47 22 48 26.6 50 31 M59.6 16.6 C59 22 60 26.6 62 31 M70.6 19 C70.6 24 71.6 27.6 73.6 31.6 M80.6 24.6 C81 28 82 30.6 84 33.4" fill="none" stroke="${coat.mark}" stroke-width="3.2" stroke-linecap="round"/>`
+      ? `<path d="${slim('M48 16.6 C47 22 48 26.6 50 31 M59.6 16.6 C59 22 60 26.6 62 31 M70.6 19 C70.6 24 71.6 27.6 73.6 31.6 M80.6 24.6 C81 28 82 30.6 84 33.4')}" fill="none" stroke="${coat.mark}" stroke-width="3.2" stroke-linecap="round"/>`
       : '') +
     (tabby
-      ? `<path d="M42 17.4 Q38 21 38 25 M49 16.4 Q45.6 23 48 31 M56 16.4 Q53 24 55.6 34 M63 17.4 Q60.4 26 63 37 M70 19.6 Q68 27 69.6 36.4 M76.6 22.8 Q75 29 77 36 M82.6 27 Q81.6 31 83.6 37 M88 33 Q87 37 88.4 41 M55 40 Q56 44 55.6 48 M62 42 Q63 45 62 49 M74 44 Q78 42.6 82 44 M72.6 48.6 Q77 47 82 48.4" fill="none" stroke="${tabby.stripe}" stroke-width="2.2" stroke-linecap="round"/>` +
-        `<path d="M42 26 C52 30 55 44 50 52 L24 52 Z" fill="${tabby.white}"/>`
+      ? `<path d="${slim('M42 17.4 Q38 21 38 25 M49 16.4 Q45.6 23 48 31 M56 16.4 Q53 24 55.6 34 M63 17.4 Q60.4 26 63 37 M70 19.6 Q68 27 69.6 36.4 M76.6 22.8 Q75 29 77 36 M82.6 27 Q81.6 31 83.6 37 M88 33 Q87 37 88.4 41 M55 40 Q56 44 55.6 48 M62 42 Q63 45 62 49 M74 44 Q78 42.6 82 44 M72.6 48.6 Q77 47 82 48.4')}" fill="none" stroke="${tabby.stripe}" stroke-width="2.2" stroke-linecap="round"/>` +
+        `<path d="M42 27 C50 31 52 44 48 52 L24 52 Z" fill="${tabby.white}"/>`
       : '') +
-    `<path d="M67 53 C67 43.6 74 38.6 83 40" fill="none" stroke="${coat.line}" stroke-width="1.6" stroke-linecap="round"/>` +
+    `<path d="${slim('M67 53 C67 43.6 74 38.6 83 40')}" fill="none" stroke="${coat.line}" stroke-width="1.6" stroke-linecap="round"/>` +
     '</g>' +
     `<path d="${tail}" fill="none" stroke="${coat.line}" stroke-width="7" stroke-linecap="round"/>` +
     `<path d="${tail}" fill="none" stroke="${coat.fur}" stroke-width="4.6" stroke-linecap="round"/>` +
@@ -58,7 +67,7 @@ export function catAsleepSvg(paint: number | FaceCoat, looks?: readonly CatLook[
     zed(32, 11, 4.6, 1.6) +
     zed(21.6, 5.4, 6, 1.9) +
     zed(8.6, 1.6, 7.6, 2.2) +
-    '</g></svg>'
+    '</g></g></svg>'
   );
 }
 

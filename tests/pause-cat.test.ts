@@ -1,16 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { PAUSE_ACTS, PAUSE_WAIT, actOrder, sleepAfter } from '../src/ui/pause-cat';
+import { helperCats, inTurn } from '../src/ui/helper-cat';
+import { PAUSE_ACTS, PAUSE_WAIT, sleepAfter } from '../src/ui/pause-cat';
+import { CAT_FACES } from '../src/ui/pets';
 
 describe('the cat of the pause', () => {
   it('does each thing once before any comes again, and never one twice in a row', () => {
     for (const random of [Math.random, () => 0, () => 0.999]) {
-      const order = actOrder(random);
+      const order = inTurn(PAUSE_ACTS, random);
       const done = Array.from({ length: PAUSE_ACTS.length * 5 }, () => order.next().value);
       for (let round = 0; round < 5; round += 1) {
         expect(new Set(done.slice(round * PAUSE_ACTS.length, (round + 1) * PAUSE_ACTS.length)).size).toBe(PAUSE_ACTS.length);
       }
       done.forEach((act, index) => expect(act).not.toBe(done[index + 1]));
     }
+  });
+
+  it('is another cat each time, and all eight come before any comes again', () => {
+    const cats = helperCats();
+    const paints = Array.from({ length: 40 }, () => cats.next().value.paint);
+    expect(CAT_FACES).toHaveLength(8);
+    for (let round = 0; round < 5; round += 1) expect(new Set(paints.slice(round * 8, round * 8 + 8)).size).toBe(8);
+    paints.forEach((paint, index) => expect(paint).not.toBe(paints[index + 1]));
   });
 
   it('does something every 10 to 20 seconds, and sleeps in between', () => {

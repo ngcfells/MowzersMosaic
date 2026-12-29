@@ -245,7 +245,7 @@ const FISH_BODIES: Record<Exclude<FishShape, 'catfish'>, string> = {
 function catfishBody(paint: number): string {
   const coat = catCoat(paint);
   const stroke = `stroke="${coat.line}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
-  const fin = coat.mark ?? coat.line;
+  const fin = coat.mark ?? coat.tabby?.stripe ?? coat.line;
   return (
     `<path d="M26 32 L2 10 Q10 32 2 56 Z" fill="${fin}" ${stroke}/>` +
     `<path d="M38 17 Q50 -4 72 10 L70 20 Z" fill="${fin}" ${stroke}/>` +

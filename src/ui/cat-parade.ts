@@ -46,7 +46,7 @@ export interface CatParadePlan {
   cats: SheetCatAct[];
   /** Where each sits, in the same order: the first to come sits furthest along. */
   seats: number[];
-  /** From when to when all seven sit side by side. */
+  /** From when to when all of them sit side by side. */
   sitAt: number;
   standAt: number;
   /** When the last of them is out of sight. */
@@ -54,7 +54,7 @@ export interface CatParadePlan {
 }
 
 /**
- * Seven cats across the win sheet. Null when the sheet has no room for seven side by side, or stands too high up the
+ * All eight cats across the win sheet. Null when the sheet has no room for them side by side, or stands too high up the
  * view for a cat to stand on it.
  */
 export function planCatParade(room: CatRoom, random: Random): CatParadePlan | null {
@@ -91,7 +91,7 @@ export function planCatParade(room: CatRoom, random: Random): CatParadePlan | nu
     walk.put(walk.now, walk.here, 0, 1, 0, 'sit');
     return { walk, landed };
   });
-  // All seven sit side by side for a moment, once the last is down.
+  // All of them sit side by side for a moment, once the last is down.
   const sitAt = Math.max(...walks.map(({ walk }) => walk.now));
   const standAt = sitAt + PARADE_SIT_MS;
   const middle = Math.floor(count / 2);
@@ -107,7 +107,7 @@ export function planCatParade(room: CatRoom, random: Random): CatParadePlan | nu
     walk.face(way);
     walk.goTo(walk.end(way).inside, pace, 4000);
     walk.leave(way, walk.now + 60_000);
-    // Seven cats make a noise of seven, so only a few of them are heard. The first lands with a soft thump and a
+    // Eight cats make a noise of eight, so only a few of them are heard. The first lands with a soft thump and a
     // happy meow, the one in the middle and the last answer it with a trill, and the one in the middle purrs for them all.
     const heard = index === 0 || index === middle || index === count - 1;
     return {

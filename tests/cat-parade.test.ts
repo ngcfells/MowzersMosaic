@@ -48,9 +48,9 @@ describe('the pack-complete parade', () => {
     const doors = new Set<number>();
     for (const { plan } of parades()) {
       expect(plan.cats.length).toBe(CAT_FACES.length);
-      expect(plan.cats.length).toBe(7);
+      expect(plan.cats.length).toBe(8);
       const coats = plan.cats.map((cat) => cat.paint);
-      expect([...coats].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+      expect([...coats].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
       orders.add(coats.join(''));
       doors.add(plan.door);
       for (const cat of plan.cats) {
@@ -64,21 +64,21 @@ describe('the pack-complete parade', () => {
     expect([...doors].sort()).toEqual([-1, 1]);
   });
 
-  it('is sized to the sheet, so that seven sit along it side by side', () => {
+  it('is sized to the sheet, so that eight sit along it side by side', () => {
     for (const { plan, room } of parades()) {
       const wide = room.right - room.left;
       expect(plan.size).toBeGreaterThanOrEqual(40);
       expect(plan.size).toBeLessThanOrEqual(96);
       // A sitting cat is half as wide as it is long.
-      expect(plan.size * 0.5 * 7).toBeLessThanOrEqual(wide);
+      expect(plan.size * 0.5 * 8).toBeLessThanOrEqual(wide);
       const seats = [...plan.seats].sort((a, b) => a - b);
-      expect(seats.length).toBe(7);
+      expect(seats.length).toBe(8);
       for (const [index, seat] of seats.entries()) {
         expect(seat - plan.size * 0.25).toBeGreaterThanOrEqual(room.left);
         expect(seat + plan.size * 0.25).toBeLessThanOrEqual(room.right);
         // Evenly along the sheet, and close: shoulder to shoulder, give or take a whisker.
         if (index > 0) {
-          expect(seat - seats[index - 1]!).toBeCloseTo((seats[6]! - seats[0]!) / 6, 6);
+          expect(seat - seats[index - 1]!).toBeCloseTo((seats[7]! - seats[0]!) / 7, 6);
           expect(seat - seats[index - 1]!).toBeGreaterThan(plan.size * 0.45);
         }
       }
@@ -138,14 +138,15 @@ describe('the pack-complete parade', () => {
     }
   });
 
-  it('sits all seven side by side for a moment, facing us', () => {
+  it('sits all eight side by side for a moment, facing us', () => {
     for (const { plan, room } of parades()) {
       expect(plan.standAt - plan.sitAt).toBe(PARADE_SIT_MS);
       for (const [index, cat] of plan.cats.entries()) {
         for (const time of [plan.sitAt, plan.sitAt + PARADE_SIT_MS / 2, plan.standAt - 1]) {
           const at = catAt(cat, time)!;
           expect(at.pose).toBe('sit');
-          expect(at.x).toBeCloseTo(plan.seats[index]!, 6);
+          // A cat does not take a step for less than a pixel.
+          expect(Math.abs(at.x - plan.seats[index]!)).toBeLessThan(1);
           expect(at.y).toBeCloseTo(room.floor, 6);
         }
         // Each sits as soon as it reaches its place, so the row fills from the far end.
@@ -167,7 +168,7 @@ describe('the pack-complete parade', () => {
     }
   });
 
-  it('is over in a few seconds, and makes little noise for seven cats', () => {
+  it('is over in a few seconds, and makes little noise for eight cats', () => {
     for (const { plan } of parades()) {
       expect(plan.duration).toBe(Math.max(...plan.cats.map((cat) => cat.exitAt)));
       expect(plan.duration).toBeGreaterThan(plan.standAt);
@@ -194,7 +195,7 @@ describe('the pack-complete parade', () => {
     expect(planCatParade(ROOMS.phone!, () => 0.5)).not.toBeNull();
   });
 
-  it('stays away when the sheet has no room for seven cats', () => {
+  it('stays away when the sheet has no room for eight cats', () => {
     // A sheet folded down to a narrow tab.
     expect(planCatParade(catRoom({ width: 400, height: 800 }, { top: 700, left: 150, right: 250 }), seeded(4))).toBeNull();
     // A phone on its side: the sheet takes most of the height. The floor is still far enough down for small cats.

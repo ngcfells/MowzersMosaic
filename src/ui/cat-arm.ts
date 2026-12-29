@@ -72,6 +72,7 @@ export const CAT_COATS: readonly CatCoat[] = [
   { id: 'calico', pattern: 'patches', fur: '#fbf7ef', patches: ['#de8a3d', '#2f2b28'], line: '#5d4231', toeLine: '#8f7a68' },
   { id: 'tortoiseshell', pattern: 'patches', fur: '#3a2a22', patches: ['#c8702c', '#7c4b29'], line: '#1b130f', toeLine: '#9a7a62' },
   { id: 'siamese', pattern: 'socks', fur: '#efe3cf', sock: '#5b4334', line: '#45322a', toeLine: '#c7b199' },
+  { id: 'brown-tabby', pattern: 'tabby', fur: '#9d8f7e', stripe: '#41372f', sock: '#fbf8f2', line: '#33291f', toeLine: '#8f8272' },
 ];
 
 /** A coat that is not this one (and has a different fur colour), for a second cat. */

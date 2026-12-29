@@ -42,7 +42,8 @@ describe('quiet cats', () => {
   it('marks both strokes of the sitting cat’s tail and changes nothing else', () => {
     for (const paint of CAT_FACES.keys()) {
       const svg = catWaitingSvg(paint);
-      expect(count(svg, 'class="quiet-tail"'), `coat ${paint}`).toBe(2);
+      // The brown tabby's has its rings and its tip as well.
+      expect(count(svg, 'class="quiet-tail"'), `coat ${paint}`).toBe(CAT_FACES[paint]!.tabby ? 4 : 2);
       expect(svg.replaceAll(' class="quiet-tail"', '')).toBe(catSitSvg(paint));
       expect(svg).toContain('aria-hidden="true"');
     }

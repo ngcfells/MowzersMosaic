@@ -4525,7 +4525,8 @@ dialog.tutorial-dialog {
 }
 
 .pause-cat {
-  --wide: min(60vw, 240px, 45dvh, 100cqw);
+  /* As page 1 of the tutorial. */
+  --wide: min(69vw, 276px, 52dvh);
   position: absolute;
   top: calc(56% - var(--wide) * 0.3);
   left: calc(50% - var(--wide) / 2);
@@ -4576,16 +4577,16 @@ dialog.tutorial-dialog {
 .pause-sitter {
   position: absolute;
   bottom: 0;
-  left: 20%;
-  width: 50%;
+  left: 24%;
+  width: 46%;
   aspect-ratio: 50 / 64;
 }
 
 .pause-ball {
   position: absolute;
   bottom: 0;
-  left: -6%;
-  width: 14%;
+  left: 6%;
+  width: 13%;
   aspect-ratio: 1;
 }
 
@@ -4623,7 +4624,7 @@ dialog.tutorial-dialog {
 .tutorial-cat {
   position: relative;
   flex: none;
-  width: min(60vw, 240px, 45dvh);
+  width: min(69vw, 276px, 52dvh);
   aspect-ratio: 5 / 3;
   color: var(--ink-soft);
 }
