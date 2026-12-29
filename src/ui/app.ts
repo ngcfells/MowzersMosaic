@@ -150,6 +150,7 @@ import { CatHint, isSimple } from './cat-hint';
 import { clearFade, fadeAllBut } from './hint-fade';
 import { planHintPaw, playHintPaw, playPawPasses, type PawPass } from './hint-paw';
 import { NAP_IDLE_MS, NapWatch, planCatNap, playCatNap, type NapCat } from './cat-nap';
+import { HintReminder, REMIND_STEP_MS, RemindWatch, type RemindPlace } from './hint-remind';
 import { hasBegunWelcome, hasSeenWelcome, markWelcomeBegun, markWelcomeSeen } from './welcome';
 import {
   BOOKMARK_ICON_LABELS,
@@ -952,10 +953,28 @@ export class MosaicApp {
   private readonly napWatch = new NapWatch({
     // Tests can set window.mowzerNapMs to a short wait.
     idleMs: () => (window as { mowzerNapMs?: number }).mowzerNapMs ?? NAP_IDLE_MS,
-    canNap: () => this.canNap(),
+    // With a Hint button in view the cat sleeps on that (hint-remind.ts).
+    canNap: () => this.canNap() && !this.remindPlace(),
     start: () => this.startNap(),
     wake: () => this.napCat?.wake(),
     clear: () => this.clearNap(),
+  });
+  private readonly reminder = new HintReminder(
+    this.helperLayer,
+    () => this.remindPlace(),
+    () => {
+      this.nextHelper();
+      return this.helper.paint;
+    },
+  );
+  /** Points at the Hint button, a step each minute, when the board is left alone. */
+  private readonly remindWatch = new RemindWatch({
+    // Tests can set window.mowzerRemindMs to a short step.
+    stepMs: () => (window as { mowzerRemindMs?: number }).mowzerRemindMs ?? REMIND_STEP_MS,
+    allowed: () => this.canNap() && this.remindPlace() !== null,
+    step: (count) => this.reminder.step(count),
+    wake: () => this.reminder.wake(),
+    clear: () => this.reminder.clear(),
   });
   private smokeScreen: HTMLElement | null = null;
   private readonly variants = new VariantPicker();
@@ -1129,7 +1148,7 @@ export class MosaicApp {
         lastSize = size;
         this.boardZoom.fitBoard();
         // The board has moved: a cat asleep beside it would no longer be beside it.
-        this.napWatch.reset();
+        this.resetIdle();
       }).observe(this.viewport);
     }
     // The win sheet sits over the bottom of the screen: while it is open the layout
@@ -3294,7 +3313,7 @@ export class MosaicApp {
     this.clearHintPaw();
     window.clearTimeout(this.winWait);
     this.winWait = 0;
-    this.napWatch.reset();
+    this.resetIdle();
     this.clearHint();
     this.clearSelection();
     this.clearMistakeMark();
@@ -5481,11 +5500,32 @@ export class MosaicApp {
    * else sees them and without getting in their way; a change in the window takes the cat away at once.
    */
   private setupCatNap(): void {
-    const poke = () => this.napWatch.poke();
+    const poke = () => {
+      this.napWatch.poke();
+      this.remindWatch.poke();
+    };
     document.addEventListener('pointerdown', poke, { capture: true, passive: true });
     document.addEventListener('keydown', poke, { capture: true, passive: true });
-    window.addEventListener('resize', () => this.napWatch.reset());
-    this.napWatch.poke();
+    document.addEventListener('wheel', poke, { capture: true, passive: true });
+    window.addEventListener('resize', () => this.resetIdle());
+    // The page has moved under what is drawn over it. (A board scrolled in its frame does not come here.)
+    window.addEventListener('scroll', () => this.resetIdle(), { passive: true });
+    poke();
+  }
+
+  private resetIdle(): void {
+    this.napWatch.reset();
+    this.remindWatch.reset();
+  }
+
+  /** The Hint button, for the reminders: null with hints off, with a hint on show in its place, or out of view. */
+  private remindPlace(): RemindPlace | null {
+    const button = this.hintButton;
+    if (button.hidden || button.disabled || !this.settings.hintsEnabled || getComputedStyle(button).visibility === 'hidden') return null;
+    const box = button.getBoundingClientRect();
+    const view = { width: document.documentElement.clientWidth || window.innerWidth, height: document.documentElement.clientHeight || window.innerHeight };
+    if (!(box.width > 0) || box.top < 0 || box.bottom > view.height) return null;
+    return { button: box, edge: button.parentElement!.getBoundingClientRect().top, view };
   }
 
   /**

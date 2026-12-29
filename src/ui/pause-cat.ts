@@ -9,6 +9,7 @@ import { SOFT, WASH, course, seen, type Moment, type Pose } from './pause-poses'
 import { NAP_TAILS, catAsleepSvg } from './quiet-cats';
 import { RIBBON } from './ribbon-pose';
 import { clamp } from './sweep';
+import { TOY_MOUSE, dreamPaws, swayFrames } from './toy-mouse';
 
 /** From the start of one thing it does to the start of the next, in ms, with at least so much sleep between them. */
 export const PAUSE_WAIT = { least: 10_000, most: 20_000, sleep: 4_000 } as const;
@@ -26,9 +27,6 @@ export function sleepAfter(took: number, random: () => number = Math.random): nu
   return Math.max(sleep, least + (most - least) * random() - took);
 }
 
-/** One swing there and back, by so many degrees. */
-const swayFrames = (turn: number): Keyframe[] => [-turn, turn, -turn].map((angle) => ({ rotate: `${angle}deg`, easing: 'ease-in-out' }));
-
 export interface PauseCatOptions {
   /** Motion is reduced: it only sleeps. */
   still: boolean;
@@ -39,16 +37,6 @@ export interface PauseCatOptions {
 
 /** The things that it does as another drawing, with moves of its own. */
 const POSES = { wash: WASH, ribbon: RIBBON } as const satisfies Partial<Record<PauseAct, Pose>>;
-
-/** A toy mouse of felt on wheels, seen from the side, on its way to the right: 48 x 26, its wheels on the bottom edge. */
-const TOY_MOUSE =
-  '<svg viewBox="0 0 48 26" aria-hidden="true" focusable="false"><g stroke="#4a4f57" stroke-linecap="round" stroke-linejoin="round">' +
-  '<path d="M12 17 C5 18 6 9 1 11" fill="none" stroke="#b5574d" stroke-width="1.8"/>' +
-  '<path d="M11 21 C8 9 20 4 29 7 C37 9.500 43 15 46 19 C46 21 45 21.500 43 21.500 H13 Z" fill="#aeb6c2" stroke-width="1.6"/>' +
-  '<path d="M17 11 l3 2 M21 8.500 l3 2" stroke="#e08a2c" stroke-width="1.500"/>' +
-  '<circle cx="29" cy="8" r="5" fill="#aeb6c2" stroke-width="1.500"/><circle cx="29" cy="8" r="2.600" fill="#e9a3ad" stroke="none"/>' +
-  '<circle cx="37.500" cy="14.500" r="1.500" fill="#1d1b19" stroke="none"/><circle cx="46" cy="19" r="1.700" fill="#d8707e" stroke="none"/>' +
-  '<circle cx="19" cy="22" r="3.200" fill="#d9574c" stroke-width="1.400"/><circle cx="36" cy="22" r="3.200" fill="#d9574c" stroke-width="1.400"/></g></svg>';
 
 /** The sitting cat with one paw at its mouth. */
 function licking(coat: FaceCoat, paint: number): string {
@@ -152,15 +140,7 @@ export function playPauseCat(stage: HTMLElement, paint: number, options: PauseCa
       play(sleeper.querySelector(head), [{ transform: 'none' }, { transform: 'none', offset: 0.1, easing: 'ease-in-out' }, { transform: 'translateY(-2px) rotate(5deg)', offset: 0.24 }, { transform: 'translateY(-2px) rotate(5deg)', offset: 0.7, easing: 'ease-in-out' }, { transform: 'none', offset: 0.9 }, { transform: 'none' }], total);
       return total;
     },
-    dream() {
-      const total = 3200;
-      for (const [index, paw] of [...sleeper.querySelectorAll('.nap-paw')].entries()) {
-        for (const start of [200, 1700]) play(paw, [{ transform: 'none' }, { transform: `translate(${index === 0 ? -2.4 : 2.4}px, -1.2px)`, easing: 'ease-in-out' }, { transform: 'none' }], 230, start + index * 115, 4);
-      }
-      play(sleeper.querySelector(head), swayFrames(1.6), 400, 300, 2);
-      play(sleeper.querySelector(head), swayFrames(1.6), 400, 1800, 2);
-      return total;
-    },
+    dream: () => dreamPaws(sleeper, play),
     wash: () => posed('wash'),
     ribbon: () => posed('ribbon'),
     blep() {

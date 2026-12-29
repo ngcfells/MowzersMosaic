@@ -268,6 +268,91 @@
   animation-iteration-count: 100;
 }
 
+/* The reminders of the Hint button (src/ui/hint-remind.ts). The cat is cut off at the button's top edge, so that it comes up from
+   behind it. */
+.hint-remind-shine,
+.hint-remind-cat,
+.hint-remind-mouse,
+.hint-remind-held,
+.hint-remind-walker,
+.hint-remind-sleeper {
+  position: absolute;
+}
+
+.hint-remind-shine {
+  overflow: hidden;
+  border-radius: 9px;
+}
+
+.hint-remind-shine i {
+  display: block;
+  width: 50%;
+  height: 100%;
+}
+
+.hint-remind-shine i::before {
+  content: '';
+  display: block;
+  height: 100%;
+  transform: skewX(-18deg);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--accent) 26%, transparent) 36%,
+    rgb(255 255 255 / 65%) 50%,
+    color-mix(in srgb, var(--accent) 26%, transparent) 64%,
+    transparent
+  );
+}
+
+/* Cut off below only: the z's drift up out of the box. */
+.hint-remind-cat {
+  clip-path: inset(-100% -100% 0);
+  color: var(--ink-soft);
+}
+
+.hint-remind-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/* The chin stays behind the button. */
+.hint-remind-head > svg {
+  position: relative;
+  top: 7%;
+}
+
+.hint-remind-walker,
+.hint-remind-sleeper {
+  inset: 0;
+  transform-origin: 50% 100%;
+}
+
+.hint-remind-sleeper {
+  top: 5%;
+}
+
+.hint-remind-cat svg,
+.hint-remind-mouse svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.hint-remind-sleeper .nap-arm {
+  opacity: 0;
+}
+
+.hint-remind-sleeper .nap-head {
+  transform-origin: 34px 50px;
+}
+
+.wind-key {
+  transform-origin: 19px 0;
+}
+
 .reduce-motion .cat-helper-layer {
   display: none;
 }

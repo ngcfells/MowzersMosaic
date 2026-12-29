@@ -32,14 +32,17 @@ export const CAT_FACES: readonly FaceCoat[] = [
   { fur: '#fbf7ef', line: '#5d4231', mark: '#de8a3d' },
   { fur: '#efe3cf', line: '#45322a', mark: '#5b4334' },
   {
-    fur: '#9d8f7e',
+    fur: '#9b866d',
     line: '#33291f',
     muzzle: '#fbf8f2',
     tabby: { stripe: '#41372f', white: '#fbf8f2', bridge: '#e6bd9c', collar: '#2f55c4', tag: '#d5d8dc' },
   },
 ];
 
-/** The brown tabby's place in CAT_FACES: the first cat a player meets (first-cat.ts). */
+/**
+ * The brown tabby's place in CAT_FACES. He is Mowzer (owner, 2026-12-29), the cat of the game's name, and the first cat a player
+ * meets (first-cat.ts). The blue collar with the tag is his alone, and no other of the large cats has a collar of any kind.
+ */
 export const BROWN_TABBY = 7;
 
 let onlyCat: number | null = null;
