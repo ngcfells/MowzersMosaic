@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { helperCats, inTurn } from '../src/ui/helper-cat';
 import { PAUSE_ACTS, PAUSE_WAIT, sleepAfter } from '../src/ui/pause-cat';
 import { SCRATCH, WASH } from '../src/ui/pause-poses';
-import { CAT_FACES } from '../src/ui/pets';
+import { BROWN_TABBY, CAT_FACES } from '../src/ui/pets';
+import { RIBBON, ribbonColor } from '../src/ui/ribbon-pose';
 
 describe('the cat of the pause', () => {
   it('does each thing once before any comes again, and never one twice in a row', () => {
@@ -24,8 +25,8 @@ describe('the cat of the pause', () => {
     paints.forEach((paint, index) => expect(paint).not.toBe(paints[index + 1]));
   });
 
-  it('scratches and washes in all eight coats, whole at the start and at the end', () => {
-    for (const pose of [SCRATCH, WASH]) {
+  it('scratches, washes and is teased in all eight coats, whole at the start and at the end', () => {
+    for (const pose of [SCRATCH, WASH, RIBBON]) {
       const drawn = CAT_FACES.map((_, paint) => pose.svg(paint));
       expect(new Set(drawn).size).toBe(CAT_FACES.length);
       for (const svg of drawn) expect(svg).not.toMatch(/NaN|undefined/);
@@ -38,14 +39,26 @@ describe('the cat of the pause', () => {
       const root = { querySelector: (name: string) => find(name)[0], querySelectorAll: find } as unknown as HTMLElement;
       const total = pose.move(root, (target, frames, duration) => {
         expect(target).toBeTruthy();
-        expect(duration).toBeLessThanOrEqual(7000);
-        const offsets = frames.map(({ offset }) => offset as number);
+        expect(duration).toBeLessThanOrEqual(8000);
+        // Frames without any offset are spread evenly by the browser.
+        const even = frames.every(({ offset }) => offset === undefined);
+        const offsets = frames.map(({ offset }, index) => (even ? index / (frames.length - 1) : (offset as number)));
         expect([offsets[0], offsets.at(-1)]).toEqual([0, 1]);
         expect(offsets).toEqual([...offsets].sort((a, b) => a - b));
         expect(JSON.stringify(frames)).not.toMatch(/NaN|undefined|null/);
       });
       expect(total).toBeGreaterThan(4000);
     }
+  });
+
+  it('has a ribbon of its own, and only the one of the brown tabby is pink', () => {
+    const ribbons = CAT_FACES.map((_, paint) => ribbonColor(paint).fill);
+    expect(new Set(ribbons).size).toBe(CAT_FACES.length);
+    ribbons.forEach((fill, paint) => {
+      const [red, green, blue] = [1, 3, 5].map((at) => Number.parseInt(fill.slice(at, at + 2), 16)) as [number, number, number];
+      // Pink: red leads, and blue is over green.
+      expect(red > 200 && blue > green, `coat ${paint}`).toBe(paint === BROWN_TABBY);
+    });
   });
 
   it('washes with one arm at a time', () => {

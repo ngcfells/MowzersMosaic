@@ -16,17 +16,17 @@ export interface Pose {
 /* ---------- Moves ---------- */
 
 /** One moment of a part: when (ms), what, and how it eases on to the next. */
-type Moment<Value> = readonly [at: number, value: Value, easing?: string];
+export type Moment<Value> = readonly [at: number, value: Value, easing?: string];
 
-const SOFT = 'ease-in-out';
+export const SOFT = 'ease-in-out';
 
 /** Keyframes over `total` ms from moments in order, the first at 0 and the last at `total`. */
-const course = <Value>(total: number, moments: readonly Moment<Value>[], frame: (value: Value) => Keyframe): Keyframe[] =>
+export const course = <Value>(total: number, moments: readonly Moment<Value>[], frame: (value: Value) => Keyframe): Keyframe[] =>
   moments.map(([at, value, easing]) => ({ ...frame(value), offset: at / total, ...(easing ? { easing } : {}) }));
 
-const turn = (by: number): Keyframe => ({ rotate: `${n(by)}deg` });
-const seen = (opacity: number): Keyframe => ({ opacity });
-const origin = ([x, y]: Spot): string => `style="transform-origin:${n(x)}px ${n(y)}px"`;
+export const turn = (by: number): Keyframe => ({ rotate: `${n(by)}deg` });
+export const seen = (opacity: number): Keyframe => ({ opacity });
+export const origin = ([x, y]: Spot): string => `style="transform-origin:${n(x)}px ${n(y)}px"`;
 
 /* ---------- Scratching: the cat seen from its left side, the face toward us ---------- */
 

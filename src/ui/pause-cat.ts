@@ -7,6 +7,7 @@ import { inTurn } from './helper-cat';
 import { catArm, catCoat, catSideSvg, catSitSvg, jingleBallSvg, type FaceCoat } from './pets';
 import { SCRATCH, WASH, type Pose } from './pause-poses';
 import { catAsleepSvg } from './quiet-cats';
+import { RIBBON } from './ribbon-pose';
 import { clamp } from './sweep';
 
 /** From the start of one thing it does to the start of the next, in ms, with at least so much sleep between them. */
@@ -16,7 +17,7 @@ export const PAUSE_WAIT = { least: 10_000, most: 20_000, sleep: 4_000 } as const
 const RISE = 300;
 const SETTLE = 420;
 
-export const PAUSE_ACTS = ['yawn', 'scratch', 'stretch', 'lick', 'ball', 'stroll', 'dream', 'turn', 'peek', 'wash'] as const;
+export const PAUSE_ACTS = ['yawn', 'scratch', 'stretch', 'lick', 'ball', 'stroll', 'dream', 'turn', 'peek', 'wash', 'ribbon'] as const;
 export type PauseAct = (typeof PAUSE_ACTS)[number];
 
 /** How long it sleeps after something that took `took` ms. */
@@ -37,7 +38,7 @@ export interface PauseCatOptions {
 }
 
 /** The things that it does as another drawing, with moves of its own. */
-const POSES = { scratch: SCRATCH, wash: WASH } as const satisfies Partial<Record<PauseAct, Pose>>;
+const POSES = { scratch: SCRATCH, wash: WASH, ribbon: RIBBON } as const satisfies Partial<Record<PauseAct, Pose>>;
 
 /** The sitting cat with one paw at its mouth. */
 function licking(coat: FaceCoat, paint: number): string {
@@ -101,7 +102,12 @@ export function playPauseCat(stage: HTMLElement, paint: number, options: PauseCa
   const posed = (act: keyof typeof POSES) => {
     const pose = part(`[data-pose="${act}"]`);
     const total = POSES[act].move(pose, play);
-    awake(pose, total);
+    if (act !== 'ribbon') awake(pose, total);
+    else {
+      // The same cat, lying in the same place: it takes the place of the sleeping one, which stays until it is all there.
+      play(sleeper, [{ opacity: 1 }, { opacity: 1, offset: 100 / total }, { opacity: 0, offset: 100 / total }, { opacity: 0, offset: 1 - SETTLE / total }, { opacity: 1, offset: 1 - SETTLE / total }, { opacity: 1 }], total);
+      play(pose, [{ opacity: 0 }, { opacity: 1, offset: 90 / total }, { opacity: 1, offset: 1 - (SETTLE - 10) / total }, { opacity: 0 }], total);
+    }
     return total;
   };
 
@@ -131,6 +137,7 @@ export function playPauseCat(stage: HTMLElement, paint: number, options: PauseCa
     },
     scratch: () => posed('scratch'),
     wash: () => posed('wash'),
+    ribbon: () => posed('ribbon'),
     lick() {
       const total = 4700;
       const pose = part('.pause-sitter');
