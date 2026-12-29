@@ -63,3 +63,6 @@ Fall Alternate Title and Winter Title were made for Mowzer’s Mosaic with ACE M
 
 To use any of the music made for Mowzer’s Mosaic, credit Mowzer’s Mosaic and link to https://mountainmowzer.com, name the license, say what you
 changed, and share your version under the same license.
+
+Fifteen tracks from nine ideas, and Summer Bells, were made for Mowzer’s Mosaic with ACE Music V1 Flash, an AI music model, and are under CC BY-SA 4.0
+(https://creativecommons.org/licenses/by-sa/4.0/), as the game.
