@@ -5,7 +5,7 @@
  */
 import { inTurn } from './helper-cat';
 import { catArm, catCoat, catSideSvg, catSitSvg, jingleBallSvg, type FaceCoat } from './pets';
-import { SCRATCH, WASH, type Pose } from './pause-poses';
+import { WASH, type Pose } from './pause-poses';
 import { catAsleepSvg } from './quiet-cats';
 import { RIBBON } from './ribbon-pose';
 import { clamp } from './sweep';
@@ -17,7 +17,7 @@ export const PAUSE_WAIT = { least: 10_000, most: 20_000, sleep: 4_000 } as const
 const RISE = 300;
 const SETTLE = 420;
 
-export const PAUSE_ACTS = ['yawn', 'scratch', 'stretch', 'lick', 'ball', 'stroll', 'dream', 'turn', 'peek', 'wash', 'ribbon'] as const;
+export const PAUSE_ACTS = ['yawn', 'stretch', 'lick', 'ball', 'stroll', 'dream', 'turn', 'peek', 'wash', 'ribbon'] as const;
 export type PauseAct = (typeof PAUSE_ACTS)[number];
 
 /** How long it sleeps after something that took `took` ms. */
@@ -38,7 +38,7 @@ export interface PauseCatOptions {
 }
 
 /** The things that it does as another drawing, with moves of its own. */
-const POSES = { scratch: SCRATCH, wash: WASH, ribbon: RIBBON } as const satisfies Partial<Record<PauseAct, Pose>>;
+const POSES = { wash: WASH, ribbon: RIBBON } as const satisfies Partial<Record<PauseAct, Pose>>;
 
 /** The sitting cat with one paw at its mouth. */
 function licking(coat: FaceCoat, paint: number): string {
@@ -135,7 +135,6 @@ export function playPauseCat(stage: HTMLElement, paint: number, options: PauseCa
       play(sleeper.querySelector(head), swayFrames(1.6), 400, 1800, 2);
       return total;
     },
-    scratch: () => posed('scratch'),
     wash: () => posed('wash'),
     ribbon: () => posed('ribbon'),
     lick() {

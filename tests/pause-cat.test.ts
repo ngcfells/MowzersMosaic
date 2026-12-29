@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { helperCats, inTurn } from '../src/ui/helper-cat';
 import { PAUSE_ACTS, PAUSE_WAIT, sleepAfter } from '../src/ui/pause-cat';
-import { SCRATCH, WASH } from '../src/ui/pause-poses';
+import { WASH } from '../src/ui/pause-poses';
 import { BROWN_TABBY, CAT_FACES } from '../src/ui/pets';
 import { RIBBON, ribbonColor } from '../src/ui/ribbon-pose';
 
@@ -25,8 +25,8 @@ describe('the cat of the pause', () => {
     paints.forEach((paint, index) => expect(paint).not.toBe(paints[index + 1]));
   });
 
-  it('scratches, washes and is teased in all eight coats, whole at the start and at the end', () => {
-    for (const pose of [SCRATCH, WASH, RIBBON]) {
+  it('washes and is teased in all eight coats, whole at the start and at the end', () => {
+    for (const pose of [WASH, RIBBON]) {
       const drawn = CAT_FACES.map((_, paint) => pose.svg(paint));
       expect(new Set(drawn).size).toBe(CAT_FACES.length);
       for (const svg of drawn) expect(svg).not.toMatch(/NaN|undefined/);

@@ -1,9 +1,6 @@
-/** The two poses of the pause in which the cat grooms itself. */
+/** The pose of the pause in which the cat washes its face, and what the poses share. */
 import { svgNumberFine as n } from '../math';
-import { catLookFace } from './cat-looks';
-import { mixHex } from './contrast';
-import { catArm, catCoat, catHindLeg, catSitSvg, elbowOf, type FaceCoat, type Spot } from './pets';
-import { tabbyCollar, tabbyTail } from './tabby-marks';
+import { catArm, catCoat, catSitSvg, elbowOf, type FaceCoat, type Spot } from './pets';
 
 export type Play = (target: Element | null, frames: Keyframe[], duration: number, delay?: number, iterations?: number) => void;
 export interface Pose {
@@ -27,100 +24,6 @@ export const course = <Value>(total: number, moments: readonly Moment<Value>[], 
 export const turn = (by: number): Keyframe => ({ rotate: `${n(by)}deg` });
 export const seen = (opacity: number): Keyframe => ({ opacity });
 export const origin = ([x, y]: Spot): string => `style="transform-origin:${n(x)}px ${n(y)}px"`;
-
-/* ---------- Scratching: the cat seen from its left side, the face toward us ---------- */
-
-const HEAD: Spot = [34, 21];
-/** Where the head turns, low in the neck. */
-const NECK: Spot = [35.5, 31];
-/** Where the near hind leg turns. Its thigh stays inside the outline of the back, or the cat has a hump. */
-const HIP: Spot = [61.5, 45];
-/** How far that leg is swung forward from where it stands: when it scratches, and as the cat comes and goes. */
-const SWUNG = { up: 154, less: 138 } as const;
-
-const BODY =
-  'M28 29C24.6 33 23.6 40 26 45C28 48 33 49 38.8 48.4C42 48.8 47.4 52.6 50 57.7L68 57.7C72.6 57.7 73.2 53 72.2 48' +
-  'C70 38 59.4 27.4 47 25.6C40 24.6 32 25.6 28 29Z';
-const TAIL = 'M68 55.6C78 57.4 81 48.6 76 42.6';
-
-/** The far hind foot, flat on the ground, a shade darker than the near side. */
-function farFoot(coat: FaceCoat): string {
-  const stroke = `fill="none" stroke="${coat.line}" stroke-linecap="round"`;
-  return (
-    catArm(coat, [58.6, 54.9], [45.5, 54.9], { only: 'limb', elbow: [52, 54.9], taper: [2.6, 2.3], far: true }) +
-    '<g transform="translate(45.5 54.9) rotate(180)">' +
-    `<ellipse rx="4.4" ry="3" fill="${mixHex(coat.muzzle ?? coat.fur, coat.line, 0.22)}"/>` +
-    `<path d="M-2.83 -2.3A4.4 3 0 1 1 -2.83 2.3" ${stroke} stroke-width="1.6"/>` +
-    `<path d="M3.9 -1L2.2 -1M3.9 1L2.2 1" ${stroke} stroke-width="0.72"/></g>`
-  );
-}
-
-/**
- * Scratching behind the ear with the near hind foot: the hind leg of the walking cat, hip and all (owner, 2026-12-28), swung forward
- * in one piece, brings its sole to the ear, and the head leans into it. Two bouts of quick strokes with a rest between them.
- */
-export const SCRATCH: Pose = {
-  svg(paint) {
-    const coat = catCoat(paint);
-    const { tabby } = coat;
-    // A tabby with white has white front legs, as it has when it walks.
-    const front: FaceCoat = tabby ? { ...coat, fur: tabby.white } : coat;
-    return (
-      '<svg viewBox="0 0 100 60" aria-hidden="true" focusable="false">' +
-      `<g class="pose-tail" ${origin([68, 55.6])}>` +
-      `<path d="${TAIL}" fill="none" stroke="${coat.line}" stroke-width="6.6" stroke-linecap="round"/>` +
-      `<path d="${TAIL}" fill="none" stroke="${coat.fur}" stroke-width="4.2" stroke-linecap="round"/>` +
-      (tabby ? tabbyTail(TAIL, 4.2, tabby) : '') +
-      '</g>' +
-      catArm(front, [35, 36], [34.8, 54.7], { far: true, elbow: [34.9, 45.4], taper: [3.1, 2.7] }) +
-      farFoot(coat) +
-      `<path d="${BODY}" fill="${coat.fur}"/>` +
-      (tabby
-        ? `<path d="M28 29C24.6 33 23.6 40 26 45C28 48 33 49 38.8 48.4C40.4 44 39.6 37.6 37 33.4C34.6 30.4 31 29 28 29Z" fill="${tabby.white}"/>` +
-          `<path d="M52 27.2Q50.4 30.4 51 34M57.4 29.6Q55.4 32.6 55.6 36.6M62.2 33Q60 35.6 59.8 39.6M66.4 37.6Q64 39.4 63.4 42.6M69.8 42.8Q67.8 43.8 66.8 46.2" fill="none" stroke="${tabby.stripe}" stroke-width="1.9" stroke-linecap="round"/>`
-        : '') +
-      (coat.mark ? `<path d="M53.4 28.6L51.4 34.8M59.8 32.2L57 38M65.6 37.8L62.4 42.6" stroke="${coat.mark}" stroke-width="3" stroke-linecap="round"/>` : '') +
-      `<path d="${BODY}" fill="none" stroke="${coat.line}" stroke-width="1.8" stroke-linejoin="round"/>` +
-      catArm(front, [31, 35], [30.8, 54.7], { elbow: [31.2, 45], taper: [3.3, 2.7] }) +
-      // A bib down the chest, over the top of the foreleg.
-      (coat.muzzle && !tabby ? `<path d="M27.6 30.6C25.4 34.4 25.2 40 27 44.4C30.6 42 33.4 36.6 32.6 30.6Z" fill="${coat.muzzle}"/>` : '') +
-      `<g class="pose-head" ${origin(NECK)}>` +
-      (tabby ? tabbyCollar('M27 29.4C29.6 34.8 39.6 35.2 43.6 28.6', 34.4, 35.9, coat.line, tabby) : '') +
-      catLookFace(...HEAD, 12, coat, 'asleep') +
-      `<g class="pose-look" opacity="0">${catLookFace(...HEAD, 12, coat, 'happy')}</g>` +
-      '</g>' +
-      // Over the head, for its paw to come to the ear.
-      `<g class="pose-leg" ${origin(HIP)}><g transform="translate(${HIP[0]} ${HIP[1]}) scale(-1.4 1.4) translate(0 -6)">${catHindLeg(coat, 1.3)}</g></g>` +
-      '</svg>'
-    );
-  },
-  move(root, play) {
-    const total = 4300;
-    const [rise, up, fall, down] = [300, 620, 3540, 3880];
-    const [bouts, strokes, stroke] = [[660, 2340], 8, 142];
-    /** At rest, up by `high`, there and back by `shake` with every stroke, `eased` off between the bouts, and down again. */
-    const scratching = (high: number, shake: number, eased: number): Moment<number>[] => {
-      const moments: Moment<number>[] = [[0, 0], [rise, 0, SOFT], [up, high, SOFT]];
-      bouts.forEach((from, bout) => {
-        for (let beat = 0; beat <= strokes * 2; beat += 1) {
-          const swing = beat === 0 || beat === strokes * 2 ? 0 : beat % 2 === 1 ? 1 : -1;
-          moments.push([from + (beat * stroke) / 2, high + swing * shake, SOFT]);
-        }
-        if (bout === 0) moments.push([from + strokes * stroke + 150, high + eased, SOFT], [bouts[1]! - 150, high + eased, SOFT]);
-      });
-      moments.push([fall, high, SOFT], [down, 0], [total, 0]);
-      return moments;
-    };
-    const one = (name: string) => root.querySelector(`.pose-${name}`);
-    play(one('leg'), course(total, scratching(SWUNG.up - SWUNG.less, 5, -4), (by) => turn(SWUNG.less + by)), total);
-    // The head leans toward the foot and sinks a little; it shivers with the strokes.
-    const lean = (by: number): Keyframe => ({ transform: `translate(${n(by * 0.04)}px, ${n(by * 0.1)}px) rotate(${n(by)}deg)` });
-    play(one('head'), course(total, scratching(24, 1.1, -4), lean), total);
-    play(one('look'), course(total, [[0, 0], [rise + 60, 0], [rise + 200, 1], [fall + 120, 1], [fall + 280, 0], [total, 0]], seen), total);
-    play(one('tail'), course(total, [[0, 0], [rise, 0, SOFT], [1500, 5, SOFT], [2300, -2, SOFT], [3300, 5, SOFT], [down, 0], [total, 0]], turn), total);
-    return total;
-  },
-};
 
 /* ---------- Washing: the cat that sits and looks at us ---------- */
 
