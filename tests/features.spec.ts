@@ -2279,12 +2279,13 @@ test('header icon faces match the brand tile and the calendar opens the daily bo
   const faceSizes = await page.locator('.header-actions .icon-button').evaluateAll((buttons) =>
     buttons.map((button) => {
       const box = button.getBoundingClientRect();
-      return { width: box.width - 8, height: box.height - 8 };
+      return { music: button.id === 'music-header-button', width: box.width - 8, height: box.height - 8 };
     }),
   );
   expect(faceSizes).toHaveLength(5);
   for (const size of faceSizes) {
-    expect(size.width).toBeCloseTo(mark!.width, 0);
+    // The music note has the triangle for the next song beside it.
+    expect(size.width).toBeCloseTo(mark!.width + (size.music ? 8 : 0), 0);
     expect(size.height).toBeCloseTo(mark!.height, 0);
   }
 

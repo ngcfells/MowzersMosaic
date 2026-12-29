@@ -261,7 +261,7 @@ describe('music settings', () => {
     // The title music of the season is no exception, unless only the season's music may play.
     const left = { ...first, seasons: WINTER, musicTracks: ['main-title'] };
     expect(sanitizeSettings(left).musicTracks).toEqual(['main-title']);
-    expect(sanitizeSettings({ ...left, standardToo: false }).musicTracks).toEqual(['main-title', 'winter-title', 'winter-alternate-title', 'fireside-nap', 'window-seat']);
+    expect(sanitizeSettings({ ...left, standardToo: false }).musicTracks).toEqual(['main-title', 'winter-title', 'winter-alternate-title', 'fireside-nap', 'window-seat', 'snowfall-by-the-fire', 'warm-living-room', 'country-winter', 'holiday-shopping']);
     // Saved before settings said which tracks a player has met.
     expect(sanitizeSettings({ musicTracks: ['main-title'] }).musicTracks).toEqual(DEFAULT_MUSIC_TRACK_IDS);
   });

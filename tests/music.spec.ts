@@ -1,6 +1,6 @@
 import { expect, test, type Page } from './fixtures';
 import { clickMenuItem, currentTrack, listedTracks, openSelectTracks, openSettingsSection } from './helpers';
-import { EVERYDAY_TRACK_IDS, MUSIC_TRACKS } from '../src/audio/music';
+import { EVERYDAY_TRACK_IDS, holidayTrackIds, MUSIC_TRACKS } from '../src/audio/music';
 
 async function openMusicSettings(page: Page): Promise<void> {
   await page.goto('/');
@@ -207,7 +207,7 @@ test('a season brings its title music, which plays beside the standard tracks or
   await offered(EVERYDAY_TRACK_IDS);
   await expect(audio).toHaveAttribute('src', file('main-title'));
   // The season just switched on is heard at once.
-  const winter = ['winter-title', 'winter-alternate-title', 'fireside-nap', 'window-seat'];
+  const winter = holidayTrackIds(['christmas']);
   await page.locator('#season-winter-2026-toggle').check();
   await offered([...EVERYDAY_TRACK_IDS, ...winter]);
   expect(winter.map(file)).toContain(await audio.getAttribute('src'));

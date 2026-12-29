@@ -16,8 +16,8 @@ is not affiliated with them. Nothing here comes from their works.
 
 Main Title and Alternate Title, and the same music for the seasons (Spring Title, Spring Alternate Title, Summer Title, Summer Alternate Title, Fall Title, Fall Alternate Title,
 Winter Title and Winter Alternate Title),
-and Fireside Nap, Window Seat, Lazy Afternoon
-and Quiet Paws are no third-party works: they were made for Mowzer’s Mosaic with ACE Music V1 Flash, an AI music model, and
+Fireside Nap, Window Seat, Lazy Afternoon, Quiet Paws, Fairies Waking Up, Spring Morning, Morning Dew, Forest Path, Tropical Beach, Exploring the Ocean, Italian Sunset, Summer Bells, Sweeping the Path, Autumn Night, A Hint of Spooky, Leaves Falling, Snowfall by the Fire, Warm Living Room, Country Winter, Holiday Shopping
+are no third-party works: they were made for Mowzer’s Mosaic with ACE Music V1 Flash, an AI music model, and
 have the CC BY-SA 4.0 license of the game. Who uses this music must credit Mowzer’s Mosaic and link to https://mountainmowzer.com.
 
 ## Sound effects

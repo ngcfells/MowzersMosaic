@@ -31,6 +31,10 @@ Done on 2026-12-29 (owner):
 - **The seasons have title music** (owner's marks, 2026-12-29: 4 or 5 of 5 goes in): both titles of all four seasons. `season` on a track in `music.ts`: it plays
   while any holiday of that season is checked, as Spring has no holiday of its own name. No sleigh bells in the winter music, not even real ones: they sound
   forced (owner). WI1-c is stored in the music lab and not to ship.
+- **Fifteen tracks from nine ideas of the owner** (heard and marked, 2026-12-29). Spring: Fairies Waking Up, Spring Morning, Morning Dew, Forest Path. Summer: Tropical Beach, Exploring the Ocean, Italian Sunset (2.5 dB quieter, as asked).
+  Fall: Sweeping the Path, Autumn Night, A Hint of Spooky, Leaves Falling. Winter: Snowfall by the Fire, Warm Living Room, Country Winter, Holiday Shopping. Names that the owner did not give: Fairies Waking Up, Morning Dew, Tropical Beach, Sweeping the Path,
+  A Hint of Spooky, Snowfall by the Fire, Warm Living Room. Summer also has Summer Bells, the Main Title by a bell choir (4). The owner wants
+  another set that is truly all bells, once the model has learned from recordings of bells what they are; no sample may be heard in it.
 - **Four more tracks** (owner, 2026-12-29): Fireside Nap and Window Seat belong to Winter, Lazy Afternoon to Summer, and Quiet Paws is a standard track, on low piano only.
   Its other three versions are pulled from the game. **Music never goes to the app before the owner has had a preview listen** (rule in `AGENTS.md`).
 - **Nine more ideas of the owner** are in the music lab (`ideas.json`): fairies in a spring garden, dew, beach with a hint of calypso, slow tango, falling leaves, a party with a hint of spooky, ice crystals,

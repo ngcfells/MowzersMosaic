@@ -102,6 +102,10 @@ The code that played them (`tuneCue`, `TUNE_BEATS`, `playTune`, `onTune`) came w
 | Status | What | Where |
 | --- | --- | --- |
 | approved | Fireside Nap, Window Seat (Winter), Lazy Afternoon (Summer), Quiet Paws on low piano (standard) | `public/music/` (owner, 2026-12-29) |
+| approved | Fairies Waking Up, Spring Morning, Morning Dew, Forest Path | `public/music/`, for Spring (owner, 2026-12-29) |
+| approved | Tropical Beach, Exploring the Ocean, Italian Sunset, Summer Bells | `public/music/`, for Summer (owner, 2026-12-29) |
+| approved | Sweeping the Path, Autumn Night, A Hint of Spooky, Leaves Falling | `public/music/`, for Fall (owner, 2026-12-29) |
+| approved | Snowfall by the Fire, Warm Living Room, Country Winter, Holiday Shopping | `public/music/`, for Winter (owner, 2026-12-29) |
 | pulled | the other three versions of Quiet Paws | stored in the music lab, `keep/b/`, and on the music branches; not to ship (owner, 2026-12-29) |
 | approved | Main Title, Alternate Title, Spring Title, Spring Alternate Title, Summer Title, Summer Alternate Title, Fall Title, Winter Alternate Title | `public/music/`; heard and approved by the owner on 2026-12-29 |
 | **review** | The fanfare for a finished puzzle, with high notes at its end | `playWin` in `src/audio/engine.ts` |
