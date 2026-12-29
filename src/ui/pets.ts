@@ -5,7 +5,7 @@
  */
 
 import { svgNumberFine as n } from '../math';
-import { broken, tabbyCollar, tabbyFace, tabbyTail, type TabbyMarks, tailRoot } from './tabby-marks';
+import { STREAK, broken, tabbyCollar, tabbyFace, tabbyTail, type TabbyMarks, tailRoot } from './tabby-marks';
 import { lineOn } from './cat-looks';
 import { mixHex } from './contrast';
 
@@ -390,7 +390,7 @@ export function catSideSvg(paint: number | FaceCoat): string {
     (coat.mark ? `<path d="M36 22 L40 30 M46 21 L49 30 M56 22 L58 30" stroke="${coat.mark}" stroke-width="3" stroke-linecap="round"/>` : '') +
     (tabby
       ? `<path d="M24 24.4 Q22 30 24 36 M30 22.8 Q28 30 30 37 M36 22.2 Q34.4 29 36 36 M42 22 Q40.6 29 42 35.4 M48 22.2 Q47 28 48.4 34.4 M54 22.8 Q53.2 28 54.6 33 M60 23.6 Q59.4 27 60.6 31" fill="none" stroke="${tabby.stripe}" stroke-width="2" stroke-linecap="round"${broken(tabby)}/>` +
-        (tabby.own ? `<path d="M22 24.8 C29 22.6 38 22.7 47 23.2 C55 23.6 61 24.4 65 26" fill="none" stroke="${tabby.stripe}" stroke-width="2.4" stroke-linecap="round"/>` : '') +
+        (tabby.own ? `<path d="M22 24.8 C29 22.6 38 22.7 47 23.2 C55 23.6 61 24.4 65 26" fill="none" stroke="${tabby.stripe}" stroke-width="2.4" stroke-linecap="round" ${STREAK}/>` : '') +
         `<path d="M71 30 C71.4 40 64 43 46 43 C41 43 38 42.9 35 42.6 C46 41.6 56 40.4 60 36 C62.6 33 63 30 65 26 Z" fill="${tabby.white}"/>`
       : '') +
     // A bib down the front of the chest.

@@ -45,6 +45,8 @@ function mowzerFace(cx: number, cy: number, r: number, marks: TabbyMarks, pale: 
   );
 }
 
+/** The dark streak down Mowzer's back lets his fur show through, or it looks like a shadow behind him (owner, 2026-12-29). */
+export const STREAK = 'opacity="0.45"';
 /** Mowzer's stripes are broken here and there: for a path of stripes. */
 export const broken = (marks: TabbyMarks): string => (marks.own ? ' stroke-dasharray="5.4 3.4"' : '');
 

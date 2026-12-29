@@ -56,7 +56,7 @@ test('settings sections start folded and open again', async ({ page }) => {
   await page.locator('#settings-button').click();
   await expect(page.locator('#settings-dialog')).toBeVisible();
   const sections = page.locator('#settings-dialog details');
-  // Nine sections, and Select Tracks inside Sound.
+  // Eight sections, and Select Tracks and Music format inside Sound and music.
   await expect(sections).toHaveCount(10);
   for (const section of await sections.all()) {
     await expect(section).not.toHaveAttribute('open', /.*/);

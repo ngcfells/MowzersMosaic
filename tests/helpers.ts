@@ -55,16 +55,14 @@ export const SETTINGS_SECTIONS = [
 
 /** Opens one folded Settings section, if it is not open already. */
 export async function openSettingsSection(page: Page, id: string): Promise<void> {
-  const details = page.locator('#settings-dialog details').filter({
-    has: page.locator(`#${id}`),
-  });
+  const details = page.locator(`#settings-dialog details:has(> summary #${id})`);
   if ((await details.getAttribute('open')) === null) {
     await details.locator(':scope > summary').click();
   }
   await expect(details).toHaveAttribute('open', /.*/);
 }
 
-/** Opens the list of tracks, inside Sound. */
+/** Opens the list of tracks, inside Sound and music. */
 export async function openSelectTracks(page: Page): Promise<void> {
   await openSettingsSection(page, 'settings-sound-title');
   await page.locator('#music-track-choices > summary').click();

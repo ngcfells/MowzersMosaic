@@ -46,17 +46,19 @@ test('a device that can play neither Opus nor AAC gets the MP3 music', async ({ 
   await expect(page.locator('#music-audio')).toHaveAttribute('src', /music-mp3-seasons\/music\/.+\.mp3$/);
 });
 
-test('the music format is a folded section of its own right under Sound', async ({ page }) => {
+test('the music format is folded at the end of Sound and music', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('mosaic-plus-welcome-v1', 'seen'));
   await page.goto('/');
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
   await page.locator('#settings-button').click();
   const titles = await page.locator('.settings-section > summary').allTextContents();
   const names = titles.map((title) => title.trim());
-  expect(names[names.indexOf('Sound') + 1]).toBe('Music format');
+  expect(names).toContain('Sound and music');
+  expect(names).not.toContain('Music format');
   await openSettingsSection(page, 'settings-sound-title');
   await expect(page.locator('#music-now-playing')).toBeVisible();
   await expect(page.locator('#music-format')).toBeHidden();
+  await expect(page.locator('#settings-sound-title').locator('xpath=ancestor::details[1]').locator(':scope > :last-child')).toContainText('Music format');
   await openSettingsSection(page, 'settings-format-title');
   await expect(page.getByRole('combobox', { name: 'Music format' })).toBeVisible();
 });

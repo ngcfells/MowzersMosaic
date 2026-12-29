@@ -8,7 +8,7 @@
 import { catLookFace, type CatLook } from './cat-looks';
 import { CAT_FACES, CREW_BADGES, catArm, catCoat, catSitSvg, type FaceCoat } from './pets';
 import { svgNumberFine as n } from '../math';
-import { broken, tabbyCollar, tabbyTail, tailOnBody } from './tabby-marks';
+import { STREAK, broken, tabbyCollar, tabbyTail, tailOnBody } from './tabby-marks';
 
 /** How many drawings of its tail a cat that stirs has: the first lies still, in the last the tip is up. */
 export const NAP_TAILS = 7;
@@ -32,7 +32,7 @@ export const NAP_BIB = 'M42 27 C50 31 52 44 48 52 L27 52 Z';
 const WIDE_BIB = 'M42 27 C50 31 52 44 48 52 L27 52 C22.4 52 20 50 19.7 45.6 C19.5 41 20.4 37 22 34 Z';
 /** The dark streak down Mowzer's back, as he has it when he stands (owner, 2026-12-29): along the upper edge of the body, and thinner toward the tail. */
 export const napBack = ({ tabby }: FaceCoat): string =>
-  tabby?.own ? `<path d="M28.5 24.4 C31.6 22.2 35.4 21.1 40.1 20.8 ${slim('C73 13 95 27 93 44.5 C89.6 32.4 74 19.4 46 20.8')} C36 25.6 32 25.6 28.5 24.4 Z" fill="${tabby.stripe}"/>` : '';
+  tabby?.own ? `<path d="M28.5 24.4 C31.6 22.2 35.4 21.1 40.1 20.8 ${slim('C73 13 95 27 93 44.5 C89.6 32.4 74 19.4 46 20.8')} C36 25.6 32 25.6 28.5 24.4 Z" fill="${tabby.stripe}" ${STREAK}/>` : '';
 export const napBib = (coat: FaceCoat): string => (coat.legs ? WIDE_BIB : NAP_BIB);
 
 /**
