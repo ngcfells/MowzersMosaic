@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { helperCats, inTurn } from '../src/ui/helper-cat';
 import { PAUSE_ACTS, PAUSE_WAIT, sleepAfter } from '../src/ui/pause-cat';
+import { SCRATCH, WASH } from '../src/ui/pause-poses';
 import { CAT_FACES } from '../src/ui/pets';
 
 describe('the cat of the pause', () => {
@@ -21,6 +22,29 @@ describe('the cat of the pause', () => {
     expect(CAT_FACES).toHaveLength(8);
     for (let round = 0; round < 5; round += 1) expect(new Set(paints.slice(round * 8, round * 8 + 8)).size).toBe(8);
     paints.forEach((paint, index) => expect(paint).not.toBe(paints[index + 1]));
+  });
+
+  it('scratches and washes in all eight coats, whole at the start and at the end', () => {
+    for (const pose of [SCRATCH, WASH]) {
+      const drawn = CAT_FACES.map((_, paint) => pose.svg(paint));
+      expect(new Set(drawn).size).toBe(CAT_FACES.length);
+      for (const svg of drawn) expect(svg).not.toMatch(/NaN|undefined/);
+      // Stands in for the page: every part that is asked for is in the drawing.
+      const find = (name: string) => {
+        expect(drawn[0]).toContain(`class="${name.slice(1)}"`);
+        return {};
+      };
+      const root = { querySelector: find, querySelectorAll: (name: string) => [find(name)] } as unknown as HTMLElement;
+      const total = pose.move(root, (target, frames, duration) => {
+        expect(target).toBeTruthy();
+        expect(duration).toBeLessThanOrEqual(7000);
+        const offsets = frames.map(({ offset }) => offset as number);
+        expect([offsets[0], offsets.at(-1)]).toEqual([0, 1]);
+        expect(offsets).toEqual([...offsets].sort((a, b) => a - b));
+        expect(JSON.stringify(frames)).not.toMatch(/NaN|undefined|null/);
+      });
+      expect(total).toBeGreaterThan(4000);
+    }
   });
 
   it('does something every 10 to 20 seconds, and sleeps in between', () => {

@@ -4562,12 +4562,14 @@ dialog.tutorial-dialog {
 }
 
 .pause-sleeper,
+.pause-pose,
 .pause-walker {
   position: absolute;
   inset: 0;
 }
 
 .pause-walker,
+.pause-pose,
 .pause-sitter,
 .pause-ball {
   opacity: 0;
@@ -4622,10 +4624,6 @@ dialog.tutorial-dialog {
 
 .pause-sitter .pet-cat-face {
   transform-origin: 25px 31px;
-}
-
-.pause-sitter[data-sit='scratch'] .pause-limb {
-  transform-origin: 38px 55px;
 }
 
 .pause-tongue {

@@ -87,7 +87,7 @@ test('the napping cat does each of its things, and sleeps on', { tag: '@phone' }
     const act = await cat.getAttribute('data-act');
     if (act) seen.add(act);
     return seen.size;
-  }, { timeout: 40_000, intervals: [100] }).toBe(9);
+  }, { timeout: 40_000, intervals: [100] }).toBe(10);
   await page.locator('#pause-continue').click();
   await expect(cat).toHaveCount(0);
   expect(errors).toEqual([]);

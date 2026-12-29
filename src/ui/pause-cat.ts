@@ -5,6 +5,7 @@
  */
 import { inTurn } from './helper-cat';
 import { catArm, catCoat, catSideSvg, catSitSvg, jingleBallSvg, type FaceCoat } from './pets';
+import { SCRATCH, WASH, type Pose } from './pause-poses';
 import { catAsleepSvg } from './quiet-cats';
 import { clamp } from './sweep';
 
@@ -15,7 +16,7 @@ export const PAUSE_WAIT = { least: 10_000, most: 20_000, sleep: 4_000 } as const
 const RISE = 300;
 const SETTLE = 420;
 
-export const PAUSE_ACTS = ['yawn', 'scratch', 'stretch', 'lick', 'ball', 'stroll', 'dream', 'turn', 'peek'] as const;
+export const PAUSE_ACTS = ['yawn', 'scratch', 'stretch', 'lick', 'ball', 'stroll', 'dream', 'turn', 'peek', 'wash'] as const;
 export type PauseAct = (typeof PAUSE_ACTS)[number];
 
 /** How long it sleeps after something that took `took` ms. */
@@ -35,14 +36,15 @@ export interface PauseCatOptions {
   act?: PauseAct;
 }
 
-/** The sitting cat with one limb of its own, over its face. */
-function sitter(coat: FaceCoat, paint: number, what: 'scratch' | 'lick'): string {
-  const draw = (svg: string, over: string) => svg.replace(/<\/svg>$/, `${over}</svg>`);
-  if (what === 'scratch') return draw(catSitSvg(paint, 'happy', 'up', {}), `<g class="pause-limb">${catArm(coat, [38, 55], [39, 15], { elbow: [49, 38] })}</g>`);
-  return draw(
-    catSitSvg(paint, 'happy', 'up', { front: 'left' }),
+/** The things that it does as another drawing, with moves of its own. */
+const POSES = { scratch: SCRATCH, wash: WASH } as const satisfies Partial<Record<PauseAct, Pose>>;
+
+/** The sitting cat with one paw at its mouth. */
+function licking(coat: FaceCoat, paint: number): string {
+  return catSitSvg(paint, 'happy', 'up', { front: 'left' }).replace(
+    /<\/svg>$/,
     '<path class="pause-tongue" d="M23.4 26 C23.2 30.4 27.4 30.4 27.2 26 Z" fill="#ef8f9b" stroke="#a84f5b" stroke-width="0.7"/>' +
-      `<g class="pause-limb">${catArm(coat, [33.6, 35.6], [27.6, 31.4], { elbow: [37.4, 43] })}</g>`,
+      `<g class="pause-limb">${catArm(coat, [33.6, 35.6], [27.6, 31.4], { elbow: [37.4, 43] })}</g></svg>`,
   );
 }
 
@@ -55,14 +57,12 @@ export function playPauseCat(stage: HTMLElement, paint: number, options: PauseCa
   cat.innerHTML =
     `<div class="pause-sleeper">${catAsleepSvg(paint, ['asleep', 'yawn', 'peek', 'drowsy'])}</div>` +
     `<div class="pause-walker">${catSideSvg(paint)}</div>` +
-    `<div class="pause-sitter" data-sit="scratch">${sitter(coat, paint, 'scratch')}</div>` +
-    `<div class="pause-sitter" data-sit="lick">${sitter(coat, paint, 'lick')}</div>` +
+    `<div class="pause-sitter">${licking(coat, paint)}</div>` +
+    Object.entries(POSES).map(([act, pose]) => `<div class="pause-pose" data-pose="${act}">${pose.svg(paint)}</div>`).join('') +
     `<div class="pause-ball">${jingleBallSvg(1)}</div>`;
   stage.append(cat);
   const part = (name: string) => cat.querySelector<HTMLElement>(name)!;
   const [sleeper, walker, ball] = [part('.pause-sleeper'), part('.pause-walker'), part('.pause-ball')];
-  // The hind paw that scratches is off the ground.
-  cat.querySelectorAll('[data-sit="scratch"] .pet-foot')[1]?.remove();
 
   let timer = 0;
   let running: Animation[] = [];
@@ -98,6 +98,12 @@ export function playPauseCat(stage: HTMLElement, paint: number, options: PauseCa
   };
   const stand = (facing: number, x = 0, long = 1, high = 1) => `translateX(${x.toFixed(1)}px) scale(${(facing * long).toFixed(3)}, ${high})`;
   const head = '.nap-head';
+  const posed = (act: keyof typeof POSES) => {
+    const pose = part(`[data-pose="${act}"]`);
+    const total = POSES[act].move(pose, play);
+    awake(pose, total);
+    return total;
+  };
 
   const acts: Record<PauseAct, () => number> = {
     yawn() {
@@ -123,18 +129,11 @@ export function playPauseCat(stage: HTMLElement, paint: number, options: PauseCa
       play(sleeper.querySelector(head), swayFrames(1.6), 400, 1800, 2);
       return total;
     },
-    scratch() {
-      const total = 4300;
-      const pose = part('[data-sit="scratch"]');
-      awake(pose, total);
-      const itch = [700, 2300];
-      for (const start of itch) play(pose.querySelector('.pause-limb'), swayFrames(5), 150, start, 8);
-      play(pose.querySelector('.pet-cat-face'), [{ rotate: '0deg' }, { rotate: '11deg', offset: 0.14, easing: 'ease-in-out' }, { rotate: '11deg', offset: 0.84, easing: 'ease-in-out' }, { rotate: '0deg' }], total);
-      return total;
-    },
+    scratch: () => posed('scratch'),
+    wash: () => posed('wash'),
     lick() {
       const total = 4700;
-      const pose = part('[data-sit="lick"]');
+      const pose = part('.pause-sitter');
       awake(pose, total);
       const [start, each, times] = [600, 560, 6];
       play(pose.querySelector('.pause-limb'), [{ transform: 'translateY(1.4px)', easing: 'ease-in-out' }, { transform: 'translateY(-1.2px)', easing: 'ease-in-out' }, { transform: 'translateY(1.4px)' }], each, start, times);
