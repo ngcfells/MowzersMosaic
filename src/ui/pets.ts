@@ -339,6 +339,11 @@ const HIND_LEG: LegShape = {
   bands: 'm-0.9 3.3q2.6 -1.5 5.6 -1.3m-4.9 5.1q2.3 -1.2 4.9 -1',
 };
 
+/** The near hind leg of the walking cat by itself, hip and all, its top centre at (0, 0), for a pose that swings it: it faces right. */
+export function catHindLeg(coat: FaceCoat, width: number): string {
+  return catLeg(HIND_LEG, 0, 0, coat.tabby ? { ...coat, mark: coat.tabby.stripe } : coat, width);
+}
+
 /**
  * A cat seen from the side, facing right, ready to run and pounce: 100 x 60, paws at the
  * bottom. The legs are `pet-leg` groups that swing about their top centres, in the order far

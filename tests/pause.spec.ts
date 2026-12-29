@@ -76,6 +76,23 @@ test('the pause ends with the back button, Escape, and a press on the time, and 
   await expect(pause(page)).toBeHidden();
 });
 
+test('the tour has one line in italics about the pause, under the text on the timer', { tag: '@phone' }, async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => document.querySelector<HTMLElement>('#tour-button')!.click());
+  const aside = page.locator('#tour-text em');
+  const title = page.locator('#tour-title');
+  for (let step = 0; step < 14 && (await title.textContent()) !== 'Timer'; step += 1) {
+    await expect(aside).toHaveCount(0);
+    await page.locator('#tour-next').click();
+  }
+  await expect(aside).toHaveText('Press to activate Paws Pause');
+  await expect(aside).toHaveCSS('font-style', 'italic');
+  const [own, around] = await aside.evaluate((line) => [line, line.parentElement!].map((one) => `${getComputedStyle(one).fontSize} ${getComputedStyle(one).fontWeight}`));
+  expect(own).toBe(around);
+  await page.locator('#tour-next').click();
+  await expect(aside).toHaveCount(0);
+});
+
 test('the napping cat does each of its things, and sleeps on', { tag: '@phone' }, async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', ({ message }) => errors.push(message));

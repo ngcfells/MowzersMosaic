@@ -29,7 +29,7 @@ export class Tour {
   private readonly back = byId<HTMLButtonElement>('tour-back');
   private readonly next = byId<HTMLButtonElement>('tour-next');
   private readonly close = byId<HTMLButtonElement>('tour-close');
-  private steps: Array<{ selector?: string; title: string; text: string }> = [];
+  private steps: Array<{ selector?: string; title: string; text: string; aside?: string }> = [];
   private index = 0;
   private returnFocus: HTMLElement | null = null;
   private readonly onKey = (event: KeyboardEvent): void => {
@@ -69,7 +69,7 @@ export class Tour {
     this.deps.beforeStart();
 
     // The top bar from left to right, the board, and then what is under it (owner, 2026-12-28).
-    const candidates: Array<{ selector: string; title: string; text: string }> = [
+    const candidates: Array<{ selector: string; title: string; text: string; aside?: string }> = [
       {
         selector: '.brand',
         title: 'Game icon and title',
@@ -129,6 +129,7 @@ export class Tour {
         selector: '#game-timer',
         title: 'Timer',
         text: 'Your time on this puzzle. It pauses any time you are off the puzzle page. To turn the timer off, turn off High scores in Settings.',
+        aside: 'Press to activate Paws Pause',
       },
       {
         selector: '.history-group',
@@ -176,6 +177,11 @@ export class Tour {
     this.step.textContent = `Step ${index + 1} of ${this.steps.length}`;
     this.title.textContent = step.title;
     this.text.textContent = step.text;
+    if (step.aside) {
+      const aside = document.createElement('em');
+      aside.textContent = step.aside;
+      this.text.append(document.createElement('br'), aside);
+    }
     this.back.disabled = index === 0;
     this.next.textContent = index === this.steps.length - 1 ? 'Finish' : 'Next';
     const target = step.selector

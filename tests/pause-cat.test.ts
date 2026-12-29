@@ -31,10 +31,11 @@ describe('the cat of the pause', () => {
       for (const svg of drawn) expect(svg).not.toMatch(/NaN|undefined/);
       // Stands in for the page: every part that is asked for is in the drawing.
       const find = (name: string) => {
-        expect(drawn[0]).toContain(`class="${name.slice(1)}"`);
-        return {};
+        const found = drawn[0]!.split(`class="${name.slice(1)}"`).slice(1).map(() => ({}));
+        expect(found, name).not.toHaveLength(0);
+        return found;
       };
-      const root = { querySelector: find, querySelectorAll: (name: string) => [find(name)] } as unknown as HTMLElement;
+      const root = { querySelector: (name: string) => find(name)[0], querySelectorAll: find } as unknown as HTMLElement;
       const total = pose.move(root, (target, frames, duration) => {
         expect(target).toBeTruthy();
         expect(duration).toBeLessThanOrEqual(7000);
@@ -44,6 +45,23 @@ describe('the cat of the pause', () => {
         expect(JSON.stringify(frames)).not.toMatch(/NaN|undefined|null/);
       });
       expect(total).toBeGreaterThan(4000);
+    }
+  });
+
+  it('washes with one arm at a time', () => {
+    const svg = WASH.svg(0);
+    const arms = (half: string) => svg.split(`class="pose-${half}"`).length - 1;
+    expect(arms('upper')).toBe(20);
+    expect(arms('fore')).toBe(20);
+    const shown: Keyframe[][] = [];
+    const root = { querySelector: () => null, querySelectorAll: (name: string) => (name === '.pose-fore' ? Array.from({ length: 20 }, () => ({})) : []) };
+    const total = WASH.move(root as unknown as HTMLElement, (target, frames) => {
+      if (target) shown.push(frames);
+    });
+    expect(shown).toHaveLength(20);
+    for (let ms = 5; ms < total; ms += 10) {
+      const now = shown.filter((frames) => [...frames].reverse().find((frame) => (frame.offset as number) * total <= ms)!.opacity === 1);
+      expect(now, `${ms} ms`).toHaveLength(1);
     }
   });
 
