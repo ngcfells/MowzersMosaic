@@ -54,6 +54,7 @@ export const TIPS: readonly Tip[] = [
     text: 'You’ll never be forced to guess. If you seem stuck, the answer is on the board somewhere.',
     withHints: 'Try using a [Hint] if you can’t find it.',
   },
+  { id: 'logic', scene: 'ponder', text: 'Every board is crafted with care to be solvable by pure logic. The harder the level, the more clues you’ll need to put together to find the answer.' },
   { id: 'hint', scene: 'hint', needs: 'hints', text: 'Stuck? Press [Hint], and a cat will show you the next step.' },
   {
     id: 'music',

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { hasIcon, namesIn, plainWords } from '../src/ui/named';
-import { THINK_BOARD, TIP_SCENES, ZOOM_BOARD } from '../src/ui/tip-scenes';
+import { PONDER_BOARD, THINK_BOARD, TIP_SCENES, ZOOM_BOARD } from '../src/ui/tip-scenes';
 import { FEWEST, MOST, TIPS, nextTip, tipAfter, tipForNewPuzzle, tipText, tipsFor, type TipRoom } from '../src/ui/tips';
 
 const ALL: TipRoom = { ownColors: true, hints: true, check: true, timer: true, gallery: true, touch: true };
@@ -73,12 +73,12 @@ describe('the words of the tips', () => {
 
   it('are short, and in the words of the game', () => {
     for (const text of texts) {
-      // The two in the owner's own words are the longest.
+      // The three in the owner's own words are the longest.
       expect(text.length, text).toBeLessThanOrEqual(150);
       expect(text).not.toMatch(/\b(squares?|blocks?|tap(s|ped|ping)?|long press|theme)\b/i);
       expect(text).not.toMatch(/['"]/);
     }
-    expect(TIPS.filter(({ text }) => plainWords(text).length > 100).map(({ id }) => id)).toEqual(['music', 'meditation']);
+    expect(TIPS.filter(({ text }) => plainWords(text).length > 100).map(({ id }) => id)).toEqual(['logic', 'music', 'meditation']);
   });
 
   it('speak of touch only where there is a finger', () => {
@@ -140,6 +140,19 @@ describe('the boards of the animations', () => {
       for (const tile of tiles) marks.set(tile, filled);
     }
     expect(marks.size).toBe(rows.join('').length);
+  });
+
+  it('has two clues that settle its tiles only together (logic)', () => {
+    const { rows, filled, clear } = PONDER_BOARD;
+    const clues = [...rows.join('')].flatMap((clue, tile) => (clue === '.' ? [] : [{ number: Number(clue), around: area(rows, tile) }]));
+    const all = rows.join('').length;
+    const settled = (some: typeof clues) => {
+      const boards = Array.from({ length: 2 ** all }, (_, bits) => bits).filter((bits) => some.every(({ number, around }) => around.filter((tile) => (bits >> tile) & 1).length === number));
+      const tiles = Array.from({ length: all }, (_, tile) => tile);
+      return { filled: tiles.filter((tile) => boards.every((bits) => (bits >> tile) & 1)), clear: tiles.filter((tile) => boards.every((bits) => !((bits >> tile) & 1))) };
+    };
+    for (const clue of clues) expect(settled([clue])).toEqual({ filled: [], clear: [] });
+    expect(settled(clues)).toEqual({ filled, clear });
   });
 
   it('have clues that are met', () => {

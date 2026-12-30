@@ -98,40 +98,47 @@ interface Press {
   on?: string;
   /** The middle of what the paw comes down on, if that is not the middle of the button. */
   paw?: number;
+  /** The cat sets out so many ms later. */
+  wait?: number;
+  /** Where it stands then, if it is on the stage already. */
+  from?: number;
 }
 
-/** A cat comes in, hops onto a button, smacks it once, as a player would, and hops away again (owner, 2026-12-30). What the button does comes at `SMACKED`. */
-function smack(stage: Stage, inside: string, { x = 96, width, height = 44, on, paw: spot = x }: Press): HTMLElement {
+/** A cat comes in, hops onto a button, smacks it once, as a player would, and hops away again (owner, 2026-12-30). What the button does comes at `SMACKED`, and `wait` later. */
+function smack(stage: Stage, inside: string, { x = 96, width, height = 44, on, paw: spot = x, wait = 0, from }: Press): HTMLElement {
+  const hit = SMACKED + wait;
   const button = stage.button(inside, x, width, height);
   if (on) {
     const [off, pressed] = [button.firstElementChild!, button.firstElementChild!.cloneNode() as HTMLElement];
     pressed.innerHTML = on;
     button.append(pressed);
-    animate(off, [{ opacity: 1 }, { opacity: 0 }], SMACKED, 1);
-    animate(pressed, [{ opacity: 0 }, { opacity: 1 }], SMACKED, 1);
+    animate(off, [{ opacity: 1 }, { opacity: 0 }], hit, 1);
+    animate(pressed, [{ opacity: 0 }, { opacity: 1 }], hit, 1);
   }
   const cat = stage.put(catSideSvg(stage.paint), 0, 90, 54, FLOOR);
   cat.style.zIndex = '3';
   const top = 1 - height;
   // Its front paw is some way before its middle.
   const stand = spot - 22;
-  track(cat, [
-    [0, { x: -60 }], [450, { x: Math.min(8, stand - 40) }, OUT], [650, { x: stand - 26, y: top - 22, r: -8 }, IN], [830, { x: stand, y: top, r: 0, sy: 1 }, OUT], [910, { sy: 0.9 }, SOFT], [1030, { sy: 1 }],
+  const keys: Key[] = [
+    [0, { x: from ?? -60 }], [450, { x: from ?? Math.min(8, stand - 40) }, OUT], [650, { x: stand - 26, y: top - 22, r: -8 }, IN], [830, { x: stand, y: top, r: 0, sy: 1 }, OUT], [910, { sy: 0.9 }, SOFT], [1030, { sy: 1 }],
     [SMACKED - 20, {}], [SMACKED + 40, { y: top + 4 }], [SMACKED + 160, { y: top }],
     [2500, { sx: 1 }], [2600, { sx: -1 }, OUT], [2820, { x: stand - 26, y: top - 18, r: 6 }, IN], [3020, { x: Math.min(6, stand - 40), y: 0, r: 0 }], [3500, { x: -64 }],
-  ]);
-  walk(cat, 0, 450, 2);
-  walk(cat, 3020, 480, 2);
+  ];
+  const later = keys.map(([at, ...rest]): Key => [at + wait, ...rest]);
+  track(cat, from === undefined ? later : [[wait - 1, { o: 0, x: from }], [wait, { o: 1 }], ...later.slice(1)]);
+  if (from === undefined) walk(cat, wait, 450, 2);
+  walk(cat, 3020 + wait, 480, 2);
   const paw = [...cat.querySelectorAll('.pet-leg')].at(-1)!;
   const up = { rotate: '-78deg' };
   const down = { rotate: '0deg' };
-  animate(paw, [down, { ...up, offset: 0.55 }, { ...up, offset: 0.8 }, down], SMACKED - 330, 350, 'ease-in-out', 1, 'none');
-  track(button, [[SMACKED - 10, { sy: 1 }], [SMACKED + 40, { sy: 0.8 }], [SMACKED + 200, { sy: 1 }]]);
+  animate(paw, [down, { ...up, offset: 0.55 }, { ...up, offset: 0.8 }, down], hit - 330, 350, 'ease-in-out', 1, 'none');
+  track(button, [[hit - 10, { sy: 1 }], [hit + 40, { sy: 0.8 }], [hit + 200, { sy: 1 }]]);
   // The comic strip star of the game's own smacks, under the paw (owner, 2026-12-30).
   const star = stage.put(smackStarSvg(), spot, 30, 30, FLOOR - height + 11);
   star.style.zIndex = '2';
   star.style.transformOrigin = '50% 50%';
-  track(star, [[SMACKED - 1, { o: 0, s: 0.2, r: -12 }], [SMACKED, { o: 1 }, OUT], [SMACKED + 70, { s: 1.1, r: 0 }], [SMACKED + 330, { o: 1, s: 1, r: 3 }], [SMACKED + 480, { o: 0, s: 1.25, r: 8 }]]);
+  track(star, [[hit - 1, { o: 0, s: 0.2, r: -12 }], [hit, { o: 1 }, OUT], [hit + 70, { s: 1.1, r: 0 }], [hit + 330, { o: 1, s: 1, r: 3 }], [hit + 480, { o: 0, s: 1.25, r: 8 }]]);
   return button;
 }
 
@@ -254,7 +261,45 @@ export const THINK_BOARD: { rows: readonly string[]; steps: readonly { clue: num
 /** The board of the zoom, as someone has it in play: its clues are met. */
 export const ZOOM_BOARD = { rows: ['1..2..', '..4..2', '.2..2.'], filled: [1, 2, 8, 13, 16, 17] } as const;
 
+/** Two clues that say nothing alone, and together settle four tiles: what is in the area of the one and not of the other. */
+export const PONDER_BOARD = { rows: ['.42.', '....'], filled: [0, 4], clear: [3, 7] } as const;
+
+const BUBBLE = '<svg viewBox="0 0 100 74" aria-hidden="true"><g fill="var(--surface-strong, #fffdf6)" stroke="var(--ink)" stroke-width="2.500"><path d="M24 50 C8 50 5 34 17 29 C14 14 32 7 42 14 C50 3 70 5 74 16 C90 14 98 30 88 39 C88 50 74 54 66 49 C56 57 36 57 24 50 Z"/><circle cx="20" cy="60" r="5"/><circle cx="10" cy="69" r="3"/></g></svg>';
+
 export const TIP_SCENES = {
+  ponder: (stage) => {
+    const { rows, filled, clear } = PONDER_BOARD;
+    const tiles = stage.board(rows, 232, 32, FLOOR - 24);
+    const clues = [tiles[1]!, tiles[2]!];
+    // It thinks: about the one clue, about the other, and about both.
+    const [sits, thinks] = [48, 3500];
+    const cat = stage.put(catSitSvg(stage.paint, 'calm'), sits, 62, 80);
+    track(cat, [[200, { r: 0 }, SOFT], [700, { r: -5 }], [1300, {}, SOFT], [1700, { r: 5 }], [2300, {}, SOFT], [2700, { r: 0 }], [thinks - 200, { sy: 1 }], [thinks - 60, { sy: 0.9 }]]);
+    const bubble = stage.put(BUBBLE, 108, 92, 68, 72);
+    track(bubble, [[150, { o: 0, s: 0.5 }, OUT], [450, { o: 1, s: 1 }], [thinks - 450, { o: 1, s: 1 }, IN], [thinks - 250, { o: 0, s: 0.6 }]]);
+    for (const [index, text] of ['4', '2', '4 &amp; 2?'].entries()) {
+      const thought = stage.put(text, 109, 80, 28, 45, 'tip-word');
+      thought.style.fontSize = text.length > 1 ? '18px' : '';
+      const at = 500 + index * 850;
+      track(thought, [[at - 1, { o: 0, s: 0.6 }], [at, {}, OUT], [at + 150, { o: 1, s: 1 }], [at + 700, { o: 1, s: 1 }], [at + 800, { o: 0, s: 0.8 }]]);
+      if (index < 2) glowFor(clues[index]!, at, 800);
+    }
+    let found = thinks + 250;
+    if (shows('hint-button')) {
+      // Then it goes and presses Hint.
+      if (!stage.root.classList.contains('is-still')) track(cat, [[thinks - 1, { o: 1 }], [thinks, { o: 0 }]]);
+      const cost = shows('hint-cost') ? '<span class="hint-cost">+1 min</span>' : '';
+      smack(stage, `<div class="tool-group"><div class="tool-button"><span>Hint</span>${cost}</div></div>`, { x: 124, width: 66, height: 48, wait: thinks, from: sits });
+      found += SMACKED;
+    } else {
+      // Without hints it finds it by itself.
+      track(cat, [[thinks, { y: 0 }, OUT], [thinks + 180, { y: -14 }, IN], [thinks + 360, { y: 0 }]]);
+    }
+    for (const clue of clues) glowFor(clue, found, 3000);
+    for (const [index, tile] of filled.entries()) fill(tiles[tile]!, found + 500 + index * 200);
+    for (const [index, tile] of clear.entries()) fill(tiles[tile]!, found + 1100 + index * 200, CLEAR);
+    return found + 3000;
+  },
   think: (stage) => {
     const { rows, steps } = THINK_BOARD;
     const tiles = stage.board(rows, 218, 34, FLOOR - 10);

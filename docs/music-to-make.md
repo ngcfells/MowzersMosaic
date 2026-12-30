@@ -105,8 +105,8 @@ recording, and the background music waits meanwhile. (`scenes/` in the music lab
 
 **In the game since 2026-12-30** (the owner marked 40 of the 44 takes "love it"; compared with 86,097 known tunes first, none is close to one). `src/audio/tunes.ts` has each piece with its beat,
 the files are in `public/music/scenes/`, and a scene asks for one with `tune(name, first beat)` (`page.tune` in a daily scene) and moves on `beatOf(name)`. The files are saved when first played, as the
-music is. The trumpet call is `public/sounds/fanfare.mp3`; it does not sound across another call or a tune. Elephants have a sound of their own now (`elephant`). Bagpipe Day keeps the game's own
-notes until the owner has heard proper bagpipes.
+music is. The trumpet call is `public/sounds/fanfare.mp3`; it does not sound across another call or a tune. Elephants have a sound of their own now (`elephant`). Bagpipe Day has the second take of a pipe band (the owner:
+"needs to be bagpipes", then "love it").
 
 | Status | Piece | For | BPM | Meter |
 | --- | --- | --- | --- | --- |
@@ -128,7 +128,7 @@ notes until the owner has heard proper bagpipes.
 | in the game | A16 djembe | Kwanzaa new puzzle: the drummer cats | 110 | 4/4 |
 | in the game | A17 radio | World Radio Day (February 13): the band on the old set | 170 | 4/4 |
 | in the game | A18 garden | Eat Your Vegetables Day (June 17): the vegetable orchestra | 94 | 4/4 |
-| made again, to hear | A19 piper | Bagpipe Day (March 10): the piper on the hill | 90 | 3/4 |
+| in the game | A19 pipe band | Bagpipe Day (March 10): the pipers on the hills | 68 | 4/4 |
 | in the game | A20 carol | Go Caroling Day (December 20) and St. Lucia's Day (December 13): the choir in the snow | 88 | 4/4 |
 | in the game | A21 polka | Dance Like a Chicken Day (May 14): the wedding dance | 115 | 2/4 |
 | in the game | A22 fanfare | the trumpet call of the knights, Respect Your Cat Day, New Year, Birthday and some forty others | 100 | 4/4 |

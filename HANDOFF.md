@@ -20,13 +20,14 @@ a style change that only touches rules with `.tutorial-` in their names plays th
 Done on 2026-12-29 (owner):
 - **Robot vacuums hum** (owner, 2026-12-30: "add a vacuuming noise like a roomba makes for their mounts"): `src/audio/vacuum.ts` makes the sound, `src/ui/vacuum-motor.ts` lets it follow each vacuum, for the
   knights and for the cats that ride one. It is an `EngineCue`, as the planes' engines are.
-- **The bands, players and dancers of the animations play real little pieces** (owner, 2026-12-30: "we want to have the sound match the animations"): 28 tunes in `src/audio/tunes.ts`, picked by the owner,
-  each with its beat; the steps follow it (`beatOf`). `docs/music-to-make.md`, "In the queue", says which goes where. A new tune goes in only when the owner has heard it. Bagpipe Day waits for proper bagpipes.
+- **The bands, players and dancers of the animations play real little pieces** (owner, 2026-12-30: "we want to have the sound match the animations"): 29 tunes in `src/audio/tunes.ts`, picked by the owner,
+  each with its beat; the steps follow it (`beatOf`). `docs/music-to-make.md`, "In the queue", says which goes where. A new tune goes in only when the owner has heard it.
   The trumpet call is a recording too (`sounds/fanfare.mp3`), one at a time and never across a tune; what is no herald (elephants, a saxophone, a factory whistle) has `elephant` or `horn`.
 - **The pictures in the tips use the buttons of the game** (owner, 2026-12-30: "make sure any tips match the actual game icons and actions"): `Stage.button` puts the game's own classes on
   the stage, and `smack` lets a cat touch it once, as a player would. A changed button in the game thus changes in the tips; a new one there takes the real one too.
   In the bookmark tip the cat smacks the bookmark itself, between **Undo** and **Redo**, and that brings **Set Bookmark**, as in the game (owner, 2026-12-30).
-  A smack in a tip has the comic strip star of the game's own smacks (`smackStarSvg`). A line in `withHints` is added to a tip only while hints are on (owner, 2026-12-30).
+  A smack in a tip has the comic strip star of the game's own smacks (`smackStarSvg`). A cat that thinks about two clues and then smacks **Hint** goes with "Every board is crafted with care…" (`logic`, owner, 2026-12-30).
+  A line in `withHints` is added to a tip only while hints are on (owner, 2026-12-30).
 - **The license is CC BY-NC-SA 4.0** for all that is ours: music, artwork, text and code, with "For commercial use, contact us through https://mountainmowzer.com" (owner, 2026-12-30).
   What was handed out before stays under CC BY-SA 4.0 for who has it. The tags in the music files say so too, also on the branches `music-aac` and `music-mp3-seasons`.
 - **A release runs beside music on the graphics card** (owner, 2026-12-30), with fewer workers at low priority, and first asks `scripts/heat.mjs` whether the heat guards are up.

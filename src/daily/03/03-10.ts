@@ -1,4 +1,5 @@
 /** Bagpipe Day: the board swells like a bag, is squeezed, and the tiles are blown out of the pipes; one piper on a misty hill, and hill after hill answers. */
+import { beatOf } from '../../audio/tunes';
 import { IN, OUT, SOFT, cover, range, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catHold } from '../../ui/pets';
 import { SITTING, dressedCat } from '../../ui/season-kit';
@@ -53,6 +54,7 @@ const day: DayScene = {
     const [w, h] = [p.width, p.room];
     const mid = w / 2;
     const phone = w < h * 1.2;
+    const [begins, half] = [1210, beatOf('bagpipes') / 2];
     // From the farthest hill to the nearest: where its piper stands, how tall, and when the mist lets go of it.
     const hillsides = [
       { x: 0.62, y: 0.64, tall: 0.07, fill: '#a9b8cc', at: 5700, paint: 2 },
@@ -68,8 +70,10 @@ const day: DayScene = {
       const peak = x * 400;
       const piper = p.prop(dressedCat(paint, WEAR + catHold(catCoat(paint), '', [[-1, [14, 49], [9, 42]], [1, [33, 45], [43, 43]]]), 'happy', 'up', { front: 'none' }), px, high * SITTING, high, top + h * 0.012);
       const first = index === 3;
-      const beats = Math.floor((9300 - at) / 430);
-      track(piper, [[at, { o: first ? 1 : 0 }], [at + (first ? 1 : 500), { o: 1 }], ...range(beats, (beat): Key => [at + 510 + beat * 430, { r: beat % 2 ? 4 : -4, sy: beat % 2 ? 1 : 1.04 }, SOFT])]);
+      // Each joins in on a half beat of the pipe band, which begins with the first.
+      const joins = begins + Math.max(0, Math.ceil((at + 510 - begins) / half)) * half;
+      const beats = Math.floor((9800 - joins) / half);
+      track(piper, [[at, { o: first ? 1 : 0 }], [at + (first ? 1 : 500), { o: 1 }], ...range(beats, (beat): Key => [joins + beat * half, { r: beat % 2 ? 4 : -4, sy: beat % 2 ? 1 : 1.04 }, SOFT])]);
       p.prop(`<svg viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 200 V${(70 + index * 6).toFixed(0)} C${(peak * 0.5).toFixed(0)} ${(50 + index * 4).toFixed(0)} ${(peak - 60).toFixed(0)} 0 ${peak.toFixed(0)} 0 C${(peak + 60).toFixed(0)} 0 ${(peak + (400 - peak) * 0.5).toFixed(0)} ${(60 + index * 4).toFixed(0)} 400 ${(46 + index * 8).toFixed(0)} V200 Z" fill="${fill}"/></svg>`, mid, w, h * y + 2);
       // Mist over it, which goes off to the side when it is its turn.
       const mist = p.prop('', px, w * (phone ? 1.1 : 0.7), h * 0.26, top + h * 0.12);
@@ -82,12 +86,11 @@ const day: DayScene = {
         const from = at + 700 + ring * 380;
         track(wave, [[from, { s: 0.1, o: 0 }], [from + 40, { o: 0.9 }, OUT], [from + 1100, { s: 1.3, o: 0 }]]);
       });
-      p.say('hum', at + 550);
-      p.say('fife', at + 700);
     }
     const birds = p.prop('<svg viewBox="0 0 80 40" aria-hidden="true"><path d="M4 20 q6 -8 11 0 q6 -8 11 0 M34 10 q5 -7 9 0 q5 -7 9 0 M52 28 q5 -7 9 0 q5 -7 9 0" fill="none" stroke="#4a5a6b" stroke-width="2.2" stroke-linecap="round"/></svg>', w * 0.15, h * 0.18, h * 0.09, p.floor - h * 0.78);
     track(birds, [[6200, { x: -w * 0.3, o: 1 }], [9400, { x: w * 0.7, y: -h * 0.06 }]]);
     p.say('gust', 400);
+    p.tune('bagpipes', begins);
   }],
   show: { shapes: ['flower', 'leaf', 'star'], colors: ['#b5302c', '#17442c', '#f0c43a', '#8f6bb0'] },
 };
