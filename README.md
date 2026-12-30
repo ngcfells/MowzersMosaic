@@ -75,3 +75,6 @@ Ice Castle and Brass Bounce were made for Mowzer’s Mosaic with ACE Music V1 Fl
 
 Cherry Blossom Walk, Lotus Pond and Mid-Autumn Moon were made for Mowzer’s Mosaic with ACE Music V1 Flash, an AI music model, and are under CC BY-SA 4.0
 (https://creativecommons.org/licenses/by-sa/4.0/), as the game. Who uses them credits Mowzer’s Mosaic and links to https://mountainmowzer.com.
+
+Seoul Snow and The Little Teahouse were made for Mowzer’s Mosaic with ACE Music V1 Flash, an AI music model, and are under CC BY-SA 4.0
+(https://creativecommons.org/licenses/by-sa/4.0/), as the game. Who uses them credits Mowzer’s Mosaic and links to https://mountainmowzer.com.
