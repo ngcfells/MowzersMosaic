@@ -21,7 +21,7 @@ Done on 2026-12-29 (owner):
 - **Tips** (owner, 2026-12-30: "short, simple, and cute... Not annoying"): a small window before the animation of a new puzzle, with one tip and a little animation. The list and how often are in `src/ui/tips.ts`:
   while the testing mode is on (`FIRST_TIME_AT_EACH_OPENING`) before every new puzzle, after that once in every 4 to 8. The first asks whether the colors should follow the seasons, with the two boxes of Settings; the others come
   at random, and none comes back before all have been there, the animations in `src/ui/tip-scenes.ts`. A new tip is a line in `TIPS` with a scene. Settings, Play, turns them off. The X is top left. "Next tip >" at the
-  lower left loads another at once (owner); `window.mowzerTip = 'hint'` brings one at each new puzzle. The tip on Mowzer’s Meditation Music gets a link when both apps are in the Play Store (owner).
+  lower left loads another at once, and Close is at the lower right (owner); `window.mowzerTip = 'hint'` brings one at each new puzzle. The tip on Mowzer’s Meditation Music gets a link when both apps are in the Play Store (owner).
 - **A custom size takes a level like every other board** (owner, 2026-12-29); the choice of a clue amount is gone, with its maker (tests use `tests/plain-board.ts`). It gets two and a half times as
   long (`customTimeBudgetFor`). After 4 s the card says what is looked for, how long that can take, how many boards were tried and the time; if none is found it offers a size that
   works better (`betterSize` in `taf-levels.ts`: the same shape with half the tiles).

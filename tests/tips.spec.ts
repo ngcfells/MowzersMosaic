@@ -125,7 +125,9 @@ test('Next tip, at the lower left, loads another one, and all of them come befor
   await expect(next).toHaveText('Next tip >');
   const [link, close, whole] = [(await next.boundingBox())!, (await page.locator('.tip-actions .primary').boundingBox())!, (await tip(page).boundingBox())!];
   expect(link.x - whole.x).toBeLessThan(40);
-  expect(link.x + link.width).toBeLessThanOrEqual(close.x);
+  // Close is at the right, well away from it (owner, 2026-12-30).
+  expect(close.x - link.x - link.width).toBeGreaterThan(30);
+  expect(whole.x + whole.width - close.x - close.width).toBeLessThan(40);
   const seen = [await tip(page).getAttribute('data-tip')];
   for (let more = 0; more < 12; more += 1) {
     await next.click();
