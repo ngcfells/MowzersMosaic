@@ -2489,6 +2489,16 @@
   translate: -1.6em -50%;
 }
 
+/* The rope from the tail of the plane to its banner. */
+.sky-tow {
+  position: absolute;
+  right: 94%;
+  top: 50%;
+  width: 46%;
+  height: 2px;
+  background: #3a3a3a;
+}
+
 .sky-smoke {
   z-index: 4;
   border-radius: 50%;
@@ -3067,6 +3077,16 @@
   width: 100%;
   height: 100%;
   overflow: visible;
+}
+
+.season-arm {
+  position: absolute;
+}
+
+.season-arm > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .season-fall {

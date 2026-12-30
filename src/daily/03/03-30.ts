@@ -1,5 +1,5 @@
 /** Pencil Day: the eraser end rubs out the tiles row by row and the crumbs are blown away; a pencil draws a cat, and the cat takes the pencil and draws the artist. */
-import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, held, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 
 /** Upright, its point at the bottom: 24 x 160. */
 const PENCIL = svg('0 0 24 160', '<path d="M3 14 C3 1 21 1 21 14 V20 H3 Z" fill="#f08a9c" stroke="#5c2434" stroke-width="2"/><path d="M2 20 H22 V34 H2 Z" fill="#c4ccd4" stroke="#3a4450" stroke-width="2"/><path d="M2 25 H22 M2 29.5 H22" stroke="#3a4450" stroke-width="1.2"/><path d="M2 34 H22 V130 H2 Z" fill="#ffc83a" stroke="#6b4a0c" stroke-width="2"/><path d="M8.6 34 V130 M15.4 34 V130" stroke="#d99a1c" stroke-width="2"/><path d="M2 130 L12 158 L22 130 Q18.6 126 15.4 130 Q12 126 8.6 130 Q5 126 2 130 Z" fill="#f3d9b0" stroke="#6b4a0c" stroke-width="2" stroke-linejoin="round"/><path d="M9 149.5 L12 158 L15 149.5 Z" fill="#2c2a30" stroke="#2c2a30" stroke-width="1.6"/>');
@@ -41,7 +41,7 @@ const day: DayScene = {
       keys.push([from + row * pass + part * pass * 0.88, { x: (row % 2 ? 1 - part : part) * width, y: (row + (step % 2 ? 0.2 : 0.85)) * lane, r: step % 2 ? 21 : 29 }]);
     }
     keys.push([4250, { y: height * 0.9 }, IN], [4800, { x: b.view.width, y: -b.view.height * 0.7, r: 60 }]);
-    track(pencil, keys);
+    held(b, pencil, 0, [0.5, 0.35], -50, keys);
     b.say('swish', ...range(lanes, (row) => from + row * pass));
     b.say('gust', 4350);
   }],

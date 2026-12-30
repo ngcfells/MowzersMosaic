@@ -1,5 +1,5 @@
 /** Songkran: scented water is poured from silver bowls, and dust and tiles run off in clean streams; the young pour water over the hands of the old, and flowers open where the drops fall. */
-import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, held, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catSitSvg } from '../../ui/pets';
 
 /** A silver bowl with a pattern round it, 60 x 40; its lip on the right is at 57, 6. */
@@ -38,7 +38,7 @@ const day: DayScene = {
       const bowl = b.prop(svg('0 0 60 40', BOWL + PETALS), middle - size * 0.42, lip, size, size * 0.67);
       bowl.style.zIndex = '4';
       bowl.style.transformOrigin = '95% 15%';
-      track(bowl, [[350 + index * 120, { y: -lip - size, r: 0 }, OUT], [850 + index * 120, { y: 0 }], [poured - 150, {}, SOFT], [poured + 120, { r: 48 }], [4150 + index * 100, {}, SOFT], [4450 + index * 100, { r: 0 }, IN], [5100 + index * 100, { y: -lip - size }]]);
+      held(b, bowl, 6, [0.1, 0.35], 150, [[350 + index * 120, { y: -lip - size, r: 0 }, OUT], [850 + index * 120, { y: 0 }], [poured - 150, {}, SOFT], [poured + 120, { r: 48 }], [4150 + index * 100, {}, SOFT], [4450 + index * 100, { r: 0 }, IN], [5100 + index * 100, { y: -lip - size }]]);
       for (const one of range(5, (count) => count)) {
         const bloom = b.prop(BLOOMS[(index + one) % 3]!, middle, lip, Math.max(16, b.size * 0.55));
         const at = poured + 250 + one * 480;

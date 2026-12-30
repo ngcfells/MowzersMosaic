@@ -1,5 +1,5 @@
 /** International Canoe Day: paddle strokes turn the board into rapids and tiles shoot between the rocks; a canoe glides over a lake that mirrors the stars, so that it paddles through the sky. */
-import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, cover, held, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 const PADDLE = '<path d="M20 6 V80" stroke="#5c3410" stroke-width="7" stroke-linecap="round"/><path d="M20 6 V80" stroke="#d8a060" stroke-width="3.600" stroke-linecap="round"/><path d="M14 4 H26" stroke="#5c3410" stroke-width="7" stroke-linecap="round"/><path d="M12 80 C8 96 10 112 20 116 C30 112 32 96 28 80 C24 76 16 76 12 80 Z" fill="#e8503c" stroke="#5c1c10" stroke-width="3"/><path d="M13 92 H27" stroke="#fff4e0" stroke-width="4"/>';
@@ -46,7 +46,7 @@ const day: DayScene = {
       paddle.style.zIndex = '6';
       paddle.style.transformOrigin = '50% 10%';
       const out = { y: -b.view.height, r: side * -30 };
-      track(paddle, [[300, out, OUT], ...range(5, (one): Key[] => { const at = 700 + one * 760 + (side > 0 ? 380 : 0); return [[at, { y: -tall * 0.300, r: side * -34 }, SOFT], [at + 200, { y: 0, r: side * -12 }, SOFT], [at + 480, { y: tall * 0.060, r: side * 30 }, OUT], [at + 620, { y: -tall * 0.250, r: side * 24 }, SOFT]]; }).flat(), [5300, out]]);
+      held(b, paddle, 0, [0.5, 0.05], 180, [[300, out, OUT], ...range(5, (one): Key[] => { const at = 700 + one * 760 + (side > 0 ? 380 : 0); return [[at, { y: -tall * 0.300, r: side * -34 }, SOFT], [at + 200, { y: 0, r: side * -12 }, SOFT], [at + 480, { y: tall * 0.060, r: side * 30 }, OUT], [at + 620, { y: -tall * 0.250, r: side * 24 }, SOFT]]; }).flat(), [5300, out]]);
       for (const one of range(5, (each) => each)) b.say('oar', 900 + one * 760 + (side > 0 ? 380 : 0));
     }
     b.say('splash', rushes + 300, rushes + 1200, rushes + 2100);

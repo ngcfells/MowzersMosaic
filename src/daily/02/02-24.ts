@@ -1,5 +1,5 @@
 /** Tortilla Chip Day: the tiles snap into triangles and hop into the bowl that comes by; a tower of nachos stands until somebody takes the lowest chip. */
-import { IN, OUT, SOFT, cover, range, reach, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, cover, held, range, reach, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catSitSvg } from '../../ui/pets';
 import { SITTING } from '../../ui/season-kit';
 
@@ -32,7 +32,7 @@ const day: DayScene = {
     }
     const size = Math.max(band * 0.9, width * 0.3);
     const bowl = b.prop(svg('0 0 120 80', '<ellipse cx="60" cy="20" rx="54" ry="15" fill="#c9341f" stroke="#33404a" stroke-width="3"/><g fill="#5c9a3c"><circle cx="40" cy="18" r="3"/><circle cx="66" cy="24" r="3"/><circle cx="84" cy="17" r="3"/></g><g fill="#ff8a5c"><circle cx="52" cy="24" r="4"/><circle cx="74" cy="16" r="4"/><circle cx="30" cy="22" r="3"/></g><path d="M5 20 C8 60 32 76 60 76 C88 76 112 60 115 20 C100 38 20 38 5 20 Z" fill="#3f7fa8" stroke="#33404a" stroke-width="3" stroke-linejoin="round"/><path d="M14 44 l10 8 l10 -4 l10 8 l12 -4 l12 4 l12 -8 l10 4 l10 -8" fill="none" stroke="#ffe27a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>'), left, top, size, size * 0.667);
-    track(bowl, [[700, { x: -b.view.width * 0.6, y: band * 0.5 + size * 0.1 }, OUT], ...range(bands, (index): Key[] => {
+    held(b, bowl, 2, [0.5, 0.95], 0, [[700, { x: -b.view.width * 0.6, y: band * 0.5 + size * 0.1 }, OUT], ...range(bands, (index): Key[] => {
       const y = band * (index + 0.5) + size * 0.1;
       const [a, c] = index % 2 ? [width, 0] : [0, width];
       const start = from + index * each;

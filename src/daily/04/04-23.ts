@@ -14,7 +14,7 @@ const day: DayScene = {
   reload: [5500, (b) => {
     const { width, height } = b.box;
     // A stone, as wide as four tiles. One might have noticed.
-    const wide = Math.min(width * 0.56, height * 0.6);
+    const wide = Math.min(width * 0.66, height * 0.7);
     const tall = wide * 0.7;
     const at = { x: b.mid.x, y: b.box.top + height * 0.6 };
     const ROCK = `<path d="M4 58 C2 36 14 14 38 10 C60 4 88 12 94 34 C100 52 96 66 84 68 H16 C8 68 4 66 4 58 Z" fill="#9a948c" stroke="#4a4640" stroke-width="2.400"/><path d="M22 24 L34 34 L30 48 M60 14 L68 26 L84 30 M50 60 L58 50" fill="none" stroke="#7a746c" stroke-width="2.200" stroke-linecap="round"/><path d="M14 40 C16 28 24 20 36 18" fill="none" stroke="#c0bab0" stroke-width="3" stroke-linecap="round"/>`;
@@ -22,9 +22,12 @@ const day: DayScene = {
     rock.style.zIndex = '4';
     const opens = 2250;
     track(rock, [[450, { y: -height, o: 0 }], [460, { o: 1 }, IN], [850, { y: 0 }, OUT], [930, { sy: 0.92, sx: 1.03 }], [1060, { sy: 1, sx: 1 }], [1900, { r: 0 }], [1960, { r: 1.200 }], [2020, { r: -1.200 }], [2080, { r: 0 }], [opens - 1, { o: 1 }], [opens, { o: 0 }]]);
-    const face = b.prop(svg('0 0 100 70', FACE()), at.x, at.y, wide, tall);
+    // Not only a face: all of the cat was in it.
+    const body = (wide * 124) / 150;
+    const whole = (face: string) => `${MANUL}<g transform="translate(20 8) scale(1.100)">${face}</g>`;
+    const face = b.prop(svg('0 0 150 124', whole(FACE())), at.x, at.y + tall / 2 - body / 2, wide, body);
     face.style.zIndex = '4';
-    const blinks = b.prop(svg('0 0 100 70', FACE(false)), at.x, at.y, wide, tall);
+    const blinks = b.prop(svg('0 0 150 124', whole(FACE(false))), at.x, at.y + tall / 2 - body / 2, wide, body);
     blinks.style.zIndex = '4';
     track(blinks, [[opens - 1, { o: 0 }], [opens, { o: 1 }], [opens + 260, { o: 1 }], [opens + 261, { o: 0 }], [3900, { o: 0 }], [3901, { o: 1 }], [4100, { o: 1 }], [4101, { o: 0 }]]);
     track(face, [[opens + 260, { o: 0 }], [opens + 261, { o: 1, s: 1.040 }, OUT], [opens + 420, { s: 1 }], [3900, {}], [4700, {}, IN], [5250, { y: b.view.height }]]);

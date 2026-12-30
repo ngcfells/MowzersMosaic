@@ -1,6 +1,6 @@
 /** Friday the 13th: a mirror over the board cracks from one corner, slowly, and falls in seven pieces; an unlucky cat dodges a pot, a piano and a pie, and at last finds a penny. */
-import { IN, OUT, SOFT, range, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catHeadSvg, catHold, catSitSvg } from '../../ui/pets';
+import { IN, OUT, SOFT, range, sideSvg, sitAt, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 const L = '#2c2834';
 const S = `stroke="${L}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
@@ -27,7 +27,7 @@ const day: DayScene = {
     track(frame, [[hangs, { o: 0 }], [hangs + 350, { o: 1 }], [falls + 500, { r: 0, o: 1 }, SOFT], [falls + 650, { r: 2 }, SOFT], [falls + 850, { r: -1.500 }, SOFT], [falls + 1050, { r: 0 }], [5150, { o: 1 }], [5500, { o: 0 }]]);
     // Who is that in the glass? It was only passing.
     const hs = Math.min(w * 0.440, h * 0.340);
-    const passer = b.prop(catHeadSvg(2, 'calm'), b.mid.x, b.mid.y + h * 0.060, hs, hs * 0.867);
+    const passer = sitAt(b, 2, 'calm', b.mid.x, b.mid.y, hs);
     passer.style.zIndex = '4';
     track(passer, [[hangs + 200, { o: 0, x: -w * 0.200 }, OUT], [hangs + 600, { o: 0.550, x: 0 }], [cracks, { o: 0.550, y: 0 }, IN], [cracks + 120, { y: -h * 0.030 }, IN], [cracks + 420, { y: h * 0.300, o: 0 }]]);
     const homes = new Map<number, typeof b.tiles>();

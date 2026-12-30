@@ -108,7 +108,13 @@ function boatSvg(paint: number, look = 0, underSea = false): string {
   );
 }
 
-const DRUM = svg('0 0 80 80', `<path d="M8 26 C4 40 4 50 10 64 C24 76 56 76 70 64 C76 50 76 40 72 26 Z" fill="#c8302c" stroke="${LINE}" stroke-width="2.6"/><ellipse cx="40" cy="26" rx="32" ry="12" fill="#fff3d6" stroke="${LINE}" stroke-width="2.6"/><ellipse cx="40" cy="26" rx="14" ry="5" fill="none" stroke="#c8302c" stroke-width="2"/><g fill="#ffc83a" stroke="${LINE}" stroke-width="0.8">${[12, 21, 31, 40, 49, 59, 68].map((x) => `<circle cx="${x}" cy="${38 + Math.sin(((x - 12) / 56) * Math.PI) * 6}" r="2.4"/>`).join('')}</g><g class="drum-stick"><path d="M58 -6 L44 20" stroke="#6b431c" stroke-width="4" stroke-linecap="round"/><circle cx="43" cy="22" r="4.6" fill="#d1303a" stroke="${LINE}" stroke-width="1.4"/></g><g class="drum-stick"><path d="M20 -4 L34 20" stroke="#6b431c" stroke-width="4" stroke-linecap="round"/><circle cx="35" cy="22" r="4.6" fill="#d1303a" stroke="${LINE}" stroke-width="1.4"/></g>`);
+const DRUM = svg('0 0 80 80', `<path d="M8 26 C4 40 4 50 10 64 C24 76 56 76 70 64 C76 50 76 40 72 26 Z" fill="#c8302c" stroke="${LINE}" stroke-width="2.6"/><ellipse cx="40" cy="26" rx="32" ry="12" fill="#fff3d6" stroke="${LINE}" stroke-width="2.6"/><ellipse cx="40" cy="26" rx="14" ry="5" fill="none" stroke="#c8302c" stroke-width="2"/><g fill="#ffc83a" stroke="${LINE}" stroke-width="0.8">${[12, 21, 31, 40, 49, 59, 68].map((x) => `<circle cx="${x}" cy="${38 + Math.sin(((x - 12) / 56) * Math.PI) * 6}" r="2.4"/>`).join('')}</g>`);
+
+/** A cat behind a drum, 64 x 78, with a stick in each paw. */
+const drumCat = (paint: number): string => {
+  const { body, arms } = drummer(paint);
+  return svg('0 -8 64 78', `<svg width="50" height="64" viewBox="0 0 50 64" overflow="visible">${body}</svg><svg x="29.6" y="35.6" width="33.6" height="33.6" viewBox="0 0 80 80" overflow="visible">${DRUM}</svg><svg width="50" height="64" viewBox="0 0 50 64" overflow="visible">${arms}</svg>`);
+};
 
 export function planRace(stage: SceneStage, random: Random = Math.random, variant: RaceVariant = 'race'): RacePlan {
   if (variant === 'drums') return spotPlan(stage, random, variant, { count: 11, per: 6, reach: 2.7, wait: 380 }, 'drum-low');
@@ -142,10 +148,10 @@ function pull(box: Element, from: number, beat: number, times: number): void {
 export function playRace(layer: HTMLElement, plan: RacePlan, stage: SceneStage, cells: readonly HTMLElement[]): Set<HTMLElement> {
   const taken = playHits(layer, stage, cells, plan.hits, plan.variant === 'drums' ? 'toss' : 'knock');
   const size = stage.tiles[0]?.size ?? 30;
-  for (const { x, y, at } of plan.spots) {
+  for (const [turn, { x, y, at }] of plan.spots.entries()) {
     const wide = size * 2.5;
-    const drum = spotBox(layer, 'race-drum', x, y, wide, wide, DRUM, at, 1250);
-    for (const [index, stick] of [...drum.querySelectorAll('.drum-stick')].entries()) animate(stick, [{ transform: 'translateY(-14px)' }, { transform: 'none' }, { transform: 'translateY(-14px)' }], at + 180 + index * 130, 260, 'ease-in', 3);
+    const drum = spotBox(layer, 'race-drum', x - wide * 0.2, y - wide * 0.3, wide, (wide * 78) / 64, drumCat(plan.paint + turn), at, 1250);
+    for (const [index, stick] of [...drum.querySelectorAll('.boat-drum-arm')].entries()) animate(stick, [{ rotate: '-20deg' }, { rotate: '0deg' }, { rotate: '-20deg' }], at + 180 + index * 130, 260, 'ease-in', 3);
     const ring = fixedBox('season-spot race-ring', x, y, wide * 1.1, wide * 1.1);
     layer.append(ring);
     animate(ring, [{ opacity: 0, transform: 'scale(0.4)' }, { opacity: 0.8, offset: 0.2 }, { opacity: 0, transform: 'scale(1.9)' }], at + 330, 640, 'ease-out');

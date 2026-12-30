@@ -1,5 +1,5 @@
 /** World Box Day: the board folds up along its lines into a box, and a lid is closed from inside; a very big cat tries a very small box, and with one breath out it fits. */
-import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, cover, range, reach, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catArm, catCoat, catFace, catGrip, catSitSvg, sitShoulder } from '../../ui/pets';
 
 const [CARD, DARK, EDGE] = ['#d8a868', '#b88444', '#6c4414'];
@@ -49,14 +49,27 @@ const day: DayScene = {
     track(body, [[boxed, { o: 0 }], [boxed + 150, { o: 1 }], ...wiggle]);
     track(face, [[boxed + 200, { y: own * 0.950, o: 0 }], [boxed + 210, { o: 1 }, OUT], [boxed + 520, { y: 0 }, SOFT], [shuts - 100, { r: -7 }, SOFT], [shuts + 200, { r: 5 }, SOFT], [shuts + 450, { r: 0 }, IN], [shuts + 760, { y: own * 0.950 }], [shuts + 780, { o: 0 }]]);
     for (const side of [-1, 1] as const) {
-      const flap = b.prop(`<div style="position:absolute;inset:0;background:linear-gradient(${side < 0 ? 90 : 270}deg, #e4b87c, ${CARD});border:2px solid ${EDGE};border-radius:3px;box-sizing:border-box"></div><div style="position:absolute;top:-22%;${side < 0 ? 'right' : 'left'}:4%;width:34%;height:150%">${svg('0 0 40 50', `<path d="M8 50 V20 C8 4 32 4 32 20 V50" fill="${coat.fur}" stroke="${coat.line}" stroke-width="3"/><path d="M15 10 V20 M20 8 V19 M25 10 V20" stroke="${coat.line}" stroke-width="2" stroke-linecap="round"/>`)}</div>`, cx + side * wide * 0.250, front.top - tall * 0.030, wide * 0.500, tall * 0.110);
+      const flap = b.prop(`<div style="position:absolute;inset:0;background:linear-gradient(${side < 0 ? 90 : 270}deg, #e4b87c, ${CARD});border:2px solid ${EDGE};border-radius:3px;box-sizing:border-box"></div>`, cx + side * wide * 0.250, front.top - tall * 0.030, wide * 0.500, tall * 0.110);
       flap.style.zIndex = '7';
       flap.style.transformOrigin = side < 0 ? '0 50%' : '100% 50%';
       const at = shuts + (side < 0 ? 100 : 480);
-      // They stand open, wide; a paw comes up on each and pulls it to.
-      flap.lastElementChild!.animate([{ opacity: 0 }, { opacity: 1 }], { delay: at - 100, duration: 60, fill: 'both' });
-      flap.lastElementChild!.animate([{ opacity: 1 }, { opacity: 0 }], { delay: at + 420, duration: 100, fill: 'forwards' });
-      track(flap, [[boxed, { o: 0, r: side * 130 }], [boxed + 150, { o: 1 }], [at, { r: side * 130 }, IN], [at + 330, { r: 0 }, OUT], [at + 420, { r: side * 8 }, IN], [at + 500, { r: 0 }], ...wiggle]);
+      // They stand open, wide; a paw comes out of the box for each, and pulls it to.
+      const turn = (part: number) => side * 130 * (1 - part * part);
+      const pulls = range(9, (one) => one / 8);
+      track(flap, [[boxed, { o: 0, r: side * 130 }], [boxed + 150, { o: 1 }], ...pulls.map((part): Key => [at + part * 330, { r: turn(part) }]), [at + 420, { r: side * 8 }, IN], [at + 500, { r: 0 }], ...wiggle]);
+      const thick = own * 0.260;
+      const from = { x: cx + side * own * 0.200, y: front.top + tall * 0.200 };
+      const held = (part: number) => {
+        const angle = (Math.abs(turn(part)) * Math.PI) / 180;
+        const end = { x: cx + side * wide * (0.500 - Math.cos(angle) * 0.460), y: front.top - tall * 0.030 - Math.sin(angle) * wide * 0.460 };
+        return { r: (Math.atan2(end.x - from.x, from.y - end.y) * 180) / Math.PI, far: Math.hypot(end.x - from.x, end.y - from.y) + thick * 0.400 };
+      };
+      const long = Math.max(...pulls.map((part) => held(part).far));
+      const arm = b.prop(`<div style="position:absolute;inset:0;overflow:hidden"><div class="arm" style="position:absolute;inset:0">${reach(coat.fur, coat.line, Math.round((long / thick) * 40)).replace('<svg ', '<svg style="display:block;width:100%;height:100%" ')}</div></div>`, from.x, from.y - long / 2, thick, long);
+      arm.style.zIndex = '5';
+      arm.style.transformOrigin = '50% 100%';
+      track(arm, pulls.map((part): Key => [at + part * 330, { r: held(part).r }]));
+      track(arm.querySelector('.arm')!, [[at - 260, { y: long }, OUT], ...pulls.map((part): Key => [at + part * 330, { y: long - held(part).far }]), [at + 420, {}, IN], [at + 560, { y: long }]]);
     }
     b.say('crackle', folds + 200, folds + 700);
     b.say('thud', folds + 1300, shuts + 430, shuts + 810);

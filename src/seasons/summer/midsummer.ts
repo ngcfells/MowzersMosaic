@@ -8,6 +8,7 @@ import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES } from '../../ui/pets';
+import { catCoat, catHold } from '../../ui/pets';
 import { animate, fixedBox, lightFlame, showWords, type SceneStage } from '../../ui/scenes';
 import {
   GOING_MS, MOST_TILES, PLAN_MS, SITTING, WORDS_Y, boardOf, byTime, dressedCat, fall, openScene, playHits, riseUp, roomUnder, spotPlan, stand, svg,
@@ -52,6 +53,8 @@ export function planMaypole(stage: SceneStage, random: Random = Math.random, var
   return plan;
 }
 
+/** The paw that has the ribbon, on the sitting cat of 50 x 64. */
+const RIBBON_PAW = [44, -8] as const;
 const RIBBONS = ['#e8505b', '#f6c945', '#4f9fd8', '#ffffff', '#e58ac0'] as const;
 const flower = (x: number, y: number, r: number, petal: string, heart = '#f6c945') =>
   `<g transform="translate(${x} ${y})">${[0, 72, 144, 216, 288].map((turn) => `<circle cy="${(-r * 0.95).toFixed(1)}" r="${(r * 0.72).toFixed(1)}" transform="rotate(${turn})" fill="${petal}" stroke="#7a7060" stroke-width="0.5"/>`).join('')}<circle r="${(r * 0.62).toFixed(1)}" fill="${heart}"/></g>`;
@@ -83,7 +86,8 @@ export function playMaypole(layer: HTMLElement, plan: MaypolePlan, stage: SceneS
   const way = plan.paint % 2 === 0 ? 1 : -1;
   for (let index = 0; index < plan.dancers; index += 1) {
     const cat = fixedBox('season-spot season-cat', 0, 0, plan.height * SITTING, plan.height);
-    cat.innerHTML = dressedCat(plan.paint + index, FLOWER_CROWN);
+    // It has the end of its ribbon in a paw, over its head.
+    cat.innerHTML = dressedCat(plan.paint + index, FLOWER_CROWN + catHold(catCoat(plan.paint + index), '', [[1, RIBBON_PAW, [46, 15]]]), 'happy', 'up', { front: 'left' });
     const ribbon = document.createElement('i');
     ribbon.className = 'maypole-ribbon';
     ribbon.style.cssText = `left:${pole.x.toFixed(1)}px;top:${pole.top.toFixed(1)}px;background:${RIBBONS[index % RIBBONS.length]}`;
@@ -99,7 +103,8 @@ export function playMaypole(layer: HTMLElement, plan: MaypolePlan, stage: SceneS
       const y = ring.y + Math.sin(turn) * ring.ry - Math.abs(Math.sin((time / 480) * Math.PI)) * plan.height * 0.12;
       const near = 0.86 + 0.14 * Math.sin(turn);
       cats.push({ transform: `translate(${x.toFixed(1)}px, ${(y - plan.height * 0.32).toFixed(1)}px) scale(${near.toFixed(3)})`, zIndex: String(Math.sin(turn) > 0 ? 9 : 4) });
-      const [dx, dy] = [x - pole.x, y - plan.height * 0.3 - pole.top];
+      // The cat grows and shrinks about its feet.
+      const [dx, dy] = [x + (RIBBON_PAW[0] / 64 - SITTING / 2) * plan.height * near - pole.x, y + (0.18 - (1 - RIBBON_PAW[1] / 64) * near) * plan.height - pole.top];
       ribbons.push({ transform: `rotate(${((Math.atan2(dy, dx) * 180) / Math.PI).toFixed(2)}deg) scaleX(${(Math.hypot(dx, dy) / 100).toFixed(3)})`, zIndex: String(Math.sin(turn) > 0 ? 8 : 3) });
     }
     // Angles run on, and never jump round the other way.

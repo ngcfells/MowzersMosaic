@@ -12,8 +12,8 @@ import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catCoat, catHold, type FaceCoat } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
 import {
-  BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, fall, firework, march, openScene, passBox, playHits, riseUp,
-  roomUnder, spotBox, spotPlan, stand, svg, waving, type Random, type ScenePlan,
+  BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, fall, firework, march, openScene, passBox, pawBox, playHits, riseUp,
+  roomUnder, spotPlan, stand, svg, waving, type Random, type ScenePlan,
 } from '../../ui/season-kit';
 import type { Point, Size } from '../../ui/sweep';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -104,10 +104,10 @@ export function playParty(layer: HTMLElement, plan: PartyPlan, stage: SceneStage
   const taken = playHits(layer, stage, cells, plan.hits, plan.variant === 'poppers' ? 'toss' : 'follow');
   const size = stage.tiles[0]?.size ?? 30;
   for (const [index, { x, y, at }] of plan.spots.entries()) {
-    const side = index % 2 ? 1 : -1;
+    const side = x > stage.view.width / 2 ? 1 : -1;
     const wide = clamp(size * 1.15, 26, 60);
     const from = { x: x + side * size * 1.5, y: y + size * 1.5 };
-    spotBox(layer, 'party-popper', from.x, from.y, wide, wide * 1.5, `<div class="season-fill" style="transform:rotate(${-side * 45}deg)">${popper(index)}</div>`, at, 1300);
+    pawBox(layer, stage.view, 'party-popper', from.x, from.y, wide, wide * 1.5, `<div class="season-fill" style="transform:rotate(${-side * 45}deg)">${popper(index)}</div>`, plan.paint + index, { at: [0.5 + side * 0.32, 0.71], turn: -side * 45 }, at, 1000);
     const mouth = { x: from.x - side * wide * 0.42, y: from.y - wide * 0.42 };
     burst(layer, mouth, { x: x - side * size * 0.4, y: y - size * 0.4 }, size, index, at + POP_WAIT);
   }

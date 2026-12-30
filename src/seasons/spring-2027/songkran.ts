@@ -11,7 +11,7 @@ import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES } from '../../ui/pets';
 import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
 import {
-  BEARING, SITTING, crossingPlan, dressedCat, fall, openScene, passBox, playHits, riseUp, roomUnder, spotBox, spotPlan, stand, svg, swing, waving,
+  BEARING, SITTING, crossingPlan, dressedCat, fall, openScene, passBox, pawBox, playHits, riseUp, roomUnder, spotPlan, stand, svg, swing, waving,
   type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
@@ -89,9 +89,10 @@ export function playWater(layer: HTMLElement, plan: WaterPlan, stage: SceneStage
   const taken = playHits(layer, stage, cells, plan.hits, 'knock');
   const size = stage.tiles[0]?.size ?? 30;
   for (const [index, { x, y, at }] of plan.spots.entries()) {
-    const side = index % 2 === 0 ? 1 : -1;
+    // A paw has it by its side, and tips it away from the nearer edge of the page.
+    const side = x < stage.view.width / 2 ? 1 : -1;
     const wide = size * 1.7;
-    const bucket = spotBox(layer, 'songkran-bucket', x - side * size * 0.9, y - size * 1.1, wide, wide, BUCKET, at, 1350);
+    const bucket = pawBox(layer, stage.view, 'songkran-bucket', x - side * size * 0.05, y - size * 1.85, wide, wide, BUCKET, plan.paint + index, { at: [0.5 - side * 0.32, 0.6], turn: side * 76 }, at, 1080);
     animate(bucket, [{ rotate: '0deg' }, { rotate: `${-side * 14}deg`, offset: 0.2 }, { rotate: `${side * 118}deg`, offset: 0.42 }, { rotate: `${side * 118}deg`, offset: 0.8 }, { rotate: '0deg' }], at, 1350, 'ease-in-out');
     for (let piece = 0; piece < 11; piece += 1) {
       const lean = (piece / 10 - 0.35) * size * 2.6 * side;

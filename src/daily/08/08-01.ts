@@ -1,5 +1,5 @@
 /** Lammas: a scythe goes through the rows, and they fall in sheaves and are bound; grain, mill, flour, dough: a loaf goes down a hill of steps and is broken at the bottom. */
-import { IN, OUT, SOFT, cover, headSvg, hills, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, cover, headSvg, held, hills, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 
 const EAR = (x: number, lean: number) => `<path d="M${x} 41 Q${x + lean / 2} 20 ${x + lean} 6" fill="none" stroke="#a87418" stroke-width="2"/>${[0, 1, 2, 3].map((one) => `<ellipse cx="${x + lean * (0.900 - one * 0.110) - 2.400}" cy="${7 + one * 5}" rx="2.300" ry="3.600" fill="#f4c040" stroke="#a87418" stroke-width="0.900" transform="rotate(-24 ${x + lean * (0.900 - one * 0.110) - 2.400} ${7 + one * 5})"/><ellipse cx="${x + lean * (0.900 - one * 0.110) + 2.400}" cy="${7 + one * 5}" rx="2.300" ry="3.600" fill="#ffd45c" stroke="#a87418" stroke-width="0.900" transform="rotate(24 ${x + lean * (0.900 - one * 0.110) + 2.400} ${7 + one * 5})"/>`).join('')}`;
 
@@ -43,7 +43,7 @@ const day: DayScene = {
     const scythe = b.prop(svg('0 0 120 90', '<path d="M92 4 L58 78" stroke="#4c2c10" stroke-width="8" stroke-linecap="round"/><path d="M92 4 L58 78" stroke="#b87c40" stroke-width="4.600" stroke-linecap="round"/><path d="M82 26 L94 32" stroke="#4c2c10" stroke-width="6" stroke-linecap="round"/><path d="M62 72 C40 58 18 60 4 74 C22 70 42 74 58 84 Z" fill="#dce4ec" stroke="#34404c" stroke-width="2.600" stroke-linejoin="round"/>'), left, bandY(0), long, long * 0.750);
     scythe.style.zIndex = '6';
     scythe.style.transformOrigin = '76% 5%';
-    track(scythe, [[cuts - 400, { x: -width, sx: -1, y: 0, r: 0 }, OUT], ...range(bands, (band): Key[] => {
+    held(b, scythe, 0, [0.71, 0.21], 180, [[cuts - 400, { x: -width, sx: -1, y: 0, r: 0 }, OUT], ...range(bands, (band): Key[] => {
       const way = band % 2 ? -1 : 1;
       const at = cuts + band * each;
       const y = bandY(band) - bandY(0) - b.size * 0.300;

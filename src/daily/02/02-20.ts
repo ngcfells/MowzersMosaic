@@ -1,5 +1,5 @@
 /** Love Your Pet Day: a brush takes the tiles off as fur, and it is a very big ball; a hand strokes somebody, and it is somebody else each time. */
-import { IN, OUT, SOFT, cover, dogSide, range, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, cover, dogSide, held, range, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
 
 const BRUSH = svg('0 0 120 70', '<path d="M54 30 L50 -52 C50 -64 70 -64 70 -52 L66 30 Z" fill="#3f8fa8" stroke="#1c3f4c" stroke-width="3" stroke-linejoin="round"/><circle cx="60" cy="-50" r="3" fill="#1c3f4c"/><path d="M8 28 H112 C116 28 116 46 112 46 H8 C4 46 4 28 8 28 Z" fill="#5cb4cc" stroke="#1c3f4c" stroke-width="3"/><path d="M14 34 H106" stroke="#b8e4f0" stroke-width="3" stroke-linecap="round"/><path d="M12 47 v20 M22 47 v21 M32 47 v20 M42 47 v21 M52 47 v20 M62 47 v21 M72 47 v20 M82 47 v21 M92 47 v20 M102 47 v21 M109 47 v18" stroke="#4a5560" stroke-width="2.6" stroke-linecap="round"/>');
 const FLUFF = '<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M4 22 C-2 14 4 6 10 8 C10 0 22 0 22 7 C30 6 32 18 26 22 C26 30 14 30 13 26 C8 30 2 28 4 22 Z" fill="#a89c8c"/><path d="M8 18 C10 10 18 10 20 16 M12 22 C16 18 22 20 23 23" fill="none" stroke="#d6ccbd" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -40,7 +40,7 @@ const day: DayScene = {
     const last = grown.at(-1)!.at;
     track(ball, [[grown[0]!.at - 10, { s: 0 }], ...grown.flatMap(({ at, share }, index): Key[] => [[at, { s: index ? grown[index - 1]!.share : 0 }, OUT], [at + 130, { s: share * 1.12, r: index % 2 ? 8 : -8 }, SOFT], [at + 260, { s: share }]]), [last + 500, {}, SOFT], [last + 640, { sy: 0.86 }, OUT], [last + 860, { sy: 1, y: -height * 0.12 }, IN], [last + 1060, { y: 0 }], [last + 1070, {}, IN], [last + 1700, { x: b.view.width, r: 420 }]]);
     const brush = b.prop(BRUSH, left, top, wide, wide * 0.58);
-    track(brush, [[350, { x: band * 0.5, y: -b.view.height * 0.7 }, OUT], ...range(strokes, (stroke): Key[] => { const at = first + stroke * beat; const x = band * (stroke + 0.5); return [[at, { x, y: -wide * 0.3, r: 0 }], [at + down, { y: height - wide * 0.3 }, SOFT], [at + down + 90, { r: 12 }, SOFT]]; }).flat(), [last + 400, { y: -b.view.height, r: 0 }]]);
+    held(b, brush, 5, [0.5, -0.5], 180, [[350, { x: band * 0.5, y: -b.view.height * 0.7 }, OUT], ...range(strokes, (stroke): Key[] => { const at = first + stroke * beat; const x = band * (stroke + 0.5); return [[at, { x, y: -wide * 0.3, r: 0 }], [at + down, { y: height - wide * 0.3 }, SOFT], [at + down + 90, { r: 12 }, SOFT]]; }).flat(), [last + 400, { y: -b.view.height, r: 0 }]]);
     b.say('hop', last + 640);
   }],
   win: [8800, (p) => {

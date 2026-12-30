@@ -1,6 +1,6 @@
 /** Card Reading Day: the tiles turn over as cards and a cat keeps the best three; out of one old card a whole paper town stands up. */
-import { IN, OUT, SOFT, cover, headSvg, range, reach, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catSitSvg } from '../../ui/pets';
+import { IN, OUT, SOFT, cover, range, reach, sitAt, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { catCoat, catSitSvg, sitShoulder } from '../../ui/pets';
 import { SITTING } from '../../ui/season-kit';
 
 const PICTURES = [
@@ -14,7 +14,7 @@ const day: DayScene = {
   reload: [5400, (b) => {
     const { width, height, bottom } = b.box;
     const best = [0.3, 0.62, 0.44].map((part, index) => b.tiles[Math.min(b.tiles.length - 1, Math.floor(b.rows * [0.3, 0.45, 0.66][index]!) * b.cols + Math.floor(part * b.cols))]!);
-    const take = [2150, 2850, 3550];
+    const take = [1950, 2850, 3750];
     const home = { x: b.mid.x, y: bottom - height * 0.13 };
     for (const tile of b.tiles) {
       const turn = 250 + ((tile.row + tile.col) / (b.rows + b.cols)) * 1400;
@@ -24,7 +24,7 @@ const day: DayScene = {
       const kept = best.indexOf(tile);
       if (kept >= 0) {
         const at = take[kept]!;
-        tile.el.style.zIndex = '6';
+        tile.el.style.zIndex = '4';
         const big = Math.min(2.6, (width * 0.24) / b.size);
         track(tile.el, [...flip, [at, {}, OUT], [at + 220, { s: big, r: 8 }], [at + 420, {}, SOFT], [at + 680, { x: home.x - tile.x + (kept - 1) * width * 0.2, y: home.y - tile.y - height * 0.17, r: (kept - 1) * 14 }], [4500, {}, IN], [5050, { y: home.y - tile.y + height * 0.6 }]]);
         continue;
@@ -35,18 +35,34 @@ const day: DayScene = {
       track(tile.el, [...flip, [at, {}, IN], [at + 650, { x: side * (b.view.width / 2 + b.size * 2) - tile.dx, y: -b.size * (1 + b.random() * 3), r: side * 160 }]]);
     }
     const size = Math.min(width * 0.52, 190);
-    const cat = b.prop(headSvg(4, 'calm'), home.x, home.y + size * 0.1, size, size * 0.87);
-    cat.style.zIndex = '5';
-    const looks = best.map((tile) => ({ x: (tile.x - home.x) * 0.24, r: (tile.x - home.x) / width * 26 }));
-    track(cat, [[1300, { y: size * 1.6 }, OUT], [1700, { y: 0 }], ...take.flatMap((at, index): Key[] => [[at - 150, {}, SOFT], [at + 80, { x: looks[index]!.x, r: looks[index]!.r, y: -size * 0.06 }], [at + 400, {}, SOFT], [at + 540, { x: 0, r: 0, y: 0 }]]), [4500, {}, IN], [5050, { y: height * 0.6 }]]);
     const coat = catCoat(4);
     const thick = Math.min(width * 0.12, 46);
+    const face = size * 0.8;
+    const tall = face * 1.8;
+    const faceY = home.y + size * 0.1;
+    // It has two front legs, and the one that is out for a card is not also on the floor.
+    const sides = best.map((tile): 1 | -1 => (tile.x < home.x ? -1 : 1));
+    const out = (index: number) => [take[index]! - 200, take[index]! + 690] as const;
+    const nods: Key[] = [[1300, { y: b.view.height * 0.6 }, OUT], [1700, { y: 0 }], ...take.flatMap((at, index): Key[] => [[at - 150, {}, SOFT], [at + 80, { r: sides[index]! * 3 }], [at + 400, {}, SOFT], [at + 540, { r: 0 }]]), [4500, {}, IN], [5050, { y: b.view.height * 0.6 }]];
+    for (const front of ['both', 'left', 'right'] as const) {
+      const cat = sitAt(b, 4, 'calm', home.x, faceY, face, '', { front });
+      cat.style.zIndex = '5';
+      track(cat, nods);
+      const shown = (index: number) => (sides[index] === 1 ? 'left' : 'right');
+      const show: Key[] = [[0, { o: front === 'both' ? 1 : 0 }]];
+      for (const index of range(take.length, (one) => one)) { const [from, to] = out(index); show.push([from, {}], [from + 1, { o: front === shown(index) ? 1 : 0 }], [to, {}], [to + 1, { o: front === 'both' ? 1 : 0 }]); }
+      track(cat.firstElementChild!, show);
+    }
     for (const [index, tile] of best.entries()) {
-      const long = b.view.height;
-      const arm = b.prop(reach(coat.fur, coat.line, Math.round((long / thick) * 40)), tile.x + b.size * 0.4, tile.y + long / 2, thick, long);
-      arm.style.zIndex = '7';
+      const [sx, sy] = sitShoulder(sides[index]!);
+      const from = { x: home.x + ((sx - 25) / 64) * tall, y: faceY + ((sy - 20) / 64) * tall };
+      const long = Math.hypot(tile.x - from.x, tile.y - from.y) + thick * 0.3;
+      const arm = b.prop(`<div style="position:absolute;inset:0;overflow:hidden"><div class="arm" style="position:absolute;inset:0">${reach(coat.fur, coat.line, Math.round((long / thick) * 40)).replace('<svg ', '<svg style="display:block;width:100%;height:100%" ')}</div></div>`, from.x, from.y - long / 2, thick, long);
+      arm.style.zIndex = '4';
+      arm.style.transformOrigin = '50% 100%';
+      arm.style.rotate = `${((Math.atan2(tile.x - from.x, from.y - tile.y) * 180) / Math.PI).toFixed(1)}deg`;
       const at = take[index]!;
-      track(arm, [[at - 260, { y: b.view.height - tile.y + 40 }, OUT], [at, { y: 0 }, OUT], [at + 90, { y: -6 }], [at + 420, { y: 0 }, IN], [at + 700, { y: b.view.height - tile.y + 40 }]]);
+      track(arm.querySelector('.arm')!, [[at - 199, { y: long }, OUT], [at, { y: 0 }, OUT], [at + 90, { y: -2 }], [at + 420, { y: 0 }, IN], [at + 690, { y: long }]]);
       b.say('swish', at - 200);
       b.say('tok', at);
     }

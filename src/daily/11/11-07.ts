@@ -1,5 +1,5 @@
 /** Hug a Bear Day: stuffing comes out at a seam, the tiles are poked back in, and it is sewn up; a bear with one ear waits on a shelf, a paw reaches up, and the moth holes are stars. */
-import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, cover, held, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 const L = '#4c3024';
@@ -44,7 +44,7 @@ const day: DayScene = {
     for (const one of range(stitches, (index) => index)) { const at = sews + 120 + one * 100; const x = b.prop(svg('0 0 40 60', `<path d="M8 8 L32 52 M32 8 L8 52" stroke="${L}" stroke-width="9" stroke-linecap="round"/><path d="M8 8 L32 52 M32 8 L8 52" stroke="#e8545c" stroke-width="5" stroke-linecap="round"/>`), b.mid.x - hole.w / 2 + gap * (one + 0.500), b.mid.y, width * 0.113, width * 0.170); x.style.zIndex = '5'; track(x, [[at, { sy: 0, o: 1 }, OUT], [at + 130, { sy: 1.700 }], [sews + 950, { sy: 1 }], [ends, { y: 0 }, IN], [ends + 700, { y: b.view.height }]]); }
     const needle = b.prop(svg('0 0 100 30', `<path d="M4 15 L72 8 C98 8 98 22 72 22 Z" fill="#dce4ec" ${S}/><ellipse cx="80" cy="15" rx="7" ry="2.500" fill="${L}"/><path d="M80 15 C100 2 112 30 130 14" fill="none" stroke="#e8545c" stroke-width="4" stroke-linecap="round"/>`).replace('<svg ', '<svg overflow="visible" '), b.mid.x - hole.w / 2, b.mid.y, width * 0.340, width * 0.102);
     needle.style.zIndex = '7';
-    track(needle, [[sews - 301, { o: 0 }], [sews - 300, { o: 1, x: b.view.width, r: 0 }, OUT], ...range(stitches, (one): Key => [sews + 80 + one * 100, { y: (one % 2 ? 1 : -1) * width * 0.090, x: gap * (one + 0.500), r: one % 2 ? 32 : -32 }, SOFT]), [ends + 100, { x: b.view.width, y: 0 }]]);
+    held(b, needle, 5, [0.6, 0.5], -60, [[sews - 301, { o: 0 }], [sews - 300, { o: 1, x: b.view.width, r: 0 }, OUT], ...range(stitches, (one): Key => [sews + 80 + one * 100, { y: (one % 2 ? 1 : -1) * width * 0.090, x: gap * (one + 0.500), r: one % 2 ? 32 : -32 }, SOFT]), [ends + 100, { x: b.view.width, y: 0 }]]);
     track(bear, [[ends, { y: 0 }, IN], [ends + 700, { y: b.view.height }]]);
     slit.animate([{ opacity: 1 }, { opacity: 0 }], { delay: ends - 40, duration: 40, fill: 'both' });
     b.say('pop', puffs + 200, puffs + 500);

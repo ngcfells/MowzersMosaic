@@ -12,7 +12,7 @@ import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catArm, catCoat, catHeadSvg, catHold, sitShoulder } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
 import {
-  BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, openScene, passBox, playHits, riseUp, roomUnder, spotBox, spotPlan, stand, svg,
+  BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, openScene, passBox, pawBox, playHits, riseUp, roomUnder, spotPlan, stand, svg,
   march, type Random, type ScenePlan
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
@@ -78,8 +78,9 @@ export function playWork(layer: HTMLElement, plan: WorkPlan, stage: SceneStage, 
   const taken = playHits(layer, stage, cells, plan.hits, plan.variant === 'hammers' ? 'knock' : 'follow');
   const wide = clamp((stage.tiles[0]?.size ?? 30) * 2.2, 46, 124);
   for (const [index, { x, y, at }] of plan.spots.entries()) {
-    // The head comes down on the spot itself.
-    const box = spotBox(layer, 'labor-tool', x + wide * 0.34, y - wide * 0.04, wide, wide, HAMMER, at, 1250);
+    // The head comes down on the spot itself, from the side of the page that is nearer.
+    const way = x > stage.view.width / 2 ? 1 : -1;
+    const box = pawBox(layer, stage.view, 'labor-tool', x + way * wide * 0.34, y - wide * 0.04, wide, wide, `<div class="season-fill" style="transform:scaleX(${way})">${HAMMER}</div>`, plan.paint + index, { at: [0.5 + way * 0.33, 0.83], turn: way * -52 }, at, 1000);
     animate(box.querySelector('.labor-hammer')!, [{ transform: 'rotate(62deg)' }, { transform: 'rotate(74deg)', offset: 0.45, easing: 'ease-in' }, { transform: 'rotate(0deg)' }], at, SWING_MS);
     animate(box.querySelector('.labor-hammer')!, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(17deg)', offset: 0.4 }, { transform: 'rotate(0deg)' }], at + SWING_MS, 420, 'ease-out');
     for (let bit = 0; bit < 5; bit += 1) {

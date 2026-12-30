@@ -1,5 +1,5 @@
 /** Hanukkah: oil is poured from a small jug that should have been empty, and the tiles float up on it; latkes are flipped from a pan higher and higher, and one stays up as the moon. */
-import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, held, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 const L = '#243058';
@@ -16,7 +16,7 @@ const day: DayScene = {
     const jug = b.prop(svg('0 0 100 110', `<path d="M70 38 C96 34 98 72 72 74" fill="none" stroke="${L}" stroke-width="11" stroke-linecap="round"/><path d="M70 38 C96 34 98 72 72 74" fill="none" stroke="#c4784c" stroke-width="5.500" stroke-linecap="round"/><path d="M30 24 H62 C60 36 80 48 78 74 C76 98 62 104 46 104 C30 104 16 98 14 74 C12 48 34 36 30 24 Z" fill="#c4784c" ${S}/><path d="M22 12 L66 12 V24 H30 Z" fill="#d88c5c" ${S}/><path d="M16 64 C32 72 60 72 77 64 M17 78 C32 86 60 86 76 78" fill="none" stroke="#fff0d4" stroke-width="4"/>`), lip.x, lip.y, js, js * 1.100);
     jug.style.zIndex = '7';
     jug.style.transformOrigin = '30% 16%';
-    track(jug, [[comes, { o: 0, x: b.view.width * 0.500, r: 10 }, OUT], [comes + 500, { o: 1, x: 0, r: 0 }], [tips, { r: 0 }, SOFT], [fills - 50, { r: -62 }, SOFT], ...range(7, (one): Key => [fills + 350 + one * 400, { r: -72 - (one % 2) * 6 - one }, SOFT]), [brims, { r: -80 }, SOFT], [brims + 350, { r: 0 }, IN], [brims + 900, { x: b.view.width * 0.600, r: 12 }]]);
+    held(b, jug, 4, [0.88, 0.5], -90, [[comes, { o: 0, x: b.view.width * 0.500, r: 10 }, OUT], [comes + 500, { o: 1, x: 0, r: 0 }], [tips, { r: 0 }, SOFT], [fills - 50, { r: -62 }, SOFT], ...range(7, (one): Key => [fills + 350 + one * 400, { r: -72 - (one % 2) * 6 - one }, SOFT]), [brims, { r: -80 }, SOFT], [brims + 350, { r: 0 }, IN], [brims + 900, { x: b.view.width * 0.600, r: 12 }]]);
     const mouth = { x: lip.x - js * 0.300, y: lip.y - js * 0.420 };
     const fall = bottom - mouth.y;
     const flow = b.prop(`<svg viewBox="0 0 30 200" preserveAspectRatio="none" style="display:block;width:100%;height:100%" aria-hidden="true"><path d="M24 0 C8 4 6 20 7 50 V200 H22 V50 C22 24 24 12 28 4 Z" fill="#f4c03c" stroke="#c4861c" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M12 40 V196" stroke="#fff4b4" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>`, mouth.x - js * 0.080, mouth.y + fall / 2, js * 0.170, fall);

@@ -1,5 +1,5 @@
 /** Dog Day: a stick is thrown, and the whole board runs after it and does not bring it back; a dog waits at a gate, seasons go, the gate opens, and the tail starts the whole dog. */
-import { IN, OUT, SOFT, cover, range, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, cover, dogSide, range, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { dogCoat, dogFace } from '../../ui/pets';
 
 const L = '#34241c';
@@ -9,12 +9,11 @@ const day: DayScene = {
     const [wakes, throws] = [150, 1700];
     const stick = b.prop(svg('0 0 100 40', `<path d="M6 26 L62 20 L78 8 M62 20 L94 24" fill="none" stroke="${L}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 26 L62 20 L78 8 M62 20 L94 24" fill="none" stroke="#a86c3c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`), b.mid.x, b.mid.y, width * 0.340, width * 0.136);
     stick.style.zIndex = '8';
-    // Shown on this side; shown on that side; and all heads go with it.
+    // Shown on this side; shown on that side; and every dog turns with it.
     track(stick, [[wakes + 300, { x: -width * 0.800 - b.view.width * 0.200, y: height * 0.100, r: 0 }, OUT], [wakes + 700, { x: -width * 0.280, y: height * 0.060 }, SOFT], [wakes + 1050, { x: width * 0.280, y: -height * 0.060, r: 14 }, SOFT], [wakes + 1400, { x: -width * 0.300, y: height * 0.050, r: -20 }, IN], [throws, { x: -width * 0.050, y: -height * 0.150, r: 180 }], [throws + 700, { x: b.view.width * 0.600 + width * 0.500, y: -height * 0.300, r: 1200 }]]);
     for (const tile of b.tiles) {
       const own = b.random();
-      const coat = dogCoat(Math.floor(own * 60) % 5);
-      const face = cover(tile, 'inset:0;background:none;overflow:visible', `<svg viewBox="0 0 40 40" aria-hidden="true" style="position:absolute;inset:-8%;width:116%;height:116%;overflow:visible">${dogFace(20, 20, 16, coat)}</svg>`);
+      const face = cover(tile, 'inset:0;background:none;overflow:visible', dogSide(Math.floor(own * 60) % 5).replace('<svg ', '<svg style="position:absolute;inset:-14%;width:128%;height:128%;overflow:visible" '));
       const at = wakes + own * 300;
       track(face, [[at, { s: 0, o: 0 }], [at + 1, { o: 1 }, OUT], [at + 220, { s: 1.150 }, SOFT], [at + 330, { s: 1 }]]);
       tile.el.querySelectorAll<HTMLElement>('.is-in-block').forEach((square) => square.animate([{ opacity: 1 }, { opacity: 0 }], { delay: at + 150, duration: 150, fill: 'both' }));
@@ -23,13 +22,13 @@ const day: DayScene = {
       const goes = throws + 120 + (1 - part) * 380 + own * 200;
       const far = b.view.width - tile.x + b.size * 3;
       const ms = 900 + own * 500;
-      track(tile.el, [[wakes + 650, { x: 0, y: 0, r: 0 }, SOFT], [wakes + 750, { x: -look, r: -8 }, SOFT], [wakes + 1100, { x: look, r: 8 }, SOFT], [wakes + 1420, { x: -look, r: -8 }, SOFT], [throws + 100, { x: 0, r: 0 }], ...range(8, (step): Key => [goes + ((step + 1) / 8) * ms, { x: far * ((step + 1) / 8) ** 1.500, y: -(step % 2 ? 0 : 1) * b.size * 0.500 + (own - 0.500) * height * 0.100 * ((step + 1) / 8), r: step % 2 ? 8 : -8 }])]);
+      track(tile.el, [[wakes + 650, { x: 0, y: 0, sx: own < 0.500 ? 1 : -1 }, SOFT], [wakes + 750, { x: -look, sx: -1 }, SOFT], [wakes + 1000, { x: look, sx: -1 }, SOFT], [wakes + 1100, { sx: 1 }, SOFT], [wakes + 1320, { x: -look, sx: 1 }, SOFT], [wakes + 1420, { sx: -1 }, SOFT], [throws, { x: 0 }, SOFT], [throws + 100, { x: 0, sx: 1 }], ...range(8, (step): Key => [goes + ((step + 1) / 8) * ms, { x: far * ((step + 1) / 8) ** 1.500, y: -(step % 2 ? 0 : 1) * b.size * 0.500 + (own - 0.500) * height * 0.100 * ((step + 1) / 8), r: step % 2 ? 8 : -8 }])]);
     }
     // One of them comes back. Not with the stick; only to say how good it was.
-    const back = b.prop(svg('0 0 60 56', dogFace(30, 28, 24, dogCoat(3))), b.mid.x, b.mid.y, Math.min(width * 0.520, height * 0.360));
+    const back = b.prop(dogSide(3), b.mid.x, b.mid.y, Math.min(width * 0.720, height * 0.700), Math.min(width * 0.720, height * 0.700) * 0.6);
     back.style.zIndex = '9';
-    const [comes, wide] = [3500, b.view.width * 0.500 + width * 0.300];
-    track(back, [[comes, { x: wide, r: 0, o: 1 }, OUT], [comes + 450, { x: 0, r: -14 }, SOFT], ...range(6, (step): Key => [comes + 600 + step * 130, { y: step % 2 ? 0 : -b.size * 0.250, r: step % 2 ? 5 : -5 }, SOFT]), [comes + 1400, { r: 12, y: 0 }, IN], [comes + 1950, { x: wide }]]);
+    const [comes, wide] = [3500, b.view.width * 0.500 + width * 0.450];
+    track(back, [[comes, { x: wide, r: 0, sx: -1 }, OUT], [comes + 450, { x: 0, r: 6 }, SOFT], ...range(6, (step): Key => [comes + 600 + step * 130, { y: step % 2 ? 0 : -b.size * 0.250, r: step % 2 ? 5 : -5 }, SOFT]), [comes + 1390, { r: 0, y: 0, sx: -1 }], [comes + 1480, { sx: 1 }, IN], [comes + 1950, { x: wide }]]);
     b.say('whoosh', throws);
     b.say('scuttle', throws + 250, throws + 600, throws + 1000);
     b.voice('gallop', throws + 200, 1.300, 0.500);

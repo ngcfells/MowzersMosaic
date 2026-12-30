@@ -1,5 +1,5 @@
 /** Peanut Brittle Day: hot sugar sets over the board, and one tap cracks it; more sugar is pulled into a ribbon round the page. */
-import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, held, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { animate } from '../../ui/scenes';
 import { catCoat, catHold } from '../../ui/pets';
 import { SITTING, dressedCat } from '../../ui/season-kit';
@@ -34,7 +34,7 @@ const day: DayScene = {
     }
     const jug = Math.min(b.box.width * 0.46, 150);
     const pot = b.prop(svg('0 0 100 60', '<path d="M70 20 H112 V28 H70" fill="#33363b"/><path d="M8 12 H74 V44 C74 54 68 58 58 58 H22 C12 58 8 52 8 44 Z" fill="#b9c2c8" stroke="#3d464c" stroke-width="2.6"/><ellipse cx="41" cy="12" rx="33" ry="5" fill="#d98a2b" stroke="#3d464c" stroke-width="2.4"/>'), b.mid.x + jug * 0.5, Math.max(jug * 0.5, b.mid.y - jug), jug, jug * 0.6);
-    track(pot, [[0, { x: b.view.width * 0.7 }, OUT], [pour, { x: 0 }], [pour + 250, { r: -38 }], [pour + 1250, {}], [pour + 1450, { r: 0 }, IN], [pour + 1800, { x: b.view.width * 0.8 }]]);
+    held(b, pot, 1, [1.04, 0.4], -90, [[0, { x: b.view.width * 0.7 }, OUT], [pour, { x: 0 }], [pour + 250, { r: -38 }], [pour + 1250, {}], [pour + 1450, { r: 0 }, IN], [pour + 1800, { x: b.view.width * 0.8 }]]);
     const stream = b.prop('', b.mid.x + jug * 0.02, b.mid.y - jug * 0.42, 14, jug * 0.9, true);
     stream.style.cssText += ';border-radius:8px;transform-origin:50% 0;background:linear-gradient(90deg, #d98a2b, #ffcf6b);z-index:4';
     track(stream, [[pour + 230, { sy: 0 }], [pour + 380, { sy: 1 }], [pour + 1200, {}], [pour + 1350, { sx: 0 }]]);
@@ -44,7 +44,7 @@ const day: DayScene = {
     const size = Math.min(b.box.width * 0.4, 130);
     const hammer = b.prop(svg('0 0 100 60', '<path d="M30 26 H100 V36 H30 Z" fill="#8a5228" stroke="#4b2911" stroke-width="2.4"/><path d="M10 12 H32 V50 H10 Z" fill="#c4ccd2" stroke="#3d464c" stroke-width="2.6"/>'), b.mid.x + size * 0.36, b.mid.y - size * 0.24, size, size * 0.6);
     hammer.style.transformOrigin = '100% 50%';
-    track(hammer, [[2350, { x: b.view.width * 0.7, r: 30 }, OUT], [2750, { x: 0, r: 40 }], [2880, { r: 48 }, IN], [tap, { r: -8 }], [tap + 160, { r: 14 }], [tap + 500, {}, IN], [tap + 850, { x: b.view.width * 0.8 }]]);
+    held(b, hammer, 1, [0.95, 0.52], -90, [[2350, { x: b.view.width * 0.7, r: 30 }, OUT], [2750, { x: 0, r: 40 }], [2880, { r: 48 }, IN], [tap, { r: -8 }], [tap + 160, { r: 14 }], [tap + 500, {}, IN], [tap + 850, { x: b.view.width * 0.8 }]]);
     b.say('bubble', 500, 900, 1300);
     b.say('tok', tap);
     b.say('crackle', tap + 30);

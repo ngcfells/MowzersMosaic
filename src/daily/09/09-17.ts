@@ -1,5 +1,5 @@
 /** Apple Dumpling Day: a peeler goes round and round, and the board comes off as one long curl; apples jump into coats of dough, button them, and go into the warm for a sauna. */
-import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, cover, held, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 
 const L = '#4c2018';
 const day: DayScene = {
@@ -44,7 +44,7 @@ const day: DayScene = {
     peeler.style.transformOrigin = '29% 18%';
     const stops = 60;
     const keys = range(stops + 1, (one): Key => { const index = Math.min(path.length - 1, Math.round((one / stops) * path.length)); const { row, col } = path[index]!; return [peels + (one / stops) * (ends - peels), { x: (col + 0.500) * b.size + size * 0.210, y: (row + 0.500) * b.size + size * 0.320, r: -8 + (one % 2) * 10 }]; });
-    track(peeler, [[peels - 400, { x: -width * 0.300, y: -b.view.height * 0.400, o: 0 }], [peels - 399, { o: 1 }, OUT], ...keys, [ends + 400, { x: width + b.view.width * 0.500, y: height * 0.200, r: 60 }]]);
+    held(b, peeler, 0, [0.85, 0.88], -35, [[peels - 400, { x: -width * 0.300, y: -b.view.height * 0.400, o: 0 }], [peels - 399, { o: 1 }, OUT], ...keys, [ends + 400, { x: width + b.view.width * 0.500, y: height * 0.200, r: 60 }]]);
     b.say('swish', ...range(9, (one) => peels + one * 400));
     b.say('pop', reds + 200);
     b.say('chomp', 5300);

@@ -10,7 +10,7 @@ import type { SoundCue, VoiceCue } from '../audio/engine';
 import { clamp, lerp } from '../math';
 import type { CelebrationContext } from './celebrations';
 import { claimNearest } from './flight';
-import { catArm, catHold, catSitSvg, sitShoulder, type ArmLook, type FaceCoat, type SitPose } from './pets';
+import { catArm, catCoat, catHold, catSitSvg, sitShoulder, type ArmLook, type FaceCoat, type SitPose } from './pets';
 import { animate, fixedBox, knockTile, suckTile, tileCopy, whenSheetOpens, type SceneStage } from './scenes';
 import type { Size } from './sweep';
 import { FINALE_LEAD, FINALE_MS, jumpCats, playFinale, showOf } from './win-show';
@@ -461,6 +461,63 @@ export function spotBox(layer: HTMLElement, className: string, x: number, y: num
 
 /** An svg of its own, drawn over a box and as big as it. */
 export const svg = (viewBox: string, body: string): string => `<svg viewBox="${viewBox}" aria-hidden="true" focusable="false">${body}</svg>`;
+
+/** A cat's paw and arm that reaches up, 40 wide and `long`; the paw is at the top. Its far end must be off the page. */
+export const reach = (fur: string, line: string, long = 120): string =>
+  svg(`0 0 40 ${long}`, `<path d="M9 ${long} V24 C9 6 31 6 31 24 V${long} Z" fill="${fur}" stroke="${line}" stroke-width="2.4"/><path d="M15 10 V20 M20 8 V19 M25 10 V20" stroke="${line}" stroke-width="1.8" stroke-linecap="round"/>`);
+
+/** Where a thing in a paw is held, in parts of its box, and where the arm goes from there: 0 down, 90 left, 180 up, -90 right. */
+export interface Hold {
+  at: readonly [number, number];
+  turn: number;
+}
+/** A paw is on its way this long before its moment, takes this long to come, and this long to go. */
+const PAW_LEAD = 300;
+const PAW_IN = 380;
+const PAW_OUT = 420;
+
+/** How a box goes that a paw brings from off the page at `at`, holds in its place, and takes away again `ms` later. */
+export function pawWay(box: HTMLElement, view: Size, { at: [fx, fy], turn }: Hold, at: number, ms: number): void {
+  const [left, top, width, height] = [box.style.left, box.style.top, box.style.width, box.style.height].map((value) => Number.parseFloat(value)) as [number, number, number, number];
+  const angle = (turn * Math.PI) / 180;
+  const [ux, uy] = [-Math.sin(angle), Math.cos(angle)];
+  const [x, y] = [left + fx * width, top + fy * height];
+  // Along the arm to the nearest edge of the page, and all of the thing past it.
+  const out = (along: number, from: number, size: number) => (Math.abs(along) < 0.01 ? Infinity : (along > 0 ? size - from : from) / Math.abs(along));
+  const far = Math.max(0, Math.min(out(ux, x, view.width), out(uy, y, view.height))) + Math.hypot(width, height) * 1.5;
+  const away = `translate(${(ux * far).toFixed(1)}px, ${(uy * far).toFixed(1)}px)`;
+  const span = PAW_LEAD + ms + PAW_OUT;
+  animate(box, [
+    { transform: away, offset: 0, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' },
+    { transform: 'none', offset: PAW_IN / span },
+    { transform: 'none', offset: (PAW_LEAD + ms) / span, easing: 'ease-in' },
+    { transform: away, offset: 1 },
+  ], at - PAW_LEAD, span);
+}
+
+/**
+ * Something at a spot in the paw of a cat: nothing is held by nobody (owner, 2026-12-29). The arm brings it from off the
+ * page, and takes it away `ms` after `at`. Gives the thing without the arm, which turns about the paw.
+ */
+export function pawBox(layer: HTMLElement, view: Size, className: string, x: number, y: number, width: number, height: number, html: string, paint: number, hold: Hold, at: number, ms: number): HTMLElement {
+  const [fx, fy] = hold.at;
+  const box = fixedBox(`season-spot ${className}`, x, y, width, height);
+  const thing = document.createElement('div');
+  thing.className = 'season-fill';
+  thing.style.transformOrigin = `${(fx * 100).toFixed(1)}% ${(fy * 100).toFixed(1)}%`;
+  thing.innerHTML = html;
+  const wide = clamp(Math.max(width, height) * 0.32, 26, 60);
+  const long = Math.round(Math.hypot(view.width, view.height) * 1.3);
+  const { fur, line } = catCoat(paint);
+  const arm = document.createElement('div');
+  arm.className = 'season-arm';
+  arm.style.cssText = `left:${(fx * width - wide / 2).toFixed(1)}px;top:${(fy * height - wide * 0.42).toFixed(1)}px;width:${wide.toFixed(1)}px;height:${long}px;transform-origin:50% ${(wide * 0.42).toFixed(1)}px;rotate:${hold.turn}deg`;
+  arm.innerHTML = reach(fur, line, Math.round((long / wide) * 40));
+  box.append(thing, arm);
+  layer.append(box);
+  pawWay(box, view, hold, at, ms);
+  return thing;
+}
 
 /** Walks a cat seen from the side: its legs, and a little up and down. */
 export function trot(box: Element, from: number, ms: number, step = 360): void {

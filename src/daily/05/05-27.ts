@@ -1,5 +1,5 @@
 /** Sunscreen Day: a tube squeezes a white line along the rows and it is rubbed in till nothing shows; a cat's sun hat grows with the sun, until it shades the whole beach. */
-import { IN, OUT, SOFT, range, reach, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, held, range, reach, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catSitSvg } from '../../ui/pets';
 
 const day: DayScene = {
@@ -28,7 +28,7 @@ const day: DayScene = {
     tube.style.zIndex = '7';
     tube.style.transformOrigin = '50% 92%';
     const tip = (part: number): Key[1] => { const { x, y } = point(part); return { x: left + x, y: top + y - big * 0.420 }; };
-    track(tube, [[start - 500, { ...tip(0), y: -big, r: 0 }, OUT], ...range(bends * 6 + 1, (one): Key => [start + (one / (bends * 6)) * (end - start), { ...tip(one / (bends * 6)), r: Math.floor(one / 6) % 2 ? -20 : 20, sx: one % 2 ? 0.880 : 1 }]), [end + 100, {}, IN], [end + 600, { x: left + width / 2 + b.view.width, y: top }]]);
+    held(b, tube, 2, [0.5, 0.3], 180, [[start - 500, { ...tip(0), y: -big, r: 0 }, OUT], ...range(bends * 6 + 1, (one): Key => [start + (one / (bends * 6)) * (end - start), { ...tip(one / (bends * 6)), r: Math.floor(one / 6) % 2 ? -20 : 20, sx: one % 2 ? 0.880 : 1 }]), [end + 100, {}, IN], [end + 600, { x: left + width / 2 + b.view.width, y: top }]]);
     // Two paws, round and round, and where they have been there is nothing left to be seen.
     const [rubs, done] = [2700, 4900];
     const coats = [catCoat(0), catCoat(0)];

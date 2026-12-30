@@ -1,5 +1,5 @@
 /** Independence Day: ink runs under a quill, and the tiles sign themselves off with a flourish; a cracked old bell swings without a sound, and light rolls out of it over the hills. */
-import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, cover, held, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 
 const day: DayScene = {
   reload: [5600, (b) => {
@@ -43,7 +43,7 @@ const day: DayScene = {
     for (const line of range(lines, (one) => one)) { const y = step * (line + 1.200); const at = writes + line * eachLine; const end = line === lines - 1 ? 62 : 92; const from = line === 0 ? 16 : 8; strokes.push([at, { ...nib(from, y), r: 0 }], ...range(6, (one): Key => [at + eachLine * 0.880 * ((one + 1) / 6), { ...nib(from + (end - from) * ((one + 1) / 6), y - (one % 2 ? 0 : step * 0.250)), r: one % 2 ? 4 : -4 }])); }
     for (const [part, x, up] of [[0, 16, 0], [0.120, 24, 0.700], [0.300, 38, 0], [0.450, 52, 0.500], [0.620, 72, 0.200], [0.740, 86, 0.500], [0.840, 74, -0.300], [1, 20, -0.350]] as const) strokes.push([signs + 150 + part * 1000, { ...nib(x, sy - up * step), r: up * 10 }, SOFT]);
     strokes.push([rolls - 250, { r: 0 }, IN], [rolls + 300, { x: b.view.width + tall, y: top - tall, r: 40 }]);
-    track(quill, strokes);
+    held(b, quill, 6, [0.2, 0.72], -50, strokes);
     const roll = b.prop('<div style="position:absolute;inset:0;border-radius:99px;background:linear-gradient(#fff6dc, #ecd49c 45%, #b8904c);border:2px solid #6c4c1c;box-sizing:border-box"></div><div style="position:absolute;left:44%;width:12%;top:-6%;height:112%;background:#c43c44;border:2px solid #5c1420;box-sizing:border-box"></div>', b.mid.x, top + height, width * 1.060, Math.max(24, height * 0.065));
     roll.style.zIndex = '8';
     track(roll, [[rolls - 200, { y: b.view.height * 0.300, sy: 0.500 }, OUT], [rolls, { y: 0 }], [rolls + 620, { y: -height, sy: 1.200 }, IN], [5520, { y: -b.view.height - 60 }]]);

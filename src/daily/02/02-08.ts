@@ -1,5 +1,5 @@
 /** Opera Day: one high note is held until every tile has rung and burst like glass; a voice draws a ribbon in the air, and roses come down. */
-import { IN, OUT, SOFT, cover, headSvg, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, cover, headSvg, range, sitAt, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catSitSvg } from '../../ui/pets';
 import { animate } from '../../ui/scenes';
 
@@ -32,14 +32,12 @@ const day: DayScene = {
     }
     // The singer stands below the board; the note goes over it in rings.
     const size = Math.min(b.box.width * 0.44, 150);
-    const singer = b.prop(headSvg(5).replace('</svg>', '</svg>'), b.mid.x, b.box.bottom - size * 0.2, size, size * 0.87);
-    const mouth = document.createElement('div');
-    mouth.style.cssText = 'position:absolute;left:36%;top:58%;width:28%;height:34%;border-radius:45%;background:radial-gradient(circle at 50% 75%, #e8788a 0 34%, #5c1c24 36%);box-shadow:0 0 0 2px #2b1010';
-    singer.append(mouth);
-    track(singer, [[200, { y: size * 1.6, o: 0 }], [220, { o: 1 }, OUT], [700, { y: 0 }], [note, {}, OUT], [note + 200, { r: -8, sy: 1.06 }], ...range(14, (beat): Key => [note + 300 + beat * 220, { r: beat % 2 ? -9 : -6 }, SOFT]), [4200, { r: 0, sy: 1 }], [4500, {}, IN], [4900, { y: size * 1.8 }]]);
+    const singer = sitAt(b, 5, 'happy', b.mid.x, b.box.bottom - size * 0.35, size * 0.95, `${GOWN}<g class="mouth" style="transform-origin:25px 27px">${MOUTH(true)}</g>`);
+    const mouth = singer.querySelector('.mouth')!;
+    track(singer, [[200, { y: b.view.height * 0.6 }, OUT], [700, { y: 0 }], [note, {}, OUT], [note + 200, { r: -5, sy: 1.03 }], ...range(14, (beat): Key => [note + 300 + beat * 220, { r: beat % 2 ? -5 : -3 }, SOFT]), [4200, { r: 0, sy: 1 }], [4500, {}, IN], [4900, { y: b.view.height * 0.6 }]]);
     track(mouth, [[note - 60, { s: 0 }, OUT], [note + 120, { s: 1 }], ...range(20, (beat): Key => [note + 200 + beat * 140, { sy: beat % 2 ? 1.1 : 0.92 }]), [4150, {}], [4250, { s: 0 }]]);
     range(9, (index) => {
-      const ring = b.prop(svg('0 0 100 100', '<circle cx="50" cy="50" r="48" fill="none" stroke="#ffcf4a" stroke-width="1.4"/>'), from.x, from.y - size * 0.1, b.box.height * 2.2);
+      const ring = b.prop(svg('0 0 100 100', '<circle cx="50" cy="50" r="48" fill="none" stroke="#ffcf4a" stroke-width="1.4"/>'), from.x, from.y - size * 0.25, b.box.height * 2.2);
       const at = note + index * 340;
       track(ring, [[at, { s: 0.05, o: 0.9 }], [at + 1300, { s: 1, o: 0 }]]);
     });

@@ -1,5 +1,5 @@
 /** April Fools' Day: the board falls to bits, a broom sweeps it back up into place, and it was all painted on a sheet that drops; the cup goes to somebody else, and it is chocolate. */
-import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, held, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catSitSvg } from '../../ui/pets';
 
 const MOUSE = (mood: 'up' | 'wide') =>
@@ -39,7 +39,7 @@ const day: DayScene = {
     const broom = b.prop(svg('0 0 60 140', '<path d="M30 0 V92" stroke="#6b4014" stroke-width="7" stroke-linecap="round"/><path d="M30 2 V92" stroke="#d9a05c" stroke-width="3.4" stroke-linecap="round"/><path d="M20 88 H40 L54 138 H6 Z" fill="#f0c860" stroke="#7a5210" stroke-width="2.4" stroke-linejoin="round"/><path d="M18 134 L24 98 M30 136 V98 M42 134 L36 98" stroke="#b88a28" stroke-width="2"/><path d="M19 92 H41" stroke="#c03a4a" stroke-width="5"/>'), left, bottom - tall * 0.5, tall * 0.43, tall);
     broom.style.zIndex = '4';
     const strokes = 6;
-    track(broom, [[1750, { x: -width * 0.3 - tall, r: 12 }], ...range(strokes * 2, (one): Key => { const part = (one + 1) / (strokes * 2); return [1950 + part * 1550, { x: -b.size + part * (width + b.size), r: one % 2 ? 16 : -18 }, SOFT]; }), [3800, { x: b.view.width - left + tall, r: 20 }]]);
+    held(b, broom, 1, [0.5, 0.2], 160, [[1750, { x: -width * 0.3 - tall, r: 12 }], ...range(strokes * 2, (one): Key => { const part = (one + 1) / (strokes * 2); return [1950 + part * 1550, { x: -b.size + part * (width + b.size), r: one % 2 ? 16 : -18 }, SOFT]; }), [3800, { x: b.view.width - left + tall, r: 20 }]]);
     b.say('crackle', 520);
     b.say('clank', 1000, 1250);
     b.say('stomp', 1120);

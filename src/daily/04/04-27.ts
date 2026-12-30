@@ -28,7 +28,9 @@ const day: DayScene = {
       const [dx, dy] = [tip.x - tile.x, tip.y - tile.y];
       track(tile.el, [[at - 190, { r: 0 }], [at - 110, { r: 12 }, SOFT], [at - 20, { r: -8 }, IN], [at + 130, { x: dx * 0.7, y: dy * 0.8, r: 120, s: 0.6 }], [at + 230, { x: dx, y: dy, r: 260, s: 0.1 }], [at + 250, { o: 0 }]]);
     }
-    const head = b.prop(`<div class="way" style="width:100%;height:100%">${svg('0 0 120 80', HEAD('#6a5648', '#2c201a'))}</div>`, 0, 0, wide, tall);
+    // The box is that of its head; the rest of it comes after.
+    const unit = wide / 120 / 0.560;
+    const head = b.prop(`<div class="way" style="width:100%;height:100%">${TAPIR('#6a5648', '#2c201a', '').replace('<svg ', `<svg style="position:absolute;left:0;top:${(-8 * unit).toFixed(1)}px;width:${(150 * unit).toFixed(1)}px;height:${(100 * unit).toFixed(1)}px" `)}</div>`, 0, 0, wide, tall);
     head.style.zIndex = '4';
     const keys: Key[] = [[400, { x: b.view.width + wide, y: place(0, 0).y - nose.y }, OUT]];
     const turns: Keyframe[] = [];
@@ -42,7 +44,7 @@ const day: DayScene = {
       turns.push({ transform: `scaleX(${side})`, offset: index / bands }, { transform: `scaleX(${side})`, offset: (index + 0.97) / bands });
     }
     const lastSide = (bands - 1) % 2 ? 1 : -1;
-    keys.push([5350, { x: lastSide > 0 ? b.view.width + wide * 1.500 : -wide * 1.500, r: 0 }]);
+    keys.push([5350, { x: lastSide > 0 ? b.view.width + wide * 3 : -wide * 3, r: 0 }]);
     track(head, keys);
     head.querySelector('.way')!.animate([...turns, { transform: `scaleX(${(bands - 1) % 2 ? -1 : 1})` }], { delay: start, duration: end - start, fill: 'both' });
     const snout = head.querySelector<SVGGElement>('.nose')!;

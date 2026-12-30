@@ -1,5 +1,5 @@
 /** Coloring Day: crayons fill the squares, go over the edges, and there is nothing left but color; a drawing of a gray street is colored in by a kitten: a blue dog, a green sun, a pink rain. */
-import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, held, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 const L = '#3c3848';
@@ -39,7 +39,7 @@ const day: DayScene = {
       const all = lengths.reduce((sum, one) => sum + one, 0);
       let gone = 0;
       const moves = steps.map((point, one): Key => { gone += lengths[one]!; return [at + (gone / all) * ms, { x: (point.x / 200) * wide, y: (point.y / 98 - 0.500) * tall * 1.100, r: 26 }]; });
-      track(crayon, [[Math.max(0, at - 140), { x: 0, y: -b.view.height * 0.300, r: 26, o: 0 }], [at - 1, { o: 1 }], ...moves, [at + ms + 220, { x: wide * 0.300, y: b.view.height * 0.900, r: 90 }], [at + ms + 221, { o: 0 }]]);
+      held(b, crayon, 4, [0.5, 0.8], 0, [[Math.max(0, at - 260), { x: 0, y: b.view.height, r: 26 }, OUT], ...moves, [at + ms + 220, { x: wide * 0.300, y: b.view.height * 0.900, r: 90 }], [at + ms + 221, { o: 0 }]]);
       b.say('swish', at + 100, at + 420);
     }
     for (const tile of b.tiles) { const lane = Math.min(lanes - 1, Math.floor((tile.y - b.box.top) / tall)); const at = starts + lane * each + each + 280; track(tile.el, [[at, { o: 1 }], [at + 120, { o: 0 }]]); }

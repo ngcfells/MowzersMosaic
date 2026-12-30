@@ -10,13 +10,14 @@ const day: DayScene = {
     const { width, height } = b.box;
     const [comes, breath, roars] = [150, 1000, 1500];
     const x = b.mid.x;
-    const y = b.mid.y + height * 0.080;
-    const size = Math.min(width * 0.460, height * 0.420);
+    const y = b.mid.y - height * 0.020;
+    const size = Math.min(width * 0.460, height * 0.360);
     const maw = '<path d="M20 38 C19 31 41 31 40 38 C41 50 36 52 30 52 C24 52 19 50 20 38 Z" fill="#7c1c24" stroke="#4c2c10" stroke-width="1.600"/><path d="M24 48 C25 43 35 43 36 48 C34 51 26 51 24 48 Z" fill="#ff8c9c"/><path d="M22 35 L24 41 L26 35 Z M38 35 L36 41 L34 35 Z" fill="#fffdf0" stroke="#4c2c10" stroke-width="0.900"/><path d="M25.500 30 H34.500 L30 35 Z" fill="#8c4c3c" stroke="#4c2c10" stroke-width="1.200" stroke-linejoin="round"/>';
-    const face = (open: boolean) => svg('-14 -14 88 84', `${mane(30, '#a8582c', 18)}${mane(24, '#c8743c', 16)}${wildFace(LION)}${open ? maw : ''}`);
-    const shut = b.prop(face(false), x, y, size, size * 0.955);
-    const open = b.prop(face(true), x, y, size, size * 0.955);
-    for (const one of [shut, open]) one.style.zIndex = '7';
+    const body = `<path d="M44 104 C70 108 80 92 70 76" fill="none" stroke="${LION.line}" stroke-width="8" stroke-linecap="round"/><path d="M44 104 C70 108 80 92 70 76" fill="none" stroke="${LION.fur}" stroke-width="5" stroke-linecap="round"/><path d="M70 82 C60 74 64 62 72 58 C80 66 80 78 70 82 Z" fill="#a8582c" stroke="${LION.line}" stroke-width="2" stroke-linejoin="round"/><path d="M16 44 C6 62 0 84 2 102 C2 112 8 115 16 115 H44 C52 115 58 112 58 102 C60 84 54 62 44 44 Z" fill="${LION.fur}" stroke="${LION.line}" stroke-width="2"/><path d="M9 112 C1 100 8 86 18 90 M51 112 C59 100 52 86 42 90" fill="none" stroke="${LION.line}" stroke-width="1.800" stroke-linecap="round"/><path d="M19 72 V108 C19 117 30 117 30 108 V80 Z M41 72 V108 C41 117 30 117 30 108 V80 Z" fill="${LION.fur}" stroke="${LION.line}" stroke-width="2" stroke-linejoin="round"/><path d="M23 109 v5 M26.500 109 v5 M33.500 109 v5 M37 109 v5" stroke="${LION.line}" stroke-width="1.400" stroke-linecap="round"/>`;
+    const face = (open: boolean) => svg('-14 -14 100 132', `${body}${mane(30, '#a8582c', 18)}${mane(24, '#c8743c', 16)}${wildFace(LION)}${open ? maw : ''}`);
+    const shut = b.prop(face(false), x + size * 0.068, y + size * 0.273, size * 1.136, size * 1.5);
+    const open = b.prop(face(true), x + size * 0.068, y + size * 0.273, size * 1.136, size * 1.5);
+    for (const one of [shut, open]) { one.style.zIndex = '7'; one.style.transformOrigin = '44% 98%'; }
     const three = [0, 1050, 2100];
     track(shut, [[comes, { s: 0, r: -20 }, OUT], [comes + 400, { s: 1.080, r: 0 }, SOFT], [comes + 540, { s: 1 }], [breath, { s: 1 }, SOFT], [roars - 60, { s: 0.880 }], ...three.flatMap((at): Key[] => [[roars + at, { o: 1 }], [roars + at + 1, { o: 0 }], [roars + at + 780, { o: 0, s: 1 }], [roars + at + 781, { o: 1 }, SOFT], [roars + at + 1000, { s: 0.900 }]]), [4650, { s: 0.900 }, SOFT], [4900, { s: 1.050 }, IN], [5450, { s: 0.900, y: b.view.height * 0.800 }]]);
     track(open, [[roars, { o: 0 }], ...three.flatMap((at): Key[] => [[roars + at + 1, { o: 1, s: 0.950 }, OUT], [roars + at + 140, { s: 1.250 }], ...range(8, (one): Key => [roars + at + 200 + one * 65, { x: one % 2 ? 4 : -4 }]), [roars + at + 779, { x: 0, s: 1.050 }], [roars + at + 780, { o: 0 }], [roars + at + 1040, { o: 0 }]])]);

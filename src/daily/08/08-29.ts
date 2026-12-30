@@ -1,5 +1,5 @@
 /** According to Hoyle Day: the board is cut, bridged, shuffled and dealt out to four sides; a house of cards goes up, a breath is held, and the queen walks out of the front door. */
-import { IN, OUT, SOFT, cover, headSvg, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, cover, range, sitAt, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catFace, catSitSvg } from '../../ui/pets';
 import { SITTING } from '../../ui/season-kit';
 
@@ -46,7 +46,8 @@ const day: DayScene = {
       const size = Math.min(width * 0.340, 130);
       const x = sx ? b.mid.x + sx * (b.view.width * 0.500 - size * 0.280) : b.mid.x;
       const y = sy ? b.box.bottom - size * 0.250 : b.mid.y + height * 0.120 * sx!;
-      const head = b.prop(headSvg(paint, 'happy'), x, y, size, size * 0.867);
+      const head = sitAt(b, paint, 'happy', x, y, size);
+      head.style.transformOrigin = '50% 31%';
       head.style.zIndex = '8';
       const lean = sx ? -sx * 70 : 0;
       track(head, [[deals - 300 + index * 60, { x: sx! * size * 1.600, y: sy! * size * 1.600, r: lean, o: 1 }, OUT], [deals + index * 60, { x: 0, y: 0 }], ...range(4, (one): Key => [deals + 350 + index * 60 + one * 330, { r: lean + (one % 2 ? 6 : -6) }, SOFT]), [5050, {}, IN], [5500, { x: sx! * size * 1.800, y: sy! * size * 1.800 }]]);

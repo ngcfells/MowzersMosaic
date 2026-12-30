@@ -11,7 +11,7 @@ import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catHeadSvg } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
 import {
-  SITTING, WORDS_Y, crossingPlan, dressedCat, fall, openScene, passBox, playHits, roomUnder, spotBox, spotPlan, stand, svg,
+  SITTING, WORDS_Y, crossingPlan, dressedCat, fall, openScene, passBox, pawBox, pawWay, playHits, roomUnder, spotPlan, stand, svg,
   type Random, type ScenePlan,
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
@@ -65,15 +65,46 @@ const half = (color: string): string => `<path d="M2 4 L14 11 L14 19 L2 26 L7 15
 
 const crackerSvg = (color: string): string => svg('0 0 100 30', `<g class="cracker-half">${half(color)}</g><g class="cracker-half"><g transform="translate(100 0) scale(-1 1)">${half(color)}</g></g>`);
 
+/** One half of a cracker in its place in the whole one: the left (-1) or the right (1). */
+const crackerPart = (color: string, side: 1 | -1): string => svg('0 0 100 30', side === -1 ? half(color) : `<g transform="translate(100 0) scale(-1 1)">${half(color)}</g>`);
+
 /** How long a cracker is pulled before it goes off. */
 const BANG_AFTER = 620;
-/** It is pulled one way and the other, comes apart at `at`, and paper flies out. */
+/** One lies on the table: it rocks one way and the other, comes apart at `at`, and paper flies out. */
 function goOff(parent: HTMLElement, cracker: HTMLElement, x: number, y: number, width: number, at: number): void {
   animate(cracker.firstElementChild!, [{ transform: 'none' }, { transform: 'translateX(-5%) rotate(-5deg)' }, { transform: 'translateX(5%) rotate(5deg)' }, { transform: 'none' }], at - BANG_AFTER, BANG_AFTER / 2, 'ease-in-out', 2);
   for (const [side, part] of [...cracker.querySelectorAll('.cracker-half')].entries()) {
     const way = side ? 1 : -1;
     animate(part, [{ opacity: 1, transform: 'none' }, { opacity: 1, transform: `translate(${way * 30}px, -14px) rotate(${way * 24}deg)`, offset: 0.35 }, { opacity: 0, transform: `translate(${way * 42}px, 34px) rotate(${way * 70}deg)` }], at, 900, 'ease-out');
   }
+  paperOut(parent, x, y, width, at);
+}
+
+/** Two cats pull one, a paw at each end, until it goes off at `at`: each paw goes with its half. */
+function pullApart(layer: HTMLElement, view: Size, x: number, y: number, width: number, index: number, paint: number, at: number): void {
+  const tall = width * 0.3;
+  const color = PAPER[index % PAPER.length]!;
+  const from = at - BANG_AFTER;
+  const [left, right] = [{ at: [0.08, 0.5], turn: 90 }, { at: [0.92, 0.5], turn: -90 }] as const;
+  const first = pawBox(layer, view, 'boxing-cracker', x, y, width, tall, crackerPart(color, -1), paint, left, from, BANG_AFTER);
+  // The other half comes with the first, and goes with the paw that pulls at it.
+  const [comes, goes] = [fixedBox('season-spot', x, y, width, tall), fixedBox('season-spot', x, y, width, tall)];
+  for (const part of [comes, goes]) {
+    part.innerHTML = crackerPart(color, 1);
+    layer.append(part);
+  }
+  pawWay(comes, view, left, from, BANG_AFTER);
+  pawWay(goes, view, right, from, BANG_AFTER);
+  animate(comes, [{ opacity: 1 }, { opacity: 0 }], from + 200, 1);
+  animate(goes, [{ opacity: 0 }, { opacity: 1 }], from + 200, 1);
+  const second = pawBox(layer, view, 'boxing-cracker', x, y, width, tall, '', paint + 3, right, from, BANG_AFTER);
+  // It is pulled one way and the other.
+  for (const part of [first.parentElement!, goes, second.parentElement!]) animate(part, [{ translate: '0' }, { translate: '-6px' }, { translate: '6px' }, { translate: '0' }], from + 220, 200, 'ease-in-out', 2);
+  paperOut(layer, x, y, width, at);
+}
+
+/** The paper that flies out of a cracker. */
+function paperOut(parent: HTMLElement, x: number, y: number, width: number, at: number): void {
   for (let bit = 0; bit < 12; bit += 1) {
     const turn = (bit / 12) * Math.PI * 2;
     const far = width * (0.55 + (bit % 3) * 0.2);
@@ -109,8 +140,7 @@ export function playCrackers(layer: HTMLElement, plan: CrackersPlan, stage: Scen
   const taken = playHits(layer, stage, cells, plan.hits, plan.variant === 'crackers' ? 'toss' : 'knock');
   const width = clamp((stage.tiles[0]?.size ?? 30) * 4.2, 96, 210);
   for (const [index, { x, y, at }] of plan.spots.entries()) {
-    const box = spotBox(layer, 'boxing-cracker', x, y, width, width * 0.3, crackerSvg(PAPER[index % PAPER.length]!), at, 1900);
-    goOff(layer, box, x, y, width, at + BANG_AFTER);
+    pullApart(layer, stage.view, x, y, width, index, plan.paint + index, at + BANG_AFTER);
     // The crown that was in it.
     const crown = fixedBox('season-spot boxing-crown', x, y, width * 0.36, width * 0.22);
     crown.innerHTML = svg('10 -4 30 18', paperCrown(index + 2));

@@ -1,5 +1,5 @@
 /** Bathtub Party Day: the tub fills, someone else gets in, and with each guest more goes over the side; a bathtub sails out of the window with cats rowing with brushes, and it is a quiet sea. */
-import { IN, OUT, SOFT, cover, headSvg, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, cover, range, sitAt, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catArm, catCoat, catGrip, catHold, catSitSvg, dogCoat, dogFace, sitShoulder, type Spot } from '../../ui/pets';
 
 const L = '#2c3450';
@@ -38,13 +38,17 @@ const day: DayScene = {
       tile.el.style.zIndex = String(12 + (tile.row % 4));
     }
     const hs = tw * 0.270;
-    const people = [headSvg(0, 'happy'), svg('0 0 72 62', DUCK), headSvg(2, 'happy'), svg('0 0 60 56', dogFace(30, 28, 22, dogCoat(2)))];
-    const seats = [-0.300, 0.320, 0, 0.120];
-    for (const [one, face] of people.entries()) {
+    const dog = dogCoat(2);
+    const wet = `stroke="${dog.line}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
+    const DOG = svg('0 0 60 104', `<path d="M46 92 C58 92 60 80 54 72" fill="none" stroke="${dog.line}" stroke-width="7" stroke-linecap="round"/><path d="M46 92 C58 92 60 80 54 72" fill="none" stroke="${dog.fur}" stroke-width="4" stroke-linecap="round"/><path d="M18 40 C10 56 6 76 8 92 C9 101 51 101 52 92 C54 76 50 56 42 40 Z" fill="${dog.fur}" ${wet}/><path d="M20 66 V96 C20 102 30 102 30 96 V72 M40 66 V96 C40 102 30 102 30 96 V72" fill="${dog.fur}" ${wet}/>${dogFace(30, 28, 22, dog)}`);
+    const seats = [-0.240, 0.320, 0.090, 0.120];
+    for (const one of range(4, (index) => index)) {
       const at = guests + one * gap;
       const size = hs * [1, 0.800, 1, 1.350][one]!;
       const x = one === 3 ? b.mid.x + tw * 0.160 : b.mid.x + tw * seats[one]! - (one === 2 ? tw * 0.090 : 0);
-      const el = b.prop(face, x, rim - size * 0.240, size, size * 0.900);
+      // Whole, all of them: what is not seen of them is in the tub.
+      const y = rim - size * 0.240;
+      const el = one === 1 ? b.prop(svg('0 0 72 62', DUCK), x, y, size, size * 0.900) : one === 3 ? b.prop(DOG, x, y + size * 0.400, size, size * 1.733) : sitAt(b, one, 'happy', x, y, size);
       el.style.zIndex = one === 3 ? '17' : '18';
       const side = one % 2 ? 1 : -1;
       track(el, [[at - 61, { o: 0 }], [at - 60, { x: side * b.view.width * 0.450, y: -b.view.height * 0.250, r: side * -40, o: 1 }, 'linear'], [at + 140, { x: side * tw * 0.160, y: -b.view.height * 0.420, r: 0 }, IN], [at + 340, { x: 0, y: size * 0.500 }, OUT], [at + 520, { y: -size * 0.100 }, SOFT], [at + 680, { y: 0 }], ...range(Math.max(0, Math.floor((ends - at - 900) / 240)), (beat): Key => [at + 800 + beat * 240, { r: (beat + one) % 2 ? 5 : -5, y: beat % 2 ? 0 : -size * 0.040 }, SOFT]), ...leaves.map(([time, pose, ease]): Key => [time, { ...pose, r: 0 }, ease as never])]);

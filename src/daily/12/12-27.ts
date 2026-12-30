@@ -1,7 +1,7 @@
 /** Make Cut-Out Snowflakes Day: the board is folded twice and snipped; a paper flake unfolds until it is the window. */
 import { catSitSvg } from '../../ui/pets';
 import { SITTING } from '../../ui/season-kit';
-import { IN, SOFT, range, svg, track, type DayScene } from '../season-kit-daily';
+import { IN, SOFT, held, range, svg, track, type DayScene } from '../season-kit-daily';
 
 const SCISSORS = svg('0 0 120 70', '<g class="blade-a" style="transform-origin:62px 35px"><path d="M62 35 L118 20 L64 41 Z" fill="#dfe5ea" stroke="#4a545c" stroke-width="2" stroke-linejoin="round"/><path d="M62 35 L40 48" stroke="#c8372d" stroke-width="7" stroke-linecap="round"/><circle cx="24" cy="54" r="13" fill="none" stroke="#c8372d" stroke-width="7"/></g><g class="blade-b" style="transform-origin:62px 35px"><path d="M62 35 L118 50 L64 29 Z" fill="#f3f6f8" stroke="#4a545c" stroke-width="2" stroke-linejoin="round"/><path d="M62 35 L40 22" stroke="#d9483d" stroke-width="7" stroke-linecap="round"/><circle cx="24" cy="16" r="13" fill="none" stroke="#d9483d" stroke-width="7"/></g><circle cx="62" cy="35" r="3" fill="#4a545c"/>');
 
@@ -26,7 +26,7 @@ const day: DayScene = {
     }
     const size = Math.min(b.box.width * 0.42, 190);
     const blades = b.prop(SCISSORS, b.box.left - size * 0.2, b.mid.y - b.box.height * 0.08, size, size * 0.58);
-    track(blades, [[2050, { x: -size, r: -18, o: 0 }], [2350, { o: 1 }, SOFT], [3700, { x: b.box.width * 0.42, y: -b.box.height * 0.2 }], [4300, { x: b.box.width * 0.5, y: -b.box.height * 0.6, o: 0 }]]);
+    held(b, blades, 1, [0.2, 0.5], 90, [[2050, { x: -size, r: -18, o: 0 }], [2350, { o: 1 }, SOFT], [3700, { x: b.box.width * 0.42, y: -b.box.height * 0.2 }], [4250, { x: -b.view.width * 0.4, y: -b.box.height * 0.1 }]]);
     for (const [name, way] of [['.blade-a', 1], ['.blade-b', -1]] as const) {
       track(blades.querySelector(name)!, range(9, (index) => [2450 + index * 155, { r: index % 2 ? 0 : -way * 16 }] as const));
     }

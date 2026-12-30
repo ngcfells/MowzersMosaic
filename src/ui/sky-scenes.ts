@@ -557,7 +557,9 @@ export function flyPlane(layer: HTMLElement, plane: Plane): void {
     banner.className = 'sky-banner';
     banner.style.fontSize = `${(plane.width * 0.2).toFixed(1)}px`;
     banner.textContent = plane.banner;
-    element.append(banner);
+    const tow = document.createElement('div');
+    tow.className = 'sky-tow';
+    element.append(tow, banner);
   }
   layer.append(element);
   followPath(element, plane.path, plane.width, height);

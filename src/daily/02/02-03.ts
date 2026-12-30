@@ -1,5 +1,5 @@
 /** Setsubun: a sprig of holly sweeps the frost off every doorstep; a lantern goes through a dark house to the door where spring waits. */
-import { OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { OUT, SOFT, cover, held, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catHold } from '../../ui/pets';
 import { SITTING, dressedCat } from '../../ui/season-kit';
 
@@ -35,7 +35,7 @@ const day: DayScene = {
       b.say('gust', at);
     });
     keys.push([first + strokes * beat + 350, { x: b.view.width * 0.9, r: 120 }]);
-    track(sprig, keys);
+    held(b, sprig, 4, [0.5, 0.93], 0, keys);
     b.say('snow', 200);
     b.say('jingle', first + strokes * beat);
   }],

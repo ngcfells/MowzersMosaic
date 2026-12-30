@@ -1,5 +1,5 @@
 /** Fashion Day: tiles are pinned, cut out along dotted lines, and hung on a rail that rolls away; a runway of cats in ever stranger coats, and the last one wears just its own. */
-import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, cover, held, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catSitSvg } from '../../ui/pets';
 
 const day: DayScene = {
@@ -51,7 +51,7 @@ const day: DayScene = {
       const when = cuts + (gone / long) * (falls - cuts - 100);
       if (next) { let to = (Math.atan2(next.y - y, next.x - x) * 180) / Math.PI; while (to - turn > 180) to -= 360; while (to - turn < -180) to += 360; way.push([when, { x, y, r: index ? turn : to }]); way.push([when + 12, { r: to }]); turn = to; gone += Math.hypot(next.x - x, next.y - y); } else way.push([when, { x, y }], [when + 400, { x: b.view.width + blade, y: y - 60 }]);
     }
-    track(scissors, way);
+    held(b, scissors, 4, [0.1, 0.5], 0, way, { follow: 0 });
     const railY = b.mid.y - height * 0.400 * small - b.size * 0.500;
     const rack = b.prop(`<svg viewBox="0 0 200 200" preserveAspectRatio="none" aria-hidden="true"><path d="M14 190 V10 H186 V190 M2 190 H40 M160 190 H198" fill="none" stroke="#24283c" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><path d="M14 190 V10 H186 V190 M2 190 H40 M160 190 H198" fill="none" stroke="#b8c0cc" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`, b.mid.x, railY + height * 0.440, width * 0.960, height * 0.940, true);
     const hanger = b.prop(svg('0 0 100 50', '<path d="M50 22 C50 14 60 16 58 8 C56 0 44 2 45 9 M50 22 L8 42 H92 Z" fill="none" stroke="#4c3014" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M50 22 C50 14 60 16 58 8 C56 0 44 2 45 9 M50 22 L8 42 H92 Z" fill="none" stroke="#d8a060" stroke-width="3.600" stroke-linecap="round" stroke-linejoin="round"/>'), b.mid.x, railY + width * 0.060, width * 0.320, width * 0.160);

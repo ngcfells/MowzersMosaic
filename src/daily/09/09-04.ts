@@ -1,5 +1,5 @@
 /** Eat an Extra Dessert Day: a cloche goes over the tiles, is lifted, and they are pudding, with a spoon already in it; a trolley comes by again and again, and each time the cat's buttons go further. */
-import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, held, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 const L = '#4c2414';
@@ -25,7 +25,8 @@ const day: DayScene = {
     spoon.style.zIndex = '5';
     // It was in it before the lid was off. Nobody will say whose it is.
     const rest = { x: 0, y: -size * 0.020, r: 16 };
-    track(spoon, [[covers + 750, { ...rest, o: 0 }], [covers + 751, { o: 1 }], [eats - 150, { ...rest }, SOFT], ...range(bites, (bite): Key[] => { const at = eats + bite * each; const depth = (bite / bites) * tall; return [[at + 100, { x: -width * 0.140, y: depth - size * 0.060, r: 30 }, OUT], [at + 330, { x: width * 0.160, y: depth - size * 0.420, r: -10 }, SOFT], [at + 480, { x: width * 0.300, y: depth - size * 0.500, r: -30 }]]; }).flat(), [eats + bites * each + 100, {}, IN], [5400, { x: b.view.width * 0.600 + size, y: -height * 0.500, r: 60 }]]);
+    const eater = held(b, spoon, 5, [0.5, 0.08], 180, [[covers + 750, { ...rest, o: 0 }], [covers + 751, { o: 1 }], [eats - 150, { ...rest }, SOFT], ...range(bites, (bite): Key[] => { const at = eats + bite * each; const depth = (bite / bites) * tall; return [[at + 100, { x: -width * 0.140, y: depth - size * 0.060, r: 30 }, OUT], [at + 330, { x: width * 0.160, y: depth - size * 0.420, r: -10 }, SOFT], [at + 480, { x: width * 0.300, y: depth - size * 0.500, r: -30 }]]; }).flat(), [eats + bites * each + 100, {}, IN], [5400, { x: b.view.width * 0.600 + size, y: -height * 0.500, r: 60 }]]);
+    track(eater, [[lifts + 250, { y: b.view.height }, OUT], [eats - 150, { y: 0 }]]);
     const lid = b.prop(`<svg viewBox="0 0 200 200" preserveAspectRatio="none" aria-hidden="true"><path d="M88 16 C82 -2 118 -2 112 16 Z" fill="#e8b84c" stroke="${L}" stroke-width="3" vector-effect="non-scaling-stroke"/><path d="M8 184 V44 C8 24 20 16 40 16 H160 C180 16 192 24 192 44 V184 Z" fill="#c4d0e0" stroke="${L}" stroke-width="4" vector-effect="non-scaling-stroke"/><path d="M54 18 V182 M100 18 V182 M146 18 V182" stroke="#a4b4c8" stroke-width="3" vector-effect="non-scaling-stroke"/><path d="M24 168 V52 M70 168 V36" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M2 182 H198 V197 H2 Z" fill="#a4b4c8" stroke="${L}" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>`, b.mid.x, b.mid.y, wide, height * 1.030);
     lid.style.zIndex = '7';
     track(lid, [[covers, { y: -b.view.height * 0.500 - height * 0.600 }, IN], [covers + 700, { y: 0 }, OUT], [covers + 780, { y: -height * 0.020 }, IN], [covers + 860, { y: 0 }], [lifts, { y: 0, r: 0 }, IN], [lifts + 600, { y: -b.view.height * 0.500 - height * 0.600, r: -9 }]]);

@@ -1,5 +1,5 @@
 /** International Day of Veterinary Medicine: an X-ray slides over the board and all the tiles are little bones, which are dusted and put in order; in the waiting room a goldfish, a bull and a stick insect each go in sad and come out dancing. */
-import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, cover, held, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catFace } from '../../ui/pets';
 
 const L = '#243c4c';
@@ -51,7 +51,7 @@ const day: DayScene = {
     for (const [part, x] of [[head, 0.600], [tail, -0.600]] as const) { part.style.zIndex = '5'; track(part, [[orders + 800, { o: 0, s: 0.300, y: 0, x: 0 }], [orders + 801, { o: 1 }, OUT], [orders + 1050, { s: 1.100 }, SOFT], [orders + 1200, { s: 1 }], ...wag(x), ...swim]); }
     const duster = b.prop(svg('0 0 120 160', `<path d="M60 78 V156" stroke="${L}" stroke-width="13" stroke-linecap="round"/><path d="M60 78 V156" stroke="#e8747c" stroke-width="7" stroke-linecap="round"/><path d="M60 86 C30 92 10 74 18 58 C2 46 14 24 28 28 C30 6 54 2 60 12 C68 2 92 8 92 28 C108 24 118 46 102 58 C110 76 90 92 60 86 Z" fill="#fcdc7c" ${S}/><path d="M40 42 q8 8 4 20 M60 34 V66 M80 42 q-8 8 -4 20" fill="none" stroke="#d4a444" stroke-width="4" stroke-linecap="round"/>`), b.mid.x, b.mid.y, width * 0.460, width * 0.613);
     duster.style.zIndex = '8';
-    track(duster, [[dusts - 250, { o: 0, x: -b.view.width * 0.700, r: -20 }], [dusts - 249, { o: 1 }, OUT], ...range(7, (one): Key => [dusts - 50 + one * 95, { x: width * (-0.450 + one * 0.150), y: one % 2 ? -height * 0.170 : height * 0.170, r: one % 2 ? 24 : -24 }, SOFT]), [dusts + 900, { x: b.view.width * 0.800, r: 30 }]]);
+    held(b, duster, 0, [0.5, 0.85], 0, [[dusts - 250, { o: 0, x: -b.view.width * 0.700, r: -20 }], [dusts - 249, { o: 1 }, OUT], ...range(7, (one): Key => [dusts - 50 + one * 95, { x: width * (-0.450 + one * 0.150), y: one % 2 ? -height * 0.170 : height * 0.170, r: one % 2 ? 24 : -24 }, SOFT]), [dusts + 900, { x: b.view.width * 0.800, r: 30 }]]);
     b.say('hum', slides);
     b.say('swish', dusts, dusts + 200, dusts + 400);
     b.say('rattle', orders + 200, orders + 700);

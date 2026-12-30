@@ -1,5 +1,5 @@
 /** National Cat Herders Day: a cat with a whistle and a clipboard lines up the tiles, and each time it looks there are fewer; one herder, forty cats and one gate, and they all go in when it stops trying. */
-import { IN, OUT, SOFT, cover, headSvg, hills, range, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, cover, hills, range, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 const L = '#3c3040';
@@ -21,7 +21,7 @@ const day: DayScene = {
     const alive = (index: number) => Math.min(groups - 1, Math.floor((index / order.length) * groups));
     const slots = looks.map((_at, look) => { const left = order.filter((_one, index) => alive(index) >= look).length; const cols = Math.max(1, Math.min(b.cols, Math.ceil(Math.sqrt((left * width) / field.h)))); return { left, cols, rows: Math.ceil(left / cols) }; });
     for (const [index, { tile, own }] of order.entries()) {
-      const head = cover(tile, 'inset:-4%', headSvg(COATS[(tile.row * 3 + tile.col * 2) % 7]!, (index % 3 ? 'calm' : 'happy')).replace('<svg ', '<svg style="display:block;width:100%;height:100%" '));
+      const head = cover(tile, 'inset:-9%', catSitSvg(COATS[(tile.row * 3 + tile.col * 2) % 7]!, (index % 3 ? 'calm' : 'happy')).replace('<svg ', '<svg style="display:block;width:100%;height:100%" '));
       const at = turns + own * 450;
       track(head, [[at, { o: 0, s: 0.400 }], [at + 30, { o: 1 }, OUT], [at + 200, { s: 1.150 }, SOFT], [at + 310, { s: 1 }]]);
       for (const square of tile.el.querySelectorAll('.is-in-block')) square.animate([{ opacity: 1 }, { opacity: 0 }], { delay: at + 60, duration: 140, fill: 'forwards' });

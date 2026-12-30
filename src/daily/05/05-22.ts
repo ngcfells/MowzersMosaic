@@ -1,5 +1,5 @@
 /** Sherlock Holmes Day: a magnifying glass goes from clue to clue, and what it has looked into is solved and gone; footprints lead a detective cat round the page to itself, with the missing biscuit. */
-import { IN, OUT, SOFT, range, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, held, range, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 /** The cap with a peak before and one behind, 50 x 24. */
@@ -35,7 +35,7 @@ const day: DayScene = {
       b.say('tok', gone);
       b.say('jingle', gone + 60);
     }
-    track(lens, [...keys, [start + cells * each, {}, IN], [start + cells * each + 600, { x: b.mid.x - b.view.width, r: 30 }]]);
+    held(b, lens, 5, [0.5, 0.85], 0, [...keys, [start + cells * each, {}, IN], [start + cells * each + 600, { x: b.mid.x - b.view.width, r: 30 }]]);
     for (const tile of b.tiles) {
       const cell = Math.min(down! - 1, Math.floor((tile.y - top) / (height / down!))) * across! + Math.min(across! - 1, Math.floor((tile.x - left) / (width / across!)));
       const at = start + order.indexOf(cell) * each;

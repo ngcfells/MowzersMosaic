@@ -1,5 +1,5 @@
 /** Eat Your Vegetables Day: tiles are pushed round a plate, hidden under a potato, and fed to someone under the table; a carrot orchestra: a pumpkin drum, a leek flute, and soup for all after. */
-import { IN, OUT, SOFT, range, reach, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, held, range, reach, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat } from '../../ui/pets';
 
 const day: DayScene = {
@@ -33,7 +33,7 @@ const day: DayScene = {
     const fork = b.prop(svg('0 0 40 160', '<path d="M8 4 V30 C8 42 16 46 16 52 V150 C16 158 24 158 24 150 V52 C24 46 32 42 32 30 V4 M16 4 V28 M24 4 V28" fill="none" stroke="#5c6474" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 4 V30 C8 42 16 46 16 52 V150 C16 158 24 158 24 150 V52 C24 46 32 42 32 30 V4 M16 4 V28 M24 4 V28" fill="none" stroke="#e4e8f0" stroke-width="3.600" stroke-linecap="round" stroke-linejoin="round"/>'), b.mid.x, b.mid.y + size * 0.260, size * 0.120, size * 0.480);
     fork.style.zIndex = '7';
     const push = (turn: number) => ({ x: Math.cos(turn) * size * 0.170, y: Math.sin(turn) * size * 0.170 });
-    track(fork, [[700, { x: b.view.width * 0.700, y: size * 0.200, r: -20 }, OUT], [pushes - 80, { ...push(-1.900), r: -24 }, SOFT], ...range(6, (one): Key => [pushes + one * 210, { ...push(-1.900 + one * 1.050), r: one % 2 ? -10 : -26 }, SOFT]), [hides + 200, { x: potato.x - b.mid.x + size * 0.080, y: potato.y - b.mid.y }, SOFT], [hides + 700, { x: size * 0.200, y: size * 0.180 }, SOFT], [feeds + 200, { x: size * 0.300, y: size * 0.330 }, SOFT], [feeds + 1200, {}, IN], [leaves + 200, { x: b.view.width * 0.900, y: size * 0.200 }]]);
+    held(b, fork, 1, [0.5, 0.85], 0, [[700, { x: b.view.width * 0.700, y: size * 0.200, r: -20 }, OUT], [pushes - 80, { ...push(-1.900), r: -24 }, SOFT], ...range(6, (one): Key => [pushes + one * 210, { ...push(-1.900 + one * 1.050), r: one % 2 ? -10 : -26 }, SOFT]), [hides + 200, { x: potato.x - b.mid.x + size * 0.080, y: potato.y - b.mid.y }, SOFT], [hides + 700, { x: size * 0.200, y: size * 0.180 }, SOFT], [feeds + 200, { x: size * 0.300, y: size * 0.330 }, SOFT], [feeds + 1200, {}, IN], [leaves + 200, { x: b.view.width * 0.900, y: size * 0.200 }]]);
     // The potato looks as if it had nothing to do with it.
     const spud = b.prop(svg('0 0 100 80', '<path d="M10 46 C4 22 26 4 52 6 C82 8 100 28 92 52 C86 74 60 78 38 74 C20 72 12 62 10 46 Z" fill="#dcb06c" stroke="#6c4818" stroke-width="3" stroke-linejoin="round"/><path d="M24 26 C30 18 38 14 48 14" fill="none" stroke="#f4d8a4" stroke-width="5" stroke-linecap="round"/><path d="M20 54 l5 3 M78 28 l5 -3 M70 62 l6 0" stroke="#9c7434" stroke-width="3" stroke-linecap="round"/><path d="M34 38 q5 -5 10 0 M56 38 q5 -5 10 0" fill="none" stroke="#4c3008" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="52" r="4" fill="none" stroke="#4c3008" stroke-width="2.600"/>'), potato.x, potato.y, size * 0.420, size * 0.336);
     spud.style.zIndex = '6';

@@ -1,5 +1,5 @@
 /** Cookie Exchange Day: plates go round the table one way and round again, and at the end nobody has their own; a line of cats, each with one kind, and in the middle a tin that shuts only when all sit on it. */
-import { IN, OUT, SOFT, cover, headSvg, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, cover, range, sitAt, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 const L = '#4c2c24';
@@ -33,9 +33,10 @@ const day: DayScene = {
       plate.style.zIndex = '3';
       const at = spot(seat, 0);
       track(plate, [[400 + seat * 50, { o: 0, ...at, s: 0.300 }], [401 + seat * 50, { o: 1 }, OUT], [650 + seat * 50, { s: 1 }], ...beats.map((time): Key => [time, spot(seat, time), 'linear']), [leaves, spot(seat, leaves), IN], [leaves + 600, { x: spot(seat, leaves).x * 4, y: spot(seat, leaves).y * 4 }]]);
-      const face = b.prop(headSvg(seat, 'happy'), b.mid.x + at.x * 1.520, b.mid.y + at.y * 1.480, ps * 0.560, ps * 0.500);
-      face.style.zIndex = '2';
-      track(face, [[500 + seat * 50, { o: 0, s: 0.300 }], [501 + seat * 50, { o: 1 }, OUT], [750 + seat * 50, { s: 1 }], ...range(12, (one): Key => [round + one * 230, { r: (one + seat) % 2 ? 8 : -8 }, SOFT]), [leaves, { r: 0, o: 1, s: 1 }, IN], [leaves + 500, { s: 0, o: 1 }]]);
+      const face = sitAt(b, seat, 'happy', b.mid.x + at.x * 1.520, b.mid.y + at.y * 1.480, ps * 0.560);
+      // At the far side of the table they sit behind it.
+      face.style.zIndex = at.y < 0 ? '0' : '2';
+      track(face, [[500 + seat * 50, { o: 0, s: 0.300 }], [501 + seat * 50, { o: 1 }, OUT], [750 + seat * 50, { s: 1 }], ...range(12, (one): Key => [round + one * 230, { r: (one + seat) % 2 ? 4 : -4 }, SOFT]), [leaves, { r: 0, o: 1, s: 1 }, IN], [leaves + 500, { s: 0, o: 1 }]]);
     }
     for (const [index, tile] of b.tiles.entries()) {
       const own = b.random();

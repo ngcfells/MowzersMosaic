@@ -1,5 +1,5 @@
 /** Unicorn Day: a horn draws a shimmering door in the board, and the tiles trot through it; a muddy pony looks in a pool, sees a horn that it cannot find, and a ring of daisies hangs on nothing. */
-import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, held, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catSitSvg } from '../../ui/pets';
 
 const HORN = '<path d="M-5 0 L0 -40 L6 0 Z" fill="#fff3c8" stroke="#b08a3c" stroke-width="1.800" stroke-linejoin="round"/><path d="M-4 -7 L5 -11 M-3 -16 L4 -20 M-2 -25 L3 -28" stroke="#e0b04c" stroke-width="1.800" stroke-linecap="round"/>';
@@ -24,7 +24,7 @@ const day: DayScene = {
     inside.animate([{ opacity: 0 }, { opacity: 0.96 }], { delay: drawn - 100, duration: 350, fill: 'both' });
     door.animate([{ filter: 'hue-rotate(0deg) drop-shadow(0 0 8px #fff)' }, { filter: 'hue-rotate(360deg) drop-shadow(0 0 14px #fff)' }], { delay: drawn, duration: 3200, fill: 'both' });
     track(door, [[4650, { sx: 1 }, IN], [5150, { sx: 0.02 }], [5200, { o: 0 }]]);
-    // Only the horn is seen of whoever draws it.
+    // A door like this is drawn with a horn; the unicorn has lent it.
     const along = (part: number) => {
       // Up the left side, round the arch, down the right.
       const side = 0.36;
@@ -39,7 +39,7 @@ const day: DayScene = {
     const horn = b.prop(`<svg viewBox="-12 -40 24 44" aria-hidden="true">${HORN}</svg>`, b.mid.x, foot + long / 2, long * 0.55, long);
     horn.style.zIndex = '4';
     horn.style.filter = 'drop-shadow(0 0 6px #fff)';
-    track(horn, [[300, { ...along(0), y: height * 0.5, o: 0 }], [320, { o: 1 }, OUT], [draw, along(0)], ...range(16, (one): Key => [draw + ((one + 1) / 16) * (drawn - draw), { ...along((one + 1) / 16), r: Math.sin(one) * 6 }]), [drawn + 100, {}, IN], [drawn + 500, { y: height * 0.5, o: 0 }]]);
+    held(b, horn, 0, [0.5, 0.86], 0, [[250, { ...along(0), y: b.view.height }, OUT], [draw, along(0)], ...range(16, (one): Key => [draw + ((one + 1) / 16) * (drawn - draw), { ...along((one + 1) / 16), r: Math.sin(one) * 6 }]), [drawn + 100, {}, IN], [drawn + 550, { y: b.view.height }]], { thick: Math.max(26, long * 0.45) });
     const farthest = Math.hypot(width, height) / 2;
     for (const tile of b.tiles) {
       const goal = { x: b.mid.x - tile.x + (b.random() - 0.5) * wide * 0.3, y: foot - tall * 0.2 - tile.y };

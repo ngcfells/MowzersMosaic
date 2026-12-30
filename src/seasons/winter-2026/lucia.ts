@@ -11,7 +11,7 @@ import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES } from '../../ui/pets';
 import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
 import {
-  SITTING, crossingPlan, dressedCat, fall, openScene, passBox, playHits, riseUp, roomUnder, spotBox, spotPlan, stand, svg,
+  SITTING, crossingPlan, dressedCat, fall, openScene, passBox, pawBox, playHits, riseUp, roomUnder, spotPlan, stand, svg,
   type Random, type ScenePlan,
 } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
@@ -41,7 +41,7 @@ const STAR = 'M30 4 L37.5 21 L56 23 L42 35 L46.5 53 L30 43.5 L13.5 53 L18 35 L4 
 const WAND = svg('0 0 60 110', `<path d="M30 50 V108" stroke="#8a5a2c" stroke-width="4.6" stroke-linecap="round"/><path d="${STAR}" fill="#ffd75e" stroke="#8a5c10" stroke-width="2.4" stroke-linejoin="round"/><path d="M24 24 C26 20 28 16 30 13" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" fill="none"/>`);
 
 export function planLucia(stage: SceneStage, random: Random = Math.random, variant: LuciaVariant = 'procession'): LuciaPlan {
-  if (variant === 'star-wands') return spotPlan(stage, random, variant, { count: 15, per: 5, reach: 2.2, wait: 480 }, 'jingle');
+  if (variant === 'star-wands') return spotPlan(stage, random, variant, { count: 11, per: 7, reach: 2.6, wait: 480 }, 'jingle');
   return crossingPlan(stage, random, variant, { aspect: 96 / 210, widest: 0.8, ms: 3300, every: 1500 }, ({ enterAt, exitAt }) => [0.2, 0.55].map((share): SoundCue => ({ at: lerp(enterAt, exitAt, share), sound: 'candle' })), 0.44);
 }
 
@@ -54,9 +54,8 @@ export function playLucia(layer: HTMLElement, plan: LuciaPlan, stage: SceneStage
   const size = stage.tiles[0]?.size ?? 30;
   for (const [index, { x, y, at }] of plan.spots.entries()) {
     const tall = size * 3;
-    const side = index % 2 ? 1 : -1;
-    const wand = spotBox(layer, 'lucia-wand', x, y + tall * 0.24, tall * (60 / 110), tall, WAND, at, 1500);
-    wand.style.transformOrigin = '50% 90%';
+    const side = x > stage.view.width / 2 ? 1 : -1;
+    const wand = pawBox(layer, stage.view, 'lucia-wand', x, y + tall * 0.24, tall * (60 / 110), tall, WAND, plan.paint + index, { at: [0.5, 0.88], turn: side * -40 }, at, 1200);
     animate(wand, [{ rotate: `${side * 34}deg` }, { rotate: `${-side * 10}deg`, offset: 0.34 }, { rotate: '0deg', offset: 0.5 }, { rotate: `${side * 26}deg` }], at, 1500, 'ease-in-out');
     for (let spark = 0; spark < 7; spark += 1) {
       const turn = (spark / 7) * Math.PI * 2;

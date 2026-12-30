@@ -1,5 +1,5 @@
 /** Chefs Day: a knife flies over the board: slices, sticks, cubes, dust, and into the pan; a plate is dressed with tweezers for an hour, a cat in a tall hat nods, and it is one pea. */
-import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, held, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 const L = '#2c3034';
@@ -37,17 +37,17 @@ const day: DayScene = {
     level.style.zIndex = '6';
     const chops = Math.min(b.rows, 12);
     const kh = kw * 0.191;
-    track(level, [[80, { x: b.view.width * 0.700 + kw * 0.500, y: -kh * 0.500 }, OUT], [slices - 60, { x: 0, y: -kh * 0.900 }], ...range(chops, (one): Key[] => { const time = slices + (one / chops) * 900; const y = ((one + 1) / chops) * height - kh * 0.400; return [[time, { y: y - kh * 0.450 }, IN], [time + 34, { y }]]; }).flat(), [slices + 960, {}, IN], [slices + 1160, { x: b.view.width * 0.700 + kw * 0.500 }]]);
+    held(b, level, 2, [0.85, 0.4], -90, [[80, { x: b.view.width * 0.700 + kw * 0.500, y: -kh * 0.500 }, OUT], [slices - 60, { x: 0, y: -kh * 0.900 }], ...range(chops, (one): Key[] => { const time = slices + (one / chops) * 900; const y = ((one + 1) / chops) * height - kh * 0.400; return [[time, { y: y - kh * 0.450 }, IN], [time + 34, { y }]]; }).flat(), [slices + 960, {}, IN], [slices + 1160, { x: b.view.width * 0.700 + kw * 0.500 }]]);
     const upW = Math.max(height * 1.150, 260);
     const upright = b.prop(`<div style="position:absolute;left:50%;top:50%;width:${upW.toFixed(0)}px;height:${(upW * 0.191).toFixed(0)}px;transform:translate(-50%,-50%) rotate(90deg)">${svg('0 0 262 50', KNIFE).replace('<svg ', '<svg style="display:block;width:100%;height:100%" ')}</div>`, left, b.mid.y + upW * 0.140, upW * 0.191, upW);
     upright.style.zIndex = '6';
     const cuts = Math.min(b.cols, 12);
     const uw = upW * 0.191;
-    track(upright, [[slices + 850, { y: b.view.height * 0.700 + upW * 0.500 }, OUT], [sticks - 40, { y: 0, x: 0 }], ...range(cuts, (one): Key[] => { const time = sticks + (one / cuts) * 900; const x = ((one + 1) / cuts) * width + uw * 0.300; return [[time, { x: x + uw * 0.350 }, IN], [time + 34, { x }]]; }).flat(), [sticks + 960, {}, IN], [sticks + 1160, { y: b.view.height * 0.700 + upW * 0.500 }]]);
+    held(b, upright, 2, [0.6, 0.85], 0, [[slices + 850, { y: b.view.height * 0.700 + upW * 0.500 }, OUT], [sticks - 40, { y: 0, x: 0 }], ...range(cuts, (one): Key[] => { const time = sticks + (one / cuts) * 900; const x = ((one + 1) / cuts) * width + uw * 0.300; return [[time, { x: x + uw * 0.350 }, IN], [time + 34, { x }]]; }).flat(), [sticks + 960, {}, IN], [sticks + 1160, { y: b.view.height * 0.700 + upW * 0.500 }]]);
     // The rest is hardly visible: something blinks to and fro, and there is a sound like rain.
     const blur = b.prop(svg('0 0 262 50', KNIFE), b.mid.x, b.mid.y, kw * 0.800, kw * 0.153);
     blur.style.zIndex = '6';
-    track(blur, [[dust - 60, { o: 0 }], [dust - 59, { o: 1 }], ...range(14, (one): Key => [dust - 40 + one * 38, { x: Math.sin(one * 2.100) * width * 0.250, y: Math.cos(one * 1.700) * height * 0.400, r: (one * 67) % 180 }]), [dust + 520, { r: 200 }], [sweeps, { x: 0, y: -height * 0.500 - kh, r: 180, sx: 1.200 }], ...range(4, (one): Key => [sweeps + 150 + one * 180, { y: -height * 0.500 + (one + 1) * 0.230 * height, r: one % 2 ? 176 : 184 }]), [ends - 150, {}, IN], [ends + 100, { x: -b.view.width * 0.700 - kw * 0.500 }]]);
+    held(b, blur, 2, [0.85, 0.4], 0, [[dust - 300, { y: b.view.height }, OUT], ...range(14, (one): Key => [dust - 40 + one * 38, { x: Math.sin(one * 2.100) * width * 0.250, y: Math.cos(one * 1.700) * height * 0.400, r: (one * 67) % 180 }]), [dust + 520, { r: 200 }], [sweeps, { x: 0, y: -height * 0.500 - kh, r: 180, sx: 1.200 }], ...range(4, (one): Key => [sweeps + 150 + one * 180, { y: -height * 0.500 + (one + 1) * 0.230 * height, r: one % 2 ? 176 : 184 }]), [ends - 150, {}, IN], [ends + 100, { x: -b.view.width * 0.700 - kw * 0.500 }]], { follow: 0 });
     const pan = b.prop(svg('0 0 200 70', `<path d="M136 20 L196 6 L199 17 L138 34 Z" fill="#3c3034" ${S}/><path d="M6 14 H140 L130 52 C128 62 18 62 16 52 Z" fill="#4c5460" ${S}/><path d="M4 10 H142 V20 H4 Z" fill="#6c7484" ${S}/><path d="M26 30 L30 48" stroke="#8c94a4" stroke-width="5" stroke-linecap="round"/>`), b.mid.x + panW * 0.130, panY + panW * 0.100, panW, panW * 0.350);
     pan.style.zIndex = '5';
     track(pan, [[sweeps - 450, { y: b.view.height * 0.400 }, OUT], [sweeps - 80, { y: 0 }], ...range(6, (one): Key => [sweeps + 450 + one * 120, { y: one % 2 ? 0 : panW * 0.020 }]), [ends + 100, { y: 0, r: 0 }, SOFT], [ends + 280, { y: -panW * 0.120, r: -9 }, SOFT], [ends + 460, { y: 0, r: 4 }, IN], [5520, { y: b.view.height * 0.500 }]]);

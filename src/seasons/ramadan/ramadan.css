@@ -208,6 +208,12 @@
 
 .pole-caller {
   z-index: 7;
+  transform-origin: 50% 100%;
+}
+
+.pole-paw {
+  position: absolute;
+  inset: 0;
 }
 
 .long-pole,

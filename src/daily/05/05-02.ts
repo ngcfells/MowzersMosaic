@@ -1,5 +1,5 @@
 /** Play Your Ukulele Day: the grid lines are strings, plucked one at a time, and the tiles bounce off as notes; a cat on a small island strums, and palm trees, moon and crabs sway to its beat. */
-import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, cover, held, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catArm, catCoat, catSitSvg, sitShoulder } from '../../ui/pets';
 
 const INKS = ['#c0486c', '#2f7fae', '#d9902c', '#4c9a5b'];
@@ -21,11 +21,12 @@ const day: DayScene = {
       string.style.zIndex = '4';
       string.style.transformOrigin = '50% 50%';
       track(string, [[300 + index * 90, { sx: 0, o: 0 }], [600 + index * 90, { o: 1 }], [at - 220, { sx: 0 }, OUT], [at, { sx: 1.500 }], ...range(12, (one): Key => [at + 45 + one * 45, { sx: (one % 2 ? 1 : -1) * 1.300 * (1 - one / 13) }]), [at + 640, { sx: 0 }], [4500, {}], [4800, { o: 0 }]]);
-      const pick = b.prop('<svg viewBox="0 0 30 34" aria-hidden="true"><path d="M15 32 C4 20 1 10 3 5 C6 0 24 0 27 5 C29 10 26 20 15 32 Z" fill="#e8a050" stroke="#5c2c0c" stroke-width="2.400"/><path d="M9 8 C13 6 17 6 21 8" fill="none" stroke="#fff" stroke-width="2" opacity="0.700"/></svg>', x, b.mid.y, Math.min(lane * 0.5, 44));
-      pick.style.zIndex = '5';
-      track(pick, [[at - 330, { x: -lane * 0.4, y: -height * 0.05, o: 0 }], [at - 260, { o: 1 }, IN], [at, { x: lane * 0.32, y: 0, r: 20 }, OUT], [at + 200, { x: lane * 0.6, y: height * 0.05, o: 0 }]]);
       b.say('pluck', at);
     }
+    // One paw with one pick, from string to string.
+    const pick = b.prop('<svg viewBox="0 0 30 34" aria-hidden="true"><path d="M15 32 C4 20 1 10 3 5 C6 0 24 0 27 5 C29 10 26 20 15 32 Z" fill="#e8a050" stroke="#5c2c0c" stroke-width="2.400"/><path d="M9 8 C13 6 17 6 21 8" fill="none" stroke="#fff" stroke-width="2" opacity="0.700"/></svg>', left, b.mid.y, Math.min(lane * 0.5, 44));
+    pick.style.zIndex = '5';
+    held(b, pick, 1, [0.5, 0.35], -25, [[pluck[0]! - 700, { y: b.view.height }, OUT], ...pluck.slice(0, strings).flatMap((at, index): Key[] => { const x = (index + 0.5) * lane; return [[at - 220, { x: x - lane * 0.35, y: -height * 0.05, r: 0 }, IN], [at, { x: x + lane * 0.32, y: 0, r: 20 }, OUT], [at + 200, { x: x + lane * 0.42, y: height * 0.05 }, SOFT]]; }), [4000, {}, IN], [4500, { y: b.view.height }]]);
     b.say('pluck', 3700, 3850, 4000);
     for (const [index, tile] of b.tiles.entries()) {
       const string = Math.min(strings - 1, Math.floor((tile.x - left) / lane));

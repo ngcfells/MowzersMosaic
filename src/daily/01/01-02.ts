@@ -1,5 +1,5 @@
 /** Happy Mew Year for Cats Day: a list of resolutions is shredded with the board; all the clocks strike mealtime. */
-import { IN, OUT, SOFT, headSvg, range, svg, track, type DayScene } from '../season-kit-daily';
+import { IN, OUT, SOFT, headSvg, range, sitAt, svg, track, type DayScene } from '../season-kit-daily';
 
 const CLAW = svg('0 0 100 160', '<g fill="none" stroke="#2b1a10" stroke-linecap="round">' + range(4, (index) => `<path d="M${22 + index * 19} 4 C${18 + index * 19} 50 ${26 + index * 19} 100 ${16 + index * 19} 156" stroke-width="3.4"/>`).join('') + '</g>');
 const clock = (color: string): string => svg('0 0 60 90', `<path d="M10 40 C10 6 50 6 50 40 V66 H10 Z" fill="${color}" stroke="#4b2911" stroke-width="2.4"/><circle cx="30" cy="34" r="17" fill="#fff8e2" stroke="#4b2911" stroke-width="2"/><path class="big" style="transform-origin:30px 34px" d="M30 36 V21" stroke="#2b1a10" stroke-width="2.6" stroke-linecap="round"/><path d="M30 34 L38 40" stroke="#c8372d" stroke-width="3" stroke-linecap="round"/><g class="bob" style="transform-origin:30px 60px"><path d="M30 60 V80" stroke="#4b2911" stroke-width="2"/><circle cx="30" cy="82" r="6" fill="#f4c542" stroke="#8a6412" stroke-width="1.6"/></g>`);
@@ -23,8 +23,8 @@ const day: DayScene = {
       }
     });
     const cat = Math.min(b.box.width * 0.5, 170);
-    const head = b.prop(headSvg(0, 'calm'), b.mid.x, b.box.bottom - cat * 0.3, cat, cat * 0.87);
-    track(head, [[read - 500, { y: cat, o: 0 }], [read - 440, { o: 1 }, OUT], [read, { y: 0 }], [read + 350, { r: -7 }], [read + 700, { r: 7 }], [read + 1050, { r: -7 }], [tear - 100, { r: 0 }], [tear + 700, { y: 0 }, SOFT], [tear + 1500, { y: cat * 1.4, o: 0 }]]);
+    const head = sitAt(b, 0, 'calm', b.mid.x, b.box.bottom - cat * 0.35, cat * 0.85);
+    track(head, [[read - 500, { y: b.view.height * 0.6 }, OUT], [read, { y: 0 }], [read + 350, { r: -7 }], [read + 700, { r: 7 }], [read + 1050, { r: -7 }], [tear - 100, { r: 0 }], [tear + 700, { y: 0 }, SOFT], [tear + 1500, { y: b.view.height * 0.6 }]]);
     const claws = b.prop(CLAW, b.mid.x, b.mid.y, b.box.width * 0.9, b.box.height);
     claws.style.transformOrigin = '50% 0';
     track(claws, [[tear, { sy: 0, o: 1 }, OUT], [tear + 260, { sy: 1 }], [tear + 420, { o: 0 }]]);

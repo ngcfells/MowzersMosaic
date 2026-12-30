@@ -45,6 +45,12 @@ const day: DayScene = {
       const id = `d0926-r${side + 1}`;
       const worker = b.prop(svg('0 0 80 90', `<defs>${CHECKS(id, side < 0 ? '#d8443c' : '#3c7c5c', L)}</defs><path d="M16 88 C12 62 24 50 40 50 C56 50 68 62 64 88 Z" fill="url(#${id})" stroke="${L}" stroke-width="2.600"/>${catFace(40, 32, 20, coat, 'calm')}<g transform="translate(40 19) scale(1.500)">${TOQUE(side < 0 ? '#d8443c' : '#3c7c5c', 0, 0)}</g><path d="M${40 - side * 16} 62 L${40 - side * 38} 66" stroke="${L}" stroke-width="17" stroke-linecap="round"/><path d="M${40 - side * 16} 62 L${40 - side * 34} 65.500" stroke="${side < 0 ? '#d8443c' : '#3c7c5c'}" stroke-width="12" stroke-linecap="round"/><circle cx="${40 - side * 38}" cy="66" r="7.500" fill="${coat.fur}" stroke="${coat.line}" stroke-width="2.600"/>`).replace('<svg ', '<svg overflow="visible" '), b.mid.x + side * (sw / 2 - size * 0.030), row(0) - size * 0.200, size, size * 1.125);
       worker.style.zIndex = '8';
+      // Each stands on a platform of its own, that comes down with the work.
+      const deep = b.view.height;
+      const post = (80 * deep) / size;
+      const stand = b.prop(svg(`0 0 80 ${post.toFixed(0)}`, `<path d="${range(Math.ceil(post / 60), (one) => `M12 ${8 + one * 60} L68 ${68 + one * 60} M68 ${8 + one * 60} L12 ${68 + one * 60}`).join(' ')}" fill="none" stroke="#7a4c1c" stroke-width="4"/><path d="M8 6 V${post.toFixed(0)} M72 6 V${post.toFixed(0)}" stroke="${L}" stroke-width="9"/><path d="M8 6 V${post.toFixed(0)} M72 6 V${post.toFixed(0)}" stroke="#c89050" stroke-width="5"/><path d="M-4 0 H84 V9 H-4 Z" fill="#dca868" stroke="${L}" stroke-width="2.600" stroke-linejoin="round"/>`), b.mid.x + side * (sw / 2 - size * 0.030), row(0) - size * 0.200 + size * 1.125 * (88 / 90 - 0.5) + deep / 2, size, deep);
+      stand.style.zIndex = '7';
+      track(stand, moves.map(([time, { y, o }, ease]): Key => [time, { ...(y === undefined ? {} : { y }), ...(o === undefined ? {} : { o }) }, ease as never]));
       worker.style.transformOrigin = '50% 90%';
       track(worker, moves.map(([time, pose, ease]): Key => [time, { ...pose, ...(pose.x === undefined ? {} : { r: (pose.x / swing) * 6 }) }, ease as never]));
     }

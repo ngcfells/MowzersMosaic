@@ -1,5 +1,5 @@
 /** Homemade Soup Day: the board is chopped, scooped up and stirred into a pot of its own size; the letters in a bowl spell what the day is. */
-import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, cover, held, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 
 const KNIFE = svg('0 0 200 60', '<path d="M4 8 H128 V44 C80 54 26 44 4 8 Z" fill="#dfe7ec" stroke="#4b555c" stroke-width="3" stroke-linejoin="round"/><path d="M14 14 H122" stroke="#ffffff" stroke-width="4"/><path d="M128 8 H192 C200 8 200 26 190 26 H128 Z" fill="#6b4522" stroke="#33200e" stroke-width="3"/><circle cx="146" cy="17" r="3" fill="#dfe7ec"/><circle cx="172" cy="17" r="3" fill="#dfe7ec"/>');
 const VEG = ['#e8853a', '#7db04a', '#e2c45c', '#c8453d', '#f1e6c8'];
@@ -35,7 +35,7 @@ const day: DayScene = {
     const knife = b.prop(KNIFE, left, b.mid.y, wide * 0.8, wide * 0.24);
     knife.style.rotate = '-90deg';
     // Lying on its side, it goes along the board: its own x is up and down here.
-    track(knife, [[300, { x: b.view.height * 0.8, y: 0 }, OUT], ...range(cuts, (index): Key[] => [[cut(index) - 110, { x: height * 0.16, y: ((index + 1) / (cuts + 1)) * width }, IN], [cut(index), { x: -height * 0.05 }, OUT]]).flat(), [cut(cuts - 1) + 400, { x: b.view.height, y: width }]]);
+    held(b, knife, 0, [0.86, 0.28], -90, [[300, { x: b.view.height * 0.8, y: 0 }, OUT], ...range(cuts, (index): Key[] => [[cut(index) - 110, { x: height * 0.16, y: ((index + 1) / (cuts + 1)) * width }, IN], [cut(index), { x: -height * 0.05 }, OUT]]).flat(), [cut(cuts - 1) + 400, { x: b.view.height, y: width }]]);
     const spoon = b.prop(svg('0 0 40 200', '<path d="M20 60 V200" stroke="#7a4f2c" stroke-width="16" stroke-linecap="round"/><path d="M20 60 V200" stroke="#c08a55" stroke-width="10" stroke-linecap="round"/>'), b.mid.x, potTop - height * 0.2, width * 0.14, width * 0.7, true);
     spoon.style.rotate = '180deg';
     track(spoon, [[scoop + 1150, { y: b.view.height * 0.8, x: 0 }, OUT], [scoop + 1450, { y: 0 }], ...range(6, (turn): Key => [scoop + 1550 + turn * 130, { x: (turn % 2 ? 1 : -1) * width * 0.26, r: (turn % 2 ? 1 : -1) * 10 }, SOFT]), [scoop + 2350, { x: 0, y: b.view.height * 0.9 }]]);

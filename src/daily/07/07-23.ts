@@ -1,5 +1,5 @@
 /** Gorgeous Grandma Day: knitting needles take up the tiles, stitch by stitch, and turn them out as a shawl; a grandmother takes off her glasses, puts on her skates, and the whole park stops. */
-import { IN, OUT, SOFT, cover, hills, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, cover, held, hills, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 type Spot = readonly [number, number];
@@ -29,7 +29,7 @@ const day: DayScene = {
       const beats = Math.min(44, b.rows * 3);
       const keys: Key[] = [[starts - 300, { x: side > 0 ? b.view.width + long : left, y: top - height * 0.300, r: side > 0 ? -35 : -145 }, OUT]];
       for (const one of range(beats + 1, (index) => index)) { const rows = (one / beats) * b.rows; const row = Math.min(b.rows - 1, Math.floor(rows)); const part = Math.min(1, rows - row); const x = left + (row % 2 ? 1 - part : part) * width; keys.push([starts + (one / beats) * (done - starts), { x: x + long / 2 + (one % 2 ? side * b.size * 0.200 : 0), y: top + (row + 0.300) * (height / b.rows), r: (side > 0 ? -35 : -145) + (one % 2 ? side * 14 : 0) }]); }
-      track(needle, [...keys, [done + 60, {}, IN], [done + 500, { x: side > 0 ? b.view.width + long : -long, y: -long }]]);
+      held(b, needle, 1, [0.94, 0.5], side > 0 ? -90 : 140, [...keys, [done + 60, {}, IN], [done + 500, { x: side > 0 ? b.view.width + long : -long, y: -long }]]);
     }
     // The thread comes from a ball, and the ball has company.
     const size = Math.max(34, Math.min(width * 0.200, 72));

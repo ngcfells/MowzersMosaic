@@ -1,5 +1,5 @@
 /** Cotton Candy Day: a paper stick goes round and the tiles are spun to threads and wound into a cloud; a pink cloud is picked out of the sky for a kitten, and it rains sugar where it was. */
-import { IN, OUT, SOFT, cover, hills, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, cover, held, hills, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 const L = '#5c3454';
@@ -22,7 +22,7 @@ const day: DayScene = {
     stick.style.zIndex = '7';
     stick.style.transformOrigin = '50% 5%';
     const up: Key[] = [[lifts, { x: 0, y: 0, r: 0 }, SOFT], [lifts + 200, { y: cs * 0.080, r: -6 }, IN], [lifts + 800, { y: -b.view.height * 1.100, r: 8 }]];
-    track(stick, [[spins - 400, { o: 1, x: 0, y: -b.view.height }, OUT], ...course.map(([time, pose, ease]): Key => [time, { x: pose.x!, y: pose.y!, r: pose.r! }, ease as never]), ...up]);
+    held(b, stick, 4, [0.5, 0.8], 0, [[spins - 400, { o: 1, x: 0, y: -b.view.height }, OUT], ...course.map(([time, pose, ease]): Key => [time, { x: pose.x!, y: pose.y!, r: pose.r! }, ease as never]), ...up]);
     const cloud = b.prop(svg('0 0 126 100', FLUFF), b.mid.x, b.mid.y, cs, cs * 0.794);
     cloud.style.zIndex = '8';
     track(cloud, [[spins - 1, { o: 0 }], ...course.map(([time, pose, ease], one): Key => [time, one ? pose : { ...pose, o: 1 }, ease as never]), ...up]);

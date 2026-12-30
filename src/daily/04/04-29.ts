@@ -1,5 +1,5 @@
 /** Zipper Day: a zipper runs down the board and opens it, and the two halves hang loose and drop; a cat zips up the night like a tent and lets a line of morning in at the bottom. */
-import { IN, OUT, SOFT, curledCat, range, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, curledCat, held, range, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catSitSvg } from '../../ui/pets';
 
 const PULL = '<path d="M8 2 H32 L36 26 L28 34 H12 L4 26 Z" fill="#d8dee6" stroke="#3a4454" stroke-width="2.600" stroke-linejoin="round"/><path d="M14 10 H26 V24 H14 Z" fill="#8a94a4" stroke="#3a4454" stroke-width="1.800"/><path d="M20 24 V38" stroke="#3a4454" stroke-width="4"/><path d="M13 38 H27 V66 C27 72 13 72 13 66 Z" fill="#e0a83c" stroke="#6a4810" stroke-width="2.400"/><circle cx="20" cy="62" r="3.400" fill="#6a4810"/>';
@@ -37,7 +37,7 @@ const day: DayScene = {
     const big = Math.min(width * 0.13, 46);
     const slider = b.prop(svg('0 0 40 72', PULL), b.mid.x, top, big, big * 1.800);
     slider.style.zIndex = '4';
-    track(slider, [[600, { y: -b.view.height * 0.3, o: 0 }], [610, { o: 1 }, OUT], [950, { y: big * 0.5 }], [start, { r: 0 }, 'linear'], ...range(8, (one): Key => [start + ((one + 1) / 8) * (end - start), { y: big * 0.5 + ((one + 1) / 8) * (height - big), r: one % 2 ? 9 : -9 }, 'linear']), [end + 120, { r: 0 }, OUT], [3250, { y: height - big * 1.100, r: 22 }, SOFT], [3500, { y: height - big * 0.6, r: 0 }, IN], [4200, { y: b.view.height }]]);
+    held(b, slider, 1, [0.5, 0.85], 0, [[500, { y: b.view.height }, OUT], [950, { y: big * 0.5 }], [start, { r: 0 }, 'linear'], ...range(8, (one): Key => [start + ((one + 1) / 8) * (end - start), { y: big * 0.5 + ((one + 1) / 8) * (height - big), r: one % 2 ? 9 : -9 }, 'linear']), [end + 120, { r: 0 }, OUT], [3250, { y: height - big * 1.100, r: 22 }, SOFT], [3500, { y: height - big * 0.6, r: 0 }, IN], [4200, { y: b.view.height }]]);
     b.say('rattle', start, start + 650, start + 1250);
     b.say('clank', end);
     b.say('swish', 3850);

@@ -28,7 +28,11 @@ const day: DayScene = {
     const sinks = (lift: number): Key[] => range(b.rows + 1, (row): Key => [passes + row * each, { y: lift + row * step, r: row % 2 ? 4 : -4 }, SOFT]);
     const up = -headH * 0.560;
     const face = b.prop([-1, 0, 1].map((look) => `<div class="look" style="position:absolute;inset:0">${svg('0 0 80 70', FACE(look, look ? 0.400 : 0)).replace('<svg ', '<svg style="display:block;width:100%;height:100%" ')}</div>`).join(''), b.mid.x, top + headH * 0.500, headW, headH, true);
-    face.style.zIndex = '1';
+    // What is in the bin is seen over it, and never under it.
+    const den = b.prop('', b.view.width / 2, b.view.height / 2, b.view.width, b.view.height, true);
+    den.style.zIndex = '1';
+    den.style.clipPath = `inset(-100vh 0 ${(b.view.height - bottom).toFixed(1)}px 0)`;
+    den.append(face);
     track(face, [[lifts, { y: headH * 0.300, o: 0 }], [lifts + 1, { o: 1 }, OUT], [lifts + 350, { y: up }], ...sinks(up), [ends + 250, { r: 0 }, IN], [5450, { y: height + b.view.height * 0.600 }]]);
     face.querySelectorAll<HTMLElement>('.look').forEach((look, one) => look.animate(range(18, (beat) => ({ opacity: beat % 6 === [0, 2, 4][one] || beat % 6 === [5, 1, 3][one] ? 1 : 0, easing: 'steps(1, end)' })), { delay: lifts, duration: 5600 - lifts, fill: 'both' }));
     const lidW = width * 1.140;
@@ -42,6 +46,11 @@ const day: DayScene = {
       const hand = b.prop(svg('0 0 40 40', side < 0 ? HAND : `<g transform="translate(40 0) scale(-1 1)">${HAND}</g>`), b.mid.x + side * width * 0.270, top, hw);
       hand.style.zIndex = '6';
       const digs: Key[] = range(b.rows * 2, (beat): Key => { const row = beat / 2; const out = beat % 2 === (side < 0 ? 0 : 1); return [passes + (beat + 0.500) * (each / 2), { x: side * (out ? width * 0.250 : -width * 0.060), y: row * step + (out ? -hw * 0.300 : hw * 0.300), r: side * (out ? -40 : 8) }, SOFT]; });
+      // Its arm comes over the rim from inside.
+      const bow = 'M20 10 C20 -16 42 -18 45 8 L50 240';
+      const arm = b.prop(svg('0 0 40 40', `<g${side < 0 ? '' : ' transform="translate(40 0) scale(-1 1)"'}><path d="${bow}" fill="none" stroke="${L}" stroke-width="19" stroke-linecap="round"/><path d="${bow}" fill="none" stroke="#8c8c98" stroke-width="14" stroke-linecap="round"/></g>`), b.mid.x + side * width * 0.270, top, hw);
+      den.append(arm);
+      track(arm, [[lifts - 420, { y: hw * 0.800, o: 0 }], [lifts - 419, { o: 1 }, OUT], [lifts - 220, { y: 0 }], [passes - 200, { x: 0, y: 0 }, SOFT], ...digs.map(([time, { x, y }, ease]): Key => [time, { x: x!, y: y! }, ease]), [ends + 250, { x: 0 }, IN], [5450, { y: height + b.view.height * 0.600 }]]);
       track(hand, [[lifts - 420, { y: -hw * 0.200, x: 0, o: 0, sy: 0.300 }], [lifts - 419, { o: 1 }, OUT], [lifts - 220, { sy: 1 }], [passes - 200, { x: 0, y: 0, r: 0 }, SOFT], ...digs, [ends + 250, { x: 0, r: 0 }, IN], [5450, { y: height + b.view.height * 0.600 }]]);
     }
     for (const tile of b.tiles) {

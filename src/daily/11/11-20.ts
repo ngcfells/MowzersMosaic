@@ -1,5 +1,5 @@
 /** World Children's Day: a paper chain is snipped from the board, unfolds, and the figures skip off hand in hand; the drawings on the fridge door get up and build the house they drew. */
-import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, held, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 
 const L = '#34384c';
 const S = `stroke="${L}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
@@ -22,7 +22,7 @@ const day: DayScene = {
       const cut = b.prop(svg('0 0 100 80', `<path d="M36 36 L94 24 C98 26 97 30 92 33 L40 46 Z M36 44 L94 56 C98 54 97 50 92 47 L40 34 Z" fill="#c4ccd8" ${S}/><circle cx="20" cy="24" r="13" fill="none" stroke="${L}" stroke-width="12"/><circle cx="20" cy="24" r="13" fill="none" stroke="#e8545c" stroke-width="6"/><circle cx="20" cy="56" r="13" fill="none" stroke="${L}" stroke-width="12"/><circle cx="20" cy="56" r="13" fill="none" stroke="#e8545c" stroke-width="6"/><path d="M30 32 L44 42 M30 48 L44 38" stroke="${L}" stroke-width="6" stroke-linecap="round"/>`), b.mid.x, top + lane * (line + 0.500), lane * 0.900, lane * 0.720);
       cut.style.zIndex = '8';
       const far = width / 2 + lane;
-      track(cut, [[at - 1, { o: 0, x: -way * far, sx: way }], [at, { o: 1 }], ...range(8, (one): Key => [at + (one + 1) * 95, { x: way * far * (((one + 1) / 8) * 2 - 1), sy: one % 2 ? 1 : 0.650 }, 'linear']), [at + 770, { o: 0 }]]);
+      held(b, cut, 0, [0.2, 0.5], 90, [[at - 260, { x: -way * (b.view.width * 0.500 + lane), sx: way }, OUT], [at, { x: -way * far }], ...range(8, (one): Key => [at + (one + 1) * 95, { x: way * far * (((one + 1) / 8) * 2 - 1), sy: one % 2 ? 1 : 0.650 }, 'linear']), [at + 770, {}, IN], [at + 1250, { x: -way * (b.view.width * 0.500 + lane) }]]);
       for (const one of range(many, (index) => index)) {
         const x = left + pitch * (one + 0.500);
         const doll = b.prop(`<svg viewBox="0 0 60 100" preserveAspectRatio="none" style="display:block;width:100%;height:100%" aria-hidden="true">${PAPER(CRAYONS[(line * 2 + one) % 7]!, line + one)}</svg>`, x, top + lane * (line + 0.500), pitch * 1.010, lane * 0.940);

@@ -1,5 +1,5 @@
 /** Presidents' Day: a cherry tree is chopped, honestly, and the tiles roll down as cherries; cats on ropes carve a mountain, and one nose is tickled. */
-import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, cover, held, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catFace, catSitSvg } from '../../ui/pets';
 
 const CHERRY = '<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M15 10 C14 5 17 2 22 0" fill="none" stroke="#5a7a2c" stroke-width="2.4" stroke-linecap="round"/><circle cx="15" cy="18" r="11" fill="#d0243c" stroke="#6b0c1c" stroke-width="1.8"/><path d="M9 15 C10 12 12 11 14 11" fill="none" stroke="#ff9aa6" stroke-width="2.6" stroke-linecap="round"/></svg>';
@@ -35,7 +35,7 @@ const day: DayScene = {
     const size = Math.min(width * 0.4, 150);
     const axe = b.prop(svg('0 0 100 100', '<path d="M44 96 L58 14" stroke="#4a2c12" stroke-width="11" stroke-linecap="round"/><path d="M44 96 L58 14" stroke="#c98f52" stroke-width="6.6" stroke-linecap="round"/><path d="M50 14 L66 17 L62 38 L47 35 Z" fill="#8a949c" stroke="#33383c" stroke-width="3" stroke-linejoin="round"/><path d="M48 14 C38 8 24 8 14 14 C20 24 22 32 18 42 C28 42 40 40 46 35 Z" fill="#dfe6ea" stroke="#33383c" stroke-width="3" stroke-linejoin="round"/>'), b.mid.x + trunk * 0.4 + size * 0.42, bottom - height * 0.14, size);
     axe.style.transformOrigin = '44% 96%';
-    track(axe, [[400, { x: view.width, r: 40 }, OUT], [750, { x: 0, r: 40 }], ...chops.flatMap((at): Key[] => [[at - 120, { r: 48 }, IN], [at, { r: -16 }], [at + 70, { r: -16 }, SOFT], [at + 250, { r: 40 }]]), [falls + 150, {}, IN], [falls + 700, { x: view.width }]]);
+    held(b, axe, 0, [0.45, 0.9], -30, [[400, { x: view.width, r: 40 }, OUT], [750, { x: 0, r: 40 }], ...chops.flatMap((at): Key[] => [[at - 120, { r: 48 }, IN], [at, { r: -16 }], [at + 70, { r: -16 }, SOFT], [at + 250, { r: 40 }]]), [falls + 150, {}, IN], [falls + 700, { x: view.width }]]);
     b.say('tok', ...chops);
     b.say('crackle', falls);
     b.say('thud', falls + 1000);

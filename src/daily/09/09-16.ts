@@ -1,5 +1,5 @@
 /** Collect Rocks Day: a small hammer taps, and in every dull tile there is a hollow of crystals, which goes in a pocket; a plain stone is put in a case with a lamp, and in the dark it turns out to glow. */
-import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, cover, held, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 const L = '#38303c';
@@ -47,7 +47,7 @@ const day: DayScene = {
       keys.push([time, { x: part * width + off.x, y: y + off.y, r: -12 }, OUT], [time + each * 0.080, { r: 22 }, IN]);
       if (step % 2 === 0) b.say('tok', time);
     }
-    track(hammer, [...keys, [ends - 350, { r: 0 }, IN], [ends + 50, { x: right - left + b.view.width * 0.500, y: -height * 0.200 }]]);
+    held(b, hammer, 1, [0.86, 0.83], -35, [...keys, [ends - 350, { r: 0 }, IN], [ends + 50, { x: right - left + b.view.width * 0.500, y: -height * 0.200 }]]);
     b.say('crackle', taps + 300, taps + 1400, taps + 2500);
     b.say('jingle', 2300, 3700);
     b.say('stamp', 5000);

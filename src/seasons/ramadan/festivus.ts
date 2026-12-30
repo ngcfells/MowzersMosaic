@@ -113,7 +113,11 @@ export function planLongPole(stage: SceneStage, random: Random = Math.random, va
   };
 }
 
-/** A cat on its way up the page, seen from above, 60 x 96: four paws and a red collar. */
+/** The paw of the cat that has the pole, over the pole. */
+const polePaw = ({ fur, line, muzzle }: FaceCoat): string =>
+  svg('0 0 60 96', `<ellipse cx="46.500" cy="41" rx="8" ry="5.800" fill="${muzzle ?? fur}" stroke="${line}" stroke-width="2"/><path d="M49.500 38.400 H53.600 M50 41 H54.400 M49.500 43.600 H53.600" stroke="${line}" stroke-width="1.200" stroke-linecap="round"/>`);
+
+/** A cat on its way up the page, seen from above, 60 x 96, with a red collar: three paws walk, and the fourth has the pole (`polePaw`). */
 function fromAbove({ fur, line, mark, muzzle }: FaceCoat): string {
   const s = `stroke="${line}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
   const paw = (x: number, y: number) => `<g class="pet-leg"><ellipse cx="${x}" cy="${y}" rx="5.600" ry="7.600" fill="${muzzle ?? fur}" ${s}/></g>`;
@@ -122,7 +126,7 @@ function fromAbove({ fur, line, mark, muzzle }: FaceCoat): string {
   const whiskers = '<path d="M16 9 L5 5 M15 12 L3 12 M44 9 L55 5 M45 12 L57 12"';
   return svg(
     '0 0 60 96',
-    `${paw(12, 40)}${paw(48, 38)}${paw(48, 72)}${paw(12, 70)}` +
+    `${paw(12, 40)}${paw(12, 70)}${paw(48, 72)}` +
       `<path ${tail} stroke="${line}" stroke-width="8.600"/><path ${tail} stroke="${fur}" stroke-width="5"/>` +
       `<path d="M16 38 C10 52 10 72 20 79 C26 82 34 82 40 79 C50 72 50 52 44 38 Z" fill="${fur}" ${s}/>` +
       tailRoot('M30 76 C30 92 46 80 48 93', 5, fur, 31) +
@@ -165,16 +169,20 @@ export function playLongPole(layer: HTMLElement, plan: LongPolePlan, stage: Scen
   const taken = playHits(layer, stage, cells, plan.hits, 'knock');
   const { middle, pole, cat, paint, callers } = plan;
   for (const [index, { x, y, size, at, until }] of callers.entries()) {
-    const head = fixedBox('season-spot pole-caller', x, y, size, (size * 26) / 30);
-    head.innerHTML = catHeadSvg(paint + index + 2, 'happy');
-    layer.append(head);
+    // A whole cat that waves, at the upper or the lower edge of the board.
+    const tall = size * 1.8;
+    const sits = y < middle.y ? y - size * 0.4 + tall / 2 : y + size * 0.5 - tall / 2;
+    const caller = fixedBox('season-spot pole-caller', x, sits, tall * SITTING, tall);
+    const coat = paint + index + 2;
+    caller.innerHTML = dressedCat(coat, waving(catCoat(coat)), 'happy', 'up', { front: 'right' });
+    layer.append(caller);
     // It comes up and calls, and is down again before the pole is there.
-    animate(head, [{ opacity: 0, transform: 'scale(0.2)' }, { opacity: 1, transform: 'scale(1.15)', offset: 0.25 }, { opacity: 1, transform: 'rotate(-9deg)', offset: 0.45 }, { opacity: 1, transform: 'rotate(9deg)', offset: 0.65 }, { opacity: 1, transform: 'none', offset: 0.85 }, { opacity: 0, transform: 'scale(1.1, 0.1)' }], at, until - at);
+    animate(caller, [{ opacity: 0, transform: 'scale(0.2)' }, { opacity: 1, transform: 'scale(1.15)', offset: 0.25 }, { opacity: 1, transform: 'rotate(-9deg)', offset: 0.45 }, { opacity: 1, transform: 'rotate(9deg)', offset: 0.65 }, { opacity: 1, transform: 'none', offset: 0.85 }, { opacity: 0, transform: 'scale(1.1, 0.1)' }], at, until - at);
   }
   const wide = (cat * 60) / 96;
   const thick = Math.max(9, cat * 0.085);
   const walker = fixedBox('season-spot pole-bearer', middle.x, middle.y, wide, cat);
-  walker.innerHTML = `<div class="season-fill">${fromAbove(catCoat(paint))}<div class="long-pole" style="left:${(wide * 0.72).toFixed(1)}px;top:${((cat - pole) / 2).toFixed(1)}px;width:${thick.toFixed(1)}px;height:${pole.toFixed(1)}px;background:${metal('90deg')}"></div></div>`;
+  walker.innerHTML = `<div class="season-fill">${fromAbove(catCoat(paint))}<div class="long-pole" style="left:${(wide * 0.72).toFixed(1)}px;top:${((cat - pole) / 2).toFixed(1)}px;width:${thick.toFixed(1)}px;height:${pole.toFixed(1)}px;background:${metal('90deg')}"></div><div class="pole-paw">${polePaw(catCoat(paint))}</div></div>`;
   layer.append(walker);
   // The pole comes in before the cat does, and is out of sight after it.
   const below = stage.view.height - middle.y + pole / 2 + cat / 2;

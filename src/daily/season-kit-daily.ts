@@ -9,14 +9,14 @@ import type { SceneSound, SoundCue, VoiceCue, VoiceName } from '../audio/engine'
 import { catArmSvg, type CatCoat } from '../ui/cat-arm';
 import type { CelebrationContext } from '../ui/celebrations';
 import { animate, fixedBox, showWords, tileCopy, type SceneStage } from '../ui/scenes';
-import { SITTING, WORDS_Y, boardOf, openScene, svg, type BoardBox } from '../ui/season-kit';
-import { catCoat, catHeadSvg, catSideSvg, catSitSvg, dogCoat, dogFace } from '../ui/pets';
+import { SITTING, WORDS_Y, boardOf, openScene, reach, svg, type BoardBox } from '../ui/season-kit';
+import { catCoat, catHeadSvg, catSideSvg, catSitSvg, dogCoat, dogFace, type SitPose } from '../ui/pets';
 import type { Size } from '../ui/sweep';
 import { tailOnBody, tailRoot } from '../ui/tabby-marks';
-import { track } from '../ui/track';
+import { track, type Key } from '../ui/track';
 import type { WinShow } from '../ui/win-show';
 
-export { svg };
+export { reach, svg };
 
 export { IN, OUT, SOFT, track, type Key, type Pose } from '../ui/track';
 
@@ -205,13 +205,47 @@ export const dogSide = (paint: number): string => {
   return svg('0 0 100 60', `<path d="M18 30 C8 28 6 18 10 12" fill="none" stroke="${coat.line}" stroke-width="7" stroke-linecap="round"/><path d="M18 30 C8 28 6 18 10 12" fill="none" stroke="${coat.fur}" stroke-width="4" stroke-linecap="round"/>${leg(20)}${leg(58)}<path d="M14 32 C14 20 30 19 46 20 C62 21 72 24 72 33 C72 43 62 45 46 45 C26 45 14 43 14 32 Z" fill="${coat.fur}" ${line}/>${leg(28)}${leg(50)}${dogFace(78, 21, 13, coat)}`);
 };
 
-/** A cat's paw and arm that reaches up, 40 wide and `long`; the paw is at the top. Its far end must be off the page. */
-export const reach = (fur: string, line: string, long = 120): string =>
-  svg(`0 0 40 ${long}`, `<path d="M9 ${long} V24 C9 6 31 6 31 24 V${long} Z" fill="${fur}" stroke="${line}" stroke-width="2.4"/><path d="M15 10 V20 M20 8 V19 M25 10 V20" stroke="${line}" stroke-width="1.8" stroke-linecap="round"/>`);
-
 /** The game's own cat arm, with toes and stripes, that reaches up: `thick` wide and `long`, in pixels. For an arm that is the actor of its scene. */
 export const catReach = (coat: CatCoat, thick: number, long: number): string =>
   `<div style="position:absolute;left:50%;top:50%;width:${long}px;height:${thick}px;transform:translate(-50%,-50%) rotate(-90deg)">${catArmSvg({ thickness: thick, length: long, unit: thick / 100 }, coat)}</div>`;
+
+/**
+ * Moves a tool like `track`, in the paw of a cat: the arm goes along with it, from off the page. The hold is where the paw
+ * has it, in parts of the tool's box; `turn` is where the arm goes from there: 0 down, 90 left, 180 up, -90 right.
+ * When the tool turns, the arm turns only a part of that (`follow`), as a wrist would have it. Gives the arm, in the tool's box.
+ */
+export function held(b: Board, tool: HTMLElement, paint: number, [fx, fy]: readonly [number, number], turn: number, keys: readonly Key[], { follow = 0.25, thick = 0 } = {}): HTMLElement {
+  const [width, height] = [Number.parseFloat(tool.style.width), Number.parseFloat(tool.style.height)];
+  const wide = thick || Math.min(64, Math.max(26, Math.max(width, height) * 0.3));
+  const long = Math.round(Math.hypot(b.view.width, b.view.height) * 1.3);
+  const { fur, line } = catCoat(paint);
+  const pivot = `50% ${(wide * 0.42).toFixed(1)}px`;
+  const arm = document.createElement('div');
+  arm.style.cssText = `position:absolute;left:${(fx * width - wide / 2).toFixed(1)}px;top:${(fy * height - wide * 0.42).toFixed(1)}px;width:${wide.toFixed(1)}px;height:${long}px;transform-origin:${pivot};rotate:${turn}deg`;
+  const wrist = document.createElement('div');
+  wrist.style.cssText = `width:100%;height:100%;transform-origin:${pivot}`;
+  wrist.innerHTML = reach(fur, line, Math.round((long / wide) * 40)).replace('<svg ', '<svg style="display:block;width:100%;height:100%" ');
+  arm.append(wrist);
+  tool.append(arm);
+  let mirrored = 1;
+  track(wrist, keys.map(([at, { r, sx }, easing]): Key => {
+    if (sx) mirrored = Math.sign(sx);
+    return [at, r === undefined ? {} : { r: -r * (1 - follow) * mirrored }, easing];
+  }));
+  track(tool, keys);
+  return arm;
+}
+
+/**
+ * A whole cat that sits on the board of a new-puzzle scene, with its face at x and y and as big as `headSvg` is `size` wide: a
+ * head is never drawn without its cat (owner, 2026-12-29). It turns and grows about its feet.
+ */
+export function sitAt(b: Board, paint: number, mood: 'calm' | 'happy' | 'scared', x: number, y: number, size: number, extra = '', pose?: SitPose): HTMLElement {
+  const tall = size * 1.8;
+  const cat = b.prop(catSitSvg(paint, mood, 'up', pose).replace(/<\/svg>$/, `${extra}</svg>`), x, y + tall * (0.5 - 20 / 64), tall * SITTING, tall);
+  cat.style.transformOrigin = '50% 100%';
+  return cat;
+}
 
 /** The coat of a wild cat: its fur, outline, spots or stripes, and the pale of its muzzle. */
 export interface WildCoat {
