@@ -45,7 +45,8 @@ for _ in 1 2 3 4; do
 done
 UNITS=3 RETRIES=0
 if [ "$BUSY" -ge 25 ] || [ "$HEAT" = warm ]; then
-  WORKERS=${WORKERS:-2} UNITS=2 RETRIES=1
+  RETRIES=1
+  if [ "$HEAT" = warm ]; then WORKERS=${WORKERS:-2} UNITS=2; else WORKERS=${WORKERS:-4}; fi
   # What it starts from here on inherits the low priority.
   powershell.exe -NoProfile -Command "(Get-Process -Id $(cat /proc/$$/winpid)).PriorityClass = 'BelowNormal'"
   say "heat $HEAT, graphics card at $BUSY %: $WORKERS browser workers, low priority"

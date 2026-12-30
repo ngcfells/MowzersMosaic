@@ -22,7 +22,7 @@ Done on 2026-12-29 (owner):
   the stage, and `smack` lets a cat touch it once, as a player would. A changed button in the game thus changes in the tips; a new one there takes the real one too.
 - **The license is CC BY-NC-SA 4.0** for all that is ours: music, artwork, text and code, with "For commercial use, contact us through https://mountainmowzer.com" (owner, 2026-12-30).
   What was handed out before stays under CC BY-SA 4.0 for who has it. The tags in the music files say so too, also on the branches `music-aac` and `music-mp3-seasons`.
-- **A release runs beside music on the graphics card** (owner, 2026-12-30), with 2 workers at low priority, and first asks `scripts/heat.mjs` whether the heat guards are up.
+- **A release runs beside music on the graphics card** (owner, 2026-12-30), with fewer workers at low priority, and first asks `scripts/heat.mjs` whether the heat guards are up.
 - **Tips** (owner, 2026-12-30: "short, simple, and cute... Not annoying"): a small window before the animation of a new puzzle, with one tip and a little animation. The list and how often are in `src/ui/tips.ts`:
   while the testing mode is on (`FIRST_TIME_AT_EACH_OPENING`) before every new puzzle, after that once in every 4 to 8. The first asks whether the colors should follow the seasons, with the two boxes of Settings; the others come
   at random, and none comes back before all have been there, the animations in `src/ui/tip-scenes.ts`. A new tip is a line in `TIPS` with a scene. Settings, Play, turns them off. The X is top left. "Next tip >" at the

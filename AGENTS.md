@@ -18,7 +18,7 @@ addresses, tokens or folder paths of anyone's machine in committed files.
 
 - There is no Bun on the owner's machine. Use `npx vitest run`, `npm run build` and
   `node node_modules/@playwright/test/cli.js test`, with at most 5 Playwright workers (owner, 2026-12-25), and 3 when the heat monitor warns. A release need not wait for music or
-  painting on the graphics card, nor they for it (owner, 2026-12-30): `scripts/release.sh` sees that the card is at work and takes 2 workers at low priority. By hand, do the same.
+  painting on the graphics card, nor they for it (owner, 2026-12-30): `scripts/release.sh` sees that the card is at work and takes 4 workers at low priority, or 2 when the machine is warm. By hand, do the same.
 - One test suite or build at a time on the whole machine; another project’s run counts too. The limit is heat, and the heat guards watch it: hold work back when they warn, not for fear of a crash (owner, 2026-12-30).
   Before heavy work begins, make sure that they are up: `node scripts/heat.mjs` says ok, or warm (fewer workers), or what is wrong (then start nothing). The release script asks it by itself.
 - Finished work goes live without asking once its checks pass: commit, then `bash scripts/release.sh`, which checks the commit, pushes,
