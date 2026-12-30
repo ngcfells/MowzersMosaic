@@ -336,7 +336,7 @@ async function startTutorial(page: Page): Promise<void> {
 
 test('the tutorial fills the screen, goes through its pages, and gives Game Information back', { tag: '@phone' }, async ({ page }) => {
   const help = await openFirst(page);
-  const button = page.getByRole('button', { name: 'How to Play: Quick Interactive Tutorial' });
+  const button = page.getByRole('button', { name: 'How to Play Quick Interactive Tutorial' });
   await button.click();
   const tutorial = page.locator('#tutorial-dialog');
   await expect(tutorial).toBeVisible();
