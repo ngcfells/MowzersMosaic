@@ -11,7 +11,7 @@
  *
  * The planner is pure, so the timing can be tested.
  */
-import type { SoundCue, VoiceCue } from '../audio/engine';
+import type { EngineCue, SoundCue, VoiceCue } from '../audio/engine';
 import { clamp, lerp } from '../math';
 import { VACUUM_SEAT, joustVacuumSvg } from './pets';
 import {
@@ -25,6 +25,7 @@ import {
 } from './flight';
 import { LIVERIES, capybaraSvg, catKnightSvg, heraldBannerSvg } from './knights';
 import { scaleOf, type SceneStage, animate, fixedBox, suckTile } from './scenes';
+import { planVacuums } from './vacuum-motor';
 import type { ShuffleVariant } from './variants';
 
 type Random = () => number;
@@ -56,6 +57,8 @@ export interface JoustPlan {
   sucked: { tile: number; at: number; ride: number }[];
   sounds: SoundCue[];
   voices: VoiceCue[];
+  /** The motors of the vacuums, one for each ride. */
+  engines: EngineCue[];
   /** The arms of each winner, or of both knights after a draw, hung up at the end. */
   banners: { livery: number; x: number; y: number; width: number; at: number }[];
 }
@@ -149,10 +152,9 @@ export function planJoustScene(
     return made;
   };
 
-  /** Paws drumming over the board, or the whirr of the motors. */
+  /** Paws drumming over the board. The vacuums have their motors. */
   const canter = (at: number, rate: number, level: number) => {
-    if (vacuums) sounds.push({ at, sound: 'hum' });
-    else voices.push({ at, voice: 'gallop', rate, level });
+    if (!vacuums) voices.push({ at, voice: 'gallop', rate, level });
   };
 
   const pass = (lane: number, start: number, swap: boolean, pair: number, falls: 0 | 1 | -1) => {
@@ -226,6 +228,7 @@ export function planJoustScene(
     sucked,
     sounds: sounds.sort((a, b) => a.at - b.at),
     voices: voices.sort((a, b) => a.at - b.at),
+    engines: vacuums ? planVacuums(rides.map((each) => each.path), view.width, clashes.map((clash) => clash.at)) : [],
     banners,
   };
 }

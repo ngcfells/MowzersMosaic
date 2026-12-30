@@ -13,11 +13,12 @@
  *
  * The planners are pure (stage and random source in, timings out) so they can be tested.
  */
-import type { SoundCue, VoiceCue } from '../audio/engine';
+import type { EngineCue, SoundCue, VoiceCue } from '../audio/engine';
 import { clamp, lerp } from '../math';
 import { claimNearest } from './flight';
 import { CAT_FACES, catSideSvg, catSitSvg, robotVacuumSvg, snickerMouseSvg } from './pets';
 import { scaleOf, animate, fixedBox, heldFrames, knockTile, suckTile, tileCopy, type SceneStage, type SceneTile } from './scenes';
+import { planVacuums } from './vacuum-motor';
 import type { ShuffleVariant } from './variants';
 
 type Random = () => number;
@@ -75,6 +76,8 @@ export interface RoombaPlan {
   bumpAt: number | null;
   sounds: SoundCue[];
   voices: VoiceCue[];
+  /** The motors, one for each vacuum. */
+  engines: EngineCue[];
 }
 
 const LEAP_MS = 420;
@@ -126,7 +129,7 @@ export function planRoombaScene(
   const vacuums: Vacuum[] = [];
   const riders: VacuumRider[] = [];
   let bumpAt: number | null = null;
-  const sounds: SoundCue[] = [{ at: 0, sound: 'hum' }];
+  const sounds: SoundCue[] = [];
   const voices: VoiceCue[] = [];
 
   if (variant === 'swap') {
@@ -183,6 +186,7 @@ export function planRoombaScene(
     bumpAt,
     sounds: sounds.sort((a, b) => a.at - b.at),
     voices,
+    engines: planVacuums(vacuums.map(({ path }) => path), stage.view.width, bumpAt === null ? [] : [bumpAt]),
   };
 }
 

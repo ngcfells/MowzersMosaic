@@ -1,4 +1,5 @@
 import { clamp } from '../math';
+import { VACUUM_SECONDS, vacuumSamples } from './vacuum';
 type AudioContextConstructor = typeof AudioContext;
 
 export type SceneSound =
@@ -114,6 +115,8 @@ export interface EngineCue {
   rates: readonly number[];
   levels: readonly number[];
   pans: readonly number[];
+  /** A robot vacuum's motor in place of a plane's. */
+  motor?: 'vacuum';
 }
 
 /** The part of the engine recording that repeats without a seam, in seconds. */
@@ -726,6 +729,10 @@ export class AudioEngine {
   playEngine(cue: EngineCue): void {
     const context = this.ensure();
     if (!context || !this.sfxOn) return;
+    if (cue.motor === 'vacuum') {
+      this.startEngine(context, cue, 0);
+      return;
+    }
     const round = this.engineRound;
     const asked = performance.now();
     void this.loadVoice(context, 'plane').then((loaded) => {
@@ -734,7 +741,8 @@ export class AudioEngine {
   }
 
   private startEngine(context: AudioContext, cue: EngineCue, late: number): void {
-    const buffer = this.voiceBuffers.get('plane');
+    const loop = cue.motor === 'vacuum' ? { start: 0, end: VACUUM_SECONDS } : ENGINE_LOOP;
+    const buffer = cue.motor === 'vacuum' ? this.vacuumSound(context) : this.voiceBuffers.get('plane');
     const left = cue.duration - late;
     if (!buffer || !this.sfxGain || left < 200) return;
     // A recording that was slow to load joins the plane where it is by now.
@@ -747,8 +755,8 @@ export class AudioEngine {
     const source = context.createBufferSource();
     source.buffer = buffer;
     source.loop = true;
-    source.loopStart = ENGINE_LOOP.start;
-    source.loopEnd = ENGINE_LOOP.end;
+    source.loopStart = loop.start;
+    source.loopEnd = loop.end;
     const gain = context.createGain();
     const cut = context.createGain();
     follow(source.playbackRate, cue.rates);
@@ -772,8 +780,20 @@ export class AudioEngine {
       this.engines.delete(stop);
       cut.disconnect();
     };
-    source.start(now, ENGINE_LOOP.start);
+    // Two vacuums at once do not run in step.
+    source.start(now, cue.motor === 'vacuum' ? Math.random() * VACUUM_SECONDS : loop.start);
     source.stop(now + seconds);
+  }
+
+  private vacuumBuffer: AudioBuffer | null = null;
+
+  private vacuumSound(context: AudioContext): AudioBuffer {
+    if (this.vacuumBuffer) return this.vacuumBuffer;
+    const samples = vacuumSamples(context.sampleRate);
+    const buffer = context.createBuffer(1, samples.length, context.sampleRate);
+    buffer.copyToChannel(samples, 0);
+    this.vacuumBuffer = buffer;
+    return buffer;
   }
 
   /** Cuts every engine, when the scene it belongs to is taken away. */
