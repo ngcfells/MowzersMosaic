@@ -1,4 +1,5 @@
 /** World Lindy Hop Day: partners grab hands across the squares, swing out, and let go; a big band strikes up, and a dancer goes over a shoulder and does not come down till the last note. */
+import { beatOf } from '../../audio/tunes';
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catArm, catCoat, catHold, catSitSvg, sitShoulder } from '../../ui/pets';
 
@@ -55,9 +56,9 @@ const day: DayScene = {
     p.prop(`<svg viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0 H400 V12 H0 Z" fill="#c8864c"/><path d="M0 12 H400 V60 H0 Z" fill="#8c5430"/></svg>`, mid, w, h * 0.12, stage + h * 0.12);
     p.prop('', mid, w, h * 0.23).style.background = 'repeating-linear-gradient(90deg, #ffffff18 0 2px, transparent 2px 60px), linear-gradient(#d8985c, #b87840)';
     const band = Math.min(h * 0.3, span * 0.27);
-    const beat = 330;
+    const beat = beatOf('lindy-hop');
     const strikes = 700;
-    const last = 8300;
+    const last = strikes + beat * 24;
     const horn = (coat: ReturnType<typeof catCoat>) => catHold(coat, '<path d="M26 29 H42 L52 21 V39 L42 32 H26 Z" fill="#ffd45c" stroke="#7a5414" stroke-width="1.500" stroke-linejoin="round"/><path d="M31 32 V37 H39 V32" fill="none" stroke="#7a5414" stroke-width="1.600"/>', [[1, [38, 35]], [-1, [31, 34]]]);
     const bass = (coat: ReturnType<typeof catCoat>) => catHold(coat, '<path d="M30 62 C20 60 21 50 27 47 C22 42 26 35 32 35 C38 35 42 42 37 47 C43 50 44 60 34 62 Z" fill="#b86c34" stroke="#4a2410" stroke-width="1.600" stroke-linejoin="round"/><path d="M32 40 V4 M30.500 8 V52 M33.500 8 V52" stroke="#4a2410" stroke-width="1.300"/><path d="M29 2 H35 V7 H29 Z" fill="#4a2410"/>', [[-1, [30, 47]], [1, [34, 22]]]);
     const drums = (coat: ReturnType<typeof catCoat>) => catHold(coat, '<path d="M4 46 H20 V56 H4 Z M31 46 H47 V56 H31 Z" fill="#e0506c" stroke="#4a1424" stroke-width="1.500"/><ellipse cx="12" cy="46" rx="8" ry="2.600" fill="#fff8e8" stroke="#4a1424" stroke-width="1.300"/><ellipse cx="39" cy="46" rx="8" ry="2.600" fill="#fff8e8" stroke="#4a1424" stroke-width="1.300"/><circle cx="25" cy="56" r="9" fill="#fff8e8" stroke="#4a1424" stroke-width="1.800"/><path d="M12 36 L8 45 M38 36 L42 45" stroke="#7a5414" stroke-width="1.700" stroke-linecap="round"/>', [[-1, [13, 37]], [1, [37, 37]]]);
@@ -98,10 +99,7 @@ const day: DayScene = {
       const note = p.prop(svg('0 0 24 30', `<path d="M8 24 V5 L20 2 V20" fill="none" stroke="#2c1028" stroke-width="5"/><path d="M8 24 V5 L20 2 V20" fill="none" stroke="${['#ffd45c', '#8ad8e8', '#ff9ab0'][index % 3]}" stroke-width="2.600"/><g fill="${['#ffd45c', '#8ad8e8', '#ff9ab0'][index % 3]}" stroke="#2c1028" stroke-width="1.200"><ellipse cx="5.500" cy="24.500" rx="4.200" ry="3.200"/><ellipse cx="17.500" cy="20.500" rx="4.200" ry="3.200"/></g>`), mid + players[index % players.length]![2] * span + band * 0.24, h * 0.048, h * 0.06, stage - band * 0.8);
       track(note, [[at, { s: 0.2, o: 0 }], [at + 40, { o: 1 }, OUT], [at + 1200, { y: -h * 0.2, x: (index % 2 ? 1 : -1) * h * 0.050, s: 1, r: index % 2 ? 14 : -14 }], [at + 1500, { o: 0 }]]);
     }
-    p.say('snare', ...range(22, (one) => strikes + one * beat));
-    p.say('drum-low', ...range(11, (one) => strikes + one * beat * 2));
-    p.say('trumpet', strikes, strikes + beat * 4, strikes + beat * 9, strikes + beat * 14, strikes + beat * 18, last);
-    p.say('twang', ...range(6, (one) => strikes + beat * (1 + one * 4)));
+    p.tune('lindy-hop', strikes);
     p.say('whoosh', throws);
     p.voice('meow5', throws + 200, 1.200);
     p.voice('trill2', catches);

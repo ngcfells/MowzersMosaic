@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../src/game/random';
-import { DRUMMER_ASPECT, DRUMS_MS, planDrumScene, planDrumWin } from '../src/seasons/winter-2026/drums';
+import { TUNES, beatOf, tune } from '../src/audio/tunes';
+import { DRUMMER_ASPECT, DRUMS_MS, FIRST_BEAT, planDrumScene, planDrumWin } from '../src/seasons/winter-2026/drums';
 import type { SceneStage } from '../src/ui/scenes';
 
 /** A board of squares, and the screen round it. */
@@ -39,14 +40,16 @@ describe('the drums of Kwanzaa', () => {
     }
   });
 
-  it('has a sound for every beat, in order, and ends in good time', () => {
+  it('plays to its tune, on the beat, and ends in good time', () => {
     const plan = planDrumScene(STAGES.phone, mulberry32(3), 'circle');
+    expect(plan.voices).toEqual([tune('djembe', FIRST_BEAT)]);
     for (const { beats } of plan.drummers) {
-      for (const { at, low } of beats) {
-        expect(plan.sounds).toContainEqual({ at, sound: low ? 'drum-low' : 'drum-slap' });
+      for (const { at } of beats) {
+        const steps = (at - FIRST_BEAT) / (beatOf('djembe') / 4);
+        expect(steps).toBeCloseTo(Math.round(steps), 6);
+        expect(at).toBeLessThanOrEqual(FIRST_BEAT + TUNES.djembe.ms);
       }
     }
-    expect(plan.sounds.map(({ at }) => at)).toEqual(plan.sounds.map(({ at }) => at).sort((a, b) => a - b));
     expect(plan.duration).toBe(DRUMS_MS);
     expect(DRUMS_MS).toBeGreaterThanOrEqual(5000);
     expect(DRUMS_MS).toBeLessThanOrEqual(7000);

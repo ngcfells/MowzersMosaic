@@ -34,7 +34,7 @@ const day: DayScene = {
     }
     b.say('pop', alone, dares, dares + 350, dares + 600, dares + 800, dares + 950);
     b.say('drum-slap', ...range(6, (one) => dances + one * 250));
-    b.say('trumpet', dances + 100, leaves);
+    b.say('horn', dances + 100, leaves);
     b.voice('trill1', leaves + 300);
   }],
   win: [10000, (p) => {

@@ -10,7 +10,8 @@
  * The planner is pure (tile centres and a random source in, timings out) so it can be tested. Reduced motion never gets
  * here: the app skips the shuffle.
  */
-import type { SoundCue } from '../../audio/engine';
+import type { VoiceCue } from '../../audio/engine';
+import { beatOf, tune } from '../../audio/tunes';
 import { clamp } from '../../math';
 import { flyShards } from '../../ui/shards';
 import { CAT_FACES, catArm, catCoat, catSitSvg, sitShoulder, type Spot } from '../../ui/pets';
@@ -24,9 +25,9 @@ export type DrumVariant = ShuffleVariant<'drums'>;
 export const DRUMS_MS = 6400;
 /** The cats are down by the first beat and get up after the last. */
 export const FIRST_BEAT = 800;
-const LAST_BEAT = 5400;
+const LAST_BEAT = 5250;
 /** One sixteenth of the bar: the pattern below is counted in these. */
-export const DRUM_STEP = 150;
+export const DRUM_STEP = beatOf('djembe') / 4;
 /** A bar of sixteen: the low beats (the middle of the skin) and the slaps (its edge) of each part. */
 const PARTS = [
   { low: [0, 6, 8, 14], slap: [3, 11, 12] },
@@ -69,7 +70,7 @@ export interface DrumPlan {
   /** How far a beat reaches. */
   reach: number;
   tiles: DrumTile[];
-  sounds: SoundCue[];
+  voices: VoiceCue[];
 }
 
 /** What one part plays, from the first beat to the last. */
@@ -82,15 +83,6 @@ function beatsOf(part: number): DrumBeat[] {
     if (isLow || (slap as readonly number[]).includes(place)) beats.push({ at: FIRST_BEAT + step * DRUM_STEP, low: isLow });
   }
   return beats;
-}
-
-/** Cats on the same step make one sound of a kind. */
-function drumSounds(drummers: readonly Drummer[]): SoundCue[] {
-  const heard = new Map<string, SoundCue>();
-  for (const { beats } of drummers) {
-    for (const { at, low } of beats) heard.set(`${at}${low}`, { at, sound: low ? 'drum-low' : 'drum-slap' });
-  }
-  return [...heard.values()].sort((a, b) => a.at - b.at);
 }
 
 export function planDrumScene(stage: SceneStage, random: Random = Math.random, variant: DrumVariant = 'pair'): DrumPlan {
@@ -151,7 +143,7 @@ export function planDrumScene(stage: SceneStage, random: Random = Math.random, v
     }
   }
 
-  return { variant, duration: DRUMS_MS, drummers, reach, tiles, sounds: drumSounds(drummers) };
+  return { variant, duration: DRUMS_MS, drummers, reach, tiles, voices: [tune('djembe', FIRST_BEAT)] };
 }
 
 /** A djembe, 34 x 48: the skin at the top, ropes down the bowl, a woven band and the foot. */
@@ -328,7 +320,7 @@ const PAPER = ['#a81c2a', '#1b1411', '#1f7a3d', '#e8b531'] as const;
 export function playDrumWin(
   layer: HTMLElement,
   view: Size,
-  sound: (name: SoundCue['sound']) => void,
+  voice: (cue: VoiceCue) => void,
   random: Random = Math.random,
 ): void {
   whenSheetOpens(layer, (sheet) => {
@@ -349,10 +341,9 @@ export function playDrumWin(
       drawDrummer(layer, drummer, DRUMS_MS);
     }
     const variant = layer.dataset.variant;
-    for (const cue of drumSounds(drummers)) {
-      window.setTimeout(() => {
-        if (layer.isConnected && layer.dataset.variant === variant) sound(cue.sound);
-      }, cue.at);
-    }
+    const cue = tune('djembe', FIRST_BEAT);
+    window.setTimeout(() => {
+      if (layer.isConnected && layer.dataset.variant === variant) voice(cue);
+    }, cue.at);
   });
 }

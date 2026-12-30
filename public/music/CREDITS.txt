@@ -15,6 +15,9 @@ Made for Mowzer’s Mosaic:
 - Mowzer’s Mosaic Summer, Mowzer’s Mosaic Summer 2
 - Mowzer’s Mosaic Fall, Mowzer’s Mosaic Fall 2
 - Mowzer’s Mosaic Winter, Mowzer’s Mosaic Winter 2
+- For the bands, players and dancers of the animations (the scenes folder): Fife and Drum, Second Line, Second Line 2, Parade March, Street Band, Street Band 2,
+  Jig, Mariachi, Mariachi 2, Space Port Band, Lindy Hop, Carousel, Fire Escape Saxophone, Old Waltz, Ballroom Waltz, Swan of a Cat, Midsummer Dance, Dandiya,
+  Lion Dance, Lion Dance 2, Drummer Cats, Radio Band, Vegetable Orchestra, Carolers, Song over the Snow, Wedding Polka, Fanfare
 
 Made in December 2026 with ACE Music V1 Flash, an AI music model, on our own computer.
 License: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0), as the game

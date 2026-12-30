@@ -20,7 +20,9 @@ a style change that only touches rules with `.tutorial-` in their names plays th
 Done on 2026-12-29 (owner):
 - **Robot vacuums hum** (owner, 2026-12-30: "add a vacuuming noise like a roomba makes for their mounts"): `src/audio/vacuum.ts` makes the sound, `src/ui/vacuum-motor.ts` lets it follow each vacuum, for the
   knights and for the cats that ride one. It is an `EngineCue`, as the planes' engines are.
-- **Real music for the bands in the animations is in the making** (owner, 2026-12-30): the list is in `docs/music-to-make.md`, "In the queue". Nothing goes in before the owner has heard it.
+- **The bands, players and dancers of the animations play real little pieces** (owner, 2026-12-30: "we want to have the sound match the animations"): 28 tunes in `src/audio/tunes.ts`, picked by the owner,
+  each with its beat; the steps follow it (`beatOf`). `docs/music-to-make.md`, "In the queue", says which goes where. A new tune goes in only when the owner has heard it. Bagpipe Day waits for proper bagpipes.
+  The trumpet call is a recording too (`sounds/fanfare.mp3`), one at a time and never across a tune; what is no herald (elephants, a saxophone, a factory whistle) has `elephant` or `horn`.
 - **The pictures in the tips use the buttons of the game** (owner, 2026-12-30: "make sure any tips match the actual game icons and actions"): `Stage.button` puts the game's own classes on
   the stage, and `smack` lets a cat touch it once, as a player would. A changed button in the game thus changes in the tips; a new one there takes the real one too.
   In the bookmark tip the cat smacks the bookmark itself, between **Undo** and **Redo**, and that brings **Set Bookmark**, as in the game (owner, 2026-12-30).

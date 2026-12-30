@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { TUNES } from '../src/audio/tunes';
 import { mulberry32 } from '../src/game/random';
 import { planBeach, planSunset } from '../src/seasons/summer/beach';
 import { planBoxes, planPortrait, planTower } from '../src/seasons/summer/cat-day';
@@ -24,10 +25,12 @@ describe('the new-puzzle scenes of Summer', () => {
 
   it('has the brass band play while it goes by', () => {
     for (const place of Object.values(STAGES)) {
-      const { passes, sounds } = planSecondLine(place, mulberry32(2), 'brass-band');
-      expect(new Set(sounds.map((cue) => 'sound' in cue && cue.sound))).toEqual(new Set(['drum-low', 'horn', 'snare']));
-      expect(Math.min(...sounds.map(({ at }) => at))).toBeGreaterThan(Math.min(...passes.map(({ enterAt }) => enterAt)));
-      expect(Math.max(...sounds.map(({ at }) => at))).toBeLessThan(Math.max(...passes.map(({ exitAt }) => exitAt)));
+      const { passes, sounds, voices, duration } = planSecondLine(place, mulberry32(2), 'brass-band');
+      expect(sounds).toEqual([]);
+      const [band] = voices!;
+      expect(band!.voice).toBe('brass-band-2');
+      expect(Math.abs(band!.at - Math.min(...passes.map(({ enterAt }) => enterAt)))).toBeLessThanOrEqual(20);
+      expect(band!.at + TUNES['brass-band-2'].ms).toBeLessThanOrEqual(duration);
     }
   });
 

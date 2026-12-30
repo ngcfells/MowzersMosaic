@@ -259,7 +259,9 @@ export function openScene(
     // It stands on for the finale (win-show.ts), which begins just before the scene used to fade.
     const whole = ms + FINALE_MS - FINALE_LEAD;
     animate(scene, [{ opacity: 0 }, { opacity: 1, offset: 500 / whole }, { opacity: 1, offset: 1 - 600 / whole }, { opacity: 0 }], 0, whole);
-    cue(layer, build(scene, view, floor), (name) => ctx.audio.playEffect(name), ({ voice, rate, level }) => ctx.audio.playVoice(voice, rate, level));
+    const cues = build(scene, view, floor);
+    ctx.audio.readyTunes(cues);
+    cue(layer, cues, (name) => ctx.audio.playEffect(name), ({ voice, rate, level }) => ctx.audio.playVoice(voice, rate, level));
     const show = showOf(layer.dataset.effect, layer.dataset.variant);
     const last = ms - FINALE_LEAD;
     keepWords(scene, last, whole - 300);
@@ -402,11 +404,12 @@ const COATS = 7;
 const blank = <V extends string>(variant: V, random: Random): ScenePlan<V> => ({ variant, duration: PLAN_MS, paint: Math.floor(random() * COATS), passes: [], spots: [], hits: [], sounds: [] });
 
 /** Things that cross the board, and take the tiles as they reach them. */
-export function crossingPlan<V extends string>(stage: SceneStage, random: Random, variant: V, rules: PassRules, sounds: (pass: Pass) => SoundCue[], front = 0.45): ScenePlan<V> {
+export function crossingPlan<V extends string>(stage: SceneStage, random: Random, variant: V, rules: PassRules, sounds: (pass: Pass) => SoundCue[], front = 0.45, voices?: VoiceCue[]): ScenePlan<V> {
   const plan = blank(variant, random);
   plan.passes = planPasses(stage, random, rules);
   plan.hits = passHits(stage, plan.passes, random, plan.duration, front);
   plan.sounds = plan.passes.flatMap(sounds).sort((a, b) => a.at - b.at);
+  if (voices) plan.voices = voices;
   return plan;
 }
 

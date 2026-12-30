@@ -6,6 +6,7 @@
  *   three-cornered hat and one in a stovepipe hat.
  */
 import type { SoundCue } from '../../audio/engine';
+import { beatOf, tune } from '../../audio/tunes';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catArm, catCoat, catGrip, catHold, sitShoulder, type FaceCoat, type Spot } from '../../ui/pets';
@@ -18,7 +19,7 @@ import { dressedCat, march, openScene } from '../../ui/season-kit';
 type Random = () => number;
 
 export const BAND_MS = 8000;
-export const BEAT_MS = 460;
+export const BEAT_MS = beatOf('fife-and-drum');
 export const MONUMENT_MS = 7800;
 /** The words take this much height. */
 const WORDS = 44;
@@ -167,11 +168,7 @@ export function playBand(ctx: CelebrationContext, random: Random = Math.random):
       if (flag) animate(flag, [{ transform: 'skewY(-4deg)' }, { transform: 'skewY(5deg)' }, { transform: 'skewY(-4deg)' }], 0, 700, 'ease-in-out', 12);
     }
     showWords(scene, plan.wordsY, GREETING, '', 1500, BAND_MS - 300, 'is-presidents');
-    // Two bars of a roll-off, and then the beat with a fife over it.
-    return Array.from({ length: beats - 2 }, (_, beat) => beat).flatMap((beat): SoundCue[] => {
-      const at = 400 + beat * BEAT_MS;
-      return [{ at, sound: 'snare' }, ...(beat % 2 === 1 ? [{ at: at + BEAT_MS / 2, sound: 'snare' } as const] : []), ...(beat % 4 === 2 ? [{ at, sound: 'fife' } as const] : [])];
-    });
+    return [tune('fife-and-drum', 300)];
   });
 }
 

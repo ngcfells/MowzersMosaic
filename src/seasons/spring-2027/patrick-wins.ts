@@ -5,6 +5,7 @@
  * - The jig: a cat plays the fiddle while two others dance, and shamrocks come down.
  */
 import type { SoundCue } from '../../audio/engine';
+import { beatOf, tune } from '../../audio/tunes';
 import { clamp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catCoat, type SitPose } from '../../ui/pets';
@@ -20,7 +21,8 @@ type Random = () => number;
 export const RAINBOW_MS = 7800;
 export const DRAWN_AT = 2400;
 export const JIG_MS = 7800;
-export const JIG_BEAT = 340;
+/** Three steps to a bar of two beats. */
+export const JIG_BEAT = (beatOf('jig') * 2) / 3;
 /** The words take this much height. */
 const WORDS = 44;
 const CAT_ASPECT = 50 / 64;
@@ -192,13 +194,13 @@ export function playJig(ctx: CelebrationContext, random: Random = Math.random): 
       animate(
         dancer,
         steps.map(([offset, y, lean, face], step) => ({ offset, transform: `translateY(${y}) rotate(${lean}deg) scaleX(${face})`, easing: step % 2 === 0 ? 'ease-out' : 'ease-in' })),
-        900,
-        JIG_BEAT * 8,
+        700,
+        JIG_BEAT * 12,
         'linear',
-        Math.floor(beats / 8) + 1,
+        Math.floor(beats / 12) + 1,
       );
     }
     showWords(scene, plan.wordsY, GREETING, '', 1500, JIG_MS - 300, 'is-patrick');
-    return Array.from({ length: beats }, (_, beat): SoundCue => ({ at: 900 + beat * JIG_BEAT, sound: beat % 2 === 0 ? 'fiddle' : 'tok' }));
+    return [tune('jig', 700)];
   });
 }

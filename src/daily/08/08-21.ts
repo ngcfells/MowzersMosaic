@@ -1,4 +1,5 @@
 /** Senior Citizens Day: old hands play dominoes with the tiles, slam the last, and sweep the table; a slow waltz of two gray cats, and round them the hall is as it was fifty years ago. */
+import { beatOf } from '../../audio/tunes';
 import { IN, OUT, SOFT, cover, headSvg, range, reach, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catHold, catSitSvg } from '../../ui/pets';
 
@@ -101,7 +102,7 @@ const day: DayScene = {
     const couple = p.prop(pair, mid, tall * (90 / 66), tall, p.floor - h * 0.030);
     couple.style.zIndex = '5';
     // One, two, three; one, two, three. A turn on every other bar.
-    const beat = 420;
+    const beat = beatOf('waltz');
     const bars = Math.floor((9700 - starts) / (beat * 3));
     const far = span * (phone ? 0.090 : 0.150);
     track(couple, [[0, { x: 0, sx: 1 }], ...range(bars, (bar): Key[] => { const at = starts + bar * beat * 3; const side = bar % 2 ? 1 : -1; const face = Math.floor((bar + 1) / 2) % 2 ? -1 : 1; const before = Math.floor(bar / 2) % 2 ? -1 : 1; return [[at, { y: 0, r: 0 }, SOFT], [at + beat * 0.900, { x: side * far * 0.500, y: h * 0.010, r: side * 3, sx: before === face ? before : before * 0.100 }, SOFT], [at + beat * 1.900, { x: side * far, y: -h * 0.016, r: side * 4, sx: face }, SOFT], [at + beat * 2.700, { y: -h * 0.010, r: side * 2 }, SOFT]]; }).flat()]);
@@ -109,9 +110,7 @@ const day: DayScene = {
     const guests = phone ? 0 : 4;
     for (const index of range(guests, (each) => each)) { const side = index % 2 ? 1 : -1; const x = mid + side * (span * 0.470 + Math.floor(index / 2) * h * 0.190); if (x < h * 0.080 || x > w - h * 0.080) continue; const guest = once(headSvg([5, 0, 2, 6][index]!, 'happy'), x, h * 0.170, h * 0.148, p.floor + h * 0.010, 500 + index * 100); guest.style.zIndex = '6'; guest.firstElementChild!.animate([{ transform: 'rotate(-6deg)' }, { transform: 'rotate(6deg)' }], { duration: 1260, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' }); }
     for (const index of range(phone ? 9 : 18, (each) => each)) { const spot = p.prop('<svg viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="10" rx="9" ry="7" fill="#fff8d8"/></svg>', w * ((index * 0.755) % 1), h * 0.050, h * 0.040, p.floor - h * (0.020 + ((index * 0.570) % 1) * 0.860)); spot.style.zIndex = '1'; const at = turns + 1200; track(spot, [[at, { o: 0, x: 0 }], [at + 700, { o: 0.550, x: h * 0.060 }], [9900, { x: h * 0.420 }]]); }
-    p.say('fiddle', ...range(bars, (bar) => starts + bar * beat * 3));
-    p.say('drum-low', ...range(bars, (bar) => starts + bar * beat * 3));
-    p.say('drum-slap', ...range(bars, (bar) => [starts + bar * beat * 3 + beat, starts + bar * beat * 3 + beat * 2]).flat());
+    p.tune('waltz', starts);
     p.voice('purr', 5000, 0.800);
     p.voice('purr', 8600, 0.800);
   }],

@@ -1,4 +1,5 @@
 /** World Radio Day: a needle goes along the dial and the tiles are lost in static; an old set warms up, and its waves draw what is on. */
+import { beatOf } from '../../audio/tunes';
 import { OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { animate } from '../../ui/scenes';
 
@@ -57,6 +58,9 @@ const day: DayScene = {
     track(glow, [[warm, { o: 0 }], [warm + 80, { o: 0.6 }], [warm + 140, { o: 0.2 }], [warm + 500, { o: 1 }]]);
     const air = { wide: Math.min(p.width * 0.86, p.room * 0.86), foot: foot - tall - p.room * 0.04 };
     const each = 2150;
+    // The band is the third show: it nods, and the set with it, on every half beat.
+    const band = 1700 + 2 * each + 50;
+    const half = beatOf('radio-band') / 2;
     const colors = ['#8fd0ff', '#ffcf6b', '#ff9fb4'];
     for (const [index, lines] of SHOWS.entries()) {
       const at = 1700 + index * each;
@@ -65,21 +69,20 @@ const day: DayScene = {
       show.style.filter = `drop-shadow(0 0 5px ${colors[index]})`;
       for (const [part, line] of [...show.querySelectorAll('.air')].entries()) animate(line, [{ strokeDashoffset: 1.02 }, { strokeDashoffset: 0 }], at + part * 130, 620, SOFT);
       const last = index === SHOWS.length - 1;
-      track(show, [[at, { o: 0 }], [at + 10, { o: 1 }], ...range(last ? 9 : 5, (beat): Key => [at + 850 + beat * 210, index === 0 ? { x: beat % 2 ? 4 : -4, o: beat % 2 ? 1 : 0.6 } : index === 1 ? { y: beat % 2 ? -10 : 4, r: beat % 2 ? -4 : 4 } : { y: beat % 2 ? -7 : 0, r: beat % 2 ? 3 : -3 }, SOFT]), ...(last ? [] : ([[at + 1900, { x: 0, y: 0, r: 0, o: 1 }], [at + 2080, { sy: 0.02 }], [at + 2130, { o: 0 }]] as Key[]))]);
+      track(show, [[at, { o: 0 }], [at + 10, { o: 1 }], ...range(last ? 12 : 5, (beat): Key => [last ? band + (beat + 5) * half : at + 850 + beat * 210, index === 0 ? { x: beat % 2 ? 4 : -4, o: beat % 2 ? 1 : 0.6 } : index === 1 ? { y: beat % 2 ? -10 : 4, r: beat % 2 ? -4 : 4 } : { y: beat % 2 ? -7 : 0, r: beat % 2 ? 3 : -3 }, SOFT]), ...(last ? [] : ([[at + 1900, { x: 0, y: 0, r: 0, o: 1 }], [at + 2080, { sy: 0.02 }], [at + 2130, { o: 0 }]] as Key[]))]);
       range(4, (ring) => {
         const wave = p.prop(svg('0 0 100 50', `<path d="M10 48 C20 10 80 10 90 48" fill="none" stroke="${colors[index]}" stroke-width="3" stroke-linecap="round"/>`), mid, wide * 0.7, wide * 0.35, foot - tall * 0.96);
         const from = at - 260 + ring * 190;
         track(wave, [[from, { s: 0.3, o: 0 }], [from + 60, { o: 0.9 }], [from + 620, { s: 1.5, y: -tall * 0.3, o: 0 }]]);
       });
     }
-    track(set, [[100, { y: tall * 1.4 }, OUT], [600, { y: 0 }], ...range(10, (beat): Key => [1700 + 2 * each + 850 + beat * 200, { sy: beat % 2 ? 1.04 : 0.98, r: beat % 2 ? 1.6 : -1.6 }, SOFT])]);
+    track(set, [[100, { y: tall * 1.4 }, OUT], [600, { y: 0 }], ...range(10, (beat): Key => [band + (beat + 5) * half, { sy: beat % 2 ? 1.04 : 0.98, r: beat % 2 ? 1.6 : -1.6 }, SOFT])]);
     p.say('tok', warm - 60);
     p.say('hum', warm);
     p.say('crackle', warm + 100, 1700 + each - 120, 1700 + 2 * each - 120);
     p.say('rumble', 2300, 2900);
     p.voice('gallop', 1700 + each + 500);
-    p.say('drum-slap', ...range(8, (index) => 1700 + 2 * each + 850 + index * 200));
-    p.say('horn', 1700 + 2 * each + 900);
+    p.tune('radio-band', band);
   }],
   show: { shapes: ['spark', 'star', 'dot'], colors: ['#8fd0ff', '#ffcf6b', '#ff9fb4', '#ffffff'], sounds: ['drum-slap'] },
 };

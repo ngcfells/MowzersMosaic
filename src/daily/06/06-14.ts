@@ -126,7 +126,7 @@ const day: DayScene = {
     // The lamp that made it possible.
     p.prop(svg('0 0 60 110', '<path d="M30 40 V96" stroke="#5c4420" stroke-width="7" stroke-linecap="round"/><path d="M12 106 C12 94 48 94 48 106 Z" fill="#c89c3c" stroke="#5c4420" stroke-width="2.400" stroke-linejoin="round"/><path d="M18 60 C18 50 42 50 42 60 C42 74 18 74 18 60 Z" fill="#c89c3c" stroke="#5c4420" stroke-width="2.400"/><path d="M20 50 C12 34 22 26 22 10 H38 C38 26 48 34 40 50 Z" fill="#fff8e0" fill-opacity="0.700" stroke="#c8b890" stroke-width="2"/><path d="M30 46 C20 38 28 30 30 20 C33 30 40 38 30 46 Z" fill="#ffb03c"/><path d="M30 45 C26 40 29 35 30 31 C32 35 34 40 30 45 Z" fill="#fff4b0"/>'), lampX, h * 0.240, h * 0.440, deck + h * 0.030);
     p.say('candle', 400);
-    p.say('fife', last + 400);
+    p.tune('fife-and-drum-short', last + 400);
     p.voice('purr', last + 900, 0.900, 0.600);
   }],
   show: { shapes: ['star', 'spark'], colors: [RED, WHITE, '#4c64b4', '#fff0a0'], fire: true },

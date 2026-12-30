@@ -62,7 +62,7 @@ const POP_WAIT = 320;
 
 export function planParty(stage: SceneStage, random: Random = Math.random, variant: PartyVariant = 'poppers'): PartyPlan {
   if (variant === 'party-line') {
-    return crossingPlan(stage, random, variant, { aspect: LINE_ASPECT, widest: 0.74, ms: 2800, every: 1800 }, ({ enterAt, exitAt }) => [0.16, 0.38, 0.6, 0.8].map((share, index): SoundCue => ({ at: lerp(enterAt, exitAt, share), sound: index % 2 ? 'squeak' : 'trumpet' })), 0.5);
+    return crossingPlan(stage, random, variant, { aspect: LINE_ASPECT, widest: 0.74, ms: 2800, every: 1800 }, ({ enterAt, exitAt }) => [0.16, 0.38, 0.6, 0.8].map((share, index): SoundCue => ({ at: lerp(enterAt, exitAt, share), sound: index % 2 ? 'squeak' : 'horn' })), 0.5);
   }
   const plan = spotPlan(stage, random, variant, { count: 11, per: 6, reach: 2.4, wait: POP_WAIT }, 'pop');
   // It is heard when it bursts.

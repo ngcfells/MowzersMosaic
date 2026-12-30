@@ -3809,6 +3809,7 @@ export class MosaicApp {
 
   /** Plays a scene's recorded animals and people, on the same terms. */
   private playVoices(cues: readonly VoiceCue[], token: number): void {
+    this.audio.readyTunes(cues);
     for (const cue of cues) {
       this.soundTimers.push(
         window.setTimeout(() => {

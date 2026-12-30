@@ -12,6 +12,7 @@
  *   where a kitten is not impressed; medals in the great hall; and medals under the sea, while the Emperor sulks.
  */
 import type { SoundCue } from '../../audio/engine';
+import { beatOf, tune } from '../../audio/tunes';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { SEA_FOLK, addSea, placeFolk, type SeaActor, type SeaFolk } from '../../ui/reef';
@@ -476,6 +477,10 @@ function playPuffer(scene: HTMLElement, at: Point, wide: number, comes: number, 
   return fish;
 }
 
+/** The band's first beat. */
+const TAVERN_FROM = 1200;
+const TAVERN_BEAT = beatOf('space-port-band');
+
 export function playTavern(ctx: CelebrationContext, random: Random = Math.random): void {
   openScene(ctx, 'is-fourth-tavern', TAVERN_MS, (scene, view, floor) => {
     const cast = castOf('tavern', random);
@@ -532,25 +537,25 @@ export function playTavern(ctx: CelebrationContext, random: Random = Math.random
       for (const [index, name] of (['dog-beagle', 'dog-corgi'] as const).entries()) {
         const dog = guest(behind, name, first + index * 100, 541, 100, armed(name));
         riseUp(dog, 700 + index * 350, 800);
-        animate(dog.firstElementChild!, [{ transform: 'rotate(-2deg)' }, { transform: 'translateY(-3%) rotate(3deg)' }, { transform: 'rotate(-2deg)' }], index * 210, 840, 'ease-in-out', 10);
-        swingArms(dog, 1500, TAVERN_MS - 1800, 840, [-5, 7, -5]);
+        animate(dog.firstElementChild!, [{ transform: 'rotate(-2deg)' }, { transform: 'translateY(-3%) rotate(3deg)' }, { transform: 'rotate(-2deg)' }], TAVERN_FROM + index * 200, TAVERN_BEAT * 2, 'ease-in-out', 9);
+        swingArms(dog, TAVERN_FROM, TAVERN_MS - 1800, TAVERN_BEAT * 2, [-5, 7, -5]);
       }
     }
     const foot = footOf(view, floor);
     for (const [index, { name, x, height, at }] of players.entries()) {
       const cat = figure(scene, name, x, foot, height, { arms: name === 'band-fiddle' });
       riseUp(cat, at);
-      animate(cat.firstElementChild!, [{ transform: 'none' }, { transform: 'translateY(-3%) rotate(-3deg)' }, { transform: 'none' }, { transform: 'translateY(-3%) rotate(3deg)' }, { transform: 'none' }], at + 700 + index * 60, 840, 'ease-in-out', 9);
-      swingArms(cat, at + 700, TAVERN_MS - at - 1000, 420, [-7, 9, -7]);
+      animate(cat.firstElementChild!, [{ transform: 'none' }, { transform: 'translateY(-3%) rotate(-3deg)' }, { transform: 'none' }, { transform: 'translateY(-3%) rotate(3deg)' }, { transform: 'none' }], TAVERN_FROM + index * 60, TAVERN_BEAT * 2, 'ease-in-out', 9);
+      swingArms(cat, TAVERN_FROM, TAVERN_MS - TAVERN_FROM - 300, TAVERN_BEAT, [-7, 9, -7]);
     }
     const wide = (butler * FOURTH_ART.butler.w) / FOURTH_ART.butler.h;
     const waiter = figure(scene, 'butler', 0, floor - 2, butler);
     animate(waiter, [{ transform: `translateX(${(-wide).toFixed(0)}px)` }, { transform: `translateX(${(view.width + wide).toFixed(0)}px)` }], 1700, 5800);
     showWords(scene, WORDS_Y, GREETING, '', 1700, TAVERN_MS - 300, 'is-fourth-words');
     return [
-      ...Array.from({ length: 15 }, (_, beat): SoundCue => ({ at: 1200 + beat * 400, sound: beat % 4 === 2 ? 'fiddle' : beat % 2 === 0 ? 'trumpet' : 'tok' })),
       ...[2500, 4400, 6100].map((at): SoundCue => ({ at, sound: 'cheep' })),
       ...(cast === 'guests' ? [{ at: PUFFS_AT + 40, sound: 'pop' } as SoundCue] : []),
+      tune('space-port-band', TAVERN_FROM),
     ].sort((a, b) => a.at - b.at);
   });
 }

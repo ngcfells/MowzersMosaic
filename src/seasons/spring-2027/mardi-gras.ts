@@ -7,6 +7,7 @@
  *   under the sea.
  */
 import type { SoundCue } from '../../audio/engine';
+import { beatOf, tune } from '../../audio/tunes';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catSitSvg } from '../../ui/pets';
@@ -150,6 +151,9 @@ export function planBalcony(view: Size, floor: number): BalconyPlan {
 /** One bay of the wrought-iron rail, 60 x 60. */
 const RAIL = '<g fill="none" stroke="#141019" stroke-width="3" stroke-linecap="round"><path d="M0 4 H60 M0 12 H60 M0 56 H60" stroke-width="4"/><path d="M4 12 V56 M56 12 V56"/><path d="M30 14 C16 18 16 32 30 34 C44 36 44 50 30 54 M30 14 C44 18 44 32 30 34 C16 36 16 50 30 54"/><path d="M12 20 C20 24 20 30 12 34 M48 20 C40 24 40 30 48 34 M12 48 C18 46 20 42 16 38 M48 48 C42 46 40 42 44 38" stroke-width="2.4"/></g><circle cx="30" cy="34" r="3.4" fill="#f2b92e"/>';
 
+/** The next beat of the street band, which begins at 500. */
+const onBeat = (at: number) => 500 + Math.ceil((at - 500) / beatOf('street-band')) * beatOf('street-band');
+
 export function playBalcony(ctx: CelebrationContext, random: Random = Math.random): void {
   openScene(ctx, 'is-mardi-gras', BALCONY_MS, (scene, view, floor) => {
     const { rail, cats, bunting } = planBalcony(view, floor);
@@ -168,7 +172,7 @@ export function playBalcony(ctx: CelebrationContext, random: Random = Math.rando
     for (const [index, { x, height, at }] of cats.entries()) {
       const cat = stand(scene, 'mardi-cat', x, floor, height * SITTING, height, `<div class="season-fill">${dressedCat(paint + index, mask(index))}</div>`);
       riseUp(cat, at);
-      animate(cat.firstElementChild!, [{ transform: 'none' }, { transform: 'translateY(-6%) rotate(-5deg)' }, { transform: 'none' }, { transform: 'translateY(-6%) rotate(5deg)' }, { transform: 'none' }], at + 700, 1040, 'ease-in-out', 6);
+      animate(cat.firstElementChild!, [{ transform: 'none' }, { transform: 'translateY(-6%) rotate(-5deg)' }, { transform: 'none' }, { transform: 'translateY(-6%) rotate(5deg)' }, { transform: 'none' }], onBeat(at + 700), beatOf('street-band') * 4, 'ease-in-out', 5);
     }
     const bays = Math.max(3, Math.round(view.width / rail.height));
     const iron = document.createElement('div');
@@ -178,8 +182,8 @@ export function playBalcony(ctx: CelebrationContext, random: Random = Math.rando
     scene.append(iron);
     fall(scene, floor, random, { count: clamp(Math.round(view.width / 26), 14, 44), size: [16, 30], from: 900, to: 5000, ms: 2500, turn: 260 }, (index) => ({ className: 'mardi-fall', html: beads(index) }));
     showWords(scene, WORDS_Y, GREETING, '', 1700, BALCONY_MS - 300, 'is-mardi');
-    // A second line under the balcony: horns over a drum.
-    return Array.from({ length: 16 }, (_, beat): SoundCue => ({ at: 500 + beat * 400, sound: beat % 4 === 0 ? 'drum-low' : beat % 4 === 2 ? 'horn' : 'snare' }));
+    // A street band goes by under the balcony.
+    return [tune('street-band', 500)];
   });
 }
 

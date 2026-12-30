@@ -6,6 +6,7 @@
  * - Win: cut-paper banners over a tiled house front in Puebla; or a mariachi of three. And under the sea.
  */
 import type { SoundCue } from '../../audio/engine';
+import { beatOf, tune } from '../../audio/tunes';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catArm, catCoat, catHold, sitShoulder, type ArmLook, type FaceCoat } from '../../ui/pets';
@@ -194,6 +195,9 @@ const HORN = (coat: FaceCoat) =>
 /** The violin and its bow come from fiddle.ts; the bow is its `cinco-play`. */
 const VIOLIN: FiddlerLook = { wood: '#b9541f', edge: '#4a1c08', bow: 'cinco-play', arm: 'cinco-arm', sleeve: SLEEVES.sleeve };
 
+/** Each plays from the first beat after it is up. The band begins at 1000. */
+const plays = (at: number) => 1000 + Math.max(0, Math.ceil((at + 500 - 1000) / beatOf('mariachi'))) * beatOf('mariachi');
+
 export function playMariachi(ctx: CelebrationContext, random: Random = Math.random): void {
   openScene(ctx, 'is-cinco-night', MARIACHI_MS, (scene, view, floor) => {
     const { players } = planMariachi(view, floor);
@@ -217,16 +221,16 @@ export function playMariachi(ctx: CelebrationContext, random: Random = Math.rand
           : dressedCat(paint + index * 2, JACKET + [GUITAR, HORN][index]!(coat), 'happy', 'up', { front: 'none' });
       const cat = stand(scene, 'cinco-player', x, floor, height * SITTING, height, `<div class="season-fill">${dressed}</div>`);
       riseUp(cat, at);
-      animate(cat.firstElementChild!, [{ transform: 'none' }, { transform: 'translateY(-3%) rotate(-2.500deg)' }, { transform: 'none' }, { transform: 'translateY(-3%) rotate(2.500deg)' }, { transform: 'none' }], at + 700, 960, 'ease-in-out', 7);
+      animate(cat.firstElementChild!, [{ transform: 'none' }, { transform: 'translateY(-3%) rotate(-2.500deg)' }, { transform: 'none' }, { transform: 'translateY(-3%) rotate(2.500deg)' }, { transform: 'none' }], plays(at), beatOf('mariachi') * 3, 'ease-in-out', 6);
       const played = cat.querySelector('.cinco-play');
       const move = [['rotate(0deg)', 'rotate(-3deg)'], ['rotate(0deg)', 'rotate(-7deg)']][index];
-      if (played && move) animate(played, [{ transform: move[0] }, { transform: move[1] }, { transform: move[0] }], at + 700, 480, 'ease-in-out', 13);
-      else bowFiddle(cat, VIOLIN, at + 700, 480, 13);
+      if (played && move) animate(played, [{ transform: move[0] }, { transform: move[1] }, { transform: move[0] }], plays(at), beatOf('mariachi') * 1.5, 'ease-in-out', 12);
+      else bowFiddle(cat, VIOLIN, plays(at), beatOf('mariachi') * 1.5, 12);
       const strum = cat.querySelector('.cinco-strum');
-      if (strum) animate(strum, [{ rotate: '-4deg' }, { rotate: '4deg' }, { rotate: '-4deg' }], at + 700, 240, 'ease-in-out', 26);
+      if (strum) animate(strum, [{ rotate: '-4deg' }, { rotate: '4deg' }, { rotate: '-4deg' }], plays(at), beatOf('mariachi') / 2, 'ease-in-out', 34);
     }
     fall(scene, floor, random, { count: clamp(Math.round(view.width / 24), 14, 46), size: [5, 9], from: 1800, to: 5200, ms: 2500 }, (index) => ({ className: 'cinco-paper', color: BRIGHT[index % 6]! }));
     showWords(scene, WORDS_Y, GREETING, '', 1700, MARIACHI_MS - 300, 'is-cinco');
-    return Array.from({ length: 15 }, (_, beat): SoundCue => ({ at: 1000 + beat * 380, sound: beat % 3 === 0 ? 'twang' : beat % 6 === 4 ? 'trumpet' : 'pluck' }));
+    return [tune('mariachi', 1000)];
   });
 }

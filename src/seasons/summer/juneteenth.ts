@@ -7,6 +7,7 @@
  *   market and the party in the park are in june-fair.ts.
  */
 import type { SoundCue } from '../../audio/engine';
+import { beatOf, tune } from '../../audio/tunes';
 import { clamp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catArm, catCoat, catHold, sitShoulder, type ArmLook, type FaceCoat, type Reach, type SitPose } from '../../ui/pets';
@@ -22,15 +23,14 @@ import { planCrowd, playCrowd, wave, type CrowdRow } from './june-crowd';
 export type SecondLineVariant = ShuffleVariant<'second-line'>;
 export type SecondLinePlan = ScenePlan<SecondLineVariant>;
 
-const BEAT = 420;
+/** The band goes by to one tune, and plays another on its stand (june-fair.ts). */
+const BEAT = beatOf('brass-band-2');
 /** The band, three cats side by side: 170 x 84. */
 export const BAND_ASPECT = 84 / 170;
 
 export function planSecondLine(stage: SceneStage, random: Random = Math.random, variant: SecondLineVariant = 'brass-band'): SecondLinePlan {
   if (variant === 'stars') return spotPlan(stage, random, variant, { count: 15, per: 4, reach: 2.4, wait: 120 }, 'pluck');
-  return crossingPlan(stage, random, variant, { aspect: BAND_ASPECT, widest: 0.74, ms: 2700, every: 1850, start: 100 }, ({ enterAt, exitAt }) =>
-    Array.from({ length: Math.floor((exitAt - enterAt - 400) / BEAT) }, (_, beat): SoundCue => ({ at: enterAt + 400 + beat * BEAT, sound: beat % 4 === 1 ? 'horn' : beat % 2 === 0 ? 'drum-low' : 'snare' })),
-  );
+  return crossingPlan(stage, random, variant, { aspect: BAND_ASPECT, widest: 0.74, ms: 2700, every: 1850, start: 100 }, () => [], undefined, [tune('brass-band-2', 100)]);
 }
 
 const BRASS = 'fill="#f0b93a" stroke="#6d480c" stroke-width="1.6" stroke-linejoin="round"';
@@ -89,14 +89,14 @@ export function bandSvg(paint: number): string {
   return svg('0 0 170 84', cat(0, paint, BASS_DRUM, 0) + cat(50, paint + 2, TROMBONE, 1, TROMBONE_BELL) + cat(106, paint + 4, TRUMPET, 2));
 }
 
-export function playMusicians(box: Element, from: number, ms: number): void {
-  const steps = Math.ceil(ms / (BEAT * 2));
+export function playMusicians(box: Element, from: number, ms: number, beat = BEAT): void {
+  const steps = Math.ceil(ms / (beat * 2));
   for (const [index, cat] of [...box.querySelectorAll('.band-cat')].entries()) {
-    animate(cat, [{ transform: 'none' }, { transform: 'translateY(-7px) rotate(-3deg)' }, { transform: 'none' }, { transform: 'translateY(-7px) rotate(3deg)' }, { transform: 'none' }], from + index * 70, BEAT * 2, 'ease-in-out', steps);
-    march(cat, from + index * 70, ms, BEAT);
+    animate(cat, [{ transform: 'none' }, { transform: 'translateY(-7px) rotate(-3deg)' }, { transform: 'none' }, { transform: 'translateY(-7px) rotate(3deg)' }, { transform: 'none' }], from + index * 70, beat * 2, 'ease-in-out', steps);
+    march(cat, from + index * 70, ms, beat);
   }
-  for (const horn of box.querySelectorAll('.band-horn')) animate(horn, [{ rotate: '3deg' }, { rotate: '-9deg' }, { rotate: '3deg' }], from, BEAT * 2, 'ease-in-out', steps);
-  for (const beat of box.querySelectorAll('.band-beat')) animate(beat, [{ rotate: '0deg' }, { rotate: '-26deg' }, { rotate: '0deg' }], from, BEAT, 'ease-in-out', Math.ceil(ms / BEAT));
+  for (const horn of box.querySelectorAll('.band-horn')) animate(horn, [{ rotate: '3deg' }, { rotate: '-9deg' }, { rotate: '3deg' }], from, beat * 2, 'ease-in-out', steps);
+  for (const stick of box.querySelectorAll('.band-beat')) animate(stick, [{ rotate: '0deg' }, { rotate: '-26deg' }, { rotate: '0deg' }], from, beat, 'ease-in-out', Math.ceil(ms / beat));
 }
 
 /** A star of five points in a burst of twelve, 60 x 60. */

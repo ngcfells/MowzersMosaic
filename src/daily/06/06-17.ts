@@ -1,4 +1,5 @@
 /** Eat Your Vegetables Day: tiles are pushed round a plate, hidden under a potato, and fed to someone under the table; a carrot orchestra: a pumpkin drum, a leek flute, and soup for all after. */
+import { beatOf } from '../../audio/tunes';
 import { IN, OUT, SOFT, held, range, reach, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat } from '../../ui/pets';
 
@@ -79,11 +80,12 @@ const day: DayScene = {
     const wide = tall * 0.545;
     const foot = p.floor - h * 0.170;
     const [begins, ends, soup] = [1200, 6300, 6900];
+    const beat = beatOf('vegetable-orchestra');
     for (const [index, [x, art, name]] of players.entries()) {
       const one = p.prop(art, mid + x * span, wide, tall, foot + (index % 2) * h * 0.030);
-      track(one, [[600, { r: 0, y: 0 }, SOFT], ...range(16, (each): Key => [begins + each * 320, { r: each % 2 ? 4 : -4, y: each % 2 ? 0 : -h * 0.012 }, SOFT]), [ends + 200, { r: 0, y: 0 }, SOFT], [ends + 500, { r: 0 }], ...range(8, (each): Key => [soup + 700 + each * 300 + index * 40, { y: each % 2 ? 0 : -h * 0.014 }, SOFT])]);
-      if (name === 'bow') one.querySelector('.bow')!.animate([{ transform: 'translate(-8px, 1px)' }, { transform: 'translate(8px, -1px)' }, { transform: 'translate(-8px, 1px)' }], { delay: begins, duration: 640, iterations: 8, easing: 'ease-in-out' });
-      if (name === 'drum') { one.querySelector('.left')!.animate([{ transform: 'rotate(-30deg)' }, { transform: 'rotate(6deg)' }, { transform: 'rotate(-30deg)' }], { delay: begins, duration: 320, iterations: 16 }); one.querySelector('.right')!.animate([{ transform: 'rotate(-6deg)' }, { transform: 'rotate(30deg)' }, { transform: 'rotate(-6deg)' }], { delay: begins, duration: 320, iterations: 16 }); }
+      track(one, [[600, { r: 0, y: 0 }, SOFT], ...range(16, (each): Key => [begins + each * (beat / 2), { r: each % 2 ? 4 : -4, y: each % 2 ? 0 : -h * 0.012 }, SOFT]), [ends + 200, { r: 0, y: 0 }, SOFT], [ends + 500, { r: 0 }], ...range(8, (each): Key => [soup + 700 + each * 300 + index * 40, { y: each % 2 ? 0 : -h * 0.014 }, SOFT])]);
+      if (name === 'bow') one.querySelector('.bow')!.animate([{ transform: 'translate(-8px, 1px)' }, { transform: 'translate(8px, -1px)' }, { transform: 'translate(-8px, 1px)' }], { delay: begins, duration: beat, iterations: 8, easing: 'ease-in-out' });
+      if (name === 'drum') { one.querySelector('.left')!.animate([{ transform: 'rotate(-30deg)' }, { transform: 'rotate(6deg)' }, { transform: 'rotate(-30deg)' }], { delay: begins, duration: beat / 2, iterations: 16 }); one.querySelector('.right')!.animate([{ transform: 'rotate(-6deg)' }, { transform: 'rotate(30deg)' }, { transform: 'rotate(-6deg)' }], { delay: begins, duration: beat / 2, iterations: 16 }); }
       // A bowl for each, when the music is over.
       const bowl = p.prop(svg('0 0 60 50', '<path d="M20 12 C14 6 24 2 18 -6 M34 12 C28 6 38 2 32 -6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0.800"/><path d="M4 18 H56 C54 38 44 46 30 46 C16 46 6 38 4 18 Z" fill="#5c94c8" stroke="#1c3c64" stroke-width="2.600" stroke-linejoin="round"/><ellipse cx="30" cy="18" rx="26" ry="7" fill="#ffb84c" stroke="#1c3c64" stroke-width="2.600"/><circle cx="22" cy="18" r="2.400" fill="#5cac44"/><circle cx="36" cy="19" r="2.400" fill="#ff7c34"/>'), mid + x * span, wide * 0.800, wide * 0.667, foot + h * 0.075);
       bowl.style.zIndex = '4';
@@ -93,18 +95,15 @@ const day: DayScene = {
     const small = tall * 0.720;
     const leader = p.prop(carrot(`${limb('M12 60 C2 64 0 56 -4 50')}<g class="baton" style="transform-origin:50px 60px">${limb('M50 60 C60 58 64 50 66 42')}<path d="M66 42 L76 12" stroke="#3c7c24" stroke-width="5" stroke-linecap="round"/><path d="M66 42 L76 12" stroke="#a4d47c" stroke-width="2.600" stroke-linecap="round"/><path d="M76 12 l-5 -6 M76 12 l5 -7" stroke="#3c7c24" stroke-width="3" stroke-linecap="round"/></g>`, smile, '<path d="M4 40 L-2 92 L18 84 Z M56 40 L62 92 L42 84 Z" fill="#241c2c"/>'), mid, small * 0.545, small, p.floor - h * 0.110);
     leader.style.zIndex = '5';
-    leader.querySelector('.baton')!.animate([{ transform: 'rotate(-30deg)' }, { transform: 'rotate(26deg)' }, { transform: 'rotate(-30deg)' }], { delay: begins - 300, duration: 640, iterations: 8, easing: 'ease-in-out' });
+    leader.querySelector('.baton')!.animate([{ transform: 'rotate(-30deg)' }, { transform: 'rotate(26deg)' }, { transform: 'rotate(-30deg)' }], { delay: begins - beat / 2, duration: beat, iterations: 8, easing: 'ease-in-out' });
     p.prop('', mid, small * 0.560, h * 0.090, p.floor - h * 0.020).style.background = 'repeating-linear-gradient(90deg, #00000028 0 2px, transparent 2px 14px), #d8a45c';
-    track(leader, [[600, { r: 0 }, SOFT], ...range(8, (each): Key => [begins + each * 640, { r: each % 2 ? 6 : -6 }, SOFT]), [ends + 300, { r: 0 }], [ends + 500, { sx: 1 }, IN], [ends + 600, { sx: 0.050 }, OUT], [ends + 700, { sx: 1 }, SOFT], [ends + 950, { r: 0, sy: 0.880 }, SOFT], [ends + 1300, { sy: 1 }]]);
+    track(leader, [[600, { r: 0 }, SOFT], ...range(8, (each): Key => [begins + each * beat, { r: each % 2 ? 6 : -6 }, SOFT]), [ends + 300, { r: 0 }], [ends + 500, { sx: 1 }, IN], [ends + 600, { sx: 0.050 }, OUT], [ends + 700, { sx: 1 }, SOFT], [ends + 950, { r: 0, sy: 0.880 }, SOFT], [ends + 1300, { sy: 1 }]]);
     for (const one of range(phone ? 7 : 12, (each) => each)) {
       const note = p.prop(svg('0 0 30 40', `<path d="M11 32 V6 L25 2 V27" fill="none" stroke="#ffe08c" stroke-width="3" stroke-linejoin="round"/><ellipse cx="7" cy="33" rx="6" ry="4.500" fill="#ffe08c"/><ellipse cx="21" cy="28" rx="6" ry="4.500" fill="#ffe08c"/>`), mid + players[one % 4]![0] * span, h * 0.060, h * 0.080, foot - tall);
       const at = begins + 200 + one * (phone ? 640 : 390);
       track(note, [[at, { o: 0, y: h * 0.040 }], [at + 150, { o: 1 }, SOFT], [at + 700, { x: h * 0.040, y: -h * 0.070, r: 12 }, SOFT], [at + 1250, { x: -h * 0.020, y: -h * 0.150, r: -10, o: 1 }], [at + 1400, { o: 0 }]]);
     }
-    p.say('fiddle', begins, begins + 1280, begins + 2560, begins + 3840);
-    p.say('fife', begins + 640, begins + 1920, begins + 3200);
-    p.say('drum-low', ...range(8, (one) => begins + one * 640));
-    p.say('trumpet', begins + 4480);
+    p.tune('vegetable-orchestra', begins);
     p.say('tok', soup + 400, soup + 580, soup + 760, soup + 940);
     p.voice('smack', soup + 1500);
     p.voice('purr', soup + 1900);

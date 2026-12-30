@@ -1,4 +1,5 @@
 /** Go Caroling Day: notes hang on the lines of the board as on a stave, are sung from left to right, and are spent; a choir on a doorstep, a door that opens, and with every house one more singer. */
+import { beatOf } from '../../audio/tunes';
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catHold, catSitSvg } from '../../ui/pets';
 
@@ -60,6 +61,9 @@ const day: DayScene = {
     const houses = 3;
     const gap = phone ? w * 0.960 : h * 1.250;
     const arrive = [700, 3700, 6700];
+    // The song goes on from door to door, and they sway on every half beat of it.
+    const half = beatOf('carolers') / 2;
+    const onBeat = (at: number) => arrive[0]! + Math.ceil((at - arrive[0]!) / half) * half;
     const opens = arrive.map((at) => at + 900);
     const doorX = phone ? w * 0.740 : mid + h * 0.500;
     const back = p.floor * 0.745 + h * 0.040;
@@ -109,9 +113,9 @@ const day: DayScene = {
       const from = one < 2 ? 0 : doorX - x;
       const enter: Key[] = one < 2 ? [[0, { x: -w * 0.500, y: 0 }, OUT], [arrive[0]!, { x: 0, y: 0 }]] : [[joins, { x: from, y: back - front, s: 0.950 }, OUT], [joins + 250, { x: from * 0.500, y: (back - front) * 0.500 - h * 0.080 }, IN], [joins + 520, { x: 0, y: 0, s: 1 }]];
       const beats: Key[] = [];
-      const songs = arrive.map((at, song) => [at + 100, song < 2 ? arrive[song + 1]! - 1050 : 9900] as const);
+      const songs = arrive.map((at, song) => [onBeat(at), song < 2 ? arrive[song + 1]! - 1050 : 9900] as const);
       const sing: [number, number][] = [];
-      for (const [start, end] of songs) for (const beat of range(Math.floor((end - start) / 320), (index) => index)) { const at = start + beat * 320; if (at < joins + 560) continue; beats.push([at, { r: (beat + one) % 2 ? 4 : -4, y: 0 }, SOFT]); if ((beat + one) % 3) sing.push([at, at + 230]); }
+      for (const [start, end] of songs) for (const beat of range(Math.floor((end - start) / half), (index) => index)) { const at = start + beat * half; if (at < joins + 560) continue; beats.push([at, { r: (beat + one) % 2 ? 4 : -4, y: 0 }, SOFT]); if ((beat + one) % 3) sing.push([at, at + 230]); }
       for (const at of arrive.slice(1)) if (at - 1000 > joins + 560) beats.push(...range(5, (stepped): Key => [at - 1000 + stepped * 200, { y: stepped % 2 ? -h * 0.020 : 0, r: 0 }, 'linear']));
       beats.sort((a, c) => a[0] - c[0]);
       const lead: Key[] = one < 2 ? [] : [[0, { o: 0 }], [joins, { o: 0 }]];
@@ -121,8 +125,8 @@ const day: DayScene = {
     }
     for (const [song, at] of arrive.entries()) for (const one of range(4 + song * 2, (index) => index)) { const start = at + 200 + one * 230; const x = phone ? w * (0.120 + ((one * 0.330) % 0.600)) : mid + h * (-0.700 + ((one * 0.330) % 1)); const note = p.prop(svg('0 0 60 60', NOTES[one % 3]!.replaceAll('HUE', ['#fff4c4', '#fcc4cc', '#c4e4fc'][one % 3]!)), x, h * 0.060, h * 0.060, front - cs * 1.050); note.style.zIndex = '7'; track(note, [[start, { o: 0, s: 0.400 }], [start + 150, { o: 1, s: 1 }, OUT], [start + 1300, { x: h * 0.060, y: -h * 0.300, r: one % 2 ? 16 : -16, o: 0 }]]); }
     p.say('tok', ...arrive.map((at) => at + 620), ...arrive.map((at) => at + 760));
-    p.say('fiddle', ...arrive.map((at) => at + 150));
-    for (const [song, at] of arrive.entries()) { p.voice('meow2', at + 300, 1, 0.350); p.voice('meow1', at + 900, 1.200, 0.300 + song * 0.050); }
+    p.tune('carolers', arrive[0]!);
+    for (const at of arrive) p.voice('meow2', at + 300, 1, 0.300);
     p.say('jingle', ...opens.map((at) => at + 1200));
     p.say('snow', arrive[1]! - 900, arrive[1]! - 500, arrive[2]! - 900, arrive[2]! - 500);
   }],

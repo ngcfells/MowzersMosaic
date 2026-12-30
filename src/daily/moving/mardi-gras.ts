@@ -1,4 +1,5 @@
 /** Mardi Gras: pancakes are flipped the length of a street and the tiles land in other pans; under mask after mask is the cat you thought it was. */
+import { beatOf } from '../../audio/tunes';
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catSitSvg } from '../../ui/pets';
 
@@ -84,7 +85,7 @@ const day: DayScene = {
     const seen = p.prop(catSitSvg(0, 'happy'), mid, wide, high, foot);
     const pose: Key[] = [[200, { y: high * 1.2 }, OUT], [900, { y: 0 }], ...MASKS.flatMap((_, index): Key[] => [[lift(index), {}, OUT], [lift(index) + 150, { r: index % 2 ? 4 : -4 }], [lift(index) + 480, { r: 0 }]])];
     track(cat, [...pose, [last + 500, {}], [last + 510, { o: 0 }]]);
-    track(seen, [[last + 480, { o: 0 }], [last + 500, { o: 1 }], [last + 900, {}, OUT], ...range(8, (beat): Key => [last + 1100 + beat * 230, { y: beat % 2 ? -high * 0.06 : 0, r: beat % 2 ? 4 : -4 }, SOFT])]);
+    track(seen, [[last + 480, { o: 0 }], [last + 500, { o: 1 }], [last + 900, {}, OUT], ...range(8, (beat): Key => [last + 1100 + beat * (beatOf('street-band-2') / 2), { y: beat % 2 ? -high * 0.06 : 0, r: beat % 2 ? 4 : -4 }, SOFT])]);
     // The one on top is the first to go, so the last is put on first.
     for (let index = MASKS.length - 1; index >= 0; index -= 1) {
       const one = p.prop(MASKS[index]!, mid, wide, high, foot);
@@ -104,8 +105,7 @@ const day: DayScene = {
       track(beads, [[at, { y: -p.floor, r: -200 }, IN], [at + 800, { y: 0, r: 0 }], [at + 900, { y: -12 }], [at + 1000, { y: 0 }]]);
       if (index % 3 === 0) p.say('rattle', at + 780);
     });
-    p.say('trumpet', 400, last + 600);
-    p.say('drum-slap', ...range(6, (index) => 900 + index * 440));
+    p.tune('street-band-2', 400);
     p.voice('meow', last + 560);
   }],
   show: { shapes: ['coin', 'star', 'paper'], colors: ['#8c4ab8', '#4c9a5b', '#f0c04a', '#ffffff'], sounds: ['trumpet'] },

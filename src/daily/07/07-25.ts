@@ -93,9 +93,7 @@ const day: DayScene = {
       if (index === 4) { const lid = p.prop('<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0 L12.400 7.600 L20 10 L12.400 12.400 L10 20 L7.600 12.400 L0 10 L7.600 7.600 Z" fill="#fff8c8"/></svg>', mid + size * 0.340, h * 0.090, h * 0.090, p.floor - h * 0.420); lid.style.zIndex = '7'; lid.style.transformOrigin = '50% 50%'; track(lid, [[middle, { s: 0 }, OUT], [middle + 180, { s: 1.200 }, SOFT], [middle + 420, { s: 0, r: 60 }]]); }
       p.say('pluck', middle);
     }
-    p.say('fiddle', 200, 1700, 3200, 4700, 6200, 7700);
-    p.say('fife', 1000, 2500, 4000, 5500, 7000, 8500);
-    p.say('drum-low', ...range(12, (one) => 700 + one * 750));
+    p.tune('carousel', 200);
     p.voice('meow2', 300 + 4 * each + passes * 0.460);
   }],
   show: { shapes: ['star', 'dot', 'paper'], colors: [RED, GOLD, CREAM, '#3ca49c'] },

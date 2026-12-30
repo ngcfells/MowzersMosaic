@@ -44,6 +44,7 @@ const SHELL = [
   'sounds/kitten-mew-1.mp3',
   'sounds/kitten-mew-2.mp3',
   'sounds/cat-chitter.mp3',
+  'sounds/fanfare.mp3',
   'sprites/grumpy-crab.webp',
   'sprites/pearl-crab.webp',
   'sprites/snail-cat.webp',

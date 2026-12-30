@@ -1,4 +1,5 @@
 /** Saxophone Day: a low note goes up through the bends of the pipe, and out of the bell come the tiles, bent; a cat on a fire escape plays to the moon, and window by window the street plays along. */
+import { beatOf } from '../../audio/tunes';
 import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catFace, catHold, catSitSvg } from '../../ui/pets';
 
@@ -38,7 +39,7 @@ const day: DayScene = {
     }
     b.say('horn', sucks + 500, sucks + 1620, sucks + 2740);
     b.say('whoosh', sucks);
-    b.say('trumpet', sucks + 1200, sucks + 2300, sucks + 3200);
+    b.say('horn', sucks + 1200, sucks + 2300, sucks + 3200);
   }],
   win: [10000, (p) => {
     const [w, h] = [p.width, p.room];
@@ -47,7 +48,8 @@ const day: DayScene = {
     p.sky('linear-gradient(#1c2454, #4c3c7c 75%)');
     const moon = p.prop('<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#fcecb0"/><circle cx="34" cy="38" r="8" fill="#ecd488"/><circle cx="62" cy="62" r="11" fill="#ecd488"/><circle cx="64" cy="28" r="5" fill="#ecd488"/></svg>', phone ? w * 0.780 : mid - h * 0.100, h * 0.250, h * 0.250, p.floor - h * 0.620);
     moon.style.zIndex = '1';
-    const [starts, joins, all] = [600, 2600, 7200];
+    const half = beatOf('saxophone') / 2;
+    const [starts, joins, all] = [600, 600 + half * 6, 600 + half * 18];
     // The street across: everybody was asleep, or said so.
     const houseW = phone ? w * 1.020 : h * 1.050;
     const houseX = phone ? mid : mid + h * 0.560;
@@ -74,7 +76,7 @@ const day: DayScene = {
       const sill = p.prop('', x, ww * 1.200, hh * 0.030, foot + hh * 0.025);
       sill.style.cssText += `;background:#c48c8c;border:2.500px solid ${L};box-sizing:border-box;z-index:3`;
       track(pane.querySelector('.lit')!, [[at, { o: 0 }], [at + 80, { o: 1 }]]);
-      track(pane.querySelector('.who')!, [[at, { y: 40 }, OUT], [at + 250, { y: 0 }], ...range(Math.floor((9800 - at - 300) / 320), (beat): Key => [at + 300 + beat * 320, { r: beat % 2 ? 6 : -6, y: beat % 2 ? 0 : -2 }, SOFT])]);
+      track(pane.querySelector('.who')!, [[at, { y: 40 }, OUT], [at + 250, { y: 0 }], ...range(Math.floor((9800 - at - 300) / half), (beat): Key => [at + 300 + beat * half, { r: beat % 2 ? 6 : -6, y: beat % 2 ? 0 : -2 }, SOFT])]);
       const note = p.prop(NOTE(['#fcd44c', '#f08cac', '#8cd4fc'][one % 3]!), x + ww * 0.300, h * 0.060, h * 0.072, foot - wh * 0.700);
       note.style.zIndex = '5';
       track(note, range(Math.max(1, Math.floor((9800 - at) / 1500)), (go): Key[] => [[at + 300 + go * 1500, { o: 0, x: 0, y: 0, s: 0.500 }], [at + 500 + go * 1500, { o: 1, s: 1 }, SOFT], [at + 1150 + go * 1500, { x: h * 0.040, y: -h * 0.140 }, SOFT], [at + 1500 + go * 1500, { x: -h * 0.020, y: -h * 0.220, o: 0 }]]).flat().filter(([time]) => time < 9950));
@@ -92,14 +94,10 @@ const day: DayScene = {
     const HORN = `<g transform="translate(25 25) scale(0.260)">${SAX}</g>`;
     const cat = p.prop(catSitSvg(2, 'happy', 'up', { front: 'none' }).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${catHold(coat, HORN, [[-1, [35, 42]], [1, [40, 54]]] as never)}${HAT}</svg>`), sx, tall * 0.780, tall, deckY);
     cat.style.zIndex = '5';
-    track(cat, range(28, (one): Key => [starts + one * 330, { r: one % 4 < 2 ? (one % 2 ? 0 : 8) : (one % 2 ? 0 : -7), sy: one % 2 ? 1 : 1.030 }, SOFT]));
-    for (const one of range(13, (index) => index)) { const note = p.prop(NOTE(['#fcd44c', '#fff', '#f08cac'][one % 3]!), sx + tall * 0.260, h * 0.070, h * 0.084, deckY - tall * 0.300); note.style.zIndex = '6'; const at = starts + one * 640; const [mx, my] = [(phone ? w * 0.780 : mid - h * 0.100) - sx - tall * 0.260, -(h * 0.740 - (p.floor - deckY) - tall * 0.300)]; track(note, [[at, { o: 0, s: 0.400 }], [at + 150, { o: 1, s: 1 }, SOFT], [at + 700, { x: mx * 0.400, y: my * 0.300 - (one % 2 ? h * 0.060 : 0), r: one % 2 ? 14 : -14 }, SOFT], [at + 1400, { x: mx * 0.850, y: my * 0.850, r: one % 2 ? -10 : 10 }, SOFT], [at + 1700, { x: mx, y: my, s: 0.400, o: 0 }]]); }
+    track(cat, range(26, (one): Key => [starts + one * half, { r: one % 4 < 2 ? (one % 2 ? 0 : 8) : (one % 2 ? 0 : -7), sy: one % 2 ? 1 : 1.030 }, SOFT]));
+    for (const one of range(11, (index) => index)) { const note = p.prop(NOTE(['#fcd44c', '#fff', '#f08cac'][one % 3]!), sx + tall * 0.260, h * 0.070, h * 0.084, deckY - tall * 0.300); note.style.zIndex = '6'; const at = starts + one * half * 2; const [mx, my] = [(phone ? w * 0.780 : mid - h * 0.100) - sx - tall * 0.260, -(h * 0.740 - (p.floor - deckY) - tall * 0.300)]; track(note, [[at, { o: 0, s: 0.400 }], [at + 150, { o: 1, s: 1 }, SOFT], [at + 700, { x: mx * 0.400, y: my * 0.300 - (one % 2 ? h * 0.060 : 0), r: one % 2 ? 14 : -14 }, SOFT], [at + 1400, { x: mx * 0.850, y: my * 0.850, r: one % 2 ? -10 : 10 }, SOFT], [at + 1700, { x: mx, y: my, s: 0.400, o: 0 }]]); }
     track(moon, range(22, (one): Key => [starts + 800 + one * 390, { r: one % 2 ? 5 : -5 }, SOFT]));
-    p.say('horn', starts, starts + 1300, starts + 2600);
-    p.say('trumpet', joins + 800, joins + 2400, all);
-    p.say('drum-low', ...range(9, (one) => joins + 100 + one * 660));
-    p.say('drum-slap', ...range(9, (one) => joins + 430 + one * 660));
-    p.say('pluck', ...range(8, (one) => joins + 1700 + one * 480));
+    p.tune('saxophone', starts);
     p.voice('meow3', all + 700, 1, 0.450);
   }],
   show: { shapes: ['star', 'coin', 'heart'], colors: ['#f0b43c', '#fcecb0', '#f08cac', '#8cd4fc'] },

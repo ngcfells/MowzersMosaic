@@ -9,6 +9,7 @@ import type { SceneSound, SoundCue, VoiceCue, VoiceName } from '../audio/engine'
 import { catArmSvg, type CatCoat } from '../ui/cat-arm';
 import type { CelebrationContext } from '../ui/celebrations';
 import { animate, fixedBox, showWords, tileCopy, type SceneStage } from '../ui/scenes';
+import { tune, type TuneName } from '../audio/tunes';
 import { SITTING, WORDS_Y, boardOf, openScene, reach, svg, type BoardBox } from '../ui/season-kit';
 import { catCoat, catHeadSvg, catSideSvg, catSitSvg, dogSideSvg, type SitPose } from '../ui/pets';
 import type { Size } from '../ui/sweep';
@@ -56,6 +57,10 @@ class Cues {
   }
   voice(voice: VoiceName, at: number, rate = 1, level = 0.5): void {
     this.cues.push({ at, voice, rate, level });
+  }
+  /** A tune (audio/tunes.ts) whose first beat falls at `beatAt`. */
+  tune(name: TuneName, beatAt: number): void {
+    this.cues.push(tune(name, beatAt));
   }
 }
 

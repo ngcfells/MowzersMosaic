@@ -6,7 +6,8 @@
  *   bottom up, and the tiles hop off.
  * - Win: red lanterns and fireworks; or the lion takes a red envelope, and a scroll with good wishes unrolls.
  */
-import type { SoundCue } from '../../audio/engine';
+import type { SoundCue, VoiceCue } from '../../audio/engine';
+import { beatOf, tune } from '../../audio/tunes';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catCoat, catFace } from '../../ui/pets';
@@ -42,6 +43,7 @@ export interface LionPlan {
   strings: CrackerString[];
   hits: Hit[];
   sounds: SoundCue[];
+  voices?: VoiceCue[];
 }
 
 export function planLions(stage: SceneStage, random: Random = Math.random, variant: LionVariant = 'lion-dance'): LionPlan {
@@ -67,9 +69,7 @@ export function planLions(stage: SceneStage, random: Random = Math.random, varia
   } else {
     plan.passes = planPasses(stage, random, { aspect: LION_ASPECT, widest: 0.6, ms: 2500, every: 1950 });
     plan.hits = passHits(stage, plan.passes, random, LIONS_MS);
-    for (const { enterAt, exitAt } of plan.passes) {
-      for (let hop = 0; hop < HOPS; hop += 1) plan.sounds.push({ at: lerp(enterAt, exitAt, (hop + 0.5) / HOPS), sound: hop % 2 === 0 ? 'drum-low' : 'drum-slap' });
-    }
+    plan.voices = [tune('lion-dance', 100)];
   }
   byTime(plan.hits);
   plan.sounds.sort((a, b) => a.at - b.at);
@@ -114,7 +114,7 @@ export function lionSvg(paint: number): string {
 
 /** The dance: the head up and down and from side to side, the mouth, and the steps. */
 function dance(lion: Element, from: number, ms: number): void {
-  const beat = 420;
+  const beat = beatOf('lion-dance-2');
   const times = Math.ceil(ms / beat);
   const head = lion.querySelector('.lion-head');
   if (head) animate(head, [{ transform: 'none' }, { transform: 'translateY(-7px) rotate(-9deg)' }, { transform: 'translateY(3px) rotate(6deg)' }, { transform: 'none' }], from, beat * 2, 'ease-in-out', Math.ceil(times / 2));
@@ -275,8 +275,8 @@ export function playEnvelope(ctx: CelebrationContext, random: Random = Math.rand
     const card = scene.querySelector('.is-scroll');
     if (card) animate(card, [{ clipPath: 'inset(0 50%)' }, { clipPath: 'inset(0 0)' }], TAKEN_AT + 350, 900, 'ease-out');
     return [
-      ...Array.from({ length: 15 }, (_, beat): SoundCue => ({ at: 500 + beat * 420, sound: beat % 2 === 0 ? 'drum-low' : 'drum-slap' })),
-      { at: TAKEN_AT, sound: 'chomp' } as SoundCue,
-    ].sort((a, b) => a.at - b.at);
+      tune('lion-dance-2', 400),
+      { at: TAKEN_AT, sound: 'chomp' },
+    ];
   });
 }

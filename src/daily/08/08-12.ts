@@ -31,7 +31,7 @@ const day: DayScene = {
     }
     b.say('stomp', reaches + 200, reaches + 600);
     b.say('swish', ...range(beats, (one) => shakes + one * beat));
-    b.say('trumpet', last + 100);
+    b.say('elephant', last + 100);
     if (left < 0) b.say('thud', last);
   }],
   win: [10000, (p) => {
@@ -78,7 +78,7 @@ const day: DayScene = {
     track(fly, [[3600, { x: w * 0.500, y: p.floor - h * 0.900, o: 0 }], [3700, { o: 1 }, SOFT], ...range(12, (one): Key => { const time = 4400 + one * 260; const spot = seenAt(time); return [time, { x: spot.x - h * 0.070 + (one % 2 ? h * 0.020 : -h * 0.020), y: spot.y - (one % 3) * h * 0.020 - (one > 8 ? (one - 8) * h * 0.070 : 0) }, SOFT]; }), [8200, { x: w * 0.080, y: p.floor - h * 0.950 }]]);
     for (const row of [0, 1]) { const grass = p.prop(`<svg viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true">${range(30, (one) => { const at = 3 + one * 13.400; const high = 14 + ((one * 7 + row * 4) % 5) * 5; return `<path d="M${at - 4} 42 Q${at - 1} ${42 - high * 0.600} ${at + ((one + row) % 3) * 3 - 3} ${42 - high} Q${at + 3} ${42 - high * 0.500} ${at + 4} 42 Z" fill="${row ? '#6c5c2c' : '#84703c'}"/>`; }).join('')}</svg>`, mid, w * 1.040, h * (row ? 0.090 : 0.130)); grass.style.zIndex = '5'; }
     p.say('stomp', ...range(16, (one) => 300 + one * 560));
-    p.say('trumpet', 2600, 7100);
+    p.say('elephant', 2600, 7100);
     p.voice('trill2', 4700, 1.300, 0.300);
     p.say('cheep', 1500, 8600);
   }],

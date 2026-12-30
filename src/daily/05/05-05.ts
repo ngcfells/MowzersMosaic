@@ -1,4 +1,5 @@
 /** Cinco de Mayo: a weaver's loom throws its shuttle, and the tiles are woven into a bright cloth and folded; a town square paints itself on a long wall, and the painted musicians begin to play. */
+import { beatOf } from '../../audio/tunes';
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catArm, catCoat, catSitSvg, sitShoulder } from '../../ui/pets';
 
@@ -87,15 +88,15 @@ const day: DayScene = {
       { paint: 1, x: phone ? 0.81 : 0.7, tint: '#3ca86c', thing: '', hands: [[1, [45, 38]], [-1, [5, 38]]] as const, tail: `${SHAKER(46)}${SHAKER(4)}` },
     ];
     const plays = 5000;
-    const beat = 300;
+    const beat = beatOf('mariachi-short');
     for (const [index, one] of band.entries()) {
       const coat = catCoat(one.paint);
       const cat = add(catSitSvg(one.paint, 'happy', 'up', { front: 'none' }).replace(/<\/svg>$/, `${HAT(one.tint)}${one.thing}${one.tail}${one.hands.map(([side, paw]) => `<g class="hand${side}">${catArm(coat, sitShoulder(side), paw)}</g>`).join('')}</svg>`), at(one.x, 0.060, size * 0.780, size));
       cat.style.transformOrigin = '50% 100%';
-      track(cat, [[plays, { r: 0, y: 0 }], ...range(15, (step): Key => [plays + 150 + step * beat, { r: (step % 2 ? 1 : -1) * 4, y: step % 2 ? 0 : -h * 0.012, sy: step % 2 ? 0.970 : 1.030 }, SOFT])]);
+      track(cat, [[plays, { r: 0, y: 0 }], ...range(11, (step): Key => [plays + (step + 1) * beat, { r: (step % 2 ? 1 : -1) * 4, y: step % 2 ? 0 : -h * 0.012, sy: step % 2 ? 0.970 : 1.030 }, SOFT])]);
       const hand = cat.querySelector<SVGGElement>('.hand-1')!;
       hand.style.transformOrigin = '16px 35px';
-      hand.animate([{ transform: 'rotate(-7deg)' }, { transform: `rotate(${index === 1 ? 3 : 10}deg)` }, { transform: 'rotate(-7deg)' }], { delay: plays, duration: beat, iterations: 15, easing: 'ease-in-out' });
+      hand.animate([{ transform: 'rotate(-7deg)' }, { transform: `rotate(${index === 1 ? 3 : 10}deg)` }, { transform: 'rotate(-7deg)' }], { delay: plays, duration: beat, iterations: 11, easing: 'ease-in-out' });
     }
     track(sun, [[plays, { r: 0 }], [9800, { r: 60 }]]);
     track(bunting, [[plays, { sy: 1 }], ...range(8, (one): Key => [plays + 300 + one * 550, { sy: one % 2 ? 1 : 1.100 }, SOFT])]);
@@ -105,9 +106,7 @@ const day: DayScene = {
     const strokes = 16;
     track(brush, [[from - 300, { x: -h * 0.2 }], ...range(strokes, (one): Key => [from + (one / (strokes - 1)) * (done - from), { x: (one / (strokes - 1)) * w * 1.040, y: one % 2 ? tall * 0.36 : -tall * 0.34, r: one % 2 ? 12 : -12 }, SOFT]), [done + 250, { x: w * 1.300 }]]);
     p.say('swish', ...range(8, (one) => from + one * 500));
-    p.say('trumpet', plays + 200, plays + 2300);
-    p.say('pluck', ...range(14, (one) => plays + 100 + one * beat));
-    p.say('rattle', ...range(4, (one) => plays + 700 + one * 1000));
+    p.tune('mariachi-short', plays);
   }],
   show: { shapes: ['paper', 'flower', 'star'], colors: DYES },
 };

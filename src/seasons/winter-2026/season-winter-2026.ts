@@ -101,8 +101,8 @@ const winter: SeasonPiece = {
     'chinese-new-year': (ctx, variant) => ({ festival: playFestival, 'red-envelope': playEnvelope, 'under-the-sea': playNewYearSea })[variant](ctx),
     kwanzaa: (ctx, variant) => {
       if (variant === 'under-the-sea') return playKwanzaaSea(ctx);
-      const play = variant === 'drum-circle' ? playDrumWin : playKinara;
-      play(ctx.layer, viewOf(ctx), (sound) => ctx.audio.playEffect(sound));
+      if (variant === 'drum-circle') return playDrumWin(ctx.layer, viewOf(ctx), ({ voice, rate, level }) => ctx.audio.playVoice(voice, rate, level));
+      playKinara(ctx.layer, viewOf(ctx), (sound) => ctx.audio.playEffect(sound));
     },
   },
 };

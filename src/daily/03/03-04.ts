@@ -107,9 +107,7 @@ const day: DayScene = {
     const glow = p.prop('', place.x, piece * 4, piece * 4, place.y + piece * 1.5);
     glow.style.cssText += ';border-radius:50%;background:radial-gradient(circle, #ffe27a88, transparent 65%)';
     track(glow, [[reachUp + 1500, { s: 0.2, o: 0 }, OUT], [reachUp + 2100, { s: 1, o: 1 }]]);
-    p.say('snare', start + 200, start + 1400);
-    p.say('drum-slap', ...range(8, (index) => start + 700 + index * 280));
-    p.say('fife', 2300);
+    p.tune('fife-and-drum', start);
     p.say('servo', reachUp + 400);
     p.say('jingle', reachUp + 1500);
     p.voice('purr', reachUp + 2300);

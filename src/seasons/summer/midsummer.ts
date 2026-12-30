@@ -5,6 +5,7 @@
  * - Win: the midnight sun, that goes low and does not set; or a bonfire with cats in flower crowns.
  */
 import type { SoundCue } from '../../audio/engine';
+import { beatOf, tune } from '../../audio/tunes';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES } from '../../ui/pets';
@@ -49,7 +50,7 @@ export function planMaypole(stage: SceneStage, random: Random = Math.random, var
   }
   byTime(plan.hits);
   plan.hits.length = Math.min(plan.hits.length, MOST_TILES);
-  plan.sounds = Array.from({ length: 11 }, (_, beat): SoundCue => ({ at: 500 + beat * 480, sound: beat % 3 === 0 ? 'fiddle' : 'hop' }));
+  plan.voices = [tune('midsummer', 0)];
   return plan;
 }
 
@@ -100,7 +101,7 @@ export function playMaypole(layer: HTMLElement, plan: MaypolePlan, stage: SceneS
       // The ring draws in as the ribbons wind round the pole.
       const wide = lerp(1, 0.52, step / steps);
       const x = pole.x + Math.cos(turn) * ring.rx * wide;
-      const y = ring.y + Math.sin(turn) * ring.ry - Math.abs(Math.sin((time / 480) * Math.PI)) * plan.height * 0.12;
+      const y = ring.y + Math.sin(turn) * ring.ry - Math.abs(Math.sin((time / beatOf('midsummer')) * Math.PI)) * plan.height * 0.12;
       const near = 0.86 + 0.14 * Math.sin(turn);
       cats.push({ transform: `translate(${x.toFixed(1)}px, ${(y - plan.height * 0.32).toFixed(1)}px) scale(${near.toFixed(3)})`, zIndex: String(Math.sin(turn) > 0 ? 9 : 4) });
       // The cat grows and shrinks about its feet.
@@ -225,12 +226,9 @@ export function playBonfire(ctx: CelebrationContext, random: Random = Math.rando
       const cat = stand(scene, 'bonfire-cat', x, floor, height * SITTING, height, dressedCat(paint + index * 2, FLOWER_CROWN));
       riseUp(cat, 800 + index * 170);
       const lean = index % 2 === 0 ? 6 : -6;
-      animate(cat, [{ translate: '0 0', rotate: '0deg' }, { translate: `0 ${(-hop).toFixed(1)}px`, rotate: `${lean}deg` }, { translate: '0 0', rotate: '0deg' }, { translate: `0 ${(-hop).toFixed(1)}px`, rotate: `${-lean}deg` }, { translate: '0 0', rotate: '0deg' }], 1900 + (index % 2) * 260, 1040, 'ease-in-out', 5);
+      animate(cat, [{ translate: '0 0', rotate: '0deg' }, { translate: `0 ${(-hop).toFixed(1)}px`, rotate: `${lean}deg` }, { translate: '0 0', rotate: '0deg' }, { translate: `0 ${(-hop).toFixed(1)}px`, rotate: `${-lean}deg` }, { translate: '0 0', rotate: '0deg' }], 1500 + (index % 2) * beatOf('midsummer'), beatOf('midsummer') * 2, 'ease-in-out', 5);
     }
     showWords(scene, WORDS_Y, GREETING, '', 2200, BONFIRE_MS - 300, 'is-midsummer');
-    return [
-      ...[500, 1700, 2900, 4100, 5300].map((at): SoundCue => ({ at, sound: 'crackle' })),
-      ...[2000, 2520, 3040, 3560, 4600, 5120].map((at): SoundCue => ({ at, sound: 'fiddle' })),
-    ].sort((a, b) => a.at - b.at);
+    return [...[500, 1700, 2900, 4100, 5300].map((at): SoundCue => ({ at, sound: 'crackle' })), tune('midsummer', 1500)];
   });
 }

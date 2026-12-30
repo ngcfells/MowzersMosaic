@@ -148,3 +148,9 @@ cat-chitter.mp3
   Source: https://freesound.org/people/CatPhony/sounds/850110/
   License: CC0 1.0 Universal (public domain dedication)
   The chatter of a cat that watches its prey. Cut to one call of 1.65 seconds.
+
+fanfare.mp3
+  Title: Fanfare
+  Author: Mowzer’s Mosaic, made with ACE Music V1 Flash
+  License: CC BY-NC-SA 4.0, as the game's music (../music/CREDITS.txt)
+  The call of the heralds, 2.9 seconds from the end of a longer piece.

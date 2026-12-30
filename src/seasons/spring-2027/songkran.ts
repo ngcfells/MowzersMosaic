@@ -80,7 +80,7 @@ const drop = (layer: HTMLElement, x: number, y: number, size: number, dx: number
 
 export function planWater(stage: SceneStage, random: Random = Math.random, variant: WaterVariant = 'buckets'): WaterPlan {
   if (variant === 'elephant') {
-    return crossingPlan(stage, random, variant, { aspect: ELEPHANT_ASPECT, widest: 0.52, ms: 2900, every: 1700 }, ({ enterAt, exitAt }) => [{ at: lerp(enterAt, exitAt, 0.12), sound: 'trumpet' } as SoundCue, ...[0.3, 0.55, 0.75].map((share): SoundCue => ({ at: lerp(enterAt, exitAt, share), sound: 'splash' }))], 0.85);
+    return crossingPlan(stage, random, variant, { aspect: ELEPHANT_ASPECT, widest: 0.52, ms: 2900, every: 1700 }, ({ enterAt, exitAt }) => [{ at: lerp(enterAt, exitAt, 0.12), sound: 'elephant' } as SoundCue, ...[0.3, 0.55, 0.75].map((share): SoundCue => ({ at: lerp(enterAt, exitAt, share), sound: 'splash' }))], 0.85);
   }
   return spotPlan(stage, random, variant, { count: 12, per: 6, reach: 2.4, wait: 480 }, 'splash');
 }

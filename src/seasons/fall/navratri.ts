@@ -7,6 +7,7 @@
  *   for each night. Under the sea there are nine lights too.
  */
 import type { SoundCue } from '../../audio/engine';
+import { beatOf, tune } from '../../audio/tunes';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catArm, catCoat, catGrip, sitShoulder } from '../../ui/pets';
@@ -95,7 +96,8 @@ export function playGarba(layer: HTMLElement, plan: GarbaPlan, stage: SceneStage
 
 export const DANDIYA_MS = 8800;
 export const DOLLS_MS = 9400;
-const BEAT = 1040;
+/** Two beats of the music: out to the partner, and back. */
+const BEAT = beatOf('dandiya') * 2;
 
 export interface DandiyaPlan {
   pot: { x: number; foot: number; height: number };
@@ -158,7 +160,8 @@ export function playDandiya(ctx: CelebrationContext, random: Random = Math.rando
       const arm = body.querySelectorAll('.garba-arm')[way === 1 ? 1 : 0];
       if (arm) animate(arm, [{ transform: `rotate(${way * -16}deg)` }, { transform: `rotate(${way * 2}deg)`, offset: 0.5 }, { transform: `rotate(${way * -16}deg)` }], 1300, BEAT, 'ease-in-out', beats);
     }
-    return Array.from({ length: Math.floor((DANDIYA_MS - 1700) / BEAT) }, (_, beat): SoundCue[] => [{ at: 1300 + beat * BEAT, sound: 'drum-low' }, { at: 1300 + (beat + 0.5) * BEAT, sound: 'tok' }]).flat();
+    // The sticks still meet with a knock.
+    return [tune('dandiya', 1300), ...Array.from({ length: Math.floor((DANDIYA_MS - 1700) / BEAT) }, (_, beat): SoundCue => ({ at: 1300 + (beat + 0.5) * BEAT, sound: 'tok' }))];
   });
 }
 

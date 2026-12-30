@@ -8,6 +8,7 @@
  * green and gold. Nothing here is a joke at anybody's cost, and there is no watermelon.
  */
 import type { SoundCue } from '../../audio/engine';
+import { beatOf, tune } from '../../audio/tunes';
 import { clamp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catSideSvg } from '../../ui/pets';
@@ -219,7 +220,7 @@ export function playParty(ctx: CelebrationContext, random: Random = Math.random)
     stand(scene, 'june-stand', x, foot, width, width * 0.13, STAND_FLOOR);
     const wide = width * 0.8;
     const band = stand(scene, 'june-band', x, foot - width * 0.115, wide, wide * BAND_ASPECT, bandSvg(paint));
-    playMusicians(band, 400, PARTY_MS - 700);
+    playMusicians(band, 400, PARTY_MS - 700, beatOf('brass-band'));
     stand(scene, 'june-stand', x, foot - width * 0.1, width, width * 0.65, STAND_ROOF);
     bunting(scene, view.width, floor - room, clamp(room * 0.06, 8, 40), clamp(room * 0.055, 12, 28));
     fall(scene, floor, random, { count: clamp(Math.round(view.width / 70), 6, 16), size: [22, 34], from: 1300, to: 4600, ms: 4200, up: true, turn: 14, drift: 40 }, (index) => ({ className: 'june-balloon', html: BALLOON([RED, GOLD, GREEN, BLUE, WHITE][index % 5]!) }));
@@ -227,6 +228,6 @@ export function playParty(ctx: CelebrationContext, random: Random = Math.random)
     fall(scene, floor, random, { count: clamp(Math.round(view.width / 20), 18, 52), size: [6, 11], from: 1500, to: 5400, ms: 2900 }, (index) => ({ className: 'june-paper', color: [RED, GOLD, GREEN, WHITE, BLUE][index % 5]! }));
     wave(scene, PARTY_MS);
     showWords(scene, WORDS_Y, JUNE_GREETING, '', 2300, PARTY_MS - 300, 'is-juneteenth');
-    return Array.from({ length: 17 }, (_, beat): SoundCue => ({ at: 800 + beat * 420, sound: beat % 4 === 1 ? 'horn' : beat % 2 === 0 ? 'drum-low' : 'snare' }));
+    return [tune('brass-band', 400)];
   });
 }

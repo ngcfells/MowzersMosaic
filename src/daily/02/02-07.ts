@@ -1,4 +1,5 @@
 /** Ballet Day: the tiles go up on point and turn away in a widening spiral; a swan of a cat makes a leap that will not end. */
+import { beatOf } from '../../audio/tunes';
 import { IN, OUT, SOFT, headSvg, range, svg, sway, track, type DayScene, type Key } from '../season-kit-daily';
 
 const FOLDS = (color: string, dark: string): string => `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0 H100 V100 H0 Z" fill="${color}"/>${range(6, (index) => `<path d="M${index * 17 + 8} 0 C${index * 17 + 11} 40 ${index * 17 + 5} 70 ${index * 17 + 9} 100 H${index * 17 + 15} C${index * 17 + 11} 70 ${index * 17 + 17} 40 ${index * 17 + 13} 0 Z" fill="${dark}"/>`).join('')}</svg>`;
@@ -41,13 +42,13 @@ const day: DayScene = {
     const foot = p.floor - p.room * 0.1;
     const dancer = p.prop(`${svg('0 0 160 130', DANCER)}<div style="position:absolute;left:32%;top:17%;width:36%;height:39%">${headSvg(4).replace('<svg ', '<svg style="display:block;width:100%;height:100%;overflow:visible" ')}</div><div style="position:absolute;left:32%;top:14%;width:36%;height:39%">${svg('0 0 60 52', CROWN).replace('<svg ', '<svg style="display:block;width:100%;height:100%;overflow:visible" ')}</div>`, p.width / 2, wide, high, foot);
     dancer.style.transformOrigin = '50% 60%';
-    const [leap, down] = [1600, 6900];
+    const [starts, leap, down] = [700, 1600, 6900];
     const up = Math.min(p.room * 0.42, p.room - high * 1.02);
     const side = p.width * 0.3;
     // Up as anybody would; and then nobody has told it about coming down.
     track(dancer, [
       [900, { x: -p.width * 0.75, y: 0, r: 0 }, SOFT], [leap - 100, { x: -side, sy: 0.86 }, OUT], [leap + 700, { x: -side * 0.35, y: -up, r: -6, sy: 1 }, SOFT],
-      ...range(9, (beat): Key => [leap + 1150 + beat * 440, { x: -side * 0.35 + side * 0.7 * (beat / 8), y: -up + (beat % 2 ? high * 0.025 : 0), r: beat % 2 ? 4 : -4 }, SOFT]),
+      ...range(6, (beat): Key => [starts + (beat + 4) * beatOf('ballet'), { x: -side * 0.35 + side * 0.7 * (beat / 5), y: -up + (beat % 2 ? high * 0.025 : 0), r: beat % 2 ? 4 : -4 }, SOFT]),
       [down - 500, {}, IN], [down, { x: side * 0.7, y: 0, r: 0 }], [down + 110, { sy: 0.86 }], [down + 330, { sy: 1 }],
     ]);
     sway(dancer.querySelector('.skirt')!, 900, 7000, 4, 420);
@@ -69,7 +70,7 @@ const day: DayScene = {
       cloth.style.transformOrigin = way < 0 ? '0 0' : '100% 0';
       track(cloth, [[300, { sx: 1 }, SOFT], [1200, { sx: 0.1 }]]);
     }
-    p.say('fiddle', 700, 2600, 4400);
+    p.tune('ballet', starts);
     p.say('whoosh', leap);
     p.say('jingle', leap + 700);
     p.say('tok', 4100, 4400, 4700);

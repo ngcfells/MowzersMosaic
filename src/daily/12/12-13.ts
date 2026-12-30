@@ -1,4 +1,5 @@
 /** St. Lucia's Day: the windows of a dark village are the squares, and one flame goes from one to the next; a child's song goes over the snow, and where it is heard the frost flowers on the panes light up. */
+import { beatOf } from '../../audio/tunes';
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catHold, catSitSvg } from '../../ui/pets';
 
@@ -84,11 +85,12 @@ const day: DayScene = {
     const halo = document.createElement('div');
     halo.style.cssText = 'position:absolute;left:-70%;top:-60%;width:240%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle, #ffe49caa 0, #ffe49c00 66%);z-index:-1';
     child.append(halo);
-    const steps = 26;
+    const beat = beatOf('lucia');
+    const steps = Math.round((cross * 2) / beat);
     track(child, [[0, { x: from }], ...range(steps + 1, (one): Key => [starts + (cross * one) / steps, { x: from + ((to - from) * one) / steps, y: one % 2 ? -h * 0.008 : 0, r: one % 2 ? 1.500 : -1.500 }, 'linear']), [starts + cross + 400, { r: 0, y: 0 }]]);
-    for (const one of range(13, (index) => index)) { const at = starts + 700 + one * 580; const x = from + ((to - from) * (at - starts)) / cross; const note = p.prop(svg('0 0 50 60', one % 2 ? '<path d="M18 46 V10 L42 5 V40" fill="none" stroke="#fff4c4" stroke-width="5" stroke-linejoin="round"/><ellipse cx="12" cy="47" rx="8" ry="6" fill="#fff4c4"/><ellipse cx="36" cy="41" rx="8" ry="6" fill="#fff4c4"/>' : '<path d="M24 46 V8 C30 16 40 16 38 28" fill="none" stroke="#fff4c4" stroke-width="5" stroke-linecap="round"/><ellipse cx="17" cy="47" rx="9" ry="7" fill="#fff4c4"/>'), x + cs * 0.300, h * 0.055, h * 0.066, p.floor - h * 0.060 - cs * 0.550); note.style.zIndex = '5'; track(note, [[at, { o: 0, s: 0.400 }], [at + 200, { o: 1, s: 1, x: h * 0.040, y: -h * 0.040 }, SOFT], [at + 1500, { x: (one % 3) * h * 0.090, y: -h * (0.300 + (one % 3) * 0.060), r: one % 2 ? 14 : -14, o: 0 }]]); }
+    for (const one of range(11, (index) => index)) { const at = starts + (one + 1) * beat; const x = from + ((to - from) * (at - starts)) / cross; const note = p.prop(svg('0 0 50 60', one % 2 ? '<path d="M18 46 V10 L42 5 V40" fill="none" stroke="#fff4c4" stroke-width="5" stroke-linejoin="round"/><ellipse cx="12" cy="47" rx="8" ry="6" fill="#fff4c4"/><ellipse cx="36" cy="41" rx="8" ry="6" fill="#fff4c4"/>' : '<path d="M24 46 V8 C30 16 40 16 38 28" fill="none" stroke="#fff4c4" stroke-width="5" stroke-linecap="round"/><ellipse cx="17" cy="47" rx="9" ry="7" fill="#fff4c4"/>'), x + cs * 0.300, h * 0.055, h * 0.066, p.floor - h * 0.060 - cs * 0.550); note.style.zIndex = '5'; track(note, [[at, { o: 0, s: 0.400 }], [at + 200, { o: 1, s: 1, x: h * 0.040, y: -h * 0.040 }, SOFT], [at + 1500, { x: (one % 3) * h * 0.090, y: -h * (0.300 + (one % 3) * 0.060), r: one % 2 ? 14 : -14, o: 0 }]]); }
     p.say('candle', 300);
-    p.say('fiddle', starts + 900, starts + 3200, starts + 5500);
+    p.tune('lucia', starts);
     p.say('jingle', ...range(houses, (one) => arrive((w * (one + 0.500)) / houses) - 200));
     p.say('snow', starts + 400, starts + 2000, starts + 4400, starts + 6800);
   }],

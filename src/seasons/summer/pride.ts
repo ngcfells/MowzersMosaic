@@ -7,6 +7,7 @@
  * - Win: a parade with a float; or two couples and an ally under a rainbow of confetti. And under the sea.
  */
 import type { SoundCue } from '../../audio/engine';
+import { beatOf, tune } from '../../audio/tunes';
 import { clamp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catArm, catCoat, catSideSvg, sitShoulder, type FaceCoat } from '../../ui/pets';
@@ -25,9 +26,7 @@ export type PrideMarchVariant = ShuffleVariant<'pride-march'>;
 export type PrideMarchPlan = ScenePlan<PrideMarchVariant>;
 
 const GREETING = 'Happy Pride!';
-const BEAT = 420;
-const drums = (from: number, count: number): SoundCue[] =>
-  Array.from({ length: count }, (_, beat) => ({ at: from + beat * BEAT, sound: beat % 4 === 1 ? 'horn' : beat % 2 === 0 ? 'drum-low' : 'snare' }));
+const BEAT = beatOf('brass-band-2');
 
 /* ---------- The cats ---------- */
 
@@ -94,9 +93,9 @@ export function planPrideMarch(stage: SceneStage, random: Random = Math.random, 
   if (variant === 'giant-flag') {
     const box = boardOf(stage);
     const wide = box.width * GIANT;
-    return crossingPlan(stage, random, variant, { aspect: box.height / wide, fill: 1, widest: GIANT, lanes: 1, ms: 6000, every: 0, start: 100 }, ({ enterAt }) => [{ at: enterAt + 500, sound: 'whoosh' }, ...drums(enterAt + 900, 9)], 0.46);
+    return crossingPlan(stage, random, variant, { aspect: box.height / wide, fill: 1, widest: GIANT, lanes: 1, ms: 6000, every: 0, start: 100 }, ({ enterAt }) => [{ at: enterAt + 500, sound: 'whoosh' }], 0.46, [tune('brass-band-2', 100)]);
   }
-  return crossingPlan(stage, random, variant, { aspect: MARCH_ASPECT, widest: 0.8, ms: 2800, every: 1800, start: 100 }, ({ enterAt }) => drums(enterAt + 400, 4));
+  return crossingPlan(stage, random, variant, { aspect: MARCH_ASPECT, widest: 0.8, ms: 2800, every: 1800, start: 100 }, () => [], undefined, [tune('brass-band-2', 100)]);
 }
 
 /** The waves run back along a flag that billows, away from who pulls it: one wave in each `period`. */
@@ -235,13 +234,13 @@ export function playPrideParade(ctx: CelebrationContext, random: Random = Math.r
     for (const wheel of box.querySelectorAll('.parade-wheel')) animate(wheel, [{ rotate: '0deg' }, { rotate: '620deg', offset: 0.42 }, { rotate: '680deg', offset: 0.8 }, { rotate: '980deg' }], 300, PARADE_MS - 300);
     for (const [seat, rider] of [...box.querySelectorAll('.pride-rider')].entries()) {
       const lean = seat % 2 === 0 ? 5 : -5;
-      animate(rider, [{ transform: 'none' }, { transform: `translateY(-5px) rotate(${lean}deg)` }, { transform: 'none' }, { transform: `translateY(-5px) rotate(${-lean}deg)` }, { transform: 'none' }], seat * 110, 840, 'ease-in-out', Math.ceil(PARADE_MS / 840));
+      animate(rider, [{ transform: 'none' }, { transform: `translateY(-5px) rotate(${lean}deg)` }, { transform: 'none' }, { transform: `translateY(-5px) rotate(${-lean}deg)` }, { transform: 'none' }], 400 + seat * 110, beatOf('brass-band') * 2, 'ease-in-out', Math.ceil(PARADE_MS / (beatOf('brass-band') * 2)));
     }
     playCrowd(scene, [near], paint + 3, 700, PARADE_MS, 3, prideCat);
     confetti(scene, view, floor, random, 1500, 5600);
     wave(scene, PARADE_MS);
     showWords(scene, WORDS_Y, GREETING, '', 2300, PARADE_MS - 300, 'is-pride');
-    return drums(800, 17);
+    return [tune('brass-band', 400)];
   });
 }
 
@@ -352,7 +351,7 @@ export function playCouples(ctx: CelebrationContext, random: Random = Math.rando
     confetti(scene, view, floor, random, 2600, 5400);
     wave(scene, COUPLES_MS);
     showWords(scene, WORDS_Y, GREETING, '', 2300, COUPLES_MS - 300, 'is-pride');
-    return [700, 1000, 1300, 1600, 1900, 2200].map((at): SoundCue => ({ at, sound: 'pluck' })).concat(drums(2700, 11));
+    return [...[700, 1000, 1300, 1600, 1900, 2200].map((at): SoundCue => ({ at, sound: 'pluck' })), tune('brass-band-2', 2500)];
   });
 }
 

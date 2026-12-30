@@ -1,4 +1,5 @@
 /** Dance Like a Chicken Day: beaks, wings, tail, claps, the tiles do the four moves and scatter as if there were corn; a wedding of cats is dull until one flaps its elbows, and then so does the cake. */
+import { beatOf } from '../../audio/tunes';
 import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catArm, catCoat, catSitSvg, sitShoulder } from '../../ui/pets';
 
@@ -74,7 +75,7 @@ const day: DayScene = {
     const spots = phone ? [{ x: 0.13, paint: 0, y: 0 }, { x: 0.87, paint: 1, y: 0 }, { x: 0.32, paint: 5, y: -0.050 }, { x: 0.68, paint: 3, y: -0.050 }] : [{ x: 0.14, paint: 0, y: 0 }, { x: 0.86, paint: 1, y: 0 }, { x: 0.26, paint: 4, y: 0 }, { x: 0.74, paint: 2, y: 0 }, { x: 0.38, paint: 5, y: -0.020 }, { x: 0.62, paint: 3, y: -0.020 }];
     const couple = spots.length - 2;
     const [breaks, all] = [2700, 4200];
-    const beat = 260;
+    const beat = beatOf('chicken-polka') / 2;
     for (const [index, { x, paint, y }] of spots.entries()) {
       const coat = catCoat(paint);
       const bride = index === couple;
@@ -123,8 +124,7 @@ const day: DayScene = {
     p.say('tok', 500, 1100, 1700, 2300);
     p.voice('meow4', 1500, 0.800, 0.35);
     p.say('squeak', breaks, breaks + 2 * beat, breaks + 4 * beat);
-    p.say('fiddle', all, all + 2100, all + 4200);
-    p.say('drum-slap', ...range(16, (one) => all + one * beat * 1.500));
+    p.tune('chicken-polka', all);
     p.voice('snicker', all + 700);
     p.say('gobble', joins + 200);
   }],

@@ -1,4 +1,5 @@
 /** World Jellyfish Day: the tiles pulse, go clear, trail threads, and rise with the slow beat of a bell; jellies in the dark are chandeliers in a sunken ballroom, and the crabs lead the dance. */
+import { beatOf } from '../../audio/tunes';
 import { OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 
 const L = '#1c3c64';
@@ -65,7 +66,7 @@ const day: DayScene = {
       track(shine, [[at + 700, { o: 0, s: 0.600 }], [at + 1200, { o: 0.900, s: 1 }], ...range(5, (beat): Key => [at + 1900 + beat * 1360, { s: beat % 2 ? 1 : 1.080 }, SOFT])]);
     }
     // One, two, three. They only go sideways, but a waltz is mostly that.
-    const beat = 340;
+    const beat = beatOf('waltz-2');
     const size = h * (phone ? 0.260 : 0.330);
     const foot = p.floor - h * 0.045;
     const far = phone ? w * 0.180 : h * 0.420;
@@ -86,12 +87,11 @@ const day: DayScene = {
       track(crab, keys);
     }
     const seats: readonly (readonly [string, number, number, number])[] = phone ? [['snail-cat', 364 / 420, 0.120, 0.170], ['fish-2', 1.300, 0.890, 0.090]] : [['snail-cat', 364 / 420, 0.110, 0.230], ['fish-2', 1.300, 0.880, 0.120], ['fish-5', 1.300, 0.950, 0.100]];
-    for (const [one, [name, ratio, x, big]] of seats.entries()) { const guest = p.prop(picture(name), w * x, h * big * (name.startsWith('fish') ? ratio : 1), h * big / (name.startsWith('fish') ? 1 : ratio), p.floor - h * (name.startsWith('fish') ? 0.200 + one * 0.060 : 0.080)); guest.style.zIndex = '4'; track(guest, [[enter + one * 300, { o: 0, y: h * 0.050 }], [enter + 500 + one * 300, { o: 1, y: 0 }], ...range(16, (index): Key => [dances + index * beat * 1.250, { r: index % 2 ? 4 : -4, y: index % 2 ? 0 : -h * 0.008 }, SOFT])]); }
+    for (const [one, [name, ratio, x, big]] of seats.entries()) { const guest = p.prop(picture(name), w * x, h * big * (name.startsWith('fish') ? ratio : 1), h * big / (name.startsWith('fish') ? 1 : ratio), p.floor - h * (name.startsWith('fish') ? 0.200 + one * 0.060 : 0.080)); guest.style.zIndex = '4'; track(guest, [[enter + one * 300, { o: 0, y: h * 0.050 }], [enter + 500 + one * 300, { o: 1, y: 0 }], ...range(17, (index): Key => [dances + 100 + index * beat, { r: index % 2 ? 4 : -4, y: index % 2 ? 0 : -h * 0.008 }, SOFT])]); }
     for (const one of range(phone ? 12 : 22, (index) => index)) { const bubble = p.prop('<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="#fff" fill-opacity="0.200" stroke="#dcf4fc" stroke-width="1.800"/></svg>', ((one * 0.755) % 1) * w, h * (0.016 + (one % 3) * 0.008), h * (0.016 + (one % 3) * 0.008), p.floor); bubble.style.zIndex = '4'; const at = ((one * 0.618) % 1) * 6500; track(bubble, [[at, { o: 0 }], [at + 200, { o: 0.900 }], [at + 3200, { y: -h * 1.050, x: (one % 2 ? 1 : -1) * h * 0.050 }], [at + 3300, { o: 0 }]]); }
     p.say('beam', ...lamps.map((_, one) => lights + 700 + one * 220));
     p.say('scuttle', enter + 100, enter + 700);
-    p.say('pluck', ...range(16, (one) => dances + 100 + one * beat));
-    p.say('fiddle', dances + 100, dances + 100 + beat * 6, spins, spins + beat * 4);
+    p.tune('waltz-2', dances + 100);
     p.say('bubble', bows + 200);
   }],
   show: { shapes: ['bubble', 'pearl', 'star'], colors: ['#fcd48c', '#f48cc4', '#8cd4fc', L] },

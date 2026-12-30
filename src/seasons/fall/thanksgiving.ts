@@ -5,6 +5,7 @@
  * - Win: a long table fills up as the cats sit down; or the parade, with balloons as big as houses. And under the sea.
  */
 import type { SoundCue } from '../../audio/engine';
+import { beatOf, tune } from '../../audio/tunes';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catHeadSvg, catSideSvg } from '../../ui/pets';
@@ -183,12 +184,12 @@ export function playBalloons(ctx: CelebrationContext, random: Random = Math.rand
         const wide = handlers / 0.6;
         const cat = stand(scene, 'parade-handler', share * width * 1.1, floor, wide, handlers, `<div class="season-fill">${catSideSvg(paint + index * 3 + place)}</div>`);
         along(cat);
-        trot(cat, start, span, 380);
+        trot(cat, start, span, beatOf('parade-march'));
       }
     }
     fall(scene, floor, random, { count: clamp(Math.round(view.width / 24), 16, 50), size: [5, 9], from: 600, to: 4700, ms: 2900 }, (index) => ({ className: 'parade-paper', color: ['#e08a2c', '#a83c2c', '#fff3d6', '#5d8a3a'][index % 4]! }));
     showWords(scene, WORDS_Y, THANKS_GREETING, '', 1700, BALLOONS_MS - 300, 'is-thanks');
-    return Array.from({ length: 12 }, (_, beat): SoundCue => ({ at: 600 + beat * 520, sound: beat % 4 === 1 ? 'horn' : 'snare' }));
+    return [tune('parade-march', 300)];
   });
 }
 

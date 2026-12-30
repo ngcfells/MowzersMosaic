@@ -1,3 +1,4 @@
+import { isTune, tuneFile, type TuneName } from './tunes';
 import { clamp } from '../math';
 import { VACUUM_SECONDS, vacuumSamples } from './vacuum';
 type AudioContextConstructor = typeof AudioContext;
@@ -29,6 +30,7 @@ export type SceneSound =
   | 'rotor'
   | 'rattle'
   | 'trumpet'
+  | 'elephant'
   | 'theremin'
   | 'drum-low'
   | 'drum-slap'
@@ -76,6 +78,8 @@ export const VOICE_FILES = {
   kitten1: 'sounds/kitten-mew-1.mp3',
   kitten2: 'sounds/kitten-mew-2.mp3',
   chitter: 'sounds/cat-chitter.mp3',
+  /** The heralds' call, from the game's own music. Scenes ask for it as the sound `trumpet`. */
+  fanfare: 'sounds/fanfare.mp3',
 } as const;
 export type RecordedVoiceName = keyof typeof VOICE_FILES;
 const VOICE_NAMES = Object.keys(VOICE_FILES) as RecordedVoiceName[];
@@ -94,7 +98,9 @@ export const VOICE_TURNS = {
 } as const satisfies Record<string, readonly RecordedVoiceName[]>;
 type TurnName = keyof typeof VOICE_TURNS;
 
-export type VoiceName = RecordedVoiceName | TurnName;
+export type VoiceName = RecordedVoiceName | TurnName | TuneName;
+/** What is fetched and kept: a recording or a tune. */
+type ClipName = RecordedVoiceName | TuneName;
 
 /** A recording at a moment of a scene, in ms from its start. */
 export interface VoiceCue {
@@ -566,7 +572,18 @@ export class AudioEngine {
           this.noiseBurst(now + shot * 0.065, 0.05, 'bandpass', 1900, 700, 0.16, 1.1, 0.002);
         }
         break;
-      case 'trumpet': // a herald's fanfare
+      case 'elephant': // it trumpets
+        this.glide(now, 0.28, 'sawtooth', 330, 620, 0.03, 18);
+        this.glide(now + 0.24, 0.6, 'sawtooth', 640, 470, 0.032, 22);
+        this.glide(now + 0.02, 0.8, 'triangle', 320, 480, 0.04, 14);
+        break;
+      case 'trumpet': // a herald's fanfare, one at a time: not across a call that still sounds, nor across a tune
+        if (now < this.fanfareUntil) break;
+        if (this.voiceBuffers.has('fanfare')) {
+          this.fanfareUntil = now + this.voiceBuffers.get('fanfare')!.duration - 0.6;
+          this.playRecording('fanfare', 1, 0.7, false);
+          break;
+        }
         for (const [midi, offset, length] of [
           [67, 0, 0.14],
           [67, 0.16, 0.1],
@@ -650,16 +667,17 @@ export class AudioEngine {
     this.tone(midiToFrequency(96), now + 0.58, 0.7, 'sine', 0.045, force);
   }
 
-  private readonly voiceBuffers = new Map<RecordedVoiceName, AudioBuffer>();
-  private readonly voiceLoading = new Map<RecordedVoiceName, Promise<boolean>>();
+  private fanfareUntil = 0;
+  private readonly voiceBuffers = new Map<ClipName, AudioBuffer>();
+  private readonly voiceLoading = new Map<ClipName, Promise<boolean>>();
 
   /** Fetch and decode a real recording once, so later scenes play it at once. */
-  private loadVoice(context: AudioContext, name: RecordedVoiceName): Promise<boolean> {
+  private loadVoice(context: AudioContext, name: ClipName): Promise<boolean> {
     if (this.voiceBuffers.has(name)) return Promise.resolve(true);
     const pending = this.voiceLoading.get(name);
     if (pending) return pending;
     if (typeof document === 'undefined') return Promise.resolve(false);
-    const loading = fetch(new URL(VOICE_FILES[name], document.baseURI).href)
+    const loading = fetch(new URL(isTune(name) ? tuneFile(name) : VOICE_FILES[name], document.baseURI).href)
       .then((response) => {
         if (!response.ok) throw new Error(`${name} recording failed: ${response.status}`);
         return response.arrayBuffer();
@@ -711,6 +729,10 @@ export class AudioEngine {
     const context = this.ensure();
     if (!context || !this.sfxGain) return;
     if (!this.sfxOn && !force) return;
+    if (isTune(voice)) {
+      this.playTune(context, voice, level);
+      return;
+    }
     const name = voice in VOICE_TURNS ? this.nextOf(voice as TurnName) : (voice as RecordedVoiceName);
     if (this.voiceBuffers.has(name)) {
       this.playRecording(name, rate, level, force);
@@ -719,6 +741,54 @@ export class AudioEngine {
     void this.loadVoice(context, name).then((loaded) => {
       if (loaded) this.playRecording(name, rate, level, force);
       else this.playSynthVoice(name, rate, force);
+    });
+  }
+
+  /** Fetches the tunes among these cues ahead of their time, so that they begin on the beat. */
+  readyTunes(cues: readonly object[]): void {
+    if (!this.sfxOn) return;
+    for (const cue of cues) {
+      if (!('voice' in cue) || typeof cue.voice !== 'string' || !isTune(cue.voice)) continue;
+      const context = this.ensure();
+      if (context) void this.loadVoice(context, cue.voice);
+    }
+  }
+
+  /**
+   * A tune from now until it ends, or until `stopEngines`. One that was slow to load joins the players where they are by now;
+   * without a connection to fetch it the first time, they play without a sound.
+   */
+  private playTune(context: AudioContext, name: TuneName, level: number): void {
+    const round = this.engineRound;
+    const asked = performance.now();
+    void this.loadVoice(context, name).then((loaded) => {
+      const buffer = this.voiceBuffers.get(name);
+      if (!loaded || !buffer || !this.sfxGain || round !== this.engineRound) return;
+      const late = (performance.now() - asked) / 1000;
+      const from = late < 0.05 ? 0 : late;
+      if (buffer.duration - from < 1) return;
+      const source = context.createBufferSource();
+      const gain = context.createGain();
+      const now = context.currentTime + 0.01;
+      source.buffer = buffer;
+      gain.gain.setValueAtTime(from ? 0 : level, now);
+      if (from) gain.gain.linearRampToValueAtTime(level, now + 0.15);
+      source.connect(gain);
+      gain.connect(this.sfxGain);
+      const stop = () => {
+        gain.gain.cancelScheduledValues(context.currentTime);
+        gain.gain.setTargetAtTime(0, context.currentTime, 0.08);
+        source.stop(context.currentTime + 0.5);
+      };
+      this.engines.add(stop);
+      source.onended = () => {
+        this.engines.delete(stop);
+        gain.disconnect();
+        // Ten seconds of sound are 3 MB once unpacked: the file itself stays saved.
+        this.voiceBuffers.delete(name);
+      };
+      source.start(now, from);
+      this.fanfareUntil = now + buffer.duration - from;
     });
   }
 
@@ -796,11 +866,12 @@ export class AudioEngine {
     return buffer;
   }
 
-  /** Cuts every engine, when the scene it belongs to is taken away. */
+  /** Cuts every engine and tune, when the scene it belongs to is taken away. */
   stopEngines(): void {
     this.engineRound += 1;
     for (const stop of this.engines) stop();
     this.engines.clear();
+    this.fanfareUntil = 0;
   }
 
   /** The cow on its own, at its natural pitch. */

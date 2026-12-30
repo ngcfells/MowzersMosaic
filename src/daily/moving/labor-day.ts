@@ -47,7 +47,7 @@ const day: DayScene = {
       track(tile.el, [[turns, { y: 0, r: 0 }, OUT], [turns + 90, { y: -b.size * 0.180 }, IN], [turns + 180, { y: 0 }], ...range(steps + 1, (one): Key => [start + ((till - start) * one) / steps, { x: (long * one) / steps, y: one % 2 ? -b.size * 0.140 : 0, r: one % 2 ? 5 : -5 }, 'linear'])]);
       tile.el.style.zIndex = String(3 + (tile.row % 2));
     }
-    b.say('trumpet', blows);
+    b.say('horn', blows);
     b.say('gust', blows + 50);
     b.say('stamp', ...range(punches, (one) => marches + 270 + one * beat));
     b.say('drum-low', ...range(7, (one) => marches + one * 420));

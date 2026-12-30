@@ -115,7 +115,7 @@ const day: DayScene = {
     }
     p.say('stomp', 700, 1200, 1700, 2200);
     p.say('stamp', 4700);
-    p.say('trumpet', 7100);
+    p.say('elephant', 7100);
     p.voice('meow1', 8700);
   }],
   show: { shapes: ['drop', 'leaf', 'heart'], colors: ['#5ab4d4', '#e0b070', '#a8a09c', '#8a9a44'] },

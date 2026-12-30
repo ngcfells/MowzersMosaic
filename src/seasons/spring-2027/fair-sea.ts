@@ -114,7 +114,7 @@ export function playCincoSea(ctx: CelebrationContext, random: Random = Math.rand
     for (const time of [horn, horn + beat, ...range(5, (index) => all + index * beat * 2)]) sea.ring(bell.x, bell.y, time, sea.unit * 1.9, '255 200 110', 900);
     for (const time of [clap, clap + beat, clap + beat * 2]) sea.ring(sea.x(0.5), sea.floor - pearl.height * 0.6, time, sea.unit * 1.8, '255 140 190', 800);
     for (const time of [shake, shake + beat, shake + beat * 2, shake + beat * 3]) sea.ring(sea.x(0.81) - snail.width * 0.3, sea.floor - snail.height * 0.8, time, sea.unit * 1.5, '130 235 210', 700);
-    sea.say('trumpet', horn, horn + beat, all, all + beat * 4, all + beat * 8);
+    sea.say('horn', horn, horn + beat, all, all + beat * 4, all + beat * 8);
     sea.say('rattle', shake, shake + beat * 2, all + beat * 2, all + beat * 6);
     sea.say('pluck', clap, clap + beat, clap + beat * 2, all + beat, all + beat * 3, all + beat * 5, all + beat * 7);
   }, random);
