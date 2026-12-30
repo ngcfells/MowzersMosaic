@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateHexPuzzle } from '../src/game/hex-generator';
+import { plainBoard } from './plain-board';
 import {
   CELL_CLEAR,
   CELL_FILLED,
@@ -9,7 +9,7 @@ import {
 import type { Puzzle } from '../src/game/types';
 
 describe('game state', () => {
-  const puzzle = generateHexPuzzle({
+  const puzzle = plainBoard({
     width: 7,
     height: 7,
     clueRatio: 0.55,

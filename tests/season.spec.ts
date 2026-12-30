@@ -255,7 +255,7 @@ test('every season has its switch from the start, and one never on before plays 
   for (const { id } of SEASONS) await expect(page.locator(`#season-${id}-toggle`)).toBeVisible();
   await expect(page.locator('#season-list button')).toHaveCount(0);
   await expect(page.locator('#season-spring-2027-holidays')).toBeHidden();
-  await expect(page.locator('#season-spring-2027-help')).toHaveText('Valentine’s Day, Mardi Gras, Presidents’ Day, Holi, St. Patrick’s Day, Nowruz, Hanami, April Fools, Passover, Easter, Songkran, Earth Day, May the Fourth, Cinco de Mayo, Mother’s Day, Vesak and Memorial Day.');
+  await expect(page.locator('#season-spring-2027-help')).toBeHidden();
   await page.keyboard.press('Escape');
   // All of them are kept, a script and a style sheet each, with nothing switched on.
   await expect
@@ -269,7 +269,6 @@ test('every season has its switch from the start, and one never on before plays 
   await toggle.check();
   await expect(toggle).toBeFocused();
   for (const id of ['valentine', 'presidents', 'patrick', 'easter']) await expect(page.locator(`#holiday-${id}-toggle`)).toBeChecked();
-  await expect(page.locator('#win-effect option[value="season"]')).toContainText('Spring');
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--page').trim())).toBe('#fcebee');
   await page.locator('#standard-too-toggle').uncheck();
   await page.getByRole('button', { name: 'Done' }).click();
@@ -295,14 +294,14 @@ test('a season that cannot be downloaded says so in its row, and asks for an upd
   await toggle.check();
   await expect(help).toContainText('could not be downloaded');
   await toggle.uncheck();
-  await expect(help).toContainText('Valentine’s Day');
+  await expect(help).toBeHidden();
   version = 'newer01';
   await toggle.check();
   await expect(help).toContainText('needs the newest version of the game');
   await toggle.uncheck();
   await context.unroute(SPRING);
   await toggle.check();
-  await expect(help).toContainText('Valentine’s Day');
+  await expect(help).toBeHidden();
 });
 
 test('the packs of a season that comes late join the open list', async ({ page, context }) => {
@@ -354,7 +353,7 @@ test('the holidays of no season have a row of their own, last in the list, and l
   const rows = await page.locator('#season-list > .switch-row:visible .switch-title').allTextContents();
   expect(rows).toHaveLength(SEASONS.length);
   expect(rows.at(-1)).toBe('Non Season-Specific Holidays');
-  await expect(page.locator('#season-ramadan-help')).toHaveText('Ramadan and Eid, Eid al-Adha, Galungan, Friday the 13th, Festivus and Birthday.');
+  await expect(page.locator('#season-ramadan-help')).toBeHidden();
   const toggle = page.locator('#season-ramadan-toggle');
   await toggle.click();
   await expect(toggle).toBeChecked({ timeout: 15_000 });

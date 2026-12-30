@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateHexPuzzle } from '../src/game/hex-generator';
+import { plainBoard } from './plain-board';
 import { countToFinish } from '../src/game/mosaic-maker';
 import { carefulOverlaps } from '../src/game/careful';
 import { generatePremiumBoard, generateTafBoard } from '../src/game/premium';
@@ -41,7 +41,7 @@ describe('hexadecimal generator', () => {
       { width: 18, height: 18, clueRatio: 0.65 },
       { width: 26, height: 26, clueRatio: 0.4 },
     ]) {
-      const puzzle = generateHexPuzzle({
+      const puzzle = plainBoard({
         ...item,
         difficulty: 'custom',
         seed: 20261215,
@@ -60,8 +60,8 @@ describe('hexadecimal generator', () => {
       difficulty: 'custom' as const,
       seed: 4242,
     };
-    const first = generateHexPuzzle(options);
-    const second = generateHexPuzzle(options);
+    const first = plainBoard(options);
+    const second = plainBoard(options);
     expect(first.clues).toEqual(second.clues);
     expect(first.solution).toEqual(second.solution);
   });

@@ -1,14 +1,4 @@
-import type { DifficultyId, GenerateProgress, Puzzle } from './types';
-
-/** Make a board of a size and clue share (the hexadecimal maker). */
-export interface GenerateRequest {
-  type: 'generate';
-  width: number;
-  height: number;
-  clueRatio: number;
-  difficulty: DifficultyId;
-  seed: number;
-}
+import type { Puzzle } from './types';
 
 /** Make a Taf level board, or replay one exact board from its seed text. */
 export interface TafRequest {
@@ -26,10 +16,11 @@ export interface DailyRequest {
   seed: number;
 }
 
-export type PuzzleRequest = GenerateRequest | TafRequest | DailyRequest;
+export type PuzzleRequest = TafRequest | DailyRequest;
 
 export type WorkerReply =
-  | { type: 'progress'; progress: GenerateProgress }
+  /** How many boards were made so far that were not right for the level. */
+  | { type: 'tries'; tries: number }
   | { type: 'done'; puzzle: Puzzle }
   /** No board of the level turned up in the time allowed. */
   | { type: 'too-long' }

@@ -16,14 +16,6 @@ export function isPresetDifficultyId(value: unknown): value is PresetDifficultyI
   return typeof value === 'string' && (PRESET_DIFFICULTY_IDS as readonly string[]).includes(value);
 }
 
-export interface GenerateProgress {
-  phase: 'solution' | 'removing' | 'checking' | 'done';
-  clueCount: number;
-  targetClues: number;
-  attempts: number;
-  percent: number;
-}
-
 export interface DifficultyPreset {
   id: PresetDifficultyId;
   name: string;
@@ -145,17 +137,6 @@ export const MIN_CUSTOM_SIZE = 6;
 
 export function clampCustomSize(value: number): number {
   return Math.max(MIN_CUSTOM_SIZE, clampBoardSize(value));
-}
-
-export function clampCluePercent(value: number): number {
-  if (!Number.isFinite(value)) return 40;
-  return Math.min(65, Math.max(40, Math.round(value)));
-}
-
-/** How many clues a board of this many squares aims to keep: at least 4. */
-export function targetClueCount(total: number, clueRatio: number): number {
-  const targetRatio = clampCluePercent(clueRatio * 100) / 100;
-  return Math.max(4, Math.round(total * targetRatio));
 }
 
 export function difficultyName(

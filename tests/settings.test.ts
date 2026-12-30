@@ -1,4 +1,5 @@
 import { activeHolidays, SEASONS, type SeasonOn } from '../src/seasons';
+import { betterSize, customTimeBudgetFor, timeBudgetFor } from '../src/game/taf-levels';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_MUSIC_TRACK_IDS,
@@ -18,7 +19,6 @@ import {
   chooseWinEffect,
   RANDOM_SHUFFLE_EFFECTS,
   RANDOM_WIN_EFFECTS,
-  seasonsOfEffects,
 } from '../src/ui/settings';
 
 const EVERYDAY_SHUFFLES = [
@@ -125,55 +125,44 @@ describe('bookmark icon', () => {
 });
 
 describe('custom board settings', () => {
-  it('keeps width and height separate', () => {
-    const settings = sanitizeSettings({
-      difficulty: 'custom',
-      customWidth: 12,
-      customHeight: 8,
-      customCluePercent: 40,
-      customClueOverride: true,
-    });
-    expect(settings.customWidth).toBe(12);
-    expect(settings.customHeight).toBe(8);
-    expect(generationParams(settings)).toMatchObject({
-      width: 12,
-      height: 8,
-      difficulty: 'custom',
-    });
-    expect(settings.customClueOverride).toBe(true);
-    expect(generationParams(settings).taf).toBeUndefined();
-    expect(difficultyLabel(settings)).toBe('Custom 12×8 · 40% clues');
-  });
-
-  it('makes a custom size at a level unless the clue amount is set by hand', () => {
-    const settings = sanitizeSettings({
-      difficulty: 'custom',
-      level: 'extreme',
-      customWidth: 12,
-      customHeight: 8,
-      customClueOverride: false,
-    });
-    expect(generationParams(settings)).toMatchObject({
-      width: 12,
-      height: 8,
-      difficulty: 'custom',
-      taf: { level: 'extreme' },
-    });
+  it('keeps width and height separate, and makes the size at a level', () => {
+    const settings = sanitizeSettings({ difficulty: 'custom', level: 'extreme', customWidth: 12, customHeight: 8 });
+    expect(generationParams(settings)).toMatchObject({ width: 12, height: 8, difficulty: 'custom', taf: { level: 'extreme' } });
     expect(difficultyLabel(settings)).toBe('Custom 12×8 · Extreme');
-    const byHand = sanitizeSettings({ ...settings, customClueOverride: true, customCluePercent: 55 });
-    expect(generationParams(byHand)).toMatchObject({ clueRatio: 0.55, difficulty: 'custom' });
-    expect(generationParams(byHand).taf).toBeUndefined();
   });
 
-  it('clamps each custom dimension and keeps at least 40 percent clues', () => {
-    const settings = sanitizeSettings({
-      customWidth: 1,
-      customHeight: 99,
-      customCluePercent: 15,
-    });
+  it('gives a level to who had set the clue amount by hand in an older version', () => {
+    const old = { difficulty: 'custom', level: 'thoughtful', customWidth: 12, customHeight: 8, customCluePercent: 55, customClueOverride: true };
+    const settings = sanitizeSettings(old as Parameters<typeof sanitizeSettings>[0]);
+    expect(generationParams(settings).taf).toEqual({ level: 'thoughtful' });
+    expect(settings).not.toHaveProperty('customClueOverride');
+    expect(settings).not.toHaveProperty('customCluePercent');
+  });
+
+  it('gives a custom size more time than the menu’s own, and offers one that comes sooner', () => {
+    expect(customTimeBudgetFor(20, 20)).toBeGreaterThan(2 * timeBudgetFor(20, 20));
+    expect(betterSize(30, 30)).toEqual({ width: 21, height: 21 });
+    expect(betterSize(30, 6)).toBeNull();
+    expect(betterSize(6, 6)).toEqual({ width: 11, height: 12 });
+    expect(betterSize(11, 12)).toBeNull();
+    for (let width = 6; width <= 30; width += 1) {
+      for (let height = 6; height <= 30; height += 1) {
+        // Asked again and again it comes to an end.
+        let size: { width: number; height: number } | null = { width, height };
+        for (let turn = 0; turn < 5 && size; turn += 1) {
+          expect(Math.min(size.width, size.height)).toBeGreaterThanOrEqual(6);
+          expect(Math.max(size.width, size.height)).toBeLessThanOrEqual(30);
+          size = betterSize(size.width, size.height);
+        }
+        expect(size, `${width}x${height}`).toBeNull();
+      }
+    }
+  });
+
+  it('clamps each custom dimension', () => {
+    const settings = sanitizeSettings({ customWidth: 1, customHeight: 99 });
     expect(settings.customWidth).toBe(5);
     expect(settings.customHeight).toBe(30);
-    expect(settings.customCluePercent).toBe(40);
   });
 });
 
@@ -191,7 +180,7 @@ describe('music settings', () => {
     expect(defaultSettings()).toMatchObject({
       highScores: true, hintsEnabled: true, mistakeCheck: true, keepScreenOn: true,
       bookmarkIcon: 'bookmark', winEffect: 'random', shuffleEffect: 'random', keyboardSelection: true,
-      statsEnabled: true, shareEnabled: true, galleryEnabled: true, galleryLimit: 24, randomAll: false, standardToo: true,
+      shareEnabled: true, galleryEnabled: true, galleryLimit: 24, randomAll: false, standardToo: true,
       music: false, musicVolume: 0.5, sound: true, soundVolume: 1, textSize: 'device', textSizeMet: true, patterns: false, tileMarks: false,
       sceneCaptions: false, clueFeedback: 'fade', showZoomButtons: false, lockedColors: 'tabby',
     });
@@ -318,13 +307,12 @@ describe('feedback settings', () => {
     expect(sanitizeSettings({ shuffleEffect: 'tiles' }).shuffleEffect).toBe('random');
   });
 
-  it('has no choice about the timer any more, and turns the stats page on', () => {
+  it('has no choice about the timer or the stats page any more', () => {
     const defaults = sanitizeSettings({});
-    expect(defaults.statsEnabled).toBe(true);
     // It always waits (owner, 2026-12-27), whatever an earlier version saved.
     expect(sanitizeSettings({ pauseTimer: false })).not.toHaveProperty('pauseTimer');
-    expect(sanitizeSettings({ statsEnabled: false }).statsEnabled).toBe(false);
-    expect(sanitizeSettings({ statsEnabled: true }).statsEnabled).toBe(true);
+    // Always in the menu (owner, 2026-12-29).
+    expect(sanitizeSettings({ statsEnabled: false })).not.toHaveProperty('statsEnabled');
     expect('clueColors' in defaults).toBe(false);
   });
 
@@ -445,19 +433,21 @@ describe('feedback settings', () => {
       expect(sanitizeSettings({ shuffleEffect: effect }).shuffleEffect).toBe(effect);
     }
     expect(sanitizeSettings({ shuffleEffect: 'loud' }).shuffleEffect).toBe('random');
-    // Any holiday's own may be chosen, on any day, with its season off too (owner, 2026-12-26).
+    // Seasonal is one choice for each menu, kept as it is; a holiday's own, which could be chosen once, becomes it (owner, 2026-12-30).
+    expect(sanitizeSettings({ shuffleEffect: 'season', winEffect: 'season' })).toMatchObject({ shuffleEffect: 'season', winEffect: 'season' });
     for (const { win, shuffle } of SEASONS.flatMap(({ holidays }) => holidays)) {
-      const chosen = sanitizeSettings({ seasons: [], winEffect: win, shuffleEffect: shuffle });
-      expect(chosen).toMatchObject({ winEffect: win, shuffleEffect: shuffle });
-      expect(chooseWinEffect(chosen)).toBe(win);
-      expect(chooseShuffleEffect(chosen, false)).toBe(shuffle);
-      expect(seasonsOfEffects(chosen)).toHaveLength(1);
-      // Not here yet: an everyday one plays.
-      expect(RANDOM_WIN_EFFECTS).toContain(chooseWinEffect(chosen, Math.random, () => false));
-      expect(RANDOM_SHUFFLE_EFFECTS).toContain(chooseShuffleEffect(chosen, false, Math.random, () => false));
+      expect(sanitizeSettings({ winEffect: win, shuffleEffect: shuffle })).toMatchObject({ winEffect: 'season', shuffleEffect: 'season' });
     }
-    // The season's animations come with its switch; they are not kept as a choice.
-    expect(sanitizeSettings({ shuffleEffect: 'season', winEffect: 'season' })).toMatchObject({ shuffleEffect: 'random', winEffect: 'random' });
+    const seasonal = { seasons: WINTER, standardToo: true, winEffect: 'season', shuffleEffect: 'season' } as const;
+    const wins = SEASONS.flatMap(({ holidays }) => holidays.map(({ win }) => win));
+    const news = SEASONS.flatMap(({ holidays }) => holidays.map(({ shuffle }) => shuffle));
+    for (const roll of [0, 0.3, 0.6, 0.99]) {
+      expect(wins).toContain(chooseWinEffect(seasonal, () => roll));
+      expect(news).toContain(chooseShuffleEffect(seasonal, false, () => roll));
+      // No holiday checked, or none here yet: an everyday one plays.
+      expect(RANDOM_WIN_EFFECTS).toContain(chooseWinEffect({ ...seasonal, seasons: [] }, () => roll));
+      expect(RANDOM_SHUFFLE_EFFECTS).toContain(chooseShuffleEffect(seasonal, false, () => roll, () => false));
+    }
     expect(sanitizeSettings({ shuffleEffect: 4 }).shuffleEffect).toBe('random');
   });
 });

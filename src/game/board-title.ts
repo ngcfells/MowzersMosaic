@@ -12,7 +12,7 @@ export interface BoardNaming {
   height: number;
   /** The difficulty picked in the menu (stored as the Taf level). */
   tafLevel?: unknown;
-  /** The clue share, shown when the board has no difficulty (clue amount set by hand). */
+  /** The clue share, shown for a board from before 2026-12-30 that has no difficulty (its clue amount was set by hand). */
   clueRatio?: number;
   /** The clue share that was asked for; named in place of clueRatio when known. */
   targetClueRatio?: number;

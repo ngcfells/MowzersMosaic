@@ -1,8 +1,6 @@
 import { generateDailyPuzzle } from './daily-frozen';
-import { generateHexPuzzle } from './hex-generator';
 import { BoardTookTooLong, generateTafBoard } from './premium';
 import { isTafLevel } from './taf-levels';
-import type { GenerateProgress } from './types';
 import type { PuzzleRequest, WorkerReply } from './worker-protocol';
 
 interface WorkerScope {
@@ -11,6 +9,8 @@ interface WorkerScope {
 }
 
 const scope = self as unknown as WorkerScope;
+
+const TELL_EVERY_MS = 300;
 
 scope.onmessage = (event: MessageEvent<PuzzleRequest>) => {
   const request = event.data;
@@ -22,28 +22,19 @@ scope.onmessage = (event: MessageEvent<PuzzleRequest>) => {
       return;
     }
 
-    if (request.type === 'taf') {
-      // A seed replays one exact hex board. A level makes a fresh board.
-      const puzzle = generateTafBoard({
-        level: isTafLevel(request.level) ? request.level : 'thoughtful',
-        seedText: request.seedText,
-        width: request.width,
-        height: request.height,
-        timeBudgetMs: request.timeBudgetMs,
-      });
-      scope.postMessage({ type: 'done', puzzle });
-      return;
-    }
-
-    if (request.type !== 'generate') return;
-    const puzzle = generateHexPuzzle({
+    // A seed replays one exact hex board. A level makes a fresh board, and says now and then how many it has tried.
+    let told = performance.now();
+    const puzzle = generateTafBoard({
+      level: isTafLevel(request.level) ? request.level : 'thoughtful',
+      seedText: request.seedText,
       width: request.width,
       height: request.height,
-      clueRatio: request.clueRatio,
-      difficulty: request.difficulty,
-      seed: request.seed,
-      onProgress: (progress: GenerateProgress) => {
-        scope.postMessage({ type: 'progress', progress });
+      timeBudgetMs: request.timeBudgetMs,
+      onTry: (tries) => {
+        const now = performance.now();
+        if (now - told < TELL_EVERY_MS) return;
+        told = now;
+        scope.postMessage({ type: 'tries', tries });
       },
     });
     scope.postMessage({ type: 'done', puzzle });

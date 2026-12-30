@@ -2740,6 +2740,14 @@ input[type='color']::-moz-color-swatch {
   margin-left: 4px;
 }
 
+.color-lock:has([aria-disabled='true']) {
+  color: var(--ink-soft);
+}
+
+.color-lock input[aria-disabled='true'] {
+  opacity: 0.45;
+}
+
 .standard-too:has(:disabled) {
   color: var(--ink-soft);
   cursor: default;

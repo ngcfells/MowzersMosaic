@@ -1,3 +1,5 @@
+import { clampCustomSize } from './types';
+
 /** The difficulty levels, easiest first. */
 export const TAF_LEVELS = ['relaxing', 'thoughtful', 'challenging', 'extreme', 'insane'] as const;
 
@@ -45,6 +47,31 @@ export function timeBudgetFor(width: number, height: number): number {
   const area = Math.max(1, width * height);
   const ratio = Math.max(1, area / TAF_AREA);
   return Math.round((TAF_BOARD_TIME_BUDGET_MS * ratio ** 1.3) / 100) * 100;
+}
+
+/** A custom size may take longer to make than one of the menu's (owner, 2026-12-30): the player is told how the search goes. */
+const CUSTOM_PATIENCE = 2.5;
+
+export function customTimeBudgetFor(width: number, height: number): number {
+  return Math.round(timeBudgetFor(width, height) * CUSTOM_PATIENCE);
+}
+
+/** Below this area the harder levels seldom fit, and well above it each try takes long. Measured from 6 x 6 to 30 x 30 on 2026-12-30. */
+const EASY_AREA = 130;
+
+/**
+ * The size to offer when a custom one gave no board of its level in time: the same shape with half the area, or, for a very
+ * small one, with more. Every level can be made at every size, but there it comes several times sooner. Null when the size
+ * is about as good as they get.
+ */
+export function betterSize(width: number, height: number): { width: number; height: number } | null {
+  const area = width * height;
+  const target = area > EASY_AREA ? Math.max(EASY_AREA, area / 2) : EASY_AREA;
+  const scale = Math.sqrt(target / area);
+  const wide = clampCustomSize(width * scale);
+  const tall = clampCustomSize(target / wide);
+  const change = (wide * tall) / area;
+  return change > 0.8 && change < 1.25 ? null : { width: wide, height: tall };
 }
 
 export function isTafLevel(value: unknown): value is TafLevel {

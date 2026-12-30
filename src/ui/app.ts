@@ -97,11 +97,9 @@ import {
 import {
   DIFFICULTY_PRESETS,
   clampCustomSize,
-  clampCluePercent,
   difficultyName,
   presetIdForSize,
   type DifficultyId,
-  type GenerateProgress,
   type Puzzle,
 } from '../game/types';
 import {
@@ -109,6 +107,7 @@ import {
   TAF_LEVELS,
   TAF_LEVEL_BLURBS,
   TAF_LEVEL_NAMES,
+  betterSize,
   isTafLevel,
   type TafLevel,
 } from '../game/taf-levels';
@@ -178,8 +177,6 @@ import {
   type PlayedWin,
   chooseShuffleEffect,
   chooseWinEffect,
-  holidayEffectLabel,
-  seasonsOfEffects,
   onlySeasonEffects,
   playedSettings,
   sanitizeSettings,
@@ -225,23 +222,13 @@ import { lockedColors, nextColors, ownColors, rotationColors, shownColors } from
 function workerRequest(params: GenerationParams, seed: number): PuzzleRequest {
   // The daily never goes to the other makers: its own is locked.
   if (params.daily) return { type: 'daily', seed };
-  if (params.taf) {
-    return {
-      type: 'taf',
-      level: params.taf.level,
-      seedText: params.taf.seedText,
-      width: params.width,
-      height: params.height,
-      timeBudgetMs: params.timeBudgetMs,
-    };
-  }
   return {
-    type: 'generate',
+    type: 'taf',
+    level: params.taf?.level,
+    seedText: params.taf?.seedText,
     width: params.width,
     height: params.height,
-    clueRatio: params.clueRatio,
-    difficulty: params.difficulty,
-    seed,
+    timeBudgetMs: params.timeBudgetMs,
   };
 }
 
@@ -258,8 +245,25 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
 }
 
+/** From here on a search says that it goes on, and how far it has come. */
+const LONG_SEARCH_MS = 4000;
+
+/** "a Relaxing", "an Extreme". */
+function anLevel(level: TafLevel): string {
+  const name = TAF_LEVEL_NAMES[level];
+  return `${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}`;
+}
+
+/** "half a minute", "2 minutes". */
+function roughTime(ms: number): string {
+  if (ms <= 30_000) return 'half a minute';
+  const minutes = Math.ceil(ms / 60_000);
+  return minutes === 1 ? 'a minute' : `${minutes} minutes`;
+}
+
 interface ActiveGeneration {
   worker: Worker;
+  ticker: number;
   token: number;
   overlayTimer: number;
   timeout: number;
@@ -288,12 +292,6 @@ function onlyWhile<T extends object>(audio: T, now: () => boolean): T {
 function placeUnderBar(layer: HTMLElement): void {
   const bar = document.getElementById('app-header')?.getBoundingClientRect().bottom ?? 0;
   layer.style.setProperty('--win-top', `${window.innerHeight >= 500 ? Math.max(0, Math.round(bar)) : 0}px`);
-}
-
-/** What a season's row in Settings says: its holidays. */
-function seasonHelp({ holidays }: Season): string {
-  const names = holidays.map(({ name }) => name);
-  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}.` : `${names[0]}.`;
 }
 
 /**
@@ -636,6 +634,8 @@ export class MosaicApp {
   private game: GameState | null = null;
   private activeGeneration: ActiveGeneration | null = null;
   private generationToken = 0;
+  /** The board offered in place of one that took too long. */
+  private otherSize: GenerationParams | null = null;
   private lastParams: GenerationParams | null = null;
   /** The calendar day the daily date and check mark were last drawn for. */
   private dailyDayShown = '';
@@ -673,7 +673,7 @@ export class MosaicApp {
   private selectedLevel: TafLevel = DEFAULT_TAF_LEVEL;
   /** Choose puzzle: the daily is picked, in place of a size and a difficulty. */
   private dailyPicked = false;
-  private customDraft = { width: 10, height: 16, cluePercent: 40, clueOverride: false };
+  private customDraft = { width: 10, height: 16 };
   private resizeTimer = 0;
   private announceTimer = 0;
   private shuffleTimer = 0;
@@ -791,6 +791,8 @@ export class MosaicApp {
     this.overlay.querySelector<HTMLSpanElement>('.paw-steps')!;
   private readonly cancelGenerationButton = byId<HTMLButtonElement>('cancel-generation');
   private readonly retryGenerationButton = byId<HTMLButtonElement>('retry-generation');
+  private readonly otherSizeButton = byId<HTMLButtonElement>('other-size-generation');
+  private readonly overlayTries = byId<HTMLParagraphElement>('generating-tries');
 
   private readonly settingsDialog = byId<HTMLDialogElement>('settings-dialog');
   private readonly clueFeedbackSelect = byId<HTMLSelectElement>('clue-feedback');
@@ -807,6 +809,7 @@ export class MosaicApp {
   private readonly seasonList = byId<HTMLDivElement>('season-list');
   private readonly standardTooToggle = byId<HTMLInputElement>('standard-too-toggle');
   private readonly colorLockToggle = byId<HTMLInputElement>('color-lock-toggle');
+  private readonly colorFollowToggle = byId<HTMLInputElement>('color-follow-toggle');
   private readonly colorLockHelp = byId<HTMLParagraphElement>('color-lock-help');
   private readonly randomAllToggle = byId<HTMLInputElement>('random-all-toggle');
   private readonly themeChoices = byId<HTMLDivElement>('theme-choices');
@@ -837,7 +840,6 @@ export class MosaicApp {
   private readonly soundVolumeOutput = byId<HTMLOutputElement>('sound-volume-output');
   private readonly winEffectSelect = byId<HTMLSelectElement>('win-effect');
   private readonly highScoresToggle = byId<HTMLInputElement>('high-scores-toggle');
-  private readonly statsToggle = byId<HTMLInputElement>('stats-toggle');
   private readonly statsButton = byId<HTMLButtonElement>('stats-button');
   private readonly statsDialog = byId<HTMLDialogElement>('stats-dialog');
   private readonly statsSummary = byId<HTMLDivElement>('stats-summary');
@@ -864,13 +866,10 @@ export class MosaicApp {
   private readonly difficultyDialog = byId<HTMLDialogElement>('difficulty-dialog');
   private readonly difficultyPresetList = byId<HTMLDivElement>('difficulty-preset-list');
   private readonly customDifficultyField = byId<HTMLFieldSetElement>('custom-difficulty-field');
-  private readonly customClueToggle = byId<HTMLInputElement>('custom-clue-toggle');
   private readonly customWidthInput = byId<HTMLInputElement>('custom-width');
   private readonly customWidthOutput = byId<HTMLOutputElement>('custom-width-output');
   private readonly customHeightInput = byId<HTMLInputElement>('custom-height');
   private readonly customHeightOutput = byId<HTMLOutputElement>('custom-height-output');
-  private readonly customCluesInput = byId<HTMLInputElement>('custom-clues');
-  private readonly customCluesOutput = byId<HTMLOutputElement>('custom-clues-output');
   private readonly difficultyNote = byId<HTMLParagraphElement>('difficulty-note');
   private readonly dailyCard = byId<HTMLLabelElement>('daily-card');
   private readonly dailyChoice = byId<HTMLInputElement>('daily-choice');
@@ -1062,7 +1061,6 @@ export class MosaicApp {
     this.audio.setSfxEnabled(this.settings.sound);
     this.audio.setSfxVolume(this.settings.soundVolume);
 
-    this.addHolidayEffects();
     this.buildPresetStrips();
     this.buildDifficultyList();
     this.buildTafLevels();
@@ -1229,32 +1227,10 @@ export class MosaicApp {
     void own.then(() => this.refreshNewPuzzleLabels());
   }
 
-  /** Fetches the seasons that are on, or whose animations were chosen, and that are not here yet. False when one could not be had. */
+  /** Fetches the seasons that are on and not here yet. False when one could not be had. */
   private async fetchSeasons(): Promise<boolean> {
-    const wanted = new Set([...this.playing.seasons.map(({ id }) => id), ...seasonsOfEffects(this.playing)]);
-    const results = await Promise.all([...wanted].filter((id) => !isSeasonReady(id)).map((id) => loadSeason(id)));
+    const results = await Promise.all(this.playing.seasons.map(({ id }) => id).filter((id) => !isSeasonReady(id)).map((id) => loadSeason(id)));
     return results.every(Boolean);
-  }
-
-  /** The animations of the holidays, by season, under the everyday ones in both menus (owner, 2026-12-26). */
-  private addHolidayEffects(): void {
-    for (const { name, holidays } of SEASONS) {
-      const group = (options: HTMLOptionElement[]) => {
-        const element = document.createElement('optgroup');
-        element.label = name;
-        element.append(...options);
-        return element;
-      };
-      this.winEffectSelect.append(group(holidays.map((holiday) => new Option(holidayEffectLabel(holiday, WIN_EFFECT_LABELS[holiday.win]), holiday.win))));
-      this.shuffleEffectSelect.append(group(holidays.map((holiday) => new Option(holidayEffectLabel(holiday, SHUFFLE_EFFECT_LABELS[holiday.shuffle]), holiday.shuffle))));
-    }
-  }
-
-  /** A holiday's animation was chosen: its season is fetched, and the player is told when that cannot be. */
-  private async fetchChosenEffect(): Promise<void> {
-    if (await this.fetchSeasons()) return;
-    const season = SEASONS.find(({ id }) => !isSeasonReady(id) && seasonsOfEffects(this.settings).includes(id));
-    if (season) this.announce(await this.whyNoSeason(season));
   }
 
   private loadOrCreate(): void {
@@ -1612,7 +1588,14 @@ export class MosaicApp {
     this.standardTooToggle.addEventListener('change', () =>
       this.setStandardToo(this.standardTooToggle.checked),
     );
-    this.colorLockToggle.addEventListener('change', () => this.setColorLock(this.colorLockToggle.checked));
+    // Two boxes for one choice: checking one clears the other, and clearing one checks the other (owner, 2026-12-29).
+    for (const toggle of [this.colorLockToggle, this.colorFollowToggle]) {
+      toggle.addEventListener('change', () => {
+        // Grayed out by Random everything!: a touch turns that off, and both are as the player left them.
+        if (this.settings.randomAll) this.setRandomAll(false);
+        else this.setColorLock(toggle.checked === (toggle === this.colorLockToggle));
+      });
+    }
     this.randomAllToggle.addEventListener('change', () =>
       this.setRandomAll(this.randomAllToggle.checked),
     );
@@ -1738,29 +1721,19 @@ export class MosaicApp {
       );
     });
     this.winEffectSelect.addEventListener('change', () => {
-      if (this.winEffectSelect.value === 'season') {
-        this.playOnlySeason();
-        return;
-      }
       const choice = normalizeWinEffect(this.winEffectSelect.value);
       this.settings.winEffect = choice;
       this.updateHelpPreferences();
       saveSettings(this.settings);
       this.announce(`${WIN_EFFECT_LABELS[this.settings.winEffect]} selected for a win.`);
-      void this.fetchChosenEffect();
     });
     this.shuffleEffectSelect.addEventListener('change', () => {
-      if (this.shuffleEffectSelect.value === 'season') {
-        this.playOnlySeason();
-        return;
-      }
       const choice = normalizeShuffleEffect(this.shuffleEffectSelect.value);
       this.settings.shuffleEffect = choice;
       saveSettings(this.settings);
       this.announce(
         `${SHUFFLE_EFFECT_LABELS[this.settings.shuffleEffect]} selected for a new puzzle.`,
       );
-      void this.fetchChosenEffect();
     });
     for (const { input, key, label } of this.featureToggles) {
       input.addEventListener('change', () => {
@@ -1806,12 +1779,6 @@ export class MosaicApp {
           ? 'Motion and animations reduced.'
           : 'Motion and animations on.',
       );
-    });
-    this.statsToggle.addEventListener('change', () => {
-      this.settings.statsEnabled = this.statsToggle.checked;
-      saveSettings(this.settings);
-      this.applyFeaturePreferences();
-      this.announce(this.settings.statsEnabled ? 'Stats page added to the menu.' : 'Stats page off.');
     });
     this.zoomButtonsToggle.addEventListener('change', () => {
       this.settings.showZoomButtons = this.zoomButtonsToggle.checked;
@@ -1874,6 +1841,17 @@ export class MosaicApp {
     this.retryGenerationButton.addEventListener('click', () => {
       this.overlay.hidden = true;
       this.startNewPuzzle(this.lastParams ?? generationParams(this.settings));
+    });
+    this.otherSizeButton.addEventListener('click', () => {
+      const params = this.otherSize;
+      if (!params) return;
+      this.overlay.hidden = true;
+      if (this.settings.difficulty === 'custom') {
+        this.settings.customWidth = params.width;
+        this.settings.customHeight = params.height;
+        saveSettings(this.settings);
+      }
+      this.startNewPuzzle(params);
     });
 
     this.board.addEventListener('click', (event) => this.onBoardClick(event));
@@ -2005,15 +1983,11 @@ export class MosaicApp {
     const updateCustom = () => {
       this.customDraft.width = clampCustomSize(Number(this.customWidthInput.value));
       this.customDraft.height = clampCustomSize(Number(this.customHeightInput.value));
-      this.customDraft.cluePercent = clampCluePercent(Number(this.customCluesInput.value));
-      this.customDraft.clueOverride = this.customClueToggle.checked;
       this.saveCustomDraft();
       this.syncDifficultySelection();
     };
     this.customWidthInput.addEventListener('input', updateCustom);
     this.customHeightInput.addEventListener('input', updateCustom);
-    this.customCluesInput.addEventListener('input', updateCustom);
-    this.customClueToggle.addEventListener('change', updateCustom);
     this.startPuzzleButton.addEventListener('click', () => this.startSelectedPuzzle());
     this.tafLevelList.addEventListener('change', (event) => {
       const target = event.target;
@@ -2106,7 +2080,6 @@ export class MosaicApp {
     this.shuffleEffectSelect.value = settings.shuffleEffect;
     this.textSizeSelect.value = String(settings.textSize);
     this.screenOnToggle.checked = settings.keepScreenOn;
-    this.statsToggle.checked = settings.statsEnabled;
     if (!this.screenWake.supported) {
       this.screenOnToggle.disabled = true;
       this.screenOnHelp.textContent =
@@ -2117,8 +2090,6 @@ export class MosaicApp {
     if (!settings.hintsEnabled) this.hideHint();
     this.shareButton.hidden = !settings.shareEnabled;
     if (!settings.shareEnabled && this.shareDialog.open) this.shareDialog.close();
-    this.statsButton.hidden = !settings.statsEnabled;
-    if (!settings.statsEnabled && this.statsDialog.open) this.statsDialog.close();
     this.galleryButton.hidden = !settings.galleryEnabled;
     this.galleryLimitSelect.disabled = !settings.galleryEnabled;
     if (!settings.galleryEnabled && this.galleryDialog.open) this.galleryDialog.close();
@@ -2170,11 +2141,6 @@ export class MosaicApp {
     this.updateHintButton();
   }
 
-  /** The season that the effect menus turn on when none is: the first in the list. */
-  private nextSeason(): Season {
-    return inOrder(new Date().getMonth())[0]!;
-  }
-
   /** The seasons that are on, by name. */
   private seasonNames(): string {
     return SEASONS.filter(({ id }) => this.settings.seasons.some((each) => each.id === id))
@@ -2201,9 +2167,12 @@ export class MosaicApp {
 
   private updateHelpPreferences(): void {
     const season = this.settings.randomAll ? '' : this.seasonNames();
-    const own = WIN_EFFECT_LABELS[this.playing.winEffect];
-    if (onlySeasonEffects(this.playing)) this.helpWinEffect.textContent = season;
-    else if (season && this.playing.winEffect !== 'none')
+    const { winEffect } = this.playing;
+    const seasonal = winEffect === 'season';
+    // Seasonal with no holiday checked plays the everyday ones.
+    const own = WIN_EFFECT_LABELS[seasonal ? 'random' : winEffect];
+    if (onlySeasonEffects(this.playing) || (seasonal && season)) this.helpWinEffect.textContent = season;
+    else if (season && winEffect !== 'none')
       this.helpWinEffect.textContent = `${own}, or ${season}`;
     else this.helpWinEffect.textContent = own;
     this.helpClueFeedback.textContent = CLUE_FEEDBACK_LABELS[this.settings.clueFeedback];
@@ -2560,7 +2529,7 @@ export class MosaicApp {
     saveSettings(this.settings);
     this.applyThemePreference();
     this.syncHolidayThemeControls();
-    this.announce(on ? 'Color palette locked.' : 'Color palette unlocked. The themes change the colors again.');
+    this.announce(on ? 'Color palette locked.' : 'The colors follow the seasonal themes and your own palette.');
   }
 
   /** The name of the colors on screen: a holiday's, a preset's, or the player's own mix. */
@@ -2608,7 +2577,8 @@ export class MosaicApp {
         const help = document.createElement('span');
         help.className = 'switch-help';
         help.id = `season-${season.id}-help`;
-        help.textContent = seasonHelp(season);
+        // Empty and hidden (owner, 2026-12-29: no list of the holidays here), until a season cannot be fetched.
+        help.hidden = true;
         copy.append(title, help);
         const toggle = document.createElement('input');
         toggle.type = 'checkbox';
@@ -2676,13 +2646,6 @@ export class MosaicApp {
     if (this.settings.seasons.length > 0) this.setSeasons([], 'Seasonal themes off.');
   }
 
-  /** The season's entry in the effect menus: its animations and nothing else. */
-  private playOnlySeason(): void {
-    const now = this.settings.seasons;
-    this.settings.standardToo = false;
-    this.setSeasons(now.length > 0 ? now : turnSeasonOn(now, this.nextSeason().id), 'Only the season’s music and animations play.');
-  }
-
   /** Changes what is checked in the seasons: colors, music, animations and pictures follow at once. */
   private setSeasons(seasons: SeasonOn[], message: string): void {
     const before = activeHolidays(this.settings.seasons);
@@ -2708,7 +2671,9 @@ export class MosaicApp {
       for (const season of SEASONS) {
         if (isSeasonReady(season.id) || !this.settings.seasons.some(({ id }) => id === season.id)) continue;
         const problem = await this.whyNoSeason(season);
-        byId(`season-${season.id}-help`).textContent = problem;
+        const help = byId(`season-${season.id}-help`);
+        help.textContent = problem;
+        help.hidden = false;
         this.announce(problem);
       }
     });
@@ -2726,29 +2691,22 @@ export class MosaicApp {
       const { id } = season;
       // One holiday alone is the row itself: no box for it.
       byId(`season-${id}-holidays`).hidden = season.holidays.length < 2 || !seasons.some((each) => each.id === id);
-      byId(`season-${id}-help`).textContent = seasonHelp(season);
-    }
-    // The effect menus name what is on, or what choosing the entry would turn on.
-    const names = this.seasonNames() || this.nextSeason().name;
-    for (const menu of [this.winEffectSelect, this.shuffleEffectSelect]) {
-      const entry = menu.querySelector('option[value="season"]');
-      if (entry) entry.textContent = names;
+      const help = byId(`season-${id}-help`);
+      help.textContent = '';
+      help.hidden = true;
     }
     const { randomAll } = this.settings;
     this.randomAllToggle.checked = randomAll;
     this.themeChoices.hidden = randomAll;
     const locked = lockedColors(this.settings) !== null;
     this.colorLockToggle.checked = locked;
-    this.colorLockHelp.textContent = locked
-      ? `Locked: ${this.shownColorsName()} colors. Themes still bring their music, animations and pictures. Colors you choose yourself take their place.`
-      : 'Keeps the colors you see now for every puzzle. Themes still bring their music, animations and pictures.';
+    this.colorFollowToggle.checked = !locked;
+    for (const toggle of [this.colorLockToggle, this.colorFollowToggle]) toggle.setAttribute('aria-disabled', String(randomAll));
+    this.colorLockHelp.hidden = randomAll || !locked;
+    this.colorLockHelp.textContent = `Locked: ${this.shownColorsName()} colors.`;
     this.holidayThemeNote.hidden = !on || locked;
     const shown = findHoliday(shownColors(this.settings).id)?.name;
-    this.holidayThemeNote.textContent = `${shown ? `${shown} colors are on.` : 'Your own color palette is on.'} ${
-      !this.settings.standardToo
-        ? 'Your own choice below shows once the standard music and animations play too.'
-        : 'Each new puzzle gets the next: every holiday checked above, and your own choice below.'
-    }`;
+    this.holidayThemeNote.textContent = shown ? `${shown} colors are on.` : 'Your own color palette is on.';
     this.syncPresetStrip();
     // Unless the theme plays only its own animations, the player's choices are the everyday ones beside them.
     const only = onlySeasonEffects(this.playing);
@@ -2911,22 +2869,13 @@ export class MosaicApp {
     this.customDraft = {
       width: clampCustomSize(size === 'custom' && fromList ? fromList.width : this.settings.customWidth),
       height: clampCustomSize(size === 'custom' && fromList ? fromList.height : this.settings.customHeight),
-      cluePercent: this.settings.customCluePercent,
-      clueOverride: this.settings.customClueOverride,
     };
     this.customWidthInput.value = String(this.customDraft.width);
     this.customHeightInput.value = String(this.customDraft.height);
-    this.customCluesInput.value = String(this.customDraft.cluePercent);
-    this.customClueToggle.checked = this.customDraft.clueOverride;
     this.tafSeedInput.value = puzzle?.seedText ?? '';
     this.syncTafSeedStatus();
     this.syncDifficultySelection();
     this.openDialog(this.difficultyDialog, '#difficulty-title');
-  }
-
-  /** True when the picked board is custom with the clue amount set by hand. */
-  private usesClueOverride(): boolean {
-    return this.selectedDifficulty === 'custom' && this.customDraft.clueOverride;
   }
 
   private syncDifficultySelection(): void {
@@ -2944,25 +2893,19 @@ export class MosaicApp {
     }
 
     const custom = this.selectedDifficulty === 'custom';
-    const override = this.usesClueOverride();
     this.customDifficultyField.hidden = daily || !custom;
-    this.customClueToggle.checked = this.customDraft.clueOverride;
-    this.customCluesInput.disabled = !override;
     this.customWidthOutput.value = String(this.customDraft.width);
     this.customHeightOutput.value = String(this.customDraft.height);
-    this.customCluesOutput.value = `${this.customDraft.cluePercent}%`;
 
     const size = boardSize({
       difficulty: this.selectedDifficulty,
       customWidth: this.customDraft.width,
       customHeight: this.customDraft.height,
     });
-    // Difficulty is off while a custom board sets its own clue amount.
     for (const input of this.tafLevelList.querySelectorAll<HTMLInputElement>(
       'input[data-taf-level]',
     )) {
-      input.disabled = override;
-      input.checked = !daily && !override && input.dataset.tafLevel === this.selectedLevel;
+      input.checked = !daily && input.dataset.tafLevel === this.selectedLevel;
     }
     this.startPuzzleButton.textContent = 'Start puzzle';
     if (daily) {
@@ -2971,29 +2914,18 @@ export class MosaicApp {
     }
 
     // The summary uses the same words as the cards picked above it.
-    const title = boardTitle({
-      ...size,
-      tafLevel: override ? undefined : this.selectedLevel,
-      clueRatio: this.customDraft.cluePercent / 100,
-    });
+    const title = boardTitle({ ...size, tafLevel: this.selectedLevel });
     const shape = custom ? '' : `: a ${size.width} × ${size.height} board`;
-    if (override) {
-      const clues = Math.round((size.width * size.height * this.customDraft.cluePercent) / 100);
-      this.difficultyNote.textContent = `${title}: about ${clues} clues. Difficulty is off while you set the clue amount.`;
-    } else {
-      this.difficultyNote.textContent = `${title}${shape}. `;
-      const blurb = document.createElement('span');
-      blurb.className = 'summary-blurb';
-      blurb.textContent = TAF_LEVEL_BLURBS[this.selectedLevel];
-      this.difficultyNote.append(blurb);
-    }
+    this.difficultyNote.textContent = `${title}${shape}. `;
+    const blurb = document.createElement('span');
+    blurb.className = 'summary-blurb';
+    blurb.textContent = TAF_LEVEL_BLURBS[this.selectedLevel];
+    this.difficultyNote.append(blurb);
   }
 
   private saveCustomDraft(): void {
     this.settings.customWidth = this.customDraft.width;
     this.settings.customHeight = this.customDraft.height;
-    this.settings.customCluePercent = this.customDraft.cluePercent;
-    this.settings.customClueOverride = this.customDraft.clueOverride;
     saveSettings(this.settings);
   }
 
@@ -3012,8 +2944,6 @@ export class MosaicApp {
     if (this.selectedDifficulty === 'custom') {
       nextSettings.customWidth = clampCustomSize(this.customDraft.width);
       nextSettings.customHeight = clampCustomSize(this.customDraft.height);
-      nextSettings.customCluePercent = clampCluePercent(this.customDraft.cluePercent);
-      nextSettings.customClueOverride = this.customDraft.clueOverride;
     }
     const params = generationParams(nextSettings);
 
@@ -3153,16 +3083,8 @@ export class MosaicApp {
         puzzle.tafLevel,
       );
     }
-    // Only a custom board may have no level (its clue amount was set by hand). Any other came from an older
-    // version, which copied the daily's size after the daily: use the saved size and level instead.
-    if (puzzle.difficulty !== 'custom') return null;
-    return {
-      width: puzzle.width,
-      height: puzzle.height,
-      clueRatio: puzzle.clueRatio,
-      difficulty: puzzle.difficulty,
-      timeBudgetMs: 2200,
-    };
+    // A board without a level came from an older version or by a link: the saved size and level are used instead.
+    return null;
   }
 
   private shouldConfirmNew(): boolean {
@@ -3227,7 +3149,6 @@ export class MosaicApp {
     return [
       params.width,
       params.height,
-      params.clueRatio,
       params.difficulty,
       params.timeBudgetMs,
       params.seed ?? '',
@@ -3357,7 +3278,12 @@ export class MosaicApp {
     this.checkButton.disabled = true;
 
     this.overlayTitle.textContent = 'Building your mosaic…';
-    this.overlayDetail.textContent = 'Drawing a fresh mosaic…';
+    const wanted = params.taf && !params.taf.seedText ? params.taf.level : null;
+    this.overlayDetail.textContent = wanted
+      ? `Looking for ${anLevel(wanted)} board, ${params.width}\u00a0×\u00a0${params.height}.`
+      : 'Drawing the mosaic…';
+    this.overlayTries.hidden = true;
+    this.otherSizeButton.hidden = true;
     this.overlayProgress.hidden = false;
     this.overlayProgress.value = 0;
     this.overlaySpinner.hidden = false;
@@ -3386,11 +3312,15 @@ export class MosaicApp {
       }
     }, generationWaitMs(params));
 
-    this.activeGeneration = { worker, token, overlayTimer, timeout };
+    const startedAt = performance.now();
+    let tries = 0;
+    // A search can take minutes: the seconds and the bar show that it goes on.
+    const ticker = window.setInterval(() => this.showSearch(wanted, params, performance.now() - startedAt, tries), 250);
+    this.activeGeneration = { worker, token, overlayTimer, timeout, ticker };
     worker.onmessage = (event: MessageEvent<WorkerReply>) => {
       if (token !== this.generationToken) return;
       const reply = event.data;
-      if (reply.type === 'progress') this.updateGenerationProgress(reply.progress);
+      if (reply.type === 'tries') tries = reply.tries;
       else if (reply.type === 'done') this.finishGeneration(reply.puzzle, shuffle);
       else if (reply.type === 'too-long') this.handleGenerationTooLong();
       else this.handleGenerationFailure(reply.message);
@@ -3405,20 +3335,16 @@ export class MosaicApp {
     worker.postMessage(workerRequest(params, params.seed ?? randomSeed()));
   }
 
-  private updateGenerationProgress(progress: GenerateProgress): void {
-    this.overlayProgress.value = progress.percent;
-    if (progress.phase === 'removing') {
-      this.overlayDetail.textContent =
-        progress.clueCount > progress.targetClues
-          ? `Keeping ${progress.clueCount} clues · target ${progress.targetClues}…`
-          : 'Checking that every clue agrees…';
-    } else if (progress.phase === 'checking') {
-      this.overlayDetail.textContent = 'Checking for one clear solution…';
-    } else if (progress.phase === 'solution') {
-      this.overlayDetail.textContent = 'Drawing the mosaic…';
-    } else {
-      this.overlayDetail.textContent = 'Finishing the mosaic…';
+  /** What the wait is for, once it is a wait: how long it has been, how many boards were not right, and how long at most. */
+  private showSearch(level: TafLevel | null, params: GenerationParams, elapsed: number, tries: number): void {
+    this.overlayProgress.value = Math.min(100, (elapsed / params.timeBudgetMs) * 100);
+    if (!level || elapsed < LONG_SEARCH_MS) return;
+    if (this.overlayTries.hidden) {
+      this.overlayDetail.textContent = `Still looking for ${anLevel(level)} board, ${params.width}\u00a0×\u00a0${params.height}. This can take up to ${roughTime(params.timeBudgetMs)}.`;
+      this.overlayTries.hidden = false;
     }
+    const seconds = Math.floor(elapsed / 1000);
+    this.overlayTries.textContent = `${tries} ${tries === 1 ? 'board' : 'boards'} tried · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   }
 
   private finishGeneration(puzzle: Puzzle, shuffle: boolean): void {
@@ -4174,6 +4100,7 @@ export class MosaicApp {
     if (!active) return;
     window.clearTimeout(active.overlayTimer);
     window.clearTimeout(active.timeout);
+    window.clearInterval(active.ticker);
     active.worker.terminate();
     this.activeGeneration = null;
   }
@@ -4192,6 +4119,7 @@ export class MosaicApp {
     this.setBusy(false);
     this.overlayProgress.hidden = false;
     this.retryGenerationButton.hidden = true;
+    this.otherSizeButton.hidden = true;
     this.locked = Boolean(this.game?.isComplete());
     this.musicAfterCancel();
     if (this.game) {
@@ -4215,14 +4143,27 @@ export class MosaicApp {
   }
 
   private handleGenerationFailure(message: string): void {
-    this.showGenerationProblem('Could not build this mosaic', `${message} Try a smaller board or fewer clues.`);
+    this.showGenerationProblem('Could not build this mosaic', `${message} Try a smaller board.`);
   }
 
   private handleGenerationTooLong(): void {
-    this.showGenerationProblem('The board took too long to load', 'Please try again.');
+    const params = this.lastParams;
+    const level = params?.taf && !params.taf.seedText ? params.taf.level : null;
+    const size = params && level && params.difficulty === 'custom' ? betterSize(params.width, params.height) : null;
+    if (!params || !level || !size) {
+      this.showGenerationProblem('The board took too long to load', 'Please try again.');
+      return;
+    }
+    this.otherSize = levelParams({ difficulty: presetIdForSize(size.width, size.height), ...size }, level);
+    this.otherSizeButton.textContent = `Make ${size.width} × ${size.height}`;
+    this.showGenerationProblem(
+      'The board took too long to load',
+      `${TAF_LEVEL_NAMES[level]} boards are rare at ${params.width}\u00a0×\u00a0${params.height}. ${size.width}\u00a0×\u00a0${size.height} works better.`,
+      true,
+    );
   }
 
-  private showGenerationProblem(title: string, detail: string): void {
+  private showGenerationProblem(title: string, detail: string, offerSize = false): void {
     this.generationToken += 1;
     this.clearGeneration();
     this.clearShuffle();
@@ -4238,6 +4179,9 @@ export class MosaicApp {
     this.cancelGenerationButton.textContent = 'Close';
     this.cancelGenerationButton.hidden = false;
     this.retryGenerationButton.hidden = false;
+    this.retryGenerationButton.className = `button ${offerSize ? 'secondary' : 'primary'}`;
+    this.otherSizeButton.hidden = !offerSize;
+    this.overlayTries.hidden = true;
     this.statusText.textContent = this.game
       ? 'Your previous puzzle is still here.'
       : 'No puzzle yet.';
@@ -4247,7 +4191,7 @@ export class MosaicApp {
     this.updateUndoRedo();
     this.updateHintButton();
     this.announce(`${title}. ${detail}`);
-    requestAnimationFrame(() => this.retryGenerationButton.focus({ preventScroll: true }));
+    requestAnimationFrame(() => (offerSize ? this.otherSizeButton : this.retryGenerationButton).focus({ preventScroll: true }));
   }
 
   private showPlaceholder(message: string): void {
@@ -6352,7 +6296,7 @@ export class MosaicApp {
     this.shareLink.value = shareUrl(puzzle, base);
     const seed = boardSeed(puzzle);
     this.shareSeed.value = seed;
-    // Every board shares its seed; only one with the player's own clue amount, or that came by a link, has none.
+    // Every board shares its seed; only one from an older version, or that came by a link, has none.
     this.shareSeedField.hidden = !seed;
     this.shareLinkField.hidden = Boolean(seed);
     if (seed) this.shareStatus.textContent = 'Send this seed. Pasted below on another device, it opens this board.';
@@ -7117,7 +7061,6 @@ export class MosaicApp {
 
   /** Totals for this device, and a calendar of the daily mosaics you have finished. */
   private openStats(): void {
-    if (!this.settings.statsEnabled) return;
     this.renderStats();
     this.openDialog(this.statsDialog, '#stats-title');
     void this.mosaicSaving.then(() => countMosaics()).then((count) => this.renderStats(count));

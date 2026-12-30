@@ -14,7 +14,6 @@ const ALL_ON = {
   hintsEnabled: true,
   shareEnabled: true,
   galleryEnabled: true,
-  statsEnabled: true,
   tileMarks: true,
   sceneCaptions: true,
   shuffleEffect: 'fish',

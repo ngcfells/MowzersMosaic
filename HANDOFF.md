@@ -18,6 +18,19 @@ a style change that only touches rules with `.tutorial-` in their names plays th
 `expect`.
 
 Done on 2026-12-29 (owner):
+- **A custom size takes a level like every other board** (owner, 2026-12-29); the choice of a clue amount is gone, with its maker (tests use `tests/plain-board.ts`). It gets two and a half times as
+  long (`customTimeBudgetFor`). After 4 s the card says what is looked for, how long that can take, how many boards were tried and the time; if none is found it offers a size that
+  works better (`betterSize` in `taf-levels.ts`: the same shape with half the tiles).
+- **Nothing typed, pasted or restored can run as code** (owner, 2026-12-29): `tests/input-fuzz.spec.ts` puts hostile text into every field on the page, the developer PIN too, and into
+  links and a backup file. It finds the fields by itself, so a new one is tried without a change to the test. Text in a saved puzzle is cleaned when read (`cleanPuzzleWords`).
+- **"Follow seasonal theme colors as well as my chosen palette"** (owner, 2026-12-29) is the other side of the color lock: one of the two is always checked (`lockedColors`, no setting of its own).
+  The player's own palette keeps its turn with the standard music and animations off too.
+- **Random everything! goes over both** (owner, 2026-12-29; until then the lock held) and grays them out; a touch on either turns Random everything! off, and both are as they were.
+- **The stats page is always in the menu** (owner, 2026-12-29: "no reason to remove"): it has no switch.
+- **Settings say less** (owner, 2026-12-29): no list of holidays in the rows of the seasons (their boxes show once a season is on), no help under Win effect, New puzzle animation and Clue feedback,
+  no opening line under Extras and the palettes. A row of a season has words only when the season could not be downloaded.
+- **What a cat holds is held by a paw, and things that touch do touch** (owner, 2026-12-29, on the dailies of January 4, 12, 14 and 15): strings run to a paw (`catHold` in `pets.ts`), a stream runs from the spout
+  into the cup, a stack has no gaps. The other dailies are still to be gone through for this.
 - **The game has title music of its own:** it has the name of the game, Mowzer’s Mosaic and Mowzer’s Mosaic 2, and in the seasons Mowzer’s Mosaic Summer and Mowzer’s Mosaic Summer 2 and so on (owner, 2026-12-29; the ids and file names stay `main-title`, `alternate-title`, `summer-title`...; the notices, the credits and the tags in the files have the new titles; `ours()` in `music.ts`), made on this machine with ACE Music V1 Flash. Who has played before gets the title tracks in place of what they had.
 - **How the music plays** (owner's rules, 2026-12-29): the game opens with the title music ready, and nothing plays until the music is on. It stops for a win and for a new puzzle
   animation (`hush` in `music-player.ts`), stays quiet on the win sheet, and fades in with the next puzzle (`fadeIn`): another track at random, which loops until that puzzle ends or
@@ -142,8 +155,9 @@ Done on 2026-12-27:
   replay of my moves"). One cat on a small board, two on the others (`crewFor`), never more; they leap from square to square, and a square
   changes as one lands on it. On boards of several hundred squares a square may change with no cat on it.
 - **The daily has a check mark** in Choose puzzle (`#daily-done`) once today's is solved, with the one on the calendar.
-- **Both animation menus list every holiday's own**, by season (`addHolidayEffects` in `app.ts`, from `SEASONS`): a new holiday is there by itself.
-  One that is chosen plays on any day, its season on or off; its piece is fetched then (`seasonsOfEffects`). Until it is here an everyday one plays.
+- **Both animation menus have one Seasonal** (owner, 2026-12-29; it takes the place of the list of every holiday's own): it plays the holidays that are
+  checked under Color palette and themes, for that menu alone, and turns nothing on or off. With none checked an everyday one plays. A holiday that was
+  chosen by name before becomes Seasonal (`normalizeWinEffect`, `normalizeShuffleEffect`).
 - **Real marches for the bands:** `tuneCue` in `engine.ts` plays a cut of Waunobe March (Juneteenth: the brass band and the party in the park) or
   of Fife and Drum (Presidents' Day), both already in the game's music. The cats step to its beat (`TUNE_BEATS`), and the background music stands
   still meanwhile (`MusicPlayer.setWaiting`; an iPhone has no volume to turn down). It follows the sound effects switch.
@@ -498,7 +512,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 - **Every board shares a seed** (owner, 2026-12-24): `named-seeds.ts` has `daily#<date>` and `<pack id>#<number>`, so pictures must keep their
   places in a pack: add new ones at the end. Old links still open. A daily of a later day is refused.
 - **Lock my color palette** (owner, 2026-12-24): `lockedColors` in the settings holds the id of the colors to keep; `color-rotation.ts`
-  has them win over the seasons and Random everything!. A preset or mix chosen while locked becomes the locked one.
+  has them win over the seasons, not over Random everything! (owner, 2026-12-29). A preset or mix chosen while locked becomes the locked one.
 - **Fall** (done): `src/seasons/fall/`: `autumn.ts`, `halloween.ts`, `muertos.ts`, `diwali.ts`, `thanksgiving.ts`, `drawings.ts`, tour #196
   to #220. Halloween and Día de los Muertos stay apart: nothing scary in the second, no cat on the ofrenda (a paw print is in its
   frame), nothing knocked. Diwali: no gods, no Om; nothing touches a lit lamp and no cat walks on a rangoli. Thanksgiving: food and

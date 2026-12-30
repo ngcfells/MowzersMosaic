@@ -1,5 +1,6 @@
 import { readJson, writeJson } from './local-store';
 import type { Bookmark, CellState, Move } from './state';
+import { cleanText } from './text';
 import { isBoardSide, isDifficultyId, type Puzzle } from './types';
 
 interface SavedGame {
@@ -48,6 +49,18 @@ function readCount(value: unknown): number {
 }
 
 const GAME_KEY = 'mosaic-plus-game-v1';
+
+/** The words a saved board may carry. They come from a backup file too, so anything but a short plain text is dropped. */
+const PUZZLE_WORDS = ['daily', 'pack', 'picture', 'pictureName', 'seedText', 'levelName', 'tafLevel'] as const;
+const MAX_WORDS_LENGTH = 80;
+
+function cleanPuzzleWords(puzzle: Puzzle): void {
+  for (const field of PUZZLE_WORDS) {
+    const words = cleanText(puzzle[field], MAX_WORDS_LENGTH);
+    if (words) puzzle[field] = words;
+    else delete puzzle[field];
+  }
+}
 
 function isPuzzle(value: unknown): value is Puzzle {
   if (!value || typeof value !== 'object') return false;
@@ -141,6 +154,7 @@ export function loadGame(): {
     ) {
       return null;
     }
+    cleanPuzzleWords(parsed.puzzle);
     const cells: CellState[] = [];
     for (const value of parsed.cells) {
       if (value !== 0 && value !== 1 && value !== 2) return null;

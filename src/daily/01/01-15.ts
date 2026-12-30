@@ -13,6 +13,11 @@ const HATS = [
   '<path d="M14 72 C14 34 86 34 86 72 Z" fill="#5f9a4a" stroke="#294a1c" stroke-width="2.4"/><path d="M60 62 C84 58 104 66 104 76 C90 78 72 78 58 74 Z" fill="#457a34" stroke="#294a1c" stroke-width="2.4" stroke-linejoin="round"/><path d="M50 43 V68" stroke="#294a1c" stroke-width="2"/><circle cx="50" cy="42" r="4" fill="#294a1c"/>',
 ] as const;
 const hat = (index: number): string => svg('0 0 100 80', HATS[index % HATS.length]!);
+/** For each hat, in its own drawing: where its crown ends (what is soft or pointed goes inside the next hat), and where its brim is. */
+const FITS = [[2, 72], [35, 70], [13, 74], [16, 68], [22, 73], [9, 72], [41, 70]] as const;
+const fit = (index: number) => FITS[index % FITS.length]!;
+/** How far over the brim of the hat beneath it a hat's own brim is: it goes down over that crown a little. */
+const rise = (index: number): number => fit(index - 1)[1] - fit(index - 1)[0] - 10;
 
 const day: DayScene = {
   reload: [5300, (b) => {
@@ -50,34 +55,46 @@ const day: DayScene = {
     const wide = high * 0.52;
     const x = p.width / 2;
     const foot = p.floor - p.room * 0.03;
-    const brim = high * 0.3;
-    const count = Math.max(5, Math.min(9, Math.floor((p.room * 0.94 - high * 0.86) / brim)));
+    // The brim of the first is on the head. Hats of every height follow, as many as there is room for.
+    const seat = high * 0.86 - wide * 0.08;
+    const unit = wide / 100;
+    const seats = [0];
+    while (seats.length < 9) {
+      const next = seats.at(-1)! + rise(seats.length) * unit;
+      if (seats.length >= 5 && seat + next + wide * 0.8 > p.room * 0.94) break;
+      seats.push(next);
+    }
+    const count = seats.length;
     const [first, each] = [900, 560];
     const full = first + count * each;
     const cat = p.cat(2, x, high, foot);
+    cat.style.transformOrigin = '50% 100%';
     const nods: Key[] = [[300, { y: high * 1.1 }, OUT], [700, { y: 0 }]];
-    for (let index = 0; index < count; index += 1) nods.push([first + index * each + 280, { sy: 1 }], [first + index * each + 350, { sy: 0.93 }], [first + index * each + 470, { sy: 1 }]);
+    for (let index = 0; index < count; index += 1) nods.push([first + index * each + 280, { sy: 1 }], [first + index * each + 350, { sy: 0.97 }], [first + index * each + 470, { sy: 1 }]);
     nods.push([full + 300, { r: 0 }, SOFT], [full + 900, { r: 7 }], [full + 1500, {}, SOFT], [full + 1900, { r: 0 }]);
     track(cat, nods);
     range(count, (index) => {
       const at = first + index * each;
       const side = index % 2 ? 1 : -1;
-      const base = foot - high * 0.86;
-      const one = p.prop(hat(index), x, wide, wide * 0.8, base - index * brim + wide * 0.16);
-      // The higher a hat sits, the farther it leans; at the bow each follows the one beneath it.
-      const lean = (deg: number) => {
-        const rad = ((deg / count) * Math.PI) / 180;
-        let [lx, ly] = [0, 0];
-        for (let below = 1; below <= index; below += 1) {
-          lx += Math.sin(rad * below) * brim;
-          ly += (1 - Math.cos(rad * below)) * brim;
+      const own = fit(index)[1];
+      // The brim's place is where the hat turns, and it is `seats` over the head.
+      const one = p.prop(hat(index), x, wide, wide * 0.8, foot - seat - seats[index]! + (80 - own) * unit);
+      one.style.transformOrigin = `50% ${(own / 80) * 100}%`;
+      // The higher a hat sits, the farther it leans; at the bow each stands on the crown of the one beneath it, and the first on the head.
+      const lean = (deg: number, body = 0) => {
+        const turn = (below: number) => ((body + (deg / count) * below) * Math.PI) / 180;
+        let [lx, ly] = [Math.sin(turn(0)) * seat, (1 - Math.cos(turn(0))) * seat];
+        for (let below = 0; below < index; below += 1) {
+          const step = seats[below + 1]! - seats[below]!;
+          lx += Math.sin(turn(below)) * step;
+          ly += (1 - Math.cos(turn(below))) * step;
         }
-        return { x: lx, y: ly, r: (deg / count) * index };
+        return { x: lx, y: ly, r: body + (deg / count) * index };
       };
       track(one, [
         [at, { x: side * p.width * 0.6, y: -high * 0.5, r: side * 200, o: 0 }], [at + 10, { o: 1 }, OUT], [at + 280, { x: 0, y: 0, r: 0 }], [at + 350, { y: 4 }], [at + 470, { y: 0 }],
         ...(index * each + first + 480 < full ? [[full, lean(0), SOFT] as const] : []),
-        [full + 250, lean(-14), SOFT], [full + 900, lean(100)], [full + 1500, {}, SOFT], [full + 2000, lean(-10), SOFT], [full + 2300, lean(0)],
+        [full + 250, lean(-14), SOFT], [full + 900, lean(100, 7)], [full + 1500, {}, SOFT], [full + 2000, lean(-10), SOFT], [full + 2300, lean(0)],
       ]);
       p.say('tok', at + 300);
     });

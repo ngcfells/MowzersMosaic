@@ -76,6 +76,8 @@ export interface PremiumOptions {
   maxAttempts?: number;
   /** Defaults to timeBudgetFor(width, height). */
   timeBudgetMs?: number;
+  /** Told after every seed that gave no board of the level. */
+  onTry?: (tries: number) => void;
 }
 
 export interface PremiumBoard {
@@ -176,6 +178,7 @@ export function generatePremiumBoard(options: PremiumOptions): PremiumBoard {
     for (let attempt = 1; attempt <= OVERLAP_MAX_ATTEMPTS; attempt += 1) {
       const board = overlapBoardFromSeed(trySeed, LEVEL_RECIPES[options.level], width, height, neighborhoods);
       if (board) return { ...board, attempts: attempt };
+      options.onTry?.(attempt);
       trySeed = nextSeedText(trySeed);
       if (attempt > 8 && performance.now() - startedAt > budget) break;
     }
@@ -190,6 +193,7 @@ export function generatePremiumBoard(options: PremiumOptions): PremiumBoard {
       // Some seeds make no counting board, mostly on very thin boards.
     }
     if (board?.fits) return { ...board, attempts: attempt };
+    options.onTry?.(attempt);
     seed = nextSeedText(seed);
     if (attempt > 8 && performance.now() - startedAt > budget) break;
   }
@@ -261,6 +265,7 @@ export interface TafBoardOptions {
   height?: number;
   seedText?: string;
   timeBudgetMs?: number;
+  onTry?: (tries: number) => void;
 }
 
 /**
@@ -275,6 +280,7 @@ export function generateTafBoard(options: TafBoardOptions): Puzzle {
         width: options.width ?? TAF_BOARD.width,
         height: options.height ?? TAF_BOARD.height,
         timeBudgetMs: options.timeBudgetMs,
+        onTry: options.onTry,
       });
   return {
     ...board.puzzle,

@@ -8,7 +8,7 @@ import { DEFAULT_THEME, CHRISTMAS_THEME, THEME_PRESETS } from '../src/ui/theme';
 const PRESETS = THEME_PRESETS.map(({ id }) => id);
 const HOLIDAYS = SEASONS.flatMap((season) => season.holidays).map(({ id }) => id);
 const WINTER: ColorSettings['seasons'] = [{ id: 'winter-2026', on: ['kwanzaa', 'christmas'], off: [] }];
-const base: ColorSettings = { seasons: [], standardToo: true, randomAll: false, rotatedTo: '', lockedColors: '', theme: DEFAULT_THEME };
+const base: ColorSettings = { seasons: [], randomAll: false, rotatedTo: '', lockedColors: '', theme: DEFAULT_THEME };
 
 /** The colors of the next puzzles, one after another. */
 function turns(settings: ColorSettings, count: number, random?: () => number): string[] {
@@ -37,12 +37,6 @@ describe('the colors of each puzzle', () => {
     expect(turns({ ...holiday, theme: own }, 3)).toEqual(['kwanzaa', 'custom', 'christmas']);
   });
 
-  it('are the holidays\u2019 alone when only the season\u2019s things play', () => {
-    const only = { ...base, seasons: WINTER, standardToo: false, rotatedTo: 'tabby' };
-    expect(shownColors(only).id).toBe('christmas');
-    expect(turns(only, 3)).toEqual(['kwanzaa', 'christmas', 'kwanzaa']);
-  });
-
   it('are any at all with Random everything!, and never the same twice in a row', () => {
     const all = { ...base, randomAll: true };
     expect(rotationColors(all).map(({ id }) => id)).toEqual([...PRESETS, ...HOLIDAYS]);
@@ -56,11 +50,19 @@ describe('the colors of each puzzle', () => {
 });
 
 describe('locked colors', () => {
-  it('stay through every puzzle, season and Random everything!', () => {
+  it('stay through every puzzle and season', () => {
     const locked = { ...base, seasons: WINTER, rotatedTo: 'kwanzaa', lockedColors: 'kwanzaa' };
-    for (const settings of [locked, { ...locked, randomAll: true }, { ...locked, standardToo: false }, { ...locked, seasons: [] }]) {
+    for (const settings of [locked, { ...locked, seasons: [] }]) {
       expect(turns(settings, 3)).toEqual(['kwanzaa', 'kwanzaa', 'kwanzaa']);
     }
+  });
+
+  it('give way to Random everything!, and are back when it is off', () => {
+    const locked = { ...base, lockedColors: 'night' };
+    const all = { ...locked, randomAll: true };
+    expect(rotationColors(all)).toEqual(rotationColors({ ...all, lockedColors: '' }));
+    expect(new Set(turns(all, 6, () => 0.3)).size).toBeGreaterThan(1);
+    expect(shownColors({ ...all, randomAll: false }).id).toBe('night');
   });
 
   it('can be a preset or the player\u2019s own mix, and fall back on the player\u2019s choice', () => {

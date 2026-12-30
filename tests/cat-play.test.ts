@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { generateHexPuzzle } from '../src/game/hex-generator';
+import { plainBoard } from './plain-board';
 import { CELL_CLEAR, CELL_FILLED, CELL_UNKNOWN, GameState, type CellState } from '../src/game/state';
 import { boardBefore, catSteps, crewFor, leapFor, paceFor, playerSteps } from '../src/ui/cat-play';
 import { TOUR, placeOf } from '../src/ui/animation-tour';
 
-const puzzle = generateHexPuzzle({ width: 6, height: 6, seed: 7, clueRatio: 0.5, difficulty: 'custom' });
+const puzzle = plainBoard({ width: 6, height: 6, seed: 7, clueRatio: 0.5, difficulty: 'custom' });
 
 function finish(game: GameState): void {
   puzzle.solution.forEach((value, index) => game.setCell(index, value === 1 ? CELL_FILLED : CELL_CLEAR));

@@ -72,10 +72,19 @@ const day: DayScene = {
       p.say(level ? 'bubble' : 'splash', pour + 300 + level * each);
     });
     const kettle = Math.min(step * 1.45, p.room * 0.3);
-    const pot = p.prop(KETTLE, mid + wide * 0.2 + kettle * 0.62, kettle, kettle * 0.85, top - kettle * 0.02);
+    // The stream runs from the tip of the tilted spout into the middle of the top cup's tea, whatever the sizes are.
+    const [tilt, lift] = [-30, step * 0.12];
+    const [cos, sin] = [Math.cos((tilt * Math.PI) / 180), Math.sin((tilt * Math.PI) / 180)];
+    // The tip from the point the kettle turns about, in the drawing's units (130 x 110, turning at 50% 60%).
+    const [tipX, tipY] = [1 - 65, 35 - 66];
+    const unit = kettle / 130;
+    const tea = { x: mid - wide * 0.04, y: top + step - wide * 0.58 };
+    const stand = top - kettle * 0.02;
+    const spout = stand - kettle * 0.85 * 0.4 - lift + (tipX * sin + tipY * cos) * unit;
+    const pot = p.prop(KETTLE, tea.x - (tipX * cos - tipY * sin) * unit, kettle, kettle * 0.85, stand);
     pot.style.transformOrigin = '50% 60%';
-    track(pot, [[300, { x: p.width * 0.7 }, OUT], [900, { x: 0 }], ...range(8, (shake) => [1000 + shake * 60, { r: shake % 2 ? 2 : -2 }] as const), [1500, { r: 0 }, SOFT], [1850, { r: -30, y: -step * 0.12 }], [5600, {}, SOFT], [5950, { r: 0, y: 0 }], [6700, { x: p.width * 0.8 }]]);
-    const stream = p.prop('', mid + wide * 0.02, Math.max(6, wide * 0.07), step * 0.52, top + step * 0.52);
+    track(pot, [[300, { x: p.width * 0.7 }, OUT], [900, { x: 0 }], ...range(8, (shake) => [1000 + shake * 60, { r: shake % 2 ? 2 : -2 }] as const), [1500, { r: 0 }, SOFT], [1850, { r: tilt, y: -lift }], [5600, {}, SOFT], [5950, { r: 0, y: 0 }], [6700, { x: p.width * 0.8 }]]);
+    const stream = p.prop('', tea.x, Math.max(6, wide * 0.07), tea.y - spout, tea.y);
     stream.style.cssText += ';transform-origin:50% 0;border-radius:6px;background:linear-gradient(90deg, #c9742c, #e59b52)';
     track(stream, [[1880, { sy: 0 }, IN], [2080, { sy: 1 }], [5600, {}], [5750, { sx: 0 }]]);
     // The ones it is for.

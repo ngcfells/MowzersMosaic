@@ -23,7 +23,7 @@ export function parseNamedSeed(text: string): NamedSeed | null {
   return /^[1-9]\d?$/.test(rest) ? { kind: 'pack', pack: name, number: Number(rest) } : null;
 }
 
-/** What to send so that someone else gets this board. Empty for a board with the player's own clue amount, or from a link. */
+/** What to send so that someone else gets this board. Empty for a board without a difficulty from an older version, or from a link. */
 export function boardSeed(puzzle: Puzzle): string {
   if (puzzle.seedText) return puzzle.seedText;
   if (puzzle.daily) {

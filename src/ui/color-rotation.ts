@@ -10,7 +10,7 @@ export interface ColorSet {
 
 export type ColorSettings = Pick<
   Settings,
-  'seasons' | 'standardToo' | 'randomAll' | 'rotatedTo' | 'lockedColors' | 'theme'
+  'seasons' | 'randomAll' | 'rotatedTo' | 'lockedColors' | 'theme'
 >;
 
 /** The colors of every checked holiday, the newest choice first. */
@@ -28,7 +28,7 @@ export function ownColors(settings: Pick<Settings, 'theme'>): ColorSet {
 
 const holidaySets = (): ColorSet[] => SEASONS.flatMap((season) => season.holidays).map(({ id, theme }) => ({ id, theme }));
 
-/** The colors the player locked, or null. They hold whatever is checked, with Random everything! too (owner, 2026-12-24). */
+/** The colors the player locked, or null. They hold whatever is checked; only Random everything! goes over them (owner, 2026-12-29). */
 export function lockedColors(settings: ColorSettings): ColorSet | null {
   const id = settings.lockedColors;
   if (!id) return null;
@@ -39,19 +39,18 @@ export function lockedColors(settings: ColorSettings): ColorSet | null {
 
 /**
  * What the colors go through, one with each new puzzle (owner, 2026-12-23): the checked holidays and then the player's
- * own choice, or only the holidays while the standard music and animations are off. With no season on it is the
- * player's choice alone. Random everything! has every preset, every holiday and the player's own mix. Locked colors are
- * all there is.
+ * own choice, with the standard music and animations or without (owner, 2026-12-29: "as well as my chosen palette").
+ * With no season on it is the player's choice alone. Random everything! has every preset, every holiday and the player's own mix, locked
+ * or not. Without it, locked colors are all there is.
  */
 export function rotationColors(settings: ColorSettings): ColorSet[] {
-  const locked = lockedColors(settings);
-  if (locked) return [locked];
   const own = ownColors(settings);
   if (settings.randomAll) {
     return [...THEME_PRESETS, ...holidaySets(), ...(own.id === 'custom' ? [own] : [])];
   }
-  const holidays = holidayColors(settings);
-  return holidays.length > 0 && !settings.standardToo ? holidays : [...holidays, own];
+  const locked = lockedColors(settings);
+  if (locked) return [locked];
+  return [...holidayColors(settings), own];
 }
 
 /** The colors on screen now: those of the holiday checked last at first. */

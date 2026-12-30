@@ -167,7 +167,7 @@
           <button id="scores-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="scores-dialog" hidden>
             <span class="icon-slot" data-icon="trophy"></span> High scores
           </button>
-          <button id="stats-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="stats-dialog" hidden>
+          <button id="stats-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="stats-dialog">
             Your stats
           </button>
           <button id="gallery-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="gallery-dialog">
@@ -223,6 +223,7 @@
                 <span class="paw-steps" aria-hidden="true"></span>
                 <p class="generating-title">Building your mosaic…</p>
                 <p id="generating-detail" class="generating-detail">Choosing clues…</p>
+                <p id="generating-tries" class="generating-detail" aria-live="off" hidden></p>
                 <progress
                   id="generating-progress"
                   class="generating-progress"
@@ -235,6 +236,7 @@
                   <button id="retry-generation" class="button primary" type="button" hidden>
                     Try again
                   </button>
+                  <button id="other-size-generation" class="button primary" type="button" hidden></button>
                 </div>
               </div>
             </div>
@@ -456,13 +458,10 @@
               <option value="saucers">Saucer dance</option>
               <option value="airshow">Air show</option>
               <option value="reef">Under the sea</option>
-              <option value="season">Winter</option>
+              <option value="season">Seasonal</option>
               <option value="random">Random</option>
               <option value="none">No effect</option>
             </select>
-            <p class="field-help">
-              Random picks one of the everyday effects. You can choose a holiday effect on any day.
-            </p>
           </div>
 
           <div class="field">
@@ -487,13 +486,10 @@
               <option value="reef">Under the sea</option>
               <option value="checkers">Checkers match</option>
               <option value="chess">Chess match</option>
-              <option value="season">Winter</option>
+              <option value="season">Seasonal</option>
               <option value="random">Random</option>
               <option value="none">None</option>
             </select>
-            <p class="field-help">
-              Plays when a new board starts. The seasonal themes add their own.
-            </p>
           </div>
         </details>
 
@@ -518,18 +514,6 @@
 
         <details class="settings-section" aria-labelledby="settings-extras-title">
           <summary><h3 id="settings-extras-title">Extras</h3></summary>
-          <p class="section-copy">Choose what appears in the menu and on the win sheet.</p>
-
-          <label class="switch-row" for="stats-toggle">
-            <span class="switch-copy">
-              <span class="switch-title">Stats page</span>
-              <span class="switch-help">
-                Adds Your stats to the menu, with your totals and a daily
-                streak calendar.
-              </span>
-            </span>
-            <input id="stats-toggle" type="checkbox" role="switch" />
-          </label>
 
           <label class="switch-row" for="share-toggle">
             <span class="switch-copy">
@@ -570,9 +554,10 @@
             <span>Lock my color palette (do not adjust with themes)</span>
           </label>
           <p id="color-lock-help" class="field-help"></p>
-          <p class="section-copy">
-            Choose a color palette or make your own.
-          </p>
+          <label class="custom-choice color-lock" for="color-follow-toggle">
+            <input id="color-follow-toggle" type="checkbox" />
+            <span>Follow seasonal theme colors as well as my chosen palette</span>
+          </label>
           <label class="switch-row" for="random-all-toggle">
             <span class="switch-copy">
               <span class="switch-title">Random everything!</span>
@@ -750,11 +735,6 @@
               <option value="marks">Check marks and exclamation points</option>
               <option value="fade">Faded clue numbers and red warnings</option>
             </select>
-            <p class="field-help">
-              With faded clue numbers, a clue fades to a muted
-              color once every tile around it is marked; a red border and a red clue number mean
-              the marks around it do not add up.
-            </p>
           </div>
 
           <label class="switch-row" for="motion-toggle">
@@ -1043,23 +1023,6 @@
               <input id="custom-height" type="range" min="6" max="30" step="1" value="16" />
             </div>
           </div>
-          <label class="custom-choice" for="custom-clue-toggle">
-            <input id="custom-clue-toggle" type="checkbox" aria-describedby="custom-clue-help" />
-            <span class="switch-copy">
-              <span class="switch-title">Set the clue amount myself</span>
-              <span id="custom-clue-help" class="switch-help">
-                Uses the clue amount below instead of a difficulty.
-              </span>
-            </span>
-          </label>
-          <div class="field">
-            <label for="custom-clues">Clue amount: <output id="custom-clues-output" for="custom-clues">40%</output></label>
-            <input id="custom-clues" type="range" min="40" max="65" step="1" value="40" />
-            <p class="field-help">
-              More clues make the puzzle easier. Boards need at least about 40% clues to keep
-              one clear solution with simple logic.
-            </p>
-          </div>
         </fieldset>
 
         <fieldset id="level-field" class="choice-group" aria-describedby="taf-level-help">
@@ -1228,9 +1191,10 @@
             only what the seasons bring.
           </p>
           <p>
-            Your own colors stay while <strong>Lock my color palette</strong> is checked, as it is at first. Uncheck it, and
-            the colors of the checked holidays take turns with yours, one with each new puzzle.
-            <strong>Random everything!</strong> picks colors, animations and music from all the game has; locked colors stay.
+            Your own colors stay while <strong>Lock my color palette</strong> is checked, as it is at first. Check
+            <strong>Follow seasonal theme colors</strong> instead, and the colors of the checked holidays take turns with yours,
+            one with each new puzzle.
+            <strong>Random everything!</strong> picks colors, animations and music from all the game has, whatever is locked.
           </p>
         </section>
         <section>
@@ -1243,7 +1207,7 @@
           </p>
           <p>
             <strong>Play</strong> has high scores, hints, mistake help, <strong>Keep screen on</strong>, the bookmark icon,
-            the win effect and the new puzzle animation. <strong>Extras</strong> turns the stats page, sharing and saving
+            the win effect and the new puzzle animation. <strong>Extras</strong> turns sharing and saving
             finished mosaics on or off.
           </p>
         </section>
@@ -1251,7 +1215,7 @@
           <h3>Winning</h3>
           <p>
             Your win effect is <strong id="help-win-effect">Confetti</strong>. Choose another effect under Play in Settings;
-            Random picks one of the everyday effects at each win. Reduce Motion/Animations turns it off. Touch below the menu
+            Random picks one of the everyday effects at each win, and Seasonal one of the holidays you checked. Reduce Motion/Animations turns it off. Touch below the menu
             bar to end a win effect at once. If you press a button, the button works too.
           </p>
           <p>
@@ -1276,8 +1240,7 @@
             <strong>Share this puzzle</strong> in the menu (☰) shows the seed of your board, to copy and send.
             Paste a seed that someone sent you in the same place, or under <strong>Replay a seed</strong> in
             Choose puzzle, and you get their board. The daily and pack pictures have short seeds, like
-            daily#2026-12-24 and cats#5. A board with a clue amount of your own has no seed: it gives a
-            link instead, which opens in a web browser and replaces the board on that device.
+            daily#2026-12-24 and cats#5.
           </p>
         </section>
         <section>
@@ -1837,6 +1800,7 @@
               id="share-paste"
               class="text-input"
               type="text"
+              maxlength="60"
               placeholder="Paste a seed"
               autocomplete="off"
               autocapitalize="off"

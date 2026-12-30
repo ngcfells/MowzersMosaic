@@ -1056,7 +1056,6 @@ test('custom width and height make a rectangular board', async ({ page }) => {
   await expect(page.locator('#custom-difficulty-field')).toBeHidden();
   await expect(page.locator('#custom-width')).toHaveValue('10');
   await expect(page.locator('#custom-height')).toHaveValue('16');
-  await expect(page.locator('#custom-clues')).toHaveValue('40');
 
   await page.locator('[data-difficulty="custom"]').click();
   await expect(page.locator('#custom-difficulty-field')).toBeVisible();
@@ -1104,7 +1103,6 @@ test('custom width and height make a rectangular board', async ({ page }) => {
   await expect(page.locator('[data-difficulty="custom"]')).toBeChecked();
   await expect(page.locator('#custom-width')).toHaveValue('12');
   await expect(page.locator('#custom-height')).toHaveValue('8');
-  await expect(page.locator('#custom-clues')).toHaveValue('40');
 });
 
 test('theme editor blocks and repairs low contrast', async ({ page }) => {
@@ -1226,7 +1224,6 @@ test('custom grid starts at 320px with 200 percent text', async ({ page }) => {
   await expect(page.locator('#difficulty-note')).toBeInViewport();
   await expect(page.locator('#custom-width')).toHaveValue('10');
   await expect(page.locator('#custom-height')).toHaveValue('16');
-  await expect(page.locator('#custom-clues')).toHaveValue('40');
 
   await page.locator('#custom-width').evaluate((input) => {
     const element = input as HTMLInputElement;

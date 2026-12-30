@@ -1261,26 +1261,32 @@ test('a wrong last mark put right by Show me wins the board', async ({ page }) =
   await expect(page.locator('#win-dialog')).toBeVisible({ timeout: 20_000 });
 });
 
-test('a holiday’s animation can be chosen on any day, with its season off', async ({ page }) => {
-  await page.addInitScript(() => {
-    if (!localStorage.getItem('mosaic-plus-settings-v1')) localStorage.setItem('mosaic-plus-settings-v1', JSON.stringify({ seasons: [], sound: false, reduceMotion: false }));
-  });
+test('both animation menus have one Seasonal, which plays the holidays checked under themes and changes nothing else', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
   await openAllSettingsSections(page);
-  for (const { holidays } of SEASONS) {
-    for (const { win, shuffle } of holidays) {
-      await expect(page.locator(`#win-effect optgroup option[value="${win}"]`)).toHaveCount(1);
-      await expect(page.locator(`#shuffle-effect optgroup option[value="${shuffle}"]`)).toHaveCount(1);
-    }
+  for (const id of ['win-effect', 'shuffle-effect']) {
+    await expect(page.locator(`#${id} optgroup`)).toHaveCount(0);
+    await expect(page.locator(`#${id} option[value="season"]`)).toHaveText('Seasonal');
   }
-  const fetched = page.waitForResponse((response) => /season-summer-.*\.js/.test(response.url()));
-  await page.locator('#shuffle-effect').selectOption('second-line');
-  await fetched;
+  await page.locator('#season-winter-2026-toggle').click();
+  for (const id of NOT_CHRISTMAS) await page.locator(`#holiday-${id}-toggle`).click();
+  await page.locator('#shuffle-effect').selectOption('season');
+  await page.locator('#win-effect').selectOption('stamp');
+  // The other menu, the music and the everyday animations stay as they were.
+  await expect(page.locator('#standard-too-toggle')).toBeChecked();
+  await expect(page.locator('#shuffle-effect')).toBeEnabled();
   await page.locator('#settings-dialog [data-close]').first().click();
+  // A roll that brings an everyday animation with any other choice.
+  await page.evaluate(() => { Math.random = () => 0.6; });
   await page.locator('#new-puzzle-button').click();
-  // The band goes by, or stars burst: only this holiday has them.
-  await expect(page.locator('#paw-shuffle-layer :is(.second-line, .june-star)').first()).toBeAttached({ timeout: 15_000 });
+  await expect(page.locator('#paw-shuffle-layer .sleigh').first()).toBeAttached({ timeout: 15_000 });
+  await page.reload();
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  await page.locator('#settings-button').click();
+  await openAllSettingsSections(page);
+  await expect(page.locator('#shuffle-effect')).toHaveValue('season');
+  await expect(page.locator('#win-effect')).toHaveValue('stamp');
 });
 
 test('daily mosaic opens a dated 10 by 16 board', async ({ page }) => {
@@ -1799,7 +1805,7 @@ test('window.mowzerCat with parade brings the parade of coats to a win that fini
   await expect(page.locator('#celebration-layer .sheet-cat:not(.parade-cat)')).toHaveCount(0);
 });
 
-test('the stats page is on by default and shows the streak calendar', async ({ page }) => {
+test('the stats page is always in the menu and shows the streak calendar', async ({ page }) => {
   await openGame(page);
   await clickMenuItem(page, 'stats-button');
   await expect(page.locator('#stats-dialog')).toBeVisible();
@@ -1810,10 +1816,7 @@ test('the stats page is on by default and shows the streak calendar', async ({ p
 
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-extras-title');
-  await expect(page.locator('#stats-toggle')).toBeChecked();
-  await page.locator('#stats-toggle').uncheck();
-  await page.getByRole('button', { name: 'Done' }).click();
-  await expect(page.locator('#stats-button')).toBeHidden();
+  await expect(page.locator('#stats-toggle')).toHaveCount(0);
 });
 
 test('clue colours are no longer offered', async ({ page }) => {
@@ -2152,18 +2155,13 @@ test('the puzzle menu pairs any size with any level and remembers both', async (
   await expect(page.locator('.cell')).toHaveCount(96, { timeout: 30_000 });
   await expect(page.locator('#difficulty-label')).toHaveText('Custom 12×8 · Extreme');
 
-  // Setting the clue amount by hand turns the levels off.
+  // The dialog opens on that size, and the level is the only choice of how hard it is.
   await openPuzzleSize(page);
   await expect(size('custom')).toBeChecked();
   await expect(width).toHaveValue('12');
   await expect(height).toHaveValue('8');
-  await expect(page.locator('#custom-clues')).toBeDisabled();
-  await page.locator('#custom-clue-toggle').check();
-  await expect(page.locator('#custom-clues')).toBeEnabled();
-  await expect(level('extreme')).toBeDisabled();
-  await expect(page.locator('#difficulty-note')).toContainText('Difficulty is off');
-  await page.locator('#start-puzzle-button').click();
-  await expect(page.locator('#difficulty-label')).toHaveText('Custom 12×8 · 40% clues', { timeout: 30_000 });
+  await expect(level('extreme')).toBeChecked();
+  await expect(page.locator('#custom-difficulty-field input')).toHaveCount(2);
 });
 
 test('from the Home Screen of an iPhone the page starts a little below the clock, under a solid strip', { tag: '@iphone' }, async ({ page }) => {
@@ -2468,7 +2466,7 @@ test('all optional extras can be turned off and on in Settings', async ({ page }
     const row = page.locator(`#${id}`).locator('xpath=ancestor::details');
     await expect(row.locator('#settings-play-title')).toHaveCount(1);
   }
-  const extrasOnly = ['stats-toggle', 'share-toggle', 'gallery-toggle'];
+  const extrasOnly = ['share-toggle', 'gallery-toggle'];
   for (const id of extrasOnly) {
     const row = page.locator(`#${id}`).locator('xpath=ancestor::details');
     await expect(row.locator('#settings-extras-title')).toHaveCount(1);
@@ -3136,9 +3134,9 @@ test('the colors of the seasons take turns with the player\u2019s own', { tag: '
   await page.locator('#preset-strip [data-preset="garden"]').click();
   expect(await pageColor()).toBe('#eef3e8');
   await expect(page.locator('#season-winter-2026-toggle')).toBeChecked();
-  // Only the season's things: only its colors.
+  // Only the season's things: the player's own colors keep their turn (owner, 2026-12-29).
   await page.locator('#standard-too-toggle').click();
-  expect(await pageColor()).toBe(christmas);
+  expect(await pageColor()).toBe('#eef3e8');
   await done();
   await newPuzzle();
   expect(await pageColor()).toBe(christmas);
@@ -3203,8 +3201,10 @@ test('a holiday sleigh drops presents on the board through the snow', async ({ p
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
   await page.locator('#shuffle-effect').selectOption('season');
+  await page.locator('#win-effect').selectOption('season');
   // Christmas alone, so its animation is the one that plays.
   await openSettingsSection(page, 'settings-theme-title');
+  await page.locator('#season-winter-2026-toggle').click();
   for (const id of NOT_CHRISTMAS) await page.locator(`#holiday-${id}-toggle`).click();
   // The scene is described only with Describe animations on.
   await openSettingsSection(page, 'settings-access-title');
@@ -3233,10 +3233,11 @@ test('under the sea for the holidays: presents on the board and a coral tree for
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
-  // Choosing the sleigh turns the holiday theme on, with its holiday win, and nothing else.
   await page.locator('#shuffle-effect').selectOption('season');
+  await page.locator('#win-effect').selectOption('season');
   // Christmas alone, so its animation is the one that plays.
   await openSettingsSection(page, 'settings-theme-title');
+  await page.locator('#season-winter-2026-toggle').click();
   for (const id of NOT_CHRISTMAS) await page.locator(`#holiday-${id}-toggle`).click();
   await page.getByRole('button', { name: 'Done' }).click();
 
@@ -3580,8 +3581,17 @@ test('a locked color palette stays through new puzzles and themes, and a color c
   await settings();
   await expect(lock).not.toBeChecked();
   const before = await colors();
+  const follow = page.locator('#color-follow-toggle');
+  await expect(follow).toBeChecked();
   await lock.check();
-  await expect(page.locator('#color-lock-help')).toContainText('Locked: Tabby colors.');
+  // One of the two, always.
+  await expect(follow).not.toBeChecked();
+  await follow.check();
+  await expect(lock).not.toBeChecked();
+  await expect(page.locator('#color-lock-help')).toBeHidden();
+  await follow.uncheck();
+  await expect(lock).toBeChecked();
+  await expect(page.locator('#color-lock-help')).toHaveText('Locked: Tabby colors.');
   await page.locator('#season-fall-toggle').check();
   expect(await colors()).toBe(before);
   await page.getByRole('button', { name: 'Done' }).click();
@@ -3599,6 +3609,24 @@ test('a locked color palette stays through new puzzles and themes, and a color c
   // Unlocked, the colors stay until the next puzzle.
   await lock.uncheck();
   expect(await colors()).toBe(night);
+  await expect(follow).toBeChecked();
+  // Random everything! goes over both and grays them out. A touch on either turns it off, and both are as they were.
+  const all = page.locator('#random-all-toggle');
+  for (const [marked, clear] of [[lock, follow], [follow, lock]] as const) {
+    await marked.check();
+    for (const touched of ['color-lock-toggle', 'color-follow-toggle']) {
+      await all.click();
+      for (const box of [lock, follow]) await expect(box).toHaveAttribute('aria-disabled', 'true');
+      await expect(page.locator('#color-lock-help')).toBeHidden();
+      // Playwright waits for a control that is marked as disabled; a finger does not.
+      await page.locator(`label[for="${touched}"] span`).click({ force: true });
+      await expect(all).not.toBeChecked();
+      await expect(marked).toBeChecked();
+      await expect(clear).not.toBeChecked();
+      for (const box of [lock, follow]) await expect(box).toHaveAttribute('aria-disabled', 'false');
+      if (marked === lock) expect(await colors()).toBe(night);
+    }
+  }
 });
 
 test('the color key in How to play has the colors of the board', { tag: '@phone' }, async ({ page }) => {

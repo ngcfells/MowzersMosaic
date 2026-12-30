@@ -6,6 +6,7 @@ import { boardTitle } from '../game/board-title';
 import {
   DEFAULT_TAF_LEVEL,
   isTafLevel,
+  customTimeBudgetFor,
   timeBudgetFor,
   type TafLevel,
 } from '../game/taf-levels';
@@ -41,7 +42,6 @@ import {
 import {
   DEFAULT_DIFFICULTY,
   clampBoardSize,
-  clampCluePercent,
   getPreset,
   isPresetDifficultyId,
   type DifficultyId,
@@ -101,10 +101,10 @@ export type ActiveShuffleEffect = (typeof RANDOM_BOARD_SHUFFLE_EFFECTS)[number];
 /** Every win effect a setting may hold. */
 /** The picture reveal plays only on pack pictures (owner, 2026-12-21): it is no setting and never a random pick. */
 export const WIN_EFFECTS = [...RANDOM_WIN_EFFECTS, 'reveal', 'season', 'random', 'none'] as const;
-/** A holiday's own may be chosen for every day too (owner, 2026-12-26). */
-export type WinEffect = (typeof WIN_EFFECTS)[number] | SeasonWin;
+/** 'season' is the animations of the holidays that are checked, whichever they are: no holiday's is a choice by itself (owner, 2026-12-30). */
+export type WinEffect = (typeof WIN_EFFECTS)[number];
 /** What can really play: 'random' and 'season' are settled first. */
-export type PlayedWin = Exclude<WinEffect, 'random' | 'season'>;
+export type PlayedWin = Exclude<WinEffect, 'random' | 'season'> | SeasonWin;
 
 /** Every shuffle effect a setting may hold. */
 export const SHUFFLE_EFFECTS = [
@@ -113,25 +113,11 @@ export const SHUFFLE_EFFECTS = [
   'random',
   'none',
 ] as const;
-export type ShuffleEffect = (typeof SHUFFLE_EFFECTS)[number] | SeasonShuffle;
+export type ShuffleEffect = (typeof SHUFFLE_EFFECTS)[number];
 /** What can really play: 'random' and 'season' are settled first. */
-export type PlayedShuffle = Exclude<ShuffleEffect, 'random' | 'season'>;
+export type PlayedShuffle = Exclude<ShuffleEffect, 'random' | 'season'> | SeasonShuffle;
 
 const HOLIDAYS = SEASONS.flatMap(({ holidays }) => holidays);
-const HOLIDAY_WINS: readonly SeasonWin[] = HOLIDAYS.map(({ win }) => win);
-const HOLIDAY_SHUFFLES: readonly SeasonShuffle[] = HOLIDAYS.map(({ shuffle }) => shuffle);
-const isHolidayWin = (effect: string): effect is SeasonWin => (HOLIDAY_WINS as readonly string[]).includes(effect);
-const isHolidayShuffle = (effect: string): effect is SeasonShuffle => (HOLIDAY_SHUFFLES as readonly string[]).includes(effect);
-
-/** The seasons whose animations the player chose by name, which have to be fetched though the season may be off. */
-export function seasonsOfEffects({ winEffect, shuffleEffect }: Pick<Settings, 'winEffect' | 'shuffleEffect'>): SeasonId[] {
-  return SEASONS.filter(({ holidays }) => holidays.some(({ win, shuffle }) => win === winEffect || shuffle === shuffleEffect)).map(({ id }) => id);
-}
-
-/** An animation in the menus: the holiday it belongs to, and its own name. */
-export function holidayEffectLabel({ name }: Holiday, label: string): string {
-  return label.includes(name) ? label : `${name}: ${label}`;
-}
 
 function pickRandomItem<T>(items: readonly T[], fallback: T, random: () => number): T {
   const index = Math.min(items.length - 1, Math.max(0, Math.floor(random() * items.length)));
@@ -186,7 +172,7 @@ export const onlySeasonEffects = (settings: SeasonChoice): boolean =>
 
 /**
  * The holiday whose animation plays this time, or null for the player's own choice: always one while only the season's
- * play; with the standard ones too, now and then (owner, 2026-12-22), unless the player chose None. Each checked
+ * play, or while Seasonal is that choice; with the standard ones too, now and then (owner, 2026-12-22), unless the player chose None. Each checked
  * holiday is as likely as the next. `ready` says whether a holiday's animations have been fetched.
  */
 function holidayTurn(
@@ -196,7 +182,7 @@ function holidayTurn(
   ready: (holiday: Holiday) => boolean,
 ): Holiday | null {
   if (settings.seasons.length === 0) return null;
-  if (settings.standardToo && (own === 'none' || random() >= HOLIDAY_SHARE)) return null;
+  if (settings.standardToo && own !== 'season' && (own === 'none' || random() >= HOLIDAY_SHARE)) return null;
   const holidays = activeHolidays(settings.seasons).flatMap((id) => findHoliday(id) ?? []).filter(ready);
   return holidays[Math.min(holidays.length - 1, Math.floor(random() * holidays.length))] ?? null;
 }
@@ -214,9 +200,8 @@ export function chooseWinEffect(
   // Only the season's own, and it is not here yet: nothing plays, rather than what the player turned off.
   if (onlySeasonEffects(settings)) return 'none';
   const effect = settings.winEffect;
-  // One that was chosen by name and could not be fetched yet: an everyday one in its place.
-  const away = HOLIDAYS.some((each) => each.win === effect && !ready(each));
-  return effect === 'random' || effect === 'season' || away ? pickRandomWinEffect(random) : effect;
+  // Seasonal with no holiday checked, or none here yet: an everyday one in its place.
+  return effect === 'random' || effect === 'season' ? pickRandomWinEffect(random) : effect;
 }
 
 /** The animation for a new puzzle. */
@@ -230,8 +215,7 @@ export function chooseShuffleEffect(
   if (holiday) return holiday.shuffle;
   if (onlySeasonEffects(settings)) return 'none';
   const effect = settings.shuffleEffect;
-  const away = HOLIDAYS.some((each) => each.shuffle === effect && !ready(each));
-  return effect === 'random' || effect === 'season' || away ? pickRandomShuffleEffect(random, includeBoardGames) : effect;
+  return effect === 'random' || effect === 'season' ? pickRandomShuffleEffect(random, includeBoardGames) : effect;
 }
 
 export const BOOKMARK_ICON_LABELS: Record<BookmarkIcon, string> = {
@@ -245,7 +229,7 @@ export const CLUE_FEEDBACK_LABELS: Record<ClueFeedback, string> = {
   fade: 'Faded clue numbers and red warnings',
 };
 
-export const WIN_EFFECT_LABELS: Record<WinEffect, string> = {
+export const WIN_EFFECT_LABELS: Record<WinEffect | SeasonWin, string> = {
   confetti: 'Confetti',
   stars: 'Stars and sparkles',
   fireworks: 'Fireworks',
@@ -255,7 +239,7 @@ export const WIN_EFFECT_LABELS: Record<WinEffect, string> = {
   saucers: 'Saucer dance',
   airshow: 'Air show',
   reef: 'Under the sea',
-  season: 'Winter',
+  season: 'Seasonal',
   holiday: 'Christmas sleigh and snow',
   kwanzaa: 'Kwanzaa candles and drums',
   winter: 'Northern lights and skating',
@@ -318,7 +302,7 @@ export const WIN_EFFECT_LABELS: Record<WinEffect, string> = {
   none: 'No effect',
 };
 
-export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect, string> = {
+export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect | SeasonShuffle, string> = {
   paws: 'Cat arms',
   gust: 'Leaf gust',
   fish: 'Fish tank',
@@ -338,7 +322,7 @@ export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect, string> = {
   reef: 'Under the sea',
   checkers: 'Checkers match',
   chess: 'Chess match',
-  season: 'Winter',
+  season: 'Seasonal',
   sleigh: 'Christmas sleigh',
   drums: 'Kwanzaa drums',
   snowballs: 'Snowball fight',
@@ -449,7 +433,6 @@ export interface Settings {
   soundVolume: number;
   reduceMotion: boolean;
   /** The stats page is on by default. */
-  statsEnabled: boolean;
   /** Size of the app's text, in percent of the browser's own size. */
   textSize: TextSize;
   /** Saved since 'device' is a choice. Before that, 100 was only what everyone had, and it follows the device now. */
@@ -463,9 +446,6 @@ export interface Settings {
   level: TafLevel;
   customWidth: number;
   customHeight: number;
-  customCluePercent: number;
-  /** A custom board uses customCluePercent instead of the level. */
-  customClueOverride: boolean;
   theme: Theme;
   themePreset: string;
 }
@@ -538,7 +518,6 @@ export function defaultSettings(): Settings {
     sound: true,
     soundVolume: 1,
     reduceMotion: prefersReducedMotion(),
-    statsEnabled: true,
     textSize: 'device',
     textSizeMet: true,
     keepScreenOn: true,
@@ -547,8 +526,6 @@ export function defaultSettings(): Settings {
     level: DEFAULT_TAF_LEVEL,
     customWidth: 10,
     customHeight: 16,
-    customCluePercent: 40,
-    customClueOverride: false,
     theme: { ...DEFAULT_THEME },
     themePreset: 'tabby',
   };
@@ -566,17 +543,16 @@ export function normalizeClueFeedback(value: unknown): ClueFeedback {
 
 /** An unknown value repairs to Random, the default. */
 export function normalizeWinEffect(value: unknown): WinEffect {
-  // The picture reveal is for pack pictures only, and the season's own come with its switch: neither is a choice to keep.
-  if (value === 'reveal' || value === 'season') return 'random';
-  if (typeof value === 'string' && isHolidayWin(value)) return value;
+  // The picture reveal is for pack pictures only.
+  if (value === 'reveal') return 'random';
+  // One holiday's own could be chosen before 2026-12-30.
+  if (HOLIDAYS.some(({ win }) => win === value)) return 'season';
   return oneOf(WIN_EFFECTS, value, 'random');
 }
 
 /** An unknown value repairs to Random, the default. */
 export function normalizeShuffleEffect(value: unknown): ShuffleEffect {
-  // The season's own come with its switch: no choice to keep.
-  if (value === 'season') return 'random';
-  if (typeof value === 'string' && isHolidayShuffle(value)) return value;
+  if (HOLIDAYS.some(({ shuffle }) => shuffle === value)) return 'season';
   return oneOf(SHUFFLE_EFFECTS, value, 'random');
 }
 
@@ -650,7 +626,6 @@ export function sanitizeSettings(input: unknown): Settings {
     soundVolume: clampVolume(raw.soundVolume, defaults.soundVolume),
     reduceMotion:
       typeof raw.reduceMotion === 'boolean' ? raw.reduceMotion : defaults.reduceMotion,
-    statsEnabled: raw.statsEnabled !== false,
     textSize: raw.textSize === 100 && raw.textSizeMet !== true ? 'device' : normalizeTextSize(raw.textSize),
     textSizeMet: true,
     keepScreenOn: raw.keepScreenOn !== false,
@@ -663,12 +638,6 @@ export function sanitizeSettings(input: unknown): Settings {
     customHeight: clampBoardSize(
       typeof raw.customHeight === 'number' ? raw.customHeight : defaults.customHeight,
     ),
-    customCluePercent: clampCluePercent(
-      typeof raw.customCluePercent === 'number'
-        ? raw.customCluePercent
-        : defaults.customCluePercent,
-    ),
-    customClueOverride: raw.customClueOverride === true,
     theme: safeTheme,
     themePreset: themePresetId(safeTheme),
   };
@@ -692,7 +661,6 @@ export function saveSettings(settings: Settings): void {
 export interface GenerationParams {
   width: number;
   height: number;
-  clueRatio: number;
   difficulty: DifficultyId;
   timeBudgetMs: number;
   /** Fixed seed for a daily or shared board. */
@@ -728,35 +696,19 @@ export function levelParams(
   return {
     width: size.width,
     height: size.height,
-    clueRatio: 0.4,
     difficulty: size.difficulty,
-    timeBudgetMs: timeBudgetFor(size.width, size.height),
+    timeBudgetMs: (size.difficulty === 'custom' ? customTimeBudgetFor : timeBudgetFor)(size.width, size.height),
     taf: { level },
   };
 }
 
 export function generationParams(settings: Settings): GenerationParams {
-  const size = boardSize(settings);
-  if (size.difficulty === 'custom' && settings.customClueOverride) {
-    // The player set the clue amount: a plain board at that share, no level.
-    return {
-      ...size,
-      clueRatio: clampCluePercent(settings.customCluePercent) / 100,
-      timeBudgetMs: 2200,
-    };
-  }
-  return levelParams(size, settings.level);
+  return levelParams(boardSize(settings), settings.level);
 }
 
 /** The picked Size and Difficulty, in the menu's words: "Small · Extreme". */
 export function difficultyLabel(settings: Settings): string {
-  const size = boardSize(settings);
-  const override = size.difficulty === 'custom' && settings.customClueOverride;
-  return boardTitle({
-    ...size,
-    tafLevel: override ? undefined : settings.level,
-    clueRatio: clampCluePercent(settings.customCluePercent) / 100,
-  });
+  return boardTitle({ ...boardSize(settings), tafLevel: settings.level });
 }
 
 export function applyMotionPreference(settings: Settings): void {
