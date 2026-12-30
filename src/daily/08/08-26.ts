@@ -1,5 +1,5 @@
 /** Dog Day: a stick is thrown, and the whole board runs after it and does not bring it back; a dog waits at a gate, seasons go, the gate opens, and the tail starts the whole dog. */
-import { IN, OUT, SOFT, cover, dogSide, range, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, cover, dogSide, range, sideSvg, svg, track, walk, type DayScene, type Key } from '../season-kit-daily';
 import { dogCoat, dogFace } from '../../ui/pets';
 import { tailRoot } from '../../ui/tabby-marks';
 
@@ -30,6 +30,8 @@ const day: DayScene = {
     back.style.zIndex = '9';
     const [comes, wide] = [3500, b.view.width * 0.500 + width * 0.450];
     track(back, [[comes, { x: wide, r: 0, sx: -1 }, OUT], [comes + 450, { x: 0, r: 6 }, SOFT], ...range(6, (step): Key => [comes + 600 + step * 130, { y: step % 2 ? 0 : -b.size * 0.250, r: step % 2 ? 5 : -5 }, SOFT]), [comes + 1390, { r: 0, y: 0, sx: -1 }], [comes + 1480, { sx: 1 }, IN], [comes + 1950, { x: wide }]]);
+    walk(back, comes, 450, 2);
+    walk(back, comes + 1480, 470, 2);
     b.say('whoosh', throws);
     b.say('scuttle', throws + 250, throws + 600, throws + 1000);
     b.voice('gallop', throws + 200, 1.300, 0.500);

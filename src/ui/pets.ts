@@ -404,6 +404,29 @@ export function catSideSvg(paint: number | FaceCoat): string {
 }
 
 /**
+ * A dog seen from the side, facing right, 100 x 60, built as the cat is: a thigh, a hock and paws, legs that run into the body
+ * with no line over their tops (owner, 2026-12-30), and `pet-leg` groups in the same order, so that it walks as the cat does.
+ */
+export function dogSideSvg(paint: number): string {
+  const { fur, line, ...face } = dogCoat(paint);
+  const plain: FaceCoat = { fur, line };
+  const leg = (shape: LegShape, x: number, y: number, far = false) => `<g class="pet-leg">${catLeg(shape, x, y, plain, 2, far)}</g>`;
+  const tail = 'M18 30 C8 28 6 18 10 12';
+  return (
+    '<svg viewBox="0 0 100 60" aria-hidden="true" focusable="false">' +
+    `<path d="${tail}" fill="none" stroke="${line}" stroke-width="7" stroke-linecap="round"/><path d="${tail}" fill="none" stroke="${fur}" stroke-width="4" stroke-linecap="round"/>` +
+    leg(HIND_LEG, 34, 32.7, true) +
+    leg(FRONT_LEG, 67, 36, true) +
+    `<path d="M14 32 C14 20 30 19 46 20 C62 21 72 24 72 33 C72 43 62 44 46 44 C26 44 14 43 14 32 Z" fill="${fur}" stroke="${line}" stroke-width="2" stroke-linejoin="round"/>` +
+    tailRoot(tail, 4, fur, 34) +
+    leg(HIND_LEG, 25.5, 32.7) +
+    leg(FRONT_LEG, 61, 36) +
+    dogFace(78, 21, 13, { fur, line, ...face }) +
+    '</svg>'
+  );
+}
+
+/**
  * A cat seen from above, facing up, for the hungry-cat game: 100 x 140 with
  * a body that runs on far below, so it still reaches the edge of the screen on a long lunge,
  * and a `hippo-snout` that folds back to open the mouth. We look down on its back: nose in front, ears and stripes behind.

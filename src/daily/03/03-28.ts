@@ -1,5 +1,5 @@
 /** Respect Your Cat Day: the tiles draw back in two halves and bow as one cat walks slowly down the middle; a cat is carried in on a cushion, looks at the throne, and chooses the box it came in. */
-import { IN, OUT, SOFT, dogSide, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, dogSide, range, svg, track, walk, type DayScene, type Key } from '../season-kit-daily';
 import { catSitSvg } from '../../ui/pets';
 
 const day: DayScene = {
@@ -66,6 +66,7 @@ const day: DayScene = {
     for (const [index, away] of [-size * 0.62, size * 0.3].entries()) {
       const bearer = p.prop(dogSide(index ? 2 : 3), 0, dog, dog * 0.6, foot);
       track(bearer, [...march(index, away), [arrive + 200, { y: 0, r: 0 }], ...kneel(index * 90)]);
+      walk(bearer, 500, arrive - 500, 5);
     }
     const seatY = foot - dog * 0.5;
     const cushion = p.prop(svg('0 0 120 36', '<path d="M8 8 C30 2 90 2 112 8 C108 16 108 24 114 32 C90 36 30 36 6 32 C12 24 12 16 8 8 Z" fill="#7a4ac0" stroke="#2f1650" stroke-width="2.4" stroke-linejoin="round"/><g fill="#ffd45c" stroke="#8a6414" stroke-width="1.4"><circle cx="8" cy="7" r="4.6"/><circle cx="112" cy="7" r="4.6"/><circle cx="6" cy="32" r="4.6"/><circle cx="114" cy="32" r="4.6"/></g><path d="M30 14 q30 -6 60 0" fill="none" stroke="#b08ae8" stroke-width="2.4"/>'), 0, size * 1.5, size * 0.42, seatY + size * 0.06);
@@ -81,6 +82,7 @@ const day: DayScene = {
     const chosen = 7050;
     for (const one of [inside, near]) track(one, [...put, [chosen, { sy: 1 }, OUT], [chosen + 90, { sy: 0.88, sx: 1.06 }, SOFT], [chosen + 260, { sy: 1, sx: 1 }]]);
     track(porter, [[1500, { x: -box - dog * 0.72 }], ...range(6, (step): Key => [1500 + (step + 1) * 230, { x: -box - dog * 0.72 + ((boxAt + box) * (step + 1)) / 6, y: step % 2 ? 0 : -h * 0.01 }]), ...kneel(180)]);
+    walk(porter, 1500, 1380, 3);
     const seat = foot - seatY + size * 0.22;
     const onThrone = { x: throneX, y: p.floor - h * 0.1 - throne * 0.27 - (seatY - size * 0.22) };
     track(cat, [...march(0, middle).map(([at, pose, easing]): Key => [at, pose, easing]), [arrive + 300, { r: 0, y: 0 }, SOFT],

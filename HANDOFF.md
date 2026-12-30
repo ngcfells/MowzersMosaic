@@ -26,6 +26,7 @@ Done on 2026-12-29 (owner):
 - **The words About Mowzer’s Mosaic name no makers of the puzzle** (owner, 2026-12-30), on the About page and at the top of Credits: the credit lines lower in Credits do that, and stay.
 - **The buttons of a simple hint shine in turn** (owner, 2026-12-30; `waitForPlayer` in `src/ui/cat-hint.ts`): 5 s after the hint has ended with nothing pressed, the slow shine of the Hint button goes over Close, 5 s later over More..., 5 s later over Show me again, and round again. A press, key or wheel starts the 5 s anew, at Close. Not with motion reduced.
 - **No "Play random" button** (owner, 2026-12-30): press and hold on a music button does it. Space and Enter hold as a finger does (`wireMusicButton`).
+- **A dog from the side has the legs of the cat** (owner, 2026-12-30; `dogSideSvg` in `pets.ts`): thigh, hock and paws, no line over their tops. `walk` in `season-kit-daily.ts` moves them; an animal that goes anywhere walks.
 - **A dog's tail grows out of its body like a cat's** (2026-12-30): `dogSide` and the dogs drawn from the side use `tailRoot`. A dog that faces us has its tail behind it.
 - **"Music and sound"** (owner, 2026-12-30; "Sound and music" until then) starts with the bar that says what plays (`#music-now-playing`), directly under the heading.
 - **"Change color palette"** (owner, 2026-12-30) is a fold of its own at the top of Color palette and themes, over the lock: the palettes and "Customize color palette" are in it. Random everything! hides it.

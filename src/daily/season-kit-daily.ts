@@ -10,7 +10,7 @@ import { catArmSvg, type CatCoat } from '../ui/cat-arm';
 import type { CelebrationContext } from '../ui/celebrations';
 import { animate, fixedBox, showWords, tileCopy, type SceneStage } from '../ui/scenes';
 import { SITTING, WORDS_Y, boardOf, openScene, reach, svg, type BoardBox } from '../ui/season-kit';
-import { catCoat, catHeadSvg, catSideSvg, catSitSvg, dogCoat, dogFace, type SitPose } from '../ui/pets';
+import { catCoat, catHeadSvg, catSideSvg, catSitSvg, dogSideSvg, type SitPose } from '../ui/pets';
 import type { Size } from '../ui/sweep';
 import { tailOnBody, tailRoot } from '../ui/tabby-marks';
 import { track, type Key } from '../ui/track';
@@ -197,13 +197,16 @@ export const curledCat = (paint: number): string => {
   const edge = `stroke="${line}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
   return svg('0 0 80 40', `<path d="M8 38 C2 16 24 4 46 6 C63.6 7.6 73.5 18.2 73.7 29.5 L66 38 Z" fill="${fur}" ${edge}/>${mark ? `<path d="M34 7 l2 9 M44 6 l1 9 M54 8 l-1 9" stroke="${mark}" stroke-width="3" stroke-linecap="round"/>` : ''}<path d="M10 24 L8 12 L18 18 H26 L35 12 L34 25 C36 38 8 38 10 24 Z" fill="${fur}" ${edge}/><path d="M14 27 q3 2.6 6 0 M24 27 q3 2.6 6 0" fill="none" ${edge}/>${tailOnBody('M70.5 29.5 C70.5 40 50 41 36 36', 8, 4.6, line, fur)}`);
 };
-/** A dog from the side, 100 x 60, as `sideSvg` is a cat. */
-export const dogSide = (paint: number): string => {
-  const coat = dogCoat(paint);
-  const line = `stroke="${coat.line}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
-  const leg = (x: number) => `<path d="M${x} 36 V55 C${x} 59 ${x + 9} 59 ${x + 9} 55 V36 Z" fill="${coat.fur}" ${line}/>`;
-  return svg('0 0 100 60', `<path d="M18 30 C8 28 6 18 10 12" fill="none" stroke="${coat.line}" stroke-width="7" stroke-linecap="round"/><path d="M18 30 C8 28 6 18 10 12" fill="none" stroke="${coat.fur}" stroke-width="4" stroke-linecap="round"/>${leg(20)}${leg(58)}<path d="M14 32 C14 20 30 19 46 20 C62 21 72 24 72 33 C72 43 62 45 46 45 C26 45 14 43 14 32 Z" fill="${coat.fur}" ${line}/>${tailRoot('M18 30 C8 28 6 18 10 12', 4, coat.fur, 34)}${leg(28)}${leg(50)}${dogFace(78, 21, 13, coat)}`);
-};
+/** A dog from the side, 100 x 60, as `sideSvg` is a cat; `walk` moves its legs. */
+export const dogSide = dogSideSvg;
+
+/** The legs of a cat or a dog from the side walk from `from` for `ms`, `strides` to the whole of it. It stands before and after. */
+export function walk(box: Element, from: number, ms: number, strides: number, far = 20): void {
+  for (const [index, leg] of [...box.querySelectorAll('.pet-leg')].entries()) {
+    const turn = index % 4 === 0 || index % 4 === 3 ? far : -far;
+    animate(leg, [{ rotate: '0deg' }, { rotate: `${turn}deg` }, { rotate: '0deg' }, { rotate: `${-turn}deg` }, { rotate: '0deg' }], from, ms / strides, 'linear', strides, 'none');
+  }
+}
 
 /** The game's own cat arm, with toes and stripes, that reaches up: `thick` wide and `long`, in pixels. For an arm that is the actor of its scene. */
 export const catReach = (coat: CatCoat, thick: number, long: number): string =>

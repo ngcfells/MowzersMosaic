@@ -1,5 +1,5 @@
 /** Work Like a Dog Day: mail, sheep, sled, sofa: a dog fetches the tiles for four jobs in one minute; a clock runs, a dog does everything, and the cat turns the sign to closed. */
-import { IN, OUT, SOFT, cover, curledCat, dogSide, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, cover, curledCat, dogSide, range, svg, track, walk, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catHold, catSitSvg, dogCoat, dogFace } from '../../ui/pets';
 import { tailRoot } from '../../ui/tabby-marks';
 
@@ -48,6 +48,7 @@ const day: DayScene = {
       dog.style.zIndex = '7';
       const far = width / 2 + b.view.width * 0.300 + long;
       track(dog, [[begin - 100, { x: -way * far, sx: way }], ...range(10, (step): Key => [begin + step * 110, { x: -way * far + ((way * far * 2) / 9) * step, y: step % 2 ? 0 : -tall * 0.160, r: way * (step % 2 ? 5 : -5) }, SOFT]), [begin + 1000, { o: 1 }], [begin + 1010, { o: 0 }]]);
+      walk(dog, begin, 990, 5);
       b.say('scuttle', begin + 200, begin + 500);
     }
     b.say('rattle', runs + 300);
@@ -104,6 +105,8 @@ const day: DayScene = {
       dog.style.zIndex = '6';
       const far = span * 0.500 + long + (w - span) / 2;
       track(dog, [[from, { x: -way * far, sx: way, o: 0 }], [from + 1, { o: 1 }], ...range(4, (step): Key => [from + (step + 1) * 80, { x: -way * far * (1 - (step + 1) / 4), y: step % 2 ? 0 : -tall * 0.120, r: way * (step % 2 ? 5 : -5) }, SOFT]), ...range(4, (step): Key => [from + 420 + step * 90, { x: step % 2 ? 0 : way * h * 0.020, r: step % 2 ? way * -3 : way * 4 }, SOFT]), [from + 760, { x: 0, r: 0 }, IN], [from + 1090, { x: way * far, y: -tall * 0.060 }], [from + 1099, { o: 0 }]]);
+      walk(dog, from, 320, 2);
+      walk(dog, from + 760, 330, 2);
       p.say(sound, from + 440, from + 620);
     }
     // And that is the day. All of him sits down at once.

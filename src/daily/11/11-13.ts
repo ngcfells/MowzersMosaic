@@ -1,5 +1,5 @@
 /** World Kindness Day: the tiles are given away, one to each who comes by, until the giver has none and beams; a cold cat gives its scarf, which is given on, grows, and comes round the page to its neck. */
-import { IN, OUT, SOFT, dogSide, range, sideSvg, svg, track, wildFace, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, dogSide, range, sideSvg, svg, track, walk, wildFace, type DayScene, type Key } from '../season-kit-daily';
 import { catSitSvg, dogCoat, dogFace } from '../../ui/pets';
 
 const L = '#38344c';
@@ -11,7 +11,7 @@ const day: DayScene = {
     const { left, top, bottom, width, height } = b.box;
     const lanes = 6;
     const lane = height / lanes;
-    const [first, gap, walk] = [200, 470, 1500];
+    const [first, gap, crosses] = [200, 470, 1500];
     // Whoever passes. It does not ask what for; it would only have to remember it.
     const size = Math.min(lane * 1.200, width * 0.420, 130);
     const order = [2, 4, 0, 3, 5, 1];
@@ -21,14 +21,15 @@ const day: DayScene = {
       const y = top + lane * (line + 0.500);
       const from = -(size + (way > 0 ? left : b.view.width - left - width));
       const total = Math.abs(from) + width + size + Math.max(left, b.view.width - left - width) + size;
-      const speed = total / walk;
+      const speed = total / crosses;
       const who = b.prop(index % 3 === 1 ? dogSide(index % 2 ? 2 : 0) : sideSvg([1, 0, 4, 5, 3, 6][index]!), way > 0 ? left : left + width, y + size * 0.080, size, size * 0.600);
       who.style.zIndex = '7';
-      track(who, [[at, { x: way * from, ry: way > 0 ? 0 : 180 }], ...range(14, (one): Key => [at + (walk * (one + 1)) / 14, { x: way * (from + (total * (one + 1)) / 14), y: one % 2 ? 0 : -size * 0.040 }])]);
+      track(who, [[at, { x: way * from, ry: way > 0 ? 0 : 180 }], ...range(14, (one): Key => [at + (crosses * (one + 1)) / 14, { x: way * (from + (total * (one + 1)) / 14), y: one % 2 ? 0 : -size * 0.040 }])]);
+      walk(who, at, crosses, 7);
       const heart = b.prop(HEART('#f0748c'), way > 0 ? left : left + width, y - size * 0.560, size * 0.260);
       heart.style.zIndex = '8';
       const middle = at + (Math.abs(from) + width * 0.600) / speed;
-      track(heart, [[middle, { x: way * width * 0.600, s: 0, o: 1 }, OUT], [middle + 180, { x: way * (width * 0.600 + 180 * speed), s: 1.200 }], [at + walk, { x: way * (from + total), s: 1 }]]);
+      track(heart, [[middle, { x: way * width * 0.600, s: 0, o: 1 }, OUT], [middle + 180, { x: way * (width * 0.600 + 180 * speed), s: 1.200 }], [at + crosses, { x: way * (from + total), s: 1 }]]);
       const mine = b.tiles.filter((tile) => Math.min(lanes - 1, Math.floor((tile.y - top) / lane)) === line);
       for (const [one, tile] of mine.entries()) {
         const along = way > 0 ? tile.x - left : left + width - tile.x;
@@ -37,7 +38,7 @@ const day: DayScene = {
         const small = Math.min(0.700, (size * 0.190) / b.size);
         const on = meets + 220;
         const xAt = (time: number) => (way > 0 ? left : left + width) + way * (from + (time - at) * speed) + way * spot.x - tile.x;
-        track(tile.el, [[meets - 60, { x: 0, y: 0, s: 1, r: 0 }, OUT], [meets + 80, { y: -lane * 0.450, s: 0.900, r: way * 20 }, IN], [on, { x: xAt(on), y: y + spot.y - tile.y, s: small, r: way * 40 * ((one * 0.755) % 1) }], [Math.max(on + 30, at + walk), { x: xAt(Math.max(on + 30, at + walk)) }]]);
+        track(tile.el, [[meets - 60, { x: 0, y: 0, s: 1, r: 0 }, OUT], [meets + 80, { y: -lane * 0.450, s: 0.900, r: way * 20 }, IN], [on, { x: xAt(on), y: y + spot.y - tile.y, s: small, r: way * 40 * ((one * 0.755) % 1) }], [Math.max(on + 30, at + crosses), { x: xAt(Math.max(on + 30, at + crosses)) }]]);
         tile.el.style.zIndex = '6';
       }
     }
