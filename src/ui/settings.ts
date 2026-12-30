@@ -397,6 +397,8 @@ export interface Settings {
   /** Describe new-puzzle animations in a caption over the board (Accessibility). */
   sceneCaptions: boolean;
   mistakeCheck: boolean;
+  /** A tip now and then before a new puzzle (tips.ts). */
+  tipsEnabled: boolean;
   hintsEnabled: boolean;
   shareEnabled: boolean;
   galleryEnabled: boolean;
@@ -493,6 +495,7 @@ export function defaultSettings(): Settings {
     tileMarks: false,
     sceneCaptions: false,
     mistakeCheck: true,
+    tipsEnabled: true,
     hintsEnabled: true,
     shareEnabled: true,
     galleryEnabled: true,
@@ -601,6 +604,7 @@ export function sanitizeSettings(input: unknown): Settings {
     tileMarks: raw.tileMarks === true,
     sceneCaptions: raw.sceneCaptions === true,
     mistakeCheck: raw.mistakeCheck === true,
+    tipsEnabled: raw.tipsEnabled !== false,
     hintsEnabled: raw.hintsEnabled !== false,
     shareEnabled: raw.shareEnabled !== false,
     galleryEnabled: raw.galleryEnabled !== false,

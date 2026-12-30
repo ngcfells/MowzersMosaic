@@ -2461,7 +2461,7 @@ test('all optional extras can be turned off and on in Settings', async ({ page }
   await openSettingsSection(page, 'settings-play-title');
   await openSettingsSection(page, 'settings-computer-title');
   await openSettingsSection(page, 'settings-extras-title');
-  const playOnly = ['hint-toggle'];
+  const playOnly = ['hint-toggle', 'tips-toggle'];
   for (const id of playOnly) {
     const row = page.locator(`#${id}`).locator('xpath=ancestor::details');
     await expect(row.locator('#settings-play-title')).toHaveCount(1);
@@ -2473,6 +2473,7 @@ test('all optional extras can be turned off and on in Settings', async ({ page }
   }
   const toggles = [
     'hint-toggle',
+    'tips-toggle',
     'share-toggle',
     'gallery-toggle',
     'keyboard-select-toggle',

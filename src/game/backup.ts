@@ -23,6 +23,7 @@ export const BACKUP_KEYS = [
   'mosaic-plus-daily-complete-v1',
   'mosaic-plus-daily-days-v1',
   'mosaic-plus-welcome-v1',
+  'mosaic-plus-tips-v1',
 ] as const;
 export type BackupKey = (typeof BACKUP_KEYS)[number];
 

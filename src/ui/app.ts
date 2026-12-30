@@ -151,6 +151,8 @@ import { clearFade, fadeAllBut } from './hint-fade';
 import { planHintPaw, playHintPaw, playPawPasses, type PawPass } from './hint-paw';
 import { NAP_IDLE_MS, NapWatch, planCatNap, playCatNap, type NapCat } from './cat-nap';
 import { HintReminder, REMIND_STEP_MS, RemindWatch, type RemindPlace } from './hint-remind';
+import { playTipScene } from './tip-scenes';
+import { TIPS, tipAfter, tipForNewPuzzle, tipText, type Tip, type TipRoom } from './tips';
 import { hasBegunWelcome, hasSeenWelcome, markWelcomeBegun, markWelcomeSeen } from './welcome';
 import {
   BOOKMARK_ICON_LABELS,
@@ -568,12 +570,14 @@ const VARIANT_STATUS: Record<string, string> = {
 
 type FeatureToggleKey =
   | 'hintsEnabled'
+  | 'tipsEnabled'
   | 'shareEnabled'
   | 'galleryEnabled'
   | 'keyboardSelection';
 
 const FEATURE_TOGGLES: ReadonlyArray<{ id: string; key: FeatureToggleKey; label: string }> = [
   { id: 'hint-toggle', key: 'hintsEnabled', label: 'Hints' },
+  { id: 'tips-toggle', key: 'tipsEnabled', label: 'Tips' },
   { id: 'share-toggle', key: 'shareEnabled', label: 'Share puzzles' },
   { id: 'gallery-toggle', key: 'galleryEnabled', label: 'Save finished mosaics' },
   { id: 'keyboard-select-toggle', key: 'keyboardSelection', label: 'Keyboard block select' },
@@ -810,6 +814,9 @@ export class MosaicApp {
   private readonly standardTooToggle = byId<HTMLInputElement>('standard-too-toggle');
   private readonly colorLockToggle = byId<HTMLInputElement>('color-lock-toggle');
   private readonly colorFollowToggle = byId<HTMLInputElement>('color-follow-toggle');
+  /** The same two in the window of the tip that asks. */
+  private readonly tipLockToggle = byId<HTMLInputElement>('tip-lock-toggle');
+  private readonly tipFollowToggle = byId<HTMLInputElement>('tip-follow-toggle');
   private readonly colorLockHelp = byId<HTMLParagraphElement>('color-lock-help');
   private readonly randomAllToggle = byId<HTMLInputElement>('random-all-toggle');
   private readonly paletteChoices = byId<HTMLDetailsElement>('palette-choices');
@@ -1589,11 +1596,11 @@ export class MosaicApp {
       this.setStandardToo(this.standardTooToggle.checked),
     );
     // Two boxes for one choice: checking one clears the other, and clearing one checks the other (owner, 2026-12-29).
-    for (const toggle of [this.colorLockToggle, this.colorFollowToggle]) {
+    for (const toggle of [this.colorLockToggle, this.colorFollowToggle, this.tipLockToggle, this.tipFollowToggle]) {
       toggle.addEventListener('change', () => {
         // Grayed out by Random everything!: a touch turns that off, and both are as the player left them.
         if (this.settings.randomAll) this.setRandomAll(false);
-        else this.setColorLock(toggle.checked === (toggle === this.colorLockToggle));
+        else this.setColorLock(toggle.checked === (toggle === this.colorLockToggle || toggle === this.tipLockToggle));
       });
     }
     this.randomAllToggle.addEventListener('change', () =>
@@ -2722,8 +2729,8 @@ export class MosaicApp {
     this.paletteChoices.hidden = randomAll;
     this.themeChoices.hidden = randomAll;
     const locked = lockedColors(this.settings) !== null;
-    this.colorLockToggle.checked = locked;
-    this.colorFollowToggle.checked = !locked;
+    this.colorLockToggle.checked = this.tipLockToggle.checked = locked;
+    this.colorFollowToggle.checked = this.tipFollowToggle.checked = !locked;
     for (const toggle of [this.colorLockToggle, this.colorFollowToggle]) toggle.setAttribute('aria-disabled', String(randomAll));
     this.colorLockHelp.hidden = randomAll || !locked;
     this.colorLockHelp.textContent = `Locked: ${this.shownColorsName()} colors.`;
@@ -3445,7 +3452,57 @@ export class MosaicApp {
     }
   }
 
+  /** What the tips can speak of, as the game is set now. */
+  private tipRoom(): TipRoom {
+    const { hintsEnabled, mistakeCheck, highScores, galleryEnabled, randomAll } = this.settings;
+    return { ownColors: !randomAll, hints: hintsEnabled, check: mistakeCheck, timer: highScores, gallery: galleryEnabled, touch: this.touchScreen };
+  }
+
+  /** A new puzzle, now and then with a tip first (owner, 2026-12-30): its animation begins when the tip is closed. */
   private showPuzzle(puzzle: Puzzle, shuffle: boolean): void {
+    const tip = shuffle && this.game && this.settings.tipsEnabled ? this.dueTip() : null;
+    if (!tip) {
+      this.bringPuzzle(puzzle, shuffle);
+      return;
+    }
+    // Closed under the tip, the game opens on the new board, as during the animation.
+    if (this.lastParams?.daily) puzzle.daily = this.lastParams.daily;
+    this.pendingShufflePuzzle = puzzle;
+    this.overlay.hidden = true;
+    if (this.busyDialog.open) this.busyDialog.close();
+    const token = this.generationToken;
+    const dialog = byId<HTMLDialogElement>('tip-dialog');
+    const next = byId<HTMLButtonElement>('tip-next');
+    let stop = (): void => undefined;
+    const show = (one: Tip) => {
+      stop();
+      byId('tip-text').textContent = tipText(one, this.touchScreen);
+      dialog.dataset.tip = one.id;
+      byId('tip-colors').hidden = !one.asksColors;
+      if (one.asksColors) this.syncHolidayThemeControls();
+      stop = playTipScene(byId('tip-stage'), one.scene, this.reducedMotion());
+    };
+    // Another at once, for who wants more (owner, 2026-12-30).
+    next.onclick = () => {
+      show(tipAfter(this.tipRoom()));
+      byId('tip-stage').parentElement!.scrollTop = 0;
+    };
+    dialog.addEventListener('close', () => {
+      stop();
+      next.onclick = null;
+      if (token === this.generationToken && this.pendingShufflePuzzle === puzzle) this.bringPuzzle(puzzle, shuffle);
+    }, { once: true });
+    this.openDialog(dialog, '#tip-title');
+    show(tip);
+  }
+
+  private dueTip(): Tip | null {
+    // Tests can set window.mowzerTip to the one they want.
+    const asked = (window as { mowzerTip?: string }).mowzerTip;
+    return TIPS.find(({ id }) => id === asked) ?? tipForNewPuzzle(this.tipRoom());
+  }
+
+  private bringPuzzle(puzzle: Puzzle, shuffle: boolean): void {
     // A season that could not be fetched before may be there for the taking now.
     void this.fetchSeasons();
     const boardGamesFit = boardGameFits(puzzle.width, puzzle.height);

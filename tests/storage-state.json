@@ -9,6 +9,10 @@
           "value": "seen"
         },
         {
+          "name": "mosaic-plus-tips-v1",
+          "value": "{\"wait\":9999,\"seen\":[]}"
+        },
+        {
           "name": "mosaic-plus-settings-v1",
           "value": "{\"seasons\":[]}"
         }

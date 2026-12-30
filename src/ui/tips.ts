@@ -1,0 +1,129 @@
+/**
+ * The tips (owner, 2026-12-30): now and then, before a new puzzle's animation, a small window with one short tip and a little
+ * animation (tip-scenes.ts). Short, simple and cute, never annoying. The first one asks how the colors should go; the others come at
+ * random, and a tip comes back only when all the others have been there.
+ * Settings, under Play, turns them off.
+ */
+import { FIRST_TIME_AT_EACH_OPENING } from '../game/first-time';
+import { readJson, writeJson } from '../game/local-store';
+import type { TipSceneName } from './tip-scenes';
+
+/** What of the game a tip can speak of. */
+export interface TipRoom {
+  /** The colors are the player's to choose: Random everything! is off. */
+  ownColors: boolean;
+  hints: boolean;
+  check: boolean;
+  timer: boolean;
+  gallery: boolean;
+  touch: boolean;
+}
+
+export interface Tip {
+  id: string;
+  text: string;
+  /** For a computer, where a mouse does what a finger does on a phone. */
+  mouse?: string;
+  scene: TipSceneName;
+  /** Left out when what it speaks of is not there. */
+  needs?: keyof TipRoom;
+  /** With the two boxes for the colors from Settings under it. */
+  asksColors?: boolean;
+}
+
+/** The first is the first that a player sees. */
+export const TIPS: readonly Tip[] = [
+  { id: 'follow', scene: 'follow', needs: 'ownColors', asksColors: true, text: 'Would you like the color palette to follow the seasonal themes?' },
+  { id: 'guess', scene: 'think', text: 'You’ll never be forced to guess. If you seem stuck, the answer is on the board somewhere.' },
+  { id: 'hint', scene: 'hint', needs: 'hints', text: 'Stuck? Press Hint, and a cat will show you the next step.' },
+  {
+    id: 'music',
+    scene: 'music',
+    text: 'All the music for Mowzer’s Mosaic was created especially for this game. You can move to the next track if you press and hold the music button.',
+  },
+  { id: 'packs', scene: 'picture', text: 'Every board in a puzzle pack hides a picture. Solve it to see what it is!' },
+  { id: 'slide', scene: 'slide', text: 'Touch and slide to fill a whole row of tiles in one go.', mouse: 'Hold the left button and drag to fill a whole row of tiles in one go.' },
+  { id: 'nine', scene: 'nine', text: 'A 9 is a gift: all 9 tiles in its area are filled.' },
+  { id: 'daily', scene: 'daily', text: 'Every day has its own Daily Puzzle, with animations made just for that day.' },
+  { id: 'clear', scene: 'clear', text: 'Touch and hold a tile to mark it clear.', mouse: 'Click a tile with the right button to mark it clear.' },
+  {
+    id: 'meditation',
+    scene: 'bedtime',
+    text: 'If you like Mowzer’s Mosaic Music, you might want to check out ‘Mowzer’s Meditation Music’ for relaxing and bedtime.',
+  },
+  { id: 'zero', scene: 'zero', text: 'A 0 is easy: every tile in its area is clear.' },
+  { id: 'bookmark', scene: 'bookmark', text: 'Trying something out? Set a bookmark first. You can always go back to it.' },
+  { id: 'edges', scene: 'edges', text: 'In a corner, a 4 fills its whole area. On an edge, a 6 does.' },
+  { id: 'pause', scene: 'pause', needs: 'timer', text: 'Need a break? Touch the time for a Paws Pause.', mouse: 'Need a break? Click the time for a Paws Pause.' },
+  { id: 'check', scene: 'check', needs: 'check', text: 'Not sure? Check finds your first wrong tile.' },
+  { id: 'colors', scene: 'colors', text: 'Settings has many color palettes, and you can make your own.' },
+  { id: 'levels', scene: 'levels', text: 'Want more of a challenge, or less? Choose puzzle has five levels.' },
+  { id: 'zoom', scene: 'zoom', needs: 'touch', text: 'Tiles too small? Spread two fingers on the board to zoom in.' },
+  { id: 'seasons', scene: 'seasons', text: 'The game changes with the seasons. In Settings, you can turn on any of them, any time.' },
+  { id: 'random', scene: 'random', text: 'Like surprises? Turn on Random everything! in Settings.' },
+  { id: 'text', scene: 'text', text: 'Is the text too small? Make it larger under Accessibility in Settings.' },
+  { id: 'gallery', scene: 'gallery', needs: 'gallery', text: 'Your finished mosaics are kept for you. Look for Your mosaics in the menu.' },
+];
+
+const TIPS_KEY = 'mosaic-plus-tips-v1';
+/** While the owner is testing, a tip comes before every new puzzle; then one in every 4 to 8 (owner, 2026-12-30). */
+export const TIP_AT_EVERY_PUZZLE = FIRST_TIME_AT_EACH_OPENING;
+export const FEWEST = 4;
+export const MOST = 8;
+
+/** New puzzles up to and with the one that has the next tip. */
+const gap = (random: () => number, every: boolean): number => (every ? 1 : FEWEST + Math.floor(random() * (MOST - FEWEST + 1)));
+
+interface TipState {
+  /** New puzzles to go, with the one that has the tip; null when none was ever counted. */
+  wait: number | null;
+  /** The tips that have been there in this round, the last one at the end. */
+  seen: string[];
+}
+
+function read(): TipState {
+  const raw = readJson(TIPS_KEY) as Partial<TipState> | null | undefined;
+  const wait = typeof raw?.wait === 'number' && Number.isFinite(raw.wait) ? Math.max(1, Math.round(raw.wait)) : null;
+  const seen = Array.isArray(raw?.seen) ? raw.seen.filter((id) => TIPS.some((tip) => tip.id === id)) : [];
+  return { wait, seen };
+}
+
+/** The tips that can be there now. */
+export const tipsFor = (room: TipRoom): Tip[] => TIPS.filter(({ needs }) => !needs || room[needs]);
+
+/** The first of the list to begin with, then any that has not been there; when all have, a new round begins with any but the last. */
+export function nextTip(room: TipRoom, seen: readonly string[], random: () => number = Math.random): Tip {
+  const all = tipsFor(room);
+  if (seen.length === 0 && all[0] === TIPS[0]) return all[0]!;
+  const fresh = all.filter(({ id }) => !seen.includes(id));
+  const picks = fresh.length > 0 ? fresh : all.filter(({ id }) => id !== seen.at(-1));
+  return picks[Math.floor(random() * picks.length)]!;
+}
+
+/** Another puzzle begins: the tip that comes before it, or null. */
+export function tipForNewPuzzle(room: TipRoom, random: () => number = Math.random, every = TIP_AT_EVERY_PUZZLE): Tip | null {
+  const { wait: counted, seen } = read();
+  const wait = counted ?? gap(random, every);
+  if (wait > 1) {
+    writeJson(TIPS_KEY, { wait: wait - 1, seen });
+    return null;
+  }
+  const tip = nextTip(room, seen, random);
+  markSeen(room, tip, seen, gap(random, every));
+  return tip;
+}
+
+/** Another tip at once: "Next tip". When the next one comes by itself stays as it was. */
+export function tipAfter(room: TipRoom, random: () => number = Math.random): Tip {
+  const { wait, seen } = read();
+  const tip = nextTip(room, seen, random);
+  markSeen(room, tip, seen, wait);
+  return tip;
+}
+
+function markSeen(room: TipRoom, tip: Tip, seen: readonly string[], wait: number | null): void {
+  const newRound = tipsFor(room).every(({ id }) => seen.includes(id));
+  writeJson(TIPS_KEY, { wait, seen: newRound ? [tip.id] : [...seen, tip.id] });
+}
+
+export const tipText = (tip: Tip, touch: boolean): string => (touch ? tip.text : (tip.mouse ?? tip.text));

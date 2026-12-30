@@ -1,0 +1,158 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from './fixtures';
+
+const KEY = 'mosaic-plus-tips-v1';
+
+async function open(page: Page, wait: number, settings: Record<string, unknown> = {}): Promise<void> {
+  await page.addInitScript(([key, own, first]) => {
+    if (!sessionStorage.getItem('begun')) localStorage.setItem(key, JSON.stringify({ wait: first, seen: [] }));
+    sessionStorage.setItem('begun', '1');
+    const name = 'mosaic-plus-settings-v1';
+    localStorage.setItem(name, JSON.stringify({ ...JSON.parse(localStorage.getItem(name) ?? '{}'), ...own }));
+  }, [KEY, settings, wait] as const);
+  await page.goto('/');
+  await ready(page);
+}
+
+async function ready(page: Page): Promise<void> {
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#generating-overlay')).toBeHidden();
+}
+
+const tip = (page: Page) => page.locator('#tip-dialog');
+const seed = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('mosaic-plus-game-v1') ?? '{}').puzzle?.seed as number);
+
+for (const close of ['x', 'button', 'Escape']) {
+  test(`a tip comes before the animation of a new puzzle, and the puzzle comes when it is closed: ${close}`, { tag: '@phone' }, async ({ page }) => {
+    await open(page, 1);
+    const board = () => page.locator('.cell').evaluateAll((cells) => cells.map((cell) => cell.textContent).join('|'));
+    const before = await board();
+    await page.locator('#new-puzzle-button').click();
+    await expect(tip(page)).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('#tip-text')).toHaveText(/follow the seasonal themes/);
+    await expect(page.locator('#tip-stage .tip-prop').first()).toBeAttached();
+    // Nothing of the new puzzle moves under it.
+    await expect(page.locator('#paw-shuffle-layer')).toBeHidden();
+    expect(await board()).toBe(before);
+    // The X is at the top left; Close and the small line are at the bottom.
+    const [whole, cross, button, note] = await page.evaluate(() =>
+      ['#tip-dialog', '#tip-dialog .close-button', '.tip-actions .primary', '.tip-note'].map((selector) => {
+        const { left, top, bottom } = document.querySelector(selector)!.getBoundingClientRect();
+        return { left, top, bottom };
+      }),
+    );
+    expect(cross!.left - whole!.left).toBeLessThan(40);
+    expect(cross!.top - whole!.top).toBeLessThan(40);
+    expect(note!.top).toBeGreaterThanOrEqual(button!.bottom);
+    expect(note!.bottom).toBeLessThanOrEqual(whole!.bottom);
+    if (close === 'x') await page.locator('#tip-dialog .close-button').click();
+    else if (close === 'button') await page.locator('.tip-actions .primary').click();
+    else await page.keyboard.press('Escape');
+    await expect(tip(page)).toBeHidden();
+    await expect.poll(board, { timeout: 30_000 }).not.toBe(before);
+    await expect(page.locator('#paw-shuffle-layer')).toBeHidden({ timeout: 30_000 });
+  });
+}
+
+test('the tip window passes the accessibility check', { tag: '@phone' }, async ({ page }) => {
+  await open(page, 1);
+  await page.locator('#new-puzzle-button').click();
+  await expect(tip(page)).toBeVisible({ timeout: 30_000 });
+  const { violations } = await new AxeBuilder({ page }).include('#tip-dialog').analyze();
+  expect(violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)])).toEqual([]);
+});
+
+test('no tip comes when Tips is off', async ({ page }) => {
+  await open(page, 1, { tipsEnabled: false });
+  const before = await seed(page);
+  await page.locator('#new-puzzle-button').click();
+  await expect.poll(() => seed(page), { timeout: 30_000 }).not.toBe(before);
+  await expect(page.locator('#paw-shuffle-layer')).toBeHidden({ timeout: 30_000 });
+  await expect(tip(page)).toBeHidden();
+  expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).wait, KEY)).toBe(1);
+});
+
+test('the game opens on the new puzzle when it was closed under a tip', async ({ page }) => {
+  await open(page, 1);
+  const before = await seed(page);
+  await page.locator('#new-puzzle-button').click();
+  await expect(tip(page)).toBeVisible({ timeout: 30_000 });
+  await page.reload();
+  await ready(page);
+  await expect(tip(page)).toBeHidden();
+  expect(await seed(page)).not.toBe(before);
+});
+
+test('a tip with motion reduced is a still picture', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, 1);
+  await page.locator('#new-puzzle-button').click();
+  await expect(tip(page)).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.tip-scene.is-still .tip-prop').first()).toBeAttached();
+  const running = () => page.evaluate(() => document.querySelector('#tip-stage')!.getAnimations({ subtree: true }).filter((one) => one.playState === 'running').length);
+  await expect.poll(running).toBe(0);
+});
+
+test('the first tip asks how the colors should go, with the boxes of Settings', { tag: '@phone' }, async ({ page }) => {
+  await open(page, 1, { randomAll: false, lockedColors: 'tabby' });
+  const settings = () => page.evaluate(() => JSON.parse(localStorage.getItem('mosaic-plus-settings-v1')!) as { lockedColors: string; rotatedTo: string });
+  await page.locator('#new-puzzle-button').click();
+  await expect(tip(page)).toBeVisible({ timeout: 30_000 });
+  const [lock, follow] = [page.locator('#tip-lock-toggle'), page.locator('#tip-follow-toggle')];
+  await expect(lock).toBeChecked();
+  await expect(follow).not.toBeChecked();
+  await follow.click();
+  await expect(lock).not.toBeChecked();
+  await expect(follow).toBeChecked();
+  expect((await settings()).lockedColors).toBe('');
+  await lock.click();
+  await expect(follow).not.toBeChecked();
+  expect((await settings()).lockedColors).toBe('tabby');
+  await follow.click();
+  await page.locator('.tip-actions .primary').click();
+  await expect(page.locator('#paw-shuffle-layer')).toBeHidden({ timeout: 30_000 });
+  await page.locator('#settings-button').click();
+  await expect(page.locator('#color-follow-toggle')).toBeChecked();
+  await expect(page.locator('#color-lock-toggle')).not.toBeChecked();
+});
+
+test('Next tip, at the lower left, loads another one, and all of them come before one comes back', { tag: '@phone' }, async ({ page }) => {
+  await open(page, 1);
+  const before = await seed(page);
+  await page.locator('#new-puzzle-button').click();
+  await expect(tip(page)).toBeVisible({ timeout: 30_000 });
+  const next = page.locator('#tip-next');
+  await expect(next).toHaveText('Next tip >');
+  const [link, close, whole] = [(await next.boundingBox())!, (await page.locator('.tip-actions .primary').boundingBox())!, (await tip(page).boundingBox())!];
+  expect(link.x - whole.x).toBeLessThan(40);
+  expect(link.x + link.width).toBeLessThanOrEqual(close.x);
+  const seen = [await tip(page).getAttribute('data-tip')];
+  for (let more = 0; more < 12; more += 1) {
+    await next.click();
+    seen.push(await tip(page).getAttribute('data-tip'));
+    await expect(page.locator('#tip-stage .tip-prop').first()).toBeAttached();
+  }
+  expect(new Set(seen).size).toBe(13);
+  // Still one new puzzle, which comes at the end.
+  await page.locator('.tip-actions .primary').click();
+  await expect(tip(page)).toBeHidden();
+  await expect.poll(() => seed(page), { timeout: 30_000 }).not.toBe(before);
+});
+
+test('the boxes for the colors are with that tip alone', async ({ page }) => {
+  await page.addInitScript(() => Object.assign(window, { mowzerTip: 'nine' }));
+  await open(page, 1);
+  await page.locator('#new-puzzle-button').click();
+  await expect(tip(page)).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#tip-colors')).toBeHidden();
+});
+
+test('on a phone on its side the whole tip is in view', { tag: '@phone' }, async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  await page.addInitScript(() => Object.assign(window, { mowzerTip: 'music' }));
+  await open(page, 1);
+  await page.locator('#new-puzzle-button').click();
+  await expect(tip(page)).toBeVisible({ timeout: 30_000 });
+  const hidden = await page.locator('.tip-body').evaluate((body) => body.scrollHeight - body.clientHeight);
+  expect(hidden).toBeLessThanOrEqual(1);
+});

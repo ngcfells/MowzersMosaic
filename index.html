@@ -427,6 +427,14 @@
             <input id="mistake-check-toggle" type="checkbox" role="switch" />
           </label>
 
+          <label class="switch-row" for="tips-toggle">
+            <span class="switch-copy">
+              <span class="switch-title">Tips</span>
+              <span class="switch-help">Gives a tip occasionally before a new puzzle is loaded.</span>
+            </span>
+            <input id="tips-toggle" type="checkbox" role="switch" />
+          </label>
+
           <label class="switch-row" for="screen-on-toggle">
             <span class="switch-copy">
               <span class="switch-title">Keep screen on</span>
@@ -1200,7 +1208,7 @@
             <strong id="help-clue-feedback">Check marks and exclamation points</strong>.
           </p>
           <p>
-            <strong>Play</strong> has high scores, hints, mistake help, <strong>Keep screen on</strong>, the bookmark icon,
+            <strong>Play</strong> has high scores, hints, mistake help, <strong>Tips</strong>, <strong>Keep screen on</strong>, the bookmark icon,
             the win effect and the new puzzle animation. <strong>Extras</strong> turns sharing and saving
             finished mosaics on or off.
           </p>
@@ -1886,6 +1894,37 @@
       <div class="dialog-actions">
         <button id="confirm-cancel" class="button secondary" type="button">Keep playing</button>
         <button id="confirm-ok" class="button primary" type="button">New puzzle</button>
+      </div>
+    </dialog>
+
+    <!-- A tip before a new puzzle (src/ui/tips.ts). The X is on the left and Close at the bottom (owner, 2026-12-30). -->
+    <dialog id="tip-dialog" class="dialog dialog-small tip-dialog" aria-labelledby="tip-title" aria-describedby="tip-text">
+      <div class="dialog-head tip-head">
+        <button class="icon-button close-button" type="button" data-close="tip-dialog" aria-label="Close this tip">
+          <span class="icon-slot" data-icon="close"></span>
+        </button>
+        <h2 id="tip-title">Tip</h2>
+      </div>
+      <div class="dialog-body tip-body">
+        <div id="tip-stage" class="tip-stage" aria-hidden="true"></div>
+        <p id="tip-text" aria-live="polite"></p>
+        <!-- The same two boxes as in Settings, for the tip that asks (owner, 2026-12-30). -->
+        <div id="tip-colors" class="tip-colors" role="group" aria-labelledby="tip-text" hidden>
+          <label class="custom-choice color-lock" for="tip-lock-toggle">
+            <input id="tip-lock-toggle" type="checkbox" />
+            <span>Lock my color palette (do not adjust with themes)</span>
+          </label>
+          <label class="custom-choice color-lock" for="tip-follow-toggle">
+            <input id="tip-follow-toggle" type="checkbox" />
+            <span>Follow seasonal theme colors as well as my chosen palette</span>
+          </label>
+          <p class="tip-where">You can always change this in Settings, Color palette and themes.</p>
+        </div>
+      </div>
+      <div class="dialog-actions tip-actions">
+        <button id="tip-next" class="tip-next" type="button">Next tip&nbsp;<span aria-hidden="true">&gt;</span></button>
+        <button class="button primary" type="button" data-close="tip-dialog">Close</button>
+        <p class="tip-note">(turn tips on/off in settings)</p>
       </div>
     </dialog>
 

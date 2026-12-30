@@ -1,3 +1,4 @@
+import { TIP_AT_EVERY_PUZZLE } from '../src/ui/tips';
 import { EVERYDAY_TRACK_IDS, findMusicTrack } from '../src/audio/music';
 import { seasonOfMonth } from '../src/seasons';
 import { TRAINING_BOARDS } from '../src/ui/tutorial-seeds';
@@ -1228,6 +1229,13 @@ test('the back button returns to the last page of the tutorial from the tour, a 
   await page.locator('#start-puzzle-button').click();
   await page.locator('#confirm-ok').click();
   await expect(tutorial).toBeHidden();
+  // While a tip comes before every new puzzle, the browser closes it as any dialog, and the puzzle comes.
+  if (TIP_AT_EVERY_PUZZLE) {
+    await expect(page.locator('#tip-dialog')).toBeVisible({ timeout: 30_000 });
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#tip-dialog')).toBeHidden();
+    await expect(tutorial).toBeHidden();
+  }
   await expect(marked).toHaveCount(0, { timeout: 30_000 });
   await returns();
   // From there it is Previous again. When the player leaves the tutorial, the back button is the browser's own.
