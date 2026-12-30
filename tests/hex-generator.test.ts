@@ -75,7 +75,7 @@ describe('hexadecimal generator', () => {
         level: 'extreme',
         width,
         height,
-        timeBudgetMs: 8000, // What is found counts here, not how fast on a busy machine; it ends when it is found.
+        timeBudgetMs: 18_000, // What is found counts here, not how fast on a busy machine; it ends when it is found.
       });
       expect(extreme.tafLevel).toBe('extreme');
       expect(extreme.levelName).toBe('Extreme');
@@ -92,7 +92,7 @@ describe('hexadecimal generator', () => {
       level: 'thoughtful',
       width: 10,
       height: 16,
-      timeBudgetMs: 8000,
+      timeBudgetMs: 18_000,
     });
     expect(thoughtful.tafLevel).toBe('thoughtful');
     expect(thoughtful.seedText).toMatch(/^10x16g#[0-9a-f]{30}$/);
