@@ -1,5 +1,7 @@
 /** Rubber Ducky Day: the plug is pulled and the board goes round and down; a small duck is followed by larger and larger ones. */
-import { IN, OUT, SOFT, headSvg, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { catSitSvg } from '../../ui/pets';
+import { SITTING } from '../../ui/season-kit';
+import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 
 const DUCK = '<path d="M14 58 C2 52 2 40 8 36 C18 46 34 42 42 36 C30 28 32 6 52 4 C70 2 80 18 74 32 C92 40 92 70 70 78 C48 84 24 80 14 58 Z" fill="#ffd433" stroke="#a87408" stroke-width="2.6" stroke-linejoin="round"/><path d="M34 56 C40 48 58 48 62 56 C58 68 40 70 34 56 Z" fill="#ffc21a" stroke="#a87408" stroke-width="2"/><path d="M73 17 C84 12 94 16 96 20 C90 26 82 28 74 26 Z" fill="#f58a2c" stroke="#9a4a0c" stroke-width="2.2" stroke-linejoin="round"/><circle cx="62" cy="17" r="3.6" fill="#1b1410"/><circle cx="63.2" cy="15.8" r="1.2" fill="#fff"/>';
 const duck = svg('0 0 100 84', DUCK);
@@ -70,11 +72,12 @@ const day: DayScene = {
     }
     // And then the light goes, because of the next one. A cat steers it.
     const at = 4700;
+    // It sits on the far side of the duck's back, so its paws are out of sight.
+    const head = biggest * 0.36;
+    const rider = p.prop(catSitSvg(1, 'happy'), p.width / 2 - biggest * 0.24, head * SITTING, head, p.floor - biggest * 0.3);
     const giant = p.prop(svg('0 0 100 84', DUCK), p.width / 2, biggest, biggest * 0.84, p.floor + biggest * 0.02);
     track(giant, [[at, { x: -p.width / 2 - biggest * 0.6, r: -4 }, OUT], [at + 1400, { x: 0, r: 3 }, SOFT], [at + 2000, { r: -3 }, SOFT], [at + 2700, { r: 2 }, SOFT], [at + 3300, { r: 0 }]]);
-    const head = biggest * 0.17;
-    const rider = p.prop(headSvg(1), p.width / 2 - biggest * 0.24, head, head * 0.87, p.floor - biggest * 0.4);
-    track(rider, [[at, { x: -p.width / 2 - biggest * 0.6 }, OUT], [at + 1400, { x: 0 }], [at + 1600, { y: -head * 0.4 }, IN], [at + 1800, { y: 0 }]]);
+    track(rider, [[at, { x: -p.width / 2 - biggest * 0.6 }, OUT], [at + 1400, { x: 0 }], [at + 1600, { y: -head * 0.2 }, IN], [at + 1800, { y: 0 }]]);
     wave(p.floor, '#6fb8d8', 760);
     p.say('honk', at + 700);
     p.say('splash', at + 300);

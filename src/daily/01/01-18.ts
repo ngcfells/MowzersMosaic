@@ -1,5 +1,7 @@
 /** Thesaurus Day: the squares become words, then better words, then nothing to say; a cat looks for the right word for big. */
 import { IN, OUT, SOFT, range, track, type DayScene } from '../season-kit-daily';
+import { catCoat, catHold } from '../../ui/pets';
+import { SITTING, dressedCat } from '../../ui/season-kit';
 
 const PAIRS = [['nice', 'splendid'], ['cold', 'glacial'], ['happy', 'jubilant'], ['fast', 'fleet'], ['old', 'ancient'], ['funny', 'hilarious'], ['tired', 'exhausted'], ['said', 'declared'], ['walk', 'saunter'], ['look', 'behold'], ['eat', 'devour'], ['small', 'minuscule'], ['pretty', 'exquisite'], ['loud', 'thunderous'], ['odd', 'peculiar'], ['jump', 'vault']] as const;
 /** A word on a slip of paper, as wide as its box. */
@@ -65,7 +67,7 @@ const day: DayScene = {
         : [[from, { s: 0 }, 'cubic-bezier(0.2, 1.7, 0.4, 1)'], [from + 330, { s: 1 }], [from + 680, {}, IN], [from + 830, { s: 1.15, o: 0 }]]);
       p.say(last ? 'boom' : 'pop', from + 60);
     }
-    const cat = p.cat(1, p.width / 2, high, p.floor, GLASSES + BOOK, 'calm');
+    const cat = p.prop(dressedCat(1, GLASSES + catHold(catCoat(1), BOOK, [[-1, [5, 53]], [1, [45, 53]]]), 'calm', 'up', { front: 'none' }), p.width / 2, high * SITTING, high);
     track(cat, [[100, { y: high * 1.1 }, OUT], [550, { y: 0 }], ...words.flatMap((_, index) => [[at(index) - 120, { sy: 1, r: 0 }, SOFT] as const, [at(index) + 60, { sy: 1.05, r: index % 2 ? 4 : -4 }, SOFT] as const, [at(index) + 380, { sy: 1, r: 0 }] as const]), [at(5) + 500, {}, OUT], [at(5) + 700, { sy: 0.7 }], [at(5) + 1500, { sy: 1 }]]);
     p.say('tok', 700);
     p.voice('meow', at(5) + 900);

@@ -70,7 +70,7 @@ const day: DayScene = {
     frame.style.zIndex = '2';
     const nurse = document.createElement('div');
     nurse.style.cssText = 'position:absolute;left:14%;right:14%;top:12%;aspect-ratio:1';
-    nurse.innerHTML = `<svg viewBox="0 0 60 60" overflow="visible" style="display:block;width:100%;height:100%" aria-hidden="true"><path d="M8 100 C8 62 18 54 30 54 C42 54 52 62 52 100 Z" fill="#fff" ${S}/>${catFace(30, 32, 18, catCoat(2), 'happy')}<path d="M18 52 C18 72 42 72 42 52 M30 67 V76" fill="none" stroke="#5c6c7c" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="79" r="4" fill="#c4d4dc" ${S}/><circle cx="30" cy="10" r="7" fill="#dcecf4" ${S}/></svg>`;
+    nurse.innerHTML = `<svg viewBox="0 0 60 60" overflow="visible" style="display:block;width:100%;height:100%" aria-hidden="true"><path d="M19 42 H41 L44 56 H16 Z" fill="${catCoat(2).fur}"/><path d="M5 118 C4 66 12 50 21 47 L30 56 L39 47 C48 50 56 66 55 118 Z" fill="#fff" ${S}/>${catFace(30, 32, 18, catCoat(2), 'happy')}<path d="M18 50 C18 72 42 72 42 50 M30 67 V76" fill="none" stroke="#5c6c7c" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="79" r="4" fill="#c4d4dc" ${S}/><circle cx="30" cy="10" r="7" fill="#dcecf4" ${S}/></svg>`;
     frame.append(nurse);
     const leaf = p.prop(svg('0 0 100 160', `<path d="M3 3 H97 V157 H3 Z" fill="#64b4ac" ${S}/><path d="M50 28 V72 M28 50 H72" stroke="#fff" stroke-width="15" stroke-linecap="round"/><circle cx="86" cy="88" r="5" fill="#fcdc7c" ${S}/>`).replace('<svg ', '<svg preserveAspectRatio="none" '), mid, dw, dh, back);
     leaf.style.zIndex = '3';

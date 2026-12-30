@@ -85,13 +85,13 @@ const day: DayScene = {
     const light = p.prop('', 0, h * 1.050, h * 1.050, foot + h * 0.3);
     light.style.background = 'radial-gradient(closest-side, #ffe2a066, #ffd07a2a 50%, transparent)';
     const nurse = p.prop(sideSvg(4).replace(/<\/svg>$/, '<path d="M20 26 C30 16 56 18 66 24 L62 44 C48 48 28 46 18 42 Z" fill="#3a4c84" stroke="#141c3c" stroke-width="2" stroke-linejoin="round"/><path d="M22 41 C34 45 50 46 62 42" fill="none" stroke="#c8303c" stroke-width="2.600"/><path d="M66 6 C70 -2 86 -2 90 6 L88 11 H68 Z" fill="#fff" stroke="#6a7490" stroke-width="1.700" stroke-linejoin="round"/><path d="M79 1 V8 M75.500 4.500 H82.500" stroke="#e0304c" stroke-width="2.200"/></svg>'), 0, size, size * 0.6, foot);
-    const lamp = p.prop(svg('0 0 40 60', '<path d="M20 0 C10 0 8 10 12 14 H28 C32 10 30 0 20 0" fill="none" stroke="#c89a3c" stroke-width="2.800"/><path d="M10 14 H30 L34 44 H6 Z" fill="#ffe9a8" stroke="#8a6420" stroke-width="2.400" stroke-linejoin="round"/><path d="M20 22 C26 30 26 36 20 39 C14 36 14 30 20 22 Z" fill="#ff9a3c"/><path d="M4 44 H36 V50 H4 Z" fill="#c89a3c" stroke="#8a6420" stroke-width="2"/>'), 0, size * 0.2, size * 0.3, foot - size * 0.020);
+    const lamp = p.prop(svg('0 0 40 60', '<path d="M20 0 C10 0 8 10 12 14 H28 C32 10 30 0 20 0" fill="none" stroke="#c89a3c" stroke-width="2.800"/><path d="M10 14 H30 L34 44 H6 Z" fill="#ffe9a8" stroke="#8a6420" stroke-width="2.400" stroke-linejoin="round"/><path d="M20 22 C26 30 26 36 20 39 C14 36 14 30 20 22 Z" fill="#ff9a3c"/><path d="M4 44 H36 V50 H4 Z" fill="#c89a3c" stroke="#8a6420" stroke-width="2"/>'), 0, size * 0.2, size * 0.3, foot - size * 0.010);
     lamp.style.transformOrigin = '50% 0';
     const steps = phone ? 26 : 36;
     const walk = (dx: number, hop: number, swing = 0): Key[] => [[start, { x: from + dx, y: 0 }], ...range(steps, (one): Key => [start + ((one + 1) / steps) * (end - start), { x: from + dx + ((to - from) * (one + 1)) / steps, y: one % 2 ? 0 : -hop, r: swing * (one % 2 ? 1 : -1) }])];
     // It is the lamp that passes the beds: she comes a little behind.
     track(light, walk(0, 0));
-    track(lamp, walk(0, h * 0.006, 7));
+    track(lamp, walk(-size * 0.200, h * 0.006, 7));
     track(nurse, walk(-size * 0.480, h * 0.006));
     p.say('snow', ...range(9, (one) => 1100 + one * 760));
     p.say('squeak', 1500);

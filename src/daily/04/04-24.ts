@@ -1,6 +1,6 @@
 /** Pigs-in-a-Blanket Day: a blanket is pulled up over each tile, it is rolled in tight, and the tray is taken off; piglets are read a story and tucked in, and one has to go back for its bear. */
 import { IN, OUT, SOFT, cover, range, reach, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catSitSvg } from '../../ui/pets';
+import { catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 /** A piglet's face, 60 x 50. */
 const PIG = (awake: boolean) =>
@@ -91,7 +91,7 @@ const day: DayScene = {
     const size = Math.min(h * 0.36, w * 0.28);
     const catX = Math.max(size * 0.42, bedX - bed / 2 - size * (phone ? 0.05 : 0.5));
     const BOOK = '<g transform="translate(29 45) rotate(6)"><path d="M-15 -10 L0 -7 L15 -10 V8 L0 11 L-15 8 Z" fill="#c0486c" stroke="#4a1428" stroke-width="1.600" stroke-linejoin="round"/><path d="M-13 -11 L0 -8 L13 -11 V6 L0 9 L-13 6 Z" fill="#fffbe8" stroke="#4a4034" stroke-width="1"/><path d="M0 -8 V9 M-10 -6 L-3 -4.500 M-10 -2 L-3 -0.500 M3 -4.500 L10 -6 M3 -0.500 L10 -2" stroke="#4a4034" stroke-width="1"/></g>';
-    const reader = p.prop(catSitSvg(3, 'calm').replace(/<\/svg>$/, `${BOOK}</svg>`), catX, size * 0.78, size, p.floor - h * 0.02);
+    const reader = p.prop(catSitSvg(3, 'calm', 'up', { front: 'none' }).replace(/<\/svg>$/, `${catHold(catCoat(3), BOOK, [[-1, [14.5, 46.5]], [1, [43.5, 49]]])}</svg>`), catX, size * 0.78, size, p.floor - h * 0.02);
     track(reader, [...range(6, (one): Key => [800 + one * 550, { r: one % 2 ? 3 : -2 }, SOFT]), [4500, { r: 0 }], [7900, {}, SOFT], [8300, { r: 6 }, SOFT], [9100, { r: 0 }]]);
     for (const index of range(4, (one) => one)) {
       const bubble = p.prop([svg('0 0 40 40', '<path d="M20 3 l5 11 12 1 -9 8 3 12 -11 -6 -11 6 3 -12 -9 -8 12 -1 Z" fill="#ffe08a"/>'), svg('0 0 40 40', '<path d="M4 36 V18 L20 4 L36 18 V36 Z" fill="#e88a5c"/><path d="M16 36 V24 H24 V36 Z" fill="#5c2a10"/>'), svg('0 0 40 40', '<path d="M4 30 C10 10 18 10 20 20 C24 8 34 10 38 6 C36 24 30 34 16 34 Z" fill="#8ac07a"/>'), svg('0 0 40 40', '<path d="M20 36 C2 24 4 8 14 8 C18 8 20 12 20 14 C20 12 22 8 26 8 C36 8 38 24 20 36 Z" fill="#f08aa0"/>')][index]!, catX + size * 0.42, h * 0.07, h * 0.07, p.floor - size * 0.8);

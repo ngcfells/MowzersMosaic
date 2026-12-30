@@ -1,6 +1,6 @@
 /** Eiffel Tower Day: rivets pop and the tiles are hoisted as girders; the tower goes up beam by beam from four feet, and its lights begin at the top. */
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catSitSvg } from '../../ui/pets';
+import { catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 const IRON = '#a8744a';
 const DARK = '#4a2c18';
@@ -109,8 +109,8 @@ const day: DayScene = {
     // The one who has planned it all, and the one who has brought the bread.
     const size = Math.min(h * 0.25, w * 0.25);
     const gap = Math.min(w * 0.38, tall * 0.42);
-    const chief = p.prop(catSitSvg(1, 'happy').replace(/<\/svg>$/, '<path d="M13 9 V-10 H37 V9 Z" fill="#2c2a30" stroke="#0e0d12" stroke-width="1.6"/><path d="M6 9 H44" stroke="#0e0d12" stroke-width="4" stroke-linecap="round"/><path d="M12 42 H38 V60 H12 Z" fill="#e6f0fa" stroke="#3f78c8" stroke-width="1.6"/><path d="M25 45 C24 52 21 56 17 58 M25 45 C26 52 29 56 33 58 M21 54 H29" fill="none" stroke="#3f78c8" stroke-width="1.8" stroke-linecap="round"/></svg>'), mid - gap, size * 0.78, size, p.floor - h * 0.015);
-    const baker = p.prop(catSitSvg(0, 'happy').replace(/<\/svg>$/, '<path d="M9 9 C5 0 22 -7 36 -2 C46 0 45 8 39 10 C30 6 18 5 9 9 Z" fill="#c23a4a" stroke="#5c1420" stroke-width="1.6"/><path d="M27 -4 V-8" stroke="#5c1420" stroke-width="2.4" stroke-linecap="round"/><path d="M34 60 L47 20 C49 15 55 17 53 22 L41 62 Z" fill="#e0a458" stroke="#7a4a14" stroke-width="1.8" stroke-linejoin="round"/><path d="M40 50 l4 2 M43 41 l4 2 M46 32 l4 2" stroke="#7a4a14" stroke-width="1.6"/></svg>'), mid + gap, size * 0.78, size, p.floor - h * 0.015);
+    const chief = p.prop(catSitSvg(1, 'happy', 'up', { front: 'none' }).replace(/<\/svg>$/, `<path d="M13 9 V-10 H37 V9 Z" fill="#2c2a30" stroke="#0e0d12" stroke-width="1.6"/><path d="M6 9 H44" stroke="#0e0d12" stroke-width="4" stroke-linecap="round"/>${catHold(catCoat(1), '<path d="M12 42 H38 V60 H12 Z" fill="#e6f0fa" stroke="#3f78c8" stroke-width="1.6"/><path d="M25 45 C24 52 21 56 17 58 M25 45 C26 52 29 56 33 58 M21 54 H29" fill="none" stroke="#3f78c8" stroke-width="1.8" stroke-linecap="round"/>', [[-1, [12, 50]], [1, [38, 50]]])}</svg>`), mid - gap, size * 0.78, size, p.floor - h * 0.015);
+    const baker = p.prop(catSitSvg(0, 'happy', 'up', { front: 'left' }).replace(/<\/svg>$/, `<path d="M9 9 C5 0 22 -7 36 -2 C46 0 45 8 39 10 C30 6 18 5 9 9 Z" fill="#c23a4a" stroke="#5c1420" stroke-width="1.6"/><path d="M27 -4 V-8" stroke="#5c1420" stroke-width="2.4" stroke-linecap="round"/>${catHold(catCoat(0), '<path d="M34 60 L47 20 C49 15 55 17 53 22 L41 62 Z" fill="#e0a458" stroke="#7a4a14" stroke-width="1.8" stroke-linejoin="round"/><path d="M40 50 l4 2 M43 41 l4 2 M46 32 l4 2" stroke="#7a4a14" stroke-width="1.6"/>', [[1, [42.500, 45]]])}</svg>`), mid + gap, size * 0.78, size, p.floor - h * 0.015);
     track(chief, [[500, { r: 0 }, SOFT], ...range(8, (one): Key => [900 + one * 580, { r: one % 2 ? 6 : -4 }, SOFT]), [5700, { r: 0 }, SOFT], [lit - 100, { r: 9 }, SOFT], [8200, { r: 0 }, OUT], ...range(6, (one): Key => [8350 + one * 210, { y: one % 2 ? 0 : -h * 0.03 }, SOFT])]);
     track(baker, [[1200, { x: w * 0.5 }], ...range(6, (one): Key => [1350 + one * 150, { x: w * 0.5 * (1 - (one + 1) / 6), y: one % 2 ? 0 : -h * 0.018 }]), [lit - 100, { r: 0 }, SOFT], [lit + 200, { r: -9 }, SOFT], [8200, { r: 0 }, OUT], ...range(6, (one): Key => [8300 + one * 210, { y: one % 2 ? 0 : -h * 0.03 }, SOFT])]);
     p.say('servo', 900, 2700, 4500);

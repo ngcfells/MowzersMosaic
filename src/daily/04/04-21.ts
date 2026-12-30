@@ -78,7 +78,7 @@ const day: DayScene = {
       <path d="M${wheel[0].x} ${wheel[0].y - 7} H${wheel[1].x}" stroke="#c0304c" stroke-width="1.300"/>
       <path d="M${spoonX + 2} ${spoonY + 2} l-7 ${H - spoonY - 2} h14 Z" fill="#8a9aac" stroke="#3a4454" stroke-width="1.500" stroke-linejoin="round"/>
       <g class="weight"><path d="M${wheel[0].x - 7} ${wheel[0].y} V${64 + U * 0.5}" stroke="#c0304c" stroke-width="1.300"/><path d="M${wheel[0].x - 13} ${64 + U * 0.5} h12 l3 11 h-18 Z" fill="#5c6470" stroke="#23282f" stroke-width="1.500" stroke-linejoin="round"/></g>
-      <g class="cord"><path d="M${jugX + 16} ${wheel[1].y} V${jugY - 2}" stroke="#c0304c" stroke-width="1.300"/></g>
+      <g class="cord" style="transform-origin:${jugX + 16}px ${wheel[1].y}px"><path d="M${jugX + 16} ${wheel[1].y} v100" stroke="#c0304c" stroke-width="1.300"/></g>
       <path d="M${jugX - 9} ${jugY + 23} h30 v4 h-30 Z M${jugX + 14} ${jugY + 27} V${H}" fill="#c89064" stroke="#5c3820" stroke-width="1.600"/>
       <path class="milk" d="M${jugX - 13} ${jugY + 1} C${jugX - 17} ${jugY + 8} ${jugX - 17} ${H - 30} ${jugX - 17} ${H - 9}" fill="none" stroke="#fffdf6" stroke-width="3.400" stroke-linecap="round" pathLength="100" stroke-dasharray="100 200" stroke-dashoffset="100"/>
       <g class="jug" style="transform-origin:${jugX - 6}px ${jugY + 21}px"><path d="M${jugX + 14} ${jugY + 5} c9 0 9 12 -1 12" fill="none" stroke="#3a5a8a" stroke-width="2.400"/><path d="M${jugX - 9} ${jugY} L${jugX + 14} ${jugY} C${jugX + 12} ${jugY + 8} ${jugX + 18} ${jugY + 14} ${jugX + 14} ${jugY + 23} H${jugX - 5} C${jugX - 9} ${jugY + 14} ${jugX - 3} ${jugY + 8} ${jugX - 5} ${jugY + 4} Z" fill="#fff" stroke="#3a5a8a" stroke-width="1.800" stroke-linejoin="round"/><path d="M${jugX - 5} ${jugY + 14} h20" stroke="#5c8ac8" stroke-width="2.400"/></g>
@@ -110,7 +110,13 @@ const day: DayScene = {
     const pull = 26;
     play('weight', falls, tipped - falls, [{ transform: 'translateY(0)' }, { transform: 'translateY(-3px)', offset: 0.12, easing: 'ease-in' }, { transform: `translateY(${pull}px)` }]);
     play('wheel', falls + 100, tipped - falls - 100, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(-250deg)' }], 'ease-in');
-    play('cord', falls + 100, tipped - falls - 100, [{ transform: 'translateY(0)' }, { transform: `translateY(${-pull * 0.7}px)` }], 'ease-in');
+    // From the wheel to the handle, wherever that is while the jug turns about its foot.
+    play('cord', falls + 100, tipped - falls - 100, range(14, (one): Keyframe => {
+      const turn = ((-52 * one) / 13) * (Math.PI / 180);
+      const [hx, hy] = [jugX - 6 + 25 * Math.cos(turn) + 15 * Math.sin(turn), jugY + 21 + 25 * Math.sin(turn) - 15 * Math.cos(turn)];
+      const [dx, dy] = [hx - jugX - 16, hy - wheel[1].y];
+      return { transform: `rotate(${((-Math.atan2(dx, dy) * 180) / Math.PI).toFixed(2)}deg) scaleY(${(Math.hypot(dx, dy) / 100).toFixed(4)})` };
+    }), 'ease-in');
     play('jug', falls + 100, tipped - falls - 100, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(-52deg)' }], 'ease-in');
     const poured = tipped + 1150;
     play('milk', tipped - 120, 320, [{ strokeDashoffset: '100' }, { strokeDashoffset: '0' }]);

@@ -1,6 +1,6 @@
 /** Bathtub Party Day: the tub fills, someone else gets in, and with each guest more goes over the side; a bathtub sails out of the window with cats rowing with brushes, and it is a quiet sea. */
 import { IN, OUT, SOFT, cover, headSvg, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catHold, catSitSvg, dogCoat, dogFace } from '../../ui/pets';
+import { catArm, catCoat, catGrip, catHold, catSitSvg, dogCoat, dogFace, sitShoulder, type Spot } from '../../ui/pets';
 
 const L = '#2c3450';
 const S = `stroke="${L}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
@@ -91,11 +91,18 @@ const day: DayScene = {
     const CAP = `<path d="M10 15 C8 2 42 2 40 15 C32 19 18 19 10 15 Z" fill="#f48cac" stroke="${L}" stroke-width="1.700" stroke-linejoin="round"/><circle cx="18" cy="9" r="1.700" fill="#fff"/><circle cx="26" cy="7" r="1.700" fill="#fff"/><circle cx="33" cy="11" r="1.700" fill="#fff"/>`;
     const stroke = 1150;
     for (const [one, [paint, x]] of ([[1, 0.260], [0, 0.640]] as const).entries()) {
-      const rower = add(catSitSvg(paint, 'happy', 'up', { front: 'none' }).replace(/<\/svg>$/, `${one ? '' : CAP}${catHold(catCoat(paint), '', [[-1, [22, 40]], [1, [42, 38]]] as never)}</svg>`), x, cs * 0.780, cs, 0.520, 2);
-      const brush = add(`<svg viewBox="0 0 60 200" aria-hidden="true"><path d="M30 6 V150" stroke="${L}" stroke-width="12" stroke-linecap="round"/><path d="M30 6 V150" stroke="#e8b474" stroke-width="6" stroke-linecap="round"/><path d="M14 146 C14 138 46 138 46 146 V178 H14 Z" fill="#d49458" ${S}/><path d="M12 178 H48 L52 198 H8 Z" fill="#fff" ${S}/><path d="M20 180 V196 M30 180 V196 M40 180 V196" stroke="#8c94a4" stroke-width="2.400"/></svg>`, x + 0.110, tw * 0.150, tw * 0.500, 1.060, 6);
-      brush.style.transformOrigin = '50% 16%';
-      track(rower, [[lands, { r: 0 }], ...range(12, (beat): Key => [rows + beat * (stroke / 2), { r: beat % 2 ? 9 : -9 }, SOFT])]);
-      track(brush, [[lands, { r: 0 }], ...range(12, (beat): Key => [rows + beat * (stroke / 2), { r: beat % 2 ? 34 : -30, y: beat % 2 ? -th * 0.040 : th * 0.030 }, SOFT])]);
+      const rower = add(catSitSvg(paint, 'happy', 'up', { front: 'none' }).replace(/<\/svg>$/, `${one ? '' : CAP}${catHold(catCoat(paint), '', [[-1, [22, 40]]])}</svg>`), x, cs * 0.780, cs, 0.520, 2);
+      // The arm comes over the rim, and all that is outside rocks with who sits inside.
+      const outside = add('', x, cs * 0.780, cs, 0.520, 6);
+      const paw: Spot = [40, 46];
+      const layer = (html: string) => { const el = document.createElement('div'); el.style.cssText = 'position:absolute;inset:0'; el.innerHTML = html.replace('<svg ', '<svg style="display:block;width:100%;height:100%" overflow="visible" '); outside.append(el); return el; };
+      layer(svg('0 0 50 64', catArm(catCoat(paint), sitShoulder(1), paw)));
+      const long = cs * 1.040;
+      const brush = layer(`<svg viewBox="0 0 60 200" aria-hidden="true"><path d="M30 6 V150" stroke="${L}" stroke-width="12" stroke-linecap="round"/><path d="M30 6 V150" stroke="#e8b474" stroke-width="6" stroke-linecap="round"/><path d="M14 146 C14 138 46 138 46 146 V178 H14 Z" fill="#d49458" ${S}/><path d="M12 178 H48 L52 198 H8 Z" fill="#fff" ${S}/><path d="M20 180 V196 M30 180 V196 M40 180 V196" stroke="#8c94a4" stroke-width="2.400"/></svg>`);
+      brush.style.cssText = `position:absolute;left:${(paw[0] / 64) * cs - long * 0.150}px;top:${(paw[1] / 64) * cs - long * 0.160}px;width:${long * 0.300}px;height:${long}px;transform-origin:50% 16%`;
+      layer(svg('0 0 50 64', catGrip(catCoat(paint), sitShoulder(1), paw)));
+      for (const el of [rower, outside]) track(el, [[lands, { r: 0 }], ...range(12, (beat): Key => [rows + beat * (stroke / 2), { r: beat % 2 ? 9 : -9 }, SOFT])]);
+      track(brush, [[lands, { r: 0 }], ...range(12, (beat): Key => [rows + beat * (stroke / 2), { r: beat % 2 ? 25 : -21 }, SOFT])]);
     }
     for (const [x, size] of [[0.440, 0.110], [0.500, 0.160], [0.800, 0.130], [0.860, 0.090], [0.130, 0.110]] as const) add(`<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26" fill="#fff" stroke="#8cb8dc" stroke-width="3"/><path d="M14 26 C15 18 21 13 28 12" fill="none" stroke="#c4e0f4" stroke-width="5" stroke-linecap="round"/></svg>`, x, tw * size, tw * size, 0.120, 3);
     const from = { x: wx - goal.x, y: wy - goal.y };

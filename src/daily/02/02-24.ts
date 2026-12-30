@@ -1,6 +1,7 @@
 /** Tortilla Chip Day: the tiles snap into triangles and hop into the bowl that comes by; a tower of nachos stands until somebody takes the lowest chip. */
-import { IN, OUT, SOFT, cover, headSvg, range, reach, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat } from '../../ui/pets';
+import { IN, OUT, SOFT, cover, range, reach, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { catCoat, catSitSvg } from '../../ui/pets';
+import { SITTING } from '../../ui/season-kit';
 
 const CHIP = (turn = 0): string => svg('0 0 60 52', `<g transform="rotate(${turn} 30 30)"><path d="M29 3 C31 1 33 2 34 4 L57 45 C59 48 57 50 54 50 H7 C3 50 2 48 4 45 Z" fill="#f3c44e" stroke="#a5701c" stroke-width="2.6" stroke-linejoin="round"/><path d="M28 18 h1 M36 30 h1 M22 36 h1 M44 42 h1 M30 43 h1" stroke="#c98a2c" stroke-width="3" stroke-linecap="round"/></g>`);
 
@@ -75,11 +76,13 @@ const day: DayScene = {
     // They have all stood and waited so nicely.
     const size = Math.min(h * 0.23, w * 0.22);
     const lookers = [[-1, 0, 1], [1, 3, 0], [-1, 5, 2], [1, 1, 3]] as const;
+    // Seen down to the chest: the table's edge is in front of the rest.
+    const high = size * 1.9;
     for (const [index, [side, paint]] of lookers.entries()) {
-      const far = Math.min(w / 2 - size * 0.5, chip * 3.3 + size * (0.5 + Math.floor(index / 2)));
+      const far = Math.min(w / 2 - size * 0.62, chip * 3.3 + size * (0.5 + Math.floor(index / 2)));
       if (index > 1 && w < h * 1.2) break;
-      const head = p.prop(headSvg(paint, 'calm'), mid + side * far, size, size * 0.87, foot + h * 0.06);
-      const happy = p.prop(headSvg(paint, 'happy'), mid + side * far, size, size * 0.87, foot + h * 0.06);
+      const head = p.prop(catSitSvg(paint, 'calm'), mid + side * far, high * SITTING, high, p.floor + high * 0.42);
+      const happy = p.prop(catSitSvg(paint, 'happy'), mid + side * far, high * SITTING, high, p.floor + high * 0.42);
       const hit = fall + 750 + index * 60;
       track(head, [[300 + index * 80, { y: size * 1.5 }, OUT], [700 + index * 80, { y: 0 }], [2000, {}, SOFT], [2300, { r: side * -9, y: -size * 0.05 }], [fall + 200, {}, OUT], [fall + 350, { sy: 1.08 }], [hit, { sy: 0.8, y: size * 0.25 }], [hit + 1, { o: 0 }]]);
       track(happy, [[hit, { o: 0, sy: 0.8, y: size * 0.25 }], [hit + 1, { o: 1 }, OUT], [hit + 260, { sy: 1, y: 0 }], ...range(12, (beat): Key => [hit + 420 + beat * 130, { sy: beat % 2 ? 0.93 : 1.02 }, SOFT])]);

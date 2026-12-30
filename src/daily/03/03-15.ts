@@ -1,6 +1,7 @@
 /** Ides of March: a laurel wreath rolls over a mosaic floor that crumbles behind it; a soothsayer cat warns everyone, and everyone goes another way round the banana peel but it. */
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catSitSvg } from '../../ui/pets';
+import { catCoat, catHold, catSitSvg } from '../../ui/pets';
+import { dressedCat } from '../../ui/season-kit';
 
 const leafRing = (count: number) => range(count, (index) => `<path d="M50 1 C58 5 58 15 50 21 C43 15 43 6 50 1 Z" transform="rotate(${((index * 360) / count).toFixed(1)} 50 50) rotate(28 50 11)" fill="${index % 2 ? '#5c9a3c' : '#7cb84a'}" stroke="#2c5a1c" stroke-width="1.6"/>`).join('');
 const WREATH = svg('0 0 100 100', `<circle cx="50" cy="50" r="38" fill="none" stroke="#4a7a2c" stroke-width="4"/>${leafRing(18)}<path d="M42 86 L30 99 M50 88 L50 102 M58 86 L70 99" stroke="#c23a3a" stroke-width="5" stroke-linecap="round"/>`);
@@ -90,7 +91,9 @@ const day: DayScene = {
     const bearers = range(2, (index) => {
       const one = document.createElement('div');
       one.style.cssText = `position:absolute;left:${index ? 82 : -10}%;bottom:0;width:29%;height:54%`;
-      one.innerHTML = catSitSvg(index ? 1 : 3, 'calm');
+      // A paw up on the pole.
+      const paint = index ? 1 : 3;
+      one.innerHTML = dressedCat(paint, catHold(catCoat(paint), '', [[index ? -1 : 1, [index ? 5 : 45, 18]]]), 'calm', 'up', { front: index ? 'right' : 'left' });
       carried.append(one);
       return one;
     });

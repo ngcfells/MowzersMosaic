@@ -1,5 +1,7 @@
 /** Make Cut-Out Snowflakes Day: the board is folded twice and snipped; a paper flake unfolds until it is the window. */
-import { IN, SOFT, headSvg, range, svg, track, type DayScene } from '../season-kit-daily';
+import { catSitSvg } from '../../ui/pets';
+import { SITTING } from '../../ui/season-kit';
+import { IN, SOFT, range, svg, track, type DayScene } from '../season-kit-daily';
 
 const SCISSORS = svg('0 0 120 70', '<g class="blade-a" style="transform-origin:62px 35px"><path d="M62 35 L118 20 L64 41 Z" fill="#dfe5ea" stroke="#4a545c" stroke-width="2" stroke-linejoin="round"/><path d="M62 35 L40 48" stroke="#c8372d" stroke-width="7" stroke-linecap="round"/><circle cx="24" cy="54" r="13" fill="none" stroke="#c8372d" stroke-width="7"/></g><g class="blade-b" style="transform-origin:62px 35px"><path d="M62 35 L118 50 L64 29 Z" fill="#f3f6f8" stroke="#4a545c" stroke-width="2" stroke-linejoin="round"/><path d="M62 35 L40 22" stroke="#d9483d" stroke-width="7" stroke-linecap="round"/><circle cx="24" cy="16" r="13" fill="none" stroke="#d9483d" stroke-width="7"/></g><circle cx="62" cy="35" r="3" fill="#4a545c"/>');
 
@@ -50,8 +52,8 @@ const day: DayScene = {
     const frame = p.prop(svg('0 0 100 100', '<path d="M-6 -6 H106 V106 H-6 Z M0 0 V100 H100 V0 Z" fill="#7a4b28" stroke="#4b2c15" fill-rule="evenodd"/><path d="M50 0 V100 M0 50 H100" stroke="#7a4b28" stroke-width="2.4" opacity="0.55"/>'), p.width / 2, size * 0.96, size * 0.96, middle + size * 0.48);
     track(frame, [[4000, { s: 1.5, o: 0 }, SOFT], [4700, { s: 1, o: 1 }]]);
     for (const side of [-1, 1]) {
-      const cat = p.prop(headSvg(side + 3), p.width / 2 + side * size * 0.27, size * 0.32, size * 0.28);
-      track(cat, [[4700 + side * 150, { y: size * 0.3 }, 'ease-out'], [5300 + side * 150, { y: 0, r: side * -6 }]]);
+      const cat = p.prop(catSitSvg(side + 3, 'happy'), p.width / 2 + side * size * 0.27, size * 0.6 * SITTING, size * 0.6, p.floor + size * 0.25);
+      track(cat, [[4700 + side * 150, { y: size * 0.4 }, 'ease-out'], [5300 + side * 150, { y: 0, r: side * -6 }]]);
     }
     p.say('swish', 1500, 2300, 3100, 3900);
     p.say('thud', 4650);

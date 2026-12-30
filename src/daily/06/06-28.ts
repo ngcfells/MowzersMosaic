@@ -1,4 +1,6 @@
 /** Christopher Street Day: a single tile changes color and stays, the next one dares to, and they go out dancing; windows along a dark street light up one after another, and from each somebody hangs a color. */
+import { catSitSvg } from '../../ui/pets';
+import { SITTING } from '../../ui/season-kit';
 import { OUT, SOFT, cover, headSvg, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 
 const COLORS = ['#e84c4c', '#ff9c3c', '#ffdc4c', '#4cb86c', '#4c8ce0', '#9c5cc8'];
@@ -88,7 +90,7 @@ const day: DayScene = {
     const tall = h * 0.110;
     const count = phone ? 7 : 16;
     for (const one of range(count, (each) => each)) {
-      const who = p.prop(headSvg((one * 3 + 2) % 7), ((one + 0.500) / count) * w, tall * 1.150, tall, p.floor + tall * 0.120);
+      const who = p.prop(catSitSvg((one * 3 + 2) % 7, 'happy'), ((one + 0.500) / count) * w, tall * 1.750 * SITTING, tall * 1.750, p.floor + tall * 0.740);
       who.style.zIndex = '4';
       const at = 5000 + ((one * 5) % count) * (1400 / count);
       track(who, [[at, { y: tall * 1.300 }, OUT], [at + 300, { y: 0 }, SOFT], ...range(10, (step): Key => [at + 520 + step * 260, { y: step % 2 ? 0 : -h * 0.028, r: step % 2 ? 7 : -7 }, SOFT])]);

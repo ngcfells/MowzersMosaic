@@ -1,6 +1,7 @@
 /** Setsubun: a sprig of holly sweeps the frost off every doorstep; a lantern goes through a dark house to the door where spring waits. */
 import { OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catSitSvg } from '../../ui/pets';
+import { catCoat, catHold } from '../../ui/pets';
+import { SITTING, dressedCat } from '../../ui/season-kit';
 
 const LEAF = 'M0 0 C6 -8 4 -14 10 -18 C12 -26 20 -24 22 -34 C28 -24 34 -26 34 -16 C40 -12 36 -4 42 2 C30 4 14 8 0 0 Z';
 const HOLLY = svg('0 0 100 160', `<path d="M50 160 V60" stroke="#6b4522" stroke-width="7" stroke-linecap="round"/><g fill="#3f8a4c" stroke="#1d4a28" stroke-width="2.4" stroke-linejoin="round"><path d="${LEAF}" transform="translate(50 92) rotate(-20) scale(1.2)"/><path d="${LEAF}" transform="translate(50 84) scale(-1.2 1.2) rotate(-20)"/><path d="${LEAF}" transform="translate(50 60) rotate(-34) scale(1.3)"/><path d="${LEAF}" transform="translate(50 60) scale(-1.3 1.3) rotate(-34)"/></g><g fill="#d9263a" stroke="#6b0f1c" stroke-width="2"><circle cx="44" cy="66" r="7"/><circle cx="57" cy="64" r="7"/><circle cx="51" cy="75" r="7"/></g>`);
@@ -73,10 +74,11 @@ const day: DayScene = {
       p.say('shutter', open(index));
     });
     const high = Math.min(p.room * 0.36, p.width * 0.32);
-    const glow = p.prop('', w / 2 + high * 0.5, high * 4, high * 4, p.floor + high * 1.4);
+    const glow = p.prop('', w / 2 + high * 0.42, high * 4, high * 4, p.floor + high * 1.4);
     glow.style.cssText += ';border-radius:50%;background:radial-gradient(circle, #ffcf6b70, transparent 60%)';
-    const cat = p.prop(catSitSvg(4, 'calm'), w / 2, high * (50 / 64), high);
-    const lamp = p.prop(svg('0 0 40 80', '<path d="M20 0 V22" stroke="#4a3320" stroke-width="3"/><path d="M9 22 H31 M9 62 H31" stroke="#2b1a10" stroke-width="5" stroke-linecap="round"/><path d="M10 24 C-2 34 -2 50 10 60 H30 C42 50 42 34 30 24 Z" fill="#ffd98a" stroke="#c9742c" stroke-width="2.4"/><path d="M4 34 H36 M2 42 H38 M4 50 H36" stroke="#e0a04a" stroke-width="1.8"/>'), w / 2 + high * 0.5, high * 0.3, high * 0.6, p.floor - high * 0.2);
+    const lamp = p.prop(svg('0 0 40 80', '<path d="M20 0 V22" stroke="#4a3320" stroke-width="3"/><path d="M9 22 H31 M9 62 H31" stroke="#2b1a10" stroke-width="5" stroke-linecap="round"/><path d="M10 24 C-2 34 -2 50 10 60 H30 C42 50 42 34 30 24 Z" fill="#ffd98a" stroke="#c9742c" stroke-width="2.4"/><path d="M4 34 H36 M2 42 H38 M4 50 H36" stroke="#e0a04a" stroke-width="1.8"/>'), w / 2 + high * 0.42, high * 0.3, high * 0.6, p.floor - high * 0.14);
+    // Its paw is round the top of the stick.
+    const cat = p.prop(dressedCat(4, catHold(catCoat(4), '', [[1, [52, 20]]]), 'calm', 'up', { front: 'left' }), w / 2, high * SITTING, high);
     lamp.style.transformOrigin = '50% 0';
     const steps: Key[] = range(doors * 6, (step): Key => [open(Math.floor(step / 6)) + 250 + (step % 6) * 140, { y: step % 2 ? -high * 0.05 : 0, r: step % 2 ? 2 : -2 }]);
     track(cat, [[0, { y: 0 }], ...steps, [open(doors), { y: 0, r: 0 }]]);

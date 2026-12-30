@@ -1,6 +1,7 @@
 /** Chocolate Fondue Day: long forks take the rows on, dip them and carry them off; at the fountain, cats go down on ropes with the strawberries. */
 import { IN, OUT, SOFT, cover, range, svg, sway, track, type DayScene, type Key } from '../season-kit-daily';
-import { catSitSvg } from '../../ui/pets';
+import { catCoat, catHold } from '../../ui/pets';
+import { SITTING, dressedCat } from '../../ui/season-kit';
 
 const BERRY = '<path d="M20 44 C4 34 0 16 8 10 C14 6 26 6 32 10 C40 16 36 34 20 44 Z" fill="#e0304a" stroke="#7a1022" stroke-width="2.4"/><path d="M20 10 L8 4 L14 12 L6 14 L18 16 L20 20 L22 16 L34 14 L26 12 L32 4 Z" fill="#5c9a3c" stroke="#2f5a1c" stroke-width="1.8" stroke-linejoin="round"/><path d="M13 22 v2 M21 24 v2 M28 21 v2 M17 31 v2 M24 32 v2" stroke="#ffe3a0" stroke-width="2.4" stroke-linecap="round"/>';
 const BROWN = '#6b3a1e';
@@ -75,13 +76,19 @@ const day: DayScene = {
       const cx = x + side * (upper ? wide * 0.2 + size * 0.72 : wide * 0.32 + size * 0.85);
       const at = 1900 + index * 420;
       const foot = p.floor - high * (upper ? 0.42 : 0.1);
-      const line = p.prop('', cx, 3, p.room * 1.4, foot - size * 0.9);
+      const line = p.prop('', cx, 3, p.room * 1.4, foot - size * 1.12);
       line.style.background = '#8a6240';
-      const cat = p.prop(catSitSvg([0, 3, 1, 5][index]!, 'happy'), cx, size * (50 / 64), size, foot);
       // It holds a fork out to the chocolate, a strawberry at the end.
       const grip = foot - size * 0.3;
       const fork = p.prop('', cx - side * size * 0.32, size * 0.5, 4, grip);
       fork.style.cssText += ';border-radius:2px;background:#8a949c';
+      // It sits on a swing at the end of its rope, with the fork in a paw.
+      const paint = [0, 3, 1, 5][index]!;
+      const paw = catHold(catCoat(paint), '', [[side < 0 ? 1 : -1, [25 - side * 17, 45]]]);
+      const seat = '<path d="M-3 63 H53" stroke="#4b2f1a" stroke-width="5.500" stroke-linecap="round"/><path d="M-3 63 H53" stroke="#a8702c" stroke-width="3" stroke-linecap="round"/>';
+      const ropes = '<path d="M-2 63 L25 -8 L52 63" fill="none" stroke="#8a6240" stroke-width="2" stroke-linejoin="round"/>';
+      const drawing = dressedCat(paint, seat + paw, 'happy', 'up', { front: side < 0 ? 'left' : 'right' }).replace(/^<svg[^>]*>/, (opening) => opening + ropes);
+      const cat = p.prop(drawing, cx, size * SITTING, size, foot);
       const berryAt = cx - side * size * 0.6;
       const berry = p.prop(svg('0 0 40 46', BERRY), berryAt, size * 0.4, size * 0.46, grip + size * 0.24);
       const dipped = p.prop(svg('0 0 40 46', `${BERRY}<path d="M20 45 C4 35 0 24 5 19 C12 24 17 17 22 21 C27 25 31 18 35.5 20 C40 25 36 35 20 45 Z" fill="${BROWN}" stroke="#3a1c0c" stroke-width="2.2"/><path d="M11 27 C13 33 16 36 19 38" fill="none" stroke="#b97a4a" stroke-width="2.6" stroke-linecap="round"/>`), berryAt, size * 0.4, size * 0.46, grip + size * 0.24);

@@ -1,4 +1,5 @@
 /** Cable Car Day: the rows tilt into steep streets and the tiles slide to the bay; a car climbs, and cats hop on at every corner. */
+import { catSitSvg } from '../../ui/pets';
 import { IN, OUT, SOFT, headSvg, range, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
 
 const CAR = `<path d="M8 26 H192 L184 12 H16 Z" fill="#7a2b22" stroke="#33100c" stroke-width="2.4" stroke-linejoin="round"/><path d="M34 12 L42 3 H158 L166 12 Z" fill="#8f3a2e" stroke="#33100c" stroke-width="2"/><rect x="14" y="26" width="172" height="40" fill="#ffe9b8" stroke="#33100c" stroke-width="2.4"/><rect x="62" y="28" width="76" height="36" fill="#a9d2e6" stroke="#33100c" stroke-width="2"/><path d="M87 28 V64 M113 28 V64 M34 26 V66 M52 26 V66 M148 26 V66 M166 26 V66" stroke="#7a4a1c" stroke-width="3.4"/><path d="M8 66 H192 V84 H8 Z" fill="#b5402f" stroke="#33100c" stroke-width="2.4"/><path d="M20 75 H180" stroke="#ffd86b" stroke-width="3"/><path d="M2 84 H198 V90 H2 Z" fill="#4b2f1a"/><g fill="#3a3f45" stroke="#17191c" stroke-width="2"><circle cx="46" cy="94" r="8"/><circle cx="154" cy="94" r="8"/></g><g class="bell" style="transform-origin:100px -4px"><path d="M93 3 C93 -9 107 -9 107 3 Z" fill="#f4c542" stroke="#7d5a10" stroke-width="1.8"/></g>`;
@@ -61,8 +62,11 @@ const day: DayScene = {
     const high = wide * 0.52;
     // Car and riders are one drawing, so that nobody is left behind.
     const cat = 34;
-    const seats = [[24, 63], [176, 63], [6, 80], [194, 80], [44, 66], [156, 66], [70, 6], [130, 6]] as const;
-    const riders = seats.map(([sx, sy], index) => `<g class="rider"><svg x="${sx - cat / 2}" y="${sy - cat * 0.82}" width="${cat}" height="${cat * 0.87}" overflow="visible">${headSvg(index)}</svg></g>`).join('');
+    const seats = [[24, 63], [176, 63], [4, 86], [196, 86], [44, 66], [156, 66], [70, 5], [130, 5]] as const;
+    // Those on the steps and on the roof are seen whole; of the others, once they are in, only the face at the window.
+    const outside = [2, 3, 6, 7];
+    const whole = 40;
+    const riders = seats.map(([sx, sy], index) => `<g class="rider"><g class="hops"><svg x="${sx - (whole * 25) / 64}" y="${sy - whole}" width="${(whole * 50) / 64}" height="${whole}" overflow="visible">${catSitSvg(index, 'happy')}</svg></g>${outside.includes(index) ? '' : `<g class="in"><svg x="${sx - cat / 2}" y="${sy - cat * 0.82}" width="${cat}" height="${cat * 0.87}" overflow="visible">${headSvg(index)}</svg></g>`}</g>`).join('');
     const car = p.prop(svg('0 -8 200 110', CAR + riders), 0, wide, high + wide * 0.03, p.floor);
     const [from, to] = [-wide * 0.7, width * 0.63];
     const [start, end] = [300, 6200];
@@ -90,6 +94,11 @@ const day: DayScene = {
       const at = arrivals[Math.floor(index / 2)]! + (index % 2) * 110;
       const side = index % 2 ? 1 : -1;
       track(rider, [[at - 1, { x: side * 46, y: 40, o: 0 }], [at, { o: 1 }, OUT], [at + 160, { x: side * 22, y: -24 }, IN], [at + 320, { x: 0, y: 0 }]]);
+      const face = rider.querySelector('.in');
+      if (face) {
+        track(face, [[at + 318, { o: 0 }], [at + 320, { o: 1 }]]);
+        track(rider.querySelector('.hops')!, [[at + 318, { o: 1 }], [at + 320, { o: 0 }]]);
+      }
       p.say('hop', at);
     }
     const bell = car.querySelector('.bell')!;

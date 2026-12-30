@@ -1,5 +1,6 @@
 /** Let's All Eat Right Day: the tiles are vegetables on a pair of scales; a garden is sown, watered and picked while a cat holds its breath. */
-import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, cover, range, reach, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { catCoat } from '../../ui/pets';
 
 const CARROT = '<path d="M15 9 C11 4 8 4 7 5 M15 9 C15 4 15 2 15 1 M15 9 C19 4 22 4 23 5" stroke="#4c9a3c" stroke-width="2.6" stroke-linecap="round" fill="none"/><path d="M8 11 C10 7 20 7 22 11 C22 18 17 28 15 29 C13 28 8 18 8 11 Z" fill="#f08a2c" stroke="#8a4410" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 14 h5 M15 19 h4" stroke="#8a4410" stroke-width="1.3" stroke-linecap="round"/>';
 const TOMATO = '<circle cx="15" cy="17" r="11.5" fill="#e04a34" stroke="#7a1c10" stroke-width="1.6"/><path d="M15 9 L8 7 M15 9 L22 7 M15 9 L11 13 M15 9 L19 13 M15 9 V3" stroke="#4c9a3c" stroke-width="2.6" stroke-linecap="round"/>';
@@ -101,6 +102,11 @@ const day: DayScene = {
     const sky = p.floor - h * 0.52;
     const water = p.prop(svg('0 0 100 70', '<path d="M34 22 H78 L82 64 H30 Z" fill="#5c9ad4" stroke="#24446b" stroke-width="3" stroke-linejoin="round"/><path d="M32 50 L10 22" stroke="#24446b" stroke-width="10"/><path d="M32 50 L10 22" stroke="#5c9ad4" stroke-width="5"/><path d="M2 26 L16 12 L18 24 L10 30 Z" fill="#8fbfe8" stroke="#24446b" stroke-width="2.6" stroke-linejoin="round"/><path d="M78 28 C100 26 98 58 82 56 M40 22 C44 4 70 4 72 22" fill="none" stroke="#24446b" stroke-width="4"/>'), mid, can, can * 0.7, sky);
     track(water, [[2150, { x: w * 0.9, r: 0 }, OUT], [2450, { x: w * 0.5, r: -26 }], [3800, { x: -w * 0.42 }, IN], [4200, { x: -w }]]);
+    // Somebody tall has it by the handle.
+    const { fur, line } = catCoat(1);
+    const long = sky;
+    const arm = p.prop(`<div style="position:absolute;inset:0;transform:rotate(180deg)">${reach(fur, line, (40 * long) / (can * 0.4))}</div>`, mid, can * 0.4, long, sky - can * 0.52);
+    track(arm, [[2150, { x: w * 0.9 }, OUT], [2450, { x: w * 0.5 }], [3800, { x: -w * 0.42 }, IN], [4200, { x: -w }]]);
     range(46, (index) => {
       const part = index / 45;
       const x = w * (1 - part * 0.96) - can * 0.42;

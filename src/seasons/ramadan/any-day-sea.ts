@@ -5,11 +5,11 @@
  */
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { artWide, paintedHat, seaArt, seaGlow, seaGrowth, seaPile } from '../../ui/sea-art';
+import { artSize, artWide, paintedHat, seaArt, seaGlow, seaGrowth, seaPile } from '../../ui/sea-art';
 import { animate } from '../../ui/scenes';
 import type { Random } from '../../ui/season-kit';
 import { playSeaStory, type Actor } from '../../ui/sea-story';
-import { IN, OUT, SOFT, type Key } from '../../ui/track';
+import { IN, OUT, SOFT, track, type Key } from '../../ui/track';
 import { BIRTHDAY_GREETING } from './birthday';
 import { FESTIVUS_GREETING, HEADBAND } from './festivus';
 import { LUCKY_GREETING, THIRTEEN } from './friday-13';
@@ -364,8 +364,43 @@ export function playBirthdaySea(ctx: CelebrationContext, random: Random = Math.r
 
 /* ---------- Festivus: the feat of strength ---------- */
 
-/** Two arms that hold each other over a rock, 100 x 100: a crab's from our left, a shrimp's thin one from our right. The foot is between the elbows. */
-const ARMS = '<svg viewBox="0 0 100 100" style="display:block;width:100%;height:100%;overflow:visible" aria-hidden="true"><g stroke-linecap="round" stroke-linejoin="round"><path d="M88 74 L74 58 L58 34" fill="none" stroke="#7a2418" stroke-width="9"/><path d="M88 74 L74 58 L58 34" fill="none" stroke="#ff8f7a" stroke-width="5"/><circle cx="74" cy="58" r="4.500" fill="#fff0e6" stroke="#7a2418" stroke-width="2"/><path d="M2 82 L22 62 L36 42" fill="none" stroke="#4a2312" stroke-width="19"/><path d="M2 82 L22 62 L36 42" fill="none" stroke="#c96a35" stroke-width="13"/><path d="M15 60 L28 69" stroke="#4a2312" stroke-width="3" fill="none"/><path d="M28 46 C18 32 24 12 44 4 C58 -1 74 4 80 18 C72 14 64 14 58 18 C64 20 72 26 72 36 C64 32 56 32 52 36 C48 48 36 54 28 46 Z" fill="#d97a40" stroke="#4a2312" stroke-width="3"/><path d="M32 40 C27 28 34 16 46 11" fill="none" stroke="#f3b184" stroke-width="4"/><path d="M58 18 C52 20 49 24 48 29" fill="none" stroke="#4a2312" stroke-width="2.500"/><path d="M52 38 C48 32 51 24 58 23 C64 22 67 28 64 33 C61 39 56 42 52 38 Z" fill="#ff9d8a" stroke="#7a2418" stroke-width="2.500"/></g></svg>';
+/**
+ * The painted arms of those who wrestle, each in two pictures: the upper arm, and the forearm with the claw. In pixels of those
+ * pictures: `shoulder` and `end` (its elbow) on the upper arm, `elbow` and `hand` (what the other one holds) on the forearm; `on`
+ * is where the shoulder sits on its owner, as shares of the owner's own picture.
+ */
+const ARMS = {
+  grumpy: { shoulder: [27.3, 34.7], end: [150.7, 23], elbow: [23, 234], hand: [71.3, 79], on: [0.652, 0.585] },
+  pearl: { shoulder: [26.3, 36], end: [148, 25], elbow: [25, 235.3], hand: [75, 79.7], on: [0.357, 0.626] },
+  hermit: { shoulder: [18, 21.7], end: [112, 26.7], elbow: [25.7, 240.3], hand: [118.3, 83.7], on: [0.602, 0.693] },
+  shrimp: { shoulder: [39.7, 9.5], end: [0.3, 8.6], elbow: [35.6, 198.3], hand: [24.7, 50], on: [0.56, 0.73] },
+} as const satisfies Record<string, Record<'shoulder' | 'end' | 'elbow' | 'hand' | 'on', readonly [number, number]>>;
+type Wrestler = keyof typeof ARMS;
+/** A moment of an arm: which way the upper arm and the forearm point, in degrees, 0 to our right and 90 down. */
+type Reach = readonly [at: number, upper: number, fore: number, easing?: string];
+
+const wayTo = ([x, y]: readonly [number, number], [toX, toY]: readonly [number, number]): number => (Math.atan2(toY - y, toX - x) * 180) / Math.PI;
+const between = ([x, y]: readonly [number, number], [toX, toY]: readonly [number, number]): number => Math.hypot(toX - x, toY - y);
+/** The same angle, by the short way round. */
+const short = (angle: number): number => ((((angle + 180) % 360) + 360) % 360) - 180;
+
+/** Hangs a painted arm on its owner: it goes wherever that one goes, and turns at the shoulder and at the elbow. `flipped`: the owner's picture is seen from its other side. */
+function hangArm(owner: Actor, who: Wrestler, flipped: boolean, long: { upper: number; fore: number }, reaches: readonly Reach[]): void {
+  const { shoulder, end, elbow, hand, on } = ARMS[who];
+  const part = (name: 'upper' | 'fore', from: readonly [number, number], scale: number) => {
+    const art = `arm-${who}-${name}` as const;
+    const [wide, tall] = artSize(art);
+    return `<div style="position:absolute;left:${(-from[0] * scale).toFixed(1)}px;top:${(-from[1] * scale).toFixed(1)}px;width:${(wide * scale).toFixed(1)}px;height:${(tall * scale).toFixed(1)}px">${seaArt(art)}</div>`;
+  };
+  owner.wear(
+    `<div style="position:absolute;left:${on[0] * 100}%;top:${on[1] * 100}%;width:0;height:0${flipped ? ';transform:scaleX(-1)' : ''}"><div class="wrestle-upper" style="position:absolute;width:0;height:0;transform-origin:0 0">${part('upper', shoulder, long.upper)}` +
+      `<div class="wrestle-fore" style="position:absolute;left:${((end[0] - shoulder[0]) * long.upper).toFixed(1)}px;top:${((end[1] - shoulder[1]) * long.upper).toFixed(1)}px;width:0;height:0;transform-origin:0 0">${part('fore', elbow, long.fore)}</div></div></div>`,
+  );
+  const [painted, forePainted] = [wayTo(shoulder, end), wayTo(elbow, hand)];
+  track(owner.box.querySelector('.wrestle-upper')!, reaches.map(([at, upper, , easing]): Key => [at, { r: short(upper - painted) }, easing]));
+  // The forearm hangs on the upper arm, so that one's turn is taken off again.
+  track(owner.box.querySelector('.wrestle-fore')!, reaches.map(([at, upper, fore, easing]): Key => [at, { r: short(fore - forePainted) - short(upper - painted) }, easing]));
+}
 
 export function playFestivusSea(ctx: CelebrationContext, random: Random = Math.random): void {
   playSeaStory(ctx, { greeting: FESTIVUS_GREETING, words: 'is-festivus', wordsAt: 7000, ms: 9400 }, (sea) => {
@@ -380,20 +415,43 @@ export function playFestivusSea(ctx: CelebrationContext, random: Random = Math.r
     // The champion is smaller than the arm of whoever comes. It stands on two stones to be seen at all.
     const small = sea.unit * 0.42;
     const champion = sea.art('shrimp', small, 'foot', '', 7);
-    const place = { x: mid + rock * 0.42, y: board + tall * 0.06 };
+    const props = [mid + rock * 0.1, board - small * 0.05] as const;
+    const place = { x: props[0] + champion.width * 0.36, y: board + tall * 0.06 };
     champion.wear(`<div style="position:absolute;left:58%;top:42%;width:26%;height:26%;transform:rotate(14deg)">${HEADBAND}</div>`);
     const bouts = [
-      { who: sea.folk('pearl', 0.86, 6, HEADBAND), at: 1700, holds: 950 },
-      { who: sea.art('hermit', sea.unit * 0.95, 'foot', '', 6), at: 3400, holds: 750 },
-      { who: sea.folk('grumpy', 1.08, 6, HEADBAND), at: 5000, holds: 1250 },
-    ];
-    const arm = rock * 0.62;
+      { folk: 'pearl', who: sea.folk('pearl', 0.86, 6, HEADBAND), at: 1700, holds: 950 },
+      { folk: 'hermit', who: sea.art('wrestler-hermit', sea.unit * 0.95, 'foot', '', 6), at: 3400, holds: 750 },
+      { folk: 'grumpy', who: sea.folk('grumpy', 1.08, 6, HEADBAND), at: 5000, holds: 1250 },
+    ] as const;
+    // Every crab has its elbow on the same place of the rock, and there the claws meet: over it, and a little toward the champion.
+    const long = (rock * 0.5) / between(ARMS.grumpy.elbow, ARMS.grumpy.hand);
+    const rest = board - 12 * long;
+    const elbow = [mid - rock * 0.17, rest] as const;
+    const grips = -75;
+    const handAt = (folk: Wrestler, turn: number): readonly [number, number] => {
+      const reach = between(ARMS[folk].elbow, ARMS[folk].hand) * long;
+      return [elbow[0] + Math.cos((turn * Math.PI) / 180) * reach, elbow[1] + Math.sin((turn * Math.PI) / 180) * reach];
+    };
     champion.face(-1).go([300, { ...place, o: 0 }], [900, { o: 1 }], [10000, {}]);
+    // Its own arm: from its shoulder to an elbow on the rock, and up to whatever claw is there.
+    const thin = ARMS.shrimp;
+    const shoulder = [place.x - (thin.on[0] - 0.5) * champion.width, place.y - (1 - thin.on[1]) * champion.height] as const;
+    const thinLong = { upper: between(shoulder, props) / between(thin.shoulder, thin.end), fore: between(props, handAt('grumpy', grips)) / between(thin.elbow, thin.hand) };
+    const down = wayTo(shoulder, props);
+    const thinReaches: Reach[] = [[300, down, -100]];
     const spots = sea.width > 700 ? [0.12, 0.24, 0.34] : [0.12, 0.27, 0.36];
-    for (const [index, { who, at, holds }] of bouts.entries()) {
+    for (const [index, { folk, who, at, holds }] of bouts.entries()) {
       const grip = at;
       const falls = grip + holds;
-      const near = mid - rock * 0.32 - who.width * 0.36;
+      // The crab stands where its arm reaches the elbow's place on the rock.
+      const arm = ARMS[folk];
+      const flipped = folk === 'pearl';
+      if (folk !== 'hermit') who.box.querySelector<HTMLImageElement>('.reef-face img')!.src = `sprites/sea/wrestler-${folk}.webp`;
+      const upperLong = between(arm.shoulder, arm.end) * long;
+      const shoulderUp = (1 - arm.on[1]) * who.height;
+      const climbs = clamp((rest - (sea.floor - shoulderUp)) / upperLong, -0.9, 0.9);
+      const upper = (Math.asin(climbs) * 180) / Math.PI;
+      const near = elbow[0] - Math.cos(Math.asin(climbs)) * upperLong - (flipped ? 0.5 - arm.on[0] : arm.on[0] - 0.5) * who.width;
       const lies = { x: Math.max(who.width * 0.42, sea.x(spots[index]!) - who.width * 0.1), y: sea.floor - who.height * 0.94 };
       who.face(1).go([Math.max(200, at - 1300), { x: -sea.unit * 1.2, y: sea.floor, r: 0 }], [grip - 150, { x: near }, OUT], [falls + 60, {}, OUT],
         // Over it goes, in a high bow, and lies on its back.
@@ -403,8 +461,11 @@ export function playFestivusSea(ctx: CelebrationContext, random: Random = Math.r
       who.walk(Math.max(200, at - 1300), 1100);
       who.does([{ transform: 'none' }, { transform: 'translateX(2.5%) rotate(2deg)' }, { transform: 'translateX(-2.5%) rotate(-2deg)' }, { transform: 'none' }], grip, 130, Math.floor(holds / 130));
       if (index === 2) who.does([{ transform: 'none' }, { transform: 'rotate(6deg)' }, { transform: 'none' }, { transform: 'rotate(-6deg)' }, { transform: 'none' }], falls + 850, 420, 5);
-      // The arms lean a little to the one side, a little to the other, and then all at once to the crab's.
-      sea.add(ARMS, arm, arm, 'foot', 8).go([grip - 160, { x: mid + rock * 0.02, y: board + tall * 0.08, s: 0.7, o: 0 }], [grip, { s: 1, o: 1 }], [grip + holds * 0.25, { r: 7 }, SOFT], [grip + holds * 0.5, { r: -9 }, SOFT], [grip + holds * 0.75, { r: 10 }, SOFT], [falls - 140, { r: 3 }, IN], [falls, { r: -78 }], [falls + 120, {}], [falls + 200, { o: 0 }]);
+      // The claws lean a little to the one side, a little to the other, and then all at once to the crab's.
+      const strain: readonly (readonly [at: number, turn: number, easing?: string])[] = [[grip, 0, SOFT], [grip + holds * 0.25, 7, SOFT], [grip + holds * 0.5, -9, SOFT], [grip + holds * 0.75, 10, SOFT], [falls - 140, 3, IN], [falls, -66], [falls + 80, -66, SOFT]];
+      const free: Reach = [Math.max(200, at - 1300), 30, -62, SOFT];
+      hangArm(who, folk, flipped, { upper: long, fore: long }, [free, [grip - 420, 30, -62, SOFT], ...strain.map(([when, turn, easing]): Reach => [when, upper, grips + turn, easing]), [falls + 420, 55, -20, SOFT], [falls + 900, 30, -62]]);
+      thinReaches.push([grip - 300, down, -100, SOFT], ...strain.map(([when, turn, easing]): Reach => [when, down, wayTo(props, handAt(folk, grips + turn)), easing]), [falls + 420, down, -100, SOFT]);
       sea.puff(mid - rock * 0.3, board, falls, sea.unit * 0.26, '#c9d2dc', 8);
       sea.ring(mid - rock * 0.28, board, falls, sea.unit * 1.1, '255 240 190', 700);
       champion.hop(falls + 250, 2, 26, 320);
@@ -414,12 +475,18 @@ export function playFestivusSea(ctx: CelebrationContext, random: Random = Math.r
       sea.say('rattle', grip + 150);
     }
     const won = bouts[2]!.at + bouts[2]!.holds + 900;
+    // At the end it holds that arm up, and the prize comes down into the claw.
+    const [liftUpper, liftFore] = [-100, -80];
+    const along = (turn: number, long: number): readonly [number, number] => [Math.cos((turn * Math.PI) / 180) * long, Math.sin((turn * Math.PI) / 180) * long];
+    const [raised, claw] = [along(liftUpper, between(shoulder, props)), along(liftFore, between(thin.elbow, thin.hand) * thinLong.fore * 1.32)];
+    const prize = { x: shoulder[0] + raised[0] + claw[0], y: shoulder[1] + raised[1] + claw[1] };
+    hangArm(champion, 'shrimp', true, thinLong, [...thinReaches, [won, down, -100, SOFT], [won + 400, liftUpper, liftFore]]);
     // The snail cat has kept the count, and gives the prize: a clean shell, bigger than who won it.
     const judge = sea.folk('snail', 0.62, 6);
     judge.face(-1).go([400, { x: sea.width + sea.unit, y: sea.floor }], [1500, { x: sea.x(sea.width > 700 ? 0.78 : 0.84) }, OUT], [10000, {}]).walk(400, 1000).hop(won, 4, 12, 400);
     sea.light(small * 5, '255 226 130', 0.85, 5).go([won - 200, { x: place.x, y: place.y - small * 0.5, s: 0.2, o: 0 }], [won + 500, { s: 1, o: 1 }, OUT], [10000, {}]);
     const cup = sea.art('coin-gold', small * 0.62, 'middle', '', 8);
-    cup.go([won - 100, { x: place.x, y: sea.y(1.1), r: 0, o: 0 }], [won, { o: 1 }], [won + 600, { x: place.x, y: place.y - small * 1.25, r: 360 }, OUT], [10000, {}]).breathe(900);
+    cup.go([won - 100, { x: prize.x, y: sea.y(1.1), r: 0, o: 0 }], [won, { o: 1 }], [won + 600, { ...prize, r: 360 }, OUT], [10000, {}]).breathe(900);
     for (const index of range(10, (one) => one)) {
       const from = won + 300 + index * 50;
       const angle = (index / 10) * Math.PI * 2;

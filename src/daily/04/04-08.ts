@@ -1,6 +1,6 @@
 /** Zoo Lovers Day: the bars of the grid lift like gates, and the tiles tiptoe out while the keeper sleeps; the animals walk past a glass with cats on sofas behind it, and read the sign. */
 import { IN, OUT, SOFT, curledCat, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catSitSvg, dogCoat, dogFace } from '../../ui/pets';
+import { catCoat, catHold, catSitSvg, dogCoat, dogFace } from '../../ui/pets';
 
 const KEEPER = svg('0 0 80 100', `<path d="M14 98 V44 H20 V70 H60 V98 M60 70 V98" fill="none" stroke="#6b4014" stroke-width="5" stroke-linecap="round"/><path d="M22 72 C18 50 24 40 38 40 C54 40 58 54 56 72 Z" fill="#7a8a5c" stroke="#3a4426" stroke-width="2.200" stroke-linejoin="round"/><path d="M40 70 H62 V94 H70" fill="none" stroke="#3a4426" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 70 H62 V94 H70" fill="none" stroke="#5f6e44" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>${dogFace(38, 27, 15, dogCoat(0))}<path d="M27 23 q4 3 7 0 M41 23 q4 3 7 0" stroke="#2c1a10" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M20 18 C22 4 54 4 56 18 Z" fill="#5f6e44" stroke="#3a4426" stroke-width="2"/><path d="M18 18 H64" stroke="#3a4426" stroke-width="4" stroke-linecap="round"/><g><circle cx="30" cy="62" r="5" fill="none" stroke="#d9b030" stroke-width="2"/><path d="M30 67 V76 h3 M34 65 L38 73" stroke="#d9b030" stroke-width="2.200" fill="none"/></g>`);
 
@@ -69,7 +69,7 @@ const day: DayScene = {
     const seat = inFoot - sofa * 0.17;
     const lies = p.prop(curledCat(1), sofaX - sofa * 0.2, cat * 0.92, cat * 0.46, seat);
     track(lies, range(8, (one): Key => [one * 1300, { sy: one % 2 ? 1.06 : 1 }, SOFT]));
-    const reads = p.prop(catSitSvg(3, 'calm').replace(/<\/svg>$/, '<g transform="translate(25 46) rotate(-3)"><path d="M-17 -10 L0 -7 L17 -10 V9 L0 12 L-17 9 Z" fill="#fffbe8" stroke="#4a4034" stroke-width="1.600" stroke-linejoin="round"/><path d="M0 -7 V12 M-13 -5 L-4 -3 M-13 0 L-4 2 M4 -3 L13 -5 M4 2 L13 0" stroke="#4a4034" stroke-width="1.200"/></g></svg>'), sofaX + sofa * 0.18, cat * 0.78, cat, seat);
+    const reads = p.prop(catSitSvg(3, 'calm', 'up', { front: 'none' }).replace(/<\/svg>$/, `${catHold(catCoat(3), '<g transform="translate(25 46) rotate(-3)"><path d="M-17 -10 L0 -7 L17 -10 V9 L0 12 L-17 9 Z" fill="#fffbe8" stroke="#4a4034" stroke-width="1.600" stroke-linejoin="round"/><path d="M0 -7 V12 M-13 -5 L-4 -3 M-13 0 L-4 2 M4 -3 L13 -5 M4 2 L13 0" stroke="#4a4034" stroke-width="1.200"/></g>', [[-1, [8.5, 48]], [1, [41.5, 47]]])}</svg>`), sofaX + sofa * 0.18, cat * 0.78, cat, seat);
     track(reads, [[3000, { r: 0 }, SOFT], [3300, { r: 5 }], [4800, {}, SOFT], [5200, { r: 0 }]]);
     // The one on the lamp's side comes up to the glass.
     const glassX = mid + glassWide * (phone ? 0.3 : 0.27);

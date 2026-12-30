@@ -1,9 +1,12 @@
 /** Cereal Day: milk fills the board and the tiles float up as loops; a cat shakes the box for its prize, which has a box of its own. */
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catFace, catSitSvg } from '../../ui/pets';
+import { catCoat, catFace, catHold, catSitSvg } from '../../ui/pets';
 
 const LOOPS = ['#f08a3c', '#e0506b', '#7ab84a', '#f0c43a', '#8f6bd0'];
-const BOX = (color: string): string => svg('0 0 60 84', `<path d="M4 8 H56 V82 H4 Z" fill="${color}" stroke="#3a2a44" stroke-width="2.6" stroke-linejoin="round"/><path d="M4 8 L10 2 H50 L56 8 Z" fill="#fff3dc" stroke="#3a2a44" stroke-width="2.4" stroke-linejoin="round"/><path d="M10 14 H50 V36 H10 Z" fill="#fff3dc"/>${catFace(30, 26, 9, catCoat(0), 'happy')}<path d="M12 58 C14 78 46 78 48 58 Z" fill="#5c9ad4" stroke="#3a2a44" stroke-width="2"/><g fill="none" stroke-width="4"><circle cx="21" cy="54" r="5" stroke="#f0c43a"/><circle cx="32" cy="51" r="5" stroke="#e0506b"/><circle cx="41" cy="55" r="5" stroke="#7ab84a"/></g>`);
+const BOX = (color: string): string => `<path d="M4 8 H56 V82 H4 Z" fill="${color}" stroke="#3a2a44" stroke-width="2.6" stroke-linejoin="round"/><path d="M4 8 L10 2 H50 L56 8 Z" fill="#fff3dc" stroke="#3a2a44" stroke-width="2.4" stroke-linejoin="round"/><path d="M10 14 H50 V36 H10 Z" fill="#fff3dc"/>${catFace(30, 26, 9, catCoat(0), 'happy')}<path d="M12 58 C14 78 46 78 48 58 Z" fill="#5c9ad4" stroke="#3a2a44" stroke-width="2"/><g fill="none" stroke-width="4"><circle cx="21" cy="54" r="5" stroke="#f0c43a"/><circle cx="32" cy="51" r="5" stroke="#e0506b"/><circle cx="41" cy="55" r="5" stroke="#7ab84a"/></g>`;
+/** The box as the cat has it, on the cat's own 50 x 64: hugged with both paws, or up in one and upside down. */
+const hugged = (paint: number, color: string): string => svg('0 0 50 64', catHold(catCoat(paint), `<g transform="translate(25 47) scale(0.37) translate(-30 -42)">${BOX(color)}</g>`, [[-1, [15, 48]], [1, [35, 48]]]));
+const tipped = (paint: number, color: string): string => svg('0 0 50 64', catHold(catCoat(paint), `<g transform="translate(47 21) rotate(156) scale(0.37) translate(-30 -42)">${BOX(color)}</g>`, [[-1, [21, 50]], [1, [41, 27], [44, 38]]]));
 
 const day: DayScene = {
   reload: [5500, (b) => {
@@ -68,15 +71,20 @@ const day: DayScene = {
       const born = index ? outs[index - 1]! : 200;
       const lifted = index ? sizes[index - 1]! * 0.5 : 0;
       const paint = [0, 5, 1][index]!;
-      const group = p.prop(`<div style="position:absolute;left:0;bottom:0;width:78%;height:100%">${catSitSvg(paint, 'happy')}</div>`, x, size, size, foot);
+      const group = p.prop(`<div style="position:absolute;left:0;bottom:0;width:78%;height:100%">${catSitSvg(paint, 'happy', 'up', { front: 'none' })}</div>`, x, size, size, foot);
       const land: Key[] = index ? [[born, { x: before + sizes[index - 1]! * 0.3 - x, y: -lifted, s: 0.2, o: 0, r: 0 }], [born + 20, { o: 1 }, OUT], [born + 280, { x: (before - x) * 0.4, y: -lifted - size * 0.5, s: 1, r: 200 }, IN], [born + 620, { x: 0, y: 0, r: 360 }, OUT], [born + 700, { sy: 0.85 }], [born + 800, { sy: 1 }]] : [[born, { x: -w * 0.7, r: 360 }, OUT], [born + 600, { x: 0 }]];
       track(group, [...land, [outs[index]!, {}, OUT], [outs[index]! + 120, { y: -size * 0.08 }, IN], [outs[index]! + 260, { y: 0 }], ...range(4, (beat): Key => [8060 + beat * 230 + index * 40, { r: 360 + (beat % 2 ? 5 : -5) }, SOFT])]);
-      const box = document.createElement('div');
-      box.style.cssText = 'position:absolute;left:44%;bottom:12%;width:42%;height:59%';
-      box.innerHTML = BOX(colors[index]!);
-      group.append(box);
+      const [box, turned] = [hugged, tipped].map((held) => {
+        const own = document.createElement('div');
+        // It turns about the shoulders, and the arms go with it.
+        own.style.cssText = 'position:absolute;left:0;bottom:0;width:78%;height:100%;transform-origin:50% 54%';
+        own.innerHTML = held(paint, colors[index]!);
+        group.append(own);
+        return own;
+      }) as unknown as [HTMLElement, HTMLElement];
       // Once, twice, and then in earnest, upside down.
-      track(box, [[at, { y: 0, r: 0 }, SOFT], ...shake(at + 100, at + 500, size * 0.03), [at + 560, { y: 0, r: 0 }, SOFT], [at + 720, { r: 20 }], [at + 900, { r: 0 }], ...shake(at + 950, outs[index]! - 260, size * 0.06), [outs[index]! - 200, { r: 150, y: -size * 0.22 }], [outs[index]!, { r: 165 }], [outs[index]! + 500, {}, SOFT], [outs[index]! + 800, { r: 0, y: 0 }]]);
+      track(box, [[at, { y: 0, r: 0 }, SOFT], ...shake(at + 100, at + 500, size * 0.03), [at + 560, { y: 0, r: 0 }, SOFT], [at + 720, { r: 20 }], [at + 900, { r: 0 }], ...shake(at + 950, outs[index]! - 260, size * 0.045), [outs[index]! - 200, { y: 0, r: 0, o: 1 }], [outs[index]! - 199, { o: 0 }], [outs[index]! + 700, { o: 0 }], [outs[index]! + 701, { o: 1 }]]);
+      track(turned, [[outs[index]! - 200, { o: 0, r: 0 }], [outs[index]! - 199, { o: 1 }], ...range(8, (beat): Key => [outs[index]! - 130 + beat * 95, { y: beat % 2 ? size * 0.03 : -size * 0.03, r: beat % 2 ? 6 : -4 }]), [outs[index]! + 700, { y: 0, r: 0, o: 1 }], [outs[index]! + 701, { o: 0 }]]);
       p.say('rattle', at + 100, at + 950, at + 1250);
       p.say('pop', outs[index]!);
       range(16 - index * 3, (one) => {

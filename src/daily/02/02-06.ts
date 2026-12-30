@@ -91,6 +91,12 @@ const day: DayScene = {
     animate(noodle, [{ clipPath: 'inset(-90% 100% -20% 0)' }, { clipPath: 'inset(-90% 0 -20% 0)' }], passes, 1200, SOFT);
     // It hangs, it is pulled tight, and every tug after that is a note.
     const plucks = [3500, 4100, 4700, 5100, 5500, 6300];
+    // Its ends stay between the sticks, which lean back with the cats.
+    const tip = (lean: number) => {
+      const angle = (lean * Math.PI) / 180;
+      return { sx: 1 + (2 * 37 * unit * (1 - Math.cos(angle) + Math.sin(angle))) / wide, y: -37 * unit * (Math.sin(angle) + Math.cos(angle) - 1) };
+    };
+    track(noodle, [[2500, tip(0), SOFT], [2800, tip(6)], [3000, tip(2), SOFT], [3300, tip(9)], ...range(12, (beat): Key => [3700 + beat * 300, tip(beat % 2 ? 9 : 7), SOFT])]);
     // (The curve is what is squeezed, not its picture: the noodle keeps its thickness.)
     track(noodle.querySelector('.hang')!, [[passes, { sy: 1 }], [2500, {}, SOFT], [2800, { sy: 0.4 }], [3000, { sy: 0.6 }, SOFT], [3300, { sy: 0.03 }], ...plucks.flatMap((at, index) => range(Math.min(6, Math.floor(((plucks[index + 1] ?? at + 700) - at - 20) / 60)), (beat): Key => [at + beat * 60, { sy: (beat % 2 ? -1 : 1) * 0.42 * (1 - beat / 6) + 0.03 }]))]);
     for (const [index, at] of plucks.entries()) {

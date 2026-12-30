@@ -1,6 +1,7 @@
 /** Ice Cream Sandwich Day: two biscuits slide in from the sides, press, and the middle squeezes out; a heat wave, a line at a window, and the last sandwich is cut in seven with great care. */
-import { IN, OUT, SOFT, cover, headSvg, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catHold, catSitSvg } from '../../ui/pets';
+import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { catCoat, catHold, catSitSvg, type Reach } from '../../ui/pets';
+import { SITTING } from '../../ui/season-kit';
 
 const HOLES = (cols: number, rows: number, w: number, h: number) => range(cols * rows, (one) => `<circle cx="${(((one % cols) + 0.500) / cols) * w}" cy="${((Math.floor(one / cols) + 0.500) / rows) * h}" r="2.600" fill="#2c1408"/>`).join('');
 
@@ -55,7 +56,7 @@ const day: DayScene = {
     const hat = '<path d="M13 9 H37 V3 H13 Z" fill="#fff" stroke="#3c2418" stroke-width="1.800" stroke-linejoin="round"/><path d="M11 3 C6 -8 20 -12 25 -8 C30 -12 44 -8 39 3 Z" fill="#fff" stroke="#3c2418" stroke-width="1.800" stroke-linejoin="round"/>';
     const seller = p.prop(catSitSvg(3, 'calm', 'up', { front: 'none', tail: false }).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${hat}${catHold(catCoat(3), '', [[-1, [9, 50]], [1, [41, 50]]])}</svg>`), mid, tall * 0.780, tall, counter + tall * 0.020);
     seller.style.zIndex = '2';
-    track(seller, [[brings - 600, { y: 0 }, SOFT], [brings - 250, { y: tall * 0.550 }, OUT], [brings + 200, { y: 0 }], [cuts, { r: 0 }], ...range(6, (one): Key => [cuts + 300 + one * 450, { r: one % 2 ? 4 : -4 }, SOFT]), [gives - 200, { r: 0 }]]);
+    track(seller, [[brings - 600, { y: 0 }, SOFT], [brings - 250, { y: tall * 0.550 }, OUT], [brings + 200, { y: 0 }], [cuts - 301, { o: 1 }], [cuts - 300, { o: 0 }], [cuts + 3000, { o: 0 }], [cuts + 3001, { o: 1 }]]);
     p.prop(`<svg viewBox="0 0 200 30" preserveAspectRatio="none" aria-hidden="true">${range(10, (one) => `<path d="M${one * 20} 2 H${one * 20 + 20} V18 Q${one * 20 + 10} 32 ${one * 20} 18 Z" fill="${one % 2 ? '#fff' : '#f0607c'}" stroke="${L}" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join('')}</svg>`, mid, wide * 1.080, wide * 0.170, p.floor - h * 0.130 - wide * 0.560).style.zIndex = '4';
     p.prop('', mid, wide * 0.900, wide * 0.160, p.floor - h * 0.130).style.cssText += `;background:#8cd0c4;border:2px solid ${L};border-top:0;z-index:3;box-sizing:border-box`;
     p.prop('', mid, wide * 0.980, h * 0.022, counter + h * 0.018).style.cssText += `;background:#c88c5c;border:2px solid ${L};z-index:3;box-sizing:border-box`;
@@ -80,16 +81,26 @@ const day: DayScene = {
       const goes = gives + [3, 2, 4, 1, 5, 0, 6].indexOf(one) * 190;
       const mouth = { x: headX(one) - x, y: headFoot - face * 0.700 - counter + deep / 2 };
       track(bit, [[brings, { y: tall * 0.500, o: 0 }], [brings + 1, { o: 1 }, OUT], [brings + 400, { y: 0 }], [cuts + 3000, { x: 0 }, OUT], [cuts + 3150, { x: apart }], [goes, { x: apart, y: 0, r: 0 }, OUT], [goes + 260, { x: (mouth.x + apart) / 2, y: -h * 0.060, r: one % 2 ? 90 : -90 }, IN], [goes + 560, { x: mouth.x, y: mouth.y, s: 0.900 }], [goes + 900, { s: 0.900 }], [goes + 960, { s: 0.450 }], [goes + 1250, { s: 0.450 }], [goes + 1300, { s: 0, o: 0 }]]);
-      const mood = (html: string, from: number, to: number, keys: readonly Key[]) => { const head = p.prop(html, headX(one), face * 1.150, face, headFoot); head.style.zIndex = '6'; track(head, [[from, { o: from ? 0 : 1 }], [from + 1, { o: 1 }], ...keys, ...(to < 10000 ? [[to, { o: 1 }] as Key, [to + 1, { o: 0 }] as Key] : [])]); };
-      const tongue = (headSvg(paints[one]!, 'calm')).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, '<path d="M13.200 18.500 h3.600 v4 c0 2.400 -3.600 2.400 -3.600 0 Z" fill="#ff8ca0" stroke="#3c1418" stroke-width="0.700"/></svg>');
+      const mood = (html: string, from: number, to: number, keys: readonly Key[]) => { const head = p.prop(html, headX(one), face * 1.750 * SITTING, face * 1.750, p.floor + face * 0.740); head.style.zIndex = '6'; track(head, [[from, { o: from ? 0 : 1 }], [from + 1, { o: 1 }], ...keys, ...(to < 10000 ? [[to, { o: 1 }] as Key, [to + 1, { o: 0 }] as Key] : [])]); };
+      const tongue = (catSitSvg(paints[one]!, 'calm')).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, '<path transform="translate(25 20) scale(1.300) translate(-15 -15)" d="M13.200 18.500 h3.600 v4 c0 2.400 -3.600 2.400 -3.600 0 Z" fill="#ff8ca0" stroke="#3c1418" stroke-width="0.700"/></svg>');
       mood(tongue, 0, brings + 300 + one * 40, range(5, (step): Key => [100 + step * 330 + one * 20, { sy: step % 2 ? 0.940 : 1.020 }, SOFT]));
-      mood(headSvg(paints[one]!, 'scared'), brings + 300 + one * 40, goes + 540, [[brings + 420 + one * 40, { y: -face * 0.120 }, SOFT], [brings + 600 + one * 40, { y: 0 }], ...range(6, (step): Key => [cuts + 300 + step * 450, { x: (step - 2.500) * face * 0.030 }, SOFT])]);
-      mood(headSvg(paints[one]!, 'happy'), goes + 540, 99999, [[goes + 600, { sy: 0.880 }, SOFT], ...range(5, (step): Key => [goes + 740 + step * 150, { sy: step % 2 ? 0.920 : 1.040 }, SOFT]), [goes + 1500, { sy: 1 }], [Math.max(goes + 1501, 9100), { r: 0 }, SOFT], [Math.max(goes + 1700, 9500), { r: one % 2 ? 8 : -8 }]]);
+      mood(catSitSvg(paints[one]!, 'scared'), brings + 300 + one * 40, goes + 540, [[brings + 420 + one * 40, { y: -face * 0.120 }, SOFT], [brings + 600 + one * 40, { y: 0 }], ...range(6, (step): Key => [cuts + 300 + step * 450, { x: (step - 2.500) * face * 0.030 }, SOFT])]);
+      mood(catSitSvg(paints[one]!, 'happy'), goes + 540, 99999, [[goes + 600, { sy: 0.880 }, SOFT], ...range(5, (step): Key => [goes + 740 + step * 150, { sy: step % 2 ? 0.920 : 1.040 }, SOFT]), [goes + 1500, { sy: 1 }], [Math.max(goes + 1501, 9100), { r: 0 }, SOFT], [Math.max(goes + 1700, 9500), { r: one % 2 ? 8 : -8 }]]);
       p.say('pop', goes + 540);
     }
-    const knife = p.prop(svg('0 0 30 90', `<path d="M8 40 H22 V80 Q22 88 8 88 Z" transform="translate(0 0)" fill="#e4ecf4" stroke="${L}" stroke-width="2.400" stroke-linejoin="round"/><path d="M9 4 H21 V42 H9 Z" fill="#c8503c" stroke="${L}" stroke-width="2.400" stroke-linejoin="round"/>`), mid - 2.500 * part, wide * 0.090, wide * 0.270, counter + h * 0.004);
-    knife.style.zIndex = '6';
-    track(knife, [[cuts - 300, { y: -h * 0.300, o: 0 }], [cuts - 299, { o: 1 }, OUT], ...range(6, (one): Key[] => { const at = cuts + one * 480; return [[at, { x: one * part - part * 0.180, y: -deep * 1.150 }, SOFT], [at + 130, { x: one * part + part * 0.180 }, SOFT], [at + 260, { x: one * part }, IN], [at + 350, { y: 0 }], [at + 400, { y: 0 }, OUT]]; }).flat(), [cuts + 3000, { y: -h * 0.300 }], [cuts + 3010, { o: 0 }]]);
+    const KNIFE = `<g transform="scale(0.560) translate(-15 -22)"><path d="M8 40 H22 V80 Q22 88 8 88 Z" fill="#e4ecf4" stroke="${L}" stroke-width="2.400" stroke-linejoin="round"/><path d="M9 4 H21 V42 H9 Z" fill="#c8503c" stroke="${L}" stroke-width="2.400" stroke-linejoin="round"/></g>`;
+    // Three cuts with the one paw and three with the other: so the cat stays in its window. The body is behind the counter, the arms are over it.
+    for (const hand of [-1, 1] as const) {
+      const paw = [25 + hand * 17, 26] as const;
+      const arms: Reach[] = [[hand, paw, [25 + hand * 20, 37]]];
+      const body = p.prop(catSitSvg(3, 'calm', 'up', { front: hand < 0 ? 'right' : 'left', tail: false }).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${hat}</svg>`), mid, tall * 0.780, tall, counter + tall * 0.020);
+      const arm = p.prop(svg('0 0 50 64', catHold(catCoat(3), `<g transform="translate(${paw[0]} ${paw[1]})">${KNIFE}</g>`, arms)).replace('<svg ', '<svg overflow="visible" '), mid, tall * 0.780, tall, counter + tall * 0.020);
+      const first = hand < 0 ? 0 : 3;
+      const place = (one: number) => (one - 2.500) * part - ((hand * 17) / 64) * tall;
+      const [from, until] = [hand < 0 ? cuts - 300 : cuts + 3 * 480 - 60, hand < 0 ? cuts + 3 * 480 - 60 : cuts + 3000];
+      const keys: Key[] = [[from, { o: 0, x: hand < 0 ? 0 : place(3) - part * 0.300, y: 0 }], [from + 1, { o: 1 }, OUT], ...range(3, (step): Key[] => { const [at, x] = [cuts + (first + step) * 480, place(first + step)]; return [[at, { x: x - part * 0.180, y: -deep * 0.550 }, SOFT], [at + 130, { x: x + part * 0.180 }, SOFT], [at + 260, { x }, IN], [at + 350, { y: 0 }], [at + 390, { y: 0 }, OUT]]; }).flat(), [until - 1, { x: hand < 0 ? place(2) + part * 0.500 : 0 }], [until, { o: 0 }]];
+      for (const [el, z] of [[body, '2'], [arm, '6']] as const) { el.style.zIndex = z; track(el, keys); }
+    }
     p.say('tok', ...range(6, (one) => cuts + one * 480 + 345));
     p.voice('meow3', brings + 380);
     p.voice('smack', gives + 900, 1, 0.700);

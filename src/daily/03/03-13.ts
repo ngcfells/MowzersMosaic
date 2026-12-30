@@ -1,5 +1,7 @@
 /** Open an Umbrella Indoors Day: umbrellas open inside the board until the tiles have no room; one opened in a tidy room starts a long chain of accidents. */
 import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { catArm, catCoat, sitShoulder } from '../../ui/pets';
+import { dressedCat, SITTING } from '../../ui/season-kit';
 
 /** An umbrella from above: eight panels in two colors. */
 const fromAbove = (one: string, two: string): string => {
@@ -103,20 +105,25 @@ const day: DayScene = {
     const bucketY = up(phone ? 0.72 : 0.78);
     const rope = p.prop(`<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M100 100 V2 H0 V40" fill="none" stroke="#8a6a3a" stroke-width="2.4" vector-effect="non-scaling-stroke"/></svg>`, (catX + firstX + step * 6.4) / 2, firstX + step * 6.4 - catX, booksY - h * 0.1 - up(0.98), booksY - h * 0.1);
     track(rope, [[pull - 200, { y: 0 }, IN], [pull, { y: h * 0.012 }, OUT], [pull + 150, { y: 0 }]]);
+    // The water is behind the rim that it runs over.
+    const dome = tall * 1.35;
+    const fall = foot - tall * 1.15 - bucketY + h * 0.06;
+    const water = p.prop('<svg viewBox="0 0 60 100" preserveAspectRatio="none" aria-hidden="true"><path d="M20 0 H40 C44 30 42 60 46 100 H14 C18 60 16 30 20 0 Z" fill="#6cc0f0" opacity="0.85"/><path d="M26 4 C26 40 24 70 24 98 M35 4 C36 40 36 70 38 98" fill="none" stroke="#e6f8ff" stroke-width="2.4"/></svg>', catX, h * 0.1, fall, bucketY - h * 0.06 + fall);
+    water.style.transformOrigin = '50% 0';
+    track(water, [[pour - 80, { sy: 0, o: 1 }, IN], [pour + 180, { sy: 1 }], [pour + 1300, {}], [pour + 1550, { sx: 0.2, o: 0 }]]);
     const pail = p.prop(svg('0 0 60 60', '<path d="M8 14 C10 -8 50 -8 52 14" fill="none" stroke="#3a4450" stroke-width="2.6"/><path d="M6 14 H54 L47 56 H13 Z" fill="#b4c0cc" stroke="#3a4450" stroke-width="2.6" stroke-linejoin="round"/><path d="M8 24 H52" stroke="#3a4450" stroke-width="2"/>'), catX, h * 0.11, h * 0.11, bucketY);
     pail.style.transformOrigin = '50% 30%';
     track(pail, [[pull, { r: 0 }, IN], [pour, { r: 150 }, SOFT], [pour + 200, { r: 135 }, SOFT], [pour + 400, { r: 145 }]]);
-    const dome = tall * 1.35;
-    const fall = foot - tall * 1.15 - bucketY;
-    const water = p.prop('<svg viewBox="0 0 60 100" preserveAspectRatio="none" aria-hidden="true"><path d="M20 0 H40 C44 30 42 60 46 100 H14 C18 60 16 30 20 0 Z" fill="#6cc0f0" opacity="0.85"/><path d="M26 4 C26 40 24 70 24 98 M35 4 C36 40 36 70 38 98" fill="none" stroke="#e6f8ff" stroke-width="2.4"/></svg>', catX, h * 0.1, fall, bucketY + fall);
-    water.style.transformOrigin = '50% 0';
-    track(water, [[pour - 80, { sy: 0, o: 1 }, IN], [pour + 180, { sy: 1 }], [pour + 1300, {}], [pour + 1550, { sx: 0.2, o: 0 }]]);
     // It runs off the umbrella on both sides, and not a drop comes in.
     const curtain = p.prop('<svg viewBox="0 0 200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M86 0 C40 4 6 30 5 108 H17 C18 44 50 20 92 12 M114 0 C160 4 194 30 195 108 H183 C182 44 150 20 108 12" fill="#6cc0f0" opacity="0.8"/></svg>', catX, dome * 1.16, tall * 1.28, foot + h * 0.01);
     track(curtain, [[pour + 160, { o: 0 }], [pour + 260, { o: 1 }], [pour + 1300, {}], [pour + 1600, { o: 0 }]]);
-    const cat = p.cat(3, catX, tall, foot, '', 'calm');
-    track(cat, [[opens - 500, { sy: 1 }, SOFT], [opens - 100, { sy: 0.94 }, OUT], [opens + 100, { sy: 1.04 }], [opens + 250, { sy: 1 }], [vaseHits, { r: 0 }, SOFT], [vaseHits + 300, { r: 7 }], [pour + 1700, {}, SOFT], ...range(5, (beat): Key => [pour + 1950 + beat * 260, { r: beat % 2 ? 5 : -5 }, SOFT])]);
-    const brolly = p.prop(svg('0 0 100 100', '<path d="M50 14 V92 C50 100 62 100 62 91" fill="none" stroke="#4a2e18" stroke-width="4" stroke-linecap="round"/><g class="top"><path d="M2 46 C6 8 32 6 50 6 C68 6 94 8 98 46 C90 38 78 38 70 46 C62 38 40 38 32 46 C24 38 10 38 2 46 Z" fill="#e0485c" stroke="#6b1428" stroke-width="2.6" stroke-linejoin="round"/><path d="M32 46 C34 24 42 10 50 6 C58 10 66 24 70 46 C62 38 40 38 32 46 Z" fill="#fffaf0" stroke="#6b1428" stroke-width="2.2" stroke-linejoin="round"/></g>'), catX, dome, dome, foot - tall * 0.2);
+    const moves: Key[] = [[opens - 500, { sy: 1 }, SOFT], [opens - 100, { sy: 0.94 }, OUT], [opens + 100, { sy: 1.04 }], [opens + 250, { sy: 1 }], [vaseHits, { r: 0 }, SOFT], [vaseHits + 300, { r: 7 }], [pull - 200, { r: 7 }, SOFT], [pour - 150, { r: 0 }], [pour + 1700, {}, SOFT], ...range(5, (beat): Key => [pour + 1950 + beat * 260, { r: beat % 2 ? 5 : -5 }, SOFT])];
+    const brolly = p.prop(svg('0 0 100 100', '<path d="M50 14 L72.4 95 C75 103 85 100 83 92" fill="none" stroke="#4a2e18" stroke-width="4" stroke-linecap="round"/><g class="top"><path d="M2 46 C6 8 32 6 50 6 C68 6 94 8 98 46 C90 38 78 38 70 46 C62 38 40 38 32 46 C24 38 10 38 2 46 Z" fill="#e0485c" stroke="#6b1428" stroke-width="2.6" stroke-linejoin="round"/><path d="M32 46 C34 24 42 10 50 6 C58 10 66 24 70 46 C62 38 40 38 32 46 Z" fill="#fffaf0" stroke="#6b1428" stroke-width="2.2" stroke-linejoin="round"/></g>'), catX, dome, dome, foot - tall * 0.2);
+    // It stands in the paw, so it leans and ducks with the cat.
+    brolly.style.transformOrigin = `50% calc(100% + ${(tall * 0.2).toFixed(1)}px)`;
+    track(brolly, moves);
+    const cat = p.prop(dressedCat(3, catArm(catCoat(3), sitShoulder(1), [43, 42]), 'calm', 'up', { front: 'left' }), catX, tall * SITTING, tall, foot);
+    track(cat, moves);
     const top = brolly.querySelector<SVGElement>('.top')!;
     top.style.transformOrigin = '50px 6px';
     track(top, [[opens - 60, { sx: 0.12, sy: 1.25 }, OUT], [opens + 130, { sx: 1.14, sy: 0.92 }], [opens + 260, { sx: 1, sy: 1 }], [pour + 170, {}, OUT], [pour + 270, { sy: 0.9 }], [pour + 1300, {}, SOFT], [pour + 1500, { sy: 1 }]]);

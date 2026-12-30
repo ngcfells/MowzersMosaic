@@ -63,7 +63,7 @@ const day: DayScene = {
     const hand: readonly [number, number] = [45, 38];
     const cone = '<path d="M36 14 H54 L46 42 H44 Z" fill="#e8b060" stroke="#7a4c14" stroke-width="1.500" stroke-linejoin="round"/><path d="M39 14 L49 32 M45 14 L51 24 M51 14 L41 32 M45 14 L38 24" stroke="#b07c30" stroke-width="0.900"/>';
     const cat = p.prop(catSitSvg(5, 'happy', 'up', { front: 'left' }).replace(/<\/svg>$/, `${catArm(coat, sitShoulder(1), hand)}${cone}${catGrip(coat, sitShoulder(1), hand)}</svg>`), catX, tall * 0.780, tall, foot);
-    const base = { x: catX + ((45 - 25) / 64) * tall, y: foot - ((64 - 13) / 64) * tall };
+    const base = { x: catX + ((45 - 25) / 64) * tall, y: foot - ((64 - 18) / 64) * tall };
     const count = 6;
     const ball = h * 0.125;
     const [first, each] = [900, 760];

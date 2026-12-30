@@ -1,6 +1,7 @@
 /** Make Up Your Own Holiday Day: a spinning wheel lands on a new rule each time and the tiles obey; a cat holds up a blank banner, and three kittens paint three different holidays on it. */
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catFace } from '../../ui/pets';
+import { catArm, catCoat, catFace, catGrip, sitShoulder, type Spot } from '../../ui/pets';
+import { SITTING, dressedCat } from '../../ui/season-kit';
 
 const FIELDS = [['#3f8fd8', '#ffffff'], ['#ffd45c', '#c9742c'], ['#e0506b', '#ffffff'], ['#5cb86a', '#ffffff'], ['#f09a3a', '#ffffff'], ['#9a6ad8', '#ffffff']] as const;
 /** What stands on the six fields: all blue, all round, all gone, and three that are not today's. */
@@ -77,11 +78,48 @@ const day: DayScene = {
       const x = mid + (index - 1) * third;
       const paint = [0, 1, 4][index]!;
       const from = (index - 1 || 0.4) * w;
-      const painter = p.cat(paint, x, kitten, p.floor - h * (index === 1 ? 0.02 : 0.045), '', index === 1 ? 'happy' : 'calm');
+      const stands = p.floor - h * (index === 1 ? 0.02 : 0.045);
+      const coat = catCoat(paint);
+      const [paw, rests]: Spot[] = [[43, 17], [20, 50]];
+      const bend = { elbow: [44, 33] as Spot };
+      const painter = p.prop(dressedCat(paint, catArm(coat, sitShoulder(-1), rests!) + catArm(coat, sitShoulder(1), paw!, bend), index === 1 ? 'happy' : 'calm', 'up', { front: 'none' }), x, kitten * SITTING, kitten, stands);
       const beats = Math.floor((ends - at - 200) / 300);
       track(painter, [[at - 700, { x: from }], ...range(4, (step): Key => [at - 600 + step * 140, { x: from * (1 - (step + 1) / 4), y: step % 2 ? 0 : -h * 0.02 }]), ...range(beats, (one): Key => [at + 100 + one * 300, { y: one % 3 === 0 ? -h * 0.035 : 0, r: one % 2 ? 6 : -6 }, SOFT]), [ends, { y: 0, r: 0 }], [done, {}, OUT], ...range(6, (one): Key => [done + 120 + index * 40 + one * 190, { y: one % 2 ? 0 : -h * 0.05 }, SOFT])]);
-      const brush = p.prop(svg('0 0 20 80', `<path d="M8 26 H12 L13 78 H7 Z" fill="#c98a3c" stroke="#3a2414" stroke-width="1.8"/><path d="M5 18 H15 V28 H5 Z" fill="#c4ccd4" stroke="#3a2414" stroke-width="1.8"/><path d="M5 18 C3 8 9 6 10 0 C13 6 17 8 15 18 Z" fill="${['#3f9ad8', '#9a5ad0', '#ffb52c'][index]}" stroke="#3a2414" stroke-width="1.8"/>`), x, kitten * 0.2, kitten * 0.8, p.floor - h * 0.05 - kitten * 0.42);
-      track(brush, [[at - 200, { y: h * 0.4, o: 0 }], [at - 190, { o: 1 }, OUT], [at, { y: -tall * 0.5 }], ...range(beats, (one): Key => [at + 100 + one * 300, { x: (one % 2 ? 1 : -1) * third * 0.26, y: -tall * (0.5 - 0.42 * (one / beats)), r: one % 2 ? 24 : -24 }, SOFT]), [ends, {}, IN], [ends + 350, { y: h * 0.5, r: 90 }]]);
+      // The brush is on a pole, and the pole runs through the paw: it turns there, and gets longer and shorter.
+      const unit = kitten / 64;
+      const pole = document.createElement('div');
+      pole.style.cssText = `position:absolute;left:${(paw![0] * unit).toFixed(1)}px;top:${(paw![1] * unit).toFixed(1)}px;width:0;height:0`;
+      const [thick, tip] = [kitten * 0.07, kitten * 0.2];
+      const stick = document.createElement('div');
+      stick.style.cssText = `position:absolute;left:${-thick / 2}px;bottom:0;width:${thick}px;height:100px;box-sizing:border-box;border:1.5px solid #3a2414;border-width:0 1.5px;background:#c98a3c;transform-origin:50% 100%`;
+      const end = document.createElement('div');
+      end.style.cssText = `position:absolute;left:${-thick / 2}px;top:0;width:${thick}px;height:${kitten * 0.12}px;box-sizing:border-box;border:1.5px solid #3a2414;border-top:0;border-radius:0 0 3px 3px;background:#c98a3c`;
+      const head = document.createElement('div');
+      head.style.cssText = `position:absolute;left:${-tip / 2}px;bottom:0;width:${tip}px;height:${tip * 1.4}px`;
+      head.innerHTML = svg('0 0 20 28', `<path d="M5 18 H15 V28 H5 Z" fill="#c4ccd4" stroke="#3a2414" stroke-width="1.8"/><path d="M5 18 C3 8 9 6 10 0 C13 6 17 8 15 18 Z" fill="${['#3f9ad8', '#9a5ad0', '#ffb52c'][index]}" stroke="#3a2414" stroke-width="1.8"/>`);
+      pole.append(stick, end, head);
+      painter.append(pole);
+      const closes = document.createElement('div');
+      closes.style.cssText = 'position:absolute;inset:0';
+      closes.innerHTML = svg('0 0 50 64', catGrip(coat, sitShoulder(1), paw!, bend));
+      painter.append(closes);
+      const hand = { x: x + (paw![0] - 25) * unit, y: stands - (64 - paw![1]) * unit };
+      const [turns, longs, tips]: Key[][] = [[], [], []];
+      const point = (when: number, dx: number, dy: number, tilt = 0) => {
+        const long = Math.hypot(dx, dy);
+        turns!.push([when, { r: (Math.atan2(dx, dy) * 180) / Math.PI - tilt }, SOFT]);
+        longs!.push([when, { sy: Math.max(0.05, long - tip * 1.3) / 100 }, SOFT]);
+        tips!.push([when, { y: -(long - tip * 1.3) }, SOFT]);
+      };
+      const short = kitten * 0.62;
+      point(at - 700, 0, short);
+      point(at - 150, 0, short);
+      // From the top of the sheet down, to and fro, as the picture comes; `tilt` takes the kitten's own swaying off again.
+      for (const one of range(beats, (each) => each)) point(at + 100 + one * 300, x + (one % 2 ? 1 : -1) * third * 0.26 - hand.x, hand.y - (low - tall * (0.92 - 0.78 * (one / beats))), one % 2 ? 6 : -6);
+      point(ends, 0, short);
+      track(pole, turns!);
+      track(stick, longs!);
+      track(head, tips!);
       p.say('swish', at + 100, at + 1300, at + 2600);
     }
     p.voice('kitten1', 1500);

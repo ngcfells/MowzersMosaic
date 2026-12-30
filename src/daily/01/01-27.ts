@@ -1,5 +1,7 @@
 /** Chocolate Cake Day: icing runs down over the board until none of it shows; a cake builds itself taller than its baker. */
 import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { catCoat, catHold } from '../../ui/pets';
+import { SITTING, dressedCat } from '../../ui/season-kit';
 
 const HAT = '<path d="M14 9 C6 6 8 -6 17 -4 C20 -12 31 -12 33 -4 C42 -6 44 6 36 9 V13 H14 Z" fill="#ffffff" stroke="#8a8f98" stroke-width="1.5" stroke-linejoin="round"/>';
 const CHERRY = '<path d="M20 20 C20 10 26 4 34 2" fill="none" stroke="#4f7a2a" stroke-width="3" stroke-linecap="round"/><circle cx="19" cy="28" r="12" fill="#d9263a" stroke="#6b0f1c" stroke-width="2.4"/><circle cx="15" cy="24" r="3" fill="#ffb0ba"/>';
@@ -66,7 +68,7 @@ const day: DayScene = {
     const ladder = p.prop(`<svg viewBox="0 0 40 ${rungs * 14}" preserveAspectRatio="none" aria-hidden="true"><path d="M6 0 V${rungs * 14} M34 0 V${rungs * 14}" stroke="#a8702c" stroke-width="5" stroke-linecap="round"/>${range(rungs, (index) => `<path d="M6 ${index * 14 + 8} H34" stroke="#c98f42" stroke-width="4"/>`).join('')}</svg>`, ladderX, high * 0.62, rise, foot);
     track(ladder, [[done, { x: -p.width * 0.7, r: -14 }, OUT], [done + 450, { x: 0, r: 0 }]]);
     const cherry = high * 0.42;
-    const cat = p.cat(4, ladderX, high, foot, HAT);
+    const cat = p.prop(dressedCat(4, HAT + catHold(catCoat(4), '', [[1, [43, 39]]]), 'happy', 'up', { front: 'left' }), ladderX, high * SITTING, high, foot);
     const fruit = p.prop(svg('0 0 40 42', CHERRY), ladderX + high * 0.36, cherry, cherry * 1.05, foot - high * 0.32);
     const climb = done + 600;
     const steps = 8;

@@ -1,5 +1,6 @@
 /** World Environment Day: litter pickers lift the tiles into the right bins, this one, that one, no, that one; a gray river runs clear from its spring downward, and fish come up it behind the clear water. */
 import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { catCoat } from '../../ui/pets';
 
 const BINS = [['#4c9c50', '<path d="M25 40 C14 34 14 20 30 14 C34 26 34 36 25 40 Z M25 40 C27 32 29 26 30 14" fill="#e4f8d4" stroke="#fff" stroke-width="2"/>'], ['#3c80c8', '<path d="M14 16 H32 V38 H14 Z M18 22 H28 M18 27 H28 M18 32 H25" fill="none" stroke="#fff" stroke-width="2.600"/>'], ['#e8b030', '<path d="M19 12 H27 V18 C31 22 31 24 31 27 V40 H15 V27 C15 24 15 22 19 18 Z" fill="none" stroke="#fff" stroke-width="2.600" stroke-linejoin="round"/>']] as const;
 const FISH = ['#ff8c4c', '#ffcc3c', '#e85c7c', '#8c6cd8', '#3cb0a0'];
@@ -96,9 +97,13 @@ const day: DayScene = {
       const at = springs + ((y! / 240 - 0.160) / 0.840) * (arrives - springs);
       const size = h * (0.050 + index * 0.016);
       const thing = p.prop(`<svg viewBox="0 0 36 40" aria-hidden="true">${litter[index]!}</svg>`, X(x!), size, size * 1.100, Y(y!) + size * 0.500);
-      // A cat's paw? No: a net on a stick, and it is gone.
-      const net = p.prop(svg('0 0 60 60', '<path d="M30 24 L58 -30" stroke="#8a6030" stroke-width="5" stroke-linecap="round"/><path d="M6 26 C8 60 46 60 50 26 Z" fill="#ffffff90" stroke="#5c6474" stroke-width="1.500"/><path d="M14 28 L24 50 M24 28 L34 50 M34 28 L22 52 M44 28 L30 52" stroke="#5c6474" stroke-width="1.200"/><ellipse cx="28" cy="26" rx="22" ry="6" fill="none" stroke="#3c4450" stroke-width="3"/>'), X(x!), size * 1.700, size * 1.700, Y(y!) + size * 0.900);
+      // A net on a pole, in a paw that reaches in from the bank, and it is gone.
       const side = index % 2 ? 1 : -1;
+      const far = ((side > 0 ? w - X(x!) : X(x!)) / (size * 1.700)) * 60;
+      const [grab, coat] = [Math.max(34, far * 0.550), catCoat([0, 1, 5, 2][index]!)];
+      const arm = `M${grab} -8 L${grab + 1500} -${8 + 1500 * 0.280}`;
+      const paw = `<path d="M22 24 L${grab + 9} -10" stroke="#5c3c18" stroke-width="7" stroke-linecap="round"/><path d="M22 24 L${grab + 9} -10" stroke="#a87840" stroke-width="4" stroke-linecap="round"/><path d="${arm}" stroke="${coat.line}" stroke-width="17"/><path d="${arm}" stroke="${coat.fur}" stroke-width="13"/><ellipse cx="${grab}" cy="-7" rx="11" ry="10" fill="${coat.muzzle ?? coat.fur}" stroke="${coat.line}" stroke-width="2.200"/><path d="M${grab - 9} -9 h5 M${grab - 9} -4 h5" stroke="${coat.line}" stroke-width="1.600" stroke-linecap="round"/>`;
+      const net = p.prop(svg('0 0 60 60', `<g transform="translate(28 0) scale(${side} 1)">${paw}</g><path d="M6 26 C8 60 46 60 50 26 Z" fill="#ffffff90" stroke="#5c6474" stroke-width="1.500"/><path d="M14 28 L24 50 M24 28 L34 50 M34 28 L22 52 M44 28 L30 52" stroke="#5c6474" stroke-width="1.200"/><ellipse cx="28" cy="26" rx="22" ry="6" fill="none" stroke="#3c4450" stroke-width="3"/>`), X(x!), size * 1.700, size * 1.700, Y(y!) + size * 0.900);
       const bob: Key[] = [[300, { y: 0, r: -6 }, SOFT], [Math.max(500, at - 700), { y: size * 0.080, r: 6 }, SOFT]];
       track(thing, [...bob, [at - 150, { y: 0, r: 0 }, SOFT], [at + 100, { y: 0 }, SOFT], [at + 480, { y: -h * 0.160, x: side * h * 0.100 }, IN], [at + 900, { x: side * w * 1.150, y: -h * 0.260 }]]);
       track(net, [[at - 600, { x: side * w * 1.150, y: -h * 0.200 }, OUT], [at - 100, { x: 0, y: size * 0.200 }, SOFT], [at + 100, { y: 0 }, SOFT], [at + 480, { y: -h * 0.160, x: side * h * 0.100 }, IN], [at + 900, { x: side * w * 1.150, y: -h * 0.260 }]]);

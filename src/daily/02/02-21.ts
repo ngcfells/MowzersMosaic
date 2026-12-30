@@ -1,6 +1,7 @@
 /** Card Reading Day: the tiles turn over as cards and a cat keeps the best three; out of one old card a whole paper town stands up. */
 import { IN, OUT, SOFT, cover, headSvg, range, reach, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat } from '../../ui/pets';
+import { catCoat, catSitSvg } from '../../ui/pets';
+import { SITTING } from '../../ui/season-kit';
 
 const PICTURES = [
   '<path d="M15 24 C5 17 4 9 10 8 C13 8 14 10 15 12 C16 10 17 8 20 8 C26 9 25 17 15 24 Z" fill="#e0405c"/>',
@@ -93,8 +94,8 @@ const day: DayScene = {
     track(sails, [[turns, { s: 0, o: 0 }], [turns + 10, { o: 1 }, OUT], [turns + 300, { s: 1, r: 60 }], [8700, { r: 900 }]]);
     // Somebody lives there.
     const size = h * 0.12;
-    for (const [index, [x, y, at]] of ([[0.5, 0.94, 5000], [0.4, 0.66, 5300], [0.6, 0.62, 5600]] as const).entries()) {
-      const cat = p.prop(headSvg([1, 0, 3][index]!), mid + (x - 0.5) * wide, size, size * 0.87, fold + deep * y);
+    for (const [index, [x, y, at]] of ([[0.37, 0.66, 5300], [0.63, 0.62, 5600], [0.5, 0.94, 5000]] as const).entries()) {
+      const cat = p.prop(catSitSvg([0, 3, 1][index]!, 'happy'), mid + (x - 0.5) * wide, size * 1.5 * SITTING, size * 1.5, fold + deep * y);
       track(cat, [[at, { sy: 0, o: 0 }], [at + 10, { o: 1 }, OUT], [at + 260, { sy: 1.15 }], [at + 400, { sy: 1 }], ...range(8, (beat): Key => [at + 700 + beat * 240, { y: beat % 2 ? -size * 0.15 : 0, r: beat % 2 ? 6 : -6 }, SOFT])]);
     }
     p.say('swish', open);

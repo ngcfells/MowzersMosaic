@@ -126,6 +126,14 @@ const SHELL = [
   'sprites/fish-6.webp',
   'sprites/sea/anemone-plume.webp',
   'sprites/sea/anemone-tube-tall.webp',
+  'sprites/sea/arm-grumpy-fore.webp',
+  'sprites/sea/arm-grumpy-upper.webp',
+  'sprites/sea/arm-hermit-fore.webp',
+  'sprites/sea/arm-hermit-upper.webp',
+  'sprites/sea/arm-pearl-fore.webp',
+  'sprites/sea/arm-pearl-upper.webp',
+  'sprites/sea/arm-shrimp-fore.webp',
+  'sprites/sea/arm-shrimp-upper.webp',
   'sprites/sea/ball-beach.webp',
   'sprites/sea/bead-ring.webp',
   'sprites/sea/bean.webp',
@@ -247,6 +255,9 @@ const SHELL = [
   'sprites/sea/weed-clover.webp',
   'sprites/sea/weed-dulse.webp',
   'sprites/sea/whale.webp',
+  'sprites/sea/wrestler-grumpy.webp',
+  'sprites/sea/wrestler-hermit.webp',
+  'sprites/sea/wrestler-pearl.webp',
 ].map(at);
 
 const DOCS = [

@@ -73,7 +73,7 @@ const day: DayScene = {
     jug.style.zIndex = '4';
     jug.style.transformOrigin = '6% 20%';
     track(jug, [[200, { x: h * 0.200, y: -h * 0.500, r: 10 }, OUT], [pours - 200, { x: 0, y: 0, r: 0 }, SOFT], [pours + 100, { r: -34 }], [5200, { r: -36 }, SOFT], [5500, { r: 0 }, IN], [6100, { y: -h * 0.600, r: 0 }]]);
-    const stream = p.prop('<svg viewBox="0 0 20 100" preserveAspectRatio="none" aria-hidden="true"><path d="M5 0 C2 30 8 60 3 100 H17 C13 60 18 30 15 0 Z" fill="#b85c14"/><path d="M8 4 C6 30 10 60 7 98" fill="none" stroke="#e8984c" stroke-width="2.600"/></svg>', spout, h * 0.060, h * 0.840, p.floor - h * 0.020);
+    const stream = p.prop('<svg viewBox="0 0 20 100" preserveAspectRatio="none" aria-hidden="true"><path d="M5 0 C2 30 8 60 3 100 H17 C13 60 18 30 15 0 Z" fill="#b85c14"/><path d="M8 4 C6 30 10 60 7 98" fill="none" stroke="#e8984c" stroke-width="2.600"/></svg>', spout - h * 0.024, h * 0.060, h * 0.910, p.floor - h * 0.020);
     stream.style.zIndex = '3';
     stream.style.transformOrigin = '50% 0';
     track(stream, [[pours, { sy: 0, o: 1 }, IN], [pours + 500, { sy: 1 }], [5150, { sx: 1 }, SOFT], [5400, { sx: 0.200 }], [5500, { o: 0 }]]);

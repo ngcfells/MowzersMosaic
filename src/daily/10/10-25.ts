@@ -54,7 +54,7 @@ const day: DayScene = {
     const cw = h * (phone ? 0.400 : 0.440);
     const ch = cw * 1.080;
     const foot = p.floor - h * 0.340;
-    const easel = p.prop(svg('0 0 120 200', `<path d="M60 4 V60 M34 30 L10 196 M86 30 L110 196" stroke="${L}" stroke-width="10" stroke-linecap="round"/><path d="M60 4 V60 M34 30 L10 195 M86 30 L110 195" stroke="#a8703c" stroke-width="5" stroke-linecap="round"/><path d="M6 132 H114 V142 H6 Z" fill="#c8945c" ${S}/>`), mid, h * 0.540, h * 0.900, p.floor - h * 0.040);
+    const easel = p.prop(svg('0 0 120 200', `<path d="M60 4 V134 M34 30 L10 196 M86 30 L110 196" stroke="${L}" stroke-width="10" stroke-linecap="round"/><path d="M60 4 V134 M34 30 L10 195 M86 30 L110 195" stroke="#a8703c" stroke-width="5" stroke-linecap="round"/><path d="M6 132 H114 V142 H6 Z" fill="#c8945c" ${S}/>`), mid, h * 0.540, h * 0.900, p.floor - h * 0.040);
     easel.style.zIndex = '2';
     const starts = [250, 2150, 4050];
     const splat = (x: number, y: number, s: number, tone: string) => `<g class="mark" style="transform-origin:${x}px ${y}px"><path transform="translate(${x} ${y}) scale(${s})" d="M0 -16 C5 -24 9 -12 8 -9 C18 -16 22 -6 12 -2 C24 2 18 12 9 8 C12 20 2 22 0 11 C-6 24 -14 16 -8 7 C-22 10 -22 -2 -11 -3 C-20 -12 -10 -18 -6 -9 C-6 -14 -3 -20 0 -16 Z" fill="${tone}"/></g>`;

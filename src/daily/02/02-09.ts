@@ -1,4 +1,4 @@
-/** Pizza Day: a disk of dough spins over the board and the tiles fly on as toppings; the cheese of one slice makes ropes to walk on. */
+/** Pizza Day: a disk of dough spins over the board and the tiles fly on as toppings; the cheese of one slice makes ropes to climb. */
 import { IN, OUT, SOFT, cover, range, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { animate } from '../../ui/scenes';
 
@@ -78,15 +78,15 @@ const day: DayScene = {
     box.innerHTML = `<svg viewBox="0 0 ${size} ${height}" aria-hidden="true">${ends.map(({ low, high }) => `<path class="string" pathLength="1" stroke-dasharray="1 2" d="M${low[0]} ${low[1]} C${low[0]} ${low[1] + dy * 0.25} ${high[0] - dx * 0.3} ${high[1] - dy * 0.2} ${high[0]} ${high[1]}" fill="none" stroke="#d9a52c" stroke-width="8" stroke-linecap="round"/><path class="string" pathLength="1" stroke-dasharray="1 2" d="M${low[0]} ${low[1]} C${low[0]} ${low[1] + dy * 0.25} ${high[0] - dx * 0.3} ${high[1] - dy * 0.2} ${high[0]} ${high[1]}" fill="none" stroke="#ffe08a" stroke-width="5" stroke-linecap="round"/>`).join('')}</svg>`;
     for (const line of box.querySelectorAll('.string')) line.animate([{ strokeDashoffset: 1.02 }, { strokeDashoffset: 0 }], { delay: pull, duration: 1300, easing: SOFT, fill: 'both' });
     whole.parentElement!.append(slice);
-    // Cats try the way across, one with a pole.
+    // Cats climb it.
     const small = Math.min(p.width * 0.19, p.room * 0.22);
     for (const [index, line] of [1, 3, 2].entries()) {
       const { low, high } = ends[line]!;
       const left = cx - size / 2;
       const top = p.floor - height;
       const cat = p.prop(sideSvg([0, 3, 5][index]!), left + low[0], small, small * 0.7, top + low[1] + small * 0.04);
-      const pole = p.prop('', left + low[0], small * 1.1, 4, top + low[1] - small * 0.3);
-      pole.style.cssText += ';border-radius:2px;background:#6b4522';
+      // As steep as the string is, with its paws on it.
+      const steep = Math.max(-78, (Math.atan2(high[1] - low[1], high[0] - low[0]) * 180) / Math.PI);
       const go = pull + 1700 + index * 750;
       const steps = 16;
       const point = (part: number) => {
@@ -94,9 +94,8 @@ const day: DayScene = {
         const curve = (a: number, b1: number, c: number, d: number) => q ** 3 * a + 3 * q * q * part * b1 + 3 * q * part * part * c + part ** 3 * d;
         return { x: curve(low[0], low[0], high[0] - dx * 0.3, high[0]) - low[0], y: curve(low[1], low[1] + dy * 0.25, high[1] - dy * 0.2, high[1]) - low[1] };
       };
-      const walk = (tilt: number): Key[] => [[go - 400, { s: 0 }, OUT], [go - 150, { s: 1 }], ...range(steps + 1, (step): Key => [go + step * 160, { ...point((step / steps) * [0.92, 0.74, 0.56][index]!), r: (step % 2 ? 1 : -1) * tilt + (index === 1 ? 8 : -6) }])];
+      const walk = (tilt: number): Key[] => [[go - 400, { s: 0, r: steep }, OUT], [go - 150, { s: 1 }], ...range(steps + 1, (step): Key => [go + step * 160, { ...point((step / steps) * [0.92, 0.74, 0.56][index]!), r: (step % 2 ? 1 : -1) * tilt + steep }])];
       track(cat, walk(4));
-      track(pole, walk(11));
       p.voice((['trill1', 'kitten1', 'trill2'] as const)[index]!, go);
       p.say('twang', go + 700);
     }

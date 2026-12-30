@@ -1,5 +1,7 @@
 /** Bagpipe Day: the board swells like a bag, is squeezed, and the tiles are blown out of the pipes; one piper on a misty hill, and hill after hill answers. */
 import { IN, OUT, SOFT, cover, range, track, type DayScene, type Key } from '../season-kit-daily';
+import { catCoat, catHold } from '../../ui/pets';
+import { SITTING, dressedCat } from '../../ui/season-kit';
 
 const plaid = (step: number): string => `repeating-linear-gradient(90deg, #17442c88 0 ${step * 0.3}px, transparent ${step * 0.3}px ${step}px, #f0c43a99 ${step}px ${step * 1.06}px), repeating-linear-gradient(#17442c88 0 ${step * 0.3}px, transparent ${step * 0.3}px ${step}px, #f0c43a99 ${step}px ${step * 1.06}px), #b5302c`;
 const DRONE = '<svg viewBox="0 0 24 160" preserveAspectRatio="none" aria-hidden="true"><path d="M8 160 V20 H16 V160 Z" fill="#3a2418" stroke="#17100a" stroke-width="1.6"/><path d="M5 22 C3 10 2 4 1 1 H23 C22 4 21 10 19 22 Z" fill="#3a2418" stroke="#17100a" stroke-width="1.6"/><path d="M6 56 H18 V66 H6 Z M6 104 H18 V114 H6 Z M3 1 H21 V6 H3 Z" fill="#f3e6c4" stroke="#17100a" stroke-width="1.2"/></svg>';
@@ -64,7 +66,7 @@ const day: DayScene = {
       const px = w * x;
       const high = Math.min(h * tall, w * tall * 1.4);
       const peak = x * 400;
-      const piper = p.cat(paint, px, high, top + h * 0.012, WEAR);
+      const piper = p.prop(dressedCat(paint, WEAR + catHold(catCoat(paint), '', [[-1, [14, 49], [9, 42]], [1, [33, 45], [43, 43]]]), 'happy', 'up', { front: 'none' }), px, high * SITTING, high, top + h * 0.012);
       const first = index === 3;
       const beats = Math.floor((9300 - at) / 430);
       track(piper, [[at, { o: first ? 1 : 0 }], [at + (first ? 1 : 500), { o: 1 }], ...range(beats, (beat): Key => [at + 510 + beat * 430, { r: beat % 2 ? 4 : -4, sy: beat % 2 ? 1 : 1.04 }, SOFT])]);

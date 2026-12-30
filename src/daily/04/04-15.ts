@@ -1,6 +1,6 @@
 /** World Art Day: a paint roller, a brush and a sponge disagree about the tiles until they are one brown puddle; a lady with a half smile sits for her portrait, and it is the cat on her lap that is painted. */
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catFace, catSitSvg } from '../../ui/pets';
+import { catCoat, catFace, catHold, catSitSvg } from '../../ui/pets';
 
 const day: DayScene = {
   reload: [5600, (b) => {
@@ -80,10 +80,15 @@ const day: DayScene = {
     const painterX = phone ? w * 0.89 : easelX + easel * 0.52;
     const BERET = '<path d="M9 10 C6 -2 24 -6 36 0 C46 4 44 12 38 12 Z" fill="#a83a4c" stroke="#5c1420" stroke-width="1.800" stroke-linejoin="round"/><path d="M24 -3 L25 -8" stroke="#5c1420" stroke-width="2.600" stroke-linecap="round"/>';
     const PALETTE = '<path d="M6 44 C-8 38 -14 50 -6 56 C0 60 2 54 6 56 C14 58 16 48 6 44 Z" fill="#d8a870" stroke="#5c3820" stroke-width="1.600"/><circle cx="-5" cy="47" r="2.200" fill="#e8485c"/><circle cx="1" cy="45.500" r="2.200" fill="#3f86d8"/><circle cx="-6" cy="53" r="2.200" fill="#f6c83c"/>';
-    const painter = p.prop(catSitSvg(3, 'calm').replace(/<\/svg>$/, `${BERET}${PALETTE}</svg>`), painterX, size * 0.78, size, foot + h * 0.02);
+    const painter = p.prop(catSitSvg(3, 'calm', 'up', { front: 'none' }).replace(/<\/svg>$/, `${BERET}${catHold(catCoat(3), `<g transform="translate(28 1)">${PALETTE}</g>`, [[1, [35, 50]]])}</svg>`), painterX, size * 0.78, size, foot + h * 0.02);
     track(painter, [[600, { r: 0 }, SOFT], [1100, { x: -size * 0.16, r: -12 }, SOFT], [1900, {}, SOFT], [2200, { x: 0, r: 0 }], ...range(10, (one): Key => [2500 + one * 380, { x: one % 3 === 2 ? -size * 0.14 : 0, r: one % 2 ? 4 : -7 }, SOFT]), [turn, { r: 0, x: 0 }], [turn + 900, {}, OUT], [turn + 1080, { y: -h * 0.04 }, IN], [turn + 1260, { y: 0 }], [8600, {}, SOFT], [8900, { r: -14 }, SOFT], [9400, { r: 0 }]]);
-    const brush = p.prop(svg('0 0 60 20', '<path d="M14 10 H58" stroke="#5c3410" stroke-width="4" stroke-linecap="round"/><path d="M10 5 H18 V15 H10 Z" fill="#b8c0c8" stroke="#4a525c" stroke-width="1.200"/><path d="M0 10 C4 4 8 5 11 5 V15 C8 15 4 16 0 10 Z" fill="#e88a3c" stroke="#7a3c10" stroke-width="1.200"/>'), painterX - size * 0.42, size * 0.44, size * 0.15, foot - size * 0.42);
-    track(brush, [[2300, { o: 0 }], [2330, { o: 1 }], ...range(16, (one): Key => [2400 + one * 235, { x: -size * (one % 2 ? 0.02 : 0.14), y: -size * 0.12 * Math.sin(one * 1.900), r: one % 2 ? 12 : -14 }, SOFT]), [6200, { o: 1 }], [6260, { o: 0 }]]);
+    // The arm that paints, with its brush: both turn at the shoulder.
+    const BRUSH = '<path d="M14 10 H58" stroke="#5c3410" stroke-width="4" stroke-linecap="round"/><path d="M10 5 H18 V15 H10 Z" fill="#b8c0c8" stroke="#4a525c" stroke-width="1.200"/><path d="M0 10 C4 4 8 5 11 5 V15 C8 15 4 16 0 10 Z" fill="#e88a3c" stroke="#7a3c10" stroke-width="1.200"/>';
+    const brush = document.createElement('div');
+    brush.style.cssText = 'position:absolute;inset:0;transform-origin:33% 54%';
+    brush.innerHTML = svg('0 0 50 64', catHold(catCoat(3), `<g transform="translate(3 33) rotate(8) scale(0.460) translate(-44 -10)">${BRUSH}</g>`, [[-1, [3, 33]]]));
+    painter.append(brush);
+    track(brush, [[2300, { r: 0 }, SOFT], ...range(16, (one): Key => [2400 + one * 235, { r: 12 * Math.sin(one * 1.900) }, SOFT]), [6260, { r: 0 }]]);
     const NOTE = svg('0 0 30 30', '<path d="M15 3 V18" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M15 3 V18" stroke="#a83a4c" stroke-width="4" stroke-linecap="round"/><circle cx="15" cy="26" r="3.200" fill="#a83a4c" stroke="#fff" stroke-width="1.500"/>');
     const surprise = p.prop(NOTE, ladyX + tall * 0.24, h * 0.06, h * 0.06, foot - tall * 0.94);
     track(surprise, [[turn + 900, { s: 0 }, OUT], [turn + 1050, { s: 1.300 }, SOFT], [turn + 1200, { s: 1 }], [turn + 2100, { o: 1 }], [turn + 2300, { o: 0 }]]);

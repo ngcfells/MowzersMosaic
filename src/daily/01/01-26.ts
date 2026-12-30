@@ -1,6 +1,8 @@
 /** Peanut Brittle Day: hot sugar sets over the board, and one tap cracks it; more sugar is pulled into a ribbon round the page. */
 import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { animate } from '../../ui/scenes';
+import { catCoat, catHold } from '../../ui/pets';
+import { SITTING, dressedCat } from '../../ui/season-kit';
 
 const NUT = '<svg viewBox="0 0 30 30" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%"><path d="M8 20 C3 14 8 5 15 7 C22 8 27 13 23 20 C19 26 12 26 8 20 Z" fill="#c98a4a" stroke="#7a4314" stroke-width="1.6"/><path d="M11 18 C14 13 18 13 21 17" fill="none" stroke="#f0c58a" stroke-width="2" stroke-linecap="round"/></svg>';
 
@@ -57,16 +59,21 @@ const day: DayScene = {
     const pull = 1200;
     // Two cats pull, and between them the sugar gets long and thin.
     const [near, far] = [high * 0.5, Math.min(w * 0.36, h * 0.8)];
-    for (const side of [-1, 1]) {
-      const cat = p.cat(side < 0 ? 0 : 4, x + side * near, high, p.floor - h * 0.05);
+    const rope = p.prop('<svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10 C10 2 20 2 30 10 S50 18 60 10 S85 2 100 10" fill="none" stroke="#c8781e" stroke-width="13" stroke-linecap="round"/><path d="M0 10 C10 2 20 2 30 10 S50 18 60 10 S85 2 100 10" fill="none" stroke="#ffd98a" stroke-width="6" stroke-linecap="round"/></svg>', x, (far - high * 0.22) * 2, high * 0.2, p.floor - h * 0.05 - high * 0.34);
+    rope.style.transformOrigin = '50% 50%';
+    // From paw to paw: nearer the cat when it sits, farther out when it leans back.
+    const long = (tugs: number, leans: boolean): number => (near + ((far - near) * tugs) / 3 - high * (leans ? 0.22 : 0.33)) / (far - high * 0.22);
+    track(rope, [[400, { sx: long(0, false), s: 0 }], [600, { s: 1 }], ...range(3, (tug): Key[] => [[pull + tug * 700, { sx: long(tug, false), y: 0 }, SOFT], [pull + tug * 700 + 350, { sx: long(tug + 1, true), sy: 1 - tug * 0.25, y: -high * 0.06 }]]).flat(), [pull + 2400, { sx: long(3, false), y: 0 }], [pull + 2600, { o: 0 }]]);
+    for (const side of [-1, 1] as const) {
+      // The end of the sugar is in a paw.
+      const paint = side < 0 ? 0 : 4;
+      const drawing = dressedCat(paint, catHold(catCoat(paint), '', [[side < 0 ? 1 : -1, [25 - side * 21, 36]]]), 'happy', 'up', { front: side < 0 ? 'left' : 'right' });
+      const cat = p.prop(drawing, x + side * near, high * SITTING, high, p.floor - h * 0.05);
       const keys: Key[] = [[0, { x: side * w * 0.7 }, OUT], [500, { x: 0 }]];
       range(3, (tug) => keys.push([pull + tug * 700, { r: 0 }, SOFT], [pull + tug * 700 + 350, { x: side * (far - near) * ((tug + 1) / 3), r: side * 13 }]));
       keys.push([pull + 2400, { r: 0 }], ...range(8, (beat): Key => [5000 + beat * 200, { y: beat % 2 ? -high * 0.1 : 0 }, SOFT]));
       track(cat, keys);
     }
-    const rope = p.prop('<svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10 C10 2 20 2 30 10 S50 18 60 10 S85 2 100 10" fill="none" stroke="#c8781e" stroke-width="13" stroke-linecap="round"/><path d="M0 10 C10 2 20 2 30 10 S50 18 60 10 S85 2 100 10" fill="none" stroke="#ffd98a" stroke-width="6" stroke-linecap="round"/></svg>', x, far * 1.7, high * 0.2, p.floor - h * 0.05 - high * 0.34);
-    rope.style.transformOrigin = '50% 50%';
-    track(rope, [[400, { sx: near / far, s: 0 }], [600, { s: 1 }], ...range(3, (tug): Key[] => [[pull + tug * 700, {}, SOFT], [pull + tug * 700 + 350, { sx: (near + ((far - near) * (tug + 1)) / 3) / far, sy: 1 - tug * 0.25 }]]).flat(), [3400, {}, SOFT], [3700, { o: 0 }]]);
     // Then it runs off, all the way round, and ties itself.
     const middle = w / 2;
     const path = `M${middle} ${low} H${left + 16} Q${left} ${low} ${left} ${low - 16} V${top + 16} Q${left} ${top} ${left + 16} ${top} H${right - 16} Q${right} ${top} ${right} ${top + 16} V${low - 16} Q${right} ${low} ${right - 16} ${low} H${middle}`;

@@ -1,5 +1,7 @@
 /** Pie Day: a rolling pin flattens the board into dough and a lid is crimped on; slices are lifted out, each with its own steam. */
-import { IN, OUT, SOFT, headSvg, range, svg, track, type DayScene } from '../season-kit-daily';
+import { catSitSvg } from '../../ui/pets';
+import { SITTING } from '../../ui/season-kit';
+import { IN, OUT, SOFT, range, svg, track, type DayScene } from '../season-kit-daily';
 
 const PIN = '<svg viewBox="0 0 200 30" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="10" width="200" height="10" rx="5" fill="#8a5228" stroke="#4b2911" stroke-width="1.6"/><rect x="22" y="1" width="156" height="28" rx="7" fill="#d9a566" stroke="#7a4a1c" stroke-width="2"/><path d="M34 9 H166" stroke="#f4d3a0" stroke-width="4" stroke-linecap="round"/></svg>';
 /** What the steam draws, on 60 x 60. */
@@ -81,11 +83,11 @@ const day: DayScene = {
       p.say('gust', at + 200);
       p.say('swish', at + 620);
     }
-    // Two noses over the edge of the table.
-    const head = Math.min(p.width * 0.2, p.room * 0.26);
+    // Two cats at the edge of the table, seen down to the chest.
+    const head = Math.min(p.width * 0.4, p.room * 0.5);
     for (const side of [-1, 1]) {
-      const nose = p.prop(headSvg(side < 0 ? 0 : 3), cx + side * (p.width / 2 - head * 0.56), head, head * 0.87);
-      track(nose, [[500, { y: head }, OUT], [900, { y: 0 }], ...range(12, (sniff) => [1100 + sniff * 400, { y: sniff % 2 ? -head * 0.07 : 0, r: sniff % 2 ? side * -5 : 0 }, SOFT] as const)]);
+      const nose = p.prop(catSitSvg(side < 0 ? 0 : 3, 'happy'), cx + side * (p.width / 2 - head * 0.36), head * SITTING, head, p.floor + head * 0.42);
+      track(nose, [[500, { y: head }, OUT], [900, { y: 0 }], ...range(12, (sniff) => [1100 + sniff * 400, { y: sniff % 2 ? -head * 0.035 : 0, r: sniff % 2 ? side * -5 : 0 }, SOFT] as const)]);
     }
     p.voice('smack', 6600);
     p.voice('purr', 6900);

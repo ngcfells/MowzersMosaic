@@ -1,5 +1,7 @@
 /** Italian Cat Day: cats nap on old columns, stretch, and the ruins come down drum by drum; one saucer in a piazza at noon, and a cat from every door. */
-import { IN, OUT, SOFT, cover, curledCat, headSvg, range, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { catCoat, catHold, catSitSvg } from '../../ui/pets';
+import { SITTING, dressedCat } from '../../ui/season-kit';
+import { IN, OUT, SOFT, cover, curledCat, range, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
 
 const DRUM = '<svg viewBox="0 0 30 30" preserveAspectRatio="none" aria-hidden="true"><rect width="30" height="30" fill="#e8dcc4"/><path d="M5 0 V30 M12 0 V30 M19 0 V30 M26 0 V30" stroke="#c4b18c" stroke-width="2.4"/><path d="M0 29 H30" stroke="#a5906a" stroke-width="2"/></svg>';
 
@@ -77,20 +79,24 @@ const day: DayScene = {
     // It is put down, and there is a small sound.
     track(saucer, [[2500, { y: -h * 0.24, o: 0 }], [2510, { o: 1 }, IN], [2900, { y: 0 }], [3000, { r: 4 }], [3100, { r: -3 }], [3200, { r: 0 }]]);
     const ride = Math.min(w * 0.3, h * 0.34);
-    const scooter = p.prop(svg('0 0 120 100', '<circle cx="24" cy="84" r="14" fill="#2b2b30"/><circle cx="24" cy="84" r="6" fill="#c4ced4"/><circle cx="96" cy="84" r="14" fill="#2b2b30"/><circle cx="96" cy="84" r="6" fill="#c4ced4"/><path d="M6 76 C6 54 30 50 46 56 C52 72 60 76 72 76 L82 32 H92 L98 62 C104 66 108 74 104 80 H80 C74 84 50 84 40 80 C36 68 16 66 10 80 Z" fill="#e0453a" stroke="#5c140e" stroke-width="2.6" stroke-linejoin="round"/><path d="M14 50 H50" stroke="#33211a" stroke-width="8" stroke-linecap="round"/><path d="M80 30 L96 24" stroke="#33211a" stroke-width="5" stroke-linecap="round"/><circle cx="92" cy="36" r="5" fill="#fff3b8" stroke="#5c140e" stroke-width="2"/>') + `<div style="position:absolute;left:6%;top:-22%;width:58%;height:66%">${headSvg(1, 'happy').replace('<svg ', '<svg style="display:block;width:100%;height:100%" ')}</div>`, 0, ride, ride * 0.84, p.floor - h * 0.12);
+    const scooter = p.prop(svg('0 0 120 100', '<circle cx="24" cy="84" r="14" fill="#2b2b30"/><circle cx="24" cy="84" r="6" fill="#c4ced4"/><circle cx="96" cy="84" r="14" fill="#2b2b30"/><circle cx="96" cy="84" r="6" fill="#c4ced4"/><path d="M6 76 C6 54 30 50 46 56 C52 72 60 76 72 76 L82 32 H92 L98 62 C104 66 108 74 104 80 H80 C74 84 50 84 40 80 C36 68 16 66 10 80 Z" fill="#e0453a" stroke="#5c140e" stroke-width="2.6" stroke-linejoin="round"/><path d="M14 50 H50" stroke="#33211a" stroke-width="8" stroke-linecap="round"/><path d="M80 30 L96 24" stroke="#33211a" stroke-width="5" stroke-linecap="round"/><circle cx="92" cy="36" r="5" fill="#fff3b8" stroke="#5c140e" stroke-width="2"/>') + `<div style="position:absolute;left:22%;top:-24%;width:50%;height:76%">${dressedCat(1, catHold(catCoat(1), '', [[1, [49, 44]]]), 'happy', 'up', { front: 'left' }).replace('<svg ', '<svg style="display:block;width:100%;height:100%" ')}</div>`, 0, ride, ride * 0.84, p.floor - h * 0.12);
     track(scooter, [[600, { x: -ride }, 'linear'], ...range(12, (beat): Key => [700 + beat * 130, { x: -ride + ((beat + 1) / 13) * (w + ride * 2), y: beat % 2 ? -3 : 0 }]), [2290, { x: w + ride }]]);
     const small = Math.min(w * 0.19, h * 0.2);
     // From every door, at the same time, as if by chance.
     range(count, (index) => {
       const x = each * (index + 0.5);
+      // Nobody comes out of the door behind the fountain.
+      if (Math.abs(x - middle) < fount * 0.3) return;
       const side = x < middle ? 1 : -1;
       const spread = (index - (count - 1) / 2) / Math.max(1, (count - 1) / 2);
-      const seat = { x: dish.x + spread * Math.max(plate * 1.05, count * small * 0.36) + side * -small * 0.1, y: dish.foot - Math.sqrt(Math.max(0, 1 - spread * spread)) * h * 0.02 + Math.abs(spread) * h * 0.03 - ground };
-      const cat = p.prop(headSvg(paints[index]!, 'calm'), x, small, small * 0.87, ground);
+      const seat = { x: dish.x + spread * Math.max(plate * 1.05, count * small * 0.36) + side * -small * 0.1, y: dish.foot - Math.sqrt(Math.max(0, 1 - spread * spread)) * h * 0.02 + Math.abs(spread) * h * 0.03 - h * 0.05 - ground };
+      const cat = p.prop(catSitSvg(paints[index]!, 'calm'), x, small * 1.35 * SITTING, small * 1.35, ground);
       const at = 3150 + ((index * 3) % 5) * 90;
       const hops = 7;
       track(cat, [[at, { s: 0.3, o: 0 }], [at + 30, { o: 1 }, OUT], [at + 350, { s: 0.6, y: -h * 0.01 }], [at + 750, { s: 0.6 }], ...range(hops, (step): Key => { const part = (step + 1) / hops; return [at + 850 + step * 150, { x: (seat.x - x) * part, y: seat.y * part - (step % 2 ? 0 : h * 0.02), s: 0.6 + part * 0.4, r: step % 2 ? 4 : -4 }, SOFT]; }), [at + 2000, { x: seat.x - x, y: seat.y, r: 0 }], ...range(12, (beat): Key => [at + 2150 + beat * 170, { y: seat.y + (beat % 2 ? small * 0.05 : 0), r: -spread * 10 }, SOFT])]);
     });
+    // The saucer is in front of them.
+    saucer.parentElement!.append(saucer);
     p.say('rattle', 700, 1100, 1500, 1900);
     p.say('honk', 1300);
     p.say('splash', 200);

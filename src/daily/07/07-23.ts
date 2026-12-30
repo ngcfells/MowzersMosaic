@@ -54,21 +54,22 @@ const day: DayScene = {
     const benchX = mid - span * (phone ? 0.180 : 0.300);
     p.prop(svg('0 0 140 90', '<path d="M20 46 V86 M120 46 V86" stroke="#34383c" stroke-width="7" stroke-linecap="round"/><path d="M8 8 H132 V18 H8 Z M8 24 H132 V34 H8 Z M4 46 H136 V57 H4 Z" fill="#a86c3c" stroke="#3c2010" stroke-width="3" stroke-linejoin="round"/>'), benchX, h * 0.420, h * 0.270, p.floor - h * 0.090).style.zIndex = '3';
     // Everybody has something to do in the park. For the moment.
+    const KITE_CAT = catSitSvg(3, 'calm', 'up', { front: 'left' }).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${catHold(catCoat(3), '<g class="kite" style="transform-origin:44px 17px"><path d="M44 17 C54 -10 38 -40 50 -72" fill="none" stroke="#5c5c6c" stroke-width="1"/><g transform="translate(50 -90) rotate(8) scale(0.600) translate(-30 -32)"><path d="M30 2 L54 28 L30 62 L6 28 Z" fill="#ffd84c" stroke="#7c5404" stroke-width="2.600" stroke-linejoin="round"/><path d="M30 2 V62 M6 28 H54" stroke="#7c5404" stroke-width="2"/></g></g>', [[1, [44, 17], [44, 32]]])}</svg>`);
     const crowd: readonly (readonly [string, number, number, number, number, number])[] = [
-      [catSitSvg(3, 'calm'), 0.300, 0.170, 0.190, 1, 0.780],
+      [KITE_CAT, 0.300, 0.170, 0.190, 1, 0.780],
       [svg('0 0 60 50', '<path d="M8 30 C2 24 2 18 6 16 C12 24 22 22 30 20 C30 8 46 4 50 14 L58 18 L50 21 C50 38 38 46 24 44 C14 42 8 38 8 30 Z" fill="#fff" stroke="#4c5460" stroke-width="2.600" stroke-linejoin="round"/><path d="M50 14 L59 18 L50 21 Z" fill="#ffa42c" stroke="#7c4404" stroke-width="2"/><circle cx="43" cy="14" r="2.400" fill="#17120f"/><path d="M22 44 V49 M32 44 V49" stroke="#ffa42c" stroke-width="3.400" stroke-linecap="round"/>'), 0.440, 0.120, 0.100, -1, 1.200],
       ...(phone ? [] : [[catSitSvg(5, 'calm'), 0.430, 0.230, 0.180, -1, 0.780], [catSitSvg(1, 'calm'), -0.480, 0.190, 0.190, 1, 0.780]] as [string, number, number, number, number, number][]),
     ];
     for (const [index, [art, x, y, size, way, wide]] of crowd.entries()) {
       const one = p.prop(art, mid + span * x, h * size * wide, h * size, p.floor - h * y);
       one.style.zIndex = '3';
+      const kite = one.querySelector<SVGElement>('.kite');
+      if (kite) track(kite, [...range(8, (step): Key => [step * 540, { r: step % 2 ? 7 : -7 }, SOFT]), [stops, { r: 0 }], [ends, {}, SOFT], [ends + 500, { r: 8 }, SOFT], [ends + 1100, { r: -6 }]]);
       track(one, [...range(9, (step): Key => [step * 480, { x: way * (step % 4 < 2 ? step % 4 : 4 - (step % 4)) * h * 0.050, y: step % 2 ? -h * 0.012 : 0, r: step % 2 ? 4 : -4 }, SOFT]), [stops + index * 60, { y: 0, r: 0 }, OUT], [stops + 200 + index * 60, { y: -h * 0.040 }, IN], [stops + 340 + index * 60, { y: 0 }], [ends + 200, { y: 0 }, OUT], ...range(6, (step): Key => [ends + 350 + step * 190 + index * 20, { y: step % 2 ? 0 : -h * 0.045 }, step % 2 ? OUT : IN])]);
       const wow = p.prop(svg('0 0 20 40', '<path d="M10 4 V24" stroke="#e8404c" stroke-width="6" stroke-linecap="round"/><circle cx="10" cy="34" r="3.600" fill="#e8404c"/>'), mid + span * x + way * h * 0.050, h * 0.040, h * 0.080, p.floor - h * (y + size + 0.010));
       wow.style.zIndex = '6';
       track(wow, [[stops + 150 + index * 60, { s: 0 }, OUT], [stops + 320 + index * 60, { s: 1.200 }, SOFT], [stops + 420 + index * 60, { s: 1 }], [stops + 1300, { s: 1 }, IN], [stops + 1450, { s: 0 }]]);
     }
-    const kite = p.prop(`<svg viewBox="0 0 60 120" aria-hidden="true" overflow="visible"><path d="M30 60 C40 90 20 110 34 160" fill="none" stroke="#5c5c6c" stroke-width="1.800"/><path d="M30 2 L54 28 L30 62 L6 28 Z" fill="#ffd84c" stroke="#7c5404" stroke-width="2.600" stroke-linejoin="round"/><path d="M30 2 V62 M6 28 H54" stroke="#7c5404" stroke-width="2"/></svg>`, mid + span * 0.340, h * 0.110, h * 0.220, p.floor - h * 0.520);
-    track(kite, [...range(8, (step): Key => [step * 540, { x: step % 2 ? h * 0.030 : -h * 0.030, r: step % 2 ? 10 : -10 }, SOFT]), [stops, { r: 0 }], [ends, {}, SOFT], [ends + 500, { r: 12, x: h * 0.030 }, SOFT], [ends + 1100, { r: -10, x: -h * 0.030 }]]);
     const tall = h * (phone ? 0.360 : 0.400);
     const coat = catCoat(4);
     const bun = '<circle cx="25" cy="4" r="6.500" fill="#f4f4f8" stroke="#6c6c7c" stroke-width="1.800"/><path d="M13 14 C14 5 20 7 25 8 C30 7 36 5 37 14 C32 11 30 12 25 12 C20 12 18 11 13 14 Z" fill="#f4f4f8" stroke="#6c6c7c" stroke-width="1.700" stroke-linejoin="round"/>';
