@@ -27,7 +27,31 @@ export const namesIn = (text: string): { things: string[]; areas: string[]; icon
 
 export const hasIcon = (name: string): boolean => Object.hasOwn(ICONS, name);
 
-export function writeNamed(place: HTMLElement, text: string): void {
+/** How to get to what a name stands for, if it is a place. */
+export type Way = (name: string) => (() => void) | undefined;
+
+/**
+ * A name of a place is a link to it, and looks as any other name does (owner, 2026-12-30). It is bold, so that it does not stand out
+ * by its color alone, and a screen reader says that it is a link.
+ */
+function link(name: HTMLElement, way: Way): void {
+  const go = way(name.textContent!.replace(/\s+/g, ' ').trim());
+  if (!go) return;
+  name.classList.add('named-link');
+  name.setAttribute('role', 'link');
+  name.tabIndex = 0;
+  name.addEventListener('click', go);
+  name.addEventListener('keydown', ({ key }) => {
+    if (key === 'Enter') go();
+  });
+}
+
+/** The same for the names in the page itself. */
+export function linkNames(place: HTMLElement, way: Way): void {
+  for (const name of place.querySelectorAll<HTMLElement>('strong:not([id])')) link(name, way);
+}
+
+export function writeNamed(place: HTMLElement, text: string, way: Way = () => undefined): void {
   place.replaceChildren();
   let at = 0;
   for (const match of text.matchAll(PARTS)) {
@@ -41,6 +65,7 @@ export function writeNamed(place: HTMLElement, text: string): void {
     } else {
       part.textContent = thing ?? area!;
       if (thing) part.className = 'thing';
+      link(part, way);
     }
     place.append(part);
   }

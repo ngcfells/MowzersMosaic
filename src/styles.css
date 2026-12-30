@@ -5431,6 +5431,24 @@ html .board .cell.is-faded.is-faded {
   font-style: italic;
 }
 
+/* A name that leads somewhere looks as the others do; a mouse and the keyboard show that it is a link. */
+.named-link {
+  padding-block: 5px;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .named-link:hover {
+    text-decoration: underline;
+  }
+}
+
+.named-link:focus-visible {
+  border-radius: 4px;
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+
 .named-icon svg {
   display: inline-block;
   width: 1.15em;

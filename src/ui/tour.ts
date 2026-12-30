@@ -1,7 +1,10 @@
 import { byId } from './dom';
+import { writeNamed, type Way } from './named';
 
 /** What the guided tour needs from the app around it. */
 export interface TourDeps {
+  /** Where the names in its texts lead. */
+  wayTo: Way;
   /** Runs as the tour opens: close the menu, and show the screen as it is in play, with every button. */
   beforeStart(): void;
   /** The tour is over: the screen as it was. */
@@ -33,7 +36,8 @@ export class Tour {
   private index = 0;
   private returnFocus: HTMLElement | null = null;
   private readonly onKey = (event: KeyboardEvent): void => {
-    if (this.overlay.hidden) return;
+    // Not while a page that a link here led to is open over it.
+    if (this.overlay.hidden || document.querySelector('dialog:modal')) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
@@ -41,12 +45,12 @@ export class Tour {
       return;
     }
     if (event.key !== 'Tab') return;
-    const focusable = [this.close, this.back, this.next].filter(
-      (button) => !button.disabled && button.getClientRects().length > 0,
+    const focusable = [this.close, ...this.text.querySelectorAll<HTMLElement>('.named-link'), this.back, this.next].filter(
+      (each) => !each.matches(':disabled') && each.getClientRects().length > 0,
     );
     if (focusable.length === 0) return;
     const current = document.activeElement;
-    const index = focusable.indexOf(current as HTMLButtonElement);
+    const index = focusable.indexOf(current as HTMLElement);
     const next = event.shiftKey
       ? focusable[index <= 0 ? focusable.length - 1 : index - 1]
       : focusable[index < 0 || index === focusable.length - 1 ? 0 : index + 1];
@@ -129,7 +133,7 @@ export class Tour {
       {
         selector: '#game-timer',
         title: 'Timer',
-        text: 'Your time on this puzzle. It pauses any time you are off the puzzle page. To turn the timer off, turn off High scores in Settings.',
+        text: 'Your time on this puzzle. It pauses any time you are off the puzzle page. To turn the timer off, turn off [High scores] in *Settings*.',
         aside: 'Press to activate Paws Pause',
       },
       {
@@ -177,7 +181,7 @@ export class Tour {
     if (!step) return;
     this.step.textContent = `Step ${index + 1} of ${this.steps.length}`;
     this.title.textContent = step.title;
-    this.text.textContent = step.text;
+    writeNamed(this.text, step.text, this.deps.wayTo);
     if (step.strong) {
       const strong = document.createElement('strong');
       strong.textContent = step.strong;
@@ -285,10 +289,9 @@ export class Tour {
   }
 
   constructor(private readonly deps: TourDeps) {
-    // The tour starts from Game Information: close that page first, so the tour shows the screen itself.
+    // The tour starts from Game Information: close that page first, and what it was opened from, so the tour shows the screen itself.
     this.menuEntry.addEventListener('click', () => {
-      const page = this.menuEntry.closest('dialog');
-      if (page?.open) page.close();
+      for (const page of document.querySelectorAll<HTMLDialogElement>('#help-dialog, #settings-dialog')) page.close();
       this.start(this.deps.menuButton());
     });
     this.close.addEventListener('click', () => this.end());

@@ -151,7 +151,7 @@ import { clearFade, fadeAllBut } from './hint-fade';
 import { planHintPaw, playHintPaw, playPawPasses, type PawPass } from './hint-paw';
 import { NAP_IDLE_MS, NapWatch, planCatNap, playCatNap, type NapCat } from './cat-nap';
 import { HintReminder, REMIND_STEP_MS, RemindWatch, type RemindPlace } from './hint-remind';
-import { writeNamed } from './named';
+import { linkNames, writeNamed, type Way } from './named';
 import { playTipScene } from './tip-scenes';
 import { TIPS, tipAfter, tipForNewPuzzle, tipText, type Tip, type TipRoom } from './tips';
 import { hasBegunWelcome, hasSeenWelcome, markWelcomeBegun, markWelcomeSeen } from './welcome';
@@ -660,6 +660,8 @@ export class MosaicApp {
   private cellElements: HTMLElement[] = [];
   /** The board just put away was left half done (for the laughing mice). */
   private leftUnfinished = false;
+  /** Puts away the tip that is open, without the puzzle that waits under it. */
+  private leaveTip: (() => void) | undefined;
   private focusAfterGeneration = true;
   private solveTimeMs = 0;
   private solveClockStartedAt: number | null = null;
@@ -1136,6 +1138,7 @@ export class MosaicApp {
       },
       afterEnd: () => this.setTouring(false),
       appShell: () => this.appShell(),
+      wayTo: this.wayTo,
       menuButton: () => this.menuButton,
       fallbackFocus: () =>
         this.settings.headerCollapsed ? this.expandHeaderButton : this.menuButton,
@@ -1574,9 +1577,9 @@ export class MosaicApp {
     computerHelp.addEventListener('toggle', () => {
       if (computerHelp.open) computerHelp.scrollIntoView({ block: 'start' });
     });
-    byId('help-button').addEventListener('click', () =>
-      this.openDialog(this.helpDialog, '#help-title'),
-    );
+    byId('help-button').addEventListener('click', () => this.openHelp());
+    linkNames(this.helpDialog, this.wayTo);
+    linkNames(this.settingsDialog, this.wayTo);
     byId('credits-button').addEventListener('click', () => this.openCredits());
     byId('about-credits').addEventListener('click', () => this.openCredits());
     byId('settings-credits-button').addEventListener('click', () => this.openCredits());
@@ -2757,10 +2760,77 @@ export class MosaicApp {
     this.announce(`${preset.name} ${shownColors(this.settings).id === preset.id ? 'color palette applied' : 'saved as your own color palette'}.`);
   }
 
+  private openHelp(): void {
+    this.openDialog(this.helpDialog, '#help-title');
+  }
+
   private openSettings(): void {
     this.syncSettingsControls();
     this.openDialog(this.settingsDialog, '#settings-title');
   }
+
+  /** Settings, open at one of its parts. */
+  private openSettingsAt(selector: string): void {
+    this.openSettings();
+    const part = this.settingsDialog.querySelector<HTMLElement>(selector)!;
+    // What only a computer has.
+    if (part.closest('[hidden]')) return;
+    for (let fold = part.closest('details'); fold; fold = fold.parentElement!.closest('details')) fold.open = true;
+    const row = part.closest<HTMLElement>('summary, .switch-row, .field') ?? part;
+    row.scrollIntoView({ block: 'start' });
+    const focus = part.matches('input, select') ? part : row;
+    if (focus.tabIndex < 0) focus.tabIndex = -1;
+    focus.focus({ preventScroll: true });
+  }
+
+  /** Where a name in a text leads: to a page of the game, or to a part of Settings (owner, 2026-12-30). What only does something has no link. */
+  private readonly wayTo: Way = (name) => {
+    const parts: Record<string, string> = {
+      Play: '#settings-play-title',
+      'High scores': '#high-scores-toggle',
+      Extras: '#settings-extras-title',
+      'Color palette and themes': '#settings-theme-title',
+      'Change color palette': '#settings-palette-title',
+      'Lock my color palette': '#color-lock-toggle',
+      'Follow seasonal theme colors': '#color-follow-toggle',
+      'Random everything!': '#random-all-toggle',
+      'Seasonal themes': '.holiday-themes',
+      'Music and sound': '#settings-sound-title',
+      'Select Tracks': '#select-tracks-title',
+      Accessibility: '#settings-access-title',
+      'Text size': '#text-size',
+      'Pattern fills': '#pattern-toggle',
+      'Tile marks': '#tile-marks-toggle',
+      'Describe animations': '#scene-captions-toggle',
+      'Clue feedback': '#clue-feedback',
+      'Reduce Motion/Animations': '#motion-toggle',
+      Computer: '#settings-computer-title',
+      'Keyboard block select': '#keyboard-select-toggle',
+      'Back up and restore': '#settings-backup-title',
+      'About and updates': '#settings-app-title',
+      'Check for updates': '#update-button',
+    };
+    const pages: Record<string, () => void> = {
+      Settings: () => this.openSettings(),
+      'Game Information': () => this.openHelp(),
+      'Choose puzzle': () => this.openDifficulty(),
+      'Replay a seed': () => {
+        this.openDifficulty();
+        const seed = byId<HTMLDetailsElement>('taf-seed-field');
+        seed.open = true;
+        seed.scrollIntoView({ block: 'nearest' });
+        this.tafSeedInput.focus({ preventScroll: true });
+      },
+      'Puzzle packs': () => this.openPacks(),
+      'Your stats': () => this.openStats(),
+      'Your mosaics': () => this.openGallery(),
+      // Not in the menu while it is off.
+      'Share this puzzle': () => (this.settings.shareEnabled ? this.openShare() : this.openSettingsAt('#share-toggle')),
+      'Exit game': () => this.openAbout(),
+    };
+    const part = parts[name];
+    return part ? () => this.openSettingsAt(part) : pages[name];
+  };
 
   /** "Happy Holidays!" in About and Credits shows only in the holiday season; the date is read at each opening. */
   private showGreeting(dialog: HTMLDialogElement): void {
@@ -2846,7 +2916,10 @@ export class MosaicApp {
 
   private openDialog(dialog: HTMLDialogElement, focusSelector: string): void {
     const active = document.activeElement;
-    if (active instanceof HTMLElement) this.dialogReturnFocus.set(dialog, active);
+    // A link to a page that lies open under this one leads back to it.
+    const over = active?.closest('dialog');
+    if (dialog.open && dialog !== this.winDialog && over && over !== dialog) over.close();
+    else if (active instanceof HTMLElement) this.dialogReturnFocus.set(dialog, active);
     this.dialogOpenedAt = performance.now();
     // The win sheet is part of the finished screen, not a question over it: the top bar and the menu still work, and
     // neither Escape nor a tap elsewhere puts it away (owner, 2026-12-22).
@@ -3117,7 +3190,9 @@ export class MosaicApp {
   }
 
   private shouldConfirmNew(): boolean {
+    // Under a tip the next puzzle waits already: the board before it was given up.
     return (
+      !this.leaveTip &&
       this.game !== null &&
       this.game.hasProgress() &&
       !this.game.isComplete() &&
@@ -3243,6 +3318,8 @@ export class MosaicApp {
     // A board that the last page of the tutorial led to. Any later one is the player's own way on.
     if (byId<HTMLDialogElement>('tutorial-dialog').open) this.leaveTutorial();
     else this.forgetTutorial();
+    // Chosen from a page that a tip led to.
+    this.leaveTip?.();
     this.leftUnfinished = this.shouldConfirmNew();
     this.cancelPendingBoardPress();
     this.finishMultiSelect();
@@ -3475,8 +3552,8 @@ export class MosaicApp {
     let stop = (): void => undefined;
     const show = (one: Tip) => {
       stop();
-      writeNamed(byId('tip-text'), tipText(one, this.tipRoom()));
-      writeNamed(byId('tip-where'), one.where ?? '');
+      writeNamed(byId('tip-text'), tipText(one, this.tipRoom()), this.wayTo);
+      writeNamed(byId('tip-where'), one.where ?? '', this.wayTo);
       byId('tip-where').hidden = !one.where;
       dialog.dataset.tip = one.id;
       byId('tip-colors').hidden = !one.asksColors;
@@ -3488,11 +3565,20 @@ export class MosaicApp {
       show(tipAfter(this.tipRoom()));
       byId('tip-stage').parentElement!.scrollTop = 0;
     };
-    dialog.addEventListener('close', () => {
+    const closed = () => {
+      // The word of an earlier tip that was put away for this one.
+      if (dialog.open) return;
+      this.leaveTip?.();
+      if (token === this.generationToken && this.pendingShufflePuzzle === puzzle) this.bringPuzzle(puzzle, shuffle);
+    };
+    dialog.addEventListener('close', closed);
+    this.leaveTip = () => {
+      this.leaveTip = undefined;
+      dialog.removeEventListener('close', closed);
       stop();
       next.onclick = null;
-      if (token === this.generationToken && this.pendingShufflePuzzle === puzzle) this.bringPuzzle(puzzle, shuffle);
-    }, { once: true });
+      dialog.close();
+    };
     this.openDialog(dialog, '#tip-title');
     show(tip);
   }
@@ -6025,10 +6111,10 @@ export class MosaicApp {
 
   private async renderGallery(): Promise<void> {
     const limit = this.settings.galleryLimit;
-    this.galleryDescription.textContent = limit
-      ? `Your last ${limit} finished boards, newest first. After that, each new one takes the place of the oldest. ` +
-        'Choose how many to keep under Extras in Settings.'
-      : 'All the boards you have finished since you chose to keep them all, newest first. Choose how many to keep under Extras in Settings.';
+    const kept = limit
+      ? `Your last ${limit} finished boards, newest first. After that, each new one takes the place of the oldest.`
+      : 'All the boards you have finished since you chose to keep them all, newest first.';
+    writeNamed(this.galleryDescription, `${kept} Choose how many to keep under *Extras* in *Settings*.`, this.wayTo);
     this.galleryMore.hidden = true;
     const total = await this.keptMosaics();
     const entries = await readMosaics(Math.min(GALLERY_PAGE, total));
