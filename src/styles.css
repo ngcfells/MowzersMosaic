@@ -5600,6 +5600,50 @@ html .board .cell.is-faded.is-faded {
   transform: translateX(22px);
 }
 
+.tip-face .tip-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 4px;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+.tip-check {
+  position: relative;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--ink-soft);
+  border-radius: 5px;
+}
+
+.tip-check.is-on {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.tip-check.is-on::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: 6px;
+  width: 6px;
+  height: 12px;
+  border: solid var(--button-ink);
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+}
+
+.tip-prop.tip-hidden {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  font-weight: 700;
+  font-size: 32px;
+  line-height: 1;
+}
+
 .tip-face .tip-history {
   border-color: var(--line-strong);
 }

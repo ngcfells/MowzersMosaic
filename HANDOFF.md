@@ -28,6 +28,8 @@ Done on 2026-12-29 (owner):
   In the bookmark tip the cat smacks the bookmark itself, between **Undo** and **Redo**, and that brings **Set Bookmark**, as in the game (owner, 2026-12-30).
   A smack in a tip has the comic strip star of the game's own smacks (`smackStarSvg`). A cat that thinks about two clues and then smacks **Hint** goes with "Every board is crafted with care…" (`logic`, owner, 2026-12-30).
   A line in `withHints` is added to a tip only while hints are on (owner, 2026-12-30).
+- **How to play was cut short by the owner** (2026-12-30): Hint, Check, Bookmark, Zoom, Choosing a puzzle, High scores, and Music and sound say only what is left there now; do not add the details again.
+  Starting the same board again, the packs of the holidays and new music with each puzzle are tips instead (`again`, `holidays`, `tracks`).
 - **The license is CC BY-NC-SA 4.0** for all that is ours: music, artwork, text and code, with "For commercial use, contact us through https://mountainmowzer.com" (owner, 2026-12-30).
   What was handed out before stays under CC BY-SA 4.0 for who has it. The tags in the music files say so too, also on the branches `music-aac` and `music-mp3-seasons`.
 - **A release runs beside music on the graphics card** (owner, 2026-12-30), with fewer workers at low priority, and first asks `scripts/heat.mjs` whether the heat guards are up.

@@ -142,6 +142,32 @@ function smack(stage: Stage, inside: string, { x = 96, width, height = 44, on, p
   return button;
 }
 
+/**
+ * Undo, the bookmark and Redo, as under the board: the cat smacks the bookmark itself (owner, 2026-12-30), and that brings the
+ * button of its window that is meant, which is pressed at `pressed`.
+ */
+function bookmarkChoice(stage: Stage, name: 'Set Bookmark' | 'Start Over', x: number): { icon: HTMLElement; pressed: number } {
+  const row = 90;
+  for (const [side, id] of [[-1, 'undo-button'], [1, 'redo-button']] as const) {
+    stage.button(`<div class="tool-button tip-history">${document.querySelector(`#${id} .history-arrow`)?.outerHTML ?? ''}</div>`, row + side * 54, 50, 44);
+  }
+  const own = document.querySelector<HTMLElement>('#bookmark-button .bookmark-icon');
+  const ribbon = smack(stage, `<div class="tip-ribbon"><span class="bookmark-icon" data-icon="${own?.dataset.icon ?? 'bookmark'}">${own?.innerHTML || iconSvg('bookmark')}</span></div>`, { x: row, width: 50, paw: row + 8 });
+  const pressed = SMACKED + 1000;
+  const button = stage.button(`<div class="button secondary">${name}</div>`, x, 118, 40);
+  track(button, [[SMACKED + 60, { o: 0, s: 0.6 }, OUT], [SMACKED + 280, { o: 1, s: 1.06 }, SOFT], [SMACKED + 400, { s: 1, sy: 1 }], [pressed - 60, { sy: 1 }], [pressed, { sy: 0.8 }], [pressed + 170, { sy: 1 }]]);
+  return { icon: ribbon.querySelector<HTMLElement>('.bookmark-icon')!, pressed };
+}
+
+/** A cat checks the box of a name, as those in Settings are. */
+function check(stage: Stage, name: string): void {
+  const row = (on: boolean) => `<div class="tip-choice"><i class="tip-check${on ? ' is-on' : ''}"></i><span>${name}</span></div>`;
+  smack(stage, row(false), { x: 118, width: 150, height: 36, on: row(true), paw: 61 });
+}
+
+/** Holidays whose names fit beside their box. */
+const CHECKED = ['christmas', 'easter', 'halloween'] as const;
+
 const musicButton = (on: boolean): string =>
   `<div class="icon-button music-button" aria-pressed="${on}"><span class="icon-slot">${iconSvg('music')}</span><svg class="music-next" viewBox="0 0 7 12"><path d="M1 1.6v8.800L6 6Z"/></svg></div>`;
 
@@ -437,18 +463,7 @@ export const TIP_SCENES = {
     const [x, size] = [236, 25];
     const tiles = stage.board(['....', '....', '....'], x, size, 82);
     for (const tile of [0, 1, 4]) fill(tiles[tile]!, 0);
-    // Undo, the bookmark and Redo, as under the board: the cat smacks the bookmark itself (owner, 2026-12-30).
-    const row = 90;
-    for (const [side, id] of [[-1, 'undo-button'], [1, 'redo-button']] as const) {
-      stage.button(`<div class="tool-button tip-history">${document.querySelector(`#${id} .history-arrow`)?.outerHTML ?? ''}</div>`, row + side * 54, 50, 44);
-    }
-    const own = document.querySelector<HTMLElement>('#bookmark-button .bookmark-icon');
-    const ribbon = smack(stage, `<div class="tip-ribbon"><span class="bookmark-icon" data-icon="${own?.dataset.icon ?? 'bookmark'}">${own?.innerHTML || iconSvg('bookmark')}</span></div>`, { x: row, width: 50, paw: row + 8 });
-    const icon = ribbon.querySelector<HTMLElement>('.bookmark-icon')!;
-    // That brings the button which sets it, and it is pressed.
-    const set = SMACKED + 1000;
-    const button = stage.button('<div class="button secondary">Set Bookmark</div>', x, 118, 40);
-    track(button, [[SMACKED + 60, { o: 0, s: 0.6 }, OUT], [SMACKED + 280, { o: 1, s: 1.06 }, SOFT], [SMACKED + 400, { s: 1, sy: 1 }], [set - 60, { sy: 1 }], [set, { sy: 0.8 }], [set + 170, { sy: 1 }]]);
+    const { icon, pressed: set } = bookmarkChoice(stage, 'Set Bookmark', x);
     // It has the accent color on the bookmark, and the color of the text past it.
     const [tries, back] = [set + 1100, set + 3000];
     animate(icon, [{ color: 'var(--ink)' }, { color: 'var(--accent)' }], set, 160);
@@ -464,12 +479,49 @@ export const TIP_SCENES = {
     }
     return back + 1500;
   },
+  again: (stage) => {
+    // A board in play is as it was at its start.
+    const tiles = stage.board(ZOOM_BOARD.rows, 236, 20, 76);
+    const { pressed } = bookmarkChoice(stage, 'Start Over', 236);
+    for (const tile of ZOOM_BOARD.filled) {
+      const [paint, clue] = [tiles[tile]!.firstElementChild!, tiles[tile]!.lastElementChild!] as HTMLElement[];
+      paint!.style.background = FILLED;
+      animate(paint!, [{ opacity: 1 }, { opacity: 0 }], pressed + 150, 450);
+      animate(clue!, [{ color: 'var(--number-filled)' }, { color: 'var(--number-unknown)' }], pressed + 150, 450);
+    }
+    track(tiles[0]!.parentElement!, [[pressed + 150, { s: 1 }, OUT], [pressed + 400, { s: 0.94 }, SOFT], [pressed + 700, { s: 1 }]]);
+    return pressed + 2600;
+  },
+  holidays: (stage) => {
+    // Its box is checked, as in Settings, and its pack is there; what the pictures are stays hidden.
+    const { name, theme } = findHoliday(CHECKED[stage.paint % CHECKED.length]!)!;
+    check(stage, name);
+    for (const index of [0, 1, 2]) {
+      const picture = stage.put('?', 232 + (index - 1) * 30, 58, 58, 78 + (index % 2) * 10, 'tip-card tip-hidden');
+      picture.style.cssText += `;border-color:${theme.accent};background:${theme.filled};color:${theme.clear}`;
+      const at = SMACKED + 250 + index * 300;
+      track(picture, [[at, { o: 0, s: 0.5, y: -20, r: 0 }, OUT], [at + 260, { o: 1, s: 1.08, y: 0, r: (index - 1) * 9 }, SOFT], [at + 420, { s: 1 }]]);
+    }
+    return 5400;
+  },
   pause: (stage) => {
     // The time as it stands under the board.
     smack(stage, '<div class="game-timer"><span class="game-timer-label">Time</span><span>2:34</span></div>', { width: 66, height: 42 });
     const cat = stage.put(catAsleepSvg((stage.paint + 3) % MOWZER), 226, 118, 71, FLOOR, 'tip-sleeper');
     track(cat, [[SMACKED + 100, { o: 0, s: 0.8 }, OUT], [SMACKED + 500, { o: 1, s: 1 }]]);
     return 6500;
+  },
+  tracks: (stage) => {
+    // A track is checked, and each new puzzle has its own music.
+    check(stage, 'Brass Bounce');
+    const [begin, each] = [SMACKED + 400, 1500];
+    for (const [index, picture] of [HEART, PAW, FISH].entries()) {
+      const at = begin + index * each;
+      const board = stage.put(pixels(picture), 244, 76, 76, 126, 'tip-card');
+      track(board, [[at - 1, { o: 0, s: 0.7, r: -10 }], [at, {}, OUT], [at + 220, { o: 1, s: 1, r: index % 2 ? 3 : -3 }], [at + each - 60, {}], [at + each, { o: index === 2 ? 1 : 0 }]]);
+      notes(stage, at + 100, 4, 260, 236, 90, 62);
+    }
+    return begin + 3 * each;
   },
   levels: (stage) => {
     const cat = stage.put(catSitSvg(stage.paint), 62, 74, 95);

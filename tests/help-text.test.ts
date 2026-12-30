@@ -51,7 +51,7 @@ describe('How to play', () => {
 
   it('does not bring back what was taken out', async () => {
     const text = words((await page()).help);
-    for (const gone of ['logic rating', 'Logic', 'Enter score', 'Speed scores']) expect(text).not.toContain(gone);
+    for (const gone of ['logic rating', 'Logic', 'Enter score', 'Speed scores', 'simplest', 'Show me again', 'Hide top bar', 'fastest 10', 'Restart this puzzle', 'Select Tracks']) expect(text).not.toContain(gone);
   });
 });
 
