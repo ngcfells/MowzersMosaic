@@ -1397,6 +1397,40 @@ dialog[open] {
   transition: none;
 }
 
+/* A fold that looks like a button, so that it is plain that it opens more (owner, 2026-12-30). */
+.button-fold > summary {
+  min-height: 48px;
+  padding: 4px 14px;
+  border: 2px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--wash);
+}
+
+.button-fold > summary:hover {
+  filter: brightness(1.05);
+}
+
+.button-fold[open] > summary {
+  margin-bottom: 12px;
+}
+
+.button-fold > summary h3 {
+  font-size: 1rem;
+}
+
+.button-fold > summary:hover h3 {
+  text-decoration: none;
+}
+
+.button-fold > summary::after {
+  border-color: var(--ink);
+}
+
+.button-fold > summary:focus-visible {
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
 .settings-section:last-child {
   padding-bottom: 0;
   border-bottom: 0;
