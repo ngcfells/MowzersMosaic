@@ -831,7 +831,6 @@ export class MosaicApp {
   private readonly musicTrackChoices = byId<HTMLDetailsElement>('music-track-choices');
   private readonly musicTrackList = byId<HTMLDivElement>('music-track-list');
   private readonly musicFormatSelect = byId<HTMLSelectElement>('music-format');
-  private readonly musicRandomButton = byId<HTMLButtonElement>('music-random-button');
   private readonly musicNowPlaying = byId<HTMLParagraphElement>('music-now-playing');
   private readonly musicAudio = byId<HTMLAudioElement>('music-audio');
   private readonly musicCreditsList = byId<HTMLUListElement>('music-credit-list');
@@ -1808,7 +1807,6 @@ export class MosaicApp {
     this.musicTrackChoices.addEventListener('change', (event) =>
       this.onMusicChoiceChange(event),
     );
-    this.musicRandomButton.addEventListener('click', () => this.playMusic(this.randomTrack()));
     this.musicFormatSelect.addEventListener('change', () => {
       const format = normalizeMusicFormat(this.musicFormatSelect.value);
       this.settings.musicFormat = format;
@@ -2357,10 +2355,10 @@ export class MosaicApp {
     let timer = 0;
     let held = false;
     const letGo = () => window.clearTimeout(timer);
-    button.addEventListener('pointerdown', (event) => {
+    const press = () => {
       letGo();
       held = false;
-      if (event.button !== 0 || !this.settings.music) return;
+      if (!this.settings.music) return;
       timer = window.setTimeout(() => {
         held = true;
         navigator.vibrate?.(12);
@@ -2368,12 +2366,35 @@ export class MosaicApp {
         this.playMusic(this.randomTrack());
         if (this.settings.musicTrack !== before) this.showSongChanged(button);
       }, BUTTON_HOLD_MS);
+    };
+    button.addEventListener('pointerdown', (event) => {
+      if (event.button === 0) press();
     });
-    for (const name of ['pointerup', 'pointercancel', 'pointerleave'] as const) button.addEventListener(name, letGo);
+    for (const name of ['pointerup', 'pointercancel', 'pointerleave', 'blur'] as const) button.addEventListener(name, letGo);
+    // Space and Enter hold as a finger does. The browser would press Enter by itself, over and over: here both press when they are let go.
+    let key = '';
+    button.addEventListener('keydown', (event) => {
+      if (event.key !== ' ' && event.key !== 'Enter') return;
+      event.preventDefault();
+      if (event.repeat) return;
+      key = event.key;
+      press();
+    });
+    button.addEventListener('keyup', (event) => {
+      if (event.key !== ' ' && event.key !== 'Enter') return;
+      event.preventDefault();
+      letGo();
+      if (event.key === key && !held) button.click();
+      key = '';
+      held = false;
+    });
+    button.addEventListener('blur', () => {
+      key = '';
+    });
     // The menu of the browser would come up under the finger.
     button.addEventListener('contextmenu', (event) => event.preventDefault());
     button.addEventListener('click', (event) => {
-      // The end of a hold. A key has no hold (`detail` 0).
+      // The end of a hold. A click with `detail` 0 comes from a key or a screen reader.
       if (held && event.detail !== 0) {
         held = false;
         return;

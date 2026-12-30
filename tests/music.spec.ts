@@ -324,11 +324,18 @@ test('all available music brings every season to the list, and one the player do
   await expect(page.locator('#music-choice-winter-title')).not.toBeChecked();
 });
 
-test('play random uses only checked tracks and starts real audio', async ({ page }) => {
+test('the music starts real audio, and a key held on the button plays another checked track', async ({ page }) => {
   await openMusicSettings(page);
   const file = (id: string) => MUSIC_TRACKS.find((track) => track.id === id)!.file;
 
-  await page.locator('#music-random-button').click();
+  // The button Play random is gone: press and hold does the same (owner, 2026-12-30), with a key too.
+  await expect(page.getByRole('button', { name: 'Play random' })).toHaveCount(0);
+  const button = page.locator('#settings-music-button');
+  await button.press('Enter');
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  const first = await currentTrack(page);
+  await button.press('Space', { delay: 900 });
+  await expect.poll(() => currentTrack(page)).not.toBe(first);
   await expect(page.locator('#settings-music-button')).toHaveAttribute('aria-pressed', 'true');
   const selected = await currentTrack(page);
   expect(EVERYDAY_TRACK_IDS).toContain(selected);

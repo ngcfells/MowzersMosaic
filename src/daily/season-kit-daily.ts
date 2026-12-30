@@ -202,7 +202,7 @@ export const dogSide = (paint: number): string => {
   const coat = dogCoat(paint);
   const line = `stroke="${coat.line}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
   const leg = (x: number) => `<path d="M${x} 36 V55 C${x} 59 ${x + 9} 59 ${x + 9} 55 V36 Z" fill="${coat.fur}" ${line}/>`;
-  return svg('0 0 100 60', `<path d="M18 30 C8 28 6 18 10 12" fill="none" stroke="${coat.line}" stroke-width="7" stroke-linecap="round"/><path d="M18 30 C8 28 6 18 10 12" fill="none" stroke="${coat.fur}" stroke-width="4" stroke-linecap="round"/>${leg(20)}${leg(58)}<path d="M14 32 C14 20 30 19 46 20 C62 21 72 24 72 33 C72 43 62 45 46 45 C26 45 14 43 14 32 Z" fill="${coat.fur}" ${line}/>${leg(28)}${leg(50)}${dogFace(78, 21, 13, coat)}`);
+  return svg('0 0 100 60', `<path d="M18 30 C8 28 6 18 10 12" fill="none" stroke="${coat.line}" stroke-width="7" stroke-linecap="round"/><path d="M18 30 C8 28 6 18 10 12" fill="none" stroke="${coat.fur}" stroke-width="4" stroke-linecap="round"/>${leg(20)}${leg(58)}<path d="M14 32 C14 20 30 19 46 20 C62 21 72 24 72 33 C72 43 62 45 46 45 C26 45 14 43 14 32 Z" fill="${coat.fur}" ${line}/>${tailRoot('M18 30 C8 28 6 18 10 12', 4, coat.fur, 34)}${leg(28)}${leg(50)}${dogFace(78, 21, 13, coat)}`);
 };
 
 /** The game's own cat arm, with toes and stripes, that reaches up: `thick` wide and `long`, in pixels. For an arm that is the actor of its scene. */

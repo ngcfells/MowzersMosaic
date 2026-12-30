@@ -1,6 +1,7 @@
 /** Dog Day: a stick is thrown, and the whole board runs after it and does not bring it back; a dog waits at a gate, seasons go, the gate opens, and the tail starts the whole dog. */
 import { IN, OUT, SOFT, cover, dogSide, range, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { dogCoat, dogFace } from '../../ui/pets';
+import { tailRoot } from '../../ui/tabby-marks';
 
 const L = '#34241c';
 const day: DayScene = {
@@ -72,14 +73,14 @@ const day: DayScene = {
     const tall = h * 0.420;
     // From the side: a tail that sweeps the ground, a back, two front legs, and the face to us.
     const tail = `<g class="tail" style="transform-origin:22px 88px"><path d="M24 88 C10 90 0 82 -4 68" fill="none" stroke="${coat.line}" stroke-width="12" stroke-linecap="round"/><path d="M24 88 C10 90 0 82 -4 68" fill="none" stroke="${coat.fur}" stroke-width="7.400" stroke-linecap="round"/><path d="M-3 74 L-4 68" stroke="${coat.muzzle}" stroke-width="7.400" stroke-linecap="round"/></g>`;
-    const dog = p.prop(svg('0 0 90 104', `${tail}<g class="rump" style="transform-origin:50px 100px"><path d="M56 40 C34 46 14 66 16 90 C17 102 30 102 44 101 H66 V60 Z" fill="${coat.fur}" ${D}/><path d="M24 100 C18 84 30 72 42 78 C52 84 50 98 46 101 H28 C25 101 24 101 24 100 Z" fill="${coat.fur}" ${D}/></g><g class="front" style="transform-origin:60px 100px"><path d="M48 52 C46 74 50 86 50 98 C50 103 62 103 62 98 V80 H64 V98 C64 103 76 103 76 98 C76 80 80 62 74 46 Z" fill="${coat.fur}" ${D}/><path d="M54 52 C54 66 70 66 71 50 Z" fill="${coat.muzzle}"/><path d="M50 47 C56 55 70 55 76 45" fill="none" stroke="#d8303c" stroke-width="6" stroke-linecap="round"/><circle cx="64" cy="55" r="4.400" fill="#ffd84c" ${D}/><g class="head" style="transform-origin:62px 40px">${dogFace(62, 24, 21, coat)}</g></g>`).replace('<svg ', '<svg overflow="visible" '), dogX, tall * (90 / 104), tall, base + h * 0.020);
+    const dog = p.prop(svg('0 0 90 104', `<g class="rump" style="transform-origin:50px 100px">${tail}<path d="M56 40 C34 46 14 66 16 90 C17 102 30 102 44 101 H66 V60 Z" fill="${coat.fur}" ${D}/><g class="tail" style="transform-origin:22px 88px">${tailRoot('M24 88 C10 90 0 82 -4 68', 7.4, coat.fur, 32)}</g><path d="M24 100 C18 84 30 72 42 78 C52 84 50 98 46 101 H28 C25 101 24 101 24 100 Z" fill="${coat.fur}" ${D}/></g><g class="front" style="transform-origin:60px 100px"><path d="M48 52 C46 74 50 86 50 98 C50 103 62 103 62 98 V80 H64 V98 C64 103 76 103 76 98 C76 80 80 62 74 46 Z" fill="${coat.fur}" ${D}/><path d="M54 52 C54 66 70 66 71 50 Z" fill="${coat.muzzle}"/><path d="M50 47 C56 55 70 55 76 45" fill="none" stroke="#d8303c" stroke-width="6" stroke-linecap="round"/><circle cx="64" cy="55" r="4.400" fill="#ffd84c" ${D}/><g class="head" style="transform-origin:62px 40px">${dogFace(62, 24, 21, coat)}</g></g>`).replace('<svg ', '<svg overflow="visible" '), dogX, tall * (90 / 104), tall, base + h * 0.020);
     dog.style.zIndex = '6';
     track(dog, [[0, { sy: 1 }], ...range(4, (one): Key[] => [[600 + one * 1430, { sy: 1 }, SOFT], [1250 + one * 1430, { sy: 0.970 }, SOFT]]).flat(), [opens - 80, { sy: 1 }, OUT], [opens + 80, { sy: 1.060 }], ...range(8, (one): Key => [starts + 900 + one * 200, { y: one % 2 ? 0 : -h * 0.045, sy: one % 2 ? 0.960 : 1.030, x: Math.min(h * 0.060, one * h * 0.010) }, one % 2 ? OUT : IN])]);
     const part = (name: string) => dog.querySelector(`.${name}`)!;
     // It looks up: at the postman; at a bird; at nobody. Every time.
     for (const at of [900, 2400, 3800, 5200]) part('head').animate([{ transform: 'rotate(0)' }, { transform: 'rotate(9deg)', offset: 0.250 }, { transform: 'rotate(9deg)', offset: 0.600 }, { transform: 'rotate(-4deg)', offset: 0.850 }, { transform: 'rotate(0)' }], { delay: at, duration: 1000, easing: 'ease-in-out' });
     // First the tail, then what the tail is fastened to, then everything.
-    part('tail').animate([{ transform: 'rotate(-14deg)' }, { transform: 'rotate(26deg)' }], { delay: starts - 250, duration: 130, iterations: 24, direction: 'alternate', easing: 'ease-in-out' });
+    for (const tail of dog.querySelectorAll('.tail')) tail.animate([{ transform: 'rotate(-14deg)' }, { transform: 'rotate(26deg)' }], { delay: starts - 250, duration: 130, iterations: 24, direction: 'alternate', easing: 'ease-in-out' });
     part('rump').animate([{ transform: 'rotate(-5deg)' }, { transform: 'rotate(7deg)' }], { delay: starts + 300, duration: 130, iterations: 20, direction: 'alternate', easing: 'ease-in-out' });
     part('front').animate([{ transform: 'rotate(4deg)' }, { transform: 'rotate(-4deg)' }], { delay: starts + 700, duration: 130, iterations: 17, direction: 'alternate', easing: 'ease-in-out' });
     part('head').animate([{ transform: 'rotate(-12deg)' }, { transform: 'rotate(12deg)' }], { delay: starts + 900, duration: 160, iterations: 13, direction: 'alternate', easing: 'ease-in-out' });

@@ -1,6 +1,7 @@
 /** Work Like a Dog Day: mail, sheep, sled, sofa: a dog fetches the tiles for four jobs in one minute; a clock runs, a dog does everything, and the cat turns the sign to closed. */
 import { IN, OUT, SOFT, cover, curledCat, dogSide, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catHold, catSitSvg, dogCoat, dogFace } from '../../ui/pets';
+import { tailRoot } from '../../ui/tabby-marks';
 
 const day: DayScene = {
   reload: [5600, (b) => {
@@ -112,7 +113,7 @@ const day: DayScene = {
     track(spent, [[last, { x: -span * 0.500 - long - (w - span) / 2, o: 0 }], [last + 1, { o: 1 }], ...range(6, (step): Key => [last + (step + 1) * 170, { x: -(span * 0.500 + long + (w - span) / 2) * (1 - (step + 1) / 6), y: step % 2 ? 0 : -tall * 0.050, r: step % 2 ? 3 : -3 }, SOFT]), [closes + 200, { r: 0, sy: 1 }, SOFT], [closes + 500, { sy: 0.940 }], [closes + 501, { o: 0 }]]);
     const coatOf = dogCoat(0);
     const edge = `stroke="${coatOf.line}" stroke-width="2.200" stroke-linejoin="round" stroke-linecap="round"`;
-    const flat = p.prop(svg('0 0 120 50', `<path d="M12 40 C0 38 -2 28 4 24" fill="none" stroke="${coatOf.line}" stroke-width="7" stroke-linecap="round"/><path d="M12 40 C0 38 -2 28 4 24" fill="none" stroke="${coatOf.fur}" stroke-width="4" stroke-linecap="round"/><path d="M10 47 C6 28 28 22 52 24 C74 25 88 30 88 47 Z" fill="${coatOf.fur}" ${edge}/><path d="M18 48 C18 40 42 40 42 48 Z M78 48 C78 41 114 41 114 48 Z" fill="${coatOf.fur}" ${edge}/>${dogFace(92, 32, 13, coatOf)}`).replace('<svg ', '<svg overflow="visible" '), spentX, long * 1.200, long * 0.500, p.floor - h * 0.030);
+    const flat = p.prop(svg('0 0 120 50', `<path d="M12 40 C0 38 -2 28 4 24" fill="none" stroke="${coatOf.line}" stroke-width="7" stroke-linecap="round"/><path d="M12 40 C0 38 -2 28 4 24" fill="none" stroke="${coatOf.fur}" stroke-width="4" stroke-linecap="round"/><path d="M10 47 C6 28 28 22 52 24 C74 25 88 30 88 47 Z" fill="${coatOf.fur}" ${edge}/>${tailRoot('M12 40 C0 38 -2 28 4 24', 4, coatOf.fur, 24)}<path d="M18 48 C18 40 42 40 42 48 Z M78 48 C78 41 114 41 114 48 Z" fill="${coatOf.fur}" ${edge}/>${dogFace(92, 32, 13, coatOf)}`).replace('<svg ', '<svg overflow="visible" '), spentX, long * 1.200, long * 0.500, p.floor - h * 0.030);
     flat.style.zIndex = '6';
     p.say('thud', closes + 620);
     track(flat, [[closes + 500, { o: 0 }], [closes + 501, { o: 1, sy: 1.300 }, IN], [closes + 640, { sy: 0.880 }, SOFT], [closes + 800, { sy: 1 }, SOFT], ...range(4, (one): Key => [closes + 1200 + one * 380, { sy: one % 2 ? 1 : 1.050 }, SOFT])]);
