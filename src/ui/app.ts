@@ -1578,6 +1578,7 @@ export class MosaicApp {
       if (computerHelp.open) computerHelp.scrollIntoView({ block: 'start' });
     });
     byId('help-button').addEventListener('click', () => this.openHelp());
+    byId('rules-button').addEventListener('click', () => this.openDialog(byId<HTMLDialogElement>('rules-dialog'), '#rules-title'));
     linkNames(this.helpDialog, this.wayTo);
     linkNames(this.settingsDialog, this.wayTo);
     byId('credits-button').addEventListener('click', () => this.openCredits());

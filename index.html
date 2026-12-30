@@ -1073,7 +1073,8 @@
         <div>
           <h2 id="help-title">Game Information</h2>
           <div class="help-starts">
-            <button id="tutorial-button" class="button primary" type="button" aria-haspopup="dialog">Quick Interactive Tutorial</button>
+            <button id="tutorial-button" class="button primary" type="button" aria-haspopup="dialog">How to Play:<br />Quick Interactive Tutorial</button>
+            <button id="rules-button" class="button primary" type="button" aria-haspopup="dialog">How to Play (Text version)</button>
             <button id="tour-button" class="button primary" type="button">Tour the puzzle screen and options</button>
           </div>
         </div>
@@ -1218,41 +1219,6 @@
             </li>
           </ul>
         </details>
-        <!-- From here on: what the tutorial shows too. -->
-        <section>
-          <h3>The goal</h3>
-          <p>
-            Fill every tile with either a filled mark or a clear mark. Each clue number tells you
-            how many filled tiles are in the 3 × 3 area around the clue. The tile the clue is on
-            counts too.
-          </p>
-          <div class="legend" aria-label="Legend">
-            <span class="legend-item">
-              <span class="legend-swatch legend-unknown" aria-hidden="true"></span>
-              Unknown
-            </span>
-            <span class="legend-item">
-              <span class="legend-swatch legend-filled" aria-hidden="true"></span>
-              Filled
-            </span>
-            <span class="legend-item">
-              <span class="legend-swatch legend-clear" aria-hidden="true">
-                <span class="legend-clear-mark">×</span>
-              </span>
-              Clear
-            </span>
-          </div>
-          <p class="field-help">These are the colors of your board now.</p>
-        </section>
-        <section>
-          <h3>Marking tiles</h3>
-          <ol>
-            <li>Touch a tile to fill it. Touch a filled tile to mark it clear, and touch a clear tile to make it unknown again. Touch-hold goes the other way: unknown to clear, clear to filled, filled to unknown.</li>
-            <li>Touch+slide, or touch-hold... slide, marks many tiles at once: all of those tiles get the same mark as the first tile. One <strong class="thing">Undo</strong> takes back the whole stroke.</li>
-            <li id="help-clue-step">A clue stays unmarked while any tile in its 3 × 3 area is unknown. When all the tiles in that area are filled or clear, a small check appears if the clue is met. An exclamation point means a failed clue: too many filled tiles, or too few.</li>
-            <li>When every unknown tile has been changed, the puzzle is complete!</li>
-          </ol>
-        </section>
         <!-- Everything that is not for a phone or a touch screen goes here, last and folded (owner, 2026-12-27). -->
         <details id="help-computer" class="help-fold">
           <summary><h3>Computer/desktop</h3></summary>
@@ -1292,6 +1258,55 @@
       <div class="dialog-actions">
         <button id="help-credits-button" class="button secondary" type="button">Credits</button>
         <button class="button primary" type="button" data-close="help-dialog">Let’s play</button>
+      </div>
+    </dialog>
+
+    <!-- What the tutorial shows, in words (owner, 2026-12-30). It lies over Game Information. -->
+    <dialog id="rules-dialog" class="dialog" aria-labelledby="rules-title">
+      <div class="dialog-head">
+        <h2 id="rules-title">How to Play</h2>
+        <button class="icon-button close-button" type="button" data-close="rules-dialog" aria-label="Close How to Play">
+          <span class="icon-slot" data-icon="close"></span>
+        </button>
+      </div>
+      <div class="dialog-body help-body" role="region" aria-labelledby="rules-title" tabindex="0">
+        <section>
+          <h3>The goal</h3>
+          <p>
+            Fill every tile with either a filled mark or a clear mark. Each clue number tells you
+            how many filled tiles are in the 3 × 3 area around the clue. The tile the clue is on
+            counts too.
+          </p>
+          <div class="legend" aria-label="Legend">
+            <span class="legend-item">
+              <span class="legend-swatch legend-unknown" aria-hidden="true"></span>
+              Unknown
+            </span>
+            <span class="legend-item">
+              <span class="legend-swatch legend-filled" aria-hidden="true"></span>
+              Filled
+            </span>
+            <span class="legend-item">
+              <span class="legend-swatch legend-clear" aria-hidden="true">
+                <span class="legend-clear-mark">×</span>
+              </span>
+              Clear
+            </span>
+          </div>
+          <p class="field-help">These are the colors of your board now.</p>
+        </section>
+        <section>
+          <h3>Marking tiles</h3>
+          <ol>
+            <li>Touch a tile to fill it. Touch a filled tile to mark it clear, and touch a clear tile to make it unknown again. Touch-hold goes the other way: unknown to clear, clear to filled, filled to unknown.</li>
+            <li>Touch+slide, or touch-hold... slide, marks many tiles at once: all of those tiles get the same mark as the first tile. One <strong class="thing">Undo</strong> takes back the whole stroke.</li>
+            <li id="help-clue-step">A clue stays unmarked while any tile in its 3 × 3 area is unknown. When all the tiles in that area are filled or clear, a small check appears if the clue is met. An exclamation point means a failed clue: too many filled tiles, or too few.</li>
+            <li>When every unknown tile has been changed, the puzzle is complete!</li>
+          </ol>
+        </section>
+      </div>
+      <div class="dialog-actions">
+        <button class="button primary" type="button" data-close="rules-dialog">Close</button>
       </div>
     </dialog>
 

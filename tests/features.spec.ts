@@ -3634,7 +3634,7 @@ test('a locked color palette stays through new puzzles and themes, and a color c
   }
 });
 
-test('the color key in Game Information has the colors of the board', { tag: '@phone' }, async ({ page }) => {
+test('the color key in How to Play has the colors of the board', { tag: '@phone' }, async ({ page }) => {
   await openGame(page);
   await page.locator('.cell[data-index="0"]').click();
   await page.locator('.cell[data-index="1"]').click({ button: 'right' });
@@ -3645,6 +3645,8 @@ test('the color key in Game Information has the colors of the board', { tag: '@p
   await page.mouse.move(0, 0);
   const board = [await of('.cell:not(.is-filled):not(.is-clear)'), await of('.cell.is-filled'), await of('.cell.is-clear')];
   await page.locator('#help-button').click();
+  await page.locator('#rules-button').click();
+  await expect(page.locator('#rules-dialog')).toBeVisible();
   expect([await of('.legend-unknown'), await of('.legend-filled'), await of('.legend-clear')]).toEqual(board);
 });
 

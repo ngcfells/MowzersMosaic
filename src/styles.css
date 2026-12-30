@@ -1252,7 +1252,7 @@ dialog[open] {
   line-height: 1.4;
 }
 
-/* The tutorial and right under it the tour (owner, 2026-12-29), under the title of Game Information and beside the X. */
+/* The tutorial, right under it the same as text (owner, 2026-12-30), and the tour, under the title of Game Information and beside the X. */
 .help-starts {
   display: flex;
   flex-direction: column;
@@ -1277,6 +1277,20 @@ dialog[open] {
 @media (max-height: 480px) {
   .help-starts {
     flex-flow: row wrap;
+  }
+}
+
+@media (max-height: 480px) and (min-width: 560px) {
+  .help-starts {
+    flex-wrap: nowrap;
+  }
+
+  .help-starts .button {
+    padding: 0 12px;
+  }
+
+  #tutorial-button {
+    flex: none;
   }
 }
 

@@ -371,5 +371,8 @@ test.describe('fits a phone on the first visit', () => {
     await page.locator('#help-button').click();
     await page.waitForTimeout(400);
     await expectFits(page, 'Game Information', '#help-dialog');
+    await page.locator('#rules-button').click();
+    await page.waitForTimeout(400);
+    await expectFits(page, 'How to Play', '#rules-dialog');
   });
 });

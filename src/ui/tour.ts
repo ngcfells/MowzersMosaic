@@ -98,7 +98,7 @@ export class Tour {
       {
         selector: '#help-button',
         title: 'Game Information',
-        text: 'Quick Interactive Tutorial, the full rules, touch and mouse controls, and keyboard shortcuts.',
+        text: 'How to play, as an interactive tutorial or as text, what the game has to offer, and keyboard shortcuts.',
       },
       {
         selector: '#settings-button',

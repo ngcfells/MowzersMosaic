@@ -180,14 +180,32 @@ test('Game Information has no axe issues', async ({ page }) => {
   await expect(page.locator('#help-title')).toHaveText('Game Information');
   await expect(page.locator('#tour-button')).toBeVisible();
   await expectNoAxeViolations(page, 'Game Information');
-  // The tutorial's button is over the part that scrolls, always in view (owner, 2026-12-27), and the tour's right under it (owner, 2026-12-29).
+  // The buttons are over the part that scrolls, always in view (owner, 2026-12-27): the tutorial, the same as text (owner, 2026-12-30), the tour.
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.locator('.help-body').evaluate((body) => body.scrollTo(0, body.scrollHeight));
-  await expect(page.locator('#tutorial-button')).toBeInViewport({ ratio: 1 });
-  await expect(page.locator('#tour-button')).toBeInViewport({ ratio: 1 });
-  const [tutorial, tour] = [await page.locator('#tutorial-button').boundingBox(), await page.locator('#tour-button').boundingBox()];
-  expect(tour!.y).toBeGreaterThanOrEqual(tutorial!.y + tutorial!.height);
-  expect(tour!.y - tutorial!.y - tutorial!.height).toBeLessThan(16);
+  await page.locator('#help-dialog .help-body').evaluate((body) => body.scrollTo(0, body.scrollHeight));
+  let last: Box | undefined;
+  for (const id of ['tutorial-button', 'rules-button', 'tour-button']) {
+    await expect(page.locator(`#${id}`)).toBeInViewport({ ratio: 1 });
+    const box = (await page.locator(`#${id}`).boundingBox())!;
+    if (last) {
+      expect(box.y).toBeGreaterThanOrEqual(last.y + last.height);
+      expect(box.y - last.y - last.height).toBeLessThan(16);
+    }
+    last = box;
+  }
+});
+
+test('How to Play (Text version) lies over Game Information, and gives it back', { tag: '@phone' }, async ({ page }) => {
+  const help = await openFirst(page);
+  await page.getByRole('button', { name: 'How to Play (Text version)' }).click();
+  const rules = page.locator('#rules-dialog');
+  await expect(rules).toBeVisible();
+  await expect(rules.locator('h2, h3')).toHaveText(['How to Play', 'The goal', 'Marking tiles']);
+  await expectNoAxeViolations(page, 'How to Play');
+  await rules.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(rules).toBeHidden();
+  await expect(help).toBeVisible();
+  await expect(page.locator('#rules-button')).toBeFocused();
 });
 
 test('the music stops while the tutorial is open, and goes on after it', async ({ page }) => {
@@ -318,7 +336,7 @@ async function startTutorial(page: Page): Promise<void> {
 
 test('the tutorial fills the screen, goes through its pages, and gives Game Information back', { tag: '@phone' }, async ({ page }) => {
   const help = await openFirst(page);
-  const button = page.getByRole('button', { name: 'Quick Interactive Tutorial' });
+  const button = page.getByRole('button', { name: 'How to Play: Quick Interactive Tutorial' });
   await button.click();
   const tutorial = page.locator('#tutorial-dialog');
   await expect(tutorial).toBeVisible();

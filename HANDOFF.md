@@ -30,6 +30,7 @@ Done on 2026-12-29 (owner):
   A line in `withHints` is added to a tip only while hints are on (owner, 2026-12-30).
 - **How to play is now called Game Information** (owner, 2026-12-30). **It was cut short by the owner** (2026-12-30): Hint, Check, Bookmark, Zoom, Choosing a puzzle, High scores, Music and sound, Colors and seasons, Make it comfortable, and Winning say only what is left there now; do not add the details again.
   Starting the same board again, the packs of the holidays, new music with each puzzle and what the cats do after a win are tips instead (`again`, `holidays`, `tracks`, `replay`, `solve`), and so is all of Looking back (`gallery`, `stats`, `about`); Keep your game safe and Install or play offline are folded under More information until the Play Store version changes them.
+- **How to Play (Text version)** (owner, 2026-12-30): The goal and Marking tiles are on a page of their own (`#rules-dialog`) over Game Information. Its button is right under "How to Play: Quick Interactive Tutorial", with the tour under both.
 - **Names of places are links** (owner, 2026-12-30: "direct links to take you to that page and area", then "basically anywhere appropriate"), in the look they had: `wayTo` in `app.ts` says where a name leads,
   `writeNamed(…, this.wayTo)` and `linkNames` make the links, in the tips, Game Information, the tour, Your mosaics and Settings. A new page or setting gets a line in `wayTo`. What only does something (Undo, Hint) has no link,
   nor has a name inside a `<label>`, where a touch works the switch. A tip stays open under the page that its link opens; a puzzle that is started there puts the tip away (`leaveTip`). Tests: `links.spec.ts`.
@@ -814,7 +815,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 - **Faster:** squares are looked up by index (`cellElements`), the sound engine makes its echo just after the first tap.
 - **Measured** (375 x 812, processor slowed 4 times): about 13 ms a move on Large, 15 ms at 30 x 30; under 2% busy at rest.
 - **Left:** `app.ts` is 6,000 lines. Splitting it is a job of its own, with no gain for players.
-- **The order of Game Information** (owner, 2026-12-29): the Tour button right under the Tutorial button, in the head; then Hint, Check and Bookmark, then the rest that the tutorial does not cover, then what the tutorial covers (The goal, Marking tiles), and Computer/desktop last. When something in the game is moved, renamed or gets a new default, its text here changes in the same commit.
+- **The order of Game Information** (owner, 2026-12-29): in the head the Tutorial button, How to Play (Text version) with The goal and Marking tiles, and the Tour button; then Hint, Check and Bookmark, then the rest that the tutorial does not cover, and Computer/desktop last. When something in the game is moved, renamed or gets a new default, its text here changes in the same commit.
 - Game Information is checked against the real names by `tests/help-text.test.ts`. Credits has "Made with AI" (owner's words).
 - "Happy Holidays!" in About and Credits shows only from Thanksgiving through New Year's Day (`isHolidaySeason` in
   `src/game/dates.ts`, read at each opening); the note and the signature always stay (owner, 2026-12-24).
