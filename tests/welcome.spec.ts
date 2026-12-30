@@ -117,10 +117,16 @@ test('the very first page has the music and the colors, and only Next leads on',
   // Every palette of Settings is there, all in view, in no more than two thirds of the page.
   const presets = first.locator('[data-preset]');
   await expect(presets).toHaveCount(await page.locator('#preset-strip [data-preset]').count());
-  for (const size of [{ width: 320, height: 568 }, { width: 360, height: 640 }]) {
+  // The last with text a little larger, as the owner's phone has it.
+  for (const { text, ...size } of [{ width: 320, height: 568, text: 16 }, { width: 360, height: 640, text: 16 }, { width: 312, height: 600, text: 17 }]) {
     await page.setViewportSize(size);
+    await page.evaluate((px) => document.documentElement.style.setProperty('font-size', `${px}px`), text);
     await expect(presets.first()).toBeInViewport({ ratio: 1 });
     await expect(presets.last()).toBeInViewport({ ratio: 1 });
+    // The icon is to the left of the welcome (owner, 2026-12-30).
+    const [icon, title] = [(await first.locator('.first-icon').boundingBox())!, (await first.locator('h2').boundingBox())!];
+    expect(icon.x + icon.width).toBeLessThan(title.x);
+    expect(Math.abs(icon.y + icon.height / 2 - (title.y + title.height / 2))).toBeLessThan(3);
     // And the last line under them, with nothing to scroll.
     await expect(first.locator('p').last()).toBeInViewport({ ratio: 1 });
     expect(await first.locator('.dialog-body').evaluate((body) => body.scrollHeight - body.clientHeight)).toBeLessThanOrEqual(0);

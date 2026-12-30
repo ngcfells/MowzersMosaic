@@ -1923,7 +1923,17 @@ output {
   text-align: center;
 }
 
+/* The icon to the left of the welcome, so that the page needs no scrolling (owner, 2026-12-30). */
+.first-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
 .first-icon {
+  flex: none;
   width: 60px;
   height: 60px;
 }
@@ -1937,13 +1947,14 @@ output {
 }
 
 .first-body h2 {
-  margin-bottom: 20px;
-  /* The name stays on one line, also with very large text. */
-  font-size: min(1.75rem, 11vw);
+  /* The name stays on one line beside the icon, also with very large text. */
+  font-size: min(1.75rem, 7.8vw);
   line-height: 1.15;
+  text-align: left;
 }
 
 .first-body h2 span {
+  display: block;
   white-space: nowrap;
 }
 
@@ -1990,14 +2001,13 @@ output {
     padding-block: 10px;
   }
 
-  .first-icon {
-    width: 42px;
-    height: 42px;
+  .first-head {
+    margin-bottom: 8px;
   }
 
-  .first-body h2 {
-    margin-bottom: 14px;
-    font-size: min(1.55rem, 11vw);
+  .first-icon {
+    width: 54px;
+    height: 54px;
   }
 
   .first-body .first-music {
@@ -2020,8 +2030,8 @@ output {
 
 /* The smallest phones, with nothing to spare. */
 @media (max-height: 610px) {
-  .first-body h2 {
-    margin-bottom: 7px;
+  .first-head {
+    margin-bottom: 4px;
   }
 
   .first-body .first-music {
@@ -2035,13 +2045,17 @@ output {
     padding-block: 7px;
   }
 
+  .first-head {
+    margin-bottom: 0;
+  }
+
   .first-icon {
-    width: 34px;
-    height: 34px;
+    width: 46px;
+    height: 46px;
   }
 
   .first-body h2 {
-    margin-bottom: 2px;
+    font-size: min(1.4rem, 7.8vw);
   }
 
   .first-body .preset-button {
