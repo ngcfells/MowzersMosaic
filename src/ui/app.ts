@@ -902,7 +902,6 @@ export class MosaicApp {
   private readonly scoresEmpty = byId<HTMLParagraphElement>('scores-empty');
   private readonly creditsDialog = byId<HTMLDialogElement>('credits-dialog');
   private readonly helpWinEffect = byId<HTMLElement>('help-win-effect');
-  private readonly helpClueFeedback = byId<HTMLElement>('help-clue-feedback');
   private readonly helpClueStep = byId<HTMLElement>('help-clue-step');
   private readonly winDialog = byId<HTMLDialogElement>('win-dialog');
   private readonly playAgainButton = byId<HTMLButtonElement>('play-again-button');
@@ -2182,7 +2181,6 @@ export class MosaicApp {
     else if (season && winEffect !== 'none')
       this.helpWinEffect.textContent = `${own}, or ${season}`;
     else this.helpWinEffect.textContent = own;
-    this.helpClueFeedback.textContent = CLUE_FEEDBACK_LABELS[this.settings.clueFeedback];
     this.helpClueStep.textContent =
       this.settings.clueFeedback === 'fade'
         ? 'A clue number stays unfaded while any tile in its 3 × 3 area is unknown. When all the tiles in that area are filled or clear, the clue number fades if the clue is met. A red border means a failed clue: too many filled tiles, or too few.'

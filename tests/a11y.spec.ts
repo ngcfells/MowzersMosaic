@@ -474,9 +474,6 @@ test('feedback and win effect settings update help and the win celebration', asy
   await page.getByRole('button', { name: 'Done' }).click();
 
   await page.locator('#help-button').click();
-  await expect(page.locator('#help-clue-feedback')).toHaveText(
-    'Faded clue numbers and red warnings',
-  );
   await expect(page.locator('#help-clue-step')).toContainText('number fades');
   await expect(page.locator('#help-win-effect')).toHaveText('Stars and sparkles');
   await expectNoAxeViolations(page, 'help with selected preferences');
