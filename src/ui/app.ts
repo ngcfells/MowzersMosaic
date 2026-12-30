@@ -1572,14 +1572,17 @@ export class MosaicApp {
     showComputer();
     // A tablet can be given a mouse, or lose it, while the game is open.
     computer.addEventListener('change', showComputer);
-    // The help for a computer is the last thing on its page: opened there, it would show nothing until the player scrolls.
-    const computerHelp = byId<HTMLDetailsElement>('help-computer');
-    computerHelp.addEventListener('toggle', () => {
-      if (computerHelp.open) computerHelp.scrollIntoView({ block: 'start' });
-    });
+    // Each is the last thing on its page: opened there, it would show nothing until the player scrolls.
+    for (const id of ['help-more', 'help-computer']) {
+      const fold = byId<HTMLDetailsElement>(id);
+      fold.addEventListener('toggle', () => {
+        if (fold.open) fold.scrollIntoView({ block: 'start' });
+      });
+    }
     byId('help-button').addEventListener('click', () => this.openHelp());
-    byId('rules-button').addEventListener('click', () => this.openDialog(byId<HTMLDialogElement>('rules-dialog'), '#rules-title'));
+    byId('rules-button').addEventListener('click', () => this.openRules());
     linkNames(this.helpDialog, this.wayTo);
+    linkNames(byId('rules-dialog'), this.wayTo);
     linkNames(this.settingsDialog, this.wayTo);
     byId('credits-button').addEventListener('click', () => this.openCredits());
     byId('about-credits').addEventListener('click', () => this.openCredits());
@@ -2761,6 +2764,11 @@ export class MosaicApp {
     this.announce(`${preset.name} ${shownColors(this.settings).id === preset.id ? 'color palette applied' : 'saved as your own color palette'}.`);
   }
 
+  /** How to Play (Text version). */
+  private openRules(): void {
+    this.openDialog(byId<HTMLDialogElement>('rules-dialog'), '#rules-title');
+  }
+
   private openHelp(): void {
     this.openDialog(this.helpDialog, '#help-title');
   }
@@ -2814,6 +2822,7 @@ export class MosaicApp {
     const pages: Record<string, () => void> = {
       Settings: () => this.openSettings(),
       'Game Information': () => this.openHelp(),
+      'How to Play': () => this.openRules(),
       'Choose puzzle': () => this.openDifficulty(),
       'Replay a seed': () => {
         this.openDifficulty();

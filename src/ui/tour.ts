@@ -291,7 +291,7 @@ export class Tour {
   constructor(private readonly deps: TourDeps) {
     // The tour starts from Game Information: close that page first, and what it was opened from, so the tour shows the screen itself.
     this.menuEntry.addEventListener('click', () => {
-      for (const page of document.querySelectorAll<HTMLDialogElement>('#help-dialog, #settings-dialog')) page.close();
+      for (const page of document.querySelectorAll<HTMLDialogElement>('#help-dialog, #rules-dialog, #settings-dialog')) page.close();
       this.start(this.deps.menuButton());
     });
     this.close.addEventListener('click', () => this.end());

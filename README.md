@@ -126,7 +126,7 @@ High scores are on by default: they show the timer and score prompts. Turn them 
 
 Touch: touch or touch-hold a tile as above, then slide to mark more tiles the same way. Pinch two fingers on the board to zoom, and slide two fingers to move a large board. Zoom buttons are off by default on touch screens. Turn on **Zoom buttons** in Settings to show them too. Devices without a touch screen always show the zoom buttons.
 
-Keyboard: arrow keys move, Home/End jump. Enter or Space does what a touch does, X what a touch-hold does, F fills, C clears and Backspace resets; hold one of these keys and press arrows to mark a line. Shift with an arrow selects a block of tiles for the same keys. B opens the bookmark choices. Ctrl+Z and Ctrl+Shift+Z undo and redo. Escape clears the block, or closes a dialog. In Game Information, **Mouse and trackpad** and **Keyboard** start folded on a phone or tablet; a touch opens them.
+Keyboard: arrow keys move, Home/End jump. Enter or Space does what a touch does, X what a touch-hold does, F fills, C clears and Backspace resets; hold one of these keys and press arrows to mark a line. Shift with an arrow selects a block of tiles for the same keys. B opens the bookmark choices. Ctrl+Z and Ctrl+Shift+Z undo and redo. Escape clears the block, or closes a dialog. All of it is under **Computer/desktop**, folded, in **How to Play (Text version)**.
 
 ## Puzzle making
 

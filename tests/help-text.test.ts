@@ -46,11 +46,10 @@ describe('Game Information', () => {
     const { html, help } = await page();
     const heads = [...help.matchAll(/<h3>([^<]*)<\/h3>/g)].map(([, name]) => name);
     expect(heads.slice(0, 3)).toEqual(['Hint', 'Check', 'Bookmark']);
-    expect(heads.at(-1)).toBe('Computer/desktop');
     const start = html.indexOf('id="rules-dialog"');
     const rules = html.slice(start, html.indexOf('</dialog>', start));
-    expect([...rules.matchAll(/<h3>([^<]*)<\/h3>/g)].map(([, name]) => name)).toEqual(['The goal', 'Marking tiles']);
-    for (const head of ['The goal', 'Marking tiles']) expect(heads).not.toContain(head);
+    expect([...rules.matchAll(/<h3>([^<]*)<\/h3>/g)].map(([, name]) => name)).toEqual(['The goal', 'Marking tiles', 'Computer/desktop']);
+    for (const head of ['The goal', 'Marking tiles', 'Computer/desktop']) expect(heads).not.toContain(head);
   });
 
   it('does not bring back what was taken out', async () => {

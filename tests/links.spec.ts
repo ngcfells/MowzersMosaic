@@ -102,11 +102,12 @@ test('a link to a page that is open underneath leads back to it', async ({ page,
   await openGame(page);
   await page.locator('#settings-button').click();
   await page.locator('#settings-computer > summary').click();
-  await link(page, '#settings-computer', 'Game Information').click();
-  await expect(page.locator('#help-dialog')).toBeVisible();
-  await link(page, '#help-dialog', 'Accessibility').click();
-  await expect(page.locator('#help-dialog')).toBeHidden();
-  await expect(page.locator('#text-size')).toBeInViewport();
+  await link(page, '#settings-computer', 'How to Play').click();
+  await expect(page.locator('#rules-dialog')).toBeVisible();
+  await page.locator('#help-computer > summary').click();
+  await link(page, '#rules-dialog', 'Keyboard block select').click();
+  await expect(page.locator('#rules-dialog')).toBeHidden();
+  await expect(page.locator('#keyboard-select-toggle')).toBeInViewport();
   await page.keyboard.press('Escape');
   await expect(page.locator('dialog:modal')).toHaveCount(0);
 });

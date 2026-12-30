@@ -200,7 +200,7 @@ test('How to Play (Text version) lies over Game Information, and gives it back',
   await page.getByRole('button', { name: 'How to Play (Text version)' }).click();
   const rules = page.locator('#rules-dialog');
   await expect(rules).toBeVisible();
-  await expect(rules.locator('h2, h3')).toHaveText(['How to Play', 'The goal', 'Marking tiles']);
+  await expect(rules.locator('h2, h3')).toHaveText(['How to Play', 'The goal', 'Marking tiles', 'Computer/desktop']);
   await expectNoAxeViolations(page, 'How to Play');
   await rules.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(rules).toBeHidden();

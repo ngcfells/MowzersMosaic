@@ -1278,9 +1278,10 @@ test('More information in Game Information is folded, and holds the backup and t
   await expect(more.locator('h4').first()).toBeHidden();
 });
 
-test('the help for a computer is last in Game Information, folded, and shows its text when it opens', { tag: '@phone' }, async ({ page }) => {
+test('the help for a computer is last in How to Play, folded, and shows its text when it opens', { tag: '@phone' }, async ({ page }) => {
   await openGame(page);
   await page.locator('#help-button').click();
+  await page.locator('#rules-button').click();
   const help = page.locator('#help-computer');
   expect(await help.evaluate((element) => element.nextElementSibling)).toBeNull();
   await expect(help.locator('summary')).toHaveText('Computer/desktop');
