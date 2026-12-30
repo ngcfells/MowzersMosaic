@@ -20,5 +20,7 @@ export const lessonCatAfter = (text: string, share: number): number => justRead(
 export const helpAfter = (share: number): number => rising(LESSONS_END, LESSONS_END + 5000, share);
 /** And from that text to the cat. */
 export const helpCatAfter = (text: string, share: number): number => justRead(text) + rising(LESSONS_END, LESSONS_END + 1500, share);
+/** From a wrong mark to "Oops!": time for the player to put it right alone (owner, 2026-12-29). */
+export const MISTAKE_FOR = 3000;
 /** At least this long after the player's own marks: who is at work alone is not interrupted, and has time to put a wrong mark right. */
 export const ALONE_FOR = 5000;

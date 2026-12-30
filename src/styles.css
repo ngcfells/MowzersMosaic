@@ -5075,6 +5075,59 @@ dialog.tutorial-dialog {
   filter: none;
 }
 
+.tutorial-board.is-focused button.cell[aria-disabled='true'] {
+  cursor: default;
+}
+
+/* "Oops!" (its burst lies over the room on top) and the game's undo block, in the place of the words (owner, 2026-12-29). */
+.tutorial-oops {
+  justify-self: center;
+  padding-top: 72px;
+  opacity: 0;
+  transition: opacity 450ms ease;
+}
+
+.tutorial-oops.is-shown {
+  opacity: 1;
+}
+
+.tutorial-oops .tool-group {
+  flex: none;
+  width: auto;
+  padding: 2px;
+}
+
+.tutorial-oops .tool-button:not(.bookmark-button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-color: var(--line-strong);
+  background: var(--page);
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.tutorial-oops .tool-button:disabled {
+  border-color: var(--line);
+  background: transparent;
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+
+.tutorial-oops .bookmark-button:disabled {
+  border-color: transparent;
+}
+
+.tutorial-oops .tool-button.is-pressed {
+  background: var(--wash);
+  transform: scale(0.93);
+}
+
+.tutorial-burst.is-oops.is-oops {
+  padding: 22px 46px;
+  font-size: 1.6rem;
+}
+
 /* A lit number: only the number itself glows, with a slight halo around it. No spot or ring: that looks as if clues get circled
    later (owner, 2026-12-27). The dark edge keeps the gold plain to see on the tiles of every theme. */
 .board {

@@ -85,12 +85,17 @@ export function aboveTouch(tile: DOMRect, sides: DOMRect): (width: number, heigh
   });
 }
 
+type Place = (width: number, height: number) => { left: number; top: number };
+
 /** A burst out of a comic strip that says what the paw does. `place` gives its corner on the screen for its size. */
-export function comicBurst(layer: HTMLElement, hold: boolean, slides: boolean, place: (width: number, height: number) => { left: number; top: number }): HTMLElement {
+export const comicBurst = (layer: HTMLElement, hold: boolean, slides: boolean, place: Place): HTMLElement => burstOf(layer, burstHtml(hold, slides), slides, place);
+
+/** The same with other words. */
+export function burstOf(layer: HTMLElement, html: string, long: boolean, place: Place): HTMLElement {
   for (const old of layer.querySelectorAll('.tutorial-burst')) old.remove();
   const burst = document.createElement('div');
-  burst.className = `tutorial-burst${slides ? ' is-long' : ''}`;
-  burst.innerHTML = `<span>${burstHtml(hold, slides)}</span>`;
+  burst.className = `tutorial-burst${long ? ' is-long' : ''}`;
+  burst.innerHTML = `<span>${html}</span>`;
   layer.append(burst);
   const [width, height] = [burst.offsetWidth, burst.offsetHeight];
   const spikes = 26;

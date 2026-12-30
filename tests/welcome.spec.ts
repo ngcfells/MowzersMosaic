@@ -1270,15 +1270,8 @@ test('in another tutorial puzzle the cat helps at the pace the first one ended w
   for (const square of nextStep(game)!.cells) await mark(square);
   await expect(clue).toHaveAttribute('data-square', String(nextStep(game)!.clue), { timeout: 10_000 });
   await lines.click();
-  // A wrong mark is what it helps with next.
-  const wrong = nextStep(game)!.cells[0]!;
-  await mark(wrong, rightState(game, wrong) === 1 ? 2 : 1);
-  await expect(lines).toContainText('is not right', { timeout: 10_000 });
-  await lines.click();
   await expect(turn).toContainText(nextStep(game)!.ask);
-  // A touch makes a filled tile clear, and a hold makes a clear one filled.
-  await tutorial.locator(`button[data-square="${wrong}"]`).press(rightState(game, wrong) === 1 ? 'x' : ' ');
-  game.setCell(wrong, rightState(game, wrong));
+  for (const square of nextStep(game)!.cells) await mark(square);
   await expect(turn).toContainText('Well done!');
   for (let square = 0; square < 36 && !game.isComplete(); square += 1) if (!game.cells[square]) await mark(square);
   await expect(turn).toContainText('You solved it!');
@@ -1293,13 +1286,16 @@ test('in another tutorial puzzle the cat helps at the pace the first one ended w
   expect(await tutorial.locator('.tutorial-board .cell').evaluateAll((cells) => cells.map((cell) => cell.textContent || '.').join(''))).not.toBe(clues);
   const previous = page.locator('#tutorial-previous');
   const marked = tutorial.locator('.tutorial-board').locator('.is-filled, .is-clear');
-  await markTile(tutorial, 0, 1);
-  // A slide is one move.
-  const [from, to] = await Promise.all([6, 8].map(async (square) => (await tutorial.locator(`button[data-square="${square}"]`).boundingBox())!));
+  const other = await practiceGame(tutorial);
+  await markTile(tutorial, 0, rightState(other, 0));
+  // A slide is one move. Three tiles in a row that are the same in the solution: nothing is wrong, so no "Oops!".
+  const start = Array.from({ length: 36 }, (_, square) => square).find((square) => square > 0 && square % 6 < 4 && rightState(other, square) === rightState(other, square + 1) && rightState(other, square) === rightState(other, square + 2))!;
+  const button = rightState(other, start) === 1 ? 'left' : 'right';
+  const [from, to] = await Promise.all([start, start + 2].map(async (square) => (await tutorial.locator(`button[data-square="${square}"]`).boundingBox())!));
   await page.mouse.move(from!.x + from!.width / 2, from!.y + from!.height / 2);
-  await page.mouse.down();
+  await page.mouse.down({ button });
   await page.mouse.move(to!.x + to!.width / 2, to!.y + to!.height / 2, { steps: 12 });
-  await page.mouse.up();
+  await page.mouse.up({ button });
   await expect(marked).toHaveCount(4);
   await previous.click();
   await expect(marked).toHaveCount(1);
@@ -1323,6 +1319,89 @@ test('in another tutorial puzzle the cat helps at the pace the first one ended w
   expect((await exit.boundingBox())!.y).toBe((await previous.boundingBox())!.y);
   await exit.click();
   await expect(step).toHaveAttribute('data-page', '18');
+});
+
+/** The practice board that is on the page, as a game of its own. */
+const practiceGame = async (tutorial: Locator) => {
+  const clues = await tutorial.locator('.tutorial-board .cell').evaluateAll((cells) => cells.map((cell) => cell.textContent || '.').join(''));
+  return gameOf(TRAINING_BOARDS.find((each) => each.clues.replaceAll(' ', '') === clues)!);
+};
+
+test('in another tutorial puzzle the tiles that turn gray are locked, and what stays wrong for three seconds is undone by the cat', { tag: ['@phone', '@realtime'] }, async ({ page }) => {
+  test.slow();
+  const tutorial = await tutorialPage(page, 18);
+  await tutorial.getByRole('button', { name: 'Play another tutorial puzzle' }).click();
+  await expect(page.locator('#tutorial-step')).toHaveText('Another tutorial puzzle');
+  const game = await practiceGame(tutorial);
+  const wrongFor = (square: number) => (rightState(game, square) === 1 ? 2 : 1);
+  const marked = tutorial.locator('.tutorial-board').locator('.is-filled, .is-clear');
+  const [turn, oops, burst] = [tutorial.locator('.tutorial-turn'), tutorial.locator('.tutorial-oops'), tutorial.locator('.tutorial-burst.is-oops')];
+  const tile = (square: number) => tutorial.locator(`button[data-square="${square}"]`);
+  const step = nextStep(game)!;
+  const free = step.cells[0]!;
+
+  // Put right in time: no "Oops!". A touch makes a filled tile clear, and a hold makes a clear one filled.
+  await markTile(tutorial, free, wrongFor(free));
+  await tile(free).press(wrongFor(free) === 1 ? ' ' : 'x');
+  game.setCell(free, rightState(game, free));
+  await page.waitForTimeout(3500);
+  await expect(oops).toBeHidden();
+  await expect(marked).toHaveCount(1);
+
+  // Right, then two wrong ones: the cat takes back both, and the right one stays.
+  const [one, two] = Array.from({ length: 36 }, (_, square) => square).filter((square) => square !== free) as [number, number];
+  const began = Date.now();
+  await markTile(tutorial, one, wrongFor(one));
+  await markTile(tutorial, two, wrongFor(two));
+  await expect(marked).toHaveCount(3);
+  await expect(burst).toHaveText('Oops!', { timeout: 6000 });
+  expect(Date.now() - began).toBeGreaterThan(2800);
+  await expect(oops).toBeVisible();
+  await expect(oops).toBeInViewport({ ratio: 1 });
+  await expect(oops.locator('button')).toHaveCount(3);
+  expect(await oops.locator('button').evaluateAll((all) => all.map((each) => (each as HTMLButtonElement).disabled))).toEqual([false, true, true]);
+  await expect(tutorial.locator('.hint-paw')).toHaveCount(1);
+  // The board takes no marks meanwhile, and a press does not send the cat away.
+  await tile(20).press(' ');
+  await tutorial.locator('.tutorial-title, #tutorial-stage').first().click({ position: { x: 4, y: 4 } });
+  await expect(oops).toBeVisible();
+  await expect(marked).toHaveCount(1, { timeout: 8000 });
+  await expect(oops).toBeHidden({ timeout: 6000 });
+  await expect(burst).toHaveCount(0);
+  await expect(turn).toContainText('Do you see the next move?');
+  await expect(tile(free)).toHaveClass(rightState(game, free) === 1 ? /is-filled/ : /is-clear/);
+
+  // A clue lights up: outside its area nothing can be marked, by a key, a touch, or a slide that begins or ends there.
+  const next = nextStep(game)!;
+  await expect(tutorial.locator('.is-the-clue')).toHaveAttribute('data-square', String(next.clue), { timeout: 12_000 });
+  const locked = tutorial.locator('.tutorial-board button[aria-disabled="true"]');
+  const gray = Number(await locked.first().getAttribute('data-square'));
+  expect(await locked.count()).toBe(36 - (await tutorial.locator('.tutorial-board .is-area').count()));
+  await tile(gray).press(' ');
+  await tile(gray).dispatchEvent('click');
+  await expect(marked).toHaveCount(1);
+  await tutorial.locator('.tutorial-words').click();
+  await expect(turn).toContainText(next.ask);
+  const middle = async (square: number) => {
+    const box = (await tile(square).boundingBox())!;
+    return [box.x + box.width / 2, box.y + box.height / 2] as const;
+  };
+  await page.mouse.move(...(await middle(gray)));
+  await page.mouse.down();
+  await page.mouse.move(...(await middle(next.cells[0]!)), { steps: 10 });
+  await page.mouse.up();
+  await expect(marked).toHaveCount(1);
+
+  // Wrong in the area: undone, and the same step is asked for again.
+  await markTile(tutorial, next.cells[0]!, wrongFor(next.cells[0]!));
+  await expect(burst).toBeVisible({ timeout: 6000 });
+  await expect(oops).toBeHidden({ timeout: 10_000 });
+  await expect(marked).toHaveCount(1);
+  await expect(turn).toContainText(next.ask);
+  await expect(tutorial.locator('.is-the-clue')).toHaveAttribute('data-square', String(next.clue));
+  for (const square of next.cells) await markTile(tutorial, square, next.state);
+  await expect(turn).toContainText('Well done!');
+  await expect(locked).toHaveCount(0);
 });
 
 test('in another tutorial puzzle a move that is under way as the clue lights up counts, and the page goes on', { tag: '@phone' }, async ({ page }) => {
@@ -1374,10 +1453,14 @@ test('in another tutorial puzzle a move that is under way as the clue lights up 
   // The next clue comes as ever.
   await expect(tutorial.locator('.is-the-clue')).toHaveAttribute('data-square', String(nextStep(game)!.clue), { timeout: 10_000 });
   // And one turns red when a tile in its area is wrong.
+  const after = nextStep(game)!;
   await tutorial.locator('.tutorial-lines').click();
-  await markTile(tutorial, step.cells[0]!, step.state);
-  await expect(clue).toHaveClass(/clue-warning/);
-  await expect(clue).toHaveAttribute('aria-label', /, cannot be met$/);
+  // Only with no unknown tile left in its area, or with too many filled ones.
+  for (const square of after.cells.slice(1)) await markTile(tutorial, square, after.state);
+  await markTile(tutorial, after.cells[0]!, after.state === 1 ? 2 : 1);
+  const lit = tutorial.locator(`button[data-square="${after.clue}"]`);
+  await expect(lit).toHaveClass(/clue-warning/);
+  await expect(lit).toHaveAttribute('aria-label', /, cannot be met$/);
 });
 
 test('any mix of touches, slides and corrections does an area of the tutorial', async ({ page }) => {

@@ -5,10 +5,12 @@
  */
 import { CELL_FILLED, CELL_UNKNOWN, clueStatus, desiredStateForHold, desiredStateForTap, type CellState, type GameState } from '../game/state';
 import { playStrokes } from './cat-strokes';
+import { byId } from './dom';
+import { planHintPaw, playHintPaw } from './hint-paw';
 import { sceneScale } from './scenes';
 import type { PlayingPage, TutorialGame, TutorialPage } from './tutorial';
-import { FIRST_LINE_AT, PAW_AGAIN_AT, PAW_HOLDS, STATE_NAMES, TURN_AFTER, Timers, aboveTouch, besideHand, checkMark, comicBurst, jumpTile, listenForStrokes, paintTile, readingTime, tellReader } from './tutorial-kit';
-import { ALONE_FOR, helpAfter, helpCatAfter, lessonCatAfter, nextLineAfter } from './tutorial-pace';
+import { FIRST_LINE_AT, PAW_AGAIN_AT, PAW_HOLDS, STATE_NAMES, TURN_AFTER, Timers, aboveTouch, besideHand, burstOf, checkMark, comicBurst, jumpTile, listenForStrokes, paintTile, readingTime, tellReader } from './tutorial-kit';
+import { ALONE_FOR, MISTAKE_FOR, helpAfter, helpCatAfter, lessonCatAfter, nextLineAfter } from './tutorial-pace';
 import { LESSON_BOARD, TRAINING_BOARDS, type TrainingBoard } from './tutorial-seeds';
 import { ABOUT_CLUES, HEIGHT, LESSONS, WIDTH, areaOf, boardAfter, firstWrong, gameOf, isHold, nextStep, rightState, strokesOf, type Step } from './tutorial-steps';
 
@@ -16,6 +18,11 @@ import { ABOUT_CLUES, HEIGHT, LESSONS, WIDTH, areaOf, boardAfter, firstWrong, ga
 const LAST_TEXT_LONGER = 2500;
 /** From the start of a lesson to its text. */
 const LESSON_LINE_AT = 400;
+/** From "Oops!" to the paw on Undo, from one tap of the paw to the next, from the last tap to the end of "Oops!", and how long that fades. */
+const UNDO_PAW_AT = 1000;
+const UNDO_EVERY = 900;
+const UNDO_READ = 900;
+const OOPS_FADES = 500;
 
 const cluesOf = ({ clues }: TrainingBoard): string[] => [...clues.replaceAll(' ', '')];
 
@@ -45,8 +52,10 @@ abstract class BoardPage implements PlayingPage {
   protected readonly board: HTMLElement;
   protected readonly lines: HTMLElement;
   protected readonly turn: HTMLElement;
-  private readonly layer = document.createElement('div');
-  private readonly marks = document.createElement('div');
+  protected readonly layer = document.createElement('div');
+  protected readonly marks = document.createElement('div');
+  /** While one clue stands out: the tiles that are gray and out of focus, which take no marks. */
+  protected readonly faded = new Set<number>();
   /** The tiles as they are on the screen: the cat changes only their look. */
   private readonly shown: CellState[] = [];
   /** The words and the cat. */
@@ -57,7 +66,7 @@ abstract class BoardPage implements PlayingPage {
   private endWin: (() => void) | undefined;
   private gone = false;
 
-  constructor(private readonly sheet: HTMLElement, protected readonly puzzle: TrainingBoard, protected readonly game: GameState, protected readonly app: TutorialGame) {
+  constructor(protected readonly sheet: HTMLElement, protected readonly puzzle: TrainingBoard, protected readonly game: GameState, protected readonly app: TutorialGame) {
     sheet.classList.add('has-board');
     [this.board, this.lines, this.turn] = ['.tutorial-board', '.tutorial-lines', '.tutorial-turn'].map((name) => sheet.querySelector<HTMLElement>(name)!) as [HTMLElement, HTMLElement, HTMLElement];
     this.squares = [...this.board.querySelectorAll<HTMLElement>('.cell')];
@@ -113,7 +122,11 @@ abstract class BoardPage implements PlayingPage {
     this.board.classList.remove('is-flashing');
     this.board.classList.toggle('is-focused', clue !== undefined);
     this.board.setAttribute('aria-label', clue === undefined ? 'The board' : `The board. The clue ${cluesOf(this.puzzle)[clue]} and the tiles around it stand out`);
+    this.faded.clear();
     for (const [square, tile] of this.squares.entries()) {
+      const faded = clue !== undefined && !area.has(square);
+      if (faded) this.faded.add(square);
+      if (tile.tagName === 'BUTTON') tile.setAttribute('aria-disabled', String(faded));
       tile.classList.toggle('is-area', area.has(square));
       tile.classList.toggle('is-the-clue', square === clue);
     }
@@ -200,19 +213,26 @@ abstract class BoardPage implements PlayingPage {
     });
   }
 
-  /** The player's strokes on `live`, a block of the board. `ended`: a stroke is over. */
-  protected listen(live: readonly number[], across: number, { began, ended }: { began?: () => void; ended: (last: number) => void }): void {
+  /** The player's strokes on `live`, a block of the board. `locked`: this tile takes no mark now. `marked`: a tile has changed. `ended`: a stroke is over. */
+  protected listen(live: readonly number[], across: number, { locked, began, marked, ended }: { locked?: (square: number) => boolean; began?: () => void; marked?: () => void; ended: (last: number) => void }): void {
     let target: CellState = CELL_UNKNOWN;
     let last = 0;
+    /** The stroke began on a locked tile: it does nothing, wherever it goes. */
+    let idle = false;
     const mark = (index: number) => {
-      last = live[index]!;
+      const square = live[index]!;
+      if (idle || locked?.(square)) return;
+      last = square;
       if (!this.game.setCell(last, target)) return;
       this.paint(last, target);
       this.app.sound(target);
+      marked?.();
     };
     listenForStrokes(this.board, live.map((square) => this.squares[square]!), {
       ready: () => this.playersTurn,
       begin: (index, held) => {
+        idle = Boolean(locked?.(live[index]!));
+        if (idle) return;
         began?.();
         this.game.beginBatch();
         target = (held ? desiredStateForHold : desiredStateForTap)(this.game.cells[live[index]!]!);
@@ -220,6 +240,7 @@ abstract class BoardPage implements PlayingPage {
       },
       mark,
       end: () => {
+        if (idle) return;
         this.game.endBatch();
         if (this.playersTurn) ended(last);
       },
@@ -356,11 +377,157 @@ class LessonPage extends BoardPage {
 class PracticePage extends BoardPage {
   /** What the cat shows, or the player is to do. None while the player goes on alone. */
   private step: Step | undefined;
+  /** From the first wrong mark to "Oops!". */
+  private readonly mistake = new Timers();
+  /** There is a wrong mark, and its time is running or over. */
+  private mistaken = false;
+  /** A stroke is under way, and "Oops!" waits for its end when its time is over. */
+  private stroking = false;
+  private overdue = false;
+  /** "Oops!" is there, and the cat takes the last moves back. The board takes no marks then. */
+  private rescuing = false;
+  /** "Oops!" and the undo block, under the board in the place of the words. */
+  private readonly oops = document.createElement('div');
 
   constructor(sheet: HTMLElement, puzzle: TrainingBoard, app: TutorialGame, private readonly done: () => void) {
     super(sheet, puzzle, gameOf(puzzle), app);
-    this.listen(everySquare, WIDTH, { began: () => this.takeTurn(), ended: (last) => this.check(last) });
+    this.oops.className = 'tutorial-oops';
+    this.oops.hidden = true;
+    this.oops.inert = true;
+    this.oops.setAttribute('aria-hidden', 'true');
+    sheet.querySelector('.tutorial-words')!.append(this.oops);
+    this.listen(everySquare, WIDTH, {
+      // The tiles that are gray take no marks, from the moment they begin to fade (owner, 2026-12-29).
+      locked: (square) => this.rescuing || this.faded.has(square),
+      began: () => {
+        this.stroking = true;
+        this.takeTurn();
+      },
+      marked: () => this.watchMarks(),
+      ended: (last) => {
+        this.stroking = false;
+        if (this.overdue) this.rescue();
+        else this.check(last);
+      },
+    });
     this.waitForPlayer('Here is a new puzzle!');
+  }
+
+  override stop(): void {
+    this.mistake.stop();
+    super.stop();
+  }
+
+  /**
+   * After each mark: is every marked tile what it is in the solution? A mark can be wrong and still fit the clues around it. The
+   * player has a while from the first wrong mark to put it right (owner, 2026-12-29).
+   */
+  private watchMarks(): void {
+    if (firstWrong(this.game) < 0) this.forgetMistake();
+    else if (!this.mistaken) {
+      this.mistaken = true;
+      this.mistake.after(MISTAKE_FOR, () => {
+        if (this.stroking) this.overdue = true;
+        else this.rescue();
+      });
+    }
+  }
+
+  private forgetMistake(): void {
+    this.mistake.stop();
+    this.mistaken = this.overdue = false;
+  }
+
+  /** "Oops!", and the paw taps the undo of the game until no tile is wrong. Then the puzzle goes on from there (owner, 2026-12-29). */
+  private rescue(): void {
+    const { game, app, oops, layer } = this;
+    const { after } = this.showing;
+    this.forgetMistake();
+    this.stroking = false;
+    this.clearCat();
+    this.playersTurn = false;
+    this.rescuing = true;
+    let moves = 0;
+    while (firstWrong(game) >= 0 && game.undo()) moves += 1;
+    for (let move = 0; move < moves; move += 1) game.redo();
+
+    this.lines.classList.add('is-gone');
+    this.turn.classList.remove('is-shown');
+    // The game's own block, with the player's bookmark icon.
+    const block = byId('undo-button').closest('.history-group')!.cloneNode(true) as HTMLElement;
+    for (const words of block.querySelectorAll('.sr-only')) words.remove();
+    for (const each of block.querySelectorAll('[id]')) each.removeAttribute('id');
+    const [undo, ...others] = block.querySelectorAll('button') as unknown as [HTMLButtonElement, ...HTMLButtonElement[]];
+    undo.disabled = false;
+    for (const other of others) other.disabled = true;
+    oops.replaceChildren(block);
+    oops.hidden = false;
+    oops.scrollIntoView({ block: 'nearest' });
+    void oops.offsetWidth;
+    oops.classList.add('is-shown');
+    const burst = burstOf(this.marks, 'Oops!', true, (width, height) => {
+      const { left, right } = this.board.getBoundingClientRect();
+      return { left: (left + right - width) / 2, top: block.getBoundingClientRect().top - height - 2 };
+    });
+    burst.classList.add('is-oops');
+    tellReader('Oops! A tile is not right. Undo takes the last moves back.');
+
+    after(UNDO_PAW_AT, () => {
+      const button = undo.getBoundingClientRect();
+      const size = this.squares[0]!.getBoundingClientRect();
+      const plan = planHintPaw({
+        cells: Array.from({ length: moves }, () => button),
+        every: UNDO_EVERY,
+        board: { left: 0, top: 0, right: size.width * WIDTH, bottom: size.height * HEIGHT },
+        table: this.sheet.parentElement!.parentElement!.getBoundingClientRect(),
+        scale: sceneScale(WIDTH),
+        coat: app.cat().arm,
+        side: 'right',
+      });
+      if (plan && !app.still()) playHintPaw(layer, plan);
+      const times = Array.from({ length: moves }, (_, move) => plan?.taps[move]?.at ?? (move + 1) * UNDO_EVERY);
+      for (const time of times) {
+        after(time, () => {
+          const changed = game.undo() ?? [];
+          for (const { index } of changed) {
+            this.paint(index, game.cells[index]!);
+            jumpTile(this.squares[index]!);
+          }
+          if (changed[0]) app.sound(game.cells[changed[0].index]!);
+          undo.classList.add('is-pressed');
+        });
+        after(time + 220, () => undo.classList.remove('is-pressed'));
+      }
+      const over = Math.max(times.at(-1)! + UNDO_READ, plan?.duration ?? 0);
+      after(over, () => {
+        burst.classList.add('is-gone');
+        oops.classList.remove('is-shown');
+      });
+      after(over + OOPS_FADES, () => {
+        this.endRescue();
+        this.goOn();
+      });
+    });
+  }
+
+  private endRescue(): void {
+    this.rescuing = false;
+    this.oops.classList.remove('is-shown');
+    this.oops.hidden = true;
+    this.clearCat();
+  }
+
+  /** The step that was there before "Oops!", or the player goes on alone. */
+  private goOn(): void {
+    const { step } = this;
+    if (step && !this.isDone(step)) {
+      this.playersTurn = true;
+      this.say('Your Turn', step.ask);
+    } else this.waitForPlayer('Your Turn');
+  }
+
+  private isDone(step: Step): boolean {
+    return step.cells.every((square) => this.game.cells[square] === rightState(this.game, square));
   }
 
   /**
@@ -374,7 +541,12 @@ class PracticePage extends BoardPage {
 
   /** Show me again: the step that is there once more, or the next one at once. */
   again(): void {
+    if (this.rescuing) return;
     this.playing.stop();
+    if (firstWrong(this.game) >= 0) {
+      this.rescue();
+      return;
+    }
     this.clearCat();
     if (this.step) this.setLines(this.step.lines);
     this.help(true);
@@ -385,8 +557,11 @@ class PracticePage extends BoardPage {
     this.game.endBatch();
     if (this.game.isComplete() || !this.game.undo()) return false;
     this.playing.stop();
-    this.clearCat();
+    this.stroking = false;
+    this.endRescue();
     this.waitForPlayer('Your Turn');
+    this.forgetMistake();
+    this.watchMarks();
     return true;
   }
 
@@ -404,6 +579,8 @@ class PracticePage extends BoardPage {
   }
 
   private help(quick: boolean): void {
+    // A wrong mark is taken back first: "Oops!" is on its way.
+    if (firstWrong(this.game) >= 0) return;
     const step = nextStep(this.game);
     if (!step) return;
     this.step = step;
@@ -419,6 +596,7 @@ class PracticePage extends BoardPage {
   }
 
   protected skipCat(): void {
+    if (this.rescuing) return;
     this.clearCat();
     this.playersTurn = true;
     this.say('Your Turn', this.step!.ask);
@@ -431,12 +609,9 @@ class PracticePage extends BoardPage {
       game.fillUnknown();
       this.win(last, this.done);
     } else if (!step) this.waitForPlayer('Your Turn', ALONE_FOR);
-    else if (step.cells.every((square) => game.cells[square] === rightState(game, square))) {
+    else if (firstWrong(game) < 0 && this.isDone(step)) {
       this.praise(step.clue);
       this.waitForPlayer('Well done!');
-    } else if (firstWrong(game) >= 0) {
-      // Put right by the player, or by the next step.
-      this.showing.after(ALONE_FOR, () => this.help(false));
     }
   }
 }
