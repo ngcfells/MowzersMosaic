@@ -1414,6 +1414,11 @@ dialog[open] {
   margin-bottom: 12px;
 }
 
+/* It lies in a box that has the tint already. */
+.track-fold > summary {
+  background: var(--page);
+}
+
 .button-fold > summary h3 {
   font-size: 1rem;
 }
