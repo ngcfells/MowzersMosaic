@@ -112,7 +112,9 @@ export const TIPS: readonly Tip[] = [
     text: 'After a win, [Watch the cats solve] the same board, one clue at a time.',
     where: 'Press [See the mosaic] to find it.',
   },
-  { id: 'gallery', scene: 'gallery', needs: 'gallery', text: 'Your finished mosaics are kept for you in [Your mosaics].', where: `Find [Your mosaics] ${MENU}.` },
+  { id: 'gallery', scene: 'gallery', needs: 'gallery', text: 'Your finished mosaics are kept for you in [Your mosaics].', where: `Find [Your mosaics] ${MENU}. Choose how many to keep in {settings} *Settings*, under *Extras*.` },
+  { id: 'stats', scene: 'stats', text: '[Your stats] has your totals, and how many days in a row you solved the daily mosaic.', where: `Find [Your stats] ${MENU}.` },
+  { id: 'about', scene: 'about', text: 'Press the difficulty under the board to see your progress, the help you used and the seed.' },
 ];
 
 const TIPS_KEY = 'mosaic-plus-tips-v1';

@@ -42,7 +42,7 @@ async function openGame(page: Page) {
   await expect.poll(() => page.evaluate(() => history.state)).toBeNull();
 }
 
-/** With How to play open. */
+/** With Game Information open. */
 async function openFirst(page: Page) {
   await openGame(page);
   const help = page.locator('#help-dialog');
@@ -175,11 +175,11 @@ test('the very first page has the music and the colors, and only Next leads on',
   await expect(page.locator('#color-lock-help')).toContainText('Locked: Ocean colors.');
 });
 
-test('How to play has no axe issues', async ({ page }) => {
+test('Game Information has no axe issues', async ({ page }) => {
   await openFirst(page);
-  await expect(page.locator('#help-title')).toHaveText('How to play');
+  await expect(page.locator('#help-title')).toHaveText('Game Information');
   await expect(page.locator('#tour-button')).toBeVisible();
-  await expectNoAxeViolations(page, 'How to play');
+  await expectNoAxeViolations(page, 'Game Information');
   // The tutorial's button is over the part that scrolls, always in view (owner, 2026-12-27), and the tour's right under it (owner, 2026-12-29).
   await page.setViewportSize({ width: 320, height: 568 });
   await page.locator('.help-body').evaluate((body) => body.scrollTo(0, body.scrollHeight));
@@ -203,7 +203,7 @@ test('the music stops while the tutorial is open, and goes on after it', async (
   await expect.poll(paused).toBe(false);
 });
 
-test('music turned on on the first page plays on in the tutorial, but not when How to play opens it', { tag: '@phone' }, async ({ page }) => {
+test('music turned on on the first page plays on in the tutorial, but not when Game Information opens it', { tag: '@phone' }, async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#first-dialog')).toBeVisible({ timeout: 30_000 });
   const paused = () => page.locator('#music-audio').evaluate((audio) => (audio as HTMLAudioElement).paused);
@@ -247,7 +247,7 @@ test('music turned on on the first page plays on in the tutorial, but not when H
   expect(await paused()).toBe(true);
 });
 
-test('the first board is Small at Relaxing, in the colors that How to play showed', async ({ page }) => {
+test('the first board is Small at Relaxing, in the colors that Game Information showed', async ({ page }) => {
   await openFirst(page);
   const key = () => page.locator('.legend-swatch').evaluateAll((all) => all.map((each) => getComputedStyle(each).backgroundColor));
   const shown = await key();
@@ -316,7 +316,7 @@ async function startTutorial(page: Page): Promise<void> {
   await expect(page.locator('#tutorial-step')).toHaveAttribute('data-page', '2');
 }
 
-test('the tutorial fills the screen, goes through its pages, and gives How to play back', { tag: '@phone' }, async ({ page }) => {
+test('the tutorial fills the screen, goes through its pages, and gives Game Information back', { tag: '@phone' }, async ({ page }) => {
   const help = await openFirst(page);
   const button = page.getByRole('button', { name: 'Quick Interactive Tutorial' });
   await button.click();
@@ -386,7 +386,7 @@ test('the tutorial fills the screen, goes through its pages, and gives How to pl
   await expectNoAxeViolations(page, 'tutorial');
   await previous.click();
   await expect(page.locator('#tutorial-step')).toHaveAttribute('data-page', '16');
-  // The X goes to the last page, Previous from there to the one before, and the X of the last page to the board, not to How to play.
+  // The X goes to the last page, Previous from there to the one before, and the X of the last page to the board, not to Game Information.
   await tutorial.getByRole('button', { name: 'Skip to the last page of the tutorial' }).click();
   await expect(page.locator('#tutorial-step')).toHaveText('Page 7 of 7');
   await expect(tutorial.locator('.tutorial-ways')).toBeVisible();
@@ -512,7 +512,7 @@ test('without that the back button goes to the page before in the tutorial, and 
   await startTutorial(page);
   await next.click();
   await expect(step).toHaveAttribute('data-page', '3');
-  // How to play is still under it, and does not take the back button for itself.
+  // Game Information is still under it, and does not take the back button for itself.
   await expect(help).toHaveAttribute('closedby', 'none');
   await page.evaluate(() => history.back());
   await expect(step).toHaveAttribute('data-page', '2');
@@ -1137,7 +1137,7 @@ test('the last page of the tutorial leads to the tour, a puzzle, the sizes, Abou
     await startTutorial(page);
     for (let at = 2; at < 18; at += 1) await page.locator('#tutorial-next').click();
   };
-  // The others leave the tutorial and How to play.
+  // The others leave the tutorial and Game Information.
   await way('Tour the puzzle screen and options').click();
   await expect(page.locator('#tour-title')).toHaveText('A quick tour');
   for (const dialog of [tutorial, help]) await expect(dialog).toBeHidden();
@@ -1553,7 +1553,7 @@ test('the tour points at controls, moves on, and has an X to leave it', async ({
     .toBe('seen');
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
 
-  // How to play has it again.
+  // Game Information has it again.
   await page.locator('#help-button').click();
   await page.locator('#tour-button').click();
   await expect(tour).toBeVisible();

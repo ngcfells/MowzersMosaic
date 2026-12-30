@@ -1121,7 +1121,7 @@ test('the tour has every button on a finished board, and gives the screen back a
   }
   // The top bar first, then the board, then what is under it (owner, 2026-12-28).
   expect(seen.filter((title) => title !== 'Size and difficulty')).toEqual([
-    'A quick tour', 'Game icon and title', 'Music', 'Daily mosaic', 'How to play', 'Settings', 'Menu', 'Puzzle board', 'Hint', 'Check', 'About this puzzle', 'Timer', 'Undo/Redo and Bookmark', 'New puzzle',
+    'A quick tour', 'Game icon and title', 'Music', 'Daily mosaic', 'Game Information', 'Settings', 'Menu', 'Puzzle board', 'Hint', 'Check', 'About this puzzle', 'Timer', 'Undo/Redo and Bookmark', 'New puzzle',
   ]);
   await page.locator('#tour-next').click();
   await expect(page.locator('#tour')).toBeHidden();
@@ -3634,7 +3634,7 @@ test('a locked color palette stays through new puzzles and themes, and a color c
   }
 });
 
-test('the color key in How to play has the colors of the board', { tag: '@phone' }, async ({ page }) => {
+test('the color key in Game Information has the colors of the board', { tag: '@phone' }, async ({ page }) => {
   await openGame(page);
   await page.locator('.cell[data-index="0"]').click();
   await page.locator('.cell[data-index="1"]').click({ button: 'right' });

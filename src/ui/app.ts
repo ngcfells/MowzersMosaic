@@ -827,7 +827,7 @@ export class MosaicApp {
   /** The standard palettes: in Settings, and on the first page of a new player. */
   private readonly presetStrips = [byId<HTMLDivElement>('preset-strip'), byId<HTMLDivElement>('first-presets')];
   private readonly firstDialog = byId<HTMLDialogElement>('first-dialog');
-  /** The tutorial was reached from the first page, not from How to play. */
+  /** The tutorial was reached from the first page, not from Game Information. */
   private fromFirstPage = false;
   /** On the first page and in the tutorial after it: the player has chosen no season yet, so none plays (owner, 2026-12-28). */
   private noSeasonsYet = false;
@@ -1126,7 +1126,7 @@ export class MosaicApp {
       win: (cells, width, from, done) => this.playTutorialWin(cells, width, from, done),
       goOn: (way) => this.goOnFromTutorial(way),
     });
-    // The tour starts from its own button in How to play.
+    // The tour starts from its own button in Game Information.
     new Tour({
       beforeStart: () => {
         markWelcomeSeen();
@@ -2791,7 +2791,7 @@ export class MosaicApp {
     }
   }
 
-  /** Closes the tutorial, and How to play under it, for the board. The next press of the back button opens its last page again. */
+  /** Closes the tutorial, and Game Information under it, for the board. The next press of the back button opens its last page again. */
   private leaveTutorial(): void {
     byId<HTMLDialogElement>('tutorial-dialog').close();
     this.helpDialog.close();
@@ -3413,7 +3413,7 @@ export class MosaicApp {
     this.clearMistakeMark();
     this.resetSolveTimer();
     this.resetScorePanel();
-    // The first board has the colors that show already: How to play may be open over it, and its color key is of this board.
+    // The first board has the colors that show already: Game Information may be open over it, and its color key is of this board.
     const first = this.game === null;
     this.game = new GameState(puzzle);
     this.activeIndex = 0;

@@ -107,7 +107,7 @@ describe('the words of the tips', () => {
         for (const name of ['Settings', 'Puzzle packs', 'Choose puzzle', 'Hint', 'Check', 'Paws Pause', 'Your mosaics', 'Accessibility']) expect(bare).not.toContain(name);
       }
       // What is in the menu or in Settings says where.
-      if (/menu|colors|seasons|random|text|packs|gallery|levels|daily|follow|again|holidays|tracks|replay|solve/.test(tip.id)) expect(tip.where, tip.id).toBeTruthy();
+      if (/menu|colors|seasons|random|text|packs|gallery|levels|daily|follow|again|holidays|tracks|replay|solve|stats/.test(tip.id)) expect(tip.where, tip.id).toBeTruthy();
     }
     expect(things.size).toBeGreaterThan(8);
   });

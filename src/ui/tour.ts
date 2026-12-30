@@ -93,7 +93,7 @@ export class Tour {
       },
       {
         selector: '#help-button',
-        title: 'How to play',
+        title: 'Game Information',
         text: 'Quick Interactive Tutorial, the full rules, touch and mouse controls, and keyboard shortcuts.',
       },
       {
@@ -285,7 +285,7 @@ export class Tour {
   }
 
   constructor(private readonly deps: TourDeps) {
-    // The tour starts from How to play: close that page first, so the tour shows the screen itself.
+    // The tour starts from Game Information: close that page first, so the tour shows the screen itself.
     this.menuEntry.addEventListener('click', () => {
       const page = this.menuEntry.closest('dialog');
       if (page?.open) page.close();

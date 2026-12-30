@@ -124,7 +124,7 @@
             id="help-button"
             class="icon-button"
             type="button"
-            aria-label="How to play"
+            aria-label="Game Information"
             aria-haspopup="dialog"
             aria-controls="help-dialog"
           >
@@ -506,7 +506,7 @@
           <summary><h3 id="settings-computer-title">Computer</h3></summary>
           <p class="section-copy">
             With a mouse, the left button fills and the right button clears. Hold either and drag to give the next
-            tiles the same mark. All the keys are in How to play.
+            tiles the same mark. All the keys are in Game Information.
           </p>
 
           <label class="switch-row" for="keyboard-select-toggle">
@@ -1071,13 +1071,13 @@
     >
       <div class="dialog-head">
         <div>
-          <h2 id="help-title">How to play</h2>
+          <h2 id="help-title">Game Information</h2>
           <div class="help-starts">
             <button id="tutorial-button" class="button primary" type="button" aria-haspopup="dialog">Quick Interactive Tutorial</button>
             <button id="tour-button" class="button primary" type="button">Tour the puzzle screen and options</button>
           </div>
         </div>
-        <button class="icon-button close-button" type="button" data-close="help-dialog" aria-label="Close help">
+        <button class="icon-button close-button" type="button" data-close="help-dialog" aria-label="Close Game Information">
           <span class="icon-slot" data-icon="close"></span>
         </button>
       </div>
@@ -1085,7 +1085,7 @@
       <div
         class="dialog-body help-body"
         role="region"
-        aria-label="How to play details"
+        aria-label="Game Information details"
         tabindex="0"
       >
         <p id="help-description" class="help-promise">
@@ -1184,34 +1184,24 @@
           </p>
         </section>
         <section>
-          <h3>Looking back</h3>
-          <p>
-            <strong class="thing">Your stats</strong> in the menu (☰) has your totals and your daily streak, and
-            <strong class="thing">Your mosaics</strong> keeps a small picture of each of your last 24 finished boards, newest first (or
-            more, up to all of them: choose under <strong>Extras</strong> in <strong>Settings</strong>). For the board you are playing, press its difficulty in
-            the bottom bar: <strong class="thing">About this puzzle</strong> shows its size, your progress, the help you used and its seed.
-          </p>
-        </section>
-        <section>
           <h3>Sharing</h3>
           <p>
             <strong class="thing">Share this puzzle</strong> in the menu (☰) shows the seed of your board, to copy and send.
             Paste a seed that someone sent you in the same place, or under <strong class="thing">Replay a seed</strong> in
-            <strong class="thing">Choose puzzle</strong>, and you get their board. The daily and pack pictures have short seeds, like
-            daily#2026-12-24 and cats#5.
+            <strong class="thing">Choose puzzle</strong>, and you get their board.
           </p>
         </section>
-        <section>
-          <h3>Keep your game safe</h3>
+        <!-- Folded: both parts will change or go in the Play Store version (owner, 2026-12-30). -->
+        <details id="help-more" class="help-fold">
+          <summary><h3>More information</h3></summary>
+          <h4>Keep your game safe</h4>
           <p>
             Your game is saved on this device, and clearing the browser’s data removes it.
             <strong>Back up and restore</strong> in <strong>Settings</strong> puts all of it in one file that you keep where you like.
             Restore that file on another phone or computer to go on there. The tile icon beside the name opens a note about
             the game<span id="help-exit">, with an <strong class="thing">Exit game</strong> button that saves your game and closes it</span>.
           </p>
-        </section>
-        <section>
-          <h3>Install or play offline</h3>
+          <h4>Install or play offline</h4>
           <p>
             After the first visit online, this page saves itself and works without a
             connection. You can also add it to your home screen. The game stays as it is until you press
@@ -1227,7 +1217,7 @@
               <strong>Add to Home Screen</strong>.
             </li>
           </ul>
-        </section>
+        </details>
         <!-- From here on: what the tutorial shows too. -->
         <section>
           <h3>The goal</h3>
@@ -1260,7 +1250,7 @@
             <li>Touch a tile to fill it. Touch a filled tile to mark it clear, and touch a clear tile to make it unknown again. Touch-hold goes the other way: unknown to clear, clear to filled, filled to unknown.</li>
             <li>Touch+slide, or touch-hold... slide, marks many tiles at once: all of those tiles get the same mark as the first tile. One <strong class="thing">Undo</strong> takes back the whole stroke.</li>
             <li id="help-clue-step">A clue stays unmarked while any tile in its 3 × 3 area is unknown. When all the tiles in that area are filled or clear, a small check appears if the clue is met. An exclamation point means a failed clue: too many filled tiles, or too few.</li>
-            <li>When every clue is met, the last tiles fill themselves in and the mosaic is complete.</li>
+            <li>When every unknown tile has been changed, the puzzle is complete!</li>
           </ol>
         </section>
         <!-- Everything that is not for a phone or a touch screen goes here, last and folded (owner, 2026-12-27). -->

@@ -1265,7 +1265,20 @@ test('custom grid starts at 320px with 200 percent text', async ({ page }) => {
   expect(layout.cell).toBeGreaterThanOrEqual(24);
 });
 
-test('the help for a computer is last in How to play, folded, and shows its text when it opens', { tag: '@phone' }, async ({ page }) => {
+test('More information in Game Information is folded, and holds the backup and the install notes', { tag: '@phone' }, async ({ page }) => {
+  await openGame(page);
+  await page.locator('#help-button').click();
+  const more = page.locator('#help-more');
+  await expect(more.locator('summary')).toHaveText('More information');
+  await expect(more.locator('h4').first()).toBeHidden();
+  await more.locator('summary').click();
+  await expect(more.locator('h4')).toHaveText(['Keep your game safe', 'Install or play offline']);
+  await expect(more.locator('p').first()).toBeInViewport();
+  await more.locator('summary').click();
+  await expect(more.locator('h4').first()).toBeHidden();
+});
+
+test('the help for a computer is last in Game Information, folded, and shows its text when it opens', { tag: '@phone' }, async ({ page }) => {
   await openGame(page);
   await page.locator('#help-button').click();
   const help = page.locator('#help-computer');

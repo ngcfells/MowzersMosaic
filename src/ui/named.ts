@@ -3,7 +3,7 @@
  * - [Puzzle packs]: a thing to press or to turn on, as a menu item, a button or a switch: bold and italic (class `thing`).
  * - *Accessibility*: Settings, or an area of it: bold.
  * - {menu}, {settings}, {calendar}: the icon to look for.
- * How to play has the same in its HTML: `<strong class="thing">` and `<strong>`.
+ * Game Information has the same in its HTML: `<strong class="thing">` and `<strong>`.
  */
 import { iconSvg } from './icons';
 

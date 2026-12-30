@@ -5,7 +5,7 @@ import { TAF_LEVEL_NAMES } from '../src/game/taf-levels';
 import { DIFFICULTY_PRESETS } from '../src/game/types';
 import { SHUFFLE_EFFECT_LABELS, WIN_EFFECT_LABELS } from '../src/ui/settings';
 
-/** How to play names things by what the buttons and switches say: a renamed or removed one must not linger there. */
+/** Game Information names things by what the buttons and switches say: a renamed or removed one must not linger there. */
 const words = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
 
 async function page(): Promise<{ html: string; help: string; rest: string }> {
@@ -15,7 +15,7 @@ async function page(): Promise<{ html: string; help: string; rest: string }> {
   return { html, help: html.slice(start, end), rest: words(html.slice(0, start) + html.slice(end)) };
 }
 
-describe('How to play', () => {
+describe('Game Information', () => {
   it('names only buttons, menu items and settings that are there', async () => {
     const { help, rest } = await page();
     const app = await readFile(path.join(process.cwd(), 'src/ui/app.ts'), 'utf8');
@@ -51,7 +51,7 @@ describe('How to play', () => {
 
   it('does not bring back what was taken out', async () => {
     const text = words((await page()).help);
-    for (const gone of ['logic rating', 'Logic', 'Enter score', 'Speed scores', 'simplest', 'Show me again', 'Hide top bar', 'fastest 10', 'Restart this puzzle', 'Select Tracks']) expect(text).not.toContain(gone);
+    for (const gone of ['logic rating', 'Logic', 'Enter score', 'Speed scores', 'simplest', 'Show me again', 'Hide top bar', 'fastest 10', 'Restart this puzzle', 'Select Tracks', 'Looking back']) expect(text).not.toContain(gone);
   });
 });
 

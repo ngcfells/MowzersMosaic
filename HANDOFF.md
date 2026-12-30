@@ -28,8 +28,8 @@ Done on 2026-12-29 (owner):
   In the bookmark tip the cat smacks the bookmark itself, between **Undo** and **Redo**, and that brings **Set Bookmark**, as in the game (owner, 2026-12-30).
   A smack in a tip has the comic strip star of the game's own smacks (`smackStarSvg`). A cat that thinks about two clues and then smacks **Hint** goes with "Every board is crafted with care…" (`logic`, owner, 2026-12-30).
   A line in `withHints` is added to a tip only while hints are on (owner, 2026-12-30).
-- **How to play was cut short by the owner** (2026-12-30): Hint, Check, Bookmark, Zoom, Choosing a puzzle, High scores, Music and sound, Colors and seasons, Make it comfortable, and Winning say only what is left there now; do not add the details again.
-  Starting the same board again, the packs of the holidays, new music with each puzzle and what the cats do after a win are tips instead (`again`, `holidays`, `tracks`, `replay`, `solve`).
+- **How to play is now called Game Information** (owner, 2026-12-30). **It was cut short by the owner** (2026-12-30): Hint, Check, Bookmark, Zoom, Choosing a puzzle, High scores, Music and sound, Colors and seasons, Make it comfortable, and Winning say only what is left there now; do not add the details again.
+  Starting the same board again, the packs of the holidays, new music with each puzzle and what the cats do after a win are tips instead (`again`, `holidays`, `tracks`, `replay`, `solve`), and so is all of Looking back (`gallery`, `stats`, `about`); Keep your game safe and Install or play offline are folded under More information until the Play Store version changes them.
 - **The license is CC BY-NC-SA 4.0** for all that is ours: music, artwork, text and code, with "For commercial use, contact us through https://mountainmowzer.com" (owner, 2026-12-30).
   What was handed out before stays under CC BY-SA 4.0 for who has it. The tags in the music files say so too, also on the branches `music-aac` and `music-mp3-seasons`.
 - **A release runs beside music on the graphics card** (owner, 2026-12-30), with fewer workers at low priority, and first asks `scripts/heat.mjs` whether the heat guards are up.
@@ -108,7 +108,7 @@ Done on 2026-12-27:
 - Pages 9 to 16 solve the rest of the board as the hint would, with a win animation at the end; page 17 asks what to do next; "Play another tutorial puzzle" gives one of the other
   Training Seeds, with the cat's help after five seconds. The tutorial has 17 screens; the player sees 6 pages, for screens 5 to 16 count as one (`samePage`; owner, 2026-12-27).
   In this file and in the tests (`data-page`) a page number is that of the screen.
-- **Name the unknown tiles again** (owner, 2026-12-27): in the tutorial, the hints and How to play, say "the ‘unknown’ tile must be ‘filled’", never "it", "both", "they" or "them" for tiles, though it repeats.
+- **Name the unknown tiles again** (owner, 2026-12-27): in the tutorial, the hints and Game Information, say "the ‘unknown’ tile must be ‘filled’", never "it", "both", "they" or "them" for tiles, though it repeats.
 - **Texts leave out the obvious** (owner, 2026-12-27): no "on by default" or "off by default", and nothing a player can see for themselves. Ask the owner before a change of text that is not clear-cut.
 - **A number on the board is a "clue" or a "clue number"** (owner, 2026-12-27), never just "the number" or "a 6": "a clue of 6".
 - **The 3 × 3 tiles of a clue are its "area"** (owner, 2026-12-27), never its "block": a block is what Shift and the arrow keys select.
@@ -263,7 +263,7 @@ Done on 2026-12-27:
 
 ## Also on 2026-12-25: the daily mosaic is always there (owner)
 
-- No switch for it in Settings any more (`dailyEnabled` is gone; an old saved one is ignored), and no text about it in How to play.
+- No switch for it in Settings any more (`dailyEnabled` is gone; an old saved one is ignored), and no text about it in Game Information.
 
 ## Earlier on 2026-12-25: no update by itself on iPhones (owner)
 
@@ -286,7 +286,7 @@ Done on 2026-12-27:
 ## Earlier on 2026-12-25: the help for mouse and keyboard is folded on touch screens
 
 - Replaced on 2026-12-27 (owner): all that is not for a phone or a touch screen (mouse, trackpad, keys, the Computer settings, installing on a computer) is in one
-  `<details id="help-computer">`, "Computer/desktop", the last part of How to play, folded everywhere. Add nothing for a computer to the parts above it.
+  `<details id="help-computer">`, "Computer/desktop", the last part of Game Information, folded everywhere. Add nothing for a computer to the parts above it.
 
 ## Earlier on 2026-12-25: April Fools, Passover, Earth Day and Vesak
 
@@ -535,8 +535,8 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 - **First page** (owner, 2026-12-28): before the tutorial, at each opening until the tutorial was finished or left (`hasBegunWelcome`), `#first-dialog` has the music switch and the standard palettes, closer together
   than in Settings so that all are in view. No X, and Escape does nothing: only Next leads on (`wireFirstPage` in `app.ts`). It is no page of the tutorial and is not counted.
   The palette lock is on for a new player (`lockedColors: 'tabby'` in `defaultSettings()`), so the palette picked there stays; who has played before keeps what was saved.
-- **First start** (owner, 2026-12-24): the tutorial opens by itself (owner, 2026-12-27; before that How to play), over a small board at Relaxing (owner, 2026-12-28; New puzzle still makes a Medium one), with
-  High scores and Mistake help on, music off (owner, 2026-12-27; no music while the tutorial is open from How to play: `setWaiting(true, 'tutorial')`; but music turned on on the first page plays on through the tutorial, owner, 2026-12-28: `fromFirstPage`, from the standard pack only and with no season on, since nobody has chosen one yet: `noSeasonsYet`), music at 50 %, sound at 100 %, and the season of the day beside the standard music and animations.
+- **First start** (owner, 2026-12-24): the tutorial opens by itself (owner, 2026-12-27; before that Game Information), over a small board at Relaxing (owner, 2026-12-28; New puzzle still makes a Medium one), with
+  High scores and Mistake help on, music off (owner, 2026-12-27; no music while the tutorial is open from Game Information: `setWaiting(true, 'tutorial')`; but music turned on on the first page plays on through the tutorial, owner, 2026-12-28: `fromFirstPage`, from the standard pack only and with no season on, since nobody has chosen one yet: `noSeasonsYet`), music at 50 %, sound at 100 %, and the season of the day beside the standard music and animations.
   `defaultSettings()` is only for a first start; `sanitizeSettings()` keeps what a player had. The first board does not turn the colors on.
 - **Every board shares a seed** (owner, 2026-12-24): `named-seeds.ts` has `daily#<date>` and `<pack id>#<number>`, so pictures must keep their
   places in a pack: add new ones at the end. Old links still open. A daily of a later day is refused.
@@ -626,7 +626,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 - **Upright only** (owner, 2026-12-27): the game does not turn with a phone or tablet, and there is no setting for it. The manifest says `portrait`, and `src/ui/upright.ts` locks
   the screen of a copy that is installed already. A web page may not lock the screen in a browser's tab, nor on an iPhone; it still turns there,
   and that is the player's own choice (owner, 2026-12-27): no notice that asks to turn the phone back, and no layouts or tests made for a phone on its side.
-- **Quick Interactive Tutorial** (owner, 2026-12-27; `src/ui/tutorial.ts`): full screen, title and X at the top, Previous, Show me again and Next at the bottom, 17 pages. Its button is in the head of How to play, which does not scroll (owner, 2026-12-27). The X goes to the last page from any other, and from the last to the board (owner, 2026-12-28). **Do not get ahead of the owner**: fill a page only when told what is on it, and go on only when the owner is happy with the one before.
+- **Quick Interactive Tutorial** (owner, 2026-12-27; `src/ui/tutorial.ts`): full screen, title and X at the top, Previous, Show me again and Next at the bottom, 17 pages. Its button is in the head of Game Information, which does not scroll (owner, 2026-12-27). The X goes to the last page from any other, and from the last to the board (owner, 2026-12-28). **Do not get ahead of the owner**: fill a page only when told what is on it, and go on only when the owner is happy with the one before.
   Page 1 (owner, 2026-12-27; `src/ui/tutorial-welcome.ts`): what the game is, in the owner's words, a cat asleep (since 2026-12-28 always `FIRST_CAT` of `src/ui/first-cat.ts`, a brown tabby with white, asked for by the owner; its paw does the showing on the later tutorial pages, and games keep the helper cat) and one button, "Let's get
   started!". The cat wakes, stretches and leaps off the right side, then page 2 comes; at once with motion reduced. No Previous, Show me again or Next there (`ownButton`).
   Pages 2 and 3 have two parts each (owner, 2026-12-27): one in the upper half, and when that is done the next one in the lower half.
@@ -714,7 +714,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 - Always encode from the original MP3 (branches `music-mp3`, `music-mp3-seasons`), never from the AAC:
   `ffmpeg -i X.mp3 -map 0:a -map_metadata -1 -metadata title=... -metadata artist=... -c:a libopus -b:a 64k -vbr on -ar 48000 -movflags +faststart -f mp4 X-opus.m4a`
 - **All tracks are equally loud** (owner, 2026-12-28, who found Mountain Emperor much quieter than Streetlight Serenade): `node scripts/level-music.mjs <folder with the MP3s> [words of a name]` makes the Opus copy from the MP3 at -13 LUFS; they were from -22.5 to -8.2. At the level of Streetlight Serenade (-8.7) the quiet pieces would be squashed; the player is louder instead (`loudnessOf`). When files change, raise `MUSIC_VERSION` in `sw.js`, or devices keep the ones they saved. The AAC and MP3 copies are not levelled.
-- **Press and hold on the music note** goes to the next song while music is on (owner, 2026-12-28; `wireMusicButton`). When the song has changed the button takes the color of the main buttons and fades back (owner, 2026-12-29; `showSongChanged`). Sound in Settings starts with the same words and button as the first page, in place of a switch (owner, 2026-12-29). Both music buttons are 52 px wide, for a small triangle after the note that says there is more to it than on and off; the first page, the tour and How to play say it in bold (owner, 2026-12-29).
+- **Press and hold on the music note** goes to the next song while music is on (owner, 2026-12-28; `wireMusicButton`). When the song has changed the button takes the color of the main buttons and fades back (owner, 2026-12-29; `showSongChanged`). Sound in Settings starts with the same words and button as the first page, in place of a switch (owner, 2026-12-29). Both music buttons are 52 px wide, for a small triangle after the note that says there is more to it than on and off; the first page, the tour and Game Information say it in bold (owner, 2026-12-29).
 - **A tail grows out of its body: nothing closes it off at its base** (owner, 2026-12-29, for all cats). `tailRoot` (a tail behind the body) and `tailOnBody` (one that lies on it) in `tabby-marks.ts`; use them for every new cat with a tail.
 - **The cat has round shoulders** (`SIT_BODY` in `pets.ts`: every sitting cat) **and a round lower left corner where it lies** (`NAP_BODY` in `quiet-cats.ts`: asleep, and with its ribbon), for the moves that show them (owner, 2026-12-29).
 - A track made for the game is made equally loud from its own WAV, not with `level-music.mjs`, whose limiter does not know that it loops.
@@ -811,8 +811,8 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 - **Faster:** squares are looked up by index (`cellElements`), the sound engine makes its echo just after the first tap.
 - **Measured** (375 x 812, processor slowed 4 times): about 13 ms a move on Large, 15 ms at 30 x 30; under 2% busy at rest.
 - **Left:** `app.ts` is 6,000 lines. Splitting it is a job of its own, with no gain for players.
-- **The order of How to play** (owner, 2026-12-29): the Tour button right under the Tutorial button, in the head; then Hint, Check and Bookmark, then the rest that the tutorial does not cover, then what the tutorial covers (The goal, Marking tiles), and Computer/desktop last. When something in the game is moved, renamed or gets a new default, its text here changes in the same commit.
-- How to play is checked against the real names by `tests/help-text.test.ts`. Credits has "Made with AI" (owner's words).
+- **The order of Game Information** (owner, 2026-12-29): the Tour button right under the Tutorial button, in the head; then Hint, Check and Bookmark, then the rest that the tutorial does not cover, then what the tutorial covers (The goal, Marking tiles), and Computer/desktop last. When something in the game is moved, renamed or gets a new default, its text here changes in the same commit.
+- Game Information is checked against the real names by `tests/help-text.test.ts`. Credits has "Made with AI" (owner's words).
 - "Happy Holidays!" in About and Credits shows only from Thanksgiving through New Year's Day (`isHolidaySeason` in
   `src/game/dates.ts`, read at each opening); the note and the signature always stay (owner, 2026-12-24).
 
@@ -857,7 +857,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   take part only while `standardToo`, so with two themes on and that box cleared, the themes alternate. `rotatedTo` is
   where it has got to; the player's own choice (`theme`) is never overwritten and comes back when it is turned off.
   High Contrast in Accessibility turns it off.
-- How to play opens with a note that no board needs a guess (the owner's pick of words).
+- Game Information opens with a note that no board needs a guess (the owner's pick of words).
 
 ## Latest on 2026-12-22: loose tiles too small after a win (owner's screenshot)
 
@@ -1081,7 +1081,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   Progress key is now `mosaic-plus-pack-progress-v2` (everyone starts at 0). `tests/packs.test.ts` checks every picture
   (10x16, 25-65% filled, counting finishes it, Relaxing); `scripts/pack-sheet.mjs out.png [pack]` draws a contact sheet.
 - **Menu** (TAF): Restart this puzzle first, only once a board is partly played; Share above Credits; Hide top bar in the
-  normal colour with a box after it (`aria-pressed`); Take a tour moved to the top of How to play (closes that page).
+  normal colour with a box after it (`aria-pressed`); Take a tour moved to the top of Game Information (closes that page).
 - **Packs in the release** (owner stopped all drawing 2026-12-20): Nature, Animals, Food 10 each; Home 5, Travel 5,
   Sports 7, Music 6, Weather 8 (only finished pictures that pass); Space and Spooky were paused then (since redrawn, see top; old 10x10 files, commented
   out in `packs.ts`). **Holiday** pack (10) shows first only with Holiday 2026 Theming on (`HOLIDAY_PACKS`, `shownPacks`).

@@ -1245,14 +1245,14 @@ dialog[open] {
   outline: none;
 }
 
-/* Under the title of How to play, on every screen size (owner, 2026-12-22). */
+/* Under the title of Game Information, on every screen size (owner, 2026-12-22). */
 .help-promise {
   margin: 0;
   font-size: 1rem;
   line-height: 1.4;
 }
 
-/* The tutorial and right under it the tour (owner, 2026-12-29), under the title of How to play and beside the X. */
+/* The tutorial and right under it the tour (owner, 2026-12-29), under the title of Game Information and beside the X. */
 .help-starts {
   display: flex;
   flex-direction: column;
@@ -5642,6 +5642,49 @@ html .board .cell.is-faded.is-faded {
   font-weight: 700;
   font-size: 32px;
   line-height: 1;
+}
+
+.tip-face .tip-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+
+.tip-status .status-text {
+  font-size: 14px;
+}
+
+.tip-day .streak-day {
+  position: absolute;
+  inset: 0;
+  background-color: var(--page);
+  font-size: 15px;
+}
+
+.tip-day .streak-day.is-done {
+  background-color: var(--accent);
+}
+
+.tip-prop.tip-info {
+  box-sizing: border-box;
+  padding: 2px 9px;
+  border: 2px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--page);
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.tip-info .board-info-list > div {
+  gap: 4px;
+  padding: 4px 0;
+}
+
+.tip-info dd {
+  white-space: nowrap;
 }
 
 .tip-face .tip-history {

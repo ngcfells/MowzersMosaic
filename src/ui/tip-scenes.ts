@@ -632,6 +632,36 @@ export const TIP_SCENES = {
     walk(cat, 1700, 2900, 7);
     return 5000;
   },
+  stats: (stage) => {
+    // The days of the streak, as in Your stats: a cat jumps from day to day, and each is done.
+    const [size, step] = [32, 40];
+    const x = (day: number) => 150 + (day - 3) * step;
+    const [begin, each] = [900, 480];
+    const cat = stage.put(catSideSvg(stage.paint), 0, 66, 40, FLOOR - size - 9);
+    cat.style.zIndex = '3';
+    const keys: Key[] = [[0, { x: -50, y: 0 }]];
+    for (let day = 0; day < 7; day += 1) {
+      const at = begin + day * each;
+      const box = stage.put(`<div class="streak-day">${day + 1}</div><div class="streak-day is-done">${day + 1}</div>`, x(day), size, size, FLOOR - 6, 'tip-day');
+      const done = box.lastElementChild!;
+      animate(done, [{ opacity: 0 }, { opacity: 1 }], at, 120);
+      track(box, [[at - 10, { sy: 1 }], [at + 50, { sy: 0.85 }], [at + 220, { sy: 1 }]]);
+      const from = day ? x(day - 1) : -50;
+      keys.push([at - 300, {}, OUT], [at - 150, { x: (from + x(day)) / 2, y: -20 }, IN], [at, { x: x(day), y: 0 }]);
+    }
+    const end = begin + 7 * each;
+    keys.push([end + 100, {}, OUT], [end + 280, { y: -18 }, IN], [end + 460, { y: 0 }, OUT], [end + 640, { y: -18 }, IN], [end + 820, { y: 0 }], [end + 1200, {}, OUT], [end + 1400, { x: 320, y: -20 }, IN], [end + 1550, { x: 350, y: 0 }]);
+    track(cat, keys);
+    return end + 1900;
+  },
+  about: (stage) => {
+    // The difficulty and the clues met, as they stand under the board, and what comes when they are pressed.
+    smack(stage, '<div class="tip-status"><span class="level-tag">Thoughtful</span><span class="status-text">18 of 40</span></div>', { x: 82, width: 148, height: 38, paw: 84 });
+    const rows = [['Clues met', '18 of 40'], ['Time', '2:34'], ['Hints used', '1'], ['Seed', '4071']];
+    const page = stage.put(`<dl class="board-info-list">${rows.map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl>`, 231, 132, 104, 122, 'tip-info');
+    track(page, [[SMACKED + 60, { o: 0, s: 0.6 }, OUT], [SMACKED + 300, { o: 1, s: 1.04 }, SOFT], [SMACKED + 420, { s: 1 }]]);
+    return 5600;
+  },
   bedtime: (stage) => {
     const night = stage.put('<svg viewBox="0 0 290 130" aria-hidden="true"><g fill="#fff8d8"><circle cx="40" cy="30" r="1.800"/><circle cx="86" cy="52" r="1.400"/><circle cx="120" cy="22" r="1.800"/><circle cx="176" cy="40" r="1.400"/><circle cx="262" cy="70" r="1.600"/><circle cx="24" cy="74" r="1.300"/></g><path d="M246 16 A20 20 0 1 0 262 44 A16 16 0 0 1 246 16 Z" fill="#ffe9a0"/><path d="M0 116 H290 V130 H0 Z" fill="#46507c"/></svg>', 150, 290, 130, 136, 'tip-sky');
     night.style.background = '#262e54';

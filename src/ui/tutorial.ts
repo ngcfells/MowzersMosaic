@@ -1,5 +1,5 @@
 /**
- * The Quick Interactive Tutorial of How to play: pages over the whole screen, with Previous, Show me again and Next.
+ * The Quick Interactive Tutorial of Game Information: pages over the whole screen, with Previous, Show me again and Next.
  * The pages are filled one at a time, each when the owner is happy with the one before it (owner, 2026-12-27).
  */
 import type { CellState } from '../game/state';
@@ -221,7 +221,7 @@ export class Tutorial {
     this.show(index);
   }
 
-  /** The X: to the page that asks what to do next, and from there to the board, not to How to play (owner, 2026-12-28). */
+  /** The X: to the page that asks what to do next, and from there to the board, not to Game Information (owner, 2026-12-28). */
   private leave(): void {
     const end = PAGES.indexOf(NEXT_WAYS);
     if (this.index === end) {
