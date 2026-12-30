@@ -514,6 +514,7 @@ test('green and blue theme presets have no WCAG A/AA axe issues', async ({ page 
   for (const id of ['meadow', 'green-t', 'pine', 'nord', 'fjord', 'tide', 'reef']) {
     await page.locator('#settings-button').click();
     await openSettingsSection(page, 'settings-theme-title');
+    await openSettingsSection(page, 'settings-palette-title');
     await page.locator(`#preset-strip [data-preset="${id}"]`).click();
     await expect(page.locator(`#preset-strip [data-preset="${id}"]`)).toHaveAttribute(
       'aria-pressed',
@@ -529,6 +530,7 @@ test('the cat-coat theme presets have no WCAG A/AA axe issues', async ({ page })
   for (const id of ['tabby', 'tuxedo', 'calico', 'siamese']) {
     await page.locator('#settings-button').click();
     await openSettingsSection(page, 'settings-theme-title');
+    await openSettingsSection(page, 'settings-palette-title');
     await page.locator(`#preset-strip [data-preset="${id}"]`).click();
     await expect(page.locator(`#preset-strip [data-preset="${id}"]`)).toHaveAttribute(
       'aria-pressed',
@@ -1109,6 +1111,7 @@ test('theme editor blocks and repairs low contrast', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-theme-title');
+  await openSettingsSection(page, 'settings-palette-title');
   await page.locator('#customize-theme-button').click();
   await expect(page.locator('#theme-dialog')).toBeVisible();
 
@@ -1160,6 +1163,7 @@ test('text reflows at 320px with 200 percent text', async ({ page }) => {
   await expectNoPageOverflow('settings');
 
   await openSettingsSection(page, 'settings-theme-title');
+  await openSettingsSection(page, 'settings-palette-title');
   await page.locator('#customize-theme-button').click();
   await expect(page.locator('#theme-dialog')).toBeVisible();
   const themeBody = page.locator('#theme-dialog .theme-body');

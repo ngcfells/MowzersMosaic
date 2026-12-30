@@ -10,6 +10,7 @@ import { playStrokes } from './cat-strokes';
 import { byId } from './dom';
 import { clearFade, fadeAllBut } from './hint-fade';
 import { HINT_PAW_TIMELINE, planHintPaw, playHintPaw } from './hint-paw';
+import { REMIND_TIMES } from './hint-remind';
 import { sceneScale } from './scenes';
 import { Timers, jumpTile } from './tutorial-kit';
 import { strokesOf } from './tutorial-steps';
@@ -18,6 +19,8 @@ import { strokesOf } from './tutorial-steps';
 const POINT_AFTER = 700;
 /** From the moment the area stands out to the cat that marks it: time to look at it. */
 const CAT_AFTER = 1600;
+/** From the end of a hint, or the last thing the player did, to the shine over Close; then from each button to the next. */
+const SHINE_AFTER = 5000;
 
 export interface CatHintDeps {
   game(): GameState | null;
@@ -54,6 +57,8 @@ export class CatHint {
   /** The cat is on its way, or at it. */
   private playing = false;
   private stopPaws: () => void = () => undefined;
+  /** The shine that goes over a button now. */
+  private gleam: HTMLElement | null = null;
 
   constructor(private readonly deps: CatHintDeps) {
     this.againButton.addEventListener('click', () => this.play());
@@ -82,6 +87,11 @@ export class CatHint {
     document.addEventListener('click', ({ target }) => {
       if (this.hint && target instanceof Node && !this.bar.contains(target) && !this.viewport.contains(target)) this.close();
     }, true);
+    for (const name of ['pointerdown', 'keydown', 'wheel'] as const) {
+      document.addEventListener(name, () => {
+        if (this.hint && this.marked && !this.playing) this.waitForPlayer();
+      }, { capture: true, passive: true });
+    }
     document.addEventListener('keydown', (event) => {
       if (!this.hint || ['Shift', 'Control', 'Alt', 'Meta', 'Tab'].includes(event.key)) return;
       const elsewhere = !(event.target instanceof Node && this.bar.contains(event.target));
@@ -226,10 +236,46 @@ export class CatHint {
     // Shown again, and cut short while the paw was at the clue.
     if (!this.board.querySelector(':scope > .hint-fade')) this.light(hint);
     this.deps.onShown();
+    if (this.hint) this.waitForPlayer();
+  }
+
+  /** Nothing pressed after a hint (owner, 2026-12-30): a shine over Close, then More, then Show me again, and so on. */
+  private waitForPlayer(): void {
+    this.stopShine();
+    if (this.deps.still()) return;
+    const buttons = ['hint-done-button', 'hint-more-button', 'hint-again-button'];
+    const next = (turn: number): void => {
+      this.timers.after(SHINE_AFTER, () => {
+        this.shine(byId(buttons[turn % buttons.length]!));
+        next(turn + 1);
+      });
+    };
+    next(0);
+  }
+
+  private shine(button: HTMLElement): void {
+    this.gleam?.remove();
+    const gleam = document.createElement('span');
+    gleam.className = 'hint-remind-shine';
+    gleam.setAttribute('aria-hidden', 'true');
+    gleam.innerHTML = '<i></i>';
+    button.append(gleam);
+    this.gleam = gleam;
+    gleam.firstElementChild!.animate(
+      [{ transform: 'translateX(-110%)' }, { transform: 'translateX(210%)' }],
+      { duration: REMIND_TIMES.shine, easing: 'ease-in-out', fill: 'both' },
+    ).onfinish = () => gleam.remove();
+  }
+
+  /** Only once the cat has gone: the timers are its own too. */
+  private stopShine(): void {
+    this.timers.stop();
+    this.gleam?.remove();
+    this.gleam = null;
   }
 
   private stopCat(): void {
-    this.timers.stop();
+    this.stopShine();
     this.stopPaws();
     this.stopPaws = () => undefined;
     this.playing = false;

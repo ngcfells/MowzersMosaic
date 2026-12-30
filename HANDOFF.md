@@ -23,6 +23,10 @@ Done on 2026-12-29 (owner):
   works better (`betterSize` in `taf-levels.ts`: the same shape with half the tiles).
 - **Nothing typed, pasted or restored can run as code** (owner, 2026-12-29): `tests/input-fuzz.spec.ts` puts hostile text into every field on the page, the developer PIN too, and into
   links and a backup file. It finds the fields by itself, so a new one is tried without a change to the test. Text in a saved puzzle is cleaned when read (`cleanPuzzleWords`).
+- **The words About Mowzer’s Mosaic name no makers of the puzzle** (owner, 2026-12-30), on the About page and at the top of Credits: the credit lines lower in Credits do that, and stay.
+- **The buttons of a simple hint shine in turn** (owner, 2026-12-30; `waitForPlayer` in `src/ui/cat-hint.ts`): 5 s after the hint has ended with nothing pressed, the slow shine of the Hint button goes over Close, 5 s later over More..., 5 s later over Show me again, and round again. A press, key or wheel starts the 5 s anew, at Close. Not with motion reduced.
+- **"Music and sound"** (owner, 2026-12-30; "Sound and music" until then) starts with the bar that says what plays (`#music-now-playing`), directly under the heading.
+- **"Change color palette"** (owner, 2026-12-30) is a fold of its own at the top of Color palette and themes, over the lock: the palettes and "Customize color palette" are in it. Random everything! hides it.
 - **"Follow seasonal theme colors as well as my chosen palette"** (owner, 2026-12-29) is the other side of the color lock: one of the two is always checked (`lockedColors`, no setting of its own).
   The player's own palette keeps its turn with the standard music and animations off too.
 - **Random everything! goes over both** (owner, 2026-12-29; until then the lock held) and grays them out; a touch on either turns Random everything! off, and both are as they were.
@@ -693,7 +697,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 - **The cat has round shoulders** (`SIT_BODY` in `pets.ts`: every sitting cat) **and a round lower left corner where it lies** (`NAP_BODY` in `quiet-cats.ts`: asleep, and with its ribbon), for the moves that show them (owner, 2026-12-29).
 - A track made for the game is made equally loud from its own WAV, not with `level-music.mjs`, whose limiter does not know that it loops.
 - **A new track needs three copies:** Opus in `public/music/`, AAC (160k) on the branch `music-aac`, MP3 on `music-mp3-seasons`.
-- **Music format** in Settings is folded at the very end of **Sound and music**, its heading smaller and not bold so that it does not look like a section of its own (owner, 2026-12-29: almost no one will look at it; `musicFormat`: opus, aac, mp3) replaced Use the MP3 music. A device that cannot play Opus goes to AAC,
+- **Music format** in Settings is folded at the very end of **Music and sound**, its heading smaller and not bold so that it does not look like a section of its own (owner, 2026-12-29: almost no one will look at it; `musicFormat`: opus, aac, mp3) replaced Use the MP3 music. A device that cannot play Opus goes to AAC,
   and to MP3 when it cannot play that either (`playableFormat`). AAC and MP3 play from GitHub, so not offline.
 - The service worker drops the AAC files that older versions saved at an update (`refreshCache` in `sw.js`).
 

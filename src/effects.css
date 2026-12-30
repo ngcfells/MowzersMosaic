@@ -305,6 +305,17 @@
   );
 }
 
+/* Over the buttons of a hint (src/ui/cat-hint.ts). */
+#hint-bar .button {
+  position: relative;
+}
+
+#hint-bar .hint-remind-shine {
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
 /* Cut off below only: the z's drift up out of the box. */
 .hint-remind-cat {
   clip-path: inset(-100% -100% 0);

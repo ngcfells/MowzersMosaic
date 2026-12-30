@@ -549,6 +549,14 @@
 
         <details class="settings-section" aria-labelledby="settings-theme-title">
           <summary><h3 id="settings-theme-title">Color palette and themes</h3></summary>
+          <details id="palette-choices" class="help-fold">
+            <summary><h3 id="settings-palette-title">Change color palette</h3></summary>
+            <div id="preset-strip" class="preset-strip" role="group" aria-label="Color palettes"></div>
+            <button id="customize-theme-button" class="button secondary wide" type="button">
+              <span class="icon-slot" data-icon="palette"></span>
+              Customize color palette
+            </button>
+          </details>
           <label class="custom-choice color-lock" for="color-lock-toggle">
             <input id="color-lock-toggle" type="checkbox" aria-describedby="color-lock-help" />
             <span>Lock my color palette (do not adjust with themes)</span>
@@ -578,17 +586,12 @@
             <div id="season-list" class="season-list"></div>
           </fieldset>
           <p id="holiday-theme-note" class="field-help" hidden></p>
-          <p class="field-label theme-own">Your color palette</p>
-          <div id="preset-strip" class="preset-strip" role="group" aria-label="Color palettes"></div>
-          <button id="customize-theme-button" class="button secondary wide" type="button">
-            <span class="icon-slot" data-icon="palette"></span>
-            Customize color palette
-          </button>
           </div>
         </details>
 
         <details class="settings-section" aria-labelledby="settings-sound-title">
-          <summary><h3 id="settings-sound-title">Sound and music</h3></summary>
+          <summary><h3 id="settings-sound-title">Music and sound</h3></summary>
+          <p id="music-now-playing" class="music-now-playing" role="status">Music is off.</p>
 
           <div class="first-music settings-music">
             <div class="first-music-words">
@@ -631,8 +634,6 @@
                 Play random
               </button>
             </div>
-
-            <p id="music-now-playing" class="music-now-playing" role="status">Music is off.</p>
           </div>
 
           <label class="switch-row" for="sound-toggle">
@@ -928,9 +929,8 @@
       </div>
       <div class="dialog-body about-note">
         <p id="about-text">
-          My wife really liked Mosaic, in Simon Tatham's Portable Puzzle Collection. Didi Kohen
-          contributed it, and Michal Shomer designed the colors. It follows Fill-a-Pix by Trevor
-          Truran and Conceptis Ltd. My wife wanted the ability to select harder levels and had some
+          My wife really liked Mosaic, in Simon Tatham's Portable Puzzle Collection.
+          My wife wanted the ability to select harder levels and had some
           features she wanted to add, so this game is for her.
           We both hope you enjoy it as much as she does.
         </p>
@@ -1172,7 +1172,7 @@
           <h3>Music and sound</h3>
           <p>
             The music note in the top bar turns the music on or off. <strong>Press and hold for next track.</strong>
-            <strong>Sound and music</strong> in Settings has the volumes and the switch for sound effects. New music starts
+            <strong>Music and sound</strong> in Settings has the volumes and the switch for sound effects. New music starts
             with each puzzle, from the season that is on and the standard tracks; you can change that there, and pick the
             tracks that may play under <strong>Select Tracks</strong>.
           </p>
@@ -1180,8 +1180,8 @@
         <section>
           <h3>Colors and seasons</h3>
           <p>
-            Pick a color palette, or make your own, under <strong>Color palette and themes</strong> in Settings. The palette
-            editor checks the contrast of your colors and marks each pair as <strong>Clear</strong> or
+            Pick a color palette, or make your own, under <strong>Color palette and themes</strong> in Settings: open
+            <strong>Change color palette</strong>. The palette editor checks the contrast of your colors and marks each pair as <strong>Clear</strong> or
             <strong>Not clear</strong>.
           </p>
           <p>
@@ -1417,9 +1417,8 @@
         <section class="about-note" aria-labelledby="credits-about-title">
           <h3 id="credits-about-title">About Mowzer’s Mosaic</h3>
           <p>
-            My wife really liked Mosaic, in Simon Tatham's Portable Puzzle Collection. Didi Kohen
-            contributed it, and Michal Shomer designed the colors. It follows Fill-a-Pix by Trevor
-            Truran and Conceptis Ltd. My wife wanted the ability to select harder levels and had some
+            My wife really liked Mosaic, in Simon Tatham's Portable Puzzle Collection.
+            My wife wanted the ability to select harder levels and had some
             features she wanted to add, so this game is for her.
             We both hope you enjoy it as much as she does.
           </p>

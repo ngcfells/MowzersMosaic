@@ -46,14 +46,14 @@ test('a device that can play neither Opus nor AAC gets the MP3 music', async ({ 
   await expect(page.locator('#music-audio')).toHaveAttribute('src', /music-mp3-seasons\/music\/.+\.mp3$/);
 });
 
-test('the music format is folded at the end of Sound and music', async ({ page }) => {
+test('the music format is folded at the end of Music and sound', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('mosaic-plus-welcome-v1', 'seen'));
   await page.goto('/');
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
   await page.locator('#settings-button').click();
   const titles = await page.locator('.settings-section > summary').allTextContents();
   const names = titles.map((title) => title.trim());
-  expect(names).toContain('Sound and music');
+  expect(names).toContain('Music and sound');
   expect(names).not.toContain('Music format');
   await openSettingsSection(page, 'settings-sound-title');
   await expect(page.locator('#music-now-playing')).toBeVisible();

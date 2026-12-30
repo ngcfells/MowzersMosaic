@@ -56,8 +56,8 @@ test('settings sections start folded and open again', async ({ page }) => {
   await page.locator('#settings-button').click();
   await expect(page.locator('#settings-dialog')).toBeVisible();
   const sections = page.locator('#settings-dialog details');
-  // Eight sections, and Select Tracks and Music format inside Sound and music.
-  await expect(sections).toHaveCount(10);
+  // Eight sections, Change color palette inside the colors, and Select Tracks and Music format inside Music and sound.
+  await expect(sections).toHaveCount(11);
   for (const section of await sections.all()) {
     await expect(section).not.toHaveAttribute('open', /.*/);
   }
@@ -2933,9 +2933,8 @@ test('the tile icon opens About, with a note, Exit game, Credits and Close', asy
   const dialog = page.locator('#about-dialog');
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText('Simon Tatham');
-  await expect(dialog).toContainText('Didi Kohen');
-  await expect(dialog).toContainText('Michal Shomer');
-  await expect(dialog).toContainText('Fill-a-Pix');
+  // The makers of the puzzle stand in Credits, once (owner, 2026-12-30).
+  await expect(dialog).not.toContainText('Didi Kohen');
   await expect(dialog).toContainText('Who is Mowzer?');
   await expect(dialog.getByRole('link', { name: '@MountainMowzer' })).toHaveAttribute('href', 'https://www.instagram.com/mountainmowzer/');
   await expect(dialog.getByRole('link', { name: 'MountainMowzer.com' })).toHaveAttribute('href', 'https://mountainmowzer.com/');
@@ -2948,6 +2947,8 @@ test('the tile icon opens About, with a note, Exit game, Credits and Close', asy
   // The credits open over it, and closing them leads back.
   await dialog.getByRole('button', { name: 'Credits' }).click();
   const credits = page.locator('#credits-dialog');
+  for (const name of ['Didi Kohen', 'Michal Shomer', 'Fill-a-Pix']) await expect(credits).toContainText(name);
+  await expect(credits.locator('.about-note')).not.toContainText('Didi Kohen');
   await expect(credits).toBeVisible();
   await credits.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(credits).toBeHidden();
@@ -3602,6 +3603,9 @@ test('a locked color palette stays through new puzzles and themes, and a color c
   expect(await colors()).toBe(before);
   await settings();
   await expect(lock).toBeChecked();
+  // The palettes are folded away under their own title (owner, 2026-12-30).
+  await expect(page.locator('#preset-strip')).toBeHidden();
+  await openSettingsSection(page, 'settings-palette-title');
   await page.locator('#preset-strip [data-preset="night"]').click();
   const night = await colors();
   expect(night).not.toBe(before);

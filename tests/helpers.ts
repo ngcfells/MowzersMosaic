@@ -46,6 +46,7 @@ export const SETTINGS_SECTIONS = [
   'settings-computer-title',
   'settings-extras-title',
   'settings-theme-title',
+  'settings-palette-title',
   'settings-sound-title',
   'settings-format-title',
   'settings-access-title',
@@ -62,7 +63,7 @@ export async function openSettingsSection(page: Page, id: string): Promise<void>
   await expect(details).toHaveAttribute('open', /.*/);
 }
 
-/** Opens the list of tracks, inside Sound and music. */
+/** Opens the list of tracks, inside Music and sound. */
 export async function openSelectTracks(page: Page): Promise<void> {
   await openSettingsSection(page, 'settings-sound-title');
   await page.locator('#music-track-choices > summary').click();

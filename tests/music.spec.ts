@@ -173,8 +173,10 @@ test('the music button lights up when a hold has changed the song, and fades bac
   await expect.poll(colors).toEqual(plain);
 });
 
-test('Sound and music in Settings starts with the music button of the first page', { tag: '@phone' }, async ({ page }) => {
+test('Music and sound in Settings starts with the music button of the first page', { tag: '@phone' }, async ({ page }) => {
   await openMusicSettings(page);
+  // What plays stands directly under the heading (owner, 2026-12-30).
+  await expect(page.locator('details:has(> summary #settings-sound-title) > summary + *')).toHaveAttribute('id', 'music-now-playing');
   const block = page.locator('.settings-music');
   await expect(block).toHaveText(/^\s*Music On \/ Off\s*Press and hold for next track\.\s*\(More music options below\.\)\s*$/);
   const button = page.locator('#settings-music-button');

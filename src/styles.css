@@ -1410,7 +1410,7 @@ dialog[open] {
   line-height: 1.25;
 }
 
-/* A part of Sound and music, not a section of its own. */
+/* A part of Music and sound, not a section of its own. */
 #settings-format-title {
   font-size: 1rem;
   font-weight: 400;
@@ -1844,7 +1844,7 @@ input[type='text'][aria-invalid='true'] {
   margin: 0;
   padding: 10px 12px;
   border-left: 4px solid var(--accent);
-  background: var(--page);
+  background: var(--wash);
   font-weight: 700;
 }
 
@@ -2702,10 +2702,6 @@ input[type='color']::-moz-color-swatch {
   margin: 2px 0 0;
   accent-color: var(--accent);
   cursor: pointer;
-}
-
-.theme-own {
-  margin: 14px 0 8px;
 }
 
 #customize-theme-button {

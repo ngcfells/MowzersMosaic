@@ -812,6 +812,7 @@ export class MosaicApp {
   private readonly colorFollowToggle = byId<HTMLInputElement>('color-follow-toggle');
   private readonly colorLockHelp = byId<HTMLParagraphElement>('color-lock-help');
   private readonly randomAllToggle = byId<HTMLInputElement>('random-all-toggle');
+  private readonly paletteChoices = byId<HTMLDetailsElement>('palette-choices');
   private readonly themeChoices = byId<HTMLDivElement>('theme-choices');
   private readonly holidayThemeNote = byId<HTMLParagraphElement>('holiday-theme-note');
   private readonly customizeThemeButton = byId<HTMLButtonElement>('customize-theme-button');
@@ -2697,6 +2698,7 @@ export class MosaicApp {
     }
     const { randomAll } = this.settings;
     this.randomAllToggle.checked = randomAll;
+    this.paletteChoices.hidden = randomAll;
     this.themeChoices.hidden = randomAll;
     const locked = lockedColors(this.settings) !== null;
     this.colorLockToggle.checked = locked;

@@ -47,6 +47,28 @@ test('the Hint button with the mouse on it still gives a hint, and the mouse lea
   await expect(page.locator('.hint-remind-mouse')).toHaveCount(0, { timeout: 1500 });
 });
 
+test('after a hint the shine goes over Close, More and Show me again in turn, until something is pressed', { tag: '@phone' }, async ({ page }) => {
+  await open(page);
+  // Which button each shine was over, in order.
+  await page.evaluate(() => {
+    new MutationObserver((changes) => {
+      for (const { addedNodes, target } of changes) for (const node of addedNodes) {
+        if (node instanceof HTMLElement && node.className === 'hint-remind-shine') document.body.dataset.shines = `${document.body.dataset.shines ?? ''}${(target as HTMLElement).id.split('-')[1]} `;
+      }
+    }).observe(document.querySelector('#hint-bar')!, { childList: true, subtree: true });
+  });
+  await page.locator('#hint-button').click();
+  await expect(page.locator('.cell.paw-waits')).not.toHaveCount(0);
+  await expect(page.locator('.hint-paw, .cell.paw-waits')).toHaveCount(0, { timeout: 20_000 });
+  await expect(page.locator('body')).toHaveAttribute('data-shines', /^done more again done /, { timeout: 25_000 });
+  // The hint again: no shine while the cat is there.
+  await page.locator('#hint-again-button').click();
+  await expect(page.locator('.hint-remind-shine')).toHaveCount(0);
+  await page.locator('#hint-done-button').click();
+  await expect(page.locator('#hint-bar')).toBeHidden();
+  await expect(page.locator('#hint-bar .hint-remind-shine')).toHaveCount(0);
+});
+
 test('with hints off there is no reminder, and the cat sleeps beside the board as before', async ({ page }) => {
   await open(page, { hintsEnabled: false });
   await expect(page.locator('.cat-nap')).toBeVisible({ timeout: 10_000 });
