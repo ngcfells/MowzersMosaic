@@ -451,6 +451,15 @@ test('random win effect picks a visual effect and shows it in help', async ({ pa
   await page.locator('#win-effect').selectOption('random');
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.locator('#help-win-effect')).toHaveText('Random');
+  // With a season on, both are there (owner, 2026-12-30).
+  await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-theme-title');
+  await page.locator('#season-winter-2026-toggle').check();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('#help-win-effect')).toHaveText('Random + Winter');
+  await page.locator('#settings-button').click();
+  await page.locator('#season-winter-2026-toggle').uncheck();
+  await page.getByRole('button', { name: 'Done' }).click();
 
   await page.evaluate(() => {
     Math.random = () => 0;

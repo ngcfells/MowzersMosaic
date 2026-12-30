@@ -576,6 +576,51 @@ export const TIP_SCENES = {
     track(cat, [[500, { s: 1 }], ...[500, 1300, 2100].flatMap((at): Key[] => [[at, { r: 0 }, OUT], [at + 160, { r: -5, sy: 1.04 }, SOFT], [at + 420, { r: 0, sy: 1 }]])]);
     return 4000;
   },
+  replay: (stage) => {
+    // The button from under a finished board, and a paw that marks the tiles in the order they were marked.
+    const { rows, steps } = THINK_BOARD;
+    const [x, size, foot] = [236, 29, FLOOR - 26];
+    const tiles = stage.board(rows, x, size, foot);
+    smack(stage, '<div class="button secondary">Replay my moves</div>', { x: 86, width: 160, height: 42, paw: 96 });
+    const [begin, each] = [SMACKED + 1000, 260];
+    const moves = steps.flatMap(({ marks, filled }) => marks.map((tile) => ({ tile, filled })));
+    const spot = (tile: number) => ({ x: x + ((tile % 4) - 1.5) * size, y: foot + (Math.floor(tile / 4) - 2.5) * size + 6 });
+    const end = begin + moves.length * each;
+    arm(stage, [[begin - 600, { x, y: 170 }, OUT], ...moves.map(({ tile }, index): Key => [begin + index * each, spot(tile), SOFT]), [end + 100, {}, IN], [end + 600, { y: 170 }]], 6);
+    for (const [index, { tile, filled }] of moves.entries()) fill(tiles[tile]!, begin + index * each, filled ? FILLED : CLEAR);
+    return end + 1600;
+  },
+  solve: (stage) => {
+    // Two cats jump from clue to clue, and each clue settles its tiles.
+    const { rows, steps } = THINK_BOARD;
+    const [x, size, foot] = [150, 36, FLOOR - 2];
+    const tiles = stage.board(rows, x, size, foot);
+    const [begin, each] = [900, 1250];
+    const end = begin + steps.length * each;
+    for (const [index, side] of [-1, 1].entries()) {
+      const cat = stage.put(catSitSvg((stage.paint + index * 3) % MOWZER, 'happy'), 0, 36, 46);
+      cat.style.zIndex = '4';
+      const home = { x: x + side * 112, y: 0 };
+      const keys: Key[] = [[0, { ...home, r: 0 }]];
+      let from = home;
+      const jump = (at: number, to: { x: number; y: number }) => {
+        keys.push([at - 420, { ...from }, OUT], [at - 210, { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - 24, r: to.x > from.x ? 6 : -6 }, IN], [at, { ...to, r: 0 }]);
+        from = to;
+      };
+      for (const [step, { clue, marks, filled }] of steps.entries()) {
+        if (step % 2 !== index) continue;
+        const at = begin + step * each;
+        // Just under the clue, so that it can be read, except in the last row.
+        const row = Math.floor(clue / 4);
+        jump(at, { x: x + ((clue % 4) - 1.5) * size, y: foot - FLOOR - (2 - row) * size + (row < 2 ? size - 4 : 0) });
+        glowFor(tiles[clue]!, at, 900);
+        for (const [place, tile] of marks.entries()) fill(tiles[tile]!, at + 250 + place * 130, filled ? FILLED : CLEAR);
+      }
+      jump(end + 350 + index * 200, home);
+      track(cat, keys);
+    }
+    return end + 1700;
+  },
   gallery: (stage) => {
     for (const [index, picture] of [HEART, PAW, FISH].entries()) {
       const frame = stage.put(pixels(picture), 60 + index * 90, 62, 62, 76, 'tip-frame');

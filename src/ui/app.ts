@@ -2152,7 +2152,7 @@ export class MosaicApp {
     return SEASONS.filter(({ id }) => this.settings.seasons.some((each) => each.id === id))
       // One holiday alone goes by its own name.
       .map(({ name, holidays }) => (holidays.length === 1 ? holidays[0]!.name : name))
-      .join(' and ');
+      .join(' + ');
   }
 
   /** What plays now: the player's choices, or everything there is with Random everything! */
@@ -2179,7 +2179,7 @@ export class MosaicApp {
     const own = WIN_EFFECT_LABELS[seasonal ? 'random' : winEffect];
     if (onlySeasonEffects(this.playing) || (seasonal && season)) this.helpWinEffect.textContent = season;
     else if (season && winEffect !== 'none')
-      this.helpWinEffect.textContent = `${own}, or ${season}`;
+      this.helpWinEffect.textContent = `${own} + ${season}`;
     else this.helpWinEffect.textContent = own;
     this.helpClueStep.textContent =
       this.settings.clueFeedback === 'fade'

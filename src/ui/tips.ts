@@ -100,6 +100,18 @@ export const TIPS: readonly Tip[] = [
   },
   { id: 'random', scene: 'random', text: 'Like surprises? Turn on [Random everything!]', where: `Find it in {settings} *Settings*, under ${PALETTE}.` },
   { id: 'text', scene: 'text', text: 'Is the text too small? Make it larger with [Text size].', where: 'Find [Text size] in {settings} *Settings*, under *Accessibility*.' },
+  {
+    id: 'replay',
+    scene: 'replay',
+    text: 'Solved it? [Replay my moves] has a cat’s paw play your game again, move for move.',
+    where: 'After a win, press [See the mosaic] to find it.',
+  },
+  {
+    id: 'solve',
+    scene: 'solve',
+    text: 'After a win, [Watch the cats solve] the same board, one clue at a time.',
+    where: 'Press [See the mosaic] to find it.',
+  },
   { id: 'gallery', scene: 'gallery', needs: 'gallery', text: 'Your finished mosaics are kept for you in [Your mosaics].', where: `Find [Your mosaics] ${MENU}.` },
 ];
 
