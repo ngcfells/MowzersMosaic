@@ -5600,8 +5600,13 @@ html .board .cell.is-faded.is-faded {
   transform: translateX(22px);
 }
 
-.tip-arrow {
-  color: var(--ink);
+.tip-face .tip-history {
+  border-color: var(--line-strong);
+}
+
+.tip-face .tip-ribbon {
+  position: relative;
+  background: none;
 }
 
 .tip-board {

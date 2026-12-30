@@ -23,6 +23,7 @@ Done on 2026-12-29 (owner):
 - **Real music for the bands in the animations is in the making** (owner, 2026-12-30): the list is in `docs/music-to-make.md`, "In the queue". Nothing goes in before the owner has heard it.
 - **The pictures in the tips use the buttons of the game** (owner, 2026-12-30: "make sure any tips match the actual game icons and actions"): `Stage.button` puts the game's own classes on
   the stage, and `smack` lets a cat touch it once, as a player would. A changed button in the game thus changes in the tips; a new one there takes the real one too.
+  In the bookmark tip the cat smacks the bookmark itself, between **Undo** and **Redo**, and that brings **Set Bookmark**, as in the game (owner, 2026-12-30).
 - **The license is CC BY-NC-SA 4.0** for all that is ours: music, artwork, text and code, with "For commercial use, contact us through https://mountainmowzer.com" (owner, 2026-12-30).
   What was handed out before stays under CC BY-SA 4.0 for who has it. The tags in the music files say so too, also on the branches `music-aac` and `music-mp3-seasons`.
 - **A release runs beside music on the graphics card** (owner, 2026-12-30), with fewer workers at low priority, and first asks `scripts/heat.mjs` whether the heat guards are up.

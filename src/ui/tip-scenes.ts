@@ -101,7 +101,7 @@ interface Press {
 }
 
 /** A cat comes in, hops onto a button, smacks it once, as a player would, and hops away again (owner, 2026-12-30). What the button does comes at `SMACKED`. */
-function smack(stage: Stage, inside: string, { x = 96, width, height = 44, on, paw: spot = x }: Press): void {
+function smack(stage: Stage, inside: string, { x = 96, width, height = 44, on, paw: spot = x }: Press): HTMLElement {
   const button = stage.button(inside, x, width, height);
   if (on) {
     const [off, pressed] = [button.firstElementChild!, button.firstElementChild!.cloneNode() as HTMLElement];
@@ -128,9 +128,10 @@ function smack(stage: Stage, inside: string, { x = 96, width, height = 44, on, p
   animate(paw, [down, { ...up, offset: 0.55 }, { ...up, offset: 0.8 }, down], SMACKED - 330, 350, 'ease-in-out', 1, 'none');
   track(button, [[SMACKED - 10, { sy: 1 }], [SMACKED + 40, { sy: 0.8 }], [SMACKED + 200, { sy: 1 }]]);
   // Two little strokes by the paw.
-  const burst = stage.put('<svg viewBox="0 0 30 24" aria-hidden="true"><path d="M4 20 L10 14 M15 18 V6 M26 20 L20 14" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/></svg>', spot + 17, 24, 18, FLOOR - height + 4);
+  const burst = stage.put('<svg viewBox="0 0 30 24" aria-hidden="true"><path d="M4 20 L10 14 M15 18 V6 M26 20 L20 14" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/></svg>', Math.min(spot + 17, x + width / 2 - 4), 24, 18, FLOOR - height + 4);
   burst.style.zIndex = '4';
   track(burst, [[SMACKED - 1, { o: 0, s: 0.4 }], [SMACKED, { o: 1 }, OUT], [SMACKED + 160, { s: 1.1 }], [SMACKED + 300, { o: 0 }]]);
+  return button;
 }
 
 const musicButton = (on: boolean): string =>
@@ -387,28 +388,35 @@ export const TIP_SCENES = {
     return 4600;
   },
   bookmark: (stage) => {
-    const [x, size] = [234, 27];
-    const tiles = stage.board(['....', '....', '....'], x, size, 88);
+    const [x, size] = [236, 25];
+    const tiles = stage.board(['....', '....', '....'], x, size, 82);
     for (const tile of [0, 1, 4]) fill(tiles[tile]!, 0);
-    // Undo, the bookmark and Redo, as under the board, and the button that sets it.
-    const arrow = '<path d="M9.500 4.500 4.500 9.500l5 5M5 9.500h8.500c3.600 0 6 2.300 6 5.200s-2.400 4.800-5.600 4.800H9.500" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>';
-    for (const side of [-1, 1]) stage.put(`<svg viewBox="0 0 24 24" aria-hidden="true">${arrow}</svg>`, x + side * 42, 28, 28, FLOOR, 'tip-arrow').firstElementChild!.setAttribute('style', side > 0 ? 'transform:scaleX(-1)' : '');
-    const icon = stage.put(document.querySelector('#bookmark-button .icon-svg')?.outerHTML ?? iconSvg('bookmark'), x, 40, 40, FLOOR + 5, 'tip-bookmark');
-    smack(stage, '<div class="button secondary">Set Bookmark</div>', { x: 88, width: 136, height: 44, paw: 96 });
+    // Undo, the bookmark and Redo, as under the board: the cat smacks the bookmark itself (owner, 2026-12-30).
+    const row = 90;
+    for (const [side, id] of [[-1, 'undo-button'], [1, 'redo-button']] as const) {
+      stage.button(`<div class="tool-button tip-history">${document.querySelector(`#${id} .history-arrow`)?.outerHTML ?? ''}</div>`, row + side * 54, 50, 44);
+    }
+    const own = document.querySelector<HTMLElement>('#bookmark-button .bookmark-icon');
+    const ribbon = smack(stage, `<div class="tip-ribbon"><span class="bookmark-icon" data-icon="${own?.dataset.icon ?? 'bookmark'}">${own?.innerHTML || iconSvg('bookmark')}</span></div>`, { x: row, width: 50, paw: row + 8 });
+    const icon = ribbon.querySelector<HTMLElement>('.bookmark-icon')!;
+    // That brings the button which sets it, and it is pressed.
+    const set = SMACKED + 1000;
+    const button = stage.button('<div class="button secondary">Set Bookmark</div>', x, 118, 40);
+    track(button, [[SMACKED + 60, { o: 0, s: 0.6 }, OUT], [SMACKED + 280, { o: 1, s: 1.06 }, SOFT], [SMACKED + 400, { s: 1, sy: 1 }], [set - 60, { sy: 1 }], [set, { sy: 0.8 }], [set + 170, { sy: 1 }]]);
     // It has the accent color on the bookmark, and the color of the text past it.
-    const back = 4700;
-    animate(icon, [{ color: 'var(--ink)' }, { color: 'var(--accent)' }], SMACKED, 160);
-    animate(icon, [{ color: 'var(--accent)' }, { color: 'var(--ink)' }], SMACKED + 1500, 160);
+    const [tries, back] = [set + 1100, set + 3000];
+    animate(icon, [{ color: 'var(--ink)' }, { color: 'var(--accent)' }], set, 160);
+    animate(icon, [{ color: 'var(--accent)' }, { color: 'var(--ink)' }], tries, 160);
     animate(icon, [{ color: 'var(--ink)' }, { color: 'var(--accent)' }], back, 160);
     // Some tries, and back to the bookmark.
     for (const [index, tile] of [5, 6, 10, 11].entries()) {
       const paint = tiles[tile]!.firstElementChild as HTMLElement;
       paint.style.background = FILLED;
       paint.style.opacity = '0';
-      const at = SMACKED + 1500 + index * 300;
+      const at = tries + index * 300;
       animate(paint, [{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.95 }, { opacity: 0 }], at, back - at, 'linear', 1, 'none');
     }
-    return 6200;
+    return back + 1500;
   },
   pause: (stage) => {
     // The time as it stands under the board.
