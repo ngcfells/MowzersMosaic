@@ -97,6 +97,40 @@ the bands play what they played before 2026-12-26: drums, horn and fife made by 
 
 The code that played them (`tuneCue`, `TUNE_BEATS`, `playTune`, `onTune`) came with commit 3e2960a and is in the history up to 0f59aad.
 
+### In the queue (owner, 2026-12-30)
+
+"We want to have the sound match the animations, but where we can use better quality, lets get those queued up." Where a band, a player or a dance is on the screen, the few notes that the game
+makes by itself give way to a real little piece by ACE Music V1 Flash, once the owner has heard and picked it. Two takes of 40 s each; the best 6 to 10 s are cut to the scene, its beat follows the
+recording, and the background music waits meanwhile. (`scenes/` in the music lab.)
+
+| Status | Piece | For | BPM | Meter |
+| --- | --- | --- | --- | --- |
+| queued | A1 fife | Presidents' Day win: the fife and drum band; Flag Day (June 14) and Toy Soldier Day (March 4) | 130 | 4/4 |
+| queued | A2 brass | Juneteenth: the brass band going by, and the party in the park; Pride: the parade | 143 | 4/4 |
+| queued | A3 march | Thanksgiving win: the parade; Labor Day | 116 | 4/4 |
+| queued | A4 dixie | Mardi Gras win: the street band; Mardi Gras (daily) | 150 | 4/4 |
+| queued | A5 jig | St. Patrick's Day win: the jig; the jig under the sea | 118 | 6/8 |
+| queued | A6 mariachi | Cinco de Mayo: the win and the daily; Día de los Muertos (November 1) | 158 | 3/4 |
+| queued | A7 cantina | May the Fourth win: the band in the space port | 150 | 4/4 |
+| queued | A8 lindy | World Lindy Hop Day (May 26) | 182 | 4/4 |
+| queued | A9 carousel | Carousel Day (July 25) | 160 | 3/4 |
+| queued | A10 sax | Saxophone Day (November 6) | 91 | 4/4 |
+| queued | A11 waltz | Senior Citizens Day (August 21); the ballroom of World Jellyfish Day (November 3) | 143 | 3/4 |
+| queued | A12 ballet | Ballet Day (February 7) | 96 | 3/4 |
+| queued | A13 midsummer | Midsummer win: the dance round the pole | 125 | 3/4 |
+| queued | A14 dandiya | Navratri win: the dandiya dance | 115 | 4/4 |
+| queued | A15 lion | Chinese New Year: the lion dance | 143 | 4/4 |
+| queued | A16 djembe | Kwanzaa new puzzle: the drummer cats | 110 | 4/4 |
+| queued | A17 radio | World Radio Day (February 13): the band on the old set | 170 | 4/4 |
+| queued | A18 garden | Eat Your Vegetables Day (June 17): the vegetable orchestra | 94 | 4/4 |
+| queued | A19 piper | Bagpipe Day (March 10): the piper on the hill | 90 | 3/4 |
+| queued | A20 carol | Go Caroling Day (December 20) and St. Lucia's Day (December 13): the choir in the snow | 88 | 4/4 |
+| queued | A21 polka | Dance Like a Chicken Day (May 14): the wedding dance | 115 | 2/4 |
+| queued | A22 fanfare | the trumpet call of the knights, Respect Your Cat Day, New Year, Birthday and some forty others | 100 | 4/4 |
+
+What keeps the sounds of the game: single notes that go with one thing (a star that lights up, a ribbon, a lamp: `pluck`), ship's and car horns, the shofar, the saucers' theremin, and drums that must
+fall exactly with a paw. The Dragon Boat's, Setsubun's and Obon's drums can follow if the owner likes the lion's and the djembes'.
+
 ## Made in house: stays, to review
 
 | Status | What | Where |
