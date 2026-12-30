@@ -101,11 +101,11 @@ The code that played them (`tuneCue`, `TUNE_BEATS`, `playTune`, `onTune`) came w
 
 | Status | What | Where |
 | --- | --- | --- |
-| approved | Fireside Nap, Window Seat (Winter), Lazy Afternoon (Summer), Quiet Paws on low piano and Brass Bounce (standard) | `public/music/` (owner, 2026-12-29) |
+| approved | Fireside Nap, Window Seat (Winter), Lazy Afternoon (Summer), Quiet Paws on low piano, Brass Bounce and The Little Teahouse (standard) | `public/music/` (owner, 2026-12-29) |
 | approved | Fairies Waking Up, Spring Morning, Morning Dew, Forest Path, Snailcat Garden, Cherry Blossom Walk | `public/music/`, for Spring (owner, 2026-12-29) |
 | approved | Tropical Beach, Exploring the Ocean, Italian Sunset, Summer Bells, Lotus Pond | `public/music/`, for Summer (owner, 2026-12-29) |
 | approved | Sweeping the Path, Autumn Night, A Hint of Spooky, Leaves Falling, Mid-Autumn Moon | `public/music/`, for Fall (owner, 2026-12-29) |
-| approved | Snowfall by the Fire, Warm Living Room, Country Winter, Holiday Shopping, Ice Castle | `public/music/`, for Winter (owner, 2026-12-29) |
+| approved | Snowfall by the Fire, Warm Living Room, Country Winter, Holiday Shopping, Ice Castle, Seoul Snow | `public/music/`, for Winter (owner, 2026-12-29) |
 | pulled | the other three versions of Quiet Paws | stored in the music lab, `keep/b/`, and on the music branches; not to ship (owner, 2026-12-29) |
 | approved | Mowzer’s Mosaic, Mowzer’s Mosaic 2, Mowzer’s Mosaic Spring, Mowzer’s Mosaic Spring 2, Mowzer’s Mosaic Summer, Mowzer’s Mosaic Summer 2, Mowzer’s Mosaic Fall, Mowzer’s Mosaic Winter 2 | `public/music/`; heard and approved by the owner on 2026-12-29 |
 | **review** | The fanfare for a finished puzzle, with high notes at its end | `playWin` in `src/audio/engine.ts` |

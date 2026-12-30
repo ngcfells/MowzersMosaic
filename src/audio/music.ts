@@ -59,6 +59,7 @@ export const MUSIC_TRACKS: MusicTrack[] = [
   // Of its four versions only the low piano is in the game (owner, 2026-12-29).
   ours('quiet-paws-low', 'Quiet Paws', 'Low piano and soft strings', '2:03'),
   ours('brass-bounce', 'Brass Bounce', 'Brass choir and piano', '2:17'),
+  ours('the-little-teahouse', 'The Little Teahouse', 'Bamboo flute and pipa', '2:05'),
   // The same tune with instruments of each season (heard and approved by the owner, 2026-12-29).
   ours('spring-title', 'Mowzer’s Mosaic Spring', 'Guitar and harp', '2:13', 'spring-2027'),
   ours('spring-alternate-title', 'Mowzer’s Mosaic Spring 2', 'Guitar and cello', '2:13', 'spring-2027'),
@@ -92,6 +93,7 @@ export const MUSIC_TRACKS: MusicTrack[] = [
   ours('country-winter', 'Country Winter', 'Guitar and fiddle', '2:06', 'winter-2026'),
   ours('holiday-shopping', 'Holiday Shopping', 'Guitar and fiddle', '2:24', 'winter-2026'),
   ours('ice-castle', 'Ice Castle', 'French horn and piano', '2:13', 'winter-2026'),
+  ours('seoul-snow', 'Seoul Snow', 'Daegeum and gayageum', '2:22', 'winter-2026'),
 ];
 
 /** A new player starts with the title music (owner, 2026-12-29). */
