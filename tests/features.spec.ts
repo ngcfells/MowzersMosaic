@@ -3526,10 +3526,10 @@ test('Play in Settings begins with what is used most', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
-  // The owner's order, 2026-12-23.
+  // The owner's order, 2026-12-23; Tips since 2026-12-30.
   const ids = await page.locator('.settings-section:has(#settings-play-title) :is(#settings-puzzle-button, select, input)').evaluateAll((list) => list.map(({ id }) => id));
   expect(ids).toEqual([
-    'settings-puzzle-button', 'high-scores-toggle', 'hint-toggle', 'mistake-check-toggle', 'screen-on-toggle',
+    'settings-puzzle-button', 'high-scores-toggle', 'hint-toggle', 'mistake-check-toggle', 'tips-toggle', 'screen-on-toggle',
     'bookmark-icon', 'win-effect', 'shuffle-effect',
   ]);
 });
