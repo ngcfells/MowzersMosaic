@@ -46,8 +46,8 @@ function ours(id: string, title: string, genre: string, duration: string, season
     creditLine: `Music: ${title}, made for Mowzer’s Mosaic with ACE Music V1 Flash`,
     // Who uses the music credits Mowzer’s Mosaic and links here (owner, 2026-12-29).
     sourceUrl: 'https://mountainmowzer.com/',
-    license: 'CC BY-SA 4.0',
-    licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+    license: 'CC BY-NC-SA 4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
   };
 }
 

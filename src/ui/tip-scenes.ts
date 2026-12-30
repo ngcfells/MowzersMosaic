@@ -37,8 +37,9 @@ class Stage {
     return box;
   }
 
-  button(inside: string, x = 96, width = 84): HTMLElement {
-    const button = this.put(inside, x, width, 40, FLOOR, 'tip-button');
+  /** A button of the game itself, in the game's own classes, so that it always looks as the real one does (owner, 2026-12-30). */
+  button(inside: string, x: number, width: number, height: number): HTMLElement {
+    const button = this.put(`<div class="tip-face">${inside}</div>`, x, width, height, FLOOR, 'tip-press');
     button.style.transformOrigin = '50% 100%';
     return button;
   }
@@ -87,32 +88,65 @@ function walk(cat: HTMLElement, from: number, ms: number, strides: number): void
   }
 }
 
-const SMACKED = 1900;
+const SMACKED = 1500;
 
-/** A cat comes in, hops onto the button, smacks it twice, and hops away again (owner, 2026-12-30). What the button does comes at `SMACKED`. */
-function smack(stage: Stage, inside: string, width = 84): void {
-  const x = 96;
-  const button = stage.button(inside, x, width);
+interface Press {
+  x?: number;
+  width: number;
+  height?: number;
+  /** What it looks like once it is pressed, if that is another look. */
+  on?: string;
+  /** The middle of what the paw comes down on, if that is not the middle of the button. */
+  paw?: number;
+}
+
+/** A cat comes in, hops onto a button, smacks it once, as a player would, and hops away again (owner, 2026-12-30). What the button does comes at `SMACKED`. */
+function smack(stage: Stage, inside: string, { x = 96, width, height = 44, on, paw: spot = x }: Press): void {
+  const button = stage.button(inside, x, width, height);
+  if (on) {
+    const [off, pressed] = [button.firstElementChild!, button.firstElementChild!.cloneNode() as HTMLElement];
+    pressed.innerHTML = on;
+    button.append(pressed);
+    animate(off, [{ opacity: 1 }, { opacity: 0 }], SMACKED, 1);
+    animate(pressed, [{ opacity: 0 }, { opacity: 1 }], SMACKED, 1);
+  }
   const cat = stage.put(catSideSvg(stage.paint), 0, 90, 54, FLOOR);
   cat.style.zIndex = '3';
-  const top = -39;
+  const top = 1 - height;
+  // Its front paw is some way before its middle.
+  const stand = spot - 22;
   track(cat, [
-    [0, { x: -60 }], [500, { x: 8 }, OUT], [700, { x: x * 0.62, y: top - 22, r: -8 }, IN], [880, { x: x - 6, y: top, r: 0, sy: 1 }, OUT], [960, { sy: 0.9 }, SOFT], [1080, { sy: 1 }],
-    [1500, {}], [1560, { y: top + 3 }], [1660, { y: top }], [SMACKED - 20, {}], [SMACKED + 40, { y: top + 4 }], [SMACKED + 160, { y: top }],
-    [2900, { sx: 1 }], [3000, { sx: -1 }, OUT], [3220, { x: x * 0.62, y: top - 18, r: 6 }, IN], [3420, { x: 6, y: 0, r: 0 }], [3900, { x: -64 }],
+    [0, { x: -60 }], [450, { x: Math.min(8, stand - 40) }, OUT], [650, { x: stand - 26, y: top - 22, r: -8 }, IN], [830, { x: stand, y: top, r: 0, sy: 1 }, OUT], [910, { sy: 0.9 }, SOFT], [1030, { sy: 1 }],
+    [SMACKED - 20, {}], [SMACKED + 40, { y: top + 4 }], [SMACKED + 160, { y: top }],
+    [2500, { sx: 1 }], [2600, { sx: -1 }, OUT], [2820, { x: stand - 26, y: top - 18, r: 6 }, IN], [3020, { x: Math.min(6, stand - 40), y: 0, r: 0 }], [3500, { x: -64 }],
   ]);
-  walk(cat, 0, 500, 2);
-  walk(cat, 3420, 480, 2);
+  walk(cat, 0, 450, 2);
+  walk(cat, 3020, 480, 2);
   const paw = [...cat.querySelectorAll('.pet-leg')].at(-1)!;
   const up = { rotate: '-78deg' };
   const down = { rotate: '0deg' };
-  for (const at of [1500, SMACKED - 50]) animate(paw, [down, { ...up, offset: 0.55 }, { ...up, offset: 0.8 }, down], at - 260, 330, 'ease-in-out', 1, 'none');
-  track(button, [[1540, { y: 0, sy: 1 }], [1590, { sy: 0.86 }], [1720, { sy: 1 }], [SMACKED - 10, {}], [SMACKED + 40, { sy: 0.8 }], [SMACKED + 200, { sy: 1 }]]);
+  animate(paw, [down, { ...up, offset: 0.55 }, { ...up, offset: 0.8 }, down], SMACKED - 330, 350, 'ease-in-out', 1, 'none');
+  track(button, [[SMACKED - 10, { sy: 1 }], [SMACKED + 40, { sy: 0.8 }], [SMACKED + 200, { sy: 1 }]]);
   // Two little strokes by the paw.
-  for (const at of [1560, SMACKED]) {
-    const burst = stage.put('<svg viewBox="0 0 30 24" aria-hidden="true"><path d="M4 20 L10 14 M15 18 V6 M26 20 L20 14" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/></svg>', x + width / 2 + 2, 24, 18, FLOOR - 36);
-    track(burst, [[at - 1, { o: 0, s: 0.4 }], [at, { o: 1 }, OUT], [at + 160, { s: 1.1 }], [at + 300, { o: 0 }]]);
-  }
+  const burst = stage.put('<svg viewBox="0 0 30 24" aria-hidden="true"><path d="M4 20 L10 14 M15 18 V6 M26 20 L20 14" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/></svg>', spot + 17, 24, 18, FLOOR - height + 4);
+  burst.style.zIndex = '4';
+  track(burst, [[SMACKED - 1, { o: 0, s: 0.4 }], [SMACKED, { o: 1 }, OUT], [SMACKED + 160, { s: 1.1 }], [SMACKED + 300, { o: 0 }]]);
+}
+
+const musicButton = (on: boolean): string =>
+  `<div class="icon-button music-button" aria-pressed="${on}"><span class="icon-slot">${iconSvg('music')}</span><svg class="music-next" viewBox="0 0 7 12"><path d="M1 1.6v8.800L6 6Z"/></svg></div>`;
+
+const shows = (id: string): boolean => !(document.getElementById(id)?.hidden ?? true);
+
+/** Hint and Check lie in one box, as under the board: each is there, with its minute, when the game has it. */
+function helpButtons(stage: Stage, pressed: 'Hint' | 'Check'): void {
+  const names = pressed === 'Check' || shows('check-button') ? ['Hint', 'Check'] : ['Hint'];
+  const cost = shows('hint-cost') ? '<span class="hint-cost">+1 min</span>' : '';
+  const width = names.length * 66;
+  const x = 90;
+  smack(stage, `<div class="tool-group">${names.map((name) => `<div class="tool-button"><span>${name}</span>${cost}</div>`).join('')}</div>`, {
+    x, width, height: 48, paw: x + (names.indexOf(pressed) - (names.length - 1) / 2) * 66,
+  });
 }
 
 const around = [0, 1, 2, 5, 8, 7, 6, 3, 4] as const;
@@ -238,24 +272,35 @@ export const TIP_SCENES = {
     return end + 1300;
   },
   hint: (stage) => {
-    const tiles = stage.board(['...', '.9.', '...'], 226, 32, FLOOR - 10);
-    smack(stage, 'Hint');
+    const size = 32;
+    const x = 236;
+    const tiles = stage.board(['...', '.9.', '...'], x, size, FLOOR - 10);
+    helpButtons(stage, 'Hint');
     glow(tiles[4]!, SMACKED + 100);
-    for (const [index, tile] of around.entries()) fill(tiles[tile]!, SMACKED + 500 + index * 110);
-    return 4500;
+    // The paw marks the tiles, as the hint in the game does.
+    const [begin, each] = [SMACKED + 1500, 230];
+    const spot = (tile: number) => ({ x: x + ((tile % 3) - 1) * size, y: FLOOR - 10 + (Math.floor(tile / 3) - 2.5) * size + 6 });
+    arm(stage, [
+      [begin - 700, { x, y: 170 }, OUT],
+      ...around.map((tile, index): Key => [begin + index * each, spot(tile), SOFT]),
+      [begin + 9 * each + 100, {}, IN], [begin + 9 * each + 600, { y: 170 }],
+    ], 6);
+    for (const [index, tile] of around.entries()) fill(tiles[tile]!, begin + index * each);
+    return 6900;
   },
   check: (stage) => {
-    const tiles = stage.board(['...', '.9.', '...'], 226, 32, FLOOR - 10);
+    const tiles = stage.board(['...', '.9.', '...'], 236, 32, FLOOR - 10);
     for (const [index, tile] of around.entries()) if (index !== 6) fill(tiles[tile]!, 0);
     // One of them is wrong.
     const wrong = tiles[6]!;
-    smack(stage, 'Check');
+    helpButtons(stage, 'Check');
     fill(wrong, 0, CLEAR);
     animate(wrong, [{ boxShadow: '0 0 0 0 #d8303c' }, { boxShadow: '0 0 0 4px #d8303c', zIndex: 1 }], SMACKED + 150, 260, 'ease-in-out', 5);
     return 4500;
   },
   music: (stage) => {
-    smack(stage, iconSvg('music'), 52);
+    // From off to on, and the dancers come.
+    smack(stage, musicButton(false), { width: 52, on: musicButton(true) });
     notes(stage, SMACKED, 10, 330, 180, 200, 70);
     // Then the dancers cross the stage.
     for (const index of [0, 1, 2]) {
@@ -266,7 +311,7 @@ export const TIP_SCENES = {
         dancer.style.left = `${150 + index * 48}px`;
         continue;
       }
-      const [from, beats, span] = [3300 + index * 480, 13, 250];
+      const [from, beats, span] = [2900 + index * 480, 13, 250];
       track(dancer, Array.from({ length: beats + 1 }, (_, beat): Key => [from + beat * span, { x: 330 - (beat / beats) * 370, y: beat % 2 ? -12 : 0, r: (beat + index) % 2 ? 9 : -9 }, SOFT]));
     }
     return 7700;
@@ -342,25 +387,32 @@ export const TIP_SCENES = {
     return 4600;
   },
   bookmark: (stage) => {
-    const tiles = stage.board(['....', '....', '....'], 222, 32, FLOOR - 10);
+    const [x, size] = [234, 27];
+    const tiles = stage.board(['....', '....', '....'], x, size, 88);
     for (const tile of [0, 1, 4]) fill(tiles[tile]!, 0);
-    const icon = iconSvg('bookmark');
-    smack(stage, icon, 52);
-    const ribbon = stage.put(icon, 286, 26, 32, 48, 'tip-ribbon');
-    ribbon.style.zIndex = '2';
-    track(ribbon, [[SMACKED - 1, { o: 0, y: -40 }], [SMACKED, { o: 1 }, IN], [SMACKED + 260, { y: 0 }, OUT], [SMACKED + 340, { y: -6 }, IN], [SMACKED + 420, { y: 0 }]]);
-    // Some tries, and back to the ribbon.
+    // Undo, the bookmark and Redo, as under the board, and the button that sets it.
+    const arrow = '<path d="M9.500 4.500 4.500 9.500l5 5M5 9.500h8.500c3.600 0 6 2.300 6 5.200s-2.400 4.800-5.600 4.800H9.500" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>';
+    for (const side of [-1, 1]) stage.put(`<svg viewBox="0 0 24 24" aria-hidden="true">${arrow}</svg>`, x + side * 42, 28, 28, FLOOR, 'tip-arrow').firstElementChild!.setAttribute('style', side > 0 ? 'transform:scaleX(-1)' : '');
+    const icon = stage.put(document.querySelector('#bookmark-button .icon-svg')?.outerHTML ?? iconSvg('bookmark'), x, 40, 40, FLOOR + 5, 'tip-bookmark');
+    smack(stage, '<div class="button secondary">Set Bookmark</div>', { x: 88, width: 136, height: 44, paw: 96 });
+    // It has the accent color on the bookmark, and the color of the text past it.
+    const back = 4700;
+    animate(icon, [{ color: 'var(--ink)' }, { color: 'var(--accent)' }], SMACKED, 160);
+    animate(icon, [{ color: 'var(--accent)' }, { color: 'var(--ink)' }], SMACKED + 1500, 160);
+    animate(icon, [{ color: 'var(--ink)' }, { color: 'var(--accent)' }], back, 160);
+    // Some tries, and back to the bookmark.
     for (const [index, tile] of [5, 6, 10, 11].entries()) {
       const paint = tiles[tile]!.firstElementChild as HTMLElement;
       paint.style.background = FILLED;
       paint.style.opacity = '0';
-      const at = SMACKED + 700 + index * 260;
-      animate(paint, [{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.9 }, { opacity: 0 }], at, 4300 - at, 'linear', 1, 'none');
+      const at = SMACKED + 1500 + index * 300;
+      animate(paint, [{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.95 }, { opacity: 0 }], at, back - at, 'linear', 1, 'none');
     }
-    return 5100;
+    return 6200;
   },
   pause: (stage) => {
-    smack(stage, '12:34');
+    // The time as it stands under the board.
+    smack(stage, '<div class="game-timer"><span class="game-timer-label">Time</span><span>2:34</span></div>', { width: 66, height: 42 });
     const cat = stage.put(catAsleepSvg((stage.paint + 3) % MOWZER), 226, 118, 71, FLOOR, 'tip-sleeper');
     track(cat, [[SMACKED + 100, { o: 0, s: 0.8 }, OUT], [SMACKED + 500, { o: 1, s: 1 }]]);
     return 6500;
@@ -382,7 +434,8 @@ export const TIP_SCENES = {
   },
   random: (stage) => {
     palettes(stage, SMACKED, 420, [0, 11, 3, 13, 5, 14]);
-    smack(stage, '<svg viewBox="0 0 40 40" class="tip-die" aria-hidden="true"><rect x="7" y="7" width="26" height="26" rx="6" fill="none" stroke="currentColor" stroke-width="3"/><g fill="currentColor"><circle cx="14.500" cy="14.500" r="2.600"/><circle cx="25.500" cy="14.500" r="2.600"/><circle cx="20" cy="20" r="2.600"/><circle cx="14.500" cy="25.500" r="2.600"/><circle cx="25.500" cy="25.500" r="2.600"/></g></svg>', 52);
+    // The switch as it is in Settings.
+    smack(stage, '<div class="tip-switch"></div>', { width: 54, height: 32, on: '<div class="tip-switch is-on"></div>' });
     return 5000;
   },
   zoom: (stage) => {

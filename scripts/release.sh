@@ -17,6 +17,7 @@ again() { for try in 1 2 3; do "$@" && return 0; [ $try = 3 ] || { say "try $try
 [ -e /tmp/freebuff-test.lock/owner ] && { echo "another heavy command has the lock"; exit 7; }
 mkdir "$COPY-running" 2>/dev/null || { echo "a release is running already ($COPY-running)"; exit 10; }
 trap 'kill $SERVER 2>/dev/null; wait $UPLOAD; rmdir "$COPY-running"' EXIT
+HEAT=$(node "$ROOT/scripts/heat.mjs") || { echo "$HEAT: nothing starts"; exit 11; }
 curl -s -o /dev/null http://127.0.0.1:4173/ && { echo "port 4173 is in use"; exit 8; }
 
 if [ ! -d "$COPY" ]; then
@@ -34,9 +35,25 @@ LIVE=$(curl -s "${SITE}version.json?t=$RANDOM" | sed -E 's/.*"version":"([0-9a-f
 git cat-file -e "$LIVE^{commit}" 2>/dev/null || { echo "cannot tell what is live: $LIVE"; exit 9; }
 say "from $LIVE to ${HEAD:0:7}"
 
+# Beside other work on the graphics card (music, painting) it takes a small share of the processor and gives way, so that neither has to
+# stop for the other (owner, 2026-12-30). A test that fails only for want of time gets a second try then, and is listed as flaky.
+BUSY=0
+for _ in 1 2 3 4; do
+  NOW=$(nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits 2>/dev/null | head -1 | tr -dc 0-9)
+  [ "${NOW:-0}" -gt "$BUSY" ] && BUSY=$NOW
+  sleep 1
+done
+UNITS=3 RETRIES=0
+if [ "$BUSY" -ge 25 ] || [ "$HEAT" = warm ]; then
+  WORKERS=${WORKERS:-2} UNITS=2 RETRIES=1
+  # What it starts from here on inherits the low priority.
+  powershell.exe -NoProfile -Command "(Get-Process -Id $(cat /proc/$$/winpid)).PriorityClass = 'BelowNormal'"
+  say "heat $HEAT, graphics card at $BUSY %: $WORKERS browser workers, low priority"
+fi
+
 # What does not depend on each other runs side by side.
 node node_modules/typescript/bin/tsc --noEmit > "$LOGS/types.log" 2>&1 & TYPES=$!
-npx vitest run --maxWorkers=3 > "$LOGS/unit.log" 2>&1 & UNIT=$!
+npx vitest run --maxWorkers=$UNITS > "$LOGS/unit.log" 2>&1 & UNIT=$!
 node node_modules/vite/bin/vite.js build > "$LOGS/build.log" 2>&1 || { tail -5 "$LOGS/build.log"; exit 2; }
 say "built"
 
@@ -47,7 +64,7 @@ node scripts/affected.mjs "$LIVE" "$@" > "$LOGS/affected.txt" || exit 2
 if [ -s "$LOGS/affected.txt" ]; then
   node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4173 --strictPort > "$LOGS/preview.log" 2>&1 & SERVER=$!
   for _ in $(seq 1 40); do curl -s -o /dev/null http://127.0.0.1:4173/ && break; sleep 0.25; done
-  node node_modules/@playwright/test/cli.js test -g "$(cat "$LOGS/affected.txt")" --workers="${WORKERS:-5}" --reporter=line > "$LOGS/browser.log" 2>&1 < /dev/null || FAILED=1
+  node node_modules/@playwright/test/cli.js test -g "$(cat "$LOGS/affected.txt")" --workers="${WORKERS:-5}" --retries=$RETRIES --reporter=line > "$LOGS/browser.log" 2>&1 < /dev/null || FAILED=1
   say "browser tests: $(grep -aE '^ +[0-9]+ (passed|failed|flaky)' "$LOGS/browser.log" | tr -s ' \n' ' ')"
   grep -aE '^  +[0-9]+\) ' "$LOGS/browser.log" | sort -u
   kill $SERVER

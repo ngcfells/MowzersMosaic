@@ -445,7 +445,7 @@ test('credits, artists, licenses and local music files are present', async ({ pa
 
   await expect(page.locator('#credits-dialog')).toContainText('Trevor Truran');
   await expect(page.locator('#credits-dialog')).toContainText('Conceptis Ltd.');
-  await expect(page.locator('#credits-dialog')).toContainText('CC BY-SA 4.0');
+  await expect(page.locator('#credits-dialog')).toContainText('CC BY-NC-SA 4.0');
   await expect(page.locator('#credits-dialog')).toContainText('Chris Fells');
   // Credits open with the same note as About.
   await expect(page.locator('#credits-dialog .credits-body > section').first()).toContainText(
@@ -460,7 +460,7 @@ test('credits, artists, licenses and local music files are present', async ({ pa
     'Inspiration',
   ]);
   await expect(
-    page.locator('#credits-dialog a[href="https://creativecommons.org/licenses/by-sa/4.0/"]').first(),
+    page.locator('#credits-dialog a[href="https://creativecommons.org/licenses/by-nc-sa/4.0/"]').first(),
   ).toBeVisible();
   await expect(page.locator('#credits-dialog a[href="./LICENSE.txt"]')).toBeVisible();
   await expect(page.locator('#credits-dialog a[href="./NOTICE.txt"]')).toBeVisible();

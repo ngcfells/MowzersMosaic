@@ -43,7 +43,7 @@ describe('music catalog', () => {
         aacUrl: `${WEB}/music-aac/music/mowzers-mosaic-${track.id}.m4a`,
         mp3Url: `${WEB}/music-mp3-seasons/music/mowzers-mosaic-${track.id}.mp3`,
         artist: 'Mowzer’s Mosaic',
-        license: 'CC BY-SA 4.0',
+        license: 'CC BY-NC-SA 4.0',
       });
     }
     // No file is left over from the music the game had before.

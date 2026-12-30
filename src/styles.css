@@ -5471,20 +5471,98 @@ html .board .cell.is-faded.is-faded {
   overflow: visible;
 }
 
-.tip-button {
+/* The buttons in the scenes have the classes of the real ones. The stage has a scale of its own, so their text does not grow with the text size. */
+.tip-face {
+  position: absolute;
+  inset: 0;
   display: grid;
-  place-items: center;
-  border: 2px solid var(--line-strong);
-  border-radius: 12px;
-  background: var(--page);
-  color: var(--ink);
-  font-weight: 700;
-  font-size: 18px;
+  font-size: 16px;
 }
 
-.tip-button > svg {
-  width: 26px;
-  height: 26px;
+.tip-face > * {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  background-color: var(--page);
+}
+
+.tip-face .icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tip-face .button {
+  padding: 0;
+  font-size: 16px;
+  white-space: nowrap;
+}
+
+.tip-face .game-timer {
+  justify-content: center;
+  padding: 0;
+  background-color: var(--wash);
+  font-size: 16px;
+}
+
+.tip-face .game-timer-label {
+  font-size: 11.5px;
+}
+
+.tip-face .tool-group {
+  flex: none;
+  gap: 0;
+  padding: 2px;
+}
+
+.tip-face .tool-button {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.tip-face .hint-cost {
+  font-size: 12.5px;
+}
+
+.tip-switch {
+  position: relative;
+  border: 2px solid var(--ink-soft);
+  border-radius: 999px;
+}
+
+.tip-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.tip-switch.is-on {
+  border-color: var(--accent);
+  background-color: var(--accent);
+}
+
+.tip-switch.is-on::after {
+  background: var(--button-ink);
+  transform: translateX(22px);
+}
+
+.tip-arrow {
+  color: var(--ink);
 }
 
 .tip-board {
@@ -5570,9 +5648,6 @@ html .board .cell.is-faded.is-faded {
   border-color: #8a5a2c;
 }
 
-.tip-ribbon {
-  color: var(--accent);
-}
 
 .tip-sky {
   overflow: hidden;

@@ -11,15 +11,15 @@ async function text(file: string): Promise<string> {
 }
 
 describe('project licensing', () => {
-  it('ships the CC BY-SA 4.0 license and copyright notice', async () => {
+  it('ships the CC BY-NC-SA 4.0 license and copyright notice', async () => {
     const license = await text('LICENSE');
-    expect(license).toContain('Attribution-ShareAlike 4.0 International');
+    expect(license).toContain('Attribution-NonCommercial-ShareAlike 4.0 International');
     expect(license).toContain('Creative Commons Corporation');
     expect(await text('public/LICENSE.txt')).toBe(license);
 
     const notice = await text('NOTICE');
     expect(notice).toContain('Chris Fells');
-    expect(notice).toContain('Attribution-ShareAlike 4.0 International');
+    expect(notice).toContain('Attribution-NonCommercial-ShareAlike 4.0 International');
     expect(notice).toContain('THIRD_PARTY_NOTICES.md');
     expect(await text('public/NOTICE.txt')).toContain('Chris Fells');
 
@@ -73,7 +73,7 @@ describe('project licensing', () => {
 
     // The music is the game's own (owner, 2026-12-29).
     const musicCredits = await text('public/music/CREDITS.txt');
-    expect(musicCredits).toContain('CC BY-SA 4.0');
+    expect(musicCredits).toContain('CC BY-NC-SA 4.0');
     // Who uses the music credits the game with a link (owner, 2026-12-29).
     expect(musicCredits).toContain('credit Mowzer’s Mosaic and link to https://mountainmowzer.com');
     for (const { file } of MUSIC_TRACKS) expect((await readFile(path.join(root, 'public', file))).includes('credit Mowzer’s Mosaic and link to https://mountainmowzer.com'), file).toBe(true);
@@ -94,11 +94,22 @@ describe('project licensing', () => {
     const html = await text('index.html');
     expect(html).toContain('Trevor Truran');
     expect(html).toContain('Conceptis Ltd.');
-    expect(html).toContain('Creative Commons Attribution-ShareAlike 4.0');
+    expect(html).toContain('Creative Commons Attribution-NonCommercial-ShareAlike 4.0');
+
+    // The license changed on 2026-12-30 (owner): nothing that ships may still name the old one.
+    for (const file of ['index.html', 'README.md', 'NOTICE', 'public/NOTICE.txt', 'THIRD_PARTY_NOTICES.md', 'public/music/CREDITS.txt', 'package.json', 'src/audio/music.ts', 'LICENSE']) {
+      expect(await text(file), file).not.toMatch(/CC[ -]BY-SA|licenses\/by-sa|Attribution-ShareAlike/);
+      if (!['package.json', 'src/audio/music.ts', 'LICENSE'].includes(file)) expect((await text(file)).replace(/<[^>]*>/g, '').replace(/\s+/g, ' '), file).toMatch(/For commercial use, contact us through (https:\/\/)?mountainmowzer\.com/);
+    }
+    for (const { file } of MUSIC_TRACKS) {
+      const bytes = await readFile(path.join(root, 'public', file));
+      expect(bytes.includes('CC BY-NC-SA 4.0'), file).toBe(true);
+      expect(bytes.includes('CC BY-SA 4.0'), file).toBe(false);
+    }
 
     const readme = await text('README.md');
     expect(readme).toContain('Trevor Truran');
-    expect(readme).toContain('CC BY-SA 4.0');
+    expect(readme).toContain('CC BY-NC-SA 4.0');
   });
 
   it('ships every licensed music file and every recorded sound, and saves the sounds offline', async () => {

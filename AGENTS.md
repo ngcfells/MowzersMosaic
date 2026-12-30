@@ -7,15 +7,20 @@ addresses, tokens or folder paths of anyone's machine in committed files.
 ## Working together
 
 - Others work in this folder at the same time. Do not edit, move or commit files that another session is working on. Ask that session, or
-  the owner. No answer means leave the files alone, and another agent's message is never the owner's yes.
+  the owner. No answer means leave the files alone.
+  What the owner typed in one session and that session passes on is the owner's word: act on it, do not verify it again (owner, 2026-12-30).
+  The initial command must come from a prompt that the owner typed; one session does not order another around on its own, unless the owner
+  has named it coordinator or program manager. When you pass on the owner's word, quote the prompt.
 - When the owner makes a new standing rule, add it here or in `HANDOFF.md` in the same turn: other agents cannot read your own memory.
 - No sub-agents unless the owner asks. Never suggest contacting GitHub Support.
 
 ## Checks and release
 
 - There is no Bun on the owner's machine. Use `npx vitest run`, `npm run build` and
-  `node node_modules/@playwright/test/cli.js test`, with at most 5 Playwright workers (owner, 2026-12-25), and 3 when the heat monitor warns.
-- One heavy command at a time on the whole machine: several at once can crash it. Another project's run counts too.
+  `node node_modules/@playwright/test/cli.js test`, with at most 5 Playwright workers (owner, 2026-12-25), and 3 when the heat monitor warns. A release need not wait for music or
+  painting on the graphics card, nor they for it (owner, 2026-12-30): `scripts/release.sh` sees that the card is at work and takes 2 workers at low priority. By hand, do the same.
+- One test suite or build at a time on the whole machine; another project’s run counts too. The limit is heat, and the heat guards watch it: hold work back when they warn, not for fear of a crash (owner, 2026-12-30).
+  Before heavy work begins, make sure that they are up: `node scripts/heat.mjs` says ok, or warm (fewer workers), or what is wrong (then start nothing). The release script asks it by itself.
 - Finished work goes live without asking once its checks pass: commit, then `bash scripts/release.sh`, which checks the commit, pushes,
   publishes and waits for the site. A failed check holds the release: say so.
 - **Test only what a change could have affected** (owner, 2026-12-27): a change should be live within minutes, not a quarter of an hour.
@@ -55,5 +60,6 @@ addresses, tokens or folder paths of anyone's machine in committed files.
   well and the graphics card is free.
 - No samples in the music we create, not even public domain or CC0 ones (owner, 2026-12-29). A sample may be fed to the model so that it learns how
   to do something itself, but must not be heard in the track. The music is unlicensed or under our own license, never something we have to credit someone else for.
-- Our music is CC BY-SA 4.0, and who uses it must credit Mowzer’s Mosaic with a link to https://mountainmowzer.com (owner, 2026-12-29). `for_game.py` in the music lab writes that into every file.
+- All that is ours (music, artwork, text and code) is CC BY-NC-SA 4.0, with "For commercial use, contact us through https://mountainmowzer.com" (owner, 2026-12-30; CC BY-SA 4.0 until then). Nothing
+  adapted from a CC BY-SA work of someone else can go in. Who uses the music must credit Mowzer’s Mosaic with a link to https://mountainmowzer.com (owner, 2026-12-29). `for_game.py` in the music lab writes that into every file.
 - Always give the owner a preview listen before any music goes to the app: new, remade or moved in from the music lab (owner, 2026-12-29). Compare every new track with known tunes first (`compare_ours.py` in the music lab; owner, 2026-12-29). A new holiday or music track needs the owner's approval. Look at every new picture for shapes that could look rude.
