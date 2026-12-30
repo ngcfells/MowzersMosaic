@@ -78,9 +78,9 @@ describe('music catalog', () => {
     const of = (id: string) => MUSIC_TRACKS.filter((track) => seasonOfTrack(track) === id).map((track) => track.id);
     expect(Object.fromEntries(SEASONS.map(({ id }) => [id, of(id)]))).toEqual({
       'winter-2026': ['winter-title', 'winter-alternate-title', 'fireside-nap', 'window-seat', 'snowfall-by-the-fire', 'warm-living-room', 'country-winter', 'holiday-shopping', 'ice-castle'],
-      'spring-2027': ['spring-title', 'spring-alternate-title', 'fairies-waking-up', 'spring-morning', 'morning-dew', 'forest-path', 'snailcat-garden'],
-      summer: ['summer-title', 'summer-alternate-title', 'lazy-afternoon', 'tropical-beach', 'exploring-the-ocean', 'italian-sunset', 'summer-bells'],
-      fall: ['fall-title', 'fall-alternate-title', 'sweeping-the-path', 'autumn-night', 'a-hint-of-spooky', 'leaves-falling'],
+      'spring-2027': ['spring-title', 'spring-alternate-title', 'fairies-waking-up', 'spring-morning', 'morning-dew', 'forest-path', 'snailcat-garden', 'cherry-blossom-walk'],
+      summer: ['summer-title', 'summer-alternate-title', 'lazy-afternoon', 'tropical-beach', 'exploring-the-ocean', 'italian-sunset', 'summer-bells', 'lotus-pond'],
+      fall: ['fall-title', 'fall-alternate-title', 'sweeping-the-path', 'autumn-night', 'a-hint-of-spooky', 'leaves-falling', 'mid-autumn-moon'],
       ramadan: [],
     });
     const all = MUSIC_TRACKS.map(({ id }) => id);

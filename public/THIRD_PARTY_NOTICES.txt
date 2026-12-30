@@ -16,7 +16,7 @@ is not affiliated with them. Nothing here comes from their works.
 
 The title music, Mowzer’s Mosaic and Mowzer’s Mosaic 2, and the same for the seasons (Mowzer’s Mosaic Spring, Mowzer’s Mosaic Spring 2, Mowzer’s Mosaic Summer, Mowzer’s Mosaic Summer 2, Mowzer’s Mosaic Fall, Mowzer’s Mosaic Fall 2,
 Mowzer’s Mosaic Winter and Mowzer’s Mosaic Winter 2),
-Fireside Nap, Window Seat, Lazy Afternoon, Quiet Paws, Brass Bounce, Fairies Waking Up, Spring Morning, Morning Dew, Forest Path, Snailcat Garden, Tropical Beach, Exploring the Ocean, Italian Sunset, Summer Bells, Sweeping the Path, Autumn Night, A Hint of Spooky, Leaves Falling, Snowfall by the Fire, Warm Living Room, Country Winter, Holiday Shopping, Ice Castle
+Fireside Nap, Window Seat, Lazy Afternoon, Quiet Paws, Brass Bounce, Fairies Waking Up, Spring Morning, Morning Dew, Forest Path, Snailcat Garden, Cherry Blossom Walk, Tropical Beach, Exploring the Ocean, Italian Sunset, Summer Bells, Lotus Pond, Sweeping the Path, Autumn Night, A Hint of Spooky, Leaves Falling, Mid-Autumn Moon, Snowfall by the Fire, Warm Living Room, Country Winter, Holiday Shopping, Ice Castle
 are no third-party works: they were made for Mowzer’s Mosaic with ACE Music V1 Flash, an AI music model, and
 have the CC BY-SA 4.0 license of the game. Who uses this music must credit Mowzer’s Mosaic and link to https://mountainmowzer.com.
 
