@@ -1555,6 +1555,7 @@ export class MosaicApp {
     });
     // A game on the Home Screen of an iPhone cannot close itself: it is swiped away, as every app there.
     this.aboutExit.hidden = this.isIos && this.isStandalone;
+    byId('help-exit').hidden = this.aboutExit.hidden;
 
     document.addEventListener('pointerup', (event) => this.stopCelebration(event.target), { capture: true });
     document.addEventListener('keydown', (event) => {

@@ -283,18 +283,6 @@ body {
   border-color: var(--accent);
 }
 
-.help-tour .button {
-  text-wrap: balance;
-}
-
-.help-tour {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  margin-bottom: 4px;
-}
-
 /* The tab that brings a folded top bar back. */
 .header-tab {
   position: fixed;

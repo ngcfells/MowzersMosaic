@@ -173,10 +173,14 @@ test('How to play has no axe issues', async ({ page }) => {
   await expect(page.locator('#help-title')).toHaveText('How to play');
   await expect(page.locator('#tour-button')).toBeVisible();
   await expectNoAxeViolations(page, 'How to play');
-  // The tutorial's button is over the part that scrolls, always in view (owner, 2026-12-27).
+  // The tutorial's button is over the part that scrolls, always in view (owner, 2026-12-27), and the tour's right under it (owner, 2026-12-29).
   await page.setViewportSize({ width: 320, height: 568 });
   await page.locator('.help-body').evaluate((body) => body.scrollTo(0, body.scrollHeight));
   await expect(page.locator('#tutorial-button')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#tour-button')).toBeInViewport({ ratio: 1 });
+  const [tutorial, tour] = [await page.locator('#tutorial-button').boundingBox(), await page.locator('#tour-button').boundingBox()];
+  expect(tour!.y).toBeGreaterThanOrEqual(tutorial!.y + tutorial!.height);
+  expect(tour!.y - tutorial!.y - tutorial!.height).toBeLessThan(16);
 });
 
 test('the music stops while the tutorial is open, and goes on after it', async ({ page }) => {

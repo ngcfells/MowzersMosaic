@@ -1252,16 +1252,31 @@ dialog[open] {
   line-height: 1.4;
 }
 
-/* Under the title of How to play, beside the X: in one line on the narrowest phones too. */
-.help-tutorial {
+/* The tutorial and right under it the tour (owner, 2026-12-29), under the title of How to play and beside the X. */
+.help-starts {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: fit-content;
+  gap: 8px;
   margin-top: 10px;
-  white-space: nowrap;
+}
+
+.help-starts .button {
+  text-wrap: balance;
 }
 
 @media (max-width: 359px) {
-  .help-tutorial {
+  .help-starts .button {
     padding: 0 10px;
     font-size: 0.9rem;
+  }
+}
+
+/* A phone on its side has no height to spare: side by side there. */
+@media (max-height: 480px) {
+  .help-starts {
+    flex-flow: row wrap;
   }
 }
 

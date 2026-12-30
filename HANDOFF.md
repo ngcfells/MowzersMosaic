@@ -766,6 +766,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 - **Faster:** squares are looked up by index (`cellElements`), the sound engine makes its echo just after the first tap.
 - **Measured** (375 x 812, processor slowed 4 times): about 13 ms a move on Large, 15 ms at 30 x 30; under 2% busy at rest.
 - **Left:** `app.ts` is 6,000 lines. Splitting it is a job of its own, with no gain for players.
+- **The order of How to play** (owner, 2026-12-29): the Tour button right under the Tutorial button, in the head; then Hint, Check and Bookmark, then the rest that the tutorial does not cover, then what the tutorial covers (The goal, Marking tiles), and Computer/desktop last. When something in the game is moved, renamed or gets a new default, its text here changes in the same commit.
 - How to play is checked against the real names by `tests/help-text.test.ts`. Credits has "Made with AI" (owner's words).
 - "Happy Holidays!" in About and Credits shows only from Thanksgiving through New Year's Day (`isHolidaySeason` in
   `src/game/dates.ts`, read at each opening); the note and the signature always stay (owner, 2026-12-24).

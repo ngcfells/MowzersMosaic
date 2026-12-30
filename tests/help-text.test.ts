@@ -30,8 +30,9 @@ describe('How to play', () => {
       .filter((name) => !other.has(name));
     expect(named.length).toBeGreaterThan(15);
     const editor = await readFile(path.join(process.cwd(), 'src/ui/theme-editor.ts'), 'utf8');
+    const tour = await readFile(path.join(process.cwd(), 'src/ui/tour.ts'), 'utf8');
     for (const name of named) {
-      expect(rest.includes(name) || app.includes(name) || editor.includes(name), name).toBe(true);
+      expect(rest.includes(name) || app.includes(name) || editor.includes(name) || tour.includes(name), name).toBe(true);
     }
   });
 
@@ -39,6 +40,13 @@ describe('How to play', () => {
     const text = words((await page()).help);
     for (const { name } of DIFFICULTY_PRESETS) expect(text).toContain(name);
     for (const name of Object.values(TAF_LEVEL_NAMES)) expect(text).toContain(name);
+  });
+
+  it('has Hint, Check and Bookmark on top, and what the tutorial covers after the rest (owner, 2026-12-29)', async () => {
+    const { help } = await page();
+    const heads = [...help.matchAll(/<h3>([^<]*)<\/h3>/g)].map(([, name]) => name);
+    expect(heads.slice(0, 3)).toEqual(['Hint', 'Check', 'Bookmark']);
+    expect(heads.slice(-3)).toEqual(['The goal', 'Marking tiles', 'Computer/desktop']);
   });
 
   it('does not bring back what was taken out', async () => {
