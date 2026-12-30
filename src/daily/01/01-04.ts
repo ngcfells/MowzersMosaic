@@ -1,5 +1,6 @@
 /** World Braille Day: a paw reads along the rows and the tiles become raised dots; dots rise and turn into letters of light. */
-import { OUT, SOFT, range, reach, svg, track, type DayScene } from '../season-kit-daily';
+import { CAT_COATS } from '../../ui/cat-arm';
+import { OUT, SOFT, catReach, range, svg, track, type DayScene } from '../season-kit-daily';
 
 /** The dots of a braille letter are numbered 1 2 3 down the left and 4 5 6 down the right. */
 const LETTERS: readonly (readonly [letter: string, dots: readonly number[]])[] = [['M', [1, 3, 4]], ['E', [1, 5]], ['O', [1, 3, 5]], ['W', [2, 4, 5, 6]]];
@@ -24,9 +25,10 @@ const day: DayScene = {
       track(dot, [[at + 180, { s: 0 }, 'cubic-bezier(0.2, 1.8, 0.4, 1)'], [at + 420, { s: 1 }], [4350 + tile.row * 22, {}, SOFT], [4700 + tile.row * 22, { s: 0.2, o: 0 }]]);
     }
     const wide = b.box.height / lines;
-    const arm = Math.min(wide * 0.42, 46);
+    // As big as an arm of the game: a thin one looked like a stick (owner, 2026-12-29).
+    const arm = Math.min(b.box.width * 0.32, 140);
     const long = b.view.height * 1.1;
-    const hand = b.prop(reach('#f6e3cf', '#5d4231', (40 * long) / arm), 0, long / 2, arm, long);
+    const hand = b.prop(catReach(CAT_COATS[0]!, arm, long), 0, long / 2, arm, long);
     hand.style.transformOrigin = '50% 0';
     track(hand, [
       [0, { x: b.box.left - wide, y: b.box.top + wide * 0.4, r: -18, o: 0 }], [200, { o: 1 }],

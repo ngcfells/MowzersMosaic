@@ -6,6 +6,7 @@
  * The build makes this a file of its own, season-kit-daily-<hash>.js, which the service worker keeps by its name.
  */
 import type { SceneSound, SoundCue, VoiceCue, VoiceName } from '../audio/engine';
+import { catArmSvg, type CatCoat } from '../ui/cat-arm';
 import type { CelebrationContext } from '../ui/celebrations';
 import { animate, fixedBox, showWords, tileCopy, type SceneStage } from '../ui/scenes';
 import { SITTING, WORDS_Y, boardOf, openScene, svg, type BoardBox } from '../ui/season-kit';
@@ -207,6 +208,10 @@ export const dogSide = (paint: number): string => {
 /** A cat's paw and arm that reaches up, 40 wide and `long`; the paw is at the top. Its far end must be off the page. */
 export const reach = (fur: string, line: string, long = 120): string =>
   svg(`0 0 40 ${long}`, `<path d="M9 ${long} V24 C9 6 31 6 31 24 V${long} Z" fill="${fur}" stroke="${line}" stroke-width="2.4"/><path d="M15 10 V20 M20 8 V19 M25 10 V20" stroke="${line}" stroke-width="1.8" stroke-linecap="round"/>`);
+
+/** The game's own cat arm, with toes and stripes, that reaches up: `thick` wide and `long`, in pixels. For an arm that is the actor of its scene. */
+export const catReach = (coat: CatCoat, thick: number, long: number): string =>
+  `<div style="position:absolute;left:50%;top:50%;width:${long}px;height:${thick}px;transform:translate(-50%,-50%) rotate(-90deg)">${catArmSvg({ thickness: thick, length: long, unit: thick / 100 }, coat)}</div>`;
 
 /** The coat of a wild cat: its fur, outline, spots or stripes, and the pale of its muzzle. */
 export interface WildCoat {
