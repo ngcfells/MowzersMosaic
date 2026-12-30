@@ -24,7 +24,7 @@ describe('How to play', () => {
       'You’ll never be forced to guess.', 'Install app', 'Add to Home screen', 'Add to Home Screen', 'Share',
       'File &gt; Add to Dock', 'Android:', 'iPhone or iPad:',
     ]);
-    const named = [...help.matchAll(/<strong(?: id="([^"]*)")?>([^<]*)<\/strong>/g)]
+    const named = [...help.matchAll(/<strong(?: class="thing")?(?: id="([^"]*)")?>([^<]*)<\/strong>/g)]
       .filter(([, id]) => !id)
       .map(([, , name]) => name!.replace(/\s+/g, ' ').trim())
       .filter((name) => !other.has(name));

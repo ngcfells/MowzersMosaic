@@ -47,7 +47,8 @@ class Stage {
   board(rows: readonly string[], x: number, size: number, foot = FLOOR): HTMLElement[] {
     const across = rows[0]!.length;
     const box = this.put('', x, across * size, rows.length * size, foot, 'tip-board');
-    box.style.gridTemplateColumns = `repeat(${across}, 1fr)`;
+    // Every tile is a square of its own, whatever stands in it: a clue must not make its row taller.
+    box.style.gridTemplate = `repeat(${rows.length}, minmax(0, 1fr)) / repeat(${across}, minmax(0, 1fr))`;
     box.style.fontSize = `${size * 0.6}px`;
     for (const clue of rows.join('')) {
       const tile = document.createElement('div');
@@ -73,6 +74,10 @@ function fill(tile: HTMLElement, at: number, color = FILLED): void {
 /** The clue that is meant. */
 const glow = (tile: HTMLElement, at: number): void =>
   animate(tile, [{ boxShadow: '0 0 0 0 var(--accent)', zIndex: 1 }, { boxShadow: '0 0 0 3px var(--accent)', zIndex: 1 }], at, 250);
+
+/** The clue that is meant now, until the next one is. */
+const glowFor = (tile: HTMLElement, from: number, ms: number): void =>
+  animate(tile, [{ boxShadow: '0 0 0 0 var(--accent)', zIndex: 1 }, { boxShadow: '0 0 0 3px var(--accent)', zIndex: 1, offset: 0.2 }, { boxShadow: '0 0 0 3px var(--accent)', zIndex: 1, offset: 0.85 }, { boxShadow: '0 0 0 0 var(--accent)', zIndex: 1 }], from, ms, 'linear', 1, 'none');
 
 /** The legs of a cat from the side walk, and stand again. */
 function walk(cat: HTMLElement, from: number, ms: number, strides: number): void {
@@ -193,19 +198,44 @@ const FLAKES: readonly [string, string][] = [
   ['#f6e0c8', '<path d="M1 9 C1 3 5 1 9 1 C9 6 6 9 1 9 Z" fill="#d8622c" stroke="#8a3a14" stroke-width="0.700"/>'],
 ];
 
+/**
+ * A whole little board that the cat solves by the rules of the game, one clue after another (owner, 2026-12-30: the marks must have a
+ * reason). tips.test.ts proves each step from the marks before it.
+ */
+export const THINK_BOARD: { rows: readonly string[]; steps: readonly { clue: number; marks: readonly number[]; filled: boolean }[] } = {
+  rows: ['4.2.', '....', '.5.1'],
+  steps: [
+    // In the corner a 4 has just four tiles.
+    { clue: 0, marks: [0, 1, 5, 4], filled: true },
+    // The 2 has its two: the rest is clear.
+    { clue: 2, marks: [2, 3, 7, 6], filled: false },
+    // The 5 has two, and three tiles left for the other three.
+    { clue: 9, marks: [8, 9, 10], filled: true },
+    { clue: 11, marks: [11], filled: false },
+  ],
+};
+
+/** The board of the zoom, as someone has it in play: its clues are met. */
+export const ZOOM_BOARD = { rows: ['1..2..', '..4..2', '.2..2.'], filled: [1, 2, 8, 13, 16, 17] } as const;
+
 export const TIP_SCENES = {
   think: (stage) => {
-    // A real step: the 1 has room for one of the four tiles they share, so the 6 needs its other five.
-    const tiles = stage.board(['..1', '.6.', '...'], 216, 34, FLOOR - 8);
-    const cat = stage.put(catSitSvg(stage.paint), 82, 74, 95);
-    track(cat, [[300, { r: 0 }, SOFT], [800, { r: 6 }], [1900, {}, SOFT], [2200, { r: 0, sy: 1 }], [2500, { sy: 0.92 }, OUT], [2700, { y: -14, sy: 1.04 }, IN], [2900, { y: 0, sy: 1 }]]);
-    const doubt = stage.put('?', 132, 30, 40, 62, 'tip-sign');
-    track(doubt, [[500, { o: 0, s: 0.4 }, OUT], [800, { o: 1, s: 1, r: 8 }, SOFT], [1300, { r: -8 }, SOFT], [1800, { r: 8 }], [2150, { o: 1 }], [2300, { o: 0, s: 0.4 }]]);
-    const found = stage.put('!', 132, 30, 40, 62, 'tip-sign');
-    track(found, [[2349, { o: 0, s: 0.4 }], [2350, {}, OUT], [2600, { o: 1, s: 1.2 }], [2800, { s: 1 }]]);
-    glow(tiles[4]!, 2350);
-    for (const [index, tile] of [0, 3, 6, 7, 8].entries()) fill(tiles[tile]!, 3000 + index * 170);
-    return 4600;
+    const { rows, steps } = THINK_BOARD;
+    const tiles = stage.board(rows, 218, 34, FLOOR - 10);
+    const [begin, each] = [1700, 1300];
+    const end = begin + steps.length * each;
+    const cat = stage.put(catSitSvg(stage.paint, 'happy'), 62, 74, 95);
+    track(cat, [[300, { r: 0 }, SOFT], [700, { r: 6 }], [1300, {}, SOFT], [1600, { r: 0 }], [end, { sy: 1 }], [end + 120, { sy: 0.92 }, OUT], [end + 300, { y: -14, sy: 1.04 }, IN], [end + 480, { y: 0, sy: 1 }]]);
+    const doubt = stage.put('?', 116, 30, 40, 62, 'tip-sign');
+    track(doubt, [[200, { o: 0, s: 0.4 }, OUT], [500, { o: 1, s: 1, r: 8 }, SOFT], [900, { r: -8 }, SOFT], [1300, { r: 8 }], [1550, { o: 1 }], [1700, { o: 0, s: 0.4 }]]);
+    const found = stage.put('!', 116, 30, 40, 62, 'tip-sign');
+    track(found, [[begin, { o: 0, s: 0.4 }], [begin + 1, {}, OUT], [begin + 250, { o: 1, s: 1.2 }], [begin + 450, { s: 1 }]]);
+    for (const [index, { clue, marks, filled }] of steps.entries()) {
+      const at = begin + index * each;
+      glowFor(tiles[clue]!, at, each);
+      for (const [place, tile] of marks.entries()) fill(tiles[tile]!, at + 450 + place * 130, filled ? FILLED : CLEAR);
+    }
+    return end + 1300;
   },
   hint: (stage) => {
     const tiles = stage.board(['...', '.9.', '...'], 226, 32, FLOOR - 10);
@@ -215,7 +245,7 @@ export const TIP_SCENES = {
     return 4500;
   },
   check: (stage) => {
-    const tiles = stage.board(['...', '.8.', '...'], 226, 32, FLOOR - 10);
+    const tiles = stage.board(['...', '.9.', '...'], 226, 32, FLOOR - 10);
     for (const [index, tile] of around.entries()) if (index !== 6) fill(tiles[tile]!, 0);
     // One of them is wrong.
     const wrong = tiles[6]!;
@@ -356,8 +386,8 @@ export const TIP_SCENES = {
     return 5000;
   },
   zoom: (stage) => {
-    const tiles = stage.board(['1..3..', '..5..2', '.4..6.'], 150, 26, 88);
-    for (const tile of [1, 2, 8, 13, 16, 17]) fill(tiles[tile]!, 0);
+    const tiles = stage.board(ZOOM_BOARD.rows, 150, 26, 88);
+    for (const tile of ZOOM_BOARD.filled) fill(tiles[tile]!, 0);
     const board = tiles[0]!.parentElement!;
     track(board, [[1100, { s: 1 }, SOFT], [2100, { s: 1.75 }], [4200, { s: 1.75 }]]);
     for (const side of [-1, 1] as const) {

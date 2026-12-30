@@ -24,6 +24,8 @@ export interface Tip {
   text: string;
   /** For a computer, where a mouse does what a finger does on a phone. */
   mouse?: string;
+  /** In smaller print: where to find what is not plain to see on the puzzle page (owner, 2026-12-30). */
+  where?: string;
   scene: TipSceneName;
   /** Left out when what it speaks of is not there. */
   needs?: keyof TipRoom;
@@ -31,20 +33,30 @@ export interface Tip {
   asksColors?: boolean;
 }
 
-/** The first is the first that a player sees. */
+const MENU = 'in the main {menu} menu';
+const PALETTE = '*Color palette and themes*';
+
+/** The first is the first that a player sees. What a tip names is marked, and what is not on the puzzle page has where to find it (named.ts). */
 export const TIPS: readonly Tip[] = [
-  { id: 'follow', scene: 'follow', needs: 'ownColors', asksColors: true, text: 'Would you like the color palette to follow the seasonal themes?' },
+  {
+    id: 'follow',
+    scene: 'follow',
+    needs: 'ownColors',
+    asksColors: true,
+    text: 'Would you like the color palette to follow the *Seasonal themes*?',
+    where: `You can always change this in {settings} *Settings*, under ${PALETTE}.`,
+  },
   { id: 'guess', scene: 'think', text: 'You’ll never be forced to guess. If you seem stuck, the answer is on the board somewhere.' },
-  { id: 'hint', scene: 'hint', needs: 'hints', text: 'Stuck? Press Hint, and a cat will show you the next step.' },
+  { id: 'hint', scene: 'hint', needs: 'hints', text: 'Stuck? Press [Hint], and a cat will show you the next step.' },
   {
     id: 'music',
     scene: 'music',
     text: 'All the music for Mowzer’s Mosaic was created especially for this game. You can move to the next track if you press and hold the music button.',
   },
-  { id: 'packs', scene: 'picture', text: 'Every board in a puzzle pack hides a picture. Solve it to see what it is!' },
+  { id: 'packs', scene: 'picture', text: 'Every board in the [Puzzle packs] hides a picture. Solve it to see what it is!', where: `Find [Puzzle packs] ${MENU}.` },
   { id: 'slide', scene: 'slide', text: 'Touch and slide to fill a whole row of tiles in one go.', mouse: 'Hold the left button and drag to fill a whole row of tiles in one go.' },
   { id: 'nine', scene: 'nine', text: 'A 9 is a gift: all 9 tiles in its area are filled.' },
-  { id: 'daily', scene: 'daily', text: 'Every day has its own Daily Puzzle, with animations made just for that day.' },
+  { id: 'daily', scene: 'daily', text: 'Every day has its own [Daily mosaic], with animations made just for that day.', where: 'Press {calendar} at the top of the page.' },
   { id: 'clear', scene: 'clear', text: 'Touch and hold a tile to mark it clear.', mouse: 'Click a tile with the right button to mark it clear.' },
   {
     id: 'meditation',
@@ -52,17 +64,22 @@ export const TIPS: readonly Tip[] = [
     text: 'If you like Mowzer’s Mosaic Music, you might want to check out ‘Mowzer’s Meditation Music’ for relaxing and bedtime.',
   },
   { id: 'zero', scene: 'zero', text: 'A 0 is easy: every tile in its area is clear.' },
-  { id: 'bookmark', scene: 'bookmark', text: 'Trying something out? Set a bookmark first. You can always go back to it.' },
+  { id: 'bookmark', scene: 'bookmark', text: 'Trying something out? Use [Set Bookmark] first. You can always go back to it.', where: 'The bookmark is between [Undo] and [Redo].' },
   { id: 'edges', scene: 'edges', text: 'In a corner, a 4 fills its whole area. On an edge, a 6 does.' },
-  { id: 'pause', scene: 'pause', needs: 'timer', text: 'Need a break? Touch the time for a Paws Pause.', mouse: 'Need a break? Click the time for a Paws Pause.' },
-  { id: 'check', scene: 'check', needs: 'check', text: 'Not sure? Check finds your first wrong tile.' },
-  { id: 'colors', scene: 'colors', text: 'Settings has many color palettes, and you can make your own.' },
-  { id: 'levels', scene: 'levels', text: 'Want more of a challenge, or less? Choose puzzle has five levels.' },
+  { id: 'pause', scene: 'pause', needs: 'timer', text: 'Need a break? Touch the time for a [Paws Pause].', mouse: 'Need a break? Click the time for a [Paws Pause].' },
+  { id: 'check', scene: 'check', needs: 'check', text: 'Not sure? [Check] finds your first wrong tile.' },
+  { id: 'colors', scene: 'colors', text: 'There are many color palettes, and you can make your own.', where: `Find them in {settings} *Settings*, under ${PALETTE}.` },
+  { id: 'levels', scene: 'levels', text: 'Want more of a challenge, or less? [Choose puzzle] has five levels.', where: `Find [Choose puzzle] ${MENU}.` },
   { id: 'zoom', scene: 'zoom', needs: 'touch', text: 'Tiles too small? Spread two fingers on the board to zoom in.' },
-  { id: 'seasons', scene: 'seasons', text: 'The game changes with the seasons. In Settings, you can turn on any of them, any time.' },
-  { id: 'random', scene: 'random', text: 'Like surprises? Turn on Random everything! in Settings.' },
-  { id: 'text', scene: 'text', text: 'Is the text too small? Make it larger under Accessibility in Settings.' },
-  { id: 'gallery', scene: 'gallery', needs: 'gallery', text: 'Your finished mosaics are kept for you. Look for Your mosaics in the menu.' },
+  {
+    id: 'seasons',
+    scene: 'seasons',
+    text: 'The game changes with the seasons. You can turn on any of the *Seasonal themes*, any time.',
+    where: `Find them in {settings} *Settings*, under ${PALETTE}.`,
+  },
+  { id: 'random', scene: 'random', text: 'Like surprises? Turn on [Random everything!]', where: `Find it in {settings} *Settings*, under ${PALETTE}.` },
+  { id: 'text', scene: 'text', text: 'Is the text too small? Make it larger with [Text size].', where: 'Find [Text size] in {settings} *Settings*, under *Accessibility*.' },
+  { id: 'gallery', scene: 'gallery', needs: 'gallery', text: 'Your finished mosaics are kept for you in [Your mosaics].', where: `Find [Your mosaics] ${MENU}.` },
 ];
 
 const TIPS_KEY = 'mosaic-plus-tips-v1';

@@ -151,6 +151,7 @@ import { clearFade, fadeAllBut } from './hint-fade';
 import { planHintPaw, playHintPaw, playPawPasses, type PawPass } from './hint-paw';
 import { NAP_IDLE_MS, NapWatch, planCatNap, playCatNap, type NapCat } from './cat-nap';
 import { HintReminder, REMIND_STEP_MS, RemindWatch, type RemindPlace } from './hint-remind';
+import { writeNamed } from './named';
 import { playTipScene } from './tip-scenes';
 import { TIPS, tipAfter, tipForNewPuzzle, tipText, type Tip, type TipRoom } from './tips';
 import { hasBegunWelcome, hasSeenWelcome, markWelcomeBegun, markWelcomeSeen } from './welcome';
@@ -3476,7 +3477,9 @@ export class MosaicApp {
     let stop = (): void => undefined;
     const show = (one: Tip) => {
       stop();
-      byId('tip-text').textContent = tipText(one, this.touchScreen);
+      writeNamed(byId('tip-text'), tipText(one, this.touchScreen));
+      writeNamed(byId('tip-where'), one.where ?? '');
+      byId('tip-where').hidden = !one.where;
       dialog.dataset.tip = one.id;
       byId('tip-colors').hidden = !one.asksColors;
       if (one.asksColors) this.syncHolidayThemeControls();

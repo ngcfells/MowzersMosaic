@@ -5383,9 +5383,20 @@ html .board .cell.is-faded.is-faded {
 }
 
 .tip-body .tip-where {
-  margin-top: 6px;
   color: var(--ink-soft);
   font-size: 0.95rem;
+}
+
+/* What a text names (src/ui/named.ts): a thing to press or turn on. An area of Settings is only bold. */
+.thing {
+  font-style: italic;
+}
+
+.named-icon svg {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.2em;
 }
 
 .tip-actions {
@@ -5407,8 +5418,11 @@ html .board .cell.is-faded.is-faded {
   cursor: pointer;
 }
 
-.tip-next:hover {
-  text-decoration: underline;
+/* Not after a touch, which leaves its hover behind. */
+@media (hover: hover) {
+  .tip-next:hover {
+    text-decoration: underline;
+  }
 }
 
 .tip-next:focus-visible {
@@ -5605,11 +5619,12 @@ html .board .cell.is-faded.is-faded {
     padding-block: 10px;
   }
 
-  .tip-body:has(.tip-colors:not([hidden])) .tip-stage {
-    grid-row: 1 / span 2;
+  .tip-stage {
+    grid-row: 1 / span 3;
   }
 
-  .tip-colors {
+  .tip-colors,
+  .tip-body p {
     grid-column: 2;
   }
 

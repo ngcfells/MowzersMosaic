@@ -26,6 +26,11 @@ addresses, tokens or folder paths of anyone's machine in committed files.
 - A push alone deploys nothing. Google Play builds wait for the owner's word.
 - A layout that Safari may draw differently gets a test tagged `@iphone`.
 
+## Words
+- Whatever a text for players names has one look (owner, 2026-12-30), with the capitals it has on the screen. A thing to press or turn on (menu item, button, switch) is bold and italic; Settings and
+  its areas are bold. In tips: `[Puzzle packs]`, `*Accessibility*`, `{menu}` (`src/ui/named.ts`); in HTML: `<strong class="thing">`, `<strong>`. What is not plain to see on the puzzle page also has
+  a line in smaller print on where to find it.
+
 ## Never
 
 - Never edit `src/game/daily-frozen.ts`, a difficulty benchmark or an existing recipe. Compare any change in difficulty with

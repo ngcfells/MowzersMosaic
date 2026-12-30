@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { TIP_SCENES } from '../src/ui/tip-scenes';
+import { hasIcon, namesIn, plainWords } from '../src/ui/named';
+import { THINK_BOARD, TIP_SCENES, ZOOM_BOARD } from '../src/ui/tip-scenes';
 import { FEWEST, MOST, TIPS, nextTip, tipAfter, tipForNewPuzzle, tipText, tipsFor, type TipRoom } from '../src/ui/tips';
 
 const ALL: TipRoom = { ownColors: true, hints: true, check: true, timer: true, gallery: true, touch: true };
@@ -68,7 +69,7 @@ describe('when a tip comes', () => {
 });
 
 describe('the words of the tips', () => {
-  const texts = TIPS.flatMap((tip) => [tipText(tip, true), tipText(tip, false)]);
+  const texts = TIPS.flatMap((tip) => [tipText(tip, true), tipText(tip, false)]).map(plainWords);
 
   it('are short, and in the words of the game', () => {
     for (const text of texts) {
@@ -77,11 +78,32 @@ describe('the words of the tips', () => {
       expect(text).not.toMatch(/\b(squares?|blocks?|tap(s|ped|ping)?|long press|theme)\b/i);
       expect(text).not.toMatch(/['"]/);
     }
-    expect(TIPS.filter(({ text }) => text.length > 100).map(({ id }) => id)).toEqual(['music', 'meditation']);
+    expect(TIPS.filter(({ text }) => plainWords(text).length > 100).map(({ id }) => id)).toEqual(['music', 'meditation']);
   });
 
   it('speak of touch only where there is a finger', () => {
     for (const tip of tipsFor({ ...ALL, touch: false })) expect(tipText(tip, false)).not.toMatch(/\b(touch|finger)/i);
+  });
+
+  it('name things as they are on the screen, each with its mark (owner, 2026-12-30)', () => {
+    const page = readFileSync('index.html', 'utf8');
+    const app = readFileSync('src/ui/app.ts', 'utf8');
+    const things = new Set<string>();
+    for (const tip of TIPS) {
+      for (const text of [tip.text, tip.mouse ?? '', tip.where ?? '']) {
+        const names = namesIn(text);
+        for (const name of [...names.things, ...names.areas]) expect(page.includes(name) || app.includes(name), name).toBe(true);
+        for (const area of names.areas) expect(page, area).toMatch(new RegExp(`<(h2|h3|legend)[^>]*>${area}<`));
+        for (const icon of names.icons) expect(hasIcon(icon), icon).toBe(true);
+        for (const name of names.things) things.add(name);
+        // A name without its mark.
+        const bare = text.replace(/\[[^\]]+\]|\*[^*]+\*|\{\w+\}/g, '');
+        for (const name of ['Settings', 'Puzzle packs', 'Choose puzzle', 'Hint', 'Check', 'Paws Pause', 'Your mosaics', 'Accessibility']) expect(bare).not.toContain(name);
+      }
+      // What is in the menu or in Settings says where.
+      if (/menu|colors|seasons|random|text|packs|gallery|levels|daily|follow/.test(tip.id)) expect(tip.where, tip.id).toBeTruthy();
+    }
+    expect(things.size).toBeGreaterThan(8);
   });
 
   it('have one scene each, and no scene is left over', () => {
@@ -90,4 +112,34 @@ describe('the words of the tips', () => {
   });
 
   it('are in the backup', () => expect(readFileSync('src/game/backup.ts', 'utf8')).toContain(KEY));
+});
+
+describe('the boards of the animations', () => {
+  const area = (rows: readonly string[], tile: number): number[] => {
+    const across = rows[0]!.length;
+    const [x, y] = [tile % across, Math.floor(tile / across)];
+    return Array.from({ length: across * rows.length }, (_, each) => each).filter((each) => Math.abs((each % across) - x) <= 1 && Math.abs(Math.floor(each / across) - y) <= 1);
+  };
+
+  it('are solved as the game is: each clue proves all of its marks, and the board is full at the end', () => {
+    const { rows, steps } = THINK_BOARD;
+    const marks = new Map<number, boolean>();
+    for (const { clue, marks: tiles, filled } of steps) {
+      const number = Number(rows.join('')[clue]);
+      const around = area(rows, clue);
+      const open = around.filter((tile) => !marks.has(tile));
+      const left = number - around.filter((tile) => marks.get(tile)).length;
+      expect([...tiles].sort((a, b) => a - b)).toEqual(open);
+      expect(left).toBe(filled ? open.length : 0);
+      for (const tile of tiles) marks.set(tile, filled);
+    }
+    expect(marks.size).toBe(rows.join('').length);
+  });
+
+  it('have clues that are met', () => {
+    const { rows, filled } = ZOOM_BOARD;
+    for (const [tile, clue] of [...rows.join('')].entries()) {
+      if (clue !== '.') expect(area(rows, tile).filter((each) => (filled as readonly number[]).includes(each)).length, `tile ${tile}`).toBe(Number(clue));
+    }
+  });
 });
