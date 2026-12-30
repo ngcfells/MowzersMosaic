@@ -2,7 +2,7 @@
  * The little animations over the tips (tips.ts), each a few seconds long and then again. They are drawn on a stage of 300 by 140
  * that is scaled to the window; `at` times are in ms from the start of a turn. With motion reduced only the picture of the end is there.
  */
-import { catArmSvg, CAT_COATS } from './cat-arm';
+import { catArmSvg, CAT_COATS, smackStarSvg } from './cat-arm';
 import { findHoliday } from '../seasons';
 import { THEME_PRESETS, type Theme } from './theme';
 import { iconSvg } from './icons';
@@ -127,10 +127,11 @@ function smack(stage: Stage, inside: string, { x = 96, width, height = 44, on, p
   const down = { rotate: '0deg' };
   animate(paw, [down, { ...up, offset: 0.55 }, { ...up, offset: 0.8 }, down], SMACKED - 330, 350, 'ease-in-out', 1, 'none');
   track(button, [[SMACKED - 10, { sy: 1 }], [SMACKED + 40, { sy: 0.8 }], [SMACKED + 200, { sy: 1 }]]);
-  // Two little strokes by the paw.
-  const burst = stage.put('<svg viewBox="0 0 30 24" aria-hidden="true"><path d="M4 20 L10 14 M15 18 V6 M26 20 L20 14" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/></svg>', Math.min(spot + 17, x + width / 2 - 4), 24, 18, FLOOR - height + 4);
-  burst.style.zIndex = '4';
-  track(burst, [[SMACKED - 1, { o: 0, s: 0.4 }], [SMACKED, { o: 1 }, OUT], [SMACKED + 160, { s: 1.1 }], [SMACKED + 300, { o: 0 }]]);
+  // The comic strip star of the game's own smacks, under the paw (owner, 2026-12-30).
+  const star = stage.put(smackStarSvg(), spot, 30, 30, FLOOR - height + 11);
+  star.style.zIndex = '2';
+  star.style.transformOrigin = '50% 50%';
+  track(star, [[SMACKED - 1, { o: 0, s: 0.2, r: -12 }], [SMACKED, { o: 1 }, OUT], [SMACKED + 70, { s: 1.1, r: 0 }], [SMACKED + 330, { o: 1, s: 1, r: 3 }], [SMACKED + 480, { o: 0, s: 1.25, r: 8 }]]);
   return button;
 }
 

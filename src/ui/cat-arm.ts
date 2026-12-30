@@ -522,7 +522,20 @@ export function planSneakyPaw(options: CatArmPlanOptions): SneakPlan {
   };
 }
 
-/** A burst of lines where the one paw smacks the other. */
+/** The star of a smack, as in a comic strip. The tips have a little one (tip-scenes.ts). */
+export function smackStarSvg(): string {
+  const points = Array.from({ length: 18 }, (_, index) => {
+    const reach = index % 2 === 0 ? 48 - (index % 4) * 4 : 27;
+    const angle = (index / 18) * Math.PI * 2;
+    return `${num(50 + Math.cos(angle) * reach)},${num(50 + Math.sin(angle) * reach)}`;
+  });
+  return (
+    '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">' +
+    `<polygon points="${points.join(' ')}" fill="#ffd23c" stroke="#b3202c" stroke-width="5" stroke-linejoin="round"/></svg>`
+  );
+}
+
+/** The star where the one paw smacks the other. */
 export function showSmack(layer: HTMLElement, plan: SneakPlan): void {
   const size = plan.actors[0].thickness * 1.5;
   const burst = document.createElement('span');
@@ -530,14 +543,7 @@ export function showSmack(layer: HTMLElement, plan: SneakPlan): void {
   burst.style.left = `${(plan.smack.x - size / 2).toFixed(1)}px`;
   burst.style.top = `${(plan.smack.y - size / 2).toFixed(1)}px`;
   burst.style.width = burst.style.height = `${size.toFixed(1)}px`;
-  const points = Array.from({ length: 18 }, (_, index) => {
-    const reach = index % 2 === 0 ? 48 - (index % 4) * 4 : 27;
-    const angle = (index / 18) * Math.PI * 2;
-    return `${num(50 + Math.cos(angle) * reach)},${num(50 + Math.sin(angle) * reach)}`;
-  });
-  burst.innerHTML =
-    '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">' +
-    `<polygon points="${points.join(' ')}" fill="#ffd23c" stroke="#b3202c" stroke-width="5" stroke-linejoin="round"/></svg>`;
+  burst.innerHTML = smackStarSvg();
   layer.append(burst);
   burst.animate?.(
     [

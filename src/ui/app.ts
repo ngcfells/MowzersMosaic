@@ -3477,7 +3477,7 @@ export class MosaicApp {
     let stop = (): void => undefined;
     const show = (one: Tip) => {
       stop();
-      writeNamed(byId('tip-text'), tipText(one, this.touchScreen));
+      writeNamed(byId('tip-text'), tipText(one, this.tipRoom()));
       writeNamed(byId('tip-where'), one.where ?? '');
       byId('tip-where').hidden = !one.where;
       dialog.dataset.tip = one.id;

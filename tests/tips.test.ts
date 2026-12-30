@@ -69,7 +69,7 @@ describe('when a tip comes', () => {
 });
 
 describe('the words of the tips', () => {
-  const texts = TIPS.flatMap((tip) => [tipText(tip, true), tipText(tip, false)]).map(plainWords);
+  const texts = TIPS.flatMap((tip) => [tipText(tip, ALL), tipText(tip, { ...ALL, touch: false })]).map(plainWords);
 
   it('are short, and in the words of the game', () => {
     for (const text of texts) {
@@ -82,7 +82,13 @@ describe('the words of the tips', () => {
   });
 
   it('speak of touch only where there is a finger', () => {
-    for (const tip of tipsFor({ ...ALL, touch: false })) expect(tipText(tip, false)).not.toMatch(/\b(touch|finger)/i);
+    for (const tip of tipsFor({ ...ALL, touch: false })) expect(tipText(tip, { ...ALL, touch: false })).not.toMatch(/\b(touch|finger)/i);
+  });
+
+  it('speak of a hint only while hints are on (owner, 2026-12-30)', () => {
+    const guess = TIPS.find(({ id }) => id === 'guess')!;
+    expect(plainWords(tipText(guess, ALL))).toMatch(/somewhere\. Try using a Hint if you can’t find it\.$/);
+    for (const tip of tipsFor({ ...ALL, hints: false })) expect(plainWords(tipText(tip, { ...ALL, hints: false }))).not.toMatch(/\bhint/i);
   });
 
   it('name things as they are on the screen, each with its mark (owner, 2026-12-30)', () => {
@@ -90,7 +96,7 @@ describe('the words of the tips', () => {
     const app = readFileSync('src/ui/app.ts', 'utf8');
     const things = new Set<string>();
     for (const tip of TIPS) {
-      for (const text of [tip.text, tip.mouse ?? '', tip.where ?? '']) {
+      for (const text of [tip.text, tip.mouse ?? '', tip.withHints ?? '', tip.where ?? '']) {
         const names = namesIn(text);
         for (const name of [...names.things, ...names.areas]) expect(page.includes(name) || app.includes(name), name).toBe(true);
         for (const area of names.areas) expect(page, area).toMatch(new RegExp(`<(h2|h3|legend)[^>]*>${area}<`));

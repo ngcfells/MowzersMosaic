@@ -24,6 +24,8 @@ export interface Tip {
   text: string;
   /** For a computer, where a mouse does what a finger does on a phone. */
   mouse?: string;
+  /** Goes on with this while hints are on. */
+  withHints?: string;
   /** In smaller print: where to find what is not plain to see on the puzzle page (owner, 2026-12-30). */
   where?: string;
   scene: TipSceneName;
@@ -46,7 +48,12 @@ export const TIPS: readonly Tip[] = [
     text: 'Would you like the color palette to follow the *Seasonal themes*?',
     where: `You can always change this in {settings} *Settings*, under ${PALETTE}.`,
   },
-  { id: 'guess', scene: 'think', text: 'You’ll never be forced to guess. If you seem stuck, the answer is on the board somewhere.' },
+  {
+    id: 'guess',
+    scene: 'think',
+    text: 'You’ll never be forced to guess. If you seem stuck, the answer is on the board somewhere.',
+    withHints: 'Try using a [Hint] if you can’t find it.',
+  },
   { id: 'hint', scene: 'hint', needs: 'hints', text: 'Stuck? Press [Hint], and a cat will show you the next step.' },
   {
     id: 'music',
@@ -143,4 +150,7 @@ function markSeen(room: TipRoom, tip: Tip, seen: readonly string[], wait: number
   writeJson(TIPS_KEY, { wait, seen: newRound ? [tip.id] : [...seen, tip.id] });
 }
 
-export const tipText = (tip: Tip, touch: boolean): string => (touch ? tip.text : (tip.mouse ?? tip.text));
+export const tipText = (tip: Tip, { touch, hints }: Pick<TipRoom, 'touch' | 'hints'>): string => {
+  const text = touch ? tip.text : (tip.mouse ?? tip.text);
+  return hints && tip.withHints ? `${text} ${tip.withHints}` : text;
+};
