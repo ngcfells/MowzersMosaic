@@ -40,6 +40,12 @@ html {
   touch-action: pan-x pan-y;
 }
 
+/* A page that is zoomed all the same can be pinched back out, from anywhere. */
+html[data-page-zoomed],
+html[data-page-zoomed] * {
+  touch-action: auto !important;
+}
+
 body {
   margin: 0;
   min-width: 320px;

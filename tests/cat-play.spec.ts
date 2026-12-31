@@ -102,10 +102,16 @@ test('two fingers zoom the board and never the page', async ({ page, isMobile })
     await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   };
   const scale = () => page.evaluate(() => window.visualViewport!.scale);
-  await pinch('#app-header');
-  expect(await scale()).toBeCloseTo(1, 2);
   const width = () => page.locator('.cell').first().evaluate((cell) => cell.getBoundingClientRect().width);
   const before = await width();
+  // Beside the board a pinch zooms the board too (owner, 2026-12-31).
+  for (const place of ['#app-header', '#undo-button']) {
+    await pinch(place);
+    await expect.poll(width).toBeGreaterThan(before * 1.3);
+    expect(await scale()).toBeCloseTo(1, 2);
+    await page.evaluate(() => document.getElementById('zoom-reset')!.click());
+    await expect.poll(width).toBeCloseTo(before, 0);
+  }
   await pinch('#board-viewport');
   await expect.poll(width).toBeGreaterThan(before * 1.3);
   expect(await scale()).toBeCloseTo(1, 2);
@@ -117,6 +123,61 @@ test('two fingers zoom the board and never the page', async ({ page, isMobile })
   await page.locator('#settings-button').click();
   await pinch('#settings-dialog');
   expect(await scale()).toBeCloseTo(1, 2);
+});
+
+test('a pinch on a trackpad zooms the board and never the page', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'a computer');
+  await openGame(page);
+  const width = () => page.locator('.cell').first().evaluate((cell) => cell.getBoundingClientRect().width);
+  const before = await width();
+  const pinch = (selector: string, held: boolean) =>
+    page.locator(selector).evaluate((element, key) => {
+      if (key) element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Control', ctrlKey: true, bubbles: true }));
+      const wheel = new WheelEvent('wheel', { deltaY: -40, ctrlKey: true, bubbles: true, cancelable: true });
+      element.dispatchEvent(wheel);
+      if (key) element.dispatchEvent(new KeyboardEvent('keyup', { key: 'Control', bubbles: true }));
+      return wheel.defaultPrevented;
+    }, held);
+  // With the key held it is the browser's own zoom, which must stay for those who need it.
+  expect(await pinch('#app-header', true)).toBe(false);
+  expect(await width()).toBeCloseTo(before, 0);
+  expect(await pinch('#app-header', false)).toBe(true);
+  await expect.poll(width).toBeGreaterThan(before * 1.3);
+  const zoomed = await width();
+  await page.locator('#settings-button').click();
+  expect(await pinch('#settings-dialog', false)).toBe(true);
+  expect(await width()).toBeCloseTo(zoomed, 0);
+});
+
+test('a thumb that rests beside the board makes no pinch, and no pair of fingers zooms the page', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'a touch screen');
+  await openGame(page);
+  const client = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: { x: number; y: number; id: number }[]) =>
+    client.send('Input.dispatchTouchEvent', { type, touchPoints });
+  const width = () => page.locator('.cell').first().evaluate((cell) => cell.getBoundingClientRect().width);
+  const scale = () => page.evaluate(() => window.visualViewport!.scale);
+  const before = await width();
+  const box = (await page.locator('#app-header').boundingBox())!;
+  const board = (await page.locator('#board').boundingBox())!;
+  const thumb = { x: box.x + box.width / 2, y: box.y + box.height / 2, id: 1 };
+  const finger = (y: number) => ({ x: board.x + board.width / 2, y: board.y + y, id: 2 });
+  await touch('touchStart', [thumb]);
+  await page.waitForTimeout(600);
+  await touch('touchStart', [thumb, finger(20)]);
+  for (const y of [60, 100, 140]) await touch('touchMove', [thumb, finger(y)]);
+  await touch('touchEnd', []);
+  expect(await width()).toBeCloseTo(before, 0);
+  // From the top of the screen to the bottom, wherever the two fingers land.
+  const size = page.viewportSize()!;
+  for (let y = 15; y < size.height - 10; y += 60) {
+    const at = (apart: number) => [{ x: size.width / 2 - apart, y, id: 1 }, { x: size.width / 2 + apart, y, id: 2 }];
+    await touch('touchStart', at(20));
+    for (const apart of [50, 90, 130]) await touch('touchMove', at(apart));
+    await touch('touchEnd', []);
+    expect(await scale(), `at ${y}`).toBeCloseTo(1, 2);
+  }
+  await expect.poll(width).toBeGreaterThan(before * 1.3);
 });
 
 test('in Developer View the tour goes to a typed number, or to one picked from the list', async ({ page }) => {

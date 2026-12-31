@@ -4,7 +4,16 @@ import { byId } from './dom';
 interface TouchPoint {
   x: number;
   y: number;
+  /** When it came down (event time), and whether that was on the board. */
+  since: number;
+  onBoard: boolean;
 }
+
+/** Away from the board, two fingers are a pinch only if they come down this close together (ms): a thumb that holds the phone is none. */
+const TOGETHER = 400;
+
+/** Windows, the menu and floating panels: a pinch there zooms nothing. */
+const COVERS = 'dialog, [role="dialog"], #app-menu';
 
 interface PinchGesture {
   ids: [number, number];
@@ -14,13 +23,16 @@ interface PinchGesture {
   anchorY: number;
   startMidX: number;
   startMidY: number;
+  /** From the middle of the fingers to the nearest point of the board's box: zero for a pinch on the board. */
+  shiftX: number;
+  shiftY: number;
   moved: boolean;
 }
 
 /** What the zoom needs from the app around it. */
 export interface BoardZoomDeps {
   board: HTMLElement;
-  /** The scrolling box around the board: pinches land here. */
+  /** The scrolling box around the board. */
   viewport: HTMLElement;
   touchScreen: boolean;
   /** The board in play, or null when there is none. */
@@ -34,14 +46,19 @@ export interface BoardZoomDeps {
 }
 
 /**
- * Board zoom: the zoom buttons, two-finger pinch and pan on touch screens, and
- * the square size that makes the board fill its viewport.
+ * Board zoom: the zoom buttons, a pinch with two fingers or on a trackpad, and
+ * the square size that makes the board fill its viewport. A pinch anywhere on the
+ * game screen zooms the board and never the page (owner, 2026-12-31). Words grow
+ * with Settings > Text size (up to 200%) or the browser's own zoom (Ctrl and +).
  */
 export class BoardZoom {
   private zoom = 1;
   private readonly touchPoints = new Map<number, TouchPoint>();
   private pinchGesture: PinchGesture | null = null;
   private pinchFrame = 0;
+  private wheelZoom = 1;
+  private wheelTimer = 0;
+  private controlHeld = false;
   private readonly controls = byId<HTMLDivElement>('zoom-controls');
   private readonly label = byId<HTMLSpanElement>('board-zoom-label');
   private readonly hint = byId<HTMLSpanElement>('zoom-settings-hint');
@@ -53,25 +70,74 @@ export class BoardZoom {
     this.inButton.addEventListener('click', () => this.stepZoom(0.15));
     this.outButton.addEventListener('click', () => this.stepZoom(-0.15));
     this.resetButton.addEventListener('click', () => this.resetToFit());
-    const viewport = deps.viewport;
-    viewport.addEventListener('pointerdown', (event) => this.onPointerDown(event), {
-      passive: false,
-    });
-    viewport.addEventListener('pointermove', (event) => this.onPointerMove(event), {
-      passive: false,
-    });
-    viewport.addEventListener('pointerup', (event) => this.onPointerUp(event));
-    viewport.addEventListener('pointercancel', (event) => this.onPointerCancel(event));
-    // Safari's own pinch would zoom the whole page, menus and all, instead of the board (owner, 2026-12-25: only the board).
-    for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
+    document.addEventListener('pointerdown', (event) => this.onPointerDown(event), { passive: false });
+    document.addEventListener('pointermove', (event) => this.onPointerMove(event), { passive: false });
+    document.addEventListener('pointerup', (event) => this.onPointerUp(event));
+    document.addEventListener('pointercancel', (event) => this.onPointerCancel(event));
+    this.lockPage();
+  }
+
+  /** No pinch zooms the page itself, menus and all. A page that is zoomed already stays free, so the player can get back out. */
+  private lockPage(): void {
+    const view = window.visualViewport;
+    const mark = () => document.documentElement.toggleAttribute('data-page-zoomed', this.pageZoomed);
+    view?.addEventListener('resize', mark);
+    mark();
+    // Some phones let a pinch through in spite of touch-action (Chrome's "Force enable zoom", Safari on buttons).
+    for (const type of ['touchstart', 'touchmove'] as const) {
       document.addEventListener(
         type,
         (event) => {
-          if (deps.touchScreen) event.preventDefault();
+          if (event.touches.length >= 2 && event.cancelable && !this.pageZoomed) event.preventDefault();
         },
         { passive: false },
       );
     }
+    for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
+      document.addEventListener(
+        type,
+        (event) => {
+          if (this.deps.touchScreen && !this.pageZoomed) event.preventDefault();
+        },
+        { passive: false },
+      );
+    }
+    // A pinch on a trackpad comes as a wheel with Ctrl that no one holds. With the key held it is the browser's own zoom, which stays.
+    window.addEventListener('keydown', (event) => (this.controlHeld = event.key === 'Control' || event.ctrlKey), true);
+    window.addEventListener('keyup', (event) => (this.controlHeld = event.key !== 'Control' && event.ctrlKey), true);
+    window.addEventListener('blur', () => (this.controlHeld = false));
+    document.addEventListener('wheel', (event) => this.onTrackpadPinch(event), { passive: false });
+  }
+
+  private get pageZoomed(): boolean {
+    return (window.visualViewport?.scale ?? 1) > 1.01;
+  }
+
+  private onTrackpadPinch(event: WheelEvent): void {
+    if (!event.ctrlKey || this.controlHeld || this.pageZoomed) return;
+    event.preventDefault();
+    if (!this.deps.puzzleSize() || (event.target as Element | null)?.closest?.(COVERS)) return;
+    if (!this.wheelTimer) this.wheelZoom = this.zoom;
+    this.wheelZoom = clamp(this.wheelZoom * Math.exp(-clamp(event.deltaY, -50, 50) * 0.01), 1, 2.5);
+    const focus = this.nearestOnViewport(event.clientX, event.clientY);
+    const board = this.deps.board.getBoundingClientRect();
+    this.setZoomValue(this.wheelZoom, {
+      focusX: focus.x,
+      focusY: focus.y,
+      fractionX: board.width > 0 ? clamp((focus.x - board.left) / board.width, 0, 1) : 0.5,
+      fractionY: board.height > 0 ? clamp((focus.y - board.top) / board.height, 0, 1) : 0.5,
+    });
+    window.clearTimeout(this.wheelTimer);
+    this.wheelTimer = window.setTimeout(() => {
+      this.wheelTimer = 0;
+      this.updateButtons();
+      this.deps.announce(`Zoom ${Math.round(this.zoom * 100)} percent.`);
+    }, 300);
+  }
+
+  private nearestOnViewport(x: number, y: number): { x: number; y: number } {
+    const box = this.deps.viewport.getBoundingClientRect();
+    return { x: clamp(x, box.left, box.right), y: clamp(y, box.top, box.bottom) };
   }
 
   /** True while two fingers are down or a pinch is under way: board taps wait. */
@@ -95,8 +161,16 @@ export class BoardZoom {
 
   private onPointerDown(event: PointerEvent): void {
     if (!this.deps.touchScreen || event.pointerType !== 'touch' || !this.deps.puzzleSize()) return;
-    if (this.touchPoints.has(event.pointerId)) return;
-    this.touchPoints.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (this.touchPoints.has(event.pointerId) || this.pageZoomed) return;
+    const target = event.target as Element | null;
+    if (target?.closest?.(COVERS)) return;
+    const onBoard = target !== null && this.deps.viewport.contains(target);
+    for (const [id, point] of this.touchPoints) {
+      if ((point.onBoard && onBoard) || event.timeStamp - point.since <= TOGETHER) continue;
+      if (point.onBoard) return;
+      this.touchPoints.delete(id);
+    }
+    this.touchPoints.set(event.pointerId, { x: event.clientX, y: event.clientY, since: event.timeStamp, onBoard });
     if (this.touchPoints.size === 2) {
       this.deps.beforePinch();
     }
@@ -107,8 +181,9 @@ export class BoardZoom {
     const second = entries[1];
     if (!first || !second) return;
     const board = this.deps.board.getBoundingClientRect();
-    const midpointX = (first[1].x + second[1].x) / 2;
-    const midpointY = (first[1].y + second[1].y) / 2;
+    const middleX = (first[1].x + second[1].x) / 2;
+    const middleY = (first[1].y + second[1].y) / 2;
+    const { x: midpointX, y: midpointY } = this.nearestOnViewport(middleX, middleY);
     this.pinchGesture = {
       ids: [first[0], second[0]],
       startDistance: Math.max(
@@ -120,8 +195,10 @@ export class BoardZoom {
         board.width > 0 ? clamp((midpointX - board.left) / board.width, 0, 1) : 0.5,
       anchorY:
         board.height > 0 ? clamp((midpointY - board.top) / board.height, 0, 1) : 0.5,
-      startMidX: midpointX,
-      startMidY: midpointY,
+      startMidX: middleX,
+      startMidY: middleY,
+      shiftX: midpointX - middleX,
+      shiftY: midpointY - middleY,
       moved: false,
     };
     this.deps.suppressTapsUntil(Number.POSITIVE_INFINITY);
@@ -136,8 +213,10 @@ export class BoardZoom {
   }
 
   private onPointerMove(event: PointerEvent): void {
-    if (!this.touchPoints.has(event.pointerId)) return;
-    this.touchPoints.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const point = this.touchPoints.get(event.pointerId);
+    if (!point) return;
+    point.x = event.clientX;
+    point.y = event.clientY;
     const pinch = this.pinchGesture;
     if (!pinch || !pinch.ids.includes(event.pointerId)) return;
     const points = this.currentPinchPoints(pinch);
@@ -196,8 +275,8 @@ export class BoardZoom {
     ) / 100;
     // Even at the same zoom, keeping the board point under the fingers pans it.
     this.setZoomValue(next, {
-      focusX: (points[0].x + points[1].x) / 2,
-      focusY: (points[0].y + points[1].y) / 2,
+      focusX: (points[0].x + points[1].x) / 2 + pinch.shiftX,
+      focusY: (points[0].y + points[1].y) / 2 + pinch.shiftY,
       fractionX: pinch.anchorX,
       fractionY: pinch.anchorY,
     });

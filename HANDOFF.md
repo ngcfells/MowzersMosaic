@@ -228,7 +228,9 @@ Done on 2026-12-27:
 - `GameState.trail` has everything that happened, saved with the board (`trail` in `storage.ts`, 3000 steps at most). Boards saved before this
   have only their undo steps, so their replay leaves out what was undone.
 - **The clock stands still** while Settings, any other window or the tour of the game is open (`clockWaits`), and while the game is hidden. Always: the switch **Pause the timer** is gone (owner, 2026-12-27).
-- **Two fingers zoom the board and nothing else:** `touch-action` on `html`, and Safari's gestures are refused on the whole page.
+- **A pinch anywhere on the game screen zooms the board, never the page** (owner, 2026-12-31; `board-zoom.ts`): two fingers or a trackpad. In windows and the
+  menu it does nothing. A page that is zoomed all the same can be pinched back out. For accessibility (WCAG 1.4.4) this is allowed only because words can grow another way:
+  keep **Text size** up to 200%, and never block the browser's own zoom (Ctrl and + or the wheel).
 - **Developer View:** the bar of the animation tour has a field to type a number or a date in, and two lists: **Number**, all animations, and **Daily**, every daily special by month and then the days that move. From a daily
   special the buttons (one back, one on) and the corner icon go day by day (owner, 2026-12-31).
 - **Hint puts a wrong mark right first** (`firstWrongMark`, the same search as Check, also with Mistake help off), before any next step. It counts
