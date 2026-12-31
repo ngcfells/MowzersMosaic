@@ -1,8 +1,23 @@
 /** Croissant Day: the board is folded over and over and rolled up from a corner; a croissant rises over a Paris cut from paper. */
 import { IN, OUT, SOFT, headSvg, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 
-/** Lying flat, its tips down, 120 x 70. */
-const CROISSANT = '<path d="M6 60 C-4 34 24 4 60 4 C96 4 124 34 114 60 C108 68 98 64 94 56 C86 42 74 38 60 38 C46 38 34 42 26 56 C22 64 12 68 6 60 Z" fill="#dc9a48" stroke="#7a4314" stroke-width="3" stroke-linejoin="round"/><path d="M24 22 C30 30 34 38 34 45 M46 8 C48 20 50 30 50 39 M74 8 C72 20 70 30 70 39 M96 22 C90 30 86 38 86 45 M8 42 C14 46 20 52 24 58 M112 42 C106 46 100 52 96 58" fill="none" stroke="#8c5018" stroke-width="3" stroke-linecap="round"/><path d="M34 16 C40 12 46 10 50 10 M64 10 C70 10 78 12 82 15" fill="none" stroke="#ffd999" stroke-width="4" stroke-linecap="round"/>';
+/** One roll of the dough: turned so far along the crescent, so high and so wide. */
+const roll = (turn: number, t: number, w: number): string => {
+  const along = (turn * Math.PI) / 180;
+  const f = (value: number) => value.toFixed(1);
+  const shape = `M${f(-w * 0.8)} ${f(t * 0.6)} C${f(-w * 1.25)} ${f(-t * 0.3)} ${f(-w * 0.85)} ${f(-t)} 0 ${f(-t)} C${f(w * 0.85)} ${f(-t)} ${f(w * 1.25)} ${f(-t * 0.3)} ${f(w * 0.8)} ${f(t * 0.6)} C${f(w * 0.45)} ${f(t)} ${f(-w * 0.45)} ${f(t)} ${f(-w * 0.8)} ${f(t * 0.6)} Z`;
+  // The flakes run round the roll.
+  const flake = (x: number, top: number, low: number) => `M${f(w * x * 0.8)} ${f(t * low)} C${f(w * x * 1.25)} ${f(t * 0.2)} ${f(w * x * 1.1)} ${f(-t * 0.4)} ${f(w * x * 0.7)} ${f(-t * top)}`;
+  return `<g transform="translate(${f(60 + 41 * Math.sin(along))} ${f(54 - 29 * Math.cos(along))}) rotate(${turn})"><path d="${shape}" fill="#c47a30" stroke="#6b3812" stroke-width="2.4" stroke-linejoin="round"/>` +
+    `<path d="${shape}" transform="translate(0 ${f(-t * 0.05)}) scale(0.8 0.84)" fill="#e2a04c"/><path d="${shape}" transform="translate(0 ${f(-t * 0.16)}) scale(0.5 0.6)" fill="#f2c274"/>` +
+    `<path d="${flake(-0.62, 0.72, 0.6)} ${flake(0.62, 0.72, 0.6)} ${flake(-0.22, 0.8, 0.72)} ${flake(0.26, 0.78, 0.7)}" fill="none" stroke="#a45f20" stroke-width="1.3" stroke-linecap="round"/>` +
+    `<path d="M${f(-w * 0.42)} ${f(-t * 0.72)} Q0 ${f(-t * 0.95)} ${f(w * 0.36)} ${f(-t * 0.74)}" fill="none" stroke="#ffe7b4" stroke-width="2.2" stroke-linecap="round"/></g>`;
+};
+/** Lying flat, its two tips down, 120 x 78: seven rolls that lie over each other, the fat one in the middle on top (owner, 2026-12-31: it looked like a sausage). */
+const TIP = '<path d="M7 57 C5 70 12 77 25 76 C31 75 31 69 27 65 C24 62 24 59 25 56 Z" fill="#d08a3c" stroke="#6b3812" stroke-width="2.4" stroke-linejoin="round"/><path d="M12 62 C13 68 17 72 23 72" fill="none" stroke="#f2c274" stroke-width="2.4" stroke-linecap="round"/>';
+const CROISSANT = `${TIP}<g transform="matrix(-1 0 0 1 120 0)">${TIP}</g>${([[91, 13, 11.5], [62, 18, 14.5], [32, 22, 16.5]] as const).map(([turn, t, w]) => roll(-turn, t, w) + roll(turn, t, w)).join('')}${roll(0, 24.5, 18.5)}`;
+/** Its height for its width. */
+const FLAT = 0.65;
 
 const day: DayScene = {
   reload: [5300, (b) => {
@@ -33,7 +48,7 @@ const day: DayScene = {
       track(tile.el, keys);
     }
     const size = Math.min(width * 0.86, 300);
-    const one = b.prop(svg('0 0 120 70', CROISSANT), b.mid.x, b.mid.y, size, size * 0.58);
+    const one = b.prop(svg('0 0 120 78', CROISSANT), b.mid.x, b.mid.y, size, size * FLAT);
     track(one, [[roll + 60, { s: 0.2, r: 45, o: 0 }], [roll + 200, { o: 1 }], [roll + 1250, { s: 1, r: 0 }], [roll + 1350, { s: 1.12 }], [roll + 1480, { s: 1 }], [roll + 1750, { sy: 0.8 }, OUT], [roll + 1980, { sy: 1.05, y: -height * 0.3 }, IN], [roll + 2450, { sy: 1, y: b.view.height, r: 50 }]]);
     b.say('swish', side + 100, up + 100);
     b.say('rumble', thin);
@@ -48,7 +63,7 @@ const day: DayScene = {
     const size = Math.min(p.width * 0.52, p.room * 0.66);
     const glow = p.prop('', p.width * 0.5, size * 2, size * 2, p.floor - p.room * 0.55 + size);
     glow.style.cssText += ';border-radius:50%;transform-origin:50% 50%;background:radial-gradient(circle, #ffd99980, transparent 62%)';
-    const moon = p.prop(svg('0 0 120 70', CROISSANT), p.width * 0.5, size, size * 0.58, p.floor - p.room * 0.42);
+    const moon = p.prop(svg('0 0 120 78', CROISSANT), p.width * 0.5, size, size * FLAT, p.floor - p.room * 0.42);
     moon.style.transformOrigin = '50% 50%';
     const rise: Key[] = [[900, { y: p.room * 0.55, r: -62 }, OUT], [4300, { y: 0, r: -34 }, SOFT], [5300, { y: -6, r: -30 }, SOFT], [6300, { y: 0, r: -34 }, SOFT], [7300, { y: -6, r: -30 }]];
     track(glow, rise.map(([at, pose, easing]): Key => [at, { y: pose.y!, s: at < 1000 ? 0.5 : 1 }, easing]));
