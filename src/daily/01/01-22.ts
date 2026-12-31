@@ -1,4 +1,4 @@
-/** Answer Your Cat's Questions Day: question marks hook the board away, unanswered; a cat asks for a bowl, a door, a bowl, and a lap. */
+/** Answer Your Cat's Questions Day: question marks hook the board away, unanswered; a cat asks for a bowl, a door, a bowl, and the armchair. */
 import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catSitSvg } from '../../ui/pets';
 
@@ -6,7 +6,7 @@ import { catSitSvg } from '../../ui/pets';
 const HOOK = (color: string): string => svg('0 0 40 70', `<path d="M20 0 V-900" stroke="#6b5a48" stroke-width="1.6"/><g fill="none" stroke-linecap="round"><path d="M8 20 C6 -2 36 -2 34 18 C32 32 20 30 20 46" stroke="#fff8e2" stroke-width="13"/><path d="M8 20 C6 -2 36 -2 34 18 C32 32 20 30 20 46" stroke="${color}" stroke-width="8"/></g><circle cx="20" cy="61" r="7" fill="${color}" stroke="#fff8e2" stroke-width="2.5"/>`);
 const BOWL = '<ellipse cx="50" cy="42" rx="32" ry="7" fill="#5c3417"/><path d="M24 41 C30 24 70 24 76 41 Z" fill="#a8683a" stroke="#5c3417" stroke-width="2"/><path d="M16 42 C18 66 30 70 50 70 C70 70 82 66 84 42 C72 51 28 51 16 42 Z" fill="#3d7fc4" stroke="#1d3f66" stroke-width="2.4"/>';
 const DOOR = '<rect x="28" y="12" width="44" height="66" fill="#a5673a" stroke="#4d2f17" stroke-width="2.6"/><path d="M35 19 h30 v18 h-30 Z M35 43 h30 v28 h-30 Z" fill="none" stroke="#4d2f17" stroke-width="2"/><circle cx="66" cy="45" r="2.6" fill="#ffd86b" stroke="#4d2f17"/>';
-const LAP = '<path d="M20 20 C20 8 80 8 80 20 V54 H20 Z" fill="#b4586a" stroke="#5c2230" stroke-width="2.4"/><path d="M12 38 C12 30 24 30 24 38 V66 H12 Z M76 38 C76 30 88 30 88 38 V66 H76 Z" fill="#c96a7c" stroke="#5c2230" stroke-width="2.4"/><path d="M26 46 C30 40 70 40 74 46 V62 H26 Z" fill="#e8c65c" stroke="#8a6412" stroke-width="2.4"/><path d="M31 62 V80 M69 62 V80" stroke="#46618c" stroke-width="12"/>';
+const CHAIR = '<path d="M20 20 C20 8 80 8 80 20 V54 H20 Z" fill="#b4586a" stroke="#5c2230" stroke-width="2.4"/><path d="M12 38 C12 30 24 30 24 38 V66 H12 Z M76 38 C76 30 88 30 88 38 V66 H76 Z" fill="#c96a7c" stroke="#5c2230" stroke-width="2.4"/><path d="M26 46 C30 40 70 40 74 46 V62 H26 Z" fill="#e8c65c" stroke="#8a6412" stroke-width="2.4"/><path d="M18 66 V74 M82 66 V74" stroke="#5c3417" stroke-width="6"/>';
 
 const day: DayScene = {
   reload: [5200, (b) => {
@@ -52,12 +52,12 @@ const day: DayScene = {
     const comes = 5150;
     const chair = Math.min(p.room * 0.72, p.width * 0.52);
     const chairX = Math.min(p.width * 0.7, x + chair * 0.95);
-    // The armchair with the lap in it. Whoever sits there is out of the picture above.
-    const lap = p.prop(svg('0 0 120 120', '<path d="M20 18 C20 0 100 0 100 18 V84 H20 Z" fill="#b4586a" stroke="#5c2230" stroke-width="3"/><path d="M34 84 C34 60 44 40 60 40 C76 40 86 60 86 84 Z" fill="#7a9a6a" stroke="#40562f" stroke-width="2.6"/><path d="M4 54 C4 42 24 42 24 54 V112 H4 Z M96 54 C96 42 116 42 116 54 V112 H96 Z" fill="#c96a7c" stroke="#5c2230" stroke-width="3"/><path d="M24 84 H96 V108 H24 Z" fill="#a34a5c" stroke="#5c2230" stroke-width="2.6"/><path d="M36 82 C44 74 76 74 84 82 V106 H36 Z" fill="#e8c65c" stroke="#8a6412" stroke-width="2.6"/><path d="M36 90 H84 M36 98 H84 M48 78 V106 M60 76 V106 M72 78 V106" stroke="#c89a34" stroke-width="2"/><path d="M42 106 V118 M78 106 V118" stroke="#46618c" stroke-width="15"/><path d="M34 119 H50 M70 119 H86" stroke="#7a5334" stroke-width="6" stroke-linecap="round"/>'), chairX, chair, chair);
-    track(lap, [[comes, { x: p.width * 0.8 }, OUT], [comes + 700, { x: 0 }]]);
+    // The armchair: a pillow, a blanket on the seat, and nobody in it.
+    const seat = p.prop(svg('0 0 120 120', '<path d="M20 18 C20 0 100 0 100 18 V84 H20 Z" fill="#b4586a" stroke="#5c2230" stroke-width="3"/><path d="M38 46 C46 50 74 50 82 46 C79 56 79 72 82 84 H38 C41 72 41 56 38 46 Z" fill="#7a9a6a" stroke="#40562f" stroke-width="2.6" stroke-linejoin="round"/><path d="M60 57 V73 M52 65 H68" stroke="#a9c49a" stroke-width="2.4" stroke-linecap="round"/><path d="M4 54 C4 42 24 42 24 54 V112 H4 Z M96 54 C96 42 116 42 116 54 V112 H96 Z" fill="#c96a7c" stroke="#5c2230" stroke-width="3"/><path d="M24 84 H96 V108 H24 Z" fill="#a34a5c" stroke="#5c2230" stroke-width="2.6"/><path d="M36 82 C44 74 76 74 84 82 V106 H36 Z" fill="#e8c65c" stroke="#8a6412" stroke-width="2.6"/><path d="M36 90 H84 M36 98 H84 M48 78 V106 M60 76 V106 M72 78 V106" stroke="#c89a34" stroke-width="2"/><path d="M14 113 V119 M106 113 V119" stroke="#5c3417" stroke-width="8"/>'), chairX, chair, chair);
+    track(seat, [[comes, { x: p.width * 0.8 }, OUT], [comes + 700, { x: 0 }]]);
     const cat = p.prop(catSitSvg(5, 'calm'), x, high * (50 / 64), high, foot);
     const happy = p.prop(catSitSvg(5, 'happy'), x, high * (50 / 64), high, foot);
-    const thoughts = [BOWL, DOOR, BOWL, LAP];
+    const thoughts = [BOWL, DOOR, BOWL, CHAIR];
     const at = (index: number) => 700 + index * 1080;
     const asks: Key[] = range(4, (index) => index).flatMap((index): Key[] => [[at(index), { r: 0 }, SOFT], [at(index) + 220, { r: index % 2 ? 7 : -7 }], [at(index) + 700, {}, SOFT], [at(index) + 900, { r: 0 }]]);
     const jump = comes + 950;
@@ -65,7 +65,8 @@ const day: DayScene = {
     const leap: Key[] = [[jump, { sy: 0.88 }, OUT], [jump + 260, { sy: 1.06, x: toX * 0.6, y: toY - high * 0.4 }, IN], [jump + 480, { sy: 0.9, x: toX, y: toY }], [jump + 620, { sy: 1 }]];
     const settle = jump + 900;
     track(cat, [[0, { o: 1 }], ...asks, ...leap, [settle, {}], [settle + 10, { o: 0 }]]);
-    track(happy, [[0, { o: 0 }], [jump, { x: toX, y: toY }], [settle, { o: 1 }, SOFT], [settle + 300, { sy: 0.93 }, SOFT], [settle + 800, { sy: 1 }, SOFT], [settle + 1300, { sy: 0.95 }, SOFT], [settle + 1800, { sy: 1 }]]);
+    // Not there before the other one has landed.
+    track(happy, [[0, { o: 0 }], [settle, { x: toX, y: toY }], [settle + 10, { o: 1 }, SOFT], [settle + 300, { sy: 0.93 }, SOFT], [settle + 800, { sy: 1 }, SOFT], [settle + 1300, { sy: 0.95 }, SOFT], [settle + 1800, { sy: 1 }]]);
     const cloud = Math.min(p.width * 0.5, p.room * 0.52);
     const cloudX = Math.min(p.width - cloud * 0.52, x + high * 0.62);
     const up = foot - high - p.room * 0.02;
