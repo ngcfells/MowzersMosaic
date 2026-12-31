@@ -344,6 +344,8 @@ export function playThanksSea(ctx: CelebrationContext, random: Random = Math.ran
       who.does([{ transform: 'none' }, { transform: 'translateY(-5%) rotate(-4deg)' }, { transform: 'none' }, { transform: 'translateY(-5%) rotate(4deg)' }, { transform: 'none' }], from, 400, 3);
       who.does([{ transform: 'none' }, { transform: 'translateY(-6%) rotate(-3deg)' }, { transform: 'none' }], moves + index * 90, 250, 2);
       who.hop(6700, 3, 9);
+      // Even he is glad that there was room.
+      if (index === 0) who.mood('grumpy-soft', sits, 9400);
       const size = tall * high;
       const dish = sea.art(food, size, 'foot', '', 8);
       const lies = top + tall * 0.09;

@@ -85,7 +85,7 @@ export function playAdhaSea(ctx: CelebrationContext, random: Random = Math.rando
     const ledge = { x: sea.x(wideSea ? 0.16 : 0.17), y: sea.y(0.6), wide: Math.min(sea.width * 0.38, sea.room * 0.6) };
     sea.add('<svg viewBox="0 0 200 70" preserveAspectRatio="none" style="display:block;width:100%;height:100%;overflow:visible" aria-hidden="true"><path d="M-60 10 C20 2 130 0 188 10 C204 16 190 30 150 34 C100 40 40 66 -60 68 Z" fill="#54606e" stroke="#262d36" stroke-width="3"/><path d="M-60 14 C20 6 130 4 180 13" fill="none" stroke="#93a3b3" stroke-width="4"/></svg>', ledge.wide, ledge.wide * 0.34, 'middle', 4).go([100, { x: ledge.x - ledge.wide * 0.05, y: ledge.y + ledge.wide * 0.13, o: 0 }], [600, { o: 1 }], [9600, {}]);
     const alone = sea.art('hermit', sea.unit * 0.42, 'foot', '', 5);
-    alone.face(1).go([200, { x: ledge.x - ledge.wide * 0.2, y: ledge.y + 3, sy: 0.82, o: 0 }], [800, { o: 1 }], [there, {}, OUT], [there + 400, { sy: 1 }], [9600, {}]).hop(there + 500, 3, 14);
+    alone.face(1).go([200, { x: ledge.x - ledge.wide * 0.2, y: ledge.y + 3, sy: 0.82, o: 0 }], [800, { o: 1 }], [there, {}, OUT], [there + 400, { sy: 1 }], [9600, {}]).hop(there + 500, 3, 14).mood('hermit-glad', there + 200, 9600);
     const home = sea.art('shell-whelk', sea.unit * 0.66, 'foot', '', 4);
     home.go([200, { x: sea.x(0.07), y: sea.floor, o: 0 }], [800, { o: 1 }], [9600, {}]);
     const little = sea.fish(6, sea.unit * 0.22, 7);
@@ -207,7 +207,7 @@ export function playGalunganSea(ctx: CelebrationContext, random: Random = Math.r
         return [lerp(from + 300, until, share), { x, y: y - who.height * s * 1.12, s, o: 1 }];
       }), [9800, {}]);
       if (who === shrimp) sea.scrub(who, shell, sea.floor - hermit.height * 0.42, hermit.height * 0.36, 7650, 1100, false);
-      else who.does([{ transform: 'none' }, { transform: 'scale(1.03, 0.94)', offset: 0.4 }, { transform: 'scale(1.03, 0.94)', offset: 0.7 }, { transform: 'none' }], 7900, 1100, 1, 'ease-in-out');
+      else who.does([{ transform: 'none' }, { transform: 'scale(1.03, 0.94)', offset: 0.4 }, { transform: 'scale(1.03, 0.94)', offset: 0.7 }, { transform: 'none' }], 7900, 1100, 1, 'ease-in-out').shutEyes(7950, 9200);
     }
     // Petals of the sea come down on the road.
     for (const index of range(16, (one) => one)) {
@@ -236,7 +236,7 @@ export function playLuckySea(ctx: CelebrationContext, random: Random = Math.rand
     const bed = { x: sea.x(0.5), y: sea.floor };
     crab.face(1).go([200, { ...bed, sy: 0.72, sx: 1.08, o: 0 }], [800, { o: 1 }], [lands + 120, {}, OUT], [lands + 420, { sy: 1.05, sx: 0.98 }, SOFT], [lands + 650, { sy: 1, sx: 1 }], [9800, {}]);
     crab.does([{ transform: 'none' }, { transform: 'scale(1.03, 1.07)' }, { transform: 'none' }], 300, 1300, 4, 'ease-in-out');
-    crab.does([{ transform: 'none' }, { transform: 'scale(1.06, 0.84)' }, { transform: 'none' }], lands - 20, 180).fright(lands, up + 100);
+    crab.does([{ transform: 'none' }, { transform: 'scale(1.06, 0.84)' }, { transform: 'none' }], lands - 20, 180).mood('grumpy-asleep', 0, lands).fright(lands, up + 100);
     // Its sleep goes up in bubbles.
     for (const puff of range(5, (one) => one)) sea.bubbles(bed.x + crab.width * 0.2, bed.y - crab.height * 0.75, 700 + puff * 950, 1, 13 + puff * 2);
     // Thirteen black ones, one behind the other. The last is small, and has to hurry.
@@ -337,6 +337,8 @@ export function playBirthdaySea(ctx: CelebrationContext, random: Random = Math.r
     const round = puffer.box.querySelector('.puffer-round')!;
     animate(round, [{ opacity: 0 }, { opacity: 1, offset: slim }, { opacity: 1, offset: ball }, { opacity: 0 }], swap - 60, out + 250 - swap);
     puffer.does([{ transform: 'none' }, { transform: 'rotate(4deg)' }, { transform: 'none' }, { transform: 'rotate(-4deg)' }, { transform: 'none' }], full, 700, 3, 'ease-in-out');
+    // It is up and away, and did not mean to be.
+    puffer.mood('round-panic', rises, out + 100);
     // All the bubbles near it go in at its mouth.
     for (const index of range(18, (one) => one)) {
       const from = breathes + index * 65;

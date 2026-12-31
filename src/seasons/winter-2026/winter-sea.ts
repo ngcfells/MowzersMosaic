@@ -300,8 +300,9 @@ export function playBoxingSea(ctx: CelebrationContext, random: Random = Math.ran
         [moves + 330, { x: lerp(from.x, to.x, 0.55), y: Math.min(from.y, to.y) - size * 0.9, s: lerp(small, 1, 0.5) }, OUT],
         [moves + 640, { ...to, s: 1 }, IN], [moves + 641, { o: 0 }],
       );
-      crab.face(to.x < from.x ? -1 : 1).breathe();
-      looksOut(moves + 640, 9400, to, size).hop(6300 + index * 110, 2, 12);
+      // Without a shell it is afraid, and in the new one it is glad.
+      crab.face(to.x < from.x ? -1 : 1).breathe().mood('hermit-fright', starts, moves + 640);
+      looksOut(moves + 640, 9400, to, size).hop(6300 + index * 110, 2, 12).mood('hermit-glad', moves + 640, 9400);
       sea.puff(to.x, spot.y, moves + 600, tall * 0.3);
       sea.say('pop', moves + 640);
     }
@@ -394,7 +395,7 @@ export function playLuciaSea(ctx: CelebrationContext, random: Random = Math.rand
       return [starts + late + ((stops - starts) * step) / 24, { x: sea.x(share), y: height(share) }];
     }), [8200, {}]);
     const lucia = sea.folk('pearl', 0.9, 7).wear(LIGHT_CROWN);
-    walks(lucia, 0).walk(starts, stops - starts);
+    walks(lucia, 0).walk(starts, stops - starts).mood('pearl-pleased', 0, 8200);
     const halo = sea.light(sea.unit * 3.4, '255 232 160', 0.62, 5);
     halo.go(...range(25, (step): Key => {
       const share = lerp(from, to, step / 24);

@@ -390,7 +390,7 @@ export function playVeteransSea(ctx: CelebrationContext, random: Random = Math.r
       const x = sea.x(at);
       const passes = when(x);
       who.face(-1).go([200, { x, y: sea.floor, o: 0 }], [700, { o: 1 }], [9600, {}]);
-      who.lookUp(raises, up, 5);
+      who.lookUp(raises, up, 5).shutEyes(passes - 700, passes + 900);
       who.does([{ transform: 'none' }, { transform: 'translateX(-4%) rotate(-23deg)', offset: 0.3 }, { transform: 'translateX(-4%) rotate(-23deg)', offset: 0.7 }, { transform: 'none' }], passes - 750, 1700, 1, 'ease-in-out');
     }
     // It is old: gray at the edges, slow, with weed on its shell. It stops for nobody, but it nods.
@@ -455,6 +455,8 @@ export function playKrathongSea(ctx: CelebrationContext, random: Random = Math.r
       const passes = 300 + ((spots[index]! + wide) / (sea.width + wide * 2) / 1.25) * ms;
       who.go([200, { x: spots[index]!, y: sea.floor, o: 0 }], [900, { o: 1 }], [9800, {}]).face(-1, passes).breathe(2500 + index * 170);
       who.lookUp(Math.max(1000, passes - 900), 8800, 8);
+      // A wish is made with closed eyes.
+      who.shutEyes(passes + 1100, passes + 2700);
     }
     sea.stand(seaGrowth('sea-lily', 0.04, 0.34, 0), seaGrowth('sea-pen', 0.96, 0.36, 1));
     // The rays of the moon jellies' slow kin: small gold ones rise a little way towards the lights.

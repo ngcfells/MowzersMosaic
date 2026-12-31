@@ -8,10 +8,12 @@ opens, in ordinary colors and with an ordinary win. The notice about it in Credi
 **The new paintings are in** (owner, 2026-12-31: "all approved"): the sea animals and the whole cast of May the Fourth, with its ships and places, in the inked and weathered way. The dogs have bright white
 armor and tennis ball launchers. The old pictures are in `art/first-set`. The cleaner shrimp keeps its clean picture. The sea props (hats, jellies, shells, drums ...),
 the seaweed and the corals are painted the same way (owner, 2026-12-31: "all props approved"). **The xenia stays as it is** (owner: "We already worked on it getting to where it is now").
-In hand: 26 new faces for the sea cast and the May the Fourth cast ("paint the whole list of expressions"); the owner sees them before they go live.
+The 28 new faces of the sea cast and the May the Fourth cast ("paint the whole list of expressions") are in: see the next part. The owner approved them ("all faces approved").
 
-**The two crabs get a fright** (owner, 2026-12-31): `frighten` in `reef.ts` lays `fright-grumpy` or `fright-pearl` over their own face for a while; in a sea story it is `who.fright(from, to)`. It is in the crab
-waves for a new puzzle, and in the sea wins of Halloween, Valentine, Songkran, Friday the 13th, Birthday, April Fools and Summer. In Setsubun the grumpy crab ends in a sulk.
+**Other faces for the painted animals** (owner, 2026-12-31): `src/ui/moods.ts` has the table: the picture a face lies on, its file (`mood-NAME.webp` in `sprites/sea` or `sprites/fourth`, only the face with
+soft edges) and its place. `showMood(root, mood, from, to)` lays it over for a while; in a sea story `who.mood(mood, from, to)`, `who.shutEyes(from, to)` for the quiet days, and `who.fright(from, to)`. All three sea folk
+now get a fright, also in the crab waves. A color or a cut of the animal's own picture goes for the face too. Smiles are for a reason only: the crabs stay grumpy by nature. In the tavern and the throne room of May
+the Fourth a tennis ball bounces by, and the troopers forget everything over it (`bounceBall`).
 
 **Check with several wrong tiles** (owner, 2026-12-31): one wrong tile is as before, with Show me. With more, "Oops! There are several problems here.", all of them flash gently (`is-one-of-many`), and there are
 two buttons. **Roll back** (`rollBack` in `app.ts`, `wayBack` in `state.ts`): the paw taps the moves away, last first, to just before the first mistake, whose tiles are then red for 3 s; past 16 moves a few go with each tap.

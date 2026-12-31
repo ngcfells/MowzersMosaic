@@ -21,6 +21,7 @@ import {
   WORDS_Y, boardOf, crossingPlan, fall, openScene, passBox, playHits, riseUp, roomUnder, spotPlan, stand,
   type Hit, type Random, type ScenePlan,
 } from '../../ui/season-kit';
+import { showMood } from '../../ui/moods';
 import { playSeaStory } from '../../ui/sea-story';
 import type { Point, Size } from '../../ui/sweep';
 import { OUT, SOFT } from '../../ui/track';
@@ -268,6 +269,7 @@ export function playSaga(layer: HTMLElement, plan: SagaPlan, stage: SceneStage, 
         const [one, two] = box.querySelectorAll('.fourth-figure');
         if (one) swingArms(one, pass.enterAt, span, 1100, [-12, 10, -5, 13, -12]);
         if (two) swingArms(two, pass.enterAt, span, 1100, [10, -12, 7, -9, 10]);
+        showMood(box, 'cat-narrow', pass.enterAt + span * 0.25, pass.exitAt);
         continue;
       }
       const box = passBox(layer, pass, 'fourth-sweep', sweepHtml(kitten), 0);
@@ -298,7 +300,10 @@ export function playSaga(layer: HTMLElement, plan: SagaPlan, stage: SceneStage, 
       lightning(layer, claws[x < middle ? 0 : 1]!, { x, y }, size * 0.42, index + 1, at);
     }
   }
-  dressFolk(placeFolk(layer, actor, plan.duration), actor.folk);
+  const element = placeFolk(layer, actor, plan.duration);
+  dressFolk(element, actor.folk);
+  // The master needs no eyes for it, and the Emperor enjoys it.
+  showMood(element, power ? 'snail-content' : 'grumpy-smug', 900, plan.duration - 900);
   return taken;
 }
 
@@ -465,6 +470,8 @@ function playPuffer(scene: HTMLElement, at: Point, wide: number, comes: number, 
   fish.innerHTML = `<div class="fourth-layers">${pose('puffer', { x: 134, y: 86 })}${pose('puffer-puffed', { x: 136, y: 126 })}</div>`;
   scene.append(fish);
   const [calm, puffed] = fish.querySelectorAll('.fourth-puff');
+  // It sees it coming.
+  showMood(calm!, 'puffer-panic', puffs - 700, puffs + 300);
   animate(fish, [{ opacity: 0 }, { opacity: 1 }], comes, 500);
   animate(fish.firstElementChild!, [{ transform: 'translateY(4%)' }, { transform: 'translateY(-4%)' }, { transform: 'translateY(4%)' }], 0, 1500, 'ease-in-out', Math.ceil(until / 1500));
   const part = (ms: number) => clamp(ms / until, 0, 1);
@@ -476,6 +483,18 @@ function playPuffer(scene: HTMLElement, at: Point, wide: number, comes: number, 
   ], 0, until);
   return fish;
 }
+
+/** A tennis ball bounces from one point to another, `times` times. Dogs forget everything over it. */
+function bounceBall(scene: HTMLElement, from: Point, to: Point, wide: number, at: number, ms: number, times: number): void {
+  const ball = fixedBox('fourth-guest fourth-ball', 0, -wide / 2, wide, wide);
+  ball.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="18" fill="#b9bd4a" stroke="#1d1a12" stroke-width="2.6"/><path d="M4 26 C8 36 22 40 32 33 C26 34 12 34 4 26 Z" fill="#6f6f26"/><path d="M6 12 C15 16 16 28 9 35 M31 6 C24 13 26 25 36 28" fill="none" stroke="#e9e6cf" stroke-width="2.6" stroke-linecap="round"/><path d="M17 8 L20 11 M13 21 L15 25 M22 19 L24 23 M20 30 L23 32 M28 10 L30 13" stroke="#5c5c20" stroke-width="1.4" stroke-linecap="round"/></svg>';
+  scene.append(ball);
+  animate(ball, [{ transform: `translate(${from.x.toFixed(1)}px, ${from.y.toFixed(1)}px)` }, { transform: `translate(${to.x.toFixed(1)}px, ${to.y.toFixed(1)}px)` }], at, ms);
+  animate(ball, [{ opacity: 0 }, { opacity: 1, offset: 0.03 }, { opacity: 1, offset: 0.97 }, { opacity: 0 }], at, ms);
+  const turn = to.x < from.x ? -200 : 200;
+  animate(ball.firstElementChild!, [{ transform: 'none', easing: 'ease-out' }, { transform: `translateY(-260%) rotate(${turn}deg)`, easing: 'ease-in' }, { transform: `rotate(${turn * 2}deg)` }], at, ms / times, 'linear', times);
+}
+const BALL_AT = 5200;
 
 /** The band's first beat. */
 const TAVERN_FROM = 1200;
@@ -519,7 +538,10 @@ export function playTavern(ctx: CelebrationContext, random: Random = Math.random
     const keeper = guest(behind, 'octo-barkeep', seats.keeper, 540, 236);
     riseUp(keeper, 900, 900);
     animate(keeper.firstElementChild!, [{ transform: 'rotate(-3deg)' }, { transform: 'translateY(-3%) rotate(3deg)' }, { transform: 'rotate(-3deg)' }], 0, 1680, 'ease-in-out', 6);
+    // Not a word of it does it believe.
+    const doubts = (from: number, to: number) => showMood(keeper, 'bar-brow', from, to);
     if (cast === 'guests') {
+      doubts(PUFFS_AT + 300, PUFFS_AT + 2500);
       // The sea horse and the puffer fish are guests at the bar. A trumpet too near makes the puffer fish cross.
       const sipper = guest(scene, 'seahorse', seats.seahorse, 478, 74);
       animate(sipper, [{ opacity: 0, transform: 'translateY(-30%)' }, { opacity: 1, transform: 'none' }], 700, 700, 'ease-out');
@@ -531,12 +553,16 @@ export function playTavern(ctx: CelebrationContext, random: Random = Math.random
       riseUp(spy, 1300, 1100);
       animate(spy.firstElementChild!, [{ transform: 'rotate(-2deg)' }, { transform: 'translateY(-4%) rotate(2deg)' }, { transform: 'rotate(-2deg)' }], 0, 2100, 'ease-in-out', 5);
       changeSkins(spy, 2600, 4800);
+      doubts(4000, 8000);
     } else {
-      // Two troopers off duty, who nod to the music.
+      // Two troopers off duty, who nod to the music, until a ball comes by.
+      const [ball, by] = [on(0, 471).y, view.width / 2];
+      bounceBall(scene, { x: by + seen * scale, y: ball }, { x: by - seen * scale, y: ball }, 24 * scale, BALL_AT, 2200, 4);
       const first = Math.max(440, 640 - seen + 48);
       for (const [index, name] of (['dog-beagle', 'dog-corgi'] as const).entries()) {
         const dog = guest(behind, name, first + index * 100, 541, 100, armed(name));
         riseUp(dog, 700 + index * 350, 800);
+        showMood(dog, index ? 'corgi-happy' : 'beagle-happy', BALL_AT + 300, TAVERN_MS - 300);
         animate(dog.firstElementChild!, [{ transform: 'rotate(-2deg)' }, { transform: 'translateY(-3%) rotate(3deg)' }, { transform: 'rotate(-2deg)' }], TAVERN_FROM + index * 200, TAVERN_BEAT * 2, 'ease-in-out', 9);
         swingArms(dog, TAVERN_FROM, TAVERN_MS - 1800, TAVERN_BEAT * 2, [-5, 7, -5]);
       }
@@ -555,6 +581,7 @@ export function playTavern(ctx: CelebrationContext, random: Random = Math.random
     return [
       ...[2500, 4400, 6100].map((at): SoundCue => ({ at, sound: 'cheep' })),
       ...(cast === 'guests' ? [{ at: PUFFS_AT + 40, sound: 'pop' } as SoundCue] : []),
+      ...(cast === 'troopers' ? [0, 1, 2, 3].map((hop): SoundCue => ({ at: BALL_AT + hop * 550, sound: 'tok' })) : []),
       tune('space-port-band', TAVERN_FROM),
     ].sort((a, b) => a.at - b.at);
   });
@@ -624,6 +651,7 @@ function playSpy(scene: HTMLElement, view: Size, floor: number): void {
   const spy = fixedBox('fourth-guest', crest.x, crest.y - (wide * ch) / cw / 2 + wide * 0.29, wide, (wide * ch) / cw);
   spy.innerHTML = painted('cuttle-1');
   dune.append(spy);
+  showMood(spy, 'cuttle-1-shock', SPY_SEEN - 60, SPY_SEEN + 500);
   const lasts = SPY_SEEN + 420 - 1500;
   animate(spy, [
     { transform: 'translate(-34%, 104%)' }, { transform: 'translate(-30%, 52%)', offset: 0.24 }, { transform: 'translate(-30%, 52%)', offset: 0.42 }, { transform: 'none', offset: 0.66 },
@@ -681,6 +709,7 @@ export interface ThronePlan {
 
 /** How tall they are beside the Emperor, in shares of his width. */
 const GUARDS = { 'dog-captain': 1.2, 'dog-beagle': 1.06, 'dog-corgi': 1, 'dog-bulldog': 1, mantis: 0.68 } as const;
+const HAPPY = { 'dog-captain': 'captain-happy', 'dog-beagle': 'beagle-happy', 'dog-corgi': 'corgi-happy', 'dog-bulldog': 'bulldog-happy' } as const;
 const THRONE_GUARDS: Record<CastOf<'throne-room'>, readonly (keyof typeof GUARDS)[]> = {
   'captain-and-bulldog': ['dog-captain', 'dog-bulldog'],
   'beagle-and-corgi': ['dog-beagle', 'dog-corgi'],
@@ -713,7 +742,7 @@ export function playThrone(ctx: CelebrationContext, random: Random = Math.random
     chair.innerHTML = painted('throne');
     scene.append(chair);
     animate(chair, [{ opacity: 0 }, { opacity: 1 }], 0, 500);
-    standFolk(scene, 'grumpy', x, y, width, 1, 200, THRONE_MS);
+    const lord = standFolk(scene, 'grumpy', x, y, width, 1, 200, THRONE_MS);
     const foot = footOf(view, floor);
     const dark = figure(scene, 'cat-helmet', guard.x, foot, guard.height, { arms: true, beam: true });
     riseUp(dark, 500, 700);
@@ -726,6 +755,10 @@ export function playThrone(ctx: CelebrationContext, random: Random = Math.random
     riseUp(small, 900, 600);
     // He crackles as grandly as he can, and the kitten only wants to catch the sparks.
     const strikes = [2300, 3300, 4300];
+    showMood(lord, 'grumpy-smug', 1500, strikes[2]! + 700);
+    showMood(small, 'kitten-bat-unmoved', 1500, strikes[0]! + 100);
+    showMood(small, 'kitten-bat-unmoved', strikes[2]! + 1100, THRONE_MS);
+    showMood(dark, 'cat-narrow', strikes[0]!, 6200);
     // Two troopers march in and stand guard, or a hunter for hire with the captain. Each spark makes them jump.
     for (const [index, { name, x: post, height }] of dogs.entries()) {
       const side = index ? 1 : -1;
@@ -744,6 +777,8 @@ export function playThrone(ctx: CelebrationContext, random: Random = Math.random
       const until = strikes[2]! + 900;
       animate(jumps, [{ transform: 'none', offset: 0 }, ...strikes.flatMap((at) => [{ transform: 'none', offset: (at + 60) / until }, { transform: `translateY(-7%) rotate(${side * 3}deg)`, offset: (at + 200) / until }, { transform: 'none', offset: (at + 400) / until }]), { transform: 'none', offset: 1 }], 0, until, 'linear');
       swingArms(dog, 1800, THRONE_MS - 1800, 1400, index ? [0, -5, 0] : [-4, 5, -4]);
+      const happy = HAPPY[name as keyof typeof HAPPY];
+      if (happy) showMood(dog, happy, BALL_AT + 500, THRONE_MS);
     }
     for (const [index, at] of strikes.entries()) {
       lightning(scene, { x: x - width * 0.36, y: y - tall * 0.42 }, { x: kitten.x + kitten.height * (0.3 + index * 0.06), y: foot - kitten.height * (0.75 + (index % 2) * 0.22) }, width * 0.07, index + 3, at);
@@ -751,6 +786,8 @@ export function playThrone(ctx: CelebrationContext, random: Random = Math.random
       animate(small.firstElementChild!, [{ transform: 'none' }, { transform: 'translateY(-14%) rotate(5deg)' }, { transform: 'none' }], at + 180, 520, 'ease-in-out');
     }
     for (const arm of small.querySelectorAll('.fourth-arm')) animate(arm, [{ transform: 'rotate(12deg)' }, { transform: 'rotate(-34deg)' }, { transform: 'rotate(12deg)' }], strikes[0]! + 100, 500, 'ease-in-out', 6);
+    // A ball comes by, and who guards him has eyes for nothing else.
+    if (dogs.length > 0) bounceBall(scene, { x: 0, y: foot }, { x: view.width, y: foot }, width * 0.13, BALL_AT, 2600, 5);
     // In the end he sulks under a small cloud.
     const wide = width * 0.6;
     const cloud = fixedBox('season-prop fourth-cloud', x, y - tall * 1.02, wide, (wide * FOURTH_ART['storm-cloud'].h) / FOURTH_ART['storm-cloud'].w);
@@ -763,6 +800,7 @@ export function playThrone(ctx: CelebrationContext, random: Random = Math.random
       { at: 700, sound: 'zap' } as SoundCue,
       ...strikes.flatMap((at): SoundCue[] => [{ at, sound: 'crackle' }, { at: at + 260, sound: 'hop' }]),
       { at: 5450, sound: 'pop' } as SoundCue,
+      ...(dogs.length > 0 ? [1, 2, 3, 4].map((hop): SoundCue => ({ at: BALL_AT + hop * 520, sound: 'tok' })) : []),
     ].sort((a, b) => a.at - b.at);
   });
 }
@@ -824,18 +862,21 @@ export function playHall(ctx: CelebrationContext, random: Random = Math.random):
   openScene(ctx, 'is-fourth-hall', HALL_MS, (scene, view, floor) => {
     const { princess, heroes, snail } = planHall(view, floor);
     backdrop(scene, view, floor, 'bg-hall');
-    standFolk(scene, 'pearl', princess.x, princess.y, princess.width, -1, 200, HALL_MS);
+    showMood(standFolk(scene, 'pearl', princess.x, princess.y, princess.width, -1, 200, HALL_MS), 'pearl-pleased', 1800, HALL_MS);
     const foot = footOf(view, floor);
     const hand = { x: princess.x, y: princess.y - princess.width * 0.5 };
     const chests: { spot: Point; tall: number }[] = [];
     for (const [index, { x, height }] of heroes.entries()) {
       const cat = figure(scene, KITTENS[index]!, x, foot, height, { arms: true });
       riseUp(cat, 500 + index * 200, 650);
+      // All this pomp leaves them cold, until there is a medal in it.
+      showMood(cat, index ? 'kitten-robe-2-unmoved' : 'kitten-robe-unmoved', 0, 3300 + index * 900);
       chests.push({ spot: { x: x + height * 0.06, y: foot - height * 0.36 }, tall: height * 0.25 });
     }
     const master = standFolk(scene, 'snail', snail.x, foot, snail.width, -1, 900, HALL_MS);
     chests.push(snailChest(snail.x, foot, snail.width, -1));
     const given = chests.map((_, index) => 2300 + index * 900);
+    showMood(master, 'snail-content', given[2]! + 1200, given[2]! + 3200);
     for (const [index, { spot, tall }] of chests.entries()) giveMedal(scene, hand, spot, tall, given[index]!, index === heroes.length ? master : null);
     fall(scene, floor, random, { count: clamp(Math.round(view.width / 14), 24, 80), size: [6, 11], from: 5000, to: 6800, ms: 2200 }, (index) => ({ className: 'fourth-fluff', color: ['#ffd23f', '#4f86d8', '#ffffff'][index % 3]! }));
     showWords(scene, WORDS_Y, GREETING, '', 1500, HALL_MS - 300, 'is-fourth-words');
@@ -883,6 +924,7 @@ function playNightSpy(scene: HTMLElement, view: Size, floor: number): void {
     { transform: 'none', offset: part(leaves) }, { transform: `translate(${off.toFixed(0)}px, ${(-tall * 0.2).toFixed(0)}px) rotate(5deg)`, offset: 1 },
   ], from, until - from, 'linear');
   changeSkins(spy, 2300, 1200);
+  showMood(spy, 'cuttle-2-shock', leaves - 500, until);
   const inky = wide * 0.6;
   const puff = fixedBox('fourth-puffer', x + wide * 0.2, y, inky, (inky * FOURTH_ART['ink-puff'].h) / FOURTH_ART['ink-puff'].w);
   puff.innerHTML = painted('ink-puff');
@@ -911,8 +953,9 @@ export function playFourthSea(ctx: CelebrationContext, random: Random = Math.ran
     emperor.face(1, given + 1000).walk(200, 1100).walk(given + 1500, 800);
     snail.go([500, { x: -sea.unit, y: floor }], [2300, { x: sea.x(spots.snail) }, OUT], [8000, {}]).face(1).walk(500, 1700).breathe();
     pearl.go([1100, { x: sea.width + sea.unit, y: floor }], [passes, { x: sea.x(spots.pearl) }, OUT], [passes + 250, {}], [given, { x: sea.x(0.52), y: floor + 2 }, SOFT], [8000, {}]);
-    pearl.face(-1).walk(1100, 2100).hop(given + 1300, 3, 10);
-    snail.hop(given + 1300, 4, 12);
+    pearl.face(-1).walk(1100, 2100).hop(given + 1300, 3, 10).mood('pearl-pleased', given, 8000);
+    snail.hop(given + 1300, 4, 12).mood('snail-content', given + 1250, given + 3000);
+    emperor.mood('grumpy-smug', 1500, given + 500);
     const { spot, tall } = snailChest(sea.x(spots.snail), floor, snail.width, 1);
     giveMedal(scene, { x: sea.x(0.52) - pearl.width * 0.3, y: floor - pearl.height * 0.5 }, spot, tall, given + 100, snail.box);
     if (guest === 'puffer') playPasser(scene, view, floor);

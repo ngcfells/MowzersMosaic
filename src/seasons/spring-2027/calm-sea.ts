@@ -288,7 +288,8 @@ export function playHanamiSea(ctx: CelebrationContext, random: Random = Math.ran
       }),
       [8600, {}],
     );
-    grumpy!.who.does([{ transform: 'none' }, { transform: 'scale(1.03, 0.95)' }, { transform: 'none' }], lands, 360);
+    grumpy!.who.does([{ transform: 'none' }, { transform: 'scale(1.03, 0.95)' }, { transform: 'none' }], lands, 360).mood('grumpy-soft', lands + 500, 8600);
+    rest[1]!.who.shutEyes(3000, 8600);
     sea.say('pluck', 1800, 2900, lands, 5900);
   }, random);
 }
@@ -319,6 +320,7 @@ export function playVesakSea(ctx: CelebrationContext, random: Random = Math.rand
     for (const [index, { who, x, way }] of [{ who: sea.folk('snail', 0.76), x: 0.5, way: 1 as const }, { who: sea.folk('grumpy', 0.8), x: 0.2, way: 1 as const }, { who: sea.folk('pearl', 0.76), x: 0.8, way: -1 as const }].entries()) {
       const from = 600 + index * 600;
       who.go([from, { x: way === 1 ? -sea.unit : sea.width + sea.unit, y: sea.floor }], [from + 2600, { x: sea.x(x) }, OUT], [8600, {}]).face(way).walk(from, 2200).breathe(3400);
+      who.shutEyes(4600 + index * 300, 8600);
     }
     sea.say('hum', 3600);
   }, random);
@@ -340,6 +342,7 @@ export function playMothersSea(ctx: CelebrationContext, random: Random = Math.ra
     sea.stand(seaGrowth('anemone-plume', 0.06, 0.4, 0), seaGrowth('sea-lily', 0.94, 0.46, 1));
     const mother = sea.art('octopus', tall, 'foot', '', 5);
     const head = foot - tall * 0.93;
+    mother.mood('octo-wide', worries, found - 60).mood('octo-tender', found + 60, 8600);
     // Whoever looks at her sees at once where the sixth one is.
     const lost = sea.art('octopus', small, 'foot', LITTLE_TINTS[gap]!, 6);
     mother.go([0, { x: sea.x(0.5), y: foot, o: 0 }], [400, { o: 1 }], [8600, {}]);
@@ -416,7 +419,7 @@ export function playMemorialSea(ctx: CelebrationContext, random: Random = Math.r
       const edge = way === 1 ? -sea.unit * 1.2 : sea.width + sea.unit * 1.2;
       who.go([from, { x: edge, y }], [from + 1900, { x: sea.x(x) }, OUT], [from + 2300, {}], [from + 3100, { r: bow }, SOFT], [9000, {}]);
       who.face(way);
-      if (who.folk) who.walk(from, 1700).breathe(3600);
+      if (who.folk) who.walk(from, 1700).breathe(3600).shutEyes(from + 2500, 9000);
       else who.does([{ transform: 'translateY(-2%)' }, { transform: 'translateY(2%)' }, { transform: 'translateY(-2%)' }], 0, 3400, 3, 'ease-in-out');
     }
     sea.say('candle', 1500, 5300);

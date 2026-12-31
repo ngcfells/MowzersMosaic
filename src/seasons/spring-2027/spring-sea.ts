@@ -43,7 +43,7 @@ export function playValentineSea(ctx: CelebrationContext, random: Random = Math.
         [8000, {}],
       );
       // They turn away before they are near, and look at each other only after the bump.
-      who.face(front, shy, look).walk(200, 1700).walk(shy + 740, 1000).hop(bump, 1, 26, 380).fright(bump, look + 480).breathe();
+      who.face(front, shy, look).walk(200, 1700).walk(shy + 740, 1000).hop(bump, 1, 26, 380).fright(bump, look + 480).mood(who.folk === 'grumpy' ? 'grumpy-soft' : 'pearl-pleased', look + 420, 8200).breathe();
     }
     sea.bubbles(sea.x(0.5), sea.floor - sea.unit * 0.8, bump, 8, 11);
     // Small jellies with a heart for a bell come up from between them.
@@ -152,7 +152,7 @@ export function playPatrickSea(ctx: CelebrationContext, random: Random = Math.ra
     const snail = sea.folk('snail', 0.9, 5).face(1);
     snail.wear(`<div style="position:absolute;left:17%;top:22%;width:23%;aspect-ratio:1">${seaGlow('255 226 140', 'inset:-50%', 0.7)}${seaArt('coin-gold', 'position:relative')}</div>`);
     snail.go([300, { x: sea.x(0.82), y: sea.floor, o: 0 }], [800, { o: 1 }], [5200, {}], [8200, { x: sea.width + snail.width * 0.4 }, IN]).walk(5200, 3000);
-    snail.does([{ transform: 'none' }, { transform: 'translateY(-8%) rotate(-3deg)' }, { transform: 'none' }], 4950, 300);
+    snail.does([{ transform: 'none' }, { transform: 'translateY(-8%) rotate(-3deg)' }, { transform: 'none' }], 4950, 300).mood('snail-sly', 4600, 8400);
     // It reaches for it, and again, and then it only looks after it.
     for (const time of [5050, 5450]) crab.does([{ transform: 'none' }, { transform: 'translateY(-10%) rotate(12deg)' }, { transform: 'none' }], time, 340);
     crab.walk(5900, 1500);

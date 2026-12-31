@@ -1,9 +1,10 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
+import { MOODS } from '../src/ui/moods';
 import { SEA_ART, artWide } from '../src/ui/sea-art';
 
-/** The frightened faces of the two crabs (reef.ts), laid over their own. */
-const FACES = ['fright-grumpy', 'fright-pearl'];
+/** The other faces of the animals, laid over their own. */
+const FACES = Object.values(MOODS).flatMap(({ src }) => src.match(/^sprites\/sea\/(.+)\.webp$/)?.[1] ?? []);
 const folder = new URL('../public/sprites/sea/', import.meta.url);
 const worker = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
 
@@ -23,6 +24,14 @@ describe('the painted sea life', () => {
     for (const name of SEA_ART) {
       const [wide, tall] = sizeOf(name);
       expect(artWide(name), name).toBeCloseTo(wide / tall, 6);
+    }
+  });
+
+  test('every other face lies on a picture there is, and inside it', () => {
+    for (const [name, { on, box: [left, top, width, height] }] of Object.entries(MOODS)) {
+      expect(existsSync(new URL(`../../${on}`, folder)), name).toBe(true);
+      expect(Math.min(left, top), name).toBeGreaterThanOrEqual(0);
+      expect(Math.max(left + width, top + height), name).toBeLessThanOrEqual(1.0002);
     }
   });
 

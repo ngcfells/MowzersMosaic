@@ -32,6 +32,8 @@ export function playAprilSea(ctx: CelebrationContext, random: Random = Math.rand
       arms.go(...rises([[0, { x: sea.x(x), y: sea.floor + 3, o: 0, sy: 0.85 }], [at, {}], [at + 220, { o: 1, sy: 1.12 }, OUT], [at + 460, { sy: 1 }]]));
       // It waves its arms, very pleased with itself.
       arms.does([{ transform: 'none' }, { transform: 'scale(1.05, 0.94) rotate(-3deg)' }, { transform: 'none' }, { transform: 'scale(0.97, 1.05) rotate(3deg)' }, { transform: 'none' }], at + 460, 900, 7, 'ease-in-out');
+      // They did not know about the floor either.
+      arms.mood('octo-wide', third + 200, 8400);
       rock.does([{ transform: 'none' }, { transform: 'rotate(1.5deg)' }, { transform: 'none' }, { transform: 'rotate(-1.5deg)' }, { transform: 'none' }], at - 620, 300, 2);
       sea.puff(sea.x(x), sea.floor, at, wide * 0.6, '#d8c899', 12);
       sea.say(index ? 'pop' : 'squeak', at);

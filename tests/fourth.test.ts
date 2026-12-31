@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../src/game/random';
+import { MOODS } from '../src/ui/moods';
 import { FOURTH_ART, armed, type FourthArt } from '../src/seasons/spring-2027/fourth-art';
 import { CASTS, castOf, pickCast, type CastScene } from '../src/seasons/spring-2027/fourth-casts';
 import { onBackdrop, planDunes, planHall, planMantis, planMoon, planSaga, planTavern, planThrone, sweptHits } from '../src/seasons/spring-2027/fourth';
@@ -12,9 +13,10 @@ describe('the painted cast of May the Fourth', () => {
   const names = Object.keys(FOURTH_ART) as FourthArt[];
 
   it('is in the folder, in the table with its size, and saved for offline play', () => {
-    expect(readdirSync(folder).sort()).toEqual(names.map((name) => `${name}.webp`).sort());
+    const faces = Object.values(MOODS).flatMap(({ src }) => src.match(/^sprites\/fourth\/(.+)\.webp$/)?.[1] ?? []);
+    expect(readdirSync(folder).sort()).toEqual([...names, ...faces].map((name) => `${name}.webp`).sort());
     const worker = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
-    for (const name of names) expect(worker, name).toContain(`'sprites/fourth/${name}.webp'`);
+    for (const name of [...names, ...faces]) expect(worker, name).toContain(`'sprites/fourth/${name}.webp'`);
   });
 
   it('has arms with a beam only where the pointer is lit', () => {

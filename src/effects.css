@@ -2915,10 +2915,10 @@
   transform: scaleX(-1);
 }
 
-/* The frightened face of a crab lies over its own, and is unseen until its moment. */
-.reef-face img.reef-fright {
+/* Another face of an animal lies over its own (moods.ts), and is unseen until its moment. */
+.mood-face {
   position: absolute;
-  max-width: none;
+  inset: 0;
   opacity: 0;
 }
 

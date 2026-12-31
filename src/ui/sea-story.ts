@@ -8,6 +8,7 @@
 import type { SceneSound, SoundCue, VoiceCue } from '../audio/engine';
 import { clamp, lerp } from '../math';
 import type { CelebrationContext } from './celebrations';
+import { showMood, type Mood } from './moods';
 import { SEA_FOLK, frighten, seaFolkElement, seaOverView, type SeaFolk } from './reef';
 import { animate, fixedBox, showWords } from './scenes';
 import { artWide, seaArt, seaGlow, standStill, type SeaArt } from './sea-art';
@@ -16,6 +17,8 @@ import type { Size } from './sweep';
 import { track, type Key, type Pose } from './track';
 
 export type Anchor = 'foot' | 'middle';
+
+const CLOSED: Record<SeaFolk, Mood> = { grumpy: 'grumpy-closed', pearl: 'pearl-closed', snail: 'snail-content' };
 
 /** One actor or thing of a story. */
 export class Actor {
@@ -80,10 +83,21 @@ export class Actor {
     return this.does([{ transform: 'none', easing: 'ease-out' }, { transform: `translateY(${-high}%)`, easing: 'ease-in' }, { transform: 'none' }], at, beat, times);
   }
 
-  /** A fright: eyes wide and mouth open. Only the crabs have such a face. */
+  /** A fright: eyes wide and mouth open. */
   fright(from: number, to: number): this {
     if (this.folk) frighten(this.box, this.folk, from, to);
     return this;
+  }
+
+  /** Another face for a while. */
+  mood(mood: Mood, from: number, to: number): this {
+    showMood(this.box, mood, from, to);
+    return this;
+  }
+
+  /** Eyes closed, on the quiet days: the sea folk and the hermit crab can. */
+  shutEyes(from: number, to: number): this {
+    return this.mood(this.folk ? CLOSED[this.folk] : 'hermit-closed', from, to);
   }
 
   /** Leans back to look up, and stays so until `to`. */
