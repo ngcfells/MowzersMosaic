@@ -62,7 +62,7 @@ export const TIPS: readonly Tip[] = [
     text: 'All the music for Mowzer’s Mosaic was created especially for this game. You can move to the next track if you press and hold the music button.',
   },
   { id: 'packs', scene: 'picture', text: 'Every board in the [Puzzle packs] hides a picture. Solve it to see what it is!', where: `Find [Puzzle packs] ${MENU}.` },
-  { id: 'slide', scene: 'slide', text: 'Touch and slide to fill a whole row of tiles in one go.', mouse: 'Hold the left button and drag to fill a whole row of tiles in one go.' },
+  { id: 'slide', scene: 'slide', text: 'Touch and slide to fill a whole area of tiles in one go.', mouse: 'Hold the left button and drag to fill a whole area of tiles in one go.' },
   { id: 'nine', scene: 'nine', text: 'A 9 is a gift: all 9 tiles in its area are filled.' },
   { id: 'daily', scene: 'daily', text: 'Every day has its own [Daily mosaic], with animations made just for that day.', where: 'Press {calendar} at the top of the page.' },
   { id: 'clear', scene: 'clear', text: 'Touch and hold a tile to mark it clear.', mouse: 'Click a tile with the right button to mark it clear.' },

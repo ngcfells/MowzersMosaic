@@ -400,12 +400,20 @@ export const TIP_SCENES = {
     return 5000;
   },
   slide: (stage) => {
+    // Four tiles below and two above in one swoop (owner, 2026-12-30): along the lower row, round, and back over the upper one.
     const tiles = stage.board(['......', '......'], 150, 38, 92);
-    const y = 76;
-    const x = (column: number) => 150 - 95 + column * 38;
-    arm(stage, [[200, { x: x(0), y: 150 }, OUT], [700, { x: x(0), y }], [1000, {}, SOFT], [2100, { x: x(5), y }], [2400, {}, IN], [2800, { y: 150 }]], 6);
-    for (let column = 0; column < 6; column += 1) fill(tiles[6 + column]!, column ? 1000 + Math.acos(1 - (2 * (column - 0.4)) / 5) * (1100 / Math.PI) : 720);
-    return 3900;
+    const spot = (tile: number) => ({ x: 55 + (tile % 6) * 38, y: tile < 6 ? 38 : 76 });
+    const way = [7, 8, 9, 10, 4, 3];
+    const [begin, each] = [1000, 230];
+    const end = begin + (way.length - 1) * each;
+    arm(stage, [
+      [200, { x: spot(way[0]!).x, y: 150 }, OUT], [700, spot(way[0]!)],
+      ...way.map((tile, index): Key => [begin + index * each, spot(tile)]),
+      [end + 300, {}, IN], [end + 750, { y: 150 }],
+    ], 6);
+    // Each is filled as the paw comes onto it.
+    for (const [index, tile] of way.entries()) fill(tiles[tile]!, index ? begin + (index - 0.4) * each : 720);
+    return end + 1700;
   },
   clear: (stage) => {
     const tiles = stage.board(['.....', '.....'], 150, 40, 92);
