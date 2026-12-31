@@ -828,7 +828,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 - **Faster:** squares are looked up by index (`cellElements`), the sound engine makes its echo just after the first tap.
 - **Measured** (375 x 812, processor slowed 4 times): about 13 ms a move on Large, 15 ms at 30 x 30; under 2% busy at rest.
 - **Left:** `app.ts` is 6,000 lines. Splitting it is a job of its own, with no gain for players.
-- **The order of Game Information** (owner, 2026-12-29): in the head the Tutorial button, How to Play (Text version) with The goal, Marking tiles and Computer/desktop, and the Tour button; then Hint, Check and Bookmark, then the rest that the tutorial does not cover, and More information last. When something in the game is moved, renamed or gets a new default, its text here changes in the same commit.
+- **The order of Game Information** (owner, 2026-12-29): in the head the Tutorial button, How to Play (Text version) with The goal, Marking tiles and Computer/desktop, and the Tour button. Below them, since 2026-12-31, the order that a new player on a phone would want (the owner asked for it; TAF reviews it): Choosing a puzzle, Zoom, "never be forced to guess", Hint, Check, Bookmark, Music and sound, Colors and seasons, Make it comfortable, High scores, Winning, Sharing, and More information last. When something in the game is moved, renamed or gets a new default, its text here changes in the same commit.
 - Game Information is checked against the real names by `tests/help-text.test.ts`. Credits has "Made with AI" (owner's words).
 - "Happy Holidays!" in About and Credits shows only from Thanksgiving through New Year's Day (`isHolidaySeason` in
   `src/game/dates.ts`, read at each opening); the note and the signature always stay (owner, 2026-12-24).
@@ -874,7 +874,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   take part only while `standardToo`, so with two themes on and that box cleared, the themes alternate. `rotatedTo` is
   where it has got to; the player's own choice (`theme`) is never overwritten and comes back when it is turned off.
   High Contrast in Accessibility turns it off.
-- Game Information opens with a note that no board needs a guess (the owner's pick of words).
+- Game Information has, right above Hint, a note that no board needs a guess (the owner's pick of words).
 
 ## Latest on 2026-12-22: loose tiles too small after a win (owner's screenshot)
 

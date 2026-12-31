@@ -42,10 +42,14 @@ describe('Game Information', () => {
     for (const name of Object.values(TAF_LEVEL_NAMES)) expect(text).toContain(name);
   });
 
-  it('has Hint, Check and Bookmark on top, and what the tutorial covers on a page of its own (owner, 2026-12-30)', async () => {
+  it('has the order for a new player on a phone (owner, 2026-12-31), and what the tutorial covers on a page of its own', async () => {
     const { html, help } = await page();
     const heads = [...help.matchAll(/<h3>([^<]*)<\/h3>/g)].map(([, name]) => name);
-    expect(heads.slice(0, 3)).toEqual(['Hint', 'Check', 'Bookmark']);
+    expect(heads).toEqual([
+      'Choosing a puzzle', 'Zoom', 'Hint', 'Check', 'Bookmark', 'Music and sound', 'Colors and seasons', 'Make it comfortable', 'High scores', 'Winning', 'Sharing', 'More information',
+    ]);
+    expect(help.indexOf('never be forced to guess')).toBeGreaterThan(help.indexOf('<h3>Zoom<'));
+    expect(help.indexOf('never be forced to guess')).toBeLessThan(help.indexOf('<h3>Hint<'));
     const start = html.indexOf('id="rules-dialog"');
     const rules = html.slice(start, html.indexOf('</dialog>', start));
     expect([...rules.matchAll(/<h3>([^<]*)<\/h3>/g)].map(([, name]) => name)).toEqual(['The goal', 'Marking tiles', 'Computer/desktop']);
