@@ -1,9 +1,10 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { DAYS, MOON } from '../src/daily/days';
-import { dayWords, easterOf, sheetWords, specialOf, winWords, type Special } from '../src/daily';
+import { DAY_KEYS, dayWords, easterOf, nextDateOf, sheetWords, specialOf, winWords, type Special } from '../src/daily';
 import { loadDaily, piecesFrom, sceneOf } from '../src/daily/load';
 import type { DayScene } from '../src/daily/season-kit-daily';
+import { dayBeside } from '../src/ui/animation-tour';
 // @ts-expect-error A script, without types.
 import { YEARS, daysModule } from '../scripts/daily-days.mjs';
 
@@ -143,4 +144,15 @@ describe('the scenes of the daily specials', () => {
       }
     }
   });
+});
+
+it('lists every date and every day that moves, and finds the next date of each', () => {
+  expect(DAY_KEYS.filter((key) => /^\d/.test(key))).toHaveLength(366);
+  expect(DAY_KEYS).toHaveLength(Object.keys(DAYS).length);
+  expect(dayBeside('02-28', 1)).toBe('02-29');
+  expect(dayBeside('01-01', -1)).toBe(DAY_KEYS.at(-1));
+  for (const key of DAY_KEYS.filter((each) => !/^\d/.test(each))) {
+    const when = nextDateOf(key, new Date(2026, 11, 31));
+    expect(when && specialOf(when).key, key).toBe(key);
+  }
 });

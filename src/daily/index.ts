@@ -92,6 +92,28 @@ export function specialOf(date: Date): Special {
   return holiday ? { ...cat, also: holiday.name } : cat;
 }
 
+/** Every daily special: the dates of the year in order, and after them the days that move. */
+export const DAY_KEYS: readonly string[] = [
+  ...Object.keys(DAYS).filter((key) => /^\d/.test(key)).sort(),
+  ...Object.keys(DAYS).filter((key) => !/^\d/.test(key)),
+];
+
+/** The next date, from `from` on, that gets this special, or null when none is known. */
+export function nextDateOf(key: string, from: Date): Date | null {
+  const today = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+  const years = Array.from({ length: 12 }, (_, later) => today.getFullYear() + later);
+  const on = (text: string) => {
+    const [year, month, date] = text.split('-').map(Number);
+    return new Date(year!, month! - 1, date);
+  };
+  const dates = /^\d/.test(key)
+    ? years.map((year) => on(`${year}-${key}`)).filter((date) => keyOf(date) === key)
+    : key === 'friday-13'
+      ? years.flatMap((year) => Array.from({ length: 12 }, (_, month) => new Date(year, month, 13)))
+      : (MOON[key]?.split(' ').map(on) ?? years.flatMap((year) => (RULES[key] ? [RULES[key](year)] : [])));
+  return dates.find((date) => date >= today && specialOf(date).key === key) ?? null;
+}
+
 /** What the card says. "Today is" is for the day itself: an older daily gives its date. */
 export function dayWords(day: Special, isToday: boolean, label: string): { over: string; title: string; under: string } {
   return { over: isToday ? 'Today is' : label, title: day.name, under: day.also ? `Also ${day.also}` : '' };

@@ -5,11 +5,14 @@
  * While it is on, the icon in the top corner plays the next animation over the board in play,
  * which is put back as it was. A label over the game's name gives the animation's number, so it
  * can be talked about; it has buttons for the one before, playing it again, and closing, a field
- * to type a number in, and a list of all of them to scroll through (owner, 2026-12-25).
+ * to type a number in, and a list of all of them to scroll through (owner, 2026-12-25). The daily specials are in the same
+ * list, by month; from one of them the buttons and the icon go day by day (owner, 2026-12-31).
  *
  * To take it out for good: delete this file, its test and the `animation-tour` rules in layout.css, and
  * in app.ts everything marked "Animation tour" (the icon then opens About again).
  */
+import { DAY_KEYS, nextDateOf, specialOf } from '../daily';
+import { DAYS } from '../daily/days';
 import type { Puzzle } from '../game/types';
 import { SHUFFLE_EFFECT_LABELS, WIN_EFFECT_LABELS } from './settings';
 import { SHUFFLE_VARIANTS, WIN_VARIANTS } from './variants';
@@ -80,6 +83,16 @@ export function placeOf(typed: string): number | null {
 }
 
 const PLACE_KEY = 'mosaic-plus-animation-tour';
+/** The daily special the tour was left at, when it was at one. */
+const DAY_KEY = 'mosaic-plus-animation-tour-day';
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const isDate = (key: string) => /^\d/.test(key);
+/** 01-26 is 1/26. */
+const shortDate = (key: string) => key.split('-').map(Number).join('/');
+
+/** The daily special before (-1) or after (1) this one; after the last comes the first. */
+export const dayBeside = (key: string, step: number): string => DAY_KEYS[(DAY_KEYS.indexOf(key) + step + DAY_KEYS.length) % DAY_KEYS.length]!;
 
 /** A stop that has to be fetched first: what to say meanwhile, and then null when it is here, or why it is not. */
 export interface TourWait {
@@ -124,6 +137,23 @@ export function createAnimationTour(name: HTMLElement, hooks: TourHooks): Animat
   } catch {
     // Private browsing: the tour starts from the first one.
   }
+  /** The daily special it is at, or null when it is at a number. */
+  let day: string | null = null;
+  try {
+    const saved = localStorage.getItem(DAY_KEY);
+    if (saved && DAY_KEYS.includes(saved)) day = saved;
+  } catch {
+    // The same.
+  }
+  const atDay = (key: string | null) => {
+    day = key;
+    try {
+      if (key) localStorage.setItem(DAY_KEY, key);
+      else localStorage.removeItem(DAY_KEY);
+    } catch {
+      // Not remembered, that is all.
+    }
+  };
 
   let turns = 0;
   const go = (to: number) => {
@@ -135,6 +165,7 @@ export function createAnimationTour(name: HTMLElement, hooks: TourHooks): Animat
     // One that waits for its season is passed all the same, or the tour could never get by it (TAF, 2026-12-23).
     if (answer === null || waits) {
       place = next;
+      atDay(null);
       try {
         localStorage.setItem(PLACE_KEY, String(place));
       } catch {
@@ -154,20 +185,41 @@ export function createAnimationTour(name: HTMLElement, hooks: TourHooks): Animat
 
   const show = (refusal: string | null) => {
     const shown = TOUR[place]!;
+    if (day) say(`Daily ${isDate(day) ? shortDate(day) : DAYS[day]![0]}`, refusal ?? 'New puzzle, then win');
+    else say(`#${place + 1} ${shown.title}`, refusal ?? `${variantName(shown)} · ${shown.when} · ${TOUR.length} in all`);
+  };
+
+  const say = (words: string, under: string) => {
     const title = document.createElement('strong');
-    title.textContent = `#${place + 1} ${shown.title}`;
+    title.textContent = words;
     const detail = document.createElement('span');
-    detail.textContent = refusal ?? `${variantName(shown)} · ${shown.when} · ${TOUR.length} in all`;
+    detail.textContent = under;
     again.replaceChildren(title, detail);
-    list.value = String(place);
+    list.value = day ?? String(place);
     label.hidden = false;
     const box = name.getBoundingClientRect();
     label.style.left = `${Math.max(0, box.left - 4).toFixed(0)}px`;
     label.style.top = `${Math.max(0, box.top - 4).toFixed(0)}px`;
   };
 
-  button('‹', 'Previous animation', () => go(place - 1));
-  const again = button('', '', () => go(place));
+  /** Plays the one it is at (0), the one before (-1) or the one after (1): a number, or a daily special. */
+  const step = (by: number) => {
+    if (day) goKey(by ? dayBeside(day, by) : day);
+    else go(place + by);
+  };
+  const goKey = (key: string) => {
+    const [month, date] = key.split('-').map(Number);
+    if (isDate(key)) return goDay(month!, date!);
+    const when = nextDateOf(key, new Date());
+    if (when) goDay(when.getMonth() + 1, when.getDate(), when.getFullYear());
+    else {
+      atDay(key);
+      show('No date is known for it.');
+    }
+  };
+
+  button('‹', 'Previous animation', () => step(-1));
+  const again = button('', '', () => step(0));
   again.className = 'animation-tour-title';
   again.title = 'Play it again';
 
@@ -186,16 +238,15 @@ export function createAnimationTour(name: HTMLElement, hooks: TourHooks): Animat
     const turn = ++turns;
     const answer = hooks.playDay(month, date, year);
     const waits = typeof answer === 'object' && answer !== null;
-    const title = document.createElement('strong');
-    title.textContent = `Daily ${year ? `${year}/` : ''}${month}/${date}`;
-    const detail = document.createElement('span');
-    detail.textContent = waits ? answer.text : (answer ?? 'New puzzle, then win');
-    again.replaceChildren(title, detail);
+    const key = year ? specialOf(new Date(year, month - 1, date)).key : [month, date].map((part) => String(part).padStart(2, '0')).join('-');
+    if ((answer === null || waits) && DAY_KEYS.includes(key)) atDay(key);
+    const words = `Daily ${year ? `${year}/` : ''}${month}/${date}`;
+    say(words, waits ? answer.text : (answer ?? DAYS[key]?.[0] ?? ''));
     if (!waits) return;
     void answer.ready.then((problem) => {
       if (turn !== turns || label.hidden) return;
       if (problem === null) goDay(month, date, year);
-      else detail.textContent = problem;
+      else say(words, problem);
     });
   };
   form.addEventListener('submit', (event) => {
@@ -222,13 +273,26 @@ export function createAnimationTour(name: HTMLElement, hooks: TourHooks): Animat
   const list = document.createElement('select');
   list.title = 'All animations';
   list.setAttribute('aria-label', 'All animations');
-  list.append(...TOUR.map((stop, index) => new Option(`${index + 1} · ${stop.title} · ${variantName(stop)}`, String(index))));
+  const group = (name: string, options: HTMLOptionElement[]) => {
+    const element = document.createElement('optgroup');
+    element.label = name;
+    element.append(...options);
+    return element;
+  };
+  const daily = (key: string) => new Option(isDate(key) ? `${shortDate(key)} · ${DAYS[key]![0]}` : DAYS[key]![0], key);
+  list.append(
+    group('By number', TOUR.map((stop, index) => new Option(`${index + 1} · ${stop.title} · ${variantName(stop)}`, String(index)))),
+    ...MONTHS.map((month, index) => group(`Daily: ${month}`, DAY_KEYS.filter((key) => isDate(key) && Number(key.slice(0, 2)) === index + 1).map(daily))),
+    group('Daily: days that move', DAY_KEYS.filter((key) => !isDate(key)).map(daily)),
+  );
   list.addEventListener('change', () => {
-    const to = Number(list.value);
+    const to = list.value;
     list.blur();
-    go(to);
+    if (DAY_KEYS.includes(to)) goKey(to);
+    else go(Number(to));
   });
   label.append(form, list);
+  button('›', 'Forward one animation', () => step(1));
 
   const close = () => {
     if (label.hidden) return;
@@ -239,5 +303,5 @@ export function createAnimationTour(name: HTMLElement, hooks: TourHooks): Animat
 
   document.body.append(label);
   // The first press plays where the tour was left; each one after that moves on.
-  return { next: () => go(label.hidden ? place : place + 1), close };
+  return { next: () => step(label.hidden ? 0 : 1), close };
 }
