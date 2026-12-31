@@ -1,6 +1,6 @@
 # Mowzer’s Mosaic: handoff (newest first; start with the next section)
 
-## START HERE: state on 2026-12-28, night
+## START HERE: state on 2026-12-31
 
 **May the Fourth on its day only** (owner, 2026-12-31): `holidayOpen`, `openSeasons` and `activeHolidays` in `src/seasons/index.ts`; Developer View shows it all year. A shared board of its pack still
 opens, in ordinary colors and with an ordinary win. The notice about it in Credits stays all year. Test: `season.spec.ts`, "May the Fourth shows on May 4 alone".
@@ -162,7 +162,7 @@ Done on 2026-12-27:
   has approved a puffer, a turtle, a seahorse and a hermit crab in the style of the crab family. The hermit crab has no shell on purpose, for its scenes give it one, and a face of its own:
   like the grumpy crab's is fine, the same is not. An octopus and a catfish are approved too. **All six are in the game** and were looked at in their 21 scenes;
   the originals are in `shots/sea-new/` (this machine only). In `src/ui/sea-art.ts` the hermit crab has free room over it for its shells, `turtle-body` is the turtle without its near
-  flipper, for a scene that paddles it (`turtle-flipper`), and `octo-rock` has the octopus's own eyes. The shrimp, cowfish, ray and clam are still in the older style.
+  flipper, for a scene that paddles it (`turtle-flipper`), and `octo-rock` has the octopus's own eyes. The cowfish, ray and clam are in the weathered style too (2026-12-31); the shrimp keeps its clean picture (owner).
 
 **On hold:** the computer tutorial (local branch `computer-tutorial`, not pushed) until the mobile one is finished; it is then made from the mobile one.
 
