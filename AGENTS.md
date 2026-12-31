@@ -65,7 +65,8 @@ addresses, tokens or folder paths of anyone's machine in committed files.
 - **Sea folk are painted in the style of the grumpy crab, the pearl crab and the snail cat** (owner, 2026-12-27; `public/sprites/*.webp`): the same family,
   whoever or whatever paints them. Put a new picture beside those three before it goes in.
 - **Two ways of drawing in the whole game** (owner, 2026-12-31): the regular one (the flat cats and dogs in code) and the painted one of the sea folk: inked, weathered, a little grim. No third, glossy one.
-- **May the Fourth is all painted, on land too, "gritty noir"** (owner, 2026-12-31): the seedy lower levels of a space port, with dirty armor, frayed robes, patched rusty ships and a smoky bar. "Not the shiny, new, pretty." No wind-up keys.
+- **The cleaner shrimp is clean, and cleans** (owner, 2026-12-31): it keeps its bright picture among the weathered sea folk, and wherever it shows up it scrubs something near it (sea.scrub in sea-story.ts).
+- **May the Fourth is all painted, on land too, "gritty noir"** (owner, 2026-12-31): the seedy lower levels of a space port, with dirty armor, frayed robes, patched rusty ships and a smoky bar. "Not the shiny, new, pretty." No wind-up keys. The dogs are the troopers: their armor is bright white, only scuffed, and their weapons are ball launchers (owner, 2026-12-31).
 - **Nothing already built is lost** (owner, 2026-12-31): a picture or animation piece that is replaced goes to `art/` (not in the app) with its name and size, for other packs and scenes. The first painted set is in `art/first-set`.
 - Holidays of faith are never a joke, and they end without words.
 - **May the Fourth shows on May 4 only**, or while Developer View is on (owner, 2026-12-31): its colors, scenes, wins, pack, switch in Settings and

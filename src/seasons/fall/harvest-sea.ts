@@ -266,12 +266,17 @@ export function playChuseokSea(ctx: CelebrationContext, random: Random = Math.ra
     for (const [index, who] of cast.entries()) {
       const first = pose(index, start);
       const side = first.x! < middle.x ? -1 : 1;
-      who.go([200 + index * 60, { ...first, x: middle.x + side * (sea.width / 2 + sea.unit) }], [start - 200, first, OUT], ...moments.map((at): Key => [at, pose(index, at)]), [9200, {}]);
+      // The dance is over, and the shrimp has seen a spot on the snail cat's shell.
+      const snail = pose(2, stop);
+      const dirty = { x: snail.x! - cast[2]!.width * snail.s! * 0.26, y: snail.y! - cast[2]!.height * snail.s! * 0.34 };
+      const cleans: Key[] = index === 3 ? [[stop + 60, {}, SOFT], [stop + 420, { x: dirty.x - who.width * snail.s! * 0.36, y: snail.y!, s: snail.s! }]] : [];
+      if (index === 3) sea.scrub(who, dirty.x, dirty.y, tall * 0.42, stop + 440, 700, false);
+      who.go([200 + index * 60, { ...first, x: middle.x + side * (sea.width / 2 + sea.unit) }], [start - 200, first, OUT], ...moments.map((at): Key => [at, pose(index, at)]), ...cleans, [9200, {}]);
       animate(who.box, moments.map((at) => ({ zIndex: 4 + Math.round(spot(index, at).near * 4), easing: 'step-end' })), start, stop - start);
       // Only the cowfish is painted the other way round.
       const looks = index === 7 ? -1 : 1;
       who.face(looks).does([{ transform: 'none' }, { transform: 'translateY(-9%) rotate(-3deg)' }, { transform: 'none' }, { transform: 'translateY(-9%) rotate(3deg)' }, { transform: 'none' }], start, 520, Math.round((stop - start) / 520));
-      who.hop(stop + 200, 3, 14);
+      if (index !== 3) who.hop(stop + 200, 3, 14);
       // Hand in hand: a ribbon of weed from each to the next.
       const ribbon = sea.add('<i style="position:absolute;inset:0;border-radius:4px;background:linear-gradient(#ff9db5,#ffd0dc 50%,#e2637f)"></i>', 100, 6, 'middle', 5);
       const between = (at: number): Pose => {
@@ -354,7 +359,9 @@ export function playThanksSea(ctx: CelebrationContext, random: Random = Math.ran
     small.face(1, last + 750, last + 1500).go([last - 900, { x: -sea.unit, y: front }], [last, { x: left + wide * 0.36 }], [last + 750, { x: left + wide * 0.62 }, SOFT], [last + 1500, { x: sea.x(0.5) }, SOFT], [sits - 350, {}, OUT], [sits, { y: seat.y }], [9400, {}]);
     gift.go([last - 900, { x: -sea.unit + small.width * 0.3, y: front - carry }], [last, { x: left + wide * 0.36 + small.width * 0.3 }], [last + 750, { x: left + wide * 0.62 - small.width * 0.1 }, SOFT], [last + 1500, { x: sea.x(0.5) + small.width * 0.3 }, SOFT], [sits - 350, {}, OUT], [sits, { x: sea.x(0.5) + small.width * 0.72, y: seat.y - carry * 0.4 }, IN], [sits + 250, { y: seat.y + tall * 0.03 }], [9400, {}]);
     small.does([{ transform: 'none' }, { transform: 'translateY(-10%)' }, { transform: 'none' }], last - 900, 200, 12);
-    small.hop(sits + 400, 5, 20, 360);
+    small.hop(sits + 400, 3, 20, 360);
+    // At table, and first of all it wipes its place.
+    sea.scrub(small, seat.x + small.width * 0.3, seat.y - small.height * 0.08, small.width * 0.42, sits + 1560, 900);
     sea.light(tall * 2.6, '255 226 150', 0.6, 5).go([sits, { x: sea.x(0.5), y: seat.y, s: 0.2, o: 0 }], [sits + 700, { s: 1, o: 1 }, OUT], [9400, {}]);
     // Kelp in the colors of fall sinks past.
     for (const index of range(clamp(Math.round(sea.width / 110), 5, 12), (one) => one)) {

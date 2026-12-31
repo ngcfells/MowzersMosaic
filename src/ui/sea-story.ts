@@ -213,6 +213,33 @@ export class Sea {
     }
   }
 
+  /** Dirt on something, `size` wide, that is rubbed off with foam from `from` on. At the end the place shines. */
+  grime(x: number, y: number, size: number, from: number, ms: number): void {
+    const spots = [[-0.3, 0.05, 0.4], [0.02, -0.16, 0.46], [0.3, 0.06, 0.36], [0.02, 0.17, 0.34], [-0.14, -0.05, 0.3]] as const;
+    for (const [index, [across, down, wide]] of spots.entries()) {
+      const gone = from + (ms * (index + 0.8)) / (spots.length + 0.6);
+      const place = { x: x + across * size, y: y + down * size };
+      this.add('<i style="position:absolute;inset:0;border-radius:58% 42% 50% 50%;background:radial-gradient(#4a3720 45%,#4a3720aa 65%,#4a372000)"></i>', wide * size, wide * size * 0.72, 'middle', 8)
+        .go([Math.max(1, from - 900), { ...place, o: 0 }], [Math.max(2, from - 500), { o: 0.9 }], [gone - 160, {}], [gone, { o: 0 }]);
+      this.add('<i style="position:absolute;inset:0;border-radius:50%;background:rgb(255 255 255 / 0.85);box-shadow:0 0 0 1.5px rgb(130 190 220 / 0.6)"></i>', size * 0.2, size * 0.2, 'middle', 8)
+        .go([gone - 260, { ...place, s: 0.2, o: 0 }], [gone - 120, { s: 1, o: 1 }, 'ease-out'], [gone + 240, { y: place.y - size * 0.3, s: 1.3, o: 0 }]);
+    }
+    for (const [across, down, wide, wait] of [[0.05, -0.1, 0.8, 0], [-0.32, 0.12, 0.4, 130]] as const) {
+      this.add('<svg viewBox="0 0 40 40" style="display:block;width:100%;height:100%" aria-hidden="true"><path d="M20 0 C21.500 14 26 18.500 40 20 C26 21.500 21.500 26 20 40 C18.500 26 14 21.500 0 20 C14 18.500 18.500 14 20 0 Z" fill="#fffbe0" stroke="#ffe27a" stroke-width="1.500"/></svg>', wide * size, wide * size, 'middle', 9)
+        .go([from + ms + wait, { x: x + across * size, y: y + down * size, s: 0.1, r: -30, o: 1 }, 'ease-out'], [from + ms + wait + 220, { s: 1, r: 0 }], [from + ms + wait + 480, { s: 0.1, r: 30 }], [from + ms + wait + 500, { o: 0 }]);
+    }
+  }
+
+  /**
+   * The cleaner shrimp cannot help it (owner, 2026-12-31): wherever it shows up it cleans what is near it. It rubs with quick small strokes
+   * at `x`, `y`, and squeaks at a job well done. Without `loud` in a holiday of a faith.
+   */
+  scrub(shrimp: Actor, x: number, y: number, size: number, from: number, ms: number, loud = true): void {
+    shrimp.does([{ transform: 'none' }, { transform: 'translateX(5%) rotate(5deg)' }, { transform: 'translateX(-3%) rotate(1deg)' }, { transform: 'none' }], from, 190, Math.max(1, Math.round(ms / 190)));
+    this.grime(x, y, size, from, ms);
+    if (loud) this.say('squeak', from + ms);
+  }
+
   /** Takes the weed and coral of the sea floor away between two shares of the width: a road, a stage. */
   clear(from: number, to: number): void {
     for (const plant of this.scene.querySelectorAll<HTMLElement>('.reef-weed, .reef-coral')) {

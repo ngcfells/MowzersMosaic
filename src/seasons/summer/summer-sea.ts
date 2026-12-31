@@ -236,6 +236,8 @@ export function playCatDaySea(ctx: CelebrationContext, random: Random = Math.ran
       [out + 2100, { x: middle.x + size * 0.1, y: middle.y - size * 1.42 }],
       [8800, {}],
     ).swim(560);
+    // Safe on top of them, it sees that the uppermost has not been washed.
+    sea.scrub(shrimp, middle.x + size * 0.1 + shrimp.width * 0.34, middle.y - size * 1.12, size * 0.4, out + 2140, 800);
     // The snail cat has her box, and wants no shrimp.
     const snail = sea.folk('snail', 0.62, 10);
     for (const [html, front] of [[SNAIL_BOX_BACK, false], [SNAIL_BOX_FRONT, true]] as const) snail.wear(`<div class="snail-box">${html}</div>`, front);

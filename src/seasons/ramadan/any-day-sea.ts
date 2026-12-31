@@ -178,9 +178,12 @@ export function playGalunganSea(ctx: CelebrationContext, random: Random = Math.r
       sea.say('jingle', first + index * 300);
     }
     // A quiet procession: they come one behind the other, each with a small light, and stand at last beside each other.
+    const [hermit, shrimp] = [sea.art('hermit', sea.unit * 0.56, 'foot', '', 7), sea.art('shrimp', sea.unit * 0.46, 'foot', '', 7)];
+    // The shrimp comes to stand close behind the hermit crab: there is a spot on its shell.
+    const shell = sea.x(0.3) - hermit.width * 0.3;
     const cast: readonly { who: Actor; to: number; looks?: -1 }[] = [
-      { who: sea.folk('pearl', 0.72, 7), to: 0.5 }, { who: sea.art('hermit', sea.unit * 0.56, 'foot', '', 7), to: 0.3 }, { who: sea.folk('grumpy', 0.72, 7), to: 0.71 },
-      { who: sea.art('shrimp', sea.unit * 0.46, 'foot', '', 7), to: 0.13 }, { who: sea.folk('snail', 0.6, 7), to: 0.89 },
+      { who: sea.folk('pearl', 0.72, 7), to: 0.5 }, { who: hermit, to: 0.3 }, { who: sea.folk('grumpy', 0.72, 7), to: 0.71 },
+      { who: shrimp, to: Math.max(0.08, (shell - shrimp.width * 0.36) / sea.width) }, { who: sea.folk('snail', 0.6, 7), to: 0.89 },
     ];
     const step = 420;
     for (const [index, { who, to }] of cast.entries()) {
@@ -203,7 +206,8 @@ export function playGalunganSea(ctx: CelebrationContext, random: Random = Math.r
         const { x, y, s } = place(Math.max(0.04, share));
         return [lerp(from + 300, until, share), { x, y: y - who.height * s * 1.12, s, o: 1 }];
       }), [9800, {}]);
-      who.does([{ transform: 'none' }, { transform: 'scale(1.03, 0.94)', offset: 0.4 }, { transform: 'scale(1.03, 0.94)', offset: 0.7 }, { transform: 'none' }], 7900, 1100, 1, 'ease-in-out');
+      if (who === shrimp) sea.scrub(who, shell, sea.floor - hermit.height * 0.42, hermit.height * 0.36, 7650, 1100, false);
+      else who.does([{ transform: 'none' }, { transform: 'scale(1.03, 0.94)', offset: 0.4 }, { transform: 'scale(1.03, 0.94)', offset: 0.7 }, { transform: 'none' }], 7900, 1100, 1, 'ease-in-out');
     }
     // Petals of the sea come down on the road.
     for (const index of range(16, (one) => one)) {

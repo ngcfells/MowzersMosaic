@@ -80,7 +80,12 @@ export function playNavratriSea(ctx: CelebrationContext, random: Random = Math.r
         }
       }
     }
-    // Then they stand, and small lights go up from the middle, one for each of the nine nights.
+    // Then they stand. The shrimp polishes the shell that it clapped with.
+    const [polisher, stands] = [outer[1]!, spot(1, 1, stop)];
+    const held = { x: stands.x + polisher.width * stands.s * 0.36, y: stands.y - polisher.height * stands.s * 0.24 };
+    sea.art('shell-candy', tall * 0.36, 'middle', 'filter:sepia(0.7) saturate(1.8)', 8).go([stop, { ...held, o: 0 }], [stop + 150, { o: 1 }], [9400, {}]);
+    sea.scrub(polisher, held.x, held.y, tall * 0.3, stop + 200, 800, false);
+    // Small lights go up from the middle, one for each of the nine nights.
     for (const index of range(9, (one) => one)) {
       const from = stop + 100 + index * 60;
       sea.light(sea.unit * 0.22, ['255 206 90', '255 150 190', '170 230 255'][index % 3]!, 1, 6).go([from, { ...flame, o: 0 }], [from + 150, { o: 1 }, OUT], [9400, { x: sea.x(0.1 + index * 0.1), y: sea.y(0.86 + Math.sin((index / 8) * Math.PI) * 0.1 + random() * 0.02) }]);
@@ -188,8 +193,11 @@ export function playHalloweenSea(ctx: CelebrationContext, random: Random = Math.
     }
     // There it is.
     const shrimp = sea.art('shrimp', tiny, 'foot', '', 8);
-    shrimp.face(-1).go([small - 40, { ...spot, o: 0 }], [small + 40, { o: 1 }], [9200, {}]).hop(small + 700, 2, 26, 460);
-    shrimp.does([{ transform: 'none' }, { transform: 'rotate(-16deg)', offset: 0.4 }, { transform: 'rotate(-16deg)', offset: 0.7 }, { transform: 'none' }], small + 2100, 900);
+    // It only wanted to clean the pumpkins.
+    const pumpkin = sea.x(0.93) - sea.room * 0.1;
+    const cleans = Math.max(spot.x, pumpkin - shrimp.width * 0.42);
+    shrimp.face(-1, small + 1650).go([small - 40, { ...spot, o: 0 }], [small + 40, { o: 1 }], [small + 1900, {}, SOFT], [small + 2250, { x: cleans }], [9200, {}]).hop(small + 700, 2, 26, 460);
+    sea.scrub(shrimp, cleans + shrimp.width * 0.42, spot.y - tiny * 0.3, tiny * 0.6, small + 2280, 1000);
     const lantern = sea.art('jelly-lantern', lampSize, 'middle', 'filter:hue-rotate(80deg) brightness(1.1)', 5);
     lantern.go([small - 300, { x: lamp.x + sea.unit * 0.42, y: lamp.y, o: 0 }], [small + 200, { o: 1 }], [9200, {}]).breathe(1500);
     sea.ring(spot.x, spot.y - tiny * 0.4, small, sea.unit * 1.6, '210 255 190', 900);
@@ -322,6 +330,11 @@ export function playDiwaliSea(ctx: CelebrationContext, random: Random = Math.ran
       animate(home.box.querySelector('.home-who')!, [{ opacity: 0, transform: `translateY(60%) ${flip}` }, { opacity: 1, transform: `translateY(-8%) ${flip}`, offset: 0.7 }, { opacity: 1, transform: `translateY(0) ${flip}` }], arrives + 250, 620, 'ease-out');
       sea.light(tall * 2.1, '255 196 96', 0.55, 6).go([arrives, { x, y, s: 0.3, o: 0 }], [arrives + 600, { s: 1, o: 1 }, OUT], [9600, { o: 0.85 }]);
       sea.say('candle', arrives);
+      if (name !== 'shrimp') continue;
+      // The doorstep is swept as soon as there is light to see it by.
+      const sweeps = arrives + 950;
+      animate(home.box.querySelector('.home-who')!, [{ transform: flip }, { transform: `translateX(5%) rotate(5deg) ${flip}` }, { transform: `translateX(-3%) ${flip}` }, { transform: flip }], sweeps, 200, 'linear', 6, 'none');
+      sea.grime(x + tall * 0.3, y - tall * 0.12, tall * 0.34, sweeps, 1200);
     }
     // They look at it from below.
     const look = sea.width > 700 ? [0.79, 0.86, 0.94] : [0.62, 0.78, 0.93];

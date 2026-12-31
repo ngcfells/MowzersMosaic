@@ -84,6 +84,9 @@ export function playFestivusSea(ctx: CelebrationContext, random: Random = Math.r
     // Where they sulk: one at the far left, one in front of the rock, the last one where he fell.
     const small = wide ? 0.72 : 0.46;
     const corners = { pearl: sea.x(wide ? 0.09 : 0.15), hermit: left + ROCK_WIDE * scale * (wide ? 0.34 : 0.36), grumpy: left - (wide ? 190 : 84) * scale } as const;
+    const table = at([205, 22]);
+    const wipe = (from: number, ms: number) => sea.scrub(alone, table.x, table.y, 120 * scale, from, ms);
+    wipe(650, 700);
     for (const [index, { folk, grip, holds }] of bouts.entries()) {
       const bout = BOUTS[folk];
       const falls = grip + holds;
@@ -133,7 +136,10 @@ export function playFestivusSea(ctx: CelebrationContext, random: Random = Math.r
       const hit = at(bout.slam.touch);
       sea.puff(hit.x - 60 * scale, hit.y + 30 * scale, falls, sea.unit * 0.26, '#c9d2dc', 8);
       sea.ring(hit.x, hit.y, falls, sea.unit * 1.1, '255 240 190', 700);
-      alone.hop(falls + 480, 2, 26, 320);
+      alone.hop(falls + 480, 1, 26, 320);
+      // The table is wiped after each of them, before the next one may touch it.
+      const next = bouts[index + 1]?.grip ?? falls + 1200;
+      wipe(falls + 820, next - falls - 900);
       sea.puff(seat.x, sea.floor, lands, sea.unit * 0.3);
       sea.say('rattle', grip + 150);
       sea.say('clank', falls);
