@@ -139,6 +139,19 @@
   pointer-events: none;
 }
 
+.big-paw,
+.big-paw-arm {
+  position: absolute;
+}
+
+.big-paw {
+  inset: 0;
+}
+
+.big-paw-arm {
+  z-index: 1;
+}
+
 .paw-smack {
   position: absolute;
   z-index: 4;

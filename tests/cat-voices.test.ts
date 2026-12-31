@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AudioEngine, VOICE_FILES, VOICE_TURNS, type VoiceName } from '../src/audio/engine';
+import { AudioEngine, VOICE_FILES, VOICE_TURNS, turnRound, type VoiceName } from '../src/audio/engine';
 import { mulberry32 } from '../src/game/random';
 import { planBoxes } from '../src/seasons/summer/cat-day';
 import { planRockets } from '../src/seasons/summer/independence';
@@ -38,6 +38,16 @@ function pretendBrowser(): { engine: AudioEngine; asked: () => string[] } {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+describe('a voice that runs backward (Backward Day; owner, 2026-12-31)', () => {
+  it('is the same recording from its end, without the quiet that it ended with', () => {
+    const from = Float32Array.from([0, 0.5, -0.25, 0.75, 0.01, 0]);
+    const to = new Float32Array(6);
+    expect(turnRound(from, to)).toBe(2);
+    expect([...to].map((one) => Number(one.toFixed(2)))).toEqual([0, 0.01, 0.75, -0.25, 0.5, 0]);
+    expect(turnRound(new Float32Array(4), new Float32Array(4))).toBe(0);
+  });
 });
 
 describe('a voice with several recordings', () => {

@@ -53,6 +53,8 @@ export interface HintPawOptions {
   presses?: 1 | 2;
   /** From one tap to the next, in ms, for a paw that shows something slowly: it draws back beside the square between taps. */
   every?: number;
+  /** From one tap to the next, in ms, for a paw that goes from square to square in the order given, not row by row. */
+  pace?: number;
   /** Touch and hold: the paw stays down this long, in ms, and the square answers before it lets go. */
   hold?: number;
   /** The way in takes this long, in ms, at an even pace, for a paw whose goal should be seen before it is there. */
@@ -101,7 +103,7 @@ export interface HintPawPlan {
  * else would only mislead. Null when none is in view.
  */
 export function planHintPaw(options: HintPawOptions): HintPawPlan | null {
-  const { cells, presses = 1, every, hold, board, table, scale } = options;
+  const { cells, presses = 1, every, pace, hold, board, table, scale } = options;
   const t = HINT_PAW_TIMELINE;
   const reachEnd = options.reach ?? t.reachEnd;
   if (!(table.right > table.left && table.bottom > table.top)) return null;
@@ -116,7 +118,7 @@ export function planHintPaw(options: HintPawOptions): HintPawPlan | null {
   const rowOf = ({ y, height }: { y: number; height: number }) => Math.round(y / Math.max(1, height));
   const rowsUsed = [...new Set(spots.map(rowOf))].sort((a, b) => a - b);
   const out = side === 'left' ? 1 : -1;
-  spots.sort((a, b) => {
+  if (pace === undefined) spots.sort((a, b) => {
     const [rowA, rowB] = [rowOf(a), rowOf(b)];
     if (rowA !== rowB) return rowA - rowB;
     return (a.x - b.x) * out * (rowsUsed.indexOf(rowA) % 2 === 0 ? 1 : -1);
@@ -124,7 +126,7 @@ export function planHintPaw(options: HintPawOptions): HintPawPlan | null {
 
   const pressMs = hold ?? t.press[1] - t.press[0];
   const held = pressMs + (presses - 1) * AGAIN_MS;
-  const step = every ?? clamp(ALL_STEPS_MS / spots.length, STEP_MS[0], STEP_MS[1]) + (presses - 1) * (AGAIN_MS + REST_MS * 0.6);
+  const step = every ?? pace ?? clamp(ALL_STEPS_MS / spots.length, STEP_MS[0], STEP_MS[1]) + (presses - 1) * (AGAIN_MS + REST_MS * 0.6);
   // With many squares the paw brushes over them: the press is short, and most of the time it is on its way.
   const drawsBack = presses === 2 || every !== undefined;
   const down = spots.length > 1 ? (drawsBack ? step * 0.72 : Math.min(held, step * 0.55)) : held;

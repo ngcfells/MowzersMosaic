@@ -17,6 +17,40 @@ describe('game state', () => {
     seed: 2468,
   });
 
+  it('knows the way back to just before the first mistake, and can take out the wrong marks alone (owner, 2026-12-31)', () => {
+    const right = (index: number) => (puzzle.solution[index] === 1 ? CELL_FILLED : CELL_CLEAR);
+    const wrong = (index: number) => (puzzle.solution[index] === 1 ? CELL_CLEAR : CELL_FILLED);
+    const state = new GameState(puzzle);
+    expect(state.wayBack()).toBeNull();
+    // A mistake that is put right again is no part of it.
+    state.setCell(0, wrong(0));
+    state.setCell(0, right(0));
+    state.setCell(1, right(1));
+    // One stroke with two wrong tiles, a right one, and one more that is wrong.
+    state.beginBatch();
+    for (const index of [2, 3]) state.setCell(index, wrong(index));
+    state.setCell(4, right(4));
+    state.endBatch();
+    state.setCell(5, right(5));
+    state.setCell(6, wrong(6));
+    expect(state.wrongTiles()).toEqual([2, 3, 6]);
+    expect(state.wayBack()).toEqual({ steps: 3, first: [2, 3] });
+    const before = state.cells.slice();
+
+    expect(state.clearWrong()).toEqual([2, 3, 6]);
+    expect(state.wrongTiles()).toEqual([]);
+    for (const index of [0, 1, 4, 5]) expect(state.cellAt(index)).toBe(right(index));
+    for (const index of [2, 3, 6]) expect(state.cellAt(index)).toBe(CELL_UNKNOWN);
+    state.undo();
+    expect(state.cells).toEqual(before);
+
+    for (let step = 0; step < 3; step += 1) state.undo();
+    expect(state.wrongTiles()).toEqual([]);
+    expect(state.cells.map((cell, index) => (cell ? index : -1)).filter((index) => index >= 0)).toEqual([0, 1]);
+    // A saved game whose moves do not go back far enough.
+    expect(new GameState(puzzle, before).wayBack()).toBeNull();
+  });
+
   it('cycles cells and supports undo and redo', () => {
     const state = new GameState(puzzle);
     expect(state.cellAt(0)).toBe(CELL_UNKNOWN);

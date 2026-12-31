@@ -138,6 +138,17 @@ function midiToFrequency(midi: number): number {
   return 440 * 2 ** ((midi - 69) / 12);
 }
 
+/** Where the sound begins in a recording played from its end: its last quiet is not waited for. In samples. */
+export function turnRound(from: Float32Array, to: Float32Array): number {
+  let begins = from.length;
+  for (let index = 0; index < from.length; index += 1) {
+    const sample = from[from.length - 1 - index]!;
+    to[index] = sample;
+    if (begins === from.length && Math.abs(sample) > 0.02) begins = index;
+  }
+  return begins === from.length ? 0 : begins;
+}
+
 export class AudioEngine {
   private context: AudioContext | null = null;
   private sfxGain: GainNode | null = null;
@@ -695,6 +706,20 @@ export class AudioEngine {
     return loading;
   }
 
+  private readonly backward = new Map<RecordedVoiceName, { buffer: AudioBuffer; from: number }>();
+
+  /** The same recording from its end to its beginning. */
+  private backwardOf(context: AudioContext, name: RecordedVoiceName, buffer: AudioBuffer): { buffer: AudioBuffer; from: number } {
+    let turned = this.backward.get(name);
+    if (!turned) {
+      const copy = context.createBuffer(buffer.numberOfChannels, buffer.length, buffer.sampleRate);
+      const begins = Array.from({ length: buffer.numberOfChannels }, (_, channel) => turnRound(buffer.getChannelData(channel), copy.getChannelData(channel)));
+      turned = { buffer: copy, from: Math.min(...begins) / buffer.sampleRate };
+      this.backward.set(name, turned);
+    }
+    return turned;
+  }
+
   private playRecording(name: RecordedVoiceName, rate: number, level: number, force: boolean): void {
     const context = this.context;
     const buffer = this.voiceBuffers.get(name);
@@ -703,11 +728,12 @@ export class AudioEngine {
     const source = context.createBufferSource();
     const gain = context.createGain();
     gain.gain.value = level;
-    source.buffer = buffer;
-    source.playbackRate.value = rate;
+    const played = rate < 0 ? this.backwardOf(context, name, buffer) : { buffer, from: 0 };
+    source.buffer = played.buffer;
+    source.playbackRate.value = Math.abs(rate);
     source.connect(gain);
     gain.connect(this.sfxGain);
-    source.start(context.currentTime + 0.01);
+    source.start(context.currentTime + 0.01, played.from);
   }
 
   /** Which recording is next for a voice that has several. The first is any of them. */
@@ -722,7 +748,7 @@ export class AudioEngine {
 
   /**
    * A real animal, rider or person. `rate` raises or lowers the voice, so a herd does not
-   * sound like one animal repeated. A synthetic stand-in is used only when the recording
+   * sound like one animal repeated; below zero the recording runs backward (Backward Day; owner, 2026-12-31). A synthetic stand-in is used only when the recording
    * cannot be loaded, so a missing file does not silence the scene.
    */
   playVoice(voice: VoiceName, rate = 1, level = 0.8, force = false): void {
@@ -740,7 +766,7 @@ export class AudioEngine {
     }
     void this.loadVoice(context, name).then((loaded) => {
       if (loaded) this.playRecording(name, rate, level, force);
-      else this.playSynthVoice(name, rate, force);
+      else this.playSynthVoice(name, Math.abs(rate), force);
     });
   }
 

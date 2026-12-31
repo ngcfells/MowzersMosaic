@@ -1177,16 +1177,14 @@ test('mistake help points to the first wrong square', async ({ page }) => {
 test('Show me beside a wrong mark puts it right with the paw, as one undo', { tag: ['@phone', '@iphone'] }, async ({ page }) => {
   await openGame(page);
   const show = page.locator('#check-show-button');
-  // The first two squares that should be clear, both filled: one Show me mends one of them.
-  const [first, second] = await page.evaluate(() => {
+  // A square that should be clear, filled.
+  const [first] = await page.evaluate(() => {
     const { solution } = JSON.parse(localStorage.getItem('mosaic-plus-game-v1')!).puzzle as { solution: number[] };
-    return solution.flatMap((value, index) => (value === 0 ? [index] : [])).slice(0, 2);
+    return solution.flatMap((value, index) => (value === 0 ? [index] : [])).slice(0, 1);
   });
   const cell = (index: number) => page.locator(`.cell[data-index="${index}"]`);
-  for (const index of [first!, second!]) {
-    await cell(index).focus();
-    await page.keyboard.press('f');
-  }
+  await cell(first!).focus();
+  await page.keyboard.press('f');
   if (!(await page.locator('#check-button').isVisible())) {
     await page.locator('#settings-button').click();
     await openSettingsSection(page, 'settings-play-title');
@@ -1216,17 +1214,97 @@ test('Show me beside a wrong mark puts it right with the paw, as one undo', { ta
   await expect(cell(first!)).toHaveClass(/is-clear/);
   await expect(page.locator('.hint-paw')).toHaveCount(0);
   await expect(page.locator('.cell.is-mistake, .cell.hint-clue, .cell.paw-clue')).toHaveCount(0);
-  await expect(cell(second!)).toHaveClass(/is-filled/);
 
   await page.locator('#undo-button').click();
   await expect(cell(first!)).toHaveClass(/is-filled/);
 
   // No Show me where nothing is wrong.
   await page.locator('#undo-button').click();
-  await page.locator('#undo-button').click();
   await page.locator('#check-button').click();
   await expect(page.locator('#check-message')).toContainText('No marks to check yet');
   await expect(show).toBeHidden();
+});
+
+for (const way of ['Roll back', 'Fix tiles here'] as const) test(`several wrong tiles all flash, and ${way} sees to them`, { tag: ['@phone', '@iphone'] }, async ({ page }) => {
+  await openGame(page);
+  const { solution } = await readPuzzle(page);
+  const cell = (index: number) => page.locator(`.cell[data-index="${index}"]`);
+  const mark = async (index: number, right: boolean) => {
+    await cell(index).focus();
+    await page.keyboard.press((solution[index] === 1) === right ? 'f' : 'c');
+  };
+  const look = (index: number) => (solution[index] === 1 ? /is-filled/ : /is-clear/);
+  // Two right, a mistake, one more right, another mistake.
+  await mark(0, true);
+  await mark(1, true);
+  await mark(2, false);
+  await mark(3, true);
+  await mark(4, false);
+  if (!(await page.locator('#check-button').isVisible())) {
+    await page.locator('#settings-button').click();
+    await openSettingsSection(page, 'settings-play-title');
+    await page.locator('#mistake-check-toggle').check();
+    await page.getByRole('button', { name: 'Done' }).click();
+  }
+  await page.locator('#check-button').click();
+  await expect(page.locator('#check-message')).toContainText('Oops! There are several problems here.');
+  await expect(page.locator('#check-show-button')).toBeHidden();
+  const wrong = page.locator('.cell.is-mistake');
+  await expect(wrong).toHaveCount(2);
+  for (const index of [2, 4]) await expect(cell(index)).toHaveClass(/is-one-of-many/);
+  const room = await page.evaluate(() => {
+    const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+    return { inside: box('#check-ways').right <= box('#check-status').right && box('#check-message').right <= box('#check-ways').left, bar: box('.toolbar').bottom <= window.innerHeight, page: document.documentElement.scrollWidth <= window.innerWidth };
+  });
+  expect(room).toEqual({ inside: true, bar: true, page: true });
+
+  await page.getByRole('button', { name: way, exact: true }).click();
+  await expect(page.locator('#check-status')).toBeHidden();
+  await expect(wrong).toHaveCount(0);
+  await expect(page.locator(way === 'Roll back' ? '.hint-paw' : '.big-paw')).toBeVisible();
+  // The board waits for the cat.
+  await expect(page.locator('#undo-button')).toBeDisabled();
+  await expect(page.locator('#undo-button')).toBeEnabled({ timeout: 10_000 });
+  await expect(page.locator('.hint-paw, .big-paw')).toHaveCount(0);
+  for (const index of [0, 1]) await expect(cell(index)).toHaveClass(look(index));
+  for (const index of [2, 4]) await expect(cell(index)).toHaveClass(/is-unknown/);
+  if (way === 'Roll back') {
+    await expect(cell(3)).toHaveClass(/is-unknown/);
+    // Where the first mistake was is red for a moment.
+    await expect(page.locator('.cell.was-mistake')).toHaveCount(1);
+    await expect(cell(2)).toHaveClass(/was-mistake/);
+    await expect(page.locator('.cell.was-mistake')).toHaveCount(0);
+    await expect(page.locator('#redo-button')).toBeEnabled();
+  } else {
+    await expect(cell(3)).toHaveClass(look(3));
+    // One undo has them all back.
+    await page.locator('#undo-button').click();
+    for (const index of [2, 4]) await expect(cell(index)).not.toHaveClass(/is-unknown/);
+  }
+});
+
+test('a press ends Roll back and Fix tiles here at once, with all of it done and no tile marked', async ({ page }) => {
+  await openGame(page);
+  const { solution } = await readPuzzle(page);
+  const cell = (index: number) => page.locator(`.cell[data-index="${index}"]`);
+  if (!(await page.locator('#check-button').isVisible())) {
+    await page.locator('#settings-button').click();
+    await openSettingsSection(page, 'settings-play-title');
+    await page.locator('#mistake-check-toggle').check();
+    await page.getByRole('button', { name: 'Done' }).click();
+  }
+  for (const id of ['check-back-button', 'check-fix-button']) {
+    for (let index = 0; index < 8; index += 1) {
+      await cell(index).focus();
+      await page.keyboard.press(solution[index] === 1 ? 'c' : 'f');
+    }
+    await page.locator('#check-button').click();
+    await page.locator(`#${id}`).click();
+    await expect(page.locator('.hint-paw, .big-paw')).toBeVisible();
+    await cell(20).click();
+    await expect(page.locator('.hint-paw, .big-paw')).toHaveCount(0);
+    await expect(page.locator('.cell.is-filled, .cell.is-clear')).toHaveCount(0);
+  }
 });
 
 test('a wrong last mark put right by Show me wins the board', async ({ page }) => {

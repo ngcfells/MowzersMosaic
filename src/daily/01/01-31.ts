@@ -70,7 +70,8 @@ const day: DayScene = {
     });
     p.say('squeak', 1500, 2700, 3900, 5100);
     p.say('snow', ...range(8, (index) => begin + index * 650));
-    p.voice('meow', end + 500);
+    // It meows backward too: the recording is played from its end.
+    p.voice('meow', end + 500, -1);
   }],
   show: { shapes: ['flake', 'paw', 'dot'], colors: ['#ffffff', '#8fb4d6', '#ff9f43', '#4c7a62'] },
 };

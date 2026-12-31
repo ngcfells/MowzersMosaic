@@ -263,6 +263,11 @@
         <div id="check-status" class="check-status" hidden>
           <p id="check-message" class="check-message" role="status"></p>
           <button id="check-show-button" class="button primary small" type="button" hidden>Show me</button>
+          <!-- With several wrong tiles (owner, 2026-12-31). -->
+          <div id="check-ways" class="check-ways" hidden>
+            <button id="check-back-button" class="button primary small" type="button">Roll back</button>
+            <button id="check-fix-button" class="button primary small" type="button">Fix tiles here</button>
+          </div>
         </div>
 
         <div class="toolbar" role="group" aria-label="Game controls">
@@ -1108,8 +1113,9 @@
         <section>
           <h3>Check</h3>
           <p>
-            <strong class="thing">Check</strong> looks for mistakes. The first wrong tile flashes in red, and <strong class="thing">Show me</strong> puts
-            that tile right. With <strong class="thing">High scores</strong> on, each check adds 1 minute to your time; checking the same marks again is free.
+            <strong class="thing">Check</strong> looks for mistakes. A wrong tile flashes in red, and <strong class="thing">Show me</strong> puts
+            that tile right. If there are several, <strong class="thing">Roll back</strong> undoes your moves to just before the first mistake, and
+            <strong class="thing">Fix tiles here</strong> makes only the wrong tiles unknown again. With <strong class="thing">High scores</strong> on, each check adds 1 minute to your time; checking the same marks again is free.
           </p>
         </section>
         <section>

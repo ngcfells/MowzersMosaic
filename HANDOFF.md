@@ -2,6 +2,11 @@
 
 ## START HERE: state on 2026-12-28, night
 
+**Check with several wrong tiles** (owner, 2026-12-31): one wrong tile is as before, with Show me. With more, "Oops! There are several problems here.", all of them flash gently (`is-one-of-many`), and there are
+two buttons. **Roll back** (`rollBack` in `app.ts`, `wayBack` in `state.ts`): the paw taps the moves away, last first, to just before the first mistake, whose tiles are then red for 3 s; past 16 moves a few go with each tap.
+It is not there when the saved moves do not go back that far. **Fix tiles here** (`fixTiles`, `big-paw.ts`): a large paw smacks the middle of the screen, and the wrong tiles turn over to unknown, as one Undo. A press ends
+either at once with all of it done. Hint still puts one wrong mark right at a time.
+
 To see what is live: `version.json` on the site.
 
 **TESTING MODE IS ON** (owner, 2026-12-28, "only for testing, so we will go back to the normal way of operation afterward"): each time the installed game opens, it is as on the

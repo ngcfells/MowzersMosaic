@@ -38,6 +38,15 @@ function planFor(table: Box, column: number, row: number, columns = 10, rows = 1
 }
 
 describe('hint paw', () => {
+  it('goes from square to square in the order given when it has a pace, as Roll back needs (owner, 2026-12-31)', () => {
+    const { board, cell, scale } = layout(10, 16, 34, PHONE);
+    const cells = [cell(8, 9), cell(1, 2), cell(5, 12), cell(1, 2)];
+    const plan = planHintPaw({ cells, pace: 400, board, table: PHONE, scale })!;
+    expect(plan.taps.map((tap) => tap.cell)).toEqual([0, 1, 2, 3]);
+    expect(plan.taps[3]!.at - plan.taps[0]!.at).toBeCloseTo(1200);
+    expect(planHintPaw({ cells, board, table: PHONE, scale })!.taps.map((tap) => tap.cell)).not.toEqual([0, 1, 2, 3]);
+  });
+
   it('comes from the nearer side of the frame, along the square’s own row', () => {
     const left = planFor(DESKTOP, 2, 5);
     expect(left.side).toBe('left');

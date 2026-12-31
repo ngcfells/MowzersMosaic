@@ -3896,6 +3896,22 @@ input[type='color']::-moz-color-swatch {
   flex: none;
 }
 
+/* Roll back and Fix tiles here, one over the other on a phone. */
+.check-ways {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 600px) {
+  .check-ways {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
 /* A tiny cat face beside the Check message (src/ui/check-face.ts): pleased when no mark is wrong, ears
    back when one is. One line of text tall, so the message's box is the height it always was. */
 .check-face {
@@ -3928,6 +3944,56 @@ input[type='color']::-moz-color-swatch {
   box-shadow:
     inset 0 0 0 4px #e0141e,
     inset 0 0 0 6px #fff;
+}
+
+/* Several at once flash more gently (owner, 2026-12-31). */
+.cell.is-mistake.is-one-of-many {
+  animation: mistakes-breathe 2s ease-in-out infinite;
+}
+
+@keyframes mistakes-breathe {
+  50% {
+    outline-color: rgb(224 20 30 / 35%);
+  }
+}
+
+/* After Roll back: where the first mistake was. Red for a couple of seconds, and then the board as ever. */
+.cell.was-mistake {
+  outline: 4px solid transparent;
+  outline-offset: -4px;
+  animation: mistake-fades 3s ease-in-out;
+}
+
+@keyframes mistake-fades {
+  0%,
+  35%,
+  70% {
+    outline-color: #e0141e;
+  }
+
+  18%,
+  52% {
+    outline-color: rgb(224 20 30 / 35%);
+  }
+
+  100% {
+    outline-color: transparent;
+  }
+}
+
+/* Fix tiles here: a wrong tile turns over, and is unknown on its other side. */
+.cell.turns-over {
+  animation: turns-over 360ms linear;
+}
+
+@keyframes turns-over {
+  50% {
+    transform: perspective(300px) rotateX(90deg);
+  }
+
+  50.01% {
+    transform: perspective(300px) rotateX(-90deg);
+  }
 }
 
 /* The clues a hint comes from. The accent can be close to a filled square's color, so their numbers are bigger and bolder
@@ -4013,7 +4079,13 @@ html .board .cell.paw-waits.paw-waits .cell-clue {
 }
 
 .reduce-motion .cell.hint-target,
-.reduce-motion .cell.is-mistake {
+.reduce-motion .cell.is-mistake,
+.reduce-motion .cell.is-mistake.is-one-of-many {
+  animation: none;
+}
+
+.reduce-motion .cell.was-mistake {
+  outline-color: #e0141e;
   animation: none;
 }
 

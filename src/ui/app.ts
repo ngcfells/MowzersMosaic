@@ -149,6 +149,7 @@ import { BOARD_DRAG_TOLERANCE, TOUCH_LONG_PRESS_MS } from './press';
 import { CatHint, isSimple } from './cat-hint';
 import { clearFade, fadeAllBut } from './hint-fade';
 import { planHintPaw, playHintPaw, playPawPasses, type PawPass } from './hint-paw';
+import { BIG_PAW, playBigPaw } from './big-paw';
 import { NAP_IDLE_MS, NapWatch, planCatNap, playCatNap, type NapCat } from './cat-nap';
 import { HintReminder, REMIND_STEP_MS, RemindWatch, type RemindPlace } from './hint-remind';
 import { linkNames, writeNamed, type Way } from './named';
@@ -717,6 +718,8 @@ export class MosaicApp {
   private selectionAnchor: number | null = null;
   private readonly selection = new Set<number>();
   private mistakeIndex = -1;
+  /** The wrong tiles that Check has found, when there are several. */
+  private readonly mistakes = new Set<number>();
   /** What Show me does about the wrong square that Check has found. */
   private correction: HintText | null = null;
   /** The hint whose marks More took back, so that its words fit the board: Close puts them there again. */
@@ -752,6 +755,9 @@ export class MosaicApp {
   private readonly hintCost = byId<HTMLSpanElement>('hint-cost');
   private readonly checkCost = byId<HTMLSpanElement>('check-cost');
   private readonly checkButton = byId<HTMLButtonElement>('check-button');
+  private readonly checkWays = byId<HTMLDivElement>('check-ways');
+  private readonly checkBackButton = byId<HTMLButtonElement>('check-back-button');
+  private readonly checkFixButton = byId<HTMLButtonElement>('check-fix-button');
   private readonly hintPanel = byId<HTMLElement>('hint-panel');
   private readonly hintCopy = byId<HTMLDivElement>('hint-copy');
   private readonly hintTitle = byId<HTMLHeadingElement>('hint-title');
@@ -1631,6 +1637,12 @@ export class MosaicApp {
       event.stopPropagation();
       this.useCorrection();
     });
+    for (const [button, act] of [[this.checkBackButton, () => this.rollBack()], [this.checkFixButton, () => this.fixTiles()]] as const) {
+      button.addEventListener('click', (event) => {
+        event.stopPropagation();
+        act();
+      });
+    }
     this.dailyChoice.addEventListener('change', () => {
       this.dailyPicked = true;
       this.syncDifficultySelection();
@@ -4463,7 +4475,8 @@ export class MosaicApp {
     cell.classList.toggle('clue-warning', visibleStatus === 'warning');
     // Every square around the clue is filled or clear, right or wrong.
     cell.classList.toggle('clue-complete', info.clue >= 0 && info.unknown === 0);
-    cell.classList.toggle('is-mistake', this.mistakeIndex === index);
+    cell.classList.toggle('is-mistake', this.mistakeIndex === index || this.mistakes.has(index));
+    cell.classList.toggle('is-one-of-many', this.mistakes.has(index));
     cell.classList.toggle('is-selected', this.selection.has(index));
     cell.dataset.state = stateName(state);
 
@@ -5790,9 +5803,7 @@ export class MosaicApp {
   }
 
   private firstWrongMark(game: GameState): number {
-    return game.cells.findIndex(
-      (cell, index) => cell !== CELL_UNKNOWN && cell !== (game.puzzle.solution[index] === 1 ? CELL_FILLED : CELL_CLEAR),
-    );
+    return game.cells.findIndex((_, index) => game.isWrong(index));
   }
 
   private checkMistakes(): void {
@@ -5827,6 +5838,12 @@ export class MosaicApp {
       return;
     }
 
+    const wrong = game.wrongTiles();
+    if (wrong.length > 1) {
+      this.showMistakes(game, wrong, total.warnings);
+      return;
+    }
+
     this.mistakeIndex = first;
     this.renderCell(first);
     const step = correctionStep(game, first);
@@ -5839,6 +5856,169 @@ export class MosaicApp {
     this.boardZoom.fitBoard();
     if (clue) this.ensureCellVisible(clue);
     this.focusCell(first);
+  }
+
+  /** Several tiles are wrong: all of them flash, and there are two ways to go on (owner, 2026-12-31). */
+  private showMistakes(game: GameState, wrong: readonly number[], warnings: number): void {
+    for (const index of wrong) {
+      this.mistakes.add(index);
+      this.renderCell(index);
+    }
+    this.checkWays.hidden = false;
+    // A saved game keeps only so many of its last moves, and they may not go back that far.
+    this.checkBackButton.hidden = game.wayBack() === null;
+    this.showCheckStatus('Oops! There are several problems here.', checkMood({ marked: true, wrong: true, warnings }));
+    const count = document.createElement('span');
+    count.className = 'sr-only';
+    count.textContent = ` ${wrong.length} tiles are wrong.`;
+    this.checkMessage.append(count);
+    this.boardZoom.fitBoard();
+    const frame = this.viewport.getBoundingClientRect();
+    const inView = wrong.some((index) => {
+      const box = this.cellElement(index)?.getBoundingClientRect();
+      return box && box.top >= frame.top && box.bottom <= frame.bottom && box.left >= frame.left && box.right <= frame.right;
+    });
+    const first = this.cellElement(wrong[0]!);
+    if (!inView && first) this.ensureCellVisible(first);
+  }
+
+  /**
+   * What the cat does about several wrong tiles. The board takes no marks and the clock stands still meanwhile; any press or key has
+   * all of it done at once, and so has whatever else begins. `finish` must bring the board to its end from wherever it is.
+   */
+  private rescue(game: GameState, finish: () => void): (ms: number, run: () => void) => void {
+    const timers: number[] = [];
+    this.pauseSolveClock();
+    this.locked = true;
+    this.updateUndoRedo();
+    this.updateHintButton();
+    // Not before the press itself has gone by, or it would mark a tile.
+    const end = () => window.setTimeout(() => {
+      if (this.stopHintPaw === stop) this.clearHintPaw();
+    });
+    const stop = () => {
+      for (const timer of timers) window.clearTimeout(timer);
+      document.removeEventListener('pointerdown', end, true);
+      document.removeEventListener('keydown', end, true);
+      if (this.game !== game) return;
+      this.locked = false;
+      finish();
+      this.startSolveClock();
+      this.updateUndoRedo();
+      this.updateHintButton();
+      this.updateStatus();
+      this.persist();
+    };
+    this.stopHintPaw = stop;
+    document.addEventListener('pointerdown', end, { capture: true, passive: true });
+    document.addEventListener('keydown', end, { capture: true, passive: true });
+    return (ms, run) => void timers.push(window.setTimeout(run, ms));
+  }
+
+  /** The paw takes the moves back, one after the other, to just before the first mistake, which is then red for a moment. */
+  private rollBack(): void {
+    const game = this.game;
+    const way = game?.wayBack();
+    if (!game || !way || this.locked) return;
+    this.clearMistakeMark();
+    this.clearHintPaw();
+    this.clearSelection();
+    const { steps, first } = way;
+    // The tile that each undo is shown at: where that move ended.
+    const spots = Array.from({ length: steps }, (_, step) => game.history[game.history.length - 1 - step]!.at(-1)!.index);
+    let gone = 0;
+    let stopPaw: (() => void) | null = null;
+    const goBack = (to: number) => {
+      const changed: number[] = [];
+      for (; gone < to; gone += 1) {
+        const moves = game.undo();
+        if (!moves) break;
+        this.refundUndoneMoves(moves);
+        changed.push(...moves.map(({ index }) => index));
+      }
+      if (changed.length === 0) return;
+      this.renderAffectedMany(changed);
+      this.audio.playUndo();
+    };
+    const after = this.rescue(game, () => {
+      stopPaw?.();
+      goBack(steps);
+      this.flashFirstMistake(first);
+      this.announce(`Rolled back ${steps} ${plural(steps, 'move', 'moves')}, to just before the first mistake. ${this.cellLabel(first[0]!)}`);
+    });
+    this.boardZoom.fitBoard();
+    // Many moves go a few to a tap, so that it is never long.
+    const taps = Math.min(steps, 16);
+    const upTo = (tap: number) => Math.round(((tap + 1) * steps) / taps);
+    const pace = Math.min(620, Math.max(330, 5200 / taps));
+    const plan = this.reducedMotion() ? null : planHintPaw({
+      cells: Array.from({ length: taps }, (_, tap) => this.cellElement(spots[upTo(tap) - 1]!)!.getBoundingClientRect()),
+      pace,
+      board: this.board.getBoundingClientRect(),
+      table: this.viewport.getBoundingClientRect(),
+      scale: sceneScale(game.puzzle.width),
+      coat: this.helper.arm,
+    });
+    if (!plan) {
+      this.clearHintPaw();
+      return;
+    }
+    stopPaw = playHintPaw(this.helperLayer, plan);
+    for (const { cell, at } of plan.taps) {
+      const [from, to] = [cell === 0 ? 0 : upTo(cell - 1), upTo(cell)];
+      // The moves between two taps go as the paw is on its way.
+      for (let step = from + 1; step <= to; step += 1) after(Math.max(0, at - ((to - step) / (to - from)) * pace * 0.7), () => goBack(step));
+    }
+    after(plan.duration, () => this.clearHintPaw());
+  }
+
+  private flashFirstMistake(tiles: readonly number[]): void {
+    const cells = tiles.flatMap((index) => this.cellElement(index) ?? []);
+    if (cells[0]) this.ensureCellVisible(cells[0]);
+    this.setActiveIndex(tiles[0]!);
+    for (const cell of cells) cell.classList.add('was-mistake');
+    window.setTimeout(() => {
+      for (const cell of cells) cell.classList.remove('was-mistake');
+    }, 3000);
+  }
+
+  /** A large paw smacks the middle of the screen, and every wrong tile turns over to unknown. The right ones stay. */
+  private fixTiles(): void {
+    const game = this.game;
+    if (!game || this.locked) return;
+    this.clearMistakeMark();
+    this.clearHintPaw();
+    this.clearSelection();
+    const wrong = game.wrongTiles();
+    if (wrong.length === 0) return;
+    let stopPaw: (() => void) | null = null;
+    let fixed = false;
+    const cells = wrong.flatMap((index) => this.cellElement(index) ?? []);
+    const fix = () => {
+      if (fixed) return;
+      fixed = true;
+      game.clearWrong();
+      this.renderAffectedMany(wrong);
+    };
+    const after = this.rescue(game, () => {
+      stopPaw?.();
+      fix();
+      for (const cell of cells) cell.classList.remove('turns-over');
+      this.announce(`${wrong.length} wrong tiles are unknown again.`);
+    });
+    if (this.reducedMotion()) {
+      this.clearHintPaw();
+      return;
+    }
+    stopPaw = playBigPaw(this.helperLayer, this.helper.arm, { width: document.documentElement.clientWidth, height: window.innerHeight });
+    after(BIG_PAW.falls, () => this.audio.playEffect('whoosh'));
+    after(BIG_PAW.smack, () => {
+      this.audio.playEffect('thud');
+      for (const cell of cells) cell.classList.add('turns-over');
+    });
+    // Halfway round they stand on edge.
+    after(BIG_PAW.smack + 180, fix);
+    after(BIG_PAW.gone, () => this.clearHintPaw());
   }
 
   /**
@@ -5865,6 +6045,9 @@ export class MosaicApp {
     if (this.correction) this.cellElement(this.correction.clueIndex)?.classList.remove('hint-clue');
     this.correction = null;
     this.mistakeIndex = -1;
+    for (const index of this.mistakes) this.cellElement(index)?.classList.remove('is-mistake', 'is-one-of-many');
+    this.mistakes.clear();
+    this.checkWays.hidden = true;
     this.checkStatus.hidden = true;
     this.checkShowButton.hidden = true;
     this.checkMessage.textContent = '';

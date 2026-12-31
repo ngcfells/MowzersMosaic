@@ -163,6 +163,43 @@ export class GameState {
     return moves;
   }
 
+  /** Whether a tile has the wrong mark. An unknown tile is not wrong. */
+  isWrong(index: number, cells: readonly CellState[] = this.cells): boolean {
+    const state = cells[index] ?? CELL_UNKNOWN;
+    return state !== CELL_UNKNOWN && state !== (this.puzzle.solution[index] === 1 ? CELL_FILLED : CELL_CLEAR);
+  }
+
+  /** Every tile with a wrong mark. */
+  wrongTiles(cells: readonly CellState[] = this.cells): number[] {
+    return cells.flatMap((_, index) => (this.isWrong(index, cells) ? [index] : []));
+  }
+
+  /**
+   * The way back to just before the first mistake: how many undos until no tile is wrong, and the tiles that the first wrong move got
+   * wrong. A mistake that was put right long ago is not in it. Null when nothing is wrong, or the moves do not go back that far.
+   */
+  wayBack(): { steps: number; first: number[] } | null {
+    const cells = this.cells.slice();
+    let first = this.wrongTiles(cells);
+    if (first.length === 0) return null;
+    for (let steps = 1; steps <= this.history.length; steps += 1) {
+      for (const { index, from } of [...this.history[this.history.length - steps]!].reverse()) cells[index] = from;
+      const wrong = this.wrongTiles(cells);
+      if (wrong.length === 0) return { steps, first };
+      first = wrong;
+    }
+    return null;
+  }
+
+  /** Makes every wrong tile unknown again, as one undo step. The right ones stay, also those that were right by chance. */
+  clearWrong(): number[] {
+    const wrong = this.wrongTiles();
+    this.beginBatch();
+    for (const index of wrong) this.setCell(index, CELL_UNKNOWN);
+    this.endBatch();
+    return wrong;
+  }
+
   /** Save this board as the bookmark, replacing any earlier one. */
   setBookmark(): void {
     this.bookmark = { cells: this.cells.slice(), depth: this.history.length };
