@@ -68,12 +68,12 @@ describe('the day of a daily', () => {
     for (let year = 2026; year <= 2036; year += 1) expect(on(year, 12, 25).cat, `Christmas ${year}`).toBe(true);
   });
 
-  it('then a holiday that moves, then its own', () => {
+  it('then a holiday that moves, then its own, but Leap Day keeps its date', () => {
     expect(on(2027, 11, 25).key).toBe('thanksgiving');
     expect(on(2026, 11, 26).key).toBe('thanksgiving');
     expect(on(2027, 2, 9).key).toBe('mardi-gras');
     expect(on(2027, 1, 1).key).toBe('01-01');
-    expect(on(2028, 2, 29).key).toBe('mardi-gras');
+    expect(on(2028, 2, 29)).toMatchObject({ key: '02-29', also: 'Mardi Gras' });
     expect(on(2032, 2, 29).key).toBe('02-29');
     expect(on(2026, 11, 13).key).toBe('friday-13');
   });

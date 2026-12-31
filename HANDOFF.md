@@ -268,6 +268,7 @@ Done on 2026-12-27:
 
 ## Also on 2026-12-25: the daily is a choice like the others (owner)
 
+- **Leap Day keeps February 29** (2026-12-31): Mardi Gras is on it in 2028, and the card then says "Also Mardi Gras". Every other holiday that moves still goes before the day of its date (`specialOf`).
 - Choose puzzle: `#daily-choice` is a radio button in a `.choice-option` card. Picking it grays Size and Difficulty
   (`.is-set-aside`), picking one of those grays the daily, and only **Start puzzle** starts a board. One button is on
   at a time; a press on a gray one picks that side again. The gray is a color and not opacity, so the words keep their

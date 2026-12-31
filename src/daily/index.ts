@@ -86,7 +86,8 @@ export function specialOf(date: Date): Special {
   const key = keyOf(date);
   const own = special(key, key.slice(0, 2), date);
   const moving = movingOn(date).map((id) => special(id, 'moving', date));
-  const cat = own.cat ? own : moving.find((each) => each.cat);
+  // Leap Day keeps its date, which comes once in four years: Mardi Gras is on it in 2028, and comes every year (owner, 2026-12-31).
+  const cat = own.cat || key === '02-29' ? own : moving.find((each) => each.cat);
   const holiday = moving.find((each) => !each.cat);
   if (!cat) return holiday ?? own;
   return holiday ? { ...cat, also: holiday.name } : cat;
