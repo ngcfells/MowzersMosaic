@@ -64,6 +64,8 @@ Done on 2026-12-29 (owner):
   The player's own palette keeps its turn with the standard music and animations off too.
 - **Random everything! goes over both** (owner, 2026-12-29; until then the lock held) and grays them out; a touch on either turns Random everything! off, and both are as they were.
 - **The stats page is always in the menu** (owner, 2026-12-29: "no reason to remove"): it has no switch.
+- **The order of Settings** (owner, 2026-12-31): Play, Music and sound, Color palette and themes, Extras, Accessibility, (on a computer: Computer,) About and updates. **Back up and restore** is a fold at the end of About and updates.
+- **The level name is never cut off beside the timer** (owner, 2026-12-31): on phones there is little space about the timer (`layout.css`), and with an hour on it it is a little smaller (`has-hours`). "Challenging" fits from 312 px.
 - **Settings say less** (owner, 2026-12-29): no list of holidays in the rows of the seasons (their boxes show once a season is on), no help under Win effect, New puzzle animation and Clue feedback,
   no opening line under Extras and the palettes. A row of a season has words only when the season could not be downloaded.
 - **The kitten that lifts the bar in #426 is always Mowzer** (owner, 2026-12-31), and none of the other cats there is.

@@ -629,8 +629,24 @@ main {
     font-size: var(--bar-small);
   }
 
+  /* Little space about the timer, so that "Challenging" is there in full on the narrowest phone (owner, 2026-12-31). */
+  .play-status {
+    gap: 3px;
+    padding: 0 0 0 1px;
+  }
+
+  .play-status .status-left {
+    padding: 0 0 0 2px;
+  }
+
   .play-status .game-timer {
+    padding-inline: 7px;
     font-size: min(1rem, 5vw);
+  }
+
+  .play-status .game-timer.has-hours {
+    padding-inline: 4px;
+    font-size: min(0.92rem, 4.6vw);
   }
 
   .play-status .game-timer-label {

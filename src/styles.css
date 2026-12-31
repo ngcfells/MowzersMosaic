@@ -1464,8 +1464,9 @@ dialog[open] {
   line-height: 1.25;
 }
 
-/* A part of Music and sound, not a section of its own. */
-#settings-format-title {
+/* A part of a section, not a section of its own. */
+#settings-format-title,
+#settings-backup-title {
   font-size: 1rem;
   font-weight: 400;
 }
@@ -2041,7 +2042,7 @@ output {
   }
 
   .first-music.settings-music {
-    gap: 5px;
+    gap: 14px;
   }
 
   .first-music.settings-music strong {

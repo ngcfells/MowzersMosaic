@@ -506,102 +506,6 @@
           </div>
         </details>
 
-        <!-- Everything that needs a mouse or keys goes here: it shows on a computer only (computerScreen in app.ts). -->
-        <details id="settings-computer" class="settings-section" aria-labelledby="settings-computer-title" hidden>
-          <summary><h3 id="settings-computer-title">Computer</h3></summary>
-          <p class="section-copy">
-            With a mouse, the left button fills and the right button clears. Hold either and drag to give the next
-            tiles the same mark. All the keys are in <strong class="thing">How to Play</strong>.
-          </p>
-
-          <label class="switch-row" for="keyboard-select-toggle">
-            <span class="switch-copy">
-              <span class="switch-title">Keyboard block select</span>
-              <span class="switch-help">
-                Let Shift and the arrow keys select a block of tiles.
-              </span>
-            </span>
-            <input id="keyboard-select-toggle" type="checkbox" role="switch" />
-          </label>
-        </details>
-
-        <details class="settings-section" aria-labelledby="settings-extras-title">
-          <summary><h3 id="settings-extras-title">Extras</h3></summary>
-
-          <label class="switch-row" for="share-toggle">
-            <span class="switch-copy">
-              <span class="switch-title">Share puzzles</span>
-              <span class="switch-help">Show Share this puzzle in the menu.</span>
-            </span>
-            <input id="share-toggle" type="checkbox" role="switch" />
-          </label>
-
-          <label class="switch-row" for="gallery-toggle">
-            <span class="switch-copy">
-              <span class="switch-title">Save finished mosaics</span>
-              <span class="switch-help">Keep a small picture of your latest wins in Your mosaics.</span>
-            </span>
-            <input id="gallery-toggle" type="checkbox" role="switch" />
-          </label>
-
-          <div class="field">
-            <label for="gallery-limit">Finished mosaics to keep</label>
-            <select id="gallery-limit" aria-describedby="gallery-limit-help">
-              <option value="24">The last 24</option>
-              <option value="50">The last 50</option>
-              <option value="100">The last 100</option>
-              <option value="500">The last 500</option>
-              <option value="1000">The last 1000</option>
-              <option value="0">All of them</option>
-            </select>
-            <p id="gallery-limit-help" class="field-help">
-              They are kept on this device, about 5 megabytes for 1000. With fewer, the oldest go at your next win.
-            </p>
-          </div>
-        </details>
-
-        <details class="settings-section" aria-labelledby="settings-theme-title">
-          <summary><h3 id="settings-theme-title">Color palette and themes</h3></summary>
-          <details id="palette-choices" class="help-fold button-fold">
-            <summary><h3 id="settings-palette-title">Change color palette</h3></summary>
-            <div id="preset-strip" class="preset-strip" role="group" aria-label="Color palettes"></div>
-            <button id="customize-theme-button" class="button secondary wide" type="button">
-              <span class="icon-slot" data-icon="palette"></span>
-              Customize color palette
-            </button>
-          </details>
-          <label class="custom-choice color-lock" for="color-lock-toggle">
-            <input id="color-lock-toggle" type="checkbox" aria-describedby="color-lock-help" />
-            <span>Lock my color palette (do not adjust with themes)</span>
-          </label>
-          <p id="color-lock-help" class="field-help"></p>
-          <label class="custom-choice color-lock" for="color-follow-toggle">
-            <input id="color-follow-toggle" type="checkbox" />
-            <span>Follow seasonal theme colors as well as my chosen palette</span>
-          </label>
-          <label class="switch-row" for="random-all-toggle">
-            <span class="switch-copy">
-              <span class="switch-title">Random everything!</span>
-              <span id="random-all-help" class="switch-help">
-                Each new puzzle gets random colors, animations and music from all the game has, every season and holiday too.
-                Your own choices come back when you turn this off.
-              </span>
-            </span>
-            <input id="random-all-toggle" type="checkbox" role="switch" aria-describedby="random-all-help" />
-          </label>
-          <div id="theme-choices" class="theme-choices">
-          <fieldset class="holiday-themes">
-            <legend>Seasonal themes</legend>
-            <label id="standard-too-row" class="custom-choice standard-too" for="standard-too-toggle">
-              <input id="standard-too-toggle" type="checkbox" />
-              <span>Also play standard music and animations</span>
-            </label>
-            <div id="season-list" class="season-list"></div>
-          </fieldset>
-          <p id="holiday-theme-note" class="field-help" hidden></p>
-          </div>
-        </details>
-
         <details class="settings-section" aria-labelledby="settings-sound-title">
           <summary><h3 id="settings-sound-title">Music and sound</h3></summary>
           <p id="music-now-playing" class="music-now-playing" role="status">Music is off.</p>
@@ -689,6 +593,83 @@
           </details>
         </details>
 
+        <details class="settings-section" aria-labelledby="settings-theme-title">
+          <summary><h3 id="settings-theme-title">Color palette and themes</h3></summary>
+          <details id="palette-choices" class="help-fold button-fold">
+            <summary><h3 id="settings-palette-title">Change color palette</h3></summary>
+            <div id="preset-strip" class="preset-strip" role="group" aria-label="Color palettes"></div>
+            <button id="customize-theme-button" class="button secondary wide" type="button">
+              <span class="icon-slot" data-icon="palette"></span>
+              Customize color palette
+            </button>
+          </details>
+          <label class="custom-choice color-lock" for="color-lock-toggle">
+            <input id="color-lock-toggle" type="checkbox" aria-describedby="color-lock-help" />
+            <span>Lock my color palette (do not adjust with themes)</span>
+          </label>
+          <p id="color-lock-help" class="field-help"></p>
+          <label class="custom-choice color-lock" for="color-follow-toggle">
+            <input id="color-follow-toggle" type="checkbox" />
+            <span>Follow seasonal theme colors as well as my chosen palette</span>
+          </label>
+          <label class="switch-row" for="random-all-toggle">
+            <span class="switch-copy">
+              <span class="switch-title">Random everything!</span>
+              <span id="random-all-help" class="switch-help">
+                Each new puzzle gets random colors, animations and music from all the game has, every season and holiday too.
+                Your own choices come back when you turn this off.
+              </span>
+            </span>
+            <input id="random-all-toggle" type="checkbox" role="switch" aria-describedby="random-all-help" />
+          </label>
+          <div id="theme-choices" class="theme-choices">
+          <fieldset class="holiday-themes">
+            <legend>Seasonal themes</legend>
+            <label id="standard-too-row" class="custom-choice standard-too" for="standard-too-toggle">
+              <input id="standard-too-toggle" type="checkbox" />
+              <span>Also play standard music and animations</span>
+            </label>
+            <div id="season-list" class="season-list"></div>
+          </fieldset>
+          <p id="holiday-theme-note" class="field-help" hidden></p>
+          </div>
+        </details>
+
+        <details class="settings-section" aria-labelledby="settings-extras-title">
+          <summary><h3 id="settings-extras-title">Extras</h3></summary>
+
+          <label class="switch-row" for="share-toggle">
+            <span class="switch-copy">
+              <span class="switch-title">Share puzzles</span>
+              <span class="switch-help">Show Share this puzzle in the menu.</span>
+            </span>
+            <input id="share-toggle" type="checkbox" role="switch" />
+          </label>
+
+          <label class="switch-row" for="gallery-toggle">
+            <span class="switch-copy">
+              <span class="switch-title">Save finished mosaics</span>
+              <span class="switch-help">Keep a small picture of your latest wins in Your mosaics.</span>
+            </span>
+            <input id="gallery-toggle" type="checkbox" role="switch" />
+          </label>
+
+          <div class="field">
+            <label for="gallery-limit">Finished mosaics to keep</label>
+            <select id="gallery-limit" aria-describedby="gallery-limit-help">
+              <option value="24">The last 24</option>
+              <option value="50">The last 50</option>
+              <option value="100">The last 100</option>
+              <option value="500">The last 500</option>
+              <option value="1000">The last 1000</option>
+              <option value="0">All of them</option>
+            </select>
+            <p id="gallery-limit-help" class="field-help">
+              They are kept on this device, about 5 megabytes for 1000. With fewer, the oldest go at your next win.
+            </p>
+          </div>
+        </details>
+
         <details class="settings-section" aria-labelledby="settings-access-title">
           <summary><h3 id="settings-access-title">Accessibility</h3></summary>
 
@@ -769,18 +750,23 @@
           </button>
         </details>
 
-        <details class="settings-section" aria-labelledby="settings-backup-title">
-          <summary><h3 id="settings-backup-title">Back up and restore</h3></summary>
+        <!-- Everything that needs a mouse or keys goes here: it shows on a computer only (computerScreen in app.ts). -->
+        <details id="settings-computer" class="settings-section" aria-labelledby="settings-computer-title" hidden>
+          <summary><h3 id="settings-computer-title">Computer</h3></summary>
           <p class="section-copy">
-            Your game is saved on this device. A backup is one file with all of it: your board, scores, streak, packs,
-            mosaics and settings. Keep it where you like, or open it on another device to go on there.
+            With a mouse, the left button fills and the right button clears. Hold either and drag to give the next
+            tiles the same mark. All the keys are in <strong class="thing">How to Play</strong>.
           </p>
-          <div class="inline-actions">
-            <button id="backup-button" class="button secondary small" type="button">Back up my game</button>
-            <button id="restore-button" class="button secondary small" type="button">Restore from a file</button>
-            <input id="restore-file" type="file" accept=".json,application/json" aria-label="Backup file" tabindex="-1" hidden />
-          </div>
-          <p id="backup-status" class="section-copy small-copy" role="status" aria-live="polite"></p>
+
+          <label class="switch-row" for="keyboard-select-toggle">
+            <span class="switch-copy">
+              <span class="switch-title">Keyboard block select</span>
+              <span class="switch-help">
+                Let Shift and the arrow keys select a block of tiles.
+              </span>
+            </span>
+            <input id="keyboard-select-toggle" type="checkbox" role="switch" />
+          </label>
         </details>
 
         <details class="settings-section" aria-labelledby="settings-app-title">
@@ -836,6 +822,20 @@
             </form>
             <p id="developer-status" class="field-help" role="status"></p>
           </div>
+
+          <details class="help-fold" aria-labelledby="settings-backup-title">
+            <summary><h3 id="settings-backup-title">Back up and restore</h3></summary>
+            <p class="section-copy">
+              Your game is saved on this device. A backup is one file with all of it: your board, scores, streak, packs,
+              mosaics and settings. Keep it where you like, or open it on another device to go on there.
+            </p>
+            <div class="inline-actions">
+              <button id="backup-button" class="button secondary small" type="button">Back up my game</button>
+              <button id="restore-button" class="button secondary small" type="button">Restore from a file</button>
+              <input id="restore-file" type="file" accept=".json,application/json" aria-label="Backup file" tabindex="-1" hidden />
+            </div>
+            <p id="backup-status" class="section-copy small-copy" role="status" aria-live="polite"></p>
+          </details>
         </details>
       </div>
 

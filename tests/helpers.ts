@@ -56,6 +56,8 @@ export const SETTINGS_SECTIONS = [
 
 /** Opens one folded Settings section, if it is not open already. */
 export async function openSettingsSection(page: Page, id: string): Promise<void> {
+  // A fold at the end of About and updates (owner, 2026-12-31).
+  if (id === 'settings-backup-title') await openSettingsSection(page, 'settings-app-title');
   const details = page.locator(`#settings-dialog details:has(> summary #${id})`);
   if ((await details.getAttribute('open')) === null) {
     await details.locator(':scope > summary').click();

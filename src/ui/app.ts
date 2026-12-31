@@ -7420,6 +7420,7 @@ export class MosaicApp {
     this.gameTimer.disabled = this.locked;
     if (this.gameTimer.hidden) {
       this.gameTimerValue.textContent = '0:00';
+      this.gameTimer.classList.remove('has-hours');
       this.gameTimer.setAttribute('aria-label', 'Solve time');
       return;
     }
@@ -7431,6 +7432,7 @@ export class MosaicApp {
     const label = `Solve time ${value}, pause`;
     if (this.gameTimer.getAttribute('aria-label') === label) return;
     this.gameTimerValue.textContent = value;
+    this.gameTimer.classList.toggle('has-hours', value.length > 5);
     this.gameTimer.setAttribute('aria-label', label);
   }
 
