@@ -1387,6 +1387,14 @@ test('in another tutorial puzzle the tiles that turn gray are locked, and what s
   await markTile(tutorial, two, wrongFor(two));
   await expect(marked).toHaveCount(3);
   await expect(burst).toHaveText('Oops!', { timeout: 6000 });
+  // The word is in the middle of its star, and all of it (owner, 2026-12-30).
+  const [star, word] = await burst.evaluate((all) => ['polygon', 'span'].map((part) => {
+    const { left, top, width, height } = all.querySelector(part)!.getBoundingClientRect();
+    return { x: left + width / 2, y: top + height / 2, width };
+  })) as [Box, Box];
+  expect(Math.abs(star.x - word.x)).toBeLessThan(5);
+  expect(Math.abs(star.y - word.y)).toBeLessThan(5);
+  expect(star.width).toBeGreaterThan(word.width * 1.4);
   expect(Date.now() - began).toBeGreaterThan(2800);
   await expect(oops).toBeVisible();
   await expect(oops).toBeInViewport({ ratio: 1 });

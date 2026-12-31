@@ -20,6 +20,8 @@ const LAST_TEXT_LONGER = 2500;
 const LESSON_LINE_AT = 400;
 /** From "Oops!" to the paw on Undo, from one tap of the paw to the next, from the last tap to the end of "Oops!", and how long that fades. */
 const UNDO_PAW_AT = 1000;
+/** The paw comes in slowly, so that one sees what it is headed for (owner, 2026-12-30). */
+const UNDO_REACH = 1200;
 const UNDO_EVERY = 900;
 const UNDO_READ = 900;
 const OOPS_FADES = 500;
@@ -468,8 +470,7 @@ class PracticePage extends BoardPage {
     const burst = burstOf(this.marks, 'Oops!', true, (width, height) => {
       const { left, right } = this.board.getBoundingClientRect();
       return { left: (left + right - width) / 2, top: block.getBoundingClientRect().top - height - 2 };
-    });
-    burst.classList.add('is-oops');
+    }, 'is-oops');
     tellReader('Oops! A tile is not right. Undo takes the last moves back.');
 
     after(UNDO_PAW_AT, () => {
@@ -478,6 +479,7 @@ class PracticePage extends BoardPage {
       const plan = planHintPaw({
         cells: Array.from({ length: moves }, () => button),
         every: UNDO_EVERY,
+        reach: UNDO_REACH,
         board: { left: 0, top: 0, right: size.width * WIDTH, bottom: size.height * HEIGHT },
         table: this.sheet.parentElement!.parentElement!.getBoundingClientRect(),
         scale: sceneScale(WIDTH),
@@ -485,7 +487,7 @@ class PracticePage extends BoardPage {
         side: 'right',
       });
       if (plan && !app.still()) playHintPaw(layer, plan);
-      const times = Array.from({ length: moves }, (_, move) => plan?.taps[move]?.at ?? (move + 1) * UNDO_EVERY);
+      const times = Array.from({ length: moves }, (_, move) => plan?.taps[move]?.at ?? UNDO_REACH + move * UNDO_EVERY);
       for (const time of times) {
         after(time, () => {
           const changed = game.undo() ?? [];

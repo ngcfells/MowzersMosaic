@@ -91,10 +91,11 @@ type Place = (width: number, height: number) => { left: number; top: number };
 export const comicBurst = (layer: HTMLElement, hold: boolean, slides: boolean, place: Place): HTMLElement => burstOf(layer, burstHtml(hold, slides), slides, place);
 
 /** The same with other words. */
-export function burstOf(layer: HTMLElement, html: string, long: boolean, place: Place): HTMLElement {
+export function burstOf(layer: HTMLElement, html: string, long: boolean, place: Place, kind = ''): HTMLElement {
   for (const old of layer.querySelectorAll('.tutorial-burst')) old.remove();
   const burst = document.createElement('div');
-  burst.className = `tutorial-burst${long ? ' is-long' : ''}`;
+  // The star is drawn to the size that the words have now: a class that changes it must be there already.
+  burst.className = `tutorial-burst${long ? ' is-long' : ''} ${kind}`;
   burst.innerHTML = `<span>${html}</span>`;
   layer.append(burst);
   const [width, height] = [burst.offsetWidth, burst.offsetHeight];

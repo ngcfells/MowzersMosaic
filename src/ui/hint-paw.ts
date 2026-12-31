@@ -55,6 +55,8 @@ export interface HintPawOptions {
   every?: number;
   /** Touch and hold: the paw stays down this long, in ms, and the square answers before it lets go. */
   hold?: number;
+  /** The way in takes this long, in ms, at an even pace, for a paw whose goal should be seen before it is there. */
+  reach?: number;
   /** The side of the frame it comes from. Left out, the one nearer the squares. */
   side?: 'left' | 'right';
   /** The whole board, on screen: the paw is sized against it. */
@@ -101,6 +103,7 @@ export interface HintPawPlan {
 export function planHintPaw(options: HintPawOptions): HintPawPlan | null {
   const { cells, presses = 1, every, hold, board, table, scale } = options;
   const t = HINT_PAW_TIMELINE;
+  const reachEnd = options.reach ?? t.reachEnd;
   if (!(table.right > table.left && table.bottom > table.top)) return null;
   const spots = cells
     .map(({ left, right, top, bottom }, cell) => ({ cell, x: (left + right) / 2, y: (top + bottom) / 2, height: bottom - top }))
@@ -125,8 +128,8 @@ export function planHintPaw(options: HintPawOptions): HintPawPlan | null {
   // With many squares the paw brushes over them: the press is short, and most of the time it is on its way.
   const drawsBack = presses === 2 || every !== undefined;
   const down = spots.length > 1 ? (drawsBack ? step * 0.72 : Math.min(held, step * 0.55)) : held;
-  const taps = spots.map(({ cell, x, y }, index): PawTap => ({ cell, x, y, at: t.reachEnd + index * step + pressMs * (hold ? 0.65 : 0.5) }));
-  const landed = taps.map((_, index) => t.reachEnd + index * step);
+  const taps = spots.map(({ cell, x, y }, index): PawTap => ({ cell, x, y, at: reachEnd + index * step + pressMs * (hold ? 0.65 : 0.5) }));
+  const landed = taps.map((_, index) => reachEnd + index * step);
   const leave = landed.at(-1)! + held + (t.leave[0] - t.press[1]) + (drawsBack ? REST_MS : 0);
   const duration = leave + (t.leave[1] - t.leave[0]);
 
@@ -156,7 +159,7 @@ export function planHintPaw(options: HintPawOptions): HintPawPlan | null {
     duration,
     coat,
     pose: (local: number) => {
-      const inOut = easeOutCubic(ramp(local, 0, t.reachEnd)) * (1 - easeInCubic(ramp(local, leave, duration)));
+      const inOut = (options.reach ? smooth : easeOutCubic)(ramp(local, 0, reachEnd)) * (1 - easeInCubic(ramp(local, leave, duration)));
       const { index, share } = between(local);
       const reach = lerp(reaches[index]!, reaches[index + 1] ?? reaches[index]!, smooth(share));
       const since = local - landed[index]!;
