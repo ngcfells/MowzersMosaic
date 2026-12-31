@@ -26,6 +26,11 @@ addresses, tokens or folder paths of anyone's machine in committed files.
   `powershell -NoProfile -ExecutionPolicy Bypass -File ~/.claude/tools/gpu-boost.ps1 on NAME`.
   When it is done, also when it failed: the same with `off NAME`. NAME is one word for your job. Boost is the mode that G-Helper calls
   Turbo. Balanced comes back when the last job is off, so never switch by hand while another job runs. If it exits with 1, say so; the heat guards come first, as always.
+- **Turbo for hot processor work too, and nobody takes it from another** (owner, 2026-12-31: "any work where the CPU starts getting close to our heat
+  level warning, go ahead and move to Turbo"). The guard steps in at 90 C on the processor, so from about 80 C, and before work known to be heavy (test suites,
+  builds, releases, models), run the same `gpu-boost.ps1 on NAME`, and `off NAME` when it is done. The names are the list of who needs Turbo: Balanced comes
+  back only when it is empty. So put your name on it as soon as you know that heavy work is coming, also while you wait for your turn, and look with
+  `gpu-boost.ps1 status`. Tell the other sessions what you need and when you are done with something they wait for.
 - Finished work goes live without asking once its checks pass: commit, then `bash scripts/release.sh`, which checks the commit, pushes,
   publishes and waits for the site. A failed check holds the release: say so.
 - **Test only what a change could have affected** (owner, 2026-12-27): a change should be live within minutes, not a quarter of an hour.

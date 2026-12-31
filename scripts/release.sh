@@ -16,7 +16,10 @@ again() { for try in 1 2 3; do "$@" && return 0; [ $try = 3 ] || { say "try $try
 
 [ -e /tmp/freebuff-test.lock/owner ] && { echo "another heavy command has the lock"; exit 7; }
 mkdir "$COPY-running" 2>/dev/null || { echo "a release is running already ($COPY-running)"; exit 10; }
-trap 'kill $SERVER 2>/dev/null; wait $UPLOAD; rmdir "$COPY-running"' EXIT
+# Turbo while it works, for the heat (owner, 2026-12-31). The list of names in that script keeps it on for whoever still needs it.
+turbo() { [ -f ~/.claude/tools/gpu-boost.ps1 ] && powershell.exe -NoProfile -ExecutionPolicy Bypass -File ~/.claude/tools/gpu-boost.ps1 "$1" mosaic-release; }
+trap 'kill $SERVER 2>/dev/null; wait $UPLOAD; rmdir "$COPY-running"; turbo off' EXIT
+turbo on
 HEAT=$(node "$ROOT/scripts/heat.mjs") || { echo "$HEAT: nothing starts"; exit 11; }
 curl -s -o /dev/null http://127.0.0.1:4173/ && { echo "port 4173 is in use"; exit 8; }
 
