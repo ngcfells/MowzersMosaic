@@ -589,7 +589,7 @@ export interface SitPose {
  * hind paw is a `pet-foot` group that can step and its left front leg a `pet-leg-left` group.
  */
 export function catSitSvg(
-  paint: number,
+  paint: number | FaceCoat,
   mood: 'calm' | 'scared' | 'happy' = 'calm',
   ears: 'up' | 'flat' = 'up',
   pose?: SitPose,
