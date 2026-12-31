@@ -78,13 +78,13 @@ const day: DayScene = {
     const up = 6150;
     const cat = p.prop(curledCat(4) + crown, mid, size, size * 0.5, head + 3);
     cat.style.transformOrigin = '50% 70%';
-    // On one side, on the other side, and no.
-    track(cat, [[3500, { y: -h * 0.7 }, IN], [3850, { y: 0, sy: 0.85 }, OUT], [3990, { sy: 1 }], ...turns.flatMap((time, beat): Key[] => [[time, {}, OUT], [time + 150, { y: -size * 0.14 }], [time + 151, { sx: beat % 2 ? 1 : -1 }, IN], [time + 300, { y: 0, sy: 0.9 }], [time + 400, { sy: 1 }]]), [up, { o: 1 }], [up + 1, { o: 0 }], [gone + 700, {}], [gone + 701, { o: 1, sx: 1, sy: 0.9 }, SOFT], [gone + 900, { sy: 1 }, SOFT], ...range(5, (beat): Key => [gone + 1150 + beat * 260, { sy: beat % 2 ? 1 : 1.05 }, SOFT])]);
+    // On one side, on the other side, and no. Without the tile the pile is lower, and so is the cat.
+    track(cat, [[3500, { y: -h * 0.7 }, IN], [3850, { y: 0, sy: 0.85 }, OUT], [3990, { sy: 1 }], ...turns.flatMap((time, beat): Key[] => [[time, {}, OUT], [time + 150, { y: -size * 0.14 }], [time + 151, { sx: beat % 2 ? 1 : -1 }, IN], [time + 300, { y: 0, sy: 0.9 }], [time + 400, { sy: 1 }]]), [up, { o: 1 }], [up + 1, { o: 0 }], [gone + 700, { y: pea * 0.55 }], [gone + 701, { o: 1, sx: 1, sy: 0.9 }, SOFT], [gone + 900, { sy: 1 }, SOFT], ...range(5, (beat): Key => [gone + 1150 + beat * 260, { sy: beat % 2 ? 1 : 1.05 }, SOFT])]);
     const awake = p.cat(4, mid, size * 0.72, head + 3, '<path d="M16 4 L14 -7 L21 -2 L25 -10 L29 -2 L36 -7 L34 4 Z" fill="#ffd45c" stroke="#8a5c14" stroke-width="1.6" stroke-linejoin="round"/>', 'scared');
     track(awake, [[up, { o: 0, sy: 0.6 }], [up + 1, { o: 1 }, OUT], [up + 160, { sy: 1.12 }], [up + 280, { sy: 1 }], [gone, { y: 0 }, IN], [gone + 160, { y: pea * 0.55 }], [gone + 500, {}, SOFT], [gone + 700, { sy: 0.55 }], [gone + 701, { o: 0 }]]);
     // Somebody small knows what it is, and wanted it anyway.
     const small = Math.min(h * 0.19, w * 0.2);
-    const start = mid + wide * 0.58 + small * 0.3;
+    const start = Math.min(mid + wide * 0.58 + small * 0.3, w - small * 0.46);
     const kitten = p.cat(0, start, small, p.floor - h * 0.015);
     track(kitten, [[6000, { x: w * 0.6 }], ...range(5, (step): Key => [6160 + step * 160, { x: w * 0.6 * (1 - (step + 1) / 5), y: step % 2 ? 0 : -small * 0.15 }, SOFT]), [gone - 380, { y: 0 }, SOFT], [gone - 150, { r: -14, x: -small * 0.2 }, IN], [gone + 40, { r: 10, x: small * 0.08 }, OUT], [gone + 300, { r: 0 }], ...range(6, (beat): Key => [gone + 800 + beat * 240, { r: beat % 2 ? 5 : -5 }, SOFT])]);
     track(lump, [[300, { s: 0 }, OUT], [560, { s: 1.2 }, SOFT], [700, { s: 1 }], [gone - 60, {}, IN], [gone + 120, { x: (start - mid) * 0.7, y: 0, r: 180 }, OUT], [gone + 360, { x: start - mid - small * 0.42, y: h * 0.09, r: 360 }]]);
