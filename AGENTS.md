@@ -64,6 +64,9 @@ addresses, tokens or folder paths of anyone's machine in committed files.
 - The two crabs and the snail cat stay. Never remove or replace them.
 - **Sea folk are painted in the style of the grumpy crab, the pearl crab and the snail cat** (owner, 2026-12-27; `public/sprites/*.webp`): the same family,
   whoever or whatever paints them. Put a new picture beside those three before it goes in.
+- **Two ways of drawing in the whole game** (owner, 2026-12-31): the regular one (the flat cats and dogs in code) and the painted one of the sea folk: inked, weathered, a little grim. No third, glossy one.
+- **May the Fourth is all painted, on land too, "gritty noir"** (owner, 2026-12-31): the seedy lower levels of a space port, with dirty armor, frayed robes, patched rusty ships and a smoky bar. "Not the shiny, new, pretty." No wind-up keys.
+- **Nothing already built is lost** (owner, 2026-12-31): a picture or animation piece that is replaced goes to `art/` (not in the app) with its name and size, for other packs and scenes. The first painted set is in `art/first-set`.
 - Holidays of faith are never a joke, and they end without words.
 - May the Fourth: no film names, quotes, logos or music. The dogs and aliens come into its existing scenes by chance
   (odds in `src/seasons/spring-2027/fourth-casts.ts`); dogs are on land only. No new scene until the owner asks for one.
