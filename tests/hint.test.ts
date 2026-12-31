@@ -49,7 +49,7 @@ describe('next-step hint', () => {
     expect(hint!.cells).toEqual([2, 3, 4, 5, 6, 7, 8]);
     expect(hint!.cell).toBe(2);
     expect(hint!.title).toContain('Row 2, column 2');
-    expect(hint!.title).toContain('has a clue of 2');
+    expect(hint!.title).toContain('has a clue of ‘2’');
     expect(hint!.text).toContain('already has 2 filled tiles');
     expect(hint!.text).toContain('must be clear');
   });
@@ -84,7 +84,7 @@ describe('next-step hint', () => {
     expect(hint!.kind).toBe('met');
     expect(hint!.value).toBe(0);
     expect(hint!.proved).toBe(9);
-    expect(hint!.text).toContain('A clue of 0 means that no tile around the clue is filled');
+    expect(hint!.text).toContain('A clue of ‘0’ means that no tile around the clue is filled');
     expect(hint!.text).toContain('must be clear');
   });
 
@@ -177,7 +177,7 @@ describe('next-step hint', () => {
     expect(hint).not.toBeNull();
     expect(hint!.kind).toBe('met');
     expect(hint!.clueIndex).toBe(24);
-    expect(hint!.text).toContain('A clue of 0 means that no tile around the clue is filled');
+    expect(hint!.text).toContain('A clue of ‘0’ means that no tile around the clue is filled');
   });
 
   it('picks the block with the fewest unknown squares for a direct step', () => {
@@ -286,7 +286,7 @@ describe('a wrong mark put right', () => {
     const step = correctionStep(state, 1);
     expect(step).toMatchObject({ kind: 'correction', cell: 1, cells: [1], value: 0, clueIndex: 4 });
     expect(step.text).toBe(
-      'Row 1, column 2 is wrong. That tile is filled, but that tile should be clear. The clue of 1 in row 2, column 2 shows why.',
+      'Row 1, column 2 is wrong. That tile is filled, but that tile should be clear. The clue of ‘1’ in row 2, column 2 shows why.',
     );
   });
 
@@ -294,7 +294,7 @@ describe('a wrong mark put right', () => {
     const state = board(0, emptyClues(9).map(() => 0));
     state.setCell(4, CELL_FILLED);
     expect(correctionStep(state, 4).text).toBe(
-      'Row 2, column 2 is wrong. That tile is filled, but that tile should be clear. The clue of 0 in that tile shows why.',
+      'Row 2, column 2 is wrong. That tile is filled, but that tile should be clear. The clue of ‘0’ in that tile shows why.',
     );
   });
 

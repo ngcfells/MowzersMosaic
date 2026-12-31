@@ -991,7 +991,7 @@ test('a long hint takes no more than half of the room, and scrolls', { tag: ['@p
   // A long one stops at half, keeps its buttons in sight and scrolls.
   await page.setViewportSize({ width: 360, height: 640 });
   await page.locator('#hint-text').evaluate((text) => {
-    text.textContent = 'Compare row 7, column 2 (clue 6) with row 7, column 4 (clue 4). They have one tile between them. '.repeat(6);
+    text.textContent = 'Compare row 7, column 2 (clue ‘6’) with row 7, column 4 (clue ‘4’). They have one tile between them. '.repeat(6);
   });
   await page.locator('#hint-copy').evaluate((copy) => copy.dispatchEvent(new Event('scroll')));
   await page.waitForTimeout(200);
@@ -1046,12 +1046,12 @@ test('a hint keeps its square above the explanation', async ({ page }) => {
   await expect(page.locator('#generating-overlay')).toBeHidden();
 
   await openHintWords(page);
-  await expect(page.locator('#hint-title')).toHaveText('Row 13, column 5 has a clue of 0');
-  await expect(page.locator('#hint-text')).toContainText('A clue of 0 means that no tile around the clue is filled');
+  await expect(page.locator('#hint-title')).toHaveText('Row 13, column 5 has a clue of ‘0’');
+  await expect(page.locator('#hint-text')).toContainText('A clue of ‘0’ means that no tile around the clue is filled');
   // The only hint there is, shown again: the same one, and free.
   await page.locator('#hint-close-button').click();
   await openHintWords(page);
-  await expect(page.locator('#hint-title')).toHaveText('Row 13, column 5 has a clue of 0');
+  await expect(page.locator('#hint-title')).toHaveText('Row 13, column 5 has a clue of ‘0’');
   expect(
     await page.evaluate(() => JSON.parse(localStorage.getItem('mosaic-plus-game-v1')!).hintsUsed),
   ).toBe(1);
