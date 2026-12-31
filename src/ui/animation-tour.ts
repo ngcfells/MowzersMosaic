@@ -5,8 +5,8 @@
  * While it is on, the icon in the top corner plays the next animation over the board in play,
  * which is put back as it was. A label over the game's name gives the animation's number, so it
  * can be talked about; it has buttons for the one before, playing it again, and closing, a field
- * to type a number in, and a list of all of them to scroll through (owner, 2026-12-25). The daily specials are in the same
- * list, by month; from one of them the buttons and the icon go day by day (owner, 2026-12-31).
+ * to type a number in, and a list of all of them to scroll through (owner, 2026-12-25). The daily specials have a list of
+ * their own beside it, by month; from one of them the buttons and the icon go day by day (owner, 2026-12-31).
  *
  * To take it out for good: delete this file, its test and the `animation-tour` rules in layout.css, and
  * in app.ts everything marked "Animation tour" (the icon then opens About again).
@@ -195,7 +195,8 @@ export function createAnimationTour(name: HTMLElement, hooks: TourHooks): Animat
     const detail = document.createElement('span');
     detail.textContent = under;
     again.replaceChildren(title, detail);
-    list.value = day ?? String(place);
+    list.value = day ? '' : String(place);
+    days.value = day ?? '';
     label.hidden = false;
     const box = name.getBoundingClientRect();
     label.style.left = `${Math.max(0, box.left - 4).toFixed(0)}px`;
@@ -270,9 +271,23 @@ export function createAnimationTour(name: HTMLElement, hooks: TourHooks): Animat
     go(to);
   });
 
-  const list = document.createElement('select');
-  list.title = 'All animations';
-  list.setAttribute('aria-label', 'All animations');
+  /** A list to pick from. It says what it is for while the tour is at one of the other list. */
+  const picker = (name: string, words: string, pick: (value: string) => void) => {
+    const element = document.createElement('select');
+    element.title = name;
+    element.setAttribute('aria-label', name);
+    const first = new Option(words, '');
+    first.disabled = true;
+    element.append(first);
+    element.addEventListener('change', () => {
+      const { value } = element;
+      element.blur();
+      pick(value);
+    });
+    return element;
+  };
+  const list = picker('All animations', 'Number', (value) => go(Number(value)));
+  const days = picker('Daily animations', 'Daily', (value) => goKey(value));
   const group = (name: string, options: HTMLOptionElement[]) => {
     const element = document.createElement('optgroup');
     element.label = name;
@@ -280,18 +295,11 @@ export function createAnimationTour(name: HTMLElement, hooks: TourHooks): Animat
     return element;
   };
   const daily = (key: string) => new Option(isDate(key) ? `${shortDate(key)} · ${DAYS[key]![0]}` : DAYS[key]![0], key);
-  list.append(
-    group('By number', TOUR.map((stop, index) => new Option(`${index + 1} · ${stop.title} · ${variantName(stop)}`, String(index)))),
-    ...MONTHS.map((month, index) => group(`Daily: ${month}`, DAY_KEYS.filter((key) => isDate(key) && Number(key.slice(0, 2)) === index + 1).map(daily))),
-    group('Daily: days that move', DAY_KEYS.filter((key) => !isDate(key)).map(daily)),
+  list.append(...TOUR.map((stop, index) => new Option(`${index + 1} · ${stop.title} · ${variantName(stop)}`, String(index))));
+  days.append(
+    ...MONTHS.map((month, index) => group(month, DAY_KEYS.filter((key) => isDate(key) && Number(key.slice(0, 2)) === index + 1).map(daily))),
+    group('Days that move', DAY_KEYS.filter((key) => !isDate(key)).map(daily)),
   );
-  list.addEventListener('change', () => {
-    const to = list.value;
-    list.blur();
-    if (DAY_KEYS.includes(to)) goKey(to);
-    else go(Number(to));
-  });
-  label.append(form, list);
   button('›', 'Forward one animation', () => step(1));
 
   const close = () => {
@@ -300,6 +308,10 @@ export function createAnimationTour(name: HTMLElement, hooks: TourHooks): Animat
     hooks.stop();
   };
   button('×', 'Close the animation tour', close);
+  const lists = document.createElement('div');
+  lists.className = 'animation-tour-lists';
+  lists.append(form, list, days);
+  label.append(lists);
 
   document.body.append(label);
   // The first press plays where the tour was left; each one after that moves on.

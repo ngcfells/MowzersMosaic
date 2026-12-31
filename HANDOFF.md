@@ -208,7 +208,7 @@ Done on 2026-12-27:
   have only their undo steps, so their replay leaves out what was undone.
 - **The clock stands still** while Settings, any other window or the tour of the game is open (`clockWaits`), and while the game is hidden. Always: the switch **Pause the timer** is gone (owner, 2026-12-27).
 - **Two fingers zoom the board and nothing else:** `touch-action` on `html`, and Safari's gestures are refused on the whole page.
-- **Developer View:** the bar of the animation tour has a field to type a number or a date in, and a list of all animations: by number, then every daily special by month, then the days that move. From a daily
+- **Developer View:** the bar of the animation tour has a field to type a number or a date in, and two lists: **Number**, all animations, and **Daily**, every daily special by month and then the days that move. From a daily
   special the buttons (one back, one on) and the corner icon go day by day (owner, 2026-12-31).
 - **Hint puts a wrong mark right first** (`firstWrongMark`, the same search as Check, also with Mistake help off), before any next step. It counts
   as a hint. "Check your marks" is left only for a board where no mark is wrong and yet no step is found.

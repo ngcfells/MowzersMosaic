@@ -136,8 +136,9 @@ test('in Developer View the tour goes to a typed number, or to one picked from t
   await expect(list).toHaveValue('2');
   await list.selectOption('4');
   await expect(title).toContainText('#5 ');
-  // The daily specials are in the list too, and the buttons go day by day from there (owner, 2026-12-31).
-  await list.selectOption({ label: "12/31 · New Year's Eve" });
+  // The daily specials have a list of their own, and the buttons go day by day from there (owner, 2026-12-31).
+  const days = page.getByLabel('Daily animations');
+  await days.selectOption({ label: "12/31 · New Year's Eve" });
   await expect(title).toContainText('Daily 12/31');
   await expect(title).toHaveText(/^Daily 12.31New Year/, { timeout: 20_000 });
   await page.getByLabel('Previous animation').click();
@@ -146,7 +147,7 @@ test('in Developer View the tour goes to a typed number, or to one picked from t
   await expect(title).toContainText('Daily 12/29');
   await page.getByLabel('Forward one animation').click();
   await expect(title).toContainText('Daily 12/30');
-  await expect(list).toHaveValue('12-30');
+  await expect(days).toHaveValue('12-30');
   // All of it is on the screen, on a phone too.
   const box = (await page.locator('.animation-tour').boundingBox())!;
   expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
