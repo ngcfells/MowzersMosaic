@@ -52,7 +52,11 @@ function anything(): HTMLElement {
   return one as HTMLElement;
 }
 
-const PAGES = [{ name: 'phone', width: 375, height: 812 }, { name: 'wide', width: 1280, height: 800 }] as const;
+const PAGES = [
+  { name: 'phone', width: 375, height: 812 }, { name: 'small phone', width: 320, height: 568 }, { name: 'phone on its side', width: 844, height: 390 }, { name: 'tablet', width: 1024, height: 1366 },
+  // A wide window has more of whatever stands in a row (January 28, 2026-12-31: its cat never came on a laptop).
+  { name: 'wide', width: 1280, height: 800 }, { name: 'laptop', width: 1707, height: 1000 }, { name: 'monitor', width: 2560, height: 1440 }, { name: 'ultrawide', width: 3840, height: 1600 },
+] as const;
 const BOARDS = [[5, 5], [10, 10], [12, 18], [24, 24]] as const;
 type Stage = ConstructorParameters<typeof Board>[1];
 

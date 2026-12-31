@@ -68,7 +68,7 @@ const day: DayScene = {
         // Before it stands, the grass only stirs; then it bows away from it to both sides.
         const near = 1 - Math.min(1, Math.abs(x - p.width / 2) / (p.width * 0.42));
         const away = (x < p.width / 2 ? -1 : 1) * near * blow;
-        track(tuft, [...range(5, (beat): Key => [index * 60 + beat * 420, { r: beat % 2 ? 4 : -3 }, SOFT]), [2500, { r: 0 }, OUT], [3000, { r: away }], ...range(8, (beat): Key => [3500 + beat * 520 + index * 40, { r: away * 0.85 + (beat % 2 ? 4 : -4) }, SOFT])]);
+        track(tuft, [...range(5, (beat): Key => [(index / tufts) * 800 + beat * 420, { r: beat % 2 ? 4 : -3 }, SOFT]), [2500, { r: 0 }, OUT], [3000, { r: away }], ...range(8, (beat): Key => [3500 + beat * 520 + index * 40, { r: away * 0.85 + (beat % 2 ? 4 : -4) }, SOFT])]);
       });
     };
     strip(p.room * 0.62, '#c9a84a', '#b08c34', 1, 16);
