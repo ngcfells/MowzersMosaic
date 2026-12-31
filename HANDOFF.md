@@ -5,6 +5,10 @@
 **May the Fourth on its day only** (owner, 2026-12-31): `holidayOpen`, `openSeasons` and `activeHolidays` in `src/seasons/index.ts`; Developer View shows it all year. A shared board of its pack still
 opens, in ordinary colors and with an ordinary win. The notice about it in Credits stays all year. Test: `season.spec.ts`, "May the Fourth shows on May 4 alone".
 
+**The new paintings are in** (owner, 2026-12-31: "all approved"): the sea animals and the whole cast of May the Fourth, with its ships and places, in the inked and weathered way. The dogs have bright white
+armor and tennis ball launchers. The old pictures are in `art/first-set`. The cleaner shrimp keeps its clean picture. Still to come: the glossy sea props (hats, jellies, shells, drums ...), "repaint the glossy sea
+props too", and then a list of the facial expressions that the sea cast and the May the Fourth cast could use.
+
 **The two crabs get a fright** (owner, 2026-12-31): `frighten` in `reef.ts` lays `fright-grumpy` or `fright-pearl` over their own face for a while; in a sea story it is `who.fright(from, to)`. It is in the crab
 waves for a new puzzle, and in the sea wins of Halloween, Valentine, Songkran, Friday the 13th, Birthday, April Fools and Summer. In Setsubun the grumpy crab ends in a sulk.
 
