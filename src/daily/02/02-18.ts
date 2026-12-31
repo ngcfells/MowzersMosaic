@@ -2,6 +2,21 @@
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catHold, catSitSvg } from '../../ui/pets';
 
+/**
+ * Pluto in its real colors, measured in NASA's true-color picture from New Horizons (owner, 2026-12-31): cream and peach in the north,
+ * gray beige, the dark brown Belton Regio at the lower left, and the pale heart, which leans.
+ */
+const PLUTO = svg('0 0 200 200', '<circle cx="100" cy="100" r="96" fill="#bbb2a4"/>'
+  + '<path d="M5.5 83.3 A96 96 0 0 1 183.1 52 C170 66 150 58 132 60 C112 60 100 66 84 78 C62 92 30 84 5.5 83.3 Z" fill="#ede3d2"/>'
+  + '<path d="M66 13 C84 4 112 6 126 14 C122 24 108 20 104 34 C102 46 92 48 88 36 C84 26 70 26 66 13 Z M120 44 C132 42 146 50 148 60 C138 62 126 56 120 44 Z" fill="#ecd3a9"/>'
+  + '<path d="M4.3 106 C18 92 36 102 52 92 C66 86 80 92 82 106 C84 120 90 128 98 140 L60 146 L8 126 Z" fill="#8f8577"/><path d="M34 104 C44 98 54 104 58 112 C48 118 38 114 34 104 Z" fill="#bbb2a4"/>'
+  + '<path d="M6.5 121.6 C20 116 28 128 42 126 C58 122 72 126 80 133 C90 140 96 150 110 166 C98 174 84 170 74 176 C68 180 62 180 55 184.8 A96 96 0 0 1 6.5 121.6 Z" fill="#3e2f20"/>'
+  + '<path d="M155 152 C162 144 174 142 180 146 C176 158 168 166 160 168 C154 164 152 158 155 152 Z" fill="#5d5348"/>'
+  + '<g fill="none" stroke="#7f776c" stroke-width="2.4"><circle cx="38" cy="66" r="6"/><circle cx="60" cy="58" r="4"/><circle cx="168" cy="72" r="6"/><circle cx="150" cy="34" r="4.5"/></g><g fill="none" stroke="#a08c74" stroke-width="2.4"><circle cx="70" cy="140" r="4.5"/><path d="M20 146 L34 138 L40 140 L54 131 M34 138 L36 131"/></g>'
+  + '<path class="heart" d="M138 176 C112 158 85 126 85 99 C86 75 108 62 124 69 C136 74 142 84 143 93 C151 82 169 79 178 93 C186 112 168 144 138 176 Z" fill="#f4ebdc" stroke="#d6cab9" stroke-width="2.4"/>'
+  + '<path d="M190.2 67.2 A96 96 0 0 1 52 183.1 C122 190 186 146 190.2 67.2 Z" fill="#201b16" opacity="0.38"/>'
+  + '<circle cx="100" cy="100" r="95" fill="none" stroke="#5d5348" stroke-width="3"/>');
+
 const day: DayScene = {
   reload: [5500, (b) => {
     const far = Math.max(...b.tiles.map((tile) => Math.hypot(tile.dx, tile.dy))) || 1;
@@ -26,7 +41,7 @@ const day: DayScene = {
       keys.push([leaves, {}, IN], [leaves + 700, { x: last.x + b.view.width * 1.1, y: last.y - b.view.height * 0.5, s: 0.2, r: go * 0.12 + 300 }]);
       track(tile.el, keys);
     }
-    const ball = cover(little, 'border-radius:50%;background:radial-gradient(circle at 38% 32%, #f3e2c4, #c9a578 60%, #8a6a48);inset:4%');
+    const ball = cover(little, 'inset:4%', PLUTO);
     track(ball, [[300, { o: 0 }], [600, { o: 1 }]]);
     for (const cell of little.el.querySelectorAll('.is-in-block')) track(cell, [[400, { o: 1 }], [600, { o: 0 }]]);
     const spot = { x: b.mid.x + wide * 0.82 - little.x, y: b.mid.y + wide * 0.74 - little.y };
@@ -68,11 +83,11 @@ const day: DayScene = {
     track(sky, [[1500, { x: 0 }, SOFT], [2100, { x: ring * 0.14, y: ring * 0.08 }, SOFT], [2700, { x: -ring * 0.1, y: ring * 0.12 }, SOFT], [3300, { x: 0, y: 0 }], [3600, { s: 1 }, SOFT], [4600, { s: 1.5 }, SOFT], [5800, { s: 2.4, o: 0.5 }]]);
     const world = document.createElement('div');
     world.style.cssText = 'position:absolute;inset:10%';
-    world.innerHTML = svg('0 0 200 200', '<circle cx="100" cy="100" r="96" fill="#c9a27a"/><path d="M10 72 C40 58 60 70 80 48 C96 30 90 12 96 4 C44 4 14 40 10 72 Z" fill="#a87c58"/><path d="M190 84 C176 66 160 70 150 40 C170 48 186 64 190 84 Z M30 164 C60 176 80 170 98 194 C70 196 44 184 30 164 Z" fill="#9a6e4c"/><g fill="none" stroke="#a87c58" stroke-width="3"><circle cx="42" cy="112" r="9"/><circle cx="160" cy="160" r="7"/><circle cx="60" cy="140" r="5"/></g><path class="heart" d="M112 176 C70 146 62 118 74 100 C86 84 106 90 112 108 C120 88 144 84 156 100 C168 120 150 150 112 176 Z" fill="#fff1dc" stroke="#e8cfae" stroke-width="2"/><circle cx="100" cy="100" r="95" fill="none" stroke="#7a5638" stroke-width="3"/><path d="M100 4 A96 96 0 0 1 100 196 A126 126 0 0 0 100 4 Z" fill="#3a241430"/>');
+    world.innerHTML = PLUTO;
     view.append(world);
     track(world, [[1500, { x: ring * 0.02, y: -ring * 0.04, s: 0.012 }, SOFT], [2100, { x: ring * 0.16, y: ring * 0.04 }, SOFT], [2700, { x: -ring * 0.08, y: ring * 0.08 }, SOFT], [3300, { x: ring * 0.02, y: -ring * 0.04 }], [3600, {}, IN], [4200, { s: 0.08 }, SOFT], [5000, { x: 0, y: 0, s: 0.4, r: -14 }, SOFT], [5900, { s: 1, r: 0 }, SOFT], [6500, { s: 1.04 }, SOFT], [7000, { s: 1 }]]);
     const heart = world.querySelector<SVGElement>('.heart')!;
-    heart.style.transformOrigin = '112px 130px';
+    heart.style.transformOrigin = '134px 118px';
     track(heart, [[6000, { s: 1 }, OUT], ...range(6, (beat): Key => [6150 + beat * 330, { s: beat % 2 ? 1 : 1.12 }, SOFT])]);
     track(cat, [[200, { y: high * 1.3 }, OUT], [700, { y: 0 }], [3500, {}, OUT], [3620, { y: -high * 0.06 }], [3760, { y: 0 }], [6100, {}, SOFT], ...range(6, (beat): Key => [6300 + beat * 260, { y: beat % 2 ? -high * 0.05 : 0 }, SOFT])]);
     p.say('clank', 800);
@@ -82,6 +97,6 @@ const day: DayScene = {
     p.say('hum', 4300);
     p.voice('purr', 6100);
   }],
-  show: { shapes: ['heart', 'star', 'spark'], colors: ['#fff1dc', '#c9a27a', '#7a9cff', '#ffffff'] },
+  show: { shapes: ['heart', 'star', 'spark'], colors: ['#ede3d2', '#bbb2a4', '#7a9cff', '#ffffff'] },
 };
 export default day;
