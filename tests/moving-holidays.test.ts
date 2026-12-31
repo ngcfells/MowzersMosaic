@@ -108,7 +108,7 @@ describe('the holidays of no season', () => {
     expect(reachedAt(1, 45)).toBeGreaterThan(reachedAt(1, 135));
     for (const [width, height, floor] of PAGES) {
       const { view, top, inside, label } = on(width, height, floor);
-      const { pole, riders, strong, kitten, stools, heads } = planFeat(view, floor);
+      const { pole, riders, strong, kitten, stools, onlookers } = planFeat(view, floor);
       expect(riders.length, label).toBeGreaterThanOrEqual(4);
       expect(strong.height, label).toBeGreaterThan(kitten.height * 1.4);
       inside(pole.x, pole.width, 'pole');
@@ -119,7 +119,7 @@ describe('the holidays of no season', () => {
         expect(Math.abs(rider.x - pole.x) + rider.height * CAT * 0.5, label).toBeLessThanOrEqual(pole.width / 2 + 2);
       }
       for (const stool of stools) inside(stool.x, stool.width, 'stool');
-      for (const head of heads) expect(head.width, `heads under the pole, ${label}`).toBeLessThan(pole.up);
+      for (const { height } of onlookers) expect(height, `onlookers under the pole, ${label}`).toBeLessThan(pole.up);
     }
   });
 

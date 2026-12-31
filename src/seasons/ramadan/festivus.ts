@@ -12,7 +12,7 @@ import type { SoundCue, VoiceCue } from '../../audio/engine';
 import { tailRoot } from '../../ui/tabby-marks';
 import { clamp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { CAT_FACES, catCoat, catHeadSvg, catHold, type FaceCoat, type Reach } from '../../ui/pets';
+import { CAT_FACES, MOWZER, catCoat, catHold, type FaceCoat, type Reach } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
 import {
   GOING_MS, MOST_TILES, PLAN_MS, SITTING, WORDS_Y, boardOf, byTime, dressedCat, openScene, playHits, riseUp, roomUnder, spotBox, spotPlan, stand,
@@ -227,7 +227,7 @@ export interface FeatPlan {
   kitten: { height: number };
   stools: { x: number; width: number; height: number }[];
   /** The two that could not, looking on from below. */
-  heads: { x: number; width: number }[];
+  onlookers: { x: number; height: number }[];
 }
 
 export function planFeat(view: Size, floor: number): FeatPlan {
@@ -249,7 +249,7 @@ export function planFeat(view: Size, floor: number): FeatPlan {
     strong: { height: strong },
     kitten: { height: kitten },
     stools: [-1, 1].map((way) => ({ x: middle + way * width * 0.42, width: rest * 0.9, height: rest })),
-    heads: [-1, 1].map((way) => ({ x: middle + way * width * 0.24, width: Math.min(room * 0.26, width * 0.17) })),
+    onlookers: [-1, 1].map((way) => ({ x: middle + way * width * 0.24, height: Math.min(room * 0.3, width * 0.22) })),
   };
 }
 
@@ -263,8 +263,10 @@ function moments(element: Element, keys: readonly Moment[]): void {
 
 export function playFeat(ctx: CelebrationContext, random: Random = Math.random): void {
   openScene(ctx, 'is-festivus', FEAT_MS, (scene, view, floor) => {
-    const { pole, riders, strong, kitten, stools, heads } = planFeat(view, floor);
-    const paint = Math.floor(random() * CAT_FACES.length);
+    const { pole, riders, strong, kitten, stools, onlookers } = planFeat(view, floor);
+    // The kitten that lifts it all is always Mowzer (owner, 2026-12-31), and none of the others is.
+    const first = Math.floor(random() * (CAT_FACES.length - 1));
+    const other = (index: number): number => (MOWZER + 1 + ((first + index) % (CAT_FACES.length - 1))) % CAT_FACES.length;
     for (const { x, width, height } of stools) stand(scene, 'feat-stool', x, floor, width, height, STOOL);
 
     // The pole and all who sit on it are one thing, so they go up and down together.
@@ -275,7 +277,7 @@ export function playFeat(ctx: CelebrationContext, random: Random = Math.random):
       const rider = document.createElement('div');
       rider.className = 'feat-rider';
       rider.style.cssText = `left:${(x - left - wide / 2).toFixed(1)}px;top:${(height * 0.03).toFixed(1)}px;width:${wide.toFixed(1)}px;height:${height.toFixed(1)}px`;
-      rider.innerHTML = dressedCat(paint + 3 + index, '', index % 2 ? 'happy' : 'calm');
+      rider.innerHTML = dressedCat(other(index + 2), '', index % 2 ? 'happy' : 'calm');
       load.append(rider);
       const lean = index % 2 ? 4 : -4;
       animate(rider, [{ rotate: '0deg' }, { rotate: `${lean}deg` }, { rotate: '0deg' }, { rotate: `${-lean}deg` }, { rotate: '0deg' }], 300 + index * 130, 2300, 'ease-in-out', 5);
@@ -291,7 +293,7 @@ export function playFeat(ctx: CelebrationContext, random: Random = Math.random):
     const hands = clamp(64 * (1 - (pole.rest + pole.thick * 0.5) / strong.height), 34, 50);
     const down: readonly Reach[] = [[-1, [10, hands]], [1, [40, hands]]];
     for (const [index, start] of [FIRST_AT, SECOND_AT].entries()) {
-      const coat = paint + index + 1;
+      const coat = other(index);
       const cat = stand(scene, 'feat-strong', pole.x, floor, strong.height * SITTING, strong.height, dressedCat(coat, sweatband(index) + catHold(catCoat(coat), '', down), index ? 'scared' : 'calm', 'flat', { front: 'none', tail: false }));
       const [pulls, gives] = [start + (index ? 600 : 700), start + (index ? 1700 : 1900)];
       const [gone, slumped] = ['translateY(108%) scale(1.16, 0.66)', 'scale(1.16, 0.66)'];
@@ -301,14 +303,15 @@ export function playFeat(ctx: CelebrationContext, random: Random = Math.random):
         { at: gives + 200, transform: slumped }, { at: gives + 380, transform: slumped, easing: 'ease-in' }, { at: gives + 640, transform: gone }, { at: FEAT_MS, transform: gone },
       ]);
     }
-    for (const [index, { x, width }] of heads.entries()) riseUp(stand(scene, 'feat-head', x, floor, width, (width * 26) / 30, catHeadSvg(paint + index + 1, 'scared')), LIFT_AT + 500 + index * 160, 500);
+    // The two strong ones look on, all of each and not only a head.
+    for (const [index, { x, height }] of onlookers.entries()) riseUp(stand(scene, 'feat-onlooker', x, floor, height * SITTING, height, dressedCat(other(index), sweatband(index), 'scared')), LIFT_AT + 500 + index * 160, 500);
 
     // The kitten stands there and looks about, and up it all goes. It keeps still in the finale, for it has its paw full.
     const small = (html: string) => stand(scene, 'feat-small', pole.x, floor, kitten.height * SITTING, kitten.height, `<div class="season-fill">${html.replace('class="cat-sit"', 'class="feat-kitten"')}</div>`);
-    const coat = catCoat(paint);
+    const coat = catCoat(MOWZER);
     const crouched = `scale(1.2, ${CROUCH})`;
-    const comes = small(dressedCat(paint, sweatband(2), 'calm'));
-    const lifts = small(dressedCat(paint, sweatband(2) + waving(coat) + catHold(coat, '', [[1, [44, -10], [44.500, 15]]]), 'happy', 'up', { front: 'none', tail: false }));
+    const comes = small(dressedCat(MOWZER, sweatband(2), 'calm'));
+    const lifts = small(dressedCat(MOWZER, sweatband(2) + waving(coat) + catHold(coat, '', [[1, [44, -10], [44.500, 15]]]), 'happy', 'up', { front: 'none', tail: false }));
     moments(comes, [
       { at: 0, transform: 'translateY(108%)', opacity: 1 }, { at: KITTEN_AT, transform: 'translateY(108%)', easing: 'ease-out' }, { at: KITTEN_AT + 380, transform: 'none' },
       { at: LIFT_AT - 160, transform: 'none' }, { at: LIFT_AT, transform: crouched, opacity: 1 }, { at: LIFT_AT + 1, transform: crouched, opacity: 0 }, { at: FEAT_MS, transform: crouched, opacity: 0 },
