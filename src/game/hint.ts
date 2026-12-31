@@ -16,6 +16,7 @@ import type { ForcedStep } from './solver';
 export interface HintText {
   /** Short heading that names the clue or the forced square. */
   title: string;
+  /** Never begins with the words of the title, which stands right above it (owner, 2026-12-31). */
   /** One or two plain sentences that explain the step. */
   text: string;
   /** Clue that proves the step, or the clue that fails in a trial. */
@@ -169,7 +170,7 @@ export function correctionStep(game: GameState, cell: number): HintText {
   else if (clueIndex >= 0) why = ` The clue of ‘${number}’ in row ${proof.row}, column ${proof.column} shows why.`;
   return {
     title: `Row ${target.row}, column ${target.column} is wrong`,
-    text: `Row ${target.row}, column ${target.column} is wrong. That tile is ${now}, but that tile should be ${value === 1 ? 'filled' : 'clear'}.${why}`,
+    text: `That tile is ${now}, but that tile should be ${value === 1 ? 'filled' : 'clear'}.${why}`,
     clueIndex,
     cell,
     cells: [cell],
@@ -324,7 +325,7 @@ function explainForced(game: GameState, step: ForcedStep): HintText {
         : `${info.filled} ${info.filled === 1 ? 'tile is filled' : 'tiles are filled'}`;
     return {
       title,
-      text: `Row ${here.row}, column ${here.column} has a clue of ‘${clue}’. The area around that clue can hold only ${clue} filled tiles. ${filledText} and ${info.unknown} ${info.unknown === 1 ? 'tile is unknown, so the unknown tile' : `tiles are unknown, so the ${info.unknown} unknown tiles`} in the area must be filled.`,
+      text: `The area around that clue can hold only ${clue} filled tiles. ${filledText} and ${info.unknown} ${info.unknown === 1 ? 'tile is unknown, so the unknown tile' : `tiles are unknown, so the ${info.unknown} unknown tiles`} in the area must be filled.`,
       clueIndex: step.clueIndex,
       cell: step.cell,
       cells,
@@ -351,7 +352,7 @@ function explainForced(game: GameState, step: ForcedStep): HintText {
   const count = Math.max(1, proved);
   return {
     title,
-    text: `Row ${here.row}, column ${here.column} has a clue of ‘${clue}’. That clue already has ${clue} filled ${clue === 1 ? 'tile' : 'tiles'} in its area, so the ${count === 1 ? 'unknown tile' : `${count} unknown tiles`} in that area must be clear.`,
+    text: `That clue already has ${clue} filled ${clue === 1 ? 'tile' : 'tiles'} in its area, so the ${count === 1 ? 'unknown tile' : `${count} unknown tiles`} in that area must be clear.`,
     clueIndex: step.clueIndex,
     cell: step.cell,
     cells,

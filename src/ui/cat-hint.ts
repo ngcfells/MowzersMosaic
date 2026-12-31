@@ -119,7 +119,7 @@ export class CatHint {
     this.bar.hidden = false;
     this.toolbar.classList.add('has-hint-bar');
     this.againButton.focus({ preventScroll: true });
-    this.deps.announce(hint.text);
+    this.deps.announce(`${hint.title}. ${hint.text}`);
     this.play();
   }
 

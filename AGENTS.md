@@ -50,6 +50,7 @@ addresses, tokens or folder paths of anyone's machine in committed files.
   its areas are bold. In tips: `[Puzzle packs]`, `*Accessibility*`, `{menu}` (`src/ui/named.ts`); in HTML: `<strong class="thing">`, `<strong>`. What is not plain to see on the puzzle page also has
   a line in smaller print on where to find it. The title of an app in a tip is italic and a little bolder, with no quotes: `_Mowzer’s Mosaic_` (owner, 2026-12-31).
 - **A clue's own number stands in quotes, a count or a place does not** (owner, 2026-12-31): Row 8, column 3 has a clue of ‘4’. That clue already has 4 filled tiles.
+- **An explanation never begins with the words of its own title** (owner, 2026-12-31).
 
 ## Never
 
