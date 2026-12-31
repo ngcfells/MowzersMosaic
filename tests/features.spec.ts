@@ -1752,8 +1752,8 @@ test('the crabs eat the numbers and a wave ends the new-puzzle scene', async ({ 
     if (!between && (await layer.locator('.crab-crumb').count()) > 0) break;
   }
   await expect(layer).toBeVisible({ timeout: 15_000 });
-  await expect(layer.locator('.crab.is-grumpy img')).toHaveCount(1);
-  await expect(layer.locator('.crab.is-pearl img')).toHaveCount(1);
+  await expect(layer.locator('.crab.is-grumpy img:not(.reef-fright)')).toHaveCount(1);
+  await expect(layer.locator('.crab.is-pearl img:not(.reef-fright)')).toHaveCount(1);
   await expect(page.locator('#scene-caption')).toContainText('crab');
   expect(await layer.locator('.crab-crumb').count()).toBeGreaterThanOrEqual(1);
   expect(await layer.locator('.crab-discard').count()).toBeGreaterThanOrEqual(1);
