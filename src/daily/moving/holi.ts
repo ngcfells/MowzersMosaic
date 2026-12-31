@@ -1,5 +1,5 @@
-/** Holi: the tiles are little pots stacked in a tower of paws, and the top one is broken open; a gray wall gets one hand print, then a second, and a crowd has painted a garden. */
-import { IN, OUT, SOFT, cover, range, reach, svg, track, type DayScene, type Key } from '../season-kit-daily';
+/** Holi: the tiles are little pots stacked in a tower of paws, and the top one is broken open; a gray wall gets one paw print, then a second, and a crowd has painted a garden. */
+import { IN, OUT, SOFT, armOn, cover, range, reach, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catRiderSvg, catSitSvg } from '../../ui/pets';
 
 const POWDERS = ['#f0307a', '#ffb81c', '#28b0a0', '#7a4ae0', '#ff6a2c', '#4ac04a', '#2c8af0'];
@@ -41,11 +41,11 @@ const day: DayScene = {
       if (place >= inRow) { place = 0; row -= 1; skip = 0; }
     }
     // Who holds it all up.
-    const paws = Math.max(4, Math.min(7, Math.round(width / 70)));
-    const long = height * 0.3;
+    const paws = Math.max(3, Math.min(5, Math.round(width / 100)));
+    const wide = Math.min(armOn(b), (width / paws) * 0.8);
+    const long = Math.max(height * 0.3, b.view.height - base + wide);
     for (const index of range(paws, (one) => one)) {
       const coat = catCoat([0, 1, 3, 5, 4, 2, 6][index]!);
-      const wide = Math.min(long / 3, width / paws * 0.62);
       const arm = b.prop(reach(coat.fur, coat.line, (40 * long) / wide), b.mid.x + ((index + 0.5) / paws - 0.5) * width, base + long / 2 - wide * 0.3, wide, long);
       arm.style.zIndex = '4';
       track(arm, [[450, { y: b.view.height * 0.5 }, OUT], [850, { y: 0 }], [2700, {}, SOFT], [2850, { y: 5 }, SOFT], [3000, { y: 0 }, SOFT], [breaks, { y: 3 }], [4500, { y: 0 }, IN], [5100, { y: b.view.height * 0.6 }]]);
@@ -55,9 +55,15 @@ const day: DayScene = {
     climber.style.zIndex = '4';
     const side = -width * 0.5;
     track(climber, [[2100, { x: side, y: base - top.y + cat, o: 0 }], [2110, { o: 1 }, OUT], ...range(4, (step): Key => [2300 + step * 160, { x: side * (1 - (step + 1) / 4), y: (base - top.y) * (1 - (step + 1) / 4), r: step % 2 ? 9 : -9 }]), [breaks - 260, { r: 0 }, OUT], [breaks - 120, { r: -18, y: -cat * 0.12 }, IN], [breaks, { r: 16, y: 0 }], [breaks + 250, {}, OUT], [breaks + 550, { x: -width * 0.1, y: -cat * 0.7, r: -60 }, IN], [4700, { x: -width * 0.2, y: b.view.height * 0.8, r: -260 }]]);
-    const stick = b.prop('', top.x - cat * 0.3, top.y - size * 0.4, cat * 0.72, 7);
-    stick.style.cssText += ';border-radius:4px;background:#8a5a2c;box-shadow:0 0 0 1.6px #3a2410;transform-origin:0 50%;z-index:4';
-    track(stick, [[breaks - 420, { o: 0, r: -70 }], [breaks - 260, { o: 1 }, OUT], [breaks - 120, { r: -95 }, IN], [breaks, { r: 6 }], [breaks + 200, {}, IN], [breaks + 900, { y: b.view.height * 0.6, r: 300 }]]);
+    // The stick is in its paw all the way, and swings about it.
+    const stick = document.createElement('div');
+    stick.style.cssText = `position:absolute;left:${cat * 0.65}px;top:calc(50% - 3.5px);width:${cat * 0.5}px;height:7px;border-radius:4px;background:#8a5a2c;box-shadow:0 0 0 1.6px #3a2410;transform-origin:12% 50%`;
+    const coat = catCoat(0);
+    const paw = document.createElement('div');
+    paw.style.cssText = 'position:absolute;inset:0';
+    paw.innerHTML = svg('0 0 40 50', `<circle cx="35.5" cy="25" r="3" fill="${coat.fur}" stroke="${coat.line}" stroke-width="1.3"/>`);
+    climber.append(stick, paw);
+    track(stick, [[2100, { r: -50 }], [breaks - 260, {}, OUT], [breaks - 120, { r: -72 }, IN], [breaks, { r: -8 }]]);
     // It comes down in every color there is.
     for (const index of range(14, (one) => one)) {
       const wide = width * (0.5 + (index % 3) * 0.14);
@@ -80,8 +86,8 @@ const day: DayScene = {
     const mid = w / 2;
     const phone = w < h * 1.2;
     p.prop('', mid, w, h * 0.12).style.background = 'linear-gradient(#8a8078, #6b645e)';
-    /** An open hand, 50 x 56. */
-    const hand = (paint: string) => svg('0 0 50 56', `<path d="M14 54 C8 46 6 40 2 30 C0 24 6 22 9 27 L13 33 L11 10 C11 4 18 4 18.6 10 L20 26 L21.6 5 C22 -1 29 -1 29 5 L28.6 26 L32 9 C33.4 3 40 5 39 11 L35.6 29 L41 19 C44 14 50 17 47.6 22 L40 42 C38 50 34 54 30 55 Z" fill="${paint}"/><path d="M18 40 q7 -5 15 0 M20 46 q5 -3 11 0" fill="none" stroke="#ffffff" stroke-width="1.6" opacity="0.5"/>`);
+    /** A paw print, 50 x 56: a pad and four toes. */
+    const print = (paint: string) => svg('0 0 50 56', `<g fill="${paint}"><path d="M25 25 C33 25 36 33 41 39 C47 47 40 55 32 53 C27 51.6 23 51.6 18 53 C10 55 3 47 9 39 C14 33 17 25 25 25 Z"/><ellipse cx="6.5" cy="25" rx="5.6" ry="7.6" transform="rotate(-24 6.5 25)"/><ellipse cx="17.5" cy="11.5" rx="6.2" ry="8.8" transform="rotate(-7 17.5 11.5)"/><ellipse cx="32.5" cy="11.5" rx="6.2" ry="8.8" transform="rotate(7 32.5 11.5)"/><ellipse cx="43.5" cy="25" rx="5.6" ry="7.6" transform="rotate(24 43.5 25)"/></g>`);
     const FLOWERS = phone ? [[0.24, 0.52], [0.7, 0.6], [0.47, 0.4], [0.1, 0.34], [0.88, 0.38], [0.36, 0.7], [0.82, 0.76], [0.13, 0.72], [0.58, 0.8]] : [[0.36, 0.52], [0.62, 0.58], [0.49, 0.4], [0.24, 0.36], [0.76, 0.38], [0.12, 0.56], [0.88, 0.56], [0.3, 0.74], [0.7, 0.78], [0.05, 0.34], [0.95, 0.34], [0.5, 0.74]];
     const size = Math.min(h * 0.15, w * 0.17);
     const ground = p.floor - h * 0.11;
@@ -96,15 +102,15 @@ const day: DayScene = {
       const stem = p.prop(`<svg viewBox="0 0 40 100" preserveAspectRatio="none" aria-hidden="true"><path d="M20 100 C${index % 2 ? 8 : 32} 70 ${index % 2 ? 30 : 10} 40 20 0" fill="none" stroke="#2f9a4a" stroke-width="5" vector-effect="non-scaling-stroke"/></svg>`, px, size * 0.6, high, ground + h * 0.01);
       track(stem, [[bloom + index * 70, { sy: 0 }, OUT], [bloom + 700 + index * 70, { sy: 1 }]]);
       for (const side of [-1, 1]) {
-        const leaf = p.prop(hand('#4ac04a'), px + side * size * 0.34, size * 0.5, size * 0.56, ground - high * (side < 0 ? 0.3 : 0.46));
+        const leaf = p.prop(print('#4ac04a'), px + side * size * 0.34, size * 0.5, size * 0.56, ground - high * (side < 0 ? 0.3 : 0.46));
         track(leaf, [[bloom + 450 + index * 70, { s: 0, r: side * 62 }, OUT], [bloom + 650 + index * 70, { s: 1 }]]);
       }
-      // Four more hands go round the first, and it is a flower.
+      // Four more prints go round the first, and it is a flower.
       for (const turn of range(5, (one) => one)) {
-        const print = p.prop(hand(turn % 2 ? POWDERS[(index + 1) % POWDERS.length]! : paint), px, size * 0.72, size * 0.8, py);
-        print.style.transformOrigin = '50% 96%';
+        const mark = p.prop(print(turn % 2 ? POWDERS[(index + 1) % POWDERS.length]! : paint), px, size * 0.72, size * 0.8, py);
+        mark.style.transformOrigin = '50% 96%';
         const set = turn === 0 ? at : Math.max(at + 500, 5100) + turn * 130 + index * 40;
-        track(print, [[set, { s: 1.25, r: turn * 72, o: 0 }], [set + 60, { s: 1, o: 0.96 }]]);
+        track(mark, [[set, { s: 1.25, r: turn * 72, o: 0 }], [set + 60, { s: 1, o: 0.96 }]]);
       }
       const heart = p.prop('', px, size * 0.36, size * 0.36, py + size * 0.18);
       heart.style.cssText += ';border-radius:50%;background:#ffe04a;box-shadow:0 0 0 2px #e0941c;transform-origin:50% 50%';
@@ -114,14 +120,14 @@ const day: DayScene = {
       if (index < 2) {
         const coat = catCoat(index ? 4 : 0);
         const long = h;
-        const wide = size * 0.6;
-        const arm = p.prop(reach(coat.fur, coat.line, (40 * long) / wide), px, wide, long, py + long - size * 0.62);
+        const wide = Math.min(84, Math.max(56, size * 0.8));
+        const arm = p.prop(reach(coat.fur, coat.line, (40 * long) / wide), px, wide, long, py + long - size * 0.74);
         track(arm, [[at - 500, { y: h * 0.8 }, OUT], [at - 60, { y: 0 }], [at + 60, { s: 1.03 }, SOFT], [at + 350, { s: 1 }, IN], [at + 850, { y: h * 0.8 }]]);
       }
       if (index < 5) p.say('stamp', at);
     }
     const sun = Math.min(h * 0.16, w * 0.2);
-    const rise = p.prop(range(10, (index) => `<div style="position:absolute;left:38%;top:-4%;width:24%;height:27%;transform-origin:50% 200%;transform:rotate(${index * 36}deg)">${hand(index % 2 ? '#ffb81c' : '#ff6a2c')}</div>`).join('') + '<div style="position:absolute;left:27%;top:27%;width:46%;height:46%;border-radius:50%;background:#ffe04a"></div>', w * (phone ? 0.56 : 0.5), sun, sun, p.floor - h * (phone ? 0.86 : 0.8) + sun * 0.6);
+    const rise = p.prop(range(10, (index) => `<div style="position:absolute;left:38%;top:-4%;width:24%;height:27%;transform-origin:50% 200%;transform:rotate(${index * 36}deg)">${print(index % 2 ? '#ffb81c' : '#ff6a2c')}</div>`).join('') + '<div style="position:absolute;left:27%;top:27%;width:46%;height:46%;border-radius:50%;background:#ffe04a"></div>', w * (phone ? 0.32 : 0.86), sun, sun, p.floor - h * (phone ? 0.9 : 0.84) + sun * 0.6);
     rise.style.transformOrigin = '50% 50%';
     track(rise, [[bloom + 700, { s: 0, r: -90 }, OUT], [bloom + 1200, { s: 1, r: 0 }], [9900, { r: 40 }]]);
     // The whole crowd, and nobody has the coat they came in.
