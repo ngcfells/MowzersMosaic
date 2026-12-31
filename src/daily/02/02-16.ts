@@ -1,9 +1,18 @@
 /** Almond Day: a long nutcracker closes on row after row, and there is nothing in any shell; a cat paints a bare branch into flower. */
 import { IN, OUT, SOFT, cover, range, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { catCoat, catFace } from '../../ui/pets';
 
 const HALF = (side: 1 | -1): string => `<svg viewBox="0 0 30 30" aria-hidden="true"${side > 0 ? ' style="transform:scaleX(-1)"' : ''}><path d="M15 1 C6 7 3 14 5 21 C7 27 12 29 15 29 Z" fill="#c98f4e" stroke="#6b4218" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 13 h1 M8 19 h1 M12 9 h1 M12 23 h1 M12 16 h1" stroke="#8a5a28" stroke-width="2" stroke-linecap="round"/></svg>`;
 const LEVER = (flip: boolean): string => `<svg viewBox="0 0 300 30" preserveAspectRatio="none" aria-hidden="true"${flip ? ' style="transform:scaleY(-1)"' : ''}><path d="M4 26 C20 8 60 22 100 24 H220 C250 24 280 10 298 4 L298 14 C280 22 250 30 220 30 H12 Z" fill="#c4ced4" stroke="#4b565c" stroke-width="2.6"/><path d="M110 24 v6 M124 24 v6 M138 24 v6 M152 24 v6 M166 24 v6 M180 24 v6 M194 24 v6" stroke="#4b565c" stroke-width="2.4"/></svg>`;
 const FLOWER = svg('0 0 40 40', `${range(5, (index) => `<path d="M20 20 C10 14 12 2 20 1 C28 2 30 14 20 20 Z" transform="rotate(${index * 72} 20 20)" fill="#ffe6ee" stroke="#e08aa6" stroke-width="1.4"/>`).join('')}<circle cx="20" cy="20" r="4.6" fill="#d9486e"/><path d="M20 20 l5 -7 M20 20 l-6 -5 M20 20 l7 4 M20 20 l-4 7" stroke="#ffd45c" stroke-width="1.6" stroke-linecap="round"/>`);
+
+/** The painter: a pink mane goes with the pink tip of its tail (owner, 2026-12-31). The mane lies behind the face, the forelock before it. */
+const PINK = 'fill="#ff8fb0" stroke="#a53a5c" stroke-width="1.8" stroke-linejoin="round"';
+const STRAND = 'fill="none" stroke="#d9608a" stroke-width="1.3" stroke-linecap="round"';
+const FACE = catFace(78, 22, 12, catCoat(3));
+const PAINTER = sideSvg(3)
+  .replace(FACE, `<path d="M77 6 C70 3 63 6 61 12 C57 12 54 16 55 20 C50 20 47 24 48 29 C45 31 44 34 45 37 C50 38 54 36 56 33 C59 37 64 37 67 34 C71 36 75 35 77 32 Z" ${PINK}/><path d="M66 10 C61 14 59 19 60 26 M61 18 C56 21 54 25 54 30 M66 22 C63 26 62 29 63 33" ${STRAND}/>${FACE}<path d="M73 9 C74 4 80 2 85 5 C83 6 83 8 84 10 C82 10 81 12 81 15 C79 13 78 13 76.5 15.5 C76 13 75 11 73 9 Z" ${PINK}/>`)
+  .replace(/<\/svg>$/, `<path d="M4 -3 C2 5 8 12 14 11 C19 8 18 0 11 -8 C10 -3 6 -6 4 -3 Z" ${PINK}/><path d="M11 -3 C12 2 11 6 10 8 M7 -1 C6 3 7 6 8 7.5" ${STRAND}/></svg>`);
 
 const day: DayScene = {
   reload: [5300, (b) => {
@@ -70,7 +79,7 @@ const day: DayScene = {
     }
     // The painter: the brush is the tip of its tail, and it is always the last to know.
     const wide = Math.min(w * 0.34, h * 0.42);
-    const cat = p.prop(sideSvg(3).replace(/<\/svg>$/, '<path d="M4 -3 C2 5 8 12 14 11 C19 8 18 0 11 -8 C10 -3 6 -6 4 -3 Z" fill="#ff8fb0" stroke="#a53a5c" stroke-width="1.8" stroke-linejoin="round"/></svg>'), 0, wide, wide * 0.6, p.floor);
+    const cat = p.prop(PAINTER, 0, wide, wide * 0.6, p.floor);
     const steps = 30;
     track(cat, range(steps + 1, (step): Key => {
       const part = (step / steps) * 1.36 - 0.16;

@@ -1,9 +1,16 @@
-/** Italian Cat Day: cats nap on old columns, stretch, and the ruins come down drum by drum; one saucer in a piazza at noon, and a cat from every door. */
+/** Italian Cat Day: cats nap on old columns, stretch, and the ruins come down drum by drum; one plate of spaghetti with anchovies in a piazza at noon, and a cat from every door. */
 import { catCoat, catHold, catSitSvg } from '../../ui/pets';
 import { SITTING, dressedCat } from '../../ui/season-kit';
 import { IN, OUT, SOFT, cover, curledCat, range, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
 
 const DRUM = '<svg viewBox="0 0 30 30" preserveAspectRatio="none" aria-hidden="true"><rect width="30" height="30" fill="#e8dcc4"/><path d="M5 0 V30 M12 0 V30 M19 0 V30 M26 0 V30" stroke="#c4b18c" stroke-width="2.4"/><path d="M0 29 H30" stroke="#a5906a" stroke-width="2"/></svg>';
+
+/** An anchovy, 30 long, its nose to the right. */
+const anchovy = (x: number, y: number, turn: number): string =>
+  `<g transform="translate(${x} ${y}) rotate(${turn})"><path d="M-10 0 C-4 -5 8 -5 15 0 C8 4.4 -4 4.4 -10 0 L-16 -4 L-14.4 0 L-16 4 Z" fill="#c3d3de" stroke="#33485a" stroke-width="1.4" stroke-linejoin="round"/><path d="M-9 -0.6 C-3 -4 7 -4 13 -1 C6 -1.6 -2 -1.6 -9 -0.6 Z" fill="#54748c"/><circle cx="10.6" cy="-0.2" r="1.1" fill="#1d2a34"/></g>`;
+/** A heap of spaghetti with anchovies on top, on a plate of 100 x 36; it stands out above that (owner, 2026-12-31). */
+const HEAP = 'M15 20 C13 10 22 7 27 1 C31 -7 41 -13 51 -13 C62 -13 70 -6 74 2 C80 7 87 11 85 20 C78 28 22 28 15 20 Z';
+const SPAGHETTI = svg('0 0 100 36', `<ellipse cx="50" cy="20" rx="48" ry="14" fill="#ffffff" stroke="#5a7a94" stroke-width="2.4"/><ellipse cx="50" cy="19" rx="39" ry="9.6" fill="#eef3f6" stroke="#a9c0d0" stroke-width="1.6"/><path d="${HEAP}" fill="#f6d274" stroke="#9a6a1c" stroke-width="2" stroke-linejoin="round"/><g fill="none" stroke="#c8922c" stroke-width="1.5" stroke-linecap="round"><path d="M19 19 C24 10 38 10 42 19 M23 21 C28 14 35 14 38 22 M44 23 C44 12 60 10 64 21 M49 23 C50 16 57 15 59 23 M66 20 C67 11 78 10 81 18 M71 21 C72 16 76 15 78 20 M28 7 C36 0 46 2 48 9 M33 9 C38 4 43 6 44 11 M52 7 C56 -1 68 0 72 8 M57 8 C60 3 65 4 67 9 M38 -5 C45 -10 57 -10 63 -4 M42 -2 C48 -6 55 -6 59 -1 M24 13 C32 8 44 14 52 11 C60 8 70 14 77 11"/></g><path d="M12 21 C8 23 10 27 16 26 C20 25 21 28 26 28 M88 20 C92 23 89 26 83 26" fill="none" stroke="#9a6a1c" stroke-width="3.6" stroke-linecap="round"/><path d="M12 21 C8 23 10 27 16 26 C20 25 21 28 26 28 M88 20 C92 23 89 26 83 26" fill="none" stroke="#f6d274" stroke-width="2" stroke-linecap="round"/>${anchovy(33, 8, -24)}${anchovy(67, 6, 200)}${anchovy(50, 14, 8)}${anchovy(51, -7, -10)}<g fill="#4f9a48"><circle cx="40" cy="1" r="1.5"/><circle cx="60" cy="0" r="1.4"/><circle cx="28" cy="16" r="1.5"/><circle cx="72" cy="15" r="1.5"/><circle cx="47" cy="5" r="1.3"/></g>`);
 
 const day: DayScene = {
   reload: [5500, (b) => {
@@ -74,8 +81,8 @@ const day: DayScene = {
     const water = p.prop(svg('0 0 120 110', '<g fill="none" stroke="#d6f2fb" stroke-width="4" stroke-linecap="round"><path d="M60 30 C58 4 40 4 38 38 M60 30 C62 4 80 4 82 38 M34 44 C22 50 20 66 20 82 M86 44 C98 50 100 66 100 82 M60 30 V10"/></g>'), middle, fount, fount * 0.92, ground + h * 0.05);
     track(water, range(20, (beat): Key => [beat * 400, { sy: beat % 2 ? 1.05 : 0.96, sx: beat % 2 ? 0.97 : 1.03 }, SOFT]));
     const dish = { x: middle, foot: p.floor - h * 0.06 };
-    const plate = Math.min(w * 0.24, h * 0.24);
-    const saucer = p.prop(svg('0 0 100 36', '<ellipse cx="50" cy="20" rx="48" ry="14" fill="#ffffff" stroke="#5a7a94" stroke-width="2.4"/><ellipse cx="50" cy="17" rx="34" ry="8" fill="#fffaf0" stroke="#a9c0d0" stroke-width="2"/>'), dish.x, plate, plate * 0.36, dish.foot);
+    const plate = Math.min(w * 0.32, h * 0.36);
+    const saucer = p.prop(SPAGHETTI, dish.x, plate, plate * 0.36, dish.foot + h * 0.02);
     // It is put down, and there is a small sound.
     track(saucer, [[2500, { y: -h * 0.24, o: 0 }], [2510, { o: 1 }, IN], [2900, { y: 0 }], [3000, { r: 4 }], [3100, { r: -3 }], [3200, { r: 0 }]]);
     const ride = Math.min(w * 0.3, h * 0.34);
@@ -95,7 +102,7 @@ const day: DayScene = {
       const hops = 7;
       track(cat, [[at, { s: 0.3, o: 0 }], [at + 30, { o: 1 }, OUT], [at + 350, { s: 0.6, y: -h * 0.01 }], [at + 750, { s: 0.6 }], ...range(hops, (step): Key => { const part = (step + 1) / hops; return [at + 850 + step * 150, { x: (seat.x - x) * part, y: seat.y * part - (step % 2 ? 0 : h * 0.02), s: 0.6 + part * 0.4, r: step % 2 ? 4 : -4 }, SOFT]; }), [at + 2000, { x: seat.x - x, y: seat.y, r: 0 }], ...range(12, (beat): Key => [at + 2150 + beat * 170, { y: seat.y + (beat % 2 ? small * 0.05 : 0), r: -spread * 10 }, SOFT])]);
     });
-    // The saucer is in front of them.
+    // The plate is in front of them.
     saucer.parentElement!.append(saucer);
     p.say('rattle', 700, 1100, 1500, 1900);
     p.say('honk', 1300);
