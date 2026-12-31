@@ -62,10 +62,24 @@ const day: DayScene = {
     const lift = (index: number) => 1000 + index * 780;
     const slice = (index: number) => {
       const [from, to] = [index, index + 1].map((each) => (each / count) * Math.PI * 2 - Math.PI / 2) as [number, number];
-      const at = (angle: number, r: number) => `${(100 + Math.cos(angle) * r).toFixed(1)} ${(42 + Math.sin(angle) * r * 0.38).toFixed(1)}`;
-      const under = (angle: number, r: number) => `${(100 + Math.cos(angle) * r).toFixed(1)} ${(52 + Math.sin(angle) * r * 0.38).toFixed(1)}`;
+      // A solid piece: the crust on top, and below it the cut faces and the outer side all the way down, so that nothing shows through.
+      const deep = 15;
+      const spot = (angle: number, r: number, down = 0): readonly [number, number] => [100 + Math.cos(angle) * r, 42 + down + Math.sin(angle) * r * 0.38];
+      const at = (angle: number, r: number, down = 0) => spot(angle, r, down).map((one) => one.toFixed(1)).join(' ');
+      const wedge = (r: number, down: number) => `M${at(0, 0, down)} L${at(from, r, down)} A${r} ${(r * 0.38).toFixed(1)} 0 0 1 ${at(to, r, down)} Z`;
       const mid = (from + to) / 2;
-      return `<path d="M100 52 L${under(from, 90)} A90 34 0 0 1 ${under(to, 90)} Z" fill="#a03246" stroke="#5c1c28" stroke-width="1.6"/><path d="M100 42 L${at(from, 91)} A91 34.6 0 0 1 ${at(to, 91)} Z" fill="#edc27a" stroke="#99601f" stroke-width="2" stroke-linejoin="round"/><path d="M${at(from + 0.12, 80)} A80 30.4 0 0 1 ${at(to - 0.12, 80)}" fill="none" stroke="#c98f42" stroke-width="3" stroke-dasharray="5 4"/><path d="M${at(mid, 34)} L${at(mid, 60)}" stroke="#99601f" stroke-width="3.4" stroke-linecap="round"/>`;
+      const face = (angle: number) =>
+        `<path d="M${at(0, 0)} L${at(angle, 91)} L${at(angle, 86, deep)} L${at(0, 0, deep)} Z" fill="#a03246" stroke="#5c1c28" stroke-width="1.6" stroke-linejoin="round"/>` +
+        // A cut that is seen edge-on has no room for cherries.
+        range(Math.abs(Math.cos(angle)) < 0.3 ? 0 : 5, (cherry) => {
+          const [x, y] = spot(angle, 12 + cherry * 16, deep * (cherry % 2 ? 0.42 : 0.56));
+          return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.6" fill="#cf3f55"/><circle cx="${(x - 1).toFixed(1)}" cy="${(y - 1.2).toFixed(1)}" r="1" fill="#f3a3ae"/>`;
+        }).join('') +
+        `<path d="M${at(0, 0, deep - 1.5)} L${at(angle, 86, deep - 1.5)}" stroke="#d9a45c" stroke-width="3.2" stroke-linecap="round"/>`;
+      const side = `<path d="M${at(from, 91)} A91 34.6 0 0 1 ${at(to, 91)} L${at(to, 86, deep)} A86 32.7 0 0 0 ${at(from, 86, deep)} Z" fill="#d9a45c" stroke="#99601f" stroke-width="1.6" stroke-linejoin="round"/>`;
+      // What is farther off first: the outer side of a far slice is behind its filling, that of a near one before it.
+      const faces = [from, to].sort((one, two) => Math.sin(one) - Math.sin(two)).map(face).join('');
+      return `<path d="${wedge(86, deep)}" fill="#a03246" stroke="#5c1c28" stroke-width="1.6" stroke-linejoin="round"/>${Math.sin(mid) < 0 ? side + faces : faces + side}<path d="${wedge(91, 0)}" fill="#edc27a" stroke="#99601f" stroke-width="2" stroke-linejoin="round"/><path d="M${at(from + 0.12, 80)} A80 30.4 0 0 1 ${at(to - 0.12, 80)}" fill="none" stroke="#c98f42" stroke-width="3" stroke-dasharray="5 4"/><path d="M${at(mid, 34)} L${at(mid, 60)}" stroke="#99601f" stroke-width="3.4" stroke-linecap="round"/>`;
     };
     // The far slices are drawn first, so that the near ones lie over them.
     const order = range(count, (index) => index).sort((one, two) => Math.sin(((one + 0.5) / count) * Math.PI * 2 - Math.PI / 2) - Math.sin(((two + 0.5) / count) * Math.PI * 2 - Math.PI / 2));
