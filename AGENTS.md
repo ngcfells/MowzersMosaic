@@ -21,6 +21,11 @@ addresses, tokens or folder paths of anyone's machine in committed files.
   painting on the graphics card, nor they for it (owner, 2026-12-30): `scripts/release.sh` sees that the card is at work and takes 4 workers at low priority, or 2 when the machine is warm. By hand, do the same.
 - One test suite or build at a time on the whole machine; another project’s run counts too. The limit is heat, and the heat guards watch it: hold work back when they warn, not for fear of a crash (owner, 2026-12-30).
   Before heavy work begins, make sure that they are up: `node scripts/heat.mjs` says ok, or warm (fewer workers), or what is wrong (then start nothing). The release script asks it by itself.
+- **Graphics card work: G-Helper in Boost first, back in Balanced after** (owner, 2026-12-31; every AI on this machine: Claude, Freebuff,
+  Ollama, Copilot, Gemini, any other). Before a job that uses the graphics card (painting, music, local models, games):
+  `powershell -NoProfile -ExecutionPolicy Bypass -File ~/.claude/tools/gpu-boost.ps1 on NAME`.
+  When it is done, also when it failed: the same with `off NAME`. NAME is one word for your job. Boost is the mode that G-Helper calls
+  Turbo. Balanced comes back when the last job is off, so never switch by hand while another job runs. If it exits with 1, say so; the heat guards come first, as always.
 - Finished work goes live without asking once its checks pass: commit, then `bash scripts/release.sh`, which checks the commit, pushes,
   publishes and waits for the site. A failed check holds the release: say so.
 - **Test only what a change could have affected** (owner, 2026-12-27): a change should be live within minutes, not a quarter of an hour.
