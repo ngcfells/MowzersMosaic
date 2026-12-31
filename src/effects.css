@@ -2846,8 +2846,8 @@
   transform-origin: 50% 100%;
 }
 
-.reef-weed svg,
-.reef-coral svg,
+.reef-weed img,
+.reef-coral img,
 .reef-tree svg,
 .reef-starfish svg,
 .reef-fish img,
@@ -2858,7 +2858,7 @@
   overflow: visible;
 }
 
-.reef-weed svg {
+.reef-weed img {
   transform-origin: 50% 100%;
 }
 

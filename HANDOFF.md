@@ -6,8 +6,9 @@
 opens, in ordinary colors and with an ordinary win. The notice about it in Credits stays all year. Test: `season.spec.ts`, "May the Fourth shows on May 4 alone".
 
 **The new paintings are in** (owner, 2026-12-31: "all approved"): the sea animals and the whole cast of May the Fourth, with its ships and places, in the inked and weathered way. The dogs have bright white
-armor and tennis ball launchers. The old pictures are in `art/first-set`. The cleaner shrimp keeps its clean picture. Still to come: the glossy sea props (hats, jellies, shells, drums ...), "repaint the glossy sea
-props too", and then a list of the facial expressions that the sea cast and the May the Fourth cast could use.
+armor and tennis ball launchers. The old pictures are in `art/first-set`. The cleaner shrimp keeps its clean picture. The sea props (hats, jellies, shells, drums ...),
+the seaweed and the corals are painted the same way (owner, 2026-12-31: "all props approved"). **The xenia stays as it is** (owner: "We already worked on it getting to where it is now").
+In hand: 26 new faces for the sea cast and the May the Fourth cast ("paint the whole list of expressions"); the owner sees them before they go live.
 
 **The two crabs get a fright** (owner, 2026-12-31): `frighten` in `reef.ts` lays `fright-grumpy` or `fright-pearl` over their own face for a while; in a sea story it is `who.fright(from, to)`. It is in the crab
 waves for a new puzzle, and in the sea wins of Halloween, Valentine, Songkran, Friday the 13th, Birthday, April Fools and Summer. In Setsubun the grumpy crab ends in a sulk.

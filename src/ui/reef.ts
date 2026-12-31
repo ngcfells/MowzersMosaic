@@ -382,27 +382,11 @@ export function planReefSleigh(stage: SceneStage, random: Random = Math.random):
 
 /** The fish that swim by, painted like the sea folk and facing right: their width for a height of one. */
 const FISH: readonly { src: string; wide: number }[] = [280 / 113, 281 / 152, 279 / 154, 274 / 156, 268 / 207, 268 / 171].map((wide, index) => ({ src: `sprites/fish-${index + 1}.webp`, wide }));
-const CORAL_PAINTS = ['#e8748f', '#f19a5b', '#b66bd1', '#f2c14e', '#e45c6a'] as const;
 const PRESENT_PAINTS = ['#d23a3a', '#2e8b57', '#3b6fd1', '#e9b23d'] as const;
 
-const WEED_SVG =
-  '<svg viewBox="0 0 40 200" preserveAspectRatio="none" aria-hidden="true" focusable="false">' +
-  '<path d="M20 200 C6 168 32 140 18 110 C6 82 30 58 18 30 C14 18 20 8 22 2" fill="none" stroke="#2f7a46" stroke-width="9" stroke-linecap="round"/>' +
-  '<path d="M18 150 C30 140 36 128 34 116 M17 96 C6 88 2 76 6 64 M19 56 C28 50 32 40 30 30" fill="none" stroke="#3f9a57" stroke-width="6" stroke-linecap="round"/>' +
-  '</svg>';
-
-function coralSvg(paint: string, kind: number): string {
-  const branch =
-    kind % 2 === 0
-      ? 'M50 100 L50 62 M50 74 L30 48 L22 26 M30 48 L40 28 M50 64 L70 40 L64 18 M70 40 L84 24 M50 84 L64 72'
-      : 'M50 100 L46 70 L28 54 L20 30 M46 70 L58 46 L52 22 M58 46 L76 36 L82 16 M28 54 L12 48';
-  return (
-    '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">' +
-    `<path d="${branch}" fill="none" stroke="${paint}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>` +
-    `<path d="${branch}" fill="none" stroke="#fff" stroke-opacity="0.25" stroke-width="3" stroke-linecap="round" transform="translate(-1.5 -1.5)"/>` +
-    '</svg>'
-  );
-}
+/** What grows along the bottom, painted: a strand of weed, and three small corals. */
+const plantArt = (name: string): string => `<img src="sprites/${name}.webp" alt="" draggable="false">`;
+const CORALS = 3;
 
 const HAT_SVG =
   '<svg viewBox="0 0 60 52" aria-hidden="true" focusable="false">' +
@@ -472,7 +456,7 @@ export function addSea(layer: HTMLElement, box: Box, duration: number, random: R
   for (let index = 0; index < weeds; index += 1) {
     const tall = height * (0.12 + random() * 0.2);
     const weed = fixedBox('reef-weed', box.left + width * ((index + 0.2 + random() * 0.6) / weeds), box.bottom - tall / 2, tall * 0.22, tall);
-    weed.innerHTML = WEED_SVG;
+    weed.innerHTML = plantArt('reef-weed');
     layer.append(weed);
     animate(weed, [{ opacity: 0, transform: 'scaleY(0.2)' }, { opacity: 1, transform: 'scaleY(1)', offset: 0.12 }, { opacity: 1, transform: 'scaleY(1)', offset: 0.92 }, { opacity: 0, transform: 'scaleY(0.6)' }], 0, duration, 'ease-out');
     const swing = 5 + random() * 6;
@@ -483,7 +467,7 @@ export function addSea(layer: HTMLElement, box: Box, duration: number, random: R
     const size = clamp(height * (0.1 + random() * 0.08), 34, 120);
     const corner = index % 2 === 0 ? (index / 2) * 0.12 : 1 - ((index - 1) / 2) * 0.12;
     const coral = fixedBox('reef-coral', box.left + width * clamp(corner + (random() - 0.5) * 0.06, 0.03, 0.97), box.bottom - size * 0.45, size, size);
-    coral.innerHTML = coralSvg(CORAL_PAINTS[index % CORAL_PAINTS.length]!, index);
+    coral.innerHTML = plantArt(`reef-coral-${(index % CORALS) + 1}`);
     layer.append(coral);
     animate(coral, [{ opacity: 0, transform: 'scale(0.3)' }, { opacity: 1, transform: 'scale(1)', offset: 0.1 }, { opacity: 1, transform: 'scale(1)', offset: 0.92 }, { opacity: 0, transform: 'scale(0.8)' }], 0, duration, 'ease-out');
   }
