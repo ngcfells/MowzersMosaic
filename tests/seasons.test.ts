@@ -112,11 +112,20 @@ describe('the seasons through the year', () => {
     expect(inOrder(1)[1]!.id).toBe('spring-2027');
   });
 
+  it('have Festivus in Winter, unchecked for who had unchecked it before it came there', () => {
+    const winter = (raw: unknown) => sanitizeSeasons(raw).find(({ id }) => id === 'winter-2026')!;
+    const saved = { id: 'winter-2026', on: ['winter'], off: ['christmas'] };
+    expect(winter([saved, { id: 'ramadan', on: ['ramadan', 'festivus'], off: [] }]).on).toContain('festivus');
+    expect(winter([saved, { id: 'ramadan', on: ['ramadan'], off: ['festivus'] }]).off).toEqual(['christmas', 'festivus']);
+    // Checked again in Winter: that holds.
+    expect(winter([{ ...saved, on: ['winter', 'festivus'] }, { id: 'ramadan', on: ['ramadan'], off: ['festivus'] }]).on).toContain('festivus');
+  });
+
   it('keep Ramadan and Eid for who had it checked in Spring, and only for them', () => {
     const had = sanitizeSeasons([{ id: 'spring-2027', on: ['ramadan', 'valentine'], off: ['easter'] }]);
     expect(had.map(({ id }) => id)).toEqual(['spring-2027', 'ramadan']);
     // The others of its row come with it, and its colors show.
-    expect(had[1]).toEqual({ id: 'ramadan', on: ['eid-al-adha', 'galungan', 'friday-13', 'festivus', 'birthday', 'ramadan'], off: [] });
+    expect(had[1]).toEqual({ id: 'ramadan', on: ['eid-al-adha', 'galungan', 'friday-13', 'birthday', 'ramadan'], off: [] });
     expect(had[0]!.on).not.toContain('ramadan');
     // Nothing else checked: Spring itself goes off.
     const alone = [{ id: 'spring-2027', on: ['ramadan'], off: ['valentine', 'presidents', 'patrick', 'easter'] }];

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../src/game/random';
 import { BIRTHDAY } from '../src/seasons/ramadan/birthday-pack';
 import { LIGHTS_AT, planPresents, planSurprise, planWish } from '../src/seasons/ramadan/birthday';
-import { TURNS, planFeat, planLongPole, reachedAt } from '../src/seasons/ramadan/festivus';
-import { FESTIVUS } from '../src/seasons/ramadan/festivus-pack';
+import { TURNS, planFeat, planLongPole, reachedAt } from '../src/seasons/winter-2026/festivus';
+import { FESTIVUS } from '../src/seasons/winter-2026/festivus-pack';
 import { CAT_EVERY, FENCE_MS, FIRST_CAT, planFence, planLadder, planLuck } from '../src/seasons/ramadan/friday-13';
 import { FRIDAY_13 } from '../src/seasons/ramadan/friday-13-pack';
 import { PENJOR, planGate, planPenjors, planRoad } from '../src/seasons/ramadan/galungan';
@@ -37,7 +37,7 @@ describe('the holidays of no season', () => {
 
   it('are of more than one faith and of none, each with a pack and colors that can be read', () => {
     const row = SEASONS.find(({ id }) => id === 'ramadan')!;
-    expect(row.holidays.map(({ id }) => id)).toEqual(['ramadan', 'eid-al-adha', 'galungan', 'friday-13', 'festivus', 'birthday']);
+    expect(row.holidays.map(({ id }) => id)).toEqual(['ramadan', 'eid-al-adha', 'galungan', 'friday-13', 'birthday']);
     for (const { theme, name } of row.holidays) expect(themeIsAccessible(theme), name).toBe(true);
     for (const pack of [GALUNGAN, FRIDAY_13, FESTIVUS, BIRTHDAY]) expect(pack.pictures).toHaveLength(8);
   });

@@ -47,6 +47,7 @@ export const SEASONS: readonly Season[] = [
       { id: 'hanukkah', name: 'Hanukkah', theme: HANUKKAH_THEME, shuffle: 'dreidels', win: 'hanukkah', pack: 'hanukkah' },
       { id: 'kwanzaa', name: 'Kwanzaa', theme: KWANZAA_THEME, shuffle: 'drums', win: 'kwanzaa', pack: 'kwanzaa' },
       { id: 'yule', name: 'Yule', theme: YULE_THEME, shuffle: 'yulelog', win: 'yule', pack: 'yule' },
+      { id: 'festivus', name: 'Festivus', theme: FESTIVUS_THEME, shuffle: 'long-pole', win: 'festivus', pack: 'festivus' },
       { id: 'new-year', name: 'New Year’s', theme: NEW_YEAR_THEME, shuffle: 'party', win: 'new-year', pack: 'new-year' },
       { id: 'tres-reyes', name: 'Día de los Tres Reyes', theme: TRES_REYES_THEME, shuffle: 'star-road', win: 'tres-reyes', pack: 'tres-reyes' },
       { id: 'setsubun', name: 'Setsubun', theme: SETSUBUN_THEME, shuffle: 'beans', win: 'setsubun', pack: 'setsubun' },
@@ -126,7 +127,6 @@ export const SEASONS: readonly Season[] = [
       { id: 'eid-al-adha', name: 'Eid al-Adha', theme: EID_AL_ADHA_THEME, shuffle: 'sharing', win: 'eid-al-adha', pack: 'eid-al-adha' },
       { id: 'galungan', name: 'Galungan', theme: GALUNGAN_THEME, shuffle: 'penjors', win: 'galungan', pack: 'galungan' },
       { id: 'friday-13', name: 'Friday the 13th', theme: FRIDAY_13_THEME, shuffle: 'luck', win: 'friday-13', pack: 'friday-13' },
-      { id: 'festivus', name: 'Festivus', theme: FESTIVUS_THEME, shuffle: 'long-pole', win: 'festivus', pack: 'festivus' },
       { id: 'birthday', name: 'Birthday', theme: BIRTHDAY_THEME, shuffle: 'presents', win: 'birthday', pack: 'birthday' },
     ],
   },
@@ -219,12 +219,15 @@ export function sanitizeSeasons(raw: unknown, seasons: readonly Season[] = SEASO
     return first ? turnSeasonOn([], first, seasons) : [];
   }
   const list: SeasonOn[] = [];
+  // Festivus was a holiday of no season until it came to Winter (owner, 2026-12-31): who had unchecked it there finds it so.
+  const noFestivus = (raw as Partial<SeasonOn>[]).some((item) => item?.id === 'ramadan' && Array.isArray(item.off) && item.off.includes('festivus'));
   for (const item of raw as Partial<SeasonOn>[]) {
     const season = seasons.find((each) => each.id === item?.id);
     if (!season || list.some((each) => each.id === season.id)) continue;
     const known = season.holidays.map((holiday) => holiday.id);
     const keep = (ids: unknown) => [...new Set(Array.isArray(ids) ? ids : [])].filter((id) => known.includes(id)) as HolidayId[];
     const off = keep(item.off);
+    if (noFestivus && season.id === 'winter-2026' && known.includes('festivus') && !off.includes('festivus') && !(item.on ?? []).includes('festivus')) off.push('festivus');
     const on = keep(item.on).filter((id) => !off.includes(id));
     const fresh = known.filter((id) => !on.includes(id) && !off.includes(id));
     // New holidays join a season the player has something of; one with nothing left of its own stays off.
