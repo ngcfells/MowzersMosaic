@@ -6,7 +6,7 @@
  * The build makes this a file of its own, season-kit-daily-<hash>.js, which the service worker keeps by its name.
  */
 import type { SceneSound, SoundCue, VoiceCue, VoiceName } from '../audio/engine';
-import { catArmSvg, type CatCoat } from '../ui/cat-arm';
+import { UP_GRIP, catArmSvg, type CatCoat } from '../ui/cat-arm';
 import type { CelebrationContext } from '../ui/celebrations';
 import { animate, fixedBox, showWords, tileCopy, type SceneStage } from '../ui/scenes';
 import { tune, type TuneName } from '../audio/tunes';
@@ -217,6 +217,9 @@ export function walk(box: Element, from: number, ms: number, strides: number, fa
 export const catReach = (coat: CatCoat, thick: number, long: number): string =>
   `<div style="position:absolute;left:50%;top:50%;width:${long}px;height:${thick}px;transform:translate(-50%,-50%) rotate(-90deg)">${catArmSvg({ thickness: thick, length: long, unit: thick / 100 }, coat)}</div>`;
 
+/** How thick a cat's arm is over this board: like those that sweep it for a new puzzle, and never thin (owner, 2026-12-31). */
+export const armOn = (b: Board): number => Math.min(84, Math.max(50, b.box.width * 0.17));
+
 /**
  * Moves a tool like `track`, in the paw of a cat: the arm goes along with it, from off the page. The hold is where the paw
  * has it, in parts of the tool's box; `turn` is where the arm goes from there: 0 down, 90 left, 180 up, -90 right.
@@ -224,12 +227,12 @@ export const catReach = (coat: CatCoat, thick: number, long: number): string =>
  */
 export function held(b: Board, tool: HTMLElement, paint: number, [fx, fy]: readonly [number, number], turn: number, keys: readonly Key[], { follow = 0.25, thick = 0 } = {}): HTMLElement {
   const [width, height] = [Number.parseFloat(tool.style.width), Number.parseFloat(tool.style.height)];
-  const wide = thick || Math.min(64, Math.max(26, Math.max(width, height) * 0.3));
+  const wide = thick || Math.max(armOn(b), Math.min(64, Math.max(width, height) * 0.3));
   const long = Math.round(Math.hypot(b.view.width, b.view.height) * 1.3);
   const { fur, line } = catCoat(paint);
-  const pivot = `50% ${(wide * 0.42).toFixed(1)}px`;
+  const pivot = `50% ${(wide * UP_GRIP).toFixed(1)}px`;
   const arm = document.createElement('div');
-  arm.style.cssText = `position:absolute;left:${(fx * width - wide / 2).toFixed(1)}px;top:${(fy * height - wide * 0.42).toFixed(1)}px;width:${wide.toFixed(1)}px;height:${long}px;transform-origin:${pivot};rotate:${turn}deg`;
+  arm.style.cssText = `position:absolute;left:${(fx * width - wide / 2).toFixed(1)}px;top:${(fy * height - wide * UP_GRIP).toFixed(1)}px;width:${wide.toFixed(1)}px;height:${long}px;transform-origin:${pivot};rotate:${turn}deg`;
   const wrist = document.createElement('div');
   wrist.style.cssText = `width:100%;height:100%;transform-origin:${pivot}`;
   wrist.innerHTML = reach(fur, line, Math.round((long / wide) * 40)).replace('<svg ', '<svg style="display:block;width:100%;height:100%" ');

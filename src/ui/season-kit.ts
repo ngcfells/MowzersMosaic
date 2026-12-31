@@ -8,6 +8,7 @@
  */
 import type { SoundCue, VoiceCue } from '../audio/engine';
 import { clamp, lerp } from '../math';
+import { UP_GRIP, catArmUp } from './cat-arm';
 import type { CelebrationContext } from './celebrations';
 import { claimNearest } from './flight';
 import { catArm, catCoat, catHold, catSitSvg, sitShoulder, type ArmLook, type FaceCoat, type SitPose } from './pets';
@@ -466,8 +467,7 @@ export function spotBox(layer: HTMLElement, className: string, x: number, y: num
 export const svg = (viewBox: string, body: string): string => `<svg viewBox="${viewBox}" aria-hidden="true" focusable="false">${body}</svg>`;
 
 /** A cat's paw and arm that reaches up, 40 wide and `long`; the paw is at the top. Its far end must be off the page. */
-export const reach = (fur: string, line: string, long = 120): string =>
-  svg(`0 0 40 ${long}`, `<path d="M9 ${long} V24 C9 6 31 6 31 24 V${long} Z" fill="${fur}" stroke="${line}" stroke-width="2.4"/><path d="M15 10 V20 M20 8 V19 M25 10 V20" stroke="${line}" stroke-width="1.8" stroke-linecap="round"/>`);
+export const reach = (fur: string, line: string, long = 120): string => catArmUp(fur, line, long);
 
 /** Where a thing in a paw is held, in parts of its box, and where the arm goes from there: 0 down, 90 left, 180 up, -90 right. */
 export interface Hold {
@@ -509,12 +509,12 @@ export function pawBox(layer: HTMLElement, view: Size, className: string, x: num
   thing.className = 'season-fill';
   thing.style.transformOrigin = `${(fx * 100).toFixed(1)}% ${(fy * 100).toFixed(1)}%`;
   thing.innerHTML = html;
-  const wide = clamp(Math.max(width, height) * 0.32, 26, 60);
+  const wide = clamp(Math.max(width, height) * 0.32, 46, 72);
   const long = Math.round(Math.hypot(view.width, view.height) * 1.3);
   const { fur, line } = catCoat(paint);
   const arm = document.createElement('div');
   arm.className = 'season-arm';
-  arm.style.cssText = `left:${(fx * width - wide / 2).toFixed(1)}px;top:${(fy * height - wide * 0.42).toFixed(1)}px;width:${wide.toFixed(1)}px;height:${long}px;transform-origin:50% ${(wide * 0.42).toFixed(1)}px;rotate:${hold.turn}deg`;
+  arm.style.cssText = `left:${(fx * width - wide / 2).toFixed(1)}px;top:${(fy * height - wide * UP_GRIP).toFixed(1)}px;width:${wide.toFixed(1)}px;height:${long}px;transform-origin:50% ${(wide * UP_GRIP).toFixed(1)}px;rotate:${hold.turn}deg`;
   arm.innerHTML = reach(fur, line, Math.round((long / wide) * 40));
   box.append(thing, arm);
   layer.append(box);

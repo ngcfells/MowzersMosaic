@@ -1,5 +1,5 @@
 /** Tug-of-War Day: the board is pulled this way and that by a rope and goes with those who lose; a kitten joins in, and all of them are in one heap. */
-import { IN, OUT, SOFT, reach, range, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, reach, range, sideSvg, svg, track, armOn, type DayScene, type Key } from '../season-kit-daily';
 
 const ROPE = (wide: number): string => `<svg viewBox="0 0 ${wide} 14" preserveAspectRatio="none" aria-hidden="true"><rect y="1.5" width="${wide}" height="11" rx="5" fill="#d9b06b" stroke="#6b4a1c" stroke-width="2"/>${range(Math.ceil(wide / 14), (index) => `<path d="M${index * 14} 12 l9 -10" stroke="#a57a38" stroke-width="2.4"/>`).join('')}</svg>`;
 const FLAG = svg('0 0 30 50', '<path d="M8 0 H22 V44 L15 36 L8 44 Z" fill="#d9342c" stroke="#6b1410" stroke-width="2.4" stroke-linejoin="round"/>');
@@ -26,13 +26,15 @@ const day: DayScene = {
     const moves: Key[] = [...pull.map(([at, part]): Key => [at, { x: part * width }, SOFT]), [3650, { x: 0 }, IN], [lost, { x: away }]];
     track(rope, [[300, { y: -b.view.height * 0.6 }, IN], [750, { y: 0 }], ...moves, [lost + 400, { o: 0 }]]);
     track(flag, [[300, { y: -b.view.height * 0.6 }, IN], [750, { y: 0 }], ...moves.map(([at, pose, easing], index): Key => [at, { ...pose, r: index % 2 ? 14 : -14 }, easing]), [lost + 400, { o: 0 }]]);
-    const thick = Math.min(width * 0.17, 58);
+    const thick = armOn(b);
     for (const [side, fur, line] of [[-1, '#e8964a', '#6b3a16'], [1, '#b1b0ab', '#383735']] as const) {
-      const long = view;
+      // Long enough that its end stays off the page when its cat goes through with the rope.
+      const long = view * 2.5;
       const arm = b.prop(reach(fur, line, Math.round((long / thick) * 40)), b.mid.x + side * width * 0.46 + (side * long) / 2, b.mid.y, thick, long);
       arm.style.rotate = `${side * -90}deg`;
+      // The one that is pulled along lets go, and draws its arm back.
       // Lying on its side: along the rope is its own up and down.
-      track(arm, [[500, { y: long }, OUT], [850, { y: 0 }], ...moves.map(([at, pose, easing]): Key => [at, { y: pose.x! * side }, easing]), [lost + 100, { y: side < 0 ? long * 1.4 : -away }], [lost + 110, { o: 0 }]]);
+      track(arm, [[500, { y: view }, OUT], [850, { y: 0 }], ...moves.map(([at, pose, easing]): Key => [at, { y: pose.x! * side }, easing]), ...(side < 0 ? [[lost + 10, { o: 0 }] as Key] : [[lost + 60, {}, SOFT] as Key, [lost + 700, { y: view }] as Key])]);
     }
     b.say('twang', 1300, 2100, 2850);
     b.voice('meow2', 1000);

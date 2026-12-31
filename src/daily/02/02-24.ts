@@ -90,7 +90,7 @@ const day: DayScene = {
     // It wanted only the one.
     const lowest = p.prop(CHIP(8), mid + key.x, chip, chip * 0.867, foot + 2);
     const { fur, line } = catCoat(4);
-    const thick = chip * 0.62;
+    const thick = chip * 0.85;
     const long = w;
     const arm = p.prop(`<div style="position:absolute;left:${(long / 2 - thick / 2).toFixed(1)}px;top:${(thick / 2 - long / 2).toFixed(1)}px;width:${thick}px;height:${long}px;rotate:-90deg">${reach(fur, line, Math.round((long / thick) * 40))}</div>`, mid + key.x + chip * 0.34 + long / 2, long, thick, foot - chip * 0.05);
     const grab = fall - 420;

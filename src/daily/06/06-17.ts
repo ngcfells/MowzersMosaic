@@ -1,6 +1,6 @@
 /** Eat Your Vegetables Day: tiles are pushed round a plate, hidden under a potato, and fed to someone under the table; a carrot orchestra: a pumpkin drum, a leek flute, and soup for all after. */
 import { beatOf } from '../../audio/tunes';
-import { IN, OUT, SOFT, held, range, reach, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, held, range, reach, svg, track, armOn, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat } from '../../ui/pets';
 
 const day: DayScene = {
@@ -41,7 +41,7 @@ const day: DayScene = {
     track(spud, [[600, { y: -b.view.height, r: -30 }, IN], [1000, { y: -size * 0.200, x: -size * 0.120, r: 0 }, OUT], [1150, { y: -size * 0.220 }, SOFT], [hides, {}, SOFT], [hides + 250, { y: -size * 0.300, r: -12 }, SOFT], [hides + 620, {}, IN], [hides + 820, { x: 0, y: 0, r: 0, sy: 0.880 }, OUT], [hides + 940, { sy: 1 }], [leaves, { y: 0 }, IN], [5560, { y: b.view.height }]]);
     // Under the table there is always somebody.
     const { fur, line } = catCoat(3);
-    const arm = size * 0.150;
+    const arm = Math.max(armOn(b), size * 0.150);
     const long = size * 0.900;
     const paw = b.prop(reach(fur, line, Math.round((long / arm) * 40)), b.mid.x + size * 0.380, Math.min(bottom, b.view.height) + long * 0.500 - size * 0.200, arm, long);
     paw.style.zIndex = '7';

@@ -34,10 +34,11 @@ const day: DayScene = {
     const coat = catCoat(0);
     const wide = Math.min(width * 0.24, 90);
     for (const side of [-1, 1]) {
-      const long = wide * 3;
-      const paw = b.prop(reach(coat.fur, coat.line, 120).replace(/<\/svg>$/, '<path d="M5 60 V22 C5 2 35 2 35 22 V60 Z" fill="#e0485c" stroke="#7a1426" stroke-width="2.400"/><path d="M5 52 H35 V62 H5 Z" fill="#fff" stroke="#7a1426" stroke-width="2"/><path d="M12 10 V50 M20 6 V50 M28 10 V50 M6 22 H34 M5 36 H35" stroke="#fff" stroke-width="1.400" opacity="0.700"/></svg>'), b.mid.x + side * width * 0.4, bottom + long * 0.42, wide, long);
+      // Long enough to push the tray off the top; then it goes back down.
+      const long = b.view.height * 1.6;
+      const paw = b.prop(reach(coat.fur, coat.line, Math.round((long / wide) * 40)).replace(/<\/svg>$/, '<path d="M3 60 V22 C3 2 37 2 37 22 V60 Z" fill="#e0485c" stroke="#7a1426" stroke-width="2.400"/><path d="M3 52 H37 V62 H3 Z" fill="#fff" stroke="#7a1426" stroke-width="2"/><path d="M12 10 V50 M20 6 V50 M28 10 V50 M6 22 H34 M5 36 H35" stroke="#fff" stroke-width="1.400" opacity="0.700"/></svg>'), b.mid.x + side * width * 0.4, bottom - wide * 0.24 + long / 2, wide, long);
       paw.style.zIndex = '4';
-      track(paw, [[3700, { y: b.view.height * 0.5 }, OUT], [4150, { y: 0 }], ...off()]);
+      track(paw, [[3700, { y: b.view.height * 0.5 }, OUT], [4150, { y: 0 }], ...off(), [lift + 1060, {}, IN], [lift + 1400, { y: b.view.height * 0.5 }]]);
     }
     b.say('swish', 800, 1300, 1800);
     b.say('hop', 1200, 1700, 2200);

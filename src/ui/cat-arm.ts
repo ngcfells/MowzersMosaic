@@ -112,6 +112,32 @@ function polygon(points: ReadonlyArray<readonly [number, number]>): string {
  */
 export function catArmSvg(shape: ArmShape, coat: CatCoat = CAT_COATS[1]!): string {
   const ld = shape.length / shape.unit;
+  const { colours, halo, art } = armArt(ld, coat);
+  return (
+    `<svg class="cat-arm-svg" viewBox="0 0 ${num(ld)} 100" preserveAspectRatio="none" ` +
+    `aria-hidden="true" focusable="false" data-coat="${coat.id}" style="${colours}">${halo}${art}</svg>`
+  );
+}
+
+/** How far down from the top of `catArmUp` its toes end, and the middle of its paw is, in parts of its width. */
+const UP_TIP = 0.2;
+export const UP_GRIP = UP_TIP + 0.52;
+
+/**
+ * The same arm as it reaches up, in a box 40 wide and `long`, for a cat known by its fur and line: with the stripes, socks
+ * or patches that go with them, or plain. Every arm that comes in from off the page is this one (owner, 2026-12-31).
+ */
+export function catArmUp(fur: string, line: string, long: number): string {
+  const coat: CatCoat = CAT_COATS.find((one) => one.fur === fur) ?? { id: 'plain', pattern: 'solid', fur, line, toeLine: line };
+  const { colours, art } = armArt((long - 40 * UP_TIP) / 0.4, coat);
+  return (
+    `<svg viewBox="0 0 40 ${num(long)}" aria-hidden="true" focusable="false" data-coat="${coat.id}">` +
+    `<g style="${colours}" transform="matrix(0 -0.4 0.4 0 0 ${num(long)})">${art}</g></svg>`
+  );
+}
+
+/** The arm in design units, `ld` long and 100 thick, that points to the right: its colors, the soft edge around it, and the arm. */
+function armArt(ld: number, coat: CatCoat): { colours: string; halo: string; art: string } {
   const tipX = ld - 5;
   const x = (dx: number) => tipX + dx;
 
@@ -123,7 +149,7 @@ export function catArmSvg(shape: ArmShape, coat: CatCoat = CAT_COATS[1]!): strin
 
   // Sampled along the length so the narrowing is a smooth curve, not a kink.
   const along = [-ld - 80];
-  for (let dx = -560; dx <= -40; dx += 40) along.push(dx);
+  for (let dx = -560; dx <= -40; dx += 40) if (dx > -ld - 80) along.push(dx);
   const shaft = polygon([
     ...along.map((dx): [number, number] => [x(dx), 50 - half(dx)]),
     ...along.reverse().map((dx): [number, number] => [x(dx), 50 + half(dx)]),
@@ -197,19 +223,18 @@ export function catArmSvg(shape: ArmShape, coat: CatCoat = CAT_COATS[1]!): strin
   const colours =
     `--cat-fur:${coat.fur};--cat-line:${coat.line};--cat-toe:${coat.toeLine};` +
     `--cat-stripe:${coat.stripe ?? coat.fur};--cat-sock:${coat.sock ?? coat.fur}`;
-  return (
-    `<svg class="cat-arm-svg" viewBox="0 0 ${num(ld)} 100" preserveAspectRatio="none" ` +
-    `aria-hidden="true" focusable="false" data-coat="${coat.id}" style="${colours}">` +
-    clip +
-    `<g class="cat-halo">${body}</g>` +
-    `<g class="cat-outline">${body}</g>` +
-    `<g class="cat-fur">${body}</g>` +
-    `<g class="cat-stripe">${stripes}</g>` +
-    patches +
-    `<g class="cat-sock">${sock}</g>` +
-    `<g class="cat-toe-lines">${lines}</g>` +
-    `</svg>`
-  );
+  return {
+    colours,
+    halo: `<g class="cat-halo">${body}</g>`,
+    art:
+      clip +
+      `<g class="cat-outline">${body}</g>` +
+      `<g class="cat-fur">${body}</g>` +
+      `<g class="cat-stripe">${stripes}</g>` +
+      patches +
+      `<g class="cat-sock">${sock}</g>` +
+      `<g class="cat-toe-lines">${lines}</g>`,
+  };
 }
 
 interface ArmMotion {

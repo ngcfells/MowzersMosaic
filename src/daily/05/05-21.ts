@@ -86,7 +86,7 @@ const day: DayScene = {
     const tea = `<ellipse cx="60" cy="14" rx="52" ry="11" fill="#7cb04c"/><path class="foam" d="M22 14 C34 7 50 18 62 12 C76 6 88 16 98 13 C90 21 34 23 22 14 Z" fill="#b8dc84"/>`;
     p.prop(svg('0 0 120 62', `<path d="M2 14 C2 44 26 56 42 57 V61 H78 V57 C94 56 118 44 118 14 Z" fill="#5c5048" stroke="#2c2420" stroke-width="2.600" stroke-linejoin="round"/><path d="M10 30 C24 40 40 34 54 42 C72 50 96 40 112 32" fill="none" stroke="#b89468" stroke-width="3.400" stroke-linecap="round"/><ellipse cx="60" cy="14" rx="58" ry="13.500" fill="#483c34" stroke="#2c2420" stroke-width="2.600"/>${tea}`), bowlX, bowlWide, bowlWide * 0.517, bowlFoot);
     const { fur, line } = catCoat(0);
-    const long = h * 0.9;
+    const long = w;
     const thick = bowlWide * 0.200;
     const hand = p.prop(`<div style="position:absolute;inset:0">${svg('0 0 100 300', '<path d="M38 96 H62 L66 40 H34 Z" fill="#e8cc90" stroke="#7a5c24" stroke-width="3" stroke-linejoin="round"/><path d="M36 60 H64" stroke="#3c2c1c" stroke-width="5"/><path d="M36 96 C22 122 24 146 34 158 M44 96 C36 124 38 146 43 160 M56 96 C64 124 62 146 57 160 M64 96 C78 122 76 146 66 158 M50 96 V160" fill="none" stroke="#d8b46c" stroke-width="4" stroke-linecap="round"/>')}</div><div style="position:absolute;left:50%;top:18%;width:${thick}px;height:${long}px;margin-left:${-thick / 2}px;transform-origin:50% 0;transform:rotate(-104deg)">${reach(fur, line, Math.round((long / thick) * 40))}</div>`, bowlX, bowlWide * 0.300, bowlWide * 0.900, rim + bowlWide * 0.540);
     const stir = range(14, (one): Key => [900 + one * 480, { x: (one % 2 ? 1 : -1) * bowlWide * 0.110, y: one % 2 ? 4 : 0, r: one % 2 ? 4 : -4 }, SOFT]);

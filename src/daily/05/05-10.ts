@@ -1,5 +1,5 @@
 /** Trust Your Intuition Day: three cups shuffle over the board, a cat taps one, and the tiles were never in any; a cat at a fork in the road shuts its eyes, and the path lights up beneath its feet. */
-import { IN, OUT, SOFT, range, reach, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
+import { IN, OUT, SOFT, range, reach, sideSvg, svg, track, armOn, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catSitSvg } from '../../ui/pets';
 
 const CUP = (tint: string, line: string) => svg('0 0 80 90', `<path d="M16 6 H64 L78 84 C60 92 20 92 2 84 Z" fill="${tint}" stroke="${line}" stroke-width="3" stroke-linejoin="round"/><path d="M12 28 C30 34 50 34 68 28 M9 44 C30 51 50 51 71 44" fill="none" stroke="#fff3c8" stroke-width="4"/><path d="M22 12 L14 76" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity="0.35"/>`);
@@ -53,7 +53,7 @@ const day: DayScene = {
     }
     const coat = catCoat(0);
     const long = b.view.height - y + 60;
-    const arm = Math.min(wide * 0.5, 60);
+    const arm = armOn(b);
     const paw = b.prop(reach(coat.fur, coat.line, Math.round((long / arm) * 40)), place(1) + wide * 0.1, y - tall * 0.3 + long / 2, arm, long);
     paw.style.zIndex = '7';
     track(paw, [[tap - 420, { y: long }, OUT], [tap - 120, { y: -tall * 0.12 }, IN], [tap + 40, { y: 0 }, OUT], [tap + 150, { y: -tall * 0.06 }, IN], [tap + 480, { y: long }]]);

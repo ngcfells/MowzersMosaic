@@ -36,7 +36,7 @@ const day: DayScene = {
     }
     const size = Math.min(width * 0.52, 190);
     const coat = catCoat(4);
-    const thick = Math.min(width * 0.12, 46);
+    const thick = Math.min(width * 0.15, 58);
     const face = size * 0.8;
     const tall = face * 1.8;
     const faceY = home.y + size * 0.1;
