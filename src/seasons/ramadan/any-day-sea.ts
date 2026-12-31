@@ -5,13 +5,13 @@
  */
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { artSize, artWide, paintedHat, seaArt, seaGlow, seaGrowth, seaPile } from '../../ui/sea-art';
+import { artSize, artWide, paintedHat, seaArt, seaGlow, seaGrowth, type SeaArt } from '../../ui/sea-art';
 import { animate } from '../../ui/scenes';
 import type { Random } from '../../ui/season-kit';
 import { playSeaStory, type Actor } from '../../ui/sea-story';
-import { IN, OUT, SOFT, track, type Key } from '../../ui/track';
+import { IN, OUT, SOFT, type Key } from '../../ui/track';
 import { BIRTHDAY_GREETING } from './birthday';
-import { FESTIVUS_GREETING, HEADBAND } from './festivus';
+import { FESTIVUS_GREETING } from './festivus';
 import { LUCKY_GREETING, THIRTEEN } from './friday-13';
 
 const range = <T>(count: number, make: (index: number) => T): T[] => Array.from({ length: count }, (_, index) => make(index));
@@ -365,133 +365,157 @@ export function playBirthdaySea(ctx: CelebrationContext, random: Random = Math.r
 /* ---------- Festivus: the feat of strength ---------- */
 
 /**
- * The painted arms of those who wrestle, each in two pictures: the upper arm, and the forearm with the claw. In pixels of those
- * pictures: `shoulder` and `end` (its elbow) on the upper arm, `elbow` and `hand` (what the other one holds) on the forearm; `on`
- * is where the shoulder sits on its owner, as shares of the owner's own picture.
+ * Each crab against the shrimp was painted as three moments with both on one rock (owner, 2026-12-31: "paint the pairs"), and cut into crab
+ * and shrimp. The pictures follow each other as on film, so an arm is always as it was painted. Places are in the pixels of those paintings,
+ * from the left end and the upper edge of the rock's top: a picture's upper left corner, and `touch`, where the two hold each other.
+ * `walks` is the animal before it has its arm on the rock, in the very same place. `sulks` is the size of its picture afterward beside the others.
  */
-const ARMS = {
-  grumpy: { shoulder: [27.3, 34.7], end: [150.7, 23], elbow: [23, 234], hand: [71.3, 79], on: [0.652, 0.585] },
-  pearl: { shoulder: [26.3, 36], end: [148, 25], elbow: [25, 235.3], hand: [75, 79.7], on: [0.357, 0.626] },
-  hermit: { shoulder: [18, 21.7], end: [112, 26.7], elbow: [25.7, 240.3], hand: [118.3, 83.7], on: [0.602, 0.693] },
-  shrimp: { shoulder: [39.7, 9.5], end: [0.3, 8.6], elbow: [35.6, 198.3], hand: [24.7, 50], on: [0.56, 0.73] },
-} as const satisfies Record<string, Record<'shoulder' | 'end' | 'elbow' | 'hand' | 'on', readonly [number, number]>>;
-type Wrestler = keyof typeof ARMS;
-/** A moment of an arm: which way the upper arm and the forearm point, in degrees, 0 to our right and 90 down. */
-type Reach = readonly [at: number, upper: number, fore: number, easing?: string];
-
-const wayTo = ([x, y]: readonly [number, number], [toX, toY]: readonly [number, number]): number => (Math.atan2(toY - y, toX - x) * 180) / Math.PI;
-const between = ([x, y]: readonly [number, number], [toX, toY]: readonly [number, number]): number => Math.hypot(toX - x, toY - y);
-/** The same angle, by the short way round. */
-const short = (angle: number): number => ((((angle + 180) % 360) + 360) % 360) - 180;
-
-/** Hangs a painted arm on its owner: it goes wherever that one goes, and turns at the shoulder and at the elbow. `flipped`: the owner's picture is seen from its other side. */
-function hangArm(owner: Actor, who: Wrestler, flipped: boolean, long: { upper: number; fore: number }, reaches: readonly Reach[]): void {
-  const { shoulder, end, elbow, hand, on } = ARMS[who];
-  const part = (name: 'upper' | 'fore', from: readonly [number, number], scale: number) => {
-    const art = `arm-${who}-${name}` as const;
-    const [wide, tall] = artSize(art);
-    return `<div style="position:absolute;left:${(-from[0] * scale).toFixed(1)}px;top:${(-from[1] * scale).toFixed(1)}px;width:${(wide * scale).toFixed(1)}px;height:${(tall * scale).toFixed(1)}px">${seaArt(art)}</div>`;
-  };
-  owner.wear(
-    `<div style="position:absolute;left:${on[0] * 100}%;top:${on[1] * 100}%;width:0;height:0${flipped ? ';transform:scaleX(-1)' : ''}"><div class="wrestle-upper" style="position:absolute;width:0;height:0;transform-origin:0 0">${part('upper', shoulder, long.upper)}` +
-      `<div class="wrestle-fore" style="position:absolute;left:${((end[0] - shoulder[0]) * long.upper).toFixed(1)}px;top:${((end[1] - shoulder[1]) * long.upper).toFixed(1)}px;width:0;height:0;transform-origin:0 0">${part('fore', elbow, long.fore)}</div></div></div>`,
-  );
-  const [painted, forePainted] = [wayTo(shoulder, end), wayTo(elbow, hand)];
-  track(owner.box.querySelector('.wrestle-upper')!, reaches.map(([at, upper, , easing]): Key => [at, { r: short(upper - painted) }, easing]));
-  // The forearm hangs on the upper arm, so that one's turn is taken off again.
-  track(owner.box.querySelector('.wrestle-fore')!, reaches.map(([at, upper, fore, easing]): Key => [at, { r: short(fore - forePainted) - short(upper - painted) }, easing]));
-}
+type Spot = readonly [x: number, y: number];
+const MOMENTS = ['hold', 'lean', 'slam'] as const;
+const BOUTS = {
+  pearl: {
+    walks: { src: 'sprites/pearl-crab.webp', box: [-394, -303, 489.5, 536.8], looks: -1 }, sulks: 0.816,
+    hold: { crab: [-396, -304], shrimp: [222, -146], touch: [238, -125] }, lean: { crab: [-395, -303], shrimp: [287, -146], touch: [305, -60] }, slam: { crab: [-396, -303], shrimp: [312, -144], touch: [330, 24] },
+  },
+  hermit: {
+    walks: { src: 'sprites/sea/hermit.webp', box: [-365, -296, 628.3, 525.3], looks: 1 }, sulks: 0.714,
+    hold: { crab: [-358, -147], shrimp: [195, -118], touch: [210, -98] }, lean: { crab: [-365, -146], shrimp: [259, -116], touch: [273, -47] }, slam: { crab: [-365, -146], shrimp: [293, -117], touch: [311, 46] },
+  },
+  grumpy: {
+    walks: { src: 'sprites/grumpy-crab.webp', box: [-400, -240, 489.1, 499.8], looks: 1 }, sulks: 0.786,
+    hold: { crab: [-401, -241], shrimp: [138, -212], touch: [154, -197] }, lean: { crab: [-401, -244], shrimp: [231, -161], touch: [248, -140] }, slam: { crab: [-401, -243], shrimp: [284, -161], touch: [302, -57] },
+  },
+} as const;
+type Wrestler = keyof typeof BOUTS;
+/** The rock's top is so wide, and it stands so high; the painted pictures were saved at `SAVED` of their size. */
+const [ROCK_WIDE, ROCK_HIGH, SAVED] = [606, 246, 0.75];
+/** Where the champion stands when it is alone, and where with the prize, whose middle is at `coin`. */
+const WAITS: Spot = BOUTS.grumpy.hold.shrimp;
+const WINS = { at: [124, -195], coin: [182, -137], coinWide: 118 } as const;
 
 export function playFestivusSea(ctx: CelebrationContext, random: Random = Math.random): void {
-  playSeaStory(ctx, { greeting: FESTIVUS_GREETING, words: 'is-festivus', wordsAt: 7000, ms: 9400 }, (sea) => {
+  playSeaStory(ctx, { greeting: FESTIVUS_GREETING, words: 'is-festivus', wordsAt: 8800, ms: 11000 }, (sea) => {
+    const end = 11_800;
+    const wide = sea.width > 700;
     // A plain pole, and nothing on it.
-    sea.add('<div style="position:absolute;inset:0;border-radius:6px 6px 0 0;background:linear-gradient(90deg,#6d7782,#e6edf3 40%,#a3adb8 65%,#59626c);border:2px solid #333b44"></div>', Math.max(9, sea.room * 0.03), sea.room * 0.9, 'foot', 4).go([100, { x: sea.x(0.9), y: sea.floor + 2, o: 0 }], [700, { o: 1 }], [10000, {}]);
-    sea.stand(seaGrowth('sea-fan', 0.07, 0.26, 0), seaPile([{ name: 'pumpkin-cups', style: 'filter:hue-rotate(160deg) saturate(0.5)' }], 0.97, 0.16));
-    const rock = Math.min(sea.width * 0.34, sea.room * 0.5);
-    const tall = rock * 0.52;
-    const mid = sea.x(sea.width > 700 ? 0.54 : 0.55);
-    const board = sea.floor - tall * 0.92;
-    sea.add('<svg viewBox="0 0 200 104" preserveAspectRatio="none" style="display:block;width:100%;height:100%;overflow:visible" aria-hidden="true"><path d="M46 30 L34 103 H166 L154 30 Z" fill="#565c68" stroke="#24272e" stroke-width="3"/><path d="M4 18 C20 2 180 2 196 18 C198 32 170 38 100 39 C30 38 2 32 4 18 Z" fill="#8d95a3" stroke="#24272e" stroke-width="3"/></svg>', rock, tall, 'foot', 5).go([100, { x: mid, y: sea.floor + 2, o: 0 }], [600, { o: 1 }], [10000, {}]);
-    // The champion is smaller than the arm of whoever comes. It stands on two stones to be seen at all.
-    const small = sea.unit * 0.42;
-    const champion = sea.art('shrimp', small, 'foot', '', 7);
-    const props = [mid + rock * 0.1, board - small * 0.05] as const;
-    const place = { x: props[0] + champion.width * 0.36, y: board + tall * 0.06 };
-    champion.wear(`<div style="position:absolute;left:58%;top:42%;width:26%;height:26%;transform:rotate(14deg)">${HEADBAND}</div>`);
-    const bouts = [
-      { folk: 'pearl', who: sea.folk('pearl', 0.86, 6, HEADBAND), at: 1700, holds: 950 },
-      { folk: 'hermit', who: sea.art('wrestler-hermit', sea.unit * 0.95, 'foot', '', 6), at: 3400, holds: 750 },
-      { folk: 'grumpy', who: sea.folk('grumpy', 1.08, 6, HEADBAND), at: 5000, holds: 1250 },
-    ] as const;
-    // Every crab has its elbow on the same place of the rock, and there the claws meet: over it, and a little toward the champion.
-    const long = (rock * 0.5) / between(ARMS.grumpy.elbow, ARMS.grumpy.hand);
-    const rest = board - 12 * long;
-    const elbow = [mid - rock * 0.17, rest] as const;
-    const grips = -75;
-    const handAt = (folk: Wrestler, turn: number): readonly [number, number] => {
-      const reach = between(ARMS[folk].elbow, ARMS[folk].hand) * long;
-      return [elbow[0] + Math.cos((turn * Math.PI) / 180) * reach, elbow[1] + Math.sin((turn * Math.PI) / 180) * reach];
+    sea.add('<div style="position:absolute;inset:0;border-radius:6px 6px 0 0;background:linear-gradient(90deg,#6d7782,#e6edf3 40%,#a3adb8 65%,#59626c);border:2px solid #333b44"></div>', Math.max(9, sea.room * 0.03), sea.room * 0.9, 'foot', 4).go([100, { x: sea.x(wide ? 0.9 : 0.95), y: sea.floor + 2, o: 0 }], [700, { o: 1 }], [end, {}]);
+    // Crab and rock together fill a narrow page; on a wide one the crabs stay under the words.
+    const scale = Math.min((sea.width * 0.93) / 1010, (sea.room * 0.74) / 540);
+    const left = wide ? sea.x(0.47) : sea.width * 0.985 - ROCK_WIDE * scale;
+    const top = sea.floor - ROCK_HIGH * scale;
+    const at = ([x, y]: Spot): { x: number; y: number } => ({ x: left + x * scale, y: top + y * scale });
+    sea.clear(left / sea.width - 0.3, 1);
+    sea.stand(seaGrowth('sea-fan', 0.05, 0.24, 0));
+    /** A cut picture in its place, unseen until it is shown. It turns about `about`. */
+    const cut = (art: SeaArt, corner: Spot, z: number, about?: Spot): Actor => {
+      const [w, h] = artSize(art);
+      const picture = sea.art(art, (h / SAVED) * scale, 'middle', '', z);
+      picture.go([0, { ...at([corner[0] + w / SAVED / 2, corner[1] + h / SAVED / 2]), o: 0 }], [1, {}]);
+      if (about) picture.body.style.transformOrigin = `${(((about[0] - corner[0]) * SAVED) / w) * 100}% ${(((about[1] - corner[1]) * SAVED) / h) * 100}%`;
+      return picture;
     };
-    champion.face(-1).go([300, { ...place, o: 0 }], [900, { o: 1 }], [10000, {}]);
-    // Its own arm: from its shoulder to an elbow on the rock, and up to whatever claw is there.
-    const thin = ARMS.shrimp;
-    const shoulder = [place.x - (thin.on[0] - 0.5) * champion.width, place.y - (1 - thin.on[1]) * champion.height] as const;
-    const thinLong = { upper: between(shoulder, props) / between(thin.shoulder, thin.end), fore: between(props, handAt('grumpy', grips)) / between(thin.elbow, thin.hand) };
-    const down = wayTo(shoulder, props);
-    const thinReaches: Reach[] = [[300, down, -100]];
-    const spots = sea.width > 700 ? [0.12, 0.24, 0.34] : [0.12, 0.27, 0.36];
-    for (const [index, { folk, who, at, holds }] of bouts.entries()) {
-      const grip = at;
+    /** Seen only from one moment to another, any number of times. */
+    const show = (picture: Actor, ...spans: readonly (readonly [from: number, to: number])[]): void => {
+      const frames: Keyframe[] = [{ opacity: 0, offset: 0 }];
+      for (const [from, to] of spans) {
+        for (const [when, opacity] of [[from, 0], [from, 1], [to, 1], [to, 0]] as const) frames.push({ opacity, offset: Math.min(1, when / end) });
+      }
+      frames.push({ opacity: spans.at(-1)![1] >= end ? 1 : 0, offset: 1 });
+      animate(picture.box, frames, 0, end);
+    };
+    const rock = cut('wrestle-rock', [-3, -3], 5);
+    animate(rock.box, [{ opacity: 0 }, { opacity: 1 }], 100, 500);
+
+    const alone = cut('wrestle-shrimp-grumpy-hold', WAITS, 8);
+    /** When the champion is not in somebody's grip. */
+    const waits: [number, number][] = [];
+    let free = 500;
+    const bouts = [
+      { folk: 'pearl', grip: 1500, holds: 1000 },
+      { folk: 'hermit', grip: 3900, holds: 900 },
+      { folk: 'grumpy', grip: 6200, holds: 1300 },
+    ] as const satisfies readonly { folk: Wrestler; grip: number; holds: number }[];
+    // Where they sulk: one at the far left, one in front of the rock, the last one where he fell.
+    const small = wide ? 0.72 : 0.46;
+    const corners = { pearl: sea.x(wide ? 0.09 : 0.15), hermit: left + ROCK_WIDE * scale * (wide ? 0.34 : 0.36), grumpy: left - (wide ? 190 : 84) * scale } as const;
+    for (const [index, { folk, grip, holds }] of bouts.entries()) {
+      const bout = BOUTS[folk];
       const falls = grip + holds;
-      // The crab stands where its arm reaches the elbow's place on the rock.
-      const arm = ARMS[folk];
-      const flipped = folk === 'pearl';
-      if (folk !== 'hermit') who.box.querySelector<HTMLImageElement>('.reef-face img')!.src = `sprites/sea/wrestler-${folk}.webp`;
-      const upperLong = between(arm.shoulder, arm.end) * long;
-      const shoulderUp = (1 - arm.on[1]) * who.height;
-      const climbs = clamp((rest - (sea.floor - shoulderUp)) / upperLong, -0.9, 0.9);
-      const upper = (Math.asin(climbs) * 180) / Math.PI;
-      const near = elbow[0] - Math.cos(Math.asin(climbs)) * upperLong - (flipped ? 0.5 - arm.on[0] : arm.on[0] - 0.5) * who.width;
-      const lies = { x: Math.max(who.width * 0.42, sea.x(spots[index]!) - who.width * 0.1), y: sea.floor - who.height * 0.94 };
-      who.face(1).go([Math.max(200, at - 1300), { x: -sea.unit * 1.2, y: sea.floor, r: 0 }], [grip - 150, { x: near }, OUT], [falls + 60, {}, OUT],
-        // Over it goes, in a high bow, and lies on its back.
-        [falls + 420, { x: lerp(near, lies.x, 0.5), y: sea.floor - sea.room * 0.36, r: -110 }, IN], [falls + 800, { x: lies.x, y: lies.y, r: -180 }],
-        // The ones before the last crawl aside to look on.
-        ...(index < 2 ? [[falls + 1000, {}, SOFT], [falls + 1350, { x: sea.x(index ? 0.2 : 0.06), y: sea.floor, r: -360 }]] as Key[] : []), [10000, {}]);
-      who.walk(Math.max(200, at - 1300), 1100);
-      who.does([{ transform: 'none' }, { transform: 'translateX(2.5%) rotate(2deg)' }, { transform: 'translateX(-2.5%) rotate(-2deg)' }, { transform: 'none' }], grip, 130, Math.floor(holds / 130));
-      if (index === 2) who.does([{ transform: 'none' }, { transform: 'rotate(6deg)' }, { transform: 'none' }, { transform: 'rotate(-6deg)' }, { transform: 'none' }], falls + 850, 420, 5);
-      // The claws lean a little to the one side, a little to the other, and then all at once to the crab's.
-      const strain: readonly (readonly [at: number, turn: number, easing?: string])[] = [[grip, 0, SOFT], [grip + holds * 0.25, 7, SOFT], [grip + holds * 0.5, -9, SOFT], [grip + holds * 0.75, 10, SOFT], [falls - 140, 3, IN], [falls, -66], [falls + 80, -66, SOFT]];
-      const free: Reach = [Math.max(200, at - 1300), 30, -62, SOFT];
-      hangArm(who, folk, flipped, { upper: long, fore: long }, [free, [grip - 420, 30, -62, SOFT], ...strain.map(([when, turn, easing]): Reach => [when, upper, grips + turn, easing]), [falls + 420, 55, -20, SOFT], [falls + 900, 30, -62]]);
-      thinReaches.push([grip - 300, down, -100, SOFT], ...strain.map(([when, turn, easing]): Reach => [when, down, wayTo(props, handAt(folk, grips + turn)), easing]), [falls + 420, down, -100, SOFT]);
-      sea.puff(mid - rock * 0.3, board, falls, sea.unit * 0.26, '#c9d2dc', 8);
-      sea.ring(mid - rock * 0.28, board, falls, sea.unit * 1.1, '255 240 190', 700);
-      champion.hop(falls + 250, 2, 26, 320);
-      sea.puff(lies.x, sea.floor, falls + 800, sea.unit * 0.3);
-      sea.say('clank', falls);
-      sea.say('thud', falls + 800);
+      const { src, box, looks } = bout.walks;
+      // Not before the one ahead of it has been thrown.
+      const comes = index ? grip - 1100 : 250;
+      // In it walks, and stands where its picture with the arm on the rock takes over.
+      const walker = sea.add(`<img src="${src}" alt="" draggable="false" style="display:block;width:100%;height:100%${looks < 0 ? ';transform:scaleX(-1)' : ''}">`, box[2] * scale, box[3] * scale, 'foot', 6);
+      const stands = at([box[0] + box[2] / 2, box[1] + box[3]]);
+      walker.go([comes, { x: -box[2] * scale * 0.7, y: stands.y }], [grip - 220, { ...stands }, OUT], [end, {}]).walk(comes, grip - 260 - comes);
+      show(walker, [comes, grip]);
+      // Grip, and to and fro: it nearly loses, comes back, and then its arm goes down all at once.
+      const spans = {
+        hold: [[grip, grip + holds * 0.36], [grip + holds * 0.56, grip + holds * 0.8]],
+        lean: [[grip + holds * 0.36, grip + holds * 0.56], [grip + holds * 0.8, falls]],
+        slam: [[falls, falls + 420]],
+      } as const;
+      for (const moment of MOMENTS) {
+        const { crab, shrimp, touch } = bout[moment];
+        // Each strains about the place where the two hold each other: so they never let go.
+        const [big, little] = [cut(`wrestle-${folk}-${moment}`, crab, 6, touch), cut(`wrestle-shrimp-${folk}-${moment}`, shrimp, 8, touch)];
+        show(big, ...spans[moment]);
+        show(little, ...spans[moment]);
+        for (const [from, to] of moment === 'slam' ? [] : spans[moment]) {
+          const beats = Math.max(1, Math.round((to - from) / 150));
+          big.does([{ transform: 'none' }, { transform: 'rotate(1.5deg)' }, { transform: 'none' }, { transform: 'rotate(-1.1deg)' }, { transform: 'none' }], from, (to - from) / beats, beats);
+          little.does([{ transform: 'none' }, { transform: 'rotate(-1.6deg)' }, { transform: 'none' }, { transform: 'rotate(1.2deg)' }, { transform: 'none' }], from, (to - from) / beats, beats);
+        }
+        if (moment === 'slam') big.does([{ transform: 'translateY(-2.5%)' }, { transform: 'translateY(1.5%)' }, { transform: 'none' }], falls, 200, 1, 'ease-out');
+      }
+      waits.push([free, grip]);
+      free = falls + 420;
+      // Over it goes, in a high bow and once round, and sits down to sulk.
+      const [wideSulk, highSulk] = artSize(`sulk-${folk}`);
+      const own = (bout.sulks / SAVED) * scale;
+      const sulk = sea.art(`sulk-${folk}`, highSulk * own, 'middle', '', folk === 'pearl' ? 5 : folk === 'hermit' ? 9 : 7);
+      const from = at([-190, -20]);
+      const high = highSulk * own * small;
+      const seat = { x: Math.max((wideSulk * own * small) / 2 + 4, corners[folk]), y: sea.floor - high / 2 + (folk === 'hermit' ? high * 0.12 : 0) };
+      const [thrown, lands] = [falls + 420, falls + 1150];
+      sulk.go([thrown, { ...from, r: 0, s: 1 }, OUT], [(thrown + lands) / 2, { x: lerp(from.x, seat.x, 0.5), y: Math.min(from.y, sea.y(0.62)), r: -190, s: lerp(1, small, 0.5) }, IN], [lands, { ...seat, r: -360, s: small }], [end, {}]);
+      show(sulk, [thrown, end]);
+      // A sigh now and then.
+      sulk.body.style.transformOrigin = '50% 100%';
+      sulk.does([{ transform: 'scale(1.12, 0.8)' }, { transform: 'scale(0.96, 1.06)' }, { transform: 'none' }], lands, 380, 1, 'ease-out');
+      sulk.does([{ transform: 'none' }, { transform: 'scale(1.03, 0.95)' }, { transform: 'none' }], lands + 500 + index * 90, 1700, Math.max(1, Math.floor((end - lands - 600) / 1700)), 'ease-in-out');
+      const hit = at(bout.slam.touch);
+      sea.puff(hit.x - 60 * scale, hit.y + 30 * scale, falls, sea.unit * 0.26, '#c9d2dc', 8);
+      sea.ring(hit.x, hit.y, falls, sea.unit * 1.1, '255 240 190', 700);
+      alone.hop(falls + 480, 2, 26, 320);
+      sea.puff(seat.x, sea.floor, lands, sea.unit * 0.3);
       sea.say('rattle', grip + 150);
+      sea.say('clank', falls);
+      sea.say('thud', lands);
     }
-    const won = bouts[2]!.at + bouts[2]!.holds + 900;
-    // At the end it holds that arm up, and the prize comes down into the claw.
-    const [liftUpper, liftFore] = [-100, -80];
-    const along = (turn: number, long: number): readonly [number, number] => [Math.cos((turn * Math.PI) / 180) * long, Math.sin((turn * Math.PI) / 180) * long];
-    const [raised, claw] = [along(liftUpper, between(shoulder, props)), along(liftFore, between(thin.elbow, thin.hand) * thinLong.fore * 1.32)];
-    const prize = { x: shoulder[0] + raised[0] + claw[0], y: shoulder[1] + raised[1] + claw[1] };
-    hangArm(champion, 'shrimp', true, thinLong, [...thinReaches, [won, down, -100, SOFT], [won + 400, liftUpper, liftFore]]);
-    // The snail cat has kept the count, and gives the prize: a clean shell, bigger than who won it.
-    const judge = sea.folk('snail', 0.62, 6);
-    judge.face(-1).go([400, { x: sea.width + sea.unit, y: sea.floor }], [1500, { x: sea.x(sea.width > 700 ? 0.78 : 0.84) }, OUT], [10000, {}]).walk(400, 1000).hop(won, 4, 12, 400);
-    sea.light(small * 5, '255 226 130', 0.85, 5).go([won - 200, { x: place.x, y: place.y - small * 0.5, s: 0.2, o: 0 }], [won + 500, { s: 1, o: 1 }, OUT], [10000, {}]);
-    const cup = sea.art('coin-gold', small * 0.62, 'middle', '', 8);
-    cup.go([won - 100, { x: prize.x, y: sea.y(1.1), r: 0, o: 0 }], [won, { o: 1 }], [won + 600, { ...prize, r: 360 }, OUT], [10000, {}]).breathe(900);
+    const won = bouts[2].grip + bouts[2].holds + 1200;
+    waits.push([free, won]);
+    show(alone, ...waits);
+    // The prize comes down into both its claws.
+    const winner = cut('wrestle-shrimp-wins', WINS.at, 8);
+    show(winner, [won, end]);
+    winner.body.style.transformOrigin = '60% 100%';
+    winner.does([{ transform: 'scale(1.05, 0.9)' }, { transform: 'scale(0.98, 1.05)' }, { transform: 'none' }], won, 360, 1, 'ease-out').hop(won + 500, 3, 9, 460);
+    const coin = sea.art('coin-gold', WINS.coinWide * scale, 'middle', '', 8);
+    const prize = at(WINS.coin);
+    coin.go([won - 620, { x: prize.x, y: sea.y(1.12), r: -360, o: 1 }, IN], [won, { ...prize, r: 0 }], [end, {}]);
+    show(coin, [won - 620, won]);
+    // The snail cat has kept the count.
+    const judge = sea.folk('snail', wide ? 0.62 : 0.5, 9);
+    judge.face(-1).go([400, { x: sea.width + sea.unit, y: sea.floor + 4 }], [1500, { x: wide ? left + ROCK_WIDE * scale * 1.12 : sea.x(0.87) }, OUT], [end, {}]).walk(400, 1000).hop(won, 4, 12, 400);
+    const middle = at([290, -60]);
+    const size = 230 * scale;
+    sea.light(size * 3, '255 226 130', 0.8, 5).go([won - 200, { ...middle, s: 0.2, o: 0 }], [won + 500, { s: 1, o: 1 }, OUT], [end, {}]);
     for (const index of range(10, (one) => one)) {
-      const from = won + 300 + index * 50;
+      const from = won + 200 + index * 50;
       const angle = (index / 10) * Math.PI * 2;
-      sea.art('plankton-star', small * 0.24, 'middle', '', 8).go([from, { x: place.x, y: place.y - small * 0.6, s: 0.2, o: 0 }], [from + 120, { o: 1 }, OUT], [from + 1000, { x: place.x + Math.cos(angle) * sea.unit * 1.1, y: place.y - small * 0.6 + Math.sin(angle) * sea.unit * 0.8, s: 1, r: random() * 180 }], [from + 1700, { o: 0 }]);
+      sea.art('plankton-star', size * 0.18, 'middle', '', 8).go([from, { ...middle, s: 0.2, o: 0 }], [from + 120, { o: 1 }, OUT], [from + 1000, { x: middle.x + Math.cos(angle) * sea.unit * 1.1, y: middle.y + Math.sin(angle) * sea.unit * 0.8, s: 1, r: random() * 180 }], [from + 1700, { o: 0 }]);
     }
-    sea.say('jingle', won + 300);
+    sea.say('jingle', won);
   }, random);
 }
