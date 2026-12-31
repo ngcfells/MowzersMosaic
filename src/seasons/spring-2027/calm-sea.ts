@@ -204,7 +204,7 @@ export function playSongkranSea(ctx: CelebrationContext, random: Random = Math.r
     air.does([{ transform: 'none' }, { transform: 'scale(1.03, 0.97)' }, { transform: 'scale(0.98, 1.02)' }, { transform: 'none' }], grown, 1100, 4, 'ease-in-out');
     // The grumpy one has found the only dry place in the sea.
     const crab = sea.folk('grumpy', Math.min(0.9, (big * 0.5) / sea.unit), 6);
-    crab.go([500, { x: -sea.unit, y: sea.floor }], [2000, { x: sea.x(0.5) }, OUT], [bursts, {}], [bursts + 260, { y: sea.floor - sea.unit * 0.5, r: 18 }, OUT], [bursts + 700, { y: sea.floor, r: 0 }, IN], [8000, {}]).face(1).walk(500, 1400).breathe();
+    crab.go([500, { x: -sea.unit, y: sea.floor }], [2000, { x: sea.x(0.5) }, OUT], [bursts, {}], [bursts + 260, { y: sea.floor - sea.unit * 0.5, r: 18 }, OUT], [bursts + 700, { y: sea.floor, r: 0 }, IN], [8000, {}]).face(1).walk(500, 1400).fright(bursts, bursts + 1500).breathe();
     // On each side a fish with its mouth at the bubble. What one spits the other gets.
     const long = Math.min(sea.unit * 0.95, sea.width * 0.23);
     const lip = big * 0.42;

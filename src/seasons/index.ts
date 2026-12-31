@@ -7,6 +7,7 @@
  * the rest in its season's folder. A player who had the season on before gets the new holiday checked.
  */
 import { APRIL_THEME, BIRTHDAY_THEME, BOXING_DAY_THEME, CAT_DAY_THEME, CHINESE_NEW_YEAR_THEME, CHRISTMAS_THEME, CHUSEOK_THEME, CINCO_THEME, DIWALI_THEME, DRAGON_BOAT_THEME, EARTH_DAY_THEME, EASTER_THEME, EID_AL_ADHA_THEME, FALL_THEME, FATHERS_THEME, FESTIVUS_THEME, FOURTH_THEME, FRIDAY_13_THEME, GALUNGAN_THEME, HALLOWEEN_THEME, HANAMI_THEME, HANUKKAH_THEME, HOLI_THEME, INDEPENDENCE_THEME, JUNETEENTH_THEME, KWANZAA_THEME, LABOR_THEME, LANTERN_FESTIVAL_THEME, LOY_KRATHONG_THEME, LUCIA_THEME, MARDI_GRAS_THEME, MEMORIAL_THEME, MIDSUMMER_THEME, MID_AUTUMN_THEME, MOTHERS_THEME, MUERTOS_THEME, NAVRATRI_THEME, NEW_YEAR_THEME, NOWRUZ_THEME, OBON_THEME, PASSOVER_THEME, PATRICK_THEME, PRESIDENTS_THEME, PRIDE_THEME, RAMADAN_THEME, RESPONDERS_THEME, ROSH_HASHANAH_THEME, SETSUBUN_THEME, SONGKRAN_THEME, SUMMER_THEME, TANABATA_THEME, THANKSGIVING_THEME, TRES_REYES_THEME, VALENTINE_THEME, VESAK_THEME, VETERANS_THEME, WINTER_THEME, YULE_THEME, type Theme } from '../ui/theme';
+import { developerRemembered } from '../ui/developer-view';
 
 /** The years are only in the ids, which saved settings and file names have: a season comes back every year. */
 export type SeasonId = 'winter-2026' | 'spring-2027' | 'summer' | 'fall' | 'ramadan';
@@ -167,9 +168,23 @@ export function seasonOfMonth(month: number, seasons: readonly Season[] = SEASON
   return seasons.find(({ months }) => months.includes(month))?.id;
 }
 
-/** Every holiday checked now, the newest choice last. */
+/** Holidays that show on their own day only, by month (from 0) and date. */
+const ONE_DAY: Partial<Record<HolidayId, readonly [month: number, date: number]>> = { fourth: [4, 4] };
+
+/** Whether a holiday may show today: May the Fourth on May 4 alone, or in Developer View (owner, 2026-12-31). */
+export function holidayOpen(id: HolidayId, now = new Date()): boolean {
+  const day = ONE_DAY[id];
+  return !day || (now.getMonth() === day[0] && now.getDate() === day[1]) || developerRemembered();
+}
+
+/** The seasons with something to show today. What is checked stays saved as it is. */
+export function openSeasons(list: SeasonsOn): SeasonOn[] {
+  return list.map((season) => ({ ...season, on: season.on.filter((id) => holidayOpen(id)) })).filter(({ on }) => on.length > 0);
+}
+
+/** Every holiday checked now that may show today, the newest choice last. */
 export function activeHolidays(list: SeasonsOn): HolidayId[] {
-  return list.flatMap((season) => season.on);
+  return openSeasons(list).flatMap((season) => season.on);
 }
 
 /** A season with all its holidays checked, the first one last in order so that its colors show. */
@@ -187,7 +202,7 @@ export function turnSeasonOn(list: SeasonsOn, id: SeasonId, seasons: readonly Se
   return season ? [...turnSeasonOff(list, id), allOf(season)] : [...list];
 }
 
-/** Checks or unchecks one holiday. The last one unchecked turns its season off. */
+/** Checks or unchecks one holiday. The last one unchecked, of those that may show today, turns its season off. */
 export function setHoliday(list: SeasonsOn, id: SeasonId, holiday: HolidayId, checked: boolean): SeasonOn[] {
   const now = list.find((season) => season.id === id);
   if (!now) return [...list];
@@ -195,7 +210,7 @@ export function setHoliday(list: SeasonsOn, id: SeasonId, holiday: HolidayId, ch
   const next: SeasonOn = checked
     ? { id, on: [...without(now.on), holiday], off: without(now.off) }
     : { id, on: without(now.on), off: [...without(now.off), holiday] };
-  if (next.on.length === 0) return turnSeasonOff(list, id);
+  if (!next.on.some((each) => holidayOpen(each))) return turnSeasonOff(list, id);
   // A holiday just checked is the newest choice of all, so its season goes last with it.
   if (checked) return [...turnSeasonOff(list, id), next];
   return list.map((season) => (season.id === id ? next : season));

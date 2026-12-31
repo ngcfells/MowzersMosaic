@@ -1,4 +1,4 @@
-import { SEASONS, activeHolidays, findHoliday } from '../seasons';
+import { SEASONS, activeHolidays, findHoliday, holidayOpen } from '../seasons';
 import type { Settings } from './settings';
 import { THEME_PRESETS, themePresetId, type Theme } from './theme';
 
@@ -26,7 +26,7 @@ export function ownColors(settings: Pick<Settings, 'theme'>): ColorSet {
   return { id: themePresetId(settings.theme), theme: settings.theme };
 }
 
-const holidaySets = (): ColorSet[] => SEASONS.flatMap((season) => season.holidays).map(({ id, theme }) => ({ id, theme }));
+const holidaySets = (): ColorSet[] => SEASONS.flatMap((season) => season.holidays).filter(({ id }) => holidayOpen(id)).map(({ id, theme }) => ({ id, theme }));
 
 /** The colors the player locked, or null. They hold whatever is checked; only Random everything! goes over them (owner, 2026-12-29). */
 export function lockedColors(settings: ColorSettings): ColorSet | null {

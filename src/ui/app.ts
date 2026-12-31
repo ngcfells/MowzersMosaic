@@ -207,6 +207,8 @@ import {
   SEASONS,
   activeHolidays,
   findHoliday,
+  holidayOpen,
+  openSeasons,
   inOrder,
   setHoliday,
   turnSeasonOff,
@@ -839,6 +841,7 @@ export class MosaicApp {
   private fromFirstPage = false;
   /** On the first page and in the tutorial after it: the player has chosen no season yet, so none plays (owner, 2026-12-28). */
   private noSeasonsYet = false;
+  private fourthShown = holidayOpen('fourth');
   private readonly settingsMusicButton = byId<HTMLButtonElement>('settings-music-button');
   private readonly musicVolume = byId<HTMLInputElement>('music-volume');
   private readonly musicVolumeOutput = byId<HTMLOutputElement>('music-volume-output');
@@ -1486,7 +1489,11 @@ export class MosaicApp {
         hashes: byId<HTMLElement>('developer-hashes'),
         status: byId<HTMLElement>('developer-status'),
       },
-      apply,
+      (on) => {
+        apply(on);
+        // May the Fourth shows on other days too in Developer View.
+        this.showToday();
+      },
     );
     apply(this.developerView.isOn());
     this.settingsDialog.addEventListener('close', () => this.developerView.closeQuestion());
@@ -2169,7 +2176,7 @@ export class MosaicApp {
 
   /** The seasons that are on, by name. */
   private seasonNames(): string {
-    return SEASONS.filter(({ id }) => this.settings.seasons.some((each) => each.id === id))
+    return SEASONS.filter(({ id }) => openSeasons(this.settings.seasons).some((each) => each.id === id))
       // One holiday alone goes by its own name.
       .map(({ name, holidays }) => (holidays.length === 1 ? holidays[0]!.name : name))
       .join(' + ');
@@ -2728,12 +2735,13 @@ export class MosaicApp {
   }
 
   private syncHolidayThemeControls(): void {
-    const { seasons } = this.settings;
+    const seasons = openSeasons(this.settings.seasons);
     const on = seasons.length > 0;
     for (const input of this.seasonList.querySelectorAll<HTMLInputElement>('input[data-season]')) {
       const season = seasons.find(({ id }) => id === input.dataset.season);
       const { holiday } = input.dataset;
       input.checked = holiday ? Boolean(season?.on.some((id) => id === holiday)) : Boolean(season);
+      if (holiday) input.closest('label')!.hidden = !holidayOpen(holiday as HolidayId);
     }
     for (const season of SEASONS) {
       const { id } = season;
@@ -3137,6 +3145,12 @@ export class MosaicApp {
       return;
     }
     if (named) {
+      const closed = SEASONS.flatMap(({ holidays }) => holidays).find(({ id, pack }) => pack === named.pack && !holidayOpen(id));
+      if (closed) {
+        status.textContent = `The ${closed.name} pictures come out on their own day.`;
+        input.focus();
+        return;
+      }
       const season = SEASONS.find(({ id }) => id === seasonOfPack(named.pack));
       if (season && !isSeasonReady(season.id)) {
         status.textContent = 'Getting that pack…';
@@ -3498,10 +3512,23 @@ export class MosaicApp {
   }
 
   /** Puts a board in play from its start. `sameAgain` is the board that was in play: it is not announced as new, and keeps its colors. */
+  /** Colors, music, switches and packs, for what may show today. */
+  private showToday(): void {
+    this.fourthShown = holidayOpen('fourth');
+    this.applyThemePreference();
+    this.syncSettingsControls();
+    this.musicPlayer.setLibrary(this.queuedTracks(), this.settings.musicTrack);
+    void this.fetchSeasons();
+  }
+
   /** A game left open into another season goes on to it with the next puzzle; an opening does so by itself (`sanitizeSettings`). */
   private followTheYear(): void {
     const today = seasonOfMonth(new Date().getMonth())!;
-    if (today === this.settings.seasonOfDay) return;
+    if (today === this.settings.seasonOfDay) {
+      // May the Fourth begins, or is over.
+      if (this.fourthShown !== holidayOpen('fourth')) this.showToday();
+      return;
+    }
     this.settings = sanitizeSettings(this.settings);
     saveSettings(this.settings);
     this.buildSeasonList();
@@ -3772,7 +3799,9 @@ export class MosaicApp {
   /** The special of a daily, by the date it was made for. Other boards have none. */
   private specialOfPuzzle(puzzle: Puzzle | null | undefined): Special | null {
     const date = puzzle?.daily ? dateFromDayLabel(puzzle.daily) : null;
-    return date ? specialOf(date) : null;
+    const day = date ? specialOf(date) : null;
+    // Only on its own day, also when that daily is played again later (owner, 2026-12-31).
+    return day?.key === '05-04' && !holidayOpen('fourth') ? null : day;
   }
 
   /** Plays the day's own new-puzzle scene. False when it is not here, or cannot play: an everyday one plays then. */
@@ -6871,7 +6900,7 @@ export class MosaicApp {
   private buildPackCelebration(): PlayedWin {
     const layer = this.celebrationLayer;
     const { pack } = this.game?.puzzle ?? {};
-    const holiday = SEASONS.flatMap((season) => season.holidays).find((each) => each.pack === pack);
+    const holiday = SEASONS.flatMap((season) => season.holidays).find((each) => each.pack === pack && holidayOpen(each.id));
     layer.dataset.effect = 'reveal';
     layer.removeAttribute('data-variant');
     if (this.reducedMotion()) return 'reveal';

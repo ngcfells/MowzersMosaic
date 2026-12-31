@@ -560,6 +560,8 @@ test('the holiday theme has no WCAG A/AA axe issues', async ({ page }) => {
 
 // The colors of every holiday: the one checked last shows.
 for (const season of SEASONS) test(`the colors of ${season.name} have no WCAG A/AA axe issues`, async ({ page }) => {
+  // May the Fourth is in the list on other days only in Developer View.
+  await page.addInitScript(() => localStorage.setItem('mosaic-plus-developer-view-v1', 'true'));
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-theme-title');

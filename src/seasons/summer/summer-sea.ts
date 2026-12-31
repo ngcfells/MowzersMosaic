@@ -49,7 +49,7 @@ export function playBeachSea(ctx: CelebrationContext, random: Random = Math.rand
       const high = sea.y(lerp(0.42, 0.56, random()));
       const lies = { x: sea.x(at), y: sea.floor - sea.unit * 0.07 };
       // They lie flat in the sun. The air picks them up, turns them over once, and puts them down again.
-      who.face(folk === 'pearl' ? 1 : -1).breathe(2000 + index * 260);
+      who.face(folk === 'pearl' ? 1 : -1).fright(hit, hit + 1500).breathe(2000 + index * 260);
       who.go([100 + index * 160, { ...lies, y: sea.y(0.9), o: 0 }], [500 + index * 160, { o: 1 }], [1100 + index * 160, { y: lies.y }, OUT], [1500 + index * 160, { sy: 0.84, sx: 1.06 }, SOFT], [hit, {}, OUT], [hit + 550, { x: lies.x - sea.unit * 0.16, y: high, r: -180, sy: 1, sx: 1 }, IN], [hit + 1250, { x: lies.x, y: lies.y, r: -360 }, OUT], [hit + 1400, { sy: 0.86, sx: 1.08 }], [hit + 1650, { sy: 1, sx: 1 }], [8400, {}]);
       sea.puff(lies.x, sea.floor, hit + 1250, sea.unit * 0.35);
       // Two of the towels come down where they were. The crab's comes down on the crab.

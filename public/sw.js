@@ -48,6 +48,8 @@ const SHELL = [
   'sprites/grumpy-crab.webp',
   'sprites/pearl-crab.webp',
   'sprites/snail-cat.webp',
+  'sprites/sea/fright-grumpy.webp',
+  'sprites/sea/fright-pearl.webp',
   'sprites/yule-log.webp',
   'sprites/fourth/band-fiddle.webp',
   'sprites/fourth/band-fiddle-bow.webp',

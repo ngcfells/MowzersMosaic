@@ -457,7 +457,8 @@ export function playSetsubunSea(ctx: CelebrationContext, random: Random = Math.r
     // The boxes of beans, and those who throw, are on our left; the two ogres of the sea come in on our right.
     const thrower = { x: sea.x(0.17), y: sea.floor };
     const crab = sea.folk('grumpy', 0.86);
-    crab.go([200, { x: -sea.unit, y: sea.floor }], [1000, { x: thrower.x }, OUT], [8200, {}]);
+    const gives = 5000;
+    crab.go([200, { x: -sea.unit, y: sea.floor }], [1000, { x: thrower.x }, OUT], [gives, {}], [gives + 90, { o: 0 }], [8200, {}]);
     crab.walk(200, 800);
     sea.art('bean-box', sea.size(0.2, 1.4, 0.3), 'foot', '', 7).go([200, { x: sea.x(0.4), y: sea.floor + 60 }], [900, { y: sea.floor + 2 }, OUT], [8200, {}]);
     const size = sea.size(0.24, artWide('cowfish'), 0.34);
@@ -499,8 +500,11 @@ export function playSetsubunSea(ctx: CelebrationContext, random: Random = Math.r
       sea.say('rattle', at);
     }
     sea.say('chomp', 4400, 4800, 5300, 5800, 6300);
-    // He has seen enough: his claws sink.
-    crab.does([{ transform: 'none' }, { transform: 'scaleY(0.86)', offset: 0.2 }, { transform: 'scaleY(0.86)' }], 5000, 3100, 1, 'ease-in-out');
+    // He has seen enough: he sits down and sulks, and sighs now and then.
+    const sulk = sea.art('sulk-grumpy', crab.height * 0.67, 'foot', '', 6);
+    sulk.go([gives - 1, { ...thrower, o: 0 }], [gives + 60, { o: 1 }], [8200, {}]);
+    sulk.does([{ transform: 'scaleY(1.35)' }, { transform: 'scale(1.05, 0.88)' }, { transform: 'none' }], gives, 420, 1, 'ease-out');
+    sulk.does([{ transform: 'none' }, { transform: 'scale(1.03, 0.95)' }, { transform: 'none' }], gives + 700, 1500, 2, 'ease-in-out');
     sea.stand(seaGrowth('sea-fan', 0.95, 0.3, 1));
   }, random);
 }

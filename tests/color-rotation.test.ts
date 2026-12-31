@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { MUSIC_TRACKS } from '../src/audio/music';
-import { SEASONS, activeHolidays } from '../src/seasons';
+import { SEASONS, activeHolidays, holidayOpen } from '../src/seasons';
 import { nextColors, rotationColors, shownColors, type ColorSettings } from '../src/ui/color-rotation';
 import { playedSettings, sanitizeSettings } from '../src/ui/settings';
 import { DEFAULT_THEME, CHRISTMAS_THEME, THEME_PRESETS } from '../src/ui/theme';
 
 const PRESETS = THEME_PRESETS.map(({ id }) => id);
-const HOLIDAYS = SEASONS.flatMap((season) => season.holidays).map(({ id }) => id);
+const HOLIDAYS = SEASONS.flatMap((season) => season.holidays).map(({ id }) => id).filter((id) => holidayOpen(id));
 const WINTER: ColorSettings['seasons'] = [{ id: 'winter-2026', on: ['kwanzaa', 'christmas'], off: [] }];
 const base: ColorSettings = { seasons: [], randomAll: false, rotatedTo: '', lockedColors: '', theme: DEFAULT_THEME };
 

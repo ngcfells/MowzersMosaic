@@ -2915,6 +2915,13 @@
   transform: scaleX(-1);
 }
 
+/* The frightened face of a crab lies over its own, and is unseen until its moment. */
+.reef-face img.reef-fright {
+  position: absolute;
+  max-width: none;
+  opacity: 0;
+}
+
 .reef-face img {
   display: block;
   width: 100%;

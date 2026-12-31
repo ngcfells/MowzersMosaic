@@ -43,7 +43,7 @@ export function playValentineSea(ctx: CelebrationContext, random: Random = Math.
         [8000, {}],
       );
       // They turn away before they are near, and look at each other only after the bump.
-      who.face(front, shy, look).walk(200, 1700).walk(shy + 740, 1000).hop(bump, 1, 26, 380).breathe();
+      who.face(front, shy, look).walk(200, 1700).walk(shy + 740, 1000).hop(bump, 1, 26, 380).fright(bump, look + 480).breathe();
     }
     sea.bubbles(sea.x(0.5), sea.floor - sea.unit * 0.8, bump, 8, 11);
     // Small jellies with a heart for a bell come up from between them.

@@ -184,7 +184,7 @@ export function playHalloweenSea(ctx: CelebrationContext, random: Random = Math.
       who.go([200 + index * 100, { x: first, y: sea.floor, o: 0 }], [800, { o: 1 }], [flees, {}, SOFT], [flees + 700, { x: corner }], [near - 200, {}, OUT], [near + 100, { sy: 0.72, sx: 1.08 }], [small + 500, {}, OUT], [small + 800, { sy: 1, sx: 1 }], [small + 1000, {}, SOFT], [small + 1900, { x: corner + sea.unit * (0.1 + index * 0.16) }], [9200, {}]);
       who.face(index === 0 ? -1 : 1, ...(index === 0 ? [1700] : [])).walk(flees, 700);
       who.does([{ transform: 'none' }, { transform: 'translateX(-3%)' }, { transform: 'translateX(3%)' }, { transform: 'none' }], flees + 800, 130, Math.floor((small - flees - 800) / 130));
-      who.hop(small + 2000 + index * 90, 4, 14, 380);
+      who.fright(flees - 260, small + 900).hop(small + 2000 + index * 90, 4, 14, 380);
     }
     // There it is.
     const shrimp = sea.art('shrimp', tiny, 'foot', '', 8);

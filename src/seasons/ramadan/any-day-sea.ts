@@ -232,7 +232,7 @@ export function playLuckySea(ctx: CelebrationContext, random: Random = Math.rand
     const bed = { x: sea.x(0.5), y: sea.floor };
     crab.face(1).go([200, { ...bed, sy: 0.72, sx: 1.08, o: 0 }], [800, { o: 1 }], [lands + 120, {}, OUT], [lands + 420, { sy: 1.05, sx: 0.98 }, SOFT], [lands + 650, { sy: 1, sx: 1 }], [9800, {}]);
     crab.does([{ transform: 'none' }, { transform: 'scale(1.03, 1.07)' }, { transform: 'none' }], 300, 1300, 4, 'ease-in-out');
-    crab.does([{ transform: 'none' }, { transform: 'scale(1.06, 0.84)' }, { transform: 'none' }], lands - 20, 180);
+    crab.does([{ transform: 'none' }, { transform: 'scale(1.06, 0.84)' }, { transform: 'none' }], lands - 20, 180).fright(lands, up + 100);
     // Its sleep goes up in bubbles.
     for (const puff of range(5, (one) => one)) sea.bubbles(bed.x + crab.width * 0.2, bed.y - crab.height * 0.75, 700 + puff * 950, 1, 13 + puff * 2);
     // Thirteen black ones, one behind the other. The last is small, and has to hurry.
@@ -351,7 +351,7 @@ export function playBirthdaySea(ctx: CelebrationContext, random: Random = Math.r
     for (const [index, [folk, at, looks]] of guests.entries()) {
       const who = sea.folk(folk, folk === 'snail' ? 0.54 : 0.66, folk === 'snail' ? 7 : 6, hat);
       who.face(looks).go([200 + index * 120, { x: at < 0.5 ? -sea.unit : sea.width + sea.unit, y: sea.floor }], [1700, { x: sea.x(at) }, OUT], [9600, {}]).walk(200, 1300);
-      who.lookUp(rises + 200, out - 100, looks * -11).hop(out + 550 + index * 80, 5, 14, 380);
+      who.fright(rises, out - 200).lookUp(rises + 200, out - 100, looks * -11).hop(out + 550 + index * 80, 5, 14, 380);
     }
     sea.say('gust', breathes);
     sea.say('squeak', full);

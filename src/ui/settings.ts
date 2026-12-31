@@ -13,6 +13,7 @@ import {
 import {
   activeHolidays,
   findHoliday,
+  openSeasons,
   followTheYear,
   sanitizeSeasons,
   seasonOfMonth,
@@ -168,7 +169,7 @@ export function playedSettings(settings: Settings): Settings {
 
 /** A season on, with nothing but its own animations. */
 export const onlySeasonEffects = (settings: SeasonChoice): boolean =>
-  settings.seasons.length > 0 && !settings.standardToo;
+  openSeasons(settings.seasons).length > 0 && !settings.standardToo;
 
 /**
  * The holiday whose animation plays this time, or null for the player's own choice: always one while only the season's
@@ -181,7 +182,7 @@ function holidayTurn(
   random: () => number,
   ready: (holiday: Holiday) => boolean,
 ): Holiday | null {
-  if (settings.seasons.length === 0) return null;
+  if (openSeasons(settings.seasons).length === 0) return null;
   if (settings.standardToo && own !== 'season' && (own === 'none' || random() >= HOLIDAY_SHARE)) return null;
   const holidays = activeHolidays(settings.seasons).flatMap((id) => findHoliday(id) ?? []).filter(ready);
   return holidays[Math.min(holidays.length - 1, Math.floor(random() * holidays.length))] ?? null;

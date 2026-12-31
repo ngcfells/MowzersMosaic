@@ -58,7 +58,7 @@ export function playAprilSea(ctx: CelebrationContext, random: Random = Math.rand
     const opens = third + 900;
     for (const eye of floor.box.querySelectorAll<SVGElement>('.floor-eye')) eye.animate?.([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], { delay: opens, duration: 260, fill: 'both' });
     for (const lid of floor.box.querySelectorAll<SVGElement>('.floor-lid')) lid.animate?.([{ opacity: 1 }, { opacity: 0 }], { delay: opens, duration: 160, fill: 'both' });
-    crab.hop(opens + 200, 2, 30, 360);
+    crab.fright(first, first + 1000).fright(second, second + 1000).fright(opens, 8600).hop(opens + 200, 2, 30, 360);
     sea.puff(sea.x(0.2), sea.floor - lift * 0.6, third + 200, sea.unit, '#e9dcb4', 10);
     sea.puff(sea.x(0.8), sea.floor - lift * 0.6, third + 320, sea.unit, '#e9dcb4', 10);
     sea.say('rumble', third);

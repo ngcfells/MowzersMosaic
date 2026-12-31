@@ -594,6 +594,29 @@ export function seaFolkElement(cast: Pick<SeaActor, 'folk' | 'width' | 'facing' 
   return { element, body, height };
 }
 
+/** The frightened face of a crab, laid over its own: the picture, and its left, top, width and height in shares of the crab's. */
+const FRIGHT: Partial<Record<SeaFolk, { src: string; box: readonly [number, number, number, number] }>> = {
+  grumpy: { src: 'sprites/sea/fright-grumpy.webp', box: [0.3382, 0.1786, 0.4526, 0.3333] },
+  pearl: { src: 'sprites/sea/fright-pearl.webp', box: [0.2689, 0.2143, 0.4334, 0.3429] },
+};
+
+/** Eyes wide and mouth open, from `from` to `to`. Only the two crabs have such a face; nobody else changes. */
+export function frighten(element: HTMLElement, folk: SeaFolk, from: number, to: number): void {
+  const look = FRIGHT[folk];
+  const own = element.querySelector('.reef-face img');
+  if (!look || !own) return;
+  const [left, top, width, height] = look.box.map((share) => `${(share * 100).toFixed(2)}%`);
+  const face = document.createElement('img');
+  face.className = 'reef-fright';
+  face.src = look.src;
+  face.alt = '';
+  face.draggable = false;
+  Object.assign(face.style, { left, top, width, height });
+  own.after(face);
+  const ms = Math.max(300, to - from);
+  animate(face, [{ opacity: 0 }, { opacity: 1, offset: 60 / ms }, { opacity: 1, offset: 1 - 160 / ms }, { opacity: 0 }], from, ms);
+}
+
 /**
  * A crab scuttles with a rocking bob; the snail cat glides with a slow stretch. A crab on the
  * snail cat's shell sits still, and only sinks with the shell as it stretches.

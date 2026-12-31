@@ -68,6 +68,8 @@ addresses, tokens or folder paths of anyone's machine in committed files.
 - **May the Fourth is all painted, on land too, "gritty noir"** (owner, 2026-12-31): the seedy lower levels of a space port, with dirty armor, frayed robes, patched rusty ships and a smoky bar. "Not the shiny, new, pretty." No wind-up keys.
 - **Nothing already built is lost** (owner, 2026-12-31): a picture or animation piece that is replaced goes to `art/` (not in the app) with its name and size, for other packs and scenes. The first painted set is in `art/first-set`.
 - Holidays of faith are never a joke, and they end without words.
+- **May the Fourth shows on May 4 only**, or while Developer View is on (owner, 2026-12-31): its colors, scenes, wins, pack, switch in Settings and
+  the special of the 5/4 daily. `holidayOpen` in `src/seasons/index.ts` decides; ask it wherever holidays are listed. What a player checked or solved stays saved.
 - May the Fourth: no film names, quotes, logos or music. The dogs and aliens come into its existing scenes by chance
   (odds in `src/seasons/spring-2027/fourth-casts.ts`); dogs are on land only. No new scene until the owner asks for one.
 - Daily specials (owner, 2026-12-26): only on Daily Puzzles, the day named on screen, a cat day before anything else. Reuse drawings,

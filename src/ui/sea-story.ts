@@ -8,7 +8,7 @@
 import type { SceneSound, SoundCue, VoiceCue } from '../audio/engine';
 import { clamp, lerp } from '../math';
 import type { CelebrationContext } from './celebrations';
-import { SEA_FOLK, seaFolkElement, seaOverView, type SeaFolk } from './reef';
+import { SEA_FOLK, frighten, seaFolkElement, seaOverView, type SeaFolk } from './reef';
 import { animate, fixedBox, showWords } from './scenes';
 import { artWide, seaArt, seaGlow, standStill, type SeaArt } from './sea-art';
 import { SEA_MS, WORDS_Y, openScene, roomUnder, type Random, type SeaProp } from './season-kit';
@@ -78,6 +78,12 @@ export class Actor {
   /** Hops for joy, `times` times. */
   hop(at: number, times = 3, high = 14, beat = 420): this {
     return this.does([{ transform: 'none', easing: 'ease-out' }, { transform: `translateY(${-high}%)`, easing: 'ease-in' }, { transform: 'none' }], at, beat, times);
+  }
+
+  /** A fright: eyes wide and mouth open. Only the crabs have such a face. */
+  fright(from: number, to: number): this {
+    if (this.folk) frighten(this.box, this.folk, from, to);
+    return this;
   }
 
   /** Leans back to look up, and stays so until `to`. */

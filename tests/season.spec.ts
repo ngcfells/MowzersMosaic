@@ -130,6 +130,7 @@ const HOLIDAYS = [
   ['hanukkah', 'Hanukkah', '#eef2fc', '.dreidel'],
   ['kwanzaa', 'Kwanzaa', '#faf0d9', '.drummer'],
   ['yule', 'Yule', '#f3ead2', '.yule-roll'],
+  ['festivus', 'Festivus', '#e9eef0', '.long-pole, .warm-low'],
   ['chinese-new-year', 'Chinese New Year', '#fdf0e2', '.lion, .cracker-string'],
   ['new-year', 'New Year’s', '#f8f1df', '.party-popper, .party-line'],
   ['setsubun', 'Setsubun', '#fbf2e2', '.ogre-cat, .setsubun-bean'],
@@ -364,6 +365,40 @@ test('the holidays of no season have a row of their own, last in the list, and l
   await page.getByRole('button', { name: 'Done' }).click();
   await page.locator('#new-puzzle-button').click();
   await expect(page.locator('#paw-shuffle-layer').locator('.lantern, .adha-star, .adha-neighbors, .penjor, .procession, .black-cat, .horseshoe, .birthday-gift, .cake-parade').first()).toBeAttached({ timeout: 20_000 });
+});
+
+test('May the Fourth shows on May 4 alone, or in Developer View', { tag: '@phone' }, async ({ page }) => {
+  const row = page.locator('#holiday-fourth-toggle');
+  const pack = page.locator('#pack-list [data-pack="fourth"]');
+  const color = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--page').trim());
+  const look = async (shown: boolean) => {
+    await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+    await openThemes(page);
+    await expect(page.locator('#holiday-cinco-toggle')).toBeVisible();
+    await expect(row).toBeVisible({ visible: shown });
+    await page.getByRole('button', { name: 'Done' }).click();
+    await page.locator('#menu-button').click();
+    await page.locator('#packs-button').click();
+    await expect(page.locator('#pack-list [data-pack="cinco"]')).toHaveCount(1);
+    await expect(pack).toHaveCount(shown ? 1 : 0);
+    await page.keyboard.press('Escape');
+  };
+  await page.clock.setFixedTime(new Date('2027-05-04T12:00:00'));
+  await openGame(page);
+  await page.evaluate(() => {
+    const settings = JSON.parse(localStorage.getItem('mosaic-plus-settings-v1') ?? '{}');
+    localStorage.setItem('mosaic-plus-settings-v1', JSON.stringify({ ...settings, seasonOfDay: 'spring-2027', seasons: [{ id: 'spring-2027', on: ['cinco', 'fourth'], off: [] }] }));
+  });
+  await page.reload();
+  await look(true);
+  const own = await color();
+  await page.clock.setFixedTime(new Date('2027-05-05T12:00:00'));
+  await page.reload();
+  await look(false);
+  expect(await color()).not.toBe(own);
+  await page.evaluate(() => localStorage.setItem('mosaic-plus-developer-view-v1', 'true'));
+  await page.reload();
+  await look(true);
 });
 
 test('the Easter bunny has its egg in front of it all the way', async ({ page }) => {

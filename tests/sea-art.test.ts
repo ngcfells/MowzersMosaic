@@ -2,6 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { SEA_ART, artWide } from '../src/ui/sea-art';
 
+/** The frightened faces of the two crabs (reef.ts), laid over their own. */
+const FACES = ['fright-grumpy', 'fright-pearl'];
 const folder = new URL('../public/sprites/sea/', import.meta.url);
 const worker = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
 
@@ -14,7 +16,7 @@ function sizeOf(name: string): [number, number] {
 
 describe('the painted sea life', () => {
   test('every picture a scene can name is in the folder, and nothing else is', () => {
-    expect(readdirSync(folder).sort()).toEqual(SEA_ART.map((name) => `${name}.webp`).sort());
+    expect(readdirSync(folder).sort()).toEqual([...SEA_ART, ...FACES].map((name) => `${name}.webp`).sort());
   });
 
   test('every picture has the size the table gives it', () => {
@@ -25,6 +27,6 @@ describe('the painted sea life', () => {
   });
 
   test('every picture is saved for offline play', () => {
-    for (const name of SEA_ART) expect(worker, name).toContain(`'sprites/sea/${name}.webp'`);
+    for (const name of [...SEA_ART, ...FACES]) expect(worker, name).toContain(`'sprites/sea/${name}.webp'`);
   });
 });

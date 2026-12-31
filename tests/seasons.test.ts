@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   SEASONS,
   activeHolidays,
   findHoliday,
   inOrder,
   followTheYear,
+  holidayOpen,
   sanitizeSeasons,
   seasonOfMonth,
   seasonOfPack,
@@ -133,5 +134,22 @@ describe('the seasons through the year', () => {
     expect(sanitizeSeasons([{ id: 'spring-2027', on: ['valentine'], off: ['ramadan'] }]).map(({ id }) => id)).toEqual(['spring-2027']);
     // Once turned off it does not come back.
     expect(sanitizeSeasons(sanitizeSeasons([{ id: 'spring-2027', on: ['valentine'], off: [] }])).map(({ id }) => id)).toEqual(['spring-2027']);
+  });
+
+  it('show May the Fourth on May 4 alone, and keep it checked meanwhile', () => {
+    expect(holidayOpen('fourth', new Date(2027, 4, 4, 23, 59))).toBe(true);
+    for (const day of [new Date(2027, 4, 3), new Date(2027, 4, 5), new Date(2027, 3, 4)]) expect(holidayOpen('fourth', day)).toBe(false);
+    expect(holidayOpen('cinco', new Date(2027, 0, 1))).toBe(true);
+    vi.useFakeTimers({ now: new Date(2027, 4, 5) });
+    const spring = turnSeasonOn([], 'spring-2027');
+    expect(spring[0]!.on).toContain('fourth');
+    expect(activeHolidays(spring)).not.toContain('fourth');
+    const alone = [{ id: 'spring-2027' as const, on: ['fourth' as const, 'cinco' as const], off: [] }];
+    // The last one that can be seen, unchecked: the season is off.
+    expect(setHoliday(alone, 'spring-2027', 'cinco', false)).toEqual([]);
+    vi.setSystemTime(new Date(2027, 4, 4));
+    expect(activeHolidays(spring)).toContain('fourth');
+    expect(activeHolidays(setHoliday(alone, 'spring-2027', 'cinco', false))).toEqual(['fourth']);
+    vi.useRealTimers();
   });
 });

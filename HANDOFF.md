@@ -2,6 +2,12 @@
 
 ## START HERE: state on 2026-12-28, night
 
+**May the Fourth on its day only** (owner, 2026-12-31): `holidayOpen`, `openSeasons` and `activeHolidays` in `src/seasons/index.ts`; Developer View shows it all year. A shared board of its pack still
+opens, in ordinary colors and with an ordinary win. The notice about it in Credits stays all year. Test: `season.spec.ts`, "May the Fourth shows on May 4 alone".
+
+**The two crabs get a fright** (owner, 2026-12-31): `frighten` in `reef.ts` lays `fright-grumpy` or `fright-pearl` over their own face for a while; in a sea story it is `who.fright(from, to)`. It is in the crab
+waves for a new puzzle, and in the sea wins of Halloween, Valentine, Songkran, Friday the 13th, Birthday, April Fools and Summer. In Setsubun the grumpy crab ends in a sulk.
+
 **Check with several wrong tiles** (owner, 2026-12-31): one wrong tile is as before, with Show me. With more, "Oops! There are several problems here.", all of them flash gently (`is-one-of-many`), and there are
 two buttons. **Roll back** (`rollBack` in `app.ts`, `wayBack` in `state.ts`): the paw taps the moves away, last first, to just before the first mistake, whose tiles are then red for 3 s; past 16 moves a few go with each tap.
 It is not there when the saved moves do not go back that far. **Fix tiles here** (`fixTiles`, `big-paw.ts`): a large paw smacks the middle of the screen, and the wrong tiles turn over to unknown, as one Undo. A press ends

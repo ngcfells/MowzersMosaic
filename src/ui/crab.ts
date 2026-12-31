@@ -16,7 +16,7 @@
  */
 import type { SoundCue } from '../audio/engine';
 import { tankFishElement, type TankFish } from './fish-tank';
-import { SEA_FOLK, gait, seaFolkElement, type SeaFolk } from './reef';
+import { SEA_FOLK, frighten, gait, seaFolkElement, type SeaFolk } from './reef';
 import { scaleOf, animate, fixedBox, tileCopy, type SceneStage } from './scenes';
 import { clamp, type Box } from './sweep';
 import type { ShuffleVariant } from './variants';
@@ -36,6 +36,8 @@ export const CRAB_HURRY = 600;
 /** How often a crab runs from the wave, how early it goes, and how long it takes. */
 export const ESCAPE_CHANCE = 0.4;
 const ESCAPE_LEAD = 320;
+/** It sees the water this long before the wave breaks: a start, and a frightened face until it is gone (owner, 2026-12-31). */
+const NOTICE_LEAD = 560;
 const ESCAPE_MS = 900;
 /** The walk ends about here, as a share of the board from the side the crab came in on. */
 const WALK_REACH = 0.6;
@@ -242,7 +244,7 @@ export function playCrabScene(
   cells: readonly HTMLElement[],
 ): Set<HTMLElement> {
   const taken = new Set<HTMLElement>();
-  for (const walker of plan.crabs) playCrab(layer, plan.size, walker, stage, cells, taken);
+  for (const walker of plan.crabs) playCrab(layer, plan, walker, stage, cells, taken);
   playWave(layer, plan, stage);
   return taken;
 }
@@ -250,7 +252,7 @@ export function playCrabScene(
 /** One crab's walk: it bites the numbers and throws the empty tiles away. */
 function playCrab(
   layer: HTMLElement,
-  size: number,
+  { size, waveFrom, duration }: CrabScenePlan,
   walker: CrabWalk,
   stage: SceneStage,
   cells: readonly HTMLElement[],
@@ -290,6 +292,11 @@ function playCrab(
   }
   animate(crab, frames, 0, end, 'linear');
   gait(body, walker.folk, end);
+  const notices = waveFrom - NOTICE_LEAD;
+  frighten(crab, walker.folk, notices, duration);
+  animate(body, [{ translate: '0 0' }, { translate: '0 -16%', offset: 0.4 }, { translate: '0 0' }], notices, 240, 'ease-out');
+  // The one that stays is too frightened to run, and shakes till the water has it.
+  if (escapeAt === null) animate(body, [{ translate: '0 0' }, { translate: '-2.5% 0' }, { translate: '2.5% 0' }, { translate: '0 0' }], notices + 260, 130, 'linear', 11);
 
   for (const stop of stops) {
     const tile = stage.tiles[stop.tile];
