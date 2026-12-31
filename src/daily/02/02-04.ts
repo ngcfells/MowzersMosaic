@@ -15,8 +15,15 @@ const day: DayScene = {
     // The pot comes up from below; its back rim is behind the tiles, its front over them.
     const [potW, potH] = [width * 1.1, height * 0.62];
     const from = b.view.height - potTop + height * 0.1;
-    const back = b.prop(`<svg viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="100" cy="20" rx="98" ry="19" fill="#d98a3a" stroke="#3d464c" stroke-width="3"/><ellipse cx="100" cy="22" rx="86" ry="14" fill="#e8a04a"/></svg>`, b.mid.x, potTop, potW, height * 0.13, true);
-    const front = b.prop(`<svg viewBox="0 0 200 120" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0 C2 26 198 26 198 0 V96 C198 114 186 120 170 120 H30 C14 120 2 114 2 96 Z" fill="#8fa3ad" stroke="#3d464c" stroke-width="3"/><path d="M18 34 V96" stroke="#d3dee4" stroke-width="7" stroke-linecap="round"/></svg>`, b.mid.x, potTop + potH / 2, potW, potH);
+    const soup = (box: string) => `<svg viewBox="${box}" preserveAspectRatio="none" style="overflow:hidden" aria-hidden="true"><ellipse cx="100" cy="20" rx="98" ry="19" fill="#d98a3a" stroke="#3d464c" stroke-width="3"/><ellipse cx="100" cy="22" rx="86" ry="14" fill="#e8a04a"/></svg>`;
+    // Behind the tiles, from the front to the back: each goes under the one before.
+    const spoonLong = width * 0.5;
+    const ring = b.prop('', b.mid.x, potTop, spoonLong * 0.3, height * 0.026, true);
+    ring.style.cssText += ';border-radius:50%;box-shadow:inset 0 0 0 2px #ffd29a';
+    const near = b.prop(soup('0 20 200 20'), b.mid.x, potTop + height * 0.0325, potW, height * 0.065, true);
+    const spoon = b.prop(svg('0 0 40 200', '<path d="M20 10 V190" stroke="#7a4f2c" stroke-width="16" stroke-linecap="round"/><path d="M20 10 V190" stroke="#c08a55" stroke-width="10" stroke-linecap="round"/>'), b.mid.x, potTop + height * 0.09 - spoonLong / 2, spoonLong * 0.2, spoonLong, true);
+    const back = b.prop(soup('0 0 200 40'), b.mid.x, potTop, potW, height * 0.13, true);
+    const front = b.prop(`<svg viewBox="0 0 200 120" preserveAspectRatio="none" aria-hidden="true"><path d="M2 0 C2 15 198 15 198 0 V96 C198 114 186 120 170 120 H30 C14 120 2 114 2 96 Z" fill="#8fa3ad" stroke="#3d464c" stroke-width="3"/><path d="M18 34 V96" stroke="#d3dee4" stroke-width="7" stroke-linecap="round"/></svg>`, b.mid.x, potTop + potH / 2, potW, potH);
     const rise: Key[] = [[scoop - 200, { y: from }, OUT], [scoop + 350, { y: 0 }], [4550, {}, IN], [5100, { y: from }]];
     track(back, rise);
     track(front, rise);
@@ -36,9 +43,12 @@ const day: DayScene = {
     knife.style.rotate = '-90deg';
     // Lying on its side, it goes along the board: its own x is up and down here.
     held(b, knife, 0, [0.86, 0.28], -90, [[300, { x: b.view.height * 0.8, y: 0 }, OUT], ...range(cuts, (index): Key[] => [[cut(index) - 110, { x: height * 0.16, y: ((index + 1) / (cuts + 1)) * width }, IN], [cut(index), { x: -height * 0.05 }, OUT]]).flat(), [cut(cuts - 1) + 400, { x: b.view.height, y: width }]]);
-    const spoon = b.prop(svg('0 0 40 200', '<path d="M20 60 V200" stroke="#7a4f2c" stroke-width="16" stroke-linecap="round"/><path d="M20 60 V200" stroke="#c08a55" stroke-width="10" stroke-linecap="round"/>'), b.mid.x, potTop - height * 0.2, width * 0.14, width * 0.7, true);
-    spoon.style.rotate = '180deg';
-    track(spoon, [[scoop + 1150, { y: b.view.height * 0.8, x: 0 }, OUT], [scoop + 1450, { y: 0 }], ...range(6, (turn): Key => [scoop + 1550 + turn * 130, { x: (turn % 2 ? 1 : -1) * width * 0.26, r: (turn % 2 ? 1 : -1) * 10 }, SOFT]), [scoop + 2350, { x: 0, y: b.view.height * 0.9 }]]);
+    // The spoon is in the paw, and goes into the soup: the near half of the soup lies over its end, with a ring where it goes in.
+    const stirs = range(6, (turn): [number, number] => [scoop + 1450 + turn * 120, turn % 2 ? 1 : -1]);
+    const above = -b.view.height;
+    held(b, spoon, 0, [0.5, 0.2], 180, [[scoop + 1000, { y: above }, OUT], [scoop + 1330, { y: 0, x: 0 }, SOFT], ...stirs.map(([at, side]): Key => [at, { x: side * width * 0.24, r: side * -7 }, SOFT]), [scoop + 2130, { x: 0, r: 0 }, IN], [scoop + 2420, { y: above }]]);
+    track(near, rise);
+    track(ring, [[scoop + 1200, { o: 0, s: 0.4 }], [scoop + 1300, { o: 1, s: 1, x: 0 }, SOFT], ...stirs.map(([at, side]): Key => [at, { x: side * width * 0.255 }, SOFT]), [scoop + 2130, { x: 0, s: 1 }], [scoop + 2230, { o: 0, s: 1.8 }]]);
     b.say('tok', ...range(cuts, cut));
     b.say('splash', scoop + 800, scoop + 1100);
     b.say('bubble', scoop + 1500, scoop + 1800, scoop + 2100);
