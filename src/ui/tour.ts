@@ -118,7 +118,7 @@ export class Tour {
       {
         selector: '#hint-button',
         title: 'Hint',
-        text: 'Stuck? The cats can show you a move. Use it as often as you like. (With high scores on, each hint adds a minute to your time.)',
+        text: 'Stuck? The cats can show you a move. Use it as often as you like. (With high scores on, each hint adds a minute to your timer.)',
       },
       {
         selector: '#check-button',
@@ -133,7 +133,7 @@ export class Tour {
       {
         selector: '#game-timer',
         title: 'Timer',
-        text: 'Your time on this puzzle. It pauses any time you are off the puzzle page. To turn the timer off, turn off [High scores] in *Settings*.',
+        text: 'It shows your time on this puzzle, and pauses any time you are off the puzzle page. To turn the timer off, turn off [High scores] in *Settings*.',
         aside: 'Press to activate Paws Pause',
       },
       {

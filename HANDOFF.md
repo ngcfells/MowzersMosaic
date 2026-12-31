@@ -127,6 +127,7 @@ Done on 2026-12-27:
 - **Texts leave out the obvious** (owner, 2026-12-27): no "on by default" or "off by default", and nothing a player can see for themselves. Ask the owner before a change of text that is not clear-cut.
 - **A number on the board is a "clue" or a "clue number"** (owner, 2026-12-27), never just "the number" or "a 6": "a clue of 6".
 - **The 3 × 3 tiles of a clue are its "area"** (owner, 2026-12-27), never its "block": a block is what Shift and the arrow keys select.
+- **"Timer", not "time", for the clock of High scores** (owner, 2026-12-31): "Touch the timer", "adds 1 minute to your timer". "Your time" is only what a board took.
 - **"Tile", never "square"** (owner, 2026-12-27), in every text a player reads: page, hints, tour, themes, announcements, README. Names in the code may still say square.
 - Page 4: only the numbers glow gold and flash, with a slight halo; the one clue in focus on the later pages has the same glow, steady, and the number is the same gold on unknown, filled and clear tiles. No spot or ring behind a clue.
 - Pages 4 to 7: the cat does an area in one touch and one unbroken slide, around the outside and into the middle last (`strokesOf`, `planPathPaw`). The player may do it in any way that
@@ -158,7 +159,7 @@ Done on 2026-12-27:
 - **Every Daily Puzzle gets its own new-puzzle and win animation for what its day is, and the day is named** on a card over the board and on the
   win sheet. Only dailies have them. Design: `docs/superpowers/specs/2026-12-26-daily-specials-design.md`; plan beside it in `plans`.
 - **Everything is drawn: all 366 dates and all the days that move.** The names, sentences and stories are in `docs/daily/*.txt`. Nothing is left open.
-- **Festivus is a holiday of no season** (`src/seasons/ramadan/festivus.ts`, `festivus-pack.ts` with eight pictures), with other animations than its daily:
+- **Festivus is a holiday of Winter** (owner, 2026-12-31; `src/seasons/winter-2026/festivus.ts`, `festivus-sea.ts`, `festivus-pack.ts` with eight pictures), with other animations than its daily:
   tour #424 `mind-the-pole`, #425 `warm-up`, #426 `feat-of-strength`, #427 `under-the-sea`. No name, quote or music of any show, and no music track of its own.
 - **All stories were read side by side for repeats.** Two were too close to another day and have new ones: the new puzzle of 02-23 and the win of 05-15.
 - **The browser test of the shooting stars (`a11y.spec.ts`) now waits for them:** it counted once, too early, and failed now and then. The same for the long hint in `features.spec.ts`.

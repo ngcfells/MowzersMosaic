@@ -75,7 +75,7 @@ export const TIPS: readonly Tip[] = [
   { id: 'bookmark', scene: 'bookmark', text: 'Trying something out? Use [Set Bookmark] first. You can always go back to it.', where: 'The bookmark is between [Undo] and [Redo].' },
   { id: 'again', scene: 'again', text: 'Want to begin the same board again? Use [Start Over] on the bookmark.', where: '[Restart this puzzle] in the main {menu} menu does it too.' },
   { id: 'edges', scene: 'edges', text: 'In a corner, a 4 fills its whole area. On an edge, a 6 does.' },
-  { id: 'pause', scene: 'pause', needs: 'timer', text: 'Need a break? Touch the time for a [Paws Pause].', mouse: 'Need a break? Click the time for a [Paws Pause].' },
+  { id: 'pause', scene: 'pause', needs: 'timer', text: 'Need a break? Touch the timer for a [Paws Pause].', mouse: 'Need a break? Click the timer for a [Paws Pause].' },
   { id: 'check', scene: 'check', needs: 'check', text: 'Not sure? [Check] finds your wrong tiles.' },
   { id: 'colors', scene: 'colors', text: 'There are many color palettes, and you can make your own.', where: `Find them in {settings} *Settings*, under ${PALETTE}.` },
   {

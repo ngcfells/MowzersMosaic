@@ -2836,6 +2836,19 @@ export class MosaicApp {
       Settings: () => this.openSettings(),
       'Game Information': () => this.openHelp(),
       'How to Play': () => this.openRules(),
+      // How to install the game on a computer.
+      'Computer/desktop': () => {
+        this.openRules();
+        const fold = byId<HTMLDetailsElement>('help-computer');
+        const install = byId('help-install');
+        const show = () => install.scrollIntoView({ block: 'start', behavior: 'instant' });
+        // A fold that opens scrolls to its own top first.
+        if (!fold.open) fold.addEventListener('toggle', show, { once: true });
+        fold.open = true;
+        install.tabIndex = -1;
+        install.focus({ preventScroll: true });
+        show();
+      },
       'Choose puzzle': () => this.openDifficulty(),
       'Replay a seed': () => {
         this.openDifficulty();
@@ -5252,10 +5265,10 @@ export class MosaicApp {
     const timed = this.isTimedGame();
     this.hintCost.hidden = !timed;
     this.checkCost.hidden = !timed;
-    const label = timed ? 'Hint +1 min. Adds 1 minute to your time.' : 'Hint';
+    const label = timed ? 'Hint +1 min. Adds 1 minute to your timer.' : 'Hint';
     this.hintButton.setAttribute('aria-label', label);
     this.hintButton.title = label;
-    const checkLabel = timed ? 'Check +1 min. Adds 1 minute to your time.' : 'Check';
+    const checkLabel = timed ? 'Check +1 min. Adds 1 minute to your timer.' : 'Check';
     this.checkButton.setAttribute('aria-label', checkLabel);
     this.checkButton.title = checkLabel;
     this.hintButton.disabled = !game || this.locked;
@@ -5326,7 +5339,7 @@ export class MosaicApp {
     this.hintShowButton.hidden = false;
     this.hintShowButton.disabled = false;
     this.hintLeft.textContent = this.isTimedGame()
-      ? 'Each new hint adds 1 minute to your time.'
+      ? 'Each new hint adds 1 minute to your timer.'
       : '';
     if (hint.clueIndex >= 0) this.cellElement(hint.clueIndex)?.classList.add('hint-clue');
     if (hint.partnerIndex !== undefined) this.cellElement(hint.partnerIndex)?.classList.add('hint-clue');

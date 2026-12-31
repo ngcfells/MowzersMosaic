@@ -92,7 +92,7 @@ test('every link in Game Information leads somewhere, and closing that comes bac
     await expect(opened, name).toHaveCount(0);
     await expect(page.locator('#help-dialog')).toBeVisible();
   }
-  for (const name of ['Settings', 'Choose puzzle', 'Text size', 'Check for updates', 'Share this puzzle', 'Replay a seed']) expect(names).toContain(name);
+  for (const name of ['Settings', 'Choose puzzle', 'Text size', 'Check for updates', 'Share this puzzle', 'Replay a seed', 'Computer/desktop']) expect(names).toContain(name);
   const { violations } = await new AxeBuilder({ page }).include('#help-dialog').analyze();
   expect(violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)])).toEqual([]);
 });
