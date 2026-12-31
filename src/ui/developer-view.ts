@@ -9,11 +9,17 @@
  * The code keeps players from switching it on by accident. Only a scrambled form of it is here (owner, 2026-12-25): it
  * cannot be read out of the page, but four digits can still be found by trying them all, so nothing private goes behind it.
  */
-import { readJson, writeJson } from '../game/local-store';
+import { deviceStorage, readJson, writeJson } from '../game/local-store';
 
 const DEVELOPER_KEY = 'mosaic-plus-developer-view-v1';
 /** PBKDF2 of the code. A new code: put its own result here. */
 export const DEVELOPER_HASH = 'fe226b5e11e669d813ffc4a6e7fdacb1c4c4cf5ac6b73d80c0c5bf10889d8437';
+
+/**
+ * Whether it was switched on here. The device itself remembers it, through updates and each new opening, until it is switched off; and
+ * while it is on, the first page and the tutorial do not come by themselves (owner, 2026-12-31).
+ */
+export const developerRemembered = (): boolean => readJson(DEVELOPER_KEY, deviceStorage()) === true;
 
 export async function isDeveloperCode(text: string): Promise<boolean> {
   const bytes = (value: string) => new TextEncoder().encode(value);
@@ -36,7 +42,7 @@ export interface DeveloperViewParts {
 }
 
 export class DeveloperView {
-  private on = readJson(DEVELOPER_KEY) === true;
+  private on = developerRemembered();
   private checking = false;
 
   constructor(
@@ -109,7 +115,7 @@ export class DeveloperView {
   private set(on: boolean): void {
     this.on = on;
     this.parts.toggle.checked = on;
-    writeJson(DEVELOPER_KEY, on);
+    writeJson(DEVELOPER_KEY, on, deviceStorage());
     this.changed(on);
   }
 }

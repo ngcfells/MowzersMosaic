@@ -20,7 +20,11 @@ export const startedEmpty = (): boolean => empty !== null;
 
 /** The page's local store, or null where there is none or it is blocked. */
 export function browserStorage(): Storage | null {
-  if (empty) return empty;
+  return empty ?? deviceStorage();
+}
+
+/** What the device itself has saved, also while the game is to act as on its first time. */
+export function deviceStorage(): Storage | null {
   try {
     return typeof localStorage === 'undefined' ? null : localStorage;
   } catch {

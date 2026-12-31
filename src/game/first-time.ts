@@ -1,7 +1,8 @@
 /**
  * FOR TESTING ONLY (owner, 2026-12-28): each time the installed game opens, it is as on the very first time. The game works with an
  * empty memory that is gone when it closes. What the device has saved (board, times, packs, mosaics, settings) is not read and not
- * changed, and is there again when this is off. The website in a browser goes on as ever.
+ * changed, and is there again when this is off. The website in a browser goes on as ever, and so does a device with Developer View
+ * on (owner, 2026-12-31).
  *
  * To go back to normal: set this to false.
  */

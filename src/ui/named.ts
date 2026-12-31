@@ -3,6 +3,7 @@
  * - [Puzzle packs]: a thing to press or to turn on, as a menu item, a button or a switch: bold and italic (class `thing`).
  * - *Accessibility*: Settings, or an area of it: bold.
  * - {menu}, {settings}, {calendar}: the icon to look for.
+ * - _Mowzer’s Mosaic_: the title of an app: italic and a little bolder (class `app-title`; owner, 2026-12-31).
  * Game Information has the same in its HTML: `<strong class="thing">` and `<strong>`.
  */
 import { iconSvg } from './icons';
@@ -14,10 +15,10 @@ const ICONS: Record<string, () => string> = {
   calendar: () => iconSvg('calendar'),
 };
 
-const PARTS = /\[([^\]]+)\]|\*([^*]+)\*|\{(\w+)\}/g;
+const PARTS = /\[([^\]]+)\]|\*([^*]+)\*|\{(\w+)\}|_([^_]+)_/g;
 
 /** The words alone. */
-export const plainWords = (text: string): string => text.replace(PARTS, (_, thing?: string, area?: string) => thing ?? area ?? '').replace(/ {2,}/g, ' ');
+export const plainWords = (text: string): string => text.replace(PARTS, (_, thing?: string, area?: string, _icon?: string, title?: string) => thing ?? area ?? title ?? '').replace(/ {2,}/g, ' ');
 
 /** The names in a text: things and areas. */
 export const namesIn = (text: string): { things: string[]; areas: string[]; icons: string[] } => {
@@ -55,13 +56,16 @@ export function writeNamed(place: HTMLElement, text: string, way: Way = () => un
   place.replaceChildren();
   let at = 0;
   for (const match of text.matchAll(PARTS)) {
-    const [whole, thing, area, icon] = match;
+    const [whole, thing, area, icon, title] = match;
     place.append(text.slice(at, match.index));
     at = match.index + whole.length;
-    const part = document.createElement(icon ? 'span' : 'strong');
+    const part = document.createElement(icon ? 'span' : title ? 'cite' : 'strong');
     if (icon) {
       part.className = 'named-icon';
       part.innerHTML = ICONS[icon]?.() ?? '';
+    } else if (title) {
+      part.className = 'app-title';
+      part.textContent = title;
     } else {
       part.textContent = thing ?? area!;
       if (thing) part.className = 'thing';

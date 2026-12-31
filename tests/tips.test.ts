@@ -112,6 +112,14 @@ describe('the words of the tips', () => {
     expect(things.size).toBeGreaterThan(8);
   });
 
+  it('mark the title of an app, and only that (owner, 2026-12-31)', () => {
+    for (const { text } of TIPS) {
+      expect(text.replace(/_[^_]+_/g, '')).not.toContain('Mowzer');
+      for (const [, title] of text.matchAll(/_([^_]+)_/g)) expect(['Mowzer’s Mosaic', 'Mowzer’s Meditation Music']).toContain(title);
+    }
+    expect(texts).toContain('If you like Mowzer’s Mosaic music, you might want to check out Mowzer’s Meditation Music for relaxing and bedtime.');
+  });
+
   it('have one scene each, and no scene is left over', () => {
     expect(new Set(TIPS.map(({ id }) => id)).size).toBe(TIPS.length);
     expect(TIPS.map(({ scene }) => scene).sort()).toEqual(Object.keys(TIP_SCENES).sort());

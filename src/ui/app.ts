@@ -126,7 +126,7 @@ import { BoardZoom } from './board-zoom';
 import { ThemeEditor } from './theme-editor';
 import { rememberBottomRoom } from './bottom-room';
 import { TOUR_PICTURE, createAnimationTour, type AnimationTour, type TourStop, type TourWait } from './animation-tour';
-import { DeveloperView } from './developer-view';
+import { DeveloperView, developerRemembered } from './developer-view';
 import { planCatParade, playCatParade } from './cat-parade';
 import { playWinEffect, type CelebrationContext, type PlayableWinEffect } from './celebrations';
 import { DAY_WIN, FINALE_MS, OPENING_MS, finaleAfter, playBoardWave, setDayShow, showOf } from './win-show';
@@ -1337,10 +1337,11 @@ export class MosaicApp {
 
   /**
    * The first thing a new player sees is a page with the music and the colors (owner, 2026-12-28), and then the tutorial (owner,
-   * 2026-12-27). They come at each opening until the tutorial was left (owner, 2026-12-28), and then not by themselves again.
+   * 2026-12-27). They come at each opening until the tutorial was left (owner, 2026-12-28), and then not by themselves again. With
+   * Developer View on they never do (owner, 2026-12-31).
    */
   private maybeShowWelcome(): void {
-    if (!this.firstRunCandidate || hasSeenWelcome()) return;
+    if (!this.firstRunCandidate || hasSeenWelcome() || developerRemembered()) return;
     this.setNoSeasonsYet(true);
     // The first music that a new player hears is the title music (owner, 2026-12-29).
     if (!hasBegunWelcome()) this.musicPlayer.setTrack(DEFAULT_MUSIC_TRACK_ID, false);

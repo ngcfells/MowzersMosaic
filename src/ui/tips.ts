@@ -59,7 +59,7 @@ export const TIPS: readonly Tip[] = [
   {
     id: 'music',
     scene: 'music',
-    text: 'All the music for Mowzer’s Mosaic was created especially for this game. You can move to the next track if you press and hold the music button.',
+    text: 'All the music for _Mowzer’s Mosaic_ was created especially for this game. You can move to the next track if you press and hold the music button.',
   },
   { id: 'packs', scene: 'picture', text: 'Every board in the [Puzzle packs] hides a picture. Solve it to see what it is!', where: `Find [Puzzle packs] ${MENU}.` },
   { id: 'slide', scene: 'slide', text: 'Touch and slide to fill a whole area of tiles in one go.', mouse: 'Hold the left button and drag to fill a whole area of tiles in one go.' },
@@ -69,7 +69,7 @@ export const TIPS: readonly Tip[] = [
   {
     id: 'meditation',
     scene: 'bedtime',
-    text: 'If you like Mowzer’s Mosaic Music, you might want to check out ‘Mowzer’s Meditation Music’ for relaxing and bedtime.',
+    text: 'If you like _Mowzer’s Mosaic_ music, you might want to check out _Mowzer’s Meditation Music_ for relaxing and bedtime.',
   },
   { id: 'zero', scene: 'zero', text: 'A 0 is easy: every tile in its area is clear.' },
   { id: 'bookmark', scene: 'bookmark', text: 'Trying something out? Use [Set Bookmark] first. You can always go back to it.', where: 'The bookmark is between [Undo] and [Redo].' },

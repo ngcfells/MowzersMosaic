@@ -1306,7 +1306,8 @@ dialog[open] {
   flex-direction: column;
   gap: 20px;
   min-height: 0;
-  padding: 20px;
+  --side: 20px;
+  padding: 20px var(--side);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: auto;
@@ -2842,6 +2843,17 @@ input[type='color']::-moz-color-swatch {
   outline-offset: -4px;
 }
 
+/* The fine line under the buttons of Game Information comes back between all of its sections, from side to side (owner, 2026-12-31). */
+#help-dialog .help-body {
+  gap: 16px;
+}
+
+#help-dialog .help-body > * + * {
+  margin-inline: calc(-1 * var(--side));
+  padding: 16px var(--side) 0;
+  border-top: 1px solid var(--line);
+}
+
 .help-body section,
 .credits-body section {
   display: flex;
@@ -3550,7 +3562,8 @@ input[type='color']::-moz-color-swatch {
   }
 
   .dialog-body {
-    padding: 16px;
+    --side: 16px;
+    padding: 16px var(--side);
   }
 
   .dialog-actions {
@@ -4462,8 +4475,9 @@ html .board .cell.paw-waits.paw-waits .cell-clue {
   }
 
   .dialog-body {
+    --side: 14px;
     gap: 14px;
-    padding: 12px 14px;
+    padding: 12px var(--side);
   }
 
   .dialog-actions {
@@ -5463,6 +5477,12 @@ html .board .cell.is-faded.is-faded {
 /* What a text names (src/ui/named.ts): a thing to press or turn on. An area of Settings is only bold. */
 .thing {
   font-style: italic;
+}
+
+/* The title of an app. The font has no weight between plain and bold, so a fine edge makes it a little bolder. */
+.app-title {
+  font-style: italic;
+  -webkit-text-stroke: 0.025em currentcolor;
 }
 
 /* A name that leads somewhere looks as the others do; a mouse and the keyboard show that it is a link. */
