@@ -31,6 +31,10 @@ addresses, tokens or folder paths of anyone's machine in committed files.
   builds, releases, models), run the same `gpu-boost.ps1 on NAME`, and `off NAME` when it is done. The names are the list of who needs Turbo: Balanced comes
   back only when it is empty. So put your name on it as soon as you know that heavy work is coming, also while you wait for your turn, and look with
   `gpu-boost.ps1 status`. Tell the other sessions what you need and when you are done with something they wait for.
+- **Asked what something "costs" in an app, answer three things** (owner, 2026-12-31), each with a number, comparisons in percent and not as fractions:
+  1. the AI's own effort to prepare it (its own working time and share of work), never a person's days or hours;
+  2. the storage it takes and how much larger the app gets, beside a similar thing;
+  3. the processing power it needs in the app, and how long it takes to run live there.
 - Finished work goes live without asking once its checks pass: commit, then `bash scripts/release.sh`, which checks the commit, pushes,
   publishes and waits for the site. A failed check holds the release: say so.
 - **Test only what a change could have affected** (owner, 2026-12-27): a change should be live within minutes, not a quarter of an hour.

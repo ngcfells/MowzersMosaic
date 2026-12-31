@@ -3,7 +3,7 @@ import { backButton } from './back-button';
 import { expect, test, type Page } from './fixtures';
 
 /** What the cat does in a test, and after how long. */
-async function open(page: Page, own: { wait?: number; act?: string } = {}): Promise<void> {
+async function open(page: Page, own: { wait?: number; act?: string; mirrored?: boolean } = {}): Promise<void> {
   await page.addInitScript((pause) => {
     Object.assign(window, { mowzerPause: pause });
     // The timer shows with High scores on.
@@ -104,11 +104,51 @@ test('the napping cat does each of its things, and sleeps on', { tag: '@phone' }
     const act = await cat.getAttribute('data-act');
     if (act) seen.add(act);
     return seen.size;
-  }, { timeout: 60_000, intervals: [100] }).toBe(15);
+  }, { timeout: 60_000, intervals: [100] }).toBe(16);
   await page.locator('#pause-continue').click();
   await expect(cat).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('the cat gets up, turns round and lies down the other way, each time', { tag: '@phone' }, async ({ page }) => {
+  await open(page, { wait: 700, act: 'about', mirrored: false });
+  await timer(page).click();
+  const cat = page.locator('.pause-cat');
+  // Where its head lies, from the middle of the cat: under 0 is left.
+  const side = () => cat.evaluate((all) => {
+    const [head, box] = [all.querySelector('.nap-head')!.getBoundingClientRect(), all.getBoundingClientRect()];
+    return Math.sign(head.left + head.width / 2 - box.left - box.width / 2);
+  });
+  expect(await side()).toBe(-1);
+  await expect(cat).toHaveAttribute('data-act', 'about');
+  await expect(cat).toHaveAttribute('data-act', '', { timeout: 6000 });
+  expect(await side()).toBe(1);
+  await expect(cat).toHaveAttribute('data-act', 'about');
+  await expect(cat).toHaveAttribute('data-act', '', { timeout: 6000 });
+  expect(await side()).toBe(-1);
+});
+
+for (const act of ['ball', 'mouse', 'stroll']) {
+  test(`what comes and goes in the mirrored pause is out of sight at both ends: ${act}`, async ({ page }) => {
+    await open(page, { wait: 300, act, mirrored: true });
+    await timer(page).click();
+    await expect(page.locator('.pause-cat')).toHaveAttribute('data-act', act);
+    const seen = await page.evaluate((what) => {
+      const thing = document.querySelector(what === 'stroll' ? '.pause-walker' : `.pause-${what}`)!;
+      const room = document.querySelector('#pause-continue')!.getBoundingClientRect();
+      // The move from place to place, by hand: at its start and end for a toy, in the middle for the cat that is away.
+      const move = thing.getAnimations().find((one) => (one.effect as KeyframeEffect).getKeyframes().some((frame) => 'transform' in frame))!;
+      const total = Number(move.effect!.getTiming().duration);
+      move.pause();
+      return (what === 'stroll' ? [0.5] : [0, 1]).map((at) => {
+        move.currentTime = at * (total - 1);
+        const box = thing.getBoundingClientRect();
+        return box.right <= room.left + 1 || box.left >= room.right - 1;
+      });
+    }, act);
+    expect(seen).not.toContain(false);
+  });
+}
 
 test('with motion reduced the cat only sleeps, and the pause has no accessibility faults', { tag: '@phone' }, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });

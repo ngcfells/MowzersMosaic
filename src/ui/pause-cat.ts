@@ -1,7 +1,8 @@
 /**
  * The pause (owner, 2026-12-28): a press on the timer stops the clock and fades the puzzle out, and a cat naps in its place, as
  * large as the one on page 1 of the tutorial, another one each time. Every 10 to 20 seconds it does something small, and sleeps on. With motion reduced it
- * only sleeps.
+ * only sleeps. It lies to the left or to the right, by chance (owner, 2026-12-31): the whole scene is one drawing, and `is-mirrored` on it shows
+ * it the other way round. So every move here is written for the cat that looks to the left.
  */
 import { inTurn } from './helper-cat';
 import { catArm, catCoat, catSideSvg, catSitSvg, jingleBallSvg, type FaceCoat } from './pets';
@@ -18,7 +19,7 @@ export const PAUSE_WAIT = { least: 10_000, most: 20_000, sleep: 4_000 } as const
 const RISE = 300;
 const SETTLE = 420;
 
-export const PAUSE_ACTS = ['yawn', 'stretch', 'lick', 'ball', 'stroll', 'dream', 'turn', 'peek', 'wash', 'ribbon', 'blep', 'flick', 'glance', 'shake', 'mouse'] as const;
+export const PAUSE_ACTS = ['yawn', 'stretch', 'lick', 'ball', 'stroll', 'dream', 'turn', 'peek', 'wash', 'ribbon', 'blep', 'flick', 'glance', 'shake', 'mouse', 'about'] as const;
 export type PauseAct = (typeof PAUSE_ACTS)[number];
 
 /** How long it sleeps after something that took `took` ms. */
@@ -33,6 +34,8 @@ export interface PauseCatOptions {
   /** For tests: a wait of its own, and one thing that it does each time. */
   wait?: number;
   act?: PauseAct;
+  /** Which way it lies at first; else by chance. */
+  mirrored?: boolean;
 }
 
 /** The things that it does as another drawing, with moves of its own. */
@@ -53,6 +56,7 @@ export function playPauseCat(stage: HTMLElement, paint: number, options: PauseCa
   const cat = document.createElement('div');
   cat.className = 'pause-cat';
   cat.dataset.act = '';
+  cat.classList.toggle('is-mirrored', options.mirrored ?? Math.random() < 0.5);
   cat.innerHTML =
     `<div class="pause-sleeper">${catAsleepSvg(paint, ['asleep', 'yawn', 'peek', 'drowsy', 'blep', 'awake'])}</div>` +
     `<div class="pause-walker">${catSideSvg(paint)}</div>` +
@@ -64,12 +68,19 @@ export function playPauseCat(stage: HTMLElement, paint: number, options: PauseCa
   const [sleeper, walker, ball] = [part('.pause-sleeper'), part('.pause-walker'), part('.pause-ball')];
 
   let timer = 0;
+  let flip = 0;
   let running: Animation[] = [];
   const play = (target: Element | null, frames: Keyframe[], duration: number, delay = 0, iterations = 1) => {
     if (target) running.push(target.animate(frames, { duration, delay, iterations, fill: iterations === 1 ? 'both' : 'none' }));
   };
 
   const head = '.nap-head';
+  /** How far `target` has to go until it is out of the stage, to the left and to the right as the cat is drawn. */
+  const out = (target: HTMLElement): readonly [left: number, right: number, wide: number] => {
+    const [box, room] = [target.getBoundingClientRect(), stage.getBoundingClientRect()];
+    const [left, right] = [box.right - room.left, room.right - box.left];
+    return cat.classList.contains('is-mirrored') ? [right, left, box.width] : [left, right, box.width];
+  };
   /** The cat asleep gives way to another drawing of it, and comes back at the end. */
   const awake = (pose: HTMLElement, total: number) => {
     play(sleeper, [{ opacity: 1 }, { opacity: 0, offset: RISE / total }, { opacity: 0, offset: 1 - SETTLE / total }, { opacity: 1 }], total);
@@ -188,14 +199,15 @@ export function playPauseCat(stage: HTMLElement, paint: number, options: PauseCa
     },
     mouse() {
       const mouse = part('.pause-mouse');
-      const [toy, room] = [mouse.getBoundingClientRect(), stage.getBoundingClientRect()];
-      const [left, right] = [room.left - toy.right - 4, room.right - toy.left + 4];
+      const [toLeft, toRight] = out(mouse);
+      const [left, right] = [-toLeft - 4, toRight + 4];
+      const hop = mouse.getBoundingClientRect().height * 0.12;
       const [start, run] = [500, 850];
       // It has gone by before the cat wakes, and that looks first where it went.
       const total = lookAbout(start + run + 150, 1);
       const hops = 8;
       const way: Moment<number>[] = [[0, 0], [start, 0], ...Array.from({ length: hops }, (_, hop): Moment<number> => [start + ((hop + 1) * run) / hops, (hop + 1) / hops]), [total, 1]];
-      play(mouse, course(total, way, (done) => ({ transform: `translate(${(left + (right - left) * done).toFixed(1)}px, ${Math.round(done * hops) % 2 ? -toy.height * 0.12 : 0}px) rotate(${Math.round(done * hops) % 2 ? -4 : 2}deg)` })), total);
+      play(mouse, course(total, way, (done) => ({ transform: `translate(${(left + (right - left) * done).toFixed(1)}px, ${Math.round(done * hops) % 2 ? -hop : 0}px) rotate(${Math.round(done * hops) % 2 ? -4 : 2}deg)` })), total);
       play(mouse, [{ opacity: 1 }, { opacity: 1 }], total);
       return total;
     },
@@ -227,12 +239,24 @@ export function playPauseCat(stage: HTMLElement, paint: number, options: PauseCa
       legs(RISE, total - RISE - SETTLE, 420);
       return total;
     },
+    /** Gets up, turns round, treads its place and lies down the other way, and stays so (owner, 2026-12-31). */
+    about() {
+      const [from, half, tread] = [RISE + 450, 230, 900];
+      const over = from + half;
+      const total = over + half + tread + SETTLE;
+      awake(walker, total);
+      // It is seen from the front for a moment: there the whole scene changes sides, and from there the cat opens out again.
+      const way: Moment<string>[] = [[0, stand(-1, 0, 1.04, 0.8)], [RISE, stand(-1)], [from, stand(-1), 'ease-in'], [over, stand(-0.04), 'ease-out'], [over + half, stand(-1)], [total - SETTLE, stand(-1), SOFT], [total, stand(-1, 0, 1.04, 0.8)]];
+      play(walker, course(total, way, (transform) => ({ transform })), total);
+      legs(RISE + 200, total - RISE - SETTLE - 200, 420);
+      flip = window.setTimeout(() => cat.classList.toggle('is-mirrored'), over);
+      return total;
+    },
     stroll() {
-      const box = cat.getBoundingClientRect();
-      const room = stage.getBoundingClientRect();
+      const [left, right, wide] = out(cat);
       const way = Math.random() < 0.5 ? -1 : 1;
-      const far = way * ((way < 0 ? box.right - room.left : room.right - box.left) + box.width * 0.1);
-      const walk = Math.round(clamp((Math.abs(far) / (box.width * 0.75)) * 1000, 1200, 4200));
+      const far = way * ((way < 0 ? left : right) + wide * 0.1);
+      const walk = Math.round(clamp((Math.abs(far) / (wide * 0.75)) * 1000, 1200, 4200));
       const [turn, away] = [240, 2600];
       const total = RISE + turn + walk + away + walk + turn + SETTLE;
       awake(walker, total);
@@ -254,15 +278,15 @@ export function playPauseCat(stage: HTMLElement, paint: number, options: PauseCa
       return total;
     },
     ball() {
-      const box = cat.getBoundingClientRect();
-      const far = -(box.left - stage.getBoundingClientRect().left + box.width * 0.2);
-      const roll = Math.round(clamp((-far / (box.width * 0.3)) * 1000, 1000, 2600));
+      const [left, , wide] = out(cat);
+      const far = -(left - wide * 0.8);
+      const roll = Math.round(clamp((-far / (wide * 0.3)) * 1000, 1000, 2600));
       const [pat, hit] = [roll + 700, roll + 2000];
       const total = hit + 2400;
       const at = (ms: number) => ms / total;
-      // In from the left, a push that only rocks it, and one that sends it off.
-      const nudge = -box.width * 0.05;
-      const where = (x: number) => `translateX(${x.toFixed(1)}px) rotate(${((x / (box.width * 0.07)) * 57.3).toFixed(0)}deg)`;
+      // In from the side it looks to, a push that only rocks it, and one that sends it off.
+      const nudge = -wide * 0.05;
+      const where = (x: number) => `translateX(${x.toFixed(1)}px) rotate(${((x / (wide * 0.07)) * 57.3).toFixed(0)}deg)`;
       play(ball, [{ transform: where(far), easing: 'ease-out' }, { transform: where(0), offset: at(roll) }, { transform: where(0), offset: at(pat + 190), easing: 'ease-out' }, { transform: where(nudge), offset: at(pat + 420), easing: 'ease-in-out' }, { transform: where(0), offset: at(pat + 900) }, { transform: where(0), offset: at(hit + 190), easing: 'ease-out' }, { transform: where(far), offset: at(hit + 1500) }, { transform: where(far) }], total);
       play(ball, [{ opacity: 1 }, { opacity: 1 }], total);
       look('drowsy', roll - 200, hit + 1300, total);
@@ -292,6 +316,7 @@ export function playPauseCat(stage: HTMLElement, paint: number, options: PauseCa
 
   return () => {
     window.clearTimeout(timer);
+    window.clearTimeout(flip);
     for (const animation of running) animation.cancel();
     running = [];
     cat.remove();

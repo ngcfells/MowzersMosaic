@@ -41,7 +41,7 @@ function mowzerFace(cx: number, cy: number, r: number, marks: TabbyMarks, pale: 
     lines(`M${p(0, -0.72)} L${p(0, -0.52)} ${[-1, 1].map((side) => `M${p(side * 0.19, -0.7)} L${p(side * 0.15, -0.4)} M${p(side * 0.38, -0.66)} L${p(side * 0.34, -0.42)}`).join(' ')}`, 0.1) +
     // From the corner of the eye to the cheek, and one under it.
     lines([-1, 1].map((side) => `M${p(side * 0.62, -0.04)} Q${p(side * 0.76, 0.02)} ${p(side * 0.9, -0.06)} M${p(side * 0.66, 0.16)} Q${p(side * 0.78, 0.2)} ${p(side * 0.88, 0.14)}`).join(' '), 0.08) +
-    `<path d="M${p(0.08, -0.5)} Q${p(0.1, -0.38)} ${p(0.17, -0.34)} Q${p(0.1, -0.28)} ${p(0.07, -0.14)} Q${p(0.05, -0.28)} ${p(-0.01, -0.34)} Q${p(0.06, -0.38)} ${p(0.08, -0.5)} Z" fill="${marks.white}"/>`
+    `<path class="one-sided" d="M${p(0.08, -0.5)} Q${p(0.1, -0.38)} ${p(0.17, -0.34)} Q${p(0.1, -0.28)} ${p(0.07, -0.14)} Q${p(0.05, -0.28)} ${p(-0.01, -0.34)} Q${p(0.06, -0.38)} ${p(0.08, -0.5)} Z" fill="${marks.white}"/>`
   );
 }
 

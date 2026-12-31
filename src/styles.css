@@ -1718,7 +1718,7 @@ input[type='text'][aria-invalid='true'] {
 @keyframes cat-zzz {
   0% {
     opacity: 0;
-    transform: translate(1.5px, 2px);
+    transform: translate(calc(var(--drift, 1) * 1.5px), 2px);
   }
   30%,
   60% {
@@ -1727,7 +1727,7 @@ input[type='text'][aria-invalid='true'] {
   }
   100% {
     opacity: 0;
-    transform: translate(-1.5px, -2px);
+    transform: translate(calc(var(--drift, 1) * -1.5px), -2px);
   }
 }
 
@@ -4665,6 +4665,26 @@ dialog.tutorial-dialog {
   from {
     opacity: 0;
   }
+}
+
+/* The same scene the other way round (owner, 2026-12-31). Its letters stay readable, and still drift away from the head. */
+.pause-cat.is-mirrored {
+  scale: -1 1;
+}
+
+.pause-cat.is-mirrored .cat-z {
+  --drift: -1;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  scale: -1 1;
+}
+
+/* The white spot on Mowzer's forehead stays on his own left. The cat that walks is drawn the other way round. */
+.pause-cat.is-mirrored > :not(.pause-walker) .one-sided,
+.pause-cat:not(.is-mirrored) > .pause-walker .one-sided {
+  transform-box: fill-box;
+  transform-origin: 5.6% 50%;
+  scale: -1 1;
 }
 
 .pause-cat svg {
