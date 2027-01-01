@@ -107,6 +107,7 @@ function workerHarness(initial?: Map<string, Response>) {
   const asked: string[] = [];
   const site = new Map<string, string>();
   let skipped = false;
+  let offline = false;
   let freshHtml = '<p>new app</p>';
   const open = async (name: string) => {
     if (!stores.has(name)) stores.set(name, new Map());
@@ -140,6 +141,7 @@ function workerHarness(initial?: Map<string, Response>) {
   };
   const fetch = async (url: string) => {
     networkCalls += 1;
+    if (offline) throw new TypeError('Failed to fetch');
     asked.push(path(url));
     if (site.has(path(url))) return new Response(site.get(path(url)));
     if (path(url) === '/index.html') {
@@ -191,6 +193,9 @@ function workerHarness(initial?: Map<string, Response>) {
     site,
     networkCalls: () => networkCalls,
     skipped: () => skipped,
+    goOffline: () => {
+      offline = true;
+    },
     setFreshHtml: (html: string) => {
       freshHtml = html;
     },
@@ -245,6 +250,22 @@ describe('service worker updates', () => {
     expect(pending).toBeDefined();
     expect(await (await pending!).text()).toBe('<p>old app</p>');
     expect(harness.networkCalls()).toBe(0);
+  });
+
+  test('the manifest comes from the site, so that a phone sees a new app icon, and from the saved files without a connection', async () => {
+    const ask = async (online: boolean) => {
+      const harness = workerHarness(new Map([['/manifest.webmanifest', new Response('old icon')]]));
+      if (online) harness.site.set('/manifest.webmanifest', 'new icon');
+      else harness.goOffline();
+      let pending: Promise<Response> | undefined;
+      harness.handlers.get('fetch')?.({
+        request: { method: 'GET', url: `${ORIGIN}/manifest.webmanifest`, mode: 'cors', headers: new Headers() },
+        respondWith: (promise: Promise<Response>) => (pending = promise),
+      });
+      return (await pending!).text();
+    };
+    expect(await ask(true)).toBe('new icon');
+    expect(await ask(false)).toBe('old icon');
   });
 
   test('Check for updates refreshes the saved files on request', async () => {

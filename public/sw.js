@@ -12,6 +12,7 @@ const INDEX = at('index.html');
 const MUSIC_PATH = new URL('music/', ROOT).pathname;
 // The update check must always ask the server, never a saved copy.
 const VERSION_PATH = new URL('version.json', ROOT).pathname;
+const MANIFEST_PATH = new URL('manifest.webmanifest', ROOT).pathname;
 
 const SHELL = [
   './',
@@ -667,6 +668,17 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname === VERSION_PATH) return;
+
+  // The phone finds a new app icon or name in this file, so the site answers first (owner, 2026-12-31). Without a connection, the saved one.
+  if (url.pathname === MANIFEST_PATH) {
+    const saved = () => caches.match(request, { ignoreVary: true });
+    event.respondWith(
+      fetch(request.url, { cache: 'no-cache' })
+        .then(async (response) => (response.ok ? response : ((await saved()) ?? response)))
+        .catch(async () => (await saved()) ?? Response.error()),
+    );
+    return;
+  }
 
   if (url.pathname.startsWith(MUSIC_PATH)) {
     event.respondWith(musicResponse(request));
