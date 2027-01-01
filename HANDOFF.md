@@ -11,7 +11,7 @@ Dogs hop out of tanks and mechs and run home the way their side goes. Cats leave
 beams its pilot down (`BEAM_AT`), who runs home.
 The craft fall from the speed and the angle they have when hit (`crashPath`; owner: "helicopters go down immediately ... planes should probably go off screen ... the saucers will depend"): a helicopter
 like a brick, a plane on along its way and off the screen, a saucer like a thrown disc or like a leaf.
-When the cats win with a saucer, it sometimes takes a tank up in its light and turns it over (`FLIP`), and a crew of two runs (owner: "beam a dog's tank and flip it ... The dog crew runs away"). A new battle scene with something wrecked does the same.
+When the cats win with a saucer, it takes a tank up in its light and turns it over one time in five (`FLIP`; slow, and with the saucer all on the screen), the cats lose 8% of battles (`CATS_WIN`), and a crew of two runs (owner: "beam a dog's tank and flip it ... The dog crew runs away"). A new battle scene with something wrecked does the same.
 
 **Whoever a saucer takes calls as the beam starts to pull** (owner, 2027-01-01), not just before it is aboard: `cowLift` and `riderVoiceCues` in `src/ui/scenes.ts`, and the cow toss in `sky-shows.ts`.
 

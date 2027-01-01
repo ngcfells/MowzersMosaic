@@ -385,7 +385,7 @@ describe('battles', () => {
         expect(unit.fate === null).toBe(unit.team !== plan.beaten);
         // Only a wreck is still on the field at the end.
         if (unit.fate !== 'wreck') expectOffScreen(unit.path, unit.width, place);
-        expect(unit.path[unit.path.length - 1]!.at).toBeLessThanOrEqual(BATTLE_MS);
+        expect(unit.path[unit.path.length - 1]!.at).toBeLessThanOrEqual(plan.duration);
       }
       expectSoundsInTime(plan.sounds, plan.duration);
     });
@@ -477,22 +477,32 @@ describe('the end of a battle', () => {
   it('has a saucer turn a tank over now and then (owner, 2027-01-01)', () => {
     let [flips, fights] = [0, 0];
     each(['everyone'] as const, (variant, place, random) => {
-      const { flip, units, bails } = planBattleScene(place, random, variant);
+      if (planBattleScene(place, random, variant).flip) flips += 1;
       fights += 1;
-      if (!flip) return;
-      flips += 1;
+      // Low rolls: the cats win, and a tank is turned over.
+      const { flip, units, bails, duration } = planBattleScene(place, () => 0.19 * random(), variant);
+      if (!flip) throw new Error('No tank is turned over.');
       const [saucer, tank] = [units[flip.saucer]!, units[flip.tank]!];
       expect([saucer.kind, saucer.fate, tank.kind, tank.fate]).toEqual(['saucer', null, 'tank', 'wreck']);
       const at = (time: number) => pathAt(tank.path, time);
-      for (const time of [FLIP.at + 40, FLIP.drop]) expect(pathAt(saucer.path, time).x).toBeCloseTo(at(time).x);
+      // The saucer is all on the screen while it does it, over the tank, and takes its time (owner).
+      for (let time = FLIP.at; time <= FLIP.down; time += 100) {
+        const { x, y } = pathAt(saucer.path, time);
+        expect(x - saucer.width * 0.5).toBeGreaterThanOrEqual(0);
+        expect(x + saucer.width * 0.5).toBeLessThanOrEqual(place.view.width);
+        expect(y - saucer.height * 0.5).toBeGreaterThan(0);
+        expect(Math.abs(x - at(time).x)).toBeLessThan(tank.width * 0.5);
+      }
+      expect(pathAt(saucer.path, FLIP.drop).x).toBeCloseTo(at(FLIP.drop).x);
+      expect(duration).toBe(FLIP.end);
       // Under the saucer all the time, and on its back at the end.
       expect(at(FLIP.drop).y).toBeLessThan(at(FLIP.at).y);
       expect(at(FLIP.drop).y - tank.height * 0.5).toBeGreaterThan(pathAt(saucer.path, FLIP.drop).y + saucer.height * 0.2);
-      expect(Math.abs(at(BATTLE_MS).turn)).toBe(180);
+      expect(Math.abs(at(FLIP.end).turn)).toBe(180);
       expect(bails.filter(({ unit }) => unit === flip.tank)).toHaveLength(2);
     });
-    expect(flips).toBeGreaterThan(fights * 0.2);
-    expect(flips).toBeLessThan(fights * 0.7);
+    expect(flips).toBeGreaterThan(fights * 0.05);
+    expect(flips).toBeLessThan(fights * 0.35);
   });
 
   it('has the beaten side wrecked, shot down or nearly gone before the winners give chase', () => {

@@ -49,14 +49,14 @@ function expectOnce(tiles: number[]): void {
 }
 
 describe('battles between cats and dogs', () => {
-  it('lets the cats win nineteen times in twenty, and leaves dog-on-dog fights to chance', () => {
-    expect(CATS_WIN).toBe(0.95);
+  it('lets the cats win 92 times in 100, and leaves dog-on-dog fights to chance', () => {
+    expect(CATS_WIN).toBe(0.92);
     // The cats fly; the dogs drive. Team 1 is the dogs wherever cats meet dogs.
     for (const variant of ['helicopters-and-tanks', 'biplanes-and-mechs', 'everyone'] as const) {
       const dogs = BATTLE_SIDES[variant].findIndex((side) => side.includes('tank') || side.includes('mech'));
       expect(beatenTeam(variant, 0.1)).toBe(dogs);
-      expect(beatenTeam(variant, 0.949)).toBe(dogs);
-      expect(beatenTeam(variant, 0.96)).toBe(1 - dogs);
+      expect(beatenTeam(variant, 0.919)).toBe(dogs);
+      expect(beatenTeam(variant, 0.93)).toBe(1 - dogs);
     }
     expect(beatenTeam('tanks-and-mechs', 0.2)).toBe(0);
     expect(beatenTeam('tanks-and-mechs', 0.8)).toBe(1);

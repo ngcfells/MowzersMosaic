@@ -45,7 +45,7 @@ export const BATTLE_SIDES: Record<BattleVariant, readonly [readonly UnitKind[], 
 };
 
 /** How often the cats win a fight against dogs. */
-export const CATS_WIN = 0.95;
+export const CATS_WIN = 0.92;
 
 /** Which team is beaten for a roll in [0, 1): the dogs, mostly, when cats are in the fight. */
 export function beatenTeam(variant: BattleVariant, roll: number): 0 | 1 {
@@ -125,8 +125,8 @@ export const BAIL_AT = ROUT_AT - 360;
 /** (a saucer beams its pilot down, which takes a little longer) */
 export const BEAM_AT = ROUT_AT - 680;
 const BEAM_MS = 620;
-/** (a saucer that turns a tank over has it in its light from here on, lets go of it, and it is on its back) */
-export const FLIP = { chance: 0.45, at: 4900, drop: 5800, down: 6020 } as const;
+/** (a saucer that turns a tank over has it in its light from here on, lets go of it, and it is on its back; that scene is longer) */
+export const FLIP = { chance: 0.2, at: 5100, drop: 7100, down: 7380, end: 9200 } as const;
 /** the winners set off after it once it is nearly out of sight, */
 export const PURSUE_AT = 5500;
 /** and the last of it is gone. */
@@ -414,10 +414,11 @@ export function planBattleScene(
       } else if (turned && units[saucer] === unit) {
         // Over to the tank, and after the others once that is done.
         const tank = pathAt(turned.path, ROUT_AT);
-        const over = { x: tank.x, y: Math.min(last.y, tank.y - turned.height * 2 - h * 0.5), turn: 0 };
+        // All of it on the screen, also where the tank stands at the edge.
+        const over = { x: clamp(tank.x, w * 0.56, view.width - w * 0.56), y: Math.max(h * 0.7, Math.min(last.y, tank.y - turned.height * 2 - h * 0.5)), turn: 0 };
         const lean = Math.sign(over.x - last.x) * 7;
         path.push({ ...last, at: ROUT_AT + 120, turn: lean }, { ...over, at: FLIP.at - 60, turn: lean }, { ...over, at: FLIP.at + 40 }, { ...over, at: FLIP.down });
-        path.push({ ...over, at: FLIP.down + 200, turn: facing * 7 }, { at: BATTLE_MS - 100, x: away, y: over.y - h, turn: facing * 7 });
+        path.push({ ...over, at: FLIP.down + 200, turn: facing * 7 }, { at: FLIP.end - 200, x: away, y: over.y - h, turn: facing * 7 });
       } else {
         path.push({ ...last, at: PURSUE_AT });
         if (lean) path.push({ ...last, at: PURSUE_AT + 250, turn: facing * lean });
@@ -430,17 +431,22 @@ export function planBattleScene(
         // Up in the light, over on its back, and down with a bump. On its turret it lies a little lower than on its tracks.
         const at = pathAt(path, FLIP.at);
         const [up, low, over] = [at.y - h * 1.1, at.y + h * 0.2, -facing * 180];
+        // The light draws it in under the saucer.
+        const wide = units[saucer]!.width * 0.56;
+        const under = clamp(at.x, wide, view.width - wide);
         path.push(
-          { ...at, at: FLIP.at + 260 },
-          { at: FLIP.at + 420, x: at.x, y: lerp(at.y, up, 0.45), turn: over * 0.1 },
-          { at: FLIP.at + 600, x: at.x, y: lerp(at.y, up, 0.9), turn: over * 0.5 },
-          { at: FLIP.at + 780, x: at.x, y: up, turn: over * 0.95 },
-          { at: FLIP.drop, x: at.x, y: up, turn: over },
-          { at: lerp(FLIP.drop, FLIP.down, 0.5), x: at.x, y: lerp(up, low, 0.25), turn: over },
-          { at: FLIP.down, x: at.x, y: low, turn: over },
-          { at: FLIP.down + 90, x: at.x, y: low - h * 0.14, turn: over * 1.04 },
-          { at: FLIP.down + 190, x: at.x, y: low, turn: over },
-          { at: BATTLE_MS - 100, x: at.x, y: low, turn: over },
+          { ...at, at: FLIP.at + 400 },
+          { at: FLIP.at + 800, x: lerp(at.x, under, 0.5), y: lerp(at.y, up, 0.5), turn: over * 0.06 },
+          { at: FLIP.at + 1100, x: lerp(at.x, under, 0.85), y: lerp(at.y, up, 0.85), turn: over * 0.25 },
+          { at: FLIP.at + 1400, x: under, y: up, turn: over * 0.6 },
+          { at: FLIP.at + 1700, x: under, y: up, turn: over * 0.95 },
+          { at: FLIP.at + 1800, x: under, y: up, turn: over },
+          { at: FLIP.drop, x: under, y: up, turn: over },
+          { at: lerp(FLIP.drop, FLIP.down, 0.5), x: under, y: lerp(up, low, 0.25), turn: over },
+          { at: FLIP.down, x: under, y: low, turn: over },
+          { at: FLIP.down + 110, x: under, y: low - h * 0.14, turn: over * 1.04 },
+          { at: FLIP.down + 230, x: under, y: low, turn: over },
+          { at: FLIP.end - 100, x: under, y: low, turn: over },
         );
         continue;
       }
@@ -565,7 +571,7 @@ export function planBattleScene(
   }
   return {
     variant,
-    duration: Math.max(BATTLE_MS, ...bails.map(({ path }) => path[path.length - 1]!.at + 100)),
+    duration: Math.max(flip ? FLIP.end : BATTLE_MS, ...bails.map(({ path }) => path[path.length - 1]!.at + 100)),
     units,
     shots,
     knocks,
@@ -662,7 +668,7 @@ function fieldUnit(layer: HTMLElement, unit: BattleUnit, flipped: boolean): HTML
     // Its gun gives way as it lands on it.
     const barrel = frame.querySelector('.tank-barrel');
     if (barrel) animate(barrel, [{ rotate: '0deg' }, { rotate: '34deg' }], FLIP.down - 120, 140, 'ease-in');
-    animate(element, [{ opacity: 1 }, { opacity: 0 }], BATTLE_MS - 500, 400);
+    animate(element, [{ opacity: 1 }, { opacity: 0 }], FLIP.end - 500, 400);
   } else if (unit.fate === 'wreck' && drawing) wreckUnit(element, drawing, unit);
   if (unit.kind === 'biplane') {
     spin(frame.querySelector('.plane-prop'), from, span, '1 0.35', 90);
