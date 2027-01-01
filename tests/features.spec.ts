@@ -2126,8 +2126,16 @@ test('New puzzle after a finished pack asks what to play next before a regular g
   await expect(question).toHaveAttribute('open', '');
   await expect(page.locator('#pack-done-title')).toHaveText('Nature pack complete!');
   await expect(page.locator('#pack-done-other')).toBeFocused();
+  // A cat sits beside the buttons, clear of them, looks about, and is gone with the window.
+  const cat = page.locator('#pack-done-cat .waiting-cat');
+  await expect(cat).toHaveAttribute('data-act', 'next');
+  const sitter = (await cat.locator('.waiting-sitter').boundingBox())!;
+  expect(sitter.height).toBeGreaterThan(60);
+  for (const id of ['other', 'regular']) expect((await page.locator(`#pack-done-${id}`).boundingBox())!.x).toBeGreaterThan(sitter.x + sitter.width);
+  expect((await page.locator('#pack-done-choose').boundingBox())!.y).toBeGreaterThanOrEqual(sitter.y + sitter.height - 1);
   await page.locator('#pack-done-cancel').click();
   await expect(question).not.toHaveAttribute('open', /.*/);
+  await expect(cat).toHaveCount(0);
   await expect(page.locator('#level-tag')).toHaveText('Nature · 1');
 
   // Another pack opens the packs.

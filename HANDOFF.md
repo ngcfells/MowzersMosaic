@@ -2,6 +2,9 @@
 
 ## START HERE: state on 2027-01-01
 
+**A cat waits in the window of a finished pack** (owner, 2027-01-01): `src/ui/waiting-cat.ts`. It sits beside the buttons, looks at them one after the other, about, or at us with its head to one side,
+and washes its face with the pose of the pause (`WASH`, so a change to that one shows here too). Another cat each time. With motion reduced it only sits.
+
 **Nobody is in a vehicle that is lost** (owner, 2027-01-01: "have the driver jump out of the vehicle just before it's disable and run off screen with his group (unharmed)"): `planBail` and `bailOut` in `src/ui/battle.ts`.
 Dogs hop out of tanks and mechs, cats come down from planes, helicopters and saucers under a parachute, and all run home the way their side goes. A new battle scene with something wrecked does the same.
 

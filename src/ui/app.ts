@@ -144,6 +144,7 @@ import { fillQuietCats, pawStepsSvg } from './quiet-cats';
 import { checkFaceSvg, checkMood, type CheckMood } from './check-face';
 import { FIRST_CAT } from './first-cat';
 import { playPauseCat, type PauseCatOptions } from './pause-cat';
+import { playWaitingCat, type WaitingCatOptions } from './waiting-cat';
 import { helperCats } from './helper-cat';
 import { BOARD_DRAG_TOLERANCE, TOUCH_LONG_PRESS_MS } from './press';
 import { CatHint, isSimple } from './cat-hint';
@@ -879,6 +880,7 @@ export class MosaicApp {
   private readonly gameTimer = byId<HTMLButtonElement>('game-timer');
   private readonly pauseDialog = byId<HTMLDialogElement>('pause-dialog');
   private stopPauseCat: (() => void) | null = null;
+  private stopWaitingCat: (() => void) | null = null;
   private readonly gameTimerValue = byId<HTMLSpanElement>('game-timer-value');
 
 
@@ -2059,6 +2061,11 @@ export class MosaicApp {
       this.openDifficulty();
     });
     byId('pack-done-cancel').addEventListener('click', () => this.packDoneDialog.close());
+    this.packDoneDialog.addEventListener('close', () => {
+      if (this.packDoneDialog.open) return;
+      this.stopWaitingCat?.();
+      this.stopWaitingCat = null;
+    });
     this.confirmCancel.addEventListener('click', () => {
       this.confirmDialog.close();
       // Keep playing, asked from the last page of the tutorial: to the board.
@@ -7603,6 +7610,11 @@ export class MosaicApp {
     byId('pack-done-message').textContent =
       `You have solved all ${pack.pictures.length} pictures in the ${pack.name} pack. ` +
       'Would you like another pack, or a different kind of puzzle?';
+    // Tests can set window.mowzerWaiting: a short wait, and what the cat does.
+    const own = (window as { mowzerWaiting?: Partial<WaitingCatOptions> }).mowzerWaiting;
+    this.stopWaitingCat?.();
+    this.nextHelper();
+    this.stopWaitingCat = playWaitingCat(byId('pack-done-cat'), this.helper.paint, { still: this.reducedMotion(), ...own });
     this.openDialog(this.packDoneDialog, '#pack-done-other');
     return true;
   }

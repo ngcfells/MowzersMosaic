@@ -3506,8 +3506,68 @@ input[type='color']::-moz-color-swatch {
   height: 100%;
 }
 
+/* A cat sits to the left of the first two buttons (waiting-cat.ts). With large text it gets smaller, and the buttons do not. */
 .pack-done-actions {
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  justify-items: end;
+}
+
+.pack-done-cat {
+  grid-area: 1 / 1 / span 2 / 2;
+  place-self: stretch;
+  container-type: size;
+  position: relative;
+  pointer-events: none;
+}
+
+#pack-done-other,
+#pack-done-regular {
+  grid-column: 2 / 4;
+}
+
+#pack-done-choose {
+  grid-column: 1 / 3;
+}
+
+/* A box as in the pause: the cat in it is 46% of it wide, from 24% on. */
+.waiting-cat {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  height: min(100cqh, 130cqw);
+  aspect-ratio: 5 / 3;
+  translate: -47% 0;
+}
+
+.waiting-cat svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.waiting-sitter {
+  position: absolute;
+  bottom: 0;
+  left: 24%;
+  width: 46%;
+  aspect-ratio: 50 / 64;
+}
+
+.waiting-washer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.waiting-sitter .pet-cat-face {
+  transform-origin: 25px 31px;
+}
+
+.waiting-sitter .cat-wide {
+  transform-box: fill-box;
+  transform-origin: 50% 60%;
 }
 
 .svg-filters {

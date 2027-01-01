@@ -579,6 +579,8 @@ export interface SitPose {
   tail?: boolean;
   /** Shapes that go under the chin: over the chest and behind the face. */
   under?: string;
+  /** Another face in place of the one that `mood` and `ears` give: centred on (25, 20), with radius 13. */
+  face?: string;
 }
 
 /**
@@ -632,7 +634,7 @@ export function catSitSvg(
     (coat.muzzle ? `<path d="M19 30.6 C17.6 37 20 45.4 25 50 C30 45.4 32.4 37 31 30.6 Z" fill="${coat.muzzle}"/>` : '') +
     (tabby ? tabbyCollar('M15.6 30.4 C19 35 31 35 34.4 30.4', 25, 35, coat.line, tabby) : '') +
     (pose?.under ?? '') +
-    catFace(25, 20, 13, coat, mood, ears) +
+    (pose?.face ?? catFace(25, 20, 13, coat, mood, ears)) +
     '</svg>'
   );
 }
