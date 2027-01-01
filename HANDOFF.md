@@ -1322,7 +1322,7 @@ A Bash hook rejects heredocs containing an apostrophe: write files with the Writ
 - **Icon**: the corner and the welcome sheet show `icon.svg` itself, not four plain tiles. The tab, home-screen and manifest
   links carry `?v=` and the first 8 digits of the picture's own SHA-256, so a new picture has a new address, which is what makes Chrome look at it; `tests/app-icon.test.ts` fails and
   gives the digits when they do not match (owner, 2026-12-31: "the app icons need to be updated automatically with the code updates"). `sw.js` asks the site first for the manifest. An icon that
-  looks clearly different still needs the player's yes in Chrome, or a new install. Do not rename the icon files: `sw.js` in installed copies lists them, and a missing one makes Check for updates fail.
+  looks clearly different still needs the player's yes in Chrome, or a new install. Seen right on a Galaxy S23 Ultra after a new install (2026-12-31). Do not rename the icon files: `sw.js` in installed copies lists them, and a missing one makes Check for updates fail.
 - **Android**: the owner's Play developer account is waiting for approval; testers come after that.
 
 ## Later on 2026-12-18: paw badges (deployed, `19a646f`), then a clean-up
