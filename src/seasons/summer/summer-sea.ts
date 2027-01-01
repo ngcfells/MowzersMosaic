@@ -151,7 +151,8 @@ export function playPrideSea(ctx: CelebrationContext, random: Random = Math.rand
     // The crab only wants to walk by. They are gone wherever it comes; it looks round, and there they are behind it.
     const crab = sea.folk('grumpy', 0.8, 8);
     crab.go([walks - 500, { x: -sea.unit, y: sea.floor + 3 }], [passed, { x: sea.x(0.92) }], [passed + 700, {}], [passed + 2100, { x: sea.x(0.5) }, SOFT], [8400, {}]);
-    crab.wear(heldFlag('grumpy', 'trans'));
+    // The bisexual flag or the Ally flag, each half of the time (owner, 2027-01-01).
+    crab.wear(heldFlag('grumpy', random() < 0.5 ? 'bi' : 'ally'));
     crab.face(1, passed + 350).walk(walks - 500, 2000).walk(passed + 700, 1300).hop(passed + 2200, 3, 14);
     sea.say('scuttle', walks - 200);
     sea.say('squeak', passed + 400);

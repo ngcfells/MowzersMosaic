@@ -221,10 +221,19 @@
   border-top: 4px solid #e9e4f1;
 }
 
-.pride-rider,
-.pride-lean {
+.pride-rider {
   transform-box: fill-box;
   transform-origin: 50% 100%;
+}
+
+/* About its own feet, which the drawing gives: the scarf that two share is reckoned from there. */
+.pride-lean,
+.pride-scarf {
+  transform-box: view-box;
+}
+
+.pride-scarf {
+  transform-origin: 42px 31px;
 }
 
 .pride-weed {

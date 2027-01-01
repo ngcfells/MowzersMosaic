@@ -268,6 +268,17 @@ export const COUPLES_TUNE = 2250;
 /** Two cats that hold paws, 84 x 64. */
 export const COUPLE_WIDE = 84 / 64;
 
+/** How far each of a couple leans to the other, in degrees. */
+export const COUPLE_LEAN = 4;
+
+/** Where the middle of the long scarf is when both lean: its two ends are at the necks, which come nearer and a little lower. */
+export function scarfAtLean(lean = COUPLE_LEAN): { lower: number; narrower: number } {
+  const turn = (lean * Math.PI) / 180;
+  // The neck's inner edge is 11 to the side of the middle of a cat and 33 over its foot; the edges are 12 apart.
+  const nearer = 11 * Math.cos(turn) + 33 * Math.sin(turn) - 11;
+  return { lower: 11 * Math.sin(turn) - 33 * Math.cos(turn) + 33, narrower: (12 - 2 * nearer) / 12 };
+}
+
 /** `look` 0: one long scarf round both. 1: flowers on their heads, and a scarf each. */
 export function coupleSvg(paint: number, other: number, look: 0 | 1): string {
   // A knot in front and two loose ends with fringes, over the arms: a short band alone looked like a collar (owner, 2026-12-24).
@@ -275,16 +286,20 @@ export function coupleSvg(paint: number, other: number, look: 0 | 1): string {
     `<g stroke="${INK}" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"><path d="M22.6 38 L17.4 52.4 L23 54 L26.4 39 Z M25 39 L28.4 56.4 L34 55 L28.6 38 Z" fill="${color}"/><path d="M13.4 30.6 C19 36 31 36 36.6 30.6 L37.8 35.4 C31 42 19 42 12.2 35.4 Z" fill="${color}"/><path d="M21.6 36.6 C23 34.8 28 34.8 29.4 36.6 C30.4 39 29.6 41.4 28 42.2 H23 C21.4 41.4 20.6 39 21.6 36.6 Z" fill="${color}"/></g>` +
     `<path d="M19.6 48 L24.2 49.2 M18.8 50.2 L23.7 51.6 M27.4 51 L32.6 49.8 M27.9 53.4 L33.2 52.2 M16 34.4 L15.2 37.4 M34 34.4 L34.8 37.4" fill="none" stroke="${light}" stroke-width="1.3"/>` +
     `<path d="M17.4 52.6 l-.6 2.4 M19.3 53.2 l-.5 2.4 M21.2 53.7 l-.5 2.4 M23 54.1 l-.4 2.3 M28.4 56.5 l.5 2.3 M30.3 56.1 l.6 2.3 M32.2 55.6 l.6 2.3 M34 55.1 l.6 2.2" fill="none" stroke="${INK}" stroke-width="1" stroke-linecap="round"/>`;
+  // The long scarf goes round one neck, hangs between the two, and goes round the other. Each neck's part leans with its own cat (owner, 2027-01-01).
+  const band = (path: (y: (at: number) => string) => string) =>
+    RAINBOW.map((color, index) => `<path d="${path((at) => (at + index * 1.15).toFixed(2))}" fill="none" stroke="${color}" stroke-width="1.35"/>`).join('');
   const cat = (x: number, coat: number, side: 1 | -1) => {
+    const round = look === 1 ? '' : band((y) => (side === 1 ? `M13.6 ${y(30.6)} C20 ${y(35.6)} 30 ${y(35.6)} 36 ${y(31)}` : `M48 ${y(31)} C54 ${y(35.6)} 64 ${y(35.6)} 70.4 ${y(30.6)}`));
     const arm = catArm(catCoat(coat), sitShoulder(side), [25 + side * 17, 45], { elbow: [25 + side * 13.4, 42.6] });
     // The paw on the outside waves.
     const free = catArm(catCoat(coat), sitShoulder(side === 1 ? -1 : 1), [25 - side * 21.6, 15], { elbow: [25 - side * 19, 29] });
     const own = look === 0 ? '' : side === 1 ? scarf('#ff4f9a', '#ffe08a') : scarf('#8a3fc4', '#9fe8ff');
-    return `<g class="pride-lean" style="--lean:${side}"><svg x="${x}" y="0" width="50" height="64" overflow="visible">${dressedCat(coat, (look === 0 ? '' : GARLAND) + free + arm + own, 'happy', 'up', BEARING)}</svg></g>`;
+    return `<g class="pride-lean" style="transform-origin:${x + 25}px 64px"><svg x="${x}" y="0" width="50" height="64" overflow="visible">${dressedCat(coat, (look === 0 ? '' : GARLAND) + free + arm + own, 'happy', 'up', BEARING)}</svg>${round}</g>`;
   };
-  // The long scarf goes round one neck, hangs between the two, and goes round the other.
-  const long = look === 1 ? '' : RAINBOW.map((color, index) => `<path d="M13.6 ${(30.6 + index * 1.15).toFixed(2)} C20 ${(35.6 + index * 1.15).toFixed(2)} 30 ${(35.6 + index * 1.15).toFixed(2)} 36 ${(31 + index * 1.15).toFixed(2)} C39 ${(36 + index * 1.15).toFixed(2)} 45 ${(36 + index * 1.15).toFixed(2)} 48 ${(31 + index * 1.15).toFixed(2)} C54 ${(35.6 + index * 1.15).toFixed(2)} 64 ${(35.6 + index * 1.15).toFixed(2)} 70.4 ${(30.6 + index * 1.15).toFixed(2)}" fill="none" stroke="${color}" stroke-width="1.35"/>`).join('');
-  return svg('0 0 84 64', cat(0, paint, 1) + cat(34, other, -1) + long);
+  // It hangs between the two, and follows both as they lean (playCouples).
+  const between = look === 1 ? '' : `<g class="pride-scarf">${band((y) => `M35.6 ${y(31)} C39 ${y(36)} 45 ${y(36)} 48.4 ${y(31)}`)}</g>`;
+  return svg('0 0 84 64', cat(0, paint, 1) + cat(34, other, -1) + between);
 }
 
 /** The ally, 50 x 64: the big flag flies over its head. */
@@ -352,8 +367,14 @@ export function playCouples(ctx: CelebrationContext, random: Random = Math.rando
       const pair = stand(scene, 'pride-couple', x, floor, height * COUPLE_WIDE, height, coupleSvg(paint + index * 2, paint + index * 2 + 3, index === 0 ? 0 : 1));
       riseUp(pair, 700 + index * 350, 650);
       for (const [side, cat] of [...pair.querySelectorAll('.pride-lean')].entries()) {
-        const lean = side === 0 ? 4 : -4;
+        const lean = side === 0 ? COUPLE_LEAN : -COUPLE_LEAN;
         animate(cat, [{ rotate: '0deg' }, { rotate: `${lean}deg` }, { rotate: '0deg' }], 1700 + index * 300, 1700, 'ease-in-out', 4);
+      }
+      const shared = pair.querySelector('.pride-scarf');
+      if (shared) {
+        const { lower, narrower } = scarfAtLean();
+        const still = 'translateY(0px) scaleX(1)';
+        animate(shared, [{ transform: still }, { transform: `translateY(${lower.toFixed(2)}px) scaleX(${narrower.toFixed(3)})` }, { transform: still }], 1700 + index * 300, 1700, 'ease-in-out', 4);
       }
       for (let beat = 0; beat < 4; beat += 1) {
         const love = fixedBox('season-prop pride-heart', x + (beat % 2 === 0 ? -1 : 1) * height * 0.08, floor - height * 1.02, height * 0.26, height * 0.26);

@@ -7,7 +7,7 @@ import { planCookout } from '../src/seasons/summer/cookout';
 import { MARKET_MS, planMarket, planParty } from '../src/seasons/summer/june-fair';
 import { bandSvg, planHorizon, planSecondLine } from '../src/seasons/summer/juneteenth';
 import { planBonfire, planMaypole, planMidnight } from '../src/seasons/summer/midsummer';
-import { ALLY_OVER, COUPLES_MS, COUPLES_TUNE, COUPLE_WIDE, FLOAT_ASPECT, PARADE_MS, PARADE_TUNE, marchersSvg, planCouples, planPrideMarch, planPrideParade } from '../src/seasons/summer/pride';
+import { ALLY_OVER, COUPLES_MS, COUPLES_TUNE, COUPLE_WIDE, FLOAT_ASPECT, PARADE_MS, PARADE_TUNE, coupleSvg, marchersSvg, planCouples, planPrideMarch, planPrideParade, scarfAtLean } from '../src/seasons/summer/pride';
 import { PRIDE_FLAGS, billow, prideFlag } from '../src/seasons/summer/pride-flags';
 import { TUNES, type TuneName } from '../src/audio/tunes';
 import { CAT_FACES } from '../src/ui/pets';
@@ -205,5 +205,21 @@ describe('the wins of Summer', () => {
         expect(cat.y - cat.height, label).toBeGreaterThanOrEqual(0);
       }
     }
+  });
+});
+
+describe('the scarf that two share', () => {
+  it('goes with each cat: a part in the group of each, and a middle that ends where the two necks are', () => {
+    const svg = coupleSvg(0, 3, 0);
+    const [, one, two] = svg.split('class="pride-lean"');
+    expect(one).toContain('M13.6 30.60');
+    expect(two!.split('class="pride-scarf"')[0]).toContain('M48 31.00');
+    expect(svg.match(/class="pride-scarf"/g)).toHaveLength(1);
+    expect(coupleSvg(0, 3, 1)).not.toContain('pride-scarf');
+    const { lower, narrower } = scarfAtLean(4);
+    // The inner edge of the left neck, turned by 4 degrees about the cat's foot at (25, 64).
+    const turn = (4 * Math.PI) / 180;
+    expect(42 - 6 * narrower).toBeCloseTo(25 + 11 * Math.cos(turn) + 33 * Math.sin(turn), 6);
+    expect(31 + lower).toBeCloseTo(64 + 11 * Math.sin(turn) - 33 * Math.cos(turn), 6);
   });
 });
