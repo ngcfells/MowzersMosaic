@@ -153,8 +153,11 @@ Done on 2026-12-27:
 **Waiting for the owner:**
 1. On the phones: the pace of the hints, the music through the tutorial on an iPhone, the back button on Android, and the fifteen things of the pause cat.
 2. Whether the back button should stop at the empty board instead of leaving the puzzle.
-3. Whether The Cutest Bunny, Outdoors in Summer and La Pompe du Trompe should play only with their themes.
-4. The word that testing is over (testing mode off, see above). After the phones comes the computer tutorial, made from what is final there (local branch `computer-tutorial`, on hold).
+3. The word that testing is over (testing mode off, see above). After the phones comes the computer tutorial, made from what is final there (local branch `computer-tutorial`, on hold).
+
+**Settled by the owner on 2026-12-31:** the vacuums, the elephant and the trumpet call sound right; the zoom is right on a phone; the order of Game Information stays until other testers say
+something; testing mode stays on; the tip on Mowzer’s Meditation Music stays; no more music for seasons or holidays for now. The drums of the Dragon Boat Festival, Setsubun and Obon are to be
+recorded (`docs/music-to-make.md`, D1 to D3); the owner hears them before they go in.
 
 **Background, when nothing above is open:**
 - Sea pictures that no scene shows yet, kept for later days (about 130 kB): ball-beach, drum-star, duster-fan, envelope-red, feather-star-perch, hat-bunny, hat-horns, hat-tricorn, heart-urchin, jelly-bone, jelly-pinata, jelly-skull, shell-parcel.

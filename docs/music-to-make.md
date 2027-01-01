@@ -132,9 +132,12 @@ music is. The trumpet call is `public/sounds/fanfare.mp3`; it does not sound acr
 | in the game | A20 carol | Go Caroling Day (December 20) and St. Lucia's Day (December 13): the choir in the snow | 88 | 4/4 |
 | in the game | A21 polka | Dance Like a Chicken Day (May 14): the wedding dance | 115 | 2/4 |
 | in the game | A22 fanfare | the trumpet call of the knights, Respect Your Cat Day, New Year, Birthday and some forty others | 100 | 4/4 |
+| to hear | D1 dragonboat | Dragon Boat Festival win: the finish of the race | 128 | 4/4 |
+| to hear | D2 setsubun | Setsubun win: the ogres are chased from the house (it had no drum) | 138 | 4/4 |
+| to hear | D3 obon | Obon win: the Bon dance round the tower | 100 | 4/4 |
 
 What keeps the sounds of the game: single notes that go with one thing (a star that lights up, a ribbon, a lamp: `pluck`), ship's and car horns, the shofar, the saucers' theremin, and drums that must
-fall exactly with a paw. The Dragon Boat's, Setsubun's and Obon's drums can follow if the owner likes the lion's and the djembes'.
+fall exactly with a paw. The Dragon Boat's, Setsubun's and Obon's drums follow (owner, 2026-12-31: "yes, make the drums for all three festivals").
 
 ## Made in house: stays, to review
 
