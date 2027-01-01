@@ -5,7 +5,8 @@
  * - New puzzle: handfuls of beans hit the board; or a cat in an ogre's mask runs, with beans after it.
  * - Win: the ogres are chased from the house; or everyone eats a long roll, all facing one way and without a word. And under the sea.
  */
-import type { SoundCue } from '../../audio/engine';
+import type { SoundCue, VoiceCue } from '../../audio/engine';
+import { beatOf, isTune, tune } from '../../audio/tunes';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catSideSvg } from '../../ui/pets';
@@ -97,9 +98,12 @@ function throwFar(layer: HTMLElement, { from, to, high, at, fly }: BeanThrow, si
   animate(bean, [...arc, { opacity: 0, transform: `translate(${(dx - Math.sign(dx) * size * 2.2).toFixed(1)}px, ${(dy + size * 2.4).toFixed(1)}px) rotate(560deg)`, offset: 1 }], at, ms);
 }
 
+/** The first beat of the drum behind the running cats. */
+const RUN_DRUM = 100;
+
 export function planBeans(stage: SceneStage, random: Random = Math.random, variant: BeanVariant = 'bean-throw'): BeanPlan {
   if (variant === 'ogre-run') {
-    return crossingPlan(stage, random, variant, { aspect: 70 / 104, widest: 0.46, ms: 2100, every: 1900 }, ({ enterAt, exitAt }) => [0.12, 0.34, 0.56, 0.76].map((share, index): SoundCue => ({ at: lerp(enterAt, exitAt, share), sound: index % 2 ? 'rattle' : 'scuttle' })), 0.4);
+    return crossingPlan(stage, random, variant, { aspect: 70 / 104, widest: 0.46, ms: 2100, every: 1900 }, ({ enterAt, exitAt }) => [0.12, 0.34, 0.56, 0.76].map((share, index): SoundCue => ({ at: lerp(enterAt, exitAt, share), sound: index % 2 ? 'rattle' : 'scuttle' })), 0.4, [tune('ogre-drum-run', RUN_DRUM)]);
   }
   return spotPlan(stage, random, variant, { count: 13, per: 5, reach: 2.2, wait: 470 }, 'rattle');
 }
@@ -118,7 +122,7 @@ export function playBeans(layer: HTMLElement, plan: BeanPlan, stage: SceneStage,
   for (const [turn, pass] of plan.passes.entries()) {
     const span = pass.exitAt - pass.enterAt;
     const box = passBox(layer, pass, 'ogre-cat', runner(plan.paint + turn, turn), 6, 0.09);
-    trot(box, pass.enterAt, span, 170);
+    trot(box, pass.enterAt, span, beatOf('ogre-drum-run') / 2);
     for (const bean of beanThrows(pass, stage.view)) throwFar(layer, bean, pass.height * 0.12);
   }
   return taken;
@@ -127,6 +131,9 @@ export function playBeans(layer: HTMLElement, plan: BeanPlan, stage: SceneStage,
 /* ---------- The wins ---------- */
 
 export const CHASE_MS = 8200;
+/** The first ogre runs out on the first beat of the drum, and the others two beats apart (owner, 2026-12-31: drums for Setsubun). */
+const CHASE_FROM = 1400;
+const CHASE_BEAT = 450;
 export const ROLLS_MS = 8200;
 
 export interface ChasePlan {
@@ -138,7 +145,7 @@ export interface ChasePlan {
   to: number;
 }
 
-export function planChase(view: Size, floor: number): ChasePlan {
+export function planChase(view: Size, floor: number, beat = CHASE_BEAT): ChasePlan {
   const room = roomUnder(floor);
   const height = clamp(Math.min(room * 0.86, view.width * 0.62), 70, 420);
   const width = height * 0.9;
@@ -147,7 +154,7 @@ export function planChase(view: Size, floor: number): ChasePlan {
   return {
     house: { x, width, height },
     throwers: [0.24, 0.62].map((share) => ({ x: x - width / 2 + width * share + width * 0.06, height: cat })),
-    ogres: [0, 1, 2].map((index) => ({ height: cat * 0.86, at: 1500 + index * 620 })),
+    ogres: [0, 1, 2].map((index) => ({ height: cat * 0.86, at: CHASE_FROM + index * 2 * beat })),
     from: x + width * 0.3,
     to: view.width + cat * 2,
   };
@@ -165,9 +172,11 @@ const CUP = (coat: FaceCoat) =>
 
 export function playChase(ctx: CelebrationContext, random: Random = Math.random): void {
   openScene(ctx, 'is-setsubun', CHASE_MS, (scene, view, floor) => {
-    const { house, throwers, ogres, from, to } = planChase(view, floor);
+    const drum = [tune('ogre-drum', CHASE_FROM), tune('ogre-drum-2', CHASE_FROM), tune('ogre-drum-3', CHASE_FROM), tune('ogre-drum-4', CHASE_FROM)][Math.floor(random() * 4)]!;
+    const beat = isTune(drum.voice) ? beatOf(drum.voice) : CHASE_BEAT;
+    const { house, throwers, ogres, from, to } = planChase(view, floor, beat);
     const paint = Math.floor(random() * CAT_FACES.length);
-    const sounds: SoundCue[] = [];
+    const sounds: (SoundCue | VoiceCue)[] = [drum];
     riseUp(stand(scene, 'setsubun-house', house.x, floor, house.width, house.height, HOUSE), 0, 650);
     for (const [index, { height, at }] of ogres.entries()) {
       const wide = height * (104 / 70);
@@ -175,8 +184,8 @@ export function playChase(ctx: CelebrationContext, random: Random = Math.random)
       const run = 2900;
       animate(ogre, [{ transform: `translateX(${from.toFixed(0)}px)` }, { transform: `translateX(${to.toFixed(0)}px)` }], at, run, 'ease-in');
       animate(ogre, [{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1 }], at, run);
-      animate(ogre, [{ translate: '0 0' }, { translate: `0 ${(-height * 0.12).toFixed(1)}px` }, { translate: '0 0' }], at, 300, 'ease-in-out', Math.ceil(run / 300));
-      trot(ogre, at, run, 180);
+      animate(ogre, [{ translate: '0 0' }, { translate: `0 ${(-height * 0.15).toFixed(1)}px` }, { translate: '0 0' }], at, beat, 'ease-in-out', Math.ceil(run / beat));
+      trot(ogre, at, run, beat / 2);
       sounds.push({ at: at + 200, sound: 'scuttle' });
       for (let bean = 0; bean < 13; bean += 1) {
         const share = lerp(0.1, 0.72, bean / 12);

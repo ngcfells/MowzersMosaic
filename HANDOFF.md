@@ -156,8 +156,8 @@ Done on 2026-12-27:
 3. The word that testing is over (testing mode off, see above). After the phones comes the computer tutorial, made from what is final there (local branch `computer-tutorial`, on hold).
 
 **Settled by the owner on 2026-12-31:** the vacuums, the elephant and the trumpet call sound right; the zoom is right on a phone; the order of Game Information stays until other testers say
-something; testing mode stays on; the tip on Mowzer’s Meditation Music stays; no more music for seasons or holidays for now. The Dragon Boat Festival and Obon have
-recorded drums (owner: 5 of 5), and sticks, paddles and dancers keep to their beat; Setsubun's are made anew, and the owner hears them before they go in (`docs/music-to-make.md`, D1 to D3).
+something; testing mode stays on; the tip on Mowzer’s Meditation Music stays; no more music for seasons or holidays for now. The Dragon Boat Festival, Obon and Setsubun have
+recorded drums (owner: 5 of 5), and sticks, paddles, dancers and ogres keep to their beat (`docs/music-to-make.md`, D1 to D5).
 
 **Background, when nothing above is open:**
 - Sea pictures that no scene shows yet, kept for later days (about 130 kB): ball-beach, drum-star, duster-fan, envelope-red, feather-star-perch, hat-bunny, hat-horns, hat-tricorn, heart-urchin, jelly-bone, jelly-pinata, jelly-skull, shell-parcel.

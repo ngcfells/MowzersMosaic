@@ -3,6 +3,7 @@
  * Yule have theirs in christmas.ts and yule-wins.ts. On the holidays of a faith nobody wears a hat and nothing is a joke; there
  * is no menorah and no kinara in the water.
  */
+import { beatOf, tune } from '../../audio/tunes';
 import { clamp, lerp, share } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { artSize, artWide, seaArt, seaDrift, seaGlow, seaGrowth, seaThing } from '../../ui/sea-art';
@@ -468,7 +469,10 @@ export function playSetsubunSea(ctx: CelebrationContext, random: Random = Math.r
       { actor: sea.art('cowfish', size * 0.88, 'middle', 'filter:hue-rotate(215deg) saturate(1.1)', 6), y: 0.68, late: 400, stop: 0.82 },
     ];
     // They look to the left as they are painted. They sneak: a little way, and a stop.
-    const throws = [2100, 2700, 3300];
+    // The throws fall on the drum: the first beat, and one and a half beats apart.
+    const beat = beatOf('ogre-drum-sea');
+    const throws = [2100, 2100 + beat * 1.5, 2100 + beat * 3];
+    sea.cues.push(tune('ogre-drum-sea', throws[0]!, 0.6));
     const turns = 6600;
     for (const { actor, y, late, stop } of fish) {
       actor.go(
