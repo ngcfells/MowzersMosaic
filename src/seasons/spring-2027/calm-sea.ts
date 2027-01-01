@@ -172,6 +172,9 @@ export function playPassoverSea(ctx: CelebrationContext, random: Random = Math.r
         }),
         [8600, {}],
       );
+      // Who set out first is nearest to us on the way; the snail cat stops a little farther back, and is then behind the two crabs.
+      who.box.style.zIndex = String(9 - index);
+      if (index === 0) animate(who.box, [{ zIndex: 9 }, { zIndex: 9, offset: 0.99, easing: 'step-end' }, { zIndex: 6 }], from, 3600);
       who.face(index === 2 ? -1 : 1).walk(from, 2900).breathe();
     }
     // The fish come to the walls from the water behind them, and look in.

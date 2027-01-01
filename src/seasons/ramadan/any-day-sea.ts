@@ -185,6 +185,8 @@ export function playGalunganSea(ctx: CelebrationContext, random: Random = Math.r
       { who: sea.folk('pearl', 0.72, 7), to: 0.5 }, { who: hermit, to: 0.3 }, { who: sea.folk('grumpy', 0.72, 7), to: 0.71 },
       { who: shrimp, to: Math.max(0.08, (shell - shrimp.width * 0.36) / sea.width) }, { who: sea.folk('snail', 0.6, 7), to: 0.89 },
     ];
+    // Who set out first is nearest to us all the way, so it is drawn over those who follow (owner, 2027-01-01).
+    for (const { who } of [...cast].reverse()) who.box.parentElement!.append(who.box);
     const step = 420;
     for (const [index, { who, to }] of cast.entries()) {
       const from = walks + index * step;
