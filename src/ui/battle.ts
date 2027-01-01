@@ -84,16 +84,16 @@ export interface BattleShot {
   hits: number;
 }
 
-/** How a driver leaves a vehicle that is about to be lost: out, down to the ground, and home on foot. */
+/** How a driver leaves a vehicle that is about to be lost: out, and home, on foot or under a parachute. */
 export interface BattleBail {
   /** The unit it leaves empty. */
   unit: number;
   /** The way of the middle of the runner, all of it. */
   path: PathPoint[];
-  /** When it has its feet on the ground; it runs from then on. */
-  landAt: number;
+  /** When it has its feet on the ground; it runs from then on. One under a parachute is off the screen before it lands. */
+  landAt: number | null;
   width: number;
-  /** A flier comes down under a parachute. */
+  /** A flier drifts away under a parachute. */
   chute: boolean;
 }
 
@@ -122,6 +122,11 @@ export const PURSUE_AT = 5500;
 export const RETREATED_AT = 5700;
 /** How long a beaten unit takes to turn its back before it makes off. */
 export const TURN_MS = 260;
+/**
+ * A parachute takes its time (owner, 2027-01-01: "slow down the parachutes and have them drift off screen"): a whole screen would take it
+ * `screen` ms, and the scene is as much longer as the last one needs.
+ */
+export const DRIFT = { least: 3600, most: 5200, screen: 9000, sway: 1700, lean: 8 } as const;
 /** A winning plane does not wait: it comes round again and is after them at once. */
 const CHASE_MS = 1500;
 
@@ -152,9 +157,9 @@ const SEATS: Record<UnitKind, readonly [number, number]> = {
   mech: [0.165, -0.16],
 };
 
-/** The driver's way out of a unit that is lost at ROUT_AT, and off the screen on the side it came from. */
-function planBail(unit: BattleUnit, index: number, stage: SceneStage): BattleBail {
-  const { view, table } = stage;
+/** The driver's way out of a unit that is lost at ROUT_AT, and off the screen: on the side it came from, or the way the wind blows (-1 is left). */
+function planBail(unit: BattleUnit, index: number, stage: SceneStage, wind: number): BattleBail {
+  const { view } = stage;
   const scale = scaleOf(stage);
   const home = -unit.facing;
   const width = clamp(unit.width * 0.6, 38 * scale, 78 * scale);
@@ -164,27 +169,44 @@ function planBail(unit: BattleUnit, index: number, stage: SceneStage): BattleBai
   const turn = (own.turn * Math.PI) / 180;
   const [dx, dy] = [seatX * unit.facing * unit.width, seatY * unit.height];
   const from = { x: own.x + dx * Math.cos(turn) - dy * Math.sin(turn), y: own.y + dx * Math.sin(turn) + dy * Math.cos(turn) };
-  const chute = !isGround(unit.kind);
-  // A tank's dog lands beside its tracks; a flier comes down where the board ends, as the tanks do.
-  const floor = chute ? Math.min(table.bottom, view.height - 6) : own.y + unit.height * 0.5;
-  const land = { x: clamp(from.x + home * unit.width * (chute ? 1 : 0.55), width * 0.6, view.width - width * 0.6), y: Math.max(from.y, floor - half) };
-  const fall = chute ? clamp((land.y - from.y) * 2.2, 700, 1200) : 420;
-  const landAt = Math.round(BAIL_AT + fall);
   const hop = Math.max(width * 0.45, unit.height * 0.3);
   const path: PathPoint[] = [];
+  if (!isGround(unit.kind)) return { unit: index, path: driftOff(from, wind, width, hop, view), landAt: null, width, chute: true };
+  // A tank's dog lands beside its tracks.
+  const floor = own.y + unit.height * 0.5;
+  const land = { x: clamp(from.x + home * unit.width * 0.55, width * 0.6, view.width - width * 0.6), y: Math.max(from.y, floor - half) };
+  const fall = 420;
+  const landAt = Math.round(BAIL_AT + fall);
   const steps = 12;
   for (let step = 0; step <= steps; step += 1) {
     const along = step / steps;
-    // Up and over for a jump; under a parachute only the first bit is a jump.
-    const up = chute ? Math.sin(Math.min(1, along / 0.3) * Math.PI) * hop * 0.6 : Math.sin(along * Math.PI) * hop;
-    const down = chute ? along : along * along;
-    path.push({ at: BAIL_AT + fall * along, x: lerp(from.x, land.x, along), y: lerp(from.y, land.y, down) - up, turn: 0 });
+    // Up and over.
+    path.push({ at: BAIL_AT + fall * along, x: lerp(from.x, land.x, along), y: lerp(from.y, land.y, along * along) - Math.sin(along * Math.PI) * hop, turn: 0 });
   }
   const exit = home < 0 ? -width : view.width + width;
   // With the others when it is near, and never slower than a screen in a second and a half.
   const run = Math.max(RETREATED_AT - landAt, (Math.abs(exit - land.x) / view.width) * 1500, 500);
   path.push({ at: landAt + 70, x: land.x, y: land.y, turn: 0 }, { at: Math.min(landAt + 70 + run, BATTLE_MS - 200), x: exit, y: land.y, turn: 0 });
-  return { unit: index, path, landAt, width, chute };
+  return { unit: index, path, landAt, width, chute: false };
+}
+
+/** Under a parachute: a hop out of the seat, and then slowly down and away with the wind, swaying, until it is off the screen. */
+function driftOff(from: { x: number; y: number }, wind: number, width: number, hop: number, view: SceneStage['view']): PathPoint[] {
+  const exit = wind < 0 ? -width * 1.2 : view.width + width * 1.2;
+  const far = Math.abs(exit - from.x);
+  const span = Math.round(clamp((far / view.width) * DRIFT.screen, DRIFT.least, DRIFT.most));
+  // It leaves over the side, still in the air.
+  const down = Math.max(0, Math.min(far * 0.8, (view.height - width - from.y) * 0.7));
+  const jump = 500;
+  const path: PathPoint[] = [];
+  for (let at = 0; at < span + 100; at += 100) {
+    const time = Math.min(at, span);
+    const along = time / span;
+    const up = time < jump ? Math.sin((time / jump) * Math.PI) * hop * 0.6 : 0;
+    const sway = Math.sin((Math.max(0, time - jump) / DRIFT.sway) * 2 * Math.PI);
+    path.push({ at: BAIL_AT + time, x: lerp(from.x, exit, along) - sway * width * 0.1, y: from.y + down * along - up, turn: sway * DRIFT.lean });
+  }
+  return path;
 }
 
 function isGround(kind: UnitKind): boolean {
@@ -357,7 +379,11 @@ export function planBattleScene(
     );
   }
 
-  const bails = units.flatMap((unit, index) => (unit.fate === 'wreck' || unit.fate === 'crash' ? [planBail(unit, index, stage)] : []));
+  // One wind for all parachutes: to their own side, unless they have flown past the middle, from where that is too far to drift.
+  const fallen = units.filter((unit) => unit.fate === 'crash');
+  const middle = fallen.reduce((sum, unit) => sum + pathAt(unit.path, BAIL_AT).x, 0) / Math.max(1, fallen.length);
+  const wind = middle < view.width / 2 ? -1 : 1;
+  const bails = units.flatMap((unit, index) => (unit.fate === 'wreck' || unit.fate === 'crash' ? [planBail(unit, index, stage, wind)] : []));
 
   const taken = new Set<number>();
   const shots: BattleShot[] = [];
@@ -442,7 +468,7 @@ export function planBattleScene(
   }
   return {
     variant,
-    duration: BATTLE_MS,
+    duration: Math.max(BATTLE_MS, ...bails.map(({ path }) => path[path.length - 1]!.at + 100)),
     units,
     shots,
     knocks,
@@ -572,7 +598,7 @@ function bailOut(layer: HTMLElement, unit: BattleUnit, body: HTMLElement, bail: 
   if (pilot) vanishAt(pilot, BAIL_AT);
   const svg = unit.kind === 'helicopter' ? catSideSvg(catCoat(unit.paint + 2)) : isGround(unit.kind) ? dogSideSvg(unit.paint) : catSideSvg(catCoat(unit.paint));
   const height = bail.width * 0.6;
-  const { element, frame } = sceneActor('battle-runner', bail.width, height, svg, unit.facing === 1 ? -1 : 1);
+  const { element, frame } = sceneActor('battle-runner', bail.width, height, svg, bail.path[bail.path.length - 1]!.x < bail.path[0]!.x ? -1 : 1);
   layer.append(element);
   followPath(element, bail.path, bail.width, height);
   const gone = bail.path[bail.path.length - 1]!.at;
@@ -583,20 +609,26 @@ function bailOut(layer: HTMLElement, unit: BattleUnit, body: HTMLElement, bail: 
   for (const [index, leg] of legs.entries()) {
     // Stretched out in the jump, then a gallop: hind legs together and front legs together.
     const far = 30 * stretch(index);
+    if (bail.landAt === null) {
+      // The legs hang, and swing a little.
+      animate(leg, [{ rotate: '0deg' }, { rotate: `${far * 0.5}deg` }, { rotate: '0deg' }], BAIL_AT, 850, 'ease-in-out', Math.ceil((gone - BAIL_AT) / 850), 'none');
+      continue;
+    }
     animate(leg, [{ rotate: '0deg' }, { rotate: `${far * 0.7}deg`, offset: 0.3 }, { rotate: `${far * 0.4}deg`, offset: 0.8 }, { rotate: '0deg' }], BAIL_AT, bail.landAt - BAIL_AT, 'ease-in-out', 1, 'none');
     animate(leg, [{ rotate: '0deg' }, { rotate: `${far}deg` }, { rotate: '0deg' }, { rotate: `${-far}deg` }, { rotate: '0deg' }], bail.landAt + 70, 300, 'linear', Math.ceil((gone - bail.landAt) / 300), 'none');
   }
-  animate(frame, [{ translate: '0 0' }, { translate: '0 -9%', offset: 0.5 }, { translate: '0 0' }], bail.landAt + 70, 300, 'ease-in-out', Math.ceil((gone - bail.landAt) / 300), 'none');
+  if (bail.landAt !== null) {
+    animate(frame, [{ translate: '0 0' }, { translate: '0 -9%', offset: 0.5 }, { translate: '0 0' }], bail.landAt + 70, 300, 'ease-in-out', Math.ceil((gone - bail.landAt) / 300), 'none');
+  }
   if (!bail.chute) return;
   const chute = document.createElement('div');
   chute.className = 'battle-chute';
   chute.innerHTML = CHUTE_SVG;
   frame.append(chute);
-  // It opens over the hop, sways, and folds up and is gone as the paws touch down.
-  const open = BAIL_AT + (bail.landAt - BAIL_AT) * 0.14;
+  // It opens over the hop.
+  const open = BAIL_AT + 200;
   animate(chute, [{ opacity: 0 }, { opacity: 1 }], open, 90);
-  animate(chute, [{ scale: '0.2 0.5' }, { scale: '1.06 0.96', offset: 0.7 }, { scale: '1 1' }], open, 260, 'ease-out');
-  animate(chute, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.1, 0.15)' }], bail.landAt - 40, 220, 'ease-in', 1, 'forwards');
+  animate(chute, [{ scale: '0.2 0.5' }, { scale: '1.06 0.96', offset: 0.7 }, { scale: '1 1' }], open, 360, 'ease-out');
 }
 
 function drawShot(layer: HTMLElement, shot: BattleShot, size: number): void {

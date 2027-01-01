@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BAIL_AT, BATTLE_MS, BATTLE_SIDES, PURSUE_AT, RETREATED_AT, ROUT_AT, TURN_MS, planBattleScene } from '../src/ui/battle';
+import { BAIL_AT, BATTLE_MS, BATTLE_SIDES, DRIFT, PURSUE_AT, RETREATED_AT, ROUT_AT, TURN_MS, planBattleScene } from '../src/ui/battle';
 import { planCheckersScene, planChessScene } from '../src/ui/board-games';
 import { planCatArms } from '../src/ui/cat-arm';
 import { planCrabScene } from '../src/ui/crab';
@@ -394,7 +394,7 @@ describe('battles', () => {
 });
 
 describe('the end of a battle', () => {
-  it('has every driver out of a lost vehicle before it is lost, and off the screen with its side (owner, 2027-01-01)', () => {
+  it('has every driver out of a lost vehicle before it is lost, and off the screen (owner, 2027-01-01)', () => {
     let fliers = 0;
     each(SHUFFLE_VARIANTS.battle, (variant, place, random) => {
       const plan = planBattleScene(place, random, variant);
@@ -402,13 +402,24 @@ describe('the end of a battle', () => {
       expect(plan.bails.map((bail) => bail.unit)).toEqual(lost);
       for (const bail of plan.bails) {
         const unit = plan.units[bail.unit]!;
-        if (bail.chute) fliers += 1;
         expectInOrder(bail.path);
-        expect(Math.abs(pathAt(bail.path, BATTLE_MS).x - place.view.width / 2)).toBeGreaterThanOrEqual(place.view.width / 2 + bail.width * 0.5);
+        expect(Math.abs(pathAt(bail.path, plan.duration).x - place.view.width / 2)).toBeGreaterThanOrEqual(place.view.width / 2 + bail.width * 0.5);
         const [first, last] = [bail.path[0]!, bail.path[bail.path.length - 1]!];
         expect(first.at).toBe(BAIL_AT);
         expect(BAIL_AT).toBeLessThan(ROUT_AT);
-        expect(last.at).toBeLessThan(BATTLE_MS);
+        expect(last.at).toBeLessThan(plan.duration);
+        expect(plan.duration).toBeLessThan(9500);
+        if (bail.landAt === null) {
+          // Under a parachute: all with one wind, slowly, never up again once it is open, and off over the side while still in the air.
+          fliers += 1;
+          expect(bail.chute).toBe(true);
+          expect(new Set(plan.bails.filter(({ chute }) => chute).map(({ path }) => path[path.length - 1]!.x < 0)).size).toBe(1);
+          expect(last.at - first.at).toBeGreaterThanOrEqual(DRIFT.least);
+          const open = bail.path.filter(({ at }) => at >= BAIL_AT + 500);
+          open.slice(1).forEach(({ y }, index) => expect(y).toBeGreaterThanOrEqual(open[index]!.y));
+          expect(last.y).toBeLessThan(place.view.height - bail.width * 0.5);
+          continue;
+        }
         expect(last.x < 0).toBe(unit.facing === 1);
         const land = pathAt(bail.path, bail.landAt);
         expect(land.x).toBeGreaterThan(0);

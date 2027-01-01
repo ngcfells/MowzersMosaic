@@ -6,7 +6,8 @@
 and washes its face with the pose of the pause (`WASH`, so a change to that one shows here too). Another cat each time. With motion reduced it only sits.
 
 **Nobody is in a vehicle that is lost** (owner, 2027-01-01: "have the driver jump out of the vehicle just before it's disable and run off screen with his group (unharmed)"): `planBail` and `bailOut` in `src/ui/battle.ts`.
-Dogs hop out of tanks and mechs, cats come down from planes, helicopters and saucers under a parachute, and all run home the way their side goes. A new battle scene with something wrecked does the same.
+Dogs hop out of tanks and mechs and run home the way their side goes. Cats leave planes, helicopters and saucers under a parachute, and drift slowly off the screen without landing, all with one wind: to their own side, or the other way once they have flown past the middle
+(owner: "slow down the parachutes and have them drift off screen"); `DRIFT` has the pace, and the scene lasts up to 1.7 s longer for it. A new battle scene with something wrecked does the same.
 
 **Whoever a saucer takes calls as the beam starts to pull** (owner, 2027-01-01), not just before it is aboard: `cowLift` and `riderVoiceCues` in `src/ui/scenes.ts`, and the cow toss in `sky-shows.ts`.
 
