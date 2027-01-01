@@ -8,3 +8,5 @@ They are kept so that a later scene, theme or pack can use them (owner, 2026-12-
 of the app. Each has the same size as its follower in `public/sprites`, so its arms, wings and wheels fit where `src/seasons/spring-2027/fourth-art.ts` and
 `src/ui/sea-art.ts` say. Only the arms of the four dogs differ: with their old toys they were, as width and height, offset and pivot, beagle 207x135 [48,124] [25,65],
 bulldog 172x103 [24,177] [30,25], corgi 197x118 [39,170] [24,56] and captain 184x97 [32,181] [26,20].
+
+Two are in the game again (owner, 2027-01-01): `fourth/bg-space.webp` and `fourth/yarn-moon.webp`. The newer paintings of those two are in `art/inked-set/fourth`.
