@@ -6,6 +6,7 @@
  * - Win: lanterns on the river, to light the way back; or the Bon dance under strings of lanterns. And under the sea.
  */
 import type { SoundCue } from '../../audio/engine';
+import { beatOf, tune } from '../../audio/tunes';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES } from '../../ui/pets';
@@ -58,8 +59,8 @@ const dancer = (paint: number, index: number): string => {
   );
 };
 
-function dance(box: Element, from: number, ms: number): void {
-  for (const [index, fan] of [...box.querySelectorAll('.dance-fan')].entries()) animate(fan, [{ transform: 'rotate(-20deg)' }, { transform: 'rotate(24deg)' }, { transform: 'rotate(-20deg)' }], from - index * 120, 1100, 'ease-in-out', Math.ceil(ms / 1100) + 1);
+function dance(box: Element, from: number, ms: number, swing = 1100): void {
+  for (const [index, fan] of [...box.querySelectorAll('.dance-fan')].entries()) animate(fan, [{ transform: 'rotate(-20deg)' }, { transform: 'rotate(24deg)' }, { transform: 'rotate(-20deg)' }], from - index * 120, swing, 'ease-in-out', Math.ceil(ms / swing) + 1);
 }
 
 export function playObon(layer: HTMLElement, plan: ObonPlan, stage: SceneStage, cells: readonly HTMLElement[]): Set<HTMLElement> {
@@ -82,6 +83,8 @@ export function playObon(layer: HTMLElement, plan: ObonPlan, stage: SceneStage, 
 /* ---------- The wins ---------- */
 
 export const DANCE_MS = 8600;
+/** The first beat of the drum on the tower: the stick and all the dancers keep to it. */
+const DRUM_FROM = 950;
 
 /** Hills on the far shore. */
 const HILLS = (color: string) => `<svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0 20 V12 C10 4 18 6 26 12 C34 2 48 0 58 10 C66 4 76 4 84 11 C90 7 96 8 100 11 V20 Z" fill="${color}"/></svg>`;
@@ -131,6 +134,7 @@ const TOWER = (paint: number): string =>
 export function playDance(ctx: CelebrationContext, random: Random = Math.random): void {
   openScene(ctx, 'is-bon-dance', DANCE_MS, (scene, view, floor) => {
     const { tower, dancers, strings } = planDance(view, floor);
+    const beat = beatOf('bon-drum');
     const paint = Math.floor(random() * CAT_FACES.length);
     // Two strings of lanterns, from the top of the tower to the corners.
     for (let index = 0; index < strings.count; index += 1) {
@@ -147,14 +151,14 @@ export function playDance(ctx: CelebrationContext, random: Random = Math.random)
     riseUp(stage, 100, 800);
     const stick = stage.querySelector('.tower-stick');
     // The arm lifts the stick from the shoulder, and it comes down on the drum.
-    if (stick) animate(stick, [{ transform: 'rotate(22deg)' }, { transform: 'none' }, { transform: 'rotate(22deg)' }], 1000, 600, 'ease-in', 11);
+    if (stick) animate(stick, [{ transform: 'rotate(22deg)' }, { transform: 'none' }, { transform: 'rotate(22deg)' }], DRUM_FROM - beat / 2, beat, 'ease-in', 12);
     for (const [index, { x, foot, height, at }] of dancers.entries()) {
       const cat = stand(scene, 'bon-dancer', x, foot, height * SITTING, height, `<div class="season-fill">${dancer(paint + index, index)}</div>`);
       riseUp(cat, at);
-      dance(cat, at + 700, DANCE_MS - at);
+      dance(cat, DRUM_FROM, DANCE_MS - DRUM_FROM, beat * 2);
       // All of them together: a step to one side, and back.
-      animate(cat.firstElementChild!, [{ transform: 'none' }, { transform: 'translateX(9%) rotate(3deg)' }, { transform: 'none' }, { transform: 'translateX(-9%) rotate(-3deg)' }, { transform: 'none' }], 1300, 2400, 'ease-in-out', 3);
+      animate(cat.firstElementChild!, [{ transform: 'none' }, { transform: 'translateX(9%) rotate(3deg)' }, { transform: 'none' }, { transform: 'translateX(-9%) rotate(-3deg)' }, { transform: 'none' }], DRUM_FROM, beat * 4, 'ease-in-out', 3);
     }
-    return Array.from({ length: 11 }, (_, beat): SoundCue => ({ at: 1300 + beat * 600, sound: beat % 4 === 3 ? 'tok' : 'drum-low' }));
+    return [tune('bon-drum', DRUM_FROM)];
   });
 }

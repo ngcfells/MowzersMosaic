@@ -132,12 +132,15 @@ music is. The trumpet call is `public/sounds/fanfare.mp3`; it does not sound acr
 | in the game | A20 carol | Go Caroling Day (December 20) and St. Lucia's Day (December 13): the choir in the snow | 88 | 4/4 |
 | in the game | A21 polka | Dance Like a Chicken Day (May 14): the wedding dance | 115 | 2/4 |
 | in the game | A22 fanfare | the trumpet call of the knights, Respect Your Cat Day, New Year, Birthday and some forty others | 100 | 4/4 |
-| to hear | D1 dragonboat | Dragon Boat Festival win: the finish of the race | 128 | 4/4 |
-| to hear | D2 setsubun | Setsubun win: the ogres are chased from the house (it had no drum) | 138 | 4/4 |
-| to hear | D3 obon | Obon win: the Bon dance round the tower | 100 | 4/4 |
+| in the game | D1 dragonboat | Dragon Boat Festival win: the finish of the race | 128 | 4/4 |
+| made anew | D2 setsubun | Setsubun win: the ogres are chased from the house (it had no drum) | 138 | 4/4 |
+| in the game | D3 obon | Obon win: the Bon dance round the tower | 100 | 4/4 |
 
 What keeps the sounds of the game: single notes that go with one thing (a star that lights up, a ribbon, a lamp: `pluck`), ship's and car horns, the shofar, the saucers' theremin, and drums that must
 fall exactly with a paw. The Dragon Boat's, Setsubun's and Obon's drums follow (owner, 2026-12-31: "yes, make the drums for all three festivals").
+All three Dragon Boat takes and D3a for Obon got 5 of 5: the finish of the race takes one of two at random, and the two stories under the sea have a short one each. The first Setsubun takes had whistles and melodies and are
+never to be used: one sounded to the owner like a song on the radio. **Before drums go to the owner, read the score of each take** (owner; `read_scores.py` in the music lab: drums alone have no notes there), and
+look at a picture of its sound too, for the score does not show everything: a ring that steps up and down is a melody. A piece can also be made to follow a score of ours with the melody at rest.
 
 ## Made in house: stays, to review
 

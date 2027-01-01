@@ -2,6 +2,7 @@
  * Five of summer's holidays under the sea, each with a story of its own (docs/superpowers/specs/2026-12-27-sea-stories-design.md):
  * Summer itself, the Dragon Boat Festival, Pride, Father's Day and Cat Day. The other five are in night-sea.ts.
  */
+import { beatOf, tune } from '../../audio/tunes';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { artSize, artWide, paintedHat, seaArt, seaGrowth } from '../../ui/sea-art';
@@ -71,6 +72,7 @@ export function playBeachSea(ctx: CelebrationContext, random: Random = Math.rand
 export function playDragonSea(ctx: CelebrationContext, random: Random = Math.random): void {
   playSeaStory(ctx, { greeting: 'Happy Dragon Boat Festival!', words: 'is-dragon-boat', wordsAt: 5200, ms: 8000 }, (sea) => {
     const [away, cross, stop] = [1300, 4900, 5300];
+    const beat = beatOf('race-drum-short');
     const ledge = 0.36;
     sea.land((share) => ledge + Math.sin(share * 9) * 0.008, '#456570', '#a9c3bd');
     const long = Math.min(sea.width * 0.5, sea.room * 0.8);
@@ -90,12 +92,12 @@ export function playDragonSea(ctx: CelebrationContext, random: Random = Math.ran
       const [w, h] = [long * scale, tall * scale];
       const slug = sea.add(seaArt('nudibranch', tint), w, h, 'foot', z);
       slug.face(-1).go(...way.map(([at, x]): Key => [at, { x, y }]));
-      slug.does([{ transform: 'none' }, { transform: 'scale(1.09, 0.88)' }, { transform: 'none' }], away, 500, 8, 'ease-in-out');
+      slug.does([{ transform: 'none' }, { transform: 'scale(1.09, 0.88)' }, { transform: 'none' }], away, beat, 8, 'ease-in-out');
       const drum = sea.art('drum-barrel', h * 0.85, 'foot', '', z);
       drum.go(...way.map(([at, x]): Key => [at, { x: x + w * 0.13, y: y - h * 0.72 }]));
       const who = sea.folk(folk, (long * scale * 0.4) / sea.unit, z);
       who.face(1).go(...way.map(([at, x]): Key => [at, { x: x - w * 0.16, y: y - h * 0.72 }]));
-      who.does([{ transform: 'none' }, { transform: 'translateY(-9%) rotate(-7deg)' }, { transform: 'rotate(8deg)' }, { transform: 'none' }], away, 500, 8);
+      who.does([{ transform: 'none' }, { transform: 'translateY(-9%) rotate(-7deg)' }, { transform: 'rotate(8deg)' }, { transform: 'none' }], away, beat, 8);
       // Then they see who was there before them.
       who.lookUp(stop + 300, 7900, 12);
     }
@@ -108,7 +110,7 @@ export function playDragonSea(ctx: CelebrationContext, random: Random = Math.ran
     for (const wait of [0, 200]) sea.ring(finish, sea.y(0.84), cross + wait, sea.room * 0.5, '255 226 140', 1100);
     const judge = sea.folk('snail', 0.5, 8);
     judge.face(-1).go([500, { x: sea.width + sea.unit, y: sea.floor }], [1300, { x: sea.x(0.92) }, OUT], [8800, {}]).walk(500, 900).hop(cross, 4, 18);
-    sea.say('drum-low', ...range(8, (beat) => away + beat * 500));
+    sea.cues.push(tune('race-drum-short', away));
     sea.say('horn', away - 100);
     sea.say('jingle', cross);
     sea.say('squeak', stop + 400);

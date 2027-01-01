@@ -38,6 +38,11 @@ export const TUNES = {
   lucia: { beat: 683.5, ms: 9706 },
   'chicken-polka': { beat: 519.8, ms: 5399 },
   bagpipes: { beat: 882.6, ms: 10217 },
+  'race-drum': { beat: 468.1, ms: 6560 },
+  'race-drum-2': { beat: 461.8, ms: 7370 },
+  'race-drum-short': { beat: 478.5, ms: 4749 },
+  'bon-drum': { beat: 612, ms: 8023 },
+  'bon-drum-short': { beat: 611.6, ms: 5573 },
 } as const satisfies Record<string, { beat: number; ms: number }>;
 export type TuneName = keyof typeof TUNES;
 

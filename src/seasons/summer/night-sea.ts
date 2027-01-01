@@ -2,6 +2,7 @@
  * The other five of summer's holidays under the sea, each with a story of its own (docs/superpowers/specs/2026-12-27-sea-stories-design.md):
  * Juneteenth, Midsummer, Independence Day, Tanabata and Obon. Obon ends without words.
  */
+import { beatOf, tune } from '../../audio/tunes';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { artWide, paintedHat, seaArt, seaGrowth, seaThing } from '../../ui/sea-art';
@@ -270,7 +271,7 @@ export function playObonSea(ctx: CelebrationContext, random: Random = Math.rando
       const one = sea.art('jelly-moon', size, 'middle', '', 5);
       one.wear('<i style="position:absolute;inset:-45%;border-radius:50%;background:radial-gradient(closest-side,rgb(255 214 150 / 0.6),rgb(255 214 150 / 0.16) 60%,transparent)"></i>', false);
       one.go([from, { ...deep, s: 0.3, o: 0 }], [from + 400, { o: 0.5 }], [dance, first, OUT], ...range(25, (step): Key => [lerp(dance + 1, sink - 1, step / 24), ring(step / 24)]), [down, {}, IN], [down + 1500, { ...deep, s: 0.3, o: 0 }]);
-      one.does([{ transform: 'none' }, { transform: 'scale(0.9)' }, { transform: 'none' }], 0, 1400, 7, 'ease-in-out');
+      one.does([{ transform: 'none' }, { transform: 'scale(0.9)' }, { transform: 'none' }], dance - beatOf('bon-drum-short') * 2, beatOf('bon-drum-short') * 2, 7, 'ease-in-out');
     }
     // Small lights stay a while where they went.
     for (const index of range(14, (each) => each)) {
@@ -278,6 +279,6 @@ export function playObonSea(ctx: CelebrationContext, random: Random = Math.rando
       sea.light(lerp(7, 15, random()), '255 220 160', 0.9, 5).go([from, { x: sea.x(0.1 + (0.8 * (index + random())) / 14), y: sea.floor - 4, o: 0 }], [from + 500, { o: 0.9 }], [from + 1800, { y: sea.y(0.16), o: 0 }]);
     }
     sea.stand(seaThing('sea-pillar', 0.06, 0.26), seaThing('sea-pillar', 0.95, 0.2));
-    sea.say('drum-low', dance, dance + 1050, dance + 2100, dance + 3150);
+    sea.cues.push(tune('bon-drum-short', dance, 0.55));
   }, random);
 }

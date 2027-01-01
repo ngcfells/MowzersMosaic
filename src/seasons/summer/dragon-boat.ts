@@ -5,6 +5,7 @@
  * - Win: the finish of a race; or a steamer full of rice parcels. And under the sea.
  */
 import type { SoundCue } from '../../audio/engine';
+import { beatOf, tune } from '../../audio/tunes';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catArm, catBentArm, catCoat, catGrip, elbowOf, heldFrames, sitShoulder, strokeSwings, type HeldArm, type Spot } from '../../ui/pets';
@@ -175,9 +176,8 @@ export function playRace(layer: HTMLElement, plan: RacePlan, stage: SceneStage, 
 /* ---------- The wins ---------- */
 
 export const FINISH_MS = 7800;
-/** The drum of the finish: its first beat, and the time from beat to beat. */
+/** The first beat of the drum in the finish. The time from beat to beat is that of the recording. */
 const FINISH_FIRST = 600;
-const FINISH_BEAT = 470;
 export const PARCELS_MS = 7800;
 const GREETING = 'Happy Dragon Boat Festival!';
 
@@ -207,6 +207,9 @@ export function planFinish(view: Size, floor: number): FinishPlan {
 export function playFinish(ctx: CelebrationContext, random: Random = Math.random): void {
   openScene(ctx, 'is-dragon-race', FINISH_MS, (scene, view, floor) => {
     const { boats, water, post } = planFinish(view, floor);
+    const second = random() < 0.5;
+    const drum = second ? tune('race-drum-2', FINISH_FIRST) : tune('race-drum', FINISH_FIRST);
+    const beat = beatOf(second ? 'race-drum-2' : 'race-drum');
     const paint = Math.floor(random() * CAT_FACES.length);
     const river = document.createElement('div');
     river.className = 'race-water';
@@ -224,11 +227,11 @@ export function playFinish(ctx: CelebrationContext, random: Random = Math.random
       animate(boat, [{ transform: `translateX(${from.toFixed(0)}px)`, easing: 'ease-out' }, { transform: `translateX(${lerp(from, to, 0.42 + index * 0.05).toFixed(0)}px)`, offset: 0.45, easing: 'ease-in-out' }, { transform: `translateX(${lerp(from, to, 0.56 + index * 0.06).toFixed(0)}px)`, offset: 0.72, easing: 'ease-in' }, { transform: `translateX(${to.toFixed(0)}px)` }], at, ms);
       animate(boat.firstElementChild!, [{ rotate: '-1.2deg' }, { rotate: '1.2deg' }, { rotate: '-1.2deg' }], at, 900 + index * 80, 'ease-in-out', 8);
       // One drum for all three boats, and a stroke to every beat of it.
-      pull(boat, FINISH_FIRST, FINISH_BEAT, Math.ceil((at + ms - FINISH_FIRST) / FINISH_BEAT));
+      pull(boat, FINISH_FIRST, beat, Math.ceil((at + ms - FINISH_FIRST) / beat));
     }
     fall(scene, floor, random, { count: clamp(Math.round(view.width / 18), 18, 60), size: [5, 9], from: 3800, to: 5500, ms: 2000 }, (index) => ({ className: 'race-paper', color: ['#c8302c', '#ffc83a', '#1f8a5c', '#ffffff'][index % 4]! }));
     showWords(scene, WORDS_Y, GREETING, '', 2100, FINISH_MS - 300, 'is-dragon-boat');
-    return Array.from({ length: 13 }, (_, beat): SoundCue => ({ at: FINISH_FIRST + beat * FINISH_BEAT, sound: beat % 4 === 3 ? 'splash' : 'drum-low' }));
+    return [drum, ...[3, 7, 11].map((stroke): SoundCue => ({ at: FINISH_FIRST + stroke * beat, sound: 'splash' }))];
   });
 }
 
