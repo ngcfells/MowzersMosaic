@@ -6,8 +6,8 @@
  *   with a giant rainbow flag over the whole board.
  * - Win: a parade with a float; or two couples and an ally under a rainbow of confetti. And under the sea.
  */
-import type { SoundCue } from '../../audio/engine';
-import { beatOf, tune } from '../../audio/tunes';
+import type { SoundCue, VoiceCue } from '../../audio/engine';
+import { beatOf, tune, type TuneName } from '../../audio/tunes';
 import { clamp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES, catArm, catCoat, catSideSvg, sitShoulder, type FaceCoat } from '../../ui/pets';
@@ -23,10 +23,9 @@ import { planCrowd, playCrowd, wave, type CrowdRow } from './june-crowd';
 import { FLAG_INK as INK, PRIDE_FLAGS, RAINBOW, STRIPES, billow, prideFlag, weedPrideFlag, type PrideFlag } from './pride-flags';
 
 export type PrideMarchVariant = ShuffleVariant<'pride-march'>;
-export type PrideMarchPlan = ScenePlan<PrideMarchVariant>;
+export type PrideMarchPlan = ScenePlan<PrideMarchVariant> & { beat: number };
 
 const GREETING = 'Happy Pride!';
-const BEAT = beatOf('brass-band-2');
 
 /* ---------- The cats ---------- */
 
@@ -93,9 +92,14 @@ export function planPrideMarch(stage: SceneStage, random: Random = Math.random, 
   if (variant === 'giant-flag') {
     const box = boardOf(stage);
     const wide = box.width * GIANT;
-    return crossingPlan(stage, random, variant, { aspect: box.height / wide, fill: 1, widest: GIANT, lanes: 1, ms: 6000, every: 0, start: 100 }, ({ enterAt }) => [{ at: enterAt + 500, sound: 'whoosh' }], 0.46, [tune('brass-band-2', 100)]);
+    const plan = crossingPlan(stage, random, variant, { aspect: box.height / wide, fill: 1, widest: GIANT, lanes: 1, ms: 6000, every: 0, start: 100 }, ({ enterAt }) => [{ at: enterAt + 500, sound: 'whoosh' }], 0.46, [tune('brass-band-2', 100)]);
+    return { ...plan, beat: beatOf('brass-band-2') };
   }
-  return crossingPlan(stage, random, variant, { aspect: MARCH_ASPECT, widest: 0.8, ms: 2800, every: 1800, start: 100 }, () => [], undefined, [tune('brass-band-2', 100)]);
+  // The march has show tunes of its own, one at random (owner, 2026-12-31: "something a little more jazzy and pizzazzy").
+  const plan = crossingPlan(stage, random, variant, { aspect: MARCH_ASPECT, widest: 0.8, ms: 2800, every: 1800, start: 100 }, () => []);
+  const shows: readonly VoiceCue[] = [tune('show-band', 100), tune('mambo-band', 100), tune('mambo-band-2', 100)];
+  const show = shows[Math.floor(random() * shows.length)]!;
+  return { ...plan, voices: [show], beat: beatOf(show.voice as TuneName) };
 }
 
 /** The waves run back along a flag that billows, away from who pulls it: one wave in each `period`. */
@@ -116,6 +120,7 @@ function giantFlag(paint: number, catHigh: number): string {
 
 export function playPrideMarch(layer: HTMLElement, plan: PrideMarchPlan, stage: SceneStage, cells: readonly HTMLElement[]): Set<HTMLElement> {
   const giant = plan.variant === 'giant-flag';
+  const { beat } = plan;
   const taken = playHits(layer, stage, cells, plan.hits, giant ? 'toss' : 'follow');
   for (const [row, pass] of plan.passes.entries()) {
     const { enterAt, exitAt, width, height } = pass;
@@ -129,8 +134,8 @@ export function playPrideMarch(layer: HTMLElement, plan: PrideMarchPlan, stage: 
     }
     const box = passBox(layer, pass, 'pride-marchers', marchersSvg(plan.paint, row));
     for (const [index, cat] of [...box.querySelectorAll('.band-cat')].entries()) {
-      animate(cat, [{ transform: 'none' }, { transform: 'translateY(-6px) rotate(-2deg)' }, { transform: 'none' }, { transform: 'translateY(-6px) rotate(2deg)' }, { transform: 'none' }], enterAt + index * 70, BEAT * 2, 'ease-in-out', Math.ceil(span / (BEAT * 2)));
-      march(cat, enterAt + index * 70, span, BEAT);
+      animate(cat, [{ transform: 'none' }, { transform: 'translateY(-6px) rotate(-2deg)' }, { transform: 'none' }, { transform: 'translateY(-6px) rotate(2deg)' }, { transform: 'none' }], enterAt + index * 70, beat * 2, 'ease-in-out', Math.ceil(span / (beat * 2)));
+      march(cat, enterAt + index * 70, span, beat);
     }
     wave(box, enterAt + span);
   }

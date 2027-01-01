@@ -49,6 +49,9 @@ export const TUNES = {
   'ogre-drum-4': { beat: 449.6, ms: 7222 },
   'ogre-drum-run': { beat: 448.5, ms: 6595 },
   'ogre-drum-sea': { beat: 455.4, ms: 5376 },
+  'show-band': { beat: 416.1, ms: 6320 },
+  'mambo-band': { beat: 330.4, ms: 5480 },
+  'mambo-band-2': { beat: 454.9, ms: 5202 },
 } as const satisfies Record<string, { beat: number; ms: number }>;
 export type TuneName = keyof typeof TUNES;
 

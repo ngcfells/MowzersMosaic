@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { TUNES } from '../src/audio/tunes';
 import { mulberry32 } from '../src/game/random';
 import { planBeach, planSunset } from '../src/seasons/summer/beach';
 import { planBoxes, planPortrait, planTower } from '../src/seasons/summer/cat-day';
@@ -10,6 +9,7 @@ import { bandSvg, planHorizon, planSecondLine } from '../src/seasons/summer/june
 import { planBonfire, planMaypole, planMidnight } from '../src/seasons/summer/midsummer';
 import { ALLY_OVER, COUPLE_WIDE, FLOAT_ASPECT, marchersSvg, planCouples, planPrideMarch, planPrideParade } from '../src/seasons/summer/pride';
 import { PRIDE_FLAGS, billow, prideFlag } from '../src/seasons/summer/pride-flags';
+import { TUNES, type TuneName } from '../src/audio/tunes';
 import { CAT_FACES } from '../src/ui/pets';
 import { PAGES, STAGES, UNDER_WORDS, holdsForTiles } from './scene-stages';
 
@@ -79,6 +79,18 @@ describe('the new-puzzle scenes of Summer', () => {
   it('have folds on the giant flag that repeat with its waves', () => {
     const [, x, y] = /x2="([\d.]+)" y2="([\d.]+)" spreadMethod/.exec(billow(['#fff']))!.map(Number);
     expect((x! * x! + y! * y!) / x!).toBeCloseTo(100, 1);
+  });
+
+  it('has show tunes of its own for the Pride march, each at times, and the cats step to the one that plays', () => {
+    const heard = new Set<string>();
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const { voices, beat, duration } = planPrideMarch(Object.values(STAGES)[0]!, mulberry32(seed), 'march');
+      const name = voices![0]!.voice as TuneName;
+      heard.add(name);
+      expect(beat).toBe(TUNES[name].beat);
+      expect(voices![0]!.at + TUNES[name].ms).toBeLessThan(duration);
+    }
+    expect([...heard].sort()).toEqual(['mambo-band', 'mambo-band-2', 'show-band']);
   });
 
   it('cover the whole board with the giant flag', () => {

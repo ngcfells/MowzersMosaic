@@ -111,7 +111,7 @@ music is. The trumpet call is `public/sounds/fanfare.mp3`; it does not sound acr
 | Status | Piece | For | BPM | Meter |
 | --- | --- | --- | --- | --- |
 | in the game | A1 fife | Presidents' Day win: the fife and drum band; Flag Day (June 14) and Toy Soldier Day (March 4) | 130 | 4/4 |
-| in the game | A2 brass | Juneteenth: the brass band going by, and the party in the park; Pride: the parade | 143 | 4/4 |
+| in the game | A2 brass | Juneteenth: the brass band going by, and the party in the park; Pride: the giant flag, the parade and the couples | 143 | 4/4 |
 | in the game | A3 march | Thanksgiving win: the parade; Labor Day | 116 | 4/4 |
 | in the game | A4 dixie | Mardi Gras win: the street band; Mardi Gras (daily) | 150 | 4/4 |
 | in the game | A5 jig | St. Patrick's Day win: the jig; the jig under the sea | 118 | 6/8 |
@@ -136,6 +136,12 @@ music is. The trumpet call is `public/sounds/fanfare.mp3`; it does not sound acr
 | never to be used | D2 setsubun | The first takes for Setsubun: whistles and melodies, and one like a song on the radio | 138 | 4/4 |
 | in the game | D4, D5 oni | Setsubun: the chase of the ogres (one of four at random), the new puzzle with the running cat, and the story under the sea | 132 | 4/4 |
 | in the game | D3 obon | Obon win: the Bon dance round the tower | 100 | 4/4 |
+| in the game | R1 showtime | Pride, new puzzle: the march (one of three at random: R1c, R3a, R3c) | 144 | 4/4 |
+| in the game | R3 mambo | the same | 182, 132 | 4/4 |
+| stored | R2 strut | Pride: a funky horn section. R2b got 4 of 5; the others have electric guitars | 116 | 4/4 |
+
+**The march of Pride (#303) has show tunes of its own** (owner, 2026-12-31: "something a little more jazzy and pizzazzy. Something with more flair darling"). Of nine takes the owner loves R1c, R3a and R3c; R1b and R2b are good.
+**A band that marches plays only what a band can carry** (owner, 2026-12-31): no piano, and no electric bass or guitar, unless the scene has a float with somebody playing it. A tuba can have the bass line. Say so in the words for the model.
 
 What keeps the sounds of the game: single notes that go with one thing (a star that lights up, a ribbon, a lamp: `pluck`), ship's and car horns, the shofar, the saucers' theremin, and drums that must
 fall exactly with a paw. The Dragon Boat's, Setsubun's and Obon's drums follow (owner, 2026-12-31: "yes, make the drums for all three festivals").
