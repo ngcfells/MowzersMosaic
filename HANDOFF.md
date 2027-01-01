@@ -15,8 +15,8 @@ soft edges) and its place. `showMood(root, mood, from, to)` lays it over for a w
 now get a fright, also in the crab waves. A color or a cut of the animal's own picture goes for the face too. Smiles are for a reason only: the crabs stay grumpy by nature. In the tavern and the throne room of May
 the Fourth a tennis ball bounces by, and the troopers forget everything over it (`bounceBall`).
 
-**The Pride march (#303) plays one of three jazzy show tunes** (owner, 2026-12-31), and its cats step to the one that plays (`planPrideMarch`). The giant flag, the parade and the couples still have the brass of Juneteenth:
-the owner has been asked whether they want the new ones there too. A band that marches plays only what a band can carry: see `docs/music-to-make.md`.
+**Pride plays one of three jazzy show tunes** (owner, 2026-12-31): the march (#303), whose cats step to the one that plays, the giant flag and the couples (`showTune` in `pride.ts`). The parade (#305, 9 s) is to have them too (owner: "yes, use them in the other three Pride scenes too"):
+its longer cuts are made (`show-band-long` and the others in the music lab) and wait for the owner's ears; until then it has the brass of Juneteenth. A band that marches plays only what a band can carry: see `docs/music-to-make.md`.
 
 **Check with several wrong tiles** (owner, 2026-12-31): one wrong tile is as before, with Show me. With more, "Oops! There are several problems here.", all of them flash gently (`is-one-of-many`), and there are
 two buttons. **Roll back** (`rollBack` in `app.ts`, `wayBack` in `state.ts`): the paw taps the moves away, last first, to just before the first mistake, whose tiles are then red for 3 s; past 16 moves a few go with each tap.

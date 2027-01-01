@@ -7,7 +7,7 @@ import { planCookout } from '../src/seasons/summer/cookout';
 import { MARKET_MS, planMarket, planParty } from '../src/seasons/summer/june-fair';
 import { bandSvg, planHorizon, planSecondLine } from '../src/seasons/summer/juneteenth';
 import { planBonfire, planMaypole, planMidnight } from '../src/seasons/summer/midsummer';
-import { ALLY_OVER, COUPLE_WIDE, FLOAT_ASPECT, marchersSvg, planCouples, planPrideMarch, planPrideParade } from '../src/seasons/summer/pride';
+import { ALLY_OVER, COUPLES_MS, COUPLES_TUNE, COUPLE_WIDE, FLOAT_ASPECT, marchersSvg, planCouples, planPrideMarch, planPrideParade } from '../src/seasons/summer/pride';
 import { PRIDE_FLAGS, billow, prideFlag } from '../src/seasons/summer/pride-flags';
 import { TUNES, type TuneName } from '../src/audio/tunes';
 import { CAT_FACES } from '../src/ui/pets';
@@ -81,16 +81,19 @@ describe('the new-puzzle scenes of Summer', () => {
     expect((x! * x! + y! * y!) / x!).toBeCloseTo(100, 1);
   });
 
-  it('has show tunes of its own for the Pride march, each at times, and the cats step to the one that plays', () => {
-    const heard = new Set<string>();
-    for (let seed = 1; seed <= 40; seed += 1) {
-      const { voices, beat, duration } = planPrideMarch(Object.values(STAGES)[0]!, mulberry32(seed), 'march');
-      const name = voices![0]!.voice as TuneName;
-      heard.add(name);
-      expect(beat).toBe(TUNES[name].beat);
-      expect(voices![0]!.at + TUNES[name].ms).toBeLessThan(duration);
+  it('has show tunes of its own for Pride, each at times, and the cats of the march step to the one that plays', () => {
+    for (const variant of ['march', 'giant-flag'] as const) {
+      const heard = new Set<string>();
+      for (let seed = 1; seed <= 40; seed += 1) {
+        const { voices, beat, duration } = planPrideMarch(Object.values(STAGES)[0]!, mulberry32(seed), variant);
+        const name = voices![0]!.voice as TuneName;
+        heard.add(name);
+        expect(beat).toBe(TUNES[name].beat);
+        expect(voices![0]!.at + TUNES[name].ms).toBeLessThan(duration);
+        expect(COUPLES_TUNE + TUNES[name].ms).toBeLessThan(COUPLES_MS);
+      }
+      expect([...heard].sort(), variant).toEqual(['mambo-band', 'mambo-band-2', 'show-band']);
     }
-    expect([...heard].sort()).toEqual(['mambo-band', 'mambo-band-2', 'show-band']);
   });
 
   it('cover the whole board with the giant flag', () => {

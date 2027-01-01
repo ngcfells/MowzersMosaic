@@ -27,6 +27,12 @@ export type PrideMarchPlan = ScenePlan<PrideMarchVariant> & { beat: number };
 
 const GREETING = 'Happy Pride!';
 
+/** One of the show tunes of Pride, at random (owner, 2026-12-31: "something a little more jazzy and pizzazzy"), with its first beat at `at`. */
+function showTune(at: number, random: Random): VoiceCue {
+  const shows: readonly VoiceCue[] = [tune('show-band', at), tune('mambo-band', at), tune('mambo-band-2', at)];
+  return shows[Math.floor(random() * shows.length)]!;
+}
+
 /* ---------- The cats ---------- */
 
 /** A shirt with stripes over the chest. */
@@ -88,18 +94,19 @@ const GIANT = 1.3;
 const FLAG_SHARE = 1 / GIANT;
 const PULLERS = [0.13, 0.38, 0.63, 0.88] as const;
 
+function withShow(plan: ScenePlan<PrideMarchVariant>, random: Random): PrideMarchPlan {
+  const show = showTune(100, random);
+  return { ...plan, voices: [show], beat: beatOf(show.voice as TuneName) };
+}
+
 export function planPrideMarch(stage: SceneStage, random: Random = Math.random, variant: PrideMarchVariant = 'march'): PrideMarchPlan {
   if (variant === 'giant-flag') {
     const box = boardOf(stage);
     const wide = box.width * GIANT;
-    const plan = crossingPlan(stage, random, variant, { aspect: box.height / wide, fill: 1, widest: GIANT, lanes: 1, ms: 6000, every: 0, start: 100 }, ({ enterAt }) => [{ at: enterAt + 500, sound: 'whoosh' }], 0.46, [tune('brass-band-2', 100)]);
-    return { ...plan, beat: beatOf('brass-band-2') };
+    const plan = crossingPlan(stage, random, variant, { aspect: box.height / wide, fill: 1, widest: GIANT, lanes: 1, ms: 6000, every: 0, start: 100 }, ({ enterAt }) => [{ at: enterAt + 500, sound: 'whoosh' }], 0.46);
+    return withShow(plan, random);
   }
-  // The march has show tunes of its own, one at random (owner, 2026-12-31: "something a little more jazzy and pizzazzy").
-  const plan = crossingPlan(stage, random, variant, { aspect: MARCH_ASPECT, widest: 0.8, ms: 2800, every: 1800, start: 100 }, () => []);
-  const shows: readonly VoiceCue[] = [tune('show-band', 100), tune('mambo-band', 100), tune('mambo-band-2', 100)];
-  const show = shows[Math.floor(random() * shows.length)]!;
-  return { ...plan, voices: [show], beat: beatOf(show.voice as TuneName) };
+  return withShow(crossingPlan(stage, random, variant, { aspect: MARCH_ASPECT, widest: 0.8, ms: 2800, every: 1800, start: 100 }, () => []), random);
 }
 
 /** The waves run back along a flag that billows, away from who pulls it: one wave in each `period`. */
@@ -252,6 +259,8 @@ export function playPrideParade(ctx: CelebrationContext, random: Random = Math.r
 /* ---------- Two couples and an ally ---------- */
 
 export const COUPLES_MS = 8600;
+/** When the couples' tune begins: the longest ends with the scene. */
+export const COUPLES_TUNE = 2250;
 /** Two cats that hold paws, 84 x 64. */
 export const COUPLE_WIDE = 84 / 64;
 
@@ -356,7 +365,7 @@ export function playCouples(ctx: CelebrationContext, random: Random = Math.rando
     confetti(scene, view, floor, random, 2600, 5400);
     wave(scene, COUPLES_MS);
     showWords(scene, WORDS_Y, GREETING, '', 2300, COUPLES_MS - 300, 'is-pride');
-    return [...[700, 1000, 1300, 1600, 1900, 2200].map((at): SoundCue => ({ at, sound: 'pluck' })), tune('brass-band-2', 2500)];
+    return [...[700, 1000, 1300, 1600, 1900, 2200].map((at): SoundCue => ({ at, sound: 'pluck' })), showTune(COUPLES_TUNE, random)];
   });
 }
 
