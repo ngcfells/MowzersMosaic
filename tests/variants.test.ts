@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BAIL_AT, BATTLE_MS, BATTLE_SIDES, DRIFT, PURSUE_AT, RETREATED_AT, ROUT_AT, TURN_MS, planBattleScene } from '../src/ui/battle';
+import { BAIL_AT, BATTLE_MS, BATTLE_SIDES, BEAM_AT, DRIFT, FLIP, PURSUE_AT, RETREATED_AT, ROUT_AT, TURN_MS, planBattleScene } from '../src/ui/battle';
 import { planCheckersScene, planChessScene } from '../src/ui/board-games';
 import { planCatArms } from '../src/ui/cat-arm';
 import { planCrabScene } from '../src/ui/crab';
@@ -394,19 +394,38 @@ describe('battles', () => {
 });
 
 describe('the end of a battle', () => {
+  /** Every battle as it comes, and once more with the cats beaten, which is rare. */
+  const eachBattle = (check: (plan: ReturnType<typeof planBattleScene>, place: SceneStage) => void) =>
+    each(SHUFFLE_VARIANTS.battle, (variant, place, random) => {
+      check(planBattleScene(place, random, variant), place);
+      let rolls = 0;
+      check(planBattleScene(place, () => ((rolls += 1) === 1 ? 0.99 : random()), variant), place);
+    });
+
   it('has every driver out of a lost vehicle before it is lost, and off the screen (owner, 2027-01-01)', () => {
     let fliers = 0;
-    each(SHUFFLE_VARIANTS.battle, (variant, place, random) => {
-      const plan = planBattleScene(place, random, variant);
+    eachBattle((plan, place) => {
       const lost = [...plan.units.entries()].filter(([, unit]) => unit.fate === 'wreck' || unit.fate === 'crash').map(([index]) => index);
-      expect(plan.bails.map((bail) => bail.unit)).toEqual(lost);
+      expect(plan.bails.filter(({ mate }) => !mate).map((bail) => bail.unit)).toEqual(lost);
       for (const bail of plan.bails) {
         const unit = plan.units[bail.unit]!;
         expectInOrder(bail.path);
         expect(Math.abs(pathAt(bail.path, plan.duration).x - place.view.width / 2)).toBeGreaterThanOrEqual(place.view.width / 2 + bail.width * 0.5);
         const [first, last] = [bail.path[0]!, bail.path[bail.path.length - 1]!];
-        expect(first.at).toBe(BAIL_AT);
-        expect(BAIL_AT).toBeLessThan(ROUT_AT);
+        if (plan.flip?.tank === bail.unit) {
+          // The crew is out before the light lifts the tank.
+          expect(pathAt(unit.path, first.at)).toMatchObject({ y: pathAt(unit.path, ROUT_AT).y, turn: 0 });
+        } else {
+          expect(first.at).toBe(unit.kind === 'saucer' ? BEAM_AT : BAIL_AT);
+          expect(first.at).toBeLessThan(ROUT_AT);
+        }
+        // A saucer beams its pilot down, all the way before it is hit, and fires no more.
+        expect(Boolean(bail.beam)).toBe(unit.kind === 'saucer');
+        expect(bail.chute).toBe(unit.kind === 'helicopter' || unit.kind === 'biplane');
+        if (bail.beam) {
+          expect(bail.landAt).toBeLessThan(ROUT_AT);
+          for (const shot of plan.shots) if (shot.shooter === bail.unit) expect(shot.at).toBeLessThanOrEqual(BEAM_AT);
+        }
         expect(last.at).toBeLessThan(plan.duration);
         expect(plan.duration).toBeLessThan(9500);
         if (bail.landAt === null) {
@@ -430,6 +449,52 @@ describe('the end of a battle', () => {
     expect(fliers).toBeGreaterThan(0);
   });
 
+  it('brings each craft down from the speed and the angle it had (owner, 2027-01-01)', () => {
+    const seen = new Set<string>();
+    eachBattle((plan, place) => {
+      for (const unit of plan.units.filter(({ fate }) => fate === 'crash')) {
+        seen.add(unit.kind);
+        expectInOrder(unit.path);
+        const [hit, end] = [pathAt(unit.path, ROUT_AT), unit.path[unit.path.length - 1]!];
+        // All of it is off the screen, in good time.
+        const out = end.x < -unit.width || end.x > place.view.width + unit.width || end.y > place.view.height + unit.height * 0.5;
+        expect(out, `${unit.kind} ${JSON.stringify([pathAt(unit.path, ROUT_AT - 100), hit, end])}`).toBe(true);
+        expect(end.at).toBeLessThanOrEqual(ROUT_AT + 3000);
+        if (unit.kind === 'helicopter') {
+          expect(end.at - ROUT_AT).toBeLessThan(1200);
+          expect(Math.abs(end.x - hit.x)).toBeLessThan(unit.width);
+        } else if (unit.kind === 'biplane') {
+          // No jump in its speed: it goes on as it flew.
+          const [before, after] = [pathAt(unit.path, ROUT_AT - 50), pathAt(unit.path, ROUT_AT + 50)];
+          expect(Math.abs(after.x - hit.x - (hit.x - before.x))).toBeLessThan(5);
+          expect(Math.abs(after.turn - hit.turn)).toBeLessThan(25);
+        }
+      }
+    });
+    expect(seen).toEqual(new Set(['helicopter', 'biplane', 'saucer']));
+  });
+
+  it('has a saucer turn a tank over now and then (owner, 2027-01-01)', () => {
+    let [flips, fights] = [0, 0];
+    each(['everyone'] as const, (variant, place, random) => {
+      const { flip, units, bails } = planBattleScene(place, random, variant);
+      fights += 1;
+      if (!flip) return;
+      flips += 1;
+      const [saucer, tank] = [units[flip.saucer]!, units[flip.tank]!];
+      expect([saucer.kind, saucer.fate, tank.kind, tank.fate]).toEqual(['saucer', null, 'tank', 'wreck']);
+      const at = (time: number) => pathAt(tank.path, time);
+      for (const time of [FLIP.at + 40, FLIP.drop]) expect(pathAt(saucer.path, time).x).toBeCloseTo(at(time).x);
+      // Under the saucer all the time, and on its back at the end.
+      expect(at(FLIP.drop).y).toBeLessThan(at(FLIP.at).y);
+      expect(at(FLIP.drop).y - tank.height * 0.5).toBeGreaterThan(pathAt(saucer.path, FLIP.drop).y + saucer.height * 0.2);
+      expect(Math.abs(at(BATTLE_MS).turn)).toBe(180);
+      expect(bails.filter(({ unit }) => unit === flip.tank)).toHaveLength(2);
+    });
+    expect(flips).toBeGreaterThan(fights * 0.2);
+    expect(flips).toBeLessThan(fights * 0.7);
+  });
+
   it('has the beaten side wrecked, shot down or nearly gone before the winners give chase', () => {
     each(SHUFFLE_VARIANTS.battle, (variant, place, random) => {
       const plan = planBattleScene(place, random, variant);
@@ -444,6 +509,8 @@ describe('the end of a battle', () => {
           expect(along(ROUT_AT + TURN_MS)).toBeCloseTo(0);
           expect(along(PURSUE_AT) / home).toBeGreaterThan(0.75);
           expect(end.at).toBe(RETREATED_AT);
+        } else if (plan.flip && unit === plan.units[plan.flip.saucer]) {
+          expect(end.x > 0).toBe(unit.facing === 1);
         } else if (unit.fate === null && unit.kind !== 'biplane') {
           expect(along(PURSUE_AT)).toBeCloseTo(0);
           expect(along(BATTLE_MS)).toBeGreaterThan(0);

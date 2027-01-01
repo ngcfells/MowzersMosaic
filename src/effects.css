@@ -2467,6 +2467,11 @@
 }
 
 /* A parachute over whoever jumped out of a plane: it opens from the strap. */
+.battle-beam {
+  background: linear-gradient(rgb(214 255 190 / 90%), rgb(150 240 150 / 45%));
+  clip-path: polygon(34% 0, 66% 0, 100% 100%, 0 100%);
+}
+
 .battle-chute {
   position: absolute;
   inset: 0;
