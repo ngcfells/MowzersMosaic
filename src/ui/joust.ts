@@ -9,6 +9,10 @@
  * vacuums, which suck them up. At the end the winner's banner unrolls over the board, or both
  * when nobody fell.
  *
+ * And the salute (owner, 2027-01-01): a crowd of cats in the foreground (tourney-crowd.ts) watches one knight canter in, halt
+ * in the middle, raise its lance to them, and canter off as its banner unrolls. Every time another knight, until all ten
+ * have been.
+ *
  * The planner is pure, so the timing can be tested.
  */
 import type { EngineCue, SoundCue, VoiceCue } from '../audio/engine';
@@ -23,6 +27,7 @@ import {
   type PathPoint,
   type SceneKnock,
 } from './flight';
+import { planCrowd, playCrowd, type CrowdPlan } from './tourney-crowd';
 import { LIVERIES, capybaraSvg, catKnightSvg, heraldBannerSvg } from './knights';
 import { scaleOf, type SceneStage, animate, fixedBox, suckTile } from './scenes';
 import { planVacuums } from './vacuum-motor';
@@ -44,6 +49,8 @@ export interface KnightRide {
   falls: boolean;
   /** Rides with the lance held up. */
   salute: boolean;
+  /** Halts on the way to salute the crowd. */
+  halt?: { from: number; to: number };
 }
 
 export interface JoustPlan {
@@ -61,6 +68,8 @@ export interface JoustPlan {
   engines: EngineCue[];
   /** The arms of each winner, or of both knights after a draw, hung up at the end. */
   banners: { livery: number; x: number; y: number; width: number; at: number }[];
+  /** Who watches from the foreground. */
+  crowd?: CrowdPlan;
 }
 
 const RIDE_MS = 3600;
@@ -72,11 +81,105 @@ const BANNER_MS = 2400;
 const BANNER_ASPECT = 1.4;
 export const KNIGHT_ASPECT = 0.8;
 
+/** The knights who have not saluted yet: all ten have their turn before any comes again. */
+const waiting: number[] = [];
+function nextKnight(random: Random): number {
+  if (waiting.length === 0) waiting.push(...LIVERIES.keys());
+  return waiting.splice(Math.min(waiting.length - 1, Math.floor(random() * waiting.length)), 1)[0]!;
+}
+
+const IN_AT = 500;
+const HALT_AT = 3000;
+const OFF_AT = 5000;
+const SALUTE_END = 7300;
+
+function planSalute(stage: SceneStage, random: Random): JoustPlan {
+  const { table, tiles, view } = stage;
+  const board = stage.board ?? table;
+  const boardWidth = table.right - table.left;
+  const boardHeight = table.bottom - table.top;
+  const scale = scaleOf(stage);
+  const width = Math.min(boardWidth * 0.7, clamp(boardWidth * 0.5 * scale, 150 * scale, 270 * scale));
+  const height = width * KNIGHT_ASPECT;
+  const livery = nextKnight(random);
+  const facing: 1 | -1 = random() < 0.5 ? 1 : -1;
+  const middle = (board.left + board.right) / 2;
+  const fromX = facing === 1 ? -width : view.width + width;
+  const toX = facing === 1 ? view.width + width : -width;
+  const ground = table.top + boardHeight * 0.66;
+  const y = ground - height / 2;
+  const path: PathPoint[] = [];
+  const canterTo = (start: number, end: number, from: number, to: number, ease: (along: number) => number) => {
+    const strides = Math.max(6, Math.round((end - start) / (RIDE_MS / 14)));
+    for (let step = 0; step <= strides; step += 1) {
+      const beat = step % 2 === 0 || step === strides;
+      path.push({ at: Math.round(lerp(start, end, step / strides)), x: lerp(from, to, ease(step / strides)), y: y - (beat ? 0 : height * 0.05), turn: step === 0 || step === strides ? 0 : (beat ? -1.5 : 2) * facing });
+    }
+  };
+  // It slows down to a halt, and sets off again slowly.
+  canterTo(IN_AT, HALT_AT, fromX, middle, (along) => 1 - (1 - along) ** 1.5);
+  canterTo(OFF_AT, SALUTE_END, middle, toX, (along) => along ** 1.5);
+  const ride: KnightRide = { facing, livery, width, path, strikeAt: null, falls: false, salute: true, halt: { from: HALT_AT, to: OFF_AT } };
+  // The tiles along the track go as it gets to them.
+  const taken = new Set<number>();
+  const knocks: SceneKnock[] = [];
+  for (let step = 0; step < 16; step += 1) {
+    const x = lerp(board.left, board.right, (step + 0.2 + random() * 0.6) / 16);
+    const tile = claimNearest(tiles, taken, x, ground + (random() - 0.5) * height * 0.5, height * 0.8);
+    const spot = tiles[tile];
+    if (!spot) continue;
+    const there = path.find((point) => (point.x - spot.x) * facing >= 0) ?? path.at(-1)!;
+    knocks.push({ tile, at: there.at, fromX: spot.x - facing * 10 });
+  }
+  const bannerWidth = Math.min(210, boardWidth * 0.5, (boardHeight * 0.5) / BANNER_ASPECT);
+  const hungAt = OFF_AT + 250;
+  const duration = hungAt + BANNER_MS + 300;
+  const crowdCat = width * 0.46;
+  const crowd = planCrowd(
+    {
+      view,
+      top: Math.max(ground + crowdCat * 0.1, Math.min(table.bottom - crowdCat * 0.8, view.height - crowdCat * 1.1)),
+      width: crowdCat,
+      cheerAt: HALT_AT + 500,
+      livery,
+      watched: path.map(({ at, x }) => ({ at: at - IN_AT, along: clamp(x / view.width, 0, 1) })),
+    },
+    random,
+  );
+  // From the start of the scene to the end of it: the heads wait where the knight comes in.
+  crowd.watched = [{ at: 0, along: crowd.watched[0]!.along }, ...crowd.watched.map(({ at, along }) => ({ at: at + IN_AT, along }))];
+  const cheers = [0, 180, 420, 700].map((wait, index): VoiceCue => ({ at: HALT_AT + 500 + wait, voice: 'trill', rate: 0.92 + random() * 0.3, level: 0.45 - index * 0.05 }));
+  return {
+    variant: 'salute',
+    steed: 'capybara',
+    duration,
+    rides: [ride],
+    clashes: [],
+    knocks,
+    sucked: [],
+    sounds: [
+      { at: 0, sound: 'trumpet' },
+      { at: hungAt, sound: 'trumpet' },
+    ],
+    voices: [
+      { at: 350, voice: 'trill', rate: 1 + random() * 0.1, level: 0.55 },
+      // Heard just before it is seen, and over as it halts.
+      { at: 200, voice: 'gallop', rate: 1.25 + random() * 0.05, level: 0.45 },
+      ...cheers,
+      { at: OFF_AT + 100, voice: 'gallop', rate: 1.05 + random() * 0.1, level: 0.45 },
+    ],
+    engines: [],
+    banners: [{ livery, x: clamp(middle, bannerWidth / 2, view.width - bannerWidth / 2), y: table.top + boardHeight * 0.04 + (bannerWidth * BANNER_ASPECT) / 2, width: bannerWidth, at: hungAt }],
+    crowd,
+  };
+}
+
 export function planJoustScene(
   stage: SceneStage,
   random: Random = Math.random,
   variant: JoustVariant = 'two-passes',
 ): JoustPlan {
+  if (variant === 'salute') return planSalute(stage, random);
   const { table, tiles, view } = stage;
   const board = stage.board ?? table;
   const boardWidth = table.right - table.left;
@@ -252,20 +355,43 @@ function playRide(layer: HTMLElement, ride: KnightRide, steed: JoustPlan['steed'
   const span = (ride.path[ride.path.length - 1]?.at ?? 0) - start;
   for (const [index, leg] of Array.from(frame.querySelectorAll('.mount-leg')).entries()) {
     const swing = index < 2 ? 26 : -26;
+    const stride = (RIDE_MS / 14) * 2;
+    if (ride.halt) {
+      // On its feet while it halts: the strides are one run of keyframes, with a stand in the middle.
+      const beats = (from: number, to: number) => {
+        const count = Math.max(2, Math.round((to - from) / (stride / 2)));
+        return Array.from({ length: count + 1 }, (_, beat) => ({
+          offset: (lerp(from, to, beat / count) - start) / span,
+          rotate: `${beat === 0 || beat === count ? 0 : beat % 2 ? swing : -swing * 0.8}deg`,
+          easing: 'ease-in-out',
+        }));
+      };
+      animate(leg, [...beats(start, ride.halt.from), ...beats(ride.halt.to, start + span)], start, span);
+      continue;
+    }
     animate(
       leg,
       [{ rotate: `${swing}deg` }, { rotate: `${-swing * 0.8}deg`, offset: 0.5 }, { rotate: `${swing}deg` }],
       start + (index % 2) * 60,
-      (RIDE_MS / 14) * 2,
+      stride,
       'ease-in-out',
-      Math.ceil(span / ((RIDE_MS / 14) * 2)),
+      Math.ceil(span / stride),
     );
   }
   // The vacuum's brush sweeps round and round as it goes.
   const brush = frame.querySelector('.vacuum-brush');
   if (brush) animate(brush, [{ rotate: '0deg' }, { rotate: '360deg' }], start, BRUSH_TURN_MS, 'linear', Math.ceil(span / BRUSH_TURN_MS));
   const lance = rider.querySelector('.knight-lance');
-  if (lance && ride.salute) {
+  if (ride.halt) {
+    const { from, to } = ride.halt;
+    const at = (when: number) => (when - start) / span;
+    // Held low on the way in; raised high, dipped to the crowd and raised again; and up on the way out.
+    const lifts: [number, number][] = [[start, -24], [from, -24], [from + 450, -78], [from + 850, -78], [from + 1150, -44], [from + 1450, -78], [to, -70], [start + span, -62]];
+    if (lance) animate(lance, lifts.map(([when, turn]) => ({ offset: at(when), rotate: `${turn}deg`, easing: 'ease-in-out' })), start, span);
+    // And it bows in the saddle.
+    const bows: [number, number][] = [[start, 0], [from + 850, 0], [from + 1150, 9], [from + 1450, 0], [start + span, 0]];
+    animate(rider, bows.map(([when, turn]) => ({ offset: at(when), rotate: `${turn * ride.facing}deg`, transformOrigin: '48% 60%', easing: 'ease-in-out' })), start, span);
+  } else if (lance && ride.salute) {
     animate(lance, [{ rotate: '-62deg' }, { rotate: '-74deg', offset: 0.5 }, { rotate: '-62deg' }], start, 600, 'ease-in-out', Math.ceil(span / 600));
   }
   if (ride.strikeAt === null) return;
@@ -374,5 +500,6 @@ export function playJoustScene(
     }
   }
   for (const banner of plan.banners) hangBanner(layer, banner, plan.duration);
+  if (plan.crowd) playCrowd(layer, plan.crowd, stage.view, plan.duration);
   return taken;
 }

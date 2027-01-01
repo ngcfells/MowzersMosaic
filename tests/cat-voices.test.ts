@@ -99,7 +99,8 @@ describe('who says what', () => {
     for (const variant of SHUFFLE_VARIANTS.joust) {
       const [first, ...others] = voicesOf(planJoustScene(STAGES.phone, mulberry32(3), variant)).filter((voice) => voice !== 'gallop');
       expect(first).toBe('trill');
-      expect(others.every((voice) => voice === 'cat')).toBe(true);
+      // The crowd cheers a salute with trills.
+      expect(others.every((voice) => voice === (variant === 'salute' ? 'trill' : 'cat'))).toBe(true);
     }
   });
 

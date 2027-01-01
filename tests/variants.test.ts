@@ -7,7 +7,8 @@ import { planFishTank } from '../src/ui/fish-tank';
 import { pathAt, samplePath, type PathPoint } from '../src/ui/flight';
 import { planHippoScene } from '../src/ui/hippos';
 import { planSleighScene } from '../src/seasons/winter-2026/christmas';
-import { planJoustScene } from '../src/ui/joust';
+import { KNIGHT_ASPECT, planJoustScene } from '../src/ui/joust';
+import { MOWZER } from '../src/ui/pets';
 import { planLeafGust } from '../src/ui/leaf-gust';
 import { planRobotScene } from '../src/ui/robot-arm';
 import {
@@ -568,7 +569,7 @@ describe('ropes', () => {
 
 describe('jousting', () => {
   it('rides cat knights at each other, and only unhorses one where it should', () => {
-    each(SHUFFLE_VARIANTS.joust, (variant, place, random) => {
+    each(SHUFFLE_VARIANTS.joust.filter((variant) => variant !== 'salute'), (variant, place, random) => {
       const plan = planJoustScene(place, random, variant);
       expect(plan.rides.filter((ride) => ride.falls)).toHaveLength(variant.endsWith('passes') ? 0 : 1);
       expect(plan.clashes).toHaveLength(variant.endsWith('unseated') ? 1 : 2);
@@ -603,6 +604,60 @@ describe('jousting', () => {
       expect(plan.duration).toBeLessThan(9000);
       expectSoundsInTime([...plan.sounds, ...plan.voices], plan.duration);
     });
+  });
+});
+
+describe('the salute', () => {
+  it('has one knight halt in the middle before a crowd, and go off as its banner unrolls', () => {
+    each(['salute'] as const, (variant, place, random) => {
+      const plan = planJoustScene(place, random, variant);
+      expect(plan.rides).toHaveLength(1);
+      const ride = plan.rides[0]!;
+      const { from, to } = ride.halt!;
+      expectInOrder(ride.path);
+      expectOffScreen(ride.path, ride.width, place);
+      // It stands still in the middle while it salutes.
+      const stands = ride.path.filter(({ at }) => at >= from && at <= to);
+      expect(new Set(stands.map(({ x, y }) => `${x} ${y}`)).size).toBe(1);
+      const board = place.board ?? place.table;
+      expect(stands[0]!.x).toBeCloseTo((board.left + board.right) / 2, 3);
+      expect(plan.banners).toHaveLength(1);
+      expect(plan.banners[0]).toMatchObject({ livery: ride.livery });
+      expect(plan.banners[0]!.at).toBeGreaterThan(to);
+      expect(plan.duration - plan.banners[0]!.at).toBeGreaterThan(1900);
+      expect(plan.duration).toBeLessThan(9000);
+      expectOnce(plan.knocks.map(({ tile }) => tile), place);
+      expect(plan.knocks.length).toBeGreaterThan(5);
+      expectSoundsInTime([...plan.sounds, ...plan.voices], plan.duration);
+      // The crowd is in the foreground: under the hoofs, from side to side, and down to the lower edge.
+      const { cats, watched } = plan.crowd!;
+      const ground = stands[0]!.y + (ride.width * KNIGHT_ASPECT) / 2;
+      for (const cat of cats) expect(cat.y - cat.width * 0.65).toBeGreaterThan(ground - cat.width * 0.12);
+      expect(Math.min(...cats.map(({ x }) => x))).toBeLessThan(ride.width);
+      expect(Math.max(...cats.map(({ x }) => x))).toBeGreaterThan(place.view.width - ride.width);
+      expect(cats.filter(({ coat }) => coat === MOWZER).length).toBeLessThanOrEqual(1);
+      expect(watched[0]!.at).toBe(0);
+      for (const cat of cats) expect(cat.cheerAt).toBeGreaterThan(from);
+    });
+  });
+
+  it('has each of the ten knights in turn before any comes again', () => {
+    const random = seeded(5);
+    const turns = Array.from({ length: 40 }, () => planJoustScene(stage(), random, 'salute').rides[0]!.livery);
+    // Other tests may have begun a round: whole rounds are found after it.
+    const first = turns.findIndex((_, at) => new Set(turns.slice(at, at + 10)).size === 10 && new Set(turns.slice(at + 10, at + 20)).size === 10);
+    expect(first).toBeGreaterThanOrEqual(0);
+    expect(first).toBeLessThan(10);
+    expect(turns.slice(first, first + 10)).not.toEqual(turns.slice(first + 10, first + 20));
+  });
+
+  it('has a turkey leg in the crowd once in a long while', () => {
+    const random = seeded(9);
+    const legs = Array.from({ length: 600 }, () => planJoustScene(stage(), random, 'salute').crowd!.cats.filter(({ holds }) => holds === 'turkey-leg').length);
+    expect(Math.max(...legs)).toBe(1);
+    const share = legs.filter(Boolean).length / legs.length;
+    expect(share).toBeGreaterThan(0.04);
+    expect(share).toBeLessThan(0.13);
   });
 });
 

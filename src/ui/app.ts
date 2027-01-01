@@ -570,6 +570,7 @@ const VARIANT_STATUS: Record<string, string> = {
   'joust:vacuum-passes': 'Two cat knights on robot vacuums are jousting with feather toys…',
   'joust:vacuum-unseated': 'Two cat knights on robot vacuums are jousting, and one is in for a fall…',
   'joust:vacuum-tourney': 'Four cat knights on robot vacuums are jousting in a tourney…',
+  'joust:salute': 'A crowd of cats watches a knight on a capybara ride in and salute…',
   'sleigh:crossing': 'Two sleighs are crossing over the board, dropping presents…',
   'sleigh:blizzard': 'A sleigh is flying through a blizzard, dropping presents on the board…',
 };

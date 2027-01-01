@@ -2594,6 +2594,33 @@
   transform-origin: 80px 36px;
 }
 
+.tourney-crowd {
+  z-index: 7;
+  overflow: visible;
+}
+
+.tourney-grass {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  border-top: 3px solid #2f5a2a;
+  background: linear-gradient(#5f9a4a, #2f5f2c);
+}
+
+.crowd-cat {
+  position: absolute;
+}
+
+.crowd-head {
+  transform-box: view-box;
+  transform-origin: 50px 56px;
+}
+
+.crowd-arm {
+  transform-box: view-box;
+  transform-origin: 70px 78px;
+}
+
 .joust-banner {
   z-index: 4;
   transform-origin: 50% 0;

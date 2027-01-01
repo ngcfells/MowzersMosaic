@@ -3463,6 +3463,7 @@ const NEW_SCENES = [
   { kind: 'toys', variant: 'ball', actor: '.toy-ball', caption: 'jingle ball' },
   { kind: 'reef', variant: 'all-three', actor: '.reef-folk', caption: 'Under the sea' },
   { kind: 'joust', variant: 'unseated', actor: '.is-on-capybara', caption: 'capybaras' },
+  { kind: 'joust', variant: 'salute', actor: '.crowd-cat', caption: 'crowd of cats' },
   { kind: 'joust', variant: 'vacuum-tourney', actor: '.is-on-vacuum', caption: 'robot vacuums' },
 ] as const;
 
