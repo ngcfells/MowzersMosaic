@@ -1339,19 +1339,19 @@ test('a wrong last mark put right by Show me wins the board', async ({ page }) =
   await expect(page.locator('#win-dialog')).toBeVisible({ timeout: 20_000 });
 });
 
-test('both animation menus have one Seasonal, which plays the holidays checked under themes and changes nothing else', async ({ page }) => {
+test('the animation menu has one Seasonal, which plays the holidays checked under themes and changes nothing else', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
   await openAllSettingsSections(page);
-  for (const id of ['win-effect', 'shuffle-effect']) {
-    await expect(page.locator(`#${id} optgroup`)).toHaveCount(0);
-    await expect(page.locator(`#${id} option[value="season"]`)).toHaveText('Seasonal');
-  }
+  await expect(page.locator('#shuffle-effect optgroup')).toHaveCount(0);
+  await expect(page.locator('#shuffle-effect option[value="season"]')).toHaveText('Seasonal');
+  // A win is always random (owner, 2027-01-01).
+  await expect(page.locator('#win-effect')).toHaveCount(0);
   await page.locator('#season-winter-2026-toggle').click();
   for (const id of NOT_CHRISTMAS) await page.locator(`#holiday-${id}-toggle`).click();
   await page.locator('#shuffle-effect').selectOption('season');
   await choosePlay(page, 'win', 'stamp');
-  // The other menu, the music and the everyday animations stay as they were.
+  // The music and the everyday animations stay as they were.
   await expect(page.locator('#standard-too-toggle')).toBeChecked();
   await expect(page.locator('#shuffle-effect')).toBeEnabled();
   await page.locator('#settings-dialog [data-close]').first().click();
@@ -1364,7 +1364,6 @@ test('both animation menus have one Seasonal, which plays the holidays checked u
   await page.locator('#settings-button').click();
   await openAllSettingsSections(page);
   await expect(page.locator('#shuffle-effect')).toHaveValue('season');
-  await expect(page.locator('#win-effect')).toHaveValue('party');
 });
 
 test('daily mosaic opens a dated 10 by 16 board', async ({ page }) => {
@@ -1788,14 +1787,9 @@ test('the robot arm drives in, picks up tiles and stacks a neat pile', async ({ 
   await expect(page.locator('.cell')).toHaveCount(160);
 });
 
-test('the picture reveal is not offered for ordinary wins and a saved choice of it plays something else', async ({ page }) => {
+test('a saved choice of the picture reveal plays something else on an ordinary board', async ({ page }) => {
   await openGame(page);
-  await page.locator('#settings-button').click();
-  await openSettingsSection(page, 'settings-play-title');
-  await expect(page.locator('#win-effect option[value="reveal"]')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Done' }).click();
-
-  // A setting saved by an older version: it becomes Random, and the ordinary board gets no reveal.
+  // A setting saved by an older version is passed over.
   await page.evaluate(() => {
     const key = 'mosaic-plus-settings-v1';
     const saved = JSON.parse(localStorage.getItem(key) ?? '{}');
@@ -2832,7 +2826,6 @@ test('Play holds the play controls, and Accessibility starts closed', async ({
   await page.locator('#settings-play-title').click();
   await expect(play).toHaveAttribute('open', /.*/);
   for (const id of [
-    'win-effect',
     'shuffle-effect',
     'screen-on-toggle',
     'hint-toggle',
@@ -3091,13 +3084,10 @@ test('the holiday theme adds colors and animations together', async ({
   // Beside the everyday music and animations, until the box for those is cleared.
   const ofWinter = holidayTrackIds(WINTER.map(({ id }) => id)).length;
   await expect(tracks).toHaveCount(EVERYDAY_TRACK_IDS.length + ofWinter);
-  await expect(page.locator('#win-effect')).toBeEnabled();
   const standardToo = page.locator('#standard-too-toggle');
   await expect(standardToo).toBeChecked();
   await standardToo.click();
   await expect(tracks).toHaveCount(holidayTrackIds(WINTER.map(({ id }) => id)).length || EVERYDAY_TRACK_IDS.length);
-  await expect(page.locator('#win-effect')).toHaveValue('season');
-  await expect(page.locator('#win-effect')).toBeDisabled();
   await expect(page.locator('#shuffle-effect')).toHaveValue('season');
   await expect(page.locator('#shuffle-effect')).toBeDisabled();
   await expect(page.locator('#holiday-theme-note')).toBeVisible();
@@ -3114,7 +3104,6 @@ test('the holiday theme adds colors and animations together', async ({
   await toggle.click();
   await expect(toggle).not.toBeChecked();
   await expect(tracks).toHaveCount(EVERYDAY_TRACK_IDS.length);
-  await expect(page.locator('#win-effect')).toBeEnabled();
   await expect(page.locator('#shuffle-effect')).toBeEnabled();
   await expect(page.locator('#preset-strip .preset-button').first()).toBeEnabled();
 
@@ -3142,8 +3131,7 @@ test('with the holiday theme, standard animations play too unless the box is cle
   // Both: the player's own choices stay, beside the holiday look.
   await expect(standardToo).toBeChecked();
   await expect(page.locator('#shuffle-effect')).toBeEnabled();
-  await expect(page.locator('#shuffle-effect')).toHaveValue('perch');
-  await expect(page.locator('#win-effect')).toHaveValue('party');
+  await expect(page.locator('#shuffle-effect')).toHaveValue('cats');
   await expect(page.locator('html')).toHaveClass(/holiday-theme/);
   await page.getByRole('button', { name: 'Done' }).click();
 
@@ -3250,10 +3238,8 @@ test('Random everything! goes over every choice, and gives them back', { tag: '@
   await all.click();
   // The rest of the section closes.
   for (const id of ['season-list', 'standard-too-toggle', 'preset-strip', 'customize-theme-button', 'music-track-choices']) await expect(page.locator(`#${id}`)).toBeHidden();
-  for (const id of ['shuffle-effect', 'win-effect']) {
-    await expect(page.locator(`#${id}`)).toBeDisabled();
-    await expect(page.locator(`#${id}`)).toHaveValue('random');
-  }
+  await expect(page.locator('#shuffle-effect')).toBeDisabled();
+  await expect(page.locator('#shuffle-effect')).toHaveValue('random');
   for (const id of ['music-each-toggle', 'music-all-toggle']) {
     await expect(page.locator(`#${id}`)).toBeChecked();
     await expect(page.locator(`#${id}`)).toBeDisabled();
@@ -3275,8 +3261,7 @@ test('Random everything! goes over every choice, and gives them back', { tag: '@
   await settings();
   await all.click();
   expect(await pageColor()).toBe('#eef3e8');
-  await expect(page.locator('#shuffle-effect')).toHaveValue('perch');
-  await expect(page.locator('#win-effect')).toHaveValue('party');
+  await expect(page.locator('#shuffle-effect')).toHaveValue('cats');
   for (const id of ['music-each-toggle', 'music-all-toggle']) {
     await expect(page.locator(`#${id}`)).not.toBeChecked();
     await expect(page.locator(`#${id}`)).toBeEnabled();
@@ -3289,7 +3274,7 @@ test('a holiday sleigh drops presents on the board through the snow', async ({ p
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
   await page.locator('#shuffle-effect').selectOption('season');
-  await page.locator('#win-effect').selectOption('season');
+  await choosePlay(page, 'win', 'season');
   // Christmas alone, so its animation is the one that plays.
   await openSettingsSection(page, 'settings-theme-title');
   await page.locator('#season-winter-2026-toggle').click();
@@ -3322,7 +3307,7 @@ test('under the sea for the holidays: presents on the board and a coral tree for
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
   await page.locator('#shuffle-effect').selectOption('season');
-  await page.locator('#win-effect').selectOption('season');
+  await choosePlay(page, 'win', 'season');
   // Christmas alone, so its animation is the one that plays.
   await openSettingsSection(page, 'settings-theme-title');
   await page.locator('#season-winter-2026-toggle').click();
@@ -3616,7 +3601,7 @@ test('Play in Settings begins with what is used most', async ({ page }) => {
   const ids = await page.locator('.settings-section:has(#settings-play-title) :is(#settings-puzzle-button, select, input)').evaluateAll((list) => list.map(({ id }) => id));
   expect(ids).toEqual([
     'settings-puzzle-button', 'high-scores-toggle', 'hint-toggle', 'mistake-check-toggle', 'tips-toggle', 'screen-on-toggle',
-    'bookmark-icon', 'win-effect', 'shuffle-effect',
+    'bookmark-icon', 'shuffle-effect',
   ]);
 });
 

@@ -162,9 +162,7 @@ import {
   CLUE_FEEDBACK_LABELS,
   SHUFFLE_CHOICE_LABELS,
   SHUFFLE_GROUPS,
-  WIN_CHOICE_LABELS,
-  WIN_EFFECT_LABELS,
-  WIN_GROUPS,
+  RANDOM_WIN_EFFECTS,
   askedOf,
   applyMotionPreference,
   applyTextSize,
@@ -176,7 +174,6 @@ import {
   loadSettings,
   normalizeClueFeedback,
   normalizeShuffleEffect,
-  normalizeWinEffect,
   saveSettings,
   type BookmarkIcon,
   type GenerationParams,
@@ -861,7 +858,6 @@ export class MosaicApp {
   private readonly soundToggle = byId<HTMLInputElement>('sound-toggle');
   private readonly soundVolume = byId<HTMLInputElement>('sound-volume');
   private readonly soundVolumeOutput = byId<HTMLOutputElement>('sound-volume-output');
-  private readonly winEffectSelect = byId<HTMLSelectElement>('win-effect');
   private readonly highScoresToggle = byId<HTMLInputElement>('high-scores-toggle');
   private readonly statsButton = byId<HTMLButtonElement>('stats-button');
   private readonly statsDialog = byId<HTMLDialogElement>('stats-dialog');
@@ -917,7 +913,6 @@ export class MosaicApp {
   private readonly scoresContent = byId<HTMLDivElement>('scores-content');
   private readonly scoresEmpty = byId<HTMLParagraphElement>('scores-empty');
   private readonly creditsDialog = byId<HTMLDialogElement>('credits-dialog');
-  private readonly helpWinEffect = byId<HTMLElement>('help-win-effect');
   private readonly helpClueStep = byId<HTMLElement>('help-clue-step');
   private readonly winDialog = byId<HTMLDialogElement>('win-dialog');
   private readonly playAgainButton = byId<HTMLButtonElement>('play-again-button');
@@ -1759,13 +1754,6 @@ export class MosaicApp {
           : 'Mistake help off.',
       );
     });
-    this.winEffectSelect.addEventListener('change', () => {
-      const choice = normalizeWinEffect(this.winEffectSelect.value);
-      this.settings.winEffect = choice;
-      this.updateHelpPreferences();
-      saveSettings(this.settings);
-      this.announce(`${WIN_CHOICE_LABELS[this.settings.winEffect]} selected for a win.`);
-    });
     this.shuffleEffectSelect.addEventListener('change', () => {
       const choice = normalizeShuffleEffect(this.shuffleEffectSelect.value);
       this.settings.shuffleEffect = choice;
@@ -2092,7 +2080,6 @@ export class MosaicApp {
     this.tileMarksToggle.checked = this.settings.tileMarks;
     this.sceneCaptionsToggle.checked = this.settings.sceneCaptions;
     this.mistakeCheckToggle.checked = this.settings.mistakeCheck;
-    this.winEffectSelect.value = this.settings.winEffect;
     this.syncMusicControls();
     this.soundToggle.checked = this.settings.sound;
     this.soundVolume.value = String(Math.round(this.settings.soundVolume * 100));
@@ -2184,14 +2171,6 @@ export class MosaicApp {
     this.updateHintButton();
   }
 
-  /** The seasons that are on, by name. */
-  private seasonNames(): string {
-    return SEASONS.filter(({ id }) => openSeasons(this.settings.seasons).some((each) => each.id === id))
-      // One holiday alone goes by its own name.
-      .map(({ name, holidays }) => (holidays.length === 1 ? holidays[0]!.name : name))
-      .join(' + ');
-  }
-
   /** What plays now: the player's choices, or everything there is with Random everything! */
   private get playing(): Settings {
     const played = playedSettings(this.settings);
@@ -2209,15 +2188,6 @@ export class MosaicApp {
   }
 
   private updateHelpPreferences(): void {
-    const season = this.settings.randomAll ? '' : this.seasonNames();
-    const { winEffect } = this.playing;
-    const seasonal = winEffect === 'season';
-    // Seasonal with no holiday checked plays the everyday ones.
-    const own = WIN_CHOICE_LABELS[seasonal ? 'random' : winEffect];
-    if (onlySeasonEffects(this.playing) || (seasonal && season)) this.helpWinEffect.textContent = season;
-    else if (season && winEffect !== 'none')
-      this.helpWinEffect.textContent = `${own} + ${season}`;
-    else this.helpWinEffect.textContent = own;
     this.helpClueStep.textContent =
       this.settings.clueFeedback === 'fade'
         ? 'A clue number stays unfaded while any tile in its 3 × 3 area is unknown. When all the tiles in that area are filled or clear, the clue number fades if the clue is met. A red border means a failed clue: too many filled tiles, or too few.'
@@ -2775,14 +2745,12 @@ export class MosaicApp {
     const shown = findHoliday(shownColors(this.settings).id)?.name;
     this.holidayThemeNote.textContent = shown ? `${shown} colors are on.` : 'Your own color palette is on.';
     this.syncPresetStrip();
-    // Unless the theme plays only its own animations, the player's choices are the everyday ones beside them.
+    // Unless the theme plays only its own animations, the player's choice is the everyday one beside them.
     const only = onlySeasonEffects(this.playing);
     // Always in its place, so the switches under it never move; with no season on, the standard ones are all there is.
     this.standardTooToggle.disabled = !on;
     this.standardTooToggle.checked = !on || this.settings.standardToo;
-    this.winEffectSelect.disabled = only || randomAll;
     this.shuffleEffectSelect.disabled = only || randomAll;
-    this.winEffectSelect.value = only ? 'season' : this.playing.winEffect;
     this.shuffleEffectSelect.value = only ? 'season' : this.playing.shuffleEffect;
   }
 
@@ -6187,19 +6155,11 @@ export class MosaicApp {
     this.persist();
     this.musicPlayer.hush();
     this.audio.playWin();
-    const effect = this.buildCelebration();
+    this.buildCelebration();
     const result = this.settings.highScores
       ? `Puzzle complete in ${formatScoreTime(timeMs)}.`
       : 'Puzzle complete.';
-    const randomResult =
-      !game.puzzle.pack &&
-      this.celebrationLayer.dataset.effect !== DAY_WIN &&
-      !onlySeasonEffects(this.playing) &&
-      this.playing.winEffect === 'random' &&
-      !this.reducedMotion()
-        ? ` Random effect: ${WIN_EFFECT_LABELS[effect]}.`
-        : '';
-    this.announce(`${result}${randomResult}`);
+    this.announce(result);
 
     const puzzle = game.puzzle;
     this.markDailySolved(puzzle);
@@ -6225,7 +6185,7 @@ export class MosaicApp {
       });
       return;
     }
-    const delay = this.reducedMotion() || this.playing.winEffect === 'none' ? 0 : OPENING_MS;
+    const delay = this.reducedMotion() ? 0 : OPENING_MS;
     window.setTimeout(() => {
       if (this.winShown && !this.winDialog.open) {
         this.showWinSheet();
@@ -6751,12 +6711,12 @@ export class MosaicApp {
     delete this.celebrationLayer.dataset.slow;
     if (this.game?.puzzle.pack) return this.buildPackCelebration();
     if (this.playDayWinScene()) return 'none';
+    // Tests can set window.mowzerPlay to the effect they want in place of an everyday one, or to a season's.
     const asked = (window as { mowzerPlay?: { win?: string } }).mowzerPlay?.win;
-    const effect = askedOf(WIN_GROUPS, chooseWinEffect(this.playing, Math.random, isHolidayReady), asked);
+    const chosen = chooseWinEffect(asked === 'season' ? { ...this.playing, standardToo: false } : this.playing, Math.random, isHolidayReady);
+    const everyday = (RANDOM_WIN_EFFECTS as readonly string[]).includes(chosen);
+    const effect = asked && asked !== 'season' && everyday ? (asked as PlayedWin) : chosen;
     this.celebrationLayer.dataset.effect = effect;
-    if (!onlySeasonEffects(this.playing) && this.playing.winEffect === 'random') {
-      this.helpWinEffect.textContent = `${WIN_EFFECT_LABELS[effect]} (random)`;
-    }
     this.celebrationLayer.removeAttribute('data-variant');
     if (this.reducedMotion() || effect === 'none') return effect;
     const variant = this.variants.win(effect);
@@ -6769,10 +6729,10 @@ export class MosaicApp {
     return effect;
   }
 
-  /** A daily's win is its day's own (src/daily). False when that is not here, or the effects are off. */
+  /** A daily's win is its day's own (src/daily). False when that is not here, or motion is reduced. */
   private playDayWinScene(): boolean {
     const day = this.specialOfPuzzle(this.game?.puzzle);
-    if (!day || !sceneOf(day.key) || this.reducedMotion() || this.playing.winEffect === 'none') return false;
+    if (!day || !sceneOf(day.key) || this.reducedMotion()) return false;
     const layer = this.celebrationLayer;
     this.markDayWin(layer, day);
     const ctx = this.celebrationContext();

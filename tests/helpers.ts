@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from './fixtures';
 import { MUSIC_TRACKS } from '../src/audio/music';
 import { SHUFFLE_VARIANTS, WIN_VARIANTS } from '../src/ui/variants';
-import { SHUFFLE_GROUPS, WIN_GROUPS } from '../src/ui/settings';
+import { SHUFFLE_GROUPS } from '../src/ui/settings';
 
 /** Share, Your mosaics, Credits, High scores and Puzzle size live in the ☰ menu. */
 export async function openMenu(page: Page): Promise<void> {
@@ -128,18 +128,22 @@ async function pinVariant(
   );
 }
 
-/** Chooses the group that an animation is in, in the open Settings, and has the game play that one of it, also after a reload. */
+/**
+ * Has the game play `effect`, also after a reload. For a new puzzle it chooses the group that it is in, in the open Settings. A win has no
+ * setting: there it takes the place of every everyday one, and 'season' plays only those of the seasons that are on.
+ */
 export async function choosePlay(page: Page, menu: 'shuffle' | 'win', effect: string): Promise<void> {
-  const groups: Record<string, readonly string[]> = menu === 'win' ? WIN_GROUPS : SHUFFLE_GROUPS;
-  const group = Object.keys(groups).find((each) => groups[each]!.includes(effect));
-  if (!group) throw new Error(`No group has ${effect}.`);
   const ask = ([key, value]: readonly [string, string]) => {
     const own = window as { mowzerPlay?: Record<string, string> };
     own.mowzerPlay = { ...own.mowzerPlay, [key]: value };
   };
   await page.addInitScript(ask, [menu, effect] as const);
   await page.evaluate(ask, [menu, effect] as const);
-  await page.locator(`#${menu}-effect`).selectOption(group);
+  if (menu === 'win') return;
+  const groups: Record<string, readonly string[]> = SHUFFLE_GROUPS;
+  const group = Object.keys(groups).find((each) => groups[each]!.includes(effect));
+  if (!group) throw new Error(`No group has ${effect}.`);
+  await page.locator('#shuffle-effect').selectOption(group);
 }
 
 export async function pinShuffle<K extends keyof typeof SHUFFLE_VARIANTS>(

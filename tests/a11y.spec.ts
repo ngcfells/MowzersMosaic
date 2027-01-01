@@ -444,23 +444,8 @@ test('a reload during the paw shuffle keeps the prepared puzzle', async ({ page 
   await expect(page.locator('.cell')).toHaveCount(160);
 });
 
-test('random win effect picks a visual effect and shows it in help', async ({ page }) => {
+test('a win is always a random effect', async ({ page }) => {
   await openGame(page);
-  await page.locator('#settings-button').click();
-  await openSettingsSection(page, 'settings-play-title');
-  await page.locator('#win-effect').selectOption('random');
-  await page.getByRole('button', { name: 'Done' }).click();
-  await expect(page.locator('#help-win-effect')).toHaveText('Random');
-  // With a season on, both are there (owner, 2026-12-30).
-  await page.locator('#settings-button').click();
-  await openSettingsSection(page, 'settings-theme-title');
-  await page.locator('#season-winter-2026-toggle').check();
-  await page.getByRole('button', { name: 'Done' }).click();
-  await expect(page.locator('#help-win-effect')).toHaveText('Random + Winter');
-  await page.locator('#settings-button').click();
-  await page.locator('#season-winter-2026-toggle').uncheck();
-  await page.getByRole('button', { name: 'Done' }).click();
-
   await page.evaluate(() => {
     Math.random = () => 0;
   });
@@ -468,11 +453,9 @@ test('random win effect picks a visual effect and shows it in help', async ({ pa
   await expect(page.locator('#win-dialog')).toBeVisible();
   expect(await page.locator('.confetti-piece').count()).toBeGreaterThanOrEqual(40);
   await expect(page.locator('.shooting-star')).toHaveCount(0);
-  await expect(page.locator('#help-win-effect')).toHaveText('Confetti (random)');
-  await expect(page.locator('#live-region')).toContainText('Random effect: Confetti');
 });
 
-test('feedback and win effect settings update help and the win celebration', async ({ page }) => {
+test('the clue feedback setting updates help and the board, and the stars fall at a win', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
@@ -484,7 +467,6 @@ test('feedback and win effect settings update help and the win celebration', asy
 
   await page.locator('#help-button').click();
   await expect(page.locator('#help-clue-step')).toContainText('number fades');
-  await expect(page.locator('#help-win-effect')).toHaveText('Stars and fireworks');
   await expectNoAxeViolations(page, 'help with selected preferences');
   await page.locator('[data-close="help-dialog"]').first().click();
 

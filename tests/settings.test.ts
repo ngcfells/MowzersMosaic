@@ -21,9 +21,7 @@ import {
   RANDOM_SHUFFLE_EFFECTS,
   RANDOM_WIN_EFFECTS,
   SHUFFLE_GROUPS,
-  WIN_GROUPS,
   type ShuffleGroup,
-  type WinGroup,
 } from '../src/ui/settings';
 
 const EVERYDAY_SHUFFLES = [
@@ -184,7 +182,7 @@ describe('music settings', () => {
   it('opens the first time as the owner set it, and leaves who has played before alone', () => {
     expect(defaultSettings()).toMatchObject({
       highScores: true, hintsEnabled: true, mistakeCheck: true, keepScreenOn: true,
-      bookmarkIcon: 'bookmark', winEffect: 'random', shuffleEffect: 'random', keyboardSelection: true,
+      bookmarkIcon: 'bookmark', shuffleEffect: 'random', keyboardSelection: true,
       shareEnabled: true, galleryEnabled: true, galleryLimit: 24, randomAll: false, standardToo: true,
       music: false, musicVolume: 0.5, sound: true, soundVolume: 1, textSize: 'device', textSizeMet: true, patterns: false, tileMarks: false,
       sceneCaptions: false, clueFeedback: 'fade', showZoomButtons: false, lockedColors: 'tabby',
@@ -217,7 +215,7 @@ describe('music settings', () => {
     expect(sanitizeSettings({ standardToo: false }).standardToo).toBe(false);
     const rolls = Array.from({ length: 300 }, (_, index) => (index + 0.5) / 300);
     const wins = (options: object) =>
-      rolls.map((roll) => chooseWinEffect({ seasons: [], standardToo: false, winEffect: 'random', ...options }, () => roll));
+      rolls.map((roll) => chooseWinEffect({ seasons: [], standardToo: false, ...options }, () => roll));
     const news = (options: object) =>
       rolls.map((roll) => chooseShuffleEffect({ seasons: [], standardToo: false, shuffleEffect: 'random', ...options }, false, () => roll));
     const share = (list: readonly string[], name: string) => list.filter((each) => each === name).length / list.length;
@@ -226,15 +224,13 @@ describe('music settings', () => {
       expect(share(wins({ standardToo }), 'holiday')).toBe(0);
       expect(share(news({ standardToo }), 'sleigh')).toBe(0);
     }
-    // Holiday only, even over a choice of None, as before.
-    expect(share(wins({ seasons: WINTER, winEffect: 'none' }), 'holiday')).toBe(1);
+    // Holiday only.
+    expect(share(wins({ seasons: WINTER }), 'holiday')).toBe(1);
     expect(share(news({ seasons: WINTER }), 'sleigh')).toBe(1);
     // Both: a third are the holiday's, and the rest are the player's own choice.
     const both = { seasons: WINTER, standardToo: true };
     expect(share(wins(both), 'holiday')).toBeCloseTo(1 / 3, 2);
     expect(share(news(both), 'sleigh')).toBeCloseTo(1 / 3, 2);
-    expect(share(wins({ ...both, winEffect: 'sea' }), 'reef')).toBeCloseTo(2 / 3, 2);
-    expect(share(wins({ ...both, winEffect: 'none' }), 'none')).toBe(1);
     expect(share(news({ ...both, shuffleEffect: 'none' }), 'none')).toBe(1);
   });
 
@@ -270,10 +266,9 @@ describe('music settings', () => {
 });
 
 describe('feedback settings', () => {
-  it('defaults to faded numbers and a random win effect', () => {
+  it('defaults to faded numbers and a random new puzzle animation', () => {
     const settings = sanitizeSettings({});
     expect(settings.clueFeedback).toBe('fade');
-    expect(settings.winEffect).toBe('random');
     expect(settings.shuffleEffect).toBe('random');
   });
 
@@ -287,23 +282,17 @@ describe('feedback settings', () => {
   it('keeps valid feedback choices', () => {
     const settings = sanitizeSettings({
       clueFeedback: 'fade',
-      winEffect: 'fireworks',
       tileMarks: true,
     });
     expect(settings.clueFeedback).toBe('fade');
-    expect(settings.winEffect).toBe('lights');
     expect(settings.tileMarks).toBe(true);
   });
 
   it('has every animation in one group, and moves a saved one to its group (owner, 2027-01-01)', () => {
-    for (const [groups, all, key] of [[WIN_GROUPS, RANDOM_WIN_EFFECTS, 'winEffect'], [SHUFFLE_GROUPS, RANDOM_BOARD_SHUFFLE_EFFECTS, 'shuffleEffect']] as const) {
-      expect(Object.values(groups).flat().sort()).toEqual([...all].sort());
-      for (const [group, members] of Object.entries(groups)) {
-        for (const saved of [group, ...members]) expect(sanitizeSettings({ [key]: saved })[key]).toBe(group);
-      }
+    expect(Object.values(SHUFFLE_GROUPS).flat().sort()).toEqual([...RANDOM_BOARD_SHUFFLE_EFFECTS].sort());
+    for (const [group, members] of Object.entries(SHUFFLE_GROUPS)) {
+      for (const saved of [group, ...members]) expect(sanitizeSettings({ shuffleEffect: saved }).shuffleEffect).toBe(group);
     }
-    // The picture reveal is for pack pictures only: a saved choice of it becomes Random.
-    expect(sanitizeSettings({ winEffect: 'reveal' }).winEffect).toBe('random');
   });
 
   it('plays all of a group, and on a small board only what fits there', () => {
@@ -315,18 +304,15 @@ describe('feedback settings', () => {
       expect(news(false)).toEqual(new Set(members.filter((each) => (RANDOM_SHUFFLE_EFFECTS as readonly string[]).includes(each))));
       expect(news(false).size).toBeGreaterThan(0);
     }
-    for (const [group, members] of Object.entries(WIN_GROUPS)) {
-      expect(new Set<string>(rolls.map((roll) => chooseWinEffect({ ...base, winEffect: group as WinGroup }, () => roll)))).toEqual(new Set(members));
-    }
   });
 
   it('moves a saved effect that was removed over to Random', () => {
-    expect(sanitizeSettings({ winEffect: 'wave' }).winEffect).toBe('random');
-    expect(sanitizeSettings({ winEffect: 'splat' }).winEffect).toBe('random');
     expect(sanitizeSettings({ shuffleEffect: 'tiles' }).shuffleEffect).toBe('random');
   });
 
-  it('has no choice about the timer or the stats page any more', () => {
+  it('has no choice about the timer, the stats page or the win effect any more', () => {
+    // Always random, with the seasons that are checked (owner, 2027-01-01).
+    expect(sanitizeSettings({ winEffect: 'fireworks' })).not.toHaveProperty('winEffect');
     const defaults = sanitizeSettings({});
     // It always waits (owner, 2026-12-27), whatever an earlier version saved.
     expect(sanitizeSettings({ pauseTimer: false })).not.toHaveProperty('pauseTimer');
@@ -335,10 +321,9 @@ describe('feedback settings', () => {
     expect('clueColors' in defaults).toBe(false);
   });
 
-  it('defaults tile marks off and accepts a random win effect', () => {
+  it('defaults tile marks off', () => {
     const defaults = sanitizeSettings({});
     expect(defaults.tileMarks).toBe(false);
-    expect(sanitizeSettings({ winEffect: 'random' }).winEffect).toBe('random');
   });
 
   it('keeps zoom buttons optional and off by default', () => {
@@ -392,9 +377,8 @@ describe('feedback settings', () => {
   });
 
   it('repairs unknown feedback choices', () => {
-    const settings = sanitizeSettings({ clueFeedback: 'sparkle', winEffect: 'loud' });
+    const settings = sanitizeSettings({ clueFeedback: 'sparkle' });
     expect(settings.clueFeedback).toBe('fade');
-    expect(settings.winEffect).toBe('random');
   });
 
   it('keeps optional extras on unless they are turned off', () => {
@@ -427,16 +411,14 @@ describe('feedback settings', () => {
 
   it('accepts every new puzzle animation and repairs other values', () => {
     expect(sanitizeSettings({ shuffleEffect: 'loud' }).shuffleEffect).toBe('random');
-    // Seasonal is one choice for each menu, kept as it is; a holiday's own, which could be chosen once, becomes it (owner, 2026-12-30).
-    expect(sanitizeSettings({ shuffleEffect: 'season', winEffect: 'season' })).toMatchObject({ shuffleEffect: 'season', winEffect: 'season' });
-    for (const { win, shuffle } of SEASONS.flatMap(({ holidays }) => holidays)) {
-      expect(sanitizeSettings({ winEffect: win, shuffleEffect: shuffle })).toMatchObject({ winEffect: 'season', shuffleEffect: 'season' });
+    // Seasonal is one choice, kept as it is; a holiday's own, which could be chosen once, becomes it (owner, 2026-12-30).
+    expect(sanitizeSettings({ shuffleEffect: 'season' }).shuffleEffect).toBe('season');
+    for (const { shuffle } of SEASONS.flatMap(({ holidays }) => holidays)) {
+      expect(sanitizeSettings({ shuffleEffect: shuffle }).shuffleEffect).toBe('season');
     }
-    const seasonal = { seasons: WINTER, standardToo: true, winEffect: 'season', shuffleEffect: 'season' } as const;
-    const wins = SEASONS.flatMap(({ holidays }) => holidays.map(({ win }) => win));
+    const seasonal = { seasons: WINTER, standardToo: true, shuffleEffect: 'season' } as const;
     const news = SEASONS.flatMap(({ holidays }) => holidays.map(({ shuffle }) => shuffle));
     for (const roll of [0, 0.3, 0.6, 0.99]) {
-      expect(wins).toContain(chooseWinEffect(seasonal, () => roll));
       expect(news).toContain(chooseShuffleEffect(seasonal, false, () => roll));
       // No holiday checked, or none here yet: an everyday one plays.
       expect(RANDOM_WIN_EFFECTS).toContain(chooseWinEffect({ ...seasonal, seasons: [] }, () => roll));

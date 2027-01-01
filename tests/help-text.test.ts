@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { TAF_LEVEL_NAMES } from '../src/game/taf-levels';
 import { DIFFICULTY_PRESETS } from '../src/game/types';
-import { SHUFFLE_CHOICE_LABELS, WIN_CHOICE_LABELS } from '../src/ui/settings';
+import { SHUFFLE_CHOICE_LABELS } from '../src/ui/settings';
 
 /** Game Information names things by what the buttons and switches say: a renamed or removed one must not linger there. */
 const words = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
@@ -71,8 +71,6 @@ describe('the effect menus', () => {
       const list = html.slice(start, html.indexOf('</select>', start));
       return [...list.matchAll(/<option value="([^"]*)"[^>]*>([^<]*)</g)].map(([, value, label]) => [value!, label!.trim()] as const);
     };
-    for (const [id, labels] of [['win-effect', WIN_CHOICE_LABELS], ['shuffle-effect', SHUFFLE_CHOICE_LABELS]] as const) {
-      expect(menu(id), id).toEqual(Object.entries(labels));
-    }
+    expect(menu('shuffle-effect')).toEqual(Object.entries(SHUFFLE_CHOICE_LABELS));
   });
 });
