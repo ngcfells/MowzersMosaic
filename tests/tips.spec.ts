@@ -83,6 +83,30 @@ test('the game opens on the new puzzle when it was closed under a tip', async ({
   expect(await seed(page)).not.toBe(before);
 });
 
+for (const [id, smacks] of [['again', 2], ['bookmark', 4], ['replay', 2], ['solve', 2], ['hint', 1]] as const) {
+  test(`what takes two presses in the game takes two smacks in its tip: ${id}`, async ({ page }) => {
+    await page.addInitScript((name) => Object.assign(window, { mowzerTip: name }), id);
+    await open(page, 1);
+    await page.locator('#new-puzzle-button').click();
+    await expect(tip(page)).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('#tip-stage .tip-star')).toHaveCount(smacks);
+    if (id !== 'again') return;
+    // The board is as it was until both buttons were smacked.
+    const filled = (at: number) =>
+      page.evaluate((ms) => {
+        const stage = document.querySelector('#tip-stage')!;
+        for (const animation of stage.getAnimations({ subtree: true })) {
+          animation.pause();
+          animation.currentTime = ms;
+        }
+        return [...stage.querySelectorAll<HTMLElement>('.tip-tile > i')].filter((paint) => paint.style.background && getComputedStyle(paint).opacity === '1').length;
+      }, at);
+    const last = await page.evaluate(() => Math.max(...[...document.querySelectorAll('#tip-stage .tip-star')].map((star) => star.getAnimations()[0]!.effect!.getTiming().delay!)));
+    expect(await filled(last)).toBe(6);
+    expect(await filled(last + 2000)).toBe(0);
+  });
+}
+
 test('a tip with motion reduced is a still picture', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page, 1);

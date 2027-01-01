@@ -102,10 +102,69 @@ interface Press {
   wait?: number;
   /** Where it stands then, if it is on the stage already. */
   from?: number;
+  /** It smacks the button once more, so many ms after the first time: what came up in its place. */
+  again?: number;
 }
 
-/** A cat comes in, hops onto a button, smacks it once, as a player would, and hops away again (owner, 2026-12-30). What the button does comes at `SMACKED`, and `wait` later. */
-function smack(stage: Stage, inside: string, { x = 96, width, height = 44, on, paw: spot = x, wait = 0, from }: Press): HTMLElement {
+/** One smack of a visit: when the paw comes down, on what spot, and how high the button is. */
+interface Hit {
+  at: number;
+  spot: number;
+  height: number;
+}
+
+/**
+ * A cat comes in, hops onto a button, smacks it once, as a player would, and hops away again (owner, 2026-12-30). The first smack is at
+ * `SMACKED` after `begin`. What takes two presses in the game takes two here (owner, 2026-12-31): it jumps over to the next button and
+ * smacks that too, and then it is off at once, by the nearer side, for what the buttons do comes next.
+ */
+function visit(stage: Stage, begin: number, hits: readonly Hit[], from?: number): void {
+  const cat = stage.put(catSideSvg(stage.paint), 0, 90, 54, FLOOR);
+  cat.style.zIndex = '3';
+  // Its front paw is some way before its middle.
+  const places = hits.map(({ at, spot, height }) => ({ at, x: spot - 22, y: 1 - height }));
+  const [first, last] = [places[0]!, places.at(-1)!];
+  const keys: Key[] = [
+    [begin, { x: from ?? -60 }], [begin + 450, { x: from ?? Math.min(8, first.x - 40) }, OUT], [begin + 650, { x: first.x - 26, y: first.y - 22, r: -8 }, IN], [begin + 830, { x: first.x, y: first.y, r: 0, sy: 1 }, OUT],
+    [begin + 910, { sy: 0.9 }, SOFT], [begin + 1030, { sy: 1 }],
+  ];
+  for (const [index, { at, x, y }] of places.entries()) {
+    const before = places[index - 1];
+    if (before && before.x !== x) keys.push([at - 820, {}, OUT], [at - 630, { x: (before.x + x) / 2, y: Math.min(before.y, y) - 30, r: -6 }, IN], [at - 440, { x, y, r: 0 }]);
+    keys.push([at - 20, {}], [at + 40, { y: y + 4 }], [at + 160, { y }]);
+  }
+  const { at, x, y } = last;
+  let away = at + 1520;
+  if (hits.length === 1) {
+    keys.push([at + 1000, { sx: 1 }], [at + 1100, { sx: -1 }, OUT], [at + 1320, { x: x - 26, y: y - 18, r: 6 }, IN], [away, { x: Math.min(6, x - 40), y: 0, r: 0 }], [away + 480, { x: -64 }]);
+  } else if (x > TIP_WIDTH / 2) {
+    away = at + 760;
+    keys.push([at + 350, {}, OUT], [at + 560, { x: x + 50, y: y - 18, r: -6 }, IN], [away, { x: x + 100, y: 0, r: 0 }], [away + 300, { x: TIP_WIDTH + 70 }]);
+  } else {
+    away = at + 860;
+    keys.push([at + 350, { sx: 1 }], [at + 450, { sx: -1 }, OUT], [at + 660, { x: x - 26, y: y - 18, r: 6 }, IN], [away, { x: Math.min(6, x - 40), y: 0, r: 0 }], [away + 400, { x: -64 }]);
+  }
+  track(cat, from === undefined ? keys : [[begin - 1, { o: 0, x: from }], [begin, { o: 1 }], ...keys.slice(1)]);
+  if (from === undefined) walk(cat, begin, 450, 2);
+  walk(cat, away, 480, 2);
+  const paw = [...cat.querySelectorAll('.pet-leg')].at(-1)!;
+  const up = { rotate: '-78deg' };
+  const down = { rotate: '0deg' };
+  for (const { at: hit, spot, height } of hits) {
+    animate(paw, [down, { ...up, offset: 0.55 }, { ...up, offset: 0.8 }, down], hit - 330, 350, 'ease-in-out', 1, 'none');
+    // The comic strip star of the game's own smacks, under the paw (owner, 2026-12-30).
+    const star = stage.put(smackStarSvg(), spot, 30, 30, FLOOR - height + 11, 'tip-star');
+    star.style.zIndex = '2';
+    star.style.transformOrigin = '50% 50%';
+    track(star, [[hit - 1, { o: 0, s: 0.2, r: -12 }], [hit, { o: 1 }, OUT], [hit + 70, { s: 1.1, r: 0 }], [hit + 330, { o: 1, s: 1, r: 3 }], [hit + 480, { o: 0, s: 1.25, r: 8 }]]);
+  }
+}
+
+/** How a button gives way under a smack. */
+const pressedAt = (hit: number): Key[] => [[hit - 10, { sy: 1 }], [hit + 40, { sy: 0.8 }], [hit + 200, { sy: 1 }]];
+
+/** A button that a cat smacks. What the button does comes at `SMACKED`, and `wait` later. */
+function smack(stage: Stage, inside: string, { x = 96, width, height = 44, on, paw: spot = x, wait = 0, from, again }: Press): HTMLElement {
   const hit = SMACKED + wait;
   const button = stage.button(inside, x, width, height);
   if (on) {
@@ -115,48 +174,50 @@ function smack(stage: Stage, inside: string, { x = 96, width, height = 44, on, p
     animate(off, [{ opacity: 1 }, { opacity: 0 }], hit, 1);
     animate(pressed, [{ opacity: 0 }, { opacity: 1 }], hit, 1);
   }
-  const cat = stage.put(catSideSvg(stage.paint), 0, 90, 54, FLOOR);
-  cat.style.zIndex = '3';
-  const top = 1 - height;
-  // Its front paw is some way before its middle.
-  const stand = spot - 22;
-  const keys: Key[] = [
-    [0, { x: from ?? -60 }], [450, { x: from ?? Math.min(8, stand - 40) }, OUT], [650, { x: stand - 26, y: top - 22, r: -8 }, IN], [830, { x: stand, y: top, r: 0, sy: 1 }, OUT], [910, { sy: 0.9 }, SOFT], [1030, { sy: 1 }],
-    [SMACKED - 20, {}], [SMACKED + 40, { y: top + 4 }], [SMACKED + 160, { y: top }],
-    [2500, { sx: 1 }], [2600, { sx: -1 }, OUT], [2820, { x: stand - 26, y: top - 18, r: 6 }, IN], [3020, { x: Math.min(6, stand - 40), y: 0, r: 0 }], [3500, { x: -64 }],
-  ];
-  const later = keys.map(([at, ...rest]): Key => [at + wait, ...rest]);
-  track(cat, from === undefined ? later : [[wait - 1, { o: 0, x: from }], [wait, { o: 1 }], ...later.slice(1)]);
-  if (from === undefined) walk(cat, wait, 450, 2);
-  walk(cat, 3020 + wait, 480, 2);
-  const paw = [...cat.querySelectorAll('.pet-leg')].at(-1)!;
-  const up = { rotate: '-78deg' };
-  const down = { rotate: '0deg' };
-  animate(paw, [down, { ...up, offset: 0.55 }, { ...up, offset: 0.8 }, down], hit - 330, 350, 'ease-in-out', 1, 'none');
-  track(button, [[hit - 10, { sy: 1 }], [hit + 40, { sy: 0.8 }], [hit + 200, { sy: 1 }]]);
-  // The comic strip star of the game's own smacks, under the paw (owner, 2026-12-30).
-  const star = stage.put(smackStarSvg(), spot, 30, 30, FLOOR - height + 11);
-  star.style.zIndex = '2';
-  star.style.transformOrigin = '50% 50%';
-  track(star, [[hit - 1, { o: 0, s: 0.2, r: -12 }], [hit, { o: 1 }, OUT], [hit + 70, { s: 1.1, r: 0 }], [hit + 330, { o: 1, s: 1, r: 3 }], [hit + 480, { o: 0, s: 1.25, r: 8 }]]);
+  const hits = again === undefined ? [hit] : [hit, hit + again];
+  visit(stage, wait, hits.map((at) => ({ at, spot, height })), from);
+  track(button, hits.flatMap(pressedAt));
   return button;
 }
 
+/** From the smack on the bookmark to the one on the button of its window. */
+const NEXT_SMACK = 1450;
+
 /**
  * Undo, the bookmark and Redo, as under the board: the cat smacks the bookmark itself (owner, 2026-12-30), and that brings the
- * button of its window that is meant, which is pressed at `pressed`.
+ * button of its window that is meant. Then it jumps over and smacks that one too (owner, 2026-12-31: the bookmark alone does nothing yet).
+ * Each choice has the moment its cat sets out. Gives the bookmark, and when each of the buttons is pressed.
  */
-function bookmarkChoice(stage: Stage, name: 'Set Bookmark' | 'Start Over', x: number): { icon: HTMLElement; pressed: number } {
+function bookmarkChoices(stage: Stage, x: number, choices: readonly { name: 'Set Bookmark' | 'Go to Bookmark' | 'Start Over'; begin: number }[]): { icon: HTMLElement; pressed: number[] } {
   const row = 90;
+  const [width, height] = [118, 40];
   for (const [side, id] of [[-1, 'undo-button'], [1, 'redo-button']] as const) {
     stage.button(`<div class="tool-button tip-history">${document.querySelector(`#${id} .history-arrow`)?.outerHTML ?? ''}</div>`, row + side * 54, 50, 44);
   }
   const own = document.querySelector<HTMLElement>('#bookmark-button .bookmark-icon');
-  const ribbon = smack(stage, `<div class="tip-ribbon"><span class="bookmark-icon" data-icon="${own?.dataset.icon ?? 'bookmark'}">${own?.innerHTML || iconSvg('bookmark')}</span></div>`, { x: row, width: 50, paw: row + 8 });
-  const pressed = SMACKED + 1000;
-  const button = stage.button(`<div class="button secondary">${name}</div>`, x, 118, 40);
-  track(button, [[SMACKED + 60, { o: 0, s: 0.6 }, OUT], [SMACKED + 280, { o: 1, s: 1.06 }, SOFT], [SMACKED + 400, { s: 1, sy: 1 }], [pressed - 60, { sy: 1 }], [pressed, { sy: 0.8 }], [pressed + 170, { sy: 1 }]]);
+  const ribbon = stage.button(`<div class="tip-ribbon"><span class="bookmark-icon" data-icon="${own?.dataset.icon ?? 'bookmark'}">${own?.innerHTML || iconSvg('bookmark')}</span></div>`, row, 50, 44);
+  track(ribbon, choices.flatMap(({ begin }) => pressedAt(begin + SMACKED)));
+  const pressed = choices.map(({ name, begin }, index) => {
+    const opens = begin + SMACKED;
+    const hit = opens + NEXT_SMACK;
+    const button = stage.button(`<div class="button ${name === 'Go to Bookmark' ? 'primary' : 'secondary'}">${name}</div>`, x, width, height);
+    // The longest name has to fit too.
+    if (name === 'Go to Bookmark') (button.querySelector('.button') as HTMLElement).style.fontSize = '14px';
+    // The window closes when its button is pressed; the last one stays, for the still picture.
+    const gone: Key[] = index === choices.length - 1 ? [] : [[hit + 500, { o: 1, s: 1 }, IN], [hit + 700, { o: 0, s: 0.8 }]];
+    track(button, [[opens + 60, { o: 0, s: 0.6 }, OUT], [opens + 280, { o: 1, s: 1.06 }, SOFT], [opens + 400, { s: 1 }], ...pressedAt(hit), ...gone]);
+    visit(stage, begin, [{ at: opens, spot: row + 8, height: 44 }, { at: hit, spot: x, height }]);
+    return hit;
+  });
   return { icon: ribbon.querySelector<HTMLElement>('.bookmark-icon')!, pressed };
+}
+
+/** After a win: See the mosaic, and the button that is meant comes up where it was (owner, 2026-12-31). Gives when that one is pressed. */
+function afterWin(stage: Stage, name: 'Replay my moves' | 'Watch the cats solve', x: number, width: number): { button: HTMLElement; pressed: number } {
+  const again = 1300;
+  const look = (text: string) => `<div class="button secondary">${text}</div>`;
+  const button = smack(stage, look('See the mosaic'), { x, width, height: 42, on: look(name), paw: x + 10, again });
+  return { button, pressed: SMACKED + again };
 }
 
 /** A cat checks the box of a name, as those in Settings are. */
@@ -471,26 +532,31 @@ export const TIP_SCENES = {
     const [x, size] = [236, 25];
     const tiles = stage.board(['....', '....', '....'], x, size, 82);
     for (const tile of [0, 1, 4]) fill(tiles[tile]!, 0);
-    const { icon, pressed: set } = bookmarkChoice(stage, 'Set Bookmark', x);
+    // Back to the bookmark takes the same two presses.
+    const returns = 4700;
+    const { icon, pressed } = bookmarkChoices(stage, x, [{ name: 'Set Bookmark', begin: 0 }, { name: 'Go to Bookmark', begin: returns }]);
+    const [set, go] = [pressed[0]!, pressed[1]!];
     // It has the accent color on the bookmark, and the color of the text past it.
-    const [tries, back] = [set + 1100, set + 3000];
-    animate(icon, [{ color: 'var(--ink)' }, { color: 'var(--accent)' }], set, 160);
-    animate(icon, [{ color: 'var(--accent)' }, { color: 'var(--ink)' }], tries, 160);
-    animate(icon, [{ color: 'var(--ink)' }, { color: 'var(--accent)' }], back, 160);
+    const [tries, back] = [set + 1100, go + 750];
+    const colors = [[set, 'ink'], [set + 160, 'accent'], [tries, 'accent'], [tries + 160, 'ink'], [back, 'ink'], [back + 160, 'accent']] as const;
+    const span = back + 160 - set;
+    animate(icon, colors.map(([at, color]) => ({ color: `var(--${color})`, offset: (at - set) / span })), set, span, 'linear');
     // Some tries, and back to the bookmark.
     for (const [index, tile] of [5, 6, 10, 11].entries()) {
       const paint = tiles[tile]!.firstElementChild as HTMLElement;
       paint.style.background = FILLED;
       paint.style.opacity = '0';
       const at = tries + index * 300;
-      animate(paint, [{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.95 }, { opacity: 0 }], at, back - at, 'linear', 1, 'none');
+      animate(paint, [{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.97 }, { opacity: 0 }], at, back - at, 'linear', 1, 'none');
     }
     return back + 1500;
   },
   again: (stage) => {
     // A board in play is as it was at its start.
     const tiles = stage.board(ZOOM_BOARD.rows, 236, 20, 76);
-    const { pressed } = bookmarkChoice(stage, 'Start Over', 236);
+    const { pressed: hits } = bookmarkChoices(stage, 236, [{ name: 'Start Over', begin: 0 }]);
+    // The cat is out of the way by then.
+    const pressed = hits[0]! + 600;
     for (const tile of ZOOM_BOARD.filled) {
       const [paint, clue] = [tiles[tile]!.firstElementChild!, tiles[tile]!.lastElementChild!] as HTMLElement[];
       paint!.style.background = FILLED;
@@ -589,9 +655,15 @@ export const TIP_SCENES = {
     const { rows, steps } = THINK_BOARD;
     const [x, size, foot] = [236, 29, FLOOR - 26];
     const tiles = stage.board(rows, x, size, foot);
-    smack(stage, '<div class="button secondary">Replay my moves</div>', { x: 86, width: 160, height: 42, paw: 96 });
-    const [begin, each] = [SMACKED + 1000, 260];
+    const { pressed } = afterWin(stage, 'Replay my moves', 86, 160);
+    const [begin, each] = [pressed + 1000, 260];
     const moves = steps.flatMap(({ marks, filled }) => marks.map((tile) => ({ tile, filled })));
+    // The mosaic is seen, solved, and is empty again when the replay begins.
+    const shown = tiles[0]!.parentElement!;
+    track(shown, [[SMACKED, { o: 0, s: 0.8 }, OUT], [SMACKED + 250, { o: 1, s: 1 }]]);
+    const solved = stage.board(rows, x, size, foot);
+    for (const { tile, filled } of moves) fill(solved[tile]!, 0, filled ? FILLED : CLEAR);
+    track(solved[0]!.parentElement!, [[SMACKED, { o: 0, s: 0.8 }, OUT], [SMACKED + 250, { o: 1, s: 1 }], [pressed + 100, {}], [pressed + 350, { o: 0 }]]);
     const spot = (tile: number) => ({ x: x + ((tile % 4) - 1.5) * size, y: foot + (Math.floor(tile / 4) - 2.5) * size + 6 });
     const end = begin + moves.length * each;
     arm(stage, [[begin - 600, { x, y: 170 }, OUT], ...moves.map(({ tile }, index): Key => [begin + index * each, spot(tile), SOFT]), [end + 100, {}, IN], [end + 600, { y: 170 }]], 6);
@@ -603,13 +675,18 @@ export const TIP_SCENES = {
     const { rows, steps } = THINK_BOARD;
     const [x, size, foot] = [150, 36, FLOOR - 2];
     const tiles = stage.board(rows, x, size, foot);
-    const [begin, each] = [900, 1250];
+    // The two buttons first, and then the board has the stage.
+    const { button, pressed } = afterWin(stage, 'Watch the cats solve', 150, 200);
+    const opens = pressed + 950;
+    animate(button, [{ opacity: 1 }, { opacity: 0 }], opens - 150, 200);
+    track(tiles[0]!.parentElement!, [[opens, { o: 0, s: 0.8 }, OUT], [opens + 250, { o: 1, s: 1 }]]);
+    const [begin, each] = [opens + 900, 1250];
     const end = begin + steps.length * each;
     for (const [index, side] of [-1, 1].entries()) {
       const cat = stage.put(catSitSvg((stage.paint + index * 3) % MOWZER, 'happy'), 0, 36, 46);
       cat.style.zIndex = '4';
       const home = { x: x + side * 112, y: 0 };
-      const keys: Key[] = [[0, { ...home, r: 0 }]];
+      const keys: Key[] = [[opens, { ...home, x: x + side * 190, r: 0 }, OUT], [opens + 350, { ...home }]];
       let from = home;
       const jump = (at: number, to: { x: number; y: number }) => {
         keys.push([at - 420, { ...from }, OUT], [at - 210, { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - 24, r: to.x > from.x ? 6 : -6 }, IN], [at, { ...to, r: 0 }]);

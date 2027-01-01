@@ -49,6 +49,8 @@ Done on 2026-12-29 (owner):
 - **The pictures in the tips use the buttons of the game** (owner, 2026-12-30: "make sure any tips match the actual game icons and actions"): `Stage.button` puts the game's own classes on
   the stage, and `smack` lets a cat touch it once, as a player would. A changed button in the game thus changes in the tips; a new one there takes the real one too.
   In the bookmark tip the cat smacks the bookmark itself, between **Undo** and **Redo**, and that brings **Set Bookmark**, as in the game (owner, 2026-12-30).
+  **What takes two presses in the game takes two smacks in its tip** (owner, 2026-12-31, on Start Over): the cat smacks the bookmark, jumps over to **Start Over** and smacks that, and only then the board clears. So do Set Bookmark and
+  Go to Bookmark, and See the mosaic before Replay my moves and Watch the cats solve (`visit`, `bookmarkChoices` and `afterWin` in `tip-scenes.ts`). A new tip follows this.
   A smack in a tip has the comic strip star of the game's own smacks (`smackStarSvg`). A cat that thinks about two clues and then smacks **Hint** goes with "Every board is crafted with care…" (`logic`, owner, 2026-12-30).
   A line in `withHints` is added to a tip only while hints are on (owner, 2026-12-30).
 - **How to play is now called Game Information** (owner, 2026-12-30). **It was cut short by the owner** (2026-12-30): Hint, Check, Bookmark, Zoom, Choosing a puzzle, High scores, Music and sound, Colors and seasons, Make it comfortable, and Winning say only what is left there now; do not add the details again.
