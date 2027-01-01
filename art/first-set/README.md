@@ -10,3 +10,4 @@ of the app. Each has the same size as its follower in `public/sprites`, so its a
 bulldog 172x103 [24,177] [30,25], corgi 197x118 [39,170] [24,56] and captain 184x97 [32,181] [26,20].
 
 Two are in the game again (owner, 2027-01-01): `fourth/bg-space.webp` and `fourth/yarn-moon.webp`. The newer paintings of those two are in `art/inked-set/fourth`.
+`bg-hall` and `bg-deep` have a third painting in the game, clean again; their second ones are in `art/inked-set/fourth` too.

@@ -4,6 +4,8 @@
 
 **#313, the yarn moon: the first pictures of the ball and of space are back** (owner, 2027-01-01: the ball "is brand new", so it is not
 weathered, and the newer background looked badly painted). Do not install the inked ones again; they are in `art/inked-set/fourth`.
+**The hall of medals (#317) and the deep city (#322, and #318 behind the sea folk) are clean and festive** (owner, 2027-01-01: "it is an awards
+ceremony after all"; both pictures approved), newly painted. The tavern (#314) and the throne room (#316) stay gritty, on the owner's word.
 
 **Board games (owner, 2027-01-01; tour #429 to #435).** `src/ui/parlor-games.ts`, kind `parlor`, in the group Board games, on every
 board size. Own games in the manner of the classics, with names and looks of our own: no trademark names, tokens or logos.
