@@ -556,20 +556,23 @@ function popAndHop(game: Game, one: number, two: number): { end: number; loser: 
   // Each time the dome is pressed the die in it turns over: one die for each throw, in the same place.
   const throws: [at: number, value: number][] = [];
   const dome = game.add('parlor-dome', 136, 136, svg(136, 136, `<circle cx="68" cy="68" r="64" fill="#ffffff" opacity="0.3" stroke="${INK}" stroke-width="2"/><path d="M26 54 C30 36 42 26 58 22" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity="0.9"/>`), appears(DOME));
-  const arm = game.arm(one, 0, [[START - 60, { x: 200, y: game.south }, OUT]]);
-  const press = (at: number, value: number, last = false) => {
-    arm.keys.push([at - 20, { y: 262 }, IN], [at + 90, { y: 214 }], [at + 190, { y: 262 }, last ? IN : undefined], [at + 420, { y: last ? game.south : 290 }]);
+  // Whose turn it is presses it with its own paw (owner, 2027-01-01): the first cat's comes from below, the second's from the right.
+  const mine = game.arm(one, 0, [[START - 60, { x: 200, y: game.south }]]);
+  const yours = game.arm(two, -90, [[START - 60, { x: game.east, y: 200 }]]);
+  const press = (player: 1 | 2, at: number, value: number) => {
+    const reach = (by: number | null) => (player === 1 ? { y: by === null ? game.south : 200 + by } : { x: by === null ? game.east : 200 + by });
+    (player === 1 ? mine : yours).keys.push([at - 340, reach(null), OUT], [at - 20, reach(62), IN], [at + 90, reach(14)], [at + 190, reach(62), IN], [at + 480, reach(null)]);
     dome.keys.push([at + 40, { s: 1 }], [at + 90, { s: 0.88 }], [at + 190, { s: 1.06 }], [at + 290, { s: 1 }]);
     game.sound(at + 90, 'pop');
     game.sound(at + 130, 'rattle');
     throws.push([at + 110, value]);
     return at + 460;
   };
-  let now = press(START + 320, 4);
+  let now = press(1, START + 320, 4);
   now = game.hop(first, now, round(9, 13), 150);
-  now = press(now + 160, 2);
+  now = press(2, now + 160, 2);
   now = game.hop(second, now, round(16, 18), 150);
-  now = press(now + 160, 5);
+  now = press(1, now + 160, 5);
   now = game.hop(first, now, round(13, 18), 150);
   // Right on top of the other one, which has to go home.
   game.looks.push([now, 'scared'], [now + 900, 'calm']);
@@ -578,7 +581,7 @@ function popAndHop(game: Game, one: number, two: number): { end: number; loser: 
   const [fromX, fromY] = lastSpot(second.keys);
   second.keys.push([now - 60, {}, OUT], [now + 280, { x: (fromX + homeX) / 2 - 60, y: (fromY + homeY) / 2, r: 320, s: 1.3 }, IN], [now + 620, { x: homeX, y: homeY - 10, r: 720, s: 1 }]);
   game.sound(now + 620, 'thud');
-  now = press(now + 560, 6, true);
+  now = press(1, now + 560, 6);
   const [seatX, seatY] = homeAt(0, 2);
   now = game.hop(first, now, [...round(18, 24), [seatX, seatY - 10]], 130);
   game.cheer(first, now);
@@ -896,13 +899,12 @@ export function playParlorScene(layer: HTMLElement, plan: ParlorPlan, stage: Sce
   const behind = space('parlor-watch');
   const gone = plan.pull.at + 80;
   for (const [index, { paint, x, moods }] of plan.watchers.entries()) {
-    const coat = catCoat(paint);
     const cat = document.createElement('div');
     cat.className = 'parlor-piece parlor-watcher';
-    cat.style.cssText = `left:${x - 36}px;top:-62px;width:72px;height:130px`;
-    const line = `stroke="${coat.line}" stroke-width="2.2" stroke-linejoin="round"`;
+    // The same sitting cat as everywhere else, as far as the edge of the game shows it.
+    cat.style.cssText = `left:${x - 45}px;top:-64px;width:90px;height:115px`;
     cat.innerHTML = moods
-      .map(([, mood]) => svg(72, 130, `<path d="M12 130 V90 C10 66 20 52 36 52 C52 52 62 66 60 90 V130 Z" fill="${coat.fur}" ${line}/>` + catFace(36, 34, 24, coat, mood)))
+      .map(([, mood]) => catSitSvg(paint, mood))
       .join('');
     behind.append(cat);
     for (const [turn, face] of [...cat.children].entries()) {

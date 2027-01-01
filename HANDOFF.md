@@ -18,6 +18,8 @@ the end belongs to the cat that lost.
 **The New puzzle animation menu has groups** (owner, 2027-01-01: "tidy this up a bit by grouping things more"): `SHUFFLE_GROUPS` in `src/ui/settings.ts`. One animation cannot be chosen by itself any more;
 a saved one becomes its group. A new animation goes into a group (a test sees to it). Random is as it was.
 
+**Crowd and board games, second round** (owner, 2027-01-01): the crowd has thirteen coats (`CROWD_COATS` in `tourney-crowd.ts`: the nine of `CAT_FACES` as they are from behind, with a true calico and a Siamese with dark ends, and four more that are only seen from behind); the turkey leg is a drumstick held by its bone. The cats that look on at a board game are the usual sitting cat (`catSitSvg`), never a body of their own. In Pop and Hop the cat whose turn it is presses the dome with its own paw. **Open:** an intro and a farewell of trumpets for the salute, recorded from `music-lab/scenes` (`salute`, `saluteown`), which need the owner's marks before they go in.
+
 **A knight salutes a crowd** (owner, 2027-01-01): `joust:salute` (#428), `planSalute` in `src/ui/joust.ts` and the crowd in `src/ui/tourney-crowd.ts` (cats from behind; `TURKEY_LEG_CHANCE`, 8 in 100, is the
 Easter egg). All ten knights have their turn before any comes again. The crowd can be used in other scenes.
 

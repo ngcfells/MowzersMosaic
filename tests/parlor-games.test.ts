@@ -61,6 +61,17 @@ describe('cats at a board game', () => {
     }
   });
 
+  it('has the paw of each player press the dome on its own turn', () => {
+    const { pieces } = planParlorScene(STAGES.wide, mulberry32(3), 'pop-and-hop');
+    const arms = pieces.filter(({ className }) => className === 'parlor-arm');
+    expect(arms).toHaveLength(2);
+    expect(arms[0]!.html).not.toBe(arms[1]!.html);
+    const presses = arms.map(({ keys }) => keys.filter(([, { x, y }]) => x === 214 || y === 214).map(([at]) => at));
+    expect(presses.map(({ length }) => length)).toEqual([3, 1]);
+    expect(presses[1]![0]).toBeGreaterThan(presses[0]![0]!);
+    expect(presses[1]![0]).toBeLessThan(presses[0]![1]!);
+  });
+
   it('has ladders that go up and tails that go down', () => {
     for (const [low, high] of LADDERS) expect(squareAt(high)[1]).toBeLessThan(squareAt(low)[1]);
     for (const [head, tip] of TAILS) expect(squareAt(tip)[1]).toBeGreaterThan(squareAt(head)[1]);
