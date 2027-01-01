@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { DEVELOPER_HASH } from '../src/ui/developer-view';
 import { backButton } from './back-button';
 import { expect, test, type Page } from './fixtures';
-import { choosePack, clickMenuItem, clickSolution, expectMenuItem, listedTracks, openAllSettingsSections, openPuzzleSize, openSettingsSection, pinCat, pinShuffle, pinWin } from './helpers';
+import { choosePlay, choosePack, clickMenuItem, clickSolution, expectMenuItem, listedTracks, openAllSettingsSections, openPuzzleSize, openSettingsSection, pinCat, pinShuffle, pinWin } from './helpers';
 import { TOUR } from '../src/ui/animation-tour';
 
 /** Winter's holidays as Settings lists them: Winter itself is the first, and its colors show when the season goes on. */
@@ -80,7 +80,7 @@ test('Play Again fades to the exact same board, with no new-puzzle animation', a
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
-  await page.locator('#shuffle-effect').selectOption('paws');
+  await choosePlay(page, 'shuffle', 'paws');
   await page.getByRole('button', { name: 'Done' }).click();
   const before = await readPuzzle(page);
   await solveBoard(page);
@@ -302,7 +302,7 @@ test('after a win the animation plays on the board as it is drawn, not as the wi
   ] as const) {
     await page.locator('#settings-button').click();
     await openSettingsSection(page, 'settings-play-title');
-    await page.locator('#shuffle-effect').selectOption(kind);
+    await choosePlay(page, 'shuffle', kind);
     // The times and the name box make a tall sheet.
     await page.locator('#high-scores-toggle').check();
     await page.getByRole('button', { name: 'Done' }).click();
@@ -329,7 +329,7 @@ test('New puzzle on the win sheet starts a new board of the same size with the n
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
-  await page.locator('#shuffle-effect').selectOption('paws');
+  await choosePlay(page, 'shuffle', 'paws');
   await page.getByRole('button', { name: 'Done' }).click();
   const before = await readPuzzle(page);
   await solveBoard(page);
@@ -353,7 +353,7 @@ test('completing the daily marks the calendar and offers three next steps', asyn
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
-  await page.locator('#shuffle-effect').selectOption('paws');
+  await choosePlay(page, 'shuffle', 'paws');
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.locator('#daily-header-button')).toHaveAttribute(
     'aria-label',
@@ -1350,7 +1350,7 @@ test('both animation menus have one Seasonal, which plays the holidays checked u
   await page.locator('#season-winter-2026-toggle').click();
   for (const id of NOT_CHRISTMAS) await page.locator(`#holiday-${id}-toggle`).click();
   await page.locator('#shuffle-effect').selectOption('season');
-  await page.locator('#win-effect').selectOption('stamp');
+  await choosePlay(page, 'win', 'stamp');
   // The other menu, the music and the everyday animations stay as they were.
   await expect(page.locator('#standard-too-toggle')).toBeChecked();
   await expect(page.locator('#shuffle-effect')).toBeEnabled();
@@ -1364,7 +1364,7 @@ test('both animation menus have one Seasonal, which plays the holidays checked u
   await page.locator('#settings-button').click();
   await openAllSettingsSections(page);
   await expect(page.locator('#shuffle-effect')).toHaveValue('season');
-  await expect(page.locator('#win-effect')).toHaveValue('stamp');
+  await expect(page.locator('#win-effect')).toHaveValue('party');
 });
 
 test('daily mosaic opens a dated 10 by 16 board', async ({ page }) => {
@@ -1673,11 +1673,11 @@ test('the leaf gust blows leaves across the board and the rubber stamp lands on 
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
-  await page.locator('#shuffle-effect').selectOption('gust');
+  await choosePlay(page, 'shuffle', 'gust');
   // The scene is described only with Describe animations on.
   await openSettingsSection(page, 'settings-access-title');
   await page.locator('#scene-captions-toggle').check();
-  await page.locator('#win-effect').selectOption('stamp');
+  await choosePlay(page, 'win', 'stamp');
   await page.getByRole('button', { name: 'Done' }).click();
 
   await pinShuffle(page, 'gust', 'leaves');
@@ -1711,7 +1711,7 @@ test('the fish tank swims fish and bubbles across the board', async ({ page }) =
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
-  await page.locator('#shuffle-effect').selectOption('fish');
+  await choosePlay(page, 'shuffle', 'fish');
   // The scene is described only with Describe animations on.
   await openSettingsSection(page, 'settings-access-title');
   await page.locator('#scene-captions-toggle').check();
@@ -1731,7 +1731,7 @@ test('the crabs eat the numbers and a wave ends the new-puzzle scene', async ({ 
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
-  await page.locator('#shuffle-effect').selectOption('crab');
+  await choosePlay(page, 'shuffle', 'crab');
   // The scene is described only with Describe animations on.
   await openSettingsSection(page, 'settings-access-title');
   await page.locator('#scene-captions-toggle').check();
@@ -1765,7 +1765,7 @@ test('the robot arm drives in, picks up tiles and stacks a neat pile', async ({ 
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
-  await page.locator('#shuffle-effect').selectOption('robot');
+  await choosePlay(page, 'shuffle', 'robot');
   // The scene is described only with Describe animations on.
   await openSettingsSection(page, 'settings-access-title');
   await page.locator('#scene-captions-toggle').check();
@@ -1818,7 +1818,7 @@ test('a pack win plays the picture reveal three times as long, then opens the wi
   // A pack picture: the reveal, whatever the setting says, at one third of the speed, so three times as long.
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
-  await page.locator('#win-effect').selectOption('confetti');
+  await choosePlay(page, 'win', 'confetti');
   await page.getByRole('button', { name: 'Done' }).click();
   await page.locator('#menu-button').click();
   await page.locator('#packs-button').click();
@@ -1843,7 +1843,7 @@ test('rising balloons float past the board at a win', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
-  await page.locator('#win-effect').selectOption('balloons');
+  await choosePlay(page, 'win', 'balloons');
   await page.getByRole('button', { name: 'Done' }).click();
 
   await pinWin(page, 'balloons', 'bunch');
@@ -1860,7 +1860,7 @@ test('a cat pinned with window.mowzerCat comes to the balloons, and is gone by t
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
-  await page.locator('#win-effect').selectOption('balloons');
+  await choosePlay(page, 'win', 'balloons');
   await page.getByRole('button', { name: 'Done' }).click();
 
   await pinWin(page, 'balloons', 'big-and-small');
@@ -2638,7 +2638,7 @@ test('a new-puzzle animation is not described unless Describe animations is on',
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
-  await page.locator('#shuffle-effect').selectOption('fish');
+  await choosePlay(page, 'shuffle', 'fish');
   await openSettingsSection(page, 'settings-access-title');
   await expect(page.locator('#scene-captions-toggle')).not.toBeChecked();
   await page.getByRole('button', { name: 'Done' }).click();
@@ -2655,7 +2655,7 @@ test('flying saucers beam tiles up, and with a cow, it goes too', async ({ page 
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
-  await page.locator('#shuffle-effect').selectOption('ufo');
+  await choosePlay(page, 'shuffle', 'ufo');
   // The scene is described only with Describe animations on.
   await openSettingsSection(page, 'settings-access-title');
   await page.locator('#scene-captions-toggle').check();
@@ -2685,7 +2685,7 @@ test('mech battle wrecks the board and smoke clears to the new one', async ({ pa
     });
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
-  await page.locator('#shuffle-effect').selectOption('mechs');
+  await choosePlay(page, 'shuffle', 'mechs');
   await page.getByRole('button', { name: 'Done' }).click();
   const seedBefore = await readSeed();
 
@@ -3134,8 +3134,8 @@ test('with the holiday theme, standard animations play too unless the box is cle
   await expect(standardToo).toBeChecked();
   const place = await page.locator('#season-winter-2026-toggle').boundingBox();
   expect((await standardToo.boundingBox())!.y).toBeLessThan(place!.y);
-  await page.locator('#shuffle-effect').selectOption('perch');
-  await page.locator('#win-effect').selectOption('stamp');
+  await choosePlay(page, 'shuffle', 'perch');
+  await choosePlay(page, 'win', 'stamp');
   await page.locator('#season-winter-2026-toggle').click();
   for (const id of NOT_CHRISTMAS) await page.locator(`#holiday-${id}-toggle`).click();
   await expect(standardToo).toBeEnabled();
@@ -3143,7 +3143,7 @@ test('with the holiday theme, standard animations play too unless the box is cle
   await expect(standardToo).toBeChecked();
   await expect(page.locator('#shuffle-effect')).toBeEnabled();
   await expect(page.locator('#shuffle-effect')).toHaveValue('perch');
-  await expect(page.locator('#win-effect')).toHaveValue('stamp');
+  await expect(page.locator('#win-effect')).toHaveValue('party');
   await expect(page.locator('html')).toHaveClass(/holiday-theme/);
   await page.getByRole('button', { name: 'Done' }).click();
 
@@ -3241,8 +3241,8 @@ test('Random everything! goes over every choice, and gives them back', { tag: '@
   // Some holidays share a page color; no two themes share all of these.
   const colors = () => page.evaluate(() => ['--page', '--board', '--filled', '--clear', '--accent'].map((name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()).join(' '));
   await settings();
-  await page.locator('#shuffle-effect').selectOption('perch');
-  await page.locator('#win-effect').selectOption('stamp');
+  await choosePlay(page, 'shuffle', 'perch');
+  await choosePlay(page, 'win', 'stamp');
   await page.locator('#music-each-toggle').uncheck();
   await page.locator('#preset-strip [data-preset="garden"]').click();
   const all = page.locator('#random-all-toggle');
@@ -3276,7 +3276,7 @@ test('Random everything! goes over every choice, and gives them back', { tag: '@
   await all.click();
   expect(await pageColor()).toBe('#eef3e8');
   await expect(page.locator('#shuffle-effect')).toHaveValue('perch');
-  await expect(page.locator('#win-effect')).toHaveValue('stamp');
+  await expect(page.locator('#win-effect')).toHaveValue('party');
   for (const id of ['music-each-toggle', 'music-all-toggle']) {
     await expect(page.locator(`#${id}`)).not.toBeChecked();
     await expect(page.locator(`#${id}`)).toBeEnabled();
@@ -3364,7 +3364,7 @@ test('saucers can bring tanks, and a landing saucer lets its alien out', async (
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
-  await page.locator('#shuffle-effect').selectOption('ufo');
+  await choosePlay(page, 'shuffle', 'ufo');
   // The scene is described only with Describe animations on.
   await openSettingsSection(page, 'settings-access-title');
   await page.locator('#scene-captions-toggle').check();
@@ -3404,7 +3404,7 @@ test('the calendar, Start puzzle and a replayed seed all play the new-puzzle ani
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
-  await page.locator('#shuffle-effect').selectOption('paws');
+  await choosePlay(page, 'shuffle', 'paws');
   await page.getByRole('button', { name: 'Done' }).click();
   const layer = page.locator('#paw-shuffle-layer');
   const first = await page.evaluate(
@@ -3486,7 +3486,7 @@ for (const variant of ['marbles', 'kitties'] as const) {
     await openGame(page);
     await page.locator('#settings-button').click();
     await openSettingsSection(page, 'settings-play-title');
-    await page.locator('#shuffle-effect').selectOption('hippos');
+    await choosePlay(page, 'shuffle', 'hippos');
     await page.getByRole('button', { name: 'Done' }).click();
     await pinShuffle(page, 'hippos', variant as never);
     await page.locator('#new-puzzle-button').click();
@@ -3508,7 +3508,7 @@ for (const scene of NEW_SCENES) {
     await openGame(page);
     await page.locator('#settings-button').click();
     await openSettingsSection(page, 'settings-play-title');
-    await page.locator('#shuffle-effect').selectOption(scene.kind);
+    await choosePlay(page, 'shuffle', scene.kind);
     await openSettingsSection(page, 'settings-access-title');
     await page.locator('#scene-captions-toggle').check();
     await page.getByRole('button', { name: 'Done' }).click();
@@ -3540,7 +3540,7 @@ for (const win of [
     await openGame(page);
     await page.locator('#settings-button').click();
     await openSettingsSection(page, 'settings-play-title');
-    await page.locator('#win-effect').selectOption(win.effect);
+    await choosePlay(page, 'win', win.effect);
     await page.getByRole('button', { name: 'Done' }).click();
     await pinWin(page, win.effect, win.variant as never);
     await solveBoard(page);

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './fixtures';
-import { clickMenuItem, clickSolution, currentTrack, listedTracks, openSelectTracks, openSettingsSection } from './helpers';
+import { choosePlay, clickMenuItem, clickSolution, currentTrack, listedTracks, openSelectTracks, openSettingsSection } from './helpers';
 import { EVERYDAY_TRACK_IDS, holidayTrackIds, MUSIC_TRACKS } from '../src/audio/music';
 
 async function openMusicSettings(page: Page): Promise<void> {
@@ -272,8 +272,8 @@ test('each puzzle starts new music, unless the player wants the same to play on'
 test('the music stops for the animation of a new puzzle and for a win, and fades in with the next puzzle', { tag: '@phone' }, async ({ page }) => {
   await openMusicSettings(page);
   await openSettingsSection(page, 'settings-play-title');
-  await page.locator('#shuffle-effect').selectOption('perch');
-  await page.locator('#win-effect').selectOption('stamp');
+  await choosePlay(page, 'shuffle', 'perch');
+  await choosePlay(page, 'win', 'stamp');
   await page.getByRole('button', { name: 'Done' }).click();
   const audio = page.locator('#music-audio');
   const paused = () => audio.evaluate((element) => (element as HTMLAudioElement).paused);

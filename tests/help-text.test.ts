@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { TAF_LEVEL_NAMES } from '../src/game/taf-levels';
 import { DIFFICULTY_PRESETS } from '../src/game/types';
-import { SHUFFLE_EFFECT_LABELS, WIN_EFFECT_LABELS } from '../src/ui/settings';
+import { SHUFFLE_CHOICE_LABELS, WIN_CHOICE_LABELS } from '../src/ui/settings';
 
 /** Game Information names things by what the buttons and switches say: a renamed or removed one must not linger there. */
 const words = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
@@ -63,7 +63,7 @@ describe('Game Information', () => {
 });
 
 describe('the effect menus', () => {
-  it('offer only effects the game can play, under their own names', async () => {
+  it('offer the groups, in their order and under their own names', async () => {
     const { html } = await page();
     const menu = (id: string) => {
       const start = html.indexOf(`<select id="${id}"`);
@@ -71,10 +71,8 @@ describe('the effect menus', () => {
       const list = html.slice(start, html.indexOf('</select>', start));
       return [...list.matchAll(/<option value="([^"]*)"[^>]*>([^<]*)</g)].map(([, value, label]) => [value!, label!.trim()] as const);
     };
-    for (const [id, labels] of [['win-effect', WIN_EFFECT_LABELS], ['shuffle-effect', SHUFFLE_EFFECT_LABELS]] as const) {
-      const options = menu(id);
-      expect(options.length).toBeGreaterThan(5);
-      for (const [value, label] of options) expect((labels as Record<string, string>)[value], `${id}: ${label}`).toBeDefined();
+    for (const [id, labels] of [['win-effect', WIN_CHOICE_LABELS], ['shuffle-effect', SHUFFLE_CHOICE_LABELS]] as const) {
+      expect(menu(id), id).toEqual(Object.entries(labels));
     }
   });
 });

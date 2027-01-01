@@ -99,24 +99,45 @@ export const RANDOM_BOARD_SHUFFLE_EFFECTS = [
 ] as const;
 export type ActiveShuffleEffect = (typeof RANDOM_BOARD_SHUFFLE_EFFECTS)[number];
 
-/** Every win effect a setting may hold. */
-/** The picture reveal plays only on pack pictures (owner, 2026-12-21): it is no setting and never a random pick. */
-export const WIN_EFFECTS = [...RANDOM_WIN_EFFECTS, 'reveal', 'season', 'random', 'none'] as const;
-/** 'season' is the animations of the holidays that are checked, whichever they are: no holiday's is a choice by itself (owner, 2026-12-30). */
-export type WinEffect = (typeof WIN_EFFECTS)[number];
-/** What can really play: 'random' and 'season' are settled first. */
-export type PlayedWin = Exclude<WinEffect, 'random' | 'season'> | SeasonWin;
+/** The groups of the Win effect menu (owner, 2027-01-01), in its order: a choice plays any of what is in it. */
+export const WIN_GROUPS = {
+  party: ['confetti', 'balloons', 'stamp'],
+  lights: ['stars', 'fireworks'],
+  air: ['airshow'],
+  saucer: ['saucers'],
+  sea: ['reef'],
+} as const satisfies Record<string, readonly RandomWinEffect[]>;
+/** The groups of the New puzzle animation menu, in its order. Every animation is in one of them, and in no other. */
+export const SHUFFLE_GROUPS = {
+  cats: ['paws', 'perch', 'toys'],
+  knights: ['joust'],
+  battles: ['battle', 'mechs'],
+  air: ['hotair', 'biplanes', 'helicopters'],
+  saucer: ['ufo'],
+  sea: ['reef', 'crab', 'fish'],
+  boards: ['hippos', 'checkers', 'chess'],
+  sweep: ['gust', 'robot', 'roomba'],
+} as const satisfies Record<string, readonly ActiveShuffleEffect[]>;
+export type WinGroup = keyof typeof WIN_GROUPS;
+export type ShuffleGroup = keyof typeof SHUFFLE_GROUPS;
 
-/** Every shuffle effect a setting may hold. */
-export const SHUFFLE_EFFECTS = [
-  ...RANDOM_BOARD_SHUFFLE_EFFECTS,
-  'season',
-  'random',
-  'none',
-] as const;
-export type ShuffleEffect = (typeof SHUFFLE_EFFECTS)[number];
-/** What can really play: 'random' and 'season' are settled first. */
-export type PlayedShuffle = Exclude<ShuffleEffect, 'random' | 'season'> | SeasonShuffle;
+/** What the two menus offer, and a setting may hold. 'season' is the animations of the holidays that are checked, whichever they are: no holiday's is a choice by itself (owner, 2026-12-30). */
+const EVER = ['season', 'random', 'none'] as const;
+export type WinEffect = WinGroup | (typeof EVER)[number];
+export type ShuffleEffect = ShuffleGroup | (typeof EVER)[number];
+/** What can really play. The picture reveal plays only on pack pictures (owner, 2026-12-21): it is in no group and never a random pick. */
+export type PlayedWin = RandomWinEffect | 'reveal' | 'none' | SeasonWin;
+export type PlayedShuffle = ActiveShuffleEffect | 'none' | SeasonShuffle;
+
+/** The group that `effect` is in. */
+const groupOf = <Group extends string>(groups: Record<Group, readonly string[]>, effect: unknown): Group | undefined =>
+  (Object.keys(groups) as Group[]).find((group) => groups[group].includes(effect as string));
+
+/** For tests: `asked` in place of `effect`, where both are of one group. */
+export function askedOf<Effect extends string>(groups: Record<string, readonly string[]>, effect: Effect, asked?: string): Effect {
+  const group = groupOf(groups, effect);
+  return asked && group && groupOf(groups, asked) === group ? (asked as Effect) : effect;
+}
 
 const HOLIDAYS = SEASONS.flatMap(({ holidays }) => holidays);
 
@@ -202,7 +223,8 @@ export function chooseWinEffect(
   if (onlySeasonEffects(settings)) return 'none';
   const effect = settings.winEffect;
   // Seasonal with no holiday checked, or none here yet: an everyday one in its place.
-  return effect === 'random' || effect === 'season' ? pickRandomWinEffect(random) : effect;
+  if (effect === 'none') return effect;
+  return effect === 'random' || effect === 'season' ? pickRandomWinEffect(random) : pickRandomItem<RandomWinEffect>(WIN_GROUPS[effect], 'confetti', random);
 }
 
 /** The animation for a new puzzle. */
@@ -216,7 +238,11 @@ export function chooseShuffleEffect(
   if (holiday) return holiday.shuffle;
   if (onlySeasonEffects(settings)) return 'none';
   const effect = settings.shuffleEffect;
-  return effect === 'random' || effect === 'season' ? pickRandomShuffleEffect(random, includeBoardGames) : effect;
+  if (effect === 'none') return effect;
+  if (effect === 'random' || effect === 'season') return pickRandomShuffleEffect(random, includeBoardGames);
+  const group: readonly ActiveShuffleEffect[] = SHUFFLE_GROUPS[effect];
+  const fits = includeBoardGames ? group : group.filter((each) => (RANDOM_SHUFFLE_EFFECTS as readonly string[]).includes(each));
+  return pickRandomItem(fits, 'paws', random);
 }
 
 export const BOOKMARK_ICON_LABELS: Record<BookmarkIcon, string> = {
@@ -230,7 +256,33 @@ export const CLUE_FEEDBACK_LABELS: Record<ClueFeedback, string> = {
   fade: 'Faded clue numbers and red warnings',
 };
 
-export const WIN_EFFECT_LABELS: Record<WinEffect | SeasonWin, string> = {
+/** The names in the two menus. */
+export const WIN_CHOICE_LABELS: Record<WinEffect, string> = {
+  party: 'Party time',
+  lights: 'Stars and fireworks',
+  air: 'Air show',
+  saucer: 'Flying saucers',
+  sea: 'Under the sea',
+  season: 'Seasonal',
+  random: 'Random',
+  none: 'No effect',
+};
+export const SHUFFLE_CHOICE_LABELS: Record<ShuffleEffect, string> = {
+  cats: 'Cats',
+  knights: 'Knights of Kitty Table',
+  battles: 'Battles',
+  air: 'Air show',
+  saucer: 'Flying saucers',
+  sea: 'Under the sea',
+  boards: 'Board games',
+  sweep: 'Clean sweep',
+  season: 'Seasonal',
+  random: 'Random',
+  none: 'None',
+};
+
+/** The name of each animation itself. */
+export const WIN_EFFECT_LABELS: Record<PlayedWin, string> = {
   confetti: 'Confetti',
   stars: 'Stars and sparkles',
   fireworks: 'Fireworks',
@@ -240,7 +292,6 @@ export const WIN_EFFECT_LABELS: Record<WinEffect | SeasonWin, string> = {
   saucers: 'Saucer dance',
   airshow: 'Air show',
   reef: 'Under the sea',
-  season: 'Seasonal',
   holiday: 'Christmas sleigh and snow',
   kwanzaa: 'Kwanzaa candles and drums',
   winter: 'Northern lights and skating',
@@ -299,11 +350,10 @@ export const WIN_EFFECT_LABELS: Record<WinEffect | SeasonWin, string> = {
   'friday-13': 'Thirteen black cats',
   festivus: 'Feat of strength',
   birthday: 'Birthday wish',
-  random: 'Random',
   none: 'No effect',
 };
 
-export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect | SeasonShuffle, string> = {
+export const SHUFFLE_EFFECT_LABELS: Record<PlayedShuffle, string> = {
   paws: 'Cat arms',
   gust: 'Leaf gust',
   fish: 'Fish tank',
@@ -323,7 +373,6 @@ export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect | SeasonShuffle, string
   reef: 'Under the sea',
   checkers: 'Checkers match',
   chess: 'Chess match',
-  season: 'Seasonal',
   sleigh: 'Christmas sleigh',
   drums: 'Kwanzaa drums',
   snowballs: 'Snowball fight',
@@ -382,7 +431,6 @@ export const SHUFFLE_EFFECT_LABELS: Record<ShuffleEffect | SeasonShuffle, string
   luck: 'Black cats and horseshoes',
   'long-pole': 'Mind the pole',
   presents: 'Birthday presents',
-  random: 'Random',
   none: 'None',
 };
 
@@ -545,19 +593,17 @@ export function normalizeClueFeedback(value: unknown): ClueFeedback {
   return oneOf(CLUE_FEEDBACKS, value, 'fade');
 }
 
-/** An unknown value repairs to Random, the default. */
+/** An unknown value repairs to Random, the default. Before 2027-01-01 one animation could be chosen: that becomes its group. */
 export function normalizeWinEffect(value: unknown): WinEffect {
-  // The picture reveal is for pack pictures only.
-  if (value === 'reveal') return 'random';
   // One holiday's own could be chosen before 2026-12-30.
   if (HOLIDAYS.some(({ win }) => win === value)) return 'season';
-  return oneOf(WIN_EFFECTS, value, 'random');
+  return groupOf(WIN_GROUPS, value) ?? oneOf([...(Object.keys(WIN_GROUPS) as WinGroup[]), ...EVER], value, 'random');
 }
 
-/** An unknown value repairs to Random, the default. */
+/** As for a win. */
 export function normalizeShuffleEffect(value: unknown): ShuffleEffect {
   if (HOLIDAYS.some(({ shuffle }) => shuffle === value)) return 'season';
-  return oneOf(SHUFFLE_EFFECTS, value, 'random');
+  return groupOf(SHUFFLE_GROUPS, value) ?? oneOf([...(Object.keys(SHUFFLE_GROUPS) as ShuffleGroup[]), ...EVER], value, 'random');
 }
 
 export function sanitizeSettings(input: unknown): Settings {

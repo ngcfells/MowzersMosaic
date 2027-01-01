@@ -160,8 +160,12 @@ import { hasBegunWelcome, hasSeenWelcome, markWelcomeBegun, markWelcomeSeen } fr
 import {
   BOOKMARK_ICON_LABELS,
   CLUE_FEEDBACK_LABELS,
-  SHUFFLE_EFFECT_LABELS,
+  SHUFFLE_CHOICE_LABELS,
+  SHUFFLE_GROUPS,
+  WIN_CHOICE_LABELS,
   WIN_EFFECT_LABELS,
+  WIN_GROUPS,
+  askedOf,
   applyMotionPreference,
   applyTextSize,
   normalizeTextSize,
@@ -173,7 +177,6 @@ import {
   normalizeClueFeedback,
   normalizeShuffleEffect,
   normalizeWinEffect,
-  pickRandomShuffleEffect,
   saveSettings,
   type BookmarkIcon,
   type GenerationParams,
@@ -1761,14 +1764,14 @@ export class MosaicApp {
       this.settings.winEffect = choice;
       this.updateHelpPreferences();
       saveSettings(this.settings);
-      this.announce(`${WIN_EFFECT_LABELS[this.settings.winEffect]} selected for a win.`);
+      this.announce(`${WIN_CHOICE_LABELS[this.settings.winEffect]} selected for a win.`);
     });
     this.shuffleEffectSelect.addEventListener('change', () => {
       const choice = normalizeShuffleEffect(this.shuffleEffectSelect.value);
       this.settings.shuffleEffect = choice;
       saveSettings(this.settings);
       this.announce(
-        `${SHUFFLE_EFFECT_LABELS[this.settings.shuffleEffect]} selected for a new puzzle.`,
+        `${SHUFFLE_CHOICE_LABELS[this.settings.shuffleEffect]} selected for a new puzzle.`,
       );
     });
     for (const { input, key, label } of this.featureToggles) {
@@ -2210,7 +2213,7 @@ export class MosaicApp {
     const { winEffect } = this.playing;
     const seasonal = winEffect === 'season';
     // Seasonal with no holiday checked plays the everyday ones.
-    const own = WIN_EFFECT_LABELS[seasonal ? 'random' : winEffect];
+    const own = WIN_CHOICE_LABELS[seasonal ? 'random' : winEffect];
     if (onlySeasonEffects(this.playing) || (seasonal && season)) this.helpWinEffect.textContent = season;
     else if (season && winEffect !== 'none')
       this.helpWinEffect.textContent = `${own} + ${season}`;
@@ -3663,9 +3666,9 @@ export class MosaicApp {
     // A season that could not be fetched before may be there for the taking now.
     void this.fetchSeasons();
     const boardGamesFit = boardGameFits(puzzle.width, puzzle.height);
-    let kind = chooseShuffleEffect(this.playing, boardGamesFit, Math.random, isHolidayReady);
-    // A board too small for the board game that was chosen gets an everyday animation.
-    if (!boardGamesFit && (kind === 'checkers' || kind === 'chess')) kind = pickRandomShuffleEffect();
+    // Tests can set window.mowzerPlay to the animation they want of the group that is chosen.
+    const asked = (window as { mowzerPlay?: { shuffle?: string } }).mowzerPlay?.shuffle;
+    const kind = askedOf(SHUFFLE_GROUPS, chooseShuffleEffect(this.playing, boardGamesFit, Math.random, isHolidayReady), asked);
     if (!shuffle || !this.game || this.reducedMotion() || kind === 'none') {
       // With no board to clear away yet, the new tiles still ripple in.
       this.commitNewPuzzle(puzzle, shuffle && !this.game && kind !== 'none');
@@ -6748,7 +6751,8 @@ export class MosaicApp {
     delete this.celebrationLayer.dataset.slow;
     if (this.game?.puzzle.pack) return this.buildPackCelebration();
     if (this.playDayWinScene()) return 'none';
-    const effect = chooseWinEffect(this.playing, Math.random, isHolidayReady);
+    const asked = (window as { mowzerPlay?: { win?: string } }).mowzerPlay?.win;
+    const effect = askedOf(WIN_GROUPS, chooseWinEffect(this.playing, Math.random, isHolidayReady), asked);
     this.celebrationLayer.dataset.effect = effect;
     if (!onlySeasonEffects(this.playing) && this.playing.winEffect === 'random') {
       this.helpWinEffect.textContent = `${WIN_EFFECT_LABELS[effect]} (random)`;

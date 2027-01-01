@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from './fixtures';
 import { MUSIC_TRACKS } from '../src/audio/music';
 import { SHUFFLE_VARIANTS, WIN_VARIANTS } from '../src/ui/variants';
+import { SHUFFLE_GROUPS, WIN_GROUPS } from '../src/ui/settings';
 
 /** Share, Your mosaics, Credits, High scores and Puzzle size live in the ☰ menu. */
 export async function openMenu(page: Page): Promise<void> {
@@ -125,6 +126,20 @@ async function pinVariant(
     },
     { value: (index + 0.5) / pool.length, selector: layer },
   );
+}
+
+/** Chooses the group that an animation is in, in the open Settings, and has the game play that one of it, also after a reload. */
+export async function choosePlay(page: Page, menu: 'shuffle' | 'win', effect: string): Promise<void> {
+  const groups: Record<string, readonly string[]> = menu === 'win' ? WIN_GROUPS : SHUFFLE_GROUPS;
+  const group = Object.keys(groups).find((each) => groups[each]!.includes(effect));
+  if (!group) throw new Error(`No group has ${effect}.`);
+  const ask = ([key, value]: readonly [string, string]) => {
+    const own = window as { mowzerPlay?: Record<string, string> };
+    own.mowzerPlay = { ...own.mowzerPlay, [key]: value };
+  };
+  await page.addInitScript(ask, [menu, effect] as const);
+  await page.evaluate(ask, [menu, effect] as const);
+  await page.locator(`#${menu}-effect`).selectOption(group);
 }
 
 export async function pinShuffle<K extends keyof typeof SHUFFLE_VARIANTS>(

@@ -17,8 +17,13 @@ import {
   sanitizeSettings,
   chooseShuffleEffect,
   chooseWinEffect,
+  RANDOM_BOARD_SHUFFLE_EFFECTS,
   RANDOM_SHUFFLE_EFFECTS,
   RANDOM_WIN_EFFECTS,
+  SHUFFLE_GROUPS,
+  WIN_GROUPS,
+  type ShuffleGroup,
+  type WinGroup,
 } from '../src/ui/settings';
 
 const EVERYDAY_SHUFFLES = [
@@ -228,7 +233,7 @@ describe('music settings', () => {
     const both = { seasons: WINTER, standardToo: true };
     expect(share(wins(both), 'holiday')).toBeCloseTo(1 / 3, 2);
     expect(share(news(both), 'sleigh')).toBeCloseTo(1 / 3, 2);
-    expect(share(wins({ ...both, winEffect: 'stamp' }), 'stamp')).toBeCloseTo(2 / 3, 2);
+    expect(share(wins({ ...both, winEffect: 'sea' }), 'reef')).toBeCloseTo(2 / 3, 2);
     expect(share(wins({ ...both, winEffect: 'none' }), 'none')).toBe(1);
     expect(share(news({ ...both, shuffleEffect: 'none' }), 'none')).toBe(1);
   });
@@ -286,19 +291,33 @@ describe('feedback settings', () => {
       tileMarks: true,
     });
     expect(settings.clueFeedback).toBe('fade');
-    expect(settings.winEffect).toBe('fireworks');
+    expect(settings.winEffect).toBe('lights');
     expect(settings.tileMarks).toBe(true);
   });
 
-  it('keeps the rubber stamp and the leaf gust', () => {
-    expect(sanitizeSettings({ winEffect: 'stamp' }).winEffect).toBe('stamp');
+  it('has every animation in one group, and moves a saved one to its group (owner, 2027-01-01)', () => {
+    for (const [groups, all, key] of [[WIN_GROUPS, RANDOM_WIN_EFFECTS, 'winEffect'], [SHUFFLE_GROUPS, RANDOM_BOARD_SHUFFLE_EFFECTS, 'shuffleEffect']] as const) {
+      expect(Object.values(groups).flat().sort()).toEqual([...all].sort());
+      for (const [group, members] of Object.entries(groups)) {
+        for (const saved of [group, ...members]) expect(sanitizeSettings({ [key]: saved })[key]).toBe(group);
+      }
+    }
     // The picture reveal is for pack pictures only: a saved choice of it becomes Random.
     expect(sanitizeSettings({ winEffect: 'reveal' }).winEffect).toBe('random');
-    expect(sanitizeSettings({ winEffect: 'balloons' }).winEffect).toBe('balloons');
-    expect(sanitizeSettings({ shuffleEffect: 'gust' }).shuffleEffect).toBe('gust');
-    expect(sanitizeSettings({ shuffleEffect: 'fish' }).shuffleEffect).toBe('fish');
-    expect(sanitizeSettings({ shuffleEffect: 'robot' }).shuffleEffect).toBe('robot');
-    expect(sanitizeSettings({ shuffleEffect: 'crab' }).shuffleEffect).toBe('crab');
+  });
+
+  it('plays all of a group, and on a small board only what fits there', () => {
+    const rolls = Array.from({ length: 60 }, (_, index) => (index + 0.5) / 60);
+    const base = { seasons: [], standardToo: true };
+    for (const [group, members] of Object.entries(SHUFFLE_GROUPS)) {
+      const news = (large: boolean) => new Set<string>(rolls.map((roll) => chooseShuffleEffect({ ...base, shuffleEffect: group as ShuffleGroup }, large, () => roll)));
+      expect(news(true)).toEqual(new Set(members));
+      expect(news(false)).toEqual(new Set(members.filter((each) => (RANDOM_SHUFFLE_EFFECTS as readonly string[]).includes(each))));
+      expect(news(false).size).toBeGreaterThan(0);
+    }
+    for (const [group, members] of Object.entries(WIN_GROUPS)) {
+      expect(new Set<string>(rolls.map((roll) => chooseWinEffect({ ...base, winEffect: group as WinGroup }, () => roll)))).toEqual(new Set(members));
+    }
   });
 
   it('moves a saved effect that was removed over to Random', () => {
@@ -407,31 +426,6 @@ describe('feedback settings', () => {
   });
 
   it('accepts every new puzzle animation and repairs other values', () => {
-    const effects = [
-      'paws',
-      'gust',
-      'fish',
-      'robot',
-      'ufo',
-      'mechs',
-      'hippos',
-      'hotair',
-      'biplanes',
-      'helicopters',
-      'battle',
-      'joust',
-      'roomba',
-      'perch',
-      'toys',
-      'reef',
-      'checkers',
-      'chess',
-      'random',
-      'none',
-    ] as const;
-    for (const effect of effects) {
-      expect(sanitizeSettings({ shuffleEffect: effect }).shuffleEffect).toBe(effect);
-    }
     expect(sanitizeSettings({ shuffleEffect: 'loud' }).shuffleEffect).toBe('random');
     // Seasonal is one choice for each menu, kept as it is; a holiday's own, which could be chosen once, becomes it (owner, 2026-12-30).
     expect(sanitizeSettings({ shuffleEffect: 'season', winEffect: 'season' })).toMatchObject({ shuffleEffect: 'season', winEffect: 'season' });

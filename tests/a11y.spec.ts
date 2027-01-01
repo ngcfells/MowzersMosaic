@@ -1,7 +1,7 @@
 import { SEASONS } from '../src/seasons';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from './fixtures';
-import { clickMenuItem, clickSolution, expectMenuItem, openAllSettingsSections, openPuzzleSize, openSettingsSection, pinShuffle, pinWin } from './helpers';
+import { choosePlay, clickMenuItem, clickSolution, expectMenuItem, openAllSettingsSections, openPuzzleSize, openSettingsSection, pinShuffle, pinWin } from './helpers';
 
 async function openGame(page: Page): Promise<void> {
   await page.goto('/');
@@ -330,7 +330,7 @@ test('New puzzle sends paws from a random side and reveals the next board', { ta
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
-  await page.locator('#shuffle-effect').selectOption('paws');
+  await choosePlay(page, 'shuffle', 'paws');
   await page.getByRole('button', { name: 'Done' }).click();
   const readSeed = async (): Promise<number> =>
     page.evaluate(() => {
@@ -400,7 +400,7 @@ test('large boards bat whole rows instead of every cell', async ({ page }) => {
 
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
-  await page.locator('#shuffle-effect').selectOption('paws');
+  await choosePlay(page, 'shuffle', 'paws');
   await page.getByRole('button', { name: 'Done' }).click();
   await pinShuffle(page, 'paws', 'pair');
   await page.locator('#new-puzzle-button').click();
@@ -421,7 +421,7 @@ test('a reload during the paw shuffle keeps the prepared puzzle', async ({ page 
   await openGame(page);
   await page.locator('#settings-button').click();
   await openSettingsSection(page, 'settings-play-title');
-  await page.locator('#shuffle-effect').selectOption('paws');
+  await choosePlay(page, 'shuffle', 'paws');
   await page.getByRole('button', { name: 'Done' }).click();
   const readSeed = async (): Promise<number> =>
     page.evaluate(() => {
@@ -478,13 +478,13 @@ test('feedback and win effect settings update help and the win celebration', asy
   await openSettingsSection(page, 'settings-play-title');
   await openSettingsSection(page, 'settings-access-title');
   await page.locator('#clue-feedback').selectOption('fade');
-  await page.locator('#win-effect').selectOption('stars');
+  await choosePlay(page, 'win', 'stars');
   await expect(page.locator('html')).toHaveClass(/clue-fade/);
   await page.getByRole('button', { name: 'Done' }).click();
 
   await page.locator('#help-button').click();
   await expect(page.locator('#help-clue-step')).toContainText('number fades');
-  await expect(page.locator('#help-win-effect')).toHaveText('Stars and sparkles');
+  await expect(page.locator('#help-win-effect')).toHaveText('Stars and fireworks');
   await expectNoAxeViolations(page, 'help with selected preferences');
   await page.locator('[data-close="help-dialog"]').first().click();
 

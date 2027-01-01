@@ -16,7 +16,7 @@ const ALL_ON = {
   galleryEnabled: true,
   tileMarks: true,
   sceneCaptions: true,
-  shuffleEffect: 'fish',
+  shuffleEffect: 'sea',
   patterns: true,
   showZoomButtons: true,
   seasons: [{ id: 'winter-2026', on: [...SEASONS[0]!.holidays.slice(1).map(({ id }) => id), 'winter'], off: [] }],

@@ -2,6 +2,9 @@
 
 ## START HERE: state on 2027-01-01
 
+**The two animation menus have groups** (owner, 2027-01-01: "tidy this up a bit by grouping things more"): `WIN_GROUPS` and `SHUFFLE_GROUPS` in `src/ui/settings.ts`. One animation cannot be chosen by itself any more;
+a saved one becomes its group. A new animation goes into a group (a test sees to it). Random is as it was. Browser tests ask for one animation with `choosePlay` (`window.mowzerPlay`).
+
 **A cat waits in the window of a finished pack** (owner, 2027-01-01): `src/ui/waiting-cat.ts`. It sits beside the buttons, looks at them one after the other, about, or at us with its head to one side,
 and washes its face with the pose of the pause (`WASH`, so a change to that one shows here too). Another cat each time. With motion reduced it only sits.
 

@@ -54,10 +54,10 @@ describe('a season’s piece', () => {
     const later = () => false;
     for (const roll of [0, 0.1, 0.32, 0.5, 0.99]) {
       const random = () => roll;
-      expect(chooseWinEffect({ seasons, standardToo: true, winEffect: 'stamp' }, random, later)).toBe('stamp');
-      expect(chooseShuffleEffect({ seasons, standardToo: true, shuffleEffect: 'fish' }, false, random, later)).toBe('fish');
-      expect(chooseWinEffect({ seasons, standardToo: false, winEffect: 'stamp' }, random, later)).toBe('none');
-      expect(chooseShuffleEffect({ seasons, standardToo: false, shuffleEffect: 'fish' }, false, random, later)).toBe('none');
+      expect(chooseWinEffect({ seasons, standardToo: true, winEffect: 'sea' }, random, later)).toBe('reef');
+      expect(chooseShuffleEffect({ seasons, standardToo: true, shuffleEffect: 'knights' }, false, random, later)).toBe('joust');
+      expect(chooseWinEffect({ seasons, standardToo: false, winEffect: 'sea' }, random, later)).toBe('none');
+      expect(chooseShuffleEffect({ seasons, standardToo: false, shuffleEffect: 'knights' }, false, random, later)).toBe('none');
     }
   });
 });
