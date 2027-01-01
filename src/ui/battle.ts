@@ -45,7 +45,7 @@ export const BATTLE_SIDES: Record<BattleVariant, readonly [readonly UnitKind[], 
 };
 
 /** How often the cats win a fight against dogs. */
-export const CATS_WIN = 0.5;
+export const CATS_WIN = 0.92;
 
 /** Which team is beaten for a roll in [0, 1): the dogs, mostly, when cats are in the fight. */
 export function beatenTeam(variant: BattleVariant, roll: number): 0 | 1 {
