@@ -12,12 +12,14 @@ import {
 } from '../game/taf-levels';
 import {
   activeHolidays,
+  rulingHolidays,
   findHoliday,
   openSeasons,
   followTheYear,
   sanitizeSeasons,
   seasonOfMonth,
   type Holiday,
+  type HolidayId,
   type SeasonId,
   type SeasonOn,
   type SeasonShuffle,
@@ -187,7 +189,7 @@ export const onlySeasonEffects = (settings: SeasonChoice): boolean =>
 /**
  * The holiday whose animation plays this time, or null for the player's own choice: always one while only the season's
  * play, or while Seasonal is that choice; with the standard ones too, now and then (owner, 2026-12-22), unless the player chose None. Each checked
- * holiday is as likely as the next. `ready` says whether a holiday's animations have been fetched.
+ * holiday is as likely as the next. May the Fourth has its day to itself (`rulingHolidays`). `ready` says whether a holiday's animations have been fetched.
  */
 function holidayTurn(
   settings: SeasonChoice,
@@ -196,9 +198,14 @@ function holidayTurn(
   ready: (holiday: Holiday) => boolean,
 ): Holiday | null {
   if (openSeasons(settings.seasons).length === 0) return null;
+  const pick = (ids: readonly HolidayId[]): Holiday | null => {
+    const holidays = ids.flatMap((id) => findHoliday(id) ?? []).filter(ready);
+    return holidays[Math.min(holidays.length - 1, Math.floor(random() * holidays.length))] ?? null;
+  };
+  const ruling = own === 'none' ? null : pick(rulingHolidays(settings.seasons));
+  if (ruling) return ruling;
   if (settings.standardToo && own !== 'season' && (own === 'none' || random() >= HOLIDAY_SHARE)) return null;
-  const holidays = activeHolidays(settings.seasons).flatMap((id) => findHoliday(id) ?? []).filter(ready);
-  return holidays[Math.min(holidays.length - 1, Math.floor(random() * holidays.length))] ?? null;
+  return pick(activeHolidays(settings.seasons));
 }
 
 const always = () => true;

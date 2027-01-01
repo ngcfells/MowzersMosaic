@@ -1,4 +1,4 @@
-import { activeHolidays, SEASONS, type SeasonOn } from '../src/seasons';
+import { activeHolidays, SEASONS, setHoliday, turnSeasonOn, type SeasonOn } from '../src/seasons';
 import { betterSize, customTimeBudgetFor, timeBudgetFor } from '../src/game/taf-levels';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
@@ -304,6 +304,26 @@ describe('feedback settings', () => {
       expect(news(false)).toEqual(new Set(members.filter((each) => (RANDOM_SHUFFLE_EFFECTS as readonly string[]).includes(each))));
       expect(news(false).size).toBeGreaterThan(0);
     }
+  });
+
+  it('leaves May 4 to May the Fourth, and May 5 to it and Cinco de Mayo in turn (owner, 2027-01-01)', () => {
+    const rolls = [0.01, 0.3, 0.6, 0.99];
+    const seasons = turnSeasonOn([], 'spring-2027');
+    const without = setHoliday(seasons, 'spring-2027', 'fourth', false);
+    const plays = (options: object) => {
+      const settings = { seasons, standardToo: true, shuffleEffect: 'random' as const, ...options };
+      return [new Set(rolls.map((roll) => chooseShuffleEffect(settings, true, () => roll))), new Set(rolls.map((roll) => chooseWinEffect(settings, () => roll)))];
+    };
+    for (const [date, news, wins] of [[4, ['space-saga'], ['fourth']], [5, ['space-saga', 'pinata'], ['fourth', 'cinco']]] as const) {
+      vi.useFakeTimers({ now: new Date(2027, 4, date, 12) });
+      for (const options of [{}, { shuffleEffect: 'cats' }, { shuffleEffect: 'season' }, { standardToo: false }]) expect(plays(options)).toEqual([new Set(news), new Set(wins)]);
+      // None stays none, and who unchecked it has an ordinary day.
+      expect(plays({ shuffleEffect: 'none' })[0]).toEqual(new Set(['none']));
+      expect(plays({ seasons: without })[1]!.size).toBeGreaterThan(2);
+    }
+    vi.setSystemTime(new Date(2027, 4, 6, 12));
+    expect(plays({})[1]).not.toContain('fourth');
+    vi.useRealTimers();
   });
 
   it('moves a saved effect that was removed over to Random', () => {

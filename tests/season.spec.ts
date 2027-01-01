@@ -367,7 +367,7 @@ test('the holidays of no season have a row of their own, last in the list, and l
   await expect(page.locator('#paw-shuffle-layer').locator('.lantern, .adha-star, .adha-neighbors, .penjor, .procession, .black-cat, .horseshoe, .birthday-gift, .cake-parade').first()).toBeAttached({ timeout: 20_000 });
 });
 
-test('May the Fourth shows on May 4 alone, or in Developer View', { tag: '@phone' }, async ({ page }) => {
+test('May the Fourth shows on May 4 and 5 alone, or in Developer View', { tag: '@phone' }, async ({ page }) => {
   const row = page.locator('#holiday-fourth-toggle');
   const pack = page.locator('#pack-list [data-pack="fourth"]');
   const color = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--page').trim());
@@ -392,7 +392,7 @@ test('May the Fourth shows on May 4 alone, or in Developer View', { tag: '@phone
   await page.reload();
   await look(true);
   const own = await color();
-  await page.clock.setFixedTime(new Date('2027-05-05T12:00:00'));
+  await page.clock.setFixedTime(new Date('2027-05-06T12:00:00'));
   await page.reload();
   await look(false);
   expect(await color()).not.toBe(own);

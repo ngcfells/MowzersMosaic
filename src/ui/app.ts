@@ -209,6 +209,7 @@ import {
   activeHolidays,
   findHoliday,
   holidayOpen,
+  rulingHolidays,
   openSeasons,
   inOrder,
   setHoliday,
@@ -3647,7 +3648,7 @@ export class MosaicApp {
     // A game left half done for a new one: the mice laugh at that, now and then.
     if (this.lastParams?.daily) puzzle.daily = this.lastParams.daily;
     const day = this.specialOfPuzzle(puzzle);
-    const abandoned = this.leftUnfinished && !onlySeasonEffects(this.playing) && !day;
+    const abandoned = this.leftUnfinished && !onlySeasonEffects(this.playing) && !day && rulingHolidays(this.playing.seasons).length === 0;
     this.leftUnfinished = false;
     this.clearShuffle();
     this.pendingShufflePuzzle = puzzle;

@@ -72,8 +72,10 @@ addresses, tokens or folder paths of anyone's machine in committed files.
 - **Paws Pause is the same in Mowzer’s Mosaic and Mowzer’s Meditation Music** (owner, 2026-12-31). Whoever changes it in one app tells the session of the other app in the same turn, with the commit and the files, and the other app takes it over.
 - **Nothing already built is lost** (owner, 2026-12-31): a picture or animation piece that is replaced goes to `art/` (not in the app) with its name and size, for other packs and scenes. The first painted set is in `art/first-set`.
 - Holidays of faith are never a joke, and they end without words.
-- **May the Fourth shows on May 4 only**, or while Developer View is on (owner, 2026-12-31): its colors, scenes, wins, pack, switch in Settings and
+- **May the Fourth shows on May 4 and 5 only**, or while Developer View is on (owner, 2026-12-31, and for the Fifth 2027-01-01): its colors, scenes, wins, pack, switch in Settings and
   the special of the 5/4 daily. `holidayOpen` in `src/seasons/index.ts` decides; ask it wherever holidays are listed. What a player checked or solved stays saved.
+- **On May 4 its animations play in lieu of all others**, for new puzzles and wins, but not for the daily, which keeps its own (owner, 2027-01-01). On May 5 they take turns with Cinco de Mayo.
+  `rulingHolidays` in `src/seasons/index.ts`. Who unchecked it, or chose None, is left alone.
 - May the Fourth: no film names, quotes, logos or music. The dogs and aliens come into its existing scenes by chance
   (odds in `src/seasons/spring-2027/fourth-casts.ts`); dogs are on land only. No new scene until the owner asks for one.
 - Daily specials (owner, 2026-12-26): only on Daily Puzzles, the day named on screen, a cat day before anything else. Reuse drawings,

@@ -22,7 +22,10 @@ When the cats win with a saucer, it takes a tank up in its light and turns it ov
 
 **Whoever a saucer takes calls as the beam starts to pull** (owner, 2027-01-01), not just before it is aboard: `cowLift` and `riderVoiceCues` in `src/ui/scenes.ts`, and the cow toss in `sky-shows.ts`.
 
-**May the Fourth on its day only** (owner, 2026-12-31): `holidayOpen`, `openSeasons` and `activeHolidays` in `src/seasons/index.ts`; Developer View shows it all year. A shared board of its pack still
+**May 4 belongs to May the Fourth** (owner, 2027-01-01: "used for anything in lieu of all the other animations for the day except its specific daily ones. Maybe even go into the Fifth"): `rulingHolidays` in `src/seasons/index.ts`, used by `holidayTurn` in `settings.ts`.
+On May 5 it takes turns with Cinco de Mayo. The laughing mice stay away on both days.
+
+**May the Fourth on its days only** (owner, 2026-12-31; May 5 too since 2027-01-01): `holidayOpen`, `openSeasons` and `activeHolidays` in `src/seasons/index.ts`; Developer View shows it all year. A shared board of its pack still
 opens, in ordinary colors and with an ordinary win. The notice about it in Credits stays all year. Test: `season.spec.ts`, "May the Fourth shows on May 4 alone".
 
 **The new paintings are in** (owner, 2026-12-31: "all approved"): the sea animals and the whole cast of May the Fourth, with its ships and places, in the inked and weathered way. The dogs have bright white

@@ -136,11 +136,11 @@ describe('the seasons through the year', () => {
     expect(sanitizeSeasons(sanitizeSeasons([{ id: 'spring-2027', on: ['valentine'], off: [] }])).map(({ id }) => id)).toEqual(['spring-2027']);
   });
 
-  it('show May the Fourth on May 4 alone, and keep it checked meanwhile', () => {
-    expect(holidayOpen('fourth', new Date(2027, 4, 4, 23, 59))).toBe(true);
-    for (const day of [new Date(2027, 4, 3), new Date(2027, 4, 5), new Date(2027, 3, 4)]) expect(holidayOpen('fourth', day)).toBe(false);
+  it('show May the Fourth on May 4 and 5 alone, and keep it checked meanwhile', () => {
+    for (const day of [new Date(2027, 4, 4, 23, 59), new Date(2027, 4, 5, 23, 59)]) expect(holidayOpen('fourth', day)).toBe(true);
+    for (const day of [new Date(2027, 4, 3), new Date(2027, 4, 6), new Date(2027, 3, 4)]) expect(holidayOpen('fourth', day)).toBe(false);
     expect(holidayOpen('cinco', new Date(2027, 0, 1))).toBe(true);
-    vi.useFakeTimers({ now: new Date(2027, 4, 5) });
+    vi.useFakeTimers({ now: new Date(2027, 4, 6) });
     const spring = turnSeasonOn([], 'spring-2027');
     expect(spring[0]!.on).toContain('fourth');
     expect(activeHolidays(spring)).not.toContain('fourth');

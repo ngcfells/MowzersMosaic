@@ -168,13 +168,24 @@ export function seasonOfMonth(month: number, seasons: readonly Season[] = SEASON
   return seasons.find(({ months }) => months.includes(month))?.id;
 }
 
-/** Holidays that show on their own day only, by month (from 0) and date. */
-const ONE_DAY: Partial<Record<HolidayId, readonly [month: number, date: number]>> = { fourth: [4, 4] };
+/** Holidays that show on their own days only: the month (from 0) and its dates. May the Fourth goes on into the Fifth (owner, 2027-01-01). */
+const OWN_DAYS: Partial<Record<HolidayId, { month: number; dates: readonly number[] }>> = { fourth: { month: 4, dates: [4, 5] } };
 
-/** Whether a holiday may show today: May the Fourth on May 4 alone, or in Developer View (owner, 2026-12-31). */
+/** Whether a holiday may show today: May the Fourth on May 4 and 5 alone, or in Developer View (owner, 2026-12-31). */
 export function holidayOpen(id: HolidayId, now = new Date()): boolean {
-  const day = ONE_DAY[id];
-  return !day || (now.getMonth() === day[0] && now.getDate() === day[1]) || developerRemembered();
+  const days = OWN_DAYS[id];
+  return !days || (now.getMonth() === days.month && days.dates.includes(now.getDate())) || developerRemembered();
+}
+
+/**
+ * The checked holidays whose animations play today in place of all others (owner, 2027-01-01): May the Fourth on May 4, and on
+ * May 5 in turn with Cinco de Mayo, whose day that is. The dailies keep their own. Empty on any other day.
+ */
+export function rulingHolidays(list: SeasonsOn, now = new Date()): HolidayId[] {
+  const date = now.getMonth() === 4 ? now.getDate() : 0;
+  const ruling: readonly HolidayId[] = date === 4 ? ['fourth'] : date === 5 ? ['fourth', 'cinco'] : [];
+  const checked = list.flatMap(({ on }) => on).filter((id) => ruling.includes(id));
+  return checked.includes('fourth') ? checked : [];
 }
 
 /** The seasons with something to show today. What is checked stays saved as it is. */
