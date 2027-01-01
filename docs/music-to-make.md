@@ -111,7 +111,7 @@ music is. The trumpet call is `public/sounds/fanfare.mp3`; it does not sound acr
 | Status | Piece | For | BPM | Meter |
 | --- | --- | --- | --- | --- |
 | in the game | A1 fife | Presidents' Day win: the fife and drum band; Flag Day (June 14) and Toy Soldier Day (March 4) | 130 | 4/4 |
-| in the game | A2 brass | Juneteenth: the brass band going by, and the party in the park; Pride: the parade, until the owner has heard the longer cuts of R1c, R3a and R3c for it | 143 | 4/4 |
+| in the game | A2 brass | Juneteenth: the brass band going by, and the party in the park | 143 | 4/4 |
 | in the game | A3 march | Thanksgiving win: the parade; Labor Day | 116 | 4/4 |
 | in the game | A4 dixie | Mardi Gras win: the street band; Mardi Gras (daily) | 150 | 4/4 |
 | in the game | A5 jig | St. Patrick's Day win: the jig; the jig under the sea | 118 | 6/8 |
@@ -136,7 +136,7 @@ music is. The trumpet call is `public/sounds/fanfare.mp3`; it does not sound acr
 | never to be used | D2 setsubun | The first takes for Setsubun: whistles and melodies, and one like a song on the radio | 138 | 4/4 |
 | in the game | D4, D5 oni | Setsubun: the chase of the ogres (one of four at random), the new puzzle with the running cat, and the story under the sea | 132 | 4/4 |
 | in the game | D3 obon | Obon win: the Bon dance round the tower | 100 | 4/4 |
-| in the game | R1 showtime | Pride: the march, the giant flag and the couples (one of three at random: R1c, R3a, R3c) | 144 | 4/4 |
+| in the game | R1 showtime | Pride: the march, the giant flag and the couples (one of three at random: R1c, R3a, R3c); the parade has a longer cut of R3a or R3c (5 of 5 each; the long R1c got 4 and is stored) | 144 | 4/4 |
 | in the game | R3 mambo | the same | 182, 132 | 4/4 |
 | stored | R2 strut | Pride: a funky horn section. R2b got 4 of 5; the others have electric guitars | 116 | 4/4 |
 

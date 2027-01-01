@@ -186,6 +186,8 @@ const heart = (x: number, y: number, size: number, color: string, line = INK): s
 /* ---------- The parade ---------- */
 
 export const PARADE_MS = 9000;
+/** When the parade's tune begins. */
+export const PARADE_TUNE = 400;
 /** The float, 260 x 168: it goes to our right. */
 export const FLOAT_ASPECT = 168 / 260;
 
@@ -240,19 +242,21 @@ export function playPrideParade(ctx: CelebrationContext, random: Random = Math.r
     flagLine(scene, view.width, floor - room, clamp(room * 0.05, 6, 32), clamp(room * 0.12, 20, 52));
     const { x, foot, width } = float;
     const box = stand(scene, 'pride-float', x, foot, width, width * FLOAT_ASPECT, floatSvg(paint + 1));
+    const show = random() < 0.5 ? tune('mambo-band-long', PARADE_TUNE) : tune('mambo-band-2-long', PARADE_TUNE);
+    const beat = beatOf(show.voice as TuneName);
     const off = view.width / 2 + width * 0.6;
     // It comes in, slows down for the crowd in the middle, and goes on.
     animate(box, [{ transform: `translateX(${(-off).toFixed(0)}px)`, easing: 'ease-out' }, { transform: `translateX(${(-width * 0.03).toFixed(0)}px)`, offset: 0.42 }, { transform: `translateX(${(width * 0.03).toFixed(0)}px)`, offset: 0.8, easing: 'ease-in' }, { transform: `translateX(${(off * 0.5).toFixed(0)}px)` }], 300, PARADE_MS - 300);
     for (const wheel of box.querySelectorAll('.parade-wheel')) animate(wheel, [{ rotate: '0deg' }, { rotate: '620deg', offset: 0.42 }, { rotate: '680deg', offset: 0.8 }, { rotate: '980deg' }], 300, PARADE_MS - 300);
     for (const [seat, rider] of [...box.querySelectorAll('.pride-rider')].entries()) {
       const lean = seat % 2 === 0 ? 5 : -5;
-      animate(rider, [{ transform: 'none' }, { transform: `translateY(-5px) rotate(${lean}deg)` }, { transform: 'none' }, { transform: `translateY(-5px) rotate(${-lean}deg)` }, { transform: 'none' }], 400 + seat * 110, beatOf('brass-band') * 2, 'ease-in-out', Math.ceil(PARADE_MS / (beatOf('brass-band') * 2)));
+      animate(rider, [{ transform: 'none' }, { transform: `translateY(-5px) rotate(${lean}deg)` }, { transform: 'none' }, { transform: `translateY(-5px) rotate(${-lean}deg)` }, { transform: 'none' }], 400 + seat * 110, beat * 2, 'ease-in-out', Math.ceil(PARADE_MS / (beat * 2)));
     }
     playCrowd(scene, [near], paint + 3, 700, PARADE_MS, 3, prideCat);
     confetti(scene, view, floor, random, 1500, 5600);
     wave(scene, PARADE_MS);
     showWords(scene, WORDS_Y, GREETING, '', 2300, PARADE_MS - 300, 'is-pride');
-    return [tune('brass-band', 400)];
+    return [show];
   });
 }
 

@@ -7,7 +7,7 @@ import { planCookout } from '../src/seasons/summer/cookout';
 import { MARKET_MS, planMarket, planParty } from '../src/seasons/summer/june-fair';
 import { bandSvg, planHorizon, planSecondLine } from '../src/seasons/summer/juneteenth';
 import { planBonfire, planMaypole, planMidnight } from '../src/seasons/summer/midsummer';
-import { ALLY_OVER, COUPLES_MS, COUPLES_TUNE, COUPLE_WIDE, FLOAT_ASPECT, marchersSvg, planCouples, planPrideMarch, planPrideParade } from '../src/seasons/summer/pride';
+import { ALLY_OVER, COUPLES_MS, COUPLES_TUNE, COUPLE_WIDE, FLOAT_ASPECT, PARADE_MS, PARADE_TUNE, marchersSvg, planCouples, planPrideMarch, planPrideParade } from '../src/seasons/summer/pride';
 import { PRIDE_FLAGS, billow, prideFlag } from '../src/seasons/summer/pride-flags';
 import { TUNES, type TuneName } from '../src/audio/tunes';
 import { CAT_FACES } from '../src/ui/pets';
@@ -94,6 +94,10 @@ describe('the new-puzzle scenes of Summer', () => {
       }
       expect([...heard].sort(), variant).toEqual(['mambo-band', 'mambo-band-2', 'show-band']);
     }
+  });
+
+  it('ends the tunes of the Pride parade before the parade itself', () => {
+    for (const name of ['mambo-band-long', 'mambo-band-2-long'] as const) expect(PARADE_TUNE + TUNES[name].ms, name).toBeLessThan(PARADE_MS);
   });
 
   it('cover the whole board with the giant flag', () => {
