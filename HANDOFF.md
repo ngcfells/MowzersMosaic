@@ -1,6 +1,11 @@
 # Mowzer’s Mosaic: handoff (newest first; start with the next section)
 
-## START HERE: state on 2026-12-31
+## START HERE: state on 2027-01-01
+
+**Nobody is in a vehicle that is lost** (owner, 2027-01-01: "have the driver jump out of the vehicle just before it's disable and run off screen with his group (unharmed)"): `planBail` and `bailOut` in `src/ui/battle.ts`.
+Dogs hop out of tanks and mechs, cats come down from planes, helicopters and saucers under a parachute, and all run home the way their side goes. A new battle scene with something wrecked does the same.
+
+**Whoever a saucer takes calls as the beam starts to pull** (owner, 2027-01-01), not just before it is aboard: `cowLift` and `riderVoiceCues` in `src/ui/scenes.ts`, and the cow toss in `sky-shows.ts`.
 
 **May the Fourth on its day only** (owner, 2026-12-31): `holidayOpen`, `openSeasons` and `activeHolidays` in `src/seasons/index.ts`; Developer View shows it all year. A shared board of its pack still
 opens, in ordinary colors and with an ordinary win. The notice about it in Credits stays all year. Test: `season.spec.ts`, "May the Fourth shows on May 4 alone".

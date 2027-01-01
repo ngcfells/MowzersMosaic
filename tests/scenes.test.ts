@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   MECH_FIRE_FROM,
-  MOO_MS,
-  cowArrival,
+  cowLift,
   MECH_MS,
   SMOKE_FROM,
   UFO_LIFT_MS,
@@ -84,19 +83,19 @@ describe('flying saucer scene', () => {
     const withCow = planUfoScene(stage(), () => 0.05);
     const cowStops = withCow.ufos.flatMap((ufo) => ufo.stops).filter((stop) => stop.cow);
     expect(cowStops).toHaveLength(1);
-    // The moo plays while the cow rises and ends as it goes into the saucer.
-    const arrival = cowArrival(withCow);
+    // The moo starts as the beam pulls the cow up, long before it is at the saucer (owner, 2027-01-01).
+    const lift = cowLift(withCow);
     const stop = cowStops[0];
-    expect(arrival).not.toBeNull();
-    if (arrival !== null && stop) {
-      expect(arrival - MOO_MS).toBeGreaterThanOrEqual(stop.start);
-      expect(arrival).toBeLessThanOrEqual(stop.end);
+    expect(lift).not.toBeNull();
+    if (lift !== null && stop) {
+      expect(lift).toBeGreaterThan(stop.start);
+      expect(lift - stop.start).toBeLessThan((stop.end - stop.start) * 0.25);
     }
     if (stop) {
       // The cow rises slowly so it is easy to watch.
       expect(stop.end - stop.start).toBeGreaterThanOrEqual(4000);
     }
-    expect(cowArrival(planUfoScene(stage(), () => 0.5))).toBeNull();
+    expect(cowLift(planUfoScene(stage(), () => 0.5))).toBeNull();
     // A calm cow run uses one saucer half the time so the cow stands out.
     const firstCow = [0.05, 0.2, 0.1, 0.4];
     let firstIndex = 0;

@@ -2466,6 +2466,13 @@
   filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.28));
 }
 
+/* A parachute over whoever jumped out of a plane: it opens from the strap. */
+.battle-chute {
+  position: absolute;
+  inset: 0;
+  transform-origin: 44% 36%;
+}
+
 .critter-limb,
 .mount-leg {
   transform-box: fill-box;

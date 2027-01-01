@@ -23,7 +23,7 @@ import { planReefScene, playReefScene } from './reef';
 import { planRobotScene, playRobotScene } from './robot-arm';
 import {
   type SceneStage,
-  cowArrival,
+  cowLift,
   mechSoundCues,
   planMechScene,
   planUfoScene,
@@ -65,7 +65,7 @@ export interface SceneRun {
   side?: 'left' | 'right';
   /** Seconds of sleigh bells. */
   bells?: number;
-  /** When a lone cow reaches its saucer, or null. */
+  /** When the beam lifts a lone cow off its feet, or null. */
   cowAt?: number | null;
 }
 
@@ -118,7 +118,7 @@ export const SCENES = {
   ufo: scene('ufo', planUfoScene, playUfoScene, (plan) => ({
     sounds: ufoSoundCues(plan),
     voices: riderVoiceCues(plan),
-    cowAt: cowArrival(plan),
+    cowAt: cowLift(plan),
   })),
   mechs: scene('mechs', planMechScene, playMechScene, (plan) => ({ sounds: mechSoundCues(plan) })),
   crab: scene('crab', planCrabScene, playCrabScene),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BATTLE_MS, BATTLE_SIDES, PURSUE_AT, RETREATED_AT, ROUT_AT, TURN_MS, planBattleScene } from '../src/ui/battle';
+import { BAIL_AT, BATTLE_MS, BATTLE_SIDES, PURSUE_AT, RETREATED_AT, ROUT_AT, TURN_MS, planBattleScene } from '../src/ui/battle';
 import { planCheckersScene, planChessScene } from '../src/ui/board-games';
 import { planCatArms } from '../src/ui/cat-arm';
 import { planCrabScene } from '../src/ui/crab';
@@ -213,6 +213,8 @@ describe('herds', () => {
           }
           const voices = riderVoiceCues(plan);
           expect(voices).toHaveLength(riders.length);
+          // Each calls as the beam starts to pull it up (owner, 2027-01-01).
+          for (const rider of riders) expect(voices.some((cue) => cue.voice === rider.kind && cue.at <= rider.at && cue.at > rider.at - 200)).toBe(true);
           expectSoundsInTime(voices, plan.duration);
           for (const cue of voices) {
             expect(cue.rate).toBeGreaterThan(0.7);
@@ -392,6 +394,31 @@ describe('battles', () => {
 });
 
 describe('the end of a battle', () => {
+  it('has every driver out of a lost vehicle before it is lost, and off the screen with its side (owner, 2027-01-01)', () => {
+    let fliers = 0;
+    each(SHUFFLE_VARIANTS.battle, (variant, place, random) => {
+      const plan = planBattleScene(place, random, variant);
+      const lost = [...plan.units.entries()].filter(([, unit]) => unit.fate === 'wreck' || unit.fate === 'crash').map(([index]) => index);
+      expect(plan.bails.map((bail) => bail.unit)).toEqual(lost);
+      for (const bail of plan.bails) {
+        const unit = plan.units[bail.unit]!;
+        if (bail.chute) fliers += 1;
+        expectInOrder(bail.path);
+        expect(Math.abs(pathAt(bail.path, BATTLE_MS).x - place.view.width / 2)).toBeGreaterThanOrEqual(place.view.width / 2 + bail.width * 0.5);
+        const [first, last] = [bail.path[0]!, bail.path[bail.path.length - 1]!];
+        expect(first.at).toBe(BAIL_AT);
+        expect(BAIL_AT).toBeLessThan(ROUT_AT);
+        expect(last.at).toBeLessThan(BATTLE_MS);
+        expect(last.x < 0).toBe(unit.facing === 1);
+        const land = pathAt(bail.path, bail.landAt);
+        expect(land.x).toBeGreaterThan(0);
+        expect(land.x).toBeLessThan(place.view.width);
+        expect(land.y).toBeLessThan(place.view.height);
+      }
+    });
+    expect(fliers).toBeGreaterThan(0);
+  });
+
   it('has the beaten side wrecked, shot down or nearly gone before the winners give chase', () => {
     each(SHUFFLE_VARIANTS.battle, (variant, place, random) => {
       const plan = planBattleScene(place, random, variant);

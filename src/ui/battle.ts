@@ -3,7 +3,9 @@
  * them. Any two kinds of unit can meet: helicopters, biplanes, flying saucers, tanks and
  * mechs. Fliers cross or hover over the board, ground units drive or stomp in from their
  * side. Most shots go wide and hit a tile; some land. At the end one side is beaten: its
- * fliers trail smoke and drop, its tanks and mechs back off, smoking.
+ * fliers trail smoke and drop, its tanks and mechs back off, smoking. Nobody is ever in a
+ * vehicle that is lost: the driver jumps out just before, and runs off with the others
+ * (owner, 2027-01-01).
  *
  * Cats fly (helicopters, biplanes, saucers) and dogs drive (tanks, mechs). When cats meet
  * dogs the cats win CATS_WIN of the time; dogs against dogs is an even match.
@@ -23,9 +25,9 @@ import {
   type PathPoint,
   type SceneKnock,
 } from './flight';
-import { sideBadges } from './pets';
+import { catCoat, catSideSvg, dogSideSvg, sideBadges } from './pets';
 import { planEngines } from './plane-engine';
-import { scaleOf, smallTrim, type SceneStage, MECH_PAINTS, animate, blastAt, fireRay, stride, fixedBox, jolt, mechSvg, tankSvg, ufoSvg } from './scenes';
+import { scaleOf, smallTrim, type SceneStage, MECH_PAINTS, animate, blastAt, fireRay, stride, fixedBox, jolt, mechSvg, tankSvg, ufoSvg, vanishAt } from './scenes';
 import { PLANE_ASPECT, fireTracer, flyHelicopter, loopPath, spin } from './sky-scenes';
 import type { ShuffleVariant } from './variants';
 
@@ -82,12 +84,26 @@ export interface BattleShot {
   hits: number;
 }
 
+/** How a driver leaves a vehicle that is about to be lost: out, down to the ground, and home on foot. */
+export interface BattleBail {
+  /** The unit it leaves empty. */
+  unit: number;
+  /** The way of the middle of the runner, all of it. */
+  path: PathPoint[];
+  /** When it has its feet on the ground; it runs from then on. */
+  landAt: number;
+  width: number;
+  /** A flier comes down under a parachute. */
+  chute: boolean;
+}
+
 export interface BattlePlan {
   variant: BattleVariant;
   duration: number;
   units: BattleUnit[];
   shots: BattleShot[];
   knocks: SceneKnock[];
+  bails: BattleBail[];
   beaten: 0 | 1;
   sounds: SoundCue[];
   engines: EngineCue[];
@@ -98,6 +114,8 @@ const FIRE_FROM = 1000;
 const FIRE_TO = 4200;
 /** The beaten side breaks, */
 export const ROUT_AT = 4400;
+/** but whoever sits in something that is lost is out of it before that, */
+export const BAIL_AT = ROUT_AT - 360;
 /** the winners set off after it once it is nearly out of sight, */
 export const PURSUE_AT = 5500;
 /** and the last of it is gone. */
@@ -124,6 +142,50 @@ const WEAPONS: Record<UnitKind, readonly BattleShot['kind'][]> = {
   tank: ['shell'],
   mech: ['laser', 'missile'],
 };
+
+/** Where each unit's driver sits, in parts of its picture from the middle, for one that faces right. */
+const SEATS: Record<UnitKind, readonly [number, number]> = {
+  helicopter: [0.26, -0.03],
+  biplane: [-0.05, -0.22],
+  saucer: [0, -0.24],
+  tank: [-0.05, -0.3],
+  mech: [0.165, -0.16],
+};
+
+/** The driver's way out of a unit that is lost at ROUT_AT, and off the screen on the side it came from. */
+function planBail(unit: BattleUnit, index: number, stage: SceneStage): BattleBail {
+  const { view, table } = stage;
+  const scale = scaleOf(stage);
+  const home = -unit.facing;
+  const width = clamp(unit.width * 0.6, 38 * scale, 78 * scale);
+  const half = width * 0.3;
+  const own = pathAt(unit.path, BAIL_AT);
+  const [seatX, seatY] = SEATS[unit.kind];
+  const turn = (own.turn * Math.PI) / 180;
+  const [dx, dy] = [seatX * unit.facing * unit.width, seatY * unit.height];
+  const from = { x: own.x + dx * Math.cos(turn) - dy * Math.sin(turn), y: own.y + dx * Math.sin(turn) + dy * Math.cos(turn) };
+  const chute = !isGround(unit.kind);
+  // A tank's dog lands beside its tracks; a flier comes down where the board ends, as the tanks do.
+  const floor = chute ? Math.min(table.bottom, view.height - 6) : own.y + unit.height * 0.5;
+  const land = { x: clamp(from.x + home * unit.width * (chute ? 1 : 0.55), width * 0.6, view.width - width * 0.6), y: Math.max(from.y, floor - half) };
+  const fall = chute ? clamp((land.y - from.y) * 2.2, 700, 1200) : 420;
+  const landAt = Math.round(BAIL_AT + fall);
+  const hop = Math.max(width * 0.45, unit.height * 0.3);
+  const path: PathPoint[] = [];
+  const steps = 12;
+  for (let step = 0; step <= steps; step += 1) {
+    const along = step / steps;
+    // Up and over for a jump; under a parachute only the first bit is a jump.
+    const up = chute ? Math.sin(Math.min(1, along / 0.3) * Math.PI) * hop * 0.6 : Math.sin(along * Math.PI) * hop;
+    const down = chute ? along : along * along;
+    path.push({ at: BAIL_AT + fall * along, x: lerp(from.x, land.x, along), y: lerp(from.y, land.y, down) - up, turn: 0 });
+  }
+  const exit = home < 0 ? -width : view.width + width;
+  // With the others when it is near, and never slower than a screen in a second and a half.
+  const run = Math.max(RETREATED_AT - landAt, (Math.abs(exit - land.x) / view.width) * 1500, 500);
+  path.push({ at: landAt + 70, x: land.x, y: land.y, turn: 0 }, { at: Math.min(landAt + 70 + run, BATTLE_MS - 200), x: exit, y: land.y, turn: 0 });
+  return { unit: index, path, landAt, width, chute };
+}
 
 function isGround(kind: UnitKind): boolean {
   return kind === 'tank' || kind === 'mech';
@@ -295,6 +357,8 @@ export function planBattleScene(
     );
   }
 
+  const bails = units.flatMap((unit, index) => (unit.fate === 'wreck' || unit.fate === 'crash' ? [planBail(unit, index, stage)] : []));
+
   const taken = new Set<number>();
   const shots: BattleShot[] = [];
   const knocks: SceneKnock[] = [];
@@ -367,6 +431,7 @@ export function planBattleScene(
     for (let at = 0; at < BATTLE_MS - 900; at += 900) sounds.push({ at, sound: 'rotor' });
   }
   sounds.push({ at: ROUT_AT, sound: 'boom' });
+  if (bails.length > 0) sounds.push({ at: BAIL_AT, sound: 'hop' });
   for (const unit of units) {
     if (unit.fate === 'crash') sounds.push({ at: RETREATED_AT - 200, sound: 'boom' });
     if (unit.fate === 'wreck') sounds.push({ at: ROUT_AT + 120, sound: 'clank' });
@@ -381,6 +446,7 @@ export function planBattleScene(
     units,
     shots,
     knocks,
+    bails,
     beaten,
     sounds: sounds.sort((a, b) => a.at - b.at),
     engines: planEngines(units.filter((unit) => unit.kind === 'biplane').flatMap(flights), view.width, 0.36),
@@ -492,6 +558,47 @@ function turnTail(frame: HTMLElement): void {
   if (drawing) animate(drawing, [{ scale: '1 1' }, { scale: '-1 1' }], ROUT_AT, TURN_MS, 'ease-in-out');
 }
 
+/** A canopy with its lines and the strap round whoever hangs in it, over a runner's box of 100 x 60. */
+const CHUTE_SVG =
+  '<svg viewBox="0 0 100 60" aria-hidden="true" focusable="false">' +
+  '<path d="M-6 -46 L44 22 L94 -46 M28 -42 L44 22 L60 -42" fill="none" stroke="#5a4a3c" stroke-width="1.6" stroke-linejoin="round"/>' +
+  '<path d="M44 21 L44 44" fill="none" stroke="#7a4a2a" stroke-width="4.5"/>' +
+  '<g stroke="#5a3a22" stroke-width="2" stroke-linejoin="round"><path d="M-6 -46 C-4 -104 92 -104 94 -46 Q77 -56 60 -42 Q44 -54 28 -42 Q11 -56 -6 -46 Z" fill="#f6efe0"/>' +
+  '<path d="M28 -42 C28 -70 36 -88 44 -89.5 C52 -88 60 -70 60 -42 Q44 -54 28 -42 Z" fill="#e2574c"/></g></svg>';
+
+/** The driver of a lost unit: its seat is empty from here on, and it is on its way home, not a hair out of place. */
+function bailOut(layer: HTMLElement, unit: BattleUnit, body: HTMLElement, bail: BattleBail): void {
+  const pilot = body.querySelector('.plane-pilot, .ufo-pilot, .pet-cat-face, .pet-dog-face');
+  if (pilot) vanishAt(pilot, BAIL_AT);
+  const svg = unit.kind === 'helicopter' ? catSideSvg(catCoat(unit.paint + 2)) : isGround(unit.kind) ? dogSideSvg(unit.paint) : catSideSvg(catCoat(unit.paint));
+  const height = bail.width * 0.6;
+  const { element, frame } = sceneActor('battle-runner', bail.width, height, svg, unit.facing === 1 ? -1 : 1);
+  layer.append(element);
+  followPath(element, bail.path, bail.width, height);
+  const gone = bail.path[bail.path.length - 1]!.at;
+  animate(element, [{ opacity: 0 }, { opacity: 1 }], BAIL_AT, 1);
+  animate(frame, [{ scale: '0.55' }, { scale: '1' }], BAIL_AT, 220, 'ease-out');
+  const legs = [...frame.querySelectorAll('.pet-leg')];
+  const stretch = (index: number) => (index % 2 === 0 ? 1 : -1);
+  for (const [index, leg] of legs.entries()) {
+    // Stretched out in the jump, then a gallop: hind legs together and front legs together.
+    const far = 30 * stretch(index);
+    animate(leg, [{ rotate: '0deg' }, { rotate: `${far * 0.7}deg`, offset: 0.3 }, { rotate: `${far * 0.4}deg`, offset: 0.8 }, { rotate: '0deg' }], BAIL_AT, bail.landAt - BAIL_AT, 'ease-in-out', 1, 'none');
+    animate(leg, [{ rotate: '0deg' }, { rotate: `${far}deg` }, { rotate: '0deg' }, { rotate: `${-far}deg` }, { rotate: '0deg' }], bail.landAt + 70, 300, 'linear', Math.ceil((gone - bail.landAt) / 300), 'none');
+  }
+  animate(frame, [{ translate: '0 0' }, { translate: '0 -9%', offset: 0.5 }, { translate: '0 0' }], bail.landAt + 70, 300, 'ease-in-out', Math.ceil((gone - bail.landAt) / 300), 'none');
+  if (!bail.chute) return;
+  const chute = document.createElement('div');
+  chute.className = 'battle-chute';
+  chute.innerHTML = CHUTE_SVG;
+  frame.append(chute);
+  // It opens over the hop, sways, and folds up and is gone as the paws touch down.
+  const open = BAIL_AT + (bail.landAt - BAIL_AT) * 0.14;
+  animate(chute, [{ opacity: 0 }, { opacity: 1 }], open, 90);
+  animate(chute, [{ scale: '0.2 0.5' }, { scale: '1.06 0.96', offset: 0.7 }, { scale: '1 1' }], open, 260, 'ease-out');
+  animate(chute, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.1, 0.15)' }], bail.landAt - 40, 220, 'ease-in', 1, 'forwards');
+}
+
 function drawShot(layer: HTMLElement, shot: BattleShot, size: number): void {
   const { from, to } = shot;
   const dx = to.x - from.x;
@@ -535,6 +642,7 @@ export function playBattleScene(
   const taken = new Set<HTMLElement>();
   const size = clamp((stage.tiles[0]?.size ?? 40) * smallTrim(scaleOf(stage)), 24 * scaleOf(stage), 56 * scaleOf(stage));
   playKnocks(layer, plan.knocks, stage, cells, taken);
+  const bodies: HTMLElement[] = [];
   for (const [index, unit] of plan.units.entries()) {
     const at = pathAt(unit.path, ROUT_AT);
     const seen = at.x > -unit.width && at.x < stage.view.width + unit.width;
@@ -543,6 +651,7 @@ export function playBattleScene(
       smokeTrail(layer, unit.path, ROUT_AT, RETREATED_AT, '#57524d', unit.width * 0.28, 28, 900);
     }
     const body = fieldUnit(layer, unit);
+    bodies.push(body);
     if (unit.fate === 'wreck') smokePlume(layer, at.x, at.y, unit.width * 0.4, ROUT_AT + 200, BATTLE_MS);
     const flashes = plan.shots.filter((shot) => shot.hits === index).map((shot) => shot.hitAt);
     if (routed) flashes.push(ROUT_AT);
@@ -550,5 +659,7 @@ export function playBattleScene(
     if (routed) blastAt(layer, at.x, at.y, unit.width * (unit.fate === 'retreat' ? 0.7 : 1.2), ROUT_AT);
   }
   for (const shot of plan.shots) drawShot(layer, shot, size);
+  // In front of everything, so that they are seen.
+  for (const bail of plan.bails) bailOut(layer, plan.units[bail.unit]!, bodies[bail.unit]!, bail);
   return taken;
 }

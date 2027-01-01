@@ -115,7 +115,7 @@ import { boardSeed, parseNamedSeed } from '../game/named-seeds';
 import { formatSeed, parseSeedText } from '../game/seeds';
 import { planCatArms, planSneakyPaw, showSmack } from './cat-arm';
 import { ScreenWake } from './wake-lock';
-import { type SceneStage, LARGE_COLUMNS, MOO_MS, fadeSmokeScreen, onLayer, sceneScale, whenSheetOpens } from './scenes';
+import { type SceneStage, LARGE_COLUMNS, fadeSmokeScreen, onLayer, sceneScale, whenSheetOpens } from './scenes';
 import { boardGameFits } from './board-games';
 import { type SceneKind, isSceneKind, planScene } from './scene-list';
 import { byId } from './dom';
@@ -3891,10 +3891,10 @@ export class MosaicApp {
       );
     }
     if (cowAt !== null) {
-      // The moo ends just as the cow vanishes into the saucer.
+      // It moos as the beam pulls it off its feet.
       this.mooTimer = window.setTimeout(() => {
         if (token === this.generationToken) this.audio.playMoo();
-      }, Math.max(0, cowAt - MOO_MS));
+      }, Math.max(0, cowAt));
     }
     for (const cell of taken) cell.classList.add('is-knocked');
     this.board.style.setProperty('--shuffle-total', `${duration}ms`);

@@ -186,11 +186,11 @@ export function biplaneSvg(paint: number, badge?: number): string {
     '<svg viewBox="0 0 120 60" aria-hidden="true" focusable="false">' +
     `<g stroke="${INK}" stroke-width="1.5" stroke-linejoin="round">` +
     `<path d="M4 12 L14 12 L24 28 L6 30 Z" fill="${wing}"/>` +
-    '<path class="plane-scarf" d="M52 17 C44 13 38 20 30 15 L31 20 C39 24 45 19 52 21 Z" fill="#fff"/>' +
+    '<g class="plane-pilot"><path class="plane-scarf" d="M52 17 C44 13 38 20 30 15 L31 20 C39 24 45 19 52 21 Z" fill="#fff"/>' +
     catFace(54, 17, 6.4, catCoat(paint)) +
     `<path d="M47.6 13.4 L60.4 13.4" stroke="#5a3a22" stroke-width="1.6"/>` +
     '<circle cx="51.8" cy="13.4" r="1.9" fill="#bfe3f2" stroke="#5a3a22" stroke-width="0.8"/>' +
-    '<circle cx="56.2" cy="13.4" r="1.9" fill="#bfe3f2" stroke="#5a3a22" stroke-width="0.8"/>' +
+    '<circle cx="56.2" cy="13.4" r="1.9" fill="#bfe3f2" stroke="#5a3a22" stroke-width="0.8"/></g>' +
     `<path d="M6 30 L48 22 L92 21 C102 21 106 26 106 31 C106 37 102 41 92 41 L50 41 Z" fill="${body}"/>` +
     `<path d="M92 21 C102 21 106 26 106 31 C106 37 102 41 92 41 Z" fill="#59616b"/>` +
     '<path d="M66 10 L62 40 M86 10 L82 40" fill="none" stroke-width="2"/>' +

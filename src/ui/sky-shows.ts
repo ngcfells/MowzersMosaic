@@ -190,6 +190,8 @@ function tossCow(
   const start = held(0, first);
   put(0, start.x, view.height + height, 0);
   put(first - 700, start.x, view.height + height, 0);
+  // It moos as the first beam pulls it up, and at each toss.
+  window.setTimeout(() => audio.playVoice('cow', 0.95, 0.5), first - 700);
   let turn = 0;
   for (let toss = 0; toss < TOSSES.length; toss += 1) {
     const arrive = first + toss * (hold + flight);

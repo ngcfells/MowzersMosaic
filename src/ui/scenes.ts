@@ -538,22 +538,27 @@ function planSaucerFight(
   return shots;
 }
 
-/** When the cow disappears into its saucer (ms from the start), or null with no cow. */
-export function cowArrival(plan: UfoScenePlan): number | null {
-  for (const ufo of plan.ufos) {
-    for (const stop of ufo.stops) {
-      // Matches the cow's animation in playUfoScene: it starts 60 ms in and ends 20 ms early.
-      if (stop.cow) return stop.end - 20;
-    }
+/** The lone cow's way up: it starts 60 ms into the stop and ends 20 ms early, and for the first part it still stands. */
+const cowRise = (stop: UfoStop) => ({ from: stop.start + 60, ms: stop.end - stop.start - 80 });
+/** How much of that time has gone when its feet leave the ground (a tenth of the way, eased in). */
+const COW_STANDS = 0.22;
+
+/** When the beam pulls the lone cow off its feet, which is when it moos (owner, 2027-01-01), or null with no cow. */
+export function cowLift(plan: UfoScenePlan): number | null {
+  for (const stop of plan.ufos.flatMap((ufo) => ufo.stops)) {
+    if (stop.cow) return Math.round(cowRise(stop).from + cowRise(stop).ms * COW_STANDS);
   }
   return null;
 }
 
-/** The voices of a herd, each calling as the beam lifts it off its feet, and of a pilot who has landed. */
+/** The silence at the start of a recording, so that the voice itself is there when the beam pulls. */
+const VOICE_LEAD: Partial<Record<RiderKind, number>> = { person: 160, horse: 40 };
+
+/** The voices of a herd, each calling as the beam starts to pull it up (owner, 2027-01-01), and of a pilot who has landed. */
 export function riderVoiceCues(plan: UfoScenePlan): VoiceCue[] {
   const riders = plan.ufos.flatMap((ufo) => ufo.stops.flatMap((stop) => stop.riders));
   const calls: VoiceCue[] = riders.map((rider) => ({
-    at: rider.at + 420,
+    at: rider.at - (VOICE_LEAD[rider.kind] ?? 0),
     voice: rider.kind,
     rate: rider.rate,
     level: rider.kind === 'cat' ? 0.75 : 0.6,
@@ -574,9 +579,6 @@ export function riderVoiceCues(plan: UfoScenePlan): VoiceCue[] {
 export function kittyHello(rider: UfoRider): number {
   return rider.at + RIDER_RISE_MS + 150;
 }
-
-/** How long the real cow moo lasts: it starts as the cow leaves the ground and ends as it goes in. */
-export const MOO_MS = 1300;
 
 /** A flying saucer with its cat pilot in the dome (the `ufo-pilot` group). */
 export function ufoSvg(paint = 0, badge?: number): string {
@@ -1152,8 +1154,8 @@ export function playUfoScene(
             { offset: 0.65, transform: `translate(0, ${(rise * 0.65).toFixed(1)}px) rotate(10deg) scale(0.7)`, opacity: 1 },
             { transform: `translate(0, ${rise.toFixed(1)}px) rotate(-4deg) scale(0.2)`, opacity: 0 },
           ],
-          stop.start + 60,
-          stop.end - stop.start - 80,
+          cowRise(stop).from,
+          cowRise(stop).ms,
           'ease-in-out',
         );
         const legs = cow.querySelector('.cow-legs');
