@@ -104,6 +104,8 @@ interface Press {
   from?: number;
   /** It smacks the button once more, so many ms after the first time: what came up in its place. */
   again?: number;
+  /** It keeps its paw down for so many ms: a press and hold. */
+  hold?: number;
 }
 
 /** One smack of a visit: when the paw comes down, on what spot, and how high the button is. */
@@ -111,6 +113,8 @@ interface Hit {
   at: number;
   spot: number;
   height: number;
+  /** How long the paw stays down. That is no smack, so it has no star. */
+  hold?: number;
 }
 
 /**
@@ -122,18 +126,21 @@ function visit(stage: Stage, begin: number, hits: readonly Hit[], from?: number)
   const cat = stage.put(catSideSvg(stage.paint), 0, 90, 54, FLOOR);
   cat.style.zIndex = '3';
   // Its front paw is some way before its middle.
-  const places = hits.map(({ at, spot, height }) => ({ at, x: spot - 22, y: 1 - height }));
+  const places = hits.map(({ at, spot, height, hold = 0 }) => ({ at, x: spot - 22, y: 1 - height, hold }));
   const [first, last] = [places[0]!, places.at(-1)!];
   const keys: Key[] = [
     [begin, { x: from ?? -60 }], [begin + 450, { x: from ?? Math.min(8, first.x - 40) }, OUT], [begin + 650, { x: first.x - 26, y: first.y - 22, r: -8 }, IN], [begin + 830, { x: first.x, y: first.y, r: 0, sy: 1 }, OUT],
     [begin + 910, { sy: 0.9 }, SOFT], [begin + 1030, { sy: 1 }],
   ];
-  for (const [index, { at, x, y }] of places.entries()) {
+  for (const [index, { at, x, y, hold }] of places.entries()) {
     const before = places[index - 1];
     if (before && before.x !== x) keys.push([at - 820, {}, OUT], [at - 630, { x: (before.x + x) / 2, y: Math.min(before.y, y) - 30, r: -6 }, IN], [at - 440, { x, y, r: 0 }]);
-    keys.push([at - 20, {}], [at + 40, { y: y + 4 }], [at + 160, { y }]);
+    keys.push([at - 20, {}], [at + 40, { y: y + (hold ? 7 : 4) }]);
+    if (hold) keys.push([at + hold, {}]);
+    keys.push([at + hold + 160, { y }]);
   }
-  const { at, x, y } = last;
+  const { x, y } = last;
+  const at = last.at + last.hold;
   let away = at + 1520;
   if (hits.length === 1) {
     keys.push([at + 1000, { sx: 1 }], [at + 1100, { sx: -1 }, OUT], [at + 1320, { x: x - 26, y: y - 18, r: 6 }, IN], [away, { x: Math.min(6, x - 40), y: 0, r: 0 }], [away + 480, { x: -64 }]);
@@ -150,8 +157,9 @@ function visit(stage: Stage, begin: number, hits: readonly Hit[], from?: number)
   const paw = [...cat.querySelectorAll('.pet-leg')].at(-1)!;
   const up = { rotate: '-78deg' };
   const down = { rotate: '0deg' };
-  for (const { at: hit, spot, height } of hits) {
+  for (const { at: hit, spot, height, hold } of hits) {
     animate(paw, [down, { ...up, offset: 0.55 }, { ...up, offset: 0.8 }, down], hit - 330, 350, 'ease-in-out', 1, 'none');
+    if (hold) continue;
     // The comic strip star of the game's own smacks, under the paw (owner, 2026-12-30).
     const star = stage.put(smackStarSvg(), spot, 30, 30, FLOOR - height + 11, 'tip-star');
     star.style.zIndex = '2';
@@ -161,10 +169,10 @@ function visit(stage: Stage, begin: number, hits: readonly Hit[], from?: number)
 }
 
 /** How a button gives way under a smack. */
-const pressedAt = (hit: number): Key[] => [[hit - 10, { sy: 1 }], [hit + 40, { sy: 0.8 }], [hit + 200, { sy: 1 }]];
+const pressedAt = (hit: number, hold = 0): Key[] => [[hit - 10, { sy: 1 }], [hit + 40, { sy: 0.8 }], ...(hold ? [[hit + hold, {}] as Key] : []), [hit + hold + 200, { sy: 1 }]];
 
 /** A button that a cat smacks. What the button does comes at `SMACKED`, and `wait` later. */
-function smack(stage: Stage, inside: string, { x = 96, width, height = 44, on, paw: spot = x, wait = 0, from, again }: Press): HTMLElement {
+function smack(stage: Stage, inside: string, { x = 96, width, height = 44, on, paw: spot = x, wait = 0, from, again, hold }: Press): HTMLElement {
   const hit = SMACKED + wait;
   const button = stage.button(inside, x, width, height);
   if (on) {
@@ -175,8 +183,8 @@ function smack(stage: Stage, inside: string, { x = 96, width, height = 44, on, p
     animate(pressed, [{ opacity: 0 }, { opacity: 1 }], hit, 1);
   }
   const hits = again === undefined ? [hit] : [hit, hit + again];
-  visit(stage, wait, hits.map((at) => ({ at, spot, height })), from);
-  track(button, hits.flatMap(pressedAt));
+  visit(stage, wait, hits.map((at) => ({ at, spot, height, hold })), from);
+  track(button, hits.flatMap((at) => pressedAt(at, hold)));
   return button;
 }
 
@@ -265,6 +273,14 @@ function arm(stage: Stage, keys: readonly Key[], coat: number): void {
   );
   box.style.zIndex = '4';
   track(box, keys);
+}
+
+/** A ring that fills while a paw is held down. */
+function holdRing(stage: Stage, x: number, foot: number, at: number, ms: number): void {
+  const ring = stage.put('<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="var(--accent)" stroke-width="4" stroke-dasharray="107" pathLength="107" transform="rotate(-90 20 20)"/></svg>', x, 66, 66, foot, 'tip-ring');
+  ring.style.zIndex = '5';
+  track(ring, [[at - 1, { o: 0 }], [at, { o: 1 }], [at + ms, {}], [at + ms + 200, { o: 0 }]]);
+  animate(ring.querySelector('circle')!, [{ strokeDashoffset: 107 }, { strokeDashoffset: 0 }], at, ms);
 }
 
 /** A picture of ten by ten, of the game's own but of no pack, so that nothing is given away. */
@@ -433,9 +449,20 @@ export const TIP_SCENES = {
     return 4500;
   },
   music: (stage) => {
-    // From off to on, and the dancers come.
-    smack(stage, musicButton(false), { width: 52, on: musicButton(true) });
-    notes(stage, SMACKED, 10, 330, 180, 200, 70);
+    // The music plays already. The cat holds its paw down (owner, 2026-12-31), the button lights up as in the game, and the next track plays.
+    const [x, hold] = [96, 950];
+    const next = SMACKED + hold;
+    const button = smack(stage, musicButton(true), { x, width: 52, hold });
+    holdRing(stage, x, FLOOR + 11, SMACKED, hold);
+    const lit = { backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', color: 'var(--button-ink)' };
+    animate(button.querySelector('.music-button')!, [{ ...lit, offset: 0 }, { ...lit, offset: 0.4 }, {}], next, 1500, 'ease-out', 1, 'none');
+    for (const [index, title] of ['Brass Bounce', 'Ice Castle'].entries()) {
+      const name = stage.put(title, 216, 160, 28, 32, 'tip-word');
+      name.style.fontSize = '19px';
+      track(name, index ? [[next, { o: 0, y: 12 }, OUT], [next + 220, { o: 1, y: 0 }]] : [[next - 120, { o: 1, y: 0 }], [next, { o: 0, y: -12 }]]);
+    }
+    notes(stage, 0, 5, 330, 216, 130, 100);
+    notes(stage, next + 150, 10, 330, 216, 130, 100);
     // Then the dancers cross the stage.
     for (const index of [0, 1, 2]) {
       const dancer = stage.put(catSitSvg((stage.paint + 1 + index) % MOWZER, 'happy'), 0, 48, 62);
@@ -445,10 +472,10 @@ export const TIP_SCENES = {
         dancer.style.left = `${150 + index * 48}px`;
         continue;
       }
-      const [from, beats, span] = [2900 + index * 480, 13, 250];
+      const [from, beats, span] = [next + 1300 + index * 480, 13, 250];
       track(dancer, Array.from({ length: beats + 1 }, (_, beat): Key => [from + beat * span, { x: 330 - (beat / beats) * 370, y: beat % 2 ? -12 : 0, r: (beat + index) % 2 ? 9 : -9 }, SOFT]));
     }
-    return 7700;
+    return next + 6000;
   },
   picture: (stage) => {
     const tiles = stage.board(PAW, 110, 12.6, FLOOR);
@@ -481,10 +508,7 @@ export const TIP_SCENES = {
     const y = 76;
     arm(stage, [[200, { x: 150, y: 150 }, OUT], [700, { x: 150, y }], [800, { y: y + 3 }], [1700, { y: y + 3 }], [1850, { y }], [2100, {}, IN], [2600, { y: 150 }]], 4);
     fill(tiles[7]!, 1650, CLEAR);
-    const ring = stage.put('<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="var(--accent)" stroke-width="4" stroke-dasharray="107" pathLength="107" transform="rotate(-90 20 20)"/></svg>', 150, 66, 66, 105);
-    ring.style.zIndex = '5';
-    track(ring, [[799, { o: 0 }], [800, { o: 1 }], [1650, {}], [1850, { o: 0 }]]);
-    animate(ring.querySelector('circle')!, [{ strokeDashoffset: 107 }, { strokeDashoffset: 0 }], 800, 850);
+    holdRing(stage, 150, 105, 800, 850);
     return 3800;
   },
   nine: (stage) => {

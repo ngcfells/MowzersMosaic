@@ -107,6 +107,18 @@ for (const [id, smacks] of [['again', 2], ['bookmark', 4], ['replay', 2], ['solv
   });
 }
 
+test('the cat holds its paw on the music button, and the next track plays', async ({ page }) => {
+  await page.addInitScript(() => Object.assign(window, { mowzerTip: 'music' }));
+  await open(page, 1);
+  await page.locator('#new-puzzle-button').click();
+  await expect(tip(page)).toBeVisible({ timeout: 30_000 });
+  const stage = page.locator('#tip-stage');
+  // A ring fills in place of the star of a smack.
+  await expect(stage.locator('.tip-ring')).toHaveCount(1);
+  await expect(stage.locator('.tip-star')).toHaveCount(0);
+  await expect(stage.locator('.tip-word')).toHaveText(['Brass Bounce', 'Ice Castle']);
+});
+
 test('a tip with motion reduced is a still picture', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page, 1);
