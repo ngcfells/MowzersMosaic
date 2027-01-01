@@ -3464,6 +3464,13 @@ const NEW_SCENES = [
   { kind: 'reef', variant: 'all-three', actor: '.reef-folk', caption: 'Under the sea' },
   { kind: 'joust', variant: 'unseated', actor: '.is-on-capybara', caption: 'capybaras' },
   { kind: 'joust', variant: 'salute', actor: '.crowd-cat', caption: 'crowd of cats' },
+  { kind: 'parlor', variant: 'tails-and-ladders', actor: '.parlor-pawn', caption: 'very long tails' },
+  { kind: 'parlor', variant: 'nine-lives', actor: '.parlor-car', caption: 'nine lives' },
+  { kind: 'parlor', variant: 'sunny-spots', actor: '.parlor-token', caption: 'spots in the sun' },
+  { kind: 'parlor', variant: 'pop-and-hop', actor: '.parlor-dome', caption: 'pops the dome' },
+  { kind: 'parlor', variant: 'four-in-a-row', actor: '.parlor-disc', caption: 'four in a row' },
+  { kind: 'parlor', variant: 'tumble-tower', actor: '.parlor-block', caption: 'out of a tower' },
+  { kind: 'parlor', variant: 'dominoes', actor: '.parlor-domino', caption: 'dominoes' },
   { kind: 'joust', variant: 'vacuum-tourney', actor: '.is-on-vacuum', caption: 'robot vacuums' },
 ] as const;
 

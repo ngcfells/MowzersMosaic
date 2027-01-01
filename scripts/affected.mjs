@@ -38,7 +38,7 @@ const AREAS = [
   { files: /^src\/ui\/(updates|own-version)|^public\/sw\.js$/, runs: [spec('updates'), { grep: ['@offline'] }] },
   { files: /^src\/ui\/(hint-remind|toy-mouse|cat-nap)/, runs: [spec('hint-remind'), spec('pause')] },
   { files: /^src\/ui\/(cat-play|cat-toys)/, runs: [spec('cat-play')] },
-  { files: /^src\/ui\/(cat-|battle|joust|fish-tank|leaf|robot|paw-stamp|sky-|plane|knights|hippos|reef|crab|critters|worm|board-games|win-show|celebrations|pets|quiet-cats)/, runs: [{ grep: [' scene ', ' win \\(', 'animation', 'hungry cats'] }, core] },
+  { files: /^src\/ui\/(cat-|battle|joust|fish-tank|leaf|robot|paw-stamp|sky-|plane|knights|hippos|reef|crab|critters|worm|board-games|parlor-games|win-show|celebrations|pets|quiet-cats)/, runs: [{ grep: [' scene ', ' win \\(', 'animation', 'hungry cats'] }, core] },
   { files: /^src\/ui\/(hint-paw|press)/, runs: [{ file: spec('welcome'), grep: ['tutorial', 'Show me again', 'small phone'] }, { grep: ['hint', 'Show me', 'selects a block'] }, core] },
   { files: /^src\/ui\/(theme|contrast|color-)/, runs: [{ grep: ['color', 'theme', 'axe'] }, core] },
   { files: /^src\/ui\/(bottom-room|board-zoom|ios-app|upright)/, runs: [spec('fit'), { grep: ['iPhone', 'Home Screen'] }, core] },

@@ -19,6 +19,7 @@ import { planToysScene, playToysScene } from './cat-toys';
 import { planCrabScene, playCrabScene } from './crab';
 import { planHippoScene, playHippoScene } from './hippos';
 import { planJoustScene, playJoustScene } from './joust';
+import { planParlorScene, playParlorScene } from './parlor-games';
 import { planReefScene, playReefScene } from './reef';
 import { planRobotScene, playRobotScene } from './robot-arm';
 import {
@@ -124,6 +125,7 @@ export const SCENES = {
   crab: scene('crab', planCrabScene, playCrabScene),
   robot: scene('robot', planRobotScene, playRobotScene, (plan) => ({ side: plan.side })),
   hippos: scene('hippos', planHippoScene, playHippoScene),
+  parlor: scene('parlor', planParlorScene, playParlorScene),
   hotair: scene('hotair', planHotAirScene, playHotAirScene),
   biplanes: scene('biplanes', planBiplaneScene, playBiplaneScene),
   helicopters: scene('helicopters', planHelicopterScene, playHelicopterScene),

@@ -2,6 +2,14 @@
 
 ## START HERE: state on 2027-01-01
 
+**Board games (owner, 2027-01-01; tour #429 to #435).** `src/ui/parlor-games.ts`, kind `parlor`, in the group Board games, on every
+board size. Own games in the manner of the classics, with names and looks of our own: no trademark names, tokens or logos.
+Everything is data in units of a game 400 wide (`MAT`): a `Game` collects pieces with keys for `track()`, sounds and the looks of
+the cats that watch; one player shows them all. To add a game: a function for the mat, a function for the play, a line in `GAMES`, in
+`SHUFFLE_VARIANTS.parlor` and in `VARIANT_STATUS`. Arms start and end at `game.west`, `game.east` or `game.south`, which are off the
+screen at any width. What falls off a table ends at `game.south`. `tests/parlor-games.test.ts` holds the rules. The paw that pulls the game away at
+the end belongs to the cat that lost.
+
 **The New puzzle animation menu has groups** (owner, 2027-01-01: "tidy this up a bit by grouping things more"): `SHUFFLE_GROUPS` in `src/ui/settings.ts`. One animation cannot be chosen by itself any more;
 a saved one becomes its group. A new animation goes into a group (a test sees to it). Random is as it was.
 

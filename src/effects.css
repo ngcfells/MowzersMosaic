@@ -2641,6 +2641,37 @@
   background: #f2c230;
 }
 
+.parlor-space {
+  z-index: 6;
+  width: 400px;
+  height: 400px;
+  transform-origin: 0 0;
+}
+
+.parlor-watch {
+  z-index: 5;
+}
+
+.parlor-table,
+.parlor-mat,
+.parlor-piece {
+  position: absolute;
+}
+
+.parlor-table,
+.parlor-mat {
+  inset: 0;
+}
+
+.parlor-mat {
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.3));
+}
+
+.parlor-watcher > svg {
+  position: absolute;
+  inset: 0;
+}
+
 .hippo-snout {
   transform-box: view-box;
   transform-origin: 50px 84px;

@@ -33,6 +33,7 @@ const EVERYDAY_SHUFFLES = [
   'robot',
   'crab',
   'hippos',
+  'parlor',
   'hotair',
   'biplanes',
   'helicopters',

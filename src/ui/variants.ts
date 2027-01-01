@@ -17,6 +17,8 @@ export const SHUFFLE_VARIANTS = {
   checkers: ['classic', 'trades', 'dark-first'],
   chess: ['queens-gambit', 'castling', 'sicilian', 'scholars-mate', 'fools-mate'],
   hippos: ['four', 'two', 'marbles', 'giant', 'kitties'],
+  /** Cats at a board game. */
+  parlor: ['tails-and-ladders', 'nine-lives', 'sunny-spots', 'pop-and-hop', 'four-in-a-row', 'tumble-tower', 'dominoes'],
   hotair: ['lift-off', 'race', 'sandbags'],
   biplanes: ['barnstorm', 'dogfight', 'banner'],
   helicopters: ['airlift', 'downwash'],

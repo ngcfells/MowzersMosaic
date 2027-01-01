@@ -83,6 +83,7 @@ export const RANDOM_SHUFFLE_EFFECTS = [
   'robot',
   'crab',
   'hippos',
+  'parlor',
   'hotair',
   'biplanes',
   'helicopters',
@@ -109,7 +110,7 @@ export const SHUFFLE_GROUPS = {
   air: ['hotair', 'biplanes', 'helicopters'],
   saucer: ['ufo'],
   sea: ['reef', 'crab', 'fish'],
-  boards: ['hippos', 'checkers', 'chess'],
+  boards: ['parlor', 'hippos', 'checkers', 'chess'],
   sweep: ['gust', 'robot', 'roomba'],
 } as const satisfies Record<string, readonly ActiveShuffleEffect[]>;
 export type ShuffleGroup = keyof typeof SHUFFLE_GROUPS;
@@ -347,6 +348,7 @@ export const SHUFFLE_EFFECT_LABELS: Record<PlayedShuffle, string> = {
   crab: 'Crab feast',
   ufo: 'Flying saucers',
   mechs: 'Mech battle',
+  parlor: 'Cats at a board game',
   hippos: 'Hungry cats',
   hotair: 'Hot-air balloons',
   biplanes: 'Biplanes',
