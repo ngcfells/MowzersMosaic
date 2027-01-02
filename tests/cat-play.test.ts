@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { plainBoard } from './plain-board';
 import { CELL_CLEAR, CELL_FILLED, CELL_UNKNOWN, GameState, type CellState } from '../src/game/state';
 import { boardBefore, catSteps, crewFor, leapFor, paceFor, playerSteps } from '../src/ui/cat-play';
-import { TOUR, placeOf } from '../src/ui/animation-tour';
+import { CAT_FACES, MAINE_COON, MOWZER } from '../src/ui/pets';
+import { CAT_NAMES, PAUSE_NAMES, TOUR, placeOf } from '../src/ui/animation-tour';
+import { PAUSE_ACTS } from '../src/ui/pause-cat';
 
 const puzzle = plainBoard({ width: 6, height: 6, seed: 7, clueRatio: 0.5, difficulty: 'custom' });
 
@@ -87,6 +89,16 @@ it('one cat plays a small board and two a bigger one, and a leap lasts long enou
     // No cat is needed again before it has landed.
     expect(leapFor(pace)).toBeLessThanOrEqual(pace.move * 0.65 * crewFor(pace));
   }
+});
+
+it('the animation tour names all that the pause cat does, and every cat once', () => {
+  expect(Object.keys(PAUSE_NAMES)).toEqual([...PAUSE_ACTS]);
+  expect(new Set(Object.values(PAUSE_NAMES)).size).toBe(PAUSE_ACTS.length);
+  expect(CAT_NAMES).toHaveLength(new Set(CAT_FACES).size);
+  expect(new Set(CAT_NAMES.map(([, name]) => name)).size).toBe(CAT_NAMES.length);
+  const named = new Map(CAT_NAMES.map(([place, name]) => [name, place]));
+  expect(named.get('Mowzer')).toBe(MOWZER);
+  expect(named.get('Maine Coon')).toBe(MAINE_COON);
 });
 
 it('the animation tour takes a typed number, and only one there is', () => {

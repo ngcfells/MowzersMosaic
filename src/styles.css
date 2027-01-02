@@ -4771,6 +4771,8 @@ dialog.tutorial-dialog {
 
 .pause-dialog {
   position: fixed;
+  /* Over the page, for when the animation tour opens it beside its bar and not over everything. */
+  z-index: 40;
   max-width: none;
   max-height: none;
   margin: 0;

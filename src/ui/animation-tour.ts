@@ -14,6 +14,9 @@
 import { DAY_KEYS, nextDateOf, specialOf } from '../daily';
 import { DAYS } from '../daily/days';
 import type { Puzzle } from '../game/types';
+import { MORE_COATS } from './more-coats';
+import { PAUSE_ACTS, type PauseAct } from './pause-cat';
+import { CAT_FACES } from './pets';
 import { SHUFFLE_EFFECT_LABELS, WIN_EFFECT_LABELS } from './settings';
 import { SHUFFLE_VARIANTS, WIN_VARIANTS } from './variants';
 
@@ -94,6 +97,36 @@ const shortDate = (key: string) => key.split('-').map(Number).join('/');
 /** The daily special before (-1) or after (1) this one; after the last comes the first. */
 export const dayBeside = (key: string, step: number): string => DAY_KEYS[(DAY_KEYS.indexOf(key) + step + DAY_KEYS.length) % DAY_KEYS.length]!;
 
+/** What the cat of Paws Pause does, as the list of the tour calls it, in the order of `PAUSE_ACTS`. */
+export const PAUSE_NAMES: Record<PauseAct, string> = {
+  yawn: 'Yawns',
+  stretch: 'Stretches',
+  lick: 'Licks a paw',
+  ball: 'Bats a jingle ball',
+  stroll: 'Strolls off and back',
+  dream: 'Runs in a dream',
+  turn: 'Turns round and round',
+  peek: 'Peeks with one eye',
+  wash: 'Washes its face',
+  ribbon: 'Plays with its ribbon',
+  blep: 'Shows its tongue',
+  flick: 'Flicks its tail',
+  glance: 'Looks about',
+  shake: 'Shakes its head',
+  mouse: 'Misses a toy mouse',
+  about: 'Lies down the other way',
+};
+/** All that it does, one after another. */
+const ALL_ACTS = 'all';
+
+const FIRST_NAMES = ['ginger', 'gray tabby', 'black', 'tuxedo', 'cream', 'calico', 'seal point', 'Mowzer', 'brown tabby'];
+/** The cats by name, each with its place in `CAT_FACES`, and none twice. */
+export const CAT_NAMES: readonly (readonly [place: number, name: string])[] = CAT_FACES.flatMap((coat, place) => {
+  if (CAT_FACES.indexOf(coat) !== place) return [];
+  const name = FIRST_NAMES[place] ?? Object.entries(MORE_COATS).find(([, one]) => one === coat)![0];
+  return [[place, name.charAt(0).toUpperCase() + name.slice(1)] as const];
+});
+
 /** A stop that has to be fetched first: what to say meanwhile, and then null when it is here, or why it is not. */
 export interface TourWait {
   text: string;
@@ -105,6 +138,8 @@ interface TourHooks {
   play: (stop: TourStop) => string | TourWait | null;
   /** Plays a date's daily special (src/daily), typed as 2/27 or 02-27, month first; a year before it (2027-02-27) gives that date's holiday that moves. */
   playDay: (month: number, date: number, year?: number) => string | TourWait | null;
+  /** Plays the cat of Paws Pause over the board: one thing that it does, or all in turn (null), by the cat of that place or by any. Returns why not when it cannot. */
+  playPause: (act: PauseAct | null, coat: number | null) => string | null;
   stop: () => void;
 }
 
@@ -155,9 +190,13 @@ export function createAnimationTour(name: HTMLElement, hooks: TourHooks): Animat
     }
   };
 
+  /** What the cat of Paws Pause does while the tour is at that, and null while it is not. */
+  let pause: PauseAct | typeof ALL_ACTS | null = null;
+
   let turns = 0;
   const go = (to: number) => {
     turns += 1;
+    pause = null;
     const next = (to + TOUR.length) % TOUR.length;
     const stop = TOUR[next]!;
     const answer = hooks.play(stop);
@@ -195,18 +234,27 @@ export function createAnimationTour(name: HTMLElement, hooks: TourHooks): Animat
     const detail = document.createElement('span');
     detail.textContent = under;
     again.replaceChildren(title, detail);
-    list.value = day ? '' : String(place);
-    days.value = day ?? '';
+    list.value = day || pause ? '' : String(place);
+    days.value = pause ? '' : (day ?? '');
+    pauses.value = pause ?? '';
     label.hidden = false;
     const box = name.getBoundingClientRect();
     label.style.left = `${Math.max(0, box.left - 4).toFixed(0)}px`;
     label.style.top = `${Math.max(0, box.top - 4).toFixed(0)}px`;
   };
 
-  /** Plays the one it is at (0), the one before (-1) or the one after (1): a number, or a daily special. */
+  /** Plays the one it is at (0), the one before (-1) or the one after (1): a number, a daily special, or a thing that the pause cat does. */
   const step = (by: number) => {
-    if (day) goKey(by ? dayBeside(day, by) : day);
+    const acts = [ALL_ACTS, ...PAUSE_ACTS] as const;
+    if (pause) goPause(acts[(acts.indexOf(pause) + by + acts.length) % acts.length]!);
+    else if (day) goKey(by ? dayBeside(day, by) : day);
     else go(place + by);
+  };
+  const goPause = (act: PauseAct | typeof ALL_ACTS) => {
+    turns += 1;
+    pause = act;
+    const refusal = hooks.playPause(act === ALL_ACTS ? null : act, cats.value ? Number(cats.value) : null);
+    say(act === ALL_ACTS ? 'All in turn' : PAUSE_NAMES[act], refusal ?? 'Paws Pause');
   };
   const goKey = (key: string) => {
     const [month, date] = key.split('-').map(Number);
@@ -237,6 +285,7 @@ export function createAnimationTour(name: HTMLElement, hooks: TourHooks): Animat
   form.append(field);
   const goDay = (month: number, date: number, year?: number) => {
     const turn = ++turns;
+    pause = null;
     const answer = hooks.playDay(month, date, year);
     const waits = typeof answer === 'object' && answer !== null;
     const key = year ? specialOf(new Date(year, month - 1, date)).key : [month, date].map((part) => String(part).padStart(2, '0')).join('-');
@@ -288,6 +337,17 @@ export function createAnimationTour(name: HTMLElement, hooks: TourHooks): Animat
   };
   const list = picker('All animations', 'Number', (value) => go(Number(value)));
   const days = picker('Daily animations', 'Daily', (value) => goKey(value));
+  const pauses = picker('Paws Pause animations', 'Paws Pause', (value) => goPause(value as PauseAct));
+  pauses.append(new Option('All in turn', ALL_ACTS), ...PAUSE_ACTS.map((act) => new Option(PAUSE_NAMES[act], act)));
+  const cats = document.createElement('select');
+  cats.title = 'The cat of Paws Pause';
+  cats.setAttribute('aria-label', 'The cat of Paws Pause');
+  cats.append(new Option('Any cat', ''), ...CAT_NAMES.map(([at, name]) => new Option(name, String(at))));
+  // Another cat does what the last one did.
+  cats.addEventListener('change', () => {
+    cats.blur();
+    goPause(pause ?? ALL_ACTS);
+  });
   const group = (name: string, options: HTMLOptionElement[]) => {
     const element = document.createElement('optgroup');
     element.label = name;
@@ -305,13 +365,17 @@ export function createAnimationTour(name: HTMLElement, hooks: TourHooks): Animat
   const close = () => {
     if (label.hidden) return;
     label.hidden = true;
+    pause = null;
     hooks.stop();
   };
   button('×', 'Close the animation tour', close);
   const lists = document.createElement('div');
   lists.className = 'animation-tour-lists';
   lists.append(form, list, days);
-  label.append(lists);
+  const pauseLists = document.createElement('div');
+  pauseLists.className = 'animation-tour-lists';
+  pauseLists.append(pauses, cats);
+  label.append(lists, pauseLists);
 
   document.body.append(label);
   // The first press plays where the tour was left; each one after that moves on.

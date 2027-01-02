@@ -161,3 +161,41 @@ test('with motion reduced the cat only sleeps, and the pause has no accessibilit
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   expect(violations).toEqual([]);
 });
+
+test('in Developer View the animation tour plays what the pause cat does, by the cat that is picked', { tag: ['@phone'] }, async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('mosaic-plus-developer-view-v1', 'true'));
+  await open(page);
+  const before = await marks(page);
+  await page.locator('#about-button').click();
+  const title = page.locator('.animation-tour-title');
+  const cat = page.locator('.pause-cat');
+  await page.getByLabel('Paws Pause animations').selectOption({ label: 'Plays with its ribbon' });
+  await expect(title).toContainText('Plays with its ribbon');
+  await expect(cat).toHaveAttribute('data-act', 'ribbon', { timeout: 5000 });
+  await expect(page.locator('#board')).toHaveCSS('opacity', '0');
+  await expect(page.getByLabel('All animations')).toHaveValue('');
+  // Another cat does the same thing, and the buttons go on from there.
+  await page.getByLabel('The cat of Paws Pause').selectOption({ label: 'Maine Coon' });
+  await expect(cat).toHaveCount(1);
+  await expect(cat).toHaveAttribute('data-act', 'ribbon', { timeout: 5000 });
+  expect(await cat.innerHTML()).toContain('#a98a62');
+  await page.getByLabel('Forward one animation').click();
+  await expect(title).toContainText('Shows its tongue');
+  await expect(cat).toHaveAttribute('data-act', 'blep', { timeout: 5000 });
+  // A number ends it, and so does the cross; the board is as it was.
+  await page.getByLabel('Go to animation number').fill('3');
+  await page.getByLabel('Go to animation number').press('Enter');
+  await expect(title).toContainText('#3 ');
+  await expect(cat).toHaveCount(0);
+  await expect(pause(page)).toBeHidden();
+  await page.getByLabel('Paws Pause animations').selectOption({ label: 'All in turn' });
+  await expect(cat).toHaveCount(1);
+  await page.getByLabel('Close the animation tour').click();
+  await expect(cat).toHaveCount(0);
+  await expect(page.locator('#board')).toHaveCSS('opacity', '1');
+  expect(await marks(page)).toBe(before);
+  // The player's own pause is as ever.
+  await timer(page).click();
+  await expect(pause(page)).toBeVisible();
+  expect(await pause(page).evaluate((dialog) => dialog.matches(':modal'))).toBe(true);
+});

@@ -22,6 +22,9 @@ a saved one becomes its group. A new animation goes into a group (a test sees to
 cats it was in most crowds). `castAnimation` in `src/ui/pets.ts` rolls once as an animation begins, and `catCoat` then gives it the place of one cat, or of none. So a scene draws its cats
 with `catCoat` and a number, never from `CAT_FACES`; one that shows a cat twice at once (a kitten like its mother, a player and its piece) calls `withoutGreat` first. Browser tests set `window.mowzerGreat` to 0 or 1. Outside the animations (pause, hints) it takes its turn like the others.
 
+**Paws Pause in the animation tour** (owner, 2027-01-01): the third row of the bar in Developer View picks what the pause cat does (`PAUSE_NAMES`, or all in turn) and which cat does it (`CAT_NAMES`).
+`previewPause` in `app.ts` opens the pause beside the page (`show`, not `showModal`), so that the bar stays in reach. A new thing that the cat does needs a name there.
+
 **The ribbon is batted from the shoulder** (owner, 2027-01-01: the arm "appears attached to the chest as opposed to the shoulder"): `BAT` in `src/ui/ribbon-pose.ts` has the shoulder behind the cheek, at
 the front of the body, with the elbow low. What is drawn on a leg belongs in its `pet-leg` group, or it stays behind when the leg swings (the Maine Coon's stripes did).
 

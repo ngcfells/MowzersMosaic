@@ -143,7 +143,7 @@ import { hydrateIcons, setIcon } from './icons';
 import { fillQuietCats, pawStepsSvg } from './quiet-cats';
 import { checkFaceSvg, checkMood, type CheckMood } from './check-face';
 import { FIRST_CAT } from './first-cat';
-import { playPauseCat, type PauseCatOptions } from './pause-cat';
+import { playPauseCat, type PauseAct, type PauseCatOptions } from './pause-cat';
 import { playWaitingCat, type WaitingCatOptions } from './waiting-cat';
 import { helperCats, inTurn } from './helper-cat';
 import { BOARD_DRAG_TOLERANCE, TOUCH_LONG_PRESS_MS } from './press';
@@ -326,6 +326,8 @@ function withSlowTimers(factor: number, run: () => void): void {
 const BUTTON_HOLD_MS = 550;
 /** The second half of a double-click must not close the dialog the first half opened. */
 const DIALOG_SETTLE_MS = 500;
+/** How long the cat of the pause sleeps in the animation tour before it does its thing, and before it does it again. */
+const PAUSE_PREVIEW_WAIT = 900;
 
 /** A computer: its main pointer is a mouse or a trackpad. A phone with a pen is none, and a laptop with a touch screen is one. */
 const COMPUTER_SCREEN = '(hover: hover) and (pointer: fine)';
@@ -1518,6 +1520,7 @@ export class MosaicApp {
       tour ??= createAnimationTour(document.querySelector<HTMLElement>('.brand-copy')!, {
         play: (stop) => this.previewAnimation(stop),
         playDay: (month, date, year) => this.previewDay(month, date, year),
+        playPause: (act, coat) => this.previewPause(act, coat),
         stop: () => this.clearPreview(),
       });
       tour.next();
@@ -4288,6 +4291,7 @@ export class MosaicApp {
 
   private clearShuffle(): void {
     endCast();
+    this.endPausePreview();
     this.clearBoardFade();
     this.hideSceneCaption();
     window.clearTimeout(this.shuffleTimer);
@@ -7353,6 +7357,32 @@ export class MosaicApp {
     const coat = own?.coat === undefined ? this.pauseCoats.next().value : own.coat;
     this.stopPauseCat = playPauseCat(byId('pause-continue'), coat, { still: this.reducedMotion(), ...own });
     this.openDialog(this.pauseDialog, '#pause-continue');
+  }
+
+  /**
+   * Animation tour: the pause with one thing that the cat does, again and again, or all of them in turn. The bar of the tour stays
+   * in reach, so the dialog is open beside the page and not over it. Returns why not when it cannot.
+   */
+  private previewPause(act: PauseAct | null, coat: number | null): string | null {
+    if (!this.game || this.busySince > 0) return 'Wait for the new puzzle first.';
+    if (this.reducedMotion()) return 'Turn off Reduce Motion/Animations first.';
+    this.clearPreview();
+    if (!this.hintPanel.hidden) this.closeHintPanel();
+    this.clearNap();
+    this.placePause();
+    this.viewport.classList.add('is-paused');
+    this.stopPauseCat = playPauseCat(byId('pause-continue'), coat ?? this.pauseCoats.next().value, { still: false, wait: PAUSE_PREVIEW_WAIT, ...(act && { act }) });
+    this.pauseDialog.show();
+    return null;
+  }
+
+  /** The pause that the tour opened goes at once. A player's own pause lies over everything, and only a press ends that. */
+  private endPausePreview(): void {
+    if (!this.pauseDialog.open || this.pauseDialog.matches(':modal')) return;
+    this.stopPauseCat?.();
+    this.stopPauseCat = null;
+    this.viewport.classList.remove('is-paused');
+    this.pauseDialog.close();
   }
 
   /** Over the board's frame, as far as that is on the screen. */

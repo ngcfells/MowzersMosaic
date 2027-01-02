@@ -996,7 +996,7 @@ main {
   text-align: center;
 }
 
-/* The second row: a number to type, the list by number and the list of the daily specials. */
+/* The second row: a number to type, the list by number and the list of the daily specials. The third: what the cat of Paws Pause does, and which cat. */
 .animation-tour-lists {
   display: flex;
   flex: 1 0 100%;
