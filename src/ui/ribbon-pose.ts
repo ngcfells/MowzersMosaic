@@ -117,8 +117,11 @@ const LYING_HEAD: Spot = [30, 38.5];
 const LYING_NECK: Spot = [34, 50];
 /** Where the tag hangs from the collar. */
 const TAG_RING: Spot = [44, 47];
-/** Its batting foreleg, as large as the sleeping cat's: where the shoulder is, how much larger, and the leg from there. */
-const BAT = { at: [28, 47.5], scale: 1.35 } as const satisfies { at: Spot; scale: number };
+/**
+ * Its batting foreleg, as large as the sleeping cat's: where the shoulder is, how much larger, and the leg from there. The shoulder is at the front of
+ * the body, behind the cheek, and the elbow low: lower and further in, the leg grew out of the chest (owner, 2027-01-01).
+ */
+const BAT = { at: [22.5, 40], scale: 1.35 } as const satisfies { at: Spot; scale: number };
 const BAT_ARM = { shoulder: [0, 0], elbow: [-6, 1.3], paw: [-12.6, 2.2] } as const satisfies Record<string, Spot>;
 /** The paw it lies on, which the batting foreleg takes the place of. */
 const TUCKED: Spot = [22.5, 52.6];
@@ -139,14 +142,16 @@ function battingLeg(coat: FaceCoat): { under: string; over: string } {
   const { shoulder, elbow, paw } = BAT_ARM;
   const way = (from: Spot, to: Spot, paint: string, width: number, cap: string) =>
     `<path d="M${spot(from)}L${spot(to)}" fill="none" stroke="${paint}" stroke-width="${width}" stroke-linecap="${cap}"/>`;
-  const between: Spot = [elbow[0] * 0.3, elbow[1] * 0.3];
+  const between: Spot = [elbow[0] * 0.36, elbow[1] * 0.36];
+  // It runs on past the shoulder, so that its end stays under the head however the leg is turned.
+  const within: Spot = [elbow[0] * -0.3, elbow[1] * -0.3];
   const upper = (shapes: string) => `<g class="pose-upper" ${origin(shoulder)}>${shapes}</g>`;
   return {
-    under: upper(way(shoulder, elbow, coat.line, 7.8, 'butt') + way(shoulder, elbow, legCoat(coat).fur, 5.2, 'butt')),
+    under: upper(way(within, elbow, coat.line, 7.8, 'butt') + way(within, elbow, legCoat(coat).fur, 5.2, 'butt')),
     over: upper(
       `<g class="pose-fore" ${origin(elbow)}>${way(elbow, paw, coat.line, 7.6, 'round')}${way(elbow, paw, legCoat(coat).fur, 5, 'round')}` +
         `${catArm(coat, elbow, paw, { only: 'paw', elbow: [(elbow[0] + paw[0]) / 2, (elbow[1] + paw[1]) / 2] })}</g>` +
-        way(between, elbow, legCoat(coat).fur, 5, 'round'),
+        way(between, elbow, legCoat(coat).fur, 5, 'butt'),
     ),
   };
 }

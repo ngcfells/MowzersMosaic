@@ -130,7 +130,7 @@ import { DeveloperView, developerRemembered } from './developer-view';
 import { planCatParade, playCatParade } from './cat-parade';
 import { playWinEffect, type CelebrationContext, type PlayableWinEffect } from './celebrations';
 import { DAY_WIN, FINALE_MS, OPENING_MS, finaleAfter, playBoardWave, setDayShow, showOf } from './win-show';
-import { CAT_FACES, MOWZER, allowOnlyCat, catHeadSvg } from './pets';
+import { CAT_FACES, MOWZER, allowOnlyCat, castAnimation, catHeadSvg, endCast } from './pets';
 import { boardBefore, catSteps, paceFor, playCat, playerSteps } from './cat-play';
 import { catRoom, readCatPin } from './sheet-cat';
 import { pickWinGreeting, winDescription, type WinGreeting } from './win-greeting';
@@ -579,6 +579,7 @@ const VARIANT_STATUS: Record<string, string> = {
   'joust:vacuum-unseated': 'Two cat knights on robot vacuums are jousting, and one is in for a fall…',
   'joust:vacuum-tourney': 'Four cat knights on robot vacuums are jousting in a tourney…',
   'joust:salute': 'A crowd of cats watches a knight on a capybara ride in and salute…',
+  'joust:vacuum-salute': 'A crowd of cats watches a knight on a robot vacuum glide in and salute…',
   'sleigh:crossing': 'Two sleighs are crossing over the board, dropping presents…',
   'sleigh:blizzard': 'A sleigh is flying through a blizzard, dropping presents on the board…',
 };
@@ -3698,6 +3699,7 @@ export class MosaicApp {
 
   /** Plays one animation over the board, and then `finish`, which shows the next board. */
   private playShuffle(kind: keyof typeof SHUFFLE_EFFECTS | 'snicker', finish: () => void): void {
+    castAnimation(Math.random());
     const token = this.generationToken;
     // The win sheet, or an open hint, has just closed and the board is about to grow into its room. The observers that
     // see to it run after this: do it now, or the animation is measured on the smaller board (its loose tiles too).
@@ -3805,6 +3807,7 @@ export class MosaicApp {
     const { cells, stage } = this.sceneStage(view, true);
     if (cells.length === 0) return false;
     const [duration, play] = here.scene.reload;
+    castAnimation(Math.random());
     try {
       const board = new here.kit.Board(this.shuffleLayer, stage, cells);
       play(board);
@@ -4284,6 +4287,7 @@ export class MosaicApp {
   }
 
   private clearShuffle(): void {
+    endCast();
     this.clearBoardFade();
     this.hideSceneCaption();
     window.clearTimeout(this.shuffleTimer);
@@ -6764,6 +6768,7 @@ export class MosaicApp {
 
   private playDayWin(day: Special, ctx: CelebrationContext): void {
     const here = sceneOf(day.key);
+    castAnimation(Math.random());
     try {
       here?.kit.playDayWin(ctx, here.scene, winWords(day), day.date);
     } catch (error) {

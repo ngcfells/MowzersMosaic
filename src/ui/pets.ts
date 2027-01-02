@@ -76,8 +76,9 @@ const FIRST_COATS: readonly FaceCoat[] = [
 
 /**
  * The cats as scenes take them, by number: one of these at random, and often those that come after it. So this is also how often each kind is seen
- * (owner, 2027-01-01): of forty places the very short-haired have three (under 10%), the long-haired seven (under 20%), the Maine Coon one (at most 3%)
+ * (owner, 2027-01-01): of forty places the very short-haired have three (under 10%), the long-haired seven (under 20%), the Maine Coon one
  * and Mowzer one. Those two are half the way round from each other, and a scene that takes cats in a row has neither twice.
+ * In an animation the Maine Coon does not go by its place, or a crowd would nearly always have it: see `castAnimation`.
  * The first nine keep their places; five of them come a second time, as a number among the later ones.
  */
 export const CAT_FACES: readonly FaceCoat[] = [...FIRST_COATS, ...LATER_COATS.map((coat) => (typeof coat === 'number' ? FIRST_COATS[coat]! : coat))];
@@ -90,12 +91,48 @@ export const MOWZER = 7;
 /** The place of the Maine Coon. */
 export const MAINE_COON = CAT_FACES.findIndex((coat) => coat.great);
 
+/** How often the Maine Coon is in an animation, however many cats that has (owner, 2027-01-01: "in any animation is only 5%"). */
+export const GREAT_CHANCE = 0.05;
+/** Who has the Maine Coon's place in an animation: a seal point, whose own place is far from it. */
+const STAND_IN = 6;
+/** The scenes of the calendar name these by number, so none of them becomes another cat. */
+const NAMED = FIRST_COATS.length;
+/** Outside an animation it has its own place; in one it is away, or about to come, or has the place of one of the others. */
+let great: 'own place' | 'away' | 'coming' | number = 'own place';
+
+/** An animation begins: one roll says whether the Maine Coon is in it. It then takes the place of the first cat that no scene names, and of no second one. */
+export function castAnimation(roll: number): void {
+  // Tests can set window.mowzerGreat to the chance they want (0 or 1).
+  const chance = (globalThis as { mowzerGreat?: number }).mowzerGreat ?? GREAT_CHANCE;
+  great = roll < chance ? 'coming' : 'away';
+}
+
+/** For a scene that shows one cat twice at once, such as a player and its piece: the Maine Coon is not in it. */
+export function withoutGreat(): void {
+  if (great !== 'own place') great = 'away';
+}
+
+/** The animation is over: the cats beside the board and in the pause take turns, the Maine Coon among them. */
+export function endCast(): void {
+  great = 'own place';
+}
+
+/** Whether a crowd may have the cat of that place once only. */
+export const onlyOne = (place: number): boolean => place === MOWZER || place === MAINE_COON || place === great;
+
+function coatAt(place: number): FaceCoat {
+  if (great === 'own place') return CAT_FACES[place]!;
+  if (great === 'coming' && place >= NAMED) great = place;
+  if (place === great) return CAT_FACES[MAINE_COON]!;
+  return CAT_FACES[place === MAINE_COON ? STAND_IN : place]!;
+}
+
 /** The place of a coat of more-coats.ts. */
 export const coatNamed = (name: keyof typeof MORE_COATS): number => CAT_FACES.indexOf(MORE_COATS[name]);
 
 /** So many cats, no two alike, as often as their places in `CAT_FACES` say; `without` are not among them. */
 export function castOf(count: number, random: () => number, without: readonly number[] = []): number[] {
-  const left = [...CAT_FACES.keys()].filter((paint) => !without.some((other) => CAT_FACES[other] === CAT_FACES[paint]));
+  const left = [...CAT_FACES.keys()].filter((paint) => (great === 'own place' || paint !== MAINE_COON) && !without.some((other) => CAT_FACES[other] === CAT_FACES[paint]));
   const cast: number[] = [];
   while (cast.length < count && left.length > 0) {
     const paint = left.splice(Math.min(left.length - 1, Math.floor(random() * left.length)), 1)[0]!;
@@ -113,7 +150,7 @@ export const besideMowzer = (count: number, random: () => number): number => MOW
  */
 export const inLongRow = (first: number, behind: number): number => {
   const place = (first + behind) % CAT_FACES.length;
-  return behind >= CAT_FACES.length && (place === MOWZER || place === MAINE_COON) ? place + 1 : place;
+  return behind >= CAT_FACES.length && onlyOne(place) ? place + 1 : place;
 };
 
 /** Who leads when one cat after another goes by: Mowzer is the first, and the others are all different. */
@@ -140,7 +177,7 @@ export function catCoat(paint: number | FaceCoat): FaceCoat {
   // The cats of the pause give way to that one cat as well.
   if (onlyCat !== null && (typeof paint === 'number' || paint.ribbon !== undefined)) return CAT_FACES[onlyCat]!;
   if (typeof paint !== 'number') return paint;
-  return CAT_FACES[((paint % CAT_FACES.length) + CAT_FACES.length) % CAT_FACES.length]!;
+  return coatAt(((paint % CAT_FACES.length) + CAT_FACES.length) % CAT_FACES.length);
 }
 
 export function dogCoat(paint: number): FaceCoat {
@@ -449,8 +486,9 @@ export function catSideSvg(paint: number | FaceCoat): string {
   const long = coat.hair === 'long';
   const hind: FaceCoat = great ? coat : tabby ? { ...coat, mark: tabby.stripe } : long ? { ...coat, mark: undefined } : coat;
   const line = `stroke="${coat.line}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
-  const leg = (shape: LegShape, x: number, y: number, far = false) =>
-    `<g class="pet-leg">${catLeg(shape, x, y, shape === FRONT_LEG ? front : great && !far ? { ...hind, muzzle: tabby?.white } : hind, 2, far)}</g>`;
+  // What is on a leg is in its group, and swings with it.
+  const leg = (shape: LegShape, x: number, y: number, far = false, marked = '') =>
+    `<g class="pet-leg">${catLeg(shape, x, y, shape === FRONT_LEG ? front : great && !far ? { ...hind, muzzle: tabby?.white } : hind, 2, far)}${marked}</g>`;
   const head = catFace(78, 22, 12, coat);
   const sleek = coat.hair === 'sleek';
   const body = long ? SIDE_LONG : sleek ? SLEEK_SIDE : SIDE_BODY;
@@ -480,9 +518,9 @@ export function catSideSvg(paint: number | FaceCoat): string {
     (coat.muzzle && !tabby && !long && !marks?.noBib ? `<path d="M71 31 L71 34 C70.6 37.4 68.8 39.6 65.4 40.8 C64.4 38 64.6 34 66 31 Z" fill="${coat.muzzle}"/>` : '') +
     leg(HIND_LEG, 27.5, 32.7) +
     (long ? `<path d="${SIDE_BREECH_FILL}" fill="${coat.fur}"/><path d="${SIDE_BREECH}" fill="none" ${line}/>` : '') +
-    leg(FRONT_LEG, 62, 36) +
+    leg(FRONT_LEG, 62, 36, false, great && tabby ? `<path d="${GREAT_SIDE_LEG}" fill="none" stroke="${tabby.stripe}" stroke-width="1.9" stroke-linecap="round"/>` : '') +
     (great && tabby
-      ? `<path d="${GREAT_SIDE_LEG}" fill="none" stroke="${tabby.stripe}" stroke-width="1.9" stroke-linecap="round"/><path d="${GREAT_SIDE_MANE}" fill="${great.mane}"/>${patched(GREAT_SIDE_MANE, [[ruff, GREAT_SIDE_BIB]], 'stroke="none"')}<path d="${GREAT_SIDE_EDGE}" fill="none" ${line}/>`
+      ? `<path d="${GREAT_SIDE_MANE}" fill="${great.mane}"/>${patched(GREAT_SIDE_MANE, [[ruff, GREAT_SIDE_BIB]], 'stroke="none"')}<path d="${GREAT_SIDE_EDGE}" fill="none" ${line}/>`
       : long ? `<path d="${SIDE_RUFF}" fill="${coat.fur}"/>${patched(SIDE_RUFF, [[ruff, SIDE_CHEST]], 'stroke="none"')}<path d="${SIDE_RUFF_EDGE}" fill="none" ${line}/>` : '') +
     (tabby ? tabbyCollar('M66.6 27.4 C68 32.4 72 34.6 77.4 34.4', 74.4, 35.6, coat.line, tabby) : '') +
     head +

@@ -1,3 +1,4 @@
+import { castAnimation } from './pets';
 import type { AudioEngine } from '../audio/engine';
 import type { SeasonWin } from '../seasons';
 import type { Puzzle } from '../game/types';
@@ -83,6 +84,7 @@ export function playWinEffect<K extends PlayableWinEffect>(
 ): void {
   // The app asks for a season's effect only once its piece is here.
   const builders: Partial<Builders> = { ...BUILDERS, ...seasonWins };
+  castAnimation(Math.random());
   const { layer, audio } = ctx;
   // Before the effect, which names its scene by the layer.
   layer.dataset.effect = effect;

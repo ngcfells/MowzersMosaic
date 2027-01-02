@@ -12,6 +12,8 @@ const FADE_MS = 300;
 /** At the middle of the screen. It hums under the other sounds. */
 const LEVEL = 0.5;
 const BUMP_MS = 320;
+/** Where it stands it only idles. */
+const IDLE = { rate: 0.9, level: 0.4 };
 
 interface Point {
   at: number;
@@ -25,8 +27,8 @@ function xAt(path: readonly Point[], at: number): number {
   return a.x + ((b.x - a.x) * (at - a.at)) / Math.max(1, b.at - a.at);
 }
 
-export function planVacuums(paths: readonly (readonly Point[])[], viewWidth: number, bumps: readonly number[] = []): EngineCue[] {
-  const share = LEVEL / Math.sqrt(Math.max(1, paths.length));
+export function planVacuums(paths: readonly (readonly Point[])[], viewWidth: number, bumps: readonly number[] = [], level = LEVEL): EngineCue[] {
+  const share = level / Math.sqrt(Math.max(1, paths.length));
   return paths.map((path, index) => {
     const from = path[0]?.at ?? 0;
     const duration = (path[path.length - 1]?.at ?? 0) - from;
@@ -38,8 +40,9 @@ export function planVacuums(paths: readonly (readonly Point[])[], viewWidth: num
       const gone = (duration * step) / steps;
       const aside = xAt(path, from + gone) / viewWidth - 0.5;
       const labors = bumps.some((at) => from + gone >= at && from + gone < at + BUMP_MS);
-      rates.push(NOTES[index % NOTES.length]! * (labors ? 0.86 : 1));
-      levels.push((share * clamp(Math.min(gone, duration - gone) / FADE_MS, 0, 1)) / (1 + (aside / 0.6) ** 2));
+      const stands = Math.abs(xAt(path, from + gone + STEP_MS / 2) - xAt(path, from + gone - STEP_MS / 2)) < 0.01 && gone > 0 && gone < duration;
+      rates.push(NOTES[index % NOTES.length]! * (labors ? 0.86 : stands ? IDLE.rate : 1));
+      levels.push((share * (stands ? IDLE.level : 1) * clamp(Math.min(gone, duration - gone) / FADE_MS, 0, 1)) / (1 + (aside / 0.6) ** 2));
       pans.push(clamp(aside * 1.4, -0.8, 0.8));
     }
     return { at: Math.round(from), duration, rates, levels, pans, motor: 'vacuum' };

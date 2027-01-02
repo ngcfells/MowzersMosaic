@@ -570,7 +570,7 @@ describe('ropes', () => {
 
 describe('jousting', () => {
   it('rides cat knights at each other, and only unhorses one where it should', () => {
-    each(SHUFFLE_VARIANTS.joust.filter((variant) => variant !== 'salute'), (variant, place, random) => {
+    each(SHUFFLE_VARIANTS.joust.filter((variant) => !variant.endsWith('salute')), (variant, place, random) => {
       const plan = planJoustScene(place, random, variant);
       expect(plan.rides.filter((ride) => ride.falls)).toHaveLength(variant.endsWith('passes') ? 0 : 1);
       expect(plan.clashes).toHaveLength(variant.endsWith('unseated') ? 1 : 2);
@@ -610,7 +610,7 @@ describe('jousting', () => {
 
 describe('the salute', () => {
   it('has one knight halt in the middle before a crowd, and go off as its banner unrolls', () => {
-    each(['salute'] as const, (variant, place, random) => {
+    each(['salute', 'vacuum-salute'] as const, (variant, place, random) => {
       const plan = planJoustScene(place, random, variant);
       expect(plan.rides).toHaveLength(1);
       const ride = plan.rides[0]!;
@@ -632,8 +632,20 @@ describe('the salute', () => {
       expect(comes!.at + TUNES['salute-in'].ms).toBeLessThan(goes!.at);
       expect(goes!.at + TUNES['salute-out'].ms).toBeLessThanOrEqual(plan.duration);
       expect(plan.duration).toBeLessThan(10100);
-      expectOnce(plan.knocks.map(({ tile }) => tile), place);
-      expect(plan.knocks.length).toBeGreaterThan(5);
+      // A vacuum sucks the tiles up, hums lower while it stands, and has no hoofs.
+      const vacuum = variant === 'vacuum-salute';
+      expect(plan.steed).toBe(vacuum ? 'vacuum' : 'capybara');
+      expect(plan.knocks.length > 0).toBe(!vacuum);
+      expect(plan.voices.some(({ voice }) => voice === 'gallop')).toBe(!vacuum);
+      expect(plan.engines).toHaveLength(vacuum ? 1 : 0);
+      for (const { at, duration, rates } of plan.engines) {
+        const rateAt = (when: number) => rates[Math.round(((when - at) / duration) * (rates.length - 1))]!;
+        expect(rateAt((from + to) / 2)).toBeLessThan(rateAt(from - 800));
+        expect(rateAt(to + 800)).toBe(rateAt(from - 800));
+      }
+      const gone = [...plan.knocks, ...plan.sucked].map(({ tile }) => tile);
+      expectOnce(gone, place);
+      expect(gone.length).toBeGreaterThan(5);
       expectSoundsInTime([...plan.sounds, ...plan.voices], plan.duration);
       // The crowd is in the foreground: under the hoofs, from side to side, and down to the lower edge.
       const { cats, watched } = plan.crowd!;

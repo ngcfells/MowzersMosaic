@@ -3,7 +3,9 @@ import { helperCats, inTurn } from '../src/ui/helper-cat';
 import { PAUSE_ACTS, PAUSE_WAIT, sleepAfter } from '../src/ui/pause-cat';
 import { LATER_COATS, MORE_COATS } from '../src/ui/more-coats';
 import { WASH } from '../src/ui/pause-poses';
-import { type FaceCoat, MAINE_COON, MOWZER, CAT_FACES, allowOnlyCat, besideMowzer, castOf, catCoat, inLongRow, leadOf, catRiderSvg, catSideSvg, catSitSvg, catTopSvg } from '../src/ui/pets';
+import { mulberry32 } from '../src/game/random';
+import { planCrowd } from '../src/ui/tourney-crowd';
+import { type FaceCoat, GREAT_CHANCE, MAINE_COON, MOWZER, CAT_FACES, allowOnlyCat, besideMowzer, castAnimation, castOf, endCast, catCoat, inLongRow, leadOf, catRiderSvg, catSideSvg, catSitSvg, catTopSvg } from '../src/ui/pets';
 import { catAsleepSvg } from '../src/ui/quiet-cats';
 import { RIBBON, ribbonColor } from '../src/ui/ribbon-pose';
 
@@ -91,6 +93,41 @@ describe('the cat of the pause', () => {
       expect(passing.slice(1)).not.toContain(CAT_FACES[MOWZER]);
       expect(new Set(passing).size).toBe(4);
     }
+  });
+
+  it('has the Maine Coon in one animation of twenty, however many cats there are, and never twice', () => {
+    const maineCoon = CAT_FACES[MAINE_COON];
+    const view = { width: 1280, height: 760 };
+    expect(GREAT_CHANCE).toBe(0.05);
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const random = mulberry32(seed);
+      const scenes = [
+        () => planCrowd({ view, top: 430, width: 60, cheerAt: 0, livery: 0, watched: [] }, random).cats.map(({ coat }) => coat),
+        () => castOf(25, random),
+        () => Array.from({ length: 100 }, (_, index) => index),
+      ];
+      for (const scene of scenes) {
+        // Just above the chance it stays away, just below it comes.
+        castAnimation(0.0501);
+        expect(scene().map((paint) => catCoat(inLongRow(0, paint)))).not.toContain(maineCoon);
+        castAnimation(0.0499);
+        expect(scene().map((paint) => catCoat(inLongRow(0, paint))).filter((coat) => coat === maineCoon)).toHaveLength(1);
+        endCast();
+      }
+    }
+    // The cats that the days of the calendar name stay who they are, and afterward all have their own places again.
+    castAnimation(0);
+    for (let paint = 0; paint < 9; paint += 1) expect(catCoat(paint)).toBe(CAT_FACES[paint]);
+    endCast();
+    expect([...CAT_FACES.keys()].map(catCoat)).toEqual(CAT_FACES);
+  });
+
+  it('has the stripes of the Maine Coon’s foreleg on the leg, so that they swing with it', () => {
+    const svg = catSideSvg(MAINE_COON);
+    const legs = [...svg.matchAll(/<g class="pet-leg">(.*?)<\/g>/gs)].map(([, leg]) => leg!);
+    expect(legs).toHaveLength(4);
+    expect(legs.at(-1)).toContain('M60.4 50.6 H64.6');
+    expect(svg.split('M60.4 50.6 H64.6')).toHaveLength(2);
   });
 
   it('cuts every patch to an outline of its own', () => {

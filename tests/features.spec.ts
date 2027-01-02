@@ -3464,6 +3464,7 @@ const NEW_SCENES = [
   { kind: 'reef', variant: 'all-three', actor: '.reef-folk', caption: 'Under the sea' },
   { kind: 'joust', variant: 'unseated', actor: '.is-on-capybara', caption: 'capybaras' },
   { kind: 'joust', variant: 'salute', actor: '.crowd-cat', caption: 'crowd of cats' },
+  { kind: 'joust', variant: 'vacuum-salute', actor: '.is-on-vacuum', caption: 'crowd of cats' },
   { kind: 'parlor', variant: 'tails-and-ladders', actor: '.parlor-pawn', caption: 'very long tails' },
   { kind: 'parlor', variant: 'nine-lives', actor: '.parlor-car', caption: 'nine lives' },
   { kind: 'parlor', variant: 'sunny-spots', actor: '.parlor-token', caption: 'spots in the sun' },

@@ -101,7 +101,7 @@ describe('who says what', () => {
       const [first, ...others] = voicesOf(planJoustScene(STAGES.phone, mulberry32(3), variant)).filter((voice) => voice !== 'gallop' && !isTune(voice));
       expect(first).toBe('trill');
       // The crowd cheers a salute with trills.
-      expect(others.every((voice) => voice === (variant === 'salute' ? 'trill' : 'cat'))).toBe(true);
+      expect(others.every((voice) => voice === (variant.endsWith('salute') ? 'trill' : 'cat'))).toBe(true);
     }
   });
 

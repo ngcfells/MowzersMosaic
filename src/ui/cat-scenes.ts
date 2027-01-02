@@ -16,7 +16,7 @@
 import type { EngineCue, SoundCue, VoiceCue } from '../audio/engine';
 import { clamp, lerp } from '../math';
 import { claimNearest } from './flight';
-import { CAT_FACES, catSideSvg, catSitSvg, robotVacuumSvg, snickerMouseSvg } from './pets';
+import { CAT_FACES, catSideSvg, catSitSvg, robotVacuumSvg, snickerMouseSvg, withoutGreat } from './pets';
 import { scaleOf, animate, fixedBox, heldFrames, knockTile, suckTile, tileCopy, type SceneStage, type SceneTile } from './scenes';
 import { planVacuums } from './vacuum-motor';
 import type { ShuffleVariant } from './variants';
@@ -365,6 +365,8 @@ export function playPerchScene(
 ): Set<HTMLElement> {
   const taken = new Set<HTMLElement>();
   const span = plan.duration;
+  // A kitten has the coat of its mother.
+  if (new Set(plan.cats.map(({ paint }) => paint)).size < plan.cats.length) withoutGreat();
   for (const cat of plan.cats) {
     for (const swat of cat.swats) {
       const tile = stage.tiles[swat.tile];

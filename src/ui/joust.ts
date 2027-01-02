@@ -11,7 +11,7 @@
  *
  * And the salute (owner, 2027-01-01): a crowd of cats in the foreground (tourney-crowd.ts) watches one knight canter in, halt
  * in the middle, raise its lance to them, and canter off as its banner unrolls. Every time another knight, until all ten
- * have been.
+ * have been. They come on capybaras, or on robot vacuums.
  *
  * The planner is pure, so the timing can be tested.
  */
@@ -94,8 +94,11 @@ const IN_AT = 500;
 const HALT_AT = 3700;
 const OFF_AT = 5300;
 const SALUTE_END = 8500;
+/** The motor of the vacuum under the music of the heralds. */
+const MOTOR_LEVEL = 0.32;
 
-function planSalute(stage: SceneStage, random: Random): JoustPlan {
+function planSalute(stage: SceneStage, random: Random, variant: 'salute' | 'vacuum-salute'): JoustPlan {
+  const vacuum = variant === 'vacuum-salute';
   const { table, tiles, view } = stage;
   const board = stage.board ?? table;
   const boardWidth = table.right - table.left;
@@ -115,7 +118,7 @@ function planSalute(stage: SceneStage, random: Random): JoustPlan {
     const strides = Math.max(6, Math.round((end - start) / (RIDE_MS / 14)));
     for (let step = 0; step <= strides; step += 1) {
       const beat = step % 2 === 0 || step === strides;
-      path.push({ at: Math.round(lerp(start, end, step / strides)), x: lerp(from, to, ease(step / strides)), y: y - (beat ? 0 : height * 0.05), turn: step === 0 || step === strides ? 0 : (beat ? -1.5 : 2) * facing });
+      path.push({ at: Math.round(lerp(start, end, step / strides)), x: lerp(from, to, ease(step / strides)), y: y - (beat || vacuum ? 0 : height * 0.05), turn: step === 0 || step === strides ? 0 : (vacuum ? (beat ? -0.5 : 0.5) : beat ? -1.5 : 2) * facing });
     }
   };
   // It slows down to a halt, and sets off again slowly.
@@ -125,13 +128,15 @@ function planSalute(stage: SceneStage, random: Random): JoustPlan {
   // The tiles along the track go as it gets to them.
   const taken = new Set<number>();
   const knocks: SceneKnock[] = [];
+  const sucked: JoustPlan['sucked'] = [];
   for (let step = 0; step < 16; step += 1) {
     const x = lerp(board.left, board.right, (step + 0.2 + random() * 0.6) / 16);
     const tile = claimNearest(tiles, taken, x, ground + (random() - 0.5) * height * 0.5, height * 0.8);
     const spot = tiles[tile];
     if (!spot) continue;
     const there = path.find((point) => (point.x - spot.x) * facing >= 0) ?? path.at(-1)!;
-    knocks.push({ tile, at: there.at, fromX: spot.x - facing * 10 });
+    if (vacuum) sucked.push({ tile, at: there.at, ride: 0 });
+    else knocks.push({ tile, at: there.at, fromX: spot.x - facing * 10 });
   }
   const bannerWidth = Math.min(210, boardWidth * 0.5, (boardHeight * 0.5) / BANNER_ASPECT);
   const hungAt = OFF_AT + 250;
@@ -150,26 +155,27 @@ function planSalute(stage: SceneStage, random: Random): JoustPlan {
   );
   // From the start of the scene to the end of it: the heads wait where the knight comes in.
   crowd.watched = [{ at: 0, along: crowd.watched[0]!.along }, ...crowd.watched.map(({ at, along }) => ({ at: at + IN_AT, along }))];
+  const hoofs = (at: number): VoiceCue[] => (vacuum ? [] : [{ at, voice: 'gallop', rate: 1.05 + random() * 0.1, level: 0.35 }]);
   const cheers = [0, 180, 420, 700].map((wait, index): VoiceCue => ({ at: HALT_AT + 500 + wait, voice: 'trill', rate: 0.92 + random() * 0.3, level: 0.45 - index * 0.05 }));
   return {
-    variant: 'salute',
-    steed: 'capybara',
+    variant,
+    steed: vacuum ? 'vacuum' : 'capybara',
     duration,
     rides: [ride],
     clashes: [],
     knocks,
-    sucked: [],
+    sucked,
     sounds: [],
     voices: [
       tune('salute-in', 0),
       { at: 350, voice: 'trill', rate: 1 + random() * 0.1, level: 0.55 },
       // Heard just before it is seen, and over as it halts.
-      { at: 200, voice: 'gallop', rate: 1.05 + random() * 0.05, level: 0.35 },
+      ...hoofs(200),
       ...cheers,
       tune('salute-out', OFF_AT),
-      { at: OFF_AT + 100, voice: 'gallop', rate: 1.05 + random() * 0.1, level: 0.35 },
+      ...hoofs(OFF_AT + 100),
     ],
-    engines: [],
+    engines: vacuum ? planVacuums([path], view.width, [], MOTOR_LEVEL) : [],
     banners: [{ livery, x: clamp(middle, bannerWidth / 2, view.width - bannerWidth / 2), y: table.top + boardHeight * 0.04 + (bannerWidth * BANNER_ASPECT) / 2, width: bannerWidth, at: hungAt }],
     crowd,
   };
@@ -180,7 +186,7 @@ export function planJoustScene(
   random: Random = Math.random,
   variant: JoustVariant = 'two-passes',
 ): JoustPlan {
-  if (variant === 'salute') return planSalute(stage, random);
+  if (variant === 'salute' || variant === 'vacuum-salute') return planSalute(stage, random, variant);
   const { table, tiles, view } = stage;
   const board = stage.board ?? table;
   const boardWidth = table.right - table.left;
@@ -381,7 +387,9 @@ function playRide(layer: HTMLElement, ride: KnightRide, steed: JoustPlan['steed'
   }
   // The vacuum's brush sweeps round and round as it goes.
   const brush = frame.querySelector('.vacuum-brush');
-  if (brush) animate(brush, [{ rotate: '0deg' }, { rotate: '360deg' }], start, BRUSH_TURN_MS, 'linear', Math.ceil(span / BRUSH_TURN_MS));
+  // It stands still with it.
+  const runs = ride.halt ? [[start, ride.halt.from], [ride.halt.to, start + span]] as const : [[start, start + span]] as const;
+  for (const [from, to] of brush ? runs : []) animate(brush!, [{ rotate: '0deg' }, { rotate: '360deg' }], from, BRUSH_TURN_MS, 'linear', Math.ceil((to - from) / BRUSH_TURN_MS));
   const lance = rider.querySelector('.knight-lance');
   if (ride.halt) {
     const { from, to } = ride.halt;

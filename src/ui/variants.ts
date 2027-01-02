@@ -24,7 +24,7 @@ export const SHUFFLE_VARIANTS = {
   helicopters: ['airlift', 'downwash'],
   battle: ['helicopters-and-tanks', 'biplanes-and-mechs', 'tanks-and-mechs', 'everyone'],
   /** Cat knights: the first three on capybaras, the next three on robot vacuums, and one that salutes a crowd. */
-  joust: ['two-passes', 'unseated', 'tourney', 'vacuum-passes', 'vacuum-unseated', 'vacuum-tourney', 'salute'],
+  joust: ['two-passes', 'unseated', 'tourney', 'vacuum-passes', 'vacuum-unseated', 'vacuum-tourney', 'salute', 'vacuum-salute'],
   roomba: ['solo', 'pair', 'swap'],
   perch: ['one', 'two', 'kitten'],
   reef: ['crab', 'pearl', 'snail', 'crabs', 'crab-snail', 'pearl-snail', 'all-three'],

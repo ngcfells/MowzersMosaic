@@ -9,7 +9,7 @@ import { clamp, lerp, svgNumber as n } from '../math';
 import { liveryOf, mix } from './heraldry';
 import { GREAT_BACK_RINGS, frameOf, greatBackEar, BACK_HEAD_EDGE, BACK_HEAD_LONG, BACK_LONG, BACK_TAIL_LONG, BACK_TAIL_TIP, SLEEK_BACK, SLEEK_BACK_HEAD, sleekBackEar } from './hair';
 import { MORE_COATS } from './more-coats';
-import { CAT_FACES, MAINE_COON, MOWZER, catCoat, type FaceCoat } from './pets';
+import { CAT_FACES, catCoat, onlyOne, type FaceCoat } from './pets';
 import { animate, fixedBox } from './scenes';
 
 const INK = '#2b2420';
@@ -157,7 +157,7 @@ export function planCrowd(space: CrowdSpace, random: () => number): CrowdPlan {
   // All the places of `CAT_FACES` in a random order, and then again without the two that come once only.
   let places: number[] = [];
   const next = (): number => {
-    if (places.length === 0) places = [...CAT_FACES.keys()].filter((paint) => cats.length === 0 || (paint !== MOWZER && paint !== MAINE_COON));
+    if (places.length === 0) places = [...CAT_FACES.keys()].filter((paint) => cats.length === 0 || !onlyOne(paint));
     return places.splice(Math.min(places.length - 1, Math.floor(random() * places.length)), 1)[0]!;
   };
   // Row behind row, each nearer and larger, down to the lower edge of the screen.
