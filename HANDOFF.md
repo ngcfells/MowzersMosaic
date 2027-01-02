@@ -32,8 +32,8 @@ the end belongs to the cat that lost.
 **The New puzzle animation menu has groups** (owner, 2027-01-01: "tidy this up a bit by grouping things more"): `SHUFFLE_GROUPS` in `src/ui/settings.ts`. One animation cannot be chosen by itself any more;
 a saved one becomes its group. A new animation goes into a group (a test sees to it). Random is as it was.
 **Clean sweep is gone** (owner, 2027-01-02: "We are trying to reduce the number of categories"). The leaf gust (#5, #7 to #9) plays with Fall only, in turn with the rake and the geese, and its petals (#6) with Hanami in
-Spring: `WINDS` and `withWind` in `src/ui/variants.ts`. Neither is in the everyday Random any more. The cats on robot vacuums are in Cats, and so is the robot arm (it has a cat paw badge; our suggestion, the owner may still
-name another group: one word in `SHUFFLE_GROUPS`). A saved Clean sweep becomes Cats. The numbers of the tour are as they were.
+Spring: `WINDS` and `withWind` in `src/ui/variants.ts`. Neither is in the everyday Random any more. The cats on robot vacuums are in Cats, and so is the robot arm (it has a cat paw badge; owner, 2027-01-02: "Cats is good for the
+robot arm"). A saved Clean sweep becomes Cats. The numbers of the tour are as they were.
 
 **The Maine Coon is in 5% of the animations, however many cats they have** (owner, 2027-01-01: "The chance of the Maine Coon appearing in any animation is only 5%"; by its share of the
 cats it was in most crowds). `castAnimation` in `src/ui/pets.ts` rolls once as an animation begins, and `catCoat` then gives it the place of one cat, or of none. So a scene draws its cats
