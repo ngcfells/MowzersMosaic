@@ -5,6 +5,17 @@
 **Bug fixes only** (owner, 2027-01-02: "no new features, no new animations"): the second wave of alpha testers is looking at the game, as released in `58fd6992`.
 Nothing is half done. The testing mode (`FIRST_TIME_AT_EACH_OPENING`) is still on.
 
+**The way to the Play Store** (owner, 2027-01-02: "once alpha testers done we wrap this into an apk for pushing to the Play Store and then our Beta testing"): alpha wave 2 with
+bug fixes only, then the Android package, then the Play Store, then the beta test there. Nothing of it begins before the owner says that the alpha is done. To do then, gathered from
+the sections below (look for "Google Play" and "Android"):
+- Capacitor; Google Play takes an AAB for a new app, and an APK is for trying it on our own phones. Target API 36; a signing key that is kept outside the repository.
+- Testing mode off (`FIRST_TIME_AT_EACH_OPENING`); Developer View left out; no service worker and no Check for updates, since the store updates the app.
+- Back up and restore, and every other download or share, through the Filesystem and Share plugins; the back button; the icon.
+- Keep your game safe and Install or play offline (under More information) rewritten or taken out; the tip on Mowzer’s Meditation Music gets its link once both apps are in the store.
+- Recipes g h j k never change from the first store release on.
+- For the store page: a privacy policy, the data safety form, the target audience (13 and up is suggested, not decided), pictures and texts.
+- A new personal developer account needs a closed test with 12 testers for 14 days before the public release; the beta can be that test. Check the rules again when it begins.
+
 **#313, the yarn moon: the first pictures of the ball and of space are back** (owner, 2027-01-01: the ball "is brand new", so it is not
 weathered, and the newer background looked badly painted). Do not install the inked ones again; they are in `art/inked-set/fourth`.
 **The hall of medals (#317) and the deep city (#322, and #318 behind the sea folk) are clean and festive** (owner, 2027-01-01: "it is an awards
