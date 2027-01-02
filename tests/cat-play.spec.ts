@@ -160,7 +160,8 @@ test('a thumb that rests beside the board makes no pinch, and no pair of fingers
   const before = await width();
   const box = (await page.locator('#app-header').boundingBox())!;
   const board = (await page.locator('#board').boundingBox())!;
-  const thumb = { x: box.x + box.width / 2, y: box.y + box.height / 2, id: 1 };
+  // In its corner: in its middle is the music button, which does something when it is held.
+  const thumb = { x: box.x + 3, y: box.y + 3, id: 1 };
   const finger = (y: number) => ({ x: board.x + board.width / 2, y: board.y + y, id: 2 });
   await touch('touchStart', [thumb]);
   await page.waitForTimeout(600);

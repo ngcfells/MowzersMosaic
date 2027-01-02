@@ -665,6 +665,8 @@ export class MosaicApp {
   private lastParams: GenerationParams | null = null;
   /** The calendar day the daily date and check mark were last drawn for. */
   private dailyDayShown = '';
+  /** The last daily that was in play on its own day: it is still that after midnight. */
+  private dailyOnItsDay = '';
   private activeIndex = 0;
   private readonly touchScreen = navigator.maxTouchPoints > 0;
   private readonly boardZoom: BoardZoom;
@@ -3894,12 +3896,18 @@ export class MosaicApp {
     return loadDaily(specialOf(date).piece);
   }
 
-  /** The special of a daily, by the date it was made for. Other boards have none. */
+  /**
+   * The special of a daily. Only on its own day: an older daily, from a seed, has the animations of any other board, and nothing random
+   * ever picks one (owner, 2027-01-02: "Dailies are dailies and only dailies"). Developer View has them at any time.
+   */
   private specialOfPuzzle(puzzle: Puzzle | null | undefined): Special | null {
-    const date = puzzle?.daily ? dateFromDayLabel(puzzle.daily) : null;
-    const day = date ? specialOf(date) : null;
-    // Only on its own day, also when that daily is played again later (owner, 2026-12-31).
-    return day?.key === '05-04' && !holidayOpen('fourth') ? null : day;
+    const label = puzzle?.daily;
+    const date = label ? dateFromDayLabel(label) : null;
+    if (!label || !date) return null;
+    if (label === dailyLabel(new Date())) this.dailyOnItsDay = label;
+    else if (label !== this.dailyOnItsDay && !this.developerView.isOn()) return null;
+    const day = specialOf(date);
+    return day.key === '05-04' && !holidayOpen('fourth') ? null : day;
   }
 
   /** Plays the day's own new-puzzle scene. False when it is not here, or cannot play: an everyday one plays then. */

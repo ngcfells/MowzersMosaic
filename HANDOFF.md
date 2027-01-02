@@ -290,6 +290,7 @@ recorded drums (owner: 5 of 5), and sticks, paddles, dancers and ogres keep to t
 - **Props put inside a `p.sky()`** lie over everything that comes later, unless that sky has `isolation: isolate` or is itself moved.
 - **To look at new days before a release:** build, then `node scripts/daily-shots.mjs 04-16 2028-03-11` (a day that moves needs its year). It serves
   `dist/` itself and puts contact sheets, phone and wide, and every frame in `shots/daily/` (not in git). It ends with an error if a scene does not play.
+- **Dailies are dailies and only dailies** (owner, 2027-01-02): their animations play on their own day, for the daily alone, and otherwise only in Developer View. No random choice has them, Random everything! neither; an older daily from a seed gets everyday ones (`specialOfPuzzle`).
 - **To look at a day in the game:** Developer View, press the icon, and type a date such as `1/7` in the field of the animation bar. That is the date's own day; with the
   year (`2027-1-13`) it is what that very date has, which is how to see a day that moves.
 - Tests: `daily-special.test.ts` (lists, which day, loading) and `daily-scenes.spec.ts` (plays every drawn day; it finds new ones by itself).

@@ -134,10 +134,29 @@ test.describe('a daily', () => {
     await expect.poll(async () => (await saved(page))?.daily).toBe('3 January 2027');
   });
 
-  test('is the only board with a special', async ({ page }) => {
+  test('has them on its own day only, but for Developer View (owner, 2027-01-02)', async ({ page }) => {
+    await page.clock.setFixedTime(NOON);
+    await startDaily(page);
+    await expect.poll(async () => (await saved(page))?.daily, { timeout: 30_000 }).toBe('3 January 2027');
+    // Opened again on another day, its win is one like any other, and no day is named.
+    await page.clock.setFixedTime(new Date('2027-01-05T12:00:00'));
+    await page.reload();
+    await expect(page.locator('.cell').first()).toBeVisible({ timeout: 60_000 });
+    await clickSolution(page, (await saved(page))!.solution);
+    await expect(page.locator('#win-dialog')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('#celebration-layer')).toHaveAttribute('data-variant', /.+/);
+    await expect(page.locator('#celebration-layer')).not.toHaveAttribute('data-variant', /^daily/);
+    await expect(page.locator('#win-description')).not.toContainText('Festival of Sleep Day');
+  });
+
+  test('is the only board with a special, also with Random everything! on', async ({ page }) => {
     await page.clock.setFixedTime(NOON);
     await page.goto('/');
     await expect(page.locator('.cell').first()).toBeVisible({ timeout: 60_000 });
+    await page.evaluate(() => {
+      const box = document.querySelector<HTMLInputElement>('#random-all-toggle')!;
+      if (!box.checked) box.click();
+    });
     await page.locator('#new-puzzle-button').click();
     const layer = page.locator('#paw-shuffle-layer');
     await expect(layer).toHaveAttribute('data-variant', /.+/, { timeout: 30_000 });
