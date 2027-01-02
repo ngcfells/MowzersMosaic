@@ -42,8 +42,8 @@ describe('when a tip comes', () => {
   });
 
   it('speaks of a lock when the colors follow the seasons already (TAF, 2027-01-02)', () => {
-    expect(plainWords(tipText(TIPS[0]!, ALL))).toMatch(/to follow the Seasonal themes\?$/);
-    expect(plainWords(tipText(TIPS[0]!, { ...ALL, follows: true }))).toBe('Your color palette follows the Seasonal themes. Would you like to lock it instead?');
+    expect(plainWords(tipText(TIPS[0]!, ALL))).toMatch(/to take turns with the Seasonal themes\?$/);
+    expect(plainWords(tipText(TIPS[0]!, { ...ALL, follows: true }))).toBe('Your color palette takes turns with the Seasonal themes. Would you like to lock it instead?');
     for (const tip of TIPS.slice(1)) expect(tipText(tip, { ...ALL, follows: true })).toBe(tipText(tip, ALL));
   });
 
@@ -57,6 +57,14 @@ describe('when a tip comes', () => {
     const ids = tipsFor({ ownColors: false, follows: false, hints: false, check: false, timer: false, gallery: false, touch: false }).map(({ id }) => id);
     for (const id of ['follow', 'hint', 'check', 'pause', 'gallery', 'zoom']) expect(ids).not.toContain(id);
     expect(ids).toContain('guess');
+  });
+
+  it('speaks of nothing that Random everything! hides or has on already (owner, 2027-01-02)', () => {
+    const ids = (ownColors: boolean) => tipsFor({ ...ALL, ownColors }).map(({ id }) => id);
+    const left = ids(true).filter((id) => !ids(false).includes(id));
+    expect(left.sort()).toEqual(['colors', 'follow', 'holidays', 'random', 'seasons', 'tracks']);
+    // Everything in those parts of Settings is meant.
+    for (const tip of tipsFor({ ...ALL, ownColors: false })) expect(`${tip.text} ${tip.where ?? ''}`).not.toMatch(/Color palette and themes|Seasonal themes|Select Tracks|Random everything/);
   });
 
   it('goes on with a memory that is broken', () => {
@@ -93,6 +101,15 @@ describe('when a tip comes', () => {
 });
 
 describe('the words of the tips', () => {
+  it('call the boxes for the colors what the first page and Settings call them (owner, 2027-01-02)', () => {
+    const page = readFileSync('index.html', 'utf8');
+    const label = (id: string) => page.match(new RegExp(`<input id="${id}"[^>]*>\\s*<span[^>]*>\\s*(?:<strong>)?([^<(]+?)\\s*[(<]`))![1];
+    for (const ids of [['first-follow', 'tip-follow-toggle', 'color-follow-toggle'], ['first-random', 'tip-random-toggle'], ['tip-lock-toggle', 'color-lock-toggle']]) {
+      expect(new Set(ids.map(label)).size, ids.join()).toBe(1);
+    }
+    expect(page).toContain(`<span class="switch-title">${label('first-random')}</span>`);
+  });
+
   const texts = TIPS.flatMap((tip) => [tipText(tip, ALL), tipText(tip, { ...ALL, touch: false })]).map(plainWords);
 
   it('are short, and in the words of the game', () => {

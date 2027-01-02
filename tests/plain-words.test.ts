@@ -23,8 +23,7 @@ const COLOR_THEME = /\b(theme editor|theme presets?|contrast theme|theme (text )
 describe('texts on what to do', () => {
   it('call the colors a color palette, never a theme', () => {
     for (const file of ['index.html', 'README.md']) {
-      // The colors of a season are the owner’s words for that box (2026-12-29).
-      const text = readFileSync(file, 'utf8').replace('name="theme-color"', '').replaceAll('Follow seasonal theme colors', '');
+      const text = readFileSync(file, 'utf8').replace('name="theme-color"', '');
       expect(text.match(COLOR_THEME)?.[0], file).toBeUndefined();
     }
   });

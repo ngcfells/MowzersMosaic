@@ -2852,7 +2852,7 @@ export class MosaicApp {
       'Color palette and themes': '#settings-theme-title',
       'Change color palette': '#settings-palette-title',
       'Lock my color palette': '#color-lock-toggle',
-      'Follow seasonal theme colors': '#color-follow-toggle',
+      'Use my pick plus seasonal palettes': '#color-follow-toggle',
       'Random everything!': '#random-all-toggle',
       'Seasonal themes': '.holiday-themes',
       'Music and sound': '#settings-sound-title',

@@ -29,7 +29,7 @@ for (const close of ['x', 'button', 'Escape']) {
     const before = await board();
     await page.locator('#new-puzzle-button').click();
     await expect(tip(page)).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator('#tip-text')).toHaveText(/follow the Seasonal themes\?$/);
+    await expect(page.locator('#tip-text')).toHaveText(/take turns with the Seasonal themes\?$/);
     await expect(page.locator('#tip-stage .tip-prop').first()).toBeAttached();
     // Nothing of the new puzzle moves under it.
     await expect(page.locator('#paw-shuffle-layer')).toBeHidden();

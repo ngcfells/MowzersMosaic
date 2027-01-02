@@ -10,7 +10,7 @@ import type { TipSceneName } from './tip-scenes';
 
 /** What of the game a tip can speak of. */
 export interface TipRoom {
-  /** The colors are the player's to choose: Random everything! is off. */
+  /** Colors, themes and tracks are the player's to choose: Random everything! is off. While it is on, Settings hides them. */
   ownColors: boolean;
   /** The colors follow the seasonal themes: they are not locked. */
   follows: boolean;
@@ -49,8 +49,8 @@ export const TIPS: readonly Tip[] = [
     scene: 'follow',
     needs: 'ownColors',
     asksColors: true,
-    text: 'Would you like the color palette to follow the *Seasonal themes*?',
-    following: 'Your color palette follows the *Seasonal themes*. Would you like to lock it instead?',
+    text: 'Would you like your color palette to take turns with the *Seasonal themes*?',
+    following: 'Your color palette takes turns with the *Seasonal themes*. Would you like to lock it instead?',
     where: `You can always change this in {settings} *Settings*, under ${PALETTE}.`,
   },
   {
@@ -82,10 +82,11 @@ export const TIPS: readonly Tip[] = [
   { id: 'edges', scene: 'edges', text: 'In a corner, a ‘4’ fills its whole area. On an edge, a ‘6’ does.' },
   { id: 'pause', scene: 'pause', needs: 'timer', text: 'Need a break? Touch the timer for a [Paws Pause].', mouse: 'Need a break? Click the timer for a [Paws Pause].' },
   { id: 'check', scene: 'check', needs: 'check', text: 'Not sure? [Check] finds your wrong tiles.' },
-  { id: 'colors', scene: 'colors', text: 'There are many color palettes, and you can make your own.', where: `Find them in {settings} *Settings*, under ${PALETTE}.` },
+  { id: 'colors', scene: 'colors', needs: 'ownColors', text: 'There are many color palettes, and you can make your own.', where: `Find them in {settings} *Settings*, under ${PALETTE}.` },
   {
     id: 'tracks',
     scene: 'tracks',
+    needs: 'ownColors',
     text: 'New music starts with each puzzle, to go with the season. You can pick the tracks that may play.',
     where: 'Find [Select Tracks] in {settings} *Settings*, under *Music and sound*.',
   },
@@ -94,16 +95,18 @@ export const TIPS: readonly Tip[] = [
   {
     id: 'seasons',
     scene: 'seasons',
+    needs: 'ownColors',
     text: 'The game changes with the seasons. You can turn on any of the *Seasonal themes*, any time.',
     where: `Find them in {settings} *Settings*, under ${PALETTE}.`,
   },
   {
     id: 'holidays',
     scene: 'holidays',
+    needs: 'ownColors',
     text: 'Each holiday that you check in the *Seasonal themes* has its own pack in the [Puzzle packs].',
     where: `Find the holidays in {settings} *Settings*, under ${PALETTE}.`,
   },
-  { id: 'random', scene: 'random', text: 'Like surprises? Turn on [Random everything!]', where: `Find it in {settings} *Settings*, under ${PALETTE}.` },
+  { id: 'random', scene: 'random', needs: 'ownColors', text: 'Like surprises? Turn on [Random everything!]', where: `Find it in {settings} *Settings*, under ${PALETTE}.` },
   { id: 'text', scene: 'text', text: 'Is the text too small? Make it larger with [Text size].', where: 'Find [Text size] in {settings} *Settings*, under *Accessibility*.' },
   {
     id: 'replay',

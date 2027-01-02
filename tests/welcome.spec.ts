@@ -217,7 +217,7 @@ test('the first page can have the chosen palette take turns with the season, and
   const tip = page.locator('#tip-dialog');
   if (TIP_AT_EVERY_PUZZLE) {
     await expect(tip).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator('#tip-text')).toHaveText('Your color palette follows the Seasonal themes. Would you like to lock it instead?');
+    await expect(page.locator('#tip-text')).toHaveText('Your color palette takes turns with the Seasonal themes. Would you like to lock it instead?');
     await expect(page.locator('#tip-follow-toggle')).toBeChecked();
     await expect(page.locator('#tip-lock-toggle')).not.toBeChecked();
     await page.keyboard.press('Escape');

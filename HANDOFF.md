@@ -8,6 +8,7 @@ Nothing is half done. The testing mode (`FIRST_TIME_AT_EACH_OPENING`) is still o
 **From the first feedback of that wave, as TAF decided** (2027-01-02; the rest of that feedback stays as it is, on her word): the tour is the first button on the last page of the tutorial and leads back there; one slide is
 enough on page 3; touch-hold "reverses order" (no more "next type"); and the first page has two boxes under the palettes (owner: "go both ways"): **Use my pick plus seasonal palettes** (`followFromFirstPage` in `app.ts`; the palette is not locked, so the colors of the season
 take turns with it from the next puzzle on) and **Random everything!**, the switch of Settings. They have no strip of colors, which looked like one more palette (owner). The first tip says so then, and offers the lock (`following` in `tips.ts`). It also has the box for Random everything! (owner, 2027-01-02), which does what the switch in Settings does.
+While Random everything! is on, no tip speaks of what it hides in Settings or has on already (`needs: 'ownColors'`).
 
 **The way to the Play Store** (owner, 2027-01-02: "once alpha testers done we wrap this into an apk for pushing to the Play Store and then our Beta testing"): alpha wave 2 with
 bug fixes only, then the Android package, then the Play Store, then the beta test there. Nothing of it begins before the owner says that the alpha is done. To do then, gathered from
@@ -164,7 +165,7 @@ Done on 2026-12-29 (owner):
 - **A dog's tail grows out of its body like a cat's** (2026-12-30): `dogSide` and the dogs drawn from the side use `tailRoot`. A dog that faces us has its tail behind it.
 - **"Music and sound"** (owner, 2026-12-30; "Sound and music" until then) starts with the bar that says what plays (`#music-now-playing`), directly under the heading.
 - **"Change color palette"** (owner, 2026-12-30) is a fold of its own at the top of Color palette and themes, over the lock: the palettes and "Customize color palette" are in it. Random everything! hides it.
-- **"Follow seasonal theme colors as well as my chosen palette"** (owner, 2026-12-29) is the other side of the color lock: one of the two is always checked (`lockedColors`, no setting of its own).
+- **"Use my pick plus seasonal palettes"** (until 2027-01-02 "Follow seasonal theme colors as well as my chosen palette"; the same name on the first page, in the first tip and in Settings) is the other side of the color lock: one of the two is always checked (`lockedColors`, no setting of its own).
   The player's own palette keeps its turn with the standard music and animations off too.
 - **Random everything! goes over both** (owner, 2026-12-29; until then the lock held) and grays them out; a touch on either turns Random everything! off, and both are as they were.
 - **The stats page is always in the menu** (owner, 2026-12-29: "no reason to remove"): it has no switch.
