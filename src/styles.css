@@ -1976,6 +1976,8 @@ output {
 }
 
 .first-body {
+  /* Nothing to scroll here, so no room kept for it. */
+  scrollbar-gutter: auto;
   gap: 12px;
   align-items: center;
   width: 100%;
@@ -2023,29 +2025,41 @@ output {
   align-self: stretch;
 }
 
-/* One more choice under the palettes, as wide as all of them, with its colors beside its name. */
-.first-body .first-random {
+/* A box under the palettes, with no colors of its own: a strip of them looked like one more palette (owner, 2027-01-02). */
+.first-random {
+  display: flex;
   flex: none;
-  flex-direction: row;
   align-items: center;
   justify-content: center;
-  align-self: stretch;
   gap: 10px;
   min-height: 44px;
-  margin-top: -6px;
-  padding: 4px 10px;
-  border-radius: 9px;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
 }
 
-.first-body .first-random .preset-swatches {
+.first-random input {
   flex: none;
-  width: 74px;
-  height: 15px;
-  border-radius: 4px;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
 }
 
-.first-body .first-random .preset-name {
+.first-random input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.first-random strong {
+  display: block;
   font-size: 0.95rem;
+}
+
+.first-random-help {
+  display: block;
+  font-size: 0.8rem;
 }
 
 /* All of the colors in view on the smallest phone too. */
@@ -2057,6 +2071,24 @@ output {
 
   .first-body .preset-name {
     font-size: 0.78rem;
+  }
+
+  /* One line each, so that the page needs no scrolling. */
+  .first-random {
+    gap: 6px;
+  }
+
+  .first-random input {
+    width: 22px;
+    height: 22px;
+  }
+
+  .first-random strong {
+    font-size: 0.86rem;
+  }
+
+  .first-random-help {
+    font-size: 0.72rem;
   }
 
   /* Each of the three lines on music stays one line. */
@@ -2113,10 +2145,9 @@ output {
     line-height: 1.05;
   }
 
-  .first-body .first-random {
+  .first-random {
     min-height: 32px;
-    margin-top: -2px;
-    padding-block: 2px;
+    line-height: 1.1;
   }
 }
 

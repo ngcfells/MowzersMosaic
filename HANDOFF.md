@@ -6,7 +6,7 @@
 Nothing is half done. The testing mode (`FIRST_TIME_AT_EACH_OPENING`) is still on.
 
 **From the first feedback of that wave, as TAF decided** (2027-01-02; the rest of that feedback stays as it is, on her word): the tour is the first button on the last page of the tutorial and leads back there; one slide is
-enough on page 3; touch-hold "reverses order" (no more "next type"); and the first page has **Use random palette** under the palettes (`useRandomPalette` in `app.ts`): Tabby, not locked, so the colors of the season take turns with it
+enough on page 3; touch-hold "reverses order" (no more "next type"); and the first page has a box under the palettes, **Use random and seasonal palettes** (`useRandomPalette` in `app.ts`; no strip of colors, which looked like one more palette: owner): Tabby, not locked, so the colors of the season take turns with it
 from the next puzzle on. The first tip says so then, and offers the lock (`following` in `tips.ts`). It also has the box for Random everything! (owner, 2027-01-02), which does what the switch in Settings does.
 
 **The way to the Play Store** (owner, 2027-01-02: "once alpha testers done we wrap this into an apk for pushing to the Play Store and then our Beta testing"): alpha wave 2 with

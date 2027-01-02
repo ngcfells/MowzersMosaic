@@ -855,7 +855,9 @@ export class MosaicApp {
   private readonly customizeThemeButton = byId<HTMLButtonElement>('customize-theme-button');
   /** The standard palettes: in Settings, and on the first page of a new player. */
   private readonly presetStrips = [byId<HTMLDivElement>('preset-strip'), byId<HTMLDivElement>('first-presets')];
-  private readonly firstRandom = byId<HTMLButtonElement>('first-random');
+  private readonly firstRandom = byId<HTMLInputElement>('first-random');
+  /** The palette from before that box was checked. */
+  private beforeRandom: Pick<Settings, 'theme' | 'themePreset'> | null = null;
   private readonly firstDialog = byId<HTMLDialogElement>('first-dialog');
   /** The tutorial was reached from the first page, not from Game Information. */
   private fromFirstPage = false;
@@ -1399,7 +1401,7 @@ export class MosaicApp {
       this.firstDialog.close();
     });
     this.wireMusicButton(byId<HTMLButtonElement>('first-music-button'));
-    this.firstRandom.addEventListener('click', () => this.useRandomPalette());
+    this.firstRandom.addEventListener('change', () => this.useRandomPalette(this.firstRandom.checked));
     // Only for a browser that does not know closedby: Escape and the back button are no way out.
     this.firstDialog.addEventListener('cancel', (event) => event.preventDefault());
     this.firstDialog.addEventListener('close', () => {
@@ -1428,19 +1430,18 @@ export class MosaicApp {
       `;
       for (const [nr, strip] of this.presetStrips.entries()) strip.append(nr ? button.cloneNode(true) : button);
     }
-    // A color each of some palettes, for the choice that has none of its own.
-    const some = ['tuxedo', 'pine', 'tabby', 'siamese', 'fjord'].map((id) => `<span style="background:${THEME_PRESETS.find((preset) => preset.id === id)!.theme.accent}"></span>`);
-    this.firstRandom.insertAdjacentHTML('afterbegin', `<span class="preset-swatches" aria-hidden="true">${some.join('')}</span>`);
   }
 
-  /** "Use random palette" on the first page: Tabby, which takes turns with the colors of the seasons (TAF, 2027-01-02). */
-  private useRandomPalette(): void {
+  /** "Use random and seasonal palettes" on the first page: Tabby, which takes turns with the colors of the seasons (TAF, 2027-01-02). Off locks the palette from before. */
+  private useRandomPalette(on: boolean): void {
+    const { theme, themePreset } = this.settings;
+    if (on) this.beforeRandom = { theme, themePreset };
     const tabby = THEME_PRESETS[0]!;
-    this.settings.theme = cloneTheme(tabby.theme);
-    this.settings.themePreset = tabby.id;
-    this.settings.lockedColors = '';
+    const now = on ? { theme: tabby.theme, themePreset: tabby.id } : (this.beforeRandom ?? { theme, themePreset });
+    this.settings.theme = cloneTheme(now.theme);
+    this.settings.themePreset = now.themePreset;
+    this.settings.lockedColors = on ? '' : ownColors(this.settings).id;
     this.showOwnColors();
-    this.announce('Random palette: the colors follow the seasonal themes.');
   }
 
   private syncPresetStrip(): void {
@@ -1451,7 +1452,7 @@ export class MosaicApp {
     }
     // On the first page a palette is locked, or it is the random one.
     const random = !this.settings.lockedColors;
-    this.firstRandom.setAttribute('aria-pressed', String(random));
+    this.firstRandom.checked = random;
     if (random) for (const button of this.presetStrips[1]!.querySelectorAll('[data-preset]')) button.setAttribute('aria-pressed', 'false');
   }
 

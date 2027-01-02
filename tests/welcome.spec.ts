@@ -123,9 +123,11 @@ test('the very first page has the music and the colors, and only Next leads on',
     await page.evaluate((px) => document.documentElement.style.setProperty('font-size', `${px}px`), text);
     await expect(presets.first()).toBeInViewport({ ratio: 1 });
     await expect(presets.last()).toBeInViewport({ ratio: 1 });
-    const random = first.getByRole('button', { name: 'Use random palette' });
+    const random = first.locator('label.first-random');
     await expect(random).toBeInViewport({ ratio: 1 });
     expect((await random.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+    // No colors of its own, which would look like one more palette (owner, 2027-01-02).
+    await expect(random.locator('.preset-swatches')).toHaveCount(0);
     // The icon is to the left of the welcome (owner, 2026-12-30).
     const [icon, title] = [(await first.locator('.first-icon').boundingBox())!, (await first.locator('h2').boundingBox())!];
     expect(icon.x + icon.width).toBeLessThan(title.x);
@@ -178,13 +180,14 @@ test('the very first page has the music and the colors, and only Next leads on',
   await expect(page.locator('#color-lock-help')).toContainText('Locked: Ocean colors.');
 });
 
-test('Use random palette on the first page has the colors follow the season, and the first tip then offers a lock', { tag: '@phone' }, async ({ page }) => {
+test('Use random and seasonal palettes on the first page has the colors follow the season, and the first tip then offers a lock', { tag: '@phone' }, async ({ page }) => {
   await page.goto('/');
   const first = page.locator('#first-dialog');
   await expect(first).toBeVisible({ timeout: 30_000 });
-  const random = first.getByRole('button', { name: 'Use random palette' });
+  const random = first.getByRole('checkbox', { name: 'Use random and seasonal palettes' });
   const pressed = first.locator('[data-preset][aria-pressed="true"]');
-  await expect(random).toHaveAttribute('aria-pressed', 'false');
+  await expect(random).not.toBeChecked();
+  await expect(random).toHaveAccessibleDescription('(Palette changes when you open a new puzzle.)');
   await expect(pressed).toHaveText('Tabby');
   const colors = () => page.evaluate(() => {
     const { lockedColors, rotatedTo, themePreset } = JSON.parse(localStorage.getItem('mosaic-plus-settings-v1') ?? '{}');
@@ -193,12 +196,17 @@ test('Use random palette on the first page has the colors follow the season, and
   // One of the choices at a time; a palette after it is locked as ever.
   await first.locator('[data-preset="ocean"]').click();
   await random.click();
-  await expect(random).toHaveAttribute('aria-pressed', 'true');
+  await expect(random).toBeChecked();
   await expect(pressed).toHaveCount(0);
   expect(await colors()).toEqual(['', 'tabby', 'tabby']);
+  // Off again, the palette from before is back, locked.
+  await random.click();
+  await expect(pressed).toHaveText('Ocean');
+  expect(await colors()).toEqual(['ocean', 'ocean', 'ocean']);
+  await random.click();
   await expectNoAxeViolations(page, 'first page with the random palette');
   await first.locator('[data-preset="garden"]').click();
-  await expect(random).toHaveAttribute('aria-pressed', 'false');
+  await expect(random).not.toBeChecked();
   await expect(pressed).toHaveText('Garden');
   expect((await colors())[0]).toBe('garden');
   await random.click();

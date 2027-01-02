@@ -1316,7 +1316,13 @@
         </div>
         <p id="first-colors-title" class="first-colors-title">Pick your favorite color palette...</p>
         <div id="first-presets" class="preset-strip is-tight" role="group" aria-labelledby="first-colors-title"></div>
-        <button id="first-random" class="preset-button first-random" type="button" aria-pressed="false"><span class="preset-name">Use random palette</span></button>
+        <label class="first-random" for="first-random">
+          <input id="first-random" type="checkbox" aria-describedby="first-random-help" />
+          <span>
+            <strong>Use random and seasonal palettes</strong>
+            <span id="first-random-help" class="first-random-help">(Palette changes when you open a new puzzle.)</span>
+          </span>
+        </label>
         <p>You can change these settings and more in the settings menu.</p>
       </div>
       <div class="dialog-actions">
