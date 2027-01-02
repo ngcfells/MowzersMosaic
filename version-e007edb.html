@@ -1,0 +1,1872 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="app-version" content="e007edb" />
+<meta name="kept-versions" content="" />
+<script>
+// The device stays on the version it has until Check for updates, also where the browser could not save the game (iPhones
+// stop that when the page is closed early). src/ui/own-version.ts notes the version; the site keeps the page of each.
+(function () {
+try {
+var meta = function (name) { return document.querySelector('meta[name="' + name + '"]').content; };
+var mine = meta('app-version');
+var own = localStorage.getItem('mosaic-plus-version');
+var old = /\/version-[^/]+\.html$/.test(location.pathname);
+var rest = location.search + location.hash;
+var saved = navigator.serviceWorker && navigator.serviceWorker.controller;
+var go = '';
+if (own && own !== mine && !saved) {
+if (old) go = './';
+else if (meta('kept-versions').split(' ').indexOf(own) >= 0) go = 'version-' + own + '.html';
+}
+// Once for each version, so that two pages can never send the player back and forth.
+if (go && sessionStorage.getItem('mosaic-plus-sent') !== own + go) {
+sessionStorage.setItem('mosaic-plus-sent', own + go);
+location.replace(go + rest);
+} else if (old) history.replaceState(null, '', './' + rest);
+} catch (error) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<!-- Chrome: 1rem grows with the text size of the device. iPhones: `appleTextScale` in src/ui/settings.ts. -->
+<meta name="text-scale" content="scale" />
+<meta name="theme-color" content="#efe2c6" />
+<meta name="application-name" content="Mowzer’s Mosaic" />
+<meta name="author" content="Chris Fells" />
+<link rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Mowzer’s Mosaic" />
+<meta
+name="description"
+content="Mowzer’s Mosaic is a calm, accessible fill-a-pix puzzle. Mark every tile filled or clear, meet the clues, and reveal the mosaic."
+/>
+<title>Mowzer’s Mosaic — a calm logic mosaic</title>
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="icon" href="./icon.svg?v=e088bffd" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="./icon-180.png?v=f8fe376c" />
+<link
+rel="preload"
+href="./fonts/atkinson-hyperlegible-400.woff2"
+as="font"
+type="font/woff2"
+crossorigin
+/>
+<link
+rel="preload"
+href="./fonts/atkinson-hyperlegible-700.woff2"
+as="font"
+type="font/woff2"
+crossorigin
+/>
+<script type="module" crossorigin src="./assets/index-B5m_Oplr.js"></script>
+<link rel="stylesheet" crossorigin href="./assets/index-YR4NW4z7.css">
+</head>
+<body>
+<div class="top-strip" aria-hidden="true"></div>
+<a class="skip-link" href="#board">Skip to the board</a>
+<div class="app-shell">
+<header id="app-header" class="app-header">
+<div class="brand">
+<button
+id="about-button"
+class="brand-button"
+type="button"
+aria-haspopup="dialog"
+aria-label="About Mowzer’s Mosaic"
+title="About Mowzer’s Mosaic"
+>
+<span class="brand-mark" aria-hidden="true">
+<img src="./icon.svg" alt="" draggable="false" />
+</span>
+</button>
+<div class="brand-copy">
+<h1 class="brand-name">Mowzer’s <span class="brand-second">Mosaic</span></h1>
+<span class="brand-tagline">A calm logic mosaic</span>
+</div>
+</div>
+<div class="header-actions">
+<button
+id="difficulty-button"
+class="difficulty-chip"
+type="button"
+aria-haspopup="dialog"
+aria-controls="difficulty-dialog"
+>
+<span id="difficulty-label">Large · Relaxing</span>
+<span class="sr-only">Current difficulty. Choose puzzle.</span>
+<svg class="chip-chevron" viewBox="0 0 12 8" aria-hidden="true" focusable="false">
+<path d="M1 1.5 6 6.5l5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+</svg>
+</button>
+<button
+id="music-header-button"
+class="icon-button music-button"
+type="button"
+aria-label="Music"
+aria-pressed="false"
+title="Turn music on"
+>
+<span class="icon-slot" data-icon="music"></span>
+<svg class="music-next" viewBox="0 0 7 12" aria-hidden="true" focusable="false"><path d="M1 1.6v8.8L6 6Z" /></svg>
+</button>
+<button
+id="daily-header-button"
+class="icon-button"
+type="button"
+aria-label="Daily mosaic"
+>
+<span class="icon-slot" data-icon="calendar"></span>
+</button>
+<button
+id="help-button"
+class="icon-button"
+type="button"
+aria-label="Game Information"
+aria-haspopup="dialog"
+aria-controls="help-dialog"
+>
+<span class="icon-slot" data-icon="help"></span>
+</button>
+<button
+id="settings-button"
+class="icon-button"
+type="button"
+aria-label="Settings"
+aria-haspopup="dialog"
+aria-controls="settings-dialog"
+>
+<span class="icon-slot" data-icon="settings"></span>
+</button>
+<button
+id="menu-button"
+class="icon-button"
+type="button"
+aria-label="Menu"
+aria-expanded="false"
+aria-controls="app-menu"
+>
+<svg class="menu-glyph" viewBox="0 0 20 16" aria-hidden="true" focusable="false">
+<path d="M2 2h16M2 8h16M2 14h16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+</svg>
+</button>
+</div>
+<nav id="app-menu" class="app-menu" aria-label="Menu" hidden>
+<button id="restart-puzzle-button" class="menu-item" type="button" hidden>
+Restart this puzzle
+</button>
+<button id="menu-puzzle-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="difficulty-dialog">
+Choose puzzle
+</button>
+<button id="packs-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="packs-dialog">
+Puzzle packs
+</button>
+<button id="scores-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="scores-dialog" hidden>
+<span class="icon-slot" data-icon="trophy"></span> High scores
+</button>
+<button id="stats-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="stats-dialog">
+Your stats
+</button>
+<button id="gallery-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="gallery-dialog">
+Your mosaics
+</button>
+<button id="share-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="share-dialog">
+Share this puzzle
+</button>
+<button id="credits-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="credits-dialog">
+Credits
+</button>
+<button id="collapse-header-button" class="menu-item menu-check-item" type="button" aria-pressed="false">
+<span>Hide top bar</span>
+<span class="menu-check" aria-hidden="true"></span>
+</button>
+</nav>
+</header>
+<button
+id="expand-header-button"
+class="header-tab"
+type="button"
+aria-label="Show top bar"
+aria-controls="app-header"
+hidden
+>
+<svg viewBox="0 0 12 8" aria-hidden="true" focusable="false">
+<path d="M1 1.5 6 6.5l5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+</svg>
+</button>
+<main id="main">
+<section class="game-card" aria-label="Mosaic puzzle">
+<div id="board-viewport" class="board-viewport">
+<div
+id="board"
+class="board"
+role="grid"
+aria-label="Mosaic puzzle"
+tabindex="-1"
+aria-busy="true"
+>
+<div class="board-placeholder">
+<span class="placeholder-mark" aria-hidden="true">
+<span></span><span></span><span></span><span></span>
+</span>
+<span>Building your first mosaic…</span>
+</div>
+</div>
+<div id="generating-overlay" class="generating-overlay" hidden>
+<div class="generating-card" role="status" aria-live="polite">
+<span class="paw-steps" aria-hidden="true"></span>
+<p class="generating-title">Building your mosaic…</p>
+<p id="generating-detail" class="generating-detail">Choosing clues…</p>
+<p id="generating-tries" class="generating-detail" aria-live="off" hidden></p>
+<progress
+id="generating-progress"
+class="generating-progress"
+max="100"
+value="0"
+aria-label="Puzzle generation progress"
+></progress>
+<div class="inline-actions">
+<button id="cancel-generation" class="button secondary" type="button">Cancel</button>
+<button id="retry-generation" class="button primary" type="button" hidden>
+Try again
+</button>
+<button id="other-size-generation" class="button primary" type="button" hidden></button>
+</div>
+</div>
+</div>
+</div>
+<p id="scene-caption" class="scene-caption" role="status" aria-live="polite" hidden></p>
+</section>
+<section id="hint-panel" class="hint-panel" aria-labelledby="hint-title" hidden>
+<div id="hint-copy" class="hint-copy">
+<h2 id="hint-title" class="hint-title">Hint</h2>
+<p id="hint-text" class="hint-text"></p>
+<p id="hint-left" class="field-help"></p>
+</div>
+<div class="hint-actions">
+<button id="hint-show-button" class="button primary small" type="button">
+Show me
+</button>
+<button id="hint-close-button" class="button secondary small" type="button">
+Close
+</button>
+</div>
+</section>
+<div id="check-status" class="check-status" hidden>
+<p id="check-message" class="check-message" role="status"></p>
+<button id="check-show-button" class="button primary small" type="button" hidden>Show me</button>
+<!-- With several wrong tiles (owner, 2026-12-31). -->
+<div id="check-ways" class="check-ways" hidden>
+<button id="check-back-button" class="button primary small" type="button">Roll back</button>
+<button id="check-fix-button" class="button primary small" type="button">Fix tiles here</button>
+</div>
+</div>
+<div class="toolbar" role="group" aria-label="Game controls">
+<div class="tool-group history-group" role="group" aria-label="History">
+<button id="undo-button" class="tool-button" type="button" aria-label="Undo" disabled>
+<svg class="history-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 4.5 4.5 9.5l5 5M5 9.5h8.5c3.6 0 6 2.3 6 5.2s-2.4 4.8-5.6 4.8H9.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tool-text"> Undo</span>
+</button>
+<button
+id="bookmark-button"
+class="tool-button bookmark-button"
+type="button"
+data-position="none"
+aria-describedby="bookmark-state"
+>
+<span class="icon-slot bookmark-icon" data-icon="star" aria-hidden="true"></span>
+<span class="sr-only">Bookmark</span>
+</button>
+<span id="bookmark-state" class="sr-only">No bookmark yet.</span>
+<button id="redo-button" class="tool-button" type="button" aria-label="Redo" disabled>
+<svg class="history-arrow is-redo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 4.5 4.5 9.5l5 5M5 9.5h8.5c3.6 0 6 2.3 6 5.2s-2.4 4.8-5.6 4.8H9.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tool-text"> Redo</span>
+</button>
+</div>
+<div id="hint-bar" class="hint-bar" role="group" aria-label="Hint" hidden>
+<button id="hint-again-button" class="button secondary small" type="button">Show me again</button>
+<button id="hint-more-button" class="button secondary small" type="button">More...</button>
+<button id="hint-done-button" class="button primary small" type="button">Close</button>
+</div>
+<div class="tool-group help-group" role="group" aria-label="Help">
+<button id="hint-button" class="tool-button" type="button" aria-controls="hint-panel">
+<span>Hint</span>
+<span id="hint-cost" class="hint-cost" hidden>+1 min</span>
+</button>
+<button
+id="check-button"
+class="tool-button"
+type="button"
+aria-controls="check-status"
+aria-expanded="false"
+hidden
+>
+<span>Check</span>
+<span id="check-cost" class="hint-cost" hidden>+1 min</span>
+</button>
+</div>
+<div class="play-status" role="group" aria-label="Progress">
+<button
+id="board-info-button"
+class="status-left"
+type="button"
+aria-haspopup="dialog"
+title="About this puzzle"
+>
+<span id="level-tag" class="level-tag" hidden></span>
+<span id="status-text" class="status-text">Building your first mosaic…</span>
+</button>
+<button
+id="game-timer"
+class="game-timer"
+type="button"
+aria-haspopup="dialog"
+aria-label="Solve time"
+hidden
+>
+<span class="game-timer-label">Time</span>
+<span id="game-timer-value">0:00</span>
+</button>
+</div>
+<div id="board-tools" class="board-tools">
+<span id="board-zoom-label" class="board-tools-label">Board zoom</span>
+<span id="zoom-settings-hint" class="board-tools-hint" hidden>
+Zoom buttons in Settings
+</span>
+<div
+id="zoom-controls"
+class="zoom-controls"
+role="group"
+aria-labelledby="board-zoom-label"
+hidden
+>
+<button id="zoom-out" class="small-button" type="button" aria-label="Zoom out">−</button>
+<button id="zoom-reset" class="small-button" type="button" aria-label="Reset zoom">Reset</button>
+<button id="zoom-in" class="small-button" type="button" aria-label="Zoom in">+</button>
+</div>
+</div>
+<button id="new-puzzle-button" class="button primary" type="button">
+New puzzle
+</button>
+</div>
+</main>
+</div>
+<div id="live-region" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+<dialog
+id="settings-dialog"
+class="dialog"
+aria-labelledby="settings-title"
+aria-describedby="settings-description"
+>
+<div class="dialog-head">
+<div>
+<h2 id="settings-title">Settings</h2>
+<p id="settings-description" class="dialog-subtitle">Make the game yours.</p>
+</div>
+<button class="icon-button close-button" type="button" data-close="settings-dialog" aria-label="Close settings">
+<span class="icon-slot" data-icon="close"></span>
+</button>
+</div>
+<div class="dialog-body">
+<details class="settings-section" aria-labelledby="settings-play-title">
+<summary><h3 id="settings-play-title">Play</h3></summary>
+<div class="settings-puzzle-row">
+<div class="settings-puzzle-copy">
+<span class="field-label">Puzzle</span>
+<span id="settings-puzzle-label" class="settings-puzzle-label">Medium · Relaxing</span>
+</div>
+<button
+id="settings-puzzle-button"
+class="button secondary small"
+type="button"
+aria-describedby="settings-puzzle-label"
+aria-haspopup="dialog"
+aria-controls="difficulty-dialog"
+>
+Choose puzzle
+</button>
+</div>
+<label class="switch-row" for="high-scores-toggle">
+<span class="switch-copy">
+<span class="switch-title">High scores</span>
+<span class="switch-help">
+Show the timer, High scores button and score form.
+Scores are saved on this device only.
+</span>
+</span>
+<input id="high-scores-toggle" type="checkbox" role="switch" />
+</label>
+<label class="switch-row" for="hint-toggle">
+<span class="switch-copy">
+<span class="switch-title">Hints</span>
+<span class="switch-help">Show the Hint button. With high scores on, each hint adds 1 minute to your timer.</span>
+</span>
+<input id="hint-toggle" type="checkbox" role="switch" />
+</label>
+<label class="switch-row" for="mistake-check-toggle">
+<span class="switch-copy">
+<span class="switch-title">Mistake help</span>
+<span class="switch-help">
+Adds a Check button that can highlight your first wrong tile. With high scores on, each check adds 1 minute to your timer.
+</span>
+</span>
+<input id="mistake-check-toggle" type="checkbox" role="switch" />
+</label>
+<label class="switch-row" for="tips-toggle">
+<span class="switch-copy">
+<span class="switch-title">Tips</span>
+<span class="switch-help">Gives a tip occasionally before a new puzzle is loaded.</span>
+</span>
+<input id="tips-toggle" type="checkbox" role="switch" />
+</label>
+<label class="switch-row" for="screen-on-toggle">
+<span class="switch-copy">
+<span class="switch-title">Keep screen on</span>
+<span id="screen-on-help" class="switch-help">
+Stops the screen dimming or locking while the game is open.
+Uses a little more battery.
+</span>
+</span>
+<input id="screen-on-toggle" type="checkbox" role="switch" aria-describedby="screen-on-help" />
+</label>
+<div class="field">
+<label for="bookmark-icon">Bookmark icon</label>
+<select id="bookmark-icon">
+<option value="bookmark">Ribbon</option>
+<option value="star">Star</option>
+<option value="flag">Flag</option>
+</select>
+</div>
+<div class="field">
+<label for="shuffle-effect">New puzzle animation</label>
+<select id="shuffle-effect">
+<option value="cats">Cats</option>
+<option value="knights">Knights of Kitty Table</option>
+<option value="battles">Battles</option>
+<option value="air">Air show</option>
+<option value="saucer">Flying saucers</option>
+<option value="sea">Under the sea</option>
+<option value="boards">Board games</option>
+<option value="season">Seasonal</option>
+<option value="random">Random</option>
+<option value="none">None</option>
+</select>
+</div>
+</details>
+<details class="settings-section" aria-labelledby="settings-sound-title">
+<summary><h3 id="settings-sound-title">Music and sound</h3></summary>
+<p id="music-now-playing" class="music-now-playing" role="status">Music is off.</p>
+<div class="first-music settings-music">
+<div class="first-music-words">
+<span>Music On / Off</span>
+<strong id="settings-music-hold">Press and hold for next track.</strong>
+<span class="first-music-more">(More music options below.)</span>
+</div>
+<button id="settings-music-button" class="icon-button music-button" type="button" aria-label="Music" aria-describedby="settings-music-hold" aria-pressed="false">
+<span class="icon-slot" data-icon="music"></span>
+<svg class="music-next" viewBox="0 0 7 12" aria-hidden="true" focusable="false"><path d="M1 1.6v8.8L6 6Z" /></svg>
+</button>
+</div>
+<div class="field volume-field">
+<label for="music-volume">Music volume</label>
+<div class="range-row">
+<input id="music-volume" type="range" min="0" max="100" step="1" value="50" />
+<output id="music-volume-output" for="music-volume">50%</output>
+</div>
+</div>
+<div class="music-picker">
+<label class="custom-choice standard-too" for="music-each-toggle">
+<input id="music-each-toggle" type="checkbox" checked />
+<span>Start new music for each puzzle</span>
+</label>
+<label class="custom-choice standard-too" for="music-all-toggle">
+<input id="music-all-toggle" type="checkbox" />
+<span>Play all available music, including other seasons and themes</span>
+</label>
+<details id="music-track-choices" class="help-fold button-fold track-fold">
+<summary><h3 id="select-tracks-title">Select Tracks</h3></summary>
+<div id="music-track-list" class="music-choice-list" role="group" aria-labelledby="select-tracks-title"></div>
+<p class="field-help">Keep at least one checked.</p>
+</details>
+</div>
+<label class="switch-row" for="sound-toggle">
+<span class="switch-copy">
+<span class="switch-title">
+<span class="icon-slot inline-icon" data-icon="sound"></span>
+Sound effects
+</span>
+</span>
+<input id="sound-toggle" type="checkbox" role="switch" />
+</label>
+<div class="field volume-field">
+<label for="sound-volume">Sound volume</label>
+<div class="range-row">
+<input id="sound-volume" type="range" min="0" max="100" step="1" value="100" />
+<output id="sound-volume-output" for="sound-volume">100%</output>
+</div>
+</div>
+<div class="inline-actions">
+<button id="test-sound-button" class="button secondary small" type="button">
+Test sound
+</button>
+<button id="test-win-button" class="button secondary small" type="button">
+Test win sound
+</button>
+</div>
+<details class="help-fold" aria-labelledby="settings-format-title">
+<summary><h3 id="settings-format-title">Music format</h3></summary>
+<div class="field">
+<select id="music-format" aria-labelledby="settings-format-title" aria-describedby="music-format-help">
+<option value="opus">Opus, in the game</option>
+<option value="aac">AAC, from the web</option>
+<option value="mp3">MP3, from the web</option>
+</select>
+<p id="music-format-help" class="field-help">
+Opus is the smallest, and plays offline once a track has played. AAC is for devices that cannot play it, such as
+iPhones and iPads before iOS 17. AAC and MP3 come from GitHub: they are two to five times the size and need an internet
+connection.
+</p>
+<p class="field-help">Artist and license details are in Credits.</p>
+</div>
+</details>
+</details>
+<details class="settings-section" aria-labelledby="settings-theme-title">
+<summary><h3 id="settings-theme-title">Color palette and themes</h3></summary>
+<details id="palette-choices" class="help-fold button-fold">
+<summary><h3 id="settings-palette-title">Change color palette</h3></summary>
+<div id="preset-strip" class="preset-strip" role="group" aria-label="Color palettes"></div>
+<button id="customize-theme-button" class="button secondary wide" type="button">
+<span class="icon-slot" data-icon="palette"></span>
+Customize color palette
+</button>
+</details>
+<label class="custom-choice color-lock" for="color-lock-toggle">
+<input id="color-lock-toggle" type="checkbox" aria-describedby="color-lock-help" />
+<span>Lock my color palette (do not adjust with themes)</span>
+</label>
+<p id="color-lock-help" class="field-help"></p>
+<label class="custom-choice color-lock" for="color-follow-toggle">
+<input id="color-follow-toggle" type="checkbox" />
+<span>Follow seasonal theme colors as well as my chosen palette</span>
+</label>
+<label class="switch-row" for="random-all-toggle">
+<span class="switch-copy">
+<span class="switch-title">Random everything!</span>
+<span id="random-all-help" class="switch-help">
+Each new puzzle gets random colors, animations and music from all the game has, every season and holiday too.
+Your own choices come back when you turn this off.
+</span>
+</span>
+<input id="random-all-toggle" type="checkbox" role="switch" aria-describedby="random-all-help" />
+</label>
+<div id="theme-choices" class="theme-choices">
+<fieldset class="holiday-themes">
+<legend>Seasonal themes</legend>
+<label id="standard-too-row" class="custom-choice standard-too" for="standard-too-toggle">
+<input id="standard-too-toggle" type="checkbox" />
+<span>Also play standard music and animations</span>
+</label>
+<div id="season-list" class="season-list"></div>
+</fieldset>
+<p id="holiday-theme-note" class="field-help" hidden></p>
+</div>
+</details>
+<details class="settings-section" aria-labelledby="settings-extras-title">
+<summary><h3 id="settings-extras-title">Extras</h3></summary>
+<label class="switch-row" for="share-toggle">
+<span class="switch-copy">
+<span class="switch-title">Share puzzles</span>
+<span class="switch-help">Show Share this puzzle in the menu.</span>
+</span>
+<input id="share-toggle" type="checkbox" role="switch" />
+</label>
+<label class="switch-row" for="gallery-toggle">
+<span class="switch-copy">
+<span class="switch-title">Save finished mosaics</span>
+<span class="switch-help">Keep a small picture of your latest wins in Your mosaics.</span>
+</span>
+<input id="gallery-toggle" type="checkbox" role="switch" />
+</label>
+<div class="field">
+<label for="gallery-limit">Finished mosaics to keep</label>
+<select id="gallery-limit" aria-describedby="gallery-limit-help">
+<option value="24">The last 24</option>
+<option value="50">The last 50</option>
+<option value="100">The last 100</option>
+<option value="500">The last 500</option>
+<option value="1000">The last 1000</option>
+<option value="0">All of them</option>
+</select>
+<p id="gallery-limit-help" class="field-help">
+They are kept on this device, about 5 megabytes for 1000. With fewer, the oldest go at your next win.
+</p>
+</div>
+</details>
+<details class="settings-section" aria-labelledby="settings-access-title">
+<summary><h3 id="settings-access-title">Accessibility</h3></summary>
+<div class="field">
+<label for="text-size">Text size</label>
+<select id="text-size">
+<option value="device">Same as my device</option>
+<option value="85">Small (85%)</option>
+<option value="100">Standard (100%)</option>
+<option value="115">Large (115%)</option>
+<option value="130">Larger (130%)</option>
+<option value="150">Extra large (150%)</option>
+<option value="175">Huge (175%)</option>
+<option value="200">Maximum (200%)</option>
+</select>
+<p class="field-help">
+Changes the words and buttons around the board. Clue numbers grow with the tiles.
+</p>
+</div>
+<label class="switch-row" for="pattern-toggle">
+<span class="switch-copy">
+<span class="switch-title">Pattern fills</span>
+<span class="switch-help">Add a subtle dot pattern to filled tiles.</span>
+</span>
+<input id="pattern-toggle" type="checkbox" role="switch" />
+</label>
+<label class="switch-row" for="tile-marks-toggle">
+<span class="switch-copy">
+<span class="switch-title">Tile marks</span>
+<span class="switch-help">
+Show a dot on filled tiles and an × on clear tiles.
+</span>
+</span>
+<input id="tile-marks-toggle" type="checkbox" role="switch" />
+</label>
+<label class="switch-row" for="scene-captions-toggle">
+<span class="switch-copy">
+<span class="switch-title">Describe animations</span>
+<span class="switch-help">
+Say what the new-puzzle animation shows, in a caption over the board.
+</span>
+</span>
+<input id="scene-captions-toggle" type="checkbox" role="switch" />
+</label>
+<div class="field">
+<label for="clue-feedback">Clue feedback</label>
+<select id="clue-feedback">
+<option value="marks">Check marks and exclamation points</option>
+<option value="fade">Faded clue numbers and red warnings</option>
+</select>
+</div>
+<label class="switch-row" for="motion-toggle">
+<span class="switch-copy">
+<span class="switch-title">Reduce Motion/Animations</span>
+<span class="switch-help">Turns off win effects, animations, fades and decorative movement.</span>
+</span>
+<input id="motion-toggle" type="checkbox" role="switch" />
+</label>
+<label id="zoom-buttons-row" class="switch-row" for="zoom-buttons-toggle" hidden>
+<span class="switch-copy">
+<span class="switch-title">Zoom buttons</span>
+<span class="switch-help">
+Pinch two fingers on the board to zoom. Turn this on to show the +, − and
+Reset buttons too.
+</span>
+</span>
+<input id="zoom-buttons-toggle" type="checkbox" role="switch" />
+</label>
+<button id="high-contrast-button" class="button secondary wide" type="button">
+Use High Contrast color palette
+</button>
+</details>
+<!-- Everything that needs a mouse or keys goes here: it shows on a computer only (computerScreen in app.ts). -->
+<details id="settings-computer" class="settings-section" aria-labelledby="settings-computer-title" hidden>
+<summary><h3 id="settings-computer-title">Computer</h3></summary>
+<p class="section-copy">
+With a mouse, the left button fills and the right button clears. Hold either and drag to give the next
+tiles the same mark. All the keys are in <strong class="thing">How to Play</strong>.
+</p>
+<label class="switch-row" for="keyboard-select-toggle">
+<span class="switch-copy">
+<span class="switch-title">Keyboard block select</span>
+<span class="switch-help">
+Let Shift and the arrow keys select a block of tiles.
+</span>
+</span>
+<input id="keyboard-select-toggle" type="checkbox" role="switch" />
+</label>
+</details>
+<details class="settings-section" aria-labelledby="settings-app-title">
+<summary><h3 id="settings-app-title">About and updates</h3></summary>
+<p class="section-copy small-copy">
+There is no account and no server.
+Updates are checked only when you press Check for updates.
+</p>
+<p id="install-status" class="section-copy small-copy" role="status">
+Checking offline support…
+</p>
+<p id="install-help" class="field-help"></p>
+<p id="update-status" class="section-copy small-copy" role="status" aria-live="polite"></p>
+<div class="inline-actions">
+<button id="update-button" class="button secondary small" type="button">
+Check for updates
+</button>
+<button
+id="install-button"
+class="button secondary small"
+type="button"
+aria-describedby="install-help"
+hidden
+>
+Install app
+</button>
+<button id="settings-credits-button" class="button secondary small" type="button">
+Credits
+</button>
+</div>
+<div class="developer-view">
+<label class="developer-row" for="developer-toggle">
+<span>Developer View</span>
+<input id="developer-toggle" type="checkbox" />
+</label>
+<form id="developer-form" class="developer-form" novalidate hidden>
+<label for="developer-code">Enter the four-digit code</label>
+<div class="developer-code-row">
+<span class="developer-code-field">
+<input
+id="developer-code"
+type="password"
+inputmode="numeric"
+maxlength="4"
+autocomplete="off"
+enterkeyhint="done"
+aria-describedby="developer-status"
+/>
+<span id="developer-hashes" class="developer-hashes" aria-hidden="true"></span>
+</span>
+<button class="button secondary small" type="submit">Turn on</button>
+</div>
+</form>
+<p id="developer-status" class="field-help" role="status"></p>
+</div>
+<details class="help-fold" aria-labelledby="settings-backup-title">
+<summary><h3 id="settings-backup-title">Back up and restore</h3></summary>
+<p class="section-copy">
+Your game is saved on this device. A backup is one file with all of it: your board, scores, streak, packs,
+mosaics and settings. Keep it where you like, or open it on another device to go on there.
+</p>
+<div class="inline-actions">
+<button id="backup-button" class="button secondary small" type="button">Back up my game</button>
+<button id="restore-button" class="button secondary small" type="button">Restore from a file</button>
+<input id="restore-file" type="file" accept=".json,application/json" aria-label="Backup file" tabindex="-1" hidden />
+</div>
+<p id="backup-status" class="section-copy small-copy" role="status" aria-live="polite"></p>
+</details>
+</details>
+</div>
+<div class="dialog-actions">
+<button class="button primary" type="button" data-close="settings-dialog">Done</button>
+</div>
+</dialog>
+<dialog
+id="theme-dialog"
+class="dialog dialog-wide"
+aria-labelledby="theme-title"
+aria-describedby="theme-description"
+>
+<div class="dialog-head">
+<div>
+<h2 id="theme-title">Make your color palette</h2>
+<p id="theme-description" class="dialog-subtitle">
+Pick colors. The game checks every important pair.
+</p>
+</div>
+<button class="icon-button close-button" type="button" data-close="theme-dialog" aria-label="Close color palette editor">
+<span class="icon-slot" data-icon="close"></span>
+</button>
+</div>
+<div class="dialog-body theme-body">
+<div class="theme-preview-wrap">
+<div id="theme-preview" class="theme-preview" aria-hidden="true"></div>
+<p class="preview-caption">Live preview</p>
+</div>
+<div class="field">
+<label for="color-blind-preview">Color-blind preview</label>
+<select id="color-blind-preview">
+<option value="none">Normal color vision</option>
+<option value="protanopia">Protanopia</option>
+<option value="deuteranopia">Deuteranopia</option>
+<option value="tritanopia">Tritanopia</option>
+</select>
+</div>
+<div id="theme-color-list" class="theme-color-list"></div>
+<fieldset class="number-color-field">
+<legend>Clue numbers</legend>
+<label class="radio-row">
+<input type="radio" name="number-mode" value="auto" checked />
+<span>Auto — pick black or white for the best contrast</span>
+</label>
+<label class="radio-row">
+<input type="radio" name="number-mode" value="custom" />
+<span>Custom clue number color</span>
+</label>
+<div id="custom-number-row" class="color-row nested" hidden>
+<label for="theme-number">Clue number color</label>
+<div class="color-controls">
+<input id="theme-number" type="color" value="#ffffff" />
+<input
+id="theme-number-hex"
+class="hex-input"
+type="text"
+value="#ffffff"
+maxlength="7"
+spellcheck="false"
+aria-label="Clue number color hex value"
+/>
+</div>
+</div>
+</fieldset>
+<div class="contrast-panel">
+<div class="contrast-head">
+<h3>Contrast check</h3>
+<span class="contrast-legend">4.5:1 for text · 3:1 for tiles</span>
+</div>
+<ul id="contrast-list" class="contrast-list"></ul>
+<p id="theme-error" class="theme-error" role="status"></p>
+</div>
+<div class="dialog-actions theme-actions">
+<button id="theme-autofix-button" class="button secondary" type="button">Auto-fix</button>
+<button id="theme-reset-button" class="button secondary" type="button">Reset</button>
+<button id="theme-cancel-button" class="button secondary" type="button">Cancel</button>
+<button id="theme-save-button" class="button primary" type="button">Use these colors</button>
+</div>
+</div>
+</dialog>
+<dialog
+id="about-dialog"
+class="dialog dialog-small about-dialog"
+aria-labelledby="about-title"
+aria-describedby="about-text"
+>
+<div class="dialog-head">
+<h2 id="about-title">About Mowzer’s Mosaic</h2>
+</div>
+<div class="dialog-body about-note">
+<p id="about-text">
+My wife really liked Mosaic, in Simon Tatham's Portable Puzzle Collection.
+My wife wanted the ability to select harder levels and had some
+features she wanted to add, so this game is for her.
+We both hope you enjoy it as much as she does.
+</p>
+<h3 class="about-mowzer">Who is Mowzer?</h3>
+<p>
+Mowzer is our adventuring travel cat. He inspires our fun-loving side, reflected here in the
+animations and themes. To see some of Mowzer’s adventures, visit his Instagram,
+<a href="https://www.instagram.com/mountainmowzer/" target="_blank" rel="noreferrer">@MountainMowzer</a>,
+or his webpage,
+<a href="https://mountainmowzer.com/" target="_blank" rel="noreferrer">MountainMowzer.com</a>.
+</p>
+<p class="about-greeting" hidden>Happy Holidays!</p>
+<p class="about-signature">Chris Fells, 12/2026</p>
+</div>
+<div class="dialog-actions">
+<button id="about-exit" class="button secondary" type="button">Exit game</button>
+<button id="about-credits" class="button secondary" type="button">Credits</button>
+<button class="button primary" type="button" data-close="about-dialog">Close</button>
+</div>
+</dialog>
+<dialog
+id="bookmark-dialog"
+class="dialog dialog-small"
+aria-labelledby="bookmark-title"
+aria-describedby="bookmark-text"
+>
+<div class="dialog-head">
+<h2 id="bookmark-title">Bookmark</h2>
+</div>
+<div class="dialog-body">
+<p id="bookmark-text" class="section-copy"></p>
+</div>
+<div class="dialog-actions bookmark-actions">
+<button id="bookmark-restart" class="button secondary" type="button">Start Over</button>
+<button id="bookmark-go" class="button primary" type="button" hidden>Go to Bookmark</button>
+<button id="bookmark-set" class="button secondary" type="button">Set Bookmark</button>
+<button class="button secondary" type="button" data-close="bookmark-dialog">Cancel</button>
+</div>
+</dialog>
+<dialog
+id="difficulty-dialog"
+class="dialog"
+aria-labelledby="difficulty-title"
+aria-describedby="difficulty-description"
+>
+<div class="dialog-head">
+<div>
+<h2 id="difficulty-title">Choose puzzle</h2>
+<p id="difficulty-description" class="dialog-subtitle">
+Pick the daily, or a size and a difficulty, then start.
+</p>
+</div>
+<button class="icon-button close-button" type="button" data-close="difficulty-dialog" aria-label="Close Choose puzzle">
+<span class="icon-slot" data-icon="close"></span>
+</button>
+</div>
+<div class="dialog-body">
+<label id="daily-card" class="choice-option daily-card" for="daily-choice">
+<input id="daily-choice" type="radio" name="daily-choice" />
+<span class="choice-text">
+<span class="daily-card-top">
+<span class="choice-name">Daily mosaic</span>
+<span id="daily-date" class="daily-card-date"></span>
+</span>
+<span class="choice-meta daily-card-help">Today’s board, the same for everyone.</span>
+</span>
+<span id="daily-done" class="daily-done" hidden>
+<span aria-hidden="true">✓</span><span class="sr-only">Solved today</span>
+</span>
+</label>
+<fieldset id="size-field" class="choice-group" aria-describedby="size-help">
+<legend>Size</legend>
+<p id="size-help" class="choice-help">How big the board is.</p>
+<div id="difficulty-preset-list" class="choice-grid"></div>
+</fieldset>
+<fieldset id="custom-difficulty-field" class="custom-difficulty" hidden>
+<legend>Custom size</legend>
+<div class="custom-size-grid">
+<div class="field">
+<label for="custom-width">Board width: <output id="custom-width-output" for="custom-width">10</output></label>
+<input id="custom-width" type="range" min="6" max="30" step="1" value="10" />
+</div>
+<div class="field">
+<label for="custom-height">Board height: <output id="custom-height-output" for="custom-height">16</output></label>
+<input id="custom-height" type="range" min="6" max="30" step="1" value="16" />
+</div>
+</div>
+</fieldset>
+<fieldset id="level-field" class="choice-group" aria-describedby="taf-level-help">
+<legend>Difficulty</legend>
+<p id="taf-level-help" class="choice-help">
+How hard it is to solve, at any size.
+</p>
+<div id="taf-level-list" class="choice-grid"></div>
+</fieldset>
+<details id="taf-seed-field" class="seed-details">
+<summary>Replay a seed</summary>
+<div class="field">
+<label for="taf-seed">Seed</label>
+<input
+id="taf-seed"
+class="taf-seed-input"
+type="text"
+maxlength="40"
+spellcheck="false"
+autocomplete="off"
+autocapitalize="off"
+placeholder="3a7f5c1d9b2e4f60a8c6d2e4f0b1c3"
+/>
+<p id="taf-seed-status" class="field-help" role="status"></p>
+</div>
+<button id="taf-seed-start" class="button secondary" type="button">
+Open this seed
+</button>
+</details>
+</div>
+<div class="dialog-actions difficulty-actions">
+<p id="difficulty-note" class="field-help difficulty-summary"></p>
+<button id="start-puzzle-button" class="button primary" type="button">Start puzzle</button>
+</div>
+</dialog>
+<dialog
+id="help-dialog"
+class="dialog dialog-wide"
+aria-labelledby="help-title"
+aria-describedby="help-description"
+>
+<div class="dialog-head">
+<div>
+<h2 id="help-title">Game Information</h2>
+<div class="help-starts">
+<button id="tutorial-button" class="button primary" type="button" aria-haspopup="dialog">How to Play<br />Quick Interactive Tutorial</button>
+<button id="rules-button" class="button primary" type="button" aria-haspopup="dialog">How to Play (Text version)</button>
+<button id="tour-button" class="button primary" type="button">Tour the puzzle screen and options</button>
+</div>
+</div>
+<button class="icon-button close-button" type="button" data-close="help-dialog" aria-label="Close Game Information">
+<span class="icon-slot" data-icon="close"></span>
+</button>
+</div>
+<div
+class="dialog-body help-body"
+role="region"
+aria-label="Game Information details"
+tabindex="0"
+>
+<!-- In the order in which a new player on a phone would want it, fresh from the tutorial (owner, 2026-12-31): what to play, seeing it,
+being stuck, making it yours, then what can wait. -->
+<section>
+<h3>Choosing a puzzle</h3>
+<p>
+<strong class="thing">Choose puzzle</strong> pairs a size (Small, Medium, Large, Extra large or Custom) with a
+difficulty (Relaxing, Thoughtful, Challenging, Extreme or Insane). <strong class="thing">New puzzle</strong> makes
+another like the one you are playing.
+</p>
+<p>
+<strong class="thing">Puzzle packs</strong> in the menu hold hidden pictures by theme, all at Relaxing.
+</p>
+</section>
+<section>
+<h3>Zoom</h3>
+<p>
+Spread or pinch two fingers to zoom, and slide both fingers to move around a zoomed-in board.
+</p>
+</section>
+<p id="help-description" class="help-promise">
+<strong>You’ll never be forced to guess.</strong> If you seem stuck between two choices, the
+answer is on the board somewhere. Every board is crafted with care to be solvable by pure
+logic. The harder the level, the more clues you’ll need to put together to find it.
+</p>
+<section>
+<h3>Hint</h3>
+<p>
+Stuck? Press <strong class="thing">Hint</strong> for the next step that the clues prove. <strong class="thing">More...</strong> explains the step in words.
+</p>
+<p>
+One <strong class="thing">Undo</strong> takes back all the marks of a hint. Press <strong class="thing">Hint</strong> again for a different one. Use as
+many hints as you like. With <strong class="thing">High scores</strong> on, each new hint adds 1 minute to your timer.
+</p>
+</section>
+<section>
+<h3>Check</h3>
+<p>
+<strong class="thing">Check</strong> looks for mistakes. A wrong tile flashes in red, and <strong class="thing">Show me</strong> puts
+that tile right. If there are several, <strong class="thing">Roll back</strong> undoes your moves to just before the first mistake, and
+<strong class="thing">Fix tiles here</strong> makes only the wrong tiles unknown again. With <strong class="thing">High scores</strong> on, each check adds 1 minute to your timer; checking the same marks again is free.
+</p>
+</section>
+<section>
+<h3>Bookmark</h3>
+<p>
+The icon between <strong class="thing">Undo</strong> and <strong class="thing">Redo</strong> saves one spot in your game. Touch the icon to choose
+<strong class="thing">Set Bookmark</strong>, which saves the board you have now, or <strong class="thing">Start Over</strong>. Once a bookmark is set,
+<strong class="thing">Go to Bookmark</strong> takes you back to it and <strong class="thing">Set New Bookmark</strong> moves it.
+</p>
+</section>
+<section>
+<h3>Music and sound</h3>
+<p>
+The music icon in the top bar turns the music on or off. <strong>Press and hold for next track.</strong>
+<strong>Music and sound</strong> in <strong>Settings</strong> has the volumes and the switch for sound effects.
+</p>
+</section>
+<section>
+<h3>Colors and seasons</h3>
+<p>
+Pick a color palette, or make your own, under <strong>Color palette and themes</strong> in <strong>Settings</strong>: open
+<strong>Change color palette</strong>.
+</p>
+<p>
+<strong>Seasonal themes</strong> add festive colors, music, animations and picture packs. The season changes by the
+date of your device, unless you switch it off.
+</p>
+<p>
+Your own colors stay while <strong class="thing">Lock my color palette</strong> is checked. Check
+<strong class="thing">Follow seasonal theme colors</strong> instead, and the colors of the checked holidays take turns with yours.
+<strong class="thing">Random everything!</strong> picks colors, animations and music from all the game has.
+</p>
+</section>
+<section>
+<h3>Make it comfortable</h3>
+<p>
+<strong>Accessibility</strong> in <strong>Settings</strong> has <strong class="thing">Text size</strong>, <strong class="thing">Pattern fills</strong>, <strong class="thing">Tile marks</strong>, <strong class="thing">Describe animations</strong>, <strong class="thing">Clue feedback</strong> and <strong class="thing">Reduce Motion/Animations</strong>.
+</p>
+</section>
+<section>
+<h3>High scores</h3>
+<p>
+While <strong class="thing">High scores</strong> are on, your timer starts when you mark your first tile and stops when every clue is met.
+Touch the timer for a <strong class="thing">Paws Pause</strong>.
+</p>
+</section>
+<section>
+<h3>Winning</h3>
+<p>
+The finished screen stays until you start another puzzle. Press <strong class="thing">See the mosaic</strong> to view replay
+animation options, and <strong class="thing">Show report</strong> to bring it back.
+</p>
+</section>
+<section>
+<h3>Sharing</h3>
+<p>
+<strong class="thing">Share this puzzle</strong> in the menu (☰) shows the seed of your board, to copy and send.
+Paste a seed that someone sent you in the same place, or under <strong class="thing">Replay a seed</strong> in
+<strong class="thing">Choose puzzle</strong>, and you get their board.
+</p>
+</section>
+<!-- Folded: both parts will change or go in the Play Store version (owner, 2026-12-30). -->
+<details id="help-more" class="help-fold">
+<summary><h3>More information</h3></summary>
+<h4>Keep your game safe</h4>
+<p>
+Your game is saved on this device, and clearing the browser’s data removes it.
+<strong>Back up and restore</strong> in <strong>Settings</strong> puts all of it in one file that you keep where you like.
+Restore that file on another phone or computer to go on there. The tile icon beside the name opens a note about
+the game<span id="help-exit">, with an <strong class="thing">Exit game</strong> button that saves your game and closes it</span>.
+</p>
+<h4>Install or play offline</h4>
+<p>
+After the first visit online, this page saves itself and works without a
+connection. You can also add it to your home screen. The game stays as it is until you press
+<strong class="thing">Check for updates</strong>, under <strong>About and updates</strong> in <strong>Settings</strong>.
+</p>
+<ul>
+<li>
+<strong>Android:</strong> In Chrome, open the menu and choose
+<strong>Install app</strong> or <strong>Add to Home screen</strong>.
+</li>
+<li>
+<strong>iPhone or iPad:</strong> In Safari, press <strong>Share</strong>, then
+<strong>Add to Home Screen</strong>.
+</li>
+<li>
+<strong>Windows, Mac or Linux:</strong> See <strong>Computer/desktop</strong> in How to Play.
+</li>
+</ul>
+</details>
+</div>
+<div class="dialog-actions">
+<button id="help-credits-button" class="button secondary" type="button">Credits</button>
+<button class="button primary" type="button" data-close="help-dialog">Let’s play</button>
+</div>
+</dialog>
+<!-- What the tutorial shows, in words (owner, 2026-12-30). It lies over Game Information. -->
+<dialog id="rules-dialog" class="dialog" aria-labelledby="rules-title">
+<div class="dialog-head">
+<h2 id="rules-title">How to Play</h2>
+<button class="icon-button close-button" type="button" data-close="rules-dialog" aria-label="Close How to Play">
+<span class="icon-slot" data-icon="close"></span>
+</button>
+</div>
+<div class="dialog-body help-body" role="region" aria-labelledby="rules-title" tabindex="0">
+<section>
+<h3>The goal</h3>
+<p>
+Fill every tile with either a filled mark or a clear mark. Each clue number tells you
+how many filled tiles are in the 3 × 3 area around the clue. The tile the clue is on
+counts too.
+</p>
+<div class="legend" aria-label="Legend">
+<span class="legend-item">
+<span class="legend-swatch legend-unknown" aria-hidden="true"></span>
+Unknown
+</span>
+<span class="legend-item">
+<span class="legend-swatch legend-filled" aria-hidden="true"></span>
+Filled
+</span>
+<span class="legend-item">
+<span class="legend-swatch legend-clear" aria-hidden="true">
+<span class="legend-clear-mark">×</span>
+</span>
+Clear
+</span>
+</div>
+<p class="field-help">These are the colors of your board now.</p>
+</section>
+<section>
+<h3>Marking tiles</h3>
+<ol>
+<li>Touch a tile to fill it. Touch a filled tile to mark it clear, and touch a clear tile to make it unknown again. Touch-hold goes the other way: unknown to clear, clear to filled, filled to unknown.</li>
+<li>Touch+slide, or touch-hold... slide, marks many tiles at once: all of those tiles get the same mark as the first tile. One <strong class="thing">Undo</strong> takes back the whole stroke.</li>
+<li id="help-clue-step">A clue stays unmarked while any tile in its 3 × 3 area is unknown. When all the tiles in that area are filled or clear, a small check appears if the clue is met. An exclamation point means a failed clue: too many filled tiles, or too few.</li>
+<li>When every unknown tile has been changed correctly, the puzzle is complete!</li>
+</ol>
+</section>
+<!-- Everything that is not for a phone or a touch screen goes here, last and folded (owner, 2026-12-27). -->
+<details id="help-computer" class="help-fold">
+<summary><h3>Computer/desktop</h3></summary>
+<h4>Mouse and trackpad</h4>
+<p>
+Click a tile to fill it (click again for clear, then unknown), or right-click it to mark it clear (right-click again for filled, then unknown). Hold either button
+and drag to give the tiles you pass the same mark. On a trackpad, a two-finger
+click is a right-click. The <strong class="thing">Board zoom</strong> buttons under the board make the tiles bigger.
+</p>
+<h4>Keyboard</h4>
+<dl class="shortcut-list">
+<div><dt>Arrow keys</dt><dd>Move around the board</dd></div>
+<div><dt>Space or Enter</dt><dd>Same as a click: unknown, filled, clear, unknown</dd></div>
+<div><dt>X</dt><dd>Same as a right-click: unknown, clear, filled, unknown</dd></div>
+<div><dt>Hold Space, X, F or C + Arrow keys</dt><dd>Paint the same mark as you move, like a drag</dd></div>
+<div><dt>Shift + Arrow keys</dt><dd>Select a block of tiles</dd></div>
+<div><dt>F / C</dt><dd>Fill or clear the tile or block</dd></div>
+<div><dt>Backspace</dt><dd>Reset the tile or block</dd></div>
+<div><dt>B</dt><dd>Open the bookmark choices</dd></div>
+<div><dt>Ctrl + Z</dt><dd>Undo</dd></div>
+<div><dt>Ctrl + Shift + Z</dt><dd>Redo</dd></div>
+<div><dt>Any key</dt><dd>End a win effect</dd></div>
+<div><dt>Escape</dt><dd>Close a dialog or the menu</dd></div>
+</dl>
+<h4>Settings</h4>
+<p>
+On a computer, <strong>Settings</strong> has one more section, <strong>Computer</strong>, with <strong class="thing">Keyboard block select</strong>.
+</p>
+<!-- Game Information leads here (owner, 2026-12-31). -->
+<h4 id="help-install">Install</h4>
+<ul>
+<li>
+<strong>Windows, Mac or Linux:</strong> In Chrome or Edge, press the install icon at the right end of the address bar,
+then <strong>Install</strong>.
+</li>
+<li><strong>Mac:</strong> In Safari 17 or later, open the <strong>File</strong> menu and choose <strong>Add to Dock</strong>.</li>
+<li>In other browsers, bookmark the page.</li>
+</ul>
+</details>
+</div>
+<div class="dialog-actions">
+<button class="button primary" type="button" data-close="rules-dialog">Close</button>
+</div>
+</dialog>
+<!-- Before the tutorial, on the first opening only. No way out but Next (owner, 2026-12-28). -->
+<dialog id="pause-dialog" class="pause-dialog" aria-label="Paused">
+<button id="pause-continue" class="pause-stage" type="button" aria-label="Continue the puzzle"></button>
+</dialog>
+<dialog id="first-dialog" class="dialog tutorial-dialog" closedby="none" aria-labelledby="first-title">
+<div class="dialog-body first-body">
+<div class="first-head">
+<img class="first-icon" src="./icon.svg" alt="" draggable="false" />
+<h2 id="first-title">Welcome to <span>Mowzer’s Mosaic</span></h2>
+</div>
+<div class="first-music">
+<div class="first-music-words">
+<span>Music On / Off</span>
+<strong id="first-music-hold">Press and hold for next track.</strong>
+<span class="first-music-more">(More music options available in settings.)</span>
+</div>
+<button id="first-music-button" class="icon-button music-button" type="button" aria-label="Music" aria-describedby="first-music-hold" aria-pressed="false">
+<span class="icon-slot" data-icon="music"></span>
+<svg class="music-next" viewBox="0 0 7 12" aria-hidden="true" focusable="false"><path d="M1 1.6v8.8L6 6Z" /></svg>
+</button>
+</div>
+<p id="first-colors-title" class="first-colors-title">Pick your favorite color palette...</p>
+<div id="first-presets" class="preset-strip is-tight" role="group" aria-labelledby="first-colors-title"></div>
+<p>You can change these settings and more in the settings menu.</p>
+</div>
+<div class="dialog-actions">
+<button id="first-next" class="button primary" type="button">Next</button>
+</div>
+</dialog>
+<dialog id="tutorial-dialog" class="dialog tutorial-dialog" closedby="none" aria-labelledby="tutorial-title" aria-describedby="tutorial-step">
+<div class="dialog-head">
+<div>
+<h2 id="tutorial-title">Quick Interactive Tutorial</h2>
+<p id="tutorial-step" class="dialog-subtitle" role="status" data-page="1">Page 1 of 7</p>
+</div>
+<button id="tutorial-close" class="icon-button close-button" type="button" aria-label="Exit the tutorial">
+<span class="icon-slot" data-icon="close"></span>
+</button>
+</div>
+<div id="tutorial-stage" class="dialog-body tutorial-stage" role="region" aria-label="Tutorial page" tabindex="0"></div>
+<p id="tutorial-says" class="sr-only" role="status"></p>
+<div class="dialog-actions tutorial-actions">
+<button id="tutorial-previous" class="button secondary" type="button">Previous</button>
+<button id="tutorial-again" class="button secondary" type="button">Show me again</button>
+<button id="tutorial-next" class="button primary" type="button">Next</button>
+</div>
+</dialog>
+<dialog
+id="credits-dialog"
+class="dialog"
+aria-labelledby="credits-title"
+aria-describedby="credits-description"
+>
+<div class="dialog-head">
+<div>
+<h2 id="credits-title">Credits</h2>
+<p id="credits-description" class="dialog-subtitle">
+Thanks to the people and gifts that made Mowzer’s Mosaic possible.
+</p>
+</div>
+<button class="icon-button close-button" type="button" data-close="credits-dialog" aria-label="Close credits">
+<span class="icon-slot" data-icon="close"></span>
+</button>
+</div>
+<div class="dialog-body credits-body">
+<section class="about-note" aria-labelledby="credits-about-title">
+<h3 id="credits-about-title">About Mowzer’s Mosaic</h3>
+<p>
+My wife really liked Mosaic, in Simon Tatham's Portable Puzzle Collection.
+My wife wanted the ability to select harder levels and had some
+features she wanted to add, so this game is for her.
+We both hope you enjoy it as much as she does.
+</p>
+<h4 class="about-mowzer">Who is Mowzer?</h4>
+<p>
+Mowzer is our adventuring travel cat. He inspires our fun-loving side, reflected here in the
+animations and themes. To see some of Mowzer’s adventures, visit his Instagram,
+<a href="https://www.instagram.com/mountainmowzer/" target="_blank" rel="noreferrer">@MountainMowzer</a>,
+or his webpage,
+<a href="https://mountainmowzer.com/" target="_blank" rel="noreferrer">MountainMowzer.com</a>.
+</p>
+<p class="about-greeting" hidden>Happy Holidays!</p>
+<p class="about-signature">Chris Fells, 12/2026</p>
+</section>
+<section>
+<h3>Made for</h3>
+<p>Quiet breaks, one tile at a time.</p>
+</section>
+<section>
+<h3>Game</h3>
+<p>
+Mowzer’s Mosaic is an independent implementation of Fill-a-Pix. It uses no code,
+artwork or text from another fill-a-pix app.
+</p>
+</section>
+<section>
+<h3>License</h3>
+<p>
+Mowzer’s Mosaic © 2026 Chris Fells. Original code, text and artwork are licensed
+under the
+<a
+href="https://creativecommons.org/licenses/by-nc-sa/4.0/"
+target="_blank"
+rel="noreferrer"
+>Creative Commons Attribution-NonCommercial-ShareAlike 4.0 (CC BY-NC-SA 4.0)</a>
+license. For commercial use, contact us through
+<a href="https://mountainmowzer.com/" target="_blank" rel="noreferrer">mountainmowzer.com</a>. Third-party icons, sounds and fonts keep their own licenses. Read the
+<a href="./LICENSE.txt" target="_blank" rel="noreferrer">full license</a>,
+<a href="./NOTICE.txt" target="_blank" rel="noreferrer">copyright notice</a>
+and
+<a href="./THIRD_PARTY_NOTICES.txt" target="_blank" rel="noreferrer">third-party notices</a>.
+</p>
+</section>
+<section>
+<h3>Inspiration</h3>
+<p>
+Mosaic is a puzzle in
+<a
+href="https://www.chiark.greenend.org.uk/~sgtatham/puzzles/doc/mosaic.html"
+target="_blank"
+rel="noreferrer"
+>Simon Tatham's Portable Puzzle Collection</a
+>, contributed by Didi Kohen with color design by Michal Shomer. Fill-a-Pix, also
+called Mosaic, was invented by Trevor Truran and developed by Conceptis Ltd.
+Mowzer’s Mosaic is an independent implementation inspired by their work. It is not
+affiliated with or endorsed by Simon Tatham, Didi Kohen, Michal Shomer, Trevor Truran,
+Conceptis Ltd. or Puzzler Media.
+</p>
+<p>
+<a
+href="https://www.chiark.greenend.org.uk/~sgtatham/puzzles/doc/mosaic.html"
+target="_blank"
+rel="noreferrer"
+>Mosaic in Simon Tatham's collection</a>
+·
+<a
+href="https://www.conceptispuzzles.com/index.aspx?uri=puzzle/fill-a-pix/history"
+target="_blank"
+rel="noreferrer"
+>Conceptis history</a>
+·
+<a
+href="https://www.conceptispuzzles.com/index.aspx?uri=puzzle/fill-a-pix/rules"
+target="_blank"
+rel="noreferrer"
+>Fill-a-Pix rules</a>
+</p>
+</section>
+<section>
+<h3>Made with AI</h3>
+<p>
+AI, through agentic engineering, was used in creating this app and its assets. The people
+credited here made the recorded sounds, the icons and the fonts.
+</p>
+</section>
+<section>
+<h3>Icons</h3>
+<p>
+Icons made by Delapouite, Lorc, Skoll and sbed. Available on
+<a href="https://game-icons.net" target="_blank" rel="noreferrer">game-icons.net</a>
+under the
+<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">
+Creative Commons Attribution 3.0 (CC BY 3.0)
+</a>
+license. SVG colors and accessibility attributes were changed; the artwork paths are unchanged.
+</p>
+<ul>
+<li>Musical notes and Sound on — Delapouite</li>
+<li>Hearing disabled — Skoll</li>
+<li>Palette and Settings knobs — Delapouite</li>
+<li>Trophy, Cross mark and Flag — Lorc</li>
+<li>Check mark — Delapouite</li>
+<li>Help — sbed</li>
+</ul>
+</section>
+<section>
+<h3>Sound</h3>
+<p>
+The cow, the goat, the horses, the yell and the cats are real recordings, all in the public
+domain or under the
+<a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer">CC0 1.0</a>
+dedication: the cow by
+<a href="https://freesound.org/people/spurioustransients/sounds/513558/" target="_blank" rel="noreferrer">spurioustransients</a>,
+the goat by
+<a href="https://commons.wikimedia.org/wiki/File:Herd_of_goats_bleating.ogg" target="_blank" rel="noreferrer">stephan</a>,
+the neigh by
+<a href="https://commons.wikimedia.org/wiki/File:Wiehern.ogg" target="_blank" rel="noreferrer">Hü</a>,
+the gallop by
+<a href="https://commons.wikimedia.org/wiki/File:Six_Horses_Galloping_By.ogg" target="_blank" rel="noreferrer">Bruno Auzet</a>
+and the yell by
+<a href="https://commons.wikimedia.org/wiki/File:VOXScrm_Man_eaten_by_alligator;_screams_(Wilhelm_CS_USC).wav" target="_blank" rel="noreferrer">Sheb Wooley</a>,
+from the Sunset Editorial library. The happy cats and kittens are by
+<a href="https://freesound.org/people/alizardguy/sounds/668632/" target="_blank" rel="noreferrer">alizardguy</a>,
+<a href="https://freesound.org/people/MBPL/sounds/668817/" target="_blank" rel="noreferrer">MBPL</a>,
+<a href="https://freesound.org/people/Sadiquecat/sounds/689324/" target="_blank" rel="noreferrer">Sadiquecat</a>,
+<a href="https://freesound.org/people/steffcaffrey/sounds/415107/" target="_blank" rel="noreferrer">steffcaffrey</a>,
+<a href="https://freesound.org/people/jsbarrett/sounds/200336/" target="_blank" rel="noreferrer">jsbarrett</a>,
+<a href="https://freesound.org/people/dreamstobecome/sounds/535318/" target="_blank" rel="noreferrer">dreamstobecome</a>,
+<a href="https://freesound.org/people/Breviceps/sounds/448084/" target="_blank" rel="noreferrer">Breviceps</a>,
+<a href="https://freesound.org/people/fthgurdy/sounds/528197/" target="_blank" rel="noreferrer">fthgurdy</a>
+and
+<a href="https://freesound.org/people/CatPhony/sounds/850110/" target="_blank" rel="noreferrer">CatPhony</a>.
+They are trimmed, levelled and converted to MP3. Credits are
+<a href="./sounds/CREDITS.txt" target="_blank" rel="noreferrer">available offline</a>.
+The other sound effects are generated with the Web Audio API.
+</p>
+</section>
+<section>
+<h3>Font</h3>
+<p>
+Atkinson Hyperlegible by the Braille Institute of America. Used under the
+SIL Open Font License 1.1.
+</p>
+</section>
+<section>
+<h3>Music</h3>
+<p>
+The music was made for Mowzer’s Mosaic with ACE Music V1 Flash, an AI music model, and has the license of the game.
+</p>
+<p>
+You may use it in your own work if you credit Mowzer’s Mosaic with a link to
+<a href="https://mountainmowzer.com/" target="_blank" rel="noreferrer">https://mountainmowzer.com</a>, name the license, say what you
+changed, and share your version of the music under the same license.
+</p>
+<ul id="music-credit-list" class="music-credit-list"></ul>
+</section>
+<section id="fourth-notice">
+<h3>May the Fourth</h3>
+<p>
+The May the Fourth holiday is an unofficial tribute by fans, with drawings, animations and pictures of its own.
+Star Wars and all names and characters from it are trademarks of Lucasfilm Ltd. (LucasArts, now Lucasfilm Games, is a
+part of it), a company of The Walt Disney Company. This game is not made, sponsored, approved or endorsed by
+Lucasfilm, LucasArts or Disney, and is not affiliated with them.
+</p>
+</section>
+</div>
+<div class="dialog-actions">
+<button class="button primary" type="button" data-close="credits-dialog">Close</button>
+</div>
+</dialog>
+<dialog id="win-dialog" class="dialog win-dialog" aria-labelledby="win-title" aria-describedby="win-description">
+<div id="celebration-layer" class="celebration-layer" aria-hidden="true"></div>
+<button id="win-collapse" class="win-collapse" type="button" aria-expanded="true">▾ See the mosaic</button>
+<div id="win-watch" class="win-watch">
+<button id="win-replay-button" class="button secondary" type="button">🐾 Replay my moves</button>
+<button id="win-cat-solve-button" class="button secondary" type="button">🐾 Watch the cats solve</button>
+<span id="win-watch-progress" class="win-watch-progress" hidden></span>
+<button id="win-watch-stop" class="button secondary" type="button" hidden>Stop</button>
+</div>
+<div class="win-content">
+<span class="win-badge">
+<span class="win-trophy icon-slot" data-icon="trophy" aria-hidden="true"></span>
+<span class="win-cat" aria-hidden="true"></span>
+</span>
+<div class="win-body">
+<div class="win-copy">
+<div class="win-title-row">
+<h2 id="win-title">Puzzle complete</h2>
+<span class="win-cat" aria-hidden="true"></span>
+</div>
+<p id="win-description" class="win-description">
+You cleared the mosaic. Take a quiet bow.
+</p>
+<p id="win-pack-done" class="win-pack-done" hidden></p>
+</div>
+<div class="win-report">
+<p id="win-detail" class="win-detail"></p>
+<button id="play-again-button" class="button secondary" type="button">Play Again</button>
+<div id="win-score-panel" class="win-score-panel">
+<div class="win-times">
+<p class="win-time">Your time: <strong id="win-time">—</strong></p>
+<p id="win-help" class="win-time">Hints: <strong>0</strong> · Checks: <strong>0</strong></p>
+</div>
+<form id="score-form" class="score-form" novalidate hidden>
+<div class="score-form-row">
+<input
+id="score-name"
+name="score-name"
+type="text"
+maxlength="24"
+placeholder="Name or handle"
+aria-label="Name or handle"
+autocomplete="nickname"
+enterkeyhint="done"
+aria-describedby="score-status win-score-note"
+/>
+<button id="score-save-button" class="button primary" type="submit">
+Save score
+</button>
+<p id="score-saved" class="score-saved" tabindex="-1" hidden>Score saved on this device.</p>
+</div>
+<p id="score-status" class="field-help" role="status"></p>
+</form>
+<p id="win-score-note" class="field-help"></p>
+</div>
+<div class="win-actions">
+<button id="win-other-pack-button" class="button secondary" type="button" hidden>
+Select another pack
+</button>
+<button id="win-pack-again-button" class="button secondary" type="button" hidden>
+Play pack again
+</button>
+<button id="win-choose-layout-button" class="button secondary" type="button">
+Choose puzzle
+</button>
+<button id="win-new-game-button" class="button primary" type="button">New puzzle</button>
+</div>
+</div>
+</div>
+</div>
+</dialog>
+<dialog
+id="scores-dialog"
+class="dialog dialog-wide"
+aria-labelledby="scores-title"
+aria-describedby="scores-description"
+>
+<div class="dialog-head">
+<div>
+<h2 id="scores-title">High scores</h2>
+<p id="scores-description" class="dialog-subtitle">
+The fastest 10 times for each recent board, saved on this device. Add your
+name after a win.
+</p>
+</div>
+<button
+class="icon-button close-button"
+type="button"
+data-close="scores-dialog"
+aria-label="Close high scores"
+>
+<span class="icon-slot" data-icon="close"></span>
+</button>
+</div>
+<div class="dialog-body scores-body">
+<div id="scores-content" class="scores-content"></div>
+<p id="scores-empty" class="field-help quiet-note">
+<span class="quiet-cat is-waiting" data-quiet-cat="waiting" aria-hidden="true"></span>
+<span>No scores yet. Finish a puzzle to set the first time.</span>
+</p>
+</div>
+<div class="dialog-actions">
+<button class="button primary" type="button" data-close="scores-dialog">Close</button>
+</div>
+</dialog>
+<dialog
+id="board-info-dialog"
+class="dialog dialog-small"
+aria-labelledby="board-info-title"
+>
+<div class="dialog-head">
+<h2 id="board-info-title">About this puzzle</h2>
+<button
+class="icon-button close-button"
+type="button"
+data-close="board-info-dialog"
+aria-label="Close puzzle details"
+>
+<span class="icon-slot" data-icon="close"></span>
+</button>
+</div>
+<div class="dialog-body">
+<dl id="board-info-list" class="board-info-list"></dl>
+</div>
+</dialog>
+<dialog
+id="stats-dialog"
+class="dialog dialog-wide"
+aria-labelledby="stats-title"
+aria-describedby="stats-description"
+>
+<div class="dialog-head">
+<div>
+<h2 id="stats-title">Your stats</h2>
+<p id="stats-description" class="dialog-subtitle">
+Your totals on this device, and the days you finished the daily mosaic.
+</p>
+</div>
+<button
+class="icon-button close-button"
+type="button"
+data-close="stats-dialog"
+aria-label="Close stats"
+>
+<span class="icon-slot" data-icon="close"></span>
+</button>
+</div>
+<div class="dialog-body">
+<div id="stats-summary" class="stats-summary"></div>
+<h3 class="stats-heading">Daily streak</h3>
+<p id="stats-streak-note" class="field-help"></p>
+<div
+id="stats-calendar"
+class="streak-calendar"
+role="img"
+aria-label="Daily streak calendar"
+></div>
+</div>
+<div class="dialog-actions">
+<button class="button primary" type="button" data-close="stats-dialog">
+Close
+</button>
+</div>
+</dialog>
+<dialog
+id="share-dialog"
+class="dialog dialog-small"
+aria-labelledby="share-title"
+aria-describedby="share-description"
+>
+<div class="dialog-head">
+<div>
+<h2 id="share-title">Share this puzzle</h2>
+<p id="share-description" class="dialog-subtitle">
+Anyone can play this exact board in Mowzer’s Mosaic, on any device.
+</p>
+</div>
+<button class="icon-button close-button" type="button" data-close="share-dialog" aria-label="Close share dialog">
+<span class="icon-slot" data-icon="close"></span>
+</button>
+</div>
+<div class="dialog-body share-body">
+<div id="share-seed-field" class="field">
+<label for="share-seed">This puzzle’s seed</label>
+<div class="share-row">
+<input id="share-seed" class="text-input" type="text" readonly spellcheck="false" />
+<button id="copy-seed-button" class="button primary" type="button">Copy seed</button>
+</div>
+</div>
+<div id="share-link-field" class="field" hidden>
+<label for="share-link">Puzzle link</label>
+<div class="share-row">
+<input id="share-link" class="text-input" type="text" readonly />
+<button id="copy-share-button" class="button primary" type="button">Copy link</button>
+</div>
+</div>
+<p id="share-status" class="field-help" role="status"></p>
+<div class="field">
+<label for="share-paste">Got a seed from someone?</label>
+<div class="share-row">
+<input
+id="share-paste"
+class="text-input"
+type="text"
+maxlength="60"
+placeholder="Paste a seed"
+autocomplete="off"
+autocapitalize="off"
+spellcheck="false"
+/>
+<button id="share-paste-open" class="button secondary" type="button">Open seed</button>
+</div>
+<p id="share-paste-status" class="field-help" role="status"></p>
+</div>
+</div>
+<div class="dialog-actions">
+<button class="button secondary" type="button" data-close="share-dialog">Close</button>
+</div>
+</dialog>
+<dialog
+id="gallery-dialog"
+class="dialog dialog-wide"
+aria-labelledby="gallery-title"
+aria-describedby="gallery-description"
+>
+<div class="dialog-head">
+<div>
+<h2 id="gallery-title">Your mosaics</h2>
+</div>
+<button class="icon-button close-button" type="button" data-close="gallery-dialog" aria-label="Close your mosaics">
+<span class="icon-slot" data-icon="close"></span>
+</button>
+</div>
+<div class="dialog-body">
+<p id="gallery-description" class="field-help"></p>
+<div id="gallery-list" class="gallery-grid"></div>
+<button id="gallery-more" class="button secondary" type="button" hidden>Show older</button>
+<p id="gallery-empty" class="field-help quiet-note">
+<span class="quiet-cat is-asleep" data-quiet-cat="asleep" aria-hidden="true"></span>
+<span>No finished mosaics yet. Complete a puzzle and it will appear here.</span>
+</p>
+</div>
+<div class="dialog-actions">
+<button id="gallery-clear" class="button secondary" type="button">Clear gallery</button>
+<button class="button primary" type="button" data-close="gallery-dialog">Close</button>
+</div>
+</dialog>
+<dialog
+id="packs-dialog"
+class="dialog dialog-wide"
+aria-labelledby="packs-title"
+aria-describedby="packs-description"
+>
+<div class="dialog-head">
+<div>
+<h2 id="packs-title">Puzzle packs</h2>
+<p id="packs-description" class="dialog-subtitle">
+Every pack hides its pictures. Each one shows itself as you solve it.
+</p>
+</div>
+<button class="icon-button close-button" type="button" data-close="packs-dialog" aria-label="Close puzzle packs">
+<span class="icon-slot" data-icon="close"></span>
+</button>
+</div>
+<div class="dialog-body pack-body">
+<div class="field pack-select-field">
+<label for="pack-select">Pack</label>
+<select id="pack-select"></select>
+</div>
+<div id="pack-list" class="pack-list" role="group" aria-label="Puzzle packs"></div>
+<div class="pack-detail">
+<div class="pack-detail-head">
+<h3 id="pack-title" class="pack-title">Nature</h3>
+<p id="pack-progress" class="field-help"></p>
+</div>
+<p id="pack-blurb" class="field-help"></p>
+<button id="pack-next" class="button primary pack-next" type="button">Play puzzle 1</button>
+<div id="pack-pictures" class="pack-pictures"></div>
+</div>
+</div>
+<div class="dialog-actions">
+<span class="field-help">Solved pictures show here, on this device.</span>
+<button class="button secondary" type="button" data-close="packs-dialog">Close</button>
+</div>
+</dialog>
+<dialog id="confirm-dialog" class="dialog dialog-small" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+<div class="dialog-body confirm-body">
+<h2 id="confirm-title">Start a new puzzle?</h2>
+<p id="confirm-message">Your current progress will be lost.</p>
+<p id="confirm-note" class="field-help" hidden></p>
+</div>
+<div class="dialog-actions">
+<button id="confirm-cancel" class="button secondary" type="button">Keep playing</button>
+<button id="confirm-ok" class="button primary" type="button">New puzzle</button>
+</div>
+</dialog>
+<!-- A tip before a new puzzle (src/ui/tips.ts). The X is on the left and Close at the bottom (owner, 2026-12-30). -->
+<dialog id="tip-dialog" class="dialog dialog-small tip-dialog" aria-labelledby="tip-title" aria-describedby="tip-text tip-where">
+<div class="dialog-head tip-head">
+<button class="icon-button close-button" type="button" data-close="tip-dialog" aria-label="Close this tip">
+<span class="icon-slot" data-icon="close"></span>
+</button>
+<h2 id="tip-title">Tip</h2>
+</div>
+<div class="dialog-body tip-body">
+<div id="tip-stage" class="tip-stage" aria-hidden="true"></div>
+<p id="tip-text" aria-live="polite"></p>
+<!-- The same two boxes as in Settings, for the tip that asks (owner, 2026-12-30). -->
+<div id="tip-colors" class="tip-colors" role="group" aria-labelledby="tip-text" hidden>
+<label class="custom-choice color-lock" for="tip-lock-toggle">
+<input id="tip-lock-toggle" type="checkbox" />
+<span>Lock my color palette (do not adjust with themes)</span>
+</label>
+<label class="custom-choice color-lock" for="tip-follow-toggle">
+<input id="tip-follow-toggle" type="checkbox" />
+<span>Follow seasonal theme colors as well as my chosen palette</span>
+</label>
+</div>
+<p id="tip-where" class="tip-where" hidden></p>
+</div>
+<div class="dialog-actions tip-actions">
+<button id="tip-next" class="tip-next" type="button">Next tip&nbsp;<span aria-hidden="true">&gt;</span></button>
+<button class="button primary" type="button" data-close="tip-dialog">Close</button>
+<p class="tip-note">(turn tips on/off in settings)</p>
+</div>
+</dialog>
+<dialog id="busy-dialog" class="dialog dialog-small" aria-labelledby="busy-title" aria-describedby="busy-message">
+<div class="dialog-body confirm-body busy-body">
+<h2 id="busy-title">Your next puzzle is coming</h2>
+<p id="busy-message">The game is working. As soon as this animation is over, the new puzzle is ready, and this message closes by itself.</p>
+<div id="busy-spinner" class="busy-spinner" aria-hidden="true"></div>
+</div>
+<div class="dialog-actions">
+<button id="busy-ok" class="button primary" type="button">OK</button>
+</div>
+</dialog>
+<dialog id="pack-done-dialog" class="dialog dialog-small" aria-labelledby="pack-done-title" aria-describedby="pack-done-message">
+<div class="dialog-body confirm-body">
+<h2 id="pack-done-title">Pack complete!</h2>
+<p id="pack-done-message">You have solved every picture in this pack. What would you like to play next?</p>
+</div>
+<div class="dialog-actions pack-done-actions">
+<div id="pack-done-cat" class="pack-done-cat" aria-hidden="true"></div>
+<button id="pack-done-other" class="button primary" type="button">Another pack</button>
+<button id="pack-done-regular" class="button secondary" type="button">Regular puzzle</button>
+<button id="pack-done-choose" class="button secondary" type="button">Choose puzzle</button>
+<button id="pack-done-cancel" class="button ghost" type="button">Not now</button>
+</div>
+</dialog>
+<div id="tour" class="tour" hidden>
+<div id="tour-spotlight" class="tour-spotlight" aria-hidden="true" hidden></div>
+<section
+id="tour-card"
+class="tour-card"
+role="dialog"
+aria-modal="true"
+aria-labelledby="tour-title"
+aria-describedby="tour-text"
+tabindex="-1"
+>
+<button id="tour-close" class="icon-button tour-close" type="button" aria-label="Close tour">
+<span class="icon-slot" data-icon="close"></span>
+</button>
+<div class="tour-copy" aria-live="polite">
+<p id="tour-step" class="tour-step"></p>
+<h2 id="tour-title" class="tour-title"></h2>
+<p id="tour-text" class="tour-text"></p>
+</div>
+<div class="tour-actions">
+<button id="tour-back" class="button secondary small" type="button">Back</button>
+<button id="tour-next" class="button primary small" type="button">Next</button>
+</div>
+<span id="tour-arrow" class="tour-arrow" aria-hidden="true" hidden></span>
+</section>
+</div>
+<audio id="music-audio" preload="none" hidden aria-hidden="true"></audio>
+<div id="paw-shuffle-layer" class="paw-shuffle-layer" aria-hidden="true" hidden></div>
+<div id="cat-helper-layer" class="cat-helper-layer" aria-hidden="true"></div>
+<svg class="svg-filters" aria-hidden="true" focusable="false">
+<defs>
+<filter id="cb-protanopia">
+<feColorMatrix
+type="matrix"
+values="0.567 0.433 0 0 0
+0.558 0.442 0 0 0
+0 0.242 0.758 0 0
+0 0 0 1 0"
+/>
+</filter>
+<filter id="cb-deuteranopia">
+<feColorMatrix
+type="matrix"
+values="0.625 0.375 0 0 0
+0.7 0.3 0 0 0
+0 0.3 0.7 0 0
+0 0 0 1 0"
+/>
+</filter>
+<filter id="cb-tritanopia">
+<feColorMatrix
+type="matrix"
+values="0.95 0.05 0 0 0
+0 0.433 0.567 0 0
+0 0.475 0.525 0 0
+0 0 0 1 0"
+/>
+</filter>
+</defs>
+</svg>
+</body>
+</html>

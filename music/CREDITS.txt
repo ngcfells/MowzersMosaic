@@ -1,0 +1,31 @@
+Mowzer’s Mosaic background music
+============================
+
+Made for Mowzer’s Mosaic:
+
+- Mowzer’s Mosaic
+- Mowzer’s Mosaic 2 (the same, with its tune an octave lower)
+- Fireside Nap, Window Seat, Lazy Afternoon
+- Quiet Paws, Brass Bounce, The Little Teahouse
+- Fairies Waking Up, Spring Morning, Morning Dew, Forest Path, Snailcat Garden, Cherry Blossom Walk
+- Tropical Beach, Exploring the Ocean, Italian Sunset, Summer Bells, Lotus Pond
+- Sweeping the Path, Autumn Night, A Hint of Spooky, Leaves Falling, Mid-Autumn Moon
+- Snowfall by the Fire, Warm Living Room, Country Winter, Holiday Shopping, Ice Castle, Seoul Snow
+- Mowzer’s Mosaic Spring, Mowzer’s Mosaic Spring 2 (the same music with instruments of the season, as the next ones)
+- Mowzer’s Mosaic Summer, Mowzer’s Mosaic Summer 2
+- Mowzer’s Mosaic Fall, Mowzer’s Mosaic Fall 2
+- Mowzer’s Mosaic Winter, Mowzer’s Mosaic Winter 2
+- For the bands, players and dancers of the animations (the scenes folder): Fife and Drum, Second Line, Second Line 2, Parade March, Street Band, Street Band 2,
+  Jig, Mariachi, Mariachi 2, Space Port Band, Lindy Hop, Carousel, Fire Escape Saxophone, Old Waltz, Ballroom Waltz, Swan of a Cat, Midsummer Dance, Dandiya,
+  Lion Dance, Lion Dance 2, Drummer Cats, Radio Band, Vegetable Orchestra, Carolers, Song over the Snow, Wedding Polka, Pipe Band, Fanfare
+
+Made in December 2026 with ACE Music V1 Flash, an AI music model, on our own computer.
+License: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0), as the game
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+For commercial use, contact us through https://mountainmowzer.com.
+You may use this music for anything that is not commercial, if you:
+- credit Mowzer’s Mosaic and link to https://mountainmowzer.com, for example:
+  Music: Mowzer’s Mosaic, https://mountainmowzer.com (CC BY-NC-SA 4.0)
+- name the license, with its link, and say what you changed
+- share your version of the music under the same license
