@@ -856,8 +856,7 @@ export class MosaicApp {
   /** The standard palettes: in Settings, and on the first page of a new player. */
   private readonly presetStrips = [byId<HTMLDivElement>('preset-strip'), byId<HTMLDivElement>('first-presets')];
   private readonly firstRandom = byId<HTMLInputElement>('first-random');
-  /** The palette from before that box was checked. */
-  private beforeRandom: Pick<Settings, 'theme' | 'themePreset'> | null = null;
+  private readonly firstFollow = byId<HTMLInputElement>('first-follow');
   private readonly firstDialog = byId<HTMLDialogElement>('first-dialog');
   /** The tutorial was reached from the first page, not from Game Information. */
   private fromFirstPage = false;
@@ -1401,7 +1400,11 @@ export class MosaicApp {
       this.firstDialog.close();
     });
     this.wireMusicButton(byId<HTMLButtonElement>('first-music-button'));
-    this.firstRandom.addEventListener('change', () => this.useRandomPalette(this.firstRandom.checked));
+    this.firstRandom.addEventListener('change', () => {
+      this.setRandomAll(this.firstRandom.checked);
+      if (!this.settings.randomAll) this.showOwnColors();
+    });
+    this.firstFollow.addEventListener('change', () => this.followFromFirstPage(this.firstFollow.checked));
     // Only for a browser that does not know closedby: Escape and the back button are no way out.
     this.firstDialog.addEventListener('cancel', (event) => event.preventDefault());
     this.firstDialog.addEventListener('close', () => {
@@ -1432,15 +1435,11 @@ export class MosaicApp {
     }
   }
 
-  /** "Use random and seasonal palettes" on the first page: Tabby, which takes turns with the colors of the seasons (TAF, 2027-01-02). Off locks the palette from before. */
-  private useRandomPalette(on: boolean): void {
-    const { theme, themePreset } = this.settings;
-    if (on) this.beforeRandom = { theme, themePreset };
-    const tabby = THEME_PRESETS[0]!;
-    const now = on ? { theme: tabby.theme, themePreset: tabby.id } : (this.beforeRandom ?? { theme, themePreset });
-    this.settings.theme = cloneTheme(now.theme);
-    this.settings.themePreset = now.themePreset;
-    this.settings.lockedColors = on ? '' : ownColors(this.settings).id;
+  /** The first page's box for the colors of the seasons: the chosen palette takes turns with them, or is locked. It is the one that shows here. */
+  private followFromFirstPage(on: boolean): void {
+    // Grayed out by Random everything!: a touch turns only that off, as in Settings.
+    if (this.settings.randomAll) this.setRandomAll(false);
+    else this.settings.lockedColors = on ? '' : ownColors(this.settings).id;
     this.showOwnColors();
   }
 
@@ -1450,10 +1449,11 @@ export class MosaicApp {
     for (const button of this.presetStrips.flatMap((strip) => [...strip.querySelectorAll<HTMLButtonElement>('[data-preset]')])) {
       button.setAttribute('aria-pressed', String(button.dataset.preset === activeId));
     }
-    // On the first page a palette is locked, or it is the random one.
-    const random = !this.settings.lockedColors;
-    this.firstRandom.checked = random;
-    if (random) for (const button of this.presetStrips[1]!.querySelectorAll('[data-preset]')) button.setAttribute('aria-pressed', 'false');
+    const { randomAll } = this.settings;
+    this.firstRandom.checked = randomAll;
+    this.firstFollow.checked = !this.settings.lockedColors;
+    this.firstFollow.setAttribute('aria-disabled', String(randomAll));
+    if (randomAll) for (const button of this.presetStrips[1]!.querySelectorAll('[data-preset]')) button.setAttribute('aria-pressed', 'false');
   }
 
   /** One radio button with a name and a short line under it. */
@@ -1744,8 +1744,8 @@ export class MosaicApp {
       const target = event.target;
       if (!(target instanceof Element)) return;
       const button = target.closest<HTMLButtonElement>('[data-preset]');
-      // A palette of the first page is locked, also after the random one.
-      if (button?.dataset.preset && strip === this.presetStrips[1]) this.settings.lockedColors = button.dataset.preset;
+      // A palette of the first page takes the place of Random everything!
+      if (button?.dataset.preset && strip === this.presetStrips[1] && this.settings.randomAll) this.setRandomAll(false);
       if (button?.dataset.preset) this.applyPreset(button.dataset.preset);
     });
 

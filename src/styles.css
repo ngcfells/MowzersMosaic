@@ -2025,12 +2025,23 @@ output {
   align-self: stretch;
 }
 
-/* A box under the palettes, with no colors of its own: a strip of them looked like one more palette (owner, 2027-01-02). */
-.first-random {
-  display: flex;
+/* Two boxes under the palettes, with no colors of their own: a strip of them looked like one more palette (owner, 2027-01-02). */
+.first-choices {
+  display: grid;
   flex: none;
+}
+
+.first-choice:has([aria-disabled='true']) {
+  color: var(--ink-soft);
+}
+
+.first-choice input[aria-disabled='true'] {
+  opacity: 0.45;
+}
+
+.first-choice {
+  display: flex;
   align-items: center;
-  justify-content: center;
   gap: 10px;
   min-height: 44px;
   line-height: 1.25;
@@ -2038,7 +2049,7 @@ output {
   cursor: pointer;
 }
 
-.first-random input {
+.first-choice input {
   flex: none;
   width: 24px;
   height: 24px;
@@ -2047,17 +2058,17 @@ output {
   cursor: pointer;
 }
 
-.first-random input:focus-visible {
+.first-choice input:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
-.first-random strong {
+.first-choice strong {
   display: block;
   font-size: 0.95rem;
 }
 
-.first-random-help {
+.first-choice-help {
   display: block;
   font-size: 0.8rem;
 }
@@ -2074,20 +2085,20 @@ output {
   }
 
   /* One line each, so that the page needs no scrolling. */
-  .first-random {
+  .first-choice {
     gap: 6px;
   }
 
-  .first-random input {
+  .first-choice input {
     width: 22px;
     height: 22px;
   }
 
-  .first-random strong {
+  .first-choice strong {
     font-size: 0.86rem;
   }
 
-  .first-random-help {
+  .first-choice-help {
     font-size: 0.72rem;
   }
 
@@ -2145,7 +2156,7 @@ output {
     line-height: 1.05;
   }
 
-  .first-random {
+  .first-choice {
     min-height: 32px;
     line-height: 1.1;
   }
@@ -2153,13 +2164,22 @@ output {
 
 /* The smallest phones, with nothing to spare. */
 @media (max-height: 610px) {
+  #first-dialog .first-body {
+    gap: 4px;
+    padding-block: 6px;
+  }
+
   .first-head {
     margin-bottom: 4px;
   }
 
+  .first-choice {
+    min-height: 29px;
+  }
+
   .first-body .first-music {
-    margin-bottom: 3px;
-    padding-bottom: 9px;
+    margin-bottom: 2px;
+    padding-bottom: 7px;
   }
 }
 

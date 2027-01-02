@@ -123,11 +123,12 @@ test('the very first page has the music and the colors, and only Next leads on',
     await page.evaluate((px) => document.documentElement.style.setProperty('font-size', `${px}px`), text);
     await expect(presets.first()).toBeInViewport({ ratio: 1 });
     await expect(presets.last()).toBeInViewport({ ratio: 1 });
-    const random = first.locator('label.first-random');
-    await expect(random).toBeInViewport({ ratio: 1 });
-    expect((await random.boundingBox())!.height).toBeGreaterThanOrEqual(24);
-    // No colors of its own, which would look like one more palette (owner, 2027-01-02).
-    await expect(random.locator('.preset-swatches')).toHaveCount(0);
+    for (const box of await first.locator('label.first-choice').all()) {
+      await expect(box).toBeInViewport({ ratio: 1 });
+      expect((await box.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+      // No colors of its own, which would look like one more palette (owner, 2027-01-02).
+      await expect(box.locator('.preset-swatches')).toHaveCount(0);
+    }
     // The icon is to the left of the welcome (owner, 2026-12-30).
     const [icon, title] = [(await first.locator('.first-icon').boundingBox())!, (await first.locator('h2').boundingBox())!];
     expect(icon.x + icon.width).toBeLessThan(title.x);
@@ -180,36 +181,34 @@ test('the very first page has the music and the colors, and only Next leads on',
   await expect(page.locator('#color-lock-help')).toContainText('Locked: Ocean colors.');
 });
 
-test('Use random and seasonal palettes on the first page has the colors follow the season, and the first tip then offers a lock', { tag: '@phone' }, async ({ page }) => {
+test('the first page can have the chosen palette take turns with the season, and the first tip then offers a lock', { tag: '@phone' }, async ({ page }) => {
   await page.goto('/');
   const first = page.locator('#first-dialog');
   await expect(first).toBeVisible({ timeout: 30_000 });
-  const random = first.getByRole('checkbox', { name: 'Use random and seasonal palettes' });
+  const follow = first.getByRole('checkbox', { name: 'Use my pick plus seasonal palettes' });
   const pressed = first.locator('[data-preset][aria-pressed="true"]');
-  await expect(random).not.toBeChecked();
-  await expect(random).toHaveAccessibleDescription('(Palette changes when you open a new puzzle.)');
+  await expect(follow).not.toBeChecked();
+  await expect(follow).toHaveAccessibleDescription('(Palette changes when you open a new puzzle.)');
   await expect(pressed).toHaveText('Tabby');
   const colors = () => page.evaluate(() => {
     const { lockedColors, rotatedTo, themePreset } = JSON.parse(localStorage.getItem('mosaic-plus-settings-v1') ?? '{}');
     return [lockedColors, rotatedTo, themePreset];
   });
-  // One of the choices at a time; a palette after it is locked as ever.
+  // The pick stays marked, and can change with the box on or off.
   await first.locator('[data-preset="ocean"]').click();
-  await random.click();
-  await expect(random).toBeChecked();
-  await expect(pressed).toHaveCount(0);
-  expect(await colors()).toEqual(['', 'tabby', 'tabby']);
-  // Off again, the palette from before is back, locked.
-  await random.click();
-  await expect(pressed).toHaveText('Ocean');
   expect(await colors()).toEqual(['ocean', 'ocean', 'ocean']);
-  await random.click();
-  await expectNoAxeViolations(page, 'first page with the random palette');
+  await follow.click();
+  await expect(follow).toBeChecked();
+  await expect(pressed).toHaveText('Ocean');
+  expect(await colors()).toEqual(['', 'ocean', 'ocean']);
   await first.locator('[data-preset="garden"]').click();
-  await expect(random).not.toBeChecked();
+  await expect(follow).toBeChecked();
   await expect(pressed).toHaveText('Garden');
-  expect((await colors())[0]).toBe('garden');
-  await random.click();
+  expect(await colors()).toEqual(['', 'garden', 'garden']);
+  await follow.click();
+  expect(await colors()).toEqual(['garden', 'garden', 'garden']);
+  await follow.click();
+  await expectNoAxeViolations(page, 'first page with seasonal palettes');
   await page.locator('#first-next').click();
   await exitTutorial(page);
   // The next puzzle wears the season.
@@ -223,8 +222,47 @@ test('Use random and seasonal palettes on the first page has the colors follow t
     await expect(page.locator('#tip-lock-toggle')).not.toBeChecked();
     await page.keyboard.press('Escape');
   }
-  await expect.poll(async () => (await colors())[1], { timeout: 30_000 }).not.toBe('tabby');
+  await expect.poll(async () => (await colors())[1], { timeout: 30_000 }).not.toBe('garden');
   expect((await colors())[0]).toBe('');
+});
+
+test('the first page has Random everything! too, over the palettes and the seasons', { tag: '@phone' }, async ({ page }) => {
+  await page.goto('/');
+  const first = page.locator('#first-dialog');
+  await expect(first).toBeVisible({ timeout: 30_000 });
+  const [follow, random] = [page.locator('#first-follow'), first.getByRole('checkbox', { name: 'Random everything!' })];
+  const pressed = first.locator('[data-preset][aria-pressed="true"]');
+  const saved = () => page.evaluate(() => {
+    const { lockedColors, rotatedTo, randomAll } = JSON.parse(localStorage.getItem('mosaic-plus-settings-v1') ?? '{}');
+    return [randomAll, lockedColors, rotatedTo];
+  });
+  await first.locator('[data-preset="ocean"]').click();
+  await random.click();
+  await expect(random).toBeChecked();
+  await expect(pressed).toHaveCount(0);
+  await expect(follow).toHaveAttribute('aria-disabled', 'true');
+  expect((await saved())[0]).toBe(true);
+  await expectNoAxeViolations(page, 'first page with Random everything!');
+  // Off in each way: the box itself, the one that is grayed out, and a palette.
+  await random.click();
+  await expect(pressed).toHaveText('Ocean');
+  expect(await saved()).toEqual([false, 'ocean', 'ocean']);
+  await random.click();
+  await page.locator('label[for="first-follow"] strong').click({ force: true });
+  await expect(random).not.toBeChecked();
+  await expect(follow).not.toBeChecked();
+  expect(await saved()).toEqual([false, 'ocean', 'ocean']);
+  await random.click();
+  await first.locator('[data-preset="garden"]').click();
+  await expect(random).not.toBeChecked();
+  await expect(pressed).toHaveText('Garden');
+  expect(await saved()).toEqual([false, 'garden', 'garden']);
+  // It goes on into the game.
+  await random.click();
+  await page.locator('#first-next').click();
+  await exitTutorial(page);
+  await page.locator('#settings-button').click();
+  await expect(page.locator('#random-all-toggle')).toBeChecked();
 });
 
 test('Game Information has no axe issues', async ({ page }) => {

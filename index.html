@@ -1316,13 +1316,22 @@
         </div>
         <p id="first-colors-title" class="first-colors-title">Pick your favorite color palette...</p>
         <div id="first-presets" class="preset-strip is-tight" role="group" aria-labelledby="first-colors-title"></div>
-        <label class="first-random" for="first-random">
-          <input id="first-random" type="checkbox" aria-describedby="first-random-help" />
-          <span>
-            <strong>Use random and seasonal palettes</strong>
-            <span id="first-random-help" class="first-random-help">(Palette changes when you open a new puzzle.)</span>
-          </span>
-        </label>
+        <div class="first-choices">
+          <label class="first-choice" for="first-follow">
+            <input id="first-follow" type="checkbox" aria-describedby="first-follow-help" />
+            <span>
+              <strong>Use my pick plus seasonal palettes</strong>
+              <span id="first-follow-help" class="first-choice-help">(Palette changes when you open a new puzzle.)</span>
+            </span>
+          </label>
+          <label class="first-choice" for="first-random">
+            <input id="first-random" type="checkbox" aria-describedby="first-random-help" />
+            <span>
+              <strong>Random everything!</strong>
+              <span id="first-random-help" class="first-choice-help">(colors, animations and music)</span>
+            </span>
+          </label>
+        </div>
         <p>You can change these settings and more in the settings menu.</p>
       </div>
       <div class="dialog-actions">
