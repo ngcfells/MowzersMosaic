@@ -14,7 +14,7 @@ import {
   SLEEK_SIDE, SLEEK_SIDE_TAIL, SLEEK_SIT, hairHead, longEar, sleekEar, type Hair,
 } from './hair';
 import { LATER_COATS, MORE_COATS } from './more-coats';
-import { mixHex } from './contrast';
+import { contrastRatio, mixHex } from './contrast';
 
 const INK = '#2b2420';
 
@@ -184,6 +184,17 @@ export function dogCoat(paint: number): FaceCoat {
   return DOG_FACES[((paint % DOG_FACES.length) + DOG_FACES.length) % DOG_FACES.length]!;
 }
 
+/** The pink of a nose, and two more for fur on which that is lost: a deeper one, and a paler one. */
+const NOSES = ['#e88a93', '#b5404e', '#f8bcc1'] as const;
+
+/** A cat's nose, pink as long as that shows on the fur behind it (TAF, 2027-01-02: on the ginger cats it could not be seen). */
+export function noseOf(coat: FaceCoat): string {
+  if (coat.nose) return coat.nose;
+  const behind = coat.tabby?.bridge ?? coat.muzzle ?? coat.marks?.around ?? coat.fur;
+  const shows = (nose: string) => contrastRatio(nose, behind);
+  return shows(NOSES[0]) >= 1.6 ? NOSES[0] : NOSES.reduce((best, nose) => (shows(nose) > shows(best) ? nose : best));
+}
+
 /** Whiskers have the color of the outline, and are pale on a black cat. */
 export const whisker = (coat: FaceCoat): string => (lineOn(coat.fur) === lineOn('#000000') ? lineOn(coat.fur) : coat.line);
 
@@ -251,7 +262,7 @@ export function catFace(
     patch +
     muzzle +
     eyes +
-    `<path d="M${p(-0.1, 0.22)} L${p(0.1, 0.22)} L${p(0, 0.34)} Z" fill="${coat.nose ?? '#e88a93'}"${coat.nose ? ` stroke="${coat.line}" stroke-width="${n(r * 0.035)}" stroke-linejoin="round"` : ''}/>` +
+    `<path d="M${p(-0.1, 0.22)} L${p(0.1, 0.22)} L${p(0, 0.34)} Z" fill="${noseOf(coat)}"${coat.nose ? ` stroke="${coat.line}" stroke-width="${n(r * 0.035)}" stroke-linejoin="round"` : ''}/>` +
     mouth +
     whiskers +
     '</g>'

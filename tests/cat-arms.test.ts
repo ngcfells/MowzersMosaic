@@ -20,7 +20,7 @@ describe('the sitting cat that holds something', () => {
     // Its shoulders are round since 2026-12-29: with the body it had before, all of it is still the same to the letter.
     expect(count(all, SIT_BODY)).toBe(5 * 3 * 2);
     const before = all.replaceAll(SIT_BODY, 'M14 30 C8 40 6 52 9 60 C12 63 38 63 41 60 C44 52 42 40 36 30 Z');
-    expect(createHash('sha256').update(before.replaceAll(' class="cat-sit"', '')).digest('hex')).toBe('c500492f43efe86f429e4b8b489424c520f9f4ed2950ec9e0af9d27372ddfbf2');
+    expect(createHash('sha256').update(before.replaceAll(/#b5404e|#f8bcc1/g, '#e88a93').replaceAll(' class="cat-sit"', '')).digest('hex')).toBe('c500492f43efe86f429e4b8b489424c520f9f4ed2950ec9e0af9d27372ddfbf2');
     expect(all).not.toContain('pet-foot');
   });
 

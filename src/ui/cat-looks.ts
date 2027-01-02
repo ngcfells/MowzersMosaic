@@ -6,7 +6,7 @@
 
 import { svgNumberFine as n } from '../math';
 import { mixHex, relativeLuminance } from './contrast';
-import { EYE_GREEN, whisker, type FaceCoat } from './pets';
+import { EYE_GREEN, noseOf, whisker, type FaceCoat } from './pets';
 import { patched, patchedFace } from './coat-marks';
 import { greatEar, hairHead, longEar, sleekEar } from './hair';
 import { tabbyFace } from './tabby-marks';
@@ -111,7 +111,7 @@ export function catLookFace(cx: number, cy: number, r: number, coat: FaceCoat, l
       ? `<ellipse cx="${n(cx)}" cy="${n(cy + r * 0.38)}" rx="${n(r * 0.48)}" ry="${n(r * 0.36)}" fill="${coat.muzzle}"/>`
       : '') +
     eyes[look] +
-    `<path d="M${p(-0.1, 0.22)} L${p(0.1, 0.22)} L${p(0, 0.34)} Z" fill="${coat.nose ?? '#e88a93'}"${coat.nose ? ` stroke="${coat.line}" stroke-width="${n(r * 0.035)}" stroke-linejoin="round"` : ''}/>` +
+    `<path d="M${p(-0.1, 0.22)} L${p(0.1, 0.22)} L${p(0, 0.34)} Z" fill="${noseOf(coat)}"${coat.nose ? ` stroke="${coat.line}" stroke-width="${n(r * 0.035)}" stroke-linejoin="round"` : ''}/>` +
     mouths[look] +
     whiskers +
     '</g>'
