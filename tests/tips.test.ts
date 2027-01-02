@@ -4,7 +4,7 @@ import { hasIcon, namesIn, plainWords } from '../src/ui/named';
 import { PONDER_BOARD, THINK_BOARD, TIP_SCENES, ZOOM_BOARD } from '../src/ui/tip-scenes';
 import { FEWEST, MOST, TIPS, nextTip, tipAfter, tipForNewPuzzle, tipText, tipsFor, type TipRoom } from '../src/ui/tips';
 
-const ALL: TipRoom = { ownColors: true, hints: true, check: true, timer: true, gallery: true, touch: true };
+const ALL: TipRoom = { ownColors: true, follows: false, hints: true, check: true, timer: true, gallery: true, touch: true };
 const KEY = 'mosaic-plus-tips-v1';
 const store = new Map<string, string>();
 
@@ -41,6 +41,12 @@ describe('when a tip comes', () => {
     expect(new Set(orders.map((order) => order.join())).size).toBeGreaterThan(1);
   });
 
+  it('speaks of a lock when the colors follow the seasons already (TAF, 2027-01-02)', () => {
+    expect(plainWords(tipText(TIPS[0]!, ALL))).toMatch(/to follow the Seasonal themes\?$/);
+    expect(plainWords(tipText(TIPS[0]!, { ...ALL, follows: true }))).toBe('Your color palette follows the Seasonal themes. Would you like to lock it instead?');
+    for (const tip of TIPS.slice(1)) expect(tipText(tip, { ...ALL, follows: true })).toBe(tipText(tip, ALL));
+  });
+
   it('is with each tip once before any comes back, and never the same twice in a row', () => {
     const shown = play(TIPS.length * 4, Math.random, true);
     for (const round of [0, 1, 2, 3]) expect(new Set(shown.slice(round * TIPS.length, (round + 1) * TIPS.length)).size).toBe(TIPS.length);
@@ -48,7 +54,7 @@ describe('when a tip comes', () => {
   });
 
   it('leaves out what is turned off', () => {
-    const ids = tipsFor({ ownColors: false, hints: false, check: false, timer: false, gallery: false, touch: false }).map(({ id }) => id);
+    const ids = tipsFor({ ownColors: false, follows: false, hints: false, check: false, timer: false, gallery: false, touch: false }).map(({ id }) => id);
     for (const id of ['follow', 'hint', 'check', 'pause', 'gallery', 'zoom']) expect(ids).not.toContain(id);
     expect(ids).toContain('guess');
   });

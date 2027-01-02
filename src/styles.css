@@ -2023,6 +2023,31 @@ output {
   align-self: stretch;
 }
 
+/* One more choice under the palettes, as wide as all of them, with its colors beside its name. */
+.first-body .first-random {
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: -6px;
+  padding: 4px 10px;
+  border-radius: 9px;
+}
+
+.first-body .first-random .preset-swatches {
+  flex: none;
+  width: 74px;
+  height: 15px;
+  border-radius: 4px;
+}
+
+.first-body .first-random .preset-name {
+  font-size: 0.95rem;
+}
+
 /* All of the colors in view on the smallest phone too. */
 @media (max-width: 400px) {
   .first-body .preset-strip {
@@ -2086,6 +2111,12 @@ output {
 
   .first-body .preset-name {
     line-height: 1.05;
+  }
+
+  .first-body .first-random {
+    min-height: 32px;
+    margin-top: -2px;
+    padding-block: 2px;
   }
 }
 

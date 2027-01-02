@@ -123,6 +123,9 @@ test('the very first page has the music and the colors, and only Next leads on',
     await page.evaluate((px) => document.documentElement.style.setProperty('font-size', `${px}px`), text);
     await expect(presets.first()).toBeInViewport({ ratio: 1 });
     await expect(presets.last()).toBeInViewport({ ratio: 1 });
+    const random = first.getByRole('button', { name: 'Use random palette' });
+    await expect(random).toBeInViewport({ ratio: 1 });
+    expect((await random.boundingBox())!.height).toBeGreaterThanOrEqual(24);
     // The icon is to the left of the welcome (owner, 2026-12-30).
     const [icon, title] = [(await first.locator('.first-icon').boundingBox())!, (await first.locator('h2').boundingBox())!];
     expect(icon.x + icon.width).toBeLessThan(title.x);
@@ -173,6 +176,47 @@ test('the very first page has the music and the colors, and only Next leads on',
   // The palette is locked, so no season takes its place on the next boards.
   await expect(page.locator('#color-lock-toggle')).toBeChecked();
   await expect(page.locator('#color-lock-help')).toContainText('Locked: Ocean colors.');
+});
+
+test('Use random palette on the first page has the colors follow the season, and the first tip then offers a lock', { tag: '@phone' }, async ({ page }) => {
+  await page.goto('/');
+  const first = page.locator('#first-dialog');
+  await expect(first).toBeVisible({ timeout: 30_000 });
+  const random = first.getByRole('button', { name: 'Use random palette' });
+  const pressed = first.locator('[data-preset][aria-pressed="true"]');
+  await expect(random).toHaveAttribute('aria-pressed', 'false');
+  await expect(pressed).toHaveText('Tabby');
+  const colors = () => page.evaluate(() => {
+    const { lockedColors, rotatedTo, themePreset } = JSON.parse(localStorage.getItem('mosaic-plus-settings-v1') ?? '{}');
+    return [lockedColors, rotatedTo, themePreset];
+  });
+  // One of the choices at a time; a palette after it is locked as ever.
+  await first.locator('[data-preset="ocean"]').click();
+  await random.click();
+  await expect(random).toHaveAttribute('aria-pressed', 'true');
+  await expect(pressed).toHaveCount(0);
+  expect(await colors()).toEqual(['', 'tabby', 'tabby']);
+  await expectNoAxeViolations(page, 'first page with the random palette');
+  await first.locator('[data-preset="garden"]').click();
+  await expect(random).toHaveAttribute('aria-pressed', 'false');
+  await expect(pressed).toHaveText('Garden');
+  expect((await colors())[0]).toBe('garden');
+  await random.click();
+  await page.locator('#first-next').click();
+  await exitTutorial(page);
+  // The next puzzle wears the season.
+  await page.evaluate(() => localStorage.removeItem('mosaic-plus-tips-v1'));
+  await page.locator('#new-puzzle-button').click();
+  const tip = page.locator('#tip-dialog');
+  if (TIP_AT_EVERY_PUZZLE) {
+    await expect(tip).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('#tip-text')).toHaveText('Your color palette follows the Seasonal themes. Would you like to lock it instead?');
+    await expect(page.locator('#tip-follow-toggle')).toBeChecked();
+    await expect(page.locator('#tip-lock-toggle')).not.toBeChecked();
+    await page.keyboard.press('Escape');
+  }
+  await expect.poll(async () => (await colors())[1], { timeout: 30_000 }).not.toBe('tabby');
+  expect((await colors())[0]).toBe('');
 });
 
 test('Game Information has no axe issues', async ({ page }) => {
@@ -668,7 +712,7 @@ test('page 2 of the tutorial teaches the touch, and then the touch-hold under it
   // The lower half comes, all of it in view with the upper one, and nothing in the upper one has moved.
   await expect(hold.box).toBeVisible();
   await expect(next).toHaveCSS('font-weight', '400');
-  await expect(hold.lines).toHaveText('Touch-hold to jump to the next type.');
+  await expect(hold.lines).toHaveText('Touch-hold to reverse order.');
   expect((await tap.tiles.boundingBox())!).toEqual(tile);
   for (const part of [tap.tiles, tap.turn, hold.tiles, hold.lines]) await expect(part).toBeInViewport({ ratio: 1 });
   // The upper tile still answers while the cat shows the lower one, and that does not send the cat away.
@@ -814,12 +858,13 @@ test('page 3 of the tutorial teaches the slide, and then the slide after a hold'
   await startTutorial(page);
   await next.click();
   const [slide, hold] = [half(page, 'Touch+slide'), half(page, 'Touch-hold... slide')];
+  let shownNext: Awaited<ReturnType<typeof record>> | undefined;
   for (const [part, isHold, states] of [[slide, false, GO_ROUND.tap], [hold, true, GO_ROUND.hold]] as const) {
     const { box, tiles, word, lines, turn } = part;
     const all = async (state: string) => {
       for (let tile = 0; tile < 5; tile += 1) await expect(tiles.nth(tile)).toHaveAccessibleName(`Tile ${tile + 1}, ${state.toLowerCase()}`);
     };
-    const shown = await record(part);
+    const shown = shownNext ?? (await record(part));
     await expect(box).toBeVisible();
     await expect(tiles).toHaveCount(5);
     await expect(lines).toHaveText(`You can mark many tiles at once by “${isHold ? 'touch-hold... slide' : 'touch+slide'}”!`);
@@ -853,12 +898,11 @@ test('page 3 of the tutorial teaches the slide, and then the slide after a hold'
       await all(states[0]);
     };
     const done = await recordDone(page);
-    for (const [nr, state] of states.entries()) {
-      // In the lower half the keys do the first of the three: after the last one the page is gone.
-      if (isHold && nr === 0) {
-        await keys();
-        continue;
-      }
+    await expect(turn).not.toContainText('times');
+    // The lower half begins soon after the first slide.
+    if (!isHold) shownNext = await record(hold);
+    // One is enough (TAF, 2027-01-02): the upper half stays there to play with, and after the one of the lower half the page is gone.
+    for (const [nr, state] of states.slice(0, isHold ? 1 : 3).entries()) {
       await expect(next).toHaveCSS('font-weight', '400');
       const [start, ...others] = ways[nr]!;
       const under = [0, 2, 4][nr]!;
@@ -876,7 +920,8 @@ test('page 3 of the tutorial teaches the slide, and then the slide after a hold'
         for (const { x, y } of others) await page.mouse.move(x, y, { steps: 6 });
         await page.mouse.up({ button });
       }
-      if (!isHold || nr < 2) await all(state);
+      if (!isHold) await all(state);
+      if (!isHold && nr === 0) await expect(turn).toHaveText('Touch any tile, then slide to all the others.');
     }
     if (isHold) {
       await expect(page.locator('#tutorial-step')).toHaveAttribute('data-page', '4');
@@ -1024,6 +1069,8 @@ test('pages 2 and 3 have a note for who does it the other half’s way twice, un
     await expect(note).toHaveCount(1);
     await slide(right);
     await expect(note).toHaveCount(0);
+    // A slide is done with one.
+    if ((await tiles.count()) > 1) continue;
     await slide(right);
     await slide(right);
   }
@@ -1126,8 +1173,9 @@ test('the last lessons solve the board, the win animation plays over it, and the
   await expect(step).toHaveAttribute('data-page', '18', { timeout: 30_000 });
   await expect(page.locator('.celebration-layer.is-over-dialog')).toHaveCount(0);
   await expect(tutorial.locator('.tutorial-ways button')).toHaveText([
-    'Play another tutorial puzzle', 'Tour the puzzle screen and options', 'Get started with a puzzle', 'Choose puzzle size and difficulty', 'More about Mowzer’s Mosaic', 'Credits',
+    'Tour the puzzle screen and options', 'Play another tutorial puzzle', 'Get started with a puzzle', 'Choose puzzle size and difficulty', 'More about Mowzer’s Mosaic', 'Credits',
   ]);
+  await expect(tutorial.locator('.tutorial-ways .primary')).toHaveText(['Tour the puzzle screen and options']);
   await expectNoAxeViolations(page, 'tutorial, last page');
 });
 
@@ -1159,8 +1207,17 @@ test('the last page of the tutorial leads to the tour, a puzzle, the sizes, Abou
   await way('Tour the puzzle screen and options').click();
   await expect(page.locator('#tour-title')).toHaveText('A quick tour');
   for (const dialog of [tutorial, help]) await expect(dialog).toBeHidden();
+  // The tour leads back to this page, left early or gone through to its end (TAF, 2027-01-02).
   await page.locator('#tour-close').click();
-  await open();
+  await expect(page.locator('#tutorial-step')).toHaveAttribute('data-page', '18');
+  await way('Tour the puzzle screen and options').click();
+  const tourNext = page.locator('#tour-next');
+  while ((await tourNext.textContent()) !== 'Finish') await tourNext.click();
+  await tourNext.click();
+  await expect(page.locator('#tour')).toBeHidden();
+  await expect(tutorial).toBeVisible();
+  await expect(page.locator('#tutorial-step')).toHaveAttribute('data-page', '18');
+  await expect(help).toBeHidden();
   await way('Choose puzzle size and difficulty').click();
   await expect(page.locator('#difficulty-dialog')).toBeVisible();
   await page.locator('#difficulty-dialog [data-close]').first().click();
@@ -1218,12 +1275,12 @@ test('the back button returns to the last page of the tutorial from the tour, a 
   await page.locator('#tour-next').click();
   await returns();
   await expect(tour).toBeHidden();
-  // Also from the board after the tour, where Escape is no back button.
   await way('Tour the puzzle screen and options');
-  await page.locator('#tour-close').click();
+  await expect(tour).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(tutorial).toBeHidden();
-  await returns();
+  await expect(tour).toBeHidden();
+  await expect(tutorial).toBeVisible();
+  await expect(step).toHaveAttribute('data-page', '18');
   // From the puzzle, which is still there as it was.
   await way('Get started with a puzzle');
   await expect(tutorial).toBeHidden();

@@ -2,8 +2,9 @@
 import type { TutorialPage, WayOn } from './tutorial';
 
 const WAYS: readonly { way: WayOn | 'practice'; label: string }[] = [
-  { way: 'practice', label: 'Play another tutorial puzzle' },
+  // First, and in color: what it shows is nowhere in the tutorial (TAF, 2027-01-02).
   { way: 'tour', label: 'Tour the puzzle screen and options' },
+  { way: 'practice', label: 'Play another tutorial puzzle' },
   { way: 'puzzle', label: 'Get started with a puzzle' },
   { way: 'choose', label: 'Choose puzzle size and difficulty' },
   { way: 'about', label: 'More about Mowzer’s Mosaic' },

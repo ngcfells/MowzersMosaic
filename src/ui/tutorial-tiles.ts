@@ -40,8 +40,9 @@ export interface TilePart {
   tip?: string;
 }
 
-/** A part is done when the player has done what it asks this often: once round the three states. */
-const TIMES = 3;
+/** A part is done when the player has done what it asks this often: a tile once round its three states, a slide once (TAF, 2027-01-02). */
+const TILE_TIMES = 3;
+const SLIDE_TIMES = 1;
 /** After this many strokes of the other kind, one after another, the part's tip comes. */
 const TIP_AFTER = 2;
 
@@ -138,6 +139,7 @@ class Part {
   /** The word over the tiles makes room for a burst while the cat slides. */
   private wordless = false;
   private times = 0;
+  private readonly enough: number;
   /** Strokes of the other kind since the last right one. */
   private wrongWay = 0;
 
@@ -146,6 +148,7 @@ class Part {
     [this.row, this.word, this.lines, this.turn] = [find('.tutorial-tile'), find('.tutorial-state'), find('.tutorial-lines'), find('.tutorial-turn')];
     this.tiles = [...this.row.querySelectorAll<HTMLButtonElement>('.cell')];
     this.count = this.tiles.length;
+    this.enough = this.count > 1 ? SLIDE_TIMES : TILE_TIMES;
     this.states = this.tiles.map(() => CELL_UNKNOWN);
     this.layer.className = 'cat-helper-layer';
     this.marks.className = 'tutorial-marks';
@@ -226,7 +229,7 @@ class Part {
     this.playersTurn = true;
     // It takes the place of the lines.
     this.lines.classList.add('is-gone');
-    this.turn.innerHTML = `<p class="tutorial-turn-title">Your Turn</p><p>${this.part.ask} Do it ${TIMES} times.</p>`;
+    this.turn.innerHTML = `<p class="tutorial-turn-title">Your Turn</p><p>${this.part.ask}${this.enough > 1 ? ` Do it ${this.enough} times.` : ''}</p>`;
     this.turn.classList.add('is-shown');
     this.onTurn?.();
   }
@@ -338,11 +341,11 @@ class Part {
         this.wrongWay = 0;
         this.turn.querySelector('.tutorial-tip')?.remove();
         this.times += 1;
-        const all = this.times === TIMES;
+        const all = this.times === this.enough;
         // On a small screen a very big one would cover the words, and the end of a row.
         const size = all ? (this.count > 1 || this.box.getBoundingClientRect().height < 240 ? 60 : 92) : 48;
         checkMark(this.marks, all, size, besideHand(this.row.getBoundingClientRect(), this.stage.getBoundingClientRect(), size), this.playing.after);
-        praise.textContent = all ? 'Well done!' : `Correct, ${this.times} of ${TIMES}`;
+        praise.textContent = all ? 'Well done!' : `Correct, ${this.times} of ${this.enough}`;
         if (!all) return;
         this.times = 0;
         this.turn.innerHTML = `<p>${ask}</p>`;

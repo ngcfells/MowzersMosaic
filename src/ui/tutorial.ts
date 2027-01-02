@@ -74,7 +74,7 @@ const TOUCHES = tilePage(1, [
   {
     hold: true,
     name: 'Touch-hold',
-    lines: ['Touch-hold to jump to the next type.'],
+    lines: ['Touch-hold to reverse order.'],
     ask: 'Touch-hold the tile.',
     tip: 'Keep your finger on the tile until the color changes.',
   },

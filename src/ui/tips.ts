@@ -12,6 +12,8 @@ import type { TipSceneName } from './tip-scenes';
 export interface TipRoom {
   /** The colors are the player's to choose: Random everything! is off. */
   ownColors: boolean;
+  /** The colors follow the seasonal themes: they are not locked. */
+  follows: boolean;
   hints: boolean;
   check: boolean;
   timer: boolean;
@@ -22,6 +24,8 @@ export interface TipRoom {
 export interface Tip {
   id: string;
   text: string;
+  /** In place of `text` while the colors follow the seasons already (TAF, 2027-01-02). */
+  following?: string;
   /** For a computer, where a mouse does what a finger does on a phone. */
   mouse?: string;
   /** Goes on with this while hints are on. */
@@ -46,6 +50,7 @@ export const TIPS: readonly Tip[] = [
     needs: 'ownColors',
     asksColors: true,
     text: 'Would you like the color palette to follow the *Seasonal themes*?',
+    following: 'Your color palette follows the *Seasonal themes*. Would you like to lock it instead?',
     where: `You can always change this in {settings} *Settings*, under ${PALETTE}.`,
   },
   {
@@ -178,7 +183,8 @@ function markSeen(room: TipRoom, tip: Tip, seen: readonly string[], wait: number
   writeJson(TIPS_KEY, { wait, seen: newRound ? [tip.id] : [...seen, tip.id] });
 }
 
-export const tipText = (tip: Tip, { touch, hints }: Pick<TipRoom, 'touch' | 'hints'>): string => {
+export const tipText = (tip: Tip, { touch, hints, follows }: Pick<TipRoom, 'touch' | 'hints' | 'follows'>): string => {
+  if (follows && tip.following) return tip.following;
   const text = touch ? tip.text : (tip.mouse ?? tip.text);
   return hints && tip.withHints ? `${text} ${tip.withHints}` : text;
 };

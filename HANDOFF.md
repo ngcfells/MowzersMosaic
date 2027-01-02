@@ -5,6 +5,10 @@
 **Bug fixes only** (owner, 2027-01-02: "no new features, no new animations"): the second wave of alpha testers is looking at the game, as released in `58fd6992`.
 Nothing is half done. The testing mode (`FIRST_TIME_AT_EACH_OPENING`) is still on.
 
+**From the first feedback of that wave, as TAF decided** (2027-01-02; the rest of that feedback stays as it is, on her word): the tour is the first button on the last page of the tutorial and leads back there; one slide is
+enough on page 3; touch-hold "reverses order" (no more "next type"); and the first page has **Use random palette** under the palettes (`useRandomPalette` in `app.ts`): Tabby, not locked, so the colors of the season take turns with it
+from the next puzzle on. The first tip says so then, and offers the lock (`following` in `tips.ts`).
+
 **The way to the Play Store** (owner, 2027-01-02: "once alpha testers done we wrap this into an apk for pushing to the Play Store and then our Beta testing"): alpha wave 2 with
 bug fixes only, then the Android package, then the Play Store, then the beta test there. Nothing of it begins before the owner says that the alpha is done. To do then, gathered from
 the sections below (look for "Google Play" and "Android"):
@@ -759,7 +763,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   The upper one stays there to play with, so that the two ways can be compared. The words fade in under the tiles, and "Your Turn" comes in their place.
   Page 2: one tile the size of a Small board's square, in the theme's colors. Upper half: the helper cat's paw taps it filled, clear and unknown and leaves, then "Your Turn".
   Lower half: the same with touch and hold: clear, filled, unknown. A hold is a finger that stays, the right button of a mouse or X.
-  Page 3: five tiles in a row. Upper half "touch+slide", lower half "touch-hold... slide"; a part is done after sliding along the whole row three times.
+  Page 3: five tiles in a row. Upper half "touch+slide", lower half "touch-hold... slide"; a part is done after sliding along the whole row once (`SLIDE_TIMES`; TAF, 2027-01-02; before that three times, as on page 2).
   A page with `task` shows Next plain and without its color until the player has done both parts, then in color and bold. The pages come from `tilePage` in
   `src/ui/tutorial-tiles.ts` (a `Part` is one half); the tiles take strokes as the board does (finger, mouse buttons, Space, Enter or X with the arrows).
   **What the owner asked for on these pages** (2026-12-27): a comic burst by the paw says what it does ("touch!", "touch-hold!", "touch+slide!", "touch-hold... slide!") and fades, in the tutorial
@@ -772,7 +776,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   All of them are `LESSONS`: the 9, the 0, the corner 4, the last 6 on the edge, then the other 6, in the owner's words; from there `nextStep` works out what the game's hint would show, up to the last tile. The cat does all of the area in one touch and one unbroken slide, around the outside and into the middle last (owner, 2026-12-27; `strokesOf`, `planPathPaw`); it goes back to how it was, and the
   player does it; only the tiles of the area answer, and any way of getting them right counts. A later page has the earlier areas done on its board. The last lesson
   ends with a win animation of the game (`playTutorialWin`: the player's own choice of win, over the dialog; a press ends it), and a second later page 17 comes.
-  Page 17 (owner, 2026-12-27; `src/ui/tutorial-end.ts`): another tutorial puzzle, the tour, a puzzle, size and difficulty, About, Credits. The last two open over the tutorial.
+  Page 17 (owner, 2026-12-27; `src/ui/tutorial-end.ts`): the tour (first and in color since 2027-01-02, TAF; it leads back to this page however it ends, `tourFromTutorial` in `app.ts`), another tutorial puzzle, a puzzle, size and difficulty, About, Credits. The last two open over the tutorial.
   "Get started with a puzzle" opens a small Relaxing board with no animation (owner, 2026-12-27) and leaves the saved size and difficulty alone; a partly played board is asked about first, as always.
   **The back button leads from each of these back to page 17** (owner, 2026-12-27). Size and difficulty, About and Credits open over it. The tour and a puzzle leave it (`leaveTutorial` in
   `app.ts`), and the back button, after it has undone the moves, opens page 17 again, also after the tour is over, until the player starts another board. The board in play stays as it is. Browsers without `CloseWatcher` do not do this for the tour and a puzzle.

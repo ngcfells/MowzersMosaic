@@ -748,6 +748,8 @@ export class MosaicApp {
   private backWatcher: BackWatcher | undefined;
   /** The player went on from the last page of the tutorial, and the back button leads to it again. */
   private backToTutorial = false;
+  /** The tour that runs was started from the last page of the tutorial. */
+  private tourFromTutorial = false;
   private readonly dialogReturnFocus = new WeakMap<HTMLDialogElement, HTMLElement>();
 
   private readonly board = byId<HTMLDivElement>('board');
@@ -850,6 +852,7 @@ export class MosaicApp {
   private readonly customizeThemeButton = byId<HTMLButtonElement>('customize-theme-button');
   /** The standard palettes: in Settings, and on the first page of a new player. */
   private readonly presetStrips = [byId<HTMLDivElement>('preset-strip'), byId<HTMLDivElement>('first-presets')];
+  private readonly firstRandom = byId<HTMLButtonElement>('first-random');
   private readonly firstDialog = byId<HTMLDialogElement>('first-dialog');
   /** The tutorial was reached from the first page, not from Game Information. */
   private fromFirstPage = false;
@@ -1160,7 +1163,12 @@ export class MosaicApp {
         this.menuButton.setAttribute('aria-expanded', 'false');
         this.setTouring(true);
       },
-      afterEnd: () => this.setTouring(false),
+      afterEnd: () => {
+        this.setTouring(false);
+        // However it ended, a tour from the last page of the tutorial leads back there (TAF, 2027-01-02).
+        if (this.tourFromTutorial) this.tutorial.openAtEnd();
+        this.tourFromTutorial = false;
+      },
       appShell: () => this.appShell(),
       wayTo: this.wayTo,
       menuButton: () => this.menuButton,
@@ -1388,6 +1396,7 @@ export class MosaicApp {
       this.firstDialog.close();
     });
     this.wireMusicButton(byId<HTMLButtonElement>('first-music-button'));
+    this.firstRandom.addEventListener('click', () => this.useRandomPalette());
     // Only for a browser that does not know closedby: Escape and the back button are no way out.
     this.firstDialog.addEventListener('cancel', (event) => event.preventDefault());
     this.firstDialog.addEventListener('close', () => {
@@ -1416,6 +1425,19 @@ export class MosaicApp {
       `;
       for (const [nr, strip] of this.presetStrips.entries()) strip.append(nr ? button.cloneNode(true) : button);
     }
+    // A color each of some palettes, for the choice that has none of its own.
+    const some = ['tuxedo', 'pine', 'tabby', 'siamese', 'fjord'].map((id) => `<span style="background:${THEME_PRESETS.find((preset) => preset.id === id)!.theme.accent}"></span>`);
+    this.firstRandom.insertAdjacentHTML('afterbegin', `<span class="preset-swatches" aria-hidden="true">${some.join('')}</span>`);
+  }
+
+  /** "Use random palette" on the first page: Tabby, which takes turns with the colors of the seasons (TAF, 2027-01-02). */
+  private useRandomPalette(): void {
+    const tabby = THEME_PRESETS[0]!;
+    this.settings.theme = cloneTheme(tabby.theme);
+    this.settings.themePreset = tabby.id;
+    this.settings.lockedColors = '';
+    this.showOwnColors();
+    this.announce('Random palette: the colors follow the seasonal themes.');
   }
 
   private syncPresetStrip(): void {
@@ -1424,6 +1446,10 @@ export class MosaicApp {
     for (const button of this.presetStrips.flatMap((strip) => [...strip.querySelectorAll<HTMLButtonElement>('[data-preset]')])) {
       button.setAttribute('aria-pressed', String(button.dataset.preset === activeId));
     }
+    // On the first page a palette is locked, or it is the random one.
+    const random = !this.settings.lockedColors;
+    this.firstRandom.setAttribute('aria-pressed', String(random));
+    if (random) for (const button of this.presetStrips[1]!.querySelectorAll('[data-preset]')) button.setAttribute('aria-pressed', 'false');
   }
 
   /** One radio button with a name and a short line under it. */
@@ -1716,6 +1742,8 @@ export class MosaicApp {
       const target = event.target;
       if (!(target instanceof Element)) return;
       const button = target.closest<HTMLButtonElement>('[data-preset]');
+      // A palette of the first page is locked, also after the random one.
+      if (button?.dataset.preset && strip === this.presetStrips[1]) this.settings.lockedColors = button.dataset.preset;
       if (button?.dataset.preset) this.applyPreset(button.dataset.preset);
     });
 
@@ -2890,6 +2918,7 @@ export class MosaicApp {
     else if (way === 'choose') this.openDifficulty();
     else if (way === 'tour') {
       this.leaveTutorial();
+      this.tourFromTutorial = true;
       byId('tour-button').click();
     } else {
       // A small Relaxing board, there at once, with no animation. The saved size and difficulty stay (owner, 2026-12-27).
@@ -3588,7 +3617,7 @@ export class MosaicApp {
   /** What the tips can speak of, as the game is set now. */
   private tipRoom(): TipRoom {
     const { hintsEnabled, mistakeCheck, highScores, galleryEnabled, randomAll } = this.settings;
-    return { ownColors: !randomAll, hints: hintsEnabled, check: mistakeCheck, timer: highScores, gallery: galleryEnabled, touch: this.touchScreen };
+    return { ownColors: !randomAll, follows: !this.settings.lockedColors, hints: hintsEnabled, check: mistakeCheck, timer: highScores, gallery: galleryEnabled, touch: this.touchScreen };
   }
 
   /** A new puzzle, now and then with a tip first (owner, 2026-12-30): its animation begins when the tip is closed. */

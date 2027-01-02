@@ -58,7 +58,7 @@ A native wrapper is a later step. There is no Android SDK, Gradle or adb on the 
 
 - The board has a grid of tiles. Every tile ends filled or clear.
 - Each clue counts the filled tiles in the 3 × 3 area around it. The clue tile itself counts.
-- A touch turns an unknown tile filled, a filled tile clear, and a clear tile unknown again. Touch-hold goes the other way: unknown to clear, clear to filled, filled to unknown.
+- A touch turns an unknown tile filled, a filled tile clear, and a clear tile unknown again. Touch-hold reverses the order: unknown to clear, clear to filled, filled to unknown.
 - Touch+slide, or touch-hold... slide, goes on into the next tiles: each tile you pass over gets the mark the first tile just got. One Undo removes the whole stroke.
 - On a computer, a click is a touch and a right-click is a touch-hold; drag with either.
 - The icon between Undo and Redo is a bookmark of the board. Settings can make it a star, ribbon or flag. Press it (a click, double-click, right-click or touch-hold all do the same) to choose **Start Over** or **Set Bookmark**; once a bookmark is set, **Start Over**, **Go to Bookmark** or **Set New Bookmark**. **Start Over** clears the whole board, the timer, your hints and the bookmark; the board only fades out and in again, without a new-puzzle animation. The icon is the accent colour while you are at the bookmark, the text colour of your color palette once you have played past it, and gray when Undo has taken you to before it. The bookmark and your Undo history are saved with the game.
