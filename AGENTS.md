@@ -4,6 +4,10 @@ Claude, Freebuff and any other agent follow this file. `CLAUDE.md` only imports 
 "START HERE"; it is the source for the state of the work and for details. This repository is public: no personal names, e-mail
 addresses, tokens or folder paths of anyone's machine in committed files.
 
+## Bug fixes only (owner, 2027-01-02)
+
+"We are now only in bug fix mode... no new features, no new animations." The second wave of alpha testers has the game now. This holds until the owner ends it.
+
 ## Working together
 
 - Others work in this folder at the same time. Do not edit, move or commit files that another session is working on. Ask that session, or

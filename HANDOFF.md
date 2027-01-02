@@ -2,6 +2,9 @@
 
 ## START HERE: state on 2027-01-01
 
+**Bug fixes only** (owner, 2027-01-02: "no new features, no new animations"): the second wave of alpha testers is looking at the game, as released in `58fd6992`.
+Nothing is half done. The testing mode (`FIRST_TIME_AT_EACH_OPENING`) is still on.
+
 **#313, the yarn moon: the first pictures of the ball and of space are back** (owner, 2027-01-01: the ball "is brand new", so it is not
 weathered, and the newer background looked badly painted). Do not install the inked ones again; they are in `art/inked-set/fourth`.
 **The hall of medals (#317) and the deep city (#322, and #318 behind the sea folk) are clean and festive** (owner, 2027-01-01: "it is an awards
