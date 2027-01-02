@@ -7,6 +7,7 @@
  */
 import { clamp, lerp, svgNumber as n } from '../math';
 import { liveryOf, mix } from './heraldry';
+import { MORE_COATS } from './more-coats';
 import { CAT_FACES, MOWZER, catCoat, type FaceCoat } from './pets';
 import { animate, fixedBox } from './scenes';
 
@@ -28,76 +29,77 @@ interface BackMarks {
   tip?: string;
 }
 
-const [ORANGE, BLACK] = ['#de8a3d', '#2f2b28'];
-/** The saddle of a cat in two colors, and the cap that goes with it. */
-const SADDLE = 'M50 56 C72 54 82 76 84 92 C74 100 66 96 60 104 C54 112 44 108 40 100 C32 96 24 100 16 92 C20 74 30 54 50 56 Z';
+/** The cap of a cat with patches, as it is on the back of its head. */
 const CAP = 'M50 4 C74 4 82 24 78 36 C68 34 64 42 56 40 C48 38 44 46 36 42 C30 38 24 40 20 34 C18 18 28 4 50 4 Z';
 
-/** The cats of the other scenes as they are from behind, by their place in `CAT_FACES`. The others have their stripes, or nothing. */
-const FROM_BEHIND: Readonly<Record<number, BackMarks>> = {
-  3: { paw: '#f8f6f1', tip: '#f8f6f1' },
-  // The calico: orange and black on white, no two patches alike.
-  5: {
-    back: [
-      [ORANGE, 'M50 54 C66 54 74 66 78 78 C72 88 62 84 56 76 C52 70 46 66 50 54 Z'],
-      [BLACK, 'M12 84 C22 78 36 82 38 92 C40 102 28 112 12 110 Z'],
-      [ORANGE, 'M40 104 C48 98 58 104 56 114 C54 122 44 122 40 116 Z'],
-      [BLACK, 'M70 96 C78 92 88 96 88 106 C80 114 70 110 70 96 Z'],
-    ],
-    head: [
-      [BLACK, 'M18 10 C30 4 44 8 44 20 C44 32 32 36 20 34 Z'],
-      [ORANGE, 'M58 6 C72 6 82 20 80 36 C74 44 62 40 58 30 C54 22 54 12 58 6 Z'],
-    ],
-    ears: [BLACK, ORANGE],
-    sleeve: ORANGE,
-    tail: ORANGE,
-    tip: BLACK,
-  },
-  // The Siamese: dark only where it ends.
-  6: { ears: ['#5b4334', '#5b4334'], paw: '#5b4334', tail: '#5b4334' },
-};
+/** Two colors on white, no two patches alike. */
+const calico = (warm: string, dark: string): BackMarks => ({
+  back: [
+    [warm, 'M50 54 C66 54 74 66 78 78 C72 88 62 84 56 76 C52 70 46 66 50 54 Z'],
+    [dark, 'M12 84 C22 78 36 82 38 92 C40 102 28 112 12 110 Z'],
+    [warm, 'M40 104 C48 98 58 104 56 114 C54 122 44 122 40 116 Z'],
+    [dark, 'M70 96 C78 92 88 96 88 106 C80 114 70 110 70 96 Z'],
+  ],
+  head: [
+    [dark, 'M18 10 C30 4 44 8 44 20 C44 32 32 36 20 34 Z'],
+    [warm, 'M58 6 C72 6 82 20 80 36 C74 44 62 40 58 30 C54 22 54 12 58 6 Z'],
+  ],
+  ears: [dark, warm],
+  sleeve: warm,
+  tail: warm,
+  tip: dark,
+});
+const tortie = (warm: string, mid: string): BackMarks => ({
+  back: [
+    [warm, 'M30 62 C40 58 46 66 42 74 C36 82 26 82 24 74 Z'],
+    [mid, 'M56 70 C66 66 74 74 72 84 C64 90 54 84 56 70 Z'],
+    [warm, 'M18 96 C26 90 38 94 36 104 C32 112 20 112 16 106 Z M62 98 C72 94 82 100 80 110 C72 116 60 110 62 98 Z'],
+    [mid, 'M42 92 C50 88 56 94 52 102 C46 106 40 100 42 92 Z'],
+  ],
+  head: [
+    [warm, 'M50 8 C60 6 66 16 62 26 C56 32 48 26 50 8 Z M24 32 C32 28 38 36 34 44 C28 48 22 42 24 32 Z'],
+    [mid, 'M62 36 C70 32 78 36 74 46 C68 52 60 46 62 36 Z'],
+  ],
+  ears: [null, warm],
+  sleeve: warm,
+  tip: warm,
+});
+const points = (color: string): BackMarks => ({ ears: [color, color], paw: color, tail: color });
+const van = (color: string): BackMarks => ({ head: [[color, CAP]], ears: [color, color], tail: color });
+const WHITE = '#fbf7ef';
 
-/** More cats than the game has faces for: here they turn their backs. */
-const STRANGERS: readonly { coat: FaceCoat; marks: BackMarks }[] = [
-  {
-    // A tortoiseshell.
-    coat: { fur: '#3a2a22', line: '#1b130f' },
-    marks: {
+/** The cats with patches or other ends as they are from behind (owner, 2027-01-01). The others have their stripes, or nothing. */
+const FROM_BEHIND = new Map<FaceCoat, BackMarks>([
+  [CAT_FACES[3]!, { paw: '#f8f6f1', tip: '#f8f6f1' }],
+  [MORE_COATS.calico, calico('#e0893a', '#3a322d')],
+  [MORE_COATS['dilute calico'], calico('#eec79a', '#949ba8')],
+  [MORE_COATS.tortoiseshell, tortie('#cf7a34', '#8f5a34')],
+  [MORE_COATS['dilute tortoiseshell'], tortie('#ecc9a0', '#b9aaa4')],
+  [
+    MORE_COATS['black and white'],
+    {
+      ...van('#35302d'),
       back: [
-        ['#c8702c', 'M30 62 C40 58 46 66 42 74 C36 82 26 82 24 74 Z'],
-        ['#8a5530', 'M56 70 C66 66 74 74 72 84 C64 90 54 84 56 70 Z'],
-        ['#c8702c', 'M18 96 C26 90 38 94 36 104 C32 112 20 112 16 106 Z M62 98 C72 94 82 100 80 110 C72 116 60 110 62 98 Z'],
-        ['#8a5530', 'M42 92 C50 88 56 94 52 102 C46 106 40 100 42 92 Z'],
+        ['#35302d', 'M34 58 C50 52 62 62 58 76 C52 88 34 86 28 74 C26 68 28 62 34 58 Z'],
+        ['#35302d', 'M64 88 C76 82 90 92 88 106 C78 116 62 108 64 88 Z M14 104 C24 98 34 104 32 114 C28 124 16 122 14 116 Z'],
       ],
-      head: [
-        ['#c8702c', 'M50 8 C60 6 66 16 62 26 C56 32 48 26 50 8 Z M24 32 C32 28 38 36 34 44 C28 48 22 42 24 32 Z'],
-        ['#8a5530', 'M62 36 C70 32 78 36 74 46 C68 52 60 46 62 36 Z'],
-      ],
-      ears: [null, '#c8702c'],
-      sleeve: '#c8702c',
-      tip: '#c8702c',
     },
-  },
-  {
-    // Black on white, like a cow.
-    coat: { fur: '#fbf7ef', line: '#3a322c' },
-    marks: {
-      back: [
-        ['#2b2826', 'M34 58 C50 52 62 62 58 76 C52 88 34 86 28 74 C26 68 28 62 34 58 Z'],
-        ['#2b2826', 'M64 88 C76 82 90 92 88 106 C78 116 62 108 64 88 Z M14 104 C24 98 34 104 32 114 C28 124 16 122 14 116 Z'],
-      ],
-      head: [['#2b2826', CAP]],
-      ears: ['#2b2826', '#2b2826'],
-      tail: '#2b2826',
-      tip: '#fbf7ef',
+  ],
+  [MORE_COATS['ginger van'], van('#e8964a')],
+  [MORE_COATS['ginger and white'], { paw: WHITE, tip: WHITE }],
+  [MORE_COATS['gray and white'], { paw: WHITE, tip: WHITE }],
+  [
+    MORE_COATS['spotted tabby'],
+    {
+      back: [['#7c4c20', [[38, 68], [50, 66], [62, 68], [30, 82], [43, 80], [57, 80], [70, 82], [26, 97], [39, 95], [52, 95], [65, 96], [77, 98], [32, 111], [45, 110], [57, 111]].map(([x, y]) => `M${x! - 3.4} ${y} a3.4 3 0 1 0 6.8 0 a3.4 3 0 1 0 -6.8 0 Z`).join(' ')]],
+      head: [['#7c4c20', 'M48 11 H52 L51.4 29 H48.6 Z M40.4 13 L43.6 12 L43 25 H40.6 Z M59.6 13 L56.4 12 L57 25 H59.4 Z']],
+      tip: '#7c4c20',
     },
-  },
-  { coat: { fur: '#fbf7ef', line: '#6b3a16' }, marks: { back: [['#e8964a', SADDLE]], head: [['#e8964a', CAP]], ears: ['#e8964a', '#e8964a'], tail: '#e8964a', sleeve: '#e8964a' } },
-  { coat: { fur: '#f8f6f1', line: '#383735' }, marks: { back: [['#8d8f94', SADDLE]], head: [['#8d8f94', CAP]], ears: ['#8d8f94', '#8d8f94'], tail: '#8d8f94', tip: '#f8f6f1' } },
-];
-/** How many coats there are in the crowd. */
-export const CROWD_COATS = CAT_FACES.length + STRANGERS.length;
-const crowdCoat = (coat: number): { coat: FaceCoat; marks: BackMarks } => STRANGERS[coat - CAT_FACES.length] ?? { coat: catCoat(coat), marks: FROM_BEHIND[coat] ?? {} };
+  ],
+  [MORE_COATS['seal point'], points('#5b4334')],
+  [MORE_COATS['blue point'], points('#8892a0')],
+  [MORE_COATS['flame point'], points('#e6a468')],
+]);
 
 export type CrowdHat = 'none' | 'cone' | 'hood' | 'cap';
 export type CrowdHold = 'nothing' | 'pennant' | 'turkey-leg';
@@ -109,7 +111,7 @@ export interface CrowdCat {
   width: number;
   /** 0 is the row at the field, and each after that is nearer to us. */
   row: number;
-  /** Its place in `CROWD_COATS`. */
+  /** Its place in `CAT_FACES`. */
   coat: number;
   hat: CrowdHat;
   holds: CrowdHold;
@@ -153,9 +155,9 @@ export function planCrowd(space: CrowdSpace, random: () => number): CrowdPlan {
     const count = Math.ceil(view.width / gap) + 1;
     const from = (view.width - (count - 1) * gap) / 2 + (row % 2 ? gap / 2 : 0);
     for (let seat = 0; seat < count; seat += 1) {
-      let coat = Math.floor(random() * CROWD_COATS);
+      let coat = Math.floor(random() * CAT_FACES.length);
       // No two alike side by side, and there is one Mowzer.
-      while (coat === before || (coat === MOWZER && cats.some((cat) => cat.coat === MOWZER))) coat = (coat + 1) % CROWD_COATS;
+      while (coat === before || (coat === MOWZER && cats.some((cat) => cat.coat === MOWZER))) coat = (coat + 1) % CAT_FACES.length;
       before = coat;
       const dress = random();
       const holds: CrowdHold = random() < 0.2 ? 'pennant' : 'nothing';
@@ -243,7 +245,8 @@ const TAIL_ROOT = 'M72 114 C63 111.6 56.6 115 56.6 119.6 C56.6 124.4 63 127 72 1
 let clips = 0;
 
 export function crowdCatSvg(cat: Pick<CrowdCat, 'coat' | 'hat' | 'holds' | 'side' | 'paw'>, livery = 0): string {
-  const { coat, marks: own } = crowdCoat(cat.coat);
+  const coat = catCoat(cat.coat);
+  const own = FROM_BEHIND.get(coat) ?? {};
   // A cat with colors of its own from behind has no stripes there.
   const stripe = coat.tabby?.stripe ?? (own.back || own.ears ? undefined : coat.mark);
   const limbFur = coat.legs ?? coat.fur;

@@ -10,7 +10,6 @@ import { planBonfire, planMaypole, planMidnight } from '../src/seasons/summer/mi
 import { ALLY_OVER, COUPLES_MS, COUPLES_TUNE, COUPLE_WIDE, FLOAT_ASPECT, PARADE_MS, PARADE_TUNE, coupleSvg, marchersSvg, planCouples, planPrideMarch, planPrideParade, scarfAtLean } from '../src/seasons/summer/pride';
 import { PRIDE_FLAGS, billow, prideFlag } from '../src/seasons/summer/pride-flags';
 import { TUNES, type TuneName } from '../src/audio/tunes';
-import { CAT_FACES } from '../src/ui/pets';
 import { PAGES, STAGES, UNDER_WORDS, holdsForTiles } from './scene-stages';
 
 describe('the new-puzzle scenes of Summer', () => {
@@ -197,7 +196,7 @@ describe('the wins of Summer', () => {
         expect(shelf.at).toBeLessThan(4400);
       }
       const portrait = planPortrait(view, floor);
-      expect(portrait.cats).toHaveLength(CAT_FACES.length);
+      expect(portrait.cats).toHaveLength(9);
       fits(portrait.frame.height);
       for (const cat of portrait.cats) {
         expect(cat.x - cat.height * 0.4, label).toBeGreaterThanOrEqual(0);

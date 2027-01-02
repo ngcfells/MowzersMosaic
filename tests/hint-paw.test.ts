@@ -465,8 +465,8 @@ describe('helper cat', () => {
   });
 
   it('wraps a number that is not a coat, and picks every cat', () => {
-    expect(helperCat(9).paint).toBe(0);
-    expect(helperCat(-1).paint).toBe(8);
+    expect(helperCat(CAT_FACES.length).paint).toBe(0);
+    expect(helperCat(-1).paint).toBe(CAT_FACES.length - 1);
     expect(helperCat(2.9).paint).toBe(2);
     const seen = new Set<string>();
     for (let roll = 0; roll < 1; roll += 0.01) seen.add(pickHelperCat(() => roll).arm.id);

@@ -9,6 +9,7 @@
  *   plain pillar, and everybody wears a sweatband.
  */
 import type { SoundCue, VoiceCue } from '../../audio/engine';
+import { patched } from '../../ui/coat-marks';
 import { tailRoot } from '../../ui/tabby-marks';
 import { clamp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
@@ -118,7 +119,9 @@ const polePaw = ({ fur, line, muzzle }: FaceCoat): string =>
   svg('0 0 60 96', `<ellipse cx="46.500" cy="41" rx="8" ry="5.800" fill="${muzzle ?? fur}" stroke="${line}" stroke-width="2"/><path d="M49.500 38.400 H53.600 M50 41 H54.400 M49.500 43.600 H53.600" stroke="${line}" stroke-width="1.200" stroke-linecap="round"/>`);
 
 /** A cat on its way up the page, seen from above, 60 x 96, with a red collar: three paws walk, and the fourth has the pole (`polePaw`). */
-function fromAbove({ fur, line, mark, muzzle }: FaceCoat): string {
+function fromAbove({ fur, line, mark, muzzle, marks }: FaceCoat): string {
+  const back = 'M16 38 C10 52 10 72 20 79 C26 82 34 82 40 79 C50 72 50 52 44 38 Z';
+  const head = 'M12 22 C12 10 22 5 30 5 C38 5 48 10 48 22 C48 32 40 37 30 37 C20 37 12 32 12 22 Z';
   const s = `stroke="${line}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
   const paw = (x: number, y: number) => `<g class="pet-leg"><ellipse cx="${x}" cy="${y}" rx="5.600" ry="7.600" fill="${muzzle ?? fur}" ${s}/></g>`;
   const tail = 'd="M30 76 C30 92 46 80 48 93" fill="none" stroke-linecap="round"';
@@ -127,13 +130,15 @@ function fromAbove({ fur, line, mark, muzzle }: FaceCoat): string {
   return svg(
     '0 0 60 96',
     `${paw(12, 40)}${paw(12, 70)}${paw(48, 72)}` +
-      `<path ${tail} stroke="${line}" stroke-width="8.600"/><path ${tail} stroke="${fur}" stroke-width="5"/>` +
-      `<path d="M16 38 C10 52 10 72 20 79 C26 82 34 82 40 79 C50 72 50 52 44 38 Z" fill="${fur}" ${s}/>` +
-      tailRoot('M30 76 C30 92 46 80 48 93', 5, fur, 31) +
+      `<path ${tail} stroke="${line}" stroke-width="8.600"/><path ${tail} stroke="${marks?.tail ?? fur}" stroke-width="5"/>` +
+      `<path d="${back}" fill="${fur}" ${s}/>` +
+      patched(back, marks?.top, s, 'translate(8 -18) scale(0.44)') +
+      tailRoot('M30 76 C30 92 46 80 48 93', 5, marks?.tail ?? fur, 31, '', marks?.tail ? 13 : 0) +
       (mark ? `<path d="M22 50 C27 53 33 53 38 50 M19 60 C26 64 34 64 41 60 M21 70 C27 73 33 73 39 70" fill="none" stroke="${mark}" stroke-width="3.400" stroke-linecap="round"/>` : '') +
       `<path ${collar} stroke="${LINE}" stroke-width="6.400"/><path ${collar} stroke="#c8434e" stroke-width="3.800"/>` +
-      `<path d="M13 20 L6 38 L25 34 Z M47 20 L54 38 L35 34 Z" fill="${mark ?? fur}" ${s}/>` +
-      `<path d="M12 22 C12 10 22 5 30 5 C38 5 48 10 48 22 C48 32 40 37 30 37 C20 37 12 32 12 22 Z" fill="${fur}" ${s}/>` +
+      `<path d="M13 20 L6 38 L25 34 Z" fill="${marks?.ears?.[0] ?? mark ?? fur}" ${s}/><path d="M47 20 L54 38 L35 34 Z" fill="${marks?.ears?.[1] ?? mark ?? fur}" ${s}/>` +
+      `<path d="${head}" fill="${fur}" ${s}/>` +
+      patched(head, marks?.face, s, 'translate(30 20) scale(18 -17)') +
       (mark ? `<path d="M25 27 V34 M30 25 V34 M35 27 V34" stroke="${mark}" stroke-width="2.600" stroke-linecap="round"/>` : '') +
       `<g fill="#f4f0c8" stroke="${line}" stroke-width="1.200"><ellipse cx="22.600" cy="15" rx="4" ry="4.400"/><ellipse cx="37.400" cy="15" rx="4" ry="4.400"/></g><ellipse cx="22.600" cy="13.800" rx="1.800" ry="2.800" fill="#22242c"/><ellipse cx="37.400" cy="13.800" rx="1.800" ry="2.800" fill="#22242c"/>` +
       `<path d="M27 5.600 H33 L30 9.600 Z" fill="#e88a93" stroke="${line}" stroke-width="1"/>${whiskers} stroke="${line}" stroke-width="1.200" stroke-linecap="round"/>`,

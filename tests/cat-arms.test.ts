@@ -7,8 +7,9 @@ const count = (text: string, part: string) => text.split(part).length - 1;
 describe('the sitting cat that holds something', () => {
   it('is the cat it always was when no pose is given', () => {
     let all = '';
-    // The brown tabby came later (2026-12-28), and changed none of the seven before it.
-    for (let paint = 0; paint < 7; paint += 1) {
+    // The brown tabby came later (2026-12-28), and changed none of those before it. The calico and the Siamese have their true
+    // markings since 2027-01-01, and the five others are still the same to the letter.
+    for (let paint = 0; paint < 5; paint += 1) {
       for (const mood of ['calm', 'scared', 'happy'] as const) {
         for (const ears of ['up', 'flat'] as const) all += catSitSvg(paint, mood, ears);
       }
@@ -17,9 +18,9 @@ describe('the sitting cat that holds something', () => {
     // Taken again on 2026-12-24, when the two black coats got pale face lines; the other five were the same to the letter.
     // The class by which the finale of a win finds the cats (2026-12-25) is no part of the drawing.
     // Its shoulders are round since 2026-12-29: with the body it had before, all of it is still the same to the letter.
-    expect(count(all, SIT_BODY)).toBe(7 * 3 * 2);
+    expect(count(all, SIT_BODY)).toBe(5 * 3 * 2);
     const before = all.replaceAll(SIT_BODY, 'M14 30 C8 40 6 52 9 60 C12 63 38 63 41 60 C44 52 42 40 36 30 Z');
-    expect(createHash('sha256').update(before.replaceAll(' class="cat-sit"', '')).digest('hex')).toBe('907cb57ce1701a580af2d30435412457036ed8c5116dae7995b9ad27ad52bc74');
+    expect(createHash('sha256').update(before.replaceAll(' class="cat-sit"', '')).digest('hex')).toBe('c500492f43efe86f429e4b8b489424c520f9f4ed2950ec9e0af9d27372ddfbf2');
     expect(all).not.toContain('pet-foot');
   });
 

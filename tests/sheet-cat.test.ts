@@ -126,8 +126,8 @@ describe('who the sheet cat is', () => {
       // A gentle cat stays gentle, whatever it is asked.
       expect(pickCat(seeded(seed), { temper: 'gentle', breaks: true }).rough).toBe(false);
       // A coat out of range wraps round; one that is no number is rolled.
-      expect(pickCat(seeded(seed), { coat: 10 }).paint).toBe(1);
-      expect(pickCat(seeded(seed), { coat: -1 }).paint).toBe(8);
+      expect(pickCat(seeded(seed), { coat: CAT_FACES.length + 1 }).paint).toBe(1);
+      expect(pickCat(seeded(seed), { coat: -1 }).paint).toBe(CAT_FACES.length - 1);
       expect(pickCat(seeded(seed), { coat: Number.NaN }).paint).toBe(rolled.paint);
     }
   });

@@ -27,10 +27,13 @@ describe('the knights and their arms', () => {
     }
   });
 
-  it('can be drawn many times on one page, as nothing in them has an id', () => {
+  it('can be drawn many times on one page, as no id in them comes twice', () => {
     for (const livery of all) {
       for (const draw of [capybaraSvg, catKnightSvg, heraldBannerSvg, heraldShieldSvg]) {
-        expect(draw(livery)).not.toMatch(/\sid=/);
+        // Only the patches of a coat have one, another every time (coat-marks.ts).
+        const ids = [...(draw(livery) + draw(livery)).matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id!);
+        expect(new Set(ids).size).toBe(ids.length);
+        for (const id of ids) expect(id).toMatch(/^coat-clip-\d+$/);
       }
     }
   });

@@ -4,7 +4,7 @@ import { catCoat } from '../../ui/pets';
 
 const L = '#4c3420';
 const WILD: WildCoat = { fur: '#d4b07c', line: L, mark: '#8c6844', pale: '#f4e4c4' };
-const HOUSE = catCoat(6);
+const HOUSE = catCoat(0);
 const BARS = '<path d="M46 34 l-3 14 M58 32 l-2 15 M70 32 l-1 14" stroke="#8c6844" stroke-width="3" stroke-linecap="round" fill="none"/>';
 const TAIL = `<path d="M14 82 C4 62 26 54 20 34 C16 18 24 7 34 11 C42 15 38 25 31 22" fill="none" stroke="${L}" stroke-width="9" stroke-linecap="round"/><path d="M14 82 C4 62 26 54 20 34 C16 18 24 7 34 11 C42 15 38 25 31 22" fill="none" stroke="#d4b07c" stroke-width="5.600" stroke-linecap="round"/><path d="M19 26 C19 16 26 8 34 11 C42 15 38 25 31 22" fill="none" stroke="#3c2c20" stroke-width="5.600" stroke-linecap="round" stroke-dasharray="5 3"/>`;
 /** A cat's ears are pointed, a wild one's too. */
@@ -108,7 +108,7 @@ const day: DayScene = {
     const till = sofaX - sofaW * (phone ? 0.420 : 0.560);
     const strides = 26;
     track(cat, [[0, { x: from - cw * 0.300 }], ...range(strides, (step): Key => [300 + ((step + 1) / strides) * (leaps - 700), { x: from + (till - from) * ((step + 1) / strides), y: step % 2 ? 0 : -h * 0.009, r: step % 2 ? 1 : -1 }]), [leaps - 200, { sy: 0.900, y: 0, r: 0 }, OUT], [leaps + 230, { sy: 1, x: (till + sofaX) / 2, y: seat - catFoot - h * 0.110, r: -8 }, IN], [leaps + 450, { x: sofaX, y: seat - catFoot, r: 0 }], [leaps + 900, { o: 1 }], [leaps + 901, { o: 0 }]]);
-    const lies = p.prop(curledCat(6).replaceAll(HOUSE.fur, WILD.fur).replaceAll(HOUSE.line, L).replaceAll(HOUSE.mark ?? HOUSE.line, WILD.mark!), sofaX, cw * 0.900, cw * 0.450, seat + h * 0.004);
+    const lies = p.prop(curledCat(0).replaceAll(HOUSE.fur, WILD.fur).replaceAll(HOUSE.line, L).replaceAll(HOUSE.mark ?? HOUSE.line, WILD.mark!), sofaX, cw * 0.900, cw * 0.450, seat + h * 0.004);
     lies.style.zIndex = '6';
     track(lies, [[leaps + 900, { o: 0, sy: 1.200, sx: 0.900 }], [leaps + 901, { o: 1 }, OUT], [leaps + 1150, { sy: 0.960, sx: 1.030 }, SOFT], ...range(4, (breath): Key => [leaps + 1450 + breath * 380, { sy: breath % 2 ? 0.970 : 1.050, sx: 1 }, SOFT])]);
     p.say('crackle', 300, 1100);

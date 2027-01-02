@@ -137,14 +137,17 @@ export interface PortraitPlan {
   cats: { x: number; y: number; height: number }[];
 }
 
-/** Everyone in the game, one of each coat, in two rows. */
+/** As many as fit in the picture. */
+const PORTRAIT_CATS = 9;
+
+/** A family of cats, no two of one coat, in two rows. */
 export function planPortrait(view: Size, floor: number): PortraitPlan {
   const room = roomUnder(floor);
   const height = Math.min(room * 0.96, view.width * 0.7, 420);
   const width = Math.min(view.width * 0.94, height * 1.75);
   const cat = Math.min(height * 0.5, width / 4.6);
-  const back = Math.floor(CAT_FACES.length / 2);
-  const front = CAT_FACES.length - back;
+  const back = Math.floor(PORTRAIT_CATS / 2);
+  const front = PORTRAIT_CATS - back;
   const row = (count: number, y: number) => Array.from({ length: count }, (_, index) => ({ x: width / 2 + (index - (count - 1) / 2) * cat * 0.92, y, height: cat }));
   return { frame: { width, height }, cats: [...row(back, height * 0.62), ...row(front, height * 0.93)] };
 }

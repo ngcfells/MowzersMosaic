@@ -5,6 +5,7 @@
  */
 import { lerp, svgNumber as n } from '../math';
 import { type ClothPattern, liveryOf, mix, shieldShapes } from './heraldry';
+import { tailTip } from './coat-marks';
 import { catCoat, catFace } from './pets';
 
 export { LIVERIES, type Livery, heraldBannerSvg, heraldShieldSvg } from './heraldry';
@@ -326,7 +327,8 @@ export function catKnightSvg(livery: number, seat: 'saddle' | 'shell' = 'saddle'
   return (
     '<svg viewBox="0 0 150 120" aria-hidden="true" focusable="false">' +
     `<path d="${tail}" fill="none" stroke="${coat.line}" stroke-width="6.4" stroke-linecap="round"/>` +
-    `<path d="${tail}" fill="none" stroke="${coat.fur}" stroke-width="4" stroke-linecap="round"/>` +
+    `<path d="${tail}" fill="none" stroke="${coat.marks?.tail ?? coat.fur}" stroke-width="4" stroke-linecap="round"/>` +
+    tailTip(tail, 4, coat.marks?.tip) +
     (coat.mark ? `<path d="M40.2 33.2 C41.6 28 48 27.6 49.6 32" fill="none" stroke="${coat.mark}" stroke-width="4" stroke-linecap="round"/>` : '') +
     (seat === 'saddle' ? RIDING_LEG : '') +
     // The tabard: plain linen, belted, its skirt split at the side for the thigh.
@@ -368,7 +370,7 @@ export function catKnightSvg(livery: number, seat: 'saddle' | 'shell' = 'saddle'
     `<path d="M56.4 35 C56.4 32.4 58.2 30.8 60.4 30.8 C62.8 30.8 64.4 32.6 64.4 35 C64.4 37.6 62.6 39.4 60.4 39.4 C58 39.4 56.4 37.4 56.4 35 Z" fill="${STEEL_LIGHT}" ${OUTLINE}/>` +
     `<path d="M55 21.4 L68.2 21.4 L67.4 25.2 C63.6 26.6 59.4 26.6 55.8 25.2 Z" fill="${STEEL}" ${OUTLINE}/>` +
     `<path d="M54.2 21.6 C53.8 16.4 57.4 13.2 61.6 13.2 C65.8 13.2 69.2 16.4 68.8 21.6 Z" fill="${STEEL_LIGHT}" ${OUTLINE}/>` +
-    `<ellipse cx="78" cy="35.3" rx="4.5" ry="4.3" fill="${coat.fur}" stroke="${coat.line}" stroke-width="1.6"/>` +
+    `<ellipse cx="78" cy="35.3" rx="4.5" ry="4.3" fill="${coat.muzzle ?? coat.fur}" stroke="${coat.line}" stroke-width="1.6"/>` +
     `<path d="M77 33 L77 37.6 M79.6 33.2 L79.6 37.4" fill="none" stroke="${coat.line}" stroke-width="0.9" stroke-linecap="round"/>` +
     shieldShapes(livery, SHIELD_AT.x, SHIELD_AT.y, SHIELD_AT.cell, true) +
     '</svg>'

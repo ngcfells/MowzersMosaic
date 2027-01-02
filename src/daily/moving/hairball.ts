@@ -1,4 +1,5 @@
 /** Hairball Awareness Day: the board heaves, once, twice, stops, and out it comes in one damp lump; everybody runs for the rug, and it was a squeaky toy. */
+import { patched, patchedBack } from '../../ui/coat-marks';
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catSitSvg } from '../../ui/pets';
 
@@ -79,7 +80,7 @@ const day: DayScene = {
     const cs = h * (phone ? 0.330 : 0.400);
     // It has its back to us, and its shoulders go up and down. Everyone who has a cat knows this back.
     const own = catCoat(5);
-    const behind = p.prop(svg('0 0 60 76', `<path d="M42 66 C56 70 58 56 50 50" fill="none" stroke="${own.line}" stroke-width="8" stroke-linecap="round"/><path d="M42 66 C56 70 58 56 50 50" fill="none" stroke="${own.mark}" stroke-width="4.600" stroke-linecap="round"/><path d="M30 26 C46 28 52 50 48 72 H12 C8 50 14 28 30 26 Z" fill="${own.fur}" stroke="${own.line}" stroke-width="2.200"/><path d="M22 40 Q30 46 38 40 M19 50 Q30 57 41 50 M18 61 Q30 68 42 61" fill="none" stroke="${own.mark}" stroke-width="4" stroke-linecap="round"/><path d="M16 22 L14 4 L25 11 H35 L46 4 L44 22 C46 34 38 39 30 39 C22 39 14 34 16 22 Z" fill="${own.fur}" stroke="${own.line}" stroke-width="2.200" stroke-linejoin="round"/><path d="M30 13 V22 M23 15 L24 22 M37 15 L36 22" stroke="${own.mark}" stroke-width="3" stroke-linecap="round"/>`), mid, cs * 0.760, cs * 0.963, ground);
+    const behind = p.prop(svg('0 0 60 76', `<path d="M42 66 C56 70 58 56 50 50" fill="none" stroke="${own.line}" stroke-width="8" stroke-linecap="round"/><path d="M42 66 C56 70 58 56 50 50" fill="none" stroke="${own.marks?.tail ?? own.fur}" stroke-width="4.600" stroke-linecap="round"/><path d="M30 26 C46 28 52 50 48 72 H12 C8 50 14 28 30 26 Z" fill="${own.fur}" stroke="${own.line}" stroke-width="2.200"/>${patched('M30 26 C46 28 52 50 48 72 H12 C8 50 14 28 30 26 Z', own.marks?.top, `stroke="${own.line}" stroke-width="2.200"`, 'translate(5 -28) scale(0.5)')}<path d="M16 22 L14 4 L25 11 H35 L46 4 L44 22 C46 34 38 39 30 39 C22 39 14 34 16 22 Z" fill="${own.fur}" stroke="${own.line}" stroke-width="2.200" stroke-linejoin="round"/>${patchedBack('M16 22 L14 4 L25 11 H35 L46 4 L44 22 C46 34 38 39 30 39 C22 39 14 34 16 22 Z', own.marks, `stroke="${own.line}" stroke-width="2.200" stroke-linejoin="round"`, [30, 24, 16, 16])}`), mid, cs * 0.760, cs * 0.963, ground);
     behind.style.zIndex = '4';
     const heave = (from: number, count: number): Key[] => range(count, (one): Key[] => [[from + one * 420, { sy: 1, sx: 1, y: 0 }, IN], [from + one * 420 + 170, { sy: 0.820, sx: 1.110 }, OUT], [from + one * 420 + 330, { sy: 1.070, sx: 0.950 }, SOFT]]).flat();
     track(behind, [...heave(hup, 3), [freeze - 200, { sy: 1, sx: 1 }], ...heave(freeze + 500, 6), [turns, { sy: 1, sx: 1, o: 1 }, IN], [turns + 140, { sx: 0.050 }], [turns + 141, { o: 0 }]]);

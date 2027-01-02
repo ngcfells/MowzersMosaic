@@ -8,6 +8,7 @@ import { svgNumberFine as n } from '../math';
 import { STREAK, broken, tabbyCollar, tabbyFace, tabbyTail, type TabbyMarks, tailRoot } from './tabby-marks';
 import { lineOn } from './cat-looks';
 import { patched, patchedFace, tailTip, type CoatMarks } from './coat-marks';
+import { LATER_COATS, MORE_COATS } from './more-coats';
 import { mixHex } from './contrast';
 
 const INK = '#2b2420';
@@ -27,9 +28,9 @@ export interface FaceCoat {
   ears?: string;
   /** The front legs, where they are not of the fur's color down to the paw. */
   legs?: string;
-  /** Patches, points or spots (coat-marks.ts). Drawn on the cats of the pause: lying, standing, sitting, and on every face. */
+  /** Patches, points or spots (coat-marks.ts). */
   marks?: CoatMarks;
-  /** Which ribbon is its own in the pause, for a coat that is not in `CAT_FACES`. */
+  /** Which ribbon is its own in the pause, for the cats of more-coats.ts. */
   ribbon?: number;
 }
 
@@ -38,15 +39,18 @@ export const EYE_GREEN = '#c9d64a';
 /** A coat as its front legs have it. */
 export const legCoat = (coat: FaceCoat): FaceCoat => (coat.legs ? { ...coat, fur: coat.legs } : coat);
 
-/** Cats: ginger, grey, black, tuxedo, cream, calico, siamese, Mowzer, and a brown tabby with white. */
+/**
+ * Cats: ginger, grey, black, tuxedo, cream, calico, siamese, Mowzer, and a brown tabby with white; then the fifteen of `LATER_COATS`.
+ * The days of the calendar name the first nine by number, so those keep their places.
+ */
 export const CAT_FACES: readonly FaceCoat[] = [
   { fur: '#e8964a', line: '#6b3a16', mark: '#c0661f' },
   { fur: '#b1b0ab', line: '#383735', mark: '#6c6b66' },
   { fur: '#2e2c2a', line: '#0c0c0b', muzzle: '#3a3836' },
   { fur: '#262524', line: '#0e0e0d', muzzle: '#f8f6f1' },
   { fur: '#f6e3cf', line: '#5d4231', mark: '#dba97c' },
-  { fur: '#fbf7ef', line: '#5d4231', mark: '#de8a3d' },
-  { fur: '#efe3cf', line: '#45322a', mark: '#5b4334' },
+  MORE_COATS.calico,
+  MORE_COATS['seal point'],
   {
     // From the photos of him (owner, 2026-12-29). The brown tabby he was before is in docs/cats/brown-tabby.
     fur: '#8f7a63',
@@ -60,6 +64,7 @@ export const CAT_FACES: readonly FaceCoat[] = [
   },
   // Mowzer as he was drawn before, without the collar: a cat of its own (owner, 2026-12-29).
   { fur: '#9b866d', line: '#33291f', muzzle: '#fbf8f2', tabby: { stripe: '#41372f', white: '#fbf8f2', bridge: '#e6bd9c' } },
+  ...LATER_COATS,
 ];
 
 /**
@@ -264,6 +269,8 @@ export function sideBadges(random: () => number): [number, number] {
   return [first, (first + 1 + (Math.floor(random() * 2) % 2)) % 3];
 }
 
+const RIDER_BODY = 'M11 26 L9 22 L13 24 L14 20 L17 23 L20 19 L23 23 L26 20 L27 24 L31 22 L29 26 L29 40 C29 44 11 44 11 40 Z';
+
 /**
  * A frightened cat facing us, fur on end, legs splayed and flailing (the `critter-limb`
  * parts): the one a saucer beams up. 40 x 50.
@@ -275,15 +282,18 @@ export function catRiderSvg(paint: number): string {
   return (
     '<svg viewBox="0 0 40 50" aria-hidden="true" focusable="false">' +
     `<path d="M28 36 C38 34 40 22 36 14" fill="none" stroke="${coat.line}" stroke-width="5" stroke-linecap="round"/>` +
-    `<path d="M28 36 C38 34 40 22 36 14" fill="none" stroke="${coat.fur}" stroke-width="3.2" stroke-linecap="round"/>` +
+    `<path d="M28 36 C38 34 40 22 36 14" fill="none" stroke="${coat.marks?.tail ?? coat.fur}" stroke-width="3.2" stroke-linecap="round"/>` +
+    tailTip('M28 36 C38 34 40 22 36 14', 3.2, coat.marks?.tip) +
     // Each limb ends in a round paw.
     leg('M13.3 37.8 L8.6 44.5 A2.8 2.8 0 1 0 12 46.9 L16.7 40.2 Z') +
     leg('M26.7 37.8 L31.4 44.5 A2.8 2.8 0 1 1 28 46.9 L23.3 40.2 Z') +
     leg('M12.8 28.8 L6 23.8 A2.8 2.8 0 1 0 3.5 27.2 L10.3 32.2 Z') +
     leg('M27.2 28.8 L34 23.8 A2.8 2.8 0 1 1 36.5 27.2 L29.7 32.2 Z') +
     // Fur standing up along the back.
-    `<path d="M11 26 L9 22 L13 24 L14 20 L17 23 L20 19 L23 23 L26 20 L27 24 L31 22 L29 26 L29 40 C29 44 11 44 11 40 Z" ${fill}/>` +
-    (coat.muzzle ? `<ellipse cx="20" cy="35" rx="5.5" ry="6.5" fill="${coat.muzzle}"/>` : '') +
+    `<path d="${RIDER_BODY}" ${fill}/>` +
+    // The patches of the sitting cat, on this smaller body.
+    patched(RIDER_BODY, coat.marks?.sit, fill.replace(/^fill="[^"]*" /, ''), 'translate(4.4 4.6) scale(0.62)') +
+    (coat.muzzle && !coat.marks?.noBib ? `<ellipse cx="20" cy="35" rx="5.5" ry="6.5" fill="${coat.muzzle}"/>` : '') +
     (coat.tabby
       ? tabbyTail('M28 36 C38 34 40 22 36 14', 3.2, coat.tabby) +
         `<path d="M12.2 29.4 L15 30.4 M12.2 34 L14.6 34.6 M12.4 38.4 L15 38.4 M27.8 29.4 L25 30.4 M27.8 34 L25.4 34.6 M27.6 38.4 L25 38.4" fill="none" stroke="${coat.tabby.stripe}" stroke-width="1.6" stroke-linecap="round"/>` +
@@ -437,6 +447,9 @@ export function dogSideSvg(paint: number): string {
   );
 }
 
+const TOP_BACK = 'M22 104 C8 130 5 170 5 220 L5 1500 L95 1500 L95 220 C95 170 92 130 78 104 Z';
+const TOP_HEAD = 'M11 82 C11 66 89 66 89 82 L86 106 C84 126 16 126 14 106 Z';
+
 /**
  * A cat seen from above, facing up, for the hungry-cat game: 100 x 140 with
  * a body that runs on far below, so it still reaches the edge of the screen on a long lunge,
@@ -454,7 +467,7 @@ export function catTopSvg(paint: number): string {
   const ear = (side: 1 | -1) => {
     const x = (dx: number) => 50 + side * dx;
     return (
-      `<path d="M${x(40)} 88 L${x(50)} 128 L${x(14)} 114 Z" fill="${coat.mark ?? coat.fur}" ${stroke}/>` +
+      `<path d="M${x(40)} 88 L${x(50)} 128 L${x(14)} 114 Z" fill="${coat.marks?.ears?.[side === 1 ? 1 : 0] ?? coat.mark ?? coat.fur}" ${stroke}/>` +
       `<path d="M${x(37)} 98 L${x(43)} 120 L${x(23)} 112 Z" fill="#e9a3ad"/>`
     );
   };
@@ -465,7 +478,8 @@ export function catTopSvg(paint: number): string {
   for (let y = 146; y < 420; y += 24) back += `M22 ${y + 8} Q36 ${y} 44 ${y + 2} M78 ${y + 8} Q64 ${y} 56 ${y + 2} `;
   return (
     '<svg viewBox="0 0 100 140" aria-hidden="true" focusable="false">' +
-    `<path d="M22 104 C8 130 5 170 5 220 L5 1500 L95 1500 L95 220 C95 170 92 130 78 104 Z" fill="${coat.fur}" ${stroke}/>` +
+    `<path d="${TOP_BACK}" fill="${coat.fur}" ${stroke}/>` +
+    patched(TOP_BACK, coat.marks?.top, stroke) +
     stripes(back.trim(), 6) +
     `<path d="M17 78 L17 34 C17 14 34 8 50 8 C66 8 83 14 83 34 L83 78 Z" fill="${pale}" ${stroke}/>` +
     '<path d="M24 76 L24 35 C24 20 37 14 50 14 C63 14 76 20 76 35 L76 76 Z" fill="#8e2f43"/>' +
@@ -482,7 +496,9 @@ export function catTopSvg(paint: number): string {
     '</g>' +
     ear(-1) +
     ear(1) +
-    `<path d="M11 82 C11 66 89 66 89 82 L86 106 C84 126 16 126 14 106 Z" fill="${coat.fur}" ${stroke}/>` +
+    `<path d="${TOP_HEAD}" fill="${coat.fur}" ${stroke}/>` +
+    // The markings of its face, which is the other way up here.
+    patched(TOP_HEAD, coat.marks?.face, stroke, 'translate(50 94) scale(39 -30)') +
     stripes('M38 100 L38 114 M50 96 L50 117 M62 100 L62 114', 5) +
     eye(31) +
     eye(69) +
@@ -956,12 +972,13 @@ export function catPilotSvg(paint: number): string {
   return (
     '<svg viewBox="0 0 40 56" aria-hidden="true" focusable="false">' +
     `<path d="M14 50 C4 50 2 40 6 36" fill="none" stroke="${coat.line}" stroke-width="5" stroke-linecap="round"/>` +
-    `<path d="M14 50 C4 50 2 40 6 36" fill="none" stroke="${coat.fur}" stroke-width="3.2" stroke-linecap="round"/>` +
+    `<path d="M14 50 C4 50 2 40 6 36" fill="none" stroke="${coat.marks?.tail ?? coat.fur}" stroke-width="3.2" stroke-linecap="round"/>` +
+    tailTip('M14 50 C4 50 2 40 6 36', 3.2, coat.marks?.tip) +
     `<rect x="12" y="30" width="16" height="22" rx="6" fill="#5f7fb8" stroke="#33466e" stroke-width="1"/>` +
     `<g class="alien-arm"><path d="M27 36 L35 27" fill="none" stroke="#5f7fb8" stroke-width="3.6" stroke-linecap="round"/>` +
-    `<circle cx="35.5" cy="26" r="2.8" fill="${coat.fur}" stroke="${coat.line}" stroke-width="0.8"/></g>` +
+    `<circle cx="35.5" cy="26" r="2.8" fill="${coat.muzzle ?? coat.fur}" stroke="${coat.line}" stroke-width="0.8"/></g>` +
     `<path d="M13 36 L7 45" fill="none" stroke="#5f7fb8" stroke-width="3.6" stroke-linecap="round"/>` +
-    `<circle cx="7" cy="45.5" r="2.6" fill="${coat.fur}" stroke="${coat.line}" stroke-width="0.8"/>` +
+    `<circle cx="7" cy="45.5" r="2.6" fill="${coat.muzzle ?? coat.fur}" stroke="${coat.line}" stroke-width="0.8"/>` +
     catFace(20, 19, 11.5, coat) +
     '</svg>'
   );

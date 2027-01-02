@@ -69,13 +69,27 @@ export const CAT_COATS: readonly CatCoat[] = [
   { id: 'cream', pattern: 'tabby', fur: '#f6e3cf', stripe: '#dba97c', line: '#5d4231', toeLine: '#7a5a44' },
   { id: 'grey-tabby', pattern: 'tabby', fur: '#b1b0ab', stripe: '#6c6b66', line: '#383735', toeLine: '#4f4e4a' },
   { id: 'tuxedo', pattern: 'socks', fur: '#262524', sock: '#f8f6f1', line: '#0e0e0d', toeLine: '#8f8a82' },
-  { id: 'white', pattern: 'solid', fur: '#fbfaf6', line: '#857d72', toeLine: '#a39b8f' },
+  { id: 'white', pattern: 'solid', fur: '#fbf7ef', line: '#6f675c', toeLine: '#a39b8f' },
   { id: 'black', pattern: 'solid', fur: '#282726', line: '#0c0c0b', toeLine: '#77736d' },
-  { id: 'calico', pattern: 'patches', fur: '#fbf7ef', patches: ['#de8a3d', '#2f2b28'], line: '#5d4231', toeLine: '#8f7a68' },
-  { id: 'tortoiseshell', pattern: 'patches', fur: '#3a2a22', patches: ['#c8702c', '#7c4b29'], line: '#1b130f', toeLine: '#9a7a62' },
+  { id: 'calico', pattern: 'patches', fur: '#fbf7ef', patches: ['#e0893a', '#3a322d'], line: '#5d4231', toeLine: '#8f7a68' },
+  { id: 'tortoiseshell', pattern: 'patches', fur: '#40302a', patches: ['#cf7a34', '#8f5a34'], line: '#1b130f', toeLine: '#9a7a62' },
   { id: 'siamese', pattern: 'socks', fur: '#efe3cf', sock: '#5b4334', line: '#45322a', toeLine: '#c7b199' },
   { id: 'mowzer', pattern: 'tabby', fur: '#8f7a63', stripe: '#382e27', sock: '#fbf8f2', long: true, line: '#2d241c', toeLine: '#8d7c66' },
   { id: 'brown-tabby', pattern: 'tabby', fur: '#9b866d', stripe: '#41372f', sock: '#fbf8f2', line: '#33291f', toeLine: '#8d7c66' },
+  // The cats of more-coats.ts, in their colors.
+  { id: 'black-and-white', pattern: 'patches', fur: '#fbf7ef', patches: ['#35302d', '#fbf7ef'], line: '#3a322c', toeLine: '#8f8a82' },
+  { id: 'lilac', pattern: 'solid', fur: '#c9b6b8', line: '#5c4a4e', toeLine: '#8a767a' },
+  { id: 'ginger-and-white', pattern: 'tabby', fur: '#e8964a', stripe: '#c0661f', sock: '#fbf7ef', line: '#6b3a16', toeLine: '#a88468' },
+  { id: 'silver-tabby', pattern: 'tabby', fur: '#d3d6d9', stripe: '#62686e', line: '#3d4145', toeLine: '#6a7076' },
+  { id: 'chocolate', pattern: 'solid', fur: '#7b5140', line: '#2f1c14', toeLine: '#b08a78' },
+  { id: 'ginger-van', pattern: 'solid', fur: '#fbf7ef', line: '#6b3a16', toeLine: '#a88468' },
+  { id: 'blue', pattern: 'solid', fur: '#84909c', line: '#343b43', toeLine: '#56606a' },
+  { id: 'flame-point', pattern: 'socks', fur: '#fbf1e2', sock: '#e6a468', line: '#70452a', toeLine: '#a8703c' },
+  { id: 'dilute-tortoiseshell', pattern: 'patches', fur: '#8d93a0', patches: ['#ecc9a0', '#b9aaa4'], line: '#3c3f47', toeLine: '#5c606c' },
+  { id: 'dilute-calico', pattern: 'patches', fur: '#fbf7ef', patches: ['#eec79a', '#949ba8'], line: '#5a5558', toeLine: '#8a8488' },
+  { id: 'gray-and-white', pattern: 'socks', fur: '#8f959d', sock: '#fbf7ef', line: '#383b40', toeLine: '#8a8a8c' },
+  { id: 'blue-point', pattern: 'socks', fur: '#eceae6', sock: '#8892a0', line: '#474d57', toeLine: '#d2d6dc' },
+  { id: 'spotted-tabby', pattern: 'tabby', fur: '#dcab68', stripe: '#7c4c20', line: '#5b3a18', toeLine: '#7c5a30' },
 ];
 
 /** A coat that is not this one (and has a different fur colour), for a second cat. */
@@ -128,7 +142,7 @@ export const UP_GRIP = UP_TIP + 0.52;
  * or patches that go with them, or plain. Every arm that comes in from off the page is this one (owner, 2026-12-31).
  */
 export function catArmUp(fur: string, line: string, long: number): string {
-  const coat: CatCoat = CAT_COATS.find((one) => one.fur === fur) ?? { id: 'plain', pattern: 'solid', fur, line, toeLine: line };
+  const coat: CatCoat = CAT_COATS.find((one) => one.fur === fur && one.line === line) ?? CAT_COATS.find((one) => one.fur === fur) ?? { id: 'plain', pattern: 'solid', fur, line, toeLine: line };
   const { colours, art } = armArt((long - 40 * UP_TIP) / 0.4, coat);
   return (
     `<svg viewBox="0 0 40 ${num(long)}" aria-hidden="true" focusable="false" data-coat="${coat.id}">` +

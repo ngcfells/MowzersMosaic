@@ -64,7 +64,9 @@ describe('the first cat', () => {
       if (paint === MOWZER) continue;
       const drawn = catAsleepSvg(paint) + catSideSvg(paint) + catSitSvg(paint) + catRiderSvg(paint);
       expect(drawn).not.toContain(marks.collar);
-      expect(drawn).not.toMatch(/undefined|stroke-dasharray="(7.5 5|26 200)"/);
+      expect(drawn).not.toMatch(/undefined|stroke-dasharray="7.5 5"/);
+      // A tail has another tip only where the coat has one.
+      expect(drawn.includes('stroke-dasharray="26 200"'), `coat ${paint}`).toBe(other.marks?.tip !== undefined);
       expect(/stroke-dasharray="(5 7.5|17 200)"/.test(drawn), `coat ${paint}`).toBe(other.tabby !== undefined);
     }
   });

@@ -107,7 +107,7 @@ export interface CatPin {
   /** false keeps the cat away; anything else brings it, where there is room for one. */
   comes?: boolean;
   temper?: CatTemper;
-  /** Its coat: a place in CAT_FACES, 0 to 8 (ginger, grey, black, tuxedo, cream, calico, siamese, Mowzer, brown tabby). */
+  /** Its coat: a place in CAT_FACES, from 0 (ginger, grey, black, tuxedo, cream, calico, siamese, Mowzer, brown tabby, and those of more-coats.ts). */
   coat?: number;
   /**
    * Whether it means to break something or come to a rough end: a ball knocked down, a balloon popped, a bolt from

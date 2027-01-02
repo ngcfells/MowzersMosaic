@@ -7,7 +7,11 @@ import { CAT_COATS, type CatCoat } from './cat-arm';
 import { CAT_FACES, type FaceCoat } from './pets';
 
 /** The arm coat (cat-arm.ts) that goes with each face coat (pets.ts), in the order of CAT_FACES. */
-export const HELPER_ARMS = ['ginger', 'grey-tabby', 'black', 'tuxedo', 'cream', 'calico', 'siamese', 'mowzer', 'brown-tabby'] as const;
+export const HELPER_ARMS = [
+  'ginger', 'grey-tabby', 'black', 'tuxedo', 'cream', 'calico', 'siamese', 'mowzer', 'brown-tabby',
+  'black-and-white', 'lilac', 'tortoiseshell', 'ginger-and-white', 'silver-tabby', 'chocolate', 'ginger-van', 'blue',
+  'flame-point', 'dilute-tortoiseshell', 'dilute-calico', 'gray-and-white', 'blue-point', 'spotted-tabby', 'white',
+] as const;
 
 export interface HelperCat<Paint = number | FaceCoat> {
   /** Its coat among CAT_FACES, or a coat of its own: for a whole cat, or its face. */

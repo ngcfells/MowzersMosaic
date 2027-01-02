@@ -12,6 +12,8 @@ export interface CoatMarks {
   lie?: readonly Patch[];
   side?: readonly Patch[];
   sit?: readonly Patch[];
+  /** On the long back of the cat seen from above (`catTopSvg`), from its shoulders at 120 down. */
+  top?: readonly Patch[];
   /** On the head, about its middle, with its radius as 1. */
   face?: readonly Patch[];
   /** The color of each ear, left and right as we see them. */
@@ -28,13 +30,13 @@ export interface CoatMarks {
 
 let clips = 0;
 
-/** Patches inside the outline `shape`, and the outline once more over their edges. */
-export function patched(shape: string, patches: readonly Patch[] | undefined, line: string): string {
+/** Patches inside the outline `shape`, and the outline once more over their edges. `place`: how patches in another measure come to lie there. */
+export function patched(shape: string, patches: readonly Patch[] | undefined, line: string, place = ''): string {
   if (!patches?.length) return '';
   clips += 1;
   const id = `coat-clip-${clips}`;
   return (
-    `<clipPath id="${id}"><path d="${shape}"/></clipPath><g clip-path="url(#${id})">${patches.map(([color, d]) => `<path d="${d}" fill="${color}"/>`).join('')}</g>` +
+    `<clipPath id="${id}"><path d="${shape}"/></clipPath><g clip-path="url(#${id})">${place ? `<g transform="${place}">` : ''}${patches.map(([color, d]) => `<path d="${d}" fill="${color}"/>`).join('')}${place ? '</g>' : ''}</g>` +
     `<path d="${shape}" fill="none" ${line}/>`
   );
 }
@@ -47,11 +49,26 @@ export function patchedFace(cx: number, cy: number, r: number, patches: readonly
   return patched(head, placed, line);
 }
 
+/** The same on the back of a head about (cx, cy), `wide` and `high` from its middle, ears and all: a mask is on the face only, and its ears are dark. */
+export function patchedBack(shape: string, marks: CoatMarks | undefined, line: string, [cx, cy, wide, high]: readonly [number, number, number, number]): string {
+  const [left, right] = marks?.ears ?? [null, null];
+  const masked: Patch[] = [[left ?? 'none', 'M-1.2 -2 L-0.34 -2 L-0.34 -0.86 L-1.2 -0.5 Z'], [right ?? 'none', 'M1.2 -2 L0.34 -2 L0.34 -0.86 L1.2 -0.5 Z']];
+  return patched(shape, marks?.around ? masked : marks?.face, line, `translate(${cx} ${cy}) scale(${wide} ${high})`);
+}
+
 /** The tip of a tail drawn along `path`, `width` wide inside its outline. */
 export const tailTip = (path: string, width: number, color: string | undefined, name = ''): string =>
   color ? `<path ${name ? `class="${name}" ` : ''}d="${path}" pathLength="100" fill="none" stroke="${color}" stroke-width="${width}" stroke-dasharray="26 200" stroke-dashoffset="-75" stroke-linecap="round"/>` : '';
 
 /* ---------- The patterns, in any colors ---------- */
+
+/** Patches down a long back, left and right in turn, in each of the colors in turn. */
+const downTheBack = (...colors: readonly string[]): Patch[] =>
+  [0, 1, 2, 3, 4, 5, 6, 7].map((index): Patch => {
+    const [side, y] = [index % 2 ? 1 : -1, 132 + index * 38];
+    const x = (dx: number) => n(50 + side * dx);
+    return [colors[index % colors.length]!, `M${x(50)} ${y} C${x(26)} ${y - 8} ${x(-4)} ${y} ${x(-2)} ${y + 18} C${x(4)} ${y + 38} ${x(28)} ${y + 32} ${x(50)} ${y + 44} Z`];
+  });
 
 /** A calico: patches of two colors on white, no two alike. */
 export const calico = (warm: string, dark: string): CoatMarks => ({
@@ -65,6 +82,7 @@ export const calico = (warm: string, dark: string): CoatMarks => ({
     [dark, 'M14 18 C26 15 34 20 32 26 C27 30.6 20 29 14 31 Z'],
     [dark, 'M44.6 38.6 C48 34.8 55 36.4 55 40 C53 45 46 45 44.6 38.6 Z'],
   ],
+  top: downTheBack(dark, warm),
   sit: [[dark, 'M4 28 C14 24 20 31 15.6 40 C11.6 47 6 45 4 42 Z'], [warm, 'M34 26 C42 28 46 38 43 46 C38 46 33.6 38 34 26 Z']],
   haunches: [null, warm],
   face: [
@@ -86,6 +104,7 @@ export const tortie = (warm: string, mid: string): CoatMarks => ({
     [warm, 'M36 18 C43 17 47 22 44 27 C39 31 33 26 36 18 Z M52 29 C57 26 62 30 60 35 C55 39 50 35 52 29 Z M17 24 C22 21 26 24 24 29 C20 31 16 30 17 24 Z'],
     [mid, 'M50 19 C57 19 61 23 58 26 C53 28 49 25 50 19 Z M40 34 C45 31 49 35 47 40 C43 43 38 39 40 34 Z M26 20 C30 18 33 21 31 25 C28 27 25 24 26 20 Z'],
   ],
+  top: downTheBack(warm, mid, mid, warm),
   sit: [[warm, 'M6 30 C13 26 18 31 14 37 C10 41 5 38 6 30 Z'], [mid, 'M36 30 C42 30 45 37 41 42 C37 42 33 36 36 30 Z']],
   haunches: [null, warm],
   face: [
@@ -100,6 +119,7 @@ export const tortie = (warm: string, mid: string): CoatMarks => ({
 export const pied = (color: string): CoatMarks => ({
   lie: [[color, 'M42 15 C56 12 67 19 65 29 C60 38 49 36 44 31 Z M71 25 C82 27 86 40 80 46 C72 46 67 35 71 25 Z M48 43 C52 40 58 42 57 46 C54 50 48 49 48 43 Z']],
   side: [[color, 'M37 16 C50 15 60 21 57 29 C51 36 41 33 37 27 Z M12 18 C25 16 30 21 28 27 C23 31 17 30 12 32 Z M46 39 C49 36 55 37 54 41 C52 45 47 44 46 39 Z']],
+  top: downTheBack(color),
   sit: [[color, 'M33 26 C43 27 47 38 43 46 C37 45 32.6 37 33 26 Z']],
   haunches: [color, null],
   face: [[color, 'M-1.1 -1 L1.1 -1 L1.1 0 C0.94 -0.16 0.8 -0.34 0.56 -0.36 C0.3 -0.38 0.14 -0.6 0 -0.72 C-0.14 -0.6 -0.3 -0.38 -0.56 -0.36 C-0.8 -0.34 -0.94 -0.16 -1.1 0 Z']],
@@ -130,6 +150,7 @@ const dots = (all: readonly (readonly [number, number, number])[]): string =>
 export const spotted = (color: string): CoatMarks => ({
   lie: [[color, dots([[45, 24, 1.9], [53, 23.4, 2], [61, 25, 2], [69, 29, 2], [49, 30.6, 2], [57, 31, 2.1], [65, 34, 2.1], [74, 36, 1.9], [52, 38, 2], [60, 39, 2], [49, 45, 1.8], [57, 46, 1.7]])]],
   side: [[color, dots([[24, 25, 1.8], [32, 24, 1.9], [40, 24.4, 2], [48, 24.6, 2], [56, 25.4, 1.9], [44, 30.6, 2], [52, 31, 2], [60, 31.6, 1.8], [41, 37, 1.8], [49, 37.6, 1.9], [56, 38, 1.7]])]],
+  top: [[color, dots([0, 1, 2, 3, 4, 5, 6, 7, 8].flatMap((row) => [20, 40, 60, 80].map((x) => [x + (row % 2 ? 4 : -4), 136 + row * 26, 5.4] as const)))]],
   sit: [[color, dots([[13, 36, 1.5], [37, 36, 1.5], [11, 42, 1.5], [39, 42, 1.5]])]],
   face: [[color, 'M-0.06 -0.84 L0.06 -0.84 L0.04 -0.46 L-0.04 -0.46 Z M-0.4 -0.76 L-0.27 -0.8 L-0.2 -0.44 L-0.28 -0.42 Z M0.4 -0.76 L0.27 -0.8 L0.2 -0.44 L0.28 -0.42 Z M-0.98 -0.02 L-0.7 0.06 L-0.7 0.14 L-0.98 0.1 Z M0.98 -0.02 L0.7 0.06 L0.7 0.14 L0.98 0.1 Z']],
   tip: color,

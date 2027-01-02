@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { backCat, wildSide } from '../src/daily/season-kit-daily';
-import { catCoat, catSideSvg } from '../src/ui/pets';
+import { CAT_FACES, catCoat, catSideSvg } from '../src/ui/pets';
 import { catAsleepSvg } from '../src/ui/quiet-cats';
 import { RIBBON } from '../src/ui/ribbon-pose';
 import { tailOnBody, tailRoot } from '../src/ui/tabby-marks';
@@ -10,8 +10,10 @@ const WILD = { fur: '#d4b07c', line: '#4c3420', mark: '#8c6844', pale: '#f4e4c4'
 /** A tail grows out of its body: no line runs across its base (owner, 2026-12-29). */
 describe('the base of a cat tail', () => {
   it('has its fur over the outline of the body where the tail is behind it', () => {
-    for (let paint = 0; paint < 8; paint += 1) {
-      const root = tailRoot('M20 32 C6 30 4 14 12 6', 4.4, catCoat(paint).fur, 21, 'class="pet-tail"');
+    for (const paint of CAT_FACES.keys()) {
+      // A tail of another color than the body ends where the body begins (owner, 2027-01-01).
+      const { fur, marks } = catCoat(paint);
+      const root = tailRoot('M20 32 C6 30 4 14 12 6', 4.4, marks?.tail ?? fur, 21, 'class="pet-tail"', marks?.tail ? 9 : 0);
       const cat = catSideSvg(paint);
       expect(cat.indexOf(root)).toBeGreaterThan(cat.indexOf('M16 32 C16 22'));
     }

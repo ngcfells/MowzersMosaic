@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { helperCats, inTurn } from '../src/ui/helper-cat';
 import { PAUSE_ACTS, PAUSE_WAIT, sleepAfter } from '../src/ui/pause-cat';
-import { MORE_COATS, PAUSE_COATS } from '../src/ui/pause-coats';
+import { LATER_COATS, MORE_COATS } from '../src/ui/more-coats';
 import { WASH } from '../src/ui/pause-poses';
-import { MOWZER, CAT_FACES, allowOnlyCat, catCoat, catSideSvg, catSitSvg } from '../src/ui/pets';
+import { MOWZER, CAT_FACES, allowOnlyCat, catCoat, catRiderSvg, catSideSvg, catSitSvg, catTopSvg } from '../src/ui/pets';
 import { catAsleepSvg } from '../src/ui/quiet-cats';
 import { RIBBON, ribbonColor } from '../src/ui/ribbon-pose';
 
@@ -19,17 +19,17 @@ describe('the cat of the pause', () => {
     }
   });
 
-  it('is another cat each time, and all nine come before any comes again', () => {
+  it('is another cat each time, and all of them come before any comes again', () => {
     const cats = helperCats();
-    const paints = Array.from({ length: 40 }, () => cats.next().value.paint);
-    expect(CAT_FACES).toHaveLength(9);
-    for (let round = 0; round < 4; round += 1) expect(new Set(paints.slice(round * 9, round * 9 + 9)).size).toBe(9);
+    const paints = Array.from({ length: CAT_FACES.length * 4 }, () => cats.next().value.paint);
+    const all = CAT_FACES.length;
+    for (let round = 0; round < 4; round += 1) expect(new Set(paints.slice(round * all, round * all + all)).size).toBe(all);
     paints.forEach((paint, index) => expect(paint).not.toBe(paints[index + 1]));
   });
 
-  it('washes and is teased in all nine coats, whole at the start and at the end', () => {
+  it('washes and is teased in every coat, whole at the start and at the end', () => {
     for (const pose of [WASH, RIBBON]) {
-      const drawn = CAT_FACES.map((_, paint) => pose.svg(paint));
+      const drawn = CAT_FACES.map((_, paint) => pose.svg(paint).replace(/coat-clip-\d+/g, 'clip'));
       expect(new Set(drawn).size).toBe(CAT_FACES.length);
       for (const svg of drawn) expect(svg).not.toMatch(/NaN|undefined/);
       // Stands in for the page: every part that is asked for is in the drawing.
@@ -54,12 +54,15 @@ describe('the cat of the pause', () => {
   });
 
   it('comes in many coats, each whole in every pose, and one of them is Mowzer', () => {
-    expect(PAUSE_COATS).toContain(MOWZER);
-    expect(PAUSE_COATS).toHaveLength(CAT_FACES.length - 2 + Object.keys(MORE_COATS).length);
-    for (const draw of [(paint: (typeof PAUSE_COATS)[number]) => catAsleepSvg(paint, ['asleep', 'awake']), catSideSvg, catSitSvg, WASH.svg, RIBBON.svg]) {
+    // The first nine keep their places, since the days of the calendar name them by number; every other coat comes after them, once.
+    expect(CAT_FACES[MOWZER]!.tabby?.collar).toBeDefined();
+    expect(CAT_FACES.slice(9)).toEqual(LATER_COATS);
+    expect(new Set(CAT_FACES).size).toBe(24);
+    for (const coat of Object.values(MORE_COATS)) expect(CAT_FACES).toContain(coat);
+    for (const draw of [(paint: number) => catAsleepSvg(paint, ['asleep', 'awake']), catSideSvg, catSitSvg, catTopSvg, catRiderSvg, WASH.svg, RIBBON.svg]) {
       // The number of each clip is another one every time.
-      const drawn = PAUSE_COATS.map((paint) => draw(paint).replace(/coat-clip-\d+/g, 'clip'));
-      expect(new Set(drawn).size).toBe(PAUSE_COATS.length);
+      const drawn = [...CAT_FACES.keys()].map((paint) => draw(paint).replace(/coat-clip-\d+/g, 'clip'));
+      expect(new Set(drawn).size).toBe(CAT_FACES.length);
       for (const svg of drawn) expect(svg).not.toMatch(/NaN|undefined/);
     }
   });
@@ -80,7 +83,7 @@ describe('the cat of the pause', () => {
 
   it('has a ribbon of its own, and only Mowzer’s is pink', () => {
     const ribbons = CAT_FACES.map((_, paint) => ribbonColor(paint).fill);
-    expect(new Set(ribbons).size).toBe(CAT_FACES.length);
+    expect(new Set(ribbons).size).toBe(9);
     ribbons.forEach((fill, paint) => {
       const [red, green, blue] = [1, 3, 5].map((at) => Number.parseInt(fill.slice(at, at + 2), 16)) as [number, number, number];
       // Pink: red leads, and blue is over green.

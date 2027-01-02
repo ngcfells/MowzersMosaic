@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { catLookFace, lineOn } from '../src/ui/cat-looks';
+import { MORE_COATS } from '../src/ui/more-coats';
 import { CAT_FACES, catCoat, catSitSvg } from '../src/ui/pets';
 import {
   QUIET_CATS,
@@ -28,9 +29,9 @@ describe('quiet cats', () => {
     }
   });
 
-  it('shuts the eyes in a line that shows on the fur: pale on a black cat, dark on the others', () => {
+  it('shuts the eyes in a line that shows on the fur: pale on a dark cat, dark on the others', () => {
     for (const coat of CAT_FACES) {
-      const dark = coat.fur === '#2e2c2a' || coat.fur === '#262524';
+      const dark = ['#2e2c2a', '#262524', MORE_COATS.tortoiseshell.fur, MORE_COATS.chocolate.fur].includes(coat.fur);
       expect(lineOn(coat.fur)).toBe(dark ? '#ece5d8' : '#2b2420');
     }
     // A tuxedo's mouth is on its white muzzle, so that line stays dark.
@@ -42,9 +43,11 @@ describe('quiet cats', () => {
   it('marks both strokes of the sitting cat’s tail and changes nothing else', () => {
     for (const paint of CAT_FACES.keys()) {
       const svg = catWaitingSvg(paint);
-      // The brown tabby's has its rings and its tip as well.
-      expect(count(svg, 'class="quiet-tail"'), `coat ${paint}`).toBe(CAT_FACES[paint]!.tabby ? 4 : 2);
-      expect(svg.replaceAll(' class="quiet-tail"', '')).toBe(catSitSvg(paint));
+      // The brown tabby's has its rings and its tip as well, and some others have a tip.
+      expect(count(svg, 'class="quiet-tail"'), `coat ${paint}`).toBe(CAT_FACES[paint]!.tabby ? 4 : CAT_FACES[paint]!.marks?.tip ? 3 : 2);
+      // The number of each clip is another one every time.
+      const plain = (text: string) => text.replaceAll(' class="quiet-tail"', '').replace(/coat-clip-\d+/g, 'clip');
+      expect(plain(svg)).toBe(plain(catSitSvg(paint)));
       expect(svg).toContain('aria-hidden="true"');
     }
   });
@@ -69,7 +72,7 @@ describe('quiet cats', () => {
   it('picks any coat and never one that is not there', () => {
     const seen = new Set<number>();
     for (let roll = 0; roll < 1; roll += 0.01) seen.add(pickQuietCoat(() => roll));
-    expect([...seen].sort()).toEqual([...CAT_FACES.keys()]);
+    expect([...seen].sort((a, b) => a - b)).toEqual([...CAT_FACES.keys()]);
     expect(pickQuietCoat(() => 1)).toBe(CAT_FACES.length - 1);
     expect(pickQuietCoat(() => 0)).toBe(0);
   });

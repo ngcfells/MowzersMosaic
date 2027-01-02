@@ -130,7 +130,7 @@ import { DeveloperView, developerRemembered } from './developer-view';
 import { planCatParade, playCatParade } from './cat-parade';
 import { playWinEffect, type CelebrationContext, type PlayableWinEffect } from './celebrations';
 import { DAY_WIN, FINALE_MS, OPENING_MS, finaleAfter, playBoardWave, setDayShow, showOf } from './win-show';
-import { MOWZER, allowOnlyCat, catHeadSvg } from './pets';
+import { CAT_FACES, MOWZER, allowOnlyCat, catHeadSvg } from './pets';
 import { boardBefore, catSteps, paceFor, playCat, playerSteps } from './cat-play';
 import { catRoom, readCatPin } from './sheet-cat';
 import { pickWinGreeting, winDescription, type WinGreeting } from './win-greeting';
@@ -144,7 +144,6 @@ import { fillQuietCats, pawStepsSvg } from './quiet-cats';
 import { checkFaceSvg, checkMood, type CheckMood } from './check-face';
 import { FIRST_CAT } from './first-cat';
 import { playPauseCat, type PauseCatOptions } from './pause-cat';
-import { PAUSE_COATS } from './pause-coats';
 import { playWaitingCat, type WaitingCatOptions } from './waiting-cat';
 import { helperCats, inTurn } from './helper-cat';
 import { BOARD_DRAG_TOLERANCE, TOUCH_LONG_PRESS_MS } from './press';
@@ -954,8 +953,8 @@ export class MosaicApp {
   /** The cat that helps out: another one each time (`nextHelper`). */
   private readonly helpers = helperCats();
   private helper = this.helpers.next().value;
-  /** The cats of the pause: more coats than the helpers have, and all of them come before any comes again. */
-  private readonly pauseCoats = inTurn(PAUSE_COATS);
+  /** The cats of the pause: all of them come before any comes again. */
+  private readonly pauseCoats = inTurn([...CAT_FACES.keys()]);
   private readonly catHint = new CatHint({
     game: () => this.game,
     tile: (square) => this.cellElement(square),
@@ -6924,7 +6923,7 @@ export class MosaicApp {
   }
 
   /**
-   * The pack-complete parade (cat-parade.ts): all seven coats come across the open win sheet, sit side by side on it
+   * The pack-complete parade (cat-parade.ts): nine cats, no coat twice, come across the open win sheet, sit side by side on it
    * for a moment, and go. It is drawn on the celebration layer, beside whatever win effect is there. Never under
    * reduced motion, and not where the sheet has no room for seven cats.
    */
@@ -7346,7 +7345,7 @@ export class MosaicApp {
     // Tests can set window.mowzerPause: a short wait, and what the cat does.
     const own = (window as { mowzerPause?: Partial<PauseCatOptions> }).mowzerPause;
     this.stopPauseCat?.();
-    const coat = own?.coat === undefined ? this.pauseCoats.next().value : PAUSE_COATS[own.coat]!;
+    const coat = own?.coat === undefined ? this.pauseCoats.next().value : own.coat;
     this.stopPauseCat = playPauseCat(byId('pause-continue'), coat, { still: this.reducedMotion(), ...own });
     this.openDialog(this.pauseDialog, '#pause-continue');
   }

@@ -32,7 +32,7 @@ export interface Livery {
   /** The cloth's pattern, and the colour that goes with the field on it. */
   cloth: ClothPattern;
   clothColor: string;
-  /** The knight's coat, an index of `CAT_FACES`. No two neighbours alike. */
+  /** The knight's coat, an index of `CAT_FACES`. No two alike. */
   coat: number;
 }
 
@@ -42,9 +42,9 @@ export const LIVERIES: readonly Livery[] = [
   { name: 'The Catnip Leaf', field: '#236b3a', charge: '#eef0ea', accent: '#b57be6', cloth: 'lozenges', clothColor: '#eef0ea', coat: 5 },
   { name: 'The Snarling Cougar', field: '#dfa32c', charge: '#b5692a', accent: '#4a2a12', cloth: 'checks', clothColor: '#96521f', coat: 3 },
   { name: 'The Classic Lion', field: '#701a2e', charge: '#f0bf2e', accent: '#3f7fe0', cloth: 'bars', clothColor: '#f0bf2e', coat: 4 },
-  { name: 'The Pouncing Lynx', field: '#1d1b1f', charge: '#e6e8ec', accent: '#e8b730', cloth: 'pales', clothColor: '#e6e8ec', coat: 1 },
-  { name: 'The Sleeping Tabby', field: '#79c1ea', charge: '#e8852e', accent: '#f2c230', cloth: 'quarters', clothColor: '#e8852e', coat: 0 },
-  { name: 'The Crossed Fishbones', field: '#3d4046', charge: '#f4f2ea', accent: '#f2c230', cloth: 'chevrons', clothColor: '#f4f2ea', coat: 5 },
+  { name: 'The Pouncing Lynx', field: '#1d1b1f', charge: '#e6e8ec', accent: '#e8b730', cloth: 'pales', clothColor: '#e6e8ec', coat: 22 },
+  { name: 'The Sleeping Tabby', field: '#79c1ea', charge: '#e8852e', accent: '#f2c230', cloth: 'quarters', clothColor: '#e8852e', coat: 13 },
+  { name: 'The Crossed Fishbones', field: '#3d4046', charge: '#f4f2ea', accent: '#f2c230', cloth: 'chevrons', clothColor: '#f4f2ea', coat: 16 },
   { name: 'The Ball of Yarn & Needles', field: '#4a2378', charge: '#f0bf2e', accent: '#c9ced6', cloth: 'roundels', clothColor: '#f0bf2e', coat: 6 },
   { name: 'The Cheshire Crescent', field: '#141c4a', charge: '#d9dee8', accent: '#ffe27a', cloth: 'trellis', clothColor: '#d9dee8', coat: 2 },
 ];

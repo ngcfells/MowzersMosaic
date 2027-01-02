@@ -17,7 +17,8 @@ describe('the faces of the cats', () => {
     for (const [paint, coat] of CAT_FACES.entries()) {
       for (const face of [catFace(20, 20, 10, coat, 'happy'), catLookFace(20, 20, 10, coat, 'happy')]) {
         const [eyes, mouth, whiskers] = lines(face);
-        expect(apart(eyes!, coat.fur), `eyes of ${paint}`).toBeGreaterThan(3);
+        // A cat with a mask has its eyes in the mask.
+        expect(apart(eyes!, coat.marks?.around ?? coat.fur), `eyes of ${paint}`).toBeGreaterThan(3);
         expect(apart(mouth!, coat.muzzle ?? coat.fur), `mouth of ${paint}`).toBeGreaterThan(3);
         expect(apart(whiskers!, coat.fur), `whiskers of ${paint}`).toBeGreaterThan(3);
       }

@@ -34,7 +34,7 @@ export interface PauseCatOptions {
   /** For tests: a wait of its own, and one thing that it does each time. */
   wait?: number;
   act?: PauseAct;
-  /** For tests: which cat it is, by its place in `PAUSE_COATS`. */
+  /** For tests: which cat it is, by its place in `CAT_FACES`. */
   coat?: number;
   /** Which way it lies at first; else by chance. */
   mirrored?: boolean;

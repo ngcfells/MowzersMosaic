@@ -339,7 +339,7 @@ const carSvg = (color: string, paint: number, passengers: number) =>
     70,
     46,
     catFace(28, 15, 11, catCoat(paint), 'happy') +
-      Array.from({ length: passengers }, (_, index) => `<g class="parlor-baby">${catFace(46 + index * 11, 20 - index, 6.4, catCoat((paint + 4 + index * 3) % 7), 'happy')}</g>`).join('') +
+      Array.from({ length: passengers }, (_, index) => `<g class="parlor-baby">${catFace(46 + index * 11, 20 - index, 6.4, catCoat(paint + 4 + index * 3), 'happy')}</g>`).join('') +
       `<path d="M4 24 L17 24 C18 27 20 28 23 28 L57 28 L62 22 L66 24 L67 37 L4 37 Z" fill="${color}" ${LINE}/><circle cx="18" cy="38" r="7" fill="${INK}"/><circle cx="18" cy="38" r="2.8" fill="#d9dde2"/><circle cx="54" cy="38" r="7" fill="${INK}"/><circle cx="54" cy="38" r="2.8" fill="#d9dde2"/>`,
   );
 
@@ -390,7 +390,7 @@ function nineLives(game: Game, one: number, two: number): { end: number; loser: 
   const [inX, inY] = roadAt(0.66);
   for (const kitten of [0, 1]) {
     const at = now + 60 + kitten * 180;
-    game.add('parlor-kitten', 24, 21, catHeadSvg((two + 4 + kitten * 3) % 7), [[at, { x: 262, y: 110, o: 0, s: 0.6 }, OUT], [at + 20, { o: 1 }], [at + 150, { x: (262 + inX) / 2, y: inY - 54, s: 1 }, IN], [at + 300, { x: inX - 18 - kitten * 10, y: inY - 12, s: 0.7 }], [now + 561, { o: 0 }]]);
+    game.add('parlor-kitten', 24, 21, catHeadSvg(two + 4 + kitten * 3), [[at, { x: 262, y: 110, o: 0, s: 0.6 }, OUT], [at + 20, { o: 1 }], [at + 150, { x: (262 + inX) / 2, y: inY - 54, s: 1 }, IN], [at + 300, { x: inX - 18 - kitten * 10, y: inY - 12, s: 0.7 }], [now + 561, { o: 0 }]]);
     game.sound(at + 300, 'hop');
   }
   game.voice(now + 80, 'kitten', 0.45);

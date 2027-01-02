@@ -42,7 +42,7 @@ export interface CatParadePlan {
   door: Facing;
   /** The width of each cat. */
   size: number;
-  /** One act for each cat, in the order they come: every coat once. */
+  /** One act for each cat, in the order they come: no coat twice. */
   cats: SheetCatAct[];
   /** Where each sits, in the same order: the first to come sits furthest along. */
   seats: number[];
@@ -53,12 +53,15 @@ export interface CatParadePlan {
   duration: number;
 }
 
+/** How many walk in it: as many as sit side by side on a phone's sheet. */
+export const PARADE_CATS = 9;
+
 /**
- * All nine cats across the win sheet. Null when the sheet has no room for them side by side, or stands too high up the
+ * Nine cats across the win sheet. Null when the sheet has no room for them side by side, or stands too high up the
  * view for a cat to stand on it.
  */
 export function planCatParade(room: CatRoom, random: Random): CatParadePlan | null {
-  const count = CAT_FACES.length;
+  const count = PARADE_CATS;
   const wide = room.right - room.left;
   // Side by side, sitting, each takes about half its length; in file they want most of the sheet between them.
   const size = Math.min(MAX_PARADE_CAT, wide / (count * 0.62), room.floor * 0.22);
@@ -66,12 +69,13 @@ export function planCatParade(room: CatRoom, random: Random): CatParadePlan | nu
   const ground = groundFor(room, size);
   const door: Facing = random() < 0.5 ? -1 : 1;
   const way: Facing = door === -1 ? 1 : -1;
-  // Every coat once, in an order of its own each time.
-  const coats = Array.from({ length: count }, (_, coat) => coat);
-  for (let index = count - 1; index > 0; index -= 1) {
+  // Nine of all the coats, in an order of their own each time.
+  const all = [...CAT_FACES.keys()];
+  for (let index = all.length - 1; index > 0; index -= 1) {
     const other = Math.floor(random() * (index + 1));
-    [coats[index], coats[other]] = [coats[other] ?? 0, coats[index] ?? 0];
+    [all[index], all[other]] = [all[other] ?? 0, all[index] ?? 0];
   }
+  const coats = all.slice(0, count);
   const pace = size * TROT;
   const follow = (size * FILE_GAP) / pace;
   // Seats from the far end back to the door: the first in goes furthest.

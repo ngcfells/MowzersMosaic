@@ -1,4 +1,5 @@
 /** Bad Poetry Day: a reading so bad that the tiles leave on tiptoe, excusing themselves along the row; a poet cat reads to a hall that empties, but for one, who weeps and throws a fish. */
+import { patchedBack } from '../../ui/coat-marks';
 import { IN, OUT, SOFT, cover, headSvg, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catHold, catSitSvg } from '../../ui/pets';
 
@@ -64,7 +65,7 @@ const day: DayScene = {
     const pitch = Math.min(span * 1.020, w) / cols;
     const face = Math.min(pitch * 1.080, h * 0.170);
     const stays = Math.floor(cols / 2);
-    const back = (paint: number) => { const { fur, line, mark } = catCoat(paint); return `<svg viewBox="0 0 60 54" aria-hidden="true" overflow="visible"><path d="M8 28 C7 18 8 9 12 1 C17 3 21 7 24 11 C28 10 32 10 36 11 C39 7 43 3 48 1 C52 9 53 18 52 28 C54 45 44 53 30 53 C16 53 6 45 8 28 Z" fill="${fur}" stroke="${line}" stroke-width="2.600" stroke-linejoin="round"/>${mark ? `<path d="M30 16 V25 M23 17 L24 24 M37 17 L36 24" stroke="${mark}" stroke-width="3.400" stroke-linecap="round"/>` : ''}</svg>`; };
+    const back = (paint: number) => { const { fur, line, mark, marks } = catCoat(paint); return `<svg viewBox="0 0 60 54" aria-hidden="true" overflow="visible"><path d="M8 28 C7 18 8 9 12 1 C17 3 21 7 24 11 C28 10 32 10 36 11 C39 7 43 3 48 1 C52 9 53 18 52 28 C54 45 44 53 30 53 C16 53 6 45 8 28 Z" fill="${fur}" stroke="${line}" stroke-width="2.600" stroke-linejoin="round"/>${patchedBack('M8 28 C7 18 8 9 12 1 C17 3 21 7 24 11 C28 10 32 10 36 11 C39 7 43 3 48 1 C52 9 53 18 52 28 C54 45 44 53 30 53 C16 53 6 45 8 28 Z', marks, `stroke="${line}" stroke-width="2.600" stroke-linejoin="round"`, [30, 29, 23, 21])}${mark ? `<path d="M30 16 V25 M23 17 L24 24 M37 17 L36 24" stroke="${mark}" stroke-width="3.400" stroke-linecap="round"/>` : ''}</svg>`; };
     for (const row of range(rows, (index) => index)) for (const col of range(cols, (index) => index)) {
       const x = mid + (col - (cols - 1) / 2 + (row ? 0 : 0.500)) * pitch;
       const foot = p.floor - h * (row ? 0.030 : 0.140);

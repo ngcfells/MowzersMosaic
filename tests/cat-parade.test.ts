@@ -43,14 +43,14 @@ function catAt(cat: SheetCatAct, time: number): CatPoint | null {
 }
 
 describe('the pack-complete parade', () => {
-  it('brings every coat once, in an order of its own each time', () => {
+  it('brings nine cats, no coat twice, in an order of its own each time', () => {
     const orders = new Set<string>();
     const doors = new Set<number>();
     for (const { plan } of parades()) {
-      expect(plan.cats.length).toBe(CAT_FACES.length);
       expect(plan.cats.length).toBe(9);
       const coats = plan.cats.map((cat) => cat.paint);
-      expect([...coats].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+      expect(new Set(coats).size).toBe(9);
+      for (const coat of coats) expect(CAT_FACES[coat]).toBeDefined();
       orders.add(coats.join(''));
       doors.add(plan.door);
       for (const cat of plan.cats) {

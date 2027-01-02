@@ -1,13 +1,11 @@
 /**
- * The cats of Paws Pause (owner, 2027-01-01): those of the other scenes, and many more of the common colors and markings, all short-haired and
- * as plain as the others; only Mowzer has more detail. Here the calico and the Siamese have their true markings in place of stripes.
+ * More cats (owner, 2027-01-01): the common colors and markings, all short-haired and as plain as the others; only Mowzer has more detail.
+ * They come in every scene that picks its cats by number (`CAT_FACES` in pets.ts).
  */
 import { calico, pied, points, spotted, tortie, van } from './coat-marks';
-import { CAT_FACES, type FaceCoat } from './pets';
+import type { FaceCoat } from './pets';
 
 const [WHITE, BLUE_EYES, AMBER] = ['#fbf7ef', '#7db7e6', '#e3ac3c'];
-/** Their places in `CAT_FACES`. */
-const [CALICO, SIAMESE] = [5, 6];
 
 /** `ribbon`: which of the ribbons (ribbon-pose.ts) is this cat's own. */
 export const MORE_COATS = {
@@ -35,5 +33,13 @@ export const MORE_COATS = {
   'flame point': { fur: '#fbf1e2', line: '#70452a', muzzle: '#e6a468', marks: points('#e6a468'), eyes: BLUE_EYES, ribbon: 0 },
 } as const satisfies Record<string, FaceCoat>;
 
-/** Every cat that can come in the pause: a place in `CAT_FACES`, or a coat of its own. */
-export const PAUSE_COATS: readonly (number | FaceCoat)[] = [...[...CAT_FACES.keys()].filter((paint) => paint !== CALICO && paint !== SIAMESE), ...Object.values(MORE_COATS)];
+/**
+ * Those that come after the first nine cats, in this order: scenes take neighbors, or every second or third, so no two alike are near each other.
+ * The calico and the seal point are not among them: they are the calico and the Siamese of the first nine.
+ */
+export const LATER_COATS: readonly FaceCoat[] = (
+  [
+    'black and white', 'lilac', 'tortoiseshell', 'ginger and white', 'silver tabby', 'chocolate', 'ginger van', 'blue', 'flame point', 'dilute tortoiseshell',
+    'dilute calico', 'gray and white', 'blue point', 'spotted tabby', 'white',
+  ] as const
+).map((name) => MORE_COATS[name]);

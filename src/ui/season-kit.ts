@@ -11,7 +11,7 @@ import { clamp, lerp } from '../math';
 import { UP_GRIP, catArmUp } from './cat-arm';
 import type { CelebrationContext } from './celebrations';
 import { claimNearest } from './flight';
-import { catArm, catCoat, catHold, catSitSvg, sitShoulder, type ArmLook, type FaceCoat, type SitPose } from './pets';
+import { CAT_FACES, catArm, catCoat, catHold, catSitSvg, sitShoulder, type ArmLook, type FaceCoat, type SitPose } from './pets';
 import { animate, fixedBox, knockTile, suckTile, tileCopy, whenSheetOpens, type SceneStage } from './scenes';
 import type { Size } from './sweep';
 import { FINALE_LEAD, FINALE_MS, jumpCats, playFinale, showOf } from './win-show';
@@ -400,9 +400,8 @@ export interface ScenePlan<V extends string> {
 }
 
 export const PLAN_MS = 6600;
-const COATS = 7;
 
-const blank = <V extends string>(variant: V, random: Random): ScenePlan<V> => ({ variant, duration: PLAN_MS, paint: Math.floor(random() * COATS), passes: [], spots: [], hits: [], sounds: [] });
+const blank = <V extends string>(variant: V, random: Random): ScenePlan<V> => ({ variant, duration: PLAN_MS, paint: Math.floor(random() * CAT_FACES.length), passes: [], spots: [], hits: [], sounds: [] });
 
 /** Things that cross the board, and take the tiles as they reach them. */
 export function crossingPlan<V extends string>(stage: SceneStage, random: Random, variant: V, rules: PassRules, sounds: (pass: Pass) => SoundCue[], front = 0.45, voices?: VoiceCue[]): ScenePlan<V> {
