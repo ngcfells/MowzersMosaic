@@ -1211,7 +1211,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
   win sheet says "It was a fox." and "Nature pack complete." Names never show before solving (`boardName`).
   Progress key is now `mosaic-plus-pack-progress-v2` (everyone starts at 0). `tests/packs.test.ts` checks every picture
   (10x16, 25-65% filled, counting finishes it, Relaxing); `scripts/pack-sheet.mjs out.png [pack]` draws a contact sheet.
-- **Menu** (TAF): Restart this puzzle first, only once a board is partly played; Share above Credits; Hide top bar in the
+- **Menu** (TAF): Restart this puzzle first, always there, but gray until a board is partly played; pressed while gray, a note with a waiting cat says that nothing is started (owner, 2027-01-02: testers looked for it in vain while it was hidden); Share above Credits; Hide top bar in the
   normal colour with a box after it (`aria-pressed`); Take a tour moved to the top of Game Information (closes that page).
 - **Packs in the release** (owner stopped all drawing 2026-12-20): Nature, Animals, Food 10 each; Home 5, Travel 5,
   Sports 7, Music 6, Weather 8 (only finished pictures that pass); Space and Spooky were paused then (since redrawn, see top; old 10x10 files, commented

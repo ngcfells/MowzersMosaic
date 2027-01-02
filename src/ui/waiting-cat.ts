@@ -1,5 +1,5 @@
 /**
- * The cat beside the buttons once a picture pack is done (owner, 2027-01-01): it sits, looks about to see what comes next, and now and
+ * The cat beside the buttons once a picture pack is done (owner, 2027-01-01), and over the note that a puzzle is not started yet: it sits, looks about to see what comes next, and now and
  * then washes its face, as the cat of the pause does (pause-poses.ts). With motion reduced it only sits.
  */
 import { catLookFace } from './cat-looks';

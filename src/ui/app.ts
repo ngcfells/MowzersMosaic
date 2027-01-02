@@ -5124,8 +5124,8 @@ export class MosaicApp {
     };
     this.menuButton.addEventListener('click', () => {
       const open = this.appMenu.hidden;
-      // Restart only once the board has been partly played.
-      if (open) this.restartPuzzleButton.hidden = !(this.game?.hasProgress() && !this.game.isComplete());
+      // Always there, so that nobody looks for it in vain; gray until the first mark (owner, 2027-01-02).
+      if (open) this.restartPuzzleButton.setAttribute('aria-disabled', String(!this.game?.hasProgress()));
       this.appMenu.hidden = !open;
       this.menuButton.setAttribute('aria-expanded', String(open));
       if (open) this.appMenu.querySelector<HTMLButtonElement>('.menu-item:not([hidden])')?.focus();
@@ -7126,6 +7126,10 @@ export class MosaicApp {
       this.announce('Choose a puzzle first.');
       return;
     }
+    if (!this.game.hasProgress()) {
+      this.showNotStarted();
+      return;
+    }
     if (this.shouldConfirmNew()) {
       this.showConfirm(
         () => this.restart(),
@@ -7136,6 +7140,15 @@ export class MosaicApp {
     } else {
       this.restart();
     }
+  }
+
+  /** A short note with a cat that waits for the first mark. */
+  private showNotStarted(): void {
+    const dialog = byId<HTMLDialogElement>('not-started-dialog');
+    this.nextHelper();
+    const stop = playWaitingCat(byId('not-started-cat'), this.helper.paint, { still: this.reducedMotion() });
+    dialog.addEventListener('close', stop, { once: true });
+    this.openDialog(dialog, '#not-started-ok');
   }
 
   /** Start Over on the bookmark button: asks first, unless there is nothing to lose (owner, 2026-12-25). */

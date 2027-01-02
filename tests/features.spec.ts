@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { DEVELOPER_HASH } from '../src/ui/developer-view';
 import { backButton } from './back-button';
 import { expect, test, type Page } from './fixtures';
-import { choosePlay, choosePack, clickMenuItem, clickSolution, expectMenuItem, listedTracks, openAllSettingsSections, openPuzzleSize, openSettingsSection, pinCat, pinShuffle, pinWin } from './helpers';
+import { choosePlay, choosePack, clickMenuItem, clickSolution, expectMenuItem, listedTracks, openAllSettingsSections, openMenu, openPuzzleSize, openSettingsSection, pinCat, pinShuffle, pinWin } from './helpers';
 import { TOUR } from '../src/ui/animation-tour';
 
 /** Winter's holidays as Settings lists them: Winter itself is the first, and its colors show when the season goes on. */
@@ -1980,10 +1980,11 @@ test('puzzle packs hide their pictures, play in order and reveal each one when s
   await expect(page.locator('#pack-next')).toHaveText('Play puzzle 2');
 });
 
-test('the menu: Restart first once a board is partly played, Share above Credits, Hide top bar with a box', async ({ page }) => {
+test('the menu: Restart first, gray until a board is partly played, Share above Credits, Hide top bar with a box', async ({ page }) => {
   await openGame(page);
   await page.locator('#menu-button').click();
-  await expect(page.locator('#restart-puzzle-button')).toBeHidden();
+  await expect(page.locator('#restart-puzzle-button')).toBeVisible();
+  await expect(page.locator('#restart-puzzle-button')).toHaveAttribute('aria-disabled', 'true');
   await expect(page.locator('#app-menu #tour-button')).toHaveCount(0);
   const order = await page.locator('#app-menu .menu-item').evaluateAll((items) => items.map((item) => item.id));
   expect(order.indexOf('share-button')).toBe(order.indexOf('credits-button') - 1);
@@ -1993,7 +1994,7 @@ test('the menu: Restart first once a board is partly played, Share above Credits
 
   await takeHint(page);
   await page.locator('#menu-button').click();
-  await expect(page.locator('#restart-puzzle-button')).toBeVisible();
+  await expect(page.locator('#restart-puzzle-button')).toHaveAttribute('aria-disabled', 'false');
   const first = await page.locator('#app-menu .menu-item:not([hidden])').first().getAttribute('id');
   expect(first).toBe('restart-puzzle-button');
 });
@@ -2443,6 +2444,32 @@ test('share link carries the exact board', async ({ page }) => {
     return raw ? (JSON.parse(raw).puzzle.clues as number[]).join(',') : '';
   });
   expect(after).toBe(before);
+});
+
+test('Restart this puzzle before the first mark says that nothing is started, with a cat that waits', { tag: '@phone' }, async ({ page }) => {
+  await openGame(page);
+  const seed = () => page.evaluate(() => JSON.parse(localStorage.getItem('mosaic-plus-game-v1') ?? '{}').puzzle?.seed as number);
+  const before = await seed();
+  const note = page.locator('#not-started-dialog');
+  await openMenu(page);
+  // Gray is no bar to a finger; Playwright would wait for it.
+  await page.locator('#restart-puzzle-button').click({ force: true });
+  await expect(note).toHaveAttribute('open', '');
+  await expect(page.locator('#app-menu')).toBeHidden();
+  await expect(note).toContainText('You haven’t started this puzzle.');
+  await expect(page.locator('#not-started-ok')).toBeFocused();
+  const cat = note.locator('.waiting-cat');
+  await expect(cat).toHaveAttribute('data-act', /./);
+  // All of the cat is over the words.
+  const [sitter, title, body] = [(await cat.locator('.waiting-sitter').boundingBox())!, (await note.locator('h2').boundingBox())!, (await note.boundingBox())!];
+  expect(sitter.y).toBeGreaterThanOrEqual(body.y);
+  expect(sitter.y + sitter.height).toBeLessThanOrEqual(title.y + 1);
+  const { violations } = await new AxeBuilder({ page }).include('#not-started-dialog').analyze();
+  expect(violations.map(({ id }) => id)).toEqual([]);
+  await page.locator('#not-started-ok').click();
+  await expect(note).not.toHaveAttribute('open', /.*/);
+  await expect(cat).toHaveCount(0);
+  expect(await seed()).toBe(before);
 });
 
 test('Restart this puzzle starts the same board over after asking', async ({ page }) => {

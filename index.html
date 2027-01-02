@@ -155,7 +155,7 @@
         </div>
 
         <nav id="app-menu" class="app-menu" aria-label="Menu" hidden>
-          <button id="restart-puzzle-button" class="menu-item" type="button" hidden>
+          <button id="restart-puzzle-button" class="menu-item" type="button">
             Restart this puzzle
           </button>
           <button id="menu-puzzle-button" class="menu-item" type="button" aria-haspopup="dialog" aria-controls="difficulty-dialog">
@@ -1908,6 +1908,18 @@
       </div>
       <div class="dialog-actions">
         <button id="busy-ok" class="button primary" type="button">OK</button>
+      </div>
+    </dialog>
+
+    <!-- Restart this puzzle before the first mark (owner, 2027-01-02). -->
+    <dialog id="not-started-dialog" class="dialog dialog-small" aria-labelledby="not-started-title" aria-describedby="not-started-message">
+      <div class="dialog-body confirm-body not-started-body">
+        <div id="not-started-cat" class="not-started-cat" aria-hidden="true"></div>
+        <h2 id="not-started-title">Nothing to restart yet</h2>
+        <p id="not-started-message">You haven’t started this puzzle. Once you mark a tile, you can restart it any time.</p>
+      </div>
+      <div class="dialog-actions">
+        <button id="not-started-ok" class="button primary" type="button" data-close="not-started-dialog">OK</button>
       </div>
     </dialog>
 

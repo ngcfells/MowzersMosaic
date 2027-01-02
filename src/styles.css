@@ -3603,6 +3603,18 @@ input[type='color']::-moz-color-swatch {
   grid-column: 1 / 3;
 }
 
+.not-started-body {
+  text-align: center;
+}
+
+.not-started-cat {
+  container-type: size;
+  position: relative;
+  height: 104px;
+  margin-bottom: 4px;
+  pointer-events: none;
+}
+
 /* A box as in the pause: the cat in it is 46% of it wide, from 24% on. */
 .waiting-cat {
   position: absolute;
