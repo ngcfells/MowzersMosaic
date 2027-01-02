@@ -13,8 +13,8 @@ the sections below (look for "Google Play" and "Android"):
 - Back up and restore, and every other download or share, through the Filesystem and Share plugins; the back button; the icon.
 - Keep your game safe and Install or play offline (under More information) rewritten or taken out; the tip on Mowzer’s Meditation Music gets its link once both apps are in the store.
 - Recipes g h j k never change from the first store release on.
-- For the store page: a privacy policy, the data safety form, the target audience (13 and up is suggested, not decided), pictures and texts.
-- A new personal developer account needs a closed test with 12 testers for 14 days before the public release; the beta can be that test. Check the rules again when it begins.
+- For the store page: a privacy policy, the data safety form, the target audience (13 and up: owner, 2027-01-02), pictures and texts.
+- The developer account is approved, and it is a personal one (owner, 2027-01-02). A new personal account needs a closed test with 12 testers for 14 days before the public release; the beta can be that test. Check the rules again when it begins.
 
 **#313, the yarn moon: the first pictures of the ball and of space are back** (owner, 2027-01-01: the ball "is brand new", so it is not
 weathered, and the newer background looked badly painted). Do not install the inked ones again; they are in `art/inked-set/fourth`.
@@ -955,7 +955,7 @@ limbs.mjs and others; they name the old scratchpad in `S=`, so set that to a new
 - **Links to Mowzer's Instagram and webpage** ("Who is Mowzer?" in About and Credits) stay in the store build as they are.
   Known small risk: MountainMowzer.com has a GoFundMe link, and the Payments policy (answer/9858738) bars leading users to
   other payment methods. If a reviewer objects, take the webpage link out of the store build and keep Instagram.
-- **Suggested, not decided:** target audience 13 and up (younger brings in the Families rules).
+- **Target audience: 13 and up** (owner, 2027-01-02; younger brings in the Families rules).
 
 ## Latest on 2026-12-22: a hint takes at most half of the room (owner's screenshot)
 
@@ -1249,7 +1249,7 @@ First reported 2026-12-19; again 2026-12-20, after the update from `14c585b` to 
    Clue numbers, then set `numberMode: 'custom'` and `numberColor` in the preset.
 2. **The icon on the owner's home screen**: copies installed before the rename (2026-12-18) may still show the old icon or name. If so,
    ask which phone it is first; removing the app can delete its saves.
-3. **Google Play approval**, expected a few days after 2026-12-19. Android packaging is on hold until then (see Android below).
+3. Google Play approval: there (owner, 2027-01-02). The Android package waits for the end of the alpha (see START HERE).
 
 **The bookmark button** (owner, 2026-12-25): with none set it asks Start Over or Set Bookmark; once set, Start Over, Go to Bookmark or Set New
 Bookmark. Start Over is the same reset as Restart this puzzle (marks, undo, clock, hints, bookmark) and asks "Are you sure?" first. Neither plays a new-puzzle
