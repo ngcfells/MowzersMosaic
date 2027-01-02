@@ -356,6 +356,38 @@ a {
   pointer-events: none;
 }
 
+/* What a press of it did, for a moment. */
+.sound-words {
+  position: fixed;
+  z-index: 60;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--page);
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+/* The icon beside a switch is crossed out as the one in the button is, while the switch is off. */
+.inline-icon.can-cross {
+  position: relative;
+}
+
+.switch-row:has(input:not(:checked)) .can-cross::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1.55em;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+
 #daily-header-button {
   position: relative;
 }
@@ -2116,11 +2148,15 @@ output {
   }
 
   .first-music.settings-music {
-    gap: 14px;
+    gap: 8px;
+  }
+
+  .settings-music .first-music-words > span:first-child {
+    font-size: 0.84rem;
   }
 
   .first-music.settings-music strong {
-    font-size: 0.76rem;
+    font-size: 0.73rem;
   }
 }
 

@@ -62,7 +62,6 @@ describe('project licensing', () => {
       'Conceptis Ltd.',
       'Delapouite',
       'Lorc',
-      'Skoll',
       'sbed',
       'SIL Open Font License 1.1',
       'spurioustransients',

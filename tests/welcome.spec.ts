@@ -152,10 +152,10 @@ test('the very first page has the music and the colors, and only Next leads on',
   await expect(page.locator('#tutorial-dialog')).toBeHidden();
 
   // Music is off at first. The switch and the colors are those of Settings.
-  // One button, to the right of three lines that never change; the note is struck through while it is off (owner, 2026-12-29).
+  // One button, to the right of three lines; the second says what a hold does now (owner, 2027-01-02); the note is struck through while it is off (owner, 2026-12-29).
   const music = first.getByRole('button', { name: 'Music' });
   await expect(music).toHaveCount(1);
-  await expect(first.locator('.first-music')).toHaveText(/^\s*Music On \/ Off\s*Press and hold for next track\.\s*\(More music options available in settings\.\)\s*$/);
+  await expect(first.locator('.first-music')).toHaveText(/^\s*Music and sound On \/ Off\s*Press and hold for sound menu\.\s*\(More music options available in settings\.\)\s*$/);
   await expect(page.locator('#first-music-hold')).toHaveCSS('font-weight', '700');
   const [words, note] = [(await first.locator('.first-music-words').boundingBox())!, (await music.boundingBox())!];
   expect(note.x).toBeGreaterThanOrEqual(words.x + words.width);
@@ -167,8 +167,17 @@ test('the very first page has the music and the colors, and only Next leads on',
   await music.click();
   await state(true);
   await expectNoAxeViolations(page, 'first page with music on');
+  await expect(page.locator('#first-music-hold')).toHaveText('Press and hold for next track.');
   await music.click();
   await state(false);
+  // Without music a hold has the sound menu, and all settings come over this page.
+  await music.click({ delay: 900 });
+  await expect(page.locator('#sound-dialog')).toBeVisible();
+  await page.getByRole('button', { name: 'All sound settings' }).click();
+  await expect(page.locator('#settings-dialog')).toBeVisible();
+  await page.locator('#settings-dialog').getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('#settings-dialog')).toBeHidden();
+  await expect(first).toBeVisible();
   // All palettes are as high as the highest.
   const heights = await presets.evaluateAll((all) => all.map((each) => Math.round(each.getBoundingClientRect().height)));
   expect(new Set(heights).size, heights.join()).toBe(1);

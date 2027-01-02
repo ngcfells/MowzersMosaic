@@ -107,7 +107,7 @@
             type="button"
             aria-label="Music"
             aria-pressed="false"
-            title="Turn music on"
+            title="Turn music on. Press and hold for sound menu."
           >
             <span class="icon-slot" data-icon="music"></span>
             <svg class="music-next" viewBox="0 0 7 12" aria-hidden="true" focusable="false"><path d="M1 1.6v8.8L6 6Z" /></svg>
@@ -483,8 +483,8 @@
 
           <div class="first-music settings-music">
             <div class="first-music-words">
-              <span>Music On / Off</span>
-              <strong id="settings-music-hold">Press and hold for next track.</strong>
+              <span>Music and sound On / Off</span>
+              <strong id="settings-music-hold">Press and hold for sound menu.</strong>
               <span class="first-music-more">(More music options below.)</span>
             </div>
             <button id="settings-music-button" class="icon-button music-button" type="button" aria-label="Music" aria-describedby="settings-music-hold" aria-pressed="false">
@@ -521,7 +521,7 @@
           <label class="switch-row" for="sound-toggle">
             <span class="switch-copy">
               <span class="switch-title">
-                <span class="icon-slot inline-icon" data-icon="sound"></span>
+                <span class="icon-slot inline-icon can-cross" data-icon="sound"></span>
                 Sound effects
               </span>
             </span>
@@ -950,6 +950,26 @@
       </div>
     </dialog>
 
+    <dialog id="sound-dialog" class="dialog dialog-small" aria-labelledby="sound-title">
+      <div class="dialog-head">
+        <h2 id="sound-title">Sound menu</h2>
+      </div>
+      <div class="dialog-body">
+        <label class="switch-row" for="sound-dialog-music">
+          <span class="switch-title"><span class="icon-slot inline-icon can-cross" data-icon="music"></span> Music</span>
+          <input id="sound-dialog-music" type="checkbox" role="switch" />
+        </label>
+        <label class="switch-row" for="sound-dialog-sound">
+          <span class="switch-title"><span class="icon-slot inline-icon can-cross" data-icon="sound"></span> Sound effects</span>
+          <input id="sound-dialog-sound" type="checkbox" role="switch" checked />
+        </label>
+      </div>
+      <div class="dialog-actions bookmark-actions">
+        <button class="button primary" type="button" data-close="sound-dialog">Done</button>
+        <button id="sound-all-settings" class="button secondary" type="button">All sound settings</button>
+      </div>
+    </dialog>
+
     <dialog
       id="difficulty-dialog"
       class="dialog"
@@ -1118,8 +1138,9 @@
         <section>
           <h3>Music and sound</h3>
           <p>
-            The music icon in the top bar turns the music on or off. <strong>Press and hold for next track.</strong>
-            <strong>Music and sound</strong> in <strong>Settings</strong> has the volumes and the switch for sound effects.
+            Press the music icon in the top bar to turn the music off, again to turn all sound off, and once more to turn everything
+            back on. While music plays: <strong>Press and hold for next track.</strong> While it is off:
+            <strong>Press and hold for sound menu.</strong> <strong>Music and sound</strong> in <strong>Settings</strong> has the volumes too.
           </p>
         </section>
         <section>
@@ -1305,8 +1326,8 @@
         </div>
         <div class="first-music">
           <div class="first-music-words">
-            <span>Music On / Off</span>
-            <strong id="first-music-hold">Press and hold for next track.</strong>
+            <span>Music and sound On / Off</span>
+            <strong id="first-music-hold">Press and hold for sound menu.</strong>
             <span class="first-music-more">(More music options available in settings.)</span>
           </div>
           <button id="first-music-button" class="icon-button music-button" type="button" aria-label="Music" aria-describedby="first-music-hold" aria-pressed="false">
@@ -1471,7 +1492,7 @@
         <section>
           <h3>Icons</h3>
           <p>
-            Icons made by Delapouite, Lorc, Skoll and sbed. Available on
+            Icons made by Delapouite, Lorc and sbed. Available on
             <a href="https://game-icons.net" target="_blank" rel="noreferrer">game-icons.net</a>
             under the
             <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">
@@ -1480,8 +1501,7 @@
             license. SVG colors and accessibility attributes were changed; the artwork paths are unchanged.
           </p>
           <ul>
-            <li>Musical notes and Sound on — Delapouite</li>
-            <li>Hearing disabled — Skoll</li>
+            <li>Musical notes and Speaker — Delapouite</li>
             <li>Palette and Settings knobs — Delapouite</li>
             <li>Trophy, Cross mark and Flag — Lorc</li>
             <li>Check mark — Delapouite</li>

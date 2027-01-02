@@ -83,7 +83,7 @@ test('the game opens on the new puzzle when it was closed under a tip', async ({
   expect(await seed(page)).not.toBe(before);
 });
 
-for (const [id, smacks] of [['again', 2], ['bookmark', 4], ['replay', 2], ['solve', 2], ['hint', 1]] as const) {
+for (const [id, smacks] of [['again', 2], ['bookmark', 4], ['replay', 2], ['solve', 2], ['sound', 2], ['hint', 1]] as const) {
   test(`what takes two presses in the game takes two smacks in its tip: ${id}`, async ({ page }) => {
     await page.addInitScript((name) => Object.assign(window, { mowzerTip: name }), id);
     await open(page, 1);

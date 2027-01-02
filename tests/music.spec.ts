@@ -1,6 +1,16 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from './fixtures';
 import { choosePlay, clickMenuItem, clickSolution, currentTrack, listedTracks, openSelectTracks, openSettingsSection } from './helpers';
 import { EVERYDAY_TRACK_IDS, holidayTrackIds, MUSIC_TRACKS } from '../src/audio/music';
+
+async function expectNoAxeViolations(page: Page, label: string): Promise<void> {
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(results.violations, `${label}\n${JSON.stringify(results.violations, null, 2)}`).toEqual(
+    [],
+  );
+}
 
 async function openMusicSettings(page: Page): Promise<void> {
   await page.goto('/');
@@ -12,7 +22,7 @@ async function openMusicSettings(page: Page): Promise<void> {
   await openSettingsSection(page, 'settings-sound-title');
 }
 
-test('the header music button turns music on and off and shows a slash when off', async ({
+test('each press of the header music button is the next step: music off, all sound off, all on', async ({
   page,
 }) => {
   await page.goto('/');
@@ -22,7 +32,7 @@ test('the header music button turns music on and off and shows a slash when off'
 
   await expect(button).toHaveAttribute('aria-label', 'Music');
   await expect(button).toHaveAttribute('aria-pressed', 'false');
-  await expect(button).toHaveAttribute('title', 'Turn music on');
+  await expect(button).toHaveAttribute('title', 'Turn music on. Press and hold for sound menu.');
   const slash = await icon.evaluate(
     (element) => getComputedStyle(element, '::after').transform,
   );
@@ -62,6 +72,75 @@ test('the header music button turns music on and off and shows a slash when off'
         .evaluate((element) => (element as HTMLAudioElement).paused),
     )
     .toBe(true);
+  const words = page.locator('.sound-words');
+  const sound = () => page.evaluate(() => JSON.parse(localStorage.getItem('mosaic-plus-settings-v1')!).sound);
+  await expect(button).toHaveAttribute('title', 'Turn all sound off. Press and hold for sound menu.');
+  await expect(icon).toHaveAttribute('data-icon', 'music');
+  expect(await sound()).toBe(true);
+
+  await button.click();
+  await expect(page.locator('#live-region')).toHaveText('All sound off.');
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  await expect(button).toHaveAttribute('title', 'Turn music and sound on. Press and hold for sound menu.');
+  await expect(icon).toHaveAttribute('data-icon', 'sound');
+  expect(await sound()).toBe(false);
+  // It is so at the next opening too.
+  await page.reload();
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  await expect(icon).toHaveAttribute('data-icon', 'sound');
+
+  await button.click();
+  await expect(page.locator('#live-region')).toContainText('Music and sound on.');
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await expect(icon).toHaveAttribute('data-icon', 'music');
+  expect(await sound()).toBe(true);
+  // The words go by themselves.
+  await expect(words).toHaveCount(0);
+});
+
+test('press and hold while no music plays opens the sound menu', { tag: '@phone' }, async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
+  const button = page.locator('#music-header-button');
+  const controls = page.locator('#sound-dialog');
+  const [music, sound] = [controls.getByRole('switch', { name: 'Music' }), controls.getByRole('switch', { name: 'Sound effects' })];
+  await button.click({ delay: 900 });
+  // The press that opened it neither closes it nor counts as a press.
+  await expect(controls).toBeVisible();
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  await expect(music).not.toBeChecked();
+  await expect(sound).toBeChecked();
+  await expectNoAxeViolations(page, 'sound menu');
+  await sound.click();
+  await expect(button.locator('.icon-slot')).toHaveAttribute('data-icon', 'sound');
+  await controls.getByRole('button', { name: 'Done' }).click();
+  await expect(controls).toBeHidden();
+  // The player turned the sound effects off: the button leaves them so.
+  await button.click();
+  await expect(page.locator('#live-region')).toContainText('Music on.');
+  await button.click();
+  await expect(page.locator('#live-region')).toHaveText('All sound off.');
+  // With a key, and with all sound off too.
+  await button.press('Enter', { delay: 900 });
+  await expect(controls).toBeVisible();
+  await expect(sound).not.toBeChecked();
+  await sound.click();
+  await music.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  // The last button leads to all of it.
+  await expect(controls.locator('button').last()).toHaveText('All sound settings');
+  await controls.getByRole('button', { name: 'All sound settings' }).click();
+  await expect(controls).toBeHidden();
+  await expect(page.locator('#sound-volume')).toBeVisible();
+  await expect(page.locator('#settings-sound-title')).toBeInViewport();
+  await expect(page.locator('#sound-toggle')).toBeChecked();
+  // From the button in Settings it leads back there.
+  await page.locator('#settings-music-button').click();
+  await page.locator('#settings-music-button').click({ delay: 900 });
+  await expect(controls).toBeVisible();
+  await controls.getByRole('button', { name: 'All sound settings' }).click();
+  await expect(controls).toBeHidden();
+  await expect(page.locator('#settings-dialog')).toBeVisible();
 });
 
 test('music settings show every track, save choices and protect the last track', async ({ page }) => {
@@ -111,8 +190,8 @@ test('press and hold on the music note goes to another song, and a short press s
   await expect(page.locator('.cell').first()).toBeVisible({ timeout: 30_000 });
   const button = page.locator('#music-header-button');
   const track = () => currentTrack(page);
-  // With the music off a long press is a press. The title music waits there and loops (owner, 2026-12-29).
-  await button.click({ delay: 900 });
+  // The title music waits there and loops (owner, 2026-12-29).
+  await button.click();
   await expect(button).toHaveAttribute('aria-pressed', 'true');
   expect(await track()).toBe('main-title');
   await expect(page.locator('#music-audio')).toHaveJSProperty('loop', true);
@@ -126,7 +205,9 @@ test('press and hold on the music note goes to another song, and a short press s
   }
   await button.click();
   await expect(button).toHaveAttribute('aria-pressed', 'false');
-  // From the keyboard as ever.
+  // From the keyboard as ever: all sound off, and all on.
+  await button.press('Enter');
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
   await button.press('Enter');
   await expect(button).toHaveAttribute('aria-pressed', 'true');
 });
@@ -142,7 +223,7 @@ test('the music button lights up when a hold has changed the song, and fades bac
     return [backgroundColor, color];
   });
   // Turning it on is no other song.
-  await button.click({ delay: 900 });
+  await button.click();
   await expect(button).toHaveAttribute('aria-pressed', 'true');
   expect(await lit()).toBe(0);
   await page.locator('#board').hover();
@@ -178,7 +259,7 @@ test('Music and sound in Settings starts with the music button of the first page
   // What plays stands directly under the heading (owner, 2026-12-30).
   await expect(page.locator('details:has(> summary #settings-sound-title) > summary + *')).toHaveAttribute('id', 'music-now-playing');
   const block = page.locator('.settings-music');
-  await expect(block).toHaveText(/^\s*Music On \/ Off\s*Press and hold for next track\.\s*\(More music options below\.\)\s*$/);
+  await expect(block).toHaveText(/^\s*Music and sound On \/ Off\s*Press and hold for sound menu\.\s*\(More music options below\.\)\s*$/);
   const button = page.locator('#settings-music-button');
   const [words, note] = [(await block.locator('.first-music-words').boundingBox())!, (await button.boundingBox())!];
   expect(note.x).toBeGreaterThanOrEqual(words.x + words.width);
@@ -188,13 +269,21 @@ test('Music and sound in Settings starts with the music button of the first page
   await button.click();
   for (const id of ['settings-music-button', 'music-header-button']) await expect(page.locator(`#${id}`)).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#music-now-playing')).toContainText('Now playing: Mowzer’s Mosaic · ', { timeout: 15_000 });
-  // Held, it goes to another track.
+  // Held, it goes to another track, and the line says so.
+  await expect(page.locator('#settings-music-hold')).toHaveText('Press and hold for next track.');
   await button.click({ delay: 900 });
   await expect.poll(() => currentTrack(page)).not.toBe('main-title');
   await expect(button).toHaveAttribute('aria-pressed', 'true');
   await button.click();
   for (const id of ['settings-music-button', 'music-header-button']) await expect(page.locator(`#${id}`)).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('#music-now-playing')).toHaveText('Music is off.');
+  // Once more: all sound is off, the switch for the sound effects too, and the next press has all of it back.
+  await expect(page.locator('#sound-toggle')).toBeChecked();
+  await button.click();
+  await expect(page.locator('#sound-toggle')).not.toBeChecked();
+  await expect(page.locator('#music-now-playing')).toHaveText('All sound is off.');
+  await button.click();
+  await expect(page.locator('#sound-toggle')).toBeChecked();
 });
 
 test('a season brings its title music, which plays beside the standard tracks or alone', async ({ page }) => {

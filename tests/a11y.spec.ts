@@ -303,6 +303,37 @@ test('a mistake left for more than 3 seconds still counts', async ({ page }) => 
   expect(await readStats()).toEqual({ moves: 2, mistakes: 1 });
 });
 
+test('a hold and a slide sound as each tile changes, not when the finger is lifted (TAF, 2027-01-02)', async ({ page }) => {
+  await page.addInitScript(() => {
+    const made = Object.assign(window, { tones: [] as number[] }).tones;
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (when) {
+      made.push(this.frequency.value);
+      start.call(this, when);
+    };
+  });
+  await openGame(page);
+  const tones = () => page.evaluate(() => (window as unknown as { tones: number[] }).tones.length);
+  const middle = async (index: number) => {
+    const box = (await page.locator(`.cell[data-index="${index}"]`).boundingBox())!;
+    return [box.x + box.width / 2, box.y + box.height / 2] as const;
+  };
+  await page.mouse.move(...(await middle(0)));
+  const before = await tones();
+  // The right button is the hold: a clear mark at once, with its three tones.
+  await page.mouse.down({ button: 'right' });
+  await expect.poll(tones).toBe(before + 3);
+  for (const index of [1, 2, 3]) {
+    await page.waitForTimeout(60);
+    await page.mouse.move(...(await middle(index)));
+    await expect.poll(tones).toBe(before + 3 * (index + 1));
+  }
+  await page.mouse.up({ button: 'right' });
+  await expect(page.locator('#undo-button')).toBeEnabled();
+  await page.waitForTimeout(150);
+  expect(await tones()).toBe(before + 12);
+});
+
 test('mouse drag gives every square the mark the first square just got', async ({ page }) => {
   await openGame(page);
   const origin = page.locator('.cell[data-index="0"]');

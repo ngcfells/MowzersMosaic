@@ -464,7 +464,11 @@ export interface Settings {
   /** Opus comes with the app; the others play from the web. */
   musicFormat: MusicFormat;
   musicVolume: number;
+  /** The music was on at least once. Until then the music button starts it, whatever else is on. */
+  musicTried: boolean;
   sound: boolean;
+  /** The music button turned the sound effects off, so it brings them back too. */
+  soundMuted: boolean;
   soundVolume: number;
   reduceMotion: boolean;
   /** The stats page is on by default. */
@@ -550,7 +554,9 @@ export function defaultSettings(): Settings {
     allMusic: false,
     musicFormat: 'opus',
     musicVolume: 0.5,
+    musicTried: false,
     sound: true,
+    soundMuted: false,
     soundVolume: 1,
     reduceMotion: prefersReducedMotion(),
     textSize: 'device',
@@ -649,7 +655,9 @@ export function sanitizeSettings(input: unknown): Settings {
     allMusic,
     musicFormat: normalizeMusicFormat(raw.musicFormat),
     musicVolume: clampVolume(raw.musicVolume, defaults.musicVolume),
+    musicTried: raw.musicTried === true || raw.music === true,
     sound: raw.sound !== false,
+    soundMuted: raw.sound === false && raw.soundMuted === true,
     soundVolume: clampVolume(raw.soundVolume, defaults.soundVolume),
     reduceMotion:
       typeof raw.reduceMotion === 'boolean' ? raw.reduceMotion : defaults.reduceMotion,

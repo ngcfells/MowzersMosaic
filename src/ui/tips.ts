@@ -66,6 +66,12 @@ export const TIPS: readonly Tip[] = [
     scene: 'music',
     text: 'All the music for _Mowzer’s Mosaic_ was created especially for this game. You can move to the next track if you press and hold the music button.',
   },
+  {
+    id: 'sound',
+    scene: 'sound',
+    text: 'Want some quiet? The music button turns off the music first, and then all sound.',
+    where: 'While the music is off, press and hold it for the sound menu.',
+  },
   { id: 'packs', scene: 'picture', text: 'Every board in the [Puzzle packs] hides a picture. Solve it to see what it is!', where: `Find [Puzzle packs] ${MENU}.` },
   { id: 'slide', scene: 'slide', text: 'Touch and slide to fill a whole area of tiles in one go.', mouse: 'Hold the left button and drag to fill a whole area of tiles in one go.' },
   { id: 'nine', scene: 'nine', text: 'A ‘9’ is a gift: all 9 tiles in its area are filled.' },

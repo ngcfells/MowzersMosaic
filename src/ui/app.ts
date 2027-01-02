@@ -14,6 +14,7 @@ import {
   pickRandomTrack,
   type MusicTrack,
 } from '../audio/music';
+import { soundAfterPress, soundWords } from '../audio/sound-steps';
 import { MusicPlayer, type MusicPlayerState } from '../audio/music-player';
 import { oneOf } from '../game/guards';
 import {
@@ -332,6 +333,8 @@ const PAUSE_PREVIEW_WAIT = 900;
 /** A computer: its main pointer is a mouse or a trackpad. A phone with a pen is none, and a laptop with a touch screen is one. */
 const COMPUTER_SCREEN = '(hover: hover) and (pointer: fine)';
 const BOARD_TAP_SUPPRESS_MS = 450;
+/** In a fast stroke several tiles change at once: one sound for those, as they would add up to a loud one. */
+const STROKE_SOUND_GAP_MS = 40;
 // A quick fix or undo of a wrong mark does not count as a mistake in the run's stats.
 const QUICK_CORRECTION_MS = 3000;
 /** No win in the tutorial holds up its next page for longer. */
@@ -626,6 +629,7 @@ interface MultiSelectGesture {
   lastIndex: number;
   visited: Set<number>;
   changed: Set<number>;
+  soundAt: number;
 }
 
 interface RecentEdit {
@@ -799,6 +803,9 @@ export class MosaicApp {
   private readonly galleryLimitSelect = byId<HTMLSelectElement>('gallery-limit');
   private readonly bookmarkState = byId<HTMLSpanElement>('bookmark-state');
   private readonly bookmarkDialog = byId<HTMLDialogElement>('bookmark-dialog');
+  private readonly soundDialog = byId<HTMLDialogElement>('sound-dialog');
+  private readonly soundDialogMusic = byId<HTMLInputElement>('sound-dialog-music');
+  private readonly soundDialogSound = byId<HTMLInputElement>('sound-dialog-sound');
   private readonly aboutButton = byId<HTMLButtonElement>('about-button');
   private readonly aboutDialog = byId<HTMLDialogElement>('about-dialog');
   private readonly aboutExit = byId<HTMLButtonElement>('about-exit');
@@ -1896,12 +1903,13 @@ export class MosaicApp {
       this.musicPlayer.setFormat(format);
       this.announce(format === 'opus' ? 'Using the music in the app.' : `Using the ${format.toUpperCase()} music.`);
     });
-    this.soundToggle.addEventListener('change', () => {
-      this.settings.sound = this.soundToggle.checked;
-      this.audio.setSfxEnabled(this.settings.sound);
-      this.updateSoundIcon();
-      saveSettings(this.settings);
-      this.announce(this.settings.sound ? 'Sound effects on.' : 'Sound effects off.');
+    this.soundToggle.addEventListener('change', () => this.setSoundEnabled(this.soundToggle.checked));
+    this.soundDialogSound.addEventListener('change', () => this.setSoundEnabled(this.soundDialogSound.checked));
+    this.soundDialogMusic.addEventListener('change', () => this.setMusicEnabled(this.soundDialogMusic.checked));
+    byId('sound-all-settings').addEventListener('click', () => {
+      this.soundDialog.close();
+      // It may have been opened from there.
+      if (!this.settingsDialog.open) this.openSettingsAt('#settings-sound-title');
     });
     this.soundVolume.addEventListener('input', () => {
       this.settings.soundVolume = Number(this.soundVolume.value) / 100;
@@ -2140,7 +2148,6 @@ export class MosaicApp {
     this.soundVolume.value = String(Math.round(this.settings.soundVolume * 100));
     this.soundVolumeOutput.value = `${this.soundVolume.value}%`;
     this.motionToggle.checked = this.settings.reduceMotion;
-    this.updateSoundIcon();
     this.syncPresetStrip();
     this.applyGameClasses();
     this.applyZoomControlsPreference();
@@ -2419,7 +2426,10 @@ export class MosaicApp {
     );
   }
 
-  /** A press turns the music on or off. While it is on, press and hold goes to another song, at random (owner, 2026-12-29). */
+  /**
+   * Each press is the next of three steps: music off, all sound off, all on (owner, 2027-01-02). While the music plays, press and hold
+   * goes to another song, at random (owner, 2026-12-29); while it does not, it opens the sound menu (owner, 2027-01-02).
+   */
   private wireMusicButton(button: HTMLButtonElement): void {
     let timer = 0;
     let held = false;
@@ -2427,10 +2437,13 @@ export class MosaicApp {
     const press = () => {
       letGo();
       held = false;
-      if (!this.settings.music) return;
       timer = window.setTimeout(() => {
         held = true;
         navigator.vibrate?.(12);
+        if (!this.settings.music) {
+          this.openDialog(this.soundDialog, '#sound-title');
+          return;
+        }
         const before = this.settings.musicTrack;
         this.playMusic(this.randomTrack());
         if (this.settings.musicTrack !== before) this.showSongChanged(button);
@@ -2468,8 +2481,43 @@ export class MosaicApp {
         held = false;
         return;
       }
-      this.setMusicEnabled(!this.settings.music);
+      const { music, ...sounds } = soundAfterPress(this.settings);
+      Object.assign(this.settings, sounds);
+      this.audio.setSfxEnabled(this.settings.sound);
+      this.setMusicEnabled(music);
+      const words = soundWords(this.settings);
+      const track = music ? findMusicTrack(this.settings.musicTrack) : null;
+      this.announce(track ? `${words}. ${track.title}.` : `${words}.`);
+      this.showSoundWords(button, words);
     });
+  }
+
+  /** Under the button for a moment, as its icon alone does not say what the press did. Whoever cannot see it has the announcement. */
+  private showSoundWords(button: HTMLButtonElement, words: string): void {
+    for (const old of document.querySelectorAll('.sound-words')) old.remove();
+    const note = document.createElement('div');
+    note.className = 'sound-words';
+    note.setAttribute('aria-hidden', 'true');
+    note.textContent = words;
+    // A page that lies over the game has it in itself, or it would be under that.
+    (button.closest('dialog') ?? document.body).append(note);
+    const { left, width, bottom } = button.getBoundingClientRect();
+    const half = note.offsetWidth / 2 + 8;
+    note.style.left = `${Math.max(half, Math.min(document.documentElement.clientWidth - half, left + width / 2))}px`;
+    note.style.top = `${bottom + 6}px`;
+    note.animate([{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }], 1900).onfinish = () => note.remove();
+  }
+
+  /** The switch for the sound effects, in Settings and in the sound menu. */
+  private setSoundEnabled(on: boolean): void {
+    this.settings.sound = on;
+    // The player's own choice: the music button leaves it alone.
+    this.settings.soundMuted = false;
+    this.audio.setSfxEnabled(on);
+    saveSettings(this.settings);
+    this.syncHeaderMusicButton();
+    this.renderMusicStatus();
+    this.announce(on ? 'Sound effects on.' : 'Sound effects off.');
   }
 
   /** The button takes the color of the main buttons and fades back: another song plays, for who cannot hear it well (owner, 2026-12-29). Only color, so it shows with less motion too. */
@@ -2505,6 +2553,7 @@ export class MosaicApp {
     }
 
     this.settings.music = true;
+    this.settings.musicTried = true;
     this.settings.musicTrack = track.id;
     saveSettings(this.settings);
     this.musicPlayer.wake();
@@ -2520,6 +2569,7 @@ export class MosaicApp {
   /** One switch for music, from Settings or the music icon in the top bar. */
   private setMusicEnabled(on: boolean): void {
     this.settings.music = on;
+    if (on) this.settings.musicTried = true;
     saveSettings(this.settings);
     if (on) this.musicPlayer.wake();
     this.musicPlayer.setEnabled(on);
@@ -2535,9 +2585,24 @@ export class MosaicApp {
   }
 
   private syncHeaderMusicButton(): void {
-    const on = this.settings.music;
-    for (const button of [this.headerMusicButton, this.settingsMusicButton, byId('first-music-button')]) button.setAttribute('aria-pressed', String(on));
-    this.headerMusicButton.title = on ? 'Turn music off. Press and hold for next track.' : 'Turn music on';
+    const { music, sound } = this.settings;
+    // Notes, crossed out without the music, and a crossed-out speaker without any sound.
+    const icon = music || sound ? 'music' : 'sound';
+    for (const button of [this.headerMusicButton, this.settingsMusicButton, byId('first-music-button')]) {
+      button.setAttribute('aria-pressed', String(music));
+      const slot = button.querySelector<HTMLElement>('.icon-slot')!;
+      if (slot.dataset.icon === icon) continue;
+      slot.dataset.icon = icon;
+      setIcon(slot, icon);
+    }
+    const hold = music ? 'Press and hold for next track.' : 'Press and hold for sound menu.';
+    for (const id of ['first-music-hold', 'settings-music-hold']) byId(id).textContent = hold;
+    const next = soundAfterPress(this.settings);
+    const press = music ? 'Turn music off' : !next.music ? 'Turn all sound off' : next.sound && !sound ? 'Turn music and sound on' : 'Turn music on';
+    this.headerMusicButton.title = `${press}. ${hold}`;
+    this.soundDialogMusic.checked = music;
+    this.soundDialogSound.checked = sound;
+    this.soundToggle.checked = sound;
   }
 
   private onMusicStateChange(state: MusicPlayerState): void {
@@ -2562,7 +2627,7 @@ export class MosaicApp {
     const track = findMusicTrack(state.trackId) ?? findMusicTrack(this.settings.musicTrack);
     let message: string;
     if (!this.settings.music) {
-      message = 'Music is off.';
+      message = this.settings.sound ? 'Music is off.' : 'All sound is off.';
     } else if (state.error) {
       message =
         this.settings.musicFormat === 'opus'
@@ -2580,13 +2645,6 @@ export class MosaicApp {
     if (this.musicNowPlaying.textContent !== message) {
       this.musicNowPlaying.textContent = message;
     }
-  }
-
-  private updateSoundIcon(): void {
-    const slot = this.soundToggle.closest('label')?.querySelector<HTMLElement>('.icon-slot');
-    if (!slot) return;
-    slot.dataset.icon = this.settings.sound ? 'sound' : 'sound-off';
-    setIcon(slot, this.settings.sound ? 'sound' : 'sound-off');
   }
 
   private applyGameClasses(): void {
@@ -4778,6 +4836,7 @@ export class MosaicApp {
       lastIndex: pending.index,
       visited: new Set<number>(),
       changed: new Set<number>(),
+      soundAt: -Infinity,
     };
     this.suppressBoardTapUntil = Number.POSITIVE_INFINITY;
     this.board.classList.add('is-multi-selecting');
@@ -4844,6 +4903,12 @@ export class MosaicApp {
     if (!game.setCell(index, gesture.target)) return;
     this.recordPlayerMove(index, before, gesture.target);
     gesture.changed.add(index);
+    // As the tile changes, not when the finger is lifted (TAF, 2027-01-02).
+    const now = performance.now();
+    if (now - gesture.soundAt >= STROKE_SOUND_GAP_MS) {
+      gesture.soundAt = now;
+      this.playCellSound(gesture.target);
+    }
     this.ensureSolveTimerStarted();
     this.queueMultiRender(index);
   }
@@ -4896,7 +4961,6 @@ export class MosaicApp {
 
     const changed = gesture.changed.size;
     if (!game || changed === 0) return;
-    this.playCellSound(gesture.target);
     this.updateUndoRedo();
     this.updateStatus();
     this.persist();

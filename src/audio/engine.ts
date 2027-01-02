@@ -269,6 +269,10 @@ export class AudioEngine {
     oscillator.stop(when + duration + 0.02);
   }
 
+  /*
+   * The three marks are equally loud, also from a phone, whose small speaker hardly plays what is under 500 Hz: the two lower ones have
+   * their octave with them (TAF, 2027-01-02: only the fill was heard over the music).
+   */
   playFill(force = false): void {
     const context = this.ensure();
     if (!context) return;
@@ -281,8 +285,9 @@ export class AudioEngine {
     const context = this.ensure();
     if (!context) return;
     const now = context.currentTime + 0.005;
-    this.tone(390, now, 0.09, 'sine', 0.1, force);
-    this.tone(260, now + 0.018, 0.11, 'triangle', 0.04, force);
+    this.tone(390, now, 0.1, 'sine', 0.15, force);
+    this.tone(780, now + 0.004, 0.08, 'sine', 0.07, force);
+    this.tone(260, now + 0.018, 0.11, 'triangle', 0.05, force);
   }
 
   private noiseBuffer: AudioBuffer | null = null;
@@ -651,8 +656,10 @@ export class AudioEngine {
     const context = this.ensure();
     if (!context) return;
     const now = context.currentTime + 0.005;
-    this.tone(420, now, 0.08, 'sine', 0.08);
-    this.tone(280, now + 0.06, 0.11, 'sine', 0.06);
+    this.tone(420, now, 0.08, 'sine', 0.12);
+    this.tone(840, now + 0.004, 0.07, 'sine', 0.06);
+    this.tone(280, now + 0.06, 0.11, 'sine', 0.1);
+    this.tone(560, now + 0.064, 0.09, 'sine', 0.065);
   }
 
   /** A bright, short fanfare: a fast run up, a warm chord, and one last ping. */

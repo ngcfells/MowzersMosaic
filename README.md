@@ -63,7 +63,7 @@ A native wrapper is a later step. There is no Android SDK, Gradle or adb on the 
 - On a computer, a click is a touch and a right-click is a touch-hold; drag with either.
 - The icon between Undo and Redo is a bookmark of the board. Settings can make it a star, ribbon or flag. Press it (a click, double-click, right-click or touch-hold all do the same) to choose **Start Over** or **Set Bookmark**; once a bookmark is set, **Start Over**, **Go to Bookmark** or **Set New Bookmark**. **Start Over** clears the whole board, the timer, your hints and the bookmark; the board only fades out and in again, without a new-puzzle animation. The icon is the accent colour while you are at the bookmark, the text colour of your color palette once you have played past it, and gray when Undo has taken you to before it. The bookmark and your Undo history are saved with the game.
 - The tile icon beside the name opens **About Mowzer’s Mosaic**: a note on why the game was made, an **Exit game** button (it saves the game and closes it) and **Close**.
-- The music note in the top bar turns music on or off straight away; a line through the note means music is off. The button at the top of **Music and sound** in Settings and the one on the first page do the same.
+- Each press of the music button in the top bar is the next of three steps: music off (the notes are crossed out), all sound off (a crossed-out speaker), and everything back on; a few words under it say which. While music plays, holding it goes to another track; while it is off, holding it opens **Sound menu**, with a switch for the music, one for the sound effects, and a way to all sound settings. The first press ever starts the music, and sound effects turned off with their own switch stay off. The button at the top of **Music and sound** in Settings and the one on the first page do the same.
 - **Share this puzzle** shows the board’s seed to copy, and has a box to paste a seed someone sent (a daily is `daily#2026-12-24`, a pack picture `cats#5`; only a board without a difficulty, from an older version, keeps a link).
 - The ☰ menu holds Restart this puzzle (gray until the first mark), Choose puzzle, Puzzle packs, High scores, Your mosaics, Share this puzzle, Credits and **Hide top bar** (tick its box), which folds the top bar away for a bigger board (a small tab brings it back). On phones the puzzle size is also in Settings.
 - The first visit opens the first page and then the **Quick Interactive Tutorial**, over a small board at Relaxing, with the timer, the Check button and the season of the day on, the color palette locked and music off. **Game Information** has the tutorial again and, right under it, **Tour the puzzle screen and options**, which highlights each main control with an arrow and a short note. Its text has Hint, Check and Bookmark first, and what the tutorial covers last.
@@ -187,8 +187,7 @@ Twenty recordings, all public domain or [CC0 1.0](https://creativecommons.org/pu
 
 Icons are from [game-icons.net](https://game-icons.net), used under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/):
 
-- Musical notes, Sound on, Palette, Settings knobs, Check mark — Delapouite
-- Hearing disabled — Skoll
+- Musical notes, Speaker, Palette, Settings knobs, Check mark — Delapouite
 - Trophy, Cross mark and Flag — Lorc
 - Help — sbed
 

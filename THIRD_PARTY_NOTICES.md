@@ -78,12 +78,11 @@ made for the game.
 | `src/assets/icons/check-mark.svg` | Check mark | Delapouite |
 | `src/assets/icons/cross-mark.svg` | Cross mark | Lorc |
 | `src/assets/icons/flag.svg` | Flying flag | Lorc |
-| `src/assets/icons/hearing-disabled.svg` | Hearing disabled | Skoll |
 | `src/assets/icons/help.svg` | Help | sbed |
 | `src/assets/icons/musical-notes.svg` | Musical notes | Delapouite |
 | `src/assets/icons/palette.svg` | Palette | Delapouite |
 | `src/assets/icons/settings-knobs.svg` | Settings knobs | Delapouite |
-| `src/assets/icons/sound-on.svg` | Sound on | Delapouite |
+| `src/assets/icons/speaker.svg` | Speaker | Delapouite |
 | `src/assets/icons/trophy.svg` | Trophy | Lorc |
 
 ## Font

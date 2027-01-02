@@ -87,8 +87,8 @@ export class Tour {
       {
         selector: '#music-header-button',
         title: 'Music',
-        text: 'Turn music on or off. A line through the note means music is off.',
-        strong: 'Press and hold for next track.',
+        text: 'Press to turn the music off, again to turn all sound off, and once more to turn everything back on. Crossed-out notes mean no music, and a crossed-out speaker means no sound at all.',
+        strong: 'Press and hold for next track. While the music is off: Press and hold for sound menu.',
       },
       {
         selector: '#daily-header-button',

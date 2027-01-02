@@ -237,8 +237,8 @@ function check(stage: Stage, name: string): void {
 /** Holidays whose names fit beside their box. */
 const CHECKED = ['christmas', 'easter', 'halloween'] as const;
 
-const musicButton = (on: boolean): string =>
-  `<div class="icon-button music-button" aria-pressed="${on}"><span class="icon-slot">${iconSvg('music')}</span><svg class="music-next" viewBox="0 0 7 12"><path d="M1 1.6v8.800L6 6Z"/></svg></div>`;
+const musicButton = (on: boolean, icon: 'music' | 'sound' = 'music'): string =>
+  `<div class="icon-button music-button" aria-pressed="${on}"><span class="icon-slot">${iconSvg(icon)}</span><svg class="music-next" viewBox="0 0 7 12"><path d="M1 1.6v8.800L6 6Z"/></svg></div>`;
 
 const shows = (id: string): boolean => !(document.getElementById(id)?.hidden ?? true);
 
@@ -447,6 +447,26 @@ export const TIP_SCENES = {
     fill(wrong, 0, CLEAR);
     animate(wrong, [{ boxShadow: '0 0 0 0 #d8303c' }, { boxShadow: '0 0 0 4px #d8303c', zIndex: 1 }], SMACKED + 150, 260, 'ease-in-out', 5);
     return 4500;
+  },
+  sound: (stage) => {
+    // Two presses, as in the game: the notes are crossed out, and then there is a crossed-out speaker.
+    const [x, again] = [96, 1400];
+    const button = smack(stage, musicButton(true), { x, width: 52, on: musicButton(false), again });
+    const quiet = SMACKED + again;
+    const muted = button.lastElementChild!;
+    const silent = muted.cloneNode() as HTMLElement;
+    silent.innerHTML = musicButton(false, 'sound');
+    button.append(silent);
+    // What goes waits for its moment: both faces would show at the start otherwise.
+    animate(muted, [{ opacity: 1 }, { opacity: 0 }], quiet, 1, 'linear', 1, 'forwards');
+    animate(silent, [{ opacity: 0 }, { opacity: 1 }], quiet, 1);
+    for (const [index, words] of ['Music off', 'All sound off'].entries()) {
+      const word = stage.put(words, 216, 160, 28, 32, 'tip-word');
+      word.style.fontSize = '19px';
+      track(word, index ? [[quiet, { o: 0, y: 12 }, OUT], [quiet + 220, { o: 1, y: 0 }]] : [[SMACKED, { o: 0, y: 12 }, OUT], [SMACKED + 220, { o: 1, y: 0 }], [quiet - 120, { o: 1, y: 0 }], [quiet, { o: 0, y: -12 }]]);
+    }
+    notes(stage, 0, 4, 330, 216, 130, 100);
+    return quiet + 3000;
   },
   music: (stage) => {
     // The music plays already. The cat holds its paw down (owner, 2026-12-31), the button lights up as in the game, and the next track plays.

@@ -5,11 +5,10 @@ import star from '../assets/icons/star.svg?raw';
 import closeMark from '../assets/icons/cross-mark.svg?raw';
 import checkMark from '../assets/icons/check-mark.svg?raw';
 import help from '../assets/icons/help.svg?raw';
-import hearingDisabled from '../assets/icons/hearing-disabled.svg?raw';
 import musicalNotes from '../assets/icons/musical-notes.svg?raw';
 import palette from '../assets/icons/palette.svg?raw';
 import settingsKnobs from '../assets/icons/settings-knobs.svg?raw';
-import soundOn from '../assets/icons/sound-on.svg?raw';
+import speaker from '../assets/icons/speaker.svg?raw';
 import trophy from '../assets/icons/trophy.svg?raw';
 
 const ICONS: Record<string, string> = {
@@ -18,8 +17,7 @@ const ICONS: Record<string, string> = {
   flag,
   star,
   music: musicalNotes,
-  sound: soundOn,
-  'sound-off': hearingDisabled,
+  sound: speaker,
   palette,
   trophy,
   settings: settingsKnobs,
