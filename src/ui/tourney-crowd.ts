@@ -239,7 +239,8 @@ function hatOf(hat: CrowdHat, color: string): string {
 
 const HAT_COLORS = ['#a8324a', '#2f5f9e', '#3d7a48', '#7a4a9a'];
 
-const [BODY, HEAD] = ['M34 58 C22 72 13 92 15 112 C16 124 26 129 50 129 C74 129 84 124 85 112 C87 92 78 72 66 58 Z', 'M50 8 C68 8 77 20 77 34 C77 49 66 57 50 57 C34 57 23 49 23 34 C23 20 32 8 50 8 Z'];
+// The body has round shoulders, as the cat that sits has (`SIT_BODY`), for when the head turns (owner, 2027-01-01).
+const [BODY, HEAD] = ['M50 46 C36 46 30 58 25 69 C18 83.6 13.8 98 15 112 C16 124 26 129 50 129 C74 129 84 124 85 112 C86.2 98 82 83.6 75 69 C70 58 64 46 50 46 Z', 'M50 8 C68 8 77 20 77 34 C77 49 66 57 50 57 C34 57 23 49 23 34 C23 20 32 8 50 8 Z'];
 /** Where a tail of another color grows out of the back. */
 const TAIL_ROOT = 'M72 114 C63 111.6 56.6 115 56.6 119.6 C56.6 124.4 63 127 72 126 Z';
 let clips = 0;
