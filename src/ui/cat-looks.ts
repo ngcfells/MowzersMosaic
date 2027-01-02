@@ -7,6 +7,7 @@
 import { svgNumberFine as n } from '../math';
 import { relativeLuminance } from './contrast';
 import { EYE_GREEN, whisker, type FaceCoat } from './pets';
+import { patchedFace } from './coat-marks';
 import { tabbyFace } from './tabby-marks';
 
 const INK = '#2b2420';
@@ -35,7 +36,9 @@ export function catLookFace(cx: number, cy: number, r: number, coat: FaceCoat, l
   const stroke = `stroke="${coat.line}" stroke-width="${n(Math.max(0.6, r * 0.12))}" stroke-linejoin="round"`;
   const fine = (on: string, width: number) =>
     `fill="none" stroke="${lineOn(on)}" stroke-width="${n(r * width)}" stroke-linecap="round"`;
-  const earFill = (side: 1 | -1) => (side === 1 && coat.mark ? coat.mark : coat.fur);
+  const earFill = (side: 1 | -1) => coat.marks?.ears?.[side === 1 ? 1 : 0] ?? (side === 1 && coat.mark ? coat.mark : coat.fur);
+  /** The fur that the eyes lie on. */
+  const around = coat.marks?.around ?? coat.fur;
   const ear = (side: 1 | -1) =>
     look === 'worried'
       ? `<path d="M${p(side * 0.98, -0.1)} L${p(side * 1.5, -0.56)} L${p(side * 0.44, -0.8)} Z" fill="${earFill(side)}" ${stroke}/>` +
@@ -50,25 +53,25 @@ export function catLookFace(cx: number, cy: number, r: number, coat: FaceCoat, l
   const halfEye = (side: 1 | -1) =>
     `<path d="M${p(side * 0.35 - 0.18, -0.02)} Q${p(side * 0.35 - 0.16, 0.2)} ${p(side * 0.35, 0.2)} Q${p(side * 0.35 + 0.16, 0.2)} ${p(side * 0.35 + 0.18, -0.02)} Z" fill="${coat.eyes ?? EYE_GREEN}"/>` +
     `<path d="M${p(side * 0.35 - 0.06, 0)} L${p(side * 0.35, 0.17)} L${p(side * 0.35 + 0.06, 0)} Z" fill="${INK}"/>` +
-    `<path d="M${p(side * 0.35 - 0.22, 0)} L${p(side * 0.35 + 0.22, 0)}" ${fine(coat.fur, 0.1)}/>`;
+    `<path d="M${p(side * 0.35 - 0.22, 0)} L${p(side * 0.35 + 0.22, 0)}" ${fine(around, 0.1)}/>`;
   const openEye = (side: 1 | -1) =>
-    `<ellipse cx="${n(cx + side * r * 0.36)}" cy="${n(cy - r * 0.04)}" rx="${n(r * 0.23)}" ry="${n(r * 0.26)}" fill="${coat.eyes ?? EYE_GREEN}" stroke="${lineOn(coat.fur)}" stroke-width="${n(r * 0.07)}"/>`;
+    `<ellipse cx="${n(cx + side * r * 0.36)}" cy="${n(cy - r * 0.04)}" rx="${n(r * 0.23)}" ry="${n(r * 0.26)}" fill="${coat.eyes ?? EYE_GREEN}" stroke="${lineOn(around)}" stroke-width="${n(r * 0.07)}"/>`;
   const pupil = (side: 1 | -1) =>
     `<ellipse cx="${n(cx + side * r * 0.36)}" cy="${n(cy - r * 0.04)}" rx="${n(r * 0.11)}" ry="${n(r * 0.18)}" fill="${INK}"/>` +
     `<circle cx="${n(cx + side * r * 0.36 + r * 0.04)}" cy="${n(cy - r * 0.13)}" r="${n(r * 0.04)}" fill="#fff"/>`;
-  const asleep = `<path d="${shut(-1)} ${shut(1)}" ${fine(coat.fur, 0.11)}/>`;
+  const asleep = `<path d="${shut(-1)} ${shut(1)}" ${fine(around, 0.11)}/>`;
   const eyes: Record<CatLook, string> = {
     asleep,
     blep: asleep,
     awake: `<g class="cat-wide">${openEye(-1)}${openEye(1)}<g class="cat-pupils">${pupil(-1)}${pupil(1)}</g></g>`,
-    yawn: `<path d="M${p(-0.56, 0.02)} L${p(-0.18, -0.06)} M${p(0.18, -0.06)} L${p(0.56, 0.02)}" ${fine(coat.fur, 0.11)}/>`,
-    peek: `<path d="${shut(-1)}" ${fine(coat.fur, 0.11)}/>${halfEye(1)}`,
+    yawn: `<path d="M${p(-0.56, 0.02)} L${p(-0.18, -0.06)} M${p(0.18, -0.06)} L${p(0.56, 0.02)}" ${fine(around, 0.11)}/>`,
+    peek: `<path d="${shut(-1)}" ${fine(around, 0.11)}/>${halfEye(1)}`,
     drowsy: halfEye(-1) + halfEye(1),
-    happy: `<path d="M${p(-0.54, 0.02)} Q${p(-0.35, -0.24)} ${p(-0.16, 0.02)} M${p(0.16, 0.02)} Q${p(0.35, -0.24)} ${p(0.54, 0.02)}" ${fine(coat.fur, 0.12)}/>`,
+    happy: `<path d="M${p(-0.54, 0.02)} Q${p(-0.35, -0.24)} ${p(-0.16, 0.02)} M${p(0.16, 0.02)} Q${p(0.35, -0.24)} ${p(0.54, 0.02)}" ${fine(around, 0.12)}/>`,
     worried:
       wideEye(-1) +
       wideEye(1) +
-      `<path d="M${p(-0.62, -0.36)} L${p(-0.2, -0.5)} M${p(0.2, -0.5)} L${p(0.62, -0.36)}" ${fine(coat.fur, 0.09)}/>`,
+      `<path d="M${p(-0.62, -0.36)} L${p(-0.2, -0.5)} M${p(0.2, -0.5)} L${p(0.62, -0.36)}" ${fine(around, 0.09)}/>`,
   };
   const smile = `M${p(-0.18, 0.42)} Q${p(-0.09, 0.52)} ${p(0, 0.4)} Q${p(0.09, 0.52)} ${p(0.18, 0.42)}`;
   const calm = `<path d="${smile}" ${fine(coat.muzzle ?? coat.fur, 0.07)}/>`;
@@ -91,6 +94,7 @@ export function catLookFace(cx: number, cy: number, r: number, coat: FaceCoat, l
   return (
     `<g class="pet-cat-face" data-look="${look}">${ear(-1)}${ear(1)}` +
     `<ellipse cx="${n(cx)}" cy="${n(cy)}" rx="${n(r)}" ry="${n(r * 0.9)}" fill="${coat.fur}" ${stroke}/>` +
+    patchedFace(cx, cy, r, coat.marks?.face, stroke) +
     (coat.mark ? `<path d="M${p(-0.2, -0.95)} Q${p(0, -0.6)} ${p(0.2, -0.95)} Z" fill="${coat.mark}"/>` : '') +
     (coat.tabby
       ? tabbyFace(cx, cy, r, coat.tabby)

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { helperCats, inTurn } from '../src/ui/helper-cat';
 import { PAUSE_ACTS, PAUSE_WAIT, sleepAfter } from '../src/ui/pause-cat';
+import { MORE_COATS, PAUSE_COATS } from '../src/ui/pause-coats';
 import { WASH } from '../src/ui/pause-poses';
-import { MOWZER, CAT_FACES } from '../src/ui/pets';
+import { MOWZER, CAT_FACES, allowOnlyCat, catCoat, catSideSvg, catSitSvg } from '../src/ui/pets';
+import { catAsleepSvg } from '../src/ui/quiet-cats';
 import { RIBBON, ribbonColor } from '../src/ui/ribbon-pose';
 
 describe('the cat of the pause', () => {
@@ -49,6 +51,31 @@ describe('the cat of the pause', () => {
       });
       expect(total).toBeGreaterThan(4000);
     }
+  });
+
+  it('comes in many coats, each whole in every pose, and one of them is Mowzer', () => {
+    expect(PAUSE_COATS).toContain(MOWZER);
+    expect(PAUSE_COATS).toHaveLength(CAT_FACES.length - 2 + Object.keys(MORE_COATS).length);
+    for (const draw of [(paint: (typeof PAUSE_COATS)[number]) => catAsleepSvg(paint, ['asleep', 'awake']), catSideSvg, catSitSvg, WASH.svg, RIBBON.svg]) {
+      // The number of each clip is another one every time.
+      const drawn = PAUSE_COATS.map((paint) => draw(paint).replace(/coat-clip-\d+/g, 'clip'));
+      expect(new Set(drawn).size).toBe(PAUSE_COATS.length);
+      for (const svg of drawn) expect(svg).not.toMatch(/NaN|undefined/);
+    }
+  });
+
+  it('cuts every patch to an outline of its own', () => {
+    const svg = Object.values(MORE_COATS).map((coat) => catSideSvg(coat) + catSitSvg(coat)).join('');
+    const made = [...svg.matchAll(/<clipPath id="([^"]+)"/g)].map(([, id]) => id);
+    expect(new Set(made).size).toBe(made.length);
+    expect([...svg.matchAll(/url\(#([^)]+)\)/g)].map(([, id]) => id)).toEqual(made);
+  });
+
+  it('gives way to the one cat of the tutorial', () => {
+    allowOnlyCat(MOWZER);
+    expect(catCoat(MORE_COATS.calico)).toBe(CAT_FACES[MOWZER]);
+    allowOnlyCat(null);
+    expect(catCoat(MORE_COATS.calico)).toBe(MORE_COATS.calico);
   });
 
   it('has a ribbon of its own, and only Mowzer’s is pink', () => {

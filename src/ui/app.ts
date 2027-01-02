@@ -144,8 +144,9 @@ import { fillQuietCats, pawStepsSvg } from './quiet-cats';
 import { checkFaceSvg, checkMood, type CheckMood } from './check-face';
 import { FIRST_CAT } from './first-cat';
 import { playPauseCat, type PauseCatOptions } from './pause-cat';
+import { PAUSE_COATS } from './pause-coats';
 import { playWaitingCat, type WaitingCatOptions } from './waiting-cat';
-import { helperCats } from './helper-cat';
+import { helperCats, inTurn } from './helper-cat';
 import { BOARD_DRAG_TOLERANCE, TOUCH_LONG_PRESS_MS } from './press';
 import { CatHint, isSimple } from './cat-hint';
 import { clearFade, fadeAllBut } from './hint-fade';
@@ -953,6 +954,8 @@ export class MosaicApp {
   /** The cat that helps out: another one each time (`nextHelper`). */
   private readonly helpers = helperCats();
   private helper = this.helpers.next().value;
+  /** The cats of the pause: more coats than the helpers have, and all of them come before any comes again. */
+  private readonly pauseCoats = inTurn(PAUSE_COATS);
   private readonly catHint = new CatHint({
     game: () => this.game,
     tile: (square) => this.cellElement(square),
@@ -7343,8 +7346,8 @@ export class MosaicApp {
     // Tests can set window.mowzerPause: a short wait, and what the cat does.
     const own = (window as { mowzerPause?: Partial<PauseCatOptions> }).mowzerPause;
     this.stopPauseCat?.();
-    this.nextHelper();
-    this.stopPauseCat = playPauseCat(byId('pause-continue'), this.helper.paint, { still: this.reducedMotion(), ...own });
+    const coat = own?.coat === undefined ? this.pauseCoats.next().value : PAUSE_COATS[own.coat]!;
+    this.stopPauseCat = playPauseCat(byId('pause-continue'), coat, { still: this.reducedMotion(), ...own });
     this.openDialog(this.pauseDialog, '#pause-continue');
   }
 

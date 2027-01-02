@@ -7,6 +7,7 @@
 
 import { catLookFace, type CatLook } from './cat-looks';
 import { CAT_FACES, CREW_BADGES, catArm, catCoat, catSitSvg, type FaceCoat } from './pets';
+import { patched, tailTip } from './coat-marks';
 import { svgNumberFine as n } from '../math';
 import { STREAK, broken, tabbyCollar, tabbyTail, tailOnBody } from './tabby-marks';
 
@@ -63,13 +64,15 @@ export function catAsleepSvg(paint: number | FaceCoat, looks?: readonly CatLook[
     return slim(`M90 44 C97 56 78 56.4 62 54.4 C${to(56, 54)} ${to(53.6, 53.4)} ${to(51, 47)} ${to(53.6, 48)} ${to(47, 54)} ${to(55, 40)}`);
   };
   const tail = (path: string) =>
-    tailOnBody(path, 7, 4.6, coat.line, coat.fur) +
+    tailOnBody(path, 7, 4.6, coat.line, coat.marks?.tail ?? coat.fur) +
+    tailTip(path, 4.6, coat.marks?.tip) +
     (tabby ? tabbyTail(path, 4.6, tabby) : '');
   return (
     '<svg viewBox="0 0 100 60" aria-hidden="true" focusable="false">' +
     `<g transform="${LIE}">` +
     '<g class="cat-breath">' +
     `<path d="${NAP_BODY}" fill="${coat.fur}" ${line}/>` +
+    patched(NAP_BODY, coat.marks?.lie, line) +
     napBack(coat) +
     (coat.mark
       ? `<path d="${slim('M48 16.6 C47 22 48 26.6 50 31 M59.6 16.6 C59 22 60 26.6 62 31 M70.6 19 C70.6 24 71.6 27.6 73.6 31.6 M80.6 24.6 C81 28 82 30.6 84 33.4')}" fill="none" stroke="${coat.mark}" stroke-width="3.2" stroke-linecap="round"/>`

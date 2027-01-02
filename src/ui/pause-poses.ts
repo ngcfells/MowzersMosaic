@@ -5,7 +5,7 @@ import { catArm, catCoat, catSitSvg, elbowOf, type FaceCoat, type Spot } from '.
 export type Play = (target: Element | null, frames: Keyframe[], duration: number, delay?: number, iterations?: number) => void;
 export interface Pose {
   /** The whole cat, 100 x 60, sitting on the bottom edge. */
-  svg(paint: number): string;
+  svg(paint: number | FaceCoat): string;
   /** Moves the parts in `root`. Gives back how long it takes, in ms. */
   move(root: HTMLElement, play: Play): number;
 }

@@ -5,6 +5,7 @@
 import { clamp } from './sweep';
 import { svgNumberFine as n } from '../math';
 import { catLookFace } from './cat-looks';
+import { patched, tailTip } from './coat-marks';
 import { mixHex } from './contrast';
 import { SOFT, course, origin, seen, turn, type Moment, type Pose } from './pause-poses';
 import { MOWZER, CAT_FACES, armTurns, catArm, catCoat, catFace, legCoat, type FaceCoat, type Spot } from './pets';
@@ -52,7 +53,9 @@ const OTHER_RIBBONS: readonly RibbonColor[] = [
 ];
 
 /** The colors of the ribbon that belongs to the cat with this coat. */
-export function ribbonColor(paint: number): RibbonColor {
+export function ribbonColor(paint: number | FaceCoat): RibbonColor {
+  const { ribbon } = catCoat(paint);
+  if (ribbon !== undefined) return OTHER_RIBBONS[ribbon]!;
   const coat = CAT_FACES.indexOf(catCoat(paint));
   return coat === MOWZER ? PINK : OTHER_RIBBONS[(coat > MOWZER ? coat - 1 : Math.max(coat, 0)) % OTHER_RIBBONS.length]!;
 }
@@ -170,7 +173,7 @@ function huntingEye(x: number, y: number, r: number, green = EYE_GREEN): string 
  * `pose-upper` and `pose-fore`) in place of the paw it lies on (`pose-paw`), and the ribbon (`pose-ribbon`) between the body and
  * the paws.
  */
-function lyingCat(paint: number): string {
+function lyingCat(paint: number | FaceCoat): string {
   const coat = catCoat(paint);
   const { tabby } = coat;
   const line = `stroke="${coat.line}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
@@ -187,6 +190,7 @@ function lyingCat(paint: number): string {
     LIE_GROUP +
     `<g class="pose-body" ${origin([30, 53])}>` +
     `<path d="${NAP_BODY}" fill="${coat.fur}" ${line}/>` +
+    patched(NAP_BODY, coat.marks?.lie, line) +
     napBack(coat) +
     (coat.mark
       ? `<path d="${slim('M48 16.6 C47 22 48 26.6 50 31 M59.6 16.6 C59 22 60 26.6 62 31 M70.6 19 C70.6 24 71.6 27.6 73.6 31.6 M80.6 24.6 C81 28 82 30.6 84 33.4')}" fill="none" stroke="${coat.mark}" stroke-width="3.2" stroke-linecap="round"/>`
@@ -196,7 +200,8 @@ function lyingCat(paint: number): string {
         `<path d="${napBib(coat)}" fill="${tabby.white}"/>`
       : '') +
     `<path d="${slim('M67 53 C67 43.6 74 38.6 83 40')}" fill="none" stroke="${coat.line}" stroke-width="1.6" stroke-linecap="round"/>` +
-    tailOnBody(tail, 7, 4.6, coat.line, coat.fur) +
+    tailOnBody(tail, 7, 4.6, coat.line, coat.marks?.tail ?? coat.fur) +
+    tailTip(tail, 4.6, coat.marks?.tip) +
     (tabby ? tabbyTail(tail, 4.6, tabby) : '') +
     '</g></g>' +
     '<g class="pose-ribbon" opacity="0">' +

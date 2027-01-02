@@ -34,6 +34,8 @@ export interface PauseCatOptions {
   /** For tests: a wait of its own, and one thing that it does each time. */
   wait?: number;
   act?: PauseAct;
+  /** For tests: which cat it is, by its place in `PAUSE_COATS`. */
+  coat?: number;
   /** Which way it lies at first; else by chance. */
   mirrored?: boolean;
 }
@@ -42,7 +44,7 @@ export interface PauseCatOptions {
 const POSES = { wash: WASH, ribbon: RIBBON } as const satisfies Partial<Record<PauseAct, Pose>>;
 
 /** The sitting cat with one paw at its mouth. */
-function licking(coat: FaceCoat, paint: number): string {
+function licking(coat: FaceCoat, paint: number | FaceCoat): string {
   return catSitSvg(paint, 'happy', 'up', { front: 'left' }).replace(
     /<\/svg>$/,
     '<path class="pause-tongue" d="M23.4 26 C23.2 30.4 27.4 30.4 27.2 26 Z" fill="#ef8f9b" stroke="#a84f5b" stroke-width="0.7"/>' +
@@ -51,7 +53,7 @@ function licking(coat: FaceCoat, paint: number): string {
 }
 
 /** Puts the cat to sleep in `stage`. Gives back what takes it away. */
-export function playPauseCat(stage: HTMLElement, paint: number, options: PauseCatOptions): () => void {
+export function playPauseCat(stage: HTMLElement, paint: number | FaceCoat, options: PauseCatOptions): () => void {
   const coat = catCoat(paint);
   const cat = document.createElement('div');
   cat.className = 'pause-cat';

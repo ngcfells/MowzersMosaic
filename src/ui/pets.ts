@@ -7,6 +7,7 @@
 import { svgNumberFine as n } from '../math';
 import { STREAK, broken, tabbyCollar, tabbyFace, tabbyTail, type TabbyMarks, tailRoot } from './tabby-marks';
 import { lineOn } from './cat-looks';
+import { patched, patchedFace, tailTip, type CoatMarks } from './coat-marks';
 import { mixHex } from './contrast';
 
 const INK = '#2b2420';
@@ -26,6 +27,10 @@ export interface FaceCoat {
   ears?: string;
   /** The front legs, where they are not of the fur's color down to the paw. */
   legs?: string;
+  /** Patches, points or spots (coat-marks.ts). Drawn on the cats of the pause: lying, standing, sitting, and on every face. */
+  marks?: CoatMarks;
+  /** Which ribbon is its own in the pause, for a coat that is not in `CAT_FACES`. */
+  ribbon?: number;
 }
 
 /** The eyes of a cat that has no others of its own. */
@@ -81,8 +86,9 @@ export const DOG_FACES: readonly FaceCoat[] = [
 
 /** The coat of that number, or the coat itself. */
 export function catCoat(paint: number | FaceCoat): FaceCoat {
+  // The cats of the pause give way to that one cat as well.
+  if (onlyCat !== null && (typeof paint === 'number' || paint.ribbon !== undefined)) return CAT_FACES[onlyCat]!;
   if (typeof paint !== 'number') return paint;
-  if (onlyCat !== null) return CAT_FACES[onlyCat]!;
   return CAT_FACES[((paint % CAT_FACES.length) + CAT_FACES.length) % CAT_FACES.length]!;
 }
 
@@ -112,14 +118,14 @@ export function catFace(
   const stroke = `stroke="${coat.line}" stroke-width="${n(Math.max(0.6, r * 0.12))}" stroke-linejoin="round"`;
   const ear = (side: 1 | -1) =>
     ears === 'flat'
-      ? `<path d="M${p(side * 0.98, -0.05)} L${p(side * 1.5, -0.52)} L${p(side * 0.3, -0.84)} Z" fill="${side === 1 && coat.mark ? coat.mark : coat.fur}" ${stroke}/>` +
+      ? `<path d="M${p(side * 0.98, -0.05)} L${p(side * 1.5, -0.52)} L${p(side * 0.3, -0.84)} Z" fill="${coat.marks?.ears?.[side === 1 ? 1 : 0] ?? (side === 1 && coat.mark ? coat.mark : coat.fur)}" ${stroke}/>` +
         `<path d="M${p(side * 0.9, -0.3)} L${p(side * 1.26, -0.5)} L${p(side * 0.52, -0.76)} Z" fill="${coat.ears ?? '#f2a9b0'}"/>`
-      : `<path d="M${p(side * 0.92, -0.2)} L${p(side * 0.78, -1.25)} L${p(side * 0.18, -0.82)} Z" fill="${side === 1 && coat.mark ? coat.mark : coat.fur}" ${stroke}/>` +
+      : `<path d="M${p(side * 0.92, -0.2)} L${p(side * 0.78, -1.25)} L${p(side * 0.18, -0.82)} Z" fill="${coat.marks?.ears?.[side === 1 ? 1 : 0] ?? (side === 1 && coat.mark ? coat.mark : coat.fur)}" ${stroke}/>` +
         `<path d="M${p(side * 0.74, -0.42)} L${p(side * 0.7, -1.0)} L${p(side * 0.36, -0.78)} Z" fill="${coat.ears ?? '#f2a9b0'}"/>`;
   const eyeY = -0.05;
   const eyes =
     mood === 'happy'
-      ? `<path d="M${p(-0.52, eyeY + 0.05)} Q${p(-0.34, eyeY - 0.18)} ${p(-0.16, eyeY + 0.05)} M${p(0.16, eyeY + 0.05)} Q${p(0.34, eyeY - 0.18)} ${p(0.52, eyeY + 0.05)}" fill="none" stroke="${lineOn(coat.fur)}" stroke-width="${n(r * 0.11)}" stroke-linecap="round"/>`
+      ? `<path d="M${p(-0.52, eyeY + 0.05)} Q${p(-0.34, eyeY - 0.18)} ${p(-0.16, eyeY + 0.05)} M${p(0.16, eyeY + 0.05)} Q${p(0.34, eyeY - 0.18)} ${p(0.52, eyeY + 0.05)}" fill="none" stroke="${lineOn(coat.marks?.around ?? coat.fur)}" stroke-width="${n(r * 0.11)}" stroke-linecap="round"/>`
       : mood === 'scared'
         ? `<circle cx="${n(cx - r * 0.36)}" cy="${n(cy + r * eyeY)}" r="${n(r * 0.24)}" fill="#fffbe8" stroke="${INK}" stroke-width="${n(r * 0.06)}"/>` +
           `<circle cx="${n(cx + r * 0.36)}" cy="${n(cy + r * eyeY)}" r="${n(r * 0.24)}" fill="#fffbe8" stroke="${INK}" stroke-width="${n(r * 0.06)}"/>` +
@@ -145,6 +151,7 @@ export function catFace(
   return (
     `<g class="pet-cat-face">${ear(-1)}${ear(1)}` +
     `<ellipse cx="${n(cx)}" cy="${n(cy)}" rx="${n(r)}" ry="${n(r * 0.9)}" fill="${coat.fur}" ${stroke}/>` +
+    patchedFace(cx, cy, r, coat.marks?.face, stroke) +
     patch +
     muzzle +
     eyes +
@@ -360,6 +367,8 @@ const HIND_LEG: LegShape = {
   bands: 'm-0.9 3.3q2.6 -1.5 5.6 -1.3m-4.9 5.1q2.3 -1.2 4.9 -1',
 };
 
+const SIDE_BODY = 'M16 32 C16 22 30 20 46 21 C60 22 70 24 72 32 C72 42 64 44 46 44 C28 44 16 42 16 32 Z';
+
 /**
  * A cat seen from the side, facing right, ready to run and pounce: 100 x 60, paws at the
  * bottom. The legs are `pet-leg` groups that swing about their top centres, in the order far
@@ -369,7 +378,7 @@ const HIND_LEG: LegShape = {
  */
 export function catSideSvg(paint: number | FaceCoat): string {
   const coat = catCoat(paint);
-  const { tabby } = coat;
+  const { tabby, marks } = coat;
   // A tabby with white has white front legs and stripes on its thighs.
   const front: FaceCoat = tabby ? { ...coat, fur: tabby.white } : coat;
   const hind: FaceCoat = tabby ? { ...coat, mark: tabby.stripe } : coat;
@@ -381,12 +390,14 @@ export function catSideSvg(paint: number | FaceCoat): string {
   return (
     '<svg viewBox="0 0 100 60" aria-hidden="true" focusable="false">' +
     `<path class="pet-tail" d="${tail}" fill="none" stroke="${coat.line}" stroke-width="7" stroke-linecap="round"/>` +
-    `<path class="pet-tail" d="${tail}" fill="none" stroke="${coat.fur}" stroke-width="4.4" stroke-linecap="round"/>` +
+    `<path class="pet-tail" d="${tail}" fill="none" stroke="${marks?.tail ?? coat.fur}" stroke-width="4.4" stroke-linecap="round"/>` +
+    tailTip(tail, 4.4, marks?.tip, 'pet-tail') +
     (tabby ? tabbyTail(tail, 4.4, tabby, 'pet-tail') : '') +
     leg(HIND_LEG, 35, 32.7, true) +
     leg(FRONT_LEG, 67, 36, true) +
-    `<path d="M16 32 C16 22 30 20 46 21 C60 22 70 24 72 32 C72 42 64 44 46 44 C28 44 16 42 16 32 Z" fill="${coat.fur}" ${line}/>` +
-    tailRoot(tail, 4.4, coat.fur, 21, 'class="pet-tail"') +
+    `<path d="${SIDE_BODY}" fill="${coat.fur}" ${line}/>` +
+    patched(SIDE_BODY, marks?.side, line) +
+    tailRoot(tail, 4.4, marks?.tail ?? coat.fur, 21, `class="pet-tail"${marks?.tail ? ' stroke-linecap="round"' : ''}`) +
     (coat.mark ? `<path d="M36 22 L40 30 M46 21 L49 30 M56 22 L58 30" stroke="${coat.mark}" stroke-width="3" stroke-linecap="round"/>` : '') +
     (tabby
       ? `<path d="M24 24.4 Q22 30 24 36 M30 22.8 Q28 30 30 37 M36 22.2 Q34.4 29 36 36 M42 22 Q40.6 29 42 35.4 M48 22.2 Q47 28 48.4 34.4 M54 22.8 Q53.2 28 54.6 33 M60 23.6 Q59.4 27 60.6 31" fill="none" stroke="${tabby.stripe}" stroke-width="2" stroke-linecap="round"${broken(tabby)}/>` +
@@ -394,7 +405,7 @@ export function catSideSvg(paint: number | FaceCoat): string {
         `<path d="M71 30 C71.4 40 64 43 46 43 C41 43 38 42.9 35 42.6 C46 41.6 56 40.4 60 36 C62.6 33 63 30 65 26 Z" fill="${tabby.white}"/>`
       : '') +
     // A bib down the front of the chest.
-    (coat.muzzle && !tabby ? `<path d="M71 31 L71 34 C70.6 37.4 68.8 39.6 65.4 40.8 C64.4 38 64.6 34 66 31 Z" fill="${coat.muzzle}"/>` : '') +
+    (coat.muzzle && !tabby && !marks?.noBib ? `<path d="M71 31 L71 34 C70.6 37.4 68.8 39.6 65.4 40.8 C64.4 38 64.6 34 66 31 Z" fill="${coat.muzzle}"/>` : '') +
     leg(HIND_LEG, 27.5, 32.7) +
     leg(FRONT_LEG, 62, 36) +
     (tabby ? tabbyCollar('M66.6 27.4 C68 32.4 72 34.6 77.4 34.4', 74.4, 35.6, coat.line, tabby) : '') +
@@ -597,7 +608,7 @@ export function catSitSvg(
   pose?: SitPose,
 ): string {
   const coat = catCoat(paint);
-  const { tabby } = coat;
+  const { tabby, marks } = coat;
   const mark = coat.mark ?? tabby?.stripe;
   const line = `stroke="${coat.line}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"`;
   const foot = coat.muzzle ?? coat.fur;
@@ -606,7 +617,7 @@ export function catSitSvg(
   const haunch = (side: 1 | -1) => {
     const x = (dx: number) => n(25 + side * dx);
     return (
-      `<path d="M${x(14)} 45.6 C${x(18.4)} 46 ${x(20.4)} 51 ${x(20)} 55.6 C${x(19.7)} 59.6 ${x(17)} 62.2 ${x(13)} 62.2 C${x(9)} 62.2 ${x(6.4)} 59.4 ${x(6.4)} 55 C${x(6.4)} 50.4 ${x(9.6)} 45.4 ${x(14)} 45.6 Z" fill="${coat.fur}" ${line}/>` +
+      `<path d="M${x(14)} 45.6 C${x(18.4)} 46 ${x(20.4)} 51 ${x(20)} 55.6 C${x(19.7)} 59.6 ${x(17)} 62.2 ${x(13)} 62.2 C${x(9)} 62.2 ${x(6.4)} 59.4 ${x(6.4)} 55 C${x(6.4)} 50.4 ${x(9.6)} 45.4 ${x(14)} 45.6 Z" fill="${marks?.haunches?.[side === 1 ? 1 : 0] ?? coat.fur}" ${line}/>` +
       (mark ? `<path d="M${x(18.4)} 51 L${x(14)} 51.8 M${x(18.8)} 56 L${x(14.2)} 56.2" stroke="${mark}" stroke-width="2.4" stroke-linecap="round"/>` : '') +
       step(
         `<ellipse cx="${x(13.4)}" cy="61.3" rx="4.2" ry="2.3" fill="${foot}" stroke="${coat.line}" stroke-width="1.4"/>` +
@@ -621,9 +632,11 @@ export function catSitSvg(
     (pose?.tail === false
       ? ''
       : `<path d="M38 60 C50 60 50 46 44 42" fill="none" stroke="${coat.line}" stroke-width="6" stroke-linecap="round"/>` +
-        `<path d="M38 60 C50 60 50 46 44 42" fill="none" stroke="${coat.fur}" stroke-width="3.8" stroke-linecap="round"/>` +
+        `<path d="M38 60 C50 60 50 46 44 42" fill="none" stroke="${marks?.tail ?? coat.fur}" stroke-width="3.8" stroke-linecap="round"/>` +
+        tailTip('M38 60 C50 60 50 46 44 42', 3.8, marks?.tip) +
         (tabby ? tabbyTail('M38 60 C50 60 50 46 44 42', 3.8, tabby) : '')) +
     `<path d="${SIT_BODY}" fill="${coat.fur}" ${line}/>` +
+    patched(SIT_BODY, marks?.sit, line) +
     (tabby ? `<path d="M12.6 35.6 Q15 35.8 16.8 37.4 M10.6 40.4 Q13.4 40.6 15.6 42.4 M37.4 35.6 Q35 35.8 33.2 37.4 M39.4 40.4 Q36.6 40.6 34.4 42.4" fill="none" stroke="${tabby.stripe}" stroke-width="1.9" stroke-linecap="round"/>` : '') +
     (coat.legs ? `<path d="M17.4 30 C15.8 36 17 42 17.6 46 L17.8 60.6 L32.2 60.6 L32.4 46 C33 42 34.2 36 32.6 30 Z" fill="${coat.legs}"/>` : '') +
     haunch(-1) +
@@ -631,7 +644,7 @@ export function catSitSvg(
     (front === 'both' || front === 'left' ? (pose ? `<g class="pet-leg-left">${leg(20.5)}</g>` : leg(20.5)) : '') +
     (front === 'both' || front === 'right' ? `<g class="pet-paw">${leg(29.5)}</g>` : '') +
     // The bib lies over the tops of the front legs.
-    (coat.muzzle ? `<path d="M19 30.6 C17.6 37 20 45.4 25 50 C30 45.4 32.4 37 31 30.6 Z" fill="${coat.muzzle}"/>` : '') +
+    (coat.muzzle && !marks?.noBib ? `<path d="M19 30.6 C17.6 37 20 45.4 25 50 C30 45.4 32.4 37 31 30.6 Z" fill="${coat.muzzle}"/>` : '') +
     (tabby ? tabbyCollar('M15.6 30.4 C19 35 31 35 34.4 30.4', 25, 35, coat.line, tabby) : '') +
     (pose?.under ?? '') +
     (pose?.face ?? catFace(25, 20, 13, coat, mood, ears)) +
