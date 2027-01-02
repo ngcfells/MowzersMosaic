@@ -1953,14 +1953,14 @@ output {
 /* The first page of a new player: all of them in about half of a phone's screen. */
 .preset-strip.is-tight {
   grid-template-columns: repeat(auto-fill, minmax(max(84px, 4.2rem), 1fr));
-  /* All as high as the one with the longest name (owner, 2026-12-28). */
+  /* All as high as the highest (owner, 2026-12-28): one line for a name, unless the text is very large. */
   grid-auto-rows: 1fr;
   gap: 5px;
 }
 
 .is-tight .preset-button {
   gap: 2px;
-  min-height: 44px;
+  min-height: 36px;
   padding: 4px;
   border-radius: 9px;
 }
@@ -2157,29 +2157,20 @@ output {
   }
 
   .first-choice {
-    min-height: 32px;
-    line-height: 1.1;
+    min-height: 38px;
+    line-height: 1.15;
   }
 }
 
 /* The smallest phones, with nothing to spare. */
 @media (max-height: 610px) {
-  #first-dialog .first-body {
-    gap: 4px;
-    padding-block: 6px;
-  }
-
   .first-head {
     margin-bottom: 4px;
   }
 
-  .first-choice {
-    min-height: 29px;
-  }
-
   .first-body .first-music {
-    margin-bottom: 2px;
-    padding-bottom: 7px;
+    margin-bottom: 3px;
+    padding-bottom: 9px;
   }
 }
 

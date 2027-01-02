@@ -1433,6 +1433,10 @@ export class MosaicApp {
       `;
       for (const [nr, strip] of this.presetStrips.entries()) strip.append(nr ? button.cloneNode(true) : button);
     }
+    // One line for each name on the first page; Settings has the whole name (owner, 2027-01-02).
+    const contrast = this.presetStrips[1]!.querySelector('[data-preset="contrast"]')!;
+    contrast.querySelector('.preset-name')!.textContent = 'Contrast';
+    contrast.setAttribute('aria-label', 'High Contrast');
   }
 
   /** The first page's box for the colors of the seasons: the chosen palette takes turns with them, or is locked. It is the one that shows here. */

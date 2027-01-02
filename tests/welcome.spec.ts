@@ -114,6 +114,9 @@ test('the very first page has the music and the colors, and only Next leads on',
   await expect(first.locator('p').last()).toHaveText('You can change these settings and more in the settings menu.');
   await expect(first.locator('[data-close]')).toHaveCount(0);
   await expectNoAxeViolations(page, 'first page');
+  await expect(first.locator('[data-preset="contrast"]')).toHaveText('Contrast');
+  await expect(first.getByRole('button', { name: 'High Contrast' })).toHaveCount(1);
+  await expect(page.locator('#preset-strip [data-preset="contrast"]')).toHaveText('High Contrast');
   // Every palette of Settings is there, all in view, in no more than two thirds of the page.
   const presets = first.locator('[data-preset]');
   await expect(presets).toHaveCount(await page.locator('#preset-strip [data-preset]').count());
@@ -123,6 +126,10 @@ test('the very first page has the music and the colors, and only Next leads on',
     await page.evaluate((px) => document.documentElement.style.setProperty('font-size', `${px}px`), text);
     await expect(presets.first()).toBeInViewport({ ratio: 1 });
     await expect(presets.last()).toBeInViewport({ ratio: 1 });
+    // Each name on one line, and the buttons no higher than that takes (owner, 2027-01-02).
+    const lines = await presets.locator('.preset-name').evaluateAll((names) => names.map((name) => name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).fontSize)));
+    expect(Math.max(...lines)).toBeLessThan(1.5);
+    expect((await presets.first().boundingBox())!.height).toBeLessThanOrEqual(42);
     for (const box of await first.locator('label.first-choice').all()) {
       await expect(box).toBeInViewport({ ratio: 1 });
       expect((await box.boundingBox())!.height).toBeGreaterThanOrEqual(24);
