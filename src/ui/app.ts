@@ -844,6 +844,7 @@ export class MosaicApp {
   /** The same two in the window of the tip that asks. */
   private readonly tipLockToggle = byId<HTMLInputElement>('tip-lock-toggle');
   private readonly tipFollowToggle = byId<HTMLInputElement>('tip-follow-toggle');
+  private readonly tipRandomToggle = byId<HTMLInputElement>('tip-random-toggle');
   private readonly colorLockHelp = byId<HTMLParagraphElement>('color-lock-help');
   private readonly randomAllToggle = byId<HTMLInputElement>('random-all-toggle');
   private readonly paletteChoices = byId<HTMLDetailsElement>('palette-choices');
@@ -1666,9 +1667,7 @@ export class MosaicApp {
         else this.setColorLock(toggle.checked === (toggle === this.colorLockToggle || toggle === this.tipLockToggle));
       });
     }
-    this.randomAllToggle.addEventListener('change', () =>
-      this.setRandomAll(this.randomAllToggle.checked),
-    );
+    for (const toggle of [this.randomAllToggle, this.tipRandomToggle]) toggle.addEventListener('change', () => this.setRandomAll(toggle.checked));
 
     this.difficultyChip.addEventListener('click', () => this.openDifficulty());
     this.newPuzzleButton.addEventListener('click', () => {
@@ -2776,13 +2775,13 @@ export class MosaicApp {
       help.hidden = true;
     }
     const { randomAll } = this.settings;
-    this.randomAllToggle.checked = randomAll;
+    this.randomAllToggle.checked = this.tipRandomToggle.checked = randomAll;
     this.paletteChoices.hidden = randomAll;
     this.themeChoices.hidden = randomAll;
     const locked = lockedColors(this.settings) !== null;
     this.colorLockToggle.checked = this.tipLockToggle.checked = locked;
     this.colorFollowToggle.checked = this.tipFollowToggle.checked = !locked;
-    for (const toggle of [this.colorLockToggle, this.colorFollowToggle]) toggle.setAttribute('aria-disabled', String(randomAll));
+    for (const toggle of [this.colorLockToggle, this.colorFollowToggle, this.tipLockToggle, this.tipFollowToggle]) toggle.setAttribute('aria-disabled', String(randomAll));
     this.colorLockHelp.hidden = randomAll || !locked;
     this.colorLockHelp.textContent = `Locked: ${this.shownColorsName()} colors.`;
     this.holidayThemeNote.hidden = !on || locked;

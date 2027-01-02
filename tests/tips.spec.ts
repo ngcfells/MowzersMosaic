@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from './fixtures';
+import { expect, test, type Locator, type Page } from './fixtures';
 
 const KEY = 'mosaic-plus-tips-v1';
 
@@ -24,7 +24,7 @@ const seed = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem
 
 for (const close of ['x', 'button', 'Escape']) {
   test(`a tip comes before the animation of a new puzzle, and the puzzle comes when it is closed: ${close}`, { tag: '@phone' }, async ({ page }) => {
-    await open(page, 1);
+    await open(page, 1, { lockedColors: 'tabby' });
     const board = () => page.locator('.cell').evaluateAll((cells) => cells.map((cell) => cell.textContent).join('|'));
     const before = await board();
     await page.locator('#new-puzzle-button').click();
@@ -150,6 +150,30 @@ test('the first tip asks how the colors should go, with the boxes of Settings', 
   await page.locator('#settings-button').click();
   await expect(page.locator('#color-follow-toggle')).toBeChecked();
   await expect(page.locator('#color-lock-toggle')).not.toBeChecked();
+});
+
+test('the first tip has Random everything! too, which grays the two boxes over it as in Settings', { tag: '@phone' }, async ({ page }) => {
+  await open(page, 1, { randomAll: false, lockedColors: 'tabby' });
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.locator('#new-puzzle-button').click();
+  await expect(tip(page)).toBeVisible({ timeout: 30_000 });
+  const [lock, follow, all] = ['lock', 'follow', 'random'].map((name) => page.locator(`#tip-${name}-toggle`)) as [Locator, Locator, Locator];
+  await expect(all).not.toBeChecked();
+  await all.click();
+  await expect(all).toBeChecked();
+  for (const box of [lock, follow]) await expect(box).toHaveAttribute('aria-disabled', 'true');
+  const { violations } = await new AxeBuilder({ page }).include('#tip-dialog').analyze();
+  expect(violations).toEqual([]);
+  // A touch on either turns it off, and both are as they were. Playwright waits for a box that is marked as disabled; a finger does not.
+  await page.locator('label[for="tip-follow-toggle"] span').click({ force: true });
+  await expect(all).not.toBeChecked();
+  await expect(lock).toBeChecked();
+  await expect(follow).not.toBeChecked();
+  await all.click();
+  await page.locator('.tip-actions .primary').click();
+  await expect(page.locator('#paw-shuffle-layer')).toBeHidden({ timeout: 30_000 });
+  await page.locator('#settings-button').click();
+  await expect(page.locator('#random-all-toggle')).toBeChecked();
 });
 
 test('Next tip, at the lower left, loads another one, and all of them come before one comes back', { tag: '@phone' }, async ({ page }) => {
