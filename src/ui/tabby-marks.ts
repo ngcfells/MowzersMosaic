@@ -104,10 +104,10 @@ export const tabbyCollar = (path: string, x: number, y: number, line: string, ma
 /**
  * A tail grows out of its body: nothing closes it off at its base (owner, 2026-12-29). For a tail that is drawn before the body, along
  * `path` from the body to its tip: the start of its fur once more, to lie over the body's outline. `share` is how much of the tail
- * that is, in percent; it has to end outside the body. The same classes and style as the tail's own let it move along.
+ * that is, in percent; it has to end outside the body. A tail of another color than the body starts at the body’s edge, `from` percent of the way (owner, 2027-01-01). The same classes and style as the tail's own let it move along.
  */
-export const tailRoot = (path: string, width: number, fur: string, share = 21, more = ''): string =>
-  `<path ${more ? `${more} ` : ''}d="${path}" pathLength="100" fill="none" stroke="${fur}" stroke-width="${width}" stroke-dasharray="${share} 200"/>`;
+export const tailRoot = (path: string, width: number, fur: string, share = 21, more = '', from = 0): string =>
+  `<path ${more ? `${more} ` : ''}d="${path}" pathLength="100" fill="none" stroke="${fur}" stroke-width="${width}" stroke-dasharray="${from ? `0 ${from} ${share - from}` : share} 200"/>`;
 
 /**
  * The same for a tail that lies on the body, starting at its edge along the body's own outline: both strokes start without a round

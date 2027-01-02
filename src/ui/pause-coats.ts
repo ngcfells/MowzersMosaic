@@ -1,5 +1,5 @@
 /**
- * The cats of Paws Pause (owner, 2027-01-02): those of the other scenes, and many more of the common colors and markings, all short-haired and
+ * The cats of Paws Pause (owner, 2027-01-01): those of the other scenes, and many more of the common colors and markings, all short-haired and
  * as plain as the others; only Mowzer has more detail. Here the calico and the Siamese have their true markings in place of stripes.
  */
 import { calico, pied, points, spotted, tortie, van } from './coat-marks';

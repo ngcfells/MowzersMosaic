@@ -1,5 +1,5 @@
 /**
- * Markings of a cat's coat that are more than stripes and a white muzzle: patches, points, spots (owner, 2027-01-02: "some more of the common
+ * Markings of a cat's coat that are more than stripes and a white muzzle: patches, points, spots (owner, 2027-01-01: "some more of the common
  * cat colors and markings", in the same plain style as the others). One pattern has its shapes for each drawing of the whole cat, in that
  * drawing's own measure, and takes its colors from the coat. Bare SVG shapes, cut to the outline they lie in.
  */
