@@ -3681,7 +3681,7 @@ export class MosaicApp {
     const laugh = abandoned && Math.random() < miceChance;
     try {
       const finish = () => this.commitNewPuzzle(puzzle, true);
-      if (!day || !this.playDayShuffle(day, finish)) this.playShuffle(laugh ? 'snicker' : kind, finish);
+      if (!day || !this.playDayShuffle(day, finish)) this.playShuffle(laugh ? 'snicker' : this.variants.withWind(kind), finish);
       if (day) this.nameDay(day, puzzle.daily ?? '');
     } catch (error) {
       // An animation that cannot play must never keep the board from coming: the game would be locked for good.

@@ -28,7 +28,6 @@ const EVERYDAY_SHUFFLES = [
   'paws',
   'ufo',
   'mechs',
-  'gust',
   'fish',
   'robot',
   'crab',
@@ -294,6 +293,9 @@ describe('feedback settings', () => {
     for (const [group, members] of Object.entries(SHUFFLE_GROUPS)) {
       for (const saved of [group, ...members]) expect(sanitizeSettings({ shuffleEffect: saved }).shuffleEffect).toBe(group);
     }
+    // Clean sweep is gone (owner, 2027-01-02).
+    expect(sanitizeSettings({ shuffleEffect: 'sweep' }).shuffleEffect).toBe('cats');
+    expect(sanitizeSettings({ shuffleEffect: 'gust' }).shuffleEffect).toBe('random');
   });
 
   it('plays all of a group, and on a small board only what fits there', () => {

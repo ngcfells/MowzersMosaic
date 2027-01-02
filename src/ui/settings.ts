@@ -78,7 +78,6 @@ export const RANDOM_SHUFFLE_EFFECTS = [
   'paws',
   'ufo',
   'mechs',
-  'gust',
   'fish',
   'robot',
   'crab',
@@ -104,14 +103,13 @@ export type ActiveShuffleEffect = (typeof RANDOM_BOARD_SHUFFLE_EFFECTS)[number];
 
 /** The groups of the New puzzle animation menu, in its order. Every animation is in one of them, and in no other. */
 export const SHUFFLE_GROUPS = {
-  cats: ['paws', 'perch', 'toys'],
+  cats: ['paws', 'perch', 'toys', 'roomba', 'robot'],
   knights: ['joust'],
   battles: ['battle', 'mechs'],
   air: ['hotair', 'biplanes', 'helicopters'],
   saucer: ['ufo'],
   sea: ['reef', 'crab', 'fish'],
   boards: ['parlor', 'hippos', 'checkers', 'chess'],
-  sweep: ['gust', 'robot', 'roomba'],
 } as const satisfies Record<string, readonly ActiveShuffleEffect[]>;
 export type ShuffleGroup = keyof typeof SHUFFLE_GROUPS;
 
@@ -123,7 +121,7 @@ export type ShuffleEffect = ShuffleGroup | (typeof EVER)[number];
  * The picture reveal plays only on pack pictures (owner, 2026-12-21) and is never a random pick.
  */
 export type PlayedWin = RandomWinEffect | 'reveal' | 'none' | SeasonWin;
-export type PlayedShuffle = ActiveShuffleEffect | 'none' | SeasonShuffle;
+export type PlayedShuffle = ActiveShuffleEffect | 'gust' | 'none' | SeasonShuffle;
 
 /** The group that `effect` is in. */
 const groupOf = <Group extends string>(groups: Record<Group, readonly string[]>, effect: unknown): Group | undefined =>
@@ -262,7 +260,6 @@ export const SHUFFLE_CHOICE_LABELS: Record<ShuffleEffect, string> = {
   saucer: 'Flying saucers',
   sea: 'Under the sea',
   boards: 'Board games',
-  sweep: 'Clean sweep',
   season: 'Seasonal',
   random: 'Random',
   none: 'None',
@@ -579,9 +576,10 @@ export function normalizeClueFeedback(value: unknown): ClueFeedback {
   return oneOf(CLUE_FEEDBACKS, value, 'fade');
 }
 
-/** An unknown value repairs to Random, the default. Before 2027-01-01 one animation could be chosen: that becomes its group. */
+/** An unknown value repairs to Random, the default. Before 2027-01-01 one animation could be chosen: that becomes its group. Clean sweep went into Cats on 2027-01-02. */
 export function normalizeShuffleEffect(value: unknown): ShuffleEffect {
   if (HOLIDAYS.some(({ shuffle }) => shuffle === value)) return 'season';
+  if (value === 'sweep') return 'cats';
   return groupOf(SHUFFLE_GROUPS, value) ?? oneOf([...(Object.keys(SHUFFLE_GROUPS) as ShuffleGroup[]), ...EVER], value, 'random');
 }
 

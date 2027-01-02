@@ -126,6 +126,25 @@ describe('picking a variant', () => {
     }
   });
 
+  it('blows leaves only with Fall and petals only with Hanami, never the same twice in a row (owner, 2027-01-02)', () => {
+    const picker = new VariantPicker();
+    const plays = (kind: 'leaf-pile' | 'blossom-wind' | 'paws') => {
+      const seen = new Set<string>();
+      let last = '';
+      for (let run = 0; run < 300; run += 1) {
+        const played = picker.withWind(kind);
+        const now = `${played}:${picker.shuffle(played)}`;
+        if (kind !== 'paws') expect(now).not.toBe(last);
+        last = now;
+        seen.add(now);
+      }
+      return [...seen].sort();
+    };
+    expect(plays('leaf-pile')).toEqual(['gust:changing-wind', 'gust:leaves', 'gust:pounce', 'gust:whirlwind', 'leaf-pile:geese', 'leaf-pile:leaf-pile']);
+    expect(plays('blossom-wind')).toEqual(['blossom-wind:petal-wind', 'blossom-wind:rolling-dango', 'gust:blossom']);
+    expect(plays('paws').every((each) => each.startsWith('paws:'))).toBe(true);
+  });
+
   it('copes with a list of one and with the edges of the roll', () => {
     expect(pickVariant(['only'], 'only')).toBe('only');
     expect(pickVariant(['a', 'b', 'c'], undefined, () => 0)).toBe('a');

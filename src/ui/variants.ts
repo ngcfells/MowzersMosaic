@@ -278,6 +278,15 @@ export function pickVariant<T extends string>(
   return pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))] as T;
 }
 
+/**
+ * The leaf gust is no everyday animation (owner, 2027-01-02): its leaves take turns with Fall's own animation, and its petals
+ * with Hanami's, the cherry blossom of Spring.
+ */
+export const WINDS: Partial<Record<string, readonly ShuffleVariant<'gust'>[]>> = {
+  'leaf-pile': ['leaves', 'whirlwind', 'changing-wind', 'pounce'],
+  'blossom-wind': ['blossom'],
+};
+
 /** Picks variants and remembers the last one of each animation. */
 export class VariantPicker {
   private readonly last = new Map<string, string>();
@@ -290,6 +299,15 @@ export class VariantPicker {
 
   shuffle<K extends keyof typeof SHUFFLE_VARIANTS>(kind: K): ShuffleVariant<K> {
     return this.pick(`shuffle:${kind}`, SHUFFLE_VARIANTS[kind] as readonly ShuffleVariant<K>[]);
+  }
+
+  /** `kind`, or 'gust' when it is the turn of a wind that plays with it. The next pick is then of the one that has the turn. */
+  withWind<K extends keyof typeof SHUFFLE_VARIANTS>(kind: K): K | 'gust' {
+    const winds = WINDS[kind];
+    if (!winds) return kind;
+    const turn: string = this.pick(`wind:${kind}`, [...SHUFFLE_VARIANTS[kind], ...winds]);
+    this.force(turn);
+    return winds.some((wind) => wind === turn) ? 'gust' : kind;
   }
 
   win<K extends keyof typeof WIN_VARIANTS>(kind: K): WinVariant<K> {

@@ -1666,27 +1666,43 @@ test('the bookmark turns gray when Undo goes back before it', async ({
   await expect(button).toHaveAttribute('data-position', 'at');
 });
 
-test('the leaf gust blows leaves across the board and the rubber stamp lands on the win', async ({
-  page,
-}) => {
+for (const [season, holiday, place, rolls, caption] of [
+  ['fall', 'fall', 2, 6, 'gust of wind'],
+  ['spring-2027', 'hanami', 2, 3, 'Blossom is drifting'],
+] as const) {
+  // What takes turns with the holiday's own two: first the winds of its own, the leaves and the petals (owner, 2027-01-02).
+  test(`the leaf gust plays with ${holiday} alone`, async ({ page }) => {
+    await openGame(page);
+    await page.evaluate(([id, on, off]) => {
+      const key = 'mosaic-plus-settings-v1';
+      const saved = JSON.parse(localStorage.getItem(key) ?? '{}');
+      localStorage.setItem(key, JSON.stringify({ ...saved, seasons: [{ id, on: [on], off }], standardToo: false, shuffleEffect: 'random', sceneCaptions: true }));
+    }, [season, holiday, SEASONS.find(({ id }) => id === season)!.holidays.map(({ id }) => id).filter((id) => id !== holiday)] as const);
+    await page.reload();
+    await expect(page.locator('.cell').first()).toBeVisible();
+    await expect.poll(() => page.evaluate((id) => performance.getEntriesByType('resource').some(({ name }) => name.includes(`season-${id}-`) && name.endsWith('.js')), season), { timeout: 15_000 }).toBe(true);
+    await page.waitForTimeout(500);
+    await page.evaluate((roll) => {
+      const real = Math.random;
+      Math.random = () => roll;
+      const layer = document.querySelector('#paw-shuffle-layer')!;
+      new MutationObserver((_, watcher) => { if (layer.hasAttribute('data-variant')) { watcher.disconnect(); Math.random = real; } }).observe(layer, { attributes: true });
+    }, (place + 0.5) / rolls);
+    await page.locator('#new-puzzle-button').click();
+    const layer = page.locator('#paw-shuffle-layer');
+    await expect(layer).toBeVisible({ timeout: 15_000 });
+    expect(await layer.locator('.gust-leaf').count()).toBeGreaterThanOrEqual(8);
+    await expect(layer.locator('.gust-streak')).toHaveCount(3);
+    await expect(page.locator('#scene-caption')).toContainText(caption);
+    await expect(layer).toBeHidden({ timeout: 10_000 });
+  });
+}
+
+test('the rubber stamp lands on the win', async ({ page }) => {
   await openGame(page);
   await page.locator('#settings-button').click();
-  await openSettingsSection(page, 'settings-play-title');
-  await choosePlay(page, 'shuffle', 'gust');
-  // The scene is described only with Describe animations on.
-  await openSettingsSection(page, 'settings-access-title');
-  await page.locator('#scene-captions-toggle').check();
   await choosePlay(page, 'win', 'stamp');
   await page.getByRole('button', { name: 'Done' }).click();
-
-  await pinShuffle(page, 'gust', 'leaves');
-  await page.locator('#new-puzzle-button').click();
-  const layer = page.locator('#paw-shuffle-layer');
-  await expect(layer).toBeVisible({ timeout: 15_000 });
-  expect(await layer.locator('.gust-leaf').count()).toBeGreaterThanOrEqual(8);
-  await expect(layer.locator('.gust-streak')).toHaveCount(3);
-  await expect(page.locator('#scene-caption')).toContainText('gust of wind');
-  await expect(layer).toBeHidden({ timeout: 10_000 });
 
   await pinWin(page, 'stamp', 'solved');
   await solveBoard(page);
