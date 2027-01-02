@@ -2,7 +2,7 @@
  * The tips (owner, 2026-12-30): now and then, before a new puzzle's animation, a small window with one short tip and a little
  * animation (tip-scenes.ts). Short, simple and cute, never annoying. The first one asks how the colors should go; the others come at
  * random, and a tip comes back only when all the others have been there.
- * Settings, under Play, turns them off.
+ * Settings, under Play, turns them off. When each has been there twice, the tip itself has a small box for it too.
  */
 import { FIRST_TIME_AT_EACH_OPENING } from '../game/first-time';
 import { readJson, writeJson } from '../game/local-store';
@@ -128,6 +128,9 @@ export const TIP_AT_EVERY_PUZZLE = FIRST_TIME_AT_EACH_OPENING;
 export const FEWEST = 4;
 export const MOST = 8;
 
+/** From then on the tip itself can turn the tips off; until then only Settings does, so as not to ask for it (owner, 2027-01-02). */
+export const SHOWN_ENOUGH = 2;
+
 /** New puzzles up to and with the one that has the next tip. */
 const gap = (random: () => number, every: boolean): number => (every ? 1 : FEWEST + Math.floor(random() * (MOST - FEWEST + 1)));
 
@@ -136,14 +139,29 @@ interface TipState {
   wait: number | null;
   /** The tips that have been there in this round, the last one at the end. */
   seen: string[];
+  /** How often each has been there, up to SHOWN_ENOUGH. */
+  times: Record<string, number>;
+  /** All had been there that often before the last one came. It stays so when a new tip is added or a feature is turned on. */
+  enough: boolean;
 }
 
 function read(): TipState {
   const raw = readJson(TIPS_KEY) as Partial<TipState> | null | undefined;
   const wait = typeof raw?.wait === 'number' && Number.isFinite(raw.wait) ? Math.max(1, Math.round(raw.wait)) : null;
   const seen = Array.isArray(raw?.seen) ? raw.seen.filter((id) => TIPS.some((tip) => tip.id === id)) : [];
-  return { wait, seen };
+  // A memory from before the counting began: what is in its round was there once.
+  const counted = (raw?.times ?? {}) as Record<string, unknown>;
+  const times = Object.fromEntries(
+    TIPS.map(({ id }) => {
+      const count = counted[id];
+      return [id, typeof count === 'number' && count > 0 ? Math.min(SHOWN_ENOUGH, Math.round(count)) : seen.includes(id) ? 1 : 0];
+    }),
+  );
+  return { wait, seen, times, enough: raw?.enough === true };
 }
+
+/** The tip that is there has the box that turns the tips off: every tip had been there twice before it. */
+export const tipsShownEnough = (): boolean => read().enough;
 
 /** The tips that can be there now. */
 export const tipsFor = (room: TipRoom): Tip[] => TIPS.filter(({ needs }) => !needs || room[needs]);
@@ -159,28 +177,35 @@ export function nextTip(room: TipRoom, seen: readonly string[], random: () => nu
 
 /** Another puzzle begins: the tip that comes before it, or null. */
 export function tipForNewPuzzle(room: TipRoom, random: () => number = Math.random, every = TIP_AT_EVERY_PUZZLE): Tip | null {
-  const { wait: counted, seen } = read();
+  const state = read();
+  const { wait: counted, seen } = state;
   const wait = counted ?? gap(random, every);
   if (wait > 1) {
-    writeJson(TIPS_KEY, { wait: wait - 1, seen });
+    writeJson(TIPS_KEY, { ...state, wait: wait - 1 });
     return null;
   }
   const tip = nextTip(room, seen, random);
-  markSeen(room, tip, seen, gap(random, every));
+  markSeen(room, tip, state, gap(random, every));
   return tip;
 }
 
 /** Another tip at once: "Next tip". When the next one comes by itself stays as it was. */
 export function tipAfter(room: TipRoom, random: () => number = Math.random): Tip {
-  const { wait, seen } = read();
-  const tip = nextTip(room, seen, random);
-  markSeen(room, tip, seen, wait);
+  const state = read();
+  const tip = nextTip(room, state.seen, random);
+  markSeen(room, tip, state, state.wait);
   return tip;
 }
 
-function markSeen(room: TipRoom, tip: Tip, seen: readonly string[], wait: number | null): void {
-  const newRound = tipsFor(room).every(({ id }) => seen.includes(id));
-  writeJson(TIPS_KEY, { wait, seen: newRound ? [tip.id] : [...seen, tip.id] });
+function markSeen(room: TipRoom, tip: Tip, { seen, times, enough }: TipState, wait: number | null): void {
+  const all = tipsFor(room);
+  const newRound = all.every(({ id }) => seen.includes(id));
+  writeJson(TIPS_KEY, {
+    wait,
+    seen: newRound ? [tip.id] : [...seen, tip.id],
+    times: { ...times, [tip.id]: Math.min(SHOWN_ENOUGH, times[tip.id]! + 1) },
+    enough: enough || all.every(({ id }) => times[id]! >= SHOWN_ENOUGH),
+  });
 }
 
 export const tipText = (tip: Tip, { touch, hints, follows }: Pick<TipRoom, 'touch' | 'hints' | 'follows'>): string => {

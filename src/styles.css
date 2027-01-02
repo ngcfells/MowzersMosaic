@@ -5725,6 +5725,30 @@ html .board .cell.is-faded.is-faded {
   text-align: center;
 }
 
+/* `display` would bring back what is hidden. */
+.tips-box:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-self: center;
+  gap: 6px;
+  min-height: 28px;
+  margin-block: -4px;
+  cursor: pointer;
+}
+
+.tips-box input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.tips-box input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
 .tip-stage {
   position: relative;
   flex: none;

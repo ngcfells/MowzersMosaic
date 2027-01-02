@@ -1876,7 +1876,12 @@
       <div class="dialog-actions tip-actions">
         <button id="tip-next" class="tip-next" type="button">Next tip&nbsp;<span aria-hidden="true">&gt;</span></button>
         <button class="button primary" type="button" data-close="tip-dialog">Close</button>
-        <p class="tip-note">(turn tips on/off in settings)</p>
+        <p id="tip-note" class="tip-note">(turn tips on/off in settings)</p>
+        <!-- In its place when every tip has been there twice, and as small (owner, 2027-01-02). -->
+        <label id="tips-box" class="tip-note tips-box" for="tip-tips-toggle" hidden>
+          <input id="tip-tips-toggle" type="checkbox" />
+          <span>Show tips (also in settings)</span>
+        </label>
       </div>
     </dialog>
 

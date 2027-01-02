@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { hasIcon, namesIn, plainWords } from '../src/ui/named';
 import { PONDER_BOARD, THINK_BOARD, TIP_SCENES, ZOOM_BOARD } from '../src/ui/tip-scenes';
-import { FEWEST, MOST, TIPS, nextTip, tipAfter, tipForNewPuzzle, tipText, tipsFor, type TipRoom } from '../src/ui/tips';
+import { FEWEST, MOST, TIPS, nextTip, tipAfter, tipForNewPuzzle, tipText, tipsFor, tipsShownEnough, type TipRoom } from '../src/ui/tips';
 
 const ALL: TipRoom = { ownColors: true, follows: false, hints: true, check: true, timer: true, gallery: true, touch: true };
 const KEY = 'mosaic-plus-tips-v1';
@@ -60,10 +60,28 @@ describe('when a tip comes', () => {
   });
 
   it('goes on with a memory that is broken', () => {
-    for (const bad of ['', 'x', 'null', '[]', '{"wait":"no","seen":7}', '{"wait":-4,"seen":["gone",{}]}', '{"wait":1e999}']) {
+    for (const bad of ['', 'x', 'null', '[]', '{"wait":"no","seen":7}', '{"wait":-4,"seen":["gone",{}]}', '{"wait":1e999}', '{"times":7}', '{"times":{"nine":"x","zero":-3},"enough":"yes"}']) {
       store.set(KEY, bad);
       expect(play(MOST).some((id) => id !== null), bad).toBe(true);
     }
+  });
+
+  it('can be turned off in the tip itself only after every tip has been there twice (owner, 2027-01-02)', () => {
+    const enough = (count: number, room = ALL) => Array.from({ length: count }, (_, at) => ((at % 2 ? tipAfter(room) : tipForNewPuzzle(room, Math.random, true)), tipsShownEnough()));
+    expect(tipsShownEnough()).toBe(false);
+    expect(enough(TIPS.length * 2)).not.toContain(true);
+    expect(enough(TIPS.length * 2)).not.toContain(false);
+    // What is turned off is not waited for, and the box stays when it is turned on later.
+    store.clear();
+    const less = { ...ALL, hints: false, check: false };
+    const some = tipsFor(less).length * 2;
+    expect(enough(some, less)).not.toContain(true);
+    expect(enough(1, less)).toEqual([true]);
+    expect(enough(TIPS.length, ALL)).not.toContain(false);
+    // A memory from before the counting began: its round was the first.
+    store.set(KEY, JSON.stringify({ wait: 1, seen: TIPS.map(({ id }) => id) }));
+    expect(enough(TIPS.length)).not.toContain(true);
+    expect(enough(1)).toEqual([true]);
   });
 
   it('gives another at once to who looks through them, without a change to when the next comes', () => {

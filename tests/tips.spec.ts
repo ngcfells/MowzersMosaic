@@ -201,6 +201,48 @@ test('Next tip, at the lower left, loads another one, and all of them come befor
   await expect.poll(() => seed(page), { timeout: 30_000 }).not.toBe(before);
 });
 
+test('the small line becomes a box that turns the tips off, once every tip has been there twice', { tag: '@phone' }, async ({ page }) => {
+  await open(page, 1, { lockedColors: 'tabby', randomAll: false });
+  const [line, label, box] = ['#tip-note', '#tips-box', '#tip-tips-toggle'].map((id) => page.locator(id)) as [Locator, Locator, Locator];
+  await page.locator('#new-puzzle-button').click();
+  await expect(tip(page)).toBeVisible({ timeout: 30_000 });
+  await expect(line).toBeVisible();
+  await expect(label).toBeHidden();
+  // As if every tip had been there twice: the next one has the box.
+  await page.evaluate((key) => {
+    const state = JSON.parse(localStorage.getItem(key)!);
+    for (const id of Object.keys(state.times)) state.times[id] = 2;
+    localStorage.setItem(key, JSON.stringify(state));
+  }, KEY);
+  const before = await line.evaluate((one) => getComputedStyle(one).fontSize);
+  await page.locator('#tip-next').click();
+  await expect(label).toBeVisible();
+  await expect(line).toBeHidden();
+  await expect(box).toBeChecked();
+  expect(await label.evaluate((one) => getComputedStyle(one).fontSize)).toBe(before);
+  expect((await label.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+  // Plain: no frame or ground of its own, and the box stands before the words.
+  expect(await label.evaluate((one) => [getComputedStyle(one).borderTopWidth, getComputedStyle(one, '::before').content])).toEqual(['0px', 'none']);
+  expect((await box.boundingBox())!.width).toBe(16);
+  const { violations } = await new AxeBuilder({ page }).include('#tip-dialog').analyze();
+  expect(violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)])).toEqual([]);
+  // Off and on again while the tip is there; the tip stays.
+  await label.click();
+  await expect(box).not.toBeChecked();
+  await label.click();
+  await expect(box).toBeChecked();
+  await label.click();
+  await page.locator('.tip-actions .primary').click();
+  await expect(page.locator('#paw-shuffle-layer')).toBeHidden({ timeout: 30_000 });
+  const old = await seed(page);
+  await page.locator('#new-puzzle-button').click();
+  await expect.poll(() => seed(page), { timeout: 30_000 }).not.toBe(old);
+  await expect(tip(page)).toBeHidden();
+  await expect(page.locator('#paw-shuffle-layer')).toBeHidden({ timeout: 30_000 });
+  await page.locator('#settings-button').click();
+  await expect(page.locator('#tips-toggle')).not.toBeChecked();
+});
+
 test('the boxes for the colors are with that tip alone', async ({ page }) => {
   await page.addInitScript(() => Object.assign(window, { mowzerTip: 'nine' }));
   await open(page, 1);

@@ -155,7 +155,7 @@ import { NAP_IDLE_MS, NapWatch, planCatNap, playCatNap, type NapCat } from './ca
 import { HintReminder, REMIND_STEP_MS, RemindWatch, type RemindPlace } from './hint-remind';
 import { linkNames, writeNamed, type Way } from './named';
 import { playTipScene } from './tip-scenes';
-import { TIPS, tipAfter, tipForNewPuzzle, tipText, type Tip, type TipRoom } from './tips';
+import { TIPS, tipAfter, tipForNewPuzzle, tipText, tipsShownEnough, type Tip, type TipRoom } from './tips';
 import { hasBegunWelcome, hasSeenWelcome, markWelcomeBegun, markWelcomeSeen } from './welcome';
 import {
   BOOKMARK_ICON_LABELS,
@@ -845,6 +845,8 @@ export class MosaicApp {
   private readonly tipLockToggle = byId<HTMLInputElement>('tip-lock-toggle');
   private readonly tipFollowToggle = byId<HTMLInputElement>('tip-follow-toggle');
   private readonly tipRandomToggle = byId<HTMLInputElement>('tip-random-toggle');
+  /** The switch for the tips, in the tip itself. */
+  private readonly tipTipsToggle = byId<HTMLInputElement>('tip-tips-toggle');
   private readonly colorLockHelp = byId<HTMLParagraphElement>('color-lock-help');
   private readonly randomAllToggle = byId<HTMLInputElement>('random-all-toggle');
   private readonly paletteChoices = byId<HTMLDetailsElement>('palette-choices');
@@ -1813,6 +1815,11 @@ export class MosaicApp {
         this.announce(`${label} ${input.checked ? 'on' : 'off'}.`);
       });
     }
+    this.tipTipsToggle.addEventListener('change', () => {
+      this.settings.tipsEnabled = this.tipTipsToggle.checked;
+      saveSettings(this.settings);
+      this.applyFeaturePreferences();
+    });
     this.highScoresToggle.addEventListener('change', () => {
       this.settings.highScores = this.highScoresToggle.checked;
       saveSettings(this.settings);
@@ -2150,6 +2157,7 @@ export class MosaicApp {
   private applyFeaturePreferences(): void {
     const settings = this.settings;
     for (const { input, key } of this.featureToggles) input.checked = settings[key];
+    this.tipTipsToggle.checked = settings.tipsEnabled;
     this.shuffleEffectSelect.value = settings.shuffleEffect;
     this.textSizeSelect.value = String(settings.textSize);
     this.screenOnToggle.checked = settings.keepScreenOn;
@@ -3643,6 +3651,10 @@ export class MosaicApp {
       dialog.dataset.tip = one.id;
       byId('tip-colors').hidden = !one.asksColors;
       if (one.asksColors) this.syncHolidayThemeControls();
+      // The small line becomes a box when every tip has been there twice (owner, 2027-01-02).
+      const enough = tipsShownEnough();
+      byId('tip-note').hidden = enough;
+      byId('tips-box').hidden = !enough;
       stop = playTipScene(byId('tip-stage'), one.scene, this.reducedMotion());
     };
     // Another at once, for who wants more (owner, 2026-12-30).
