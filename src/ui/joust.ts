@@ -28,7 +28,7 @@ import {
   type PathPoint,
   type SceneKnock,
 } from './flight';
-import { planCrowd, playCrowd, type CrowdPlan } from './tourney-crowd';
+import { planCrowd, playCrowd, squabbleSounds, type CrowdPlan } from './tourney-crowd';
 import { LIVERIES, bannerRollSvg, capybaraSvg, catKnightSvg, heraldBannerSvg } from './knights';
 import { scaleOf, type SceneStage, animate, fixedBox, suckTile } from './scenes';
 import { planVacuums } from './vacuum-motor';
@@ -166,6 +166,7 @@ function planSalute(stage: SceneStage, random: Random, variant: 'salute' | 'vacu
   );
   // From the start of the scene to the end of it: the heads wait where the knight comes in.
   crowd.watched = [{ at: 0, along: crowd.watched[0]!.along }, ...crowd.watched.map(({ at, along }) => ({ at: at + IN_AT, along }))];
+  const squabble = squabbleSounds(crowd);
   const hoofs = (at: number): VoiceCue[] => (vacuum ? [] : [{ at, voice: 'gallop', rate: 1.05 + random() * 0.1, level: 0.35 }]);
   const cheers = [0, 180, 420, 700].map((wait, index): VoiceCue => ({ at: HALT_AT + 500 + wait, voice: 'trill', rate: 0.92 + random() * 0.3, level: 0.45 - index * 0.05 }));
   return {
@@ -176,7 +177,7 @@ function planSalute(stage: SceneStage, random: Random, variant: 'salute' | 'vacu
     clashes: [],
     knocks,
     sucked,
-    sounds: [],
+    sounds: squabble.sounds,
     voices: [
       tune('salute-in', 0),
       { at: 350, voice: 'trill', rate: 1 + random() * 0.1, level: 0.55 },
@@ -185,6 +186,7 @@ function planSalute(stage: SceneStage, random: Random, variant: 'salute' | 'vacu
       ...cheers,
       tune('salute-out', OFF_AT),
       ...hoofs(OFF_AT + 100),
+      ...squabble.voices,
     ],
     engines: vacuum ? planVacuums([path], view.width, [], MOTOR_LEVEL) : [],
     banners: [{ livery, x: clamp(middle, bannerWidth / 2, view.width - bannerWidth / 2), y: bannerTop + bannerHeight / 2, width: bannerWidth, at: hungAt, unrolls: UNROLL_MS }],

@@ -32,8 +32,9 @@ the front of the body, with the elbow low. What is drawn on a leg belongs in its
 
 **Crowd and board games, second round** (owner, 2027-01-01): the crowd has all the coats of `CAT_FACES` as they are from behind (`FROM_BEHIND` in `tourney-crowd.ts`); the turkey leg is a drumstick held by its bone. The cats that look on at a board game are the usual sitting cat (`catSitSvg`), never a body of their own. In Pop and Hop the cat whose turn it is presses the dome with its own paw. **Open:** an intro and a farewell of trumpets for the salute, recorded from `music-lab/scenes` (`salute`, `saluteown`), which need the owner's marks before they go in.
 
-**A knight salutes a crowd** (owner, 2027-01-01): `joust:salute` (#428), `planSalute` in `src/ui/joust.ts` and the crowd in `src/ui/tourney-crowd.ts` (cats from behind; `TREAT_CHANCE`, 8 in 100, is the
-Easter egg: a turkey leg or a grilled fish on a stick, as often the one as the other, and half of them with a bite or two out of them, `bitten`). All ten knights have their turn before any comes again. The crowd can be used in other scenes.
+**A knight salutes a crowd** (owner, 2027-01-01): `joust:salute` (#428), `planSalute` in `src/ui/joust.ts` and the crowd in `src/ui/tourney-crowd.ts` (cats from behind). Some have brought
+a smoked turkey leg or a grilled fish on a stick: in three of four salutes somebody has, **two of each at most** (owner, 2027-01-01; `TREAT_COUNTS`), half of them with a bite or two out of them (`bitten`). In about a
+third of the salutes one hits its neighbor with it, who takes it, has a bite and waves it (`squabble`, `playSquabble`; the two sit `REACH` apart, so that it is in both paws as it changes hands). All ten knights have their turn before any comes again. The crowd can be used in other scenes.
 Its music is its own (owner, 2027-01-01: "one stanza coming in and another when leaving... basically an intro and a farewell"): `salute-in` closes as the knight halts, `salute-out`
 begins as it leaves, and the scene lasts until that is over. The times in `planSalute` follow the two recordings.
 The banner unrolls while the knight salutes, and the knight sets off when two thirds of it are down, as the roll gets to its helm (owner, 2027-01-01): `UNROLL_MS`, `unrollBanner`; the banner is hung

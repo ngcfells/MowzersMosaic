@@ -2611,6 +2611,11 @@
   position: absolute;
 }
 
+.crowd-bonk {
+  position: absolute;
+  z-index: 1;
+}
+
 .crowd-head {
   transform-box: view-box;
   transform-origin: 50px 56px;

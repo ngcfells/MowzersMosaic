@@ -678,19 +678,43 @@ describe('the salute', () => {
     expect(turns.slice(first, first + 10)).not.toEqual(turns.slice(first + 10, first + 20));
   });
 
-  it('has a turkey leg or a grilled fish in the crowd once in a long while, at times bitten', () => {
+  it('has turkey legs and grilled fish in the crowd, two of each at most, at times bitten', () => {
     const random = seeded(9);
-    const treats = Array.from({ length: 1200 }, () => planJoustScene(stage(), random, 'salute').crowd!.cats.filter(({ holds }) => holds === 'turkey-leg' || holds === 'grilled-fish'));
-    expect(Math.max(...treats.map(({ length }) => length))).toBe(1);
-    const eaters = treats.flat();
+    const crowds = Array.from({ length: 400 }, () => planJoustScene(stage(), random, 'salute').crowd!);
     for (const food of ['turkey-leg', 'grilled-fish']) {
-      const bites = eaters.filter(({ holds }) => holds === food).map((eater) => eater.bites);
-      expect([...new Set(bites)].sort()).toEqual([0, 1, 2]);
+      const had = crowds.map(({ cats }) => cats.filter(({ holds }) => holds === food));
+      expect(Math.max(...had.map(({ length }) => length))).toBe(2);
+      expect([...new Set(had.flat().map(({ bites }) => bites))].sort()).toEqual([0, 1, 2]);
     }
-    for (const eater of eaters) expect(crowdCatSvg(eater).includes('mask="url(#crowd-bite-')).toBe(eater.bites! > 0);
-    const share = eaters.length / treats.length;
-    expect(share).toBeGreaterThan(0.04);
-    expect(share).toBeLessThan(0.13);
+    const eaters = crowds.map(({ cats }) => cats.filter(({ bites }) => bites !== undefined));
+    for (const eater of eaters.flat().slice(0, 60)) expect(crowdCatSvg(eater).includes('mask="url(#crowd-bite-')).toBe(eater.bites! > 0);
+    const share = eaters.filter(({ length }) => length > 0).length / crowds.length;
+    expect(share).toBeGreaterThan(0.6);
+    expect(share).toBeLessThan(0.9);
+  });
+
+  it('has one cat hit its neighbor with what it eats at times, who takes it and has a bite', () => {
+    let seen = 0;
+    each(['salute', 'vacuum-salute'] as const, (variant, place, random) => {
+      for (let turn = 0; turn < 6; turn += 1) {
+        const plan = planJoustScene(place, random, variant);
+        const { squabble, cats } = plan.crowd!;
+        if (!squabble) continue;
+        seen += 1;
+        const { waver, taker, at } = squabble;
+        expect(taker.takes).toEqual({ holds: waver.holds, bites: waver.bites });
+        expect(taker.holds).toBe('nothing');
+        expect([taker.row, taker.y, taker.width, taker.side]).toEqual([waver.row, waver.y, waver.width, -waver.side]);
+        // They face each other, both whole on the screen, and the one who hits is drawn over the other.
+        expect(Math.sign(taker.x - waver.x)).toBe(waver.side);
+        for (const { x, width } of [waver, taker]) expect(Math.abs(x - place.view.width / 2) + width / 4).toBeLessThan(place.view.width / 2);
+        expect(cats.indexOf(waver)).toBe(cats.indexOf(taker) + 1);
+        // It is over before the crowd goes down.
+        expect(at + 2600 + 7 * 190).toBeLessThan(plan.duration - 500);
+        expect(plan.sounds.map(({ sound }) => sound)).toEqual(['tok', 'chomp', 'chomp']);
+      }
+    });
+    expect(seen).toBeGreaterThan(5);
   });
 });
 
