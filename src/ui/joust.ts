@@ -10,8 +10,8 @@
  * when nobody fell.
  *
  * And the salute (owner, 2027-01-01): a crowd of cats in the foreground (tourney-crowd.ts) watches one knight canter in, halt
- * in the middle, raise its lance to them, and canter off as its banner unrolls. Every time another knight, until all ten
- * have been. They come on capybaras, or on robot vacuums.
+ * in the middle and raise its lance to them while its banner unrolls behind it. It canters off as the roll gets down to its
+ * helm. Every time another knight, until all ten have been. They come on capybaras, or on robot vacuums.
  *
  * The planner is pure, so the timing can be tested.
  */
@@ -29,7 +29,7 @@ import {
   type SceneKnock,
 } from './flight';
 import { planCrowd, playCrowd, type CrowdPlan } from './tourney-crowd';
-import { LIVERIES, capybaraSvg, catKnightSvg, heraldBannerSvg } from './knights';
+import { LIVERIES, bannerRollSvg, capybaraSvg, catKnightSvg, heraldBannerSvg } from './knights';
 import { scaleOf, type SceneStage, animate, fixedBox, suckTile } from './scenes';
 import { planVacuums } from './vacuum-motor';
 import type { ShuffleVariant } from './variants';
@@ -67,8 +67,8 @@ export interface JoustPlan {
   voices: VoiceCue[];
   /** The motors of the vacuums, one for each ride. */
   engines: EngineCue[];
-  /** The arms of each winner, or of both knights after a draw, hung up at the end. */
-  banners: { livery: number; x: number; y: number; width: number; at: number }[];
+  /** The arms of each winner, or of both knights after a draw, hung up at the end; `unrolls` is how long one takes that is seen to unroll. */
+  banners: { livery: number; x: number; y: number; width: number; at: number; unrolls?: number }[];
   /** Who watches from the foreground. */
   crowd?: CrowdPlan;
 }
@@ -94,6 +94,13 @@ const IN_AT = 500;
 const HALT_AT = 3700;
 const OFF_AT = 5300;
 const SALUTE_END = 8500;
+/** The banner unrolls during the salute, and the knight sets off when this much of it is down: the roll is then at its helm (owner, 2027-01-01). */
+const UNROLL_MS = 1500;
+const OFF_AT_UNROLLED = 2 / 3;
+/** What shows of a banner that is still rolled up: its bar and loops. */
+const ROLLED = 0.11;
+/** Just over the plume of the helm, from the top of the ride's box, in heights of it. */
+const HELM_TOP = -0.2;
 /** The motor of the vacuum under the music of the heralds. */
 const MOTOR_LEVEL = 0.32;
 
@@ -139,8 +146,12 @@ function planSalute(stage: SceneStage, random: Random, variant: 'salute' | 'vacu
     else knocks.push({ tile, at: there.at, fromX: spot.x - facing * 10 });
   }
   const bannerWidth = Math.min(210, boardWidth * 0.5, (boardHeight * 0.5) / BANNER_ASPECT);
-  const hungAt = OFF_AT + 250;
-  const duration = Math.max(hungAt + BANNER_MS + 300, OFF_AT + TUNES['salute-out'].ms);
+  const bannerHeight = bannerWidth * BANNER_ASPECT;
+  const hungAt = Math.round(OFF_AT - UNROLL_MS * OFF_AT_UNROLLED);
+  const duration = OFF_AT + TUNES['salute-out'].ms;
+  // Hung so that the roll is at the helm as the knight sets off.
+  const helm = y - height / 2 + height * (HELM_TOP + (vacuum ? VACUUM_SEAT : 0));
+  const bannerTop = Math.max(4, helm - bannerHeight * lerp(ROLLED, 1, OFF_AT_UNROLLED));
   const crowdCat = width * 0.46;
   const crowd = planCrowd(
     {
@@ -176,7 +187,7 @@ function planSalute(stage: SceneStage, random: Random, variant: 'salute' | 'vacu
       ...hoofs(OFF_AT + 100),
     ],
     engines: vacuum ? planVacuums([path], view.width, [], MOTOR_LEVEL) : [],
-    banners: [{ livery, x: clamp(middle, bannerWidth / 2, view.width - bannerWidth / 2), y: table.top + boardHeight * 0.04 + (bannerWidth * BANNER_ASPECT) / 2, width: bannerWidth, at: hungAt }],
+    banners: [{ livery, x: clamp(middle, bannerWidth / 2, view.width - bannerWidth / 2), y: bannerTop + bannerHeight / 2, width: bannerWidth, at: hungAt, unrolls: UNROLL_MS }],
     crowd,
   };
 }
@@ -387,9 +398,13 @@ function playRide(layer: HTMLElement, ride: KnightRide, steed: JoustPlan['steed'
   }
   // The vacuum's brush sweeps round and round as it goes.
   const brush = frame.querySelector('.vacuum-brush');
-  // It stands still with it.
-  const runs = ride.halt ? [[start, ride.halt.from], [ride.halt.to, start + span]] as const : [[start, start + span]] as const;
-  for (const [from, to] of brush ? runs : []) animate(brush!, [{ rotate: '0deg' }, { rotate: '360deg' }], from, BRUSH_TURN_MS, 'linear', Math.ceil((to - from) / BRUSH_TURN_MS));
+  if (brush && ride.halt) {
+    // It stands still with it: one run of keyframes, since a second animation would hold the brush from the start.
+    const { from, to } = ride.halt;
+    const turned = (ms: number) => `${Math.round(ms / BRUSH_TURN_MS) * 360}deg`;
+    const [before, after] = [turned(from - start), turned(from - start + (start + span - to))];
+    animate(brush, [{ rotate: '0deg' }, { rotate: before, offset: (from - start) / span }, { rotate: before, offset: (to - start) / span }, { rotate: after }], start, span);
+  } else if (brush) animate(brush, [{ rotate: '0deg' }, { rotate: '360deg' }], start, BRUSH_TURN_MS, 'linear', Math.ceil(span / BRUSH_TURN_MS));
   const lance = rider.querySelector('.knight-lance');
   if (ride.halt) {
     const { from, to } = ride.halt;
@@ -436,6 +451,46 @@ function playRide(layer: HTMLElement, ride: KnightRide, steed: JoustPlan['steed'
     ride.strikeAt,
     700,
     'ease-out',
+  );
+}
+
+/** Hangs a rolled-up banner and lets it unroll, the roll going down ahead of the cloth; then it sways until the end. */
+function unrollBanner(layer: HTMLElement, banner: JoustPlan['banners'][number], unrolls: number, until: number): void {
+  const element = fixedBox('scene-actor joust-banner', banner.x, banner.y, banner.width, banner.width * BANNER_ASPECT);
+  element.innerHTML = `<div class="joust-banner-cloth">${heraldBannerSvg(banner.livery)}</div><div class="joust-banner-roll">${bannerRollSvg(banner.livery)}</div>`;
+  layer.append(element);
+  const hung = banner.at - 250;
+  const span = until - hung;
+  const at = (when: number) => (when - hung) / span;
+  animate(
+    element,
+    [
+      { opacity: 0, transform: 'translateY(-12%) rotate(0deg)', easing: 'ease-out' },
+      { opacity: 1, transform: 'translateY(0) rotate(0deg)', offset: at(banner.at) },
+      { opacity: 1, transform: 'translateY(0) rotate(0deg)', offset: at(banner.at + unrolls), easing: 'ease-in-out' },
+      { opacity: 1, transform: 'translateY(0) rotate(-1.6deg)', offset: at(lerp(banner.at + unrolls, until, 0.3)), easing: 'ease-in-out' },
+      { opacity: 1, transform: 'translateY(0) rotate(1.4deg)', offset: at(lerp(banner.at + unrolls, until, 0.62)), easing: 'ease-in-out' },
+      { opacity: 1, transform: 'translateY(0) rotate(0deg)', offset: at(until - 350), easing: 'ease-in' },
+      { opacity: 0, transform: 'translateY(-12%) rotate(0deg)' },
+    ],
+    hung,
+    span,
+  );
+  const cloth = element.querySelector('.joust-banner-cloth')!;
+  const roll = element.querySelector('.joust-banner-roll')!;
+  // Room at the sides and below for the ends of the bar and the tassels.
+  const shown = (share: number) => `inset(-5% -5% ${((1 - share) * 100 - (share === 1 ? 5 : 0)).toFixed(1)}% -5%)`;
+  animate(cloth, [{ clipPath: shown(ROLLED) }, { clipPath: shown(1) }], banner.at, unrolls);
+  // The roll gets thinner as the cloth leaves it, and is gone with the last of it.
+  animate(
+    roll,
+    [
+      { top: `${ROLLED * 100}%`, scale: '1 1', opacity: 1 },
+      { top: `${lerp(ROLLED, 1, 0.85) * 100}%`, scale: '1 0.55', opacity: 1, offset: 0.85 },
+      { top: '100%', scale: '1 0.3', opacity: 0 },
+    ],
+    banner.at,
+    unrolls,
   );
 }
 
@@ -508,7 +563,10 @@ export function playJoustScene(
       );
     }
   }
-  for (const banner of plan.banners) hangBanner(layer, banner, plan.duration);
+  for (const banner of plan.banners) {
+    if (banner.unrolls) unrollBanner(layer, banner, banner.unrolls, plan.duration);
+    else hangBanner(layer, banner, plan.duration);
+  }
   if (plan.crowd) playCrowd(layer, plan.crowd, stage.view, plan.duration);
   return taken;
 }

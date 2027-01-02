@@ -2627,6 +2627,18 @@
   filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.35));
 }
 
+.joust-banner-cloth {
+  position: absolute;
+  inset: 0;
+}
+
+.joust-banner-roll {
+  position: absolute;
+  inset-inline: 0;
+  height: 11.4%;
+  translate: 0 -50%;
+}
+
 .joust-feather {
   z-index: 6;
   border-radius: 100% 0 100% 0;

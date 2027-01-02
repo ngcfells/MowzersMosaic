@@ -776,3 +776,19 @@ export function heraldBannerSvg(livery: number): string {
     '</svg>'
   );
 }
+
+/** What is still rolled up of a banner, seen from the front: 100 x 16, as wide as the banner. */
+export function bannerRollSvg(livery: number): string {
+  const index = liveryIndex(livery);
+  const field = LIVERIES[index]!.field;
+  const end = (x: number) => `<ellipse cx="${x}" cy="8" rx="2.6" ry="6.4" fill="${mix(field, INK, 0.35)}" stroke="${INK}" stroke-width="1.6"/><ellipse cx="${x}" cy="8" rx="1" ry="2.8" fill="${BANNER_TRIM[index]!}"/>`;
+  return (
+    '<svg viewBox="0 0 100 16" aria-hidden="true" focusable="false">' +
+    `<rect x="10" y="1.6" width="80" height="12.8" fill="${mix(field, INK, 0.14)}" stroke="${INK}" stroke-width="2"/>` +
+    `<rect x="11" y="3.4" width="78" height="2.6" fill="#fff" opacity="0.28"/>` +
+    `<rect x="11" y="10.4" width="78" height="3" fill="#000" opacity="0.2"/>` +
+    end(10) +
+    end(90) +
+    '</svg>'
+  );
+}

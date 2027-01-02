@@ -1,7 +1,7 @@
 /**
  * The crowd at the tourney (owner, 2027-01-01): rows of cats on a grass bank in the foreground, seen from behind as they watch
  * the field. Their heads go with the knight, they cheer when it salutes, and once in a long while one of them has brought a
- * smoked turkey leg and shakes it.
+ * smoked turkey leg or a grilled fish and shakes it, at times with a bite or two taken out.
  *
  * The planner is pure, so the timing can be tested.
  */
@@ -15,8 +15,11 @@ import { animate, fixedBox } from './scenes';
 const INK = '#2b2420';
 /** A cat of the crowd is this much taller than it is wide. */
 const CAT_ASPECT = 1.3;
-/** How often somebody has brought a turkey leg. */
-export const TURKEY_LEG_CHANCE = 0.08;
+/** How often somebody has brought something to eat: a turkey leg or a grilled fish, as often the one as the other. */
+export const TREAT_CHANCE = 0.08;
+const TREATS = ['turkey-leg', 'grilled-fish'] as const;
+/** As often whole as with one bite or two taken out. */
+const BITES = [0, 0, 1, 2] as const;
 
 /** What a coat has from behind, apart from stripes: patches on the back and the head, and its own color on each ear (left, right), the paws and the tip of the tail. */
 interface BackMarks {
@@ -107,7 +110,8 @@ const FROM_BEHIND = new Map<FaceCoat, BackMarks>([
 ]);
 
 export type CrowdHat = 'none' | 'cone' | 'hood' | 'cap';
-export type CrowdHold = 'nothing' | 'pennant' | 'turkey-leg';
+export type CrowdHold = 'nothing' | 'pennant' | (typeof TREATS)[number];
+const isTreat = (holds: CrowdHold) => (TREATS as readonly string[]).includes(holds);
 
 export interface CrowdCat {
   /** The middle of it. */
@@ -120,6 +124,8 @@ export interface CrowdCat {
   coat: number;
   hat: CrowdHat;
   holds: CrowdHold;
+  /** How many bites are out of what it eats. */
+  bites?: number;
   /** The side its raised paw is on. */
   side: 1 | -1;
   /** When it begins to cheer, and whether a paw goes up then. */
@@ -188,14 +194,15 @@ export function planCrowd(space: CrowdSpace, random: () => number): CrowdPlan {
     ears += width * 0.74;
     width *= 1.16;
   }
-  if (random() < TURKEY_LEG_CHANCE) {
+  if (random() < TREAT_CHANCE) {
     // Well on the screen, off to one side of the knight, and in the first row, where it can be seen whole.
     const near = cats.filter(({ row, x }) => row === 0 && Math.abs(x / view.width - 0.5) > 0.14 && Math.abs(x / view.width - 0.5) < 0.36);
     const eater = near[Math.min(near.length - 1, Math.floor(random() * near.length))];
+    const pick = <T>(from: readonly T[]): T => from[Math.min(from.length - 1, Math.floor(random() * from.length))]!;
     if (eater) {
       // Nothing of its neighbors comes before it.
       for (const cat of cats) if (cat.row === 0 && Math.abs(cat.x - eater.x) < space.width * 1.2) Object.assign(cat, { hat: 'none', holds: 'nothing', paw: false });
-      Object.assign(eater, { holds: 'turkey-leg', paw: true, cheerAt });
+      Object.assign(eater, { holds: pick(TREATS), bites: pick(BITES), paw: true, cheerAt });
     }
   }
   return { cats, grass: top + space.width * 0.9, watched, livery };
@@ -203,16 +210,70 @@ export function planCrowd(space: CrowdSpace, random: () => number): CrowdPlan {
 
 /* ----------------------------------------------------------------------------- the art: 100 x 130, seen from behind */
 
+let clips = 0;
+
+/** Where a bite is taken out of what it eats: teeth marks side by side. */
+type Bite = readonly (readonly [x: number, y: number, r: number])[];
+
+/** What it eats with bites out of it: nothing is left in them, and the meat shows along their edge. `shape` is its outline. */
+function bitten(shape: string, drawing: string, bites: readonly Bite[], flesh: string): string {
+  if (bites.length === 0) return drawing;
+  clips += 1;
+  const id = `crowd-bite-${clips}`;
+  const marks = bites.flat().map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('');
+  return (
+    `<clipPath id="${id}-in"><path d="${shape}"/></clipPath>` +
+    `<mask id="${id}" maskUnits="userSpaceOnUse" x="-40" y="-100" width="80" height="140"><rect x="-40" y="-100" width="80" height="140" fill="#fff"/><g fill="#000">${marks}</g></mask>` +
+    `<g mask="url(#${id})">${drawing}<g clip-path="url(#${id}-in)" fill="none"><g stroke="${INK}" stroke-width="10.4">${marks}</g><g stroke="${flesh}" stroke-width="8">${marks}</g><g stroke="${INK}" stroke-width="3">${marks}</g></g></g>`
+  );
+}
+
+const LEG = 'M-4.4 -13 C-5 -21 -9.6 -27 -13.6 -35 C-18.6 -45 -16.4 -58 -6 -62.6 C4 -67 16.4 -62 18.4 -50.6 C20 -41.6 12.6 -33 8.4 -25.6 C6 -21.4 5.2 -17 4.8 -12.6 L2 -15 L0 -11.6 L-2 -15 Z';
+const LEG_BITES: readonly Bite[] = [
+  [[13, -64, 6], [19, -56, 6.4], [20.6, -47, 5.6]],
+  [[-18, -49, 5], [-17.4, -41, 5.2], [-13.6, -34, 4.4]],
+];
 /** A turkey's drumstick, held by the bone: a long bare bone with its two knobs, and smoked meat that swells from a thin shank to a thick, lopsided end. */
-const turkeyLeg =
+const turkeyLeg = (bites: number) =>
   '<g transform="translate(88.6 32) rotate(-9) scale(1.24)">' +
   `<path d="M0 -20 L0 15" stroke="${INK}" stroke-width="8" stroke-linecap="round"/><path d="M-3.6 18.6 h0 M3.8 17.4 h0" stroke="${INK}" stroke-width="10.6" stroke-linecap="round"/>` +
   '<path d="M0 -20 L0 15" stroke="#f3e6cb" stroke-width="5" stroke-linecap="round"/><path d="M-3.6 18.6 h0 M3.8 17.4 h0" stroke="#f3e6cb" stroke-width="7.4" stroke-linecap="round"/>' +
-  `<path d="M-4.4 -13 C-5 -21 -9.6 -27 -13.6 -35 C-18.6 -45 -16.4 -58 -6 -62.6 C4 -67 16.4 -62 18.4 -50.6 C20 -41.6 12.6 -33 8.4 -25.6 C6 -21.4 5.2 -17 4.8 -12.6 L2 -15 L0 -11.6 L-2 -15 Z" fill="#9a4f20" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>` +
-  // The far side in shadow, the shine of the skin, and its folds at the shank.
-  '<path d="M17 -52 C18.6 -42.6 11 -34 7 -26.6 C5 -22.6 4.2 -18.6 4 -15 C2 -23 6 -30 9.6 -37 C12.6 -43 13.6 -50 11 -58 C14.4 -56.6 16.6 -54.4 17 -52 Z" fill="#6f3413"/>' +
-  '<path d="M-11.8 -40 C-14 -48 -11.6 -55.6 -5 -58.4" fill="none" stroke="#dc9a55" stroke-width="3.6" stroke-linecap="round"/>' +
-  '<path d="M-7.4 -28 C-4 -25.6 -1 -25.4 1.6 -26.6 M-5.4 -22 C-3 -20.4 -0.6 -20.2 1.4 -21 M-4 -37 C-1 -34.8 2.6 -35 5 -37 M0 -47 C2.4 -45.4 5.4 -45.6 7.4 -47.4" fill="none" stroke="#5e2c10" stroke-width="1.5" stroke-linecap="round"/></g>';
+  bitten(
+    LEG,
+    `<path d="${LEG}" fill="#9a4f20" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>` +
+      // The far side in shadow, the shine of the skin, and its folds at the shank.
+      '<path d="M17 -52 C18.6 -42.6 11 -34 7 -26.6 C5 -22.6 4.2 -18.6 4 -15 C2 -23 6 -30 9.6 -37 C12.6 -43 13.6 -50 11 -58 C14.4 -56.6 16.6 -54.4 17 -52 Z" fill="#6f3413"/>' +
+      '<path d="M-11.8 -40 C-14 -48 -11.6 -55.6 -5 -58.4" fill="none" stroke="#dc9a55" stroke-width="3.6" stroke-linecap="round"/>' +
+      '<path d="M-7.4 -28 C-4 -25.6 -1 -25.4 1.6 -26.6 M-5.4 -22 C-3 -20.4 -0.6 -20.2 1.4 -21 M-4 -37 C-1 -34.8 2.6 -35 5 -37 M0 -47 C2.4 -45.4 5.4 -45.6 7.4 -47.4" fill="none" stroke="#5e2c10" stroke-width="1.5" stroke-linecap="round"/>',
+    LEG_BITES.slice(0, bites),
+    '#e9b08a',
+  ) +
+  '</g>';
+
+const FISH = 'M0 -70 C7 -66 13.4 -56 13.4 -45 C13.4 -34 8 -25 3.4 -18 C5 -13 9 -9 12 -4 C7 -5.6 3.4 -5.4 0 -7.6 C-3.4 -5.4 -7 -5.6 -12 -4 C-9 -9 -5 -13 -3.4 -18 C-8 -25 -12.4 -34 -12.4 -45 C-12.4 -56 -7 -66 0 -70 Z';
+/** The last mark of each takes the fin with it. */
+const FISH_BITES: readonly Bite[] = [
+  [[15.6, -47, 5.4], [14.6, -39, 5.6], [10.6, -31.6, 4.8], [27, -41, 14]],
+  [[-14.4, -40, 4.8], [-12, -33, 5], [-8, -27, 3.8], [-21.6, -32, 12]],
+];
+/** A whole fish off the grill, on a stick: crisp skin, the marks of the bars, and a white eye. */
+const grilledFish = (bites: number) =>
+  '<g transform="translate(88.6 32) rotate(-9) scale(1.2)">' +
+  `<path d="M0 18 L0 -77" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><path d="M0 18 L0 -77" stroke="#d9ab6c" stroke-width="2.6" stroke-linecap="round"/>` +
+  bitten(
+    FISH,
+    `<path d="M11 -54 C17 -50 19.6 -43 18 -35 C14.6 -36 11.6 -35 9.6 -32 Z M-11 -40 C-16 -38 -17.6 -33 -16.6 -28.6 C-13 -30 -10 -29.6 -7.6 -28 Z" fill="#8a5a2c" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>` +
+      `<path d="${FISH}" fill="#c98f4e" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>` +
+      // The pale belly, the bars of the grill, the gill and the eye.
+      '<path d="M-3 -63 C-9 -58 -10.8 -51 -10.6 -45 C-10.4 -36 -6.6 -27.6 -2.6 -21 C-4.6 -32 -6.4 -48 -3 -63 Z" fill="#f0cf9a"/>' +
+      '<path d="M-10 -44 L11.6 -50 M-9 -36 L12 -42 M-6 -28.4 L8.6 -32.6" fill="none" stroke="#5a2f14" stroke-width="2.6" stroke-linecap="round"/>' +
+      '<path d="M-9.6 -53 C-4 -50.6 4 -50.8 10.4 -54.6" fill="none" stroke="#5a2f14" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<path d="M0 -16 L0 -10 M-3 -13 L-6.6 -7.6 M3 -13 L6.6 -7.6" fill="none" stroke="#7a4a22" stroke-width="1.3" stroke-linecap="round"/>' +
+      `<circle cx="4.4" cy="-58.6" r="2.7" fill="#fffaf0" stroke="${INK}" stroke-width="1.3"/>`,
+    FISH_BITES.slice(0, bites),
+    '#fff3dc',
+  ) +
+  '</g>';
 
 const pennant = (livery: number) => {
   const arms = liveryOf(livery);
@@ -254,9 +315,8 @@ const HAT_COLORS = ['#a8324a', '#2f5f9e', '#3d7a48', '#7a4a9a'];
 const [BODY, HEAD] = ['M50 46 C36 46 30 58 25 69 C18 83.6 13.8 98 15 112 C16 124 26 129 50 129 C74 129 84 124 85 112 C86.2 98 82 83.6 75 69 C70 58 64 46 50 46 Z', 'M50 8 C68 8 77 20 77 34 C77 49 66 57 50 57 C34 57 23 49 23 34 C23 20 32 8 50 8 Z'];
 /** Where a tail of another color grows out of the back. */
 const TAIL_ROOT = 'M72 114 C63 111.6 56.6 115 56.6 119.6 C56.6 124.4 63 127 72 126 Z';
-let clips = 0;
 
-export function crowdCatSvg(cat: Pick<CrowdCat, 'coat' | 'hat' | 'holds' | 'side' | 'paw'>, livery = 0): string {
+export function crowdCatSvg(cat: Pick<CrowdCat, 'coat' | 'hat' | 'holds' | 'bites' | 'side' | 'paw'>, livery = 0): string {
   const coat = catCoat(cat.coat);
   const own = FROM_BEHIND.get(coat) ?? {};
   const sleek = coat.hair === 'sleek';
@@ -276,7 +336,7 @@ export function crowdCatSvg(cat: Pick<CrowdCat, 'coat' | 'hat' | 'holds' | 'side
   const limb = 'M70 78 C80 68 86 52 87.6 34';
   const arm =
     '<g class="crowd-arm">' +
-    (cat.holds === 'turkey-leg' ? turkeyLeg : cat.holds === 'pennant' ? pennant(livery) : '') +
+    (cat.holds === 'turkey-leg' ? turkeyLeg(cat.bites ?? 0) : cat.holds === 'grilled-fish' ? grilledFish(cat.bites ?? 0) : cat.holds === 'pennant' ? pennant(livery) : '') +
     `<path d="${limb}" fill="none" stroke="${coat.line}" stroke-width="17" stroke-linecap="round"/><path d="${limb}" fill="none" stroke="${limbFur}" stroke-width="12.8" stroke-linecap="round"/>` +
     (own.sleeve ? `<path d="M77.4 70 C81.4 64.4 83.4 58 85 51" fill="none" stroke="${own.sleeve}" stroke-width="12.8"/>` : '') +
     (own.paw ? `<path d="M86.4 44 C87 41 87.3 38 87.6 34" fill="none" stroke="${own.paw}" stroke-width="12.8" stroke-linecap="round"/>` : '') +
@@ -372,9 +432,10 @@ export function playCrowd(layer: HTMLElement, crowd: CrowdPlan, view: { width: n
     const held = cat.holds !== 'nothing';
     const cheer = held ? 2700 : 1900;
     // Down behind its back, then up, and waved. What it holds is up all the while.
-    const low = cat.holds === 'turkey-leg' ? 6 : held ? 26 : 128;
-    const [out, back] = cat.holds === 'turkey-leg' ? [20, -14] : [12, -9];
-    const beats = cat.holds === 'turkey-leg' ? 12 : 8;
+    const treat = isTreat(cat.holds);
+    const low = treat ? 6 : held ? 26 : 128;
+    const [out, back] = treat ? [20, -14] : [12, -9];
+    const beats = treat ? 12 : 8;
     const shakes = Array.from({ length: beats }, (_, index) => ({
       offset: 0.14 + (0.72 * index) / beats,
       transform: `rotate(${index % 2 ? back : out}deg)`,

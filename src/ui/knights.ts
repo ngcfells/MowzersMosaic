@@ -8,7 +8,7 @@ import { type ClothPattern, liveryOf, mix, shieldShapes } from './heraldry';
 import { tailTip } from './coat-marks';
 import { catCoat, catFace } from './pets';
 
-export { LIVERIES, type Livery, heraldBannerSvg, heraldShieldSvg } from './heraldry';
+export { LIVERIES, type Livery, bannerRollSvg, heraldBannerSvg, heraldShieldSvg } from './heraldry';
 
 const INK = '#2b2420';
 const STEEL = '#b4bdc9';

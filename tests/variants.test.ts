@@ -9,6 +9,7 @@ import { pathAt, samplePath, type PathPoint } from '../src/ui/flight';
 import { planHippoScene } from '../src/ui/hippos';
 import { planSleighScene } from '../src/seasons/winter-2026/christmas';
 import { KNIGHT_ASPECT, planJoustScene } from '../src/ui/joust';
+import { crowdCatSvg } from '../src/ui/tourney-crowd';
 import { MOWZER } from '../src/ui/pets';
 import { planLeafGust } from '../src/ui/leaf-gust';
 import { planRobotScene } from '../src/ui/robot-arm';
@@ -609,7 +610,7 @@ describe('jousting', () => {
 });
 
 describe('the salute', () => {
-  it('has one knight halt in the middle before a crowd, and go off as its banner unrolls', () => {
+  it('has one knight halt in the middle before a crowd, and go off when its banner has unrolled down to its helm', () => {
     each(['salute', 'vacuum-salute'] as const, (variant, place, random) => {
       const plan = planJoustScene(place, random, variant);
       expect(plan.rides).toHaveLength(1);
@@ -624,8 +625,16 @@ describe('the salute', () => {
       expect(stands[0]!.x).toBeCloseTo((board.left + board.right) / 2, 3);
       expect(plan.banners).toHaveLength(1);
       expect(plan.banners[0]).toMatchObject({ livery: ride.livery });
-      expect(plan.banners[0]!.at).toBeGreaterThan(to);
-      expect(plan.duration - plan.banners[0]!.at).toBeGreaterThan(1900);
+      // Unrolling starts with the salute, and two thirds are down as it sets off: about at the helm, never lower than the saddle.
+      const banner = plan.banners[0]!;
+      expect(banner.at).toBeGreaterThan(from);
+      expect((to - banner.at) / banner.unrolls!).toBeCloseTo(2 / 3, 2);
+      const tall = banner.width * 1.4;
+      const roll = banner.y - tall / 2 + tall * 0.7;
+      const top = stands[0]!.y - (ride.width * KNIGHT_ASPECT) / 2;
+      expect(roll).toBeGreaterThan(top - ride.width * KNIGHT_ASPECT * 0.25);
+      expect(roll).toBeLessThan(top + ride.width * KNIGHT_ASPECT * 0.4);
+      expect(banner.y - tall / 2).toBeGreaterThanOrEqual(0);
       // One stanza is over before the other begins, and the second is heard to its end.
       const [comes, goes] = plan.voices.filter(({ voice }) => isTune(voice));
       expect([comes?.voice, goes?.voice]).toEqual(['salute-in', 'salute-out']);
@@ -669,11 +678,17 @@ describe('the salute', () => {
     expect(turns.slice(first, first + 10)).not.toEqual(turns.slice(first + 10, first + 20));
   });
 
-  it('has a turkey leg in the crowd once in a long while', () => {
+  it('has a turkey leg or a grilled fish in the crowd once in a long while, at times bitten', () => {
     const random = seeded(9);
-    const legs = Array.from({ length: 600 }, () => planJoustScene(stage(), random, 'salute').crowd!.cats.filter(({ holds }) => holds === 'turkey-leg').length);
-    expect(Math.max(...legs)).toBe(1);
-    const share = legs.filter(Boolean).length / legs.length;
+    const treats = Array.from({ length: 1200 }, () => planJoustScene(stage(), random, 'salute').crowd!.cats.filter(({ holds }) => holds === 'turkey-leg' || holds === 'grilled-fish'));
+    expect(Math.max(...treats.map(({ length }) => length))).toBe(1);
+    const eaters = treats.flat();
+    for (const food of ['turkey-leg', 'grilled-fish']) {
+      const bites = eaters.filter(({ holds }) => holds === food).map((eater) => eater.bites);
+      expect([...new Set(bites)].sort()).toEqual([0, 1, 2]);
+    }
+    for (const eater of eaters) expect(crowdCatSvg(eater).includes('mask="url(#crowd-bite-')).toBe(eater.bites! > 0);
+    const share = eaters.length / treats.length;
     expect(share).toBeGreaterThan(0.04);
     expect(share).toBeLessThan(0.13);
   });

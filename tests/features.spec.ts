@@ -3475,6 +3475,33 @@ const NEW_SCENES = [
   { kind: 'joust', variant: 'vacuum-tourney', actor: '.is-on-vacuum', caption: 'robot vacuums' },
 ] as const;
 
+test('the brush of the vacuum turns as it comes, stands still while the knight salutes, and turns as it goes', async ({ page }) => {
+  await openGame(page);
+  await page.locator('#settings-button').click();
+  await openSettingsSection(page, 'settings-play-title');
+  await choosePlay(page, 'shuffle', 'joust');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await pinShuffle(page, 'joust', 'vacuum-salute');
+  await page.locator('#new-puzzle-button').click();
+  const brush = page.locator('.vacuum-brush');
+  await expect(brush).toHaveCount(1, { timeout: 15_000 });
+  const turns = await brush.evaluate((element) => {
+    const run = element.getAnimations();
+    const at = (time: number) => {
+      for (const one of run) {
+        one.pause();
+        one.currentTime = time;
+      }
+      return parseFloat(getComputedStyle(element).rotate);
+    };
+    return [1500, 1630, 4200, 4900, 6500, 6630].map(at);
+  });
+  const [comes, on, stands, still, goes, away] = turns as [number, number, number, number, number, number];
+  expect(on - comes).toBeGreaterThan(45);
+  expect(still).toBe(stands);
+  expect(away - goes).toBeGreaterThan(45);
+});
+
 for (const variant of ['marbles', 'kitties'] as const) {
   test(`what the hungry cats eat is gone while they still play (${variant})`, async ({ page }) => {
     await openGame(page);

@@ -32,10 +32,12 @@ the front of the body, with the elbow low. What is drawn on a leg belongs in its
 
 **Crowd and board games, second round** (owner, 2027-01-01): the crowd has all the coats of `CAT_FACES` as they are from behind (`FROM_BEHIND` in `tourney-crowd.ts`); the turkey leg is a drumstick held by its bone. The cats that look on at a board game are the usual sitting cat (`catSitSvg`), never a body of their own. In Pop and Hop the cat whose turn it is presses the dome with its own paw. **Open:** an intro and a farewell of trumpets for the salute, recorded from `music-lab/scenes` (`salute`, `saluteown`), which need the owner's marks before they go in.
 
-**A knight salutes a crowd** (owner, 2027-01-01): `joust:salute` (#428), `planSalute` in `src/ui/joust.ts` and the crowd in `src/ui/tourney-crowd.ts` (cats from behind; `TURKEY_LEG_CHANCE`, 8 in 100, is the
-Easter egg). All ten knights have their turn before any comes again. The crowd can be used in other scenes.
+**A knight salutes a crowd** (owner, 2027-01-01): `joust:salute` (#428), `planSalute` in `src/ui/joust.ts` and the crowd in `src/ui/tourney-crowd.ts` (cats from behind; `TREAT_CHANCE`, 8 in 100, is the
+Easter egg: a turkey leg or a grilled fish on a stick, as often the one as the other, and half of them with a bite or two out of them, `bitten`). All ten knights have their turn before any comes again. The crowd can be used in other scenes.
 Its music is its own (owner, 2027-01-01: "one stanza coming in and another when leaving... basically an intro and a farewell"): `salute-in` closes as the knight halts, `salute-out`
 begins as it leaves, and the scene lasts until that is over. The times in `planSalute` follow the two recordings.
+The banner unrolls while the knight salutes, and the knight sets off when two thirds of it are down, as the roll gets to its helm (owner, 2027-01-01): `UNROLL_MS`, `unrollBanner`; the banner is hung
+by the height of the helm. The banners of the other jousts still drop all at once. The brush of the vacuum is one run of keyframes: a second animation with fill 'both' held it still from the start.
 `joust:vacuum-salute` (#436) is the same scene on a robot vacuum (owner, 2027-01-01): it sucks the tiles up, and idles with its brush still while the knight salutes.
 
 **A win has no setting** (owner, 2027-01-01: "remove the options... it is always random... plus whatever seasonal theming they have checked"): no Win effect menu, no `winEffect` in the settings, and nothing about it in
