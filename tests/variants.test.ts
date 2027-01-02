@@ -687,7 +687,7 @@ describe('the salute', () => {
       expect([...new Set(had.flat().map(({ bites }) => bites))].sort()).toEqual([0, 1, 2]);
     }
     const eaters = crowds.map(({ cats }) => cats.filter(({ bites }) => bites !== undefined));
-    for (const eater of eaters.flat().slice(0, 60)) expect(crowdCatSvg(eater).includes('mask="url(#crowd-bite-')).toBe(eater.bites! > 0);
+    for (const eater of eaters.flat().slice(0, 60)) expect(crowdCatSvg(eater).includes('mask="url(#treat-bite-')).toBe(eater.bites! > 0);
     const share = eaters.filter(({ length }) => length > 0).length / crowds.length;
     expect(share).toBeGreaterThan(0.6);
     expect(share).toBeLessThan(0.9);

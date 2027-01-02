@@ -98,10 +98,11 @@ describe('who says what', () => {
 
   it('a knight sets out glad, and yowls only when it falls', () => {
     for (const variant of SHUFFLE_VARIANTS.joust) {
-      const [first, ...others] = voicesOf(planJoustScene(STAGES.phone, mulberry32(3), variant)).filter((voice) => voice !== 'gallop' && !isTune(voice));
+      const plan = planJoustScene(STAGES.phone, mulberry32(3), variant);
+      const [first, ...others] = voicesOf(plan).filter((voice) => voice !== 'gallop' && !isTune(voice));
       expect(first).toBe('trill');
-      // The crowd cheers a salute with trills.
-      expect(others.every((voice) => voice === (variant.endsWith('salute') ? 'trill' : 'cat'))).toBe(true);
+      // The crowd cheers with trills.
+      expect(others.filter((voice) => voice !== 'trill')).toEqual(plan.rides.some(({ falls }) => falls) ? ['cat'] : []);
     }
   });
 

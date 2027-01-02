@@ -9,7 +9,9 @@
  * vacuums, which suck them up. At the end the winner's banner unrolls over the board, or both
  * when nobody fell.
  *
- * And the salute (owner, 2027-01-01): a crowd of cats in the foreground (tourney-crowd.ts) watches one knight canter in, halt
+ * A crowd of cats in the foreground (tourney-crowd.ts) watches them all.
+ *
+ * And the salute (owner, 2027-01-01): one knight comes before the crowd. It canters in, halt
  * in the middle and raise its lance to them while its banner unrolls behind it. It canters off as the roll gets down to its
  * helm. Every time another knight, until all ten have been. They come on capybaras, or on robot vacuums.
  *
@@ -104,14 +106,28 @@ const HELM_TOP = -0.2;
 /** The motor of the vacuum under the music of the heralds. */
 const MOTOR_LEVEL = 0.32;
 
+/** How large a knight is that has the field for itself. */
+function knightWidth(stage: SceneStage): number {
+  const [boardWidth, scale] = [stage.table.right - stage.table.left, scaleOf(stage)];
+  return Math.min(boardWidth * 0.7, clamp(boardWidth * 0.5 * scale, 150 * scale, 270 * scale));
+}
+
+/** The crowd in the foreground, under the hoofs at `ground`. Its heads go along `path`, and wait where that begins. */
+function crowdUnder(stage: SceneStage, ground: number, about: Pick<Parameters<typeof planCrowd>[0], 'cheerAt' | 'livery' | 'rival' | 'until'>, path: readonly Pick<PathPoint, 'at' | 'x'>[], random: Random): CrowdPlan {
+  const { table, view } = stage;
+  const width = knightWidth(stage) * 0.46;
+  const watched = path.map(({ at, x }) => ({ at, along: clamp(x / view.width, 0, 1) }));
+  if (watched[0]!.at > 0) watched.unshift({ at: 0, along: watched[0]!.along });
+  return planCrowd({ view, top: Math.max(ground + width * 0.1, Math.min(table.bottom - width * 0.8, view.height - width * 1.1)), width, watched, ...about }, random);
+}
+
 function planSalute(stage: SceneStage, random: Random, variant: 'salute' | 'vacuum-salute'): JoustPlan {
   const vacuum = variant === 'vacuum-salute';
   const { table, tiles, view } = stage;
   const board = stage.board ?? table;
   const boardWidth = table.right - table.left;
   const boardHeight = table.bottom - table.top;
-  const scale = scaleOf(stage);
-  const width = Math.min(boardWidth * 0.7, clamp(boardWidth * 0.5 * scale, 150 * scale, 270 * scale));
+  const width = knightWidth(stage);
   const height = width * KNIGHT_ASPECT;
   const livery = nextKnight(random);
   const facing: 1 | -1 = random() < 0.5 ? 1 : -1;
@@ -152,20 +168,7 @@ function planSalute(stage: SceneStage, random: Random, variant: 'salute' | 'vacu
   // Hung so that the roll is at the helm as the knight sets off.
   const helm = y - height / 2 + height * (HELM_TOP + (vacuum ? VACUUM_SEAT : 0));
   const bannerTop = Math.max(4, helm - bannerHeight * lerp(ROLLED, 1, OFF_AT_UNROLLED));
-  const crowdCat = width * 0.46;
-  const crowd = planCrowd(
-    {
-      view,
-      top: Math.max(ground + crowdCat * 0.1, Math.min(table.bottom - crowdCat * 0.8, view.height - crowdCat * 1.1)),
-      width: crowdCat,
-      cheerAt: HALT_AT + 500,
-      livery,
-      watched: path.map(({ at, x }) => ({ at: at - IN_AT, along: clamp(x / view.width, 0, 1) })),
-    },
-    random,
-  );
-  // From the start of the scene to the end of it: the heads wait where the knight comes in.
-  crowd.watched = [{ at: 0, along: crowd.watched[0]!.along }, ...crowd.watched.map(({ at, along }) => ({ at: at + IN_AT, along }))];
+  const crowd = crowdUnder(stage, ground, { cheerAt: HALT_AT + 500, livery, until: duration - 500 }, path, random);
   const squabble = squabbleSounds(crowd);
   const hoofs = (at: number): VoiceCue[] => (vacuum ? [] : [{ at, voice: 'gallop', rate: 1.05 + random() * 0.1, level: 0.35 }]);
   const cheers = [0, 180, 420, 700].map((wait, index): VoiceCue => ({ at: HALT_AT + 500 + wait, voice: 'trill', rate: 0.92 + random() * 0.3, level: 0.45 - index * 0.05 }));
@@ -301,14 +304,14 @@ export function planJoustScene(
   };
 
   if (tourney) {
-    const lanes = [table.top + boardHeight * 0.42, table.top + boardHeight * 0.9];
+    const lanes = [table.top + boardHeight * 0.36, table.top + boardHeight * 0.68];
     for (const [index, lane] of lanes.entries()) {
       pass(lane, index * 1560, index === 1, index * 2, index === 0 ? 0 : loserFacing);
     }
     // The first pair broke even; the second pair rides the other way round.
     honoured.push(liveries[0]!, liveries[1]!, liveries[loserFacing === -1 ? 3 : 2]!);
   } else {
-    const lane = table.top + boardHeight * 0.68;
+    const lane = table.top + boardHeight * 0.62;
     const unseated = variant === 'unseated' || variant === 'vacuum-unseated';
     pass(lane, 0, false, 0, unseated ? loserFacing : 0);
     const again = RIDE_MS + REST_MS;
@@ -341,10 +344,23 @@ export function planJoustScene(
     at: hungAt + index * 160,
   }));
   sounds.push({ at: hungAt, sound: 'trumpet' });
+  const duration = Math.round(Math.max(last + 80, hungAt + BANNER_MS));
+  // A crowd watches, as at the salute (owner, 2027-01-01). Their heads go with the first knight of each pass.
+  const firsts = rides.filter((each, index) => each.salute || rides.findIndex((other) => other.path[0]!.at === each.path[0]!.at) === index);
+  const followed = firsts.flatMap(({ path }, index) => {
+    const turned = 500;
+    const [from, to] = [index ? path[0]!.at + turned : 0, (firsts[index + 1]?.path[0]!.at ?? Infinity) + (firsts[index + 1] ? 0 : turned)];
+    return path.filter(({ at }) => at >= from && at < to);
+  });
+  const cheerAt = clashes[0]!.at + 150;
+  const crowd = crowdUnder(stage, Math.max(...rides.map((each) => each.path[0]!.y)) + height / 2, { cheerAt, livery: honoured[0]!, rival: honoured[1] ?? honoured[0]!, until: duration - 500 }, followed, random);
+  const squabble = squabbleSounds(crowd);
+  sounds.push(...squabble.sounds);
+  voices.push(...[0, 200, 460].map((wait, index): VoiceCue => ({ at: cheerAt + 200 + wait, voice: 'trill', rate: 0.95 + random() * 0.25, level: 0.36 - index * 0.04 })), ...squabble.voices);
   return {
     variant,
     steed: vacuums ? 'vacuum' : 'capybara',
-    duration: Math.round(Math.max(last + 80, hungAt + BANNER_MS)),
+    duration,
     rides,
     clashes,
     knocks,
@@ -353,6 +369,7 @@ export function planJoustScene(
     voices: voices.sort((a, b) => a.at - b.at),
     engines: vacuums ? planVacuums(rides.map((each) => each.path), view.width, clashes.map((clash) => clash.at)) : [],
     banners,
+    crowd,
   };
 }
 

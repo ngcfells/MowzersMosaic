@@ -71,11 +71,12 @@ function stageOf({ width, height }: { width: number; height: number }, cols: num
 
 const DRAWN = import.meta.glob<{ default: DayScene }>(['../src/daily/*/*.ts', '!../src/daily/*/season-*.ts']);
 
-describe('the moments of the daily specials', () => {
+/** In three files, which run side by side: it is the longest of the tests. */
+export const checkMoments = (part: 0 | 1 | 2) => describe('the moments of the daily specials', () => {
   beforeAll(() => void vi.stubGlobal('document', anything()));
   afterAll(() => void vi.unstubAllGlobals());
 
-  it.each(Object.keys(DRAWN).map((path) => path.slice(13)))('go forward on every board and page: %s', async (file) => {
+  it.each(Object.keys(DRAWN).filter((_, index) => index % 3 === part).map((path) => path.slice(13)))('go forward on every board and page: %s', async (file) => {
     const { default: day } = await DRAWN[`../src/daily/${file}`]!();
     wrong.length = 0;
     // The same dice every time, so that a fault is there again when it is looked for.

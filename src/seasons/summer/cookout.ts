@@ -2,10 +2,11 @@
 import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { MOWZER, besideMowzer } from '../../ui/pets';
+import { MOWZER, besideMowzer, catCoat } from '../../ui/pets';
 import { animate, burst } from '../../ui/scenes';
 import { SITTING, dressedCat, openScene, riseUp, roomUnder, stand, svg, type Random } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
+import { AT_TABLE, TREATS, bitesHeard, eatTreat, treatInPaw, treatSvg } from '../../ui/treats';
 
 export const COOKOUT_MS = 7800;
 
@@ -59,10 +60,34 @@ export function playCookout(ctx: CelebrationContext, random: Random = Math.rando
       if (index % 4 === 0) sounds.push({ at, sound: 'candle' });
     }
     const paint = besideMowzer(2 * plan.cats.length, random) - 1;
+    const flying: (() => void)[] = [];
     for (const [index, { x, height, foot }] of plan.cats.entries()) {
-      const cat = stand(scene, 'june-cat', x, foot, height * SITTING, height, dressedCat(paint + 1 + index * 2, ''));
+      const cat = stand(scene, 'june-cat', x, foot, height * SITTING, height, dressedCat(paint + 1 + index * 2, treatInPaw(catCoat(paint + 1 + index * 2), TREATS[index % 2]!, AT_TABLE), 'happy', 'up', { front: 'left' }));
       riseUp(cat, 700 + index * 170, 600, (floor - foot) / height);
-      animate(cat, [{ rotate: '0deg' }, { rotate: `${index % 2 === 0 ? 5 : -5}deg` }, { rotate: '0deg' }], 1700 + index * 200, 1300, 'ease-in-out', 4);
+      // Off the grill and into its paw, which it holds up for it (owner, 2027-01-01).
+      const caught = 2500 + index * 420;
+      const bites = [caught + 800 + index * 120, caught + 2000 + index * 120];
+      eatTreat(cat, bites, COOKOUT_MS, caught);
+      animate(cat, [{ rotate: '0deg' }, { rotate: `${index % 2 === 0 ? 4 : -4}deg` }, { rotate: '0deg' }], caught + 250, 1300, 'ease-in-out', 3);
+      const size = (height / 64) * 0.42;
+      const paw = { x: x + ((AT_TABLE[0] - 25) / 50) * height * SITTING, y: foot - height + (AT_TABLE[1] / 64) * height };
+      const top = { x: grill.x - grill.height * 0.12 + ((index + 0.5) / plan.cats.length - 0.5) * grill.height * 0.36, y: floor - grill.height * 0.6 * 0.66 };
+      flying.push(() => {
+        // Its paw end is where the box turns: 82 of 110 down.
+        const box = stand(scene, 'cookout-treat', paw.x, paw.y + 28 * size, 60 * size, 110 * size, treatSvg(TREATS[index % 2]!));
+        box.style.transformOrigin = '50% 74.5%';
+        const from = `translate(${(top.x - paw.x).toFixed(1)}px, ${(top.y - paw.y).toFixed(1)}px)`;
+        const high = `translate(${((top.x - paw.x) * 0.45).toFixed(1)}px, ${(Math.min(0, top.y - paw.y) - height * 0.55).toFixed(1)}px)`;
+        animate(box, [
+          { transform: `${from} rotate(-78deg) scale(0.9)`, opacity: 0 },
+          { transform: `${from} rotate(-78deg) scale(0.9)`, opacity: 1, offset: 0.12 },
+          { transform: `${from} rotate(-78deg) scale(0.9)`, opacity: 1, offset: 0.66, easing: 'cubic-bezier(0.2, 0.6, 0.6, 1)' },
+          { transform: `${high} rotate(160deg)`, opacity: 1, offset: 0.84, easing: 'cubic-bezier(0.4, 0, 0.8, 0.4)' },
+          { transform: 'translate(0, 0) rotate(360deg)', opacity: 1, offset: 0.999 },
+          { transform: 'translate(0, 0) rotate(360deg)', opacity: 0 },
+        ], 1000 + index * 60, caught - 1000 - index * 60);
+      });
+      sounds.push({ at: caught - 480, sound: 'swish' }, { at: caught, sound: 'pop' }, ...bitesHeard(bites).map((at): SoundCue => ({ at, sound: 'chomp' })));
     }
     riseUp(stand(scene, 'june-table', table.x, floor, table.width, table.width * 0.3, TABLE), 300, 700, 0.3);
     const cook = stand(scene, 'june-cat', grill.x + grill.height * 0.1, floor, grill.height * 0.9 * SITTING, grill.height * 0.9, dressedCat(MOWZER, '<path d="M14 8 C8 6 8 -5 16 -5 C18 -12 32 -12 34 -5 C42 -5 42 6 36 8 L35 13 H15 Z" fill="#ffffff" stroke="#8f98a8" stroke-width="1.5" stroke-linejoin="round"/><path d="M15 36 C13 44 13 52 15 58 H35 C37 52 37 44 35 36 Z" fill="#ffffff" stroke="#8f98a8" stroke-width="1.4"/>'));
@@ -70,6 +95,7 @@ export function playCookout(ctx: CelebrationContext, random: Random = Math.rando
     animate(cook, [{ rotate: '0deg' }, { rotate: '-5deg' }, { rotate: '3deg' }, { rotate: '0deg' }], 1500, 1500, 'ease-in-out', 4);
     const tall = grill.height * 0.6;
     riseUp(stand(scene, 'june-grill', grill.x - grill.height * 0.12, floor, tall * 0.8, tall, GRILL), 300);
+    for (const fly of flying) fly();
     for (let puff = 0; puff < 9; puff += 1) {
       burst(scene, 'june-smoke', { x: grill.x - grill.height * 0.12 + (random() - 0.5) * tall * 0.4, y: floor - tall * lerp(0.95, 1.5, random()) }, tall * 0.5, 1200 + puff * 650, 1500, [0.3, 0.8, 1.5]);
     }

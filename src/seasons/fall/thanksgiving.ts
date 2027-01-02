@@ -8,7 +8,8 @@ import type { SoundCue } from '../../audio/engine';
 import { beatOf, tune } from '../../audio/tunes';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { MOWZER, leadOf, besideMowzer, CAT_FACES, catHeadSvg, catSideSvg } from '../../ui/pets';
+import { MOWZER, leadOf, besideMowzer, CAT_FACES, catCoat, catHeadSvg, catSideSvg } from '../../ui/pets';
+import { AT_TABLE, bitesHeard, eatTreat, treatInPaw } from '../../ui/treats';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
 import {
   SITTING, WORDS_Y, crossingPlan, dressedCat, fall, openScene, passBox, playHits, riseUp, roomUnder, stand, svg, swing, trot,
@@ -115,7 +116,15 @@ export function playTable(ctx: CelebrationContext, random: Random = Math.random)
     const paint = Math.floor(random() * CAT_FACES.length);
     const sounds: SoundCue[] = [];
     for (const [index, { x, height, at }] of plan.cats.entries()) {
-      const cat = stand(scene, 'thanks-cat', x, floor, height * SITTING, height, dressedCat(paint + index, ''));
+      // The ones at both ends, beside whom no dish stands, have a turkey leg each (owner, 2027-01-01).
+      const end = index === 0 || index === plan.cats.length - 1;
+      const cat = stand(scene, 'thanks-cat', x, floor, height * SITTING, height, end ? dressedCat(paint + index, treatInPaw(catCoat(paint + index), 'turkey-leg', AT_TABLE), 'happy', 'up', { front: 'left' }) : dressedCat(paint + index, ''));
+      if (end) {
+        if (index === 0) cat.firstElementChild!.setAttribute('style', 'transform: scaleX(-1)');
+        const bites = [4300, 5800].map((at) => at + (index ? 500 : 0));
+        eatTreat(cat, bites, TABLE_MS);
+        sounds.push(...bitesHeard(bites).map((at): SoundCue => ({ at, sound: 'chomp' })));
+      }
       riseUp(cat, at);
       animate(cat, [{ rotate: '0deg' }, { rotate: `${index % 2 === 0 ? 5 : -5}deg` }, { rotate: '0deg' }], at + 900, 1500, 'ease-in-out', 4);
       sounds.push({ at: at + 200, sound: 'tok' });

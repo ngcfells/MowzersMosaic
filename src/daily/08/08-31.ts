@@ -1,6 +1,7 @@
 /** Eat Outside Day: a grill is lit under the board, the tiles are turned once, and served; a table is carried through the door, then the lamp, the piano, and at last the house stands empty. */
 import { IN, OUT, SOFT, cover, range, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
 import { catCoat, catHold, catSitSvg } from '../../ui/pets';
+import { IN_OPEN, TREATS, bitesHeard, eatTreat, treatInPaw, treatSvg } from '../../ui/treats';
 
 const L = '#34241c';
 const day: DayScene = {
@@ -31,6 +32,17 @@ const day: DayScene = {
     }
     for (const plate of range(plates, (index) => index)) { const wide = Math.min((width / plates) * 0.960, 200); const dish = b.prop(svg('0 0 100 40', `<ellipse cx="50" cy="20" rx="48" ry="17" fill="#fff" stroke="${L}" stroke-width="2.600"/><ellipse cx="50" cy="18" rx="32" ry="10" fill="#dcecf4" stroke="#a4bccc" stroke-width="1.800"/>`), left + (plate + 0.500) * (width / plates), plateY + b.size * 0.200, wide, wide * 0.400); dish.style.zIndex = '3'; track(dish, [[serves - 500 + plate * 90, { y: b.view.height * 0.600 }, OUT], [serves - 50 + plate * 90, { y: 0 }], [4850, { y: 0 }, IN], [5450, { y: b.view.height * 0.700 }]]); }
     for (const tile of b.tiles) tile.el.style.zIndex = '4';
+    // A turkey leg and a fish are on the grill too, and go on two of the plates (owner, 2027-01-01).
+    for (const [index, treat] of TREATS.entries()) {
+      const wide = Math.min(b.size * 2, width * 0.2);
+      const [x, y] = [left + width * (index ? 0.7 : 0.28), top + height * (index ? 0.3 : 0.42)];
+      const food = b.prop(treatSvg(treat).replace('<svg ', '<svg style="display:block;width:100%;height:100%" '), x, y, wide, wide * (110 / 60), true);
+      food.style.zIndex = '5';
+      const plate = index ? plates - 1 : 0;
+      const [px, go, lie] = [left + (plate + 0.500) * (width / plates), serves + 250 + index * 200, index ? 62 : -58];
+      const down = { x: px - x, y: plateY - b.size * 0.200 - y };
+      track(food, [[lights + 300, { s: 0.500, o: 0, r: lie }], [lights + 600, { s: 1, o: 1 }], [turns + 300, { y: 0, sy: 1 }, OUT], [turns + 480, { y: -b.size, sy: 0.100 }, IN], [turns + 660, { y: 0, sy: 1 }], [go, { x: 0, y: 0, r: lie }, SOFT], [go + 260, { x: down.x * 0.500, y: down.y * 0.500 - height * 0.160 }, SOFT], [go + 520, { ...down, r: index ? 78 : -78, s: 0.850 }], [4850, {}, IN], [5450, { y: down.y + b.view.height * 0.700 }]]);
+    }
     for (const one of range(12, (index) => index)) { const smoke = b.prop(svg('0 0 40 40', '<path d="M20 38 C6 30 34 22 18 12 C14 8 18 4 22 2" fill="none" stroke="#c8c4bc" stroke-width="5" stroke-linecap="round"/>'), left + ((one * 0.755) % 1) * width, top + (0.200 + ((one * 0.570) % 1) * 0.750) * height, b.size * 1.600); smoke.style.zIndex = '6'; const at = sizzles + one * 200; track(smoke, [[at, { y: 0, o: 0 }], [at + 200, { o: 0.800 }], [at + 1000, { y: -b.size * 2.500, x: b.size * 0.300, o: 0 }]]); }
     b.say('burner', lights + 100);
     b.say('crackle', sizzles, sizzles + 700, turns + 300, turns + 900);
@@ -114,7 +126,7 @@ const day: DayScene = {
     const guests = phone ? [{ paint: 0, x: 0.300 }, { paint: 1, x: 0.680 }] : [{ paint: 0, x: 0.270 }, { paint: 1, x: 0.390 }, { paint: 5, x: 0.530 }, { paint: 2, x: 0.650 }];
     const sit = size * 1.050;
     const tableTop = front - h * 0.030 - size * 0.620;
-    for (const [index, { paint, x }] of guests.entries()) { const fork = '<path d="M41 44 V22 M38 14 V20 C38 24 44 24 44 20 V14 M41 14 V22" fill="none" stroke="#34241c" stroke-width="2.400" stroke-linecap="round"/>'; const cat = p.prop(catSitSvg(paint, 'happy', 'up', { front: 'left' }).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `<path d="M16 34 C22 40 28 40 34 34 L32 46 L25 50 L18 46 Z" fill="#fff" stroke="${L}" stroke-width="1.500" stroke-linejoin="round"/>${catHold(catCoat(paint), fork, [[1, [41, 36]]])}</svg>`), lawnAt(x), sit * 0.780, sit, front - h * 0.060); cat.style.zIndex = '4'; const at = 6100 + index * 160; track(cat, [[at, { y: h * 0.020, s: 0.300, o: 0 }], [at + 1, { o: 1 }, OUT], [at + 260, { y: -h * 0.040, s: 1.050 }, IN], [at + 420, { y: 0, s: 1 }], ...range(8, (one): Key => [at + 800 + one * 310, { r: one % 2 ? 4 : -4 }, SOFT])]); }
+    const eaters = guests.length > 2 ? [1, 3] : [1]; for (const [index, { paint, x }] of guests.entries()) { const treat = eaters.includes(index) ? TREATS[eaters.indexOf(index)] : undefined; const fork = '<path d="M41 44 V22 M38 14 V20 C38 24 44 24 44 20 V14 M41 14 V22" fill="none" stroke="#34241c" stroke-width="2.400" stroke-linecap="round"/>'; const cat = p.prop(catSitSvg(paint, 'happy', 'up', { front: 'left' }).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `<path d="M16 34 C22 40 28 40 34 34 L32 46 L25 50 L18 46 Z" fill="#fff" stroke="${L}" stroke-width="1.500" stroke-linejoin="round"/>${treat ? treatInPaw(catCoat(paint), treat, IN_OPEN) : catHold(catCoat(paint), fork, [[1, [41, 36]]])}</svg>`), lawnAt(x), sit * 0.780, sit, front - h * 0.060); cat.style.zIndex = '4'; const at = 6100 + index * 160; if (treat) { const bites = [7400 + index * 120, 8600 + index * 120]; eatTreat(cat, bites, 10000); p.say('chomp', ...bitesHeard(bites)); } track(cat, [[at, { y: h * 0.020, s: 0.300, o: 0 }], [at + 1, { o: 1 }, OUT], [at + 260, { y: -h * 0.040, s: 1.050 }, IN], [at + 420, { y: 0, s: 1 }], ...range(8, (one): Key => [at + 800 + one * 310, { r: one % 2 ? 4 : -4 }, SOFT])]); }
     const dinner = p.prop(svg('0 0 120 40', `<ellipse cx="60" cy="31" rx="38" ry="7" fill="#fff" ${S}/><path d="M34 28 C34 8 86 8 86 28 Z" fill="#c87434" ${S}/><path d="M44 18 q6 -4 12 -4 M66 14 q6 1 11 6" fill="none" stroke="#f0b47c" stroke-width="3" stroke-linecap="round"/><path d="M6 36 V22 C2 14 18 14 14 22 V36 Z M106 36 V22 C102 14 118 14 114 22 V36 Z" fill="#a4d4ec" ${S}/>`), lawnAt(order.table), size * 1.050, size * 0.350, tableTop + size * 0.030);
     dinner.style.zIndex = '6';
     track(dinner, [[6500, { y: -h * 0.400, o: 0 }], [6501, { o: 1 }, IN], [6850, { y: 0 }, OUT], [6950, { sy: 0.850 }, SOFT], [7080, { sy: 1 }]]);

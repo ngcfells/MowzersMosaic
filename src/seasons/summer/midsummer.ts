@@ -10,6 +10,7 @@ import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { CAT_FACES } from '../../ui/pets';
 import { catCoat, catHold } from '../../ui/pets';
+import { IN_OPEN, bitesHeard, eatTreat, treatInPaw } from '../../ui/treats';
 import { animate, fixedBox, lightFlame, showWords, type SceneStage } from '../../ui/scenes';
 import {
   GOING_MS, MOST_TILES, PLAN_MS, SITTING, WORDS_Y, boardOf, byTime, dressedCat, fall, openScene, playHits, riseUp, roomUnder, spotPlan, stand, svg,
@@ -222,13 +223,23 @@ export function playBonfire(ctx: CelebrationContext, random: Random = Math.rando
     stand(scene, 'bonfire-logs', fire.x, floor, fire.width * 1.15, fire.width * 0.345, LOGS);
     fall(scene, floor * 0.96, random, { count: clamp(Math.round(view.width / 26), 14, 40), size: [3, 6], from: 900, to: 5000, ms: 2400, up: true, drift: 60 }, () => ({ className: 'bonfire-spark' }));
     const paint = Math.floor(random() * CAT_FACES.length);
+    const eaten: number[] = [];
     for (const [index, { x, height }] of cats.entries()) {
-      const cat = stand(scene, 'bonfire-cat', x, floor, height * SITTING, height, dressedCat(paint + index * 2, FLOWER_CROWN));
+      // The two at the fire grill a fish on a stick (owner, 2027-01-01).
+      const roasts = index < 2;
+      const cat = stand(scene, 'bonfire-cat', x, floor, height * SITTING, height, roasts ? dressedCat(paint + index * 2, FLOWER_CROWN + treatInPaw(catCoat(paint + index * 2), 'grilled-fish', IN_OPEN, 48), 'happy', 'up', { front: 'left' }) : dressedCat(paint + index * 2, FLOWER_CROWN));
+      if (roasts) {
+        // They face the fire from both sides.
+        if (x > fire.x) cat.firstElementChild!.setAttribute('style', 'transform: scaleX(-1)');
+        const bites = [4300 + index * 350, 5700 + index * 350];
+        eatTreat(cat, bites, BONFIRE_MS);
+        eaten.push(...bitesHeard(bites));
+      }
       riseUp(cat, 800 + index * 170);
       const lean = index % 2 === 0 ? 6 : -6;
       animate(cat, [{ translate: '0 0', rotate: '0deg' }, { translate: `0 ${(-hop).toFixed(1)}px`, rotate: `${lean}deg` }, { translate: '0 0', rotate: '0deg' }, { translate: `0 ${(-hop).toFixed(1)}px`, rotate: `${-lean}deg` }, { translate: '0 0', rotate: '0deg' }], 1500 + (index % 2) * beatOf('midsummer'), beatOf('midsummer') * 2, 'ease-in-out', 5);
     }
     showWords(scene, WORDS_Y, GREETING, '', 2200, BONFIRE_MS - 300, 'is-midsummer');
-    return [...[500, 1700, 2900, 4100, 5300].map((at): SoundCue => ({ at, sound: 'crackle' })), tune('midsummer', 1500)];
+    return [...[500, 1700, 2900, 4100, 5300].map((at): SoundCue => ({ at, sound: 'crackle' })), ...eaten.map((at): SoundCue => ({ at, sound: 'chomp' })), tune('midsummer', 1500)];
   });
 }

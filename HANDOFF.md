@@ -41,6 +41,11 @@ The banner unrolls while the knight salutes, and the knight sets off when two th
 by the height of the helm. The banners of the other jousts still drop all at once. The brush of the vacuum is one run of keyframes: a second animation with fill 'both' held it still from the start.
 `joust:vacuum-salute` (#436) is the same scene on a robot vacuum (owner, 2027-01-01): it sucks the tiles up, and idles with its brush still while the knight salutes.
 
+**Turkey legs and grilled fish elsewhere** (owner, 2027-01-01: "build all five"): `src/ui/treats.ts` has both, whole or with one bite or two, and the paw of a sitting cat that leans its treat to its mouth (`treatInPaw`, `eatTreat`,
+`bitesHeard`). They are in the Midsummer cookout (off the grill and into the paws at the table), at the Midsummer bonfire (two fish on a stick, held to the fire), on Eat Outside Day (on the grill, on two plates, and with two guests), at the
+Thanksgiving table (a leg for the cats at both ends, where no dish hides it), and in the crowd that now watches every joust (`crowdUnder` in `joust.ts`; the tourney is too short for the squabble). Not at Obon, Juneteenth or other days
+of remembrance or faith.
+
 **A win has no setting** (owner, 2027-01-01: "remove the options... it is always random... plus whatever seasonal theming they have checked"): no Win effect menu, no `winEffect` in the settings, and nothing about it in
 Game Information. With "Also play standard music and animations" off only the seasons' own play, and Reduce Motion still stops them all. Older notes below about choosing a win effect no longer hold. Browser tests ask for
 one animation or effect with `choosePlay` (`window.mowzerPlay`).
@@ -256,7 +261,7 @@ recorded drums (owner: 5 of 5), and sticks, paddles, dancers and ogres keep to t
   Drawings and movements are shared, a story never is. One `track` per element. What waits for its turn off to the side is seen on a wide page:
   start it with `o: 0`. Tiles and props are on layer 3, later ones over earlier ones: a `zIndex` below 3 puts a prop behind the tiles. What hides a tile's own square is a `cover(tile, css, html)`. A line that draws itself (`pathLength`) must not also be `non-scaling-stroke`: it breaks on a wide page. A drawing stretched over the page
   (`preserveAspectRatio="none"`) needs more waves or bumps on a wide page than on a phone. `wildFace` draws the wild cats, `wildSide` one that walks. A copy of a tile (`cloneNode`) needs `position: absolute` on its squares. An arm must reach past the page's edge (`reach` takes a length).
-- **Before the pictures, run `npx vitest run tests/daily-moments.test.ts` (15 s):** it plays every drawn day without a browser on four sizes of board and two
+- **Before the pictures, run `npx vitest run tests/daily-moments` (three files, under a minute):** it plays every drawn day without a browser on four sizes of board and two
   of page, and names each moment that comes before the one ahead of it (a browser then plays nothing at all). Pictures show one size of board only.
 - **A sitting cat that gets arms** (`catSitSvg`) must lose as many front legs: the `front` of its pose, or, for arms that come and go, its groups
   `.pet-paw` (on our right) and `.pet-leg-left` (there only with a pose, `{}` will do). Four limbs, never six.

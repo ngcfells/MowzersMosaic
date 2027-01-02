@@ -13,12 +13,11 @@ import { GREAT_BACK_RINGS, frameOf, greatBackEar, BACK_HEAD_EDGE, BACK_HEAD_LONG
 import { MORE_COATS } from './more-coats';
 import { CAT_FACES, catCoat, onlyOne, type FaceCoat } from './pets';
 import { animate, fixedBox } from './scenes';
+import { TREATS, shownBetween, treatArt, type Treat } from './treats';
 
 const INK = '#2b2420';
 /** A cat of the crowd is this much taller than it is wide. */
 const CAT_ASPECT = 1.3;
-const TREATS = ['turkey-leg', 'grilled-fish'] as const;
-type Treat = (typeof TREATS)[number];
 /** How many of each there are: two at most (owner, 2027-01-01). */
 const TREAT_COUNTS = [0, 0, 1, 2] as const;
 /** How often one with something to eat hits its neighbor with it, who takes it. */
@@ -27,6 +26,7 @@ const SQUABBLE_CHANCE = 0.5;
 const REACH = 0.912;
 /** The squabble, in ms from its start. */
 const SQUABBLE = { hit: 170, reach: 450, takes: 900, eats: 1350, bite: 1750, eaten: 2250, waves: 2600 } as const;
+const SQUABBLE_MS = SQUABBLE.waves + 7 * 190;
 /** As often whole as with one bite or two taken out. */
 const BITES = [0, 0, 1, 2] as const;
 
@@ -150,8 +150,9 @@ export interface CrowdPlan {
   grass: number;
   /** When the knight is where, for the heads that go with it: from 0 (the left edge) to 1. */
   watched: { at: number; along: number }[];
-  /** The arms on the pennants: those of the knight. */
+  /** The arms on the pennants: those of the knight, and those of the one it meets. */
   livery: number;
+  rival?: number;
   /** One hits the other with what it holds, and loses it. */
   squabble?: { waver: CrowdCat; taker: CrowdCat; at: number };
 }
@@ -164,11 +165,14 @@ interface CrowdSpace {
   width: number;
   cheerAt: number;
   livery: number;
+  rival?: number;
   watched: CrowdPlan['watched'];
+  /** When the crowd has to have done all it does. */
+  until?: number;
 }
 
 export function planCrowd(space: CrowdSpace, random: () => number): CrowdPlan {
-  const { view, top, cheerAt, livery, watched } = space;
+  const { view, top, cheerAt, livery, rival, watched, until = Infinity } = space;
   const cats: CrowdCat[] = [];
   let width = space.width;
   let ears = top;
@@ -230,7 +234,7 @@ export function planCrowd(space: CrowdSpace, random: () => number): CrowdPlan {
       .filter((taker) => !eaters.includes(taker) && Math.abs(taker.x / view.width - 0.5) < 0.42 && !catCoat(waver.coat).great && !catCoat(taker.coat).great)
       .map((taker) => [waver, taker] as const),
   );
-  if (pairs.length > 0 && random() < SQUABBLE_CHANCE) {
+  if (pairs.length > 0 && cheerAt + 1000 + SQUABBLE_MS <= until && random() < SQUABBLE_CHANCE) {
     const [waver, taker] = pick(pairs);
     const side = taker.x > waver.x ? 1 : -1;
     Object.assign(waver, { side, hat: 'none', bites: Math.min(1, waver.bites!) });
@@ -241,77 +245,16 @@ export function planCrowd(space: CrowdSpace, random: () => number): CrowdPlan {
     cats.splice(cats.indexOf(taker) + 1, 0, waver);
     squabble = { waver, taker, at: cheerAt + 1000 };
   }
-  return { cats, grass: top + space.width * 0.9, watched, livery, ...(squabble && { squabble }) };
+  return { cats, grass: top + space.width * 0.9, watched, livery, rival, ...(squabble && { squabble }) };
 }
 
 /* ----------------------------------------------------------------------------- the art: 100 x 130, seen from behind */
 
-let clips = 0;
-
-/** Where a bite is taken out of what it eats: teeth marks side by side. */
-type Bite = readonly (readonly [x: number, y: number, r: number])[];
-
-/** What it eats with bites out of it: nothing is left in them, and the meat shows along their edge. `shape` is its outline. */
-function bitten(shape: string, drawing: string, bites: readonly Bite[], flesh: string): string {
-  if (bites.length === 0) return drawing;
-  clips += 1;
-  const id = `crowd-bite-${clips}`;
-  const marks = bites.flat().map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('');
-  return (
-    `<clipPath id="${id}-in"><path d="${shape}"/></clipPath>` +
-    `<mask id="${id}" maskUnits="userSpaceOnUse" x="-40" y="-100" width="80" height="140"><rect x="-40" y="-100" width="80" height="140" fill="#fff"/><g fill="#000">${marks}</g></mask>` +
-    `<g mask="url(#${id})">${drawing}<g clip-path="url(#${id}-in)" fill="none"><g stroke="${INK}" stroke-width="10.4">${marks}</g><g stroke="${flesh}" stroke-width="8">${marks}</g><g stroke="${INK}" stroke-width="3">${marks}</g></g></g>`
-  );
-}
-
-const LEG = 'M-4.4 -13 C-5 -21 -9.6 -27 -13.6 -35 C-18.6 -45 -16.4 -58 -6 -62.6 C4 -67 16.4 -62 18.4 -50.6 C20 -41.6 12.6 -33 8.4 -25.6 C6 -21.4 5.2 -17 4.8 -12.6 L2 -15 L0 -11.6 L-2 -15 Z';
-const LEG_BITES: readonly Bite[] = [
-  [[13, -64, 6], [19, -56, 6.4], [20.6, -47, 5.6]],
-  [[-18, -49, 5], [-17.4, -41, 5.2], [-13.6, -34, 4.4]],
-];
-/** A turkey's drumstick, held by the bone: a long bare bone with its two knobs, and smoked meat that swells from a thin shank to a thick, lopsided end. */
-const turkeyLeg = (bites: number, turned = false) =>
-  `<g transform="translate(88.6 32) rotate(-9) scale(${turned ? -1.24 : 1.24} 1.24)">` +
-  `<path d="M0 -20 L0 15" stroke="${INK}" stroke-width="8" stroke-linecap="round"/><path d="M-3.6 18.6 h0 M3.8 17.4 h0" stroke="${INK}" stroke-width="10.6" stroke-linecap="round"/>` +
-  '<path d="M0 -20 L0 15" stroke="#f3e6cb" stroke-width="5" stroke-linecap="round"/><path d="M-3.6 18.6 h0 M3.8 17.4 h0" stroke="#f3e6cb" stroke-width="7.4" stroke-linecap="round"/>' +
-  bitten(
-    LEG,
-    `<path d="${LEG}" fill="#9a4f20" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>` +
-      // The far side in shadow, the shine of the skin, and its folds at the shank.
-      '<path d="M17 -52 C18.6 -42.6 11 -34 7 -26.6 C5 -22.6 4.2 -18.6 4 -15 C2 -23 6 -30 9.6 -37 C12.6 -43 13.6 -50 11 -58 C14.4 -56.6 16.6 -54.4 17 -52 Z" fill="#6f3413"/>' +
-      '<path d="M-11.8 -40 C-14 -48 -11.6 -55.6 -5 -58.4" fill="none" stroke="#dc9a55" stroke-width="3.6" stroke-linecap="round"/>' +
-      '<path d="M-7.4 -28 C-4 -25.6 -1 -25.4 1.6 -26.6 M-5.4 -22 C-3 -20.4 -0.6 -20.2 1.4 -21 M-4 -37 C-1 -34.8 2.6 -35 5 -37 M0 -47 C2.4 -45.4 5.4 -45.6 7.4 -47.4" fill="none" stroke="#5e2c10" stroke-width="1.5" stroke-linecap="round"/>',
-    LEG_BITES.slice(0, bites),
-    '#e9b08a',
-  ) +
-  '</g>';
-
-const FISH = 'M0 -70 C7 -66 13.4 -56 13.4 -45 C13.4 -34 8 -25 3.4 -18 C5 -13 9 -9 12 -4 C7 -5.6 3.4 -5.4 0 -7.6 C-3.4 -5.4 -7 -5.6 -12 -4 C-9 -9 -5 -13 -3.4 -18 C-8 -25 -12.4 -34 -12.4 -45 C-12.4 -56 -7 -66 0 -70 Z';
-/** The last mark of each takes the fin with it. */
-const FISH_BITES: readonly Bite[] = [
-  [[15.6, -47, 5.4], [14.6, -39, 5.6], [10.6, -31.6, 4.8], [27, -41, 14]],
-  [[-14.4, -40, 4.8], [-12, -33, 5], [-8, -27, 3.8], [-21.6, -32, 12]],
-];
-/** A whole fish off the grill, on a stick: crisp skin, the marks of the bars, and a white eye. */
-const grilledFish = (bites: number, turned = false) =>
-  `<g transform="translate(88.6 32) rotate(-9) scale(${turned ? -1.2 : 1.2} 1.2)">` +
-  `<path d="M0 18 L0 -77" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><path d="M0 18 L0 -77" stroke="#d9ab6c" stroke-width="2.6" stroke-linecap="round"/>` +
-  bitten(
-    FISH,
-    `<path d="M11 -54 C17 -50 19.6 -43 18 -35 C14.6 -36 11.6 -35 9.6 -32 Z M-11 -40 C-16 -38 -17.6 -33 -16.6 -28.6 C-13 -30 -10 -29.6 -7.6 -28 Z" fill="#8a5a2c" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>` +
-      `<path d="${FISH}" fill="#c98f4e" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>` +
-      // The pale belly, the bars of the grill, the gill and the eye.
-      '<path d="M-3 -63 C-9 -58 -10.8 -51 -10.6 -45 C-10.4 -36 -6.6 -27.6 -2.6 -21 C-4.6 -32 -6.4 -48 -3 -63 Z" fill="#f0cf9a"/>' +
-      '<path d="M-10 -44 L11.6 -50 M-9 -36 L12 -42 M-6 -28.4 L8.6 -32.6" fill="none" stroke="#5a2f14" stroke-width="2.6" stroke-linecap="round"/>' +
-      '<path d="M-9.6 -53 C-4 -50.6 4 -50.8 10.4 -54.6" fill="none" stroke="#5a2f14" stroke-width="1.6" stroke-linecap="round"/>' +
-      '<path d="M0 -16 L0 -10 M-3 -13 L-6.6 -7.6 M3 -13 L6.6 -7.6" fill="none" stroke="#7a4a22" stroke-width="1.3" stroke-linecap="round"/>' +
-      `<circle cx="4.4" cy="-58.6" r="2.7" fill="#fffaf0" stroke="${INK}" stroke-width="1.3"/>`,
-    FISH_BITES.slice(0, bites),
-    '#fff3dc',
-  ) +
-  '</g>';
-
-const TREAT_ART: Record<Treat, (bites: number, turned?: boolean) => string> = { 'turkey-leg': turkeyLeg, 'grilled-fish': grilledFish };
+/** What it eats, in the raised paw. `turned` keeps its sides in a cat that is mirrored. */
+const inRaisedPaw = (treat: Treat, bites: number, turned = false) => {
+  const size = treat === 'turkey-leg' ? 1.24 : 1.2;
+  return `<g class="crowd-treat"><g transform="translate(88.6 32) rotate(-9) scale(${turned ? -size : size} ${size})">${treatArt(treat, bites)}</g></g>`;
+};
 
 const pennant = (livery: number) => {
   const arms = liveryOf(livery);
@@ -354,6 +297,7 @@ const [BODY, HEAD] = ['M50 46 C36 46 30 58 25 69 C18 83.6 13.8 98 15 112 C16 124
 /** Where a tail of another color grows out of the back. */
 const TAIL_ROOT = 'M72 114 C63 111.6 56.6 115 56.6 119.6 C56.6 124.4 63 127 72 126 Z';
 
+let clips = 0;
 export function crowdCatSvg(cat: Pick<CrowdCat, 'coat' | 'hat' | 'holds' | 'bites' | 'takes' | 'side' | 'paw'>, livery = 0): string {
   const coat = catCoat(cat.coat);
   const own = FROM_BEHIND.get(coat) ?? {};
@@ -374,9 +318,9 @@ export function crowdCatSvg(cat: Pick<CrowdCat, 'coat' | 'hat' | 'holds' | 'bite
   const limb = 'M70 78 C80 68 86 52 87.6 34';
   const arm =
     '<g class="crowd-arm">' +
-    (isTreat(cat.holds) ? `<g class="crowd-treat">${TREAT_ART[cat.holds](cat.bites ?? 0)}</g>` : cat.holds === 'pennant' ? pennant(livery) : '') +
+    (isTreat(cat.holds) ? inRaisedPaw(cat.holds, cat.bites ?? 0) : cat.holds === 'pennant' ? pennant(livery) : '') +
     // What it takes keeps its sides, though this cat is mirrored: as it was, and with one more bite out of it.
-    (cat.takes ? [0, 1].map((more) => `<g class="crowd-treat">${TREAT_ART[cat.takes!.holds](cat.takes!.bites + more, true)}</g>`).join('') : '') +
+    (cat.takes ? [0, 1].map((more) => inRaisedPaw(cat.takes!.holds, cat.takes!.bites + more, true)).join('') : '') +
     `<path d="${limb}" fill="none" stroke="${coat.line}" stroke-width="17" stroke-linecap="round"/><path d="${limb}" fill="none" stroke="${limbFur}" stroke-width="12.8" stroke-linecap="round"/>` +
     (own.sleeve ? `<path d="M77.4 70 C81.4 64.4 83.4 58 85 51" fill="none" stroke="${own.sleeve}" stroke-width="12.8"/>` : '') +
     (own.paw ? `<path d="M86.4 44 C87 41 87.3 38 87.6 34" fill="none" stroke="${own.paw}" stroke-width="12.8" stroke-linecap="round"/>` : '') +
@@ -437,10 +381,7 @@ function playSquabble(stand: HTMLElement, element: HTMLElement, cat: CrowdCat, s
   const [arm, head] = [element.querySelector('.crowd-arm'), element.querySelector('.crowd-head')];
   const treats = [...element.querySelectorAll('.crowd-treat')];
   const turn = (degrees: number, x = 0, y = 0): Keyframe => ({ transform: `translate(${x}px, ${y}px) rotate(${degrees}deg)` });
-  /** Shown from one time to another. */
-  const shown = (treat: Element | undefined, from: number, to: number) => {
-    if (treat) animate(treat, [0, from, to].flatMap((when, index) => (when >= until ? [] : [{ offset: when / until, opacity: index === 1 || (index === 0 && from === 0) ? 1 : 0, easing: 'step-end' }])).concat({ offset: 1, opacity: to >= until ? 1 : 0, easing: 'linear' }), 0, until);
-  };
+  const shown = (treat: Element | undefined, from: number, to: number) => treat && shownBetween(treat, from, to, until);
   const waves = (from: number, count: number, beat: number) => Array.from({ length: count }, (_, index) => [from + index * beat, turn(index % 2 ? -14 : 20)] as const);
   if (cat === waver) {
     poses(arm, [
@@ -517,9 +458,9 @@ export function playCrowd(layer: HTMLElement, crowd: CrowdPlan, view: { width: n
     0,
     until,
   );
-  for (const cat of crowd.cats) {
+  for (const [index, cat] of crowd.cats.entries()) {
     const element = fixedBox('crowd-cat', cat.x, cat.y, cat.width, cat.width * CAT_ASPECT);
-    element.innerHTML = crowdCatSvg(cat, crowd.livery);
+    element.innerHTML = crowdCatSvg(cat, index % 2 ? (crowd.rival ?? crowd.livery) : crowd.livery);
     stand.append(element);
     const head = element.querySelector('.crowd-head');
     const last = crowd.watched.at(-1)!.at;
