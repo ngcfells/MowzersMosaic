@@ -90,17 +90,30 @@ export const CAT_COATS: readonly CatCoat[] = [
   { id: 'gray-and-white', pattern: 'socks', fur: '#8f959d', sock: '#fbf7ef', line: '#383b40', toeLine: '#8a8a8c' },
   { id: 'blue-point', pattern: 'socks', fur: '#eceae6', sock: '#8892a0', line: '#474d57', toeLine: '#d2d6dc' },
   { id: 'spotted-tabby', pattern: 'tabby', fur: '#dcab68', stripe: '#7c4c20', line: '#5b3a18', toeLine: '#7c5a30' },
+  { id: 'sleek-fawn', pattern: 'solid', fur: '#dcb995', line: '#6b4a33', toeLine: '#8f6c50' },
+  { id: 'sleek-slate', pattern: 'solid', fur: '#77828f', line: '#2e343c', toeLine: '#4c5661' },
+  { id: 'sleek-white-and-gray', pattern: 'patches', fur: '#fbf7ef', patches: ['#8d8f9a', '#fbf7ef'], line: '#5f5a58', toeLine: '#8f8a88' },
+  { id: 'maine-coon', pattern: 'tabby', fur: '#a98a62', stripe: '#4a3a2b', line: '#33291f', toeLine: '#6a543c' },
 ];
+
+/** The arm coat that goes with each face coat (`CAT_FACES` in pets.ts), in the same order, so an arm is seen as often as its cat. */
+export const HELPER_ARMS = [
+  'ginger', 'grey-tabby', 'black', 'tuxedo', 'cream', 'calico', 'siamese', 'mowzer', 'brown-tabby',
+  'lilac', 'white', 'tortoiseshell', 'ginger-and-white', 'blue', 'spotted-tabby', 'chocolate', 'sleek-white-and-gray', 'ginger-van', 'blue',
+  'calico', 'grey-tabby', 'dilute-tortoiseshell', 'tuxedo', 'silver-tabby', 'ginger', 'sleek-fawn', 'dilute-calico', 'maine-coon', 'gray-and-white',
+  'white', 'ginger', 'black', 'blue-point', 'siamese', 'brown-tabby', 'black-and-white', 'sleek-slate', 'cream', 'flame-point', 'silver-tabby',
+] as const;
+const ARM_COATS = HELPER_ARMS.map((id) => CAT_COATS.find((coat) => coat.id === id)!);
 
 /** A coat that is not this one (and has a different fur colour), for a second cat. */
 export function pickOtherCoat(coat: CatCoat, random: () => number): CatCoat {
-  const others = CAT_COATS.filter((other) => other.id !== coat.id && other.fur !== coat.fur);
+  const others = ARM_COATS.filter((other) => other.id !== coat.id && other.fur !== coat.fur);
   return others[Math.min(others.length - 1, Math.floor(random() * others.length))] ?? coat;
 }
 
 export function pickCatCoat(roll: number): CatCoat {
-  const index = Math.min(CAT_COATS.length - 1, Math.max(0, Math.floor(roll * CAT_COATS.length)));
-  return CAT_COATS[index] ?? CAT_COATS[0]!;
+  const index = Math.min(ARM_COATS.length - 1, Math.max(0, Math.floor(roll * ARM_COATS.length)));
+  return ARM_COATS[index] ?? CAT_COATS[0]!;
 }
 
 let clipCount = 0;

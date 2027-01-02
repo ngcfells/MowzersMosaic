@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAT_COATS, SNEAK_TIMELINE, catArmSvg, pickCatCoat, planCatArms, planSneakyPaw } from '../src/ui/cat-arm';
+import { CAT_COATS, HELPER_ARMS, SNEAK_TIMELINE, catArmSvg, pickCatCoat, planCatArms, planSneakyPaw } from '../src/ui/cat-arm';
 import { TOUR } from '../src/ui/animation-tour';
 import type { SweepActor } from '../src/ui/sweep';
 
@@ -14,7 +14,8 @@ describe('cat coats', () => {
     const seen = new Set<string>();
     for (let roll = 0; roll < 1; roll += 0.01) seen.add(pickCatCoat(roll).id);
     expect(seen.size).toBe(CAT_COATS.length);
-    expect(pickCatCoat(0.9999999).id).toBe(CAT_COATS[CAT_COATS.length - 1]!.id);
+    // The coats of the ring of `CAT_FACES` come in its order, the common ones more than once.
+    expect(pickCatCoat(0.9999999).id).toBe(HELPER_ARMS.at(-1));
   });
 
   it('draws each coat its own way, and never shows the pink beans', () => {

@@ -8,7 +8,7 @@
  */
 import type { SoundCue } from '../../audio/engine';
 import { clamp } from '../../math';
-import { CAT_FACES, catSitSvg } from '../../ui/pets';
+import { MOWZER, catSitSvg } from '../../ui/pets';
 import { SEA_FOLK, aboveSheet, cheerPaths, placeFolk, seaOverView, treeRow, walk } from '../../ui/reef';
 import { animate, fixedBox, lightFlame, whenSheetOpens } from '../../ui/scenes';
 import type { Size } from '../../ui/sweep';
@@ -130,7 +130,7 @@ export function playSunReturns(layer: HTMLElement, view: Size, sound: PlaySound,
     place(fixedBox('yule-log is-lying', log.x, middle, log.size, log.size)).innerHTML = logSvg(60);
     fire(3, 5);
     const watcher = place(fixedBox('winter-cat', cat.x, floor - cat.height / 2 + 1, (cat.height * 50) / 64, cat.height));
-    watcher.innerHTML = catSitSvg(Math.floor(random() * CAT_FACES.length), 'happy');
+    watcher.innerHTML = catSitSvg(MOWZER, 'happy');
     // It gets up to greet the sun.
     animate(watcher, [{ translate: '0 0', easing: 'ease-out' }, { translate: '0 -22%', easing: 'ease-in' }, { translate: '0 0' }], SUN_UP_AT, 520, 'linear', 2, 'none');
     cue(layer, [

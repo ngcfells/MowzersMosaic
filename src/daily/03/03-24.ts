@@ -1,6 +1,6 @@
 /** Achievers Day: rungs form across the board, and as the last is climbed the ladder of tiles is pulled up; a small cat plants a flag on a molehill, and the view is as good as from a mountain. */
 import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catRiderSvg, catSitSvg } from '../../ui/pets';
+import { MOWZER, catRiderSvg, catSitSvg } from '../../ui/pets';
 
 const day: DayScene = {
   reload: [5600, (b) => {
@@ -24,7 +24,7 @@ const day: DayScene = {
       track(rail, [[650, { sy: 0, o: 0 }], [660, { o: 1 }, OUT], [1250, { sy: 1 }], [drawn, { y: 0 }, SOFT], [drawn + 180, { y: height * 0.03 }, IN], [5450, { y: -up }]]);
     }
     // Hand over hand; the last steps are the slow ones.
-    const cat = b.prop(catRiderSvg(0), b.mid.x, bottom, size * 0.8, size);
+    const cat = b.prop(catRiderSvg(MOWZER), b.mid.x, bottom, size * 0.8, size);
     cat.style.zIndex = '4';
     const steps = 12;
     const from = height * 0.12;
@@ -73,7 +73,7 @@ const day: DayScene = {
     // The climber. Three rests, one slip, and there.
     const size = hill * 0.44;
     const flag = '<path d="M41 34 V-22" stroke="#5c3a14" stroke-width="2.6" stroke-linecap="round"/><path d="M41 -21 C52 -26 60 -16 72 -21 V-4 C60 1 52 -9 41 -4 Z" fill="#e0405c" stroke="#6b1428" stroke-width="1.6" stroke-linejoin="round"/><path d="M56 -17 l1.6 3.4 3.6 .5 -2.6 2.6 .6 3.6 -3.2 -1.7 -3.2 1.7 .6 -3.6 -2.6 -2.6 3.6 -.5 Z" fill="#ffe08a"/>';
-    const climber = add(catSitSvg(0, 'happy').replace(/<\/svg>$/, `${flag}<path d="M14 31 q11 7 22 0" fill="none" stroke="#3f78c8" stroke-width="4" stroke-linecap="round"/></svg>`), mid, size * 0.78, size, peak + size * 0.06);
+    const climber = add(catSitSvg(MOWZER, 'happy').replace(/<\/svg>$/, `${flag}<path d="M14 31 q11 7 22 0" fill="none" stroke="#3f78c8" stroke-width="4" stroke-linecap="round"/></svg>`), mid, size * 0.78, size, peak + size * 0.06);
     const slope = (part: number) => ({ x: -hill * 0.62 * (1 - part), y: hill * 0.78 * (1 - part) ** 1.15 });
     track(climber, [[300, { ...slope(-0.05), r: 14 }], [700, {}, SOFT], [950, { ...slope(0.16), r: 20 }, SOFT], [1150, { r: 10 }], [1450, {}, SOFT], [1700, { ...slope(0.36), r: 22 }, SOFT], [1900, { r: 10 }], [2150, {}, IN], [2400, { ...slope(0.2), r: 30 }, OUT], [2600, { r: 10 }], [2850, {}, SOFT], [3150, { ...slope(0.52), r: 20 }, SOFT], [3350, { ...slope(0.7), r: 14 }, SOFT], [3650, { ...slope(0.86), r: 16 }, OUT], [3950, { x: 0, y: -size * 0.3, r: 0 }, IN], [4100, { y: 0 }, OUT], [4180, { sy: 0.85 }], [4300, { sy: 1 }], [out + 1700, { y: 0 }, OUT], ...range(4, (one): Key[] => [[out + 1850 + one * 420, { y: -size * 0.35 }, IN], [out + 2030 + one * 420, { y: 0 }, OUT]]).flat()]);
     // The owner of the mountain looks who is on the roof.

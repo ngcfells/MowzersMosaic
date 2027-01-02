@@ -1,6 +1,6 @@
 /** Neither Snow nor Rain Day: stamps are licked and thumped on, and the tiles are sorted into pigeonholes; a mail cat goes through sun, rain, hail and a very small dog, and the letter says hello. */
 import { IN, OUT, SOFT, cover, dogSide, range, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catHold, catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 const L = '#2c3044';
 const day: DayScene = {
@@ -62,7 +62,7 @@ const day: DayScene = {
     const cap = `<path d="M66 12 C66 -4 92 -4 92 12 Z" fill="#3c5c9c" stroke="${L}" stroke-width="2"/><path d="M84 12 H102" stroke="${L}" stroke-width="5" stroke-linecap="round"/><path d="M66 12 H92" stroke="#ffd84c" stroke-width="3"/>`;
     const bag = `<path d="M54 20 C44 24 34 26 28 30" fill="none" stroke="${L}" stroke-width="4"/><path d="M18 26 H48 L46 50 H20 Z" fill="#a4683c" stroke="${L}" stroke-width="2.400" stroke-linejoin="round"/><path d="M18 26 H48 L46 36 C38 41 28 41 20 36 Z" fill="#c08450" stroke="${L}" stroke-width="2.400" stroke-linejoin="round"/><path d="M24 26 L26 16 H40 L38 26" fill="#fff" stroke="${L}" stroke-width="1.800" stroke-linejoin="round"/>`;
     const size = h * 0.460;
-    const mail = p.prop(sideSvg(0).replace('<svg ', '<svg overflow="visible" style="display:block;width:100%;height:100%" ').replace(/<\/svg>$/, `${bag}${cap}</svg>`), mid - (phone ? w * 0.080 : h * 0.100), size, size * 0.600, p.floor - h * 0.040);
+    const mail = p.prop(sideSvg(MOWZER).replace('<svg ', '<svg overflow="visible" style="display:block;width:100%;height:100%" ').replace(/<\/svg>$/, `${bag}${cap}</svg>`), mid - (phone ? w * 0.080 : h * 0.100), size, size * 0.600, p.floor - h * 0.040);
     mail.style.zIndex = '4';
     const steps = Math.floor((there - 500) / 210);
     track(mail, [[0, { x: -w * 0.650 }], ...range(steps, (one): Key => { const time = 500 + (one + 1) * 210; const wet = time > rain && time < dog; const chased = time > dog && time < clear; return [time, { x: chased ? h * 0.080 : wet ? -h * 0.040 : 0, y: one % 2 ? 0 : -h * (chased ? 0.050 : 0.014), r: (wet ? 5 : 0) + (one % 2 ? 2 : -2) * (chased ? 3 : 1) }]; }), [there + 200, { x: h * 0.040, y: 0, r: 0 }, SOFT], [there + 500, { r: 0, sx: 1 }], [there + 700, { sx: 0.050 }], [there + 900, { sx: -1 }, IN], [there + 2300, { x: -w * 0.700 }]]);

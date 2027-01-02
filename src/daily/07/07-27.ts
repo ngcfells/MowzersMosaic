@@ -1,6 +1,6 @@
 /** Walk on Stilts Day: the tiles rise on long legs, take three proud steps, and go over like trees; a small cat on stilts looks into upstairs windows, and is handed something at each. */
 import { IN, OUT, SOFT, range, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catHeadSvg, catHold, catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catHeadSvg, catHold, catSitSvg } from '../../ui/pets';
 
 const day: DayScene = {
   reload: [5600, (b) => {
@@ -94,7 +94,7 @@ const day: DayScene = {
       neighbor.style.zIndex = '3';
       track(neighbor, [[at - 200, { o: 0, sy: 0 }], [at - 199, { o: 1 }, OUT], [at, { sy: 1 }, SOFT], ...range(2, (one): Key => [at + 250 + one * 250, { r: one % 2 ? 5 : -5 }, SOFT]), [at + 720, { r: 0 }, IN], [at + 900, { sy: 0 }], [at + 901, { o: 0 }]]);
     }
-    const coat = catCoat(0);
+    const coat = catCoat(MOWZER);
     // All of it goes on the head. There is nowhere else; the paws are busy.
     const piles = [0, 8, 30, 56];
     const order = [1, 3, 2, 0];
@@ -105,7 +105,7 @@ const day: DayScene = {
       const stilt = group(`<path d="M${25 + side * 20} 12 V${(63 + stiltLong).toFixed(1)}" stroke="${L}" stroke-width="6" stroke-linecap="round"/><path d="M${25 + side * 20} 12 V${(63 + stiltLong).toFixed(1)}" stroke="#e8b05c" stroke-width="3.400" stroke-linecap="round"/><path d="M${25 + side * 8} 63 H${25 + side * 21}" stroke="${L}" stroke-width="7" stroke-linecap="round"/><path d="M${25 + side * 8} 63 H${25 + side * 21}" stroke="#e8604c" stroke-width="4" stroke-linecap="round"/>`, side < 0 ? '4' : '7');
       stilt.firstElementChild!.animate(stops.flatMap((_, index) => { const base = (index * beat) / (starts + 4 * beat); return range(5, (one) => ({ transform: `translateY(${(one % 2 === (side > 0 ? 1 : 0) && one < 4 ? -h * 0.024 : 0).toFixed(1)}px)`, offset: Math.min(1, base + (one * 220) / (starts + 4 * beat)) })); }), { delay: starts, duration: starts + 4 * beat, fill: 'both' });
     }
-    group(`${catSitSvg(0, 'happy', 'up', { front: 'none' }).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}${catHold(coat, '', [[-1, [5, 27]], [1, [45, 27]]])}`, '6');
+    group(`${catSitSvg(MOWZER, 'happy', 'up', { front: 'none' }).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}${catHold(coat, '', [[-1, [5, 27]], [1, [45, 27]]])}`, '6');
     for (const [index, gift] of order.entries()) {
       const at = starts + index * beat + walk;
       const size = 1.150;

@@ -1,4 +1,5 @@
 /** Plumbing Day: the tiles turn into pipes, twist until they join, and the water carries them off; a drip is fixed here and springs there, until the cat finds the one big wheel. */
+import { MOWZER } from '../../ui/pets';
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 
 const STRAIGHT = 'M0 20 H40';
@@ -91,7 +92,7 @@ const day: DayScene = {
       track(again, [[at, { s: 0 }, OUT], [at + 160, { s: 1 }], ...range(8, (beat): Key => [at + 200 + beat * 200, { sx: beat % 2 ? 1.12 : 0.9 }, SOFT]), [turn + 1200, {}], [turn + 1400, { s: 0 }]]);
       p.say('pop', at);
     }
-    const plumber = p.cat(0, 0, tall, foot, '<path d="M9 12 C7 -4 43 -4 41 12 Z" fill="#3f78c8" stroke="#1c3a6b" stroke-width="1.8" stroke-linejoin="round"/><path d="M24 12 H48 C48 7 42 6 38 7" fill="#2f5ca0" stroke="#1c3a6b" stroke-width="1.8" stroke-linejoin="round"/><path d="M15 34 H35 L38 58 H12 Z" fill="#3f78c8" stroke="#1c3a6b" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 34 V28 M34 34 V28" stroke="#1c3a6b" stroke-width="3"/>', 'calm');
+    const plumber = p.cat(MOWZER, 0, tall, foot, '<path d="M9 12 C7 -4 43 -4 41 12 Z" fill="#3f78c8" stroke="#1c3a6b" stroke-width="1.8" stroke-linejoin="round"/><path d="M24 12 H48 C48 7 42 6 38 7" fill="#2f5ca0" stroke="#1c3a6b" stroke-width="1.8" stroke-linejoin="round"/><path d="M15 34 H35 L38 58 H12 Z" fill="#3f78c8" stroke="#1c3a6b" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 34 V28 M34 34 V28" stroke="#1c3a6b" stroke-width="3"/>', 'calm');
     plumber.style.transformOrigin = '50% 60%';
     const keys: Key[] = [[300, { x: -tall }]];
     let was = -tall;

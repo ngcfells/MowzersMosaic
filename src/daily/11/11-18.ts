@@ -1,6 +1,6 @@
 /** Apple Cider Day: a big screw is turned, the board is pressed, and runs out below as gold; the steam of one mug goes round a chilly orchard like a scarf, tree by tree. */
 import { IN, OUT, SOFT, cover, hills, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catHold, catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 const L = '#4c2c24';
 const S = `stroke="${L}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
@@ -75,9 +75,9 @@ const day: DayScene = {
     }
     const tall = h * (phone ? 0.400 : 0.470);
     const ground = p.floor - h * 0.035;
-    const coat = catCoat(0);
+    const coat = catCoat(MOWZER);
     const MUG = `<g transform="translate(43 35)"><path d="M7 -3 C15 -5 15 7 6 6" fill="none" stroke="${L}" stroke-width="4"/><path d="M7 -3 C15 -5 15 7 6 6" fill="none" stroke="#6c94b4" stroke-width="2"/><path d="M-8 -7 H8 L7 9 H-7 Z" fill="#6c94b4" stroke="${L}" stroke-width="1.700" stroke-linejoin="round"/><ellipse cx="0" cy="-7" rx="8" ry="2.600" fill="#dc941c" stroke="${L}" stroke-width="1.500"/></g>`;
-    const cat = p.prop(catSitSvg(0, 'happy', 'up', { front: 'left' }).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${catHold(coat, MUG, [[1, [43, 41]]] as never)}</svg>`), kx, tall * 0.780, tall, ground);
+    const cat = p.prop(catSitSvg(MOWZER, 'happy', 'up', { front: 'left' }).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${catHold(coat, MUG, [[1, [43, 41]]] as never)}</svg>`), kx, tall * 0.780, tall, ground);
     cat.style.zIndex = '6';
     track(cat, [[0, { r: 0 }], ...range(8, (one): Key => [pours + one * 1100, { r: one % 2 ? 2 : -2 }, SOFT])]);
     // One line of steam, wound twice round every trunk's crown: once in front, and behind where the tree is.

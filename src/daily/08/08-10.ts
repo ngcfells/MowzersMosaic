@@ -1,4 +1,5 @@
 /** World Lion Day: a roar goes out in rings, and ring by ring the tiles are blown over the hill; the sun rises behind a cat on a rock, and its rays are the mane. */
+import { MOWZER } from '../../ui/pets';
 import { IN, OUT, SOFT, range, svg, track, wildFace, type DayScene, type Key, type WildCoat } from '../season-kit-daily';
 import { catSitSvg } from '../../ui/pets';
 
@@ -63,7 +64,7 @@ const day: DayScene = {
     const L = '#3c2010';
     for (const [dx, size] of phone ? [[-0.360, 0.260], [0.370, 0.200]] as const : [[-0.780, 0.300], [-0.480, 0.200], [0.560, 0.240], [0.860, 0.320]] as const) { const tree = p.prop(svg('0 0 120 90', `<path d="M56 88 C58 64 50 52 34 36 M58 70 C62 54 76 48 88 34" fill="none" stroke="${L}" stroke-width="6" stroke-linecap="round"/><path d="M4 34 C10 14 40 8 60 12 C84 4 114 14 116 32 C90 40 30 42 4 34 Z" fill="#5c6c34" stroke="${L}" stroke-width="3" stroke-linejoin="round"/>`), mid + h * dx, h * size, h * size * 0.750, p.floor - h * 0.190); tree.style.zIndex = '3'; }
     p.prop(svg('0 0 200 90', `<path d="M10 88 C6 66 30 58 40 40 C46 22 70 12 104 12 C140 10 158 22 164 44 C182 56 196 70 192 88 Z" fill="#b08c74" stroke="${L}" stroke-width="3.600" stroke-linejoin="round"/><path d="M52 44 C66 36 80 40 92 32 M120 52 C134 44 146 52 156 48 M40 70 C56 60 74 70 88 62" fill="none" stroke="#7c5c4c" stroke-width="4" stroke-linecap="round"/>`), x, h * 0.620, h * 0.279, p.floor - h * 0.010).style.zIndex = '4';
-    const pose = (mood: 'calm' | 'happy', from: number, to: number, keys: readonly Key[]) => { const cat = p.prop(catSitSvg(0, mood), x, tall * 0.780, tall, rockTop); cat.style.zIndex = '5'; track(cat, [[from, { o: from ? 0 : 1 }], [from + 1, { o: 1 }], ...keys, ...(to < 10000 ? [[to, { o: 1 }] as Key, [to + 1, { o: 0 }] as Key] : [])]); };
+    const pose = (mood: 'calm' | 'happy', from: number, to: number, keys: readonly Key[]) => { const cat = p.prop(catSitSvg(MOWZER, mood), x, tall * 0.780, tall, rockTop); cat.style.zIndex = '5'; track(cat, [[from, { o: from ? 0 : 1 }], [from + 1, { o: 1 }], ...keys, ...(to < 10000 ? [[to, { o: 1 }] as Key, [to + 1, { o: 0 }] as Key] : [])]); };
     // Small, and very upright. And then it is not small.
     pose('calm', 0, crowned + 300, [[400, { sy: 1 }, SOFT], [1700, { sy: 1.030 }, SOFT], [3000, { sy: 1 }, SOFT], [4300, { sy: 1.030 }, SOFT], [crowned, { sy: 1 }, OUT], [crowned + 200, { sy: 1.070 }]]);
     pose('happy', crowned + 300, 99999, [[crowned + 302, { sy: 1.070 }, SOFT], [crowned + 900, { sy: 1.030 }, SOFT], ...range(5, (one): Key => [crowned + 1700 + one * 600, { sy: one % 2 ? 1.030 : 1.055 }, SOFT])]);

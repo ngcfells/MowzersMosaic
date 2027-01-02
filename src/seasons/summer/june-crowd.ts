@@ -1,5 +1,5 @@
 /** The crowd of Juneteenth: cats of every color in the colors of the day, some with the flag (owner, 2026-12-23). */
-import { catCoat } from '../../ui/pets';
+import { CAT_FACES, catCoat, inLongRow } from '../../ui/pets';
 import { animate } from '../../ui/scenes';
 import { BEARING, SITTING, bearing, dressedCat, riseUp, stand } from '../../ui/season-kit';
 
@@ -65,11 +65,11 @@ export function planCrowd(width: number, floor: number, front: number, rows: num
   });
 }
 
-export function playCrowd(scene: HTMLElement, rows: readonly CrowdRow[], paint: number, from: number, ms: number, flags: number, draw: typeof townCat = townCat): void {
+export function playCrowd(scene: HTMLElement, rows: readonly CrowdRow[], paint: number, from: number, ms: number, flags: number, draw: typeof townCat = townCat, before = 0): void {
   let index = 0;
   for (const [row, { foot, height, xs }] of rows.entries()) {
     for (const [at, x] of xs.entries()) {
-      const cat = stand(scene, 'june-cat', x, foot, height * SITTING, height, draw(paint + row * 3, index, index % flags === 1));
+      const cat = stand(scene, 'june-cat', x, foot, height * SITTING, height, draw(inLongRow(paint - before, before + row * 3 + index) - index + CAT_FACES.length * 9, index, index % flags === 1));
       riseUp(cat, from + row * 140 + at * 45, 550, 0.9);
       // Everybody dances in time, each a little in its own way.
       const lean = (at % 2 === 0 ? 1 : -1) * (4 + (index % 3) * 2);

@@ -1,4 +1,5 @@
 /** Hat Day: a magician's hat goes over the tiles, and under it there is nothing; a cat puts hat upon hat until the stack bows. */
+import { MOWZER } from '../../ui/pets';
 import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 
 const TOP_HAT = '<ellipse cx="50" cy="72" rx="48" ry="9" fill="#17161a" stroke="#000" stroke-width="2"/><path d="M20 70 C22 40 18 22 16 6 C30 0 70 0 84 6 C82 22 78 40 80 70 C70 77 30 77 20 70 Z" fill="#24232a" stroke="#000" stroke-width="2.4"/><path d="M20 66 C30 73 70 73 80 66 L80.6 54 C70 60 30 60 19.6 54 Z" fill="#c8372d"/><path d="M28 14 V46" stroke="#5a5866" stroke-width="5" stroke-linecap="round"/>';
@@ -67,7 +68,7 @@ const day: DayScene = {
     const count = seats.length;
     const [first, each] = [900, 560];
     const full = first + count * each;
-    const cat = p.cat(2, x, high, foot);
+    const cat = p.cat(MOWZER, x, high, foot);
     cat.style.transformOrigin = '50% 100%';
     const nods: Key[] = [[300, { y: high * 1.1 }, OUT], [700, { y: 0 }]];
     for (let index = 0; index < count; index += 1) nods.push([first + index * each + 280, { sy: 1 }], [first + index * each + 350, { sy: 0.97 }], [first + index * each + 470, { sy: 1 }]);

@@ -5,9 +5,10 @@
  */
 
 import { svgNumberFine as n } from '../math';
-import { relativeLuminance } from './contrast';
+import { mixHex, relativeLuminance } from './contrast';
 import { EYE_GREEN, whisker, type FaceCoat } from './pets';
-import { patchedFace } from './coat-marks';
+import { patched, patchedFace } from './coat-marks';
+import { greatEar, hairHead, longEar, sleekEar } from './hair';
 import { tabbyFace } from './tabby-marks';
 
 const INK = '#2b2420';
@@ -40,7 +41,13 @@ export function catLookFace(cx: number, cy: number, r: number, coat: FaceCoat, l
   /** The fur that the eyes lie on. */
   const around = coat.marks?.around ?? coat.fur;
   const ear = (side: 1 | -1) =>
-    look === 'worried'
+    coat.great && look !== 'worried'
+      ? greatEar(cx, cy, r, side, coat.fur, coat.ears ?? '#f2a9b0', coat.great.mane, coat.tabby?.stripe ?? coat.line, stroke)
+      : coat.hair === 'sleek' && look !== 'worried'
+      ? sleekEar(cx, cy, r, side, earFill(side), coat.ears ?? '#f2a9b0', stroke)
+      : coat.hair === 'long' && look !== 'worried'
+      ? longEar(cx, cy, r, side, earFill(side), coat.ears ?? '#f2a9b0', mixHex(coat.fur, '#ffffff', 0.45), stroke)
+      : look === 'worried'
       ? `<path d="M${p(side * 0.98, -0.1)} L${p(side * 1.5, -0.56)} L${p(side * 0.44, -0.8)} Z" fill="${earFill(side)}" ${stroke}/>` +
         `<path d="M${p(side * 0.96, -0.32)} L${p(side * 1.28, -0.54)} L${p(side * 0.64, -0.7)} Z" fill="${coat.ears ?? '#f2a9b0'}"/>`
       : `<path d="M${p(side * 0.92, -0.2)} L${p(side * 0.78, -1.25)} L${p(side * 0.18, -0.82)} Z" fill="${earFill(side)}" ${stroke}/>` +
@@ -93,8 +100,10 @@ export function catLookFace(cx: number, cy: number, r: number, coat: FaceCoat, l
   const whiskers = `<path d="M${p(-0.3, 0.3)} L${p(-1.15, 0.18)} M${p(-0.3, 0.38)} L${p(-1.1, 0.46)} M${p(0.3, 0.3)} L${p(1.15, 0.18)} M${p(0.3, 0.38)} L${p(1.1, 0.46)}" stroke="${whisker(coat)}" stroke-width="${n(r * 0.05)}" stroke-linecap="round" opacity="0.8"/>`;
   return (
     `<g class="pet-cat-face" data-look="${look}">${ear(-1)}${ear(1)}` +
-    `<ellipse cx="${n(cx)}" cy="${n(cy)}" rx="${n(r)}" ry="${n(r * 0.9)}" fill="${coat.fur}" ${stroke}/>` +
-    patchedFace(cx, cy, r, coat.marks?.face, stroke) +
+    (coat.hair
+      ? `<path d="${hairHead(coat.hair, cx, cy, r)}" fill="${coat.fur}" ${stroke}/>` + patched(hairHead(coat.hair, cx, cy, r), coat.marks?.face, stroke, `translate(${n(cx)} ${n(cy)}) scale(${n(r)})`)
+      : `<ellipse cx="${n(cx)}" cy="${n(cy)}" rx="${n(r)}" ry="${n(r * 0.9)}" fill="${coat.fur}" ${stroke}/>` +
+        patchedFace(cx, cy, r, coat.marks?.face, stroke)) +
     (coat.mark ? `<path d="M${p(-0.2, -0.95)} Q${p(0, -0.6)} ${p(0.2, -0.95)} Z" fill="${coat.mark}"/>` : '') +
     (coat.tabby
       ? tabbyFace(cx, cy, r, coat.tabby)

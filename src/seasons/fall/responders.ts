@@ -12,7 +12,7 @@
 import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { CAT_FACES, catArm, catCoat, dogCoat, dogFace, sitShoulder } from '../../ui/pets';
+import { MOWZER, besideMowzer, CAT_FACES, catArm, catCoat, dogCoat, dogFace, sitShoulder } from '../../ui/pets';
 import { animate, showWords, type SceneStage } from '../../ui/scenes';
 import {
   BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, openScene, passBox, playHits, riseUp, roomUnder, stand, svg, type Random,
@@ -179,7 +179,7 @@ export function playTree(ctx: CelebrationContext, random: Random = Math.random):
     stand(scene, 'rescue-tree', tree.x, floor, tree.height * 0.8, tree.height, TREE);
     const steps = stand(scene, 'rescue-ladder', ladder.x, floor, ladder.width, ladder.height, ladderSvg(ladder.width, ladder.height));
     animate(steps, [{ transform: `translateY(${(ladder.height * 1.05).toFixed(0)}px)` }, { transform: 'none' }], 300, 700, 'ease-out');
-    const paint = Math.floor(random() * CAT_FACES.length);
+    const paint = besideMowzer(crowd.length + 1, random) - 1;
     const guests: Role[] = [(own, arms) => arms(catCoat(own)), medic, officer, volunteer];
     for (const [index, { x, height }] of crowd.entries()) {
       const cat = stand(scene, 'rescue-cat', x, floor, height * SITTING, height, `<div class="season-fill">${responder(guests[index]!, paint + index + 2, wave)}</div>`);
@@ -187,7 +187,7 @@ export function playTree(ctx: CelebrationContext, random: Random = Math.random):
       animate(cat.firstElementChild!, [{ transform: 'none' }, { transform: 'translateY(-9%)' }, { transform: 'none' }], DOWN_AT + DOWN_MS + index * 90, 600, 'ease-in-out', 4, 'none');
     }
     const width = climber.height * SITTING;
-    const coat = catCoat(paint);
+    const coat = catCoat(MOWZER);
     // Both arms reach up while it climbs, and are round the kitten on the way down.
     const sleeve = { fill: TURNOUT.fill, line: TURNOUT.line };
     const reach = coatOf(TURNOUT) + FIRE_HELMET + catArm(coat, sitShoulder(-1), [7, 18], { sleeve, elbow: [7, 30] }) + catArm(coat, sitShoulder(1), [43, 18], { sleeve, elbow: [43, 30] });
@@ -196,7 +196,7 @@ export function playTree(ctx: CelebrationContext, random: Random = Math.random):
     const baby = `<svg x="${(25 - 25 * small).toFixed(1)}" y="${(56 - 64 * small).toFixed(1)}" width="${(50 * small).toFixed(1)}" height="${(64 * small).toFixed(1)}" viewBox="0 0 50 64" overflow="visible">${dressedCat(paint + 1, '', 'happy', 'up', { front: 'none', tail: false })}</svg>`;
     const box = stand(
       scene, 'rescue-climber', ladder.x, floor, width, climber.height,
-      `<div class="season-fill climb-up">${dressedCat(paint, reach, 'happy', 'up', BEARING)}</div><div class="season-fill climb-down">${dressedCat(paint, coatOf(TURNOUT) + FIRE_HELMET + baby + hold, 'happy', 'up', BEARING)}</div>`,
+      `<div class="season-fill climb-up">${dressedCat(MOWZER, reach, 'happy', 'up', BEARING)}</div><div class="season-fill climb-down">${dressedCat(MOWZER, coatOf(TURNOUT) + FIRE_HELMET + baby + hold, 'happy', 'up', BEARING)}</div>`,
     );
     const rungs = 8;
     const climb = (down: boolean): Keyframe[] => Array.from({ length: rungs * 2 + 1 }, (_, index) => {

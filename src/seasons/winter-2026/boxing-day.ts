@@ -206,7 +206,7 @@ export function playFort(ctx: CelebrationContext, random: Random = Math.random):
       sounds.push({ at: seen, sound: 'pop' });
     }
     for (const [index, { x, foot, width, height, at }] of open.entries()) {
-      const box = stand(scene, 'boxing-open', x, foot, width, height, openBox(index, dressedCat(paint + index + 3, paperCrown(index))));
+      const box = stand(scene, 'boxing-open', x, foot, width, height, openBox(index, dressedCat(paint + boxes.length + index, paperCrown(index))));
       land(box, at, foot);
       const up = 4700 + index * 260;
       animate(box.querySelector('.box-cat')!, [{ transform: 'translateY(66px)' }, { transform: 'translateY(-7px)', offset: 0.65 }, { transform: 'none' }], up, 620, 'ease-out');

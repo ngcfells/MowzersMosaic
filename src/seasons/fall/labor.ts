@@ -9,7 +9,7 @@ import type { SoundCue } from '../../audio/engine';
 import { tailRoot } from '../../ui/tabby-marks';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { CAT_FACES, catArm, catCoat, catHeadSvg, catHold, sitShoulder } from '../../ui/pets';
+import { MOWZER, besideMowzer, CAT_FACES, catArm, catCoat, catHeadSvg, catHold, sitShoulder } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
 import {
   BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, openScene, passBox, pawBox, playHits, riseUp, roomUnder, spotPlan, stand, svg,
@@ -207,8 +207,8 @@ export function playLake(ctx: CelebrationContext, random: Random = Math.random):
       band.style.top = `${(floor - room * share).toFixed(1)}px`;
       scene.append(band);
     }
-    const paint = Math.floor(random() * CAT_FACES.length);
-    const box = stand(scene, 'labor-hammock', hammock.x, floor, hammock.width, hammock.height, hammockSvg(paint));
+    const paint = besideMowzer(4, random) - 1;
+    const box = stand(scene, 'labor-hammock', hammock.x, floor, hammock.width, hammock.height, hammockSvg(MOWZER));
     animate(box.querySelector('.hammock')!, [{ transform: 'rotate(-3deg)' }, { transform: 'rotate(3deg)' }, { transform: 'rotate(-3deg)' }], 0, 2700, 'ease-in-out', 4);
     for (const [index, { x, height, at }] of guests.entries()) {
       const cat = stand(scene, 'labor-cat', x, floor, height * SITTING, height, `<div class="season-fill">${sipper(paint + index + 1)}</div>`);

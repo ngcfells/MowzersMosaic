@@ -1,6 +1,6 @@
 /** Smoke and Mirrors Day: mirrors slide in and the board is in nine places, and when they fold it is in none; a magician saws a box in two, and both halves walk off as whole cats. */
 import { IN, OUT, SOFT, range, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catFace, catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catFace, catSitSvg } from '../../ui/pets';
 
 const SMOKE = '<svg viewBox="0 0 100 70" aria-hidden="true"><g fill="#e6e0f0"><circle cx="24" cy="44" r="19"/><circle cx="48" cy="28" r="24"/><circle cx="76" cy="42" r="20"/><circle cx="50" cy="52" r="18"/></g><g fill="#ffffff" opacity="0.7"><circle cx="44" cy="22" r="11"/><circle cx="70" cy="36" r="9"/><circle cx="24" cy="38" r="8"/></g></svg>';
 
@@ -93,7 +93,7 @@ const day: DayScene = {
     }
     const size = Math.min(h * 0.36, w * 0.36);
     const magX = joint - (phone ? 0 : box * 0.1);
-    const wizard = p.prop(catSitSvg(3, 'calm').replace(/<\/svg>$/, '<path d="M13 31 C2 42 0 54 1 63 H16 C13 50 15 40 19 34 Z M37 31 C48 42 50 54 49 63 H34 C37 50 35 40 31 34 Z" fill="#8a2c8a" stroke="#2c0c34" stroke-width="1.6"/><path d="M17 32 L25 37 L33 32 L33 41 L25 37 L17 41 Z" fill="#e0405c" stroke="#5c1024" stroke-width="1.4" stroke-linejoin="round"/><path d="M13 9 V-14 H37 V9 Z" fill="#1c1a26" stroke="#0a0810" stroke-width="1.6"/><path d="M13 3 H37 V9 H13 Z" fill="#e0405c"/><path d="M5 9 H45" stroke="#0a0810" stroke-width="4" stroke-linecap="round"/></svg>'), magX, size * 0.78, size, foot - tall * 0.62);
+    const wizard = p.prop(catSitSvg(MOWZER, 'calm').replace(/<\/svg>$/, '<path d="M13 31 C2 42 0 54 1 63 H16 C13 50 15 40 19 34 Z M37 31 C48 42 50 54 49 63 H34 C37 50 35 40 31 34 Z" fill="#8a2c8a" stroke="#2c0c34" stroke-width="1.6"/><path d="M17 32 L25 37 L33 32 L33 41 L25 37 L17 41 Z" fill="#e0405c" stroke="#5c1024" stroke-width="1.4" stroke-linejoin="round"/><path d="M13 9 V-14 H37 V9 Z" fill="#1c1a26" stroke="#0a0810" stroke-width="1.6"/><path d="M13 3 H37 V9 H13 Z" fill="#e0405c"/><path d="M5 9 H45" stroke="#0a0810" stroke-width="4" stroke-linecap="round"/></svg>'), magX, size * 0.78, size, foot - tall * 0.62);
     p.scene.insertBefore(wizard, wag);
     track(wizard, [[300, { y: size * 1.2 }, OUT], [700, { y: 0 }], ...range(14, (one): Key => [saw + 100 + one * 135, { x: one % 2 ? 7 : -7, r: one % 2 ? 2.5 : -2.5 }, SOFT]), [apart, { x: 0, r: 0 }, OUT], [apart + 300, { y: -h * 0.03 }, SOFT], [apart + 650, { y: 0 }], [opens + 900, { r: 0 }, SOFT], [opens + 1150, { r: -14 }, SOFT], [opens + 1600, {}, SOFT], [opens + 1850, { r: 14 }, SOFT], [opens + 2300, {}, SOFT], [opens + 2550, { r: 0 }, OUT], [opens + 2750, { y: -h * 0.02 }], [opens + 2950, { y: 0 }]]);
     const blade = p.prop(svg('0 0 120 40', `<path d="M2 8 H90 V24 L${range(15, (one) => `${87 - one * 6} ${one % 2 ? 24 : 30}`).join(' L')} L2 20 Z" fill="#d3dbe4" stroke="#3a4450" stroke-width="2" stroke-linejoin="round"/><path d="M88 4 H112 C120 4 120 30 110 32 H94 L88 26 Z M98 12 V23 H108 V12 Z" fill="#c98a3c" fill-rule="evenodd" stroke="#4a2c10" stroke-width="2" stroke-linejoin="round"/>`), joint + box * 0.3, box * 1.15, box * 0.38, foot - tall * 1.05);

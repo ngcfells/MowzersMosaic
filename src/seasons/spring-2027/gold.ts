@@ -10,7 +10,7 @@
 import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import { claimNearest } from '../../ui/flight';
-import { CAT_FACES } from '../../ui/pets';
+import { MOWZER, CAT_FACES } from '../../ui/pets';
 import { animate, fixedBox, knockTile, scaleOf, type SceneStage } from '../../ui/scenes';
 import { dressedCat } from '../../ui/season-kit';
 import type { ShuffleVariant } from '../../ui/variants';
@@ -66,7 +66,7 @@ export function planGold(stage: SceneStage, random: Random = Math.random, varian
   const across = right - left;
   const scale = scaleOf(stage);
   const width = Math.min(across * 0.34, clamp(Math.min(across, bottom - top) * 0.24 * scale, 70, 150));
-  const paint = Math.floor(random() * CAT_FACES.length);
+  const paint = variant === 'two-pots' ? Math.floor(random() * CAT_FACES.length) : MOWZER;
   const lead: 1 | -1 = random() < 0.5 ? 1 : -1;
   const ways: (1 | -1)[] = variant === 'two-pots' ? [1, -1] : [lead];
   const pots = ways.map((way, index): GoldPot => {

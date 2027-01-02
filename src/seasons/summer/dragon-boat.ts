@@ -159,7 +159,7 @@ export function playRace(layer: HTMLElement, plan: RacePlan, stage: SceneStage, 
   }
   for (const [turn, pass] of plan.passes.entries()) {
     const span = pass.exitAt - pass.enterAt;
-    const box = passBox(layer, pass, 'dragon-boat', boatSvg(plan.paint + turn, turn), 5, 0.02);
+    const box = passBox(layer, pass, 'dragon-boat', boatSvg(plan.paint + turn * 6, turn), 5, 0.02);
     pull(box, lerp(pass.enterAt, pass.exitAt, RACE_FIRST), span * RACE_BEAT, Math.ceil((1 - RACE_FIRST) / RACE_BEAT));
     // Spray at the bow.
     for (let index = 0; index < 16; index += 1) {
@@ -221,7 +221,7 @@ export function playFinish(ctx: CelebrationContext, random: Random = Math.random
     for (const [index, { y, width, from, to, at, ms }] of boats.entries()) {
       const tall = width * BOAT_ASPECT;
       const boat = fixedBox('season-prop race-boat', 0, y - tall / 2, width, tall);
-      boat.innerHTML = boatSvg(paint + index * 2, index);
+      boat.innerHTML = boatSvg(paint + index * 6, index);
       scene.append(boat);
       // They come on, hang in the middle for the look of it, and shoot over the line.
       animate(boat, [{ transform: `translateX(${from.toFixed(0)}px)`, easing: 'ease-out' }, { transform: `translateX(${lerp(from, to, 0.42 + index * 0.05).toFixed(0)}px)`, offset: 0.45, easing: 'ease-in-out' }, { transform: `translateX(${lerp(from, to, 0.56 + index * 0.06).toFixed(0)}px)`, offset: 0.72, easing: 'ease-in' }, { transform: `translateX(${to.toFixed(0)}px)` }], at, ms);

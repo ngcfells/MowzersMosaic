@@ -1,6 +1,6 @@
 /** Moon Day: the weight goes out of the board, and the tiles bounce off, very slowly, in high arcs; a small step down a ladder, one print in gray dust, and the Earth comes up blue. */
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catFace, catCoat } from '../../ui/pets';
+import { MOWZER, catFace, catCoat } from '../../ui/pets';
 
 const day: DayScene = {
   reload: [5600, (b) => {
@@ -49,7 +49,7 @@ const day: DayScene = {
     const lamp = p.prop('', shipX + shipTall * 0.003, shipTall * 0.120, shipTall * 0.090, shipFoot - shipTall * 0.560);
     lamp.style.cssText += ';background:#ffe8a0;z-index:5;border-radius:3px';
     track(lamp, [[opens, { o: 0 }], [opens + 200, { o: 1 }]]);
-    const coat = catCoat(0);
+    const coat = catCoat(MOWZER);
     const suit = (wave: boolean) => svg('0 0 70 90', `<path d="M20 74 V84 M44 74 V84" stroke="#6c7080" stroke-width="17" stroke-linecap="round"/><path d="M20 72 V83 M44 72 V83" stroke="#f4f4fa" stroke-width="12" stroke-linecap="round"/><path d="M12 87 H28 M37 87 H53" stroke="#6c7080" stroke-width="6" stroke-linecap="round"/><path d="M8 40 H18 V68 H8 Z" fill="#c8ccd8" stroke="#6c7080" stroke-width="2.600"/><path d="M16 46 C16 38 48 38 50 46 L52 74 H13 Z" fill="#f4f4fa" stroke="#6c7080" stroke-width="2.800" stroke-linejoin="round"/><path d="M26 56 H40 V65 H26 Z" fill="#58acf0" stroke="#6c7080" stroke-width="2"/><path d="M17 49 L7 62 ${wave ? 'M48 49 L62 32' : 'M48 49 L58 62'}" stroke="#6c7080" stroke-width="13" stroke-linecap="round"/><path d="M17 49 L7 62 ${wave ? 'M48 49 L62 32' : 'M48 49 L58 62'}" stroke="#f4f4fa" stroke-width="8" stroke-linecap="round"/><circle cx="32" cy="24" r="22" fill="#f4f4fa" stroke="#6c7080" stroke-width="2.800"/>${catFace(33, 26, 13, coat, 'happy')}<circle cx="32" cy="24" r="18.500" fill="#a8d8fc" opacity="0.250"/><path d="M19 17 C22 11 27 8 33 8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`);
     const tall = h * (phone ? 0.230 : 0.260);
     const land = p.floor - h * 0.090;

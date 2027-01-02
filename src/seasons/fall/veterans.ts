@@ -11,7 +11,7 @@
 import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { CAT_FACES, catCoat } from '../../ui/pets';
+import { MOWZER, besideMowzer, CAT_FACES, catCoat } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
 import {
   BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, flagPole, flagTop, lineUp, march, openScene, passBox, planFlagPole, playHits,
@@ -138,16 +138,16 @@ export function playHome(ctx: CelebrationContext, random: Random = Math.random):
     scene.append(lawn);
     const trunk = stand(scene, 'veterans-tree', tree.x, floor, tree.height * 0.8, tree.height, TREE);
     animate(trunk.querySelector('.home-crown')!, [{ transform: 'rotate(-0.8deg)' }, { transform: 'rotate(0.8deg)' }, { transform: 'rotate(-0.8deg)' }], 0, 3200, 'ease-in-out', 4);
-    const paint = Math.floor(random() * CAT_FACES.length);
+    const paint = besideMowzer(family.length, random) - 1;
     for (const [index, { x, height }] of family.entries()) {
       const coat = catCoat(paint + index + 1);
       const cat = stand(scene, 'veterans-cat', x, floor, height * SITTING, height, `<div class="season-fill">${dressedCat(paint + index + 1, wave(coat), 'happy', 'up', BEARING)}</div>`);
       // The kittens cannot wait.
       animate(cat.firstElementChild!, [{ transform: 'none' }, { transform: `translateY(${index ? -13 : -4}%)` }, { transform: 'none' }], 700 + index * 170, 560, 'ease-in-out', index ? 12 : 6);
     }
-    const coat = catCoat(paint);
+    const coat = catCoat(MOWZER);
     const width = home.height * SITTING;
-    const body = `<div class="season-fill">${dressedCat(paint, coatOf(OLIVE) + FIELD_CAP + wave(coat, OLIVE), 'happy', 'up', BEARING).replace(/^(<svg[^>]*>)/, `$1${BAG}`)}</div>`;
+    const body = `<div class="season-fill">${dressedCat(MOWZER, coatOf(OLIVE) + FIELD_CAP + wave(coat, OLIVE), 'happy', 'up', BEARING).replace(/^(<svg[^>]*>)/, `$1${BAG}`)}</div>`;
     const soldier = stand(scene, 'veterans-soldier', home.x, floor, width, home.height, body);
     const walk = HOME_AT - 500;
     animate(soldier, [{ transform: `translateX(${(home.from - home.x).toFixed(1)}px)` }, { transform: 'none' }], 500, walk, 'cubic-bezier(0.3, 0.3, 0.5, 1)');

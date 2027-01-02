@@ -1,6 +1,6 @@
 /** Love a Tree Day: rings spread from the center like a tree's years, and the bark peels off with the tiles; a cat puts its arms round a trunk, and the tree's branches come down and hug back. */
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catSitSvg } from '../../ui/pets';
 
 const LEAF = (tint: string) => `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 36 C2 16 14 4 36 4 C38 26 24 38 4 36 Z" fill="${tint}" stroke="#1f4a24" stroke-width="2.200" stroke-linejoin="round"/><path d="M4 36 L26 14" stroke="#1f4a24" stroke-width="1.800" stroke-linecap="round"/></svg>`;
 const GREENS = ['#6ab04c', '#8cc85c', '#4c9444'];
@@ -51,9 +51,9 @@ const day: DayScene = {
     const tall = h * 0.46;
     const thick = tall * 0.5;
     const [near, tight, hug] = [1300, 2300, 3900];
-    const coat = catCoat(0);
+    const coat = catCoat(MOWZER);
     // Behind the trunk, its head out at the side; the arms are drawn in front of the bark.
-    const peeks = p.prop(catSitSvg(0, 'happy', 'up', { front: 'none' }), mid - thick * 0.8, tall * 0.78, tall, foot);
+    const peeks = p.prop(catSitSvg(MOWZER, 'happy', 'up', { front: 'none' }), mid - thick * 0.8, tall * 0.78, tall, foot);
     track(peeks, [[near - 900, { x: -w * 0.5 - tall, r: 0 }, SOFT], [near, { x: -thick * 0.45, r: 0 }, SOFT], [tight, { x: 0, r: 7 }, SOFT], [hug, { r: 7 }, SOFT], [hug + 700, { r: 11 }, SOFT], [6300, { r: 8 }, SOFT], [7500, { r: 11 }, SOFT], [8700, { r: 8 }]]);
     const trunk = p.prop(svg('0 0 100 220', '<path d="M4 218 C18 204 22 170 21 120 C20 70 22 40 18 0 H82 C78 40 80 70 79 120 C78 170 82 204 96 218 C84 212 76 216 66 219 C58 212 46 212 38 219 C28 214 16 214 4 218 Z" fill="#9a6c44" stroke="#4a2c14" stroke-width="3" stroke-linejoin="round"/><path d="M30 14 C27 40 32 60 29 82 M70 10 C74 40 68 60 71 82 M30 126 C28 140 32 150 30 164 M70 126 C73 140 68 150 71 164 M50 150 C46 170 52 190 48 206" fill="none" stroke="#7a5030" stroke-width="3" stroke-linecap="round"/><path d="M34 98 q7 -7 13 0 M55 98 q7 -7 13 0" fill="none" stroke="#3c2010" stroke-width="3" stroke-linecap="round" class="lids"/><path d="M41 110 q10 10 20 0" fill="none" stroke="#3c2010" stroke-width="3" stroke-linecap="round" class="smile"/>'), mid, thick * 1.35, h * 1.02, foot + h * 0.02);
     for (const name of ['.lids', '.smile']) trunk.querySelector(name)!.animate([{ opacity: 0 }, { opacity: 1 }], { delay: hug - 200, duration: 500, fill: 'both' });

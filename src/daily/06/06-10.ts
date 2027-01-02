@@ -1,6 +1,6 @@
 /** Ballpoint Pen Day: a pen scribbles over the tiles, round and round, to get the ink going; a cat signs its name with a flourish that goes round the page and underlines itself. */
 import { IN, OUT, SOFT, held, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat } from '../../ui/pets';
+import { MOWZER, catCoat } from '../../ui/pets';
 
 const INK = '#2448b8';
 /** The pen, 30 x 160, its point at 15, 159. */
@@ -59,7 +59,7 @@ const day: DayScene = {
     pen.style.transformOrigin = '50% 99.400%';
     const at = (one: number): Key[1] => ({ x: left + points[one]!.x, y: top + points[one]!.y - tall / 2 });
     const stops = range(Math.floor(points.length / 3), (one) => one * 3);
-    held(b, pen, 0, [0.5, 0.55], -80, [[start - 380, { ...at(0), y: -tall, r: 32 }, OUT], ...stops.filter((one) => drawn[one]! <= dry).map((one): Key => [when(drawn[one]!), { ...at(one), r: 32 }]), [wet + 40, { r: 20 }, OUT], [wet + 80, { r: 40 }], ...stops.filter((one) => drawn[one]! > dry).map((one): Key => [when(drawn[one]!), { ...at(one), r: 32 }]), [end + 60, {}, IN], [end + 480, { x: left + width + b.view.width * 0.600, y: -tall }]]);
+    held(b, pen, MOWZER, [0.5, 0.55], -80, [[start - 380, { ...at(0), y: -tall, r: 32 }, OUT], ...stops.filter((one) => drawn[one]! <= dry).map((one): Key => [when(drawn[one]!), { ...at(one), r: 32 }]), [wet + 40, { r: 20 }, OUT], [wet + 80, { r: 40 }], ...stops.filter((one) => drawn[one]! > dry).map((one): Key => [when(drawn[one]!), { ...at(one), r: 32 }]), [end + 60, {}, IN], [end + 480, { x: left + width + b.view.width * 0.600, y: -tall }]]);
     // The page is no good to anybody now.
     const crush = end + 250;
     for (const tile of b.tiles) {
@@ -121,7 +121,7 @@ const day: DayScene = {
     const stamped = ends + 750;
     track(stamp, [[stamped, { o: 0 }], [stamped + 1, { o: 1, r: 12, s: 1.060 }], [stamped + 120, { s: 1 }]]);
     // The one who signs: a paw, an arm as long as the desk is wide, and a pen that suits it.
-    const coat = catCoat(0);
+    const coat = catCoat(MOWZER);
     const penTall = h * (phone ? 0.420 : 0.480);
     const unit = penTall / 160;
     const long = Math.round((h * 1.700) / unit);

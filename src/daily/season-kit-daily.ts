@@ -200,12 +200,14 @@ export const sideSvg = catSideSvg;
 
 /** A cat rolled up asleep, 80 x 40. */
 export const curledCat = (paint: number): string => {
-  const { fur, line, mark, marks } = catCoat(paint);
+  const { fur, line, mark: plain, marks, hair, tabby } = catCoat(paint);
+  const mark = plain ?? tabby?.stripe;
+  const wide = hair === 'long' ? 7.4 : hair === 'sleek' ? 2.8 : 4.6;
   const edge = `stroke="${line}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
   // Shut eyes are pale on a dark face.
   const lid = lineOn(marks?.around ?? fur) === lineOn('#000000') ? lineOn('#000000') : line;
   const [body, head] = ['M8 38 C2 16 24 4 46 6 C63.6 7.6 73.5 18.2 73.7 29.5 L66 38 Z', 'M10 24 L8 12 L18 18 H26 L35 12 L34 25 C36 38 8 38 10 24 Z'];
-  return svg('0 0 80 40', `<path d="${body}" fill="${fur}" ${edge}/>${patched(body, marks?.lie, edge, 'translate(-50 -12) scale(1.45 1.05)')}${mark ? `<path d="M34 7 l2 9 M44 6 l1 9 M54 8 l-1 9" stroke="${mark}" stroke-width="3" stroke-linecap="round"/>` : ''}<path d="${head}" fill="${fur}" ${edge}/>${patched(head, marks?.face, edge, 'translate(22 23) scale(13.5 11)')}<path d="M14 27 q3 2.6 6 0 M24 27 q3 2.6 6 0" fill="none" ${edge} style="stroke:${lid}"/>${tailOnBody('M70.5 29.5 C70.5 40 50 41 36 36', 8, 4.6, line, marks?.tail ?? fur)}`);
+  return svg('0 0 80 40', `<path d="${body}" fill="${fur}" ${edge}/>${patched(body, marks?.lie, edge, 'translate(-50 -12) scale(1.45 1.05)')}${mark ? `<path d="M34 7 l2 9 M44 6 l1 9 M54 8 l-1 9" stroke="${mark}" stroke-width="3" stroke-linecap="round"/>` : ''}<path d="${head}" fill="${fur}" ${edge}/>${patched(head, marks?.face, edge, 'translate(22 23) scale(13.5 11)')}<path d="M14 27 q3 2.6 6 0 M24 27 q3 2.6 6 0" fill="none" ${edge} style="stroke:${lid}"/>${tailOnBody('M70.5 29.5 C70.5 40 50 41 36 36', wide + 3.4, wide, line, marks?.tail ?? fur)}`);
 };
 /** A dog from the side, 100 x 60, as `sideSvg` is a cat; `walk` moves its legs. */
 export const dogSide = dogSideSvg;
@@ -303,8 +305,10 @@ export const range = <T>(count: number, make: (index: number) => T): T[] => Arra
 
 /** A cat with all four paws spread, seen from behind (60 x 84): it climbs up something, or falls on it. */
 export function backCat(paint: number): string {
-  const { fur, line, mark, marks } = catCoat(paint);
+  const { fur, line, mark: plain, marks, hair, tabby } = catCoat(paint);
+  const mark = plain ?? tabby?.stripe;
+  const wide = hair === 'long' ? 7 : hair === 'sleek' ? 2.4 : 3.6;
   const limbs = 'M22 36 L9 17 M38 36 L51 17 M22 60 L9 72 M38 60 L51 72';
   const edge = `stroke="${line}" stroke-width="2.400" stroke-linejoin="round"`;
-  return svg('0 0 60 84', `<path d="M30 66 C28 78 40 74 41 82" fill="none" stroke="${line}" stroke-width="7" stroke-linecap="round"/><path d="M30 66 C28 78 40 74 41 82" fill="none" stroke="${marks?.tail ?? fur}" stroke-width="3.600" stroke-linecap="round"/><path d="${limbs}" stroke="${line}" stroke-width="12" stroke-linecap="round"/><path d="${limbs}" stroke="${fur}" stroke-width="7.600" stroke-linecap="round"/><path d="M30 28 C42 28 45 42 45 52 C45 64 39 70 30 70 C21 70 15 64 15 52 C15 42 18 28 30 28 Z" fill="${fur}" stroke="${line}" stroke-width="2.400"/>${patched('M30 28 C42 28 45 42 45 52 C45 64 39 70 30 70 C21 70 15 64 15 52 C15 42 18 28 30 28 Z', marks?.sit, edge, 'translate(5 9) scale(1 0.98)')}${tailRoot('M30 66 C28 78 40 74 41 82', 3.6, marks?.tail ?? fur, 40, '', marks?.tail ? 22 : 0)}${mark ? `<path d="M23 44 q7 4 14 0 M21 52 q9 5 18 0 M23 60 q7 4 14 0" fill="none" stroke="${mark}" stroke-width="3" stroke-linecap="round"/>` : ''}<path d="M18 17 L16 2 L28 9 H32 L44 2 L42 17 C45 28 38 35 30 35 C22 35 15 28 18 17 Z" fill="${fur}" stroke="${line}" stroke-width="2.400" stroke-linejoin="round"/>${patchedBack('M18 17 L16 2 L28 9 H32 L44 2 L42 17 C45 28 38 35 30 35 C22 35 15 28 18 17 Z', marks, edge, [30, 20, 15, 15])}${mark ? `<path d="M30 12 V20 M24 14 L25 20 M36 14 L35 20" stroke="${mark}" stroke-width="2.600" stroke-linecap="round"/>` : ''}`);
+  return svg('0 0 60 84', `<path d="M30 66 C28 78 40 74 41 82" fill="none" stroke="${line}" stroke-width="${(wide + 3.4).toFixed(1)}" stroke-linecap="round"/><path d="M30 66 C28 78 40 74 41 82" fill="none" stroke="${marks?.tail ?? fur}" stroke-width="${wide}" stroke-linecap="round"/><path d="${limbs}" stroke="${line}" stroke-width="12" stroke-linecap="round"/><path d="${limbs}" stroke="${fur}" stroke-width="7.600" stroke-linecap="round"/><path d="M30 28 C42 28 45 42 45 52 C45 64 39 70 30 70 C21 70 15 64 15 52 C15 42 18 28 30 28 Z" fill="${fur}" stroke="${line}" stroke-width="2.400"/>${patched('M30 28 C42 28 45 42 45 52 C45 64 39 70 30 70 C21 70 15 64 15 52 C15 42 18 28 30 28 Z', marks?.sit, edge, 'translate(5 9) scale(1 0.98)')}${tailRoot('M30 66 C28 78 40 74 41 82', wide, marks?.tail ?? fur, 40, '', marks?.tail ? 22 : 0)}${mark ? `<path d="M23 44 q7 4 14 0 M21 52 q9 5 18 0 M23 60 q7 4 14 0" fill="none" stroke="${mark}" stroke-width="3" stroke-linecap="round"/>` : ''}<path d="M18 17 L16 2 L28 9 H32 L44 2 L42 17 C45 28 38 35 30 35 C22 35 15 28 18 17 Z" fill="${fur}" stroke="${line}" stroke-width="2.400" stroke-linejoin="round"/>${patchedBack('M18 17 L16 2 L28 9 H32 L44 2 L42 17 C45 28 38 35 30 35 C22 35 15 28 18 17 Z', marks, edge, [30, 20, 15, 15])}${mark ? `<path d="M30 12 V20 M24 14 L25 20 M36 14 L35 20" stroke="${mark}" stroke-width="2.600" stroke-linecap="round"/>` : ''}`);
 }

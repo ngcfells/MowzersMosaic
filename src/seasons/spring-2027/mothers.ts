@@ -59,7 +59,7 @@ export function playBouquets(layer: HTMLElement, plan: BouquetPlan, stage: Scene
   }
   for (const [turn, pass] of plan.passes.entries()) {
     const span = pass.exitAt - pass.enterAt;
-    const box = passBox(layer, pass, 'mothers-family', familySvg(plan.paint + turn * 2));
+    const box = passBox(layer, pass, 'mothers-family', familySvg(plan.paint + turn * 4));
     trot(box, pass.enterAt, span, 420);
     // Little legs have to hop to keep up.
     for (const [index, kitten] of [...box.querySelectorAll('.mother-kitten')].entries()) animate(kitten, [{ translate: '0 0' }, { translate: '0 -7px' }, { translate: '0 0' }], pass.enterAt + index * 90, 300, 'ease-in-out', Math.ceil(span / 300));

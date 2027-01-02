@@ -62,7 +62,7 @@ export function playVesakLights(layer: HTMLElement, plan: VesakPlan, stage: Scen
   }
   for (const [turn, pass] of plan.passes.entries()) {
     const span = pass.exitAt - pass.enterAt;
-    march(passBox(layer, pass, 'vesak-parade', paradeSvg(plan.paint + turn * 2)), pass.enterAt, span, 440);
+    march(passBox(layer, pass, 'vesak-parade', paradeSvg(plan.paint + turn * 3)), pass.enterAt, span, 440);
   }
   return taken;
 }

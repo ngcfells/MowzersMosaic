@@ -1,6 +1,6 @@
 /** Paperback Book Day: pages riffle, and the tiles run by like a flip book till the last blank one; a cat reads on a train, a bench, a bough, and it is the seasons that turn like pages. */
 import { IN, SOFT, range, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catHold, catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 const day: DayScene = {
   reload: [5500, (b) => {
@@ -90,9 +90,9 @@ const day: DayScene = {
     for (const [index, color] of [[1, '#ff9cbc'], [3, '#d8602c']] as const) for (const one of range(12, (each) => each)) { const bit = put(index, `<svg viewBox="0 0 30 20"><path d="M2 10 C8 0 22 0 28 10 C22 20 8 20 2 10 Z" fill="${color}"/></svg>`, ((one * 0.755 + 0.100) % 1) * w, h * 0.034, h * 0.024, p.floor - h * 0.900); bit.animate([{ transform: 'translate(0,0) rotate(0deg)' }, { transform: `translate(${h * 0.120}px, ${h * 0.450}px) rotate(200deg)`, offset: 0.500 }, { transform: `translate(${-h * 0.050}px, ${h * 0.920}px) rotate(420deg)` }], { duration: 2600 + (one % 4) * 300, delay: -one * 420, iterations: Infinity }); }
     // The one thing that stays where it is.
     const tall = h * (phone ? 0.420 : 0.460);
-    const coat = catCoat(5);
+    const coat = catCoat(MOWZER);
     const cover = '<path d="M25 40 C20 36 10 36 4 39 V59 C10 56 20 56 25 60 C30 56 40 56 46 59 V39 C40 36 30 36 25 40 Z" fill="#d8443c" stroke="#4c1010" stroke-width="2" stroke-linejoin="round"/><path d="M25 40 V60" stroke="#4c1010" stroke-width="2"/><path d="M9 44 H20 M9 49 H17 M30 44 H41 M33 49 H41" stroke="#ffd8a0" stroke-width="2.200" stroke-linecap="round"/>';
-    const reader = (mood: 'calm' | 'happy' | 'scared', extra: string) => catSitSvg(5, mood, 'up', { front: 'none' }).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${extra}${catHold(coat, cover, [[-1, [5, 50]], [1, [45, 50]]])}</svg>`);
+    const reader = (mood: 'calm' | 'happy' | 'scared', extra: string) => catSitSvg(MOWZER, mood, 'up', { front: 'none' }).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${extra}${catHold(coat, cover, [[-1, [5, 50]], [1, [45, 50]]])}</svg>`);
     const scarf = '<path d="M13 31 C20 37 30 37 37 31 L38 36 C30 42 20 42 12 36 Z" fill="#4c7cc8" stroke="#142c54" stroke-width="1.600"/><path d="M14 9 C15 -2 35 -2 36 9 L37 13 H13 Z" fill="#4c7cc8" stroke="#142c54" stroke-width="1.700" stroke-linejoin="round"/><circle cx="25" cy="-1" r="3.600" fill="#fff" stroke="#142c54" stroke-width="1.500"/>';
     const shades = '<path d="M13 17 H37" stroke="#17120f" stroke-width="2"/><path d="M14 17 H24 C24 25 15 25 14 17 Z M26 17 H36 C35 25 26 25 26 17 Z" fill="#17120f"/>';
     const poses = [['calm', scarf], ['calm', ''], ['scared', shades], ['happy', '']] as const;

@@ -9,7 +9,7 @@ import type { SoundCue } from '../../audio/engine';
 import { beatOf, tune } from '../../audio/tunes';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { CAT_FACES } from '../../ui/pets';
+import { MOWZER, besideMowzer } from '../../ui/pets';
 import { animate, fixedBox, type SceneStage } from '../../ui/scenes';
 import { } from '../../ui/sea-art';
 import { BEARING, waving,
@@ -70,7 +70,7 @@ export function playObon(layer: HTMLElement, plan: ObonPlan, stage: SceneStage, 
     const span = pass.exitAt - pass.enterAt;
     const one = (x: number, html: string, y = 0, wide = 56, tall = 60) => `<svg x="${x}" y="${y}" width="${wide}" height="${tall}" overflow="visible">${html}</svg>`;
     if (dancing) {
-      const box = passBox(layer, pass, 'obon-dancers', svg('0 0 170 70', [0, 1, 2].map((index) => one(4 + index * 56, dancer(plan.paint + index + turn, index + turn), 6, 50, 64)).join('')), 4, 0.03);
+      const box = passBox(layer, pass, 'obon-dancers', svg('0 0 170 70', [0, 1, 2].map((index) => one(4 + index * 56, dancer(plan.paint + index + turn * 3, index + turn), 6, 50, 64)).join('')), 4, 0.03);
       dance(box, pass.enterAt, span);
       continue;
     }
@@ -135,7 +135,7 @@ export function playDance(ctx: CelebrationContext, random: Random = Math.random)
   openScene(ctx, 'is-bon-dance', DANCE_MS, (scene, view, floor) => {
     const { tower, dancers, strings } = planDance(view, floor);
     const beat = beatOf('bon-drum');
-    const paint = Math.floor(random() * CAT_FACES.length);
+    const paint = besideMowzer(dancers.length, random);
     // Two strings of lanterns, from the top of the tower to the corners.
     for (let index = 0; index < strings.count; index += 1) {
       const share = (index + 0.5) / strings.count;
@@ -147,7 +147,7 @@ export function playDance(ctx: CelebrationContext, random: Random = Math.random)
       animate(lamp, [{ opacity: 0.250 }, { opacity: 1 }], 300 + index * 40, 500);
       animate(lamp, [{ rotate: '-5deg' }, { rotate: '5deg' }, { rotate: '-5deg' }], 0, 1900 + (index % 4) * 130, 'ease-in-out', 5);
     }
-    const stage = stand(scene, 'bon-tower', tower.x, floor, tower.width, tower.height, TOWER(paint + 4));
+    const stage = stand(scene, 'bon-tower', tower.x, floor, tower.width, tower.height, TOWER(MOWZER));
     riseUp(stage, 100, 800);
     const stick = stage.querySelector('.tower-stick');
     // The arm lifts the stick from the shoulder, and it comes down on the drum.

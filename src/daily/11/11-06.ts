@@ -1,7 +1,7 @@
 /** Saxophone Day: a low note goes up through the bends of the pipe, and out of the bell come the tiles, bent; a cat on a fire escape plays to the moon, and window by window the street plays along. */
 import { beatOf } from '../../audio/tunes';
 import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catFace, catHold, catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catFace, catHold, catSitSvg } from '../../ui/pets';
 
 const L = '#30243c';
 const S = `stroke="${L}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
@@ -89,10 +89,10 @@ const day: DayScene = {
     if (!phone) { const wall = p.prop('', sx - h * 0.450, h * 0.500, h * 0.900); wall.style.cssText += `;background:#5c3c5c;border-right:4px solid ${L};z-index:2`; }
     const deckY = stairFoot - h * (phone ? 0.336 : 0.384) * 0.500;
     const tall = h * (phone ? 0.340 : 0.420);
-    const coat = catCoat(2);
+    const coat = catCoat(MOWZER);
     const HAT = `<path d="M10 8 H40 V12 H10 Z M15 8 L16 -3 H34 L35 8 Z" fill="#5c7cb4" stroke="${L}" stroke-width="1.700" stroke-linejoin="round"/><path d="M15 6 H35" stroke="#fcd44c" stroke-width="2.600"/>`;
     const HORN = `<g transform="translate(25 25) scale(0.260)">${SAX}</g>`;
-    const cat = p.prop(catSitSvg(2, 'happy', 'up', { front: 'none' }).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${catHold(coat, HORN, [[-1, [35, 42]], [1, [40, 54]]] as never)}${HAT}</svg>`), sx, tall * 0.780, tall, deckY);
+    const cat = p.prop(catSitSvg(MOWZER, 'happy', 'up', { front: 'none' }).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${catHold(coat, HORN, [[-1, [35, 42]], [1, [40, 54]]] as never)}${HAT}</svg>`), sx, tall * 0.780, tall, deckY);
     cat.style.zIndex = '5';
     track(cat, range(26, (one): Key => [starts + one * half, { r: one % 4 < 2 ? (one % 2 ? 0 : 8) : (one % 2 ? 0 : -7), sy: one % 2 ? 1 : 1.030 }, SOFT]));
     for (const one of range(11, (index) => index)) { const note = p.prop(NOTE(['#fcd44c', '#fff', '#f08cac'][one % 3]!), sx + tall * 0.260, h * 0.070, h * 0.084, deckY - tall * 0.300); note.style.zIndex = '6'; const at = starts + one * half * 2; const [mx, my] = [(phone ? w * 0.780 : mid - h * 0.100) - sx - tall * 0.260, -(h * 0.740 - (p.floor - deckY) - tall * 0.300)]; track(note, [[at, { o: 0, s: 0.400 }], [at + 150, { o: 1, s: 1 }, SOFT], [at + 700, { x: mx * 0.400, y: my * 0.300 - (one % 2 ? h * 0.060 : 0), r: one % 2 ? 14 : -14 }, SOFT], [at + 1400, { x: mx * 0.850, y: my * 0.850, r: one % 2 ? -10 : 10 }, SOFT], [at + 1700, { x: mx, y: my, s: 0.400, o: 0 }]]); }

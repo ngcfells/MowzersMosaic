@@ -14,7 +14,7 @@
 import type { SoundCue, VoiceCue } from '../audio/engine';
 import { clamp, lerp, svgNumber as n } from '../math';
 import { UP_GRIP, catArmUp } from './cat-arm';
-import { CAT_FACES, catCoat, catFace, catHeadSvg, catSitSvg } from './pets';
+import { CAT_FACES, castOf, catCoat, catFace, catHeadSvg, catSitSvg } from './pets';
 import { animate, tileCopy, vanishAt, type SceneStage } from './scenes';
 import { IN, OUT, SOFT, track, type Key } from './track';
 import type { ShuffleVariant } from './variants';
@@ -833,9 +833,8 @@ export function planParlorScene(stage: SceneStage, random: Random = Math.random,
   const left = clamp((board.left + board.right - size) / 2, 0, Math.max(0, view.width - size));
   const top = board.top + Math.max(high * 0.14, (high - size) * 0.6);
   const unit = size / MAT;
-  // Four different cats: two that play, and they look on with a third.
-  const paints = [...CAT_FACES.keys()];
-  const cats = [0, 1, 2].map(() => paints.splice(Math.min(paints.length - 1, Math.floor(random() * paints.length)), 1)[0]!);
+  // Different cats: two that play, and they look on with a third.
+  const cats = castOf(3, random);
   const [one, two, third] = cats as [number, number, number];
   const game = new Game(random, -left / unit - ARM, (view.width - left) / unit + ARM, (view.height - top) / unit + ARM);
   const { mat, play } = GAMES[variant];

@@ -1,6 +1,6 @@
 /** Lighthouse Day: a beam sweeps round, and where it has passed there is only dark water; a keeper cat climbs the winding stair with a lamp, and the storm sits down like a dog. */
 import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catHold, catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 const day: DayScene = {
   reload: [5600, (b) => {
@@ -60,10 +60,10 @@ const day: DayScene = {
     room.querySelector('.glow')!.animate([{ opacity: 0 }, { opacity: 1 }, { opacity: 0.300 }, { opacity: 1 }], { delay: lit, duration: 420, fill: 'both' });
     // Round and round, that is: to and fro.
     const tall = high * 0.250;
-    const coat = catCoat(4);
+    const coat = catCoat(MOWZER);
     const hat = '<path d="M14 11 C14 2 20 -1 25 -1 C30 -1 36 2 36 11 Z" fill="#ffc83c" stroke="#6c4c04" stroke-width="1.700"/><path d="M9 12 C18 7 32 7 41 12 C34 15 16 15 9 12 Z" fill="#ffc83c" stroke="#6c4c04" stroke-width="1.700" stroke-linejoin="round"/>';
     const lamp = '<path d="M40 26 C40 20 50 20 50 26" fill="none" stroke="#24304c" stroke-width="1.600"/><circle cx="45" cy="34" r="13" fill="#ffe88c" opacity="0.450"/><path d="M40 26 H50 L52 41 H38 Z" fill="#fff4a4" stroke="#24304c" stroke-width="1.700" stroke-linejoin="round"/><path d="M45 31 C48 35 47 38 45 38 C43 38 42 35 45 31 Z" fill="#ff9c2c"/>';
-    const keeper = p.prop(catSitSvg(4, 'calm', 'up', { front: 'left' }).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${hat}${catHold(coat, lamp, [[1, [45, 25]]])}</svg>`), x, tall * 0.780, tall, wallFoot);
+    const keeper = p.prop(catSitSvg(MOWZER, 'calm', 'up', { front: 'left' }).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${hat}${catHold(coat, lamp, [[1, [45, 25]]])}</svg>`), x, tall * 0.780, tall, wallFoot);
     keeper.style.zIndex = '5';
     const each = (lit - 300 - climbs) / flights;
     const reach = wide * 0.200;

@@ -470,7 +470,8 @@ describe('helper cat', () => {
     expect(helperCat(2.9).paint).toBe(2);
     const seen = new Set<string>();
     for (let roll = 0; roll < 1; roll += 0.01) seen.add(pickHelperCat(() => roll).arm.id);
-    expect([...seen].sort()).toEqual([...HELPER_ARMS].sort());
+    // A cat with long fur has the arm of the short-haired one of its color.
+    expect([...seen].sort()).toEqual([...new Set(HELPER_ARMS)].sort());
     expect(pickHelperCat(() => 1).paint).toBe(CAT_FACES.length - 1);
   });
 });

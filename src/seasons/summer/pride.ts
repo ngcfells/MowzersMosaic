@@ -133,7 +133,7 @@ export function playPrideMarch(layer: HTMLElement, plan: PrideMarchPlan, stage: 
     const { enterAt, exitAt, width, height } = pass;
     const span = exitAt - enterAt;
     if (giant) {
-      const box = passBox(layer, pass, 'pride-run', giantFlag(plan.paint, ((width * 0.19 * 0.6) / height) * 100));
+      const box = passBox(layer, pass, 'pride-run', giantFlag(plan.paint + row * 8, ((width * 0.19 * 0.6) / height) * 100));
       runBillow(box, enterAt, span);
       trot(box, enterAt, span, 330);
       for (const [index, cat] of [...box.querySelectorAll('.pride-puller')].entries()) animate(cat, [{ translate: '0 0' }, { translate: '0 -9%' }, { translate: '0 0' }], enterAt + index * 60, 330, 'ease-in-out', Math.ceil(span / 330));
@@ -241,7 +241,7 @@ export function playPrideParade(ctx: CelebrationContext, random: Random = Math.r
     ground(scene, 'pride-street', street, floor);
     flagLine(scene, view.width, floor - room, clamp(room * 0.05, 6, 32), clamp(room * 0.12, 20, 52));
     const { x, foot, width } = float;
-    const box = stand(scene, 'pride-float', x, foot, width, width * FLOAT_ASPECT, floatSvg(paint + 1));
+    const box = stand(scene, 'pride-float', x, foot, width, width * FLOAT_ASPECT, floatSvg(paint + far.xs.length));
     const show = random() < 0.5 ? tune('mambo-band-long', PARADE_TUNE) : tune('mambo-band-2-long', PARADE_TUNE);
     const beat = beatOf(show.voice as TuneName);
     const off = view.width / 2 + width * 0.6;
@@ -252,7 +252,7 @@ export function playPrideParade(ctx: CelebrationContext, random: Random = Math.r
       const lean = seat % 2 === 0 ? 5 : -5;
       animate(rider, [{ transform: 'none' }, { transform: `translateY(-5px) rotate(${lean}deg)` }, { transform: 'none' }, { transform: `translateY(-5px) rotate(${-lean}deg)` }, { transform: 'none' }], 400 + seat * 110, beat * 2, 'ease-in-out', Math.ceil(PARADE_MS / (beat * 2)));
     }
-    playCrowd(scene, [near], paint + 3, 700, PARADE_MS, 3, prideCat);
+    playCrowd(scene, [near], paint + far.xs.length + 8, 700, PARADE_MS, 3, prideCat, far.xs.length + 8);
     confetti(scene, view, floor, random, 1500, 5600);
     wave(scene, PARADE_MS);
     showWords(scene, WORDS_Y, GREETING, '', 2300, PARADE_MS - 300, 'is-pride');
@@ -362,7 +362,7 @@ export function playCouples(ctx: CelebrationContext, random: Random = Math.rando
     scene.append(arc);
     for (const [index, slice] of [...arc.querySelectorAll('.pride-slice')].entries()) animate(slice, [{ opacity: 0, transform: 'translateY(-26px)' }, { opacity: 1, transform: 'none' }], 700 + index * 85, 480, 'ease-out');
     ground(scene, 'june-lawn', lawn, floor);
-    playCrowd(scene, [guests], paint + 1, 200, COUPLES_MS, 4, prideCat);
+    playCrowd(scene, [guests], paint + 7, 200, COUPLES_MS, 4, prideCat);
     for (const [index, { x }] of couples.entries()) {
       const pair = stand(scene, 'pride-couple', x, floor, height * COUPLE_WIDE, height, coupleSvg(paint + index * 2, paint + index * 2 + 3, index === 0 ? 0 : 1));
       riseUp(pair, 700 + index * 350, 650);

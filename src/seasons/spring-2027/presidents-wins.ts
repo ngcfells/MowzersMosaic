@@ -9,7 +9,7 @@ import type { SoundCue } from '../../audio/engine';
 import { beatOf, tune } from '../../audio/tunes';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { CAT_FACES, catArm, catCoat, catGrip, catHold, sitShoulder, type FaceCoat, type Spot } from '../../ui/pets';
+import { MOWZER, castOf, CAT_FACES, catArm, catCoat, catGrip, catHold, sitShoulder, type FaceCoat, type Spot } from '../../ui/pets';
 import { animate, fixedBox, showWords } from '../../ui/scenes';
 import type { Size } from '../../ui/sweep';
 import { flagSvg } from './flag';
@@ -45,7 +45,8 @@ export function planBand(view: Size, floor: number, random: Random = Math.random
   const height = clamp(Math.min(floor * 0.4, view.width * 0.27), 44, 150);
   const count = clamp(Math.round(view.width / 130), 3, 12);
   const hangs = clamp(floor * 0.13, 16, 64);
-  const paint = Math.floor(random() * CAT_FACES.length);
+  // Mowzer leads, with the flag.
+  const band = [MOWZER, ...castOf(4, random, [MOWZER])];
   const step = height * 0.98;
   const parts: Player[] = ['flag', 'fife', 'drum', 'drum', 'fife'];
   // The flag may be as high as the words are low.
@@ -55,7 +56,7 @@ export function planBand(view: Size, floor: number, random: Random = Math.random
     wordsY,
     height,
     flagOver: clamp(floor - height - wordsY - WORDS / 2 - 4, 0, height * 0.55),
-    players: parts.map((part, index) => ({ part, paint: paint + index * 3, behind: index * step })),
+    players: parts.map((part, index) => ({ part, paint: band[index]!, behind: index * step })),
     from: -height * 0.6,
     to: view.width + height * 0.6 + step * (parts.length - 1),
   };

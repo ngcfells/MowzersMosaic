@@ -130,7 +130,7 @@ const SPARK = '<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><pa
 
 export function playLions(layer: HTMLElement, plan: LionPlan, stage: SceneStage, cells: readonly HTMLElement[]): Set<HTMLElement> {
   const taken = playHits(layer, stage, cells, plan.hits, plan.variant === 'firecrackers' ? 'knock' : 'toss');
-  for (const pass of plan.passes) dance(passBox(layer, pass, 'lion', lionSvg(plan.paint), HOPS, 0.09), pass.enterAt, pass.exitAt - pass.enterAt);
+  for (const [turn, pass] of plan.passes.entries()) dance(passBox(layer, pass, 'lion', lionSvg(plan.paint + turn), HOPS, 0.09), pass.enterAt, pass.exitAt - pass.enterAt);
   for (const [number, { x, top, size, count, pops }] of plan.strings.entries()) {
     const string = fixedBox('season-spot cracker-string', x, top + (size * count) / 2, size, size * count);
     layer.append(string);

@@ -102,7 +102,7 @@ export function playWater(layer: HTMLElement, plan: WaterPlan, stage: SceneStage
   const cats = planRiders(plan.passes.length);
   for (const [turn, pass] of plan.passes.entries()) {
     const span = pass.exitAt - pass.enterAt;
-    const box = passBox(layer, pass, 'songkran-elephant', elephantSvg(cats[turn], plan.paint), 3, 0.012);
+    const box = passBox(layer, pass, 'songkran-elephant', elephantSvg(cats[turn], plan.paint + turn), 3, 0.012);
     for (const [seat, cat] of [...box.querySelectorAll('.elephant-rider')].entries()) {
       animate(cat, [{ transform: 'rotate(-4deg)' }, { transform: 'translateY(-2px) rotate(0deg)' }, { transform: 'rotate(4deg)' }, { transform: 'translateY(-2px) rotate(0deg)' }, { transform: 'rotate(-4deg)' }], pass.enterAt - seat * 140, 1240, 'ease-in-out', Math.ceil(span / 1240) + 1);
     }

@@ -8,7 +8,7 @@ import type { SoundCue } from '../../audio/engine';
 import { beatOf, tune } from '../../audio/tunes';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { CAT_FACES, catHeadSvg, catSideSvg } from '../../ui/pets';
+import { MOWZER, leadOf, besideMowzer, CAT_FACES, catHeadSvg, catSideSvg } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
 import {
   SITTING, WORDS_Y, crossingPlan, dressedCat, fall, openScene, passBox, playHits, riseUp, roomUnder, stand, svg, swing, trot,
@@ -60,9 +60,9 @@ function cartSvg(paint: number): string {
 export function playClearing(layer: HTMLElement, plan: ClearingPlan, stage: SceneStage, cells: readonly HTMLElement[]): Set<HTMLElement> {
   const trotting = plan.variant === 'turkey-trot';
   const taken = playHits(layer, stage, cells, plan.hits, trotting ? 'knock' : 'follow');
-  for (const pass of plan.passes) {
+  for (const [turn, pass] of plan.passes.entries()) {
     const span = pass.exitAt - pass.enterAt;
-    const box = passBox(layer, pass, trotting ? 'turkey-trot' : 'table-cart', trotting ? trotSvg(plan.paint) : cartSvg(plan.paint), trotting ? 5 : 0, 0.05);
+    const box = passBox(layer, pass, trotting ? 'turkey-trot' : 'table-cart', trotting ? trotSvg(plan.paint + turn) : cartSvg(leadOf(plan.paint, turn)), trotting ? 5 : 0, 0.05);
     trot(box, pass.enterAt, span, trotting ? 190 : 340);
     swing(box.querySelectorAll('.turkey-leg'), pass.enterAt, span, 170, 34);
     const load = box.querySelector('.cart-load');
@@ -163,7 +163,7 @@ export function playBalloons(ctx: CelebrationContext, random: Random = Math.rand
     street.className = 'parade-street';
     street.style.height = `${(roomUnder(floor) * 0.42).toFixed(1)}px`;
     scene.append(street);
-    const paint = Math.floor(random() * CAT_FACES.length);
+    const paint = besideMowzer(3 * plan.balloons.length, random);
     const start = 300;
     const span = BALLOONS_MS - 400 - start;
     for (const [index, { behind, width, y, kind }] of plan.balloons.entries()) {
@@ -175,7 +175,7 @@ export function playBalloons(ctx: CelebrationContext, random: Random = Math.rand
       scene.append(ropes);
       along(ropes);
       const balloon = fixedBox('season-prop parade-balloon', 0, y, width, width);
-      const picture = kind === 0 ? catHeadSvg(paint + 1, 'happy') : kind === 1 ? FISH_BALLOON : `<div class="season-fill" style="padding:8% 0">${pumpkin(false)}</div>`;
+      const picture = kind === 0 ? catHeadSvg(MOWZER, 'happy') : kind === 1 ? FISH_BALLOON : `<div class="season-fill" style="padding:8% 0">${pumpkin(false)}</div>`;
       balloon.innerHTML = `<div class="season-fill">${picture}</div>`;
       scene.append(balloon);
       along(balloon);

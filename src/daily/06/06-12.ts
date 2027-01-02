@@ -1,6 +1,6 @@
 /** Red Rose Day: petals open outward from the center square, and the tiles are the petals; a briar grows over a sleeping castle, flowers, and lets one cat through. */
 import { IN, OUT, SOFT, cover, range, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catFace, catCoat } from '../../ui/pets';
+import { MOWZER, catFace, catCoat } from '../../ui/pets';
 
 /** A rose from above, 60 x 60. */
 const ROSE = '<circle cx="30" cy="30" r="27" fill="#c01c38" stroke="#5c0818" stroke-width="2.400"/><path d="M8 20 C16 6 40 4 50 16 C42 12 32 14 28 22 M54 26 C56 42 44 56 28 55 C38 50 42 42 40 34 M10 44 C4 32 8 24 14 20 C12 30 16 38 26 42" fill="#e03c54" stroke="#5c0818" stroke-width="1.800" stroke-linejoin="round"/><path d="M30 20 C40 20 42 32 34 37 C26 40 19 33 23 26 C26 22 32 24 31 29" fill="#f06078" stroke="#5c0818" stroke-width="1.800" stroke-linecap="round"/>';
@@ -93,13 +93,13 @@ const day: DayScene = {
       track(twig, [[at, { s: 0 }, OUT], [at + 400, { s: 1 }], [parts, { x: 0, r: 0 }, SOFT], [parts + 500, { x: side * unit * 17, r: side * 40 }], [8300, {}, SOFT], [8800, { x: 0, r: 0 }]]);
     }
     p.prop('<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M36 0 H64 L100 40 H0 Z" fill="#e8d4b4"/></svg>', mid, wide * 0.560, h * 0.120);
-    const cat = p.prop(sideSvg(3), mid, size, own, p.floor - h * 0.040);
+    const cat = p.prop(sideSvg(MOWZER), mid, size, own, p.floor - h * 0.040);
     const from = -(w / 2 + size);
     track(cat, [[comes, { x: from, y: 0, s: 1 }], ...range(6, (one): Key => [comes + (one + 1) * 200, { x: from + (-size * 0.300 - from) * ((one + 1) / 6), y: one % 2 ? 0 : -h * 0.010 }]), [parts, {}, SOFT], [parts + 700, {}, SOFT], [enters + 100, { x: 0, y: -h * 0.050, s: 0.800 }, SOFT], [enters + 500, { x: size * 0.050, y: -h * 0.080, s: 0.620, o: 1 }], [enters + 650, { o: 0 }]]);
     // It goes up the stairs, all of them, and there is a warm place.
     const up = 8500;
     track(light, [[up, { o: 0 }], [up + 200, { o: 1 }]]);
-    const face = p.prop(`<svg viewBox="0 0 40 40" aria-hidden="true">${catFace(20, 23, 13, catCoat(3), 'happy')}</svg>`, X(100), unit * 17, unit * 17, Y(66));
+    const face = p.prop(`<svg viewBox="0 0 40 40" aria-hidden="true">${catFace(20, 23, 13, catCoat(MOWZER), 'happy')}</svg>`, X(100), unit * 17, unit * 17, Y(66));
     track(face, [[up + 100, { y: unit * 8, o: 0 }], [up + 200, { o: 1 }, OUT], [up + 550, { y: 0 }]]);
     p.voice('purr', up + 500, 0.800, 0.700);
     p.say('crackle', 1200, 2100, 3000);

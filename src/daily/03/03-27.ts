@@ -1,6 +1,6 @@
 /** World Theatre Day: stagehands in black change the set and wheel the tiles off as flats; a cat takes a bow, the trapdoor opens, and it comes back up as the next character. */
 import { IN, OUT, SOFT, cover, range, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catSitSvg } from '../../ui/pets';
+import { MOWZER, catSitSvg } from '../../ui/pets';
 
 const day: DayScene = {
   reload: [5600, (b) => {
@@ -75,7 +75,7 @@ const day: DayScene = {
     for (const [index, wear] of ROLES.entries()) {
       const player = document.createElement('div');
       player.style.cssText = `position:absolute;left:50%;bottom:0;width:${(size * 0.78).toFixed(0)}px;height:${size.toFixed(0)}px;margin-left:${(-size * 0.39).toFixed(0)}px;transform-origin:50% 100%`;
-      player.innerHTML = catSitSvg(0, index === 1 ? 'calm' : 'happy').replace(/<\/svg>$/, `${wear}</svg>`).replace('<svg ', '<svg width="100%" height="100%" style="overflow:visible" ');
+      player.innerHTML = catSitSvg(MOWZER, index === 1 ? 'calm' : 'happy').replace(/<\/svg>$/, `${wear}</svg>`).replace('<svg ', '<svg width="100%" height="100%" style="overflow:visible" ');
       shaft.append(player);
       const at = first + index * each;
       const last = index === ROLES.length - 1;

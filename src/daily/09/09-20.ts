@@ -1,6 +1,6 @@
 /** Fried Rice Day: a wok is tossed, and with every toss the tiles fly higher and some do not return; a cook juggles egg, onion and rice over a tall flame, and bows with an empty bowl that is full. */
 import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catHold, catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 const L = '#2c2028';
 const S = `stroke="${L}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
@@ -58,11 +58,11 @@ const day: DayScene = {
     p.prop('', mid, w * 1.020, h * 0.210).style.cssText += `;background:#7c3c34;border-top:4px solid ${L};box-sizing:border-box;z-index:5`;
     p.prop('', mid, w * 1.020, h * 0.030, p.floor - h * 0.160).style.cssText += `;background:#c4ccd4;border:3px solid ${L};box-sizing:border-box;z-index:5`;
     const [starts, ends, bows] = [500, 6300, 7300];
-    const coat = catCoat(0);
+    const coat = catCoat(MOWZER);
     const white = { ...coat, fur: '#fff', line: L };
     const cook = (mood: 'calm' | 'happy', arms: readonly (readonly [1 | -1, readonly [number, number]])[], thing = '') => {
       const paws = arms.map(([, [x, y]]) => `<circle cx="${x}" cy="${y}" r="4.200" fill="${coat.fur}" stroke="${coat.line}" stroke-width="1.500"/>`).join('');
-      const cat = p.prop(catSitSvg(0, mood, 'flat', { front: 'none', tail: false }).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `<path d="M15 34 C20 39 30 39 35 34 L38 60 H12 Z" fill="#fff" stroke="${L}" stroke-width="1.500" stroke-linejoin="round"/><path d="M20 35 L25 41 L30 35" fill="#d8344c" stroke="${L}" stroke-width="1.200" stroke-linejoin="round"/><path d="M15 11 C6 8 8 -4 17 -3 C19 -10 31 -10 33 -3 C42 -4 44 8 35 11 Z" fill="#fff" stroke="${L}" stroke-width="1.500" stroke-linejoin="round"/><path d="M14.500 9.500 C20 7 30 7 35.500 9.500 V14 C30 11.500 20 11.500 14.500 14 Z" fill="#fff" stroke="${L}" stroke-width="1.400"/>${catHold(white, thing, arms as never)}${paws}</svg>`), mid, tall * 0.780, tall, foot);
+      const cat = p.prop(catSitSvg(MOWZER, mood, 'flat', { front: 'none', tail: false }).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `<path d="M15 34 C20 39 30 39 35 34 L38 60 H12 Z" fill="#fff" stroke="${L}" stroke-width="1.500" stroke-linejoin="round"/><path d="M20 35 L25 41 L30 35" fill="#d8344c" stroke="${L}" stroke-width="1.200" stroke-linejoin="round"/><path d="M15 11 C6 8 8 -4 17 -3 C19 -10 31 -10 33 -3 C42 -4 44 8 35 11 Z" fill="#fff" stroke="${L}" stroke-width="1.500" stroke-linejoin="round"/><path d="M14.500 9.500 C20 7 30 7 35.500 9.500 V14 C30 11.500 20 11.500 14.500 14 Z" fill="#fff" stroke="${L}" stroke-width="1.400"/>${catHold(white, thing, arms as never)}${paws}</svg>`), mid, tall * 0.780, tall, foot);
       cat.style.zIndex = '4';
       return cat;
     };

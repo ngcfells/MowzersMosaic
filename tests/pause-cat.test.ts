@@ -3,7 +3,7 @@ import { helperCats, inTurn } from '../src/ui/helper-cat';
 import { PAUSE_ACTS, PAUSE_WAIT, sleepAfter } from '../src/ui/pause-cat';
 import { LATER_COATS, MORE_COATS } from '../src/ui/more-coats';
 import { WASH } from '../src/ui/pause-poses';
-import { MOWZER, CAT_FACES, allowOnlyCat, catCoat, catRiderSvg, catSideSvg, catSitSvg, catTopSvg } from '../src/ui/pets';
+import { type FaceCoat, MAINE_COON, MOWZER, CAT_FACES, allowOnlyCat, besideMowzer, castOf, catCoat, inLongRow, leadOf, catRiderSvg, catSideSvg, catSitSvg, catTopSvg } from '../src/ui/pets';
 import { catAsleepSvg } from '../src/ui/quiet-cats';
 import { RIBBON, ribbonColor } from '../src/ui/ribbon-pose';
 
@@ -30,7 +30,7 @@ describe('the cat of the pause', () => {
   it('washes and is teased in every coat, whole at the start and at the end', () => {
     for (const pose of [WASH, RIBBON]) {
       const drawn = CAT_FACES.map((_, paint) => pose.svg(paint).replace(/coat-clip-\d+/g, 'clip'));
-      expect(new Set(drawn).size).toBe(CAT_FACES.length);
+      expect(new Set(drawn).size).toBe(new Set(CAT_FACES).size);
       for (const svg of drawn) expect(svg).not.toMatch(/NaN|undefined/);
       // Stands in for the page: every part that is asked for is in the drawing.
       const find = (name: string) => {
@@ -56,14 +56,40 @@ describe('the cat of the pause', () => {
   it('comes in many coats, each whole in every pose, and one of them is Mowzer', () => {
     // The first nine keep their places, since the days of the calendar name them by number; every other coat comes after them, once.
     expect(CAT_FACES[MOWZER]!.tabby?.collar).toBeDefined();
-    expect(CAT_FACES.slice(9)).toEqual(LATER_COATS);
-    expect(new Set(CAT_FACES).size).toBe(24);
+    expect(CAT_FACES.slice(9)).toEqual(LATER_COATS.map((coat) => (typeof coat === 'number' ? CAT_FACES[coat] : coat)));
+    expect(new Set(CAT_FACES).size).toBe(35);
     for (const coat of Object.values(MORE_COATS)) expect(CAT_FACES).toContain(coat);
     for (const draw of [(paint: number) => catAsleepSvg(paint, ['asleep', 'awake']), catSideSvg, catSitSvg, catTopSvg, catRiderSvg, WASH.svg, RIBBON.svg]) {
       // The number of each clip is another one every time.
       const drawn = [...CAT_FACES.keys()].map((paint) => draw(paint).replace(/coat-clip-\d+/g, 'clip'));
-      expect(new Set(drawn).size).toBe(CAT_FACES.length);
+      expect(new Set(drawn).size).toBe(new Set(CAT_FACES).size);
       for (const svg of drawn) expect(svg).not.toMatch(/NaN|undefined/);
+    }
+  });
+
+  it('comes as often as the owner wants each kind to', () => {
+    const share = (kind: (coat: FaceCoat) => boolean) => CAT_FACES.filter(kind).length / CAT_FACES.length;
+    expect(share((coat) => coat.hair === 'sleek')).toBeLessThan(0.1);
+    expect(share((coat) => coat.hair === 'long' && !coat.great)).toBeLessThan(0.2);
+    expect(share((coat) => Boolean(coat.great))).toBeLessThanOrEqual(0.03);
+    // Each of them once, so a row of cats has neither twice.
+    expect([MAINE_COON, MOWZER].map((one) => CAT_FACES.filter((coat) => coat === CAT_FACES[one]).length)).toEqual([1, 1]);
+    for (let round = 0; round < 50; round += 1) {
+      const cast = castOf(20, Math.random).map(catCoat);
+      expect(new Set(cast).size).toBe(20);
+      const from = besideMowzer(6, Math.random);
+      for (let index = 0; index < 6; index += 1) expect(catCoat(from + index)).not.toBe(catCoat(MOWZER));
+    }
+  });
+
+  it('has one Mowzer and one Maine Coon at most in a crowd and among those who go by', () => {
+    for (let first = 0; first < CAT_FACES.length; first += 1) {
+      const crowd = Array.from({ length: 100 }, (_, index) => catCoat(inLongRow(first, index)));
+      for (const one of [MOWZER, MAINE_COON]) expect(crowd.filter((coat) => coat === CAT_FACES[one]).length).toBe(1);
+      const passing = Array.from({ length: 4 }, (_, turn) => catCoat(leadOf(first, turn)));
+      expect(passing[0]).toBe(CAT_FACES[MOWZER]);
+      expect(passing.slice(1)).not.toContain(CAT_FACES[MOWZER]);
+      expect(new Set(passing).size).toBe(4);
     }
   });
 

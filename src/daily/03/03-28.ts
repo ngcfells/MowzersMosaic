@@ -1,6 +1,6 @@
 /** Respect Your Cat Day: the tiles draw back in two halves and bow as one cat walks slowly down the middle; a cat is carried in on a cushion, looks at the throne, and chooses the box it came in. */
 import { IN, OUT, SOFT, dogSide, range, svg, track, walk, type DayScene, type Key } from '../season-kit-daily';
-import { catSitSvg } from '../../ui/pets';
+import { MOWZER, catSitSvg } from '../../ui/pets';
 
 const day: DayScene = {
   reload: [5600, (b) => {
@@ -25,7 +25,7 @@ const day: DayScene = {
       track(tile.el, [[at, { x: 0, sx: 1 }, SOFT], [at + 450, { x, sx: room * 0.96 }], [Math.max(bow, at + 460), { r: 0, sy: 1 }, OUT], [Math.max(bow, at + 460) + 240, { r: -side * 13, sy: 0.55 }], [Math.max(bow, at + 460) + 720, {}, SOFT], [Math.max(bow, at + 460) + 950, { r: 0, sy: 1 }], [Math.max(leave, bow + 960), {}, IN], [5550, { x: x + side * b.view.width * 0.75 }]]);
     }
     const size = small;
-    const cat = b.prop(catSitSvg(1, 'happy').replace(/<\/svg>$/, '<path d="M13 9 L11 -5 L18 1 L25 -8 L32 1 L39 -5 L37 9 Z" fill="#ffd045" stroke="#8a6414" stroke-width="1.8" stroke-linejoin="round"/></svg>'), b.mid.x, top, size * 0.78, size);
+    const cat = b.prop(catSitSvg(MOWZER, 'happy').replace(/<\/svg>$/, '<path d="M13 9 L11 -5 L18 1 L25 -8 L32 1 L39 -5 L37 9 Z" fill="#ffd045" stroke="#8a6414" stroke-width="1.8" stroke-linejoin="round"/></svg>'), b.mid.x, top, size * 0.78, size);
     cat.style.zIndex = '4';
     cat.style.transformOrigin = '50% 100%';
     const steps = 14;
@@ -77,7 +77,7 @@ const day: DayScene = {
     // The far side of the box stands behind the cat, the near side before it.
     const inside = p.prop(svg('0 0 100 70', '<path d="M10 22 L20 12 H80 L90 22 V40 H10 Z" fill="#8a5a28" stroke="#6b4014" stroke-width="2.6" stroke-linejoin="round"/>'), 0, box, box * 0.7, foot + h * 0.035);
     const put: Key[] = [[1500, { x: -box }], ...range(6, (step): Key => [1500 + (step + 1) * 230, { x: -box + ((boxAt + box) * (step + 1)) / 6, y: step % 2 ? -h * 0.03 : -h * 0.045 }]), [3150, { y: 0 }]];
-    const cat = p.prop(catSitSvg(3, 'calm'), 0, size * 0.78, size, seatY - size * 0.22);
+    const cat = p.prop(catSitSvg(MOWZER, 'calm'), 0, size * 0.78, size, seatY - size * 0.22);
     const near = p.prop(svg('0 0 100 70', BOX), 0, box, box * 0.7, foot + h * 0.035);
     const chosen = 7050;
     for (const one of [inside, near]) track(one, [...put, [chosen, { sy: 1 }, OUT], [chosen + 90, { sy: 0.88, sx: 1.06 }, SOFT], [chosen + 260, { sy: 1, sx: 1 }]]);

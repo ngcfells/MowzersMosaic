@@ -1,6 +1,6 @@
 /** Sunglasses Day: the board is dimmed, darker, darker, till the tiles cannot be seen, and it looks up; a plain cat puts on dark glasses, and a wind machine, a spotlight and slow motion come with them. */
 import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catSitSvg } from '../../ui/pets';
 
 /** Glasses from the front, 200 x 80. */
 const glasses = (frame: string, lens: string, clear = 1) => svg('0 0 200 80', `<path d="M8 18 C30 8 74 8 92 20 C98 48 82 74 54 74 C24 74 6 52 8 18 Z M192 18 C170 8 126 8 108 20 C102 48 118 74 146 74 C176 74 194 52 192 18 Z" fill="${lens}" fill-opacity="${clear}" stroke="${frame}" stroke-width="7" stroke-linejoin="round"/><path d="M90 24 C96 16 104 16 110 24" fill="none" stroke="${frame}" stroke-width="7"/><path d="M24 26 L48 60 M36 22 L52 46 M124 26 L148 60 M136 22 L152 46" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity="0.450"/>`);
@@ -50,7 +50,7 @@ const day: DayScene = {
     // An afternoon like any other. There is a plant.
     p.prop(svg('0 0 60 100', '<path d="M30 70 C28 50 14 44 6 46 C8 58 20 62 30 70 C30 48 40 30 52 28 C54 42 42 58 30 70 C28 44 24 24 14 16 C8 32 18 50 30 70" fill="#8c9c7c" stroke="#4c5440" stroke-width="2.400" stroke-linejoin="round"/><path d="M16 70 H44 L40 98 H20 Z" fill="#b89c84" stroke="#5c4c40" stroke-width="2.600" stroke-linejoin="round"/>'), phone ? w * 0.130 : mid - h * 0.480, h * 0.170, h * 0.283, p.floor - h * 0.150);
     p.prop(svg('0 0 60 60', '<path d="M4 4 H56 V56 H4 Z" fill="#e8e4d8" stroke="#8c8474" stroke-width="3"/><path d="M12 44 L26 26 L34 36 L42 28 L50 44 Z" fill="#c4beb0"/>'), phone ? w * 0.830 : mid + h * 0.460, h * 0.170, h * 0.170, p.floor - h * 0.560);
-    const plain = p.prop(catSitSvg(1, 'calm'), mid, tall * 0.780, tall, foot);
+    const plain = p.prop(catSitSvg(MOWZER, 'calm'), mid, tall * 0.780, tall, foot);
     plain.style.zIndex = '2';
     const [dons, slips, again] = [1900, 6000, 7300];
     // Everything that comes with them hangs on one switch, and the switch sits on a nose.
@@ -72,11 +72,11 @@ const day: DayScene = {
     onOff(beam);
     track(plain, [[500, { r: 0 }, SOFT], [1000, { r: -3 }, SOFT], [1500, { r: 0 }], [slips + 300, { r: 0 }, SOFT], [slips + 700, { r: 4 }, SOFT], [again - 100, { r: 0 }]]);
     // The same cat. One has to look twice.
-    const coat = catCoat(1);
+    const coat = catCoat(MOWZER);
     const locks = range(5, (one) => `<path class="lock" style="transform-origin:${18 + one * 3.500}px 9px" d="M${17 + one * 3.500} 10 C${22 + one * 4} ${-2 - one} ${34 + one * 3} ${-1 - one * 2} ${44 + one * 3} ${3 - one * 3} C${36 + one * 3} ${5 - one} ${28 + one * 3} ${7 - one} ${22 + one * 3.500} 11 Z" fill="${coat.fur}" stroke="${coat.line}" stroke-width="1.300" stroke-linejoin="round"/>`).join('');
     const shades = '<path d="M13.500 16.500 C17 14.800 22 15 24 17 C25 21.500 22.500 25 19 25 C15 25 13 21.500 13.500 16.500 Z M36.500 16.500 C33 14.800 28 15 26 17 C25 21.500 27.500 25 31 25 C35 25 37 21.500 36.500 16.500 Z" fill="#17120f" stroke="#ffd84c" stroke-width="1.100"/><path d="M24 17.500 h2" stroke="#ffd84c" stroke-width="1.400"/><path d="M16 17.500 l4 5 M28.500 17.500 l4 5" stroke="#fff" stroke-width="1.300" stroke-linecap="round" opacity="0.700"/>';
     const scarf = '<path d="M14 32 C20 37 30 37 36 32 L37 37 C30 42 20 42 13 37 Z" fill="#ff4c7c" stroke="#7c1034" stroke-width="1.400" stroke-linejoin="round"/><g class="tail" style="transform-origin:35px 36px"><path d="M34 34 C46 28 54 38 66 32 L68 41 C56 46 46 38 35 41 Z" fill="#ff4c7c" stroke="#7c1034" stroke-width="1.400" stroke-linejoin="round"/></g>';
-    const star = p.prop(catSitSvg(1, 'happy').replace(/<\/svg>$/, `${scarf}${locks}${shades}</svg>`).replace('<svg ', '<svg overflow="visible" '), mid, tall * 0.780, tall, foot);
+    const star = p.prop(catSitSvg(MOWZER, 'happy').replace(/<\/svg>$/, `${scarf}${locks}${shades}</svg>`).replace('<svg ', '<svg overflow="visible" '), mid, tall * 0.780, tall, foot);
     star.style.zIndex = '5';
     onOff(star.firstElementChild!);
     // Slowly, as if there were three cameras on it. There are.

@@ -8,7 +8,7 @@ import type { SoundCue } from '../../audio/engine';
 import { beatOf, tune } from '../../audio/tunes';
 import { clamp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { CAT_FACES, catCoat, type SitPose } from '../../ui/pets';
+import { MOWZER, besideMowzer, catCoat, type SitPose } from '../../ui/pets';
 import { animate, burst, fixedBox, showWords } from '../../ui/scenes';
 import type { Size } from '../../ui/sweep';
 import { bowFiddle, fiddler } from './fiddle';
@@ -85,7 +85,7 @@ export function playRainbow(ctx: CelebrationContext, random: Random = Math.rando
     const gold = fixedBox('patrick-pot', pot.x, floor - (pot.width * 56) / 120 + 1, pot.width, (pot.width * 56) / 60);
     gold.innerHTML = POT_SVG;
     const friend = fixedBox('patrick-cat', cat.x, floor - cat.height / 2 + 1, cat.height * CAT_ASPECT, cat.height);
-    friend.innerHTML = dressedCat(Math.floor(random() * CAT_FACES.length), GREEN_HAT);
+    friend.innerHTML = dressedCat(MOWZER, GREEN_HAT);
     scene.append(friend, gold);
     animate(gold, [{ transform: 'translateY(120%)' }, { transform: 'translateY(-6%)', offset: 0.7 }, { transform: 'none' }], DRAWN_AT - 500, 650, 'ease-out');
     animate(friend, [{ transform: 'translateY(125%)' }, { transform: 'translateY(-8%)', offset: 0.7 }, { transform: 'none' }], DRAWN_AT + 150, 600, 'ease-out');
@@ -168,7 +168,7 @@ export function playJig(ctx: CelebrationContext, random: Random = Math.random): 
       const turn = (random() - 0.5) * 500;
       animate(leaf, [{ transform: 'translate(0, -30px) rotate(0deg)', opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 1, offset: 0.86 }, { transform: `translate(${drift.toFixed(0)}px, ${(floor + 8).toFixed(0)}px) rotate(${turn.toFixed(0)}deg)`, opacity: 0 }], 500 + random() * 3400, 2800 + random() * 900);
     }
-    const paint = Math.floor(random() * CAT_FACES.length);
+    const paint = besideMowzer(2 * plan.dancers.length, random) - 2;
     const put = (x: number, coat: number, extra: string, at: number, pose?: SitPose) => {
       const cat = fixedBox('jig-cat', x, floor - height / 2 + 1, height * CAT_ASPECT, height);
       const body = document.createElement('div');
@@ -180,8 +180,8 @@ export function playJig(ctx: CelebrationContext, random: Random = Math.random): 
       return body;
     };
     // The fiddler's front legs are its arms: one paw on the neck of the fiddle, one on the bow.
-    const playing = fiddler(catCoat(paint), FIDDLE);
-    const player = put(plan.fiddler, paint, GREEN_HAT + playing.over, 200, playing.pose);
+    const playing = fiddler(catCoat(MOWZER), FIDDLE);
+    const player = put(plan.fiddler, MOWZER, GREEN_HAT + playing.over, 200, playing.pose);
     const beats = Math.floor((JIG_MS - 1200) / JIG_BEAT);
     animate(player, [{ rotate: '-3deg' }, { rotate: '3deg' }, { rotate: '-3deg' }], 700, JIG_BEAT * 2, 'ease-in-out', Math.ceil(beats / 2));
     bowFiddle(player, FIDDLE, 700, JIG_BEAT, beats);

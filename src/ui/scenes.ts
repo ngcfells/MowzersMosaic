@@ -22,6 +22,8 @@ import { clamp, lerp } from '../math';
 import { GOAT_SVG, HORSE_SVG, PERSON_LOOKS, personSvg } from './critters';
 import {
   CAT_FACES,
+  besideMowzer,
+  castOf,
   catCoat,
   catFace,
   catHeadSvg,
@@ -303,6 +305,8 @@ export function planUfoScene(
           : single
             ? lanes.slice(0, 1)
             : lanes;
+  // Whoever is taken is never Mowzer, and no cat is taken twice.
+  const herd = besideMowzer(activeLanes.length * HERD_MOST, random);
   const ufos = activeLanes.map((lane, laneIndex): UfoPlan => {
     const y = table.top + height * lane.top;
     const beamTo = table.top + height * lane.bottom;
@@ -370,7 +374,7 @@ export function planUfoScene(
         at: start + 80 + index * RIDER_GAP,
         // A cat yowls a little low; the others call at their own pitch.
         rate: kind === 'cat' ? 0.8 + random() * 0.1 : 0.86 + random() * 0.34,
-        look: kind === 'cat' ? Math.floor(random() * CAT_FACES.length) : index + laneIndex * HERD_MOST,
+        look: index + laneIndex * HERD_MOST + (kind === 'cat' ? herd : 0),
       }));
       stops.push({ x, start, end, lifts, cow: withCow, riders, land: null, crushed: [] });
       clock = end;
@@ -1070,6 +1074,9 @@ export function playUfoScene(
   cells: readonly HTMLElement[],
 ): Set<HTMLElement> {
   const taken = new Set<HTMLElement>();
+  // Each saucer has its own cat at the controls, and none of them is aboard as a guest.
+  const guests = plan.ufos.flatMap((ufo) => ufo.stops.flatMap((stop) => stop.riders)).filter(({ kind }) => kind === 'cat');
+  const pilots = castOf(plan.ufos.length, Math.random, guests.map(({ look }) => look % CAT_FACES.length));
   for (const ufo of plan.ufos) {
     const height = ufo.size * 0.47;
     for (const stop of ufo.stops) {
@@ -1173,10 +1180,7 @@ export function playUfoScene(
     body.className = 'ufo-body';
     const ufoIndex = plan.ufos.indexOf(ufo);
     // Each saucer has its own cat at the controls.
-    const guest = ufo.stops.flatMap((stop) => stop.riders).find((rider) => rider.kind === 'cat');
-    const paint = guest
-      ? guest.look + 1 + Math.floor(Math.random() * (CAT_FACES.length - 1))
-      : ufoIndex * 3 + Math.floor(Math.random() * CAT_FACES.length);
+    const paint = pilots[ufoIndex]!;
     const fighting = plan.variant === 'fight' || plan.variant === 'tanks';
     const badge = fighting ? plan.badges[plan.variant === 'fight' ? ufoIndex % 2 : 0] : undefined;
     body.innerHTML = ufoSvg(paint, badge);
@@ -1214,6 +1218,7 @@ export function playUfoScene(
       animate(alien, frames, ufo.enterAt, span);
       wave(alien, ufo.enterAt, span);
     }
+    const guest = ufo.stops.flatMap((stop) => stop.riders).find((rider) => rider.kind === 'cat');
     if (guest) kittyHelloInDome(body, ufo, guest, paint);
     saucer.append(body);
     layer.append(saucer);

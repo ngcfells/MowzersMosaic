@@ -1,6 +1,6 @@
 /** World Kindness Day: the tiles are given away, one to each who comes by, until the giver has none and beams; a cold cat gives its scarf, which is given on, grows, and comes round the page to its neck. */
 import { IN, OUT, SOFT, dogSide, range, sideSvg, svg, track, walk, wildFace, type DayScene, type Key } from '../season-kit-daily';
-import { catSitSvg, dogCoat, dogFace } from '../../ui/pets';
+import { MOWZER, catSitSvg, dogCoat, dogFace } from '../../ui/pets';
 
 const L = '#38344c';
 const S = `stroke="${L}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
@@ -44,7 +44,7 @@ const day: DayScene = {
     }
     const gs = Math.min(width * 0.460, 150);
     const y = Math.min(b.view.height, bottom + gs * 0.250);
-    const giver = b.prop(catSitSvg(0, 'happy'), b.mid.x, y - gs * 0.640, gs, gs * 1.280);
+    const giver = b.prop(catSitSvg(MOWZER, 'happy'), b.mid.x, y - gs * 0.640, gs, gs * 1.280);
     giver.style.zIndex = '5';
     const done = first + order.length * gap + 700;
     track(giver, [[done - 300, { s: 0.700, o: 0 }], [done - 299, { o: 1 }, OUT], [done, { s: 1.080 }, SOFT], [done + 180, { s: 1 }], [done + 450, { y: -gs * 0.080 }, SOFT], [done + 650, { y: 0 }], [5000, { y: 0 }, IN], [5450, { y: b.view.height * 0.600 }]]);
@@ -79,7 +79,7 @@ const day: DayScene = {
     const neck = ground - size * 0.480;
     for (const [one, which] of picked.entries()) { const el = p.prop(svg('0 0 60 80', friends[which]!).replace('<svg ', '<svg overflow="visible" '), X(one + 1), size * 0.750, size, ground); el.style.zIndex = '4'; const at = gives + (one + 1) * each; track(el, [...range(6, (beat): Key => [200 + beat * 190 + one * 60, { x: beat % 2 ? 2 : -2 }]), [1400 + one * 60, { x: 0 }], [at - 120, { y: 0 }, OUT], [at + 60, { y: -h * 0.050 }, IN], [at + 240, { y: 0 }], ...range(5, (beat): Key => [Math.max(at + 700, glad + one * 90) + beat * 330, { r: beat % 2 ? 5 : -5 }, SOFT])]); }
     const tall = size * 1.180;
-    const cats = (['scared', 'calm', 'happy'] as const).map((mood) => { const el = p.prop(catSitSvg(1, mood, mood === 'scared' ? 'flat' : 'up'), X(0), tall * 0.780, tall, ground + h * 0.010); el.style.zIndex = '4'; return el; });
+    const cats = (['scared', 'calm', 'happy'] as const).map((mood) => { const el = p.prop(catSitSvg(MOWZER, mood, mood === 'scared' ? 'flat' : 'up'), X(0), tall * 0.780, tall, ground + h * 0.010); el.style.zIndex = '4'; return el; });
     const chill = (from: number, till: number): Key[] => range(Math.floor((till - from) / 90), (one): Key => [from + one * 90, { x: one % 2 ? 2.500 : -2.500 }]);
     track(cats[1]!, [[0, { o: 1 }], [shivers + 700, { x: 0 }], [gives, { y: 0 }, OUT], [gives + 150, { y: -h * 0.030 }, IN], [gives + 300, { y: 0 }], [gives + 700, { o: 1 }], [gives + 701, { o: 0 }]]);
     track(cats[0]!, [[gives + 700, { o: 0 }], [gives + 701, { o: 1 }], ...chill(gives + 710, ties - 100), [ties, { o: 1, x: 0 }], [ties + 1, { o: 0 }]]);

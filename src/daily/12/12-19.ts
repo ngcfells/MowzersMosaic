@@ -1,6 +1,6 @@
 /** Look for an Evergreen Day: row by row the board is drawn in to a tree, the needles shiver, and the snow slides off it with the tiles; a lantern goes through a white wood from tree to tree, and the right one is the crooked one. */
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catHold, catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 const L = '#24382c';
 const S = `stroke="${L}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
@@ -59,7 +59,7 @@ const day: DayScene = {
     const front = p.floor - h * 0.020;
     const LANTERN = `<path d="M44 20 V24" stroke="${L}" stroke-width="1.700"/><path d="M39 24 H49 L48 36 H40 Z" fill="#fff0a4" stroke="${L}" stroke-width="1.600" stroke-linejoin="round"/><path d="M38 23 H50" stroke="${L}" stroke-width="2.600" stroke-linecap="round"/>`;
     const DRESS = `<path d="M11 15 C11 2 39 2 39 15 C30 11 20 11 11 15 Z" fill="#d4544c" stroke="${L}" stroke-width="1.700" stroke-linejoin="round"/><circle cx="25" cy="4" r="3.500" fill="#fff" stroke="${L}" stroke-width="1.300"/><path d="M13 33 C20 37 30 37 37 33 L38 38 C30 42 20 42 12 38 Z" fill="#d4544c" stroke="${L}" stroke-width="1.500" stroke-linejoin="round"/>`;
-    const walker = (mood: 'calm' | 'happy') => { const el = p.prop(catSitSvg(6, mood, 'up', { front: 'left' }).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${DRESS}${catHold(catCoat(6), LANTERN, [[1, [44, 20]]] as never)}</svg>`), 0, cs * 0.780, cs, front); el.style.zIndex = '6'; const halo = document.createElement('div'); halo.style.cssText = 'position:absolute;left:-10%;top:-45%;width:200%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle, #ffe89cbb 0, #ffe89c00 66%);z-index:-1'; el.append(halo); return el; };
+    const walker = (mood: 'calm' | 'happy') => { const el = p.prop(catSitSvg(MOWZER, mood, 'up', { front: 'left' }).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${DRESS}${catHold(catCoat(MOWZER), LANTERN, [[1, [44, 20]]] as never)}</svg>`), 0, cs * 0.780, cs, front); el.style.zIndex = '6'; const halo = document.createElement('div'); halo.style.cssText = 'position:absolute;left:-10%;top:-45%;width:200%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle, #ffe89cbb 0, #ffe89c00 66%);z-index:-1'; el.append(halo); return el; };
     const place = (one: number) => w * stops[one]! - cs * (phone ? 0.560 : 0.720);
     const course: Key[] = [[0, { x: -cs, y: 0, r: 0 }, 'linear']];
     let [time, x] = [0, -cs];

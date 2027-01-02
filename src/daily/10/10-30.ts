@@ -1,6 +1,6 @@
 /** Haunted Refrigerator Night: the door creaks, a cold light falls, and something fuzzy at the back pulls the tiles in; a brave cat goes in the fridge with a candle and comes out with a new friend, who is cheese. */
 import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catHold, catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 const L = '#28343c';
 const S = `stroke="${L}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
@@ -78,7 +78,7 @@ const day: DayScene = {
     track(box, shake);
     for (const [one, word] of ['!', '?', '!'].entries()) { const mark = p.prop(svg('0 0 60 60', `<path d="M30 3 L37 16 L52 10 L48 25 L58 34 L44 39 L46 54 L32 46 L20 57 L18 42 L3 40 L13 29 L5 15 L21 17 Z" fill="${['#fcdc5c', '#a4d8ec', '#f0947c'][one]!}" ${S}/><text x="30" y="42" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="30" fill="${L}">${word}</text>`), fx + fw * [-0.700, 0.300, -0.560][one]!, h * 0.150, h * 0.150, ground - fh * [0.700, 1.000, 0.350][one]!); mark.style.zIndex = '7'; const at = rattles + 200 + one * 480; track(mark, [[at, { s: 0, o: 1 }, OUT], [at + 120, { s: 1.200 }, SOFT], [at + 230, { s: 1 }], [at + 520, { s: 1 }, IN], [at + 640, { s: 0 }]]); }
     const tall = h * 0.340;
-    const paint = 5;
+    const paint = MOWZER;
     const paw = [48, 38] as const;
     const CANDLE = `<path d="M-9 4 C-9 9 9 9 9 4 L7 2 H-7 Z" fill="#dcac3c" stroke="${L}" stroke-width="1.600" stroke-linejoin="round"/><path d="M-3.500 3 V-13 C-2 -15 2 -15 3.500 -13 V3 Z" fill="#fff8e4" stroke="${L}" stroke-width="1.500" stroke-linejoin="round"/><path class="flame" d="M0 -14 C-5 -19 -1 -23 0 -27 C2 -23 5 -19 0 -14 Z" fill="#fcb43c" stroke="#e8742c" stroke-width="1.300" style="transform-origin:0px -14px"/>`;
     const NIGHTCAP = `<path d="M13 10 C16 -4 32 -8 44 4 C46 8 45 13 43 16 C42 10 39 7 36 8 L37 10 Z" fill="#5c8cd0" stroke="${L}" stroke-width="1.700" stroke-linejoin="round"/><circle cx="43" cy="18" r="3.500" fill="#fff" stroke="${L}" stroke-width="1.500"/><path d="M12 10 C20 6 30 6 38 10" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`;

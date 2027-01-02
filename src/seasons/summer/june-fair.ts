@@ -155,6 +155,8 @@ export function playMarket(ctx: CelebrationContext, random: Random = Math.random
     const tree = clamp(Math.min(room * 0.5, view.width * 0.52), 60, 330);
     for (const share of [0.02, 0.33, 0.68, 0.99]) stand(scene, 'june-tree', view.width * share, street + 6, tree * 0.91, tree, TREE);
     ground(scene, 'june-street', street, floor);
+    // Who walks by or looks on has no stall.
+    const others = paint + WARES.length + stalls.length * 4;
     const kinds = Math.floor(random() * WARES.length);
     for (const [index, { x, foot, width }] of stalls.entries()) {
       const stall = stand(scene, 'june-stall', x, foot, width, (width * 112) / 120, stallSvg(kinds + index, paint + index * 3));
@@ -162,13 +164,13 @@ export function playMarket(ctx: CelebrationContext, random: Random = Math.random
     }
     bunting(scene, view.width, floor - room, clamp(room * 0.07, 8, 44), clamp(room * 0.06, 13, 30));
     for (const [index, { foot, width, way, at, ms }] of shoppers.entries()) {
-      const walker = stand(scene, 'june-walker', view.width / 2, foot, width, width * 0.6, shopperSvg(paint + index, index));
+      const walker = stand(scene, 'june-walker', view.width / 2, foot, width, width * 0.6, shopperSvg(others + index, index));
       const far = view.width / 2 + width;
       animate(walker, [{ transform: `translateX(${(-far * way).toFixed(0)}px) scaleX(${way})` }, { transform: `translateX(${(far * way).toFixed(0)}px) scaleX(${way})` }], at, ms);
       trot(walker, at, ms, 420);
     }
     for (const [index, x] of lookers.xs.entries()) {
-      const cat = stand(scene, 'june-cat', x, lookers.foot, lookers.height * SITTING, lookers.height, townCat(paint + 2, index, index % 2 === 0));
+      const cat = stand(scene, 'june-cat', x, lookers.foot, lookers.height * SITTING, lookers.height, townCat(others + shoppers.length, index, index % 2 === 0));
       riseUp(cat, 1300 + index * 130, 600, 0.9);
       animate(cat, [{ rotate: '0deg' }, { rotate: '4deg' }, { rotate: '-4deg' }, { rotate: '0deg' }], 2100 + index * 120, 1500, 'ease-in-out', 4);
     }
@@ -224,7 +226,7 @@ export function playParty(ctx: CelebrationContext, random: Random = Math.random)
     stand(scene, 'june-stand', x, foot - width * 0.1, width, width * 0.65, STAND_ROOF);
     bunting(scene, view.width, floor - room, clamp(room * 0.06, 8, 40), clamp(room * 0.055, 12, 28));
     fall(scene, floor, random, { count: clamp(Math.round(view.width / 70), 6, 16), size: [22, 34], from: 1300, to: 4600, ms: 4200, up: true, turn: 14, drift: 40 }, (index) => ({ className: 'june-balloon', html: BALLOON([RED, GOLD, GREEN, BLUE, WHITE][index % 5]!) }));
-    playCrowd(scene, crowd, paint, 500, PARTY_MS, 4);
+    playCrowd(scene, crowd, paint + 5, 500, PARTY_MS, 4, townCat, 5);
     fall(scene, floor, random, { count: clamp(Math.round(view.width / 20), 18, 52), size: [6, 11], from: 1500, to: 5400, ms: 2900 }, (index) => ({ className: 'june-paper', color: [RED, GOLD, GREEN, WHITE, BLUE][index % 5]! }));
     wave(scene, PARTY_MS);
     showWords(scene, WORDS_Y, JUNE_GREETING, '', 2300, PARTY_MS - 300, 'is-juneteenth');

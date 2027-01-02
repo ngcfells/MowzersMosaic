@@ -1,6 +1,6 @@
 /** International Picnic Day: ants come in line, lift the tiles above their heads, and carry off the whole cloth; a blanket is spread, a cloud looms, the blanket becomes a tent, a sail, a cape, a blanket. */
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catHold, catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 /** An ant that carries: 60 x 40, to the right, its front legs up. */
 const ANT = svg('0 0 60 40', '<g fill="none" stroke="#2c1410" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><g class="legs"><path d="M24 24 L16 30 L14 38 M29 25 L28 32 L30 39"/></g><g class="legs two"><path d="M26 24 L22 32 L23 39 M31 24 L37 31 L38 38"/></g><path d="M34 20 L38 10 L36 1 M30 19 L30 9 L26 1"/><path d="M50 14 C54 8 56 8 58 9 M48 13 C50 7 52 5 55 5"/></g><g fill="#6c2c1c" stroke="#2c1410" stroke-width="1.800"><ellipse cx="13" cy="21" rx="11.500" ry="8"/><ellipse cx="30" cy="22" rx="7.500" ry="5.500"/><circle cx="45" cy="19" r="7.500"/></g><circle cx="47" cy="17.500" r="1.800" fill="#fff"/><circle cx="47.600" cy="17.500" r="0.900" fill="#17120f"/>');
@@ -81,22 +81,22 @@ const day: DayScene = {
     lunch.style.zIndex = '3';
     track(lunch, [[floods - 100, { y: 0 }, SOFT], [floods + 200, { y: -h * 0.045 }, SOFT], [floods + 800, { y: -h * 0.020, r: 5 }, SOFT], [floods + 1400, { y: -h * 0.045, r: -5 }, SOFT], [flies - 1, { r: 0 }], [flies, { o: 1 }], [flies + 1, { o: 0 }], [lands + 150, { o: 0, y: -h * 0.300, r: 0 }], [lands + 160, { o: 1 }, IN], [lands + 420, { y: 0 }]]);
     const catX = mid - span * 0.040;
-    const calm = p.prop(catSitSvg(0, 'happy'), catX, tall * 0.780, tall, foot + h * 0.030);
+    const calm = p.prop(catSitSvg(MOWZER, 'happy'), catX, tall * 0.780, tall, foot + h * 0.030);
     calm.style.zIndex = '2';
     track(calm, [[1300, { r: 0 }], [rains, { o: 1 }], [rains + 1, { o: 0 }]]);
     // Two: a tent, and a face at the door of it.
-    const wet = p.prop(catSitSvg(0, 'scared', 'flat'), catX, tall * 0.780, tall, foot + h * 0.030);
+    const wet = p.prop(catSitSvg(MOWZER, 'scared', 'flat'), catX, tall * 0.780, tall, foot + h * 0.030);
     wet.style.zIndex = '2';
     track(wet, [[rains, { o: 0 }], [rains + 1, { o: 1, s: 1 }], [tent + 60, { s: 1 }, SOFT], [tent + 200, { s: 0.720 }], [sail - 1, { o: 1 }], [sail, { o: 0 }]]);
     const camp = p.prop(svg('0 0 200 150', `${cloth('picnic-b')}<path d="M100 2 L196 146 H140 L100 60 L60 146 H4 Z" fill="url(#picnic-b)" ${edge}/><path d="M100 2 L60 146 M100 2 L140 146" stroke="#6c1420" stroke-width="2.200"/>`), catX, h * 0.620, h * 0.465, foot + h * 0.040);
     camp.style.zIndex = '3';
     show(camp, tent, sail);
     // Three: a mast, a hull that was a basket's big brother, and a wind.
-    const boat = p.prop(svg('0 0 200 190', `${cloth('picnic-c')}<path d="M112 6 V150" stroke="#5c3814" stroke-width="6" stroke-linecap="round"/><path d="M118 12 C176 30 186 92 176 128 H118 Z" fill="url(#picnic-c)" ${edge}/><g transform="translate(34 52) scale(1.550)">${catSitSvg(0, 'calm').replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}</g><path d="M14 142 H188 C184 172 166 186 144 186 H56 C34 186 18 172 14 142 Z" fill="#b87838" stroke="#5c3814" stroke-width="3" stroke-linejoin="round"/><path d="M20 156 H184" stroke="#5c3814" stroke-width="2"/>`), mid, h * 0.600, h * 0.570, p.floor - h * 0.130);
+    const boat = p.prop(svg('0 0 200 190', `${cloth('picnic-c')}<path d="M112 6 V150" stroke="#5c3814" stroke-width="6" stroke-linecap="round"/><path d="M118 12 C176 30 186 92 176 128 H118 Z" fill="url(#picnic-c)" ${edge}/><g transform="translate(34 52) scale(1.550)">${catSitSvg(MOWZER, 'calm').replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}</g><path d="M14 142 H188 C184 172 166 186 144 186 H56 C34 186 18 172 14 142 Z" fill="#b87838" stroke="#5c3814" stroke-width="3" stroke-linejoin="round"/><path d="M20 156 H184" stroke="#5c3814" stroke-width="2"/>`), mid, h * 0.600, h * 0.570, p.floor - h * 0.130);
     show(boat, sail, cape, {}, range(4, (one): Key => [sail + 600 + one * 330, { r: one % 2 ? 6 : -6, y: one % 2 ? 0 : -h * 0.020 }, SOFT]));
     // Four: up, up, one arm out in front, as it is done.
-    const coat = catCoat(0);
-    const hero = p.prop(svg('0 0 200 130', `${cloth('picnic-d')}<path class="cape" d="M112 40 C80 30 40 44 6 24 C20 50 0 66 14 96 C50 90 84 96 110 78 Z" fill="url(#picnic-d)" ${edge}/><g transform="translate(96 4) rotate(58 25 32) scale(1.300)">${catSitSvg(0, 'happy', 'up', { front: 'none' }).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}${catHold(coat, '', [[-1, [10, 2]], [1, [40, 34]]])}</g>`), mid, h * 0.560, h * 0.364, p.floor - h * 0.360);
+    const coat = catCoat(MOWZER);
+    const hero = p.prop(svg('0 0 200 130', `${cloth('picnic-d')}<path class="cape" d="M112 40 C80 30 40 44 6 24 C20 50 0 66 14 96 C50 90 84 96 110 78 Z" fill="url(#picnic-d)" ${edge}/><g transform="translate(96 4) rotate(58 25 32) scale(1.300)">${catSitSvg(MOWZER, 'happy', 'up', { front: 'none' }).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}${catHold(coat, '', [[-1, [10, 2]], [1, [40, 34]]])}</g>`), mid, h * 0.560, h * 0.364, p.floor - h * 0.360);
     show(hero, cape, lands, { r: 0 }, [[cape + 500, { x: 0, y: 0 }, SOFT], [cape + 900, { x: h * 0.060, y: -h * 0.100, r: -8 }, SOFT], [cape + 1300, { x: -h * 0.040, y: -h * 0.040, r: 4 }, SOFT], [cape + 1700, { x: h * 0.040, y: 0, r: 14 }, IN]]);
     for (const one of range(6, (each) => each)) {
       const puff = p.prop('<svg viewBox="0 0 100 40" aria-hidden="true"><path d="M14 36 C0 36 0 20 14 20 C16 6 38 4 44 16 C54 4 76 8 78 22 C94 20 98 36 84 36 Z" fill="#fff"/></svg>', w / 2, h * 0.240, h * 0.096, p.floor - h * (0.250 + ((one * 7) % 5) * 0.100));
@@ -106,7 +106,7 @@ const day: DayScene = {
     const again = p.prop(flat('picnic-e'), mid, span * 0.760, span * 0.190, foot + h * 0.060);
     again.style.transformOrigin = '50% 100%';
     track(again, [[lands - 1, { o: 0, y: -h * 0.300, sy: 1.600 }], [lands, { o: 1 }, IN], [lands + 320, { y: 0, sy: 0.800 }, OUT], [lands + 480, { sy: 1 }]]);
-    const sits = p.prop(catSitSvg(0, 'happy'), catX, tall * 0.780, tall, foot + h * 0.030);
+    const sits = p.prop(catSitSvg(MOWZER, 'happy'), catX, tall * 0.780, tall, foot + h * 0.030);
     sits.style.zIndex = '2';
     track(sits, [[lands - 1, { o: 0, y: -h * 0.360 }], [lands, { o: 1 }, IN], [lands + 360, { y: 0, sy: 0.850 }, OUT], [lands + 520, { sy: 1, r: 0 }, SOFT], [9000, { r: -5 }, SOFT], [9500, { r: 4 }, SOFT], [9950, { r: 0 }]]);
     p.say('swish', 500, tent, sail, cape);

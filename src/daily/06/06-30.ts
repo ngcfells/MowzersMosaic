@@ -1,6 +1,6 @@
 /** Asteroid Day: rocks tumble in, tiles break in halves and halves of halves till they are dust; a rock with a small worried face heads for Earth, and a big paw sends it round the sun. */
 import { IN, OUT, SOFT, cover, range, reach, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat } from '../../ui/pets';
+import { MOWZER, catCoat } from '../../ui/pets';
 
 const ROCK = '<path d="M14 24 C22 8 42 2 58 8 C76 12 92 28 90 48 C92 66 80 84 62 90 C44 96 22 90 12 74 C2 58 4 38 14 24 Z" fill="#9c8c84" stroke="#34282c" stroke-width="3.400" stroke-linejoin="round"/><g fill="#7c6c68" stroke="#54464a" stroke-width="2"><ellipse cx="30" cy="26" rx="9" ry="7"/><ellipse cx="74" cy="32" rx="7" ry="8"/><ellipse cx="24" cy="70" rx="7" ry="6"/><ellipse cx="66" cy="78" rx="9" ry="5"/></g>';
 const WHOLE = 'polygon(0% 0%, 100% 0%, 50% 50%, 0% 0%, 0% 0%, 50% 50%, 0% 100%, 0% 0%)';
@@ -72,7 +72,7 @@ const day: DayScene = {
     track(earth, [[0, { r: 0 }], [9950, { r: 18 }]]);
     const ground = p.floor - h * 0.170;
     // The paw is under it: whoever it belongs to lives on the other side and heard it coming.
-    const { fur, line } = catCoat(0);
+    const { fur, line } = catCoat(MOWZER);
     const arm = h * 0.170;
     const long = h * 0.900;
     const paw = p.prop(reach(fur, line, Math.round((long / arm) * 40)), mid - h * 0.110, arm, long, p.floor + long - h * 0.330);

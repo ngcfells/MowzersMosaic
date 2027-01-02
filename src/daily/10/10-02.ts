@@ -1,6 +1,6 @@
 /** Name Your Car Day: a car wash rolls over the board with brushes and foam and leaves it shining and bare; a little car coughs, is patted, is given a name, and drives on its toes. */
 import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catHold, catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 const L = '#2c2c3c';
 const S = `stroke="${L}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
@@ -84,9 +84,9 @@ const day: DayScene = {
     // One pats it on the hood, and thinks. One does not name a thing one is going to leave.
     const tall = h * (phone ? 0.360 : 0.420);
     const catX = cx - cw * 0.500 - tall * (phone ? 0.160 : 0.300);
-    const coat = catCoat(1);
+    const coat = catCoat(MOWZER);
     type Arms = readonly (readonly [1 | -1, readonly [number, number]])[];
-    const pose = (mood: 'calm' | 'happy' | 'scared', arms: Arms, thing = '') => { const cat = p.prop(catSitSvg(1, mood, mood === 'scared' ? 'flat' : 'up', { front: 'left' }).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${catHold(coat, thing, arms as never)}</svg>`), catX, tall * 0.780, tall, p.floor - h * 0.030); cat.style.zIndex = '6'; return cat; };
+    const pose = (mood: 'calm' | 'happy' | 'scared', arms: Arms, thing = '') => { const cat = p.prop(catSitSvg(MOWZER, mood, mood === 'scared' ? 'flat' : 'up', { front: 'left' }).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${catHold(coat, thing, arms as never)}</svg>`), catX, tall * 0.780, tall, p.floor - h * 0.030); cat.style.zIndex = '6'; return cat; };
     const brush = '<path d="M47 24 L55 10" stroke="#2c2c3c" stroke-width="4" stroke-linecap="round"/><path d="M53 13 L58 4 L51 7 Z" fill="#e8484c" stroke="#2c2c3c" stroke-width="1.200"/>';
     const [waits, pat, paints, waves] = [pose('scared', [[1, [36, 48]]]), pose('calm', [[1, [50, 34]]]), pose('calm', [[1, [47, 26]]], brush), pose('happy', [[1, [44, 12]]])];
     track(waits, [[0, { o: 1 }], ...coughs.flatMap((at): Key[] => [[at + 80, { y: 0 }, OUT], [at + 180, { y: -h * 0.020 }, IN], [at + 280, { y: 0 }]]), [pats, { o: 1 }], [pats + 1, { o: 0 }]]);

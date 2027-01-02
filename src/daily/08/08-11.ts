@@ -1,6 +1,6 @@
 /** Play in the Sand Day: tiles run through an hourglass, and when it is turned they are a beach; a cat builds a castle with a cat flap, and the tide politely goes round. */
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catHold, catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 const day: DayScene = {
   reload: [5600, (b) => {
@@ -87,10 +87,10 @@ const day: DayScene = {
     flap.style.transformOrigin = '50% 4%';
     track(flap, [[flapAt - 200, { y: -h * 0.300, o: 0 }], [flapAt - 199, { o: 1 }, IN], [flapAt, { y: 0 }, OUT], [flapAt + 120, { sy: 0.700 }, SOFT], [flapAt + 300, { sy: 1 }], [naps - 300, { sy: 1 }, SOFT], [naps - 100, { sy: 0.200 }], [naps + 250, { sy: 0.200 }, SOFT], [naps + 400, { sy: 1 }, SOFT], [naps + 520, { sy: 0.750 }, SOFT], [naps + 660, { sy: 1 }]]);
     const tall = h * 0.300 * (phone ? 0.900 : 1);
-    const coat = catCoat(0);
+    const coat = catCoat(MOWZER);
     const spade = '<path d="M46 42 L56 14" stroke="#5c3c14" stroke-width="5" stroke-linecap="round"/><path d="M46 42 L56 14" stroke="#ffd84c" stroke-width="2.600" stroke-linecap="round"/><path d="M40 38 L52 43 L46 58 C40 60 34 56 35 51 Z" fill="#3c8cd0" stroke="#143454" stroke-width="1.800" stroke-linejoin="round"/>';
     const hat = '<path d="M3 11 C10 5 40 5 47 11 C40 16 10 16 3 11 Z M13 9 C13 -4 37 -4 37 9 Z" fill="#fff0b0" stroke="#6c4c14" stroke-width="1.700" stroke-linejoin="round"/><path d="M13 7 C20 10 30 10 37 7" fill="none" stroke="#e8504c" stroke-width="2.600"/>';
-    const builder = p.prop(catSitSvg(0, 'happy', 'up', { front: 'left' }).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${hat}${catHold(coat, spade, [[1, [51, 28]]])}</svg>`), x - h * (phone ? 0.310 : 0.440), tall * 0.780, tall, p.floor - h * 0.050);
+    const builder = p.prop(catSitSvg(MOWZER, 'happy', 'up', { front: 'left' }).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${hat}${catHold(coat, spade, [[1, [51, 28]]])}</svg>`), x - h * (phone ? 0.310 : 0.440), tall * 0.780, tall, p.floor - h * 0.050);
     builder.style.zIndex = '6';
     track(builder, [...range(5, (one): Key[] => { const at = digs + 380 + one * each; return [[at - 330, { r: 0 }, OUT], [at - 200, { r: -7 }, IN], [at, { r: 9 }, SOFT], [at + 200, { r: 0 }]]; }).flat(), [tide + 300, { r: 0 }, SOFT], [tide + 700, { r: 0 }], [naps - 900, { r: 0 }], [naps - 899, { o: 1 }, OUT], ...range(4, (step): Key => [naps - 780 + step * 110, { x: ((step + 1) / 4) * h * (phone ? 0.150 : 0.260), y: step % 2 ? 0 : -h * 0.020 }, SOFT]), [naps - 330, { sx: 0.700, sy: 0.700, x: h * (phone ? 0.290 : 0.410) }], [naps - 300, { o: 0 }]]);
     const inhabitant = p.prop(`<svg viewBox="0 0 50 34" aria-hidden="true" overflow="hidden" style="display:block;width:100%;height:100%">${catSitSvg(0, 'happy').replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}</svg>`, x, h * 0.120 * k, h * 0.082 * k, foot);

@@ -2,7 +2,7 @@
 import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { CAT_FACES } from '../../ui/pets';
+import { MOWZER, besideMowzer } from '../../ui/pets';
 import { animate, burst } from '../../ui/scenes';
 import { SITTING, dressedCat, openScene, riseUp, roomUnder, stand, svg, type Random } from '../../ui/season-kit';
 import type { Size } from '../../ui/sweep';
@@ -58,14 +58,14 @@ export function playCookout(ctx: CelebrationContext, random: Random = Math.rando
       animate(bulb, [{ opacity: 0.25, filter: 'brightness(0.5)' }, { opacity: 1, filter: 'brightness(1.3)', offset: 0.5 }, { opacity: 1, filter: 'none' }], at, 380);
       if (index % 4 === 0) sounds.push({ at, sound: 'candle' });
     }
-    const paint = Math.floor(random() * CAT_FACES.length);
+    const paint = besideMowzer(2 * plan.cats.length, random) - 1;
     for (const [index, { x, height, foot }] of plan.cats.entries()) {
       const cat = stand(scene, 'june-cat', x, foot, height * SITTING, height, dressedCat(paint + 1 + index * 2, ''));
       riseUp(cat, 700 + index * 170, 600, (floor - foot) / height);
       animate(cat, [{ rotate: '0deg' }, { rotate: `${index % 2 === 0 ? 5 : -5}deg` }, { rotate: '0deg' }], 1700 + index * 200, 1300, 'ease-in-out', 4);
     }
     riseUp(stand(scene, 'june-table', table.x, floor, table.width, table.width * 0.3, TABLE), 300, 700, 0.3);
-    const cook = stand(scene, 'june-cat', grill.x + grill.height * 0.1, floor, grill.height * 0.9 * SITTING, grill.height * 0.9, dressedCat(paint, '<path d="M14 8 C8 6 8 -5 16 -5 C18 -12 32 -12 34 -5 C42 -5 42 6 36 8 L35 13 H15 Z" fill="#ffffff" stroke="#8f98a8" stroke-width="1.5" stroke-linejoin="round"/><path d="M15 36 C13 44 13 52 15 58 H35 C37 52 37 44 35 36 Z" fill="#ffffff" stroke="#8f98a8" stroke-width="1.4"/>'));
+    const cook = stand(scene, 'june-cat', grill.x + grill.height * 0.1, floor, grill.height * 0.9 * SITTING, grill.height * 0.9, dressedCat(MOWZER, '<path d="M14 8 C8 6 8 -5 16 -5 C18 -12 32 -12 34 -5 C42 -5 42 6 36 8 L35 13 H15 Z" fill="#ffffff" stroke="#8f98a8" stroke-width="1.5" stroke-linejoin="round"/><path d="M15 36 C13 44 13 52 15 58 H35 C37 52 37 44 35 36 Z" fill="#ffffff" stroke="#8f98a8" stroke-width="1.4"/>'));
     riseUp(cook, 500, 600, 0.2);
     animate(cook, [{ rotate: '0deg' }, { rotate: '-5deg' }, { rotate: '3deg' }, { rotate: '0deg' }], 1500, 1500, 'ease-in-out', 4);
     const tall = grill.height * 0.6;

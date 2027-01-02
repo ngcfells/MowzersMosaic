@@ -26,6 +26,8 @@ addresses, tokens or folder paths of anyone's machine in committed files.
   `powershell -NoProfile -ExecutionPolicy Bypass -File ~/.claude/tools/gpu-boost.ps1 on NAME`.
   When it is done, also when it failed: the same with `off NAME`. NAME is one word for your job. Boost is the mode that G-Helper calls
   Turbo. Balanced comes back when the last job is off, so never switch by hand while another job runs. If it exits with 1, say so; the heat guards come first, as always.
+- **Turbo during any work at all** (owner, 2027-01-01: "if you are doing anything at all, be in Turbo"). Put your name on the list with `gpu-boost.ps1 on NAME` when you
+  start working, heavy or not, and take it off when you are done and only wait for the owner.
 - **Turbo for hot processor work too, and nobody takes it from another** (owner, 2026-12-31: "any work where the CPU starts getting close to our heat
   level warning, go ahead and move to Turbo"). The guard steps in at 90 C on the processor, so from about 80 C, and before work known to be heavy (test suites,
   builds, releases, models), run the same `gpu-boost.ps1 on NAME`, and `off NAME` when it is done. The names are the list of who needs Turbo: Balanced comes

@@ -114,7 +114,7 @@ const STAR_LOOKS = [['#ffffff', '#c8232c', '#5c0d14'], ['#ffffff', '#1f3f8f', '#
 
 export function playSecondLine(layer: HTMLElement, plan: SecondLinePlan, stage: SceneStage, cells: readonly HTMLElement[]): Set<HTMLElement> {
   const taken = playHits(layer, stage, cells, plan.hits, plan.variant === 'stars' ? 'lift' : 'follow');
-  for (const pass of plan.passes) playMusicians(passBox(layer, pass, 'second-line', bandSvg(plan.paint)), pass.enterAt, pass.exitAt - pass.enterAt);
+  for (const [turn, pass] of plan.passes.entries()) playMusicians(passBox(layer, pass, 'second-line', bandSvg(plan.paint + turn)), pass.enterAt, pass.exitAt - pass.enterAt);
   const size = (stage.tiles[0]?.size ?? 30) * 2.7;
   for (const [index, { x, y, at }] of plan.spots.entries()) {
     const [star, rays, line] = STAR_LOOKS[index % STAR_LOOKS.length]!;

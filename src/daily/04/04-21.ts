@@ -1,6 +1,6 @@
 /** Creativity and Innovation Day: the tiles are bent into a paper clip, a boat, a hat, a swan, and the swan flies; a cat builds a chain of ramps, spoons and pulleys to pour one glass of milk, and it works. */
 import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catSitSvg } from '../../ui/pets';
+import { MOWZER, catSitSvg } from '../../ui/pets';
 
 type Spot = readonly [x: number, y: number];
 /** `count` places along a line of corners, at the same distance from one another. */
@@ -128,7 +128,7 @@ const day: DayScene = {
     const leftX = mid - (W * scale) / 2;
     const shelfFoot = p.floor - h * 0.075 - (H - r1.y0 - 6) * scale;
     p.prop(svg('0 0 60 12', '<path d="M0 0 H60 V7 H0 Z" fill="#c89064" stroke="#5c3820" stroke-width="2"/>'), leftX + X(18) * scale, X(40) * scale, 12, shelfFoot + 11).style.overflow = 'visible';
-    const cat = p.prop(catSitSvg(0, 'happy').replace(/<\/svg>$/, `${GOGGLES}</svg>`), leftX + X(phone ? 20 : 18) * scale, size * 0.78, size, shelfFoot);
+    const cat = p.prop(catSitSvg(MOWZER, 'happy').replace(/<\/svg>$/, `${GOGGLES}</svg>`), leftX + X(phone ? 20 : 18) * scale, size * 0.78, size, shelfFoot);
     const glassX = leftX + (jugX - 18) * scale;
     const drinkX = glassX - size * (phone ? 0.52 : 0.6) - (leftX + X(phone ? 20 : 18) * scale);
     const down = p.floor - h * 0.07 - shelfFoot;

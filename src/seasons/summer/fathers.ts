@@ -8,7 +8,7 @@
 import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { CAT_FACES, catArm, catCoat, catHold, catSideSvg, sitShoulder } from '../../ui/pets';
+import { MOWZER, besideMowzer, CAT_FACES, catArm, catCoat, catHold, catSideSvg, sitShoulder } from '../../ui/pets';
 import { animate, fixedBox, lightFlame, showWords, type SceneStage } from '../../ui/scenes';
 import {
   BEARING, SITTING, WORDS_Y, crossingPlan, dressedCat, openScene, passBox, playHits, riseUp, roomUnder, stand, svg, trot, type Random,
@@ -131,10 +131,10 @@ export function playDock(ctx: CelebrationContext, random: Random = Math.random):
     dock.style.cssText = `top:${deck.toFixed(1)}px;width:${end.toFixed(1)}px;height:${(floor - deck).toFixed(1)}px`;
     dock.innerHTML = '<i></i><b></b><b></b>';
     scene.append(dock);
-    const paint = Math.floor(random() * CAT_FACES.length);
+    const paint = besideMowzer(1, random) - 1;
     const wide = (height: number) => height * SITTING;
     const small = stand(scene, 'fathers-kitten', kitten.x, deck, wide(kitten.height), kitten.height, `<div class="season-fill">${angler(paint + 1, 82, BOOT(82))}</div>`);
-    const big = stand(scene, 'fathers-cat', father.x, deck, wide(father.height), father.height, `<div class="season-fill">${angler(paint, 122, '').replace(/<\/svg>$/, `${FISHING_HAT}</svg>`)}</div>`);
+    const big = stand(scene, 'fathers-cat', father.x, deck, wide(father.height), father.height, `<div class="season-fill">${angler(MOWZER, 122, '').replace(/<\/svg>$/, `${FISHING_HAT}</svg>`)}</div>`);
     // The floats bob; the kitten's goes under, and a boot comes up.
     animate(big.querySelector('.rod-end')!, [{ transform: 'none' }, { transform: 'translateY(2px)' }, { transform: 'none' }], 0, 1500, 'ease-in-out', 7);
     const line = small.querySelector('.rod-end')!;

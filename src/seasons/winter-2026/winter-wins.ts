@@ -8,7 +8,7 @@
  */
 import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
-import { CAT_FACES, catSideSvg, catSitSvg } from '../../ui/pets';
+import { MOWZER, besideMowzer, catSideSvg, catSitSvg } from '../../ui/pets';
 import { animate, fixedBox, whenSheetOpens } from '../../ui/scenes';
 import type { Size } from '../../ui/sweep';
 import { addSnow } from './christmas';
@@ -87,7 +87,7 @@ export function playNorthernLights(layer: HTMLElement, view: Size, sound: PlaySo
     // The one who watches.
     const tall = clamp(Math.min(floor * 0.3, view.width * 0.3), 60, 130);
     const cat = fixedBox('winter-cat', view.width * (random() < 0.5 ? 0.24 : 0.76), floor - tall / 2 + 1, tall * (50 / 64), tall);
-    cat.innerHTML = catSitSvg(Math.floor(random() * CAT_FACES.length), 'happy');
+    cat.innerHTML = catSitSvg(MOWZER, 'happy');
     layer.append(cat);
     animate(cat, [{ opacity: 0, transform: 'translateY(20%)' }, { opacity: 1, transform: 'none', offset: 0.09 }, { opacity: 1, transform: 'none', offset: 0.93 }, { opacity: 0, transform: 'translateY(20%)' }], 200, WINTER_WIN_MS - 200, 'ease-out');
     cue(layer, [700, 2300, 3900, 5500].map((at) => ({ at, sound: 'candle' })), sound);
@@ -116,7 +116,6 @@ export interface SkatePlan {
 
 export function planSkating(view: Size, floor: number, random: Random = Math.random): SkatePlan {
   const size = clamp(Math.min(view.width * 0.3, floor * 0.42), 80, 170);
-  const paint = Math.floor(random() * CAT_FACES.length);
   const first: 1 | -1 = random() < 0.5 ? 1 : -1;
   const ends = (way: 1 | -1) => (way === 1 ? { from: -size, to: view.width + size } : { from: view.width + size, to: -size });
   const other = (first * -1) as 1 | -1;
@@ -125,10 +124,10 @@ export function planSkating(view: Size, floor: number, random: Random = Math.ran
     size,
     leap: Math.min(size * 0.75, floor - size * 0.66),
     skaters: [
-      { paint, way: first, ...ends(first), enterAt: 300, exitAt: 3700, leapAt: null },
-      { paint: paint + 3, way: other, ...ends(other), enterAt: 900, exitAt: 4300, leapAt: null },
+      { paint: MOWZER, way: first, ...ends(first), enterAt: 300, exitAt: 3700, leapAt: null },
+      { paint: besideMowzer(1, random), way: other, ...ends(other), enterAt: 900, exitAt: 4300, leapAt: null },
       // The first comes back for the leap, with the ice to itself.
-      { paint, way: other, ...ends(other), enterAt: 4300, exitAt: 7700, leapAt: 5700 },
+      { paint: MOWZER, way: other, ...ends(other), enterAt: 4300, exitAt: 7700, leapAt: 5700 },
     ],
   };
 }

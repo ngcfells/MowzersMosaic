@@ -7,7 +7,7 @@
 import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { CAT_FACES, catHeadSvg } from '../../ui/pets';
+import { MOWZER, CAT_FACES, catHeadSvg } from '../../ui/pets';
 import { animate, fixedBox } from '../../ui/scenes';
 import type { Size } from '../../ui/sweep';
 import { BUNNY_ASPECT, BUNNY_COATS, EGG_ASPECT, bunnySvg, eggSvg, hopAlong } from './eggs';
@@ -187,7 +187,7 @@ export function playParade(ctx: CelebrationContext, random: Random = Math.random
     const last = fixedBox('parade-cat', 0, floor - cat.height / 2 + 1, cat.height * CAT_ASPECT, cat.height);
     const body = document.createElement('div');
     body.className = 'parade-body';
-    body.innerHTML = dressedCat(Math.floor(random() * CAT_FACES.length), BUNNY_EARS);
+    body.innerHTML = dressedCat(MOWZER, BUNNY_EARS);
     last.append(body);
     scene.append(last);
     follow(last, cat.behind);

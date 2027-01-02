@@ -1,6 +1,6 @@
 /** Embrace Your Geekness Day: the board goes over to green rain of figures, a cursor blinks, and a command clears it; a cat explains its model railway, and the audience grows from none to a stadium. */
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catArm, catCoat, catGrip, catSitSvg, sitShoulder } from '../../ui/pets';
+import { MOWZER, catArm, catCoat, catGrip, catSitSvg, sitShoulder } from '../../ui/pets';
 
 const day: DayScene = {
   reload: [5400, (b) => {
@@ -85,11 +85,11 @@ const day: DayScene = {
     track(train, range(4, (lap): Key[] => [[200 + lap * 2500, { x: -reach * 1.040, o: 0 }], [260 + lap * 2500, { o: 1 }], [2300 + lap * 2500, { x: reach * 0.920, o: 1 }], [2360 + lap * 2500, { o: 0 }]]).flat().filter(([at]) => at < 10000));
     const tall = h * (phone ? 0.330 : 0.370);
     const teller = mid - span * (phone ? 0.270 : 0.330);
-    const coat = catCoat(0);
+    const coat = catCoat(MOWZER);
     const paw: readonly [number, number] = [50, 16];
     const glasses = '<g fill="#dcf0ff" fill-opacity="0.500" stroke="#24283c" stroke-width="2"><circle cx="19.500" cy="20" r="5.600"/><circle cx="31" cy="20" r="5.600"/><path d="M25 20 H25.500" /></g>';
     const cap = '<path d="M12 10 C12 0 38 0 38 10 L40 12 H10 Z" fill="#2c4c84" stroke="#101c34" stroke-width="2" stroke-linejoin="round"/><path d="M10 12 H44" stroke="#101c34" stroke-width="3.400" stroke-linecap="round"/><circle cx="25" cy="7" r="2.400" fill="#ffd84c"/>';
-    const cat = p.prop(catSitSvg(0, 'happy', 'up', { front: 'left' }).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${glasses}${cap}${catArm(coat, sitShoulder(1), paw)}<path d="M48 18 L74 4" stroke="#6c4420" stroke-width="2.600" stroke-linecap="round"/><circle cx="74" cy="4" r="2" fill="#fff" stroke="#6c4420" stroke-width="1"/>${catGrip(coat, sitShoulder(1), paw)}</svg>`), teller, tall * 0.780, tall, top + h * 0.050);
+    const cat = p.prop(catSitSvg(MOWZER, 'happy', 'up', { front: 'left' }).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${glasses}${cap}${catArm(coat, sitShoulder(1), paw)}<path d="M48 18 L74 4" stroke="#6c4420" stroke-width="2.600" stroke-linecap="round"/><circle cx="74" cy="4" r="2" fill="#fff" stroke="#6c4420" stroke-width="1"/>${catGrip(coat, sitShoulder(1), paw)}</svg>`), teller, tall * 0.780, tall, top + h * 0.050);
     cat.style.zIndex = '9';
     track(cat, range(20, (one): Key => [200 + one * 500, { r: [0, 5, -3, 6, -5][one % 5]!, y: one % 3 === 1 ? -h * 0.012 : 0 }, SOFT]));
     // The bubble has a diagram in it, and then another.

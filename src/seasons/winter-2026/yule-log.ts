@@ -10,7 +10,7 @@
  */
 import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
-import { CAT_FACES, catSideSvg } from '../../ui/pets';
+import { MOWZER, besideMowzer, CAT_FACES, catSideSvg } from '../../ui/pets';
 import { animate, fixedBox, knockTile, type SceneStage } from '../../ui/scenes';
 import type { ShuffleVariant } from '../../ui/variants';
 
@@ -55,6 +55,7 @@ export function planYuleLog(stage: SceneStage, random: Random = Math.random, var
   const lane = (Math.min(box.bottom, table.bottom) - top) / LANES;
   const size = Math.min(lane * 0.74, (right - left) * 0.42);
   const paint = Math.floor(random() * CAT_FACES.length);
+  const rider = besideMowzer(1, random);
   const first: 1 | -1 = random() < 0.5 ? 1 : -1;
   // The cat behind it has to be off the board too.
   const out = size * 2.1;
@@ -73,7 +74,7 @@ export function planYuleLog(stage: SceneStage, random: Random = Math.random, var
   const rolls =
     variant === 'two-logs'
       ? [roll(0, first, 150, 2900, paint, null), roll(2, back, 850, 2900, paint + 2, null), roll(1, first, 3150, 3000, paint + 4, paint + 5)]
-      : [roll(0, first, 100, 2350, paint, paint + 3), roll(1, back, 2050, 2350, paint, paint + 3), roll(2, first, 4000, 2350, paint, paint + 3)];
+      : [roll(0, first, 100, 2350, MOWZER, rider), roll(1, back, 2050, 2350, MOWZER, rider), roll(2, first, 4000, 2350, MOWZER, rider)];
 
   const share = Math.min(0.62, MOST_TILES / Math.max(1, stage.tiles.length));
   const hits: YuleLogPlan['hits'] = [];

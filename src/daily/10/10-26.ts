@@ -1,6 +1,6 @@
 /** Pumpkin Day: a lid is cut, a spoon goes in, and the board is scooped out from the middle; a pumpkin swells in a field until the scales, the cart and the barn give up. */
 import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catHold, catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 const L = '#4c2c1c';
 const S = `stroke="${L}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
@@ -100,7 +100,7 @@ const day: DayScene = {
     const cx = phone ? w * 0.150 : mid - h * 0.620;
     const HAT = `<path d="M4 10 C12 14 38 14 46 10 C42 4 36 6 34 6 C34 -4 16 -4 16 6 C14 6 8 4 4 10 Z" fill="#f4d484" stroke="${L}" stroke-width="1.700" stroke-linejoin="round"/><path d="M16 5 C22 8 28 8 34 5" fill="none" stroke="#c85c3c" stroke-width="2.400"/>`;
     const CAN = `<path d="M-8 -6 H8 V8 H-8 Z M8 2 L18 -5 M16 -9 L21 -3" fill="#74b4c4" stroke="${L}" stroke-width="1.700" stroke-linejoin="round" stroke-linecap="round"/><path d="M-7 -6 C-6 -14 6 -14 7 -6" fill="none" stroke="${L}" stroke-width="1.700"/>`;
-    const farmer = (mood: 'calm' | 'happy' | 'scared', paw: readonly [number, number] | null) => { const cat = p.prop(catSitSvg(5, mood, 'up', paw ? { front: 'left' } : {}).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${HAT}${paw ? catHold(catCoat(5), `<g transform="translate(${paw[0]} ${paw[1]})">${CAN}</g>`, [[1, paw]] as never) : ''}</svg>`), cx, tall * 0.780, tall, ground + h * 0.030); cat.style.zIndex = '7'; return cat; };
+    const farmer = (mood: 'calm' | 'happy' | 'scared', paw: readonly [number, number] | null) => { const cat = p.prop(catSitSvg(MOWZER, mood, 'up', paw ? { front: 'left' } : {}).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${HAT}${paw ? catHold(catCoat(MOWZER), `<g transform="translate(${paw[0]} ${paw[1]})">${CAN}</g>`, [[1, paw]] as never) : ''}</svg>`), cx, tall * 0.780, tall, ground + h * 0.030); cat.style.zIndex = '7'; return cat; };
     const [waters, stares, proud] = [farmer('calm', [48, 42]), farmer('scared', null), farmer('happy', null)];
     track(waters, [[0, { o: 1 }], ...range(4, (one): Key => [250 + one * 220, { r: one % 2 ? 0 : 7 }, SOFT]), [grow2, { o: 1, r: 0 }], [grow2 + 1, { o: 0 }]]);
     track(stares, [[grow2, { o: 0 }], [grow2 + 1, { o: 1 }], ...[grow2 + 330, grow3 + 250, burst].map((at): Key[] => [[at, { y: 0 }, OUT], [at + 130, { y: -h * 0.050 }, IN], [at + 270, { y: 0 }]]).flat(), [last, { o: 1 }], [last + 1, { o: 0 }]]);

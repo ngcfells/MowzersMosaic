@@ -1,4 +1,5 @@
 /** Pi Day: the numbers leave the board in order, round a circle that never closes; a compass draws a circle, its edge unrolls into a line, and it is three and a bit pies long. */
+import { MOWZER } from '../../ui/pets';
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 
 const DIGITS = '31415926535897932384626433832795028841971693993751058209749445923078164062862089986280348253421170679821480865132823066470938446095505822317253594081284811174502841027019385211055596446229489549303819644288109756659334461284756482337867831652712019091';
@@ -87,7 +88,7 @@ const day: DayScene = {
     const taken = 8300;
     track(slice, [[7100, { y: -h }, IN], [7430, { y: 0 }], [taken, {}, OUT], [taken + 350, { y: wide * 0.62 }, SOFT], [taken + 700, { s: 0.3, o: 1 }], [taken + 760, { o: 0 }]]);
     const cat = Math.min(h * 0.26, w * 0.24);
-    const eater = p.cat(0, Math.min(w - cat * 0.42, left + 3 * wide + bit / 2), cat, p.floor + cat * 0.3);
+    const eater = p.cat(MOWZER, Math.min(w - cat * 0.42, left + 3 * wide + bit / 2), cat, p.floor + cat * 0.3);
     track(eater, [[7500, { y: cat * 1.2 }, OUT], [7900, { y: 0 }, SOFT], [8150, { r: -6 }, SOFT], [taken, { r: 0, y: -h * 0.02 }], [taken + 350, { y: 0 }], ...range(6, (beat): Key => [taken + 700 + beat * 130, { sy: beat % 2 ? 1 : 0.95 }])]);
     p.say('swish', draws, draws + 700);
     p.say('rumble', rolls + 200);

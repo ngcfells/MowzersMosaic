@@ -1,6 +1,6 @@
 /** Chocolate Covered Anything Day: a curtain of chocolate falls over the belt, and the tiles come out as mysteries; a cat dips a pretzel, a pickle and a boot, and the judges want the boot again. */
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catHold, catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 const L = '#3c2018';
 const S = `stroke="${L}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
@@ -64,7 +64,7 @@ const day: DayScene = {
     const pot = p.prop(svg('0 0 100 70', `<path d="M8 14 H92 V58 C92 68 84 68 78 68 H22 C16 68 8 68 8 58 Z" fill="#5c84a4" ${S}/><path d="M4 8 H96 V18 H4 Z" fill="#7ca4c4" ${S}/><ellipse cx="50" cy="10" rx="42" ry="6" fill="#6c3a20" ${S}/><path d="M22 14 C22 34 30 34 30 14 M64 14 C64 28 72 28 72 14" fill="#6c3a20" ${S}/>`), potX, potH * 1.430, potH, ground);
     pot.style.zIndex = '6';
     const HAT = `<path d="M13 13 C6 4 16 -4 22 1 C26 -6 36 -3 36 3 C44 4 42 12 37 14 L36 17 H14 Z" fill="#fff" stroke="${L}" stroke-width="1.700" stroke-linejoin="round"/>`;
-    const cook = (mood: 'calm' | 'happy', paw: [number, number]) => { const el = p.prop(catSitSvg(0, mood, 'up', { front: 'left' }).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${HAT}${catHold(catCoat(0), '', [[1, paw]] as never)}</svg>`), cx, cs * 0.780, cs, ground); el.style.zIndex = '5'; return el; };
+    const cook = (mood: 'calm' | 'happy', paw: [number, number]) => { const el = p.prop(catSitSvg(MOWZER, mood, 'up', { front: 'left' }).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${HAT}${catHold(catCoat(MOWZER), '', [[1, paw]] as never)}</svg>`), cx, cs * 0.780, cs, ground); el.style.zIndex = '5'; return el; };
     const [stands, dunks] = [cook('happy', [48, 24]), cook('calm', [50, 38])];
     const swaps = dips.flatMap((at) => [[at + 250, at + 900]] as const);
     track(stands, [[0, { o: 1 }], ...swaps.flatMap(([from, to]): Key[] => [[from, { o: 1 }], [from + 1, { o: 0 }], [to, { o: 0 }], [to + 1, { o: 1 }]]), ...range(6, (one): Key => [again + one * 230, { r: one % 2 ? 4 : -4 }, SOFT])]);

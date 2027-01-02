@@ -1,6 +1,6 @@
 /** Zen Cat Day: a rake draws its lines round the stones, and behind it is only still sand; a cat sits, a leaf falls, a thousand years go by, and it opens one eye. */
 import { OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catSitSvg } from '../../ui/pets';
+import { MOWZER, catSitSvg } from '../../ui/pets';
 
 const L = '#4c4034';
 const S = `stroke="${L}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
@@ -76,7 +76,7 @@ const day: DayScene = {
     const size = h * (phone ? 0.460 : 0.560);
     const MAT = p.prop(svg('0 0 200 40', `<path d="M10 20 C10 4 190 4 190 20 C190 38 10 38 10 20 Z" fill="#94a45c" ${S}/><path d="M30 20 H170" stroke="#74843c" stroke-width="3" stroke-linecap="round"/>`), cx, size * 1.050, size * 0.210, ground + h * 0.045);
     MAT.style.zIndex = '2';
-    const SIT = (eye: string) => catSitSvg(4, 'happy', 'up').replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${eye}</svg>`);
+    const SIT = (eye: string) => catSitSvg(MOWZER, 'happy', 'up').replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${eye}</svg>`);
     const asleep = p.prop(SIT(''), cx, size * 0.780, size, ground);
     const wakes = p.prop(SIT(`<circle cx="30.500" cy="19.500" r="4.600" fill="#fff" stroke="${L}" stroke-width="1.500"/><circle cx="31" cy="19.500" r="2.400" fill="${L}"/><circle cx="31.800" cy="18.600" r="0.800" fill="#fff"/>`), cx, size * 0.780, size, ground);
     asleep.style.zIndex = '4';

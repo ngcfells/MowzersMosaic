@@ -1,6 +1,6 @@
 /** Sherlock Holmes Day: a magnifying glass goes from clue to clue, and what it has looked into is solved and gone; footprints lead a detective cat round the page to itself, with the missing biscuit. */
 import { IN, OUT, SOFT, held, range, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catHold, catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 /** The cap with a peak before and one behind, 50 x 24. */
 const CAP = '<path d="M8 17 C8 4 18 1 25 1 C32 1 42 4 42 17 Z" fill="#a8845c" stroke="#4a3018" stroke-width="1.800" stroke-linejoin="round"/><path d="M12 9 H38 M9 14 H41 M18 2 V17 M25 1 V17 M32 2 V17" stroke="#7a5830" stroke-width="1.300"/><path d="M8 16 C2 17 0 20 1 23 C6 20 12 19 16 19 M42 16 C48 17 50 20 49 23 C44 20 38 19 34 19" fill="#a8845c" stroke="#4a3018" stroke-width="1.800" stroke-linejoin="round"/><path d="M22 1 C20 -3 24 -4 25 0 C26 -4 30 -3 28 1 Z" fill="#4a3018"/>';
@@ -82,7 +82,7 @@ const day: DayScene = {
       track(print, [[at, { o: 0, r: turn, s: 0.600 }, OUT], [Math.max(at + 200, 300), { o: 0.850, s: 1 }]]);
     }
     p.prop(svg('0 0 80 70', '<path d="M38 24 H42 V62 H38 Z" fill="#6a4428" stroke="#2c1810" stroke-width="1.600"/><path d="M22 68 C26 58 54 58 58 68 Z" fill="#6a4428" stroke="#2c1810" stroke-width="2" stroke-linejoin="round"/><ellipse cx="40" cy="22" rx="38" ry="9" fill="#8c5c38" stroke="#2c1810" stroke-width="2.200"/><ellipse cx="40" cy="19" rx="20" ry="5" fill="#fffdf4" stroke="#5c5464" stroke-width="1.600"/><path d="M33 19 h1.500 M40 20 h2 M46 18 h1.500 M37 17.500 h1.500" stroke="#b07c34" stroke-width="2" stroke-linecap="round"/>'), mid, table * 1.143, table, center + table * 0.250);
-    const walker = p.prop(`<div class="way" style="position:absolute;inset:0">${sideSvg(0)}<div style="position:absolute;left:62%;top:-14%;width:34%;height:27%">${svg('0 0 50 24', CAP)}</div><div style="position:absolute;left:86%;top:36%;width:30%;height:75%;transform:rotate(-50deg);transform-origin:50% 90%">${LENS}</div></div>`, mid, size, size * 0.6, center);
+    const walker = p.prop(`<div class="way" style="position:absolute;inset:0">${sideSvg(MOWZER)}<div style="position:absolute;left:62%;top:-14%;width:34%;height:27%">${svg('0 0 50 24', CAP)}</div><div style="position:absolute;left:86%;top:36%;width:30%;height:75%;transform:rotate(-50deg);transform-origin:50% 90%">${LENS}</div></div>`, mid, size, size * 0.6, center);
     const near = goes(0);
     const walk: Key[] = [];
     const looks: Keyframe[] = [];
@@ -99,9 +99,9 @@ const day: DayScene = {
     // While it is behind the table it is behind the table.
     walker.animate([{ zIndex: 5 }, { zIndex: 5, offset: 0.250 }, { zIndex: 1, offset: 0.251 }, { zIndex: 1, offset: 0.750 }, { zIndex: 5, offset: 0.751 }, { zIndex: 5 }], { delay: start, duration: lap, fill: 'both' });
     const tall = size * 1.250;
-    const own = (mood: 'scared' | 'happy', extra: string) => { const cat = p.prop(catSitSvg(0, mood, 'up', { front: mood === 'happy' ? 'none' : 'both' }).replace(/<\/svg>$/, `<g transform="translate(5 -6) scale(0.800)">${CAP}</g>${extra}</svg>`), mid + near.x, tall * 0.78, tall, center + near.y + size * 0.120); cat.style.zIndex = '6'; return cat; };
+    const own = (mood: 'scared' | 'happy', extra: string) => { const cat = p.prop(catSitSvg(MOWZER, mood, 'up', { front: mood === 'happy' ? 'none' : 'both' }).replace(/<\/svg>$/, `<g transform="translate(5 -6) scale(0.800)">${CAP}</g>${extra}</svg>`), mid + near.x, tall * 0.78, tall, center + near.y + size * 0.120); cat.style.zIndex = '6'; return cat; };
     const oh = own('scared', '<g fill="#b07c34"><circle cx="19" cy="29" r="1"/><circle cx="31" cy="28.500" r="1.200"/><circle cx="28" cy="32" r="0.900"/></g>');
-    const well = own('happy', `${catHold(catCoat(0), `<g transform="translate(14 38) scale(0.920)">${BISCUIT}<path d="M18 0 C14 3 16 6 20 7 C21 10 24 9 26 7 V0 Z" fill="none"/></g>`, [[-1, [16, 49]], [1, [35, 49]]])}<g fill="#b07c34"><circle cx="19" cy="29" r="1"/><circle cx="31" cy="28.500" r="1.200"/></g>`);
+    const well = own('happy', `${catHold(catCoat(MOWZER), `<g transform="translate(14 38) scale(0.920)">${BISCUIT}<path d="M18 0 C14 3 16 6 20 7 C21 10 24 9 26 7 V0 Z" fill="none"/></g>`, [[-1, [16, 49]], [1, [35, 49]]])}<g fill="#b07c34"><circle cx="19" cy="29" r="1"/><circle cx="31" cy="28.500" r="1.200"/></g>`);
     const knows = ends + 1450;
     track(oh, [[ends + 250, { o: 0 }], [ends + 251, { o: 1 }], [ends + 600, { r: 0 }, SOFT], [ends + 850, { r: -7 }, SOFT], [ends + 1100, { r: 5 }], [knows, { o: 1 }], [knows + 1, { o: 0 }]]);
     track(well, [[knows, { o: 0 }], [knows + 1, { o: 1 }, OUT], [knows + 160, { y: -h * 0.030 }, IN], [knows + 320, { y: 0 }], ...range(4, (one): Key => [knows + 600 + one * 350, { r: one % 2 ? 4 : -4 }, SOFT])]);

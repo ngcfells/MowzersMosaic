@@ -1,6 +1,6 @@
 /** Let's Laugh Day: laughing masks and crying masks flip over the squares, faster, and fall off their pegs; a stand-up cat tells one joke, and its laugh track is a row of real parrots. */
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catSitSvg } from '../../ui/pets';
+import { MOWZER, catSitSvg } from '../../ui/pets';
 
 const mask = (glad: boolean) => `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 5 C14 9 26 9 36 5 C38 22 32 37 20 38 C8 37 2 22 4 5 Z" fill="${glad ? '#ffd45c' : '#7ab0e0'}" stroke="#3a3040" stroke-width="2" stroke-linejoin="round"/>${glad ? '<path d="M9 17 q4 -5 8 0 M23 17 q4 -5 8 0" fill="none" stroke="#3a3040" stroke-width="2.6" stroke-linecap="round"/><path d="M10 23 C16 26 24 26 30 23 C29 34 11 34 10 23 Z" fill="#a02c4a" stroke="#3a3040" stroke-width="1.8"/>' : '<path d="M9 15 q4 4 8 1 M23 16 q4 3 8 -1" fill="none" stroke="#3a3040" stroke-width="2.6" stroke-linecap="round"/><path d="M12 32 C14 22 26 22 28 32 C23 28 17 28 12 32 Z" fill="#2c4a7a" stroke="#3a3040" stroke-width="1.8"/><path d="M12 19 V25" stroke="#e6f6ff" stroke-width="3" stroke-linecap="round"/>'}</svg>`;
 
@@ -61,7 +61,7 @@ const day: DayScene = {
     const tall = Math.min(h * 0.32, w * 0.34);
     const phone = w < h * 1.2;
     const comicX = mid - tall * (phone ? 0.5 : 0.2);
-    const comic = p.prop(catSitSvg(0, 'calm').replace(/<\/svg>$/, '<path d="M17 32 L25 37 L33 32 L33 42 L25 37 L17 42 Z" fill="#e0405c" stroke="#5c1024" stroke-width="1.6" stroke-linejoin="round"/></svg>'), comicX, tall * 0.78, tall, stage + h * 0.02);
+    const comic = p.prop(catSitSvg(MOWZER, 'calm').replace(/<\/svg>$/, '<path d="M17 32 L25 37 L33 32 L33 42 L25 37 L17 42 Z" fill="#e0405c" stroke="#5c1024" stroke-width="1.6" stroke-linejoin="round"/></svg>'), comicX, tall * 0.78, tall, stage + h * 0.02);
     // It waits, and waits.
     const [asks, answer, laugh] = [1300, 3000, 5700];
     track(comic, [[600, { x: -w * 0.6 }], ...range(4, (step): Key => [750 + step * 120, { x: -w * 0.6 * (1 - (step + 1) / 4), y: step % 2 ? 0 : -h * 0.02 }]), ...range(6, (beat): Key => [asks + beat * 250, { r: beat % 2 ? 4 : -4 }, SOFT]), [2850, { r: 0 }, OUT], [answer, { sy: 1.08 }, SOFT], [answer + 250, { sy: 1 }], [4300, { x: 0 }, SOFT], [4600, { r: -5 }, SOFT], [5000, { r: 5 }, SOFT], [5400, { r: 0, sy: 0.93 }, SOFT], [laugh + 300, {}, OUT], [laugh + 500, { sy: 1.06 }], [laugh + 700, { sy: 1 }], [7900, { r: 0 }, SOFT], [8250, { r: 24, y: 0 }, SOFT], [8700, {}, SOFT], [9000, { r: 0 }]]);

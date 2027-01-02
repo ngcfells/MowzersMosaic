@@ -9,7 +9,7 @@ import type { SoundCue } from '../../audio/engine';
 import { beatOf, tune } from '../../audio/tunes';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { CAT_FACES, catArm, catCoat, catHold, sitShoulder, type ArmLook, type FaceCoat } from '../../ui/pets';
+import { MOWZER, castOf, catArm, catCoat, catHold, sitShoulder, type ArmLook, type FaceCoat } from '../../ui/pets';
 import { bowFiddle, fiddler, type FiddlerLook } from './fiddle';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
 import {
@@ -51,9 +51,9 @@ function dancersSvg(paint: number): string {
 export function playPinata(layer: HTMLElement, plan: PinataPlan, stage: SceneStage, cells: readonly HTMLElement[]): Set<HTMLElement> {
   if (plan.variant === 'dancers') {
     const taken = playHits(layer, stage, cells, plan.hits, 'follow');
-    for (const pass of plan.passes) {
+    for (const [turn, pass] of plan.passes.entries()) {
       const span = pass.exitAt - pass.enterAt;
-      const box = passBox(layer, pass, 'cinco-dancers', dancersSvg(plan.paint), 6, 0.05);
+      const box = passBox(layer, pass, 'cinco-dancers', dancersSvg(plan.paint + turn), 6, 0.05);
       for (const [index, skirt] of [...box.querySelectorAll('.dance-skirt')].entries()) animate(skirt, [{ transform: 'skewX(-13deg) scaleX(1.060)' }, { transform: 'skewX(13deg) scaleX(1.160)' }, { transform: 'skewX(-13deg) scaleX(1.060)' }], pass.enterAt - index * 200, 560, 'ease-in-out', Math.ceil(span / 560) + 1);
     }
     return taken;
@@ -201,7 +201,8 @@ const plays = (at: number) => 1000 + Math.max(0, Math.ceil((at + 500 - 1000) / b
 export function playMariachi(ctx: CelebrationContext, random: Random = Math.random): void {
   openScene(ctx, 'is-cinco-night', MARIACHI_MS, (scene, view, floor) => {
     const { players } = planMariachi(view, floor);
-    const paint = Math.floor(random() * CAT_FACES.length);
+    // The fiddler is Mowzer, for the tune is his.
+    const band = [...castOf(2, random, [MOWZER]), MOWZER];
     const bulbs = Math.max(7, Math.round(view.width / 46));
     const drape = Math.min(26, roomUnder(floor) * 0.07);
     for (let index = 0; index < bulbs; index += 1) {
@@ -213,12 +214,12 @@ export function playMariachi(ctx: CelebrationContext, random: Random = Math.rand
     }
     for (const [index, { x, height, at }] of players.entries()) {
       // Each plays with its front legs: none of them is on the ground. The fiddle goes under the chin, and the jacket with it.
-      const coat = catCoat(paint + index * 2);
+      const coat = catCoat(band[index]!);
       const fiddle = index === 2 ? fiddler(coat, VIOLIN) : undefined;
       const dressed =
         fiddle
-          ? dressedCat(paint + index * 2, fiddle.over, 'happy', 'up', { ...fiddle.pose, under: JACKET + (fiddle.pose.under ?? '') })
-          : dressedCat(paint + index * 2, JACKET + [GUITAR, HORN][index]!(coat), 'happy', 'up', { front: 'none' });
+          ? dressedCat(band[index]!, fiddle.over, 'happy', 'up', { ...fiddle.pose, under: JACKET + (fiddle.pose.under ?? '') })
+          : dressedCat(band[index]!, JACKET + [GUITAR, HORN][index]!(coat), 'happy', 'up', { front: 'none' });
       const cat = stand(scene, 'cinco-player', x, floor, height * SITTING, height, `<div class="season-fill">${dressed}</div>`);
       riseUp(cat, at);
       animate(cat.firstElementChild!, [{ transform: 'none' }, { transform: 'translateY(-3%) rotate(-2.500deg)' }, { transform: 'none' }, { transform: 'translateY(-3%) rotate(2.500deg)' }, { transform: 'none' }], plays(at), beatOf('mariachi') * 3, 'ease-in-out', 6);

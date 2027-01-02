@@ -1,6 +1,6 @@
 /** Comic Book Day: the board is panels, a fist comes through one, and the tiles leave with a word in a star; a cat walks from panel to panel, pushes the frame up for a friend, and falls out of the last. */
 import { IN, OUT, SOFT, cover, range, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catHold, catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 const L = '#1c1c28';
 const S = `stroke="${L}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"`;
@@ -94,7 +94,7 @@ const day: DayScene = {
     const cw = size;
     const ch = cw * 0.600;
     const ground = (one: number) => spots[one]!.foot - ph * 0.140;
-    const cat = p.prop(sideSvg(0), spots[0]!.x, cw, ch, ground(0));
+    const cat = p.prop(sideSvg(MOWZER), spots[0]!.x, cw, ch, ground(0));
     cat.style.zIndex = '6';
     const cape = document.createElement('div');
     cape.style.cssText = 'position:absolute;left:14%;top:-6%;width:52%;height:62%';
@@ -131,8 +131,8 @@ const day: DayScene = {
     const star = p.prop(svg('0 0 100 100', `${burst(11, 32, '#ff8c3c')}${word('THUD!', 22, '#fff', 6)}`), Math.min(heapX, w - h * 0.170), h * 0.300, h * 0.300, p.floor - h * (phone ? 0.180 : 0.120));
     star.style.zIndex = '7';
     track(star, [[lands, { s: 0.200, o: 0 }], [lands + 1, { o: 1 }, OUT], [lands + 150, { s: 1.150 }, SOFT], [lands + 280, { s: 1 }], [lands + 900, { s: 1 }, IN], [lands + 1080, { s: 0 }]]);
-    const coat = catCoat(0);
-    const sits = p.prop(catSitSvg(0, 'happy', 'up', { front: 'left' }).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `<path d="M13 36 C20 41 30 41 37 36 L35 41 C29 45 21 45 15 41 Z" fill="#e8343c" stroke="${L}" stroke-width="1.300" stroke-linejoin="round"/>${catHold(coat, '', [[1, [45, 16]]] as never)}</svg>`), Math.min(heapX - pw * 0.300, w - tall * 0.420), tall * 0.780, tall, p.floor - h * 0.006);
+    const coat = catCoat(MOWZER);
+    const sits = p.prop(catSitSvg(MOWZER, 'happy', 'up', { front: 'left' }).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `<path d="M13 36 C20 41 30 41 37 36 L35 41 C29 45 21 45 15 41 Z" fill="#e8343c" stroke="${L}" stroke-width="1.300" stroke-linejoin="round"/>${catHold(coat, '', [[1, [45, 16]]] as never)}</svg>`), Math.min(heapX - pw * 0.300, w - tall * 0.420), tall * 0.780, tall, p.floor - h * 0.006);
     sits.style.zIndex = '8';
     track(sits, [[lands, { o: 0, sy: 0.600, sx: 1.250 }], [lands + 1, { o: 1 }, OUT], [lands + 250, { sy: 1.080, sx: 0.950 }, SOFT], [lands + 420, { sy: 1, sx: 1 }], ...range(7, (one): Key => [lands + 700 + one * 260, { r: one % 2 ? 4 : -4 }, SOFT])]);
     p.say('hop', 1500, 2500);

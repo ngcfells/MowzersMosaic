@@ -1,6 +1,6 @@
 /** National Cat Herders Day: a cat with a whistle and a clipboard lines up the tiles, and each time it looks there are fewer; one herder, forty cats and one gate, and they all go in when it stops trying. */
 import { IN, OUT, SOFT, cover, hills, range, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catHold, catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 const L = '#3c3040';
 const S = `stroke="${L}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
@@ -75,7 +75,7 @@ const day: DayScene = {
     const size = h * (phone ? 0.360 : 0.440);
     const hx = phone ? w * 0.260 : mid - h * 0.220;
     const ground = p.floor - h * 0.020;
-    const herd = (mood: 'calm' | 'happy' | 'scared', arms: [number, [number, number]][], thing = '', extra = '') => { const el = p.prop(catSitSvg(3, mood, mood === 'scared' ? 'flat' : 'up', arms.length === 2 ? { front: 'none' } : arms.length ? { front: arms[0]![0] > 0 ? 'left' : 'right' } : {}).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${CAP}${WHISTLE}${arms.length ? catHold(catCoat(3), thing, arms as never) : ''}${extra}</svg>`), hx, size * 0.780, size, ground); el.style.zIndex = '7'; return el; };
+    const herd = (mood: 'calm' | 'happy' | 'scared', arms: [number, [number, number]][], thing = '', extra = '') => { const el = p.prop(catSitSvg(MOWZER, mood, mood === 'scared' ? 'flat' : 'up', arms.length === 2 ? { front: 'none' } : arms.length ? { front: arms[0]![0] > 0 ? 'left' : 'right' } : {}).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${CAP}${WHISTLE}${arms.length ? catHold(catCoat(MOWZER), thing, arms as never) : ''}${extra}</svg>`), hx, size * 0.780, size, ground); el.style.zIndex = '7'; return el; };
     const MUG = `<path d="M22 32 H34 V43 H22 Z M34 34 C40 34 40 41 34 41" fill="#fff" stroke="${L}" stroke-width="1.500" stroke-linejoin="round"/>`;
     const [points, waves, quits] = [herd('calm', [[1, [50, 22]]]), herd('scared', [[-1, [2, 14]], [1, [48, 14]]]), herd('happy', [[1, [34, 40]]], MUG)];
     track(points, [[0, { o: 1, r: 0 }], [blows, { r: -8 }, OUT], [blows + 120, { r: 6 }, SOFT], [blows + 500, { r: 0 }], [runs + 500, { o: 1 }], [runs + 501, { o: 0 }]]);

@@ -7,7 +7,7 @@
 import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { CAT_FACES, catArm, catCoat, catGrip, sitShoulder, type Spot } from '../../ui/pets';
+import { MOWZER, leadOf, catArm, catCoat, catGrip, sitShoulder, type Spot } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
 import {
   SITTING, WORDS_Y, crossingPlan, dressedCat, fall, march, openScene, passBox, playHits, riseUp, roomUnder, stand, svg, swing,
@@ -86,14 +86,14 @@ function geeseSvg(): string {
 export function playLeaves(layer: HTMLElement, plan: LeafPlan, stage: SceneStage, cells: readonly HTMLElement[]): Set<HTMLElement> {
   const geese = plan.variant === 'geese';
   const taken = playHits(layer, stage, cells, plan.hits, geese ? 'follow' : 'knock');
-  for (const pass of plan.passes) {
+  for (const [turn, pass] of plan.passes.entries()) {
     const span = pass.exitAt - pass.enterAt;
     if (geese) {
       const flock = passBox(layer, pass, 'geese', geeseSvg());
       for (const [index, wing] of [...flock.querySelectorAll('.goose-wing')].entries()) animate(wing, [{ transform: 'scaleY(1)' }, { transform: 'scaleY(-0.75)' }, { transform: 'scaleY(1)' }], pass.enterAt + (Math.floor(index / 2) * 70), 460, 'ease-in-out', Math.ceil(span / 460));
       continue;
     }
-    const cat = passBox(layer, pass, 'raker', rakeSvg(plan.paint));
+    const cat = passBox(layer, pass, 'raker', rakeSvg(leadOf(plan.paint, turn)));
     // It rakes as it goes, and its hind paws walk.
     rake(cat, pass.enterAt, 640, Math.ceil(span / 640));
     march(cat, pass.enterAt, span, 320);
@@ -149,7 +149,7 @@ export function playHarvest(ctx: CelebrationContext, random: Random = Math.rando
     land.style.cssText = `left:-6%;right:-6%;top:${field.toFixed(1)}px;height:${((floor - field) * 2).toFixed(1)}px`;
     scene.append(land);
     for (const [index, { x, height }] of pumpkins.entries()) riseUp(stand(scene, 'harvest-pumpkin', x, floor, height * 1.2, height, pumpkin()), 300 + index * 90);
-    const sitter = stand(scene, 'harvest-cat', cat.x, floor, cat.height * SITTING, cat.height, dressedCat(Math.floor(random() * CAT_FACES.length), SCARF));
+    const sitter = stand(scene, 'harvest-cat', cat.x, floor, cat.height * SITTING, cat.height, dressedCat(MOWZER, SCARF));
     riseUp(sitter, 900);
     animate(sitter, [{ rotate: '0deg' }, { rotate: '4deg' }, { rotate: '0deg' }], 1900, 2100, 'ease-in-out', 3);
     fall(scene, floor, random, { count: clamp(Math.round(view.width / 40), 9, 30), size: [12, 22], from: 900, to: 4300, ms: 3100, drift: 110 }, (index) => ({ className: 'fall-leaf', html: leaf(index) }));

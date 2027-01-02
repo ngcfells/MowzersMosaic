@@ -8,7 +8,7 @@
 import type { SoundCue, VoiceCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { CAT_FACES, catArm, catCoat, catHold, catSideSvg, sitShoulder, type FaceCoat, type SitPose } from '../../ui/pets';
+import { MOWZER, CAT_FACES, catArm, catCoat, catHold, catSideSvg, sitShoulder, type FaceCoat, type SitPose } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
 import { } from '../../ui/sea-art';
 import { BEARING, waving,
@@ -89,11 +89,11 @@ const SPARKLER = (coat: FaceCoat) =>
     [[1, [42.2, 34.2], [42.6, 43]]],
   );
 
-export function paradeSvg(paint: number): string {
+export function paradeSvg(paint: number, rider = paint + 3): string {
   const wheel = (x: number) => `<g class="parade-wheel" style="transform-origin:${x}px 78px"><circle cx="${x}" cy="78" r="11" fill="#fff8ea" stroke="#141b33" stroke-width="2.4"/><path d="M${x - 11} 78 H${x + 11} M${x} 67 V89 M${x - 7.8} 70.2 L${x + 7.8} 85.8 M${x - 7.8} 85.8 L${x + 7.8} 70.2" stroke="#2c4a9a" stroke-width="2"/></g>`;
   return svg(
     '0 0 180 90',
-    `<svg x="24" y="-6" width="54" height="69" overflow="visible">${dressedCat(paint + 3, STRIPED_HAT + SPARKLER(catCoat(paint + 3)), 'happy', 'up', BEARING)}</svg>` +
+    `<svg x="24" y="-6" width="54" height="69" overflow="visible">${dressedCat(rider, STRIPED_HAT + SPARKLER(catCoat(rider)), 'happy', 'up', BEARING)}</svg>` +
       '<path d="M98 66 C110 62 116 58 124 56" fill="none" stroke="#141b33" stroke-width="3" stroke-linecap="round"/><path d="M6 46 H98 L94 70 H10 Z" fill="#d1353c" stroke="#141b33" stroke-width="2.4" stroke-linejoin="round"/><path d="M6 46 q11.5 14 23 0 q11.5 14 23 0 q11.5 14 23 0 q11.5 14 23 0" fill="#fff8ea" stroke="#141b33" stroke-width="1.8"/><path d="M12 46 q5.5 7 11 0 M35 46 q5.5 7 11 0 M58 46 q5.5 7 11 0 M81 46 q5.5 7 11 0" fill="#2c4a9a"/>' +
       wheel(26) + wheel(80) + `<svg x="98" y="40" width="82" height="49" overflow="visible">${catSideSvg(paint)}</svg>`,
   );
@@ -105,7 +105,7 @@ const LITTLE_FLAG =
 const BOW = (color: string) => `<path d="M25 9 C17 1 11 5 14 11 C17 15 22 12 25 9 C28 12 33 15 36 11 C39 5 33 1 25 9 Z" fill="${color}" stroke="#141b33" stroke-width="1.5" stroke-linejoin="round"/><circle cx="25" cy="9" r="2.6" fill="#ffffff" stroke="#141b33" stroke-width="1.2"/>`;
 
 /** Three kittens that celebrate in a wagon, and the big cat in its striped hat that pulls them (owner, 2026-12-23). */
-export function kittenWagonSvg(paint: number): string {
+export function kittenWagonSvg(paint: number, puller = paint): string {
   const wheel = (x: number) => `<g class="parade-wheel" style="transform-origin:${x}px 106px"><circle cx="${x}" cy="106" r="14" fill="#fff8ea" stroke="#141b33" stroke-width="2.6"/><path d="M${x - 14} 106 H${x + 14} M${x} 92 V120 M${x - 9.9} 96.1 L${x + 9.9} 115.9 M${x - 9.9} 115.9 L${x + 9.9} 96.1" stroke="#2c4a9a" stroke-width="2.4"/><circle cx="${x}" cy="106" r="3.4" fill="#d1353c"/></g>`;
   const balloon = (x: number, y: number, color: string) => `<path d="M8 74 Q${x - 4} ${y + 34} ${x} ${y + 15}" fill="none" stroke="#5c6270" stroke-width="1.3"/><path d="M${x} ${y - 14} C${x + 11} ${y - 14} ${x + 13} ${y - 4} ${x + 10} ${y + 4} C${x + 7} ${y + 11} ${x + 3} ${y + 14} ${x} ${y + 15} C${x - 3} ${y + 14} ${x - 7} ${y + 11} ${x - 10} ${y + 4} C${x - 13} ${y - 4} ${x - 11} ${y - 14} ${x} ${y - 14} Z" fill="${color}" stroke="#141b33" stroke-width="1.6"/><path d="M${x - 6} ${y - 7} q-2.4 3.4 -1.4 7" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity="0.8"/>`;
   const kitten = (x: number, coat: number, inside: (coat: FaceCoat) => string, pose: SitPose) =>
@@ -118,12 +118,12 @@ export function kittenWagonSvg(paint: number): string {
     kitten(74, paint + 5, (coat) => BOW('#ffd75e') + waving(coat) + catHold(coat, LITTLE_FLAG, [[1, [44, 33]]]), BEARING),
   ];
   const swags = [0, 1, 2, 3, 4].map((index) => `<path d="M${4 + index * 22.4} 69 q11.2 17 22.4 0" fill="${index % 2 === 0 ? '#fff8ea' : '#2c4a9a'}" stroke="#141b33" stroke-width="1.8" stroke-linejoin="round"/>`).join('');
-  const puller = `<svg x="118" y="42" width="132" height="79.2" viewBox="0 0 100 60" overflow="visible">${catSideSvg(paint)}<path d="M59 21.6 C62.6 28 62.6 38 58.6 44" fill="none" stroke="#141b33" stroke-width="5"/><path d="M59 21.6 C62.6 28 62.6 38 58.6 44" fill="none" stroke="#d1353c" stroke-width="3"/><svg x="57.6" y="0" width="41.3" height="53.3" viewBox="6 0 38 49" overflow="visible">${STRIPED_HAT}</svg></svg>`;
+  const pulls = `<svg x="118" y="42" width="132" height="79.2" viewBox="0 0 100 60" overflow="visible">${catSideSvg(puller)}<path d="M59 21.6 C62.6 28 62.6 38 58.6 44" fill="none" stroke="#141b33" stroke-width="5"/><path d="M59 21.6 C62.6 28 62.6 38 58.6 44" fill="none" stroke="#d1353c" stroke-width="3"/><svg x="57.6" y="0" width="41.3" height="53.3" viewBox="6 0 38 49" overflow="visible">${STRIPED_HAT}</svg></svg>`;
   return svg(
     '0 0 250 122',
     `<g class="wagon-balloons">${balloon(10, 20, '#d1353c')}${balloon(31, 13, '#fff8ea')}${balloon(-9, 34, '#2c4a9a')}</g>${[riders[2], riders[1], riders[0]].join('')}` +
       `<path d="M2 69 H118 L112 98 H8 Z" fill="#d1353c" stroke="#141b33" stroke-width="2.6" stroke-linejoin="round"/>${swags}<path d="M0 67 H120" stroke="#141b33" stroke-width="5.4" stroke-linecap="round"/><path d="M0.6 67 H119.4" stroke="#ffd75e" stroke-width="2.8" stroke-linecap="round"/>` +
-      `${wheel(30)}${wheel(92)}${puller}<path d="M113 88 C140 90 172 88 196 80" fill="none" stroke="#141b33" stroke-width="3.2" stroke-linecap="round"/>`,
+      `${wheel(30)}${wheel(92)}${pulls}<path d="M113 88 C140 90 172 88 196 80" fill="none" stroke="#141b33" stroke-width="3.2" stroke-linecap="round"/>`,
   );
 }
 
@@ -134,8 +134,10 @@ export function sparkle(root: ParentNode, from: number, ms: number): void {
 export function playRockets(layer: HTMLElement, plan: RocketPlan, stage: SceneStage, cells: readonly HTMLElement[]): Set<HTMLElement> {
   const taken = playHits(layer, stage, cells, plan.hits, plan.variant === 'skyrockets' ? 'toss' : 'follow');
   for (const [index, pass] of plan.passes.entries()) {
+    // Mowzer pulls the first wagon, or has the sparkler: the others start behind him, and no cat is in two wagons.
+    const others = MOWZER + 1 + (plan.paint % (CAT_FACES.length - 20));
     const kittens = plan.variant === 'kitten-wagon';
-    const box = passBox(layer, pass, 'july-parade', kittens ? kittenWagonSvg(plan.paint + index * 2) : paradeSvg(plan.paint));
+    const box = passBox(layer, pass, 'july-parade', kittens ? kittenWagonSvg(others + index * 6, index === 0 ? MOWZER : others + index * 6) : paradeSvg(others + index, index === 0 ? MOWZER : others + index + 4));
     const span = pass.exitAt - pass.enterAt;
     trot(box, pass.enterAt, span);
     sparkle(box, pass.enterAt, span);

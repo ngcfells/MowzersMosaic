@@ -1,6 +1,6 @@
 /** Sunscreen Day: a tube squeezes a white line along the rows and it is rubbed in till nothing shows; a cat's sun hat grows with the sun, until it shades the whole beach. */
 import { IN, OUT, SOFT, held, range, reach, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catSitSvg } from '../../ui/pets';
 
 const day: DayScene = {
   reload: [5600, (b) => {
@@ -83,7 +83,7 @@ const day: DayScene = {
       const from = (spot < 0 ? -1 : 1) * (w / 2 - Math.abs(spot) * unit + own);
       track(guest, [[at, { x: from }], ...range(5, (one): Key => [at + (one + 1) * 130, { x: from * (1 - (one + 1) / 5), y: one % 2 ? 0 : -h * 0.030 }]), [at + 651, { y: 0 }], [8000 + index * 90, {}, SOFT], [8300 + index * 90, { r: spot < 0 ? 7 : -7 }]]);
     }
-    p.prop(catSitSvg(0, 'happy'), mid, tall * 0.78, tall, foot);
+    p.prop(catSitSvg(MOWZER, 'happy'), mid, tall * 0.78, tall, foot);
     // The hat. It is as wide as it has to be.
     const brim = tall * 0.900;
     const hat = p.prop(svg('0 0 200 70', '<path d="M62 40 C60 8 76 0 100 0 C124 0 140 8 138 40 Z" fill="#f4d088" stroke="#8a5c1c" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><path d="M61 30 H139 V42 H61 Z" fill="#e0506c" stroke="#8a5c1c" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M2 48 C40 32 160 32 198 48 C186 62 150 58 100 58 C50 58 14 62 2 48 Z" fill="#f8dc9c" stroke="#8a5c1c" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><path d="M20 49 C60 40 140 40 180 49 M40 54 C70 48 130 48 160 54" fill="none" stroke="#d0a454" stroke-width="2" vector-effect="non-scaling-stroke"/>').replace('<svg ', '<svg preserveAspectRatio="none" '), mid, brim, brim * 0.35, foot - tall * 0.740);

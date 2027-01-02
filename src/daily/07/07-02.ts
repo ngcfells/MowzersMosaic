@@ -1,6 +1,6 @@
 /** World UFO Day: overnight, rings and spirals are pressed into the field, and by morning the tiles lie flat; a saucer asks a farm cat the way, gets a yawn, and flies the way the tail points. */
 import { IN, OUT, SOFT, cover, hills, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catSitSvg } from '../../ui/pets';
 
 const day: DayScene = {
   reload: [5600, (b) => {
@@ -77,13 +77,14 @@ const day: DayScene = {
     const seat = p.floor - h * 0.260;
     p.prop('<svg viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20 H400 M0 40 H400" stroke="#241810" stroke-width="7" vector-effect="non-scaling-stroke"/><path d="M0 20 H400 M0 40 H400" stroke="#9c7850" stroke-width="4" vector-effect="non-scaling-stroke"/></svg>', mid, w, h * 0.170, p.floor - h * 0.060);
     for (const one of range(phone ? 3 : 7, (each) => each - (phone ? 1 : 3))) p.prop('<svg viewBox="0 0 20 80" preserveAspectRatio="none" aria-hidden="true"><path d="M2 80 V6 L10 1 L18 6 V80 Z" fill="#9c7850" stroke="#241810" stroke-width="2.600"/></svg>', postX + one * h * 0.330, h * 0.060, h * 0.250, p.floor - h * 0.020);
+    const coat = catCoat(MOWZER);
     // The tail is its own thing: it hangs from the post, and it knows more than the cat does.
-    const tail = p.prop(svg('0 0 100 24', '<path d="M8 12 H84" stroke="#7a3c08" stroke-width="19" stroke-linecap="round"/><path d="M8 12 H84" stroke="#f0943c" stroke-width="13" stroke-linecap="round"/><path d="M34 7 V17 M50 7 V17 M66 7 V17" stroke="#b85c14" stroke-width="5" stroke-linecap="round"/>'), postX + h * 0.130 + h * 0.040, h * 0.260, h * 0.062, seat + h * 0.010);
+    const tail = p.prop(svg('0 0 100 24', `<path d="M8 12 H84" stroke="${coat.line}" stroke-width="19" stroke-linecap="round"/><path d="M8 12 H84" stroke="${coat.fur}" stroke-width="13" stroke-linecap="round"/><path d="M34 7 V17 M50 7 V17 M66 7 V17" stroke="${coat.tabby!.stripe}" stroke-width="5" stroke-linecap="round"/>`), postX + h * 0.130 + h * 0.040, h * 0.260, h * 0.062, seat + h * 0.010);
     tail.style.transformOrigin = '8% 50%';
     tail.style.zIndex = '3';
     const [comes, asks, yawns, points, leaves] = [900, 2700, 4000, 5500, 6700];
     track(tail, [[0, { r: 74 }, SOFT], ...range(5, (one): Key => [600 + one * 800, { r: one % 2 ? 82 : 66 }, SOFT]), [points, { r: 74 }, OUT], [points + 450, { r: -40 }, SOFT], [points + 620, { r: -30 }, SOFT], [points + 780, { r: -34 }], [leaves + 700, { r: -34 }, SOFT], [leaves + 1400, { r: 74 }, SOFT], [leaves + 2100, { r: 84 }, SOFT], [9900, { r: 68 }]]);
-    const pose = (mood: 'calm' | 'happy', extra = '') => { const one = p.prop(catSitSvg(0, mood, 'up', { tail: false }).replace(/<\/svg>$/, `${extra}</svg>`), postX, tall * 0.780, tall, seat); one.style.zIndex = '4'; return one; };
+    const pose = (mood: 'calm' | 'happy', extra = '') => { const one = p.prop(catSitSvg(MOWZER, mood, 'up', { tail: false }).replace(/<\/svg>$/, `${extra}</svg>`), postX, tall * 0.780, tall, seat); one.style.zIndex = '4'; return one; };
     const awake = pose('calm');
     const yawn = pose('happy', '<path d="M20.500 24 C21 21.500 29 21.500 29.500 24 C31 31 28 33 25 33 C22 33 19 31 20.500 24 Z" fill="#7c2430" stroke="#7a3c08" stroke-width="1.300"/><path d="M22 31 C23 28.500 27 28.500 28 31 C27 32.500 23 32.500 22 31 Z" fill="#ff8c94"/><path d="M22 23.600 l0.800 2 l0.800 -2 M26.400 23.600 l0.800 2 l0.800 -2" fill="#fff"/>');
     const asleep = pose('happy');

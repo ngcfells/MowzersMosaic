@@ -1,6 +1,6 @@
 /** Earth Day: a cloud, a river, a sea, for the tiles go round as water does, and are rained out elsewhere; the page is dug into, layer under layer, to roots, bones, and a warm glowing heart. */
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catSitSvg } from '../../ui/pets';
+import { MOWZER, catSitSvg } from '../../ui/pets';
 
 const day: DayScene = {
   reload: [5600, (b) => {
@@ -66,7 +66,7 @@ const day: DayScene = {
     for (const [one, far] of [[core, 1.090], [glow, 1.200]] as const) track(one, range(18, (step): Key => [6000 + step * 210, { s: [1, far, 1.02, far * 0.98, 1, 1][step % 6]! }, SOFT]));
     // Down in a bucket on a rope, with a lamp.
     const size = Math.min(h * 0.24, w * 0.26);
-    const digger = p.prop(catSitSvg(0, 'happy').replace(/<\/svg>$/, '<path d="M11 12 C11 -4 39 -4 39 12 Z" fill="#ffc83c" stroke="#7a5210" stroke-width="1.800"/><path d="M8 12 H42" stroke="#7a5210" stroke-width="2.600" stroke-linecap="round"/><circle cx="25" cy="4" r="4" fill="#fffbe0" stroke="#7a5210" stroke-width="1.500"/></svg>'), w * 0.3, size * 0.78, size, p.floor - h * 0.24);
+    const digger = p.prop(catSitSvg(MOWZER, 'happy').replace(/<\/svg>$/, '<path d="M11 12 C11 -4 39 -4 39 12 Z" fill="#ffc83c" stroke="#7a5210" stroke-width="1.800"/><path d="M8 12 H42" stroke="#7a5210" stroke-width="2.600" stroke-linecap="round"/><circle cx="25" cy="4" r="4" fill="#fffbe0" stroke="#7a5210" stroke-width="1.500"/></svg>'), w * 0.3, size * 0.78, size, p.floor - h * 0.24);
     const wire = p.prop('', w * 0.3, 3, h * 1.4, p.floor - h * 0.24 - size * 0.96);
     wire.style.background = '#8a6a3c';
     const bucket = p.prop(svg('0 0 60 40', '<path d="M3 6 H57 L50 38 H10 Z" fill="#a8b2be" stroke="#3a4454" stroke-width="2.400" stroke-linejoin="round"/><path d="M6 16 H54 M8 28 H52" stroke="#3a4454" stroke-width="1.600"/><path d="M3 6 L30 -52 L57 6" fill="none" stroke="#8a6a3c" stroke-width="1.800"/>'), w * 0.3, size * 0.94, size * 0.52, p.floor - h * 0.215);

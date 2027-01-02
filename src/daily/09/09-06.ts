@@ -1,6 +1,6 @@
 /** Read a Book Day: a bookmark slides in, and the tiles are pressed flat between two pages like flowers; a cat opens a book about the sea, and the water runs out over the rug and lifts the chair. */
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catHold, catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 const L = '#3c2c34';
 const day: DayScene = {
@@ -70,7 +70,7 @@ const day: DayScene = {
     for (const [open, mood, from, to] of [[false, 'calm', 0, opens], [true, 'calm', opens, runs + 500], [true, 'scared', runs + 500, lifts + 700], [true, 'happy', lifts + 700, 10000]] as const) {
       const pose = document.createElement('div');
       pose.style.cssText = 'position:absolute;inset:0';
-      pose.innerHTML = catSitSvg(5, mood, 'up', { front: 'none', tail: false }).replace('<svg ', '<svg overflow="visible" style="display:block;width:100%;height:100%" ').replace(/<\/svg>$/, `${glasses}${catHold(catCoat(5), book(open), open ? [[-1, [3, 49]], [1, [47, 49]]] : [[-1, [13, 49]], [1, [37, 49]]])}</svg>`);
+      pose.innerHTML = catSitSvg(MOWZER, mood, 'up', { front: 'none', tail: false }).replace('<svg ', '<svg overflow="visible" style="display:block;width:100%;height:100%" ').replace(/<\/svg>$/, `${glasses}${catHold(catCoat(MOWZER), book(open), open ? [[-1, [3, 49]], [1, [47, 49]]] : [[-1, [13, 49]], [1, [37, 49]]])}</svg>`);
       reader.append(pose);
       track(pose, [[from, { o: from ? 0 : 1 }], [from + 1, { o: 1 }], ...(to < 10000 ? [[to, { o: 1 }] as Key, [to + 1, { o: 0 }] as Key] : [])]);
     }

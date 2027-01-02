@@ -1,6 +1,6 @@
 /** Sewing Machine Day: a needle runs along the lines, the edges are gathered, and the thread is drawn tight; a tailor cat sews a suit for a snake and then a second sleeve, for company. */
 import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catHold, catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 const THREAD = '#e8405c';
 
@@ -68,7 +68,7 @@ const day: DayScene = {
     const machine = h * (phone ? 0.230 : 0.320);
     const machineX = catX + size * (phone ? 0.620 : 0.700);
     // The tailor, behind the table, with a tape round its neck and both paws on the cloth.
-    const tailor = p.prop(catSitSvg(6, 'happy', 'up', { front: 'none', under: '<path d="M14 33 C18 42 32 42 36 33 L39 52 H35 L33 41 C28 45 22 45 17 41 L15 52 H11 Z" fill="#ffd84c" stroke="#7a5414" stroke-width="1.200" stroke-linejoin="round"/>' }).replace(/<\/svg>$/, `${catHold(catCoat(6), '', [[-1, [30, 46]], [1, [42, 45]]])}<path d="M13 21 h9 M28 21 h9 M22 21 h6" stroke="#4c2c14" stroke-width="1"/><circle cx="18" cy="21" r="5" fill="none" stroke="#4c2c14" stroke-width="1.400"/><circle cx="32" cy="21" r="5" fill="none" stroke="#4c2c14" stroke-width="1.400"/></svg>`), catX, size * 0.780, size, top + size * 0.280);
+    const tailor = p.prop(catSitSvg(MOWZER, 'happy', 'up', { front: 'none', under: '<path d="M14 33 C18 42 32 42 36 33 L39 52 H35 L33 41 C28 45 22 45 17 41 L15 52 H11 Z" fill="#ffd84c" stroke="#7a5414" stroke-width="1.200" stroke-linejoin="round"/>' }).replace(/<\/svg>$/, `${catHold(catCoat(MOWZER), '', [[-1, [30, 46]], [1, [42, 45]]])}<path d="M13 21 h9 M28 21 h9 M22 21 h6" stroke="#4c2c14" stroke-width="1"/><circle cx="18" cy="21" r="5" fill="none" stroke="#4c2c14" stroke-width="1.400"/><circle cx="32" cy="21" r="5" fill="none" stroke="#4c2c14" stroke-width="1.400"/></svg>`), catX, size * 0.780, size, top + size * 0.280);
     track(tailor, range(24, (one): Key => [500 + one * 390, { r: one % 2 ? 2 : -1, y: one % 2 ? 0 : -h * 0.006 }, SOFT]));
     const cloth = '#34487c';
     const stripe = (id: string, slant = 0) => `<pattern id="${id}" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(${slant})"><path d="M0 0 H10 V10 H0 Z" fill="${cloth}"/><path d="M5 0 V10" stroke="#c4d0f0" stroke-width="1.400"/></pattern>`;

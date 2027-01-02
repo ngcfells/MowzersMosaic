@@ -7,8 +7,9 @@
  */
 import { clamp, lerp, svgNumber as n } from '../math';
 import { liveryOf, mix } from './heraldry';
+import { GREAT_BACK_RINGS, frameOf, greatBackEar, BACK_HEAD_EDGE, BACK_HEAD_LONG, BACK_LONG, BACK_TAIL_LONG, BACK_TAIL_TIP, SLEEK_BACK, SLEEK_BACK_HEAD, sleekBackEar } from './hair';
 import { MORE_COATS } from './more-coats';
-import { CAT_FACES, MOWZER, catCoat, type FaceCoat } from './pets';
+import { CAT_FACES, MAINE_COON, MOWZER, catCoat, type FaceCoat } from './pets';
 import { animate, fixedBox } from './scenes';
 
 const INK = '#2b2420';
@@ -68,6 +69,15 @@ const points = (color: string): BackMarks => ({ ears: [color, color], paw: color
 const van = (color: string): BackMarks => ({ head: [[color, CAP]], ears: [color, color], tail: color });
 const WHITE = '#fbf7ef';
 
+/** A cap, a patch down one side of the back and one on the flank. */
+const pied = (color: string): BackMarks => ({
+  ...van(color),
+  back: [
+    [color, 'M34 58 C50 52 62 62 58 76 C52 88 34 86 28 74 C26 68 28 62 34 58 Z'],
+    [color, 'M64 88 C76 82 90 92 88 106 C78 116 62 108 64 88 Z M14 104 C24 98 34 104 32 114 C28 124 16 122 14 116 Z'],
+  ],
+});
+
 /** The cats with patches or other ends as they are from behind (owner, 2027-01-01). The others have their stripes, or nothing. */
 const FROM_BEHIND = new Map<FaceCoat, BackMarks>([
   [CAT_FACES[3]!, { paw: '#f8f6f1', tip: '#f8f6f1' }],
@@ -75,16 +85,11 @@ const FROM_BEHIND = new Map<FaceCoat, BackMarks>([
   [MORE_COATS['dilute calico'], calico('#eec79a', '#949ba8')],
   [MORE_COATS.tortoiseshell, tortie('#cf7a34', '#8f5a34')],
   [MORE_COATS['dilute tortoiseshell'], tortie('#ecc9a0', '#b9aaa4')],
-  [
-    MORE_COATS['black and white'],
-    {
-      ...van('#35302d'),
-      back: [
-        ['#35302d', 'M34 58 C50 52 62 62 58 76 C52 88 34 86 28 74 C26 68 28 62 34 58 Z'],
-        ['#35302d', 'M64 88 C76 82 90 92 88 106 C78 116 62 108 64 88 Z M14 104 C24 98 34 104 32 114 C28 124 16 122 14 116 Z'],
-      ],
-    },
-  ],
+  [MORE_COATS['black and white'], pied('#35302d')],
+  [MORE_COATS['sleek white and gray'], pied('#8d8f9a')],
+  [MORE_COATS['long calico'], calico('#e0893a', '#3a322d')],
+  [MORE_COATS['long black and white'], { paw: '#f8f6f1' }],
+  [MORE_COATS['long seal point'], points('#5b4334')],
   [MORE_COATS['ginger van'], van('#e8964a')],
   [MORE_COATS['ginger and white'], { paw: WHITE, tip: WHITE }],
   [MORE_COATS['gray and white'], { paw: WHITE, tip: WHITE }],
@@ -149,15 +154,21 @@ export function planCrowd(space: CrowdSpace, random: () => number): CrowdPlan {
   let width = space.width;
   let ears = top;
   let before = -1;
+  // All the places of `CAT_FACES` in a random order, and then again without the two that come once only.
+  let places: number[] = [];
+  const next = (): number => {
+    if (places.length === 0) places = [...CAT_FACES.keys()].filter((paint) => cats.length === 0 || (paint !== MOWZER && paint !== MAINE_COON));
+    return places.splice(Math.min(places.length - 1, Math.floor(random() * places.length)), 1)[0]!;
+  };
   // Row behind row, each nearer and larger, down to the lower edge of the screen.
   for (let row = 0; row < 4 && ears < view.height - width * 0.3; row += 1) {
     const gap = width * 0.86;
     const count = Math.ceil(view.width / gap) + 1;
     const from = (view.width - (count - 1) * gap) / 2 + (row % 2 ? gap / 2 : 0);
     for (let seat = 0; seat < count; seat += 1) {
-      let coat = Math.floor(random() * CAT_FACES.length);
-      // No two alike side by side, and there is one Mowzer.
-      while (coat === before || (coat === MOWZER && cats.some((cat) => cat.coat === MOWZER))) coat = (coat + 1) % CAT_FACES.length;
+      // No two alike side by side, and there is one Mowzer and one Maine Coon at most.
+      let coat = next();
+      while (catCoat(coat) === catCoat(before) && before >= 0) coat = next();
       before = coat;
       const dress = random();
       const holds: CrowdHold = random() < 0.2 ? 'pennant' : 'nothing';
@@ -248,15 +259,18 @@ let clips = 0;
 export function crowdCatSvg(cat: Pick<CrowdCat, 'coat' | 'hat' | 'holds' | 'side' | 'paw'>, livery = 0): string {
   const coat = catCoat(cat.coat);
   const own = FROM_BEHIND.get(coat) ?? {};
+  const sleek = coat.hair === 'sleek';
+  const long = coat.hair === 'long';
+  const [body, head, wide] = long ? [BACK_LONG, BACK_HEAD_LONG, 0] : sleek ? [SLEEK_BACK, SLEEK_BACK_HEAD, 5.4] : [BODY, HEAD, 8.8];
   // A cat with colors of its own from behind has no stripes there.
   const stripe = coat.tabby?.stripe ?? (own.back || own.ears ? undefined : coat.mark);
   const limbFur = coat.legs ?? coat.fur;
   /** Patches inside an outline, and the outline again over their edges. */
-  const patches = (shape: string, all: BackMarks['back']) => {
+  const patches = (shape: string, all: BackMarks['back'], edge = true) => {
     if (!all) return '';
     clips += 1;
     const id = `crowd-clip-${clips}`;
-    return `<clipPath id="${id}"><path d="${shape}"/></clipPath><g clip-path="url(#${id})">${all.map(([color, d]) => `<path d="${d}" fill="${color}"/>`).join('')}</g><path d="${shape}" fill="none" ${line}/>`;
+    return `<clipPath id="${id}"><path d="${shape}"/></clipPath><g clip-path="url(#${id})">${all.map(([color, d]) => `<path d="${d}" fill="${color}"/>`).join('')}</g>${edge ? `<path d="${shape}" fill="none" ${line}/>` : ''}`;
   };
   const line = `stroke="${coat.line}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"`;
   const limb = 'M70 78 C80 68 86 52 87.6 34';
@@ -271,28 +285,33 @@ export function crowdCatSvg(cat: Pick<CrowdCat, 'coat' | 'hat' | 'holds' | 'side
   const marks = (d: string, width: number) => (stripe ? `<path d="${d}" fill="none" stroke="${stripe}" stroke-width="${n(width)}" stroke-linecap="round"/>` : '');
   const tail = 'M66 121 C84 126 98 118 95 104 C93.6 97 86 97 85 103';
   const ear = (side: 1 | -1) => {
+    if (coat.great) return greatBackEar(side, coat.fur, coat.tabby?.stripe ?? coat.line, line);
     const p = (x: number, y: number) => `${n(50 + side * x)} ${y}`;
-    return `<path d="M${p(23, 27)} L${p(25, 1)} L${p(5, 13)} Z" fill="${own.ears?.[side === 1 ? 1 : 0] ?? coat.fur}" ${line}/>`;
+    return `<path d="${sleek ? sleekBackEar(side) : `M${p(23, 27)} L${p(25, 1)} L${p(5, 13)} Z`}" fill="${own.ears?.[side === 1 ? 1 : 0] ?? coat.fur}" ${line}/>`;
   };
+  const thinTail = () =>
+    `<path d="${tail}" fill="none" stroke="${coat.line}" stroke-width="${n(wide + 4.2)}" stroke-linecap="round"/><path d="${tail}" fill="none" stroke="${own.tail ?? coat.fur}" stroke-width="${wide}" stroke-linecap="round"/>` +
+    (own.tip ? `<path d="M95.2 106 C95 97 86 97 85 103" fill="none" stroke="${own.tip}" stroke-width="${wide}" stroke-linecap="round"/>` : '') +
+    marks('M84 121.6 L86 117 M92 113 L96.6 114', 3) +
+    // The seam of the outline where the tail leaves the body goes under fur again.
+    `<path d="${sleek ? 'M58 118 C64 117.4 70 118.4 72 121 C70 124.4 64 124 58 122.6 Z' : own.tail ? TAIL_ROOT : 'M58 112 C64 110 70 114 70 119 C70 124 64 127 58 126 Z'}" fill="${own.tail ?? coat.fur}"/>`;
   return (
-    `<svg viewBox="0 0 100 130" aria-hidden="true" focusable="false"${cat.side === -1 ? ' style="transform: scaleX(-1)"' : ''}>` +
+    `<svg ${frameOf(coat, 100, 130, 129)} aria-hidden="true" focusable="false"${cat.side === -1 ? ' style="transform: scaleX(-1)"' : ''}>` +
     (cat.paw ? arm : '') +
     // The body: narrow shoulders and a broad seat, with the spine in shadow.
-    `<path d="${BODY}" fill="${coat.fur}" ${line}/>` +
-    patches(BODY, own.back) +
+    `<path d="${body}" fill="${coat.fur}" ${line}/>` +
+    patches(body, own.back) +
     marks('M50 64 L50 114', 5) +
     marks('M30.6 72 C34 75.6 38 76.6 41 75.6 M69.4 72 C66 75.6 62 76.6 59 75.6 M22 87 C27 91.4 32 92.6 36.6 91.4 M78 87 C73 91.4 68 92.6 63.4 91.4 M17.6 103 C23 107 28 108 33 106.6 M82.4 103 C77 107 72 108 67 106.6', 4) +
     `<path d="M27 127 C22 118 23 106 31 99 M73 127 C78 118 77 106 69 99" fill="none" stroke="${coat.line}" stroke-width="1.6" stroke-linecap="round" opacity="0.55"/>` +
-    `<path d="${tail}" fill="none" stroke="${coat.line}" stroke-width="13" stroke-linecap="round"/><path d="${tail}" fill="none" stroke="${own.tail ?? coat.fur}" stroke-width="8.8" stroke-linecap="round"/>` +
-    (own.tip ? `<path d="M95.2 106 C95 97 86 97 85 103" fill="none" stroke="${own.tip}" stroke-width="8.8" stroke-linecap="round"/>` : '') +
-    marks('M84 121.6 L86 117 M92 113 L96.6 114', 3) +
-    // The seam of the outline where the tail leaves the body goes under fur again.
-    `<path d="${own.tail ? TAIL_ROOT : 'M58 112 C64 110 70 114 70 119 C70 124 64 127 58 126 Z'}" fill="${own.tail ?? coat.fur}"/>` +
+    (long ? `<path d="${BACK_TAIL_LONG}" fill="${own.tail ?? coat.fur}" ${line}/>${coat.great && coat.tabby ? patches(BACK_TAIL_LONG, [[coat.tabby.stripe, GREAT_BACK_RINGS]]) : ''}${patches(BACK_TAIL_LONG, own.tip ? [[own.tip, BACK_TAIL_TIP]] : undefined)}` : thinTail()) +
     (coat.tabby?.collar ? `<path d="M33 56 C42 62 58 62 67 56" fill="none" stroke="${INK}" stroke-width="7.4" stroke-linecap="round"/><path d="M33 56 C42 62 58 62 67 56" fill="none" stroke="${coat.tabby.collar}" stroke-width="5" stroke-linecap="round"/>` : '') +
     '<g class="crowd-head">' +
     ear(1) + ear(-1) +
-    `<path d="${HEAD}" fill="${coat.fur}" ${line}/>` +
-    patches(HEAD, own.head) +
+    // Long fur of the head falls into that of the back, so there is no line under it.
+    `<path d="${head}" fill="${coat.fur}" ${long ? '' : line}/>` +
+    patches(head, own.head, !long) +
+    (long ? `<path d="${BACK_HEAD_EDGE}" fill="none" ${line}/>` : '') +
     marks('M50 11 L50 29 M42 12.6 L41.4 25 M58 12.6 L58.6 25 M26 36 C31 39 34 39 37 38 M74 36 C69 39 66 39 63 38 M30 46 C35 48 39 48 41 46.6 M70 46 C65 48 61 48 59 46.6', 3.6) +
     hatOf(cat.hat, HAT_COLORS[cat.coat % HAT_COLORS.length]!) +
     '</g></svg>'

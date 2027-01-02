@@ -1,6 +1,6 @@
 /** Tolkien Reading Day: a round green door opens in the board and the tiles go out of it single file; a cat reads by the fire, and its shadow on the wall is each character in turn. */
 import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catHold, catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catHold, catSitSvg } from '../../ui/pets';
 import { SITTING, dressedCat } from '../../ui/season-kit';
 
 const day: DayScene = {
@@ -82,7 +82,7 @@ const day: DayScene = {
     const flame = p.prop(svg('0 0 60 60', '<path d="M30 2 C36 16 52 22 50 40 C49 52 40 58 30 58 C20 58 11 52 10 40 C9 30 18 28 18 16 C24 20 28 14 30 2 Z" fill="#ff8a2c"/><path d="M31 20 C34 30 42 34 41 44 C40 53 36 57 30 57 C24 57 19 52 19 45 C20 38 28 34 31 20 Z" fill="#ffd84a"/>'), fireX, hearth * 0.42, hearth * 0.42, p.floor - h * 0.05 - hearth * 0.1);
     track(flame, range(70, (one): Key => [200 + one * 140, { sy: 0.88 + ((one * 7) % 5) * 0.06, sx: 1.04 - ((one * 3) % 4) * 0.03 }, SOFT]));
     const BOOK = '<path d="M4 42 L25 47 L46 42 L46 58 L25 63 L4 58 Z" fill="#a83a34" stroke="#4a1410" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 41 C14 39 21 41 25 45 C29 41 36 39 43 41 V43 L25 47.4 L7 43 Z" fill="#fff6e0" stroke="#8a7a5c" stroke-width="1"/>';
-    const reader = p.prop(dressedCat(5, `${catHold(catCoat(5), BOOK, [[-1, [6, 50]], [1, [44, 50]]])}<g fill="none" stroke="#2c2434" stroke-width="1.5"><circle cx="20.5" cy="19.5" r="4.6"/><circle cx="29.5" cy="19.5" r="4.6"/></g>`, 'calm', 'up', { front: 'none' }), catX, small * SITTING, small, foot + h * 0.02);
+    const reader = p.prop(dressedCat(MOWZER, `${catHold(catCoat(MOWZER), BOOK, [[-1, [6, 50]], [1, [44, 50]]])}<g fill="none" stroke="#2c2434" stroke-width="1.5"><circle cx="20.5" cy="19.5" r="4.6"/><circle cx="29.5" cy="19.5" r="4.6"/></g>`, 'calm', 'up', { front: 'none' }), catX, small * SITTING, small, foot + h * 0.02);
     track(reader, [[1000, { r: 0 }, SOFT], ...SHADES.flatMap((_, index): Key[] => [[first + index * each - 150, { r: 0, sy: 1 }, OUT], [first + index * each + 100, { r: index % 2 ? 4 : -4, sy: index === 2 ? 1.07 : 1.02 }, SOFT], [first + index * each + 900, { r: 0, sy: 1 }]]), [end + 500, {}, SOFT], [end + 900, { sy: 0.96 }]]);
     p.say('crackle', 400, 2200, 4600, 7000);
     p.say('swish', first - 150, first + each - 150, first + each * 2 - 150, first + each * 3 - 150);

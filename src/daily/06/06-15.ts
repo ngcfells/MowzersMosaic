@@ -1,6 +1,6 @@
 /** Global Wind Day: a windmill turns, faster, and the tiles are blown off its sails; a cat sets a paper windmill on a hill, a thousand answer, and a town lights up. */
 import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catArm, catCoat, catGrip, catSitSvg, sitShoulder } from '../../ui/pets';
+import { MOWZER, catArm, catCoat, catGrip, catSitSvg, sitShoulder } from '../../ui/pets';
 
 const COLORS = ['#e8505c', '#ffb83c', '#4ca8d8', '#7cc45c', '#b07cd8'];
 /** A paper windmill's head, 60 x 60, to be turned about its middle. */
@@ -87,11 +87,11 @@ const day: DayScene = {
     const catX = mid - span * (phone ? 0.180 : 0.130) + (phone ? 0 : 0);
     const foot = p.floor - h * 0.150;
     const tall = h * 0.330;
-    const coat = catCoat(0);
+    const coat = catCoat(MOWZER);
     const hand: readonly [number, number] = [47, 36];
     const sets = 1500;
-    const holds = p.prop(catSitSvg(0, 'happy', 'up', { front: 'left' }).replace(/<\/svg>$/, `${catArm(coat, sitShoulder(1), hand)}${catGrip(coat, sitShoulder(1), hand)}</svg>`), catX, tall * 0.780, tall, foot);
-    const rests = p.prop(catSitSvg(0, 'happy'), catX, tall * 0.780, tall, foot);
+    const holds = p.prop(catSitSvg(MOWZER, 'happy', 'up', { front: 'left' }).replace(/<\/svg>$/, `${catArm(coat, sitShoulder(1), hand)}${catGrip(coat, sitShoulder(1), hand)}</svg>`), catX, tall * 0.780, tall, foot);
+    const rests = p.prop(catSitSvg(MOWZER, 'happy'), catX, tall * 0.780, tall, foot);
     track(holds, [[600, { r: 0 }, SOFT], [sets, { r: 5 }, SOFT], [sets + 500, { r: 0 }], [sets + 501, { o: 0 }]]);
     track(rests, [[sets + 500, { o: 0 }], [sets + 501, { o: 1 }], [7600, { r: 0 }, SOFT], [8200, { r: 5 }, SOFT], [9900, { r: 3 }]]);
     const mill = (x: number, y: number, size: number, color: number, z = 0) => {

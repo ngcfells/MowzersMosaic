@@ -1,6 +1,6 @@
 /** Trust Your Intuition Day: three cups shuffle over the board, a cat taps one, and the tiles were never in any; a cat at a fork in the road shuts its eyes, and the path lights up beneath its feet. */
 import { IN, OUT, SOFT, range, reach, sideSvg, svg, track, armOn, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catSitSvg } from '../../ui/pets';
 
 const CUP = (tint: string, line: string) => svg('0 0 80 90', `<path d="M16 6 H64 L78 84 C60 92 20 92 2 84 Z" fill="${tint}" stroke="${line}" stroke-width="3" stroke-linejoin="round"/><path d="M12 28 C30 34 50 34 68 28 M9 44 C30 51 50 51 71 44" fill="none" stroke="#fff3c8" stroke-width="4"/><path d="M22 12 L14 76" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity="0.35"/>`);
 
@@ -100,15 +100,15 @@ const day: DayScene = {
     }
     const size = Math.min(h * 0.34, w * 0.38);
     const first = stoneAt(0);
-    const open = p.prop(catSitSvg(3, 'calm'), mid, size * 0.78, size, first.y);
-    const closed = p.prop(catSitSvg(3, 'happy'), mid, size * 0.78, size, first.y);
+    const open = p.prop(catSitSvg(MOWZER, 'calm'), mid, size * 0.78, size, first.y);
+    const closed = p.prop(catSitSvg(MOWZER, 'happy'), mid, size * 0.78, size, first.y);
     const goes = shuts + 1900;
     track(open, [[600, { r: 0 }, SOFT], [1000, { r: -9 }, SOFT], [1500, {}, SOFT], [1900, { r: 9 }, SOFT], [2400, {}, SOFT], [2800, { r: 0 }], [shuts, { o: 1 }], [shuts + 1, { o: 0 }]]);
     track(closed, [[shuts, { o: 0 }], [shuts + 1, { o: 1 }, SOFT], [shuts + 400, { sy: 1.04 }, SOFT], [shuts + 900, { sy: 1 }], [goes, { o: 1 }], [goes + 1, { o: 0 }]]);
     const ask = p.prop(svg('0 0 30 40', '<path d="M7 12 C7 1 24 1 24 12 C24 20 15 19 15 27" fill="none" stroke="#fff3cc" stroke-width="5" stroke-linecap="round"/><circle cx="15" cy="35" r="3.2" fill="#fff3cc"/>'), mid + size * 0.34, size * 0.2, size * 0.27, first.y - size * 0.96);
     track(ask, [[1000, { s: 0, o: 0 }], [1010, { o: 1 }, OUT], [1250, { s: 1 }], [2800, { o: 1 }], [3050, { o: 0 }]]);
     // Eyes shut the whole way: from stone to stone, smaller and smaller, and never a foot wrong.
-    const walker = p.prop(sideSvg(3), first.x, size, size * 0.6, first.y);
+    const walker = p.prop(sideSvg(MOWZER), first.x, size, size * 0.6, first.y);
     const each = 420;
     const hops: Key[] = [];
     for (const index of range(stones - 1, (one) => one)) {

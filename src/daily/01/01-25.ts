@@ -1,6 +1,6 @@
 /** Opposite Day: black is white, the board turns inside out and falls up; the show starts with its end and runs backward. */
 import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { armTurns, catArm, catBentArm, catCoat, catSitSvg, elbowOf, sitShoulder } from '../../ui/pets';
+import { MOWZER, armTurns, catArm, catBentArm, catCoat, catSitSvg, elbowOf, sitShoulder } from '../../ui/pets';
 import { animate } from '../../ui/scenes';
 import { SITTING } from '../../ui/season-kit';
 
@@ -36,7 +36,7 @@ const day: DayScene = {
     const foot = p.floor - p.room * 0.06;
     const x = p.width * 0.42;
     // Last things first: the bow.
-    const cat = p.cat(3, x, high, foot);
+    const cat = p.cat(MOWZER, x, high, foot);
     const [begins, done] = [2080, 5080];
     track(cat, [[600, { r: 0 }, SOFT], [950, { r: 22, sy: 0.92 }], [1450, {}, SOFT], [1800, { r: 0, sy: 1 }], [begins, { o: 1 }], [begins + 1, { o: 0 }], [done, { o: 0 }], [done + 1, { o: 1 }]]);
     const board = Math.min(p.width * 0.36, p.room * 0.5);
@@ -54,14 +54,14 @@ const day: DayScene = {
       const [out, low] = [17.5 - 3.5 * Math.cos(turn), 37 - 3 * Math.sin(turn)];
       return [25 + (hand ? 1 : -1) * (12 + (out - 12) * lift), 49 + (low - 49) * lift];
     };
-    const coat = catCoat(3);
+    const coat = catCoat(MOWZER);
     const arms = [0, 1].map((hand) => {
       const side = hand ? 1 : -1;
       const [shoulder, paw] = [sitShoulder(side), [25 + side * 17.5, 37] as const];
       const elbow = elbowOf(shoulder, paw, 9, 9, side);
       return { shoulder, elbow, paw, art: catBentArm(coat, shoulder, elbow, paw, 'juggle-arm').replace(/<\/g><\/g>$/, `${catArm(coat, elbow, paw, { only: 'paw' })}</g></g>`) };
     });
-    const juggler = p.prop(catSitSvg(3, 'happy', 'up', { front: 'none' }).replace(/<\/svg>$/, `${arms.map(({ art }) => art).join('')}</svg>`), x, high * SITTING, high, foot);
+    const juggler = p.prop(catSitSvg(MOWZER, 'happy', 'up', { front: 'none' }).replace(/<\/svg>$/, `${arms.map(({ art }) => art).join('')}</svg>`), x, high * SITTING, high, foot);
     track(juggler, [[0, { o: 0 }], [begins, { o: 0 }], [begins + 1, { o: 1 }], [done, { o: 1 }], [done + 1, { o: 0 }]]);
     const moments = range(121, (index) => begins + ((done - begins) * index) / 120);
     for (const [hand, limb] of juggler.querySelectorAll('.juggle-arm').entries()) {

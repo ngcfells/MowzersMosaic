@@ -1,6 +1,6 @@
 /** Amateur Radio Day: dots and dashes run along the rows and carry off the tiles as short and long; a cat in an attic taps a message, and lamps on a globe answer, one by one. */
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catSitSvg } from '../../ui/pets';
 
 /** What the rows send: "cq", which asks for anyone at all. */
 const CALL = [3, 1, 3, 1, 0, 3, 3, 1, 3, 0];
@@ -62,14 +62,14 @@ const day: DayScene = {
     const foot = p.floor - roomTall * 0.07;
     const size = Math.min(roomTall * 0.46, roomWide * 0.36);
     const deskX = roomX + roomWide * 0.12;
-    const cat = p.prop(catSitSvg(0, 'calm', 'up', { front: 'left' }).replace(/<\/svg>$/, '<path d="M10 20 C8 -2 42 -2 40 20" fill="none" stroke="#2c2a38" stroke-width="3"/><path d="M6 15 H13 V27 H6 Z M37 15 H44 V27 H37 Z" fill="#4a5cc0" stroke="#1c1a2c" stroke-width="1.800" stroke-linejoin="round"/></svg>'), roomX - roomWide * 0.2, size * 0.78, size, foot);
+    const cat = p.prop(catSitSvg(MOWZER, 'calm', 'up', { front: 'left' }).replace(/<\/svg>$/, '<path d="M10 20 C8 -2 42 -2 40 20" fill="none" stroke="#2c2a38" stroke-width="3"/><path d="M6 15 H13 V27 H6 Z M37 15 H44 V27 H37 Z" fill="#4a5cc0" stroke="#1c1a2c" stroke-width="1.800" stroke-linejoin="round"/></svg>'), roomX - roomWide * 0.2, size * 0.78, size, foot);
     const desk = size * 1.35;
     const deskTop = foot - size * 0.42;
     p.prop(svg('0 0 120 50', '<path d="M4 6 H116 V50 M4 6 V50 M116 6 V50" stroke="#3a2214" stroke-width="7" fill="none" stroke-linejoin="round"/><path d="M0 2 H120 V10 H0 Z" fill="#c89064" stroke="#3a2214" stroke-width="2"/>'), deskX + desk * 0.1, desk, size * 0.44, foot);
     const set = p.prop(svg('0 0 90 60', '<path d="M4 8 H86 V56 H4 Z" fill="#3c4a44" stroke="#17201c" stroke-width="2.600" stroke-linejoin="round"/><path d="M10 14 H46 V34 H10 Z" fill="#ffe8a8" stroke="#17201c" stroke-width="1.800"/><path d="M14 30 C20 20 36 20 42 30" fill="none" stroke="#8a6414" stroke-width="1.600"/><path class="hand" d="M28 34 L28 19" stroke="#c0303c" stroke-width="2"/><circle cx="60" cy="24" r="8" fill="#1c2824" stroke="#8a9a94" stroke-width="1.800"/><path d="M60 24 L64 18" stroke="#fff" stroke-width="1.800"/><circle cx="77" cy="18" r="3.400" class="lamp" fill="#ff5d4c"/><path d="M12 42 H44 M12 47 H44 M12 52 H44" stroke="#8a9a94" stroke-width="1.600"/><circle cx="58" cy="46" r="4" fill="#8a9a94"/><circle cx="72" cy="46" r="4" fill="#8a9a94"/>'), deskX + desk * 0.28, size * 0.72, size * 0.48, deskTop + 2);
     set.querySelector<SVGPathElement>('.hand')!.style.transformOrigin = '28px 34px';
     // The key, and a paw on it.
-    const coat = catCoat(0);
+    const coat = catCoat(MOWZER);
     const key = p.prop(svg('0 0 50 24', '<path d="M4 20 H46 V24 H4 Z" fill="#5c3820"/><path d="M14 20 V14 H20 V20 M36 20 V14 H40 V20" stroke="#c8a040" stroke-width="2" fill="#e8c860"/><path class="lever" d="M8 12 H42" stroke="#c8a040" stroke-width="3.600" stroke-linecap="round"/><path class="lever" d="M6 5 H18 V10 H6 Z" fill="#2c2a38"/>'), deskX - desk * 0.26, size * 0.36, size * 0.18, deskTop + 2);
     const arm = p.prop(svg('0 0 60 30', `<path d="M4 24 L46 16" stroke="${coat.line}" stroke-width="11" stroke-linecap="round"/><path d="M4 24 L46 16" stroke="${coat.fur}" stroke-width="7" stroke-linecap="round"/>`), roomX - roomWide * 0.2 + size * 0.36, size * 0.52, size * 0.26, deskTop - size * 0.04);
     arm.style.transformOrigin = '0 80%';

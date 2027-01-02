@@ -9,7 +9,7 @@
  * can be tested. Reduced motion never gets here: the app leaves the parade out.
  */
 import { lerp } from '../math';
-import { CAT_FACES } from './pets';
+import { castOf } from './pets';
 import {
   catAct,
   catWalk,
@@ -70,12 +70,7 @@ export function planCatParade(room: CatRoom, random: Random): CatParadePlan | nu
   const door: Facing = random() < 0.5 ? -1 : 1;
   const way: Facing = door === -1 ? 1 : -1;
   // Nine of all the coats, in an order of their own each time.
-  const all = [...CAT_FACES.keys()];
-  for (let index = all.length - 1; index > 0; index -= 1) {
-    const other = Math.floor(random() * (index + 1));
-    [all[index], all[other]] = [all[other] ?? 0, all[index] ?? 0];
-  }
-  const coats = all.slice(0, count);
+  const coats = castOf(count, random);
   const pace = size * TROT;
   const follow = (size * FILE_GAP) / pace;
   // Seats from the far end back to the door: the first in goes furthest.

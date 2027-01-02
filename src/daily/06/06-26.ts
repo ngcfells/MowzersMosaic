@@ -1,6 +1,6 @@
 /** International Canoe Day: paddle strokes turn the board into rapids and tiles shoot between the rocks; a canoe glides over a lake that mirrors the stars, so that it paddles through the sky. */
 import { IN, OUT, SOFT, cover, held, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catHold, catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 const PADDLE = '<path d="M20 6 V80" stroke="#5c3410" stroke-width="7" stroke-linecap="round"/><path d="M20 6 V80" stroke="#d8a060" stroke-width="3.600" stroke-linecap="round"/><path d="M14 4 H26" stroke="#5c3410" stroke-width="7" stroke-linecap="round"/><path d="M12 80 C8 96 10 112 20 116 C30 112 32 96 28 80 C24 76 16 76 12 80 Z" fill="#e8503c" stroke="#5c1c10" stroke-width="3"/><path d="M13 92 H27" stroke="#fff4e0" stroke-width="4"/>';
 
@@ -93,9 +93,9 @@ const day: DayScene = {
       track(one, [[at, { x: h * 0.180, y: h * 0.240, r: 50, o: 0 }], [at + 150, { o: 1 }, OUT], [at + 750, { x: 0, y: -high, r: 0 }, IN], [at + 1400, { x: -h * 0.180, y: h * 0.240, r: -55, o: 1 }], [at + 1500, { o: 0 }]]);
       p.say('coin', at + 100);
     }
-    const coat = catCoat(5);
+    const coat = catCoat(MOWZER);
     const oar = '<g transform="rotate(38 26 42)"><path d="M26 4 V66" stroke="#5c3410" stroke-width="4" stroke-linecap="round"/><path d="M26 4 V66" stroke="#d8a060" stroke-width="2" stroke-linecap="round"/><path d="M22 64 C20 76 22 84 26 86 C30 84 32 76 30 64 Z" fill="#e8503c" stroke="#5c1c10" stroke-width="1.800"/></g>';
-    const sitter = catSitSvg(5, 'happy', 'up', { front: 'none', tail: false }).replace(/<\/svg>$/, `${catHold(coat, oar, [[-1, [36, 30]], [1, [22, 47]]])}</svg>`).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+    const sitter = catSitSvg(MOWZER, 'happy', 'up', { front: 'none', tail: false }).replace(/<\/svg>$/, `${catHold(coat, oar, [[-1, [36, 30]], [1, [22, 47]]])}</svg>`).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
     const boat = svg('0 0 220 120', `<g transform="translate(76 4) scale(1.340)">${sitter}</g><path d="M4 66 C20 82 30 84 40 84 H180 C190 84 200 82 216 66 C214 96 196 112 176 114 H44 C24 112 6 96 4 66 Z" fill="#c8743c" stroke="#4c2408" stroke-width="3" stroke-linejoin="round"/><path d="M14 90 C60 98 160 98 206 90" fill="none" stroke="#ffe0a8" stroke-width="3"/><path d="M60 100 l8 -6 l8 6 M96 102 l8 -6 l8 6 M132 100 l8 -6 l8 6" fill="none" stroke="#ffe0a8" stroke-width="2.600"/>`).replace('<svg ', '<svg overflow="visible" ');
     const wide = Math.min(h * 0.560, w * 0.720);
     const tall = wide * 0.545;

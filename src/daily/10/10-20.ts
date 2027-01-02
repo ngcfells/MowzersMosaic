@@ -1,6 +1,6 @@
 /** Chefs Day: a knife flies over the board: slices, sticks, cubes, dust, and into the pan; a plate is dressed with tweezers for an hour, a cat in a tall hat nods, and it is one pea. */
 import { IN, OUT, SOFT, held, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catHold, catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 const L = '#2c3034';
 const S = `stroke="${L}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
@@ -96,7 +96,7 @@ const day: DayScene = {
     track(leafEl, [[leaf, { y: -up }, OUT], [leaf + 420, { y: 0 }], [leaf + 900, { r: 0 }], [leaf + 1150, { r: 14 }, SOFT], [leaf + 1400, { r: 0 }], [leaf + 1500, { y: 0 }, IN], [leaf + 1850, { y: -up }]]);
     track(peaEl, [[pea, { y: -up }, OUT], [pea + 420, { y: 0 }], ...nudges, [pea + 1600, { r: 0 }]]);
     // They come. Behind the hat one can hear the whole kitchen not breathing.
-    const paint = 5;
+    const paint = MOWZER;
     const coat = catCoat(paint);
     const tall = h * (phone ? 0.420 : 0.560);
     const cx = phone ? w * 0.700 : px + h * 0.780;

@@ -1,6 +1,6 @@
 /** Celebrate Your Unique Talent Day: a plate is spun, a wand is waved, and the tiles vanish with a nose; in the talent show there is a singer, a strongman, and a cat who can sit; it wins. */
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catHold, catSitSvg, dogCoat, dogFace } from '../../ui/pets';
+import { MOWZER, catCoat, catHold, catSitSvg, dogCoat, dogFace } from '../../ui/pets';
 
 const L = '#38243c';
 const S = `stroke="${L}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
@@ -27,10 +27,10 @@ const day: DayScene = {
       tile.el.style.zIndex = '3';
       if (own < 0.550) { const star = b.prop('<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 1 L24 16 L39 20 L24 24 L20 39 L16 24 L1 20 L16 16 Z" fill="#fcc43c"/></svg>', tile.x, tile.y, b.size * 1.100); star.style.zIndex = '4'; track(star, [[goes + 200, { o: 0, s: 0.300 }], [goes + 201, { o: 1 }, OUT], [goes + 420, { s: 1.200, r: 60 }, IN], [goes + 700, { s: 0, r: 120 }]]); }
     }
-    const coat = catCoat(3);
+    const coat = catCoat(MOWZER);
     const HAT = `<path d="M9 9 H41 L40 13 H10 Z M15 9 L14 -9 H36 L35 9 Z" fill="${L}" stroke="${L}" stroke-width="1.700" stroke-linejoin="round"/><path d="M15 4 H35" stroke="#e8343c" stroke-width="3.400"/><path d="M25 38 L16 33 V43 Z M25 38 L34 33 V43 Z" fill="#e8343c" stroke="${L}" stroke-width="1.600" stroke-linejoin="round"/>`;
     const WAND = `<g transform="translate(47 17) rotate(28)"><path d="M0 8 V-15" stroke="${L}" stroke-width="3.400" stroke-linecap="round"/><path d="M0 -10 V-15" stroke="#fff" stroke-width="2.400" stroke-linecap="round"/></g>`;
-    const cat = b.prop(catSitSvg(3, 'happy', 'up', { front: 'left' }).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${HAT}${catHold(coat, WAND, [[1, [47, 18]]] as never)}</svg>`), b.mid.x, foot - cs / 2, cs * 0.780, cs);
+    const cat = b.prop(catSitSvg(MOWZER, 'happy', 'up', { front: 'left' }).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${HAT}${catHold(coat, WAND, [[1, [47, 18]]] as never)}</svg>`), b.mid.x, foot - cs / 2, cs * 0.780, cs);
     cat.style.zIndex = '7';
     track(cat, [[enter, { y: b.view.height * 0.600, o: 1 }, OUT], [enter + 420, { y: 0 }], [spins, { r: 0 }, SOFT], ...range(4, (one): Key => [spins + 200 + one * 200, { r: one % 2 ? 6 : -6 }, SOFT]), [wave - 300, { r: -12 }, IN], [wave, { r: 13, y: -cs * 0.060 }, SOFT], [wave + 300, { r: 0, y: 0 }], [bow, { sy: 1 }, SOFT], [bow + 220, { sy: 0.800 }, SOFT], [bow + 460, { sy: 1 }, IN], [bow + 850, { y: b.view.height * 0.600 }]]);
     b.say('spin', spins, spins + 500);
@@ -75,8 +75,8 @@ const day: DayScene = {
     track(low, [[second - 400, { x: -away, o: 1 }, OUT], [second, { x: 0 }], ...range(6, (one): Key => [second + 200 + one * 80, { x: one % 2 ? 2 : -2 }]), [up, { x: 0, o: 1 }], [up + 1, { o: 0 }]]);
     track(high, [[up, { o: 0, sy: 0.860 }], [up + 1, { o: 1 }, OUT], [up + 150, { sy: 1.040 }, SOFT], [up + 300, { sy: 1 }], ...range(6, (one): Key => [up + 380 + one * 80, { r: one % 2 ? 2 : -2 }]), [third - 500, { r: 0, x: 0 }, IN], [third - 100, { x: away }]]);
     // Three.
-    const plain = act(catSitSvg(0, 'calm', 'up').replace('<svg ', '<svg overflow="visible" '));
-    const crown = act(catSitSvg(0, 'happy', 'up').replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `<path d="M17 35 L25 47 L33 35" fill="none" stroke="#5c9cd4" stroke-width="4" stroke-linejoin="round"/><circle cx="25" cy="49" r="6.500" fill="#fcc43c" stroke="${L}" stroke-width="1.700"/><path d="M25 45 L26.200 48 L29 48.200 L26.800 50 L27.500 52.800 L25 51.300 L22.500 52.800 L23.200 50 L21 48.200 L23.800 48 Z" fill="#fff"/></svg>`));
+    const plain = act(catSitSvg(MOWZER, 'calm', 'up').replace('<svg ', '<svg overflow="visible" '));
+    const crown = act(catSitSvg(MOWZER, 'happy', 'up').replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `<path d="M17 35 L25 47 L33 35" fill="none" stroke="#5c9cd4" stroke-width="4" stroke-linejoin="round"/><circle cx="25" cy="49" r="6.500" fill="#fcc43c" stroke="${L}" stroke-width="1.700"/><path d="M25 45 L26.200 48 L29 48.200 L26.800 50 L27.500 52.800 L25 51.300 L22.500 52.800 L23.200 50 L21 48.200 L23.800 48 Z" fill="#fff"/></svg>`));
     const sit = third + 700;
     track(plain, [[third - 400, { x: -away, o: 1, y: 0 }], ...range(6, (one): Key => [third - 400 + (one + 1) * 150, { x: -away * (1 - (one + 1) / 6), y: one % 2 ? 0 : -h * 0.012 }, SOFT]), [sit - 100, { sy: 1.060, y: -h * 0.010 }, IN], [sit, { sy: 0.900, y: 0 }, OUT], [sit + 160, { sy: 1 }], [prize, { o: 1 }], [prize + 1, { o: 0 }]]);
     track(crown, [[prize, { o: 0 }], [prize + 1, { o: 1 }], ...range(7, (one): Key => [prize + 200 + one * 250, { sy: one % 2 ? 1.012 : 0.992 }, SOFT])]);

@@ -9,7 +9,7 @@
  */
 import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
-import { CAT_FACES, catSideSvg } from '../../ui/pets';
+import { MOWZER, CAT_FACES, catSideSvg } from '../../ui/pets';
 import { animate, burst, fixedBox, scaleOf, tileCopy, type SceneStage } from '../../ui/scenes';
 import type { ShuffleVariant } from '../../ui/variants';
 
@@ -140,7 +140,7 @@ export function planCupid(stage: SceneStage, random: Random = Math.random, varia
   } else {
     const [there, back] = [shots(900, 2780, 5), shots(3700, 5500, 5)];
     plan.cupids.push({
-      paint,
+      paint: MOWZER,
       width: cat,
       path: [
         { at: 0, x: near - cat, y: away, way: 1 },

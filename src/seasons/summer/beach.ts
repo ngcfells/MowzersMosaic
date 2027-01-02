@@ -9,7 +9,7 @@ import type { SoundCue } from '../../audio/engine';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
 import { claimNearest } from '../../ui/flight';
-import { CAT_FACES, catArm, catCoat, sitShoulder } from '../../ui/pets';
+import { MOWZER, CAT_FACES, catArm, catCoat, sitShoulder } from '../../ui/pets';
 import { animate, fixedBox, showWords, tileCopy, type SceneStage } from '../../ui/scenes';
 import {
   GOING_MS, MOST_TILES, PLAN_MS, SITTING, WORDS_Y, boardOf, byTime, dressedCat, openScene, playHits, riseUp, roomUnder, stand, svg,
@@ -175,7 +175,7 @@ export function playBeach(layer: HTMLElement, plan: BeachPlan, stage: SceneStage
   const swimmer = document.createElement('div');
   swimmer.className = 'tide-cat';
   swimmer.style.cssText = `width:${(height * SITTING).toFixed(1)}px;height:${height.toFixed(1)}px;top:${(-height * 0.74).toFixed(1)}px;left:${(box.width * (plan.paint % 2 === 0 ? 0.62 : 0.24)).toFixed(1)}px`;
-  swimmer.innerHTML = ringCat(plan.paint);
+  swimmer.innerHTML = ringCat(MOWZER);
   wave.prepend(swimmer);
   animate(swimmer, [{ rotate: '-7deg', translate: '0 0' }, { rotate: '7deg', translate: `${(box.width * 0.05).toFixed(0)}px -6%` }, { rotate: '-7deg', translate: '0 0' }], 0, 1300, 'ease-in-out', 6);
   for (const { tile: index, at, way } of plan.hits) {
@@ -260,7 +260,7 @@ export function playSunset(ctx: CelebrationContext, random: Random = Math.random
     riseUp(stand(scene, 'sunset-castle', castle.x, floor, castle.width, castle.width * 0.9, CASTLE), 900, 600, 0.1);
     const umbrella = stand(scene, 'sunset-parasol', parasol.x, floor, parasol.height, parasol.height, PARASOL);
     animate(umbrella, [{ transform: 'scale(0.1, 0.9)', opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: 'scale(1.05, 1)', offset: 0.75 }, { transform: 'none', opacity: 1 }], 350, 800, 'ease-out');
-    const sitter = stand(scene, 'sunset-cat', cat.x, floor, cat.height * SITTING, cat.height, dressedCat(Math.floor(random() * CAT_FACES.length), SHADES));
+    const sitter = stand(scene, 'sunset-cat', cat.x, floor, cat.height * SITTING, cat.height, dressedCat(MOWZER, SHADES));
     riseUp(sitter, 700);
     animate(sitter, [{ rotate: '0deg' }, { rotate: '4deg' }, { rotate: '0deg' }], 1800, 2200, 'ease-in-out', 2);
     // Two gulls go home.

@@ -1,4 +1,5 @@
 /** Science Day in India: a prism sorts the tiles by color; light goes round a cat, and its shadow opens out into a peacock. */
+import { MOWZER } from '../../ui/pets';
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 
 const COLORS = ['#e0403a', '#f08a2c', '#f5cf3a', '#4cae50', '#38a5d4', '#4a5cc4', '#8f4ab8'];
@@ -104,7 +105,7 @@ const day: DayScene = {
     track(sun, [[300, { x: -w * 0.42, o: 0 }], [600, { o: 1 }], ...ways.map(([at, x]): Key => [at, { x: x * w * 0.36, y: x ? 0 : h * 0.02 }, SOFT]), [change + 500, { s: 1.7 }, SOFT], [8600, { s: 1.3 }]]);
     // It did not do anything.
     const small = long * 0.33;
-    const cat = p.cat(0, mid, small, p.floor - h * 0.02, '', 'calm');
+    const cat = p.cat(MOWZER, mid, small, p.floor - h * 0.02, '', 'calm');
     track(cat, [[200, { y: small * 1.2 }, OUT], [600, { y: 0 }], [6300, {}, OUT], [6450, { sy: 1.12 }], [6600, { sy: 1 }], [7300, {}, SOFT], [7500, { r: -5 }, SOFT], [7900, { r: 5 }, SOFT], [8300, { r: 0 }]]);
     p.say('tok', 600);
     p.say('hum', 900);

@@ -1,4 +1,5 @@
 /** Book Lovers Day: the shelves fill up with tiles spine by spine, and a ladder rolls along and shuts the case; a cat falls asleep on an open book, and the story climbs out and tucks it in. */
+import { MOWZER } from '../../ui/pets';
 import { IN, OUT, SOFT, cover, curledCat, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
 
 const day: DayScene = {
@@ -66,7 +67,7 @@ const day: DayScene = {
     const catW = wide * 0.460;
     const catY = bookY - wide * 0.140;
     const [sleeps, climbs, tucks] = [1500, 2300, 6500];
-    const cat = p.prop(curledCat(5), mid, catW, catW / 2, catY);
+    const cat = p.prop(curledCat(MOWZER), mid, catW, catW / 2, catY);
     cat.style.zIndex = '5';
     // Down goes the head; up; down. Just to the end of the line.
     track(cat, [[0, { sy: 1.120, r: 0 }, SOFT], [500, { sy: 1.020, r: -3 }], [620, { sy: 1.120, r: 0 }, SOFT], [1150, { sy: 1.020, r: -3 }], [1260, { sy: 1.080, r: -1 }, SOFT], [sleeps, { sy: 1, r: 0 }, SOFT], ...range(16, (one): Key => [sleeps + 400 + one * 500, { sy: one % 2 ? 1 : 1.050 }, SOFT])]);

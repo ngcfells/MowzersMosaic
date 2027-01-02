@@ -10,7 +10,7 @@ import type { SoundCue } from '../../audio/engine';
 import { beatOf, tune } from '../../audio/tunes';
 import { clamp, lerp } from '../../math';
 import type { CelebrationContext } from '../../ui/celebrations';
-import { CAT_FACES, catSitSvg } from '../../ui/pets';
+import { MOWZER, besideMowzer, CAT_FACES, catSitSvg } from '../../ui/pets';
 import { animate, fixedBox, showWords, type SceneStage } from '../../ui/scenes';
 import {
   SITTING, WORDS_Y, crossingPlan, dressedCat, fall, openScene, passBox, playHits, riseUp, roomUnder, spotPlan, stand, svg,
@@ -94,9 +94,9 @@ export function playFloats(layer: HTMLElement, plan: FloatsPlan, stage: SceneSta
     return taken;
   }
   const taken = playHits(layer, stage, cells, plan.hits, 'knock');
-  for (const pass of plan.passes) {
+  for (const [turn, pass] of plan.passes.entries()) {
     const span = pass.exitAt - pass.enterAt;
-    const box = passBox(layer, pass, 'mardi-float', floatSvg(plan.paint), 6, 0.012);
+    const box = passBox(layer, pass, 'mardi-float', floatSvg(plan.paint + turn), 6, 0.012);
     for (const wheel of box.querySelectorAll('.float-wheel')) animate(wheel, [{ rotate: '0deg' }, { rotate: '360deg' }], pass.enterAt, 900, 'linear', Math.ceil(span / 900));
     // The riders throw ahead and behind.
     for (let index = 0; index < 7; index += 1) {
@@ -222,12 +222,12 @@ const KING_CAKE = svg(
 export function playCake(ctx: CelebrationContext, random: Random = Math.random): void {
   openScene(ctx, 'is-mardi-gras', CAKE_MS, (scene, view, floor) => {
     const { cake, cats, finder } = planCake(view, floor, random);
-    const paint = Math.floor(random() * CAT_FACES.length);
+    const paint = besideMowzer(cats.length, random);
     const sounds: SoundCue[] = [];
     const found = 4300;
     for (const [index, { x, height }] of cats.entries()) {
       const at = 400 + index * 160;
-      const cat = stand(scene, 'cake-cat', x, floor, height * SITTING, height, `<div class="season-fill">${dressedCat(paint + index, index === finder ? `<g class="cake-crown">${CROWN}</g>` : '')}</div>`);
+      const cat = stand(scene, 'cake-cat', x, floor, height * SITTING, height, `<div class="season-fill">${dressedCat(index === finder ? MOWZER : paint + index, index === finder ? `<g class="cake-crown">${CROWN}</g>` : '')}</div>`);
       riseUp(cat, at);
       sounds.push({ at: at + 200, sound: 'tok' });
       const inner = cat.firstElementChild!;

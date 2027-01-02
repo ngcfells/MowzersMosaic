@@ -18,7 +18,9 @@ describe('quiet cats', () => {
   it('draws every coat asleep, hidden from screen readers, with a back that breathes and three z', () => {
     for (const [paint, coat] of CAT_FACES.entries()) {
       const svg = catAsleepSvg(paint);
-      expect(svg.startsWith('<svg viewBox="0 0 100 60" aria-hidden="true" focusable="false">')).toBe(true);
+      // A long tail and the Maine Coon may reach out of the box.
+      expect(svg).toMatch(coat.great ? /^<svg viewBox="[^"]+"[^>]* aria-hidden="true"/ : /^<svg viewBox="0 0 100 60"[^>]* aria-hidden="true"/);
+      if (coat.hair !== 'long') expect(svg.startsWith('<svg viewBox="0 0 100 60" aria-hidden="true" focusable="false">')).toBe(true);
       expect(count(svg, 'class="cat-breath"')).toBe(1);
       expect(count(svg, 'class="cat-z"')).toBe(3);
       expect(svg).toContain('data-look="asleep"');
@@ -43,8 +45,8 @@ describe('quiet cats', () => {
   it('marks both strokes of the sitting cat’s tail and changes nothing else', () => {
     for (const paint of CAT_FACES.keys()) {
       const svg = catWaitingSvg(paint);
-      // The brown tabby's has its rings and its tip as well, and some others have a tip.
-      expect(count(svg, 'class="quiet-tail"'), `coat ${paint}`).toBe(CAT_FACES[paint]!.tabby ? 4 : CAT_FACES[paint]!.marks?.tip ? 3 : 2);
+      // The brown tabby's has its rings and its tip as well, and some others have a tip. The long-haired have one shape for all of it.
+      expect(count(svg, 'class="quiet-tail"'), `coat ${paint}`).toBe(CAT_FACES[paint]!.hair === 'long' ? 1 : CAT_FACES[paint]!.tabby ? 4 : CAT_FACES[paint]!.marks?.tip ? 3 : 2);
       // The number of each clip is another one every time.
       const plain = (text: string) => text.replaceAll(' class="quiet-tail"', '').replace(/coat-clip-\d+/g, 'clip');
       expect(plain(svg)).toBe(plain(catSitSvg(paint)));

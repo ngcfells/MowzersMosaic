@@ -1,6 +1,6 @@
 /** Be Late for Something Day: all the tiles leave but one, which oversleeps, panics, and runs after them; a cat runs for a train through the whole page, the train is late too, and they arrive together. */
 import { IN, OUT, SOFT, range, sideSvg, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catSitSvg } from '../../ui/pets';
+import { MOWZER, catSitSvg } from '../../ui/pets';
 
 const L = '#2c2c3c';
 const day: DayScene = {
@@ -79,14 +79,14 @@ const day: DayScene = {
     for (const one of range(13, (index) => index)) { const at = 2100 + one * 400; const puff = p.prop(svg('0 0 40 40', `<circle cx="20" cy="20" r="17" fill="#fff" stroke="#a49cac" stroke-width="2.600"/>`), mid + wide * 0.350, h * 0.120, h * 0.120, rail - wide * 0.290); puff.style.zIndex = '1'; const at0 = Math.min(1, (at - 1700) / 1700); const x = at < 3400 ? -w * 0.500 - wide + (w * 0.400 + wide) * (1 - (1 - at0) ** 2) : at > 6200 ? halt * 0.700 : 0; track(puff, [[at, { x, s: 0.300, o: 0 }], [at + 60, { o: 0.950 }, OUT], [at + 1100, { x: x - h * 0.500, y: -h * 0.200, s: 1.300, o: 0 }]]); }
     // Toast in the mouth, scarf in the wind, one thing forgotten.
     const size = h * 0.340;
-    const cat = p.prop(sideSvg(0).replace('<svg ', '<svg overflow="visible" style="display:block;width:100%;height:100%" ').replace(/<\/svg>$/, `<g class="scarf" style="transform-origin:66px 32px"><path d="M66 30 C50 24 40 36 22 26 L18 34 C36 46 52 36 66 38 Z" fill="#e8504c" ${S.replace('"3"', '"1.800"')}/></g><path d="M66 27 C72 34 84 36 90 31 L90 38 C82 43 70 41 64 34 Z" fill="#e8504c" stroke="${L}" stroke-width="1.800" stroke-linejoin="round"/></svg>`), mid, size, size * 0.600, p.floor - h * 0.030);
+    const cat = p.prop(sideSvg(MOWZER).replace('<svg ', '<svg overflow="visible" style="display:block;width:100%;height:100%" ').replace(/<\/svg>$/, `<g class="scarf" style="transform-origin:66px 32px"><path d="M66 30 C50 24 40 36 22 26 L18 34 C36 46 52 36 66 38 Z" fill="#e8504c" ${S.replace('"3"', '"1.800"')}/></g><path d="M66 27 C72 34 84 36 90 31 L90 38 C82 43 70 41 64 34 Z" fill="#e8504c" stroke="${L}" stroke-width="1.800" stroke-linejoin="round"/></svg>`), mid, size, size * 0.600, p.floor - h * 0.030);
     cat.style.zIndex = '5';
     cat.querySelector('.scarf')!.animate([{ transform: 'rotate(-6deg)' }, { transform: 'rotate(8deg)' }], { duration: 160, iterations: 46, direction: 'alternate', easing: 'ease-in-out' });
     const catHalt = stationX - mid - h * (phone ? 0.020 : 0.060);
     const gallop = Math.floor((ends - 700) / 170);
     track(cat, [[100, { x: -w * 0.600 }, OUT], [700, { x: 0 }], ...range(gallop, (one): Key => { const time = 700 + (one + 1) * 170; const late = Math.max(0, (time - 5600) / (ends - 5600)); return [time, { x: Math.sin(one * 0.350) * h * 0.050 * (1 - late) + catHalt * late, y: one % 2 ? 0 : -h * 0.060, r: one % 2 ? 7 : -7, sx: one % 2 ? 0.940 : 1.100 }]; }), [ends + 60, { r: 0, y: 0, sx: 1, o: 1 }], [ends + 200, { o: 1 }], [ends + 201, { o: 0 }]]);
     const sit = h * 0.330;
-    const glad = p.prop(catSitSvg(0, 'happy').replace(/<\/svg>$/, `<path d="M13 32 C20 38 30 38 37 32 L38 37 C30 42 20 42 12 37 Z M17 38 L12 54 L19 55 L23 40 Z" fill="#e8504c" stroke="${L}" stroke-width="1.500" stroke-linejoin="round"/></svg>`), mid + catHalt, sit * 0.780, sit, p.floor - h * 0.030);
+    const glad = p.prop(catSitSvg(MOWZER, 'happy').replace(/<\/svg>$/, `<path d="M13 32 C20 38 30 38 37 32 L38 37 C30 42 20 42 12 37 Z M17 38 L12 54 L19 55 L23 40 Z" fill="#e8504c" stroke="${L}" stroke-width="1.500" stroke-linejoin="round"/></svg>`), mid + catHalt, sit * 0.780, sit, p.floor - h * 0.030);
     glad.style.zIndex = '5';
     track(glad, [[ends + 200, { o: 0, sy: 0.800 }], [ends + 201, { o: 1 }, OUT], [ends + 420, { sy: 1.080 }, SOFT], [ends + 600, { sy: 1 }], ...range(6, (one): Key => [ends + 750 + one * 260, { sy: one % 2 ? 1 : 0.950, r: one % 2 ? 0 : 3 }, SOFT])]);
     // The driver looks out. They look at one another. Nothing more will be said about it.

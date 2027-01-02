@@ -1,6 +1,6 @@
 /** Superhero Day: a signal shines on the clouds, and the tiles are whisked away in a blink with a gust after; a mild cat goes into a closet, and out comes the cape, the pose and the price tag. */
 import { IN, OUT, SOFT, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catSitSvg } from '../../ui/pets';
 
 const PAW = '<path d="M0 -2 C-15 -2 -25 12 -22 22 C-19 30 -10 31 0 27 C10 31 19 30 22 22 C25 12 15 -2 0 -2 Z"/><ellipse cx="-26" cy="-4" rx="7" ry="10" transform="rotate(-24 -26 -4)"/><ellipse cx="-10" cy="-18" rx="7.500" ry="11" transform="rotate(-8 -10 -18)"/><ellipse cx="10" cy="-18" rx="7.500" ry="11" transform="rotate(8 10 -18)"/><ellipse cx="26" cy="-4" rx="7" ry="10" transform="rotate(24 26 -4)"/>';
 
@@ -57,9 +57,9 @@ const day: DayScene = {
     // A closet that is only a closet, until it shakes.
     const closet = p.prop(svg('0 0 100 166', '<path d="M4 6 H96 V160 H4 Z" fill="#8a5a38" stroke="#3a2214" stroke-width="3"/><path d="M0 0 H100 V9 H0 Z" fill="#a87048" stroke="#3a2214" stroke-width="2.400"/><path d="M10 14 H90 V152 H10 Z" fill="#2c1810"/><path d="M10 24 H90" stroke="#c8a870" stroke-width="3"/><path d="M22 24 V34 M22 34 l-8 10 V84 h16 V44 Z" fill="#6a8a5c" stroke="#24381c" stroke-width="1.600"/><path d="M40 24 V34 M40 34 l-7 10 V94 h14 V44 Z" fill="#c88a4c" stroke="#4a2c10" stroke-width="1.600"/><path d="M78 24 V34 M78 34 l-8 10 V80 h16 V44 Z" fill="#7a6ab0" stroke="#28204a" stroke-width="1.600"/><path d="M8 160 V166 M92 160 V166" stroke="#3a2214" stroke-width="8"/>'), mid, wide, tall, back);
     const size = Math.min(tall * 0.62, w * 0.46);
-    const coat = catCoat(1);
+    const coat = catCoat(MOWZER);
     const GLASSES = `<circle cx="20.600" cy="19.400" r="4.600" fill="#fff" fill-opacity="0.350" stroke="#3a2c20" stroke-width="1.500"/><circle cx="29.400" cy="19.400" r="4.600" fill="#fff" fill-opacity="0.350" stroke="#3a2c20" stroke-width="1.500"/><path d="M25 18.600 h0.100" stroke="#3a2c20" stroke-width="1.600"/><path d="M20 33 L25 36 L30 33 L30 40 L25 37 L20 40 Z" fill="#4a7a9a" stroke="#1c3448" stroke-width="1.300" stroke-linejoin="round"/>`;
-    const mild = p.prop(catSitSvg(1, 'calm').replace(/<\/svg>$/, `${GLASSES}</svg>`), mid, size * 0.78, size, foot);
+    const mild = p.prop(catSitSvg(MOWZER, 'calm').replace(/<\/svg>$/, `${GLASSES}</svg>`), mid, size * 0.78, size, foot);
     const [enters, shakes, opens] = [2300, 2700, 4700];
     track(mild, [[400, { x: -w * 0.75 }], ...range(8, (one): Key => [400 + (one + 1) * 150, { x: -w * 0.75 * (1 - (one + 1) / 8), y: one % 2 ? 0 : -h * 0.014 }]), [1750, { r: 0 }, SOFT], [1850, { r: -8 }, SOFT], [2050, { r: 8 }, SOFT], [2200, { r: 0 }], [enters - 40, {}, SOFT], [enters + 260, { y: -(back - foot) - h * 0.075, s: 0.86 }], [enters + 330, { o: 1 }], [enters + 340, { o: 0 }]]);
     const DOOR = '<svg viewBox="0 0 46 148" preserveAspectRatio="none" aria-hidden="true"><path d="M1 1 H45 V147 H1 Z" fill="#a87048" stroke="#3a2214" stroke-width="2.400"/><path d="M8 10 H38 V64 H8 Z M8 76 H38 V138 H8 Z" fill="#b88058" stroke="#6a3e20" stroke-width="1.800"/></svg>';
@@ -85,7 +85,7 @@ const day: DayScene = {
     cape.style.transformOrigin = '50% 12%';
     const ARMS = (() => { const one = (side: 1 | -1) => { const d = `M${25 + side * 10} 36 L${25 + side * 20} 43 L${25 + side * 11} 50`; return `<path d="${d}" fill="none" stroke="${coat.line}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${coat.fur}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`; }; return one(1) + one(-1); })();
     const SUIT = `<path d="M13 15 C17 11 33 11 37 15 L36 23 C31 25 29 22 25 22 C21 22 19 25 14 23 Z" fill="#2c3a7a" stroke="#141c40" stroke-width="1.200" stroke-linejoin="round"/><ellipse cx="20.400" cy="18.600" rx="3" ry="2.600" fill="#fff"/><ellipse cx="29.600" cy="18.600" rx="3" ry="2.600" fill="#fff"/><circle cx="20.900" cy="18.700" r="1.300" fill="#17120f"/><circle cx="29.100" cy="18.700" r="1.300" fill="#17120f"/><path d="M17 32 C22 35 28 35 33 32" fill="none" stroke="#e0304c" stroke-width="3" stroke-linecap="round"/><circle cx="25" cy="42" r="6.500" fill="#ffd45c" stroke="#8a6010" stroke-width="1.300"/><g transform="translate(25 41.500) scale(0.140)" fill="#e0304c">${PAW}</g>`;
-    const hero = p.prop(catSitSvg(1, 'calm', 'up', { front: 'none' }).replace(/<\/svg>$/, `${SUIT}${ARMS}</svg>`), mid, size * 0.78, size, foot);
+    const hero = p.prop(catSitSvg(MOWZER, 'calm', 'up', { front: 'none' }).replace(/<\/svg>$/, `${SUIT}${ARMS}</svg>`), mid, size * 0.78, size, foot);
     const jump: Key[] = [[opens + 40, { y: -h * 0.075, s: 0.7, o: 0 }], [opens + 50, { o: 1 }, OUT], [opens + 330, { y: -h * 0.24, s: 1 }, IN], [opens + 620, { y: 0 }]];
     track(hero, [...jump, [opens + 690, { sy: 0.86, sx: 1.060 }], [opens + 850, { sy: 1, sx: 1 }], [7200, { r: 0 }, SOFT], [7600, { r: 7 }, SOFT], [8500, { r: 7 }, SOFT], [8900, { r: 0 }]]);
     track(cape, [...jump, ...range(12, (one): Key => [opens + 850 + one * 320, { sx: one % 2 ? 1.100 : 0.92, r: one % 2 ? 4 : -4 }, SOFT])]);

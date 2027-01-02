@@ -1,4 +1,5 @@
 /** New Year's Day: the board is a wall calendar whose old pages are torn off; a cat writes the year with a sparkler. */
+import { MOWZER } from '../../ui/pets';
 import { animate } from '../../ui/scenes';
 import { OUT, SOFT, hills, range, svg, track, type DayScene } from '../season-kit-daily';
 
@@ -77,7 +78,7 @@ const day: DayScene = {
       track(house.querySelector('.lit')!, [[end + Math.abs(index - count / 2) * 90, { o: 0 }], [end + Math.abs(index - count / 2) * 90 + 90, { o: 1 }]]);
     });
     const high = Math.min(low * 0.95, 130);
-    const writer = p.cat(3, p.width / 2, high, p.floor);
+    const writer = p.cat(MOWZER, p.width / 2, high, p.floor);
     track(writer, [[1000, { r: -5 }, SOFT], [2000, { r: -2 }, SOFT], [3200, { r: 3 }, SOFT], [end, { r: 6 }], [end + 250, { r: 0, y: -high * 0.3 }], [end + 500, { y: 0 }]]);
     p.say('crackle', 1000, 2020, 3040, 4060);
     p.say('candle', end);

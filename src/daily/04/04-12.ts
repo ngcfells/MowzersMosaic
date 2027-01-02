@@ -1,6 +1,6 @@
 /** Human Space Flight Day: a countdown runs along the top row, engines light, and the board leaves the ground; a capsule circles a blue world once, and its lone rider sees the sun rise twice. */
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catFace } from '../../ui/pets';
+import { MOWZER, catCoat, catFace } from '../../ui/pets';
 
 const FLAME = '<svg viewBox="0 0 40 90" preserveAspectRatio="none" aria-hidden="true"><path d="M6 0 H34 C42 30 28 52 20 90 C12 52 -2 30 6 0 Z" fill="#ff8a2c"/><path d="M11 0 H29 C34 22 25 40 20 62 C15 40 6 22 11 0 Z" fill="#ffe08a"/></svg>';
 
@@ -73,7 +73,7 @@ const day: DayScene = {
     world.querySelector('.clouds')!.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-130px)' }], { duration: 9900, fill: 'both' });
     // A round capsule with one round window.
     const size = R * 0.62;
-    const capsule = p.prop(svg('0 0 80 80', '<path d="M56 24 L78 10 M58 34 L80 34 M56 46 L76 60" stroke="#8a94a4" stroke-width="2" stroke-linecap="round"/><path d="M52 24 L66 28 V44 L52 50 Z" fill="#8a94a4" stroke="#3a4454" stroke-width="2.200" stroke-linejoin="round"/><circle cx="34" cy="36" r="26" fill="#d8dee6" stroke="#3a4454" stroke-width="2.600"/><path d="M14 20 A26 26 0 0 0 26 61" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity="0.900"/><circle cx="34" cy="36" r="14" fill="#1c2850" stroke="#3a4454" stroke-width="3"/>' + catFace(34, 38, 9, catCoat(0), 'happy') + '<path d="M23 28 A14 14 0 0 1 32 23" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round"/>'), mid, size, size, cy + size / 2);
+    const capsule = p.prop(svg('0 0 80 80', '<path d="M56 24 L78 10 M58 34 L80 34 M56 46 L76 60" stroke="#8a94a4" stroke-width="2" stroke-linecap="round"/><path d="M52 24 L66 28 V44 L52 50 Z" fill="#8a94a4" stroke="#3a4454" stroke-width="2.200" stroke-linejoin="round"/><circle cx="34" cy="36" r="26" fill="#d8dee6" stroke="#3a4454" stroke-width="2.600"/><path d="M14 20 A26 26 0 0 0 26 61" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity="0.900"/><circle cx="34" cy="36" r="14" fill="#1c2850" stroke="#3a4454" stroke-width="3"/>' + catFace(34, 38, 9, catCoat(MOWZER), 'happy') + '<path d="M23 28 A14 14 0 0 1 32 23" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round"/>'), mid, size, size, cy + size / 2);
     capsule.style.transformOrigin = '43% 45%';
     // Once round. It sets out over the lit side, and sees the sun come up at the start and again at the end.
     const [from, to] = [600, 7600];

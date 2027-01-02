@@ -1,6 +1,6 @@
 /** International Artist Day: the tiles turn to cones and cubes with both eyes on one side, and step off the canvas; a cat splashes, drips, tears it up and starts again, and in the bin is a masterpiece. */
 import { IN, OUT, SOFT, cover, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catCoat, catHold, catSitSvg } from '../../ui/pets';
+import { MOWZER, catCoat, catHold, catSitSvg } from '../../ui/pets';
 
 const L = '#38302c';
 const S = `stroke="${L}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
@@ -105,7 +105,7 @@ const day: DayScene = {
     track(gold, [[rises - 1, { o: 0, x: binX - mid, y: binTop - midY + h * 0.120, s: 0.250, r: -12 }], [rises, { o: 1 }, OUT], [rises + 420, { y: binTop - midY - h * 0.250, s: 0.420, r: 8 }, SOFT], [hangs, { x: 0, y: 0, s: 1, r: 0 }], [hangs + 120, { s: 1.040 }, SOFT], [hangs + 300, { s: 1 }]]);
     const tall = h * 0.400;
     const cx = phone ? mid - w * 0.300 : mid - h * 0.420;
-    const paint = 3;
+    const paint = MOWZER;
     const BERET = `<path d="M12 10 C7 1 24 -5 36 1 C43 5 39 11 35 11 C28 7 20 7 12 10 Z M25 -2 l1 -4" fill="#c83c44" stroke="${L}" stroke-width="1.700" stroke-linejoin="round" stroke-linecap="round"/>`;
     const BRUSH = `<path d="M-8 5 L8 -5" stroke="${L}" stroke-width="4" stroke-linecap="round"/><path d="M-8 5 L8 -5" stroke="#e8b46c" stroke-width="2" stroke-linecap="round"/><path d="M7 -8 C12 -12 16 -10 17 -11 C16 -5 13 -3 10 -3 Z" fill="#4c8cd0" stroke="${L}" stroke-width="1.300" stroke-linejoin="round"/>`;
     const painter = (mood: 'calm' | 'happy' | 'scared', paw: readonly [number, number] | null, ears: 'up' | 'flat' = 'up') => { const cat = p.prop(catSitSvg(paint, mood, ears, paw ? { front: 'left' } : {}).replace('<svg ', '<svg overflow="visible" ').replace(/<\/svg>$/, `${BERET}${paw ? catHold(catCoat(paint), `<g transform="translate(${paw[0]} ${paw[1]})">${BRUSH}</g>`, [[1, paw]] as never) : ''}</svg>`), cx, tall * 0.780, tall, p.floor - h * 0.030); cat.style.zIndex = '6'; return cat; };

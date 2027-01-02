@@ -9,7 +9,8 @@ import { patched, tailTip } from './coat-marks';
 import { mixHex } from './contrast';
 import { SOFT, course, origin, seen, turn, type Moment, type Pose } from './pause-poses';
 import { MOWZER, CAT_FACES, armTurns, catArm, catCoat, catFace, legCoat, type FaceCoat, type Spot } from './pets';
-import { napBack, napBib, NAP_BODY } from './quiet-cats';
+import { frameOf } from './hair';
+import { napBack, napBib, napPlume, NAP_BODY } from './quiet-cats';
 import { broken, tabbyBand, tabbyTag, tabbyTail, tailOnBody } from './tabby-marks';
 
 /* ---------- Places and angles ---------- */
@@ -182,11 +183,12 @@ function lyingCat(paint: number | FaceCoat): string {
     `<ellipse cx="${x}" cy="${y}" rx="6.2" ry="3.4" fill="${foot}" stroke="${coat.line}" stroke-width="1.5"/>` +
     `<path d="M${x - 1.6} ${y - 0.4} v2.4 M${x + 1.6} ${y - 0.4} v2.4" fill="none" stroke="${coat.line}" stroke-width="0.8" stroke-linecap="round"/>`;
   const tail = slim('M90 44 C97 56 78 56.4 62 54.4 C56 53.6 51 53.6 47 55');
+  const wide = coat.hair === 'sleek' ? 2.8 : 4.6;
   const [x, y, r] = [LYING_HEAD[0], LYING_HEAD[1], 14];
   const arm = (limb: string) => `<g class="pose-arm" opacity="0"><g transform="translate(${spot(BAT.at)}) scale(${BAT.scale})">${limb}</g></g>`;
   const leg = battingLeg(coat);
   return (
-    '<svg viewBox="0 0 100 60" aria-hidden="true" focusable="false">' +
+    `<svg ${frameOf(coat, 100, 60, 59)} aria-hidden="true" focusable="false">` +
     LIE_GROUP +
     `<g class="pose-body" ${origin([30, 53])}>` +
     `<path d="${NAP_BODY}" fill="${coat.fur}" ${line}/>` +
@@ -200,9 +202,8 @@ function lyingCat(paint: number | FaceCoat): string {
         `<path d="${napBib(coat)}" fill="${tabby.white}"/>`
       : '') +
     `<path d="${slim('M67 53 C67 43.6 74 38.6 83 40')}" fill="none" stroke="${coat.line}" stroke-width="1.6" stroke-linecap="round"/>` +
-    tailOnBody(tail, 7, 4.6, coat.line, coat.marks?.tail ?? coat.fur) +
-    tailTip(tail, 4.6, coat.marks?.tip) +
-    (tabby ? tabbyTail(tail, 4.6, tabby) : '') +
+    (coat.hair === 'long' ? napPlume(coat) : tailOnBody(tail, wide + 2.4, wide, coat.line, coat.marks?.tail ?? coat.fur) + tailTip(tail, wide, coat.marks?.tip)) +
+    (tabby && coat.hair !== 'long' ? tabbyTail(tail, 4.6, tabby) : '') +
     '</g></g>' +
     '<g class="pose-ribbon" opacity="0">' +
     ribbonPieces(ribbonColor(paint)).map((shapes) => `<g class="pose-piece" style="transform-origin:0px 0px">${shapes}</g>`).join('') +

@@ -1,6 +1,6 @@
 /** Play Your Ukulele Day: the grid lines are strings, plucked one at a time, and the tiles bounce off as notes; a cat on a small island strums, and palm trees, moon and crabs sway to its beat. */
 import { IN, OUT, SOFT, cover, held, range, svg, track, type DayScene, type Key } from '../season-kit-daily';
-import { catArm, catCoat, catSitSvg, sitShoulder } from '../../ui/pets';
+import { MOWZER, catArm, catCoat, catSitSvg, sitShoulder } from '../../ui/pets';
 
 const INKS = ['#c0486c', '#2f7fae', '#d9902c', '#4c9a5b'];
 const NOTE = (ink: string, two: boolean) => svg('0 0 40 40', two
@@ -71,10 +71,10 @@ const day: DayScene = {
       track(palm, swayed(4.500));
     }
     const size = Math.min(h * 0.4, w * 0.42);
-    const coat = catCoat(0);
+    const coat = catCoat(MOWZER);
     const UKE = '<g transform="rotate(-24 24 46)"><path d="M30 43.500 H52 V48.500 H30 Z" fill="#7a4a24" stroke="#3a1e0c" stroke-width="1.300"/><path d="M51 42 H58 V50 H51 Z" fill="#a8683c" stroke="#3a1e0c" stroke-width="1.300"/><path d="M8 46 C8 36 18 36 22 40 C26 37 34 38 34 46 C34 54 26 55 22 52 C18 56 8 56 8 46 Z" fill="#e0984c" stroke="#3a1e0c" stroke-width="1.600"/><circle cx="24" cy="46" r="3.200" fill="#3a1e0c"/><path d="M13 44.800 H56 M13 47.200 H56" stroke="#fff6dc" stroke-width="0.600"/><path d="M13 42.500 V49.500" stroke="#3a1e0c" stroke-width="1.600"/></g>';
     const LEI = [[15, 33, '#ff8aa8'], [19, 36.500, '#ffd45c'], [25, 38, '#ffffff'], [31, 36.500, '#ff8aa8'], [35, 33, '#ffd45c']].map(([x, y, tint]) => `<circle cx="${x}" cy="${y}" r="3" fill="${tint}" stroke="#7a2c48" stroke-width="0.900"/>`).join('');
-    const cat = p.prop(catSitSvg(0, 'happy', 'up', { front: 'none' }).replace(/<\/svg>$/, `${LEI}${UKE}${catArm(coat, sitShoulder(1), [44, 37])}<g class="strum">${catArm(coat, sitShoulder(-1), [23, 46])}</g></svg>`), mid, size * 0.780, size, ground);
+    const cat = p.prop(catSitSvg(MOWZER, 'happy', 'up', { front: 'none' }).replace(/<\/svg>$/, `${LEI}${UKE}${catArm(coat, sitShoulder(1), [44, 37])}<g class="strum">${catArm(coat, sitShoulder(-1), [23, 46])}</g></svg>`), mid, size * 0.780, size, ground);
     track(cat, swayed(3.500));
     const strum = cat.querySelector<SVGGElement>('.strum')!;
     strum.style.transformOrigin = '16px 35px';
