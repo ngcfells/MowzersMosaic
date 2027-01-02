@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AudioEngine, VOICE_FILES, VOICE_TURNS, turnRound, type VoiceName } from '../src/audio/engine';
+import { isTune } from '../src/audio/tunes';
 import { mulberry32 } from '../src/game/random';
 import { planBoxes } from '../src/seasons/summer/cat-day';
 import { planRockets } from '../src/seasons/summer/independence';
@@ -97,7 +98,7 @@ describe('who says what', () => {
 
   it('a knight sets out glad, and yowls only when it falls', () => {
     for (const variant of SHUFFLE_VARIANTS.joust) {
-      const [first, ...others] = voicesOf(planJoustScene(STAGES.phone, mulberry32(3), variant)).filter((voice) => voice !== 'gallop');
+      const [first, ...others] = voicesOf(planJoustScene(STAGES.phone, mulberry32(3), variant)).filter((voice) => voice !== 'gallop' && !isTune(voice));
       expect(first).toBe('trill');
       // The crowd cheers a salute with trills.
       expect(others.every((voice) => voice === (variant === 'salute' ? 'trill' : 'cat'))).toBe(true);

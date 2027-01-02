@@ -35,7 +35,7 @@ describe('the tunes of the animations', () => {
   });
 
   it('each play in a scene', async () => {
-    const code = (await Promise.all(['src/seasons', 'src/daily'].map((folder) => sources(path.join(root, folder))))).flat().join('\n');
+    const code = (await Promise.all(['src/seasons', 'src/daily', 'src/ui'].map((folder) => sources(path.join(root, folder))))).flat().join('\n');
     for (const name of names) expect(code, name).toMatch(new RegExp(`tune\\('${name}',`));
   });
 });

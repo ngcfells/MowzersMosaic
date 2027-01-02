@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { TUNES, isTune } from '../src/audio/tunes';
 import { BAIL_AT, BATTLE_MS, BATTLE_SIDES, BEAM_AT, DRIFT, FLIP, PURSUE_AT, RETREATED_AT, ROUT_AT, TURN_MS, planBattleScene } from '../src/ui/battle';
 import { planCheckersScene, planChessScene } from '../src/ui/board-games';
 import { planCatArms } from '../src/ui/cat-arm';
@@ -625,7 +626,12 @@ describe('the salute', () => {
       expect(plan.banners[0]).toMatchObject({ livery: ride.livery });
       expect(plan.banners[0]!.at).toBeGreaterThan(to);
       expect(plan.duration - plan.banners[0]!.at).toBeGreaterThan(1900);
-      expect(plan.duration).toBeLessThan(9000);
+      // One stanza is over before the other begins, and the second is heard to its end.
+      const [comes, goes] = plan.voices.filter(({ voice }) => isTune(voice));
+      expect([comes?.voice, goes?.voice]).toEqual(['salute-in', 'salute-out']);
+      expect(comes!.at + TUNES['salute-in'].ms).toBeLessThan(goes!.at);
+      expect(goes!.at + TUNES['salute-out'].ms).toBeLessThanOrEqual(plan.duration);
+      expect(plan.duration).toBeLessThan(10100);
       expectOnce(plan.knocks.map(({ tile }) => tile), place);
       expect(plan.knocks.length).toBeGreaterThan(5);
       expectSoundsInTime([...plan.sounds, ...plan.voices], plan.duration);

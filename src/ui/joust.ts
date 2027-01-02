@@ -16,6 +16,7 @@
  * The planner is pure, so the timing can be tested.
  */
 import type { EngineCue, SoundCue, VoiceCue } from '../audio/engine';
+import { TUNES, tune } from '../audio/tunes';
 import { clamp, lerp } from '../math';
 import { VACUUM_SEAT, joustVacuumSvg } from './pets';
 import {
@@ -88,10 +89,11 @@ function nextKnight(random: Random): number {
   return waiting.splice(Math.min(waiting.length - 1, Math.floor(random() * waiting.length)), 1)[0]!;
 }
 
+// The heralds play one stanza as it comes in, which closes as it halts, and another as it leaves (owner, 2027-01-01).
 const IN_AT = 500;
-const HALT_AT = 3000;
-const OFF_AT = 5000;
-const SALUTE_END = 7300;
+const HALT_AT = 3700;
+const OFF_AT = 5300;
+const SALUTE_END = 8500;
 
 function planSalute(stage: SceneStage, random: Random): JoustPlan {
   const { table, tiles, view } = stage;
@@ -133,7 +135,7 @@ function planSalute(stage: SceneStage, random: Random): JoustPlan {
   }
   const bannerWidth = Math.min(210, boardWidth * 0.5, (boardHeight * 0.5) / BANNER_ASPECT);
   const hungAt = OFF_AT + 250;
-  const duration = hungAt + BANNER_MS + 300;
+  const duration = Math.max(hungAt + BANNER_MS + 300, OFF_AT + TUNES['salute-out'].ms);
   const crowdCat = width * 0.46;
   const crowd = planCrowd(
     {
@@ -157,16 +159,15 @@ function planSalute(stage: SceneStage, random: Random): JoustPlan {
     clashes: [],
     knocks,
     sucked: [],
-    sounds: [
-      { at: 0, sound: 'trumpet' },
-      { at: hungAt, sound: 'trumpet' },
-    ],
+    sounds: [],
     voices: [
+      tune('salute-in', 0),
       { at: 350, voice: 'trill', rate: 1 + random() * 0.1, level: 0.55 },
       // Heard just before it is seen, and over as it halts.
-      { at: 200, voice: 'gallop', rate: 1.25 + random() * 0.05, level: 0.45 },
+      { at: 200, voice: 'gallop', rate: 1.05 + random() * 0.05, level: 0.35 },
       ...cheers,
-      { at: OFF_AT + 100, voice: 'gallop', rate: 1.05 + random() * 0.1, level: 0.45 },
+      tune('salute-out', OFF_AT),
+      { at: OFF_AT + 100, voice: 'gallop', rate: 1.05 + random() * 0.1, level: 0.35 },
     ],
     engines: [],
     banners: [{ livery, x: clamp(middle, bannerWidth / 2, view.width - bannerWidth / 2), y: table.top + boardHeight * 0.04 + (bannerWidth * BANNER_ASPECT) / 2, width: bannerWidth, at: hungAt }],

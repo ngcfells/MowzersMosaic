@@ -132,6 +132,7 @@ music is. The trumpet call is `public/sounds/fanfare.mp3`; it does not sound acr
 | in the game | A20 carol | Go Caroling Day (December 20) and St. Lucia's Day (December 13): the choir in the snow | 88 | 4/4 |
 | in the game | A21 polka | Dance Like a Chicken Day (May 14): the wedding dance | 115 | 2/4 |
 | in the game | A22 fanfare | the trumpet call of the knights, Respect Your Cat Day, New Year, Birthday and some forty others | 100 | 4/4 |
+| in the game | S3 salute | The knight who salutes a crowd (#428): one stanza as it comes in, another as it leaves (S3a, 5 of 5; the other seven takes got 3 or 4 and are stored) | 126 | 4/4 |
 | in the game | D1 dragonboat | Dragon Boat Festival win: the finish of the race | 128 | 4/4 |
 | never to be used | D2 setsubun | The first takes for Setsubun: whistles and melodies, and one like a song on the radio | 138 | 4/4 |
 | in the game | D4, D5 oni | Setsubun: the chase of the ogres (one of four at random), the new puzzle with the running cat, and the story under the sea | 132 | 4/4 |

@@ -24,6 +24,8 @@ a saved one becomes its group. A new animation goes into a group (a test sees to
 
 **A knight salutes a crowd** (owner, 2027-01-01): `joust:salute` (#428), `planSalute` in `src/ui/joust.ts` and the crowd in `src/ui/tourney-crowd.ts` (cats from behind; `TURKEY_LEG_CHANCE`, 8 in 100, is the
 Easter egg). All ten knights have their turn before any comes again. The crowd can be used in other scenes.
+Its music is its own (owner, 2027-01-01: "one stanza coming in and another when leaving... basically an intro and a farewell"): `salute-in` closes as the knight halts, `salute-out`
+begins as it leaves, and the scene lasts until that is over. The times in `planSalute` follow the two recordings.
 
 **A win has no setting** (owner, 2027-01-01: "remove the options... it is always random... plus whatever seasonal theming they have checked"): no Win effect menu, no `winEffect` in the settings, and nothing about it in
 Game Information. With "Also play standard music and animations" off only the seasons' own play, and Reduce Motion still stops them all. Older notes below about choosing a win effect no longer hold. Browser tests ask for
